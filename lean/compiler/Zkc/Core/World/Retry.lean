@@ -22,12 +22,23 @@ the number `k`: stops inside that body are marked `true`, and the rest runs unde
 inside the body with `abort` and the attempt `k` returns, with `k` below the bound, then the
 retry returns the same. It is about one process, and names no channel and no protocol.
 
-Where nothing begins the attempt again after the first body, the attempt at `k` is the process
-at the numbering that gives every beginning the number `k` (`Program.attemptAt_eq_atAttempts`),
-so the statement at a numbering of `Projection/AtAttempt.lean` is about what the retry runs.
-For a process that begins the attempt again after its end (an attempt in a loop) this second
-step is not proved: the first theorem then speaks of the first beginning, with the rest under
-the retry.
+Where nothing begins the attempt again after the first body, the attempt at `k`, its marks of
+stops dropped, is the process at the numbering that gives every beginning the number `k`
+(`Program.attemptAt_eq_atAttempts`). So the attempt that returns is the process that the
+statement at a numbering of `Projection/AtAttempt.lean` is about. The earlier attempts are not
+reached by that step: the theorem asks that they stop inside the body, and the process at a
+numbering does not say where a stop is (an `abort` after the end of the body is not retried).
+For a process that begins the attempt again after its end (an attempt in a loop) the step is
+not proved: the first theorem then speaks of the first beginning, with the rest under the retry.
+The theorem is about a role alone, to which nothing gives a message: a process that gets one
+waits and does not return.
+
+A deployment applies the retry to a role's process under some of its lines. A line above the
+retry starts each attempt in the state that it had at the attempt, since the attempt's body
+holds it; a line below the retry sees every attempt, each coin under its frame, and keeps what
+the failed attempts did. So a line that must keep something from a failed attempt (a count of
+the samples drawn) is placed below the retry, and a line that needs both is two lines. That
+this function is the retry inside a handler's run is `World/RetryAgrees.lean`.
 -/
 
 namespace Zkc.Core
@@ -283,11 +294,10 @@ end
 
 variable (M)
 
-/-- No beginning of the attempt at `site`, on any path. -/
-def Program.NoBegin (site : Site) {H A : Type} : Process (RSig M) H A → Prop
-  | .done _ => True
-  | .halt _ => True
-  | .call op c => (∀ at_, op = .begin at_ → at_.site ≠ site) ∧ ∀ x, Program.NoBegin site (c x)
+/-- No beginning of the attempt at `site`, on any path: at each effect, it is not one. -/
+abbrev Program.NoBegin (site : Site) {H A : Type} (p : Process (RSig M) H A) : Prop :=
+  p.Each (fun _ _ => True) (fun op : ROp M => ∀ at_, op = .begin at_ → at_.site ≠ site)
+    (fun _ => True) (fun _ => True)
 
 /-- Inside the first body: after its end, no beginning of the attempt. -/
 def Program.EndsOnce (site : Site) {A : Type} : Program M A → Prop
@@ -297,8 +307,9 @@ def Program.EndsOnce (site : Site) {A : Type} : Program M A → Prop
       if at_.site = site then Program.NoBegin M site (c ()) else Program.EndsOnce site (c ())
   | .call _ c => ∀ x, Program.EndsOnce site (c x)
 
-/-- **The attempt at `site` begins once on every path**: after the end of its first body
-nothing begins it again. -/
+/-- **After the end of the first body of the attempt at `site`, nothing begins it again.** A
+beginning at the site inside that body is not excluded: neither the retry nor a numbering
+resolves it there, so it stays an effect on both sides. -/
 def Program.BeginsOnce (site : Site) {A : Type} : Program M A → Prop
   | .done _ => True
   | .halt _ => True
@@ -308,14 +319,6 @@ def Program.BeginsOnce (site : Site) {A : Type} : Program M A → Prop
   | .call _ c => ∀ x, Program.BeginsOnce site (c x)
 
 variable {M}
-
-theorem Process.mapHalt_snd_mk {S : Sig} {H A : Type} (flag : Bool) :
-    ∀ p : Process S H A, (p.mapHalt fun why => (flag, why)).mapHalt Prod.snd = p
-  | .done _ => rfl
-  | .halt _ => rfl
-  | .call op k => by
-      simp only [Process.mapHalt]
-      exact congrArg _ (funext fun x => Process.mapHalt_snd_mk flag (k x))
 
 /-- Where nothing begins the attempt, the retry is the process. -/
 theorem Program.retry_of_noBegin (site : Site) (bound : Nat) {A : Type} {p : Program M A}
@@ -328,10 +331,10 @@ theorem Program.retry_of_noBegin (site : Site) (bound : Nat) {A : Type} {p : Pro
       cases op with
       | «begin» at_ =>
           simp only [Program.retry, here at_ rfl, ite_false]
-          exact congrArg _ (funext fun n => ih n (rest n))
+          exact congrArg _ (funext fun n => ih n (rest n trivial))
       | _ =>
           simp only [Program.retry]
-          exact congrArg _ (funext fun x => ih x (rest x))
+          exact congrArg _ (funext fun x => ih x (rest x trivial))
 
 /-- Where nothing begins the attempt, the numbering's run from outside a body is the process. -/
 theorem Numbering.run_of_noBegin (site : Site) (ν : Occurrence → Nat) {A : Type}
@@ -346,10 +349,10 @@ theorem Numbering.run_of_noBegin (site : Site) (ν : Occurrence → Nat) {A : Ty
       | «begin» at_ =>
           simp only [Channel.run, Numbering.onRole, here at_ rfl, ite_false, Process.bind,
             Process.map]
-          exact congrArg _ (funext fun n => ih n (rest n))
+          exact congrArg _ (funext fun n => ih n (rest n trivial))
       | _ =>
           simp only [Channel.run, Numbering.onRole, Process.bind, Process.map]
-          exact congrArg _ (funext fun x => ih x (rest x))
+          exact congrArg _ (funext fun x => ih x (rest x trivial))
 
 /-- Inside the first body, with nothing beginning the attempt after its end: the retry's body
 at the number `k` is the numbering's run from inside the body of `k`. -/

@@ -1,6 +1,6 @@
 import Zkc.Core.Process.Paths
 import Zkc.Core.World.Restricted
-import Zkc.Core.World.Retry
+import Zkc.Core.World.RetryAgrees
 import Zkc.Tests.Core.Channels
 
 /-!
@@ -12,14 +12,22 @@ source that answers every natural by `0`, the attempts at the numbers 0 and 1 st
 body with `abort` and the attempt at 2 returns, so by `Program.retry_returns` the retry of three
 attempts returns (`aborting_retried`); the attempt begins once, so the attempt at a number is
 the process at the constant numbering (`aborting_at_numbering`). Beside the retry inside the
-handler's run of the deployment stage, the retry as a function asks the same coins at the same
-occurrences and ends alike, on this process and on the process of `AttemptMarks.lean` that
-begins the attempt twice (`aborting_as_handler`, `twice_as_handler`).
+handler's run of the deployment stage, the retry as a function does the same effects at the
+same occurrences and ends with the same stop: on this process at three bounds, on the process
+of `AttemptMarks.lean` that begins the attempt twice, on one that aborts after the end of its
+body, which neither retries, and on one that begins the attempt inside its body
+(`aborting_as_handler`, `twice_as_handler`, `abortsAfter_as_handler`,
+`beginsInside_as_handler`). Two retries, the inner attempt's applied first, put the outer
+attempt's frame in front, as two numberings composed with the inner one above do
+(`nested_retries`). The general statement that the two retries are one is applied
+(`aborting_eq_handler`). A line above the retry starts each attempt as it was at the attempt,
+and a line below it keeps what the failed attempts did (`kept_below_restored_above`).
 
 A role's part of a run: the run of `shown`, resolved as written, against the source restricts
 to the owner's run, which gave the message (`shown_restricted`). A path under a channel taken
 apart: the returning path of `shown` under the counting channel is a path of `shown` and what
-the channel carried (`shown_carried`).
+the channel carried (`shown_carried`); a stopping path of a process that stops after one effect
+is the process's stop and what the channel carried before it (`stopping_carried`).
 -/
 
 namespace Zkc.Core.RetryTests
@@ -61,8 +69,9 @@ theorem aborting_once : Program.BeginsOnce plainModel attemptSite aborting := by
   intro v
   by_cases low : n < 2
   · simp only [low, ite_true]; trivial
-  · simp [low, Program.EndsOnce, Program.NoBegin, attemptSite, Occurrence.site,
-      Frame.applications]
+  · simp only [low, ite_false, Program.EndsOnce, attemptSite, Occurrence.site,
+      Frame.applications, ite_true]
+    exact trivial
 
 /-- **So the attempt at the number `k` is the process at the constant numbering `k`.** -/
 theorem aborting_at_numbering (k : Nat) :
@@ -70,22 +79,143 @@ theorem aborting_at_numbering (k : Nat) :
       Program.atAttempts plainModel attemptSite (fun _ => k) aborting :=
   Program.attemptAt_eq_atAttempts attemptSite 3 k aborting_once
 
-/-- **Beside the retry of the deployment stage**: the same coins at the same occurrences, and
-both return. -/
+/-! ### Beside the retry of the deployment stage -/
+
+/-- What a role's process does, while every coin is `0` and every beginning that is left is
+answered `0`: its effects in order, and how it ends. -/
+inductive Did where
+  | coin (at_ : Occurrence)
+  | began (at_ : Occurrence)
+  | settled (at_ : Occurrence)
+  | waits
+deriving DecidableEq
+
+/-- The effects of a process in order, and its stop if it stops. -/
+def trace {A : Type} : Program plainModel A → List Did × Option Stop
+  | .call (.own (.coin _) _ at_ _ _ .nat) k =>
+      let rest := trace (k (0 : Nat)); (.coin at_ :: rest.1, rest.2)
+  | .call (.begin at_) k => let rest := trace (k 0); (.began at_ :: rest.1, rest.2)
+  | .call (.settle at_) k => let rest := trace (k ()); (.settled at_ :: rest.1, rest.2)
+  | .done _ => ([], Option.none)
+  | .halt why => ([], some why)
+  | _ => ([.waits], Option.none)
+
+/-- The retry inside the handler's run of the deployment stage, with no handler below it. -/
+def byHandler {A : Type} (bound : Nat) (at_ : Site) (q : Program plainModel A) :
+    Program plainModel (A × Unit) :=
+  ((Handler.none (RSig plainModel) Stop).run (retryOf plainModel (some (bound, at_))) q
+    ()).mapHalt Prod.fst
+
+/-- The attempt returns, and then the process aborts after the end of the body. -/
+def abortsAfter : Program plainModel Unit :=
+  .call (.begin ⟨[], ⟨2⟩⟩) fun _ =>
+  .call (.own (.coin ()) [] ⟨[], ⟨3⟩⟩ [] .nil .nat) fun _ =>
+  .call (.settle ⟨[], ⟨2⟩⟩) fun _ =>
+  .call (.own (.coin ()) [] ⟨[], ⟨5⟩⟩ [] .nil .nat) fun _ =>
+  .halt (.declared .abort ⟨[], ⟨6⟩⟩)
+
+/-- A beginning at the same site inside the body, and an abort below the number 1. -/
+def beginsInside : Program plainModel Unit :=
+  .call (.begin ⟨[], ⟨2⟩⟩) fun n =>
+  .call (.begin ⟨[], ⟨2⟩⟩) fun _ =>
+  .call (.own (.coin ()) [] ⟨[], ⟨3⟩⟩ [] .nil .nat) fun _ =>
+  if n < 1 then .halt (.declared .abort ⟨[], ⟨4⟩⟩) else
+  .call (.settle ⟨[], ⟨2⟩⟩) fun _ => .done ()
+
+/-- **The two retries do the same**: every effect at the same occurrence, and the same stop
+with its reason, on the process that aborts below the number 2 at the bounds 0, 1 and 3. With
+no attempt and with one the stop is `exhausted` at the attempt. -/
 theorem aborting_as_handler :
-    sampled (Program.retry plainModel attemptSite 3 aborting) =
-      sampled (retried attemptSite aborting) := by
+    trace (Program.retry plainModel attemptSite 3 aborting) =
+        (trace (byHandler 3 attemptSite aborting)) ∧
+      trace (Program.retry plainModel attemptSite 1 aborting) =
+        (trace (byHandler 1 attemptSite aborting)) ∧
+      trace (Program.retry plainModel attemptSite 0 aborting) =
+        (trace (byHandler 0 attemptSite aborting)) ∧
+      trace (Program.retry plainModel attemptSite 1 aborting) =
+        ([.coin ⟨[.attempt ⟨2⟩ 0], ⟨3⟩⟩], some (.declared .exhausted ⟨[], ⟨2⟩⟩)) := by
   decide
 
-/-- And on the process that begins the attempt twice, each beginning retried on its own. -/
+/-- On the process that begins the attempt twice, each beginning retried on its own. -/
 theorem twice_as_handler :
-    sampled (Program.retry plainModel loopSite 3 twice) = sampled (retried loopSite twice) := by
+    trace (Program.retry plainModel loopSite 3 twice) = trace (byHandler 3 loopSite twice) := by
   decide
 
-/-- With one attempt allowed, the retry stops with `exhausted`, as the handler's does. -/
-theorem aborting_exhausted :
-    sampled (Program.retry plainModel attemptSite 1 aborting) =
-      ([⟨[.attempt ⟨2⟩ 0], ⟨3⟩⟩], false) := by
+/-- **An abort after the end of the body is not retried**: the attempt is run once, and the
+stop is the abort. A retry that did not look at where a stop is would run it three times. -/
+theorem abortsAfter_as_handler :
+    trace (Program.retry plainModel attemptSite 3 abortsAfter) =
+        trace (byHandler 3 attemptSite abortsAfter) ∧
+      trace (Program.retry plainModel attemptSite 3 abortsAfter) =
+        ([.coin ⟨[.attempt ⟨2⟩ 0], ⟨3⟩⟩, .coin ⟨[], ⟨5⟩⟩],
+          some (.declared .abort ⟨[], ⟨6⟩⟩)) := by
+  decide
+
+/-- A beginning at the site inside the body stays an effect, in both. -/
+theorem beginsInside_as_handler :
+    trace (Program.retry plainModel attemptSite 3 beginsInside) =
+      trace (byHandler 3 attemptSite beginsInside) := by
+  decide
+
+/-- **Two retries, the inner attempt's applied first**: on the owner with one attempt inside
+another, the outer attempt's frame is in front of the inner's, as the two numberings composed
+with the inner one above put them. -/
+theorem nested_retries :
+    trace (Program.retry plainModel ⟨[], ⟨1⟩⟩ 3 (Program.retry plainModel ⟨[], ⟨2⟩⟩ 3 nestedOwner)) =
+        ([.coin ⟨[.attempt ⟨1⟩ 0], ⟨3⟩⟩, .coin ⟨[.attempt ⟨1⟩ 0, .attempt ⟨2⟩ 0], ⟨4⟩⟩],
+          Option.none) ∧
+      trace (((Numbering.onRole plainModel ⟨[], ⟨2⟩⟩ fun _ => 0).over
+          (Numbering.onRole plainModel ⟨[], ⟨1⟩⟩ fun _ => 0)).run nestedOwner
+            (Option.none, Option.none)) =
+        ([.coin ⟨[.attempt ⟨1⟩ 0], ⟨3⟩⟩, .coin ⟨[.attempt ⟨1⟩ 0, .attempt ⟨2⟩ 0], ⟨4⟩⟩],
+          Option.none) := by
+  decide
+
+/-- **The general statement, applied**: the handler's retry of the process is the retry as a
+function, with the handler's empty state beside each result. -/
+theorem aborting_eq_handler (bound : Nat) :
+    byHandler bound attemptSite aborting =
+      (Program.retry plainModel attemptSite bound aborting).map fun a => (a, ()) := by
+  unfold byHandler
+  rw [Program.retry_eq_handler, mapHalt_mapHalt]
+  exact mapHalt_id _
+
+/-! ### What a line keeps from a failed attempt -/
+
+/-- A line that counts the private coins that pass through it. -/
+def coinCount : Channel (RSig plainModel) (RSig plainModel) Stop Nat where
+  clause
+    | .own (.coin law) [] at_ ins payload τ, n =>
+        .call (.own (.coin law) [] at_ ins payload τ) fun v => .done (v, n + 1)
+    | op, n => .call op fun reply => .done (reply, n)
+
+/-- A handler of the deployment stage with two counts of the private coins: when an attempt is
+run again the first goes back to what it was at the attempt, and the second is kept from where
+the failed attempt stopped. -/
+def twoCounts : Handler (RSig plainModel) (RSig plainModel) Stop (Nat × Nat) where
+  clause
+    | .own (.coin law) [] at_ ins payload τ, n =>
+        .call (.own (.coin law) [] at_ ins payload τ) fun v => .done (v, n.1 + 1, n.2 + 1)
+    | op, n => .call op fun reply => .done (reply, n)
+  again _ entry stop := .ok (entry.1, stop.2)
+
+/-- The state that a process returns with, while every coin is `0`. -/
+def lastState {A σ : Type} : Program plainModel (A × σ) → Option σ
+  | .call (.own (.coin _) _ _ _ _ .nat) k => lastState (k (0 : Nat))
+  | .call (.begin _) k => lastState (k 0)
+  | .call (.settle _) k => lastState (k ())
+  | .done out => some out.2
+  | _ => Option.none
+
+/-- **A line above the retry starts each attempt as it was at the attempt; a line below the
+retry keeps what the failed attempts did.** On the process whose attempts 0 and 1 abort: the
+count above ends at 1, the count below at 3, and these are the two counts of the handler whose
+`again` restores the one and keeps the other. A line that needs both is two lines. -/
+theorem kept_below_restored_above :
+    lastState (Program.retry plainModel attemptSite 3 (coinCount.run aborting 0)) = some 1 ∧
+      lastState (coinCount.run (Program.retry plainModel attemptSite 3 aborting) 0) = some 3 ∧
+      lastState ((twoCounts.run (retryOf plainModel (some (3, attemptSite))) aborting
+        (0, 0)).mapHalt Prod.fst) = some (1, 3) := by
   decide
 
 /-! ## A role's part of a run -/
@@ -118,5 +248,23 @@ theorem shown_carried :
          ⟨.flow .message 0 [1] ⟨[], ⟨3⟩⟩ .nat (5 : Nat), ()⟩] 1 :=
   (Channel.run_returned (countOnProtocol 0 1) (Marked.plain plainModel shown)).mp
     (.step (.step .done))
+
+/-- A protocol that stops after its coin. -/
+def stopping : Protocol plainModel Unit :=
+  .call (.given (.coin ()) 0 [] ⟨[], ⟨2⟩⟩ [] .nil .nat) fun _ =>
+  .halt ([0], .declared .reject ⟨[], ⟨3⟩⟩)
+
+/-- **A stopping path under a channel**: the process's own stop, with what the channel carried
+up to it. -/
+theorem stopping_carried :
+    (∃ upper s', Process.Path stopping upper (.stopped ([0], .declared .reject ⟨[], ⟨3⟩⟩)) ∧
+        Channel.Carried (countOnProtocol 0 1) 0 upper
+          [⟨.given (.coin ()) 0 [] ⟨[], ⟨2⟩⟩ [] .nil .nat, (5 : Nat)⟩] s') ∨
+      (∃ upper op s₁ before last, Process.Path stopping upper (.asks op) ∧
+        Channel.Carried (countOnProtocol 0 1) 0 upper before s₁ ∧
+        Process.Path ((countOnProtocol 0 1).clause op s₁) last
+          (.stopped ([0], .declared .reject ⟨[], ⟨3⟩⟩)) ∧
+        [⟨.given (.coin ()) 0 [] ⟨[], ⟨2⟩⟩ [] .nil .nat, (5 : Nat)⟩] = before ++ last) :=
+  (Channel.run_stopped (countOnProtocol 0 1) stopping).mp (.step .halt)
 
 end Zkc.Core.RetryTests
