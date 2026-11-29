@@ -50,6 +50,7 @@ def flowKind : FlowKind → String
   | .message => ".message"
   | .rows => ".rows"
   | .opening => ".opening"
+  | .told => ".told"
 
 def primitiveName (name : Zkc.Vocabulary.Project.PrimitiveName) : String :=
   s!"(Zkc.Vocabulary.Project.PrimitiveName.mk {reprStr name.name} ({reprStr name.arguments}))"
