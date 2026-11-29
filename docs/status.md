@@ -146,6 +146,20 @@ kernel-checked proofs of `Statements.formats`, `identityReads`, `deployKeeps`,
 and `specialize_sound`. Frontend emission
 of derived scheme declarations, a standard runtime model for participant programs, and CLI
 execution commands remain pending.
+
+A protocol's process is also given with the marks of its attempts (`protocolMarked`): the owner
+of an attempt begins it and ends its body as events of the protocol, and the beginning's reply
+is the attempt's number. The projection theorem is proved for that process
+(`projectionMarked`), and the theorem for the protocol as written (`projection`) is that one
+with every mark resolved at the number `0`. Resolved at an attempt of an owner at a site
+(`Marked.atAttempt`), the owner's attempt (`once`) and every other role's program are
+projections of it for every typed program (`projectionAt`, `projectionAtOther`): the body of an
+attempt may read its number, and the owner may hold private coins outside it. What a deployment
+adds to an occurrence is under a frame in front of its path (`Occurrence.under`: the attempt of
+a retry, the key of a line of a scheme), and every occurrence of a typed protocol's meaning is
+one of a program (`protocolMeaning_occsOfProgram`), so what is added is new. A flow kind for
+what a line tells the lines below (`FlowKind.told`) and the slot of a deployed scheme (`Slot`)
+are defined; the deployment stage does not use them yet.
 The historical commands to run, prove, verify and read trees have been removed. Frontend
 derived construction awaits emitting scheme declarations against the Core deployment stage.
 Written scheme selection checks the deployed roles (SC3) and checks that the statement operands

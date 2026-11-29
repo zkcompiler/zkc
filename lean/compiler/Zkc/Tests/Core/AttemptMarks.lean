@@ -18,7 +18,7 @@ owner's attempt `j` is its projection (`owner_at`) and so is the other role (`ot
 namespace Zkc.Core.AttemptMarksTests
 open Zkc.Core Zkc.Core.Shapes
 
-unseal Zkc.Core.roleMeaning Zkc.Core.protocolMeaning
+unseal Zkc.Core.roleMeaning Zkc.Core.protocolMeaning Zkc.Core.protocolMarked
 
 abbrev header : ProtocolHeader plain := ⟨⟨0⟩, 2, [], [nat [0]], shapeOf attempt⟩
 
@@ -102,13 +102,5 @@ theorem other_at (j : Nat) :
       (roleMeaning plainModel program Member.head 1 [] .nil) :=
   projectionAtOther plainModel program Member.head site (by decide) j [] .nil
 
-#print axioms request_at
-#print axioms owner_at
-#print axioms other_at
-#print axioms number_reaches_request
-#print axioms number_reaches_owner
-#print axioms owner_projects
-#print axioms other_projects
-#print axioms resolved_as_written
 
 end Zkc.Core.AttemptMarksTests

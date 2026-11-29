@@ -1,6 +1,6 @@
 module
 
-public import Zkc.Core.Projection.TheoremMarked
+public import Zkc.Core.Projection.Theorem
 
 @[expose] public section
 
