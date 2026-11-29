@@ -52,6 +52,21 @@ def Marked.plain {A : Type} : Marked M A → Protocol M A
   | .call (.begin _ _) k => Marked.plain (k 0)
   | .call (.settle _ _) k => Marked.plain (k ())
 
+/-- A protocol as a process with marks: every effect is an event. -/
+def Marked.ofProtocol {H A : Type} : Process (GSig M) H A → Process (MarkedSig M) H A
+  | .done a => .done a
+  | .halt why => .halt why
+  | .call op k => .call (.event op) fun x => Marked.ofProtocol (k x)
+
+/-- Resolved, a protocol as a process with marks is the protocol. -/
+theorem Marked.plain_ofProtocol {A : Type} :
+    ∀ p : Protocol M A, Marked.plain M (Marked.ofProtocol M p) = p
+  | .done _ => rfl
+  | .halt _ => rfl
+  | .call op k => by
+      simp only [Marked.ofProtocol, Marked.plain]
+      exact congrArg _ (funext fun x => Marked.plain_ofProtocol (k x))
+
 /-- The process of a callee as the caller's roles perform it: every role that takes part in
 an event, owns an attempt or stops is renamed. -/
 def mapMarked (ρ : Role → Role) {A : Type} : Marked M A → Marked M A
