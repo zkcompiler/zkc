@@ -1,0 +1,409 @@
+import Zkc.Core.Projection.AtAttempt
+import Zkc.Core.World.Stack
+import Zkc.Tests.Core.AttemptMarks
+
+/-!
+Channels and the law of a pair of channels at one effect, on lines written for the test.
+
+A line that reads the attempt's number (`samplesOnProtocol`, `samplesOnOwner`): it keeps the
+reply of the owner's beginning and answers the owner's private natural by a function of that
+number and the coin's occurrence, with no effect below. It meets the law for the owner, who
+holds the number, and for another role, who holds nothing (`samples_projects`,
+`samples_projects_other`). Above a numbering, the message that shows the coin is the sample of
+the attempt's number, on the protocol and on the owner (`shown_protocol_at`, `shown_owner_at`),
+and the theorems apply, also to the typed loop of `AttemptMarks.lean` with its two beginnings
+(`shown_projects`, `loop_under_samples`).
+
+A line of the protocol's events alone, which counts the messages from one role to another: its
+law from six cases on events (`count_projects`), and the statement for the protocol as written
+on both roles (`count_owner`, `count_other`). Two attempts of one owner, one inside the other,
+each at its own numbering, by the composition of two numberings (`nested_at`,
+`nested_projects`). A property at each effect kept under a channel (`flows_under_count`). A
+handler of the merged layer as a channel (`none_as_channel`).
+-/
+
+namespace Zkc.Core.ChannelsTests
+open Zkc.Core Zkc.Core.Shapes Zkc.Core.AttemptMarksTests
+
+unseal Zkc.Core.roleMeaning Zkc.Core.protocolMarked
+
+/-! ## A line that reads the attempt's number -/
+
+/-- The value of a sample, from the attempt's number and the coin's occurrence. -/
+abbrev Sample : Type := Nat → Occurrence → Nat
+
+/-- On the protocol: the state is the number of the owner's attempt. -/
+def samplesOnProtocol (f : Sample) (owner : Role) :
+    Channel (MarkedSig plainModel) (MarkedSig plainModel) (List Role × Stop) Nat where
+  clause
+    | .begin o at_, n =>
+        .call (.begin o at_) fun m => .done (m, if o = owner then m else n)
+    | .event (.given (.coin law) o [] at_ ins payload .nat), n =>
+        if o = owner then .done (f n at_, n)
+        else .call (.event (.given (.coin law) o [] at_ ins payload .nat)) fun v => .done (v, n)
+    | op, n => .call op fun reply => .done (reply, n)
+
+/-- On the owner. -/
+def samplesOnOwner (f : Sample) : Channel (RSig plainModel) (RSig plainModel) Stop Nat where
+  clause
+    | .begin at_, _ => .call (.begin at_) fun m => .done (m, m)
+    | .own (.coin _) [] at_ _ _ .nat, n => .done (f n at_, n)
+    | op, n => .call op fun reply => .done (reply, n)
+
+/-- **The samples' pair meets the law for the owner**, by a case check at each effect. -/
+theorem samples_projects (f : Sample) (owner : Role) :
+    Projects plainModel owner (fun n : Nat => n) (samplesOnProtocol f owner)
+      (samplesOnOwner f) where
+  gave := fun _ _ notGetter => .gave notGetter (.done rfl)
+  got := fun _ _ giverNe mem => .got giverNe mem (.done ⟨rfl, rfl⟩)
+  passed := fun _ _ giverNe notMem => .passed giverNe notMem (.done rfl)
+  owned := by
+    intro kind hearers at_ ins payload τ n
+    cases kind with
+    | request service => exact .owned fun _ => .done ⟨rfl, rfl⟩
+    | coin law =>
+        cases hearers with
+        | cons first rest => exact .owned fun _ => .done ⟨rfl, rfl⟩
+        | nil =>
+            cases τ <;> first
+              | exact .owned fun _ => .done ⟨rfl, rfl⟩
+              | (simp only [samplesOnProtocol, samplesOnOwner, ite_true]; exact .done ⟨rfl, rfl⟩)
+  heard := by
+    intro kind o hearers at_ ins payload τ n ownerNe mem
+    cases hearers with
+    | nil => cases mem
+    | cons first rest =>
+        cases kind with
+        | request service => exact .heard ownerNe mem fun _ => .done ⟨rfl, rfl⟩
+        | coin law => exact .heard ownerNe mem fun _ => .done ⟨rfl, rfl⟩
+  unheard := by
+    intro kind o hearers at_ ins payload τ n ownerNe notMem
+    cases kind with
+    | request service => exact .unheard ownerNe notMem fun _ => .done rfl
+    | coin law =>
+        cases hearers with
+        | cons first rest => exact .unheard ownerNe notMem fun _ => .done rfl
+        | nil =>
+            cases τ <;> first
+              | exact .unheard ownerNe notMem fun _ => .done rfl
+              | (simp only [samplesOnProtocol, ownerNe, ite_false]
+                 exact .unheard ownerNe notMem fun _ => .done rfl)
+  begun := by
+    intro at_ n
+    simp only [samplesOnProtocol, samplesOnOwner, ite_true]
+    exact .begun fun _ => .done ⟨rfl, rfl⟩
+  begunElsewhere := by
+    intro o at_ n ne
+    simp only [samplesOnProtocol, ne, ite_false]
+    exact .begunElsewhere ne fun _ => .done rfl
+  settled := fun _ _ => .settled (.done rfl)
+  settledElsewhere := fun _ _ ne => .settledElsewhere ne (.done rfl)
+
+/-- **And for another role**, which asks everything below and holds nothing of the number. -/
+theorem samples_projects_other (f : Sample) {owner me : Role} (other : me ≠ owner) :
+    Projects plainModel me (fun _ : Nat => ()) (samplesOnProtocol f owner)
+      (Channel.pass (RSig plainModel) Stop Unit) where
+  gave := fun _ _ notGetter => .gave notGetter (.done rfl)
+  got := fun _ _ giverNe mem => .got giverNe mem (.done ⟨rfl, rfl⟩)
+  passed := fun _ _ giverNe notMem => .passed giverNe notMem (.done rfl)
+  owned := by
+    intro kind hearers at_ ins payload τ n
+    cases kind with
+    | request service => exact .owned fun _ => .done ⟨rfl, rfl⟩
+    | coin law =>
+        cases hearers with
+        | cons first rest => exact .owned fun _ => .done ⟨rfl, rfl⟩
+        | nil =>
+            cases τ <;> first
+              | exact .owned fun _ => .done ⟨rfl, rfl⟩
+              | (simp only [samplesOnProtocol, other, ite_false]
+                 exact .owned fun _ => .done ⟨rfl, trivial⟩)
+  heard := by
+    intro kind o hearers at_ ins payload τ n ownerNe mem
+    cases hearers with
+    | nil => cases mem
+    | cons first rest =>
+        cases kind with
+        | request service => exact .heard ownerNe mem fun _ => .done ⟨rfl, rfl⟩
+        | coin law => exact .heard ownerNe mem fun _ => .done ⟨rfl, rfl⟩
+  unheard := by
+    intro kind o hearers at_ ins payload τ n ownerNe notMem
+    cases kind with
+    | request service => exact .unheard ownerNe notMem fun _ => .done rfl
+    | coin law =>
+        cases hearers with
+        | cons first rest => exact .unheard ownerNe notMem fun _ => .done rfl
+        | nil =>
+            cases τ <;> first
+              | exact .unheard ownerNe notMem fun _ => .done rfl
+              | (simp only [samplesOnProtocol]
+                 split
+                 · exact .done trivial
+                 · exact .unheard ownerNe notMem fun _ => .done trivial)
+  begun := by
+    intro at_ n
+    simp only [samplesOnProtocol]
+    exact .begun fun _ => .done ⟨rfl, trivial⟩
+  begunElsewhere := by
+    intro o at_ n ne
+    simp only [samplesOnProtocol]
+    exact .begunElsewhere ne fun _ => .done trivial
+  settled := fun _ _ => .settled (.done rfl)
+  settledElsewhere := fun _ _ ne => .settledElsewhere ne (.done rfl)
+
+/-! ### A process whose message shows the sample -/
+
+/-- The first role begins an attempt, draws a private natural and gives it to the second. -/
+def shown : Marked plainModel Unit :=
+  .call (.begin 0 ⟨[], ⟨1⟩⟩) fun _ =>
+  .call (.event (.given (.coin ()) 0 [] ⟨[], ⟨2⟩⟩ [] .nil .nat)) fun (v : Nat) =>
+  .call (.event (.flow .message 0 [1] ⟨[], ⟨3⟩⟩ .nat v)) fun _ =>
+  .call (.settle 0 ⟨[], ⟨1⟩⟩) fun _ => .done ()
+
+def shownOwner : Program plainModel Unit :=
+  .call (.begin ⟨[], ⟨1⟩⟩) fun _ =>
+  .call (.own (.coin ()) [] ⟨[], ⟨2⟩⟩ [] .nil .nat) fun (v : Nat) =>
+  .call (.give .message [1] ⟨[], ⟨3⟩⟩ .nat v) fun _ =>
+  .call (.settle ⟨[], ⟨1⟩⟩) fun _ => .done ()
+
+def shownOther : Program plainModel Unit :=
+  .call (.get .message 0 ⟨[], ⟨3⟩⟩ .nat) fun _ => .done ()
+
+theorem shown_owner : MProj plainModel 0 (fun (_ _ : Unit) => True) shown shownOwner :=
+  .begun fun _ => .owned fun _ => .gave (by decide) (.settled (.done trivial))
+
+theorem shown_other : MProj plainModel 1 (fun (_ _ : Unit) => True) shown shownOther :=
+  .begunElsewhere (by decide) fun _ => .unheard (by decide) (by decide) fun _ =>
+    .got (by decide) (by decide) (.settledElsewhere (by decide) (.done trivial))
+
+/-- The value of a sample in the test: a hundred times the attempt's number, plus seven. -/
+def sample : Sample := fun n _ => 100 * n + 7
+
+/-- The site of the attempt of `shown`. -/
+def shownSite : Site := ⟨[], ⟨1⟩⟩
+
+/-- **Under the samples above a numbering, at the attempt `j`, the message is the sample of
+`j`**: on the protocol, where no coin is asked. -/
+theorem shown_protocol_at (j : Nat) :
+    Marked.plain plainModel
+        (((samplesOnProtocol sample 0).over
+            (Numbering.onProtocol plainModel shownSite 0 fun _ => j)).run shown (0, none)) =
+      .call (.flow .message 0 [1] ⟨[], ⟨3⟩⟩ .nat (100 * j + 7)) fun _ => .done ((), j, none) :=
+  rfl
+
+/-- And on the owner. -/
+theorem shown_owner_at (j : Nat) :
+    ((samplesOnOwner sample).over (Numbering.onRole plainModel shownSite fun _ => j)).run
+        shownOwner (0, none) =
+      .call (.give .message [1] ⟨[], ⟨3⟩⟩ .nat (100 * j + 7)) fun _ => .done ((), j, none) :=
+  rfl
+
+/-- **The two laws composed, and the lifting**: at every numbering the owner under both
+channels is a projection of the protocol under both, every other mark resolved. -/
+theorem shown_projects (ν : Occurrence → Nat) :
+    Proj plainModel 0 (fun a b => True ∧ (a.2.1, a.2.2) = b.2)
+      (Marked.plain plainModel
+        (((samplesOnProtocol sample 0).over
+            (Numbering.onProtocol plainModel shownSite 0 ν)).run shown (0, none)))
+      (((samplesOnOwner sample).over (Numbering.onRole plainModel shownSite ν)).run
+        shownOwner (0, none)) :=
+  MProj.plain plainModel
+    (MProj.under ((samples_projects sample 0).over (Numbering.projects shownSite 0 ν))
+      shown_owner (0, none))
+
+/-- The other role, under the channels that ask everything below. -/
+theorem shown_projects_other (ν : Occurrence → Nat) :
+    Proj plainModel 1 (fun _ b => True ∧ ((), ()) = b.2)
+      (Marked.plain plainModel
+        (((samplesOnProtocol sample 0).over
+            (Numbering.onProtocol plainModel shownSite 0 ν)).run shown (0, none)))
+      (((Channel.pass (RSig plainModel) Stop Unit).over
+          (Channel.pass (RSig plainModel) Stop Unit)).run shownOther ((), ())) :=
+  MProj.plain plainModel
+    (MProj.under
+      ((samples_projects_other sample (by decide)).over
+        (Numbering.projects_other shownSite (by decide) ν))
+      shown_other (0, none))
+
+/-- **On a typed program**: the owner of the loop of `AttemptMarks.lean`, under the samples
+above the numbering of its two beginnings, is a projection of the protocol under both. -/
+theorem loop_under_samples :
+    Proj plainModel 0
+      (fun a b => b.1 = hideAll plainModel 0 a.1 ∧ (a.2.1, a.2.2) = b.2)
+      (Marked.plain plainModel
+        (((samplesOnProtocol sample 0).over
+            (Numbering.onProtocol plainModel loopSite 0 numbers)).run
+          (protocolMarked plainModel loopProgram Member.head [] .nil) (0, none)))
+      (((samplesOnOwner sample).over (Numbering.onRole plainModel loopSite numbers)).run
+        (roleMeaning plainModel loopProgram Member.head 0 [] .nil) (0, none)) :=
+  MProj.plain plainModel
+    (MProj.under ((samples_projects sample 0).over (Numbering.projects loopSite 0 numbers))
+      (projectionMarked plainModel loopProgram Member.head 0 [] .nil) (0, none))
+
+/-- Under the samples the owner of the loop asks no coin, and ends in the state of the second
+attempt's number. -/
+theorem loop_owner_samples : ∃ out,
+    ((samplesOnOwner sample).over (Numbering.onRole plainModel loopSite numbers)).run
+        (roleMeaning plainModel loopProgram Member.head 0 [] .nil) (0, none) =
+      .done (out, 1, none) :=
+  ⟨_, rfl⟩
+
+/-! ## A line of the protocol's events alone -/
+
+/-- On the protocol: a flow from `prover` that `verifier` gets is counted. -/
+def countOnProtocol (prover verifier : Role) :
+    Channel (GSig plainModel) (GSig plainModel) (List Role × Stop) Nat where
+  clause
+    | .flow kind giver getters at_ τ x, n =>
+        .call (.flow kind giver getters at_ τ x) fun u =>
+          .done (u, if giver = prover ∧ verifier ∈ getters then n + 1 else n)
+    | op, n => .call op fun reply => .done (reply, n)
+
+/-- On a role: the prover counts what it gives the verifier, the verifier what it gets from the
+prover. -/
+def countOnRole (prover verifier me : Role) :
+    Channel (RSig plainModel) (RSig plainModel) Stop Nat where
+  clause
+    | .give kind getters at_ τ x, n =>
+        .call (.give kind getters at_ τ x) fun u =>
+          .done (u, if me = prover ∧ verifier ∈ getters then n + 1 else n)
+    | .get kind giver at_ τ, n =>
+        .call (.get kind giver at_ τ) fun x =>
+          .done (x, if me = verifier ∧ giver = prover then n + 1 else n)
+    | op, n => .call op fun reply => .done (reply, n)
+
+/-- **The counting pair meets the law for the prover and for the verifier**, from its six
+cases on events. -/
+theorem count_projects {prover verifier me : Role} (side : me = prover ∨ me = verifier) :
+    Projects plainModel me (fun n : Nat => n) (countOnProtocol prover verifier).marked
+      (countOnRole prover verifier me) :=
+  Projects.ofEvents ⟨fun _ _ => rfl, fun _ _ => rfl⟩
+    (gave := fun _ _ notGetter => .gave notGetter (.done rfl))
+    (got := by
+      intro kind giver getters at_ τ x n giverNe mem
+      refine .got giverNe mem (.done ⟨rfl, ?_⟩)
+      show (if giver = prover ∧ verifier ∈ getters then n + 1 else n) =
+        (if me = verifier ∧ giver = prover then n + 1 else n)
+      rcases side with rfl | rfl
+      · rw [ite_eq_right_of_eq_false _ _ (eq_false fun both => giverNe both.1),
+          ite_eq_right_of_eq_false _ _ (eq_false fun both => giverNe both.2)]
+      · by_cases from_ : giver = prover
+        · rw [ite_eq_left_of_eq_true _ _ (eq_true ⟨from_, mem⟩),
+            ite_eq_left_of_eq_true _ _ (eq_true ⟨rfl, from_⟩)]
+        · rw [ite_eq_right_of_eq_false _ _ (eq_false fun both => from_ both.1),
+            ite_eq_right_of_eq_false _ _ (eq_false fun both => from_ both.2)])
+    (passed := by
+      intro kind giver getters at_ τ x n giverNe notMem
+      refine .passed giverNe notMem (.done ?_)
+      show (if giver = prover ∧ verifier ∈ getters then n + 1 else n) = n
+      rcases side with rfl | rfl
+      · rw [ite_eq_right_of_eq_false _ _ (eq_false fun both => giverNe both.1)]
+      · rw [ite_eq_right_of_eq_false _ _ (eq_false fun both => notMem both.2)])
+    (owned := fun _ => .owned fun _ => .done ⟨rfl, rfl⟩)
+    (heard := fun _ ownerNe mem => .heard ownerNe mem fun _ => .done ⟨rfl, rfl⟩)
+    (unheard := fun _ ownerNe notMem => .unheard ownerNe notMem fun _ => .done rfl)
+
+/-- **The statement for the protocol as written**: the owner of `shown` under the counting
+channel is a projection of `shown`, resolved as written, under the protocol's. -/
+theorem count_owner :
+    Proj plainModel 0 (fun a b => True ∧ a.2 = b.2)
+      ((countOnProtocol 0 1).run (Marked.plain plainModel shown) 0)
+      ((countOnRole 0 1 0).run shownOwner 0) :=
+  MProj.underEvents (count_projects (.inl rfl)) shown_owner 0
+
+/-- And the other role. -/
+theorem count_other :
+    Proj plainModel 1 (fun a b => True ∧ a.2 = b.2)
+      ((countOnProtocol 0 1).run (Marked.plain plainModel shown) 0)
+      ((countOnRole 0 1 1).run shownOther 0) :=
+  MProj.underEvents (count_projects (.inr rfl)) shown_other 0
+
+/-- The protocol's run counts the one message. -/
+theorem count_counts : ∃ k,
+    (countOnProtocol 0 1).run (Marked.plain plainModel shown) 0 =
+      .call (.given (.coin ()) 0 [] ⟨[], ⟨2⟩⟩ [] .nil .nat) k ∧
+    ∀ v, k v = .call (.flow .message 0 [1] ⟨[], ⟨3⟩⟩ .nat v) fun _ => .done ((), 1) :=
+  ⟨_, rfl, fun _ => rfl⟩
+
+/-! ## Two attempts of one owner, each at its own numbering -/
+
+/-- The first role's attempt `1`, and in its body the attempt `2`; a private coin in each. -/
+def nested : Marked plainModel Unit :=
+  .call (.begin 0 ⟨[], ⟨1⟩⟩) fun _ =>
+  .call (.event (.given (.coin ()) 0 [] ⟨[], ⟨3⟩⟩ [] .nil .nat)) fun _ =>
+  .call (.begin 0 ⟨[], ⟨2⟩⟩) fun _ =>
+  .call (.event (.given (.coin ()) 0 [] ⟨[], ⟨4⟩⟩ [] .nil .nat)) fun _ =>
+  .call (.settle 0 ⟨[], ⟨2⟩⟩) fun _ =>
+  .call (.settle 0 ⟨[], ⟨1⟩⟩) fun _ => .done ()
+
+def nestedOwner : Program plainModel Unit :=
+  .call (.begin ⟨[], ⟨1⟩⟩) fun _ =>
+  .call (.own (.coin ()) [] ⟨[], ⟨3⟩⟩ [] .nil .nat) fun _ =>
+  .call (.begin ⟨[], ⟨2⟩⟩) fun _ =>
+  .call (.own (.coin ()) [] ⟨[], ⟨4⟩⟩ [] .nil .nat) fun _ =>
+  .call (.settle ⟨[], ⟨2⟩⟩) fun _ =>
+  .call (.settle ⟨[], ⟨1⟩⟩) fun _ => .done ()
+
+theorem nested_owner : MProj plainModel 0 (fun (_ _ : Unit) => True) nested nestedOwner :=
+  .begun fun _ => .owned fun _ => .begun fun _ => .owned fun _ =>
+    .settled (.settled (.done trivial))
+
+/-- **Both attempts numbered, by the composition of two numberings**: the outer coin is under
+the outer attempt's frame, the inner coin under both, the inner attempt's in front. -/
+theorem nested_at (j k : Nat) : ∃ c,
+    Marked.plain plainModel
+        (((Numbering.onProtocol plainModel ⟨[], ⟨1⟩⟩ 0 fun _ => j).over
+            (Numbering.onProtocol plainModel ⟨[], ⟨2⟩⟩ 0 fun _ => k)).run nested (none, none)) =
+      .call (.given (.coin ()) 0 [] ⟨[.attempt ⟨1⟩ j], ⟨3⟩⟩ [] .nil .nat) c ∧
+    ∀ v, c v =
+      .call (.given (.coin ()) 0 [] ⟨[.attempt ⟨2⟩ k, .attempt ⟨1⟩ j], ⟨4⟩⟩ [] .nil .nat)
+        fun _ => .done ((), none, none) :=
+  ⟨_, rfl, fun _ => rfl⟩
+
+/-- The owner under both numberings is a projection of the protocol under both. -/
+theorem nested_projects (j k : Nat) :
+    Proj plainModel 0 (fun a b => True ∧ (a.2.1, a.2.2) = b.2)
+      (Marked.plain plainModel
+        (((Numbering.onProtocol plainModel ⟨[], ⟨1⟩⟩ 0 fun _ => j).over
+            (Numbering.onProtocol plainModel ⟨[], ⟨2⟩⟩ 0 fun _ => k)).run nested (none, none)))
+      (((Numbering.onRole plainModel ⟨[], ⟨1⟩⟩ fun _ => j).over
+          (Numbering.onRole plainModel ⟨[], ⟨2⟩⟩ fun _ => k)).run nestedOwner (none, none)) :=
+  MProj.plain plainModel
+    (MProj.under ((Numbering.projects ⟨[], ⟨1⟩⟩ 0 _).over (Numbering.projects ⟨[], ⟨2⟩⟩ 0 _))
+      nested_owner (none, none))
+
+/-! ## What is given at each effect, under a channel -/
+
+/-- Every flow is given by the first role. -/
+def fromFirst : GOp plainModel → Prop
+  | .flow _ giver _ _ _ _ => giver = 0
+  | .given .. => True
+
+theorem shown_fromFirst :
+    (Marked.plain plainModel shown).Each (fun _ _ => True) fromFirst (fun _ => True)
+      (fun _ => True) :=
+  ⟨trivial, fun _ _ => ⟨rfl, fun _ _ => trivial⟩⟩
+
+/-- **A channel keeps what its clause keeps at one effect**: under the counting channel every
+flow is still given by the first role. -/
+theorem flows_under_count :
+    ((countOnProtocol 0 1).run (Marked.plain plainModel shown) 0).Each (fun _ _ => True)
+      fromFirst (fun _ => True) (fun _ => True) :=
+  Process.Each.under (countOnProtocol 0 1)
+    (fun op _ here => by
+      cases op with
+      | flow kind giver getters at_ τ x => exact ⟨here, fun _ _ => trivial⟩
+      | given kind owner hearers at_ ins payload τ => exact ⟨trivial, fun _ _ => trivial⟩)
+    _ _ shown_fromFirst
+
+/-! ## A handler of the merged layer as a channel -/
+
+/-- With a retry that begins no attempt, the run of the handler that does nothing, with the
+state dropped from its stops, is its channel's run. -/
+theorem none_as_channel :
+    ((Handler.none (RSig plainModel) Stop).run (retryOf plainModel none) twice ()).mapHalt
+        Prod.fst =
+      (Channel.ofHandler (Handler.none (RSig plainModel) Stop)).run twice () :=
+  Channel.ofHandler_run _ _ (fun _ => rfl) _ _
+
+end Zkc.Core.ChannelsTests
