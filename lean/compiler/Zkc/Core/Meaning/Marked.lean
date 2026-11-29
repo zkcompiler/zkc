@@ -15,8 +15,9 @@ the attempt's number, an end names the owner. It is the same fold of the same te
 semantics whose beginning and end are the two marks (`markedSem`).
 
 `Marked.plain` resolves every mark as the protocol as written does (the number `0`, the end as
-nothing); `plain_denote` says that this gives the process of `Meaning/Protocol.lean`. A
-deployment that retries an attempt resolves that attempt's marks at another number.
+nothing); `plain_denote` says that this gives the process of `Meaning/Protocol.lean`. The
+marks of an owner's attempts at a site are resolved at other numbers in
+`Projection/AtAttempt.lean`.
 -/
 
 namespace Zkc.Core

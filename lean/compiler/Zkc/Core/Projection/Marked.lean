@@ -10,9 +10,12 @@ public import Zkc.Core.Projection.Proj
 
 It is `Proj` with the marks of an attempt related: the owner's beginning to the protocol's at
 every number, the owner's end to the protocol's; a role that does not own the attempt takes no
-part in either mark. The lemmas are those of `Proj` (sequencing, weakening, iteration, a role
-map, a role that takes no part). `MProj.plain`: resolved as the protocol as written does, the
-relation with marks is `Proj`.
+part in either mark. Its lemmas: sequencing (`MProj.bind`, `MProj.map`), weakening
+(`MProj.mono`), iteration (`MProj.iterate`), a role map (`MProj.mapRoles`), and a role that
+takes no part: in a computation by others (`MProj.liftOut`), in a callee in which it plays no
+role (`MProj.unmapped`), in a loop whose iterations it takes no part in
+(`MProj.iterate_quiet`). `MProj.plain`: resolved as the protocol as written does, the relation
+with marks is `Proj`.
 -/
 
 namespace Zkc.Core

@@ -102,9 +102,9 @@ def protocolMeaning (p : Typed V) {hdr : ProtocolHeader V} (x : Member p.headers
   Defs.gTable M p.defs _ x path ins
 
 /-- A protocol with the marks of its attempts: one process of all its roles, in which the owner
-of an attempt begins it and ends its body as events, and which returns its results. A
-deployment that retries an attempt resolves that attempt's marks at each number
-(`Marked.atAttempt`); resolved as the protocol as written does, it is `protocolMeaning` without
+of an attempt begins it and ends its body as events, and which returns its results. The marks
+of an owner's attempts at a site are resolved at a numbering of their beginnings by
+`Marked.atAttempts`; resolved as the protocol as written does, it is `protocolMeaning` without
 the record (`protocolMarked_plain`). -/
 def protocolMarked (p : Typed V) {hdr : ProtocolHeader V} (x : Member p.headers.protocols hdr)
     (path : List Frame) (ins : HList (LVal M) hdr.ins) : Marked M (HList (LVal M) hdr.outs) :=
