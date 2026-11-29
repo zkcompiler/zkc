@@ -419,6 +419,7 @@ private theorem frame_applications_append :
   | .application k :: rest, q => congrArg (k :: ·) (frame_applications_append rest q)
   | .iteration _ _ :: rest, q => frame_applications_append rest q
   | .attempt _ _ :: rest, q => frame_applications_append rest q
+  | .line _ :: rest, q => frame_applications_append rest q
 
 private theorem eventClass_rename_comp (f g : Role → Role) (c : EventClass V) :
     (c.rename g).rename f = c.rename (fun j => f (g j)) := by

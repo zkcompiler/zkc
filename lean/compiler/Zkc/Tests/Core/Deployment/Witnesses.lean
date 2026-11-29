@@ -3018,4 +3018,23 @@ theorem witness_cross_statement_disjoint :
           change (13 : Nat) = 2 at hValEq
           cases hValEq
 
+/-! ## What a line of a scheme adds is at no occurrence of the protocol -/
+
+/-- `protocolMeaning_occsOfProgram`, applied: from the empty path, no occurrence of the fixture's
+protocol is an occurrence under the key of a line, whatever the key and the occurrence. -/
+theorem witness_line_occurrence_new (line : Key) (at_ : Occurrence) :
+    Protocol.OccsIn deployModel (fun occ => at_.under (.line line) ≠ occ)
+      (protocolMeaning deployModel witnessTyped Member.head []
+        (.cons (7 : Nat) (.cons (13 : Nat) .nil))) :=
+  Protocol.occsIn_mono deployModel
+    (fun _ made => Occurrence.under_ne_ofProgram rfl at_ made)
+    (protocolMeaning_occsOfProgram deployModel witnessTyped Member.head []
+      (fun _ here => nomatch here) _)
+
+/-- And what two keys add, or one key at two occurrences, differ. -/
+theorem witness_line_occurrences_differ {first second : Key} {a b : Occurrence}
+    (same : a.under (.line first) = b.under (.line second)) : first = second ∧ a = b :=
+  let ⟨frames, occurrences⟩ := Occurrence.under_inj same
+  ⟨Frame.line.inj frames, occurrences⟩
+
 end Zkc.Core.Tests.Deployment

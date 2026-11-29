@@ -57,12 +57,25 @@ number, so that it is not confused with an application or with another loop. An 
 the key of the attempt and its number: the retry of a deployed role puts it in front of every
 private coin that the role owns in the body of that attempt, so that a coin asked again in a
 later attempt is asked at another occurrence. Nothing between roles is under it, and neither
-is a request to a service. -/
+is a request to a service. A line is the key under which a line of a scheme adds an event of its
+own at an event of the level above it, a value that it tells or a coin that it asks: the line
+puts the frame in front of that event's path, so that what it adds is at no occurrence of the
+program and at no occurrence that another key adds. A line that adds several events at one
+event has a key for each. -/
 inductive Frame where
   | application (key : Key)
   | iteration (loop : Key) (number : Nat)
   | attempt (key : Key) (number : Nat)
+  | line (key : Key)
 deriving DecidableEq, Repr
+
+/-- A frame that the meaning of a program makes: an application or an iteration. An attempt and
+a line are put in front of a path by a deployment. -/
+def Frame.ofProgram : Frame → Bool
+  | .application _ => true
+  | .iteration _ _ => true
+  | .attempt _ _ => false
+  | .line _ => false
 
 /-- What names an instruction, a field of the record of a run, or a block: a key, or the key
 of a loop and the number of one of its iterations, which a block of a stepped loop is and
@@ -94,12 +107,48 @@ structure Place where
   role : Option Role
 deriving DecidableEq, Repr
 
-/-- The keys of the applications on a path; iterations and attempts are dropped. -/
+/-- The keys of the applications on a path; iterations, attempts and lines are dropped. -/
 def Frame.applications : List Frame → List Key
   | [] => []
   | .application key :: rest => key :: Frame.applications rest
   | .iteration _ _ :: rest => Frame.applications rest
   | .attempt _ _ :: rest => Frame.applications rest
+  | .line _ :: rest => Frame.applications rest
+
+/-- The occurrence under a frame that a deployment puts in front of its path: the attempt of a
+retry in front of a private coin, the key of a line in front of what the line adds. -/
+def Occurrence.under (frame : Frame) (at_ : Occurrence) : Occurrence :=
+  ⟨frame :: at_.path, at_.key⟩
+
+/-- An occurrence of a program: every frame of its path is one that a program's meaning
+makes. -/
+def Occurrence.OfProgram (at_ : Occurrence) : Prop := ∀ frame ∈ at_.path, frame.ofProgram = true
+
+/-- Under two frames, or at two occurrences, the occurrences differ. -/
+theorem Occurrence.under_inj {first second : Frame} {a b : Occurrence}
+    (same : a.under first = b.under second) : first = second ∧ a = b := by
+  obtain ⟨pathA, keyA⟩ := a
+  obtain ⟨pathB, keyB⟩ := b
+  simp only [Occurrence.under, Occurrence.mk.injEq, List.cons.injEq] at same
+  exact ⟨same.1.1, by rw [same.1.2, same.2]⟩
+
+/-- An occurrence under a frame of a deployment is no occurrence of a program. -/
+theorem Occurrence.under_ne_ofProgram {frame : Frame} (put : frame.ofProgram = false)
+    (a : Occurrence) {b : Occurrence} (program : b.OfProgram) : a.under frame ≠ b := by
+  intro same
+  have here := program frame (by rw [← same]; exact List.mem_cons_self)
+  rw [put] at here
+  cases here
+
+/-- A path of frames of a program, then more of them, is one. -/
+theorem Occurrence.ofProgram_of_append {root tail : List Frame} {at_ : Occurrence}
+    (path : at_.path = root ++ tail) (ofRoot : ∀ frame ∈ root, frame.ofProgram = true)
+    (ofTail : ∀ frame ∈ tail, frame.ofProgram = true) : at_.OfProgram := by
+  intro frame here
+  rw [path] at here
+  rcases List.mem_append.mp here with here | here
+  · exact ofRoot frame here
+  · exact ofTail frame here
 
 /-- The site of an occurrence. -/
 def Occurrence.site (at_ : Occurrence) : Site := ⟨Frame.applications at_.path, at_.key⟩
