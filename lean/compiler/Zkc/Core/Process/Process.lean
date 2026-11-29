@@ -142,6 +142,17 @@ def Process.recover {S : Sig} {H H' A : Type} :
   | .halt payload, f => f payload
   | .call op k, f => .call op fun reply => (k reply).recover f
 
+/-- A change of the stops commutes with sequencing. -/
+theorem mapHalt_bind {S : Sig} {H H' A B : Type} (f : H → H')
+    (p : Process S H A) (k : A → Process S H B) :
+    (p.bind k).mapHalt f = (p.mapHalt f).bind fun a => (k a).mapHalt f := by
+  induction p with
+  | done _ => rfl
+  | halt _ => rfl
+  | call op next ih =>
+      simp only [Process.bind, Process.mapHalt]
+      congr 1; funext reply; exact ih reply
+
 namespace Process
 
 variable {S : Sig} {H A B C : Type}

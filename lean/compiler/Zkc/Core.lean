@@ -1,5 +1,7 @@
 module
 
+public import Zkc.Core.Process.Channel
+public import Zkc.Core.Process.Each
 public import Zkc.Core.Process.Handler
 public import Zkc.Core.Process.Process
 public import Zkc.Core.Process.Same
@@ -54,6 +56,7 @@ public import Zkc.Core.Projection.Marked
 public import Zkc.Core.Projection.Sound
 public import Zkc.Core.Projection.Theorem
 public import Zkc.Core.Projection.AtAttempt
+public import Zkc.Core.Projection.Channels
 public import Zkc.Core.Evidence.Claim
 public import Zkc.Core.Evidence.BlockReadback
 public import Zkc.Core.Evidence.FunctionEntry

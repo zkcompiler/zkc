@@ -101,7 +101,7 @@ def site : Site := ⟨[], ⟨1⟩⟩
 /-- **The protocol at a numbering of the attempt**: its first event is the request with the
 number of the attempt that begins there. -/
 theorem request_at (ν : Occurrence → Nat) :
-    ∃ k, Marked.atAttempts plainModel site 0 ν none
+    ∃ k, Marked.atAttempts plainModel site 0 ν
         (protocolMarked plainModel program Member.head [] .nil) =
       .call (.given (.request ⟨9⟩) 0 [] ⟨[], ⟨2⟩⟩ [.nat] (.cons (ν ⟨[], ⟨1⟩⟩) .nil) .nat) k :=
   ⟨_, rfl⟩
@@ -110,15 +110,15 @@ theorem request_at (ν : Occurrence → Nat) :
 for this body that reads its number, at every numbering. -/
 theorem owner_at (ν : Occurrence → Nat) :
     Proj plainModel 0 (fun out mine => mine = hideAll plainModel 0 out)
-      (Marked.atAttempts plainModel site 0 ν none
+      (Marked.atAttempts plainModel site 0 ν
         (protocolMarked plainModel program Member.head [] .nil))
-      (atAttempts plainModel site ν none (roleMeaning plainModel program Member.head 0 [] .nil)) :=
+      (Program.atAttempts plainModel site ν (roleMeaning plainModel program Member.head 0 [] .nil)) :=
   projectionAt plainModel program Member.head site 0 ν [] .nil
 
 /-- And the role that takes no part, as it is. -/
 theorem other_at (ν : Occurrence → Nat) :
     Proj plainModel 1 (fun out mine => mine = hideAll plainModel 1 out)
-      (Marked.atAttempts plainModel site 0 ν none
+      (Marked.atAttempts plainModel site 0 ν
         (protocolMarked plainModel program Member.head [] .nil))
       (roleMeaning plainModel program Member.head 1 [] .nil) :=
   projectionAtOther plainModel program Member.head site (by decide) ν [] .nil
@@ -198,19 +198,26 @@ theorem loop_begins_twice : ∃ k,
           ∃ k', c' () = .call (.begin 0 ⟨[.iteration ⟨1⟩ 1], ⟨2⟩⟩) k' :=
   ⟨_, rfl, fun _ => ⟨_, rfl, fun _ => ⟨_, rfl, _, rfl⟩⟩⟩
 
+/-- The occurrences at which a protocol draws coins that nobody hears, while every coin is `0`,
+and whether it returns. -/
+def drawn {A : Type} : Protocol plainModel A → List Occurrence × Bool
+  | .call (.given (.coin _) _ [] at_ _ _ .nat) k =>
+      let rest := drawn (k (0 : Nat)); (at_ :: rest.1, rest.2)
+  | .done _ => ([], true)
+  | _ => ([], false)
+
 /-- **The protocol at the numbering**: the coin of each iteration is under the frame of the
 number of that iteration's attempt. -/
-theorem loop_at : ∃ k,
-    Marked.atAttempts plainModel loopSite 0 numbers none
-        (protocolMarked plainModel loopProgram Member.head [] .nil) =
-      .call (.given (.coin ()) 0 [] ⟨[.attempt ⟨2⟩ 2, .iteration ⟨1⟩ 0], ⟨3⟩⟩ [] .nil .nat) k ∧
-    ∀ v, ∃ k', k v =
-      .call (.given (.coin ()) 0 [] ⟨[.attempt ⟨2⟩ 1, .iteration ⟨1⟩ 1], ⟨3⟩⟩ [] .nil .nat) k' :=
-  ⟨_, rfl, fun _ => ⟨_, rfl⟩⟩
+theorem loop_at :
+    drawn (Marked.atAttempts plainModel loopSite 0 numbers
+        (protocolMarked plainModel loopProgram Member.head [] .nil)) =
+      ([⟨[.attempt ⟨2⟩ 2, .iteration ⟨1⟩ 0], ⟨3⟩⟩, ⟨[.attempt ⟨2⟩ 1, .iteration ⟨1⟩ 1], ⟨3⟩⟩],
+       true) := by
+  decide +kernel
 
 /-- **The owner's process at the numbering** asks the two coins at the same occurrences. -/
 theorem loop_owner_at : ∃ k,
-    atAttempts plainModel loopSite numbers none
+    Program.atAttempts plainModel loopSite numbers
         (roleMeaning plainModel loopProgram Member.head 0 [] .nil) =
       .call (.own (.coin ()) [] ⟨[.attempt ⟨2⟩ 2, .iteration ⟨1⟩ 0], ⟨3⟩⟩ [] .nil .nat) k ∧
     ∀ v, ∃ k', k v =
@@ -220,16 +227,16 @@ theorem loop_owner_at : ∃ k,
 /-- It is a projection of the protocol at the numbering. -/
 theorem loop_owner_projects :
     Proj plainModel 0 (fun out mine => mine = hideAll plainModel 0 out)
-      (Marked.atAttempts plainModel loopSite 0 numbers none
+      (Marked.atAttempts plainModel loopSite 0 numbers
         (protocolMarked plainModel loopProgram Member.head [] .nil))
-      (atAttempts plainModel loopSite numbers none
+      (Program.atAttempts plainModel loopSite numbers
         (roleMeaning plainModel loopProgram Member.head 0 [] .nil)) :=
   projectionAt plainModel loopProgram Member.head loopSite 0 numbers [] .nil
 
 /-- And so is the role that takes no part, as it is. -/
 theorem loop_other_projects :
     Proj plainModel 1 (fun out mine => mine = hideAll plainModel 1 out)
-      (Marked.atAttempts plainModel loopSite 0 numbers none
+      (Marked.atAttempts plainModel loopSite 0 numbers
         (protocolMarked plainModel loopProgram Member.head [] .nil))
       (roleMeaning plainModel loopProgram Member.head 1 [] .nil) :=
   projectionAtOther plainModel loopProgram Member.head loopSite (by decide) numbers [] .nil
@@ -260,7 +267,7 @@ theorem loop_retry_draws :
 /-- The owner's process at the numbering of the attempts that returned, the number `0` of both,
 asks them at the same occurrences. -/
 theorem loop_numbering_draws :
-    sampled (atAttempts plainModel loopSite (fun _ => 0) none
+    sampled (Program.atAttempts plainModel loopSite (fun _ => 0)
         (roleMeaning plainModel loopProgram Member.head 0 [] .nil)) =
       ([⟨[.attempt ⟨2⟩ 0, .iteration ⟨1⟩ 0], ⟨3⟩⟩, ⟨[.attempt ⟨2⟩ 0, .iteration ⟨1⟩ 1], ⟨3⟩⟩],
        true) := by
@@ -294,7 +301,7 @@ theorem retry_draws :
 /-- **The process at the numbering of the attempts that returned** asks their two coins at the
 occurrences at which the retry asked them, and returns. -/
 theorem numbering_draws :
-    sampled (atAttempts plainModel loopSite numbers none twice) =
+    sampled (Program.atAttempts plainModel loopSite numbers twice) =
       ([⟨[.attempt ⟨2⟩ 2, .iteration ⟨1⟩ 0], ⟨3⟩⟩, ⟨[.attempt ⟨2⟩ 1, .iteration ⟨1⟩ 1], ⟨3⟩⟩],
        true) := by
   decide
@@ -302,7 +309,7 @@ theorem numbering_draws :
 /-- At a numbering that gives the first attempt a number at which it aborts, the process stops
 there. -/
 theorem numbering_below_stops :
-    sampled (atAttempts plainModel loopSite (fun _ => 1) none twice) =
+    sampled (Program.atAttempts plainModel loopSite (fun _ => 1) twice) =
       ([⟨[.attempt ⟨2⟩ 1, .iteration ⟨1⟩ 0], ⟨3⟩⟩], false) := by
   decide
 
@@ -342,7 +349,7 @@ def aroundSite : Site := ⟨[], ⟨2⟩⟩
 /-- **The protocol at a numbering**: of the three coins only the one in the body is under the
 frame of the attempt's number; the end of the body closes it. -/
 theorem around_at (ν : Occurrence → Nat) : ∃ k,
-    Marked.atAttempts plainModel aroundSite 0 ν none
+    Marked.atAttempts plainModel aroundSite 0 ν
         (protocolMarked plainModel aroundProgram Member.head [] .nil) =
       .call (.given (.coin ()) 0 [] ⟨[], ⟨1⟩⟩ [] .nil .nat) k ∧
     ∀ v, ∃ k', k v =
@@ -352,7 +359,7 @@ theorem around_at (ν : Occurrence → Nat) : ∃ k,
 
 /-- **The owner's process at the numbering**, likewise. -/
 theorem around_owner_at (ν : Occurrence → Nat) : ∃ k,
-    atAttempts plainModel aroundSite ν none
+    Program.atAttempts plainModel aroundSite ν
         (roleMeaning plainModel aroundProgram Member.head 0 [] .nil) =
       .call (.own (.coin ()) [] ⟨[], ⟨1⟩⟩ [] .nil .nat) k ∧
     ∀ v, ∃ k', k v =
@@ -368,7 +375,7 @@ theorem around_retry_draws :
 
 /-- And so does the owner's process at the numbering of the attempt that returned. -/
 theorem around_numbering_draws :
-    sampled (atAttempts plainModel aroundSite (fun _ => 0) none
+    sampled (Program.atAttempts plainModel aroundSite (fun _ => 0)
         (roleMeaning plainModel aroundProgram Member.head 0 [] .nil)) =
       ([⟨[], ⟨1⟩⟩, ⟨[.attempt ⟨2⟩ 0], ⟨3⟩⟩, ⟨[], ⟨5⟩⟩], true) := by
   decide +kernel

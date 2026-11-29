@@ -157,18 +157,28 @@ A protocol's process is also given with the marks of its attempts (`protocolMark
 of an attempt begins it and ends its body as events of the protocol, and the beginning's reply
 is the attempt's number. The projection theorem is proved for that process
 (`projectionMarked`), and the theorem for the protocol as written (`projection`) is that one
-with every mark resolved at the number `0`. At a numbering of the attempts of an owner at a
-site, one number for each occurrence at which the attempt begins (`Marked.atAttempts`), the
-owner's process at that numbering (`atAttempts`) and every other role's program are projections
-of the protocol for every typed program (`projectionAt`, `projectionAtOther`): the body of an
-attempt may read its number, the attempt may be in a loop, and the owner may hold private coins
-outside it. What a retry adds to an occurrence is the attempt's frame in front of its path
-(`Occurrence.under`); every occurrence of a typed protocol's meaning as written, from a
-path of applications and iterations, is one of a program (`protocolMeaning_occsOfProgram`), so
-none of them is under that frame. That the
-occurrences of the protocol at a numbering are distinct is not proved, and no theorem relates a
-retry's run to the processes at a numbering. The deployment stage does not use the marks yet:
-its retry is the one inside the handler's run.
+with every mark resolved at the number `0`. A numbering of the attempts of an owner at a site,
+one number for each occurrence at which the attempt begins, is a pair of channels, on the
+protocol's process with marks and on a role (`Numbering.onProtocol`, `Numbering.onRole`). At a
+numbering (`Marked.atAttempts`, `Program.atAttempts`) the owner's process and every other
+role's program are projections of the protocol for every typed program (`projectionAt`,
+`projectionAtOther`): the body of an attempt may read its number, the attempt may be in a loop,
+and the owner may hold private coins outside it. What a retry adds to an occurrence is the
+attempt's frame in front of its path (`Occurrence.under`); every occurrence of a typed
+protocol's meaning as written, from a path of applications and iterations, is one of a program
+(`protocolMeaning_occsOfProgram`), so none of them is under that frame. That the occurrences of
+the protocol at a numbering are distinct is not proved, and no theorem relates a retry's run to
+the processes at a numbering. The deployment stage does not use the marks yet: its retry is the
+one inside the handler's run.
+
+A channel answers the effects of a process from a state and stops with the stop alone
+(`Channel`). For a channel on the protocol's process with marks and a channel on a role, a law
+at one effect (`Projects`) lifts to every process: the role under its channel is a projection,
+with marks, of the protocol under the protocol's (`MProj.under`); pairs compose
+(`Projects.over`), and a numbering of attempts is such a pair. What is given at each effect of
+a process (`Process.Each`) is kept by a channel whose clause keeps it at one effect. No line of
+a deployment is stated on channels yet: the transcript, the layouts and the samples are still
+the handlers of the deployment stage.
 
 ## Earlier source and execution pipeline
 
