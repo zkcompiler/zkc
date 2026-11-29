@@ -13,6 +13,9 @@ messages that `items` says it gets, returns `b`, and what it gives and gets is `
 order in which it does them. One induction on `Proj` shows that every run of a protocol that
 returns restricts, for every role, to such a run of the role's projection: its items are its
 part of the run's flows, in order (`Proj.restricted`). Nothing here names a channel or a scheme.
+It is not a run of the role alone (`Alone`), where nothing gives a message: a line that carries
+the messages (a layout) is what turns the one into the other, and no such line is on channels
+yet.
 
 An item keeps the occurrence of its flow and to whom a value was given, so that a line below
 can tell a message from a value that the role gave to nobody, and can treat a message by its

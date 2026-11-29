@@ -167,9 +167,8 @@ and the owner may hold private coins outside it. What a retry adds to an occurre
 attempt's frame in front of its path (`Occurrence.under`); every occurrence of a typed
 protocol's meaning as written, from a path of applications and iterations, is one of a program
 (`protocolMeaning_occsOfProgram`), so none of them is under that frame. That the occurrences of
-the protocol at a numbering are distinct is not proved, and no theorem relates a retry's run to
-the processes at a numbering. The deployment stage does not use the marks yet: its retry is the
-one inside the handler's run.
+the protocol at a numbering are distinct is not proved. The deployment stage does not use the
+marks yet: its retry is the one inside the handler's run.
 
 A channel answers the effects of a process from a state and stops with the stop alone
 (`Channel`). For a channel on the protocol's process with marks and a channel on a role, a law
@@ -181,15 +180,21 @@ a deployment is stated on channels yet: the transcript, the layouts and the samp
 the handlers of the deployment stage.
 
 The retry of an attempt is also a function on a role's process (`Program.retry`), whose bodies
-are answered by the numbering's clause. For a role alone, if the attempts before `k` stop inside
-the body with `abort` and the attempt `k` returns, below the bound, the retry returns the same
-(`Program.retry_returns`); where the attempt begins once, the attempt at `k` is the process at
-the constant numbering `k`, so the projection at a numbering is about what the retry runs. For
-an attempt that begins again after its end this last step is not proved. A returning run of a
-protocol restricts to a run of each role alone that is given its messages (`Proj.restricted`),
-and a path of a process under a channel is a path of the process and what the channel carried
-(`Channel.run_returned`, `Channel.run_stopped`). None of these is used by the deployment stage
-yet.
+are answered by the numbering's clause. For a role alone, to which nothing gives a message: if
+the process with its first attempt at the numbers before `k` stops inside the body with `abort`
+and with it at `k` returns, below the bound, the retry returns the same
+(`Program.retry_returns`). Where nothing begins the attempt again after its first body, the
+attempt at `k`, its marks of stops dropped, is the process at the constant numbering `k`, so the
+attempt that returns is the process that the projection at a numbering is about; where a stop
+is, inside the body or after it, the process at a numbering does not say, and the earlier
+attempts are asked on the attempt itself. For an attempt that begins again after its end (an
+attempt in a loop, which the deployment stage's checks admit) that step is not proved. A
+returning run of a protocol restricts to a run of each role that is given its messages
+(`Proj.restricted`), and a path of a process under a channel is a path of the process and what
+the channel carried (`Channel.run_returned`, `Channel.run_stopped`). None of these is used by
+the deployment stage yet. Its retry, inside the run of a handler, is the retry as a function for
+the handler that asks everything below (`Program.retry_eq_handler`); what a handler's `again`
+keeps from a failed attempt is, on channels, whether a line is above the retry or below it.
 
 ## Earlier source and execution pipeline
 

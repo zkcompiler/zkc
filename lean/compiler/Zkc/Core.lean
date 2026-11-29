@@ -94,6 +94,7 @@ public import Zkc.Core.World.Layer
 public import Zkc.Core.World.Network
 public import Zkc.Core.World.Restricted
 public import Zkc.Core.World.Retry
+public import Zkc.Core.World.RetryAgrees
 public import Zkc.Core.World.Runs
 public import Zkc.Core.World.Stack
 public import Zkc.Core.Scheme.Declaration

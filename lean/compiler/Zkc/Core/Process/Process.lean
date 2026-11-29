@@ -7,8 +7,9 @@ Processes: well-founded trees of effects, with what a stop carries and what is r
 
 A process is the meaning of every program of the core: a function is a process with no effect,
 a protocol one whose effects are the events, a role program one whose effects are the role's
-part of each event. `Process.Every` is the one definition of "on every path"; its rules
-(sequencing, weakening, a loop with an invariant) are the common rules of proof.
+part of each event. `Process.Every` says what holds of the results and the stops on every
+path; its rules (sequencing, weakening, a loop with an invariant) are the common rules of
+proof. With a condition on each effect as well, it is `Process.Each` (`Process/Each.lean`).
 -/
 
 namespace Zkc.Core
@@ -30,7 +31,8 @@ def Process.bind {S : Sig} {H A B : Type} :
   | .call op k, f => .call op fun reply => (k reply).bind f
 
 /-- On every path with permitted replies, what the process returns satisfies `onDone` and how
-it stops satisfies `onHalt`. This is the one definition of "on every path". -/
+it stops satisfies `onHalt`. With a condition on each effect as well it is `Process.Each`
+(`Process/Each.lean`), which is this when the condition is none (`Process.Each.iff_every`). -/
 def Process.Every {S : Sig} {H A : Type} (permitted : ∀ op, S.Reply op → Prop)
     (onDone : A → Prop) (onHalt : H → Prop) : Process S H A → Prop
   | .done a => onDone a
@@ -152,6 +154,46 @@ theorem mapHalt_bind {S : Sig} {H H' A B : Type} (f : H → H')
   | call op next ih =>
       simp only [Process.bind, Process.mapHalt]
       congr 1; funext reply; exact ih reply
+
+/-- A change of the stops commutes with a map of the results. -/
+theorem mapHalt_map {S : Sig} {H H' A B : Type} (f : H → H') (g : A → B)
+    (p : Process S H A) :
+    (p.map g).mapHalt f = (p.mapHalt f).map g := by
+  induction p with
+  | done _ => rfl
+  | halt _ => rfl
+  | call op next ih =>
+      simp only [Process.map, Process.mapHalt]
+      congr 1; funext reply; exact ih reply
+
+/-- Two changes of the stops are one. -/
+theorem mapHalt_mapHalt {S : Sig} {H₁ H₂ H₃ A : Type} (f : H₁ → H₂) (g : H₂ → H₃)
+    (p : Process S H₁ A) :
+    (p.mapHalt f).mapHalt g = p.mapHalt fun h => g (f h) := by
+  induction p with
+  | done _ => rfl
+  | halt _ => rfl
+  | call op next ih =>
+      simp only [Process.mapHalt]
+      congr 1; funext reply; exact ih reply
+
+/-- The stops left as they are. -/
+theorem mapHalt_id {S : Sig} {H A : Type} :
+    ∀ p : Process S H A, (p.mapHalt fun why => why) = p
+  | .done _ => rfl
+  | .halt _ => rfl
+  | .call op k => by
+      simp only [Process.mapHalt]
+      exact congrArg _ (funext fun x => mapHalt_id (k x))
+
+/-- A mark put on the stops and taken off again leaves the process. -/
+theorem Process.mapHalt_snd_mk {S : Sig} {H A : Type} (flag : Bool) :
+    ∀ p : Process S H A, (p.mapHalt fun why => (flag, why)).mapHalt Prod.snd = p
+  | .done _ => rfl
+  | .halt _ => rfl
+  | .call op k => by
+      simp only [Process.mapHalt]
+      exact congrArg _ (funext fun x => Process.mapHalt_snd_mk flag (k x))
 
 namespace Process
 

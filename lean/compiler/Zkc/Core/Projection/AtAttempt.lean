@@ -30,13 +30,17 @@ other role's program is a projection of it as it is (`projectionAt`, `projection
 
 Only the owner's private coins take the frame of the number, as the retry that exists marks
 them: a message, a coin that another role hears and a request keep their occurrences at every
-number, and every other role takes part in one attempt. The site and the owner are parameters:
+number, and every other role takes part in one attempt. So what answers those effects in a
+retried body must answer them above the retry, from what the attempt has done (a transcript
+that derives a heard coin, samples at the attempt's number): asked of a source that answers by
+occurrence, they get the same answer in every attempt. Two numberings compose in the order of
+their retries: the inner attempt's above the outer's, which puts the outer attempt's frame in
+front. The site and the owner are parameters:
 where the program has no attempt of that owner at that site, the two statements are those for
 the protocol as written.
 
-Nothing here is about a retry's run: that a retry returns what the role's process returns at
-the numbering of the attempts that returned is not proved. Nor is it proved that the
-occurrences of the protocol at a numbering are distinct.
+What a retry's run has to do with these processes is in `World/Retry.lean`, for an attempt that
+begins once. That the occurrences of the protocol at a numbering are distinct is not proved.
 -/
 
 namespace Zkc.Core
@@ -271,21 +275,6 @@ theorem Marked.atAttemptsFrom_begin {o : Role} {at_ : Occurrence} (k : Nat → M
       Marked.atAttemptsFrom M site owner ν (some (ν at_)) (k (ν at_)) := by
   simp only [Marked.atAttemptsFrom, Channel.run, Numbering.onProtocol, numbered, and_self,
     ite_true, Process.bind]
-
-/-- Outside a body, any other beginning is resolved as written. -/
-theorem Marked.atAttemptsFrom_begin_other {o : Role} {at_ : Occurrence} (k : Nat → Marked M A)
-    (other : ¬ (o = owner ∧ at_.site = site)) :
-    Marked.atAttemptsFrom M site owner ν none (.call (.begin o at_) k) =
-      Marked.atAttemptsFrom M site owner ν none (k 0) := by
-  simp only [Marked.atAttemptsFrom, Channel.run, Numbering.onProtocol, other, ite_false,
-    Process.bind, Process.map, Marked.plain]
-
-/-- Outside a body, an event is asked as it is. -/
-theorem Marked.atAttemptsFrom_event (op : GOp M) (k : (GSig M).Reply op → Marked M A) :
-    Marked.atAttemptsFrom M site owner ν none (.call (.event op) k) =
-      .call op fun x => Marked.atAttemptsFrom M site owner ν none (k x) := by
-  simp only [Marked.atAttemptsFrom, Channel.run, Numbering.onProtocol, Process.bind, Process.map,
-    Marked.plain]
 
 /-- Inside a body, a private coin is under the frame of the body's number where the owner owns
 it. -/

@@ -349,15 +349,16 @@ theorem nested_owner : MProj plainModel 0 (fun (_ _ : Unit) => True) nested nest
   .begun fun _ => .owned fun _ => .begun fun _ => .owned fun _ =>
     .settled (.settled (.done trivial))
 
-/-- **Both attempts numbered, by the composition of two numberings**: the outer coin is under
-the outer attempt's frame, the inner coin under both, the inner attempt's in front. -/
+/-- **Both attempts numbered, by the composition of two numberings**, the inner attempt's
+numbering above the outer's, as retries are applied from the innermost site out: the outer coin
+is under the outer attempt's frame, the inner coin under both, the outer attempt's in front. -/
 theorem nested_at (j k : Nat) : ∃ c,
     Marked.plain plainModel
-        (((Numbering.onProtocol plainModel ⟨[], ⟨1⟩⟩ 0 fun _ => j).over
-            (Numbering.onProtocol plainModel ⟨[], ⟨2⟩⟩ 0 fun _ => k)).run nested (none, none)) =
+        (((Numbering.onProtocol plainModel ⟨[], ⟨2⟩⟩ 0 fun _ => k).over
+            (Numbering.onProtocol plainModel ⟨[], ⟨1⟩⟩ 0 fun _ => j)).run nested (none, none)) =
       .call (.given (.coin ()) 0 [] ⟨[.attempt ⟨1⟩ j], ⟨3⟩⟩ [] .nil .nat) c ∧
     ∀ v, c v =
-      .call (.given (.coin ()) 0 [] ⟨[.attempt ⟨2⟩ k, .attempt ⟨1⟩ j], ⟨4⟩⟩ [] .nil .nat)
+      .call (.given (.coin ()) 0 [] ⟨[.attempt ⟨1⟩ j, .attempt ⟨2⟩ k], ⟨4⟩⟩ [] .nil .nat)
         fun _ => .done ((), none, none) :=
   ⟨_, rfl, fun _ => rfl⟩
 
@@ -365,12 +366,12 @@ theorem nested_at (j k : Nat) : ∃ c,
 theorem nested_projects (j k : Nat) :
     Proj plainModel 0 (fun a b => True ∧ (a.2.1, a.2.2) = b.2)
       (Marked.plain plainModel
-        (((Numbering.onProtocol plainModel ⟨[], ⟨1⟩⟩ 0 fun _ => j).over
-            (Numbering.onProtocol plainModel ⟨[], ⟨2⟩⟩ 0 fun _ => k)).run nested (none, none)))
-      (((Numbering.onRole plainModel ⟨[], ⟨1⟩⟩ fun _ => j).over
-          (Numbering.onRole plainModel ⟨[], ⟨2⟩⟩ fun _ => k)).run nestedOwner (none, none)) :=
+        (((Numbering.onProtocol plainModel ⟨[], ⟨2⟩⟩ 0 fun _ => k).over
+            (Numbering.onProtocol plainModel ⟨[], ⟨1⟩⟩ 0 fun _ => j)).run nested (none, none)))
+      (((Numbering.onRole plainModel ⟨[], ⟨2⟩⟩ fun _ => k).over
+          (Numbering.onRole plainModel ⟨[], ⟨1⟩⟩ fun _ => j)).run nestedOwner (none, none)) :=
   MProj.plain plainModel
-    (MProj.under ((Numbering.projects ⟨[], ⟨1⟩⟩ 0 _).over (Numbering.projects ⟨[], ⟨2⟩⟩ 0 _))
+    (MProj.under ((Numbering.projects ⟨[], ⟨2⟩⟩ 0 _).over (Numbering.projects ⟨[], ⟨1⟩⟩ 0 _))
       nested_owner (none, none))
 
 /-! ## What is given at each effect, under a channel -/

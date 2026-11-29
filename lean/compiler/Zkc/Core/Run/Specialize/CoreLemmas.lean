@@ -24,26 +24,6 @@ variable {V : Vocabulary} (M : Model V)
 
 /-! ## `Process`, `mapR`, `markOwn`, and `Handler` algebra -/
 
-theorem mapHalt_map {S : Sig} {H H' A B : Type} (f : H → H') (g : A → B)
-    (p : Process S H A) :
-    (p.map g).mapHalt f = (p.mapHalt f).map g := by
-  induction p with
-  | done _ => rfl
-  | halt _ => rfl
-  | call op next ih =>
-      simp only [Process.map, Process.mapHalt]
-      congr 1; funext reply; exact ih reply
-
-theorem mapHalt_mapHalt {S : Sig} {H₁ H₂ H₃ A : Type} (f : H₁ → H₂) (g : H₂ → H₃)
-    (p : Process S H₁ A) :
-    (p.mapHalt f).mapHalt g = p.mapHalt fun h => g (f h) := by
-  induction p with
-  | done _ => rfl
-  | halt _ => rfl
-  | call op next ih =>
-      simp only [Process.mapHalt]
-      congr 1; funext reply; exact ih reply
-
 theorem markOwn_bind (frame : Frame) {H A B : Type}
     (p : Process (RSig M) H A) (k : A → Process (RSig M) H B) :
     Process.markOwn M frame (p.bind k) =

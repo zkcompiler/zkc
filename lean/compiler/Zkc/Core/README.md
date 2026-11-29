@@ -52,7 +52,7 @@ against those roots.
 | `Facts/` | `Range` and `Local` supply arithmetic and the local operation catalog. `Knowledge/` stores and proves facts about the values in the expression table. `Domains/` specifies dialect and domain laws. `Contracts/` checks assertions and supplies function and role instances. `Body/` walks stepped bodies, builds and compares skeletons, records refusals and loop bounds, and proves the public verdicts. `Loops`, `SteppedLoops` and `Facts` relate the bounds to program execution. |
 | `Transform/` | functions, the judgments about them, and transformations of functions, on the analysis of `Facts/`: a function elaborated against the headers before it (`TypedFn`, `typeFn`), its meaning on inputs against callees, what it is for it to be safe (to satisfy its header's summary), to have its loops bounded, to be assured with bounds, and for two of them to mean the same, as propositions against every `Callees`, on the inputs that satisfy the requirements of its header's summary, the check of facts of a function and whether a second follows the analysis of a first, each under its header's summary, as decisions, and why a step is refused (`StepRefusal`) (`Step`); the two producers of assurance, the check of facts (`TypedFn.check_assured`) and following a function that is safe by any route (`TypedFn.follows_assured`), "the same meaning" symmetric and transitive, and that a function is safe exactly when its body is assured in the sense of `Evidence/` on the inputs that satisfy its requirements and returns what satisfies its guarantees (`StepSound`); an assured function, made only with its assurance, by admission (`admitFn`, the one path by which admission's check of a definition and transformations admit a function) or by a step from an assured function (`AssuredFn.step`), which never admits its source again, and the theorems of a step (`Assured`); two untrusted transformations of a stored function, which drop the operations whose results are not used and share repeated operations, accepted only through the step (`Passes`). The operations of a function that commute, each placed in the table with its two operands in one order, are the sum and the product of naturals and the equality of naturals and of truth values (`ownedContract`, `Facts/Local.lean`); the conjunction and the disjunction of truth values, whose meaning is symmetric too, keep the order written, since the check of facts learns their operands in that order |
 | `Admission/` | Named function and protocol elaboration, both round trips, and association resolution. The incremental checker and whole-program admission use the same function or projected-role checks. `Projections` collects each declared role's bounds. `CheckedTables` composes callee guarantees in declaration order, including calls at external roles. `Programs` proves loop bounds for all functions and role processes and validates function replacements. `Theorems` connects these results to the core statements. |
-| `World/` | the description of a layer (a handler of a role), whose code reads its inputs by position, in the one context of the core that binds inputs to the names `0, 1, 2, …` (`Ctx.positional`), and its meaning as a handler; the network of the roles, and the runs of a protocol and of one role alone; a role's run as its part of the protocol's (`Restricted`); the retry of an attempt as a function on a role's process (`Retry`) |
+| `World/` | the description of a layer (a handler of a role), whose code reads its inputs by position, in the one context of the core that binds inputs to the names `0, 1, 2, …` (`Ctx.positional`), and its meaning as a handler; the network of the roles, and the runs of a protocol and of one role alone; a role's run as its part of the protocol's (`Restricted`); the retry of an attempt as a function on a role's process (`Retry`), which is the retry inside a handler's run (`RetryAgrees`) |
 | `Format/` | formats of values and the codecs of a model (`Format`), and the canonical wire format for every Core type with its prefix round-trip and canonicality proof (`Canonical`) |
 | `Scheme/` | the declaration of a scheme with optional law-specific module bindings (`Declaration`), who proves and who verifies (`Roles`), a deployed scheme and its semantic/lawfulness predicates (`Deployed`), canonical versioned byte identity and injective site/session labels (`Identity`); `Layer/` holds typed IR combinators, handler-layer builders (`Combinators`, `Builders`), and their denotation/validity lemmas (`CombinatorLemmas`, `StartLemmas`, `ClauseLemmas`); `Deploy/` holds distribution-aware slot lookup (`Lookup`), non-interactive and ideal random-oracle deployment (`Compile`), elimination witnesses (`Elim`), and structural theorems (`Structural`); `Proof/` holds generic role-process, shape-observation, and occurrence-uniqueness lemmas (`RoleProcess`, `ShapeObserve`, `UniqueOccs`), validity safety (`Safety`), effect coverage (`Coverage`), generalized completeness across streaming, derived-samples, compact carry/recover, and abort-and-retry deployments (`CompletenessHelpers`, `Completeness`, `CompactCompleteness`, `RetryCompleteness`), ideal random-oracle verifier linkage and compact proof canonicality (`IdealLink`), and random-oracle query uniqueness and cross-session/cross-statement domain separation (`QuerySeparation`); `Theorems` exports the top-level `Statements` proofs |
 | `Run/` | how a run of the executor ends, the executor interface, and the prover's and the verifier's runs (`Run`); the total fuel-bounded reference executor and interactive two-role runner (`Execute`); and `Specialize/` (`ClosedIR`, `HeldView`, `Compiler`, `CoreLemmas`, `AttemptSound`, `Sound`) implementing verified Core-level DAG-preserving multi-procedure handler specialization (`ClosedProcs` + `ClosedRole`) |
@@ -91,21 +91,29 @@ Proved, with no axiom beyond `propext` and `Quot.sound` (the audit checks every 
   with no condition on it (`projectionAt`, `projectionAtOther`): the body may read its number,
   and the attempt may be in a loop. Only the owner's private coins take the frame: a message,
   a coin that another role hears and a request keep their occurrences at every number. Not
-  proved: that the occurrences of the protocol at a numbering are distinct, and any relation
-  of a retry's run to these processes;
+  proved: that the occurrences of the protocol at a numbering are distinct;
 - the retry as a function (`World/Retry.lean`): `Program.retry` runs the body of each attempt
   at a site again while it stops inside the body with `abort` and attempts are left, the body's
-  effects answered by the numbering's own clause. For a role alone against a source, if the
-  process with its first attempt at the numbers `0 … k − 1` stops inside the body with `abort`
-  and with it at `k` returns, with `k` below the bound, the retry returns the same
-  (`Program.retry_returns`); where the attempt begins once, the process with its attempt at `k`
-  is the process at the constant numbering `k` (`Program.attemptAt_eq_atAttempts`). Not proved:
-  the second step for an attempt that begins again after its end (an attempt in a loop). The
-  deployment stage still uses the retry inside the handler's run;
+  effects answered by the numbering's own clause. For a role alone against a source, to which
+  nothing gives a message: if the process with its first attempt at the numbers `0 … k − 1`
+  stops inside the body with `abort` and with it at `k` returns, with `k` below the bound, the
+  retry returns the same (`Program.retry_returns`). Where nothing begins the attempt again
+  after its first body, the process with its attempt at `k`, its marks of stops dropped, is the
+  process at the constant numbering `k` (`Program.attemptAt_eq_atAttempts`): this carries the
+  attempt that returns to the statements at a numbering, and not the earlier attempts, since
+  the process at a numbering does not say whether a stop is inside the body. Not proved: that
+  step for an attempt that begins again after its end (an attempt in a loop, which the
+  deployment stage's checks admit); that every returning run of the retry is one of an attempt.
+  The deployment stage still uses the retry inside the handler's run; for the handler that
+  asks everything below, that run is the retry as a function, for every process
+  (`Program.retry_eq_handler`, `World/RetryAgrees.lean`). A line above the retry starts each
+  attempt as it was at the attempt and a line below it keeps what the failed attempts did, so
+  what a handler's `again` decides for a line is, on channels, the line's place;
 - a role's run as its part of the protocol's (`World/Restricted.lean`): every run of a protocol
   that returns restricts, for every role whose process is a projection of it, to a run of the
   role alone that is given its messages, whose gives and gets are the role's part of the run's
-  flows, in order (`Proj.restricted`);
+  flows, in order (`Proj.restricted`). That run is given its messages; a run of a role alone
+  is not, and no line that carries messages is on channels yet to join the two;
 - a path under a channel (`Process/Paths.lean`): a returning path of a process under a channel
   is a returning path of the process and what the channel carried along it, each step a
   returning path of the channel's clause (`Channel.run_returned`); a stopping path is the
