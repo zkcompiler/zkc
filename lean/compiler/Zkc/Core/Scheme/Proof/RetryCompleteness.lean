@@ -257,7 +257,7 @@ theorem handler_inside_pass_private_coin {σ B : Type} (h : Handler (RSig M) (RS
       .call (.own (.coin law) [] at_ gIns payload τ) fun v => .done (v, s)) :
     Handler.inside h (retryOf M (some (bound, target))) i
         (.call (.own (.coin law) [] at_ gIns payload τ) k) s =
-      .call (.own (.coin law) [] ⟨.attempt target.key i :: at_.path, at_.key⟩ gIns payload τ)
+      .call (.own (.coin law) [] (at_.under (.attempt target.key i)) gIns payload τ)
         fun v => Handler.inside h (retryOf M (some (bound, target))) i (k v) s := by
   rw [Handler.inside]; dsimp only [retryOf]; rw [hPass]; rfl
 
@@ -543,7 +543,7 @@ matching `Process.markOwn M frame` inside attempt `target`. -/
 def shiftAttemptSource (M : Model V) (insideCoins : List Site) (frame : Frame)
     (source : Source M) : Source M :=
   fun at_ τ =>
-    if at_.site ∈ insideCoins then source ⟨frame :: at_.path, at_.key⟩ τ else source at_ τ
+    if at_.site ∈ insideCoins then source (at_.under frame) τ else source at_ τ
 
 /-- Whether a role program's continuation at `.begin` for `target` is independent of the attempt
 counter value `k` relative to `0`. Always holds unconditionally when `k = 0`. -/
@@ -3570,7 +3570,7 @@ private theorem simulate_prover_abort_inside {enc : VocabEncoder V} {d : Deploye
               · obtain ⟨v, hvSrc, hFed'⟩ := hFed
                 obtain ⟨hAl, hLP'⟩ := hLP v hvSrc
                 have hInC : at_.site ∈ insideCoins := hRWF.1
-                have hSrcSh : source ⟨.attempt target.key j :: at_.path, at_.key⟩ τ = some v := by
+                have hSrcSh : source (at_.under (.attempt target.key j)) τ = some v := by
                   have h := hvSrc
                   dsimp only [attemptSrc, shiftAttemptSource] at h
                   rwa [ite_eq_left hInC] at h
@@ -4177,7 +4177,7 @@ private theorem simulate_retry_coupled_inside {enc : VocabEncoder V} {d : Deploy
               · obtain ⟨v, hvSrc, hFed'⟩ := hFed
                 obtain ⟨hAl, hLP'⟩ := hLP v hvSrc
                 have hInC : at_.site ∈ insideCoins := hRWF.1
-                have hSrcSh : source ⟨.attempt target.key kIdx :: at_.path, at_.key⟩ τ = some v := by
+                have hSrcSh : source (at_.under (.attempt target.key kIdx)) τ = some v := by
                   have h := hvSrc; dsimp only [attemptSrc, shiftAttemptSource] at h; rwa [ite_eq_left hInC] at h
                 obtain ⟨a, outP, outV, fSt, suf, recP, src', hSufV, hAlP, hAlV, hPostP, hPostV, hLSrc', hAgSrc', ⟨evs', hRun'⟩⟩ :=
                   ih v (kP' v) _ st buf source hStV hBufV (hPP' v) (hPV' v)

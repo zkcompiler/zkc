@@ -146,20 +146,28 @@ kernel-checked proofs of `Statements.formats`, `identityReads`, `deployKeeps`,
 and `specialize_sound`. Frontend emission
 of derived scheme declarations, a standard runtime model for participant programs, and CLI
 execution commands remain pending.
+The historical commands to run, prove, verify and read trees have been removed. Frontend
+derived construction awaits emitting scheme declarations against the Core deployment stage.
+Written scheme selection checks the deployed roles (SC3) and checks that the statement operands
+of a written claim come from inputs held by both prover and verifier (SC4). The scheme-wide SC4
+requirement to mark a verifier-only input private currently has no checker. The frontend
+construction-time check of draws (SC5) awaits that stage too.
 
 A protocol's process is also given with the marks of its attempts (`protocolMarked`): the owner
 of an attempt begins it and ends its body as events of the protocol, and the beginning's reply
 is the attempt's number. The projection theorem is proved for that process
 (`projectionMarked`), and the theorem for the protocol as written (`projection`) is that one
-with every mark resolved at the number `0`. Resolved at an attempt of an owner at a site
-(`Marked.atAttempt`), the owner's attempt (`once`) and every other role's program are
-projections of it for every typed program (`projectionAt`, `projectionAtOther`): the body of an
-attempt may read its number, and the owner may hold private coins outside it. What a retry
-adds to an occurrence is under the attempt's frame in front of its path (`Occurrence.under`),
-and every occurrence of a typed protocol's meaning is one of a program
-(`protocolMeaning_occsOfProgram`), so a coin asked again under that frame is asked at a new
-occurrence. The deployment stage does not use the marks yet: its retry is the one inside the
-handler's run.
+with every mark resolved at the number `0`. At a numbering of the attempts of an owner at a
+site, one number for each occurrence at which the attempt begins (`Marked.atAttempts`), the
+owner's process at that numbering (`atAttempts`) and every other role's program are projections
+of the protocol for every typed program (`projectionAt`, `projectionAtOther`): the body of an
+attempt may read its number, the attempt may be in a loop, and the owner may hold private coins
+outside it. What a retry adds to an occurrence is the attempt's frame in front of its path
+(`Occurrence.under`); every occurrence of a typed protocol's meaning as written is one of a
+program (`protocolMeaning_occsOfProgram`), so none of them is under that frame. That the
+occurrences of the protocol at a numbering are distinct is not proved, and no theorem relates a
+retry's run to the processes at a numbering. The deployment stage does not use the marks yet:
+its retry is the one inside the handler's run.
 
 ## Earlier source and execution pipeline
 

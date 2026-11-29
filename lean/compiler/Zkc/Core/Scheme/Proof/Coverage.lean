@@ -119,7 +119,7 @@ private theorem handler_covers_run_and_inside {σ A : Type}
     (hCov : Handler.Covers M h opOk₁ opOk₂) (retry : Option (Nat × Site))
     (hopMark : ∀ frame law at_ ins payload τ,
       opOk₂ (.own (.coin law) [] at_ ins payload τ) →
-      opOk₂ (.own (.coin law) [] ⟨frame :: at_.path, at_.key⟩ ins payload τ)) :
+      opOk₂ (.own (.coin law) [] (at_.under frame) ins payload τ)) :
     ∀ (p : Process (RSig M) Stop A),
       p.SafeWith M (fun _ _ => True) opOk₁ (fun _ => True) (fun _ => True) →
       (∀ s, (h.run (retryOf M retry) p s).SafeWith M (fun _ _ => True) opOk₂

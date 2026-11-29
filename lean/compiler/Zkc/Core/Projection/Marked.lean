@@ -242,6 +242,16 @@ theorem MProj.liftOut {r : Role} {R : Holders} (hr : r ∉ R) {A A' B : Type}
   | .halt _ => .stopsElsewhere hr
   | .call op _ => nomatch op
 
+/-- Under an injective map of roles, a role is among the mapped roles when it was among them. -/
+theorem mem_map_of_injective {ρ : Role → Role} (inj : ∀ a b, ρ a = ρ b → a = b) {r : Role}
+    {roles : List Role} : ρ r ∈ roles.map ρ ↔ r ∈ roles := by
+  constructor
+  · intro m
+    obtain ⟨i, hi, e⟩ := List.mem_map.mp m
+    exact inj _ _ e ▸ hi
+  · intro m
+    exact List.mem_map.mpr ⟨_, m, rfl⟩
+
 /-- The caller's role that plays the callee's role `j` runs the callee's program of `j`,
 with its peers renamed. -/
 theorem MProj.mapRoles {ρ : Role → Role} (inj : ∀ a b, ρ a = ρ b → a = b) {j : Role}

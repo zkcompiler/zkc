@@ -146,11 +146,6 @@ theorem Occurrence.ofProgram_of_append {root tail : List Frame} {at_ : Occurrenc
   · exact ofRoot frame here
   · exact ofTail frame here
 
-/-- Under the frame of an attempt the site is the same: the coin is the program's, asked
-again. -/
-theorem Occurrence.site_under_attempt (key : Key) (number : Nat) (at_ : Occurrence) :
-    (at_.under (.attempt key number)).site = at_.site := rfl
-
 /-- The reasons that a program names. -/
 inductive Reason where
   | reject

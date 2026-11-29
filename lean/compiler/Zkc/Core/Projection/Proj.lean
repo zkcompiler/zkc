@@ -7,10 +7,10 @@ public import Zkc.Core.Meaning.Role
 /-!
 `Proj`, the relation of a role's process to a protocol's, and its lemmas.
 
-Sequencing (`Proj.bind`, `Proj.map`), weakening (`Proj.mono`), iteration (`Proj.iterate`), a
-role map (`Proj.mapRoles`), and a role that takes no part: in a computation by others
-(`Proj.liftOut`), in a callee in which it plays no role (`Proj.unmapped`), in a loop whose
-iterations it takes no part in (`Proj.iterate_quiet`).
+Sequencing (`Proj.bind`), weakening (`Proj.mono`), a protocol whose results are mapped
+(`Proj.of_map_left`) and iteration (`Proj.iterate`). The lemmas that the proof for a typed term
+takes (a role map, a role that takes no part) are those of the relation with marks
+(`Projection/Marked.lean`), on which that proof is made.
 -/
 
 namespace Zkc.Core
@@ -89,19 +89,6 @@ theorem Proj.mono {r : Role} {A B : Type} {post post' : A → B → Prop} {p : P
   | begins _ ih => exact .begins ih
   | settles _ ih => exact .settles ih
 
-theorem Proj.map {r : Role} {A B A' B' : Type} {post : A → B → Prop} {post' : A' → B' → Prop}
-    {p : Protocol M A} {q : Program M B} {f : A → A'} {g : B → B'} (h : Proj M r post p q)
-    (hw : ∀ a b, post a b → post' (f a) (g b)) : Proj M r post' (p.map f) (q.map g) := by
-  rw [Process.map_eq_bind, Process.map_eq_bind]
-  exact Proj.bind M h fun a b hab => .done (hw a b hab)
-
-/-- A map of the protocol's results alone. -/
-theorem Proj.map_left {r : Role} {A B A' : Type} {post : A → B → Prop} {post' : A' → B → Prop}
-    {p : Protocol M A} {q : Program M B} {f : A → A'} (h : Proj M r post p q)
-    (hw : ∀ a b, post a b → post' (f a) b) : Proj M r post' (p.map f) q := by
-  have mapped := Proj.map M (g := fun b => b) h hw
-  rwa [Process.map_id'] at mapped
-
 /-- Where the role's process is a projection of a map of the protocol's process, it is a
 projection of the protocol's process. -/
 theorem Proj.of_map_left {r : Role} {A A' B : Type} {post : A' → B → Prop} {f : A → A'}
@@ -167,78 +154,6 @@ theorem Proj.iterate {r : Role} {A B : Type} {inv : A → B → Prop}
   | 0, _, _, _, h => .done h
   | n + 1, i, _, _, h =>
       Proj.bind M (hstep i _ _ h) fun a' b' h' => Proj.iterate hstep n (i + 1) a' b' h'
-
-/-- A loop whose iterations a role takes no part in. -/
-theorem Proj.iterate_quiet {r : Role} {A : Type} {step : Nat → A → Protocol M A}
-    (h : ∀ i a, Proj M r (fun _ (_ : Unit) => True) (step i a) (.done ())) :
-    ∀ (n i : Nat) (a : A),
-      Proj M r (fun _ (_ : Unit) => True) (Process.iterate n step i a) (.done ())
-  | 0, _, _ => .done trivial
-  | n + 1, i, a =>
-      Proj.bind M (q := .done ()) (g := fun _ => .done ()) (h i a) fun _ _ _ =>
-        Proj.iterate_quiet h n (i + 1) _
-
-/-- A computation by roles that hold a value: the role is one of them. -/
-theorem Proj.liftIn {r : Role} {R : Holders} (hr : r ∈ R) {A A' B : Type}
-    {post : A' → B → Prop} {f : A → A'} {g : A → B} (hw : ∀ a, post (f a) (g a)) :
-    ∀ p : Local A, Proj M r post ((liftLocal (fun why => (R, why)) p).map f) ((liftLocal id p).map g)
-  | .done a => .done (hw a)
-  | .halt _ => .stopsHere hr
-  | .call op _ => nomatch op
-
-/-- A computation by roles other than `r`: the role does nothing during it. -/
-theorem Proj.liftOut {r : Role} {R : Holders} (hr : r ∉ R) {A A' B : Type}
-    {post : A' → B → Prop} {f : A → A'} (b : B) (hb : ∀ a, post (f a) b) :
-    ∀ p : Local A, Proj M r post ((liftLocal (fun why => (R, why)) p).map f) (.done b)
-  | .done a => .done (hb a)
-  | .halt _ => .stopsElsewhere hr
-  | .call op _ => nomatch op
-
-theorem mem_map_of_injective {ρ : Role → Role} (inj : ∀ a b, ρ a = ρ b → a = b) {r : Role}
-    {roles : List Role} : ρ r ∈ roles.map ρ ↔ r ∈ roles := by
-  constructor
-  · intro m
-    obtain ⟨i, hi, e⟩ := List.mem_map.mp m
-    exact inj _ _ e ▸ hi
-  · intro m
-    exact List.mem_map.mpr ⟨_, m, rfl⟩
-
-/-- The caller's role that plays the callee's role `j` runs the callee's program of `j`,
-with its peers renamed. -/
-theorem Proj.mapRoles {ρ : Role → Role} (inj : ∀ a b, ρ a = ρ b → a = b) {j : Role}
-    {A B : Type} {post : A → B → Prop} {p : Protocol M A} {q : Program M B}
-    (h : Proj M j post p q) : Proj M (ρ j) post (mapG M ρ p) (mapR M ρ q) := by
-  induction h with
-  | done hp => exact .done hp
-  | stopsHere mem => exact .stopsHere ((mem_map_of_injective inj).mpr mem)
-  | stopsElsewhere out => exact .stopsElsewhere fun m => out ((mem_map_of_injective inj).mp m)
-  | gave hr _ ih => exact .gave (fun m => hr ((mem_map_of_injective inj).mp m)) ih
-  | got hg hm _ ih => exact .got (fun e => hg (inj _ _ e)) ((mem_map_of_injective inj).mpr hm) ih
-  | passed hg hm _ ih =>
-      exact .passed (fun e => hg (inj _ _ e)) (fun m => hm ((mem_map_of_injective inj).mp m)) ih
-  | owned _ ih => exact .owned ih
-  | heard ho hm _ ih =>
-      exact .heard (fun e => ho (inj _ _ e)) ((mem_map_of_injective inj).mpr hm) ih
-  | unheard ho hm _ ih =>
-      exact .unheard (fun e => ho (inj _ _ e)) (fun m => hm ((mem_map_of_injective inj).mp m)) ih
-  | begins _ ih => exact .begins ih
-  | settles _ ih => exact .settles ih
-
-/-- A role of the caller that plays no role of the callee does nothing during the
-application, whatever it returns. -/
-theorem Proj.unmapped {ρ : Role → Role} {r : Role} (hr : ∀ j, ρ j ≠ r) {A B : Type} (b : B) :
-    ∀ (p : Protocol M A), Proj M r (fun _ _ => True) (mapG M ρ p) (.done b)
-  | .done _ => .done trivial
-  | .halt (who, _) =>
-      .stopsElsewhere fun m => by
-        obtain ⟨j, _, e⟩ := List.mem_map.mp m
-        exact hr j e
-  | .call (.flow _ giver getters _ _ _) k =>
-      .passed (hr giver) (fun m => by obtain ⟨j, _, e⟩ := List.mem_map.mp m; exact hr j e)
-        (Proj.unmapped hr b (k ()))
-  | .call (.given _ owner hearers _ _ _ _) k =>
-      .unheard (hr owner) (fun m => by obtain ⟨j, _, e⟩ := List.mem_map.mp m; exact hr j e)
-        fun v => Proj.unmapped hr b (k v)
 
 end
 

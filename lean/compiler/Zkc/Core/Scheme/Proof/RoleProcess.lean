@@ -155,11 +155,11 @@ theorem Process.safeWith_liftLocal {H A : Type} {permitted : ∀ op, (RSig M).Re
 theorem Process.safeWith_markOwn {H A : Type} {permitted : ∀ op, (RSig M).Reply op → Prop}
     {opOk : ROp M → Prop} {onDone : A → Prop} {onHalt : H → Prop} (frame : Frame)
     (hperm : ∀ law at_ ins payload τ reply,
-      permitted (.own (.coin law) [] ⟨frame :: at_.path, at_.key⟩ ins payload τ) reply →
+      permitted (.own (.coin law) [] (at_.under frame) ins payload τ) reply →
       permitted (.own (.coin law) [] at_ ins payload τ) reply)
     (hop : ∀ law at_ ins payload τ,
       opOk (.own (.coin law) [] at_ ins payload τ) →
-      opOk (.own (.coin law) [] ⟨frame :: at_.path, at_.key⟩ ins payload τ)) :
+      opOk (.own (.coin law) [] (at_.under frame) ins payload τ)) :
     ∀ {p : Process (RSig M) H A},
       p.SafeWith M permitted opOk onDone onHalt →
       (Process.markOwn M frame p).SafeWith M permitted opOk onDone onHalt
@@ -317,11 +317,11 @@ theorem Handler.SafeWith.run_and_inside {σ A : Type}
     (hsafe : h.SafeWith M permitted Inv opOk₁ opOk₂)
     (retry : Option (Nat × Site))
     (hpermMark : ∀ frame law at_ ins payload τ reply,
-      permitted (.own (.coin law) [] ⟨frame :: at_.path, at_.key⟩ ins payload τ) reply →
+      permitted (.own (.coin law) [] (at_.under frame) ins payload τ) reply →
       permitted (.own (.coin law) [] at_ ins payload τ) reply)
     (hopMark : ∀ frame law at_ ins payload τ,
       opOk₂ (.own (.coin law) [] at_ ins payload τ) →
-      opOk₂ (.own (.coin law) [] ⟨frame :: at_.path, at_.key⟩ ins payload τ))
+      opOk₂ (.own (.coin law) [] (at_.under frame) ins payload τ))
     (hpermBegin : ∀ at_ i, permitted (.begin at_) i)
     (hpermSettle : ∀ at_, permitted (.settle at_) ()) :
     ∀ (p : Process (RSig M) Stop A),
@@ -415,11 +415,11 @@ theorem Handler.SafeWith.run {σ A : Type}
     (hsafe : h.SafeWith M permitted Inv opOk₁ opOk₂)
     (retry : Option (Nat × Site))
     (hpermMark : ∀ frame law at_ ins payload τ reply,
-      permitted (.own (.coin law) [] ⟨frame :: at_.path, at_.key⟩ ins payload τ) reply →
+      permitted (.own (.coin law) [] (at_.under frame) ins payload τ) reply →
       permitted (.own (.coin law) [] at_ ins payload τ) reply)
     (hopMark : ∀ frame law at_ ins payload τ,
       opOk₂ (.own (.coin law) [] at_ ins payload τ) →
-      opOk₂ (.own (.coin law) [] ⟨frame :: at_.path, at_.key⟩ ins payload τ))
+      opOk₂ (.own (.coin law) [] (at_.under frame) ins payload τ))
     (hpermBegin : ∀ at_ i, permitted (.begin at_) i)
     (hpermSettle : ∀ at_, permitted (.settle at_) ())
     {p : Process (RSig M) Stop A} (hp : p.SafeWith M permitted opOk₁ onDone (· ≠ .undefined))
