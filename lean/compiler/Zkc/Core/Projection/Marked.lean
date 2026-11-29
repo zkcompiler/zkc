@@ -67,22 +67,42 @@ inductive MProj (r : Role) {A B : Type} (post : A → B → Prop) :
   | settledElsewhere {owner at_} {k : Unit → Marked M A} {q} :
       owner ≠ r → MProj r post (k ()) q → MProj r post (.call (.settle owner at_) k) q
 
-attribute [local grind .] MProj.done MProj.stopsHere MProj.stopsElsewhere MProj.gave MProj.got
-  MProj.passed MProj.owned MProj.heard MProj.unheard MProj.begun MProj.begunElsewhere
-  MProj.settled MProj.settledElsewhere
-
 /-- **Resolved as the protocol as written does, the relation with marks is `Proj`.** -/
 theorem MProj.plain {r : Role} {A B : Type} {post : A → B → Prop} {p : Marked M A}
     {q : Program M B} (h : MProj M r post p q) : Proj M r post (Marked.plain M p) q := by
-  induction h <;> simp only [Marked.plain] <;>
-    grind [Proj.done, Proj.stopsHere, Proj.stopsElsewhere, Proj.gave, Proj.got, Proj.passed,
-      Proj.owned, Proj.heard, Proj.unheard, Proj.begins, Proj.settles]
+  induction h with
+  | done hp => exact .done hp
+  | stopsHere mem => exact .stopsHere mem
+  | stopsElsewhere out => exact .stopsElsewhere out
+  | gave hr _ ih => exact .gave hr ih
+  | got hg hm _ ih => exact .got hg hm ih
+  | passed hg hm _ ih => exact .passed hg hm ih
+  | owned _ ih => exact .owned ih
+  | heard ho hm _ ih => exact .heard ho hm ih
+  | unheard ho hm _ ih => exact .unheard ho hm ih
+  | begun _ ih => exact .begins (ih 0)
+  | begunElsewhere _ _ ih => exact ih 0
+  | settled _ ih => exact .settles ih
+  | settledElsewhere _ _ ih => exact ih
 
 theorem MProj.bind {r : Role} {A B A' B' : Type} {post : A → B → Prop} {post' : A' → B' → Prop}
     {p : Marked M A} {q : Program M B} {f : A → Marked M A'} {g : B → Program M B'}
     (h : MProj M r post p q) (hk : ∀ a b, post a b → MProj M r post' (f a) (g b)) :
     MProj M r post' (p.bind f) (q.bind g) := by
-  induction h <;> simp only [Process.bind] <;> grind
+  induction h with
+  | done hp => exact hk _ _ hp
+  | stopsHere mem => exact .stopsHere mem
+  | stopsElsewhere out => exact .stopsElsewhere out
+  | gave hr _ ih => exact .gave hr ih
+  | got hg hm _ ih => exact .got hg hm ih
+  | passed hg hm _ ih => exact .passed hg hm ih
+  | owned _ ih => exact .owned ih
+  | heard ho hm _ ih => exact .heard ho hm ih
+  | unheard ho hm _ ih => exact .unheard ho hm ih
+  | begun _ ih => exact .begun ih
+  | begunElsewhere out _ ih => exact .begunElsewhere out ih
+  | settled _ ih => exact .settled ih
+  | settledElsewhere out _ ih => exact .settledElsewhere out ih
 
 theorem MProj.map {r : Role} {A B A' B' : Type} {post : A → B → Prop} {post' : A' → B' → Prop}
     {p : Marked M A} {q : Program M B} {f : A → A'} {g : B → B'} (h : MProj M r post p q)
