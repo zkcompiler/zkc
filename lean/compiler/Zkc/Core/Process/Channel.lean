@@ -69,6 +69,15 @@ theorem run_over (upper : Channel S T H σ) (lower : Channel T U H τ) (p : Proc
       rw [Process.bind_map, Channel.run_bind, Process.map_bind]
       exact congrArg _ (funext fun out => ih out.1.1 out.1.2 out.2)
 
+/-- The process under the channel that asks everything below is the process, with the state. -/
+theorem run_pass (s : σ) :
+    ∀ p : Process S H A, (Channel.pass S H σ).run p s = p.map fun a => (a, s)
+  | .done _ => rfl
+  | .halt _ => rfl
+  | .call op k => by
+      simp only [Channel.run, Channel.pass, Process.bind, Process.map]
+      exact congrArg _ (funext fun reply => run_pass s (k reply))
+
 end Channel
 
 /-- **A channel keeps what its clause keeps at one effect.** If at every effect where `here`
@@ -94,17 +103,6 @@ theorem Process.Each.under {permitted : ∀ op, S.Reply op → Prop} {here : S.O
 def Channel.ofHandler (h : Handler S T H σ) : Channel S T H σ where
   clause op s := (h.clause op s).mapHalt Prod.fst
 
-/-- A change of the stops commutes with sequencing. -/
-theorem Process.mapHalt_bind {H' : Type} (g : H → H') (p : Process S H A)
-    (f : A → Process S H B) :
-    (p.bind f).mapHalt g = (p.mapHalt g).bind fun a => (f a).mapHalt g := by
-  induction p with
-  | done a => rfl
-  | halt why => rfl
-  | call op k ih =>
-      simp only [Process.bind, Process.mapHalt]
-      exact congrArg _ (funext fun x => ih x)
-
 /-- **Outside an attempt, a handler's run with the state dropped from its stops is its
 channel's run.** -/
 theorem Channel.ofHandler_run (h : Handler S T H σ) (retry : Retry S T H)
@@ -116,7 +114,7 @@ theorem Channel.ofHandler_run (h : Handler S T H σ) (retry : Retry S T H)
   | call op k ih =>
       rw [Handler.run, outside op]
       show ((h.clause op s).bind _).mapHalt Prod.fst = _
-      rw [Process.mapHalt_bind]
+      rw [mapHalt_bind]
       show _ = ((h.clause op s).mapHalt Prod.fst).bind _
       exact congrArg _ (funext fun out => ih out.1 out.2)
 

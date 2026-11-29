@@ -56,6 +56,13 @@ theorem bind {onDone : A → Prop} {onDone' : B → Prop} :
   | .call _ _, _, each, rest =>
       ⟨each.1, fun reply allowed => bind (each.2 reply allowed) rest⟩
 
+theorem map {onDone : B → Prop} (f : A → B) :
+    ∀ {p : Process S H A}, p.Each permitted here (fun a => onDone (f a)) onHalt →
+      (p.map f).Each permitted here onDone onHalt
+  | .done _, result => result
+  | .halt _, stopped => stopped
+  | .call _ _, each => ⟨each.1, fun reply allowed => map f (each.2 reply allowed)⟩
+
 theorem mono {here' : S.Op → Prop} {onDone onDone' : A → Prop} {onHalt' : H → Prop}
     (effects : ∀ op, here op → here' op) (results : ∀ a, onDone a → onDone' a)
     (stops : ∀ why, onHalt why → onHalt' why) :

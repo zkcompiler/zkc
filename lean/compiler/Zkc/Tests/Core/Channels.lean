@@ -18,8 +18,9 @@ A line of the protocol's events alone, which counts the messages from one role t
 law from six cases on events (`count_projects`), and the statement for the protocol as written
 on both roles (`count_owner`, `count_other`). Two attempts of one owner, one inside the other,
 each at its own numbering, by the composition of two numberings (`nested_at`,
-`nested_projects`). A property at each effect kept under a channel (`flows_under_count`). A
-handler of the merged layer as a channel (`none_as_channel`).
+`nested_projects`). A property at each effect kept under a channel (`flows_under_count`), and
+at each event of the protocol at a numbering (`flows_at_numbering`). A handler of the merged
+layer as a channel (`none_as_channel`).
 -/
 
 namespace Zkc.Core.ChannelsTests
@@ -395,6 +396,55 @@ theorem flows_under_count :
       | flow kind giver getters at_ τ x => exact ⟨here, fun _ _ => trivial⟩
       | given kind owner hearers at_ ins payload τ => exact ⟨trivial, fun _ _ => trivial⟩)
     _ _ shown_fromFirst
+
+/-- Among the events of a process with marks, every flow is given by the first role. -/
+def fromFirstMarked : MarkedOp plainModel → Prop
+  | .event op => fromFirst op
+  | _ => True
+
+theorem shown_fromFirstMarked :
+    shown.Each (fun _ _ => True) fromFirstMarked (fun _ => True) (fun _ => True) :=
+  ⟨trivial, fun _ _ => ⟨trivial, fun _ _ => ⟨rfl, fun _ _ => ⟨trivial, fun _ _ => trivial⟩⟩⟩⟩
+
+/-- A numbering's clause keeps it at one effect: it asks below the effect that it was asked, a
+private coin at most under a frame, or nothing. -/
+theorem numbering_keeps (site : Site) (owner : Role) (ν : Occurrence → Nat) :
+    ∀ op s, fromFirstMarked op →
+      ((Numbering.onProtocol plainModel site owner ν).clause op s).Each (fun _ _ => True)
+        fromFirstMarked (fun _ => True) (fun _ => True) := by
+  intro op s here
+  cases op with
+  | event op =>
+      cases op with
+      | flow kind giver getters at_ τ x => cases s <;> exact ⟨here, fun _ _ => trivial⟩
+      | given kind o hearers at_ ins payload τ =>
+          cases kind <;> cases hearers <;> cases s <;> exact ⟨trivial, fun _ _ => trivial⟩
+  | «begin» o at_ =>
+      cases s with
+      | none =>
+          simp only [Numbering.onProtocol]
+          split
+          · trivial
+          · exact ⟨trivial, fun _ _ => trivial⟩
+      | some i => exact ⟨trivial, fun _ _ => trivial⟩
+  | settle o at_ =>
+      cases s with
+      | none => exact ⟨trivial, fun _ _ => trivial⟩
+      | some i =>
+          simp only [Numbering.onProtocol]
+          split
+          · trivial
+          · exact ⟨trivial, fun _ _ => trivial⟩
+
+/-- **At each event of the protocol at a numbering**: what holds at each event of the process
+with marks is kept by the numbering's channel and by the resolution as written. -/
+theorem flows_at_numbering (ν : Occurrence → Nat) :
+    (Marked.atAttempts plainModel shownSite 0 ν shown).Each (fun _ _ => True) fromFirst
+      (fun _ => True) (fun _ => True) :=
+  Marked.plain_each (permittedM := fun _ _ => True) (hereM := fromFirstMarked)
+    (fun _ here => here) (fun _ _ _ => trivial) (fun _ _ => trivial) (fun _ _ => trivial) _
+    (Process.Each.map Prod.fst
+      (Process.Each.under _ (numbering_keeps shownSite 0 ν) shown Option.none shown_fromFirstMarked))
 
 /-! ## A handler of the merged layer as a channel -/
 

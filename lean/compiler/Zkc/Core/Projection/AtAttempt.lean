@@ -250,15 +250,6 @@ def Program.atAttempts (site : Site) (ν : Occurrence → Nat) {A : Type} (q : P
 
 variable {M}
 
-/-- The process under the channel that asks everything below is the process, with the state. -/
-theorem Channel.run_pass {S : Sig} {H σ A : Type} (s : σ) :
-    ∀ p : Process S H A, (Channel.pass S H σ).run p s = p.map fun a => (a, s)
-  | .done _ => rfl
-  | .halt _ => rfl
-  | .call op k => by
-      simp only [Channel.run, Channel.pass, Process.bind, Process.map]
-      exact congrArg _ (funext fun reply => Channel.run_pass s (k reply))
-
 /-- **The owner's process at a numbering of its attempts is a projection of the protocol at
 that numbering**, with no condition on either process. -/
 theorem MProj.atAttempts (site : Site) (ν : Occurrence → Nat) {r : Role} {A B : Type}

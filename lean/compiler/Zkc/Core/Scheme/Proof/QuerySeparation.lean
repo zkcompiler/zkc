@@ -53,12 +53,6 @@ private theorem mapHalt_map {S : Sig} {H₁ H₂ A B : Type} (f : A → B) (g : 
   | .halt _ => rfl
   | .call _ k => by simp only [Process.map, Process.mapHalt]; congr 1; funext r; exact mapHalt_map f g (k r)
 
-private theorem mapHalt_bind {S : Sig} {H₁ H₂ A B : Type} (g : H₁ → H₂) (k : A → Process S H₁ B) :
-    ∀ (p : Process S H₁ A), (p.bind k).mapHalt g = (p.mapHalt g).bind fun a => (k a).mapHalt g
-  | .done _ => rfl
-  | .halt _ => rfl
-  | .call _ k' => by simp only [Process.bind, Process.mapHalt]; congr 1; funext r; exact mapHalt_bind g k (k' r)
-
 /-! ## Universal path-growing invariant and extracted service-query traces -/
 
 /-- The dedicated ideal random-oracle service key does not collide with any application service

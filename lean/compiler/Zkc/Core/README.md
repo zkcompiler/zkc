@@ -78,7 +78,9 @@ Proved, with no axiom beyond `propext` and `Quot.sound` (the audit checks every 
   composed meet the law (`Projects.over`), and the run under two channels composed is the run
   under the upper, under the lower (`Channel.run_over`); a channel of the protocol's events
   alone meets it by six cases (`Projects.ofEvents`) and gives the statement for the protocol as
-  written (`MProj.underEvents`). No line of a deployment is built on it yet;
+  written (`MProj.underEvents`); what is given at each event of a process with marks is given
+  at each event of it resolved as written (`Marked.plain_each`). No line of a deployment is
+  built on it yet;
 - the protocol and a role at numbered attempts (`Projection/AtAttempt.lean`): a numbering of
   the attempts of an owner at a site, one number for each occurrence at which the attempt
   begins, is a pair of channels that meets the law for the owner and, with the channel that

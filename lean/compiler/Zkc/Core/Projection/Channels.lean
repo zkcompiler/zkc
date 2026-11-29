@@ -13,15 +13,19 @@ each role by another. `Projects me view G R` is the law of such a pair for the r
 effect: wherever the relation with marks relates an effect of the protocol to an effect of the
 role, or to none, the two clauses are related by it, with the same reply and with the role's
 state the role's view of the protocol's. The cases are the constructors of `MProj`; the owner's
-clause at the beginning of an attempt is related to the protocol's at every number, so a pair
-that meets the law sends the marks of an attempt below.
+clause at the beginning of an attempt is related to the protocol's at every number, so the
+owner's channel does with a mark what the protocol's does: where the protocol's sends it
+below, as a channel of events alone does, so does the owner's; where the protocol's answers
+it, as a numbering does, so does the owner's.
 
 `MProj.under` lifts the law to every process, by one induction: a role under its channel is a
 projection, with marks, of the protocol under the protocol's. Pairs compose (`Projects.over`),
 so a deployment's lines are checked one at a time. A channel of the protocol's events alone
 (`Channel.marked`) meets the law by its six cases on events (`Projects.ofEvents`); resolved as
 the protocol as written does, a process under it is the resolved process under the channel
-(`Marked.plain_run`), which gives the statement on `Proj` (`MProj.underEvents`).
+(`Marked.plain_run`), which gives the statement on `Proj` (`MProj.underEvents`). What is given
+at each event of a process with marks is given at each event of it resolved as written
+(`Marked.plain_each`).
 -/
 
 namespace Zkc.Core
@@ -254,6 +258,29 @@ theorem MProj.underEvents {σ ρ : Type} {me : Role} {view : σ → ρ}
     Proj M me (fun a b => post a.1 b.1 ∧ view a.2 = b.2)
       (G.run (Marked.plain M p) s) (R.run q (view s)) :=
   Marked.plain_run G p s ▸ MProj.plain M (MProj.under law h s)
+
+/-- **What is given at each event of a process with marks is given at each event of it
+resolved as the protocol as written does**, where the number `0` is a permitted reply of a
+beginning and a permitted reply of an event is one of the event among the marks. -/
+theorem Marked.plain_each {A : Type} {permittedM : ∀ op, (MarkedSig M).Reply op → Prop}
+    {permitted : ∀ op, (GSig M).Reply op → Prop} {hereM : MarkedOp M → Prop}
+    {here : GOp M → Prop} {onDone : A → Prop} {onHalt : List Role × Stop → Prop}
+    (event : ∀ op, hereM (.event op) → here op)
+    (replies : ∀ op reply, permitted op reply → permittedM (.event op) reply)
+    (begins : ∀ o at_, permittedM (.begin o at_) (0 : Nat))
+    (ends : ∀ o at_, permittedM (.settle o at_) ()) :
+    ∀ p : Marked M A, p.Each permittedM hereM onDone onHalt →
+      (Marked.plain M p).Each permitted here onDone onHalt
+  | .done _, result => result
+  | .halt _, stopped => stopped
+  | .call (.event op) k, each =>
+      ⟨event op each.1, fun reply allowed =>
+        Marked.plain_each event replies begins ends (k reply)
+          (each.2 reply (replies op reply allowed))⟩
+  | .call (.begin o at_) k, each =>
+      Marked.plain_each event replies begins ends (k 0) (each.2 0 (begins o at_))
+  | .call (.settle o at_) k, each =>
+      Marked.plain_each event replies begins ends (k ()) (each.2 () (ends o at_))
 
 end
 
