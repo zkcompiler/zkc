@@ -14,7 +14,8 @@ It is a handler whose stop does not carry its state: a clause is
 alone. Channels compose (`Channel.over`): the run under two channels composed is the run under
 the upper, under the lower (`run_over`). A channel keeps what its clause keeps at one effect
 (`Process.Each.under`). A handler of `Process/Handler.lean` gives a channel by dropping the
-state from its stops, and outside an attempt its run is the channel's (`ofHandler_run`). Nothing
+state from its stops, and with a retry that begins no attempt its run is the channel's
+(`ofHandler_run`). Nothing
 here depends on a vocabulary.
 -/
 
@@ -103,8 +104,8 @@ theorem Process.Each.under {permitted : ∀ op, S.Reply op → Prop} {here : S.O
 def Channel.ofHandler (h : Handler S T H σ) : Channel S T H σ where
   clause op s := (h.clause op s).mapHalt Prod.fst
 
-/-- **Outside an attempt, a handler's run with the state dropped from its stops is its
-channel's run.** -/
+/-- **With a retry that begins no attempt, a handler's run with the state dropped from its
+stops is its channel's run.** -/
 theorem Channel.ofHandler_run (h : Handler S T H σ) (retry : Retry S T H)
     (outside : ∀ op, retry.begins op = none) (p : Process S H A) (s : σ) :
     (h.run retry p s).mapHalt Prod.fst = (Channel.ofHandler h).run p s := by
