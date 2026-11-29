@@ -2149,7 +2149,7 @@ private theorem buildLayoutLayers_covers {a : Admitted V} {entry : ProtocolHeade
                   obtain ⟨hGs, hSite, hTy, law, hearers, hCls, hIn⟩ := hTd
                   subst hGs
                   exact .inr (hTold idx e hIdx law hearers at_ τ x hCls hIn hTy (by simpa using hSite)).1
-              | rows | opening | told => exact False.elim hTd
+              | rows | opening => exact False.elim hTd
           | get | own | hear | «begin» | settle => exact False.elim hTd
       · intro op s ho
         apply clause_answer_covers M _ _ _ hEmV op s
@@ -2168,7 +2168,7 @@ private theorem buildLayoutLayers_covers {a : Admitted V} {entry : ProtocolHeade
                   obtain ⟨hGs, hSite, hTy, law, hearers, hCls, hIn⟩ := hTd
                   subst hGs
                   exact .inr (hTold idx e hIdx law hearers at_ τ x hCls hIn hTy (by simpa using hSite)).2
-              | rows | opening | told => exact False.elim hTd
+              | rows | opening => exact False.elim hTd
           | get | own | hear | «begin» | settle => exact False.elim hTd
   | compact w hComp =>
       unfold buildCompactLayoutLayers at hComp
@@ -2200,7 +2200,7 @@ private theorem buildLayoutLayers_covers {a : Admitted V} {entry : ProtocolHeade
                             obtain ⟨hGs, hSite, hTy, law, hearers, hCls, hIn⟩ := hTd
                             subst hGs
                             exact .inr (hToldP idx e hIdx law hearers at_ τ x hCls hIn hTy (by simpa using hSite))
-                        | rows | opening | told => exact False.elim hTd
+                        | rows | opening => exact False.elim hTd
                     | get | own | hear | «begin» | settle => exact False.elim hTd
                 · intro op s ho
                   apply clause_answer_covers M _ _ _ hEmV op s
@@ -2219,7 +2219,7 @@ private theorem buildLayoutLayers_covers {a : Admitted V} {entry : ProtocolHeade
                             obtain ⟨hGs, hSite, hTy, law, hearers, hCls, hIn⟩ := hTd
                             subst hGs
                             exact .inr (hToldV idx e hIdx law hearers at_ τ x hCls hIn hTy (by simpa using hSite))
-                        | rows | opening | told => exact False.elim hTd
+                        | rows | opening => exact False.elim hTd
                     | get | own | hear | «begin» | settle => exact False.elim hTd
           · cases hComp
 

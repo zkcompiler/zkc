@@ -22,10 +22,6 @@ inductive FlowKind where
   | rows
   /-- An opening. -/
   | opening
-  /-- A value that a line of a scheme tells the lines below it: a derived coin that a layout may
-  write into the proof or compare with one read from it. No program gives a value of this kind;
-  a line does, to no role. -/
-  | told
 deriving DecidableEq, Repr
 
 /-- The world gives a value to one role, and to those that hear it. -/

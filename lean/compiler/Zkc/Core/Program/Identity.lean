@@ -57,25 +57,19 @@ number, so that it is not confused with an application or with another loop. An 
 the key of the attempt and its number: the retry of a deployed role puts it in front of every
 private coin that the role owns in the body of that attempt, so that a coin asked again in a
 later attempt is asked at another occurrence. Nothing between roles is under it, and neither
-is a request to a service. A line is the key under which a line of a scheme adds an event of its
-own at an event of the level above it, a value that it tells or a coin that it asks: the line
-puts the frame in front of that event's path, so that what it adds is at no occurrence of the
-program and at no occurrence that another key adds. A line that adds several events at one
-event has a key for each. -/
+is a request to a service. -/
 inductive Frame where
   | application (key : Key)
   | iteration (loop : Key) (number : Nat)
   | attempt (key : Key) (number : Nat)
-  | line (key : Key)
 deriving DecidableEq, Repr
 
-/-- A frame that the meaning of a program makes: an application or an iteration. An attempt and
-a line are put in front of a path by a deployment. -/
+/-- A frame that the meaning of a program makes: an application or an iteration. The frame of an
+attempt is put in front of a path by a deployment that retries the attempt. -/
 def Frame.ofProgram : Frame → Bool
   | .application _ => true
   | .iteration _ _ => true
   | .attempt _ _ => false
-  | .line _ => false
 
 /-- What names an instruction, a field of the record of a run, or a block: a key, or the key
 of a loop and the number of one of its iterations, which a block of a stepped loop is and
@@ -107,16 +101,18 @@ structure Place where
   role : Option Role
 deriving DecidableEq, Repr
 
-/-- The keys of the applications on a path; iterations, attempts and lines are dropped. -/
+/-- The keys of the applications on a path; iterations and attempts are dropped. -/
 def Frame.applications : List Frame → List Key
   | [] => []
   | .application key :: rest => key :: Frame.applications rest
   | .iteration _ _ :: rest => Frame.applications rest
   | .attempt _ _ :: rest => Frame.applications rest
-  | .line _ :: rest => Frame.applications rest
+
+/-- The site of an occurrence. -/
+def Occurrence.site (at_ : Occurrence) : Site := ⟨Frame.applications at_.path, at_.key⟩
 
 /-- The occurrence under a frame that a deployment puts in front of its path: the attempt of a
-retry in front of a private coin, the key of a line in front of what the line adds. -/
+retry in front of a private coin of the attempt's body. -/
 def Occurrence.under (frame : Frame) (at_ : Occurrence) : Occurrence :=
   ⟨frame :: at_.path, at_.key⟩
 
@@ -150,111 +146,10 @@ theorem Occurrence.ofProgram_of_append {root tail : List Frame} {at_ : Occurrenc
   · exact ofRoot frame here
   · exact ofTail frame here
 
-/-- The site of an occurrence: of the event of the program that it is, or that it was added at.
-The frame of an attempt is dropped because a coin under it is still the program's coin, asked
-again. The frame of a line is dropped too, so what a line adds has the site of the event that it
-was added at (`Occurrence.site_under`); a table of a scheme that has to tell them apart is by
-slot. -/
-def Occurrence.site (at_ : Occurrence) : Site := ⟨Frame.applications at_.path, at_.key⟩
-
-/-- The keys of the lines on a path, the outermost first. -/
-def Frame.lines : List Frame → List Key
-  | [] => []
-  | .line key :: rest => key :: Frame.lines rest
-  | .application _ :: rest => Frame.lines rest
-  | .iteration _ _ :: rest => Frame.lines rest
-  | .attempt _ _ :: rest => Frame.lines rest
-
-/-- A slot of a deployed scheme: the static name of an event below the lines of the scheme. The
-keys of the lines that added it, the outermost first, and the site of the event of the program
-that it was added at; no key for an event of the program itself. The tables of a scheme (what is
-public, what a layout carries or recovers, what a line selects) are by slot: a site of the
-program is the slot with no key (`Slot.ofSite`), and what a line adds is at another slot. -/
-structure Slot where
-  lines : List Key
-  site : Site
-deriving DecidableEq, Repr
-
-/-- A site of the program, as a slot: no line added it. -/
-def Slot.ofSite (site : Site) : Slot := ⟨[], site⟩
-
-/-- The slot of an occurrence. -/
-def Occurrence.slot (at_ : Occurrence) : Slot := ⟨Frame.lines at_.path, at_.site⟩
-
-/-- No frame of the line `key` is on the occurrence's path: the line `key` has not added it, and
-nothing was added at it under that key. -/
-def Occurrence.Without (key : Key) (at_ : Occurrence) : Prop := Frame.line key ∉ at_.path
-
-/-- Under a frame of a deployment the site is the same: of an attempt because the coin is the
-program's, of a line although what the line adds is another event. -/
-theorem Occurrence.site_under {frame : Frame} (put : frame.ofProgram = false) (at_ : Occurrence) :
-    (at_.under frame).site = at_.site := by
-  cases frame with
-  | application _ => cases put
-  | iteration _ _ => cases put
-  | attempt _ _ => rfl
-  | line _ => rfl
-
-/-- What a line adds is at the slot of the event that it was added at, with the line's key in
-front. -/
-theorem Occurrence.slot_under_line (key : Key) (at_ : Occurrence) :
-    (at_.under (.line key)).slot = ⟨key :: at_.slot.lines, at_.slot.site⟩ := rfl
-
-/-- An occurrence of a program is at a slot of the program. -/
-theorem Occurrence.slot_ofProgram {at_ : Occurrence} (program : at_.OfProgram) :
-    at_.slot = Slot.ofSite at_.site := by
-  obtain ⟨path, key⟩ := at_
-  have none_ : ∀ (path : List Frame), (∀ frame ∈ path, frame.ofProgram = true) →
-      Frame.lines path = [] := by
-    intro path
-    induction path with
-    | nil => intro _; rfl
-    | cons frame rest ih =>
-        intro all
-        have rest' := ih fun f here => all f (List.mem_cons_of_mem _ here)
-        have first := all frame List.mem_cons_self
-        cases frame with
-        | application _ => exact rest'
-        | iteration _ _ => exact rest'
-        | attempt _ _ => cases first
-        | line _ => cases first
-  show Slot.mk (Frame.lines path) _ = Slot.mk [] _
-  rw [none_ path program]
-
-/-- What a line adds is at no slot of the program. -/
-theorem Occurrence.slot_under_line_ne (key : Key) (at_ : Occurrence) (site : Site) :
-    (at_.under (.line key)).slot ≠ Slot.ofSite site := by
-  intro same
-  have lines := congrArg Slot.lines same
-  cases lines
-
-/-- An occurrence of a program is without every line. -/
-theorem Occurrence.without_of_program {at_ : Occurrence} (program : at_.OfProgram) (key : Key) :
-    at_.Without key := by
-  intro here
-  have made := program _ here
-  cases made
-
-/-- What the line `key` adds is none of the occurrences without it. -/
-theorem Occurrence.under_line_ne_of_without {key : Key} (a : Occurrence) {b : Occurrence}
-    (without : b.Without key) : a.under (.line key) ≠ b := by
-  intro same
-  exact without (by rw [← same]; exact List.mem_cons_self)
-
-/-- Under a frame that is not the line `key`'s, an occurrence without that line stays without
-it: what another line adds, and a coin under the frame of an attempt. Below several lines and a
-retry, each line finds the occurrences above it without its own keys. -/
-theorem Occurrence.without_under {key : Key} {frame : Frame} (apart : frame ≠ .line key)
-    {at_ : Occurrence} (without : at_.Without key) : (at_.under frame).Without key := by
-  intro here
-  rcases List.mem_cons.mp here with same | here
-  · exact apart same.symm
-  · exact without here
-
-/-- What another line adds at an occurrence without the line `key` is without it too. -/
-theorem Occurrence.without_under_line {key other : Key} (apart : other ≠ key) {at_ : Occurrence}
-    (without : at_.Without key) : (at_.under (.line other)).Without key :=
-  Occurrence.without_under (fun same => apart (Frame.line.inj same)) without
+/-- Under the frame of an attempt the site is the same: the coin is the program's, asked
+again. -/
+theorem Occurrence.site_under_attempt (key : Key) (number : Nat) (at_ : Occurrence) :
+    (at_.under (.attempt key number)).site = at_.site := rfl
 
 /-- The reasons that a program names. -/
 inductive Reason where

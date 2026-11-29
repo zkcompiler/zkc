@@ -239,7 +239,6 @@ private theorem frame_applications_append' :
   | .application _ :: xs, ys => congrArg (_ :: ·) (frame_applications_append' xs ys)
   | .iteration _ _ :: xs, ys => frame_applications_append' xs ys
   | .attempt _ _ :: xs, ys => frame_applications_append' xs ys
-  | .line _ :: xs, ys => frame_applications_append' xs ys
 
 private theorem eventClass_rename_id' (c : EventClass V) : c.rename id = c := by
   cases c <;> simp [EventClass.rename]

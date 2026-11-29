@@ -1,6 +1,7 @@
 import Zkc.Core.Projection.AtAttempt
 import Zkc.Tests.Core.Shapes
 import Zkc.Core.Program.Conditions
+import Zkc.Core.Scheme.Proof.UniqueOccs
 
 /-!
 The marks of an attempt, on a typed protocol whose body reads the attempt's number.
@@ -12,7 +13,8 @@ event, and at every number the request carries that number (`number_reaches_requ
 the owner's program (`number_reaches_owner`). Both roles are projections of the marked process
 (`owner_projects`, `other_projects`), and resolved as written it is the protocol's meaning
 (`resolved_as_written`). Resolved at the attempt `j`, the request carries `j` (`request_at`), the
-owner's attempt `j` is its projection (`owner_at`) and so is the other role (`other_at`).
+owner's attempt `j` is its projection (`owner_at`) and so is the other role (`other_at`). What a
+retry puts under an attempt's frame is no occurrence of the protocol (`framed_occurrence_new`).
 -/
 
 namespace Zkc.Core.AttemptMarksTests
@@ -102,5 +104,23 @@ theorem other_at (j : Nat) :
       (roleMeaning plainModel program Member.head 1 [] .nil) :=
   projectionAtOther plainModel program Member.head site (by decide) j [] .nil
 
+/-- **What a retry puts under an attempt's frame is new**: from the empty path every occurrence
+of the protocol's meaning is one of a program (`protocolMeaning_occsOfProgram`), so none of
+them is an occurrence under the frame of an attempt, whatever the attempt and its number. -/
+theorem framed_occurrence_new (attempt : Key) (number : Nat) (at_ : Occurrence) :
+    Protocol.OccsIn plainModel (fun occ => at_.under (.attempt attempt number) ≠ occ)
+      (protocolMeaning plainModel program Member.head [] .nil) :=
+  Protocol.occsIn_mono plainModel
+    (fun _ made => Occurrence.under_ne_ofProgram rfl at_ made)
+    (protocolMeaning_occsOfProgram plainModel program Member.head []
+      (fun _ here => nomatch here) _)
+
+/-- Under two attempts, or two numbers of one, or at two occurrences, the framed occurrences
+differ. -/
+theorem framed_occurrences_differ {first second : Key} {i j : Nat} {a b : Occurrence}
+    (same : a.under (.attempt first i) = b.under (.attempt second j)) :
+    first = second ∧ i = j ∧ a = b :=
+  let ⟨frames, occurrences⟩ := Occurrence.under_inj same
+  ⟨(Frame.attempt.inj frames).1, (Frame.attempt.inj frames).2, occurrences⟩
 
 end Zkc.Core.AttemptMarksTests

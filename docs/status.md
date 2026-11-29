@@ -154,18 +154,12 @@ is the attempt's number. The projection theorem is proved for that process
 with every mark resolved at the number `0`. Resolved at an attempt of an owner at a site
 (`Marked.atAttempt`), the owner's attempt (`once`) and every other role's program are
 projections of it for every typed program (`projectionAt`, `projectionAtOther`): the body of an
-attempt may read its number, and the owner may hold private coins outside it. What a deployment
-adds to an occurrence is under a frame in front of its path (`Occurrence.under`: the attempt of
-a retry, the key of a line of a scheme), and every occurrence of a typed protocol's meaning is
-one of a program (`protocolMeaning_occsOfProgram`), so what is added is new. A flow kind for
-what a line tells the lines below (`FlowKind.told`) and the slot of a deployed scheme (`Slot`)
-are defined; the deployment stage does not use them yet.
-The historical commands to run, prove, verify and read trees have been removed. Frontend
-derived construction awaits emitting scheme declarations against the Core deployment stage.
-Written scheme selection checks the deployed roles (SC3) and checks that the statement operands
-of a written claim come from inputs held by both prover and verifier (SC4). The scheme-wide SC4
-requirement to mark a verifier-only input private currently has no checker. The frontend
-construction-time check of draws (SC5) awaits that stage too.
+attempt may read its number, and the owner may hold private coins outside it. What a retry
+adds to an occurrence is under the attempt's frame in front of its path (`Occurrence.under`),
+and every occurrence of a typed protocol's meaning is one of a program
+(`protocolMeaning_occsOfProgram`), so a coin asked again under that frame is asked at a new
+occurrence. The deployment stage does not use the marks yet: its retry is the one inside the
+handler's run.
 
 ## Earlier source and execution pipeline
 

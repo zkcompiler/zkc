@@ -862,8 +862,8 @@ theorem protocolMeaning_occsUnder (p : Typed V) {hdr : ProtocolHeader V}
   (defs_gTable_uniqueOccs M p.defs hdr callee path args).1
 
 /-- From a path of frames of a program, every occurrence of a typed protocol's meaning is an
-occurrence of a program. An occurrence under a frame that a deployment puts in front, the attempt
-of a retry or the key of a line, is then none of them (`Occurrence.under_ne_ofProgram`). -/
+occurrence of a program. An occurrence under the frame of an attempt, which a deployment that
+retries puts in front, is then none of them (`Occurrence.under_ne_ofProgram`). -/
 theorem protocolMeaning_occsOfProgram (p : Typed V) {hdr : ProtocolHeader V}
     (callee : Member p.headers.protocols hdr) (path : List Frame)
     (root : ∀ frame ∈ path, frame.ofProgram = true) (args : HList (LVal M) hdr.ins) :

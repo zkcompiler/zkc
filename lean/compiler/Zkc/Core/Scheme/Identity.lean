@@ -150,7 +150,6 @@ def encodeFlowKind : FlowKind → List Nat
   | .message => [0]
   | .rows => [1]
   | .opening => [2]
-  | .told => [3]
 
 /-- Encode an `OwnedName` as a single tag byte. -/
 def encodeOwnedName : OwnedName → List Nat
@@ -540,8 +539,7 @@ theorem encodeRepeat_bytes : ∀ r b, b ∈ encodeRepeat r → b < 256
   | .count n, b, h => mem_cons_lt (by omega) (encodeNat_bytes n) b h
 
 theorem encodeFlowKind_bytes : ∀ k b, b ∈ encodeFlowKind k → b < 256
-  | .message, b, h | .rows, b, h | .opening, b, h | .told, b, h => by
-      simp [encodeFlowKind] at h; omega
+  | .message, b, h | .rows, b, h | .opening, b, h => by simp [encodeFlowKind] at h; omega
 
 theorem encodeOwnedName_bytes : ∀ n b, b ∈ encodeOwnedName n → b < 256 := by
   intro n b h
