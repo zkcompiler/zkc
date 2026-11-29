@@ -3080,4 +3080,17 @@ theorem line_keys_new {seed nonce : Key} {at_ : Occurrence} (noSeed : at_.Withou
   ⟨fun a same => Occurrence.under_line_ne_of_without a noSeed same.symm,
     fun a same => Occurrence.under_line_ne_of_without a noNonce same.symm⟩
 
+/-- A private coin under the frame of an attempt, as a retry marks it: it is no occurrence of a
+program, and it is still without every line, so what a line adds is none of them either. -/
+theorem attempt_coin_without (key : Key) (attempt : Key) (number : Nat) :
+    ¬ ((⟨[], ⟨10⟩⟩ : Occurrence).under (.attempt attempt number)).OfProgram ∧
+      ((⟨[], ⟨10⟩⟩ : Occurrence).under (.attempt attempt number)).Without key ∧
+      ∀ a : Occurrence,
+        a.under (.line key) ≠ (⟨[], ⟨10⟩⟩ : Occurrence).under (.attempt attempt number) := by
+  have without : ((⟨[], ⟨10⟩⟩ : Occurrence).under (.attempt attempt number)).Without key :=
+    Occurrence.without_under (fun same => by cases same) (fun here => by cases here)
+  refine ⟨fun program => ?_, without, fun a => Occurrence.under_line_ne_of_without a without⟩
+  have made := program (.attempt attempt number) List.mem_cons_self
+  cases made
+
 end Zkc.Core.Tests.Deployment

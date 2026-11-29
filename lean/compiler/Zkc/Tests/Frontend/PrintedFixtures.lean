@@ -119,6 +119,7 @@ def protocol : Definition V :=
       .op ⟨1⟩ [3] (.event (.flow .message 0 [1, 2]) field) [2],
       .op ⟨2⟩ [4] (.event (.flow .rows 1 [0]) (.seq field none)) [3],
       .op ⟨3⟩ [5] (.event (.flow .opening 2 []) .bool) [4],
+      .op ⟨300⟩ [300] (.event (.flow .told 2 []) .bool) [4],
       .op ⟨4⟩ [6] (.event (.given (.coin (.uniform (.nominal (.field .bls12381Fr)))) 1 [0]) field) [],
       .op ⟨5⟩ [7] (.event (.given (.coin (.uniform (.seq (.fin 8) (some 2)))) 2 []) (.seq (.fin 8) (some 2))) [],
       .op ⟨6⟩ [8] (.event (.given (.request ⟨43⟩) 0 [1]) project) [1],

@@ -241,14 +241,20 @@ theorem Occurrence.under_line_ne_of_without {key : Key} (a : Occurrence) {b : Oc
   intro same
   exact without (by rw [← same]; exact List.mem_cons_self)
 
-/-- What another line adds at an occurrence without the line `key` is without it too: below
-several lines, each line finds the occurrences above it without its own keys. -/
-theorem Occurrence.without_under_line {key other : Key} (apart : other ≠ key) {at_ : Occurrence}
-    (without : at_.Without key) : (at_.under (.line other)).Without key := by
+/-- Under a frame that is not the line `key`'s, an occurrence without that line stays without
+it: what another line adds, and a coin under the frame of an attempt. Below several lines and a
+retry, each line finds the occurrences above it without its own keys. -/
+theorem Occurrence.without_under {key : Key} {frame : Frame} (apart : frame ≠ .line key)
+    {at_ : Occurrence} (without : at_.Without key) : (at_.under frame).Without key := by
   intro here
   rcases List.mem_cons.mp here with same | here
-  · exact apart (Frame.line.inj same).symm
+  · exact apart same.symm
   · exact without here
+
+/-- What another line adds at an occurrence without the line `key` is without it too. -/
+theorem Occurrence.without_under_line {key other : Key} (apart : other ≠ key) {at_ : Occurrence}
+    (without : at_.Without key) : (at_.under (.line other)).Without key :=
+  Occurrence.without_under (fun same => apart (Frame.line.inj same)) without
 
 /-- The reasons that a program names. -/
 inductive Reason where
