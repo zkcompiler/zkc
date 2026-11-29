@@ -203,7 +203,7 @@ def Process.markOwn (frame : Frame) {H A : Type} : Process (RSig M) H A → Proc
   | .done a => .done a
   | .halt payload => .halt payload
   | .call (.own (.coin law) [] at_ ins payload τ) k =>
-      .call (.own (.coin law) [] ⟨frame :: at_.path, at_.key⟩ ins payload τ) fun v =>
+      .call (.own (.coin law) [] (at_.under frame) ins payload τ) fun v =>
         markOwn frame (k v)
   | .call op k => .call op fun reply => markOwn frame (k reply)
 

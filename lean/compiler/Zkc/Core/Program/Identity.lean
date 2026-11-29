@@ -64,6 +64,13 @@ inductive Frame where
   | attempt (key : Key) (number : Nat)
 deriving DecidableEq, Repr
 
+/-- A frame that the meaning of a program makes: an application or an iteration. The frame of an
+attempt is put in front of a path by a deployment that retries the attempt. -/
+def Frame.ofProgram : Frame → Bool
+  | .application _ => true
+  | .iteration _ _ => true
+  | .attempt _ _ => false
+
 /-- What names an instruction, a field of the record of a run, or a block: a key, or the key
 of a loop and the number of one of its iterations, which a block of a stepped loop is and
 whose frame is `Frame.iteration loop number`. -/
@@ -103,6 +110,41 @@ def Frame.applications : List Frame → List Key
 
 /-- The site of an occurrence. -/
 def Occurrence.site (at_ : Occurrence) : Site := ⟨Frame.applications at_.path, at_.key⟩
+
+/-- The occurrence under a frame that a deployment puts in front of its path: the attempt of a
+retry in front of a private coin of the attempt's body. -/
+def Occurrence.under (frame : Frame) (at_ : Occurrence) : Occurrence :=
+  ⟨frame :: at_.path, at_.key⟩
+
+/-- An occurrence of a program: every frame of its path is one that a program's meaning
+makes. -/
+def Occurrence.OfProgram (at_ : Occurrence) : Prop := ∀ frame ∈ at_.path, frame.ofProgram = true
+
+/-- Under two frames, or at two occurrences, the occurrences differ. -/
+theorem Occurrence.under_inj {first second : Frame} {a b : Occurrence}
+    (same : a.under first = b.under second) : first = second ∧ a = b := by
+  obtain ⟨pathA, keyA⟩ := a
+  obtain ⟨pathB, keyB⟩ := b
+  simp only [Occurrence.under, Occurrence.mk.injEq, List.cons.injEq] at same
+  exact ⟨same.1.1, by rw [same.1.2, same.2]⟩
+
+/-- An occurrence under a frame of a deployment is no occurrence of a program. -/
+theorem Occurrence.under_ne_ofProgram {frame : Frame} (put : frame.ofProgram = false)
+    (a : Occurrence) {b : Occurrence} (program : b.OfProgram) : a.under frame ≠ b := by
+  intro same
+  have here := program frame (by rw [← same]; exact List.mem_cons_self)
+  rw [put] at here
+  cases here
+
+/-- A path of frames of a program, then more of them, is one. -/
+theorem Occurrence.ofProgram_of_append {root tail : List Frame} {at_ : Occurrence}
+    (path : at_.path = root ++ tail) (ofRoot : ∀ frame ∈ root, frame.ofProgram = true)
+    (ofTail : ∀ frame ∈ tail, frame.ofProgram = true) : at_.OfProgram := by
+  intro frame here
+  rw [path] at here
+  rcases List.mem_append.mp here with here | here
+  · exact ofRoot frame here
+  · exact ofTail frame here
 
 /-- The reasons that a program names. -/
 inductive Reason where
