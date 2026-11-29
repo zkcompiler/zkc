@@ -180,6 +180,17 @@ a process (`Process.Each`) is kept by a channel whose clause keeps it at one eff
 a deployment is stated on channels yet: the transcript, the layouts and the samples are still
 the handlers of the deployment stage.
 
+The retry of an attempt is also a function on a role's process (`Program.retry`), whose bodies
+are answered by the numbering's clause. For a role alone, if the attempts before `k` stop inside
+the body with `abort` and the attempt `k` returns, below the bound, the retry returns the same
+(`Program.retry_returns`); where the attempt begins once, the attempt at `k` is the process at
+the constant numbering `k`, so the projection at a numbering is about what the retry runs. For
+an attempt that begins again after its end this last step is not proved. A returning run of a
+protocol restricts to a run of each role alone that is given its messages (`Proj.restricted`),
+and a path of a process under a channel is a path of the process and what the channel carried
+(`Channel.run_returned`, `Channel.run_stopped`). None of these is used by the deployment stage
+yet.
+
 ## Earlier source and execution pipeline
 
 Use [the previous Lean compiler at `10ed903fc`](https://github.com/zkcompiler/zkc/tree/10ed903fc22d3f20b22ff2d1bbf607a740ef0718) for the historical execution commands, scheme construction and formal examples. The table records coverage at that revision.

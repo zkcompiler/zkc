@@ -21,7 +21,8 @@ attempt's frame is no occurrence of the protocol as written (`framed_occurrence_
 The second protocol has the attempt in a loop of two iterations, with a private coin in its
 body: the attempt begins twice in a run, at two occurrences of one site. At a numbering that
 gives the two beginnings different numbers, each iteration's coin is under the frame of its own
-number, in the protocol (`loop_at`) and in the owner's process (`loop_owner_at`), and the
+number, in the protocol (`loop_at`, `loop_at_every_reply`) and in the owner's process
+(`loop_owner_at`), and the
 projections hold (`loop_owner_projects`, `loop_other_projects`). The retry that exists asks the
 coins at those occurrences: on this program, where no attempt aborts, at the number `0` of both
 (`loop_retry_draws`, `loop_numbering_draws`); and on a process written by hand whose first
@@ -195,8 +196,10 @@ theorem loop_begins_twice : ∃ k,
       ∀ n, ∃ c, k n =
           .call (.event (.given (.coin ()) 0 [] ⟨[.iteration ⟨1⟩ 0], ⟨3⟩⟩ [] .nil .nat)) c ∧
         ∀ v, ∃ c', c v = .call (.settle 0 ⟨[.iteration ⟨1⟩ 0], ⟨2⟩⟩) c' ∧
-          ∃ k', c' () = .call (.begin 0 ⟨[.iteration ⟨1⟩ 1], ⟨2⟩⟩) k' :=
-  ⟨_, rfl, fun _ => ⟨_, rfl, fun _ => ⟨_, rfl, _, rfl⟩⟩⟩
+          ∃ k', c' () = .call (.begin 0 ⟨[.iteration ⟨1⟩ 1], ⟨2⟩⟩) k' ∧
+            ∀ m, ∃ d, k' m =
+              .call (.event (.given (.coin ()) 0 [] ⟨[.iteration ⟨1⟩ 1], ⟨3⟩⟩ [] .nil .nat)) d :=
+  ⟨_, rfl, fun _ => ⟨_, rfl, fun _ => ⟨_, rfl, _, rfl, fun _ => ⟨_, rfl⟩⟩⟩⟩
 
 /-- The occurrences at which a protocol draws coins that nobody hears, while every coin is `0`,
 and whether it returns. -/
@@ -214,6 +217,28 @@ theorem loop_at :
       ([⟨[.attempt ⟨2⟩ 2, .iteration ⟨1⟩ 0], ⟨3⟩⟩, ⟨[.attempt ⟨2⟩ 1, .iteration ⟨1⟩ 1], ⟨3⟩⟩],
        true) := by
   decide +kernel
+
+/-- **And at every reply**: the first coin under the frame of the number 2, and whatever it is
+answered, the second under the frame of the number 1. By the lemmas that say how the protocol
+at a numbering steps. -/
+theorem loop_at_every_reply : ∃ k,
+    Marked.atAttempts plainModel loopSite 0 numbers
+        (protocolMarked plainModel loopProgram Member.head [] .nil) =
+      .call (.given (.coin ()) 0 [] ⟨[.attempt ⟨2⟩ 2, .iteration ⟨1⟩ 0], ⟨3⟩⟩ [] .nil .nat) k ∧
+    ∀ v, ∃ k', k v =
+      .call (.given (.coin ()) 0 [] ⟨[.attempt ⟨2⟩ 1, .iteration ⟨1⟩ 1], ⟨3⟩⟩ [] .nil .nat) k' := by
+  obtain ⟨k, begins, rest⟩ := loop_begins_twice
+  obtain ⟨c, coin, after⟩ := rest (numbers ⟨[.iteration ⟨1⟩ 0], ⟨2⟩⟩)
+  rw [Marked.atAttempts_eq_from, begins, Marked.atAttemptsFrom_begin k (by decide), coin,
+    Marked.atAttemptsFrom_coin (M := plainModel) (law := ()) c]
+  refine ⟨_, rfl, fun v => ?_⟩
+  obtain ⟨c', ends, k', again, second⟩ := after v
+  obtain ⟨d, coin'⟩ := second (numbers ⟨[.iteration ⟨1⟩ 1], ⟨2⟩⟩)
+  show ∃ k'', Marked.atAttemptsFrom plainModel loopSite 0 numbers (some _) (c v) = _
+  rw [ends, Marked.atAttemptsFrom_settle c' (by decide), again,
+    Marked.atAttemptsFrom_begin k' (by decide), coin',
+    Marked.atAttemptsFrom_coin (M := plainModel) (law := ()) d]
+  exact ⟨_, rfl⟩
 
 /-- **The owner's process at the numbering** asks the two coins at the same occurrences. -/
 theorem loop_owner_at : ∃ k,

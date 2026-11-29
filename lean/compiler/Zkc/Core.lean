@@ -3,6 +3,7 @@ module
 public import Zkc.Core.Process.Channel
 public import Zkc.Core.Process.Each
 public import Zkc.Core.Process.Handler
+public import Zkc.Core.Process.Paths
 public import Zkc.Core.Process.Process
 public import Zkc.Core.Process.Same
 public import Zkc.Core.Program.BitTree
@@ -91,6 +92,8 @@ public import Zkc.Core.Facts.Domains.Product
 public import Zkc.Core.Admission.Theorems
 public import Zkc.Core.World.Layer
 public import Zkc.Core.World.Network
+public import Zkc.Core.World.Restricted
+public import Zkc.Core.World.Retry
 public import Zkc.Core.World.Runs
 public import Zkc.Core.World.Stack
 public import Zkc.Core.Scheme.Declaration

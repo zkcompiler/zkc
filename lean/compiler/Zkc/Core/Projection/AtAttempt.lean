@@ -243,12 +243,71 @@ def Marked.atAttempts (site : Site) (owner : Role) (ν : Occurrence → Nat) {A 
     (p : Marked M A) : Protocol M A :=
   Marked.plain M (((Numbering.onProtocol M site owner ν).run p none).map Prod.fst)
 
+/-- The same from inside the body of the attempt `inside`: what `Marked.atAttempts` is after
+its first effects. The lemmas below say how it steps. -/
+def Marked.atAttemptsFrom (site : Site) (owner : Role) (ν : Occurrence → Nat)
+    (inside : Option Nat) {A : Type} (p : Marked M A) : Protocol M A :=
+  Marked.plain M (((Numbering.onProtocol M site owner ν).run p inside).map Prod.fst)
+
 /-- **A role's process at a numbering of its attempts at `site`.** -/
 def Program.atAttempts (site : Site) (ν : Occurrence → Nat) {A : Type} (q : Program M A) :
     Program M A :=
   ((Numbering.onRole M site ν).run q none).map Prod.fst
 
 variable {M}
+
+/-! ### How the protocol at a numbering steps -/
+
+section
+variable {site : Site} {owner : Role} {ν : Occurrence → Nat} {A : Type}
+
+theorem Marked.atAttempts_eq_from (p : Marked M A) :
+    Marked.atAttempts M site owner ν p = Marked.atAttemptsFrom M site owner ν none p := rfl
+
+/-- Outside a body, a beginning of the owner at the site is answered by its number. -/
+theorem Marked.atAttemptsFrom_begin {o : Role} {at_ : Occurrence} (k : Nat → Marked M A)
+    (numbered : o = owner ∧ at_.site = site) :
+    Marked.atAttemptsFrom M site owner ν none (.call (.begin o at_) k) =
+      Marked.atAttemptsFrom M site owner ν (some (ν at_)) (k (ν at_)) := by
+  simp only [Marked.atAttemptsFrom, Channel.run, Numbering.onProtocol, numbered, and_self,
+    ite_true, Process.bind]
+
+/-- Outside a body, any other beginning is resolved as written. -/
+theorem Marked.atAttemptsFrom_begin_other {o : Role} {at_ : Occurrence} (k : Nat → Marked M A)
+    (other : ¬ (o = owner ∧ at_.site = site)) :
+    Marked.atAttemptsFrom M site owner ν none (.call (.begin o at_) k) =
+      Marked.atAttemptsFrom M site owner ν none (k 0) := by
+  simp only [Marked.atAttemptsFrom, Channel.run, Numbering.onProtocol, other, ite_false,
+    Process.bind, Process.map, Marked.plain]
+
+/-- Outside a body, an event is asked as it is. -/
+theorem Marked.atAttemptsFrom_event (op : GOp M) (k : (GSig M).Reply op → Marked M A) :
+    Marked.atAttemptsFrom M site owner ν none (.call (.event op) k) =
+      .call op fun x => Marked.atAttemptsFrom M site owner ν none (k x) := by
+  simp only [Marked.atAttemptsFrom, Channel.run, Numbering.onProtocol, Process.bind, Process.map,
+    Marked.plain]
+
+/-- Inside a body, a private coin is under the frame of the body's number where the owner owns
+it. -/
+theorem Marked.atAttemptsFrom_coin {i : Nat} {law : V.LawKey} {o : Role} {at_ : Occurrence}
+    {ins : List V.Ty} {payload : HList M.Val ins} {τ : V.Ty} (k : M.Val τ → Marked M A) :
+    Marked.atAttemptsFrom M site owner ν (some i)
+        (.call (.event (.given (.coin law) o [] at_ ins payload τ)) k) =
+      .call (.given (.coin law) o []
+          (if o = owner then at_.under (.attempt site.key i) else at_) ins payload τ)
+        fun v => Marked.atAttemptsFrom M site owner ν (some i) (k v) := by
+  simp only [Marked.atAttemptsFrom, Channel.run, Numbering.onProtocol, Process.bind, Process.map,
+    Marked.plain]
+
+/-- Inside a body, the owner's end at the site closes it. -/
+theorem Marked.atAttemptsFrom_settle {i : Nat} {o : Role} {at_ : Occurrence}
+    (k : Unit → Marked M A) (closes : o = owner ∧ at_.site = site) :
+    Marked.atAttemptsFrom M site owner ν (some i) (.call (.settle o at_) k) =
+      Marked.atAttemptsFrom M site owner ν none (k ()) := by
+  simp only [Marked.atAttemptsFrom, Channel.run, Numbering.onProtocol, closes, and_self,
+    ite_true, Process.bind]
+
+end
 
 /-- **The owner's process at a numbering of its attempts is a projection of the protocol at
 that numbering**, with no condition on either process. -/

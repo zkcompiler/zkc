@@ -9,7 +9,7 @@ What is given at each effect of a process.
 
 `Process.Each permitted here onDone onHalt`: on every path of permitted replies, each effect
 satisfies `here`, a result `onDone` and a stop `onHalt`. It is `Process.Every` with a condition
-on the effects (`each_iff_every`). A condition on the permitted replies of an effect ("every
+on the effects (`Process.Each.iff_every`). A condition on the permitted replies of an effect ("every
 permitted reply here is such") is a condition on the effect, so there is no second one. It is
 kept by sequencing, weakening, conjunction and iteration. Nothing here depends on a vocabulary.
 -/
