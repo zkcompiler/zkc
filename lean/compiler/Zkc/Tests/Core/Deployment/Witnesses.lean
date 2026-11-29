@@ -3037,4 +3037,47 @@ theorem witness_line_occurrences_differ {first second : Key} {a b : Occurrence}
   let ⟨frames, occurrences⟩ := Occurrence.under_inj same
   ⟨Frame.line.inj frames, occurrences⟩
 
+/-- Every occurrence of the fixture's protocol is at a slot of the program and without every
+line: what a table of a scheme by slot says of the program's sites is not said of what a line
+adds, and a second line below a first finds what the first added without its own key. -/
+theorem witness_slots (key : Key) :
+    Protocol.OccsIn deployModel (fun occ => occ.slot = Slot.ofSite occ.site ∧ occ.Without key)
+      (protocolMeaning deployModel witnessTyped Member.head []
+        (.cons (7 : Nat) (.cons (13 : Nat) .nil))) :=
+  Protocol.occsIn_mono deployModel
+    (fun _ made => ⟨Occurrence.slot_ofProgram made, Occurrence.without_of_program made key⟩)
+    (protocolMeaning_occsOfProgram deployModel witnessTyped Member.head []
+      (fun _ here => nomatch here) _)
+
+/-- A seed under one key and a nonce under another, added at the verifier's coin `⟨[], 13⟩`: at
+the coin's site, at two slots that are not the coin's, and the nonce is without the seed's key,
+so a line below with the seed's key finds it new. -/
+theorem witness_added_slots :
+    let coin : Occurrence := ⟨[], ⟨13⟩⟩
+    let seed := coin.under (.line ⟨900⟩)
+    let nonce := coin.under (.line ⟨901⟩)
+    seed.site = coin.site ∧ nonce.site = coin.site ∧
+      seed.slot ≠ Slot.ofSite coin.site ∧ nonce.slot ≠ Slot.ofSite coin.site ∧
+      seed.slot ≠ nonce.slot ∧ nonce.Without ⟨900⟩ :=
+  ⟨rfl, rfl, Occurrence.slot_under_line_ne _ _ _, Occurrence.slot_under_line_ne _ _ _, by decide,
+    Occurrence.without_under_line (by decide) (by intro here; cases here)⟩
+
+/-- Two keys of one line, as a line that adds a seed and a nonce at a coin uses them: under each
+key the occurrences are told apart, and the two keys never meet. -/
+theorem line_keys_apart {seed nonce : Key} (apart : seed ≠ nonce) :
+    (∀ a b : Occurrence, a.under (.line seed) = b.under (.line seed) → a = b) ∧
+      (∀ a b : Occurrence, a.under (.line nonce) = b.under (.line nonce) → a = b) ∧
+      ∀ a b : Occurrence, a.under (.line seed) ≠ b.under (.line nonce) :=
+  ⟨fun _ _ same => (Occurrence.under_inj same).2, fun _ _ same => (Occurrence.under_inj same).2,
+    fun _ _ same => apart (Frame.line.inj (Occurrence.under_inj same).1)⟩
+
+/-- An occurrence without the two keys is neither a seed nor a nonce: what the line asks of the
+occurrences above it follows from their being without its keys. -/
+theorem line_keys_new {seed nonce : Key} {at_ : Occurrence} (noSeed : at_.Without seed)
+    (noNonce : at_.Without nonce) :
+    (∀ a : Occurrence, at_ ≠ a.under (.line seed)) ∧
+      (∀ a : Occurrence, at_ ≠ a.under (.line nonce)) :=
+  ⟨fun a same => Occurrence.under_line_ne_of_without a noSeed same.symm,
+    fun a same => Occurrence.under_line_ne_of_without a noNonce same.symm⟩
+
 end Zkc.Core.Tests.Deployment
