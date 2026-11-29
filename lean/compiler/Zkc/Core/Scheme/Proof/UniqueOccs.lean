@@ -97,17 +97,15 @@ theorem Protocol.uniqueOccs_mapG {A : Type} (ρ : Role → Role) :
 private def blockFrames (blocks : List (Key × Nat)) : List Frame :=
   blocks.map fun p => Frame.iteration p.1 p.2
 
-/-- The rest of a path, made of frames of a program: applications and iterations. -/
-private abbrev Plain (tail : List Frame) : Prop := ∀ frame ∈ tail, frame.ofProgram = true
-
-private theorem blockFrames_plain (blocks : List (Key × Nat)) : Plain (blockFrames blocks) := by
+private theorem blockFrames_plain (blocks : List (Key × Nat)) :
+    Frame.AllOfProgram (blockFrames blocks) := by
   intro frame here
   obtain ⟨_, _, rfl⟩ := List.mem_map.mp here
   rfl
 
 private theorem plain_under {blocks : List (Key × Nat)} {frame : Frame} {tail : List Frame}
-    (made : frame.ofProgram = true) (rest : Plain tail) :
-    Plain (blockFrames blocks ++ frame :: tail) := by
+    (made : frame.ofProgram = true) (rest : Frame.AllOfProgram tail) :
+    Frame.AllOfProgram (blockFrames blocks ++ frame :: tail) := by
   intro other here
   rcases List.mem_append.mp here with here | here
   · exact blockFrames_plain blocks other here
@@ -122,7 +120,7 @@ private def OccUnder (base : List Frame) (addrs : List (List (Key × Nat) × Key
     (occ : Occurrence) : Prop :=
   ∃ bs k, (bs, k) ∈ addrs ∧
     (occ = ⟨base ++ blockFrames bs, k⟩ ∨
-     ∃ tail, Plain tail ∧ (occ.path = base ++ blockFrames bs ++ .application k :: tail ∨
+     ∃ tail, Frame.AllOfProgram tail ∧ (occ.path = base ++ blockFrames bs ++ .application k :: tail ∨
        ∃ i, occ.path = base ++ blockFrames bs ++ .iteration k i :: tail))
 
 private theorem blockFrames_append (bs₁ bs₂ : List (Key × Nat)) :
@@ -177,7 +175,7 @@ private theorem occUnder_disjoint {base : List Frame}
             · exact .inr (.inl ⟨[], x, y, xs, ys, rfl, rfl, hxy⟩)
   have hPathOf : ∀ {bs : List (Key × Nat)} {k : Key},
       (occ = ⟨base ++ blockFrames bs, k⟩ ∨
-        ∃ tail, Plain tail ∧ (occ.path = base ++ blockFrames bs ++ .application k :: tail ∨
+        ∃ tail, Frame.AllOfProgram tail ∧ (occ.path = base ++ blockFrames bs ++ .application k :: tail ∨
           ∃ i, occ.path = base ++ blockFrames bs ++ .iteration k i :: tail)) →
       (occ.path = base ++ blockFrames bs ∧ occ.key = k) ∨
       (∃ f tail, occ.path = base ++ blockFrames bs ++ f :: tail ∧
@@ -365,7 +363,7 @@ private theorem nodup_of_map_shift {pre : List (Key × Nat)} {l : List (List (Ke
 
 private theorem occUnder_hasPrefix {base : List Frame} {addrs : List (List (Key × Nat) × Key)}
     {occ : Occurrence} (h : OccUnder base addrs occ) :
-    ∃ tail, occ.path = base ++ tail ∧ Plain tail := by
+    ∃ tail, occ.path = base ++ tail ∧ Frame.AllOfProgram tail := by
   obtain ⟨bs, k, _, rfl | ⟨tail, plain, hp | ⟨i, hp⟩⟩⟩ := h
   · exact ⟨blockFrames bs, rfl, blockFrames_plain bs⟩
   · exact ⟨blockFrames bs ++ .application k :: tail, by simpa [List.append_assoc] using hp,
@@ -386,7 +384,7 @@ private theorem term_observe_unique {hs : Headers V}
     (fns : FnTable M hs.fns) (gTable : GTable M hs.protocols)
     (hCallee : ∀ hdr (callee : Member hs.protocols hdr) (path : List Frame)
       (args : HList (LVal M) hdr.ins),
-      Protocol.OccsIn M (fun occ => ∃ tail, occ.path = path ++ tail ∧ Plain tail)
+      Protocol.OccsIn M (fun occ => ∃ tail, occ.path = path ++ tail ∧ Frame.AllOfProgram tail)
           (gTable hdr callee path args) ∧
         Protocol.UniqueOccs M (gTable hdr callee path args)) :
     ∀ {Γ outs} (t : Term (protocolDialect V hs) Γ outs) (base : List Frame)
@@ -605,7 +603,7 @@ private theorem term_observe_unique {hs : Headers V}
           (fun k hk => hbk k (by simp [Term.blockKeys, Instr.blockKeys, hk]))
       have hBodyAt : ∀ i (st : (protocolSem M fns gTable).LoopState carried each ×
           ((shapeOf body).fields.map .many).Val M),
-          Protocol.OccsIn M (fun occ => ∃ tail, Plain tail ∧
+          Protocol.OccsIn M (fun occ => ∃ tail, Frame.AllOfProgram tail ∧
               occ.path = base ++ blockFrames blocks ++ .iteration key i :: tail)
             ((Term.observe M fns gTable body (base ++ blockFrames blocks ++ [.iteration key i])
               (env.extend inputs (.cons ((protocolSem M fns gTable).index ps i) st.1.1))).map
@@ -644,7 +642,7 @@ private theorem term_observe_unique {hs : Headers V}
       have hIter : ∀ (n start : Nat) (s : (protocolSem M fns gTable).LoopState carried each ×
           ((shapeOf body).fields.map .many).Val M),
           Protocol.OccsIn M
-            (fun occ => ∃ j tail, start ≤ j ∧ Plain tail ∧
+            (fun occ => ∃ j tail, start ≤ j ∧ Frame.AllOfProgram tail ∧
               occ.path = base ++ blockFrames blocks ++ .iteration key j :: tail)
             (Process.iterate n step start s) ∧
           Protocol.UniqueOccs M (Process.iterate n step start s) := by
@@ -657,9 +655,9 @@ private theorem term_observe_unique {hs : Headers V}
             dsimp only [step]
             have hStep := hBodyAt start s
             have hDisjStep : ∀ (occ : Occurrence),
-                (∃ tail, Plain tail ∧
+                (∃ tail, Frame.AllOfProgram tail ∧
                   occ.path = base ++ blockFrames blocks ++ .iteration key start :: tail) →
-                (∃ j tail, start + 1 ≤ j ∧ Plain tail ∧
+                (∃ j tail, start + 1 ≤ j ∧ Frame.AllOfProgram tail ∧
                   occ.path = base ++ blockFrames blocks ++ .iteration key j :: tail) →
                 False := by
               rintro occ ⟨t1, _, hp1⟩ ⟨j, t2, hle, _, hp2⟩
@@ -781,7 +779,7 @@ where
       (fns : FnTable M hs.fns) (gTable : GTable M hs.protocols)
       (hCallee : ∀ hdr (callee : Member hs.protocols hdr) (path : List Frame)
         (args : HList (LVal M) hdr.ins),
-        Protocol.OccsIn M (fun occ => ∃ tail, occ.path = path ++ tail ∧ Plain tail)
+        Protocol.OccsIn M (fun occ => ∃ tail, occ.path = path ++ tail ∧ Frame.AllOfProgram tail)
           (gTable hdr callee path args) ∧
           Protocol.UniqueOccs M (gTable hdr callee path args)) :
       ∀ {Γ mid payloads} (arms : Arms (protocolDialect V hs) Γ mid payloads)
@@ -818,7 +816,7 @@ where
 private theorem defs_gTable_uniqueOccs :
     ∀ {hs : Headers V} (defs : Defs V hs) (hdr : ProtocolHeader V)
       (callee : Member hs.protocols hdr) (path : List Frame) (args : HList (LVal M) hdr.ins),
-      Protocol.OccsIn M (fun occ => ∃ tail, occ.path = path ++ tail ∧ Plain tail)
+      Protocol.OccsIn M (fun occ => ∃ tail, occ.path = path ++ tail ∧ Frame.AllOfProgram tail)
           (Defs.gTable M defs hdr callee path args) ∧
         Protocol.UniqueOccs M (Defs.gTable M defs hdr callee path args)
   | _, .nil, _, p, _, _ => nomatch p
@@ -857,7 +855,7 @@ theorem protocolMeaning_occsUnder (p : Typed V) {hdr : ProtocolHeader V}
     (callee : Member p.headers.protocols hdr) (path : List Frame)
     (args : HList (LVal M) hdr.ins) :
     Protocol.OccsIn M
-      (fun occ => ∃ tail, occ.path = path ++ tail ∧ ∀ frame ∈ tail, frame.ofProgram = true)
+      (fun occ => ∃ tail, occ.path = path ++ tail ∧ Frame.AllOfProgram tail)
       (protocolMeaning M p callee path args) :=
   (defs_gTable_uniqueOccs M p.defs hdr callee path args).1
 
@@ -866,7 +864,7 @@ occurrence of a program. An occurrence under the frame of an attempt, which a de
 retries puts in front, is then none of them (`Occurrence.under_ne_ofProgram`). -/
 theorem protocolMeaning_occsOfProgram (p : Typed V) {hdr : ProtocolHeader V}
     (callee : Member p.headers.protocols hdr) (path : List Frame)
-    (root : ∀ frame ∈ path, frame.ofProgram = true) (args : HList (LVal M) hdr.ins) :
+    (root : Frame.AllOfProgram path) (args : HList (LVal M) hdr.ins) :
     Protocol.OccsIn M Occurrence.OfProgram (protocolMeaning M p callee path args) :=
   Protocol.occsIn_mono M
     (fun _ ⟨_, under, made⟩ => Occurrence.ofProgram_of_append under root made)

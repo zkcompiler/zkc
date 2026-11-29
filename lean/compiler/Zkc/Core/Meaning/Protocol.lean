@@ -84,6 +84,18 @@ def mapG (ρ : Role → Role) {A : Type} : Protocol M A → Protocol M A
   | .call (.given kind owner hearers at_ ins payload τ) k =>
       .call (.given kind (ρ owner) (hearers.map ρ) at_ ins payload τ) fun v => mapG ρ (k v)
 
+/-- Renaming the roles commutes with a map of the results. -/
+theorem mapG_map (ρ : Role → Role) {A B : Type} (f : A → B) :
+    ∀ p : Protocol M A, mapG M ρ (p.map f) = (mapG M ρ p).map f
+  | .done _ => rfl
+  | .halt (_, _) => rfl
+  | .call (.flow ..) k => by
+      simp only [Process.map, mapG]
+      exact congrArg _ (funext fun x => mapG_map ρ f (k x))
+  | .call (.given ..) k => by
+      simp only [Process.map, mapG]
+      exact congrArg _ (funext fun x => mapG_map ρ f (k x))
+
 /-! ## The semantics -/
 
 /-- The processes of the protocols that a region may apply: each returns its results and
