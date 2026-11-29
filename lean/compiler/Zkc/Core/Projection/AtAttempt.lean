@@ -23,6 +23,12 @@ projection of the protocol at the numbering (`MProj.atAttempts`), and every othe
 is a projection of it as it is (`MProj.atAttemptsOther`). For a typed program both follow from
 the projection theorem with marks (`projectionAt`, `projectionAtOther`).
 
+Only the owner's private coins take the frame of the number, as the retry that exists marks
+them: a message, a coin that another role hears and a request keep their occurrences at every
+number, and every other role takes part in one attempt. The site and the owner are parameters:
+where the program has no attempt of that owner at that site, the two statements are those for
+the protocol as written.
+
 Nothing here is about a retry's run: that a retry returns what the role's process returns at
 the numbering of the attempts that returned is not proved. Nor is it proved that the
 occurrences of the protocol at a numbering are distinct.

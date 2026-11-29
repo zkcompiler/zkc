@@ -163,8 +163,9 @@ owner's process at that numbering (`atAttempts`) and every other role's program 
 of the protocol for every typed program (`projectionAt`, `projectionAtOther`): the body of an
 attempt may read its number, the attempt may be in a loop, and the owner may hold private coins
 outside it. What a retry adds to an occurrence is the attempt's frame in front of its path
-(`Occurrence.under`); every occurrence of a typed protocol's meaning as written is one of a
-program (`protocolMeaning_occsOfProgram`), so none of them is under that frame. That the
+(`Occurrence.under`); every occurrence of a typed protocol's meaning as written, from a
+path of applications and iterations, is one of a program (`protocolMeaning_occsOfProgram`), so
+none of them is under that frame. That the
 occurrences of the protocol at a numbering are distinct is not proved, and no theorem relates a
 retry's run to the processes at a numbering. The deployment stage does not use the marks yet:
 its retry is the one inside the handler's run.

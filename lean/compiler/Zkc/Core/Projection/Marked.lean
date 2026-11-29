@@ -10,8 +10,8 @@ public import Zkc.Core.Projection.Proj
 
 It is `Proj` with the marks of an attempt related: the owner's beginning to the protocol's at
 every number, the owner's end to the protocol's; a role that does not own the attempt takes no
-part in either mark. Its lemmas: sequencing (`MProj.bind`, `MProj.map`), weakening
-(`MProj.mono`), iteration (`MProj.iterate`), a role map (`MProj.mapRoles`), and a role that
+part in either mark. Its lemmas: sequencing (`MProj.bind`, `MProj.map`), iteration
+(`MProj.iterate`), a role map (`MProj.mapRoles`), and a role that
 takes no part: in a computation by others (`MProj.liftOut`), in a callee in which it plays no
 role (`MProj.unmapped`), in a loop whose iterations it takes no part in
 (`MProj.iterate_quiet`). `MProj.plain`: resolved as the protocol as written does, the relation
@@ -67,60 +67,22 @@ inductive MProj (r : Role) {A B : Type} (post : A → B → Prop) :
   | settledElsewhere {owner at_} {k : Unit → Marked M A} {q} :
       owner ≠ r → MProj r post (k ()) q → MProj r post (.call (.settle owner at_) k) q
 
+attribute [local grind .] MProj.done MProj.stopsHere MProj.stopsElsewhere MProj.gave MProj.got
+  MProj.passed MProj.owned MProj.heard MProj.unheard MProj.begun MProj.begunElsewhere
+  MProj.settled MProj.settledElsewhere
+
 /-- **Resolved as the protocol as written does, the relation with marks is `Proj`.** -/
 theorem MProj.plain {r : Role} {A B : Type} {post : A → B → Prop} {p : Marked M A}
     {q : Program M B} (h : MProj M r post p q) : Proj M r post (Marked.plain M p) q := by
-  induction h with
-  | done hp => exact .done hp
-  | stopsHere mem => exact .stopsHere mem
-  | stopsElsewhere out => exact .stopsElsewhere out
-  | gave hr _ ih => exact .gave hr ih
-  | got hg hm _ ih => exact .got hg hm ih
-  | passed hg hm _ ih => exact .passed hg hm ih
-  | owned _ ih => exact .owned ih
-  | heard ho hm _ ih => exact .heard ho hm ih
-  | unheard ho hm _ ih => exact .unheard ho hm ih
-  | begun _ ih => exact .begins (ih 0)
-  | begunElsewhere _ _ ih => exact ih 0
-  | settled _ ih => exact .settles ih
-  | settledElsewhere _ _ ih => exact ih
+  induction h <;> simp only [Marked.plain] <;>
+    grind [Proj.done, Proj.stopsHere, Proj.stopsElsewhere, Proj.gave, Proj.got, Proj.passed,
+      Proj.owned, Proj.heard, Proj.unheard, Proj.begins, Proj.settles]
 
 theorem MProj.bind {r : Role} {A B A' B' : Type} {post : A → B → Prop} {post' : A' → B' → Prop}
     {p : Marked M A} {q : Program M B} {f : A → Marked M A'} {g : B → Program M B'}
     (h : MProj M r post p q) (hk : ∀ a b, post a b → MProj M r post' (f a) (g b)) :
     MProj M r post' (p.bind f) (q.bind g) := by
-  induction h with
-  | done hp => exact hk _ _ hp
-  | stopsHere mem => exact .stopsHere mem
-  | stopsElsewhere out => exact .stopsElsewhere out
-  | gave hr _ ih => exact .gave hr ih
-  | got hg hm _ ih => exact .got hg hm ih
-  | passed hg hm _ ih => exact .passed hg hm ih
-  | owned _ ih => exact .owned ih
-  | heard ho hm _ ih => exact .heard ho hm ih
-  | unheard ho hm _ ih => exact .unheard ho hm ih
-  | begun _ ih => exact .begun ih
-  | begunElsewhere out _ ih => exact .begunElsewhere out ih
-  | settled _ ih => exact .settled ih
-  | settledElsewhere out _ ih => exact .settledElsewhere out ih
-
-theorem MProj.mono {r : Role} {A B : Type} {post post' : A → B → Prop} {p : Marked M A}
-    {q : Program M B} (h : MProj M r post p q) (hw : ∀ a b, post a b → post' a b) :
-    MProj M r post' p q := by
-  induction h with
-  | done hp => exact .done (hw _ _ hp)
-  | stopsHere mem => exact .stopsHere mem
-  | stopsElsewhere out => exact .stopsElsewhere out
-  | gave hr _ ih => exact .gave hr ih
-  | got hg hm _ ih => exact .got hg hm ih
-  | passed hg hm _ ih => exact .passed hg hm ih
-  | owned _ ih => exact .owned ih
-  | heard ho hm _ ih => exact .heard ho hm ih
-  | unheard ho hm _ ih => exact .unheard ho hm ih
-  | begun _ ih => exact .begun ih
-  | begunElsewhere out _ ih => exact .begunElsewhere out ih
-  | settled _ ih => exact .settled ih
-  | settledElsewhere out _ ih => exact .settledElsewhere out ih
+  induction h <;> simp only [Process.bind] <;> grind
 
 theorem MProj.map {r : Role} {A B A' B' : Type} {post : A → B → Prop} {post' : A' → B' → Prop}
     {p : Marked M A} {q : Program M B} {f : A → A'} {g : B → B'} (h : MProj M r post p q)
@@ -134,79 +96,6 @@ theorem MProj.map_left {r : Role} {A B A' : Type} {post : A → B → Prop} {pos
     (hw : ∀ a b, post a b → post' (f a) b) : MProj M r post' (p.map f) q := by
   have mapped := MProj.map M (g := fun b => b) h hw
   rwa [Process.map_id'] at mapped
-
-/-- Where the role's process is a projection of a map of the protocol's process, it is a
-projection of the protocol's process. -/
-theorem MProj.of_map_left {r : Role} {A A' B : Type} {post : A' → B → Prop} {f : A → A'}
-    (p : Marked M A) {q : Program M B} (h : MProj M r post (p.map f) q) :
-    MProj M r (fun a b => post (f a) b) p q := by
-  generalize e : p.map f = p' at h
-  induction h generalizing p with
-  | done hp =>
-      cases p with
-      | done a => cases e; exact .done hp
-      | halt _ => cases e
-      | call _ _ => cases e
-  | stopsHere mem =>
-      cases p with
-      | done _ => cases e
-      | halt payload => cases e; exact .stopsHere mem
-      | call _ _ => cases e
-  | stopsElsewhere out =>
-      cases p with
-      | done _ => cases e
-      | halt payload => cases e; exact .stopsElsewhere out
-      | call _ _ => cases e
-  | gave hr _ ih =>
-      cases p with
-      | done _ => cases e
-      | halt _ => cases e
-      | call op k => cases e; exact .gave hr (ih (k ()) rfl)
-  | got hg hm _ ih =>
-      cases p with
-      | done _ => cases e
-      | halt _ => cases e
-      | call op k => cases e; exact .got hg hm (ih (k ()) rfl)
-  | passed hg hm _ ih =>
-      cases p with
-      | done _ => cases e
-      | halt _ => cases e
-      | call op k => cases e; exact .passed hg hm (ih (k ()) rfl)
-  | owned _ ih =>
-      cases p with
-      | done _ => cases e
-      | halt _ => cases e
-      | call op k => cases e; exact .owned fun v => ih v (k v) rfl
-  | heard ho hm _ ih =>
-      cases p with
-      | done _ => cases e
-      | halt _ => cases e
-      | call op k => cases e; exact .heard ho hm fun v => ih v (k v) rfl
-  | unheard ho hm _ ih =>
-      cases p with
-      | done _ => cases e
-      | halt _ => cases e
-      | call op k => cases e; exact .unheard ho hm fun v => ih v (k v) rfl
-  | begun _ ih =>
-      cases p with
-      | done _ => cases e
-      | halt _ => cases e
-      | call op k => cases e; exact .begun fun n => ih n (k n) rfl
-  | begunElsewhere out _ ih =>
-      cases p with
-      | done _ => cases e
-      | halt _ => cases e
-      | call op k => cases e; exact .begunElsewhere out fun n => ih n (k n) rfl
-  | settled _ ih =>
-      cases p with
-      | done _ => cases e
-      | halt _ => cases e
-      | call op k => cases e; exact .settled (ih (k ()) rfl)
-  | settledElsewhere out _ ih =>
-      cases p with
-      | done _ => cases e
-      | halt _ => cases e
-      | call op k => cases e; exact .settledElsewhere out (ih (k ()) rfl)
 
 /-- A loop: when one iteration of the role is a projection of one iteration of the protocol
 at related states, so is the loop. -/

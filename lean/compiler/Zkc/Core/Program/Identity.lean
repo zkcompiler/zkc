@@ -116,9 +116,12 @@ retry in front of a private coin of the attempt's body. -/
 def Occurrence.under (frame : Frame) (at_ : Occurrence) : Occurrence :=
   ⟨frame :: at_.path, at_.key⟩
 
-/-- An occurrence of a program: every frame of its path is one that a program's meaning
-makes. -/
-def Occurrence.OfProgram (at_ : Occurrence) : Prop := ∀ frame ∈ at_.path, frame.ofProgram = true
+/-- A path of a program: every frame of it is one that a program's meaning makes, an
+application or an iteration. -/
+abbrev Frame.AllOfProgram (path : List Frame) : Prop := ∀ frame ∈ path, frame.ofProgram = true
+
+/-- An occurrence of a program: its path is a program's. -/
+def Occurrence.OfProgram (at_ : Occurrence) : Prop := Frame.AllOfProgram at_.path
 
 /-- Under two frames, or at two occurrences, the occurrences differ. -/
 theorem Occurrence.under_inj {first second : Frame} {a b : Occurrence}
@@ -138,8 +141,8 @@ theorem Occurrence.under_ne_ofProgram {frame : Frame} (put : frame.ofProgram = f
 
 /-- A path of frames of a program, then more of them, is one. -/
 theorem Occurrence.ofProgram_of_append {root tail : List Frame} {at_ : Occurrence}
-    (path : at_.path = root ++ tail) (ofRoot : ∀ frame ∈ root, frame.ofProgram = true)
-    (ofTail : ∀ frame ∈ tail, frame.ofProgram = true) : at_.OfProgram := by
+    (path : at_.path = root ++ tail) (ofRoot : Frame.AllOfProgram root)
+    (ofTail : Frame.AllOfProgram tail) : at_.OfProgram := by
   intro frame here
   rw [path] at here
   rcases List.mem_append.mp here with here | here

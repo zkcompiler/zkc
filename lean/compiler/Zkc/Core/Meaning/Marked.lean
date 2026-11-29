@@ -195,17 +195,6 @@ theorem Marked.plain_iterate {A : Type} (step : Nat → A → Marked M A) :
       rw [Marked.plain_bind]
       exact congrArg _ (funext fun a' => Marked.plain_iterate step n (i + 1) a')
 
-theorem mapG_map' (ρ : Role → Role) {A B : Type} (f : A → B) :
-    ∀ p : Protocol M A, mapG M ρ (p.map f) = (mapG M ρ p).map f
-  | .done _ => rfl
-  | .halt (_, _) => rfl
-  | .call (.flow ..) k => by
-      simp only [Process.map, mapG]
-      exact congrArg _ (funext fun x => mapG_map' ρ f (k x))
-  | .call (.given ..) k => by
-      simp only [Process.map, mapG]
-      exact congrArg _ (funext fun x => mapG_map' ρ f (k x))
-
 /-- The marked table and the table of `Meaning/Protocol.lean` agree: each marked callee,
 resolved as written, is the callee's process without its record. -/
 def TablePlain {protocols : List (ProtocolHeader V)} (mTable : MTable M protocols)
@@ -228,7 +217,7 @@ theorem markedOp_plain {hs : Headers V} (fnTable : FnTable M hs.fns)
   | _, _, .narrow _ _, _, .cons v .nil => rfl
   | _, _, .apply callee roles distinct _ _ fits, path, vs => by
       simp only [markedOp, protocolOp]
-      rw [Marked.plain_map, Marked.plain_mapMarked, same, mapG_map', Process.map_map]
+      rw [Marked.plain_map, Marked.plain_mapMarked, same, mapG_map, Process.map_map]
 
 section
 variable {hs : Headers V} (fnTable : FnTable M hs.fns) {mTable : MTable M hs.protocols}

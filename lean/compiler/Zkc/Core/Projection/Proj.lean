@@ -5,12 +5,11 @@ public import Zkc.Core.Meaning.Role
 @[expose] public section
 
 /-!
-`Proj`, the relation of a role's process to a protocol's, and its lemmas.
+`Proj`, the relation of a role's process to a protocol's.
 
-Sequencing (`Proj.bind`), weakening (`Proj.mono`), a protocol whose results are mapped
-(`Proj.of_map_left`) and iteration (`Proj.iterate`). The lemmas that the proof for a typed term
-takes (a role map, a role that takes no part) are those of the relation with marks
-(`Projection/Marked.lean`), on which that proof is made.
+It is what the relation with marks (`Projection/Marked.lean`) becomes when the marks are
+resolved, and the proof for a typed term is made there, with that relation's lemmas. Here: the
+relation, and a protocol whose results are mapped (`Proj.of_map_left`).
 -/
 
 namespace Zkc.Core
@@ -55,39 +54,6 @@ inductive Proj (r : Role) {A B : Type} (post : A → B → Prop) :
       Proj r post p (k' 0) → Proj r post p (.call (.begin at_) k')
   | settles {at_} {p : Protocol M A} {k' : Unit → Program M B} :
       Proj r post p (k' ()) → Proj r post p (.call (.settle at_) k')
-
-theorem Proj.bind {r : Role} {A B A' B' : Type} {post : A → B → Prop} {post' : A' → B' → Prop}
-    {p : Protocol M A} {q : Program M B} {f : A → Protocol M A'} {g : B → Program M B'}
-    (h : Proj M r post p q) (hk : ∀ a b, post a b → Proj M r post' (f a) (g b)) :
-    Proj M r post' (p.bind f) (q.bind g) := by
-  induction h with
-  | done hp => exact hk _ _ hp
-  | stopsHere mem => exact .stopsHere mem
-  | stopsElsewhere out => exact .stopsElsewhere out
-  | gave hr _ ih => exact .gave hr ih
-  | got hg hm _ ih => exact .got hg hm ih
-  | passed hg hm _ ih => exact .passed hg hm ih
-  | owned _ ih => exact .owned ih
-  | heard ho hm _ ih => exact .heard ho hm ih
-  | unheard ho hm _ ih => exact .unheard ho hm ih
-  | begins _ ih => exact .begins ih
-  | settles _ ih => exact .settles ih
-
-theorem Proj.mono {r : Role} {A B : Type} {post post' : A → B → Prop} {p : Protocol M A}
-    {q : Program M B} (h : Proj M r post p q) (hw : ∀ a b, post a b → post' a b) :
-    Proj M r post' p q := by
-  induction h with
-  | done hp => exact .done (hw _ _ hp)
-  | stopsHere mem => exact .stopsHere mem
-  | stopsElsewhere out => exact .stopsElsewhere out
-  | gave hr _ ih => exact .gave hr ih
-  | got hg hm _ ih => exact .got hg hm ih
-  | passed hg hm _ ih => exact .passed hg hm ih
-  | owned _ ih => exact .owned ih
-  | heard ho hm _ ih => exact .heard ho hm ih
-  | unheard ho hm _ ih => exact .unheard ho hm ih
-  | begins _ ih => exact .begins ih
-  | settles _ ih => exact .settles ih
 
 /-- Where the role's process is a projection of a map of the protocol's process, it is a
 projection of the protocol's process. -/
@@ -143,17 +109,6 @@ theorem Proj.of_map_left {r : Role} {A A' B : Type} {post : A' → B → Prop} {
       | call op k => cases e; exact .unheard ho hm fun v => ih v (k v) rfl
   | begins _ ih => exact .begins (ih p e)
   | settles _ ih => exact .settles (ih p e)
-
-/-- A loop: when one iteration of the role is a projection of one iteration of the protocol
-at related states, so is the loop. -/
-theorem Proj.iterate {r : Role} {A B : Type} {inv : A → B → Prop}
-    {stepG : Nat → A → Protocol M A} {stepR : Nat → B → Program M B}
-    (hstep : ∀ i a b, inv a b → Proj M r inv (stepG i a) (stepR i b)) :
-    ∀ (n i : Nat) (a : A) (b : B), inv a b →
-      Proj M r inv (Process.iterate n stepG i a) (Process.iterate n stepR i b)
-  | 0, _, _, _, h => .done h
-  | n + 1, i, _, _, h =>
-      Proj.bind M (hstep i _ _ h) fun a' b' h' => Proj.iterate hstep n (i + 1) a' b' h'
 
 end
 

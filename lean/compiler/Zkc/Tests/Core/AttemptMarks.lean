@@ -28,6 +28,12 @@ coins at those occurrences: on this program, where no attempt aborts, at the num
 attempt aborts below the number 2 and whose second aborts below 1, the retry draws at the
 attempts `0, 1, 2` and `0, 1`, and the process at the numbering `2, 1` draws at the last of each
 (`retry_draws`, `numbering_draws`).
+
+The third protocol has a private coin of the owner before the attempt, one in its body and one
+after its end. Only the one in the body is under the frame of the attempt's number: in the
+protocol (`around_at`), in the owner's process (`around_owner_at`), and under the retry
+(`around_retry_draws`). A resolution that did not close the body at its end would frame the
+third coin.
 -/
 
 namespace Zkc.Core.AttemptMarksTests
@@ -260,8 +266,9 @@ theorem loop_numbering_draws :
        true) := by
   decide +kernel
 
-/-- A role's process written by hand, since the plain vocabulary compares no numbers: the
-attempt of `loopSite` twice, as the two iterations begin it. Each draws a private coin and then
+/-- A role's process written by hand, since the plain vocabulary has no literal of a number to
+compare an attempt's number with: the attempt of `loopSite` twice, as the two iterations begin
+it. Each draws a private coin and then
 decides by its number: the first aborts below the number 2, the second below the number 1. -/
 def twice : Program plainModel Unit :=
   .call (.begin ⟨[.iteration ⟨1⟩ 0], ⟨2⟩⟩) fun n =>
@@ -298,5 +305,72 @@ theorem numbering_below_stops :
     sampled (atAttempts plainModel loopSite (fun _ => 1) none twice) =
       ([⟨[.attempt ⟨2⟩ 1, .iteration ⟨1⟩ 0], ⟨3⟩⟩], false) := by
   decide
+
+/-! ## Coins before an attempt, in its body, and after its end -/
+
+/-- The first role draws a private natural, then in an attempt, then after it. -/
+def around : Term (protocolDialect plain none) (Ctx.positional []) [] :=
+  .op ⟨1⟩ (.given (.coin ()) 0 [] [] .nat ⟨_, rfl, rfl, rfl⟩ (fun _ here => nomatch here)
+    (by decide)) .nil (.cons 0 .nil) <|
+  .attempt ⟨2⟩ [0] ⟨0, rfl⟩ (.cons 1 .nil)
+    (.op ⟨3⟩ (.given (.coin ()) 0 [] [] .nat ⟨_, rfl, rfl, rfl⟩ (fun _ here => nomatch here)
+      (by decide)) .nil (.cons 2 .nil) <|
+     .ret .nil) .nil <|
+  .op ⟨5⟩ (.given (.coin ()) 0 [] [] .nat ⟨_, rfl, rfl, rfl⟩ (fun _ here => nomatch here)
+    (by decide)) .nil (.cons 3 .nil) <|
+  .ret .nil
+
+abbrev aroundHeader : ProtocolHeader plain := ⟨⟨0⟩, 2, [], [], shapeOf around⟩
+
+def aroundDefs : Defs plain ⟨[], [aroundHeader]⟩ :=
+  .protocol aroundHeader .nil around
+    ⟨by simp [Within, ProtocolOp.Within, around, aroundHeader],
+     by decide,
+     by simp [Enclosed, around],
+     (Term.repeatedAddress_eq_none _).mp (by decide +kernel),
+     rfl,
+     by unfold Term.UsedOnce; decide +kernel,
+     by decide +kernel,
+     (Term.rebound_eq_none _ _).mp (by decide +kernel)⟩
+    .nil
+
+def aroundProgram : Typed plain := ⟨⟨[], [aroundHeader]⟩, aroundDefs, by decide⟩
+
+/-- The site of the attempt between the coins. -/
+def aroundSite : Site := ⟨[], ⟨2⟩⟩
+
+/-- **The protocol at a numbering**: of the three coins only the one in the body is under the
+frame of the attempt's number; the end of the body closes it. -/
+theorem around_at (ν : Occurrence → Nat) : ∃ k,
+    Marked.atAttempts plainModel aroundSite 0 ν none
+        (protocolMarked plainModel aroundProgram Member.head [] .nil) =
+      .call (.given (.coin ()) 0 [] ⟨[], ⟨1⟩⟩ [] .nil .nat) k ∧
+    ∀ v, ∃ k', k v =
+      .call (.given (.coin ()) 0 [] ⟨[.attempt ⟨2⟩ (ν ⟨[], ⟨2⟩⟩)], ⟨3⟩⟩ [] .nil .nat) k' ∧
+    ∀ w, ∃ k'', k' w = .call (.given (.coin ()) 0 [] ⟨[], ⟨5⟩⟩ [] .nil .nat) k'' :=
+  ⟨_, rfl, fun _ => ⟨_, rfl, fun _ => ⟨_, rfl⟩⟩⟩
+
+/-- **The owner's process at the numbering**, likewise. -/
+theorem around_owner_at (ν : Occurrence → Nat) : ∃ k,
+    atAttempts plainModel aroundSite ν none
+        (roleMeaning plainModel aroundProgram Member.head 0 [] .nil) =
+      .call (.own (.coin ()) [] ⟨[], ⟨1⟩⟩ [] .nil .nat) k ∧
+    ∀ v, ∃ k', k v =
+      .call (.own (.coin ()) [] ⟨[.attempt ⟨2⟩ (ν ⟨[], ⟨2⟩⟩)], ⟨3⟩⟩ [] .nil .nat) k' ∧
+    ∀ w, ∃ k'', k' w = .call (.own (.coin ()) [] ⟨[], ⟨5⟩⟩ [] .nil .nat) k'' :=
+  ⟨_, rfl, fun _ => ⟨_, rfl, fun _ => ⟨_, rfl⟩⟩⟩
+
+/-- **The retry frames the same coin and no other**, and returns. -/
+theorem around_retry_draws :
+    sampled (retried aroundSite (roleMeaning plainModel aroundProgram Member.head 0 [] .nil)) =
+      ([⟨[], ⟨1⟩⟩, ⟨[.attempt ⟨2⟩ 0], ⟨3⟩⟩, ⟨[], ⟨5⟩⟩], true) := by
+  decide +kernel
+
+/-- And so does the owner's process at the numbering of the attempt that returned. -/
+theorem around_numbering_draws :
+    sampled (atAttempts plainModel aroundSite (fun _ => 0) none
+        (roleMeaning plainModel aroundProgram Member.head 0 [] .nil)) =
+      ([⟨[], ⟨1⟩⟩, ⟨[.attempt ⟨2⟩ 0], ⟨3⟩⟩, ⟨[], ⟨5⟩⟩], true) := by
+  decide +kernel
 
 end Zkc.Core.AttemptMarksTests
