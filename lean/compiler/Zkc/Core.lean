@@ -122,6 +122,9 @@ public import Zkc.Core.Scheme.Proof.RetryCompleteness
 public import Zkc.Core.Scheme.Proof.IdealLink
 public import Zkc.Core.Scheme.Proof.QuerySeparation
 public import Zkc.Core.Scheme.Theorems
+public import Zkc.Core.Scheme.Line.Transcript
+public import Zkc.Core.Scheme.Line.Transport
+public import Zkc.Core.Scheme.Lines
 public import Zkc.Core.Run.Run
 public import Zkc.Core.Run.Execute
 public import Zkc.Core.Run.Specialize.HeldView

@@ -147,6 +147,31 @@ Proved, with no axiom beyond `propext` and `Quot.sound` (the audit checks every 
 - that every occurrence of a typed protocol's meaning as written, from a path of applications
   and iterations, has only such frames (`protocolMeaning_occsOfProgram`), so an occurrence
   under the frame of an attempt is none of them (`Occurrence.under_ne_ofProgram`);
+- a scheme as its lines (`Scheme/Line/Transcript.lean`, `Scheme/Line/Transport.lean`,
+  `Scheme/Lines.lean`). `Declaration.lines` resolves a declaration against an admitted program
+  into a record of references to its definitions (the entry, the two roles, the suite's start
+  and absorption with the session's bytes, the layout and its unit); the members that depend on
+  a type are found by the type, by the functions that the deployment's check uses. At a model
+  the record gives the transcript and the transport as functions, and a role under its lines
+  is its meaning under the transcript's channel under the transport's (`Lines.proves`,
+  `Lines.verifies`). The transcript (`Transcript`: what is absorbed, how, and how a coin is
+  derived) is a pair of channels for any such functions, with the law at one effect for each
+  of the two roles and stops that name both (`Transcript.projects_prover`,
+  `Transcript.projects_verifier`, `Transcript.blames`): a message of the prover to the verifier
+  is given and then absorbed, and a coin of the verifier that the prover hears is derived,
+  with no event of the coin, and told by each role to nobody at the coin's occurrence under
+  the role's key of the line (`Frame.line`). The transport (`Transport.writer`,
+  `Transport.reader`) writes a message into the proof and reads it back, and writes or
+  compares a told coin where the layout carries its site; it reads a coin as told by its
+  occurrence (`Occurrence.addedBy`), which no occurrence of a program has
+  (`Occurrence.addedBy_ofProgram`). For every typed program each of the two roles under its
+  transcript is a projection, with marks, of the protocol under the transcript, and the two
+  begin with one transcript (`Lines.Derived.prover_projects`, `verifier_projects`,
+  `first_same`). The layers of `deploy` stay beside the lines until they are removed, and the
+  tests compare the two on thirteen fixtures, proof bytes and verdicts. No line yet, and
+  refused: a layout that recovers a message, a retry, derived samples. Not proved: any
+  statement about a run under the transport; that the transport is no pair of channels is by
+  its form (the verifier's cells are no function of the protocol's state), not a theorem;
 - a returning send preserves its sender's local payload. A receiving role gets its own
   typed value. `UnaryMeasurements.lawful` supports a measurement whenever its interpretation
   respects the preserved subject. A guard and a dynamic loop both register numeric comparisons

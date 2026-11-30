@@ -213,6 +213,33 @@ line below the retry keeps what the failed attempts did, and no statement relate
 protocol at a numbering; the `again` of the deployment stage's samples, which sets the
 attempt's number and keeps the count where the last attempt stopped, is neither.
 
+A scheme with a proof is also given as its lines (`Declaration.lines`,
+`Zkc/Core/Scheme/Lines.lean`). The declaration is resolved against the admitted program into
+references to its definitions: the entry, the prover and the verifier, the suite's start and
+absorption with the bytes of the session, the layout and the type of its units. From that
+record each of the two roles is a composition of channels: its meaning under the transcript of
+a derived construction, under the transport of the proof (`Lines.proves`, `Lines.verifies`).
+The transcript is a pair of channels that meets the law at one effect for each of the two
+roles, and its stops name both (`Transcript.projects_prover`, `Transcript.projects_verifier`,
+`Transcript.blames`). A coin that it derives is told to the lines below by each of the two
+roles, as a flow to nobody at the coin's occurrence under the role's key of the line
+(`Frame.line`); no occurrence of a typed program's meaning is under such a frame, so the
+transport reads a told coin by its occurrence (`Occurrence.addedBy`,
+`Occurrence.addedBy_ofProgram`). For every typed program each of the two roles under its
+transcript is a projection, with marks, of the protocol under the transcript, on parts of one
+input, and the two begin with one transcript (`Lines.Derived.prover_projects`,
+`verifier_projects`, `first_same`). The deployment's layers stay beside the lines: a
+declaration has lines only if it deploys, and on thirteen fixtures (the Schnorr scheme derived,
+with a session tag, with application bytes and with its challenge carried in the proof;
+several public coins; an application twice; a loop; a choice; a chain of applications eight
+deep; an authored scheme; two laws of one type and their members exchanged) the prover under
+its lines gives the bytes that the deployed prover gives, and the two verifiers give one
+verdict on that proof and on eight changed proofs and statements each
+(`Zkc/Tests/Core/Deployment/Lines.lean`). A layout that recovers a message, a retry and derived
+samples have no line yet, and `Declaration.lines` refuses them. Not proved: anything about a
+run under the transport (what the proof holds, that the verifier reads what the prover wrote);
+the theorems about a deployment are those of the layers.
+
 ## Earlier source and execution pipeline
 
 Use [the previous Lean compiler at `10ed903fc`](https://github.com/zkcompiler/zkc/tree/10ed903fc22d3f20b22ff2d1bbf607a740ef0718) for the historical execution commands, scheme construction and formal examples. The table records coverage at that revision.
