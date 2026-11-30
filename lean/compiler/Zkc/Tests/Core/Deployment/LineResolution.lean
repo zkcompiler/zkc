@@ -1,23 +1,33 @@
 import Zkc.Tests.Core.Deployment.LineHelpers
 
 /-!
-The resolution of a declaration into data (`Declaration.resolve`), against the deployment's
-layers (`deploy`).
+The resolution of a declaration into data (`Declaration.resolve`), which is what gives a scheme
+its lines.
 
-The resolution makes the checks of `deploy` itself and `Declaration.lines` keeps `deploy` in
-front of it while the layers exist. These tests are what the removal of that guard rests on:
-for each place where `deploy` refuses, a declaration that differs from one that deploys in the
-one respect that the place checks, refused by `deploy` and by the resolution alone, with one
-rule; the places that no declaration over the tests' vocabularies reaches are named at the end.
+For each place where the resolution refuses that a declaration over the tests' vocabularies
+reaches, a declaration refused there, with the place's rule. A row holds the rule, not the
+place: which place refuses each declaration was measured once, with the places numbered in the
+refusal's key (1 December 2026), and the docstrings say what was seen; two rows that an earlier
+form of this file gave for an event of the entry were found to be refused where the roles are
+chosen, and are now named for that. The places that no declaration reaches are named at the
+end, each with why.
+
+Where the deployment's layers (`deploy`) refuse the same declaration the row says so
+(`bothRefuse`): the two were written to agree, and the layers are not in front of the
+resolution. What the resolution refuses and the layers accept has rows of its own, each beside
+a declaration that resolves and differs in the one respect: a role that is not online, a guard
+of the reason `abort` that another role than the prover holds, an input of a derived scheme
+that the verifier alone holds, and a suite that binds a coin's law to a definition of another
+signature.
+
 A row with the rule `callee` for a member that a module lacks does not tell which of two things
 refused: the lookup, or the proposition that the tables cover the shape's events, which
 refuses with the same rule where a lookup is skipped (seen once, with the lookup of the
 layout's members made to skip a miss); the proposition has controls of its own
 (`resolution_tables`).
-Beside them: the fixtures resolve; a guard held by a third role is refused by the resolution
-and accepted by `deploy`; the tables of a record cover the entry's events, and do not with an
-entry removed; and an occurrence that a line added is at a slot of no table, so it is not
-absorbed and not read as the program's value at that site.
+Beside them: the tables of a record cover the entry's events, and do not with an entry removed;
+and an occurrence that a line added is at a slot of no table, so it is not absorbed and not
+read as the program's value at that site.
 -/
 
 namespace Zkc.Core.Tests.Deployment
@@ -63,20 +73,8 @@ def heardRequestProto : Definition deployVocab :=
     (.mk [0, 1] ([.op ⟨1900⟩ [40] (.event (.given (.request ⟨77⟩) 1 [0]) dPoint) [1]] ++
       schnorrRound 1910 60) [])
 
-/-- Three roles: a message of the prover to the verifier and to a third role; the verifier
-checks it, and the third role holds a guard that always rejects. -/
-def thirdGuardProto : Definition deployVocab :=
-  .protocol ⟨311⟩ 3 [⟨dScalar, [0]⟩, ⟨dPoint, [0, 1, 2]⟩] []
-    (.mk [0, 1] [
-      .op ⟨2001⟩ [2] (.compute [0] (.row .base)) [0],
-      .op ⟨2002⟩ [3] (.event (.flow .message 0 [1, 2]) dPoint) [2],
-      .op ⟨2003⟩ [4] (.event (.given (.coin ()) 1 [0]) dScalar) [],
-      .op ⟨2004⟩ [5] (.compute [1] (.row .same)) [3, 1],
-      .guard ⟨2005⟩ [1] 5 .reject,
-      .op ⟨2006⟩ [6] (.compute [2] (.literal .bool [0])) [],
-      .guard ⟨2007⟩ [2] 6 .reject] [])
-
-/-- The same without the third role's guard. -/
+/-- Three roles: a message of the prover to the verifier and to a third role, a coin of the
+verifier, and the verifier's check. -/
 def thirdGetsProto : Definition deployVocab :=
   .protocol ⟨312⟩ 3 [⟨dScalar, [0]⟩, ⟨dPoint, [0, 1, 2]⟩] []
     (.mk [0, 1] [
@@ -91,27 +89,105 @@ def singleApplyProto : Definition deployVocab :=
   .protocol ⟨313⟩ 2 [⟨dScalar, [0]⟩, ⟨dPoint, [0, 1]⟩] []
     (.mk [0, 1] [.op ⟨2200⟩ [] (.apply ⟨205⟩ [0, 1]) [0, 1]] [])
 
-/-- Two roles and no input: the second holds a guard on a literal. -/
-def literalGuardProto : Definition deployVocab :=
-  .protocol ⟨314⟩ 2 [] []
-    (.mk [] [.op ⟨2301⟩ [0] (.compute [1] (.literal .bool [1])) [],
-      .guard ⟨2302⟩ [1] 0 .reject] [])
+/-- Three roles: the prover's commitment to the verifier, and to the third role alone. -/
+def toThirdProto : Definition deployVocab :=
+  .protocol ⟨317⟩ 3 [⟨dScalar, [0]⟩, ⟨dPoint, [0, 1, 2]⟩] []
+    (.mk [0, 1] [
+      .op ⟨2601⟩ [2] (.compute [0] (.row .base)) [0],
+      .op ⟨2602⟩ [3] (.event (.flow .message 0 [1]) dPoint) [2],
+      .op ⟨2603⟩ [4] (.event (.flow .message 0 [2]) dPoint) [2]] [])
 
-/-- Three roles: the exchange, then the guarded protocol applied with its second role the
-verifier. -/
-def guardOnVerifierProto : Definition deployVocab :=
-  .protocol ⟨315⟩ 3 [⟨dScalar, [0]⟩, ⟨dPoint, [0, 1]⟩] []
-    (.mk [0, 1] (schnorrRound 2410 60 ++ [.op ⟨2400⟩ [] (.apply ⟨314⟩ [0, 1]) []]) [])
+/-- The prover's commitment, then a request of the verifier that the prover hears; no coin. -/
+def requestOnlyProto : Definition deployVocab :=
+  .protocol ⟨318⟩ 2 [⟨dScalar, [0]⟩, ⟨dPoint, [0, 1]⟩] []
+    (.mk [0, 1] [
+      .op ⟨2701⟩ [2] (.compute [0] (.row .base)) [0],
+      .op ⟨2702⟩ [3] (.event (.flow .message 0 [1]) dPoint) [2],
+      .op ⟨2703⟩ [4] (.event (.given (.request ⟨77⟩) 1 [0]) dPoint) [1]] [])
 
-/-- The same with its second role the third role. -/
-def guardOnThirdProto : Definition deployVocab :=
-  .protocol ⟨316⟩ 3 [⟨dScalar, [0]⟩, ⟨dPoint, [0, 1]⟩] []
-    (.mk [0, 1] (schnorrRound 2510 60 ++ [.op ⟨2500⟩ [] (.apply ⟨314⟩ [0, 2]) []]) [])
+/-- Three roles: a coin of the prover that the third role hears, then the exchange. -/
+def thirdHearsProto : Definition deployVocab :=
+  .protocol ⟨319⟩ 3 [⟨dScalar, [0]⟩, ⟨dPoint, [0, 1, 2]⟩] []
+    (.mk [0, 1] ([.op ⟨2800⟩ [40] (.event (.given (.coin ()) 0 [2]) dScalar) []] ++
+      schnorrRound 2810 60) [])
+
+/-- The exchange without its response: the commitment and the challenge. -/
+def noResponseProto : Definition deployVocab :=
+  .protocol ⟨320⟩ 2 [⟨dScalar, [0]⟩, ⟨dPoint, [0, 1]⟩] []
+    (.mk [0, 1] [
+      .op ⟨2901⟩ [2] (.event (.given (.coin ()) 0 []) dScalar) [],
+      .op ⟨2902⟩ [3] (.compute [0] (.row .base)) [2],
+      .op ⟨2903⟩ [4] (.event (.flow .message 0 [1]) dPoint) [3],
+      .op ⟨2904⟩ [5] (.event (.given (.coin ()) 1 [0]) dScalar) []] [])
+
+/-- The exchange with its statement held by the verifier alone. -/
+def verifierOnlyProto : Definition deployVocab :=
+  .protocol ⟨321⟩ 2 [⟨dScalar, [0]⟩, ⟨dPoint, [1]⟩] []
+    (.mk [0, 1] (schnorrRound 3010 60) [])
+
+/-- The exchange in an attempt of the prover, the verifier's check a guard of the reason
+`abort`. -/
+def verifierAbortsProto : Definition deployVocab :=
+  .protocol ⟨322⟩ 2 [⟨dScalar, [0]⟩, ⟨dPoint, [0, 1]⟩] []
+    (.mk [0, 1] [
+      .attempt ⟨3109⟩ [0] [] (.mk [50] [
+        .op ⟨3110⟩ [2] (.event (.given (.coin ()) 0 []) dScalar) [],
+        .op ⟨3111⟩ [3] (.compute [0] (.row .base)) [2],
+        .op ⟨3112⟩ [4] (.event (.flow .message 0 [1]) dPoint) [3],
+        .op ⟨3113⟩ [5] (.event (.given (.coin ()) 1 [0]) dScalar) [],
+        .op ⟨3118⟩ [6] (.compute [0] (.row .mul)) [5, 0],
+        .op ⟨3119⟩ [7] (.compute [0] (.row .add)) [2, 6],
+        .op ⟨3120⟩ [8] (.event (.flow .message 0 [1]) dScalar) [7],
+        .op ⟨3121⟩ [9] (.compute [1] (.row .base)) [8],
+        .op ⟨3122⟩ [10] (.compute [1] (.row .scale)) [5, 1],
+        .op ⟨3123⟩ [11] (.compute [1] (.row .plus)) [4, 10],
+        .op ⟨3124⟩ [12] (.compute [1] (.row .same)) [9, 11],
+        .guard ⟨3125⟩ [1] 12 .abort] [])] [])
+
+/-- Three roles and no coin: the prover's commitment to the verifier and to the third role,
+and the verifier's check. -/
+def thirdAuthoredProto : Definition deployVocab :=
+  .protocol ⟨324⟩ 3 [⟨dScalar, [0]⟩, ⟨dPoint, [0, 1, 2]⟩] []
+    (.mk [0, 1] [
+      .op ⟨3301⟩ [2] (.compute [0] (.row .base)) [0],
+      .op ⟨3302⟩ [3] (.event (.flow .message 0 [1, 2]) dPoint) [2],
+      .op ⟨3303⟩ [5] (.compute [1] (.row .same)) [3, 1],
+      .guard ⟨3304⟩ [1] 5 .reject] [])
+
+/-- The same with two roles. -/
+def twoAuthoredProto : Definition deployVocab :=
+  .protocol ⟨325⟩ 2 [⟨dScalar, [0]⟩, ⟨dPoint, [0, 1]⟩] []
+    (.mk [0, 1] [
+      .op ⟨3401⟩ [2] (.compute [0] (.row .base)) [0],
+      .op ⟨3402⟩ [3] (.event (.flow .message 0 [1]) dPoint) [2],
+      .op ⟨3403⟩ [5] (.compute [1] (.row .same)) [3, 1],
+      .guard ⟨3404⟩ [1] 5 .reject] [])
+
+/-- Two roles and no input: the second holds a guard of the reason `abort` on a literal. -/
+def literalAbortProto : Definition deployVocab :=
+  .protocol ⟨326⟩ 2 [] []
+    (.mk [] [.op ⟨3501⟩ [0] (.compute [1] (.literal .bool [1])) [],
+      .guard ⟨3502⟩ [1] 0 .abort] [])
+
+/-- An attempt of the prover: the exchange, then that protocol applied with its second role the
+prover. -/
+def abortOnProverProto : Definition deployVocab :=
+  .protocol ⟨327⟩ 2 [⟨dScalar, [0]⟩, ⟨dPoint, [0, 1]⟩] []
+    (.mk [0, 1] [.attempt ⟨3609⟩ [0] [] (.mk [50]
+      (schnorrRound 3610 60 ++ [.op ⟨3600⟩ [] (.apply ⟨326⟩ [1, 0]) []]) [])] [])
+
+/-- The same with its second role the verifier. -/
+def abortOnVerifierProto : Definition deployVocab :=
+  .protocol ⟨328⟩ 2 [⟨dScalar, [0]⟩, ⟨dPoint, [0, 1]⟩] []
+    (.mk [0, 1] [.attempt ⟨3709⟩ [0] [] (.mk [50]
+      (schnorrRound 3710 60 ++ [.op ⟨3700⟩ [] (.apply ⟨326⟩ [0, 1]) []]) [])] [])
 
 def refusalProgram : NamedProgram deployVocab where
   definitions := suiteAndLayoutDefs ++ [toNobodyProto, verifierMessageProto, proverPublicProto,
-    heardRequestProto, thirdGuardProto, thirdGetsProto, subRoundProto, singleApplyProto,
-    literalGuardProto, guardOnVerifierProto, guardOnThirdProto]
+    heardRequestProto, thirdGetsProto, subRoundProto, singleApplyProto, toThirdProto,
+    requestOnlyProto, thirdHearsProto, noResponseProto, verifierOnlyProto, verifierAbortsProto,
+    thirdAuthoredProto, twoAuthoredProto, literalAbortProto, abortOnProverProto,
+    abortOnVerifierProto]
 
 def admittedRefusals : Admitted deployVocab :=
   (admit refusalProgram noAssociation).toOption.get (by decide +kernel)
@@ -121,10 +197,23 @@ def ruleOf {V : Vocabulary} {α : Type} : Except (List (ProgramRefusal V)) α �
   | .error (refusal :: _) => some refusal.rule
   | _ => none
 
-/-- `deploy` and the resolution alone both refuse the declaration, with the rule. -/
+/-- `deploy` and the resolution both refuse the declaration, with the rule. -/
 def bothRefuse (a : Admitted deployVocab) (declaration : Declaration) (rule : Rule) : Bool :=
   ruleOf (deploy deployEncoder a declaration) == some rule &&
     ruleOf (declaration.resolve deployEncoder a) == some rule
+
+/-- `deploy` accepts the declaration and the resolution refuses it, with the rule. -/
+def onlyResolutionRefuses (a : Admitted deployVocab) (declaration : Declaration) (rule : Rule) :
+    Bool :=
+  (deploy deployEncoder a declaration).toOption.isSome &&
+    ruleOf (declaration.resolve deployEncoder a) == some rule
+
+/-- The resolution gives the declaration its lines. -/
+def resolves (a : Admitted deployVocab) (declaration : Declaration) : Bool :=
+  ((declaration.resolve deployEncoder a).toOption.join).isSome
+
+/-- The kinds of three roles, the third offline. -/
+def thirdOffline : List RoleKind := [.online, .online, .offline]
 
 /-- The fixtures' suite without one of its members. -/
 def noPointSuite : ModuleRef where
@@ -148,11 +237,25 @@ def noEqualLayout : ModuleRef where
   members := [(LayoutSlot.write, ⟨102⟩), (LayoutSlot.write, ⟨103⟩), (LayoutSlot.read, ⟨105⟩),
     (LayoutSlot.read, ⟨106⟩)]
 
+/-- The second vocabulary's suite with a member for a coin bound to no law, beside the members
+of its two laws. -/
+def twoLawSuiteBoundAndFree : ModuleRef where
+  members := twoLawSuite.members ++ [(SuiteSlot.derive, ⟨104⟩)]
+  lawMembers := twoLawSuite.lawMembers
+
+/-- The same with the law `uniform` bound to the suite's encoder, a definition of another
+signature. -/
+def twoLawSuiteMisbound : ModuleRef where
+  members := twoLawSuite.members ++ [(SuiteSlot.derive, ⟨104⟩)]
+  lawMembers := [
+    (SuiteSlot.derive, twoLawEncoder.lawKey .uniform, ⟨102⟩),
+    (SuiteSlot.derive, twoLawEncoder.lawKey .nonzero, ⟨105⟩)]
+
 /-- **The checks of a declaration's fields, of the roles, of the scope and of the session**: the
 entry, the fields that no line takes, the fields of an interactive scheme and its scope, an
 authored scheme with samples, with one online role, out of scope, without a layout; a derived
 scheme with one online role, without a layout, out of scope; a session tag that is empty or
-holds a number that is no byte. -/
+holds a number that is no byte. Each was seen refused at the place of its check. -/
 theorem resolution_refuses_declarations :
     bothRefuse admittedSuite { schnorrDecl with entry := ⟨999⟩ } .callee = true ∧
     bothRefuse admittedSuite { schnorrDecl with context := [⟨99⟩] } .protocol = true ∧
@@ -174,10 +277,20 @@ theorem resolution_refuses_declarations :
       .literal = true := by
   decide +kernel
 
+/-- **The roles are not chosen**: a message of the verifier to the prover, and a coin of the
+prover that the verifier hears, leave no role that alone gives or alone is heard, for a derived
+scheme and for an authored one. These are refused where the roles are chosen, before the
+entry's events are read. -/
+theorem resolution_refuses_unchosen_roles :
+    bothRefuse admittedRefusals { schnorrDecl with entry := ⟨309⟩ } .protocol = true ∧
+    bothRefuse admittedRefusals { schnorrDecl with entry := ⟨307⟩ } .protocol = true ∧
+    bothRefuse admittedRefusals { authoredDecl with entry := ⟨309⟩ } .protocol = true := by
+  decide +kernel
+
 /-- **The suite's members**: no start, no absorption, no encoder for an input of the statement
 (a point), no encoder for a message that is absorbed (the looped scheme's response, a scalar),
 no member for the coin's law; and the definition that derives the samples: of another
-signature, no function, not there. -/
+signature, no function, not there. Each was seen refused at the place of its lookup. -/
 theorem resolution_refuses_suites :
     bothRefuse admittedSuite { schnorrDecl with construction := .derived toyIdealOnlySuite none }
       .callee = true ∧
@@ -195,75 +308,100 @@ theorem resolution_refuses_suites :
   decide +kernel
 
 /-- **The layout's sites and members**: a carried site that is no coin's; no read for a message
-(read as it comes, and read whole, where the carried coin lacks it too); no equality for a
-carried coin (both ways); a definition that recovers of another signature. -/
+(read as it comes, and read whole); no equality for a carried coin (both ways); no read for a
+carried coin, where no message lacks one (the exchange without its response, which resolves
+under the fixtures' layout); a definition that recovers of another signature. The first was
+seen refused at the check of the sites, the next two at the lookup for a message, the three
+after at the lookup for a carried coin, the last at the lookup of the recovery. -/
 theorem resolution_refuses_layouts :
     bothRefuse admittedSuite
       { schnorrDecl with layout := some ⟨toyLayoutModule, [⟨[], ⟨999⟩⟩], []⟩ } .protocol = true ∧
     bothRefuse admittedSuite
       { schnorrDecl with layout := some ⟨noScalarReadLayout, [], []⟩ } .callee = true ∧
     bothRefuse admittedSuite
-      { schnorrDecl with layout := some ⟨noEqualLayout, [⟨[], ⟨13⟩⟩], []⟩ } .callee = true ∧
-    bothRefuse admittedSuite
       { schnorrDecl with
         layout := some ⟨noScalarReadLayout, [⟨[], ⟨13⟩⟩], [(⟨[], ⟨12⟩⟩, ⟨108⟩)]⟩ } .callee = true ∧
     bothRefuse admittedSuite
+      { schnorrDecl with layout := some ⟨noEqualLayout, [⟨[], ⟨13⟩⟩], []⟩ } .callee = true ∧
+    bothRefuse admittedSuite
       { schnorrDecl with
         layout := some ⟨noEqualLayout, [⟨[], ⟨13⟩⟩], [(⟨[], ⟨12⟩⟩, ⟨108⟩)]⟩ } .callee = true ∧
+    bothRefuse admittedRefusals
+      { schnorrDecl with entry := ⟨320⟩, layout := some ⟨noScalarReadLayout, [⟨[], ⟨2904⟩⟩], []⟩ }
+      .callee = true ∧
+    resolves admittedRefusals
+      { schnorrDecl with entry := ⟨320⟩, layout := some ⟨toyLayoutModule, [⟨[], ⟨2904⟩⟩], []⟩ }
+      = true ∧
     bothRefuse admittedSuite
       { schnorrDecl with
         layout := some ⟨toyLayoutModule, [⟨[], ⟨13⟩⟩], [(⟨[], ⟨12⟩⟩, ⟨102⟩)]⟩ } .callee = true := by
   decide +kernel
 
-/-- **The events of the entry**: a message of the prover to nobody, a message of the verifier
-to the prover, a coin of the prover that the verifier hears, a request of the verifier that the
-prover hears; and for an authored scheme a message of the verifier, a coin that a role hears
-(the derived Schnorr exchange) and a heard request. -/
+/-- **The events of the entry.** For a derived scheme: a message of the prover to nobody, a coin
+of the prover that a third role hears, a request of the verifier that the prover hears. For an
+authored scheme: a message of the prover to a third role alone, a coin that a role hears (the
+derived Schnorr exchange), and a request that a role hears and does not own, in a protocol with
+no coin. Each was seen refused at the place for its kind of event; an authored scheme's events
+are read from the last, so a heard request before a heard coin is refused at the coin's. -/
 theorem resolution_refuses_events :
     bothRefuse admittedRefusals { schnorrDecl with entry := ⟨306⟩ } .protocol = true ∧
-    bothRefuse admittedRefusals { schnorrDecl with entry := ⟨309⟩ } .protocol = true ∧
-    bothRefuse admittedRefusals { schnorrDecl with entry := ⟨307⟩ } .protocol = true ∧
+    bothRefuse admittedRefusals { schnorrDecl with entry := ⟨319⟩, kinds := thirdOffline }
+      .protocol = true ∧
     bothRefuse admittedRefusals { schnorrDecl with entry := ⟨310⟩ } .protocol = true ∧
-    bothRefuse admittedRefusals { authoredDecl with entry := ⟨309⟩ } .protocol = true ∧
+    bothRefuse admittedRefusals { authoredDecl with entry := ⟨317⟩, kinds := thirdOffline }
+      .protocol = true ∧
     bothRefuse admittedSuite { authoredDecl with entry := ⟨200⟩ } .protocol = true ∧
-    bothRefuse admittedRefusals { authoredDecl with entry := ⟨310⟩ } .protocol = true := by
+    bothRefuse admittedRefusals { authoredDecl with entry := ⟨318⟩ } .protocol = true := by
   decide +kernel
 
-/-- **A guard of a third role.** The deployment's layers accept a scheme whose third role holds
-a guard, which no role of the scheme runs; the resolution refuses it. Without that guard both
-accept the same protocol, the third role still getting the prover's message. So
-`Declaration.lines`, which asks both, gives no lines for the first. -/
-theorem resolution_refuses_third_guard :
-    (deploy deployEncoder admittedRefusals
-      { schnorrDecl with entry := ⟨311⟩, kinds := [.online, .online, .offline] }).toOption.isSome
-      = true ∧
-    ruleOf (Declaration.resolve deployEncoder admittedRefusals
-      { schnorrDecl with entry := ⟨311⟩, kinds := [.online, .online, .offline] })
-      = some .protocol ∧
-    (deploy deployEncoder admittedRefusals
-      { schnorrDecl with entry := ⟨312⟩, kinds := [.online, .online, .offline] }).toOption.isSome
-      = true ∧
-    ((Declaration.resolve deployEncoder admittedRefusals
-      { schnorrDecl with entry := ⟨312⟩, kinds := [.online, .online, .offline] }).toOption.join
-      ).isSome = true := by
+/-- **A role that is not online.** A scheme with a proof has its prover and its verifier and no
+other role: a third role that is offline gets the prover's message under the layers, which
+accept the scheme, and no role of the scheme would run its part; the resolution refuses it,
+derived and authored. The authored protocol with two roles resolves. -/
+theorem resolution_refuses_a_role_offline :
+    onlyResolutionRefuses admittedRefusals { schnorrDecl with entry := ⟨312⟩, kinds := thirdOffline }
+      .protocol = true ∧
+    onlyResolutionRefuses admittedRefusals
+      { authoredDecl with entry := ⟨324⟩, kinds := thirdOffline } .protocol = true ∧
+    resolves admittedRefusals { authoredDecl with entry := ⟨325⟩ } = true := by
   decide +kernel
 
-/-- **A guard reached through an application is read with the application's roles.** A callee
-whose second role holds a guard: applied with that role the verifier, both accept; applied with
-that role the third role, `deploy` accepts and the resolution refuses. -/
-theorem resolution_refuses_third_guard_applied :
-    (deploy deployEncoder admittedRefusals
-      { schnorrDecl with entry := ⟨315⟩, kinds := [.online, .online, .offline] }).toOption.isSome
-      = true ∧
-    ((Declaration.resolve deployEncoder admittedRefusals
-      { schnorrDecl with entry := ⟨315⟩, kinds := [.online, .online, .offline] }).toOption.join
+/-- **A guard of the reason `abort` is the prover's.** The exchange in the prover's attempt with
+the verifier's check a guard of that reason: the layers accept it, retried or not, and the
+resolution refuses it, where the retried fixture, whose guard of that reason is the prover's,
+resolves. A guard reached through an application is read with the application's roles: a
+callee whose second role holds one resolves applied with that role the prover, and is refused
+applied with that role the verifier. -/
+theorem resolution_refuses_an_abort_of_another_role :
+    onlyResolutionRefuses admittedRefusals
+      { schnorrDecl with entry := ⟨322⟩, retry := some (4, ⟨[], ⟨3109⟩⟩) } .attempt = true ∧
+    onlyResolutionRefuses admittedRefusals { schnorrDecl with entry := ⟨322⟩ } .attempt = true ∧
+    resolves admittedSuite retrySchnorrDecl = true ∧
+    resolves admittedRefusals { schnorrDecl with entry := ⟨327⟩ } = true ∧
+    onlyResolutionRefuses admittedRefusals { schnorrDecl with entry := ⟨328⟩ } .attempt = true := by
+  decide +kernel
+
+/-- **An input that the verifier alone holds, in a derived scheme.** The transcript absorbs what
+both roles hold, so a statement that the prover does not hold would decide the verdict and bind
+no challenge: the layers accept the exchange with its statement held so, and the resolution
+refuses it, where the exchange with the statement held by both resolves. -/
+theorem resolution_refuses_an_unbound_input :
+    onlyResolutionRefuses admittedRefusals { schnorrDecl with entry := ⟨321⟩ } .protocol = true ∧
+    resolves admittedSuite schnorrDecl = true := by
+  decide +kernel
+
+/-- **A law bound to a definition of another signature.** A suite with a member for each law and
+one bound to no law resolves. With the law `uniform` bound to the suite's encoder, the layers
+take the member bound to no law in its place and accept; the resolution refuses. -/
+theorem resolution_refuses_a_law_misbound :
+    ((Declaration.resolve twoLawEncoder admittedTwoLaw
+      { twoLawDecl with construction := .derived twoLawSuiteBoundAndFree none }).toOption.join
       ).isSome = true ∧
-    (deploy deployEncoder admittedRefusals
-      { schnorrDecl with entry := ⟨316⟩, kinds := [.online, .online, .offline] }).toOption.isSome
+    (deploy twoLawEncoder admittedTwoLaw
+      { twoLawDecl with construction := .derived twoLawSuiteMisbound none }).toOption.isSome
       = true ∧
-    ruleOf (Declaration.resolve deployEncoder admittedRefusals
-      { schnorrDecl with entry := ⟨316⟩, kinds := [.online, .online, .offline] })
-      = some .protocol := by
+    ruleOf (Declaration.resolve twoLawEncoder admittedTwoLaw
+      { twoLawDecl with construction := .derived twoLawSuiteMisbound none }) = some .callee := by
   decide +kernel
 
 /-- **The declarations that the layers' own tests refuse** (`Tests/Core/Deployment/
@@ -437,18 +575,23 @@ theorem line_slot_is_no_program_slot :
   decide +kernel
 
 /-!
-The places where `deploy` refuses that no declaration above reaches, each with why:
+The places where the resolution refuses that no declaration above reaches, each with why:
 
 - a linear type among the prover's held inputs with derived samples, among what a layout that
-  is read whole reads, or as the layout's unit (three places): no vocabulary of the tests has a
-  linear type. The resolution makes the same three checks.
-- a coin whose law has no signature, has operands, or gives another type than the coin's
-  (three places): the tests' laws have a signature with no operand, and a typed program gives a
-  coin the type of its law. The resolution makes the same three checks.
-- the prover and the verifier the same role (two places): `proverAndVerifier` gives two
+  is read whole reads, or as the layout's unit (four places, the unit's twice): no vocabulary
+  of the tests has a linear type.
+- a coin whose law has no signature, has operands (two places), or gives another type than the
+  coin's: the tests' laws have a signature with no operand, and a typed program gives a coin
+  the type of its law.
+- the prover and the verifier the same role (two places): the choice of the roles gives two
   different online roles.
-- under a layout that is read whole, a message that is not recovered and is not among what the
-  proof holds (one place): the list of what the proof holds is made of those messages.
+- the scope of the retry and the layout's sites, where the record is given its propositions
+  (two places): both were checked before the tables were made, and the record is made of what
+  passed.
+- the proposition that the tables cover the entry's events, there (one place): the resolution
+  adds an entry for every event that the proposition asks one for. This is not proved; the
+  proposition is seen to fail on a record with an entry removed (`resolution_tables`,
+  `resolution_covers_each_table`).
 -/
 
 end Zkc.Core.Tests.Deployment

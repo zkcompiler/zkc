@@ -203,9 +203,9 @@ theorem ideal_retried :
         some [9, 4]) ∧
     proverAsked retrySchnorrDecl (worldAt fun at_ => if at_.key = ⟨413⟩ then 3 else 5) 7 13 =
       some ([(some idealServiceKey, ⟨[], ⟨413⟩⟩), (some idealServiceKey, ⟨[], ⟨413⟩⟩)],
-        some [13, 6]) ∧
+        some [9, 4]) ∧
     idealEnd retrySchnorrDecl (worldAt fun at_ => if at_.key = ⟨413⟩ then 3 else 5) 13
-      [13, 6] = some none := by
+      [9, 4] = some none := by
   decide +kernel
 
 /-- **Where the line does not apply.** An authored scheme has no coin that a role hears (the

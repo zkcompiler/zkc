@@ -127,15 +127,21 @@ def retryOnceDecl : Declaration :=
   { retryPlainDecl with key := ⟨72⟩, retry := some (1, ⟨[], ⟨409⟩⟩) }
 
 /-- **The retry's bound is the declaration's.** The body aborts at the attempt `0`; with one
-attempt allowed the prover under its lines stops, its attempts exhausted, at the attempt, and
-the deployed prover gives no proof. With one more attempt it would return a proof. -/
+attempt allowed the prover under its lines runs that attempt, asking the world for its nonce
+under the attempt's frame and for nothing else, then stops, its attempts exhausted, at the
+attempt; and the deployed prover gives no proof. With one more attempt it would return a
+proof. -/
 theorem lines_retry_bound :
     (linesOf retryOnceDecl).bind (fun L =>
       (schnorrInputs L.entry.ins 7 13).map fun ins =>
-        match (runProcess deployModel (fixedNonceSource 5) L.prover
-            (L.proves deployModel (hideAll deployModel L.prover ins)) 512).1 with
-        | .ended (.stopped why) => some why
-        | _ => none) = some (some (.declared .exhausted ⟨[], ⟨409⟩⟩)) ∧
+        let run := runProcess deployModel (fixedNonceSource 5) L.prover
+          (L.proves deployModel (hideAll deployModel L.prover ins)) 512
+        (askedOfWorld run.2,
+          match run.1 with
+          | .ended (.stopped why) => some why
+          | _ => none)) =
+      some ([(none, ⟨[.attempt ⟨409⟩ 0], ⟨410⟩⟩)],
+        some (.declared .exhausted ⟨[], ⟨409⟩⟩)) ∧
     ((deploy deployEncoder admittedSuite retryOnceDecl).toOption.map fun d =>
       layeredProve deployModel 512 schnorrInputs (fixedNonceSource 5) d 7 13) = some none := by
   decide +kernel
@@ -173,9 +179,9 @@ def schnorrCompactSamplesDecl : Declaration :=
 def schnorrCompactSamplesDeployed : Deployed deployVocab :=
   (deploy deployEncoder admittedSuite schnorrCompactSamplesDecl).toOption.get (by decide +kernel)
 
-/-- **Derived samples under a layout that recovers a message.** The coin's path has no frame,
-so the two provers give one proof, `[3, 10]`; each verifier accepts it and both refuse every
-one of its eight changes. -/
+/-- **Derived samples under a layout that recovers a message.** The two provers derive the
+sample from different bytes; over the fixtures' field of eleven elements both give the proof
+`[3, 10]` here. Each verifier accepts it and both refuse every one of its eight changes. -/
 theorem lines_sampled_recovering :
     sampledRow schnorrCompactSamplesDecl schnorrCompactSamplesDeployed 7 13 [3, 10] [3, 10]
       = true := by
@@ -188,14 +194,14 @@ theorem lines_keys_differ :
       Lines.tellsProver ≠ Lines.transports := by
   decide
 
-/-- The bytes of a place hold its frames in the order of the path: an application around an
-iteration and the iteration around the application are two places. No fixture samples a coin
-under two frames, so no run holds this. -/
+/-- The bytes of a place hold its frames in the order of the path, after the tag of a sample:
+an application around an iteration and the iteration around the application are two places.
+No fixture samples a coin under two frames, so no run holds this. -/
 theorem place_frames_in_order :
     encodePlace ⟨[.application ⟨740⟩, .iteration ⟨809⟩ 1], ⟨710⟩⟩ =
-      [2, 0, 228, 5, 1, 169, 6, 1, 198, 5] ∧
+      sampleDomainTag ++ [2, 0, 228, 5, 1, 169, 6, 1, 198, 5] ∧
     encodePlace ⟨[.iteration ⟨809⟩ 1, .application ⟨740⟩], ⟨710⟩⟩ =
-      [2, 1, 169, 6, 1, 0, 228, 5, 198, 5] := by
+      sampleDomainTag ++ [2, 1, 169, 6, 1, 0, 228, 5, 198, 5] := by
   decide +kernel
 
 end Zkc.Core.Tests.Deployment
