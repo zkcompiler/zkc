@@ -1389,7 +1389,7 @@ private theorem specializeClauses_sound {hs : Headers V} (defs : Defs V hs) {r_t
           fun stop => (stop.1, HList.cons mine stop.2)).map (fun out => (out.1, HList.cons mine out.2)) = _
       rw [hSpecBelow through key op args path cenv below hPath, Clause.answer, Handler.answer]
       dsimp only [Handler.answer]
-      rw [mapHalt_map, Process.map_map, mapHalt_bind, mapHalt_mapHalt, Process.map_bind]
+      rw [Process.mapHalt_map, Process.map_map, Process.mapHalt_bind, Process.mapHalt_mapHalt, Process.map_bind]
       simp only [Process.map_eq_bind]
       rfl
   | c :: cs => by
@@ -1425,7 +1425,7 @@ private theorem specializeClauses_sound {hs : Headers V} (defs : Defs V hs) {r_t
                 M (Defs.fnTable M defs) (ClosedProcTable.empty M) path
                 (Env.empty.extend (Names.counting 0 (ins ++ [state])) ((cenv.all args).append (.cons mine .nil)))
                 below)) = _
-        rw [closedTerm_denote_castCT, mapHalt_map, Process.map_map]
+        rw [closedTerm_denote_castCT, Process.mapHalt_map, Process.map_map]
         have hPathClause : (ROp.occurrence M rop).path = path := by
           rw [op.toROp_occurrence M ⟨path, key⟩ (cenv.all args)]
         have hPayload : cast (congrArg (HList M.Val) hM'.2.2.1.symm) (ROp.payload M rop) =
@@ -1482,8 +1482,8 @@ private theorem specializeClauses_sound {hs : Headers V} (defs : Defs V hs) {r_t
           | call op k ih =>
               simp only [Process.map, Handler.answer, Process.map_bind]
               congr 1; funext out; exact ih out.1 out.2
-        rw [hPathClause, hAnsMap, handler_answer_mapHalt_const, mapHalt_map, mapHalt_mapHalt,
-          Process.map_map, hCode, Process.map_eq_bind, Process.map_eq_bind, mapHalt_bind,
+        rw [hPathClause, hAnsMap, handler_answer_mapHalt_const, Process.mapHalt_map, Process.mapHalt_mapHalt,
+          Process.map_map, hCode, Process.map_eq_bind, Process.map_eq_bind, Process.mapHalt_bind,
           Process.bind_assoc]
         congr 1; funext out
         dsimp only [Handler.run, Process.bind, Process.mapHalt]
@@ -1546,7 +1546,7 @@ private theorem specializeStack_sound {hs : Headers V} (defs : Defs V hs) {r_top
             (specializeStack defs rest)
             (specializeStack_sound defs rest)
             through key op args path cenv mine below hPath l.clauses]
-          rw [mapHalt_bind, mapHalt_mapHalt, Process.map_bind, Process.map_eq_bind, Process.map_eq_bind,
+          rw [Process.mapHalt_bind, Process.mapHalt_mapHalt, Process.map_bind, Process.map_eq_bind, Process.map_eq_bind,
             Process.bind_assoc]
           rfl
 
@@ -1751,7 +1751,7 @@ theorem specialize_sound (d : Deployed V) (r : Role)
             (heldValues M r ins)) st0).mapHalt Prod.fst).map fun out => (unheldValues M r out.1, out.2) := by
     rw [hBody]
     dsimp only [Handler.run]
-    rw [← Process.map_eq_bind, mapHalt_map]
+    rw [← Process.map_eq_bind, Process.mapHalt_map]
   rw [hBodyMap, Process.bind_map]
   congr 1; funext out
   rw [stackFinish_denote M fnTable layers out.2, Process.map_map]

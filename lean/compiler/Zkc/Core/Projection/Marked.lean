@@ -12,9 +12,8 @@ It is `Proj` with the marks of an attempt related: the owner's beginning to the 
 every number, the owner's end to the protocol's; a role that does not own the attempt takes no
 part in either mark. Its lemmas: sequencing (`MProj.bind`, `MProj.map`), iteration
 (`MProj.iterate`), a role map (`MProj.mapRoles`), and a role that
-takes no part: in a computation by others (`MProj.liftOut`), in a callee in which it plays no
-role (`MProj.unmapped`), in a loop whose iterations it takes no part in
-(`MProj.iterate_quiet`). `MProj.plain`: resolved as the protocol as written does, the relation
+takes no part: in a computation by others (`MProj.liftOut`), in a loop whose iterations it
+takes no part in (`MProj.iterate_quiet`). `MProj.plain`: resolved as the protocol as written does, the relation
 with marks is `Proj`.
 -/
 
@@ -186,25 +185,6 @@ theorem MProj.mapRoles {ρ : Role → Role} (inj : ∀ a b, ρ a = ρ b → a = 
   | begunElsewhere out _ ih => exact .begunElsewhere (fun e => out (inj _ _ e)) ih
   | settled _ ih => exact .settled ih
   | settledElsewhere out _ ih => exact .settledElsewhere (fun e => out (inj _ _ e)) ih
-
-/-- A role of the caller that plays no role of the callee does nothing during the
-application, whatever it returns. -/
-theorem MProj.unmapped {ρ : Role → Role} {r : Role} (hr : ∀ j, ρ j ≠ r) {A B : Type} (b : B) :
-    ∀ (p : Marked M A), MProj M r (fun _ _ => True) (mapMarked M ρ p) (.done b)
-  | .done _ => .done trivial
-  | .halt (who, _) =>
-      .stopsElsewhere fun m => by
-        obtain ⟨j, _, e⟩ := List.mem_map.mp m
-        exact hr j e
-  | .call (.event (.flow _ giver getters _ _ _)) k =>
-      .passed (hr giver) (fun m => by obtain ⟨j, _, e⟩ := List.mem_map.mp m; exact hr j e)
-        (MProj.unmapped hr b (k ()))
-  | .call (.event (.given _ owner hearers _ _ _ _)) k =>
-      .unheard (hr owner) (fun m => by obtain ⟨j, _, e⟩ := List.mem_map.mp m; exact hr j e)
-        fun v => MProj.unmapped hr b (k v)
-  | .call (.begin owner _) k => .begunElsewhere (hr owner) fun n => MProj.unmapped hr b (k n)
-  | .call (.settle owner _) k => .settledElsewhere (hr owner) (MProj.unmapped hr b (k ()))
-
 
 end
 

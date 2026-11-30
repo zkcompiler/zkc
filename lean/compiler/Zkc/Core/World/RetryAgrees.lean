@@ -84,32 +84,26 @@ private theorem retry_and_body_agree (site : Site) (bound : Nat) {A : Type} (p :
           · have run := (ih ()).1
             rw [Handler.inside]
             simp only [retryOf, here, ite_true, Program.retryBody, Numbering.onRole,
-              Process.mapHalt, Process.bind]
+              Option.isSome_some, and_self, Process.mapHalt, Process.bind]
             simp only [retryOf] at run
-            rw [run, mapHalt_mapHalt, ← mapHalt_map, mapHalt_mapHalt]
+            rw [run, Process.mapHalt_mapHalt, ← Process.mapHalt_map, Process.mapHalt_mapHalt]
           · rw [Handler.inside]
-            simp only [retryOf, here, ite_false, Program.retryBody, Numbering.onRole,
+            simp only [retryOf, here, ite_false, Program.retryBody, Numbering.onRole, and_false,
               Handler.none, Process.markOwn, Process.bind, Process.map, Process.mapHalt]
             exact congrArg _ (funext fun u => (ih u).2 i)
       | own kind hearers at_ ins payload τ =>
-          cases kind with
-          | request service =>
-              rw [Handler.inside]
-              simp only [retryOf, Program.retryBody, Numbering.onRole, Handler.none,
-                Process.markOwn, Process.bind, Process.map, Process.mapHalt]
-              exact congrArg _ (funext fun u => (ih u).2 i)
-          | coin law =>
-              cases hearers with
-              | nil =>
-                  rw [Handler.inside]
-                  simp only [retryOf, Program.retryBody, Numbering.onRole, Handler.none,
-                    Process.markOwn, Process.bind, Process.map, Process.mapHalt]
-                  exact congrArg _ (funext fun u => (ih u).2 i)
-              | cons first rest =>
-                  rw [Handler.inside]
-                  simp only [retryOf, Program.retryBody, Numbering.onRole, Handler.none,
-                    Process.markOwn, Process.bind, Process.map, Process.mapHalt]
-                  exact congrArg _ (funext fun u => (ih u).2 i)
+          -- the handler's frame is chosen by the kind and the hearers, as the numbering's is
+          cases kind <;> cases hearers <;>
+          · rw [Handler.inside]
+            simp only [retryOf, Program.retryBody, Numbering.onRole, Numbering.occurrence,
+              Handler.none, Process.markOwn, Process.bind, Process.map, Process.mapHalt]
+            exact congrArg _ (funext fun u => (ih u).2 i)
+      | «begin» at_ =>
+          rw [Handler.inside]
+          simp only [retryOf, Program.retryBody, Numbering.onRole, Option.isNone_some,
+            Bool.false_eq_true, false_and, ite_false, Handler.none, Process.markOwn,
+            Process.bind, Process.map, Process.mapHalt]
+          exact congrArg _ (funext fun u => (ih u).2 i)
       | _ =>
           rw [Handler.inside]
           simp only [retryOf, Program.retryBody, Numbering.onRole, Handler.none,

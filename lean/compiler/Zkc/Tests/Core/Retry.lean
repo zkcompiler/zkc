@@ -75,7 +75,7 @@ theorem aborting_once : Program.BeginsOnce plainModel attemptSite aborting := by
 
 /-- **So the attempt at the number `k` is the process at the constant numbering `k`.** -/
 theorem aborting_at_numbering (k : Nat) :
-    (Program.attemptAt plainModel attemptSite 3 k aborting).mapHalt Prod.snd =
+    (Program.firstAttemptAt plainModel attemptSite 3 k aborting).mapHalt Prod.snd =
       Program.atAttempts plainModel attemptSite (fun _ => k) aborting :=
   Program.attemptAt_eq_atAttempts attemptSite 3 k aborting_once
 
@@ -177,8 +177,8 @@ theorem aborting_eq_handler (bound : Nat) :
     byHandler bound attemptSite aborting =
       (Program.retry plainModel attemptSite bound aborting).map fun a => (a, ()) := by
   unfold byHandler
-  rw [Program.retry_eq_handler, mapHalt_mapHalt]
-  exact mapHalt_id _
+  rw [Program.retry_eq_handler, Process.mapHalt_mapHalt]
+  exact Process.mapHalt_id _
 
 /-! ### What a line keeps from a failed attempt -/
 
@@ -233,7 +233,7 @@ theorem shown_runs :
 /-- **The owner's run is its part of that run**: alone against the source it gave the message
 and returned. -/
 theorem shown_restricted :
-    ∃ b, Served zeros 0 shownOwner [.gave [1] ⟨[], ⟨3⟩⟩ .nat (0 : Nat)] b :=
+    ∃ b, Served zeros shownOwner [.gave [1] ⟨[], ⟨3⟩⟩ .nat (0 : Nat)] b :=
   let ⟨b, served, _⟩ := Proj.restricted (MProj.plain plainModel shown_owner) shown_runs
   ⟨b, served⟩
 

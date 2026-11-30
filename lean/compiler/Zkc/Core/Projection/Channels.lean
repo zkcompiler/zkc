@@ -1,7 +1,7 @@
 module
 
 public import Zkc.Core.Process.Channel
-public import Zkc.Core.Projection.Theorem
+public import Zkc.Core.Projection.Marked
 
 @[expose] public section
 
@@ -114,22 +114,6 @@ theorem MProj.under {σ ρ : Type} {me : Role} {view : σ → ρ}
   | settledElsewhere ne _ ih =>
       exact MProj.bind M (g := fun s' => R.run _ s') (law.settledElsewhere _ s ne)
         fun a b same => same ▸ ih _
-
-/-- The pair of channels that ask everything below meets the law, for every role, with one
-state for both. -/
-theorem Projects.pass {σ : Type} (me : Role) :
-    Projects M me (fun s : σ => s) (Channel.pass (MarkedSig M) (List Role × Stop) σ)
-      (Channel.pass (RSig M) Stop σ) where
-  gave := fun _ _ notGetter => .gave notGetter (.done rfl)
-  got := fun _ _ giverNe mem => .got giverNe mem (.done ⟨rfl, rfl⟩)
-  passed := fun _ _ giverNe notMem => .passed giverNe notMem (.done rfl)
-  owned := fun _ => .owned fun _ => .done ⟨rfl, rfl⟩
-  heard := fun _ ownerNe mem => .heard ownerNe mem fun _ => .done ⟨rfl, rfl⟩
-  unheard := fun _ ownerNe notMem => .unheard ownerNe notMem fun _ => .done rfl
-  begun := fun _ _ => .begun fun _ => .done ⟨rfl, rfl⟩
-  begunElsewhere := fun _ _ ne => .begunElsewhere ne fun _ => .done rfl
-  settled := fun _ _ => .settled (.done rfl)
-  settledElsewhere := fun _ _ ne => .settledElsewhere ne (.done rfl)
 
 /-- **The law of two pairs composed**, from the law of each: the upper pair's clauses are
 related by the relation with marks, so by the lifting they are related under the lower pair. -/

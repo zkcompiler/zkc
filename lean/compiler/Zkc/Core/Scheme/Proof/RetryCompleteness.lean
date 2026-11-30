@@ -49,39 +49,6 @@ section RetryMechanics
 
 variable {V : Vocabulary} (M : Model V)
 
-theorem alone_recover_done {source : Source M} {r : Role} {H H' A : Type}
-    {p : Process (RSig M) H A} {f : H → Process (RSig M) H' A}
-    {a : A} {rec : List (Happened M)}
-    (hp : Alone M source r p rec (.returned a)) :
-    Alone M source r (p.recover f) rec (.returned a) := by
-  generalize hEnd : Ending.returned a = end₁ at hp
-  induction hp with
-  | done => cases hEnd; exact .done
-  | halt => cases hEnd
-  | waits => cases hEnd
-  | give _ ih => exact .give (ih hEnd)
-  | own hsrc _ ih => exact .own hsrc (ih hEnd)
-  | hear hsrc _ ih => exact .hear hsrc (ih hEnd)
-  | begin _ ih => exact .begin (ih hEnd)
-  | settle _ ih => exact .settle (ih hEnd)
-
-theorem alone_recover_halt {source : Source M} {r : Role} {H H' A : Type}
-    {p : Process (RSig M) H A} {f : H → Process (RSig M) H' A}
-    {h : H} {rec₁ rec₂ : List (Happened M)} {e : Ending A H'}
-    (hp : Alone M source r p rec₁ (.stopped h))
-    (hf : Alone M source r (f h) rec₂ e) :
-    Alone M source r (p.recover f) (rec₁ ++ rec₂) e := by
-  generalize hEnd : Ending.stopped h = end₁ at hp
-  induction hp with
-  | done => cases hEnd
-  | halt => cases hEnd; exact hf
-  | waits => cases hEnd
-  | give _ ih => exact .give (ih hEnd)
-  | own hsrc _ ih => exact .own hsrc (ih hEnd)
-  | hear hsrc _ ih => exact .hear hsrc (ih hEnd)
-  | begin _ ih => exact .begin (ih hEnd)
-  | settle _ ih => exact .settle (ih hEnd)
-
 /-- A 2-layer stack `[l₁, l₂]` whose layers both use `restoreAgain` rolls back to the exact entry
 state on every retry attempt. -/
 theorem stack2_again_restore {hs : Headers V} (fnTable : FnTable M hs.fns)
@@ -133,7 +100,7 @@ theorem attempts_rollback_then_succeed {σ A : Type} {source : Source M} {r : Ro
       | succ m =>
           refine ⟨rec, ?_⟩
           rw [attempts]
-          exact alone_recover_done M hOk
+          exact Alone.recover_returned hOk
   | k + 1, n, i, out, hLt, hAborts, hOk => by
       cases n with
       | zero => exact absurd hLt (Nat.not_lt_zero _)
@@ -156,7 +123,7 @@ theorem attempts_rollback_then_succeed {σ A : Type} {source : Source M} {r : Ro
                   k (m' + 1) (i + 1) out hLtM hAborts' hOk'
               refine ⟨rec0 ++ recRest, ?_⟩
               rw [attempts]
-              refine alone_recover_halt M hAl0 ?_
+              refine Alone.recover_stopped hAl0 ?_
               simp only [Bool.true_and, hIsAb0, ↓reduceIte, hRestore]
               exact hAlRest
 

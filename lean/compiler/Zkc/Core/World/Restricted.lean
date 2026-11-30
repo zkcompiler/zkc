@@ -8,7 +8,7 @@ public import Zkc.Core.World.Runs
 /-!
 A role's run is its part of the protocol's run.
 
-`Served source r q items b`: the role's process `q`, alone against the source and given the
+`Served source q items b`: the role's process `q`, alone against the source and given the
 messages that `items` says it gets, returns `b`, and what it gives and gets is `items`, in the
 order in which it does them. One induction on `Proj` shows that every run of a protocol that
 returns restricts, for every role, to such a run of the role's projection: its items are its
@@ -32,11 +32,6 @@ inductive Item (M : Model V) where
   | gave (getters : List Role) (at_ : Occurrence) (τ : V.Ty) (x : M.Val τ)
   | got (giver : Role) (at_ : Occurrence) (τ : V.Ty) (x : M.Val τ)
 
-/-- Whether an item is a give. -/
-def Item.isGave : Item M → Bool
-  | .gave .. => true
-  | .got .. => false
-
 /-- A role's part of a run's flows, in order. -/
 def Event.partOf (r : Role) : List (Event M) → List (Item M)
   | [] => []
@@ -48,33 +43,33 @@ def Event.partOf (r : Role) : List (Event M) → List (Item M)
 
 /-- The run of one role that is given its messages: it returns `b`, and gave and got `items`,
 in order. -/
-inductive Served (source : Source M) (r : Role) {H B : Type} :
+inductive Served (source : Source M) {H B : Type} :
     Process (RSig M) H B → List (Item M) → B → Prop where
-  | done {b} : Served source r (.done b) [] b
+  | done {b} : Served source (.done b) [] b
   | give {kind getters at_ τ x} {k : Unit → Process (RSig M) H B} {items b} :
-      Served source r (k ()) items b →
-      Served source r (.call (.give kind getters at_ τ x) k) (.gave getters at_ τ x :: items) b
+      Served source (k ()) items b →
+      Served source (.call (.give kind getters at_ τ x) k) (.gave getters at_ τ x :: items) b
   | get {kind giver at_ τ x} {k : M.Val τ → Process (RSig M) H B} {items b} :
-      Served source r (k x) items b →
-      Served source r (.call (.get kind giver at_ τ) k) (.got giver at_ τ x :: items) b
+      Served source (k x) items b →
+      Served source (.call (.get kind giver at_ τ) k) (.got giver at_ τ x :: items) b
   | own {kind hearers at_ ins payload τ v} {k : M.Val τ → Process (RSig M) H B} {items b} :
-      source at_ τ = some v → Served source r (k v) items b →
-      Served source r (.call (.own kind hearers at_ ins payload τ) k) items b
+      source at_ τ = some v → Served source (k v) items b →
+      Served source (.call (.own kind hearers at_ ins payload τ) k) items b
   | hear {kind owner at_ τ v} {k : M.Val τ → Process (RSig M) H B} {items b} :
-      source at_ τ = some v → Served source r (k v) items b →
-      Served source r (.call (.hear kind owner at_ τ) k) items b
+      source at_ τ = some v → Served source (k v) items b →
+      Served source (.call (.hear kind owner at_ τ) k) items b
   | begin {at_} {k : Nat → Process (RSig M) H B} {items b} :
-      Served source r (k 0) items b →
-      Served source r (.call (.begin at_) k) items b
+      Served source (k 0) items b →
+      Served source (.call (.begin at_) k) items b
   | settle {at_} {k : Unit → Process (RSig M) H B} {items b} :
-      Served source r (k ()) items b →
-      Served source r (.call (.settle at_) k) items b
+      Served source (k ()) items b →
+      Served source (.call (.settle at_) k) items b
 
 /-- **A role's run is its part of the protocol's run.** -/
 theorem Proj.restricted {source : Source M} {r : Role} {A B : Type} {post : A → B → Prop}
     {p : Protocol M A} {q : Program M B} (h : Proj M r post p q) :
     ∀ {events : List (Event M)} {a : A}, GRun M source p events (.returned a) →
-      ∃ b, Served source r q (Event.partOf r events) b ∧ post a b := by
+      ∃ b, Served source q (Event.partOf r events) b ∧ post a b := by
   induction h with
   | done hp => intro events a run; cases run; exact ⟨_, .done, hp⟩
   | stopsHere _ => intro events a run; cases run

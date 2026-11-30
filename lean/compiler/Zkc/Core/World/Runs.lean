@@ -165,4 +165,61 @@ inductive AlonePrefix (source : Source M) (r : Role) {H B : Type} :
 
 end
 
+/-! ## A run alone, through recovery and a change of stops -/
+
+section
+variable {V : Vocabulary} {M : Model V} {source : Source M} {r : Role}
+
+theorem Alone.recover_returned {H H' A : Type} {p : Process (RSig M) H A}
+    {f : H → Process (RSig M) H' A} {record : List (Happened M)} {b : A}
+    (h : Alone M source r p record (.returned b)) :
+    Alone M source r (p.recover f) record (.returned b) := by
+  generalize e : Ending.returned b = end_ at h
+  induction h with
+  | done => cases e; exact .done
+  | halt => cases e
+  | waits => cases e
+  | give _ ih => exact .give (ih e)
+  | own from_ _ ih => exact .own from_ (ih e)
+  | hear from_ _ ih => exact .hear from_ (ih e)
+  | «begin» _ ih => exact .begin (ih e)
+  | settle _ ih => exact .settle (ih e)
+
+theorem Alone.recover_stopped {H H' A : Type} {p : Process (RSig M) H A}
+    {f : H → Process (RSig M) H' A} {why : H} {first rest : List (Happened M)}
+    {e : Ending A H'} (h : Alone M source r p first (.stopped why))
+    (next : Alone M source r (f why) rest e) :
+    Alone M source r (p.recover f) (first ++ rest) e := by
+  generalize e' : Ending.stopped why = end_ at h
+  induction h with
+  | done => cases e'
+  | halt => cases e'; exact next
+  | waits => cases e'
+  | give _ ih => exact .give (ih e')
+  | own from_ _ ih => exact .own from_ (ih e')
+  | hear from_ _ ih => exact .hear from_ (ih e')
+  | «begin» _ ih => exact .begin (ih e')
+  | settle _ ih => exact .settle (ih e')
+
+/-- A run alone that returns, under a change of the stops. -/
+theorem Alone.of_mapHalt_returned {H H' A : Type} (f : H → H') :
+    ∀ (p : Process (RSig M) H A) {record : List (Happened M)} {b : A},
+      Alone M source r (p.mapHalt f) record (.returned b) →
+      Alone M source r p record (.returned b)
+  | .done _, _, _, h => by cases h; exact .done
+  | .halt _, _, _, h => by cases h
+  | .call (.give ..) k, _, _, h => by
+      cases h with | give rest => exact .give (Alone.of_mapHalt_returned f (k ()) rest)
+  | .call (.get ..) _, _, _, h => by cases h
+  | .call (.own ..) k, _, _, h => by
+      cases h with | own from_ rest => exact .own from_ (Alone.of_mapHalt_returned f (k _) rest)
+  | .call (.hear ..) k, _, _, h => by
+      cases h with | hear from_ rest => exact .hear from_ (Alone.of_mapHalt_returned f (k _) rest)
+  | .call (.begin _) k, _, _, h => by
+      cases h with | «begin» rest => exact .begin (Alone.of_mapHalt_returned f (k 0) rest)
+  | .call (.settle _) k, _, _, h => by
+      cases h with | settle rest => exact .settle (Alone.of_mapHalt_returned f (k ()) rest)
+
+end
+
 end Zkc.Core
