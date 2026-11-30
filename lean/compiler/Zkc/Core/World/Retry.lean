@@ -1,7 +1,7 @@
 module
 
 public import Zkc.Core.Projection.AtAttempt
-public import Zkc.Core.World.Runs
+public import Zkc.Core.World.Restricted
 
 @[expose] public section
 
@@ -24,7 +24,7 @@ retry returns the same. It is about one process, and names no channel and no pro
 
 Where nothing begins the attempt again after the first body, the attempt at `k`, its marks of
 stops dropped, is the process at the numbering that gives every beginning the number `k`
-(`Program.attemptAt_eq_atAttempts`). So the attempt that returns is the process that the
+(`Program.firstAttemptAt_eq_atAttempts`). So the attempt that returns is the process that the
 statement at a numbering of `Projection/AtAttempt.lean` is about. The earlier attempts are not
 reached by that step: the theorem asks that they stop inside the body, and the process at a
 numbering does not say where a stop is (an `abort` after the end of the body is not retried).
@@ -356,7 +356,7 @@ theorem Program.retryBody_eq_run (site : Site) (bound k : Nat) {A : Type} {q : P
 /-- **Where the attempt begins once, the process with its attempt at the number `k` is the
 process at the numbering that gives every beginning the number `k`.** So the statements at a
 numbering (`projectionAt`) are about what `Program.retry_returns` asks of the attempts. -/
-theorem Program.attemptAt_eq_atAttempts (site : Site) (bound k : Nat) {A : Type}
+theorem Program.firstAttemptAt_eq_atAttempts (site : Site) (bound k : Nat) {A : Type}
     {p : Program M A} (once : Program.BeginsOnce M site p) :
     (Program.firstAttemptAt M site bound k p).mapHalt Prod.snd =
       Program.atAttempts M site (fun _ => k) p := by
@@ -381,6 +381,31 @@ theorem Program.attemptAt_eq_atAttempts (site : Site) (bound k : Nat) {A : Type}
           simp only [Program.firstAttemptAt, Channel.run, Numbering.onRole, Numbering.occurrence_none,
             Process.mapHalt, Process.bind, Process.map]
           exact congrArg _ (funext fun x => ih x (once x))
+
+
+/-! ## From the protocol at a numbering to the retry -/
+
+/-- **The retry returns what the protocol at a numbering returns.** A role's process whose
+attempt begins once and which, at the constant numbering `k`, is a projection of a protocol; a
+run of that protocol against a source that returns `a` and in which the role gets no message;
+the attempts `0 … k − 1` of the role stopping inside the body with `abort`: then the retry of
+the role's process, alone against the source, returns a result that the projection relates to
+`a`. The earlier attempts are asked on the role's own process, since the protocol at a
+numbering does not say where a stop is. -/
+theorem Proj.retry_returns {r : Role} {A B : Type} {post : A → B → Prop} {p : Protocol M A}
+    {q : Program M B} {site : Site} {bound k : Nat} {source : Source M}
+    (projects : Proj M r post p (Program.atAttempts M site (fun _ => k) q))
+    (once : Program.BeginsOnce M site q) (within : k < bound)
+    {events : List (Event M)} {a : A} (run : GRun M source p events (.returned a))
+    (noGet : ∀ item ∈ Event.partOf r events, item.isGave = true)
+    (aborts : ∀ j, j < k → ∃ record why,
+      Alone M source r (Program.firstAttemptAt M site bound j q) record (.stopped (true, why)) ∧
+        why.isAbort = true) :
+    ∃ b, post a b ∧
+      ∃ record, Alone M source r (Program.retry M site bound q) record (.returned b) := by
+  obtain ⟨b, served, related⟩ := projects.restricted run
+  rw [← Program.firstAttemptAt_eq_atAttempts site bound k once] at served
+  exact ⟨b, related, Program.retry_returns site within q aborts (served.alone noGet)⟩
 
 end
 

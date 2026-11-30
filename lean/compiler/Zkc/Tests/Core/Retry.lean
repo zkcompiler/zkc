@@ -77,7 +77,43 @@ theorem aborting_once : Program.BeginsOnce plainModel attemptSite aborting := by
 theorem aborting_at_numbering (k : Nat) :
     (Program.firstAttemptAt plainModel attemptSite 3 k aborting).mapHalt Prod.snd =
       Program.atAttempts plainModel attemptSite (fun _ => k) aborting :=
-  Program.attemptAt_eq_atAttempts attemptSite 3 k aborting_once
+  Program.firstAttemptAt_eq_atAttempts attemptSite 3 k aborting_once
+
+/-- The protocol of `aborting`, with the marks of its attempt. -/
+def abortingMarked : Marked plainModel Unit :=
+  .call (.begin 0 ⟨[], ⟨2⟩⟩) fun n =>
+  .call (.event (.given (.coin ()) 0 [] ⟨[], ⟨3⟩⟩ [] .nil .nat)) fun _ =>
+  if n < 2 then .halt ([0], .declared .abort ⟨[], ⟨4⟩⟩) else
+  .call (.settle 0 ⟨[], ⟨2⟩⟩) fun _ => .done ()
+
+/-- `aborting` is the owner's process of that protocol, at every number. -/
+theorem aborting_projects :
+    MProj plainModel 0 (fun (_ _ : Unit) => True) abortingMarked aborting :=
+  .begun fun n => .owned fun _ => by
+    by_cases low : n < 2
+    · simp only [low, ite_true]; exact .stopsHere (by decide)
+    · simp only [low, ite_false]; exact .settled (.done trivial)
+
+/-- **From the protocol at a numbering to the retry**: the protocol at the numbering 2 runs
+against the source and returns, the owner gets no message in that run, and its attempts 0 and
+1 abort inside the body; so the owner's retry of three attempts, alone against the source,
+returns what the protocol returned (`Proj.retry_returns`). -/
+theorem aborting_from_protocol :
+    ∃ b : Unit, True ∧ ∃ record,
+      Alone plainModel zeros 0 (Program.retry plainModel attemptSite 3 aborting) record
+        (.returned b) :=
+  Proj.retry_returns (k := 2) (a := ())
+    (events := [.given (.coin ()) 0 [] ⟨[.attempt ⟨2⟩ 2], ⟨3⟩⟩ .nat (0 : Nat)])
+    (MProj.atAttempts attemptSite (fun _ => 2) aborting_projects) aborting_once (by decide)
+    (show GRun plainModel zeros
+      (.call (.given (.coin ()) 0 [] ⟨[.attempt ⟨2⟩ 2], ⟨3⟩⟩ [] .nil .nat) fun _ => .done ()) _ _
+      from .given rfl .done)
+    (fun _ mem => nomatch mem)
+    (fun j below => by
+      have cases : j = 0 ∨ j = 1 := by omega
+      rcases cases with rfl | rfl
+      · exact ⟨_, _, .own (v := (0 : Nat)) rfl .halt, rfl⟩
+      · exact ⟨_, _, .own (v := (0 : Nat)) rfl .halt, rfl⟩)
 
 /-! ### Beside the retry of the deployment stage -/
 

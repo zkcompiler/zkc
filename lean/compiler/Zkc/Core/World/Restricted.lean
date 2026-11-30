@@ -1,5 +1,6 @@
 module
 
+public import Zkc.Core.Process.Paths
 public import Zkc.Core.Projection.Proj
 public import Zkc.Core.World.Runs
 
@@ -31,6 +32,11 @@ variable {V : Vocabulary} {M : Model V}
 inductive Item (M : Model V) where
   | gave (getters : List Role) (at_ : Occurrence) (τ : V.Ty) (x : M.Val τ)
   | got (giver : Role) (at_ : Occurrence) (τ : V.Ty) (x : M.Val τ)
+
+/-- Whether an item is a give. -/
+def Item.isGave : Item M → Bool
+  | .gave .. => true
+  | .got .. => false
 
 /-- A role's part of a run's flows, in order. -/
 def Event.partOf (r : Role) : List (Event M) → List (Item M)
@@ -124,5 +130,96 @@ theorem Proj.restricted {source : Source M} {r : Role} {A B : Type} {post : A �
       intro events a run
       obtain ⟨b, served, hp⟩ := ih run
       exact ⟨b, .settle served, hp⟩
+
+/-! ## Beside the other relations of runs -/
+
+/-- **A role that is given its messages and gets none is a role alone**: its run alone against
+the source returns the same. -/
+theorem Served.alone {source : Source M} {r : Role} {H B : Type} {q : Process (RSig M) H B}
+    {items : List (Item M)} {b : B} (h : Served source q items b)
+    (noGet : ∀ item ∈ items, item.isGave = true) :
+    ∃ record, Alone M source r q record (.returned b) := by
+  induction h with
+  | done => exact ⟨[], .done⟩
+  | give _ ih =>
+      obtain ⟨record, alone⟩ := ih fun item mem => noGet item (List.mem_cons_of_mem _ mem)
+      exact ⟨_, .give alone⟩
+  | get _ _ => exact nomatch noGet _ List.mem_cons_self
+  | own from_ _ ih =>
+      obtain ⟨record, alone⟩ := ih noGet
+      exact ⟨_, .own from_ alone⟩
+  | hear from_ _ ih =>
+      obtain ⟨record, alone⟩ := ih noGet
+      exact ⟨_, .hear from_ alone⟩
+  | «begin» _ ih =>
+      obtain ⟨record, alone⟩ := ih noGet
+      exact ⟨_, .begin alone⟩
+  | settle _ ih =>
+      obtain ⟨record, alone⟩ := ih noGet
+      exact ⟨_, .settle alone⟩
+
+/-- What a step of such a run is answered by: a coin or a request by the source, a beginning
+by `0`; a message that the role gets may be any value. -/
+def Served.Answered (source : Source M) : Process.Step (RSig M) → Prop
+  | ⟨.own _ _ at_ _ _ τ, v⟩ => source at_ τ = some v
+  | ⟨.hear _ _ at_ τ, v⟩ => source at_ τ = some v
+  | ⟨.begin _, n⟩ => n = 0
+  | _ => True
+
+/-- A role's part of a flow at a step: what it gave or got there. -/
+def Item.ofStep : Process.Step (RSig M) → Option (Item M)
+  | ⟨.give _ getters at_ τ x, _⟩ => some (.gave getters at_ τ x)
+  | ⟨.get _ giver at_ τ, x⟩ => some (.got giver at_ τ x)
+  | _ => none
+
+/-- **A run of a role that is given its messages is a returning path of its process** whose
+steps are answered as `Served.Answered` says, and its items are the steps' gives and gets. So
+what is proved of a path, a path under a channel among it (`Channel.run_returned`), is proved
+of such a run. -/
+theorem Served.iff_path {source : Source M} {H B : Type} {q : Process (RSig M) H B}
+    {items : List (Item M)} {b : B} :
+    Served source q items b ↔
+      ∃ steps, Process.Path q steps (.returned b) ∧ (∀ step ∈ steps, Served.Answered source step) ∧
+        steps.filterMap Item.ofStep = items := by
+  constructor
+  · intro h
+    induction h with
+    | done => exact ⟨[], .done, fun _ mem => (List.not_mem_nil mem).elim, rfl⟩
+    | give _ ih =>
+        obtain ⟨steps, path, answered, same⟩ := ih
+        exact ⟨_ :: steps, .step path, List.forall_mem_cons.mpr ⟨trivial, answered⟩,
+          congrArg (List.cons _) same⟩
+    | get _ ih =>
+        obtain ⟨steps, path, answered, same⟩ := ih
+        exact ⟨_ :: steps, .step path, List.forall_mem_cons.mpr ⟨trivial, answered⟩,
+          congrArg (List.cons _) same⟩
+    | own from_ _ ih =>
+        obtain ⟨steps, path, answered, same⟩ := ih
+        exact ⟨_ :: steps, .step path, List.forall_mem_cons.mpr ⟨from_, answered⟩, same⟩
+    | hear from_ _ ih =>
+        obtain ⟨steps, path, answered, same⟩ := ih
+        exact ⟨_ :: steps, .step path, List.forall_mem_cons.mpr ⟨from_, answered⟩, same⟩
+    | «begin» _ ih =>
+        obtain ⟨steps, path, answered, same⟩ := ih
+        exact ⟨⟨_, 0⟩ :: steps, .step path, List.forall_mem_cons.mpr ⟨rfl, answered⟩, same⟩
+    | settle _ ih =>
+        obtain ⟨steps, path, answered, same⟩ := ih
+        exact ⟨_ :: steps, .step path, List.forall_mem_cons.mpr ⟨trivial, answered⟩, same⟩
+  · rintro ⟨steps, path, answered, rfl⟩
+    generalize ended : (PathEnd.returned b : PathEnd (RSig M) H B) = end_ at path
+    induction path with
+    | done => cases ended; exact .done
+    | halt => cases ended
+    | asks => cases ended
+    | @step op k reply rest _ _ ih =>
+        have tail := ih (fun step mem => answered step (List.mem_cons_of_mem _ mem)) ended
+        have here := answered ⟨op, reply⟩ List.mem_cons_self
+        cases op with
+        | give => exact .give tail
+        | get => exact .get tail
+        | own => exact .own here tail
+        | hear => exact .hear here tail
+        | «begin» => cases here; exact .begin tail
+        | settle => exact .settle tail
 
 end Zkc.Core

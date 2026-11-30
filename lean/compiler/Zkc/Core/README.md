@@ -99,7 +99,7 @@ Proved, with no axiom beyond `propext` and `Quot.sound` (the audit checks every 
   stops inside the body with `abort` and with it at `k` returns, with `k` below the bound, the
   retry returns the same (`Program.retry_returns`). Where nothing begins the attempt again
   after its first body, the process with its attempt at `k`, its marks of stops dropped, is the
-  process at the constant numbering `k` (`Program.attemptAt_eq_atAttempts`): this carries the
+  process at the constant numbering `k` (`Program.firstAttemptAt_eq_atAttempts`): this carries the
   attempt that returns to the statements at a numbering, and not the earlier attempts, since
   the process at a numbering does not say whether a stop is inside the body. Not proved: that
   step for an attempt that begins again after its end (an attempt in a loop, which the
