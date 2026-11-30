@@ -122,8 +122,9 @@ Proved, with no axiom beyond `propext` and `Quot.sound` (the audit checks every 
   once and which at the constant numbering `k` is a projection of a protocol, a run of that
   protocol that returns and in which the role gets no message, and the role's earlier attempts
   aborting inside the body give that the role's retry returns a result that the projection
-  relates to the protocol's (`Proj.retry_returns`). The deployment stage still uses the retry
-  inside a handler's run; for the handler that asks everything below that run is the retry as a
+  relates to the protocol's (`Proj.retry_returns`). A prover under its lines is retried by
+  `Program.retry` (`Lines.proves`), and no theorem about a deployment uses these statements
+  yet. The layers of `deploy` still use the retry inside a handler's run; for the handler that asks everything below that run is the retry as a
   function, for every process, and the theorem is stated for that handler only
   (`Program.retry_eq_handler`, `World/RetryAgrees.lean`). Not proved: anything of a handler with a state of its own, whose
   `again` computes the state of the next attempt. A line above the retry starts each attempt

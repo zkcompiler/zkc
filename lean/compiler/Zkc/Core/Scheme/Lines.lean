@@ -25,8 +25,10 @@ members compute, and a role of the scheme under its lines is a composition:
 
 with no transcript for an authored scheme, and the retry where the scheme declares one. The
 retry is the function `Program.retry` around the prover under the two lines, so each attempt
-begins with the transcript and with what is written as they were at its beginning, and an
-attempt that fails leaves nothing in either.
+begins with the transcript and with what is written as they were at its beginning: the body
+that is run again is the process after the attempt's beginning, which holds both. That an
+attempt that fails leaves nothing in either is by this form and one row of the tests
+(`lines_retried`); no theorem states it.
 
 The transport is one of two (`Lines.transport`). A layout that is read as it comes
 (`Lines.streaming`) writes every message and reads it back at the place reached; at the end
@@ -367,8 +369,7 @@ def retried {A : Type} (p : Program M A) : Program M A :=
 
 /-- **The prover of a scheme under its lines**: its meaning under the transcript, when the
 construction is derived, under the transport, with the declared attempt retried around the
-two, so that an attempt that fails leaves nothing in either. It returns its results and the
-proof. -/
+two. It returns its results and the proof. -/
 def proves (ins : HList (RV M L.prover) L.entry.ins) :
     Program M (HList (RV M L.prover) L.entry.outs × List (M.Val L.unitTy)) :=
   let role := roleMeaning M L.admitted.program L.callee L.prover [] ins
