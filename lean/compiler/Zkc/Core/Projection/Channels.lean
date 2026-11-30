@@ -282,8 +282,9 @@ The law of a pair of channels is a law for one role and does not ask this. A lin
 naming no role, or a role that is not one of the protocol's, meets the law for every role,
 whatever the roles' lines do: the relation asks nothing of a role that a stop does not name
 (`MProj.stopsElsewhere`). So a statement about a deployment asks this of each line of its
-protocol beside the laws; then every stop of the protocol under its lines names a role of the
-protocol, and that role's law makes its own line stop there. -/
+protocol beside the laws. Then a protocol whose own stops name a role of the protocol stops
+only so under its lines (`Channel.Blames.run`), and a role that a stop names, related to it by
+the relation with marks, stops with it (`MProj.stops_named`). -/
 def Channel.Blames {σ : Type} (roles : List Role)
     (G : Channel (MarkedSig M) (MarkedSig M) (List Role × Stop) σ) : Prop :=
   ∀ op s, (G.clause op s).Each (fun _ _ => True) (fun _ => True) (fun _ => True) (Blame roles)

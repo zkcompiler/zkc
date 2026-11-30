@@ -20,8 +20,8 @@ on both roles (`count_owner`, `count_other`). Two attempts of one owner, one ins
 each at its own numbering, by the composition of two numberings (`nested_at`,
 `nested_projects`). A property at each effect kept under a channel (`flows_under_count`), and
 at each event of the protocol at a numbering (`flows_at_numbering`). A line of the protocol that
-stops naming no role meets the law for every role and is refused by `Channel.Blames`, which
-the numberings meet (`nobody_projects`, `nobody_refused`, `nested_blames`). The handler that
+stops naming no role meets the law for every role and is refused by `Channel.Blames`
+(`nobody_projects`, `nobody_refused`). The handler that
 asks everything below, as a channel (`none_as_channel`).
 -/
 
@@ -474,17 +474,6 @@ theorem nobody_projects (me : Role) (R : Channel (RSig plainModel) (RSig plainMo
 /-- **Asking that a protocol's line blame a role refuses it** (`Channel.Blames`). -/
 theorem nobody_refused (roles : List Role) : ¬ stopsNamingNobody.Blames roles :=
   fun blames => (blames (.settle 0 ⟨[], ⟨1⟩⟩) ()).1 rfl
-
-/-- The two numberings of the nested attempts blame a role, each and composed, so `nested`,
-which never stops, stops naming a role of the two under them. -/
-theorem nested_blames :
-    (((Numbering.onProtocol plainModel ⟨[], ⟨2⟩⟩ 0 fun _ => 1).over
-        (Numbering.onProtocol plainModel ⟨[], ⟨1⟩⟩ 0 fun _ => 0)).run nested
-          (Option.none, Option.none)).Each
-      (fun _ _ => True) (fun _ => True) (fun _ => True) (Blame [0, 1]) :=
-  ((Numbering.blames ⟨[], ⟨2⟩⟩ 0 _ [0, 1]).over (Numbering.blames ⟨[], ⟨1⟩⟩ 0 _ [0, 1])).run
-    nested _ ⟨trivial, fun _ _ => ⟨trivial, fun _ _ => ⟨trivial, fun _ _ => ⟨trivial, fun _ _ =>
-      ⟨trivial, fun _ _ => ⟨trivial, fun _ _ => trivial⟩⟩⟩⟩⟩⟩
 
 /-! ## A handler that asks everything below, as a channel -/
 

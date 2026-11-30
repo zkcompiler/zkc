@@ -13,7 +13,8 @@ body with `abort` and the attempt at 2 returns, so by `Program.retry_returns` th
 attempts returns (`aborting_retried`); the attempt begins once, so the attempt at a number is
 the process at the constant numbering (`aborting_at_numbering`). From the protocol of that
 process at the numbering 2, run against the source, to the owner's retry
-(`aborting_from_protocol`). Beside the retry inside the
+(`aborting_from_protocol`); that protocol stops naming its owner, also under numberings, and
+the owner stops with it (`aborting_blames`, `aborting_owner_stops`). Beside the retry inside the
 handler's run of the deployment stage, the retry as a function does the same effects at the
 same occurrences and ends with the same stop: on this process at three bounds, on the process
 of `AttemptMarks.lean` that begins the attempt twice, on one that aborts after the end of its
@@ -120,6 +121,28 @@ theorem aborting_from_protocol :
       rcases cases with rfl | rfl
       · exact ⟨_, _, .own (v := (0 : Nat)) rfl .halt, rfl⟩
       · exact ⟨_, _, .own (v := (0 : Nat)) rfl .halt, rfl⟩)
+
+/-- **Whom the protocol blames under its numberings.** `abortingMarked` stops naming its
+owner; under two numberings composed, which blame a role, it still stops only naming a role of
+the protocol (`Channel.Blames.over`, `Channel.Blames.run`). -/
+theorem aborting_blames :
+    (((Numbering.onProtocol plainModel attemptSite 0 fun _ => 0).over
+        (Numbering.onProtocol plainModel ⟨[], ⟨7⟩⟩ 0 fun _ => 0)).run abortingMarked
+          (Option.none, Option.none)).Each
+      (fun _ _ => True) (fun _ => True) (fun _ => True) (Blame [0, 1]) :=
+  ((Numbering.blames attemptSite 0 _ [0, 1]).over (Numbering.blames ⟨[], ⟨7⟩⟩ 0 _ [0, 1])).run
+    abortingMarked _ ⟨trivial, fun n _ => ⟨trivial, fun _ _ => by
+      by_cases low : n < 2
+      · simp only [low, ite_true]; exact ⟨by decide, by decide⟩
+      · simp only [low, ite_false]; exact ⟨trivial, fun _ _ => trivial⟩⟩⟩
+
+/-- **The owner, which that stop names, stops with it**, whatever its process was related as
+(`MProj.stops_named`). -/
+theorem aborting_owner_stops {q : Program plainModel Unit}
+    (h : MProj plainModel 0 (fun (_ _ : Unit) => True)
+      (.halt ([0], .declared .abort ⟨[], ⟨4⟩⟩)) q) :
+    q = .halt (.declared .abort ⟨[], ⟨4⟩⟩) :=
+  MProj.stops_named plainModel h (by decide)
 
 /-! ### Beside the retry of the deployment stage -/
 

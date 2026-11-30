@@ -66,6 +66,14 @@ inductive MProj (r : Role) {A B : Type} (post : A → B → Prop) :
   | settledElsewhere {owner at_} {k : Unit → Marked M A} {q} :
       owner ≠ r → MProj r post (k ()) q → MProj r post (.call (.settle owner at_) k) q
 
+/-- **A role that a stop of the protocol names stops with it.** -/
+theorem MProj.stops_named {r : Role} {A B : Type} {post : A → B → Prop} {who : List Role}
+    {why : Stop} {q : Program M B} (h : MProj M r post (.halt (who, why) : Marked M A) q)
+    (named : r ∈ who) : q = .halt why := by
+  cases h with
+  | stopsHere _ => rfl
+  | stopsElsewhere other => exact absurd named other
+
 /-- **Resolved as the protocol as written does, the relation with marks is `Proj`.** -/
 theorem MProj.plain {r : Role} {A B : Type} {post : A → B → Prop} {p : Marked M A}
     {q : Program M B} (h : MProj M r post p q) : Proj M r post (Marked.plain M p) q := by

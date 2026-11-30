@@ -84,7 +84,9 @@ Proved, with no axiom beyond `propext` and `Quot.sound` (the audit checks every 
   that is not the protocol's, meets it for every role whatever the roles' lines do. That a
   line blames a role of the protocol at each of its stops is a condition of its own, kept under
   a run and under composition (`Channel.Blames`, `Channel.Blames.run`, `Channel.Blames.over`),
-  which a statement about a deployment asks beside the laws. No line of a deployment is built
+  which a statement about a deployment asks beside the laws; a role that a stop names, related
+  to it by the relation with marks, stops with it (`MProj.stops_named`). Not proved: that the
+  marked process of a typed protocol stops only naming a role of the protocol. No line of a deployment is built
   on it yet;
 - the protocol and a role at numbered attempts (`Projection/AtAttempt.lean`): a numbering of
   the attempts of an owner at a site, one number for each occurrence at which the attempt
