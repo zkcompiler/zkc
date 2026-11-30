@@ -4,6 +4,7 @@ public import Zkc.Core.Scheme.Deploy.Compile
 public import Zkc.Core.Scheme.Line.Transcript
 public import Zkc.Core.Scheme.Line.Transport
 public import Zkc.Core.Projection.Theorem
+public import Zkc.Core.World.Retry
 
 @[expose] public section
 
@@ -18,20 +19,36 @@ member for a law is found. From it, at a model, the transcript (`Lines.Derived.t
 and the transport (`Lines.transport`) are the functions that the suite's and the layout's
 members compute, and a role of the scheme under its lines is a composition:
 
-    prover   = writer ( transcript ( the prover's meaning ))        (`Lines.proves`)
-    verifier = reader ( transcript ( the verifier's meaning )),      (`Lines.verifies`)
-               then nothing of the proof is left
+    prover   = retry ( writer ( transcript ( the prover's meaning )))   (`Lines.proves`)
+    verifier = the proof opened; reader ( transcript ( the verifier's meaning ));
+               the transport's end                                      (`Lines.verifies`)
 
-with no transcript for an authored scheme. The clauses are written to apply a member of the
-suite or of the layout to values, under a label that is a literal of the site, and beside that
-to use only the concatenation and the length of a sequence and the equality of two numbers:
-this is how they are written, for a later rewriting of a role under its lines as a term, and
-no statement says it.
+with no transcript for an authored scheme, and the retry where the scheme declares one. The
+retry is the function `Program.retry` around the prover under the two lines, so each attempt
+begins with the transcript and with what is written as they were at its beginning: the body
+that is run again is the process after the attempt's beginning, which holds both. That an
+attempt that fails leaves nothing in either is by this form and one row of the tests
+(`lines_retried`); no theorem states it.
+
+The transport is one of two (`Lines.transport`). A layout that is read as it comes
+(`Lines.streaming`) writes every message and reads it back at the place reached; at the end
+nothing is left. A layout that recovers a message (`Lines.compact`) does not write that
+message; the verifier reads the whole proof first, in the order of the entry's events
+(`Lines.wire`), and a message is then the value read for its site, or the value that the
+layout's definition computes from the statement and what was read.
+
+A clause applies a member of the suite or of the layout, or the definition that recovers a
+message, to values, under a label that is a literal of the site. Beside that it decides by the
+site alone whether a message is absorbed, carried or recovered, finds a member by the type of
+the value, and reads from the occurrence whether a line added the event; and it uses the
+concatenation and the length of a sequence and the equality of two numbers. So what a clause
+does at a site with a type is fixed before the run, which is what a later rewriting of a role
+under its lines as a term needs; no statement says it.
 
 The deployment's layers (`deploy`) are beside this until they are removed: a declaration has
 lines only if it deploys, since every check is that function's, and the tests compare the two
-on every fixture, proof bytes and verdicts. A layout that recovers a message, a retry and
-derived samples have no line yet and are refused here.
+on every fixture, proof bytes and verdicts. Derived samples have no line yet and are refused
+here.
 
 Each of the two roles of a derived scheme under its transcript is a projection, with marks, of
 the protocol under the transcript, on parts of one input (`Lines.Derived.prover_projects`,
@@ -94,8 +111,7 @@ def Lines.transports : Key := ⟨2⟩
 open LayerBuild in
 /-- **The lines of a declaration**: none for an interactive scheme, whose roles run as they
 are. Every check is the deployment's (`deploy`), so a declaration has lines only if it deploys;
-a layout that recovers a message, a retry and derived samples are refused here until their
-lines exist. -/
+derived samples are refused here until their line exists. -/
 def Declaration.lines (enc : VocabEncoder V) (a : Admitted V) (declaration : Declaration) :
     Except (List (ProgramRefusal V)) (Option (Lines V)) := do
   let _ ← deploy enc a declaration
@@ -103,13 +119,11 @@ def Declaration.lines (enc : VocabEncoder V) (a : Admitted V) (declaration : Dec
   | none => .error (deployErr declaration.key .callee)
   | some ⟨entry, callee⟩ =>
       if declaration.interactive then .ok none
-      else if declaration.retry.isSome || declaration.samples.isSome then
-        .error (deployErr declaration.key .attempt)
+      else if declaration.samples.isSome then .error (deployErr declaration.key .attempt)
       else
         match proverAndVerifier entry declaration, declaration.layout with
         | some (prover, verifier), some layout =>
             if same : prover = verifier then .error (deployErr declaration.key .protocol)
-            else if !layout.recover.isEmpty then .error (deployErr declaration.key .protocol)
             else
               match findLayoutUnit a layout.module with
               | none => .error (deployErr declaration.key .linear)
@@ -205,65 +219,195 @@ where
         let next ← d.absorbUnder M L s (stmtLabel i) (stmtLabel_bytes i) τ x
         go next (i + 1) rest
 
-/-- **The transport of a scheme, at a model**: the proof is a sequence of the layout's units; a
-value is written by the layout's member for its type, after what is written; a value is read
-by the member for its type at the place reached, which moves on. -/
-def transport : Transport M (List (M.Val L.unitTy)) (List (M.Val L.unitTy) × Nat) where
-  carries site := decide (site ∈ L.layout.carry)
-  write w τ x :=
-    match findLayoutWrite L.admitted L.layout.module L.unitTy τ with
-    | none => .error .undefined
-    | some write => do
-        let .cons units .nil ← Local.result (write.eval M (L.fnTable M) (.cons x .nil))
-        .ok (w ++ (units : List (M.Val L.unitTy)))
-  read r τ :=
-    match findLayoutRead L.admitted L.layout.module L.unitTy τ with
-    | none => .error .undefined
-    | some read => do
-        let .cons x (.cons place .nil) ← Local.result (read.eval M (L.fnTable M)
-          (.cons (r.1 : List (M.Val L.unitTy)) (.cons (r.2 : Nat) .nil)))
-        .ok (x, (r.1, place))
-  equal τ x y :=
-    match findLayoutEqual L.admitted L.layout.module τ with
-    | none => .error .undefined
-    | some equal => do
-        let .cons same .nil ← Local.result (equal.eval M (L.fnTable M) (.cons x (.cons y .nil)))
-        .ok same
+/-- What the verifier has of a proof: its units, the place reached in them, and the values
+that were read ahead, each with the site and the type that it was read for. -/
+structure Reading where
+  cells : List (M.Val L.unitTy)
+  place : Nat
+  ahead : List (Site × ((τ : V.Ty) × M.Val τ))
+
+/-- The units of a value, by the layout's member for its type, after what is written. -/
+def written (w : List (M.Val L.unitTy)) (τ : V.Ty) (x : M.Val τ) :
+    Except Stop (List (M.Val L.unitTy)) :=
+  match findLayoutWrite L.admitted L.layout.module L.unitTy τ with
+  | none => .error .undefined
+  | some write => do
+      let .cons units .nil ← Local.result (write.eval M (L.fnTable M) (.cons x .nil))
+      .ok (w ++ (units : List (M.Val L.unitTy)))
+
+/-- A value read at the place reached, by the layout's member for its type; the place moves
+on. -/
+def readNext (r : L.Reading M) (τ : V.Ty) : Except Stop (M.Val τ × L.Reading M) :=
+  match findLayoutRead L.admitted L.layout.module L.unitTy τ with
+  | none => .error .undefined
+  | some read => do
+      let .cons x (.cons place .nil) ← Local.result (read.eval M (L.fnTable M)
+        (.cons (r.cells : List (M.Val L.unitTy)) (.cons (r.place : Nat) .nil)))
+      .ok (x, { r with place := place })
+
+/-- A told coin against a carried one, by the layout's member for the type: a difference is a
+rejection at the told occurrence under the transport's key. -/
+def compared (at_ : Occurrence) (τ : V.Ty) (told carried : M.Val τ) : Except Stop Unit :=
+  match findLayoutEqual L.admitted L.layout.module τ with
+  | none => .error .undefined
+  | some equal => do
+      let .cons same .nil ← Local.result (equal.eval M (L.fnTable M)
+        (.cons told (.cons carried .nil)))
+      if (same : Bool) = true then .ok ()
+      else .error (.declared .reject (at_.under (.line Lines.transports)))
+
+/-- Nothing of the proof is left, or a rejection at the transport's key. -/
+def readOut (r : L.Reading M) : Except Stop Unit :=
+  if r.place = r.cells.length then .ok ()
+  else .error (.declared .reject ⟨[.line Lines.transports], ⟨0⟩⟩)
+
+/-- **The transport of a layout that is read as it comes**: every message is written and read
+back at the place reached; a told coin is written, and compared with the one read, where the
+layout carries its site; at the end nothing is left. -/
+def streaming : Transport M (List (M.Val L.unitTy)) (L.Reading M) where
+  write w _ τ x := L.written M w τ x
+  tell w at_ τ x := if at_.site ∈ L.layout.carry then L.written M w τ x else .ok w
+  opened proof := .ok ⟨proof, 0, []⟩
+  read r _ τ := L.readNext M r τ
+  told r at_ τ x :=
+    if at_.site ∈ L.layout.carry then do
+      let out ← L.readNext M r τ
+      L.compared M at_ τ x out.1
+      .ok out.2
+    else .ok r
+  closed r := L.readOut M r
+
+/-- What a proof holds when the layout recovers a message, in the order of the entry's events:
+each message of the prover to the verifier that is not recovered, and each coin of the
+verifier that the prover hears at a site that the layout carries, by its site and its type. -/
+def wire : List (Site × V.Ty) :=
+  (L.entry.shape.events [] id).filterMap fun e =>
+    match e.cls with
+    | .flow _ giver getters =>
+        if giver = L.prover ∧ L.verifier ∈ getters ∧ (L.layout.recover.lookup e.site).isNone then
+          some (e.site, e.τ)
+        else none
+    | .given (.coin _) owner hearers =>
+        if owner = L.verifier ∧ L.prover ∈ hearers ∧ e.site ∈ L.layout.carry then
+          some (e.site, e.τ)
+        else none
+    | _ => none
+
+/-- The proof read whole: each value that it holds, in order. -/
+def readAhead (r : L.Reading M) : List (Site × V.Ty) → Except Stop (L.Reading M)
+  | [] => .ok r
+  | (site, τ) :: rest => do
+      let out ← L.readNext M r τ
+      readAhead { out.2 with ahead := out.2.ahead ++ [(site, ⟨τ, out.1⟩)] } rest
+
+/-- A value read ahead for a site and a type. -/
+def aheadAt (site : Site) (τ : V.Ty) : List (Site × ((τ : V.Ty) × M.Val τ)) → Option (M.Val τ)
+  | [] => none
+  | (s, ⟨σ, x⟩) :: rest =>
+      if same : s = site ∧ σ = τ then some (same.2 ▸ x) else aheadAt site τ rest
+
+/-- Values as the operands of a function, each at its type. -/
+def operands : (values : List ((τ : V.Ty) × M.Val τ)) → HList M.Val (values.map (·.1))
+  | [] => .nil
+  | ⟨_, x⟩ :: rest => .cons x (operands rest)
+
+/-- A message recovered by a definition of the program, from the statement and the values of
+the proof, in order. -/
+def recovered (key : Key) (statement : List ((τ : V.Ty) × M.Val τ)) (r : L.Reading M)
+    (τ : V.Ty) : Except Stop (M.Val τ) :=
+  let values := statement ++ r.ahead.map (·.2)
+  match findSafeFnRef L.admitted key (values.map (·.1)) [τ] with
+  | none => .error .undefined
+  | some recover => do
+      let .cons x .nil ← Local.result (recover.eval M (L.fnTable M) (operands M values))
+      .ok x
+
+/-- **The transport of a layout that recovers a message.** The prover writes every message
+that is not recovered, and a told coin where the layout carries its site. The verifier reads
+the whole proof first and refuses one with units left; then a message is the value read for
+its site, or is recovered from the statement and what was read; and a told coin at a carried
+site is compared with the value read for it. -/
+def compact (statement : List ((τ : V.Ty) × M.Val τ)) :
+    Transport M (List (M.Val L.unitTy)) (L.Reading M) where
+  write w at_ τ x :=
+    if (L.layout.recover.lookup at_.site).isSome then .ok w else L.written M w τ x
+  tell w at_ τ x := if at_.site ∈ L.layout.carry then L.written M w τ x else .ok w
+  opened proof := do
+    let r ← L.readAhead M ⟨proof, 0, []⟩ (L.wire)
+    L.readOut M r
+    .ok r
+  read r at_ τ :=
+    match L.layout.recover.lookup at_.site with
+    | some key => do
+        let x ← L.recovered M key statement r τ
+        .ok (x, r)
+    | none =>
+        match aheadAt M at_.site τ r.ahead with
+        | some x => .ok (x, r)
+        | none => .error .undefined
+  told r at_ τ x :=
+    if at_.site ∈ L.layout.carry then
+      match aheadAt M at_.site τ r.ahead with
+      | some carried => do
+          L.compared M at_ τ x carried
+          .ok r
+      | none => .error .undefined
+    else .ok r
+  closed _ := .ok ()
+
+/-- **The transport of a scheme, at a model**: read as it comes, or whole where the layout
+recovers a message. The statement is what a recovery reads. -/
+def transport (statement : List ((τ : V.Ty) × M.Val τ)) :
+    Transport M (List (M.Val L.unitTy)) (L.Reading M) :=
+  if L.layout.recover.isEmpty then L.streaming M else L.compact M statement
+
+/-- A role's process with the declared attempt retried, when the scheme declares a retry. -/
+def retried {A : Type} (p : Program M A) : Program M A :=
+  match L.declaration.retry with
+  | none => p
+  | some (bound, site) => Program.retry M site bound p
 
 /-- **The prover of a scheme under its lines**: its meaning under the transcript, when the
-construction is derived, under the transport. It returns its results and the proof. -/
+construction is derived, under the transport, with the declared attempt retried around the
+two. It returns its results and the proof. -/
 def proves (ins : HList (RV M L.prover) L.entry.ins) :
     Program M (HList (RV M L.prover) L.entry.outs × List (M.Val L.unitTy)) :=
   let role := roleMeaning M L.admitted.program L.callee L.prover [] ins
-  let writer := (L.transport M).writer L.verifier Lines.tellsProver
+  let statement := statementValues M L.prover L.prover L.verifier ins
+  let writer := (L.transport M statement).writer L.verifier Lines.tellsProver
   match L.derived with
-  | none => writer.run role []
+  | none => L.retried M (writer.run role [])
   | some d =>
-      match d.first M L (statementValues M L.prover L.prover L.verifier ins) with
+      match d.first M L statement with
       | .error why => .halt why
       | .ok first =>
-          ((((d.transcript M L).onProver L.verifier Lines.tellsProver).over writer).run role
-            (first, [])).map fun out => (out.1, out.2.2)
+          (L.retried M ((((d.transcript M L).onProver L.verifier Lines.tellsProver).over
+            writer).run role (first, []))).map fun out => (out.1, out.2.2)
 
-/-- **The verifier of a scheme under its lines**, from a proof: its meaning under the
-transcript, when the construction is derived, under the transport; then nothing of the proof is
-left, or it rejects. -/
+/-- **The verifier of a scheme under its lines**, from a proof: the proof opened by the
+transport; its meaning under the transcript, when the construction is derived, under the
+transport; then the transport's end. -/
 def verifies (ins : HList (RV M L.verifier) L.entry.ins) (proof : List (M.Val L.unitTy)) :
     Program M (HList (RV M L.verifier) L.entry.outs) :=
   let role := roleMeaning M L.admitted.program L.callee L.verifier [] ins
-  let reader := (L.transport M).reader L.prover Lines.tellsVerifier Lines.transports
-  let finished := fun (out : HList (RV M L.verifier) L.entry.outs)
-      (left : List (M.Val L.unitTy) × Nat) =>
-    if left.2 = left.1.length then (.done out : Program M _)
-    else .halt (.declared .reject ⟨[.line Lines.transports], ⟨0⟩⟩)
-  match L.derived with
-  | none => (reader.run role (proof, 0)).bind fun out => finished out.1 out.2
-  | some d =>
-      match d.first M L (statementValues M L.verifier L.prover L.verifier ins) with
-      | .error why => .halt why
-      | .ok first =>
-          ((((d.transcript M L).onVerifier L.prover Lines.tellsVerifier).over reader).run role
-            (first, (proof, 0))).bind fun out => finished out.1 out.2.2
+  let statement := statementValues M L.verifier L.prover L.verifier ins
+  let transport := L.transport M statement
+  let reader := transport.reader L.prover Lines.tellsVerifier
+  let ended := fun (out : HList (RV M L.verifier) L.entry.outs) (left : L.Reading M) =>
+    match transport.closed left with
+    | .ok _ => (.done out : Program M _)
+    | .error why => .halt why
+  match transport.opened proof with
+  | .error why => .halt why
+  | .ok opened =>
+      match L.derived with
+      | none => (reader.run role opened).bind fun out => ended out.1 out.2
+      | some d =>
+          match d.first M L statement with
+          | .error why => .halt why
+          | .ok first =>
+              ((((d.transcript M L).onVerifier L.prover Lines.tellsVerifier).over reader).run
+                role (first, opened)).bind fun out => ended out.1 out.2.2
 
 end Lines
 

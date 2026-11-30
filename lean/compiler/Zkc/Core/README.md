@@ -122,8 +122,9 @@ Proved, with no axiom beyond `propext` and `Quot.sound` (the audit checks every 
   once and which at the constant numbering `k` is a projection of a protocol, a run of that
   protocol that returns and in which the role gets no message, and the role's earlier attempts
   aborting inside the body give that the role's retry returns a result that the projection
-  relates to the protocol's (`Proj.retry_returns`). The deployment stage still uses the retry
-  inside a handler's run; for the handler that asks everything below that run is the retry as a
+  relates to the protocol's (`Proj.retry_returns`). A prover under its lines is retried by
+  `Program.retry` (`Lines.proves`), and no theorem about a deployment uses these statements
+  yet. The layers of `deploy` still use the retry inside a handler's run; for the handler that asks everything below that run is the retry as a
   function, for every process, and the theorem is stated for that handler only
   (`Program.retry_eq_handler`, `World/RetryAgrees.lean`). Not proved: anything of a handler with a state of its own, whose
   `again` computes the state of the next attempt. A line above the retry starts each attempt
@@ -153,23 +154,26 @@ Proved, with no axiom beyond `propext` and `Quot.sound` (the audit checks every 
   and absorption with the session's bytes, the layout and its unit); the members that depend on
   a type are found by the type, by the functions that the deployment's check uses. At a model
   the record gives the transcript and the transport as functions, and a role under its lines
-  is its meaning under the transcript's channel under the transport's (`Lines.proves`,
-  `Lines.verifies`). The transcript (`Transcript`: what is absorbed, how, and how a coin is
+  is its meaning under the transcript's channel under the transport's, and for the prover the
+  retry of the declared attempt around the two (`Lines.proves`, `Lines.verifies`). The transcript (`Transcript`: what is absorbed, how, and how a coin is
   derived) is a pair of channels for any such functions, with the law at one effect for each
   of the two roles and stops that name both (`Transcript.projects_prover`,
   `Transcript.projects_verifier`, `Transcript.blames`): a message of the prover to the verifier
   is given and then absorbed, and a coin of the verifier that the prover hears is derived,
   with no event of the coin, and told by each role to nobody at the coin's occurrence under
-  the role's key of the line (`Frame.line`). The transport (`Transport.writer`,
-  `Transport.reader`) writes a message into the proof and reads it back, and writes or
-  compares a told coin where the layout carries its site; it reads a coin as told by its
+  the role's key of the line (`Frame.line`). The transport's two channels (`Transport.writer`,
+  `Transport.reader`) hand a message and a told coin to a `Transport`, of which a scheme has
+  one of two: read as it comes (`Lines.streaming`), or read whole where the layout recovers a
+  message, which is then computed from the statement and what was read (`Lines.compact`). A
+  told coin is written, and compared, where the layout carries its site; a channel reads a
+  coin as told by its
   occurrence (`Occurrence.addedBy`), which no occurrence of a program has
   (`Occurrence.addedBy_ofProgram`). For every typed program each of the two roles under its
   transcript is a projection, with marks, of the protocol under the transcript, and the two
   begin with one transcript (`Lines.Derived.prover_projects`, `verifier_projects`,
   `first_same`). The layers of `deploy` stay beside the lines until they are removed, and the
-  tests compare the two on thirteen fixtures, proof bytes and verdicts. No line yet, and
-  refused: a layout that recovers a message, a retry, derived samples. Not proved: any
+  tests compare the two on fifteen fixtures, proof bytes and verdicts. No line yet, and
+  refused: derived samples. Not proved: any
   statement about a run under the transport; that the transport is no pair of channels is by
   its form (the verifier's cells are no function of the protocol's state), not a theorem;
 - a returning send preserves its sender's local payload. A receiving role gets its own
