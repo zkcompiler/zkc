@@ -4,7 +4,8 @@ module
 @[expose] public section
 
 /-!
-Identity: keys, roles, labels, occurrences, sites, places, reasons.
+Identity: keys, roles, labels, occurrences, sites, slots, places, the tags of a scheme's lines,
+reasons.
 
 A key identifies a definition, an event or a block; a number is a position and nothing else.
 An occurrence is where an event happened in a run: the path of applications, iterations and
@@ -133,8 +134,8 @@ theorem Frame.applications_append : ∀ (first second : List Frame),
 /-- The site of an occurrence: of the event of the program that it is, or that it was added at.
 The frame of an attempt is dropped because a coin under it is still the program's coin, asked
 again. The frame of a line is dropped too, so what a line adds has the site of the event that it
-was added at (`Occurrence.site_under`); a table of a scheme that has to tell them apart is by
-slot. -/
+was added at (`Occurrence.site_under`); what tells the two apart is the slot
+(`Occurrence.slot`). -/
 def Occurrence.site (at_ : Occurrence) : Site := ⟨Frame.applications at_.path, at_.key⟩
 
 /-- The occurrence under a frame that a deployment puts in front of its path: the attempt of a
@@ -208,9 +209,10 @@ def Frame.lines : List Frame → List Key
 
 /-- A slot of a deployed scheme: the static name of an event below the lines of the scheme. The
 keys of the lines that added it, the outermost first, and the site of the event of the program
-that it was added at; no key for an event of the program itself. The tables of a scheme (what is
-public, what a layout carries or recovers, what a line selects) are by slot: a site of the
-program is the slot with no key (`Slot.ofSite`), and what a line adds is at another slot. -/
+that it was added at; no key for an event of the program itself. A site of the program is the
+slot with no key (`Slot.ofSite`), and what a line adds is at another slot
+(`Occurrence.slot_under_line_ne`), so a table keyed by the slot tells the two apart where one
+keyed by the site does not. No table of this package is keyed by it yet. -/
 structure Slot where
   lines : List Key
   site : Site

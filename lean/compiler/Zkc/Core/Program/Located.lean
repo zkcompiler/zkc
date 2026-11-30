@@ -9,6 +9,7 @@ Located types and role maps.
 
 A located type is a type and the roles that hold a value of it. The role map of an
 application is a bijection of role numbers that sends the callee's roles to the caller's.
+`held` is the types of the inputs that a role holds, in order.
 -/
 
 namespace Zkc.Core

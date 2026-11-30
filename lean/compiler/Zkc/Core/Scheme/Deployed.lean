@@ -8,7 +8,8 @@ public import Zkc.Core.World.Stack
 
 /-!
 A deployed scheme and the run of a role under its handlers, with what deployment decides
-about scopes and keys.
+about scopes and keys. The scopes of a shape that it reads (the sites of attempts, the guards
+with the reason `abort` outside them) are `Scheme/Scopes.lean`.
 -/
 
 namespace Zkc.Core

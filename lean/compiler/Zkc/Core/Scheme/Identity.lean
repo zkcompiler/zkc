@@ -8,11 +8,15 @@ public import Zkc.Core.Program.EraseProgram
 @[expose] public section
 
 /-!
-Canonical byte encoding of declarations and reachable erased definitions, yielding a
-deterministic deployment identity (`schemeIdentity`, `deployedIdentity`) that:
-1. emits strictly canonical bytes (`< 256`, `deployedIdentity_bytes`);
-2. reads only the declaration and the erased definitions in `Deployed.closure`, ignoring
-   annotations, associations, and unreachable definitions (`deployedIdentity_reads`).
+Canonical byte encoding of declarations and reachable erased definitions, yielding the
+identity of a scheme over an admitted program (`schemeIdentity`), which:
+1. is strictly canonical bytes (`< 256`, `schemeIdentity_bytes`);
+2. is a function of the declaration and of the erased definitions that the declaration
+   reaches, and under an injective encoder of the vocabulary's keys is injective in them
+   (`schemeIdentity_injective`).
+The labels of a statement's input, of a message and of a draw, and the bytes of the place of
+an occurrence, are encoded here too. The identity of a deployed scheme, with what it reads, is
+`Scheme/DeployedIdentity.lean`.
 -/
 
 namespace Zkc.Core
