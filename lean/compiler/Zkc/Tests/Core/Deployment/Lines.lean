@@ -70,10 +70,13 @@ def layeredVerify (source : Source M) (d : Deployed V) (statement : Nat) (proof 
       (verify execute d M 1 (hideAll M 1 ins) taken source limit).isSome
   | _, _ => false
 
-/-- **One row.** The lines exist; the two proofs are the same bytes; the verifier under its
-lines accepts the proof; on the proof with a unit appended, cut to its first unit, with its
-first or its second unit changed or out of range, and at three other statements, the two
-verifiers give one verdict, and at least five of the eight are rejections. -/
+/-- **One row.** The lines exist; the two proofs are the same bytes; both verifiers accept the
+proof; and on eight changes the two verifiers give one verdict: the proof with a unit appended,
+cut to its first unit, with its first or its second unit changed or its second out of range,
+and the proof at the three statements after its own. Over the fixtures' field of eleven
+elements a changed proof is accepted now and then, by both verifiers, so the row asks that at
+least five of the eight are refused and not that each is; a branch that must refuse has a
+control of its own (`lines_coin_refused`). -/
 def rowHolds (enc : VocabEncoder V) (a : Admitted V) (declaration : Declaration)
     (d : Deployed V) (proving checking : Source M) (witness statement : Nat) : Bool :=
   match Declaration.lines enc a declaration with
@@ -87,7 +90,8 @@ def rowHolds (enc : VocabEncoder V) (a : Admitted V) (declaration : Declaration)
             [(statement, mine ++ [0]), (statement, mine.take 1),
               (statement, first :: (second + 1) % 11 :: mine.drop 2),
               (statement, (first + 1) % 23 :: mine.drop 1), (statement, first :: 11 :: mine.drop 2),
-              ((statement + 1) % 23, mine), (12, mine), (2, mine)]
+              ((statement + 1) % 23, mine), ((statement + 2) % 23, mine),
+              ((statement + 3) % 23, mine)]
           decide (mine = theirs) &&
           linedVerify M limit inputs checking L statement mine &&
           layeredVerify M limit inputs checking d statement mine &&
@@ -152,21 +156,21 @@ def schnorrCarriedDeployed : Deployed deployVocab :=
 
 theorem lines_carried :
     toyRow admittedSuite schnorrCarriedDecl schnorrCarriedDeployed = true ∧
-    toyRowAt admittedSuite schnorrCarriedDecl schnorrCarriedDeployed 1 2 = true ∧
+    toyRowAt admittedSuite schnorrCarriedDecl schnorrCarriedDeployed 2 4 = true ∧
     (linedProve deployModel 512 schnorrInputs (fixedNonceSource 5)
         ((Declaration.lines deployEncoder admittedSuite schnorrCarriedDecl).toOption.join.get
           (by decide +kernel)) 7 13).map List.length = some 3 ∧
     linedProve deployModel 512 schnorrInputs (fixedNonceSource 5)
         ((Declaration.lines deployEncoder admittedSuite schnorrCarriedDecl).toOption.join.get
-          (by decide +kernel)) 1 2 = some [9, 7, 1] := by
+          (by decide +kernel)) 2 4 = some [9, 10, 3] := by
   decide +kernel
 
 /-- A layout that recovers a message: the proof is the carried challenge and the response, the
 verifier reads it whole and recovers the commitment from the statement and the two. At the
-witness `1` the challenge is not `0`. -/
+witness `2` the challenge is `10`. -/
 theorem lines_compact :
     toyRow admittedSuite schnorrCompactDecl schnorrCompactDeployed = true ∧
-    toyRowAt admittedSuite schnorrCompactDecl schnorrCompactDeployed 1 2 = true ∧
+    toyRowAt admittedSuite schnorrCompactDecl schnorrCompactDeployed 2 4 = true ∧
     (linedProve deployModel 512 schnorrInputs (fixedNonceSource 5)
         ((Declaration.lines deployEncoder admittedSuite schnorrCompactDecl).toOption.join.get
           (by decide +kernel)) 7 13).map List.length = some 2 := by
@@ -212,6 +216,50 @@ theorem lines_two_laws :
       (fun _ _ => none) (fun _ _ => none) 4 4 = true ∧
     rowHolds twoLawModel 128 twoLawInputs twoLawEncoder admittedTwoLaw twoLawSwappedDecl
       twoLawSwappedDeployed (fun _ _ => none) (fun _ _ => none) 4 4 = true := by
+  decide +kernel
+
+/-- The stop of the verifier under its lines, where it stops. -/
+def linedStop (L : Lines deployVocab) (statement : Nat) (proof : List Nat) : Option Stop :=
+  match schnorrInputs L.entry.ins 0 statement, asUnits deployModel L proof with
+  | some ins, some units =>
+      match (runProcess deployModel (fixedNonceSource 0) L.verifier
+          ((L.verifies deployModel (hideAll deployModel L.verifier ins) units).map
+            fun out => (out, ())) 512).1 with
+      | .ended (.stopped why) => some why
+      | _ => none
+  | _, _ => none
+
+/-- **A carried coin that differs from the derived one is refused by the comparison**, whatever
+the verifier's equation would say: at the witness `2` the proofs are `[9, 10, 3]` and
+`[10, 3]`, and with the carried challenge `10` changed to `0` the verifier under its lines
+rejects at the told occurrence under the transport's key, the coin's key `13` under the
+verifier's key of the transcript and then the transport's. A unit after a proof that is read
+whole is refused when the proof is opened, at the transport's key. -/
+theorem lines_coin_refused :
+    linedStop ((Declaration.lines deployEncoder admittedSuite schnorrCarriedDecl).toOption.join.get
+        (by decide +kernel)) 4 [9, 0, 3] =
+      some (.declared .reject ⟨[.line Lines.transports, .line Lines.tellsVerifier], ⟨13⟩⟩) ∧
+    linedStop ((Declaration.lines deployEncoder admittedSuite schnorrCompactDecl).toOption.join.get
+        (by decide +kernel)) 4 [0, 3] =
+      some (.declared .reject ⟨[.line Lines.transports, .line Lines.tellsVerifier], ⟨13⟩⟩) ∧
+    linedStop ((Declaration.lines deployEncoder admittedSuite schnorrCompactDecl).toOption.join.get
+        (by decide +kernel)) 4 [10, 3, 0] =
+      some (.declared .reject ⟨[.line Lines.transports], ⟨0⟩⟩) := by
+  decide +kernel
+
+/-- The retried Schnorr scheme with its commitment recovered: the retry around a layout that is
+read whole. -/
+def retryCompactDecl : Declaration :=
+  { retryPlainDecl with
+    key := ⟨32⟩
+    layout := some ⟨toyLayoutModule, [⟨[], ⟨413⟩⟩], [(⟨[], ⟨412⟩⟩, ⟨108⟩)]⟩ }
+
+def retryCompactDeployed : Deployed deployVocab :=
+  (deploy deployEncoder admittedSuite retryCompactDecl).toOption.get (by decide +kernel)
+
+theorem lines_retried_compact :
+    toyRow admittedSuite retryCompactDecl retryCompactDeployed = true ∧
+    toyRowAt admittedSuite retryCompactDecl retryCompactDeployed 2 4 = true := by
   decide +kernel
 
 /-- An interactive scheme has no lines; derived samples are refused until their line exists;

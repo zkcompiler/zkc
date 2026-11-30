@@ -172,7 +172,7 @@ Proved, with no axiom beyond `propext` and `Quot.sound` (the audit checks every 
   transcript is a projection, with marks, of the protocol under the transcript, and the two
   begin with one transcript (`Lines.Derived.prover_projects`, `verifier_projects`,
   `first_same`). The layers of `deploy` stay beside the lines until they are removed, and the
-  tests compare the two on fifteen fixtures, proof bytes and verdicts. No line yet, and
+  tests compare the two on sixteen fixtures, proof bytes and verdicts. No line yet, and
   refused: derived samples. Not proved: any
   statement about a run under the transport; that the transport is no pair of channels is by
   its form (the verifier's cells are no function of the protocol's state), not a theorem;

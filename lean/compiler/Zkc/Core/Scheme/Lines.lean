@@ -38,12 +38,16 @@ message; the verifier reads the whole proof first, in the order of the entry's e
 layout's definition computes from the statement and what was read.
 
 A clause applies a member of the suite or of the layout, or the definition that recovers a
-message, to values, under a label that is a literal of the site. Beside that it decides by the
-site alone whether a message is absorbed, carried or recovered, finds a member by the type of
-the value, and reads from the occurrence whether a line added the event; and it uses the
-concatenation and the length of a sequence and the equality of two numbers. So what a clause
-does at a site with a type is fixed before the run, which is what a later rewriting of a role
-under its lines as a term needs; no statement says it.
+message, to values, under a label that is a literal of the site. Beside that it decides whether
+a message is absorbed by its site, its kind and its type, and whether a value is carried or
+recovered by its site; it finds a member, and the definition that recovers, by the types of
+the values at hand; under a layout that is read whole it finds a value read ahead by its site
+and its type in the list of what was read; it reads from the occurrence whether a line added
+the event; and it uses the concatenation and the length of a sequence and the equality of two
+numbers. Each of these lookups is made in the run, and each depends on the site and the types
+alone, which the entry's shape fixes (`Lines.wire` is computed from it): that is what a later
+rewriting of a role under its lines as a term would use, where the deployment's layers hold a
+value read ahead at a fixed place of a tuple. No statement says it.
 
 The deployment's layers (`deploy`) are beside this until they are removed: a declaration has
 lines only if it deploys, since every check is that function's, and the tests compare the two
