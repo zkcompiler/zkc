@@ -9,6 +9,7 @@ Located types and role maps.
 
 A located type is a type and the roles that hold a value of it. The role map of an
 application is a bijection of role numbers that sends the callee's roles to the caller's.
+`held` is the types of the inputs that a role holds, in order.
 -/
 
 namespace Zkc.Core
@@ -172,5 +173,10 @@ theorem Holders.mem_ofList {r : Role} : ∀ {roles : List Role},
       have ih := Holders.mem_ofList (r := r) (roles := rest)
       simp only [Holders.ofList, List.foldr_cons, List.mem_cons] at ih ⊢
       rw [Holders.mem_insert, ih]
+
+/-- The types of the inputs that a role holds, in order. -/
+def held {V : Vocabulary} (r : Role) : List (LTy V) → List V.Ty
+  | [] => []
+  | a :: rest => if r ∈ a.holders then a.ty :: held r rest else held r rest
 
 end Zkc.Core

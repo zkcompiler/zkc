@@ -17,13 +17,6 @@ namespace Zkc.Core.Tests.Deployment
 
 open Zkc.Core
 
-/-- A world that gives no coin. -/
-def noCoins : Source deployModel := fun _ _ => none
-
-/-- The lines of a declaration over the fixtures' program, where it has lines. -/
-def linesOf (declaration : Declaration) : Option (Lines deployVocab) :=
-  (Declaration.lines deployEncoder admittedSuite declaration).toOption.join
-
 /-- **One row where the samples are derived**, in a world that gives no coin: the prover under
 its lines gives `mine` and the deployed prover `theirs`; each of the two verifiers accepts
 both; and both refuse every one of the eight changes of each (`changedProofs`). -/

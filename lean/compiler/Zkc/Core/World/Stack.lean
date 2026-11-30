@@ -167,14 +167,6 @@ def Stack.handler : (layers : List (Layer V hs r ins)) →
           | .cons e es, .cons t ts =>
               (both.again i (e, es) (t, ts)).map fun next => .cons next.1 next.2 }
 
-/-- The values of the inputs that a role holds, in order. -/
-def heldValues (r : Role) : {ins : List (LTy V)} → HList (RV M r) ins → HList M.Val (held r ins)
-  | [], .nil => .nil
-  | a :: _, .cons v rest =>
-      if h : r ∈ a.holders then
-        cast (by simp [held, h]) (HList.cons (reveal M h v) (heldValues r rest))
-      else cast (by simp [held, h]) (heldValues r rest)
-
 /-- The first states: each layer's `start` on its part of what the layers take and on the
 inputs that the role holds, the nearest to the program first. The starts have no effects. -/
 def Stack.start : (layers : List (Layer V hs r ins)) → HList (RV M r) ins →

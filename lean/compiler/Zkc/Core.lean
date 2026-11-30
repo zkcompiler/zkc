@@ -127,6 +127,11 @@ public import Zkc.Core.Scheme.Line.Transport
 public import Zkc.Core.Scheme.Line.Samples
 public import Zkc.Core.Scheme.Line.Ideal
 public import Zkc.Core.Scheme.Lines
+public import Zkc.Core.Scheme.Refs
+public import Zkc.Core.Scheme.Scopes
+public import Zkc.Core.Scheme.Checks
+public import Zkc.Core.Scheme.Statement
+public import Zkc.Core.Scheme.DeployedIdentity
 public import Zkc.Core.Run.Run
 public import Zkc.Core.Run.Execute
 public import Zkc.Core.Run.Specialize.HeldView

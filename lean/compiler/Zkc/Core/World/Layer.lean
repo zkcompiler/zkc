@@ -103,23 +103,6 @@ structure Clause (V : Vocabulary) (hs : Headers V) (r : Role) (state : V.Ty) whe
   code : Term (roleDialect V hs r) (Ctx.positional (alone r (site.takes ++ [state])))
     (alone r (site.gives ++ [state]))
 
-/-- The types of the inputs that a role holds, in order. -/
-def held {V : Vocabulary} (r : Role) : List (LTy V) → List V.Ty
-  | [] => []
-  | a :: rest => if r ∈ a.holders then a.ty :: held r rest else held r rest
-
-/-- The part of a scheme's declaration that a layer is: the construction, the layout, the
-derivation of the samples, the context, or one of the grinds or commitments, by its position
-among them. -/
-inductive LineTag where
-  | construction
-  | layout
-  | samples
-  | context
-  | grind (index : Nat)
-  | commitment (index : Nat)
-deriving DecidableEq, Repr
-
 /-- One handler of a role, as a deployment holds it: a checked description, which the
 executor interprets and the back end specialises into the role program. `ins` are the
 located types of the inputs of the entry. -/
