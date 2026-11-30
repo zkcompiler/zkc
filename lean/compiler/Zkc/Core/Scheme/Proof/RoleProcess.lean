@@ -8,13 +8,14 @@ public import Zkc.Core.Projection.Theorem
 @[expose] public section
 
 /-!
-Generic role-process and handler safety lemmas: `ValidReply`, `ROp.ValidPayload`,
-`Process.Each`, `Handler.SafeWith` composition, and `rolesSafe_validReply`.
+Generic role-process and handler safety lemmas: `ValidReply`, `ROp.ValidPayload`, what
+`Process.Each` gives under `liftLocal` and `Process.markOwn`, `Handler.SafeWith` composition,
+and `rolesSafe_validReply`.
 -/
 
 namespace Zkc.Core
 
-/-! ## `ValidReply`, `ROp.ValidPayload`, `Process.Each`, and `Handler.SafeWith` -/
+/-! ## `ValidReply`, `ROp.ValidPayload`, and `Process.Each` under a lift and a frame -/
 
 section
 variable {V : Vocabulary} (M : Model V)

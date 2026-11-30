@@ -18,7 +18,8 @@ A line of the protocol's events alone, which counts the messages from one role t
 law from six cases on events (`count_projects`), and the statement for the protocol as written
 on both roles (`count_owner`, `count_other`). Two attempts of one owner, one inside the other,
 each at its own numbering, by the composition of two numberings (`nested_at`,
-`nested_projects`). A property at each effect kept under a channel (`flows_under_count`), and
+`nested_projects`); how the protocol at a numbering steps, by one lemma for each kind of effect
+(`nested_outer_steps`, `shown_steps`). A property at each effect kept under a channel (`flows_under_count`), and
 at each event of the protocol at a numbering (`flows_at_numbering`). A line of the protocol that
 stops naming no role meets the law for every role and is refused by `Channel.Blames`
 (`nobody_projects`, `nobody_refused`). The handler that
@@ -375,6 +376,38 @@ theorem nested_projects (j k : Nat) :
   MProj.plain plainModel
     (MProj.under ((Numbering.projects ⟨[], ⟨2⟩⟩ 0 _).over (Numbering.projects ⟨[], ⟨1⟩⟩ 0 _))
       nested_owner (none, none))
+
+/-- **How the protocol at a numbering steps, one lemma for each kind of effect.** The outer
+attempt of `nested` alone, at the number 5: its beginning is answered, the inner attempt's
+beginning and end are resolved as the protocol as written does, and both coins are under the
+outer attempt's frame. -/
+theorem nested_outer_steps :
+    Marked.atAttempts plainModel ⟨[], ⟨1⟩⟩ 0 (fun _ => 5) nested =
+      .call (.given (.coin ()) 0 [] ⟨[.attempt ⟨1⟩ 5], ⟨3⟩⟩ [] .nil .nat) fun _ =>
+      .call (.given (.coin ()) 0 [] ⟨[.attempt ⟨1⟩ 5], ⟨4⟩⟩ [] .nil .nat) fun _ => .done () := by
+  unfold nested
+  rw [Marked.atAttempts_eq_from, Marked.atAttemptsFrom_begin _ (by decide),
+    Marked.atAttemptsFrom_given]
+  refine congrArg _ (funext fun _ => ?_)
+  rw [Marked.atAttemptsFrom_begin_passes _ (by decide), Marked.atAttemptsFrom_given]
+  refine congrArg _ (funext fun _ => ?_)
+  rw [Marked.atAttemptsFrom_settle_passes _ (by decide),
+    Marked.atAttemptsFrom_settle _ (by decide)]
+  rfl
+
+/-- The same on `shown`, whose body gives a message: a flow stays as it is. -/
+theorem shown_steps :
+    Marked.atAttempts plainModel shownSite 0 (fun _ => 5) shown =
+      .call (.given (.coin ()) 0 [] ⟨[.attempt ⟨1⟩ 5], ⟨2⟩⟩ [] .nil .nat) fun (v : Nat) =>
+      .call (.flow .message 0 [1] ⟨[], ⟨3⟩⟩ .nat v) fun _ => .done () := by
+  unfold shown
+  rw [Marked.atAttempts_eq_from, Marked.atAttemptsFrom_begin _ (by decide),
+    Marked.atAttemptsFrom_given]
+  refine congrArg _ (funext fun v => ?_)
+  rw [Marked.atAttemptsFrom_flow]
+  refine congrArg _ (funext fun _ => ?_)
+  rw [Marked.atAttemptsFrom_settle _ (by decide)]
+  rfl
 
 /-! ## What is given at each effect, under a channel -/
 
