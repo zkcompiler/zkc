@@ -77,19 +77,17 @@ def recordingSampler (sample : Samples deployModel) :
 
 /-- The occurrences at which the sample of a scheme is asked along the prover's run in a world
 that gives no coin, with the proof: the scheme's own sample under the recording sampler, around
-the prover under the other lines. -/
+the prover under its lines and its retry (`Lines.provesAsked`). -/
 def sampledAt (declaration : Declaration) (witness statement : Nat) :
     Option (List Occurrence × Option (List Nat)) :=
   (linesOf declaration).bind fun L =>
     match L.derived, schnorrInputs L.entry.ins witness statement with
     | some d, some ins =>
-        d.samples.bind fun key =>
-          let others : Lines deployVocab := { L with derived := some { d with samples := none } }
-          match (runProcess deployModel noCoins L.prover
-              ((recordingSampler (d.sample deployModel L key (hideAll deployModel L.prover ins))).run
-                (others.proves deployModel (hideAll deployModel L.prover ins)) []) 512).1 with
-          | .ended (.returned out) => some (out.2, unitsOf deployModel L out.1.2)
-          | _ => none
+        match (runProcess deployModel noCoins L.prover
+            ((recordingSampler (d.sample deployModel L (hideAll deployModel L.prover ins))).run
+              (L.provesAsked deployModel (hideAll deployModel L.prover ins)) []) 512).1 with
+        | .ended (.returned out) => some (out.2, unitsOf deployModel L out.1.2)
+        | _ => none
     | _, _ => none
 
 /-- The two operands of the declared definition that an occurrence gives. -/

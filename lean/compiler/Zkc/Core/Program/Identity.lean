@@ -224,8 +224,19 @@ def Slot.ofSite (site : Site) : Slot := ⟨[], site⟩
 /-- The slot of an occurrence. -/
 def Occurrence.slot (at_ : Occurrence) : Slot := ⟨Frame.lines at_.path, at_.site⟩
 
+/-- The slot at which a line added the event of this slot: the slot without its first key. What
+a line tells of a coin is at the coin's occurrence under the line's key, so the told value's
+slot is the coin's with that key in front, and this is the coin's slot. -/
+def Slot.addedAt (slot : Slot) : Slot := ⟨slot.lines.drop 1, slot.site⟩
+
+/-- What a line adds at an occurrence was added at the occurrence's slot. -/
+theorem Occurrence.slot_under_line_addedAt (key : Key) (at_ : Occurrence) :
+    (at_.under (.line key)).slot.addedAt = at_.slot := rfl
+
 /-- No frame of the line `key` is on the occurrence's path: the line `key` has not added it, and
-nothing was added at it under that key. -/
+it is not below anything that the line `key` added. It says nothing of what the line adds at
+the occurrence: a coin of the program is without every line, and a line may add an event at
+it. -/
 def Occurrence.Without (key : Key) (at_ : Occurrence) : Prop := Frame.line key ∉ at_.path
 
 /-- Under a frame of a deployment the site is the same: of an attempt because the coin is the

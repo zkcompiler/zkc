@@ -25,20 +25,20 @@ namespace Zkc.Core
 section
 variable {V : Vocabulary} (M : Model V)
 
-/-- What a transcript does, at a model, on a state `T`: which messages it absorbs, by the site,
+/-- What a transcript does, at a model, on a state `T`: which messages it absorbs, by the slot,
 the kind and the type; how a value is absorbed; how a coin of a law is derived, with the state
 after. An absorption or a derivation that fails gives the stop. -/
 structure Transcript (T : Type) where
-  absorbs : Site → FlowKind → V.Ty → Bool
-  absorb : T → Site → (τ : V.Ty) → M.Val τ → Except Stop T
-  derive : T → Site → V.LawKey → (τ : V.Ty) → Except Stop (M.Val τ × T)
+  absorbs : Slot → FlowKind → V.Ty → Bool
+  absorb : T → Slot → (τ : V.Ty) → M.Val τ → Except Stop T
+  derive : T → Slot → V.LawKey → (τ : V.Ty) → Except Stop (M.Val τ × T)
 
 variable {M} {T : Type}
 
 /-- The state after a message, or the stop of its absorption, as the rest of a clause. -/
 def Transcript.absorbed {S : Sig} {H A : Type} (t : Transcript M T) (blame : Stop → H)
-    (s : T) (site : Site) (τ : V.Ty) (x : M.Val τ) (a : A) : Process S H (A × T) :=
-  match t.absorb s site τ x with
+    (s : T) (slot : Slot) (τ : V.Ty) (x : M.Val τ) (a : A) : Process S H (A × T) :=
+  match t.absorb s slot τ x with
   | .ok next => .done (a, next)
   | .error why => .halt (blame why)
 
@@ -51,12 +51,12 @@ def Transcript.onProtocol (t : Transcript M T) (prover verifier : Role) (tellP t
   clause
     | .flow kind giver getters at_ τ x, s =>
         .call (.flow kind giver getters at_ τ x) fun u =>
-          if giver = prover ∧ verifier ∈ getters ∧ t.absorbs at_.site kind τ = true then
-            t.absorbed (fun why => ([prover, verifier], why)) s at_.site τ x u
+          if giver = prover ∧ verifier ∈ getters ∧ t.absorbs at_.slot kind τ = true then
+            t.absorbed (fun why => ([prover, verifier], why)) s at_.slot τ x u
           else .done (u, s)
     | .given (.coin law) owner hearers at_ ins payload τ, s =>
         if owner = verifier ∧ prover ∈ hearers then
-          match t.derive s at_.site law τ with
+          match t.derive s at_.slot law τ with
           | .ok out =>
               .call (.flow .message prover [] (at_.under (.line tellP)) τ out.1) fun _ =>
               .call (.flow .message verifier [] (at_.under (.line tellV)) τ out.1) fun _ =>
@@ -73,12 +73,12 @@ def Transcript.onProver (t : Transcript M T) (verifier : Role) (tell : Key) :
   clause
     | .give kind getters at_ τ x, s =>
         .call (.give kind getters at_ τ x) fun u =>
-          if verifier ∈ getters ∧ t.absorbs at_.site kind τ = true then
-            t.absorbed id s at_.site τ x u
+          if verifier ∈ getters ∧ t.absorbs at_.slot kind τ = true then
+            t.absorbed id s at_.slot τ x u
           else .done (u, s)
     | .hear (.coin law) owner at_ τ, s =>
         if owner = verifier then
-          match t.derive s at_.site law τ with
+          match t.derive s at_.slot law τ with
           | .ok out =>
               .call (.give .message [] (at_.under (.line tell)) τ out.1) fun _ => .done out
           | .error why => .halt why
@@ -98,12 +98,12 @@ def Transcript.onVerifier (t : Transcript M T) (prover : Role) (tell : Key) :
   clause
     | .get kind giver at_ τ, s =>
         .call (.get kind giver at_ τ) fun x =>
-          if giver = prover ∧ t.absorbs at_.site kind τ = true then
-            t.absorbed id s at_.site τ x x
+          if giver = prover ∧ t.absorbs at_.slot kind τ = true then
+            t.absorbed id s at_.slot τ x x
           else .done (x, s)
     | .own (.coin law) hearers at_ ins payload τ, s =>
         if prover ∈ hearers then
-          match t.derive s at_.site law τ with
+          match t.derive s at_.slot law τ with
           | .ok out =>
               .call (.give .message [] (at_.under (.line tell)) τ out.1) fun _ => .done out
           | .error why => .halt why
@@ -124,13 +124,13 @@ theorem Transcript.onVerifier_marks (t : Transcript M T) (prover : Role) (tell :
 /-- The rest of a clause after an absorption, on the protocol and on a role that the stop
 names: related, with the same state. -/
 theorem Transcript.absorbed_related (t : Transcript M T) {me : Role} {who : List Role}
-    (named : me ∈ who) {A B : Type} {post : A × T → B × T → Prop} (s : T) (site : Site)
+    (named : me ∈ who) {A B : Type} {post : A × T → B × T → Prop} (s : T) (slot : Slot)
     (τ : V.Ty) (x : M.Val τ) (a : A) (b : B) (same : ∀ next, post (a, next) (b, next)) :
     MProj M me post
-      (Marked.ofProtocol M (t.absorbed (fun why => (who, why)) s site τ x a))
-      (t.absorbed id s site τ x b) := by
+      (Marked.ofProtocol M (t.absorbed (fun why => (who, why)) s slot τ x a))
+      (t.absorbed id s slot τ x b) := by
   unfold Transcript.absorbed
-  cases t.absorb s site τ x with
+  cases t.absorb s slot τ x with
   | ok next => exact .done (same next)
   | error why => exact .stopsHere named
 
@@ -146,9 +146,9 @@ theorem Transcript.projects_prover (t : Transcript M T) {prover verifier : Role}
       show MProj M prover _
         (Marked.ofProtocol M (if prover = prover ∧ verifier ∈ getters ∧ _ then _ else _))
         (if verifier ∈ getters ∧ _ then _ else _)
-      by_cases c : verifier ∈ getters ∧ t.absorbs at_.site kind τ = true
+      by_cases c : verifier ∈ getters ∧ t.absorbs at_.slot kind τ = true
       · rw [ite_eq_left ⟨rfl, c⟩, ite_eq_left c]
-        exact t.absorbed_related (by simp) s at_.site τ x () () fun _ => rfl
+        exact t.absorbed_related (by simp) s at_.slot τ x () () fun _ => rfl
       · rw [ite_eq_right (fun h => c h.2), ite_eq_right c]
         exact .done rfl)
     (got := by
@@ -180,7 +180,7 @@ theorem Transcript.projects_prover (t : Transcript M T) {prover verifier : Role}
             (if owner = verifier then _ else _)
           by_cases isV : owner = verifier
           · rw [ite_eq_left ⟨isV, mem⟩, ite_eq_left isV]
-            cases t.derive s at_.site law τ with
+            cases t.derive s at_.slot law τ with
             | error why => exact .stopsHere (by simp)
             | ok out =>
                 exact .gave List.not_mem_nil
@@ -214,9 +214,9 @@ theorem Transcript.projects_verifier (t : Transcript M T) {prover verifier : Rol
       show MProj M verifier _
         (Marked.ofProtocol M (if giver = prover ∧ verifier ∈ getters ∧ _ then _ else _))
         (if giver = prover ∧ _ then _ else _)
-      by_cases c : giver = prover ∧ t.absorbs at_.site kind τ = true
+      by_cases c : giver = prover ∧ t.absorbs at_.slot kind τ = true
       · rw [ite_eq_left ⟨c.1, mem, c.2⟩, ite_eq_left c]
-        exact t.absorbed_related (by simp) s at_.site τ x () x fun _ => ⟨rfl, rfl⟩
+        exact t.absorbed_related (by simp) s at_.slot τ x () x fun _ => ⟨rfl, rfl⟩
       · rw [ite_eq_right (fun h => c ⟨h.1, h.2.2⟩), ite_eq_right c]
         exact .done ⟨rfl, rfl⟩)
     (passed := by
@@ -236,7 +236,7 @@ theorem Transcript.projects_verifier (t : Transcript M T) {prover verifier : Rol
             (if prover ∈ hearers then _ else _)
           by_cases m : prover ∈ hearers
           · rw [ite_eq_left ⟨rfl, m⟩, ite_eq_left m]
-            cases t.derive s at_.site law τ with
+            cases t.derive s at_.slot law τ with
             | error why => exact .stopsHere (by simp)
             | ok out =>
                 exact .passed apart List.not_mem_nil
@@ -276,7 +276,7 @@ theorem Transcript.blames (t : Transcript M T) (prover verifier : Role) (tellP t
           show Process.Each _ _ _ _ (Marked.ofProtocol M (if _ then _ else _))
           split
           · unfold Transcript.absorbed
-            cases t.absorb s at_.site τ x with
+            cases t.absorb s at_.slot τ x with
             | ok next => exact trivial
             | error why =>
                 exact ⟨by simp, fun r m => by
@@ -292,7 +292,7 @@ theorem Transcript.blames (t : Transcript M T) (prover verifier : Role) (tellP t
           | coin law =>
               show Process.Each _ _ _ _ (Marked.ofProtocol M (if _ then _ else _))
               split
-              · cases t.derive s at_.site law τ with
+              · cases t.derive s at_.slot law τ with
                 | ok out => exact ⟨trivial, fun _ _ => ⟨trivial, fun _ _ => trivial⟩⟩
                 | error why =>
                     exact ⟨by simp, fun r m => by
