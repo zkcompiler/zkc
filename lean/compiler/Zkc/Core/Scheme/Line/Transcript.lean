@@ -143,7 +143,8 @@ theorem Transcript.projects_prover (t : Transcript M T) {prover verifier : Role}
     (gave := by
       intro kind getters at_ τ x s notGetter
       refine .gave notGetter ?_
-      show MProj M prover _ (Marked.ofProtocol M (if prover = prover ∧ verifier ∈ getters ∧ _ then _ else _))
+      show MProj M prover _
+        (Marked.ofProtocol M (if prover = prover ∧ verifier ∈ getters ∧ _ then _ else _))
         (if verifier ∈ getters ∧ _ then _ else _)
       by_cases c : verifier ∈ getters ∧ t.absorbs at_.site kind τ = true
       · rw [ite_eq_left ⟨rfl, c⟩, ite_eq_left c]

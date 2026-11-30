@@ -12,8 +12,9 @@ A scheme as its lines.
 
 `Declaration.lines` resolves a declaration against an admitted program: the entry, the prover
 and the verifier, the suite's start and absorption with the bytes of the session, the layout
-with the type of its units. The result is data, references to definitions of the program with
-the signatures that were checked. From it, at a model, the transcript (`Lines.Derived.transcript`)
+with the type of its units. The result holds references to definitions of the program with
+the signatures that were checked, and the encoder of the vocabulary's keys, by which a suite's
+member for a law is found. From it, at a model, the transcript (`Lines.Derived.transcript`)
 and the transport (`Lines.transport`) are the functions that the suite's and the layout's
 members compute, and a role of the scheme under its lines is a composition:
 
@@ -21,10 +22,11 @@ members compute, and a role of the scheme under its lines is a composition:
     verifier = reader ( transcript ( the verifier's meaning )),      (`Lines.verifies`)
                then nothing of the proof is left
 
-with no transcript for an authored scheme. Every clause applies a member of the suite or of the
-layout to values, under a label that is a literal of the site, so a role under its lines is
-written with nothing but definitions of the program, literals, the concatenation and the length
-of a sequence and the equality of two numbers.
+with no transcript for an authored scheme. The clauses are written to apply a member of the
+suite or of the layout to values, under a label that is a literal of the site, and beside that
+to use only the concatenation and the length of a sequence and the equality of two numbers:
+this is how they are written, for a later rewriting of a role under its lines as a term, and
+no statement says it.
 
 The deployment's layers (`deploy`) are beside this until they are removed: a declaration has
 lines only if it deploys, since every check is that function's, and the tests compare the two
@@ -62,11 +64,13 @@ structure Lines.Derived (V : Vocabulary) (fns : List (FnHeader V)) where
 
 /-- **A declaration resolved against an admitted program**: the entry, the prover and the
 verifier, the transcript's part when the construction is derived, the layout with the type of
-its units, and the encoder of the vocabulary's keys. It is data: definitions of the program by
+its units, and the encoder of the vocabulary's keys. Definitions of the program are held by
 reference, with the signatures that were checked. The members of the suite and of the layout
 that depend on a type are found by the type (`findSuiteEncode`, `findSuiteDerive`,
-`findLayoutWrite`, `findLayoutRead`, `findLayoutEqual`), and a declaration that resolves has
-one for each type that an event of its entry carries. -/
+`findLayoutWrite`, `findLayoutRead`, `findLayoutEqual`), when a clause needs one; where none is
+found the clause stops `undefined`. The deployment's check looks each of them up for the events
+of the entry's shape and refuses a declaration that lacks one; that a role under its lines
+then never stops so is not proved here. -/
 structure Lines (V : Vocabulary) where
   admitted : Admitted V
   declaration : Declaration
@@ -277,19 +281,21 @@ def inputsStatement (prover verifier : Role) :
 statement of the inputs. -/
 theorem statementValues_hideAll {r prover verifier : Role} (side : r = prover ∨ r = verifier) :
     ∀ {ins : List (LTy V)} (values : HList (LVal M) ins),
-      statementValues M r prover verifier (hideAll M r values) = inputsStatement M prover verifier values
+      statementValues M r prover verifier (hideAll M r values) =
+        inputsStatement M prover verifier values
   | [], .nil => rfl
   | a :: _, .cons v rest => by
       have ih := statementValues_hideAll side rest
       by_cases both : prover ∈ a.holders ∧ verifier ∈ a.holders
       · have mine : r ∈ a.holders := by rcases side with rfl | rfl; exact both.1; exact both.2
-        simp only [statementValues, inputsStatement, hideAll, HList.map, dite_eq_left (And.intro mine both),
-          ite_eq_left both]
+        simp only [statementValues, inputsStatement, hideAll, HList.map,
+          dite_eq_left (And.intro mine both), ite_eq_left both]
         rw [show HList.map (hide M r) rest = hideAll M r rest from rfl, ih]
         exact congrArg (fun x => (⟨a.ty, x⟩ : (τ : V.Ty) × M.Val τ) :: _) (reveal_hide M mine v)
       · have none : ¬ (r ∈ a.holders ∧ prover ∈ a.holders ∧ verifier ∈ a.holders) :=
           fun h => both h.2
-        simp only [statementValues, inputsStatement, hideAll, HList.map, dite_eq_right none, ite_eq_right both]
+        simp only [statementValues, inputsStatement, hideAll, HList.map, dite_eq_right none,
+          ite_eq_right both]
         exact ih
 
 namespace Lines
@@ -301,7 +307,8 @@ before the run is the same. -/
 theorem Derived.first_same (d : Lines.Derived V L.admitted.program.headers.fns)
     (values : HList (LVal M) L.entry.ins) :
     d.first M L (statementValues M L.prover L.prover L.verifier (hideAll M L.prover values)) =
-      d.first M L (statementValues M L.verifier L.prover L.verifier (hideAll M L.verifier values)) := by
+      d.first M L
+        (statementValues M L.verifier L.prover L.verifier (hideAll M L.verifier values)) := by
   rw [statementValues_hideAll M (.inl rfl), statementValues_hideAll M (.inr rfl)]
 
 /-- **The prover of a derived scheme under its transcript is a projection of the protocol under
@@ -327,7 +334,8 @@ theorem Derived.verifier_projects (d : Lines.Derived V L.admitted.program.header
           Lines.tellsVerifier).marked.run
         (protocolMarked M L.admitted.program L.callee [] values) s)
       (((d.transcript M L).onVerifier L.prover Lines.tellsVerifier).run
-        (roleMeaning M L.admitted.program L.callee L.verifier [] (hideAll M L.verifier values)) s) :=
+        (roleMeaning M L.admitted.program L.callee L.verifier []
+          (hideAll M L.verifier values)) s) :=
   MProj.under ((d.transcript M L).projects_verifier L.apart _ _)
     (projectionMarked M L.admitted.program L.callee L.verifier [] values) s
 

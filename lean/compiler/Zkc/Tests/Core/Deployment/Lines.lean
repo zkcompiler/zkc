@@ -115,6 +115,13 @@ theorem lines_schnorr :
     toyRow admittedSuite schnorrAppCtxDecl schnorrAppCtxDeployed = true := by
   decide +kernel
 
+/-- The row is a comparison that can fail: the lines of one declaration against the deployment
+of another, whose session differs, are no row. -/
+theorem lines_row_fails :
+    toyRow admittedSuite schnorrDecl schnorrTaggedDeployed = false ∧
+    toyRow admittedSuite schnorrTaggedDecl schnorrDeployed = false := by
+  decide +kernel
+
 /-- Several public coins; an application twice; a loop; a choice; a chain of applications eight
 deep. -/
 theorem lines_shapes :
