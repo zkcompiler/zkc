@@ -1,7 +1,7 @@
 import Zkc.Core.Projection.AtAttempt
 import Zkc.Tests.Core.Shapes
 import Zkc.Core.Program.Conditions
-import Zkc.Core.Scheme.Proof.UniqueOccs
+import Zkc.Core.Meaning.Occurrences
 import Zkc.Core.World.Stack
 
 /-!

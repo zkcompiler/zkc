@@ -1,7 +1,7 @@
 module
 
 public import Zkc.Core.Scheme.Proof.Coverage
-public import Zkc.Core.Scheme.Proof.UniqueOccs
+public import Zkc.Core.Meaning.Occurrences
 
 @[expose] public section
 
