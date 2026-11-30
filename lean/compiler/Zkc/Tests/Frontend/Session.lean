@@ -237,7 +237,7 @@ private def rootSelectionSuite : TestM Unit := do
     for (name, isNatural) in [("left::same", true), ("right::same", false)] do
       let .ok roots := (session.admitRoots (some #[name])).complete | failure s!"admission: {name} is incomplete"
       let some p := roots.find? name | failure s!"admission: missing qualified root {name}"
-      let [.fn _ [input] _ _ _ _ _ _] := p.named.definitions | failure s!"admission: unexpected body of {name}"
+      let [.fn _ [input] _ _ _ _ _] := p.named.definitions | failure s!"admission: unexpected body of {name}"
       expectTrue (input == (if isNatural then .nat else .bool)) s!"admission: wrong function for {name}"
 
 /-- A function, and a protocol that waits for `attempt`. -/
