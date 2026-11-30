@@ -211,7 +211,8 @@ keys of the lines that added it, the outermost first, and the site of the event 
 that it was added at; no key for an event of the program itself. A site of the program is the
 slot with no key (`Slot.ofSite`), and what a line adds is at another slot
 (`Occurrence.slot_under_line_ne`), so a table keyed by the slot tells the two apart where one
-keyed by the site does not. No table of this package is keyed by it yet. -/
+keyed by the site does not. The tables of a resolved scheme are keyed by it (`SlotTable`,
+`Scheme/Resolve.lean`). -/
 structure Slot where
   lines : List Key
   site : Site

@@ -17,9 +17,9 @@ A declaration is resolved against an admitted program into data (`Declaration.re
 `Scheme/Resolve.lean`): the entry, the prover and the verifier, the suite's start and
 absorption with the bytes of the session, the layout with the type of its units, and, in
 tables by slot, the definition of the program that a line applies at each event of the entry's
-shape that it reads, each a reference with the signature that was checked. `Declaration.lines`
-is that resolution behind the deployment's own (`deploy`), which goes with the layers. From
-the record, at a model, the transcript (`Lines.Derived.transcript`), the transport (`Lines.transport`) and the
+shape that it reads, each a reference with the signature that was checked. The resolution
+alone gives a scheme its lines: the deployment's layers (`deploy`) are not asked, and nothing
+here imports them. From the record, at a model, the transcript (`Lines.Derived.transcript`), the transport (`Lines.transport`) and the
 samples (`Lines.Derived.sample`) are the functions that the suite's and the layout's members
 and the declared definition compute, and a role of the scheme under its lines is a
 composition:
@@ -39,27 +39,23 @@ is by this form and one row of the tests (`lines_retried`); no theorem states it
 The sampler is the lowest line and has no state. It answers a coin of the prover that nobody
 hears by the definition that the record holds for the coin's slot, which is the declared one
 for every such coin of the program, at the prover's inputs, the session, the bytes of the
-coin's place (`encodePlace`: the frames of its path outside attempts, then its key) and the number of
-its attempt, with `0` where the definition's signature has a count, which the deployment's
-layers keep and this line does not. A coin that a line asks has no entry and stops
-`undefined` under the sampler, until its line gives it one; before the tables were by slot it
-was sampled by the declared definition. The bytes of a place name it (`encodePlace_injective`), so
-a coin asked in another iteration or under another application is sampled from other bytes.
-Below the retry the sampler sees the frame of the attempt on the coin's occurrence, and for
-two occurrences of the program under attempts of one key the place and the attempt's number
-together name the occurrence (`encodePlace_under_attempt`). Not stated: that a coin inside the
-attempt's body and one outside it are never at one place (the first attempt has the number
-that a coin outside has, `0`; they are two instructions of the program, which no theorem here
-uses); and anything for two frames of attempts on one path, where the place leaves out both
-and the number is the first one's (a scheme retries one site). That a run under the sampler is
-a run against a source with the samples laid over it is not stated here either.
+coin's place (`encodePlace`: the tag of a sample, the frames of its path in order, then its
+key) and the number of its attempt, with `0` where the definition's signature has a count,
+which the deployment's layers keep and this line does not. A coin that a line asks has no
+entry and stops `undefined` under the sampler, until its line gives it one. The bytes of a
+place name the occurrence (`encodePlace_injective`): below the retry the sampler sees the
+frame of the attempt on the coin's occurrence, so a coin asked in another iteration, under
+another application or in another attempt is sampled from other bytes, whatever the declared
+definition does with the number of the attempt, which the bytes hold too. That a run under
+the sampler is a run against a source with the samples laid over it is not stated here.
 
 Both roles take a service, for the ideal transcript: with one, the role's meaning is first put
 under the line that asks the service for every coin of the verifier that the prover hears and
 tells its answer (`Ideal.onProver`, `Ideal.onVerifier`), and the transcript below derives
 nothing for such a coin. The request carries no operand, so the service is asked at the coin's
-occurrence alone: under a layout that recovers a message the verifier then accepts every
-response with the world's challenge, and no statement of soundness rests on the line as it is
+occurrence alone: a prover may ask it before it sends anything, under any layout, and under
+a layout that recovers a message the verifier accepts every response with the world's
+challenge; no statement of soundness rests on the line as it is
 (`Scheme/Line/Ideal.lean`). The transcript below still starts and absorbs by the suite's members, though
 nothing is derived from it: a declaration whose suite has no start and no absorption does not
 deploy and has no lines, where the layers' ideal deployment (`deployIdeal`), which calls

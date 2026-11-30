@@ -28,8 +28,12 @@ line reads, and a `Lines` is the data with that proposition and with the checks 
 passed. The resolution decides it where it makes the record. That a role under its lines then
 finds every member that it looks for is not proved here.
 
-The checks are those of the deployment's layers (`deploy`), in the same order and with the
-same rules, and each lookup is one that a builder of the layers makes. Two conditions are
+The checks are those of the deployment's layers (`deploy`), with the same rules, and each
+lookup is one that a builder of the layers makes. The order is the layers', except under a
+layout that recovers a message: the equality of a carried coin is looked up here with its
+write and its read, before the check that no type read whole is linear and before the
+recoveries, so a declaration that fails two of these is refused here with another rule than
+the layers'. Two conditions are
 written in another form than the layers', and are not shown equal to theirs: that no type is
 linear among the prover's held inputs and among what a layout that is read whole reads (a list
 of types here, a tuple's type there), and the types that a recovery reads (the statement's
@@ -38,8 +42,10 @@ checks are added, each for something that the layers accept and that no role of 
 would run or bind (`runsAndBinds`, `findSuiteDeriveBound`): a role that is not online; a guard
 of the reason `abort` held by another role than the prover; an input of a derived scheme that
 the verifier holds and the prover does not; and a suite that binds a coin's law to a definition
-of another signature, where the layers take the member bound to no law in its place. Not
-checked: a computation of a role that calls a function which stops with the reason `abort`
+of another signature, where the layers take the member bound to no law in its place. The
+first three are checked after the tables are made. Since a scheme has exactly two online
+roles, the first leaves a scheme with a proof no third role; one returns with the lines of an
+offline role. Not checked: a computation of a role that calls a function which stops with the reason `abort`
 (a function's header says that it can stop, not why).
 -/
 

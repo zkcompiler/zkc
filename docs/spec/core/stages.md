@@ -70,9 +70,10 @@ this stage.
 - When deterministic prover sampling (`samples`) is declared, each prover private
   coin is derived from all prover-held inputs (witness and statement), the
   resolved session bytes, the place of the coin and the number of the retry's
-  attempt. The place is the path that reaches the coin, each application and
-  each iteration in order, then the coin's key, as canonical bytes; the frame
-  of an attempt is not part of it.
+  attempt. The place is the versioned tag `zkc.core.sample/0`, then the path
+  that reaches the coin, each application, each iteration and each attempt in
+  order, then the coin's key, as canonical bytes. The bytes of two occurrences
+  are equal only for one occurrence.
 - A suite may bind distribution-specific decoders by canonical sampling-law key
   (`ModuleRef.lawMembers`) so distinct sampling laws sharing one Core signature
   select distinct decoders; law-specific bindings are committed into the proof
