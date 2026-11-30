@@ -12,9 +12,8 @@ It is `Proj` with the marks of an attempt related: the owner's beginning to the 
 every number, the owner's end to the protocol's; a role that does not own the attempt takes no
 part in either mark. Its lemmas: sequencing (`MProj.bind`, `MProj.map`), iteration
 (`MProj.iterate`), a role map (`MProj.mapRoles`), and a role that
-takes no part: in a computation by others (`MProj.liftOut`), in a callee in which it plays no
-role (`MProj.unmapped`), in a loop whose iterations it takes no part in
-(`MProj.iterate_quiet`). `MProj.plain`: resolved as the protocol as written does, the relation
+takes no part: in a computation by others (`MProj.liftOut`), in a loop whose iterations it
+takes no part in (`MProj.iterate_quiet`). `MProj.plain`: resolved as the protocol as written does, the relation
 with marks is `Proj`.
 -/
 
@@ -66,6 +65,14 @@ inductive MProj (r : Role) {A B : Type} (post : A → B → Prop) :
       MProj r post (.call (.settle r at_) k) (.call (.settle at_) k')
   | settledElsewhere {owner at_} {k : Unit → Marked M A} {q} :
       owner ≠ r → MProj r post (k ()) q → MProj r post (.call (.settle owner at_) k) q
+
+/-- **A role that a stop of the protocol names stops with it.** -/
+theorem MProj.stops_named {r : Role} {A B : Type} {post : A → B → Prop} {who : List Role}
+    {why : Stop} {q : Program M B} (h : MProj M r post (.halt (who, why) : Marked M A) q)
+    (named : r ∈ who) : q = .halt why := by
+  cases h with
+  | stopsHere _ => rfl
+  | stopsElsewhere other => exact absurd named other
 
 /-- **Resolved as the protocol as written does, the relation with marks is `Proj`.** -/
 theorem MProj.plain {r : Role} {A B : Type} {post : A → B → Prop} {p : Marked M A}
@@ -186,25 +193,6 @@ theorem MProj.mapRoles {ρ : Role → Role} (inj : ∀ a b, ρ a = ρ b → a = 
   | begunElsewhere out _ ih => exact .begunElsewhere (fun e => out (inj _ _ e)) ih
   | settled _ ih => exact .settled ih
   | settledElsewhere out _ ih => exact .settledElsewhere (fun e => out (inj _ _ e)) ih
-
-/-- A role of the caller that plays no role of the callee does nothing during the
-application, whatever it returns. -/
-theorem MProj.unmapped {ρ : Role → Role} {r : Role} (hr : ∀ j, ρ j ≠ r) {A B : Type} (b : B) :
-    ∀ (p : Marked M A), MProj M r (fun _ _ => True) (mapMarked M ρ p) (.done b)
-  | .done _ => .done trivial
-  | .halt (who, _) =>
-      .stopsElsewhere fun m => by
-        obtain ⟨j, _, e⟩ := List.mem_map.mp m
-        exact hr j e
-  | .call (.event (.flow _ giver getters _ _ _)) k =>
-      .passed (hr giver) (fun m => by obtain ⟨j, _, e⟩ := List.mem_map.mp m; exact hr j e)
-        (MProj.unmapped hr b (k ()))
-  | .call (.event (.given _ owner hearers _ _ _ _)) k =>
-      .unheard (hr owner) (fun m => by obtain ⟨j, _, e⟩ := List.mem_map.mp m; exact hr j e)
-        fun v => MProj.unmapped hr b (k v)
-  | .call (.begin owner _) k => .begunElsewhere (hr owner) fun n => MProj.unmapped hr b (k n)
-  | .call (.settle owner _) k => .settledElsewhere (hr owner) (MProj.unmapped hr b (k ()))
-
 
 end
 

@@ -1,6 +1,7 @@
 module
 
 public import Zkc.Core.Admission.Theorems
+public import Zkc.Core.Process.Each
 public import Zkc.Core.World.Stack
 public import Zkc.Core.Projection.Theorem
 
@@ -8,12 +9,12 @@ public import Zkc.Core.Projection.Theorem
 
 /-!
 Generic role-process and handler safety lemmas: `ValidReply`, `ROp.ValidPayload`,
-`Process.SafeWith`, `Handler.SafeWith` composition, and `rolesSafe_validReply`.
+`Process.Each`, `Handler.SafeWith` composition, and `rolesSafe_validReply`.
 -/
 
 namespace Zkc.Core
 
-/-! ## `ValidReply`, `ROp.ValidPayload`, `Process.SafeWith`, and `Handler.SafeWith` -/
+/-! ## `ValidReply`, `ROp.ValidPayload`, `Process.Each`, and `Handler.SafeWith` -/
 
 section
 variable {V : Vocabulary} (M : Model V)
@@ -47,112 +48,16 @@ def ROp.ValidPayload : ROp M → Prop
   | .own _ _ _ _ payload _ => payload.All M.Valid
   | _ => True
 
-/-- Every effect emitted by a role process satisfies `opOk`, on every `permitted` reply returns
-values satisfy `onDone`, and stops satisfy `onHalt`. -/
-def Process.SafeWith {H A : Type} (permitted : ∀ op, (RSig M).Reply op → Prop)
-    (opOk : ROp M → Prop) (onDone : A → Prop) (onHalt : H → Prop) :
-    Process (RSig M) H A → Prop
-  | .done a => onDone a
-  | .halt why => onHalt why
-  | .call op k =>
-      opOk op ∧ ∀ reply, permitted op reply →
-        Process.SafeWith permitted opOk onDone onHalt (k reply)
-
-theorem Process.safeWith_every {H A : Type} {permitted : ∀ op, (RSig M).Reply op → Prop}
-    {opOk : ROp M → Prop} {onDone : A → Prop} {onHalt : H → Prop} :
-    ∀ {p : Process (RSig M) H A},
-      p.SafeWith M permitted opOk onDone onHalt → p.Every permitted onDone onHalt
-  | .done _, h => h
-  | .halt _, h => h
-  | .call _ _, ⟨_, hk⟩ => fun reply hr => Process.safeWith_every (hk reply hr)
-
-theorem Process.safeWith_mono {H A : Type}
-    {perm₁ perm₂ : ∀ op, (RSig M).Reply op → Prop}
-    {opOk₁ opOk₂ : ROp M → Prop} {P₁ P₂ : A → Prop} {R₁ R₂ : H → Prop}
-    (hperm : ∀ op r, perm₂ op r → perm₁ op r)
-    (hop : ∀ op, opOk₁ op → opOk₂ op)
-    (hdone : ∀ a, P₁ a → P₂ a) (hhalt : ∀ h, R₁ h → R₂ h) :
-    ∀ {p : Process (RSig M) H A},
-      p.SafeWith M perm₁ opOk₁ P₁ R₁ → p.SafeWith M perm₂ opOk₂ P₂ R₂
-  | .done a, h => hdone a h
-  | .halt why, h => hhalt why h
-  | .call op _, ⟨ho, hk⟩ =>
-      ⟨hop op ho, fun reply hr =>
-        Process.safeWith_mono hperm hop hdone hhalt (hk reply (hperm op reply hr))⟩
-
-theorem Process.safeWith_and {H A : Type} {permitted : ∀ op, (RSig M).Reply op → Prop}
-    {opOk₁ opOk₂ : ROp M → Prop} {P₁ P₂ : A → Prop} {R₁ R₂ : H → Prop} :
-    ∀ {p : Process (RSig M) H A},
-      p.SafeWith M permitted opOk₁ P₁ R₁ → p.SafeWith M permitted opOk₂ P₂ R₂ →
-      p.SafeWith M permitted (fun op => opOk₁ op ∧ opOk₂ op) (fun a => P₁ a ∧ P₂ a)
-        (fun h => R₁ h ∧ R₂ h)
-  | .done _, h1, h2 => ⟨h1, h2⟩
-  | .halt _, h1, h2 => ⟨h1, h2⟩
-  | .call _ _, ⟨ho1, hk1⟩, ⟨ho2, hk2⟩ =>
-      ⟨⟨ho1, ho2⟩, fun reply hr => Process.safeWith_and (hk1 reply hr) (hk2 reply hr)⟩
-
-theorem Process.safeWith_of_every {H A : Type} {permitted : ∀ op, (RSig M).Reply op → Prop}
-    {P : A → Prop} {R : H → Prop} :
-    ∀ {p : Process (RSig M) H A},
-      p.Every permitted P R → p.SafeWith M permitted (fun _ => True) P R
-  | .done _, h => h
-  | .halt _, h => h
-  | .call _ _, hk => ⟨trivial, fun reply hr => Process.safeWith_of_every (hk reply hr)⟩
-
-theorem Process.safeWith_bind {H A B : Type} {permitted : ∀ op, (RSig M).Reply op → Prop}
-    {opOk : ROp M → Prop} {onDone : B → Prop} {onHalt : H → Prop}
-    (p : Process (RSig M) H A) (f : A → Process (RSig M) H B) :
-    (p.bind f).SafeWith M permitted opOk onDone onHalt ↔
-      p.SafeWith M permitted opOk (fun a => (f a).SafeWith M permitted opOk onDone onHalt) onHalt := by
-  induction p with
-  | done a => exact Iff.rfl
-  | halt why => exact Iff.rfl
-  | call op k ih =>
-      simp only [Process.bind, Process.SafeWith]
-      exact and_congr_right fun _ => forall_congr' fun reply => imp_congr_right fun _ => ih reply
-
-theorem Process.safeWith_map {H A B : Type} {permitted : ∀ op, (RSig M).Reply op → Prop}
-    {opOk : ROp M → Prop} {onDone : B → Prop} {onHalt : H → Prop}
-    (f : A → B) (p : Process (RSig M) H A) :
-    (p.map f).SafeWith M permitted opOk onDone onHalt ↔
-      p.SafeWith M permitted opOk (fun a => onDone (f a)) onHalt := by
-  rw [Process.map_eq_bind, Process.safeWith_bind]
-  exact Iff.rfl
-
-theorem Process.safeWith_mapHalt {H H' A : Type} {permitted : ∀ op, (RSig M).Reply op → Prop}
-    {opOk : ROp M → Prop} {onDone : A → Prop} {onHalt : H' → Prop}
-    (f : H → H') : ∀ (p : Process (RSig M) H A),
-    (p.mapHalt f).SafeWith M permitted opOk onDone onHalt ↔
-      p.SafeWith M permitted opOk onDone (fun h => onHalt (f h))
-  | .done _ => Iff.rfl
-  | .halt _ => Iff.rfl
-  | .call _ k => by
-      simp only [Process.mapHalt, Process.SafeWith]
-      exact and_congr_right fun _ => forall_congr' fun reply =>
-        imp_congr_right fun _ => Process.safeWith_mapHalt f (k reply)
-
-theorem Process.safeWith_recover {H H' A : Type} {permitted : ∀ op, (RSig M).Reply op → Prop}
-    {opOk : ROp M → Prop} {onDone : A → Prop} {onHalt : H' → Prop}
-    (p : Process (RSig M) H A) (f : H → Process (RSig M) H' A) :
-    (p.recover f).SafeWith M permitted opOk onDone onHalt ↔
-      p.SafeWith M permitted opOk onDone (fun h => (f h).SafeWith M permitted opOk onDone onHalt) := by
-  induction p with
-  | done _ => exact Iff.rfl
-  | halt _ => exact Iff.rfl
-  | call _ k ih =>
-      simp only [Process.recover, Process.SafeWith]
-      exact and_congr_right fun _ => forall_congr' fun reply => imp_congr_right fun _ => ih reply
-
-theorem Process.safeWith_liftLocal {H A : Type} {permitted : ∀ op, (RSig M).Reply op → Prop}
+theorem Process.Each.liftLocal {H A : Type} {permitted : ∀ op, (RSig M).Reply op → Prop}
     {opOk : ROp M → Prop} {onDone : A → Prop} {onHalt : H → Prop}
     (f : Stop → H) : ∀ (p : Local A),
     p.Every (fun _ _ => True) onDone (fun why => onHalt (f why)) →
-    (liftLocal (S := RSig M) f p).SafeWith M permitted opOk onDone onHalt
+    (liftLocal (S := RSig M) f p).Each permitted opOk onDone onHalt
   | .done _, h => h
   | .halt _, h => h
   | .call op _, _ => nomatch op
 
-theorem Process.safeWith_markOwn {H A : Type} {permitted : ∀ op, (RSig M).Reply op → Prop}
+theorem Process.Each.markOwn {H A : Type} {permitted : ∀ op, (RSig M).Reply op → Prop}
     {opOk : ROp M → Prop} {onDone : A → Prop} {onHalt : H → Prop} (frame : Frame)
     (hperm : ∀ law at_ ins payload τ reply,
       permitted (.own (.coin law) [] (at_.under frame) ins payload τ) reply →
@@ -161,29 +66,29 @@ theorem Process.safeWith_markOwn {H A : Type} {permitted : ∀ op, (RSig M).Repl
       opOk (.own (.coin law) [] at_ ins payload τ) →
       opOk (.own (.coin law) [] (at_.under frame) ins payload τ)) :
     ∀ {p : Process (RSig M) H A},
-      p.SafeWith M permitted opOk onDone onHalt →
-      (Process.markOwn M frame p).SafeWith M permitted opOk onDone onHalt
+      p.Each permitted opOk onDone onHalt →
+      (Process.markOwn M frame p).Each permitted opOk onDone onHalt
   | .done _, h => h
   | .halt _, h => h
   | .call (.own (.coin law) [] at_ ins payload τ) _, ⟨ho, hk⟩ =>
       ⟨hop law at_ ins payload τ ho, fun reply hr =>
-        Process.safeWith_markOwn frame hperm hop (hk reply (hperm law at_ ins payload τ reply hr))⟩
+        Process.Each.markOwn frame hperm hop (hk reply (hperm law at_ ins payload τ reply hr))⟩
   | .call (.own (.coin _) (_ :: _) _ _ _ _) _, ⟨ho, hk⟩ =>
-      ⟨ho, fun reply hr => Process.safeWith_markOwn frame hperm hop (hk reply hr)⟩
+      ⟨ho, fun reply hr => Process.Each.markOwn frame hperm hop (hk reply hr)⟩
   | .call (.own (.request _) _ _ _ _ _) _, ⟨ho, hk⟩ =>
-      ⟨ho, fun reply hr => Process.safeWith_markOwn frame hperm hop (hk reply hr)⟩
+      ⟨ho, fun reply hr => Process.Each.markOwn frame hperm hop (hk reply hr)⟩
   | .call (.give ..) _, ⟨ho, hk⟩ =>
-      ⟨ho, fun reply hr => Process.safeWith_markOwn frame hperm hop (hk reply hr)⟩
+      ⟨ho, fun reply hr => Process.Each.markOwn frame hperm hop (hk reply hr)⟩
   | .call (.get ..) _, ⟨ho, hk⟩ =>
-      ⟨ho, fun reply hr => Process.safeWith_markOwn frame hperm hop (hk reply hr)⟩
+      ⟨ho, fun reply hr => Process.Each.markOwn frame hperm hop (hk reply hr)⟩
   | .call (.hear ..) _, ⟨ho, hk⟩ =>
-      ⟨ho, fun reply hr => Process.safeWith_markOwn frame hperm hop (hk reply hr)⟩
+      ⟨ho, fun reply hr => Process.Each.markOwn frame hperm hop (hk reply hr)⟩
   | .call (.begin ..) _, ⟨ho, hk⟩ =>
-      ⟨ho, fun reply hr => Process.safeWith_markOwn frame hperm hop (hk reply hr)⟩
+      ⟨ho, fun reply hr => Process.Each.markOwn frame hperm hop (hk reply hr)⟩
   | .call (.settle ..) _, ⟨ho, hk⟩ =>
-      ⟨ho, fun reply hr => Process.safeWith_markOwn frame hperm hop (hk reply hr)⟩
+      ⟨ho, fun reply hr => Process.Each.markOwn frame hperm hop (hk reply hr)⟩
 
-/-- A `ClosedEffects` predicate is equivalent to `SafeWith` with unrestricted replies and the
+/-- A `ClosedEffects` predicate is equivalent to `Process.Each` with unrestricted replies and the
 closed-effect op predicate. -/
 def ROp.IsClosed : ROp M → Prop
   | .own (.coin _) [] _ _ _ _ => True
@@ -192,13 +97,13 @@ def ROp.IsClosed : ROp M → Prop
   | .settle _ => True
   | _ => False
 
-theorem Process.closedEffects_of_safeWith {H A : Type} {P : A → Prop} {R : H → Prop} :
+theorem Process.closedEffects_of_each {H A : Type} {P : A → Prop} {R : H → Prop} :
     ∀ {p : Process (RSig M) H A},
-      p.SafeWith M (fun _ _ => True) (ROp.IsClosed M) P R → Process.ClosedEffects p
+      p.Each (fun _ _ => True) (ROp.IsClosed M) P R → Process.ClosedEffects p
   | .done _, _ => trivial
   | .halt _, _ => trivial
   | .call op k, ⟨ho, hk⟩ => by
-      refine ⟨?_, fun reply => Process.closedEffects_of_safeWith (hk reply trivial)⟩
+      refine ⟨?_, fun reply => Process.closedEffects_of_each (hk reply trivial)⟩
       cases op with
       | own kind hearers =>
           cases kind with
@@ -215,7 +120,7 @@ structure Handler.SafeWith {σ : Type} (h : Handler (RSig M) (RSig M) Stop σ)
     (permitted : ∀ op, (RSig M).Reply op → Prop)
     (Inv : σ → Prop) (opOk₁ opOk₂ : ROp M → Prop) : Prop where
   clauseOk : ∀ op s, opOk₁ op → Inv s →
-    (h.clause op s).SafeWith M permitted opOk₂
+    (h.clause op s).Each permitted opOk₂
       (fun out => permitted op out.1 ∧ Inv out.2)
       (fun stop => stop.1 ≠ .undefined ∧ Inv stop.2)
   againOk : ∀ i entry stop, Inv entry → Inv stop →
@@ -223,23 +128,23 @@ structure Handler.SafeWith {σ : Type} (h : Handler (RSig M) (RSig M) Stop σ)
     | .ok next => Inv next
     | .error why => why ≠ .undefined
 
-theorem Handler.answer_safeWith {τ X E : Type} {h : Handler (RSig M) (RSig M) Stop τ}
+theorem Handler.answer_each {τ X E : Type} {h : Handler (RSig M) (RSig M) Stop τ}
     {permitted : ∀ op, (RSig M).Reply op → Prop}
     {InvT : τ → Prop} {InvE : E → Prop} {opOk₁ opOk₂ : ROp M → Prop} {onDone : X → Prop}
     (hsafe : h.SafeWith M permitted InvT opOk₁ opOk₂) :
     ∀ {p : Process (RSig M) (Stop × E) X} {upper : E} {t : τ},
-      p.SafeWith M permitted opOk₁ onDone (fun stop => stop.1 ≠ .undefined ∧ InvE stop.2) →
+      p.Each permitted opOk₁ onDone (fun stop => stop.1 ≠ .undefined ∧ InvE stop.2) →
       InvE upper → InvT t →
-      (h.answer p upper t).SafeWith M permitted opOk₂
+      (h.answer p upper t).Each permitted opOk₂
         (fun out => onDone out.1 ∧ InvT out.2)
         (fun stop => stop.1 ≠ .undefined ∧ InvE stop.2.1 ∧ InvT stop.2.2)
   | .done _, _, _, hp, _, ht => ⟨hp, ht⟩
   | .halt _, _, _, hp, _, ht => ⟨hp.1, hp.2, ht⟩
   | .call op k, upper, t, ⟨ho, hk⟩, hu, ht => by
       simp only [Handler.answer]
-      rw [Process.safeWith_bind, Process.safeWith_mapHalt]
-      refine Process.safeWith_mono M (fun _ _ h => h) (fun _ h => h)
-        (fun out hout => Handler.answer_safeWith hsafe (hk out.1 hout.1) hu hout.2)
+      rw [Process.Each.bind_iff, Process.Each.mapHalt_iff]
+      refine Process.Each.mono (fun _ _ h => h) (fun _ h => h)
+        (fun out hout => Handler.answer_each hsafe (hk out.1 hout.1) hu hout.2)
         (fun stop hstop => ⟨hstop.1, hu, hstop.2⟩)
         (hsafe.clauseOk op t ho ht)
 
@@ -253,11 +158,11 @@ theorem Handler.SafeWith.over {σ τ : Type}
     (inner.over outer).SafeWith M permitted (fun st => InvS st.1 ∧ InvT st.2) opOk₁ opOk₃ where
   clauseOk op st ho hst := by
     simp only [Handler.over]
-    rw [Process.safeWith_bind, Process.safeWith_mapHalt]
-    exact Process.safeWith_mono M (fun _ _ h => h) (fun _ h => h)
+    rw [Process.Each.bind_iff, Process.Each.mapHalt_iff]
+    exact Process.Each.mono (fun _ _ h => h) (fun _ h => h)
       (fun out hout => ⟨hout.1.1, hout.1.2, hout.2⟩)
       (fun stop hstop => ⟨hstop.1, hstop.2.1, hstop.2.2⟩)
-      (Handler.answer_safeWith M hOut (hIn.clauseOk op st.1 ho hst.1) hst.1 hst.2)
+      (Handler.answer_each M hOut (hIn.clauseOk op st.1 ho hst.1) hst.1 hst.2)
   againOk i entry stop hentry hstop := by
     simp only [Handler.over]
     have h1 := hIn.againOk i entry.1 stop.1 hentry.1 hstop.1
@@ -274,24 +179,24 @@ theorem Handler.SafeWith.over {σ τ : Type}
             rw [hOutA] at h2
             exact ⟨h1, h2⟩
 
-theorem attempts_safeWith {σ A : Type} {permitted : ∀ op, (RSig M).Reply op → Prop}
+theorem attempts_each {σ A : Type} {permitted : ∀ op, (RSig M).Reply op → Prop}
     {opOk : ROp M → Prop} {Inv : σ → Prop} {onDone : A → Prop}
     (retriable : Stop → Bool) (exhausted : Stop) (hexh : exhausted ≠ .undefined)
     (again : Nat → σ → σ → Except Stop σ)
     (hagain : ∀ i e s, Inv e → Inv s → match again i e s with
       | .ok next => Inv next | .error why => why ≠ .undefined)
     (body : Nat → σ → Process (RSig M) ((Bool × Stop) × σ) (A × σ))
-    (hbody : ∀ i s, Inv s → (body i s).SafeWith M permitted opOk
+    (hbody : ∀ i s, Inv s → (body i s).Each permitted opOk
       (fun out => onDone out.1 ∧ Inv out.2) (fun stop => stop.1.2 ≠ .undefined ∧ Inv stop.2))
     (entry : σ) (hentry : Inv entry) :
     ∀ (n i : Nat) (s : σ), Inv s →
-      (attempts retriable exhausted again body entry n i s).SafeWith M permitted opOk
+      (attempts retriable exhausted again body entry n i s).Each permitted opOk
         (fun out => onDone out.1 ∧ Inv out.2) (fun stop => stop.1 ≠ .undefined ∧ Inv stop.2)
   | 0, _, _, hs => ⟨hexh, hs⟩
   | n + 1, i, s, hs => by
       simp only [attempts]
-      rw [Process.safeWith_recover]
-      refine Process.safeWith_mono M (fun _ _ h => h) (fun _ h => h)
+      rw [Process.Each.recover_iff]
+      refine Process.Each.mono (fun _ _ h => h) (fun _ h => h)
         (fun _ h => h) (fun stop hstop => ?_) (hbody i s hs)
       by_cases hret : (stop.1.1 && retriable stop.1.2) = true
       · simp only [hret, ↓reduceIte]
@@ -305,7 +210,7 @@ theorem attempts_safeWith {σ A : Type} {permitted : ∀ op, (RSig M).Reply op �
                 exact ⟨ha, hstop.2⟩
             | ok next =>
                 rw [hnext] at ha
-                exact attempts_safeWith retriable exhausted hexh again hagain body hbody
+                exact attempts_each retriable exhausted hexh again hagain body hbody
                   entry hentry (m + 1) (i + 1) next ha
       · simp only [hret, Bool.false_eq_true, ↓reduceIte]
         exact ⟨hstop.1, hstop.2⟩
@@ -325,18 +230,18 @@ theorem Handler.SafeWith.run_and_inside {σ A : Type}
     (hpermBegin : ∀ at_ i, permitted (.begin at_) i)
     (hpermSettle : ∀ at_, permitted (.settle at_) ()) :
     ∀ (p : Process (RSig M) Stop A),
-      p.SafeWith M permitted opOk₁ onDone (· ≠ .undefined) →
-      (∀ s, Inv s → (h.run (retryOf M retry) p s).SafeWith M permitted opOk₂
+      p.Each permitted opOk₁ onDone (· ≠ .undefined) →
+      (∀ s, Inv s → (h.run (retryOf M retry) p s).Each permitted opOk₂
         (fun out => onDone out.1 ∧ Inv out.2) (fun stop => stop.1 ≠ .undefined ∧ Inv stop.2)) ∧
-      (∀ i s, Inv s → (h.inside (retryOf M retry) i p s).SafeWith M permitted opOk₂
+      (∀ i s, Inv s → (h.inside (retryOf M retry) i p s).Each permitted opOk₂
         (fun out => onDone out.1 ∧ Inv out.2) (fun stop => stop.1.2 ≠ .undefined ∧ Inv stop.2))
   | .done a, hp => ⟨fun s hs => ⟨hp, hs⟩, fun _ s hs => ⟨hp, hs⟩⟩
   | .halt why, hp => ⟨fun s hs => ⟨hp, hs⟩, fun _ s hs => ⟨hp, hs⟩⟩
   | .call op k, ⟨ho, hk⟩ => by
       have ih : ∀ reply, permitted op reply →
-          (∀ s, Inv s → (h.run (retryOf M retry) (k reply) s).SafeWith M permitted opOk₂
+          (∀ s, Inv s → (h.run (retryOf M retry) (k reply) s).Each permitted opOk₂
             (fun out => onDone out.1 ∧ Inv out.2) (fun stop => stop.1 ≠ .undefined ∧ Inv stop.2)) ∧
-          (∀ i s, Inv s → (h.inside (retryOf M retry) i (k reply) s).SafeWith M permitted opOk₂
+          (∀ i s, Inv s → (h.inside (retryOf M retry) i (k reply) s).Each permitted opOk₂
             (fun out => onDone out.1 ∧ Inv out.2) (fun stop => stop.1.2 ≠ .undefined ∧ Inv stop.2)) :=
         fun reply hr => Handler.SafeWith.run_and_inside hsafe retry hpermMark hopMark
           hpermBegin hpermSettle (k reply) (hk reply hr)
@@ -345,8 +250,8 @@ theorem Handler.SafeWith.run_and_inside {σ A : Type}
         simp only [Handler.run]
         cases hbeg : (retryOf M retry).begins op with
         | none =>
-            rw [Process.safeWith_bind]
-            exact Process.safeWith_mono M (fun _ _ h => h) (fun _ h => h)
+            rw [Process.Each.bind_iff]
+            exact Process.Each.mono (fun _ _ h => h) (fun _ h => h)
               (fun out hout => (ih out.1 hout.1).1 out.2 hout.2)
               (fun _ h => h) (hsafe.clauseOk op s ho hs)
         | some pair =>
@@ -374,7 +279,7 @@ theorem Handler.SafeWith.run_and_inside {σ A : Type}
                       · cases hbeg; exact hpermBegin at_ i
                       · cases hbeg
                   | give | get | own | hear | settle => simp [retryOf] at hbeg
-            exact attempts_safeWith M _ exhausted hexh h.again hsafe.againOk
+            exact attempts_each M _ exhausted hexh h.again hsafe.againOk
               (fun i s' => h.inside (retryOf M retry) i (k (number i)) s')
               (fun i s' hs' => (ih (number i) (hnumPerm i)).2 i s' hs') s hs _ 0 s hs
       · intro i s hs
@@ -392,19 +297,19 @@ theorem Handler.SafeWith.run_and_inside {σ A : Type}
                       · cases hend; exact hpermSettle at_
                       · cases hend
                   | give | get | own | hear | «begin» => simp [retryOf] at hend
-            rw [Process.safeWith_mapHalt]
+            rw [Process.Each.mapHalt_iff]
             exact (ih reply hrepPerm).1 s hs
         | none =>
-            rw [Process.safeWith_bind, Process.safeWith_mapHalt]
-            have hcl : ((retryOf M retry).mark i (h.clause op s)).SafeWith M permitted opOk₂
+            rw [Process.Each.bind_iff, Process.Each.mapHalt_iff]
+            have hcl : ((retryOf M retry).mark i (h.clause op s)).Each permitted opOk₂
                 (fun out => permitted op out.1 ∧ Inv out.2)
                 (fun stop => stop.1 ≠ .undefined ∧ Inv stop.2) := by
               cases retry with
               | none => exact hsafe.clauseOk op s ho hs
               | some rpair =>
-                  exact Process.safeWith_markOwn M (.attempt rpair.2.key i)
+                  exact Process.Each.markOwn M (.attempt rpair.2.key i)
                     (hpermMark _) (hopMark _) (hsafe.clauseOk op s ho hs)
-            exact Process.safeWith_mono M (fun _ _ h => h) (fun _ h => h)
+            exact Process.Each.mono (fun _ _ h => h) (fun _ h => h)
               (fun out hout => (ih out.1 hout.1).2 i out.2 hout.2)
               (fun _ h => h) hcl
 
@@ -422,9 +327,9 @@ theorem Handler.SafeWith.run {σ A : Type}
       opOk₂ (.own (.coin law) [] (at_.under frame) ins payload τ))
     (hpermBegin : ∀ at_ i, permitted (.begin at_) i)
     (hpermSettle : ∀ at_, permitted (.settle at_) ())
-    {p : Process (RSig M) Stop A} (hp : p.SafeWith M permitted opOk₁ onDone (· ≠ .undefined))
+    {p : Process (RSig M) Stop A} (hp : p.Each permitted opOk₁ onDone (· ≠ .undefined))
     {s : σ} (hs : Inv s) :
-    (h.run (retryOf M retry) p s).SafeWith M permitted opOk₂
+    (h.run (retryOf M retry) p s).Each permitted opOk₂
       (fun out => onDone out.1 ∧ Inv out.2) (fun stop => stop.1 ≠ .undefined ∧ Inv stop.2) :=
   (Handler.SafeWith.run_and_inside M hsafe retry hpermMark hopMark hpermBegin hpermSettle p hp).1 s hs
 
@@ -486,9 +391,9 @@ private def validSetting {hs : Headers V} (catalog : FunctionContracts hs.fns) (
 private theorem rcallees_of_valid {headers : List (ProtocolHeader V)} {roles : RTable M headers}
     (h : RCalleesValid M roles) : RCallees M roles := by
   intro hdr callee j path args valid
-  exact Process.safeWith_every M
-    (Process.safeWith_mono M (permitted_implies_validReply M) (fun _ h => h) (fun _ h => h)
-      (fun _ h => h) (Process.safeWith_of_every M (h hdr callee j path args valid)))
+  exact Process.Each.every
+    (Process.Each.mono (permitted_implies_validReply M) (fun _ h => h) (fun _ h => h)
+      (fun _ h => h) (Process.Each.of_every (h hdr callee j path args valid)))
 
 private theorem observedOperand_valid {hs : Headers V} (catalog : FunctionContracts hs.fns)
     (r : Role) (fns : FnTable M hs.fns) (roles : RTable M hs.protocols)

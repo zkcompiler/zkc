@@ -42,7 +42,7 @@ theorem handler_inside_settle_bind {σ : List V.Ty}
         | give _ _ _ _ _ | get _ _ _ _ | own _ _ _ _ _ _ | hear _ _ _ _ | «begin» _ => rfl
       rw [Process.bind, Handler.inside, Handler.run, hNotEnd]
       dsimp only [retryOf]
-      rw [markOwn_bind, mapHalt_bind, Process.bind_assoc]
+      rw [markOwn_bind, Process.mapHalt_bind, Process.bind_assoc]
       congr 1; funext out
       exact ih out.1 (hp.2 out.1) out.2
 
@@ -235,7 +235,7 @@ theorem specializeTerm_sound_attempt {fullFns : List (FnHeader V)} {procs : List
                       Process.done hInsEnv hPR (fun _ _ _ hc => nomatch hc)
                     rw [Process.bind_pure] at hBodyPure
                     dsimp only [retryOfCfg] at hBodyPure
-                    rw [hBodyPure, markOwn_bind, mapHalt_bind, Process.bind_assoc]
+                    rw [hBodyPure, markOwn_bind, Process.mapHalt_bind, Process.bind_assoc]
                     congr 1; funext outM
                     dsimp only [Handler.run, Process.markOwn, Process.mapHalt, Process.bind, mapR]
                     congr 1

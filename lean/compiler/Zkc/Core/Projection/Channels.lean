@@ -1,7 +1,7 @@
 module
 
 public import Zkc.Core.Process.Channel
-public import Zkc.Core.Projection.Theorem
+public import Zkc.Core.Projection.Marked
 
 @[expose] public section
 
@@ -26,6 +26,11 @@ the protocol as written does, a process under it is the resolved process under t
 (`Marked.plain_run`), which gives the statement on `Proj` (`MProj.underEvents`). What is given
 at each event of a process with marks is given at each event of it resolved as written
 (`Marked.plain_each`).
+
+The law is a law for one role, and asks nothing of a role that a stop does not name. So a line
+of the protocol that stops naming no role meets it for every role. `Channel.Blames roles G`:
+every stop of the line's clauses names a role of `roles`. It is kept under a run and under
+composition, and a statement about a deployment asks it of each line of the protocol.
 -/
 
 namespace Zkc.Core
@@ -114,22 +119,6 @@ theorem MProj.under {σ ρ : Type} {me : Role} {view : σ → ρ}
   | settledElsewhere ne _ ih =>
       exact MProj.bind M (g := fun s' => R.run _ s') (law.settledElsewhere _ s ne)
         fun a b same => same ▸ ih _
-
-/-- The pair of channels that ask everything below meets the law, for every role, with one
-state for both. -/
-theorem Projects.pass {σ : Type} (me : Role) :
-    Projects M me (fun s : σ => s) (Channel.pass (MarkedSig M) (List Role × Stop) σ)
-      (Channel.pass (RSig M) Stop σ) where
-  gave := fun _ _ notGetter => .gave notGetter (.done rfl)
-  got := fun _ _ giverNe mem => .got giverNe mem (.done ⟨rfl, rfl⟩)
-  passed := fun _ _ giverNe notMem => .passed giverNe notMem (.done rfl)
-  owned := fun _ => .owned fun _ => .done ⟨rfl, rfl⟩
-  heard := fun _ ownerNe mem => .heard ownerNe mem fun _ => .done ⟨rfl, rfl⟩
-  unheard := fun _ ownerNe notMem => .unheard ownerNe notMem fun _ => .done rfl
-  begun := fun _ _ => .begun fun _ => .done ⟨rfl, rfl⟩
-  begunElsewhere := fun _ _ ne => .begunElsewhere ne fun _ => .done rfl
-  settled := fun _ _ => .settled (.done rfl)
-  settledElsewhere := fun _ _ ne => .settledElsewhere ne (.done rfl)
 
 /-- **The law of two pairs composed**, from the law of each: the upper pair's clauses are
 related by the relation with marks, so by the lifting they are related under the lower pair. -/
@@ -281,6 +270,40 @@ theorem Marked.plain_each {A : Type} {permittedM : ∀ op, (MarkedSig M).Reply o
       Marked.plain_each event replies begins ends (k 0) (each.2 0 (begins o at_))
   | .call (.settle o at_) k, each =>
       Marked.plain_each event replies begins ends (k ()) (each.2 () (ends o at_))
+
+/-! ## Whom a protocol's line blames -/
+
+/-- A stop names a role of the protocol: at least one role, and only roles of `roles`. -/
+def Blame (roles : List Role) (stop : List Role × Stop) : Prop :=
+  stop.1 ≠ [] ∧ ∀ r ∈ stop.1, r ∈ roles
+
+/-- **A protocol's line blames a role of the protocol**: every stop of its clauses names one.
+The law of a pair of channels is a law for one role and does not ask this. A line that stops
+naming no role, or a role that is not one of the protocol's, meets the law for every role,
+whatever the roles' lines do: the relation asks nothing of a role that a stop does not name
+(`MProj.stopsElsewhere`). So a statement about a deployment asks this of each line of its
+protocol beside the laws. Then a protocol whose own stops name a role of the protocol stops
+only so under its lines (`Channel.Blames.run`), and a role that a stop names, related to it by
+the relation with marks, stops with it (`MProj.stops_named`). -/
+def Channel.Blames {σ : Type} (roles : List Role)
+    (G : Channel (MarkedSig M) (MarkedSig M) (List Role × Stop) σ) : Prop :=
+  ∀ op s, (G.clause op s).Each (fun _ _ => True) (fun _ => True) (fun _ => True) (Blame roles)
+
+/-- **Under a line that blames a role, a protocol whose stops name a role stops naming one.** -/
+theorem Channel.Blames.run {σ A : Type} {roles : List Role}
+    {G : Channel (MarkedSig M) (MarkedSig M) (List Role × Stop) σ} (blames : G.Blames roles)
+    (p : Marked M A) (s : σ)
+    (own : p.Each (fun _ _ => True) (fun _ => True) (fun _ => True) (Blame roles)) :
+    (G.run p s).Each (fun _ _ => True) (fun _ => True) (fun _ => True) (Blame roles) :=
+  Process.Each.under G (fun op s _ => blames op s) p s own
+
+/-- Two lines that blame a role, one above the other, blame a role. -/
+theorem Channel.Blames.over {σ τ : Type} {roles : List Role}
+    {upper : Channel (MarkedSig M) (MarkedSig M) (List Role × Stop) σ}
+    {lower : Channel (MarkedSig M) (MarkedSig M) (List Role × Stop) τ}
+    (first : upper.Blames roles) (second : lower.Blames roles) :
+    (upper.over lower).Blames roles :=
+  fun op s => Process.Each.map _ (second.run (upper.clause op s.1) s.2 (first op s.1))
 
 end
 

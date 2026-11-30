@@ -33,14 +33,6 @@ section QuerySeparation
 
 variable {V : Vocabulary} (M : Model V)
 
-/-! ## Local `Process.mapHalt` algebraic laws -/
-
-private theorem mapHalt_id' {S : Sig} {H A : Type} :
-    ∀ (p : Process S H A), p.mapHalt id = p
-  | .done _ => rfl
-  | .halt _ => rfl
-  | .call _ k => by simp only [Process.mapHalt]; congr 1; funext r; exact mapHalt_id' (k r)
-
 /-! ## Universal path-growing invariant and extracted service-query traces -/
 
 /-- The dedicated ideal random-oracle service key does not collide with any application service
@@ -786,7 +778,7 @@ private theorem idealAbsorbClause_step_growing {hs : Headers V} (fnTable : FnTab
           k (out.1.1, (out.1.2, out.2))).QueriesGrowing M unitTy serviceKey pMeta pData st.1.length
       rw [hCode]
       dsimp only [Process.mapHalt, Process.map, Handler.answer, Process.bind]
-      rw [mapHalt_bind, mapHalt_mapHalt, Process.bind_assoc]
+      rw [Process.mapHalt_bind, Process.mapHalt_mapHalt, Process.bind_assoc]
       exact Process.queriesGrowing_bind_noService M
         (Process.noService_mapHalt M _ (hLayNS _ t trivial))
         fun out1 => by
@@ -864,7 +856,7 @@ private theorem idealDeriveClause_step_growing {hs : Headers V} (fnTable : FnTab
   dsimp only [Process.mapHalt, Process.bind, Process.QueriesGrowing]
   rw [ite_eq_left rfl]
   refine ⟨rfl, hPM, hPD, Nat.le_refl _, fun coin => ?_⟩
-  rw [mapHalt_bind, mapHalt_mapHalt, Process.bind_assoc]
+  rw [Process.mapHalt_bind, Process.mapHalt_mapHalt, Process.bind_assoc]
   exact Process.queriesGrowing_bind_noService M
     (Process.noService_mapHalt M _ (hLayNS _ t trivial))
     fun outTold => by
@@ -929,7 +921,7 @@ private theorem ideal_clauses_step_growing {a : Admitted V} {suite : ModuleRef} 
   | _, [], _, h, op, st, t, hNot, hPM, hPD, _, k, hk => by
       cases h
       dsimp only [Clause.answer, Handler.answer, Process.mapHalt, Process.bind]
-      rw [mapHalt_bind, mapHalt_mapHalt, Process.bind_assoc]
+      rw [Process.mapHalt_bind, Process.mapHalt_mapHalt, Process.bind_assoc]
       exact Process.queriesGrowing_bind_noService M
         (Process.noService_mapHalt M _ (hLayNS op t hNot))
         fun out => by
@@ -1125,7 +1117,7 @@ private theorem stack2_ideal_run_queriesGrowing {a : Admitted V} {suite : Module
                     (((q.mapHalt g₁).map f₁).mapHalt g₂).map f₂ =
                     (q.mapHalt (fun h => g₂ (g₁ h))).map (fun a => f₂ (f₁ a)) := by
                   intro H₁ H₂ H₃ A B C q f₁ f₂ g₁ g₂
-                  rw [mapHalt_map, mapHalt_mapHalt, Process.map_map]
+                  rw [Process.mapHalt_map, Process.mapHalt_mapHalt, Process.map_map]
                 exact hSimp1 ((layV.handler M (Defs.fnTable M a.program.defs) (Defs.rTable M a.program.defs)).clause op' s')
                   (fun out => (out.1, (out.2, HList.nil)))
                   (fun out => (out.1, HList.cons out.2.1 out.2.2))
@@ -1144,8 +1136,8 @@ private theorem stack2_ideal_run_queriesGrowing {a : Admitted V} {suite : Module
                 | halt stop => rfl
                 | call op'' k'' ih'' =>
                     simp only [Handler.answer, hLay1]
-                    rw [mapHalt_map, mapHalt_mapHalt, Process.bind_map, mapHalt_bind,
-                        mapHalt_mapHalt, Process.map_bind]
+                    rw [Process.mapHalt_map, Process.mapHalt_mapHalt, Process.bind_map, Process.mapHalt_bind,
+                        Process.mapHalt_mapHalt, Process.map_bind]
                     congr 1; funext out
                     exact ih'' out.1 out.2
               change ((((Layer.handler M (Defs.fnTable M a.program.defs) (Defs.rTable M a.program.defs)
@@ -1161,8 +1153,8 @@ private theorem stack2_ideal_run_queriesGrowing {a : Admitted V} {suite : Module
                   (((((q.mapHalt g₁).map f₁).mapHalt g₂).bind (fun b => .done (f₂ b))).mapHalt g₃).map f₃ =
                   (q.mapHalt (fun h => g₃ (g₂ (g₁ h)))).map (fun a => f₃ (f₂ (f₁ a))) := by
                 intro H₁ H₂ H₃ H₄ A B C D q f₁ f₂ f₃ g₁ g₂ g₃
-                rw [mapHalt_map, mapHalt_mapHalt, Process.bind_map, ← Process.map_eq_bind,
-                    mapHalt_map, mapHalt_mapHalt, Process.map_map]
+                rw [Process.mapHalt_map, Process.mapHalt_mapHalt, Process.bind_map, ← Process.map_eq_bind,
+                    Process.mapHalt_map, Process.mapHalt_mapHalt, Process.map_map]
               exact hSimp
                 ((Layer.handler M (Defs.fnTable M a.program.defs) (Defs.rTable M a.program.defs) layV).answer
                   (Clause.answer M (Defs.fnTable M a.program.defs) (Defs.rTable M a.program.defs) cClauses op st) st t)
@@ -1191,10 +1183,10 @@ private theorem stack2_ideal_run_queriesGrowing {a : Admitted V} {suite : Module
                     (retryOf M none) (k out.1.1) (.cons out.1.2 (.cons out.2 .nil))).mapHalt
                     fun stop => (stop.1, match stop.2 with | .cons a (.cons b .nil) => (a, b)))).mapHalt
                   fun stop => (stop.1, .cons stop.2.1 (.cons stop.2.2 .nil)) := by
-              rw [mapHalt_bind, mapHalt_mapHalt]
+              rw [Process.mapHalt_bind, Process.mapHalt_mapHalt]
               congr 1
               funext out
-              rw [mapHalt_mapHalt]
+              rw [Process.mapHalt_mapHalt]
               dsimp only
               have hId : ∀ {X : Type} (q : Process (RSig M)
                   (Stop × HList M.Val (Stack.States
@@ -1229,7 +1221,7 @@ private theorem roleMeaning_noService {p : Typed V} {hdr : ProtocolHeader V}
     (roleMeaning M p callee r [] ins).NoService M serviceKey := by
   have hShape := roleMeaning_matchesShape M p callee r [] ins
   have hGo : ∀ {A : Type} {q : Program M A},
-      q.SafeWith M (fun _ _ => True) (ROp.MatchesShape M r (hdr.shape.events [] id))
+      q.Each (fun _ _ => True) (ROp.MatchesShape M r (hdr.shape.events [] id))
         (fun _ => True) (fun _ => True) →
       q.NoService M serviceKey := by
     intro A q

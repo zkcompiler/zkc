@@ -174,7 +174,7 @@ theorem handler_answer_mapHalt_const {σ : List V.Ty} {E A : Type}
   | halt _ => rfl
   | call op next ih =>
       dsimp only [Process.mapHalt, Handler.answer, Handler.run, retryOf]
-      rw [mapHalt_bind]
+      rw [Process.mapHalt_bind]
       congr 1; funext out
       exact ih out.1 out.2
 
@@ -862,7 +862,7 @@ theorem unhandledSpecOp_sound_on_free {hs : Headers V} (defs : Defs V hs)
                     fun out => Process.done (out.1.1, out.1.2, out.2))))
           rw [clause_answer_miss_all M (Defs.fnTable M defs) (Defs.rTable M defs) _ mine l.clauses hMissL]
           dsimp only [Handler.answer]
-          simp only [mapHalt_bind, mapHalt_mapHalt, Process.map_eq_bind,
+          simp only [Process.mapHalt_bind, Process.mapHalt_mapHalt, Process.map_eq_bind,
             Process.bind_assoc, Process.bind, Process.mapHalt]
 
 /-- Extract the `Retry` corresponding to an optional retry configuration. -/

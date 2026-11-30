@@ -1,12 +1,16 @@
 module
 
-public import Zkc.Core.Scheme.Proof.ShapeObserve
+public import Zkc.Core.Meaning.Program
 
 @[expose] public section
 
 /-!
-Occurrence uniqueness along protocol runs (`protocolMeaning_uniqueOccs`): along every execution
-path of a typed protocol, no occurrence is queried twice.
+The occurrences of a protocol's meaning.
+
+Along every execution path of a typed protocol, no occurrence is asked twice
+(`protocolMeaning_uniqueOccs`), and every occurrence is a program's: its path is made of the
+frames that a program's meaning makes (`protocolMeaning_occsOfProgram`). These are facts of
+the meaning of a program, for every program, and name no scheme.
 -/
 
 namespace Zkc.Core

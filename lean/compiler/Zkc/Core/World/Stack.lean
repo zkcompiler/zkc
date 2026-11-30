@@ -197,13 +197,14 @@ def Stack.finish : (layers : List (Layer V hs r ins)) → HList M.Val (Stack.Sta
 end
 
 /-- The process with `frame` in front of the path of the occurrence of every private coin
-that the role owns: a coin that nobody hears. Every other effect keeps its occurrence: one
-between roles, and a request to a service, which must answer equal inputs alike. -/
+that the role owns: a coin that nobody hears (`GivenKind.occurrenceUnder`). Every other effect
+keeps its occurrence: one between roles, and a request to a service, which must answer equal
+inputs alike. -/
 def Process.markOwn (frame : Frame) {H A : Type} : Process (RSig M) H A → Process (RSig M) H A
   | .done a => .done a
   | .halt payload => .halt payload
-  | .call (.own (.coin law) [] at_ ins payload τ) k =>
-      .call (.own (.coin law) [] (at_.under frame) ins payload τ) fun v =>
+  | .call (.own kind hearers at_ ins payload τ) k =>
+      .call (.own kind hearers (kind.occurrenceUnder frame hearers at_) ins payload τ) fun v =>
         markOwn frame (k v)
   | .call op k => .call op fun reply => markOwn frame (k reply)
 

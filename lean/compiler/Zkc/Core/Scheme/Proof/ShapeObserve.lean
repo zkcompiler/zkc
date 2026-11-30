@@ -18,19 +18,19 @@ variable {V : Vocabulary} (M : Model V)
 
 section ValidPayload
 
-private theorem safeWith_mapR_validPayload {B : Type} (ρ : Role → Role)
+private theorem each_mapR_validPayload {B : Type} (ρ : Role → Role)
     {P : B → Prop} {R : Stop → Prop} :
     ∀ (p : Program M B),
-      p.SafeWith M (ValidReply M) (ROp.ValidPayload M) P R →
-      (mapR M ρ p).SafeWith M (ValidReply M) (ROp.ValidPayload M) P R
+      p.Each (ValidReply M) (ROp.ValidPayload M) P R →
+      (mapR M ρ p).Each (ValidReply M) (ROp.ValidPayload M) P R
   | .done _, h => h
   | .halt _, h => h
-  | .call (.give ..) k, ⟨ho, hk⟩ => ⟨ho, fun reply hr => safeWith_mapR_validPayload ρ (k reply) (hk reply hr)⟩
-  | .call (.get ..) k, ⟨ho, hk⟩ => ⟨ho, fun reply hr => safeWith_mapR_validPayload ρ (k reply) (hk reply hr)⟩
-  | .call (.own ..) k, ⟨ho, hk⟩ => ⟨ho, fun reply hr => safeWith_mapR_validPayload ρ (k reply) (hk reply hr)⟩
-  | .call (.hear ..) k, ⟨ho, hk⟩ => ⟨ho, fun reply hr => safeWith_mapR_validPayload ρ (k reply) (hk reply hr)⟩
-  | .call (.begin ..) k, ⟨ho, hk⟩ => ⟨ho, fun reply hr => safeWith_mapR_validPayload ρ (k reply) (hk reply hr)⟩
-  | .call (.settle ..) k, ⟨ho, hk⟩ => ⟨ho, fun reply hr => safeWith_mapR_validPayload ρ (k reply) (hk reply hr)⟩
+  | .call (.give ..) k, ⟨ho, hk⟩ => ⟨ho, fun reply hr => each_mapR_validPayload ρ (k reply) (hk reply hr)⟩
+  | .call (.get ..) k, ⟨ho, hk⟩ => ⟨ho, fun reply hr => each_mapR_validPayload ρ (k reply) (hk reply hr)⟩
+  | .call (.own ..) k, ⟨ho, hk⟩ => ⟨ho, fun reply hr => each_mapR_validPayload ρ (k reply) (hk reply hr)⟩
+  | .call (.hear ..) k, ⟨ho, hk⟩ => ⟨ho, fun reply hr => each_mapR_validPayload ρ (k reply) (hk reply hr)⟩
+  | .call (.begin ..) k, ⟨ho, hk⟩ => ⟨ho, fun reply hr => each_mapR_validPayload ρ (k reply) (hk reply hr)⟩
+  | .call (.settle ..) k, ⟨ho, hk⟩ => ⟨ho, fun reply hr => each_mapR_validPayload ρ (k reply) (hk reply hr)⟩
 
 private theorem ofLocated_revealAll_valid {r : Role} :
     ∀ {items : List (LTy V)} (here : ∀ a ∈ items, r ∈ a.holders) (vs : HList (RV M r) items),
@@ -61,17 +61,17 @@ private theorem roleOp_validPayload {hs : Headers V} (r : Role)
     (roles : RTable M hs.protocols)
     (rcallees : ∀ hdr (callee : Member hs.protocols hdr) (j : Role) (path : List Frame)
       (args : HList (RV M j) hdr.ins), args.All (RV.Valid M j) →
-      (roles hdr callee j path args).SafeWith M (ValidReply M) (ROp.ValidPayload M)
+      (roles hdr callee j path args).Each (ValidReply M) (ROp.ValidPayload M)
         (fun ys => ys.All (RV.Valid M j)) (fun _ => True))
     {ins res : List (LTy V)} (key : Key) (o : RoleOp V hs r ins res) (path : List Frame)
     (args : HList (RV M r) ins) (hv : args.All (RV.Valid M r)) :
-    (roleOp M r fns roles key o path args).SafeWith M (ValidReply M) (ROp.ValidPayload M)
+    (roleOp M r fns roles key o path args).Each (ValidReply M) (ROp.ValidPayload M)
       (fun ys => ys.All (RV.Valid M r)) (fun _ => True) := by
   cases o with
   | compute R op operands types mine here =>
       show ((liftLocal id (localOp M fns op (computeArgs M types (revealAll M here args)))).map
-        (fun outs => hideAll M r (HList.located M R outs))).SafeWith M _ _ _ _
-      rw [Process.safeWith_map]
+        (fun outs => hideAll M r (HList.located M R outs))).Each _ _ _ _
+      rw [Process.Each.map_iff]
       cases hrun : localOp M fns op (computeArgs M types (revealAll M here args)) with
       | done outs =>
           have houts := localOp_valid fns keeps op _ outs
@@ -99,11 +99,11 @@ private theorem roleOp_validPayload {hs : Headers V} (r : Role)
   | apply callee peers distinct covers operands fits =>
       let ρ := RoleMap.ofList peers distinct
       show ((mapR M ρ.to (roles _ callee (ρ.back r) (path ++ [.application key])
-        (enterAll M ρ r (fitAllRV M fits args)))).map (leaveAll M ρ r)).SafeWith M _ _ _ _
-      rw [Process.safeWith_map]
-      exact Process.safeWith_mono M (fun _ _ h => h) (fun _ h => h)
+        (enterAll M ρ r (fitAllRV M fits args)))).map (leaveAll M ρ r)).Each _ _ _ _
+      rw [Process.Each.map_iff]
+      exact Process.Each.mono (fun _ _ h => h) (fun _ h => h)
         (fun ys hy => BodyAnalysis.RoleContracts.leaveAll_valid M ρ r ys hy) (fun _ _ => trivial)
-        (safeWith_mapR_validPayload M ρ.to _
+        (each_mapR_validPayload M ρ.to _
           (rcallees _ callee _ _ _
             (BodyAnalysis.RoleContracts.enterAll_valid M ρ r _
               (BodyAnalysis.RoleContracts.fitAllRV_valid M fits args hv))))
@@ -171,17 +171,17 @@ private theorem hlist_split_all {α : Type} {F : α → Type} {P : ∀ a, F a �
       let ih := hlist_split_all as rest h.2
       ⟨⟨h.1, ih.1⟩, ih.2⟩
 
-private theorem iterate_safeWith {σ : Type} {Inv : σ → Prop}
+private theorem iterate_each {σ : Type} {Inv : σ → Prop}
     {step : Nat → σ → Process (RSig M) Stop σ}
-    (hstep : ∀ i s, Inv s → (step i s).SafeWith M (ValidReply M) (ROp.ValidPayload M) Inv (fun _ => True)) :
+    (hstep : ∀ i s, Inv s → (step i s).Each (ValidReply M) (ROp.ValidPayload M) Inv (fun _ => True)) :
     ∀ (n i : Nat) (s : σ), Inv s →
-      (Process.iterate n step i s).SafeWith M (ValidReply M) (ROp.ValidPayload M) Inv (fun _ => True)
+      (Process.iterate n step i s).Each (ValidReply M) (ROp.ValidPayload M) Inv (fun _ => True)
   | 0, _, _, hs => hs
   | n + 1, i, s, hs => by
       simp only [Process.iterate]
-      rw [Process.safeWith_bind]
-      exact Process.safeWith_mono M (fun _ _ h => h) (fun _ h => h)
-        (fun s' hs' => iterate_safeWith hstep n (i + 1) s' hs') (fun _ _ => trivial)
+      rw [Process.Each.bind_iff]
+      exact Process.Each.mono (fun _ _ h => h) (fun _ h => h)
+        (fun s' hs' => iterate_each hstep n (i + 1) s' hs') (fun _ _ => trivial)
         (hstep i s hs)
 
 mutual
@@ -190,16 +190,16 @@ mutual
       (roles : RTable M hs.protocols)
       (rcallees : ∀ hdr (callee : Member hs.protocols hdr) (j : Role) (path : List Frame)
         (args : HList (RV M j) hdr.ins), args.All (RV.Valid M j) →
-        (roles hdr callee j path args).SafeWith M (ValidReply M) (ROp.ValidPayload M)
+        (roles hdr callee j path args).Each (ValidReply M) (ROp.ValidPayload M)
           (fun ys => ys.All (RV.Valid M j)) (fun _ => True)) :
       ∀ {Γ outs} (t : Term (roleDialect V hs r) Γ outs) (path : List Frame) (env : Env (RV M r) Γ),
         (∀ a (x : Var Γ a), RV.Valid M r a (env.get x)) →
-        (t.denote (roleSem M r fns roles) path env).SafeWith M (ValidReply M) (ROp.ValidPayload M)
+        (t.denote (roleSem M r fns roles) path env).Each (ValidReply M) (ROp.ValidPayload M)
           (fun ys => ys.All (RV.Valid M r)) (fun _ => True)
     | _, _, .ret exit, _, env, hv => env_all_rv_valid M hv exit
     | _, _, .op key o operands results rest, path, env, hv => by
-        rw [Term.denote_op, Process.safeWith_bind]
-        exact Process.safeWith_mono M (fun _ _ h => h) (fun _ h => h)
+        rw [Term.denote_op, Process.Each.bind_iff]
+        exact Process.Each.mono (fun _ _ h => h) (fun _ h => h)
           (fun ys hys => term_role_validPayload r fns keeps roles rcallees rest path _
             (env_extend_rv_valid M hv results ys hys))
           (fun _ _ => trivial)
@@ -211,29 +211,29 @@ mutual
         · trivial
         · exact term_role_validPayload r fns keeps roles rcallees rest path env hv
     | _, _, .choose key w c ok gives onTrue onFalse results rest, path, env, hv => by
-        rw [Term.denote_choose, Process.safeWith_bind]
+        rw [Term.denote_choose, Process.Each.bind_iff]
         have hArm : (bif (roleSem M r fns roles).holds ok (env.get c)
             then onTrue.denote (roleSem M r fns roles) path env
-            else onFalse.denote (roleSem M r fns roles) path env).SafeWith M
-            (ValidReply M) (ROp.ValidPayload M) (fun ys => ys.All (RV.Valid M r)) (fun _ => True) := by
+            else onFalse.denote (roleSem M r fns roles) path env).Each
+           (ValidReply M) (ROp.ValidPayload M) (fun ys => ys.All (RV.Valid M r)) (fun _ => True) := by
           cases (roleSem M r fns roles).holds ok (env.get c)
           · exact term_role_validPayload r fns keeps roles rcallees onFalse path env hv
           · exact term_role_validPayload r fns keeps roles rcallees onTrue path env hv
-        exact Process.safeWith_mono M (fun _ _ h => h) (fun _ h => h)
+        exact Process.Each.mono (fun _ _ h => h) (fun _ h => h)
           (fun ys hys => term_role_validPayload r fns keeps roles rcallees rest path _
             (env_extend_rv_valid M hv results ys hys))
           (fun _ _ => trivial) hArm
     | _, _, .cases key w x ok gives arms results rest, path, env, hv => by
-        rw [Term.denote_cases, Process.safeWith_bind]
+        rw [Term.denote_cases, Process.Each.bind_iff]
         have hPick := BodyAnalysis.RoleContracts.role_pick M r fns roles ok (env.get x) (hv _ x)
-        exact Process.safeWith_mono M (fun _ _ h => h) (fun _ h => h)
+        exact Process.Each.mono (fun _ _ h => h) (fun _ h => h)
           (fun ys hys => term_role_validPayload r fns keeps roles rcallees rest path _
             (env_extend_rv_valid M hv results ys hys))
           (fun _ _ => trivial)
           (arms_role_validPayload r fns keeps roles rcallees arms path env hv _ hPick)
     | _, _, .loop (carried := carried) (each := each) key w times gives initial inputs body results rest,
         path, env, hv => by
-        rw [Term.denote_loop, Process.safeWith_bind]
+        rw [Term.denote_loop, Process.Each.bind_iff]
         let count := (roleSem M r fns roles).times times env
         have hEmpty : ∀ (es : List (LTy V)),
             HList.All (fun a xs => (∀ v ∈ xs, RV.Valid M r a v) ∧ xs.length = 0)
@@ -246,8 +246,8 @@ mutual
             s.1.All (RV.Valid M r) ∧
               HList.All (fun a xs => (∀ v ∈ xs, RV.Valid M r a v) ∧ xs.length = i) s.2 →
             (Process.iterate n ((roleSem M r fns roles).loopStep w inputs
-              (fun at_ inside => body.denote (roleSem M r fns roles) at_ inside) key path env) i s).SafeWith
-              M (ValidReply M) (ROp.ValidPayload M)
+              (fun at_ inside => body.denote (roleSem M r fns roles) at_ inside) key path env) i s).Each
+              (ValidReply M) (ROp.ValidPayload M)
               (fun st => st.1.All (RV.Valid M r) ∧
                 HList.All (fun a xs => (∀ v ∈ xs, RV.Valid M r a v) ∧ xs.length = i + n) st.2)
               (fun _ => True) := by
@@ -257,7 +257,7 @@ mutual
           | succ m ih =>
               intro i s hs
               simp only [Process.iterate, Semantics.loopStep]
-              rw [Process.safeWith_bind, Process.safeWith_bind]
+              rw [Process.Each.bind_iff, Process.Each.bind_iff]
               have hIdx : RV.Valid M r (LTy.index w) ((roleSem M r fns roles).index w i) := by
                 intro hIn
                 exact (BodyAnalysis.RoleContracts.valid_hide M r (a := LTy.index w) hIn i).mpr trivial hIn
@@ -265,16 +265,16 @@ mutual
                 (path ++ [.iteration key i]) _
                 (env_extend_rv_valid M hv inputs (.cons ((roleSem M r fns roles).index w i) s.1)
                   ⟨hIdx, hs.1⟩)
-              exact Process.safeWith_mono M (fun _ _ h => h) (fun _ h => h)
+              exact Process.Each.mono (fun _ _ h => h) (fun _ h => h)
                 (fun ys hys => by
                   have hsp := hlist_split_all carried ys hys
                   have hst' := ih (i + 1) ((HList.split carried ys).1, s.2.push (HList.split carried ys).2)
                     ⟨hsp.1, pushAll_rv_valid M hs.2 hsp.2⟩
-                  simpa [Process.SafeWith, Nat.add_assoc, Nat.add_comm, Nat.add_left_comm] using hst')
+                  simpa [Process.Each, Nat.add_assoc, Nat.add_comm, Nat.add_left_comm] using hst')
                 (fun _ _ => trivial) hBody
         have hRun := hIter count 0 (env.all initial, HList.empties each)
           ⟨env_all_rv_valid M hv initial, hEmpty each⟩
-        refine Process.safeWith_mono M (fun _ _ h => h) (fun _ h => h)
+        refine Process.Each.mono (fun _ _ h => h) (fun _ h => h)
           (fun st hst => term_role_validPayload r fns keeps roles rcallees rest path _
             (env_extend_rv_valid M hv results _
               (hlist_all_append hst.1
@@ -287,35 +287,35 @@ mutual
                   st.2 (by simpa using hst.2)))))
           (fun _ _ => trivial) hRun
     | _, _, .block key number body results rest, path, env, hv => by
-        rw [Term.denote_block, Process.safeWith_bind]
-        exact Process.safeWith_mono M (fun _ _ h => h) (fun _ h => h)
+        rw [Term.denote_block, Process.Each.bind_iff]
+        exact Process.Each.mono (fun _ _ h => h) (fun _ h => h)
           (fun ys hys => term_role_validPayload r fns keeps roles rcallees rest path _
             (env_extend_rv_valid M hv results ys hys))
           (fun _ _ => trivial)
           (term_role_validPayload r fns keeps roles rcallees body (path ++ [.iteration key number]) env hv)
     | _, _, .attempt key w owns inputs body results rest, path, env, hv => by
-        rw [Term.denote_attempt, Process.safeWith_bind]
-        have hBeg : ((roleSem M r fns roles).begin w key path).SafeWith M (ValidReply M)
+        rw [Term.denote_attempt, Process.Each.bind_iff]
+        have hBeg : ((roleSem M r fns roles).begin w key path).Each (ValidReply M)
             (ROp.ValidPayload M) (fun n => RV.Valid M r (LTy.index w) n) (fun _ => True) := by
-          show Process.SafeWith M _ _ _ _ (if r ∈ w then _ else _)
+          show Process.Each (S := RSig M) _ _ _ _ (if r ∈ w then _ else _)
           split
           · next hIn =>
               refine ⟨trivial, fun n _ => ?_⟩
               exact (BodyAnalysis.RoleContracts.valid_hide M r (a := LTy.index w) hIn n).mpr trivial
           · next hOut => exact BodyAnalysis.RoleContracts.valid_out M r (a := LTy.index w) hOut _
-        have hSet : ((roleSem M r fns roles).settle w key path).SafeWith M (ValidReply M)
+        have hSet : ((roleSem M r fns roles).settle w key path).Each (ValidReply M)
             (ROp.ValidPayload M) (fun _ => True) (fun _ => True) := by
-          show Process.SafeWith M _ _ _ _ (if r ∈ w then _ else _)
+          show Process.Each (S := RSig M) _ _ _ _ (if r ∈ w then _ else _)
           split
           · exact ⟨trivial, fun _ _ => trivial⟩
           · trivial
-        exact Process.safeWith_mono M (fun _ _ h => h) (fun _ h => h)
+        exact Process.Each.mono (fun _ _ h => h) (fun _ h => h)
           (fun n hn => by
-            rw [Process.safeWith_bind]
-            exact Process.safeWith_mono M (fun _ _ h => h) (fun _ h => h)
+            rw [Process.Each.bind_iff]
+            exact Process.Each.mono (fun _ _ h => h) (fun _ h => h)
               (fun ys hys => by
-                rw [Process.safeWith_bind]
-                exact Process.safeWith_mono M (fun _ _ h => h) (fun _ h => h)
+                rw [Process.Each.bind_iff]
+                exact Process.Each.mono (fun _ _ h => h) (fun _ h => h)
                   (fun _ _ => term_role_validPayload r fns keeps roles rcallees rest path _
                     (env_extend_rv_valid M hv results ys hys))
                   (fun _ _ => trivial) hSet)
@@ -328,13 +328,13 @@ mutual
       (roles : RTable M hs.protocols)
       (rcallees : ∀ hdr (callee : Member hs.protocols hdr) (j : Role) (path : List Frame)
         (args : HList (RV M j) hdr.ins), args.All (RV.Valid M j) →
-        (roles hdr callee j path args).SafeWith M (ValidReply M) (ROp.ValidPayload M)
+        (roles hdr callee j path args).Each (ValidReply M) (ROp.ValidPayload M)
           (fun ys => ys.All (RV.Valid M j)) (fun _ => True)) :
       ∀ {Γ mid payloads} (arms : Arms (roleDialect V hs r) Γ mid payloads)
         (path : List Frame) (env : Env (RV M r) Γ),
         (∀ a (x : Var Γ a), RV.Valid M r a (env.get x)) →
         (p : Pick (RV M r) payloads) → p.All (RV.Valid M r) →
-        (arms.denote (roleSem M r fns roles) path env p).SafeWith M (ValidReply M)
+        (arms.denote (roleSem M r fns roles) path env p).Each (ValidReply M)
           (ROp.ValidPayload M) (fun ys => ys.All (RV.Valid M r)) (fun _ => True)
     | _, _, _, .nil, _, _, _, p, _ => nomatch p
     | _, _, _, .cons inputs arm _, path, env, hv, .here v, hp =>
@@ -349,7 +349,7 @@ private theorem defs_rTable_validPayload :
       FnTable.KeepsValidity (Defs.fnTable M defs) →
       ∀ hdr (callee : Member hs.protocols hdr) (r : Role) (path : List Frame)
         (args : HList (RV M r) hdr.ins), args.All (RV.Valid M r) →
-        (Defs.rTable M defs hdr callee r path args).SafeWith M (ValidReply M) (ROp.ValidPayload M)
+        (Defs.rTable M defs hdr callee r path args).Each (ValidReply M) (ROp.ValidPayload M)
           (fun ys => ys.All (RV.Valid M r)) (fun _ => True)
   | _, .nil, _, _, p, _, _, _, _ => nomatch p
   | _, .fn _ _ _ _ rest _, keeps, hdr, callee, r, path, args, hv =>
@@ -369,20 +369,20 @@ and valid replies is valid in `M`. -/
 theorem roleMeaning_validPayload (a : Admitted V) {hdr : ProtocolHeader V}
     (callee : Member a.program.headers.protocols hdr) (r : Role) (path : List Frame)
     (args : HList (RV M r) hdr.ins) (valid : args.All (RV.Valid M r)) :
-    (roleMeaning M a.program callee r path args).SafeWith M (ValidReply M) (ROp.ValidPayload M)
+    (roleMeaning M a.program callee r path args).Each (ValidReply M) (ROp.ValidPayload M)
       (fun ys => ys.All (RV.Valid M r)) (fun _ => True) :=
   defs_rTable_validPayload M a.program.defs (a.assured M).2.1 hdr callee r path args valid
 
 /-- Combined role safety and payload validity under `ValidReply M`. -/
-theorem roleMeaning_safeWith_valid {named : NamedProgram V} {assoc : Association} {a : Admitted V}
+theorem roleMeaning_each_valid {named : NamedProgram V} {assoc : Association} {a : Admitted V}
     (accepted : admit named assoc = .ok a) {hdr : ProtocolHeader V}
     (callee : Member a.program.headers.protocols hdr) (r : Role) (path : List Frame)
     (args : HList (RV M r) hdr.ins) (valid : args.All (RV.Valid M r)) :
-    (roleMeaning M a.program callee r path args).SafeWith M (ValidReply M) (ROp.ValidPayload M)
+    (roleMeaning M a.program callee r path args).Each (ValidReply M) (ROp.ValidPayload M)
       (fun ys => ys.All (RV.Valid M r)) (· ≠ .undefined) :=
-  Process.safeWith_mono M (fun _ _ h => h) (fun _ h => h.2) (fun _ h => h.1) (fun _ h => h.1)
-    (Process.safeWith_and M
-      (Process.safeWith_of_every M (rolesSafe_validReply M accepted callee r path args valid))
+  Process.Each.mono (fun _ _ h => h) (fun _ h => h.2) (fun _ h => h.1) (fun _ h => h.1)
+    (Process.Each.and
+      (Process.Each.of_every (rolesSafe_validReply M accepted callee r path args valid))
       (roleMeaning_validPayload M a callee r path args valid))
 
 /-! ## `roleMeaning_matchesShape`: every emitted effect matches `hdr.shape.events` -/
@@ -568,42 +568,42 @@ where
         · exact shape_events_within hProt arm w.1 e he
         · exact arms_shape_events_within hProt rest w.2 e he
 
-private theorem safeWith_mapR_shape {B : Type} (ρ : RoleMap) (r : Role)
+private theorem each_mapR_shape {B : Type} (ρ : RoleMap) (r : Role)
     (events : List (ShapeEvent V)) (events' : List (ShapeEvent V))
     (hMap : ∀ e ∈ events, ⟨e.site, e.cls.rename ρ.to, e.τ⟩ ∈ events') :
     ∀ (p : Program M B),
-      p.SafeWith M (fun _ _ => True) (ROp.MatchesShape M (ρ.back r) events) (fun _ => True) (fun _ => True) →
-      (mapR M ρ.to p).SafeWith M (fun _ _ => True) (ROp.MatchesShape M r events') (fun _ => True) (fun _ => True)
+      p.Each (fun _ _ => True) (ROp.MatchesShape M (ρ.back r) events) (fun _ => True) (fun _ => True) →
+      (mapR M ρ.to p).Each (fun _ _ => True) (ROp.MatchesShape M r events') (fun _ => True) (fun _ => True)
   | .done _, _ => trivial
   | .halt _, _ => trivial
   | .call (.give kind getters at_ τ x) k, ⟨ho, hk⟩ =>
       let ⟨e, he, hSite, hTy, hCls⟩ := ho
       ⟨⟨⟨e.site, e.cls.rename ρ.to, e.τ⟩, hMap e he, hSite, hTy, by
           simp only [hCls, EventClass.rename, ρ.right r]⟩,
-        fun u _ => safeWith_mapR_shape ρ r events events' hMap (k u) (hk u trivial)⟩
+        fun u _ => each_mapR_shape ρ r events events' hMap (k u) (hk u trivial)⟩
   | .call (.get kind giver at_ τ) k, ⟨ho, hk⟩ =>
       let ⟨e, he, hNe, hSite, hTy, getters, hrIn, hCls⟩ := ho
       ⟨⟨⟨e.site, e.cls.rename ρ.to, e.τ⟩, hMap e he,
           fun heq => hNe (by have := congrArg ρ.back heq; rwa [ρ.left giver] at this),
           hSite, hTy, getters.map ρ.to,
           List.mem_map.mpr ⟨ρ.back r, hrIn, ρ.right r⟩, by simp only [hCls, EventClass.rename]⟩,
-        fun y _ => safeWith_mapR_shape ρ r events events' hMap (k y) (hk y trivial)⟩
+        fun y _ => each_mapR_shape ρ r events events' hMap (k y) (hk y trivial)⟩
   | .call (.own kind hearers at_ ins payload τ) k, ⟨ho, hk⟩ =>
       let ⟨e, he, hSite, hTy, hCls, hTyped⟩ := ho
       ⟨⟨⟨e.site, e.cls.rename ρ.to, e.τ⟩, hMap e he, hSite, hTy, by
           simp only [hCls, EventClass.rename, ρ.right r], hTyped⟩,
-        fun y _ => safeWith_mapR_shape ρ r events events' hMap (k y) (hk y trivial)⟩
+        fun y _ => each_mapR_shape ρ r events events' hMap (k y) (hk y trivial)⟩
   | .call (.hear kind owner at_ τ) k, ⟨ho, hk⟩ =>
       let ⟨e, he, hNe, hSite, hTy, hearers, hrIn, hCls⟩ := ho
       ⟨⟨⟨e.site, e.cls.rename ρ.to, e.τ⟩, hMap e he,
           fun heq => hNe (by have := congrArg ρ.back heq; rwa [ρ.left owner] at this),
           hSite, hTy, hearers.map ρ.to,
           List.mem_map.mpr ⟨ρ.back r, hrIn, ρ.right r⟩, by simp only [hCls, EventClass.rename]⟩,
-        fun y _ => safeWith_mapR_shape ρ r events events' hMap (k y) (hk y trivial)⟩
+        fun y _ => each_mapR_shape ρ r events events' hMap (k y) (hk y trivial)⟩
   | .call (.begin _) k, ⟨_, hk⟩ =>
-      ⟨trivial, fun n _ => safeWith_mapR_shape ρ r events events' hMap (k n) (hk n trivial)⟩
+      ⟨trivial, fun n _ => each_mapR_shape ρ r events events' hMap (k n) (hk n trivial)⟩
   | .call (.settle _) k, ⟨_, hk⟩ =>
-      ⟨trivial, fun u _ => safeWith_mapR_shape ρ r events events' hMap (k u) (hk u trivial)⟩
+      ⟨trivial, fun u _ => each_mapR_shape ρ r events events' hMap (k u) (hk u trivial)⟩
 
 private theorem matchesShape_mono (r : Role) {ev₁ ev₂ : List (ShapeEvent V)}
     (hSub : ∀ e ∈ ev₁, e ∈ ev₂) {op : ROp M}
@@ -614,21 +614,21 @@ private theorem matchesShape_mono (r : Role) {ev₁ ev₂ : List (ShapeEvent V)}
       obtain ⟨e, he, hm⟩ := h
       exact ⟨e, hSub e he, hm⟩
 
-private theorem iterate_safeWith_true {σ : Type} {opOk : ROp M → Prop}
+private theorem iterate_each_true {σ : Type} {opOk : ROp M → Prop}
     {step : Nat → σ → Process (RSig M) Stop σ}
-    (hstep : ∀ i s, (step i s).SafeWith M (fun _ _ => True) opOk (fun _ => True) (fun _ => True)) :
+    (hstep : ∀ i s, (step i s).Each (fun _ _ => True) opOk (fun _ => True) (fun _ => True)) :
     ∀ (n i : Nat) (s : σ),
-      (Process.iterate n step i s).SafeWith M (fun _ _ => True) opOk (fun _ => True) (fun _ => True)
+      (Process.iterate n step i s).Each (fun _ _ => True) opOk (fun _ => True) (fun _ => True)
   | 0, _, _ => trivial
   | n + 1, i, s => by
       simp only [Process.iterate]
-      rw [Process.safeWith_bind]
-      exact Process.safeWith_mono M (fun _ _ h => h) (fun _ h => h)
-        (fun s' _ => iterate_safeWith_true hstep n (i + 1) s') (fun _ _ => trivial)
+      rw [Process.Each.bind_iff]
+      exact Process.Each.mono (fun _ _ h => h) (fun _ h => h)
+        (fun s' _ => iterate_each_true hstep n (i + 1) s') (fun _ _ => trivial)
         (hstep i s)
 
-private theorem liftLocal_safeWith_true {A : Type} {opOk : ROp M → Prop} (p : Local A) :
-    (liftLocal (S := RSig M) id p).SafeWith M (fun _ _ => True) opOk (fun _ => True) (fun _ => True) := by
+private theorem liftLocal_each_true {A : Type} {opOk : ROp M → Prop} (p : Local A) :
+    (liftLocal (S := RSig M) id p).Each (fun _ _ => True) opOk (fun _ => True) (fun _ => True) := by
   cases p with
   | done _ => trivial
   | halt _ => trivial
@@ -639,11 +639,11 @@ private theorem project_matchesShape {hs : Headers V} (r : Role)
     (hProt : ∀ hdr ∈ hs.protocols, ∀ e ∈ hdr.shape.events [] id, e.cls.AllIn (List.range hdr.roles))
     (hCallee : ∀ hdr (callee : Member hs.protocols hdr) (j : Role) (path : List Frame)
       (args : HList (RV M j) hdr.ins),
-      (roles hdr callee j path args).SafeWith M (fun _ _ => True)
+      (roles hdr callee j path args).Each (fun _ _ => True)
         (ROp.MatchesShape M j (hdr.shape.events (Frame.applications path) id))
         (fun _ => True) (fun _ => True)) :
     ∀ {Γ outs} (t : Term (protocolDialect V hs) Γ outs) (path : List Frame) (env : Env (RV M r) Γ),
-      ((project r t).denote (roleSem M r fns roles) path env).SafeWith M (fun _ _ => True)
+      ((project r t).denote (roleSem M r fns roles) path env).Each (fun _ _ => True)
         (ROp.MatchesShape M r ((shapeOf t).events (Frame.applications path) id))
         (fun _ => True) (fun _ => True)
   | _, _, .ret _, _, _ => trivial
@@ -653,68 +653,68 @@ private theorem project_matchesShape {hs : Headers V} (r : Role)
       cases o with
       | compute R op operands types held =>
           by_cases hIn : r ∈ R
-          · simp only [project, ProtocolOp.project, dite_eq_left hIn, Term.denote_op, Process.safeWith_bind]
-            show Process.SafeWith M _ _ _ _ ((liftLocal id _).map _)
-            rw [Process.safeWith_map]
-            exact Process.safeWith_mono M (fun _ _ h => h) (fun _ h => h)
-              (fun ys _ => hRest _) (fun _ _ => trivial) (liftLocal_safeWith_true M _)
-          · simp only [project, ProtocolOp.project, dite_eq_right hIn, Term.denote_op, Process.safeWith_bind]
+          · simp only [project, ProtocolOp.project, dite_eq_left hIn, Term.denote_op, Process.Each.bind_iff]
+            show Process.Each (S := RSig M) _ _ _ _ ((liftLocal id _).map _)
+            rw [Process.Each.map_iff]
+            exact Process.Each.mono (fun _ _ h => h) (fun _ h => h)
+              (fun ys _ => hRest _) (fun _ _ => trivial) (liftLocal_each_true M _)
+          · simp only [project, ProtocolOp.project, dite_eq_right hIn, Term.denote_op, Process.Each.bind_iff]
             exact hRest _
       | narrow R among =>
           by_cases hIn : r ∈ R
-          · simp only [project, ProtocolOp.project, dite_eq_left hIn, Term.denote_op, Process.safeWith_bind]
+          · simp only [project, ProtocolOp.project, dite_eq_left hIn, Term.denote_op, Process.Each.bind_iff]
             obtain ⟨x, rfl⟩ := HList.one args
             exact hRest _
-          · simp only [project, ProtocolOp.project, dite_eq_right hIn, Term.denote_op, Process.safeWith_bind]
+          · simp only [project, ProtocolOp.project, dite_eq_right hIn, Term.denote_op, Process.Each.bind_iff]
             exact hRest _
       | flow kind giver getters holds unique =>
           by_cases hg : r = giver
           · subst hg
-            simp only [project, ProtocolOp.project, dite_true, Term.denote_op, Process.safeWith_bind]
+            simp only [project, ProtocolOp.project, dite_true, Term.denote_op, Process.Each.bind_iff]
             obtain ⟨x, rfl⟩ := HList.one args
             refine ⟨⟨⟨⟨Frame.applications path, key⟩, (EventClass.flow kind r getters).rename id, _⟩,
               List.mem_cons_self, rfl, rfl, eventClass_rename_id (.flow kind r getters)⟩, fun _ _ => ?_⟩
-            exact Process.safeWith_mono M (fun _ _ h => h)
+            exact Process.Each.mono (fun _ _ h => h)
               (fun _ h => matchesShape_mono M r (fun e he => List.mem_cons_of_mem _ he) h)
               (fun _ _ => trivial) (fun _ _ => trivial) (hRest _)
           · by_cases hm : r ∈ getters
             · simp only [project, ProtocolOp.project, dite_eq_right hg, dite_eq_left hm,
-                Term.denote_op, Process.safeWith_bind]
+                Term.denote_op, Process.Each.bind_iff]
               refine ⟨⟨⟨⟨Frame.applications path, key⟩, (EventClass.flow kind giver getters).rename id, _⟩,
                 List.mem_cons_self, Ne.symm hg, rfl, rfl, getters, hm, eventClass_rename_id (.flow kind giver getters)⟩, fun _ _ => ?_⟩
-              exact Process.safeWith_mono M (fun _ _ h => h)
+              exact Process.Each.mono (fun _ _ h => h)
                 (fun _ h => matchesShape_mono M r (fun e he => List.mem_cons_of_mem _ he) h)
                 (fun _ _ => trivial) (fun _ _ => trivial) (hRest _)
             · simp only [project, ProtocolOp.project, dite_eq_right hg, dite_eq_right hm,
-                Term.denote_op, Process.safeWith_bind]
+                Term.denote_op, Process.Each.bind_iff]
               obtain ⟨x, rfl⟩ := HList.one args
-              exact Process.safeWith_mono M (fun _ _ h => h)
+              exact Process.Each.mono (fun _ _ h => h)
                 (fun _ h => matchesShape_mono M r (fun e he => List.mem_cons_of_mem _ he) h)
                 (fun _ _ => trivial) (fun _ _ => trivial) (hRest _)
       | given kind owner hearers operands τ typed held unique =>
           by_cases ho : r = owner
           · subst ho
-            simp only [project, ProtocolOp.project, dite_true, Term.denote_op, Process.safeWith_bind]
+            simp only [project, ProtocolOp.project, dite_true, Term.denote_op, Process.Each.bind_iff]
             refine ⟨⟨⟨⟨Frame.applications path, key⟩, (EventClass.given kind r hearers).rename id, τ⟩,
               List.mem_cons_self, rfl, rfl, eventClass_rename_id (.given kind r hearers), typed⟩, fun _ _ => ?_⟩
-            exact Process.safeWith_mono M (fun _ _ h => h)
+            exact Process.Each.mono (fun _ _ h => h)
               (fun _ h => matchesShape_mono M r (fun e he => List.mem_cons_of_mem _ he) h)
               (fun _ _ => trivial) (fun _ _ => trivial) (hRest _)
           · by_cases hh : r ∈ hearers
             · simp only [project, ProtocolOp.project, dite_eq_right ho, dite_eq_left hh,
-                Term.denote_op, Process.safeWith_bind]
+                Term.denote_op, Process.Each.bind_iff]
               refine ⟨⟨⟨⟨Frame.applications path, key⟩, (EventClass.given kind owner hearers).rename id, τ⟩,
                 List.mem_cons_self, Ne.symm ho, rfl, rfl, hearers, hh, eventClass_rename_id (.given kind owner hearers)⟩, fun _ _ => ?_⟩
-              exact Process.safeWith_mono M (fun _ _ h => h)
+              exact Process.Each.mono (fun _ _ h => h)
                 (fun _ h => matchesShape_mono M r (fun e he => List.mem_cons_of_mem _ he) h)
                 (fun _ _ => trivial) (fun _ _ => trivial) (hRest _)
             · simp only [project, ProtocolOp.project, dite_eq_right ho, dite_eq_right hh,
-                Term.denote_op, Process.safeWith_bind]
-              exact Process.safeWith_mono M (fun _ _ h => h)
+                Term.denote_op, Process.Each.bind_iff]
+              exact Process.Each.mono (fun _ _ h => h)
                 (fun _ h => matchesShape_mono M r (fun e he => List.mem_cons_of_mem _ he) h)
                 (fun _ _ => trivial) (fun _ _ => trivial) (hRest _)
       | @apply hdr callee peers distinct covers operands fits =>
-          simp only [project, ProtocolOp.project, Term.denote_op, Process.safeWith_bind]
+          simp only [project, ProtocolOp.project, Term.denote_op, Process.Each.bind_iff]
           let ρ := RoleMap.ofList peers distinct
           have hApp : Frame.applications (path ++ [.application key]) = Frame.applications path ++ [key] := by
             rw [frame_applications_append]; rfl
@@ -738,11 +738,11 @@ private theorem project_matchesShape {hs : Headers V} (r : Role)
                 rw [list_getD_of_lt peers j j hlt, RoleMap.ofList_to peers distinct j hlt]) hall
             simp only [eventClass_rename_id]
             exact congrArg (fun c => ShapeEvent.mk _ c e0.τ) hCong
-          have hMapped := safeWith_mapR_shape M ρ r _ _ hMap _ hCall
-          show Process.SafeWith M _ _ _ _ (Process.map (leaveAll M ρ r) _)
-          rw [Process.safeWith_map]
-          exact Process.safeWith_mono M (fun _ _ h => h) (fun _ h => h)
-            (fun ys _ => Process.safeWith_mono M (fun _ _ h => h)
+          have hMapped := each_mapR_shape M ρ r _ _ hMap _ hCall
+          show Process.Each (S := RSig M) _ _ _ _ (Process.map (leaveAll M ρ r) _)
+          rw [Process.Each.map_iff]
+          exact Process.Each.mono (fun _ _ h => h) (fun _ h => h)
+            (fun ys _ => Process.Each.mono (fun _ _ h => h)
               (fun _ h => matchesShape_mono M r (fun e he => by
                 simp only [shapeOf, ProtocolOp.shape, Shape.events, List.mem_append]
                 exact .inr he) h)
@@ -758,7 +758,7 @@ private theorem project_matchesShape {hs : Headers V} (r : Role)
         exact project_matchesShape r fns roles hProt hCallee rest path env
   | _, _, .choose key ps c ok gives onTrue onFalse results rest, path, env => by
       have hRest := fun (ys : HList (RV M r) _) =>
-        Process.safeWith_mono M (fun _ _ h => h)
+        Process.Each.mono (fun _ _ h => h)
           (fun _ h => matchesShape_mono M r
             (ev₂ := (shapeOf (.choose key ps c ok gives onTrue onFalse results rest)).events
               (Frame.applications path) id)
@@ -766,25 +766,25 @@ private theorem project_matchesShape {hs : Headers V} (r : Role)
           (fun _ _ => trivial) (fun _ _ => trivial)
           (project_matchesShape r fns roles hProt hCallee rest path (env.extend results ys))
       by_cases hIn : r ∈ ps
-      · simp only [project, dite_eq_left hIn, Term.denote_choose, Process.safeWith_bind]
+      · simp only [project, dite_eq_left hIn, Term.denote_choose, Process.Each.bind_iff]
         cases asBool M ok.1 (reveal M (ok.2.1 r hIn) (env.get c))
-        · exact Process.safeWith_mono M (fun _ _ h => h)
+        · exact Process.Each.mono (fun _ _ h => h)
             (fun _ h => matchesShape_mono M r (fun e he => by
               simp only [shapeOf, Shape.events, Shapes.events, List.append_nil, List.mem_append]
               exact .inl (.inr he)) h)
             (fun ys _ => hRest ys) (fun _ _ => trivial)
             (project_matchesShape r fns roles hProt hCallee onFalse path env)
-        · exact Process.safeWith_mono M (fun _ _ h => h)
+        · exact Process.Each.mono (fun _ _ h => h)
             (fun _ h => matchesShape_mono M r (fun e he => by
               simp only [shapeOf, Shape.events, Shapes.events, List.append_nil, List.mem_append]
               exact .inl (.inl he)) h)
             (fun ys _ => hRest ys) (fun _ _ => trivial)
             (project_matchesShape r fns roles hProt hCallee onTrue path env)
-      · simp only [project, dite_eq_right hIn, Term.denote_op, Process.safeWith_bind]
+      · simp only [project, dite_eq_right hIn, Term.denote_op, Process.Each.bind_iff]
         exact hRest _
   | _, _, .cases key ps x ok gives arms results rest, path, env => by
       have hRest := fun (ys : HList (RV M r) _) =>
-        Process.safeWith_mono M (fun _ _ h => h)
+        Process.Each.mono (fun _ _ h => h)
           (fun _ h => matchesShape_mono M r
             (ev₂ := (shapeOf (.cases key ps x ok gives arms results rest)).events
               (Frame.applications path) id)
@@ -792,17 +792,17 @@ private theorem project_matchesShape {hs : Headers V} (r : Role)
           (fun _ _ => trivial) (fun _ _ => trivial)
           (project_matchesShape r fns roles hProt hCallee rest path (env.extend results ys))
       by_cases hIn : r ∈ ps
-      · simp only [project, dite_eq_left hIn, Term.denote_cases, Process.safeWith_bind]
-        exact Process.safeWith_mono M (fun _ _ h => h)
+      · simp only [project, dite_eq_left hIn, Term.denote_cases, Process.Each.bind_iff]
+        exact Process.Each.mono (fun _ _ h => h)
           (fun _ h => matchesShape_mono M r (fun e he => by
             simp only [shapeOf, Shape.events, List.mem_append]; exact .inl he) h)
           (fun ys _ => hRest ys) (fun _ _ => trivial)
           (projectArms_matchesShape r fns roles hProt hCallee arms path env _)
-      · simp only [project, dite_eq_right hIn, Term.denote_op, Process.safeWith_bind]
+      · simp only [project, dite_eq_right hIn, Term.denote_op, Process.Each.bind_iff]
         exact hRest _
   | _, _, .loop key ps times gives init inputs body results rest, path, env => by
       have hRest := fun (ys : HList (RV M r) _) =>
-        Process.safeWith_mono M (fun _ _ h => h)
+        Process.Each.mono (fun _ _ h => h)
           (fun _ h => matchesShape_mono M r
             (ev₂ := (shapeOf (.loop key ps times gives init inputs body results rest)).events
               (Frame.applications path) id)
@@ -814,12 +814,12 @@ private theorem project_matchesShape {hs : Headers V} (r : Role)
         have hLoopStep : ∀ i st,
             ((roleSem M r fns roles).loopStep ps inputs
               (fun at_ inside => (project r body).denote (roleSem M r fns roles) at_ inside)
-              key path env i st).SafeWith M (fun _ _ => True)
+              key path env i st).Each (fun _ _ => True)
               (ROp.MatchesShape M r ((shapeOf body).events (Frame.applications path) id))
               (fun _ => True) (fun _ => True) := by
           intro i st
           simp only [Semantics.loopStep]
-          rw [Process.safeWith_bind]
+          rw [Process.Each.bind_iff]
           have hApp : Frame.applications (path ++ [.iteration key i]) = Frame.applications path := by
             rw [frame_applications_append]; simp [Frame.applications]
           have hb := project_matchesShape r fns roles hProt hCallee body (path ++ [.iteration key i])
@@ -828,61 +828,61 @@ private theorem project_matchesShape {hs : Headers V} (r : Role)
         cases times with
         | fixed n =>
             simp only [projectLoop]
-            erw [Term.denote_loop, Process.safeWith_bind]
-            exact Process.safeWith_mono M (fun _ _ h => h)
+            erw [Term.denote_loop, Process.Each.bind_iff]
+            exact Process.Each.mono (fun _ _ h => h)
               (fun _ h => matchesShape_mono M r (fun e he => by
                 simp only [shapeOf, Shape.events, List.mem_append]; exact .inl he) h)
               (fun st _ => hRest _) (fun _ _ => trivial)
-              (iterate_safeWith_true M hLoopStep _ 0 _)
+              (iterate_each_true M hLoopStep _ 0 _)
         | value c ok =>
             simp only [projectLoop]
-            erw [Term.denote_loop, Process.safeWith_bind]
-            exact Process.safeWith_mono M (fun _ _ h => h)
+            erw [Term.denote_loop, Process.Each.bind_iff]
+            exact Process.Each.mono (fun _ _ h => h)
               (fun _ h => matchesShape_mono M r (fun e he => by
                 simp only [shapeOf, Shape.events, List.mem_append]; exact .inl he) h)
               (fun st _ => hRest _) (fun _ _ => trivial)
-              (iterate_safeWith_true M hLoopStep _ 0 _)
-      · simp only [project, dite_eq_right hIn, Term.denote_op, Process.safeWith_bind]
+              (iterate_each_true M hLoopStep _ 0 _)
+      · simp only [project, dite_eq_right hIn, Term.denote_op, Process.Each.bind_iff]
         exact hRest _
   | _, _, .block key number body results rest, path, env => by
-      simp only [project, Term.denote_block, Process.safeWith_bind]
+      simp only [project, Term.denote_block, Process.Each.bind_iff]
       have hApp : Frame.applications (path ++ [.iteration key number]) = Frame.applications path := by
         rw [frame_applications_append]; simp [Frame.applications]
       have hb := project_matchesShape r fns roles hProt hCallee body (path ++ [.iteration key number]) env
       rw [hApp] at hb
-      exact Process.safeWith_mono M (fun _ _ h => h)
+      exact Process.Each.mono (fun _ _ h => h)
         (fun _ h => matchesShape_mono M r (fun e he => by
           simp only [shapeOf, Shape.events, List.mem_append]; exact .inl he) h)
-        (fun ys _ => Process.safeWith_mono M (fun _ _ h => h)
+        (fun ys _ => Process.Each.mono (fun _ _ h => h)
           (fun _ h => matchesShape_mono M r (fun e he => by
             simp only [shapeOf, Shape.events, List.mem_append]; exact .inr he) h)
           (fun _ _ => trivial) (fun _ _ => trivial)
           (project_matchesShape r fns roles hProt hCallee rest path (env.extend results ys)))
         (fun _ _ => trivial) hb
   | _, _, .attempt key w owns inputs body results rest, path, env => by
-      simp only [project, Term.denote_attempt, Process.safeWith_bind]
-      have hBeg : ((roleSem M r fns roles).begin w key path).SafeWith M (fun _ _ => True)
+      simp only [project, Term.denote_attempt, Process.Each.bind_iff]
+      have hBeg : ((roleSem M r fns roles).begin w key path).Each (fun _ _ => True)
           (ROp.MatchesShape M r ((shapeOf (.attempt key w owns inputs body results rest)).events
             (Frame.applications path) id)) (fun _ => True) (fun _ => True) := by
-        show Process.SafeWith M _ _ _ _ (if r ∈ w then _ else _)
+        show Process.Each (S := RSig M) _ _ _ _ (if r ∈ w then _ else _)
         split
         · exact ⟨trivial, fun _ _ => trivial⟩
         · trivial
-      have hSet : ((roleSem M r fns roles).settle w key path).SafeWith M (fun _ _ => True)
+      have hSet : ((roleSem M r fns roles).settle w key path).Each (fun _ _ => True)
           (ROp.MatchesShape M r ((shapeOf (.attempt key w owns inputs body results rest)).events
             (Frame.applications path) id)) (fun _ => True) (fun _ => True) := by
-        show Process.SafeWith M _ _ _ _ (if r ∈ w then _ else _)
+        show Process.Each (S := RSig M) _ _ _ _ (if r ∈ w then _ else _)
         split
         · exact ⟨trivial, fun _ _ => trivial⟩
         · trivial
-      exact Process.safeWith_mono M (fun _ _ h => h) (fun _ h => h)
+      exact Process.Each.mono (fun _ _ h => h) (fun _ h => h)
         (fun n _ =>
-          Process.safeWith_mono M (fun _ _ h => h)
+          Process.Each.mono (fun _ _ h => h)
             (fun _ h => matchesShape_mono M r (fun e he => by
               simp only [shapeOf, Shape.events, List.mem_append]; exact .inl he) h)
             (fun ys _ =>
-              Process.safeWith_mono M (fun _ _ h => h) (fun _ h => h)
-                (fun _ _ => Process.safeWith_mono M (fun _ _ h => h)
+              Process.Each.mono (fun _ _ h => h) (fun _ h => h)
+                (fun _ _ => Process.Each.mono (fun _ _ h => h)
                   (fun _ h => matchesShape_mono M r (fun e he => by
                     simp only [shapeOf, Shape.events, List.mem_append]; exact .inr he) h)
                   (fun _ _ => trivial) (fun _ _ => trivial)
@@ -897,34 +897,35 @@ where
       (hProt : ∀ hdr ∈ hs.protocols, ∀ e ∈ hdr.shape.events [] id, e.cls.AllIn (List.range hdr.roles))
       (hCallee : ∀ hdr (callee : Member hs.protocols hdr) (j : Role) (path : List Frame)
         (args : HList (RV M j) hdr.ins),
-        (roles hdr callee j path args).SafeWith M (fun _ _ => True)
+        Process.Each (S := RSig M) (fun _ _ => True)
           (ROp.MatchesShape M j (hdr.shape.events (Frame.applications path) id))
-          (fun _ => True) (fun _ => True)) :
+          (fun _ => True) (fun _ => True) (roles hdr callee j path args)) :
       ∀ {Γ mid payloads} (arms : Arms (protocolDialect V hs) Γ mid payloads)
         (path : List Frame) (env : Env (RV M r) Γ) (p : Pick (RV M r) payloads),
-        ((projectArms r arms).denote (roleSem M r fns roles) path env p).SafeWith M (fun _ _ => True)
+        ((projectArms r arms).denote (roleSem M r fns roles) path env p).Each (fun _ _ => True)
           (ROp.MatchesShape M r ((shapesOf arms).events (Frame.applications path) id))
           (fun _ => True) (fun _ => True)
     | _, _, _, .nil, _, _, p => nomatch p
-    | _, _, _, .cons inputs arm _, path, env, .here v =>
-        Process.safeWith_mono M (fun _ _ h => h)
+    | _, _, _, .cons inputs arm _, path, env, .here v => by
+        have first :=
+          project_matchesShape r fns roles hProt hCallee arm path (env.extend inputs (.cons v .nil))
+        exact Process.Each.mono (fun _ _ h => h)
           (fun _ h => matchesShape_mono M r (fun e he => by
             simp only [shapesOf, Shapes.events, List.mem_append]; exact .inl he) h)
-          (fun _ _ => trivial) (fun _ _ => trivial)
-          (project_matchesShape r fns roles hProt hCallee arm path (env.extend inputs (.cons v .nil)))
-    | _, _, _, .cons _ _ rest, path, env, .there p =>
-        Process.safeWith_mono M (fun _ _ h => h)
+          (fun _ _ => trivial) (fun _ _ => trivial) first
+    | _, _, _, .cons _ _ rest, path, env, .there p => by
+        have others := projectArms_matchesShape r fns roles hProt hCallee rest path env p
+        exact Process.Each.mono (fun _ _ h => h)
           (fun _ h => matchesShape_mono M r (fun e he => by
             simp only [shapesOf, Shapes.events, List.mem_append]; exact .inr he) h)
-          (fun _ _ => trivial) (fun _ _ => trivial)
-          (projectArms_matchesShape r fns roles hProt hCallee rest path env p)
+          (fun _ _ => trivial) (fun _ _ => trivial) others
 
 private theorem defs_rTable_matchesShape :
     ∀ {hs : Headers V} (defs : Defs V hs),
       (∀ hdr ∈ hs.protocols, ∀ e ∈ hdr.shape.events [] id, e.cls.AllIn (List.range hdr.roles)) ∧
       (∀ hdr (callee : Member hs.protocols hdr) (r : Role) (path : List Frame)
         (args : HList (RV M r) hdr.ins),
-        (Defs.rTable M defs hdr callee r path args).SafeWith M (fun _ _ => True)
+        (Defs.rTable M defs hdr callee r path args).Each (fun _ _ => True)
           (ROp.MatchesShape M r (hdr.shape.events (Frame.applications path) id))
           (fun _ => True) (fun _ => True))
   | _, .nil => ⟨(fun _ h => nomatch h), (fun _ p => nomatch p)⟩
@@ -951,7 +952,7 @@ an event of `hdr.shape.events (Frame.applications path) id`. -/
 theorem roleMeaning_matchesShape (p : Typed V) {hdr : ProtocolHeader V}
     (callee : Member p.headers.protocols hdr) (r : Role) (path : List Frame)
     (args : HList (RV M r) hdr.ins) :
-    (roleMeaning M p callee r path args).SafeWith M (fun _ _ => True)
+    (roleMeaning M p callee r path args).Each (fun _ _ => True)
       (ROp.MatchesShape M r (hdr.shape.events (Frame.applications path) id))
       (fun _ => True) (fun _ => True) :=
   (defs_rTable_matchesShape M p.defs).2 hdr callee r path args

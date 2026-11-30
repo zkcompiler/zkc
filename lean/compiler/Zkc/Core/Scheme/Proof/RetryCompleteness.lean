@@ -49,39 +49,6 @@ section RetryMechanics
 
 variable {V : Vocabulary} (M : Model V)
 
-theorem alone_recover_done {source : Source M} {r : Role} {H H' A : Type}
-    {p : Process (RSig M) H A} {f : H → Process (RSig M) H' A}
-    {a : A} {rec : List (Happened M)}
-    (hp : Alone M source r p rec (.returned a)) :
-    Alone M source r (p.recover f) rec (.returned a) := by
-  generalize hEnd : Ending.returned a = end₁ at hp
-  induction hp with
-  | done => cases hEnd; exact .done
-  | halt => cases hEnd
-  | waits => cases hEnd
-  | give _ ih => exact .give (ih hEnd)
-  | own hsrc _ ih => exact .own hsrc (ih hEnd)
-  | hear hsrc _ ih => exact .hear hsrc (ih hEnd)
-  | begin _ ih => exact .begin (ih hEnd)
-  | settle _ ih => exact .settle (ih hEnd)
-
-theorem alone_recover_halt {source : Source M} {r : Role} {H H' A : Type}
-    {p : Process (RSig M) H A} {f : H → Process (RSig M) H' A}
-    {h : H} {rec₁ rec₂ : List (Happened M)} {e : Ending A H'}
-    (hp : Alone M source r p rec₁ (.stopped h))
-    (hf : Alone M source r (f h) rec₂ e) :
-    Alone M source r (p.recover f) (rec₁ ++ rec₂) e := by
-  generalize hEnd : Ending.stopped h = end₁ at hp
-  induction hp with
-  | done => cases hEnd
-  | halt => cases hEnd; exact hf
-  | waits => cases hEnd
-  | give _ ih => exact .give (ih hEnd)
-  | own hsrc _ ih => exact .own hsrc (ih hEnd)
-  | hear hsrc _ ih => exact .hear hsrc (ih hEnd)
-  | begin _ ih => exact .begin (ih hEnd)
-  | settle _ ih => exact .settle (ih hEnd)
-
 /-- A 2-layer stack `[l₁, l₂]` whose layers both use `restoreAgain` rolls back to the exact entry
 state on every retry attempt. -/
 theorem stack2_again_restore {hs : Headers V} (fnTable : FnTable M hs.fns)
@@ -133,7 +100,7 @@ theorem attempts_rollback_then_succeed {σ A : Type} {source : Source M} {r : Ro
       | succ m =>
           refine ⟨rec, ?_⟩
           rw [attempts]
-          exact alone_recover_done M hOk
+          exact Alone.recover_returned hOk
   | k + 1, n, i, out, hLt, hAborts, hOk => by
       cases n with
       | zero => exact absurd hLt (Nat.not_lt_zero _)
@@ -156,7 +123,7 @@ theorem attempts_rollback_then_succeed {σ A : Type} {source : Source M} {r : Ro
                   k (m' + 1) (i + 1) out hLtM hAborts' hOk'
               refine ⟨rec0 ++ recRest, ?_⟩
               rw [attempts]
-              refine alone_recover_halt M hAl0 ?_
+              refine Alone.recover_stopped hAl0 ?_
               simp only [Bool.true_and, hIsAb0, ↓reduceIte, hRestore]
               exact hAlRest
 
@@ -172,7 +139,7 @@ def ROp.NotMarkAt (target : Site) : ROp M → Prop
 theorem handler_run_retry_eq_none {σ A : Type} (h : Handler (RSig M) (RSig M) Stop σ)
     (bound : Nat) (target : Site) :
     ∀ {p : Program M A} (s : σ),
-      p.SafeWith M (fun _ _ => True) (ROp.NotMarkAt M target) (fun _ => True) (fun _ => True) →
+      p.Each (fun _ _ => True) (ROp.NotMarkAt M target) (fun _ => True) (fun _ => True) →
       h.run (retryOf M (some (bound, target))) p s = h.run (retryOf M none) p s
   | .done _, _, _ => rfl
   | .halt _, _, _ => rfl
@@ -762,30 +729,30 @@ private theorem frame_applications_append_retry (p q : List Frame) :
 
 /-! ### 3c. Verifier obliviousness (`roleMeaning_notMarkAt_of_hasAttemptFor_false`) -/
 
-private theorem safeWith_mapR_notMarkAt {B : Type} (ρ : Role → Role) (target : Site) :
+private theorem each_mapR_notMarkAt {B : Type} (ρ : Role → Role) (target : Site) :
     ∀ {p : Program M B},
-      p.SafeWith M (fun _ _ => True) (ROp.NotMarkAt M target) (fun _ => True) (fun _ => True) →
-      (mapR M ρ p).SafeWith M (fun _ _ => True) (ROp.NotMarkAt M target) (fun _ => True) (fun _ => True)
+      p.Each (fun _ _ => True) (ROp.NotMarkAt M target) (fun _ => True) (fun _ => True) →
+      (mapR M ρ p).Each (fun _ _ => True) (ROp.NotMarkAt M target) (fun _ => True) (fun _ => True)
   | .done _, _ => trivial
   | .halt _, _ => trivial
-  | .call (.give ..) _, ⟨_, hk⟩ => ⟨trivial, fun u _ => safeWith_mapR_notMarkAt ρ target (hk u trivial)⟩
-  | .call (.get ..) _, ⟨_, hk⟩ => ⟨trivial, fun u _ => safeWith_mapR_notMarkAt ρ target (hk u trivial)⟩
-  | .call (.own ..) _, ⟨_, hk⟩ => ⟨trivial, fun u _ => safeWith_mapR_notMarkAt ρ target (hk u trivial)⟩
-  | .call (.hear ..) _, ⟨_, hk⟩ => ⟨trivial, fun u _ => safeWith_mapR_notMarkAt ρ target (hk u trivial)⟩
-  | .call (.begin ..) _, ⟨ho, hk⟩ => ⟨ho, fun n _ => safeWith_mapR_notMarkAt ρ target (hk n trivial)⟩
-  | .call (.settle ..) _, ⟨ho, hk⟩ => ⟨ho, fun u _ => safeWith_mapR_notMarkAt ρ target (hk u trivial)⟩
+  | .call (.give ..) _, ⟨_, hk⟩ => ⟨trivial, fun u _ => each_mapR_notMarkAt ρ target (hk u trivial)⟩
+  | .call (.get ..) _, ⟨_, hk⟩ => ⟨trivial, fun u _ => each_mapR_notMarkAt ρ target (hk u trivial)⟩
+  | .call (.own ..) _, ⟨_, hk⟩ => ⟨trivial, fun u _ => each_mapR_notMarkAt ρ target (hk u trivial)⟩
+  | .call (.hear ..) _, ⟨_, hk⟩ => ⟨trivial, fun u _ => each_mapR_notMarkAt ρ target (hk u trivial)⟩
+  | .call (.begin ..) _, ⟨ho, hk⟩ => ⟨ho, fun n _ => each_mapR_notMarkAt ρ target (hk n trivial)⟩
+  | .call (.settle ..) _, ⟨ho, hk⟩ => ⟨ho, fun u _ => each_mapR_notMarkAt ρ target (hk u trivial)⟩
 
-private theorem safeWith_iterate_notMarkAt {σ : Type} (target : Site)
+private theorem each_iterate_notMarkAt {σ : Type} (target : Site)
     {step : Nat → σ → Program M σ}
-    (hstep : ∀ i s, (step i s).SafeWith M (fun _ _ => True) (ROp.NotMarkAt M target) (fun _ => True) (fun _ => True)) :
+    (hstep : ∀ i s, (step i s).Each (fun _ _ => True) (ROp.NotMarkAt M target) (fun _ => True) (fun _ => True)) :
     ∀ (n i : Nat) (s : σ),
-      (Process.iterate n step i s).SafeWith M (fun _ _ => True) (ROp.NotMarkAt M target) (fun _ => True) (fun _ => True)
+      (Process.iterate n step i s).Each (fun _ _ => True) (ROp.NotMarkAt M target) (fun _ => True) (fun _ => True)
   | 0, _, _ => trivial
   | n + 1, i, s => by
       simp only [Process.iterate]
-      rw [Process.safeWith_bind]
-      exact Process.safeWith_mono M (fun _ _ h => h) (fun _ h => h)
-        (fun s' _ => safeWith_iterate_notMarkAt target hstep n (i + 1) s') (fun _ _ => trivial)
+      rw [Process.Each.bind_iff]
+      exact Process.Each.mono (fun _ _ h => h) (fun _ h => h)
+        (fun s' _ => each_iterate_notMarkAt target hstep n (i + 1) s') (fun _ _ => trivial)
         (hstep i s)
 
 mutual
@@ -794,13 +761,13 @@ mutual
       (hCallee : ∀ hdr (c : Member hs.protocols hdr) (j : Role) (path : List Frame)
         (args : HList (RV M j) hdr.ins),
         (j ∉ List.range hdr.roles ∨ hdr.shape.hasAttemptFor j target (Frame.applications path) = false) →
-        (roles hdr c j path args).SafeWith M (fun _ _ => True) (ROp.NotMarkAt M target)
+        (roles hdr c j path args).Each (fun _ _ => True) (ROp.NotMarkAt M target)
           (fun _ => True) (fun _ => True)) :
       ∀ {parts : List Role} {Γ outs} (t : Term (protocolDialect V hs) Γ outs)
         (path : List Frame) (env : Env (RV M r) Γ),
         Within parts t →
         (r ∉ parts ∨ (shapeOf t).hasAttemptFor r target (Frame.applications path) = false) →
-        ((project r t).denote (roleSem M r fns roles) path env).SafeWith M (fun _ _ => True)
+        ((project r t).denote (roleSem M r fns roles) path env).Each (fun _ _ => True)
           (ROp.NotMarkAt M target) (fun _ => True) (fun _ => True)
     | _, _, _, .ret _, _, _, _ => fun _ => trivial
     | parts, _, _, .op key o operands results rest, path, env, hW => by
@@ -821,58 +788,58 @@ mutual
         | compute R op _ types held =>
             dsimp only [ProtocolOp.project]
             split
-            · rw [Term.denote_op, Process.safeWith_bind]
-              refine Process.safeWith_mono M (P₁ := fun _ => True) (R₁ := fun _ => True)
+            · rw [Term.denote_op, Process.Each.bind_iff]
+              refine Process.Each.mono (onDone := fun _ => True) (onHalt := fun _ => True)
                 (fun _ _ h => h) (fun _ h => h) (fun ys _ => hRest ys) (fun _ _ => trivial) ?_
               dsimp only [roleSem, roleOp]
-              rw [Process.safeWith_map]
-              exact Process.safeWith_liftLocal M id _ (local_every_true _)
-            · rw [Term.denote_op, Process.safeWith_bind]
+              rw [Process.Each.map_iff]
+              exact Process.Each.liftLocal M id _ (local_every_true _)
+            · rw [Term.denote_op, Process.Each.bind_iff]
               dsimp only [roleSem, roleOp]
               exact hRest _
         | narrow R among =>
             dsimp only [ProtocolOp.project]
             split
-            · rw [Term.denote_op, Process.safeWith_bind]
+            · rw [Term.denote_op, Process.Each.bind_iff]
               cases env.all operands with | cons _ hNil => cases hNil; dsimp only [roleSem, roleOp]; exact hRest _
-            · rw [Term.denote_op, Process.safeWith_bind]
+            · rw [Term.denote_op, Process.Each.bind_iff]
               dsimp only [roleSem, roleOp]
               exact hRest _
         | flow kind giver getters holds unique =>
             dsimp only [ProtocolOp.project]
             split
-            · rw [Term.denote_op, Process.safeWith_bind]
+            · rw [Term.denote_op, Process.Each.bind_iff]
               cases env.all operands with
               | cons _ hNil =>
                   cases hNil; dsimp only [roleSem, roleOp]
                   exact ⟨trivial, fun _ _ => hRest _⟩
             · split
-              · rw [Term.denote_op, Process.safeWith_bind]
+              · rw [Term.denote_op, Process.Each.bind_iff]
                 dsimp only [roleSem, roleOp]
                 exact ⟨trivial, fun _ _ => hRest _⟩
-              · rw [Term.denote_op, Process.safeWith_bind]
+              · rw [Term.denote_op, Process.Each.bind_iff]
                 cases env.all operands with | cons _ hNil => cases hNil; dsimp only [roleSem, roleOp]; exact hRest _
         | given kind owner hearers _ τ _ _ _ =>
             dsimp only [ProtocolOp.project]
             split
             · rename_i hOwnEq; subst hOwnEq
-              rw [Term.denote_op, Process.safeWith_bind]
+              rw [Term.denote_op, Process.Each.bind_iff]
               dsimp only [roleSem, roleOp]
               exact ⟨trivial, fun _ _ => hRest _⟩
             · split
-              · rw [Term.denote_op, Process.safeWith_bind]
+              · rw [Term.denote_op, Process.Each.bind_iff]
                 dsimp only [roleSem, roleOp]
                 exact ⟨trivial, fun _ _ => hRest _⟩
-              · rw [Term.denote_op, Process.safeWith_bind]
+              · rw [Term.denote_op, Process.Each.bind_iff]
                 dsimp only [roleSem, roleOp]
                 exact hRest _
         | @apply hdr callee peers distinct covers _ fits =>
             dsimp only [ProtocolOp.project]
-            rw [Term.denote_op, Process.safeWith_bind]
-            refine Process.safeWith_mono M (P₁ := fun _ => True) (R₁ := fun _ => True)
+            rw [Term.denote_op, Process.Each.bind_iff]
+            refine Process.Each.mono (onDone := fun _ => True) (onHalt := fun _ => True)
               (fun _ _ h => h) (fun _ h => h) (fun ys _ => hRest ys) (fun _ _ => trivial) ?_
             dsimp only [roleSem, roleOp]
-            rw [Process.safeWith_map]
+            rw [Process.Each.map_iff]
             let ρ := RoleMap.ofList peers distinct
             have hApp : Frame.applications (path ++ [.application key]) = Frame.applications path ++ [key] := by
               rw [frame_applications_append_retry]; rfl
@@ -898,9 +865,9 @@ mutual
                 rw [covers] at hGe
                 intro hIn
                 exact Nat.not_lt.mpr hGe (List.mem_range.mp hIn)
-            exact Process.safeWith_mono M (fun _ _ h => h) (fun _ h => h) (fun _ _ => trivial)
+            exact Process.Each.mono (fun _ _ h => h) (fun _ h => h) (fun _ _ => trivial)
               (fun _ _ => trivial)
-              (safeWith_mapR_notMarkAt M ρ.to target (hCallee hdr callee (ρ.back r) _ _ hInnerCond))
+              (each_mapR_notMarkAt M ρ.to target (hCallee hdr callee (ρ.back r) _ _ hInnerCond))
     | parts, _, _, .guard key w c ok why rest, path, env, hW => by
         intro hCond
         have hRest := project_notMarkAt r target fns roles hCallee rest path env hW.2 hCond
@@ -935,13 +902,13 @@ mutual
         rw [project]
         dsimp only [project]
         split
-        · rw [Term.denote_choose, Process.safeWith_bind]
-          refine Process.safeWith_mono M (P₁ := fun _ => True) (R₁ := fun _ => True)
+        · rw [Term.denote_choose, Process.Each.bind_iff]
+          refine Process.Each.mono (onDone := fun _ => True) (onHalt := fun _ => True)
             (fun _ _ h => h) (fun _ h => h) (fun ys _ => hRest ys) (fun _ _ => trivial) ?_
           cases (roleSem M r fns roles).holds _ (env.get c)
           · exact hFalse
           · exact hTrue
-        · rw [Term.denote_op, Process.safeWith_bind]
+        · rw [Term.denote_op, Process.Each.bind_iff]
           exact hRest _
     | parts, _, _, .cases key w x ok gives arms results rest, path, env, hW => by
         intro hCond
@@ -958,10 +925,10 @@ mutual
         rw [project]
         dsimp only [project]
         split
-        · rw [Term.denote_cases, Process.safeWith_bind]
-          exact Process.safeWith_mono M (fun _ _ h => h) (fun _ h => h)
+        · rw [Term.denote_cases, Process.Each.bind_iff]
+          exact Process.Each.mono (fun _ _ h => h) (fun _ h => h)
             (fun ys _ => hRest ys) (fun _ _ => trivial) (hArms _)
-        · rw [Term.denote_op, Process.safeWith_bind]
+        · rw [Term.denote_op, Process.Each.bind_iff]
           exact hRest _
     | parts, _, _, .loop key w times gives initial inputs body results rest, path, env, hW => by
         intro hCond
@@ -983,27 +950,27 @@ mutual
         · cases times with
           | fixed n =>
               dsimp only [projectLoop]
-              erw [Term.denote_loop, Process.safeWith_bind]
-              refine Process.safeWith_mono M (P₁ := fun _ => True) (R₁ := fun _ => True)
+              erw [Term.denote_loop, Process.Each.bind_iff]
+              refine Process.Each.mono (onDone := fun _ => True) (onHalt := fun _ => True)
                 (fun _ _ h => h) (fun _ h => h) (fun _ _ => hRest _) (fun _ _ => trivial) ?_
-              exact safeWith_iterate_notMarkAt M target (fun i st => by
+              exact each_iterate_notMarkAt M target (fun i st => by
                 simp only [Semantics.loopStep]
-                rw [Process.safeWith_bind]
-                exact Process.safeWith_mono M (P₁ := fun _ => True) (R₁ := fun _ => True)
+                rw [Process.Each.bind_iff]
+                exact Process.Each.mono (onDone := fun _ => True) (onHalt := fun _ => True)
                   (fun _ _ h => h) (fun _ h => h) (fun _ _ => trivial)
                   (fun _ _ => trivial) (hBody i (env.extend inputs (.cons (hide M r (LTy.index w) i) st.1)))) _ 0 _
           | value count ok =>
               dsimp only [projectLoop]
-              erw [Term.denote_loop, Process.safeWith_bind]
-              refine Process.safeWith_mono M (P₁ := fun _ => True) (R₁ := fun _ => True)
+              erw [Term.denote_loop, Process.Each.bind_iff]
+              refine Process.Each.mono (onDone := fun _ => True) (onHalt := fun _ => True)
                 (fun _ _ h => h) (fun _ h => h) (fun _ _ => hRest _) (fun _ _ => trivial) ?_
-              exact safeWith_iterate_notMarkAt M target (fun i st => by
+              exact each_iterate_notMarkAt M target (fun i st => by
                 simp only [Semantics.loopStep]
-                rw [Process.safeWith_bind]
-                exact Process.safeWith_mono M (P₁ := fun _ => True) (R₁ := fun _ => True)
+                rw [Process.Each.bind_iff]
+                exact Process.Each.mono (onDone := fun _ => True) (onHalt := fun _ => True)
                   (fun _ _ h => h) (fun _ h => h) (fun _ _ => trivial)
                   (fun _ _ => trivial) (hBody i (env.extend inputs (.cons (hide M r (LTy.index w) i) st.1)))) _ 0 _
-        · rw [Term.denote_op, Process.safeWith_bind]
+        · rw [Term.denote_op, Process.Each.bind_iff]
           exact hRest _
     | parts, _, _, .block key number body results rest, path, env, hW => by
         intro hCond
@@ -1018,8 +985,8 @@ mutual
         have hBody := project_notMarkAt r target fns roles hCallee body (path ++ [.iteration key number]) env hW.1
           (by rw [frame_applications_append_retry]; simpa [Frame.applications] using hCondBody)
         have hRest := fun ys => project_notMarkAt r target fns roles hCallee rest path (env.extend results ys) hW.2 hCondRest
-        rw [project, Term.denote_block, Process.safeWith_bind]
-        exact Process.safeWith_mono M (fun _ _ h => h) (fun _ h => h)
+        rw [project, Term.denote_block, Process.Each.bind_iff]
+        exact Process.Each.mono (fun _ _ h => h) (fun _ h => h)
           (fun ys _ => hRest ys) (fun _ _ => trivial) hBody
     | parts, _, _, .attempt key w owns inputs body results rest, path, env, hW => by
         intro hCond
@@ -1042,34 +1009,34 @@ mutual
             rcases hHas.1.1 with hNe | hNotW
             · exact hNe hSiteEq
             · exact hNotW hInW
-        rw [project, Term.denote_attempt, Process.safeWith_bind]
+        rw [project, Term.denote_attempt, Process.Each.bind_iff]
         have hBodyRest : ∀ n, ((project r body).denote (roleSem M r fns roles) path
               (env.extend inputs (.cons n .nil)) |>.bind fun mids =>
               ((roleSem M r fns roles).settle w key path).bind fun _ =>
-                (project r rest).denote (roleSem M r fns roles) path (env.extend results mids)).SafeWith
-            M (fun _ _ => True) (ROp.NotMarkAt M target) (fun _ => True) (fun _ => True) := by
+                (project r rest).denote (roleSem M r fns roles) path (env.extend results mids)).Each
+            (fun _ _ => True) (ROp.NotMarkAt M target) (fun _ => True) (fun _ => True) := by
           intro n
-          rw [Process.safeWith_bind]
-          refine Process.safeWith_mono M (fun _ _ h => h) (fun _ h => h)
+          rw [Process.Each.bind_iff]
+          refine Process.Each.mono (fun _ _ h => h) (fun _ h => h)
             (fun mids _ => ?_) (fun _ _ => trivial) (hBody n)
-          rw [Process.safeWith_bind]
-          have hSet : ((roleSem M r fns roles).settle w key path).SafeWith M (fun _ _ => True)
+          rw [Process.Each.bind_iff]
+          have hSet : ((roleSem M r fns roles).settle w key path).Each (fun _ _ => True)
               (ROp.NotMarkAt M target) (fun _ => True) (fun _ => True) := by
-            show Process.SafeWith M _ _ _ _ (if r ∈ w then _ else _)
+            show Process.Each (S := RSig M) _ _ _ _ (if r ∈ w then _ else _)
             split
             · rename_i hInW
               exact ⟨hMarkNe hInW, fun _ _ => trivial⟩
             · trivial
-          exact Process.safeWith_mono M (fun _ _ h => h) (fun _ h => h)
+          exact Process.Each.mono (fun _ _ h => h) (fun _ h => h)
             (fun _ _ => hRest mids) (fun _ _ => trivial) hSet
-        have hBeg : ((roleSem M r fns roles).begin w key path).SafeWith M (fun _ _ => True)
+        have hBeg : ((roleSem M r fns roles).begin w key path).Each (fun _ _ => True)
             (ROp.NotMarkAt M target) (fun _ => True) (fun _ => True) := by
-          show Process.SafeWith M _ _ _ _ (if r ∈ w then _ else _)
+          show Process.Each (S := RSig M) _ _ _ _ (if r ∈ w then _ else _)
           split
           · rename_i hInW
             exact ⟨hMarkNe hInW, fun _ _ => trivial⟩
           · trivial
-        exact Process.safeWith_mono M (fun _ _ h => h) (fun _ h => h)
+        exact Process.Each.mono (fun _ _ h => h) (fun _ h => h)
           (fun n _ => hBodyRest n) (fun _ _ => trivial) hBeg
 
   private theorem projectArms_notMarkAt {hs : Headers V} (r : Role) (target : Site)
@@ -1077,13 +1044,13 @@ mutual
       (hCallee : ∀ hdr (c : Member hs.protocols hdr) (j : Role) (path : List Frame)
         (args : HList (RV M j) hdr.ins),
         (j ∉ List.range hdr.roles ∨ hdr.shape.hasAttemptFor j target (Frame.applications path) = false) →
-        (roles hdr c j path args).SafeWith M (fun _ _ => True) (ROp.NotMarkAt M target)
+        (roles hdr c j path args).Each (fun _ _ => True) (ROp.NotMarkAt M target)
           (fun _ => True) (fun _ => True)) :
       ∀ {parts : List Role} {Γ mid payloads} (arms : Arms (protocolDialect V hs) Γ mid payloads)
         (path : List Frame) (env : Env (RV M r) Γ) (p : Pick (RV M r) payloads),
         WithinArms parts arms →
         (r ∉ parts ∨ (shapesOf arms).hasAttemptFor r target (Frame.applications path) = false) →
-        ((projectArms r arms).denote (roleSem M r fns roles) path env p).SafeWith M (fun _ _ => True)
+        ((projectArms r arms).denote (roleSem M r fns roles) path env p).Each (fun _ _ => True)
           (ROp.NotMarkAt M target) (fun _ => True) (fun _ => True)
     | _, _, _, _, .nil, _, _, p, _ => nomatch p
     | _, _, _, _, .cons _ arm _, path, env, .here _, hW => fun hCond =>
@@ -1102,7 +1069,7 @@ private theorem defs_rTable_notMarkAt (target : Site) :
     ∀ {hs : Headers V} (defs : Defs V hs) (hdr : ProtocolHeader V) (c : Member hs.protocols hdr)
       (r : Role) (path : List Frame) (args : HList (RV M r) hdr.ins),
       (r ∉ List.range hdr.roles ∨ hdr.shape.hasAttemptFor r target (Frame.applications path) = false) →
-      (Defs.rTable M defs hdr c r path args).SafeWith M (fun _ _ => True) (ROp.NotMarkAt M target)
+      (Defs.rTable M defs hdr c r path args).Each (fun _ _ => True) (ROp.NotMarkAt M target)
         (fun _ => True) (fun _ => True)
   | _, .nil, _, c, _, _, _, _ => nomatch c
   | _, .fn _ _ _ _ rest _, hdr, c, r, path, args, hCond =>
@@ -1121,7 +1088,7 @@ unseal roleMeaning in
 theorem roleMeaning_notMarkAt_of_hasAttemptFor_false (p : Typed V) {hdr : ProtocolHeader V}
     (callee : Member p.headers.protocols hdr) (r : Role) (args : HList (RV M r) hdr.ins)
     (target : Site) (hHas : hdr.shape.hasAttemptFor r target [] = false) :
-    (roleMeaning M p callee r [] args).SafeWith M (fun _ _ => True) (ROp.NotMarkAt M target)
+    (roleMeaning M p callee r [] args).Each (fun _ _ => True) (ROp.NotMarkAt M target)
       (fun _ => True) (fun _ => True) :=
   defs_rTable_notMarkAt M target p.defs hdr callee r [] args (.inr hHas)
 
@@ -1353,8 +1320,8 @@ coins / service requests outside `insideCoins`. -/
 theorem retryWellFormed_after_safe {target : Site} {insideCoins : List Site} {B : Type} :
     ∀ {p : Program M B},
       Program.RetryWellFormed M target insideCoins .after p →
-      p.SafeWith M (fun _ _ => True)
-        (fun op => ROp.NotMarkAt M target op ∧
+      p.Each (fun _ _ => True)
+        (fun (op : ROp M) => ROp.NotMarkAt M target op ∧
           match op with
           | .own (.coin _) [] at_ _ _ _ => at_.site ∉ insideCoins
           | .own (.request _) _ at_ _ _ _ => at_.site ∉ insideCoins
@@ -1450,16 +1417,16 @@ private theorem retryWF_seq_combine {target : Site} {insideCoins : List Site} {B
 /-- A quiet process (zero calls, zero halts) satisfies `RetryWF` at any phase, preserving the phase. -/
 private theorem retryWF_of_quiet {target : Site} {insideCoins : List Site} {B : Type} {ph : RetryPhase} :
     ∀ {p : Program M B},
-      p.SafeWith M (fun _ _ => True) (fun _ => False) (fun _ => True) (fun _ => False) →
+      p.Each (fun _ _ => True) (fun _ => False) (fun _ => True) (fun _ => False) →
       Program.RetryWF M target insideCoins (· = ph) ph p
   | .done _, _ => rfl
   | .halt _, h => h.elim
   | .call _ _, h => h.1.elim
 
-private theorem safeWith_quiet_mapR {B : Type} (ρ : Role → Role) :
+private theorem each_quiet_mapR {B : Type} (ρ : Role → Role) :
     ∀ {p : Program M B},
-      p.SafeWith M (fun _ _ => True) (fun _ => False) (fun _ => True) (fun _ => False) →
-      (mapR M ρ p).SafeWith M (fun _ _ => True) (fun _ => False) (fun _ => True) (fun _ => False)
+      p.Each (fun _ _ => True) (fun _ => False) (fun _ => True) (fun _ => False) →
+      (mapR M ρ p).Each (fun _ _ => True) (fun _ => False) (fun _ => True) (fun _ => False)
   | .done _, _ => trivial
   | .halt _, h => h.elim
   | .call _ _, h => h.1.elim
@@ -1512,7 +1479,7 @@ mutual
       (hCallee : ∀ hdr (c : Member hs.protocols hdr) (j : Role) (path : List Frame)
         (args : HList (RV M j) hdr.ins) (ph : RetryPhase),
         (j ∉ List.range hdr.roles →
-          (roles hdr c j path args).SafeWith M (fun _ _ => True) (fun _ => False) (fun _ => True) (fun _ => False)) ∧
+          (roles hdr c j path args).Each (fun _ _ => True) (fun _ => False) (fun _ => True) (fun _ => False)) ∧
         (hdr.shape.retryAtMostOnce target (Frame.applications path) = true →
          hdr.shape.retryOwnedBy j target (Frame.applications path) = true →
          (ph ≠ .before → target ∉ hdr.shape.attemptSites (Frame.applications path)) →
@@ -1525,8 +1492,8 @@ mutual
         (path : List Frame) (env : Env (RV M r) Γ) (ph : RetryPhase),
         Within parts t →
         (r ∉ parts →
-          ((project r t).denote (roleSem M r fns roles) path env).SafeWith M
-            (fun _ _ => True) (fun _ => False) (fun _ => True) (fun _ => False)) ∧
+          ((project r t).denote (roleSem M r fns roles) path env).Each
+           (fun _ _ => True) (fun _ => False) (fun _ => True) (fun _ => False)) ∧
         ((shapeOf t).retryAtMostOnce target (Frame.applications path) = true →
          (shapeOf t).retryOwnedBy r target (Frame.applications path) = true →
          (ph ≠ .before → target ∉ (shapeOf t).attemptSites (Frame.applications path)) →
@@ -1549,15 +1516,15 @@ mutual
               dsimp only [ProtocolOp.project]
               split
               · rename_i hInR; exact absurd (hW.1 r hInR) hOut
-              · rw [Term.denote_op, Process.safeWith_bind]
+              · rw [Term.denote_op, Process.Each.bind_iff]
                 dsimp only [roleSem, roleOp]
                 exact (hRestAll _ ph).1 hOut
           | narrow R among =>
               dsimp only [ProtocolOp.project]
               split
-              · rw [Term.denote_op, Process.safeWith_bind]
+              · rw [Term.denote_op, Process.Each.bind_iff]
                 cases env.all operands with | cons _ hNil => cases hNil; dsimp only [roleSem, roleOp]; exact (hRestAll _ ph).1 hOut
-              · rw [Term.denote_op, Process.safeWith_bind]
+              · rw [Term.denote_op, Process.Each.bind_iff]
                 dsimp only [roleSem, roleOp]
                 exact (hRestAll _ ph).1 hOut
           | flow kind giver getters holds unique =>
@@ -1566,7 +1533,7 @@ mutual
               · rename_i hEq; exact absurd (hEq ▸ hW.1.1) hOut
               · split
                 · rename_i hInG; exact absurd (hW.1.2 r hInG) hOut
-                · rw [Term.denote_op, Process.safeWith_bind]
+                · rw [Term.denote_op, Process.Each.bind_iff]
                   cases env.all operands with | cons _ hNil => cases hNil; dsimp only [roleSem, roleOp]; exact (hRestAll _ ph).1 hOut
           | given kind owner hearers _ τ _ _ _ =>
               dsimp only [ProtocolOp.project]
@@ -1574,26 +1541,26 @@ mutual
               · rename_i hEq; exact absurd (hEq ▸ hW.1.1) hOut
               · split
                 · rename_i hInH; exact absurd (hW.1.2 r hInH) hOut
-                · rw [Term.denote_op, Process.safeWith_bind]
+                · rw [Term.denote_op, Process.Each.bind_iff]
                   dsimp only [roleSem, roleOp]
                   exact (hRestAll _ ph).1 hOut
           | @apply hdr callee peers distinct covers _ fits =>
               dsimp only [ProtocolOp.project]
-              rw [Term.denote_op, Process.safeWith_bind]
-              refine Process.safeWith_mono M (P₁ := fun _ => True) (R₁ := fun _ => False)
+              rw [Term.denote_op, Process.Each.bind_iff]
+              refine Process.Each.mono (onDone := fun _ => True) (onHalt := fun _ => False)
                 (fun _ _ h => h) (fun _ h => h)
                 (fun ys _ => (hRestAll (env.extend results ys) ph).1 hOut) (fun _ h => h) ?_
               dsimp only [roleSem, roleOp]
-              rw [Process.safeWith_map]
+              rw [Process.Each.map_iff]
               let ρ := RoleMap.ofList peers distinct
               have hNotMem : r ∉ peers := fun hm => hOut (hW.1 r hm)
               have hGe := RoleMap.ofList_back peers distinct hNotMem
               rw [covers] at hGe
               have hNotInR : ρ.back r ∉ List.range hdr.roles := fun hm =>
                 Nat.not_lt.mpr hGe (List.mem_range.mp hm)
-              exact Process.safeWith_mono M (fun _ _ h => h) (fun _ h => h)
+              exact Process.Each.mono (fun _ _ h => h) (fun _ h => h)
                 (fun _ _ => trivial) (fun _ h => h)
-                (safeWith_quiet_mapR M ρ.to ((hCallee hdr callee (ρ.back r) _ _ ph).1 hNotInR))
+                (each_quiet_mapR M ρ.to ((hCallee hdr callee (ρ.back r) _ _ ph).1 hNotInR))
         · intro hOnce hOwned hNotBef hAb hInC hOutC
           rw [project]
           cases o with
@@ -1749,7 +1716,7 @@ mutual
                 have hCallWF : Program.RetryWF M target insideCoins (· = ph) ph
                     ((mapR M ρ.to (roles hdr callee (ρ.back r) (path ++ [.application key])
                       (enterAll M ρ r (fitAllRV M fits (env.all operands))))).map (leaveAll M ρ r)) :=
-                  retryWF_map M (leaveAll M ρ r) (retryWF_of_quiet M (safeWith_quiet_mapR M ρ.to hQuiet))
+                  retryWF_map M (leaveAll M ρ r) (retryWF_of_quiet M (each_quiet_mapR M ρ.to hQuiet))
                 refine retryWF_bind M hCallWF (fun ph' ys hEq => ?_)
                 subst hEq
                 exact retryWF_mono M (fun p0 hp0 => by
@@ -1810,7 +1777,7 @@ mutual
           rw [project]; dsimp only [project]
           split
           · rename_i hInW; exact absurd (hW.1 r hInW) hOut
-          · rw [Term.denote_op, Process.safeWith_bind]
+          · rw [Term.denote_op, Process.Each.bind_iff]
             exact (hRAll _ ph).1 hOut
         · intro hOnce hOwned hNotBef hAb hInC hOutC
           simp only [shapeOf, Shape.retryAtMostOnce, Shapes.retryAtMostOnce, Shape.retryOwnedBy, Shapes.retryOwnedBy,
@@ -1929,7 +1896,7 @@ mutual
           rw [project]; dsimp only [project]
           split
           · rename_i hInW; exact absurd (hW.1 r hInW) hOut
-          · rw [Term.denote_op, Process.safeWith_bind]
+          · rw [Term.denote_op, Process.Each.bind_iff]
             exact (hRAll _ ph).1 hOut
         · intro hOnce hOwned hNotBef hAb hInC hOutC
           simp only [shapeOf, Shape.retryAtMostOnce, Shape.retryOwnedBy, Shape.attemptSites, Shape.abortsOutsideTarget,
@@ -2003,7 +1970,7 @@ mutual
           rw [project]; dsimp only [project]
           split
           · rename_i hInW; exact absurd (hW.1 r hInW) hOut
-          · rw [Term.denote_op, Process.safeWith_bind]
+          · rw [Term.denote_op, Process.Each.bind_iff]
             exact (hRAll _).1 hOut
         · intro hOnce hOwned hNotBef hAb hInC hOutC
           simp only [shapeOf, Shape.retryAtMostOnce, Shape.retryOwnedBy, Shape.attemptSites, Shape.abortsOutsideTarget,
@@ -2097,8 +2064,8 @@ mutual
           project_retryWF r target insideCoins fns hFns roles hCallee rest path env' ph' hW.2
         refine ⟨?_, ?_⟩
         · intro hOut
-          rw [project, Term.denote_block, Process.safeWith_bind]
-          exact Process.safeWith_mono M (fun _ _ h => h) (fun _ h => h)
+          rw [project, Term.denote_block, Process.Each.bind_iff]
+          exact Process.Each.mono (fun _ _ h => h) (fun _ h => h)
             (fun ys _ => (hRAll _ ph).1 hOut) (fun _ h => h) (hBAll.1 hOut)
         · intro hOnce hOwned hNotBef hAb hInC hOutC
           simp only [shapeOf, Shape.retryAtMostOnce, Shape.retryOwnedBy, Shape.attemptSites, Shape.abortsOutsideTarget,
@@ -2145,8 +2112,8 @@ mutual
             dsimp only [roleSem]; exact ite_eq_right hNotW
           rw [hBeg]
           dsimp only [Process.bind]
-          rw [Process.safeWith_bind]
-          refine Process.safeWith_mono M (fun _ _ h => h) (fun _ h => h) (fun mids _ => ?_) (fun _ h => h)
+          rw [Process.Each.bind_iff]
+          refine Process.Each.mono (fun _ _ h => h) (fun _ h => h) (fun mids _ => ?_) (fun _ h => h)
             ((hBAll _ ph).1 hOut)
           rw [ite_eq_right hNotW]
           exact (hRAll _ ph).1 hOut
@@ -2264,7 +2231,7 @@ mutual
       (hCallee : ∀ hdr (c : Member hs.protocols hdr) (j : Role) (path : List Frame)
         (args : HList (RV M j) hdr.ins) (ph : RetryPhase),
         (j ∉ List.range hdr.roles →
-          (roles hdr c j path args).SafeWith M (fun _ _ => True) (fun _ => False) (fun _ => True) (fun _ => False)) ∧
+          (roles hdr c j path args).Each (fun _ _ => True) (fun _ => False) (fun _ => True) (fun _ => False)) ∧
         (hdr.shape.retryAtMostOnce target (Frame.applications path) = true →
          hdr.shape.retryOwnedBy j target (Frame.applications path) = true →
          (ph ≠ .before → target ∉ hdr.shape.attemptSites (Frame.applications path)) →
@@ -2277,8 +2244,8 @@ mutual
         (path : List Frame) (env : Env (RV M r) Γ) (p : Pick (RV M r) payloads) (ph : RetryPhase),
         WithinArms parts arms →
         (r ∉ parts →
-          ((projectArms r arms).denote (roleSem M r fns roles) path env p).SafeWith M
-            (fun _ _ => True) (fun _ => False) (fun _ => True) (fun _ => False)) ∧
+          ((projectArms r arms).denote (roleSem M r fns roles) path env p).Each
+           (fun _ _ => True) (fun _ => False) (fun _ => True) (fun _ => False)) ∧
         ((shapesOf arms).retryAtMostOnce target (Frame.applications path) = true →
          (shapesOf arms).retryOwnedBy r target (Frame.applications path) = true →
          (ph ≠ .before → target ∉ (shapesOf arms).attemptSites (Frame.applications path)) →
@@ -2340,7 +2307,7 @@ private theorem defs_rTable_retryWF (target : Site) (insideCoins : List Site) :
       ∀ (hdr : ProtocolHeader V) (c : Member hs.protocols hdr) (j : Role)
         (path : List Frame) (args : HList (RV M j) hdr.ins) (ph : RetryPhase),
         (j ∉ List.range hdr.roles →
-          (Defs.rTable M defs hdr c j path args).SafeWith M (fun _ _ => True) (fun _ => False) (fun _ => True) (fun _ => False)) ∧
+          (Defs.rTable M defs hdr c j path args).Each (fun _ _ => True) (fun _ => False) (fun _ => True) (fun _ => False)) ∧
         (hdr.shape.retryAtMostOnce target (Frame.applications path) = true →
          hdr.shape.retryOwnedBy j target (Frame.applications path) = true →
          (ph ≠ .before → target ∉ hdr.shape.attemptSites (Frame.applications path)) →
@@ -2544,8 +2511,8 @@ private theorem proj_after_noSitesIn {prover : Role} {target : Site} {shape : Sh
     (hExcl : shape.attemptCoinsExclusive prover target = true)
     {A BP : Type} {postP : A → BP → Prop} {p : Protocol M A} {qP : Program M BP}
     (hPP : Proj M prover postP p qP)
-    (hSafe : qP.SafeWith M (fun _ _ => True)
-      (fun op => ROp.NotMarkAt M target op ∧
+    (hSafe : qP.Each (fun _ _ => True)
+      (fun (op : ROp M) => ROp.NotMarkAt M target op ∧
         match op with
         | .own (.coin _) [] at_ _ _ _ => at_.site ∉ shape.attemptPrivateCoins prover target [] false
         | .own (.request _) _ at_ _ _ _ => at_.site ∉ shape.attemptPrivateCoins prover target [] false
@@ -3052,12 +3019,12 @@ private theorem after_noAbort_contradicts_abort {enc : VocabEncoder V} {d : Depl
       M.Valid stateTy st →
       Proj M prover postP p qP →
       Proj M verifier postV p qV →
-      qP.SafeWith M (ValidReply M) (ROp.ValidPayload M) (fun _ => True) (· ≠ .undefined) →
-      qP.SafeWith M (fun _ _ => True) (ROp.MatchesShape M prover (d.entry.shape.events [] id))
+      qP.Each (ValidReply M) (ROp.ValidPayload M) (fun _ => True) (· ≠ .undefined) →
+      qP.Each (fun _ _ => True) (ROp.MatchesShape M prover (d.entry.shape.events [] id))
         (fun _ => True) (fun _ => True) →
-      qV.SafeWith M (fun _ _ => True) (ROp.MatchesShape M verifier (d.entry.shape.events [] id))
+      qV.Each (fun _ _ => True) (ROp.MatchesShape M verifier (d.entry.shape.events [] id))
         (fun _ => True) (fun _ => True) →
-      qP.SafeWith M (fun _ _ => True) (fun _ => True) (fun _ => True) (fun w => w.isAbort = false) →
+      qP.Each (fun _ _ => True) (fun _ => True) (fun _ => True) (fun w => w.isAbort = false) →
       Protocol.MatchesShape M (d.entry.shape.events [] id) p →
       Protocol.UniqueOccs M p →
       LawfulPrivate M src p →
@@ -3340,10 +3307,10 @@ private theorem simulate_prover_abort_inside {enc : VocabEncoder V} {d : Deploye
       (st : M.Val stateTy) (buf : List (M.Val unitTy)) (source : Source M),
       M.Valid stateTy st → (∀ u ∈ buf, M.Valid unitTy u) →
       Proj M prover postP p qP → Proj M verifier postV p qV →
-      qP.SafeWith M (ValidReply M) (ROp.ValidPayload M) (fun _ => True) (· ≠ .undefined) →
-      qP.SafeWith M (fun _ _ => True) (ROp.MatchesShape M prover (d.entry.shape.events [] id))
+      qP.Each (ValidReply M) (ROp.ValidPayload M) (fun _ => True) (· ≠ .undefined) →
+      qP.Each (fun _ _ => True) (ROp.MatchesShape M prover (d.entry.shape.events [] id))
         (fun _ => True) (fun _ => True) →
-      qV.SafeWith M (fun _ _ => True) (ROp.MatchesShape M verifier (d.entry.shape.events [] id))
+      qV.Each (fun _ _ => True) (ROp.MatchesShape M verifier (d.entry.shape.events [] id))
         (fun _ => True) (fun _ => True) →
       Program.RetryWellFormed M target insideCoins .inside qP →
       Protocol.MatchesShape M (d.entry.shape.events [] id) p →
@@ -3423,7 +3390,7 @@ private theorem simulate_prover_abort_inside {enc : VocabEncoder V} {d : Deploye
           · dsimp only [Program.RetryWellFormed] at hRWF
             rw [ite_eq_left hIsT] at hRWF
             have hAft := retryWellFormed_after_safe M (hRWF ())
-            have hNoAb := Process.safeWith_mono M (fun _ _ h => h) (fun _ _ => trivial)
+            have hNoAb := Process.Each.mono (fun _ _ h => h) (fun _ _ => trivial)
               (fun _ _ => trivial) (fun _ h => h) hAft
             exact False.elim (after_noAbort_contradicts_abort M hNe hCPSt hCVSt hLPSt hLVSt
               hConDecl hLayDecl hSuiteLaw hLayLaw hCC hSL _ (kP' ()) qV st
@@ -3452,7 +3419,7 @@ private theorem simulate_prover_abort_inside {enc : VocabEncoder V} {d : Deploye
           · dsimp only [Program.RetryWellFormed] at hRWF
             rw [ite_eq_left hIsT] at hRWF
             have hAft := retryWellFormed_after_safe M (hRWF ())
-            have hNoAb := Process.safeWith_mono M (fun _ _ h => h) (fun _ _ => trivial)
+            have hNoAb := Process.Each.mono (fun _ _ h => h) (fun _ _ => trivial)
               (fun _ _ => trivial) (fun _ h => h) hAft
             exact False.elim (after_noAbort_contradicts_abort M hNe hCPSt hCVSt hLPSt hLVSt
               hConDecl hLayDecl hSuiteLaw hLayLaw hCC hSL _ (kP' ()) qV st attemptSrc hStV
@@ -3726,11 +3693,11 @@ private theorem simulate_retry_coupled_inside {enc : VocabEncoder V} {d : Deploy
       (st : M.Val stateTy) (buf : List (M.Val unitTy)) (source : Source M),
       M.Valid stateTy st → (∀ u ∈ buf, M.Valid unitTy u) →
       Proj M prover postP p qP → Proj M verifier postV p qV →
-      qP.SafeWith M (ValidReply M) (ROp.ValidPayload M) (fun _ => True) (· ≠ .undefined) →
-      qV.SafeWith M (ValidReply M) (ROp.ValidPayload M) (fun _ => True) (· ≠ .undefined) →
-      qP.SafeWith M (fun _ _ => True) (ROp.MatchesShape M prover (d.entry.shape.events [] id))
+      qP.Each (ValidReply M) (ROp.ValidPayload M) (fun _ => True) (· ≠ .undefined) →
+      qV.Each (ValidReply M) (ROp.ValidPayload M) (fun _ => True) (· ≠ .undefined) →
+      qP.Each (fun _ _ => True) (ROp.MatchesShape M prover (d.entry.shape.events [] id))
         (fun _ => True) (fun _ => True) →
-      qV.SafeWith M (fun _ _ => True) (ROp.MatchesShape M verifier (d.entry.shape.events [] id))
+      qV.Each (fun _ _ => True) (ROp.MatchesShape M verifier (d.entry.shape.events [] id))
         (fun _ => True) (fun _ => True) →
       Program.RetryWellFormed M target insideCoins .inside qP →
       Protocol.MatchesShape M (d.entry.shape.events [] id) p →
@@ -3816,10 +3783,10 @@ private theorem simulate_retry_coupled_inside {enc : VocabEncoder V} {d : Deploy
       let attemptSrc := shiftAttemptSource M insideCoins (.attempt target.key kIdx) source
       M.Valid stateTy st → (∀ u ∈ buf, M.Valid unitTy u) →
       Proj M prover postP p0 qP0 → Proj M verifier postV p0 qV0 →
-      qP0.SafeWith M (ValidReply M) (ROp.ValidPayload M) (fun _ => True) (· ≠ .undefined) →
-      qV0.SafeWith M (ValidReply M) (ROp.ValidPayload M) (fun _ => True) (· ≠ .undefined) →
-      qP0.SafeWith M (fun _ _ => True) (ROp.MatchesShape M prover events) (fun _ => True) (fun _ => True) →
-      qV0.SafeWith M (fun _ _ => True) (ROp.MatchesShape M verifier events) (fun _ => True) (fun _ => True) →
+      qP0.Each (ValidReply M) (ROp.ValidPayload M) (fun _ => True) (· ≠ .undefined) →
+      qV0.Each (ValidReply M) (ROp.ValidPayload M) (fun _ => True) (· ≠ .undefined) →
+      qP0.Each (fun _ _ => True) (ROp.MatchesShape M prover events) (fun _ => True) (fun _ => True) →
+      qV0.Each (fun _ _ => True) (ROp.MatchesShape M verifier events) (fun _ => True) (fun _ => True) →
       Program.RetryWellFormed M target insideCoins .after qP0 →
       Protocol.MatchesShape M events p0 → Protocol.UniqueOccs M p0 →
       LawfulPrivate M attemptSrc p0 → Fed M attemptSrc p0 →
@@ -3847,8 +3814,8 @@ private theorem simulate_retry_coupled_inside {enc : VocabEncoder V} {d : Deploy
     intro A BP BV p0 postP postV qP0 qV0 st buf source attemptSrc hStV hBufV hPP0 hPV0
       hSP0 hSV0 hShP0 hShV0 hAfter hPShape0 hUniq0 hLP0 hFed0 hNoHalt0
     have hAftSafe := retryWellFormed_after_safe M hAfter
-    have hNotMark : qP0.SafeWith M (fun _ _ => True) (ROp.NotMarkAt M target) (fun _ => True) (fun _ => True) :=
-      Process.safeWith_mono M (fun _ _ h => h) (fun _ h => h.1) (fun _ _ => trivial) (fun _ _ => trivial) hAftSafe
+    have hNotMark : qP0.Each (fun _ _ => True) (ROp.NotMarkAt M target) (fun _ => True) (fun _ => True) :=
+      Process.Each.mono (fun _ _ h => h) (fun _ h => h.1) (fun _ _ => trivial) (fun _ _ => trivial) hAftSafe
     have hNoInside : Protocol.NoSitesIn M insideCoins p0 :=
       proj_after_noSitesIn M hExcl hPP0 hAftSafe hPShape0
     have hAgOut : ∀ at' τ', at'.site ∉ insideCoins → attemptSrc at' τ' = source at' τ' := by
@@ -3912,7 +3879,7 @@ private theorem simulate_retry_coupled_inside {enc : VocabEncoder V} {d : Deploy
         (HList.cons (hCPSt.symm ▸ st) (HList.cons (hLPSt.symm ▸ buf) HList.nil) : HList M.Val (Stack.States [conP0, layP0]))
         hNotMark
       rw [hRunEq]
-      exact alone_mapHalt M hAlP
+      exact Alone.mapHalt hAlP
     · intro at' τ' hNotH
       dsimp only [src'']
       by_cases hInC : at'.site ∈ insideCoins
@@ -4511,11 +4478,11 @@ private theorem simulate_retry_coupled_before {enc : VocabEncoder V} {d : Deploy
       (st : M.Val stateTy) (buf : List (M.Val unitTy)) (source : Source M),
       M.Valid stateTy st → (∀ u ∈ buf, M.Valid unitTy u) →
       Proj M prover postP p qP → Proj M verifier postV p qV →
-      qP.SafeWith M (ValidReply M) (ROp.ValidPayload M) (fun _ => True) (· ≠ .undefined) →
-      qV.SafeWith M (ValidReply M) (ROp.ValidPayload M) (fun _ => True) (· ≠ .undefined) →
-      qP.SafeWith M (fun _ _ => True) (ROp.MatchesShape M prover (d.entry.shape.events [] id))
+      qP.Each (ValidReply M) (ROp.ValidPayload M) (fun _ => True) (· ≠ .undefined) →
+      qV.Each (ValidReply M) (ROp.ValidPayload M) (fun _ => True) (· ≠ .undefined) →
+      qP.Each (fun _ _ => True) (ROp.MatchesShape M prover (d.entry.shape.events [] id))
         (fun _ => True) (fun _ => True) →
-      qV.SafeWith M (fun _ _ => True) (ROp.MatchesShape M verifier (d.entry.shape.events [] id))
+      qV.Each (fun _ _ => True) (ROp.MatchesShape M verifier (d.entry.shape.events [] id))
         (fun _ => True) (fun _ => True) →
       Program.RetryWellFormed M target insideCoins .before qP →
       (∀ j, j ≤ kIdx → Program.AttemptIndexFree M target j qP) →
@@ -4609,10 +4576,10 @@ private theorem simulate_retry_coupled_before {enc : VocabEncoder V} {d : Deploy
       let attemptSrc := fun i => shiftAttemptSource M insideCoins (.attempt target.key i) source
       M.Valid stateTy st → (∀ u ∈ buf, M.Valid unitTy u) →
       Proj M prover postP p0 (kP' 0) → Proj M verifier postV p0 qV0 →
-      (∀ n, (kP' n).SafeWith M (ValidReply M) (ROp.ValidPayload M) (fun _ => True) (· ≠ .undefined)) →
-      qV0.SafeWith M (ValidReply M) (ROp.ValidPayload M) (fun _ => True) (· ≠ .undefined) →
-      (∀ n, (kP' n).SafeWith M (fun _ _ => True) (ROp.MatchesShape M prover events) (fun _ => True) (fun _ => True)) →
-      qV0.SafeWith M (fun _ _ => True) (ROp.MatchesShape M verifier events) (fun _ => True) (fun _ => True) →
+      (∀ n, (kP' n).Each (ValidReply M) (ROp.ValidPayload M) (fun _ => True) (· ≠ .undefined)) →
+      qV0.Each (ValidReply M) (ROp.ValidPayload M) (fun _ => True) (· ≠ .undefined) →
+      (∀ n, (kP' n).Each (fun _ _ => True) (ROp.MatchesShape M prover events) (fun _ => True) (fun _ => True)) →
+      qV0.Each (fun _ _ => True) (ROp.MatchesShape M verifier events) (fun _ => True) (fun _ => True) →
       (∀ n, Program.RetryWellFormed M target insideCoins .inside (kP' n)) →
       (∀ j, j ≤ kIdx → kP' j = kP' 0) →
       Protocol.MatchesShape M events p0 → Protocol.UniqueOccs M p0 →
@@ -5426,14 +5393,14 @@ theorem deploy_complete_retry (enc : VocabEncoder V) {named : NamedProgram V} {a
   have hInsP : (hideAll M prover ins).All (RV.Valid M prover) := hideAll_valid M prover ins hIns
   have hInsV : (hideAll M verifier ins).All (RV.Valid M verifier) := hideAll_valid M verifier ins hIns
   have hKeep := deploy_keeps enc a declaration d hDep
-  have hSafeP : (roleMeaning M d.admitted.program d.callee prover [] (hideAll M prover ins)).SafeWith
-      M (ValidReply M) (ROp.ValidPayload M) (fun _ => True) (· ≠ .undefined) := by
-    have hs := roleMeaning_safeWith_valid M (hKeep.1 ▸ hAdmit) d.callee prover [] (hideAll M prover ins) hInsP
-    exact Process.safeWith_mono M (fun _ _ h => h) (fun _ h => h) (fun _ _ => trivial) (fun _ h => h) hs
-  have hSafeV : (roleMeaning M d.admitted.program d.callee verifier [] (hideAll M verifier ins)).SafeWith
-      M (ValidReply M) (ROp.ValidPayload M) (fun _ => True) (· ≠ .undefined) := by
-    have hs := roleMeaning_safeWith_valid M (hKeep.1 ▸ hAdmit) d.callee verifier [] (hideAll M verifier ins) hInsV
-    exact Process.safeWith_mono M (fun _ _ h => h) (fun _ h => h) (fun _ _ => trivial) (fun _ h => h) hs
+  have hSafeP : (roleMeaning M d.admitted.program d.callee prover [] (hideAll M prover ins)).Each
+      (ValidReply M) (ROp.ValidPayload M) (fun _ => True) (· ≠ .undefined) := by
+    have hs := roleMeaning_each_valid M (hKeep.1 ▸ hAdmit) d.callee prover [] (hideAll M prover ins) hInsP
+    exact Process.Each.mono (fun _ _ h => h) (fun _ h => h) (fun _ _ => trivial) (fun _ h => h) hs
+  have hSafeV : (roleMeaning M d.admitted.program d.callee verifier [] (hideAll M verifier ins)).Each
+      (ValidReply M) (ROp.ValidPayload M) (fun _ => True) (· ≠ .undefined) := by
+    have hs := roleMeaning_each_valid M (hKeep.1 ▸ hAdmit) d.callee verifier [] (hideAll M verifier ins) hInsV
+    exact Process.Each.mono (fun _ _ h => h) (fun _ h => h) (fun _ _ => trivial) (fun _ h => h) hs
   have hShapeP := roleMeaning_matchesShape M d.admitted.program d.callee prover [] (hideAll M prover ins)
   have hShapeV := roleMeaning_matchesShape M d.admitted.program d.callee verifier [] (hideAll M verifier ins)
   have hPShape := protocolMeaning_matchesShape M d.admitted.program d.callee [] ins
@@ -5635,9 +5602,9 @@ theorem deploy_complete_retry (enc : VocabEncoder V) {named : NamedProgram V} {a
                 dsimp only [Process.bind, HList.single]
                 rw [layoutPStart_denote]; rfl
               rw [hStP]; dsimp only [Process.bind]
-              have hAP' := alone_mapHalt M (g := Prod.fst) hAP
+              have hAP' := Alone.mapHalt (g := Prod.fst) hAP
               rw [← List.append_nil recP']
-              refine alone_bind M hAP' ?_
+              refine Alone.bind hAP' ?_
               have hFinP : Stack.finish M (Defs.fnTable M a.program.defs)
                   [conPL, layPL] (.cons finalSt (.cons suffix .nil)) =
                   .done (.cons suffix .nil) := by
@@ -5665,9 +5632,9 @@ theorem deploy_complete_retry (enc : VocabEncoder V) {named : NamedProgram V} {a
                 dsimp only [Process.bind, HList.single]
                 rw [layoutVStart_denote]; rfl
               rw [hStV]; dsimp only [Process.bind]
-              have hAV' := alone_mapHalt M (g := Prod.fst) hAV
+              have hAV' := Alone.mapHalt (g := Prod.fst) hAV
               rw [← List.append_nil recV']
-              refine alone_bind M hAV' ?_
+              refine Alone.bind hAV' ?_
               have hFinV : Stack.finish M (Defs.fnTable M a.program.defs)
                   [conVL, layVL] (.cons finalSt (.cons (suffix, (suffix.length, ())) .nil)) =
                   .done .nil := by

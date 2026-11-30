@@ -1,7 +1,7 @@
 import Zkc.Core.Projection.AtAttempt
 import Zkc.Tests.Core.Shapes
 import Zkc.Core.Program.Conditions
-import Zkc.Core.Scheme.Proof.UniqueOccs
+import Zkc.Core.Meaning.Occurrences
 import Zkc.Core.World.Stack
 
 /-!
@@ -230,14 +230,14 @@ theorem loop_at_every_reply : ∃ k,
   obtain ⟨k, begins, rest⟩ := loop_begins_twice
   obtain ⟨c, coin, after⟩ := rest (numbers ⟨[.iteration ⟨1⟩ 0], ⟨2⟩⟩)
   rw [Marked.atAttempts_eq_from, begins, Marked.atAttemptsFrom_begin k (by decide), coin,
-    Marked.atAttemptsFrom_coin (M := plainModel) (law := ()) c]
+    Marked.atAttemptsFrom_given c]
   refine ⟨_, rfl, fun v => ?_⟩
   obtain ⟨c', ends, k', again, second⟩ := after v
   obtain ⟨d, coin'⟩ := second (numbers ⟨[.iteration ⟨1⟩ 1], ⟨2⟩⟩)
   show ∃ k'', Marked.atAttemptsFrom plainModel loopSite 0 numbers (some _) (c v) = _
   rw [ends, Marked.atAttemptsFrom_settle c' (by decide), again,
     Marked.atAttemptsFrom_begin k' (by decide), coin',
-    Marked.atAttemptsFrom_coin (M := plainModel) (law := ()) d]
+    Marked.atAttemptsFrom_given d]
   exact ⟨_, rfl⟩
 
 /-- **The owner's process at the numbering** asks the two coins at the same occurrences. -/

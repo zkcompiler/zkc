@@ -32,6 +32,15 @@ inductive GivenKind (V : Vocabulary) where
   | request (service : Key)
 deriving DecidableEq
 
+/-- Where a role asks what it owns when its private coins are asked afresh under `frame`: a
+coin that nobody hears, under the frame; a coin that some role hears and a request to a
+service, which every asker asks at one occurrence, where it was. The retry of an attempt and
+the numbering of attempts both place an effect by this. -/
+def GivenKind.occurrenceUnder {V : Vocabulary} (frame : Frame) :
+    GivenKind V → List Role → Occurrence → Occurrence
+  | .coin _, [], at_ => at_.under frame
+  | _, _, at_ => at_
+
 
 /-! ## The shape of a protocol -/
 

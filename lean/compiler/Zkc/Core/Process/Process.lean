@@ -145,7 +145,7 @@ def Process.recover {S : Sig} {H H' A : Type} :
   | .call op k, f => .call op fun reply => (k reply).recover f
 
 /-- A change of the stops commutes with sequencing. -/
-theorem mapHalt_bind {S : Sig} {H H' A B : Type} (f : H → H')
+theorem Process.mapHalt_bind {S : Sig} {H H' A B : Type} (f : H → H')
     (p : Process S H A) (k : A → Process S H B) :
     (p.bind k).mapHalt f = (p.mapHalt f).bind fun a => (k a).mapHalt f := by
   induction p with
@@ -156,7 +156,7 @@ theorem mapHalt_bind {S : Sig} {H H' A B : Type} (f : H → H')
       congr 1; funext reply; exact ih reply
 
 /-- A change of the stops commutes with a map of the results. -/
-theorem mapHalt_map {S : Sig} {H H' A B : Type} (f : H → H') (g : A → B)
+theorem Process.mapHalt_map {S : Sig} {H H' A B : Type} (f : H → H') (g : A → B)
     (p : Process S H A) :
     (p.map g).mapHalt f = (p.mapHalt f).map g := by
   induction p with
@@ -167,7 +167,7 @@ theorem mapHalt_map {S : Sig} {H H' A B : Type} (f : H → H') (g : A → B)
       congr 1; funext reply; exact ih reply
 
 /-- Two changes of the stops are one. -/
-theorem mapHalt_mapHalt {S : Sig} {H₁ H₂ H₃ A : Type} (f : H₁ → H₂) (g : H₂ → H₃)
+theorem Process.mapHalt_mapHalt {S : Sig} {H₁ H₂ H₃ A : Type} (f : H₁ → H₂) (g : H₂ → H₃)
     (p : Process S H₁ A) :
     (p.mapHalt f).mapHalt g = p.mapHalt fun h => g (f h) := by
   induction p with
@@ -178,13 +178,13 @@ theorem mapHalt_mapHalt {S : Sig} {H₁ H₂ H₃ A : Type} (f : H₁ → H₂) 
       congr 1; funext reply; exact ih reply
 
 /-- The stops left as they are. -/
-theorem mapHalt_id {S : Sig} {H A : Type} :
+theorem Process.mapHalt_id {S : Sig} {H A : Type} :
     ∀ p : Process S H A, (p.mapHalt fun why => why) = p
   | .done _ => rfl
   | .halt _ => rfl
   | .call op k => by
       simp only [Process.mapHalt]
-      exact congrArg _ (funext fun x => mapHalt_id (k x))
+      exact congrArg _ (funext fun x => Process.mapHalt_id (k x))
 
 /-- A mark put on the stops and taken off again leaves the process. -/
 theorem Process.mapHalt_snd_mk {S : Sig} {H A : Type} (flag : Bool) :

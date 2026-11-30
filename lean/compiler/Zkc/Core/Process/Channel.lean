@@ -115,7 +115,7 @@ theorem Channel.ofHandler_run (h : Handler S T H σ) (retry : Retry S T H)
   | call op k ih =>
       rw [Handler.run, outside op]
       show ((h.clause op s).bind _).mapHalt Prod.fst = _
-      rw [mapHalt_bind]
+      rw [Process.mapHalt_bind]
       show _ = ((h.clause op s).mapHalt Prod.fst).bind _
       exact congrArg _ (funext fun out => ih out.1 out.2)
 

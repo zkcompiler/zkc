@@ -28,7 +28,7 @@ private def ClauseEmits {hs : Headers V} (fnTable : FnTable M hs.fns)
     (c.code.denote (roleSem M r fnTable rTable) (ROp.occurrence M op).path
       (Env.positional (aloneIn M r (HList.append
         (cast (congrArg (HList M.Val) hMatch.2.2.1.symm) (ROp.payload M op))
-        (.cons s .nil))))).SafeWith M (fun _ _ => True) opOk₂ (fun _ => True) (fun _ => True)
+        (.cons s .nil))))).Each (fun _ _ => True) opOk₂ (fun _ => True) (fun _ => True)
 
 private theorem clause_answer_covers {hs : Headers V} (fnTable : FnTable M hs.fns)
     (rTable : RTable M hs.protocols) {r : Role} {state : V.Ty}
@@ -37,7 +37,7 @@ private theorem clause_answer_covers {hs : Headers V} (fnTable : FnTable M hs.fn
       (∀ c ∈ cs, ClauseEmits M fnTable rTable opOk₂ c) →
       ∀ (op : ROp M) (s : M.Val state),
         (opOk₂ op ∨ ∃ c ∈ cs, ClauseMatches M c op) →
-        (Clause.answer M fnTable rTable cs op s).SafeWith M (fun _ _ => True) opOk₂
+        (Clause.answer M fnTable rTable cs op s).Each (fun _ _ => True) opOk₂
           (fun _ => True) (fun _ => True)
   | [], _, op, _, hCov => by
       rcases hCov with h2 | ⟨_, hc, _⟩
@@ -47,7 +47,7 @@ private theorem clause_answer_covers {hs : Headers V} (fnTable : FnTable M hs.fn
       unfold Clause.answer
       split
       · rename_i hMatch
-        rw [Process.safeWith_map, Process.safeWith_mapHalt]
+        rw [Process.Each.map_iff, Process.Each.mapHalt_iff]
         exact hEm c List.mem_cons_self op hMatch s
       · rename_i hNoMatch
         apply clause_answer_covers fnTable rTable cs (fun c' hc' => hEm c' (List.mem_cons_of_mem _ hc')) op s
@@ -62,19 +62,19 @@ effects. -/
 private def Handler.Covers {σ : Type} (h : Handler (RSig M) (RSig M) Stop σ)
     (opOk₁ opOk₂ : ROp M → Prop) : Prop :=
   ∀ op s, opOk₁ op →
-    (h.clause op s).SafeWith M (fun _ _ => True) opOk₂ (fun _ => True) (fun _ => True)
+    (h.clause op s).Each (fun _ _ => True) opOk₂ (fun _ => True) (fun _ => True)
 
 private theorem handler_answer_covers {τ X E : Type} {h : Handler (RSig M) (RSig M) Stop τ}
     {opOk₁ opOk₂ : ROp M → Prop} (hCov : Handler.Covers M h opOk₁ opOk₂) :
     ∀ {p : Process (RSig M) (Stop × E) X} (upper : E) (t : τ),
-      p.SafeWith M (fun _ _ => True) opOk₁ (fun _ => True) (fun _ => True) →
-      (h.answer p upper t).SafeWith M (fun _ _ => True) opOk₂ (fun _ => True) (fun _ => True)
+      p.Each (fun _ _ => True) opOk₁ (fun _ => True) (fun _ => True) →
+      (h.answer p upper t).Each (fun _ _ => True) opOk₂ (fun _ => True) (fun _ => True)
   | .done _, _, _, _ => trivial
   | .halt _, _, _, _ => trivial
   | .call op k, upper, t, ⟨ho, hk⟩ => by
       simp only [Handler.answer]
-      rw [Process.safeWith_bind, Process.safeWith_mapHalt]
-      exact Process.safeWith_mono M (fun _ _ h => h) (fun _ h => h)
+      rw [Process.Each.bind_iff, Process.Each.mapHalt_iff]
+      exact Process.Each.mono (fun _ _ h => h) (fun _ h => h)
         (fun out _ => handler_answer_covers hCov upper out.2 (hk out.1 trivial))
         (fun _ _ => trivial) (hCov op t ho)
 
@@ -85,8 +85,8 @@ private theorem handler_covers_over {σ τ : Type}
     Handler.Covers M (inner.over outer) opOk₁ opOk₃ := by
   intro op st ho
   simp only [Handler.over]
-  rw [Process.safeWith_bind, Process.safeWith_mapHalt]
-  exact Process.safeWith_mono M (fun _ _ h => h) (fun _ h => h)
+  rw [Process.Each.bind_iff, Process.Each.mapHalt_iff]
+  exact Process.Each.mono (fun _ _ h => h) (fun _ h => h)
     (fun _ _ => trivial) (fun _ _ => trivial)
     (handler_answer_covers M hOut st.1 st.2 (hIn op st.1 ho))
 
@@ -94,16 +94,16 @@ private theorem attempts_covers {σ A : Type} {opOk : ROp M → Prop}
     (retriable : Stop → Bool) (exhausted : Stop)
     (again : Nat → σ → σ → Except Stop σ)
     (body : Nat → σ → Process (RSig M) ((Bool × Stop) × σ) (A × σ))
-    (hbody : ∀ i s, (body i s).SafeWith M (fun _ _ => True) opOk (fun _ => True) (fun _ => True))
+    (hbody : ∀ i s, (body i s).Each (fun _ _ => True) opOk (fun _ => True) (fun _ => True))
     (entry : σ) :
     ∀ (n i : Nat) (s : σ),
-      (attempts retriable exhausted again body entry n i s).SafeWith M (fun _ _ => True) opOk
+      (attempts retriable exhausted again body entry n i s).Each (fun _ _ => True) opOk
         (fun _ => True) (fun _ => True)
   | 0, _, _ => trivial
   | n + 1, i, s => by
       simp only [attempts]
-      rw [Process.safeWith_recover]
-      refine Process.safeWith_mono M (fun _ _ h => h) (fun _ h => h)
+      rw [Process.Each.recover_iff]
+      refine Process.Each.mono (fun _ _ h => h) (fun _ h => h)
         (fun _ _ => trivial) (fun stop _ => ?_) (hbody i s)
       split
       · cases n with
@@ -121,10 +121,10 @@ private theorem handler_covers_run_and_inside {σ A : Type}
       opOk₂ (.own (.coin law) [] at_ ins payload τ) →
       opOk₂ (.own (.coin law) [] (at_.under frame) ins payload τ)) :
     ∀ (p : Process (RSig M) Stop A),
-      p.SafeWith M (fun _ _ => True) opOk₁ (fun _ => True) (fun _ => True) →
-      (∀ s, (h.run (retryOf M retry) p s).SafeWith M (fun _ _ => True) opOk₂
+      p.Each (fun _ _ => True) opOk₁ (fun _ => True) (fun _ => True) →
+      (∀ s, (h.run (retryOf M retry) p s).Each (fun _ _ => True) opOk₂
         (fun _ => True) (fun _ => True)) ∧
-      (∀ i s, (h.inside (retryOf M retry) i p s).SafeWith M (fun _ _ => True) opOk₂
+      (∀ i s, (h.inside (retryOf M retry) i p s).Each (fun _ _ => True) opOk₂
         (fun _ => True) (fun _ => True))
   | .done _, _ => ⟨fun _ => trivial, fun _ _ => trivial⟩
   | .halt _, _ => ⟨fun _ => trivial, fun _ _ => trivial⟩
@@ -135,8 +135,8 @@ private theorem handler_covers_run_and_inside {σ A : Type}
         simp only [Handler.run]
         cases (retryOf M retry).begins op with
         | none =>
-            rw [Process.safeWith_bind]
-            exact Process.safeWith_mono M (fun _ _ h => h) (fun _ h => h)
+            rw [Process.Each.bind_iff]
+            exact Process.Each.mono (fun _ _ h => h) (fun _ h => h)
               (fun out _ => (ih out.1).1 out.2) (fun _ _ => trivial) (hCov op s ho)
         | some pair =>
             exact attempts_covers M _ pair.1 h.again
@@ -146,18 +146,18 @@ private theorem handler_covers_run_and_inside {σ A : Type}
         simp only [Handler.inside]
         cases (retryOf M retry).ends op with
         | some reply =>
-            rw [Process.safeWith_mapHalt]
+            rw [Process.Each.mapHalt_iff]
             exact (ih reply).1 s
         | none =>
-            rw [Process.safeWith_bind, Process.safeWith_mapHalt]
-            have hcl : ((retryOf M retry).mark i (h.clause op s)).SafeWith M (fun _ _ => True) opOk₂
+            rw [Process.Each.bind_iff, Process.Each.mapHalt_iff]
+            have hcl : ((retryOf M retry).mark i (h.clause op s)).Each (fun _ _ => True) opOk₂
                 (fun _ => True) (fun _ => True) := by
               cases retry with
               | none => exact hCov op s ho
               | some rpair =>
-                  exact Process.safeWith_markOwn M (.attempt rpair.2.key i)
+                  exact Process.Each.markOwn M (.attempt rpair.2.key i)
                     (fun _ _ _ _ _ _ _ => trivial) (hopMark _) (hCov op s ho)
-            exact Process.safeWith_mono M (fun _ _ h => h) (fun _ h => h)
+            exact Process.Each.mono (fun _ _ h => h) (fun _ h => h)
               (fun out _ => (ih out.1).2 i out.2) (fun _ _ => trivial) hcl
 
 private theorem stack_handler_covers_nil {hs : Headers V}
@@ -181,14 +181,14 @@ private theorem stack_handler_covers_cons {hs : Headers V}
       change (((((Layer.handler M fnTable rTable l).over
         (Stack.handler M fnTable rTable rest)).clause op (mine, below)).mapHalt
           fun stop => (stop.1, HList.cons stop.2.1 stop.2.2)).map
-          fun out => (out.1, HList.cons out.2.1 out.2.2)).SafeWith M
-          (fun _ _ => True) opOk₃ (fun _ => True) (fun _ => True)
-      rw [Process.safeWith_map, Process.safeWith_mapHalt]
+          fun out => (out.1, HList.cons out.2.1 out.2.2)).Each
+         (fun _ _ => True) opOk₃ (fun _ => True) (fun _ => True)
+      rw [Process.Each.map_iff, Process.Each.mapHalt_iff]
       exact hboth op (mine, below) ho
 
-private theorem liftLocal_safeWith_any {H A : Type} {opOk : ROp M → Prop}
+private theorem liftLocal_each_any {H A : Type} {opOk : ROp M → Prop}
     (f : Stop → H) (p : Local A) :
-    (liftLocal (S := RSig M) f p).SafeWith M (fun _ _ => True) opOk (fun _ => True) (fun _ => True) := by
+    (liftLocal (S := RSig M) f p).Each (fun _ _ => True) opOk (fun _ => True) (fun _ => True) := by
   cases p with
   | done _ => trivial
   | halt _ => trivial
@@ -202,19 +202,19 @@ private theorem runStack_closedEffects (a : Admitted V) {hdr : ProtocolHeader V}
       (ROp.MatchesShape M r (hdr.shape.events [] id)) (ROp.IsClosed M))
     (ins : HList (RV M r) hdr.ins) (taken : HList M.Val (Stack.Takes layers)) :
     Process.ClosedEffects (runStack a M callee retry r layers ins taken) := by
-  apply Process.closedEffects_of_safeWith M (P := fun _ => True) (R := fun _ => True)
+  apply Process.closedEffects_of_each M (P := fun _ => True) (R := fun _ => True)
   unfold runStack
-  rw [Process.safeWith_bind]
-  refine Process.safeWith_mono M (fun _ _ h => h) (fun _ h => h)
+  rw [Process.Each.bind_iff]
+  refine Process.Each.mono (fun _ _ h => h) (fun _ h => h)
     (fun first _ => ?_) (fun _ _ => trivial)
     (stack_start_noEffects M (Defs.fnTable M a.program.defs) (ROp.IsClosed M) layers ins taken)
-  rw [Process.safeWith_bind, Process.safeWith_mapHalt]
+  rw [Process.Each.bind_iff, Process.Each.mapHalt_iff]
   have hRole := roleMeaning_matchesShape M a.program callee r [] ins
   have hRun := (handler_covers_run_and_inside M hCov retry
     (fun _ _ _ _ _ _ _ => trivial) _ hRole).1 first
-  refine Process.safeWith_mono M (fun _ _ h => h) (fun _ h => h)
+  refine Process.Each.mono (fun _ _ h => h) (fun _ h => h)
     (fun out _ => ?_) (fun _ _ => trivial) hRun
-  rw [Process.safeWith_map]
+  rw [Process.Each.map_iff]
   exact stack_finish_noEffects M (Defs.fnTable M a.program.defs) (ROp.IsClosed M) layers out.2
 
 /-- Effects permitted to reach prover's layout layer. -/
@@ -258,8 +258,8 @@ private theorem layoutClause_emits_any_drop {hs : Headers V} (fnTable : FnTable 
       cases xn
       show ((layoutDropClause (hs := hs) (stateTy := stateTy) (τ := τ) r site kind getters).code.denote
         (roleSem M r fnTable rTable) (ROp.occurrence M op).path
-        (Env.positional (aloneIn M r (.cons x (.cons s .nil))))).SafeWith
-          M (fun _ _ => True) opOk (fun _ => True) (fun _ => True)
+        (Env.positional (aloneIn M r (.cons x (.cons s .nil))))).Each
+          (fun _ _ => True) opOk (fun _ => True) (fun _ => True)
       rw [layoutDropClause_denote]; trivial
 
 private theorem layoutClause_emits_any_pWrite {hs : Headers V} (fnTable : FnTable M hs.fns)
@@ -274,12 +274,12 @@ private theorem layoutClause_emits_any_pWrite {hs : Headers V} (fnTable : FnTabl
       cases mn
       show ((layoutPWriteClause prover site kind getters wRef).code.denote
         (roleSem M prover fnTable rTable) (ROp.occurrence M op).path
-        (Env.positional (aloneIn M prover (.cons msg (.cons buf .nil))))).SafeWith
-          M (fun _ _ => True) opOk (fun _ => True) (fun _ => True)
+        (Env.positional (aloneIn M prover (.cons msg (.cons buf .nil))))).Each
+          (fun _ _ => True) opOk (fun _ => True) (fun _ => True)
       rw [layoutPWriteClause_denote]
       dsimp only [roleSem, layoutPWriteClause, Clause.site, List.cons_append, List.nil_append]
-      rw [Process.safeWith_map]
-      exact liftLocal_safeWith_any M id _
+      rw [Process.Each.map_iff]
+      exact liftLocal_each_any M id _
 
 private theorem layoutClause_emits_any_vRead {hs : Headers V} (fnTable : FnTable M hs.fns)
     (rTable : RTable M hs.protocols) {unitTy τ : V.Ty} {opOk : ROp M → Prop}
@@ -292,12 +292,12 @@ private theorem layoutClause_emits_any_vRead {hs : Headers V} (fnTable : FnTable
   rcases st with ⟨buf, off, ⟨⟩⟩
   show ((layoutVReadClause hfree verifier prover site kind rRef).code.denote
     (roleSem M verifier fnTable rTable) (ROp.occurrence M op).path
-    (Env.positional (aloneIn M verifier (.cons (a := streamStateTy unitTy) (buf, (off, ())) .nil)))).SafeWith
-      M (fun _ _ => True) opOk (fun _ => True) (fun _ => True)
+    (Env.positional (aloneIn M verifier (.cons (a := streamStateTy unitTy) (buf, (off, ())) .nil)))).Each
+      (fun _ _ => True) opOk (fun _ => True) (fun _ => True)
   rw [layoutVReadClause_denote]
   dsimp only [roleSem, layoutVReadClause, Clause.site, List.cons_append, List.nil_append]
-  rw [Process.safeWith_map]
-  exact liftLocal_safeWith_any M id _
+  rw [Process.Each.map_iff]
+  exact liftLocal_each_any M id _
 
 private theorem layoutClause_emits_any_vCarry {hs : Headers V} (fnTable : FnTable M hs.fns)
     (rTable : RTable M hs.protocols) {unitTy τ : V.Ty} {opOk : ROp M → Prop}
@@ -314,13 +314,13 @@ private theorem layoutClause_emits_any_vCarry {hs : Headers V} (fnTable : FnTabl
       rcases st with ⟨buf, off, ⟨⟩⟩
       show ((layoutVCarryClause hfree verifier prover toldSite guardKey rRef eqRef).code.denote
         (roleSem M verifier fnTable rTable) (ROp.occurrence M op).path
-        (Env.positional (aloneIn M verifier (.cons der (.cons (a := streamStateTy unitTy) (buf, (off, ())) .nil))))).SafeWith
-          M (fun _ _ => True) opOk (fun _ => True) (fun _ => True)
+        (Env.positional (aloneIn M verifier (.cons der (.cons (a := streamStateTy unitTy) (buf, (off, ())) .nil))))).Each
+          (fun _ _ => True) opOk (fun _ => True) (fun _ => True)
       rw [layoutVCarryClause_denote]
       dsimp only [roleSem, layoutVCarryClause, Clause.site, List.cons_append, List.nil_append]
-      rw [Process.safeWith_bind]
-      refine Process.safeWith_mono M (fun _ _ h => h) (fun _ h => h) (fun res _ => ?_) (fun _ _ => trivial)
-        (liftLocal_safeWith_any M id _)
+      rw [Process.Each.bind_iff]
+      refine Process.Each.mono (fun _ _ h => h) (fun _ h => h) (fun res _ => ?_) (fun _ _ => trivial)
+        (liftLocal_each_any M id _)
       cases res with
       | cons c r1 =>
           cases r1 with
@@ -328,11 +328,11 @@ private theorem layoutClause_emits_any_vCarry {hs : Headers V} (fnTable : FnTabl
               cases r2
               change ((liftLocal id (eqRef.eval M fnTable (.cons der (.cons c .nil)))).bind
                 fun eqRes => bif eqRes.single then .done (aloneIn M verifier (.cons (a := streamStateTy unitTy) (buf, (n, ())) .nil))
-                  else .halt (.declared .reject ⟨(ROp.occurrence M op).path, guardKey⟩)).SafeWith
-                    M (fun _ _ => True) opOk (fun _ => True) (fun _ => True)
-              rw [Process.safeWith_bind]
-              refine Process.safeWith_mono M (fun _ _ h => h) (fun _ h => h) (fun eqRes _ => ?_)
-                (fun _ _ => trivial) (liftLocal_safeWith_any M id _)
+                  else .halt (.declared .reject ⟨(ROp.occurrence M op).path, guardKey⟩)).Each (S := RSig M)
+                    (fun _ _ => True) opOk (fun _ => True) (fun _ => True)
+              rw [Process.Each.bind_iff]
+              refine Process.Each.mono (fun _ _ h => h) (fun _ h => h) (fun eqRes _ => ?_)
+                (fun _ _ => trivial) (liftLocal_each_any M id _)
               cases eqRes.single <;> trivial
 
 private theorem proverSampleClause_emits_any {hs : Headers V} (fnTable : FnTable M hs.fns)
@@ -351,12 +351,12 @@ private theorem proverSampleClause_emits_any {hs : Headers V} (fnTable : FnTable
   show ((proverSampleClause htfree prover site law sessionBytes hsess siteBytes hsite sRef).code.denote
     (roleSem M prover fnTable rTable) (ROp.occurrence M op).path
     (Env.positional (aloneIn M prover
-      (.cons (a := samplesStateTy heldP) (att, (seq, (heldTuple, ()))) .nil)))).SafeWith
-      M (fun _ _ => True) opOk (fun _ => True) (fun _ => True)
+      (.cons (a := samplesStateTy heldP) (att, (seq, (heldTuple, ()))) .nil)))).Each
+      (fun _ _ => True) opOk (fun _ => True) (fun _ => True)
   rw [proverSampleClause_denote]
   dsimp only [roleSem, proverSampleClause, Clause.site, List.cons_append, List.nil_append]
-  rw [Process.safeWith_map]
-  exact liftLocal_safeWith_any M id _
+  rw [Process.Each.map_iff]
+  exact liftLocal_each_any M id _
 
 private theorem compactReadSlotClause_emits_any {hs : Headers V} (fnTable : FnTable M hs.fns)
     (rTable : RTable M hs.protocols) {stateTys : Tys V.TypeKey} {τ : V.Ty} {opOk : ROp M → Prop}
@@ -369,8 +369,8 @@ private theorem compactReadSlotClause_emits_any {hs : Headers V} (fnTable : FnTa
   cases args
   show ((compactReadSlotClause (hs := hs) htfree verifier prover site kind pos).code.denote
     (roleSem M verifier fnTable rTable) (ROp.occurrence M op).path
-    (Env.positional (aloneIn M verifier (.cons (a := Ty.tuple stateTys) st .nil)))).SafeWith
-      M (fun _ _ => True) opOk (fun _ => True) (fun _ => True)
+    (Env.positional (aloneIn M verifier (.cons (a := Ty.tuple stateTys) st .nil)))).Each
+      (fun _ _ => True) opOk (fun _ => True) (fun _ => True)
   rw [compactReadSlotClause_denote]; trivial
 
 private theorem compactCompareClause_emits_any {hs : Headers V} (fnTable : FnTable M hs.fns)
@@ -386,13 +386,13 @@ private theorem compactCompareClause_emits_any {hs : Headers V} (fnTable : FnTab
       cases dn
       show ((compactCompareClause htfree verifier prover toldSite guardKey pos eqRef).code.denote
         (roleSem M verifier fnTable rTable) (ROp.occurrence M op).path
-        (Env.positional (aloneIn M verifier (.cons der (.cons (a := Ty.tuple stateTys) st .nil))))).SafeWith
-          M (fun _ _ => True) opOk (fun _ => True) (fun _ => True)
+        (Env.positional (aloneIn M verifier (.cons der (.cons (a := Ty.tuple stateTys) st .nil))))).Each
+          (fun _ _ => True) opOk (fun _ => True) (fun _ => True)
       rw [compactCompareClause_denote]
       dsimp only [roleSem, compactCompareClause, Clause.site, List.cons_append, List.nil_append]
-      rw [Process.safeWith_bind]
-      refine Process.safeWith_mono M (fun _ _ h => h) (fun _ h => h) (fun eqRes _ => ?_)
-        (fun _ _ => trivial) (liftLocal_safeWith_any M id _)
+      rw [Process.Each.bind_iff]
+      refine Process.Each.mono (fun _ _ h => h) (fun _ h => h) (fun eqRes _ => ?_)
+        (fun _ _ => trivial) (liftLocal_each_any M id _)
       cases eqRes.single <;> trivial
 
 private theorem compactRecoverClause_emits_any {hs : Headers V} (fnTable : FnTable M hs.fns)
@@ -406,12 +406,12 @@ private theorem compactRecoverClause_emits_any {hs : Headers V} (fnTable : FnTab
   cases args
   show ((compactRecoverClause verifier prover site kind recRef).code.denote
     (roleSem M verifier fnTable rTable) (ROp.occurrence M op).path
-    (Env.positional (aloneIn M verifier (.cons (a := Ty.tuple stateTys) st .nil)))).SafeWith
-      M (fun _ _ => True) opOk (fun _ => True) (fun _ => True)
+    (Env.positional (aloneIn M verifier (.cons (a := Ty.tuple stateTys) st .nil)))).Each
+      (fun _ _ => True) opOk (fun _ => True) (fun _ => True)
   rw [compactRecoverClause_denote]
   dsimp only [roleSem, compactRecoverClause, Clause.site, List.cons_append, List.nil_append]
-  rw [Process.safeWith_map]
-  exact liftLocal_safeWith_any M id _
+  rw [Process.Each.map_iff]
+  exact liftLocal_each_any M id _
 
 private theorem buildSamplesClauses_emits_any {a : Admitted V} {heldP : List V.Ty}
     {htfree : Tys.anyLinear V (samplesStateTys heldP) = false}
@@ -621,16 +621,16 @@ private theorem buildConstructionClauses_go_covers {enc : VocabEncoder V} {a : A
                                   (msgLabel_bytes e.site) encRef absorbRef).code.denote
                                   (roleSem M prover (Defs.fnTable M a.program.defs) (Defs.rTable M a.program.defs))
                                   (ROp.occurrence M op).path
-                                  (Env.positional (aloneIn M prover (.cons msg (.cons st .nil))))).SafeWith
-                                    M (fun _ _ => True) (LayoutInputP M prover verifier events) (fun _ => True) (fun _ => True)
+                                  (Env.positional (aloneIn M prover (.cons msg (.cons st .nil))))).Each
+                                    (fun _ _ => True) (LayoutInputP M prover verifier events) (fun _ => True) (fun _ => True)
                                 rw [proverAbsorbClause_denote]
                                 dsimp only [roleSem, proverAbsorbClause, Clause.site, List.cons_append, List.nil_append]
-                                rw [Process.safeWith_bind]
-                                refine Process.safeWith_mono M (fun _ _ h => h) (fun _ h => h) (fun _ _ => ?_)
-                                  (fun _ _ => trivial) (liftLocal_safeWith_any M id _)
-                                rw [Process.safeWith_bind]
-                                refine Process.safeWith_mono M (fun _ _ h => h) (fun _ h => h) (fun _ _ => ?_)
-                                  (fun _ _ => trivial) (liftLocal_safeWith_any M id _)
+                                rw [Process.Each.bind_iff]
+                                refine Process.Each.mono (fun _ _ h => h) (fun _ h => h) (fun _ _ => ?_)
+                                  (fun _ _ => trivial) (liftLocal_each_any M id _)
+                                rw [Process.Each.bind_iff]
+                                refine Process.Each.mono (fun _ _ h => h) (fun _ h => h) (fun _ _ => ?_)
+                                  (fun _ _ => trivial) (liftLocal_each_any M id _)
                                 refine ⟨.inr (.inl ⟨e, hMem, ?_⟩), fun _ _ => trivial⟩
                                 exact ⟨(site_from_match hMatch.1).symm, rfl, hPVFlow.1 ▸ hCls, hPVFlow.2⟩
                           · exact ihEmP c hm
@@ -643,16 +643,16 @@ private theorem buildConstructionClauses_go_covers {enc : VocabEncoder V} {a : A
                               (msgLabel_bytes e.site) encRef absorbRef).code.denote
                               (roleSem M verifier (Defs.fnTable M a.program.defs) (Defs.rTable M a.program.defs))
                               (ROp.occurrence M op).path
-                              (Env.positional (aloneIn M verifier (.cons st .nil)))).SafeWith
-                                M (fun _ _ => True) (LayoutInputV M prover verifier events) (fun _ => True) (fun _ => True)
+                              (Env.positional (aloneIn M verifier (.cons st .nil)))).Each
+                                (fun _ _ => True) (LayoutInputV M prover verifier events) (fun _ => True) (fun _ => True)
                             rw [verifierAbsorbClause_denote]
                             refine ⟨.inr (.inl ⟨e, hMem, ?_⟩), fun _ _ => ?_⟩
                             · exact ⟨rfl, (site_from_match hMatch.1).symm, rfl, getters, hPVFlow.2, hPVFlow.1 ▸ hCls⟩
-                            · rw [Process.safeWith_bind]
-                              refine Process.safeWith_mono M (fun _ _ h => h) (fun _ h => h) (fun _ _ => ?_)
-                                (fun _ _ => trivial) (liftLocal_safeWith_any M id _)
-                              rw [Process.safeWith_map]
-                              exact liftLocal_safeWith_any M id _
+                            · rw [Process.Each.bind_iff]
+                              refine Process.Each.mono (fun _ _ h => h) (fun _ h => h) (fun _ _ => ?_)
+                                (fun _ _ => trivial) (liftLocal_each_any M id _)
+                              rw [Process.Each.map_iff]
+                              exact liftLocal_each_any M id _
                           · exact ihEmV c hm
                         · intro op ho
                           cases op with
@@ -804,13 +804,13 @@ private theorem buildConstructionClauses_go_covers {enc : VocabEncoder V} {a : A
                                       (drawToldKey events idx) (drawLabel e.site) (drawLabel_bytes e.site) derRef).code.denote
                                       (roleSem M prover (Defs.fnTable M a.program.defs) (Defs.rTable M a.program.defs))
                                       (ROp.occurrence M op).path
-                                      (Env.positional (aloneIn M prover (.cons st .nil)))).SafeWith
-                                        M (fun _ _ => True) (LayoutInputP M prover verifier events) (fun _ => True) (fun _ => True)
+                                      (Env.positional (aloneIn M prover (.cons st .nil)))).Each
+                                        (fun _ _ => True) (LayoutInputP M prover verifier events) (fun _ => True) (fun _ => True)
                                     rw [deriveClause_denote_nil]
                                     dsimp only [roleSem, deriveClause, Clause.site, List.cons_append, List.nil_append]
-                                    rw [Process.safeWith_bind]
-                                    refine Process.safeWith_mono M (fun _ _ h => h) (fun _ h => h)
-                                      (fun res _ => ?_) (fun _ _ => trivial) (liftLocal_safeWith_any M id _)
+                                    rw [Process.Each.bind_iff]
+                                    refine Process.Each.mono (fun _ _ h => h) (fun _ h => h)
+                                      (fun res _ => ?_) (fun _ _ => trivial) (liftLocal_each_any M id _)
                                     cases res with
                                     | cons coin r1 =>
                                         cases r1 with
@@ -830,13 +830,13 @@ private theorem buildConstructionClauses_go_covers {enc : VocabEncoder V} {a : A
                                       (drawToldKey events idx) (drawLabel e.site) (drawLabel_bytes e.site) derRef).code.denote
                                       (roleSem M verifier (Defs.fnTable M a.program.defs) (Defs.rTable M a.program.defs))
                                       (ROp.occurrence M op).path
-                                      (Env.positional (aloneIn M verifier (.cons st .nil)))).SafeWith
-                                        M (fun _ _ => True) (LayoutInputV M prover verifier events) (fun _ => True) (fun _ => True)
+                                      (Env.positional (aloneIn M verifier (.cons st .nil)))).Each
+                                        (fun _ _ => True) (LayoutInputV M prover verifier events) (fun _ => True) (fun _ => True)
                                     rw [deriveClause_denote_nil]
                                     dsimp only [roleSem, deriveClause, Clause.site, List.cons_append, List.nil_append]
-                                    rw [Process.safeWith_bind]
-                                    refine Process.safeWith_mono M (fun _ _ h => h) (fun _ h => h)
-                                      (fun res _ => ?_) (fun _ _ => trivial) (liftLocal_safeWith_any M id _)
+                                    rw [Process.Each.bind_iff]
+                                    refine Process.Each.mono (fun _ _ h => h) (fun _ h => h)
+                                      (fun res _ => ?_) (fun _ _ => trivial) (liftLocal_each_any M id _)
                                     cases res with
                                     | cons coin r1 =>
                                         cases r1 with
@@ -1119,13 +1119,13 @@ private theorem buildIdealVerifierClauses_go_covers {a : Admitted V} {suite : Mo
                               (msgLabel_bytes e.site) encRef).code.denote
                               (roleSem M verifier (Defs.fnTable M a.program.defs) (Defs.rTable M a.program.defs))
                               (ROp.occurrence M op).path
-                              (Env.positional (aloneIn M verifier (.cons st .nil)))).SafeWith
-                                M (fun _ _ => True) (LayoutInputV M prover verifier events) (fun _ => True) (fun _ => True)
+                              (Env.positional (aloneIn M verifier (.cons st .nil)))).Each
+                                (fun _ _ => True) (LayoutInputV M prover verifier events) (fun _ => True) (fun _ => True)
                             rw [idealAbsorbClause_denote]
                             refine ⟨.inr (.inl ⟨e, hMem, rfl, (site_from_match hMatch.1).symm, rfl,
                               getters, hPVFlow.2, hPVFlow.1 ▸ hCls⟩), fun _ _ => ?_⟩
-                            rw [Process.safeWith_map]
-                            exact liftLocal_safeWith_any M id _
+                            rw [Process.Each.map_iff]
+                            exact liftLocal_each_any M id _
                           · exact ihEmV c hm
                         · intro op ho
                           cases op with
@@ -1219,15 +1219,15 @@ private theorem buildIdealVerifierClauses_go_covers {a : Admitted V} {suite : Mo
                                         (drawLabel e.site) (drawLabel_bytes e.site) encRef).code.denote
                                         (roleSem M verifier (Defs.fnTable M a.program.defs) (Defs.rTable M a.program.defs))
                                         (ROp.occurrence M op).path
-                                        (Env.positional (aloneIn M verifier (.cons st .nil)))).SafeWith
-                                          M (fun _ _ => True) (LayoutInputV M prover verifier events) (fun _ => True) (fun _ => True)
+                                        (Env.positional (aloneIn M verifier (.cons st .nil)))).Each
+                                          (fun _ _ => True) (LayoutInputV M prover verifier events) (fun _ => True) (fun _ => True)
                                       rw [idealDeriveClause_denote_nil]
                                       refine ⟨.inl trivial, fun _ _ => ?_⟩
                                       refine ⟨.inr (.inr ⟨idx, e, hIdx, rfl,
                                         site_told_from_match hMatch.1, rfl, law, hearers,
                                         hCoin.1 ▸ hCls, hCoin.2⟩), fun _ _ => ?_⟩
-                                      rw [Process.safeWith_map]
-                                      exact liftLocal_safeWith_any M id _
+                                      rw [Process.Each.map_iff]
+                                      exact liftLocal_each_any M id _
                                     · exact ihEmV c hm
                                   · intro op ho
                                     cases op with

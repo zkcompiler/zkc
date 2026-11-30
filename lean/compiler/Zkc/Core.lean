@@ -42,6 +42,7 @@ public import Zkc.Core.Meaning.Events
 public import Zkc.Core.Meaning.Fold
 public import Zkc.Core.Meaning.Local
 public import Zkc.Core.Meaning.Marked
+public import Zkc.Core.Meaning.Occurrences
 public import Zkc.Core.Meaning.Place
 public import Zkc.Core.Meaning.Program
 public import Zkc.Core.Meaning.Requirement
@@ -112,7 +113,6 @@ public import Zkc.Core.Scheme.Deploy.Elim
 public import Zkc.Core.Scheme.Deploy.Structural
 public import Zkc.Core.Scheme.Proof.RoleProcess
 public import Zkc.Core.Scheme.Proof.ShapeObserve
-public import Zkc.Core.Scheme.Proof.UniqueOccs
 public import Zkc.Core.Scheme.Proof.Safety
 public import Zkc.Core.Scheme.Proof.Coverage
 public import Zkc.Core.Scheme.Proof.CompletenessHelpers

@@ -11,7 +11,10 @@ The retry: a process whose attempt aborts below the number 2 (`aborting`). Alone
 source that answers every natural by `0`, the attempts at the numbers 0 and 1 stop inside the
 body with `abort` and the attempt at 2 returns, so by `Program.retry_returns` the retry of three
 attempts returns (`aborting_retried`); the attempt begins once, so the attempt at a number is
-the process at the constant numbering (`aborting_at_numbering`). Beside the retry inside the
+the process at the constant numbering (`aborting_at_numbering`). From the protocol of that
+process at the numbering 2, run against the source, to the owner's retry
+(`aborting_from_protocol`); that protocol stops naming its owner, also under numberings, and
+the owner stops with it (`aborting_blames`, `aborting_owner_stops`). Beside the retry inside the
 handler's run of the deployment stage, the retry as a function does the same effects at the
 same occurrences and ends with the same stop: on this process at three bounds, on the process
 of `AttemptMarks.lean` that begins the attempt twice, on one that aborts after the end of its
@@ -19,7 +22,11 @@ body, which neither retries, and on one that begins the attempt inside its body
 (`aborting_as_handler`, `twice_as_handler`, `abortsAfter_as_handler`,
 `beginsInside_as_handler`). Two retries, the inner attempt's applied first, put the outer
 attempt's frame in front, as two numberings composed with the inner one above do
-(`nested_retries`). The general statement that the two retries are one is applied
+(`nested_retries`); with an inner attempt that aborts once the same holds at the attempts that
+returned, and in the other order the outer retry takes the abort and its attempts run out
+(`inner_retry_first`, `outer_retry_first`); the two numberings composed are one under the other
+(`numberings_composed`). An end of another attempt does not close a numbered body
+(`outer_alone`). The general statement that the two retries are one is applied
 (`aborting_eq_handler`). A line above the retry starts each attempt as it was at the attempt,
 and a line below it keeps what the failed attempts did (`kept_below_restored_above`).
 
@@ -75,9 +82,67 @@ theorem aborting_once : Program.BeginsOnce plainModel attemptSite aborting := by
 
 /-- **So the attempt at the number `k` is the process at the constant numbering `k`.** -/
 theorem aborting_at_numbering (k : Nat) :
-    (Program.attemptAt plainModel attemptSite 3 k aborting).mapHalt Prod.snd =
+    (Program.firstAttemptAt plainModel attemptSite 3 k aborting).mapHalt Prod.snd =
       Program.atAttempts plainModel attemptSite (fun _ => k) aborting :=
-  Program.attemptAt_eq_atAttempts attemptSite 3 k aborting_once
+  Program.firstAttemptAt_eq_atAttempts attemptSite 3 k aborting_once
+
+/-- The protocol of `aborting`, with the marks of its attempt. -/
+def abortingMarked : Marked plainModel Unit :=
+  .call (.begin 0 ⟨[], ⟨2⟩⟩) fun n =>
+  .call (.event (.given (.coin ()) 0 [] ⟨[], ⟨3⟩⟩ [] .nil .nat)) fun _ =>
+  if n < 2 then .halt ([0], .declared .abort ⟨[], ⟨4⟩⟩) else
+  .call (.settle 0 ⟨[], ⟨2⟩⟩) fun _ => .done ()
+
+/-- `aborting` is the owner's process of that protocol, at every number. -/
+theorem aborting_projects :
+    MProj plainModel 0 (fun (_ _ : Unit) => True) abortingMarked aborting :=
+  .begun fun n => .owned fun _ => by
+    by_cases low : n < 2
+    · simp only [low, ite_true]; exact .stopsHere (by decide)
+    · simp only [low, ite_false]; exact .settled (.done trivial)
+
+/-- **From the protocol at a numbering to the retry**: the protocol at the numbering 2 runs
+against the source and returns, the owner gets no message in that run, and its attempts 0 and
+1 abort inside the body; so the owner's retry of three attempts, alone against the source,
+returns what the protocol returned (`Proj.retry_returns`). -/
+theorem aborting_from_protocol :
+    ∃ b : Unit, True ∧ ∃ record,
+      Alone plainModel zeros 0 (Program.retry plainModel attemptSite 3 aborting) record
+        (.returned b) :=
+  Proj.retry_returns (k := 2) (a := ())
+    (events := [.given (.coin ()) 0 [] ⟨[.attempt ⟨2⟩ 2], ⟨3⟩⟩ .nat (0 : Nat)])
+    (MProj.atAttempts attemptSite (fun _ => 2) aborting_projects) aborting_once (by decide)
+    (show GRun plainModel zeros
+      (.call (.given (.coin ()) 0 [] ⟨[.attempt ⟨2⟩ 2], ⟨3⟩⟩ [] .nil .nat) fun _ => .done ()) _ _
+      from .given rfl .done)
+    (fun _ mem => nomatch mem)
+    (fun j below => by
+      have cases : j = 0 ∨ j = 1 := by omega
+      rcases cases with rfl | rfl
+      · exact ⟨_, _, .own (v := (0 : Nat)) rfl .halt, rfl⟩
+      · exact ⟨_, _, .own (v := (0 : Nat)) rfl .halt, rfl⟩)
+
+/-- **Whom the protocol blames under its numberings.** `abortingMarked` stops naming its
+owner; under two numberings composed, which blame a role, it still stops only naming a role of
+the protocol (`Channel.Blames.over`, `Channel.Blames.run`). -/
+theorem aborting_blames :
+    (((Numbering.onProtocol plainModel attemptSite 0 fun _ => 0).over
+        (Numbering.onProtocol plainModel ⟨[], ⟨7⟩⟩ 0 fun _ => 0)).run abortingMarked
+          (Option.none, Option.none)).Each
+      (fun _ _ => True) (fun _ => True) (fun _ => True) (Blame [0, 1]) :=
+  ((Numbering.blames attemptSite 0 _ [0, 1]).over (Numbering.blames ⟨[], ⟨7⟩⟩ 0 _ [0, 1])).run
+    abortingMarked _ ⟨trivial, fun n _ => ⟨trivial, fun _ _ => by
+      by_cases low : n < 2
+      · simp only [low, ite_true]; exact ⟨by decide, by decide⟩
+      · simp only [low, ite_false]; exact ⟨trivial, fun _ _ => trivial⟩⟩⟩
+
+/-- **The owner, which that stop names, stops with it**, whatever its process was related as
+(`MProj.stops_named`). -/
+theorem aborting_owner_stops {q : Program plainModel Unit}
+    (h : MProj plainModel 0 (fun (_ _ : Unit) => True)
+      (.halt ([0], .declared .abort ⟨[], ⟨4⟩⟩)) q) :
+    q = .halt (.declared .abort ⟨[], ⟨4⟩⟩) :=
+  MProj.stops_named plainModel h (by decide)
 
 /-! ### Beside the retry of the deployment stage -/
 
@@ -171,14 +236,71 @@ theorem nested_retries :
           Option.none) := by
   decide
 
+/-- **An end of another attempt does not close a numbered body.** The outer attempt alone,
+at a numbering and under the retry: the inner attempt's beginning and end stay effects, and the
+coin after the inner beginning is still under the outer attempt's frame. -/
+theorem outer_alone :
+    trace (Program.atAttempts plainModel ⟨[], ⟨1⟩⟩ (fun _ => 0) nestedOwner) =
+        ([.coin ⟨[.attempt ⟨1⟩ 0], ⟨3⟩⟩, .began ⟨[], ⟨2⟩⟩, .coin ⟨[.attempt ⟨1⟩ 0], ⟨4⟩⟩,
+          .settled ⟨[], ⟨2⟩⟩], Option.none) ∧
+      trace (Program.retry plainModel ⟨[], ⟨1⟩⟩ 3 nestedOwner) =
+        ([.coin ⟨[.attempt ⟨1⟩ 0], ⟨3⟩⟩, .began ⟨[], ⟨2⟩⟩, .coin ⟨[.attempt ⟨1⟩ 0], ⟨4⟩⟩,
+          .settled ⟨[], ⟨2⟩⟩], Option.none) := by
+  decide
+
+/-- One attempt inside another, the inner one aborting at its number 0. -/
+def nestedAborting : Program plainModel Unit :=
+  .call (.begin ⟨[], ⟨1⟩⟩) fun _ =>
+  .call (.own (.coin ()) [] ⟨[], ⟨3⟩⟩ [] .nil .nat) fun _ =>
+  .call (.begin ⟨[], ⟨2⟩⟩) fun m =>
+  .call (.own (.coin ()) [] ⟨[], ⟨4⟩⟩ [] .nil .nat) fun _ =>
+  if m < 1 then .halt (.declared .abort ⟨[], ⟨5⟩⟩) else
+  .call (.settle ⟨[], ⟨2⟩⟩) fun _ =>
+  .call (.settle ⟨[], ⟨1⟩⟩) fun _ => .done ()
+
+/-- **The order of two retries, with an abort.** The inner attempt's retry applied first: its
+abort retries the inner body alone, and the retries return. At the attempts that returned (the
+outer at 0, the inner at 1) the two numberings with the inner one above give the same
+occurrences. -/
+theorem inner_retry_first :
+    trace (Program.retry plainModel ⟨[], ⟨1⟩⟩ 3
+        (Program.retry plainModel ⟨[], ⟨2⟩⟩ 3 nestedAborting)) =
+      ([.coin ⟨[.attempt ⟨1⟩ 0], ⟨3⟩⟩, .coin ⟨[.attempt ⟨1⟩ 0, .attempt ⟨2⟩ 0], ⟨4⟩⟩,
+        .coin ⟨[.attempt ⟨1⟩ 0, .attempt ⟨2⟩ 1], ⟨4⟩⟩], Option.none) ∧
+    trace (((Numbering.onRole plainModel ⟨[], ⟨2⟩⟩ fun _ => 1).over
+        (Numbering.onRole plainModel ⟨[], ⟨1⟩⟩ fun _ => 0)).run nestedAborting
+          (Option.none, Option.none)) =
+      ([.coin ⟨[.attempt ⟨1⟩ 0], ⟨3⟩⟩, .coin ⟨[.attempt ⟨1⟩ 0, .attempt ⟨2⟩ 1], ⟨4⟩⟩],
+        Option.none) := by
+  decide
+
+/-- **In the other order the outer retry takes the inner abort**: it runs the whole outer body
+again until its attempts run out, and never reaches the inner retry's second attempt. -/
+theorem outer_retry_first :
+    (trace (Program.retry plainModel ⟨[], ⟨2⟩⟩ 3
+        (Program.retry plainModel ⟨[], ⟨1⟩⟩ 3 nestedAborting))).2 =
+      some (.declared .exhausted ⟨[], ⟨1⟩⟩) := by
+  decide
+
+/-- **Two channels composed are one under the other** (`Channel.run_over`): the two numberings
+with the inner one above are the inner numbering's run under the outer numbering. -/
+theorem numberings_composed :
+    ((Numbering.onRole plainModel ⟨[], ⟨2⟩⟩ fun _ => 1).over
+        (Numbering.onRole plainModel ⟨[], ⟨1⟩⟩ fun _ => 0)).run nestedAborting
+          (Option.none, Option.none) =
+      ((Numbering.onRole plainModel ⟨[], ⟨1⟩⟩ fun _ => 0).run
+        ((Numbering.onRole plainModel ⟨[], ⟨2⟩⟩ fun _ => 1).run nestedAborting Option.none)
+        Option.none).map fun out => (out.1.1, out.1.2, out.2) :=
+  Channel.run_over _ _ _ _ _
+
 /-- **The general statement, applied**: the handler's retry of the process is the retry as a
 function, with the handler's empty state beside each result. -/
 theorem aborting_eq_handler (bound : Nat) :
     byHandler bound attemptSite aborting =
       (Program.retry plainModel attemptSite bound aborting).map fun a => (a, ()) := by
   unfold byHandler
-  rw [Program.retry_eq_handler, mapHalt_mapHalt]
-  exact mapHalt_id _
+  rw [Program.retry_eq_handler, Process.mapHalt_mapHalt]
+  exact Process.mapHalt_id _
 
 /-! ### What a line keeps from a failed attempt -/
 
@@ -233,7 +355,7 @@ theorem shown_runs :
 /-- **The owner's run is its part of that run**: alone against the source it gave the message
 and returned. -/
 theorem shown_restricted :
-    ∃ b, Served zeros 0 shownOwner [.gave [1] ⟨[], ⟨3⟩⟩ .nat (0 : Nat)] b :=
+    ∃ b, Served zeros shownOwner [.gave [1] ⟨[], ⟨3⟩⟩ .nat (0 : Nat)] b :=
   let ⟨b, served, _⟩ := Proj.restricted (MProj.plain plainModel shown_owner) shown_runs
   ⟨b, served⟩
 

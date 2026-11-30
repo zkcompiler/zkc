@@ -1,7 +1,7 @@
 module
 
 public import Zkc.Core.Scheme.Proof.Coverage
-public import Zkc.Core.Scheme.Proof.UniqueOccs
+public import Zkc.Core.Meaning.Occurrences
 
 @[expose] public section
 
@@ -21,46 +21,7 @@ section Completeness
 
 variable {V : Vocabulary} (M : Model V)
 
-/-! ### `Alone`, `patchSource`, and `Stack.handler` stepping lemmas -/
-
-theorem alone_bind {source : Source M} {r : Role} {H A B : Type}
-    {p : Process (RSig M) H A} {f : A → Process (RSig M) H B}
-    {a : A} {rec₁ rec₂ : List (Happened M)} {e : Ending B H}
-    (hp : Alone M source r p rec₁ (.returned a))
-    (hf : Alone M source r (f a) rec₂ e) :
-    Alone M source r (p.bind f) (rec₁ ++ rec₂) e := by
-  generalize hEnd : Ending.returned a = end₁ at hp
-  induction hp with
-  | done => cases hEnd; exact hf
-  | halt => cases hEnd
-  | waits => cases hEnd
-  | give _ ih => exact .give (ih hEnd)
-  | own hsrc _ ih => exact .own hsrc (ih hEnd)
-  | hear hsrc _ ih => exact .hear hsrc (ih hEnd)
-  | begin _ ih => exact .begin (ih hEnd)
-  | settle _ ih => exact .settle (ih hEnd)
-
-theorem alone_map {source : Source M} {r : Role} {H A B : Type}
-    {p : Process (RSig M) H A} {f : A → B} {a : A} {rec : List (Happened M)}
-    (hp : Alone M source r p rec (.returned a)) :
-    Alone M source r (p.map f) rec (.returned (f a)) := by
-  rw [Process.map_eq_bind, ← List.append_nil rec]
-  exact alone_bind M hp .done
-
-theorem alone_mapHalt {source : Source M} {r : Role} {H H' A : Type}
-    {p : Process (RSig M) H A} {g : H → H'} {a : A} {rec : List (Happened M)}
-    (hp : Alone M source r p rec (.returned a)) :
-    Alone M source r (p.mapHalt g) rec (.returned a) := by
-  generalize hEnd : Ending.returned a = end₁ at hp
-  induction hp with
-  | done => cases hEnd; exact .done
-  | halt => cases hEnd
-  | waits => cases hEnd
-  | give _ ih => exact .give (ih hEnd)
-  | own hsrc _ ih => exact .own hsrc (ih hEnd)
-  | hear hsrc _ ih => exact .hear hsrc (ih hEnd)
-  | begin _ ih => exact .begin (ih hEnd)
-  | settle _ ih => exact .settle (ih hEnd)
+/-! ### `patchSource` and `Stack.handler` stepping lemmas -/
 
 /-- Patch a `Source` at a single `(occurrence, type)` pair. -/
 def patchSource (source : Source M) (target : Occurrence) (τ₀ : V.Ty)
@@ -1926,14 +1887,14 @@ theorem peelMarks_alone {A B σ : Type} {r : Role}
     {post : A → B → Prop} {p : Protocol M A} {events : List (ShapeEvent V)}
     (Q : Program M B → Prop)
     (hBase : ∀ q, ¬ isRoleMark M q → Proj M r post p q →
-      q.SafeWith M (ValidReply M) (ROp.ValidPayload M) (fun _ => True) (· ≠ .undefined) →
-      q.SafeWith M (fun _ _ => True) (ROp.MatchesShape M r events) (fun _ => True) (fun _ => True) →
+      q.Each (ValidReply M) (ROp.ValidPayload M) (fun _ => True) (· ≠ .undefined) →
+      q.Each (fun _ _ => True) (ROp.MatchesShape M r events) (fun _ => True) (fun _ => True) →
       Q q)
     (hStepBegin : ∀ at_ k, Q (k 0) → Q (.call (.begin at_) k))
     (hStepSettle : ∀ at_ k, Q (k ()) → Q (.call (.settle at_) k)) :
     ∀ {q : Program M B}, Proj M r post p q →
-      q.SafeWith M (ValidReply M) (ROp.ValidPayload M) (fun _ => True) (· ≠ .undefined) →
-      q.SafeWith M (fun _ _ => True) (ROp.MatchesShape M r events) (fun _ => True) (fun _ => True) →
+      q.Each (ValidReply M) (ROp.ValidPayload M) (fun _ => True) (· ≠ .undefined) →
+      q.Each (fun _ _ => True) (ROp.MatchesShape M r events) (fun _ => True) (fun _ => True) →
       Q q
   | .call (.begin at_) k, hProj, hSafe, hShape =>
       hStepBegin at_ k

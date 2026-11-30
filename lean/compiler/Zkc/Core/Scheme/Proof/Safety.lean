@@ -54,8 +54,8 @@ private def ClauseValidSafe {hs : Headers V} (fnTable : FnTable M hs.fns)
   ∀ (path : List Frame) (args : HList M.Val c.site.takes) (s : M.Val state),
     args.All M.Valid → M.Valid state s →
     (c.code.denote (roleSem M r fnTable rTable) path
-      (Env.positional (aloneIn M r (args.append (.cons s .nil))))).SafeWith M
-      (ValidReply M) (ROp.ValidPayload M)
+      (Env.positional (aloneIn M r (args.append (.cons s .nil))))).Each
+     (ValidReply M) (ROp.ValidPayload M)
       (fun out => (aloneOut M r out).All M.Valid)
       (· ≠ .undefined)
 
@@ -86,7 +86,7 @@ private theorem clause_answer_validSafe {hs : Headers V} (fnTable : FnTable M hs
       (∀ c ∈ cs, ClauseValidSafe M fnTable rTable c) →
       ∀ (op : ROp M) (s : M.Val state),
         ROp.ValidPayload M op → M.Valid state s →
-        (Clause.answer M fnTable rTable cs op s).SafeWith M (ValidReply M) (ROp.ValidPayload M)
+        (Clause.answer M fnTable rTable cs op s).Each (ValidReply M) (ROp.ValidPayload M)
           (fun out => ValidReply M op out.1 ∧ M.Valid state out.2)
           (fun stop => stop.1 ≠ .undefined ∧ M.Valid state stop.2)
   | [], _, op, s, hop, hs => ⟨hop, fun _ hr => ⟨hr, hs⟩⟩
@@ -94,11 +94,11 @@ private theorem clause_answer_validSafe {hs : Headers V} (fnTable : FnTable M hs
       unfold Clause.answer
       split
       · rename_i hMatch
-        rw [Process.safeWith_map, Process.safeWith_mapHalt]
+        rw [Process.Each.map_iff, Process.Each.mapHalt_iff]
         have hArgsV : (cast (congrArg (HList M.Val) hMatch.2.2.1.symm) (ROp.payload M op)).All M.Valid :=
           hlist_all_cast hMatch.2.2.1.symm (rop_payload_valid M op hop)
         have hCode := hcs c List.mem_cons_self (ROp.occurrence M op).path _ s hArgsV hs
-        refine Process.safeWith_mono M (fun _ _ h => h) (fun _ h => h)
+        refine Process.Each.mono (fun _ _ h => h) (fun _ h => h)
           (fun out hout => ?_) (fun why hwhy => ⟨hwhy, hs⟩) hCode
         have ⟨hv1, hv2⟩ := hlist_split_all c.site.gives (aloneOut M r out) hout
         dsimp only
@@ -121,8 +121,8 @@ private theorem layoutDropClause_validSafe {hs : Headers V} (fnTable : FnTable M
   | cons x xn =>
       cases xn
       show ((layoutDropClause r site kind getters).code.denote (roleSem M r fnTable rTable) path
-        (Env.positional (aloneIn M r (.cons x (.cons s .nil))))).SafeWith M
-          (ValidReply M) (ROp.ValidPayload M) (fun out => (aloneOut M r out).All M.Valid) (· ≠ .undefined)
+        (Env.positional (aloneIn M r (.cons x (.cons s .nil))))).Each
+         (ValidReply M) (ROp.ValidPayload M) (fun out => (aloneOut M r out).All M.Valid) (· ≠ .undefined)
       rw [layoutDropClause_denote]
       change (aloneOut M r (aloneIn M r (.cons s .nil))).All M.Valid
       rw [aloneOut_aloneIn]
@@ -139,8 +139,8 @@ private theorem layoutPWriteClause_validSafe (a : Admitted V) {unitTy τ : V.Ty}
       cases mn
       show ((layoutPWriteClause prover site kind getters writeRef).code.denote
         (roleSem M prover (Defs.fnTable M a.program.defs) (Defs.rTable M a.program.defs)) path
-        (Env.positional (aloneIn M prover (.cons msg (.cons buf .nil))))).SafeWith M
-          (ValidReply M) (ROp.ValidPayload M) (fun out => (aloneOut M prover out).All M.Valid) (· ≠ .undefined)
+        (Env.positional (aloneIn M prover (.cons msg (.cons buf .nil))))).Each
+         (ValidReply M) (ROp.ValidPayload M) (fun out => (aloneOut M prover out).All M.Valid) (· ≠ .undefined)
       rw [layoutPWriteClause_denote]
       obtain ⟨chunk, hch, hchV⟩ := writeRef.eval_done M a (.cons msg .nil) hargs
       rw [hch]
@@ -161,12 +161,12 @@ private theorem layoutVReadClause_validSafe (a : Admitted V) {unitTy τ : V.Ty}
   rcases st with ⟨buf, off, ⟨⟩⟩
   show ((layoutVReadClause hfree verifier prover site kind readRef).code.denote
     (roleSem M verifier (Defs.fnTable M a.program.defs) (Defs.rTable M a.program.defs)) path
-    (Env.positional (aloneIn M verifier (.cons (buf, (off, ())) .nil)))).SafeWith M
-      (ValidReply M) (ROp.ValidPayload M) (fun out => (aloneOut M verifier out).All M.Valid) (· ≠ .undefined)
-  rw [layoutVReadClause_denote, Process.safeWith_map]
+    (Env.positional (aloneIn M verifier (.cons (buf, (off, ())) .nil)))).Each
+     (ValidReply M) (ROp.ValidPayload M) (fun out => (aloneOut M verifier out).All M.Valid) (· ≠ .undefined)
+  rw [layoutVReadClause_denote, Process.Each.map_iff]
   have hSafe := readRef.eval_safe M a (.cons buf (.cons off .nil)) ⟨hst.1, hst.2.1, trivial⟩
-  refine Process.safeWith_mono M (fun _ _ h => h) (fun _ h => h)
-    (fun res hres => ?_) (fun _ h => h) (Process.safeWith_liftLocal M id _ hSafe)
+  refine Process.Each.mono (fun _ _ h => h) (fun _ h => h)
+    (fun res hres => ?_) (fun _ h => h) (Process.Each.liftLocal M id _ hSafe)
   cases res with
   | cons v r1 =>
       cases r1 with
@@ -191,14 +191,14 @@ private theorem layoutVCarryClause_validSafe (a : Admitted V) {unitTy τ : V.Ty}
       rcases st with ⟨buf, off, ⟨⟩⟩
       show ((layoutVCarryClause hfree verifier prover toldSite guardKey readRef eqRef).code.denote
         (roleSem M verifier (Defs.fnTable M a.program.defs) (Defs.rTable M a.program.defs)) path
-        (Env.positional (aloneIn M verifier (.cons derived (.cons (buf, (off, ())) .nil))))).SafeWith M
-          (ValidReply M) (ROp.ValidPayload M) (fun out => (aloneOut M verifier out).All M.Valid) (· ≠ .undefined)
+        (Env.positional (aloneIn M verifier (.cons derived (.cons (buf, (off, ())) .nil))))).Each
+         (ValidReply M) (ROp.ValidPayload M) (fun out => (aloneOut M verifier out).All M.Valid) (· ≠ .undefined)
       rw [layoutVCarryClause_denote]
       dsimp only [roleSem, layoutVCarryClause, Clause.site, List.nil_append]
-      rw [Process.safeWith_bind]
+      rw [Process.Each.bind_iff]
       have hSafe := readRef.eval_safe M a (.cons buf (.cons off .nil)) ⟨hst.1, hst.2.1, trivial⟩
-      refine Process.safeWith_mono M (fun _ _ h => h) (fun _ h => h)
-        (fun res hres => ?_) (fun _ h => h) (Process.safeWith_liftLocal M id _ hSafe)
+      refine Process.Each.mono (fun _ _ h => h) (fun _ h => h)
+        (fun res hres => ?_) (fun _ h => h) (Process.Each.liftLocal M id _ hSafe)
       cases res with
       | cons carried r1 =>
           cases r1 with
@@ -211,8 +211,8 @@ private theorem layoutVCarryClause_validSafe (a : Admitted V) {unitTy τ : V.Ty}
                   bif eqRes.single then
                     .done (aloneIn M verifier (.cons (a := streamStateTy unitTy) (buf, (nextOff, ())) .nil))
                   else
-                    .halt (.declared .reject ⟨path, guardKey⟩)).SafeWith M
-                (ValidReply M) (ROp.ValidPayload M) (fun out => (aloneOut M verifier out).All M.Valid) (· ≠ .undefined)
+                    .halt (.declared .reject ⟨path, guardKey⟩)).Each (S := RSig M)
+               (ValidReply M) (ROp.ValidPayload M) (fun out => (aloneOut M verifier out).All M.Valid) (· ≠ .undefined)
               rw [heq]
               dsimp only [liftLocal_done, Process.bind]
               cases eqRes.single with
@@ -237,8 +237,8 @@ private theorem proverAbsorbClause_validSafe (a : Admitted V) {stateTy unitTy τ
       cases mn
       show ((proverAbsorbClause prover site kind getters label hlabel encodeRef absorbRef).code.denote
         (roleSem M prover (Defs.fnTable M a.program.defs) (Defs.rTable M a.program.defs)) path
-        (Env.positional (aloneIn M prover (.cons msg (.cons st .nil))))).SafeWith M
-          (ValidReply M) (ROp.ValidPayload M) (fun out => (aloneOut M prover out).All M.Valid) (· ≠ .undefined)
+        (Env.positional (aloneIn M prover (.cons msg (.cons st .nil))))).Each
+         (ValidReply M) (ROp.ValidPayload M) (fun out => (aloneOut M prover out).All M.Valid) (· ≠ .undefined)
       rw [proverAbsorbClause_denote]
       obtain ⟨enc, henc, hencV⟩ := encodeRef.eval_done M a (.cons msg .nil) hargs
       have hlblV : M.Valid bytesTy label := ⟨hlabel, (fun _ h => nomatch h)⟩
@@ -249,7 +249,7 @@ private theorem proverAbsorbClause_validSafe (a : Admitted V) {stateTy unitTy τ
       rw [henc]
       dsimp only [liftLocal_done, Process.bind]
       rw [hnext]
-      dsimp only [liftLocal_done, Process.bind, Process.SafeWith]
+      dsimp only [liftLocal_done, Process.bind, Process.Each]
       refine ⟨hargs.1, fun _ _ => ?_⟩
       change (aloneOut M prover (aloneIn M prover nextSt)).All M.Valid
       rw [aloneOut_aloneIn]
@@ -266,8 +266,8 @@ private theorem verifierAbsorbClause_validSafe (a : Admitted V) {stateTy unitTy 
   cases args
   show ((verifierAbsorbClause verifier prover site kind label hlabel encodeRef absorbRef).code.denote
     (roleSem M verifier (Defs.fnTable M a.program.defs) (Defs.rTable M a.program.defs)) path
-    (Env.positional (aloneIn M verifier (.cons st .nil)))).SafeWith M
-      (ValidReply M) (ROp.ValidPayload M) (fun out => (aloneOut M verifier out).All M.Valid) (· ≠ .undefined)
+    (Env.positional (aloneIn M verifier (.cons st .nil)))).Each
+     (ValidReply M) (ROp.ValidPayload M) (fun out => (aloneOut M verifier out).All M.Valid) (· ≠ .undefined)
   rw [verifierAbsorbClause_denote]
   refine ⟨trivial, fun msg hmsg => ?_⟩
   dsimp only
@@ -295,8 +295,8 @@ private theorem deriveClause_nil_validSafe (a : Admitted V) {stateTy τ : V.Ty}
   cases args
   show ((deriveClause r peer site part [] toldKey label hlabel deriveRef).code.denote
     (roleSem M r (Defs.fnTable M a.program.defs) (Defs.rTable M a.program.defs)) path
-    (Env.positional (aloneIn M r (.cons st .nil)))).SafeWith M
-      (ValidReply M) (ROp.ValidPayload M) (fun out => (aloneOut M r out).All M.Valid) (· ≠ .undefined)
+    (Env.positional (aloneIn M r (.cons st .nil)))).Each
+     (ValidReply M) (ROp.ValidPayload M) (fun out => (aloneOut M r out).All M.Valid) (· ≠ .undefined)
   rw [deriveClause_denote_nil]
   have hlblV : M.Valid bytesTy label := ⟨hlabel, (fun _ h => nomatch h)⟩
   obtain ⟨res, hres, hresV⟩ := deriveRef.eval_done M a (.cons st (.cons label .nil))
@@ -324,8 +324,8 @@ private theorem idealAbsorbClause_validSafe (a : Admitted V) {unitTy τ : V.Ty}
   cases args
   show ((idealAbsorbClause hfree verifier prover site kind label hlabel encodeRef).code.denote
     (roleSem M verifier (Defs.fnTable M a.program.defs) (Defs.rTable M a.program.defs)) path
-    (Env.positional (aloneIn M verifier (.cons st .nil)))).SafeWith M
-      (ValidReply M) (ROp.ValidPayload M) (fun out => (aloneOut M verifier out).All M.Valid) (· ≠ .undefined)
+    (Env.positional (aloneIn M verifier (.cons st .nil)))).Each
+     (ValidReply M) (ROp.ValidPayload M) (fun out => (aloneOut M verifier out).All M.Valid) (· ≠ .undefined)
   rw [idealAbsorbClause_denote]
   refine ⟨trivial, fun msg hmsg => ?_⟩
   dsimp only
@@ -356,8 +356,8 @@ private theorem idealDeriveClause_nil_validSafe (a : Admitted V) {unitTy τ : V.
   show ((idealDeriveClause hfree verifier prover site part [] serviceKey reqKey toldKey
       label hlabel encodeRef).code.denote
     (roleSem M verifier (Defs.fnTable M a.program.defs) (Defs.rTable M a.program.defs)) path
-    (Env.positional (aloneIn M verifier (.cons st .nil)))).SafeWith M
-      (ValidReply M) (ROp.ValidPayload M) (fun out => (aloneOut M verifier out).All M.Valid) (· ≠ .undefined)
+    (Env.positional (aloneIn M verifier (.cons st .nil)))).Each
+     (ValidReply M) (ROp.ValidPayload M) (fun out => (aloneOut M verifier out).All M.Valid) (· ≠ .undefined)
   rw [idealDeriveClause_denote_nil]
   have hlblV : M.Valid bytesTy label := ⟨hlabel, (fun _ h => nomatch h)⟩
   refine ⟨⟨⟨hst, hlblV, trivial⟩, trivial⟩, fun coin hcoin => ?_⟩
@@ -390,8 +390,8 @@ private theorem proverSampleClause_validSafe (a : Admitted V) {heldP : List V.Ty
   show ((proverSampleClause htfree prover site law sessionBytes hsess siteBytes hsite sampleRef).code.denote
     (roleSem M prover (Defs.fnTable M a.program.defs) (Defs.rTable M a.program.defs)) path
     (Env.positional (aloneIn M prover
-      (.cons (a := samplesStateTy heldP) (att, (seq, (heldTuple, ()))) .nil)))).SafeWith M
-      (ValidReply M) (ROp.ValidPayload M) (fun out => (aloneOut M prover out).All M.Valid) (· ≠ .undefined)
+      (.cons (a := samplesStateTy heldP) (att, (seq, (heldTuple, ()))) .nil)))).Each
+     (ValidReply M) (ROp.ValidPayload M) (fun out => (aloneOut M prover out).All M.Valid) (· ≠ .undefined)
   rw [proverSampleClause_denote]
   have hArgsV : (HList.append
       (cast (congrArg (HList M.Val) (tysOfList_toList heldP))
@@ -421,8 +421,8 @@ private theorem compactReadSlotClause_validSafe {hs : Headers V} (fnTable : FnTa
   cases args
   show ((compactReadSlotClause htfree verifier prover site kind pos).code.denote
     (roleSem M verifier fnTable rTable) path
-    (Env.positional (aloneIn M verifier (.cons (a := Ty.tuple stateTys) st .nil)))).SafeWith M
-      (ValidReply M) (ROp.ValidPayload M) (fun out => (aloneOut M verifier out).All M.Valid) (· ≠ .undefined)
+    (Env.positional (aloneIn M verifier (.cons (a := Ty.tuple stateTys) st .nil)))).Each
+     (ValidReply M) (ROp.ValidPayload M) (fun out => (aloneOut M verifier out).All M.Valid) (· ≠ .undefined)
   rw [compactReadSlotClause_denote]
   change (aloneOut M verifier (aloneIn M verifier (.cons (Tys.getAt M stateTys pos st) (.cons (a := Ty.tuple stateTys) st .nil)))).All M.Valid
   rw [aloneOut_aloneIn]
@@ -440,8 +440,8 @@ private theorem compactCompareClause_validSafe (a : Admitted V) {stateTys : Tys 
       cases dn
       show ((compactCompareClause htfree verifier prover toldSite guardKey pos eqRef).code.denote
         (roleSem M verifier (Defs.fnTable M a.program.defs) (Defs.rTable M a.program.defs)) path
-        (Env.positional (aloneIn M verifier (.cons derived (.cons (a := Ty.tuple stateTys) st .nil))))).SafeWith M
-          (ValidReply M) (ROp.ValidPayload M) (fun out => (aloneOut M verifier out).All M.Valid) (· ≠ .undefined)
+        (Env.positional (aloneIn M verifier (.cons derived (.cons (a := Ty.tuple stateTys) st .nil))))).Each
+         (ValidReply M) (ROp.ValidPayload M) (fun out => (aloneOut M verifier out).All M.Valid) (· ≠ .undefined)
       rw [compactCompareClause_denote]
       obtain ⟨eqRes, heq, _⟩ := eqRef.eval_done M a
         (.cons derived (.cons (Tys.getAt M stateTys pos st) .nil))
@@ -464,15 +464,15 @@ private theorem compactRecoverClause_validSafe (a : Admitted V) {stateTys : Tys 
   cases args
   show ((compactRecoverClause verifier prover site kind recoverRef).code.denote
     (roleSem M verifier (Defs.fnTable M a.program.defs) (Defs.rTable M a.program.defs)) path
-    (Env.positional (aloneIn M verifier (.cons (a := Ty.tuple stateTys) st .nil)))).SafeWith M
-      (ValidReply M) (ROp.ValidPayload M) (fun out => (aloneOut M verifier out).All M.Valid) (· ≠ .undefined)
+    (Env.positional (aloneIn M verifier (.cons (a := Ty.tuple stateTys) st .nil)))).Each
+     (ValidReply M) (ROp.ValidPayload M) (fun out => (aloneOut M verifier out).All M.Valid) (· ≠ .undefined)
   rw [compactRecoverClause_denote]
   dsimp only [roleSem, compactRecoverClause, Clause.site, List.cons_append, List.nil_append]
-  rw [Process.safeWith_map]
+  rw [Process.Each.map_iff]
   have hSafe := recoverRef.eval_safe M a (Tys.toHList M stateTys st)
     (tys_toHList_valid M stateTys st hst)
-  refine Process.safeWith_mono M (fun _ _ h => h) (fun _ h => h)
-    (fun res hres => ?_) (fun _ h => h) (Process.safeWith_liftLocal M id _ hSafe)
+  refine Process.Each.mono (fun _ _ h => h) (fun _ h => h)
+    (fun res hres => ?_) (fun _ h => h) (Process.Each.liftLocal M id _ hSafe)
   change (aloneOut M verifier (aloneIn M verifier (.cons res.single (.cons (a := Ty.tuple stateTys) st .nil)))).All M.Valid
   rw [aloneOut_aloneIn]
   have hrS : M.Valid τ res.single := by
@@ -891,8 +891,8 @@ private theorem buildCompactVClauses_validSafe {a : Admitted V} {layout : Layout
 never stop `.undefined`. -/
 private structure LayerValidSafe (a : Admitted V) {r : Role} {ins : List (LTy V)}
     (l : Layer V a.program.headers r ins) : Prop where
-  handlerOk : (Layer.handler M (Defs.fnTable M a.program.defs) (Defs.rTable M a.program.defs) l).SafeWith
-    M (ValidReply M) (M.Valid l.state) (ROp.ValidPayload M) (ROp.ValidPayload M)
+  handlerOk : (Layer.handler M (Defs.fnTable M a.program.defs) (Defs.rTable M a.program.defs) l).SafeWith M
+    (ValidReply M) (M.Valid l.state) (ROp.ValidPayload M) (ROp.ValidPayload M)
   startOk : ∀ (inputs : HList (RV M r) ins) (t : HList M.Val l.takes),
     inputs.All (RV.Valid M r) → t.All M.Valid →
     (l.start.denote (localSem M a.program.headers.fns (Defs.fnTable M a.program.defs)) []
@@ -988,7 +988,7 @@ private theorem runStack_validSafe {named : NamedProgram V} {assoc : Association
     (hIns : ins.All (RV.Valid M r)) (hTaken : taken.All M.Valid) :
     (runStack a M callee retry r layers ins taken).StopsWhen (Permitted M) (· ≠ .undefined) := by
   unfold runStack
-  have hRole := roleMeaning_safeWith_valid M hAdmit callee r [] ins hIns
+  have hRole := roleMeaning_each_valid M hAdmit callee r [] ins hIns
   have hStackH := stack_handler_validSafe_all M (Defs.fnTable M a.program.defs)
     (Defs.rTable M a.program.defs) (ValidReply M) (ROp.ValidPayload M) layers
     (fun l hl => (hLayers l hl).handlerOk)
@@ -1000,25 +1000,25 @@ private theorem runStack_validSafe {named : NamedProgram V} {assoc : Association
         (Defs.rTable M a.program.defs) layers).run (retryOf M retry)
         (roleMeaning M a.program callee r [] ins) first).mapHalt Prod.fst) fun out =>
         (Stack.finish M (Defs.fnTable M a.program.defs) layers out.2).map
-          fun gives => (out.1, gives)).SafeWith M (ValidReply M) (ROp.ValidPayload M)
+          fun gives => (out.1, gives)).Each (ValidReply M) (ROp.ValidPayload M)
         (fun _ => True) (· ≠ .undefined) := by
-    rw [Process.safeWith_bind]
-    refine Process.safeWith_mono M (fun _ _ h => h) (fun _ h => h)
+    rw [Process.Each.bind_iff]
+    refine Process.Each.mono (fun _ _ h => h) (fun _ h => h)
       (fun first hfirst => ?_) (fun _ h => h) hStart
-    rw [Process.safeWith_bind, Process.safeWith_mapHalt]
+    rw [Process.Each.bind_iff, Process.Each.mapHalt_iff]
     have hRunH := Handler.SafeWith.run M hStackH retry
       (fun _ _ _ _ _ _ _ hr => hr) (fun _ _ _ _ _ _ ho => ho)
       (fun _ _ => trivial) (fun _ => trivial) hRole hfirst
-    refine Process.safeWith_mono M (fun _ _ h => h) (fun _ h => h)
+    refine Process.Each.mono (fun _ _ h => h) (fun _ h => h)
       (fun out hout => ?_) (fun stop hstop => hstop.1) hRunH
-    rw [Process.safeWith_map]
-    exact Process.safeWith_mono M (fun _ _ h => h) (fun _ h => h)
+    rw [Process.Each.map_iff]
+    exact Process.Each.mono (fun _ _ h => h) (fun _ h => h)
       (fun _ _ => trivial) (fun _ h => h)
       (stack_finish_validSafe M (Defs.fnTable M a.program.defs) (ValidReply M)
         (ROp.ValidPayload M) layers out.2 hout.2
         (fun l hl => (hLayers l hl).finishOk))
-  exact Process.safeWith_every M
-    (Process.safeWith_mono M (permitted_implies_validReply M) (fun _ h => h)
+  exact Process.Each.every
+    (Process.Each.mono (permitted_implies_validReply M) (fun _ h => h)
       (fun _ _ => trivial) (fun _ h => h) hRun)
 
 private theorem layer_validSafe_construction {a : Admitted V} {stateTy unitTy : V.Ty}

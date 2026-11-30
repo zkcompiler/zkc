@@ -882,7 +882,7 @@ private theorem ideal_verifier_bare_iff {a : Admitted V} {suite : ModuleRef} {la
       (buf : List (M.Val unitTy)) (off : Nat) (outV : A),
       M.Valid (idealPathTy suiteUnitTy) st →
       M.Valid (.seq unitTy none) buf →
-      p.SafeWith M (fun _ _ => True) (ROp.MatchesShape M verifier (shape.events [] id))
+      p.Each (fun _ _ => True) (ROp.MatchesShape M verifier (shape.events [] id))
         (fun _ => True) (fun _ => True) →
       ((∃ record,
         Alone M source verifier
