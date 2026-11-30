@@ -145,6 +145,28 @@ theorem framed_occurrences_differ {first second : Key} {i j : Nat} {a b : Occurr
   let ⟨frames, occurrences⟩ := Occurrence.under_inj same
   ⟨(Frame.attempt.inj frames).1, (Frame.attempt.inj frames).2, occurrences⟩
 
+/-- **What a line of a scheme adds under its key is no occurrence of the protocol as written**,
+and no occurrence of the protocol is read as added by a line: from the empty path every
+occurrence of the protocol's meaning is one of a program. So a value that a transcript tells
+under its key is told apart from every event of the program by its occurrence alone. -/
+theorem line_occurrence_new (line : Key) (at_ : Occurrence) :
+    Protocol.OccsIn plainModel
+      (fun occ => at_.under (.line line) ≠ occ ∧ occ.addedBy line = false)
+      (protocolMeaning plainModel program Member.head [] .nil) :=
+  Protocol.occsIn_mono plainModel
+    (fun _ made => ⟨Occurrence.under_ne_ofProgram rfl at_ made,
+      Occurrence.addedBy_ofProgram line made⟩)
+    (protocolMeaning_occsOfProgram plainModel program Member.head []
+      (fun _ here => nomatch here) _)
+
+/-- Under two keys, or at two occurrences, what lines add differs; and what a line adds is read
+as added by it. -/
+theorem line_occurrences_differ {first second : Key} {a b : Occurrence}
+    (same : a.under (.line first) = b.under (.line second)) :
+    first = second ∧ a = b ∧ (a.under (.line first)).addedBy first = true :=
+  let ⟨frames, occurrences⟩ := Occurrence.under_inj same
+  ⟨Frame.line.inj frames, occurrences, Occurrence.addedBy_under first a⟩
+
 /-! ## An attempt in a loop -/
 
 /-- The body of the attempt: the first role draws a private natural. -/
