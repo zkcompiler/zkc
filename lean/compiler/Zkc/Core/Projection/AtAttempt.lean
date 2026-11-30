@@ -36,16 +36,15 @@ the protocol at a numbering steps is one lemma for each kind of effect
 (`Marked.atAttemptsFrom_begin` and the lemmas beside it). A numbering never stops, so it is a
 line that blames a role (`Numbering.blames`).
 
-Only the owner's private coins take the frame of the number, as the retry that exists marks
-them: a message, a coin that another role hears and a request keep their occurrences at every
-number, and every other role takes part in one attempt. Asked of a source that answers by
-occurrence, those effects get the same answer in every attempt; an answer that should differ
-between attempts has to come from what the attempt has done, as a transcript's derived coin
-does. Where a deployment's samples go relative to the retry is not decided here. Two numberings compose in the order of
-their retries: the inner attempt's above the outer's, which puts the outer attempt's frame in
-front. The site and the owner are parameters:
-where the program has no attempt of that owner at that site, the two statements are those for
-the protocol as written.
+Only the owner's private coins take the frame of the number, as the retry that exists marks them: a
+message, a coin that another role hears and a request keep their occurrences at every number, and
+every other role takes part in one attempt. Asked of a source that answers by occurrence, those
+effects get the same answer in every attempt; an answer that should differ between attempts has to
+come from what the attempt has done, as a transcript's derived coin does. Where a deployment's
+samples go relative to the retry is not decided here. Two numberings compose in the order of their
+retries: the inner attempt's above the outer's, which puts the outer attempt's frame in front. The
+site and the owner are parameters: where the program has no attempt of that owner at that site, the
+two statements are those for the protocol as written.
 
 What a retry's run has to do with these processes is in `World/Retry.lean`, for an attempt that
 begins once. That the occurrences of the protocol at a numbering are distinct is not proved.

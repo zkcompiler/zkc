@@ -30,12 +30,12 @@ returned, and in the other order the outer retry takes the abort and its attempt
 (`aborting_eq_handler`). A line above the retry starts each attempt as it was at the attempt,
 and a line below it keeps what the failed attempts did (`kept_below_restored_above`).
 
-A role's part of a run: the run of `shown`, resolved as written, against the source restricts
-to the owner's run, which gave the message (`shown_restricted`), and that run is a returning path of the owner's
-process with its one give (`shown_served_path`). A path under a channel taken
-apart: the returning path of `shown` under the counting channel is a path of `shown` and what
-the channel carried (`shown_carried`); a stopping path of a process that stops after one effect
-is the process's stop and what the channel carried before it (`stopping_carried`).
+A role's part of a run: the run of `shown`, resolved as written, against the source restricts to the
+owner's run, which gave the message (`shown_restricted`), and that run is a returning path of the
+owner's process with its one give (`shown_served_path`). A path under a channel taken apart: the
+returning path of `shown` under the counting channel is a path of `shown` and what the channel
+carried (`shown_carried`); a stopping path of a process that stops after one effect is the process's
+stop and what the channel carried before it (`stopping_carried`).
 -/
 
 namespace Zkc.Core.RetryTests

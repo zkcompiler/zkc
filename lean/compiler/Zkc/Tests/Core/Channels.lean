@@ -14,16 +14,15 @@ the attempt's number, on the protocol and on the owner (`shown_protocol_at`, `sh
 and the theorems apply, also to the typed loop of `AttemptMarks.lean` with its two beginnings
 (`shown_projects`, `loop_under_samples`).
 
-A line of the protocol's events alone, which counts the messages from one role to another: its
-law from six cases on events (`count_projects`), and the statement for the protocol as written
-on both roles (`count_owner`, `count_other`). Two attempts of one owner, one inside the other,
-each at its own numbering, by the composition of two numberings (`nested_at`,
-`nested_projects`); how the protocol at a numbering steps, by one lemma for each kind of effect
-(`nested_outer_steps`, `shown_steps`). A property at each effect kept under a channel (`flows_under_count`), and
-at each event of the protocol at a numbering (`flows_at_numbering`). A line of the protocol that
-stops naming no role meets the law for every role and is refused by `Channel.Blames`
-(`nobody_projects`, `nobody_refused`). The handler that
-asks everything below, as a channel (`none_as_channel`).
+A line of the protocol's events alone, which counts the messages from one role to another: its law
+from six cases on events (`count_projects`), and the statement for the protocol as written on both
+roles (`count_owner`, `count_other`). Two attempts of one owner, one inside the other, each at its
+own numbering, by the composition of two numberings (`nested_at`, `nested_projects`); how the
+protocol at a numbering steps, by one lemma for each kind of effect (`nested_outer_steps`,
+`shown_steps`). A property at each effect kept under a channel (`flows_under_count`), and at each
+event of the protocol at a numbering (`flows_at_numbering`). A line of the protocol that stops
+naming no role meets the law for every role and is refused by `Channel.Blames` (`nobody_projects`,
+`nobody_refused`). The handler that asks everything below, as a channel (`none_as_channel`).
 -/
 
 namespace Zkc.Core.ChannelsTests
@@ -480,7 +479,8 @@ theorem flows_at_numbering (ν : Occurrence → Nat) :
   Marked.plain_each (permittedM := fun _ _ => True) (hereM := fromFirstMarked)
     (fun _ here => here) (fun _ _ _ => trivial) (fun _ _ => trivial) (fun _ _ => trivial) _
     (Process.Each.map Prod.fst
-      (Process.Each.under _ (numbering_keeps shownSite 0 ν) shown Option.none shown_fromFirstMarked))
+      (Process.Each.under _ (numbering_keeps shownSite 0 ν) shown Option.none
+        shown_fromFirstMarked))
 
 /-! ## Whom a protocol's line blames -/
 
