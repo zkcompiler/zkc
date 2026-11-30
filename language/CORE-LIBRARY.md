@@ -672,9 +672,9 @@ pub interface Layout:
     law group<G: Group>(x: G, rest: [Unit]):
         read_group<G>(write_group(x) ++ rest) == Some((x, length(write_group(x))))
 
-// [item] [source] The layout of a scheme without a `layout` line: bytes; a natural as eight
-// bytes and an element of a prime field as `F::Bytes` bytes, least significant first; a group
-// element in the compressed encoding of the vocabulary.
+// [item] [source] The layout of a scheme without a `layout` line: bytes; a natural below 2^64
+// (`index<2^64>`) as eight bytes and an element of a prime field as `F::Bytes` bytes, least
+// significant first; a group element in the compressed encoding of the vocabulary.
 pub module canonical: Layout:
     type Unit = byte
 

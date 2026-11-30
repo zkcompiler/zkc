@@ -218,7 +218,11 @@ A scheme with a proof is also given as its lines (`Declaration.lines`,
 references to its definitions: the entry, the prover and the verifier, the suite's start and
 absorption with the bytes of the session, the layout and the type of its units. From that
 record each of the two roles is a composition of channels: its meaning under the transcript of
-a derived construction, under the transport of the proof (`Lines.proves`, `Lines.verifies`).
+a derived construction, under the transport of the proof, and for the prover the retry of
+the declared attempt around the two, as the function `Program.retry` (`Lines.proves`,
+`Lines.verifies`). The transport is one of two: a layout read as it comes, and a layout that
+recovers a message, whose proof the verifier reads whole before it runs (`Lines.streaming`,
+`Lines.compact`).
 The transcript is a pair of channels that meets the law at one effect for each of the two
 roles, and its stops name both (`Transcript.projects_prover`, `Transcript.projects_verifier`,
 `Transcript.blames`). A coin that it derives is told to the lines below by each of the two
@@ -229,14 +233,16 @@ transport reads a told coin by its occurrence (`Occurrence.addedBy`,
 transcript is a projection, with marks, of the protocol under the transcript, on parts of one
 input, and the two begin with one transcript (`Lines.Derived.prover_projects`,
 `verifier_projects`, `first_same`). The deployment's layers stay beside the lines: a
-declaration has lines only if it deploys, and on thirteen fixtures (the Schnorr scheme derived,
-with a session tag, with application bytes and with its challenge carried in the proof;
+declaration has lines only if it deploys, and on fifteen fixtures (the Schnorr scheme derived,
+with a session tag, with application bytes, with its challenge carried in the proof, with
+its commitment recovered from the challenge and the response, and with a retried attempt;
 several public coins; an application twice; a loop; a choice; a chain of applications eight
 deep; an authored scheme; two laws of one type and their members exchanged) the prover under
 its lines gives the bytes that the deployed prover gives, and the two verifiers give one
 verdict on that proof and on eight changed proofs and statements each
-(`Zkc/Tests/Core/Deployment/Lines.lean`). A layout that recovers a message, a retry and derived
-samples have no line yet, and `Declaration.lines` refuses them. Not proved: anything about a
+(`Zkc/Tests/Core/Deployment/Lines.lean`); the retried prover asks its private coin once in each
+attempt, under the attempt's frame. Derived samples have no line yet, and `Declaration.lines`
+refuses them. Not proved: anything about a
 run under the transport (what the proof holds, that the verifier reads what the prover wrote);
 the theorems about a deployment are those of the layers.
 

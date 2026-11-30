@@ -100,11 +100,16 @@ def rowHolds (enc : VocabEncoder V) (a : Admitted V) (declaration : Declaration)
 
 end
 
-/-- A row of the fixtures' first vocabulary. -/
+/-- A row of the fixtures' first vocabulary, at a witness and its statement. -/
+abbrev toyRowAt (a : Admitted deployVocab) (declaration : Declaration) (d : Deployed deployVocab)
+    (witness statement : Nat) : Bool :=
+  rowHolds deployModel 512 schnorrInputs deployEncoder a declaration d (fixedNonceSource 5)
+    (fixedNonceSource 0) witness statement
+
+/-- A row at the witness `7` and its statement `13`. -/
 abbrev toyRow (a : Admitted deployVocab) (declaration : Declaration) (d : Deployed deployVocab) :
     Bool :=
-  rowHolds deployModel 512 schnorrInputs deployEncoder a declaration d (fixedNonceSource 5)
-    (fixedNonceSource 0) 7 13
+  toyRowAt a declaration d 7 13
 
 /-- The derived Schnorr scheme, its session tagged, with application bytes, and the two
 together: the transcript's start on each session. -/
@@ -147,9 +152,49 @@ def schnorrCarriedDeployed : Deployed deployVocab :=
 
 theorem lines_carried :
     toyRow admittedSuite schnorrCarriedDecl schnorrCarriedDeployed = true ∧
+    toyRowAt admittedSuite schnorrCarriedDecl schnorrCarriedDeployed 1 2 = true ∧
     (linedProve deployModel 512 schnorrInputs (fixedNonceSource 5)
         ((Declaration.lines deployEncoder admittedSuite schnorrCarriedDecl).toOption.join.get
-          (by decide +kernel)) 7 13).map List.length = some 3 := by
+          (by decide +kernel)) 7 13).map List.length = some 3 ∧
+    linedProve deployModel 512 schnorrInputs (fixedNonceSource 5)
+        ((Declaration.lines deployEncoder admittedSuite schnorrCarriedDecl).toOption.join.get
+          (by decide +kernel)) 1 2 = some [9, 7, 1] := by
+  decide +kernel
+
+/-- A layout that recovers a message: the proof is the carried challenge and the response, the
+verifier reads it whole and recovers the commitment from the statement and the two. At the
+witness `1` the challenge is not `0`. -/
+theorem lines_compact :
+    toyRow admittedSuite schnorrCompactDecl schnorrCompactDeployed = true ∧
+    toyRowAt admittedSuite schnorrCompactDecl schnorrCompactDeployed 1 2 = true ∧
+    (linedProve deployModel 512 schnorrInputs (fixedNonceSource 5)
+        ((Declaration.lines deployEncoder admittedSuite schnorrCompactDecl).toOption.join.get
+          (by decide +kernel)) 7 13).map List.length = some 2 := by
+  decide +kernel
+
+/-- The retried Schnorr scheme without derived samples: its body aborts at the attempt `0` and
+passes at the attempt `1`. -/
+def retryPlainDecl : Declaration :=
+  { retrySchnorrDecl with key := ⟨31⟩, samples := none }
+
+def retryPlainDeployed : Deployed deployVocab :=
+  (deploy deployEncoder admittedSuite retryPlainDecl).toOption.get (by decide +kernel)
+
+/-- The occurrences at which the prover under its lines asked a private coin. -/
+def askedAt (L : Lines deployVocab) (witness statement : Nat) : Option (List (List Frame)) :=
+  (schnorrInputs L.entry.ins witness statement).map fun ins =>
+    (runProcess deployModel (fixedNonceSource 5) L.prover
+        (L.proves deployModel (hideAll deployModel L.prover ins)) 512).2.filterMap fun
+      | .owned _ _ at_ _ _ => some at_.path
+      | _ => none
+
+/-- **The retry around the transcript and the transport.** The proof is the deployed prover's,
+so what the failed attempt absorbed and wrote is not in it; and the prover asked its private
+coin twice, under the frames of the attempts `0` and `1`. -/
+theorem lines_retried :
+    toyRow admittedSuite retryPlainDecl retryPlainDeployed = true ∧
+    askedAt ((Declaration.lines deployEncoder admittedSuite retryPlainDecl).toOption.join.get
+        (by decide +kernel)) 7 13 = some [[.attempt ⟨409⟩ 0], [.attempt ⟨409⟩ 1]] := by
   decide +kernel
 
 /-- The inputs of the second vocabulary's protocol. -/
@@ -169,12 +214,11 @@ theorem lines_two_laws :
       twoLawSwappedDeployed (fun _ _ => none) (fun _ _ => none) 4 4 = true := by
   decide +kernel
 
-/-- An interactive scheme has no lines; a layout that recovers a message, a retry and derived
-samples are refused until their lines exist; and a declaration that does not deploy has none. -/
+/-- An interactive scheme has no lines; derived samples are refused until their line exists;
+and a declaration that does not deploy has none. -/
 theorem lines_none_or_refused :
     (Declaration.lines deployEncoder admittedSuite interactiveDecl).toOption.map (·.isNone) =
       some true ∧
-    (Declaration.lines deployEncoder admittedSuite schnorrCompactDecl).toOption.isNone = true ∧
     (Declaration.lines deployEncoder admittedSuite retrySchnorrDecl).toOption.isNone = true ∧
     (Declaration.lines deployEncoder admittedSuite schnorrSamplesDecl).toOption.isNone = true ∧
     (Declaration.lines deployEncoder admittedSuite
