@@ -207,6 +207,63 @@ theorem nested_retries :
           Option.none) := by
   decide
 
+/-- **An end of another attempt does not close a numbered body.** The outer attempt alone,
+at a numbering and under the retry: the inner attempt's beginning and end stay effects, and the
+coin after the inner beginning is still under the outer attempt's frame. -/
+theorem outer_alone :
+    trace (Program.atAttempts plainModel ⟨[], ⟨1⟩⟩ (fun _ => 0) nestedOwner) =
+        ([.coin ⟨[.attempt ⟨1⟩ 0], ⟨3⟩⟩, .began ⟨[], ⟨2⟩⟩, .coin ⟨[.attempt ⟨1⟩ 0], ⟨4⟩⟩,
+          .settled ⟨[], ⟨2⟩⟩], Option.none) ∧
+      trace (Program.retry plainModel ⟨[], ⟨1⟩⟩ 3 nestedOwner) =
+        ([.coin ⟨[.attempt ⟨1⟩ 0], ⟨3⟩⟩, .began ⟨[], ⟨2⟩⟩, .coin ⟨[.attempt ⟨1⟩ 0], ⟨4⟩⟩,
+          .settled ⟨[], ⟨2⟩⟩], Option.none) := by
+  decide
+
+/-- One attempt inside another, the inner one aborting at its number 0. -/
+def nestedAborting : Program plainModel Unit :=
+  .call (.begin ⟨[], ⟨1⟩⟩) fun _ =>
+  .call (.own (.coin ()) [] ⟨[], ⟨3⟩⟩ [] .nil .nat) fun _ =>
+  .call (.begin ⟨[], ⟨2⟩⟩) fun m =>
+  .call (.own (.coin ()) [] ⟨[], ⟨4⟩⟩ [] .nil .nat) fun _ =>
+  if m < 1 then .halt (.declared .abort ⟨[], ⟨5⟩⟩) else
+  .call (.settle ⟨[], ⟨2⟩⟩) fun _ =>
+  .call (.settle ⟨[], ⟨1⟩⟩) fun _ => .done ()
+
+/-- **The order of two retries, with an abort.** The inner attempt's retry applied first: its
+abort retries the inner body alone, and the retries return. At the attempts that returned (the
+outer at 0, the inner at 1) the two numberings with the inner one above give the same
+occurrences. -/
+theorem inner_retry_first :
+    trace (Program.retry plainModel ⟨[], ⟨1⟩⟩ 3
+        (Program.retry plainModel ⟨[], ⟨2⟩⟩ 3 nestedAborting)) =
+      ([.coin ⟨[.attempt ⟨1⟩ 0], ⟨3⟩⟩, .coin ⟨[.attempt ⟨1⟩ 0, .attempt ⟨2⟩ 0], ⟨4⟩⟩,
+        .coin ⟨[.attempt ⟨1⟩ 0, .attempt ⟨2⟩ 1], ⟨4⟩⟩], Option.none) ∧
+    trace (((Numbering.onRole plainModel ⟨[], ⟨2⟩⟩ fun _ => 1).over
+        (Numbering.onRole plainModel ⟨[], ⟨1⟩⟩ fun _ => 0)).run nestedAborting
+          (Option.none, Option.none)) =
+      ([.coin ⟨[.attempt ⟨1⟩ 0], ⟨3⟩⟩, .coin ⟨[.attempt ⟨1⟩ 0, .attempt ⟨2⟩ 1], ⟨4⟩⟩],
+        Option.none) := by
+  decide
+
+/-- **In the other order the outer retry takes the inner abort**: it runs the whole outer body
+again until its attempts run out, and never reaches the inner retry's second attempt. -/
+theorem outer_retry_first :
+    (trace (Program.retry plainModel ⟨[], ⟨2⟩⟩ 3
+        (Program.retry plainModel ⟨[], ⟨1⟩⟩ 3 nestedAborting))).2 =
+      some (.declared .exhausted ⟨[], ⟨1⟩⟩) := by
+  decide
+
+/-- **Two channels composed are one under the other** (`Channel.run_over`): the two numberings
+with the inner one above are the inner numbering's run under the outer numbering. -/
+theorem numberings_composed :
+    ((Numbering.onRole plainModel ⟨[], ⟨2⟩⟩ fun _ => 1).over
+        (Numbering.onRole plainModel ⟨[], ⟨1⟩⟩ fun _ => 0)).run nestedAborting
+          (Option.none, Option.none) =
+      ((Numbering.onRole plainModel ⟨[], ⟨1⟩⟩ fun _ => 0).run
+        ((Numbering.onRole plainModel ⟨[], ⟨2⟩⟩ fun _ => 1).run nestedAborting Option.none)
+        Option.none).map fun out => (out.1.1, out.1.2, out.2) :=
+  Channel.run_over _ _ _ _ _
+
 /-- **The general statement, applied**: the handler's retry of the process is the retry as a
 function, with the handler's empty state beside each result. -/
 theorem aborting_eq_handler (bound : Nat) :

@@ -176,6 +176,23 @@ theorem Numbering.projects_other (site : Site) {owner me : Role} (other : me ≠
     · exact .done rfl
     · exact .settledElsewhere ne (.done rfl)
 
+/-- A numbering never stops, so it blames a role in the sense of `Channel.Blames`. -/
+theorem Numbering.blames (site : Site) (owner : Role) (ν : Occurrence → Nat) (roles : List Role) :
+    (Numbering.onProtocol M site owner ν).Blames roles := by
+  intro op s
+  cases op with
+  | event op => cases op <;> exact ⟨trivial, fun _ _ => trivial⟩
+  | «begin» o at_ =>
+      show Process.Each _ _ _ _ (if _ then _ else _)
+      split
+      · trivial
+      · exact ⟨trivial, fun _ _ => trivial⟩
+  | settle o at_ =>
+      show Process.Each _ _ _ _ (if _ then _ else _)
+      split
+      · trivial
+      · exact ⟨trivial, fun _ _ => trivial⟩
+
 variable (M)
 
 /-! ## The protocol and a role at one numbering -/

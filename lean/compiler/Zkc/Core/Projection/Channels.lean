@@ -266,6 +266,39 @@ theorem Marked.plain_each {A : Type} {permittedM : ∀ op, (MarkedSig M).Reply o
   | .call (.settle o at_) k, each =>
       Marked.plain_each event replies begins ends (k ()) (each.2 () (ends o at_))
 
+/-! ## Whom a protocol's line blames -/
+
+/-- A stop names a role of the protocol: at least one role, and only roles of `roles`. -/
+def Blame (roles : List Role) (stop : List Role × Stop) : Prop :=
+  stop.1 ≠ [] ∧ ∀ r ∈ stop.1, r ∈ roles
+
+/-- **A protocol's line blames a role of the protocol**: every stop of its clauses names one.
+The law of a pair of channels is a law for one role and does not ask this. A line that stops
+naming no role, or a role that is not one of the protocol's, meets the law for every role,
+whatever the roles' lines do: the relation asks nothing of a role that a stop does not name
+(`MProj.stopsElsewhere`). So a statement about a deployment asks this of each line of its
+protocol beside the laws; then every stop of the protocol under its lines names a role of the
+protocol, and that role's law makes its own line stop there. -/
+def Channel.Blames {σ : Type} (roles : List Role)
+    (G : Channel (MarkedSig M) (MarkedSig M) (List Role × Stop) σ) : Prop :=
+  ∀ op s, (G.clause op s).Each (fun _ _ => True) (fun _ => True) (fun _ => True) (Blame roles)
+
+/-- **Under a line that blames a role, a protocol whose stops name a role stops naming one.** -/
+theorem Channel.Blames.run {σ A : Type} {roles : List Role}
+    {G : Channel (MarkedSig M) (MarkedSig M) (List Role × Stop) σ} (blames : G.Blames roles)
+    (p : Marked M A) (s : σ)
+    (own : p.Each (fun _ _ => True) (fun _ => True) (fun _ => True) (Blame roles)) :
+    (G.run p s).Each (fun _ _ => True) (fun _ => True) (fun _ => True) (Blame roles) :=
+  Process.Each.under G (fun op s _ => blames op s) p s own
+
+/-- Two lines that blame a role, one above the other, blame a role. -/
+theorem Channel.Blames.over {σ τ : Type} {roles : List Role}
+    {upper : Channel (MarkedSig M) (MarkedSig M) (List Role × Stop) σ}
+    {lower : Channel (MarkedSig M) (MarkedSig M) (List Role × Stop) τ}
+    (first : upper.Blames roles) (second : lower.Blames roles) :
+    (upper.over lower).Blames roles :=
+  fun op s => Process.Each.map _ (second.run (upper.clause op s.1) s.2 (first op s.1))
+
 end
 
 end Zkc.Core

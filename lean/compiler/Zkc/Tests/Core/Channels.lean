@@ -19,8 +19,10 @@ law from six cases on events (`count_projects`), and the statement for the proto
 on both roles (`count_owner`, `count_other`). Two attempts of one owner, one inside the other,
 each at its own numbering, by the composition of two numberings (`nested_at`,
 `nested_projects`). A property at each effect kept under a channel (`flows_under_count`), and
-at each event of the protocol at a numbering (`flows_at_numbering`). A handler of the merged
-layer as a channel (`none_as_channel`).
+at each event of the protocol at a numbering (`flows_at_numbering`). A line of the protocol that
+stops naming no role meets the law for every role and is refused by `Channel.Blames`, which
+the numberings meet (`nobody_projects`, `nobody_refused`, `nested_blames`). The handler that
+asks everything below, as a channel (`none_as_channel`).
 -/
 
 namespace Zkc.Core.ChannelsTests
@@ -447,7 +449,44 @@ theorem flows_at_numbering (ν : Occurrence → Nat) :
     (Process.Each.map Prod.fst
       (Process.Each.under _ (numbering_keeps shownSite 0 ν) shown Option.none shown_fromFirstMarked))
 
-/-! ## A handler of the merged layer as a channel -/
+/-! ## Whom a protocol's line blames -/
+
+/-- A line of the protocol that stops at every effect and names no role. -/
+def stopsNamingNobody :
+    Channel (MarkedSig plainModel) (MarkedSig plainModel) (List Role × Stop) Unit where
+  clause _ _ := .halt ([], .undefined)
+
+/-- **The law of a pair of channels does not refuse it**, for any role and any line of the
+role: the relation asks nothing of a role that a stop does not name. -/
+theorem nobody_projects (me : Role) (R : Channel (RSig plainModel) (RSig plainModel) Stop Unit) :
+    Projects plainModel me (fun _ : Unit => ()) stopsNamingNobody R where
+  gave := fun _ _ _ => .stopsElsewhere List.not_mem_nil
+  got := fun _ _ _ _ => .stopsElsewhere List.not_mem_nil
+  passed := fun _ _ _ _ => .stopsElsewhere List.not_mem_nil
+  owned := fun _ => .stopsElsewhere List.not_mem_nil
+  heard := fun _ _ _ => .stopsElsewhere List.not_mem_nil
+  unheard := fun _ _ _ => .stopsElsewhere List.not_mem_nil
+  begun := fun _ _ => .stopsElsewhere List.not_mem_nil
+  begunElsewhere := fun _ _ _ => .stopsElsewhere List.not_mem_nil
+  settled := fun _ _ => .stopsElsewhere List.not_mem_nil
+  settledElsewhere := fun _ _ _ => .stopsElsewhere List.not_mem_nil
+
+/-- **Asking that a protocol's line blame a role refuses it** (`Channel.Blames`). -/
+theorem nobody_refused (roles : List Role) : ¬ stopsNamingNobody.Blames roles :=
+  fun blames => (blames (.settle 0 ⟨[], ⟨1⟩⟩) ()).1 rfl
+
+/-- The two numberings of the nested attempts blame a role, each and composed, so `nested`,
+which never stops, stops naming a role of the two under them. -/
+theorem nested_blames :
+    (((Numbering.onProtocol plainModel ⟨[], ⟨2⟩⟩ 0 fun _ => 1).over
+        (Numbering.onProtocol plainModel ⟨[], ⟨1⟩⟩ 0 fun _ => 0)).run nested
+          (Option.none, Option.none)).Each
+      (fun _ _ => True) (fun _ => True) (fun _ => True) (Blame [0, 1]) :=
+  ((Numbering.blames ⟨[], ⟨2⟩⟩ 0 _ [0, 1]).over (Numbering.blames ⟨[], ⟨1⟩⟩ 0 _ [0, 1])).run
+    nested _ ⟨trivial, fun _ _ => ⟨trivial, fun _ _ => ⟨trivial, fun _ _ => ⟨trivial, fun _ _ =>
+      ⟨trivial, fun _ _ => ⟨trivial, fun _ _ => trivial⟩⟩⟩⟩⟩⟩
+
+/-! ## A handler that asks everything below, as a channel -/
 
 /-- With a retry that begins no attempt, the run of the handler that does nothing, with the
 state dropped from its stops, is its channel's run. -/
