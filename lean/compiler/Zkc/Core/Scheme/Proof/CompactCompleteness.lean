@@ -3488,9 +3488,9 @@ theorem deploy_complete_compact (enc : VocabEncoder V) {named : NamedProgram V} 
                           rw [hSt0P, liftLocal_done]; dsimp only [Process.bind, HList.single]
                           rw [layoutPStart_denote]; rfl
                         rw [hStP2]; dsimp only [Process.bind]
-                        have hAP' := alone_mapHalt M (g := Prod.fst) hAP
+                        have hAP' := Alone.mapHalt (g := Prod.fst) hAP
                         rw [← List.append_nil recP']
-                        refine alone_bind M hAP' ?_
+                        refine Alone.bind hAP' ?_
                         have hFinP2 : Stack.finish M (Defs.fnTable M a.program.defs) [conPL, layPL]
                             (.cons finalSt (.cons chunks.flatten .nil)) = .done (.cons chunks.flatten .nil) := by
                           rw [stack_finish_two]; dsimp only [conPL, layPL]
@@ -3515,9 +3515,9 @@ theorem deploy_complete_compact (enc : VocabEncoder V) {named : NamedProgram V} 
                           rw [hSt0V, liftLocal_done]; dsimp only [Process.bind, HList.single]
                           rw [hStartV, liftLocal_done]; rfl
                         rw [hStV2]; dsimp only [Process.bind]
-                        have hAV' := alone_mapHalt M (g := Prod.fst) hAV
+                        have hAV' := Alone.mapHalt (g := Prod.fst) hAV
                         rw [← List.append_nil recV']
-                        refine alone_bind M hAV' ?_
+                        refine Alone.bind hAV' ?_
                         have hFinV2 : Stack.finish M (Defs.fnTable M a.program.defs) [conVL, layVL]
                             (.cons finalSt (.cons stV .nil)) = .done .nil := by
                           rw [stack_finish_two]; dsimp only [conVL, layVL]

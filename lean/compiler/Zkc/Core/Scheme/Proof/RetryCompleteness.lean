@@ -3879,7 +3879,7 @@ private theorem simulate_retry_coupled_inside {enc : VocabEncoder V} {d : Deploy
         (HList.cons (hCPSt.symm ▸ st) (HList.cons (hLPSt.symm ▸ buf) HList.nil) : HList M.Val (Stack.States [conP0, layP0]))
         hNotMark
       rw [hRunEq]
-      exact alone_mapHalt M hAlP
+      exact Alone.mapHalt hAlP
     · intro at' τ' hNotH
       dsimp only [src'']
       by_cases hInC : at'.site ∈ insideCoins
@@ -5602,9 +5602,9 @@ theorem deploy_complete_retry (enc : VocabEncoder V) {named : NamedProgram V} {a
                 dsimp only [Process.bind, HList.single]
                 rw [layoutPStart_denote]; rfl
               rw [hStP]; dsimp only [Process.bind]
-              have hAP' := alone_mapHalt M (g := Prod.fst) hAP
+              have hAP' := Alone.mapHalt (g := Prod.fst) hAP
               rw [← List.append_nil recP']
-              refine alone_bind M hAP' ?_
+              refine Alone.bind hAP' ?_
               have hFinP : Stack.finish M (Defs.fnTable M a.program.defs)
                   [conPL, layPL] (.cons finalSt (.cons suffix .nil)) =
                   .done (.cons suffix .nil) := by
@@ -5632,9 +5632,9 @@ theorem deploy_complete_retry (enc : VocabEncoder V) {named : NamedProgram V} {a
                 dsimp only [Process.bind, HList.single]
                 rw [layoutVStart_denote]; rfl
               rw [hStV]; dsimp only [Process.bind]
-              have hAV' := alone_mapHalt M (g := Prod.fst) hAV
+              have hAV' := Alone.mapHalt (g := Prod.fst) hAV
               rw [← List.append_nil recV']
-              refine alone_bind M hAV' ?_
+              refine Alone.bind hAV' ?_
               have hFinV : Stack.finish M (Defs.fnTable M a.program.defs)
                   [conVL, layVL] (.cons finalSt (.cons (suffix, (suffix.length, ())) .nil)) =
                   .done .nil := by

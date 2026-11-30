@@ -165,10 +165,48 @@ inductive AlonePrefix (source : Source M) (r : Role) {H B : Type} :
 
 end
 
-/-! ## A run alone, through recovery and a change of stops -/
+/-! ## A run alone, through sequencing, recovery and a change of stops -/
 
 section
 variable {V : Vocabulary} {M : Model V} {source : Source M} {r : Role}
+
+/-- A run alone of a sequence: a returning run of the first part, then a run of the rest. -/
+theorem Alone.bind {H A B : Type} {p : Process (RSig M) H A} {f : A → Process (RSig M) H B}
+    {a : A} {first rest : List (Happened M)} {e : Ending B H}
+    (h : Alone M source r p first (.returned a)) (next : Alone M source r (f a) rest e) :
+    Alone M source r (p.bind f) (first ++ rest) e := by
+  generalize ended : Ending.returned a = end_ at h
+  induction h with
+  | done => cases ended; exact next
+  | halt => cases ended
+  | waits => cases ended
+  | give _ ih => exact .give (ih ended)
+  | own from_ _ ih => exact .own from_ (ih ended)
+  | hear from_ _ ih => exact .hear from_ (ih ended)
+  | «begin» _ ih => exact .begin (ih ended)
+  | settle _ ih => exact .settle (ih ended)
+
+/-- A returning run alone, under a map of the results. -/
+theorem Alone.map {H A B : Type} {p : Process (RSig M) H A} {f : A → B} {a : A}
+    {record : List (Happened M)} (h : Alone M source r p record (.returned a)) :
+    Alone M source r (p.map f) record (.returned (f a)) := by
+  rw [Process.map_eq_bind, ← List.append_nil record]
+  exact h.bind .done
+
+/-- A returning run alone, under a change of the stops. -/
+theorem Alone.mapHalt {H H' A : Type} {p : Process (RSig M) H A} {g : H → H'} {a : A}
+    {record : List (Happened M)} (h : Alone M source r p record (.returned a)) :
+    Alone M source r (p.mapHalt g) record (.returned a) := by
+  generalize ended : Ending.returned a = end_ at h
+  induction h with
+  | done => cases ended; exact .done
+  | halt => cases ended
+  | waits => cases ended
+  | give _ ih => exact .give (ih ended)
+  | own from_ _ ih => exact .own from_ (ih ended)
+  | hear from_ _ ih => exact .hear from_ (ih ended)
+  | «begin» _ ih => exact .begin (ih ended)
+  | settle _ ih => exact .settle (ih ended)
 
 theorem Alone.recover_returned {H H' A : Type} {p : Process (RSig M) H A}
     {f : H → Process (RSig M) H' A} {record : List (Happened M)} {b : A}
