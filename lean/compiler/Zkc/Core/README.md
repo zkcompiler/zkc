@@ -186,8 +186,10 @@ Proved, with no axiom beyond `propext` and `Quot.sound` (the audit checks every 
   answer below; it meets the law for both roles and never stops (`Ideal.projects_prover`,
   `Ideal.projects_verifier`, `Ideal.blames`; `Lines.ideal_prover_projects`,
   `Lines.Derived.ideal_prover_projects` and the verifier's for a typed program). Its request
-  carries no operand, so the service is asked at the occurrence alone and no test compares it
-  with `deployIdeal`. Not proved: any
+  carries no operand, so the service is asked at the occurrence alone: no test compares it
+  with `deployIdeal`, a retried attempt asks at one occurrence, and under a layout that
+  recovers a message the verifier accepts every response with the world's challenge, so no
+  statement of soundness rests on the line as it is. Not proved: any
   statement about a run under the transport or under the sampler; that the transport is no pair of channels is by
   its form (the verifier's cells are no function of the protocol's state), not a theorem;
 - a returning send preserves its sender's local payload. A receiving role gets its own

@@ -271,8 +271,12 @@ and under it and the transcript, is a projection of the protocol under the same
 (`Lines.ideal_prover_projects`, `Lines.Derived.ideal_prover_projects`, and the verifier's). On
 the Schnorr fixtures the proof is accepted in the world that gave its challenge and in no
 other (`Zkc/Tests/Core/Deployment/LineIdeal.lean`). The request carries no operand: the
-service is asked at the occurrence alone, what was sent is not part of the question, and a
-retried attempt asks at one occurrence in every attempt. No row compares the line with the
+service is asked at the occurrence alone and what was sent is not part of the question. So a
+retried attempt asks at one occurrence in every attempt; and where the layout recovers a
+message from the challenge, the verifier under the line accepts every response with the
+world's challenge, since the answer does not depend on what was recovered
+(`ideal_recovering_unbound`). No statement of soundness rests on the line until the request
+carries what the transcript absorbed. No row compares the line with the
 layers' ideal deployment (`deployIdeal`), whose request carries the transcript's path; and a
 declaration whose suite has no start and no absorption, which `deployIdeal` takes, has no
 lines, since the transcript under the line still starts and absorbs.

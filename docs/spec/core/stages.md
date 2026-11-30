@@ -69,8 +69,10 @@ this stage.
   (Chiesa and Orrù (2025), Construction 4.3).
 - When deterministic prover sampling (`samples`) is declared, each prover private
   coin is derived from all prover-held inputs (witness and statement), the
-  resolved session bytes, the place of the coin (its site with the iterations
-  around it, as canonical bytes) and the number of the retry's attempt.
+  resolved session bytes, the place of the coin and the number of the retry's
+  attempt. The place is the path that reaches the coin, each application and
+  each iteration in order, then the coin's key, as canonical bytes; the frame
+  of an attempt is not part of it.
 - A suite may bind distribution-specific decoders by canonical sampling-law key
   (`ModuleRef.lawMembers`) so distinct sampling laws sharing one Core signature
   select distinct decoders; law-specific bindings are committed into the proof

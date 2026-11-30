@@ -54,7 +54,9 @@ Both roles take a service, for the ideal transcript: with one, the role's meanin
 under the line that asks the service for every coin of the verifier that the prover hears and
 tells its answer (`Ideal.onProver`, `Ideal.onVerifier`), and the transcript below derives
 nothing for such a coin. The request carries no operand, so the service is asked at the coin's
-occurrence alone. The transcript below still starts and absorbs by the suite's members, though
+occurrence alone: under a layout that recovers a message the verifier then accepts every
+response with the world's challenge, and no statement of soundness rests on the line as it is
+(`Scheme/Line/Ideal.lean`). The transcript below still starts and absorbs by the suite's members, though
 nothing is derived from it: a declaration whose suite has no start and no absorption does not
 deploy and has no lines, where the layers' ideal deployment (`deployIdeal`), which calls
 neither, takes it. An authored scheme has no transcript, and the service is not read for it.
