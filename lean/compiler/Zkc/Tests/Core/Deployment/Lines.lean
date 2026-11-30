@@ -27,22 +27,45 @@ def unitsOf (L : Lines V) (proof : List (M.Val L.unitTy)) : Option (List Nat) :=
 def asUnits (L : Lines V) (proof : List Nat) : Option (List (M.Val L.unitTy)) :=
   if byte : L.unitTy = .fin 256 then some (cast (by rw [byte]) proof) else none
 
-/-- The proof that the prover under its lines gives. -/
-def linedProve (source : Source M) (L : Lines V) (witness statement : Nat) : Option (List Nat) :=
+/-- The proof that the prover under its lines gives; with a service, under the ideal
+transcript's line. -/
+def linedProve (source : Source M) (L : Lines V) (witness statement : Nat)
+    (ideal : Option Key := none) : Option (List Nat) :=
   (inputs L.entry.ins witness statement).bind fun ins =>
-    match (runProcess M source L.prover (L.proves M (hideAll M L.prover ins)) limit).1 with
+    match (runProcess M source L.prover (L.proves M (hideAll M L.prover ins) ideal) limit).1 with
     | .ended (.returned out) => unitsOf M L out.2
     | _ => none
 
-/-- Whether the verifier under its lines returns. -/
-def linedVerify (source : Source M) (L : Lines V) (statement : Nat) (proof : List Nat) : Bool :=
+/-- How the verifier under its lines ends on a proof: `none` where it returns, its stop where
+it stops. -/
+def linedEnd (source : Source M) (L : Lines V) (statement : Nat) (proof : List Nat)
+    (ideal : Option Key := none) : Option (Option Stop) :=
   match inputs L.entry.ins 0 statement, asUnits M L proof with
   | some ins, some units =>
       match (runProcess M source L.verifier
-          ((L.verifies M (hideAll M L.verifier ins) units).map fun out => (out, ())) limit).1 with
-      | .ended (.returned _) => true
-      | _ => false
-  | _, _ => false
+          ((L.verifies M (hideAll M L.verifier ins) units ideal).map fun out => (out, ()))
+          limit).1 with
+      | .ended (.returned _) => some none
+      | .ended (.stopped why) => some (some why)
+      | _ => none
+  | _, _ => none
+
+/-- Whether the verifier under its lines returns. -/
+def linedVerify (source : Source M) (L : Lines V) (statement : Nat) (proof : List Nat)
+    (ideal : Option Key := none) : Bool :=
+  linedEnd M limit inputs source L statement proof ideal == some none
+
+/-- Eight changes of a proof at its statement: a unit appended, cut to its first unit, its
+second unit changed, its first changed, its second out of range, and the proof at the three
+statements after its own. -/
+def changedProofs (statement : Nat) (proof : List Nat) : List (Nat × List Nat) :=
+  let first := proof.getD 0 0
+  let second := proof.getD 1 0
+  [(statement, proof ++ [0]), (statement, proof.take 1),
+    (statement, first :: (second + 1) % 11 :: proof.drop 2),
+    (statement, (first + 1) % 23 :: proof.drop 1), (statement, first :: 11 :: proof.drop 2),
+    ((statement + 1) % 23, proof), ((statement + 2) % 23, proof),
+    ((statement + 3) % 23, proof)]
 
 /-- What a stack of layers gives, as the bytes of a proof. -/
 def givenBytes : {types : List V.Ty} → HList M.Val types → Option (List Nat)
@@ -71,9 +94,7 @@ def layeredVerify (source : Source M) (d : Deployed V) (statement : Nat) (proof 
   | _, _ => false
 
 /-- **One row.** The lines exist; the two proofs are the same bytes; both verifiers accept the
-proof; and on eight changes the two verifiers give one verdict: the proof with a unit appended,
-cut to its first unit, with its first or its second unit changed or its second out of range,
-and the proof at the three statements after its own. Over the fixtures' field of eleven
+proof; and on eight changes (`changedProofs`) the two verifiers give one verdict. Over the fixtures' field of eleven
 elements a changed proof is accepted now and then, by both verifiers, so the row asks that at
 least five of the eight are refused and not that each is; a branch that must refuse has a
 control of its own (`lines_coin_refused`). -/
@@ -84,14 +105,7 @@ def rowHolds (enc : VocabEncoder V) (a : Admitted V) (declaration : Declaration)
       match linedProve M limit inputs proving L witness statement,
           layeredProve M limit inputs proving d witness statement with
       | some mine, some theirs =>
-          let first := mine.getD 0 0
-          let second := mine.getD 1 0
-          let changed : List (Nat × List Nat) :=
-            [(statement, mine ++ [0]), (statement, mine.take 1),
-              (statement, first :: (second + 1) % 11 :: mine.drop 2),
-              (statement, (first + 1) % 23 :: mine.drop 1), (statement, first :: 11 :: mine.drop 2),
-              ((statement + 1) % 23, mine), ((statement + 2) % 23, mine),
-              ((statement + 3) % 23, mine)]
+          let changed := changedProofs statement mine
           decide (mine = theirs) &&
           linedVerify M limit inputs checking L statement mine &&
           layeredVerify M limit inputs checking d statement mine &&
@@ -220,14 +234,7 @@ theorem lines_two_laws :
 
 /-- The stop of the verifier under its lines, where it stops. -/
 def linedStop (L : Lines deployVocab) (statement : Nat) (proof : List Nat) : Option Stop :=
-  match schnorrInputs L.entry.ins 0 statement, asUnits deployModel L proof with
-  | some ins, some units =>
-      match (runProcess deployModel (fixedNonceSource 0) L.verifier
-          ((L.verifies deployModel (hideAll deployModel L.verifier ins) units).map
-            fun out => (out, ())) 512).1 with
-      | .ended (.stopped why) => some why
-      | _ => none
-  | _, _ => none
+  (linedEnd deployModel 512 schnorrInputs (fixedNonceSource 0) L statement proof).join
 
 /-- **A carried coin that differs from the derived one is refused by the comparison**, whatever
 the verifier's equation would say: at the witness `2` the proofs are `[9, 10, 3]` and
@@ -262,13 +269,10 @@ theorem lines_retried_compact :
     toyRowAt admittedSuite retryCompactDecl retryCompactDeployed 2 4 = true := by
   decide +kernel
 
-/-- An interactive scheme has no lines; derived samples are refused until their line exists;
-and a declaration that does not deploy has none. -/
+/-- An interactive scheme has no lines, and a declaration that does not deploy has none. -/
 theorem lines_none_or_refused :
     (Declaration.lines deployEncoder admittedSuite interactiveDecl).toOption.map (·.isNone) =
       some true ∧
-    (Declaration.lines deployEncoder admittedSuite retrySchnorrDecl).toOption.isNone = true ∧
-    (Declaration.lines deployEncoder admittedSuite schnorrSamplesDecl).toOption.isNone = true ∧
     (Declaration.lines deployEncoder admittedSuite
       { schnorrDecl with entry := ⟨999⟩ }).toOption.isNone = true := by
   decide +kernel
