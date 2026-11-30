@@ -177,10 +177,11 @@ with marks, of the protocol under the protocol's (`MProj.under`); pairs compose
 (`Projects.over`), and a numbering of attempts is such a pair. The law is a law for one role: a
 line of the protocol that stops naming no role meets it for every role, whatever the roles'
 lines do. That a protocol's line names a role of the protocol at each of its stops is a
-condition of its own (`Channel.Blames`), which a statement about a deployment asks beside the
-laws. What is given at each effect of a process (`Process.Each`) is kept by a channel whose
-clause keeps it at one effect; a role's process and a protocol's are judged by that one
-predicate. No line of a deployment is stated on channels yet: the transcript, the layouts and
+condition of its own (`Channel.Blames`, for a list of roles that its user gives), which a
+statement about a deployment is to ask beside the laws; none asks it yet. What is given at each effect of a process (`Process.Each`) is kept by a channel whose
+clause keeps it at one effect; the deployment stage's conditions on a role's process are stated
+with it, and three predicates of the same form are still definitions of their own
+(`Protocol.OccsIn`, `Protocol.NoSitesIn` and `Process.ClosedEffects`). No line of a deployment is stated on channels yet: the transcript, the layouts and
 the samples are still the handlers of the deployment stage.
 
 The retry of an attempt is also a function on a role's process (`Program.retry`), whose bodies
@@ -202,8 +203,8 @@ constant numbering `k` is a projection of a protocol, a returning run of that pr
 the role gets no message, with the role's earlier attempts aborting inside the body, gives that
 the role's retry returns a result that the projection relates to the protocol's
 (`Proj.retry_returns`). None of these is used by the deployment stage yet. Its retry, inside the
-run of a handler, is the retry as a function for the handler that asks everything below, and
-for no other (`Program.retry_eq_handler`). Not proved: anything of a handler with a state of its
+run of a handler, is the retry as a function for the handler that asks everything below; the
+theorem is stated for that handler only (`Program.retry_eq_handler`). Not proved: anything of a handler with a state of its
 own, whose `again` computes the state of the next attempt. A line above the retry starts each
 attempt in the state that it had at the attempt, and the statements here reach such lines; a
 line below the retry keeps what the failed attempts did, and no statement relates it to the

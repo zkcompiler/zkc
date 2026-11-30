@@ -12,8 +12,8 @@ satisfies `here`, a result `onDone` and a stop `onHalt`. It is `Process.Every` w
 on the effects (`Process.Each.iff_every`). A condition on the permitted replies of an effect ("every
 permitted reply here is such") is a condition on the effect, so there is no second one. It is
 kept by sequencing, a map of the results, a change of the stops, a recovery, weakening,
-conjunction and iteration. A role's process and a protocol's are judged by this one predicate.
-Nothing here depends on a vocabulary.
+conjunction and iteration. The deployment stage's conditions on a role's process are stated
+with it. Nothing here depends on a vocabulary.
 -/
 
 namespace Zkc.Core

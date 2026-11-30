@@ -30,11 +30,12 @@ returned, and in the other order the outer retry takes the abort and its attempt
 (`aborting_eq_handler`). A line above the retry starts each attempt as it was at the attempt,
 and a line below it keeps what the failed attempts did (`kept_below_restored_above`).
 
-A role's part of a run: the run of `shown`, resolved as written, against the source restricts
-to the owner's run, which gave the message (`shown_restricted`). A path under a channel taken
-apart: the returning path of `shown` under the counting channel is a path of `shown` and what
-the channel carried (`shown_carried`); a stopping path of a process that stops after one effect
-is the process's stop and what the channel carried before it (`stopping_carried`).
+A role's part of a run: the run of `shown`, resolved as written, against the source restricts to the
+owner's run, which gave the message (`shown_restricted`), and that run is a returning path of the
+owner's process with its one give (`shown_served_path`). A path under a channel taken apart: the
+returning path of `shown` under the counting channel is a path of `shown` and what the channel
+carried (`shown_carried`); a stopping path of a process that stops after one effect is the process's
+stop and what the channel carried before it (`stopping_carried`).
 -/
 
 namespace Zkc.Core.RetryTests
@@ -123,14 +124,14 @@ theorem aborting_from_protocol :
       · exact ⟨_, _, .own (v := (0 : Nat)) rfl .halt, rfl⟩)
 
 /-- **Whom the protocol blames under its numberings.** `abortingMarked` stops naming its
-owner; under two numberings composed, which blame a role, it still stops only naming a role of
-the protocol (`Channel.Blames.over`, `Channel.Blames.run`). -/
+owner, the role 0; under two numberings composed, which blame a role, it still stops only
+naming that role (`Channel.Blames.over`, `Channel.Blames.run`). -/
 theorem aborting_blames :
     (((Numbering.onProtocol plainModel attemptSite 0 fun _ => 0).over
         (Numbering.onProtocol plainModel ⟨[], ⟨7⟩⟩ 0 fun _ => 0)).run abortingMarked
           (Option.none, Option.none)).Each
-      (fun _ _ => True) (fun _ => True) (fun _ => True) (Blame [0, 1]) :=
-  ((Numbering.blames attemptSite 0 _ [0, 1]).over (Numbering.blames ⟨[], ⟨7⟩⟩ 0 _ [0, 1])).run
+      (fun _ _ => True) (fun _ => True) (fun _ => True) (Blame [0]) :=
+  ((Numbering.blames attemptSite 0 _ [0]).over (Numbering.blames ⟨[], ⟨7⟩⟩ 0 _ [0])).run
     abortingMarked _ ⟨trivial, fun n _ => ⟨trivial, fun _ _ => by
       by_cases low : n < 2
       · simp only [low, ite_true]; exact ⟨by decide, by decide⟩
@@ -226,7 +227,8 @@ theorem beginsInside_as_handler :
 another, the outer attempt's frame is in front of the inner's, as the two numberings composed
 with the inner one above put them. -/
 theorem nested_retries :
-    trace (Program.retry plainModel ⟨[], ⟨1⟩⟩ 3 (Program.retry plainModel ⟨[], ⟨2⟩⟩ 3 nestedOwner)) =
+    trace (Program.retry plainModel ⟨[], ⟨1⟩⟩ 3
+        (Program.retry plainModel ⟨[], ⟨2⟩⟩ 3 nestedOwner)) =
         ([.coin ⟨[.attempt ⟨1⟩ 0], ⟨3⟩⟩, .coin ⟨[.attempt ⟨1⟩ 0, .attempt ⟨2⟩ 0], ⟨4⟩⟩],
           Option.none) ∧
       trace (((Numbering.onRole plainModel ⟨[], ⟨2⟩⟩ fun _ => 0).over
@@ -332,7 +334,7 @@ def lastState {A σ : Type} : Program plainModel (A × σ) → Option σ
 /-- **A line above the retry starts each attempt as it was at the attempt; a line below the
 retry keeps what the failed attempts did.** On the process whose attempts 0 and 1 abort: the
 count above ends at 1, the count below at 3, and these are the two counts of the handler whose
-`again` restores the one and keeps the other. A line that needs both is two lines. -/
+`again` restores the one and keeps the other. -/
 theorem kept_below_restored_above :
     lastState (Program.retry plainModel attemptSite 3 (coinCount.run aborting 0)) = some 1 ∧
       lastState (coinCount.run (Program.retry plainModel attemptSite 3 aborting) 0) = some 3 ∧
@@ -358,6 +360,15 @@ theorem shown_restricted :
     ∃ b, Served zeros shownOwner [.gave [1] ⟨[], ⟨3⟩⟩ .nat (0 : Nat)] b :=
   let ⟨b, served, _⟩ := Proj.restricted (MProj.plain plainModel shown_owner) shown_runs
   ⟨b, served⟩
+
+/-- **That run is a returning path of the owner's process**, answered by the source, whose
+one give is the message (`Served.iff_path`). -/
+theorem shown_served_path :
+    ∃ b steps, Process.Path shownOwner steps (.returned b) ∧
+      (∀ step ∈ steps, Served.Answered zeros step) ∧
+      steps.filterMap Item.ofStep = [.gave [1] ⟨[], ⟨3⟩⟩ .nat (0 : Nat)] :=
+  let ⟨b, served⟩ := shown_restricted
+  ⟨b, Served.iff_path.mp served⟩
 
 /-! ## A path under a channel -/
 

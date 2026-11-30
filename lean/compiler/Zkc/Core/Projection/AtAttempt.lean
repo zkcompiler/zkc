@@ -21,29 +21,30 @@ answered by its number, and its end by nothing; up to the end the owner's privat
 under the frame of that number; every other effect goes below as it is, the marks of every
 other attempt among them. Each clause is chosen by the effect alone, and where an owned effect
 is asked is one function (`Numbering.occurrence`), by the rule that the retry inside a
-handler's run places it by too (`GivenKind.occurrenceUnder`). The pair meets the law of `Projection/Channels.lean` for the owner,
-and with the channel that asks everything below for every other role, which holds nothing of
-the numbers (`Numbering.projects`, `Numbering.projects_other`). So numberings of two sites
+handler's run places it by too (`GivenKind.occurrenceUnder`). The pair meets the law of
+`Projection/Channels.lean` for the owner, and with the channel that asks everything below for
+every other role, which holds nothing of the numbers (`Numbering.projects`,
+`Numbering.projects_other`). So numberings of two sites
 compose as any two pairs do, and a numbering composes with a deployment's lines.
 
-`Marked.atAttempts site owner ν` and `Program.atAttempts site ν` are the protocol and a role's process
-at one numbering, every other mark of the protocol resolved as the protocol as written does. For
+`Marked.atAttempts site owner ν` and `Program.atAttempts site ν` are the protocol and a role's
+process at one numbering, every other mark of the protocol resolved as the protocol as written
+does. For
 a typed program the owner's process is a projection of the protocol at the numbering, and every
 other role's program is a projection of it as it is (`projectionAt`, `projectionAtOther`). How
 the protocol at a numbering steps is one lemma for each kind of effect
 (`Marked.atAttemptsFrom_begin` and the lemmas beside it). A numbering never stops, so it is a
 line that blames a role (`Numbering.blames`).
 
-Only the owner's private coins take the frame of the number, as the retry that exists marks
-them: a message, a coin that another role hears and a request keep their occurrences at every
-number, and every other role takes part in one attempt. So what answers those effects in a
-retried body must answer them above the retry, from what the attempt has done (a transcript
-that derives a heard coin, samples at the attempt's number): asked of a source that answers by
-occurrence, they get the same answer in every attempt. Two numberings compose in the order of
-their retries: the inner attempt's above the outer's, which puts the outer attempt's frame in
-front. The site and the owner are parameters:
-where the program has no attempt of that owner at that site, the two statements are those for
-the protocol as written.
+Only the owner's private coins take the frame of the number, as the retry that exists marks them: a
+message, a coin that another role hears and a request keep their occurrences at every number, and
+every other role takes part in one attempt. Asked of a source that answers by occurrence, those
+effects get the same answer in every attempt; an answer that should differ between attempts has to
+come from what the attempt has done, as a transcript's derived coin does. Where a deployment's
+samples go relative to the retry is not decided here. Two numberings compose in the order of their
+retries: the inner attempt's above the outer's, which puts the outer attempt's frame in front. The
+site and the owner are parameters: where the program has no attempt of that owner at that site, the
+two statements are those for the protocol as written.
 
 What a retry's run has to do with these processes is in `World/Retry.lean`, for an attempt that
 begins once. That the occurrences of the protocol at a numbering are distinct is not proved.

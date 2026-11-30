@@ -29,8 +29,9 @@ at each event of a process with marks is given at each event of it resolved as w
 
 The law is a law for one role, and asks nothing of a role that a stop does not name. So a line
 of the protocol that stops naming no role meets it for every role. `Channel.Blames roles G`:
-every stop of the line's clauses names a role of `roles`. It is kept under a run and under
-composition, and a statement about a deployment asks it of each line of the protocol.
+every stop of the line's clauses names a role of `roles`, a list that its user gives. It is
+kept under a run and under composition. A statement about a deployment is to ask it of each
+line of the protocol, with the protocol's roles; none asks it yet.
 -/
 
 namespace Zkc.Core
@@ -281,8 +282,9 @@ def Blame (roles : List Role) (stop : List Role × Stop) : Prop :=
 The law of a pair of channels is a law for one role and does not ask this. A line that stops
 naming no role, or a role that is not one of the protocol's, meets the law for every role,
 whatever the roles' lines do: the relation asks nothing of a role that a stop does not name
-(`MProj.stopsElsewhere`). So a statement about a deployment asks this of each line of its
-protocol beside the laws. Then a protocol whose own stops name a role of the protocol stops
+(`MProj.stopsElsewhere`). So a statement about a deployment is to ask this of each line of its
+protocol beside the laws, with `roles` the protocol's roles: a longer list admits a line that
+names a role outside the protocol. Then a protocol whose own stops name a role of `roles` stops
 only so under its lines (`Channel.Blames.run`), and a role that a stop names, related to it by
 the relation with marks, stops with it (`MProj.stops_named`). -/
 def Channel.Blames {σ : Type} (roles : List Role)

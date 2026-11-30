@@ -384,8 +384,8 @@ theorem Program.firstAttemptAt_eq_atAttempts (site : Site) (bound k : Nat) {A : 
       | «begin» at_ =>
           by_cases here : at_.site = site
           · simp only [Program.BeginsOnce, here, ite_true] at once
-            simp only [Program.firstAttemptAt, Channel.run, Numbering.onRole, here, Option.isNone_none,
-              and_self, ite_true, Process.bind]
+            simp only [Program.firstAttemptAt, Channel.run, Numbering.onRole, here,
+              Option.isNone_none, and_self, ite_true, Process.bind]
             exact Program.retryBody_eq_run site bound k (once k)
           · simp only [Program.BeginsOnce, here, ite_false] at once
             simp only [Program.firstAttemptAt, Channel.run, Numbering.onRole, here, and_false,
@@ -393,8 +393,8 @@ theorem Program.firstAttemptAt_eq_atAttempts (site : Site) (bound k : Nat) {A : 
             exact congrArg _ (funext fun n => ih n (once n))
       | _ =>
           simp only [Program.BeginsOnce] at once
-          simp only [Program.firstAttemptAt, Channel.run, Numbering.onRole, Numbering.occurrence_none,
-            Process.mapHalt, Process.bind, Process.map]
+          simp only [Program.firstAttemptAt, Channel.run, Numbering.onRole,
+            Numbering.occurrence_none, Process.mapHalt, Process.bind, Process.map]
           exact congrArg _ (funext fun x => ih x (once x))
 
 
