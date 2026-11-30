@@ -20,10 +20,6 @@ namespace Zkc.Core.Tests.Deployment
 
 open Zkc.Core
 
-unseal Zkc.Core.fnMeaning Zkc.Core.roleMeaning Zkc.Core.protocolMeaning
-
-set_option maxRecDepth 16000
-
 /-- A world that answers a coin or a request of the scalar type by a function of its
 occurrence. -/
 def worldAt (answer : Occurrence → Nat) : Source deployModel := fun at_ τ =>
@@ -103,8 +99,8 @@ theorem ideal_recovering_unbound :
 as it comes stops at its own equation (the guard `21` of the protocol). Where the challenge is
 carried, the answer of the world is told to the transport and compared with the carried one:
 a carried challenge that is not the world's is refused at the told occurrence under the
-transport's key, in the world of the proof with the carried unit changed and in another world
-with the proof as it is, under both layouts. -/
+transport's key, in the world of the proof with the carried unit changed (the layout read as
+it comes) and in another world with the proof as it is (both layouts). -/
 theorem ideal_refusals :
     idealEnd schnorrDecl (challenged 4) 13 [9, 4] =
       some (some (.declared .reject ⟨[], ⟨21⟩⟩)) ∧
@@ -154,7 +150,7 @@ def verifierAsked (declaration : Declaration) (world : Source deployModel) (stat
 
 /-- **The roles ask the service.** The verifier asks nothing but its request, at the coin's
 occurrence; the prover asks its nonce as a coin and hears the request at the same occurrence.
-Without the line neither asks for the challenge: the verifier asks the world nothing. -/
+Without the line the verifier asks the world nothing. -/
 theorem ideal_asks_the_service :
     verifierAsked schnorrDecl (challenged 3) 13 [9, 4] =
       some [(some idealServiceKey, ⟨[], ⟨13⟩⟩)] ∧
@@ -212,10 +208,11 @@ theorem ideal_retried :
       [13, 6] = some none := by
   decide +kernel
 
-/-- **Where the line does not apply.** An authored scheme has no transcript and the service is
-not read: its prover gives one proof with and without a service. A declaration whose suite has
-no start and no absorption, which the layers' ideal deployment takes, does not deploy and has
-no lines. -/
+/-- **Where the line does not apply.** An authored scheme has no coin that a role hears (the
+deployment's check refuses one), so there is nothing for the line to ask: its prover gives one
+proof with and without a service. The conjunct shows no more than that; it would hold with the
+line applied to an authored scheme too. A declaration whose suite has no start and no
+absorption, which the layers' ideal deployment takes, does not deploy and has no lines. -/
 theorem ideal_not_applied :
     (linesOf authoredDecl).map (fun L =>
       (linedProve deployModel 512 schnorrInputs (fixedNonceSource 5) L 7 13,

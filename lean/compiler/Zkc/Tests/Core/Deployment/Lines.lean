@@ -11,10 +11,6 @@ namespace Zkc.Core.Tests.Deployment
 
 open Zkc.Core
 
-unseal Zkc.Core.fnMeaning Zkc.Core.roleMeaning Zkc.Core.protocolMeaning
-
-set_option maxRecDepth 16000
-
 section
 variable {V : Vocabulary} (M : Model V) (limit : Nat)
   (inputs : (ins : List (LTy V)) → Nat → Nat → Option (HList (LVal M) ins))
@@ -223,8 +219,9 @@ def twoLawInputs (ins : List (LTy twoLawVocab)) (witness statement : Nat) :
       some (.cons (witness : Nat) (.cons (statement : Nat) .nil))
   | _ => none
 
-/-- Two laws of one type, each derived by the suite's member for the law, and the two members
-exchanged. -/
+/-- Two laws of one type, each derived by the suite's member for the law; and a suite that gives
+both laws one member, whose row a lookup that ignored the law would also pass (the members
+exchanged are in `lines_two_laws_exchanged`). -/
 theorem lines_two_laws :
     rowHolds twoLawModel 128 twoLawInputs twoLawEncoder admittedTwoLaw twoLawDecl twoLawDeployed
       (fun _ _ => none) (fun _ _ => none) 4 4 = true ∧

@@ -17,10 +17,6 @@ namespace Zkc.Core.Tests.Deployment
 
 open Zkc.Core
 
-unseal Zkc.Core.fnMeaning Zkc.Core.roleMeaning Zkc.Core.protocolMeaning
-
-set_option maxRecDepth 16000
-
 /-- A world that gives no coin. -/
 def noCoins : Source deployModel := fun _ _ => none
 

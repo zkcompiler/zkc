@@ -236,14 +236,20 @@ transcript is a projection, with marks, of the protocol under the transcript, on
 input, and the two begin with one transcript (`Lines.Derived.prover_projects`,
 `verifier_projects`, `first_same`). The deployment's layers stay beside the lines: a
 declaration has lines only if it deploys, and on sixteen fixtures (the Schnorr scheme derived,
-with a session tag, with application bytes, with its challenge carried in the proof, with
-its commitment recovered from the challenge and the response, with a retried attempt, and
-with the two together;
+with a session tag, with application bytes and with the two, with its challenge carried in
+the proof, with its commitment recovered from the challenge and the response, with a retried
+attempt, and with the last two together;
 several public coins; an application twice; a loop; a choice; a chain of applications eight
-deep; an authored scheme; two laws of one type and their members exchanged) the prover under
+deep; an authored scheme; two laws of one type, and a suite that gives both laws one member)
+the prover under
 its lines gives the bytes that the deployed prover gives, and the two verifiers give one
 verdict on that proof and on eight changes of it or of its statement each
-(`Zkc/Tests/Core/Deployment/Lines.lean`); the retried prover asks its private coin once in each
+(`Zkc/Tests/Core/Deployment/Lines.lean`). Five more declarations differ from those in the one
+respect that a clause of the lines depends on, each seen to fail with the clause changed: a
+statement of two inputs (the order and the labels of its absorption), a commitment given as an
+opening (the kind of an absorbed message), a suite with no encoder for the last message
+(only a message that a coin follows is absorbed), one attempt allowed (the retry's bound), and
+the two laws' members exchanged (`Zkc/Tests/Core/Deployment/LineShapes.lean`); the retried prover asks its private coin once in each
 attempt, under the attempt's frame.
 
 The samples are the prover's lowest line, with no state (`Samples.onRole`,

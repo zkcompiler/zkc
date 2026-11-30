@@ -2971,7 +2971,7 @@ under `construction derived` such an input is `private`".
 | `pin sites.x = H:d` | `sites.x` is a send of an offline role; `H` is a path to a module that implements `zkc::hash::Hash`; `d` has `H::Size` bytes and is the digest of the value in the canonical layout of its type | supplied by the proposal file; refused when neither has it |
 | `grind b bits at sites.x, …` | each site is a `draw` from the verifier to the prover; `b` is static | no grinding |
 | `retry N from sites.k` | `sites.k` is an `attempt` of the prover; `N` is static; every guard with reason `abort` is in the region that the attempt starts | one attempt |
-| `samples derived by f` | `f` is a deployed `def`, neither `spec` nor bound to `external`, from the prover's secret inputs, the statement, the place of the sample (its site with the iterations around it) and the attempt number to the units of each law the prover samples | fresh entropy |
+| `samples derived by f` | `f` is a deployed `def`, neither `spec` nor bound to `external`, from the prover's secret inputs, the statement, the place of the sample (the path of applications and iterations that reaches it, then its site's key) and the attempt number to the units of each law the prover samples | fresh entropy |
 | `layout L` | `L` is a path to a module that implements `zkc::layout::Layout`; `carry sites.c`: a drawn value the proof carries; `recover sites.m by f`: a message before it that the proof omits, which `f`, a deployed `def`, computes from the statement, the carried value and later messages | the layout `zkc::layout::canonical` |
 
 *What a step runs is deployed code.* The functions named by `samples derived by` and

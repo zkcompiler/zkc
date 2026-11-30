@@ -59,7 +59,9 @@ response with the world's challenge, and no statement of soundness rests on the 
 (`Scheme/Line/Ideal.lean`). The transcript below still starts and absorbs by the suite's members, though
 nothing is derived from it: a declaration whose suite has no start and no absorption does not
 deploy and has no lines, where the layers' ideal deployment (`deployIdeal`), which calls
-neither, takes it. An authored scheme has no transcript, and the service is not read for it.
+neither, takes it. An authored scheme has no transcript, and the service is not read for it:
+the deployment's check refuses an authored scheme with a coin that a role hears, so there is
+none for the line to ask.
 
 The transport is one of two (`Lines.transport`). A layout that is read as it comes
 (`Lines.streaming`) writes every message and reads it back at the place reached; at the end
@@ -76,16 +78,19 @@ that recovers, by the types of the values at hand; under a layout that is read w
 a value read ahead by its site and its type in the list of what was read; it reads from the
 occurrence whether a line added the event; and it uses the concatenation and the length of a
 sequence and the equality of two numbers. Each of these lookups is made in the run, and each
-depends on the site and the types alone, which the entry's shape fixes (`Lines.wire` is
-computed from it): that is what a later rewriting of a role under its lines as a term would
+but the last-named reading of the occurrence depends on the site and the types alone, which
+the entry's shape fixes (`Lines.wire` is computed from it; whether a line added an event is
+read from the first frame of its occurrence): that is what a later rewriting of a role under its lines as a term would
 use, where the deployment's layers hold a value read ahead at a fixed place of a tuple. No
 statement says it. The sampler's clause is the prover's alone and is not of that kind: the
 bytes of a place in a loop hold the number of the iteration, which is computed in the run.
 
 The deployment's layers (`deploy`) are beside this until they are removed: a declaration has
 lines only if it deploys, since every check is that function's, and the tests compare the two
-on every fixture: proof bytes and verdicts, and where the samples are derived the verdicts of
-each verifier on the other's proof, since the two derive a sample from different operands.
+on every fixture of the scheme's own transcript: proof bytes and verdicts, and where the
+samples are derived the verdicts of each verifier on the other's proof, since the two derive a
+sample from different operands. Nothing compares the ideal transcript's line with the layers'
+ideal deployment.
 
 Each of the two roles of a derived scheme under its transcript is a projection, with marks, of
 the protocol under the transcript, on parts of one input (`Lines.Derived.prover_projects`,
