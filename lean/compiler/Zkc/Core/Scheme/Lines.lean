@@ -1,6 +1,7 @@
 module
 
 public import Zkc.Core.Scheme.Deploy.Compile
+public import Zkc.Core.Scheme.Statement
 public import Zkc.Core.Scheme.Line.Transcript
 public import Zkc.Core.Scheme.Line.Transport
 public import Zkc.Core.Scheme.Line.Samples
@@ -106,12 +107,6 @@ namespace Zkc.Core
 section
 variable {V : Vocabulary}
 
-/-- The result of a computation with no effect, or its stop. -/
-def Local.result {A : Type} : Local A → Except Stop A
-  | .done a => .ok a
-  | .halt why => .error why
-  | .call op _ => nomatch op
-
 /-- The transcript's part of a resolved declaration: the suite's module, the type of its state
 and of its units, its start and its absorption, the bytes of the session, the messages that
 it absorbs, each by its site, its kind and its type, and the definition that derives the
@@ -204,21 +199,6 @@ def Declaration.lines (enc : VocabEncoder V) (a : Admitted V) (declaration : Dec
         | _, _ => .error (deployErr declaration.key .protocol)
 
 variable (M : Model V)
-
-/-- The bytes of a label, as a value. -/
-def labelValue (label : List Nat) (bytes : ∀ b, b ∈ label → b < 256) : M.Val LayerBuild.bytesTy :=
-  Ty.readLiteral M LayerBuild.bytesTy (label.length :: label)
-    (LayerBuild.bytesLiteral_reads label bytes)
-
-/-- The values of the statement that a role of the two has: the inputs that both the prover and
-the verifier hold, in order. -/
-def statementValues (r prover verifier : Role) :
-    {ins : List (LTy V)} → HList (RV M r) ins → List ((τ : V.Ty) × M.Val τ)
-  | [], .nil => []
-  | a :: _, .cons v rest =>
-      if h : r ∈ a.holders ∧ prover ∈ a.holders ∧ verifier ∈ a.holders then
-        ⟨a.ty, reveal M h.1 v⟩ :: statementValues r prover verifier rest
-      else statementValues r prover verifier rest
 
 namespace Lines
 
@@ -494,43 +474,6 @@ def verifies (ins : HList (RV M L.verifier) L.entry.ins) (proof : List (M.Val L.
           | .ok first =>
               ((((d.transcript M L).onVerifier L.prover Lines.tellsVerifier).over reader).run
                 asked (first, opened)).bind fun out => ended out.1 out.2.2
-
-end Lines
-
-/-- The statement of a protocol's inputs: the values that both the prover and the verifier
-hold, in order. -/
-def inputsStatement (prover verifier : Role) :
-    {ins : List (LTy V)} → HList (LVal M) ins → List ((τ : V.Ty) × M.Val τ)
-  | [], .nil => []
-  | a :: _, .cons v rest =>
-      if prover ∈ a.holders ∧ verifier ∈ a.holders then
-        ⟨a.ty, v⟩ :: inputsStatement prover verifier rest
-      else inputsStatement prover verifier rest
-
-/-- **Each of the two roles has the statement**: what it reads of its part of the inputs is the
-statement of the inputs. -/
-theorem statementValues_hideAll {r prover verifier : Role} (side : r = prover ∨ r = verifier) :
-    ∀ {ins : List (LTy V)} (values : HList (LVal M) ins),
-      statementValues M r prover verifier (hideAll M r values) =
-        inputsStatement M prover verifier values
-  | [], .nil => rfl
-  | a :: _, .cons v rest => by
-      have ih := statementValues_hideAll side rest
-      by_cases both : prover ∈ a.holders ∧ verifier ∈ a.holders
-      · have mine : r ∈ a.holders := by rcases side with rfl | rfl; exact both.1; exact both.2
-        simp only [statementValues, inputsStatement, hideAll, HList.map,
-          dite_eq_left (And.intro mine both), ite_eq_left both]
-        rw [show HList.map (hide M r) rest = hideAll M r rest from rfl, ih]
-        exact congrArg (fun x => (⟨a.ty, x⟩ : (τ : V.Ty) × M.Val τ) :: _) (reveal_hide M mine v)
-      · have none : ¬ (r ∈ a.holders ∧ prover ∈ a.holders ∧ verifier ∈ a.holders) :=
-          fun h => both h.2
-        simp only [statementValues, inputsStatement, hideAll, HList.map, dite_eq_right none,
-          ite_eq_right both]
-        exact ih
-
-namespace Lines
-
-variable (L : Lines V)
 
 /-- **The two roles begin with one transcript**: on their parts of one input, the transcript
 before the run is the same. -/

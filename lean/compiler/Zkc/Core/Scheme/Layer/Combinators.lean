@@ -1,61 +1,20 @@
 module
 
 public import Zkc.Core.World.Stack
-public import Zkc.Core.Scheme.Identity
+public import Zkc.Core.Scheme.DeployedIdentity
+public import Zkc.Core.Scheme.Refs
 
 @[expose] public section
 
 /-!
-Core IR term-building combinators for handler layers: byte-sequence literals, positional contexts,
-`FreshFrom` name allocation, `letOp1`/`letOp2`, statement input positioning, and typed/safe
-function references (`TypedFnRef`, `SafeFnRef`).
+Core IR term-building combinators for handler layers: positional contexts, `FreshFrom` name
+allocation, `letOp1`/`letOp2` and statement input positioning. Byte-sequence literals and
+references to functions (`TypedFnRef`, `SafeFnRef`) are in `Scheme/Refs.lean`.
 -/
 
 namespace Zkc.Core
 
 namespace LayerBuild
-
-/-! ## Byte-sequence literals in every vocabulary -/
-
-/-- A byte type (`fin 256`), available in every vocabulary. -/
-abbrev byteTy {V : Vocabulary} : V.Ty := .fin 256
-
-/-- An unsized sequence of bytes (`[byte]`), available in every vocabulary. -/
-abbrev bytesTy {V : Vocabulary} : V.Ty := .seq (.fin 256) none
-
-private theorem scanMany_byte {V : Vocabulary} :
-    ∀ (bs : List Nat), (∀ b, b ∈ bs → b < 256) →
-      scanMany (Ty.scan V byteTy) bs.length bs = some []
-  | [], _ => rfl
-  | b :: bs, h => by
-      have hb : b < 256 := h b List.mem_cons_self
-      have hbs : ∀ x, x ∈ bs → x < 256 := fun x hx => h x (List.mem_cons_of_mem _ hx)
-      simp only [List.length_cons, scanMany, Ty.scan, byteTy, hb, ↓reduceIte, Option.bind_some]
-      exact scanMany_byte bs hbs
-
-/-- Any list of bytes (`< 256`), length-prefixed, reads as a literal of `bytesTy`. -/
-theorem bytesLiteral_reads {V : Vocabulary} (bs : List Nat) (h : ∀ b, b ∈ bs → b < 256) :
-    V.Reads bytesTy (bs.length :: bs) :=
-  scanMany_byte bs h
-
-private theorem readMany_byte {V : Vocabulary} (M : Model V) :
-    ∀ (bs : List Nat), (∀ b, b ∈ bs → b < 256) →
-      readMany (Ty.read M byteTy) bs.length bs = some (bs, [])
-  | [], _ => rfl
-  | b :: bs, h => by
-      have hb : b < 256 := h b List.mem_cons_self
-      have hbs : ∀ x, x ∈ bs → x < 256 := fun x hx => h x (List.mem_cons_of_mem _ hx)
-      simp only [List.length_cons, readMany, Ty.read, byteTy, hb, ↓reduceIte, Option.bind_some,
-        readMany_byte M bs hbs, Option.map_some]
-
-/-- Evaluating a byte-sequence literal recovers the exact byte list `bs`. -/
-theorem bytesLiteral_val {V : Vocabulary} (M : Model V) (bs : List Nat)
-    (h : ∀ b, b ∈ bs → b < 256) :
-    Ty.readLiteral M bytesTy (bs.length :: bs) (bytesLiteral_reads bs h) = bs := by
-  have hr := Ty.read_readLiteral M bytesTy (bs.length :: bs) (bytesLiteral_reads bs h)
-  have heq : Ty.read M bytesTy (bs.length :: bs) = some (bs, []) := readMany_byte M bs h
-  rw [heq] at hr
-  exact (Prod.mk.inj (Option.some.inj hr)).1.symm
 
 /-! ## Positional context, fresh-name, and term-building combinators -/
 
@@ -177,48 +136,6 @@ where
           (go sIdx rest).map fun p =>
             ⟨p.stmtIndex, p.heldIndex, p.ty, by simp [held, hrIn, p.atHeld]⟩
 
-/-! ## Typed function references for Suite and Layout -/
-
-/-- Reference to a total unconditional function in `fns` with exact input and output types. -/
-structure TypedFnRef (V : Vocabulary) (fns : List (FnHeader V)) (ins outs : List V.Ty) where
-  hdr : FnHeader V
-  member : Member fns hdr
-  insEq : hdr.ins = ins
-  outsEq : hdr.outs = outs
-  uncond : hdr.summary.requires = []
-  canStopFalse : hdr.canStop = false
-
-/-- Reference to a potentially-rejecting unconditional function in `fns`
-(e.g. `LayoutSlot.read`, `recover`). -/
-structure SafeFnRef (V : Vocabulary) (fns : List (FnHeader V)) (ins outs : List V.Ty) where
-  hdr : FnHeader V
-  member : Member fns hdr
-  insEq : hdr.ins = ins
-  outsEq : hdr.outs = outs
-  uncond : hdr.summary.requires = []
-
-/-- Emit a call to a `TypedFnRef` in `localDialect`. -/
-def callLocal {V : Vocabulary} {fns : List (FnHeader V)} {ins outs : List V.Ty}
-    (ref : TypedFnRef V fns ins outs) : LocalOp V fns ins outs :=
-  cast (by rw [ref.insEq, ref.outsEq]) (LocalOp.call ref.member)
-
-/-- Emit a call to a `SafeFnRef` in `localDialect`. -/
-def callLocalSafe {V : Vocabulary} {fns : List (FnHeader V)} {ins outs : List V.Ty}
-    (ref : SafeFnRef V fns ins outs) : LocalOp V fns ins outs :=
-  cast (by rw [ref.insEq, ref.outsEq]) (LocalOp.call ref.member)
-
-/-- Evaluate a `TypedFnRef` directly in `fnTable`. -/
-def TypedFnRef.eval {V : Vocabulary} (M : Model V) {fns : List (FnHeader V)} {ins outs : List V.Ty}
-    (ref : TypedFnRef V fns ins outs) (fnTable : FnTable M fns) (args : HList M.Val ins) :
-    Local (HList M.Val outs) :=
-  localOp M fnTable (callLocal ref) args
-
-/-- Evaluate a `SafeFnRef` directly in `fnTable`. -/
-def SafeFnRef.eval {V : Vocabulary} (M : Model V) {fns : List (FnHeader V)} {ins outs : List V.Ty}
-    (ref : SafeFnRef V fns ins outs) (fnTable : FnTable M fns) (args : HList M.Val ins) :
-    Local (HList M.Val outs) :=
-  localOp M fnTable (callLocalSafe ref) args
-
 theorem alone_map_ty {V : Vocabulary} (r : Role) (tys : List V.Ty) :
     (alone r tys).map (·.ty) = tys := by
   simp [alone, Function.comp_def]
@@ -235,7 +152,6 @@ def computeAlone {V : Vocabulary} {hs : Headers V} (r : Role) {ins outs : List V
     (o : LocalOp V hs.fns ins outs) : RoleOp V hs r (alone r ins) (alone r outs) :=
   .compute [r] o (alone r ins) (alone_map_ty r ins) (List.mem_singleton_self r)
     (alone_mem_holders r ins)
-
 
 end LayerBuild
 

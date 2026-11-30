@@ -173,4 +173,9 @@ theorem Holders.mem_ofList {r : Role} : ∀ {roles : List Role},
       simp only [Holders.ofList, List.foldr_cons, List.mem_cons] at ih ⊢
       rw [Holders.mem_insert, ih]
 
+/-- The types of the inputs that a role holds, in order. -/
+def held {V : Vocabulary} (r : Role) : List (LTy V) → List V.Ty
+  | [] => []
+  | a :: rest => if r ∈ a.holders then a.ty :: held r rest else held r rest
+
 end Zkc.Core

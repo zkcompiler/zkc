@@ -2,6 +2,7 @@ import Zkc.Tests.Core.Deployment.Fixtures
 import Zkc.Tests.Core.Deployment.Behavior
 import Zkc.Tests.Core.Deployment.Refusals
 import Zkc.Tests.Core.Deployment.Witnesses
+import Zkc.Tests.Core.Deployment.LineHelpers
 import Zkc.Tests.Core.Deployment.Lines
 import Zkc.Tests.Core.Deployment.LineSamples
 import Zkc.Tests.Core.Deployment.LineIdeal

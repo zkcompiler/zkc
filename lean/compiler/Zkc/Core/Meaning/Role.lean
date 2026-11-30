@@ -330,6 +330,14 @@ theorem restrict_all (r : Role) {Γ : Ctx (LTy V)} (env : Env (LVal M) Γ) :
       rw [restrict_all r env rest]
       rfl
 
+/-- The values of the inputs that a role holds, in order. -/
+def heldValues (r : Role) : {ins : List (LTy V)} → HList (RV M r) ins → HList M.Val (held r ins)
+  | [], .nil => .nil
+  | a :: _, .cons v rest =>
+      if h : r ∈ a.holders then
+        cast (by simp [held, h]) (HList.cons (reveal M h v) (heldValues r rest))
+      else cast (by simp [held, h]) (heldValues r rest)
+
 end
 
 end Zkc.Core

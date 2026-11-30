@@ -167,6 +167,29 @@ theorem line_occurrences_differ {first second : Key} {a b : Occurrence}
   let ⟨frames, occurrences⟩ := Occurrence.under_inj same
   ⟨Frame.line.inj frames, occurrences, Occurrence.addedBy_under first a⟩
 
+/-- Every occurrence of the protocol is at a slot of the program and without every line: what
+a table of a scheme by slot says of the program's sites is not said of what a line adds. -/
+theorem program_slots (key : Key) :
+    Protocol.OccsIn plainModel (fun occ => occ.slot = Slot.ofSite occ.site ∧ occ.Without key)
+      (protocolMeaning plainModel program Member.head [] .nil) :=
+  Protocol.occsIn_mono plainModel
+    (fun _ made => ⟨Occurrence.slot_ofProgram made, Occurrence.without_of_program made key⟩)
+    (protocolMeaning_occsOfProgram plainModel program Member.head []
+      (fun _ here => nomatch here) _)
+
+/-- A seed under one key and a nonce under another, added at a coin: at the coin's site, at
+two slots that are not the coin's and not each other's, and the nonce is without the seed's
+key, so a line below with the seed's key finds it new. -/
+theorem added_slots :
+    let coin : Occurrence := ⟨[], ⟨13⟩⟩
+    let seed := coin.under (.line ⟨900⟩)
+    let nonce := coin.under (.line ⟨901⟩)
+    seed.site = coin.site ∧ nonce.site = coin.site ∧
+      seed.slot ≠ Slot.ofSite coin.site ∧ nonce.slot ≠ Slot.ofSite coin.site ∧
+      seed.slot ≠ nonce.slot ∧ nonce.Without ⟨900⟩ :=
+  ⟨rfl, rfl, Occurrence.slot_under_line_ne _ _ _, Occurrence.slot_under_line_ne _ _ _, by decide,
+    Occurrence.without_under_line (by decide) (by intro here; cases here)⟩
+
 /-! ## An attempt in a loop -/
 
 /-- The body of the attempt: the first role draws a private natural. -/

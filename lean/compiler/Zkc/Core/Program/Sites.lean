@@ -47,20 +47,6 @@ theorem Frame.eq_of_after : ∀ {start path rest : List Frame},
       simp [Frame.eq_of_after left]
     · simp at left
 
-/-- The applications of a path in two parts are those of the first, then those of the
-second. -/
-theorem Frame.applications_append : ∀ (first second : List Frame),
-    Frame.applications (first ++ second) = Frame.applications first ++ Frame.applications second
-  | [], _ => rfl
-  | .application _ :: rest, second => by
-    simp [Frame.applications, Frame.applications_append rest second]
-  | .iteration _ _ :: rest, second => by
-    simp [Frame.applications, Frame.applications_append rest second]
-  | .attempt _ _ :: rest, second => by
-    simp [Frame.applications, Frame.applications_append rest second]
-  | .line _ :: rest, second => by
-    simp [Frame.applications, Frame.applications_append rest second]
-
 /-- The site of an occurrence in a run that starts at `start`: the applications entered after
 `start`, and the key. None for an occurrence that is not below `start`. -/
 def Occurrence.siteBelow (start : List Frame) (at_ : Occurrence) : Option Site :=

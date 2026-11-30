@@ -413,14 +413,6 @@ private theorem list_getD_of_lt {α : Type} (l : List α) (i : Nat) (d : α) (h 
     l.getD i d = l[i] := by
   simp [List.getD_eq_getElem?_getD, h]
 
-private theorem frame_applications_append :
-    ∀ (p q : List Frame), Frame.applications (p ++ q) = Frame.applications p ++ Frame.applications q
-  | [], _ => rfl
-  | .application k :: rest, q => congrArg (k :: ·) (frame_applications_append rest q)
-  | .iteration _ _ :: rest, q => frame_applications_append rest q
-  | .attempt _ _ :: rest, q => frame_applications_append rest q
-  | .line _ :: rest, q => frame_applications_append rest q
-
 private theorem eventClass_rename_comp (f g : Role → Role) (c : EventClass V) :
     (c.rename g).rename f = c.rename (fun j => f (g j)) := by
   cases c with
@@ -718,7 +710,7 @@ private theorem project_matchesShape {hs : Headers V} (r : Role)
           simp only [project, ProtocolOp.project, Term.denote_op, Process.Each.bind_iff]
           let ρ := RoleMap.ofList peers distinct
           have hApp : Frame.applications (path ++ [.application key]) = Frame.applications path ++ [key] := by
-            rw [frame_applications_append]; rfl
+            rw [Frame.applications_append]; rfl
           have hCall := hCallee hdr callee (ρ.back r) (path ++ [.application key])
             (enterAll M ρ r (fitAllRV M fits (env.all args)))
           rw [hApp] at hCall
@@ -822,7 +814,7 @@ private theorem project_matchesShape {hs : Headers V} (r : Role)
           simp only [Semantics.loopStep]
           rw [Process.Each.bind_iff]
           have hApp : Frame.applications (path ++ [.iteration key i]) = Frame.applications path := by
-            rw [frame_applications_append]; simp [Frame.applications]
+            rw [Frame.applications_append]; simp [Frame.applications]
           have hb := project_matchesShape r fns roles hProt hCallee body (path ++ [.iteration key i])
             (env.extend inputs (.cons ((roleSem M r fns roles).index ps i) st.1))
           rwa [hApp] at hb
@@ -848,7 +840,7 @@ private theorem project_matchesShape {hs : Headers V} (r : Role)
   | _, _, .block key number body results rest, path, env => by
       simp only [project, Term.denote_block, Process.Each.bind_iff]
       have hApp : Frame.applications (path ++ [.iteration key number]) = Frame.applications path := by
-        rw [frame_applications_append]; simp [Frame.applications]
+        rw [Frame.applications_append]; simp [Frame.applications]
       have hb := project_matchesShape r fns roles hProt hCallee body (path ++ [.iteration key number]) env
       rw [hApp] at hb
       exact Process.Each.mono (fun _ _ h => h)
@@ -1080,7 +1072,7 @@ private theorem term_observe_matchesShape {hs : Headers V}
           simp only [Term.observe, observeOp]
           let ρ := RoleMap.ofList peers distinct
           have hApp : Frame.applications (path ++ [.application key]) = Frame.applications path ++ [key] := by
-            rw [frame_applications_append]; rfl
+            rw [Frame.applications_append]; rfl
           have hCall := hCallee hdr callee (path ++ [.application key])
             (unmapAll M ρ.to (fitAll M fits (env.all args)))
           rw [hApp] at hCall
@@ -1149,7 +1141,7 @@ private theorem term_observe_matchesShape {hs : Headers V}
                 have hBody := term_observe_matchesShape fns gTable hProt hCallee body
                   (path ++ [.iteration key i]) (env.extend inputs (.cons i st.1.1))
                 have hApp : Frame.applications (path ++ [.iteration key i]) = Frame.applications path := by
-                  rw [frame_applications_append]; simp [Frame.applications]
+                  rw [Frame.applications_append]; simp [Frame.applications]
                 rwa [hApp] at hBody))) _ 0 _)
         (fun out => protocol_matchesShape_map M _ _
           (protocol_matchesShape_mono M (fun e he => List.mem_append.mpr (.inr he))
@@ -1157,7 +1149,7 @@ private theorem term_observe_matchesShape {hs : Headers V}
   | _, _, .block key number body results rest, path, env => by
       simp only [Term.observe, shapeOf, Shape.events]
       have hApp : Frame.applications (path ++ [.iteration key number]) = Frame.applications path := by
-        rw [frame_applications_append]; simp [Frame.applications]
+        rw [Frame.applications_append]; simp [Frame.applications]
       have hBody := term_observe_matchesShape fns gTable hProt hCallee body
         (path ++ [.iteration key number]) env
       rw [hApp] at hBody
@@ -1226,7 +1218,6 @@ theorem protocolMeaning_matchesShape (p : Typed V) {hdr : ProtocolHeader V}
   defs_gTable_matchesShape M p.defs hdr callee path args
 
 end ShapeMatch
-
 
 end
 

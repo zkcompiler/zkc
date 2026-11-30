@@ -721,12 +721,6 @@ private theorem range_filter_getD_eq_singleton (peers : List Role) (distinct : p
             simp [List.getElem?_eq_getElem hkLt, hjk, hNotLt, hPNe]
   simpa [hj] using hSub peers.length (Nat.le_refl _)
 
-private theorem frame_applications_append_retry (p q : List Frame) :
-    Frame.applications (p ++ q) = Frame.applications p ++ Frame.applications q := by
-  induction p with
-  | nil => rfl
-  | cons f fs ih => cases f <;> simp [Frame.applications, ih]
-
 /-! ### 3c. Verifier obliviousness (`roleMeaning_notMarkAt_of_hasAttemptFor_false`) -/
 
 private theorem each_mapR_notMarkAt {B : Type} (ρ : Role → Role) (target : Site) :
@@ -842,7 +836,7 @@ mutual
             rw [Process.Each.map_iff]
             let ρ := RoleMap.ofList peers distinct
             have hApp : Frame.applications (path ++ [.application key]) = Frame.applications path ++ [key] := by
-              rw [frame_applications_append_retry]; rfl
+              rw [Frame.applications_append]; rfl
             have hInnerCond : ρ.back r ∉ List.range hdr.roles ∨
                 hdr.shape.hasAttemptFor (ρ.back r) target (Frame.applications (path ++ [.application key])) = false := by
               by_cases hMem : r ∈ peers
@@ -942,7 +936,7 @@ mutual
           · right; simp only [shapeOf, Shape.hasAttemptFor, Bool.or_eq_false_iff] at hHas; exact hHas.2
         have hBody := fun i env' =>
           project_notMarkAt r target fns roles hCallee body (path ++ [.iteration key i]) env' hW.2.1
-            (by rw [frame_applications_append_retry]; simpa [Frame.applications] using hCondBody)
+            (by rw [Frame.applications_append]; simpa [Frame.applications] using hCondBody)
         have hRest := fun ys => project_notMarkAt r target fns roles hCallee rest path (env.extend results ys) hW.2.2 hCondRest
         rw [project]
         dsimp only [project]
@@ -983,7 +977,7 @@ mutual
           · exact .inl hOut
           · right; simp only [shapeOf, Shape.hasAttemptFor, Bool.or_eq_false_iff] at hHas; exact hHas.2
         have hBody := project_notMarkAt r target fns roles hCallee body (path ++ [.iteration key number]) env hW.1
-          (by rw [frame_applications_append_retry]; simpa [Frame.applications] using hCondBody)
+          (by rw [Frame.applications_append]; simpa [Frame.applications] using hCondBody)
         have hRest := fun ys => project_notMarkAt r target fns roles hCallee rest path (env.extend results ys) hW.2 hCondRest
         rw [project, Term.denote_block, Process.Each.bind_iff]
         exact Process.Each.mono (fun _ _ h => h) (fun _ h => h)
@@ -1661,7 +1655,7 @@ mutual
               rw [Term.denote_op]
               let ρ := RoleMap.ofList peers distinct
               have hApp : Frame.applications (path ++ [.application key]) = Frame.applications path ++ [key] := by
-                rw [frame_applications_append_retry]; rfl
+                rw [Frame.applications_append]; rfl
               have hNotBefI : ph ≠ .before → target ∉ hdr.shape.attemptSites (Frame.applications path ++ [key]) :=
                 fun hne hm => hNotBef hne (List.mem_append_left _ hm)
               have hNotBefR : ph ≠ .before → target ∉ (shapeOf rest).attemptSites (Frame.applications path) :=
@@ -1996,7 +1990,7 @@ mutual
                 · exact retryWF_iterate M (ph := ph) (fun i st => by
                     simp only [Semantics.loopStep]
                     have hApp : Frame.applications (path ++ [.iteration key i]) = Frame.applications path := by
-                      rw [frame_applications_append_retry]; simp [Frame.applications]
+                      rw [Frame.applications_append]; simp [Frame.applications]
                     have hBW := (hBAll i (env.extend inputs (.cons (hide M r (LTy.index w) i) st.1))).2
                       (by rw [hApp]; exact hOnceB) (by rw [hApp]; exact hOwned.1)
                       (fun _ => by rw [hApp]; exact hNotInB) (by rw [hApp]; exact hAb.1)
@@ -2024,7 +2018,7 @@ mutual
                 · exact retryWF_iterate M (ph := ph) (fun i st => by
                     simp only [Semantics.loopStep]
                     have hApp : Frame.applications (path ++ [.iteration key i]) = Frame.applications path := by
-                      rw [frame_applications_append_retry]; simp [Frame.applications]
+                      rw [Frame.applications_append]; simp [Frame.applications]
                     have hBW := (hBAll i (env.extend inputs (.cons (hide M r (LTy.index w) i) st.1))).2
                       (by rw [hApp]; exact hOnceB) (by rw [hApp]; exact hOwned.1)
                       (fun _ => by rw [hApp]; exact hNotInB) (by rw [hApp]; exact hAb.1)
@@ -2057,7 +2051,7 @@ mutual
               ((hRAll _).2 hOnce.2 hOwned.2 hNotBefR hAb.2 hInCR hOutCR)
     | parts, _, _, .block key number body results rest, path, env, ph, hW => by
         have hApp : Frame.applications (path ++ [.iteration key number]) = Frame.applications path := by
-          rw [frame_applications_append_retry]; simp [Frame.applications]
+          rw [Frame.applications_append]; simp [Frame.applications]
         have hBAll := project_retryWF r target insideCoins fns hFns roles hCallee body
           (path ++ [.iteration key number]) env ph hW.1
         have hRAll := fun env' ph' =>

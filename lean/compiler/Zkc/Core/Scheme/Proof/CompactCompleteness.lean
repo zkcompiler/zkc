@@ -233,14 +233,6 @@ private theorem list_getD_of_lt {α : Type} :
   | _ :: _, 0, _, _ => rfl
   | _ :: xs, i + 1, d, h => list_getD_of_lt xs i d (Nat.lt_of_succ_lt_succ h)
 
-private theorem frame_applications_append' :
-    ∀ (xs ys : List Frame), Frame.applications (xs ++ ys) = Frame.applications xs ++ Frame.applications ys
-  | [], _ => rfl
-  | .application _ :: xs, ys => congrArg (_ :: ·) (frame_applications_append' xs ys)
-  | .iteration _ _ :: xs, ys => frame_applications_append' xs ys
-  | .attempt _ _ :: xs, ys => frame_applications_append' xs ys
-  | .line _ :: xs, ys => frame_applications_append' xs ys
-
 private theorem eventClass_rename_id' (c : EventClass V) : c.rename id = c := by
   cases c <;> simp [EventClass.rename]
 
@@ -465,7 +457,7 @@ private theorem term_observe_followsEvents {hs : Headers V}
           simp only [Term.observe, observeOp, shapeOf, ProtocolOp.shape, Shape.events]
           let ρ := RoleMap.ofList peers distinct
           have hApp : Frame.applications (path ++ [.application key]) = Frame.applications path ++ [key] := by
-            rw [frame_applications_append']; rfl
+            rw [Frame.applications_append]; rfl
           have hCall := hCallee hdr callee (path ++ [.application key])
             (unmapAll M ρ.to (fitAll M fits (env.all args))) hSL.1
           rw [hApp] at hCall
@@ -486,7 +478,7 @@ private theorem term_observe_followsEvents {hs : Headers V}
       simp only [shapeOf, Shape.isStraightLine, Bool.and_eq_true] at hSL
       simp only [Term.observe, shapeOf, Shape.events]
       have hApp : Frame.applications (path ++ [.iteration key number]) = Frame.applications path := by
-        rw [frame_applications_append']; simp [Frame.applications]
+        rw [Frame.applications_append]; simp [Frame.applications]
       have hBody := term_observe_followsEvents fns gTable hProt hCallee body
         (path ++ [.iteration key number]) env hSL.1
       rw [hApp] at hBody

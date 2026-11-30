@@ -19,6 +19,12 @@ namespace Zkc.Core
 /-- The process of a function. -/
 abbrev Local (A : Type) : Type := Process NoSig Stop A
 
+/-- The result of a computation with no effect, or its stop. -/
+def Local.result {A : Type} : Local A → Except Stop A
+  | .done a => .ok a
+  | .halt why => .error why
+  | .call op _ => nomatch op
+
 section
 variable {V : Vocabulary} (M : Model V)
 

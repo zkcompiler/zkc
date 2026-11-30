@@ -118,4 +118,20 @@ structure Declaration where
   application : List Nat := []
 deriving DecidableEq, Repr
 
+/-- The definitions of a module, including any law-specific bindings. -/
+def ModuleRef.definitions (m : ModuleRef) : List Key :=
+  m.members.map (·.2) ++ m.lawMembers.map (·.2.2)
+
+/-- The definitions that a declaration names: those of its suite, of its layout and of its
+commitments, those that recover values, and the one that derives the samples. -/
+def Declaration.definitions (declaration : Declaration) : List Key :=
+  (match declaration.construction with
+    | .interactive => []
+    | .derived suite _ => suite.definitions
+    | .authored => []) ++
+  (match declaration.layout with
+    | none => []
+    | some layout => layout.module.definitions ++ layout.recover.map (·.2)) ++
+  declaration.samples.toList ++ declaration.commits.flatMap (·.scheme.definitions)
+
 end Zkc.Core
