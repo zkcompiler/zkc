@@ -20,7 +20,7 @@ def SumRow.Arithmetic (M : Model V) [Lean.Grind.Field (rows.F M)] : Prop :=
     M.apply sr.key _ sr.typed (.cons xs .nil) = some (.cons xs.sum .nil)
 
 abbrev messageHeader (k : Key) (n : Nat) : FnHeader V :=
-  ⟨k,[table rows.scalarTy (n+1)],[rows.pair],false,none,⟨[],[]⟩⟩
+  ⟨k,[table rows.scalarTy (n+1)],[rows.pair],false,⟨[],[]⟩⟩
 
 local macro "vAt " n:term:max : term => `(⟨$n,rfl⟩)
 def sums (k : Key) (fns : List (FnHeader V)) :

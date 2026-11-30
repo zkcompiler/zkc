@@ -34,7 +34,7 @@ def stored1 : Definition V :=
 /-- The relation: it stops unless the witness (value 1) is set, and returns the statement
 (value 0). -/
 def stored0 : Definition V :=
-  .fn ⟨0⟩ [.bool, .bool] [.bool] true none ⟨[], []⟩
+  .fn ⟨0⟩ [.bool, .bool] [.bool] true ⟨[], []⟩
   (.mk [0, 1] [.guard ⟨0⟩ () 1 .reject] [0])
   []
 

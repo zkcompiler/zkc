@@ -15,7 +15,7 @@ example : (bound.insert evaluate signature).isOk = true := by decide +kernel
 example : (bound.insert evaluate ⟨[scalar], [scalar]⟩).isOk = false := by decide +kernel
 
 def checkWith (key : PrimitiveName) : Bool := Id.run do
-  let body : Zkc.Core.Definition bound.vocabulary := .fn ⟨1⟩ [gateMessage, scalar] [scalar] false none
+  let body : Zkc.Core.Definition bound.vocabulary := .fn ⟨1⟩ [gateMessage, scalar] [scalar] false
     ⟨[], []⟩ (.mk [0,1] [.op ⟨1⟩ [2] (.row (.inr key)) [0,1]] [2])
   let package : SourcePackage := ⟨bound, ⟨[body]⟩, ⟨[],[],[],[],[]⟩⟩
   return package.check.isOk

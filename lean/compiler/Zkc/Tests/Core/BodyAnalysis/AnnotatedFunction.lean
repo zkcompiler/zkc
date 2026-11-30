@@ -40,7 +40,7 @@ private theorem association_valid (M : Model field) {hs : List (FnHeader field)}
         change some (!decide (x + y + z < x + (y + z))) = some true
         simp [Nat.add_assoc]
 
-private def header : FnHeader field := ⟨⟨9⟩,[.nat,.nat,.nat],[.nat],false,none,Summary.empty⟩
+private def header : FnHeader field := ⟨⟨9⟩,[.nat,.nat,.nat],[.nat],false,Summary.empty⟩
 
 private def source : Region (LocalRaw field) Unit :=
   .mk [0,1,2] [.op ⟨1⟩ [3] plus [0,1], .op ⟨2⟩ [4] plus [3,2],
@@ -91,7 +91,7 @@ private def annotated : TypedFn field [] header :=
   (typeFn [] header source notes).toOption.get (by decide +kernel)
 
 private def written : NamedProgram field :=
-  ⟨[.fn header.key header.ins header.outs header.canStop header.kernel header.summary source notes]⟩
+  ⟨[.fn header.key header.ins header.outs header.canStop header.summary source notes]⟩
 
 private def elaborated : Typed field :=
   (elaborateFunctions written).toOption.get (by decide +kernel)
@@ -113,7 +113,7 @@ private def loopSite : AnnotationSite := .instruction .root ⟨1⟩
 private def literalBool (b : Bool) : Expr (LocalRaw field) := .apply (.literal .bool [b.toNat]) .nil 0
 
 private def loopWith (annotations : Annotations (LocalRaw field)) : Definition field :=
-  .fn ⟨12⟩ [] [] false none Summary.empty (.mk [] [
+  .fn ⟨12⟩ [] [] false Summary.empty (.mk [] [
     .loop ⟨1⟩ () (.fixed 2) [] [] (.mk [0] [] [])] []) annotations
 
 private def namedVerdict (definition : Definition field) : Except (List (AdmissionRefusal field)) Unit :=

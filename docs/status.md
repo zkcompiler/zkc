@@ -134,6 +134,8 @@ stores the row name of each function member. Calls use the member's interface fo
 static arguments and operands. A concrete call checks the selected row against that signature.
 In a generic definition the opaque pass uses the interface alone.
 
+A kernel (`#[kernel("…")]`) is checked by the rule FN5 and kept by the frontend in the lowered declaration of its definition. It is no field of a Core definition and no byte of a scheme's identity. No artifact lists kernels yet, and nothing runs one: every executor runs the body.
+
 The Core library (`Zkc.Core`) now implements canonical wire formats (`canonicalFormat`),
 canonical scheme identity (`deployedIdentity`), distribution-aware non-interactive and ideal
 random-oracle deployment (`deploy`, `deployIdeal`), DAG-preserving multi-procedure handler

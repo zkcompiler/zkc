@@ -30,9 +30,6 @@ structure FnHeader (V : Vocabulary) where
   outs : List V.Ty
   /-- Whether the function can stop with a reason. -/
   canStop : Bool
-  /-- The native kernel that may stand for the body, under the assumption that it computes
-  the body. The function always has its body. -/
-  kernel : Option Key
   /-- What a call must establish of the inputs, and what it may then take of the inputs followed
   by the results. Both kinds of clause use the same positions. -/
   summary : HeaderSummary V

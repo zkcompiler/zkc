@@ -299,17 +299,17 @@ private def wRetrySchnorrTerm {hs : Headers deployVocab} :
       (Ctx.positional [⟨dScalar, [0]⟩, ⟨dPoint, [0, 1]⟩]) [] :=
   .attempt ⟨409⟩ [0] ⟨0, rfl⟩ (.cons 2 .nil) wRetryBody .nil (.ret .nil)
 
-private abbrev wHdrStart : FnHeader deployVocab := ⟨⟨100⟩, [dBytes], [.nat], false, none, Summary.empty⟩
-private abbrev wHdrAbsorb : FnHeader deployVocab := ⟨⟨101⟩, [.nat, dBytes, dBytes], [.nat], false, none, Summary.empty⟩
-private abbrev wHdrEncScalar : FnHeader deployVocab := ⟨⟨102⟩, [dScalar], [dBytes], false, none, Summary.empty⟩
-private abbrev wHdrEncPoint : FnHeader deployVocab := ⟨⟨103⟩, [dPoint], [dBytes], false, none, Summary.empty⟩
-private abbrev wHdrDerive : FnHeader deployVocab := ⟨⟨104⟩, [.nat, dBytes], [dScalar, .nat], false, none, Summary.empty⟩
-private abbrev wHdrReadScalar : FnHeader deployVocab := ⟨⟨105⟩, [dBytes, .nat], [dScalar, .nat], true, none, Summary.empty⟩
-private abbrev wHdrReadPoint : FnHeader deployVocab := ⟨⟨106⟩, [dBytes, .nat], [dPoint, .nat], true, none, Summary.empty⟩
-private abbrev wHdrEqScalar : FnHeader deployVocab := ⟨⟨107⟩, [dScalar, dScalar], [.bool], false, none, Summary.empty⟩
-private abbrev wHdrRecover : FnHeader deployVocab := ⟨⟨108⟩, [dPoint, dScalar, dScalar], [dPoint], false, none, Summary.empty⟩
+private abbrev wHdrStart : FnHeader deployVocab := ⟨⟨100⟩, [dBytes], [.nat], false, Summary.empty⟩
+private abbrev wHdrAbsorb : FnHeader deployVocab := ⟨⟨101⟩, [.nat, dBytes, dBytes], [.nat], false, Summary.empty⟩
+private abbrev wHdrEncScalar : FnHeader deployVocab := ⟨⟨102⟩, [dScalar], [dBytes], false, Summary.empty⟩
+private abbrev wHdrEncPoint : FnHeader deployVocab := ⟨⟨103⟩, [dPoint], [dBytes], false, Summary.empty⟩
+private abbrev wHdrDerive : FnHeader deployVocab := ⟨⟨104⟩, [.nat, dBytes], [dScalar, .nat], false, Summary.empty⟩
+private abbrev wHdrReadScalar : FnHeader deployVocab := ⟨⟨105⟩, [dBytes, .nat], [dScalar, .nat], true, Summary.empty⟩
+private abbrev wHdrReadPoint : FnHeader deployVocab := ⟨⟨106⟩, [dBytes, .nat], [dPoint, .nat], true, Summary.empty⟩
+private abbrev wHdrEqScalar : FnHeader deployVocab := ⟨⟨107⟩, [dScalar, dScalar], [.bool], false, Summary.empty⟩
+private abbrev wHdrRecover : FnHeader deployVocab := ⟨⟨108⟩, [dPoint, dScalar, dScalar], [dPoint], false, Summary.empty⟩
 private abbrev wHdrSamples : FnHeader deployVocab :=
-  ⟨⟨109⟩, [dScalar, dPoint, dBytes, dBytes, .nat, .nat], [dScalar], false, none, Summary.empty⟩
+  ⟨⟨109⟩, [dScalar, dPoint, dBytes, dBytes, .nat, .nat], [dScalar], false, Summary.empty⟩
 
 private abbrev wFnHeaders : List (FnHeader deployVocab) :=
   [wHdrSamples, wHdrEqScalar, wHdrReadPoint, wHdrReadScalar, wHdrDerive,

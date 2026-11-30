@@ -51,8 +51,8 @@ follows the analysis of the first with no place that differs (`TypedFn.follows`)
 one of them does not elaborate. -/
 def decided (fns : List (FnHeader field)) (ins outs : List field.Ty) (stops : Bool)
     (body body' : Region (LocalRaw field) Unit) : Option Bool :=
-  match typeFn fns ⟨⟨1⟩, ins, outs, stops, none, Summary.empty⟩ body,
-      typeFn fns ⟨⟨1⟩, ins, outs, stops, none, Summary.empty⟩ body' with
+  match typeFn fns ⟨⟨1⟩, ins, outs, stops, Summary.empty⟩ body,
+      typeFn fns ⟨⟨1⟩, ins, outs, stops, Summary.empty⟩ body' with
   | .ok source, .ok target =>
       some (match source.follows target with
         | .ok _ => true
@@ -64,8 +64,8 @@ analysis of the first with no place that differs and no refusal (`TypedFn.follow
 when one of them does not elaborate. -/
 def safelyFollows (fns : List (FnHeader field)) (ins outs : List field.Ty) (stops : Bool)
     (body body' : Region (LocalRaw field) Unit) : Option Bool :=
-  match typeFn fns ⟨⟨1⟩, ins, outs, stops, none, Summary.empty⟩ body,
-      typeFn fns ⟨⟨1⟩, ins, outs, stops, none, Summary.empty⟩ body' with
+  match typeFn fns ⟨⟨1⟩, ins, outs, stops, Summary.empty⟩ body,
+      typeFn fns ⟨⟨1⟩, ins, outs, stops, Summary.empty⟩ body' with
   | .ok source, .ok target =>
       some (match source.follows target with
         | .ok _ => true
@@ -73,7 +73,7 @@ def safelyFollows (fns : List (FnHeader field)) (ins outs : List field.Ty) (stop
   | _, _ => none
 
 /-- A callee with the key 9 from a natural to a natural, which can stop or cannot. -/
-def callee (canStop : Bool) : FnHeader field := ⟨⟨9⟩, [.nat], [.nat], canStop, none, Summary.empty⟩
+def callee (canStop : Bool) : FnHeader field := ⟨⟨9⟩, [.nat], [.nat], canStop, Summary.empty⟩
 
 /-- Two naturals and two truth values. -/
 abbrev guarded : List field.Ty := [.nat, .nat, .bool, .bool]
@@ -478,7 +478,7 @@ example : decided [callee true] [.nat, .nat] [.nat] true
   decide +kernel
 
 /-- A second callee, with the key 8, from a natural to a natural, which can stop too. -/
-def otherCallee : FnHeader field := ⟨⟨8⟩, [.nat], [.nat], true, none, Summary.empty⟩
+def otherCallee : FnHeader field := ⟨⟨8⟩, [.nat], [.nat], true, Summary.empty⟩
 
 /-- Only the callee of a call of a function that can stop differs, between two callees of one
 header but their keys: refused by the comparison of the effects' written operations. -/
@@ -510,7 +510,7 @@ example : safelyFollows [] guarded [.nat, .nat] true aroundGuards afterGuards = 
   decide +kernel
 
 /-- The header of the two bodies: the key 1, no callee, and it can stop. -/
-def guardedHeader : FnHeader field := ⟨⟨1⟩, guarded, [.nat, .nat], true, none, Summary.empty⟩
+def guardedHeader : FnHeader field := ⟨⟨1⟩, guarded, [.nat, .nat], true, Summary.empty⟩
 
 /-- A stored function typed against no callee; nothing when it does not elaborate. -/
 def typed (hdr : FnHeader field) (body : Region (LocalRaw field) Unit) :
@@ -546,7 +546,7 @@ example : safelyFollows [] [.nat, .nat] [.nat] false sum commutedSum = some true
   decide +kernel
 
 /-- The header of the sum: the key 1, no callee, and it cannot stop. -/
-def sumHeader : FnHeader field := ⟨⟨1⟩, [.nat, .nat], [.nat], false, none, Summary.empty⟩
+def sumHeader : FnHeader field := ⟨⟨1⟩, [.nat, .nat], [.nat], false, Summary.empty⟩
 
 /-- `x + y`, as a typed function. -/
 def sumFn := (typed sumHeader sum).get (by decide +kernel)

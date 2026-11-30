@@ -9,7 +9,7 @@ open Zkc.Core
 variable {V : Vocabulary} (t : V.Ty) (free : Ty.isLinear V t = false)
 
 abbrev table (t : V.Ty) (n : Nat) : V.Ty := .seq t (some (2^n))
-abbrev header (k : Key) (n : Nat) : FnHeader V := ⟨k,[table t (n+1)],[table t n],false,none,⟨[],[]⟩⟩
+abbrev header (k : Key) (n : Nat) : FnHeader V := ⟨k,[table t (n+1)],[table t n],false,⟨[],[]⟩⟩
 local macro "varAt " n:term:max : term => `(⟨$n, rfl⟩)
 
 def lowBody (k : Key) (n : Nat) (fns : List (FnHeader V)) :

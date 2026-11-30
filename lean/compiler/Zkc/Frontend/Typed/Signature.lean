@@ -40,7 +40,6 @@ structure FunctionSignature where
   row : Option RowRef := none
   /-- Bound to the formal library. -/
   external : Option String := none
-  kernel : Option String := none
   deriving Inhabited
 
 structure Port where

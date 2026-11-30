@@ -142,7 +142,7 @@ open Zkc.Core Zkc.Subject Zkc.Vocabulary.Project
 private abbrev standardBindings : Bindings := ⟨[], by decide⟩
 
 private def identityFunction : Definition standardBindings.vocabulary :=
-  .fn ⟨0⟩ [.bool] [.bool] false none ⟨[], []⟩ (.mk [0] [] [0]) []
+  .fn ⟨0⟩ [.bool] [.bool] false ⟨[], []⟩ (.mk [0] [] [0]) []
 
 private def caller : Definition standardBindings.vocabulary :=
   .protocol ⟨1⟩ 2 [⟨.bool, [0, 1]⟩] [] (.mk [0] [
@@ -181,7 +181,7 @@ example : Coverage.missing (b := standardBindings) ⟨[]⟩ ⟨sparseNumber⟩ �
 
 set_option maxRecDepth 8192 in
 example : Coverage.missing (b := standardBindings)
-    ⟨[.fn ⟨sparseNumber⟩ [.bool] [.bool] false none ⟨[], []⟩ (.mk [0] [] [0]) []]⟩
+    ⟨[.fn ⟨sparseNumber⟩ [.bool] [.bool] false ⟨[], []⟩ (.mk [0] [] [0]) []]⟩
     ⟨sparseNumber⟩ ⟨sparseNumber⟩ = none := rfl
 
 /-- A larger outstanding key also wins across page boundaries. -/

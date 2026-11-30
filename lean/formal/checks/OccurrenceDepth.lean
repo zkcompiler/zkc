@@ -10,7 +10,7 @@ set_option maxHeartbeats 2000000
 
 def claims : Claims Nat := ⟨fun _ => Unit, fun d _ => d, fun _ _ _ => ()⟩
 def constant (key n : Nat) (two : Bool) : Definition Standard :=
-  .fn ⟨key⟩ (if two then [.nat,.nat] else [.nat]) [.nat] false none Summary.empty
+  .fn ⟨key⟩ (if two then [.nat,.nat] else [.nat]) [.nat] false Summary.empty
     (.mk (if two then [0,1] else [0]) [.op ⟨1⟩ [2] (.literal .nat [n]) []] [2])
 def stored : NamedProgram Standard := ⟨[constant 5 3 false, constant 6 0 true, constant 7 1 true]⟩
 noncomputable section

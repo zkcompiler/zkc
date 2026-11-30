@@ -29,7 +29,7 @@ abbrev fields : Tys V.TypeKey := .cons rows.scalarTy (.cons rows.scalarTy .nil)
 abbrev pair : V.Ty := .tuple rows.fields
 abbrev signature : RowSignature V.TypeKey V.RowKey := ⟨[rows.scalarTy, rows.scalarTy], [rows.scalarTy], .pure⟩
 abbrev scalarHeader (k : Key) (inputs : List V.Ty) : FnHeader V :=
-  ⟨k, inputs, [rows.scalarTy], false, none, ⟨[],[]⟩⟩
+  ⟨k, inputs, [rows.scalarTy], false, ⟨[],[]⟩⟩
 
 theorem freelyProjected : Tys.anyLinear V rows.fields = false := by
   simp [Tys.anyLinear, Ty.isLinear, rows.free]

@@ -11,7 +11,7 @@ open Zkc.Core Zkc.Vocabulary.Project
 
 /-- Definition keys used by the body, including calls inside nested regions. -/
 @[inline] def callees {V : Core.Vocabulary} : Definition V → List Key
-  | .fn _ _ _ _ _ _ body _ => body.operations.filterMap fun
+  | .fn _ _ _ _ _ body _ => body.operations.filterMap fun
       | .call k => some k
       | _ => none
   | .protocol _ _ _ _ body => body.operations.filterMap fun
@@ -178,7 +178,7 @@ def sampledType : Zkc.Vocabulary.Ty → LinkedType → Bool
   | .row _ | .call _ => none
 
 @[inline] def definitionSort {b : Bindings} : Definition b.vocabulary → Option Nominal
-  | .fn _ ins outs _ _ _ body _ =>
+  | .fn _ ins outs _ _ body _ =>
     (ins ++ outs).findSome? missingSort <|> body.operations.findSome? (localSort (b := b))
   | .protocol _ _ ins outs body =>
     (ins ++ outs).findSome? (fun port => missingSort port.ty) <|> body.operations.findSome? fun

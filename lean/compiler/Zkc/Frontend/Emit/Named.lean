@@ -666,7 +666,7 @@ def functionDefinition (context : Context b) (key : Core.Key) (result : ClosedTy
   let emitted ← emitFunction context body
   let inputs ← body.parameters.toList.mapM fun p => toTy p.type
   let output ← toTy result
-  return (.fn key inputs [output] (body.canStop context.callees.stops) none ⟨[], []⟩ emitted.region,
+  return (.fn key inputs [output] (body.canStop context.callees.stops) ⟨[], []⟩ emitted.region,
     emitted.sourceNodes)
 
 end Zkc.Frontend.Emit.Named

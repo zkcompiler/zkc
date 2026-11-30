@@ -351,12 +351,11 @@ def encodeHeaderSummary {V : Vocabulary} (enc : VocabEncoder V) (s : HeaderSumma
 
 /-- Canonical byte encoding of an erased `Definition` (including function summaries and notes). -/
 def encodeDefinition {V : Vocabulary} (enc : VocabEncoder V) : Definition V → List Nat
-  | .fn key ins outs canStop kernel summary body notes =>
+  | .fn key ins outs canStop summary body notes =>
       0 :: encodeKey key ++
         encodeList (encodeTy enc) ins ++
         encodeList (encodeTy enc) outs ++
         encodeBool canStop ++
-        encodeOption encodeKey kernel ++
         encodeHeaderSummary enc summary ++
         encodeRegion (encodeLocalRaw enc) (fun _ => []) body ++
         encodeAnnotations (encodeLocalRaw enc) notes
@@ -926,15 +925,14 @@ theorem encodeHeaderSummary_bytes {V : Vocabulary} (enc : VocabEncoder V) (s : H
 
 theorem encodeDefinition_bytes {V : Vocabulary} (enc : VocabEncoder V) :
     ∀ (d : Definition V) b, b ∈ encodeDefinition enc d → b < 256
-  | .fn key ins outs canStop kernel summary body notes, b, h => by
+  | .fn key ins outs canStop summary body notes, b, h => by
       simp only [encodeDefinition, List.mem_cons, List.mem_append, or_assoc] at h
-      rcases h with rfl | h | h | h | h | h | h | h | h
+      rcases h with rfl | h | h | h | h | h | h | h
       · omega
       · exact encodeKey_bytes key b h
       · exact encodeList_bytes (encodeTy enc) (encodeTy_bytes enc) ins b h
       · exact encodeList_bytes (encodeTy enc) (encodeTy_bytes enc) outs b h
       · exact encodeBool_bytes canStop b h
-      · exact encodeOption_bytes encodeKey encodeKey_bytes kernel b h
       · exact encodeHeaderSummary_bytes enc summary b h
       · exact encodeRegion_bytes _ _ (encodeLocalRaw_bytes enc)
           (fun _ _ h => absurd h (List.not_mem_nil)) body b h
@@ -1677,14 +1675,13 @@ theorem encodeDefinition_prefixFree {V : Vocabulary} (enc : VocabEncoder V) (hEn
     obtain ⟨hi, h2⟩ := encodeList_prefixFree (encodeTy_prefixFree enc hEnc) _ _ _ _ h1
     obtain ⟨ho, h3⟩ := encodeList_prefixFree (encodeTy_prefixFree enc hEnc) _ _ _ _ h2
     obtain ⟨hs, h4⟩ := encodeBool_prefixFree _ _ _ _ h3
-    obtain ⟨hker, h5⟩ := encodeOption_prefixFree encodeKey_prefixFree _ _ _ _ h4
-    obtain ⟨hsum, h6⟩ := encodeHeaderSummary_prefixFree enc hEnc _ _ _ _ h5
+    obtain ⟨hsum, h6⟩ := encodeHeaderSummary_prefixFree enc hEnc _ _ _ _ h4
     have hUnit : PrefixFree (fun _ : Unit => ([] : List Nat)) := fun u₁ u₂ s₁ s₂ hs' => by
       cases u₁; cases u₂; exact ⟨rfl, hs'⟩
     obtain ⟨hb, h7⟩ := encodeRegion_prefixFree (encodeLocalRaw enc) (fun _ => [])
       (encodeLocalRaw_prefixFree enc hEnc) hUnit _ _ _ _ h6
     obtain ⟨hn, hr⟩ := encodeAnnotations_prefixFree (encodeLocalRaw_prefixFree enc hEnc) _ _ r₁ r₂ h7
-    exact ⟨by rw [hk, hi, ho, hs, hker, hsum, hb, hn], hr⟩
+    exact ⟨by rw [hk, hi, ho, hs, hsum, hb, hn], hr⟩
   · cases (List.cons.inj h).1
   · cases (List.cons.inj h).1
   · obtain ⟨hk, h1⟩ := encodeKey_prefixFree _ _ _ _ (List.cons.inj h).2

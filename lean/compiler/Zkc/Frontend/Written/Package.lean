@@ -183,8 +183,8 @@ def annotations (notes : BodyAnalysis.Annotations (LocalRaw b.vocabulary)) : Str
 
 /-- A definition by names, from what the frontend gave to admission. -/
 def storedDefinition : Definition b.vocabulary → String
-  | .fn k ins outs stop kernel summary body notes =>
-      s!".fn {key k} {tyList ins} {tyList outs} {stop} {option key kernel} {headerSummary summary}\n  " ++
+  | .fn k ins outs stop summary body notes =>
+      s!".fn {key k} {tyList ins} {tyList outs} {stop} {headerSummary summary}\n  " ++
         s!"{storedRegion localRaw (fun _ => "()") body}\n  {annotations notes}"
   | .protocol k roles ins outs body =>
       s!".protocol {key k} {roles} {located ins} {located outs}\n  " ++

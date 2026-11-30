@@ -43,7 +43,7 @@ private def expectRow (session : Driver.Session) (root : String) (row : Zkc.Voca
     | failure s!"{root}: {session.renderDiagnostics}"
   let some p := roots.find? root | failure s!"missing {root}"
   expectTrue (p.bindings.rows.isEmpty && p.named.definitions.any fun
-    | .fn _ _ _ _ _ _ body _ => body.operations.any fun
+    | .fn _ _ _ _ _ body _ => body.operations.any fun
       | .row (.inl found) => found == row
       | _ => false
     | _ => false) s!"{root}: missing standard row or unexpected project binding"
@@ -191,7 +191,7 @@ def evaluate(x: bool) -> (bool, bool, bool): apply<Ops>(x)
       | failure s!"disjoint interfaces {header}: {session.renderDiagnostics}"
     let some p := roots.find? "evaluate" | failure "missing evaluate"
     let rows := p.named.definitions.flatMap fun
-      | .fn _ _ _ _ _ _ body _ => body.operations.filterMap fun
+      | .fn _ _ _ _ _ body _ => body.operations.filterMap fun
         | .row (.inr key) => some key.name
         | _ => none
       | _ => []

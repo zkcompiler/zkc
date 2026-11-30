@@ -78,10 +78,10 @@ def everyOperation : List (Instruction (LocalRaw V) Unit) :=
   (ownedNames.zipIdx.map fun (name, i) => .op ⟨100 + i⟩ [100 + i] (.owned name [] []) []) ++
   (standardRows.zipIdx.map fun (row, i) => .op ⟨200 + i⟩ [200 + i] (.row (.inl row)) [])
 
-/-- A function with a kernel, a summary of every kind of clause, every kind of annotation at
+/-- A function with a summary of every kind of clause, every kind of annotation at
 every kind of site, and a body with every instruction and every operation of a function. -/
 def function : Definition V :=
-  .fn ⟨40⟩ everyType [.nat, project] true (some ⟨41⟩)
+  .fn ⟨40⟩ everyType [.nat, project] true
     ⟨[.positional (.le (.arg 0) (.arg 1)), .positional (.lt (.arg 1) (.arg 0)),
         .positional (.atLeast (.arg 0) 1), .positional (.below (.arg 0) 9),
         .positional (.exactly (.arg 1) 4), .positional (.difference (.arg 1) (.arg 0) 2),

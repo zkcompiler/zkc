@@ -85,7 +85,7 @@ def readBody (ds : Defs V hs) (unique : (hs.fns.map (·.key)).Nodup) : (n i : Na
     else none
   | _+1, _, _, _, _, _ => none
 
-abbrev header (t : V.Ty) (key : Key) (n : Nat) (width : Nat := n) : FnHeader V := ⟨key,[table t n,point t width],[t],false,none,⟨[],[]⟩⟩
+abbrev header (t : V.Ty) (key : Key) (n : Nat) (width : Nat := n) : FnHeader V := ⟨key,[table t n,point t width],[t],false,⟨[],[]⟩⟩
 
 def Law (key : Key) (n width : Nat) (run : FunctionMeaning (header t key n width)) : Prop :=
   ∀ (M : Model V) [Lean.Grind.Field (M.Val t)], (∀ d, d < n → TableRestriction.Arithmetic (rows d) M) →

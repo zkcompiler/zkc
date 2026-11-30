@@ -7,7 +7,7 @@ namespace ZkcFormal.Interactive.Sumcheck.SingletonTable
 open Zkc.Core
 variable {V : Vocabulary} (t : V.Ty) (free : Ty.isLinear V t = false)
 
-abbrev header (k : Key) : FnHeader V := ⟨k,[.seq t (some 1),.seq t (some 0)],[t],false,none,⟨[],[]⟩⟩
+abbrev header (k : Key) : FnHeader V := ⟨k,[.seq t (some 1),.seq t (some 0)],[t],false,⟨[],[]⟩⟩
 
 def body (k : Key) (earlier : List (FnHeader V)) :
     Fn V earlier (header t k) (.cons 0 (.cons 1 .nil)) :=

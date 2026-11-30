@@ -62,7 +62,7 @@ section
 
 /-- A finite operand's static bound and the returned natural's bound at a located call. -/
 private def boundedHeader (V : Vocabulary) : FnHeader V :=
-  ⟨⟨11⟩, [.fin 4], [.nat], false, none, ⟨[.bounded (.arg 0)], [.bounded (.arg 1)]⟩⟩
+  ⟨⟨11⟩, [.fin 4], [.nat], false, ⟨[.bounded (.arg 0)], [.bounded (.arg 1)]⟩⟩
 
 example :
     ((FunctionContracts.check [boundedHeader V]).toOption.map fun checked =>

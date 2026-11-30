@@ -8,14 +8,14 @@ open FactsTests
 These cases cover bounded requirements, header type errors and numbered differences. -/
 
 private def header (ins outs : List field.Ty) (pre post : List (Requirement Empty)) : FnHeader field :=
-  ⟨⟨2⟩,ins,outs,false,none,⟨pre,post⟩⟩
+  ⟨⟨2⟩,ins,outs,false,⟨pre,post⟩⟩
 
 example : verdict [] (header [.nat] [.nat] [] [.bounded (.arg 1)]) (.mk [0] [] [0]) =
     some (.inl [⟨.guarantee, ⟨⟨2⟩, [], none, none⟩, .unestablished (.bounded (.arg 1)) [anyNat]⟩]) := by decide +kernel
 example : verdict [] (header [] [.nat] [] [.bounded (.arg 0)])
     (.mk [] [.op ⟨1⟩ [10] (natural 0) []] [10]) = accepted := by decide +kernel
 
-private def boundedCallee : FnHeader field := ⟨⟨1⟩,[.nat],[.nat],false,none,⟨[.bounded (.arg 0)],[]⟩⟩
+private def boundedCallee : FnHeader field := ⟨⟨1⟩,[.nat],[.nat],false,⟨[.bounded (.arg 0)],[]⟩⟩
 example : verdict [boundedCallee] (header [.nat] [.nat] [] [])
     (.mk [0] [.op ⟨1⟩ [10] (.call ⟨1⟩) [0]] [10]) =
     some (.inl [SummariesTests.unjustifiedAt 2 1 (.call ⟨1⟩) (.bounded (.arg 0)) [anyNat]]) := by decide +kernel
