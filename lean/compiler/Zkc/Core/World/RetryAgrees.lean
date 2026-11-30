@@ -6,15 +6,17 @@ public import Zkc.Core.World.Stack
 @[expose] public section
 
 /-!
-The retry as a function and the retry inside a handler's run are one.
+The retry as a function and the retry inside the run of the handler that asks everything below
+are one.
 
 The deployment stage retries an attempt inside the run of a handler (`Handler.run` with
 `retryOf`). `Program.retry_eq_handler`: for the handler that asks everything below, that run is
 the retry as a function of `World/Retry.lean`, for every process. So the two definitions of a
 retry cannot differ in what they do to a role's process: which coins go under an attempt's
 frame, where a body ends, which stop is retried, and the stop when the attempts run out. It
-says nothing of a handler with a state of its own, whose `again` decides what a line keeps from
-a failed attempt; a line on channels that must keep something is placed below the retry.
+says nothing of a handler with a state of its own. The layers of the deployment stage have
+one, and their `again` computes the state of the next attempt; no theorem relates their retry
+to the retry as a function.
 -/
 
 namespace Zkc.Core

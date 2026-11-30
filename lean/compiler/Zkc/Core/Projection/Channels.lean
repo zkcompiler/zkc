@@ -26,6 +26,11 @@ the protocol as written does, a process under it is the resolved process under t
 (`Marked.plain_run`), which gives the statement on `Proj` (`MProj.underEvents`). What is given
 at each event of a process with marks is given at each event of it resolved as written
 (`Marked.plain_each`).
+
+The law is a law for one role, and asks nothing of a role that a stop does not name. So a line
+of the protocol that stops naming no role meets it for every role. `Channel.Blames roles G`:
+every stop of the line's clauses names a role of `roles`. It is kept under a run and under
+composition, and a statement about a deployment asks it of each line of the protocol.
 -/
 
 namespace Zkc.Core

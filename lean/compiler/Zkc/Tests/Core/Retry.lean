@@ -11,7 +11,9 @@ The retry: a process whose attempt aborts below the number 2 (`aborting`). Alone
 source that answers every natural by `0`, the attempts at the numbers 0 and 1 stop inside the
 body with `abort` and the attempt at 2 returns, so by `Program.retry_returns` the retry of three
 attempts returns (`aborting_retried`); the attempt begins once, so the attempt at a number is
-the process at the constant numbering (`aborting_at_numbering`). Beside the retry inside the
+the process at the constant numbering (`aborting_at_numbering`). From the protocol of that
+process at the numbering 2, run against the source, to the owner's retry
+(`aborting_from_protocol`). Beside the retry inside the
 handler's run of the deployment stage, the retry as a function does the same effects at the
 same occurrences and ends with the same stop: on this process at three bounds, on the process
 of `AttemptMarks.lean` that begins the attempt twice, on one that aborts after the end of its
@@ -19,7 +21,11 @@ body, which neither retries, and on one that begins the attempt inside its body
 (`aborting_as_handler`, `twice_as_handler`, `abortsAfter_as_handler`,
 `beginsInside_as_handler`). Two retries, the inner attempt's applied first, put the outer
 attempt's frame in front, as two numberings composed with the inner one above do
-(`nested_retries`). The general statement that the two retries are one is applied
+(`nested_retries`); with an inner attempt that aborts once the same holds at the attempts that
+returned, and in the other order the outer retry takes the abort and its attempts run out
+(`inner_retry_first`, `outer_retry_first`); the two numberings composed are one under the other
+(`numberings_composed`). An end of another attempt does not close a numbered body
+(`outer_alone`). The general statement that the two retries are one is applied
 (`aborting_eq_handler`). A line above the retry starts each attempt as it was at the attempt,
 and a line below it keeps what the failed attempts did (`kept_below_restored_above`).
 

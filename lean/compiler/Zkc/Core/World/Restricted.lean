@@ -16,7 +16,10 @@ returns restricts, for every role, to such a run of the role's projection: its i
 part of the run's flows, in order (`Proj.restricted`). Nothing here names a channel or a scheme.
 It is not a run of the role alone (`Alone`), where nothing gives a message: a line that carries
 the messages (a layout) is what turns the one into the other, and no such line is on channels
-yet.
+yet. Where the role gets no message the two are one (`Served.alone`). Such a run is a returning
+path of the role's process whose steps are answered by the source, a beginning by `0`, and
+whose gives and gets are its items (`Served.iff_path`), so what is proved of a path, a path
+under a channel among it, is proved of it.
 
 An item keeps the occurrence of its flow and to whom a value was given, so that a line below
 can tell a message from a value that the role gave to nobody, and can treat a message by its

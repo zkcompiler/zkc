@@ -19,7 +19,9 @@ A numbering of the attempts of an owner at a site is a pair of channels
 marks and from a role's process to a role's process. The beginning of a numbered attempt is
 answered by its number, and its end by nothing; up to the end the owner's private coins are
 under the frame of that number; every other effect goes below as it is, the marks of every
-other attempt among them. The pair meets the law of `Projection/Channels.lean` for the owner,
+other attempt among them. Each clause is chosen by the effect alone, and where an owned effect
+is asked is one function (`Numbering.occurrence`), by the rule that the retry inside a
+handler's run places it by too (`GivenKind.occurrenceUnder`). The pair meets the law of `Projection/Channels.lean` for the owner,
 and with the channel that asks everything below for every other role, which holds nothing of
 the numbers (`Numbering.projects`, `Numbering.projects_other`). So numberings of two sites
 compose as any two pairs do, and a numbering composes with a deployment's lines.
@@ -27,7 +29,10 @@ compose as any two pairs do, and a numbering composes with a deployment's lines.
 `Marked.atAttempts site owner ν` and `Program.atAttempts site ν` are the protocol and a role's process
 at one numbering, every other mark of the protocol resolved as the protocol as written does. For
 a typed program the owner's process is a projection of the protocol at the numbering, and every
-other role's program is a projection of it as it is (`projectionAt`, `projectionAtOther`).
+other role's program is a projection of it as it is (`projectionAt`, `projectionAtOther`). How
+the protocol at a numbering steps is one lemma for each kind of effect
+(`Marked.atAttemptsFrom_begin` and the lemmas beside it). A numbering never stops, so it is a
+line that blames a role (`Numbering.blames`).
 
 Only the owner's private coins take the frame of the number, as the retry that exists marks
 them: a message, a coin that another role hears and a request keep their occurrences at every

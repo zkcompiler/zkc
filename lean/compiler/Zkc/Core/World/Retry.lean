@@ -33,12 +33,25 @@ not proved: the first theorem then speaks of the first beginning, with the rest 
 The theorem is about a role alone, to which nothing gives a message: a process that gets one
 waits and does not return.
 
-A deployment applies the retry to a role's process under some of its lines. A line above the
-retry starts each attempt in the state that it had at the attempt, since the attempt's body
-holds it; a line below the retry sees every attempt, each coin under its frame, and keeps what
-the failed attempts did. So a line that must keep something from a failed attempt (a count of
-the samples drawn) is placed below the retry, and a line that needs both is two lines. That
-this function is the retry inside a handler's run is `World/RetryAgrees.lean`.
+`Proj.retry_returns` joins these to a protocol, with `Proj.restricted`: a role's process whose
+attempt begins once and which at the constant numbering `k` is a projection of a protocol, a run
+of that protocol that returns and in which the role gets no message, and the role's earlier
+attempts aborting inside the body give that the role's retry, alone against the source, returns
+a result that the projection relates to the protocol's.
+
+A deployment applies the retry to a role's process under its lines. A line above the retry (the
+retry of the role under the line) starts each attempt in the state that the line had at the
+attempt's beginning, since the body holds it. These are the lines that the statements here
+reach: such a line and a numbering are two pairs of channels, composed. A line below the retry
+sees every attempt, each private coin under its frame, and its state at the attempt that returns
+holds what the failed attempts did; no statement here relates such a line to the protocol at a
+numbering, where a line starts from one state. A handler's `again` computes the state of the
+next attempt from its number, the state at the attempt and the state where the last attempt
+stopped, so it is not in general a place of a line: one that gives back the state at the
+attempt behaves as a line above the retry on the process of the tests, which is not proved for
+every process, and one that keeps part of the stopped state and sets another part has no
+counterpart here. That this function is the retry inside the run of the handler that asks
+everything below is `World/RetryAgrees.lean`.
 -/
 
 namespace Zkc.Core
@@ -354,8 +367,10 @@ theorem Program.retryBody_eq_run (site : Site) (bound k : Nat) {A : Type} {q : P
           exact congrArg _ (funext fun n => ih n (once n))
 
 /-- **Where the attempt begins once, the process with its attempt at the number `k` is the
-process at the numbering that gives every beginning the number `k`.** So the statements at a
-numbering (`projectionAt`) are about what `Program.retry_returns` asks of the attempts. -/
+process at the numbering that gives every beginning the number `k`.** So the attempt that
+returns is the process that the statements at a numbering (`projectionAt`) are about. The
+earlier attempts are not: `Program.retry_returns` asks that they stop inside the body, which
+the process at a numbering does not say. -/
 theorem Program.firstAttemptAt_eq_atAttempts (site : Site) (bound k : Nat) {A : Type}
     {p : Program M A} (once : Program.BeginsOnce M site p) :
     (Program.firstAttemptAt M site bound k p).mapHalt Prod.snd =
