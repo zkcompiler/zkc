@@ -6,11 +6,9 @@ its lines.
 
 For each place where the resolution refuses that a declaration over the tests' vocabularies
 reaches, a declaration refused there, with the place's rule. A row holds the rule, not the
-place: which place refuses each declaration was measured once, with the places numbered in the
-refusal's key (1 December 2026), and the docstrings say what was seen; two rows that an earlier
-form of this file gave for an event of the entry were found to be refused where the roles are
-chosen, and are now named for that. The places that no declaration reaches are named at the
-end, each with why.
+place: the kernel does not tell which place refused. Which place refuses each declaration was
+seen with the places numbered in the refusal's key, and the docstrings say what was seen. The
+places that no declaration reaches are named at the end, each with why.
 
 Where the deployment's layers (`deploy`) refuse the same declaration the row says so
 (`bothRefuse`): the two were written to agree, and the layers are not in front of the

@@ -212,7 +212,8 @@ theorem ideal_retried :
 deployment's check refuses one), so there is nothing for the line to ask: its prover gives one
 proof with and without a service. The conjunct shows no more than that; it would hold with the
 line applied to an authored scheme too. A declaration whose suite has no start and no
-absorption, which the layers' ideal deployment takes, does not deploy and has no lines. -/
+absorption, which the layers' ideal deployment takes, is refused by the resolution and has no
+lines. -/
 theorem ideal_not_applied :
     (linesOf authoredDecl).map (fun L =>
       (linedProve deployModel 512 schnorrInputs (fixedNonceSource 5) L 7 13,

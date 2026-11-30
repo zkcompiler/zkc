@@ -115,9 +115,9 @@ def pointOnlyDeployed : Deployed deployVocab :=
   (deploy deployEncoder admittedSuite pointOnlyDecl).toOption.get (by decide +kernel)
 
 /-- **A message that no coin follows is not absorbed.** The response is a scalar, and this
-suite has no encoder of a scalar; the declaration deploys, since the layers look an encoder up
-only for a message that a coin follows, and the prover under its lines returns the layers'
-proof. Were every message absorbed, the prover would stop `undefined` at the response. -/
+suite has no encoder of a scalar; the declaration resolves, and deploys, since an encoder is
+looked up only for a message that a coin follows, and the prover under its lines returns the
+layers' proof. Were every message absorbed, the prover would stop `undefined` at the response. -/
 theorem lines_absorb_only_before_a_coin :
     toyRow admittedSuite pointOnlyDecl pointOnlyDeployed = true := by
   decide +kernel

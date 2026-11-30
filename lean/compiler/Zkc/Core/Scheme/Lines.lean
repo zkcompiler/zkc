@@ -18,8 +18,10 @@ A declaration is resolved against an admitted program into data (`Declaration.re
 absorption with the bytes of the session, the layout with the type of its units, and, in
 tables by slot, the definition of the program that a line applies at each event of the entry's
 shape that it reads, each a reference with the signature that was checked. The resolution
-alone gives a scheme its lines: the deployment's layers (`deploy`) are not asked, and nothing
-here imports them. From the record, at a model, the transcript (`Lines.Derived.transcript`), the transport (`Lines.transport`) and the
+alone gives a scheme its lines: the deployment's layers (`deploy`) are not asked. Of their
+modules this one and the resolution import the lookup of a module's members
+(`Scheme/Deploy/Lookup.lean`) and none of the builders, the stack of layers, the deployed
+record or `deploy`. From the record, at a model, the transcript (`Lines.Derived.transcript`), the transport (`Lines.transport`) and the
 samples (`Lines.Derived.sample`) are the functions that the suite's and the layout's members
 and the declared definition compute, and a role of the scheme under its lines is a
 composition:

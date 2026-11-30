@@ -120,7 +120,8 @@ theorem lines_retried_compact :
     toyRowAt admittedSuite retryCompactDecl retryCompactDeployed 2 4 = true := by
   decide +kernel
 
-/-- An interactive scheme has no lines, and a declaration that does not deploy has none. -/
+/-- An interactive scheme has no lines, and a declaration that the resolution refuses has
+none. -/
 theorem lines_none_or_refused :
     (Declaration.resolve deployEncoder admittedSuite interactiveDecl).toOption.map (·.isNone) =
       some true ∧
