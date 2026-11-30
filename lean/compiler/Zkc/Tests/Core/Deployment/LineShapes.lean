@@ -77,7 +77,7 @@ inputs absorbed in the other order, or all under one label, the proof at `2` is 
 theorem lines_two_statement_inputs :
     rowHolds deployModel 512 (twoStatementInputs 2) deployEncoder admittedShapes twoStatementDecl
       twoStatementDeployed (fixedNonceSource 5) (fixedNonceSource 0) 7 13 = true ∧
-    ((Declaration.lines deployEncoder admittedShapes twoStatementDecl).toOption.join.map fun L =>
+    ((Declaration.resolve deployEncoder admittedShapes twoStatementDecl).toOption.join.map fun L =>
       (linedProve deployModel 512 (twoStatementInputs 2) (fixedNonceSource 5) L 7 13,
         linedProve deployModel 512 (twoStatementInputs 5) (fixedNonceSource 5) L 7 13)) =
       some (some [9, 4], some [9, 9]) := by
@@ -97,7 +97,7 @@ theorem lines_opening :
       openingDeployed (fixedNonceSource 5) (fixedNonceSource 0) 7 13 = true ∧
     rowHolds deployModel 512 schnorrInputs deployEncoder admittedShapes openingDecl
       openingDeployed (fixedNonceSource 5) (fixedNonceSource 0) 2 4 = true ∧
-    (Declaration.lines deployEncoder admittedShapes openingDecl).toOption.join.map (fun L =>
+    (Declaration.resolve deployEncoder admittedShapes openingDecl).toOption.join.map (fun L =>
       linedProve deployModel 512 schnorrInputs (fixedNonceSource 5) L 7 13) =
       some (some [9, 5]) := by
   decide +kernel
@@ -115,9 +115,9 @@ def pointOnlyDeployed : Deployed deployVocab :=
   (deploy deployEncoder admittedSuite pointOnlyDecl).toOption.get (by decide +kernel)
 
 /-- **A message that no coin follows is not absorbed.** The response is a scalar, and this
-suite has no encoder of a scalar; the declaration deploys, since the layers look an encoder up
-only for a message that a coin follows, and the prover under its lines returns the layers'
-proof. Were every message absorbed, the prover would stop `undefined` at the response. -/
+suite has no encoder of a scalar; the declaration resolves, and deploys, since an encoder is
+looked up only for a message that a coin follows, and the prover under its lines returns the
+layers' proof. Were every message absorbed, the prover would stop `undefined` at the response. -/
 theorem lines_absorb_only_before_a_coin :
     toyRow admittedSuite pointOnlyDecl pointOnlyDeployed = true := by
   decide +kernel
@@ -127,15 +127,21 @@ def retryOnceDecl : Declaration :=
   { retryPlainDecl with key := ⟨72⟩, retry := some (1, ⟨[], ⟨409⟩⟩) }
 
 /-- **The retry's bound is the declaration's.** The body aborts at the attempt `0`; with one
-attempt allowed the prover under its lines stops, its attempts exhausted, at the attempt, and
-the deployed prover gives no proof. With one more attempt it would return a proof. -/
+attempt allowed the prover under its lines runs that attempt, asking the world for its nonce
+under the attempt's frame and for nothing else, then stops, its attempts exhausted, at the
+attempt; and the deployed prover gives no proof. With one more attempt it would return a
+proof. -/
 theorem lines_retry_bound :
     (linesOf retryOnceDecl).bind (fun L =>
       (schnorrInputs L.entry.ins 7 13).map fun ins =>
-        match (runProcess deployModel (fixedNonceSource 5) L.prover
-            (L.proves deployModel (hideAll deployModel L.prover ins)) 512).1 with
-        | .ended (.stopped why) => some why
-        | _ => none) = some (some (.declared .exhausted ⟨[], ⟨409⟩⟩)) ∧
+        let run := runProcess deployModel (fixedNonceSource 5) L.prover
+          (L.proves deployModel (hideAll deployModel L.prover ins)) 512
+        (askedOfWorld run.2,
+          match run.1 with
+          | .ended (.stopped why) => some why
+          | _ => none)) =
+      some ([(none, ⟨[.attempt ⟨409⟩ 0], ⟨410⟩⟩)],
+        some (.declared .exhausted ⟨[], ⟨409⟩⟩)) ∧
     ((deploy deployEncoder admittedSuite retryOnceDecl).toOption.map fun d =>
       layeredProve deployModel 512 schnorrInputs (fixedNonceSource 5) d 7 13) = some none := by
   decide +kernel
@@ -161,7 +167,7 @@ theorem lines_two_laws_exchanged :
     rowHolds twoLawModel 128 twoLawInputs twoLawEncoder admittedTwoLaw twoLawExchangedDecl
       twoLawExchangedDeployed (fun _ _ => none) (fun _ _ => none) 4 4 = true ∧
     [twoLawDecl, twoLawSwappedDecl, twoLawExchangedDecl].map (fun declaration =>
-      (Declaration.lines twoLawEncoder admittedTwoLaw declaration).toOption.join.bind fun L =>
+      (Declaration.resolve twoLawEncoder admittedTwoLaw declaration).toOption.join.bind fun L =>
         linedProve twoLawModel 128 twoLawInputs (fun _ _ => none) L 4 4) =
       [some [4, 10], some [4, 6], some [4, 0]] := by
   decide +kernel
@@ -173,9 +179,9 @@ def schnorrCompactSamplesDecl : Declaration :=
 def schnorrCompactSamplesDeployed : Deployed deployVocab :=
   (deploy deployEncoder admittedSuite schnorrCompactSamplesDecl).toOption.get (by decide +kernel)
 
-/-- **Derived samples under a layout that recovers a message.** The coin's path has no frame,
-so the two provers give one proof, `[3, 10]`; each verifier accepts it and both refuse every
-one of its eight changes. -/
+/-- **Derived samples under a layout that recovers a message.** The two provers derive the
+sample from different bytes; over the fixtures' field of eleven elements both give the proof
+`[3, 10]` here. Each verifier accepts it and both refuse every one of its eight changes. -/
 theorem lines_sampled_recovering :
     sampledRow schnorrCompactSamplesDecl schnorrCompactSamplesDeployed 7 13 [3, 10] [3, 10]
       = true := by
@@ -188,14 +194,14 @@ theorem lines_keys_differ :
       Lines.tellsProver ≠ Lines.transports := by
   decide
 
-/-- The bytes of a place hold its frames in the order of the path: an application around an
-iteration and the iteration around the application are two places. No fixture samples a coin
-under two frames, so no run holds this. -/
+/-- The bytes of a place hold its frames in the order of the path, after the tag of a sample:
+an application around an iteration and the iteration around the application are two places.
+No fixture samples a coin under two frames, so no run holds this. -/
 theorem place_frames_in_order :
     encodePlace ⟨[.application ⟨740⟩, .iteration ⟨809⟩ 1], ⟨710⟩⟩ =
-      [2, 0, 228, 5, 1, 169, 6, 1, 198, 5] ∧
+      sampleDomainTag ++ [2, 0, 228, 5, 1, 169, 6, 1, 198, 5] ∧
     encodePlace ⟨[.iteration ⟨809⟩ 1, .application ⟨740⟩], ⟨710⟩⟩ =
-      [2, 1, 169, 6, 1, 0, 228, 5, 198, 5] := by
+      sampleDomainTag ++ [2, 1, 169, 6, 1, 0, 228, 5, 198, 5] := by
   decide +kernel
 
 end Zkc.Core.Tests.Deployment

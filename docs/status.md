@@ -214,8 +214,8 @@ line below the retry keeps what the failed attempts did, and no statement relate
 protocol at a numbering; the `again` of the deployment stage's samples, which sets the
 attempt's number and keeps the count where the last attempt stopped, is neither.
 
-A scheme with a proof is also given as its lines (`Declaration.lines`,
-`Zkc/Core/Scheme/Lines.lean`). The declaration is resolved against the admitted program into
+A scheme with a proof is also given as its lines (`Zkc/Core/Scheme/Lines.lean`). The
+declaration is resolved against the admitted program into
 data (`Declaration.resolve`, `Zkc/Core/Scheme/Resolve.lean`): the entry, the prover and the
 verifier, the suite's start and absorption with the bytes of the session, the layout and the
 type of its units, and, in tables by slot, the definition that a line applies at each event of
@@ -227,13 +227,19 @@ is the keys of the lines that added an event and the site of the program's event
 added at; what a line adds is at no slot of the program, so it is in no table and is not read
 as the program's event at that site. The record carries the proposition that its tables cover
 the entry's events (`Lines.covered`) and the checks that it passed; that a role under its
-lines then finds every member is not proved. The resolution makes the checks of `deploy` in
-the same order and one more: a guard held by a role that is neither the prover nor the
-verifier is refused, which `deploy` accepts though no deployed role runs it.
-`Declaration.lines` is the resolution behind `deploy`, which stays in front while the layers
-exist; for each of the 33 places where `deploy` refuses that a declaration over the tests'
-vocabularies reaches, a declaration is refused by both with one rule, and the 9 others are
-named with why (`Zkc/Tests/Core/Deployment/LineResolution.lean`). From that
+lines then finds every member is not proved. The resolution alone gives a scheme its lines;
+`deploy` is not in front of it. It makes the checks of `deploy` with the same rules (in the
+same order, except that under a layout that recovers a message the equality of a carried coin
+is looked up before the check for a linear type) and four more, each for something that
+`deploy` accepts and that no role of the scheme would run or bind: a role that is not online
+(so a scheme with a proof has its two roles and no third), a guard of the reason `abort` held
+by another role than the prover, an input of a derived scheme that the verifier alone holds,
+and a suite that binds a coin's law to a definition of another signature. Not checked: a
+computation that calls a function which stops with the reason `abort`. Of the 46 places where
+the resolution refuses, 33 have a declaration over the tests' vocabularies that is refused
+there, with the place's rule; which place refuses each was measured once with the places
+numbered and is not held by the kernel, which holds the rule. The 13 others are named with
+why (`Zkc/Tests/Core/Deployment/LineResolution.lean`). From that
 record each of the two roles is a composition of channels: its meaning under the transcript of
 a derived construction, under the transport of the proof, and for the prover the retry of
 the declared attempt around the two, as the function `Program.retry`, under the sampler where
@@ -249,8 +255,8 @@ transport reads a told coin by its occurrence (`Occurrence.addedBy`,
 `Occurrence.addedBy_ofProgram`). For every typed program each of the two roles under its
 transcript is a projection, with marks, of the protocol under the transcript, on parts of one
 input, and the two begin with one transcript (`Lines.Derived.prover_projects`,
-`verifier_projects`, `first_same`). The deployment's layers stay beside the lines: a
-declaration has lines only if it deploys, and on sixteen fixtures (the Schnorr scheme derived,
+`verifier_projects`, `first_same`). The deployment's layers stay beside the lines until they
+are removed, and on sixteen fixtures (the Schnorr scheme derived,
 with a session tag, with application bytes and with the two, with its challenge carried in
 the proof, with its commitment recovered from the challenge and the response, with a retried
 attempt, and with the last two together;
@@ -270,11 +276,11 @@ attempt, under the attempt's frame.
 The samples are the prover's lowest line, with no state (`Samples.onRole`,
 `Lines.Derived.sample`): a coin of the prover that nobody hears is the declared definition at
 the prover's inputs, the session, the bytes of the coin's place and the number of its attempt.
-The place is the coin's path without the frames of attempts, each frame under a tag, then its
-key (`encodePlace`); its bytes name it, and with the attempt's number they name the occurrence
-of a retried coin (`encodePlace_injective`, `encodePlace_under_attempt`). The deployment's
-layers give the definition the bytes of the site and a count kept across attempts, so the two
-provers need not give one proof: on the five fixtures that derive their samples each verifier
+The place is a tag of its own (`zkc.core.sample/0`), the frames of the coin's path in order,
+each under a tag, then its key (`encodePlace`); its bytes name the occurrence, the attempt of
+a retried coin included (`encodePlace_injective`). The deployment's layers give the
+definition the bytes of the site and a count kept across attempts, so the two provers do not
+give one proof: on the five fixtures that derive their samples each verifier
 accepts both proofs and both refuse eight changes of each, and the occurrences at which the
 sampler is asked in a loop, under an application made twice and in a retried attempt are
 written out with their operands (`Zkc/Tests/Core/Deployment/LineSamples.lean`). The count in

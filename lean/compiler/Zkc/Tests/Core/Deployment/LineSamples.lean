@@ -5,7 +5,8 @@ The samples of a scheme that derives them, under its lines and under the deploym
 
 The two derive a sample from different operands: the layers give the declared definition the
 bytes of the coin's site and a count that they keep across attempts, the line gives it the
-bytes of the coin's place and `0`. So a row here does not ask for one proof: in a world that
+bytes of the coin's place, which begin with a tag of their own and hold every frame of its
+path, and `0`. So a row here does not ask for one proof: in a world that
 gives no coin each prover returns the proof written out, each verifier accepts both proofs, and
 both verifiers refuse each of eight changes of each. Beside the rows: the sampler is what
 answers the coin; and the occurrences at which it is asked along a run, with the operands that
@@ -35,23 +36,23 @@ def sampledRow (declaration : Declaration) (d : Deployed deployVocab) (witness s
   | none => false
 
 /-- The five fixtures that derive their samples, at the witness `7` and its statement `13`.
-With no frame on the coin's path the bytes of its place are those of its site, and the two
-provers give one proof; under an application, in a loop and in a second attempt they differ. -/
+The two provers give two proofs in every row: the bytes that the line gives are never those
+that the layers give. -/
 theorem lines_sampled :
-    sampledRow schnorrSamplesDecl schnorrSamplesDeployed 7 13 [4, 5] [4, 5] = true ∧
-    sampledRow schnorrSamplesAppDecl schnorrSamplesAppDeployed 7 13 [2, 1] [2, 1] = true ∧
-    sampledRow doubleApplySamplesDecl doubleApplySamplesDeployed 7 13 [18, 2, 1, 2]
+    sampledRow schnorrSamplesDecl schnorrSamplesDeployed 7 13 [8, 10] [4, 5] = true ∧
+    sampledRow schnorrSamplesAppDecl schnorrSamplesAppDeployed 7 13 [18, 2] [2, 1] = true ∧
+    sampledRow doubleApplySamplesDecl doubleApplySamplesDeployed 7 13 [3, 0, 4, 7]
       [16, 5, 9, 9] = true ∧
-    sampledRow loopSchnorrSamplesDecl loopSchnorrSamplesDeployed 7 13 [4, 7, 8, 6]
+    sampledRow loopSchnorrSamplesDecl loopSchnorrSamplesDeployed 7 13 [6, 8, 12, 5]
       [2, 1, 4, 6] = true ∧
-    sampledRow retrySchnorrDecl retrySchnorrDeployed 7 13 [13, 2] [3, 4] = true := by
+    sampledRow retrySchnorrDecl retrySchnorrDeployed 7 13 [9, 3] [3, 4] = true := by
   decide +kernel
 
 /-- The row is a comparison that can fail: the lines of one declaration against the deployment
 of another, whose application bytes differ, are no row, each side with its own proof. -/
 theorem lines_sampled_fails :
-    sampledRow schnorrSamplesDecl schnorrSamplesAppDeployed 7 13 [4, 5] [2, 1] = false ∧
-    sampledRow schnorrSamplesAppDecl schnorrSamplesDeployed 7 13 [2, 1] [4, 5] = false := by
+    sampledRow schnorrSamplesDecl schnorrSamplesAppDeployed 7 13 [8, 10] [2, 1] = false ∧
+    sampledRow schnorrSamplesAppDecl schnorrSamplesDeployed 7 13 [18, 2] [4, 5] = false := by
   decide +kernel
 
 /-- **The sampler is what answers the prover's coin.** In a world that gives no coin the
@@ -59,7 +60,7 @@ prover of the scheme that derives its samples returns its proof, and the prover 
 scheme without samples, which has lines, does not return. -/
 theorem lines_sampler_answers :
     (linesOf schnorrSamplesDecl).map
-      (fun L => linedProve deployModel 512 schnorrInputs noCoins L 7 13) = some (some [4, 5]) ∧
+      (fun L => linedProve deployModel 512 schnorrInputs noCoins L 7 13) = some (some [8, 10]) ∧
     (linesOf schnorrDecl).map
       (fun L => linedProve deployModel 512 schnorrInputs noCoins L 7 13) = some none := by
   decide +kernel
@@ -97,44 +98,41 @@ def sampleOperands (at_ : Occurrence) : List Nat × Nat := (encodePlace at_, at_
 iteration, and the bytes of the two places differ in the iteration's number; the bytes of the
 site, which the deployment's layers give with a count, are the same for both. Under an
 application made twice the places differ in the application's key. In a retried attempt the
-place is one and the number of the attempt differs. Each run gives the proof of its row. -/
+places differ in the attempt's number, which is also the number given beside them. Every
+place's bytes begin with the tag of a sample. Each run gives the proof of its row. -/
 theorem lines_sample_operands :
     sampledAt loopSchnorrSamplesDecl 7 13 =
-      some ([⟨[.iteration ⟨809⟩ 0], ⟨810⟩⟩, ⟨[.iteration ⟨809⟩ 1], ⟨810⟩⟩], some [4, 7, 8, 6]) ∧
+      some ([⟨[.iteration ⟨809⟩ 0], ⟨810⟩⟩, ⟨[.iteration ⟨809⟩ 1], ⟨810⟩⟩], some [6, 8, 12, 5]) ∧
     [(⟨[.iteration ⟨809⟩ 0], ⟨810⟩⟩ : Occurrence), ⟨[.iteration ⟨809⟩ 1], ⟨810⟩⟩].map
-        sampleOperands = [([1, 1, 169, 6, 0, 170, 6], 0), ([1, 1, 169, 6, 1, 170, 6], 0)] ∧
+        sampleOperands =
+      [(sampleDomainTag ++ [1, 1, 169, 6, 0, 170, 6], 0),
+        (sampleDomainTag ++ [1, 1, 169, 6, 1, 170, 6], 0)] ∧
     [(⟨[.iteration ⟨809⟩ 0], ⟨810⟩⟩ : Occurrence), ⟨[.iteration ⟨809⟩ 1], ⟨810⟩⟩].map
         (fun at_ => encodeSite at_.site) = [[0, 170, 6], [0, 170, 6]] ∧
     sampledAt doubleApplySamplesDecl 7 13 =
       some ([⟨[.application ⟨740⟩], ⟨710⟩⟩, ⟨[.application ⟨741⟩], ⟨710⟩⟩],
-        some [18, 2, 1, 2]) ∧
+        some [3, 0, 4, 7]) ∧
     [(⟨[.application ⟨740⟩], ⟨710⟩⟩ : Occurrence), ⟨[.application ⟨741⟩], ⟨710⟩⟩].map
-        sampleOperands = [([1, 0, 228, 5, 198, 5], 0), ([1, 0, 229, 5, 198, 5], 0)] ∧
+        sampleOperands =
+      [(sampleDomainTag ++ [1, 0, 228, 5, 198, 5], 0),
+        (sampleDomainTag ++ [1, 0, 229, 5, 198, 5], 0)] ∧
     sampledAt retrySchnorrDecl 7 13 =
-      some ([⟨[.attempt ⟨409⟩ 0], ⟨410⟩⟩, ⟨[.attempt ⟨409⟩ 1], ⟨410⟩⟩], some [13, 2]) ∧
+      some ([⟨[.attempt ⟨409⟩ 0], ⟨410⟩⟩, ⟨[.attempt ⟨409⟩ 1], ⟨410⟩⟩], some [9, 3]) ∧
     [(⟨[.attempt ⟨409⟩ 0], ⟨410⟩⟩ : Occurrence), ⟨[.attempt ⟨409⟩ 1], ⟨410⟩⟩].map
-        sampleOperands = [([0, 154, 3], 0), ([0, 154, 3], 1)] := by
+        sampleOperands =
+      [(sampleDomainTag ++ [1, 2, 153, 3, 0, 154, 3], 0),
+        (sampleDomainTag ++ [1, 2, 153, 3, 1, 154, 3], 1)] := by
   decide +kernel
 
 /-- **By the theorem, and not by comparing bytes**: the two occurrences at which the looped
-scheme's sampler is asked (`lines_sample_operands`) have two places. `encodePlace_injective`
-at them. -/
-theorem places_of_two_iterations :
+scheme's sampler is asked, and the two at which the retried scheme's is
+(`lines_sample_operands`), have two places each. `encodePlace_injective` at them. -/
+theorem places_of_two_iterations_and_of_two_attempts :
     encodePlace (⟨[.iteration ⟨809⟩ 0], ⟨810⟩⟩ : Occurrence) ≠
-      encodePlace (⟨[.iteration ⟨809⟩ 1], ⟨810⟩⟩ : Occurrence) :=
-  fun same => absurd (encodePlace_injective same).1 (by decide)
-
-/-- The same two occurrences under the frame of an attempt of any key and number, where no
-fixture puts them (none retries a loop): `encodePlace_under_attempt` at two occurrences of a
-program, which meet its hypotheses. -/
-theorem places_of_two_iterations_retried (key : Key) (number : Nat) :
-    encodePlace ((⟨[.iteration ⟨809⟩ 0], ⟨810⟩⟩ : Occurrence).under (.attempt key number)) ≠
-      encodePlace ((⟨[.iteration ⟨809⟩ 1], ⟨810⟩⟩ : Occurrence).under (.attempt key number)) :=
-  fun same =>
-    absurd (Occurrence.under_inj
-      (encodePlace_under_attempt (a := ⟨[.iteration ⟨809⟩ 0], ⟨810⟩⟩)
-        (b := ⟨[.iteration ⟨809⟩ 1], ⟨810⟩⟩)
-        (fun _ mem => by cases List.mem_singleton.mp mem; rfl)
-        (fun _ mem => by cases List.mem_singleton.mp mem; rfl) key same rfl)).2 (by decide)
+        encodePlace (⟨[.iteration ⟨809⟩ 1], ⟨810⟩⟩ : Occurrence) ∧
+      encodePlace (⟨[.attempt ⟨409⟩ 0], ⟨410⟩⟩ : Occurrence) ≠
+        encodePlace (⟨[.attempt ⟨409⟩ 1], ⟨410⟩⟩ : Occurrence) :=
+  ⟨fun same => absurd (encodePlace_injective same) (by decide),
+    fun same => absurd (encodePlace_injective same) (by decide)⟩
 
 end Zkc.Core.Tests.Deployment

@@ -81,11 +81,18 @@ def encodeFrame : Frame → List Nat
   | .attempt key number => 2 :: (encodeKey key ++ encodeNat number)
   | .line key => 3 :: encodeKey key
 
-/-- **The bytes of the place of an occurrence**: its frames in order, each under its tag, the
-frames of attempts left out, then its key. What derives a sample is given these bytes and the
-number of the attempt; in a loop they hold the number of the iteration. -/
+/-- Canonical length-prefixed ASCII domain tag `"zkc.core.sample/0"`. -/
+def sampleDomainTag : List Nat :=
+  [17, 122, 107, 99, 46, 99, 111, 114, 101, 46, 115, 97, 109, 112, 108, 101, 47, 48]
+
+/-- **The bytes of the place of an occurrence**: the tag of a sample, the frames of its path in
+order, each under its tag, then its key. What derives a sample is given these bytes and the
+number of the attempt. They name the occurrence (`encodePlace_injective`): in a loop they hold
+the number of the iteration, and under an attempt the attempt's key and number, so a coin
+asked again is sampled from other bytes whatever the deriving definition does with the number
+that it is given beside them. -/
 def encodePlace (at_ : Occurrence) : List Nat :=
-  encodeList encodeFrame at_.place ++ encodeKey at_.key
+  sampleDomainTag ++ encodeList encodeFrame at_.path ++ encodeKey at_.key
 
 /-- Versioned canonical domain label for a statement input at index `i`. -/
 def stmtLabel (i : Nat) : List Nat :=
@@ -450,8 +457,12 @@ theorem encodeFrame_bytes : ∀ (frame : Frame) b, b ∈ encodeFrame frame → b
       mem_cons_lt (by omega) (mem_append_lt (encodeKey_bytes key) (encodeNat_bytes number)) b h
   | .line key, b, h => mem_cons_lt (by omega) (encodeKey_bytes key) b h
 
+theorem sampleDomainTag_bytes : ∀ b, b ∈ sampleDomainTag → b < 256 := by decide
+
 theorem encodePlace_bytes (at_ : Occurrence) : ∀ b, b ∈ encodePlace at_ → b < 256 :=
-  mem_append_lt (encodeList_bytes encodeFrame encodeFrame_bytes at_.place) (encodeKey_bytes at_.key)
+  mem_append_lt
+    (mem_append_lt sampleDomainTag_bytes (encodeList_bytes encodeFrame encodeFrame_bytes at_.path))
+    (encodeKey_bytes at_.key)
 
 theorem stmtLabel_bytes (i : Nat) : ∀ b, b ∈ stmtLabel i → b < 256 :=
   mem_append_lt stmtDomainTag_bytes (encodeNat_bytes i)
@@ -1048,40 +1059,22 @@ theorem encodeFrame_prefixFree : PrefixFree encodeFrame := by
   · have ⟨keys, rest⟩ := encodeKey_prefixFree _ _ _ _ h
     exact ⟨congrArg Frame.line keys, rest⟩
 
-/-- **The bytes of a place name the place**: two occurrences with the same bytes have the same
-frames outside attempts, in order, and the same key. -/
+/-- **The bytes of a place name the occurrence**: two occurrences with the same bytes are one,
+whatever frames their paths have. -/
 theorem encodePlace_injective {a b : Occurrence} (same : encodePlace a = encodePlace b) :
-    a.place = b.place ∧ a.key = b.key := by
-  have h : encodeList encodeFrame a.place ++ (encodeKey a.key ++ []) =
-      encodeList encodeFrame b.place ++ (encodeKey b.key ++ []) := by
-    simpa [encodePlace] using same
-  obtain ⟨places, h⟩ := encodeList_prefixFree encodeFrame_prefixFree _ _ _ _ h
-  exact ⟨places, (encodeKey_prefixFree _ _ _ _ h).1⟩
-
-/-- **The place and the attempt name the occurrence of a retried coin**: two occurrences of a
-program, each under the frame of an attempt of one key, with the same bytes of the place and
-the same number of the attempt, are one occurrence. -/
-theorem encodePlace_under_attempt {a b : Occurrence} (ofA : a.OfProgram) (ofB : b.OfProgram)
-    (key : Key) {i j : Nat}
-    (same : encodePlace (a.under (.attempt key i)) = encodePlace (b.under (.attempt key j)))
-    (attempt : (a.under (.attempt key i)).attempt = (b.under (.attempt key j)).attempt) :
-    a.under (.attempt key i) = b.under (.attempt key j) := by
-  have kept : ∀ {path : List Frame}, Frame.AllOfProgram path →
-      (path.filter fun frame => !frame.isAttempt) = path := by
-    intro path all
-    refine List.filter_eq_self.mpr fun frame mem => ?_
-    have := all frame mem
-    cases frame <;> simp_all [Frame.ofProgram, Frame.isAttempt]
-  obtain ⟨places, keys⟩ := encodePlace_injective same
+    a = b := by
+  simp only [encodePlace, List.append_assoc] at same
+  have rest := List.append_cancel_left same
+  have h : encodeList encodeFrame a.path ++ (encodeKey a.key ++ []) =
+      encodeList encodeFrame b.path ++ (encodeKey b.key ++ []) := by
+    simpa using rest
+  obtain ⟨paths, h⟩ := encodeList_prefixFree encodeFrame_prefixFree _ _ _ _ h
+  have keys := (encodeKey_prefixFree _ _ _ _ h).1
   obtain ⟨pathA, keyA⟩ := a
   obtain ⟨pathB, keyB⟩ := b
-  have places : pathA = pathB := by
-    have h : (pathA.filter fun frame => !frame.isAttempt) =
-        pathB.filter fun frame => !frame.isAttempt := places
-    rwa [kept ofA, kept ofB] at h
+  have paths : pathA = pathB := paths
   have keys : keyA = keyB := keys
-  have numbers : i = j := attempt
-  subst places keys numbers
+  subst paths keys
   rfl
 
 theorem encodeRoleKind_prefixFree : PrefixFree encodeRoleKind := by

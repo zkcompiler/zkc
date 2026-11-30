@@ -154,9 +154,11 @@ Proved, with no axiom beyond `propext` and `Quot.sound` (the audit checks every 
   entry, the two roles, the suite's start and absorption with the session's bytes, the layout
   and its unit, and tables by slot of the definition that a line applies at each event of the
   entry's shape: `SlotTable`, `Lines.Data`), with the proposition that the tables cover the
-  shape's events (`Lines.covered`); it makes the checks of `deploy` and refuses a guard of a
-  third role besides. `Declaration.lines` is the resolution behind `deploy` while the layers
-  exist. What a line adds is at a slot of no table (`Occurrence.slot_under_line_ne`). At a model
+  shape's events (`Lines.covered`); it makes the checks of `deploy` and four more
+  (`runsAndBinds`, `findSuiteDeriveBound`): every role online, a guard of the reason `abort`
+  the prover's alone, no input of a derived scheme the verifier's alone, and a coin's law not
+  bound to a definition of another signature. The resolution alone gives a scheme its lines.
+  What a line adds is at a slot of no table (`Occurrence.slot_under_line_ne`). At a model
   the record gives the transcript and the transport as functions, and a role under its lines
   is its meaning under the transcript's channel under the transport's, and for the prover the
   retry of the declared attempt around the two (`Lines.proves`, `Lines.verifies`). The transcript (`Transcript`: what is absorbed, how, and how a coin is
@@ -179,11 +181,11 @@ Proved, with no axiom beyond `propext` and `Quot.sound` (the audit checks every 
   tests compare the two on sixteen fixtures, proof bytes and verdicts. The samples are the
   prover's lowest line, below the retry and with no state (`Samples.onRole`,
   `Lines.Derived.sample`): a coin that nobody hears is the declared definition at the prover's
-  inputs, the session, the bytes of the coin's place (`encodePlace`: its path without the
-  frames of attempts, then its key) and the number of its attempt; the bytes name the place
-  (`encodePlace_injective`, `encodePlace_under_attempt`). The layers give the definition the
-  site's bytes and a count, so on the five fixtures that derive samples the tests compare
-  verdicts on both proofs and not bytes. The ideal transcript's line (`Ideal.onProtocol`,
+  inputs, the session, the bytes of the coin's place (`encodePlace`: the tag of a sample, the
+  frames of its path in order, then its key) and the number of its attempt; the bytes name the
+  occurrence (`encodePlace_injective`). The layers give the definition the site's bytes and a
+  count, so on the five fixtures that derive samples the tests compare verdicts on both proofs
+  and not bytes. The ideal transcript's line (`Ideal.onProtocol`,
   `onProver`, `onVerifier`; the service a parameter of `Lines.proves` and `Lines.verifies`)
   turns a coin of the verifier that the prover hears into a request to a service and tells the
   answer below; it meets the law for both roles and never stops (`Ideal.projects_prover`,

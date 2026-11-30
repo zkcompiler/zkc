@@ -21,10 +21,12 @@ The line has no state and never stops. Its request carries no operand: the servi
 the occurrence alone, and what was sent before is not part of the question. Two things follow,
 and with them no statement of soundness is to rest on this line as it is. A role's attempt
 that is run again asks at the same occurrence, so a prover that begins again meets the
-challenge that it has seen. And nothing ties the answer to a message: under a layout that
-recovers a message from the challenge, the verifier's equation holds by the recovery and the
-answer does not depend on what was recovered, so the verifier accepts every response with the
-world's challenge. Both go when the request carries what the transcript absorbed. The coin's
+challenge that it has seen. And nothing ties the answer to a message, under any layout: a
+prover that asks the service at the coin's occurrence before it sends its commitment knows the
+challenge that the verifier will meet and can choose the commitment for it; and under a layout
+that recovers a message from the challenge, the verifier's equation holds by the recovery and
+the answer does not depend on what was recovered, so the verifier accepts every response with
+the world's challenge. All go when the request carries what the transcript absorbed. The coin's
 law is not in the request either: coins of every law go to the one service.
 -/
 
