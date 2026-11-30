@@ -58,10 +58,7 @@ def Numbering.occurrence (site : Site) (inside : Option Nat) (kind : GivenKind V
     (hearers : List Role) (at_ : Occurrence) : Occurrence :=
   match inside with
   | none => at_
-  | some i =>
-      match kind, hearers with
-      | .coin _, [] => at_.under (.attempt site.key i)
-      | _, _ => at_
+  | some i => kind.occurrenceUnder (.attempt site.key i) hearers at_
 
 /-- Outside a body nothing moves. -/
 theorem Numbering.occurrence_none (site : Site) (kind : GivenKind V) (hearers : List Role)

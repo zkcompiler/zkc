@@ -92,12 +92,11 @@ private theorem retry_and_body_agree (site : Site) (bound : Nat) {A : Type} (p :
               Handler.none, Process.markOwn, Process.bind, Process.map, Process.mapHalt]
             exact congrArg _ (funext fun u => (ih u).2 i)
       | own kind hearers at_ ins payload τ =>
-          -- the handler's frame is chosen by the kind and the hearers, as the numbering's is
-          cases kind <;> cases hearers <;>
-          · rw [Handler.inside]
-            simp only [retryOf, Program.retryBody, Numbering.onRole, Numbering.occurrence,
-              Handler.none, Process.markOwn, Process.bind, Process.map, Process.mapHalt]
-            exact congrArg _ (funext fun u => (ih u).2 i)
+          -- both place the effect by `GivenKind.occurrenceUnder`
+          rw [Handler.inside]
+          simp only [retryOf, Program.retryBody, Numbering.onRole, Numbering.occurrence,
+            Handler.none, Process.markOwn, Process.bind, Process.map, Process.mapHalt]
+          exact congrArg _ (funext fun u => (ih u).2 i)
       | «begin» at_ =>
           rw [Handler.inside]
           simp only [retryOf, Program.retryBody, Numbering.onRole, Option.isNone_some,
