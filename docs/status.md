@@ -257,7 +257,9 @@ provers need not give one proof: on the five fixtures that derive their samples 
 accepts both proofs and both refuse eight changes of each, and the occurrences at which the
 sampler is asked in a loop, under an application made twice and in a retried attempt are
 written out with their operands (`Zkc/Tests/Core/Deployment/LineSamples.lean`). The count in
-the definition's signature is given `0` by the line.
+the definition's signature is given `0` by the line. The core's specification states the
+samples as the line has them; the layers and the theorems about a deployment
+(`deploy_complete_samples`) still have the site's bytes and the count.
 
 A role also runs under the line of the ideal transcript (`Scheme/Line/Ideal.lean`, the
 service a parameter of `Lines.proves` and `Lines.verifies`): a coin of the verifier that the
@@ -271,7 +273,9 @@ the Schnorr fixtures the proof is accepted in the world that gave its challenge 
 other (`Zkc/Tests/Core/Deployment/LineIdeal.lean`). The request carries no operand: the
 service is asked at the occurrence alone, what was sent is not part of the question, and a
 retried attempt asks at one occurrence in every attempt. No row compares the line with the
-layers' ideal deployment (`deployIdeal`), whose request carries the transcript's path.
+layers' ideal deployment (`deployIdeal`), whose request carries the transcript's path; and a
+declaration whose suite has no start and no absorption, which `deployIdeal` takes, has no
+lines, since the transcript under the line still starts and absorbs.
 
 Not proved: anything about a
 run under the transport (what the proof holds, that the verifier reads what the prover wrote)

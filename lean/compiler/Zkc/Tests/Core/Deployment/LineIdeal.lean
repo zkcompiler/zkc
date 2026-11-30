@@ -186,6 +186,20 @@ theorem ideal_retried :
       [13, 6] = some none := by
   decide +kernel
 
+/-- **Where the line does not apply.** An authored scheme has no transcript and the service is
+not read: its prover gives one proof with and without a service. A declaration whose suite has
+no start and no absorption, which the layers' ideal deployment takes, does not deploy and has
+no lines. -/
+theorem ideal_not_applied :
+    (linesOf authoredDecl).map (fun L =>
+      (linedProve deployModel 512 schnorrInputs (fixedNonceSource 5) L 7 13,
+        linedProve deployModel 512 schnorrInputs (fixedNonceSource 5) L 7 13
+          (some idealServiceKey))) = some (some [9, 9], some [9, 9]) ∧
+    (linesOf schnorrIdealOnlyDecl).isNone = true ∧
+    (deployIdeal deployEncoder idealServiceKey admittedSuite schnorrIdealOnlyDecl).toOption.isSome
+      = true := by
+  decide +kernel
+
 /-- The lines of the Schnorr scheme. -/
 def schnorrLines : Lines deployVocab := (linesOf schnorrDecl).get (by decide +kernel)
 

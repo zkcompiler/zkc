@@ -129,10 +129,18 @@ theorem lines_sample_operands :
         sampleOperands = [([0, 154, 3], 0), ([0, 154, 3], 1)] := by
   decide +kernel
 
-/-- **By the theorem, and not by evaluation**: the coin of the looped scheme in two iterations,
-under an attempt of any key and number, has two places. `encodePlace_under_attempt` at two
-occurrences of the program. -/
-theorem places_of_two_iterations (key : Key) (number : Nat) :
+/-- **By the theorem, and not by comparing bytes**: the two occurrences at which the looped
+scheme's sampler is asked (`lines_sample_operands`) have two places. `encodePlace_injective`
+at them. -/
+theorem places_of_two_iterations :
+    encodePlace (⟨[.iteration ⟨809⟩ 0], ⟨810⟩⟩ : Occurrence) ≠
+      encodePlace (⟨[.iteration ⟨809⟩ 1], ⟨810⟩⟩ : Occurrence) :=
+  fun same => absurd (encodePlace_injective same).1 (by decide)
+
+/-- The same two occurrences under the frame of an attempt of any key and number, where no
+fixture puts them (none retries a loop): `encodePlace_under_attempt` at two occurrences of a
+program, which meet its hypotheses. -/
+theorem places_of_two_iterations_retried (key : Key) (number : Nat) :
     encodePlace ((⟨[.iteration ⟨809⟩ 0], ⟨810⟩⟩ : Occurrence).under (.attempt key number)) ≠
       encodePlace ((⟨[.iteration ⟨809⟩ 1], ⟨810⟩⟩ : Occurrence).under (.attempt key number)) :=
   fun same =>

@@ -39,17 +39,25 @@ The sampler is the lowest line and has no state. It answers a coin of the prover
 hears by the declared definition at the prover's inputs, the session, the bytes of the coin's
 place (`encodePlace`: the frames of its path outside attempts, then its key) and the number of
 its attempt, with `0` where the definition's signature has a count, which the deployment's
-layers keep and this line does not. Below the retry it sees the frame of the attempt on the
-coin's occurrence; the place and the attempt together name the occurrence
-(`encodePlace_under_attempt`), so a coin asked in another iteration, under another application
-or in another attempt is sampled from other operands. That a run under it is a run against a
-source with the samples laid over it is not stated here.
+layers keep and this line does not. The bytes of a place name it (`encodePlace_injective`), so
+a coin asked in another iteration or under another application is sampled from other bytes.
+Below the retry the sampler sees the frame of the attempt on the coin's occurrence, and for
+two occurrences of the program under attempts of one key the place and the attempt's number
+together name the occurrence (`encodePlace_under_attempt`). Not stated: that a coin inside the
+attempt's body and one outside it are never at one place (the first attempt has the number
+that a coin outside has, `0`; they are two instructions of the program, which no theorem here
+uses); and anything for two frames of attempts on one path, where the place leaves out both
+and the number is the first one's (a scheme retries one site). That a run under the sampler is
+a run against a source with the samples laid over it is not stated here either.
 
 Both roles take a service, for the ideal transcript: with one, the role's meaning is first put
 under the line that asks the service for every coin of the verifier that the prover hears and
 tells its answer (`Ideal.onProver`, `Ideal.onVerifier`), and the transcript below derives
 nothing for such a coin. The request carries no operand, so the service is asked at the coin's
-occurrence alone. An authored scheme has no transcript, and the service is not read for it.
+occurrence alone. The transcript below still starts and absorbs by the suite's members, though
+nothing is derived from it: a declaration whose suite has no start and no absorption does not
+deploy and has no lines, where the layers' ideal deployment (`deployIdeal`), which calls
+neither, takes it. An authored scheme has no transcript, and the service is not read for it.
 
 The transport is one of two (`Lines.transport`). A layout that is read as it comes
 (`Lines.streaming`) writes every message and reads it back at the place reached; at the end
@@ -134,9 +142,11 @@ structure Lines (V : Vocabulary) where
   unitTy : V.Ty
   encoder : VocabEncoder V
 
-/-- The key under which the prover tells what the transcript derives. -/
+/-- The key under which the prover tells a public coin: what the transcript derives, or under
+the ideal transcript's line what the service answers. -/
 def Lines.tellsProver : Key := ⟨0⟩
-/-- The key under which the verifier tells what the transcript derives. -/
+/-- The key under which the verifier tells a public coin: what the transcript derives, or under
+the ideal transcript's line what the service answers. -/
 def Lines.tellsVerifier : Key := ⟨1⟩
 /-- The key of the transport, under which it rejects. -/
 def Lines.transports : Key := ⟨2⟩
