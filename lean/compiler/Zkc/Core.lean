@@ -131,6 +131,7 @@ public import Zkc.Core.Scheme.Refs
 public import Zkc.Core.Scheme.Scopes
 public import Zkc.Core.Scheme.Checks
 public import Zkc.Core.Scheme.Statement
+public import Zkc.Core.Scheme.Resolve
 public import Zkc.Core.Scheme.DeployedIdentity
 public import Zkc.Core.Run.Run
 public import Zkc.Core.Run.Execute

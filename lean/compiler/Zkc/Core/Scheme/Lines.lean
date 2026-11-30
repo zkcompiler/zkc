@@ -14,12 +14,13 @@ public import Zkc.Core.World.Retry
 /-!
 A scheme as its lines.
 
-`Declaration.lines` resolves a declaration against an admitted program: the entry, the prover
-and the verifier, the suite's start and absorption with the bytes of the session, the
-definition that derives the samples, the layout with the type of its units. The result holds
-references to definitions of the program with the signatures that were checked, and the
-encoder of the vocabulary's keys, by which a suite's member for a law is found. From it, at a
-model, the transcript (`Lines.Derived.transcript`), the transport (`Lines.transport`) and the
+A declaration is resolved against an admitted program into data (`Declaration.resolve`,
+`Scheme/Resolve.lean`): the entry, the prover and the verifier, the suite's start and
+absorption with the bytes of the session, the layout with the type of its units, and, in
+tables by slot, the definition of the program that a line applies at each event of the entry's
+shape that it reads, each a reference with the signature that was checked. `Declaration.lines`
+is that resolution behind the deployment's own (`deploy`), which goes with the layers. From
+the record, at a model, the transcript (`Lines.Derived.transcript`), the transport (`Lines.transport`) and the
 samples (`Lines.Derived.sample`) are the functions that the suite's and the layout's members
 and the declared definition compute, and a role of the scheme under its lines is a
 composition:
@@ -71,19 +72,20 @@ message; the verifier reads the whole proof first, in the order of the entry's e
 (`Lines.wire`), and a message is then the value read for its site, or the value that the
 layout's definition computes from the statement and what was read.
 
-A clause of the transcript or of the transport applies a member of the suite or of the layout,
-or the definition that recovers a message, to values, under a label that is a literal of the
-site. Beside that it decides whether a message is absorbed by its site, its kind and its type,
-and whether a value is carried or recovered by its site; it finds a member, and the definition
-that recovers, by the types of the values at hand; under a layout that is read whole it finds
-a value read ahead by its site and its type in the list of what was read; it reads from the
-occurrence whether a line added the event; and it uses the concatenation and the length of a
-sequence and the equality of two numbers. Each of these lookups is made in the run, and each
-but the last-named reading of the occurrence depends on the site and the types alone, which
-the entry's shape fixes (`Lines.wire` is computed from it; whether a line added an event is
-read from the first frame of its occurrence): that is what a later rewriting of a role under its lines as a term would
-use, where the deployment's layers hold a value read ahead at a fixed place of a tuple. No
-statement says it. The sampler's clause is the prover's alone and is not of that kind: the
+A clause of the transcript or of the transport applies a definition that the record holds for
+the event's slot and type (a member of the suite or of the layout, or the definition that
+recovers a message) to values, under a label that is a literal of the site. What it looks up
+in the run is the record's table at the slot of the occurrence, and for a told value at the
+slot of the coin that it tells (`Slot.addedAt`); under a layout that is read whole also the
+value read ahead for the slot, in the list of what was read; and it reads from the first frame
+of the occurrence whether a line added the event. A slot with no entry, which is every slot
+that a line added, is not absorbed, and a message or a coin there stops `undefined`: it is
+never taken for the program's event at that site. The record's proposition (`Lines.covered`)
+says that every event of the entry's shape that a line reads has its entry; that a role under
+its lines then never stops `undefined` is not proved. The types of what a recovery reads are
+those of the statement and of the record's `wire`; the values at hand are checked against
+them in the run. Beside that a clause uses the concatenation and the length of a sequence and
+the equality of two numbers. The sampler's clause is the prover's alone and is not of that kind: the
 bytes of a place in a loop hold the number of the iteration, which is computed in the run.
 
 The deployment's layers (`deploy`) are beside this until they are removed: a declaration has
