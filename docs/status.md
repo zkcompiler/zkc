@@ -216,9 +216,24 @@ attempt's number and keeps the count where the last attempt stopped, is neither.
 
 A scheme with a proof is also given as its lines (`Declaration.lines`,
 `Zkc/Core/Scheme/Lines.lean`). The declaration is resolved against the admitted program into
-references to its definitions: the entry, the prover and the verifier, the suite's start and
-absorption with the bytes of the session, the definition that derives the samples, the layout
-and the type of its units. From that
+data (`Declaration.resolve`, `Zkc/Core/Scheme/Resolve.lean`): the entry, the prover and the
+verifier, the suite's start and absorption with the bytes of the session, the layout and the
+type of its units, and, in tables by slot, the definition that a line applies at each event of
+the entry's shape that it reads (the suite's encoder of a message that is absorbed and its
+member for a coin's law, the layout's members for what the proof holds, the definition that
+recovers a message, the definition that derives a sample), each a reference with the
+signature that was checked, with the order in which a layout that is read whole reads. A slot
+is the keys of the lines that added an event and the site of the program's event that it was
+added at; what a line adds is at no slot of the program, so it is in no table and is not read
+as the program's event at that site. The record carries the proposition that its tables cover
+the entry's events (`Lines.covered`) and the checks that it passed; that a role under its
+lines then finds every member is not proved. The resolution makes the checks of `deploy` in
+the same order and one more: a guard held by a role that is neither the prover nor the
+verifier is refused, which `deploy` accepts though no deployed role runs it.
+`Declaration.lines` is the resolution behind `deploy`, which stays in front while the layers
+exist; for each of the 33 places where `deploy` refuses that a declaration over the tests'
+vocabularies reaches, a declaration is refused by both with one rule, and the 9 others are
+named with why (`Zkc/Tests/Core/Deployment/LineResolution.lean`). From that
 record each of the two roles is a composition of channels: its meaning under the transcript of
 a derived construction, under the transport of the proof, and for the prover the retry of
 the declared attempt around the two, as the function `Program.retry`, under the sampler where

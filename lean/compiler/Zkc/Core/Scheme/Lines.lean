@@ -1,7 +1,7 @@
 module
 
 public import Zkc.Core.Scheme.Deploy.Compile
-public import Zkc.Core.Scheme.Statement
+public import Zkc.Core.Scheme.Resolve
 public import Zkc.Core.Scheme.Line.Transcript
 public import Zkc.Core.Scheme.Line.Transport
 public import Zkc.Core.Scheme.Line.Samples
@@ -14,12 +14,13 @@ public import Zkc.Core.World.Retry
 /-!
 A scheme as its lines.
 
-`Declaration.lines` resolves a declaration against an admitted program: the entry, the prover
-and the verifier, the suite's start and absorption with the bytes of the session, the
-definition that derives the samples, the layout with the type of its units. The result holds
-references to definitions of the program with the signatures that were checked, and the
-encoder of the vocabulary's keys, by which a suite's member for a law is found. From it, at a
-model, the transcript (`Lines.Derived.transcript`), the transport (`Lines.transport`) and the
+A declaration is resolved against an admitted program into data (`Declaration.resolve`,
+`Scheme/Resolve.lean`): the entry, the prover and the verifier, the suite's start and
+absorption with the bytes of the session, the layout with the type of its units, and, in
+tables by slot, the definition of the program that a line applies at each event of the entry's
+shape that it reads, each a reference with the signature that was checked. `Declaration.lines`
+is that resolution behind the deployment's own (`deploy`), which goes with the layers. From
+the record, at a model, the transcript (`Lines.Derived.transcript`), the transport (`Lines.transport`) and the
 samples (`Lines.Derived.sample`) are the functions that the suite's and the layout's members
 and the declared definition compute, and a role of the scheme under its lines is a
 composition:
@@ -37,10 +38,13 @@ the attempt's beginning, which holds both. That an attempt that fails leaves not
 is by this form and one row of the tests (`lines_retried`); no theorem states it.
 
 The sampler is the lowest line and has no state. It answers a coin of the prover that nobody
-hears by the declared definition at the prover's inputs, the session, the bytes of the coin's
-place (`encodePlace`: the frames of its path outside attempts, then its key) and the number of
+hears by the definition that the record holds for the coin's slot, which is the declared one
+for every such coin of the program, at the prover's inputs, the session, the bytes of the
+coin's place (`encodePlace`: the frames of its path outside attempts, then its key) and the number of
 its attempt, with `0` where the definition's signature has a count, which the deployment's
-layers keep and this line does not. The bytes of a place name it (`encodePlace_injective`), so
+layers keep and this line does not. A coin that a line asks has no entry and stops
+`undefined` under the sampler, until its line gives it one; before the tables were by slot it
+was sampled by the declared definition. The bytes of a place name it (`encodePlace_injective`), so
 a coin asked in another iteration or under another application is sampled from other bytes.
 Below the retry the sampler sees the frame of the attempt on the coin's occurrence, and for
 two occurrences of the program under attempts of one key the place and the attempt's number
@@ -71,19 +75,20 @@ message; the verifier reads the whole proof first, in the order of the entry's e
 (`Lines.wire`), and a message is then the value read for its site, or the value that the
 layout's definition computes from the statement and what was read.
 
-A clause of the transcript or of the transport applies a member of the suite or of the layout,
-or the definition that recovers a message, to values, under a label that is a literal of the
-site. Beside that it decides whether a message is absorbed by its site, its kind and its type,
-and whether a value is carried or recovered by its site; it finds a member, and the definition
-that recovers, by the types of the values at hand; under a layout that is read whole it finds
-a value read ahead by its site and its type in the list of what was read; it reads from the
-occurrence whether a line added the event; and it uses the concatenation and the length of a
-sequence and the equality of two numbers. Each of these lookups is made in the run, and each
-but the last-named reading of the occurrence depends on the site and the types alone, which
-the entry's shape fixes (`Lines.wire` is computed from it; whether a line added an event is
-read from the first frame of its occurrence): that is what a later rewriting of a role under its lines as a term would
-use, where the deployment's layers hold a value read ahead at a fixed place of a tuple. No
-statement says it. The sampler's clause is the prover's alone and is not of that kind: the
+A clause of the transcript or of the transport applies a definition that the record holds for
+the event's slot and type (a member of the suite or of the layout, or the definition that
+recovers a message) to values, under a label that is a literal of the site. What it looks up
+in the run is the record's table at the slot of the occurrence, and for a told value at the
+slot of the coin that it tells (`Slot.addedAt`); under a layout that is read whole also the
+value read ahead for the slot, in the list of what was read; and it reads from the first frame
+of the occurrence whether a line added the event. A slot with no entry, which is every slot
+that a line added, is not absorbed, and a message or a coin there stops `undefined`: it is
+never taken for the program's event at that site. The record's proposition (`Lines.covered`)
+says that every event of the entry's shape that a line reads has its entry; that a role under
+its lines then never stops `undefined` is not proved. The types of what a recovery reads are
+those of the statement and of the record's `wire`; the values at hand are checked against
+them in the run. Beside that a clause uses the concatenation and the length of a sequence and
+the equality of two numbers. The sampler's clause is the prover's alone and is not of that kind: the
 bytes of a place in a loop hold the number of the iteration, which is computed in the run.
 
 The deployment's layers (`deploy`) are beside this until they are removed: a declaration has
@@ -107,43 +112,6 @@ namespace Zkc.Core
 section
 variable {V : Vocabulary}
 
-/-- The transcript's part of a resolved declaration: the suite's module, the type of its state
-and of its units, its start and its absorption, the bytes of the session, the messages that
-it absorbs, each by its site, its kind and its type, and the definition that derives the
-prover's samples, where the scheme declares one. -/
-structure Lines.Derived (V : Vocabulary) (fns : List (FnHeader V)) where
-  suite : ModuleRef
-  stateTy : V.Ty
-  unitTy : V.Ty
-  start : LayerBuild.TypedFnRef V fns [LayerBuild.bytesTy] [stateTy]
-  absorb : LayerBuild.TypedFnRef V fns [stateTy, LayerBuild.bytesTy, .seq unitTy none] [stateTy]
-  session : List Nat
-  sessionBytes : ∀ b, b ∈ session → b < 256
-  absorbed : List (Site × FlowKind × V.Ty)
-  samples : Option Key
-
-/-- **A declaration resolved against an admitted program**: the entry, the prover and the
-verifier, the transcript's part when the construction is derived, the layout with the type of
-its units, and the encoder of the vocabulary's keys. Definitions of the program are held by
-reference, with the signatures that were checked. The members of the suite and of the layout
-that depend on a type are found by the type (`findSuiteEncode`, `findSuiteDerive`,
-`findLayoutWrite`, `findLayoutRead`, `findLayoutEqual`), when a clause needs one; where none is
-found the clause stops `undefined`. The deployment's check looks each of them up for the events
-of the entry's shape and refuses a declaration that lacks one; that a role under its lines
-then never stops so is not proved here. -/
-structure Lines (V : Vocabulary) where
-  admitted : Admitted V
-  declaration : Declaration
-  entry : ProtocolHeader V
-  callee : Member admitted.program.headers.protocols entry
-  prover : Role
-  verifier : Role
-  apart : prover ≠ verifier
-  derived : Option (Lines.Derived V admitted.program.headers.fns)
-  layout : Layout
-  unitTy : V.Ty
-  encoder : VocabEncoder V
-
 /-- The key under which the prover tells a public coin: what the transcript derives, or under
 the ideal transcript's line what the service answers. -/
 def Lines.tellsProver : Key := ⟨0⟩
@@ -153,50 +121,14 @@ def Lines.tellsVerifier : Key := ⟨1⟩
 /-- The key of the transport, under which it rejects. -/
 def Lines.transports : Key := ⟨2⟩
 
-open LayerBuild in
-/-- **The lines of a declaration**: none for an interactive scheme, whose roles run as they
-are. Every check is the deployment's (`deploy`), so a declaration has lines only if it
-deploys. -/
+/-- **The lines of a declaration**: its resolution (`Declaration.resolve`), for a declaration
+that the deployment's layers accept. The resolution makes every check of `deploy` itself, in
+the same order; `deploy` stays in front of it while the layers exist, so that a declaration has
+lines only if it deploys, and goes with them. -/
 def Declaration.lines (enc : VocabEncoder V) (a : Admitted V) (declaration : Declaration) :
     Except (List (ProgramRefusal V)) (Option (Lines V)) := do
   let _ ← deploy enc a declaration
-  match a.program.findProtocol declaration.entry with
-  | none => .error (deployErr declaration.key .callee)
-  | some ⟨entry, callee⟩ =>
-      if declaration.interactive then .ok none
-      else
-        match proverAndVerifier entry declaration, declaration.layout with
-        | some (prover, verifier), some layout =>
-            if same : prover = verifier then .error (deployErr declaration.key .protocol)
-            else
-              match findLayoutUnit a layout.module with
-              | none => .error (deployErr declaration.key .linear)
-              | some ⟨unitTy, _⟩ =>
-                  match declaration.construction with
-                  | .derived suite tag =>
-                      match findSuiteStart a suite, resolveSessionBytes enc a declaration tag with
-                      | some ⟨stateTy, start⟩, .ok ⟨session, sessionBytes⟩ =>
-                          match findSuiteAbsorb a suite stateTy with
-                          | none => .error (deployErr declaration.key .callee)
-                          | some ⟨suiteUnit, absorb⟩ =>
-                              let absorbed :=
-                                (entry.shape.eventsWithAbsorb prover verifier [] id false).filterMap
-                                  fun e =>
-                                    match e.1.cls with
-                                    | .flow kind giver getters =>
-                                        if e.2 = true ∧ giver = prover ∧ verifier ∈ getters then
-                                          some (e.1.site, kind, e.1.τ)
-                                        else none
-                                    | _ => none
-                              .ok (some ⟨a, declaration, entry, callee, prover, verifier, same,
-                                some ⟨suite, stateTy, suiteUnit, start, absorb, session,
-                                  sessionBytes, absorbed, declaration.samples⟩, layout, unitTy,
-                                enc⟩)
-                      | _, _ => .error (deployErr declaration.key .callee)
-                  | _ =>
-                      .ok (some ⟨a, declaration, entry, callee, prover, verifier, same, none,
-                        layout, unitTy, enc⟩)
-        | _, _ => .error (deployErr declaration.key .protocol)
+  declaration.resolve enc a
 
 variable (M : Model V)
 
@@ -208,56 +140,67 @@ variable (L : Lines V)
 abbrev fnTable : FnTable M L.admitted.program.headers.fns :=
   Defs.fnTable M L.admitted.program.defs
 
-/-- A value absorbed under a label: the suite's units of the value, then its absorption. -/
+/-- A value absorbed under a label: the suite's units of the value by its encoder, then the
+suite's absorption. -/
 def Derived.absorbUnder (d : Lines.Derived V L.admitted.program.headers.fns)
-    (s : M.Val d.stateTy) (label : List Nat) (bytes : ∀ b, b ∈ label → b < 256) (τ : V.Ty)
-    (x : M.Val τ) : Except Stop (M.Val d.stateTy) :=
-  match findSuiteEncode L.admitted d.suite d.unitTy τ with
-  | none => .error .undefined
-  | some encode => do
-      let .cons units .nil ← Local.result (encode.eval M (L.fnTable M) (.cons x .nil))
-      let .cons next .nil ← Local.result (d.absorb.eval M (L.fnTable M)
-        (.cons s (.cons (labelValue M label bytes) (.cons units .nil))))
-      .ok next
+    (s : M.Val d.stateTy) (label : List Nat) (bytes : ∀ b, b ∈ label → b < 256) {τ : V.Ty}
+    (encode : LayerBuild.TypedFnRef V L.admitted.program.headers.fns [τ] [.seq d.unitTy none])
+    (x : M.Val τ) : Except Stop (M.Val d.stateTy) := do
+  let .cons units .nil ← Local.result (encode.eval M (L.fnTable M) (.cons x .nil))
+  let .cons next .nil ← Local.result (d.absorb.eval M (L.fnTable M)
+    (.cons s (.cons (labelValue M label bytes) (.cons units .nil))))
+  .ok next
 
 /-- **The transcript of a derived scheme, at a model**: it absorbs the messages that the
-declaration's shape marks, each under the label of its site, and derives a coin under the label
-of its site by the suite's member for the coin's law and type. -/
+resolution has an encoder for, each by its slot and its kind and under the label of its site,
+and derives a coin under the label of its site by the suite's member that the resolution holds
+for the coin's slot and law. A slot with no entry, which is every slot that a line added, is
+not absorbed, and a coin at one is not derived: the derivation stops `undefined`. -/
 def Derived.transcript (d : Lines.Derived V L.admitted.program.headers.fns) :
     Transcript M (M.Val d.stateTy) where
-  absorbs site kind τ := decide ((site, kind, τ) ∈ d.absorbed)
-  absorb s site τ x := d.absorbUnder M L s (msgLabel site) (msgLabel_bytes site) τ x
-  derive s site law τ :=
-    match findSuiteDerive L.encoder L.admitted d.suite d.stateTy law [] τ with
+  absorbs slot kind τ := (d.absorbed.find slot τ).any fun found => decide (found.1 = kind)
+  absorb s slot τ x :=
+    match d.absorbed.find slot τ with
+    | some found => d.absorbUnder M L s (msgLabel slot.site) (msgLabel_bytes slot.site) found.2 x
     | none => .error .undefined
-    | some derive => do
-        let .cons v (.cons next .nil) ← Local.result (derive.eval M (L.fnTable M)
-          (.cons s (.cons (labelValue M (drawLabel site) (drawLabel_bytes site)) .nil)))
-        .ok (v, next)
+  derive s slot law τ :=
+    match d.derived.find slot τ with
+    | some found =>
+        if found.1 = law then do
+          let .cons v (.cons next .nil) ← Local.result (found.2.eval M (L.fnTable M)
+            (.cons s (.cons (labelValue M (drawLabel slot.site) (drawLabel_bytes slot.site))
+              .nil)))
+          .ok (v, next)
+        else .error .undefined
+    | none => .error .undefined
 
 /-- The transcript before the run: the suite's start on the bytes of the session, then the
-statement absorbed, each input under the label of its number. -/
+statement absorbed, each input by its encoder and under the label of its number. -/
 def Derived.first (d : Lines.Derived V L.admitted.program.headers.fns)
     (statement : List ((τ : V.Ty) × M.Val τ)) : Except Stop (M.Val d.stateTy) := do
   let .cons s .nil ← Local.result (d.start.eval M (L.fnTable M)
     (.cons (labelValue M d.session d.sessionBytes) .nil))
-  go s 0 statement
+  go s 0 d.statement statement
 where
-  go (s : M.Val d.stateTy) (i : Nat) : List ((τ : V.Ty) × M.Val τ) → Except Stop (M.Val d.stateTy)
-    | [] => .ok s
-    | ⟨τ, x⟩ :: rest => do
-        let next ← d.absorbUnder M L s (stmtLabel i) (stmtLabel_bytes i) τ x
-        go next (i + 1) rest
+  go (s : M.Val d.stateTy) (i : Nat) :
+      List ((τ : V.Ty) ×
+        LayerBuild.TypedFnRef V L.admitted.program.headers.fns [τ] [.seq d.unitTy none]) →
+      List ((τ : V.Ty) × M.Val τ) → Except Stop (M.Val d.stateTy)
+    | [], [] => .ok s
+    | ⟨σ, encode⟩ :: encoders, ⟨τ, x⟩ :: rest =>
+        if same : σ = τ then do
+          let next ← d.absorbUnder M L s (stmtLabel i) (stmtLabel_bytes i) (same ▸ encode) x
+          go next (i + 1) encoders rest
+        else .error .undefined
+    | _, _ => .error .undefined
 
-open LayerBuild in
-/-- **The sample of a private coin of the prover, at a model**: the definition `key` at the
-prover's inputs, the bytes of the session, the bytes of the coin's place, the number of its
-attempt, and `0` for the count that the definition's signature has. The definition is found
-by the coin's type. -/
-def Derived.sample (d : Lines.Derived V L.admitted.program.headers.fns) (key : Key)
+/-- **The sample of a private coin of the prover, at a model**: the definition that the
+resolution holds for the coin's slot, at the prover's inputs, the bytes of the session, the
+bytes of the coin's place, the number of its attempt, and `0` for the count that the
+definition's signature has. -/
+def Derived.sample (d : Lines.Derived V L.admitted.program.headers.fns)
     (ins : HList (RV M L.prover) L.entry.ins) : Samples M := fun at_ τ =>
-  match findTypedFnRef L.admitted key
-      (held L.prover L.entry.ins ++ [bytesTy, bytesTy, .nat, .nat]) [τ] with
+  match L.sampled.find at_.slot τ with
   | none => .error .undefined
   | some derive => do
       let .cons v .nil ← Local.result (derive.eval M (L.fnTable M)
@@ -270,144 +213,149 @@ def Derived.sample (d : Lines.Derived V L.admitted.program.headers.fns) (key : K
 /-- The prover's process under the sampler, where the scheme derives its samples. -/
 def Derived.sampled (d : Lines.Derived V L.admitted.program.headers.fns)
     (ins : HList (RV M L.prover) L.entry.ins) {A : Type} (p : Program M A) : Program M A :=
-  match d.samples with
-  | none => p
-  | some key => ((Samples.onRole (d.sample M L key ins)).run p ()).map (·.1)
+  if L.declaration.samples.isSome then
+    ((Samples.onRole (d.sample M L ins)).run p ()).map (·.1)
+  else p
 
 /-- What the verifier has of a proof: its units, the place reached in them, and the values
-that were read ahead, each with the site and the type that it was read for. -/
+that were read ahead, each at the slot and the type that it was read for. -/
 structure Reading where
   cells : List (M.Val L.unitTy)
   place : Nat
-  ahead : List (Site × ((τ : V.Ty) × M.Val τ))
+  ahead : SlotTable V M.Val
 
-/-- The units of a value, by the layout's member for its type, after what is written. -/
-def written (w : List (M.Val L.unitTy)) (τ : V.Ty) (x : M.Val τ) :
-    Except Stop (List (M.Val L.unitTy)) :=
-  match findLayoutWrite L.admitted L.layout.module L.unitTy τ with
-  | none => .error .undefined
-  | some write => do
-      let .cons units .nil ← Local.result (write.eval M (L.fnTable M) (.cons x .nil))
-      .ok (w ++ (units : List (M.Val L.unitTy)))
+/-- The units of a value by the layout's write, after what is written. -/
+def appendUnits (w : List (M.Val L.unitTy)) {τ : V.Ty}
+    (write : LayerBuild.TypedFnRef V L.admitted.program.headers.fns [τ] [.seq L.unitTy none])
+    (x : M.Val τ) : Except Stop (List (M.Val L.unitTy)) := do
+  let .cons units .nil ← Local.result (write.eval M (L.fnTable M) (.cons x .nil))
+  .ok (w ++ (units : List (M.Val L.unitTy)))
 
-/-- A value read at the place reached, by the layout's member for its type; the place moves
-on. -/
-def readNext (r : L.Reading M) (τ : V.Ty) : Except Stop (M.Val τ × L.Reading M) :=
-  match findLayoutRead L.admitted L.layout.module L.unitTy τ with
-  | none => .error .undefined
-  | some read => do
-      let .cons x (.cons place .nil) ← Local.result (read.eval M (L.fnTable M)
-        (.cons (r.cells : List (M.Val L.unitTy)) (.cons (r.place : Nat) .nil)))
-      .ok (x, { r with place := place })
+/-- A value read at the place reached, by the layout's read; the place moves on. -/
+def readNext (r : L.Reading M) {τ : V.Ty}
+    (read : LayerBuild.SafeFnRef V L.admitted.program.headers.fns
+      [.seq L.unitTy none, .nat] [τ, .nat]) : Except Stop (M.Val τ × L.Reading M) := do
+  let .cons x (.cons place .nil) ← Local.result (read.eval M (L.fnTable M)
+    (.cons (r.cells : List (M.Val L.unitTy)) (.cons (r.place : Nat) .nil)))
+  .ok (x, { r with place := place })
 
-/-- A told coin against a carried one, by the layout's member for the type: a difference is a
-rejection at the told occurrence under the transport's key. -/
-def compared (at_ : Occurrence) (τ : V.Ty) (told carried : M.Val τ) : Except Stop Unit :=
-  match findLayoutEqual L.admitted L.layout.module τ with
-  | none => .error .undefined
-  | some equal => do
-      let .cons same .nil ← Local.result (equal.eval M (L.fnTable M)
-        (.cons told (.cons carried .nil)))
-      if (same : Bool) = true then .ok ()
-      else .error (.declared .reject (at_.under (.line Lines.transports)))
+/-- A told coin against a carried one, by the layout's equality: a difference is a rejection at
+the told occurrence under the transport's key. -/
+def compareCarried (at_ : Occurrence) {τ : V.Ty}
+    (equal : LayerBuild.TypedFnRef V L.admitted.program.headers.fns [τ, τ] [.bool])
+    (told carried : M.Val τ) : Except Stop Unit := do
+  let .cons same .nil ← Local.result (equal.eval M (L.fnTable M)
+    (.cons told (.cons carried .nil)))
+  if (same : Bool) = true then .ok ()
+  else .error (.declared .reject (at_.under (.line Lines.transports)))
 
 /-- Nothing of the proof is left, or a rejection at the transport's key. -/
 def readOut (r : L.Reading M) : Except Stop Unit :=
   if r.place = r.cells.length then .ok ()
   else .error (.declared .reject ⟨[.line Lines.transports], ⟨0⟩⟩)
 
-/-- **The transport of a layout that is read as it comes**: every message is written and read
-back at the place reached; a told coin is written, and compared with the one read, where the
-layout carries its site; at the end nothing is left. -/
+/-- **The transport of a layout that is read as it comes**: a message is written by the
+layout's member that the resolution holds for its slot, and read back at the place reached; a
+told coin is looked up at the slot of the coin that it tells, and is written, and compared
+with the one read, where the resolution holds the layout's equality for that slot, which is
+where the layout carries the coin; at the end nothing is left. A message at a slot with no
+entry stops `undefined`. -/
 def streaming : Transport M (List (M.Val L.unitTy)) (L.Reading M) where
-  write w _ τ x := L.written M w τ x
-  tell w at_ τ x := if at_.site ∈ L.layout.carry then L.written M w τ x else .ok w
+  write w at_ τ x :=
+    match L.written.find at_.slot τ with
+    | some found => L.appendUnits M w found.1 x
+    | none => .error .undefined
+  tell w at_ τ x :=
+    match L.compared.find at_.slot.addedAt τ, L.written.find at_.slot.addedAt τ with
+    | some _, some found => L.appendUnits M w found.1 x
+    | some _, none => .error .undefined
+    | none, _ => .ok w
   opened proof := .ok ⟨proof, 0, []⟩
-  read r _ τ := L.readNext M r τ
+  read r at_ τ :=
+    match L.written.find at_.slot τ with
+    | some found => L.readNext M r found.2
+    | none => .error .undefined
   told r at_ τ x :=
-    if at_.site ∈ L.layout.carry then do
-      let out ← L.readNext M r τ
-      L.compared M at_ τ x out.1
-      .ok out.2
-    else .ok r
+    match L.compared.find at_.slot.addedAt τ, L.written.find at_.slot.addedAt τ with
+    | some equal, some found => do
+        let out ← L.readNext M r found.2
+        L.compareCarried M at_ equal x out.1
+        .ok out.2
+    | some _, none => .error .undefined
+    | none, _ => .ok r
   closed r := L.readOut M r
 
-/-- What a proof holds when the layout recovers a message, in the order of the entry's events:
-each message of the prover to the verifier that is not recovered, and each coin of the
-verifier that the prover hears at a site that the layout carries, by its site and its type. -/
-def wire : List (Site × V.Ty) :=
-  (L.entry.shape.events [] id).filterMap fun e =>
-    match e.cls with
-    | .flow _ giver getters =>
-        if giver = L.prover ∧ L.verifier ∈ getters ∧ (L.layout.recover.lookup e.site).isNone then
-          some (e.site, e.τ)
-        else none
-    | .given (.coin _) owner hearers =>
-        if owner = L.verifier ∧ L.prover ∈ hearers ∧ e.site ∈ L.layout.carry then
-          some (e.site, e.τ)
-        else none
-    | _ => none
-
-/-- The proof read whole: each value that it holds, in order. -/
-def readAhead (r : L.Reading M) : List (Site × V.Ty) → Except Stop (L.Reading M)
+/-- The proof read whole: each value that it holds, in the order of `wire`, by the layout's
+read for its slot. -/
+def readAhead (r : L.Reading M) : List (Slot × V.Ty) → Except Stop (L.Reading M)
   | [] => .ok r
-  | (site, τ) :: rest => do
-      let out ← L.readNext M r τ
-      readAhead { out.2 with ahead := out.2.ahead ++ [(site, ⟨τ, out.1⟩)] } rest
+  | (slot, τ) :: rest =>
+      match L.written.find slot τ with
+      | some found => do
+          let out ← L.readNext M r found.2
+          readAhead { out.2 with ahead := out.2.ahead ++ [(slot, ⟨τ, out.1⟩)] } rest
+      | none => .error .undefined
 
-/-- A value read ahead for a site and a type. -/
-def aheadAt (site : Site) (τ : V.Ty) : List (Site × ((τ : V.Ty) × M.Val τ)) → Option (M.Val τ)
-  | [] => none
-  | (s, ⟨σ, x⟩) :: rest =>
-      if same : s = site ∧ σ = τ then some (same.2 ▸ x) else aheadAt site τ rest
+/-- Values as the operands of a function of given types, where each is of its type. -/
+def operandsAt : (types : List V.Ty) → List ((τ : V.Ty) × M.Val τ) → Option (HList M.Val types)
+  | [], [] => some .nil
+  | τ :: types, ⟨σ, x⟩ :: values =>
+      if same : σ = τ then (operandsAt types values).map fun rest => .cons (same ▸ x) rest
+      else none
+  | _, _ => none
 
-/-- Values as the operands of a function, each at its type. -/
-def operands : (values : List ((τ : V.Ty) × M.Val τ)) → HList M.Val (values.map (·.1))
-  | [] => .nil
-  | ⟨_, x⟩ :: rest => .cons x (operands rest)
-
-/-- A message recovered by a definition of the program, from the statement and the values of
-the proof, in order. -/
-def recovered (key : Key) (statement : List ((τ : V.Ty) × M.Val τ)) (r : L.Reading M)
-    (τ : V.Ty) : Except Stop (M.Val τ) :=
-  let values := statement ++ r.ahead.map (·.2)
-  match findSafeFnRef L.admitted key (values.map (·.1)) [τ] with
+/-- A message recovered by the definition that the resolution holds for it, from the statement
+and the values of the proof, in order. -/
+def recoverMessage (statement : List ((τ : V.Ty) × M.Val τ)) (r : L.Reading M) {τ : V.Ty}
+    (recover : LayerBuild.SafeFnRef V L.admitted.program.headers.fns
+      (statementOf L.entry L.prover L.verifier ++ L.wire.map (·.2)) [τ]) :
+    Except Stop (M.Val τ) :=
+  match operandsAt M _ (statement ++ r.ahead.map (·.2)) with
   | none => .error .undefined
-  | some recover => do
-      let .cons x .nil ← Local.result (recover.eval M (L.fnTable M) (operands M values))
+  | some values => do
+      let .cons x .nil ← Local.result (recover.eval M (L.fnTable M) values)
       .ok x
 
 /-- **The transport of a layout that recovers a message.** The prover writes every message
-that is not recovered, and a told coin where the layout carries its site. The verifier reads
-the whole proof first and refuses one with units left; then a message is the value read for
-its site, or is recovered from the statement and what was read; and a told coin at a carried
-site is compared with the value read for it. -/
+that the resolution holds the layout's members for, which is every one that is not recovered,
+and a told coin where the layout carries it. The verifier reads the whole proof first and
+refuses one with units left; then a message is the value read for its slot, or is recovered
+from the statement and what was read; and a told coin that the layout carries is compared with
+the value read for the coin's slot. -/
 def compact (statement : List ((τ : V.Ty) × M.Val τ)) :
     Transport M (List (M.Val L.unitTy)) (L.Reading M) where
   write w at_ τ x :=
-    if (L.layout.recover.lookup at_.site).isSome then .ok w else L.written M w τ x
-  tell w at_ τ x := if at_.site ∈ L.layout.carry then L.written M w τ x else .ok w
+    match L.recovered.find at_.slot τ, L.written.find at_.slot τ with
+    | some _, _ => .ok w
+    | none, some found => L.appendUnits M w found.1 x
+    | none, none => .error .undefined
+  tell w at_ τ x :=
+    match L.compared.find at_.slot.addedAt τ, L.written.find at_.slot.addedAt τ with
+    | some _, some found => L.appendUnits M w found.1 x
+    | some _, none => .error .undefined
+    | none, _ => .ok w
   opened proof := do
-    let r ← L.readAhead M ⟨proof, 0, []⟩ (L.wire)
+    let r ← L.readAhead M ⟨proof, 0, []⟩ L.wire
     L.readOut M r
     .ok r
   read r at_ τ :=
-    match L.layout.recover.lookup at_.site with
-    | some key => do
-        let x ← L.recovered M key statement r τ
+    match L.recovered.find at_.slot τ with
+    | some recover => do
+        let x ← L.recoverMessage M statement r recover
         .ok (x, r)
     | none =>
-        match aheadAt M at_.site τ r.ahead with
+        match r.ahead.find at_.slot τ with
         | some x => .ok (x, r)
         | none => .error .undefined
   told r at_ τ x :=
-    if at_.site ∈ L.layout.carry then
-      match aheadAt M at_.site τ r.ahead with
-      | some carried => do
-          L.compared M at_ τ x carried
-          .ok r
-      | none => .error .undefined
-    else .ok r
+    match L.compared.find at_.slot.addedAt τ with
+    | some equal =>
+        match r.ahead.find at_.slot.addedAt τ with
+        | some carried => do
+            L.compareCarried M at_ equal x carried
+            .ok r
+        | none => .error .undefined
+    | none => .ok r
   closed _ := .ok ()
 
 /-- **The transport of a scheme, at a model**: read as it comes, or whole where the layout
@@ -422,11 +370,11 @@ def retried {A : Type} (p : Program M A) : Program M A :=
   | none => p
   | some (bound, site) => Program.retry M site bound p
 
-/-- **The prover of a scheme under its lines**: its meaning under the transcript, when the
-construction is derived, under the transport, with the declared attempt retried around the
-two, under the sampler where the scheme derives its samples. With a service, its meaning is
+/-- **The prover of a scheme under its lines and its retry, asking its private coins of the
+world**: its meaning under the transcript, when the construction is derived, under the
+transport, with the declared attempt retried around the two. With a service, its meaning is
 first under the ideal transcript's line. It returns its results and the proof. -/
-def proves (ins : HList (RV M L.prover) L.entry.ins) (ideal : Option Key := none) :
+def provesAsked (ins : HList (RV M L.prover) L.entry.ins) (ideal : Option Key := none) :
     Program M (HList (RV M L.prover) L.entry.outs × List (M.Val L.unitTy)) :=
   let role := roleMeaning M L.admitted.program L.callee L.prover [] ins
   let statement := statementValues M L.prover L.prover L.verifier ins
@@ -441,9 +389,16 @@ def proves (ins : HList (RV M L.prover) L.entry.ins) (ideal : Option Key := none
       match d.first M L statement with
       | .error why => .halt why
       | .ok first =>
-          d.sampled M L ins
-            ((L.retried M ((((d.transcript M L).onProver L.verifier Lines.tellsProver).over
-              writer).run asked (first, []))).map fun out => (out.1, out.2.2))
+          (L.retried M ((((d.transcript M L).onProver L.verifier Lines.tellsProver).over
+            writer).run asked (first, []))).map fun out => (out.1, out.2.2)
+
+/-- **The prover of a scheme under its lines**: the prover under its lines and its retry
+(`provesAsked`), under the sampler where the scheme derives its samples. -/
+def proves (ins : HList (RV M L.prover) L.entry.ins) (ideal : Option Key := none) :
+    Program M (HList (RV M L.prover) L.entry.outs × List (M.Val L.unitTy)) :=
+  match L.derived with
+  | none => L.provesAsked M ins ideal
+  | some d => d.sampled M L ins (L.provesAsked M ins ideal)
 
 /-- **The verifier of a scheme under its lines**, from a proof: the proof opened by the
 transport; its meaning under the transcript, when the construction is derived, under the
