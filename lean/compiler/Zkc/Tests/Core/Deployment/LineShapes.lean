@@ -77,7 +77,7 @@ inputs absorbed in the other order, or all under one label, the proof at `2` is 
 theorem lines_two_statement_inputs :
     rowHolds deployModel 512 (twoStatementInputs 2) deployEncoder admittedShapes twoStatementDecl
       twoStatementDeployed (fixedNonceSource 5) (fixedNonceSource 0) 7 13 = true ∧
-    ((Declaration.lines deployEncoder admittedShapes twoStatementDecl).toOption.join.map fun L =>
+    ((Declaration.resolve deployEncoder admittedShapes twoStatementDecl).toOption.join.map fun L =>
       (linedProve deployModel 512 (twoStatementInputs 2) (fixedNonceSource 5) L 7 13,
         linedProve deployModel 512 (twoStatementInputs 5) (fixedNonceSource 5) L 7 13)) =
       some (some [9, 4], some [9, 9]) := by
@@ -97,7 +97,7 @@ theorem lines_opening :
       openingDeployed (fixedNonceSource 5) (fixedNonceSource 0) 7 13 = true ∧
     rowHolds deployModel 512 schnorrInputs deployEncoder admittedShapes openingDecl
       openingDeployed (fixedNonceSource 5) (fixedNonceSource 0) 2 4 = true ∧
-    (Declaration.lines deployEncoder admittedShapes openingDecl).toOption.join.map (fun L =>
+    (Declaration.resolve deployEncoder admittedShapes openingDecl).toOption.join.map (fun L =>
       linedProve deployModel 512 schnorrInputs (fixedNonceSource 5) L 7 13) =
       some (some [9, 5]) := by
   decide +kernel
@@ -161,7 +161,7 @@ theorem lines_two_laws_exchanged :
     rowHolds twoLawModel 128 twoLawInputs twoLawEncoder admittedTwoLaw twoLawExchangedDecl
       twoLawExchangedDeployed (fun _ _ => none) (fun _ _ => none) 4 4 = true ∧
     [twoLawDecl, twoLawSwappedDecl, twoLawExchangedDecl].map (fun declaration =>
-      (Declaration.lines twoLawEncoder admittedTwoLaw declaration).toOption.join.bind fun L =>
+      (Declaration.resolve twoLawEncoder admittedTwoLaw declaration).toOption.join.bind fun L =>
         linedProve twoLawModel 128 twoLawInputs (fun _ _ => none) L 4 4) =
       [some [4, 10], some [4, 6], some [4, 0]] := by
   decide +kernel

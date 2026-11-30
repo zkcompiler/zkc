@@ -44,10 +44,10 @@ theorem lines_carried :
     toyRow admittedSuite schnorrCarriedDecl schnorrCarriedDeployed = true ∧
     toyRowAt admittedSuite schnorrCarriedDecl schnorrCarriedDeployed 2 4 = true ∧
     (linedProve deployModel 512 schnorrInputs (fixedNonceSource 5)
-        ((Declaration.lines deployEncoder admittedSuite schnorrCarriedDecl).toOption.join.get
+        ((Declaration.resolve deployEncoder admittedSuite schnorrCarriedDecl).toOption.join.get
           (by decide +kernel)) 7 13).map List.length = some 3 ∧
     linedProve deployModel 512 schnorrInputs (fixedNonceSource 5)
-        ((Declaration.lines deployEncoder admittedSuite schnorrCarriedDecl).toOption.join.get
+        ((Declaration.resolve deployEncoder admittedSuite schnorrCarriedDecl).toOption.join.get
           (by decide +kernel)) 2 4 = some [9, 10, 3] := by
   decide +kernel
 
@@ -58,7 +58,7 @@ theorem lines_compact :
     toyRow admittedSuite schnorrCompactDecl schnorrCompactDeployed = true ∧
     toyRowAt admittedSuite schnorrCompactDecl schnorrCompactDeployed 2 4 = true ∧
     (linedProve deployModel 512 schnorrInputs (fixedNonceSource 5)
-        ((Declaration.lines deployEncoder admittedSuite schnorrCompactDecl).toOption.join.get
+        ((Declaration.resolve deployEncoder admittedSuite schnorrCompactDecl).toOption.join.get
           (by decide +kernel)) 7 13).map List.length = some 2 := by
   decide +kernel
 
@@ -75,7 +75,7 @@ so what the failed attempt absorbed and wrote is not in it; and the prover asked
 coin twice, under the frames of the attempts `0` and `1`. -/
 theorem lines_retried :
     toyRow admittedSuite retryPlainDecl retryPlainDeployed = true ∧
-    askedAt ((Declaration.lines deployEncoder admittedSuite retryPlainDecl).toOption.join.get
+    askedAt ((Declaration.resolve deployEncoder admittedSuite retryPlainDecl).toOption.join.get
         (by decide +kernel)) 7 13 = some [[.attempt ⟨409⟩ 0], [.attempt ⟨409⟩ 1]] := by
   decide +kernel
 
@@ -104,13 +104,13 @@ rejects at the told occurrence under the transport's key, the coin's key `13` un
 verifier's key of the transcript and then the transport's. A unit after a proof that is read
 whole is refused when the proof is opened, at the transport's key. -/
 theorem lines_coin_refused :
-    linedStop ((Declaration.lines deployEncoder admittedSuite schnorrCarriedDecl).toOption.join.get
+    linedStop ((Declaration.resolve deployEncoder admittedSuite schnorrCarriedDecl).toOption.join.get
         (by decide +kernel)) 4 [9, 0, 3] =
       some (.declared .reject ⟨[.line Lines.transports, .line Lines.tellsVerifier], ⟨13⟩⟩) ∧
-    linedStop ((Declaration.lines deployEncoder admittedSuite schnorrCompactDecl).toOption.join.get
+    linedStop ((Declaration.resolve deployEncoder admittedSuite schnorrCompactDecl).toOption.join.get
         (by decide +kernel)) 4 [0, 3] =
       some (.declared .reject ⟨[.line Lines.transports, .line Lines.tellsVerifier], ⟨13⟩⟩) ∧
-    linedStop ((Declaration.lines deployEncoder admittedSuite schnorrCompactDecl).toOption.join.get
+    linedStop ((Declaration.resolve deployEncoder admittedSuite schnorrCompactDecl).toOption.join.get
         (by decide +kernel)) 4 [10, 3, 0] =
       some (.declared .reject ⟨[.line Lines.transports], ⟨0⟩⟩) := by
   decide +kernel
@@ -122,9 +122,9 @@ theorem lines_retried_compact :
 
 /-- An interactive scheme has no lines, and a declaration that does not deploy has none. -/
 theorem lines_none_or_refused :
-    (Declaration.lines deployEncoder admittedSuite interactiveDecl).toOption.map (·.isNone) =
+    (Declaration.resolve deployEncoder admittedSuite interactiveDecl).toOption.map (·.isNone) =
       some true ∧
-    (Declaration.lines deployEncoder admittedSuite
+    (Declaration.resolve deployEncoder admittedSuite
       { schnorrDecl with entry := ⟨999⟩ }).toOption.isNone = true := by
   decide +kernel
 

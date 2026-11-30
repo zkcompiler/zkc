@@ -1,6 +1,5 @@
 module
 
-
 @[expose] public section
 
 /-!
@@ -309,15 +308,6 @@ theorem Occurrence.without_under {key : Key} {frame : Frame} (apart : frame ≠ 
 theorem Occurrence.without_under_line {key other : Key} (apart : other ≠ key) {at_ : Occurrence}
     (without : at_.Without key) : (at_.under (.line other)).Without key :=
   Occurrence.without_under (fun same => apart (Frame.line.inj same)) without
-
-/-- Whether a frame is the frame of an attempt. -/
-def Frame.isAttempt : Frame → Bool
-  | .attempt _ _ => true
-  | _ => false
-
-/-- The place of an occurrence: its path without the frames of attempts. A private coin that
-is asked again in a later attempt is asked at the same place. -/
-def Occurrence.place (at_ : Occurrence) : List Frame := at_.path.filter fun frame => !frame.isAttempt
 
 /-- The number of the attempt that an occurrence is in: that of the first frame of an attempt
 on its path, `0` with none. -/

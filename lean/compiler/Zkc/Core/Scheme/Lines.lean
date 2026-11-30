@@ -1,6 +1,5 @@
 module
 
-public import Zkc.Core.Scheme.Deploy.Compile
 public import Zkc.Core.Scheme.Resolve
 public import Zkc.Core.Scheme.Line.Transcript
 public import Zkc.Core.Scheme.Line.Transport
@@ -120,15 +119,6 @@ the ideal transcript's line what the service answers. -/
 def Lines.tellsVerifier : Key := ⟨1⟩
 /-- The key of the transport, under which it rejects. -/
 def Lines.transports : Key := ⟨2⟩
-
-/-- **The lines of a declaration**: its resolution (`Declaration.resolve`), for a declaration
-that the deployment's layers accept. The resolution makes every check of `deploy` itself, in
-the same order; `deploy` stays in front of it while the layers exist, so that a declaration has
-lines only if it deploys, and goes with them. -/
-def Declaration.lines (enc : VocabEncoder V) (a : Admitted V) (declaration : Declaration) :
-    Except (List (ProgramRefusal V)) (Option (Lines V)) := do
-  let _ ← deploy enc a declaration
-  declaration.resolve enc a
 
 variable (M : Model V)
 

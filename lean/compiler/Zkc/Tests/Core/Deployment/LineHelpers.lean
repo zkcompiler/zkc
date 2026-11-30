@@ -96,7 +96,7 @@ least five of the eight are refused and not that each is; a branch that must ref
 control of its own (`lines_coin_refused`). -/
 def rowHolds (enc : VocabEncoder V) (a : Admitted V) (declaration : Declaration)
     (d : Deployed V) (proving checking : Source M) (witness statement : Nat) : Bool :=
-  match Declaration.lines enc a declaration with
+  match Declaration.resolve enc a declaration with
   | .ok (some L) =>
       match linedProve M limit inputs proving L witness statement,
           layeredProve M limit inputs proving d witness statement with
@@ -130,7 +130,7 @@ def noCoins : Source deployModel := fun _ _ => none
 
 /-- The lines of a declaration over the fixtures' program, where it has lines. -/
 def linesOf (declaration : Declaration) : Option (Lines deployVocab) :=
-  (Declaration.lines deployEncoder admittedSuite declaration).toOption.join
+  (Declaration.resolve deployEncoder admittedSuite declaration).toOption.join
 
 /-- The Schnorr scheme with its challenge carried in the proof, read as it comes: the prover
 writes the coin that its transcript tells, and the verifier compares the one it reads with the

@@ -33,10 +33,14 @@ same rules, and each lookup is one that a builder of the layers makes. Two condi
 written in another form than the layers', and are not shown equal to theirs: that no type is
 linear among the prover's held inputs and among what a layout that is read whole reads (a list
 of types here, a tuple's type there), and the types that a recovery reads (the statement's
-types by `statementOf` here, by the positions of the verifier's held inputs there). One check
-is added: a guard held by a role that is neither the prover nor the verifier is refused, since
-no role of the scheme runs it; the roles of a guard reached through an application are the
-application's.
+types by `statementOf` here, by the positions of the verifier's held inputs there). Four
+checks are added, each for something that the layers accept and that no role of the scheme
+would run or bind (`runsAndBinds`, `findSuiteDeriveBound`): a role that is not online; a guard
+of the reason `abort` held by another role than the prover; an input of a derived scheme that
+the verifier holds and the prover does not; and a suite that binds a coin's law to a definition
+of another signature, where the layers take the member bound to no law in its place. Not
+checked: a computation of a role that calls a function which stops with the reason `abort`
+(a function's header says that it can stop, not why).
 -/
 
 namespace Zkc.Core
@@ -184,22 +188,51 @@ structure Lines (V : Vocabulary) extends Lines.Data V where
 
 /-! ## The resolution -/
 
-/-- The roles that hold a guard of a shape, through its applications, each renamed as the
-events of the shape are. -/
-def guardHolders : (rename : Role → Role) → Shape V → List Role
+/-- The roles that hold a guard of the reason `abort` in a shape, through its applications,
+each renamed as the events of the shape are. -/
+def abortHolders : (rename : Role → Role) → Shape V → List Role
   | _, .nil => []
-  | rename, .event _ _ _ rest => guardHolders rename rest
-  | rename, .choice _ _ arms rest => armsGuardHolders rename arms ++ guardHolders rename rest
-  | rename, .loop _ _ body rest => guardHolders rename body ++ guardHolders rename rest
+  | rename, .event _ _ _ rest => abortHolders rename rest
+  | rename, .choice _ _ arms rest => armsAbortHolders rename arms ++ abortHolders rename rest
+  | rename, .loop _ _ body rest => abortHolders rename body ++ abortHolders rename rest
   | rename, .apply _ _ roles inner rest =>
-      guardHolders (fun j => rename (roles.getD j j)) inner ++ guardHolders rename rest
-  | rename, .block _ _ body rest => guardHolders rename body ++ guardHolders rename rest
-  | rename, .guard _ who _ rest => who.map rename ++ guardHolders rename rest
-  | rename, .attempt _ _ body rest => guardHolders rename body ++ guardHolders rename rest
+      abortHolders (fun j => rename (roles.getD j j)) inner ++ abortHolders rename rest
+  | rename, .block _ _ body rest => abortHolders rename body ++ abortHolders rename rest
+  | rename, .guard _ who why rest =>
+      (if why = .abort then who.map rename else []) ++ abortHolders rename rest
+  | rename, .attempt _ _ body rest => abortHolders rename body ++ abortHolders rename rest
 where
-  armsGuardHolders : (rename : Role → Role) → Shapes V → List Role
+  armsAbortHolders : (rename : Role → Role) → Shapes V → List Role
     | _, .nil => []
-    | rename, .cons arm rest => guardHolders rename arm ++ armsGuardHolders rename rest
+    | rename, .cons arm rest => abortHolders rename arm ++ armsAbortHolders rename rest
+
+/-- **What a scheme with a proof runs and binds**, beyond the checks of the deployment's layers:
+every role is online, so that the prover and the verifier are all the roles (a role that is
+offline or a service would have a part of the protocol that no role of the scheme runs: its
+guards, and its computations, which the shape does not show); every guard of the reason `abort`
+is the prover's alone (the prover's attempt is what a retry runs again, and another role that
+aborts in it stops while the prover goes on); and, with `bound`, no input is the verifier's
+alone (the transcript absorbs what both hold, so such an input would decide the verdict and
+bind no challenge). -/
+def runsAndBinds (entry : ProtocolHeader V) (declaration : Declaration) (prover verifier : Role)
+    (bound : Bool) : Except (List (ProgramRefusal V)) Unit :=
+  if !declaration.kinds.all (· == .online) then .error (deployErr declaration.key .protocol)
+  else if (abortHolders id entry.shape).any (· ≠ prover) then
+    .error (deployErr declaration.key .attempt)
+  else if bound && entry.ins.any (fun a => decide (verifier ∈ a.holders ∧ prover ∉ a.holders)) then
+    .error (deployErr declaration.key .protocol)
+  else .ok ()
+
+/-- The suite's member for a law, by the law where the suite binds the law, and by the slot
+alone where it does not. Where the suite binds the law to a definition of another signature
+there is none: the member bound to no law is not taken in its place. -/
+def findSuiteDeriveBound (enc : VocabEncoder V) (a : Admitted V) (suite : ModuleRef)
+    (stateTy : V.Ty) (law : V.LawKey) (drawIns : List V.Ty) (τ : V.Ty) :
+    Option (TypedFnRef V a.program.headers.fns (stateTy :: bytesTy :: drawIns) [τ, stateTy]) :=
+  if suite.lawMembers.any (fun entry => entry.1 = SuiteSlot.derive ∧ entry.2.1 = enc.lawKey law) then
+    findLawSlotMember suite SuiteSlot.derive (enc.lawKey law) fun key =>
+      findTypedFnRef a key (stateTy :: bytesTy :: drawIns) [τ, stateTy]
+  else findSuiteDerive enc a suite stateTy law drawIns τ
 
 /-- The transport's tables, from the layout's members: a message of the prover to the verifier
 that the layout does not recover has its write and its read; a coin that it carries has them
@@ -314,12 +347,12 @@ def resolveConstruction (enc : VocabEncoder V) (a : Admitted V) (suite : ModuleR
                 if signature.out = e.τ then
                   match signature.ins with
                   | [] =>
-                      match findSuiteDerive enc a suite stateTy law [] e.τ with
+                      match findSuiteDeriveBound enc a suite stateTy law [] e.τ with
                       | none => .error (deployErr declKey .callee)
                       | some derive =>
                           .ok (absorbed, (Slot.ofSite e.site, ⟨e.τ, (law, derive)⟩) :: derived)
                   | first :: more =>
-                      match findSuiteDerive enc a suite stateTy law (first :: more) e.τ with
+                      match findSuiteDeriveBound enc a suite stateTy law (first :: more) e.τ with
                       | none => .error (deployErr declKey .callee)
                       | some _ => .error (deployErr declKey .operands)
                 else .error (deployErr declKey .operands)
@@ -399,8 +432,6 @@ def Declaration.resolve (enc : VocabEncoder V) (a : Admitted V) (declaration : D
         .error (deployErr declaration.key .protocol)
       else
         let events := entry.shape.events [] id
-        let thirdGuard := fun (prover verifier : Role) =>
-          (guardHolders id entry.shape).any fun r => r ≠ prover ∧ r ≠ verifier
         match declaration.construction with
         | .interactive =>
             if !checkInteractive declaration then .error (deployErr declaration.key .protocol)
@@ -423,11 +454,9 @@ def Declaration.resolve (enc : VocabEncoder V) (a : Admitted V) (declaration : D
                     | some layout => do
                         let data ← resolveLayout a entry callee declaration prover verifier same
                           layout []
-                        if thirdGuard prover verifier then
-                          .error (deployErr declaration.key .protocol)
-                        else do
-                          let lines ← (data none).checked
-                          .ok (some lines)
+                        runsAndBinds entry declaration prover verifier false
+                        let lines ← (data none).checked
+                        .ok (some lines)
         | .derived suite tag =>
             match proverAndVerifier entry declaration with
             | none => .error (deployErr declaration.key .protocol)
@@ -467,13 +496,11 @@ def Declaration.resolve (enc : VocabEncoder V) (a : Admitted V) (declaration : D
                                 resolveConstruction enc a suite stateTy suiteUnit prover verifier
                                   declaration.key
                                   (entry.shape.eventsWithAbsorb prover verifier [] id false)
-                              if thirdGuard prover verifier then
-                                .error (deployErr declaration.key .protocol)
-                              else do
-                                let lines ← Lines.Data.checked (data (some ⟨suite, stateTy,
-                                  suiteUnit, start, absorb, session, sessionBytes, statement,
-                                  absorbed, derived⟩))
-                                .ok (some lines)
+                              runsAndBinds entry declaration prover verifier true
+                              let lines ← Lines.Data.checked (data (some ⟨suite, stateTy,
+                                suiteUnit, start, absorb, session, sessionBytes, statement,
+                                absorbed, derived⟩))
+                              .ok (some lines)
 
 end
 
