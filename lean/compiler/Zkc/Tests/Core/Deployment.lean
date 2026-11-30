@@ -7,6 +7,7 @@ import Zkc.Tests.Core.Deployment.Lines
 import Zkc.Tests.Core.Deployment.LineSamples
 import Zkc.Tests.Core.Deployment.LineIdeal
 import Zkc.Tests.Core.Deployment.LineShapes
+import Zkc.Tests.Core.Deployment.LineResolution
 
 /-!
 Core deployment, ideal random-oracle, and DAG-preserving handler specialization test suite.
