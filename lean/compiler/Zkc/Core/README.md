@@ -149,9 +149,10 @@ Proved, with no axiom beyond `propext` and `Quot.sound` (the audit checks every 
   and iterations, has only such frames (`protocolMeaning_occsOfProgram`), so an occurrence
   under the frame of an attempt is none of them (`Occurrence.under_ne_ofProgram`);
 - a scheme as its lines (`Scheme/Line/Transcript.lean`, `Scheme/Line/Transport.lean`,
-  `Scheme/Lines.lean`). `Declaration.lines` resolves a declaration against an admitted program
+  `Scheme/Line/Samples.lean`, `Scheme/Line/Ideal.lean`, `Scheme/Lines.lean`). `Declaration.lines` resolves a declaration against an admitted program
   into a record of references to its definitions (the entry, the two roles, the suite's start
-  and absorption with the session's bytes, the layout and its unit); the members that depend on
+  and absorption with the session's bytes, the definition that derives the samples, the layout
+  and its unit); the members that depend on
   a type are found by the type, by the functions that the deployment's check uses. At a model
   the record gives the transcript and the transport as functions, and a role under its lines
   is its meaning under the transcript's channel under the transport's, and for the prover the
@@ -172,9 +173,22 @@ Proved, with no axiom beyond `propext` and `Quot.sound` (the audit checks every 
   transcript is a projection, with marks, of the protocol under the transcript, and the two
   begin with one transcript (`Lines.Derived.prover_projects`, `verifier_projects`,
   `first_same`). The layers of `deploy` stay beside the lines until they are removed, and the
-  tests compare the two on sixteen fixtures, proof bytes and verdicts. No line yet, and
-  refused: derived samples. Not proved: any
-  statement about a run under the transport; that the transport is no pair of channels is by
+  tests compare the two on sixteen fixtures, proof bytes and verdicts. The samples are the
+  prover's lowest line, below the retry and with no state (`Samples.onRole`,
+  `Lines.Derived.sample`): a coin that nobody hears is the declared definition at the prover's
+  inputs, the session, the bytes of the coin's place (`encodePlace`: its path without the
+  frames of attempts, then its key) and the number of its attempt; the bytes name the place
+  (`encodePlace_injective`, `encodePlace_under_attempt`). The layers give the definition the
+  site's bytes and a count, so on the five fixtures that derive samples the tests compare
+  verdicts on both proofs and not bytes. The ideal transcript's line (`Ideal.onProtocol`,
+  `onProver`, `onVerifier`; the service a parameter of `Lines.proves` and `Lines.verifies`)
+  turns a coin of the verifier that the prover hears into a request to a service and tells the
+  answer below; it meets the law for both roles and never stops (`Ideal.projects_prover`,
+  `Ideal.projects_verifier`, `Ideal.blames`; `Lines.ideal_prover_projects`,
+  `Lines.Derived.ideal_prover_projects` and the verifier's for a typed program). Its request
+  carries no operand, so the service is asked at the occurrence alone and no test compares it
+  with `deployIdeal`. Not proved: any
+  statement about a run under the transport or under the sampler; that the transport is no pair of channels is by
   its form (the verifier's cells are no function of the protocol's state), not a theorem;
 - a returning send preserves its sender's local payload. A receiving role gets its own
   typed value. `UnaryMeasurements.lawful` supports a measurement whenever its interpretation

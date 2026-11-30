@@ -183,8 +183,8 @@ condition of its own (`Channel.Blames`, for a list of roles that its user gives)
 statement about a deployment is to ask beside the laws; none asks it yet. What is given at each effect of a process (`Process.Each`) is kept by a channel whose
 clause keeps it at one effect; the deployment stage's conditions on a role's process are stated
 with it, and three predicates of the same form are still definitions of their own
-(`Protocol.OccsIn`, `Protocol.NoSitesIn` and `Process.ClosedEffects`). No line of a deployment is stated on channels yet: the transcript, the layouts and
-the samples are still the handlers of the deployment stage.
+(`Protocol.OccsIn`, `Protocol.NoSitesIn` and `Process.ClosedEffects`). The deployment stage's own transcript, layouts and samples are handlers; the same
+lines on channels are below ("A scheme with a proof is also given as its lines").
 
 The retry of an attempt is also a function on a role's process (`Program.retry`), whose bodies
 are answered by the numbering's clause. For a role alone, to which nothing gives a message: if
@@ -217,11 +217,12 @@ attempt's number and keeps the count where the last attempt stopped, is neither.
 A scheme with a proof is also given as its lines (`Declaration.lines`,
 `Zkc/Core/Scheme/Lines.lean`). The declaration is resolved against the admitted program into
 references to its definitions: the entry, the prover and the verifier, the suite's start and
-absorption with the bytes of the session, the layout and the type of its units. From that
+absorption with the bytes of the session, the definition that derives the samples, the layout
+and the type of its units. From that
 record each of the two roles is a composition of channels: its meaning under the transcript of
 a derived construction, under the transport of the proof, and for the prover the retry of
-the declared attempt around the two, as the function `Program.retry` (`Lines.proves`,
-`Lines.verifies`). The transport is one of two: a layout read as it comes, and a layout that
+the declared attempt around the two, as the function `Program.retry`, under the sampler where
+the scheme derives its samples (`Lines.proves`, `Lines.verifies`). The transport is one of two: a layout read as it comes, and a layout that
 recovers a message, whose proof the verifier reads whole before it runs (`Lines.streaming`,
 `Lines.compact`).
 The transcript is a pair of channels that meets the law at one effect for each of the two
@@ -243,9 +244,38 @@ deep; an authored scheme; two laws of one type and their members exchanged) the 
 its lines gives the bytes that the deployed prover gives, and the two verifiers give one
 verdict on that proof and on eight changes of it or of its statement each
 (`Zkc/Tests/Core/Deployment/Lines.lean`); the retried prover asks its private coin once in each
-attempt, under the attempt's frame. Derived samples have no line yet, and `Declaration.lines`
-refuses them. Not proved: anything about a
-run under the transport (what the proof holds, that the verifier reads what the prover wrote);
+attempt, under the attempt's frame.
+
+The samples are the prover's lowest line, with no state (`Samples.onRole`,
+`Lines.Derived.sample`): a coin of the prover that nobody hears is the declared definition at
+the prover's inputs, the session, the bytes of the coin's place and the number of its attempt.
+The place is the coin's path without the frames of attempts, each frame under a tag, then its
+key (`encodePlace`); its bytes name it, and with the attempt's number they name the occurrence
+of a retried coin (`encodePlace_injective`, `encodePlace_under_attempt`). The deployment's
+layers give the definition the bytes of the site and a count kept across attempts, so the two
+provers need not give one proof: on the five fixtures that derive their samples each verifier
+accepts both proofs and both refuse eight changes of each, and the occurrences at which the
+sampler is asked in a loop, under an application made twice and in a retried attempt are
+written out with their operands (`Zkc/Tests/Core/Deployment/LineSamples.lean`). The count in
+the definition's signature is given `0` by the line.
+
+A role also runs under the line of the ideal transcript (`Scheme/Line/Ideal.lean`, the
+service a parameter of `Lines.proves` and `Lines.verifies`): a coin of the verifier that the
+prover hears is a request to a service at the coin's occurrence, and its answer is told to the
+lines below as a derived coin is, so a layout that carries the coin carries the answer. The
+line is a pair of channels that meets the law at one effect for each role and never stops
+(`Ideal.projects_prover`, `Ideal.projects_verifier`, `Ideal.blames`), and each role under it,
+and under it and the transcript, is a projection of the protocol under the same
+(`Lines.ideal_prover_projects`, `Lines.Derived.ideal_prover_projects`, and the verifier's). On
+the Schnorr fixtures the proof is accepted in the world that gave its challenge and in no
+other (`Zkc/Tests/Core/Deployment/LineIdeal.lean`). The request carries no operand: the
+service is asked at the occurrence alone, what was sent is not part of the question, and a
+retried attempt asks at one occurrence in every attempt. No row compares the line with the
+layers' ideal deployment (`deployIdeal`), whose request carries the transcript's path.
+
+Not proved: anything about a
+run under the transport (what the proof holds, that the verifier reads what the prover wrote)
+or under the sampler (that it is a run against a source with the samples laid over it);
 the theorems about a deployment are those of the layers.
 
 ## Earlier source and execution pipeline
