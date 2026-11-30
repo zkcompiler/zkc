@@ -29,9 +29,14 @@ passed. The resolution decides it where it makes the record. That a role under i
 finds every member that it looks for is not proved here.
 
 The checks are those of the deployment's layers (`deploy`), in the same order and with the
-same rules, and each lookup is one that a builder of the layers makes; one check is added: a
-guard held by a role that is neither the prover nor the verifier is refused, since no role of
-the scheme runs it.
+same rules, and each lookup is one that a builder of the layers makes. Two conditions are
+written in another form than the layers', and are not shown equal to theirs: that no type is
+linear among the prover's held inputs and among what a layout that is read whole reads (a list
+of types here, a tuple's type there), and the types that a recovery reads (the statement's
+types by `statementOf` here, by the positions of the verifier's held inputs there). One check
+is added: a guard held by a role that is neither the prover nor the verifier is refused, since
+no role of the scheme runs it; the roles of a guard reached through an application are the
+application's.
 -/
 
 namespace Zkc.Core

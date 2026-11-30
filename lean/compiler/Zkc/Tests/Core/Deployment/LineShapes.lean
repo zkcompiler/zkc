@@ -166,6 +166,21 @@ theorem lines_two_laws_exchanged :
       [some [4, 10], some [4, 6], some [4, 0]] := by
   decide +kernel
 
+/-- The Schnorr scheme with its commitment recovered and its samples derived. -/
+def schnorrCompactSamplesDecl : Declaration :=
+  { schnorrCompactDecl with key := ⟨84⟩, samples := some ⟨109⟩ }
+
+def schnorrCompactSamplesDeployed : Deployed deployVocab :=
+  (deploy deployEncoder admittedSuite schnorrCompactSamplesDecl).toOption.get (by decide +kernel)
+
+/-- **Derived samples under a layout that recovers a message.** The coin's path has no frame,
+so the two provers give one proof, `[3, 10]`; each verifier accepts it and both refuse every
+one of its eight changes. -/
+theorem lines_sampled_recovering :
+    sampledRow schnorrCompactSamplesDecl schnorrCompactSamplesDeployed 7 13 [3, 10] [3, 10]
+      = true := by
+  decide +kernel
+
 /-- The three keys of the lines differ: a coin told by the prover, one told by the verifier
 and a stop of the transport are at three occurrences. -/
 theorem lines_keys_differ :

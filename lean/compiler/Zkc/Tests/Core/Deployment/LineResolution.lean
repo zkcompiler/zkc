@@ -9,6 +9,11 @@ front of it while the layers exist. These tests are what the removal of that gua
 for each place where `deploy` refuses, a declaration that differs from one that deploys in the
 one respect that the place checks, refused by `deploy` and by the resolution alone, with one
 rule; the places that no declaration over the tests' vocabularies reaches are named at the end.
+A row with the rule `callee` for a member that a module lacks does not tell which of two things
+refused: the lookup, or the proposition that the tables cover the shape's events, which
+refuses with the same rule where a lookup is skipped (seen once, with the lookup of the
+layout's members made to skip a miss); the proposition has controls of its own
+(`resolution_tables`).
 Beside them: the fixtures resolve; a guard held by a third role is refused by the resolution
 and accepted by `deploy`; the tables of a record cover the entry's events, and do not with an
 entry removed; and an occurrence that a line added is at a slot of no table, so it is not
@@ -81,15 +86,38 @@ def thirdGetsProto : Definition deployVocab :=
       .op ⟨2104⟩ [5] (.compute [1] (.row .same)) [3, 1],
       .guard ⟨2105⟩ [1] 5 .reject] [])
 
+/-- One application of the fixtures' round. -/
+def singleApplyProto : Definition deployVocab :=
+  .protocol ⟨313⟩ 2 [⟨dScalar, [0]⟩, ⟨dPoint, [0, 1]⟩] []
+    (.mk [0, 1] [.op ⟨2200⟩ [] (.apply ⟨205⟩ [0, 1]) [0, 1]] [])
+
+/-- Two roles and no input: the second holds a guard on a literal. -/
+def literalGuardProto : Definition deployVocab :=
+  .protocol ⟨314⟩ 2 [] []
+    (.mk [] [.op ⟨2301⟩ [0] (.compute [1] (.literal .bool [1])) [],
+      .guard ⟨2302⟩ [1] 0 .reject] [])
+
+/-- Three roles: the exchange, then the guarded protocol applied with its second role the
+verifier. -/
+def guardOnVerifierProto : Definition deployVocab :=
+  .protocol ⟨315⟩ 3 [⟨dScalar, [0]⟩, ⟨dPoint, [0, 1]⟩] []
+    (.mk [0, 1] (schnorrRound 2410 60 ++ [.op ⟨2400⟩ [] (.apply ⟨314⟩ [0, 1]) []]) [])
+
+/-- The same with its second role the third role. -/
+def guardOnThirdProto : Definition deployVocab :=
+  .protocol ⟨316⟩ 3 [⟨dScalar, [0]⟩, ⟨dPoint, [0, 1]⟩] []
+    (.mk [0, 1] (schnorrRound 2510 60 ++ [.op ⟨2500⟩ [] (.apply ⟨314⟩ [0, 2]) []]) [])
+
 def refusalProgram : NamedProgram deployVocab where
   definitions := suiteAndLayoutDefs ++ [toNobodyProto, verifierMessageProto, proverPublicProto,
-    heardRequestProto, thirdGuardProto, thirdGetsProto]
+    heardRequestProto, thirdGuardProto, thirdGetsProto, subRoundProto, singleApplyProto,
+    literalGuardProto, guardOnVerifierProto, guardOnThirdProto]
 
 def admittedRefusals : Admitted deployVocab :=
   (admit refusalProgram noAssociation).toOption.get (by decide +kernel)
 
 /-- The rule of a refusal. -/
-def ruleOf {α : Type} : Except (List (ProgramRefusal deployVocab)) α → Option Rule
+def ruleOf {V : Vocabulary} {α : Type} : Except (List (ProgramRefusal V)) α → Option Rule
   | .error (refusal :: _) => some refusal.rule
   | _ => none
 
@@ -220,19 +248,112 @@ theorem resolution_refuses_third_guard :
       ).isSome = true := by
   decide +kernel
 
-/-- **The fixtures resolve**, by the resolution alone: each fixture that has lines, and the
-interactive one with none. -/
-theorem resolution_accepts_fixtures :
-    ([schnorrDecl, schnorrTaggedDecl, schnorrTaggedOtherAppDecl, schnorrAppCtxDecl,
-        schnorrSamplesDecl, schnorrSamplesAppDecl, schnorrCompactDecl, multiDrawDecl,
-        retrySchnorrDecl, authoredDecl, doubleApplyDecl, doubleApplySamplesDecl,
-        loopSchnorrDecl, loopSchnorrSamplesDecl, branchingStreamingDecl, schnorrCarriedDecl,
-        retryPlainDecl, retryCompactDecl].all fun declaration =>
-      ((declaration.resolve deployEncoder admittedSuite).toOption.join).isSome) = true ∧
-    ((dagSchnorrDecl.resolve deployEncoder admittedDag).toOption.join).isSome = true ∧
-    (interactiveDecl.resolve deployEncoder admittedSuite).toOption.map (·.isNone) = some true ∧
-    [twoLawDecl, twoLawSwappedDecl].all (fun declaration =>
-      ((declaration.resolve twoLawEncoder admittedTwoLaw).toOption.join).isSome) = true := by
+/-- **A guard reached through an application is read with the application's roles.** A callee
+whose second role holds a guard: applied with that role the verifier, both accept; applied with
+that role the third role, `deploy` accepts and the resolution refuses. -/
+theorem resolution_refuses_third_guard_applied :
+    (deploy deployEncoder admittedRefusals
+      { schnorrDecl with entry := ⟨315⟩, kinds := [.online, .online, .offline] }).toOption.isSome
+      = true ∧
+    ((Declaration.resolve deployEncoder admittedRefusals
+      { schnorrDecl with entry := ⟨315⟩, kinds := [.online, .online, .offline] }).toOption.join
+      ).isSome = true ∧
+    (deploy deployEncoder admittedRefusals
+      { schnorrDecl with entry := ⟨316⟩, kinds := [.online, .online, .offline] }).toOption.isSome
+      = true ∧
+    ruleOf (Declaration.resolve deployEncoder admittedRefusals
+      { schnorrDecl with entry := ⟨316⟩, kinds := [.online, .online, .offline] })
+      = some .protocol := by
+  decide +kernel
+
+/-- **The declarations that the layers' own tests refuse** (`Tests/Core/Deployment/
+Refusals.lean`), beyond those above: a role's kind missing; a grind, a commitment, a pin; an
+interactive scheme with samples, with one online role, with a prover that is no role; a retry
+of an attempt that the verifier owns, and with a guard of the reason `abort` outside it; a
+carried site twice, and one that is a message's; a recovered site that is no event's, twice,
+and one that is a coin's; a recovery under a shape with a choice. -/
+theorem resolution_refuses_the_layers_tests :
+    bothRefuse admittedSuite { schnorrDecl with kinds := [.online] } .protocol = true ∧
+    bothRefuse admittedSuite { schnorrDecl with grinds := [⟨8, []⟩] } .protocol = true ∧
+    bothRefuse admittedSuite { schnorrDecl with commits := [⟨⟨1⟩, ⟨[], []⟩, none, none⟩] }
+      .protocol = true ∧
+    bothRefuse admittedSuite { schnorrDecl with pins := [⟨⟨[], ⟨12⟩⟩, ⟨1⟩, [0]⟩] }
+      .protocol = true ∧
+    bothRefuse admittedSuite { interactiveDecl with samples := some ⟨109⟩ } .protocol = true ∧
+    bothRefuse admittedSuite { interactiveDecl with kinds := [.online, .offline] }
+      .protocol = true ∧
+    bothRefuse admittedSuite { interactiveDecl with prover := some 7 } .protocol = true ∧
+    bothRefuse admittedSuite { schnorrDecl with entry := ⟨208⟩, retry := some (4, ⟨[], ⟨909⟩⟩) }
+      .attempt = true ∧
+    bothRefuse admittedSuite { schnorrDecl with entry := ⟨209⟩, retry := some (4, ⟨[], ⟨940⟩⟩) }
+      .attempt = true ∧
+    bothRefuse admittedSuite
+      { schnorrDecl with layout := some ⟨toyLayoutModule, [⟨[], ⟨13⟩⟩, ⟨[], ⟨13⟩⟩], []⟩ }
+      .protocol = true ∧
+    bothRefuse admittedSuite
+      { schnorrDecl with layout := some ⟨toyLayoutModule, [⟨[], ⟨12⟩⟩], []⟩ } .protocol = true ∧
+    bothRefuse admittedSuite
+      { schnorrDecl with
+        layout := some ⟨toyLayoutModule, [⟨[], ⟨13⟩⟩], [(⟨[], ⟨999⟩⟩, ⟨108⟩)]⟩ }
+      .protocol = true ∧
+    bothRefuse admittedSuite
+      { schnorrDecl with
+        layout := some ⟨toyLayoutModule, [⟨[], ⟨13⟩⟩],
+          [(⟨[], ⟨12⟩⟩, ⟨108⟩), (⟨[], ⟨12⟩⟩, ⟨108⟩)]⟩ } .protocol = true ∧
+    bothRefuse admittedSuite
+      { schnorrDecl with layout := some ⟨toyLayoutModule, [], [(⟨[], ⟨13⟩⟩, ⟨108⟩)]⟩ }
+      .protocol = true ∧
+    bothRefuse admittedSuite
+      { branchingStreamingDecl with
+        layout := some ⟨toyLayoutModule, [⟨[], ⟨513⟩⟩], [(⟨[], ⟨512⟩⟩, ⟨108⟩)]⟩ }
+      .protocol = true ∧
+    ruleOf (deploy twoLawEncoder admittedTwoLaw
+      { twoLawDecl with construction := .derived twoLawSuiteIncomplete none }) = some .callee ∧
+    ruleOf (Declaration.resolve twoLawEncoder admittedTwoLaw
+      { twoLawDecl with construction := .derived twoLawSuiteIncomplete none }) = some .callee := by
+  decide +kernel
+
+/-- A carried coin in a loop, under an application made twice, the second of two coins in a
+row, and in an arm of a choice. -/
+def loopCarriedDecl : Declaration :=
+  { loopSchnorrDecl with key := ⟨80⟩, layout := some ⟨toyLayoutModule, [⟨[], ⟨813⟩⟩], []⟩ }
+def applyCarriedDecl : Declaration :=
+  { doubleApplyDecl with key := ⟨81⟩, layout := some ⟨toyLayoutModule, [⟨[⟨740⟩], ⟨713⟩⟩], []⟩ }
+def secondCarriedDecl : Declaration :=
+  { multiDrawDecl with key := ⟨82⟩, layout := some ⟨toyLayoutModule, [⟨[], ⟨314⟩⟩], []⟩ }
+def choiceCarriedDecl : Declaration :=
+  { branchingStreamingDecl with
+    key := ⟨83⟩, layout := some ⟨toyLayoutModule, [⟨[], ⟨513⟩⟩], []⟩ }
+
+/-- One application of the round, its coin carried and its commitment recovered. -/
+def applyRecoveredDecl : Declaration :=
+  { schnorrDecl with
+    key := ⟨85⟩, entry := ⟨313⟩,
+    layout := some ⟨toyLayoutModule, [⟨[⟨2200⟩], ⟨713⟩⟩], [(⟨[⟨2200⟩], ⟨712⟩⟩, ⟨108⟩)]⟩ }
+
+def loopCarriedDeployed : Deployed deployVocab :=
+  (deploy deployEncoder admittedSuite loopCarriedDecl).toOption.get (by decide +kernel)
+def applyCarriedDeployed : Deployed deployVocab :=
+  (deploy deployEncoder admittedSuite applyCarriedDecl).toOption.get (by decide +kernel)
+def secondCarriedDeployed : Deployed deployVocab :=
+  (deploy deployEncoder admittedSuite secondCarriedDecl).toOption.get (by decide +kernel)
+def choiceCarriedDeployed : Deployed deployVocab :=
+  (deploy deployEncoder admittedSuite choiceCarriedDecl).toOption.get (by decide +kernel)
+def applyRecoveredDeployed : Deployed deployVocab :=
+  (deploy deployEncoder admittedRefusals applyRecoveredDecl).toOption.get (by decide +kernel)
+
+/-- **Where a slot is not a site at the top.** The tables are by slot, and a told value is
+looked up at the slot of its coin: a carried coin in a loop, under an application made twice,
+the second of two coins in a row, and in an arm of a choice; and a message recovered under an
+application, with the coin of that application carried, at two witnesses. Each deploys, and
+the proof and the verdicts are the layers'. -/
+theorem lines_slots_below_the_top :
+    toyRow admittedSuite loopCarriedDecl loopCarriedDeployed = true ∧
+    toyRow admittedSuite applyCarriedDecl applyCarriedDeployed = true ∧
+    toyRow admittedSuite secondCarriedDecl secondCarriedDeployed = true ∧
+    toyRow admittedSuite choiceCarriedDecl choiceCarriedDeployed = true ∧
+    toyRow admittedRefusals applyRecoveredDecl applyRecoveredDeployed = true ∧
+    toyRowAt admittedRefusals applyRecoveredDecl applyRecoveredDeployed 2 4 = true := by
   decide +kernel
 
 /-- **What the tables hold, and that the proposition can fail.** The scheme with its commitment
@@ -254,6 +375,28 @@ theorem resolution_tables :
     (linesOf schnorrDecl).map (fun L =>
       L.derived.map fun d => (d.statement.length, d.absorbed.length, d.derived.length)) =
       some (some (1, 1, 1)) := by
+  decide +kernel
+
+/-- **Each part of the proposition can fail**: the data of the scheme with its commitment
+recovered does not cover its events with the absorbed entry removed, with the derived one, with
+the statement's encoder, with the compared entry, or with the recovered one; and the data of
+the Schnorr scheme does not with another read order. -/
+theorem resolution_covers_each_table :
+    (linesOf schnorrCompactDecl).map (fun L =>
+      let D := L.toData
+      [({ D with derived := D.derived.map fun d => { d with absorbed := [] } } :
+          Lines.Data deployVocab).covers,
+        ({ D with derived := D.derived.map fun d => { d with derived := [] } } :
+          Lines.Data deployVocab).covers,
+        ({ D with derived := D.derived.map fun d => { d with statement := [] } } :
+          Lines.Data deployVocab).covers,
+        ({ D with compared := [] } : Lines.Data deployVocab).covers,
+        ({ D with recovered := [] } : Lines.Data deployVocab).covers]) =
+      some [false, false, false, false, false] ∧
+    (linesOf schnorrDecl).map (fun L =>
+      (L.toData.covers,
+        ({ L.toData with wire := [(Slot.ofSite ⟨[], ⟨1⟩⟩, dScalar)], recovered := [] } :
+          Lines.Data deployVocab).covers)) = some (true, false) := by
   decide +kernel
 
 /-- What the transport of a scheme reads at an occurrence, from a proof opened: the value as a
@@ -278,9 +421,12 @@ def absorbsAt (declaration : Declaration) (at_ : Occurrence) : Option Bool :=
 scheme is at the site `16`: read whole, the transport gives the value read for it, `3`; at the
 same site under the frame of a line, and at the carried coin's site under one, there is no
 entry and the read stops `undefined`, where a table by site would give the response and the
-carried challenge. The transcript absorbs the commitment at its site and not what a line adds
-there. -/
+carried challenge. Read as it comes it stops alike: the layout's member for a message is the
+resolution's entry at its slot, and a line's message has none until its line gives one. The
+transcript absorbs the commitment at its site and not what a line adds there. -/
 theorem line_slot_is_no_program_slot :
+    readsAt schnorrCarriedDecl [9, 10, 3] ((⟨[], ⟨16⟩⟩ : Occurrence).under (.line ⟨7⟩)) =
+      some (.inr .undefined) ∧
     readsAt schnorrCompactDecl [10, 3] ⟨[], ⟨16⟩⟩ = some (.inl 3) ∧
     readsAt schnorrCompactDecl [10, 3] ((⟨[], ⟨16⟩⟩ : Occurrence).under (.line ⟨7⟩)) =
       some (.inr .undefined) ∧

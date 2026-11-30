@@ -38,10 +38,13 @@ the attempt's beginning, which holds both. That an attempt that fails leaves not
 is by this form and one row of the tests (`lines_retried`); no theorem states it.
 
 The sampler is the lowest line and has no state. It answers a coin of the prover that nobody
-hears by the declared definition at the prover's inputs, the session, the bytes of the coin's
-place (`encodePlace`: the frames of its path outside attempts, then its key) and the number of
+hears by the definition that the record holds for the coin's slot, which is the declared one
+for every such coin of the program, at the prover's inputs, the session, the bytes of the
+coin's place (`encodePlace`: the frames of its path outside attempts, then its key) and the number of
 its attempt, with `0` where the definition's signature has a count, which the deployment's
-layers keep and this line does not. The bytes of a place name it (`encodePlace_injective`), so
+layers keep and this line does not. A coin that a line asks has no entry and stops
+`undefined` under the sampler, until its line gives it one; before the tables were by slot it
+was sampled by the declared definition. The bytes of a place name it (`encodePlace_injective`), so
 a coin asked in another iteration or under another application is sampled from other bytes.
 Below the retry the sampler sees the frame of the attempt on the coin's occurrence, and for
 two occurrences of the program under attempts of one key the place and the attempt's number
