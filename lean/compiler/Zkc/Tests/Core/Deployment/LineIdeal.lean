@@ -8,7 +8,10 @@ function of the occurrence. Under the line the verifier's public coin is a reque
 service, so the proof is made for the challenge that the world gives: for each of the eleven
 challenges the prover's proof is accepted in that world and in no other, at a witness that is
 not `0`, so that the refusal is the verifier's equation; where the layout carries the coin the
-refusal is the comparison of the carried coin with the answer, at its named stop. The layers'
+refusal is the comparison of the carried coin with the answer, at its named stop. Where the
+layout recovers the commitment the comparison is all that refuses: the world answers at the
+occurrence whatever was recovered, so every response is accepted with the world's challenge
+(`ideal_recovering_unbound`). The layers'
 ideal deployment (`deployIdeal`) asks the service with the transcript's path as an operand,
 which this line's request does not carry yet, so no row compares the two.
 -/
@@ -62,15 +65,38 @@ def idealEnd (declaration : Declaration) (world : Source deployModel) (statement
     linedEnd deployModel 512 schnorrInputs world L statement proof (some idealServiceKey)
 
 /-- **The proof is for the challenge that the world gives**: the Schnorr scheme read as it
-comes, with its challenge carried, and with its commitment recovered, at the witness `7`. At
-the challenge `3` the response is `5 + 7 · 3 = 4`. -/
+comes and with its challenge carried, at the witness `7`. At the challenge `3` the response is
+`5 + 7 · 3 = 4`, and in the world of that challenge no other response is accepted: the
+commitment is in the proof, and the verifier's equation holds for one response. -/
 theorem ideal_accepted_in_its_world :
     acceptedInItsWorldOnly schnorrDecl 7 13 = true ∧
     acceptedInItsWorldOnly schnorrCarriedDecl 7 13 = true ∧
-    acceptedInItsWorldOnly schnorrCompactDecl 7 13 = true ∧
     idealProof schnorrDecl (challenged 3) 7 13 = some [9, 4] ∧
     idealProof schnorrCarriedDecl (challenged 3) 7 13 = some [9, 3, 4] ∧
-    idealProof schnorrCompactDecl (challenged 3) 7 13 = some [3, 4] := by
+    (List.range 11).filter (fun s =>
+      idealEnd schnorrDecl (challenged 3) 13 [9, s] == some none) = [4] ∧
+    (List.range 11).filter (fun s =>
+      idealEnd schnorrCarriedDecl (challenged 3) 13 [9, 3, s] == some none) = [4] := by
+  decide +kernel
+
+/-- **What the line does not bind, where the layout recovers a message.** The verifier
+recovers the commitment from the statement, the carried challenge and the response, so its
+equation holds for every response; what binds the response under the scheme's own transcript
+is that the challenge is derived from the recovered commitment, and there one response is
+accepted for a carried challenge (`2` for the challenge `3`, in a world that gives no
+challenge). Under the ideal line the service is asked at the occurrence alone, whatever was
+recovered: the proof made in a world is accepted in that world and in no other by the
+comparison of the carried challenge, and with that challenge every one of the eleven responses
+is accepted. So the verifier under the line is no sound verifier of such a scheme until the
+request carries what the transcript absorbed. -/
+theorem ideal_recovering_unbound :
+    acceptedInItsWorldOnly schnorrCompactDecl 7 13 = true ∧
+    idealProof schnorrCompactDecl (challenged 3) 7 13 = some [3, 4] ∧
+    (List.range 11).filter (fun s =>
+      idealEnd schnorrCompactDecl (challenged 3) 13 [3, s] == some none) = List.range 11 ∧
+    (List.range 11).filter (fun s =>
+      (linesOf schnorrCompactDecl).bind (fun L =>
+        linedEnd deployModel 512 schnorrInputs noCoins L 13 [3, s]) == some none) = [2] := by
   decide +kernel
 
 /-- **What refuses.** In a world that gives another challenge the verifier of the scheme read
