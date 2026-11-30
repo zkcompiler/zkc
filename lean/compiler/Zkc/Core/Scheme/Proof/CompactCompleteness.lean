@@ -1695,11 +1695,11 @@ private theorem simulate_compact_derived {enc : VocabEncoder V} {d : Deployed V}
       M.Valid stateTy st → (∀ u ∈ buf, M.Valid unitTy u) →
       Protocol.FollowsEvents M rem p →
       Proj M prover postP p pP → Proj M verifier postV p pV →
-      pP.SafeWith M (ValidReply M) (ROp.ValidPayload M) (fun _ => True) (· ≠ .undefined) →
-      pV.SafeWith M (ValidReply M) (ROp.ValidPayload M) (fun _ => True) (· ≠ .undefined) →
-      pP.SafeWith M (fun _ _ => True) (ROp.MatchesShape M prover (d.entry.shape.events [] id))
+      pP.Each (ValidReply M) (ROp.ValidPayload M) (fun _ => True) (· ≠ .undefined) →
+      pV.Each (ValidReply M) (ROp.ValidPayload M) (fun _ => True) (· ≠ .undefined) →
+      pP.Each (fun _ _ => True) (ROp.MatchesShape M prover (d.entry.shape.events [] id))
         (fun _ => True) (fun _ => True) →
-      pV.SafeWith M (fun _ _ => True) (ROp.MatchesShape M verifier (d.entry.shape.events [] id))
+      pV.Each (fun _ _ => True) (ROp.MatchesShape M verifier (d.entry.shape.events [] id))
         (fun _ => True) (fun _ => True) →
       Protocol.MatchesShape M (d.entry.shape.events [] id) p →
       Protocol.UniqueOccs M p →
@@ -3135,14 +3135,14 @@ theorem deploy_complete_compact (enc : VocabEncoder V) {named : NamedProgram V} 
   have hInsP : (hideAll M prover ins).All (RV.Valid M prover) := hideAll_valid M prover ins hIns
   have hInsV : (hideAll M verifier ins).All (RV.Valid M verifier) := hideAll_valid M verifier ins hIns
   have hKeep := deploy_keeps enc a declaration d hDep
-  have hSafeP : (roleMeaning M d.admitted.program d.callee prover [] (hideAll M prover ins)).SafeWith
-      M (ValidReply M) (ROp.ValidPayload M) (fun _ => True) (· ≠ .undefined) := by
-    have hs := roleMeaning_safeWith_valid M (hKeep.1 ▸ hAdmit) d.callee prover [] (hideAll M prover ins) hInsP
-    exact Process.safeWith_mono M (fun _ _ h => h) (fun _ h => h) (fun _ _ => trivial) (fun _ h => h) hs
-  have hSafeV : (roleMeaning M d.admitted.program d.callee verifier [] (hideAll M verifier ins)).SafeWith
-      M (ValidReply M) (ROp.ValidPayload M) (fun _ => True) (· ≠ .undefined) := by
-    have hs := roleMeaning_safeWith_valid M (hKeep.1 ▸ hAdmit) d.callee verifier [] (hideAll M verifier ins) hInsV
-    exact Process.safeWith_mono M (fun _ _ h => h) (fun _ h => h) (fun _ _ => trivial) (fun _ h => h) hs
+  have hSafeP : (roleMeaning M d.admitted.program d.callee prover [] (hideAll M prover ins)).Each
+      (ValidReply M) (ROp.ValidPayload M) (fun _ => True) (· ≠ .undefined) := by
+    have hs := roleMeaning_each_valid M (hKeep.1 ▸ hAdmit) d.callee prover [] (hideAll M prover ins) hInsP
+    exact Process.Each.mono (fun _ _ h => h) (fun _ h => h) (fun _ _ => trivial) (fun _ h => h) hs
+  have hSafeV : (roleMeaning M d.admitted.program d.callee verifier [] (hideAll M verifier ins)).Each
+      (ValidReply M) (ROp.ValidPayload M) (fun _ => True) (· ≠ .undefined) := by
+    have hs := roleMeaning_each_valid M (hKeep.1 ▸ hAdmit) d.callee verifier [] (hideAll M verifier ins) hInsV
+    exact Process.Each.mono (fun _ _ h => h) (fun _ h => h) (fun _ _ => trivial) (fun _ h => h) hs
   have hShapeP := roleMeaning_matchesShape M d.admitted.program d.callee prover [] (hideAll M prover ins)
   have hShapeV := roleMeaning_matchesShape M d.admitted.program d.callee verifier [] (hideAll M verifier ins)
   have hPShape := protocolMeaning_matchesShape M d.admitted.program d.callee [] ins

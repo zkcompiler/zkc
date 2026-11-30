@@ -1221,7 +1221,7 @@ private theorem roleMeaning_noService {p : Typed V} {hdr : ProtocolHeader V}
     (roleMeaning M p callee r [] ins).NoService M serviceKey := by
   have hShape := roleMeaning_matchesShape M p callee r [] ins
   have hGo : ∀ {A : Type} {q : Program M A},
-      q.SafeWith M (fun _ _ => True) (ROp.MatchesShape M r (hdr.shape.events [] id))
+      q.Each (fun _ _ => True) (ROp.MatchesShape M r (hdr.shape.events [] id))
         (fun _ => True) (fun _ => True) →
       q.NoService M serviceKey := by
     intro A q

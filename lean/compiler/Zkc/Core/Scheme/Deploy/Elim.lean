@@ -301,11 +301,11 @@ theorem stack_handler_validSafe_all (M : Model V) {hs : Headers V}
             change (((((Layer.handler M fnTable rTable l).over
               (Stack.handler M fnTable rTable rest)).clause op (mine, below)).mapHalt
                 fun stop => (stop.1, HList.cons stop.2.1 stop.2.2)).map
-                fun out => (out.1, HList.cons out.2.1 out.2.2)).SafeWith M permitted opOk
+                fun out => (out.1, HList.cons out.2.1 out.2.2)).Each permitted opOk
                 (fun out => permitted op out.1 ∧ HList.All M.Valid out.2)
                 (fun stop => stop.1 ≠ .undefined ∧ HList.All M.Valid stop.2)
-            rw [Process.safeWith_map, Process.safeWith_mapHalt]
-            exact Process.safeWith_mono M (fun _ _ h => h) (fun _ h => h)
+            rw [Process.Each.map_iff, Process.Each.mapHalt_iff]
+            exact Process.Each.mono (fun _ _ h => h) (fun _ h => h)
               (fun out hout => ⟨hout.1, hout.2.1, hout.2.2⟩)
               (fun stop hstop => ⟨hstop.1, hstop.2.1, hstop.2.2⟩)
               (hboth.clauseOk op (mine, below) ho ⟨hst.1, hst.2⟩)
@@ -335,7 +335,7 @@ theorem stack_start_validSafe (M : Model V) {hs : Headers V}
         (l.start.denote (localSem M hs.fns fnTable) []
           (Env.positional (t.append (heldValues M r inputs)))).Every
             (fun _ _ => True) (fun outs => outs.All M.Valid) (· ≠ .undefined)) →
-      (Stack.start M fnTable layers inputs taken).SafeWith M permitted opOk
+      (Stack.start M fnTable layers inputs taken).Each permitted opOk
         (HList.All M.Valid) (· ≠ .undefined)
   | [], _, _, _, _, _ => trivial
   | l :: rest, inputs, taken, hin, htak, hstart => by
@@ -343,16 +343,16 @@ theorem stack_start_validSafe (M : Model V) {hs : Headers V}
       change ((liftLocal id (l.start.denote (localSem M hs.fns fnTable) []
           (Env.positional ((HList.split l.takes taken).1.append (heldValues M r inputs))))).bind
         fun first => (Stack.start M fnTable rest inputs (HList.split l.takes taken).2).map
-          fun others => HList.cons first.single others).SafeWith M permitted opOk
+          fun others => HList.cons first.single others).Each permitted opOk
         (fun st : HList M.Val (l.state :: Stack.States rest) => st.All M.Valid) (· ≠ .undefined)
-      rw [Process.safeWith_bind]
-      refine Process.safeWith_mono M (fun _ _ h => h) (fun _ h => h)
+      rw [Process.Each.bind_iff]
+      refine Process.Each.mono (fun _ _ h => h) (fun _ h => h)
         (fun first hfirst => ?_) (fun _ h => h)
-        (Process.safeWith_liftLocal M id _ (hstart l List.mem_cons_self _ ht1))
-      rw [Process.safeWith_map]
+        (Process.Each.liftLocal M id _ (hstart l List.mem_cons_self _ ht1))
+      rw [Process.Each.map_iff]
       have hfirstV : M.Valid l.state first.single := by
         cases first with | cons v vn => cases vn; exact hfirst.1
-      exact Process.safeWith_mono M (fun _ _ h => h) (fun _ h => h)
+      exact Process.Each.mono (fun _ _ h => h) (fun _ h => h)
         (fun others hothers => ⟨hfirstV, hothers⟩) (fun _ h => h)
         (stack_start_validSafe M fnTable permitted opOk rest inputs (HList.split l.takes taken).2
           hin ht2 (fun l' hl' => hstart l' (List.mem_cons_of_mem _ hl')))
@@ -365,20 +365,20 @@ theorem stack_finish_validSafe (M : Model V) {hs : Headers V}
       (∀ l ∈ layers, ∀ (s : M.Val l.state), M.Valid l.state s →
         (l.finish.denote (localSem M hs.fns fnTable) [] (Env.positional (.cons s .nil))).Every
           (fun _ _ => True) (fun outs => outs.All M.Valid) (· ≠ .undefined)) →
-      (Stack.finish M fnTable layers states).SafeWith M permitted opOk
+      (Stack.finish M fnTable layers states).Each permitted opOk
         (HList.All M.Valid) (· ≠ .undefined)
   | [], .nil, _, _ => trivial
   | l :: rest, .cons s states, hst, hfin => by
       change ((liftLocal id (l.finish.denote (localSem M hs.fns fnTable) []
           (Env.positional (.cons s .nil)))).bind fun mine =>
-        (Stack.finish M fnTable rest states).map fun others => HList.append mine others).SafeWith
-        M permitted opOk (fun g : HList M.Val (l.gives ++ Stack.Gives rest) => g.All M.Valid) (· ≠ .undefined)
-      rw [Process.safeWith_bind]
-      refine Process.safeWith_mono M (fun _ _ h => h) (fun _ h => h)
+        (Stack.finish M fnTable rest states).map fun others => HList.append mine others).Each
+        permitted opOk (fun g : HList M.Val (l.gives ++ Stack.Gives rest) => g.All M.Valid) (· ≠ .undefined)
+      rw [Process.Each.bind_iff]
+      refine Process.Each.mono (fun _ _ h => h) (fun _ h => h)
         (fun mine hmine => ?_) (fun _ h => h)
-        (Process.safeWith_liftLocal M id _ (hfin l List.mem_cons_self s hst.1))
-      rw [Process.safeWith_map]
-      exact Process.safeWith_mono M (fun _ _ h => h) (fun _ h => h)
+        (Process.Each.liftLocal M id _ (hfin l List.mem_cons_self s hst.1))
+      rw [Process.Each.map_iff]
+      exact Process.Each.mono (fun _ _ h => h) (fun _ h => h)
         (fun others hothers => hlist_all_append hmine hothers) (fun _ h => h)
         (stack_finish_validSafe M fnTable permitted opOk rest states hst.2
           (fun l' hl' => hfin l' (List.mem_cons_of_mem _ hl')))
@@ -395,21 +395,21 @@ theorem stack_start_noEffects (M : Model V) {hs : Headers V}
     (opOk : ROp M → Prop) :
     ∀ (layers : List (Layer V hs r ins)) (inputs : HList (RV M r) ins)
       (taken : HList M.Val (Stack.Takes layers)),
-      (Stack.start M fnTable layers inputs taken).SafeWith M (fun _ _ => True) opOk
+      (Stack.start M fnTable layers inputs taken).Each (fun _ _ => True) opOk
         (fun _ => True) (fun _ => True)
   | [], _, _ => trivial
   | l :: rest, inputs, taken => by
       change ((liftLocal id (l.start.denote (localSem M hs.fns fnTable) []
           (Env.positional ((HList.split l.takes taken).1.append (heldValues M r inputs))))).bind
         fun first => (Stack.start M fnTable rest inputs (HList.split l.takes taken).2).map
-          fun others => HList.cons first.single others).SafeWith M (fun _ _ => True) opOk
+          fun others => HList.cons first.single others).Each (fun _ _ => True) opOk
         (fun _ : HList M.Val (l.state :: Stack.States rest) => True) (fun _ => True)
-      rw [Process.safeWith_bind]
-      refine Process.safeWith_mono M (fun _ _ h => h) (fun _ h => h)
+      rw [Process.Each.bind_iff]
+      refine Process.Each.mono (fun _ _ h => h) (fun _ h => h)
         (fun _ _ => ?_) (fun _ _ => trivial)
-        (Process.safeWith_liftLocal M (onDone := fun _ => True) (onHalt := fun _ => True) id _
+        (Process.Each.liftLocal M (onDone := fun _ => True) (onHalt := fun _ => True) id _
           (local_every_true _))
-      rw [Process.safeWith_map]
+      rw [Process.Each.map_iff]
       exact stack_start_noEffects M fnTable opOk rest inputs (HList.split l.takes taken).2
 
 /-- `Stack.finish` never emits any role effect (it is built purely from `liftLocal`). -/
@@ -417,20 +417,20 @@ theorem stack_finish_noEffects (M : Model V) {hs : Headers V}
     (fnTable : FnTable M hs.fns) {r : Role} {ins : List (LTy V)}
     (opOk : ROp M → Prop) :
     ∀ (layers : List (Layer V hs r ins)) (states : HList M.Val (Stack.States layers)),
-      (Stack.finish M fnTable layers states).SafeWith M (fun _ _ => True) opOk
+      (Stack.finish M fnTable layers states).Each (fun _ _ => True) opOk
         (fun _ => True) (fun _ => True)
   | [], .nil => trivial
   | l :: rest, .cons s states => by
       change ((liftLocal id (l.finish.denote (localSem M hs.fns fnTable) []
           (Env.positional (.cons s .nil)))).bind fun mine =>
-        (Stack.finish M fnTable rest states).map fun others => HList.append mine others).SafeWith
-        M (fun _ _ => True) opOk (fun _ : HList M.Val (l.gives ++ Stack.Gives rest) => True) (fun _ => True)
-      rw [Process.safeWith_bind]
-      refine Process.safeWith_mono M (fun _ _ h => h) (fun _ h => h)
+        (Stack.finish M fnTable rest states).map fun others => HList.append mine others).Each
+        (fun _ _ => True) opOk (fun _ : HList M.Val (l.gives ++ Stack.Gives rest) => True) (fun _ => True)
+      rw [Process.Each.bind_iff]
+      refine Process.Each.mono (fun _ _ h => h) (fun _ h => h)
         (fun _ _ => ?_) (fun _ _ => trivial)
-        (Process.safeWith_liftLocal M (onDone := fun _ => True) (onHalt := fun _ => True) id _
+        (Process.Each.liftLocal M (onDone := fun _ => True) (onHalt := fun _ => True) id _
           (local_every_true _))
-      rw [Process.safeWith_map]
+      rw [Process.Each.map_iff]
       exact stack_finish_noEffects M fnTable opOk rest states
 
 theorem layer_again_restore_valid (M : Model V) {hs : Headers V}

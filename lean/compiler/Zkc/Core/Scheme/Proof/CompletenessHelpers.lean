@@ -1926,14 +1926,14 @@ theorem peelMarks_alone {A B σ : Type} {r : Role}
     {post : A → B → Prop} {p : Protocol M A} {events : List (ShapeEvent V)}
     (Q : Program M B → Prop)
     (hBase : ∀ q, ¬ isRoleMark M q → Proj M r post p q →
-      q.SafeWith M (ValidReply M) (ROp.ValidPayload M) (fun _ => True) (· ≠ .undefined) →
-      q.SafeWith M (fun _ _ => True) (ROp.MatchesShape M r events) (fun _ => True) (fun _ => True) →
+      q.Each (ValidReply M) (ROp.ValidPayload M) (fun _ => True) (· ≠ .undefined) →
+      q.Each (fun _ _ => True) (ROp.MatchesShape M r events) (fun _ => True) (fun _ => True) →
       Q q)
     (hStepBegin : ∀ at_ k, Q (k 0) → Q (.call (.begin at_) k))
     (hStepSettle : ∀ at_ k, Q (k ()) → Q (.call (.settle at_) k)) :
     ∀ {q : Program M B}, Proj M r post p q →
-      q.SafeWith M (ValidReply M) (ROp.ValidPayload M) (fun _ => True) (· ≠ .undefined) →
-      q.SafeWith M (fun _ _ => True) (ROp.MatchesShape M r events) (fun _ => True) (fun _ => True) →
+      q.Each (ValidReply M) (ROp.ValidPayload M) (fun _ => True) (· ≠ .undefined) →
+      q.Each (fun _ _ => True) (ROp.MatchesShape M r events) (fun _ => True) (fun _ => True) →
       Q q
   | .call (.begin at_) k, hProj, hSafe, hShape =>
       hStepBegin at_ k

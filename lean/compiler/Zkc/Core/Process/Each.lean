@@ -11,7 +11,9 @@ What is given at each effect of a process.
 satisfies `here`, a result `onDone` and a stop `onHalt`. It is `Process.Every` with a condition
 on the effects (`Process.Each.iff_every`). A condition on the permitted replies of an effect ("every
 permitted reply here is such") is a condition on the effect, so there is no second one. It is
-kept by sequencing, weakening, conjunction and iteration. Nothing here depends on a vocabulary.
+kept by sequencing, a map of the results, a change of the stops, a recovery, weakening,
+conjunction and iteration. A role's process and a protocol's are judged by this one predicate.
+Nothing here depends on a vocabulary.
 -/
 
 namespace Zkc.Core
@@ -47,31 +49,79 @@ theorem every {onDone : A → Prop} :
   | .halt _, stopped => stopped
   | .call _ _, each => fun reply allowed => every (each.2 reply allowed)
 
-theorem bind {onDone : A → Prop} {onDone' : B → Prop} :
-    ∀ {p : Process S H A} {f : A → Process S H B}, p.Each permitted here onDone onHalt →
-      (∀ a, onDone a → (f a).Each permitted here onDone' onHalt) →
-      (p.bind f).Each permitted here onDone' onHalt
-  | .done a, _, result, rest => rest a result
-  | .halt _, _, stopped, _ => stopped
-  | .call _ _, _, each, rest =>
-      ⟨each.1, fun reply allowed => bind (each.2 reply allowed) rest⟩
+/-- From the results and the stops alone, with no condition on an effect. -/
+theorem of_every {onDone : A → Prop} {p : Process S H A}
+    (h : p.Every permitted onDone onHalt) : p.Each permitted (fun _ => True) onDone onHalt :=
+  (iff_every p).mpr h
 
-theorem map {onDone : B → Prop} (f : A → B) :
-    ∀ {p : Process S H A}, p.Each permitted here (fun a => onDone (f a)) onHalt →
-      (p.map f).Each permitted here onDone onHalt
-  | .done _, result => result
-  | .halt _, stopped => stopped
-  | .call _ _, each => ⟨each.1, fun reply allowed => map f (each.2 reply allowed)⟩
+/-- Sequencing: the first process's results are those from which the rest holds. -/
+theorem bind_iff {onDone : B → Prop} (p : Process S H A) (f : A → Process S H B) :
+    (p.bind f).Each permitted here onDone onHalt ↔
+      p.Each permitted here (fun a => (f a).Each permitted here onDone onHalt) onHalt := by
+  induction p with
+  | done a => exact Iff.rfl
+  | halt why => exact Iff.rfl
+  | call op k ih =>
+      simp only [Process.bind, Process.Each]
+      exact and_congr_right fun _ => forall_congr' fun reply => imp_congr_right fun _ => ih reply
 
-theorem mono {here' : S.Op → Prop} {onDone onDone' : A → Prop} {onHalt' : H → Prop}
+/-- Weakening, of the permitted replies too: fewer replies are permitted, and more is allowed
+at an effect, a result and a stop. -/
+theorem mono {permitted' : ∀ op, S.Reply op → Prop} {here' : S.Op → Prop}
+    {onDone onDone' : A → Prop} {onHalt' : H → Prop}
+    (replies : ∀ op reply, permitted' op reply → permitted op reply)
     (effects : ∀ op, here op → here' op) (results : ∀ a, onDone a → onDone' a)
     (stops : ∀ why, onHalt why → onHalt' why) :
     ∀ {p : Process S H A}, p.Each permitted here onDone onHalt →
-      p.Each permitted here' onDone' onHalt'
+      p.Each permitted' here' onDone' onHalt'
   | .done a, result => results a result
   | .halt why, stopped => stops why stopped
   | .call op _, each =>
-      ⟨effects op each.1, fun reply allowed => mono effects results stops (each.2 reply allowed)⟩
+      ⟨effects op each.1, fun reply allowed =>
+        mono replies effects results stops (each.2 reply (replies op reply allowed))⟩
+
+theorem bind {onDone : A → Prop} {onDone' : B → Prop} {p : Process S H A}
+    {f : A → Process S H B} (first : p.Each permitted here onDone onHalt)
+    (rest : ∀ a, onDone a → (f a).Each permitted here onDone' onHalt) :
+    (p.bind f).Each permitted here onDone' onHalt :=
+  (bind_iff p f).mpr (mono (fun _ _ allowed => allowed) (fun _ at_ => at_) rest (fun _ stopped => stopped) first)
+
+/-- A map of the results. -/
+theorem map_iff {onDone : B → Prop} (f : A → B) (p : Process S H A) :
+    (p.map f).Each permitted here onDone onHalt ↔
+      p.Each permitted here (fun a => onDone (f a)) onHalt := by
+  rw [Process.map_eq_bind, bind_iff]
+  exact Iff.rfl
+
+theorem map {onDone : B → Prop} (f : A → B) {p : Process S H A}
+    (h : p.Each permitted here (fun a => onDone (f a)) onHalt) :
+    (p.map f).Each permitted here onDone onHalt :=
+  (map_iff f p).mpr h
+
+/-- A change of the stops. -/
+theorem mapHalt_iff {H' : Type} {onDone : A → Prop} {onHalt : H' → Prop} (f : H → H') :
+    ∀ p : Process S H A,
+      (p.mapHalt f).Each permitted here onDone onHalt ↔
+        p.Each permitted here onDone (fun why => onHalt (f why))
+  | .done _ => Iff.rfl
+  | .halt _ => Iff.rfl
+  | .call _ k => by
+      simp only [Process.mapHalt, Process.Each]
+      exact and_congr_right fun _ => forall_congr' fun reply =>
+        imp_congr_right fun _ => mapHalt_iff f (k reply)
+
+/-- A recovery from the stops: the stops of the process are those from which the recovery
+holds. -/
+theorem recover_iff {H' : Type} {onDone : A → Prop} {onHalt : H' → Prop}
+    (p : Process S H A) (f : H → Process S H' A) :
+    (p.recover f).Each permitted here onDone onHalt ↔
+      p.Each permitted here onDone (fun why => (f why).Each permitted here onDone onHalt) := by
+  induction p with
+  | done _ => exact Iff.rfl
+  | halt _ => exact Iff.rfl
+  | call _ k ih =>
+      simp only [Process.recover, Process.Each]
+      exact and_congr_right fun _ => forall_congr' fun reply => imp_congr_right fun _ => ih reply
 
 theorem and {here' : S.Op → Prop} {onDone onDone' : A → Prop} {onHalt' : H → Prop} :
     ∀ {p : Process S H A}, p.Each permitted here onDone onHalt →
