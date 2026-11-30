@@ -146,7 +146,7 @@ theorem sumBodyExchanged_denote (M : Model field) (table : FnTable M []) (path :
 /-! ## 1. A callee, called by the caller -/
 
 /-- The callee, with the key 1: four naturals, one natural, it cannot stop. -/
-def sumHeader : FnHeader field := ⟨⟨1⟩, four, [.nat], false, none, Summary.empty⟩
+def sumHeader : FnHeader field := ⟨⟨1⟩, four, [.nat], false, Summary.empty⟩
 
 /-- The program of the callee, its body the instructions. -/
 def sumDefs : Defs field ⟨[sumHeader], []⟩ :=
@@ -360,7 +360,7 @@ theorem call_atLeastZero (M : Model field) :
   (call_yields M inputs).satisfies _ _ (atLeastZero M) fun _ _ _ => Nat.zero_le _
 
 /-- Another callee, with the key 2, of the same signature: it returns the first product only. -/
-def firstHeader : FnHeader field := ⟨⟨2⟩, four, [.nat], false, none, Summary.empty⟩
+def firstHeader : FnHeader field := ⟨⟨2⟩, four, [.nat], false, Summary.empty⟩
 
 /-- `t1 := a * b; return t1`. -/
 def firstBody : Term (localDialect field []) (Ctx.positional four) [.nat] :=
@@ -409,7 +409,7 @@ theorem firstCall_not_sum (M : Model field) :
 /-! ## A callee that stops with a reason -/
 
 /-- A callee, with the key 3, which can stop. -/
-def guardedHeader : FnHeader field := ⟨⟨3⟩, four, [.nat], true, none, Summary.empty⟩
+def guardedHeader : FnHeader field := ⟨⟨3⟩, four, [.nat], true, Summary.empty⟩
 
 /-- `t1 := a * b; t2 := c * d; guard t1 < t2; s := t1 + t2; return s`. -/
 def guardedBody : Term (localDialect field []) (Ctx.positional four) [.nat] :=

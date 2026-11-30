@@ -311,7 +311,7 @@ def checkRetrySchnorr : Bool :=
       decide (p1.getD 0 0 = commit1) &&
       runVerify retrySchnorrDeployed 13 p1 &&
       runVerifySpecialized retrySchnorrDeployed 13 p1 &&
-      !runVerify retrySchnorrDeployed 12 p1
+      !runVerify retrySchnorrDeployed 14 p1
   | _, _, _ => false
 
 theorem retry_schnorr_rollback_and_specialized : checkRetrySchnorr = true := by

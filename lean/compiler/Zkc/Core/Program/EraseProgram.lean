@@ -21,7 +21,7 @@ def Defs.erase : {hs : Headers V} → Defs V hs → List (Definition V)
   | _, .nil => []
   | _, .fn hdr inputs body _ rest notes =>
       rest.erase ++
-        [.fn hdr.key hdr.ins hdr.outs hdr.canStop hdr.kernel hdr.summary (eraseFn inputs body) notes]
+        [.fn hdr.key hdr.ins hdr.outs hdr.canStop hdr.summary (eraseFn inputs body) notes]
   | _, .protocol hdr inputs body _ rest =>
       rest.erase ++ [.protocol hdr.key hdr.roles hdr.ins hdr.outs (eraseProtocol inputs body)]
 

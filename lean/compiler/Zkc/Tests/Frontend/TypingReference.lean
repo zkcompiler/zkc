@@ -252,7 +252,7 @@ def pairingMemberSuite (repository : Repository) : TestM Unit := do
   let .ok roots := (session.admitRoots (some #["evaluate"])).complete
     | failure s!"pairing caller was not admitted: {session.renderDiagnostics}"
   let some p := roots.find? "evaluate" | failure "missing pairing caller"
-  let some (.fn _ _ _ _ _ _ body _) := p.named.definitions.getLast? | failure "missing caller body"
+  let some (.fn _ _ _ _ _ body _) := p.named.definitions.getLast? | failure "missing caller body"
   expectTrue ((body.operations matches [.row (.inl .pair)]) && p.bindings.rows.isEmpty)
     "the caller must apply the standard pairing row with no project binding"
 

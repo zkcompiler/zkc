@@ -590,8 +590,8 @@ theorem lower_clause_answers :
 
 /-! ## A law of a function, installed at its calls -/
 
-def weightedHeader : FnHeader Shapes.plain := ⟨⟨410⟩, [.nat, .nat], [.nat], false, Option.none, Summary.empty⟩
-def identityHeader : FnHeader Shapes.plain := ⟨⟨411⟩, [.nat], [.nat], false, Option.none, Summary.empty⟩
+def weightedHeader : FnHeader Shapes.plain := ⟨⟨410⟩, [.nat, .nat], [.nat], false, Summary.empty⟩
+def identityHeader : FnHeader Shapes.plain := ⟨⟨411⟩, [.nat], [.nat], false, Summary.empty⟩
 
 /-- `x + (y + y)`, of `x` and `y`. -/
 def weightedBody : Fn Shapes.plain [] weightedHeader (Names.counting 0 _) :=
@@ -731,7 +731,7 @@ theorem swapped_operands_seen :
   cases bad
 
 /-- A function that rejects when its flag is false, and returns its number otherwise. -/
-def checkedHeader : FnHeader Shapes.plain := ⟨⟨420⟩, [.bool, .nat], [.nat], true, Option.none, Summary.empty⟩
+def checkedHeader : FnHeader Shapes.plain := ⟨⟨420⟩, [.bool, .nat], [.nat], true, Summary.empty⟩
 
 def checkedBody : Fn Shapes.plain [] checkedHeader (Names.counting 0 _) :=
   .guard ⟨421⟩ () (var 0) rfl .reject (.ret (.cons (var 1) .nil))
@@ -802,7 +802,7 @@ theorem duplicate_and_missing_refused :
     (⟨[weightedHeader, weightedHeader], []⟩ : Headers Shapes.plain).find ⟨410⟩ = Option.none ∧
       libraryTyped.find ⟨999⟩ = Option.none := ⟨rfl, rfl⟩
 
-def callerHeader : FnHeader Shapes.plain := ⟨⟨412⟩, [.nat, .nat], [.nat], false, Option.none, Summary.empty⟩
+def callerHeader : FnHeader Shapes.plain := ⟨⟨412⟩, [.nat, .nat], [.nat], false, Summary.empty⟩
 
 /-- A caller of the weighted sum, before the library. -/
 def callerTyped : Typed Shapes.plain :=

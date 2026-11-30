@@ -8,7 +8,7 @@ open Zkc.Core
 open TableHalves (table)
 variable {V : Vocabulary} (t : V.Ty)
 
-abbrev header (k : Key) (n : Nat) : FnHeader V := ⟨k,[table t (n+1),t],[table t n],false,none,⟨[],[]⟩⟩
+abbrev header (k : Key) (n : Nat) : FnHeader V := ⟨k,[table t (n+1),t],[table t n],false,⟨[],[]⟩⟩
 abbrev binary (n : Nat) : RowSignature V.TypeKey V.RowKey := ⟨[table t n,table t n],[table t n],.pure⟩
 abbrev scaling (n : Nat) : RowSignature V.TypeKey V.RowKey := ⟨[table t n,t],[table t n],.pure⟩
 

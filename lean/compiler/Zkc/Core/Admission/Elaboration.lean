@@ -22,13 +22,13 @@ variable {V : Vocabulary}
 /-- The elaboration of one definition against the headers of those before it. -/
 def elaborateDefinition (hs : Headers V) :
     Definition V → Except (List (DefinitionRefusal V)) (Elaborated V hs)
-  | .fn key ins outs canStop kernel summary body notes =>
+  | .fn key ins outs canStop summary body notes =>
       if repeated : key ∈ hs.keys then .error [.fn (refuseWhole key .key (.key key))]
       else
-        match elabFn hs.fns ⟨key, ins, outs, canStop, kernel, summary⟩ body with
+        match elabFn hs.fns ⟨key, ins, outs, canStop, summary⟩ body with
         | .error refusal => .error [.fn refusal]
         | .ok ⟨inputs, b, ok⟩ =>
-            .ok (.fn ⟨key, ins, outs, canStop, kernel, summary⟩ inputs b ok repeated notes)
+            .ok (.fn ⟨key, ins, outs, canStop, summary⟩ inputs b ok repeated notes)
   | .protocol key roles ins outs body =>
       if repeated : key ∈ hs.keys then .error [.protocol (refuseWhole key .key (.key key))]
       else
@@ -89,7 +89,7 @@ the program. -/
 theorem elaborateFrom_erase : ∀ {hs : Headers V} (defs : Defs V hs) (distinct : hs.keys.Nodup),
     elaborateFrom .empty defs.erase = .ok ⟨hs, defs, distinct⟩
   | _, .nil, _ => rfl
-  | _, .fn (hs := hs) ⟨key, ins, outs, canStop, kernel, summary⟩ inputs body ok rest notes, distinct => by
+  | _, .fn (hs := hs) ⟨key, ins, outs, canStop, summary⟩ inputs body ok rest notes, distinct => by
       have absent : key ∉ hs.keys := (List.nodup_cons.mp distinct).1
       have others : hs.keys.Nodup := (List.nodup_cons.mp distinct).2
       have fns : (hs.fns.map (·.key)).Nodup := (List.nodup_append.mp others).1
@@ -135,7 +135,7 @@ theorem erase_elaborateFrom : ∀ (p : Typed V) (definitions : List (Definition 
   | _, [], _, elaborated => by
       cases elaborated
       exact (List.append_nil _).symm
-  | p, .fn key ins outs canStop kernel summary body notes :: rest, q, elaborated => by
+  | p, .fn key ins outs canStop summary body notes :: rest, q, elaborated => by
       simp only [elaborateFrom, elaborateDefinition] at elaborated
       split at elaborated
       · cases elaborated

@@ -47,7 +47,7 @@ deriving DecidableEq
 /-- A definition by names. The body's inputs are its ports. Function headers retain positional clauses
 and expressions over input and result positions. -/
 inductive Definition (V : Vocabulary) where
-  | fn (key : Key) (ins outs : List V.Ty) (canStop : Bool) (kernel : Option Key)
+  | fn (key : Key) (ins outs : List V.Ty) (canStop : Bool)
       (summary : HeaderSummary V) (body : Region (LocalRaw V) Unit)
       (notes : BodyAnalysis.Annotations (LocalRaw V) := [])
   | protocol (key : Key) (roles : Nat) (ins outs : List (LTy V))

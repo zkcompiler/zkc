@@ -35,10 +35,10 @@ set_option maxRecDepth 4000
 /-! ## The round trip -/
 
 /-- A function of the four naturals, with the key 20, that cannot stop. -/
-def callerHeader : FnHeader field := ⟨⟨20⟩, four, [.nat], false, none, Summary.empty⟩
+def callerHeader : FnHeader field := ⟨⟨20⟩, four, [.nat], false, Summary.empty⟩
 
 /-- A function of the four naturals, with the key 21, that can stop. -/
-def stoppingHeader : FnHeader field := ⟨⟨21⟩, four, [.nat], true, none, Summary.empty⟩
+def stoppingHeader : FnHeader field := ⟨⟨21⟩, four, [.nat], true, Summary.empty⟩
 
 /-- Erasure preserves the instruction sequence and lexical names across a prefix split. -/
 def erasesAlike {fns : List (FnHeader field)} (hdr : FnHeader field) (inputs : Names hdr.ins)
@@ -80,7 +80,7 @@ example : erasesAlike stoppingHeader (Names.counting 0 _) guardedBody = true := 
 
 /-- The function of `N-TY9e`, with the key 1: a sequence of four bytes, one natural, it cannot
 stop. -/
-def tracedHeader : FnHeader field := ⟨⟨1⟩, [bytes 4], [.nat], false, none, Summary.empty⟩
+def tracedHeader : FnHeader field := ⟨⟨1⟩, [bytes 4], [.nat], false, Summary.empty⟩
 
 /-- The body of `N-TY9e`: a loop of one iteration whose body has a choice on the index. -/
 def tracedRegion : Region (LocalRaw field) Unit := .mk [0] [

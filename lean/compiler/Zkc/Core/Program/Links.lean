@@ -263,7 +263,7 @@ def ProtocolRaw.law? : ProtocolRaw V → Option (V.LawKey × V.Ty)
 /-- The rows of the vocabulary that a definition names, in the order of its text, a row once for
 each place that names it. -/
 def Definition.rows : Definition V → List V.RowKey
-  | .fn _ _ _ _ _ _ body _ => body.operations.filterMap LocalRaw.rowKey?
+  | .fn _ _ _ _ _ body _ => body.operations.filterMap LocalRaw.rowKey?
   | .protocol _ _ _ _ body => body.operations.filterMap ProtocolRaw.rowKey?
 
 /-- The laws of the coins that a definition draws, each with the type of its reply. -/

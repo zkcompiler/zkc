@@ -3149,7 +3149,7 @@ names of definitions, roles, sites, fields and arguments are discardable annotat
 | a variant declaration | the alternatives with their payload types, by position; an alternative with several payload types has the tuple of them, and an alternative without a payload has the empty tuple |
 | `core.operation` | a row of the vocabulary: its key, the function type, and the kind: pure, restricted or sampling |
 | `core.oracle` | a primitive kind: its data, position and row types, sizes included, and the function of its `answer` |
-| `func.func` | a structured function of the local dialect: whether it can stop, signature, custody of linear results, the name of its kernel when it has one, the specification-only mark |
+| `func.func` | a structured function of the local dialect: whether it can stop, signature, custody of linear results, the specification-only mark. The name of a kernel is no part of it: it is recorded beside the module (§7.1 item 9) |
 | `core.def` | a protocol: role count; one port per holder of each input and output; agreements; one region ending in `core.return` |
 | `core.contract` | the `spec` ports and clauses of one definition |
 | `core.declaration` | a scheme: role kinds, prover, verifier, statement, construction, the functions of its suite and of its layout, the functions and keys of its commitment schemes, search, pins, step parameters |
@@ -3285,7 +3285,7 @@ by the path of the applications through which its definition was reached, then b
 | `type T<…> = U` | nothing: an alias is expanded |
 | `struct`, `linear struct` | `core.record`: positional field types and the use mark; field names are annotations |
 | `enum` | a variant declaration |
-| `def` with a body | a structured `func.func`: whether it can stop (FN2), the signature, for each linear result its custody (fresh, or the input it continues), and the name of its kernel (FN5) |
+| `def` with a body | a structured `func.func`: whether it can stop (FN2), the signature, and for each linear result its custody (fresh, or the input it continues). Its kernel (FN5) is recorded beside the module and is no part of the function |
 | `def … = primitive("row")`, a member `def f(x) = primitive("row")` | `core.operation`: the row at the instance, named by its key (§7.0); a call applies it |
 | `module M: I = primitive("row")` | no operation; its function members are `core.operation` rows of the vocabulary, its natural members numerals |
 | `module M: I = asset(name)` | no operation; its natural members are numerals, and each function member is a constant: the content of the asset decoded at the type of the member, at the digest of the asset |

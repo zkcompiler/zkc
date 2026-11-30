@@ -43,7 +43,7 @@ def bodyContext (b : Bindings) : EmitM (Named.Context b) := do
 
 def functionHeader (b : Bindings) (inst : InstanceId) (code : Typing.FunctionCode) : EmitM (Core.FnHeader b.vocabulary) := do
   return ⟨⟨inst⟩, ← code.inputs.toList.mapM (Typing.toTy ·), ← code.outputs.toList.mapM (Typing.toTy ·),
-    code.canStop, none, ⟨[],[]⟩⟩
+    code.canStop, ⟨[],[]⟩⟩
 
 /-- Open checking uses the declared headers of the concrete callees. Primitive calls
 resolve in the linked vocabulary and have no function-table header. -/

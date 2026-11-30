@@ -5,7 +5,7 @@ namespace Zkc.Core.BodyAnalysis.FiniteRefinements
 open FactsTests
 
 private def header (upper : Nat) : FnHeader field :=
-  ⟨⟨1⟩, [.fin 8], [.fin 9], false, none, ⟨[.below (.arg 0) 4], [.below (.arg 1) upper]⟩⟩
+  ⟨⟨1⟩, [.fin 8], [.fin 9], false, ⟨[.below (.arg 0) 4], [.below (.arg 1) upper]⟩⟩
 
 private def widenInput : Region (LocalRaw field) Unit :=
   .mk [0] [.op ⟨1⟩ [1] (widen 8 9) [0]] [1]
@@ -41,7 +41,7 @@ private def guardedConversions : Region (LocalRaw field) Unit :=
     .op ⟨8⟩ [7] (widen 4 9) [6]] [7]
 
 private def guardedHeader (upper : Nat) : FnHeader field :=
-  ⟨⟨1⟩, [.nat], [.fin 9], true, none, ⟨[.below (.arg 0) 8], [.below (.arg 1) upper]⟩⟩
+  ⟨⟨1⟩, [.nat], [.fin 9], true, ⟨[.below (.arg 0) 8], [.below (.arg 1) upper]⟩⟩
 
 example : check (guardedHeader 4) guardedConversions = some (.inr []) := by decide +kernel
 

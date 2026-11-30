@@ -51,11 +51,11 @@ def unjustifiedAt (definition instruction : Nat) (written : LocalRaw field)
 def divisorAtLeastOne : Summary Empty := ⟨[.atLeast (.arg 1) 1], []⟩
 
 /-- The quotient of the first input by the second, with the key 1. -/
-def divideHeader : FnHeader field := ⟨⟨1⟩, [.nat, .nat], [.nat], false, none, divisorAtLeastOne⟩
+def divideHeader : FnHeader field := ⟨⟨1⟩, [.nat, .nat], [.nat], false, divisorAtLeastOne⟩
 
 /-- The same function with the empty summary. -/
 def divideUnsummarized : FnHeader field :=
-  ⟨⟨1⟩, [.nat, .nat], [.nat], false, none, Summary.empty⟩
+  ⟨⟨1⟩, [.nat, .nat], [.nat], false, Summary.empty⟩
 
 /-- `x / y`. -/
 def divideBody : Region (LocalRaw field) Unit := .mk [0, 1] [.op ⟨1⟩ [10] quotient [0, 1]] [10]
@@ -73,7 +73,7 @@ example : verdict [] divideUnsummarized divideBody =
 
 /-- A caller with the key 2, which can stop: it guards that its divisor is at least one. -/
 def guardedCallerHeader : FnHeader field :=
-  ⟨⟨2⟩, [.nat, .nat], [.nat], true, none, Summary.empty⟩
+  ⟨⟨2⟩, [.nat, .nat], [.nat], true, Summary.empty⟩
 
 /-- `guard !(y < 1); divide(x, y)`. -/
 def guardedCaller : Region (LocalRaw field) Unit := .mk [0, 1] [
@@ -89,7 +89,7 @@ example : verdict [divideHeader] guardedCallerHeader guardedCaller = accepted :=
   decide +kernel
 
 /-- A caller with the key 2 that calls the dividing function on its inputs as they are. -/
-def plainCallerHeader : FnHeader field := ⟨⟨2⟩, [.nat, .nat], [.nat], false, none, Summary.empty⟩
+def plainCallerHeader : FnHeader field := ⟨⟨2⟩, [.nat, .nat], [.nat], false, Summary.empty⟩
 
 /-- `divide(x, y)`. -/
 def plainCaller : Region (LocalRaw field) Unit :=
@@ -115,7 +115,7 @@ def inputAtMostResult : Summary Empty := ⟨[], [.le (.arg 0) (.arg 1)]⟩
 
 /-- The decrement with the key 1, which can stop, under a summary. -/
 def decrementHeader (summary : Summary Empty) : FnHeader field :=
-  ⟨⟨1⟩, [.nat], [.nat], true, none, summary⟩
+  ⟨⟨1⟩, [.nat], [.nat], true, summary⟩
 
 /-- `guard !(x < 1); x - 1`. -/
 def decrement : Region (LocalRaw field) Unit := .mk [0] [
@@ -138,7 +138,7 @@ example : verdict [] (decrementHeader inputAtMostResult) decrement =
   decide +kernel
 
 /-- A caller with the key 2, which can stop since its callee can. -/
-def subtractingHeader : FnHeader field := ⟨⟨2⟩, [.nat], [.nat], true, none, Summary.empty⟩
+def subtractingHeader : FnHeader field := ⟨⟨2⟩, [.nat], [.nat], true, Summary.empty⟩
 
 /-- `r := decrement(x); x - r`. -/
 def subtracting : Region (LocalRaw field) Unit := .mk [0] [
@@ -269,7 +269,7 @@ def elaborationRefusal (named : NamedProgram field) : Option (DefinitionRefusal 
 
 /-- The dividing function, by names, under a summary. -/
 def divideNamed (summary : Summary Empty) : NamedProgram field :=
-  ⟨[.fn ⟨1⟩ [.nat, .nat] [.nat] false none summary divideBody]⟩
+  ⟨[.fn ⟨1⟩ [.nat, .nat] [.nat] false summary divideBody]⟩
 
 /-- A requirement on the position 2, which is the result's, not an input's: refused by the rule
 `summary`. -/
@@ -292,8 +292,8 @@ example : elaborationRefusal (divideNamed ⟨[.atLeast (.arg 1) 1], [.le (.arg 2
 
 /-- The dividing function with its summary, and a guarded caller of it. -/
 def dividing : NamedProgram field :=
-  ⟨[.fn ⟨1⟩ [.nat, .nat] [.nat] false none divisorAtLeastOne divideBody,
-    .fn ⟨2⟩ [.nat, .nat] [.nat] true none Summary.empty guardedCaller]⟩
+  ⟨[.fn ⟨1⟩ [.nat, .nat] [.nat] false divisorAtLeastOne divideBody,
+    .fn ⟨2⟩ [.nat, .nat] [.nat] true Summary.empty guardedCaller]⟩
 
 /-- Erased then elaborated: the erased form of what it elaborates to elaborates to the same typed
 program. -/
@@ -327,12 +327,12 @@ private def squareNonzero (i : Nat) : Clause field :=
   ⟨unary (fieldRow .isNonzero) (binary (fieldRow .mul) (.arg i) (.arg i)), none⟩
 
 private def header (k : Nat) : FnHeader field :=
-  ⟨⟨k⟩, [F], [F], false, none, ⟨[.assertion (squareNonzero 0)], [.assertion (squareNonzero 1)]⟩⟩
+  ⟨⟨k⟩, [F], [F], false, ⟨[.assertion (squareNonzero 0)], [.assertion (squareNonzero 1)]⟩⟩
 
 private def identity : Region (LocalRaw field) Unit := .mk [0] [] [0]
 private def call : Region (LocalRaw field) Unit := .mk [0] [.op ⟨1⟩ [1] (.call ⟨1⟩) [0]] [1]
 private def named (h : FnHeader field) (body : Region (LocalRaw field) Unit) : Definition field :=
-  .fn h.key h.ins h.outs h.canStop h.kernel h.summary body
+  .fn h.key h.ins h.outs h.canStop h.summary body
 
 -- The caller must establish the callee's precondition and learn its postcondition.
 example : (admit ⟨[named (header 1) identity, named (header 2) call]⟩ ⟨[], [], [], [], []⟩).isOk :=
@@ -353,7 +353,7 @@ example : callerFn.fn.SameAs replacement.fn :=
 
 private def truthClause (b : Bool) : Clause field := ⟨.apply (truth b) .nil 0, none⟩
 private def post (cs : List (HeaderClause field)) : FnHeader field :=
-  ⟨⟨3⟩, [.nat], [.nat], false, none, ⟨[], cs⟩⟩
+  ⟨⟨3⟩, [.nat], [.nat], false, ⟨[], cs⟩⟩
 
 example : verdict [] (post [.assertion (truthClause false)]) identity =
     some (.inl [⟨.guarantee, whole 3, .contractAssertion (truthClause false)⟩]) := by decide +kernel

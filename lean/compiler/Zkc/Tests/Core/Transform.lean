@@ -159,7 +159,7 @@ def twoModel : Model field where
 /-! ## Two steps -/
 
 /-- A function with the key 1 of two naturals and a truth value, which can stop. -/
-def header : FnHeader field := ⟨⟨1⟩, [.nat, .nat, .bool], [.nat], true, none, Summary.empty⟩
+def header : FnHeader field := ⟨⟨1⟩, [.nat, .nat, .bool], [.nat], true, Summary.empty⟩
 
 /-- `x + y`, a product that only an unused product uses, a guard, `x + y` again, a loop that
 computes `x + y` again and a square that nothing uses, and the product of `x + y` with what the
@@ -230,7 +230,7 @@ example : admitted.fn.SameAs secondStep.fn :=
 /-! ## Two steps on a function with regions -/
 
 /-- A function with the key 1 of a truth value, a natural or a truth value, and two naturals. -/
-def regionsHeader : FnHeader field := ⟨⟨1⟩, [.bool, natOrTruth, .nat, .nat], [.nat], false, none, Summary.empty⟩
+def regionsHeader : FnHeader field := ⟨⟨1⟩, [.bool, natOrTruth, .nat, .nat], [.nat], false, Summary.empty⟩
 
 /-- `x + y`, and a product that nothing uses; a choice whose first region computes `x + y` again
 and a square of it that nothing uses, and whose second gives zero; a case analysis whose first
@@ -320,7 +320,7 @@ admitted function and the step's result carry, and each theorem of a step, appli
 every model. -/
 
 /-- A function with the key 1 of an index below 4 and a natural. -/
-def boundedHeader : FnHeader field := ⟨⟨1⟩, [.fin 4, .nat], [.nat], false, none, Summary.empty⟩
+def boundedHeader : FnHeader field := ⟨⟨1⟩, [.fin 4, .nat], [.nat], false, Summary.empty⟩
 
 /-- `n := index as a natural`, the square of the natural, which nothing uses, and a loop as often
 as `n` says, which adds the iteration number to what it carries from the natural. -/
@@ -458,7 +458,7 @@ example : boundedStep.fn.SameAs exchangedStep.fn :=
 /-! ## Refusals -/
 
 /-- A function with the key 1 of two naturals. -/
-def sum : FnHeader field := ⟨⟨1⟩, [.nat, .nat], [.nat], false, none, Summary.empty⟩
+def sum : FnHeader field := ⟨⟨1⟩, [.nat, .nat], [.nat], false, Summary.empty⟩
 
 /-- `x + y`. -/
 def sumBody : Region (LocalRaw field) Unit := .mk [0, 1] [.op ⟨1⟩ [10] plus [0, 1]] [10]
@@ -483,7 +483,7 @@ pair is one source and one target: the target follows the source with no place t
 its whole refusal. -/
 
 /-- A function with the key 1 of a field element, which can stop. -/
-def inverse : FnHeader field := ⟨⟨1⟩, [F], [F], true, none, Summary.empty⟩
+def inverse : FnHeader field := ⟨⟨1⟩, [F], [F], true, Summary.empty⟩
 
 /-- The inverse after the guard that the element is not zero. -/
 def inverseGuarded : Region (LocalRaw field) Unit := .mk [0] [
@@ -545,7 +545,7 @@ example : refusal (inverseGuardedAdmitted.step (.mk [0] [
   decide +kernel
 
 /-- A function with the key 1 of a field element, which cannot stop. -/
-def inverseOrZero : FnHeader field := ⟨⟨1⟩, [F], [F], false, none, Summary.empty⟩
+def inverseOrZero : FnHeader field := ⟨⟨1⟩, [F], [F], false, Summary.empty⟩
 
 /-- The inverse in the region of a choice that runs when the element is not zero, and zero in
 the other region. -/
@@ -580,7 +580,7 @@ example : refusal (((accepted? (admitFn [] inverseOrZero inverseInRegion)).get
   decide +kernel
 
 /-- A function with the key 1 of a field element and a natural, which can stop. -/
-def inverseRepeated : FnHeader field := ⟨⟨1⟩, [F, .nat], [F], true, none, Summary.empty⟩
+def inverseRepeated : FnHeader field := ⟨⟨1⟩, [F, .nat], [F], true, Summary.empty⟩
 
 /-- A loop as often as the natural says, which may be no iteration, carrying a field element
 from zero: its body guards that the input is not zero and gives the input's inverse. The inverse
@@ -619,7 +619,7 @@ example : refusal (((accepted? (admitFn [] inverseRepeated inverseInLoop)).get
 /-! ### A target that differs, and a source that is not admitted -/
 
 /-- A function with the key 1 of two truth values, which can stop. -/
-def twoGuards : FnHeader field := ⟨⟨1⟩, [.bool, .bool], [], true, none, Summary.empty⟩
+def twoGuards : FnHeader field := ⟨⟨1⟩, [.bool, .bool], [], true, Summary.empty⟩
 
 /-- A target that elaborates but differs from its source: two guards exchanged, so that which one
 stops first is another. It differs at its first guard, which is not the skeleton's next entry. -/
@@ -632,7 +632,7 @@ example : refusal (((accepted? (admitFn [] twoGuards
 
 /-- A source that the check of facts refuses is not admitted, with its whole refusal: the
 inverse with nothing known of its operand. There is no assured function to take a step from. -/
-example : refusal (admitFn [] ⟨⟨1⟩, [F], [F], false, none, Summary.empty⟩
+example : refusal (admitFn [] ⟨⟨1⟩, [F], [F], false, Summary.empty⟩
     (.mk [0] [.op ⟨1⟩ [10] (fieldRow .inverse) [0]] [10])) =
     some [unjustified 1 (fieldRow .inverse)
       (.holds (.apply (fieldRow .isNonzero) [0])) [none]] := by
@@ -657,7 +657,7 @@ gives. -/
 abbrev token : field.Ty := .record ⟨5⟩ true .nil
 
 /-- A function with the key 1 of no input that gives two linear values. -/
-def tokensHeader : FnHeader field := ⟨⟨1⟩, [], [token, token], false, none, Summary.empty⟩
+def tokensHeader : FnHeader field := ⟨⟨1⟩, [], [token, token], false, Summary.empty⟩
 
 /-- Two linear values, each made by a literal, both given. -/
 def twoTokens : Region (LocalRaw field) Unit := .mk [] [
@@ -677,7 +677,7 @@ example : outcome (admitFn [] tokensHeader twoTokens) = .ok [] ∧
   decide +kernel
 
 /-- A function with the key 1 of two naturals that gives two naturals. -/
-def sumsHeader : FnHeader field := ⟨⟨1⟩, [.nat, .nat], [.nat, .nat], false, none, Summary.empty⟩
+def sumsHeader : FnHeader field := ⟨⟨1⟩, [.nat, .nat], [.nat, .nat], false, Summary.empty⟩
 
 /-- `a + b`, then `b + a`. -/
 def reversedSums : Region (LocalRaw field) Unit := .mk [0, 1] [
@@ -698,7 +698,7 @@ example : outcome (admitFn [] sumsHeader reversedSums) = .ok [] ∧
   decide +kernel
 
 /-- A function with the key 1 of two naturals, which can stop. -/
-def guardedHeader : FnHeader field := ⟨⟨1⟩, [.nat, .nat], [.nat], true, none, Summary.empty⟩
+def guardedHeader : FnHeader field := ⟨⟨1⟩, [.nat, .nat], [.nat], true, Summary.empty⟩
 
 /-- `y < x`, a guard on it, and `x - y`, which nothing uses: the subtraction is restricted to
 `y ≤ x`, which the guard justifies. -/
@@ -721,10 +721,10 @@ example : outcome (admitFn [] guardedHeader guardedSubtraction) = .ok [] ∧
 /-! ## A program whose called function is replaced -/
 
 /-- The callee, with the key 1: of two naturals. -/
-def calleeHeader : FnHeader field := ⟨⟨1⟩, [.nat, .nat], [.nat], false, none, Summary.empty⟩
+def calleeHeader : FnHeader field := ⟨⟨1⟩, [.nat, .nat], [.nat], false, Summary.empty⟩
 
 /-- The caller, with the key 2: of one natural. -/
-def callerHeader : FnHeader field := ⟨⟨2⟩, [.nat], [.nat], false, none, Summary.empty⟩
+def callerHeader : FnHeader field := ⟨⟨2⟩, [.nat], [.nat], false, Summary.empty⟩
 
 /-- The callee: `x + y`, with a product that nothing uses. -/
 def calleeBody : Region (LocalRaw field) Unit :=

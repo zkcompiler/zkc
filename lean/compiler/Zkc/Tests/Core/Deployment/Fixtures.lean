@@ -300,38 +300,38 @@ theorem deployEncoder_injective : deployEncoder.Injective := by
 
 /-- `SuiteSlot.start : [bytes] → [nat]`. -/
 def fnStart : Definition deployVocab :=
-  .fn ⟨100⟩ [dBytes] [.nat] false none Summary.empty (.mk [0] [
+  .fn ⟨100⟩ [dBytes] [.nat] false Summary.empty (.mk [0] [
     .op ⟨1⟩ [1] (.literal .nat [1]) [],
     .op ⟨2⟩ [2] (.row .mix) [1, 0]] [2])
 
 /-- `SuiteSlot.absorb : [nat, bytes, bytes] → [nat]`. -/
 def fnAbsorb : Definition deployVocab :=
-  .fn ⟨101⟩ [.nat, dBytes, dBytes] [.nat] false none Summary.empty (.mk [0, 1, 2] [
+  .fn ⟨101⟩ [.nat, dBytes, dBytes] [.nat] false Summary.empty (.mk [0, 1, 2] [
     .op ⟨1⟩ [3] (.row .mix) [0, 1],
     .op ⟨2⟩ [4] (.row .mix) [3, 2]] [4])
 
 /-- `SuiteSlot.encode` / `LayoutSlot.write` for `scalar : [scalar] → [bytes]`. -/
 def fnEncodeScalar : Definition deployVocab :=
-  .fn ⟨102⟩ [dScalar] [dBytes] false none Summary.empty (.mk [0] [
+  .fn ⟨102⟩ [dScalar] [dBytes] false Summary.empty (.mk [0] [
     .op ⟨1⟩ [1] (.row .scalarToByte) [0],
     .op ⟨2⟩ [2] (.owned .seqFill [.seq dByte (some 1)] []) [1],
     .op ⟨3⟩ [3] (.owned .seqUnsized [.seq dByte (some 1)] []) [2]] [3])
 
 /-- `SuiteSlot.encode` / `LayoutSlot.write` for `point : [point] → [bytes]`. -/
 def fnEncodePoint : Definition deployVocab :=
-  .fn ⟨103⟩ [dPoint] [dBytes] false none Summary.empty (.mk [0] [
+  .fn ⟨103⟩ [dPoint] [dBytes] false Summary.empty (.mk [0] [
     .op ⟨1⟩ [1] (.row .pointToByte) [0],
     .op ⟨2⟩ [2] (.owned .seqFill [.seq dByte (some 1)] []) [1],
     .op ⟨3⟩ [3] (.owned .seqUnsized [.seq dByte (some 1)] []) [2]] [3])
 
 /-- `SuiteSlot.derive : [nat, bytes] → [scalar, nat]`. -/
 def fnDeriveScalar : Definition deployVocab :=
-  .fn ⟨104⟩ [.nat, dBytes] [dScalar, .nat] false none Summary.empty (.mk [0, 1] [
+  .fn ⟨104⟩ [.nat, dBytes] [dScalar, .nat] false Summary.empty (.mk [0, 1] [
     .op ⟨1⟩ [2, 3] (.row .squeezeScalar) [0, 1]] [2, 3])
 
 /-- `LayoutSlot.read` for `scalar : [bytes, nat] → [scalar, nat]` (rejects EOF or byte ≥ 11). -/
 def fnReadScalar : Definition deployVocab :=
-  .fn ⟨105⟩ [dBytes, .nat] [dScalar, .nat] true none Summary.empty (.mk [0, 1] [
+  .fn ⟨105⟩ [dBytes, .nat] [dScalar, .nat] true Summary.empty (.mk [0, 1] [
     .op ⟨1⟩ [2] (.owned .seqLength [dBytes] []) [0],
     .op ⟨2⟩ [3] (.owned .natLess [] []) [1, 2],
     .guard ⟨3⟩ () 3 .reject,
@@ -346,7 +346,7 @@ def fnReadScalar : Definition deployVocab :=
 
 /-- `LayoutSlot.read` for `point : [bytes, nat] → [point, nat]` (rejects EOF or byte ≥ 23). -/
 def fnReadPoint : Definition deployVocab :=
-  .fn ⟨106⟩ [dBytes, .nat] [dPoint, .nat] true none Summary.empty (.mk [0, 1] [
+  .fn ⟨106⟩ [dBytes, .nat] [dPoint, .nat] true Summary.empty (.mk [0, 1] [
     .op ⟨1⟩ [2] (.owned .seqLength [dBytes] []) [0],
     .op ⟨2⟩ [3] (.owned .natLess [] []) [1, 2],
     .guard ⟨3⟩ () 3 .reject,
@@ -361,12 +361,12 @@ def fnReadPoint : Definition deployVocab :=
 
 /-- `LayoutSlot.equal` for `scalar : [scalar, scalar] → [bool]`. -/
 def fnEqScalar : Definition deployVocab :=
-  .fn ⟨107⟩ [dScalar, dScalar] [.bool] false none Summary.empty (.mk [0, 1] [
+  .fn ⟨107⟩ [dScalar, dScalar] [.bool] false Summary.empty (.mk [0, 1] [
     .op ⟨1⟩ [2] (.row .sameScalar) [0, 1]] [2])
 
 /-- Compact Schnorr recovery: `A = g^z * Y^(-c)` from `(Y : point, c : scalar, z : scalar)`. -/
 def fnRecoverCommit : Definition deployVocab :=
-  .fn ⟨108⟩ [dPoint, dScalar, dScalar] [dPoint] false none Summary.empty (.mk [0, 1, 2] [
+  .fn ⟨108⟩ [dPoint, dScalar, dScalar] [dPoint] false Summary.empty (.mk [0, 1, 2] [
     .op ⟨1⟩ [3] (.row .base) [2],
     .op ⟨2⟩ [4] (.row .negScale) [1, 0],
     .op ⟨3⟩ [5] (.row .plus) [3, 4]] [5])
@@ -374,7 +374,7 @@ def fnRecoverCommit : Definition deployVocab :=
 /-- Witness-, statement-, session-, site-, attempt-, and sequence-bound deterministic sample
 derivation `[w : scalar, Y : point, sess : bytes, site : bytes, att : nat, seq : nat] → [scalar]`. -/
 def fnSamples : Definition deployVocab :=
-  .fn ⟨109⟩ [dScalar, dPoint, dBytes, dBytes, .nat, .nat] [dScalar] false none Summary.empty
+  .fn ⟨109⟩ [dScalar, dPoint, dBytes, dBytes, .nat, .nat] [dScalar] false Summary.empty
     (.mk [0, 1, 2, 3, 4, 5] [
       .op ⟨1⟩ [6] (.row .scalarToByte) [0],
       .op ⟨2⟩ [7] (.row .pointToByte) [1],
@@ -1121,31 +1121,31 @@ def twoLawEncoder : VocabEncoder twoLawVocab where
     | .nonzero => [1]
 
 def tlFnStart : Definition twoLawVocab :=
-  .fn ⟨100⟩ [tlBytes] [.nat] false none Summary.empty (.mk [0] [
+  .fn ⟨100⟩ [tlBytes] [.nat] false Summary.empty (.mk [0] [
     .op ⟨1⟩ [1] (.literal .nat [1]) [],
     .op ⟨2⟩ [2] (.row .mix) [1, 0]] [2])
 
 def tlFnAbsorb : Definition twoLawVocab :=
-  .fn ⟨101⟩ [.nat, tlBytes, tlBytes] [.nat] false none Summary.empty (.mk [0, 1, 2] [
+  .fn ⟨101⟩ [.nat, tlBytes, tlBytes] [.nat] false Summary.empty (.mk [0, 1, 2] [
     .op ⟨1⟩ [3] (.row .mix) [0, 1],
     .op ⟨2⟩ [4] (.row .mix) [3, 2]] [4])
 
 def tlFnEncode : Definition twoLawVocab :=
-  .fn ⟨102⟩ [tlElem] [tlBytes] false none Summary.empty (.mk [0] [
+  .fn ⟨102⟩ [tlElem] [tlBytes] false Summary.empty (.mk [0] [
     .op ⟨1⟩ [1] (.row .fin11ToByte) [0],
     .op ⟨2⟩ [2] (.owned .seqFill [.seq tlByte (some 1)] []) [1],
     .op ⟨3⟩ [3] (.owned .seqUnsized [.seq tlByte (some 1)] []) [2]] [3])
 
 def tlFnDeriveUniform : Definition twoLawVocab :=
-  .fn ⟨104⟩ [.nat, tlBytes] [tlElem, .nat] false none Summary.empty (.mk [0, 1] [
+  .fn ⟨104⟩ [.nat, tlBytes] [tlElem, .nat] false Summary.empty (.mk [0, 1] [
     .op ⟨1⟩ [2, 3] (.row .squeezeUniform) [0, 1]] [2, 3])
 
 def tlFnDeriveNonZero : Definition twoLawVocab :=
-  .fn ⟨105⟩ [.nat, tlBytes] [tlElem, .nat] false none Summary.empty (.mk [0, 1] [
+  .fn ⟨105⟩ [.nat, tlBytes] [tlElem, .nat] false Summary.empty (.mk [0, 1] [
     .op ⟨1⟩ [2, 3] (.row .squeezeNonZero) [0, 1]] [2, 3])
 
 def tlFnRead : Definition twoLawVocab :=
-  .fn ⟨106⟩ [tlBytes, .nat] [tlElem, .nat] true none Summary.empty (.mk [0, 1] [
+  .fn ⟨106⟩ [tlBytes, .nat] [tlElem, .nat] true Summary.empty (.mk [0, 1] [
     .op ⟨1⟩ [2] (.owned .seqLength [tlBytes] []) [0],
     .op ⟨2⟩ [3] (.owned .natLess [] []) [1, 2],
     .guard ⟨3⟩ () 3 .reject,

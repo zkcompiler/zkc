@@ -67,9 +67,9 @@ private partial def countLoops {Op Who : Type} (region : Zkc.Core.Region Op Who)
 private def operationCount (p : SourcePackage) (operation : FixtureOperation) : Nat :=
   p.named.definitions.foldl (init := 0) fun total definition =>
     total + match definition, operation with
-      | .fn _ _ _ _ _ _ body _, .loop => countLoops body
+      | .fn _ _ _ _ _ body _, .loop => countLoops body
       | .protocol _ _ _ _ body, .loop => countLoops body
-      | .fn _ _ _ _ _ _ body _, .localOp test => body.operations.countP (test p)
+      | .fn _ _ _ _ _ body _, .localOp test => body.operations.countP (test p)
       | .protocol _ _ _ _ body, .localOp test => body.operations.countP fun
           | .compute _ op => test p op
           | _ => false

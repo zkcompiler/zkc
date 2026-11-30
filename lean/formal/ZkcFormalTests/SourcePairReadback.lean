@@ -79,7 +79,7 @@ private def checkLinked (s : Compile.State) (trees : Array (String × InstanceId
   let #[boundary, evaluate] ← definitions bindings s trees | throw (IO.userError "expected two members")
   let fresh := max boundary.key.number evaluate.key.number + 1
   let protocol (k : Nat) : Definition bindings.vocabulary := .protocol ⟨k⟩ 1 [] [] (.mk [] [] [])
-  let identity : Definition bindings.vocabulary := .fn ⟨fresh+1⟩ [.nat] [.nat] false none ⟨[],[]⟩ (.mk [0] [] [0])
+  let identity : Definition bindings.vocabulary := .fn ⟨fresh+1⟩ [.nat] [.nat] false ⟨[],[]⟩ (.mk [0] [] [0])
   let package : SourcePackage := ⟨bindings,⟨[protocol fresh, evaluate, identity, boundary, protocol (fresh+2)]⟩,
     ⟨[],[],[],[],[]⟩⟩
   let .ok evidence := package.checkEvidence | throw (IO.userError "mixed program refused")
