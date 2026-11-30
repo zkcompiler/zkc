@@ -174,10 +174,14 @@ A channel answers the effects of a process from a state and stops with the stop 
 (`Channel`). For a channel on the protocol's process with marks and a channel on a role, a law
 at one effect (`Projects`) lifts to every process: the role under its channel is a projection,
 with marks, of the protocol under the protocol's (`MProj.under`); pairs compose
-(`Projects.over`), and a numbering of attempts is such a pair. What is given at each effect of
-a process (`Process.Each`) is kept by a channel whose clause keeps it at one effect. No line of
-a deployment is stated on channels yet: the transcript, the layouts and the samples are still
-the handlers of the deployment stage.
+(`Projects.over`), and a numbering of attempts is such a pair. The law is a law for one role: a
+line of the protocol that stops naming no role meets it for every role, whatever the roles'
+lines do. That a protocol's line names a role of the protocol at each of its stops is a
+condition of its own (`Channel.Blames`), which a statement about a deployment asks beside the
+laws. What is given at each effect of a process (`Process.Each`) is kept by a channel whose
+clause keeps it at one effect; a role's process and a protocol's are judged by that one
+predicate. No line of a deployment is stated on channels yet: the transcript, the layouts and
+the samples are still the handlers of the deployment stage.
 
 The retry of an attempt is also a function on a role's process (`Program.retry`), whose bodies
 are answered by the numbering's clause. For a role alone, to which nothing gives a message: if
@@ -190,11 +194,21 @@ is, inside the body or after it, the process at a numbering does not say, and th
 attempts are asked on the attempt itself. For an attempt that begins again after its end (an
 attempt in a loop, which the deployment stage's checks admit) that step is not proved. A
 returning run of a protocol restricts to a run of each role that is given its messages
-(`Proj.restricted`), and a path of a process under a channel is a path of the process and what
-the channel carried (`Channel.run_returned`, `Channel.run_stopped`). None of these is used by
-the deployment stage yet. Its retry, inside the run of a handler, is the retry as a function for
-the handler that asks everything below (`Program.retry_eq_handler`); what a handler's `again`
-keeps from a failed attempt is, on channels, whether a line is above the retry or below it.
+(`Proj.restricted`), which is a run of the role alone where it gets none (`Served.alone`) and a
+path of its process with a condition on its steps (`Served.iff_path`); a path of a process under
+a channel is a path of the process and what the channel carried (`Channel.run_returned`,
+`Channel.run_stopped`). Together: where a role's attempt begins once and the role at the
+constant numbering `k` is a projection of a protocol, a returning run of that protocol in which
+the role gets no message, with the role's earlier attempts aborting inside the body, gives that
+the role's retry returns a result that the projection relates to the protocol's
+(`Proj.retry_returns`). None of these is used by the deployment stage yet. Its retry, inside the
+run of a handler, is the retry as a function for the handler that asks everything below, and
+for no other (`Program.retry_eq_handler`). Not proved: anything of a handler with a state of its
+own, whose `again` computes the state of the next attempt. A line above the retry starts each
+attempt in the state that it had at the attempt, and the statements here reach such lines; a
+line below the retry keeps what the failed attempts did, and no statement relates it to the
+protocol at a numbering; the `again` of the deployment stage's samples, which sets the
+attempt's number and keeps the count where the last attempt stopped, is neither.
 
 ## Earlier source and execution pipeline
 
