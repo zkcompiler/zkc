@@ -299,6 +299,20 @@ theorem Channel.Blames.run {σ A : Type} {roles : List Role}
     (G.run p s).Each (fun _ _ => True) (fun _ => True) (fun _ => True) (Blame roles) :=
   Process.Each.under G (fun op s _ => blames op s) p s own
 
+/-- A stop that names a role of a list names one of every list that holds the list's roles. -/
+theorem Blame.mono {small large : List Role} (within : ∀ r ∈ small, r ∈ large)
+    {stop : List Role × Stop} (named : Blame small stop) : Blame large stop :=
+  ⟨named.1, fun r mem => within r (named.2 r mem)⟩
+
+/-- A line that blames a role of a list blames one of every list that holds the list's
+roles. -/
+theorem Channel.Blames.mono {σ : Type} {small large : List Role}
+    {G : Channel (MarkedSig M) (MarkedSig M) (List Role × Stop) σ}
+    (within : ∀ r ∈ small, r ∈ large) (blames : G.Blames small) : G.Blames large :=
+  fun op s =>
+    Process.Each.mono (fun _ _ allowed => allowed) (fun _ at_ => at_) (fun _ result => result)
+      (fun _ named => Blame.mono within named) (blames op s)
+
 /-- Two lines that blame a role, one above the other, blame a role. -/
 theorem Channel.Blames.over {σ τ : Type} {roles : List Role}
     {upper : Channel (MarkedSig M) (MarkedSig M) (List Role × Stop) σ}

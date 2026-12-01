@@ -23,23 +23,23 @@ def unitsOf (L : Lines V) (proof : List (M.Val L.unitTy)) : Option (List Nat) :=
 def asUnits (L : Lines V) (proof : List Nat) : Option (List (M.Val L.unitTy)) :=
   if byte : L.unitTy = .fin 256 then some (cast (by rw [byte]) proof) else none
 
-/-- The proof that the prover under its lines gives; with a service, under the ideal
-transcript's line. -/
+/-- The proof that the prover under its lines gives, in a world: where none is named, the one
+in which the scheme derives its coins. -/
 def linedProve (source : Source M) (L : Lines V) (witness statement : Nat)
-    (ideal : Option Key := none) : Option (List Nat) :=
+    (world : Challenge := .derived) : Option (List Nat) :=
   (inputs L.entry.ins witness statement).bind fun ins =>
-    match (runProcess M source L.prover (L.proves M (hideAll M L.prover ins) ideal) limit).1 with
+    match (runProcess M source L.prover (L.proves M world (hideAll M L.prover ins)) limit).1 with
     | .ended (.returned out) => unitsOf M L out.2
     | _ => none
 
 /-- How the verifier under its lines ends on a proof: `none` where it returns, its stop where
 it stops. -/
 def linedEnd (source : Source M) (L : Lines V) (statement : Nat) (proof : List Nat)
-    (ideal : Option Key := none) : Option (Option Stop) :=
+    (world : Challenge := .derived) : Option (Option Stop) :=
   match inputs L.entry.ins 0 statement, asUnits M L proof with
   | some ins, some units =>
       match (runProcess M source L.verifier
-          ((L.verifies M (hideAll M L.verifier ins) units ideal).map fun out => (out, ()))
+          ((L.verifies M world (hideAll M L.verifier ins) units).map fun out => (out, ()))
           limit).1 with
       | .ended (.returned _) => some none
       | .ended (.stopped why) => some (some why)
@@ -48,8 +48,8 @@ def linedEnd (source : Source M) (L : Lines V) (statement : Nat) (proof : List N
 
 /-- Whether the verifier under its lines returns. -/
 def linedVerify (source : Source M) (L : Lines V) (statement : Nat) (proof : List Nat)
-    (ideal : Option Key := none) : Bool :=
-  linedEnd M limit inputs source L statement proof ideal == some none
+    (world : Challenge := .derived) : Bool :=
+  linedEnd M limit inputs source L statement proof world == some none
 
 /-- Eight changes of a proof at its statement: a unit appended, cut to its first unit, its
 second unit changed, its first changed, its second out of range, and the proof at the three

@@ -1,10 +1,10 @@
 import Zkc.Tests.Core.Deployment.LineSamples
 
 /-!
-A scheme under the ideal transcript's line.
+A scheme in the world that asks a service for its public coins.
 
 The world of these tests answers a coin and a request of the fixtures' scalar type by a
-function of the occurrence. Under the line the verifier's public coin is a request to a
+function of the occurrence. There the verifier's public coin is a request to a
 service, so the proof is made for the challenge that the world gives: for each of the eleven
 challenges the prover's proof is accepted in that world and in no other, at a witness that is
 not `0`, so that the refusal is the verifier's equation; where the layout carries the coin the
@@ -13,7 +13,7 @@ layout recovers the commitment the comparison is all that refuses: the world ans
 occurrence whatever was recovered, so every response is accepted with the world's challenge
 (`ideal_recovering_unbound`). The layers'
 ideal deployment (`deployIdeal`) asks the service with the transcript's path as an operand,
-which this line's request does not carry yet, so no row compares the two.
+which the telling line's request does not carry yet, so no row compares the two.
 -/
 
 namespace Zkc.Core.Tests.Deployment
@@ -32,33 +32,33 @@ def worldAt (answer : Occurrence → Nat) : Source deployModel := fun at_ τ =>
 def challenged (c : Nat) : Source deployModel :=
   worldAt fun at_ => if at_.key = ⟨13⟩ then c else 5
 
-/-- For each of the eleven challenges, the prover under the ideal line returns a proof in the
-world that gives it, and the verifier under the ideal line accepts that proof in that world and
+/-- For each of the eleven challenges, the prover in the asking world returns a proof in the
+world that gives it, and the verifier in the asking world accepts that proof in that world and
 in no other. -/
 def acceptedInItsWorldOnly (declaration : Declaration) (witness statement : Nat) : Bool :=
   match linesOf declaration with
   | some L =>
       (List.range 11).all fun c =>
         match linedProve deployModel 512 schnorrInputs (challenged c) L witness statement
-            (some idealServiceKey) with
+            (.asked idealServiceKey) with
         | some proof =>
             (List.range 11).all fun other =>
               linedVerify deployModel 512 schnorrInputs (challenged other) L statement proof
-                (some idealServiceKey) == decide (other = c)
+                (.asked idealServiceKey) == decide (other = c)
         | none => false
   | none => false
 
-/-- The proof under the ideal line in a world, and how the verifier under the ideal line ends
+/-- The proof in the asking world in a world, and how the verifier in the asking world ends
 on a proof in a world. -/
 def idealProof (declaration : Declaration) (world : Source deployModel)
     (witness statement : Nat) : Option (List Nat) :=
   (linesOf declaration).bind fun L =>
-    linedProve deployModel 512 schnorrInputs world L witness statement (some idealServiceKey)
+    linedProve deployModel 512 schnorrInputs world L witness statement (.asked idealServiceKey)
 
 def idealEnd (declaration : Declaration) (world : Source deployModel) (statement : Nat)
     (proof : List Nat) : Option (Option Stop) :=
   (linesOf declaration).bind fun L =>
-    linedEnd deployModel 512 schnorrInputs world L statement proof (some idealServiceKey)
+    linedEnd deployModel 512 schnorrInputs world L statement proof (.asked idealServiceKey)
 
 /-- **The proof is for the challenge that the world gives**: the Schnorr scheme read as it
 comes and with its challenge carried, at the witness `7`. At the challenge `3` the response is
@@ -80,11 +80,11 @@ recovers the commitment from the statement, the carried challenge and the respon
 equation holds for every response; what binds the response under the scheme's own transcript
 is that the challenge is derived from the recovered commitment, and there one response is
 accepted for a carried challenge (`2` for the challenge `3`, in a world that gives no
-challenge). Under the ideal line the service is asked at the occurrence alone, whatever was
+challenge). In the asking world the service is asked at the occurrence alone, whatever was
 recovered: the proof made in a world is accepted in that world and in no other by the
 comparison of the carried challenge, and with that challenge every one of the eleven responses
-is accepted. So the verifier under the line is no sound verifier of such a scheme until the
-request carries what the transcript absorbed. -/
+is accepted. So the verifier in the asking world is no sound verifier of such a scheme until the
+request carries what was sent. -/
 theorem ideal_recovering_unbound :
     acceptedInItsWorldOnly schnorrCompactDecl 7 13 = true ∧
     idealProof schnorrCompactDecl (challenged 3) 7 13 = some [3, 4] ∧
@@ -115,7 +115,7 @@ theorem ideal_refusals :
         ⟨[.line Lines.transports, .line Lines.tellsVerifier], ⟨13⟩⟩)) := by
   decide +kernel
 
-/-- What a role under the ideal line asked of the world along a run: for each coin or request
+/-- What a role in the asking world asked of the world along a run: for each coin or request
 that it owned or heard, the service where it is a request, and its occurrence. -/
 def askedOfWorld (record : List (Happened deployModel)) : List (Option Key × Occurrence) :=
   record.filterMap fun
@@ -125,27 +125,27 @@ def askedOfWorld (record : List (Happened deployModel)) : List (Option Key × Oc
     | .heard _ (.coin _) _ at_ _ _ => some (none, at_)
     | _ => none
 
-/-- What the prover under the ideal line asked of the world, with its proof. -/
+/-- What the prover in the asking world asked of the world, with its proof. -/
 def proverAsked (declaration : Declaration) (world : Source deployModel)
     (witness statement : Nat) : Option (List (Option Key × Occurrence) × Option (List Nat)) :=
   (linesOf declaration).bind fun L =>
     (schnorrInputs L.entry.ins witness statement).map fun ins =>
       let run := runProcess deployModel world L.prover
-        (L.proves deployModel (hideAll deployModel L.prover ins) (some idealServiceKey)) 512
+        (L.proves deployModel (.asked idealServiceKey) (hideAll deployModel L.prover ins)) 512
       (askedOfWorld run.2,
         match run.1 with
         | .ended (.returned out) => unitsOf deployModel L out.2
         | _ => none)
 
-/-- What the verifier under the ideal line asked of the world on a proof. -/
+/-- What the verifier in the asking world asked of the world on a proof. -/
 def verifierAsked (declaration : Declaration) (world : Source deployModel) (statement : Nat)
     (proof : List Nat) : Option (List (Option Key × Occurrence)) :=
   (linesOf declaration).bind fun L =>
     match schnorrInputs L.entry.ins 0 statement, asUnits deployModel L proof with
     | some ins, some units =>
         some (askedOfWorld (runProcess deployModel world L.verifier
-          ((L.verifies deployModel (hideAll deployModel L.verifier ins) units
-            (some idealServiceKey)).map fun out => (out, ())) 512).2)
+          ((L.verifies deployModel (.asked idealServiceKey) (hideAll deployModel L.verifier ins)
+            units).map fun out => (out, ())) 512).2)
     | _, _ => none
 
 /-- **The roles ask the service.** The verifier asks nothing but its request, at the coin's
@@ -160,7 +160,7 @@ theorem ideal_asks_the_service :
       (schnorrInputs L.entry.ins 0 13).bind fun ins =>
         (asUnits deployModel L [9, 4]).map fun units =>
           askedOfWorld (runProcess deployModel (challenged 3) L.verifier
-            ((L.verifies deployModel (hideAll deployModel L.verifier ins) units).map
+            ((L.verifies deployModel .derived (hideAll deployModel L.verifier ins) units).map
               fun out => (out, ())) 512).2) = some [] := by
   decide +kernel
 
@@ -208,17 +208,16 @@ theorem ideal_retried :
       [9, 4] = some none := by
   decide +kernel
 
-/-- **Where the line does not apply.** An authored scheme has no coin that a role hears (the
-deployment's check refuses one), so there is nothing for the line to ask: its prover gives one
-proof with and without a service. The conjunct shows no more than that; it would hold with the
-line applied to an authored scheme too. A declaration whose suite has no start and no
+/-- **Where the world does not matter.** An authored scheme has no telling line in either world
+(the resolution refuses an authored scheme with a coin that a role hears, so there is none to
+tell): its prover gives one proof in both. A declaration whose suite has no start and no
 absorption, which the layers' ideal deployment takes, is refused by the resolution and has no
 lines. -/
 theorem ideal_not_applied :
     (linesOf authoredDecl).map (fun L =>
       (linedProve deployModel 512 schnorrInputs (fixedNonceSource 5) L 7 13,
         linedProve deployModel 512 schnorrInputs (fixedNonceSource 5) L 7 13
-          (some idealServiceKey))) = some (some [9, 9], some [9, 9]) ∧
+          (.asked idealServiceKey))) = some (some [9, 9], some [9, 9]) ∧
     (linesOf schnorrIdealOnlyDecl).isNone = true ∧
     (deployIdeal deployEncoder idealServiceKey admittedSuite schnorrIdealOnlyDecl).toOption.isSome
       = true := by
@@ -227,16 +226,20 @@ theorem ideal_not_applied :
 /-- The lines of the Schnorr scheme. -/
 def schnorrLines : Lines deployVocab := (linesOf schnorrDecl).get (by decide +kernel)
 
-/-- The line's statements at the lines of the Schnorr scheme: each role under the line is a
-projection of the protocol under the line, and the line blames within the two roles. -/
+/-- The statements at the lines of the Schnorr scheme, in the world that asks a service: each
+role under its side of the scheme's lines, made from its part of the input, is a projection of
+the protocol under the lines. -/
 example (values : HList (LVal deployModel) schnorrLines.entry.ins) :=
-  schnorrLines.ideal_prover_projects deployModel idealServiceKey values
+  schnorrLines.own_prover_projects deployModel (.asked idealServiceKey) values
 
 example (values : HList (LVal deployModel) schnorrLines.entry.ins) :=
-  schnorrLines.ideal_verifier_projects deployModel idealServiceKey values
+  schnorrLines.own_verifier_projects deployModel (.asked idealServiceKey) values
 
-example :=
-  Ideal.blames (M := deployModel) idealServiceKey schnorrLines.prover schnorrLines.verifier
-    Lines.tellsProver Lines.tellsVerifier [schnorrLines.prover, schnorrLines.verifier]
+/-- And in the world that derives. -/
+example (values : HList (LVal deployModel) schnorrLines.entry.ins) :=
+  schnorrLines.own_prover_projects deployModel .derived values
+
+example (values : HList (LVal deployModel) schnorrLines.entry.ins) :=
+  schnorrLines.own_verifier_projects deployModel .derived values
 
 end Zkc.Core.Tests.Deployment

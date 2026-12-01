@@ -1,10 +1,9 @@
 module
 
 public import Zkc.Core.Scheme.Resolve
-public import Zkc.Core.Scheme.Line.Transcript
+public import Zkc.Core.Scheme.Line.Telling
 public import Zkc.Core.Scheme.Line.Transport
 public import Zkc.Core.Scheme.Line.Samples
-public import Zkc.Core.Scheme.Line.Ideal
 public import Zkc.Core.Projection.Theorem
 public import Zkc.Core.World.Retry
 
@@ -21,22 +20,40 @@ shape that it reads, each a reference with the signature that was checked. The r
 alone gives a scheme its lines: the deployment's layers (`deploy`) are not asked. Of their
 modules this one and the resolution import the lookup of a module's members
 (`Scheme/Deploy/Lookup.lean`) and none of the builders, the stack of layers, the deployed
-record or `deploy`. From the record, at a model, the transcript (`Lines.Derived.transcript`), the transport (`Lines.transport`) and the
-samples (`Lines.Derived.sample`) are the functions that the suite's and the layout's members
-and the declared definition compute, and a role of the scheme under its lines is a
-composition:
+record or `deploy`.
 
-    prover   = sampler ( retry ( writer ( transcript ( the prover's meaning ))))
-                                                                        (`Lines.proves`)
-    verifier = the proof opened; reader ( transcript ( the verifier's meaning ));
-               the transport's end                                      (`Lines.verifies`)
+From the record, at a model, a role of the scheme is its meaning under a list of lines, under
+the transport of the proof, under the retry, and for the prover under the sampler:
 
-with no transcript and no sampler for an authored scheme, the retry where the scheme declares
-one, and the sampler where it derives its samples. The retry is the function `Program.retry`
-around the prover under the two lines, so each attempt begins with the transcript and with
-what is written as they were at its beginning: the body that is run again is the process after
-the attempt's beginning, which holds both. That an attempt that fails leaves nothing in either
-is by this form and one row of the tests (`lines_retried`); no theorem states it.
+    prover   = sampler ( retry ( writer ( lines over the prover's meaning )))
+                                                         (`Lines.provesUnder`, `Lines.proves`)
+    verifier = the proof opened; reader ( lines over the verifier's meaning );
+               the transport's end                   (`Lines.verifiesUnder`, `Lines.verifies`)
+
+The lines are a list (`Scheme/Line.lean`), the nearest to the program first. A scheme's own
+list has one line for a derived construction, the line that tells the public coins
+(`Scheme/Line/Telling.lean`), and none for an authored one. `provesUnder` and `verifiesUnder`
+take any list, so a line is added above or below the telling line without a new composition;
+the transport hears every value that a line of the list tells.
+
+The world in which the public coins are obtained is an argument that every use names
+(`Challenge`). Derived: the telling line's state is the suite's, it starts with the suite's
+start on the bytes of the session and the statement absorbed, absorbs the messages that the
+resolution holds an encoder for, and derives a coin by the suite's member for the coin's law.
+Asked: the telling line has no state, absorbs nothing and calls no member of the suite; a coin
+is the answer of the service at the coin's occurrence. Its request carries no operand, so no
+statement of soundness rests on it as it is (`Scheme/Line/Telling.lean`). The resolution does
+not know the world and asks every derived scheme for the suite's start and absorption, so a
+declaration whose suite has neither has no lines in either world, where the layers' ideal
+deployment (`deployIdeal`), which calls neither, takes it. An authored scheme has no telling
+line in either world: the resolution refuses an authored scheme with a coin that a role hears,
+so there is none to tell.
+
+The retry is the function `Program.retry` around the prover under its lines and the writer, so
+each attempt begins with the lines' states and with what is written as they were at its
+beginning: the body that is run again is the process after the attempt's beginning, which
+holds them. That an attempt that fails leaves nothing in either is by this form and one row of
+the tests (`lines_retried`); no theorem states it.
 
 The sampler is the lowest line and has no state. It answers a coin of the prover that nobody
 hears by the definition that the record holds for the coin's slot, which is the declared one
@@ -51,20 +68,6 @@ another application or in another attempt is sampled from other bytes, whatever 
 definition does with the number of the attempt, which the bytes hold too. That a run under
 the sampler is a run against a source with the samples laid over it is not stated here.
 
-Both roles take a service, for the ideal transcript: with one, the role's meaning is first put
-under the line that asks the service for every coin of the verifier that the prover hears and
-tells its answer (`Ideal.onProver`, `Ideal.onVerifier`), and the transcript below derives
-nothing for such a coin. The request carries no operand, so the service is asked at the coin's
-occurrence alone: a prover may ask it before it sends anything, under any layout, and under
-a layout that recovers a message the verifier accepts every response with the world's
-challenge; no statement of soundness rests on the line as it is
-(`Scheme/Line/Ideal.lean`). The transcript below still starts and absorbs by the suite's members, though
-nothing is derived from it: a declaration whose suite has no start and no absorption does not
-deploy and has no lines, where the layers' ideal deployment (`deployIdeal`), which calls
-neither, takes it. An authored scheme has no transcript, and the service is not read for it:
-the deployment's check refuses an authored scheme with a coin that a role hears, so there is
-none for the line to ask.
-
 The transport is one of two (`Lines.transport`). A layout that is read as it comes
 (`Lines.streaming`) writes every message and reads it back at the place reached; at the end
 nothing is left. A layout that recovers a message (`Lines.compact`) does not write that
@@ -72,36 +75,39 @@ message; the verifier reads the whole proof first, in the order of the entry's e
 (`Lines.wire`), and a message is then the value read for its site, or the value that the
 layout's definition computes from the statement and what was read.
 
-A clause of the transcript or of the transport applies a definition that the record holds for
-the event's slot and type (a member of the suite or of the layout, or the definition that
-recovers a message) to values, under a label that is a literal of the site. What it looks up
-in the run is the record's table at the slot of the occurrence, and for a told value at the
-slot of the coin that it tells (`Slot.addedAt`); under a layout that is read whole also the
-value read ahead for the slot, in the list of what was read; and it reads from the first frame
-of the occurrence whether a line added the event. A slot with no entry, which is every slot
-that a line added, is not absorbed, and a message or a coin there stops `undefined`: it is
-never taken for the program's event at that site. The record's proposition (`Lines.covered`)
-says that every event of the entry's shape that a line reads has its entry; that a role under
-its lines then never stops `undefined` is not proved. The types of what a recovery reads are
-those of the statement and of the record's `wire`; the values at hand are checked against
-them in the run. Beside that a clause uses the concatenation and the length of a sequence and
-the equality of two numbers. The sampler's clause is the prover's alone and is not of that kind: the
-bytes of a place in a loop hold the number of the iteration, which is computed in the run.
+What a clause of a line computes in a run is the application of a definition that the
+resolution holds for the event's slot and type (a member of the suite or of the layout, or the
+definition that recovers a message) to values, under a label that is a literal of the site.
+What it looks up in the run is the record's table at the slot of the occurrence, and for a
+told value at the slot of the coin that it tells (`Slot.addedAt`); under a layout that is read
+whole also the value read ahead for the slot, in the list of what was read; and it reads from
+the first frame of the occurrence whether a line added the event. A slot with no entry, which
+is every slot that a line added, is not absorbed, and a message or a coin there stops
+`undefined`: it is never taken for the program's event at that site. The record's proposition
+(`Lines.covered`) says that every event of the entry's shape that a line reads has its entry;
+that a role under its lines then never stops `undefined` is not proved. The types of what a
+recovery reads are those of the statement and of the record's `wire`; the values at hand are
+checked against them in the run. Beside that a clause uses the concatenation and the length of
+a sequence and the equality of two numbers. The sampler's clause is the prover's alone and is
+not of that kind: the bytes of a place in a loop hold the number of the iteration, which is
+computed in the run.
 
-The deployment's layers (`deploy`) are beside this until they are removed: a declaration has
-lines only if it deploys, since every check is that function's, and the tests compare the two
-on every fixture of the scheme's own transcript: proof bytes and verdicts, and where the
-samples are derived the verdicts of each verifier on the other's proof, since the two derive a
-sample from different operands. Nothing compares the ideal transcript's line with the layers'
+The keys under which a line puts what it adds are the keys of its tag (`LineTag.key`): the
+telling line tells under those of the construction, and the transport rejects under that of
+the layout. They are apart (`LineTag.key_injective`).
+
+The deployment's layers (`deploy`) are beside this until they are removed, and the tests
+compare the two on every fixture of the scheme's own transcript: proof bytes and verdicts, and
+where the samples are derived the verdicts of each verifier on the other's proof, since the
+two derive a sample from different operands. Nothing compares the asked world with the layers'
 ideal deployment.
 
-Each of the two roles of a derived scheme under its transcript is a projection, with marks, of
-the protocol under the transcript, on parts of one input (`Lines.Derived.prover_projects`,
-`verifier_projects`), and the two begin with one transcript (`Lines.Derived.first_same`). The
-same holds under the ideal transcript's line and under the two lines together, for every
-service (`Lines.ideal_prover_projects`, `Lines.Derived.ideal_prover_projects`, and the
-verifier's). These are about a role under the lines that change events; none is about the
-transport, the retry or the sampler.
+For every list of lines and every typed program, each of the two roles under its sides of the
+lines is a projection, with marks, of the protocol under the lines, on parts of one input
+(`Lines.prover_projects`, `Lines.verifier_projects`); the sides of a scheme's own lines are
+what each role makes from its part of the input (`Lines.lines_prover`, `Lines.lines_verifier`,
+by `Lines.Derived.first_same`: the two begin with one state). These are about a role under the
+lines that change events; none is about the transport, the retry or the sampler.
 -/
 
 namespace Zkc.Core
@@ -109,14 +115,19 @@ namespace Zkc.Core
 section
 variable {V : Vocabulary}
 
-/-- The key under which the prover tells a public coin: what the transcript derives, or under
-the ideal transcript's line what the service answers. -/
-def Lines.tellsProver : Key := ⟨0⟩
-/-- The key under which the verifier tells a public coin: what the transcript derives, or under
-the ideal transcript's line what the service answers. -/
-def Lines.tellsVerifier : Key := ⟨1⟩
+/-- **The world in which a scheme's public coins are obtained**: derived from what was sent, by
+the suite; or asked of a service of the world. Every use of a scheme's roles names it. -/
+inductive Challenge where
+  | derived
+  | asked (service : Key)
+deriving DecidableEq, Repr
+
+/-- The key under which the prover tells a public coin. -/
+def Lines.tellsProver : Key := LineTag.key .construction .prover
+/-- The key under which the verifier tells a public coin. -/
+def Lines.tellsVerifier : Key := LineTag.key .construction .verifier
 /-- The key of the transport, under which it rejects. -/
-def Lines.transports : Key := ⟨2⟩
+def Lines.transports : Key := LineTag.key .layout .line
 
 variable (M : Model V)
 
@@ -139,19 +150,20 @@ def Derived.absorbUnder (d : Lines.Derived V L.admitted.program.headers.fns)
     (.cons s (.cons (labelValue M label bytes) (.cons units .nil))))
   .ok next
 
-/-- **The transcript of a derived scheme, at a model**: it absorbs the messages that the
-resolution has an encoder for, each by its slot and its kind and under the label of its site,
-and derives a coin under the label of its site by the suite's member that the resolution holds
-for the coin's slot and law. A slot with no entry, which is every slot that a line added, is
-not absorbed, and a coin at one is not derived: the derivation stops `undefined`. -/
-def Derived.transcript (d : Lines.Derived V L.admitted.program.headers.fns) :
-    Transcript M (M.Val d.stateTy) where
+/-- **The telling line of a derived scheme where its coins are derived, at a model**: it absorbs
+the messages that the resolution has an encoder for, each by its slot and its kind and under
+the label of its site, and derives a coin under the label of its site by the suite's member
+that the resolution holds for the coin's slot and law. A slot with no entry, which is every
+slot that a line added, is not absorbed, and a coin at one is not derived: the derivation
+stops `undefined`. -/
+def Derived.telling (d : Lines.Derived V L.admitted.program.headers.fns) :
+    Telling M (M.Val d.stateTy) where
   absorbs slot kind τ := (d.absorbed.find slot τ).any fun found => decide (found.1 = kind)
   absorb s slot τ x :=
     match d.absorbed.find slot τ with
     | some found => d.absorbUnder M L s (msgLabel slot.site) (msgLabel_bytes slot.site) found.2 x
     | none => .error .undefined
-  derive s slot law τ :=
+  step := .derived fun s slot law τ =>
     match d.derived.find slot τ with
     | some found =>
         if found.1 = law then do
@@ -161,6 +173,13 @@ def Derived.transcript (d : Lines.Derived V L.admitted.program.headers.fns) :
           .ok (v, next)
         else .error .undefined
     | none => .error .undefined
+
+/-- **The telling line where the coins are asked of a service**: no state, nothing absorbed, and
+no member of a suite. -/
+def asking (service : Key) : Telling M Unit where
+  absorbs _ _ _ := false
+  absorb u _ _ _ := .ok u
+  step := .asked service
 
 /-- The transcript before the run: the suite's start on the bytes of the session, then the
 statement absorbed, each input by its encoder and under the label of its number. -/
@@ -358,165 +377,176 @@ def retried {A : Type} (p : Program M A) : Program M A :=
   | none => p
   | some (bound, site) => Program.retry M site bound p
 
-/-- **The prover of a scheme under its lines and its retry, asking its private coins of the
-world**: its meaning under the transcript, when the construction is derived, under the
-transport, with the declared attempt retried around the two. With a service, its meaning is
-first under the ideal transcript's line. It returns its results and the proof. -/
-def provesAsked (ins : HList (RV M L.prover) L.entry.ins) (ideal : Option Key := none) :
+/-- The state of the derived telling line before the run, from the prover's inputs. -/
+def Derived.firstOfProver (d : Lines.Derived V L.admitted.program.headers.fns)
+    (ins : HList (RV M L.prover) L.entry.ins) : Except Stop (M.Val d.stateTy) :=
+  d.first M L (statementValues M L.prover L.prover L.verifier ins)
+
+/-- And from the verifier's. -/
+def Derived.firstOfVerifier (d : Lines.Derived V L.admitted.program.headers.fns)
+    (ins : HList (RV M L.verifier) L.entry.ins) : Except Stop (M.Val d.stateTy) :=
+  d.first M L (statementValues M L.verifier L.prover L.verifier ins)
+
+/-- **The prover's sides of a scheme's own lines**, in a world, from the prover's inputs: the
+telling line of a derived scheme, and none for an authored one. -/
+def proverLines (world : Challenge) (ins : HList (RV M L.prover) L.entry.ins) :
+    List (RoleLine M) :=
+  match L.derived with
+  | none => []
+  | some d =>
+      match world with
+      | .derived =>
+          [(d.telling M L).proverLine L.verifier Lines.tellsProver (d.firstOfProver M L ins)]
+      | .asked service =>
+          [(asking M service).proverLine L.verifier Lines.tellsProver (.ok ())]
+
+/-- **The verifier's sides of a scheme's own lines**, in a world, from the verifier's inputs. -/
+def verifierLines (world : Challenge) (ins : HList (RV M L.verifier) L.entry.ins) :
+    List (RoleLine M) :=
+  match L.derived with
+  | none => []
+  | some d =>
+      match world with
+      | .derived =>
+          [(d.telling M L).verifierLine L.prover Lines.tellsVerifier
+            (d.firstOfVerifier M L ins)]
+      | .asked service =>
+          [(asking M service).verifierLine L.prover Lines.tellsVerifier (.ok ())]
+
+/-- **A scheme's own lines**, in a world, from the protocol's inputs: what a statement about
+the scheme's roles speaks of. -/
+def lines (world : Challenge) (values : HList (LVal M) L.entry.ins) :
+    List (Line M L.prover L.verifier) :=
+  match L.derived with
+  | none => []
+  | some d =>
+      match world with
+      | .derived =>
+          [(d.telling M L).line L.apart Lines.tellsProver Lines.tellsVerifier
+            (d.firstOfProver M L (hideAll M L.prover values))]
+      | .asked service =>
+          [(asking M service).line L.apart Lines.tellsProver Lines.tellsVerifier (.ok ())]
+
+/-- **The prover of a scheme under a list of lines and its retry, asking its private coins of
+the world**: its meaning under the lines, under the transport's writer, which hears every key
+under which a line of the list tells, with the declared attempt retried around them. It
+returns its results and the proof. -/
+def provesUnder (ins : HList (RV M L.prover) L.entry.ins) (lines : List (RoleLine M)) :
     Program M (HList (RV M L.prover) L.entry.outs × List (M.Val L.unitTy)) :=
   let role := roleMeaning M L.admitted.program L.callee L.prover [] ins
   let statement := statementValues M L.prover L.prover L.verifier ins
-  let writer := (L.transport M statement).writer L.verifier Lines.tellsProver
-  match L.derived with
-  | none => L.retried M (writer.run role [])
-  | some d =>
-      let asked := match ideal with
-        | none => role
-        | some service =>
-            ((Ideal.onProver service L.verifier Lines.tellsProver).run role ()).map (·.1)
-      match d.first M L statement with
-      | .error why => .halt why
-      | .ok first =>
-          (L.retried M ((((d.transcript M L).onProver L.verifier Lines.tellsProver).over
-            writer).run asked (first, []))).map fun out => (out.1, out.2.2)
+  let writer := (L.transport M statement).writer L.verifier (tellers lines)
+  L.retried M (writer.run (underRoles lines role) [])
 
-/-- **The prover of a scheme under its lines**: the prover under its lines and its retry
-(`provesAsked`), under the sampler where the scheme derives its samples. -/
-def proves (ins : HList (RV M L.prover) L.entry.ins) (ideal : Option Key := none) :
+/-- The prover's process under the sampler, where the scheme derives its samples. -/
+def underSampler (ins : HList (RV M L.prover) L.entry.ins) {A : Type} (p : Program M A) :
+    Program M A :=
+  match L.derived with
+  | none => p
+  | some d => d.sampled M L ins p
+
+/-- **The prover of a scheme under its own lines, in a world**: the prover under the scheme's
+lines and its retry (`provesUnder`), under the sampler where the scheme derives its
+samples. -/
+def proves (world : Challenge) (ins : HList (RV M L.prover) L.entry.ins) :
     Program M (HList (RV M L.prover) L.entry.outs × List (M.Val L.unitTy)) :=
-  match L.derived with
-  | none => L.provesAsked M ins ideal
-  | some d => d.sampled M L ins (L.provesAsked M ins ideal)
+  L.underSampler M ins (L.provesUnder M ins (L.proverLines M world ins))
 
-/-- **The verifier of a scheme under its lines**, from a proof: the proof opened by the
-transport; its meaning under the transcript, when the construction is derived, under the
-transport; then the transport's end. With a service, its meaning is first under the ideal
-transcript's line. -/
-def verifies (ins : HList (RV M L.verifier) L.entry.ins) (proof : List (M.Val L.unitTy))
-    (ideal : Option Key := none) : Program M (HList (RV M L.verifier) L.entry.outs) :=
+/-- **The verifier of a scheme under a list of lines**, from a proof: the proof opened by the
+transport; its meaning under the lines, under the transport's reader; then the transport's
+end. -/
+def verifiesUnder (ins : HList (RV M L.verifier) L.entry.ins) (proof : List (M.Val L.unitTy))
+    (lines : List (RoleLine M)) : Program M (HList (RV M L.verifier) L.entry.outs) :=
   let role := roleMeaning M L.admitted.program L.callee L.verifier [] ins
   let statement := statementValues M L.verifier L.prover L.verifier ins
   let transport := L.transport M statement
-  let reader := transport.reader L.prover Lines.tellsVerifier
-  let ended := fun (out : HList (RV M L.verifier) L.entry.outs) (left : L.Reading M) =>
-    match transport.closed left with
-    | .ok _ => (.done out : Program M _)
-    | .error why => .halt why
+  let reader := transport.reader L.prover (tellers lines)
   match transport.opened proof with
   | .error why => .halt why
   | .ok opened =>
-      match L.derived with
-      | none => (reader.run role opened).bind fun out => ended out.1 out.2
-      | some d =>
-          let asked := match ideal with
-            | none => role
-            | some service =>
-                ((Ideal.onVerifier service L.prover Lines.tellsVerifier).run role ()).map (·.1)
-          match d.first M L statement with
-          | .error why => .halt why
-          | .ok first =>
-              ((((d.transcript M L).onVerifier L.prover Lines.tellsVerifier).over reader).run
-                asked (first, opened)).bind fun out => ended out.1 out.2.2
+      (reader.run (underRoles lines role) opened).bind fun out =>
+        match transport.closed out.2 with
+        | .ok _ => .done out.1
+        | .error why => .halt why
 
-/-- **The two roles begin with one transcript**: on their parts of one input, the transcript
-before the run is the same. -/
+/-- **The verifier of a scheme under its own lines, in a world.** -/
+def verifies (world : Challenge) (ins : HList (RV M L.verifier) L.entry.ins)
+    (proof : List (M.Val L.unitTy)) : Program M (HList (RV M L.verifier) L.entry.outs) :=
+  L.verifiesUnder M ins proof (L.verifierLines M world ins)
+
+/-- **The two roles begin with one state of the telling line**: on their parts of one input,
+the state before the run is the same. -/
 theorem Derived.first_same (d : Lines.Derived V L.admitted.program.headers.fns)
     (values : HList (LVal M) L.entry.ins) :
-    d.first M L (statementValues M L.prover L.prover L.verifier (hideAll M L.prover values)) =
-      d.first M L
-        (statementValues M L.verifier L.prover L.verifier (hideAll M L.verifier values)) := by
+    d.firstOfProver M L (hideAll M L.prover values) =
+      d.firstOfVerifier M L (hideAll M L.verifier values) := by
+  unfold Derived.firstOfProver Derived.firstOfVerifier
   rw [statementValues_hideAll M (.inl rfl), statementValues_hideAll M (.inr rfl)]
 
-/-- **The prover of a derived scheme under its transcript is a projection of the protocol under
-the transcript**, with marks, on parts of one input and from one state, and the two end with
-one transcript. The transcript's law at one effect, lifted, on the projection of a typed
-program. -/
-theorem Derived.prover_projects (d : Lines.Derived V L.admitted.program.headers.fns)
-    (values : HList (LVal M) L.entry.ins) (s : M.Val d.stateTy) :
-    MProj M L.prover (fun out mine => mine.1 = hideAll M L.prover out.1 ∧ out.2 = mine.2)
-      (((d.transcript M L).onProtocol L.prover L.verifier Lines.tellsProver
-          Lines.tellsVerifier).marked.run
-        (protocolMarked M L.admitted.program L.callee [] values) s)
-      (((d.transcript M L).onProver L.verifier Lines.tellsProver).run
-        (roleMeaning M L.admitted.program L.callee L.prover [] (hideAll M L.prover values)) s) :=
-  MProj.under ((d.transcript M L).projects_prover L.apart _ _)
-    (projectionMarked M L.admitted.program L.callee L.prover [] values) s
+/-- **The prover's sides of a scheme's own lines are what the prover makes from its part of the
+input.** -/
+theorem lines_prover (world : Challenge) (values : HList (LVal M) L.entry.ins) :
+    (L.lines M world values).map (·.onProver) =
+      L.proverLines M world (hideAll M L.prover values) := by
+  unfold lines proverLines
+  cases L.derived with
+  | none => rfl
+  | some d => cases world <;> rfl
+
+/-- **And the verifier's**: the two roles begin with one state. -/
+theorem lines_verifier (world : Challenge) (values : HList (LVal M) L.entry.ins) :
+    (L.lines M world values).map (·.onVerifier) =
+      L.verifierLines M world (hideAll M L.verifier values) := by
+  unfold lines verifierLines
+  cases L.derived with
+  | none => rfl
+  | some d =>
+      cases world with
+      | derived =>
+          show [(d.telling M L).verifierLine L.prover Lines.tellsVerifier _] = _
+          rw [d.first_same M L values]
+      | asked service => rfl
+
+/-- **For every list of lines, the prover of a typed program under its sides of the lines is a
+projection, with marks, of the protocol under the lines**, on parts of one input. The lines'
+laws at one effect, lifted once each, on the projection of a typed program. -/
+theorem prover_projects (ls : List (Line M L.prover L.verifier))
+    (values : HList (LVal M) L.entry.ins) :
+    MProj M L.prover (fun out mine => mine = hideAll M L.prover out)
+      (underLines ls (protocolMarked M L.admitted.program L.callee [] values))
+      (underRoles (ls.map (·.onProver))
+        (roleMeaning M L.admitted.program L.callee L.prover [] (hideAll M L.prover values))) :=
+  underLines_prover ls (projectionMarked M L.admitted.program L.callee L.prover [] values)
 
 /-- **And the verifier.** -/
-theorem Derived.verifier_projects (d : Lines.Derived V L.admitted.program.headers.fns)
-    (values : HList (LVal M) L.entry.ins) (s : M.Val d.stateTy) :
-    MProj M L.verifier (fun out mine => mine.1 = hideAll M L.verifier out.1 ∧ out.2 = mine.2)
-      (((d.transcript M L).onProtocol L.prover L.verifier Lines.tellsProver
-          Lines.tellsVerifier).marked.run
-        (protocolMarked M L.admitted.program L.callee [] values) s)
-      (((d.transcript M L).onVerifier L.prover Lines.tellsVerifier).run
+theorem verifier_projects (ls : List (Line M L.prover L.verifier))
+    (values : HList (LVal M) L.entry.ins) :
+    MProj M L.verifier (fun out mine => mine = hideAll M L.verifier out)
+      (underLines ls (protocolMarked M L.admitted.program L.callee [] values))
+      (underRoles (ls.map (·.onVerifier))
         (roleMeaning M L.admitted.program L.callee L.verifier []
-          (hideAll M L.verifier values)) s) :=
-  MProj.under ((d.transcript M L).projects_verifier L.apart _ _)
-    (projectionMarked M L.admitted.program L.callee L.verifier [] values) s
+          (hideAll M L.verifier values))) :=
+  underLines_verifier ls (projectionMarked M L.admitted.program L.callee L.verifier [] values)
 
-/-- **Each of the two roles under the ideal transcript's line is a projection of the protocol
-under the line**, with marks, on parts of one input, for every service. The line's law at one
-effect, lifted, on the projection of a typed program. -/
-theorem ideal_prover_projects (service : Key) (values : HList (LVal M) L.entry.ins) :
-    MProj M L.prover (fun out mine => mine.1 = hideAll M L.prover out.1 ∧ out.2 = mine.2)
-      ((Ideal.onProtocol service L.prover L.verifier Lines.tellsProver
-          Lines.tellsVerifier).marked.run
-        (protocolMarked M L.admitted.program L.callee [] values) ())
-      ((Ideal.onProver service L.verifier Lines.tellsProver).run
-        (roleMeaning M L.admitted.program L.callee L.prover [] (hideAll M L.prover values)) ()) :=
-  MProj.under (Ideal.projects_prover service L.apart _ _)
-    (projectionMarked M L.admitted.program L.callee L.prover [] values) ()
+/-- **A scheme's own lines, in either world**: what the prover runs under them, from its part
+of the input, is a projection of the protocol under them. -/
+theorem own_prover_projects (world : Challenge) (values : HList (LVal M) L.entry.ins) :
+    MProj M L.prover (fun out mine => mine = hideAll M L.prover out)
+      (underLines (L.lines M world values)
+        (protocolMarked M L.admitted.program L.callee [] values))
+      (underRoles (L.proverLines M world (hideAll M L.prover values))
+        (roleMeaning M L.admitted.program L.callee L.prover [] (hideAll M L.prover values))) :=
+  L.lines_prover M world values ▸ L.prover_projects M (L.lines M world values) values
 
 /-- **And the verifier.** -/
-theorem ideal_verifier_projects (service : Key) (values : HList (LVal M) L.entry.ins) :
-    MProj M L.verifier (fun out mine => mine.1 = hideAll M L.verifier out.1 ∧ out.2 = mine.2)
-      ((Ideal.onProtocol service L.prover L.verifier Lines.tellsProver
-          Lines.tellsVerifier).marked.run
-        (protocolMarked M L.admitted.program L.callee [] values) ())
-      ((Ideal.onVerifier service L.prover Lines.tellsVerifier).run
+theorem own_verifier_projects (world : Challenge) (values : HList (LVal M) L.entry.ins) :
+    MProj M L.verifier (fun out mine => mine = hideAll M L.verifier out)
+      (underLines (L.lines M world values)
+        (protocolMarked M L.admitted.program L.callee [] values))
+      (underRoles (L.verifierLines M world (hideAll M L.verifier values))
         (roleMeaning M L.admitted.program L.callee L.verifier []
-          (hideAll M L.verifier values)) ()) :=
-  MProj.under (Ideal.projects_verifier service L.apart _ _)
-    (projectionMarked M L.admitted.program L.callee L.verifier [] values) ()
-
-/-- **The two lines compose**: the prover under the ideal transcript's line and then under the
-transcript is a projection of the protocol under the two, from one state of the transcript. The
-transcript's law over the line's. -/
-theorem Derived.ideal_prover_projects (d : Lines.Derived V L.admitted.program.headers.fns)
-    (service : Key) (values : HList (LVal M) L.entry.ins) (s : M.Val d.stateTy) :
-    MProj M L.prover
-      (fun out mine =>
-        (mine.1.1 = hideAll M L.prover out.1.1 ∧ out.1.2 = mine.1.2) ∧ out.2 = mine.2)
-      (((d.transcript M L).onProtocol L.prover L.verifier Lines.tellsProver
-          Lines.tellsVerifier).marked.run
-        ((Ideal.onProtocol service L.prover L.verifier Lines.tellsProver
-            Lines.tellsVerifier).marked.run
-          (protocolMarked M L.admitted.program L.callee [] values) ()) s)
-      (((d.transcript M L).onProver L.verifier Lines.tellsProver).run
-        ((Ideal.onProver service L.verifier Lines.tellsProver).run
-          (roleMeaning M L.admitted.program L.callee L.prover [] (hideAll M L.prover values))
-          ()) s) :=
-  MProj.under ((d.transcript M L).projects_prover L.apart _ _)
-    (L.ideal_prover_projects M service values) s
-
-/-- **And the verifier.** -/
-theorem Derived.ideal_verifier_projects (d : Lines.Derived V L.admitted.program.headers.fns)
-    (service : Key) (values : HList (LVal M) L.entry.ins) (s : M.Val d.stateTy) :
-    MProj M L.verifier
-      (fun out mine =>
-        (mine.1.1 = hideAll M L.verifier out.1.1 ∧ out.1.2 = mine.1.2) ∧ out.2 = mine.2)
-      (((d.transcript M L).onProtocol L.prover L.verifier Lines.tellsProver
-          Lines.tellsVerifier).marked.run
-        ((Ideal.onProtocol service L.prover L.verifier Lines.tellsProver
-            Lines.tellsVerifier).marked.run
-          (protocolMarked M L.admitted.program L.callee [] values) ()) s)
-      (((d.transcript M L).onVerifier L.prover Lines.tellsVerifier).run
-        ((Ideal.onVerifier service L.prover Lines.tellsVerifier).run
-          (roleMeaning M L.admitted.program L.callee L.verifier []
-            (hideAll M L.verifier values)) ()) s) :=
-  MProj.under ((d.transcript M L).projects_verifier L.apart _ _)
-    (L.ideal_verifier_projects M service values) s
+          (hideAll M L.verifier values))) :=
+  L.lines_verifier M world values ▸ L.verifier_projects M (L.lines M world values) values
 
 end Lines
 

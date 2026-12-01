@@ -66,7 +66,7 @@ theorem lines_compact :
 def askedAt (L : Lines deployVocab) (witness statement : Nat) : Option (List (List Frame)) :=
   (schnorrInputs L.entry.ins witness statement).map fun ins =>
     (runProcess deployModel (fixedNonceSource 5) L.prover
-        (L.proves deployModel (hideAll deployModel L.prover ins)) 512).2.filterMap fun
+        (L.proves deployModel .derived (hideAll deployModel L.prover ins)) 512).2.filterMap fun
       | .owned _ _ at_ _ _ => some at_.path
       | _ => none
 

@@ -28,8 +28,10 @@ line reads, and a `Lines` is the data with that proposition and with the checks 
 passed. The resolution decides it where it makes the record. That a role under its lines then
 finds every member that it looks for is not proved here.
 
-The checks are those of the deployment's layers (`deploy`), with the same rules, and each
-lookup is one that a builder of the layers makes. The order is the layers', except under a
+The checks are those of the deployment's layers (`deploy`), with the same rules but for one
+case that no vocabulary of the tests reaches (a law with operands bound to a definition of
+another signature is refused as a missing member here, and for its operands there, where the
+member bound to no law is taken), and each lookup is one that a builder of the layers makes. The order is the layers', except under a
 layout that recovers a message: the equality of a carried coin is looked up here with its
 write and its read, before the check that no type read whole is linear and before the
 recoveries, so a declaration that fails two of these is refused here with another rule than
@@ -43,7 +45,8 @@ would run or bind (`runsAndBinds`, `findSuiteDeriveBound`): a role that is not o
 of the reason `abort` held by another role than the prover; an input of a derived scheme that
 the verifier holds and the prover does not; and a suite that binds a coin's law to a definition
 of another signature, where the layers take the member bound to no law in its place. The
-first three are checked after the tables are made. Since a scheme has exactly two online
+first three are a field of the record (`Lines.closed`), checked where the record is given its
+propositions. Since a scheme has exactly two online
 roles, the first leaves a scheme with a proof no third role; one returns with the lines of an
 offline role. Not checked: a computation of a role that calls a function which stops with the reason `abort`
 (a function's header says that it can stop, not why).
@@ -182,18 +185,6 @@ def covers : Bool :=
 
 end Lines.Data
 
-/-- **The lines of a scheme, as a resolved declaration**: the data, that its tables cover the
-entry's events, and the checks that it passed: the scope of the retry and of the guards with
-the reason `abort`, the sites that the layout carries and recovers, and a unit of the layout
-that is not linear. -/
-structure Lines (V : Vocabulary) extends Lines.Data V where
-  covered : toData.covers = true
-  inScope : checkNonInteractiveScope entry prover declaration = true
-  sites : checkLayoutSites entry (entry.shape.events [] id) prover verifier layout = true
-  unitFree : Ty.isLinear V unitTy = false
-
-/-! ## The resolution -/
-
 /-- The roles that hold a guard of the reason `abort` in a shape, through its applications,
 each renamed as the events of the shape are. -/
 def abortHolders : (rename : Role → Role) → Shape V → List Role
@@ -219,19 +210,34 @@ guards, and its computations, which the shape does not show); every guard of the
 is the prover's alone (the prover's attempt is what a retry runs again, and another role that
 aborts in it stops while the prover goes on); and, with `bound`, no input is the verifier's
 alone (the transcript absorbs what both hold, so such an input would decide the verdict and
-bind no challenge). -/
+bind no challenge). The rule of the first that fails, or none. -/
 def runsAndBinds (entry : ProtocolHeader V) (declaration : Declaration) (prover verifier : Role)
-    (bound : Bool) : Except (List (ProgramRefusal V)) Unit :=
-  if !declaration.kinds.all (· == .online) then .error (deployErr declaration.key .protocol)
-  else if (abortHolders id entry.shape).any (· ≠ prover) then
-    .error (deployErr declaration.key .attempt)
+    (bound : Bool) : Option Rule :=
+  if !declaration.kinds.all (· == .online) then some .protocol
+  else if (abortHolders id entry.shape).any (· ≠ prover) then some .attempt
   else if bound && entry.ins.any (fun a => decide (verifier ∈ a.holders ∧ prover ∉ a.holders)) then
-    .error (deployErr declaration.key .protocol)
-  else .ok ()
+    some .protocol
+  else none
+
+/-- **The lines of a scheme, as a resolved declaration**: the data, that its tables cover the
+entry's events, and the checks that it passed: the scope of the retry and of the guards with
+the reason `abort`, the sites that the layout carries and recovers, a unit of the layout that
+is not linear, and what a scheme with a proof runs and binds (`runsAndBinds`: the two roles
+are all the roles, only the prover aborts, and a derived scheme has no input of the verifier
+alone). A record made by hand does not skip them. -/
+structure Lines (V : Vocabulary) extends Lines.Data V where
+  covered : toData.covers = true
+  inScope : checkNonInteractiveScope entry prover declaration = true
+  sites : checkLayoutSites entry (entry.shape.events [] id) prover verifier layout = true
+  unitFree : Ty.isLinear V unitTy = false
+  closed : runsAndBinds entry declaration prover verifier derived.isSome = none
+
+/-! ## The resolution -/
 
 /-- The suite's member for a law, by the law where the suite binds the law, and by the slot
-alone where it does not. Where the suite binds the law to a definition of another signature
-there is none: the member bound to no law is not taken in its place. -/
+alone where it does not. Where the suite binds the law and no binding of it is a definition of
+the signature there is none: the member bound to no law is not taken in its place. A suite
+may bind one law twice; the first binding with the signature is the member. -/
 def findSuiteDeriveBound (enc : VocabEncoder V) (a : Admitted V) (suite : ModuleRef)
     (stateTy : V.Ty) (law : V.LawKey) (drawIns : List V.Ty) (τ : V.Ty) :
     Option (TypedFnRef V a.program.headers.fns (stateTy :: bytesTy :: drawIns) [τ, stateTy]) :=
@@ -389,8 +395,12 @@ def Lines.Data.checked (D : Lines.Data V) : Except (List (ProgramRefusal V)) (Li
     if sites : checkLayoutSites D.entry (D.entry.shape.events [] id) D.prover D.verifier
         D.layout = true then
       if unitFree : Ty.isLinear V D.unitTy = false then
-        if covered : D.covers = true then .ok { toData := D, covered, inScope, sites, unitFree }
-        else .error (deployErr D.declaration.key .callee)
+        match closed : runsAndBinds D.entry D.declaration D.prover D.verifier D.derived.isSome with
+        | some rule => .error (deployErr D.declaration.key rule)
+        | none =>
+            if covered : D.covers = true then
+              .ok { toData := D, covered, inScope, sites, unitFree, closed }
+            else .error (deployErr D.declaration.key .callee)
       else .error (deployErr D.declaration.key .linear)
     else .error (deployErr D.declaration.key .protocol)
   else .error (deployErr D.declaration.key .attempt)
@@ -460,7 +470,6 @@ def Declaration.resolve (enc : VocabEncoder V) (a : Admitted V) (declaration : D
                     | some layout => do
                         let data ← resolveLayout a entry callee declaration prover verifier same
                           layout []
-                        runsAndBinds entry declaration prover verifier false
                         let lines ← (data none).checked
                         .ok (some lines)
         | .derived suite tag =>
@@ -502,7 +511,6 @@ def Declaration.resolve (enc : VocabEncoder V) (a : Admitted V) (declaration : D
                                 resolveConstruction enc a suite stateTy suiteUnit prover verifier
                                   declaration.key
                                   (entry.shape.eventsWithAbsorb prover verifier [] id false)
-                              runsAndBinds entry declaration prover verifier true
                               let lines ← Lines.Data.checked (data (some ⟨suite, stateTy,
                                 suiteUnit, start, absorb, session, sessionBytes, statement,
                                 absorbed, derived⟩))

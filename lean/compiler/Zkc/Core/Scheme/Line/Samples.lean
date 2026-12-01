@@ -1,7 +1,6 @@
 module
 
-public import Zkc.Core.Process.Channel
-public import Zkc.Core.Meaning.Events
+public import Zkc.Core.Projection.Channels
 
 @[expose] public section
 
@@ -40,13 +39,19 @@ def Samples.onRole (sample : Samples M) : Channel (RSig M) (RSig M) Stop Unit wh
         match sample at_ τ with
         | .ok v => .done (v, u)
         | .error why => .halt why
-    | .own kind hearers at_ ins payload τ, u =>
-        .call (.own kind hearers at_ ins payload τ) fun v => .done (v, u)
+    | .own (.coin law) (hearer :: hearers) at_ ins payload τ, u =>
+        .call (.own (.coin law) (hearer :: hearers) at_ ins payload τ) fun v => .done (v, u)
+    | .own (.request service) hearers at_ ins payload τ, u =>
+        .call (.own (.request service) hearers at_ ins payload τ) fun v => .done (v, u)
     | .give kind getters at_ τ x, u => .call (.give kind getters at_ τ x) fun r => .done (r, u)
     | .get kind giver at_ τ, u => .call (.get kind giver at_ τ) fun x => .done (x, u)
     | .hear kind owner at_ τ, u => .call (.hear kind owner at_ τ) fun v => .done (v, u)
     | .begin at_, u => .call (.begin at_) fun n => .done (n, u)
     | .settle at_, u => .call (.settle at_) fun r => .done (r, u)
+
+/-- The sampler asks the marks of an attempt below as they are. -/
+theorem Samples.onRole_marks (sample : Samples M) : (Samples.onRole sample).PassesMarks :=
+  ⟨fun _ _ => rfl, fun _ _ => rfl⟩
 
 end
 

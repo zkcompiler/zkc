@@ -148,8 +148,9 @@ Proved, with no axiom beyond `propext` and `Quot.sound` (the audit checks every 
 - that every occurrence of a typed protocol's meaning as written, from a path of applications
   and iterations, has only such frames (`protocolMeaning_occsOfProgram`), so an occurrence
   under the frame of an attempt is none of them (`Occurrence.under_ne_ofProgram`);
-- a scheme as its lines (`Scheme/Line/Transcript.lean`, `Scheme/Line/Transport.lean`,
-  `Scheme/Line/Samples.lean`, `Scheme/Line/Ideal.lean`, `Scheme/Resolve.lean`, `Scheme/Lines.lean`).
+- a scheme as its lines (`Scheme/Line.lean`, `Scheme/Line/Telling.lean`,
+  `Scheme/Line/Transport.lean`, `Scheme/Line/Samples.lean`, `Scheme/Resolve.lean`,
+  `Scheme/Lines.lean`).
   `Declaration.resolve` resolves a declaration against an admitted program into data (the
   entry, the two roles, the suite's start and absorption with the session's bytes, the layout
   and its unit, and tables by slot of the definition that a line applies at each event of the
@@ -157,27 +158,38 @@ Proved, with no axiom beyond `propext` and `Quot.sound` (the audit checks every 
   shape's events (`Lines.covered`); it makes the checks of `deploy` and four more
   (`runsAndBinds`, `findSuiteDeriveBound`): every role online, a guard of the reason `abort`
   the prover's alone, no input of a derived scheme the verifier's alone, and a coin's law not
-  bound to a definition of another signature. The resolution alone gives a scheme its lines.
+  bound to a definition of another signature; the first three are a field of the record
+  (`Lines.closed`). The resolution alone gives a scheme its lines.
   What a line adds is at a slot of no table (`Occurrence.slot_under_line_ne`). At a model
-  the record gives the transcript and the transport as functions, and a role under its lines
-  is its meaning under the transcript's channel under the transport's, and for the prover the
-  retry of the declared attempt around the two (`Lines.proves`, `Lines.verifies`). The transcript (`Transcript`: what is absorbed, how, and how a coin is
-  derived) is a pair of channels for any such functions, with the law at one effect for each
-  of the two roles and stops that name both (`Transcript.projects_prover`,
-  `Transcript.projects_verifier`, `Transcript.blames`): a message of the prover to the verifier
-  is given and then absorbed, and a coin of the verifier that the prover hears is derived,
-  with no event of the coin, and told by each role to nobody at the coin's occurrence under
-  the role's key of the line (`Frame.line`). The transport's two channels (`Transport.writer`,
-  `Transport.reader`) hand a message and a told coin to a `Transport`, of which a scheme has
-  one of two: read as it comes (`Lines.streaming`), or read whole where the layout recovers a
-  message, which is then computed from the statement and what was read (`Lines.compact`). A
-  told coin is written, and compared, where the layout carries its site; a channel reads a
-  coin as told by its
-  occurrence (`Occurrence.addedBy`), which no occurrence of a program has
-  (`Occurrence.addedBy_ofProgram`). For every typed program each of the two roles under its
-  transcript is a projection, with marks, of the protocol under the transcript, and the two
-  begin with one transcript (`Lines.Derived.prover_projects`, `verifier_projects`,
-  `first_same`). The layers of `deploy` stay beside the lines until they are removed, and the
+  a role of the scheme is its meaning under a list of lines, under the transport's channel,
+  and for the prover the retry of the declared attempt around them (`Lines.provesUnder`,
+  `Lines.verifiesUnder` for any list; `Lines.proves`, `Lines.verifies` on the scheme's own, in
+  a world that every use names: `Challenge`). A line is a record (`Line`): the protocol's
+  state, start and channel, each role's side (`RoleLine`: state, start, channel and the keys
+  under which it tells), a view for each role, and as fields that each role's start is its
+  view of the protocol's, the law at one effect for each role and that the protocol's channel
+  blames the prover or the verifier. For every list each role under its sides is a
+  projection, with marks, of the protocol under the lines, and the protocol under them stops
+  naming a role where it does alone (`underLines_prover`, `underLines_verifier`,
+  `underLines_blames`; `Lines.prover_projects`, `Lines.verifier_projects` for a typed
+  program). A scheme's own list is the line that tells the public coins (`Telling`: what is
+  absorbed, how, and a step that obtains a coin, derived from the state or asked of a
+  service), a pair of channels with the law proved once for both steps and stops that name
+  both roles (`Telling.projects_prover`, `Telling.projects_verifier`, `Telling.blames`): a
+  message of the prover to the verifier is given and then absorbed, and a coin of the
+  verifier that the prover hears is obtained by the step, with no event of the coin where it
+  is derived, and told by each role to nobody at the coin's occurrence under the role's key
+  of the line (`Frame.line`; the keys from the lines' tags, `LineTag.key`, apart by
+  `LineTag.key_injective`). The transport's two channels (`Transport.writer`,
+  `Transport.reader`) hand a message and a value told under a key of the list to a
+  `Transport`, of which a scheme has one of two: read as it comes (`Lines.streaming`), or read
+  whole where the layout recovers a message, which is then computed from the statement and
+  what was read (`Lines.compact`). A told coin is written, and compared, where the layout
+  carries its site; a channel reads a coin as told by its occurrence
+  (`Occurrence.addedBy`), which no occurrence of a program has
+  (`Occurrence.addedBy_ofProgram`). The sides of a scheme's own lines are what each role makes
+  from its part of the input, and the two begin with one state (`Lines.lines_prover`,
+  `Lines.lines_verifier`, `Lines.Derived.first_same`). The layers of `deploy` stay beside the lines until they are removed, and the
   tests compare the two on sixteen fixtures, proof bytes and verdicts. The samples are the
   prover's lowest line, below the retry and with no state (`Samples.onRole`,
   `Lines.Derived.sample`): a coin that nobody hears is the declared definition at the prover's
@@ -185,16 +197,12 @@ Proved, with no axiom beyond `propext` and `Quot.sound` (the audit checks every 
   frames of its path in order, then its key) and the number of its attempt; the bytes name the
   occurrence (`encodePlace_injective`). The layers give the definition the site's bytes and a
   count, so on the five fixtures that derive samples the tests compare verdicts on both proofs
-  and not bytes. The ideal transcript's line (`Ideal.onProtocol`,
-  `onProver`, `onVerifier`; the service a parameter of `Lines.proves` and `Lines.verifies`)
-  turns a coin of the verifier that the prover hears into a request to a service and tells the
-  answer below; it meets the law for both roles and never stops (`Ideal.projects_prover`,
-  `Ideal.projects_verifier`, `Ideal.blames`; `Lines.ideal_prover_projects`,
-  `Lines.Derived.ideal_prover_projects` and the verifier's for a typed program). Its request
-  carries no operand, so the service is asked at the occurrence alone: no test compares it
-  with `deployIdeal`, a retried attempt asks at one occurrence, and under a layout that
-  recovers a message the verifier accepts every response with the world's challenge, so no
-  statement of soundness rests on the line as it is. Not proved: any
+  and not bytes. In the world that asks a service the telling line has no state and calls no member of the
+  suite. Its request carries no operand, so the service is asked at the occurrence alone: no
+  test compares it with `deployIdeal`, a retried attempt asks at one occurrence, a prover may
+  ask before it sends anything, and under a layout that recovers a message the verifier
+  accepts every response with the world's challenge, so no statement of soundness rests on
+  the asked step as it is. Not proved: any
   statement about a run under the transport or under the sampler; that the transport is no pair of channels is by
   its form (the verifier's cells are no function of the protocol's state), not a theorem;
 - a returning send preserves its sender's local payload. A receiving role gets its own

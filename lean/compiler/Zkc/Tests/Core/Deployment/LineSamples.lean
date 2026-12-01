@@ -78,7 +78,7 @@ def recordingSampler (sample : Samples deployModel) :
 
 /-- The occurrences at which the sample of a scheme is asked along the prover's run in a world
 that gives no coin, with the proof: the scheme's own sample under the recording sampler, around
-the prover under its lines and its retry (`Lines.provesAsked`). -/
+the prover under its lines and its retry (`Lines.provesUnder` on the scheme's own lines). -/
 def sampledAt (declaration : Declaration) (witness statement : Nat) :
     Option (List Occurrence × Option (List Nat)) :=
   (linesOf declaration).bind fun L =>
@@ -86,7 +86,9 @@ def sampledAt (declaration : Declaration) (witness statement : Nat) :
     | some d, some ins =>
         match (runProcess deployModel noCoins L.prover
             ((recordingSampler (d.sample deployModel L (hideAll deployModel L.prover ins))).run
-              (L.provesAsked deployModel (hideAll deployModel L.prover ins)) []) 512).1 with
+              (L.provesUnder deployModel (hideAll deployModel L.prover ins)
+                (L.proverLines deployModel .derived (hideAll deployModel L.prover ins))) [])
+            512).1 with
         | .ended (.returned out) => some (out.2, unitsOf deployModel L out.1.2)
         | _ => none
     | _, _ => none
