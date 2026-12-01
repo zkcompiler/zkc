@@ -265,7 +265,7 @@ lines then finds every member is not proved. The resolution alone gives a scheme
 `deploy` is not in front of it. A refusal of the resolution names its check
 (`Resolution.Check`, 35 checks, each made at one place; `Resolution.Refusal`) and, for a check
 of one event, the site of the first event in the shape's order that fails it;
-`Resolution.Check.rule` is the rule of the core's refusals under which a check is reported.
+`Resolution.Check.rule` maps a check to a rule of the core's refusals; nothing reports by it yet.
 The conditions were written to agree with those of `deploy` on what both accept and are not
 shown equal to them, and the order of the checks is the resolution's own. Five things the
 resolution refuses and `deploy` accepts, each something that no role of the scheme would run
@@ -286,8 +286,10 @@ why: that a coin's law has a signature and that its output is the coin's type ar
 of every admitted program by the coin's typing, which a shape does not carry (argued, not
 proved), and no vocabulary of the tests has a law with an operand. From that
 record each of the two roles is a composition: its meaning under a list of lines, under the
-transport of the proof, and for the prover the retry of the declared attempt around them, as
-the function `Program.retry`, under the sampler where the scheme derives its samples
+transport of the proof, for the prover the retry of the declared attempt around them, as
+the function `Program.retry`, the marks of every other attempt resolved as the protocol as
+written does (`Program.plain`), and for the prover under the sampler where the scheme derives
+its samples
 (`Lines.provesUnder`, `Lines.verifiesUnder`, for any list; `Lines.proves`, `Lines.verifies` on
 the scheme's own). The transport is one of two: a layout read as it comes, and a layout that
 recovers a message, whose proof the verifier reads whole before it runs (`Lines.streaming`,

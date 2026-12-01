@@ -10,8 +10,9 @@ The retry of an attempt, as a function on a role's process, and the resolution o
 that no retry takes.
 
 `Program.plain` answers every mark of an attempt as the protocol as written does, a beginning
-with `0`, and asks none (`Program.plain_asks_no_mark`): a deployed role is under it, so the
-marks of an attempt that its retry does not take do not reach the world.
+with `0`, and asks none (`Program.plain_asks_no_mark`): a role of a scheme under its lines
+(`Lines.provesUnder`, `Lines.verifiesUnder`) is under it, so the marks of an attempt that its
+retry does not take do not reach the world. The roles of the deployment's layers are not.
 
 `Program.retry site bound` runs the body of every attempt at `site` again, at the numbers
 `0, 1, …`, while it stops inside the body with the reason `abort` and attempts are left; when

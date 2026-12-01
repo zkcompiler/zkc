@@ -170,7 +170,7 @@ Proved, with no axiom beyond `propext` and `Quot.sound` (the audit checks every 
   entry's shape: `SlotTable`, `Lines.Data`), with the proposition that the tables cover the
   shape's events (`Lines.covered`). A refusal names its check and, for a check of one event,
   the event's site (`Resolution.Check`, each check made at one place; `Resolution.Refusal`;
-  `Resolution.Check.rule` for the rule of the core's refusals under which it is reported).
+  `Resolution.Check.rule` for the rule of the core's refusals that a check maps to).
   Beyond what `deploy` refuses (`runsAndBinds`, `findSuiteDeriveBound`): every role online, a
   guard of the reason `abort` the prover's alone, no function with such a guard
   (`Defs.fnsNoAbort`), no input of a derived scheme the verifier's alone, and a coin's law not

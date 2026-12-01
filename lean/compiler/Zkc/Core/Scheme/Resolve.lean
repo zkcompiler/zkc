@@ -31,8 +31,9 @@ finds every member that it looks for is not proved here.
 **A refusal names its check.** The checks are an enumeration (`Resolution.Check`), each made at
 one place of the resolution, and a refusal (`Resolution.Refusal`) holds the declaration, the
 check that failed and, for a check of one event, the event's site: the first event in the
-shape's order that fails it. `Resolution.Check.rule` is the rule of the core's refusals under
-which a check is reported.
+shape's order that fails it. `Resolution.Check.rule` maps a check to a rule of the core's
+refusals; nothing reports a refusal of the resolution by that rule yet (the tests compare it
+with the rule of the layers' refusal).
 
 Beside the deployment's layers (`deploy`), until they are removed: the lookups are those that
 a builder of the layers makes, but for the member of a coin's law (`findSuiteDeriveBound`);
@@ -92,7 +93,8 @@ inductive Resolution.Check where
   | request
   /-- A scheme with a proof declares a layout. -/
   | layout
-  /-- The layout has a unit, which is not linear. -/
+  /-- The unit of the layout is not linear. (A layout with no write and no read has the unit
+  of bytes, and is refused for the first value that it does not write.) -/
   | layoutUnit
   /-- The layout has a write and a read for the type of each value that the proof holds. -/
   | written
@@ -163,7 +165,7 @@ def Check.all : List Check :=
 theorem Check.mem_all (check : Check) : check ∈ Check.all := by
   cases check <;> decide
 
-/-- The rule of the core's refusals under which a check is reported. -/
+/-- The rule of the core's refusals that a check maps to. -/
 def Check.rule : Check → Rule
   | .entry | .layout | .written | .compared | .recovery | .sampler | .samplerSignature
   | .suiteStart | .suiteAbsorb | .statementEncoder | .messageEncoder | .lawMember
