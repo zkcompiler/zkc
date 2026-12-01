@@ -169,7 +169,7 @@ theorem op_quiet {r : Role} {parts : List Role} (hr : r ∉ parts) (silent : Tab
     (vs : HList (LVal M) ins) (within : ProtocolOp.Within parts o) :
     MProj M r (fun _ (_ : Unit) => True) (markedOp M fnTable mTable key o path vs) (.done ()) := by
   cases o with
-  | compute R lo operands types held =>
+  | compute R lo operands types held acts =>
       simp only [markedOp]
       exact MProj.liftOut M (fun m => hr (within r m)) () (fun _ => trivial) _
   | flow kind giver getters holds apart =>
@@ -284,7 +284,7 @@ theorem op_sound (tsound : TableSound M mTable rTable) (key : Key) {Γ : Ctx (LT
       ((ProtocolOp.project r key o args results (project r rest)).denote
         (roleSem M r fnTable rTable) path (restrict M r env)) := by
   cases o with
-  | compute R lo operands types held =>
+  | compute R lo operands types held acts =>
       by_cases hR : r ∈ R
       · simp only [ProtocolOp.project, hR, ↓reduceDIte, Term.denote_op]
         refine MProj.bind M (post := fun vs rvs => rvs = hideAll M r vs) ?_

@@ -76,6 +76,7 @@ private def identityProtocol (V : Vocabulary) : Typed V :=
         enclosed := @of_decide_eq_true _ (decideEnclosed (identityBody V)) rfl
         distinct := (Term.repeatedAddress_eq_none _).mp rfl
         shaped := rfl
+        owned := rfl
         linear := rfl
         armed := rfl
         once := (Term.rebound_eq_none _ _).mp rfl })

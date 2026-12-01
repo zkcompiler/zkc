@@ -28,7 +28,7 @@ def ProtocolOp.project (r : Role) (key : Key) {Γ : Ctx (LTy V)} {outs : List (L
     {ins res : List (LTy V)} :
     ProtocolOp V hs ins res → HList (Var Γ) ins → (results : Names res) →
       Term (roleDialect V hs r) (Γ.extend results) outs → Term (roleDialect V hs r) Γ outs
-  | .compute R o operands types held, args, results, rest =>
+  | .compute R o operands types held _, args, results, rest =>
       if h : r ∈ R then
         .op key (.compute R o operands types h fun a ha => held a ha r h) args results rest
       else

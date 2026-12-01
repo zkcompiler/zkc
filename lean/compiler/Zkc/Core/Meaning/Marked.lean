@@ -92,7 +92,7 @@ def markedOp {hs : Headers V} (fnTable : FnTable M hs.fns) (mTable : MTable M hs
     (key : Key) :
     {ins res : List (LTy V)} → ProtocolOp V hs ins res → List Frame → HList (LVal M) ins →
       Marked M (HList (LVal M) res)
-  | _, _, .compute R o _ types _, _, vs =>
+  | _, _, .compute R o _ types _ _, _, vs =>
       (liftLocal (fun why => (R, why)) (localOp M fnTable o (computeArgs M types vs))).map
         (HList.located M R)
   | _, _, .flow (τ := τ) kind giver getters _ _, path, .cons v .nil =>
@@ -224,7 +224,7 @@ theorem markedOp_plain {hs : Headers V} (fnTable : FnTable M hs.fns)
       (vs : HList (LVal M) ins),
       Marked.plain M (markedOp M fnTable mTable key o path vs) =
         protocolOp M fnTable gTable key o path vs
-  | _, _, .compute R o _ types _, _, vs => by
+  | _, _, .compute R o _ types _ _, _, vs => by
       simp only [markedOp, protocolOp]
       rw [Marked.plain_map, Marked.plain_liftLocal]
   | _, _, .flow kind giver getters _ _, path, .cons v .nil => rfl

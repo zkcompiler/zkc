@@ -214,6 +214,18 @@ line below the retry keeps what the failed attempts did, and no statement relate
 protocol at a numbering; the `again` of the deployment stage's samples, which sets the
 attempt's number and keeps the count where the last attempt stopped, is neither.
 
+A typed protocol meets three conditions about who acts. A computation has a role
+(`ProtocolOp.compute` holds that its roles are not empty): a computation can stop, and before
+this a computation of no role was typed, erased by every projection and still run by the
+protocol's meaning, where its stop named nobody. Inside an attempt only the attempt's owner
+stops with the reason `abort`, also through an application; and no attempt is inside an
+attempt at its own site, which the numbering of attempts and the retry would close with the
+inner one (`Shape.attemptsOwned`, a condition of a protocol's body beside the others). The
+language states the second (GU3); the frontend does not check it and has no message for it,
+so a source that breaks it is refused by the core's elaboration with the rule `attempt`
+(`Zkc/Tests/Core/Deployment/WhoActs.lean`). Not covered: a function that stops with the
+reason `abort`, which a role may call inside another role's attempt.
+
 A scheme with a proof is also given as its lines (`Zkc/Core/Scheme/Lines.lean`). The
 declaration is resolved against the admitted program into
 data (`Declaration.resolve`, `Zkc/Core/Scheme/Resolve.lean`): the entry, the prover and the
@@ -236,7 +248,8 @@ same order, except that under a layout that recovers a message the equality of a
 is looked up before the check for a linear type) and four more, each for something that
 `deploy` accepts and that no role of the scheme would run or bind: a role that is not online
 (so a scheme with a proof has its two roles and no third), a guard of the reason `abort` held
-by another role than the prover, an input of a derived scheme that the verifier alone holds,
+by another role than the prover (inside an attempt a typed protocol has such a guard of the
+attempt's owner only, so this is about whose attempt it is), an input of a derived scheme that the verifier alone holds,
 and a suite that binds a coin's law to a definition of another signature. Not checked: a
 computation that calls a function which stops with the reason `abort`. Of the 44 places where
 the resolution refuses, 31 have a declaration over the tests' vocabularies that is refused

@@ -234,23 +234,23 @@ private def wSchnorrTerm {hs : Headers deployVocab} :
       (Ctx.positional [⟨dScalar, [0]⟩, ⟨dPoint, [0, 1]⟩]) [] :=
   .op ⟨10⟩ (.given (.coin ()) 0 [] [] dScalar ⟨⟨[], dScalar⟩, rfl, rfl, rfl⟩
       (fun _ h => nomatch h) (by decide)) .nil (.cons 2 .nil) <|
-  .op ⟨11⟩ (.compute [0] (.row DeployRow.base _ rfl) [⟨dScalar, [0]⟩] rfl (by decide))
+  .op ⟨11⟩ (.compute [0] (.row DeployRow.base _ rfl) [⟨dScalar, [0]⟩] rfl (by decide) (by decide))
       (.cons (wvar 2) .nil) (.cons 3 .nil) <|
   .op ⟨12⟩ (.flow .message 0 [1] (by decide) (by decide)) (.cons (wvar 3) .nil) (.cons 4 .nil) <|
   .op ⟨13⟩ (.given (.coin ()) 1 [0] [] dScalar ⟨⟨[], dScalar⟩, rfl, rfl, rfl⟩
       (fun _ h => nomatch h) (by decide)) .nil (.cons 5 .nil) <|
-  .op ⟨14⟩ (.compute [0] (.row DeployRow.mul _ rfl) [⟨dScalar, [0, 1]⟩, ⟨dScalar, [0]⟩] rfl (by decide))
+  .op ⟨14⟩ (.compute [0] (.row DeployRow.mul _ rfl) [⟨dScalar, [0, 1]⟩, ⟨dScalar, [0]⟩] rfl (by decide) (by decide))
       (.cons (wvar 5) (.cons (wvar 0) .nil)) (.cons 6 .nil) <|
-  .op ⟨15⟩ (.compute [0] (.row DeployRow.add _ rfl) [⟨dScalar, [0]⟩, ⟨dScalar, [0]⟩] rfl (by decide))
+  .op ⟨15⟩ (.compute [0] (.row DeployRow.add _ rfl) [⟨dScalar, [0]⟩, ⟨dScalar, [0]⟩] rfl (by decide) (by decide))
       (.cons (wvar 2) (.cons (wvar 6) .nil)) (.cons 7 .nil) <|
   .op ⟨16⟩ (.flow .message 0 [1] (by decide) (by decide)) (.cons (wvar 7) .nil) (.cons 8 .nil) <|
-  .op ⟨17⟩ (.compute [1] (.row DeployRow.base _ rfl) [⟨dScalar, [0, 1]⟩] rfl (by decide))
+  .op ⟨17⟩ (.compute [1] (.row DeployRow.base _ rfl) [⟨dScalar, [0, 1]⟩] rfl (by decide) (by decide))
       (.cons (wvar 8) .nil) (.cons 9 .nil) <|
-  .op ⟨18⟩ (.compute [1] (.row DeployRow.scale _ rfl) [⟨dScalar, [0, 1]⟩, ⟨dPoint, [0, 1]⟩] rfl (by decide))
+  .op ⟨18⟩ (.compute [1] (.row DeployRow.scale _ rfl) [⟨dScalar, [0, 1]⟩, ⟨dPoint, [0, 1]⟩] rfl (by decide) (by decide))
       (.cons (wvar 5) (.cons (wvar 1) .nil)) (.cons 10 .nil) <|
-  .op ⟨19⟩ (.compute [1] (.row DeployRow.plus _ rfl) [⟨dPoint, [0, 1]⟩, ⟨dPoint, [1]⟩] rfl (by decide))
+  .op ⟨19⟩ (.compute [1] (.row DeployRow.plus _ rfl) [⟨dPoint, [0, 1]⟩, ⟨dPoint, [1]⟩] rfl (by decide) (by decide))
       (.cons (wvar 4) (.cons (wvar 10) .nil)) (.cons 11 .nil) <|
-  .op ⟨20⟩ (.compute [1] (.row DeployRow.same _ rfl) [⟨dPoint, [1]⟩, ⟨dPoint, [1]⟩] rfl (by decide))
+  .op ⟨20⟩ (.compute [1] (.row DeployRow.same _ rfl) [⟨dPoint, [1]⟩, ⟨dPoint, [1]⟩] rfl (by decide) (by decide))
       (.cons (wvar 9) (.cons (wvar 11) .nil)) (.cons 12 .nil) <|
   .guard ⟨21⟩ [1] (wvar 12) ⟨rfl, by decide, by decide⟩ .reject <|
   .ret .nil
@@ -263,29 +263,29 @@ private def wRetryBody {hs : Headers deployVocab} :
         (.cons 2 .nil : Names [LTy.index [0]])) [] :=
   .op ⟨410⟩ (.given (.coin ()) 0 [] [] dScalar ⟨⟨[], dScalar⟩, rfl, rfl, rfl⟩
       (fun _ h => nomatch h) (by decide)) .nil (.cons 3 .nil) <|
-  .op ⟨411⟩ (.compute [0] (.row DeployRow.base _ rfl) [⟨dScalar, [0]⟩] rfl (by decide))
+  .op ⟨411⟩ (.compute [0] (.row DeployRow.base _ rfl) [⟨dScalar, [0]⟩] rfl (by decide) (by decide))
       (.cons (wvar 3) .nil) (.cons 4 .nil) <|
   .op ⟨412⟩ (.flow .message 0 [1] (by decide) (by decide)) (.cons (wvar 4) .nil) (.cons 5 .nil) <|
-  .op ⟨414⟩ (.compute [0] (.literal (V := deployVocab) dScalar [0] rfl) [] rfl (by decide)) .nil (.cons 6 .nil) <|
-  .op ⟨415⟩ (.compute [0] (.row DeployRow.sameScalar _ rfl) [⟨dScalar, [0]⟩, ⟨dScalar, [0]⟩] rfl (by decide))
+  .op ⟨414⟩ (.compute [0] (.literal (V := deployVocab) dScalar [0] rfl) [] rfl (by decide) (by decide)) .nil (.cons 6 .nil) <|
+  .op ⟨415⟩ (.compute [0] (.row DeployRow.sameScalar _ rfl) [⟨dScalar, [0]⟩, ⟨dScalar, [0]⟩] rfl (by decide) (by decide))
       (.cons (wvar 3) (.cons (wvar 6) .nil)) (.cons 7 .nil) <|
-  .op ⟨416⟩ (.compute [0] (.owned .boolNot) [⟨.bool, [0]⟩] rfl (by decide))
+  .op ⟨416⟩ (.compute [0] (.owned .boolNot) [⟨.bool, [0]⟩] rfl (by decide) (by decide))
       (.cons (wvar 7) .nil) (.cons 8 .nil) <|
   .guard ⟨417⟩ [0] (wvar 8) ⟨rfl, by decide, by decide⟩ .abort <|
   .op ⟨413⟩ (.given (.coin ()) 1 [0] [] dScalar ⟨⟨[], dScalar⟩, rfl, rfl, rfl⟩
       (fun _ h => nomatch h) (by decide)) .nil (.cons 9 .nil) <|
-  .op ⟨418⟩ (.compute [0] (.row DeployRow.mul _ rfl) [⟨dScalar, [0, 1]⟩, ⟨dScalar, [0]⟩] rfl (by decide))
+  .op ⟨418⟩ (.compute [0] (.row DeployRow.mul _ rfl) [⟨dScalar, [0, 1]⟩, ⟨dScalar, [0]⟩] rfl (by decide) (by decide))
       (.cons (wvar 9) (.cons (wvar 0) .nil)) (.cons 10 .nil) <|
-  .op ⟨419⟩ (.compute [0] (.row DeployRow.add _ rfl) [⟨dScalar, [0]⟩, ⟨dScalar, [0]⟩] rfl (by decide))
+  .op ⟨419⟩ (.compute [0] (.row DeployRow.add _ rfl) [⟨dScalar, [0]⟩, ⟨dScalar, [0]⟩] rfl (by decide) (by decide))
       (.cons (wvar 3) (.cons (wvar 10) .nil)) (.cons 11 .nil) <|
   .op ⟨420⟩ (.flow .message 0 [1] (by decide) (by decide)) (.cons (wvar 11) .nil) (.cons 12 .nil) <|
-  .op ⟨421⟩ (.compute [1] (.row DeployRow.base _ rfl) [⟨dScalar, [0, 1]⟩] rfl (by decide))
+  .op ⟨421⟩ (.compute [1] (.row DeployRow.base _ rfl) [⟨dScalar, [0, 1]⟩] rfl (by decide) (by decide))
       (.cons (wvar 12) .nil) (.cons 13 .nil) <|
-  .op ⟨422⟩ (.compute [1] (.row DeployRow.scale _ rfl) [⟨dScalar, [0, 1]⟩, ⟨dPoint, [0, 1]⟩] rfl (by decide))
+  .op ⟨422⟩ (.compute [1] (.row DeployRow.scale _ rfl) [⟨dScalar, [0, 1]⟩, ⟨dPoint, [0, 1]⟩] rfl (by decide) (by decide))
       (.cons (wvar 9) (.cons (wvar 1) .nil)) (.cons 14 .nil) <|
-  .op ⟨423⟩ (.compute [1] (.row DeployRow.plus _ rfl) [⟨dPoint, [0, 1]⟩, ⟨dPoint, [1]⟩] rfl (by decide))
+  .op ⟨423⟩ (.compute [1] (.row DeployRow.plus _ rfl) [⟨dPoint, [0, 1]⟩, ⟨dPoint, [1]⟩] rfl (by decide) (by decide))
       (.cons (wvar 5) (.cons (wvar 14) .nil)) (.cons 15 .nil) <|
-  .op ⟨424⟩ (.compute [1] (.row DeployRow.same _ rfl) [⟨dPoint, [1]⟩, ⟨dPoint, [1]⟩] rfl (by decide))
+  .op ⟨424⟩ (.compute [1] (.row DeployRow.same _ rfl) [⟨dPoint, [1]⟩, ⟨dPoint, [1]⟩] rfl (by decide) (by decide))
       (.cons (wvar 13) (.cons (wvar 15) .nil)) (.cons 16 .nil) <|
   .guard ⟨425⟩ [1] (wvar 16) ⟨rfl, by decide, by decide⟩ .reject <|
   .ret .nil
@@ -449,6 +449,7 @@ private def witnessDefs : Defs deployVocab ⟨wFnHeaders, [wSchnorrHdr]⟩ :=
      by simp [Enclosed, wSchnorrTerm],
      (Term.repeatedAddress_eq_none _).mp (by decide +kernel),
      rfl,
+     by decide +kernel,
      by unfold Term.UsedOnce; decide +kernel,
      by decide +kernel,
      (Term.rebound_eq_none _ _).mp (by decide +kernel)⟩
@@ -461,6 +462,7 @@ private def compactWitnessDefs : Defs deployVocab ⟨wCompactFnHeaders, [wCompac
      by simp [Enclosed, wSchnorrTerm],
      (Term.repeatedAddress_eq_none _).mp (by decide +kernel),
      rfl,
+     by decide +kernel,
      by unfold Term.UsedOnce; decide +kernel,
      by decide +kernel,
      (Term.rebound_eq_none _ _).mp (by decide +kernel)⟩
@@ -473,6 +475,7 @@ private def retryWitnessDefs : Defs deployVocab ⟨wFnHeaders, [wRetrySchnorrHdr
      by simp [Enclosed, wRetrySchnorrTerm, wRetryBody],
      (Term.repeatedAddress_eq_none _).mp (by decide +kernel),
      rfl,
+     by decide +kernel,
      by unfold Term.UsedOnce; decide +kernel,
      by decide +kernel,
      (Term.rebound_eq_none _ _).mp (by decide +kernel)⟩

@@ -123,12 +123,12 @@ def verifierOnlyProto : Definition deployVocab :=
   .protocol ⟨321⟩ 2 [⟨dScalar, [0]⟩, ⟨dPoint, [1]⟩] []
     (.mk [0, 1] (schnorrRound 3010 60) [])
 
-/-- The exchange in an attempt of the prover, the verifier's check a guard of the reason
+/-- The exchange in an attempt of the verifier, the verifier's check a guard of the reason
 `abort`. -/
 def verifierAbortsProto : Definition deployVocab :=
   .protocol ⟨322⟩ 2 [⟨dScalar, [0]⟩, ⟨dPoint, [0, 1]⟩] []
     (.mk [0, 1] [
-      .attempt ⟨3109⟩ [0] [] (.mk [50] [
+      .attempt ⟨3109⟩ [1] [] (.mk [50] [
         .op ⟨3110⟩ [2] (.event (.given (.coin ()) 0 []) dScalar) [],
         .op ⟨3111⟩ [3] (.compute [0] (.row .base)) [2],
         .op ⟨3112⟩ [4] (.event (.flow .message 0 [1]) dPoint) [3],
@@ -185,18 +185,12 @@ def abortOnProverProto : Definition deployVocab :=
     (.mk [0, 1] [.attempt ⟨3609⟩ [0] [] (.mk [50]
       (schnorrRound 3610 60 ++ [.op ⟨3600⟩ [] (.apply ⟨326⟩ [1, 0]) []]) [])] [])
 
-/-- The same with its second role the verifier. -/
-def abortOnVerifierProto : Definition deployVocab :=
-  .protocol ⟨328⟩ 2 [⟨dScalar, [0]⟩, ⟨dPoint, [0, 1]⟩] []
-    (.mk [0, 1] [.attempt ⟨3709⟩ [0] [] (.mk [50]
-      (schnorrRound 3710 60 ++ [.op ⟨3700⟩ [] (.apply ⟨326⟩ [0, 1]) []]) [])] [])
-
 def refusalProgram : NamedProgram deployVocab where
   definitions := suiteAndLayoutDefs ++ [toNobodyProto, verifierMessageProto, proverPublicProto,
     heardRequestProto, thirdGetsProto, subRoundProto, singleApplyProto, toThirdProto,
     requestOnlyProto, thirdHearsProto, noResponseProto, verifierOnlyProto, verifierAbortsProto,
     thirdAuthoredProto, twoAuthoredProto, literalAbortProto, abortOnProverProto,
-    abortOnVerifierProto, authoredToNobodyProto]
+    authoredToNobodyProto]
 
 def admittedRefusals : Admitted deployVocab :=
   (admit refusalProgram noAssociation).toOption.get (by decide +kernel)
@@ -393,19 +387,17 @@ theorem resolution_refuses_a_role_offline :
     resolves admittedRefusals { authoredDecl with entry := ⟨325⟩ } = true := by
   decide +kernel
 
-/-- **A guard of the reason `abort` is the prover's.** The exchange in the prover's attempt with
-the verifier's check a guard of that reason: the layers accept it, retried or not, and the
-resolution refuses it, where the retried fixture, whose guard of that reason is the prover's,
-resolves. A guard reached through an application is read with the application's roles: a
-callee whose second role holds one resolves applied with that role the prover, and is refused
-applied with that role the verifier. -/
+/-- **A guard of the reason `abort` is the prover's.** A typed protocol has such a guard inside
+an attempt only of the attempt's owner (`Shape.attemptsOwned`), so what is left for a scheme
+with a proof is whose attempt it is. The exchange in an attempt of the verifier, with the
+verifier's check a guard of that reason: the layers accept it, and the resolution refuses it;
+the retried fixture, whose attempt and guard are the prover's, resolves, and so does the
+exchange followed by a callee whose second role holds such a guard, applied with that role the
+prover. -/
 theorem resolution_refuses_an_abort_of_another_role :
-    onlyResolutionRefuses admittedRefusals
-      { schnorrDecl with entry := ⟨322⟩, retry := some (4, ⟨[], ⟨3109⟩⟩) } .attempt = true ∧
     onlyResolutionRefuses admittedRefusals { schnorrDecl with entry := ⟨322⟩ } .attempt = true ∧
     resolves admittedSuite retrySchnorrDecl = true ∧
-    resolves admittedRefusals { schnorrDecl with entry := ⟨327⟩ } = true ∧
-    onlyResolutionRefuses admittedRefusals { schnorrDecl with entry := ⟨328⟩ } .attempt = true := by
+    resolves admittedRefusals { schnorrDecl with entry := ⟨327⟩ } = true := by
   decide +kernel
 
 /-- **An input that the verifier alone holds, in a derived scheme.** The transcript absorbs what

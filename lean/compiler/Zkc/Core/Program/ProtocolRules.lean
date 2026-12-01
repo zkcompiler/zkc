@@ -14,7 +14,7 @@ variable {V : Vocabulary}
 /-- What is written for an operation of a protocol. -/
 def ProtocolOp.print {hs : Headers V} {ins res : List (LTy V)} :
     ProtocolOp V hs ins res → ProtocolRaw V
-  | .compute R o _ _ _ => .compute R (LocalOp.print o)
+  | .compute R o _ _ _ _ => .compute R (LocalOp.print o)
   | .flow (τ := τ) kind giver getters _ _ => .event (.flow kind giver getters) τ
   | .given kind owner hearers _ τ _ _ _ => .event (.given kind owner hearers) τ
   | .narrow R _ => .narrow R
@@ -52,7 +52,8 @@ def ProtocolOp.read (hs : Headers V) : (raw : ProtocolRaw V) → (ins : List (LT
       | .error fail => .error ⟨fail.rule, .operation (.compute roles raw)⟩
       | .ok ⟨_, op⟩ =>
           if held : ∀ a ∈ ins, ∀ r ∈ roles, r ∈ a.holders then
-            .ok ⟨_, .compute roles op ins rfl held⟩
+            if acts : roles ≠ [] then .ok ⟨_, .compute roles op ins rfl held acts⟩
+            else .error ⟨.participants, .operation (.compute roles raw)⟩
           else .error ⟨.operands, .given ins⟩
   | .event (.flow kind giver getters) τ, [⟨actual, holders⟩] =>
       if τ = actual then
@@ -92,10 +93,10 @@ theorem ProtocolOp.read_print {hs : Headers V} (distinct : hs.keys.Nodup) :
   have uniqueProtocols := (List.nodup_append.mp distinct).2.1
   intro ins outs o
   cases o with
-  | compute roles op operands types held =>
+  | compute roles op operands types held acts =>
       subst types
       simp only [ProtocolOp.print, ProtocolOp.read, LocalOp.read_print uniqueFunctions]
-      rw [dite_eq_left held]
+      rw [dite_eq_left held, dite_eq_left acts]
   | flow kind giver getters holds apart =>
       simp only [ProtocolOp.print, ProtocolOp.read, ↓reduceIte]
       rw [dite_eq_left (And.intro holds apart)]
@@ -121,8 +122,10 @@ theorem ProtocolOp.print_read {hs : Headers V} {ins outs : List (LTy V)}
       · cases found
       · rename_i res inner read
         split at found
-        · cases found
-          simp only [ProtocolOp.print, LocalOp.print_read raw inner read]
+        · split at found
+          · cases found
+            simp only [ProtocolOp.print, LocalOp.print_read raw inner read]
+          · cases found
         · cases found
   | event cls τ =>
       cases cls with

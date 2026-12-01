@@ -41,9 +41,9 @@ abbrev beforeDraw (state point t msg : V.Ty) : Ctx (LTy V) :=
 abbrev afterDraw (state point t msg : V.Ty) := (beforeDraw state point t msg).insert 7 ⟨t,[0,1]⟩
 
 def finish (point : V.Ty) (sites : Nat → Key := Key.mk) : Term (protocolDialect V hs) (afterDraw state point t msg) (outputs residual t) :=
-  .op (sites 6) (.compute [0] ops.bindState [⟨state,[0]⟩,⟨t,[0,1]⟩] rfl (by available))
+  .op (sites 6) (.compute [0] ops.bindState [⟨state,[0]⟩,⟨t,[0,1]⟩] rfl (by available) (by decide))
     (.cons (varAt 0) (.cons (varAt 7) .nil)) (.cons 8 .nil) <|
-  .op (sites 7) (.compute [0,1] ops.evaluate [⟨msg,[0,1]⟩,⟨t,[0,1]⟩] rfl (by available))
+  .op (sites 7) (.compute [0,1] ops.evaluate [⟨msg,[0,1]⟩,⟨t,[0,1]⟩] rfl (by available) (by decide))
     (.cons (varAt 4) (.cons (varAt 7) .nil)) (.cons 9 .nil) <|
   .op (sites 8) (.narrow [0,1] (fun _ h => h)) (.cons (varAt 7) .nil) (.cons 10 .nil) <|
   .op (sites 9) (.narrow [0] (fun _ h => h)) (.cons (varAt 8) .nil) (.cons 11 .nil) <|
@@ -60,12 +60,12 @@ def drawThenFinish (point : V.Ty) (sites : Nat → Key := Key.mk) : Term (protoc
 
 def body (point : V.Ty) (sites : Nat → Key := Key.mk) :
     Term (protocolDialect V hs) (Ctx.empty.extend (names (state := state) (point := point) (t := t))) (outputs residual t) :=
-  .op (sites 0) (.compute [0] ops.sendValue [⟨state,[0]⟩] rfl (by available))
+  .op (sites 0) (.compute [0] ops.sendValue [⟨state,[0]⟩] rfl (by available) (by decide))
     (.cons (varAt 0) .nil) (.cons 3 .nil) <|
   .op (sites 1) (.flow .message 0 [1] (by simp) (by decide)) (.cons (varAt 3) .nil) (.cons 4 .nil) <|
-  .op (sites 2) (.compute [1] ops.boundary [⟨msg,[0,1]⟩] rfl (by available))
+  .op (sites 2) (.compute [1] ops.boundary [⟨msg,[0,1]⟩] rfl (by available) (by decide))
     (.cons (varAt 4) .nil) (.cons 5 .nil) <|
-  .op (sites 3) (.compute [1] (.row events.equal _ events.equalType) [⟨t,[0,1]⟩,⟨t,[1]⟩] rfl (by available))
+  .op (sites 3) (.compute [1] (.row events.equal _ events.equalType) [⟨t,[0,1]⟩,⟨t,[1]⟩] rfl (by available) (by decide))
     (.cons (varAt 2) (.cons (varAt 5) .nil)) (.cons 6 .nil) <|
   .guard (sites 4) [1] (varAt 6) (by simp) .reject <|
   drawThenFinish ops events point sites

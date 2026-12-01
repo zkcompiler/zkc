@@ -34,7 +34,7 @@ private theorem projectOp_passive {parts : List Role} (outside : r ∉ parts)
     (within : o.Within parts) (tail : Passive rest) :
     Passive (o.project r key args results rest) := by
   cases o with
-  | compute R op operands types held =>
+  | compute R op operands types held acts =>
     have no : r ∉ R := fun h => outside (within r h)
     simp only [ProtocolOp.project, dite_eq_right no]
     exact .op trivial tail

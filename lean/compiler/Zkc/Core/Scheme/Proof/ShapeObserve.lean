@@ -644,7 +644,7 @@ private theorem project_matchesShape {hs : Headers V} (r : Role)
       have hRest := fun (ys : HList (RV M r) _) =>
         project_matchesShape r fns roles hProt hCallee rest path (env.extend results ys)
       cases o with
-      | compute R op operands types held =>
+      | compute R op operands types held acts =>
           by_cases hIn : r ∈ R
           · simp only [project, ProtocolOp.project, dite_eq_left hIn, Term.denote_op, Process.Each.bind_iff]
             show Process.Each (S := RSig M) _ _ _ _ ((liftLocal id _).map _)
@@ -1030,7 +1030,7 @@ private theorem term_observe_matchesShape {hs : Headers V}
       have hRest := fun ys => term_observe_matchesShape fns gTable hProt hCallee rest path
         (env.extend results ys)
       cases o with
-      | compute R op operands types held =>
+      | compute R op operands types held acts =>
           simp only [Term.observe, observeOp, protocolOp]
           exact protocol_matchesShape_bind M _ _
             (protocol_matchesShape_map M _ _ (protocol_matchesShape_liftLocal M R _)) (fun _ => hRest _)

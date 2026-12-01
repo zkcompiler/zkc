@@ -26,15 +26,15 @@ def tail : Term (protocolDialect V hs) ((ready t n).extend (outputs t n)) [] :=
   .op ⟨2⟩ (.compute [1] (.call evaluate) [shared (table t n),PointReturn.point t (0+n)] rfl (by
     intro a h; rcases List.mem_cons.mp h with rfl | h
     · simp
-    · obtain rfl := List.mem_singleton.mp h; simp)) (.cons (varAt 0) (.cons (varAt 3) .nil)) (.cons 6 .nil) <|
+    · obtain rfl := List.mem_singleton.mp h; simp) (by decide)) (.cons (varAt 0) (.cons (varAt 3) .nil)) (.cons 6 .nil) <|
   .op ⟨3⟩ (.compute [1] (.row events.equal _ events.equalType) [shared t,⟨t,[1]⟩] rfl (by
     intro a h; rcases List.mem_cons.mp h with rfl | h
     · simp
-    · obtain rfl := List.mem_singleton.mp h; simp)) (.cons (varAt 4) (.cons (varAt 6) .nil)) (.cons 7 .nil) <|
+    · obtain rfl := List.mem_singleton.mp h; simp) (by decide)) (.cons (varAt 4) (.cons (varAt 6) .nil)) (.cons 7 .nil) <|
   .guard ⟨4⟩ [1] (varAt 7) (by simp) .reject (.ret .nil)
 
 def body (key : Key) (shape : Shape V) : Prot V hs (header t n key shape) (.cons 0 (.cons 1 .nil)) :=
-  .op ⟨0⟩ (.compute [0,1] (.owned (.makeSeq t 0)) [] rfl (by simp)) .nil (.cons 2 .nil) <|
+  .op ⟨0⟩ (.compute [0,1] (.owned (.makeSeq t 0)) [] rfl (by simp) (by decide)) .nil (.cons 2 .nil) <|
   .op ⟨1⟩ (.apply callee [0,1] (by decide) rfl [shared (table t n),PointReturn.point t 0,shared t] (by
     change (_ = _ ∧ ∀ r, r ∈ [0] → r ∈ [0,1]) ∧
       (_ = _ ∧ ∀ r, r ∈ [0,1] → r ∈ [0,1]) ∧ (_ = _ ∧ ∀ r, r ∈ [0,1] → r ∈ [0,1]) ∧ True

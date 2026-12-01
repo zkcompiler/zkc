@@ -9,6 +9,7 @@ import Zkc.Tests.Core.Deployment.LineIdeal
 import Zkc.Tests.Core.Deployment.LineShapes
 import Zkc.Tests.Core.Deployment.LineResolution
 import Zkc.Tests.Core.Deployment.LineLists
+import Zkc.Tests.Core.Deployment.WhoActs
 
 /-!
 Core deployment, ideal random-oracle, and DAG-preserving handler specialization test suite.
@@ -26,6 +27,8 @@ Split across submodules under `Zkc/Tests/Core/Deployment/`:
 - `LineResolution`: what the resolution of a declaration refuses, and what its record holds.
 - `LineLists`: a list of lines that is not a scheme's own: a grind's nonce as a line with its
   law, above the scheme's lines; a second teller; the keys.
+- `WhoActs`: the rules of a typed protocol about who acts: a computation has a role, inside an
+  attempt only its owner aborts, and no attempt is inside one at its own site.
 - `Witnesses`: concrete kernel-checked witness instantiations of `Statements.*`, streaming,
   derived-samples, compact, and abort-and-retry completeness, ideal RO linkage and query
   uniqueness / domain separation, and DAG specialization soundness.

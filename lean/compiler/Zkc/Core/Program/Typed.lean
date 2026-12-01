@@ -67,8 +67,9 @@ structure FnConditions {V : Vocabulary} {fns : List (FnHeader V)} {hdr : FnHeade
 number in its header (nobody else acts in the body, and its ports and results are held by no
 other role); nobody but those who perform a choice or a loop acts in its regions; its
 instructions have their own addresses; the shape in its header is the shape of its body;
-every value of a linear type is used once; its case analyses without an arm give nothing; and
-every name is bound at one place. -/
+inside an attempt only its owner stops with the reason `abort`, and no attempt is inside one
+at its own site; every value of a linear type is used once; its case analyses without an arm
+give nothing; and every name is bound at one place. -/
 structure ProtocolConditions {V : Vocabulary} {hs : Headers V} (hdr : ProtocolHeader V)
     {inputs : Names hdr.ins} (body : Prot V hs hdr inputs) : Prop where
   within : Within (List.range hdr.roles) body
@@ -76,6 +77,7 @@ structure ProtocolConditions {V : Vocabulary} {hs : Headers V} (hdr : ProtocolHe
   enclosed : Enclosed body
   distinct : Term.Distinct body
   shaped : hdr.shape = shapeOf body
+  owned : (shapeOf body).attemptsOwned id [] [] = true
   linear : body.UsedOnce (fun a : LTy V => Ty.isLinear V a.ty) inputs
   armed : body.armed = true
   once : body.BoundOnce inputs.toList

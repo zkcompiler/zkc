@@ -21,12 +21,12 @@ local notation "H" => header key state scalar prefixSize shape
 local macro "varAt " n:term:max : term => `(⟨$n, rfl⟩)
 
 def body (hs : Headers V) : Prot V hs H (.cons 0 (.cons 1 (.cons 2 .nil))) :=
-  .op ⟨0⟩ (.compute [0,1] (.owned (.makeSeq scalar 0)) [] rfl (by simp)) .nil (.cons 3 .nil) <|
+  .op ⟨0⟩ (.compute [0,1] (.owned (.makeSeq scalar 0)) [] rfl (by simp) (by decide)) .nil (.cons 3 .nil) <|
   .op ⟨1⟩ (.compute [0,1] (.owned (.seqConcat scalar (some prefixSize) (some 0)))
       [⟨.seq scalar (some prefixSize),[0,1]⟩,⟨.seq scalar (some 0),[0,1]⟩] rfl (by
         intro a h
         simp only [List.mem_cons, List.not_mem_nil, or_false] at h
-        rcases h with rfl | rfl <;> simp)) (.cons (varAt 1) (.cons (varAt 3) .nil)) (.cons 4 .nil) <|
+        rcases h with rfl | rfl <;> simp) (by decide)) (.cons (varAt 1) (.cons (varAt 3) .nil)) (.cons 4 .nil) <|
   .op ⟨2⟩ (.narrow [0,1] (fun _ h => h)) (.cons (varAt 4) .nil) (.cons 5 .nil) <|
   .op ⟨3⟩ (.narrow [0,1] (fun _ h => h)) (.cons (varAt 2) .nil) (.cons 6 .nil) <|
   .op ⟨4⟩ (.narrow [0] (fun _ h => h)) (.cons (varAt 0) .nil) (.cons 7 .nil) <|
