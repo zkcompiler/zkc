@@ -47,7 +47,7 @@ def sampleHeader : ProtocolHeader Shapes.plain := ⟨⟨44⟩, 2, [], [], shapeO
 def sampleTyped : Typed Shapes.plain := ⟨⟨[], [sampleHeader]⟩,
   .protocol sampleHeader (Names.counting 0 _) privateSample
     ⟨by simp [Within, ProtocolOp.Within, privateSample, sampleHeader], by decide,
-    by simp [Enclosed, privateSample], rfl, rfl, rfl, rfl, by unfold Term.BoundOnce; decide⟩ .nil,
+    by simp [Enclosed, privateSample], rfl, rfl, rfl, rfl, rfl, by unfold Term.BoundOnce; decide⟩ .nil,
     by decide⟩
 
 /-- The empty source does not feed the private sample, so `complete` asks nothing of it. -/
@@ -83,7 +83,7 @@ def idleHeader : ProtocolHeader Shapes.plain := ⟨⟨45⟩, 1, [], [], shapeOf 
 
 def idleTyped : Typed Shapes.plain := ⟨⟨[], [idleHeader]⟩,
   .protocol idleHeader (Names.counting 0 _) idle ⟨by simp [Within, idle], by decide,
-    by simp [Enclosed, idle], rfl, rfl, rfl, rfl, by unfold Term.BoundOnce; decide⟩ .nil, by decide⟩
+    by simp [Enclosed, idle], rfl, rfl, rfl, rfl, rfl, by unfold Term.BoundOnce; decide⟩ .nil, by decide⟩
 
 /-- A scheduler that never takes a step. -/
 def neverSchedule {V : Vocabulary} (c : Functions V) : Functions V :=
@@ -291,7 +291,7 @@ def retriedBody : Term (protocolDialect Shapes.plain Shapes.none) (Ctx.positiona
     (.op ⟨81⟩ (.given (.coin ()) 0 [] [] .nat ⟨_, rfl, rfl, rfl⟩ (fun _ h => nomatch h)
       (by decide)) .nil (.cons 1 .nil) <|
      .op ⟨84⟩ (.flow .message 0 [1] (by decide) (by decide)) (.cons (var 1) .nil) (.cons 2 .nil) <|
-     .op ⟨82⟩ (.compute [0] (.literal .bool [0] rfl) [] rfl (fun _ h => nomatch h)) .nil
+     .op ⟨82⟩ (.compute [0] (.literal .bool [0] rfl) [] rfl (fun _ h => nomatch h) (by decide)) .nil
       (.cons 3 .nil) <|
      .guard ⟨83⟩ [0] (var 3) ⟨rfl, by decide, by decide⟩ .abort <|
      .ret .nil) .nil <|
@@ -354,7 +354,7 @@ theorem coin_after_once : sampled (retriedRun coinAfter) = [⟨[], ⟨85⟩⟩] 
 /-- An attempt whose body does nothing, then a guard that aborts. -/
 def abortAfter : Term (protocolDialect Shapes.plain Shapes.none) (Ctx.positional []) [] :=
   .attempt ⟨80⟩ [0] ⟨0, rfl⟩ (.cons 0 .nil) (.ret .nil) .nil <|
-  .op ⟨86⟩ (.compute [0] (.literal .bool [0] rfl) [] rfl (fun _ h => nomatch h)) .nil
+  .op ⟨86⟩ (.compute [0] (.literal .bool [0] rfl) [] rfl (fun _ h => nomatch h) (by decide)) .nil
     (.cons 1 .nil) <|
   .guard ⟨87⟩ [0] (var 1) ⟨rfl, by decide, by decide⟩ .abort <|
   .ret .nil
@@ -421,7 +421,7 @@ def signing : Term (protocolDialect Shapes.plain Shapes.none) (Ctx.positional []
      .op ⟨5⟩ (.compute [0] (.owned .natLess) [nat [0], nat [0]] rfl
       (fun a ha r hr => by
         simp only [List.mem_cons, List.not_mem_nil, or_false] at ha
-        rcases ha with rfl | rfl <;> exact hr))
+        rcases ha with rfl | rfl <;> exact hr) (by decide))
       (.cons (var 0) (.cons (var 1) .nil)) (.cons 4 .nil) <|
      .guard ⟨6⟩ [0] (var 4) ⟨rfl, by decide, by decide⟩ .abort <|
      .op ⟨7⟩ (.flow .message 0 [1] (by decide) (by decide)) (.cons (var 1) .nil) (.cons 5 .nil) <|
@@ -430,7 +430,7 @@ def signing : Term (protocolDialect Shapes.plain Shapes.none) (Ctx.positional []
   .op ⟨8⟩ (.compute [1] (.owned .natLess) [nat [0, 1], nat [0, 1]] rfl
     (fun a ha r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at ha hr
-      rcases ha with rfl | rfl <;> subst hr <;> decide))
+      rcases ha with rfl | rfl <;> subst hr <;> decide) (by decide))
     (.cons (var 6) (.cons (var 7) .nil)) (.cons 8 .nil) <|
   .guard ⟨9⟩ [1] (var 8) ⟨rfl, by decide, by decide⟩ .reject <|
   .ret .nil
@@ -442,14 +442,14 @@ def signingHeader : ProtocolHeader Shapes.plain := ⟨⟨46⟩, 2, [], [], shape
 def signingTyped : Typed Shapes.plain := ⟨⟨[], [signingHeader]⟩,
   .protocol signingHeader (Names.counting 0 _) signing
     ⟨by simp [Within, ProtocolOp.Within, signing, signingHeader], by decide,
-    by simp [Enclosed, signing], rfl, rfl, rfl, rfl, by unfold Term.BoundOnce; decide⟩ .nil,
+    by simp [Enclosed, signing], rfl, rfl, rfl, rfl, rfl, by unfold Term.BoundOnce; decide⟩ .nil,
     by decide⟩
 
 /-- The four properties of its definition, stated. -/
 theorem signing_accepted :
     ProtocolConditions signingHeader (inputs := Names.counting 0 _) signing :=
   ⟨by simp [Within, ProtocolOp.Within, signing, signingHeader], by decide,
-    by simp [Enclosed, signing], rfl, rfl, rfl, rfl, by unfold Term.BoundOnce; decide⟩
+    by simp [Enclosed, signing], rfl, rfl, rfl, rfl, rfl, by unfold Term.BoundOnce; decide⟩
 
 /-! ## Codecs -/
 

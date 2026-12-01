@@ -19,8 +19,9 @@ private def send (τ : plain.Ty) (kind := FlowKind.message) :
   .flow kind 0 [2,3] (by decide) (by decide)
 
 private def countAfter {before after : Holders} (nonempty : after ≠ [])
-    (op : ProtocolOp plain Shapes.none [nat before] [nat after]) : Body [] :=
-  .op ⟨1⟩ (.compute before (.literal .nat [4] rfl) [] rfl (fun _ h => nomatch h))
+    (op : ProtocolOp plain Shapes.none [nat before] [nat after])
+    (acts : before ≠ [] := by decide) : Body [] :=
+  .op ⟨1⟩ (.compute before (.literal .nat [4] rfl) [] rfl (fun _ h => nomatch h) acts)
     .nil (.cons 0 .nil) <|
   .op ⟨2⟩ op (.cons (var 0) .nil) (.cons 1 .nil) <|
   .loop (carried := []) (each := []) ⟨3⟩ after (.value (var 1) ⟨rfl, fun _ h => h, nonempty⟩)
@@ -40,9 +41,10 @@ theorem sendBounds : [0,1,2,3].map (bounds sentCount) =
     [fourAt 0, fourAt 1, some [], some []] := by decide +kernel
 
 private def truthAfter {before after : Holders} (b : Bool)
-    (op : ProtocolOp plain Shapes.none [⟨.bool,before⟩] [⟨.bool,after⟩]) : Body [⟨.bool,after⟩] :=
+    (op : ProtocolOp plain Shapes.none [⟨.bool,before⟩] [⟨.bool,after⟩])
+    (acts : before ≠ [] := by decide) : Body [⟨.bool,after⟩] :=
   .op ⟨1⟩ (.compute before (.literal .bool [b.toNat] (by cases b <;> rfl)) [] rfl
-    (fun _ h => nomatch h)) .nil (.cons 0 .nil) <|
+    (fun _ h => nomatch h) acts) .nil (.cons 0 .nil) <|
   .op ⟨2⟩ op (.cons (var 0) .nil) (.cons 1 .nil) <|
   .ret (.cons (var 1) .nil)
 

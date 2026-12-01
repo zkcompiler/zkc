@@ -51,6 +51,7 @@ def defs : Defs plain ⟨[], [header]⟩ :=
      by simp [Enclosed, attempt],
      (Term.repeatedAddress_eq_none _).mp (by decide +kernel),
      rfl,
+     by decide +kernel,
      by unfold Term.UsedOnce; decide +kernel,
      by decide +kernel,
      (Term.rebound_eq_none _ _).mp (by decide +kernel)⟩
@@ -218,6 +219,7 @@ def loopDefs : Defs plain ⟨[], [loopHeader]⟩ :=
      by simp [Enclosed, Within, ProtocolOp.Within, looped, coinBody],
      (Term.repeatedAddress_eq_none _).mp (by decide +kernel),
      rfl,
+     by decide +kernel,
      by unfold Term.UsedOnce; decide +kernel,
      by decide +kernel,
      (Term.rebound_eq_none _ _).mp (by decide +kernel)⟩
@@ -406,6 +408,7 @@ def aroundDefs : Defs plain ⟨[], [aroundHeader]⟩ :=
      by simp [Enclosed, around],
      (Term.repeatedAddress_eq_none _).mp (by decide +kernel),
      rfl,
+     by decide +kernel,
      by unfold Term.UsedOnce; decide +kernel,
      by decide +kernel,
      (Term.rebound_eq_none _ _).mp (by decide +kernel)⟩
