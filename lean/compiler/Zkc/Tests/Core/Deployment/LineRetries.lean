@@ -160,6 +160,16 @@ theorem retried_proof_is_the_rows :
 
 /-! ## A line that is not above the retry in this sense -/
 
+/-- **For every list of lines, the prover under them at a numbering of its attempts is a
+projection of the protocol under them at the numbering**: the numbering is below the lines on
+both sides, and nothing is asked of the lines (`MProj.atAttempts` on
+`Lines.prover_projects`). So a list with a line that does not let attempts through, the grind
+among them, has this statement, and what it lacks is the one of `Lines.provesUnder_returns`,
+which is about the lines over the prover's attempt. -/
+example (L : Lines deployVocab) (ls : List (Line deployModel L.prover L.verifier))
+    (values : HList (LVal deployModel) L.entry.ins) (site : Site) (ν : Occurrence → Nat) :=
+  MProj.atAttempts site ν (L.prover_projects deployModel ls values)
+
 /-- **The grind's side of the prover does not let attempts through**, where it guards a site:
 before the guarded coin it asks a coin of its own that nobody hears. -/
 theorem grind_asks_a_coin {V : Vocabulary} {M : Model V} (guarded : Site → Bool)

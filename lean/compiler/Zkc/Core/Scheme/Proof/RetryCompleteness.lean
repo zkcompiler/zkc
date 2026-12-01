@@ -24,10 +24,13 @@ for non-interactive `.derived` streaming deployments whose prover retries a decl
      propositionally identical to running under `retryOf M none`.
 2. **Three-phase retry automaton (`RetryPhase`: `.before | .inside | .after`)**:
    - Captures in one structural invariant (`Program.RetryWellFormed`):
-     - no aborts outside `retrySite` (from `abortsOutsideTarget = []` and `Defs.fnsNoAbort = true`),
+     - no aborts outside `retrySite` (from `abortsOutsideTarget = []` and `Defs.fnsNoAbort = true`,
+       by `Defs.fnTable_noAbort` of `Scheme/FunctionStops.lean`),
      - no nested or repeated `retrySite` (from `Shape.retryAtMostOnce = true`),
      - prover private coins inside `retrySite` lie in `insideCoins`, while outside private coins
        and service requests lie outside `insideCoins` (from `Shape.attemptCoinsExclusive = true`).
+   - In the vocabulary of the retry as a function (`World/Retry.lean`) the invariant gives that
+     the attempt begins once with every abort inside its body (`roleMeaning_abortsInside`).
 3. **Coupled simulation across aborting attempts and the succeeding attempt**:
    - Before `.begin retrySite`: steps prover, verifier, and protocol in lockstep (all `attemptSrc j`
      agree with `source` on non-heard events outside `retrySite`).
@@ -506,13 +509,13 @@ theorem Program.attemptIndexFree_zero (M : Model V) (target : Site) {B : Type} :
 
 end ShapePredicates
 
-/-! ## Section 3: Local no-abort, verifier obliviousness, and the 3-phase `RetryWellFormed` invariant -/
+/-! ## Section 3: Verifier obliviousness and the 3-phase `RetryWellFormed` invariant -/
 
 section StructuralInvariants
 
 variable {V : Vocabulary} (M : Model V)
 
-/-! ### 3b. Role lookup and non-prover site containment helpers -/
+/-! ### 3a. Role lookup and non-prover site containment helpers -/
 
 private theorem list_nodup_role_inj :
     ∀ {xs : List Role}, xs.Nodup → ∀ {a b : Nat} (ha : a < xs.length) (hb : b < xs.length),
@@ -558,7 +561,7 @@ private theorem range_filter_getD_eq_singleton (peers : List Role) (distinct : p
             simp [List.getElem?_eq_getElem hkLt, hjk, hNotLt, hPNe]
   simpa [hj] using hSub peers.length (Nat.le_refl _)
 
-/-! ### 3c. Verifier obliviousness (`roleMeaning_notMarkAt_of_hasAttemptFor_false`) -/
+/-! ### 3b. Verifier obliviousness (`roleMeaning_notMarkAt_of_hasAttemptFor_false`) -/
 
 private theorem each_mapR_notMarkAt {B : Type} (ρ : Role → Role) (target : Site) :
     ∀ {p : Program M B},
@@ -923,7 +926,7 @@ theorem roleMeaning_notMarkAt_of_hasAttemptFor_false (p : Typed V) {hdr : Protoc
       (fun _ => True) (fun _ => True) :=
   defs_rTable_notMarkAt M target p.defs hdr callee r [] args (.inr hHas)
 
-/-! ### 3d. Three-phase retry well-formedness automaton (`RetryPhase` / `Program.RetryWellFormed`) -/
+/-! ### 3c. Three-phase retry well-formedness automaton (`RetryPhase` / `Program.RetryWellFormed`) -/
 
 /-- Phase of the prover's execution relative to the single declared retry attempt `target`. -/
 inductive RetryPhase where

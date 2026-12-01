@@ -33,8 +33,13 @@ and a line below it keeps what the failed attempts did (`kept_below_restored_abo
 that lets attempts through commutes with a numbering, and the retry around a process under it
 returns from the process's own attempts under it (`talking_under_at`,
 `talking_retried_under`); a line that asks a private coin of its own does neither, and the two
-orders differ (`own_coin_does_not_commute`). A process that aborts after the end of its body
-has an abort that is not the body's (`abortsAfter_not_inside`).
+orders differ (`own_coin_does_not_commute`); the line that counts the private coins changes
+its state at an effect of an attempt and is not one by the definition either. A process that
+aborts after the end of its body, or before its attempt, has an abort that is not the body's
+(`abortsAfter_not_inside`, `abort_outside_is_not_inside`); one that reads the attempt's number
+after the end of the body aborts at the number 0 and returns at the number 1, and its retry
+stops with the abort, so the retry's statement at numbers needs that every abort is the body's
+(`abort_outside_is_not_inside`).
 
 A role's part of a run: the run of `shown`, resolved as written, against the source restricts to the
 owner's run, which gave the message (`shown_restricted`), and that run is a returning path of the
@@ -466,6 +471,46 @@ theorem abortsAfter_not_inside : ¬ Program.AbortsInside plainModel attemptSite 
     ite_true] at after
   have stop : (Stop.declared Reason.abort ⟨[], ⟨6⟩⟩).isAbort = false := after.2 (0 : Nat) trivial
   exact absurd stop (by decide)
+
+/-- A process that aborts before its attempt. -/
+def abortsBefore : Program plainModel Unit :=
+  .call (.own (.coin ()) [] ⟨[], ⟨5⟩⟩ [] .nil .nat) fun _ =>
+  .halt (.declared .abort ⟨[], ⟨6⟩⟩)
+
+/-- A process whose attempt ends at once and which, after it, aborts below the number 1: it
+reads the attempt's number after the end of the body. -/
+def readsAfter : Program plainModel Unit :=
+  .call (.begin ⟨[], ⟨2⟩⟩) fun n =>
+  .call (.settle ⟨[], ⟨2⟩⟩) fun _ =>
+  if n < 1 then .halt (.declared .abort ⟨[], ⟨4⟩⟩) else .done ()
+
+/-- **An abort outside the body, and why the retry's statement at numbers asks that there is
+none.** A process that aborts before its attempt does not meet `Program.AbortsInside`, nor
+does one that aborts after the end of the body by the attempt's number. The second meets the
+other hypotheses of `Program.retry_returns_at`: at the number 0 it stops with `abort` and at
+the number 1 it returns. Its retry does not return: the abort is after the body's end and is
+not run again. -/
+theorem abort_outside_is_not_inside :
+    ¬ Program.AbortsInside plainModel attemptSite abortsBefore ∧
+      ¬ Program.AbortsInside plainModel attemptSite readsAfter ∧
+      (∃ record why,
+        Alone plainModel zeros 0
+          (Program.atAttempts plainModel attemptSite (fun _ => 0) readsAfter) record
+          (.stopped why) ∧ why.isAbort = true) ∧
+      (∃ record,
+        Alone plainModel zeros 0
+          (Program.atAttempts plainModel attemptSite (fun _ => 1) readsAfter) record
+          (.returned ())) ∧
+      (trace (Program.retry plainModel attemptSite 3 readsAfter)).2 =
+        some (.declared .abort ⟨[], ⟨4⟩⟩) := by
+  refine ⟨fun inside => ?_, fun inside => ?_, ⟨_, _, .halt, rfl⟩, ⟨_, .done⟩, by decide⟩
+  · have stop : (Stop.declared Reason.abort ⟨[], ⟨6⟩⟩).isAbort = false := inside (0 : Nat)
+    exact absurd stop (by decide)
+  · have after := inside 0
+    simp only [Program.EndsOnce, attemptSite, Occurrence.site, Frame.applications,
+      ite_true] at after
+    have stop : (Stop.declared Reason.abort ⟨[], ⟨4⟩⟩).isAbort = false := after
+    exact absurd stop (by decide)
 
 /-! ## A role's part of a run -/
 

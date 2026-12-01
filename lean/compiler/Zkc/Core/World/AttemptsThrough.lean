@@ -31,7 +31,9 @@ at the number `j` is the channel over the role's attempt `j`.
 
 A channel that asks a private coin of its own, or a mark, in answer to another effect does not
 let attempts through: under a numbering that coin would move, and over the numbered process it
-would not.
+would not. Nor does a channel that changes its state at an effect of an attempt, a count of
+the private coins say: the definition asks that the state is kept there, and no statement here
+reaches such a channel.
 -/
 
 namespace Zkc.Core
