@@ -128,6 +128,7 @@ public import Zkc.Core.Scheme.Theorems
 public import Zkc.Core.Scheme.Line
 public import Zkc.Core.Scheme.Line.Telling
 public import Zkc.Core.Scheme.Line.Transport
+public import Zkc.Core.Scheme.Line.TransportRuns
 public import Zkc.Core.Scheme.Line.Samples
 public import Zkc.Core.Scheme.Lines
 public import Zkc.Core.Scheme.Refs
