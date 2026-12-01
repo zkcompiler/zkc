@@ -296,7 +296,29 @@ its samples
 (`Lines.provesUnder`, `Lines.verifiesUnder`, for any list; `Lines.proves`, `Lines.verifies` on
 the scheme's own). The transport is one of two: a layout read as it comes, and a layout that
 recovers a message, whose proof the verifier reads whole before it runs (`Lines.streaming`,
-`Lines.compact`).
+`Lines.compact`). What a transport does along a run is stated on a list, the wire: the
+messages of the prover to the verifier and the told values, in the run's order
+(`Zkc/Core/Scheme/Line/TransportRuns.lean`). A role under the writer returns where the role
+returns and the transport's fold over the wire of its steps is defined, with what the fold
+holds, and a role under the reader returns where the role returns and the transport reads the
+wire of its steps (`Transport.writer_returns`, `Transport.reader_returns`), for every
+transport. A transport carries a wire where what it wrote opens, is read back value by value
+with every told value accepted, and closes (`Transport.Carries`). Both transports of a scheme
+carry a wire of valid values under the law of the layout, which is stated at the record's
+entries (`Lines.LayoutLawful`: what the write gives for a valid value the read gives back at
+its place, among any units; the equality holds of a value and itself): the one read as it
+comes carries every such wire (`Lines.streaming_carries`), and the one read whole carries one
+where what the proof holds of it is the record's `wire` in order, those slots are distinct,
+and each recovered message is what its definition computes from the statement and what the
+proof holds (`Lines.compact_carries`, `Zkc/Core/Scheme/LinesCarry.lean`). The record holds
+that its transport's tables are members of the declared layout's module (`Lines.ofLayout`),
+so the layout's law follows from a law of that module's members
+(`Lines.LayoutLawful.of_members`); the fixtures' layout has it, and the Schnorr scheme's
+transport carries every wire of valid values
+(`Zkc/Tests/Core/Deployment/LineCarries.lean`). Not proved: that the wire of a run of a typed
+protocol meets the three conditions of the transport that is read whole, and that the
+prover's and the verifier's steps of one run have one wire; no statement of completeness
+uses these yet.
 A line that changes events is a record (`Line`, `Zkc/Core/Scheme/Line.lean`): the protocol's
 state, start and channel, what each of the two roles runs of it (`RoleLine`: a state, a start
 and a channel), a view of the protocol's state
