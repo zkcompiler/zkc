@@ -8,6 +8,7 @@ import Zkc.Tests.Core.Deployment.LineSamples
 import Zkc.Tests.Core.Deployment.LineIdeal
 import Zkc.Tests.Core.Deployment.LineShapes
 import Zkc.Tests.Core.Deployment.LineResolution
+import Zkc.Tests.Core.Deployment.LineLists
 
 /-!
 Core deployment, ideal random-oracle, and DAG-preserving handler specialization test suite.
@@ -20,8 +21,11 @@ Split across submodules under `Zkc/Tests/Core/Deployment/`:
 - `Refusals`: fail-closed declaration, session, retry, layout, and law-keyed suite refusals.
 - `Lines`, `LineSamples`, `LineIdeal`, `LineShapes`: a scheme as its lines against the layers:
   proof bytes and verdicts; the derived samples and the occurrences at which they are asked;
-  the ideal transcript's line in worlds that give a challenge; declarations that differ from
+  the world in which the coins are asked of a service; declarations that differ from
   the fixtures' in the one respect that a clause of the lines depends on.
+- `LineResolution`: what the resolution of a declaration refuses, and what its record holds.
+- `LineLists`: a list of lines that is not a scheme's own: a grind's nonce as a line with its
+  law, above the scheme's lines; a second teller; the keys.
 - `Witnesses`: concrete kernel-checked witness instantiations of `Statements.*`, streaming,
   derived-samples, compact, and abort-and-retry completeness, ideal RO linkage and query
   uniqueness / domain separation, and DAG specialization soundness.
