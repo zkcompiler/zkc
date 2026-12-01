@@ -19,15 +19,19 @@ import Zkc.Tools.Audit.Controls.Layers
 
 open Zkc.Tools.Audit
 
-/-- The libraries of the package. -/
-def libraries (directory : System.FilePath) : Array Library := #[
+/-- The shipped libraries of the package (without the test suites). -/
+def coreLibraries (directory : System.FilePath) : Array Library := #[
   { name := "core", root := `Zkc.Core, imports := some coreImports, directory,
     generic := coreGeneric, concrete := coreConcrete },
   { name := "vocabulary", root := `Zkc.Vocabulary, imports := some vocabularyImports, directory },
-  { name := "subject", root := `Zkc.Subject, imports := some (vocabularyImports.push `Zkc.Vocabulary), directory },
-  { name := "tests of the core", root := `Zkc.Tests.Core, kind := .tests, directory },
-  { name := "tests of the vocabulary", root := `Zkc.Tests.Vocabulary, kind := .tests,
-    directory }]
+  { name := "subject", root := `Zkc.Subject, imports := some (vocabularyImports.push `Zkc.Vocabulary), directory }]
+
+/-- All audited libraries of the package, including the core and vocabulary tests. -/
+def libraries (directory : System.FilePath) : Array Library :=
+  coreLibraries directory ++ #[
+    { name := "tests of the core", root := `Zkc.Tests.Core, kind := .tests, directory },
+    { name := "tests of the vocabulary", root := `Zkc.Tests.Vocabulary, kind := .tests,
+      directory }]
 
 /-- Compare the audit's inventory of source files with the modules Lake selects when
 building each library as a whole. Compare paths so library-specific source directories count. -/
@@ -60,6 +64,12 @@ def checkLibraryCoverage (directory : System.FilePath) : IO Bool := do
   IO.println s!"library coverage: {files.size} compiler modules, {workspace.root.leanLibs.size} library targets, {missing} unselected, {shared} with multiple owners"
   return missing == 0 && shared == 0
 
-def main : IO UInt32 := do
+def main (args : List String) : IO UInt32 := do
+  let libsOnly ← match args with
+    | [] => pure false
+    | ["--libs-only"] => pure true
+    | _ =>
+      IO.eprintln "usage: zkc-audit [--libs-only]"
+      return 1
   unless ← checkLibraryCoverage (← IO.FS.realPath (← packageDirectory)) do return 1
-  run libraries
+  run (if libsOnly then coreLibraries else libraries)

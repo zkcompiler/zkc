@@ -1,7 +1,6 @@
 name = "zkc_compiler"
 version = "0.0.0"
-defaultTargets = ["ZkcCore", "ZkcVocabulary", "ZkcSubject", "ZkcCoreTests", "ZkcVocabularyTests", "ZkcAudit",
-  "zkc-audit"]
+defaultTargets = ["ZkcCore", "ZkcVocabulary", "ZkcSubject", "ZkcAudit", "zkc-audit"]
 # the tests are checks that run when their libraries are built: building the tests of the core,
 # which need the tests of the vocabulary, is the test
 testDriver = "ZkcCoreTests"
@@ -67,6 +66,13 @@ roots = ["Zkc.Tests.Frontend"]
 globs = ["Zkc.Tests.Frontend", "Zkc.Tests.Frontend.+"]
 allowNonModules = true
 
+# Minimal test fixture imported by the audit's import-of-tests control.
+[[lean_lib]]
+name = "ZkcAuditImportFixture"
+roots = ["Zkc.Tests.AuditImportFixture"]
+globs = ["Zkc.Tests.AuditImportFixture"]
+allowNonModules = true
+
 # Includes the executable and the negative controls it exercises.
 [[lean_lib]]
 name = "ZkcAudit"
@@ -93,7 +99,7 @@ allowNonModules = true
 name = "zkc-audit"
 root = "Zkc.Tools.Audit.Main"
 allowNonModules = true
-needs = ["ZkcCore", "ZkcVocabulary", "ZkcSubject", "ZkcCoreTests", "ZkcVocabularyTests"]
+needs = ["ZkcCore", "ZkcVocabulary", "ZkcSubject"]
 
 [[lean_exe]]
 name = "zkc-knowledge"
