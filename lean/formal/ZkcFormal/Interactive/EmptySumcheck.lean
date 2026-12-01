@@ -26,7 +26,7 @@ variable (evaluate : Member hs.fns (SingletonTable.header t eval))
 local macro "varAt " n:term:max : term => `(⟨$n, rfl⟩)
 
 def body (k : Key) (shape : Shape V) : Prot V hs (header t k shape) (.cons 0 (.cons 1 .nil)) :=
-  .op ⟨0⟩ (.compute [0,1] (.owned (.makeSeq t 0)) [] rfl (by simp)) .nil (.cons 2 .nil) <|
+  .op ⟨0⟩ (.compute [0,1] (.owned (.makeSeq t 0)) [] rfl (by simp) (by decide)) .nil (.cons 2 .nil) <|
   .op ⟨1⟩ (.apply callee [0,1] (by decide) rfl
         [⟨.seq t (some 1),[0,1]⟩,⟨.seq t (some 0),[0,1]⟩,⟨t,[0,1]⟩] (by
           change (_ = _ ∧ ∀ r, r ∈ [0] → r ∈ [0,1]) ∧
@@ -34,11 +34,11 @@ def body (k : Key) (shape : Shape V) : Prot V hs (header t k shape) (.cons 0 (.c
           simp)) (.cons (varAt 0) (.cons (varAt 2) (.cons (varAt 1) .nil))) (.cons 3 (.cons 4 (.cons 5 .nil))) <|
   .op ⟨2⟩ (.compute [1] (.call evaluate) [⟨.seq t (some 1),[0,1]⟩,⟨.seq t (some 0),[0,1]⟩]
         rfl (by intro a ha; simp only [List.mem_cons,List.not_mem_nil,or_false] at ha
-                rcases ha with rfl | rfl <;> simp))
+                rcases ha with rfl | rfl <;> simp) (by decide))
     (.cons (varAt 0) (.cons (varAt 3) .nil)) (.cons 6 .nil) <|
   .op ⟨3⟩ (.compute [1] (.row equal (comparison t) typed) [⟨t,[0,1]⟩,⟨t,[1]⟩] rfl
       (by intro a ha; simp only [List.mem_cons,List.not_mem_nil,or_false] at ha
-          rcases ha with rfl | rfl <;> simp))
+          rcases ha with rfl | rfl <;> simp) (by decide))
     (.cons (varAt 4) (.cons (varAt 6) .nil)) (.cons 7 .nil) <|
   .guard ⟨4⟩ [1] (varAt 7) (by simp) .reject (.ret .nil)
 

@@ -26,7 +26,7 @@ def assembleOp (t : V.Ty) (n : Nat) : ProtocolOp V hs (List.replicate n (shared 
   .compute [0,1] (.owned (.makeSeq t n)) _ (operandTypes n) (by
     intro a h
     obtain ⟨_,rfl⟩ := List.mem_replicate.mp h
-    exact fun _ h => h)
+    exact fun _ h => h) (by decide)
 
 private theorem computeCons (M : Model V) {a : LTy V} {as : List (LTy V)} {ts : List V.Ty}
     (types : as.map (·.ty) = ts) (v : LVal M a) (vs : HList (LVal M) as) :
@@ -52,7 +52,7 @@ def exitTail (t : V.Ty) (n : Nat) (key : Nat → Key) :
   .op (key 0) (.compute [0,1] (.owned (.seqConcat t (some 0) (some n)))
     [point t 0,point t n] rfl (by intro a h; rcases List.mem_cons.mp h with rfl | h
                                   · exact fun _ h => h
-                                  · obtain rfl := List.mem_singleton.mp h; exact fun _ h => h))
+                                  · obtain rfl := List.mem_singleton.mp h; exact fun _ h => h) (by decide))
     (.cons (vAt 0) (.cons (vAt 1) .nil)) (.cons 4 .nil) <|
   .op (key 1) (.narrow [0,1] (fun _ h => h)) (.cons (vAt 4) .nil) (.cons 5 .nil) <|
   .op (key 2) (.narrow [0,1] (fun _ h => h)) (.cons (vAt 2) .nil) (.cons 6 .nil) <|
