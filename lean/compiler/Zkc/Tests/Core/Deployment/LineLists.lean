@@ -16,7 +16,8 @@ scheme's telling line, in each world. A scheme with the grind above its lines do
 its end: the grind's message and its coin are at a slot of the line, where no table of the
 scheme has an entry, so the transport stops `undefined` at the message, and where the scheme
 derives its samples the sampler stops `undefined` at the coin before it; neither is taken for
-the program's event at that site, which a table by site did. The transport hears a value told
+the program's event at that site, which a table by site did (the sample is also asked
+directly at a line's coin, since the run does not tell which of the two stopped). The transport hears a value told
 under any key of the list, and not one told under a key that the list does not name. A record
 with a role's kind changed does not pass the check that makes a `Lines`. The keys of the lines
 are apart by the theorem.
@@ -278,18 +279,38 @@ def grindAsked : List (Option Key × Occurrence) :=
 the Schnorr scheme draws its own nonce and the grind's coin, the one under the line's frame,
 and stops `undefined` where the grind's message meets the transport: under a layout read as it
 comes, with the challenge carried, and under a layout that recovers a message. No proof is
-returned. -/
+returned. With the transport's tables read by site the last two return a proof, the layout
+having a member for the challenge's site; the first has none there and stops alike, so it
+holds only that the member is not found by the type. -/
 theorem grind_message_has_no_entry :
     grindEnds schnorrDecl nonceWorld = some (grindAsked, some .undefined, none) ∧
     grindEnds schnorrCarriedDecl nonceWorld = some (grindAsked, some .undefined, none) ∧
     grindEnds schnorrCompactDecl nonceWorld = some (grindAsked, some .undefined, none) :=
   ⟨by decide +kernel, by decide +kernel, by decide +kernel⟩
 
-/-- Where the scheme derives its samples the prover asks the world for nothing and stops
-`undefined` at the grind's coin, which the sampler has no entry for. -/
-theorem grind_coin_has_no_entry :
-    grindEnds schnorrSamplesDecl noCoins = some ([], some .undefined, none) := by
-  decide +kernel
+/-- Whether the sample of a scheme that derives its samples is defined at an occurrence: `none`
+where it is, its stop where it is not. -/
+def sampleAt (declaration : Declaration) (at_ : Occurrence) : Option (Option Stop) :=
+  (linesOf declaration).bind fun L =>
+    match L.derived, schnorrInputs L.entry.ins 7 13 with
+    | some d, some ins =>
+        some (match d.sample deployModel L (hideAll deployModel L.prover ins) at_ dScalar with
+          | .ok _ => none
+          | .error why => some why)
+    | _, _ => none
+
+/-- **A coin that a line asks has no sample.** The sample of the scheme that derives its samples
+is defined at the prover's own coin, and stops `undefined` at a coin under a line's frame: at
+the site of that same coin, where a table by site would give the declared definition, and at
+the site where the tests' grind asks. With the grind above its lines the prover then asks the
+world for nothing and stops `undefined`; the run alone does not tell the sampler's stop from
+the transport's, which the first three conjuncts do. -/
+theorem line_coin_has_no_sample :
+    sampleAt schnorrSamplesDecl ⟨[], ⟨10⟩⟩ = some none ∧
+    sampleAt schnorrSamplesDecl ⟨[.line grindKey], ⟨10⟩⟩ = some (some .undefined) ∧
+    sampleAt schnorrSamplesDecl ⟨[.line grindKey], ⟨13⟩⟩ = some (some .undefined) ∧
+    grindEnds schnorrSamplesDecl noCoins = some ([], some .undefined, none) :=
+  ⟨by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel⟩
 
 /-- A key of another line, for a second teller. -/
 def otherTeller : Key := LineTag.key (.grind 1) .prover
