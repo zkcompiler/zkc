@@ -168,7 +168,9 @@ Proved, with no axiom beyond `propext` and `Quot.sound` (the audit checks every 
   not a check. The resolution alone gives a scheme its lines.
   What a line adds is at a slot of no table (`Occurrence.slot_under_line_ne`). At a model
   a role of the scheme is its meaning under a list of lines, under the transport's channel,
-  and for the prover the retry of the declared attempt around them (`Lines.provesUnder`,
+  for the prover the retry of the declared attempt around them, and the marks of every attempt
+  that no retry takes resolved as the protocol as written does (`Program.plain`), so that a
+  role asks the world for no mark (`Lines.provesUnder`,
   `Lines.verifiesUnder` for any list; `Lines.proves`, `Lines.verifies` on the scheme's own, in
   a world that every use names: `Challenge`). A line is a record (`Line`): the protocol's
   state, start and channel, each role's side (`RoleLine`: state, start and channel), a view for each role, and as fields that each role's start is its
