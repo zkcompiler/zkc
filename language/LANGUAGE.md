@@ -2252,7 +2252,10 @@ names its roles: write `guard @V <c>`, or `guard @(<P>, <V>) …` if all check";
 **GU3. Reasons.** `reject`: the peer or the input broke a rule. `abort`: the role's own
 randomness was unlucky and another attempt may succeed. `exhausted`: the attempts, or the bound of a search, ran out.
 `refused`: a bound or a precondition was violated. The reason is the same for every role that performs
-the guard. The default is `reject`. A reason is a report: for every property a verifier that does
+the guard. In the region that an `attempt` starts, a guard with the reason `abort` is performed
+by the role of the attempt alone: another role that stopped there would stop while that role
+goes on to its next attempt. **Message:** "`abort` after `<k> @<P> <- attempt` is `<P>`'s:
+write `guard @<P> <c> else abort`". The default is `reject`. A reason is a report: for every property a verifier that does
 not return has not accepted, whatever the reason. A host that runs a role interactively sees one
 of three outcomes: returned, stopped with a reason, or blocked (the peer stopped). A role that
 waits for a message which no role sends, because its peer stopped, is blocked: it has neither

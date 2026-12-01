@@ -418,7 +418,7 @@ private theorem term_observe_followsEvents {hs : Headers V}
             (Term.observe M fns gTable rest path (env.extend results ys)) :=
         fun ys h => term_observe_followsEvents fns gTable hProt hCallee rest path (env.extend results ys) h
       cases o with
-      | compute R op operands types held =>
+      | compute R op operands types held acts =>
           simp only [shapeOf, ProtocolOp.shape] at hSL ⊢
           simp only [Term.observe, observeOp, protocolOp]
           exact followsEvents_bind M (es₁ := []) _ _

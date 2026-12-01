@@ -109,7 +109,7 @@ def protocolOp {hs : Headers V} (fnTable : FnTable M hs.fns) (gTable : GTable M 
     (key : Key) :
     {ins res : List (LTy V)} → ProtocolOp V hs ins res → List Frame → HList (LVal M) ins →
       Protocol M (HList (LVal M) res)
-  | _, _, .compute R o _ types _, _, vs =>
+  | _, _, .compute R o _ types _ _, _, vs =>
       (liftLocal (fun why => (R, why)) (localOp M fnTable o (computeArgs M types vs))).map
         (HList.located M R)
   | _, _, .flow (τ := τ) kind giver getters _ _, path, .cons v .nil =>
@@ -223,8 +223,8 @@ def observeOp (key : Key) {outs : List (LTy V)} {s : Shape V} :
     {ins res : List (LTy V)} → (o : ProtocolOp V hs ins res) → List Frame →
       HList (LVal M) ins → (HList (LVal M) res → Protocol M (HList (LVal M) outs × s.fields.Val M)) →
       Protocol M (HList (LVal M) outs × (ProtocolOp.shape key o s).fields.Val M)
-  | _, _, .compute R o operands types held, path, vs, k =>
-      (protocolOp M fnTable gTable key (.compute R o operands types held) path vs).bind k
+  | _, _, .compute R o operands types held acts, path, vs, k =>
+      (protocolOp M fnTable gTable key (.compute R o operands types held acts) path vs).bind k
   | _, _, .flow (τ := τ) kind giver getters _ _, path, .cons v .nil, k =>
       .call (.flow kind giver getters ⟨path, key⟩ τ v) fun _ =>
         (k (.cons v .nil)).map fun out => (out.1, (v, out.2))
@@ -325,7 +325,7 @@ theorem observeOp_fst (key : Key) {outs : List (LTy V)} {s : Shape V} :
       (k : HList (LVal M) res → Protocol M (HList (LVal M) outs × s.fields.Val M)),
       (observeOp M fnTable gTable key o path vs k).map Prod.fst =
         (protocolOp M fnTable gTable key o path vs).bind fun results => (k results).map Prod.fst
-  | _, _, .compute R o operands types held, path, vs, k => Process.map_bind k Prod.fst _
+  | _, _, .compute R o operands types held acts, path, vs, k => Process.map_bind k Prod.fst _
   | _, _, .flow kind giver getters _ _, path, .cons v .nil, k => by
       simp only [observeOp, protocolOp, Process.map, Process.bind, Process.map_map]
   | _, _, .given (.coin law) owner (first :: others) operands τ _ _ _, path, vs, k => by

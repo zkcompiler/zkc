@@ -422,7 +422,7 @@ private theorem term_observe_unique {hs : Headers V}
           OccUnder base ((Term.op key o args results rest).addresses blocks) occ :=
         occUnder_mono (fun x hx => List.mem_cons_of_mem _ hx)
       cases o with
-      | compute R op operands types held =>
+      | compute R op operands types held acts =>
           simp only [Term.observe, observeOp, protocolOp]
           have hLoc := liftLocal_occsIn_unique M (P := OccUnder base [(blocks, key)])
             (fun why => (R, why)) (localOp M fns op (computeArgs M types (env.all args)))

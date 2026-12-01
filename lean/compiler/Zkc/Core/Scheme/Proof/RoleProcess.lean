@@ -594,7 +594,7 @@ private theorem outside_validReply {hs : Headers V} {parts : List Role} {r : Rol
         outside_validReply outside fns roles rcallees rest w.2 path _
           (Env.extend_preserves valid results ys v)
       cases o with
-      | compute R op operands types held =>
+      | compute R op operands types held acts =>
           have no : r ∉ R := fun h => outside (w.1 r h)
           simp only [project, ProtocolOp.project, dite_eq_right no, Term.denote_op, Process.every_bind]
           exact hTail _ (nothings_valid M r _)

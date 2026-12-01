@@ -137,4 +137,47 @@ mutual
     | .cons arm rest => Shape.events through rename arm ++ Shapes.events through rename rest
 end
 
+mutual
+  /-- **Who may abort, and where an attempt may be.** Whether, in a shape, every guard of the
+  reason `abort` inside an attempt is performed by the owner of that attempt alone, of every
+  attempt around it, and no attempt is inside an attempt at its own site; through
+  applications, the callee's roles renamed as its events are. `around` is the sites and the
+  owners of the attempts around.
+
+  The reason `abort` is the report of the role whose attempt may be made again. Another role
+  that stops with it in that body stops while the owner goes on; and an attempt inside one at
+  the same site would be closed with it, since an attempt is closed by its site
+  (`Numbering.onRole`, `Program.retry`). -/
+  def Shape.attemptsOwned {V : Vocabulary} (rename : Role → Role) (through : List Key)
+      (around : List (Site × Holders)) : Shape V → Bool
+    | .nil => true
+    | .event _ _ _ rest => Shape.attemptsOwned rename through around rest
+    | .choice _ _ arms rest =>
+        Shapes.attemptsOwned rename through around arms &&
+          Shape.attemptsOwned rename through around rest
+    | .loop _ _ body rest =>
+        Shape.attemptsOwned rename through around body &&
+          Shape.attemptsOwned rename through around rest
+    | .apply key _ roles inner rest =>
+        Shape.attemptsOwned (fun j => rename (roles.getD j j)) (through ++ [key]) around inner &&
+          Shape.attemptsOwned rename through around rest
+    | .block _ _ body rest =>
+        Shape.attemptsOwned rename through around body &&
+          Shape.attemptsOwned rename through around rest
+    | .guard _ who why rest =>
+        (decide (why ≠ .abort) || around.all fun open_ => decide (who.map rename = open_.2)) &&
+          Shape.attemptsOwned rename through around rest
+    | .attempt key owner body rest =>
+        !(around.any fun open_ => decide (open_.1 = ⟨through, key⟩)) &&
+          Shape.attemptsOwned rename through ((⟨through, key⟩, owner.map rename) :: around)
+            body &&
+          Shape.attemptsOwned rename through around rest
+  def Shapes.attemptsOwned {V : Vocabulary} (rename : Role → Role) (through : List Key)
+      (around : List (Site × Holders)) : Shapes V → Bool
+    | .nil => true
+    | .cons arm rest =>
+        Shape.attemptsOwned rename through around arm &&
+          Shapes.attemptsOwned rename through around rest
+end
+
 end Zkc.Core

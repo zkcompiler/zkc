@@ -779,7 +779,7 @@ mutual
             · exact hHas.2
         have hRest := fun ys => project_notMarkAt r target fns roles hCallee rest path (env.extend results ys) hW.2 hCondRest
         cases o with
-        | compute R op _ types held =>
+        | compute R op _ types held acts =>
             dsimp only [ProtocolOp.project]
             split
             · rw [Term.denote_op, Process.Each.bind_iff]
@@ -1506,7 +1506,7 @@ mutual
         · intro hOut
           rw [project]
           cases o with
-          | compute R op _ types held =>
+          | compute R op _ types held acts =>
               dsimp only [ProtocolOp.project]
               split
               · rename_i hInR; exact absurd (hW.1 r hInR) hOut
@@ -1558,7 +1558,7 @@ mutual
         · intro hOnce hOwned hNotBef hAb hInC hOutC
           rw [project]
           cases o with
-          | compute R op _ types held =>
+          | compute R op _ types held acts =>
               simp only [shapeOf, ProtocolOp.shape] at hOnce hOwned hNotBef hAb hInC hOutC ⊢
               dsimp only [ProtocolOp.project]
               split

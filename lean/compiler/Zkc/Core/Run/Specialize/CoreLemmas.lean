@@ -501,7 +501,7 @@ private theorem not_mem_attemptSites_rest {hs : Headers V} (target : Site) (thro
     (hNot : target ∉ (ProtocolOp.shape key o sh).attemptSites through) :
     target ∉ sh.attemptSites through := by
   cases o with
-  | compute _ _ _ _ _ | narrow _ _ => exact hNot
+  | compute _ _ _ _ _ _ | narrow _ _ => exact hNot
   | flow _ _ _ _ _ | given _ _ _ _ _ _ _ _ => exact hNot
   | apply _ _ _ _ _ _ => exact fun h => hNot (List.mem_append_right _ h)
 
@@ -524,7 +524,7 @@ private theorem noSettleAt_project_op {hs : Headers V}
       ((ProtocolOp.project r key o operands results rest).denote
         (roleSem M r fnTable rTable) path env) := by
   cases o with
-  | compute R lo opTys types held =>
+  | compute R lo opTys types held acts =>
       dsimp only [ProtocolOp.project]
       by_cases hIn : r ∈ R
       · rw [dite_eq_left hIn, Term.denote_op]
@@ -944,7 +944,7 @@ private theorem noNestedAttempt_rest {hs : Headers V} (site : Site) (through : L
     (hWN : Shape.noNestedAttempt site through (ProtocolOp.shape key o sh) = true) :
     Shape.noNestedAttempt site through sh = true := by
   cases o with
-  | compute _ _ _ _ _ | narrow _ _ | flow _ _ _ _ _ | given _ _ _ _ _ _ _ _ => exact hWN
+  | compute _ _ _ _ _ _ | narrow _ _ | flow _ _ _ _ _ | given _ _ _ _ _ _ _ _ => exact hWN
   | apply _ _ _ _ _ _ =>
       dsimp only [ProtocolOp.shape, Shape.noNestedAttempt] at hWN
       exact (Bool.and_eq_true _ _ |>.mp hWN).2
@@ -959,7 +959,7 @@ private theorem roleTermWellNested_project_op {hs : Headers V} (defs : Defs V hs
     RoleTermWellNested M (Defs.fnTable M defs) (Defs.rTable M defs) r site through
       (ProtocolOp.project r key o operands results rest) := by
   cases o with
-  | compute R _ _ _ _ =>
+  | compute R _ _ _ _ _ =>
       dsimp only [ProtocolOp.project]
       by_cases hIn : r ∈ R
       · rw [dite_eq_left hIn]; exact ⟨trivial, hRest⟩

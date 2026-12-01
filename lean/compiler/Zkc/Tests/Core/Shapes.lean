@@ -73,7 +73,7 @@ def relayHeader : ProtocolHeader plain := ⟨⟨10⟩, 3, [nat [0]], [nat [0, 1,
 def relayProgram : Defs plain ⟨[], [relayHeader]⟩ :=
   .protocol relayHeader (Names.counting 0 _) relay
     ⟨by simp [Within, ProtocolOp.Within, relay, relayHeader], by decide,
-    by simp [Enclosed, relay], rfl, rfl, rfl, rfl, by unfold Term.BoundOnce; decide⟩ .nil
+    by simp [Enclosed, relay], rfl, rfl, rfl, rfl, rfl, by unfold Term.BoundOnce; decide⟩ .nil
 
 /-- The second role's program: it gets the value and gives it on. -/
 example : Term (roleDialect plain none 1) (Ctx.positional [nat [0]]) [nat [0, 1, 2]] :=
@@ -94,7 +94,7 @@ def choice : Term (protocolDialect plain none) (Ctx.positional [⟨either, [0]�
       exact hr)
     (.cons (.cons 1 .nil) (.ret (.cons (var 1) .nil)) <|
       .cons (.cons 2 .nil)
-        (.op ⟨2⟩ (.compute [0] (.literal .nat [0] rfl) [] rfl (fun _ ha => nomatch ha)) .nil
+        (.op ⟨2⟩ (.compute [0] (.literal .nat [0] rfl) [] rfl (fun _ ha => nomatch ha) (by decide)) .nil
           (.cons 3 .nil) <|
           .ret (.cons (var 3) .nil)) <|
       .nil)
@@ -119,7 +119,7 @@ def round : Term (protocolDialect plain none) (Ctx.positional [nat [0, 1]]) [nat
   .op ⟨2⟩ (.compute [0, 1] (.owned .natAdd) [nat [0, 1], nat [0, 1]] rfl
     (fun a ha r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at ha
-      rcases ha with rfl | rfl <;> exact hr)) (.cons (var 1) (.cons (var 0) .nil))
+      rcases ha with rfl | rfl <;> exact hr) (by decide)) (.cons (var 1) (.cons (var 0) .nil))
     (.cons 2 .nil) <|
   .ret (.cons (var 2) .nil)
 
@@ -152,11 +152,11 @@ def roundsHeader : ProtocolHeader plain :=
 def roundsProgram : Defs plain ⟨[], [roundsHeader, roundHeader]⟩ :=
   .protocol roundsHeader (Names.counting 0 _) rounds
     ⟨by simp [Within, ProtocolOp.Within, rounds, roundsHeader, roundHeader], by decide,
-    by simp [Enclosed, Within, ProtocolOp.Within, rounds, roundHeader], rfl, rfl, rfl, rfl,
+    by simp [Enclosed, Within, ProtocolOp.Within, rounds, roundHeader], rfl, rfl, rfl, rfl, rfl,
     by unfold Term.BoundOnce; decide⟩ <|
   .protocol roundHeader (Names.counting 0 _) round
     ⟨by simp [Within, ProtocolOp.Within, round, roundHeader], by decide, by simp [Enclosed, round],
-    rfl, rfl, rfl, rfl, by unfold Term.BoundOnce; decide⟩ .nil
+    rfl, rfl, rfl, rfl, rfl, by unfold Term.BoundOnce; decide⟩ .nil
 
 /-- The record of a run of the rounds: per iteration, the record of the round, which is the
 natural drawn. -/
@@ -182,7 +182,7 @@ def attempt : Term (protocolDialect plain none) (Ctx.positional []) [nat [0]] :=
      .op ⟨3⟩ (.compute [0] (.owned .natLess) [nat [0], nat [0]] rfl
       (fun a ha r hr => by
         simp only [List.mem_cons, List.not_mem_nil, or_false] at ha
-        rcases ha with rfl | rfl <;> exact hr)) (.cons (var 1) (.cons (var 0) .nil))
+        rcases ha with rfl | rfl <;> exact hr) (by decide)) (.cons (var 1) (.cons (var 0) .nil))
       (.cons 2 .nil) <|
      .guard ⟨4⟩ [0] (var 2) ⟨rfl, by decide, by decide⟩ .abort <|
      .ret (.cons (var 1) .nil))
@@ -199,7 +199,7 @@ def firstStep : Term (protocolDialect plain none) (Ctx.positional [nat [0]]) [�
   .op ⟨1⟩ (.compute [0] (.owned .natLess) [nat [0], nat [0]] rfl
     (fun a ha r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at ha
-      rcases ha with rfl | rfl <;> exact hr)) (.cons (var 0) (.cons (var 0) .nil))
+      rcases ha with rfl | rfl <;> exact hr) (by decide)) (.cons (var 0) (.cons (var 0) .nil))
     (.cons 1 .nil) <|
   .ret (.cons (var 1) .nil)
 

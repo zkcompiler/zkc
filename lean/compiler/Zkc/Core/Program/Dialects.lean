@@ -188,10 +188,11 @@ def Fits {V : Vocabulary} : List (LTy V) → List (LTy V) → Prop
   | _, _ => False
 
 inductive ProtocolOp (V : Vocabulary) (hs : Headers V) : List (LTy V) → List (LTy V) → Type where
-  /-- The roles `R` compute a local operation on values that each of them holds. -/
+  /-- The roles `R` compute a local operation on values that each of them holds. There is a
+  role: a computation can stop, and a stop is somebody's. -/
   | compute {ins outs} (R : Holders) (o : LocalOp V hs.fns ins outs) (operands : List (LTy V))
       (types : operands.map (·.ty) = ins)
-      (held : ∀ a, a ∈ operands → ∀ r, r ∈ R → r ∈ a.holders) :
+      (held : ∀ a, a ∈ operands → ∀ r, r ∈ R → r ∈ a.holders) (acts : R ≠ []) :
       ProtocolOp V hs operands (outs.map fun τ => ⟨τ, R⟩)
   /-- A holder gives the value: the result is the value, held by the getters as well. -/
   | flow {τ H} (kind : FlowKind) (giver : Role) (getters : List Role)
@@ -232,7 +233,7 @@ inductive ProtocolOp (V : Vocabulary) (hs : Headers V) : List (LTy V) → List (
 stop, and a role that stops must be there to stop. -/
 def ProtocolOp.Within {V : Vocabulary} {hs : Headers V} {ins outs : List (LTy V)}
     (parts : List Role) : ProtocolOp V hs ins outs → Prop
-  | .compute R _ _ _ _ => ∀ r, r ∈ R → r ∈ parts
+  | .compute R _ _ _ _ _ => ∀ r, r ∈ R → r ∈ parts
   | .flow _ giver getters _ _ => giver ∈ parts ∧ ∀ r, r ∈ getters → r ∈ parts
   | .given _ owner hearers _ _ _ _ _ => owner ∈ parts ∧ ∀ r, r ∈ hearers → r ∈ parts
   | .narrow _ _ => True
@@ -289,7 +290,7 @@ end
 /-- The part of the shape that one operation is. -/
 def ProtocolOp.shape {V : Vocabulary} {hs : Headers V} {ins outs : List (LTy V)} (key : Key) :
     ProtocolOp V hs ins outs → Shape V → Shape V
-  | .compute _ _ _ _ _, rest => rest
+  | .compute _ _ _ _ _ _, rest => rest
   | .flow (τ := τ) kind giver getters _ _, rest => .event key (.flow kind giver getters) τ rest
   | .given kind owner hearers _ τ _ _ _, rest => .event key (.given kind owner hearers) τ rest
   | .narrow _ _, rest => rest
@@ -372,7 +373,7 @@ def LocalOp.calls {V : Vocabulary} {fns : List (FnHeader V)} {ins res : List V.T
 /-- The definitions that an operation of a protocol calls or applies. -/
 def ProtocolOp.calls {V : Vocabulary} {hs : Headers V} {ins res : List (LTy V)} :
     ProtocolOp V hs ins res → List Key
-  | .compute _ o _ _ _ => o.calls
+  | .compute _ o _ _ _ _ => o.calls
   | .apply (hdr := hdr) _ _ _ _ _ _ => [hdr.key]
   | _ => []
 
