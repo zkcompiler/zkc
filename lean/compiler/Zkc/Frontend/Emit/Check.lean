@@ -1,10 +1,10 @@
 module
 
 public import Zkc.Frontend.Emit.Root
-public import Zkc.Frontend.Typed.Find
-public import Zkc.Core.Admission.Check
+import Zkc.Frontend.Emit.Definitions
+import Zkc.Frontend.Emit.Dependencies
 
-@[expose] public section
+public section
 set_option autoImplicit false
 namespace Zkc.Frontend.Emit
 open Static

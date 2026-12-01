@@ -1,9 +1,9 @@
 module
 
-public import Zkc.Vocabulary.Standard
 public import Zkc.Frontend.Semantics.Vocabulary
+public import Zkc.Vocabulary.Keys
 
-@[expose] public section
+public section
 
 /-!
 # Standard names in source
@@ -17,7 +17,7 @@ namespace Zkc.Frontend
 namespace StandardNames
 open Zkc.Vocabulary (Field CurveGroup)
 
-def fieldName : Field → String
+@[expose] def fieldName : Field → String
   | .koalaBear => "koala-bear"
   | .koalaBear4 => "koala-bear.ext4"
   | .bls12381Fr => "bls12-381.fr"
@@ -30,7 +30,7 @@ def groupName : CurveGroup → String
 def fields : List Field := [.koalaBear, .koalaBear4, .bls12381Fr]
 def groups : List CurveGroup := [.g1, .g2, .gt]
 
-def fieldType (f : Field) : ClosedType := .nominal (fieldName f) #[]
+@[expose] def fieldType (f : Field) : ClosedType := .nominal (fieldName f) #[]
 def groupType (g : CurveGroup) : ClosedType := .nominal (groupName g) #[]
 
 def fieldEntry (f : Field) : VocabularyType := Id.run do

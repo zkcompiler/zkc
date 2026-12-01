@@ -1,8 +1,11 @@
 module
 
-public import Zkc.Frontend.Static.ModuleReads
+public import Zkc.Frontend.Basic.CompileM
+import Zkc.Frontend.Static.ModuleReads
+import Zkc.Frontend.Syntax.Printer
+import Zkc.Frontend.Syntax.Spans
 
-@[expose] public section
+public section
 
 set_option autoImplicit false
 

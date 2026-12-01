@@ -1,10 +1,11 @@
 module
 
 public import Zkc.Frontend.Names.Module
-public import Zkc.Frontend.Semantics.Instances
-public import Zkc.Frontend.Driver.Bodies
+public import Zkc.Frontend.Basic.CompileM
+import Zkc.Frontend.Driver.Bodies
+import Zkc.Frontend.Semantics.Instances
 
-@[expose] public section
+public section
 
 set_option autoImplicit false
 

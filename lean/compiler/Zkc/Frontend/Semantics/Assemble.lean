@@ -1,13 +1,9 @@
 module
 
-public import Std.Data.HashSet
-public import Zkc.Frontend.Syntax.Error
-public import Zkc.Frontend.Syntax.Spans
-public import Zkc.Frontend.Semantics.Program
 public import Zkc.Frontend.Basic.Log
 public import Zkc.Frontend.Semantics.Vocabulary
 
-@[expose] public section
+public section
 
 set_option autoImplicit false
 

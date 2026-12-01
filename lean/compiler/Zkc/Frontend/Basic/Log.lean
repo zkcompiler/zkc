@@ -1,9 +1,8 @@
 module
 
-public import Std.Data.HashSet
 public import Zkc.Frontend.Basic.Diagnostic
 
-@[expose] public section
+public section
 
 set_option autoImplicit false
 

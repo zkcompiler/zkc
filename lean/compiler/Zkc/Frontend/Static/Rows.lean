@@ -1,8 +1,11 @@
 module
 
-public import Zkc.Frontend.Static.Types
+public import Zkc.Frontend.Basic.CompileM
+public import Zkc.Frontend.Semantics.Rows
+import Zkc.Frontend.Static.Basic
+import Zkc.Frontend.Static.Types
 
-@[expose] public section
+public section
 set_option autoImplicit false
 
 namespace Zkc.Frontend.Static

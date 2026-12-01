@@ -1,8 +1,9 @@
 module
 
 public import Zkc.Frontend.Driver.Session
+import Zkc.Frontend.Semantics.Instances
 
-@[expose] public section
+public section
 
 set_option autoImplicit false
 

@@ -1,11 +1,9 @@
 module
 
-public import Zkc.Frontend.Static.Infer
-public import Zkc.Frontend.Static.Types
-public import Zkc.Frontend.Typed.Tree
-public import Zkc.Frontend.Semantics.Rows
+public import Zkc.Frontend.Basic.CompileM
+import Zkc.Frontend.Static.Evaluate
 
-@[expose] public section
+public section
 
 set_option autoImplicit false
 

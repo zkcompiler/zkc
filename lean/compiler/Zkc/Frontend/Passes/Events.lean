@@ -1,9 +1,8 @@
 module
 
-public import Zkc.Frontend.Typed.Checked
-public import Zkc.Frontend.Static.Basic
+public import Zkc.Frontend.Basic.CompileM
 
-@[expose] public section
+public section
 
 set_option autoImplicit false
 

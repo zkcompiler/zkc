@@ -1,9 +1,8 @@
 module
 
 public import Zkc.Frontend.Typed.Basic
-public import Zkc.Frontend.Semantics.Instance
 
-@[expose] public section
+public section
 
 set_option autoImplicit false
 

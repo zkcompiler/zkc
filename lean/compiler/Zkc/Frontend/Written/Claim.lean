@@ -1,11 +1,10 @@
 module
 
-public import Zkc.Frontend.Written.Root
 public import Zkc.Frontend.Written.Charge
-public import Zkc.Frontend.Emit.Root
-public import Zkc.Core.Scheme.Roles
+import Zkc.Core.Scheme.Roles
+import Zkc.Frontend.Driver.Bodies
 
-@[expose] public section
+public section
 
 /-!
 The clause of a written soundness goal.
@@ -79,7 +78,7 @@ private def selectedClause (c : AdmittedRoot) (selected : Selection) : ExportM D
     refuse clause.span "GL3" "the deciding role of the clause is the verifier of the scheme"
   return clause
 
-@[no_expose] def goalClause (c : AdmittedRoot) (goal : String) : ExportM DecidingClause := do
+def goalClause (c : AdmittedRoot) (goal : String) : ExportM DecidingClause := do
   let (selected, _) ← c.goalSource.selectNamed goal .soundness
   selectedClause c selected
 
@@ -305,7 +304,7 @@ def ClaimedGoal.bound (goal : ClaimedGoal) : Rat :=
   | .total table => table.ratio
   | .ceiling value _ => value
 
-@[no_expose] def claimedGoal (c : AdmittedRoot) (state : Compile.State) (goal : String) :
+def claimedGoal (c : AdmittedRoot) (state : Compile.State) (goal : String) :
     ExportM (ClaimedGoal × SchemeEntry × Compile.State) := do
   let (id, _) ← selectDeclaration c.goalSource.state .goal goal "WK-GOAL"
   let (selected, _) ← c.goalSource.selectId id .soundness
@@ -363,13 +362,13 @@ private def collectClaims (c : AdmittedRoot) (goals : List (String × ExportM De
              goals := claimed, state, emission, emitted, evidence }
 
 /-- Read an explicitly shared package with the labels used by its proof text. -/
-@[no_expose] def goalClaims (c : AdmittedRoot) (goals : List String) : ExportM GoalClaims :=
+def goalClaims (c : AdmittedRoot) (goals : List String) : ExportM GoalClaims :=
   let index := declarationIndex c.state .goal
   collectClaims c (goals.map fun goal => (goal, Prod.fst <$> index.select goal "WK-GOAL"))
 
 /-- A separately issued goal is read by its resolved declaration ID. Its declarations use the local
 source name inside the goal's own Lean namespace where it is a safe declaration prefix. -/
-@[no_expose] def singleGoalClaims (c : AdmittedRoot) (id : DeclarationId) : ExportM GoalClaims :=
+def singleGoalClaims (c : AdmittedRoot) (id : DeclarationId) : ExportM GoalClaims :=
   let name := c.state.program.nameOf id
   collectClaims c [(name, .ok id)]
 

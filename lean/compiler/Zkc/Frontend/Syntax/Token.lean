@@ -1,8 +1,8 @@
 module
 
-public import Std.Data.HashMap
+public import Std.Data.HashMap.Basic
 
-@[expose] public section
+public section
 
 set_option autoImplicit false
 

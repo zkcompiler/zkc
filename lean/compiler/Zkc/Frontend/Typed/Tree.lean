@@ -3,7 +3,7 @@ module
 public import Zkc.Frontend.Typed.Basic
 public import Zkc.Frontend.Static.Environment
 
-@[expose] public section
+public section
 
 set_option autoImplicit false
 

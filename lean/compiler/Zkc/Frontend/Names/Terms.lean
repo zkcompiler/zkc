@@ -3,7 +3,7 @@ module
 public import Zkc.Frontend.Names.Lookup
 public import Zkc.Frontend.Names.Forms
 
-@[expose] public section
+public section
 
 set_option autoImplicit false
 

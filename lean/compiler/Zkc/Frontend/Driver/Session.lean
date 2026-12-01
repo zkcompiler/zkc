@@ -1,8 +1,11 @@
 module
 
 public import Zkc.Frontend.Driver.Phase
+public import Zkc.Frontend.Semantics.VocabularyTable
+import Zkc.Frontend.Semantics.Typing
+import Zkc.Frontend.Static.Basic
 
-@[expose] public section
+public section
 
 set_option autoImplicit false
 

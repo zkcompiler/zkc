@@ -1,8 +1,9 @@
 module
 
-public import Zkc.Frontend.Elab.Statements
+public import Zkc.Frontend.Elab.Basic
+import Zkc.Frontend.Elab.Statements
 
-@[expose] public section
+public section
 
 set_option autoImplicit false
 

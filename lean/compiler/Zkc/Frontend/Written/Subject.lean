@@ -1,7 +1,7 @@
 module
 
 public import Zkc.Frontend.Written.Claim
-public import Zkc.Frontend.Written.Package
+import Zkc.Subject.Print
 
 public section
 set_option autoImplicit false

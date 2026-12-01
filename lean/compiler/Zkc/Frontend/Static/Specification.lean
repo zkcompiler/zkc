@@ -1,8 +1,9 @@
 module
 
-public import Zkc.Frontend.Static.Evaluate
+public import Zkc.Frontend.Basic.CompileM
+import Zkc.Frontend.Static.Evaluate
 
-@[expose] public section
+public section
 namespace Zkc.Frontend.Static
 
 /-- Pair each proof argument exactly once. Shared parameters are identified by declaration

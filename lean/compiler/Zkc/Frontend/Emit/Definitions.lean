@@ -1,9 +1,9 @@
 module
 
-public import Zkc.Frontend.Emit.NamedProtocol
-public import Zkc.Frontend.Emit.Dependencies
+public import Zkc.Frontend.Emit.Named
+import Zkc.Frontend.Emit.Bindings
 
-@[expose] public section
+public section
 set_option autoImplicit false
 namespace Zkc.Frontend.Emit
 

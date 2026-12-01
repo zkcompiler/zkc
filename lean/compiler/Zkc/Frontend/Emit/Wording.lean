@@ -1,9 +1,9 @@
 module
 
 public import Zkc.Frontend.Emit.Check
-public import Zkc.Frontend.Static.Infer
+public import Zkc.Frontend.Typed.Find
 
-@[expose] public section
+public section
 
 set_option autoImplicit false
 

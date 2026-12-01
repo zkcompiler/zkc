@@ -2,8 +2,9 @@ module
 
 public import Zkc.Frontend.Names.Forms
 public import Zkc.Frontend.Lowered.Declaration
+public import Zkc.Frontend.Semantics.Resolution
 
-@[expose] public section
+public section
 
 set_option autoImplicit false
 

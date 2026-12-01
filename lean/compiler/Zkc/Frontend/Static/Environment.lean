@@ -1,10 +1,10 @@
 module
 
-public import Std.Data.HashSet
 public import Zkc.Frontend.Lowered.Tree
 public import Zkc.Frontend.Semantics.Static
+public import Std.Data.HashSet.Basic
 
-@[expose] public section
+public section
 namespace Zkc.Frontend.Static
 
 /-- A static environment: the values of the parameters in scope, `Self` in an interface, and

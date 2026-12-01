@@ -1,13 +1,12 @@
 module
 
-public import Std.Data.HashSet
 public import Zkc.Frontend.Environment.SignatureTable
 public import Zkc.Frontend.Typed.Signature
 public import Zkc.Frontend.Typed.Checked
-public import Zkc.Frontend.Typed.Summary
 public import Zkc.Frontend.Emit.Reports
+import Zkc.Frontend.Emit.Bindings
 
-@[expose] public section
+public section
 
 set_option autoImplicit false
 
@@ -167,7 +166,7 @@ mutual
 end
 
 /-- The stable identity of a law whose instance belongs to this store. -/
-@[no_expose] def obligationIdentity? (store : ResultStore) (law : InstanceId) : Option (Array InstanceKey) :=
+def obligationIdentity? (store : ResultStore) (law : InstanceId) : Option (Array InstanceKey) :=
   ((lawInstance store law).run {}).map (·.2.keys)
 
 /-- Publish the first typing of a law at an implementing instance. -/

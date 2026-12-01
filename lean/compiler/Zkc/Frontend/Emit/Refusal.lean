@@ -1,6 +1,7 @@
 module
 
-public import Zkc.Frontend.Written.Package
+public import Zkc.Frontend.Emit.Reports
+import Zkc.Frontend.Written.Package
 
 public section
 set_option autoImplicit false

@@ -2,7 +2,7 @@ module
 
 public import Zkc.Frontend.Written.Statement
 
-@[expose] public section
+public section
 namespace Zkc.Frontend.Written
 
 /-- A single goal's admitted package and what the issuer publishes for it: the data module, the
@@ -78,7 +78,7 @@ private def issueSelectedGoals (source : GoalSource)
 
 /-- Issue an independent written soundness challenge for each selected source declaration.
 A shared source-phase failure is reported for every request. -/
-@[no_expose] def issueSoundnessGoals (assembly : Assembly) (selectors : List String) :
+def issueSoundnessGoals (assembly : Assembly) (selectors : List String) :
     Array GoalResult :=
   match resolveGoals assembly with
   | .ok source => issueSelectedGoals source selectors

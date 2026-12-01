@@ -1,13 +1,20 @@
 module
 
-public import Zkc.Frontend.Elab.Protocol
-public import Zkc.Frontend.Elab.Clauses
-public import Zkc.Frontend.Elab.Linear
-public import Zkc.Frontend.Passes.Placement
-public import Zkc.Frontend.Passes.Events
-public import Zkc.Frontend.Emit.Function
+public import Zkc.Frontend.Emit.Check
+import Zkc.Frontend.Elab.Clauses
+import Zkc.Frontend.Elab.Events
+import Zkc.Frontend.Elab.Function
+import Zkc.Frontend.Elab.Linear
+import Zkc.Frontend.Elab.Protocol
+import Zkc.Frontend.Emit.Dependencies
+import Zkc.Frontend.Emit.Function
+import Zkc.Frontend.Emit.Wording
+import Zkc.Frontend.Passes.Events
+import Zkc.Frontend.Passes.Placement
+import Zkc.Frontend.Static.Evaluate
+import Zkc.Frontend.Typed.Number
 
-@[expose] public section
+public section
 
 set_option autoImplicit false
 

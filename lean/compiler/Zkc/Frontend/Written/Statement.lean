@@ -1,11 +1,10 @@
 module
 
 public import Zkc.Frontend.Written.Subject
-public import Zkc.Frontend.Written.Charge
-public import Zkc.Subject.Coverage
-public import Zkc.Frontend.Written.Package
+import Zkc.Frontend.Written.Package
+import Zkc.Subject.Coverage
 
-@[expose] public section
+public section
 
 /-!
 What the issuer writes for written soundness goals, as the text of modules.

@@ -2,8 +2,12 @@ module
 
 public import Zkc.Frontend.Written.Selection
 public import Zkc.Frontend.Driver.SourcePhases
+public import Zkc.Frontend.Emit.Root
+import Zkc.Frontend.Driver.Bodies
+import Zkc.Frontend.Driver.ModuleUses
+import Zkc.Frontend.Static.ModuleReads
 
-@[expose] public section
+public section
 namespace Zkc.Frontend.Written
 
 /-- Settle previously recorded reads. A batch of directives can span several files, so the
@@ -84,12 +88,12 @@ private def admitFromReads (source : GoalSource) (reads : Array Compile.ModuleRe
     return { id, state := s, emission, emitted, evidence, goalRefusals := source.refusals }
 
 /-- A scheme selects its own source dependencies even if a sibling closes to the same protocol. -/
-@[no_expose] def GoalSource.admitScheme (source : GoalSource) (scheme : SchemeEntry) : ExportM AdmittedRoot :=
+def GoalSource.admitScheme (source : GoalSource) (scheme : SchemeEntry) : ExportM AdmittedRoot :=
   admitFromReads source (source.state.schemeReads.getD scheme.declaration #[]) scheme.protocol scheme.span
 
 /-- A caller selecting an instance number consumes all recorded selections of that root.
 Named goals have their own scheme selection and settle only its reads. -/
-@[no_expose] def admitInstance (state : Compile.State) (id : InstanceId) (place : Syntax.Span) :
+def admitInstance (state : Compile.State) (id : InstanceId) (place : Syntax.Span) :
     ExportM AdmittedRoot :=
   admitFromReads {state} (state.rootSelectionReads.getD id #[]) id place
 

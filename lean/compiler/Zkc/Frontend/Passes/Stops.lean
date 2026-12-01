@@ -3,7 +3,7 @@ module
 public import Zkc.Frontend.Typed.Tree
 public import Zkc.Frontend.Semantics.Rows
 
-@[expose] public section
+public section
 
 set_option autoImplicit false
 

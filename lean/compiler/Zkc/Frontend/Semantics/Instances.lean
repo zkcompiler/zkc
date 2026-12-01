@@ -1,8 +1,9 @@
 module
 
-public import Zkc.Frontend.Semantics.Instantiate.Roots
+public import Zkc.Frontend.Basic.CompileM
+import Zkc.Frontend.Semantics.Instantiate.Roots
 
-@[expose] public section
+public section
 
 set_option autoImplicit false
 

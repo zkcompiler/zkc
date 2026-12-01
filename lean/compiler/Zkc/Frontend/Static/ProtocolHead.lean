@@ -1,6 +1,6 @@
 module
 
-public import Zkc.Frontend.Static.Types
+public import Zkc.Frontend.Static.Basic
 
 public section
 namespace Zkc.Frontend.Static.ProtocolHead

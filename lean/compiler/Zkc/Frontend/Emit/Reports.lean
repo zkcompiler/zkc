@@ -1,10 +1,10 @@
 module
 
 public import Zkc.Core.Admission.Admit
-public import Zkc.Frontend.Emit.Bindings
 public import Zkc.Frontend.Basic.Log
+public import Zkc.Vocabulary.Project
 
-@[expose] public section
+public section
 
 set_option autoImplicit false
 
@@ -46,13 +46,13 @@ structure CheckedPackage extends SourcePackage where
   admitted : Core.Admitted bindings.vocabulary
   accepted : Core.admit named association = .ok admitted
 
-def SourcePackage.checkEvidence (p : SourcePackage) :
+@[expose] def SourcePackage.checkEvidence (p : SourcePackage) :
     Except (List (Core.AdmissionRefusal p.bindings.vocabulary)) p.Admission :=
   match h : Core.admit p.named p.association with
   | .ok admitted => .ok ⟨admitted, h⟩
   | .error errors => .error errors
 
-def SourcePackage.check (p : SourcePackage) :
+@[expose] def SourcePackage.check (p : SourcePackage) :
     Except (List (Core.AdmissionRefusal p.bindings.vocabulary)) CheckedPackage :=
   p.checkEvidence.map fun evidence => ⟨p, evidence.admitted, evidence.accepted⟩
 
@@ -181,7 +181,7 @@ end Zkc.Frontend
 
 end
 
-@[expose] public section
+public section
 
 namespace Zkc.Frontend
 

@@ -2,7 +2,7 @@ module
 
 public import Zkc.Frontend.Static.Basic
 
-@[expose] public section
+public section
 namespace Zkc.Frontend.Static
 
 open Syntax

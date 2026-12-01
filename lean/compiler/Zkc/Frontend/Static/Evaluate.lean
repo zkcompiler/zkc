@@ -3,8 +3,11 @@ module
 public import Zkc.Frontend.Static.ModuleBindings
 public import Zkc.Frontend.Static.ProtocolView
 public import Zkc.Frontend.Static.ProtocolHead
+public import Zkc.Frontend.Names.Basic
+public import Zkc.Frontend.Names.Written
+public import Zkc.Frontend.Static.ModuleReads
 
-@[expose] public section
+public section
 
 set_option autoImplicit false
 

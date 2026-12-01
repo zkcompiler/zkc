@@ -1,10 +1,12 @@
 module
 
-public import Zkc.Core.Program.NamedProgram
-public import Zkc.Frontend.Emit.Bindings
-public import Zkc.Frontend.Static.Types
+public import Zkc.Frontend.Basic.CompileM
+import Zkc.Frontend.Emit.Bindings
+import Zkc.Frontend.Semantics.StandardTypes
+import Zkc.Frontend.Static.Basic
+import Zkc.Frontend.Static.Types
 
-@[expose] public section
+public section
 set_option autoImplicit false
 
 namespace Zkc.Frontend.Typing

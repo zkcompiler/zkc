@@ -1,10 +1,9 @@
 module
 
 public import Zkc.Frontend.Syntax.Tree
-public import Zkc.Frontend.Syntax.Spans
-public import Zkc.Frontend.Syntax.Lexer
+public import Zkc.Frontend.Syntax.Error
 
-@[expose] public section
+public section
 
 set_option autoImplicit false
 

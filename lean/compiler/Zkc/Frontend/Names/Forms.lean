@@ -1,8 +1,10 @@
 module
 
-public import Zkc.Frontend.Names.Basic
+public import Std.Data.HashSet.Basic
+public import Zkc.Frontend.Lowered.Tree
+public import Zkc.Frontend.Syntax.Spans
 
-@[expose] public section
+public section
 
 set_option autoImplicit false
 

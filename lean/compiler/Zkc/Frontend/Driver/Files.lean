@@ -1,9 +1,9 @@
 module
 
 public import Zkc.Frontend.Semantics.Assemble
-public import Zkc.Frontend.Syntax.Parser
+import Zkc.Frontend.Syntax.Parser
 
-@[expose] public section
+public section
 set_option autoImplicit false
 
 /-!

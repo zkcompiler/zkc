@@ -1,10 +1,12 @@
 module
 
 public import Zkc.Subject.Charges
-public import Zkc.Frontend.Written.Selection
 public import Zkc.Frontend.Written.Root
+import Zkc.Frontend.Static.Evaluate
+import Zkc.Frontend.Static.Rational
+import Zkc.Frontend.Static.Specification
 
-@[expose] public section
+public section
 namespace Zkc.Frontend.Written
 open Zkc.Subject
 
@@ -13,7 +15,7 @@ structure DeclaredDraw where
   ceiling : Rat
 
 /-- The rational total at the root: the bound of a goal that writes no ceiling (GL4). -/
-def _root_.Zkc.Subject.CapTable.ratio (table : CapTable) : Rat := table.totalAt Rat table.root
+@[expose] def _root_.Zkc.Subject.CapTable.ratio (table : CapTable) : Rat := table.totalAt Rat table.root
 
 /-- The amount of a charge of a definition at its proof arguments. It is not negative. -/
 def chargeAmount (s : Compile.State) (owner : Core.Key) (amount : Lowered.Expr)

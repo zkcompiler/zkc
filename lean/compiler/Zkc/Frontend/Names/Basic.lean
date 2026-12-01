@@ -1,12 +1,9 @@
 module
 
-public import Std.Data.HashSet
-public import Zkc.Frontend.Syntax.Spans
-public import Zkc.Frontend.Semantics.Assemble
-public import Zkc.Frontend.Semantics.Resolution
-public import Zkc.Frontend.Lowered.Declaration
+public import Zkc.Frontend.Basic.Diagnostic
+public import Zkc.Frontend.Lowered.Tree
 
-@[expose] public section
+public section
 
 set_option autoImplicit false
 

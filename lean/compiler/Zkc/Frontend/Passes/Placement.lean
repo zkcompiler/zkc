@@ -1,10 +1,9 @@
 module
 
 public import Zkc.Frontend.Passes.Stops
-public import Zkc.Frontend.Typed.Checked
 public import Zkc.Frontend.Static.Basic
 
-@[expose] public section
+public section
 
 set_option autoImplicit false
 

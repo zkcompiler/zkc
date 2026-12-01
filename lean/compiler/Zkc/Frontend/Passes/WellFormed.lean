@@ -1,9 +1,8 @@
 module
 
-public import Zkc.Frontend.Typed.Tree
 public import Zkc.Frontend.Static.Types
 
-@[expose] public section
+public section
 
 set_option autoImplicit false
 

@@ -1,9 +1,9 @@
 module
 
 public import Zkc.Frontend.Emit.Root
-public import Zkc.Frontend.Typed.Find
+import Zkc.Frontend.Typed.Find
 
-@[expose] public section
+public section
 namespace Zkc.Frontend.Emit
 
 /-- A lexical operand, including the range used when a natural is supplied at a finite index type. -/

@@ -1,13 +1,16 @@
 module
 
-public import Zkc.Frontend.Elab.Function
-public import Zkc.Frontend.Emit.Wording
-public import Zkc.Frontend.Typed.Printer
-public import Zkc.Frontend.Typed.Number
-public import Zkc.Frontend.Semantics.Instantiate.Roots
-public import Zkc.Frontend.Elab.Linear
+public import Zkc.Frontend.Basic.CompileM
+import Zkc.Frontend.Elab.Function
+import Zkc.Frontend.Elab.Linear
+import Zkc.Frontend.Elab.Terms
+import Zkc.Frontend.Emit.Dependencies
+import Zkc.Frontend.Emit.Wording
+import Zkc.Frontend.Semantics.Instantiate.Roots
+import Zkc.Frontend.Typed.Number
+import Zkc.Frontend.Typed.Printer
 
-@[expose] public section
+public section
 
 set_option autoImplicit false
 
