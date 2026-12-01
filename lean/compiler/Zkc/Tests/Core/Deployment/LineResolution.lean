@@ -558,10 +558,11 @@ operand, which a law with one fails, and no vocabulary of the tests has one. -/
 def checksWithoutARow : List Resolution.Check := [.law, .lawType, .lawOperands]
 
 /-- **Every check of the resolution has a row or is named among those that have none**, and no
-check is both. -/
+check is both: of the 35 checks, the 67 rows are of 32. -/
 theorem every_check_has_a_row_or_a_reason :
     Resolution.Check.all.all (fun check =>
-      refusalRows.any (·.check == check) != checksWithoutARow.contains check) = true := by
+      refusalRows.any (·.check == check) != checksWithoutARow.contains check) = true ∧
+    Resolution.Check.all.length = 35 ∧ refusalRows.length = 67 := by
   decide +kernel
 
 /-- **The rule under which each check is reported**, for the checks of one kind each: a member

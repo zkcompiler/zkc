@@ -13,7 +13,11 @@ the fields of an interactive scheme, the scope of the retry and of the guards wi
 `abort`, the sites that a layout carries or recovers, and the events of an authored scheme.
 `resolveSessionBytes` gives the bytes that a derived scheme's transcript starts on: a tag, then
 the scheme's identity. They are read by the deployment's layers and by the resolution of a
-scheme into its lines.
+scheme into its lines; the check of an authored scheme's events is read by the layers alone,
+since the resolution has one check of who takes part in an event for both constructions.
+
+Beside them: the two roles of a scheme are not one role (`proverAndVerifier_apart`), and
+whether no function of a program has a guard of the reason `abort` (`Defs.fnsNoAbort`).
 -/
 
 namespace Zkc.Core

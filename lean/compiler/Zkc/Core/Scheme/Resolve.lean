@@ -71,8 +71,10 @@ inductive Resolution.Check where
   | interactiveScope
   /-- An authored scheme declares no sampler. -/
   | authoredSampler
-  /-- Exactly two roles are online, and the events say who proves, the one that the
-  declaration writes where it writes one. -/
+  /-- Exactly two roles are online, and who proves is determined: by the events (the one
+  online role that gives to the other, or the one that owns no coin that the other hears), or
+  by the declaration where no event tells; and it is the one that the declaration writes,
+  where it writes one. -/
   | roles
   /-- A message is the prover's to the verifier, or of another role and to neither. -/
   | message
@@ -85,14 +87,14 @@ inductive Resolution.Check where
   | layout
   /-- The layout has a unit, which is not linear. -/
   | layoutUnit
-  /-- The layout writes and reads the type of each value that the proof holds. -/
+  /-- The layout has a write and a read for the type of each value that the proof holds. -/
   | written
-  /-- The layout compares the type of each coin that it carries. -/
+  /-- The layout has an equality for the type of each coin that it carries. -/
   | compared
   /-- No type that a recovery reads is linear. -/
   | recoveryInputs
-  /-- The definition that recovers a message is a function from the statement's types and
-  the types of what the proof holds to the message's type, which stops in no way. -/
+  /-- The definition that recovers a message is a function with no requirement, from the
+  statement's types and the types of what the proof holds to the message's type. -/
   | recovery
   /-- The tag of a session is not empty. -/
   | sessionTag
