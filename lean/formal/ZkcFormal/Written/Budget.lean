@@ -2,8 +2,8 @@ module
 
 public import Zkc.Subject.Charges
 public import Zkc.Subject.Bound
-public import Mathlib.Algebra.Order.Ring.NNRat
 public import Mathlib.Algebra.Field.Rat
+import Mathlib.Tactic.SetLike
 
 @[expose] public section
 set_option autoImplicit false

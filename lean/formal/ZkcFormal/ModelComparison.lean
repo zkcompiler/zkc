@@ -1,7 +1,6 @@
 module
 
 public import ZkcFormal.WorldObservation
-public import Zkc.Core.Meaning.Program
 
 @[expose] public section
 set_option autoImplicit false

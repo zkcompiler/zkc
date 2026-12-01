@@ -50,6 +50,7 @@ Run every command from the root of the repository.
 | `just audit-libs` | `lake exe zkc-audit --libs-only` in `lean/compiler`: compiler module coverage, library-only kernel replay of the core, vocabulary and subject library, and all 16 negative controls |
 | `just audit` | build `ZkcCoreTests`, `ZkcVocabularyTests` and `zkc-audit`, then run `lake exe zkc-audit`: compiler module coverage and the full audit of the core, vocabulary, subject library, and core and vocabulary tests |
 | `just check` | the checks that need no build: `bash .github/scripts/public-tree-guard.sh`, `python3 scripts/check_docs.py --all`, `python3 lean/compiler/scripts/generate_unicode_tables.py --check`, and `python3 scripts/check_lean_hygiene.py` |
+| `just shake-check` | check that compiler (`Zkc.Core`, `Zkc.Vocabulary`, `Zkc.Subject`, `Zkc.Frontend`) and formal (`ZkcFormal`) library imports stay minimal under `lake shake` (requires built `.olean`s) |
 
 Every recipe builds its Lean libraries with Lake's `--iofail`, under which a module that logs anything fails
 the build. Lake keeps what a module logs and replays it whenever a module that imports it is

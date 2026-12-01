@@ -87,3 +87,7 @@ check:
     python3 scripts/check_docs.py --all
     python3 lean/compiler/scripts/generate_unicode_tables.py --check
     python3 scripts/check_lean_hygiene.py
+
+# Check that compiler and formal library imports are minimal under `lake shake` (requires built `.olean`s).
+shake-check:
+    python3 scripts/check_lean_shake.py

@@ -1,8 +1,10 @@
-module
+module -- shake: keep-all
 
 public import ZkcFormal.Form.Denotation
 public meta import Zkc.Kernel.Normal
 public meta import Lean
+public import Zkc.Kernel.Normal
+import Lean.Exception
 
 /-!
 The form of a stored definition: its computation, written out, with the one equation that it is

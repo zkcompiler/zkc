@@ -2,10 +2,9 @@ module
 
 public import ZkcFormal.ChargedProbability
 public import Zkc.Core.World.Stack
-public import Zkc.Core.Program.Links
 public import Zkc.Core.Program.Sites
-public import Zkc.Subject.Charges
 public import ZkcFormal.Written.Budget
+public import ZkcFormal.ChargedJudgment
 
 @[expose] public section
 

@@ -1,9 +1,8 @@
 module
 
 public import Zkc.Core.Meaning.Role
-public import Zkc.Core.Meaning.Fold
 
-@[expose] public section
+public section
 set_option autoImplicit false
 
 /-!

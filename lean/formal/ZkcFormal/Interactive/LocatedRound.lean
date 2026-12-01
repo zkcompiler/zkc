@@ -2,7 +2,7 @@ module
 
 public import ZkcFormal.Interactive.RoundPrefix
 public import Zkc.Core.Evidence.StraightLineReadback
-public import Zkc.Core.Facts.Contracts.RoleOperationLaws
+public import Zkc.Core.Facts.Contracts.RoleOperationLaws -- shake: keep
 
 @[expose] public section
 namespace ZkcFormal.Interactive.Sumcheck.ReductionRound

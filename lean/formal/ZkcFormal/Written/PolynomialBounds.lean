@@ -1,8 +1,10 @@
 module
 
-public import Mathlib.Algebra.Polynomial.Roots
 public import ZkcFormal.Interactive.Quadratic
 import Mathlib.Tactic.ComputeDegree
+public import Mathlib.Algebra.Polynomial.Degree.Defs
+public import Mathlib.Algebra.Polynomial.Eval.Defs
+import Mathlib.Algebra.Polynomial.Roots
 
 @[expose] public section
 namespace ZkcFormal.Written.PolynomialBounds

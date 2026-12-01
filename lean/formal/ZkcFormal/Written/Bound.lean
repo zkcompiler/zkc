@@ -1,7 +1,8 @@
 module
 
 public import Zkc.Subject.Bound
-public import Mathlib.Basic.ENNReal.Inv
+public import Mathlib.Basic.ENNReal.Basic
+import Mathlib.Basic.ENNReal.Inv
 
 @[expose] public section
 set_option autoImplicit false

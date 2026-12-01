@@ -1,8 +1,9 @@
 module
 
-public import ZkcFormal.Interactive.PairReadback
 public import ZkcFormal.Interactive.RoundFamily
 public import ZkcFormal.Interactive.Quadratic
+public import Zkc.Core.Evidence.FunctionReadback
+public import ZkcFormal.Interactive.PairMembers
 
 @[expose] public section
 namespace ZkcFormal.Interactive.Sumcheck.Gate

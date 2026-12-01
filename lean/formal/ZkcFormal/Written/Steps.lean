@@ -1,9 +1,11 @@
 module
 
-public import ZkcFormal.Written.Source
-public import ZkcFormal.Written.PureRows
+public import Zkc.Core.Program.Project
+public import ZkcFormal.Written.Execution
+public import ZkcFormal.Written.Extraction
+import Std.Tactic.BVDecide.Normalize.Prop
 
-@[expose] public section
+public section
 set_option autoImplicit false
 
 namespace ZkcFormal.Written

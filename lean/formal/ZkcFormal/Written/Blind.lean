@@ -1,8 +1,10 @@
 module
 
 public import ZkcFormal.Application
-public import ZkcFormal.Written.SiteCaps
 public import ZkcFormal.Written.LawSamplers
+public import Zkc.Core.World.Stack
+public import ZkcFormal.ChargedJudgment
+public import ZkcFormal.ChargedProbability
 
 @[expose] public section
 
@@ -19,7 +21,6 @@ not among them: under it the goal in a callee is stated under `ProcessJudgment.r
 
 namespace ZkcFormal.Written
 open Zkc.Core ProbabilisticProcess OracleComp
-open Zkc.Subject (CapTable)
 open scoped NNRat ENNReal
 
 variable {V : Vocabulary} {M : Model V}

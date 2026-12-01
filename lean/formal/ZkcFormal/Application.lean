@@ -2,8 +2,6 @@ module
 
 public import ZkcFormal.ProcessJudgment
 public import Zkc.Core.Meaning.Role
-public import Zkc.Core.Meaning.Fold
-public import Zkc.Core.Evidence.FunctionEntry
 
 @[expose] public section
 set_option autoImplicit false

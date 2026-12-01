@@ -2,8 +2,9 @@ module
 
 public import ZkcFormal.Written.ReductionModel
 public import ZkcFormal.Written.RoundCharge
-public import ZkcFormal.Written.PolynomialBounds
-public import ZkcFormal.Written.ScalarField
+public import Mathlib.Algebra.Field.ZMod
+import ZkcFormal.Written.PolynomialBounds
+import ZkcFormal.Written.ScalarField
 
 @[expose] public section
 namespace ZkcFormal.Written.RoundCharge

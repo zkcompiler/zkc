@@ -1,6 +1,7 @@
 module
 
 public import ZkcFormal.Written.Blind
+public import Zkc.Core.Program.Sites
 
 @[expose] public section
 set_option autoImplicit false

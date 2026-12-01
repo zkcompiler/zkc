@@ -1,6 +1,7 @@
 module
 
 public import ZkcFormal.Interactive.TableHalves
+public import Zkc.Core.Evidence.FunctionEntry
 
 @[expose] public section
 namespace ZkcFormal.Interactive.Sumcheck.TableRestriction

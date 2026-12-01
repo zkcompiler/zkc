@@ -1,7 +1,8 @@
 module
 
 public import ZkcFormal.ProbabilisticProcess
-public import VCVio.OracleComp.EvalDist.Measure
+public import VCVio.EvalDist.EvalDistEq
+public import VCVio.OracleComp.EvalDist.AnswerMeasure
 
 @[expose] public section
 

@@ -1,6 +1,8 @@
 module
 
 public import ZkcFormal.Interactive.HonestPairs
+public import ZkcFormal.Interactive.PairRound
+public import ZkcFormal.Interactive.TableRestriction
 
 @[expose] public section
 namespace ZkcFormal.Interactive.Sumcheck.HonestPairs

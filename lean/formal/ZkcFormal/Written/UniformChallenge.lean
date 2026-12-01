@@ -2,6 +2,7 @@ module
 
 public import ZkcFormal.Written.PortSamplers
 public import ZkcFormal.Written.PrimeFive
+import VCVio.OracleComp.Constructions.SampleableType.Measure
 
 @[expose] public section
 namespace ZkcFormal.Written.UniformChallenge

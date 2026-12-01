@@ -1,7 +1,10 @@
-module
+module -- shake: keep-all
 
 public import ZkcFormal.Form.Produce
 public meta import Zkc.Subject.WrittenGoal
+public meta import ZkcFormal.Form.Produce
+import Lean.Exception
+import Zkc.Subject.WrittenGoal
 
 /-!
 The forms of a subject, declared once and registered.

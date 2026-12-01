@@ -1,4 +1,4 @@
-module
+module -- shake: keep-all
 
 public import Zkc.Subject.WrittenGoal
 public import ZkcFormal.Written.Soundness
@@ -6,6 +6,7 @@ public import ZkcFormal.Written.Bound
 public import ZkcFormal.Written.Budget
 public import ZkcFormal.Written.StandardInterpretation
 public meta import Lean
+import Lean.Exception
 
 /-!
 What a goal publishes, stated by the library from the goal's row.

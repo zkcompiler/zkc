@@ -1,7 +1,8 @@
 module
 
 public import ZkcFormal.Interactive.TableVerifier
-public import Zkc.Core.Program.ContextLemmas
+public import ZkcFormal.Interactive.PairSequence
+import ZkcFormal.Interactive.TraceLength
 
 @[expose] public section
 namespace ZkcFormal.Interactive.Sumcheck.TableVerifier

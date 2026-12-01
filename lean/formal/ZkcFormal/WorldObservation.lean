@@ -1,6 +1,5 @@
 module
 
-public import Zkc.Core.World.Runs
 public import Zkc.Core.Statements
 public import ZkcFormal.ProcessJudgment
 

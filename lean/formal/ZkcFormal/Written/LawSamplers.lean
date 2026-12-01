@@ -4,6 +4,7 @@ public import ZkcFormal.Written.PortSamplers
 public import ZkcFormal.Written.StandardModel
 public import ZkcFormal.ReturnExperiment
 public import Zkc.Core.Program.Links
+import Std.Tactic.BVDecide.Normalize.Prop
 
 @[expose] public section
 

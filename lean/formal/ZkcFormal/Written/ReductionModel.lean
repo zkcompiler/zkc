@@ -3,6 +3,7 @@ module
 public import ZkcFormal.Written.ArithmeticModel
 public import ZkcFormal.Written.SumcheckRows
 public import Mathlib.Algebra.Polynomial.Eval.Defs
+public import ZkcFormal.Interactive.HonestReduction
 
 @[expose] public section
 namespace ZkcFormal.Written.ArithmeticModel

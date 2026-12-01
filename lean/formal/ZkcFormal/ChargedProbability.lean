@@ -1,7 +1,6 @@
 module
 
 public import ZkcFormal.Samplers
-public import ZkcFormal.ChargedJudgment
 
 @[expose] public section
 

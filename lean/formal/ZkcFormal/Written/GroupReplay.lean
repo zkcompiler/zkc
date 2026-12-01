@@ -1,10 +1,17 @@
-module
+module -- shake: keep-all
 
 public import ZkcFormal.Written.Tactics
 public import ZkcFormal.Written.FunctionMeaning
+public import ZkcFormal.Written.PureRows
+public import ZkcFormal.Written.Source
 public meta import ZkcFormal.Written.Source
 public meta import Zkc.Subject.Print
 public meta import Lean.Elab.Eval
+import Lean.Exception
+import Std.Tactic.BVDecide.Normalize.Prop
+import Std.WP.Tactic
+public meta import Zkc.Core.Program.LocalRules
+import Zkc.Core.Program.NamedProgram
 
 public meta section
 namespace ZkcFormal.Written

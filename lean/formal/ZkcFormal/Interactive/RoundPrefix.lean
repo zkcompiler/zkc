@@ -2,6 +2,7 @@ module
 
 public import ZkcFormal.Interactive.ReductionRound
 public import Zkc.Core.Evidence.BlockReadback
+public import Zkc.Core.Evidence.ProtocolReadback
 
 @[expose] public section
 namespace ZkcFormal.Interactive.Sumcheck.ReductionRound

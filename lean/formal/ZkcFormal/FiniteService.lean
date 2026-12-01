@@ -2,8 +2,8 @@ module
 
 public import ZkcFormal.Interactive.Experiment
 public import ZkcFormal.ProbabilisticProcess
-public import VCVio.OracleComp.Constructions.UniformFinMeasure
-public import Mathlib.Tactic.FieldSimp
+public import VCVio.OracleComp.EvalDist.AnswerMeasure
+import VCVio.OracleComp.Constructions.UniformFinMeasure
 
 @[expose] public section
 

@@ -2,7 +2,7 @@ module
 
 public import ZkcFormal.Interactive.SequenceMeaning
 
-@[expose] public section
+public section
 namespace ZkcFormal.Interactive.Sumcheck.ReductionRound
 open Zkc.Core
 variable {V : Vocabulary} {hs : Headers V} {t state : V.Ty} {events : Events t}

@@ -3,7 +3,8 @@ module
 public import ZkcFormal.Written.Value
 public import ZkcFormal.Written.Bound
 public import ZkcFormal.Written.Blind
-public import ZkcFormal.ChargedReturn
+public import ZkcFormal.Written.SiteCaps
+import ZkcFormal.ChargedReturn
 
 @[expose] public section
 set_option autoImplicit false

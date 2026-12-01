@@ -1,4 +1,4 @@
-module
+module -- shake: keep-all
 
 public import ZkcFormal.Form.Computation
 public import ZkcFormal.Written.Contract

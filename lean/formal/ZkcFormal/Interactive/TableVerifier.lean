@@ -1,9 +1,7 @@
 module
 
 public import ZkcFormal.Interactive.AppliedReduction
-public import ZkcFormal.Interactive.PairSequence
 public import ZkcFormal.Interactive.TableEvaluation
-public import ZkcFormal.Interactive.TraceLength
 
 @[expose] public section
 namespace ZkcFormal.Interactive.Sumcheck.TableVerifier

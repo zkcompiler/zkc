@@ -1,10 +1,10 @@
 module
 
-public import Zkc.Core.Admission.Theorems
-public import Zkc.Core.Scheme.Roles
 public import Zkc.Vocabulary.Project
 public import ZkcFormal.Written.Execution
 public import ZkcFormal.Written.Extraction
+public import Zkc.Core.Meaning.Program
+import Std.Tactic.BVDecide.Normalize.Prop
 
 @[expose] public section
 set_option autoImplicit false
