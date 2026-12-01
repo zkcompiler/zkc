@@ -357,8 +357,9 @@ def LinePart.number : LinePart → Nat
 
 /-- **The key of a part of a line**, from the line's tag: the key of the frame under which the
 line puts what it adds (`Frame.line`). Two parts of one line, and the parts of two lines of
-different tags, have different keys (`LineTag.key_injective`), so the lines of a scheme do not
-choose their keys and cannot share one. -/
+different tags, have different keys (`LineTag.key_injective`), so lines whose keys are made
+by this function from different tags share none. A line's record does not hold its tag:
+that a line's keys are made so is its author's. -/
 def LineTag.key (tag : LineTag) (part : LinePart) : Key := ⟨3 * tag.number + part.number⟩
 
 theorem LineTag.number_injective {a b : LineTag} (same : a.number = b.number) : a = b := by

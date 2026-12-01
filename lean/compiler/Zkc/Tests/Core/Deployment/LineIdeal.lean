@@ -210,7 +210,9 @@ theorem ideal_retried :
 
 /-- **Where the world does not matter.** An authored scheme has no telling line in either world
 (the resolution refuses an authored scheme with a coin that a role hears, so there is none to
-tell): its prover gives one proof in both. A declaration whose suite has no start and no
+tell): its prover gives one proof in both. The conjunct shows no more than that the proof is
+one: it would hold with the asking line put above an authored scheme too, which has no coin
+for the line to take. A declaration whose suite has no start and no
 absorption, which the layers' ideal deployment takes, is refused by the resolution and has no
 lines. -/
 theorem ideal_not_applied :

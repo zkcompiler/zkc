@@ -612,11 +612,6 @@ The places where the resolution refuses that no declaration above reaches, each 
   the type of its law.
 - the prover and the verifier the same role (two places): the choice of the roles gives two
   different online roles.
-
-One place is reached only through what another check refuses afterwards: a coin that a role
-other than the prover hears, in a derived scheme. With two roles such a coin leaves the roles
-unchosen, and with three the scheme has a role that is not online; the row for it holds the
-rule `protocol`, which both give.
 - the scope of the retry and the layout's sites, where the record is given its propositions
   (two places): both were checked before the tables were made, and the record is made of what
   passed.
@@ -624,6 +619,11 @@ rule `protocol`, which both give.
   adds an entry for every event that the proposition asks one for. This is not proved; the
   proposition is seen to fail on a record with an entry removed (`resolution_tables`,
   `resolution_covers_each_table`).
+
+And one place that a row reaches without holding it: a coin that a role other than the prover
+hears, in a derived scheme. With two roles such a coin leaves the roles unchosen, and with
+three the scheme has a role that is not online, which is refused afterwards with the same
+rule; so the row for it would not notice the place gone.
 -/
 
 end Zkc.Core.Tests.Deployment
