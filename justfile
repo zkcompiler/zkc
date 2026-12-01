@@ -10,17 +10,10 @@ default:
 build:
     cd lean/compiler && lake build --iofail
 
-# Fast inner-loop and PR gate: static checks, library-only kernel audit, frontend suite and printed packages.
-test-fast:
-    just check
-    just audit-libs
-    just test-frontend
-    just test-packages
-
-# Build and test the compiler package (including core and vocabulary tests) and run the full compiler audit.
+# Build and test the compiler package (including core and vocabulary tests) and run the library-only kernel audit.
 test:
     cd lean/compiler && lake build --iofail && lake build --iofail ZkcCoreTests ZkcVocabularyTests && lake test
-    just audit
+    just audit-libs
 
 # Check source verifier certificates and replay the interactive formal library through the kernel.
 test-interactive:
@@ -61,10 +54,11 @@ test-written-knowledge:
     cd lean/formal && lake build --iofail ZkcFormal.Written.GroupReplay ZkcFormal.Written.FiniteModel ZkcFormalTools.Policy
     cd lean/formal && lake env python3 checks/written_knowledge.py
 
-# Run the full validation suite across compiler, frontend, printed packages, formal proofs, interactive certificates and written knowledge.
+# Run the full validation suite across compiler (including full test-library audit), frontend, printed packages, formal proofs, interactive certificates and written knowledge.
 test-all:
     just check
-    just test
+    cd lean/compiler && lake build --iofail && lake build --iofail ZkcCoreTests ZkcVocabularyTests && lake test
+    just audit
     just test-frontend
     just test-packages
     just test-formal
