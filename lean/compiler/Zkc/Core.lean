@@ -131,6 +131,7 @@ public import Zkc.Core.Scheme.Line.Transport
 public import Zkc.Core.Scheme.Line.TransportRuns
 public import Zkc.Core.Scheme.Line.Samples
 public import Zkc.Core.Scheme.Lines
+public import Zkc.Core.Scheme.LinesCarry
 public import Zkc.Core.Scheme.Refs
 public import Zkc.Core.Scheme.Scopes
 public import Zkc.Core.Scheme.Checks
