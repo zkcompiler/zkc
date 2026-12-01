@@ -23,12 +23,14 @@ modules this one and the resolution import the lookup of a module's members
 record or `deploy`.
 
 From the record, at a model, a role of the scheme is its meaning under a list of lines, under
-the transport of the proof, under the retry, and for the prover under the sampler:
+the transport of the proof, for the prover under the retry, with the marks of every attempt
+that no retry takes resolved as the protocol as written does (`Program.plain`: a role asks
+the world for no mark), and for the prover under the sampler:
 
-    prover   = sampler ( retry ( writer ( lines over the prover's meaning )))
+    prover   = sampler ( plain ( retry ( writer ( lines over the prover's meaning ))))
                                                          (`Lines.provesUnder`, `Lines.proves`)
-    verifier = the proof opened; reader ( lines over the verifier's meaning );
-               the transport's end                   (`Lines.verifiesUnder`, `Lines.verifies`)
+    verifier = the proof opened; plain ( reader ( lines over the verifier's meaning );
+               the transport's end )                 (`Lines.verifiesUnder`, `Lines.verifies`)
 
 The lines are a list (`Scheme/Line.lean`), the nearest to the program first. A scheme's own
 list has one line for a derived construction, the line that tells the public coins
@@ -455,7 +457,7 @@ def proves (world : Challenge) (ins : HList (RV M L.prover) L.entry.ins) :
 
 /-- **The verifier of a scheme under a list of lines**, from a proof: the proof opened by the
 transport; its meaning under the lines, under the transport's reader; then the transport's
-end. -/
+end; with every mark of an attempt resolved as the protocol as written does. -/
 def verifiesUnder (ins : HList (RV M L.verifier) L.entry.ins) (proof : List (M.Val L.unitTy))
     (lines : List (RoleLine M)) : Program M (HList (RV M L.verifier) L.entry.outs) :=
   let role := roleMeaning M L.admitted.program L.callee L.verifier [] ins

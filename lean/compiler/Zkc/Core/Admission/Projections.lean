@@ -75,16 +75,7 @@ def checkProjections : ∀ (parts : List Role), parts.Nodup →
               exact False.elim ((List.nodup_cons.mp unique).1 (same ▸ earlier))
             · exact covers q belongs role }
 
-theorem distinctParticipants : ∀ n : Nat, (List.range n).Nodup
-  | 0 => List.nodup_nil
-  | n + 1 => by
-    rw [List.range_succ]
-    refine List.nodup_append.mpr ⟨distinctParticipants n, by simp, ?_⟩
-    intro i earlier j last same
-    have jn := List.mem_singleton.mp last
-    exact (Nat.ne_of_lt (List.mem_range.mp earlier)) (same.trans jn)
-
 /-- The executable check covers exactly the participant numbers declared by the header. -/
-def checkDeclared := checkProjections catalog hdr body (List.range hdr.roles) (distinctParticipants hdr.roles)
+def checkDeclared := checkProjections catalog hdr body (List.range hdr.roles) (distinctBelow hdr.roles)
 
 end Zkc.Core.BodyAnalysis.RoleContracts

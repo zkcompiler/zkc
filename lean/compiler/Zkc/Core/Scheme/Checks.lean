@@ -13,7 +13,11 @@ the fields of an interactive scheme, the scope of the retry and of the guards wi
 `abort`, the sites that a layout carries or recovers, and the events of an authored scheme.
 `resolveSessionBytes` gives the bytes that a derived scheme's transcript starts on: a tag, then
 the scheme's identity. They are read by the deployment's layers and by the resolution of a
-scheme into its lines.
+scheme into its lines; the check of an authored scheme's events is read by the layers alone,
+since the resolution has one check of who takes part in an event for both constructions.
+
+Beside them: the two roles of a scheme are not one role (`proverAndVerifier_apart`), and
+whether no function of a program has a guard of the reason `abort` (`Defs.fnsNoAbort`).
 -/
 
 namespace Zkc.Core
@@ -23,6 +27,47 @@ variable {V : Vocabulary}
 
 def deployErr (declKey : Key) (rule : Rule) : List (ProgramRefusal V) :=
   [refuseWhole declKey rule .nothing]
+
+/-- The two roles that `onlineParties` gives are not one role. -/
+theorem onlineParties_apart {hdr : ProtocolHeader V} {kinds : List RoleKind}
+    {interactive : Bool} {prover : Option Role} {p v : Role}
+    (found : onlineParties hdr kinds interactive prover = some (p, v)) : p ≠ v := by
+  unfold onlineParties at found
+  split at found
+  · rename_i a b online
+    have distinct : [a, b].Nodup :=
+      online ▸ List.Nodup.sublist List.filter_sublist (distinctBelow kinds.length)
+    have apart : a ≠ b := fun same =>
+      (List.nodup_cons.mp distinct).1 (same ▸ List.mem_singleton_self a)
+    have other : ∀ x : Role, x ≠ (if x = a then b else a) := by
+      intro x
+      split
+      · rename_i same
+        exact same ▸ apart
+      · assumption
+    dsimp only at found
+    split at found
+    · cases prover with
+      | none => cases found
+      | some q =>
+          simp only [Option.bind_some] at found
+          split at found
+          · cases found
+            exact other _
+          · cases found
+    · split at found
+      · split at found
+        · cases found
+          exact other _
+        · cases found
+      · cases found
+  · cases found
+
+/-- The two roles of a scheme are not one role. -/
+theorem proverAndVerifier_apart {hdr : ProtocolHeader V}
+    {declaration : Declaration} {p v : Role}
+    (found : proverAndVerifier hdr declaration = some (p, v)) : p ≠ v :=
+  onlineParties_apart found
 
 /-- Decidable list duplicate-freedom check. -/
 def listNodupBool {A : Type} [DecidableEq A] : List A → Bool
@@ -249,6 +294,38 @@ def checkAuthoredEvents (prover verifier : Role) (declKey : Key) : List (ShapeEv
             .ok ()
           else
             .error (deployErr declKey .protocol)
+
+mutual
+  /-- Whether a local term contains no `.guard` with reason `.abort`. -/
+  def Term.localNoAbort {fns : List (FnHeader V)} :
+      {Γ : Ctx V.Ty} → {outs : List V.Ty} → Term (localDialect V fns) Γ outs → Bool
+    | _, _, .ret _ => true
+    | _, _, .op _ _ _ _ rest => Term.localNoAbort rest
+    | _, _, .guard _ _ _ _ why rest => decide (why ≠ .abort) && Term.localNoAbort rest
+    | _, _, .choose _ _ _ _ _ onTrue onFalse _ rest =>
+        Term.localNoAbort onTrue && Term.localNoAbort onFalse && Term.localNoAbort rest
+    | _, _, .cases _ _ _ _ _ arms _ rest =>
+        Arms.localNoAbort arms && Term.localNoAbort rest
+    | _, _, .loop _ _ _ _ _ _ body _ rest =>
+        Term.localNoAbort body && Term.localNoAbort rest
+    | _, _, .block _ _ body _ rest =>
+        Term.localNoAbort body && Term.localNoAbort rest
+    | _, _, .attempt _ _ _ _ body _ rest =>
+        Term.localNoAbort body && Term.localNoAbort rest
+
+  def Arms.localNoAbort {fns : List (FnHeader V)} :
+      {Γ : Ctx V.Ty} → {mid payloads : List V.Ty} →
+      Arms (localDialect V fns) Γ mid payloads → Bool
+    | _, _, _, .nil => true
+    | _, _, _, .cons _ arm rest => Term.localNoAbort arm && Arms.localNoAbort rest
+end
+
+/-- Whether no function of the definitions has a guard of the reason `abort`, as each is
+written: nothing is said of a function that could not reach its guard. -/
+def Defs.fnsNoAbort : {hs : Headers V} → Defs V hs → Bool
+  | _, .nil => true
+  | _, .fn _ _ body _ rest _ => Term.localNoAbort body && Defs.fnsNoAbort rest
+  | _, .protocol _ _ _ _ rest => Defs.fnsNoAbort rest
 
 end
 
