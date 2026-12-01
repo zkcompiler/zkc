@@ -1,3 +1,4 @@
+import Std.Sync.Mutex
 import Zkc.Tools.Audit.CompilerHelpers
 
 /-!
@@ -405,16 +406,50 @@ def libraryFiles (directory : System.FilePath) (root : Name) : IO (Array Name) :
 def seconds (milliseconds : Nat) : String :=
   s!"{milliseconds / 1000}.{(milliseconds % 1000) / 100} s"
 
+/-- Cache of prebuilt base environments (Lean and pinned upstream libraries) across replay calls
+within one audit run. -/
+abbrev BaseEnvCache := IO.Ref (Std.HashMap (Array Name) Environment)
+
+/-- Load a prebuilt base environment, reusing a cached instance when the sorted base module list
+matches. -/
+def loadBaseEnv (cache? : Option BaseEnvCache) (base : Array Name) : IO Environment := do
+  let key := base.qsort (·.toString < ·.toString)
+  if let some cache := cache? then
+    if let some env := (← cache.get)[key]? then
+      return env
+  let env ← importModules (base.map fun module => { module }) {} (loadExts := false)
+    (level := .private)
+  if let some cache := cache? then
+    cache.modify (·.insert key env)
+  return env
+
+/-- Bounded worker count for parallel replay of independent pure-theorem components.
+Overridable via `ZKC_AUDIT_JOBS`. -/
+def replayWorkerCount : IO Nat := do
+  if let some raw ← IO.getEnv "ZKC_AUDIT_JOBS" then
+    if let some n := raw.trimAscii.toString.toNat? then
+      if n > 0 then return n
+  let cores := (System.Platform.Internal.getHardwareConcurrency ()).toNat
+  return min 8 (max 1 cores)
+
 /-- The replay through the kernel of the declarations of the libraries that are not left out of
 it, together with every module that they import, directly or not, that is not of Lean's
 libraries: module after module, in the order of the environment, on an environment that imports
 only the modules of Lean's libraries that the replayed modules import. A module of a library left
 out of the replay is not replayed, and a replayed module that imports one is a finding, after
 which nothing is replayed: the environment of the replay would hold what that module imports.
-Returns the finding of the first module whose declarations the kernel refuses, after which the
-replay stops, and what was replayed and what was taken as built, as lines. -/
+
+Declarations on the dependency spine (every non-theorem declaration, every duplicate private name,
+and every theorem transitively used by one) are replayed sequentially module-by-module into a
+persistent `Kernel.Environment`, capturing a snapshot after each module. Remaining pure theorems
+are partitioned into connected components in their dependency graph and replayed concurrently
+across bounded workers against the snapshot of their latest module. Every checked declaration is
+still verified by `Lean.Kernel.Environment.replay` with zero trusted project `.olean`s.
+
+Returns the finding of the earliest module whose declarations the kernel refuses, and what was
+replayed and what was taken as built, as lines. -/
 def replay (env : Environment) (libraries : Array Library)
-    (packages project : Array Name) :
+    (packages project : Array Name) (baseCache? : Option BaseEnvCache := none) :
     IO (Option Finding × Array String) := do
   let replayed := libraries.filter (·.withoutReplay.isNone)
   if replayed.isEmpty then return (none, #[])
@@ -445,27 +480,155 @@ def replay (env : Environment) (libraries : Array Library)
           #["the replay through the kernel did not start"])
       if built target && !base.contains target then base := base.push target
   let start ← IO.monoMsNow
-  let environment ← importModules (base.map fun module => { module }) {} (loadExts := false)
-    (level := .private)
+  let environment ← loadBaseEnv baseCache? base
+  -- Partition checked declarations into the sequential spine (all non-theorems, duplicate names,
+  -- and any theorem transitively used by one) and independent pure-theorem components.
+  let mut constPos : Std.HashMap Name Nat := {}
+  let mut constInfo : Std.HashMap Name ConstantInfo := {}
+  let mut constUsed : Std.HashMap Name (Array Name) := {}
+  let mut duplicateNames : Std.HashSet Name := {}
+  let mut checkedPerModule : Array Nat := Array.mkEmpty modules.size
+  let mut skipped := 0
+  for ((index, _), pos) in modules.zipIdx do
+    let data := env.header.moduleData[index]!
+    let mut checked := 0
+    for name in data.constNames, info in data.constants do
+      if info.isUnsafe || info.isPartial then
+        skipped := skipped + 1
+      else
+        checked := checked + 1
+        let used := usedConstants info
+        if constPos.contains name then
+          duplicateNames := duplicateNames.insert name
+          constUsed := constUsed.alter name fun
+            | some prev => some (prev ++ used)
+            | none => some used
+        else
+          constPos := constPos.insert name pos
+          constInfo := constInfo.insert name info
+          constUsed := constUsed.insert name used
+    checkedPerModule := checkedPerModule.push checked
+  let mut spine : Std.HashSet Name := {}
+  let mut spineStack : Array Name := #[]
+  for (name, info) in constInfo do
+    if !(info matches .thmInfo _) || duplicateNames.contains name then
+      spine := spine.insert name
+      spineStack := spineStack.push name
+  while true do
+    let some name := spineStack.back? | break
+    spineStack := spineStack.pop
+    for used in constUsed.getD name #[] do
+      if constPos.contains used && !spine.contains used then
+        spine := spine.insert used
+        spineStack := spineStack.push used
+  -- Phase 1: replay spine declarations module-by-module in topological order, saving snapshots.
   let mut kernel := environment.toKernelEnv
+  let mut snapshots : Array Kernel.Environment := Array.mkEmpty modules.size
+  for (index, module) in modules do
+    let data := env.header.moduleData[index]!
+    let mut spineConsts : Std.HashMap Name ConstantInfo := {}
+    for name in data.constNames, info in data.constants do
+      if !info.isUnsafe && !info.isPartial && (spine.contains name || duplicateNames.contains name) then
+        spineConsts := spineConsts.insert name info
+    unless spineConsts.isEmpty do
+      try
+        kernel ← kernel.replay spineConsts
+      catch error =>
+        let message := (toString error).replace "\n" " "
+        return (some { subject := module, rule := .kernel
+                       line := s!"{module}: the kernel refuses a declaration when it is replayed: {message}; the modules after it are not replayed" },
+          #[s!"the replay through the kernel stopped at {module}"])
+    snapshots := snapshots.push kernel
+  -- Phase 2: build connected components of pure theorems and replay them concurrently.
+  let mut pureNames : Array Name := #[]
+  let mut pureAdj : Std.HashMap Name (Array Name) := {}
+  for (name, _) in constInfo do
+    unless spine.contains name do
+      pureNames := pureNames.push name
+  for name in pureNames do
+    for used in constUsed.getD name #[] do
+      if constPos.contains used && !spine.contains used then
+        pureAdj := pureAdj.alter name fun
+          | some prev => some (prev.push used)
+          | none => some #[used]
+        pureAdj := pureAdj.alter used fun
+          | some prev => some (prev.push name)
+          | none => some #[name]
+  let mut visited : Std.HashSet Name := {}
+  let mut components : Array (Nat × Array (Nat × Std.HashMap Name ConstantInfo)) := #[]
+  for startName in pureNames do
+    if visited.contains startName then continue
+    visited := visited.insert startName
+    let mut stack := #[startName]
+    let mut byPos : Std.HashMap Nat (Std.HashMap Name ConstantInfo) := {}
+    while true do
+      let some curr := stack.back? | break
+      stack := stack.pop
+      let pos := constPos[curr]!
+      let info := constInfo[curr]!
+      byPos := byPos.alter pos fun
+        | some m => some (m.insert curr info)
+        | none => some (({} : Std.HashMap Name ConstantInfo).insert curr info)
+      for neighbor in pureAdj.getD curr #[] do
+        unless visited.contains neighbor do
+          visited := visited.insert neighbor
+          stack := stack.push neighbor
+    let grouped := byPos.toArray.qsort (·.1 < ·.1)
+    let maxPos := grouped.back!.1
+    components := components.push (maxPos, grouped)
+  let runComponent (comp : Nat × Array (Nat × Std.HashMap Name ConstantInfo)) :
+      IO (Option (Nat × Name × String)) := do
+    let (maxPos, grouped) := comp
+    let mut k := snapshots[maxPos]?.getD kernel
+    for (pos, consts) in grouped do
+      try
+        k ← k.replay consts
+      catch error =>
+        let (_, module) := modules[pos]!
+        let message := (toString error).replace "\n" " "
+        return some (pos, module, message)
+    return none
+  let mut earliestFailure : Option (Nat × Name × String) := none
+  let pickEarlier (a b : Option (Nat × Name × String)) : Option (Nat × Name × String) :=
+    match a, b with
+    | none, x => x
+    | x, none => x
+    | some x, some y => if x.1 ≤ y.1 then some x else some y
+  let workers ← replayWorkerCount
+  if components.size <= 1 || workers <= 1 then
+    for comp in components do
+      earliestFailure := pickEarlier earliestFailure (← runComponent comp)
+  else
+    let nextIdx ← Std.Mutex.new (0 : Nat)
+    let workerCount := min workers components.size
+    let mut tasks : Array (Task (Except IO.Error (Option (Nat × Name × String)))) :=
+      Array.mkEmpty workerCount
+    for _ in [:workerCount] do
+      let task ← IO.asTask (prio := .dedicated) do
+        let mut localFailure : Option (Nat × Name × String) := none
+        while true do
+          let idx? ← nextIdx.atomically do
+            let i ← get
+            if i < components.size then
+              set (i + 1)
+              pure (some i)
+            else
+              pure none
+          let some idx := idx? | break
+          localFailure := pickEarlier localFailure (← runComponent components[idx]!)
+        return localFailure
+      tasks := tasks.push task
+    for task in tasks do
+      let res ← IO.ofExcept (← IO.wait task)
+      earliestFailure := pickEarlier earliestFailure res
+  if let some (_, module, message) := earliestFailure then
+    return (some { subject := module, rule := .kernel
+                   line := s!"{module}: the kernel refuses a declaration when it is replayed: {message}; the modules after it are not replayed" },
+      #[s!"the replay through the kernel stopped at {module}"])
   -- the declarations and the modules replayed: of each library, and of each prefix of the modules
   -- that the libraries import
   let mut groups : Array (String × Nat × Nat) := replayed.map (·.name, 0, 0)
-  let mut skipped := 0
-  for (index, module) in modules do
-    let data := env.header.moduleData[index]!
-    let mut constants : Std.HashMap Name ConstantInfo := {}
-    let mut checked := 0
-    for name in data.constNames, info in data.constants do
-      constants := constants.insert name info
-      if info.isUnsafe || info.isPartial then skipped := skipped + 1 else checked := checked + 1
-    try
-      kernel ← kernel.replay constants
-    catch error =>
-      let message := (toString error).replace "\n" " "
-      return (some { subject := module, rule := .kernel
-                     line := s!"{module}: the kernel refuses a declaration when it is replayed: {message}; the modules after it are not replayed" },
-        #[s!"the replay through the kernel stopped at {module}"])
+  for ((_, module), checked) in modules.zip checkedPerModule do
     let group := match replayed.find? (·.contains module) with
       | some library => library.name
       | none => s!"the modules under {module.getPrefix} that they import"
@@ -484,7 +647,8 @@ def replay (env : Environment) (libraries : Array Library)
       s!"  taken as built: libraries {", ".intercalate (fromLean.toList.map toString)}"])
 
 /-- The audit of libraries in an environment that imports them. -/
-def audit (env : Environment) (libraries : Array Library) (policy : Policy := {}) :
+def audit (env : Environment) (libraries : Array Library) (policy : Policy := {})
+    (baseCache? : Option BaseEnvCache := none) :
     IO Report := do
   let mut report : Report := {}
   let moduleNames := env.header.moduleNames
@@ -520,7 +684,7 @@ def audit (env : Environment) (libraries : Array Library) (policy : Policy := {}
     if let some reason := library.withoutReplay then
       report := { report with lines := report.lines.push s!"{library.name}: not replayed through the kernel: {reason}" }
   -- the kernel
-  let (finding, lines) ← replay env libraries policy.packages policy.project
+  let (finding, lines) ← replay env libraries policy.packages policy.project baseCache?
   if let some finding := finding then report := { report with findings := report.findings.push finding }
   report := { report with lines := report.lines ++ lines }
   -- the axioms
@@ -752,7 +916,8 @@ def run (libraries : System.FilePath → Array Library)
     for module in ← modulesToLoad library do
       modules := modules.push { module }
   let env ← importModules modules {} (loadExts := false) (level := .private)
-  let report ← audit env libraries policy
+  let baseCache ← IO.mkRef ({} : Std.HashMap (Array Name) Environment)
+  let report ← audit env libraries policy (some baseCache)
   for finding in report.findings do IO.println finding.line
   for line in report.lines do IO.println line
   IO.println s!"{report.declarations} declarations, which reach {report.reached} constants and the axioms {", ".intercalate (report.axioms.toList.map toString)}"
@@ -767,14 +932,14 @@ def run (libraries : System.FilePath → Array Library)
   let controlEnv ← importModules controlModules {} (loadExts := false) (level := .private)
   let generated ← audit controlEnv #[{
     name := "generated helpers", root := `Zkc.Tools.Audit.Controls.Generated,
-    imports := some coreImports }]
+    imports := some coreImports }] (baseCache? := some baseCache)
   let generatedAccepted := generated.findings.isEmpty && generated.constructorIndices == 8
   IO.println s!"control, generated helpers (public, private, empty, indexed, mutual, nested, polymorphic): {if generatedAccepted then "accepted" else "NOT accepted"}; {generated.constructorIndices} recognized constructor indices"
   for finding in generated.findings do IO.println finding.line
   let mut refused := 0
   for control in controls do
     -- each control is audited alone, so that only its own findings refuse it
-    let found := control.refusedIn (← audit controlEnv #[control.library] policy)
+    let found := control.refusedIn (← audit controlEnv #[control.library] policy (some baseCache))
     if found then refused := refused + 1
     IO.println s!"control, {control.description}: {if found then "refused" else "NOT refused"} by the rule: {control.rule.describe}"
   IO.println s!"audit: {report.findings.size} findings in {libraries.size} libraries; {refused} of the {controls.size} controls are refused"

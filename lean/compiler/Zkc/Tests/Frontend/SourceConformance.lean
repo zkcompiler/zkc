@@ -1,18 +1,20 @@
+import Zkc.Tests.Frontend.NamesReference
 import Zkc.Tests.Frontend.Reference
 import Zkc.Frontend.Driver.SourcePhases
 
+namespace Zkc.Tests.Frontend.SourceConformance
+
 open Zkc.Frontend Zkc.Tests.Frontend
 
-private def loadModule (repository : Repository) (segments : Array String) : TestM (Option SourceInput) := do
-  let relative := "/".intercalate segments.toList ++ ".zkc"
-  for directory in [repository.libraries, repository.examples / "support", repository.examples] do
-    let file := directory / relative
-    if ← file.pathExists then return some ⟨file.toString, Syntax.parse file.toString (← IO.FS.readBinFile file)⟩
-  return none
+private abbrev Loader := Array String → TestM (Option SourceInput)
+
+private def makeLoader (repository : Repository) : TestM Loader := do
+  let load ← cachedLoader #[repository.libraries, repository.examples / "support", repository.examples]
+  return fun segments => load segments
 
 /-- The corpus expects a final outcome. At the end of name resolution, a negative case
 can still need typing or a later stage. Every early refusal must already match its rule. -/
-private def checkNames (repository : Repository) : TestM Unit := do
+private def checkNames (repository : Repository) (load : Loader) : TestM Unit := do
   let contractCases := ["R-SX6c", "R-SX6d", "R-SX6e", "N-SX6a", "V-S6", "M-SCH3", "M-GKR4", "M-IPA4"]
   let mut checked := #[]
   let mut accepted := 0
@@ -24,7 +26,7 @@ private def checkNames (repository : Repository) : TestM Unit := do
       let inputs := block.files.mapIdx fun i text =>
         let file := s!"{block.id}.{i}.zkc"
         ({ name := file, parsed := Syntax.parseString file text } : SourceInput)
-      let assembly ← assemble inputs (loadModule repository)
+      let assembly ← assemble inputs load
       let assembled := (Driver.assemble assembly |>.runIn {vocabulary} {}).2
       let resolved := (Driver.resolve.runIn {vocabulary} assembled).2
       let errors := resolved.log.entries.filter (·.isError)
@@ -45,7 +47,7 @@ private def checkNames (repository : Repository) : TestM Unit := do
 `docs/source-elaboration.md` counts them. This is an inventory and not a verdict: a case can
 have no error here while an instance waits or a goal has yet to be checked. The counts are
 fixed so that a change of typing that moves a case is seen. -/
-private def checkBodyTyping (repository : Repository) : TestM Unit := do
+private def checkBodyTyping (repository : Repository) (load : Loader) : TestM Unit := do
   let context := Typing.withProtocolBodies {vocabulary}
   let mut clean := 0
   let mut refused := 0
@@ -58,7 +60,7 @@ private def checkBodyTyping (repository : Repository) : TestM Unit := do
       let inputs := block.files.mapIdx fun i text =>
         let file := s!"{block.id}.{i}.zkc"
         ({ name := file, parsed := Syntax.parseString file text } : SourceInput)
-      let assembly ← assemble inputs (loadModule repository)
+      let assembly ← assemble inputs load
       let mut s : Compile.State := {}
       for phase in Driver.sourcePhases assembly do s := (phase.runIn context s).2
       s := (Typing.typeProgram.run context s).2
@@ -93,10 +95,10 @@ private def checkSchemeArguments (repository : Repository) : TestM Unit := do
 
 /-- Exercise the ordinary source pipeline and require admission of the named root,
 or the precise refusal at body typing. A waiting body cannot satisfy a positive case. -/
-private def checkProtocol (repository : Repository) (name root source : String)
+private def checkProtocol (load : Loader) (name root source : String)
     (refusal : Option String := none) : TestM Unit := do
   let input : SourceInput := ⟨name, Syntax.parseString name source⟩
-  let assembly ← assemble #[input] (loadModule repository)
+  let assembly ← assemble #[input] load
   let context := Typing.withProtocolBodies {vocabulary}
   let mut s : Compile.State := {}
   for phase in Driver.sourcePhases assembly do s := (phase.runIn context s).2
@@ -113,29 +115,29 @@ private def checkProtocol (repository : Repository) (name root source : String)
 
 /-- These independent programs use facts about the current value. Change that
 value or the required bound and the same pipeline must refuse the use. -/
-private def checkCertifiedFacts (repository : Repository) : TestM Unit := do
+private def checkCertifiedFacts (repository : Repository) (load : Loader) : TestM Unit := do
   for (id, before, after_, rule) in [
       ("facts-mut-guard", "    return x", "    x := 8\n    return x", "TY8"),
       ("loop-mut-size-guard", "    return xs", "    xs := []\n    return xs", "TY5"),
       ("facts-no-commutativity-recovery", "xs[1 + i]", "xs[2 + i]", "TY7")] do
     let path := repository.conformance / "independent" / "cases" / id / "main.zkc"
     let source ← IO.FS.readFile path
-    checkProtocol repository id "f" source
-    checkProtocol repository (id ++ "-changed") "f" (source.replace before after_) (some rule)
+    checkProtocol load id "f" source
+    checkProtocol load (id ++ "-changed") "f" (source.replace before after_) (some rule)
 
 /-- The same guard is useful only at its evaluating role. Include a lower bound
 and a relation to an unknown index, which carry more information than an exact size. -/
-private def checkSendFacts (repository : Repository) : TestM Unit := do
+private def checkSendFacts (repository : Repository) (load : Loader) : TestM Unit := do
   let cases := readBlocks (← IO.FS.readFile (repository.conformance / "layer-a-types-facts.txt"))
   for (id, rule) in [("N-TY14e", none), ("V-H1", some "TY7"), ("I-4d", some "TY4"),
       ("V-F2", some "TY4")] do
     let some block := cases.find? (·.id == id) | failure s!"missing {id}"; continue
     let #[source] := block.files | failure s!"expected one source in {id}"; continue
-    checkProtocol repository id "X" source rule
+    checkProtocol load id "X" source rule
   for (id, rule) in [("wire-fact-does-not-cross", none), ("wire-fact-missing-receiver-guard", some "TY7"),
       ("wire-explicit-refinement", none)] do
     let source ← IO.FS.readFile (repository.conformance / "independent" / "cases" / id / "main.zkc")
-    checkProtocol repository id "P" source rule
+    checkProtocol load id "P" source rule
   let source (steps : List String) := String.intercalate "\n" <|
     ["module t", "protocol X roles(P,V,W)(xs:[nat] @P, ys:[nat] @P, k:nat @P):"] ++
     steps.map ("    " ++ ·)
@@ -164,14 +166,14 @@ private def checkSendFacts (repository : Repository) : TestM Unit := do
         some "TY7"),
       ("receiver-only", [send, "guard @V length(m) == 8", "z @P = m[7]"], some "TY7")
       ] do
-    checkProtocol repository name "X" (source steps) rule
+    checkProtocol load name "X" (source steps) rule
 
 /-- A clause applies a relation as an expression does. A `where` on the head of the relation
 is a condition of the clause (SP4), at the values of the protocol's instance and at the values
 of the relation's own proof arguments; the operands have the types of the relation's
 parameters; and the body of the relation is typed. So for a `proves` clause, and for the source
 of a `reduces` clause. -/
-private def checkClauseApplications (repository : Repository) : TestM Unit := do
+private def checkClauseApplications (repository : Repository) (load : Loader) : TestM Unit := do
   let source (relation : String) (clause : String) (result : String := "") := "\n".intercalate [
     "module t", "type F = primitive(\"bls12-381.fr\")", "type K = primitive(\"koala-bear\")",
     "section <n: nat>:", "    " ++ relation,
@@ -193,27 +195,27 @@ private def checkClauseApplications (repository : Repository) : TestM Unit := do
         "proves @V Near<spec e = 4>(xs)", some "SP4"),
       ("clause-operand-type", s!"relation Near(xs: [K; n]): {formula}", proves, some "TY5"),
       ("clause-body", "relation Near(xs: [F; n]): xs", proves, some "TY5")] do
-    checkProtocol repository name "Count<8>" (source relation clause) rule
+    checkProtocol load name "Count<8>" (source relation clause) rule
   -- the source of a `reduces` clause
   let reduces := "reduces @V Near(xs) to Near(ys)"
   let result := " -> ys: [F; n] @(P, V)"
   for (name, relation, rule) in [
       ("reduces-where-holds", s!"relation Near(xs: [F; n]) where (n <= 8): {formula}", none),
       ("reduces-where-fails", s!"relation Near(xs: [F; n]) where (n <= 3): {formula}", some "SP4")] do
-    checkProtocol repository name "Count<8>" (source relation reduces result) rule
+    checkProtocol load name "Count<8>" (source relation reduces result) rule
   -- the two reference cases: one is refused where the protocol is typed; the other is typed and
   -- admitted, and its rule refuses where a goal gives the value
   let blocks := readBlocks (← IO.FS.readFile (repository.conformance / "layer-b.txt"))
   for (id, rule) in [("N-SX3c", some "SP4"), ("N-GL2d", none)] do
     let some block := blocks.find? (·.id == id) | failure s!"missing {id}"; continue
     let #[text] := block.files | failure s!"expected one source in {id}"; continue
-    checkProtocol repository id "Count<8>" text rule
+    checkProtocol load id "Count<8>" text rule
 
 /-- Static inference through a type of a module that an import fixed: the arguments that the
 import gives the module are the module's, and those written on the type are its own. `Outputs`
 of the GKR example takes `c: Circuit<d, w>` with `Circuit` imported from `circuits::layered<F>`;
 applied in a specification function, its `d` and `w` are found. -/
-private def checkInferenceThroughImport (repository : Repository) : TestM Unit := do
+private def checkInferenceThroughImport (repository : Repository) (load : Loader) : TestM Unit := do
   let example_ ← IO.FS.readFile (repository.examples / "gkr_example.zkc")
   let imported := "use gkr<Fr>::{Gkr}"
   unless (example_.splitOn imported).length == 2 do
@@ -222,7 +224,7 @@ private def checkInferenceThroughImport (repository : Repository) : TestM Unit :
       "use gkr<Fr>::{Gkr, Outputs}\nuse circuits::layered<Fr>::{Circuit}" ++
     "\nspec def applied(c: Circuit<d = 4, w = 2>, inputs: [Fr; 4], outputs: [Fr; 4]) -> bool:\n" ++
     "    Outputs(c, inputs, outputs)\n"
-  checkProtocol repository "inference-through-import" "Gkr<Fr, 4, 2>" source
+  checkProtocol load "inference-through-import" "Gkr<Fr, 4, 2>" source
 
 /-- Read the two SX7 tables as rendered. A missing, extra or reordered property, a
 different audience, or a drift in stage or construction is observable here. -/
@@ -240,30 +242,27 @@ private def checkProperties (repository : Repository) : TestM Unit := do
   expectTrue (clauses.map (fun row => (row.splitOn "`")[1]!) == catalog.map (·.name))
     "SX7 clause interpretations differ from the security vocabulary"
 
-def main : IO Unit := do
-  let repository : Repository := ⟨"../../language", "../../libraries", "../../examples"⟩
-  let suite : TestM Unit := do
-    checkProperties repository
-    checkCertifiedFacts repository
-    checkSendFacts repository
-    checkClauseApplications repository
-    checkInferenceThroughImport repository
-    for (call, rule) in [
-        ("Child(a, spec bound = a, spec bound = a)", some "SX4"),
-        ("Child(a, spec bound = a; spec bound = a)", some "SX3"),
-        ("Child(spec bound = a, a)", some "RM3"),
-        ("Child(spec bound = a, a = a)", some "RM3"),
-        ("Child(a, spec bound = a) @(P = P, P = V, V = V, V = P)", some "RM1"),
-        ("Child(a, spec bound = a) @(P = V, P = P, V = P, V = V)", some "RM1"),
-        ("Child(a, spec bound = a)", none)] do
-      checkProtocol repository call "Caller" ("\n".intercalate [
-        "module t", "protocol Child roles(P, V)(spec bound: bool, a: bool @P):",
-        "    m <- send a to V", "protocol Caller roles(P, V)(a: bool @P):",
-        "    " ++ call, ""]) rule
-    corpusSuite repository
-    conformanceSuite repository
-    checkNames repository
-    checkBodyTyping repository
-    checkSchemeArguments repository
-  let tally ← runSuites [("Source conformance", suite)]
-  if tally.failed > 0 then throw (IO.userError "source conformance failed")
+def suite (repository : Repository) : TestM Unit := do
+  let load ← makeLoader repository
+  checkProperties repository
+  checkCertifiedFacts repository load
+  checkSendFacts repository load
+  checkClauseApplications repository load
+  checkInferenceThroughImport repository load
+  for (call, rule) in [
+      ("Child(a, spec bound = a, spec bound = a)", some "SX4"),
+      ("Child(a, spec bound = a; spec bound = a)", some "SX3"),
+      ("Child(spec bound = a, a)", some "RM3"),
+      ("Child(spec bound = a, a = a)", some "RM3"),
+      ("Child(a, spec bound = a) @(P = P, P = V, V = V, V = P)", some "RM1"),
+      ("Child(a, spec bound = a) @(P = V, P = P, V = P, V = V)", some "RM1"),
+      ("Child(a, spec bound = a)", none)] do
+    checkProtocol load call "Caller" ("\n".intercalate [
+      "module t", "protocol Child roles(P, V)(spec bound: bool, a: bool @P):",
+      "    m <- send a to V", "protocol Caller roles(P, V)(a: bool @P):",
+      "    " ++ call, ""]) rule
+  checkNames repository load
+  checkBodyTyping repository load
+  checkSchemeArguments repository
+
+end Zkc.Tests.Frontend.SourceConformance

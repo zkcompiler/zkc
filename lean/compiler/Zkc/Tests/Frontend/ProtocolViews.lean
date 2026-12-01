@@ -205,5 +205,3 @@ def large(runs: Draw::Runs<2>) -> bool: true
     throw (IO.userError s!"accepted a mixed rewind shape: {describe mixed}")
 
 end ProtocolViews
-
-def main : IO Unit := ProtocolViews.check

@@ -1,3 +1,4 @@
+import Std.Sync.Mutex
 import Zkc.Frontend.Written.Package
 import Zkc.Tests.Frontend.PrintedPackageSupport
 import Zkc.Tests.Frontend.PrintedFixtures
@@ -19,7 +20,7 @@ elaborates, and only the comparison with the source refuses it. A module compare
 program of a different source is refused by that comparison. A module whose association alone
 is changed still admits, and only the comparison of the association refuses it.
 
-Run from `lean/compiler` with `lake env lean --run Zkc/Tests/Frontend/PrintedPackages.lean`.
+Run from `lean/compiler` with `lake exe zkc-printed-packages`.
 -/
 
 open Zkc.Core Zkc.Frontend Zkc.Tests.Frontend
@@ -57,13 +58,12 @@ def imports (others : List String) : String :=
   String.join ((Written.packageImports ++ others).map (s!"import {·}\n")) ++ "\nopen Zkc.Core\n"
 
 /-- The module of a printed package with what the check asks of it: the axioms of its theorems,
-and the comparison of its program by names with the source's. -/
-def checkModule (name text : String) (project : System.FilePath) (file : String)
-    (source : List (String × String)) (root : Nat) (association : Association) : String :=
+and the comparison of its program by names with the pre-serialized frontend emission. -/
+def checkModule (name text title : String) (expectedPath : System.FilePath) : String :=
   imports ["Zkc.Tests.Frontend.PrintedPackageSupport"] ++ s!"namespace {name}\n" ++ text ++
   "#print axioms readback\n#print axioms admitted_exists\n" ++
-  s!"#eval Zkc.Tests.Frontend.PrintedPackageSupport.expectStored {literal project.toString} " ++
-  s!"{literal file} {edits source} {root} ({Written.associationTerm association}) stored association\nend {name}\n"
+  s!"#eval Zkc.Tests.Frontend.PrintedPackageSupport.expectWritten {literal title} " ++
+  s!"{literal expectedPath.toString} stored association\nend {name}\n"
 
 /-- The fixture, printed, beside the comparison of what Lean reads with the fixture itself. -/
 def fixtureModule : String :=
@@ -90,9 +90,10 @@ def raiseFirst (text start marker : String) : Option String := do
   return before ++ start ++ marker.intercalate (first :: changed :: rest)
 
 /-- Render the same source root with two substitutions for its family and with an unresolved
-definition key. Only full admission needs the family definition to exist. -/
-private def checkFamilyAssociations (work : System.FilePath) (p : SourcePackage) (root : Nat) :
-    IO Unit := do
+definition key. Only full admission needs the family definition to exist. Returns the two
+independent Lean checks to run in parallel. -/
+private def prepareFamilyAssociations (work : System.FilePath) (p : SourcePackage) (root : Nat) :
+    IO (Array (IO (Option String))) := do
   let header := String.join (Written.subjectPackageImports.map (s!"import {·}\n")) ++
     "\nopen Zkc.Core\nnamespace Families\n"
   let render (argument definition : Nat) :=
@@ -105,35 +106,84 @@ private def checkFamilyAssociations (work : System.FilePath) (p : SourcePackage)
     "example : subjectPackage.association = expected := rfl\n" ++
     "#guard association = expected\n#guard (admit stored association).isOk\n" ++
     s!"#print axioms readback\n#print axioms admitted_exists\nend {name}\n"
-  let path := work / "Families.lean"
-  IO.FS.writeFile path (header ++ valid "First" 3 ++ valid "Second" 4 ++
+  let familiesPath := work / "Families.lean"
+  IO.FS.writeFile familiesPath (header ++ valid "First" 3 ++ valid "Second" 4 ++
     "example : First.subjectPackage.installed = Second.subjectPackage.installed := rfl\n" ++
     "example : First.subjectPackage.association ≠ Second.subjectPackage.association :=\n" ++
     "  by decide +kernel\n" ++
     "end Families\n")
-  let (ok, output) ← runLean path #["-DwarningAsError=true"]
-  acceptedOutput "Families" ok output
-    ["First.readback", "First.admitted_exists", "Second.readback", "Second.admitted_exists"]
   let missing := (p.named.definitions.map (·.key.number)).foldl max root + 1
-  let path := work / "MissingFamily.lean"
-  IO.FS.writeFile path (header ++ render 3 missing ++
+  let missingPath := work / "MissingFamily.lean"
+  IO.FS.writeFile missingPath (header ++ render 3 missing ++
     "example : elaborateProgram stored = .ok installed := elaborated.elaborates\n" ++
     "#guard match admit stored association with\n" ++
     s!"  | .error [.association e] => e == refuseWhole ⟨{missing}⟩ .association (.key ⟨{missing}⟩)\n" ++
     "  | _ => false\nend Families\n")
-  let (ok, output) ← runLean path #["-DwarningAsError=true"]
-  refusedOutput "missing family definition" ok output ["(admit stored association).isOk = true"]
-    (only := true)
-  IO.println "soundness package: two family substitutions accepted, missing definition refused"
+  return #[
+    (do
+      let (ok, output) ← runLean familiesPath #["-DwarningAsError=true"]
+      acceptedOutput "Families" ok output
+        ["First.readback", "First.admitted_exists", "Second.readback", "Second.admitted_exists"]
+      return none),
+    (do
+      let (ok, output) ← runLean missingPath #["-DwarningAsError=true"]
+      refusedOutput "missing family definition" ok output ["(admit stored association).isOk = true"]
+        (only := true)
+      return some "soundness package: two family substitutions accepted, missing definition refused")
+  ]
+
+private def workerCount : IO Nat := do
+  if let some raw ← IO.getEnv "ZKC_PACKAGE_JOBS" then
+    if let some n := raw.trimAscii.toString.toNat? then
+      if n > 0 then return n
+  let cores := (System.Platform.Internal.getHardwareConcurrency ()).toNat
+  return min 6 (max 1 cores)
+
+/-- Run independent verification jobs across a bounded pool of dedicated tasks, returning their
+results in original order. -/
+private def runParallel (jobs : Array (IO (Option String))) : IO (Array (Option String)) := do
+  if jobs.isEmpty then return #[]
+  let workers := min (← workerCount) jobs.size
+  if workers <= 1 then
+    return ← jobs.mapM id
+  let nextIdx ← Std.Mutex.new (0 : Nat)
+  let results ← Std.Mutex.new (Array.replicate jobs.size (none : Option String))
+  let mut tasks : Array (Task (Except IO.Error Unit)) := Array.mkEmpty workers
+  for _ in [:workers] do
+    let task ← IO.asTask (prio := .dedicated) do
+      while true do
+        let idx? ← nextIdx.atomically do
+          let i ← get
+          if i < jobs.size then
+            set (i + 1)
+            pure (some i)
+          else
+            pure none
+        let some idx := idx? | break
+        let line ← jobs[idx]!
+        results.atomically do
+          modify (·.set! idx line)
+    tasks := tasks.push task
+  let mut firstError : Option IO.Error := none
+  for task in tasks do
+    match ← IO.wait task with
+    | .ok () => pure ()
+    | .error err =>
+      if firstError.isNone then firstError := some err
+  if let some err := firstError then throw err
+  results.atomically get
 
 def run (project work : System.FilePath) : IO Unit := do
+  let mut jobs : Array (IO (Option String)) := #[]
   -- the fixture: every constructor of the program by names, printed and read back
-  IO.FS.writeFile (work / "Fixture.lean") (fixtureModule ++
+  let fixturePath := work / "Fixture.lean"
+  IO.FS.writeFile fixturePath (fixtureModule ++
     "#print axioms Fixture.definitions_read\n#print axioms Fixture.association_read\n")
-  expectAccepted "Fixture" (work / "Fixture.lean") ["definitions_read", "association_read"]
-  IO.println s!"fixture: {PrintedFixtures.definitions.length} definitions and the association read back"
+  jobs := jobs.push do
+    expectAccepted "Fixture" fixturePath ["definitions_read", "association_read"]
+    return some s!"fixture: {PrintedFixtures.definitions.length} definitions and the association read back"
   let mut printed := 0
-  let mut control : Option (String × String × Subject × Nat) := none
+  let mut control : Option (String × String × Subject × Nat × System.FilePath) := none
   for subject in subjects do
     let state ← compile project subject.file subject.edits
     let mut admitted := 0
@@ -147,37 +197,54 @@ def run (project work : System.FilePath) : IO Unit := do
         let text := Written.package package
         let name := s!"{subject.label}{root}"
         let path := work / s!"{name}.lean"
-        IO.FS.writeFile path
-          (checkModule name text.text project subject.file subject.edits root noAssociation)
-        expectAccepted name path ["readback", "admitted_exists"]
-        IO.println s!"{name}: {text.definitions.length} definitions, {package.bindings.rows.length} external rows, accepted"
+        let expectedPath := work / s!"{name}.expected.json"
+        let title := s!"{subject.file}, root {root}"
+        writeExpected expectedPath found.emission noAssociation
+        IO.FS.writeFile path (checkModule name text.text title expectedPath)
+        let summary := s!"{name}: {text.definitions.length} definitions, {package.bindings.rows.length} external rows, accepted"
+        jobs := jobs.push do
+          expectAccepted name path ["readback", "admitted_exists"]
+          return some summary
         -- The first admitted root (Schnorr) has just one stored definition.
-        if printed == 0 then checkFamilyAssociations work package root
+        if printed == 0 then
+          jobs := jobs ++ (← prepareFamilyAssociations work package root)
         printed := printed + 1
-        if subject.label == "Sumcheck" then control := some (name, text.text, subject, root)
+        if subject.label == "Sumcheck" then
+          control := some (name, text.text, subject, root, expectedPath)
     unless admitted == subject.admitted && refused == subject.refused do
       throw (IO.userError
         s!"{subject.label}: {admitted} roots admitted and {refused} not, expected {subject.admitted} and {subject.refused}")
-  let some (name, text, subject, root) := control | throw (IO.userError "no package for the controls")
+  let some (name, text, subject, root, expectedPath) := control
+    | throw (IO.userError "no package for the controls")
+  let title := s!"{subject.file}, root {root}"
   let differs := "the printed program differs from the stored program"
   -- A call of a function that the program does not have: the definition does not elaborate.
   let some uncalled := raiseFirst text "abbrev V" "(.call ⟨"
     | throw (IO.userError "the control of elaboration found no call")
-  IO.FS.writeFile (work / "ElaborationControl.lean")
-    (checkModule name uncalled project subject.file subject.edits root noAssociation)
-  expectRefused "elaboration control" ["kernel_ok: the kernel reduces the term to an error"]
-    (work / "ElaborationControl.lean")
+  let elabPath := work / "ElaborationControl.lean"
+  IO.FS.writeFile elabPath (checkModule name uncalled title expectedPath)
+  jobs := jobs.push do
+    expectRefused "elaboration control" ["kernel_ok: the kernel reduces the term to an error"] elabPath
+    return none
   -- A key changed in the first definition by names: it elaborates, and it is not the source's.
   let some rekeyed := raiseFirst text "abbrev V" ".op ⟨"
     | throw (IO.userError "the control of the stored program found no operation")
-  IO.FS.writeFile (work / "StoredControl.lean")
-    (checkModule name rekeyed project subject.file subject.edits root noAssociation)
-  expectRefused "stored control" [differs] (work / "StoredControl.lean") (only := true)
+  let storedPath := work / "StoredControl.lean"
+  IO.FS.writeFile storedPath (checkModule name rekeyed title expectedPath)
+  jobs := jobs.push do
+    expectRefused "stored control" [differs] storedPath (only := true)
+    return none
   -- The package of two rounds compared with the source of one round.
   let other := [("Proof = Sumcheck<10>", "Proof = Sumcheck<1>")]
-  IO.FS.writeFile (work / "SourceControl.lean")
-    (checkModule name text project subject.file other root noAssociation)
-  expectRefused "source control" [differs] (work / "SourceControl.lean") (only := true)
+  let otherState ← compile project subject.file other
+  let otherAdmitted ← IO.ofExcept (Written.admitInstance otherState root default)
+  let otherExpected := work / "SourceControl.expected.json"
+  writeExpected otherExpected otherAdmitted.emission noAssociation
+  let sourcePath := work / "SourceControl.lean"
+  IO.FS.writeFile sourcePath (checkModule name text title otherExpected)
+  jobs := jobs.push do
+    expectRefused "source control" [differs] sourcePath (only := true)
+    return none
   -- The association alone changed: a claim that the package was not printed with.
   let written := s!"def association : Association := {Written.associationTerm noAssociation}"
   let claimed : Association := { noAssociation with claims := [⟨123⟩] }
@@ -185,10 +252,15 @@ def run (project work : System.FilePath) : IO Unit := do
     throw (IO.userError "the control of the association found no association to change")
   let associated := text.replace written
     s!"def association : Association := {Written.associationTerm claimed}"
-  IO.FS.writeFile (work / "AssociationControl.lean")
-    (checkModule name associated project subject.file subject.edits root noAssociation)
-  expectRefused "association control" ["the printed association differs from the package's"]
-    (work / "AssociationControl.lean") (only := true)
+  let assocPath := work / "AssociationControl.lean"
+  IO.FS.writeFile assocPath (checkModule name associated title expectedPath)
+  jobs := jobs.push do
+    expectRefused "association control" ["the printed association differs from the package's"]
+      assocPath (only := true)
+    return none
+  let lines ← runParallel jobs
+  for line? in lines do
+    if let some line := line? then IO.println line
   IO.println s!"{printed} printed packages accepted; 4 of 4 controls refused"
 
 end PrintedPackages

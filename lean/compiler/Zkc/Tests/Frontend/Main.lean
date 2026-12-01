@@ -35,8 +35,7 @@ def checkLibraryImports : IO Unit := do
   let libraries : Array (Lean.Name × Array Lean.Name) := #[
     (`Zkc.Frontend, #[]),
     (`Zkc.Tools.Frontend, #[`Zkc.Tools.Frontend.Main, `Zkc.Tools.Frontend.CheckMain]),
-    (`Zkc.Tests.Frontend, #[`Zkc.Tests.Frontend.Main, `Zkc.Tests.Frontend.SourceConformance,
-      `Zkc.Tests.Frontend.ProtocolViews, `Zkc.Tests.Frontend.PrintedPackages])]
+    (`Zkc.Tests.Frontend, #[`Zkc.Tests.Frontend.Main, `Zkc.Tests.Frontend.PrintedPackages])]
   Lean.initSearchPath (← Lean.findSysroot) [".lake/build/lib/lean"]
   let imports := libraries.map fun (root, _) => ({module := root} : Lean.Import)
   let env ← Lean.importModules imports {} (loadExts := false) (level := .private)
@@ -92,6 +91,7 @@ def frontendSuites : List (String × TestM Unit) := [
   ("typing: a body over a module argument", moduleArgumentSuite repository),
   ("typing: examples/", programTypingSuite repository),
   ("typing: generated program", generatedTypingSuite repository),
+  ("source conformance", SourceConformance.suite repository),
   ("independent conformance", independentSuite repository.independent repository.libraries)]
 
 def main (args : List String) : IO UInt32 := do
@@ -104,6 +104,7 @@ def main (args : List String) : IO UInt32 := do
     return 2
   checkLibraryImports
   ProtocolEmission.check "../.."
+  ProtocolViews.check
   let counts ← runSuites frontendSuites knownFailures
   IO.println s!"total: {counts.passed} checks passed, {counts.known} known failures, {counts.failed} failed"
   return if counts.failed == 0 then 0 else 1

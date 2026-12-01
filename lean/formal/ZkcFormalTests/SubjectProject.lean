@@ -84,17 +84,19 @@ def modules (project : System.FilePath) : IO (Array (Kind × Name)) := do
     | _ => pure ()
   return found
 
-/-- The configuration of the project for its modules: a library for each kind. Each module is
-elaborated one declaration after another: when declarations are elaborated concurrently, a
-theorem whose proof ends in an exception is left as a name without a body, and Lean then
-reports that it depends on no axioms. -/
+/-- The configuration of the project for its modules: a library for each kind. Proof and control
+modules (`Subjects`) are elaborated one declaration after another: when declarations are elaborated
+concurrently, a theorem whose proof ends in an exception is left as a name without a body, and Lean
+then reports that it depends on no axioms. Trusted `Stated` and `Challenges` libraries keep async
+elaboration enabled. -/
 def lakefile (formal : Option System.FilePath) (modules : Array (Kind × Name)) : String :=
   let names (kind : Kind) := (modules.filter (·.1 == kind)).map fun (_, name) => quoted name.toString
-  let library (name options : String) (roots : Array String) : String :=
+  let library (name options : String) (roots : Array String) (syncElab : Bool := false) : String :=
     if roots.isEmpty then "" else
       s!"\n[[lean_lib]]\nname = {quoted name}\nroots = [{", ".intercalate roots.toList}]\n" ++
       s!"globs = [{", ".intercalate roots.toList}]\n" ++
-      s!"leanOptions = \{{options}}\nmoreLeanArgs = [\"-DElab.async=false\"]\n"
+      s!"leanOptions = \{{options}}\n" ++
+      (if syncElab then "moreLeanArgs = [\"-DElab.async=false\"]\n" else "")
   s!"name = \"subjects\"\nversion = \"0.0.0\"\n" ++
   (match formal with
     | some formal =>
@@ -103,7 +105,7 @@ def lakefile (formal : Option System.FilePath) (modules : Array (Kind × Name)) 
     | none => "") ++
   -- each library is of its modules alone (`globs`), so that `Guess.Challenge` is not also of
   -- the library with the root `Guess`
-  library "Subjects" "autoImplicit = false, warningAsError = true" (names .module) ++
+  library "Subjects" "autoImplicit = false, warningAsError = true" (names .module) (syncElab := true) ++
   library "Stated" "autoImplicit = false, warningAsError = true" (names .statements) ++
   library "Challenges" "autoImplicit = false" (names .challenge)
 
@@ -379,8 +381,8 @@ def settle (project : System.FilePath) : IO Unit := do
   -- the exports run beside each other, a few at a time: each reads the whole of what it exports
   let mut waiting := expected.toList
   while !waiting.isEmpty do
-    let now := waiting.take 3
-    waiting := waiting.drop 3
+    let now := waiting.take 6
+    waiting := waiting.drop 6
     let running ← now.mapM fun judgment => IO.asTask (prio := .dedicated) do
       match judgment.challenges.find? (!built.contains ·) with
       | some missing =>
@@ -483,5 +485,21 @@ def judge (project : System.FilePath) (label : String) (paranoid := false) :
     IO.eprintln s!"lake comparator ({label}): {(← IO.monoMsNow) - start} ms"
   let said := out.stdout ++ out.stderr
   keep (match out.exitCode with | 0 => .accepted | 1 => .refused | _ => .failed) said
+
+/-- Run several expected judgments of a settled project concurrently in bounded batches. -/
+def judgeAll (project : System.FilePath) (labels : List String) (paranoid := false)
+    (batchSize : Nat := 4) : IO (List (Verdict × String)) := do
+  settle project
+  let step := max 1 batchSize
+  let mut pending := labels
+  let mut results : List (Verdict × String) := []
+  while !pending.isEmpty do
+    let now := pending.take step
+    pending := pending.drop step
+    let tasks ← now.mapM fun label =>
+      IO.asTask (prio := .dedicated) (judge project label paranoid)
+    for task in tasks do
+      results := results ++ [← IO.ofExcept (← IO.wait task)]
+  return results
 
 end ZkcFormalTests.SubjectProject

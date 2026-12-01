@@ -27,7 +27,7 @@ Both packages pin Lean 4.36.0. See the [toolchain guide](lean-toolchain.md) for 
 feature choices and upgrade checks. Rebuild artifacts for the exact toolchain; do not reuse
 4.35 `.olean` files.
 
-The default targets build the core, vocabulary, subject library, core and vocabulary tests, and audit. The separate
+The default targets build the core, vocabulary, subject library and audit. `just test` and `just audit` also build and check the core and vocabulary tests (`ZkcCoreTests` and `ZkcVocabularyTests`). The separate
 interactive suite checks selected source protocols through admission and replays their formal
 proofs. The formal package builds its public root and test modules with the pinned Mathlib and VCVio dependencies. The historical receipt suite is preserved with its original Core revision.
 
@@ -38,18 +38,20 @@ Run every command from the root of the repository.
 | Command | What it does |
 |---|---|
 | `just` | lists the recipes |
-| `just build` | `lake build --iofail` in `lean/compiler`: the package default targets |
-| `just test` | `lake build --iofail` and `lake test` in `lean/compiler`, then `just audit` |
+| `just build` | `lake build --iofail` in `lean/compiler`: the package default targets (core, vocabulary, subject library and audit) |
+| `just test` | build the compiler package together with `ZkcCoreTests` and `ZkcVocabularyTests`, run `lake test`, then `just audit-libs` |
 | `just test-interactive` | build the interactive formal modules, check emitted source entries and mutations, and audit the interactive library and its mathematical controls |
-| `just test-frontend` | build the three frontend libraries, check source contracts and generated views, then run the driver with its table of known failures |
+| `just test-frontend` | build the three frontend libraries and driver, run source contracts, generated views and the driver with its table of known failures, then run written-goal CLI checks |
 | `just test-packages` | print every admitted root of eight examples as a Lean module in which the kernel elaborates the program by names, compare that program with what the frontend gave to admission, read a fixture with every constructor back, and refuse four controls |
 | `just test-written-knowledge` | compile both Schnorr and Chaum–Pedersen written clauses, check admission and extraction, consume the public theorems, replay their project imports, and test permitted forks, source mutations and diagnostics |
-| `just test-written-charge` | check the source charges and goal clauses, compare the counts with the stored program, submit the direct publications and comparator controls, exercise fixed-table sampling and replay the charge issuer. The project builds and exports generated modules under `bwrap` (bubblewrap) |
-| `just test-formal` | build and audit the formal library, its tests and the charge issuer together, then run the charge checks |
-| `just audit` | `lake exe zkc-audit` in `lean/compiler`: compiler module coverage and the audit of the core, vocabulary, subject library, and core and vocabulary tests |
+| `just test-written-charge` | build and run the unified formal checks driver (`zkc-formal-checks`) over source charges, goal clauses, direct publications, comparator controls and fixed-table sampling, then replay the charge issuer. Generated modules build and export under `bwrap` (bubblewrap) |
+| `just test-formal` | build and audit the formal library, its tests (including static compile-time controls) and the charge issuer together, then run the unified formal checks driver |
+| `just test-all` | full milestone validation gate: `just check`, `lake test`, full 5-library `just audit`, `just test-frontend`, `just test-packages`, `just test-formal`, `just test-interactive` and `just test-written-knowledge` |
+| `just audit-libs` | `lake exe zkc-audit --libs-only` in `lean/compiler`: compiler module coverage, library-only kernel replay of the core, vocabulary and subject library, and all 16 negative controls |
+| `just audit` | build `ZkcCoreTests`, `ZkcVocabularyTests` and `zkc-audit`, then run `lake exe zkc-audit`: compiler module coverage and the full audit of the core, vocabulary, subject library, and core and vocabulary tests |
 | `just check` | the checks that need no build: `bash .github/scripts/public-tree-guard.sh`, `python3 scripts/check_docs.py --all`, and `python3 lean/compiler/scripts/generate_unicode_tables.py --check` |
 
-Every recipe builds with Lake's `--iofail`, under which a module that logs anything fails
+Every recipe builds its Lean libraries with Lake's `--iofail`, under which a module that logs anything fails
 the build. Lake keeps what a module logs and replays it whenever a module that imports it is
 built or opened, so a module that prints (a `#print axioms` left after a theorem, a line that
 a test writes when it passes) puts those lines into every later build and every editor
@@ -57,7 +59,9 @@ session. The rule reaches the pinned dependencies too: a change of a pin that br
 module which logs fails the recipe on a module outside this repository.
 
 Lake builds incrementally, so `just build` after a change rebuilds only the modules that the
-change affects. Run `just test` and `just test-interactive` for changes that cross the compiler and interactive proof boundary. Include `just test-packages` when a change affects the Core program, admission, emission, the printed package, the keys of the standard vocabulary or the parameters of a project primitive: no other recipe and no CI job checks that the fixture of the printer holds every constructor. Include `just test-written-knowledge` when a change affects generated claims, their source types, role projection or shared proof rules.
+change affects. Use `just test` for routine compiler iteration (it runs `ZkcCoreTests`, `ZkcVocabularyTests` and the library-only kernel audit); use `just audit` or `just test-all` for full test-library kernel replay and milestone merges. For targeted formal checks during development, run `lake exe zkc-formal-checks --filter <substr> [--no-comparator]` from `lean/formal` (or `lake lean checks/<Check>.lean` for a single shim). Run `just test` and `just test-interactive` for changes that cross the compiler and interactive proof boundary. Include `just test-packages` when a change affects the Core program, admission, emission, the printed package, the keys of the standard vocabulary or the parameters of a project primitive: no other recipe and no CI job checks that the fixture of the printer holds every constructor. Include `just test-written-knowledge` when a change affects generated claims, their source types, role projection or shared proof rules.
+
+Parallel worker counts default to bounded values and can be overridden via environment variables: `ZKC_AUDIT_JOBS` (`zkc-audit`), `ZKC_PACKAGE_JOBS` (`zkc-printed-packages`), `ZKC_GOAL_JOBS` (`test_written_goals.py`), `ZKC_FORMAL_JOBS` (`zkc-formal-checks`), and `ZKC_KNOWLEDGE_JOBS` (`written_knowledge.py`).
 
 ### The tests
 
@@ -109,10 +113,13 @@ Beam does not replace either acceptance check.
 
 ### The audit
 
-`just audit`, also run by `just test`, checks that every Lean source file under
+`just audit`, also run by `just test-all`, checks that every Lean source file under
 `lean/compiler/Zkc` is selected by exactly one whole library target. It reads the module
 list from Lake for each library declared by the compiler package. The audit also checks
-the core, vocabulary, subject library, and core and vocabulary tests.
+the core, vocabulary, subject library, and core and vocabulary tests. `just audit-libs`
+(`lake exe zkc-audit --libs-only`, run by `just test`) runs the same coverage check,
+all 16 negative controls, and full kernel replay of the core, vocabulary and subject
+library while skipping replay of `ZkcCoreTests` and `ZkcVocabularyTests`.
 
 - Every logical declaration is replayed through Lean's kernel, including its project import
   closure. Only Lean's own libraries are taken as built; unsafe declarations and compiled

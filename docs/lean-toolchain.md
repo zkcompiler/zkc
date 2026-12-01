@@ -6,7 +6,7 @@ dependency; the formal package requires `../compiler`, Mathlib and VCVio (and, t
 use the [development commands](development.md). Keep package pins identical and rebuild
 artifacts for the selected compiler; build caches from different Lean versions are incompatible.
 
-The active default targets are the core, vocabulary, subject library, core and vocabulary tests, and audit.
+The active default targets are the core, vocabulary, subject library and audit; `just test` and `just audit` also build and check the core and vocabulary tests.
 The separate `just test-interactive` target uses the same pins for selected source entries
 and their proofs. The full CLI and historical formal suite still await migration.
 
