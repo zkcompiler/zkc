@@ -1,10 +1,9 @@
 module
 
-public import Std.Data.HashMap
 public import Zkc.Frontend.Basic.Diagnostic
 public import Zkc.Frontend.Semantics.Instance
 
-@[expose] public section
+public section
 
 set_option autoImplicit false
 

@@ -2,7 +2,7 @@ module
 
 public import Zkc.Frontend.Typed.Tree
 
-@[expose] public section
+public section
 
 set_option autoImplicit false
 

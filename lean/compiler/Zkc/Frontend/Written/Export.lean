@@ -1,12 +1,13 @@
 module
 
-public import Zkc.Core.Scheme.Roles
 
 public import Zkc.Frontend.Written.Contract
-public import Zkc.Frontend.Emit.Root
-public import Zkc.Frontend.Written.Root
+public import Zkc.Frontend.Semantics.Assemble
+import Zkc.Core.Scheme.Roles
+import Zkc.Frontend.Written.Package
+import Zkc.Frontend.Written.Root
 
-@[expose] public section
+public section
 set_option autoImplicit false
 
 namespace Zkc.Frontend.Written

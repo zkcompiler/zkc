@@ -1,8 +1,9 @@
 module
 
 public import Zkc.Frontend.Syntax.Parser.Basic
+public import Zkc.Frontend.Syntax.Spans
 
-@[expose] public section
+public section
 
 set_option autoImplicit false
 

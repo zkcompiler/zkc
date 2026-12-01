@@ -1,12 +1,9 @@
 module
 
-public import Init.Data.Queue
-public import Zkc.Frontend.Basic.Log
-public import Zkc.Frontend.Basic.Options
 public import Zkc.Frontend.Environment.Basic
 public import Zkc.Frontend.Semantics.Vocabulary
 
-@[expose] public section
+public section
 
 set_option autoImplicit false
 

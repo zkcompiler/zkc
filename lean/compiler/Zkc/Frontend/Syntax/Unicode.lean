@@ -1,9 +1,9 @@
 module
 
-public import Std.Data.HashMap
-public import Zkc.Frontend.Syntax.UnicodeData
+public import Std.Data.HashMap.Basic
+import Zkc.Frontend.Syntax.UnicodeData
 
-@[expose] public section
+public section
 
 set_option autoImplicit false
 

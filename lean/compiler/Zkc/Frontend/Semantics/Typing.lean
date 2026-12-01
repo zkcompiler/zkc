@@ -1,10 +1,11 @@
 module
 
-public import Zkc.Frontend.Semantics.Instances
-public import Zkc.Frontend.Emit.Root
-public import Zkc.Frontend.Emit.Refusal
+public import Zkc.Frontend.Basic.CompileM
+import Zkc.Frontend.Emit.Refusal
+import Zkc.Frontend.Emit.Root
+import Zkc.Frontend.Semantics.Instances
 
-@[expose] public section
+public section
 namespace Zkc.Frontend
 open Instances Static
 

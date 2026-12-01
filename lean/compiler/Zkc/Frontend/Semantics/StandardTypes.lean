@@ -2,7 +2,7 @@ module
 
 public import Zkc.Frontend.Semantics.VocabularyTable
 
-@[expose] public section
+public section
 
 namespace Zkc.Frontend.StandardNames
 

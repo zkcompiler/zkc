@@ -1,9 +1,12 @@
 module
 
-public import Zkc.Frontend.Emit.Definitions
-public import Zkc.Core.Evidence.ProtocolReadback
+public import Zkc.Frontend.Emit.Named
+import Zkc.Core.Evidence.ProtocolReadback
+import Zkc.Frontend.Emit.Definitions
+import Zkc.Frontend.Emit.Dependencies
+import Zkc.Frontend.Emit.NamedProtocol
 
-@[expose] public section
+public section
 set_option autoImplicit false
 namespace Zkc.Frontend.Emit
 

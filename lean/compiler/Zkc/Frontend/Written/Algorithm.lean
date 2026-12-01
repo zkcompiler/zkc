@@ -1,11 +1,12 @@
 module
 
-public import Zkc.Frontend.Written.Package
 public import Zkc.Frontend.Written.Diagnostic
-public import Zkc.Frontend.Semantics.StandardTypes
-public import Zkc.Frontend.Syntax.Spans
+public import Zkc.Frontend.Typed.Summary
+import Zkc.Frontend.Semantics.StandardTypes
+import Zkc.Frontend.Syntax.Spans
+import Zkc.Subject.Print
 
-@[expose] public section
+public section
 set_option autoImplicit false
 
 namespace Zkc.Frontend.Written

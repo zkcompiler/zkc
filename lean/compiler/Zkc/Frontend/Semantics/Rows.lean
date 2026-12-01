@@ -1,9 +1,11 @@
 module
 
 public import Zkc.Frontend.Typed.Summary
-public import Zkc.Frontend.Semantics.StandardTypes
+public import Zkc.Vocabulary.Keys
+import Zkc.Frontend.Semantics.StandardTypes
+import Zkc.Vocabulary.Standard
 
-@[expose] public section
+public section
 
 set_option autoImplicit false
 

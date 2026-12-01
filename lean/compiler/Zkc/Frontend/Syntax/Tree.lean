@@ -3,7 +3,7 @@ module
 public import Zkc.Frontend.Syntax.Span
 public import Zkc.Frontend.Syntax.Token
 
-@[expose] public section
+public section
 
 set_option autoImplicit false
 

@@ -1,10 +1,11 @@
 module
 
-public import Zkc.Frontend.Semantics.Instantiate.Roots
 public import Zkc.Frontend.Emit.Function
 public import Zkc.Frontend.Emit.Protocol
+public import Zkc.Frontend.Names.Basic
+import Zkc.Frontend.Semantics.Instantiate.Roots
 
-@[expose] public section
+public section
 
 set_option autoImplicit false
 
@@ -157,7 +158,7 @@ private def typeRequestedBody (cursor : Nat) : CompileM Unit := do
 
 /-- Types the body of every instance of the table that is not typed yet, the instances that
 typing adds included. -/
-@[no_expose] def typeBodies : CompileM Unit := do
+def typeBodies : CompileM Unit := do
   let mut cursor := 0
   if !(← get).defaultLayout.batches.isEmpty then
     let mut layout ← modifyGet fun s => (s.defaultLayout, {s with defaultLayout := {}})

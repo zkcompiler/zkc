@@ -1,13 +1,11 @@
 module
 
-public import Zkc.Frontend.Names.Written
-public import Zkc.Frontend.Semantics.Instance
-public import Zkc.Frontend.Semantics.VocabularyTable
-public import Zkc.Frontend.Syntax.Printer
-public import Zkc.Frontend.Syntax.Parser
 public import Zkc.Frontend.Basic.CompileM
+import Zkc.Frontend.Names.Basic
+import Zkc.Frontend.Syntax.Parser
+import Zkc.Frontend.Syntax.Printer
 
-@[expose] public section
+public section
 
 set_option autoImplicit false
 

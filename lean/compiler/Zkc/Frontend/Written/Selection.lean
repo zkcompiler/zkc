@@ -1,11 +1,15 @@
 module
 
 public import Zkc.Frontend.Written.Diagnostic
-public import Zkc.Frontend.Syntax.Spans
-public import Zkc.Frontend.Driver.ModuleUses
-public import Zkc.Frontend.Static.Rational
+public import Zkc.Frontend.Basic.CompileM
+import Zkc.Frontend.Driver.Bodies
+import Zkc.Frontend.Driver.ModuleUses
+import Zkc.Frontend.Semantics.Instantiate.Roots
+import Zkc.Frontend.Semantics.VocabularyTable
+import Zkc.Frontend.Static.Rational
+import Zkc.Frontend.Static.Specification
 
-@[expose] public section
+public section
 set_option autoImplicit false
 
 namespace Zkc.Frontend.Written

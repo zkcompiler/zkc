@@ -1,9 +1,9 @@
 module
 
-public import Zkc.Frontend.Typed.Checked
 public import Zkc.Frontend.Emit.Named
+import Zkc.Frontend.Semantics.StandardTypes
 
-@[expose] public section
+public section
 
 set_option autoImplicit false
 

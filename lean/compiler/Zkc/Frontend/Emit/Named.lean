@@ -2,8 +2,10 @@ module
 
 public import Zkc.Frontend.Passes.Stops
 public import Zkc.Frontend.Emit.Tables
+public import Zkc.Frontend.Static.Basic
+public import Zkc.Frontend.Static.Types
 
-@[expose] public section
+public section
 
 set_option autoImplicit false
 

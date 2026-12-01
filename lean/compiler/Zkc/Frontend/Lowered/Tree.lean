@@ -1,8 +1,9 @@
 module
 
+public import Zkc.Core.Program.Identity
 public import Zkc.Frontend.Lowered.Basic
 
-@[expose] public section
+public section
 
 set_option autoImplicit false
 

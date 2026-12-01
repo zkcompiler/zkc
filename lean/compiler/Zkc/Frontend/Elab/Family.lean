@@ -1,8 +1,10 @@
 module
 
-public import Zkc.Frontend.Elab.Basic
+public import Zkc.Frontend.Basic.CompileM
+public import Zkc.Frontend.Semantics.Rows
+import Zkc.Frontend.Static.Types
 
-@[expose] public section
+public section
 
 set_option autoImplicit false
 

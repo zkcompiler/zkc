@@ -2,9 +2,9 @@ module
 
 public import Zkc.Frontend.Syntax.Token
 public import Zkc.Frontend.Syntax.Error
-public import Zkc.Frontend.Syntax.Unicode
+import Zkc.Frontend.Syntax.Unicode
 
-@[expose] public section
+public section
 
 set_option autoImplicit false
 

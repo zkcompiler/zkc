@@ -3,7 +3,7 @@ module
 public import Zkc.Frontend.Typed.Summary
 public import Zkc.Vocabulary.Project
 
-@[expose] public section
+public section
 
 namespace Zkc.Frontend.Emit
 
@@ -17,7 +17,7 @@ vocabulary's (`Zkc.Vocabulary.Project`).
 
 mutual
   /-- A closed source type as a static argument of a primitive. -/
-  def parameterOfType : ClosedType → Parameter
+  @[expose] def parameterOfType : ClosedType → Parameter
     | .bool => .type .bool .nil
     | .nat => .type .nat .nil
     | .rational => .type .rational .nil
@@ -33,7 +33,7 @@ mutual
   termination_by t => sizeOf t
   decreasing_by all_goals first | decreasing_tactic | (have := Array.sizeOf_lt_of_mem t.property; simp_all +arith; omega)
   /-- Static values as the static arguments of a primitive. -/
-  def parametersOfValues (values : Array StaticValue) : Parameters :=
+  @[expose] def parametersOfValues (values : Array StaticValue) : Parameters :=
     values.attach.foldr (fun arg rest => .cons (match _h : arg.val with
       | .natural n => .natural n
       | .module i => .moduleRef i
@@ -43,7 +43,7 @@ mutual
 end
 
 /-- The name of the primitive that a source row binds. -/
-def primitiveName (source : Typing.RowKey) : PrimitiveName :=
+@[expose] def primitiveName (source : Typing.RowKey) : PrimitiveName :=
   ⟨source.name, source.statics.foldr (fun arg rest => .cons (match arg with
     | .nat n => .natural n
     | .type t => parameterOfType t) rest) .nil⟩

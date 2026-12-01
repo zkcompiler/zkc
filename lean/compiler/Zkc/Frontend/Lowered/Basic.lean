@@ -1,9 +1,8 @@
 module
 
-public import Zkc.Core.Program.Identity
 public import Zkc.Frontend.Semantics.Program
 
-@[expose] public section
+public section
 
 set_option autoImplicit false
 

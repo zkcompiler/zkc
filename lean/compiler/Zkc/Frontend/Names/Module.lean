@@ -1,9 +1,14 @@
 module
 
-public import Zkc.Frontend.Names.Declarations
-public import Zkc.Frontend.Syntax.Parser
+public import Zkc.Frontend.Lowered.Declaration
+public import Zkc.Frontend.Names.Basic
+public import Zkc.Frontend.Semantics.Assemble
+public import Zkc.Frontend.Semantics.Resolution
+import Zkc.Frontend.Names.Declarations
+import Zkc.Frontend.Names.Terms
+import Zkc.Frontend.Syntax.Parser
 
-@[expose] public section
+public section
 
 set_option autoImplicit false
 

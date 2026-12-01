@@ -1,4 +1,4 @@
-module
+module -- shake: keep-all
 
 public import Zkc.Frontend.Syntax.Span
 public import Zkc.Frontend.Syntax.Token

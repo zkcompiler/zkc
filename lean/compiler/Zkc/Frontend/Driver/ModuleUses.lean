@@ -1,8 +1,10 @@
 module
 
-public import Zkc.Frontend.Driver.Bodies
+public import Zkc.Frontend.Basic.CompileM
+import Zkc.Frontend.Driver.Bodies
+import Zkc.Frontend.Semantics.Instantiate.Remake
 
-@[expose] public section
+public section
 
 /-! A member's value and the validity of its concrete module are separate dependencies.
 Check the latter after the consuming computation finishes. Validation may need further
@@ -351,7 +353,7 @@ private def validateReads (reads : Array Compile.ModuleRead) (roots : Array Inst
   return ⟨work.failures[0]?.map (fun (_, why) => stable why), rootFailures⟩
 
 /-- Check the concrete modules that contributed to this result. -/
-@[no_expose] def checkModuleReads (reads : Array Compile.ModuleRead) : CompileM Unit := do
+def checkModuleReads (reads : Array Compile.ModuleRead) : CompileM Unit := do
   if let some why := (← validateReads reads #[]).first then throw why
 
 private def moduleLack : Interrupt → Lack
@@ -390,7 +392,7 @@ where
 /-- The two program checks share all settled observations. Only depth cutoffs from this
 validation can be discharged by a shorter path from a new root. Keep their occurrences
 visible until the retry publishes its result. -/
-@[no_expose] def checkProgramModules (beforeDefaults : Bool := false) : CompileM Unit := do
+def checkProgramModules (beforeDefaults : Bool := false) : CompileM Unit := do
   let s ← get
   if !beforeDefaults && s.log.moduleDepthRetry.isNone then return ← validateProgramModules
   let ctx ← read

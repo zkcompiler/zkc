@@ -1,10 +1,10 @@
 module
 
-public import Std.Data.HashSet
 public import Zkc.Frontend.Lowered.Declaration
 public import Zkc.Frontend.Semantics.Resolution
+public import Std.Data.HashSet.Basic
 
-@[expose] public section
+public section
 
 set_option autoImplicit false
 

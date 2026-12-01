@@ -2,10 +2,9 @@ module
 
 public import Zkc.Core.Program.LocalRaw
 public import Zkc.Frontend.Lowered.Basic
-public import Zkc.Frontend.Semantics.Static
 public import Zkc.Frontend.Typed.Summary
 
-@[expose] public section
+public section
 
 set_option autoImplicit false
 

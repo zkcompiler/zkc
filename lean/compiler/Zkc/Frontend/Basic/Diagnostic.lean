@@ -5,7 +5,7 @@ public import Zkc.Frontend.Basic.Options
 public import Zkc.Frontend.Semantics.Refusal
 public import Zkc.Frontend.Syntax.Error
 
-@[expose] public section
+public section
 
 set_option autoImplicit false
 

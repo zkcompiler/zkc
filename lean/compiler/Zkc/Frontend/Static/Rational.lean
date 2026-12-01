@@ -1,9 +1,9 @@
 module
 
-public import Zkc.Frontend.Static.Evaluate
-public import Init.Data.Rat.Basic
+public import Zkc.Frontend.Basic.CompileM
+import Zkc.Frontend.Static.Evaluate
 
-@[expose] public section
+public section
 namespace Zkc.Frontend.Static
 
 /-- Close arithmetic in a rational context. Static references use the ordinary instance

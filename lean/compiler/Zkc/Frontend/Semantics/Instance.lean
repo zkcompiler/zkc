@@ -1,9 +1,8 @@
 module
 
 public import Zkc.Frontend.Semantics.Static
-public import Zkc.Frontend.Semantics.Refusal
 
-@[expose] public section
+public section
 
 set_option autoImplicit false
 

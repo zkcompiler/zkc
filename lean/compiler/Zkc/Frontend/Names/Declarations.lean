@@ -1,8 +1,10 @@
 module
 
-public import Zkc.Frontend.Names.Terms
+public import Zkc.Frontend.Lowered.Declaration
+public import Zkc.Frontend.Names.Basic
+import Zkc.Frontend.Names.Terms
 
-@[expose] public section
+public section
 
 set_option autoImplicit false
 

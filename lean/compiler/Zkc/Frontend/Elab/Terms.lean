@@ -3,8 +3,11 @@ module
 public import Zkc.Frontend.Elab.Family
 public import Zkc.Frontend.Static.Rows
 public import Zkc.Frontend.Static.Specification
+public import Zkc.Frontend.Elab.Basic
+public import Zkc.Frontend.Static.Infer
+public import Zkc.Frontend.Static.Types
 
-@[expose] public section
+public section
 
 set_option autoImplicit false
 

@@ -1,10 +1,12 @@
 module
 
-public import Zkc.Frontend.Syntax.Parser
-public import Zkc.Frontend.Syntax.Printer
-public import Zkc.Frontend.Syntax.Canonical
+public import Zkc.Frontend.Syntax.Error
+public import Zkc.Frontend.Syntax.Tree
+import Zkc.Frontend.Syntax.Canonical
+import Zkc.Frontend.Syntax.Parser
+import Zkc.Frontend.Syntax.Printer
 
-@[expose] public section
+public section
 
 set_option autoImplicit false
 

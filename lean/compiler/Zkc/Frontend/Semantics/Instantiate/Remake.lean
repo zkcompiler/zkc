@@ -2,7 +2,7 @@ module
 
 public import Zkc.Frontend.Semantics.Instantiate.Roots
 
-@[expose] public section
+public section
 
 set_option autoImplicit false
 

@@ -1,9 +1,9 @@
 module
 
-public import Zkc.Frontend.Syntax.Printer
 public import Zkc.Frontend.Semantics.Static
+import Zkc.Frontend.Syntax.Printer
 
-@[expose] public section
+public section
 
 set_option autoImplicit false
 

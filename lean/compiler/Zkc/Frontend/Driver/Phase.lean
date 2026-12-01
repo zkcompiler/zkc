@@ -1,10 +1,12 @@
 module
 
 public import Zkc.Frontend.Driver.SourcePhases
-public import Zkc.Frontend.Semantics.Typing
-public import Zkc.Frontend.Driver.ModuleUses
+import Zkc.Frontend.Driver.Bodies
+import Zkc.Frontend.Driver.ModuleUses
+import Zkc.Frontend.Semantics.Instantiate.Roots
+import Zkc.Frontend.Semantics.Typing
 
-@[expose] public section
+public section
 
 set_option autoImplicit false
 

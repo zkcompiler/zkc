@@ -1,9 +1,10 @@
 module
 
 public import Zkc.Frontend.Elab.Events
-public import Zkc.Frontend.Semantics.Instantiate.Remake
+public import Zkc.Frontend.Elab.Terms
+import Zkc.Frontend.Semantics.Instantiate.Remake
 
-@[expose] public section
+public section
 
 set_option autoImplicit false
 

@@ -2,9 +2,12 @@ module
 
 public import Zkc.Frontend.Written.Selection
 public import Zkc.Frontend.Written.Algorithm
-public import Zkc.Frontend.Written.Package
+import Zkc.Frontend.Driver.Bodies
+import Zkc.Frontend.Semantics.StandardTypes
+import Zkc.Frontend.Static.Evaluate
+import Zkc.Frontend.Written.Package
 
-@[expose] public section
+public section
 set_option autoImplicit false
 
 namespace Zkc.Frontend.Written

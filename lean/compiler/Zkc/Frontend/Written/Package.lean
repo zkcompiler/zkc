@@ -1,10 +1,10 @@
 module
 
 public import Zkc.Frontend.Emit.Reports
-public import Zkc.Subject.Package
 public import Zkc.Subject.Print
+import Zkc.Subject.Package
 
-@[expose] public section
+public section
 set_option autoImplicit false
 
 /-!
