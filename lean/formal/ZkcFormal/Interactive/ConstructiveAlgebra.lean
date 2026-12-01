@@ -2,7 +2,7 @@ module
 
 public import Init.Grind.Ring.Field
 
-@[expose] public section
+public section
 namespace ZkcFormal.Interactive.Sumcheck.Algebra
 open Lean.Grind
 

@@ -1,7 +1,7 @@
 module
 
 public import ZkcFormal.ReturnExperiment
-public import VCVio.OracleComp.EvalDist.Sum
+import VCVio.OracleComp.EvalDist.Sum
 
 @[expose] public section
 

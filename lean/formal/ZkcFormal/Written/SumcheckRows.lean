@@ -1,8 +1,9 @@
 module
 
 public import ZkcFormal.Interactive.GateSequence
-public import ZkcFormal.Interactive.HonestReduction
 public import Zkc.Vocabulary.Project
+public import ZkcFormal.Interactive.HonestPairs
+public import ZkcFormal.Interactive.TableRestriction
 
 @[expose] public section
 namespace ZkcFormal.Written.SumcheckRows

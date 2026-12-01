@@ -2,7 +2,8 @@ module
 
 public import ZkcFormal.ProbabilisticProcess
 public import VCVio.OracleComp.SimSemantics.SimulateQ
-public import VCVio.OracleComp.EvalDist.Measure
+public import VCVio.EvalDist.ProbabilityNotation
+public import VCVio.OracleComp.EvalDist.AnswerMeasure
 
 @[expose] public section
 

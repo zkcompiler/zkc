@@ -1,6 +1,7 @@
 module
 
 public import ZkcFormal.Interactive.Reduction
+import ZkcFormal.Interactive.ConstructiveAlgebra
 
 @[expose] public section
 namespace ZkcFormal.Interactive.Sumcheck

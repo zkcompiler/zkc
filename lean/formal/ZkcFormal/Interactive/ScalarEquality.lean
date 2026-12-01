@@ -1,6 +1,6 @@
 module
 
-public import Zkc.Core.Meaning.Local
+public import Zkc.Core.Program.Vocabulary
 
 @[expose] public section
 namespace ZkcFormal.Interactive.Sumcheck.ScalarEquality

@@ -1,4 +1,4 @@
-module
+module -- shake: keep-all
 
 public import Zkc.Subject.WrittenGoal
 public import ZkcFormal.Written.Soundness
@@ -8,6 +8,8 @@ public import ZkcFormal.Written.FunctionMeaning
 public import ZkcFormal.ComputedTypes
 public meta import Lean
 public meta import Zkc.Subject.SourceNames
+public import Lean.Meta.Basic
+public meta import ZkcFormal.Written.Publish
 
 /-!
 Named views of what a subject publishes, declared by a command over the subject.

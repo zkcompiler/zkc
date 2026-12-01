@@ -1,6 +1,5 @@
 module
 
-public import Zkc.Core.Meaning.Program
 public import ZkcFormal.ProcessJudgment
 
 @[expose] public section

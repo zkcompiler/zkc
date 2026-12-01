@@ -1,4 +1,4 @@
-module
+module -- shake: keep-all
 
 public import ZkcFormal.Written.Views
 public import ZkcFormal.Written.Fees

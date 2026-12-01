@@ -1,3 +1,6 @@
+import Zkc.Core.Admission.Elaboration
+import Zkc.Core.Admission.Admit
+import Zkc.Core.Admission.Theorems
 import Zkc.Kernel
 import ZkcFormal.Interactive.RoundFamily
 import ZkcFormal.Written.FiniteModel

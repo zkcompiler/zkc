@@ -1,6 +1,5 @@
 module
 
-public import Init.Data.Nat.Lemmas
 
 @[expose] public section
 

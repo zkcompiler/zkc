@@ -3,6 +3,7 @@ module
 import ZkcFormal.WorldObservation
 import ZkcFormal.Written.FiniteModel
 import Zkc.Core.Evidence.ProtocolReadback
+meta import ZkcFormal.WorldObservation
 meta import ZkcFormal.Written.FiniteModel
 meta import Zkc.Core.Evidence.ProtocolReadback
 meta import Zkc.Frontend.Written.Root

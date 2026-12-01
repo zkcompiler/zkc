@@ -1,7 +1,7 @@
 module
 
 public import ZkcFormal.Interactive.Experiment
-public import Zkc.Core.Meaning.Program
+public import Zkc.Core.Meaning.Role
 
 @[expose] public section
 

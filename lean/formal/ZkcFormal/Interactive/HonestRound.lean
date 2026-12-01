@@ -2,7 +2,7 @@ module
 
 public import ZkcFormal.Interactive.HonestMembers
 public import ZkcFormal.Interactive.JointEntry
-public import ZkcFormal.Interactive.LinkedReduction
+public import ZkcFormal.Interactive.LocatedRound
 
 @[expose] public section
 namespace ZkcFormal.Interactive.Sumcheck.HonestPairs

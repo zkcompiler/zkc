@@ -1,7 +1,6 @@
 module
 
 public import ZkcFormal.Interactive.ReductionExit
-public import ZkcFormal.Interactive.RoundFamily
 
 @[expose] public section
 namespace ZkcFormal.Interactive.Sumcheck.ReductionRound

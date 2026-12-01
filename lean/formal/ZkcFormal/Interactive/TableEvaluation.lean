@@ -1,7 +1,7 @@
 module
 
 public import ZkcFormal.Interactive.TableEvaluationStep
-public import Zkc.Core.Program.ListsLemmas
+public import ZkcFormal.Interactive.ReductionExit
 
 @[expose] public section
 namespace ZkcFormal.Interactive.Sumcheck.TableEvaluation

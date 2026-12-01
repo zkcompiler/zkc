@@ -1,6 +1,7 @@
-module
+module -- shake: keep-all
 
 public meta import Lean
+import Lean.LabelAttribute
 
 public meta section
 

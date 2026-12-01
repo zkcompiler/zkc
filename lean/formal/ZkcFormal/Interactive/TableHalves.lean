@@ -1,7 +1,7 @@
 module
 
 public import ZkcFormal.Interactive.PublicTable
-public import Zkc.Core.Evidence.FunctionEntry
+public import Zkc.Core.Evidence.FunctionReadback
 
 @[expose] public section
 namespace ZkcFormal.Interactive.Sumcheck.TableHalves

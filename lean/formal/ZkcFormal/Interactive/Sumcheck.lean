@@ -1,8 +1,8 @@
 module
 
 public import ZkcFormal.Interactive.Uniform
-public import ZkcFormal.Interactive.Iteration
-public import ZkcFormal.Interactive.ConstructiveAlgebra
+public import ZkcFormal.Interactive.Experiment
+import ZkcFormal.Interactive.ConstructiveAlgebra
 
 @[expose] public section
 

@@ -3,6 +3,8 @@ module
 public import Zkc.Subject.Coverage
 public import ZkcFormal.Written.ArithmeticDraws
 public import ZkcFormal.Written.ScalarField
+public import Mathlib.Algebra.Field.ZMod
+import Std.Tactic.BVDecide.Normalize.Prop
 
 @[expose] public section
 

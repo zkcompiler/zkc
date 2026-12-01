@@ -1,6 +1,8 @@
 module
 
 public import ZkcFormal.Written.StandardDefaults
+public import ZkcFormal.Written.FunctionMeaning
+import Std.Tactic.BVDecide.Normalize.BitVec
 
 @[expose] public section
 set_option autoImplicit false

@@ -1,8 +1,9 @@
 module
 
-public import Zkc.Core.Evidence.ProtocolReadback
 public import ZkcFormal.Interactive.ScalarEquality
 public import ZkcFormal.Interactive.Sumcheck
+public import Zkc.Core.Meaning.Role
+public import Zkc.Core.Program.Project
 
 @[expose] public section
 namespace ZkcFormal.Interactive.Sumcheck.ReductionRound

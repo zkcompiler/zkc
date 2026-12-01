@@ -1,6 +1,9 @@
 module
 
 public import ZkcFormal.Interactive.HonestExit
+public import ZkcFormal.Interactive.HonestMembers
+public import ZkcFormal.Interactive.JointEntry
+import ZkcFormal.Interactive.HonestRound
 
 @[expose] public section
 namespace ZkcFormal.Interactive.Sumcheck.HonestPairs

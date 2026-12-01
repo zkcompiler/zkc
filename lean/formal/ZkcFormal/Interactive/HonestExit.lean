@@ -1,6 +1,7 @@
 module
 
-public import ZkcFormal.Interactive.HonestRound
+public import ZkcFormal.Interactive.ReductionExit
+public import ZkcFormal.Interactive.TableHalves
 
 @[expose] public section
 namespace ZkcFormal.Interactive.Sumcheck.HonestPairs

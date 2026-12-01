@@ -2,7 +2,7 @@ module
 
 public import ZkcFormal.Reading
 public import ZkcFormal.Application
-public import PolyFun.PFunctor.Free.Basic
+import Mathlib.Tactic.Linter.Style
 
 @[expose] public section
 

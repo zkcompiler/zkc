@@ -3,7 +3,7 @@ module
 public import ZkcFormal.Written.PortSamplers
 public import ZkcFormal.ChargedProbability
 
-@[expose] public section
+public section
 
 /-! The fee of a draw of a position: the probability of one position is at most one over the
 positions, as a fee. -/

@@ -1,8 +1,10 @@
 module
 
-public import Mathlib.Data.List.OfFn
+public import Mathlib.Data.Nat.Notation
+public import Mathlib.Tactic.ToDual
+import Mathlib.Data.List.OfFn
 
-@[expose] public section
+public section
 
 /-!
 A sequence of a fixed size, as a function on its positions.

@@ -1,9 +1,9 @@
 module
 
-public import Zkc.Core.Admission.Elaboration
-public import Zkc.Core.Meaning.Program
 public import Zkc.Core.World.Layer
 public import ZkcFormal.Interactive.Sumcheck
+public import Zkc.Core.Meaning.Local
+public import Zkc.Core.Program.Typed
 
 @[expose] public section
 namespace ZkcFormal.Interactive.Sumcheck

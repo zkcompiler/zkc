@@ -1,7 +1,8 @@
 module
 
 public import ZkcFormal.ProcessJudgment
-public import Mathlib.Algebra.Order.Ring.NNRat
+public import Mathlib.Data.NNRat.Defs
+import Mathlib.Algebra.Order.Ring.NNRat
 
 @[expose] public section
 set_option autoImplicit false

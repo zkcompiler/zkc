@@ -1,7 +1,8 @@
-module
+module -- shake: keep-all
 
 public import ZkcFormal.Written.Steps
 public meta import Lean
+import Lean.Exception
 
 public meta section
 open Lean Meta Elab Tactic

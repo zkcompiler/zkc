@@ -1,4 +1,4 @@
-module
+module -- shake: keep-all
 
 public import ZkcFormal.Interactive
 public import ZkcFormal.Written.GroupReplay

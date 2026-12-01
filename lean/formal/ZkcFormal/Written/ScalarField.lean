@@ -1,6 +1,5 @@
 module
 
-public import Mathlib.Algebra.Field.ZMod
 public import VCVio.OracleComp.Constructions.SampleableType.Basic
 public import Zkc.Vocabulary.Keys
 import Mathlib.Tactic.Primality

@@ -2,8 +2,9 @@ module
 
 public import ZkcFormal.Value
 public import ZkcFormal.ChargedProbability
+public import ZkcFormal.ChargedJudgment
 
-@[expose] public section
+public section
 
 /-!
 From a judgment with fees to the value of a process, and so to the experiment of a bound on

@@ -1,7 +1,9 @@
 module
 
-public import Std.WP
-public import Std.Tactic
+public import Std.WP.Monad.Instances
+public import Std.WP.Triple.Basic
+import Std.Tactic.BVDecide.Normalize.Prop
+import Std.WP.Tactic
 
 @[expose] public section
 set_option autoImplicit false

@@ -1,6 +1,6 @@
 module
 
-public import ZkcFormal.Written.FunctionMeaning
+public import ZkcFormal.Written.Source
 
 @[expose] public section
 set_option autoImplicit false

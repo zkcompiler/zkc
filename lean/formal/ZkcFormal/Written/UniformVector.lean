@@ -1,10 +1,7 @@
 module
 
-public import VCVio.OracleComp.Constructions.SampleableType.Measure
-public import Mathlib.Algebra.Field.Basic
-public import Mathlib.Algebra.BigOperators.Fin
-public import Mathlib.Data.Fintype.BigOperators
-public import Mathlib.Tactic.LinearCombination
+public import VCVio.OracleComp.Constructions.SampleableType.Basic
+import VCVio.OracleComp.Constructions.SampleableType.Measure
 
 @[expose] public section
 

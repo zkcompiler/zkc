@@ -2,8 +2,9 @@ module
 
 public import ZkcFormal.Samplers
 public import ZkcFormal.Written.Source
-public import VCVio.OracleComp.Constructions.SampleableType.Measure
-public import Mathlib.Data.Fintype.Fin
+public import VCVio.OracleComp.Constructions.SampleableType.Basic
+import Std.Tactic.BVDecide.Normalize.Prop
+import VCVio.OracleComp.Constructions.SampleableType.Measure
 
 @[expose] public section
 

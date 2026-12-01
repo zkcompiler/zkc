@@ -2,6 +2,7 @@ module
 
 public import ZkcFormal.OracleProcess
 public import ZkcFormal.Samplers
+import VCVio.OracleComp.EvalDist.Measure
 
 @[expose] public section
 

@@ -1,7 +1,7 @@
 module
 
-public import ZkcFormal.Interactive.RoundCharge
-public import Zkc.Core.Program.ContextLemmas
+public import ZkcFormal.Interactive.SequenceMeaning
+import ZkcFormal.Interactive.RoundCharge
 
 @[expose] public section
 namespace ZkcFormal.Interactive.Sumcheck.ReductionRound

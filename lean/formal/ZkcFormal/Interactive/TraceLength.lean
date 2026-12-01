@@ -2,7 +2,7 @@ module
 
 public import ZkcFormal.Interactive.SequenceMeaning
 
-@[expose] public section
+public section
 namespace ZkcFormal.Interactive
 open Zkc.Core
 

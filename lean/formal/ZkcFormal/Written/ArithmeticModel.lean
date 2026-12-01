@@ -1,8 +1,10 @@
 module
 
-public import Mathlib.Algebra.Module.Basic
-public import Mathlib.Algebra.Field.Basic
 public import ZkcFormal.Written.StandardModel
+public import Mathlib.Algebra.Field.Defs
+public import Mathlib.Algebra.GroupWithZero.Units.Basic
+public import Mathlib.Algebra.Module.Defs
+import Mathlib.Tactic.Finiteness.Attr
 
 @[expose] public section
 namespace ZkcFormal.Written.ArithmeticModel

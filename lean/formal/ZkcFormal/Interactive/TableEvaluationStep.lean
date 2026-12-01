@@ -1,7 +1,7 @@
 module
 
 public import ZkcFormal.Interactive.TableRestriction
-public import ZkcFormal.Interactive.ReductionExit
+public import Zkc.Core.Evidence.StraightLineReadback
 
 @[expose] public section
 namespace ZkcFormal.Interactive.Sumcheck.TableEvaluation
