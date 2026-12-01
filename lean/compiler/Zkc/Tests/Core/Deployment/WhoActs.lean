@@ -64,6 +64,25 @@ def attemptInAttemptProto (key inner : Nat) : Definition deployVocab :=
             .op ⟨4402⟩ [2] (.event (.given (.coin ()) 0 []) dScalar) []] [])] []),
         .op ⟨4403⟩ [3] (.event (.given (.coin ()) 0 []) dScalar) []] [])] [])
 
+/-- An attempt of the prover that holds an attempt of the verifier, with the verifier's guard of
+the reason `abort` on a literal in the inner one: the guard is the inner attempt's owner's and
+not the outer one's. -/
+def abortInInnerAttemptProto : Definition deployVocab :=
+  .protocol ⟨348⟩ 2 [⟨dScalar, [0]⟩, ⟨dPoint, [0, 1]⟩] []
+    (.mk [0, 1] [
+      .attempt ⟨4500⟩ [0] [] (.mk [50] [
+        .attempt ⟨4501⟩ [1] [] (.mk [51] [
+          .op ⟨4502⟩ [2] (.compute [1] (.literal .bool [1])) [],
+          .guard ⟨4503⟩ [1] 2 .abort] [])] [])] [])
+
+/-- The same attempt of the verifier alone. -/
+def abortInOwnAttemptProto : Definition deployVocab :=
+  .protocol ⟨349⟩ 2 [⟨dScalar, [0]⟩, ⟨dPoint, [0, 1]⟩] []
+    (.mk [0, 1] [
+      .attempt ⟨4601⟩ [1] [] (.mk [51] [
+        .op ⟨4602⟩ [2] (.compute [1] (.literal .bool [1])) [],
+        .guard ⟨4603⟩ [1] 2 .abort] [])] [])
+
 /-- **A computation has a role.** The exchange after a literal of the prover is admitted; with
 the literal computed by nobody it is refused. -/
 theorem computation_has_a_role :
@@ -79,6 +98,14 @@ theorem attempt_aborts_are_its_owners :
     admitsWith [abortInAttemptProto 343 1] = some .attempt ∧
     admitsWith [literalAbortProto, abortAppliedProto 344 0] = none ∧
     admitsWith [literalAbortProto, abortAppliedProto 345 1] = some .attempt := by
+  decide +kernel
+
+/-- **Of every attempt around, not of the innermost alone.** The verifier's guard of the reason
+`abort` in the verifier's own attempt is admitted; with that attempt inside an attempt of the
+prover it is refused, though the guard is still the innermost attempt's owner's. -/
+theorem attempt_aborts_are_every_owners :
+    admitsWith [abortInOwnAttemptProto] = none ∧
+    admitsWith [abortInInnerAttemptProto] = some .attempt := by
   decide +kernel
 
 /-- **No attempt inside an attempt at its own site.** An attempt in a block of an attempt's

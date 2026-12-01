@@ -50,7 +50,8 @@ inductive Rule where
   | carried
   /-- A loop repeats as often as a count that they may repeat by. -/
   | count
-  /-- Who performs an attempt may own one. -/
+  /-- Who performs an attempt may own one; inside an attempt only its owner stops with the
+  reason `abort`; and no attempt is inside an attempt at its own site. -/
   | attempt
   /-- The body of a definition gives the results of its header. -/
   | outputs
@@ -66,7 +67,8 @@ inductive Rule where
   | key
   /-- Admission requires a checked protocol projection. -/
   | protocol
-  /-- Each participant in the body belongs to the enclosing protocol. -/
+  /-- Each participant in the body belongs to the enclosing protocol, and a computation has a
+  role. -/
   | participants
   /-- Every holder of a protocol port is a declared role. -/
   | portHolders

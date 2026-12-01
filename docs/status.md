@@ -221,9 +221,11 @@ protocol's meaning, where its stop named nobody. Inside an attempt only the atte
 stops with the reason `abort`, also through an application; and no attempt is inside an
 attempt at its own site, which the numbering of attempts and the retry would close with the
 inner one (`Shape.attemptsOwned`, a condition of a protocol's body beside the others). The
-language states the second (GU3); the frontend does not check it and has no message for it,
-so a source that breaks it is refused by the core's elaboration with the rule `attempt`
-(`Zkc/Tests/Core/Deployment/WhoActs.lean`). Not covered: a function that stops with the
+language states the second (GU3). No source reaches these checks today: the frontend emits no
+`attempt` (a root with one waits for a later layer), so GU3 has no checker on the source's
+path, and the rules bind programs given to the core by hand
+(`Zkc/Tests/Core/Deployment/WhoActs.lean`). A refusal by them names the definition and no
+instruction. Not covered: a function that stops with the
 reason `abort`, which a role may call inside another role's attempt.
 
 A scheme with a proof is also given as its lines (`Zkc/Core/Scheme/Lines.lean`). The
@@ -266,8 +268,8 @@ the scheme's own). The transport is one of two: a layout read as it comes, and a
 recovers a message, whose proof the verifier reads whole before it runs (`Lines.streaming`,
 `Lines.compact`).
 A line that changes events is a record (`Line`, `Zkc/Core/Scheme/Line.lean`): the protocol's
-state, start and channel, what each of the two roles runs of it (`RoleLine`: a state, a start,
-a channel and the keys under which the role tells a value), a view of the protocol's state
+state, start and channel, what each of the two roles runs of it (`RoleLine`: a state, a start
+and a channel), a view of the protocol's state
 for each role, and as fields that each role's start is its view of the protocol's start, the
 law of the pair of channels at one effect for each role, and that a stop of the protocol's
 channel names the prover or the verifier. For every list of lines each of the two roles under
@@ -282,7 +284,11 @@ a coin of the verifier that the prover hears by a step and each of the two roles
 the lines below, as a flow to nobody at the coin's occurrence under the role's key of the
 line (`Frame.line`); no occurrence of a typed program's meaning is under such a frame, so the
 transport reads a told coin by its occurrence (`Occurrence.addedBy`,
-`Occurrence.addedBy_ofProgram`), and it hears every key under which a line of the list tells.
+`Occurrence.addedBy_ofProgram`); the transport knows a told value by its form, a message to
+nobody at an occurrence that a line added (`Occurrence.addedByLine`), so a line names no key
+to be heard. The marks of an attempt that no retry takes do not leave a deployed role: it
+resolves them as the protocol as written does (`Program.plain`,
+`Program.plain_asks_no_mark`), where before they were asked of the world.
 The step is derived from the line's state, into which the prover's messages are absorbed (the
 transcript of a derived construction), or asked of a service of the world (the ideal
 transcript); the line's law is proved once for both (`Telling.projects_prover`,

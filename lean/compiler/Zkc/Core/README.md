@@ -181,7 +181,8 @@ Proved, with no axiom beyond `propext` and `Quot.sound` (the audit checks every 
   is derived, and told by each role to nobody at the coin's occurrence under the role's key
   of the line (`Frame.line`; the keys from the lines' tags, `LineTag.key`, apart by
   `LineTag.key_injective`). The transport's two channels (`Transport.writer`,
-  `Transport.reader`) hand a message and a value told under a key of the list to a
+  `Transport.reader`) hand a message and a told value (a message to nobody at an occurrence
+  that a line added, `Occurrence.addedByLine`) to a
   `Transport`, of which a scheme has one of two: read as it comes (`Lines.streaming`), or read
   whole where the layout recovers a message, which is then computed from the statement and
   what was read (`Lines.compact`). A told coin is written, and compared, where the layout
