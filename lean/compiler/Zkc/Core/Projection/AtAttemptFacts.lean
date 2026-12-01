@@ -2,8 +2,9 @@ module
 
 public import Zkc.Core.Projection.AtAttempt
 public import Zkc.Core.Meaning.ShapeEvents
+public import Zkc.Core.Meaning.Occurrences
 
-@[expose] public section
+public section
 
 /-!
 The facts of a protocol's meaning, at a numbering of its attempts.

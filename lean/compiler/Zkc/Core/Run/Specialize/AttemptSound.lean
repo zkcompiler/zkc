@@ -2,7 +2,7 @@ module
 
 public import Zkc.Core.Run.Specialize.CoreLemmas
 
-@[expose] public section
+public section
 
 /-!
 Soundness of structured bounded retry lowering (`ClosedTerm.retry`) in handler specialization.

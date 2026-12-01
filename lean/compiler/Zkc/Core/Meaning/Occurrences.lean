@@ -1,6 +1,8 @@
 module
 
 public import Zkc.Core.Meaning.Program
+public import Zkc.Core.Program.OccurrenceLemmas
+import Zkc.Core.Program.ListsLemmas
 
 @[expose] public section
 

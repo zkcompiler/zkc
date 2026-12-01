@@ -1,6 +1,6 @@
 module
 
-@[expose] public section
+public section
 
 /-!
 Lemmas about types of Lean's library that the proofs of the core use: lists and `Except`.

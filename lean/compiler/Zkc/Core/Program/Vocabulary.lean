@@ -2,6 +2,7 @@ module
 
 public import Zkc.Core.Program.Identity
 public import Zkc.Core.Program.Lists
+import Zkc.Core.Program.ListsLemmas
 
 @[expose] public section
 

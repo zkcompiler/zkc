@@ -1,8 +1,9 @@
 module
 
 public import Zkc.Core.Facts.Body.ValueLaws
+public import Zkc.Core.Facts.Body.Statements
 
-@[expose] public section
+public section
 
 /-!
 What entering, deciding and learning assertions do, and the annotations at the entry of an
@@ -46,7 +47,7 @@ variable {D : Dialect} {Raw : Type}
 
 /-- What entering, deciding and learning assertions do to the state of the walk: the values grow,
 the leaf counter and the bounds stay, and refusals are added before those that were there. -/
-def State.Entered (s s' : State Raw) : Prop :=
+@[expose] def State.Entered (s s' : State Raw) : Prop :=
   Values.Grew s.values s'.values ∧ s'.leaves = s.leaves ∧ s'.bounds = s.bounds ∧
     ∃ new, s'.refusals = new ++ s.refusals
 
@@ -329,7 +330,7 @@ theorem ReadsAll.valid {sem : Semantics D} {Run : Raw → List sem.Dyn → List 
       · exact ReadsAll.valid leaves others v m
 
 /-- The identifiers at positions read the values at the same positions. -/
-def PositionsRead (σ : Setting D Raw) (table : Table Raw) (ρ : Leaves σ.sem.Dyn)
+@[expose] def PositionsRead (σ : Setting D Raw) (table : Table Raw) (ρ : Leaves σ.sem.Dyn)
     (positions : List (Option Ident)) (args : List σ.sem.Dyn) : Prop :=
   ∀ (i : Nat) (id : Ident), positions[i]? = some (some id) →
     ∃ x, args[i]? = some x ∧ Reads σ.Runs σ.R.bool table ρ id x
@@ -773,7 +774,7 @@ theorem Scope.names_read {sem : Semantics D} {Run : Raw → List sem.Dyn → Lis
         mapM_cons_of_some typed types, .cons read reads⟩
 
 /-- Values with their types, as a list of values of their types. -/
-def dynsList (sem : Semantics D) : (vs : List sem.Dyn) → HList sem.Val (vs.map Sigma.fst)
+@[expose] def dynsList (sem : Semantics D) : (vs : List sem.Dyn) → HList sem.Val (vs.map Sigma.fst)
   | [] => .nil
   | v :: rest => .cons v.2 (dynsList sem rest)
 

@@ -1,8 +1,10 @@
 module
 
 public import Zkc.Core.Facts.Knowledge.Meaning
+import Zkc.Core.Facts.Body.ValueLaws
+import Zkc.Core.Facts.Knowledge.BufferedFactsLaws
 
-@[expose] public section
+public section
 
 namespace Zkc.Core.BodyAnalysis.Knowledge
 

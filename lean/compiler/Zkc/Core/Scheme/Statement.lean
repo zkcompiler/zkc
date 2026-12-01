@@ -1,7 +1,6 @@
 module
 
 public import Zkc.Core.Scheme.Refs
-public import Zkc.Core.Scheme.Roles
 public import Zkc.Core.Meaning.Role
 
 @[expose] public section

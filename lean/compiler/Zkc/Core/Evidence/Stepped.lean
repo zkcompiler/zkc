@@ -1,7 +1,6 @@
 module
 
 public import Zkc.Core.Evidence.Subject
-public import Zkc.Core.Meaning.Stepped
 
 @[expose] public section
 

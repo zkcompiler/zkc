@@ -2,6 +2,7 @@ import Zkc.Tests.Core.Deployment.LineIdeal
 import Zkc.Tests.Core.Deployment.FunctionTerms
 import Zkc.Core.Scheme.LinesCarry
 import Zkc.Kernel.Normal
+import Zkc.Core.Program.OccurrenceLemmas
 
 /-!
 The fixtures' layout meets the layout's law, and a scheme's transport carries its wires.

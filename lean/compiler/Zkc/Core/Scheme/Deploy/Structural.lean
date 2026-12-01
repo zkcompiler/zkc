@@ -1,6 +1,8 @@
 module
 
-public import Zkc.Core.Scheme.Deploy.Elim
+public import Zkc.Core.Scheme.Deploy.Compile
+import Zkc.Core.Scheme.Deploy.Elim
+import Zkc.Core.Scheme.Layer.ClauseLemmas
 
 @[expose] public section
 

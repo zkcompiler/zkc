@@ -1,7 +1,8 @@
 module
 
-public import Zkc.Core.Scheme.Deployed
-public import Zkc.Core.Meaning.Program
+public import Zkc.Core.World.Stack
+import Zkc.Core.Program.ContextLemmas
+import Zkc.Core.Program.ListsLemmas
 
 @[expose] public section
 

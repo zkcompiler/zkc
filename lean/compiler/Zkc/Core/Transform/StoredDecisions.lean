@@ -1,9 +1,11 @@
 module
 
 public import Zkc.Core.Transform.FunctionReporting
-public import Zkc.Core.Transform.FunctionBounds
+public import Zkc.Core.Transform.FunctionAdmission
+import Zkc.Core.Transform.FunctionBounds
+import Zkc.Core.Transform.FunctionComparison
 
-@[expose] public section
+public section
 
 namespace Zkc.Core.BodyAnalysis
 variable {V : Vocabulary} {hs : List (FnHeader V)} {hdr : FnHeader V}

@@ -1,7 +1,6 @@
 module
 
 public import Zkc.Core.Meaning.Assertions
-public import Zkc.Core.Value.Expressions
 
 @[expose] public section
 

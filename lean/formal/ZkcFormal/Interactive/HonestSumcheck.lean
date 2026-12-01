@@ -3,6 +3,7 @@ module
 public import ZkcFormal.Interactive.HonestReduction
 public import ZkcFormal.Interactive.TableVerifier
 public import ZkcFormal.Interactive.TableEvaluation
+public import Zkc.Core.Program.ContextLemmas
 
 @[expose] public section
 namespace ZkcFormal.Interactive.Sumcheck.HonestPairs

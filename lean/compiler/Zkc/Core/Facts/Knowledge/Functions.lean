@@ -1,9 +1,12 @@
 module
 
-public import Zkc.Core.Facts.Knowledge.Soundness
-public import Zkc.Core.Facts.Knowledge.DialectReadings
+import Zkc.Core.Facts.LocalLaws
+public import Zkc.Core.Facts.Body.Functions
+public import Zkc.Core.Meaning.Validity
+import Zkc.Core.Facts.Knowledge.DialectReadings
+import Zkc.Core.Facts.Knowledge.Soundness
 
-@[expose] public section
+public section
 
 namespace Zkc.Core.BodyAnalysis
 

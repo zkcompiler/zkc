@@ -1,6 +1,8 @@
 module
 
 public import Zkc.Core.Meaning.Fold
+import Zkc.Core.Program.ContextLemmas
+import Zkc.Core.Program.ListsLemmas
 
 @[expose] public section
 

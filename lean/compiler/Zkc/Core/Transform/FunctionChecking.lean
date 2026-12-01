@@ -1,7 +1,7 @@
 module
 
-public import Zkc.Core.Facts.Contracts.HeaderTyping
 public import Zkc.Core.Transform.Function
+public import Zkc.Core.Facts.Contracts.HeaderTyping -- shake: keep
 
 @[expose] public section
 

@@ -1,4 +1,4 @@
-module
+module -- shake: keep-all
 
 public import Zkc.Core.Process.Channel
 public import Zkc.Core.Process.Each
@@ -9,6 +9,7 @@ public import Zkc.Core.Process.Same
 public import Zkc.Core.Program.BitTree
 public import Zkc.Core.Program.Conditions
 public import Zkc.Core.Program.Context
+public import Zkc.Core.Program.ContextLemmas
 public import Zkc.Core.Program.Dialects
 public import Zkc.Core.Program.Elaborate
 public import Zkc.Core.Program.ElaborateProtocol
@@ -18,9 +19,13 @@ public import Zkc.Core.Program.ElaborateLocal
 public import Zkc.Core.Program.Linear
 public import Zkc.Core.Program.LocalRules
 public import Zkc.Core.Program.Identity
+public import Zkc.Core.Program.OccurrenceLemmas
+public import Zkc.Core.Program.LineTag
 public import Zkc.Core.Program.Library
 public import Zkc.Core.Program.LinkedVocabulary
 public import Zkc.Core.Program.Lists
+public import Zkc.Core.Program.ListsLemmas
+public import Zkc.Core.Program.NatMap
 public import Zkc.Core.Program.Located
 public import Zkc.Core.Program.NamedProgram
 public import Zkc.Core.Program.Sites
@@ -30,6 +35,7 @@ public import Zkc.Core.Program.EraseProgram
 public import Zkc.Core.Program.Place
 public import Zkc.Core.Program.Refusal
 public import Zkc.Core.Program.Requirement
+public import Zkc.Core.Program.RequirementLemmas
 public import Zkc.Core.Program.Project
 public import Zkc.Core.Program.Record
 public import Zkc.Core.Program.Shape

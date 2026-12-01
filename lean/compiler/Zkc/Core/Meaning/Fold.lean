@@ -2,6 +2,7 @@ module
 
 public import Zkc.Core.Program.Term
 public import Zkc.Core.Process.Process
+import Zkc.Core.Program.ListsLemmas
 
 @[expose] public section
 

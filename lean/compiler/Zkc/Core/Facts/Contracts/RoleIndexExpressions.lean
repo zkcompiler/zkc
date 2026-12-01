@@ -1,9 +1,6 @@
 module
 
 public import Zkc.Core.Facts.Knowledge.DialectReadings
-public import Zkc.Core.Facts.Contracts.IndexExpressions
-public import Zkc.Core.Facts.Contracts.RoleOperations
-public import Zkc.Core.Facts.Contracts.RoleIndex
 
 @[expose] public section
 

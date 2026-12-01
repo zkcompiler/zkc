@@ -2,7 +2,7 @@ module
 
 public import Zkc.Core.Facts.Domains.Interface
 
-@[expose] public section
+public section
 
 namespace Zkc.Core.BodyAnalysis
 

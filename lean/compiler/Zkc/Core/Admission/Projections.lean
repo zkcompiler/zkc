@@ -1,7 +1,8 @@
 module
 
 public import Zkc.Core.Facts.Body.RoleChecking
-public import Zkc.Core.Facts.Body.BoundsOwnership
+public import Zkc.Core.Program.Project
+import Zkc.Core.Facts.Body.BoundsOwnership
 
 @[expose] public section
 

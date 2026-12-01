@@ -1,6 +1,6 @@
 module
 
-public import Zkc.Core.Facts.Contracts.Typing
+public import Zkc.Core.Facts.Body.Walk
 
 @[expose] public section
 

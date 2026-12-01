@@ -1,8 +1,7 @@
 module
 
-public import Zkc.Core.Facts.Contracts.Roles
 public import Zkc.Core.Facts.Knowledge.DialectReadings
-public import Zkc.Core.Facts.Contracts.FunctionLaws
+public import Zkc.Core.Facts.Contracts.HeaderPredicates
 
 @[expose] public section
 

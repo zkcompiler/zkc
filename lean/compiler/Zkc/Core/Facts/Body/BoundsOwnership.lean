@@ -1,8 +1,10 @@
 module
 
-public import Zkc.Core.Facts.Body.Verdicts
+public import Zkc.Core.Facts.Body.Walk
+import Zkc.Core.Facts.Body.AnalysisSound
+import Zkc.Core.Facts.Body.Verdicts
 
-@[expose] public section
+public section
 
 namespace Zkc.Core.BodyAnalysis
 variable {D : Dialect} {Raw : Type} [DecidableEq Raw] (cfg : Config D Raw)

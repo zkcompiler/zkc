@@ -2,7 +2,6 @@ module
 
 public import Zkc.Core.Program.Dialects
 public import Zkc.Core.Program.Linear
-public import Zkc.Core.Program.NamedProgram
 
 @[expose] public section
 

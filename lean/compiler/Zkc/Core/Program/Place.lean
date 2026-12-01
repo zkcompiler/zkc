@@ -2,6 +2,7 @@ module
 
 public import Zkc.Core.Program.Erase
 public import Zkc.Core.Program.Stepped
+public import Zkc.Core.Program.ContextLemmas
 
 @[expose] public section
 

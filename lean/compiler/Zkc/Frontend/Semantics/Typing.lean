@@ -3,7 +3,7 @@ module
 public import Zkc.Frontend.Basic.CompileM
 import Zkc.Frontend.Emit.Refusal
 import Zkc.Frontend.Emit.Root
-import Zkc.Frontend.Semantics.Instances
+import Zkc.Frontend.Semantics.Instances -- shake: keep
 
 public section
 namespace Zkc.Frontend

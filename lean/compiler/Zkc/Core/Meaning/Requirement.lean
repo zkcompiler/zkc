@@ -1,7 +1,7 @@
 module
 
-public import Zkc.Core.Program.Requirement
 public import Zkc.Core.Meaning.Fold
+public import Zkc.Core.Program.RequirementLemmas
 
 @[expose] public section
 

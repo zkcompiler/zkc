@@ -1,4 +1,5 @@
 import Zkc.Tests.Core.Deployment.LineHelpers
+import Zkc.Core.Program.OccurrenceLemmas
 
 /-!
 The resolution of a declaration into data (`Declaration.resolve`), which is what gives a scheme

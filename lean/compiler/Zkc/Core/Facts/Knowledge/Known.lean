@@ -2,7 +2,7 @@ module
 
 public import Zkc.Core.Facts.Range
 public import Zkc.Core.Program.BitTree
-public import Zkc.Core.Program.Context
+public import Zkc.Core.Program.NatMap
 
 @[expose] public section
 

@@ -1,7 +1,8 @@
 module
 
 public import Zkc.Core.Projection.Channels
-public import Zkc.Core.Projection.Theorem
+public import Zkc.Core.Meaning.Program
+import Zkc.Core.Projection.Theorem
 
 @[expose] public section
 

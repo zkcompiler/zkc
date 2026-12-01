@@ -2,7 +2,7 @@ module
 
 public import Zkc.Core.Program.Erase
 public import Zkc.Core.Program.Typed
-public import Zkc.Core.Program.NamedProgram
+public import Zkc.Core.Program.ListsLemmas
 
 @[expose] public section
 

@@ -2,7 +2,7 @@ module
 
 public import Zkc.Core.Program.Project
 
-@[expose] public section
+public section
 
 namespace Zkc.Core.BodyAnalysis
 variable {V : Vocabulary} {hs : Headers V} (r : Role) (blocks : List (Key × Nat))

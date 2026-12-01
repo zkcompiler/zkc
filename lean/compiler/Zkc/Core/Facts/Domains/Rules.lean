@@ -1,9 +1,8 @@
 module
 
-public import Zkc.Core.Facts.Domains.Interface
 public import Zkc.Core.Meaning.ValidValues
-public import Zkc.Core.Program.Erase
 public import Zkc.Core.Process.Same
+public import Zkc.Core.Meaning.Assertions
 
 @[expose] public section
 

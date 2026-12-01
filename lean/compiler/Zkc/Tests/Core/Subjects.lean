@@ -2,6 +2,7 @@ import Zkc.Core.Evidence.Call
 import Zkc.Core.Facts.LocalLaws
 import Zkc.Tests.Core.Facts
 import Zkc.Tests.Core.Shapes
+import Zkc.Core.Program.ListsLemmas
 
 /-!
 Subjects, on the vocabulary with a field of `Tests/Core/Facts.lean`: what is known of a

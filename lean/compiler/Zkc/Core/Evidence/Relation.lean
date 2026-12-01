@@ -2,7 +2,6 @@ module
 
 public import Zkc.Core.Evidence.Claim
 public import Zkc.Core.Meaning.Place
-public import Zkc.Core.Process.Same
 
 @[expose] public section
 

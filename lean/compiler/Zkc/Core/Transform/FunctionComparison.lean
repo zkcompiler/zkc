@@ -1,8 +1,10 @@
 module
 
 public import Zkc.Core.Transform.FunctionAdmission
+import Zkc.Core.Facts.Body.EnteringSound
+import Zkc.Core.Facts.Body.Verdicts
 
-@[expose] public section
+public section
 
 namespace Zkc.Core.BodyAnalysis
 variable {V : Vocabulary} {hs : List (FnHeader V)} {hdr : FnHeader V}

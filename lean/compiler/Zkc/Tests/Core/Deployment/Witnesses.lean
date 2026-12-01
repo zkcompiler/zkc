@@ -1,5 +1,9 @@
 import Zkc.Tests.Core.Deployment.Fixtures
 import Zkc.Tests.Core.Deployment.FunctionTerms
+import Zkc.Core.Program.ContextLemmas
+import Zkc.Core.Scheme.Proof.CompactCompleteness
+import Zkc.Core.Scheme.Proof.RetryCompleteness
+import Zkc.Core.Scheme.Proof.QuerySeparation
 
 /-!
 Concrete, non-vacuous, kernel-checked witness instantiations of the Core deployment, completeness,

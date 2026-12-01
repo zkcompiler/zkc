@@ -2,6 +2,7 @@ module
 
 public import Zkc.Core.Meaning.Fold
 public import Zkc.Core.Meaning.Events
+public import Zkc.Core.Program.Dialects
 
 @[expose] public section
 

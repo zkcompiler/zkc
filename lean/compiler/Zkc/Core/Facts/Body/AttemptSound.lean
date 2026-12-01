@@ -1,8 +1,11 @@
 module
 
-public import Zkc.Core.Facts.Body.BlockSound
+public import Zkc.Core.Facts.Body.Statements
+import Zkc.Core.Facts.Body.ChooseSound
+import Zkc.Core.Facts.Body.OperationSound
+import Zkc.Core.Facts.Body.StepSound
 
-@[expose] public section
+public section
 
 /-!
 The three properties of an attempt from those of its body: `AttemptGrowsStatement`,

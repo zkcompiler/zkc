@@ -1,8 +1,9 @@
 module
 
-public import Zkc.Core.Facts.Knowledge.Transfer
+public import Zkc.Core.Facts.Knowledge.Meaning
+import Zkc.Core.Facts.Knowledge.Transfer
 
-@[expose] public section
+public section
 
 namespace Zkc.Core.BodyAnalysis
 

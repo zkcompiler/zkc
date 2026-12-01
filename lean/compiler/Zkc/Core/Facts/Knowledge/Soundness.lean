@@ -1,10 +1,14 @@
 module
 
-public import Zkc.Core.Facts.Knowledge.Carried
-public import Zkc.Core.Facts.Knowledge.Decisions
-public import Zkc.Core.Facts.Domains.Product
+public import Zkc.Core.Facts.Knowledge.Meaning
+import Zkc.Core.Facts.Knowledge.Carried
+import Zkc.Core.Facts.Knowledge.Decisions
+import Zkc.Core.Facts.Knowledge.Join
+import Zkc.Core.Facts.Knowledge.Learning
+import Zkc.Core.Facts.Knowledge.Loop
+import Zkc.Core.Facts.Knowledge.Offsets
 
-@[expose] public section
+public section
 
 namespace Zkc.Core.BodyAnalysis.Knowledge
 

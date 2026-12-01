@@ -1,8 +1,10 @@
 module
 
-public import Zkc.Core.Facts.Body.CasesSound
+public import Zkc.Core.Facts.Body.Statements
+import Zkc.Core.Facts.Body.ChooseSound
+import Zkc.Core.Facts.Body.OperationSound
 
-@[expose] public section
+public section
 
 /-!
 The three properties of a block from those of its body: `BlockGrowsStatement`,

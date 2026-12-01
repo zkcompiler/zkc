@@ -2,9 +2,12 @@ module
 
 public import Zkc.Core.Admission.CheckedTables
 public import Zkc.Core.Admission.Check
-public import Zkc.Core.Meaning.Stops
-public import Zkc.Core.Meaning.Program
-public import Zkc.Core.Meaning.Tables
+public import Zkc.Core.Admission.Admission
+import Zkc.Core.Facts.Body.RoleSafety
+import Zkc.Core.Facts.Contracts.OutsideProjection
+import Zkc.Core.Meaning.Stops
+import Zkc.Core.Meaning.Tables
+import Zkc.Core.Transform.StepSound
 
 @[expose] public section
 

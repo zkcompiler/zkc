@@ -3,6 +3,7 @@ import Zkc.Tests.Core.Shapes
 import Zkc.Core.Program.Conditions
 import Zkc.Core.Meaning.Occurrences
 import Zkc.Core.World.Stack
+import Zkc.Core.Program.OccurrenceLemmas
 
 /-!
 The marks of an attempt, on typed protocols.

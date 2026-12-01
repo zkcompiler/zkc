@@ -1,6 +1,7 @@
 module
 
-public import Zkc.Core.Program.Typed
+public import Zkc.Core.Program.LineTag
+public import Zkc.Core.Program.Dialects
 
 @[expose] public section
 

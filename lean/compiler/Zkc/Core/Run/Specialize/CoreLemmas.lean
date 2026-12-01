@@ -1,7 +1,7 @@
 module
 
-public import Zkc.Core.Program.Sites
 public import Zkc.Core.Run.Specialize.Compiler
+import Zkc.Core.Program.OccurrenceLemmas
 
 @[expose] public section
 

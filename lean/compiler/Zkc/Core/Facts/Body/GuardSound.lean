@@ -1,8 +1,9 @@
 module
 
-public import Zkc.Core.Facts.Body.StepSound
+public import Zkc.Core.Facts.Body.Statements
+import Zkc.Core.Facts.Body.OperationSound
 
-@[expose] public section
+public section
 
 /-!
 The three properties of a guard: `GuardGrowsStatement`, `GuardRunsStatement`,

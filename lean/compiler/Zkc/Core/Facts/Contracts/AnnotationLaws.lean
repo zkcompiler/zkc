@@ -1,10 +1,11 @@
 module
 
 public import Zkc.Core.Facts.Contracts.Annotations
-public import Zkc.Core.Facts.Contracts.TypeLaws
-public import Zkc.Core.Facts.Body.AnalysisSound
+public import Zkc.Core.Facts.Contracts.Typing
+import Zkc.Core.Facts.Body.AnalysisSound
+import Zkc.Core.Facts.Contracts.TypeLaws
 
-@[expose] public section
+public section
 
 namespace Zkc.Core.BodyAnalysis
 

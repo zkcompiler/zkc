@@ -1,8 +1,10 @@
 module
 
-public import Zkc.Core.Facts.Body.OperationSound
+public import Zkc.Core.Facts.Body.Statements
+public import Zkc.Core.Facts.Body.ValueLaws
+import Zkc.Core.Facts.Body.OperationSound
 
-@[expose] public section
+public section
 
 /-!
 The three properties of a choice from those of its regions: `ChooseGrowsStatement`,

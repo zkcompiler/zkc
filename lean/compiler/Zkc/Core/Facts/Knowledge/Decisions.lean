@@ -1,9 +1,14 @@
 module
 
-public import Zkc.Core.Facts.Knowledge.Offsets
-public import Zkc.Core.Facts.Domains.Product
+public import Zkc.Core.Facts.Knowledge.Meaning
+import Zkc.Core.Facts.Body.ValueLaws
+import Zkc.Core.Facts.Domains.Product
+import Zkc.Core.Facts.Knowledge.Forms
+import Zkc.Core.Facts.Knowledge.Join
+import Zkc.Core.Facts.Knowledge.Learning
+import Zkc.Core.Facts.Knowledge.Offsets
 
-@[expose] public section
+public section
 
 namespace Zkc.Core.BodyAnalysis.Knowledge
 

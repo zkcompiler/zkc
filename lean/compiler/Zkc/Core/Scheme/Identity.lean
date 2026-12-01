@@ -1,9 +1,9 @@
 module
 
 public import Zkc.Core.Format.Canonical
-public import Zkc.Core.Scheme.Roles
 public import Zkc.Core.Admission.Admission
 public import Zkc.Core.Program.EraseProgram
+public import Zkc.Core.Scheme.Declaration
 
 @[expose] public section
 

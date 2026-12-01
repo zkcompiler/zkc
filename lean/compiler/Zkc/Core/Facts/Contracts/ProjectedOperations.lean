@@ -1,9 +1,12 @@
 module
 
-public import Zkc.Core.Facts.Contracts.ProjectedControl
-public import Zkc.Core.Facts.Contracts.RoleOperationLaws
+public import Zkc.Core.Facts.Contracts.ProjectedTransport
+import Zkc.Core.Facts.Contracts.FunctionLaws
+import Zkc.Core.Facts.Contracts.ProjectedControl
+import Zkc.Core.Facts.Contracts.RoleOperationLaws
+import Zkc.Core.Meaning.Stops
 
-@[expose] public section
+public section
 
 namespace Zkc.Core.BodyAnalysis.RoleContracts
 open HeaderContracts

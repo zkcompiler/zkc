@@ -1,7 +1,7 @@
 module
 
-public import Zkc.Core.Program.EraseProgram
 public import Zkc.Core.Meaning.Program
+public import Zkc.Core.Program.ElaborateLocal
 
 @[expose] public section
 namespace Zkc.Core

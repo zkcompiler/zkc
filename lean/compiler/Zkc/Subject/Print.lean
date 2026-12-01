@@ -1,6 +1,5 @@
 module
 
-public import Zkc.Core.Program.Dialects
 public import Zkc.Vocabulary.Project
 public import Zkc.Subject.Charges
 

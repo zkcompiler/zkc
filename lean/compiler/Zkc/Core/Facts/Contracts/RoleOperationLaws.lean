@@ -1,11 +1,10 @@
 module
 
 public import Zkc.Core.Facts.Contracts.RoleOperations
-public import Zkc.Core.Facts.Contracts.LocalOperationLaws
 public import Zkc.Core.Facts.Body.Skeleton
-public import Zkc.Core.Facts.LocalLaws
+import Zkc.Core.Facts.Contracts.LocalOperationLaws
 
-@[expose] public section
+public section
 
 namespace Zkc.Core.BodyAnalysis
 variable {V : Vocabulary} {hs : Headers V} {r : Role}

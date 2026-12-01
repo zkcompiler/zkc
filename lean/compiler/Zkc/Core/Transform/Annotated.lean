@@ -1,6 +1,7 @@
 module
 
 public import Zkc.Core.Transform.Assured
+public import Zkc.Core.Transform.FunctionComparison -- shake: keep
 
 @[expose] public section
 

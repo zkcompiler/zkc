@@ -1,9 +1,13 @@
 module
 
-public import Zkc.Core.Scheme.Proof.IdealLink
-public import Zkc.Core.Scheme.Deploy.Structural
+public import Zkc.Core.Scheme.Deploy.Compile
+public import Zkc.Core.Scheme.DeployedIdentity
+public import Zkc.Core.Scheme.Layer.CombinatorLemmas
+import Zkc.Core.Scheme.Layer.ClauseLemmas
+import Zkc.Core.Scheme.Layer.StartLemmas
+import Zkc.Core.Scheme.Proof.CompletenessHelpers
 
-@[expose] public section
+public section
 
 /-!
 Random-oracle query uniqueness and cross-session / cross-statement domain separation for ideal
@@ -37,7 +41,7 @@ variable {V : Vocabulary} (M : Model V)
 
 /-- The dedicated ideal random-oracle service key does not collide with any application service
 request declared by the protocol shape. -/
-def ServiceKeyFresh (shape : Shape V) (serviceKey : Key) : Prop :=
+@[expose] def ServiceKeyFresh (shape : Shape V) (serviceKey : Key) : Prop :=
   ∀ e ∈ shape.events [] id, ∀ svc owner hearers,
     e.cls = .given (.request svc) owner hearers → svc ≠ serviceKey
 

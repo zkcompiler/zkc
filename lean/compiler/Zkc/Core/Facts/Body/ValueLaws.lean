@@ -1,8 +1,9 @@
 module
 
-public import Zkc.Core.Facts.Body.Statements
+public import Zkc.Core.Facts.Body.Skeleton
+public import Zkc.Core.Facts.Domains.Interface
 
-@[expose] public section
+public section
 
 /-!
 Proofs of the statements of part 1 of the seam (`Seam/Values.lean`), with the lemmas about
@@ -171,7 +172,7 @@ theorem Table.self_mem_add (tbl : Table Raw) (e : Entry Raw) : e ∈ tbl.add e :
 
 /-- The values grew: the table has the entries of before, its values are well formed, and the
 next value is not lower. -/
-def Values.Grew (v v' : Values Raw) : Prop := v.table.Le v'.table ∧ v'.WF ∧ v.next ≤ v'.next
+@[expose] def Values.Grew (v v' : Values Raw) : Prop := v.table.Le v'.table ∧ v'.WF ∧ v.next ≤ v'.next
 
 theorem Values.Grew.refl {v : Values Raw} (wf : v.WF) : Values.Grew v v :=
   ⟨Table.Le.refl _, wf, Nat.le_refl _⟩

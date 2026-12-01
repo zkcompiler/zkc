@@ -1,13 +1,13 @@
 module
 
-public import Zkc.Core.Facts.Contracts.OutsideProjection
 public import Zkc.Core.Facts.Contracts.RoleSetting
-public import Zkc.Core.Facts.Body.Traversal
-public import Zkc.Core.Facts.Body.Verdicts
-public import Zkc.Core.Projection.Addresses
 public import Zkc.Core.Facts.Body.RoleChecking
+public import Zkc.Core.Program.Project
+import Zkc.Core.Facts.Body.Traversal
+import Zkc.Core.Facts.Body.Verdicts
+import Zkc.Core.Projection.Addresses
 
-@[expose] public section
+public section
 
 namespace Zkc.Core.BodyAnalysis.RoleContracts
 

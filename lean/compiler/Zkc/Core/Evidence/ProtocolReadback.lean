@@ -1,7 +1,8 @@
 module
 
-public import Zkc.Core.Program.EraseProgram
 public import Zkc.Core.Meaning.Program
+public import Zkc.Core.Program.ElaborateProtocol
+import Zkc.Core.Program.ContextLemmas
 
 @[expose] public section
 namespace Zkc.Core

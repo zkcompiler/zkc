@@ -1,11 +1,16 @@
 module
 
-public import Zkc.Core.Facts.Contracts.StoredLaws
-public import Zkc.Core.Facts.Contracts.BuiltinContracts
-public import Zkc.Core.Facts.Contracts.LocalOperationLaws
-public import Zkc.Core.Facts.Contracts.IndexExpressions
+public import Zkc.Core.Facts.Contracts.Functions
+public import Zkc.Core.Meaning.Validity
+import Zkc.Core.Facts.Body.EnteringSound
+import Zkc.Core.Facts.Contracts.BuiltinContracts
+import Zkc.Core.Facts.Contracts.IndexExpressions
+import Zkc.Core.Facts.Contracts.LocalOperationLaws
+import Zkc.Core.Facts.Contracts.StoredLaws
+import Zkc.Core.Facts.LocalLaws
+import Zkc.Core.Meaning.Stops
 
-@[expose] public section
+public section
 
 namespace Zkc.Core.BodyAnalysis
 open HeaderContracts

@@ -1,9 +1,9 @@
 module
 
 public import Zkc.Core.Facts.Knowledge.Inference
-public import Zkc.Core.Facts.Body.ValueLaws
-public import Zkc.Core.Facts.Knowledge.BufferedFactsLaws
 public import Zkc.Core.Facts.Knowledge.KnownLaws
+import Zkc.Core.Facts.Body.ValueLaws
+import Zkc.Core.Facts.Knowledge.BufferedFactsLaws
 
 @[expose] public section
 

@@ -1,6 +1,7 @@
 module
 
 public import Zkc.Core.Evidence.FunctionReadback
+import Zkc.Core.Program.ContextLemmas
 
 @[expose] public section
 namespace Zkc.Core

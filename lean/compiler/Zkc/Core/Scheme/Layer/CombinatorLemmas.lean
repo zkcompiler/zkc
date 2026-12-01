@@ -1,9 +1,9 @@
 module
 
 public import Zkc.Core.Scheme.Layer.Combinators
-public import Zkc.Core.Admission.Theorems
-public import Zkc.Core.Meaning.Validity
-public import Zkc.Core.Meaning.Stops
+public import Zkc.Core.Scheme.Deployed
+public import Zkc.Core.Scheme.Refs
+import Zkc.Core.Admission.Theorems
 
 @[expose] public section
 

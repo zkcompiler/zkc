@@ -1,9 +1,17 @@
 module
 
-public import Zkc.Core.Facts.Body.AttemptSound
-public import Zkc.Core.Facts.Body.LoopSound
+public import Zkc.Core.Evidence.Relation
+public import Zkc.Core.Facts.Body.Statements
+import Zkc.Core.Facts.Body.AttemptSound
+import Zkc.Core.Facts.Body.BlockSound
+import Zkc.Core.Facts.Body.CasesSound
+import Zkc.Core.Facts.Body.ChooseSound
+import Zkc.Core.Facts.Body.GuardSound
+import Zkc.Core.Facts.Body.LoopSound
+import Zkc.Core.Facts.Body.OperationSound
+import Zkc.Core.Facts.Body.StepSound
 
-@[expose] public section
+public section
 
 /-!
 The three properties of every term, every instruction and every arms (`WalkGrowsStatement`,

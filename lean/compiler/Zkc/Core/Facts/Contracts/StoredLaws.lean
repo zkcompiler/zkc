@@ -1,10 +1,11 @@
 module
 
 public import Zkc.Core.Facts.Contracts.HeaderPredicates
-public import Zkc.Core.Facts.Contracts.TypeLaws
 public import Zkc.Core.Facts.Contracts.Stability
+import Zkc.Core.Facts.Body.EnteringSound
+import Zkc.Core.Facts.Contracts.TypeLaws
 
-@[expose] public section
+public section
 
 namespace Zkc.Core.BodyAnalysis.HeaderContracts
 variable {V : Vocabulary} (M : Model V) {fns : List (FnHeader V)} (table : FnTable M fns)
@@ -277,7 +278,7 @@ private theorem natural_typed {ctx : List V.Ty} {o e} (ok : natural ctx o = some
       LocalOp.canStop, Except.toOption]
 
 /-- Both computations in a stored clause have their declared result kinds. -/
-def WellTyped (ctx : List V.Ty) (c : Clause V) : Prop :=
+@[expose] def WellTyped (ctx : List V.Ty) (c : Clause V) : Prop :=
   (stableTypes V).infer ctx c.assertion = some .bool ∧
     ∀ e, c.staticBound = some e → ∃ ty, (stableTypes V).infer ctx e = some ty ∧ numeric ty = true
 

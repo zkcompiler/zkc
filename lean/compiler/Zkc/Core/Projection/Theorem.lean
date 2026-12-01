@@ -3,7 +3,7 @@ module
 public import Zkc.Core.Meaning.Program
 public import Zkc.Core.Projection.Sound
 
-@[expose] public section
+public section
 
 /-!
 The projection theorem for every definition of a program: the program of every role of every

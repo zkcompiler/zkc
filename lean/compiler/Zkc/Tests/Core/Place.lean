@@ -1,5 +1,6 @@
 import Zkc.Core.Meaning.Place
 import Zkc.Tests.Core.Shapes
+import Zkc.Core.Program.ContextLemmas
 
 /-!
 Places inside a term, with their meaning, on terms of a dialect of truth values written by hand.

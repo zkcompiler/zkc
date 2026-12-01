@@ -1,9 +1,14 @@
 module
 
 public import Zkc.Core.Scheme.Proof.CompletenessHelpers
-public import Zkc.Core.Scheme.Deploy.Structural
+public import Zkc.Core.Meaning.ShapeEvents
+import Zkc.Core.Projection.Theorem
+import Zkc.Core.Scheme.Deploy.Structural
+import Zkc.Core.Scheme.Layer.ClauseLemmas
+import Zkc.Core.Scheme.Layer.StartLemmas
+import Zkc.Core.Scheme.Proof.Coverage
 
-@[expose] public section
+public section
 
 /-!
 Completeness proofs for non-interactive streaming deployments (`deploy_complete`,
@@ -40,7 +45,7 @@ theorem mem_proverPrivateCoins_of_event {prover : Role} {s : Shape V} {e : Shape
 /-- World feeding predicate parameterized by `useSamples`: when `useSamples = false`, agrees with
 `Fed` (skipping heard coins); when `useSamples = true`, also skips zero-argument private prover
 coins, allowing a completely empty world `source = fun _ _ => none` for deterministic proving. -/
-def FedFor (prover : Role) (useSamples : Bool) (source : Source M) {A : Type} : Protocol M A → Prop
+@[expose] def FedFor (prover : Role) (useSamples : Bool) (source : Source M) {A : Type} : Protocol M A → Prop
   | .done _ => True
   | .halt _ => True
   | .call (.flow ..) k => FedFor prover useSamples source (k ())
@@ -55,7 +60,7 @@ def FedFor (prover : Role) (useSamples : Bool) (source : Source M) {A : Type} : 
       ∃ v, source at_ τ = some v ∧ FedFor prover useSamples source (k v)
 
 /-- World lawfulness predicate matching `FedFor`. -/
-def LawfulFor (prover : Role) (useSamples : Bool) (source : Source M) {A : Type} : Protocol M A → Prop
+@[expose] def LawfulFor (prover : Role) (useSamples : Bool) (source : Source M) {A : Type} : Protocol M A → Prop
   | .done _ => True
   | .halt _ => True
   | .call (.flow ..) k => LawfulFor prover useSamples source (k ())
@@ -70,11 +75,11 @@ def LawfulFor (prover : Role) (useSamples : Bool) (source : Source M) {A : Type}
       ∀ v, source at_ τ = some v → Allows M kind ins payload τ v ∧ LawfulFor prover useSamples source (k v)
 
 /-- Deterministic-prover specialization of `FedFor` (`useSamples = true`). -/
-def FedSampled (prover : Role) (source : Source M) {A : Type} (p : Protocol M A) : Prop :=
+@[expose] def FedSampled (prover : Role) (source : Source M) {A : Type} (p : Protocol M A) : Prop :=
   FedFor M prover true source p
 
 /-- Deterministic-prover specialization of `LawfulFor` (`useSamples = true`). -/
-def LawfulSampled (prover : Role) (source : Source M) {A : Type} (p : Protocol M A) : Prop :=
+@[expose] def LawfulSampled (prover : Role) (source : Source M) {A : Type} (p : Protocol M A) : Prop :=
   LawfulFor M prover true source p
 
 theorem fed_to_fedFor_false {prover : Role} {source : Source M} {A : Type} :
@@ -501,7 +506,7 @@ theorem authored_event_disc {prover verifier : Role} {declKey : Key} :
                     · cases hGo'
           · exact authored_event_disc rest hRec e' hmem
 
-def castStack2Handler {hs : Headers V} (fnTable : FnTable M hs.fns)
+@[expose] def castStack2Handler {hs : Headers V} (fnTable : FnTable M hs.fns)
     (rTable : RTable M hs.protocols) {r : Role} {ins : List (LTy V)}
     {s₁ s₂ : V.Ty} (l₁ l₂ : Layer V hs r ins) (h₁ : l₁.state = s₁) (h₂ : l₂.state = s₂) :
     Handler (RSig M) (RSig M) Stop (HList M.Val [s₁, s₂]) :=

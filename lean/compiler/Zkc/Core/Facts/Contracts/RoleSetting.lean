@@ -1,9 +1,13 @@
 module
 
-public import Zkc.Core.Facts.Contracts.RoleLaws
 public import Zkc.Core.Facts.Knowledge.Roles
-public import Zkc.Core.Facts.Contracts.RoleReaderLaws
-public import Zkc.Core.Facts.Contracts.FunctionSetting
+public import Zkc.Core.Facts.Contracts.ProjectedTransport
+public import Zkc.Core.Facts.Contracts.Typing
+import Zkc.Core.Facts.Contracts.FunctionSetting
+import Zkc.Core.Facts.Contracts.ProjectedOperations
+import Zkc.Core.Facts.Contracts.RoleLaws
+import Zkc.Core.Facts.Contracts.RoleOperationLaws
+import Zkc.Core.Facts.Contracts.RoleReaderLaws
 
 @[expose] public section
 

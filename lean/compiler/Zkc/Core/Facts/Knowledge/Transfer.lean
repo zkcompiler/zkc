@@ -1,8 +1,10 @@
 module
 
-public import Zkc.Core.Facts.Knowledge.Join
+public import Zkc.Core.Facts.Knowledge.Meaning
+import Zkc.Core.Facts.Body.ValueLaws
+import Zkc.Core.Facts.Knowledge.Join
 
-@[expose] public section
+public section
 
 namespace Zkc.Core.BodyAnalysis
 variable {Raw Val : Type} {Run : Raw → List Val → List Val → Prop} {R : Reading Val}

@@ -1,8 +1,8 @@
 module
 
 public import Zkc.Core.Scheme.Deploy.Compile
-public import Zkc.Core.Scheme.Layer.ClauseLemmas
-public import Zkc.Core.Scheme.Proof.ShapeObserve
+public import Zkc.Core.Scheme.Proof.RoleProcess
+import Zkc.Core.Scheme.Layer.StartLemmas
 
 @[expose] public section
 

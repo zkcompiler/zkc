@@ -3,6 +3,7 @@ module
 public import ZkcFormal.Interactive.PairRound
 public import ZkcFormal.Interactive.RoundFamily
 public import ZkcFormal.Interactive.Multilinear
+public import Zkc.Core.Program.ContextLemmas
 
 @[expose] public section
 namespace ZkcFormal.Interactive.Sumcheck.ReductionRound

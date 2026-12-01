@@ -2,7 +2,7 @@ module
 
 public import Zkc.Core.Facts.Body.Statements
 
-@[expose] public section
+public section
 
 namespace Zkc.Core.BodyAnalysis
 variable {D : Dialect}

@@ -1,5 +1,7 @@
 import Zkc.Tests.Core.Deployment.LineShapes
 import Zkc.Tests.Core.Deployment.LineResolution
+import Zkc.Core.Program.OccurrenceLemmas
+import Zkc.Core.Program.LineTag
 
 /-!
 A list of lines that is not a scheme's own.

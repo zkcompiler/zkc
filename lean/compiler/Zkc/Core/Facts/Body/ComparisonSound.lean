@@ -1,9 +1,10 @@
 module
 
-public import Zkc.Core.Facts.Body.AnalysisSound
-public import Zkc.Core.Facts.Body.SkeletonLaws
+public import Zkc.Core.Facts.Body.Statements
+import Zkc.Core.Facts.Body.AnalysisSound
+import Zkc.Core.Facts.Body.SkeletonLaws
 
-@[expose] public section
+public section
 
 /-!
 Validation by comparison (`CompareSameStatement`) and the statements about following

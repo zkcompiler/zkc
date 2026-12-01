@@ -2,7 +2,7 @@ module
 
 public import Zkc.Core.Meaning.Requirement
 
-@[expose] public section
+public section
 
 /-!
 The contract of a definition, in the language of requirements, as evidence.

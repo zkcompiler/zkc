@@ -3,6 +3,7 @@ module
 public import Zkc.Core.Scheme.Scopes
 public import Zkc.Core.Admission.Admission
 public import Zkc.Core.World.Stack
+public import Zkc.Core.Scheme.Roles
 
 @[expose] public section
 

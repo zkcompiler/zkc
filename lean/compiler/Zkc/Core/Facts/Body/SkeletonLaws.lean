@@ -1,8 +1,9 @@
 module
 
-public import Zkc.Core.Facts.Body.ValueLaws
+public import Zkc.Core.Facts.Body.Skeleton
+import Zkc.Core.Facts.Body.ValueLaws
 
-@[expose] public section
+public section
 
 /-!
 The statements of the skeleton (`Seam/Skeleton.lean`): a run is kept when the table grows

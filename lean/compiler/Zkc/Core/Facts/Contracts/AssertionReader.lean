@@ -1,11 +1,11 @@
 module
 
 public import Zkc.Core.Facts.Contracts.LocalReader
-public import Zkc.Core.Facts.Contracts.TypeLaws
-public import Zkc.Core.Program.LocalRules
 public import Zkc.Core.Meaning.Validity
+public import Zkc.Core.Facts.Contracts.Typing
+import Zkc.Core.Facts.Body.EnteringSound
 
-@[expose] public section
+public section
 
 namespace Zkc.Core.BodyAnalysis
 

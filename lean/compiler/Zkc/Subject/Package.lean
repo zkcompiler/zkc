@@ -1,6 +1,7 @@
 module
 
-public import Zkc.Core.Admission.Theorems
+public import Zkc.Core.Admission.Admit
+import Zkc.Core.Admission.Theorems
 
 @[expose] public section
 set_option autoImplicit false

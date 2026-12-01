@@ -1,10 +1,10 @@
 module
 
 public import Zkc.Core.Transform.Step
-public import Zkc.Core.Transform.StoredDecisions
 public import Zkc.Core.Evidence.Claim
+import Zkc.Core.Transform.StoredDecisions
 
-@[expose] public section
+public section
 
 /-! Semantic judgments for stored function checks and checked replacements. -/
 

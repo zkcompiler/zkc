@@ -1,9 +1,11 @@
 module
 
-public import Zkc.Core.Facts.Knowledge.Transfer
-public import Zkc.Core.Facts.Body.LoopSound
+public import Zkc.Core.Facts.Knowledge.Meaning
+import Zkc.Core.Facts.Body.LoopSound
+import Zkc.Core.Facts.Knowledge.BufferedFactsLaws
+import Zkc.Core.Facts.Knowledge.Join
 
-@[expose] public section
+public section
 
 namespace Zkc.Core.BodyAnalysis.Knowledge
 

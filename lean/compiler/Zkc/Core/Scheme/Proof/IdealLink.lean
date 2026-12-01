@@ -1,8 +1,12 @@
 module
 
-public import Zkc.Core.Scheme.Proof.CompletenessHelpers
+public import Zkc.Core.Scheme.Deploy.Compile
+public import Zkc.Core.World.Runs
+import Zkc.Core.Scheme.Layer.ClauseLemmas
+import Zkc.Core.Scheme.Layer.StartLemmas
+import Zkc.Core.Scheme.Proof.CompletenessHelpers
 
-@[expose] public section
+public section
 
 /-!
 Ideal random-oracle verifier linkage (`deployIdeal_link`), pure ideal-path step injectivity,

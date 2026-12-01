@@ -1,7 +1,7 @@
 module
 
 public import Zkc.Core.Run.Specialize.ClosedIR
-public import Zkc.Core.Scheme.Deploy.Elim
+public import Zkc.Core.Scheme.Deployed
 
 @[expose] public section
 

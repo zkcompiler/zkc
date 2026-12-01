@@ -1,9 +1,11 @@
 module
 
-public import Zkc.Core.Facts.Knowledge.Forms
-public import Zkc.Core.Facts.Knowledge.Loop
+public import Zkc.Core.Facts.Knowledge.Meaning
+import Zkc.Core.Facts.Body.ValueLaws
+import Zkc.Core.Facts.Knowledge.Forms
+import Zkc.Core.Facts.Knowledge.Join
 
-@[expose] public section
+public section
 
 namespace Zkc.Core.BodyAnalysis.Knowledge
 

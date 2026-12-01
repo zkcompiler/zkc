@@ -2,6 +2,7 @@ module
 
 public import Zkc.Core.Scheme.Scopes
 public import Zkc.Core.Scheme.Identity
+public import Zkc.Core.Scheme.Roles
 
 @[expose] public section
 
