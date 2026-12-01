@@ -316,8 +316,9 @@ and each recovered message is what its definition computes from the statement an
 proof holds (`Lines.compact_carries`, `Zkc/Core/Scheme/LinesCarry.lean`). The record holds
 that its transport's tables are members of the declared layout's module (`Lines.ofLayout`),
 so the layout's law follows from a law of that module's members
-(`Lines.LayoutLawful.of_members`); the fixtures' layout has it, and the Schnorr scheme's
-transport carries every wire of valid values
+(`Lines.LayoutLawful.of_members`); the fixtures' layout has it, the Schnorr scheme's
+transport carries every two such wires, and the transport of the scheme with its commitment
+recovered carries the two wires of one run, written by hand from the run's values
 (`Zkc/Tests/Core/Deployment/LineCarries.lean`). Not proved: that the wire of a run of a typed
 protocol meets the three conditions of the transport that is read whole, and that the
 prover's and the verifier's steps of one run have wires that are the same in that sense; no

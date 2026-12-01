@@ -14,10 +14,14 @@ things: the record holds that its tables are members of the layout's module
 symbolic argument; and what those terms give is known for every buffer and place.
 
 Applied at the Schnorr scheme's record: its layout is lawful, and its transport read as it
-comes carries every wire of valid values (`schnorr_transport_carries`). Not here: a layout
-whose read gives another value, as a control of the law (no fixture has one); and the
-transport that is read whole at a fixture, whose three conditions on a wire come with the wire
-of a run.
+comes carries the prover's wire of valid values as the verifier's
+(`schnorr_transport_carries`). Applied at the record of the scheme with its commitment
+recovered, on the two wires of the run with the commitment `9`, the challenge `3` and the
+response `4`: what the proof holds is the record's `wire` in order, at distinct slots, the
+recovery computes the commitment, and the transport that is read whole carries the one wire as
+the other (`compact_transport_carries`). The wires are written by hand from that run's values:
+that they are the wires of the two roles' steps is not shown here. Not here: a layout whose
+read gives another value, as a control of the law (no fixture has one).
 -/
 
 namespace Zkc.Core.Tests.Deployment
@@ -325,5 +329,91 @@ theorem schnorr_transport_carries (sent received : Transport.Wire deployModel)
     (valid : Lines.ValidWire deployModel sent) (same : Lines.SameWire sent received) :
     (schnorrLines.streaming deployModel).Carries [] sent received :=
   Lines.streaming_carries schnorr_layout_lawful sent received valid same
+
+/-! ## At the record of the scheme with its commitment recovered -/
+
+theorem compact_resolves : (linesOf schnorrCompactDecl).isSome = true := by decide +kernel
+
+/-- The record of the Schnorr scheme with its challenge carried and its commitment
+recovered. -/
+@[irreducible] noncomputable def compactLines : Lines deployVocab :=
+  (linesOf schnorrCompactDecl).get compact_resolves
+
+/-- The prover's wire of the run with the commitment `9`, the challenge `3` and the response
+`4`: the commitment, the challenge told at the prover's occurrence, the response. -/
+def compactSent : Transport.Wire deployModel :=
+  [.message ⟨[], ⟨12⟩⟩ dPoint (9 : Nat),
+    .told ((⟨[], ⟨13⟩⟩ : Occurrence).under (.line Lines.tellsProver)) dScalar (3 : Nat),
+    .message ⟨[], ⟨16⟩⟩ dScalar (4 : Nat)]
+
+/-- The verifier's wire of that run: the same, with the challenge told at the verifier's
+occurrence. -/
+def compactReceived : Transport.Wire deployModel :=
+  [.message ⟨[], ⟨12⟩⟩ dPoint (9 : Nat),
+    .told ((⟨[], ⟨13⟩⟩ : Occurrence).under (.line Lines.tellsVerifier)) dScalar (3 : Nat),
+    .message ⟨[], ⟨16⟩⟩ dScalar (4 : Nat)]
+
+theorem compact_over_the_fixtures :
+    compactLines.admitted = admittedSuite ∧ compactLines.layout.module = toyLayoutModule :=
+  ⟨by kernel_rfl, by kernel_rfl⟩
+
+/-- What the proof holds of the prover's wire is the record's `wire`, slot by slot in order,
+and those slots are distinct. -/
+theorem compact_wire_in_order :
+    ((Lines.heldOf compactLines compactSent).map fun entry => (entry.1, entry.2.1)) =
+        compactLines.wire ∧
+      (compactLines.wire.map (·.1)).Nodup :=
+  ⟨by kernel_rfl, by decide +kernel⟩
+
+/-- The recovery of the commitment computes `9` from the statement `13` and what the proof
+holds of the wire, and the response is not recovered. -/
+theorem compact_recovery_computes :
+    (compactLines.recovered.find (⟨[], ⟨12⟩⟩ : Occurrence).slot dPoint).map
+        (fun recover => compactLines.recoverMessage deployModel [⟨dPoint, (13 : Nat)⟩]
+          ⟨[], 0, Lines.heldOf compactLines compactSent⟩ recover) = some (.ok (9 : Nat)) ∧
+      (compactLines.recovered.find (⟨[], ⟨16⟩⟩ : Occurrence).slot dScalar).isNone = true :=
+  ⟨by kernel_rfl, by decide +kernel⟩
+
+/-- **Each recovered message of the wire is what its definition computes** from the statement
+and what the proof holds. -/
+theorem compact_recovers (r : compactLines.Reading deployModel)
+    (holds : r.ahead = Lines.heldOf compactLines compactSent) :
+    ∀ (at_ : Occurrence) (τ : deployVocab.Ty) (x : deployModel.Val τ) recover,
+      Transport.Entry.message at_ τ x ∈ compactSent →
+        compactLines.recovered.find at_.slot τ = some recover →
+          compactLines.recoverMessage deployModel [⟨dPoint, (13 : Nat)⟩] r recover = .ok x := by
+  intro at_ τ x recover inside found
+  simp only [compactSent, List.mem_cons, List.not_mem_nil, or_false] at inside
+  rcases inside with here | here | here
+  · cases here
+    have known := compact_recovery_computes.1
+    rw [found] at known
+    have same : compactLines.recoverMessage deployModel [⟨dPoint, (13 : Nat)⟩] r recover =
+        compactLines.recoverMessage deployModel [⟨dPoint, (13 : Nat)⟩]
+          ⟨[], 0, Lines.heldOf compactLines compactSent⟩ recover := by
+      unfold Lines.recoverMessage
+      rw [holds]
+    rw [same]
+    exact Option.some.inj known
+  · cases here
+  · cases here
+    have absent := compact_recovery_computes.2
+    rw [found] at absent
+    cases absent
+
+/-- **The transport of the scheme with its commitment recovered carries the prover's wire of a
+run as the verifier's**: the hypotheses of `Lines.compact_carries` are met at this record and
+this run (the layout's law, valid values, the two wires of one run, the order of what the proof
+holds, the distinct slots, and the recovery). -/
+theorem compact_transport_carries :
+    (compactLines.compact deployModel [⟨dPoint, (13 : Nat)⟩]).Carries [] compactSent
+      compactReceived :=
+  Lines.compact_carries
+    (toyLayout_lawful compactLines compact_over_the_fixtures.1 compact_over_the_fixtures.2)
+    [⟨dPoint, (13 : Nat)⟩] compactSent compactReceived
+    ⟨(by decide : (9 : Nat) < 23), (by decide : (3 : Nat) < 11), (by decide : (4 : Nat) < 11),
+      trivial⟩
+    ⟨rfl, rfl, rfl, rfl, rfl, rfl, trivial⟩
+    compact_wire_in_order.1 compact_wire_in_order.2 compact_recovers
 
 end Zkc.Core.Tests.Deployment
