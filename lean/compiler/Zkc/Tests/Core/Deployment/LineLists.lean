@@ -332,11 +332,37 @@ def provesWith (declaration : Declaration) (world : Source deployModel)
       | .ended (.returned out) => unitsOf deployModel L out.2
       | _ => none
 
+/-- The verifier's side of the same line, under the verifier's key of that tag. -/
+def otherTellerOfVerifier : Key := LineTag.key (.grind 1) .verifier
+
+def tellsElsewhereOfVerifier (L : Lines deployVocab) (heard : Bool) : RoleLine deployModel :=
+  { (Lines.asking deployModel idealServiceKey).verifierLine L.prover otherTellerOfVerifier
+      (.ok ()) with
+    tells := if heard then [otherTellerOfVerifier] else [] }
+
+/-- How a scheme's verifier ends on a proof under one line: `none` where it returns. -/
+def verifiesWith (declaration : Declaration) (world : Source deployModel) (proof : List Nat)
+    (line : Lines deployVocab → RoleLine deployModel) : Option (Option Stop) :=
+  (linesOf declaration).bind fun L =>
+    match schnorrInputs L.entry.ins 0 13, asUnits deployModel L proof with
+    | some ins, some units =>
+        match (runProcess deployModel world L.verifier
+            ((L.verifiesUnder deployModel (hideAll deployModel L.verifier ins) units
+              [line L]).map fun out => (out, ())) 512).1 with
+        | .ended (.returned _) => some none
+        | .ended (.stopped why) => some (some why)
+        | _ => none
+    | _, _ => none
+
 /-- **The transport hears every key that the list names.** The scheme with its challenge
-carried, under one telling line that asks the service and tells under another key than the
-scheme's: where the line's side names its key the told challenge is written, and the proof is
-the one that the scheme's own line gives in that world; where it does not, the told value goes
-past the transport and the proof lacks the challenge. -/
+carried, under one telling line that asks the service and tells under other keys than the
+scheme's. The prover: where its side names its key the told challenge is written, and the
+proof is the one that the scheme's own line gives in that world; where it does not, the told
+value goes past the transport and the proof lacks the challenge. The verifier, on that proof:
+where its side names its key the told challenge is compared with the carried one and the
+verifier returns; where it does not, the carried challenge is not read as such: the reader
+takes it for the response, and the verifier's own equation rejects (the guard `21` of the
+protocol). -/
 theorem transport_hears_the_list :
     provesWith schnorrCarriedDecl (challenged 3) (tellsElsewhere · true) =
       some (some [9, 3, 4]) ∧
@@ -344,8 +370,13 @@ theorem transport_hears_the_list :
       linedProve deployModel 512 schnorrInputs (challenged 3) L 7 13
         (.asked idealServiceKey)) = some (some [9, 3, 4]) ∧
     provesWith schnorrCarriedDecl (challenged 3) (tellsElsewhere · false) =
-      some (some [9, 4]) := by
-  decide +kernel
+      some (some [9, 4]) ∧
+    verifiesWith schnorrCarriedDecl (challenged 3) [9, 3, 4] (tellsElsewhereOfVerifier · true) =
+      some none ∧
+    verifiesWith schnorrCarriedDecl (challenged 3) [9, 3, 4]
+        (tellsElsewhereOfVerifier · false) = some (some (.declared .reject ⟨[], ⟨21⟩⟩)) :=
+  ⟨by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel,
+    by decide +kernel⟩
 
 /-- **A record is a `Lines` only with what a scheme with a proof runs and binds.** The data of
 the Schnorr scheme passes the check that gives a record its propositions; with a role's kind

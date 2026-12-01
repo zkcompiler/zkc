@@ -12,7 +12,8 @@ role runs of it is a `RoleLine`: the type of the role's state, the state before 
 role's channel, and the keys under which the role tells a value to the lines below. A role
 makes its `RoleLine`s from its own inputs. A `Line` is what a statement speaks of: the
 protocol's state, start and channel, the two roles' `RoleLine`s, the view that each role has
-of the protocol's state, and, as fields, that each role's start is its view of the protocol's
+of the protocol's state (the whole state, in every line that exists: none has a state that a
+role does not hold), and, as fields, that each role's start is its view of the protocol's
 start, the law of the pair of channels at one effect for each role, and that a stop of the
 protocol's channel names the prover or the verifier. So a list of lines holds no line without
 its law.
@@ -28,7 +29,9 @@ For every list: each role under the role-side list is a projection, with marks, 
 protocol under the list (`underLines_prover`, `underLines_verifier`), and a protocol whose
 stops name a role of a list that holds the prover and the verifier stops only so under the
 lines (`underLines_blames`). Each is by induction over the list, from the line's law lifted
-once (`MProj.under`), so no combination of lines has a proof of its own.
+once (`MProj.under`), so no combination of lines has a proof of its own. The last has a
+premise that no theorem gives for a typed program yet (that the protocol's own stops name a
+role of the protocol), so nothing applies it.
 
 Not a line in this sense: the transport of the proof, which changes no event of the protocol;
 the retry, which is a function on a process and no channel; and the sampler, which is the

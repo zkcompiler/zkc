@@ -238,10 +238,12 @@ is looked up before the check for a linear type) and four more, each for somethi
 (so a scheme with a proof has its two roles and no third), a guard of the reason `abort` held
 by another role than the prover, an input of a derived scheme that the verifier alone holds,
 and a suite that binds a coin's law to a definition of another signature. Not checked: a
-computation that calls a function which stops with the reason `abort`. Of the 46 places where
-the resolution refuses, 33 have a declaration over the tests' vocabularies that is refused
+computation that calls a function which stops with the reason `abort`. Of the 44 places where
+the resolution refuses, 31 have a declaration over the tests' vocabularies that is refused
 there, with the place's rule; which place refuses each was measured once with the places
-numbered and is not held by the kernel, which holds the rule. The 13 others are named with
+numbered and is not held by the kernel, which holds the rule (for one of the 31, a coin that a
+third role hears, the check that every role is online refuses the same declaration afterwards
+with the same rule, so its row would not notice the place gone). The 13 others are named with
 why (`Zkc/Tests/Core/Deployment/LineResolution.lean`). From that
 record each of the two roles is a composition: its meaning under a list of lines, under the
 transport of the proof, and for the prover the retry of the declared attempt around them, as
