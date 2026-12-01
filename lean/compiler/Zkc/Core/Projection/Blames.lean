@@ -11,9 +11,8 @@ Every stop of a typed protocol names a role of the protocol.
 A typed protocol with its marks stops in a computation, which has a role, in a guard, which
 those who perform it hold, or in a protocol that it applies, whose roles are roles of the
 caller: every stop names at least one role, and only roles of the protocol
-(`protocolMarked_blames`). So a protocol under lines that blame a role stops naming one
-(`Channel.Blames.run`): the statement that a deployment's lines are asked for is met by the
-protocol itself.
+(`protocolMarked_blames`). This is what a line that blames a role needs of the process under
+it (`Channel.Blames.run`): a typed protocol under such lines stops naming a role.
 -/
 
 namespace Zkc.Core

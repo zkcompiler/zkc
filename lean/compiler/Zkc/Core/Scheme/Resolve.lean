@@ -93,8 +93,9 @@ inductive Resolution.Check where
   | request
   /-- A scheme with a proof declares a layout. -/
   | layout
-  /-- The unit of the layout is not linear. (A layout with no write and no read has the unit
-  of bytes, and is refused for the first value that it does not write.) -/
+  /-- The unit of the layout is not linear. (A layout from whose members no unit is read has
+  the unit of bytes, and is refused for the first value of the proof, if any, that it does
+  not write.) -/
   | layoutUnit
   /-- The layout has a write and a read for the type of each value that the proof holds. -/
   | written

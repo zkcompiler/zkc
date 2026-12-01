@@ -7,7 +7,7 @@ its lines.
 A refusal of the resolution names its check and, for a check of one event, the event's site,
 and a row holds both: the declaration is refused for that check at that site. A row also
 holds what the deployment's layers (`deploy`) answer to the same declaration: a refusal with
-the rule under which the check is reported, or, where the row says so, no refusal. The rows
+the rule that the check maps to (`Resolution.Check.rule`), or, where the row says so, no refusal. The rows
 are data (`RefusalRow`), so that every check has a row or is named among those that have none
 is a theorem about the rows themselves (`every_check_has_a_row_or_a_reason`).
 
@@ -244,7 +244,7 @@ structure RefusalRow where
   layers : Option Rule
 
 /-- The row holds: the resolution refuses for the check at the site, and the layers refuse
-with the rule under which the check is reported, or accept where the row says that they do. -/
+with the rule that the check maps to, or accept where the row says that they do. -/
 def RefusalRow.holds (row : RefusalRow) : Bool :=
   decide (row.answered = some (row.check, row.site)) &&
     decide (row.layers = if row.layersRefuse then some row.check.rule else none)
@@ -572,9 +572,10 @@ theorem every_check_has_a_row_or_a_reason :
     Resolution.Check.all.length = 36 ∧ refusalRows.length = 68 := by
   decide +kernel
 
-/-- **The rule under which each check is reported**, for the checks of one kind each: a member
-that is missing, a participant, a scope, a linear type, a session's tag, and a law. -/
-theorem checks_are_reported_under_the_cores_rules :
+/-- **The rule of the core's refusals that a check maps to**, for the checks of one kind each:
+a member that is missing, a participant, a scope, a linear type, a session's tag, and a law.
+Nothing reports a refusal of the resolution by that rule yet. -/
+theorem checks_map_to_the_cores_rules :
     [Resolution.Check.written, .message, .scope, .layoutUnit, .sessionTag, .law,
       .lawOperands].map (·.rule) =
       [.callee, .protocol, .attempt, .linear, .literal, .row, .operands] := by

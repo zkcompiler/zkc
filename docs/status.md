@@ -178,8 +178,10 @@ order (`protocolMarked_matchesShape`, `protocolMarked_occsOnce`,
 another site and puts what it moves under the frame of an attempt
 (`protocolMarked_atAttempts_matchesShape`, `protocolMarked_atAttempts_uniqueOccs`,
 `protocolMarked_atAttempts_followsEvents`; `Zkc/Core/Projection/AtAttemptFacts.lean`), and
-the facts of the protocol as written are their case with every beginning resolved as `0`. The
-first is one induction over the fold of any semantics (`Term.denote_footed`). Nothing uses the
+the facts of the protocol as written are their case with every beginning resolved as `0`. That
+no occurrence is asked twice is one induction over the fold of any semantics, inside its
+module (`Zkc/Core/Meaning/Occurrences.lean`); the other two are inductions over the fold with
+marks. Nothing uses the
 facts at a number yet: the old layer's retried completeness still assumes that a program does
 not read the number of its attempt. The deployment stage does not use the
 marks yet: its retry is the one inside the handler's run.
@@ -192,10 +194,10 @@ with marks, of the protocol under the protocol's (`MProj.under`); pairs compose
 line of the protocol that stops naming no role meets it for every role, whatever the roles'
 lines do. That a protocol's line names a role of the protocol at each of its stops is a
 condition of its own (`Channel.Blames`, for a list of roles that its user gives), which a
-statement about a deployment is to ask beside the laws. A typed protocol meets it by itself:
-every stop of it names a role of the protocol (`protocolMarked_blames`,
-`Zkc/Core/Projection/Blames.lean`), since a computation has a role, a guard is of those who
-perform it, and a callee's roles are roles of its caller. What is given at each effect of a process (`Process.Each`) is kept by a channel whose
+statement about a deployment is to ask beside the laws. What such a line needs of the process
+under it holds of every typed protocol: every stop of it names a role of the protocol
+(`protocolMarked_blames`, `Zkc/Core/Projection/Blames.lean`), since a computation has a role,
+a guard is of those who perform it, and a callee's roles are roles of its caller. What is given at each effect of a process (`Process.Each`) is kept by a channel whose
 clause keeps it at one effect; the deployment stage's conditions on a role's process are stated
 with it, and three predicates of the same form are still definitions of their own
 (`Protocol.OccsIn`, `Protocol.NoSitesIn` and `Process.ClosedEffects`). The deployment stage's own transcript, layouts and samples are handlers; the same
