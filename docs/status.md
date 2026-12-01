@@ -282,11 +282,10 @@ A scheme's own list has one line for a derived construction and none for an auth
 line that tells the public coins (`Telling`, `Zkc/Core/Scheme/Line/Telling.lean`). It obtains
 a coin of the verifier that the prover hears by a step and each of the two roles tells it to
 the lines below, as a flow to nobody at the coin's occurrence under the role's key of the
-line (`Frame.line`); no occurrence of a typed program's meaning is under such a frame, so the
-transport reads a told coin by its occurrence (`Occurrence.addedBy`,
-`Occurrence.addedBy_ofProgram`); the transport knows a told value by its form, a message to
-nobody at an occurrence that a line added (`Occurrence.addedByLine`), so a line names no key
-to be heard. The marks of an attempt that no retry takes do not leave a deployed role: it
+line (`Frame.line`). No occurrence of a typed program's meaning is under such a frame
+(`Occurrence.addedByLine_ofProgram`), and the transport knows a told value by that form, a
+message to nobody at an occurrence that a line added (`Occurrence.addedByLine`), so a line
+names no key to be heard. The marks of an attempt that no retry takes do not leave a deployed role: it
 resolves them as the protocol as written does (`Program.plain`,
 `Program.plain_asks_no_mark`), where before they were asked of the world.
 The step is derived from the line's state, into which the prover's messages are absorbed (the
