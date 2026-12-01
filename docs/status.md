@@ -302,9 +302,12 @@ messages of the prover to the verifier and the told values, in the run's order
 returns and the transport's fold over the wire of its steps is defined, with what the fold
 holds, and a role under the reader returns where the role returns and the transport reads the
 wire of its steps (`Transport.writer_returns`, `Transport.reader_returns`), for every
-transport. A transport carries a wire where what it wrote opens, is read back value by value
-with every told value accepted, and closes (`Transport.Carries`). Both transports of a scheme
-carry a wire of valid values under the law of the layout, which is stated at the record's
+transport. The prover's wire and the verifier's wire of one run are two lists: their messages
+are the same, and each role tells a coin at an occurrence of its own, at one slot of the coin
+(`Lines.SameWire`). A transport carries what was sent as what is received where what it wrote
+for the first opens, the second is read back value by value with every told value accepted,
+and what is left closes (`Transport.Carries`). Both transports of a scheme carry the prover's
+wire of valid values as the verifier's under the law of the layout, which is stated at the record's
 entries (`Lines.LayoutLawful`: what the write gives for a valid value the read gives back at
 its place, among any units; the equality holds of a value and itself): the one read as it
 comes carries every such wire (`Lines.streaming_carries`), and the one read whole carries one
@@ -317,8 +320,8 @@ so the layout's law follows from a law of that module's members
 transport carries every wire of valid values
 (`Zkc/Tests/Core/Deployment/LineCarries.lean`). Not proved: that the wire of a run of a typed
 protocol meets the three conditions of the transport that is read whole, and that the
-prover's and the verifier's steps of one run have one wire; no statement of completeness
-uses these yet.
+prover's and the verifier's steps of one run have wires that are the same in that sense; no
+statement of completeness uses these yet.
 A line that changes events is a record (`Line`, `Zkc/Core/Scheme/Line.lean`): the protocol's
 state, start and channel, what each of the two roles runs of it (`RoleLine`: a state, a start
 and a channel), a view of the protocol's state

@@ -207,8 +207,10 @@ Proved, with no axiom beyond `propext` and `Quot.sound` (the audit checks every 
   what was read (`Lines.compact`). Along a run a transport is handed a list, the wire
   (`Scheme/Line/TransportRuns.lean`): a role under the writer or the reader returns where the
   role does and the transport's fold over the wire of its steps is defined
-  (`Transport.writer_returns`, `Transport.reader_returns`), and a transport carries a wire
-  where what it wrote opens, reads back and closes (`Transport.Carries`). Under the layout's
+  (`Transport.writer_returns`, `Transport.reader_returns`), and a transport carries the
+  prover's wire as the verifier's (two lists: the same messages, and each role's own
+  occurrence of a told coin, `Lines.SameWire`) where what it wrote opens, reads back and
+  closes (`Transport.Carries`). Under the layout's
   law at the record's entries (`Lines.LayoutLawful`, from a law of the declared module's
   members by `Lines.ofLayout`), both of a scheme's transports carry a wire of valid values:
   the one read as it comes every such wire, the one read whole a wire whose held values are

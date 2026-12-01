@@ -248,13 +248,98 @@ theorem streaming_reads (lawful : L.LayoutLawful M) :
                     rw [List.length_append, ← Nat.add_assoc]
                     exact more
 
-/-- **The transport of a layout that is read as it comes carries every wire of valid values**,
-with the layout's law: what the writer wrote from nothing opens; the reader reads each message
-back as the value written and accepts each told coin; and nothing is left. -/
-theorem streaming_carries (lawful : L.LayoutLawful M) (wire : Transport.Wire M)
-    (valid : ValidWire M wire) : (L.streaming M).Carries [] wire := by
+/-- **Two wires of one run**, the prover's and the verifier's: the same messages at the same
+occurrences, and the same told values of the same coins, each told at an occurrence of its own
+role (the coin's occurrence under the role's key of the telling line), so that the two tell at
+one slot of the coin. -/
+def SameWire : Transport.Wire M → Transport.Wire M → Prop
+  | [], [] => True
+  | .message at₁ τ₁ x₁ :: rest₁, .message at₂ τ₂ x₂ :: rest₂ =>
+      at₁ = at₂ ∧ (⟨τ₁, x₁⟩ : (τ : V.Ty) × M.Val τ) = ⟨τ₂, x₂⟩ ∧ SameWire rest₁ rest₂
+  | .told at₁ τ₁ x₁ :: rest₁, .told at₂ τ₂ x₂ :: rest₂ =>
+      at₁.slot.addedAt = at₂.slot.addedAt ∧
+        (⟨τ₁, x₁⟩ : (τ : V.Ty) × M.Val τ) = ⟨τ₂, x₂⟩ ∧ SameWire rest₁ rest₂
+  | _, _ => False
+
+/-- Whether a told coin is the carried one does not depend on where it was told. -/
+theorem compareCarried_at {at₁ at₂ : Occurrence} {τ : V.Ty}
+    {equal : TypedFnRef V L.admitted.program.headers.fns [τ, τ] [.bool]} {x y : M.Val τ}
+    (ok : L.compareCarried M at₁ equal x y = .ok ()) :
+    L.compareCarried M at₂ equal x y = .ok () := by
+  unfold compareCarried at ok ⊢
+  cases result : Local.result (equal.eval M (L.fnTable M) (.cons x (.cons y .nil))) with
+  | error why => rw [result] at ok; cases ok
+  | ok out =>
+      obtain ⟨same, rfl⟩ := HList.one out
+      rw [result] at ok
+      by_cases holds : (same : Bool) = true
+      · simp only [bind, Except.bind, holds, ↓reduceIte]
+      · simp only [bind, Except.bind, holds] at ok
+        cases ok
+
+/-- **The transport that is read as it comes reads the verifier's wire where it reads the
+prover's.** -/
+theorem streaming_reads_same :
+    ∀ (sent received : Transport.Wire M), SameWire sent received →
+      ∀ (r last : L.Reading M), (L.streaming M).Reads r sent last →
+        (L.streaming M).Reads r received last
+  | [], [], _, _, _, reads => reads
+  | .message at₁ τ₁ x₁ :: rest₁, .message at₂ τ₂ x₂ :: rest₂, same, r, last, reads => by
+      obtain ⟨rfl, value, more⟩ := same
+      cases value
+      obtain ⟨next, read, later⟩ := reads
+      exact ⟨next, read, streaming_reads_same rest₁ rest₂ more next last later⟩
+  | .told at₁ τ₁ x₁ :: rest₁, .told at₂ τ₂ x₂ :: rest₂, same, r, last, reads => by
+      obtain ⟨slot, value, more⟩ := same
+      cases value
+      obtain ⟨next, told, later⟩ := reads
+      refine ⟨next, ?_, streaming_reads_same rest₁ rest₂ more next last later⟩
+      simp only [streaming] at told ⊢
+      rw [← slot]
+      cases compared : L.compared.find at₁.slot.addedAt τ₁ with
+      | none =>
+          rw [compared] at told
+          exact told
+      | some equal =>
+          cases found : L.written.find at₁.slot.addedAt τ₁ with
+          | none =>
+              rw [compared, found] at told
+              cases told
+          | some entry =>
+              rw [compared, found] at told
+              dsimp only at told ⊢
+              cases read : L.readNext M r entry.2 with
+              | error why =>
+                  rw [read] at told
+                  cases told
+              | ok out =>
+                  rw [read] at told
+                  cases compare : L.compareCarried M at₁ equal x₁ out.1 with
+                  | error why =>
+                      have stops : (Except.error why : Except Stop (L.Reading M)) = .ok next := by
+                        simpa only [bind, Except.bind, compare] using told
+                      cases stops
+                  | ok _ =>
+                      have other := compareCarried_at (at₂ := at₂) compare
+                      simp only [bind, Except.bind, compare] at told
+                      simp only [bind, Except.bind, other]
+                      exact told
+  | [], _ :: _, same, _, _, _ => same.elim
+  | .message .. :: _, [], same, _, _, _ => same.elim
+  | .told .. :: _, [], same, _, _, _ => same.elim
+  | .message .. :: _, .told .. :: _, same, _, _, _ => same.elim
+  | .told .. :: _, .message .. :: _, same, _, _, _ => same.elim
+
+/-- **The transport of a layout that is read as it comes carries the prover's wire as the
+verifier's**, for wires of valid values of one run, with the layout's law: what the writer
+wrote from nothing opens; the reader reads each message back as the value written and accepts
+each told coin; and nothing is left. -/
+theorem streaming_carries (lawful : L.LayoutLawful M) (sent received : Transport.Wire M)
+    (valid : ValidWire M sent) (same : SameWire sent received) :
+    (L.streaming M).Carries [] sent received := by
+  refine Transport.Carries.as _ ?_ (streaming_reads_same sent received same)
   intro written fold
-  obtain ⟨chunk, same, reads⟩ := streaming_reads lawful wire valid [] written fold
+  obtain ⟨chunk, same, reads⟩ := streaming_reads lawful sent valid [] written fold
   have whole : written = chunk := by rw [same, List.nil_append]
   refine ⟨⟨written, 0, []⟩, ⟨written, 0 + chunk.length, []⟩, rfl,
     reads written [] [] (by rw [whole, List.nil_append, List.append_nil]), ?_⟩
@@ -497,7 +582,8 @@ in order (the order in which the proof is read whole); those slots are distinct;
 recovered message of the wire is what its definition computes from the statement and what the
 proof holds. The first is the order of a straight shape's events, the second a check of the
 layout's sites, and the third the scheme's own algebra. -/
-theorem compact_carries (lawful : L.LayoutLawful M) (statement : List ((τ : V.Ty) × M.Val τ))
+theorem compact_carries_own (lawful : L.LayoutLawful M)
+    (statement : List ((τ : V.Ty) × M.Val τ))
     (wire : Transport.Wire M) (valid : ValidWire M wire)
     (ordered : ((heldOf L wire).map fun entry => (entry.1, entry.2.1)) = L.wire)
     (distinct : (L.wire.map (·.1)).Nodup)
@@ -505,7 +591,7 @@ theorem compact_carries (lawful : L.LayoutLawful M) (statement : List ((τ : V.T
       ∀ (at_ : Occurrence) (τ : V.Ty) (x : M.Val τ) recover,
         Transport.Entry.message at_ τ x ∈ wire → L.recovered.find at_.slot τ = some recover →
           L.recoverMessage M statement r recover = .ok x) :
-    (L.compact M statement).Carries [] wire := by
+    (L.compact M statement).Carries [] wire wire := by
   intro written fold
   obtain ⟨chunk, same, ahead⟩ := compact_readsAhead lawful statement wire valid [] written fold
   have whole : written = chunk := by rw [same, List.nil_append]
@@ -534,6 +620,72 @@ theorem compact_carries (lawful : L.LayoutLawful M) (statement : List ((τ : V.T
     rfl
   · exact compact_reads lawful statement _ (List.nil_append _) slots
       (recovers _ (List.nil_append _)) wire (fun _ inside => inside) valid
+
+/-- **The transport that is read whole reads the verifier's wire where it reads the
+prover's.** -/
+theorem compact_reads_same (statement : List ((τ : V.Ty) × M.Val τ)) :
+    ∀ (sent received : Transport.Wire M), SameWire sent received →
+      ∀ (r last : L.Reading M), (L.compact M statement).Reads r sent last →
+        (L.compact M statement).Reads r received last
+  | [], [], _, _, _, reads => reads
+  | .message at₁ τ₁ x₁ :: rest₁, .message at₂ τ₂ x₂ :: rest₂, same, r, last, reads => by
+      obtain ⟨rfl, value, more⟩ := same
+      cases value
+      obtain ⟨next, read, later⟩ := reads
+      exact ⟨next, read, compact_reads_same statement rest₁ rest₂ more next last later⟩
+  | .told at₁ τ₁ x₁ :: rest₁, .told at₂ τ₂ x₂ :: rest₂, same, r, last, reads => by
+      obtain ⟨slot, value, more⟩ := same
+      cases value
+      obtain ⟨next, told, later⟩ := reads
+      refine ⟨next, ?_, compact_reads_same statement rest₁ rest₂ more next last later⟩
+      simp only [compact] at told ⊢
+      rw [← slot]
+      cases compared : L.compared.find at₁.slot.addedAt τ₁ with
+      | none =>
+          rw [compared] at told
+          exact told
+      | some equal =>
+          rw [compared] at told
+          dsimp only at told ⊢
+          cases found : r.ahead.find at₁.slot.addedAt τ₁ with
+          | none =>
+              rw [found] at told
+              cases told
+          | some carried =>
+              rw [found] at told
+              dsimp only at told ⊢
+              cases compare : L.compareCarried M at₁ equal x₁ carried with
+              | error why =>
+                  have stops : (Except.error why : Except Stop (L.Reading M)) = .ok next := by
+                    simpa only [bind, Except.bind, compare] using told
+                  cases stops
+              | ok _ =>
+                  have other := compareCarried_at (at₂ := at₂) compare
+                  simp only [bind, Except.bind, compare] at told
+                  simp only [bind, Except.bind, other]
+                  exact told
+  | [], _ :: _, same, _, _, _ => same.elim
+  | .message .. :: _, [], same, _, _, _ => same.elim
+  | .told .. :: _, [], same, _, _, _ => same.elim
+  | .message .. :: _, .told .. :: _, same, _, _, _ => same.elim
+  | .told .. :: _, .message .. :: _, same, _, _, _ => same.elim
+
+/-- **The transport of a layout that recovers a message carries the prover's wire as the
+verifier's**, for wires of one run, under the conditions of `compact_carries_own` on the
+prover's wire. -/
+theorem compact_carries (lawful : L.LayoutLawful M) (statement : List ((τ : V.Ty) × M.Val τ))
+    (sent received : Transport.Wire M) (valid : ValidWire M sent)
+    (same : SameWire sent received)
+    (ordered : ((heldOf L sent).map fun entry => (entry.1, entry.2.1)) = L.wire)
+    (distinct : (L.wire.map (·.1)).Nodup)
+    (recovers : ∀ (r : L.Reading M), r.ahead = heldOf L sent →
+      ∀ (at_ : Occurrence) (τ : V.Ty) (x : M.Val τ) recover,
+        Transport.Entry.message at_ τ x ∈ sent → L.recovered.find at_.slot τ = some recover →
+          L.recoverMessage M statement r recover = .ok x) :
+    (L.compact M statement).Carries [] sent received :=
+  Transport.Carries.as _
+    (compact_carries_own lawful statement sent valid ordered distinct recovers)
+    (compact_reads_same statement sent received same)
 
 end
 

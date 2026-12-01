@@ -317,12 +317,13 @@ theorem schnorr_over_the_fixtures :
 theorem schnorr_layout_lawful : schnorrLines.LayoutLawful deployModel :=
   toyLayout_lawful schnorrLines schnorr_over_the_fixtures.1 schnorr_over_the_fixtures.2
 
-/-- **The Schnorr scheme's transport, read as it comes, carries every wire of valid values**:
-whatever the prover's lines hand it along a run, what it wrote opens, reads back value by value
-and leaves nothing. The hypothesis of `Lines.streaming_carries` is met at this record. -/
-theorem schnorr_transport_carries (wire : Transport.Wire deployModel)
-    (valid : Lines.ValidWire deployModel wire) :
-    (schnorrLines.streaming deployModel).Carries [] wire :=
-  Lines.streaming_carries schnorr_layout_lawful wire valid
+/-- **The Schnorr scheme's transport, read as it comes, carries the prover's wire as the
+verifier's**, for every two wires of valid values of one run: whatever the prover's lines hand
+it, what it wrote opens, reads back value by value and leaves nothing. The hypothesis of
+`Lines.streaming_carries` about the layout is met at this record. -/
+theorem schnorr_transport_carries (sent received : Transport.Wire deployModel)
+    (valid : Lines.ValidWire deployModel sent) (same : Lines.SameWire sent received) :
+    (schnorrLines.streaming deployModel).Carries [] sent received :=
+  Lines.streaming_carries schnorr_layout_lawful sent received valid same
 
 end Zkc.Core.Tests.Deployment

@@ -15,6 +15,9 @@ The prover's steps have one (`Transport.wireOfWriter`), and so have the verifier
 the value that it got). What the writer holds after a run is one fold of the transport over
 that list (`Transport.writes`), and what the reader needs of a run is one relation over it
 (`Transport.Reads`: each message read is the value of the list, each told value accepted).
+The two wires of one run are two lists: their messages are the same, and each role tells a
+coin at its own occurrence, under its own key of the telling line. `Transport.Carries` is
+about the two.
 
 A role under the writer returns where the role returns and the fold is defined, with what the
 fold holds (`Transport.writer_returns`); a role under the reader returns where the role
@@ -236,14 +239,26 @@ theorem Transport.reader_returns (p : Transport M W R) (prover : Role) {A : Type
       (.returned (a, last)) :=
   (Channel.run_returned _ q).mpr ⟨upper, path, Transport.reader_carried p prover upper r last reads⟩
 
-/-- **A transport carries a wire**: what the writer holds after it, from a state, opens; the
-transport reads the same wire from what it opened, message by message the same values and
-every told value accepted; and what is left closes. A layout meets this for the wires of a
-scheme's runs. -/
-def Transport.Carries (p : Transport M W R) (start : W) (wire : Transport.Wire M) : Prop :=
-  ∀ written, p.writes start wire = .ok written →
-    ∃ opened last, p.opened written = .ok opened ∧ p.Reads opened wire last ∧
+/-- **A transport carries what was sent as what is received**: what the writer holds after the
+wire that was sent, from a state, opens; the transport reads the wire that is received from
+what it opened, message by message its values and every told value accepted; and what is left
+closes. The two wires are the prover's and the verifier's of one run: they have the same
+messages, and each role tells a coin at its own occurrence, so they are two lists. A layout
+meets this for the wires of a scheme's runs. -/
+def Transport.Carries (p : Transport M W R) (start : W) (sent received : Transport.Wire M) :
+    Prop :=
+  ∀ written, p.writes start sent = .ok written →
+    ∃ opened last, p.opened written = .ok opened ∧ p.Reads opened received last ∧
       p.closed last = .ok ()
+
+/-- A transport that carries a wire as itself carries it as every wire that it reads where it
+reads that one. -/
+theorem Transport.Carries.as (p : Transport M W R) {start : W}
+    {sent received : Transport.Wire M} (own : p.Carries start sent sent)
+    (reads : ∀ r last, p.Reads r sent last → p.Reads r received last) :
+    p.Carries start sent received := fun written fold => by
+  obtain ⟨opened, last, opens, read, closes⟩ := own written fold
+  exact ⟨opened, last, opens, reads opened last read, closes⟩
 
 end
 
