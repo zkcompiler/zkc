@@ -6,7 +6,7 @@ Run `just test-written-knowledge` for the source-issued Schnorr and Chaum–Pede
 
 For a selected admitted protocol and inputs, `admitted_replacement_reads` fixes world-read authority from the honest role projections before substituting a strategy. It covers the principal, owner or listeners, operation kind, occurrence, owner input signature and result type. A substitute owner can supply different values of the same input types. A service contract must separately establish any required payload predicate. The source control maps a private child coin to the caller's second role and rejects an attempt by the first role to listen. [Authority and reachability](ZkcFormal/WorldObservation.lean) · [Source control](checks/WorldObservation.lean)
 
-Run `just test-written-charge` for the source charge tables, coverage and the formal library's probability bounds. The comparator checks the direct proofs for Operands and RenumberedOperands, the two endpoints for the always-true relation, and the Honest fixture.
+Run `just test-written-charge` for the source charge tables, coverage and the formal library's probability bounds, or `lake exe zkc-formal-checks [--filter <substr>] [--no-comparator]` in this directory for focused runs. The unified driver batches every accepted proof module into a single `lake comparator` run (covering Operands, RenumberedOperands, the always-true endpoints, Honest, published-view, fee-fact, call-contract and form-proof subjects).
 
 ## Package and model
 
