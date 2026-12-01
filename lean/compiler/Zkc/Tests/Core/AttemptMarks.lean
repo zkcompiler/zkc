@@ -497,6 +497,22 @@ theorem loop_facts_at_numbers :
     protocolMarked_atAttempts_uniqueOccs plainModel loopProgram Member.head []
       (fun _ here => nomatch here) .nil loopSite 0 numbers⟩
 
+/-- **Where the numbering moves a coin**: the third protocol has a private coin of the owner
+before the attempt, one in its body and one after it, and at a numbering the one in the body
+is under the frame of the attempt's number (`around_at`). Its shape is straight, and at every
+numbering its events are the shape's in order and no occurrence is asked twice. -/
+theorem around_facts_at_a_number (ν : Occurrence → Nat) :
+    Protocol.FollowsEvents plainModel (aroundHeader.shape.events [] id)
+      (Marked.atAttempts plainModel aroundSite 0 ν
+        (protocolMarked plainModel aroundProgram Member.head [] .nil)) ∧
+    Protocol.UniqueOccs plainModel
+      (Marked.atAttempts plainModel aroundSite 0 ν
+        (protocolMarked plainModel aroundProgram Member.head [] .nil)) :=
+  ⟨protocolMarked_atAttempts_followsEvents plainModel aroundProgram Member.head [] .nil
+      (by decide +kernel) aroundSite 0 ν,
+    protocolMarked_atAttempts_uniqueOccs plainModel aroundProgram Member.head []
+      (fun _ here => nomatch here) .nil aroundSite 0 ν⟩
+
 /-- The shape of the looped protocol is not straight, and that of the first is: the fact about
 the order applies to the first alone. -/
 theorem which_shapes_are_straight :
