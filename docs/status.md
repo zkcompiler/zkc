@@ -240,26 +240,32 @@ signature that was checked, with the order in which a layout that is read whole 
 is the keys of the lines that added an event and the site of the program's event that it was
 added at; what a line adds is at no slot of the program, so it is in no table and is not read
 as the program's event at that site. The record carries the proposition that its tables cover
-the entry's events (`Lines.covered`) and the checks that it passed, the three conditions of a
+the entry's events (`Lines.covered`) and the checks that it passed, the conditions of a
 scheme with a proof among them (`Lines.closed`: every role online, a guard of the reason
-`abort` the prover's alone, no input of a derived scheme the verifier's alone), so that a
-record made by hand does not skip them; that a role under its lines then finds every member
-is not proved. The resolution alone gives a scheme its lines;
-`deploy` is not in front of it. It makes the checks of `deploy` with the same rules (in the
-same order, except that under a layout that recovers a message the equality of a carried coin
-is looked up before the check for a linear type) and four more, each for something that
-`deploy` accepts and that no role of the scheme would run or bind: a role that is not online
-(so a scheme with a proof has its two roles and no third), a guard of the reason `abort` held
-by another role than the prover (inside an attempt a typed protocol has such a guard of the
-attempt's owner only, so this is about whose attempt it is), an input of a derived scheme that the verifier alone holds,
-and a suite that binds a coin's law to a definition of another signature. Not checked: a
-computation that calls a function which stops with the reason `abort`. Of the 44 places where
-the resolution refuses, 31 have a declaration over the tests' vocabularies that is refused
-there, with the place's rule; which place refuses each was measured once with the places
-numbered and is not held by the kernel, which holds the rule (for one of the 31, a coin that a
-third role hears, the check that every role is online refuses the same declaration afterwards
-with the same rule, so its row would not notice the place gone). The 13 others are named with
-why (`Zkc/Tests/Core/Deployment/LineResolution.lean`). From that
+`abort` the prover's alone, no function with such a guard, no input of a derived scheme the
+verifier's alone), so that a record made by hand does not skip them; that a role under its
+lines then finds every member is not proved. The resolution alone gives a scheme its lines;
+`deploy` is not in front of it. A refusal of the resolution names its check
+(`Resolution.Check`, 35 checks, each made at one place; `Resolution.Refusal`) and, for a check
+of one event, the site of the first event in the shape's order that fails it;
+`Resolution.Check.rule` is the rule of the core's refusals under which a check is reported.
+The conditions were written to agree with those of `deploy` on what both accept and are not
+shown equal to them, and the order of the checks is the resolution's own. Five things the
+resolution refuses and `deploy` accepts, each something that no role of the scheme would run
+or bind: a role that is not online (so a scheme with a proof has its two roles and no third);
+a guard of the reason `abort` held by another role than the prover (inside an attempt a typed
+protocol has such a guard of the attempt's owner only, so this is about whose attempt it is);
+a function with a guard of that reason, since a header does not say why a function stops;
+an input of a derived scheme that the verifier alone holds; and a suite that binds a coin's
+law to a definition of another signature. The third is about what is written and about the
+whole program: a function with such a guard refuses every scheme with a proof over the
+program, also where no role calls it, so an author cannot yet write a helper that aborts in
+the prover's attempt. Of the 35 checks, 32 have a row that holds the check and the site
+(`Zkc/Tests/Core/Deployment/LineResolution.lean`), which is a theorem about the rows
+(`every_check_has_a_row_or_a_reason`); the three without one are named with why: that a
+coin's law has a signature and that its output is the coin's type are given by the coin's
+typing, which a shape does not carry, and no vocabulary of the tests has a law with an
+operand. From that
 record each of the two roles is a composition: its meaning under a list of lines, under the
 transport of the proof, and for the prover the retry of the declared attempt around them, as
 the function `Program.retry`, under the sampler where the scheme derives its samples

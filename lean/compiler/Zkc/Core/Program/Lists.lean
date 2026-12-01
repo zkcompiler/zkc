@@ -111,4 +111,17 @@ theorem HList.three {α : Type} {F : α → Type} {a b c : α} :
     ∀ (vs : HList F [a, b, c]), ∃ u v w, vs = .cons u (.cons v (.cons w .nil))
   | .cons u (.cons v (.cons w .nil)) => ⟨u, v, w, rfl⟩
 
+/-! ## The numbers below a bound -/
+
+/-- The numbers below a bound are distinct: the roles of a protocol, which are its numbers. -/
+theorem distinctBelow : ∀ n : Nat, (List.range n).Nodup
+  | 0 => List.nodup_nil
+  | n + 1 => by
+    rw [List.range_succ]
+    refine List.nodup_append.mpr
+      ⟨distinctBelow n, List.nodup_cons.mpr ⟨List.not_mem_nil, List.nodup_nil⟩, ?_⟩
+    intro i earlier j last same
+    have jn := List.mem_singleton.mp last
+    exact (Nat.ne_of_lt (List.mem_range.mp earlier)) (same.trans jn)
+
 end Zkc.Core

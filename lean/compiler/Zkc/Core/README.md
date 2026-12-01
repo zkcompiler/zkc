@@ -157,11 +157,15 @@ Proved, with no axiom beyond `propext` and `Quot.sound` (the audit checks every 
   entry, the two roles, the suite's start and absorption with the session's bytes, the layout
   and its unit, and tables by slot of the definition that a line applies at each event of the
   entry's shape: `SlotTable`, `Lines.Data`), with the proposition that the tables cover the
-  shape's events (`Lines.covered`); it makes the checks of `deploy` and four more
-  (`runsAndBinds`, `findSuiteDeriveBound`): every role online, a guard of the reason `abort`
-  the prover's alone, no input of a derived scheme the verifier's alone, and a coin's law not
-  bound to a definition of another signature; the first three are a field of the record
-  (`Lines.closed`). The resolution alone gives a scheme its lines.
+  shape's events (`Lines.covered`). A refusal names its check and, for a check of one event,
+  the event's site (`Resolution.Check`, each check made at one place; `Resolution.Refusal`;
+  `Resolution.Check.rule` for the rule of the core's refusals under which it is reported).
+  Beyond what `deploy` refuses (`runsAndBinds`, `findSuiteDeriveBound`): every role online, a
+  guard of the reason `abort` the prover's alone, no function with such a guard
+  (`Defs.fnsNoAbort`), no input of a derived scheme the verifier's alone, and a coin's law not
+  bound to a definition of another signature; the first four are a field of the record
+  (`Lines.closed`). That the two roles are not one is a theorem (`proverAndVerifier_apart`),
+  not a check. The resolution alone gives a scheme its lines.
   What a line adds is at a slot of no table (`Occurrence.slot_under_line_ne`). At a model
   a role of the scheme is its meaning under a list of lines, under the transport's channel,
   and for the prover the retry of the declared attempt around them (`Lines.provesUnder`,

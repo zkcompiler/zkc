@@ -393,20 +393,16 @@ theorem no_mark_leaves_a_role :
     marksAsked oneAttemptDecl = some [] ∧ marksAsked retryPlainDecl = some [] :=
   ⟨by decide +kernel, by decide +kernel⟩
 
-/-- **A record is a `Lines` only with what a scheme with a proof runs and binds.** The data of
-the Schnorr scheme passes the check that gives a record its propositions; with a role's kind
-changed it is refused with the rule of that condition. On the exchange whose statement the
-verifier alone holds, the condition gives its rule where the scheme is derived and none where
-nothing is bound. -/
-theorem lines_closed_is_checked :
-    (linesOf schnorrDecl).map (fun L => L.toData.checked.toOption.isSome) = some true ∧
-    (linesOf schnorrDecl).map (fun L =>
-      ruleOf (({ L.toData with
-        declaration := { L.declaration with kinds := [.online, .offline] } } :
-          Lines.Data deployVocab).checked)) = some (some .protocol) ∧
+/-- **An input of the verifier alone is refused only where a transcript binds.** On the
+exchange whose statement the verifier alone holds, what a scheme with a proof runs and binds
+fails where the scheme is derived, and holds where nothing is bound. That a record made by
+hand has its propositions only by the check that gives them is with the resolution's rows
+(`a_record_by_hand_is_checked`). -/
+theorem bound_only_where_derived :
     (admittedRefusals.program.findProtocol ⟨321⟩).map (fun found =>
-      (runsAndBinds found.1 schnorrDecl 0 1 true, runsAndBinds found.1 schnorrDecl 0 1 false)) =
-      some (some .protocol, none) := by
+      (runsAndBinds admittedRefusals.program found.1 schnorrDecl 0 1 true,
+        runsAndBinds admittedRefusals.program found.1 schnorrDecl 0 1 false)) =
+      some (some .bound, none) := by
   decide +kernel
 
 /-- **The keys of the lines are apart, by the theorem**: the grind's key and the second
