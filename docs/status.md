@@ -168,8 +168,20 @@ role's program are projections of the protocol for every typed program (`project
 and the owner may hold private coins outside it. What a retry adds to an occurrence is the
 attempt's frame in front of its path (`Occurrence.under`); every occurrence of a typed
 protocol's meaning as written, from a path of applications and iterations, is one of a program
-(`protocolMeaning_occsOfProgram`), so none of them is under that frame. That the occurrences of
-the protocol at a numbering are distinct is not proved. The deployment stage does not use the
+(`protocolMeaning_occsOfProgram`), so none of them is under that frame. Three facts of a typed
+protocol hold of its process with the marks, for every reply to a beginning, and so at every
+number of an attempt: every event is an event of the header's shape; no occurrence is asked
+twice; and where the shape is straight (no choice and no loop) the events are the shape's in
+order (`protocolMarked_matchesShape`, `protocolMarked_occsOnce`,
+`protocolMarked_followsEvents`; `Zkc/Core/Meaning/Occurrences.lean`,
+`Zkc/Core/Meaning/ShapeEvents.lean`). Each is kept by a numbering, which moves no event to
+another site and puts what it moves under the frame of an attempt
+(`protocolMarked_atAttempts_matchesShape`, `protocolMarked_atAttempts_uniqueOccs`,
+`protocolMarked_atAttempts_followsEvents`; `Zkc/Core/Projection/AtAttemptFacts.lean`), and
+the facts of the protocol as written are their case with every beginning resolved as `0`. The
+first is one induction over the fold of any semantics (`Term.denote_footed`). Nothing uses the
+facts at a number yet: the old layer's retried completeness still assumes that a program does
+not read the number of its attempt. The deployment stage does not use the
 marks yet: its retry is the one inside the handler's run.
 
 A channel answers the effects of a process from a state and stops with the stop alone

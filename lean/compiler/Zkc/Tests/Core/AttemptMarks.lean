@@ -1,4 +1,4 @@
-import Zkc.Core.Projection.AtAttempt
+import Zkc.Core.Projection.AtAttemptFacts
 import Zkc.Tests.Core.Shapes
 import Zkc.Core.Program.Conditions
 import Zkc.Core.Meaning.Occurrences
@@ -35,6 +35,11 @@ after its end. Only the one in the body is under the frame of the attempt's numb
 protocol (`around_at`), in the owner's process (`around_owner_at`), and under the retry
 (`around_retry_draws`). A resolution that did not close the body at its end would frame the
 third coin.
+
+At every numbering the first protocol has the three facts of the protocol as written (its
+events are the shape's, in the shape's order, and no occurrence is asked twice:
+`facts_at_a_number`), and the looped one, whose attempt begins twice, the two that do not need
+a straight shape (`loop_facts_at_numbers`).
 -/
 
 namespace Zkc.Core.AttemptMarksTests
@@ -451,6 +456,51 @@ theorem around_numbering_draws :
     sampled (Program.atAttempts plainModel aroundSite (fun _ => 0)
         (roleMeaning plainModel aroundProgram Member.head 0 [] .nil)) =
       ([⟨[], ⟨1⟩⟩, ⟨[.attempt ⟨2⟩ 0], ⟨3⟩⟩, ⟨[], ⟨5⟩⟩], true) := by
+  decide +kernel
+
+/-! ## The facts of a protocol at a number of its attempt -/
+
+/-- **At every numbering of its attempt, the first protocol has the facts of the protocol as
+written**: every event is an event of the header's shape, the events are the shape's in order
+(the shape is straight), and no occurrence is asked twice. At the number `1` the body's request
+carries `1`, which the protocol as written never asks (`request_at`): the facts are of that
+process too, and not only of the one that resolves a beginning as `0`. -/
+theorem facts_at_a_number (ν : Occurrence → Nat) :
+    Protocol.MatchesShape plainModel (header.shape.events [] id)
+      (Marked.atAttempts plainModel site 0 ν
+        (protocolMarked plainModel program Member.head [] .nil)) ∧
+    Protocol.FollowsEvents plainModel (header.shape.events [] id)
+      (Marked.atAttempts plainModel site 0 ν
+        (protocolMarked plainModel program Member.head [] .nil)) ∧
+    Protocol.UniqueOccs plainModel
+      (Marked.atAttempts plainModel site 0 ν
+        (protocolMarked plainModel program Member.head [] .nil)) :=
+  ⟨protocolMarked_atAttempts_matchesShape plainModel program Member.head [] .nil site 0 ν,
+    protocolMarked_atAttempts_followsEvents plainModel program Member.head [] .nil
+      (by decide +kernel) site 0 ν,
+    protocolMarked_atAttempts_uniqueOccs plainModel program Member.head []
+      (fun _ here => nomatch here) .nil site 0 ν⟩
+
+/-- **Where the attempt begins twice, at two numbers, no occurrence is asked twice**: the
+looped protocol at the numbering that gives its two beginnings different numbers, whose two
+coins are under the frames of those numbers (`loop_at`). Its shape has a loop, so the order of
+its events is not a list, and only the other two facts are stated. -/
+theorem loop_facts_at_numbers :
+    Protocol.MatchesShape plainModel (loopHeader.shape.events [] id)
+      (Marked.atAttempts plainModel loopSite 0 numbers
+        (protocolMarked plainModel loopProgram Member.head [] .nil)) ∧
+    Protocol.UniqueOccs plainModel
+      (Marked.atAttempts plainModel loopSite 0 numbers
+        (protocolMarked plainModel loopProgram Member.head [] .nil)) :=
+  ⟨protocolMarked_atAttempts_matchesShape plainModel loopProgram Member.head [] .nil loopSite 0
+      numbers,
+    protocolMarked_atAttempts_uniqueOccs plainModel loopProgram Member.head []
+      (fun _ here => nomatch here) .nil loopSite 0 numbers⟩
+
+/-- The shape of the looped protocol is not straight, and that of the first is: the fact about
+the order applies to the first alone. -/
+theorem which_shapes_are_straight :
+    header.shape.isStraightLine = true ∧ loopHeader.shape.isStraightLine = false := by
   decide +kernel
 
 end Zkc.Core.AttemptMarksTests

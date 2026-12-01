@@ -102,7 +102,11 @@ Proved, with no axiom beyond `propext` and `Quot.sound` (the audit checks every 
   an owned effect is asked is one function, which the retry inside a handler's run uses too
   (`GivenKind.occurrenceUnder`, `Numbering.occurrence`). How the protocol at a numbering steps
   is one lemma for each kind of effect, and a numbering blames a role (`Numbering.blames`).
-  Not proved: that the occurrences of the protocol at a numbering are distinct; that two
+  At a numbering the protocol keeps the three facts of its process with marks
+  (`Projection/AtAttemptFacts.lean`): its events are events of the shape, in the shape's order
+  where the shape is straight, and no occurrence is asked twice, since a numbering moves no
+  event to another site and puts what it moves under the frame of an attempt.
+  Not proved: that two
   numberings composed are what two retries applied one after the other give, which the tests
   show on two processes;
 - the retry as a function (`World/Retry.lean`): `Program.retry` runs the body of each attempt
@@ -150,6 +154,13 @@ Proved, with no axiom beyond `propext` and `Quot.sound` (the audit checks every 
 - that every occurrence of a typed protocol's meaning as written, from a path of applications
   and iterations, has only such frames (`protocolMeaning_occsOfProgram`), so an occurrence
   under the frame of an attempt is none of them (`Occurrence.under_ne_ofProgram`);
+- the facts of a typed protocol on its process with marks, whatever a beginning is answered
+  with (`Meaning/Occurrences.lean`, `Meaning/ShapeEvents.lean`): no event's occurrence is asked
+  twice (`protocolMarked_occsOnce`, from one induction over the fold of any semantics whose
+  operations keep to their own address and whose marks have no occurrence), every event is an
+  event of the header's shape (`protocolMarked_matchesShape`), and for a straight shape the
+  events are the shape's in order (`protocolMarked_followsEvents`); the statements about the
+  protocol as written are corollaries by `Marked.plain`;
 - a scheme as its lines (`Scheme/Line.lean`, `Scheme/Line/Telling.lean`,
   `Scheme/Line/Transport.lean`, `Scheme/Line/Samples.lean`, `Scheme/Resolve.lean`,
   `Scheme/Lines.lean`).
