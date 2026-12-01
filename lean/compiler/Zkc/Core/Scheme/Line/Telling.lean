@@ -406,13 +406,12 @@ theorem Telling.blames (t : Telling M σ) (prover verifier : Role) (tellP tellV 
                       ⟨trivial, fun _ _ => ⟨trivial, fun _ _ => trivial⟩⟩⟩
               · exact ⟨trivial, fun _ _ => trivial⟩
 
-/-- **What the prover runs of a telling line**, from a start: it tells under one key. -/
+/-- **What the prover runs of a telling line**, from a start. -/
 def Telling.proverLine (t : Telling M σ) (verifier : Role) (tell : Key)
     (start : Except Stop σ) : RoleLine M where
   ρ := σ
   start := start
   channel := t.onProver verifier tell
-  tells := [tell]
 
 /-- **What the verifier runs of a telling line**, from a start. -/
 def Telling.verifierLine (t : Telling M σ) (prover : Role) (tell : Key)
@@ -420,7 +419,6 @@ def Telling.verifierLine (t : Telling M σ) (prover : Role) (tell : Key)
   ρ := σ
   start := start
   channel := t.onVerifier prover tell
-  tells := [tell]
 
 /-- **A telling line as a line of a scheme**, from a start that the two roles share: the whole
 state is each role's view, and the laws are the telling line's. -/

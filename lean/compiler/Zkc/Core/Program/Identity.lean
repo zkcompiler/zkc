@@ -183,6 +183,27 @@ def Occurrence.addedBy (key : Key) (at_ : Occurrence) : Bool :=
   | .line k :: _ => decide (k = key)
   | _ => false
 
+/-- Whether an occurrence is one that a line added: its path begins with a line's frame. -/
+def Occurrence.addedByLine (at_ : Occurrence) : Bool :=
+  match at_.path with
+  | .line _ :: _ => true
+  | _ => false
+
+/-- What a line adds under a key is added by a line. -/
+theorem Occurrence.addedByLine_under (key : Key) (at_ : Occurrence) :
+    (at_.under (.line key)).addedByLine = true := by
+  simp [Occurrence.addedByLine, Occurrence.under]
+
+/-- No occurrence of a program is added by a line. -/
+theorem Occurrence.addedByLine_ofProgram {at_ : Occurrence} (program : at_.OfProgram) :
+    at_.addedByLine = false := by
+  obtain ⟨path, k⟩ := at_
+  cases path with
+  | nil => rfl
+  | cons frame rest =>
+      have made := program frame List.mem_cons_self
+      cases frame <;> first | rfl | cases made
+
 /-- What a line adds under its key is added by that line. -/
 theorem Occurrence.addedBy_under (key : Key) (at_ : Occurrence) :
     (at_.under (.line key)).addedBy key = true := by

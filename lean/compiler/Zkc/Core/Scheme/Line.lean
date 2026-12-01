@@ -8,10 +8,10 @@ public import Zkc.Core.Projection.Channels
 A line of a scheme, and a list of lines.
 
 A line that changes the events of a protocol is three channels and what relates them. What one
-role runs of it is a `RoleLine`: the type of the role's state, the state before the run, the
-role's channel, and the keys under which the role tells a value to the lines below (named by
-the line's author: no field says that the channel tells under these keys and no others). A
-role makes its `RoleLine`s from its own inputs. A `Line` is what a statement speaks of: the
+role runs of it is a `RoleLine`: the type of the role's state, the state before the run, and
+the role's channel. A role makes its `RoleLine`s from its own inputs. What a line tells to
+the lines below it does by the form of the value (a message to nobody at an occurrence under
+the line's frame), so a line names no key to be heard. A `Line` is what a statement speaks of: the
 protocol's state, start and channel, the two roles' `RoleLine`s, the view that each role has
 of the protocol's state (the whole state, in every line that exists: none has a state that a
 role does not hold), and, as fields, that each role's start is its view of the protocol's
@@ -49,13 +49,11 @@ section
 variable {V : Vocabulary} (M : Model V)
 
 /-- **What one role runs of a line**: the role's state, the state before the run, or the stop
-of what computes it, the role's channel, and the keys under which this side tells a value to
-the lines below. -/
+of what computes it, and the role's channel. -/
 structure RoleLine where
   ρ : Type
   start : Except Stop ρ
   channel : Channel (RSig M) (RSig M) Stop ρ
-  tells : List Key
 
 /-- **A line of a scheme**, for a prover and a verifier: the protocol's state, start and
 channel, each role's side with its view of the protocol's state, and the three things that a
@@ -87,9 +85,6 @@ def RoleLine.under (l : RoleLine M) {A : Type} (q : Program M A) : Program M A :
 def underRoles {A : Type} : List (RoleLine M) → Program M A → Program M A
   | [], q => q
   | l :: ls, q => underRoles ls (l.under q)
-
-/-- The keys under which the lines of a list tell. -/
-def tellers (ls : List (RoleLine M)) : List Key := ls.flatMap (·.tells)
 
 /-- The protocol under one line. A start that fails names both roles: each computes it. -/
 def Line.under (l : Line M prover verifier) {A : Type} (p : Marked M A) : Marked M A :=

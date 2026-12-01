@@ -34,10 +34,8 @@ The lines are a list (`Scheme/Line.lean`), the nearest to the program first. A s
 list has one line for a derived construction, the line that tells the public coins
 (`Scheme/Line/Telling.lean`), and none for an authored one. `provesUnder` and `verifiesUnder`
 take any list, so a line is added above or below the telling line without a new composition;
-the transport hears every value told under a key that a line of the list names
-(`RoleLine.tells`). Nothing ties the keys that a line names to the keys under which its
-channel tells: a line that names none of its keys meets every law here, and what it tells
-goes past the transport.
+the transport hears every value that a line tells, by the value's form
+(`Occurrence.addedByLine`).
 
 The world in which the public coins are obtained is an argument that every use names
 (`Challenge`). Derived: the telling line's state is the suite's, it starts with the suite's
@@ -431,15 +429,15 @@ def lines (world : Challenge) (values : HList (LVal M) L.entry.ins) :
           [(asking M service).line L.apart Lines.tellsProver Lines.tellsVerifier (.ok ())]
 
 /-- **The prover of a scheme under a list of lines and its retry, asking its private coins of
-the world**: its meaning under the lines, under the transport's writer, which hears every key
-under which a line of the list tells, with the declared attempt retried around them. It
-returns its results and the proof. -/
+the world**: its meaning under the lines, under the transport's writer, with the declared
+attempt retried around them and every other mark of an attempt resolved as the protocol as
+written does. It returns its results and the proof. -/
 def provesUnder (ins : HList (RV M L.prover) L.entry.ins) (lines : List (RoleLine M)) :
     Program M (HList (RV M L.prover) L.entry.outs × List (M.Val L.unitTy)) :=
   let role := roleMeaning M L.admitted.program L.callee L.prover [] ins
   let statement := statementValues M L.prover L.prover L.verifier ins
-  let writer := (L.transport M statement).writer L.verifier (tellers lines)
-  L.retried M (writer.run (underRoles lines role) [])
+  let writer := (L.transport M statement).writer L.verifier
+  Program.plain M (L.retried M (writer.run (underRoles lines role) []))
 
 /-- The prover's process under the sampler, where the scheme derives its samples. -/
 def underSampler (ins : HList (RV M L.prover) L.entry.ins) {A : Type} (p : Program M A) :
@@ -463,14 +461,14 @@ def verifiesUnder (ins : HList (RV M L.verifier) L.entry.ins) (proof : List (M.V
   let role := roleMeaning M L.admitted.program L.callee L.verifier [] ins
   let statement := statementValues M L.verifier L.prover L.verifier ins
   let transport := L.transport M statement
-  let reader := transport.reader L.prover (tellers lines)
+  let reader := transport.reader L.prover
   match transport.opened proof with
   | .error why => .halt why
   | .ok opened =>
-      (reader.run (underRoles lines role) opened).bind fun out =>
+      Program.plain M ((reader.run (underRoles lines role) opened).bind fun out =>
         match transport.closed out.2 with
         | .ok _ => .done out.1
-        | .error why => .halt why
+        | .error why => .halt why)
 
 /-- **The verifier of a scheme under its own lines, in a world.** -/
 def verifies (world : Challenge) (ins : HList (RV M L.verifier) L.entry.ins)

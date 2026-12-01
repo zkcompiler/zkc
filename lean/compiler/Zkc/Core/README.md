@@ -124,7 +124,9 @@ Proved, with no axiom beyond `propext` and `Quot.sound` (the audit checks every 
   aborting inside the body give that the role's retry returns a result that the projection
   relates to the protocol's (`Proj.retry_returns`). A prover under its lines is retried by
   `Program.retry` (`Lines.proves`), and no theorem about a deployment uses these statements
-  yet. The layers of `deploy` still use the retry inside a handler's run; for the handler that asks everything below that run is the retry as a
+  yet. The marks of an attempt that no retry takes do not leave a deployed role: it resolves
+  them as the protocol as written does, a beginning as `0` (`Program.plain`), and asks none
+  (`Program.plain_asks_no_mark`). The layers of `deploy` still use the retry inside a handler's run; for the handler that asks everything below that run is the retry as a
   function, for every process, and the theorem is stated for that handler only
   (`Program.retry_eq_handler`, `World/RetryAgrees.lean`). Not proved: anything of a handler with a state of its own, whose
   `again` computes the state of the next attempt. A line above the retry starts each attempt
@@ -165,8 +167,7 @@ Proved, with no axiom beyond `propext` and `Quot.sound` (the audit checks every 
   and for the prover the retry of the declared attempt around them (`Lines.provesUnder`,
   `Lines.verifiesUnder` for any list; `Lines.proves`, `Lines.verifies` on the scheme's own, in
   a world that every use names: `Challenge`). A line is a record (`Line`): the protocol's
-  state, start and channel, each role's side (`RoleLine`: state, start, channel and the keys
-  under which it tells), a view for each role, and as fields that each role's start is its
+  state, start and channel, each role's side (`RoleLine`: state, start and channel), a view for each role, and as fields that each role's start is its
   view of the protocol's, the law at one effect for each role and that the protocol's channel
   blames the prover or the verifier. For every list each role under its sides is a
   projection, with marks, of the protocol under the lines, and the protocol under them stops
@@ -181,13 +182,13 @@ Proved, with no axiom beyond `propext` and `Quot.sound` (the audit checks every 
   is derived, and told by each role to nobody at the coin's occurrence under the role's key
   of the line (`Frame.line`; the keys from the lines' tags, `LineTag.key`, apart by
   `LineTag.key_injective`). The transport's two channels (`Transport.writer`,
-  `Transport.reader`) hand a message and a value told under a key of the list to a
+  `Transport.reader`) hand a message and a told value (a message to nobody at an occurrence
+  that a line added, `Occurrence.addedByLine`) to a
   `Transport`, of which a scheme has one of two: read as it comes (`Lines.streaming`), or read
   whole where the layout recovers a message, which is then computed from the statement and
   what was read (`Lines.compact`). A told coin is written, and compared, where the layout
-  carries its site; a channel reads a coin as told by its occurrence
-  (`Occurrence.addedBy`), which no occurrence of a program has
-  (`Occurrence.addedBy_ofProgram`). The sides of a scheme's own lines are what each role makes
+  carries its site; a channel takes a value as told by that form, which no
+  occurrence of a program has (`Occurrence.addedByLine_ofProgram`). The sides of a scheme's own lines are what each role makes
   from its part of the input, and the two begin with one state (`Lines.lines_prover`,
   `Lines.lines_verifier`, `Lines.Derived.first_same`). The layers of `deploy` stay beside the lines until they are removed, and the
   tests compare the two on sixteen fixtures, proof bytes and verdicts. The samples are the
