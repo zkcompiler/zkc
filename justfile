@@ -6,13 +6,20 @@ set positional-arguments
 default:
     @just --list --unsorted
 
-# Build the compiler package: the core and its tests, whose checks run when they are built. A module that logs fails the build.
+# Build the compiler package default targets: core, vocabulary, subject library and audit. A module that logs fails the build.
 build:
     cd lean/compiler && lake build --iofail
 
-# Build and test the compiler package and audit it.
+# Fast inner-loop and PR gate: static checks, library-only kernel audit, frontend suite and printed packages.
+test-fast:
+    just check
+    just audit-libs
+    just test-frontend
+    just test-packages
+
+# Build and test the compiler package (including core and vocabulary tests) and run the full compiler audit.
 test:
-    cd lean/compiler && lake build --iofail && lake test
+    cd lean/compiler && lake build --iofail && lake build --iofail ZkcCoreTests ZkcVocabularyTests && lake test
     just audit
 
 # Check source verifier certificates and replay the interactive formal library through the kernel.
@@ -28,18 +35,9 @@ test-interactive:
 test-written-charge: _charge-checks
     cd lean/formal && lake lean checks/ReplayCharge.lean
 
-# The checks of the written subjects. Each writes the pairs that it accepts into one folder, and the last step judges them all in one run of `lake comparator`.
-_charge-checks:
-    #!/usr/bin/env bash
-    set -euo pipefail
-    export ZKC_SUBJECTS=$(mktemp -d "${TMPDIR:-/tmp}/zkc-subjects.XXXXXX")
-    trap 'rm -rf "$ZKC_SUBJECTS"' EXIT
-    cd lean/formal
-    for check in AuditCharge WrittenCharge OccurrenceDepth ProofArguments GoalClause GoalClaim WrittenModel GoalStatement \
-        WrittenDecisions WrittenPublish WrittenViews WrittenFees WrittenBoundGuard CallContract ProgramForms FormProof CountCharge FreivaldsCharge GuessCharge EitherCharge TwiceCharge \
-        OutsideReading FixedTableSampling Judgment; do
-      lake lean "checks/$check.lean"
-    done
+# Run the unified compiled driver for the written-subject and charge checks, judging all accepted pairs in one `lake comparator` run.
+_charge-checks *args:
+    cd lean/formal && lake build --iofail && lake build zkc-formal-checks && lake exe zkc-formal-checks {{args}}
 
 # Build the public formal package and audit its dependencies and proof controls.
 test-formal:
@@ -49,25 +47,37 @@ test-formal:
 # Build the frontend libraries and run the source, generated-view and frontend driver suites.
 test-frontend:
     cd lean/compiler && lake build --iofail ZkcFrontend ZkcFrontendTools ZkcFrontendTests zkc-syntax zkc-check zkc-frontend-tests
-    cd lean/compiler && lake env lean --run Zkc/Tests/Frontend/SourceConformance.lean
-    cd lean/compiler && lake env lean --run Zkc/Tests/Frontend/ProtocolViews.lean
     cd lean/compiler && lake exe zkc-frontend-tests
     cd lean/compiler && python3 scripts/test_written_goals.py
 
 # Print every admitted example root as a Lean module in which the kernel elaborates the program, compare each with its source, read a fixture back, and refuse four controls.
 test-packages:
-    cd lean/compiler && lake build --iofail Zkc.Frontend.Written.Package ZkcKernel Zkc.Tests.Frontend.PrintedPackageSupport Zkc.Tests.Frontend.PrintedFixtureCoverage
-    cd lean/compiler && lake env lean --run Zkc/Tests/Frontend/PrintedPackages.lean
+    cd lean/compiler && lake build --iofail Zkc.Frontend.Written.Package ZkcKernel Zkc.Tests.Frontend.PrintedPackageSupport Zkc.Tests.Frontend.PrintedFixtureCoverage zkc-printed-packages
+    cd lean/compiler && lake exe zkc-printed-packages
 
 # Export the written knowledge claim and kernel-check the returning fork and source mutations.
-test-written-knowledge: test-frontend
+test-written-knowledge:
     cd lean/compiler && lake build --iofail zkc-knowledge Zkc.Tools.Audit
     cd lean/formal && lake build --iofail ZkcFormal.Written.GroupReplay ZkcFormal.Written.FiniteModel ZkcFormalTools.Policy
     cd lean/formal && lake env python3 checks/written_knowledge.py
 
+# Run the full validation suite across compiler, frontend, printed packages, formal proofs, interactive certificates and written knowledge.
+test-all:
+    just check
+    just test
+    just test-frontend
+    just test-packages
+    just test-formal
+    just test-interactive
+    just test-written-knowledge
+
+# Fast library-only compiler audit: coverage, core, vocabulary, subject library and controls (skips test-library replay).
+audit-libs:
+    cd lean/compiler && lake build --iofail zkc-audit && lake exe zkc-audit --libs-only
+
 # Check compiler library coverage and audit the package: the kernel's replay of the core, the vocabulary, the subject library and the tests of the first two, no `sorry`, no axiom beyond `propext` and `Quot.sound`, the import rules.
 audit:
-    cd lean/compiler && lake exe zkc-audit
+    cd lean/compiler && lake build --iofail ZkcCoreTests ZkcVocabularyTests zkc-audit && lake exe zkc-audit
 
 # Run the checks that need no build: the public tree, the documents and the generated Unicode tables.
 check:

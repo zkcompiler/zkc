@@ -1,7 +1,9 @@
 # Compiler
 
 The compiler package `zkc_compiler` has no external Lake dependencies. Its default targets build
-the core, standard vocabulary, subject library, core and vocabulary tests, and audit. Run `just test-frontend` at the repository root for the whole frontend
+the core, standard vocabulary, subject library and audit; `just test` and `just audit` also build
+and check the core and vocabulary tests. Run `just test-fast` for the fast library audit, frontend
+and printed-package gate, or `just test-frontend` at the repository root for the whole frontend
 build and its driver. `just test-interactive` checks selected source entries through emission,
 admission and their formal certificates. See [compiler status](../../docs/status.md).
 
@@ -19,6 +21,8 @@ Libraries:
   the reference and the conformance cases that a function over the vocabulary expresses, which
   the kernel runs when they are built.
 - `ZkcKernel` (`Zkc.Kernel`): kernel-computation commands used by printed packages.
+- `ZkcAuditImportFixture` (`Zkc.Tests.AuditImportFixture`): minimal test fixture imported by the
+  audit's import-of-tests control without pulling in `ZkcCoreTests`.
 - `ZkcAudit` (`Zkc.Tools.Audit`): the audit of the declarations and the imports of a library,
   with the replay of its declarations through the kernel.
 - `ZkcFrontend`, `ZkcFrontendTools`, `ZkcFrontendTests` (`Zkc.Frontend`, `Zkc.Tools.Frontend`,
@@ -30,19 +34,20 @@ Executables:
 
 - `zkc-knowledge`: exports the written knowledge claim of an admitted protocol.
 - `zkc-audit`: exactly one library target for each compiler module and the audit of `ZkcCore`, `ZkcVocabulary`, `ZkcSubject`, `ZkcCoreTests` and
-  `ZkcVocabularyTests`.
-- `zkc-syntax`, `zkc-check`, `zkc-frontend-tests`: the frontend's lexer, parser and canonical
-  printer on source files, its checks, and its test driver; outside the default build.
+  `ZkcVocabularyTests` (pass `--libs-only` to audit the three non-test libraries and all 16 controls without replaying the test libraries).
+- `zkc-syntax`, `zkc-check`, `zkc-frontend-tests`, `zkc-printed-packages`: the frontend's lexer, parser and canonical
+  printer on source files, its checks, its compiled test driver, and the compiled printed-package verifier; outside the default build.
 
 ## Build, test and audit
 
-The entry points of the repository are `just build`, `just test` (the build, the tests and the
-audit), `just audit` and `just check`. In this directory:
+The entry points of the repository are `just build`, `just test-fast`, `just test` (the build, the tests and the
+audit), `just test-all`, `just audit-libs`, `just audit` and `just check`. In this directory:
 
 ```sh
-lake build              # the core, vocabulary, subject library, core and vocabulary tests, and audit
-lake test               # the tests of the core, and those of the vocabulary that they need
-lake exe zkc-audit      # compiler library coverage, then the core, vocabulary, subject and test audits
+lake build                      # the core, vocabulary, subject library and audit
+lake test                       # the tests of the core, and those of the vocabulary that they need
+lake exe zkc-audit --libs-only  # compiler library coverage, then the core, vocabulary and subject audits
+lake exe zkc-audit              # compiler library coverage, then the core, vocabulary, subject and test audits
 ```
 
 `zkc-audit` compares the files under `Zkc/` with Lake's module list for every compiler library.
