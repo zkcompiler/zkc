@@ -16,6 +16,13 @@ holds of a value and itself. No key, header or cast is quantified.
 Under that law the transport of a layout that is read as it comes carries every wire of valid
 values (`Lines.streaming_carries`): what the writer wrote opens, the reader reads each message
 back as the value written and accepts each told coin, and nothing is left.
+
+The transport of a layout that recovers a message carries a wire of valid values
+(`Lines.compact_carries`) under the same law and three conditions on the wire: what the proof
+holds of it is the record's `wire` in order, the slots of that are distinct, and each recovered
+message is what its definition computes from the statement and what the proof holds. No site
+is simulated: the proof is read ahead once, by the same lemma about the layout as before, and
+then each value is found at its slot.
 -/
 
 namespace Zkc.Core
@@ -207,6 +214,280 @@ theorem streaming_carries (lawful : L.LayoutLawful M) (wire : Transport.Wire M)
     reads written [] [] (by rw [whole, List.nil_append, List.append_nil]), ?_⟩
   show L.readOut M _ = .ok ()
   simp [readOut, whole]
+
+/-! ## A layout that is read whole -/
+
+/-- What the proof holds of a wire under a layout that recovers a message: each message that is
+not recovered and each told coin that the layout carries, at its slot, with its value, in the
+wire's order. -/
+def heldOf (L : Lines V) : Transport.Wire M → SlotTable V M.Val
+  | [] => []
+  | .message at_ τ x :: rest =>
+      if (L.recovered.find at_.slot τ).isSome then heldOf L rest
+      else (at_.slot, ⟨τ, x⟩) :: heldOf L rest
+  | .told at_ τ x :: rest =>
+      if (L.compared.find at_.slot.addedAt τ).isSome then
+        (at_.slot.addedAt, ⟨τ, x⟩) :: heldOf L rest
+      else heldOf L rest
+
+/-- The entry of a table whose slots are distinct is found at its slot and type. -/
+theorem SlotTable.find_of_mem {β : V.Ty → Type} :
+    ∀ (table : SlotTable V β) (slot : Slot) (τ : V.Ty) (b : β τ),
+      (table.map (·.1)).Nodup → (slot, ⟨τ, b⟩) ∈ table → SlotTable.find slot τ table = some b
+  | [], _, _, _, _, inside => nomatch inside
+  | (s, ⟨σ, c⟩) :: rest, slot, τ, b, distinct, inside => by
+      simp only [List.map_cons, List.nodup_cons] at distinct
+      unfold SlotTable.find
+      by_cases same : s = slot ∧ σ = τ
+      · rw [dite_eq_left same]
+        obtain ⟨rfl, rfl⟩ := same
+        rcases List.mem_cons.mp inside with here | later
+        · cases here; rfl
+        · exact (distinct.1 (List.mem_map.mpr ⟨_, later, rfl⟩)).elim
+      · rw [dite_eq_right same]
+        rcases List.mem_cons.mp inside with here | later
+        · cases here; exact (same ⟨rfl, rfl⟩).elim
+        · exact SlotTable.find_of_mem rest slot τ b distinct.2 later
+
+/-- **What the transport that is read whole wrote for a wire, it reads ahead**: the values
+that the proof holds, at their slots, in the wire's order. -/
+theorem compact_readsAhead (lawful : L.LayoutLawful M) (statement : List ((τ : V.Ty) × M.Val τ)) :
+    ∀ (wire : Transport.Wire M), ValidWire M wire → ∀ (w written : List (M.Val L.unitTy)),
+      (L.compact M statement).writes w wire = .ok written →
+      ∃ chunk : List (M.Val L.unitTy), written = w ++ chunk ∧
+        ∀ (cells post : List (M.Val L.unitTy)) (ahead : SlotTable V M.Val),
+          cells = w ++ chunk ++ post →
+          L.readAhead M ⟨cells, w.length, ahead⟩
+              ((heldOf L wire).map fun entry => (entry.1, entry.2.1)) =
+            .ok ⟨cells, w.length + chunk.length, ahead ++ heldOf L wire⟩
+  | [], _, w, written, fold => by
+      cases fold
+      exact ⟨[], (List.append_nil w).symm, fun cells post ahead _ => by
+        simp [heldOf, readAhead]⟩
+  | .message at_ τ x :: rest, valid, w, written, fold => by
+      simp only [Transport.writes] at fold
+      cases recovered : L.recovered.find at_.slot τ with
+      | some recover =>
+          have step : (L.compact M statement).write w at_ τ x = .ok w := by
+            simp only [compact, recovered]
+          rw [step] at fold
+          obtain ⟨chunk, rfl, reads⟩ :=
+            compact_readsAhead lawful statement rest valid.2 w written fold
+          refine ⟨chunk, rfl, fun cells post ahead same => ?_⟩
+          simp only [heldOf, recovered, Option.isSome_some, ite_true]
+          exact reads cells post ahead same
+      | none =>
+          cases found : L.written.find at_.slot τ with
+          | none =>
+              have step : (L.compact M statement).write w at_ τ x = .error .undefined := by
+                simp only [compact, recovered, found]
+              rw [step] at fold
+              cases fold
+          | some entry =>
+              have step : (L.compact M statement).write w at_ τ x =
+                  L.appendUnits M w entry.1 x := by
+                simp only [compact, recovered, found]
+              rw [step] at fold
+              cases appended : L.appendUnits M w entry.1 x with
+              | error why => rw [appended] at fold; cases fold
+              | ok next =>
+                  rw [appended] at fold
+                  obtain ⟨units, gives, rfl⟩ := appendUnits_ok appended
+                  obtain ⟨chunk, rfl, reads⟩ :=
+                    compact_readsAhead lawful statement rest valid.2 (w ++ units) written fold
+                  refine ⟨units ++ chunk, List.append_assoc w units chunk,
+                    fun cells post ahead same => ?_⟩
+                  have back := lawful.reads at_.slot τ entry found x units w (chunk ++ post)
+                    valid.1 gives
+                  have here : cells = w ++ units ++ (chunk ++ post) := by
+                    rw [same]; simp only [List.append_assoc]
+                  have next := readNext_ok (r := ⟨cells, w.length, ahead⟩) (read := entry.2)
+                    (here ▸ back)
+                  have more := reads cells post (ahead ++ [(at_.slot, ⟨τ, x⟩)])
+                    (by rw [same]; simp only [List.append_assoc])
+                  simp only [heldOf, recovered, Option.isSome_none, Bool.false_eq_true, ite_false,
+                    List.map_cons, readAhead, found]
+                  rw [next]
+                  rw [List.length_append] at more
+                  rw [List.length_append, ← Nat.add_assoc]
+                  simp only [List.append_assoc, List.singleton_append] at more
+                  exact more
+  | .told at_ τ x :: rest, valid, w, written, fold => by
+      simp only [Transport.writes] at fold
+      cases compared : L.compared.find at_.slot.addedAt τ with
+      | none =>
+          have step : (L.compact M statement).tell w at_ τ x = .ok w := by
+            simp only [compact, compared]
+          rw [step] at fold
+          obtain ⟨chunk, rfl, reads⟩ :=
+            compact_readsAhead lawful statement rest valid.2 w written fold
+          refine ⟨chunk, rfl, fun cells post ahead same => ?_⟩
+          simp only [heldOf, compared, Option.isSome_none, Bool.false_eq_true, ite_false]
+          exact reads cells post ahead same
+      | some equal =>
+          cases found : L.written.find at_.slot.addedAt τ with
+          | none =>
+              have step : (L.compact M statement).tell w at_ τ x = .error .undefined := by
+                simp only [compact, compared, found]
+              rw [step] at fold
+              cases fold
+          | some entry =>
+              have step : (L.compact M statement).tell w at_ τ x =
+                  L.appendUnits M w entry.1 x := by
+                simp only [compact, compared, found]
+              rw [step] at fold
+              cases appended : L.appendUnits M w entry.1 x with
+              | error why => rw [appended] at fold; cases fold
+              | ok next =>
+                  rw [appended] at fold
+                  obtain ⟨units, gives, rfl⟩ := appendUnits_ok appended
+                  obtain ⟨chunk, rfl, reads⟩ :=
+                    compact_readsAhead lawful statement rest valid.2 (w ++ units) written fold
+                  refine ⟨units ++ chunk, List.append_assoc w units chunk,
+                    fun cells post ahead same => ?_⟩
+                  have back := lawful.reads at_.slot.addedAt τ entry found x units w
+                    (chunk ++ post) valid.1 gives
+                  have here : cells = w ++ units ++ (chunk ++ post) := by
+                    rw [same]; simp only [List.append_assoc]
+                  have next := readNext_ok (r := ⟨cells, w.length, ahead⟩) (read := entry.2)
+                    (here ▸ back)
+                  have more := reads cells post (ahead ++ [(at_.slot.addedAt, ⟨τ, x⟩)])
+                    (by rw [same]; simp only [List.append_assoc])
+                  simp only [heldOf, compared, Option.isSome_some, ite_true, List.map_cons,
+                    readAhead, found]
+                  rw [next]
+                  rw [List.length_append] at more
+                  rw [List.length_append, ← Nat.add_assoc]
+                  simp only [List.append_assoc, List.singleton_append] at more
+                  exact more
+
+/-- What the proof holds of the rest of a wire, it holds of the wire. -/
+theorem heldOf_rest (entry : Transport.Entry M) (rest : Transport.Wire M) :
+    ∀ held ∈ heldOf L rest, held ∈ heldOf L (entry :: rest) := by
+  intro held inside
+  cases entry with
+  | message at_ τ x =>
+      unfold heldOf
+      split
+      · exact inside
+      · exact List.mem_cons_of_mem _ inside
+  | told at_ τ x =>
+      unfold heldOf
+      split
+      · exact List.mem_cons_of_mem _ inside
+      · exact inside
+
+/-- A message of a wire that is not recovered is among what the proof holds. -/
+theorem mem_heldOf_message {at_ : Occurrence} {τ : V.Ty} {x : M.Val τ}
+    (kept : L.recovered.find at_.slot τ = none) :
+    ∀ (wire : Transport.Wire M), Transport.Entry.message at_ τ x ∈ wire →
+      (at_.slot, (⟨τ, x⟩ : (τ : V.Ty) × M.Val τ)) ∈ heldOf L wire
+  | [], inside => nomatch inside
+  | entry :: rest, inside => by
+      rcases List.mem_cons.mp inside with here | later
+      · subst here
+        simp only [heldOf, kept, Option.isSome_none, Bool.false_eq_true, ite_false]
+        exact List.mem_cons_self
+      · exact heldOf_rest entry rest _ (mem_heldOf_message kept rest later)
+
+/-- A told coin of a wire that the layout carries is among what the proof holds. -/
+theorem mem_heldOf_told {at_ : Occurrence} {τ : V.Ty} {x : M.Val τ}
+    {equal : TypedFnRef V L.admitted.program.headers.fns [τ, τ] [.bool]}
+    (carried : L.compared.find at_.slot.addedAt τ = some equal) :
+    ∀ (wire : Transport.Wire M), Transport.Entry.told at_ τ x ∈ wire →
+      (at_.slot.addedAt, (⟨τ, x⟩ : (τ : V.Ty) × M.Val τ)) ∈ heldOf L wire
+  | [], inside => nomatch inside
+  | entry :: rest, inside => by
+      rcases List.mem_cons.mp inside with here | later
+      · subst here
+        simp only [heldOf, carried, Option.isSome_some, ite_true]
+        exact List.mem_cons_self
+      · exact heldOf_rest entry rest _ (mem_heldOf_told carried rest later)
+
+/-- **The transport that is read whole reads a wire from what it read ahead**: a message that
+the proof holds and a carried coin are the values at their slots, which are distinct, and a
+recovered message is what its definition computes, where it computes the wire's value. -/
+theorem compact_reads (lawful : L.LayoutLawful M) (statement : List ((τ : V.Ty) × M.Val τ))
+    {wire : Transport.Wire M} (r : L.Reading M) (holds : r.ahead = heldOf L wire)
+    (distinct : ((heldOf L wire).map (·.1)).Nodup)
+    (recovers : ∀ (at_ : Occurrence) (τ : V.Ty) (x : M.Val τ) recover,
+      Transport.Entry.message at_ τ x ∈ wire → L.recovered.find at_.slot τ = some recover →
+        L.recoverMessage M statement r recover = .ok x) :
+    ∀ (sub : Transport.Wire M), (∀ entry ∈ sub, entry ∈ wire) → ValidWire M sub →
+      (L.compact M statement).Reads r sub r
+  | [], _, _ => rfl
+  | .message at_ τ x :: rest, within, valid => by
+      refine ⟨r, ?_, compact_reads lawful statement r holds distinct recovers rest
+        (fun entry inside => within entry (List.mem_cons_of_mem _ inside)) valid.2⟩
+      cases recovered : L.recovered.find at_.slot τ with
+      | some recover =>
+          have computed := recovers at_ τ x recover (within _ List.mem_cons_self) recovered
+          simp only [compact, recovered]
+          rw [computed]
+          rfl
+      | none =>
+          have found : r.ahead.find at_.slot τ = some x :=
+            SlotTable.find_of_mem _ _ _ _ (holds ▸ distinct)
+              (holds ▸ mem_heldOf_message recovered wire (within _ List.mem_cons_self))
+          simp only [compact, recovered, found]
+  | .told at_ τ x :: rest, within, valid => by
+      refine ⟨r, ?_, compact_reads lawful statement r holds distinct recovers rest
+        (fun entry inside => within entry (List.mem_cons_of_mem _ inside)) valid.2⟩
+      cases compared : L.compared.find at_.slot.addedAt τ with
+      | none => simp only [compact, compared]
+      | some equal =>
+          have found : r.ahead.find at_.slot.addedAt τ = some x :=
+            SlotTable.find_of_mem _ _ _ _ (holds ▸ distinct)
+              (holds ▸ mem_heldOf_told compared wire (within _ List.mem_cons_self))
+          have same := compareCarried_ok (at_ := at_)
+            (lawful.equal at_.slot.addedAt τ equal compared x valid.1)
+          simp only [compact, compared, found]
+          rw [same]
+          rfl
+
+/-- **The transport of a layout that recovers a message carries a wire of valid values**, with
+the layout's law, where: what the proof holds of the wire is the record's `wire`, slot by slot
+in order (the order in which the proof is read whole); those slots are distinct; and each
+recovered message of the wire is what its definition computes from the statement and what the
+proof holds. The first is the order of a straight shape's events, the second a check of the
+layout's sites, and the third the scheme's own algebra. -/
+theorem compact_carries (lawful : L.LayoutLawful M) (statement : List ((τ : V.Ty) × M.Val τ))
+    (wire : Transport.Wire M) (valid : ValidWire M wire)
+    (ordered : ((heldOf L wire).map fun entry => (entry.1, entry.2.1)) = L.wire)
+    (distinct : (L.wire.map (·.1)).Nodup)
+    (recovers : ∀ (r : L.Reading M), r.ahead = heldOf L wire →
+      ∀ (at_ : Occurrence) (τ : V.Ty) (x : M.Val τ) recover,
+        Transport.Entry.message at_ τ x ∈ wire → L.recovered.find at_.slot τ = some recover →
+          L.recoverMessage M statement r recover = .ok x) :
+    (L.compact M statement).Carries [] wire := by
+  intro written fold
+  obtain ⟨chunk, same, ahead⟩ := compact_readsAhead lawful statement wire valid [] written fold
+  have whole : written = chunk := by rw [same, List.nil_append]
+  have read : L.readAhead M ⟨written, 0, []⟩
+      ((heldOf L wire).map fun entry => (entry.1, entry.2.1)) =
+        .ok ⟨written, 0 + chunk.length, [] ++ heldOf L wire⟩ :=
+    ahead written [] [] (by rw [whole, List.nil_append, List.append_nil])
+  rw [ordered] at read
+  have slots : ((heldOf L wire).map (·.1)).Nodup := by
+    have mapped : (heldOf L wire).map (·.1) = L.wire.map (·.1) := by
+      rw [← ordered, List.map_map]; rfl
+    rw [mapped]; exact distinct
+  refine ⟨⟨written, 0 + chunk.length, [] ++ heldOf L wire⟩,
+    ⟨written, 0 + chunk.length, [] ++ heldOf L wire⟩, ?_, ?_, rfl⟩
+  · show (do
+      let r ← L.readAhead M ⟨written, 0, []⟩ L.wire
+      L.readOut M r
+      Except.ok r) = _
+    rw [read]
+    have out : L.readOut M ⟨written, 0 + chunk.length, [] ++ heldOf L wire⟩ = .ok () := by
+      simp [readOut, whole]
+    show (do
+      L.readOut M ⟨written, 0 + chunk.length, [] ++ heldOf L wire⟩
+      Except.ok (⟨written, 0 + chunk.length, [] ++ heldOf L wire⟩ : L.Reading M)) = _
+    rw [out]
+    rfl
+  · exact compact_reads lawful statement _ (List.nil_append _) slots
+      (recovers _ (List.nil_append _)) wire (fun _ inside => inside) valid
 
 end
 
