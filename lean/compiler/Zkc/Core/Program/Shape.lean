@@ -140,9 +140,12 @@ end
 mutual
   /-- **Who may abort, and where an attempt may be.** Whether, in a shape, every guard of the
   reason `abort` inside an attempt is performed by the owner of that attempt alone, of every
-  attempt around it, and no attempt is inside an attempt at its own site; through
-  applications, the callee's roles renamed as its events are. `around` is the sites and the
-  owners of the attempts around.
+  attempt around it, and no attempt is inside an attempt at its own site; through an
+  application that is inside an attempt, the callee's roles renamed as its events are.
+  `around` is the sites and the owners of the attempts around. An application outside every
+  attempt is not entered: its callee is a protocol of its own, which meets the condition by
+  itself, and nothing of the caller is around it. So the check of a definition reads its own
+  body and what its attempts hold, and not every callee below it again.
 
   The reason `abort` is the report of the role whose attempt may be made again. Another role
   that stops with it in that body stops while the owner goes on; and an attempt inside one at
@@ -159,7 +162,9 @@ mutual
         Shape.attemptsOwned rename through around body &&
           Shape.attemptsOwned rename through around rest
     | .apply key _ roles inner rest =>
-        Shape.attemptsOwned (fun j => rename (roles.getD j j)) (through ++ [key]) around inner &&
+        (around.isEmpty ||
+          Shape.attemptsOwned (fun j => rename (roles.getD j j)) (through ++ [key]) around
+            inner) &&
           Shape.attemptsOwned rename through around rest
     | .block _ _ body rest =>
         Shape.attemptsOwned rename through around body &&
