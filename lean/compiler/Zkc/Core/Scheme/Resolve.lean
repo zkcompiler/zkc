@@ -28,8 +28,10 @@ line reads, and a `Lines` is the data with that proposition and with the checks 
 passed. The resolution decides it where it makes the record. That a role under its lines then
 finds every member that it looks for is not proved here.
 
-The checks are those of the deployment's layers (`deploy`), with the same rules, and each
-lookup is one that a builder of the layers makes. The order is the layers', except under a
+The checks are those of the deployment's layers (`deploy`), with the same rules but for one
+case that no vocabulary of the tests reaches (a law with operands bound to a definition of
+another signature is refused as a missing member here, and for its operands there, where the
+member bound to no law is taken), and each lookup is one that a builder of the layers makes. The order is the layers', except under a
 layout that recovers a message: the equality of a carried coin is looked up here with its
 write and its read, before the check that no type read whole is linear and before the
 recoveries, so a declaration that fails two of these is refused here with another rule than
@@ -233,8 +235,9 @@ structure Lines (V : Vocabulary) extends Lines.Data V where
 /-! ## The resolution -/
 
 /-- The suite's member for a law, by the law where the suite binds the law, and by the slot
-alone where it does not. Where the suite binds the law to a definition of another signature
-there is none: the member bound to no law is not taken in its place. -/
+alone where it does not. Where the suite binds the law and no binding of it is a definition of
+the signature there is none: the member bound to no law is not taken in its place. A suite
+may bind one law twice; the first binding with the signature is the member. -/
 def findSuiteDeriveBound (enc : VocabEncoder V) (a : Admitted V) (suite : ModuleRef)
     (stateTy : V.Ty) (law : V.LawKey) (drawIns : List V.Ty) (τ : V.Ty) :
     Option (TypedFnRef V a.program.headers.fns (stateTy :: bytesTy :: drawIns) [τ, stateTy]) :=

@@ -226,8 +226,11 @@ signature that was checked, with the order in which a layout that is read whole 
 is the keys of the lines that added an event and the site of the program's event that it was
 added at; what a line adds is at no slot of the program, so it is in no table and is not read
 as the program's event at that site. The record carries the proposition that its tables cover
-the entry's events (`Lines.covered`) and the checks that it passed; that a role under its
-lines then finds every member is not proved. The resolution alone gives a scheme its lines;
+the entry's events (`Lines.covered`) and the checks that it passed, the three conditions of a
+scheme with a proof among them (`Lines.closed`: every role online, a guard of the reason
+`abort` the prover's alone, no input of a derived scheme the verifier's alone), so that a
+record made by hand does not skip them; that a role under its lines then finds every member
+is not proved. The resolution alone gives a scheme its lines;
 `deploy` is not in front of it. It makes the checks of `deploy` with the same rules (in the
 same order, except that under a layout that recovers a message the equality of a carried coin
 is looked up before the check for a linear type) and four more, each for something that
@@ -240,22 +243,43 @@ the resolution refuses, 33 have a declaration over the tests' vocabularies that 
 there, with the place's rule; which place refuses each was measured once with the places
 numbered and is not held by the kernel, which holds the rule. The 13 others are named with
 why (`Zkc/Tests/Core/Deployment/LineResolution.lean`). From that
-record each of the two roles is a composition of channels: its meaning under the transcript of
-a derived construction, under the transport of the proof, and for the prover the retry of
-the declared attempt around the two, as the function `Program.retry`, under the sampler where
-the scheme derives its samples (`Lines.proves`, `Lines.verifies`). The transport is one of two: a layout read as it comes, and a layout that
+record each of the two roles is a composition: its meaning under a list of lines, under the
+transport of the proof, and for the prover the retry of the declared attempt around them, as
+the function `Program.retry`, under the sampler where the scheme derives its samples
+(`Lines.provesUnder`, `Lines.verifiesUnder`, for any list; `Lines.proves`, `Lines.verifies` on
+the scheme's own). The transport is one of two: a layout read as it comes, and a layout that
 recovers a message, whose proof the verifier reads whole before it runs (`Lines.streaming`,
 `Lines.compact`).
-The transcript is a pair of channels that meets the law at one effect for each of the two
-roles, and its stops name both (`Transcript.projects_prover`, `Transcript.projects_verifier`,
-`Transcript.blames`). A coin that it derives is told to the lines below by each of the two
-roles, as a flow to nobody at the coin's occurrence under the role's key of the line
-(`Frame.line`); no occurrence of a typed program's meaning is under such a frame, so the
+A line that changes events is a record (`Line`, `Zkc/Core/Scheme/Line.lean`): the protocol's
+state, start and channel, what each of the two roles runs of it (`RoleLine`: a state, a start,
+a channel and the keys under which the role tells a value), a view of the protocol's state
+for each role, and as fields that each role's start is its view of the protocol's start, the
+law of the pair of channels at one effect for each role, and that a stop of the protocol's
+channel names the prover or the verifier. For every list of lines each of the two roles under
+its sides of the lines is a projection, with marks, of the protocol under the lines, and a
+protocol whose stops name a role stops only so under the lines (`underLines_prover`,
+`underLines_verifier`, `underLines_blames`; for a typed program `Lines.prover_projects`,
+`Lines.verifier_projects`), with no proof for a combination of lines. Not lines in this
+sense, and outside these statements: the transport, the retry and the sampler.
+A scheme's own list has one line for a derived construction and none for an authored one: the
+line that tells the public coins (`Telling`, `Zkc/Core/Scheme/Line/Telling.lean`). It obtains
+a coin of the verifier that the prover hears by a step and each of the two roles tells it to
+the lines below, as a flow to nobody at the coin's occurrence under the role's key of the
+line (`Frame.line`); no occurrence of a typed program's meaning is under such a frame, so the
 transport reads a told coin by its occurrence (`Occurrence.addedBy`,
-`Occurrence.addedBy_ofProgram`). For every typed program each of the two roles under its
-transcript is a projection, with marks, of the protocol under the transcript, on parts of one
-input, and the two begin with one transcript (`Lines.Derived.prover_projects`,
-`verifier_projects`, `first_same`). The deployment's layers stay beside the lines until they
+`Occurrence.addedBy_ofProgram`), and it hears every key under which a line of the list tells.
+The step is derived from the line's state, into which the prover's messages are absorbed (the
+transcript of a derived construction), or asked of a service of the world (the ideal
+transcript); the line's law is proved once for both (`Telling.projects_prover`,
+`Telling.projects_verifier`, `Telling.blames`). Which of the two a role runs is the world, an
+argument that every use names (`Challenge`). The sides of a scheme's own lines are what each
+role makes from its part of the input, and the two begin with one state
+(`Lines.lines_prover`, `Lines.lines_verifier`, `Lines.Derived.first_same`). The keys of the
+lines come from their tags and are apart (`LineTag.key`, `LineTag.key_injective`). A line
+that is not a scheme's own, a grind's nonce with its law, is put above the scheme's lines in
+the tests: the statements apply to the list, and the run stops `undefined` where the line's
+message meets the transport, since what a line adds has no entry
+(`Zkc/Tests/Core/Deployment/LineLists.lean`). The deployment's layers stay beside the lines until they
 are removed, and on sixteen fixtures (the Schnorr scheme derived,
 with a session tag, with application bytes and with the two, with its challenge carried in
 the proof, with its commitment recovered from the challenge and the response, with a retried
@@ -279,8 +303,10 @@ the prover's inputs, the session, the bytes of the coin's place and the number o
 The place is a tag of its own (`zkc.core.sample/0`), the frames of the coin's path in order,
 each under a tag, then its key (`encodePlace`); its bytes name the occurrence, the attempt of
 a retried coin included (`encodePlace_injective`). The deployment's layers give the
-definition the bytes of the site and a count kept across attempts, so the two provers do not
-give one proof: on the five fixtures that derive their samples each verifier
+definition the bytes of the site and a count kept across attempts, so the two provers need
+not give one proof, and on the five fixtures of `LineSamples.lean` they do not (on the fixture
+that also recovers a message they give one at the row's input, over a field of eleven
+elements): on those five each verifier
 accepts both proofs and both refuse eight changes of each, and the occurrences at which the
 sampler is asked in a loop, under an application made twice and in a retried attempt are
 written out with their operands (`Zkc/Tests/Core/Deployment/LineSamples.lean`). The count in
@@ -288,22 +314,21 @@ the definition's signature is given `0` by the line. The core's specification st
 samples as the line has them; the layers and the theorems about a deployment
 (`deploy_complete_samples`) still have the site's bytes and the count.
 
-A role also runs under the line of the ideal transcript (`Scheme/Line/Ideal.lean`, the
-service a parameter of `Lines.proves` and `Lines.verifies`): a coin of the verifier that the
-prover hears is a request to a service at the coin's occurrence, and its answer is told to the
-lines below as a derived coin is, so a layout that carries the coin carries the answer. The
-line is a pair of channels that meets the law at one effect for each role and never stops
-(`Ideal.projects_prover`, `Ideal.projects_verifier`, `Ideal.blames`), and each role under it,
-and under it and the transcript, is a projection of the protocol under the same
-(`Lines.ideal_prover_projects`, `Lines.Derived.ideal_prover_projects`, and the verifier's). On
+In the world that asks a service (`Challenge.asked`) the telling line has no state and calls no
+member of the suite: a coin of the verifier that the prover hears is a request to the service
+at the coin's occurrence, and its answer is told to the lines below as a derived coin is, so a
+layout that carries the coin carries the answer. On
 the Schnorr fixtures the proof is accepted in the world that gave its challenge and in no
 other (`Zkc/Tests/Core/Deployment/LineIdeal.lean`). The request carries no operand: the
 service is asked at the occurrence alone and what was sent is not part of the question. So a
-retried attempt asks at one occurrence in every attempt; and where the layout recovers a
-message from the challenge, the verifier under the line accepts every response with the
+retried attempt asks at one occurrence in every attempt; a prover may ask the service before
+it sends anything; and where the layout recovers a
+message from the challenge, the verifier accepts every response with the
 world's challenge, since the answer does not depend on what was recovered
-(`ideal_recovering_unbound`). No statement of soundness rests on the line until the request
-carries what the transcript absorbed. No row compares the line with the
+(`ideal_recovering_unbound`). No statement of soundness rests on the asked step until the
+request carries a state of the line's own, the path of what was sent and drawn. A declaration
+whose suite has no start and no absorption has no lines in either world: the resolution does
+not know the world. No row compares the line with the
 layers' ideal deployment (`deployIdeal`), whose request carries the transcript's path; and a
 declaration whose suite has no start and no absorption, which `deployIdeal` takes, has no
 lines, since the transcript under the line still starts and absorbs.

@@ -161,6 +161,17 @@ def twoAuthoredProto : Definition deployVocab :=
       .op ⟨3403⟩ [5] (.compute [1] (.row .same)) [3, 1],
       .guard ⟨3404⟩ [1] 5 .reject] [])
 
+/-- Two roles and no coin: the prover's commitment to nobody, then to the verifier, and the
+verifier's check. -/
+def authoredToNobodyProto : Definition deployVocab :=
+  .protocol ⟨329⟩ 2 [⟨dScalar, [0]⟩, ⟨dPoint, [0, 1]⟩] []
+    (.mk [0, 1] [
+      .op ⟨3801⟩ [2] (.compute [0] (.row .base)) [0],
+      .op ⟨3802⟩ [4] (.event (.flow .message 0 []) dPoint) [2],
+      .op ⟨3803⟩ [3] (.event (.flow .message 0 [1]) dPoint) [2],
+      .op ⟨3804⟩ [5] (.compute [1] (.row .same)) [3, 1],
+      .guard ⟨3805⟩ [1] 5 .reject] [])
+
 /-- Two roles and no input: the second holds a guard of the reason `abort` on a literal. -/
 def literalAbortProto : Definition deployVocab :=
   .protocol ⟨326⟩ 2 [] []
@@ -185,7 +196,7 @@ def refusalProgram : NamedProgram deployVocab where
     heardRequestProto, thirdGetsProto, subRoundProto, singleApplyProto, toThirdProto,
     requestOnlyProto, thirdHearsProto, noResponseProto, verifierOnlyProto, verifierAbortsProto,
     thirdAuthoredProto, twoAuthoredProto, literalAbortProto, abortOnProverProto,
-    abortOnVerifierProto]
+    abortOnVerifierProto, authoredToNobodyProto]
 
 def admittedRefusals : Admitted deployVocab :=
   (admit refusalProgram noAssociation).toOption.get (by decide +kernel)
@@ -337,10 +348,16 @@ theorem resolution_refuses_layouts :
 
 /-- **The events of the entry.** For a derived scheme: a message of the prover to nobody, a coin
 of the prover that a third role hears, a request of the verifier that the prover hears. For an
-authored scheme: a message of the prover to a third role alone, a coin that a role hears (the
-derived Schnorr exchange), and a request that a role hears and does not own, in a protocol with
-no coin. Each was seen refused at the place for its kind of event; an authored scheme's events
-are read from the last, so a heard request before a heard coin is refused at the coin's. -/
+authored scheme: a message of the prover to a third role alone, and to nobody in a protocol of
+two roles with no coin (the same protocol without that message resolves:
+`resolution_refuses_a_role_offline`), a coin that a role hears (the derived Schnorr exchange),
+and a request that a role hears and does not own, in a protocol with no coin. Each was seen
+refused at the place for its kind of event, but for the authored message to nobody, whose
+place is by what the protocol lacks: it has no coin and no request, and the check of an
+authored scheme's events is seen to refuse it (`authored_flow_is_checked`). An authored
+scheme's events are read from the last, so a heard request before a heard coin is refused at
+the coin's. The two rows with a third role hold their rule and not their place: the check
+that every role is online refuses them afterwards with the same rule. -/
 theorem resolution_refuses_events :
     bothRefuse admittedRefusals { schnorrDecl with entry := ⟨306⟩ } .protocol = true ∧
     bothRefuse admittedRefusals { schnorrDecl with entry := ⟨319⟩, kinds := thirdOffline }
@@ -348,8 +365,20 @@ theorem resolution_refuses_events :
     bothRefuse admittedRefusals { schnorrDecl with entry := ⟨310⟩ } .protocol = true ∧
     bothRefuse admittedRefusals { authoredDecl with entry := ⟨317⟩, kinds := thirdOffline }
       .protocol = true ∧
+    bothRefuse admittedRefusals { authoredDecl with entry := ⟨329⟩ } .protocol = true ∧
     bothRefuse admittedSuite { authoredDecl with entry := ⟨200⟩ } .protocol = true ∧
     bothRefuse admittedRefusals { authoredDecl with entry := ⟨318⟩ } .protocol = true := by
+  decide +kernel
+
+/-- The check of an authored scheme's events refuses the protocol with a message of the prover
+to nobody, and accepts the same protocol without that message. -/
+theorem authored_flow_is_checked :
+    (admittedRefusals.program.findProtocol ⟨329⟩).map (fun found =>
+      ruleOf (checkAuthoredEvents (V := deployVocab) 0 1 ⟨12⟩ (found.1.shape.events [] id))) =
+      some (some .protocol) ∧
+    (admittedRefusals.program.findProtocol ⟨325⟩).map (fun found =>
+      ruleOf (checkAuthoredEvents (V := deployVocab) 0 1 ⟨12⟩ (found.1.shape.events [] id))) =
+      some none := by
   decide +kernel
 
 /-- **A role that is not online.** A scheme with a proof has its prover and its verifier and no
@@ -583,6 +612,11 @@ The places where the resolution refuses that no declaration above reaches, each 
   the type of its law.
 - the prover and the verifier the same role (two places): the choice of the roles gives two
   different online roles.
+
+One place is reached only through what another check refuses afterwards: a coin that a role
+other than the prover hears, in a derived scheme. With two roles such a coin leaves the roles
+unchosen, and with three the scheme has a role that is not online; the row for it holds the
+rule `protocol`, which both give.
 - the scope of the retry and the layout's sites, where the record is given its propositions
   (two places): both were checked before the tables were made, and the record is made of what
   passed.
