@@ -97,7 +97,7 @@ def lakefile (formal : Option System.FilePath) (modules : Array (Kind × Name)) 
       s!"globs = [{", ".intercalate roots.toList}]\n" ++
       s!"leanOptions = \{{options}}\n" ++
       (if syncElab then "moreLeanArgs = [\"-DElab.async=false\"]\n" else "")
-  s!"name = \"subjects\"\nversion = \"0.0.0\"\n" ++
+  s!"name = \"subjects\"\nversion = \"0.0.0\"\nenableArtifactCache = false\n" ++
   (match formal with
     | some formal =>
       s!"packagesDir = {quoted (formal / ".lake" / "packages").toString}\n" ++
@@ -255,6 +255,7 @@ def confined (project : System.FilePath) (writable : Bool) (cmd : String) (args 
       #[if writable then "--bind" else "--ro-bind", lake, lake,
         "--setenv", "PATH", s!"{sysroot / "bin"}:/usr/bin:/bin",
         "--setenv", "HOME", "/tmp/home", "--setenv", "LEAN_ABORT_ON_PANIC", "1",
+        "--setenv", "LAKE_CACHE_DIR", "",
         "--unshare-all", "--die-with-parent", "--new-session",
         "--chdir", project.toString, "--", cmd] ++ args }
   return out

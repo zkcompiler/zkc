@@ -49,14 +49,25 @@ Run every command from the root of the repository.
 | `just test-all` | full milestone validation gate: `just check`, `lake test`, full 5-library `just audit`, `just test-frontend`, `just test-packages`, `just test-formal`, `just test-interactive` and `just test-written-knowledge` |
 | `just audit-libs` | `lake exe zkc-audit --libs-only` in `lean/compiler`: compiler module coverage, library-only kernel replay of the core, vocabulary and subject library, and all 16 negative controls |
 | `just audit` | build `ZkcCoreTests`, `ZkcVocabularyTests` and `zkc-audit`, then run `lake exe zkc-audit`: compiler module coverage and the full audit of the core, vocabulary, subject library, and core and vocabulary tests |
-| `just check` | the checks that need no build: `bash .github/scripts/public-tree-guard.sh`, `python3 scripts/check_docs.py --all`, and `python3 lean/compiler/scripts/generate_unicode_tables.py --check` |
+| `just check` | the checks that need no build: `bash .github/scripts/public-tree-guard.sh`, `python3 scripts/check_docs.py --all`, `python3 lean/compiler/scripts/generate_unicode_tables.py --check`, and `python3 scripts/check_lean_hygiene.py` |
 
 Every recipe builds its Lean libraries with Lake's `--iofail`, under which a module that logs anything fails
 the build. Lake keeps what a module logs and replays it whenever a module that imports it is
 built or opened, so a module that prints (a `#print axioms` left after a theorem, a line that
 a test writes when it passes) puts those lines into every later build and every editor
 session. The rule reaches the pinned dependencies too: a change of a pin that brings in a
-module which logs fails the recipe on a module outside this repository.
+module which logs fails the recipe on a module outside this repository. `just check` also runs
+`scripts/check_lean_hygiene.py` to catch stray `#print`, `#check`, `#reduce`, or library `#eval`
+commands outside `#guard_msgs` before a build can cache them.
+
+Both Lake packages set `restoreAllArtifacts = true`, and `justfile` enables Lake's local
+content-addressed artifact cache (`LAKE_ARTIFACT_CACHE=true`, `LAKE_RESTORE_ARTIFACTS=true`) by
+default so unchanged compilation outputs are shared across worktrees and branch switches while
+keeping `.olean` and `.olean.private` materialized under `.lake/build/lib/lean` for audits and
+exports. Sandboxed subject projects (`SubjectProject`) and generated `written_knowledge` check
+projects disable artifact caching so `bwrap` builds perform no cache I/O. Set `LAKE_CACHE_DIR` to
+a directory on the same filesystem as your worktrees for zero-copy hardlink restores, or pass
+`LAKE_ARTIFACT_CACHE=false` (or `LAKE_CACHE_DIR=""`) for an isolated rebuild.
 
 Lake builds incrementally, so `just build` after a change rebuilds only the modules that the
 change affects. Use `just test` for routine compiler iteration (it runs `ZkcCoreTests`, `ZkcVocabularyTests` and the library-only kernel audit); use `just audit` or `just test-all` for full test-library kernel replay and milestone merges. For targeted formal checks during development, run `lake exe zkc-formal-checks --filter <substr> [--no-comparator]` from `lean/formal` (or `lake lean checks/<Check>.lean` for a single shim). Run `just test` and `just test-interactive` for changes that cross the compiler and interactive proof boundary. Include `just test-packages` when a change affects the Core program, admission, emission, the printed package, the keys of the standard vocabulary or the parameters of a project primitive: no other recipe and no CI job checks that the fixture of the printer holds every constructor. Include `just test-written-knowledge` when a change affects generated claims, their source types, role projection or shared proof rules.
@@ -162,8 +173,8 @@ not fetch external links.
 ## CI
 
 CI runs on every pull request to `main` and every push to `main`. It runs only the checks that
-need no build: the public tree guard, the document checker and the check of the generated
-Unicode tables, the commands of `just check`.
+need no build: the public tree guard, the document checker, the check of the generated
+Unicode tables, and the Lean diagnostic hygiene check, the commands of `just check`.
 It does not build or test the Lean packages. The author of a change verifies the Lean packages
 locally with `just test`, or with the part of it that the change affects, and states the result
 in the pull request, as the [contribution guide](../.github/CONTRIBUTING.md) describes.

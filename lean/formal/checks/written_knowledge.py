@@ -132,6 +132,7 @@ def check(work):
     (work / "lean-toolchain").write_text((formal / "lean-toolchain").read_text())
     (work / "lakefile.toml").write_text(
         'name = "written_controls"\n'
+        'enableArtifactCache = false\n'
         f'packagesDir = {json.dumps(str(formal / ".lake/packages"))}\n'
         '[[require]]\nname = "zkc_formal"\n' + f'path = {json.dumps(str(formal))}\n'
         '[[lean_lib]]\nname = "Variants"\n' + f'roots = {json.dumps([*names, "AuditLocal", "AuditVendor", "Checks", "OddFork"])}\n'

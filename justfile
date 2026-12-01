@@ -2,6 +2,14 @@
 set shell := ["bash", "--noprofile", "--norc", "-euo", "pipefail", "-c"]
 set positional-arguments
 
+# Share content-addressed Lake build artifacts across worktrees and branch switches by default.
+# Both Lean packages set `restoreAllArtifacts = true` so `.olean`/`.olean.private` remain materialized
+# in `.lake/build/lib/lean` for audits and exports. Sandboxed subject projects explicitly disable caching.
+# Override `LAKE_CACHE_DIR` to place the cache on the same filesystem as worktrees for zero-copy hardlinks,
+# or pass `LAKE_ARTIFACT_CACHE=false` / `LAKE_CACHE_DIR=""` for a cold isolated build.
+export LAKE_ARTIFACT_CACHE := env("LAKE_ARTIFACT_CACHE", "true")
+export LAKE_RESTORE_ARTIFACTS := env("LAKE_RESTORE_ARTIFACTS", "true")
+
 # List the recipes.
 default:
     @just --list --unsorted
@@ -73,8 +81,9 @@ audit-libs:
 audit:
     cd lean/compiler && lake build --iofail ZkcCoreTests ZkcVocabularyTests zkc-audit && lake exe zkc-audit
 
-# Run the checks that need no build: the public tree, the documents and the generated Unicode tables.
+# Run the checks that need no build: the public tree, the documents, the generated Unicode tables and Lean diagnostic hygiene.
 check:
     bash .github/scripts/public-tree-guard.sh
     python3 scripts/check_docs.py --all
     python3 lean/compiler/scripts/generate_unicode_tables.py --check
+    python3 scripts/check_lean_hygiene.py
