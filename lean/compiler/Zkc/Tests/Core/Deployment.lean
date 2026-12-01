@@ -9,6 +9,8 @@ import Zkc.Tests.Core.Deployment.LineIdeal
 import Zkc.Tests.Core.Deployment.LineShapes
 import Zkc.Tests.Core.Deployment.LineResolution
 import Zkc.Tests.Core.Deployment.LineLists
+import Zkc.Tests.Core.Deployment.FunctionTerms
+import Zkc.Tests.Core.Deployment.LineCarries
 import Zkc.Tests.Core.Deployment.WhoActs
 
 /-!

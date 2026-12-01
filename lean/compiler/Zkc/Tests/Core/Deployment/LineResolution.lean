@@ -7,16 +7,17 @@ its lines.
 A refusal of the resolution names its check and, for a check of one event, the event's site,
 and a row holds both: the declaration is refused for that check at that site. A row also
 holds what the deployment's layers (`deploy`) answer to the same declaration: a refusal with
-the rule under which the check is reported, or, where the row says so, no refusal. The rows
+the rule that the check maps to (`Resolution.Check.rule`), or, where the row says so, no refusal. The rows
 are data (`RefusalRow`), so that every check has a row or is named among those that have none
 is a theorem about the rows themselves (`every_check_has_a_row_or_a_reason`).
 
 Three checks have no row. That a coin's law has a signature, and that its output is the coin's
 type, are given by the typing of the coin (`GivenKind.Typed`), which a shape does not carry: no
 admitted program is expected to fail them, which is argued and not proved. That the law has no
-operand is failed by a law with one, and no vocabulary of the tests has one. One check has a
-row of another kind: that the tables cover the events is failed by no declaration of the tests,
-and its row is a record altered by hand (`handRows`).
+operand is failed by a law with one, and no vocabulary of the tests has one. Two checks have a
+row of another kind: that the tables cover the events, and that the transport's tables hold
+members of the declared layout, are failed by no declaration of the tests, and their rows are
+records altered by hand (`handRows`).
 
 Beside the rows: the tables of a record cover the entry's events, and do not with an entry
 removed; and an occurrence that a line added is at a slot of no table, so it is not absorbed
@@ -243,7 +244,7 @@ structure RefusalRow where
   layers : Option Rule
 
 /-- The row holds: the resolution refuses for the check at the site, and the layers refuse
-with the rule under which the check is reported, or accept where the row says that they do. -/
+with the rule that the check maps to, or accept where the row says that they do. -/
 def RefusalRow.holds (row : RefusalRow) : Bool :=
   decide (row.answered = some (row.check, row.site)) &&
     decide (row.layers = if row.layersRefuse then some row.check.rule else none)
@@ -510,7 +511,10 @@ theorem resolution_refuses_what_the_layers_accept : closedRows.all (·.holds) = 
 /-- **A record made by hand is checked.** The data of the scheme with its commitment recovered,
 with a written entry removed, does not cover its events; the data of the Schnorr scheme with a
 role's kind changed has a role that is not online, with a retry of bound zero is out of scope,
-and with a carried site that is no event's has a site that the layout cannot carry. -/
+with a carried site that is no event's has a site that the layout cannot carry, and under a
+layout whose module lacks the read of a scalar holds a read that is no member of it; the data
+of the scheme with its challenge carried, under a layout whose module lacks the equality, holds
+an equality that is no member of it. No row has a write that is no member. -/
 def handRows : List RefusalRow := [
   refusedByHand ((linesOf schnorrCompactDecl).map fun L =>
     { L.toData with written := L.written.drop 1 }) .covered,
@@ -521,7 +525,11 @@ def handRows : List RefusalRow := [
     { L.toData with declaration := { L.declaration with retry := some (0, ⟨[], ⟨409⟩⟩) } })
     .scope,
   refusedByHand ((linesOf schnorrDecl).map fun L =>
-    { L.toData with layout := ⟨toyLayoutModule, [⟨[], ⟨999⟩⟩], []⟩ }) .layoutSites]
+    { L.toData with layout := ⟨toyLayoutModule, [⟨[], ⟨999⟩⟩], []⟩ }) .layoutSites,
+  refusedByHand ((linesOf schnorrDecl).map fun L =>
+    { L.toData with layout := ⟨noScalarReadLayout, [], []⟩ }) .members,
+  refusedByHand ((linesOf schnorrCarriedDecl).map fun L =>
+    { L.toData with layout := ⟨noEqualLayout, L.layout.carry, []⟩ }) .members]
 
 theorem a_record_by_hand_is_checked : handRows.all (·.holds) = true := by
   decide +kernel
@@ -561,16 +569,17 @@ one. -/
 def checksWithoutARow : List Resolution.Check := [.law, .lawType, .lawOperands]
 
 /-- **Every check of the resolution has a row or is named among those that have none**, and no
-check is both: of the 35 checks, the 67 rows are of 32. -/
+check is both: of the 36 checks, the 69 rows are of 33. -/
 theorem every_check_has_a_row_or_a_reason :
     Resolution.Check.all.all (fun check =>
       refusalRows.any (·.check == check) != checksWithoutARow.contains check) = true ∧
-    Resolution.Check.all.length = 35 ∧ refusalRows.length = 67 := by
+    Resolution.Check.all.length = 36 ∧ refusalRows.length = 69 := by
   decide +kernel
 
-/-- **The rule under which each check is reported**, for the checks of one kind each: a member
-that is missing, a participant, a scope, a linear type, a session's tag, and a law. -/
-theorem checks_are_reported_under_the_cores_rules :
+/-- **The rule of the core's refusals that a check maps to**, for the checks of one kind each:
+a member that is missing, a participant, a scope, a linear type, a session's tag, and a law.
+Nothing reports a refusal of the resolution by that rule yet. -/
+theorem checks_map_to_the_cores_rules :
     [Resolution.Check.written, .message, .scope, .layoutUnit, .sessionTag, .law,
       .lawOperands].map (·.rule) =
       [.callee, .protocol, .attempt, .linear, .literal, .row, .operands] := by

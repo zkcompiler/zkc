@@ -1,4 +1,5 @@
 import Zkc.Tests.Core.Deployment.Fixtures
+import Zkc.Tests.Core.Deployment.FunctionTerms
 
 /-!
 Concrete, non-vacuous, kernel-checked witness instantiations of the Core deployment, completeness,
@@ -142,55 +143,11 @@ private def wFnAbsorb {fns : List (FnHeader deployVocab)} :
   .op ⟨2⟩ (.row DeployRow.mix _ rfl) (.cons (wvar 3) (.cons (wvar 2) .nil)) (.cons 4 .nil) <|
   .ret (.cons (wvar 4) .nil)
 
-private def wFnEncodeScalar {fns : List (FnHeader deployVocab)} :
-    Term (localDialect deployVocab fns) (Ctx.positional [dScalar]) [dBytes] :=
-  .op ⟨1⟩ (.row DeployRow.scalarToByte _ rfl) (.cons (wvar 0) .nil) (.cons 1 .nil) <|
-  .op ⟨2⟩ (.owned (.seqFill dByte 1 rfl)) (.cons (wvar 1) .nil) (.cons 2 .nil) <|
-  .op ⟨3⟩ (.owned (.seqUnsized dByte 1)) (.cons (wvar 2) .nil) (.cons 3 .nil) <|
-  .ret (.cons (wvar 3) .nil)
-
-private def wFnEncodePoint {fns : List (FnHeader deployVocab)} :
-    Term (localDialect deployVocab fns) (Ctx.positional [dPoint]) [dBytes] :=
-  .op ⟨1⟩ (.row DeployRow.pointToByte _ rfl) (.cons (wvar 0) .nil) (.cons 1 .nil) <|
-  .op ⟨2⟩ (.owned (.seqFill dByte 1 rfl)) (.cons (wvar 1) .nil) (.cons 2 .nil) <|
-  .op ⟨3⟩ (.owned (.seqUnsized dByte 1)) (.cons (wvar 2) .nil) (.cons 3 .nil) <|
-  .ret (.cons (wvar 3) .nil)
-
 private def wFnDeriveScalar {fns : List (FnHeader deployVocab)} :
     Term (localDialect deployVocab fns) (Ctx.positional [.nat, dBytes]) [dScalar, .nat] :=
   .op ⟨1⟩ (.row DeployRow.squeezeScalar _ rfl) (.cons (wvar 0) (.cons (wvar 1) .nil))
     (.cons 2 (.cons 3 .nil)) <|
   .ret (.cons (wvar 2) (.cons (wvar 3) .nil))
-
-private def wFnReadScalar {fns : List (FnHeader deployVocab)} :
-    Term (localDialect deployVocab fns) (Ctx.positional [dBytes, .nat]) [dScalar, .nat] :=
-  .op ⟨1⟩ (.owned (.seqLength dByte none rfl)) (.cons (wvar 0) .nil) (.cons 2 .nil) <|
-  .op ⟨2⟩ (.owned .natLess) (.cons (wvar 1) (.cons (wvar 2) .nil)) (.cons 3 .nil) <|
-  .guard ⟨3⟩ () (wvar 3) rfl .reject <|
-  .op ⟨4⟩ (.owned (.seqAt dByte none rfl)) (.cons (wvar 0) (.cons (wvar 1) .nil)) (.cons 4 .nil) <|
-  .op ⟨5⟩ (.owned (.finToNat 256)) (.cons (wvar 4) .nil) (.cons 5 .nil) <|
-  .op ⟨6⟩ (.literal .nat [11] rfl) .nil (.cons 6 .nil) <|
-  .op ⟨7⟩ (.owned .natLess) (.cons (wvar 5) (.cons (wvar 6) .nil)) (.cons 7 .nil) <|
-  .guard ⟨8⟩ () (wvar 7) rfl .reject <|
-  .op ⟨9⟩ (.row DeployRow.byteToScalar _ rfl) (.cons (wvar 4) .nil) (.cons 8 .nil) <|
-  .op ⟨10⟩ (.literal .nat [1] rfl) .nil (.cons 9 .nil) <|
-  .op ⟨11⟩ (.owned .natAdd) (.cons (wvar 1) (.cons (wvar 9) .nil)) (.cons 10 .nil) <|
-  .ret (.cons (wvar 8) (.cons (wvar 10) .nil))
-
-private def wFnReadPoint {fns : List (FnHeader deployVocab)} :
-    Term (localDialect deployVocab fns) (Ctx.positional [dBytes, .nat]) [dPoint, .nat] :=
-  .op ⟨1⟩ (.owned (.seqLength dByte none rfl)) (.cons (wvar 0) .nil) (.cons 2 .nil) <|
-  .op ⟨2⟩ (.owned .natLess) (.cons (wvar 1) (.cons (wvar 2) .nil)) (.cons 3 .nil) <|
-  .guard ⟨3⟩ () (wvar 3) rfl .reject <|
-  .op ⟨4⟩ (.owned (.seqAt dByte none rfl)) (.cons (wvar 0) (.cons (wvar 1) .nil)) (.cons 4 .nil) <|
-  .op ⟨5⟩ (.owned (.finToNat 256)) (.cons (wvar 4) .nil) (.cons 5 .nil) <|
-  .op ⟨6⟩ (.literal .nat [23] rfl) .nil (.cons 6 .nil) <|
-  .op ⟨7⟩ (.owned .natLess) (.cons (wvar 5) (.cons (wvar 6) .nil)) (.cons 7 .nil) <|
-  .guard ⟨8⟩ () (wvar 7) rfl .reject <|
-  .op ⟨9⟩ (.row DeployRow.byteToPoint _ rfl) (.cons (wvar 4) .nil) (.cons 8 .nil) <|
-  .op ⟨10⟩ (.literal .nat [1] rfl) .nil (.cons 9 .nil) <|
-  .op ⟨11⟩ (.owned .natAdd) (.cons (wvar 1) (.cons (wvar 9) .nil)) (.cons 10 .nil) <|
-  .ret (.cons (wvar 8) (.cons (wvar 10) .nil))
 
 /-- Point reader checking `< 11` for prime-order additive group `primeOrderModel`. -/
 private def wFnReadPoint11 {fns : List (FnHeader deployVocab)} :
@@ -207,11 +164,6 @@ private def wFnReadPoint11 {fns : List (FnHeader deployVocab)} :
   .op ⟨10⟩ (.literal .nat [1] rfl) .nil (.cons 9 .nil) <|
   .op ⟨11⟩ (.owned .natAdd) (.cons (wvar 1) (.cons (wvar 9) .nil)) (.cons 10 .nil) <|
   .ret (.cons (wvar 8) (.cons (wvar 10) .nil))
-
-private def wFnEqScalar {fns : List (FnHeader deployVocab)} :
-    Term (localDialect deployVocab fns) (Ctx.positional [dScalar, dScalar]) [.bool] :=
-  .op ⟨1⟩ (.row DeployRow.sameScalar _ rfl) (.cons (wvar 0) (.cons (wvar 1) .nil)) (.cons 2 .nil) <|
-  .ret (.cons (wvar 2) .nil)
 
 private def wFnRecoverCommit {fns : List (FnHeader deployVocab)} :
     Term (localDialect deployVocab fns) (Ctx.positional [dPoint, dScalar, dScalar]) [dPoint] :=
@@ -651,13 +603,6 @@ private theorem member_unique_of_find {V : Vocabulary} {p : Typed V} {k : Key}
 private theorem cast_inj {α β : Type} {e : α = β} {x y : α} (h : cast e x = cast e y) : x = y := by
   subst e; exact h
 
-private theorem ownedOp_seqAt_some {V : Vocabulary} (M : Model V) (item : V.Ty)
-    (free : Ty.isLinear V item = false) (buf : List (M.Val item)) (off : Nat)
-    (hlt : off < buf.length) :
-    ownedOp M (.seqAt item none free) (.cons buf (.cons off .nil)) =
-      Process.done (.cons (buf[off]'hlt) .nil) := by
-  simp only [ownedOp, List.getElem?_eq_getElem hlt]
-
 private theorem list_take_elem_drop {α : Type} (xs : List α) (i : Nat) (h : i < xs.length) :
     xs = xs.take i ++ [xs[i]'h] ++ xs.drop (i + 1) := by
   induction xs generalizing i with
@@ -726,58 +671,6 @@ private theorem wfn104_deploy {p : Typed deployVocab}
     obtain ⟨e, he⟩ := member_unique_of_find hFind h104
     subst e; subst he; exact ⟨rfl, rfl, fun _ _ => rfl⟩
 
-private theorem wFnReadScalar_deploy_eval {fns : List (FnHeader deployVocab)}
-    (fnTable : FnTable deployModel fns) (buf : List Nat) (off : Nat) :
-    wFnReadScalar.denote (localSem deployModel fns fnTable) []
-      (Env.empty.extend (Names.counting 0 [dBytes, .nat]) (.cons buf (.cons off .nil))) =
-      if hlt : off < buf.length then
-        let b := buf[off]'hlt
-        if b < 11 then
-          .done (.cons (b % 11) (.cons (off + 1) .nil))
-        else .halt (.declared .reject ⟨[], ⟨8⟩⟩)
-      else .halt (.declared .reject ⟨[], ⟨3⟩⟩) := by
-  dsimp only [wFnReadScalar]
-  erw [Term.denote_op]
-  change (Process.done (HList.cons (V := deployModel.Val) (a := .nat) buf.length HList.nil)).bind _ = _
-  dsimp only [Process.bind]
-  erw [Term.denote_op]
-  change (Process.done (HList.cons (V := deployModel.Val) (a := .bool) (Nat.blt off buf.length) HList.nil)).bind _ = _
-  dsimp only [Process.bind]
-  erw [Term.denote_guard]
-  by_cases hlt : off < buf.length
-  · rw [dite_eq_left hlt]
-    change (bif Nat.blt off buf.length then _ else _) = _
-    have hltB : Nat.blt off buf.length = true := Nat.blt_eq.mpr hlt
-    rw [hltB]; dsimp only [cond]
-    erw [Term.denote_op]
-    change (ownedOp deployModel (.seqAt dByte none rfl) (.cons buf (.cons off .nil))).bind _ = _
-    rw [ownedOp_seqAt_some deployModel dByte rfl buf off hlt]; dsimp only [Process.bind]
-    erw [Term.denote_op]
-    change (Process.done (HList.cons (V := deployModel.Val) (a := .nat) (buf[off]'hlt) HList.nil)).bind _ = _
-    dsimp only [Process.bind]
-    erw [Term.denote_op]
-    change (Process.done (HList.cons (V := deployModel.Val) (a := .nat) 11 HList.nil)).bind _ = _
-    dsimp only [Process.bind]
-    erw [Term.denote_op]
-    change (Process.done (HList.cons (V := deployModel.Val) (a := .bool) (Nat.blt (buf[off]'hlt) 11) HList.nil)).bind _ = _
-    dsimp only [Process.bind]
-    erw [Term.denote_guard]
-    by_cases hb : buf[off]'hlt < 11
-    · rw [ite_eq_left hb]
-      change (bif Nat.blt (buf[off]'hlt) 11 then _ else _) = _
-      have hbB : Nat.blt (buf[off]'hlt) 11 = true := Nat.blt_eq.mpr hb
-      rw [hbB]; rfl
-    · rw [ite_eq_right hb]
-      change (bif Nat.blt (buf[off]'hlt) 11 then _ else _) = _
-      have hbB : Nat.blt (buf[off]'hlt) 11 = false :=
-        Bool.eq_false_iff.mpr (fun h => hb (Nat.blt_eq.mp h))
-      rw [hbB]; rfl
-  · rw [dite_eq_right hlt]
-    change (bif Nat.blt off buf.length then _ else _) = _
-    have hltB : Nat.blt off buf.length = false :=
-      Bool.eq_false_iff.mpr (fun h => hlt (Nat.blt_eq.mp h))
-    rw [hltB]; rfl
-
 private theorem wfn105_deploy {p : Typed deployVocab}
     (hP : p = witnessTyped ∨ p = retryWitnessTyped) (hdr : FnHeader deployVocab)
     (f : Member p.headers.fns hdr) (hFind : p.find ⟨105⟩ = some (.fn f)) :
@@ -801,58 +694,6 @@ private theorem wfn105_deploy {p : Typed deployVocab}
         some (.fn (Member.tail (Member.tail (Member.tail Member.head)))) := rfl
     obtain ⟨e, he⟩ := member_unique_of_find hFind h105
     subst e; subst he; exact ⟨rfl, rfl, fun buf off => wFnReadScalar_deploy_eval _ buf off⟩
-
-private theorem wFnReadPoint_deploy_eval {fns : List (FnHeader deployVocab)}
-    (fnTable : FnTable deployModel fns) (buf : List Nat) (off : Nat) :
-    wFnReadPoint.denote (localSem deployModel fns fnTable) []
-      (Env.empty.extend (Names.counting 0 [dBytes, .nat]) (.cons buf (.cons off .nil))) =
-      if hlt : off < buf.length then
-        let b := buf[off]'hlt
-        if b < 23 then
-          .done (.cons (b % 23) (.cons (off + 1) .nil))
-        else .halt (.declared .reject ⟨[], ⟨8⟩⟩)
-      else .halt (.declared .reject ⟨[], ⟨3⟩⟩) := by
-  dsimp only [wFnReadPoint]
-  erw [Term.denote_op]
-  change (Process.done (HList.cons (V := deployModel.Val) (a := .nat) buf.length HList.nil)).bind _ = _
-  dsimp only [Process.bind]
-  erw [Term.denote_op]
-  change (Process.done (HList.cons (V := deployModel.Val) (a := .bool) (Nat.blt off buf.length) HList.nil)).bind _ = _
-  dsimp only [Process.bind]
-  erw [Term.denote_guard]
-  by_cases hlt : off < buf.length
-  · rw [dite_eq_left hlt]
-    change (bif Nat.blt off buf.length then _ else _) = _
-    have hltB : Nat.blt off buf.length = true := Nat.blt_eq.mpr hlt
-    rw [hltB]; dsimp only [cond]
-    erw [Term.denote_op]
-    change (ownedOp deployModel (.seqAt dByte none rfl) (.cons buf (.cons off .nil))).bind _ = _
-    rw [ownedOp_seqAt_some deployModel dByte rfl buf off hlt]; dsimp only [Process.bind]
-    erw [Term.denote_op]
-    change (Process.done (HList.cons (V := deployModel.Val) (a := .nat) (buf[off]'hlt) HList.nil)).bind _ = _
-    dsimp only [Process.bind]
-    erw [Term.denote_op]
-    change (Process.done (HList.cons (V := deployModel.Val) (a := .nat) 23 HList.nil)).bind _ = _
-    dsimp only [Process.bind]
-    erw [Term.denote_op]
-    change (Process.done (HList.cons (V := deployModel.Val) (a := .bool) (Nat.blt (buf[off]'hlt) 23) HList.nil)).bind _ = _
-    dsimp only [Process.bind]
-    erw [Term.denote_guard]
-    by_cases hb : buf[off]'hlt < 23
-    · rw [ite_eq_left hb]
-      change (bif Nat.blt (buf[off]'hlt) 23 then _ else _) = _
-      have hbB : Nat.blt (buf[off]'hlt) 23 = true := Nat.blt_eq.mpr hb
-      rw [hbB]; rfl
-    · rw [ite_eq_right hb]
-      change (bif Nat.blt (buf[off]'hlt) 23 then _ else _) = _
-      have hbB : Nat.blt (buf[off]'hlt) 23 = false :=
-        Bool.eq_false_iff.mpr (fun h => hb (Nat.blt_eq.mp h))
-      rw [hbB]; rfl
-  · rw [dite_eq_right hlt]
-    change (bif Nat.blt off buf.length then _ else _) = _
-    have hltB : Nat.blt off buf.length = false :=
-      Bool.eq_false_iff.mpr (fun h => hlt (Nat.blt_eq.mp h))
-    rw [hltB]; rfl
 
 private theorem wfn106_deploy {p : Typed deployVocab}
     (hP : p = witnessTyped ∨ p = retryWitnessTyped) (hdr : FnHeader deployVocab)

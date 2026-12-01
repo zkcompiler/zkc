@@ -178,8 +178,10 @@ order (`protocolMarked_matchesShape`, `protocolMarked_occsOnce`,
 another site and puts what it moves under the frame of an attempt
 (`protocolMarked_atAttempts_matchesShape`, `protocolMarked_atAttempts_uniqueOccs`,
 `protocolMarked_atAttempts_followsEvents`; `Zkc/Core/Projection/AtAttemptFacts.lean`), and
-the facts of the protocol as written are their case with every beginning resolved as `0`. The
-first is one induction over the fold of any semantics (`Term.denote_footed`). Nothing uses the
+the facts of the protocol as written are their case with every beginning resolved as `0`. That
+no occurrence is asked twice is one induction over the fold of any semantics, inside its
+module (`Zkc/Core/Meaning/Occurrences.lean`); the other two are inductions over the fold with
+marks. Nothing uses the
 facts at a number yet: the old layer's retried completeness still assumes that a program does
 not read the number of its attempt. The deployment stage does not use the
 marks yet: its retry is the one inside the handler's run.
@@ -192,10 +194,10 @@ with marks, of the protocol under the protocol's (`MProj.under`); pairs compose
 line of the protocol that stops naming no role meets it for every role, whatever the roles'
 lines do. That a protocol's line names a role of the protocol at each of its stops is a
 condition of its own (`Channel.Blames`, for a list of roles that its user gives), which a
-statement about a deployment is to ask beside the laws. A typed protocol meets it by itself:
-every stop of it names a role of the protocol (`protocolMarked_blames`,
-`Zkc/Core/Projection/Blames.lean`), since a computation has a role, a guard is of those who
-perform it, and a callee's roles are roles of its caller. What is given at each effect of a process (`Process.Each`) is kept by a channel whose
+statement about a deployment is to ask beside the laws. What such a line needs of the process
+under it holds of every typed protocol: every stop of it names a role of the protocol
+(`protocolMarked_blames`, `Zkc/Core/Projection/Blames.lean`), since a computation has a role,
+a guard is of those who perform it, and a callee's roles are roles of its caller. What is given at each effect of a process (`Process.Each`) is kept by a channel whose
 clause keeps it at one effect; the deployment stage's conditions on a role's process are stated
 with it, and three predicates of the same form are still definitions of their own
 (`Protocol.OccsIn`, `Protocol.NoSitesIn` and `Process.ClosedEffects`). The deployment stage's own transcript, layouts and samples are handlers; the same
@@ -263,7 +265,7 @@ scheme with a proof among them (`Lines.closed`: every role online, a guard of th
 verifier's alone), so that a record made by hand does not skip them; that a role under its
 lines then finds every member is not proved. The resolution alone gives a scheme its lines;
 `deploy` is not in front of it. A refusal of the resolution names its check
-(`Resolution.Check`, 35 checks, each made at one place; `Resolution.Refusal`) and, for a check
+(`Resolution.Check`, 36 checks, each made at one place; `Resolution.Refusal`) and, for a check
 of one event, the site of the first event in the shape's order that fails it;
 `Resolution.Check.rule` maps a check to a rule of the core's refusals; nothing reports by it yet.
 The conditions were written to agree with those of `deploy` on what both accept and are not
@@ -277,11 +279,12 @@ an input of a derived scheme that the verifier alone holds; and a suite that bin
 law to a definition of another signature. The third is about what is written and about the
 whole program: a function with such a guard refuses every scheme with a proof over the
 program, also where no role calls it, so an author cannot yet write a helper that aborts in
-the prover's attempt. Of the 35 checks, 32 have a row that holds the check and the site
+the prover's attempt. Of the 36 checks, 33 have a row that holds the check and the site
 (`Zkc/Tests/Core/Deployment/LineResolution.lean`), which is a theorem about the rows
 (`every_check_has_a_row_or_a_reason`): 31 by a declaration that is refused for the check, and
-one, that the tables cover the events, by a record altered by hand, since no declaration of
-the tests reaches it (that none can is not proved). The three without a row are named with
+two (that the tables cover the events, and that the transport's tables hold members of the
+declared layout) by a record altered by hand, since no declaration of the tests reaches them
+(that none can is not proved). The three without a row are named with
 why: that a coin's law has a signature and that its output is the coin's type are expected
 of every admitted program by the coin's typing, which a shape does not carry (argued, not
 proved), and no vocabulary of the tests has a law with an operand. From that
@@ -293,7 +296,33 @@ its samples
 (`Lines.provesUnder`, `Lines.verifiesUnder`, for any list; `Lines.proves`, `Lines.verifies` on
 the scheme's own). The transport is one of two: a layout read as it comes, and a layout that
 recovers a message, whose proof the verifier reads whole before it runs (`Lines.streaming`,
-`Lines.compact`).
+`Lines.compact`). What a transport does along a run is stated on a list, the wire: the
+messages of the prover to the verifier and the told values, in the run's order
+(`Zkc/Core/Scheme/Line/TransportRuns.lean`). A role under the writer returns where the role
+returns and the transport's fold over the wire of its steps is defined, with what the fold
+holds, and a role under the reader returns where the role returns and the transport reads the
+wire of its steps (`Transport.writer_returns`, `Transport.reader_returns`), for every
+transport. The prover's wire and the verifier's wire of one run are two lists: their messages
+are the same, and each role tells a coin at an occurrence of its own, at one slot of the coin
+(`Lines.SameWire`). A transport carries what was sent as what is received where what it wrote
+for the first opens, the second is read back value by value with every told value accepted,
+and what is left closes (`Transport.Carries`). Both transports of a scheme carry the prover's
+wire of valid values as the verifier's under the law of the layout, which is stated at the record's
+entries (`Lines.LayoutLawful`: what the write gives for a valid value the read gives back at
+its place, among any units; the equality holds of a value and itself): the one read as it
+comes carries every such wire (`Lines.streaming_carries`), and the one read whole carries one
+where what the proof holds of it is the record's `wire` in order, those slots are distinct,
+and each recovered message is what its definition computes from the statement and what the
+proof holds (`Lines.compact_carries`, `Zkc/Core/Scheme/LinesCarry.lean`). The record holds
+that its transport's tables are members of the declared layout's module (`Lines.ofLayout`),
+so the layout's law follows from a law of that module's members
+(`Lines.LayoutLawful.of_members`); the fixtures' layout has it, the Schnorr scheme's
+transport carries every two such wires, and the transport of the scheme with its commitment
+recovered carries the two wires of one run, written by hand from the run's values
+(`Zkc/Tests/Core/Deployment/LineCarries.lean`). Not proved: that the wire of a run of a typed
+protocol meets the three conditions of the transport that is read whole, and that the
+prover's and the verifier's steps of one run have wires that are the same in that sense; no
+statement of completeness uses these yet.
 A line that changes events is a record (`Line`, `Zkc/Core/Scheme/Line.lean`): the protocol's
 state, start and channel, what each of the two roles runs of it (`RoleLine`: a state, a start
 and a channel), a view of the protocol's state

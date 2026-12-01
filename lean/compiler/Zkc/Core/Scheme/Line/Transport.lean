@@ -20,7 +20,8 @@ line's key, and no line names its keys to be heard.
 
 The transport changes no event of the protocol, and what the verifier has read is no function
 of the protocol's state, so it is no pair of channels with a law at one effect: what it keeps
-is stated about runs.
+is stated about runs, on the list of what it is handed along one
+(`Scheme/Line/TransportRuns.lean`).
 -/
 
 namespace Zkc.Core
