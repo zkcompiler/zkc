@@ -17,7 +17,8 @@ scheme into its lines; the check of an authored scheme's events is read by the l
 since the resolution has one check of who takes part in an event for both constructions.
 
 Beside them: the two roles of a scheme are not one role (`proverAndVerifier_apart`), and
-whether no function of a program has a guard of the reason `abort` (`Defs.fnsNoAbort`).
+whether no function of a program has a guard of the reason `abort` (`Defs.fnsNoAbort`), from
+which no function stops with that reason (`Scheme/FunctionStops.lean`).
 -/
 
 namespace Zkc.Core

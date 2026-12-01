@@ -56,8 +56,10 @@ so there is none to tell.
 The retry is the function `Program.retry` around the prover under its lines and the writer, so
 each attempt begins with the lines' states and with what is written as they were at its
 beginning: the body that is run again is the process after the attempt's beginning, which
-holds them. That an attempt that fails leaves nothing in either is by this form and one row of
-the tests (`lines_retried`); no theorem states it.
+holds them. That an attempt that fails leaves nothing in either is by this form, and for a
+prover alone it is a theorem (`Lines.provesUnder_returns`, `Scheme/LinesRetry.lean`): the
+retried prover returns what its attempt that returns, under the lines and the writer from
+their first states, returns.
 
 The sampler is the lowest line and has no state. It answers a coin of the prover that nobody
 hears by the definition that the record holds for the coin's slot, which is the declared one

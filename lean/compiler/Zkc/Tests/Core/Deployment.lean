@@ -11,6 +11,7 @@ import Zkc.Tests.Core.Deployment.LineResolution
 import Zkc.Tests.Core.Deployment.LineLists
 import Zkc.Tests.Core.Deployment.FunctionTerms
 import Zkc.Tests.Core.Deployment.LineCarries
+import Zkc.Tests.Core.Deployment.LineRetries
 import Zkc.Tests.Core.Deployment.WhoActs
 
 /-!
@@ -29,6 +30,12 @@ Split across submodules under `Zkc/Tests/Core/Deployment/`:
 - `LineResolution`: what the resolution of a declaration refuses, and what its record holds.
 - `LineLists`: a list of lines that is not a scheme's own: a grind's nonce as a line with its
   law, above the scheme's lines; a second teller; the keys.
+- `FunctionTerms`, `LineCarries`: the fixtures' layout meets the layout's law, by the members
+  of its module as terms typed by hand, and a scheme's two transports carry wires with the
+  values of its runs.
+- `LineRetries`: a scheme's lines above its retry, at the retried fixture: the prover with its
+  retry returns from its attempts under the lines; the grind's side does not let attempts
+  through.
 - `WhoActs`: the rules of a typed protocol about who acts: a computation has a role, inside an
   attempt only its owner aborts, and no attempt is inside one at its own site.
 - `Witnesses`: concrete kernel-checked witness instantiations of `Statements.*`, streaming,

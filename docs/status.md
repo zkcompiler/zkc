@@ -221,7 +221,16 @@ a channel is a path of the process and what the channel carried (`Channel.run_re
 constant numbering `k` is a projection of a protocol, a returning run of that protocol in which
 the role gets no message, with the role's earlier attempts aborting inside the body, gives that
 the role's retry returns a result that the projection relates to the protocol's
-(`Proj.retry_returns`). No theorem about a deployment uses any of these yet. A prover under its
+(`Proj.retry_returns`). Where the attempt begins once and each stop outside its body is no
+abort (`Program.AbortsInside`), an attempt that stops with `abort` stops inside the body, so
+the retry returns where the process at the numbers before `k` aborts and at `k` returns
+(`Program.retry_returns_at`), with nothing asked of where a stop is. A role's channel that
+asks the marks of an attempt and a coin that nobody hears below as they are, and asks none of
+them in answer to another effect, lets attempts through (`Channel.LetsAttemptsThrough`,
+`Zkc/Core/World/AttemptsThrough.lean`): the process under it at a numbering is the process at
+the numbering under it, and a process whose attempt begins once, its stops outside the body
+meeting a condition that the channel's stops meet, stays one under it. No statement of
+completeness uses any of these yet. A prover under its
 lines is retried by `Program.retry` (below); the retry of the deployment's layers, inside the
 run of a handler, is the retry as a function for the handler that asks everything below; the
 theorem is stated for that handler only (`Program.retry_eq_handler`). Not proved: anything of a handler with a state of its
@@ -318,11 +327,36 @@ that its transport's tables are members of the declared layout's module (`Lines.
 so the layout's law follows from a law of that module's members
 (`Lines.LayoutLawful.of_members`); the fixtures' layout has it, the Schnorr scheme's
 transport carries every two such wires, and the transport of the scheme with its commitment
-recovered carries the two wires of one run, written by hand from the run's values
-(`Zkc/Tests/Core/Deployment/LineCarries.lean`). Not proved: that the wire of a run of a typed
-protocol meets the three conditions of the transport that is read whole, and that the
+recovered carries two wires that hold the values of one run of the scheme, written by hand:
+the units that the transport writes for the prover's wire are the proof that the scheme's
+prover gives in that run, which the scheme's verifier accepts
+(`Zkc/Tests/Core/Deployment/LineCarries.lean`). Each statement says what follows where the
+prover's transport wrote the wire, and nothing of a wire that it cannot write. Not proved:
+that the prover's transport writes the wire of a run; that the wire of a run of a typed
+protocol meets the three conditions of the transport that is read whole; and that the
 prover's and the verifier's steps of one run have wires that are the same in that sense; no
 statement of completeness uses these yet.
+The prover's lines are above its retry (`Zkc/Core/Scheme/Line/AboveRetry.lean`,
+`Zkc/Core/Scheme/LinesRetry.lean`). The prover's side of every telling line and the writer of
+every transport let attempts through, and those of a scheme do not stop with the reason
+`abort`: no function of its program does (`Defs.fnTable_noAbort`,
+`Zkc/Core/Scheme/FunctionStops.lean`), by the record's check that none has a guard of that
+reason, and a line stops otherwise `undefined`. So for a scheme with a retry, where the
+prover's meaning begins the retried attempt once with every abort inside its body, and alone
+against a source its attempts at the numbers before `k`, under the lines and the writer,
+stop with `abort` and its attempt at `k` returns, with `k` below the bound, the prover of the
+scheme with its retry returns the same (`Lines.provesUnder_returns` for any lines that let
+attempts through and do not abort; `Lines.provesOwn_returns` for the scheme's own lines in
+either world). The retried Schnorr fixture meets the hypotheses at the attempt `1`, with the
+proof of that attempt (`Zkc/Tests/Core/Deployment/LineRetries.lean`). Not proved in this
+layer: that the prover's meaning of every scheme with a retry begins the attempt once with
+every abort inside its body (the deployment's layers have it from the check of the functions
+and four conditions on the entry's shape, `roleMeaning_abortsInside`; the resolution checks
+one of the four, and none says that the attempt is outside every loop); that the runs of the
+hypotheses are the prover's parts of runs of the protocol at the numbers, which is
+completeness with a retry. A line that asks a coin of its own that nobody hears, as the
+tests' grind does, does not let attempts through: these statements do not reach a list with
+such a line.
 A line that changes events is a record (`Line`, `Zkc/Core/Scheme/Line.lean`): the protocol's
 state, start and channel, what each of the two roles runs of it (`RoleLine`: a state, a start
 and a channel), a view of the protocol's state

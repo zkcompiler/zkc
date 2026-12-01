@@ -55,6 +55,12 @@ theorem run_bind (c : Channel S T H σ) (p : Process S H A) (f : A → Process S
       simp only [Process.bind, Channel.run, Process.bind_assoc]
       exact congrArg _ (funext fun out => ih out.1 out.2)
 
+/-- The run of a process with its results mapped is the run with its results mapped. -/
+theorem run_map (c : Channel S T H σ) (p : Process S H A) (f : A → B) (s : σ) :
+    c.run (p.map f) s = (c.run p s).map fun out => (f out.1, out.2) := by
+  rw [Process.map_eq_bind, Channel.run_bind, Process.map_eq_bind]
+  rfl
+
 /-- **A process under two channels composed is the process under the upper, under the
 lower.** -/
 theorem run_over (upper : Channel S T H σ) (lower : Channel T U H τ) (p : Process S H A)

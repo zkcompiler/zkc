@@ -99,6 +99,7 @@ public import Zkc.Core.World.Network
 public import Zkc.Core.World.Restricted
 public import Zkc.Core.World.Retry
 public import Zkc.Core.World.RetryAgrees
+public import Zkc.Core.World.AttemptsThrough
 public import Zkc.Core.World.Runs
 public import Zkc.Core.World.Stack
 public import Zkc.Core.Scheme.Declaration
@@ -129,9 +130,12 @@ public import Zkc.Core.Scheme.Line
 public import Zkc.Core.Scheme.Line.Telling
 public import Zkc.Core.Scheme.Line.Transport
 public import Zkc.Core.Scheme.Line.TransportRuns
+public import Zkc.Core.Scheme.Line.AboveRetry
 public import Zkc.Core.Scheme.Line.Samples
 public import Zkc.Core.Scheme.Lines
 public import Zkc.Core.Scheme.LinesCarry
+public import Zkc.Core.Scheme.FunctionStops
+public import Zkc.Core.Scheme.LinesRetry
 public import Zkc.Core.Scheme.Refs
 public import Zkc.Core.Scheme.Scopes
 public import Zkc.Core.Scheme.Checks
