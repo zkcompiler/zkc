@@ -1,6 +1,7 @@
 import Zkc.Core.Process.Paths
 import Zkc.Core.World.Restricted
 import Zkc.Core.World.RetryAgrees
+import Zkc.Core.World.AttemptsThrough
 import Zkc.Tests.Core.Channels
 
 /-!
@@ -28,7 +29,12 @@ returned, and in the other order the outer retry takes the abort and its attempt
 (`numberings_composed`). An end of another attempt does not close a numbered body
 (`outer_alone`). The general statement that the two retries are one is applied
 (`aborting_eq_handler`). A line above the retry starts each attempt as it was at the attempt,
-and a line below it keeps what the failed attempts did (`kept_below_restored_above`).
+and a line below it keeps what the failed attempts did (`kept_below_restored_above`). A line
+that lets attempts through commutes with a numbering, and the retry around a process under it
+returns from the process's own attempts under it (`talking_under_at`,
+`talking_retried_under`); a line that asks a private coin of its own does neither, and the two
+orders differ (`own_coin_does_not_commute`). A process that aborts after the end of its body
+has an abort that is not the body's (`abortsAfter_not_inside`).
 
 A role's part of a run: the run of `shown`, resolved as written, against the source restricts to the
 owner's run, which gave the message (`shown_restricted`), and that run is a returning path of the
@@ -70,10 +76,10 @@ theorem aborting_retried :
       · exact ⟨_, _, .own (v := (0 : Nat)) rfl .halt, rfl⟩)
     ⟨_, .own (v := (0 : Nat)) rfl .done⟩
 
-/-- The attempt begins once. -/
-theorem aborting_once : Program.BeginsOnce plainModel attemptSite aborting := by
+/-- The attempt begins once, and every abort is the body's. -/
+theorem aborting_once : Program.AbortsInside plainModel attemptSite aborting := by
   intro n
-  show Program.EndsOnce plainModel attemptSite _
+  show Program.EndsOnce plainModel attemptSite _ _
   intro v
   by_cases low : n < 2
   · simp only [low, ite_true]; trivial
@@ -151,6 +157,7 @@ theorem aborting_owner_stops {q : Program plainModel Unit}
 answered `0`: its effects in order, and how it ends. -/
 inductive Did where
   | coin (at_ : Occurrence)
+  | gave (at_ : Occurrence)
   | began (at_ : Occurrence)
   | settled (at_ : Occurrence)
   | waits
@@ -160,6 +167,7 @@ deriving DecidableEq
 def trace {A : Type} : Program plainModel A → List Did × Option Stop
   | .call (.own (.coin _) _ at_ _ _ .nat) k =>
       let rest := trace (k (0 : Nat)); (.coin at_ :: rest.1, rest.2)
+  | .call (.give _ _ at_ _ _) k => let rest := trace (k ()); (.gave at_ :: rest.1, rest.2)
   | .call (.begin at_) k => let rest := trace (k 0); (.began at_ :: rest.1, rest.2)
   | .call (.settle at_) k => let rest := trace (k ()); (.settled at_ :: rest.1, rest.2)
   | .done _ => ([], Option.none)
@@ -341,6 +349,123 @@ theorem kept_below_restored_above :
       lastState ((twoCounts.run (retryOf plainModel (some (3, attemptSite))) aborting
         (0, 0)).mapHalt Prod.fst) = some (1, 3) := by
   decide
+
+/-! ### A line above the retry -/
+
+/-- A role's process: one attempt, which draws a private coin, gives it as a message and aborts
+below the number 1. -/
+def talking : Program plainModel Unit :=
+  .call (.begin ⟨[], ⟨2⟩⟩) fun n =>
+  .call (.own (.coin ()) [] ⟨[], ⟨3⟩⟩ [] .nil .nat) fun v =>
+  .call (.give .message [1] ⟨[], ⟨5⟩⟩ .nat v) fun _ =>
+  if n < 1 then .halt (.declared .abort ⟨[], ⟨4⟩⟩) else
+  .call (.settle ⟨[], ⟨2⟩⟩) fun _ => .done ()
+
+/-- A line that counts the messages that pass through it, and asks everything below as it
+is. -/
+def giveCount : Channel (RSig plainModel) (RSig plainModel) Stop Nat where
+  clause
+    | .give kind getters at_ τ x, n =>
+        .call (.give kind getters at_ τ x) fun u => .done (u, n + 1)
+    | .get kind giver at_ τ, n => .call (.get kind giver at_ τ) fun x => .done (x, n)
+    | .own kind hearers at_ ins payload τ, n =>
+        .call (.own kind hearers at_ ins payload τ) fun v => .done (v, n)
+    | .hear kind owner at_ τ, n => .call (.hear kind owner at_ τ) fun v => .done (v, n)
+    | .begin at_, n => .call (.begin at_) fun i => .done (i, n)
+    | .settle at_, n => .call (.settle at_) fun u => .done (u, n)
+
+/-- A line that asks a private coin of its own before each message. -/
+def coinBefore : Channel (RSig plainModel) (RSig plainModel) Stop Unit where
+  clause
+    | .give kind getters at_ τ x, u =>
+        .call (.own (.coin ()) [] ⟨[], ⟨9⟩⟩ [] .nil .nat) fun _ =>
+        .call (.give kind getters at_ τ x) fun reply => .done (reply, u)
+    | op, u => .call op fun reply => .done (reply, u)
+
+/-- The counting line lets attempts through. -/
+theorem giveCount_through : giveCount.LetsAttemptsThrough where
+  marks := ⟨fun _ _ => rfl, fun _ _ => rfl⟩
+  coins := fun _ _ _ _ _ _ => rfl
+  others := fun op _ is => by
+    cases op with
+    | «begin» => exact nomatch is
+    | settle => exact nomatch is
+    | own => exact ⟨is, fun _ _ => trivial⟩
+    | _ => exact ⟨rfl, fun _ _ => trivial⟩
+
+/-- And it never stops. -/
+theorem giveCount_quiet (outside : Stop → Prop) :
+    ∀ op n, (giveCount.clause op n).Stops outside := by
+  intro op n
+  cases op <;> exact fun _ _ => trivial
+
+/-- The process's attempt begins once, with every abort the body's. -/
+theorem talking_once : Program.AbortsInside plainModel attemptSite talking := by
+  intro n
+  show Program.EndsOnce plainModel attemptSite _ _
+  intro v u
+  by_cases low : n < 1
+  · simp only [low, ite_true]; trivial
+  · simp only [low, ite_false, Program.EndsOnce, attemptSite, Occurrence.site,
+      Frame.applications, ite_true]
+    exact trivial
+
+/-- **Under the line, at a number, is the line over the process at the number**
+(`Channel.LetsAttemptsThrough.atAttempts`), and the two orders do the same effects: at the
+number 1 the coin is under the frame of the attempt 1 in both. -/
+theorem talking_under_at (k : Nat) :
+    Program.atAttempts plainModel attemptSite (fun _ => k) (giveCount.run talking 0) =
+        giveCount.run (Program.atAttempts plainModel attemptSite (fun _ => k) talking) 0 ∧
+      trace (Program.atAttempts plainModel attemptSite (fun _ => 1) (giveCount.run talking 0)) =
+        ([.coin ⟨[.attempt ⟨2⟩ 1], ⟨3⟩⟩, .gave ⟨[], ⟨5⟩⟩], Option.none) :=
+  ⟨giveCount_through.atAttempts attemptSite _ talking 0, by decide⟩
+
+/-- **A line that asks a private coin of its own does not let attempts through**, and the two
+orders differ: a numbering below the line puts the line's coin under the frame of the attempt,
+and the line over the numbered process asks it where it was. So the hypothesis is not one that
+every channel meets. -/
+theorem own_coin_does_not_commute :
+    trace (Program.atAttempts plainModel attemptSite (fun _ => 1) (coinBefore.run talking ())) =
+        ([.coin ⟨[.attempt ⟨2⟩ 1], ⟨3⟩⟩, .coin ⟨[.attempt ⟨2⟩ 1], ⟨9⟩⟩, .gave ⟨[], ⟨5⟩⟩],
+          Option.none) ∧
+      trace (coinBefore.run (Program.atAttempts plainModel attemptSite (fun _ => 1) talking) ()) =
+        ([.coin ⟨[.attempt ⟨2⟩ 1], ⟨3⟩⟩, .coin ⟨[], ⟨9⟩⟩, .gave ⟨[], ⟨5⟩⟩], Option.none) ∧
+      ¬ coinBefore.LetsAttemptsThrough := by
+  refine ⟨by decide, by decide, fun through => ?_⟩
+  have asks := through.others (.give .message [1] ⟨[], ⟨5⟩⟩ .nat (0 : Nat)) () rfl
+  exact nomatch asks.1
+
+/-- **The retry around the process under the line returns**, from the process's own attempts
+under the line: the attempt at the number 0, under the line, stops with `abort`, and the
+attempt at 1 returns with the line's count 1; the attempt begins once with every abort the
+body's, also under the line (`Program.BeginsOnce.under`); so the retry of two attempts around
+the process under the line returns that (`Program.retry_returns_at`). The count is 1 and not
+2: the line is above the retry, and the failed attempt left nothing in it. -/
+theorem talking_retried_under :
+    ∃ record, Alone plainModel zeros 0
+      (Program.retry plainModel attemptSite 2 (giveCount.run talking 0)) record
+      (.returned ((), 1)) :=
+  Program.retry_returns_at attemptSite (k := 1) (by decide)
+    (Program.BeginsOnce.under giveCount_through (giveCount_quiet _) attemptSite talking 0
+      talking_once)
+    (fun j below => by
+      obtain rfl : j = 0 := by omega
+      rw [giveCount_through.atAttempts]
+      exact ⟨_, _, .own (v := (0 : Nat)) rfl (.give .halt), rfl⟩)
+    (by
+      rw [giveCount_through.atAttempts]
+      exact ⟨_, .own (v := (0 : Nat)) rfl (.give .done)⟩)
+
+/-- **An abort after the end of the body is no abort of the body**: the process that aborts
+after its attempt does not meet `Program.AbortsInside`, and its retry does not run the attempt
+again (`abortsAfter_as_handler`). -/
+theorem abortsAfter_not_inside : ¬ Program.AbortsInside plainModel attemptSite abortsAfter := by
+  intro inside
+  have after := inside 0 (0 : Nat)
+  simp only [Program.EndsOnce, attemptSite, Occurrence.site, Frame.applications,
+    ite_true] at after
+  have stop : (Stop.declared Reason.abort ⟨[], ⟨6⟩⟩).isAbort = false := after.2 (0 : Nat) trivial
+  exact absurd stop (by decide)
 
 /-! ## A role's part of a run -/
 

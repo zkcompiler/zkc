@@ -37,7 +37,8 @@ it to a scheme.
 
 Not a line in this sense: the transport of the proof, which changes no event of the protocol;
 the retry, which is a function on a process and no channel; and the sampler, which is the
-prover's alone. A scheme puts them around the list, in that order.
+prover's alone. A scheme puts them around the list, in that order. What a retry around a
+role's lines needs of each is in `Scheme/Line/AboveRetry.lean`.
 
 The record fits a line whose stops name the prover or the verifier and whose channels are
 between two copies of one signature. A line of a role outside the two, and a line that changes

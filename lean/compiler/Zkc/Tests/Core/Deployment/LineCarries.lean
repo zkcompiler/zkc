@@ -16,12 +16,19 @@ symbolic argument; and what those terms give is known for every buffer and place
 Applied at the Schnorr scheme's record: its layout is lawful, and its transport read as it
 comes carries the prover's wire of valid values as the verifier's
 (`schnorr_transport_carries`). Applied at the record of the scheme with its commitment
-recovered, on the two wires of the run with the commitment `9`, the challenge `3` and the
-response `4`: what the proof holds is the record's `wire` in order, at distinct slots, the
+recovered, on two wires with the values of the scheme's run at the witness `7`, the statement
+`13` and the nonce `5` (the commitment `9`, the challenge `0` that the transcript derives, the
+response `5`): what the proof holds is the record's `wire` in order, at distinct slots, the
 recovery computes the commitment, and the transport that is read whole carries the one wire as
-the other (`compact_transport_carries`). The wires are written by hand from that run's values:
-that they are the wires of the two roles' steps is not shown here. Not here: a layout whose
-read gives another value, as a control of the law (no fixture has one).
+the other (`compact_transport_carries`). The wires are written by hand. That they are the
+wires of the two roles' steps in that run is not proved; what ties them to it is evaluated:
+the units that the transport writes for the prover's wire are the proof that the scheme's
+prover gives, which the scheme's verifier accepts, and with another challenge the values meet
+the recovery and the verifier refuses them (`compact_wire_of_the_run`). The theorems hold of
+every wire, also of one that the prover's transport cannot write, where they say nothing; on
+these wires the transports write (`schnorr_wire_written`, `compact_wire_of_the_run`). Not
+here: a layout whose read gives another value, as a control of the law (no fixture has
+one).
 -/
 
 namespace Zkc.Core.Tests.Deployment
@@ -339,19 +346,20 @@ recovered. -/
 @[irreducible] noncomputable def compactLines : Lines deployVocab :=
   (linesOf schnorrCompactDecl).get compact_resolves
 
-/-- The prover's wire of the run with the commitment `9`, the challenge `3` and the response
-`4`: the commitment, the challenge told at the prover's occurrence, the response. -/
+/-- A prover's wire with the values of the scheme's run at the witness `7`, the statement `13`
+and the nonce `5`: the commitment `9`, the challenge `0` told at the prover's occurrence, the
+response `5`. -/
 def compactSent : Transport.Wire deployModel :=
   [.message ⟨[], ⟨12⟩⟩ dPoint (9 : Nat),
-    .told ((⟨[], ⟨13⟩⟩ : Occurrence).under (.line Lines.tellsProver)) dScalar (3 : Nat),
-    .message ⟨[], ⟨16⟩⟩ dScalar (4 : Nat)]
+    .told ((⟨[], ⟨13⟩⟩ : Occurrence).under (.line Lines.tellsProver)) dScalar (0 : Nat),
+    .message ⟨[], ⟨16⟩⟩ dScalar (5 : Nat)]
 
-/-- The verifier's wire of that run: the same, with the challenge told at the verifier's
+/-- The verifier's wire with those values: the same, with the challenge told at the verifier's
 occurrence. -/
 def compactReceived : Transport.Wire deployModel :=
   [.message ⟨[], ⟨12⟩⟩ dPoint (9 : Nat),
-    .told ((⟨[], ⟨13⟩⟩ : Occurrence).under (.line Lines.tellsVerifier)) dScalar (3 : Nat),
-    .message ⟨[], ⟨16⟩⟩ dScalar (4 : Nat)]
+    .told ((⟨[], ⟨13⟩⟩ : Occurrence).under (.line Lines.tellsVerifier)) dScalar (0 : Nat),
+    .message ⟨[], ⟨16⟩⟩ dScalar (5 : Nat)]
 
 theorem compact_over_the_fixtures :
     compactLines.admitted = admittedSuite ∧ compactLines.layout.module = toyLayoutModule :=
@@ -401,19 +409,55 @@ theorem compact_recovers (r : compactLines.Reading deployModel)
     rw [found] at absent
     cases absent
 
-/-- **The transport of the scheme with its commitment recovered carries the prover's wire of a
-run as the verifier's**: the hypotheses of `Lines.compact_carries` are met at this record and
-this run (the layout's law, valid values, the two wires of one run, the order of what the proof
-holds, the distinct slots, and the recovery). -/
+/-- **The transport of the scheme with its commitment recovered carries the one wire as the
+other**: the hypotheses of `Lines.compact_carries` are met at this record and these two wires
+(the layout's law, valid values, the same messages and the same told coin at one slot, the
+order of what the proof holds, the distinct slots, and the recovery). -/
 theorem compact_transport_carries :
     (compactLines.compact deployModel [⟨dPoint, (13 : Nat)⟩]).Carries [] compactSent
       compactReceived :=
   Lines.compact_carries
     (toyLayout_lawful compactLines compact_over_the_fixtures.1 compact_over_the_fixtures.2)
     [⟨dPoint, (13 : Nat)⟩] compactSent compactReceived
-    ⟨(by decide : (9 : Nat) < 23), (by decide : (3 : Nat) < 11), (by decide : (4 : Nat) < 11),
+    ⟨(by decide : (9 : Nat) < 23), (by decide : (0 : Nat) < 11), (by decide : (5 : Nat) < 11),
       trivial⟩
     ⟨rfl, rfl, rfl, rfl, rfl, rfl, trivial⟩
     compact_wire_in_order.1 compact_wire_in_order.2 compact_recovers
+
+/-- **The wires hold the values of the scheme's run.** At the witness `7`, the statement `13`
+and the nonce `5` the scheme's prover gives the proof `[0, 5]` and the scheme's verifier
+accepts it; the units that the transport writes for the prover's wire above are that proof, so
+the transport's fold is defined on it. With the challenge `3` and the response `4`, which meet
+the recovery of the commitment `9` as well, the verifier refuses: the transcript does not
+derive that challenge. -/
+theorem compact_wire_of_the_run :
+    (linesOf schnorrCompactDecl).bind (fun L =>
+        linedProve deployModel 512 schnorrInputs (fixedNonceSource 5) L 7 13) = some [0, 5] ∧
+      (linesOf schnorrCompactDecl).map (fun L =>
+        linedVerify deployModel 512 schnorrInputs (fixedNonceSource 0) L 13 [0, 5]) =
+          some true ∧
+      ((compactLines.compact deployModel [⟨dPoint, (13 : Nat)⟩]).writes []
+        compactSent).toOption.bind (unitsOf deployModel compactLines) = some [0, 5] ∧
+      (linesOf schnorrCompactDecl).map (fun L =>
+        linedVerify deployModel 512 schnorrInputs (fixedNonceSource 0) L 13 [3, 4]) =
+          some false := by
+  decide +kernel
+
+/-- A prover's wire with the values of the Schnorr scheme's run at the same witness, statement
+and nonce: the commitment `9`, the challenge `7`, the response `10`. -/
+def schnorrSent : Transport.Wire deployModel :=
+  [.message ⟨[], ⟨12⟩⟩ dPoint (9 : Nat),
+    .told ((⟨[], ⟨13⟩⟩ : Occurrence).under (.line Lines.tellsProver)) dScalar (7 : Nat),
+    .message ⟨[], ⟨16⟩⟩ dScalar (10 : Nat)]
+
+/-- **The transport read as it comes writes that wire**: its fold is defined on it and gives
+the proof that the scheme's prover gives, so `schnorr_transport_carries` says something of
+it. -/
+theorem schnorr_wire_written :
+    ((schnorrLines.streaming deployModel).writes [] schnorrSent).toOption.bind
+        (unitsOf deployModel schnorrLines) = some [9, 10] ∧
+      (linesOf schnorrDecl).bind (fun L =>
+        linedProve deployModel 512 schnorrInputs (fixedNonceSource 5) L 7 13) = some [9, 10] := by
+  decide +kernel
 
 end Zkc.Core.Tests.Deployment

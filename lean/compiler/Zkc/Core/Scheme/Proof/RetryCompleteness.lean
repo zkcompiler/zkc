@@ -1,6 +1,8 @@
 module
 
 public import Zkc.Core.Scheme.Proof.Completeness
+public import Zkc.Core.Scheme.FunctionStops
+public import Zkc.Core.World.Retry
 
 @[expose] public section
 
@@ -509,140 +511,6 @@ end ShapePredicates
 section StructuralInvariants
 
 variable {V : Vocabulary} (M : Model V)
-
-/-! ### 3a. Local operations and `fnsNoAbort` never halt with `.abort` -/
-
-private theorem ownedOp_noAbort {ins res : List V.Ty} (o : OwnedOp V ins res)
-    (args : HList M.Val ins) :
-    (ownedOp M o args).Every (fun _ _ => True) (fun _ => True) (fun why => why.isAbort = false) := by
-  cases o with
-  | natAdd | natMul | natPow | natEqual | natLess | boolAnd | boolOr | boolEqual | seqConcat =>
-      obtain ⟨_, _, rfl⟩ := HList.two args; trivial
-  | boolNot | seqLength | seqFill | seqUnsized | finToNat | finWiden
-  | getTuple | getRecord | takeTuple | takeRecord | variant =>
-      obtain ⟨_, rfl⟩ := HList.one args; trivial
-  | makeSeq | makeTuple | makeRecord => trivial
-  | natSub | natDiv | natRem =>
-      obtain ⟨_, _, rfl⟩ := HList.two args; simp only [ownedOp]; split <;> trivial
-  | seqAt =>
-      obtain ⟨_, _, rfl⟩ := HList.two args; simp only [ownedOp]; split <;> trivial
-  | seqSlice =>
-      obtain ⟨_, _, _, rfl⟩ := HList.three args; simp only [ownedOp]; split <;> trivial
-  | seqSized | natBelow | takeSeq =>
-      obtain ⟨_, rfl⟩ := HList.one args; simp only [ownedOp]; split <;> trivial
-
-private theorem local_every_bind {A B : Type} {p : Local A} {f : A → Local B}
-    {R : Stop → Prop}
-    (hp : p.Every (fun _ _ => True) (fun _ => True) R)
-    (hf : ∀ a, (f a).Every (fun _ _ => True) (fun _ => True) R) :
-    (p.bind f).Every (fun _ _ => True) (fun _ => True) R := by
-  cases p with
-  | done a => exact hf a
-  | halt why => exact hp
-  | call op _ => nomatch op
-
-private theorem local_every_iterate {σ : Type} {step : Nat → σ → Local σ} {R : Stop → Prop}
-    (hstep : ∀ i s, (step i s).Every (fun _ _ => True) (fun _ => True) R) :
-    ∀ (n i : Nat) (s : σ),
-      (Process.iterate n step i s).Every (fun _ _ => True) (fun _ => True) R
-  | 0, _, _ => trivial
-  | n + 1, i, s =>
-      local_every_bind (hstep i s) (fun s' => local_every_iterate hstep n (i + 1) s')
-
-mutual
-  private theorem term_local_noAbort {fns : List (FnHeader V)} (table : FnTable M fns)
-      (hTable : ∀ hdr (c : Member fns hdr) args,
-        (table hdr c args).Every (fun _ _ => True) (fun _ => True) (fun why => why.isAbort = false)) :
-      ∀ {Γ outs} (t : Term (localDialect V fns) Γ outs) (path : List Frame) (env : Env M.Val Γ),
-        Term.localNoAbort t = true →
-        (t.denote (localSem M fns table) path env).Every (fun _ _ => True) (fun _ => True)
-          (fun why => why.isAbort = false)
-    | _, _, .ret _, _, _, _ => trivial
-    | _, _, .op key o operands results rest, path, env, hNo => by
-        rw [Term.denote_op]
-        refine local_every_bind ?_ (fun ys => term_local_noAbort table hTable rest path _ hNo)
-        cases o with
-        | row key sig known =>
-            dsimp only [localSem, localOp]
-            cases M.apply key sig known (env.all operands) <;> trivial
-        | owned o' => exact ownedOp_noAbort M o' (env.all operands)
-        | literal _ _ _ => trivial
-        | call callee => exact hTable _ callee (env.all operands)
-    | _, _, .guard key w c ok why rest, path, env, hNo => by
-        simp only [Term.localNoAbort, Bool.and_eq_true, decide_eq_true_eq] at hNo
-        rw [Term.denote_guard]
-        cases (localSem M fns table).holds ok (env.get c)
-        · show (Stop.declared why ⟨path, key⟩).isAbort = false
-          cases why <;> first | rfl | exact absurd rfl hNo.1
-        · exact term_local_noAbort table hTable rest path env hNo.2
-    | _, _, .choose _ _ c ok _ onTrue onFalse _ rest, path, env, hNo => by
-        simp only [Term.localNoAbort, Bool.and_eq_true] at hNo
-        rw [Term.denote_choose]
-        refine local_every_bind ?_ (fun ys => term_local_noAbort table hTable rest path _ hNo.2)
-        cases (localSem M fns table).holds ok (env.get c)
-        · exact term_local_noAbort table hTable onFalse path env hNo.1.2
-        · exact term_local_noAbort table hTable onTrue path env hNo.1.1
-    | _, _, .cases _ _ x ok _ arms _ rest, path, env, hNo => by
-        simp only [Term.localNoAbort, Bool.and_eq_true] at hNo
-        rw [Term.denote_cases]
-        exact local_every_bind
-          (arms_local_noAbort table hTable arms path env ((localSem M fns table).pick ok (env.get x)) hNo.1)
-          (fun ys => term_local_noAbort table hTable rest path _ hNo.2)
-    | _, _, .loop key w times _ initial inputs body _ rest, path, env, hNo => by
-        simp only [Term.localNoAbort, Bool.and_eq_true] at hNo
-        rw [Term.denote_loop]
-        refine local_every_bind ?_ (fun _ => term_local_noAbort table hTable rest path _ hNo.2)
-        exact local_every_iterate (fun i st => by
-          dsimp only [Semantics.loopStep]
-          exact local_every_bind (term_local_noAbort table hTable body (path ++ [.iteration key i]) _ hNo.1)
-            (fun _ => trivial)) _ 0 _
-    | _, _, .block key number body _ rest, path, env, hNo => by
-        simp only [Term.localNoAbort, Bool.and_eq_true] at hNo
-        rw [Term.denote_block]
-        exact local_every_bind
-          (term_local_noAbort table hTable body (path ++ [.iteration key number]) env hNo.1)
-          (fun ys => term_local_noAbort table hTable rest path _ hNo.2)
-    | _, _, .attempt _ _ _ _ body _ rest, path, env, hNo => by
-        simp only [Term.localNoAbort, Bool.and_eq_true] at hNo
-        rw [Term.denote_attempt]
-        dsimp only [localSem, Process.bind]
-        exact local_every_bind
-          (term_local_noAbort table hTable body path _ hNo.1)
-          (fun ys => term_local_noAbort table hTable rest path _ hNo.2)
-
-  private theorem arms_local_noAbort {fns : List (FnHeader V)} (table : FnTable M fns)
-      (hTable : ∀ hdr (c : Member fns hdr) args,
-        (table hdr c args).Every (fun _ _ => True) (fun _ => True) (fun why => why.isAbort = false)) :
-      ∀ {Γ mid payloads} (arms : Arms (localDialect V fns) Γ mid payloads)
-        (path : List Frame) (env : Env M.Val Γ) (p : Pick M.Val payloads),
-        Arms.localNoAbort arms = true →
-        (arms.denote (localSem M fns table) path env p).Every (fun _ _ => True) (fun _ => True)
-          (fun why => why.isAbort = false)
-    | _, _, _, .nil, _, _, p, _ => nomatch p
-    | _, _, _, .cons _ arm _, path, env, .here _, hNo => by
-        simp only [Arms.localNoAbort, Bool.and_eq_true] at hNo
-        exact term_local_noAbort table hTable arm path _ hNo.1
-    | _, _, _, .cons _ _ rest, path, env, .there p, hNo => by
-        simp only [Arms.localNoAbort, Bool.and_eq_true] at hNo
-        exact arms_local_noAbort table hTable rest path env p hNo.2
-end
-
-private theorem defs_fnTable_noAbort :
-    ∀ {hs : Headers V} (defs : Defs V hs),
-      Defs.fnsNoAbort defs = true →
-      ∀ hdr (c : Member hs.fns hdr) args,
-        (Defs.fnTable M defs hdr c args).Every (fun _ _ => True) (fun _ => True)
-          (fun why => why.isAbort = false)
-  | _, .nil, _, _, c, _ => nomatch c
-  | _, .fn _ inputs body _ rest _, hNo, _, c, args => by
-      simp only [Defs.fnsNoAbort, Bool.and_eq_true] at hNo
-      cases c with
-      | head =>
-          exact term_local_noAbort M (Defs.fnTable M rest) (defs_fnTable_noAbort rest hNo.2)
-            body [] (Env.empty.extend inputs args) hNo.1
-      | tail c' => exact defs_fnTable_noAbort rest hNo.2 _ c' args
-  | _, .protocol _ _ _ _ rest, hNo, hdr, c, args =>
-      defs_fnTable_noAbort rest hNo hdr c args
 
 /-! ### 3b. Role lookup and non-prover site containment helpers -/
 
@@ -2289,7 +2157,7 @@ private theorem defs_rTable_retryWF (target : Site) (insideCoins : List Site) :
       | head =>
           rw [ok.shaped]
           exact project_retryWF M j target insideCoins
-            (Defs.fnTable M rest) (defs_fnTable_noAbort M rest hNo)
+            (Defs.fnTable M rest) (Defs.fnTable_noAbort M rest hNo)
             (Defs.rTable M rest) (defs_rTable_retryWF target insideCoins rest hNo)
             body path (Env.empty.extend inputs args) ph ok.within
       | tail c' => exact defs_rTable_retryWF target insideCoins rest hNo _ c' j path args ph
@@ -2317,6 +2185,80 @@ theorem roleMeaning_retryWellFormed (p : Typed V) {hdr : ProtocolHeader V}
     ((defs_rTable_retryWF M target (hdr.shape.attemptPrivateCoins prover target [] false)
       p.defs hFns hdr callee prover [] args .before).2
       hOnce hOwned (fun h => absurd rfl h) hAb (fun _ hs => hs) hOut)
+
+/-! ### The invariant in the vocabulary of the retry as a function -/
+
+/-- After the body: no beginning of the attempt, and no abort (`Program.NoBegin`). -/
+theorem retryWellFormed_noBegin {target : Site} {insideCoins : List Site} {B : Type}
+    {p : Program M B} (h : Program.RetryWellFormed M target insideCoins .after p) :
+    Program.NoBegin M target (fun why => why.isAbort = false) p :=
+  Process.Each.mono (fun _ _ allowed => allowed)
+    (fun _ here _ same => by subst same; exact here.1)
+    (fun _ _ => trivial) (fun _ stop => stop) (retryWellFormed_after_safe M h)
+
+/-- Inside the body (`Program.EndsOnce`). -/
+theorem retryWellFormed_endsOnce {target : Site} {insideCoins : List Site} {B : Type} :
+    ∀ {p : Program M B},
+      Program.RetryWellFormed M target insideCoins .inside p →
+      Program.EndsOnce M target (fun why => why.isAbort = false) p
+  | .done _, _ => trivial
+  | .halt _, _ => trivial
+  | .call (.begin _) _, ⟨_, hk⟩ => fun n => retryWellFormed_endsOnce (hk n)
+  | .call (.settle at_) _, h => by
+      by_cases here : at_.site = target
+      · simp only [Program.RetryWellFormed, here, ite_true] at h
+        simp only [Program.EndsOnce, here, ite_true]
+        exact retryWellFormed_noBegin M (h ())
+      · simp only [Program.RetryWellFormed, here, ite_false] at h
+        simp only [Program.EndsOnce, here, ite_false]
+        exact retryWellFormed_endsOnce (h ())
+  | .call (.own (.coin _) [] _ _ _ _) _, ⟨_, hk⟩ => fun v => retryWellFormed_endsOnce (hk v)
+  | .call (.own (.coin _) (_ :: _) _ _ _ _) _, hk => fun v => retryWellFormed_endsOnce (hk v)
+  | .call (.own (.request _) _ _ _ _ _) _, ⟨_, hk⟩ => fun v => retryWellFormed_endsOnce (hk v)
+  | .call (.give ..) _, hk => fun u => retryWellFormed_endsOnce (hk u)
+  | .call (.get ..) _, hk => fun v => retryWellFormed_endsOnce (hk v)
+  | .call (.hear ..) _, hk => fun v => retryWellFormed_endsOnce (hk v)
+
+/-- Before the body: the attempt begins once and every abort is the body's
+(`Program.AbortsInside`). -/
+theorem retryWellFormed_abortsInside {target : Site} {insideCoins : List Site} {B : Type} :
+    ∀ {p : Program M B},
+      Program.RetryWellFormed M target insideCoins .before p →
+      Program.AbortsInside M target p
+  | .done _, _ => trivial
+  | .halt _, h => h
+  | .call (.begin at_) _, h => by
+      by_cases here : at_.site = target
+      · simp only [Program.RetryWellFormed, here, ite_true] at h
+        simp only [Program.AbortsInside, Program.BeginsOnce, here, ite_true]
+        exact fun n => retryWellFormed_endsOnce M (h n)
+      · simp only [Program.RetryWellFormed, here, ite_false] at h
+        simp only [Program.AbortsInside, Program.BeginsOnce, here, ite_false]
+        exact fun n => retryWellFormed_abortsInside (h n)
+  | .call (.settle _) _, ⟨_, hk⟩ => fun u => retryWellFormed_abortsInside (hk u)
+  | .call (.own (.coin _) [] _ _ _ _) _, ⟨_, hk⟩ => fun v => retryWellFormed_abortsInside (hk v)
+  | .call (.own (.coin _) (_ :: _) _ _ _ _) _, hk => fun v => retryWellFormed_abortsInside (hk v)
+  | .call (.own (.request _) _ _ _ _ _) _, ⟨_, hk⟩ =>
+      fun v => retryWellFormed_abortsInside (hk v)
+  | .call (.give ..) _, hk => fun u => retryWellFormed_abortsInside (hk u)
+  | .call (.get ..) _, hk => fun v => retryWellFormed_abortsInside (hk v)
+  | .call (.hear ..) _, hk => fun v => retryWellFormed_abortsInside (hk v)
+
+/-- **The prover of a typed program whose retried attempt meets four conditions on the entry's
+shape begins that attempt once, with every abort inside its body** (`Program.AbortsInside`):
+what the retry as a function asks of the process that it retries
+(`Program.retry_returns_at`), from the invariant of this file. -/
+theorem roleMeaning_abortsInside (p : Typed V) {hdr : ProtocolHeader V}
+    (callee : Member p.headers.protocols hdr) (prover : Role) (args : HList (RV M prover) hdr.ins)
+    (target : Site)
+    (hFns : Defs.fnsNoAbort p.defs = true)
+    (hOnce : hdr.shape.retryAtMostOnce target [] = true)
+    (hOwned : hdr.shape.retryOwnedBy prover target [] = true)
+    (hAb : hdr.shape.abortsOutsideTarget target [] false = [])
+    (hExcl : hdr.shape.attemptCoinsExclusive prover target = true) :
+    Program.AbortsInside M target (roleMeaning M p callee prover [] args) :=
+  retryWellFormed_abortsInside M
+    (roleMeaning_retryWellFormed M p callee prover args target hFns hOnce hOwned hAb hExcl)
 
 /-- Consequence of `Shape.attemptCoinsExclusive`: every non-prover private coin, every heard coin,
 and every service request occurring in `s.events [] id` has its site outside `attemptPrivateCoins`. -/
