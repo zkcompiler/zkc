@@ -4,28 +4,23 @@ import Zkc.Tests.Core.Deployment.LineHelpers
 The resolution of a declaration into data (`Declaration.resolve`), which is what gives a scheme
 its lines.
 
-For each place where the resolution refuses that a declaration over the tests' vocabularies
-reaches, a declaration refused there, with the place's rule. A row holds the rule, not the
-place: the kernel does not tell which place refused. Which place refuses each declaration was
-seen with the places numbered in the refusal's key, and the docstrings say what was seen. The
-places that no declaration reaches are named at the end, each with why.
+A refusal of the resolution names its check and, for a check of one event, the event's site,
+and a row holds both: the declaration is refused for that check at that site. A row also
+holds what the deployment's layers (`deploy`) answer to the same declaration: a refusal with
+the rule under which the check is reported, or, where the row says so, no refusal. The rows
+are data (`RefusalRow`), so that every check has a row or is named among those that have none
+is a theorem about the rows themselves (`every_check_has_a_row_or_a_reason`).
 
-Where the deployment's layers (`deploy`) refuse the same declaration the row says so
-(`bothRefuse`): the two were written to agree, and the layers are not in front of the
-resolution. What the resolution refuses and the layers accept has rows of its own, each beside
-a declaration that resolves and differs in the one respect: a role that is not online, a guard
-of the reason `abort` that another role than the prover holds, an input of a derived scheme
-that the verifier alone holds, and a suite that binds a coin's law to a definition of another
-signature.
+Three checks have no row. That a coin's law has a signature, and that its output is the coin's
+type, are given by the typing of the coin (`GivenKind.Typed`), which a shape does not carry: no
+admitted program is expected to fail them, which is argued and not proved. That the law has no
+operand is failed by a law with one, and no vocabulary of the tests has one. One check has a
+row of another kind: that the tables cover the events is failed by no declaration of the tests,
+and its row is a record altered by hand (`handRows`).
 
-A row with the rule `callee` for a member that a module lacks does not tell which of two things
-refused: the lookup, or the proposition that the tables cover the shape's events, which
-refuses with the same rule where a lookup is skipped (seen once, with the lookup of the
-layout's members made to skip a miss); the proposition has controls of its own
-(`resolution_tables`).
-Beside them: the tables of a record cover the entry's events, and do not with an entry removed;
-and an occurrence that a line added is at a slot of no table, so it is not absorbed and not
-read as the program's value at that site.
+Beside the rows: the tables of a record cover the entry's events, and do not with an entry
+removed; and an occurrence that a line added is at a slot of no table, so it is not absorbed
+and not read as the program's value at that site.
 -/
 
 namespace Zkc.Core.Tests.Deployment
@@ -195,21 +190,84 @@ def refusalProgram : NamedProgram deployVocab where
 def admittedRefusals : Admitted deployVocab :=
   (admit refusalProgram noAssociation).toOption.get (by decide +kernel)
 
-/-- The rule of a refusal. -/
+/-- A record type that is linear. -/
+def dLinear : Ty DeployType := .record ⟨77⟩ true .nil
+
+/-- A function with a guard of the reason `abort`. -/
+def abortingFn : Definition deployVocab :=
+  .fn ⟨390⟩ [.bool] [] true Summary.empty (.mk [0] [.guard ⟨1⟩ () 0 .abort] [])
+
+/-- The exchange with a linear input of the prover, which it returns. -/
+def linearWitnessProto : Definition deployVocab :=
+  .protocol ⟨391⟩ 2 [⟨dScalar, [0]⟩, ⟨dPoint, [0, 1]⟩, ⟨dLinear, [0]⟩] [⟨dLinear, [0]⟩]
+    (.mk [0, 1, 2] (schnorrRound 4010 60) [2])
+
+/-- The exchange with a linear input that both hold, which is returned. -/
+def linearStatementProto : Definition deployVocab :=
+  .protocol ⟨392⟩ 2 [⟨dScalar, [0]⟩, ⟨dPoint, [0, 1]⟩, ⟨dLinear, [0, 1]⟩] [⟨dLinear, [0, 1]⟩]
+    (.mk [0, 1, 2] (schnorrRound 4110 60) [2])
+
+/-- A function to a sequence of linear records: a layout's write whose unit is linear. -/
+def linearUnitFn : Definition deployVocab :=
+  .fn ⟨393⟩ [.seq dLinear none] [.seq dLinear none] false Summary.empty (.mk [0] [] [0])
+
+/-- The fixtures' functions with the exchange and with what has a linear type. -/
+def admittedLinear : Admitted deployVocab :=
+  (admit ⟨suiteAndLayoutDefs ++ [linearUnitFn, schnorrProto, linearWitnessProto,
+    linearStatementProto]⟩ noAssociation).toOption.get (by decide +kernel)
+
+/-- The fixtures' functions with the exchange and a function that aborts. -/
+def admittedAborting : Admitted deployVocab :=
+  (admit ⟨suiteAndLayoutDefs ++ [abortingFn, schnorrProto]⟩ noAssociation).toOption.get
+    (by decide +kernel)
+
+/-- The rule of a refusal of the deployment's layers. -/
 def ruleOf {V : Vocabulary} {α : Type} : Except (List (ProgramRefusal V)) α → Option Rule
   | .error (refusal :: _) => some refusal.rule
   | _ => none
 
-/-- `deploy` and the resolution both refuse the declaration, with the rule. -/
-def bothRefuse (a : Admitted deployVocab) (declaration : Declaration) (rule : Rule) : Bool :=
-  ruleOf (deploy deployEncoder a declaration) == some rule &&
-    ruleOf (declaration.resolve deployEncoder a) == some rule
+/-- The check of a refusal of the resolution, with its site. -/
+def refusalOf {α : Type} :
+    Except Resolution.Refusal α → Option (Resolution.Check × Option Site)
+  | .error refusal => some (refusal.check, refusal.site)
+  | .ok _ => none
 
-/-- `deploy` accepts the declaration and the resolution refuses it, with the rule. -/
-def onlyResolutionRefuses (a : Admitted deployVocab) (declaration : Declaration) (rule : Rule) :
-    Bool :=
-  (deploy deployEncoder a declaration).toOption.isSome &&
-    ruleOf (declaration.resolve deployEncoder a) == some rule
+/-- **A row of the resolution's refusals**: the check that a declaration is refused for, with
+the site of the event where the check is of one event; what the resolution answered; and what
+the deployment's layers answered to the same declaration, with whether they refuse it. -/
+structure RefusalRow where
+  check : Resolution.Check
+  site : Option Site
+  answered : Option (Resolution.Check × Option Site)
+  layersRefuse : Bool
+  layers : Option Rule
+
+/-- The row holds: the resolution refuses for the check at the site, and the layers refuse
+with the rule under which the check is reported, or accept where the row says that they do. -/
+def RefusalRow.holds (row : RefusalRow) : Bool :=
+  decide (row.answered = some (row.check, row.site)) &&
+    decide (row.layers = if row.layersRefuse then some row.check.rule else none)
+
+/-- The row of a declaration over the fixtures' vocabulary. -/
+def refused (a : Admitted deployVocab) (declaration : Declaration) (check : Resolution.Check)
+    (site : Option Site := none) (layersRefuse : Bool := true) : RefusalRow :=
+  ⟨check, site, refusalOf (declaration.resolve deployEncoder a), layersRefuse,
+    ruleOf (deploy deployEncoder a declaration)⟩
+
+/-- The row of a declaration over the vocabulary with two laws. -/
+def refusedTwoLaw (declaration : Declaration) (check : Resolution.Check)
+    (site : Option Site := none) (layersRefuse : Bool := true) : RefusalRow :=
+  ⟨check, site, refusalOf (declaration.resolve twoLawEncoder admittedTwoLaw), layersRefuse,
+    ruleOf (deploy twoLawEncoder admittedTwoLaw declaration)⟩
+
+/-- The row of a record made by hand, given the check that gives a record its propositions.
+The layers are not asked. -/
+def refusedByHand (data : Option (Lines.Data deployVocab)) (check : Resolution.Check) :
+    RefusalRow :=
+  ⟨check, none, data.bind fun D => refusalOf D.checked, false, none⟩
+
+/-- A site of the entry itself, under no application. -/
+def top (key : Nat) : Option Site := some ⟨[], ⟨key⟩⟩
 
 /-- The resolution gives the declaration its lines. -/
 def resolves (a : Admitted deployVocab) (declaration : Declaration) : Bool :=
@@ -240,6 +298,10 @@ def noEqualLayout : ModuleRef where
   members := [(LayoutSlot.write, ⟨102⟩), (LayoutSlot.write, ⟨103⟩), (LayoutSlot.read, ⟨105⟩),
     (LayoutSlot.read, ⟨106⟩)]
 
+/-- A layout whose write gives a sequence of linear records. -/
+def linearUnitLayout : ModuleRef where
+  members := [(LayoutSlot.write, ⟨393⟩)]
+
 /-- The second vocabulary's suite with a member for a coin bound to no law, beside the members
 of its two laws. -/
 def twoLawSuiteBoundAndFree : ModuleRef where
@@ -254,221 +316,265 @@ def twoLawSuiteMisbound : ModuleRef where
     (SuiteSlot.derive, twoLawEncoder.lawKey .uniform, ⟨102⟩),
     (SuiteSlot.derive, twoLawEncoder.lawKey .nonzero, ⟨105⟩)]
 
-/-- **The checks of a declaration's fields, of the roles, of the scope and of the session**: the
-entry, the fields that no line takes, the fields of an interactive scheme and its scope, an
-authored scheme with samples, with one online role, out of scope, without a layout; a derived
-scheme with one online role, without a layout, out of scope; a session tag that is empty or
-holds a number that is no byte. Each was seen refused at the place of its check. -/
-theorem resolution_refuses_declarations :
-    bothRefuse admittedSuite { schnorrDecl with entry := ⟨999⟩ } .callee = true ∧
-    bothRefuse admittedSuite { schnorrDecl with context := [⟨99⟩] } .protocol = true ∧
-    bothRefuse admittedSuite { interactiveDecl with layout := some ⟨toyLayoutModule, [], []⟩ }
-      .protocol = true ∧
-    bothRefuse admittedSuite { interactiveDecl with retry := some (2, ⟨[], ⟨409⟩⟩) }
-      .attempt = true ∧
-    bothRefuse admittedSuite { authoredDecl with samples := some ⟨109⟩ } .protocol = true ∧
-    bothRefuse admittedSuite { authoredDecl with kinds := [.online, .offline] } .protocol = true ∧
-    bothRefuse admittedSuite { authoredDecl with retry := some (0, ⟨[], ⟨409⟩⟩) } .attempt = true ∧
-    bothRefuse admittedSuite { authoredDecl with layout := none } .callee = true ∧
-    bothRefuse admittedSuite { schnorrDecl with kinds := [.online, .offline] } .protocol = true ∧
-    bothRefuse admittedSuite { schnorrDecl with layout := none } .callee = true ∧
-    bothRefuse admittedSuite { retrySchnorrDecl with retry := some (0, ⟨[], ⟨409⟩⟩) }
-      .attempt = true ∧
-    bothRefuse admittedSuite { schnorrDecl with construction := .derived toySuite (some []) }
-      .literal = true ∧
-    bothRefuse admittedSuite { schnorrDecl with construction := .derived toySuite (some [300]) }
-      .literal = true := by
+/-- **The declaration's fields, the roles, the scope and the session**: an entry that is no
+protocol; a context; an interactive scheme with a layout, and with a retry; an authored scheme
+with a sampler, with one online role, with a retry of bound zero, without a layout; a derived
+scheme with one online role, without a layout, with a retry of bound zero; a session's tag
+that is empty, and one with a number that is no byte. -/
+def declarationRows : List RefusalRow := [
+  refused admittedSuite { schnorrDecl with entry := ⟨999⟩ } .entry,
+  refused admittedSuite { schnorrDecl with context := [⟨99⟩] } .fields,
+  refused admittedSuite { interactiveDecl with layout := some ⟨toyLayoutModule, [], []⟩ }
+    .interactiveFields,
+  refused admittedSuite { interactiveDecl with retry := some (2, ⟨[], ⟨409⟩⟩) } .interactiveScope,
+  refused admittedSuite { authoredDecl with samples := some ⟨109⟩ } .authoredSampler,
+  refused admittedSuite { authoredDecl with kinds := [.online, .offline] } .roles,
+  refused admittedSuite { authoredDecl with retry := some (0, ⟨[], ⟨409⟩⟩) } .scope,
+  refused admittedSuite { authoredDecl with layout := none } .layout,
+  refused admittedSuite { schnorrDecl with kinds := [.online, .offline] } .roles,
+  refused admittedSuite { schnorrDecl with layout := none } .layout,
+  refused admittedSuite { retrySchnorrDecl with retry := some (0, ⟨[], ⟨409⟩⟩) } .scope,
+  refused admittedSuite { schnorrDecl with construction := .derived toySuite (some []) }
+    .sessionTag,
+  refused admittedSuite { schnorrDecl with construction := .derived toySuite (some [300]) }
+    .sessionBytes]
+
+theorem resolution_refuses_declarations : declarationRows.all (·.holds) = true := by
   decide +kernel
 
 /-- **The roles are not chosen**: a message of the verifier to the prover, and a coin of the
 prover that the verifier hears, leave no role that alone gives or alone is heard, for a derived
-scheme and for an authored one. These are refused where the roles are chosen, before the
-entry's events are read. -/
-theorem resolution_refuses_unchosen_roles :
-    bothRefuse admittedRefusals { schnorrDecl with entry := ⟨309⟩ } .protocol = true ∧
-    bothRefuse admittedRefusals { schnorrDecl with entry := ⟨307⟩ } .protocol = true ∧
-    bothRefuse admittedRefusals { authoredDecl with entry := ⟨309⟩ } .protocol = true := by
+scheme and for an authored one. -/
+def roleRows : List RefusalRow := [
+  refused admittedRefusals { schnorrDecl with entry := ⟨309⟩ } .roles,
+  refused admittedRefusals { schnorrDecl with entry := ⟨307⟩ } .roles,
+  refused admittedRefusals { authoredDecl with entry := ⟨309⟩ } .roles]
+
+theorem resolution_refuses_unchosen_roles : roleRows.all (·.holds) = true := by
   decide +kernel
 
-/-- **The suite's members**: no start, no absorption, no encoder for an input of the statement
-(a point), no encoder for a message that is absorbed (the looped scheme's response, a scalar),
-no member for the coin's law; and the definition that derives the samples: of another
-signature, no function, not there. Each was seen refused at the place of its lookup. -/
-theorem resolution_refuses_suites :
-    bothRefuse admittedSuite { schnorrDecl with construction := .derived toyIdealOnlySuite none }
-      .callee = true ∧
-    bothRefuse admittedSuite { schnorrDecl with construction := .derived noAbsorbSuite none }
-      .callee = true ∧
-    bothRefuse admittedSuite { schnorrDecl with construction := .derived noPointSuite none }
-      .callee = true ∧
-    bothRefuse admittedSuite { loopSchnorrDecl with construction := .derived noScalarSuite none }
-      .callee = true ∧
-    bothRefuse admittedSuite { schnorrDecl with construction := .derived noDeriveSuite none }
-      .callee = true ∧
-    bothRefuse admittedSuite { schnorrDecl with samples := some ⟨102⟩ } .callee = true ∧
-    bothRefuse admittedSuite { schnorrDecl with samples := some ⟨200⟩ } .callee = true ∧
-    bothRefuse admittedSuite { schnorrDecl with samples := some ⟨9999⟩ } .callee = true := by
+/-- **The suite's members and the sampler**: no start; no absorption; no encoder for the
+statement's point; no encoder for a message that is absorbed (the looped scheme's response, a
+scalar, at its site); no member for the law of the challenge, at the challenge's site; a
+sampler of another signature than the nonce's, at the nonce's site; a sampler that is a
+protocol, and one that is no definition; a sampler where the prover holds a linear input. In
+the vocabulary with two laws: a suite without the member of one law, at that law's coin. -/
+def suiteRows : List RefusalRow := [
+  refused admittedSuite { schnorrDecl with construction := .derived toyIdealOnlySuite none }
+    .suiteStart,
+  refused admittedSuite { schnorrDecl with construction := .derived noAbsorbSuite none }
+    .suiteAbsorb,
+  refused admittedSuite { schnorrDecl with construction := .derived noPointSuite none }
+    .statementEncoder,
+  refused admittedSuite { loopSchnorrDecl with construction := .derived noScalarSuite none }
+    .messageEncoder (top 816),
+  refused admittedSuite { schnorrDecl with construction := .derived noDeriveSuite none }
+    .lawMember (top 13),
+  refused admittedSuite { schnorrDecl with samples := some ⟨102⟩ } .samplerSignature (top 10),
+  refused admittedSuite { schnorrDecl with samples := some ⟨200⟩ } .sampler,
+  refused admittedSuite { schnorrDecl with samples := some ⟨9999⟩ } .sampler,
+  refused admittedLinear { schnorrDecl with entry := ⟨391⟩, samples := some ⟨109⟩ }
+    .samplerInputs,
+  refusedTwoLaw { twoLawDecl with construction := .derived twoLawSuiteIncomplete none }
+    .lawMember (top 12)]
+
+theorem resolution_refuses_suites : suiteRows.all (·.holds) = true := by
   decide +kernel
 
-/-- **The layout's sites and members**: a carried site that is no coin's; no read for a message
-(read as it comes, and read whole); no equality for a carried coin (both ways); no read for a
-carried coin, where no message lacks one (the exchange without its response, which resolves
-under the fixtures' layout); a definition that recovers of another signature. The first was
-seen refused at the check of the sites, the next two at the lookup for a message, the three
-after at the lookup for a carried coin, the last at the lookup of the recovery. -/
-theorem resolution_refuses_layouts :
-    bothRefuse admittedSuite
-      { schnorrDecl with layout := some ⟨toyLayoutModule, [⟨[], ⟨999⟩⟩], []⟩ } .protocol = true ∧
-    bothRefuse admittedSuite
-      { schnorrDecl with layout := some ⟨noScalarReadLayout, [], []⟩ } .callee = true ∧
-    bothRefuse admittedSuite
-      { schnorrDecl with
-        layout := some ⟨noScalarReadLayout, [⟨[], ⟨13⟩⟩], [(⟨[], ⟨12⟩⟩, ⟨108⟩)]⟩ } .callee = true ∧
-    bothRefuse admittedSuite
-      { schnorrDecl with layout := some ⟨noEqualLayout, [⟨[], ⟨13⟩⟩], []⟩ } .callee = true ∧
-    bothRefuse admittedSuite
-      { schnorrDecl with
-        layout := some ⟨noEqualLayout, [⟨[], ⟨13⟩⟩], [(⟨[], ⟨12⟩⟩, ⟨108⟩)]⟩ } .callee = true ∧
-    bothRefuse admittedRefusals
-      { schnorrDecl with entry := ⟨320⟩, layout := some ⟨noScalarReadLayout, [⟨[], ⟨2904⟩⟩], []⟩ }
-      .callee = true ∧
+/-- **The layout**: a unit that is linear; no read for a scalar, refused at the first value of
+that type that the proof holds: the response where the layout is read as it comes, and the
+carried challenge, which is before it, where the commitment is recovered; no equality for a
+carried coin, read either way; no read for a carried coin where no message lacks one (the
+exchange without its response); a statement with a linear type under a recovery; a definition
+that recovers of another signature. -/
+def layoutRows : List RefusalRow := [
+  refused admittedLinear { schnorrDecl with layout := some ⟨linearUnitLayout, [], []⟩ }
+    .layoutUnit,
+  refused admittedSuite { schnorrDecl with layout := some ⟨noScalarReadLayout, [], []⟩ }
+    .written (top 16),
+  refused admittedSuite
+    { schnorrDecl with
+      layout := some ⟨noScalarReadLayout, [⟨[], ⟨13⟩⟩], [(⟨[], ⟨12⟩⟩, ⟨108⟩)]⟩ }
+    .written (top 13),
+  refused admittedSuite { schnorrDecl with layout := some ⟨noEqualLayout, [⟨[], ⟨13⟩⟩], []⟩ }
+    .compared (top 13),
+  refused admittedSuite
+    { schnorrDecl with layout := some ⟨noEqualLayout, [⟨[], ⟨13⟩⟩], [(⟨[], ⟨12⟩⟩, ⟨108⟩)]⟩ }
+    .compared (top 13),
+  refused admittedRefusals
+    { schnorrDecl with entry := ⟨320⟩, layout := some ⟨noScalarReadLayout, [⟨[], ⟨2904⟩⟩], []⟩ }
+    .written (top 2904),
+  refused admittedLinear
+    { schnorrDecl with
+      entry := ⟨392⟩,
+      layout := some ⟨toyLayoutModule, [⟨[], ⟨4113⟩⟩], [(⟨[], ⟨4112⟩⟩, ⟨108⟩)]⟩ }
+    .recoveryInputs,
+  refused admittedSuite
+    { schnorrDecl with layout := some ⟨toyLayoutModule, [⟨[], ⟨13⟩⟩], [(⟨[], ⟨12⟩⟩, ⟨102⟩)]⟩ }
+    .recovery (top 12)]
+
+theorem resolution_refuses_layouts : layoutRows.all (·.holds) = true := by
+  decide +kernel
+
+/-- **Who takes part in an event**, each at the event's site. For a derived scheme: a message
+of the prover to nobody, a coin of the prover that a third role hears, a request of the
+verifier that the prover hears. For an authored scheme: a message of the prover to a third
+role alone, and to nobody; a coin that a role hears (the challenge of the derived exchange);
+and a request that a role hears and does not own. -/
+def eventRows : List RefusalRow := [
+  refused admittedRefusals { schnorrDecl with entry := ⟨306⟩ } .message (top 1501),
+  refused admittedRefusals { schnorrDecl with entry := ⟨319⟩, kinds := thirdOffline }
+    .coin (top 2800),
+  refused admittedRefusals { schnorrDecl with entry := ⟨310⟩ } .request (top 1900),
+  refused admittedRefusals { authoredDecl with entry := ⟨317⟩, kinds := thirdOffline }
+    .message (top 2603),
+  refused admittedRefusals { authoredDecl with entry := ⟨329⟩ } .message (top 3802),
+  refused admittedSuite { authoredDecl with entry := ⟨200⟩ } .coin (top 13),
+  refused admittedRefusals { authoredDecl with entry := ⟨318⟩ } .request (top 2703)]
+
+theorem resolution_refuses_events : eventRows.all (·.holds) = true := by
+  decide +kernel
+
+/-- **The scope and the layout's sites** (the declarations that the layers' own tests refuse,
+`Tests/Core/Deployment/Refusals.lean`, with the fields): a role's kind missing; a grind, a
+commitment, a pin; an interactive scheme with a sampler, with one online role, with a prover
+that is no role; a retry of an attempt that the verifier owns, and with a guard of the reason
+`abort` outside it; a carried site that is no event's, one twice, and one that is a message's;
+a recovered site that is no event's, one twice, and one that is a coin's; a recovery under a
+shape with a choice. -/
+def scopeAndSiteRows : List RefusalRow := [
+  refused admittedSuite { schnorrDecl with kinds := [.online] } .fields,
+  refused admittedSuite { schnorrDecl with grinds := [⟨8, []⟩] } .fields,
+  refused admittedSuite { schnorrDecl with commits := [⟨⟨1⟩, ⟨[], []⟩, none, none⟩] } .fields,
+  refused admittedSuite { schnorrDecl with pins := [⟨⟨[], ⟨12⟩⟩, ⟨1⟩, [0]⟩] } .fields,
+  refused admittedSuite { interactiveDecl with samples := some ⟨109⟩ } .interactiveFields,
+  refused admittedSuite { interactiveDecl with kinds := [.online, .offline] }
+    .interactiveFields,
+  refused admittedSuite { interactiveDecl with prover := some 7 } .interactiveFields,
+  refused admittedSuite { schnorrDecl with entry := ⟨208⟩, retry := some (4, ⟨[], ⟨909⟩⟩) }
+    .scope,
+  refused admittedSuite { schnorrDecl with entry := ⟨209⟩, retry := some (4, ⟨[], ⟨940⟩⟩) }
+    .scope,
+  refused admittedSuite
+    { schnorrDecl with layout := some ⟨toyLayoutModule, [⟨[], ⟨999⟩⟩], []⟩ } .layoutSites,
+  refused admittedSuite
+    { schnorrDecl with layout := some ⟨toyLayoutModule, [⟨[], ⟨13⟩⟩, ⟨[], ⟨13⟩⟩], []⟩ }
+    .layoutSites,
+  refused admittedSuite
+    { schnorrDecl with layout := some ⟨toyLayoutModule, [⟨[], ⟨12⟩⟩], []⟩ } .layoutSites,
+  refused admittedSuite
+    { schnorrDecl with
+      layout := some ⟨toyLayoutModule, [⟨[], ⟨13⟩⟩], [(⟨[], ⟨999⟩⟩, ⟨108⟩)]⟩ }
+    .layoutSites,
+  refused admittedSuite
+    { schnorrDecl with
+      layout := some ⟨toyLayoutModule, [⟨[], ⟨13⟩⟩],
+        [(⟨[], ⟨12⟩⟩, ⟨108⟩), (⟨[], ⟨12⟩⟩, ⟨108⟩)]⟩ }
+    .layoutSites,
+  refused admittedSuite
+    { schnorrDecl with layout := some ⟨toyLayoutModule, [], [(⟨[], ⟨13⟩⟩, ⟨108⟩)]⟩ }
+    .layoutSites,
+  refused admittedSuite
+    { branchingStreamingDecl with
+      layout := some ⟨toyLayoutModule, [⟨[], ⟨513⟩⟩], [(⟨[], ⟨512⟩⟩, ⟨108⟩)]⟩ }
+    .layoutSites]
+
+theorem resolution_refuses_scopes_and_sites : scopeAndSiteRows.all (·.holds) = true := by
+  decide +kernel
+
+/-- **What the resolution refuses and the layers accept.** A third role that is offline, in a
+derived scheme and in an authored one: it gets the prover's message under the layers, and no
+role of the scheme would run its part. The exchange in an attempt of the verifier, with the
+verifier's check a guard of the reason `abort`: a typed protocol has such a guard inside an
+attempt only of the attempt's owner (`Shape.attemptsOwned`), so what is left for a scheme with
+a proof is whose attempt it is. The exchange in a program with a function that has a guard of
+that reason, which no role calls. The exchange with its statement held by the verifier alone,
+in a derived scheme: the transcript absorbs what both hold, so that statement would decide the
+verdict and bind no challenge. And, in the vocabulary with two laws, the law `uniform` bound
+to the suite's encoder, a definition of another signature: the layers take the member bound to
+no law in its place. -/
+def closedRows : List RefusalRow := [
+  refused admittedRefusals { schnorrDecl with entry := ⟨312⟩, kinds := thirdOffline } .online
+    none false,
+  refused admittedRefusals { authoredDecl with entry := ⟨324⟩, kinds := thirdOffline } .online
+    none false,
+  refused admittedRefusals { schnorrDecl with entry := ⟨322⟩ } .abortOwner none false,
+  refused admittedAborting schnorrDecl .functions none false,
+  refused admittedRefusals { schnorrDecl with entry := ⟨321⟩ } .bound none false,
+  refusedTwoLaw { twoLawDecl with construction := .derived twoLawSuiteMisbound none }
+    .lawMember (top 11) false]
+
+theorem resolution_refuses_what_the_layers_accept : closedRows.all (·.holds) = true := by
+  decide +kernel
+
+/-- **A record made by hand is checked.** The data of the scheme with its commitment recovered,
+with a written entry removed, does not cover its events; the data of the Schnorr scheme with a
+role's kind changed has a role that is not online, with a retry of bound zero is out of scope,
+and with a carried site that is no event's has a site that the layout cannot carry. -/
+def handRows : List RefusalRow := [
+  refusedByHand ((linesOf schnorrCompactDecl).map fun L =>
+    { L.toData with written := L.written.drop 1 }) .covered,
+  refusedByHand ((linesOf schnorrDecl).map fun L =>
+    { L.toData with declaration := { L.declaration with kinds := [.online, .offline] } })
+    .online,
+  refusedByHand ((linesOf schnorrDecl).map fun L =>
+    { L.toData with declaration := { L.declaration with retry := some (0, ⟨[], ⟨409⟩⟩) } })
+    .scope,
+  refusedByHand ((linesOf schnorrDecl).map fun L =>
+    { L.toData with layout := ⟨toyLayoutModule, [⟨[], ⟨999⟩⟩], []⟩ }) .layoutSites]
+
+theorem a_record_by_hand_is_checked : handRows.all (·.holds) = true := by
+  decide +kernel
+
+/-- **The declarations beside the rows resolve**, each differing from a refused one in the one
+respect: the exchange without its response under the fixtures' layout with its coin carried;
+the authored protocol with two roles; the retried fixture, whose attempt and guard are the
+prover's, and the exchange followed by a callee whose second role holds a guard of the reason
+`abort`, applied with that role the prover; the Schnorr scheme, and the same program's linear
+fixtures with no sampler and no recovery; the data of a resolved scheme, unchanged; and, in the
+vocabulary with two laws, a suite with a member for each law and one bound to no law. -/
+theorem resolution_accepts_the_controls :
     resolves admittedRefusals
       { schnorrDecl with entry := ⟨320⟩, layout := some ⟨toyLayoutModule, [⟨[], ⟨2904⟩⟩], []⟩ }
       = true ∧
-    bothRefuse admittedSuite
-      { schnorrDecl with
-        layout := some ⟨toyLayoutModule, [⟨[], ⟨13⟩⟩], [(⟨[], ⟨12⟩⟩, ⟨102⟩)]⟩ } .callee = true := by
-  decide +kernel
-
-/-- **The events of the entry.** For a derived scheme: a message of the prover to nobody, a coin
-of the prover that a third role hears, a request of the verifier that the prover hears. For an
-authored scheme: a message of the prover to a third role alone, and to nobody in a protocol of
-two roles with no coin (the same protocol without that message resolves:
-`resolution_refuses_a_role_offline`), a coin that a role hears (the derived Schnorr exchange),
-and a request that a role hears and does not own, in a protocol with no coin. Each was seen
-refused at the place for its kind of event, but for the authored message to nobody, whose
-place is by what the protocol lacks: it has no coin and no request, and the check of an
-authored scheme's events is seen to refuse it (`authored_flow_is_checked`). An authored
-scheme's events are read from the last, so a heard request before a heard coin is refused at
-the coin's. The two rows with a third role hold their rule and not their place: the check
-that every role is online refuses them afterwards with the same rule. -/
-theorem resolution_refuses_events :
-    bothRefuse admittedRefusals { schnorrDecl with entry := ⟨306⟩ } .protocol = true ∧
-    bothRefuse admittedRefusals { schnorrDecl with entry := ⟨319⟩, kinds := thirdOffline }
-      .protocol = true ∧
-    bothRefuse admittedRefusals { schnorrDecl with entry := ⟨310⟩ } .protocol = true ∧
-    bothRefuse admittedRefusals { authoredDecl with entry := ⟨317⟩, kinds := thirdOffline }
-      .protocol = true ∧
-    bothRefuse admittedRefusals { authoredDecl with entry := ⟨329⟩ } .protocol = true ∧
-    bothRefuse admittedSuite { authoredDecl with entry := ⟨200⟩ } .protocol = true ∧
-    bothRefuse admittedRefusals { authoredDecl with entry := ⟨318⟩ } .protocol = true := by
-  decide +kernel
-
-/-- The check of an authored scheme's events refuses the protocol with a message of the prover
-to nobody, and accepts the same protocol without that message. -/
-theorem authored_flow_is_checked :
-    (admittedRefusals.program.findProtocol ⟨329⟩).map (fun found =>
-      ruleOf (checkAuthoredEvents (V := deployVocab) 0 1 ⟨12⟩ (found.1.shape.events [] id))) =
-      some (some .protocol) ∧
-    (admittedRefusals.program.findProtocol ⟨325⟩).map (fun found =>
-      ruleOf (checkAuthoredEvents (V := deployVocab) 0 1 ⟨12⟩ (found.1.shape.events [] id))) =
-      some none := by
-  decide +kernel
-
-/-- **A role that is not online.** A scheme with a proof has its prover and its verifier and no
-other role: a third role that is offline gets the prover's message under the layers, which
-accept the scheme, and no role of the scheme would run its part; the resolution refuses it,
-derived and authored. The authored protocol with two roles resolves. -/
-theorem resolution_refuses_a_role_offline :
-    onlyResolutionRefuses admittedRefusals { schnorrDecl with entry := ⟨312⟩, kinds := thirdOffline }
-      .protocol = true ∧
-    onlyResolutionRefuses admittedRefusals
-      { authoredDecl with entry := ⟨324⟩, kinds := thirdOffline } .protocol = true ∧
-    resolves admittedRefusals { authoredDecl with entry := ⟨325⟩ } = true := by
-  decide +kernel
-
-/-- **A guard of the reason `abort` is the prover's.** A typed protocol has such a guard inside
-an attempt only of the attempt's owner (`Shape.attemptsOwned`), so what is left for a scheme
-with a proof is whose attempt it is. The exchange in an attempt of the verifier, with the
-verifier's check a guard of that reason: the layers accept it, and the resolution refuses it;
-the retried fixture, whose attempt and guard are the prover's, resolves, and so does the
-exchange followed by a callee whose second role holds such a guard, applied with that role the
-prover. -/
-theorem resolution_refuses_an_abort_of_another_role :
-    onlyResolutionRefuses admittedRefusals { schnorrDecl with entry := ⟨322⟩ } .attempt = true ∧
+    resolves admittedRefusals { authoredDecl with entry := ⟨325⟩ } = true ∧
     resolves admittedSuite retrySchnorrDecl = true ∧
-    resolves admittedRefusals { schnorrDecl with entry := ⟨327⟩ } = true := by
-  decide +kernel
-
-/-- **An input that the verifier alone holds, in a derived scheme.** The transcript absorbs what
-both roles hold, so a statement that the prover does not hold would decide the verdict and bind
-no challenge: the layers accept the exchange with its statement held so, and the resolution
-refuses it, where the exchange with the statement held by both resolves. -/
-theorem resolution_refuses_an_unbound_input :
-    onlyResolutionRefuses admittedRefusals { schnorrDecl with entry := ⟨321⟩ } .protocol = true ∧
-    resolves admittedSuite schnorrDecl = true := by
-  decide +kernel
-
-/-- **A law bound to a definition of another signature.** A suite with a member for each law and
-one bound to no law resolves. With the law `uniform` bound to the suite's encoder, the layers
-take the member bound to no law in its place and accept; the resolution refuses. -/
-theorem resolution_refuses_a_law_misbound :
+    resolves admittedRefusals { schnorrDecl with entry := ⟨327⟩ } = true ∧
+    resolves admittedSuite schnorrDecl = true ∧
+    resolves admittedLinear schnorrDecl = true ∧
+    resolves admittedLinear { schnorrDecl with entry := ⟨391⟩ } = true ∧
+    (linesOf schnorrDecl).map (fun L => L.toData.checked.toOption.isSome) = some true ∧
     ((Declaration.resolve twoLawEncoder admittedTwoLaw
       { twoLawDecl with construction := .derived twoLawSuiteBoundAndFree none }).toOption.join
-      ).isSome = true ∧
-    (deploy twoLawEncoder admittedTwoLaw
-      { twoLawDecl with construction := .derived twoLawSuiteMisbound none }).toOption.isSome
-      = true ∧
-    ruleOf (Declaration.resolve twoLawEncoder admittedTwoLaw
-      { twoLawDecl with construction := .derived twoLawSuiteMisbound none }) = some .callee := by
+      ).isSome = true := by
   decide +kernel
 
-/-- **The declarations that the layers' own tests refuse** (`Tests/Core/Deployment/
-Refusals.lean`), beyond those above: a role's kind missing; a grind, a commitment, a pin; an
-interactive scheme with samples, with one online role, with a prover that is no role; a retry
-of an attempt that the verifier owns, and with a guard of the reason `abort` outside it; a
-carried site twice, and one that is a message's; a recovered site that is no event's, twice,
-and one that is a coin's; a recovery under a shape with a choice. -/
-theorem resolution_refuses_the_layers_tests :
-    bothRefuse admittedSuite { schnorrDecl with kinds := [.online] } .protocol = true ∧
-    bothRefuse admittedSuite { schnorrDecl with grinds := [⟨8, []⟩] } .protocol = true ∧
-    bothRefuse admittedSuite { schnorrDecl with commits := [⟨⟨1⟩, ⟨[], []⟩, none, none⟩] }
-      .protocol = true ∧
-    bothRefuse admittedSuite { schnorrDecl with pins := [⟨⟨[], ⟨12⟩⟩, ⟨1⟩, [0]⟩] }
-      .protocol = true ∧
-    bothRefuse admittedSuite { interactiveDecl with samples := some ⟨109⟩ } .protocol = true ∧
-    bothRefuse admittedSuite { interactiveDecl with kinds := [.online, .offline] }
-      .protocol = true ∧
-    bothRefuse admittedSuite { interactiveDecl with prover := some 7 } .protocol = true ∧
-    bothRefuse admittedSuite { schnorrDecl with entry := ⟨208⟩, retry := some (4, ⟨[], ⟨909⟩⟩) }
-      .attempt = true ∧
-    bothRefuse admittedSuite { schnorrDecl with entry := ⟨209⟩, retry := some (4, ⟨[], ⟨940⟩⟩) }
-      .attempt = true ∧
-    bothRefuse admittedSuite
-      { schnorrDecl with layout := some ⟨toyLayoutModule, [⟨[], ⟨13⟩⟩, ⟨[], ⟨13⟩⟩], []⟩ }
-      .protocol = true ∧
-    bothRefuse admittedSuite
-      { schnorrDecl with layout := some ⟨toyLayoutModule, [⟨[], ⟨12⟩⟩], []⟩ } .protocol = true ∧
-    bothRefuse admittedSuite
-      { schnorrDecl with
-        layout := some ⟨toyLayoutModule, [⟨[], ⟨13⟩⟩], [(⟨[], ⟨999⟩⟩, ⟨108⟩)]⟩ }
-      .protocol = true ∧
-    bothRefuse admittedSuite
-      { schnorrDecl with
-        layout := some ⟨toyLayoutModule, [⟨[], ⟨13⟩⟩],
-          [(⟨[], ⟨12⟩⟩, ⟨108⟩), (⟨[], ⟨12⟩⟩, ⟨108⟩)]⟩ } .protocol = true ∧
-    bothRefuse admittedSuite
-      { schnorrDecl with layout := some ⟨toyLayoutModule, [], [(⟨[], ⟨13⟩⟩, ⟨108⟩)]⟩ }
-      .protocol = true ∧
-    bothRefuse admittedSuite
-      { branchingStreamingDecl with
-        layout := some ⟨toyLayoutModule, [⟨[], ⟨513⟩⟩], [(⟨[], ⟨512⟩⟩, ⟨108⟩)]⟩ }
-      .protocol = true ∧
-    ruleOf (deploy twoLawEncoder admittedTwoLaw
-      { twoLawDecl with construction := .derived twoLawSuiteIncomplete none }) = some .callee ∧
-    ruleOf (Declaration.resolve twoLawEncoder admittedTwoLaw
-      { twoLawDecl with construction := .derived twoLawSuiteIncomplete none }) = some .callee := by
+/-- Every row. -/
+def refusalRows : List RefusalRow :=
+  declarationRows ++ roleRows ++ suiteRows ++ layoutRows ++ eventRows ++ scopeAndSiteRows ++
+    closedRows ++ handRows
+
+/-- The checks that have no row: that a coin's law has a signature and that its output is the
+coin's type, which the coin's typing is expected to give (`GivenKind.Typed`; not proved); and
+that the law has no operand, which a law with one fails, and no vocabulary of the tests has
+one. -/
+def checksWithoutARow : List Resolution.Check := [.law, .lawType, .lawOperands]
+
+/-- **Every check of the resolution has a row or is named among those that have none**, and no
+check is both: of the 35 checks, the 67 rows are of 32. -/
+theorem every_check_has_a_row_or_a_reason :
+    Resolution.Check.all.all (fun check =>
+      refusalRows.any (·.check == check) != checksWithoutARow.contains check) = true ∧
+    Resolution.Check.all.length = 35 ∧ refusalRows.length = 67 := by
   decide +kernel
+
+/-- **The rule under which each check is reported**, for the checks of one kind each: a member
+that is missing, a participant, a scope, a linear type, a session's tag, and a law. -/
+theorem checks_are_reported_under_the_cores_rules :
+    [Resolution.Check.written, .message, .scope, .layoutUnit, .sessionTag, .law,
+      .lawOperands].map (·.rule) =
+      [.callee, .protocol, .attempt, .linear, .literal, .row, .operands] := by
+  decide
 
 /-- A carried coin in a loop, under an application made twice, the second of two coins in a
 row, and in an arm of a choice. -/
@@ -592,30 +698,5 @@ theorem line_slot_is_no_program_slot :
     absorbsAt schnorrDecl ⟨[], ⟨12⟩⟩ = some true ∧
     absorbsAt schnorrDecl ((⟨[], ⟨12⟩⟩ : Occurrence).under (.line ⟨7⟩)) = some false := by
   decide +kernel
-
-/-!
-The places where the resolution refuses that no declaration above reaches, each with why:
-
-- a linear type among the prover's held inputs with derived samples, among what a layout that
-  is read whole reads, or as the layout's unit (four places, the unit's twice): no vocabulary
-  of the tests has a linear type.
-- a coin whose law has no signature, has operands (two places), or gives another type than the
-  coin's: the tests' laws have a signature with no operand, and a typed program gives a coin
-  the type of its law.
-- the prover and the verifier the same role (two places): the choice of the roles gives two
-  different online roles.
-- the scope of the retry and the layout's sites, where the record is given its propositions
-  (two places): both were checked before the tables were made, and the record is made of what
-  passed.
-- the proposition that the tables cover the entry's events, there (one place): the resolution
-  adds an entry for every event that the proposition asks one for. This is not proved; the
-  proposition is seen to fail on a record with an entry removed (`resolution_tables`,
-  `resolution_covers_each_table`).
-
-And one place that a row reaches without holding it: a coin that a role other than the prover
-hears, in a derived scheme. With two roles such a coin leaves the roles unchosen, and with
-three the scheme has a role that is not online, which is refused afterwards with the same
-rule; so the row for it would not notice the place gone.
--/
 
 end Zkc.Core.Tests.Deployment

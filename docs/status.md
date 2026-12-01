@@ -168,8 +168,20 @@ role's program are projections of the protocol for every typed program (`project
 and the owner may hold private coins outside it. What a retry adds to an occurrence is the
 attempt's frame in front of its path (`Occurrence.under`); every occurrence of a typed
 protocol's meaning as written, from a path of applications and iterations, is one of a program
-(`protocolMeaning_occsOfProgram`), so none of them is under that frame. That the occurrences of
-the protocol at a numbering are distinct is not proved. The deployment stage does not use the
+(`protocolMeaning_occsOfProgram`), so none of them is under that frame. Three facts of a typed
+protocol hold of its process with the marks, for every reply to a beginning, and so at every
+number of an attempt: every event is an event of the header's shape; no occurrence is asked
+twice; and where the shape is straight (no choice and no loop) the events are the shape's in
+order (`protocolMarked_matchesShape`, `protocolMarked_occsOnce`,
+`protocolMarked_followsEvents`; `Zkc/Core/Meaning/Occurrences.lean`,
+`Zkc/Core/Meaning/ShapeEvents.lean`). Each is kept by a numbering, which moves no event to
+another site and puts what it moves under the frame of an attempt
+(`protocolMarked_atAttempts_matchesShape`, `protocolMarked_atAttempts_uniqueOccs`,
+`protocolMarked_atAttempts_followsEvents`; `Zkc/Core/Projection/AtAttemptFacts.lean`), and
+the facts of the protocol as written are their case with every beginning resolved as `0`. The
+first is one induction over the fold of any semantics (`Term.denote_footed`). Nothing uses the
+facts at a number yet: the old layer's retried completeness still assumes that a program does
+not read the number of its attempt. The deployment stage does not use the
 marks yet: its retry is the one inside the handler's run.
 
 A channel answers the effects of a process from a state and stops with the stop alone
@@ -180,7 +192,10 @@ with marks, of the protocol under the protocol's (`MProj.under`); pairs compose
 line of the protocol that stops naming no role meets it for every role, whatever the roles'
 lines do. That a protocol's line names a role of the protocol at each of its stops is a
 condition of its own (`Channel.Blames`, for a list of roles that its user gives), which a
-statement about a deployment is to ask beside the laws; none asks it yet. What is given at each effect of a process (`Process.Each`) is kept by a channel whose
+statement about a deployment is to ask beside the laws. A typed protocol meets it by itself:
+every stop of it names a role of the protocol (`protocolMarked_blames`,
+`Zkc/Core/Projection/Blames.lean`), since a computation has a role, a guard is of those who
+perform it, and a callee's roles are roles of its caller. What is given at each effect of a process (`Process.Each`) is kept by a channel whose
 clause keeps it at one effect; the deployment stage's conditions on a role's process are stated
 with it, and three predicates of the same form are still definitions of their own
 (`Protocol.OccsIn`, `Protocol.NoSitesIn` and `Process.ClosedEffects`). The deployment stage's own transcript, layouts and samples are handlers; the same
@@ -224,9 +239,11 @@ inner one (`Shape.attemptsOwned`, a condition of a protocol's body beside the ot
 language states the second (GU3). No source reaches these checks today: the frontend emits no
 `attempt` (a root with one waits for a later layer), so GU3 has no checker on the source's
 path, and the rules bind programs given to the core by hand
-(`Zkc/Tests/Core/Deployment/WhoActs.lean`). A refusal by them names the definition and no
-instruction. Not covered: a function that stops with the
-reason `abort`, which a role may call inside another role's attempt.
+(`Zkc/Tests/Core/Deployment/WhoActs.lean`). A refusal for one of the two conditions about
+attempts names the definition and no instruction; a computation of no role is refused at its
+instruction. Not covered by these conditions: a function that stops with the reason `abort`,
+which a role may call inside another role's attempt; a scheme with a proof refuses a program
+that has such a function (below).
 
 A scheme with a proof is also given as its lines (`Zkc/Core/Scheme/Lines.lean`). The
 declaration is resolved against the admitted program into
@@ -240,29 +257,39 @@ signature that was checked, with the order in which a layout that is read whole 
 is the keys of the lines that added an event and the site of the program's event that it was
 added at; what a line adds is at no slot of the program, so it is in no table and is not read
 as the program's event at that site. The record carries the proposition that its tables cover
-the entry's events (`Lines.covered`) and the checks that it passed, the three conditions of a
+the entry's events (`Lines.covered`) and the checks that it passed, the conditions of a
 scheme with a proof among them (`Lines.closed`: every role online, a guard of the reason
-`abort` the prover's alone, no input of a derived scheme the verifier's alone), so that a
-record made by hand does not skip them; that a role under its lines then finds every member
-is not proved. The resolution alone gives a scheme its lines;
-`deploy` is not in front of it. It makes the checks of `deploy` with the same rules (in the
-same order, except that under a layout that recovers a message the equality of a carried coin
-is looked up before the check for a linear type) and four more, each for something that
-`deploy` accepts and that no role of the scheme would run or bind: a role that is not online
-(so a scheme with a proof has its two roles and no third), a guard of the reason `abort` held
-by another role than the prover (inside an attempt a typed protocol has such a guard of the
-attempt's owner only, so this is about whose attempt it is), an input of a derived scheme that the verifier alone holds,
-and a suite that binds a coin's law to a definition of another signature. Not checked: a
-computation that calls a function which stops with the reason `abort`. Of the 44 places where
-the resolution refuses, 31 have a declaration over the tests' vocabularies that is refused
-there, with the place's rule; which place refuses each was measured once with the places
-numbered and is not held by the kernel, which holds the rule (for one of the 31, a coin that a
-third role hears, the check that every role is online refuses the same declaration afterwards
-with the same rule, so its row would not notice the place gone). The 13 others are named with
-why (`Zkc/Tests/Core/Deployment/LineResolution.lean`). From that
+`abort` the prover's alone, no function with such a guard, no input of a derived scheme the
+verifier's alone), so that a record made by hand does not skip them; that a role under its
+lines then finds every member is not proved. The resolution alone gives a scheme its lines;
+`deploy` is not in front of it. A refusal of the resolution names its check
+(`Resolution.Check`, 35 checks, each made at one place; `Resolution.Refusal`) and, for a check
+of one event, the site of the first event in the shape's order that fails it;
+`Resolution.Check.rule` maps a check to a rule of the core's refusals; nothing reports by it yet.
+The conditions were written to agree with those of `deploy` on what both accept and are not
+shown equal to them, and the order of the checks is the resolution's own. Five things the
+resolution refuses and `deploy` accepts, each something that no role of the scheme would run
+or bind: a role that is not online (so a scheme with a proof has its two roles and no third);
+a guard of the reason `abort` held by another role than the prover (inside an attempt a typed
+protocol has such a guard of the attempt's owner only, so this is about whose attempt it is);
+a function with a guard of that reason, since a header does not say why a function stops;
+an input of a derived scheme that the verifier alone holds; and a suite that binds a coin's
+law to a definition of another signature. The third is about what is written and about the
+whole program: a function with such a guard refuses every scheme with a proof over the
+program, also where no role calls it, so an author cannot yet write a helper that aborts in
+the prover's attempt. Of the 35 checks, 32 have a row that holds the check and the site
+(`Zkc/Tests/Core/Deployment/LineResolution.lean`), which is a theorem about the rows
+(`every_check_has_a_row_or_a_reason`): 31 by a declaration that is refused for the check, and
+one, that the tables cover the events, by a record altered by hand, since no declaration of
+the tests reaches it (that none can is not proved). The three without a row are named with
+why: that a coin's law has a signature and that its output is the coin's type are expected
+of every admitted program by the coin's typing, which a shape does not carry (argued, not
+proved), and no vocabulary of the tests has a law with an operand. From that
 record each of the two roles is a composition: its meaning under a list of lines, under the
-transport of the proof, and for the prover the retry of the declared attempt around them, as
-the function `Program.retry`, under the sampler where the scheme derives its samples
+transport of the proof, for the prover the retry of the declared attempt around them, as
+the function `Program.retry`, the marks of every other attempt resolved as the protocol as
+written does (`Program.plain`), and for the prover under the sampler where the scheme derives
+its samples
 (`Lines.provesUnder`, `Lines.verifiesUnder`, for any list; `Lines.proves`, `Lines.verifies` on
 the scheme's own). The transport is one of two: a layout read as it comes, and a layout that
 recovers a message, whose proof the verifier reads whole before it runs (`Lines.streaming`,
@@ -276,7 +303,9 @@ channel names the prover or the verifier. For every list of lines each of the tw
 its sides of the lines is a projection, with marks, of the protocol under the lines, and a
 protocol whose stops name a role stops only so under the lines (`underLines_prover`,
 `underLines_verifier`, `underLines_blames`; for a typed program `Lines.prover_projects`,
-`Lines.verifier_projects`), with no proof for a combination of lines. Not lines in this
+`Lines.verifier_projects`, and `Lines.protocol_blames` where the prover and the verifier are
+roles of the entry, which the theorem takes as hypotheses and the record does not hold), with
+no proof for a combination of lines. Not lines in this
 sense, and outside these statements: the transport, the retry and the sampler.
 A scheme's own list has one line for a derived construction and none for an authored one: the
 line that tells the public coins (`Telling`, `Zkc/Core/Scheme/Line/Telling.lean`). It obtains

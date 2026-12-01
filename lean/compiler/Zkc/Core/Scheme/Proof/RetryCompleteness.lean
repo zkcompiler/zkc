@@ -474,37 +474,6 @@ def Shape.attemptCoinsExclusive (prover : Role) (target : Site) (s : Shape V) : 
     | _ => none
   inside.all fun site => !decide (site ∈ others) && !decide (site ∈ evOthers)
 
-mutual
-  /-- Whether a local term contains no `.guard` with reason `.abort`. -/
-  def Term.localNoAbort {fns : List (FnHeader V)} :
-      {Γ : Ctx V.Ty} → {outs : List V.Ty} → Term (localDialect V fns) Γ outs → Bool
-    | _, _, .ret _ => true
-    | _, _, .op _ _ _ _ rest => Term.localNoAbort rest
-    | _, _, .guard _ _ _ _ why rest => decide (why ≠ .abort) && Term.localNoAbort rest
-    | _, _, .choose _ _ _ _ _ onTrue onFalse _ rest =>
-        Term.localNoAbort onTrue && Term.localNoAbort onFalse && Term.localNoAbort rest
-    | _, _, .cases _ _ _ _ _ arms _ rest =>
-        Arms.localNoAbort arms && Term.localNoAbort rest
-    | _, _, .loop _ _ _ _ _ _ body _ rest =>
-        Term.localNoAbort body && Term.localNoAbort rest
-    | _, _, .block _ _ body _ rest =>
-        Term.localNoAbort body && Term.localNoAbort rest
-    | _, _, .attempt _ _ _ _ body _ rest =>
-        Term.localNoAbort body && Term.localNoAbort rest
-
-  def Arms.localNoAbort {fns : List (FnHeader V)} :
-      {Γ : Ctx V.Ty} → {mid payloads : List V.Ty} →
-      Arms (localDialect V fns) Γ mid payloads → Bool
-    | _, _, _, .nil => true
-    | _, _, _, .cons _ arm rest => Term.localNoAbort arm && Arms.localNoAbort rest
-end
-
-/-- Whether every local function defined in `defs` contains no `.abort` guard. -/
-def Defs.fnsNoAbort : {hs : Headers V} → Defs V hs → Bool
-  | _, .nil => true
-  | _, .fn _ _ body _ rest _ => Term.localNoAbort body && Defs.fnsNoAbort rest
-  | _, .protocol _ _ _ _ rest => Defs.fnsNoAbort rest
-
 /-- Shift a `Source` at sites in `insideCoins` by prepending `frame` to the occurrence path,
 matching `Process.markOwn M frame` inside attempt `target`. -/
 def shiftAttemptSource (M : Model V) (insideCoins : List Site) (frame : Frame)

@@ -270,6 +270,22 @@ example (world : Challenge) (values : HList (LVal deployModel) schnorrLines.entr
   schnorrLines.verifier_projects deployModel
     (grindOf schnorrLines :: schnorrLines.lines deployModel world values) values
 
+/-- The two roles of the Schnorr scheme are roles of its entry. -/
+theorem schnorr_roles_of_entry :
+    schnorrLines.prover < schnorrLines.entry.roles ∧
+      schnorrLines.verifier < schnorrLines.entry.roles := by
+  decide +kernel
+
+/-- **And the protocol under any list of lines of the Schnorr scheme stops naming a role of the
+protocol**: its own stops name one (a typed protocol's do, `protocolMarked_blames`), and each
+line blames the prover or the verifier, which are roles of the Schnorr entry. Stated for
+every list, the grind above the scheme's telling line among them: what the theorem asks of
+the scheme is the two bounds, and at one written list its elaboration unfolds the lines. -/
+example (ls : List (Line deployModel schnorrLines.prover schnorrLines.verifier))
+    (values : HList (LVal deployModel) schnorrLines.entry.ins) :=
+  schnorrLines.protocol_blames deployModel ls schnorr_roles_of_entry.1 schnorr_roles_of_entry.2
+    values
+
 /-- What the prover asks of the world with the grind above its lines, in the world of the
 grind: its own nonce, then the grind's coin under the line's frame. -/
 def grindAsked : List (Option Key × Occurrence) :=
@@ -385,28 +401,53 @@ def marksAsked (declaration : Declaration) : Option (List Occurrence) :=
         | .settled _ at_ => some at_
         | _ => none
 
-/-- **No mark of an attempt leaves a role.** A scheme whose protocol has an attempt and that
-declares no retry: its prover asks the world for no beginning and no end, as the retried one
-does not. Before, the marks of an attempt that no retry takes went to the world, which may
-answer a beginning with any number. -/
-theorem no_mark_leaves_a_role :
-    marksAsked oneAttemptDecl = some [] ∧ marksAsked retryPlainDecl = some [] :=
-  ⟨by decide +kernel, by decide +kernel⟩
+/-- The exchange in an attempt of the verifier, with no retry. -/
+def verifierAttemptDecl : Declaration :=
+  { schnorrDecl with key := ⟨89⟩, entry := ⟨208⟩ }
 
-/-- **A record is a `Lines` only with what a scheme with a proof runs and binds.** The data of
-the Schnorr scheme passes the check that gives a record its propositions; with a role's kind
-changed it is refused with the rule of that condition. On the exchange whose statement the
-verifier alone holds, the condition gives its rule where the scheme is derived and none where
-nothing is bound. -/
-theorem lines_closed_is_checked :
-    (linesOf schnorrDecl).map (fun L => L.toData.checked.toOption.isSome) = some true ∧
-    (linesOf schnorrDecl).map (fun L =>
-      ruleOf (({ L.toData with
-        declaration := { L.declaration with kinds := [.online, .offline] } } :
-          Lines.Data deployVocab).checked)) = some (some .protocol) ∧
+/-- How the verifier ends on its prover's proof, with the marks of an attempt that its run
+asked of the world. -/
+def verifierMarksAsked (declaration : Declaration) :
+    Option (Option (Option Stop) × List Occurrence) :=
+  (linesOf declaration).bind fun L =>
+    (linedProve deployModel 512 schnorrInputs (fixedNonceSource 5) L 7 13).bind fun proof =>
+      match schnorrInputs L.entry.ins 0 13, asUnits deployModel L proof with
+      | some ins, some units =>
+          let run := runProcess deployModel (fixedNonceSource 5) L.verifier
+            ((L.verifies deployModel .derived (hideAll deployModel L.verifier ins) units).map
+              fun out => (out, ())) 512
+          some
+            (match run.1 with
+              | .ended (.returned _) => some none
+              | .ended (.stopped why) => some (some why)
+              | _ => none,
+              run.2.filterMap fun
+                | .began _ at_ => some at_
+                | .settled _ at_ => some at_
+                | _ => none)
+      | _, _ => none
+
+/-- **No mark of an attempt leaves a role.** A scheme whose protocol has an attempt and that
+declares no retry: its prover asks the world for no beginning, as the retried one does not
+(the run stops inside the attempt, so it reaches no end). And the verifier of a scheme whose
+attempt is the verifier's, on its prover's proof, runs through the attempt's beginning and its
+end, returns, and asks the world for neither. Before, the marks of an attempt that no retry
+takes went to the world, which may answer a beginning with any number. -/
+theorem no_mark_leaves_a_role :
+    marksAsked oneAttemptDecl = some [] ∧ marksAsked retryPlainDecl = some [] ∧
+    verifierMarksAsked verifierAttemptDecl = some (some none, []) :=
+  ⟨by decide +kernel, by decide +kernel, by decide +kernel⟩
+
+/-- **An input of the verifier alone is refused only where a transcript binds.** On the
+exchange whose statement the verifier alone holds, what a scheme with a proof runs and binds
+fails where the scheme is derived, and holds where nothing is bound. That a record made by
+hand has its propositions only by the check that gives them is with the resolution's rows
+(`a_record_by_hand_is_checked`). -/
+theorem bound_only_where_derived :
     (admittedRefusals.program.findProtocol ⟨321⟩).map (fun found =>
-      (runsAndBinds found.1 schnorrDecl 0 1 true, runsAndBinds found.1 schnorrDecl 0 1 false)) =
-      some (some .protocol, none) := by
+      (runsAndBinds admittedRefusals.program found.1 schnorrDecl 0 1 true,
+        runsAndBinds admittedRefusals.program found.1 schnorrDecl 0 1 false)) =
+      some (some .bound, none) := by
   decide +kernel
 
 /-- **The keys of the lines are apart, by the theorem**: the grind's key and the second

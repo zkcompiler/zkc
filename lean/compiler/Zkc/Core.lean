@@ -43,6 +43,7 @@ public import Zkc.Core.Meaning.Fold
 public import Zkc.Core.Meaning.Local
 public import Zkc.Core.Meaning.Marked
 public import Zkc.Core.Meaning.Occurrences
+public import Zkc.Core.Meaning.ShapeEvents
 public import Zkc.Core.Meaning.Place
 public import Zkc.Core.Meaning.Program
 public import Zkc.Core.Meaning.Requirement
@@ -58,6 +59,8 @@ public import Zkc.Core.Projection.Marked
 public import Zkc.Core.Projection.Sound
 public import Zkc.Core.Projection.Theorem
 public import Zkc.Core.Projection.AtAttempt
+public import Zkc.Core.Projection.AtAttemptFacts
+public import Zkc.Core.Projection.Blames
 public import Zkc.Core.Projection.Channels
 public import Zkc.Core.Evidence.Claim
 public import Zkc.Core.Evidence.BlockReadback
