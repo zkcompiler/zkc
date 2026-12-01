@@ -1,18 +1,14 @@
 module
 
-public import Zkc.Core.Scheme.Deploy.Elim
-public import Zkc.Core.Scheme.Deploy.Structural
-public import Zkc.Core.Scheme.Proof.Safety
-public import Zkc.Core.Scheme.Proof.Coverage
-public import Zkc.Core.Scheme.Proof.Completeness
-public import Zkc.Core.Scheme.Proof.CompactCompleteness
-public import Zkc.Core.Scheme.Proof.RetryCompleteness
-public import Zkc.Core.Scheme.Proof.IdealLink
-public import Zkc.Core.Scheme.Proof.QuerySeparation
-public import Zkc.Core.Format.Canonical
 public import Zkc.Core.Statements
+public import Zkc.Core.Admission.Admit
+public import Zkc.Core.Scheme.DeployedIdentity
+import Zkc.Core.Scheme.Deploy.Structural
+import Zkc.Core.Scheme.Proof.Completeness
+import Zkc.Core.Scheme.Proof.Coverage
+import Zkc.Core.Scheme.Proof.IdealLink
 
-@[expose] public section
+public section
 
 /-!
 Top-level `Statements` proofs for canonical wire formats, deployed-scheme identity,

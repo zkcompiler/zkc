@@ -1,6 +1,5 @@
 module
 
-public import Zkc.Core.Program.Identity
 public import Zkc.Core.Program.Vocabulary
 
 @[expose] public section

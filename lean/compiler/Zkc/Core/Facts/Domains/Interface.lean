@@ -1,6 +1,7 @@
 module
 
-public import Zkc.Core.Facts.Contracts.Expressions
+public import Zkc.Core.Meaning.Requirement
+public import Zkc.Core.Value.Expressions
 
 @[expose] public section
 

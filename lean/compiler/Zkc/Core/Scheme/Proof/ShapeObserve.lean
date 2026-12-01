@@ -1,9 +1,13 @@
 module
 
 public import Zkc.Core.Scheme.Proof.RoleProcess
-public import Zkc.Core.Meaning.ShapeEvents
+import Zkc.Core.Facts.Contracts.ProjectedControl
+import Zkc.Core.Facts.Contracts.ProjectedOperations
+import Zkc.Core.Meaning.ShapeEvents
+import Zkc.Core.Program.ContextLemmas
+import Zkc.Core.Program.OccurrenceLemmas
 
-@[expose] public section
+public section
 
 /-!
 Outgoing payload validity (`roleMeaning_validPayload`) and shape-event matching of a role's
@@ -394,7 +398,7 @@ end ValidPayload
 section ShapeMatch
 
 /-- A single role effect matches a `ShapeEvent` at role `r`. -/
-def ROp.MatchesShapeEvent (r : Role) (e : ShapeEvent V) : ROp M → Prop
+@[expose] def ROp.MatchesShapeEvent (r : Role) (e : ShapeEvent V) : ROp M → Prop
   | .give kind getters at_ τ _ => e.site = at_.site ∧ e.τ = τ ∧ e.cls = .flow kind r getters
   | .get kind giver at_ τ =>
       giver ≠ r ∧ e.site = at_.site ∧ e.τ = τ ∧ ∃ getters, r ∈ getters ∧ e.cls = .flow kind giver getters
@@ -406,7 +410,7 @@ def ROp.MatchesShapeEvent (r : Role) (e : ShapeEvent V) : ROp M → Prop
   | .settle _ => True
 
 /-- Every non-attempt effect matches some event in `events` for role `r`. -/
-def ROp.MatchesShape (r : Role) (events : List (ShapeEvent V)) : ROp M → Prop
+@[expose] def ROp.MatchesShape (r : Role) (events : List (ShapeEvent V)) : ROp M → Prop
   | .begin _ => True
   | .settle _ => True
   | op => ∃ e ∈ events, ROp.MatchesShapeEvent M r e op

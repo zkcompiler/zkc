@@ -4,9 +4,11 @@ public import Zkc.Core.Scheme.Resolve
 public import Zkc.Core.Scheme.Line.Telling
 public import Zkc.Core.Scheme.Line.Transport
 public import Zkc.Core.Scheme.Line.Samples
-public import Zkc.Core.Projection.Theorem
 public import Zkc.Core.Projection.Blames
 public import Zkc.Core.World.Retry
+public import Zkc.Core.Program.LineTag
+public import Zkc.Core.Scheme.Statement
+import Zkc.Core.Projection.Theorem
 
 @[expose] public section
 

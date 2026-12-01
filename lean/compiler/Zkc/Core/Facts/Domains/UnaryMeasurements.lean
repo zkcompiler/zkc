@@ -1,7 +1,6 @@
 module
 
-public import Zkc.Core.Facts.Domains.Product
-public import Zkc.Core.Facts.Body.ValueLaws
+public import Zkc.Core.Facts.Domains.Interface
 
 @[expose] public section
 namespace Zkc.Core.BodyAnalysis.UnaryMeasurements

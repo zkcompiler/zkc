@@ -1,8 +1,11 @@
 module
 
-public import Zkc.Core.Facts.Contracts.ProjectedOperations
+public import Zkc.Core.Facts.Knowledge.DialectReadings
+import Zkc.Core.Facts.Contracts.FunctionLaws
+import Zkc.Core.Facts.Contracts.ProjectedControl
+import Zkc.Core.Facts.Contracts.ProjectedOperations
 
-@[expose] public section
+public section
 
 namespace Zkc.Core.BodyAnalysis.RoleContracts
 open HeaderContracts

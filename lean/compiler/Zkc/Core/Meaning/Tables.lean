@@ -1,7 +1,7 @@
 module
 
 public import Zkc.Core.Meaning.Validity
-public import Zkc.Core.Meaning.Stops
+import Zkc.Core.Meaning.Stops
 
 @[expose] public section
 

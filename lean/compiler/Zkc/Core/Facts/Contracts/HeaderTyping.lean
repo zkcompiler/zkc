@@ -1,10 +1,10 @@
 module
 
-public import Zkc.Core.Facts.Contracts.StoredLaws
-public import Zkc.Core.Facts.Contracts.LocalOperationLaws
 public import Zkc.Core.Facts.Body.Functions
+import Zkc.Core.Facts.Contracts.LocalOperationLaws
+import Zkc.Core.Facts.Contracts.StoredLaws
 
-@[expose] public section
+public section
 
 namespace Zkc.Core.BodyAnalysis
 

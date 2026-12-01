@@ -1,9 +1,12 @@
 module
 
-public import Zkc.Core.Facts.Body.RoleSafety
-public import Zkc.Core.Meaning.Stops
-public import Zkc.Core.Meaning.Tables
 public import Zkc.Core.Transform.Function
+public import Zkc.Core.Facts.Body.RoleChecking
+public import Zkc.Core.Meaning.Program
+import Zkc.Core.Facts.Body.RoleSafety
+import Zkc.Core.Facts.Contracts.OutsideProjection
+import Zkc.Core.Meaning.Stops
+import Zkc.Core.Meaning.Tables
 
 @[expose] public section
 

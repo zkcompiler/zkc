@@ -1,5 +1,6 @@
 import Zkc.Tests.Frontend.PrintedPackageSupport
 import Zkc.Tests.Frontend.SourceClause
+import Zkc.Core.Program.ListsLemmas
 
 /-! Expected selections for an independent consumer of the issued statements. Read the
 original lowered ports and clause operands before observing any generated declaration.

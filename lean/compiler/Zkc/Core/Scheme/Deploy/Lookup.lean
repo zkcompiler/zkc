@@ -2,7 +2,6 @@ module
 
 public import Zkc.Core.Scheme.Refs
 public import Zkc.Core.Scheme.Identity
-public import Zkc.Core.World.Network
 
 @[expose] public section
 

@@ -1,7 +1,7 @@
 module
 
-public import Zkc.Core.Program.NamedProgram
 public import Zkc.Core.Program.Dialects
+public import Zkc.Core.Program.Syntax
 
 @[expose] public section
 

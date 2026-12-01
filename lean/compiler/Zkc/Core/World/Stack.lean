@@ -1,8 +1,8 @@
 module
 
 public import Zkc.Core.World.Layer
-public import Zkc.Core.Meaning.Program
 public import Zkc.Core.Process.Handler
+public import Zkc.Core.Meaning.Role
 
 @[expose] public section
 

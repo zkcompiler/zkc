@@ -3,7 +3,7 @@ module
 public import Zkc.Core.Facts.Knowledge.Known
 public import Zkc.Core.Meaning.Requirement
 
-@[expose] public section
+public section
 
 namespace Zkc.Core.FactCheck
 
@@ -13,14 +13,14 @@ abbrev Valuation (Val : Type) : Type := Nat → Option Val
 variable {Val : Type}
 
 /-- `ρ'` keeps every value of `ρ`. -/
-def Valuation.Le (ρ ρ' : Valuation Val) : Prop := ∀ i v, ρ i = some v → ρ' i = some v
+@[expose] def Valuation.Le (ρ ρ' : Valuation Val) : Prop := ∀ i v, ρ i = some v → ρ' i = some v
 
 /-- An identifier has a value that reads as the natural. -/
-def NatAt (R : Reading Val) (ρ : Valuation Val) (id n : Nat) : Prop :=
+@[expose] def NatAt (R : Reading Val) (ρ : Valuation Val) (id n : Nat) : Prop :=
   ∃ v, ρ id = some v ∧ R.nat v = some n
 
 /-- An identifier has a value that reads as the truth value. -/
-def BoolAt (R : Reading Val) (ρ : Valuation Val) (id : Nat) (b : Bool) : Prop :=
+@[expose] def BoolAt (R : Reading Val) (ρ : Valuation Val) (id : Nat) (b : Bool) : Prop :=
   ∃ v, ρ id = some v ∧ R.bool v = some b
 
 /-- What is known holds of a valuation: the region runs, and every fact holds. -/

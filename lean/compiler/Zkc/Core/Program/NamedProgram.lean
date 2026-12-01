@@ -5,7 +5,6 @@ public import Zkc.Core.Program.Syntax
 public import Zkc.Core.Program.Refusal
 public import Zkc.Core.Program.Shape
 public import Zkc.Core.Program.Located
-public import Zkc.Core.Program.Requirement
 
 @[expose] public section
 

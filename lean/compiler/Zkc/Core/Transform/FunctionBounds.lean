@@ -1,9 +1,10 @@
 module
 
-public import Zkc.Core.Facts.Body.BoundsOwnership
-public import Zkc.Core.Transform.FunctionComparison
+public import Zkc.Core.Transform.FunctionChecking
+import Zkc.Core.Facts.Body.BoundsOwnership
+import Zkc.Core.Transform.FunctionComparison
 
-@[expose] public section
+public section
 
 namespace Zkc.Core.BodyAnalysis
 variable {V : Vocabulary} {hs : List (FnHeader V)} {hdr : FnHeader V}

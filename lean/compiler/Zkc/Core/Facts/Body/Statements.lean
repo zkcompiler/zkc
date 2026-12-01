@@ -1,8 +1,9 @@
 module
 
 public import Zkc.Core.Facts.Body.Walk
-public import Zkc.Core.Facts.SteppedLoops
-public import Zkc.Core.Evidence.Stepped
+public import Zkc.Core.Evidence.Claim
+public import Zkc.Core.Facts.Loops
+public import Zkc.Core.Meaning.Stepped
 
 @[expose] public section
 

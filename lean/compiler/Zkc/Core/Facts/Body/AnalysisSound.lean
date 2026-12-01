@@ -1,8 +1,12 @@
 module
 
-public import Zkc.Core.Facts.Body.WalkSound
+public import Zkc.Core.Facts.Body.Statements
+import Zkc.Core.Facts.Body.ChooseSound
+import Zkc.Core.Facts.Body.OperationSound
+import Zkc.Core.Facts.Body.StepSound
+import Zkc.Core.Facts.Body.WalkSound
 
-@[expose] public section
+public section
 
 /-!
 The statements about the analysis of a definition: its process runs the skeleton of the analysis

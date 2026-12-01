@@ -1,7 +1,9 @@
 module
 
-public import Zkc.Core.Meaning.Occurrences
 public import Zkc.Core.Process.Each
+public import Zkc.Core.Meaning.Program
+import Zkc.Core.Program.ListsLemmas
+import Zkc.Core.Program.OccurrenceLemmas
 
 @[expose] public section
 

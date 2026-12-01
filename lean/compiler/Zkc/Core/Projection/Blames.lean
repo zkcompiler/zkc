@@ -2,6 +2,7 @@ module
 
 public import Zkc.Core.Projection.Channels
 public import Zkc.Core.Meaning.Program
+import Zkc.Core.Program.ListsLemmas
 
 @[expose] public section
 

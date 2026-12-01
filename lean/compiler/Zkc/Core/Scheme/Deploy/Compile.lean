@@ -3,6 +3,8 @@ module
 public import Zkc.Core.Scheme.Layer.Builders
 public import Zkc.Core.Scheme.Deploy.Lookup
 public import Zkc.Core.Scheme.Checks
+public import Zkc.Core.Scheme.Deployed
+public import Zkc.Core.World.Network
 
 @[expose] public section
 

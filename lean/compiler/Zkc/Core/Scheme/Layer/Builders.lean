@@ -1,6 +1,7 @@
 module
 
 public import Zkc.Core.Scheme.Layer.Combinators
+public import Zkc.Core.Scheme.Refs
 
 @[expose] public section
 

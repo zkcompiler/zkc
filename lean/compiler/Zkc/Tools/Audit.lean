@@ -168,10 +168,12 @@ def coreGeneric : Array Name := #[
   `Zkc.Core.Process.Channel, `Zkc.Core.Process.Each, `Zkc.Core.Process.Handler,
   `Zkc.Core.Process.Paths, `Zkc.Core.Process.Process, `Zkc.Core.Process.Same,
   `Zkc.Core.Program.Annotations, `Zkc.Core.Program.BitTree, `Zkc.Core.Program.Conditions,
-  `Zkc.Core.Program.Context, `Zkc.Core.Program.Elaborate, `Zkc.Core.Program.Erase,
-  `Zkc.Core.Program.Identity, `Zkc.Core.Program.Library, `Zkc.Core.Program.Linear,
-  `Zkc.Core.Program.Lists, `Zkc.Core.Program.Place, `Zkc.Core.Program.Refusal,
-  `Zkc.Core.Program.Requirement, `Zkc.Core.Program.Sites, `Zkc.Core.Program.Stepped,
+  `Zkc.Core.Program.Context, `Zkc.Core.Program.ContextLemmas, `Zkc.Core.Program.Elaborate,
+  `Zkc.Core.Program.Erase, `Zkc.Core.Program.Identity, `Zkc.Core.Program.Library,
+  `Zkc.Core.Program.LineTag, `Zkc.Core.Program.Linear, `Zkc.Core.Program.Lists,
+  `Zkc.Core.Program.ListsLemmas, `Zkc.Core.Program.NatMap, `Zkc.Core.Program.OccurrenceLemmas,
+  `Zkc.Core.Program.Place, `Zkc.Core.Program.Refusal, `Zkc.Core.Program.Requirement,
+  `Zkc.Core.Program.RequirementLemmas, `Zkc.Core.Program.Sites, `Zkc.Core.Program.Stepped,
   `Zkc.Core.Program.Syntax, `Zkc.Core.Program.Term, `Zkc.Core.Value.Expressions]
 
 /-- The modules of the core about one dialect or about the vocabulary from which the others

@@ -1,6 +1,9 @@
 module
 
-public import Zkc.Core.Facts.Domains.Rules
+public import Zkc.Core.Meaning.Requirement
+public import Zkc.Core.Process.Same
+public import Zkc.Core.Program.Erase
+public import Zkc.Core.Value.Expressions
 
 @[expose] public section
 

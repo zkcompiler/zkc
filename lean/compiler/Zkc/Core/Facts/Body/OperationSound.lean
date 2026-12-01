@@ -2,7 +2,7 @@ module
 
 public import Zkc.Core.Facts.Body.EnteringSound
 
-@[expose] public section
+public section
 
 /-!
 The three properties of an operation (`OpGrowsStatement`, `OpRunsStatement`, `OpSoundStatement`),

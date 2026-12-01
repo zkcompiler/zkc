@@ -1,9 +1,15 @@
 module
 
-public import Zkc.Core.Facts.Contracts.ProjectedEffect
-public import Zkc.Core.Facts.Contracts.RoleIndexExpressions
+public import Zkc.Core.Facts.Knowledge.DialectReadings
+import Zkc.Core.Facts.Contracts.FunctionLaws
+import Zkc.Core.Facts.Contracts.LocalOperationLaws
+import Zkc.Core.Facts.Contracts.ProjectedControl
+import Zkc.Core.Facts.Contracts.ProjectedEffect
+import Zkc.Core.Facts.Contracts.ProjectedOperations
+import Zkc.Core.Facts.Contracts.RoleIndexExpressions
+import Zkc.Core.Facts.Contracts.RoleOperationLaws
 
-@[expose] public section
+public section
 
 namespace Zkc.Core.BodyAnalysis.RoleContracts
 

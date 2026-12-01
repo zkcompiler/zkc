@@ -2,6 +2,8 @@ module
 
 public import Zkc.Core.Program.ElaborateLocal
 public import Zkc.Core.Program.ProtocolScopes
+public import Zkc.Core.Program.ProtocolRules
+import Zkc.Core.Program.ContextLemmas
 
 @[expose] public section
 

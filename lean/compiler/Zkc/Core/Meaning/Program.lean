@@ -3,6 +3,7 @@ module
 public import Zkc.Core.Meaning.Role
 public import Zkc.Core.Meaning.Marked
 public import Zkc.Core.Program.Project
+public import Zkc.Core.Program.Typed
 
 @[expose] public section
 

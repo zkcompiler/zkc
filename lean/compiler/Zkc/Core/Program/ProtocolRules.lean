@@ -1,6 +1,7 @@
 module
 
 public import Zkc.Core.Program.LocalRules
+public import Zkc.Core.Program.NamedProgram
 
 @[expose] public section
 

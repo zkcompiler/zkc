@@ -2,8 +2,9 @@ module
 
 public import Zkc.Core.Facts.Contracts.Functions
 public import Zkc.Core.Facts.Contracts.HeaderPredicates
+import Zkc.Core.Facts.LocalLaws
 
-@[expose] public section
+public section
 
 namespace Zkc.Core.BodyAnalysis
 open HeaderContracts

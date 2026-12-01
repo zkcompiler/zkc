@@ -2,7 +2,7 @@ module
 
 public import Zkc.Core.Facts.Knowledge.BufferedFacts
 
-@[expose] public section
+public section
 
 namespace Zkc.Core.BodyAnalysis.BufferedFacts
 open FactCheck (Known factDepth rangeIn)

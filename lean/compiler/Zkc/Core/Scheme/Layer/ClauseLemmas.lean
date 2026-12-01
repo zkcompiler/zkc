@@ -1,8 +1,10 @@
 module
 
-public import Zkc.Core.Scheme.Layer.StartLemmas
+public import Zkc.Core.Scheme.Deployed
+public import Zkc.Core.Scheme.Layer.Builders
+import Zkc.Core.Scheme.Layer.StartLemmas
 
-@[expose] public section
+public section
 
 /-!
 Exact denotation and event-key lemmas for every generated `Clause` builder.

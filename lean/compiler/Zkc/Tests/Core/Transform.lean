@@ -3,6 +3,7 @@ import Zkc.Core.Transform.Assured
 import Zkc.Core.Transform.Passes
 import Zkc.Tests.Core.Facts
 import Zkc.Tests.Core.Following
+import Zkc.Core.Program.ListsLemmas
 
 /-!
 Transformations of functions as steps from an assured function, on functions written by names,

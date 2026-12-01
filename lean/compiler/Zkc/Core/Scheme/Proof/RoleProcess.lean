@@ -1,11 +1,22 @@
 module
 
-public import Zkc.Core.Admission.Theorems
 public import Zkc.Core.Process.Each
-public import Zkc.Core.World.Stack
-public import Zkc.Core.Projection.Theorem
+public import Zkc.Core.Admission.Admit
+public import Zkc.Core.Scheme.Deployed
+import Zkc.Core.Facts.Body.Traversal
+import Zkc.Core.Facts.Body.Verdicts
+import Zkc.Core.Facts.Contracts.FunctionLaws
+import Zkc.Core.Facts.Contracts.ProjectedControl
+import Zkc.Core.Facts.Contracts.ProjectedOperations
+import Zkc.Core.Facts.Contracts.RoleLaws
+import Zkc.Core.Facts.Contracts.RoleOperationLaws
+import Zkc.Core.Facts.Contracts.RoleReaderLaws
+import Zkc.Core.Facts.Contracts.RoleSetting
+import Zkc.Core.Meaning.Stops
+import Zkc.Core.Meaning.Tables
+import Zkc.Core.Projection.Addresses
 
-@[expose] public section
+public section
 
 /-!
 Generic role-process and handler safety lemmas: `ValidReply`, `ROp.ValidPayload`, what
@@ -22,7 +33,7 @@ variable {V : Vocabulary} (M : Model V)
 
 /-- A reply to a role effect is valid in model `M` (requiring only `M.Valid`, without coin-law
 support). -/
-def ValidReply : (op : ROp M) → (RSig M).Reply op → Prop
+@[expose] def ValidReply : (op : ROp M) → (RSig M).Reply op → Prop
   | .give .., _ => True
   | .get _ _ _ τ, v => M.Valid τ v
   | .own _ _ _ _ _ τ, v => M.Valid τ v
@@ -44,7 +55,7 @@ theorem permitted_implies_validReply (op : ROp M) (reply : (RSig M).Reply op)
   | settle => trivial
 
 /-- Outgoing values carried by a role effect are valid in model `M`. -/
-def ROp.ValidPayload : ROp M → Prop
+@[expose] def ROp.ValidPayload : ROp M → Prop
   | .give _ _ _ τ x => M.Valid τ x
   | .own _ _ _ _ payload _ => payload.All M.Valid
   | _ => True
@@ -91,7 +102,7 @@ theorem Process.Each.markOwn {H A : Type} {permitted : ∀ op, (RSig M).Reply op
 
 /-- A `ClosedEffects` predicate is equivalent to `Process.Each` with unrestricted replies and the
 closed-effect op predicate. -/
-def ROp.IsClosed : ROp M → Prop
+@[expose] def ROp.IsClosed : ROp M → Prop
   | .own (.coin _) [] _ _ _ _ => True
   | .own (.request _) _ _ _ _ _ => True
   | .begin _ => True

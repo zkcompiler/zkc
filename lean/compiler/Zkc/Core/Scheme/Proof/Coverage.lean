@@ -1,8 +1,12 @@
 module
 
-public import Zkc.Core.Scheme.Proof.Safety
+public import Zkc.Core.Scheme.Deploy.Compile
+import Zkc.Core.Scheme.Deploy.Elim
+import Zkc.Core.Scheme.Layer.ClauseLemmas
+import Zkc.Core.Scheme.Proof.Safety
+import Zkc.Core.Scheme.Proof.ShapeObserve
 
-@[expose] public section
+public section
 
 /-!
 Effect coverage (`deploy_coverage`, `deployIdeal_verifier_covered`): under a non-interactive

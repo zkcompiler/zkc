@@ -1,10 +1,16 @@
 module
 
-public import Zkc.Core.Scheme.Proof.Completeness
-public import Zkc.Core.Scheme.FunctionStops
 public import Zkc.Core.World.Retry
+public import Zkc.Core.Admission.Admit
+public import Zkc.Core.Scheme.Deploy.Compile
+public import Zkc.Core.Scheme.DeployedIdentity
+import Zkc.Core.Projection.Theorem
+import Zkc.Core.Scheme.Deploy.Structural
+import Zkc.Core.Scheme.FunctionStops
+import Zkc.Core.Scheme.Layer.StartLemmas
+import Zkc.Core.Scheme.Proof.Completeness
 
-@[expose] public section
+public section
 
 /-!
 Completeness with abort-and-retry (`deploy_complete_retry` and `deploy_complete_retry_nonaborting`)
@@ -284,7 +290,7 @@ variable {V : Vocabulary}
 
 mutual
   /-- Whether role `r` participates in any `.attempt` at `target` in the shape. -/
-  def Shape.hasAttemptFor (r : Role) (target : Site) (through : List Key) : Shape V → Bool
+  @[expose] def Shape.hasAttemptFor (r : Role) (target : Site) (through : List Key) : Shape V → Bool
     | .nil => false
     | .event _ _ _ rest => Shape.hasAttemptFor r target through rest
     | .choice _ _ arms rest =>
@@ -305,7 +311,7 @@ mutual
         Shape.hasAttemptFor r target through body ||
         Shape.hasAttemptFor r target through rest
 
-  def Shapes.hasAttemptFor (r : Role) (target : Site) (through : List Key) : Shapes V → Bool
+  @[expose] def Shapes.hasAttemptFor (r : Role) (target : Site) (through : List Key) : Shapes V → Bool
     | .nil => false
     | .cons arm rest =>
         Shape.hasAttemptFor r target through arm || Shapes.hasAttemptFor r target through rest
@@ -313,7 +319,7 @@ end
 
 mutual
   /-- Whether every `.attempt` at `target` in the shape is owned by `r` (`r ∈ who`). -/
-  def Shape.retryOwnedBy (r : Role) (target : Site) (through : List Key) : Shape V → Bool
+  @[expose] def Shape.retryOwnedBy (r : Role) (target : Site) (through : List Key) : Shape V → Bool
     | .nil => true
     | .event _ _ _ rest => Shape.retryOwnedBy r target through rest
     | .choice _ _ arms rest =>
@@ -334,7 +340,7 @@ mutual
         Shape.retryOwnedBy r target through body &&
         Shape.retryOwnedBy r target through rest
 
-  def Shapes.retryOwnedBy (r : Role) (target : Site) (through : List Key) : Shapes V → Bool
+  @[expose] def Shapes.retryOwnedBy (r : Role) (target : Site) (through : List Key) : Shapes V → Bool
     | .nil => true
     | .cons arm rest =>
         Shape.retryOwnedBy r target through arm && Shapes.retryOwnedBy r target through rest
@@ -343,7 +349,7 @@ end
 mutual
   /-- Whether `target` executes at most once along any path of the shape: it does not appear inside
   a `.loop`, does not nest inside itself, and does not reappear after it settles. -/
-  def Shape.retryAtMostOnce (target : Site) (through : List Key) : Shape V → Bool
+  @[expose] def Shape.retryAtMostOnce (target : Site) (through : List Key) : Shape V → Bool
     | .nil => true
     | .event _ _ _ rest => Shape.retryAtMostOnce target through rest
     | .choice _ _ arms rest =>
@@ -375,7 +381,7 @@ mutual
           (!decide (target ∈ Shape.attemptSites through body) ||
             !decide (target ∈ Shape.attemptSites through rest))
 
-  def Shapes.retryAtMostOnce (target : Site) (through : List Key) : Shapes V → Bool
+  @[expose] def Shapes.retryAtMostOnce (target : Site) (through : List Key) : Shapes V → Bool
     | .nil => true
     | .cons arm rest =>
         Shape.retryAtMostOnce target through arm && Shapes.retryAtMostOnce target through rest
@@ -383,7 +389,7 @@ end
 
 mutual
   /-- Sites of prover private coins (`.given (.coin _) prover []`) occurring inside `target`. -/
-  def Shape.attemptPrivateCoins (prover : Role) (target : Site) (through : List Key)
+  @[expose] def Shape.attemptPrivateCoins (prover : Role) (target : Site) (through : List Key)
       (inside : Bool) : Shape V → List Site
     | .nil => []
     | .event key cls _ rest =>
@@ -414,7 +420,7 @@ mutual
         Shape.attemptPrivateCoins prover target through insideBody body ++
           Shape.attemptPrivateCoins prover target through inside rest
 
-  def Shapes.attemptPrivateCoins (prover : Role) (target : Site) (through : List Key)
+  @[expose] def Shapes.attemptPrivateCoins (prover : Role) (target : Site) (through : List Key)
       (inside : Bool) : Shapes V → List Site
     | .nil => []
     | .cons arm rest =>
@@ -425,7 +431,7 @@ end
 mutual
   /-- Sites of non-heard events that are NOT prover private coins inside `target`: outside prover
   private coins, non-prover private coins, and all service requests. -/
-  def Shape.nonAttemptCoinSites (prover : Role) (target : Site) (through : List Key)
+  @[expose] def Shape.nonAttemptCoinSites (prover : Role) (target : Site) (through : List Key)
       (inside : Bool) : Shape V → List Site
     | .nil => []
     | .event key cls _ rest =>
@@ -457,7 +463,7 @@ mutual
         Shape.nonAttemptCoinSites prover target through insideBody body ++
           Shape.nonAttemptCoinSites prover target through inside rest
 
-  def Shapes.nonAttemptCoinSites (prover : Role) (target : Site) (through : List Key)
+  @[expose] def Shapes.nonAttemptCoinSites (prover : Role) (target : Site) (through : List Key)
       (inside : Bool) : Shapes V → List Site
     | .nil => []
     | .cons arm rest =>
@@ -468,7 +474,7 @@ end
 /-- Decidable check that every prover private coin site inside `target` is disjoint from every
 non-heard event outside `target`, every non-prover private coin, every heard coin, and every
 service request. -/
-def Shape.attemptCoinsExclusive (prover : Role) (target : Site) (s : Shape V) : Bool :=
+@[expose] def Shape.attemptCoinsExclusive (prover : Role) (target : Site) (s : Shape V) : Bool :=
   let inside := s.attemptPrivateCoins prover target [] false
   let others := s.nonAttemptCoinSites prover target [] false
   let evOthers := (s.events [] id).filterMap fun e =>
@@ -481,14 +487,14 @@ def Shape.attemptCoinsExclusive (prover : Role) (target : Site) (s : Shape V) : 
 
 /-- Shift a `Source` at sites in `insideCoins` by prepending `frame` to the occurrence path,
 matching `Process.markOwn M frame` inside attempt `target`. -/
-def shiftAttemptSource (M : Model V) (insideCoins : List Site) (frame : Frame)
+@[expose] def shiftAttemptSource (M : Model V) (insideCoins : List Site) (frame : Frame)
     (source : Source M) : Source M :=
   fun at_ τ =>
     if at_.site ∈ insideCoins then source (at_.under frame) τ else source at_ τ
 
 /-- Whether a role program's continuation at `.begin` for `target` is independent of the attempt
 counter value `k` relative to `0`. Always holds unconditionally when `k = 0`. -/
-def Program.AttemptIndexFree (M : Model V) (target : Site) (k : Nat) {B : Type} :
+@[expose] def Program.AttemptIndexFree (M : Model V) (target : Site) (k : Nat) {B : Type} :
     Program M B → Prop
   | .done _ => True
   | .halt _ => True
@@ -977,7 +983,7 @@ def Program.RetryWellFormed (target : Site) (insideCoins : List Site) {B : Type}
 
 /-- Parameterized version tracking the guaranteed exit phase `onDone : RetryPhase → Prop` so
 `Process.bind` composes cleanly across `.before → .after` transitions. -/
-def Program.RetryWF (target : Site) (insideCoins : List Site) {B : Type}
+private def Program.RetryWF (target : Site) (insideCoins : List Site) {B : Type}
     (onDone : RetryPhase → Prop) : RetryPhase → Program M B → Prop
   | ph, .done _ => onDone ph
   | .before, .halt why => why.isAbort = false
@@ -2333,7 +2339,7 @@ private theorem patchSource_ne_ty (source : Source M) (target : Occurrence) (τ�
   exact dite_eq_right (fun h => hne h.2)
 
 /-- Protocol never executes a `.given` event whose site lies in `bad`. -/
-def Protocol.NoSitesIn (bad : List Site) {A : Type} : Protocol M A → Prop
+private def Protocol.NoSitesIn (bad : List Site) {A : Type} : Protocol M A → Prop
   | .done _ => True
   | .halt _ => True
   | .call (.flow ..) k => ∀ u, Protocol.NoSitesIn bad (k u)

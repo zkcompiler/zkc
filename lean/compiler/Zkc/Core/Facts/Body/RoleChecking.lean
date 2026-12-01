@@ -1,9 +1,6 @@
 module
 
 public import Zkc.Core.Facts.Body.Roles
-public import Zkc.Core.Program.Typed
-public import Zkc.Core.Program.Project
-public import Zkc.Core.Program.Stepped
 
 @[expose] public section
 

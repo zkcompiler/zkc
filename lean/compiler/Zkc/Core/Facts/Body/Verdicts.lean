@@ -1,9 +1,11 @@
 module
 
-public import Zkc.Core.Facts.Contracts.AnnotationLaws
-public import Zkc.Core.Facts.Body.ComparisonSound
+public import Zkc.Core.Facts.Contracts.Typing
+import Zkc.Core.Facts.Body.AnalysisSound
+import Zkc.Core.Facts.Body.ComparisonSound
+import Zkc.Core.Facts.Contracts.AnnotationLaws
 
-@[expose] public section
+public section
 
 namespace Zkc.Core.BodyAnalysis
 variable {D : Dialect} {Raw : Type} [DecidableEq Raw] (cfg : Config D Raw)

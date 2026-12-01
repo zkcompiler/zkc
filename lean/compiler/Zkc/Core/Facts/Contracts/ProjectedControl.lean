@@ -1,8 +1,9 @@
 module
 
-public import Zkc.Core.Facts.Contracts.ProjectedTransport
+public import Zkc.Core.Facts.Knowledge.DialectReadings
+import Zkc.Core.Facts.Contracts.ProjectedTransport
 
-@[expose] public section
+public section
 
 namespace Zkc.Core.BodyAnalysis.RoleContracts
 

@@ -2,8 +2,9 @@ module
 
 public import Zkc.Core.Transform.FunctionChecking
 public import Zkc.Core.Facts.Contracts.FunctionSetting
-public import Zkc.Core.Facts.Body.Verdicts
-public import Zkc.Core.Facts.Body.Traversal
+import Zkc.Core.Facts.Body.EnteringSound
+import Zkc.Core.Facts.Body.Traversal
+import Zkc.Core.Facts.Body.Verdicts
 
 @[expose] public section
 

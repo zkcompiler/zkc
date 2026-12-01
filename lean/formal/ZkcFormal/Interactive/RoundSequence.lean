@@ -1,6 +1,7 @@
 module
 
 public import ZkcFormal.Interactive.LocatedRound
+public import Zkc.Core.Program.ContextLemmas
 
 @[expose] public section
 namespace ZkcFormal.Interactive.Sumcheck.ReductionRound

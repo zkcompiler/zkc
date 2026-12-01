@@ -1,7 +1,8 @@
 module
 
-public import Zkc.Core.Program.Typed
 public import Zkc.Core.Process.Process
+public import Zkc.Core.Program.Located
+public import Zkc.Core.Program.Shape
 
 @[expose] public section
 

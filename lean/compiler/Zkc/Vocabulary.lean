@@ -1,4 +1,4 @@
-module
+module -- shake: keep-all
 
 public import Zkc.Vocabulary.Keys
 public import Zkc.Vocabulary.Standard

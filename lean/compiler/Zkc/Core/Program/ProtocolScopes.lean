@@ -1,6 +1,6 @@
 module
 
-public import Zkc.Core.Program.ProtocolRules
+public import Zkc.Core.Program.Dialects
 
 @[expose] public section
 

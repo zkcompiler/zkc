@@ -2,7 +2,7 @@ module
 
 public import Zkc.Core.Facts.Body.EnteringSound
 
-@[expose] public section
+public section
 
 /-!
 What the walk of a loop does with its invariants and the index's operations: the value that a
@@ -109,7 +109,7 @@ theorem PositionsRead.invariant {table : Table Raw} {ρ : Leaves σ.sem.Dyn} {fo
 
 /-- The invariants hold of the values of the names that each lists, the index and the carried
 values given. -/
-def InvariantsHold {Γ : Ctx D.Ty} (env : Env σ.sem.Val Γ)
+@[expose] def InvariantsHold {Γ : Ctx D.Ty} (env : Env σ.sem.Val Γ)
     (invariants : List (List Name × List (Expr Raw))) (index : σ.sem.Dyn)
     (carried : List σ.sem.Dyn) : Prop :=
   ∀ uses assertions, (uses, assertions) ∈ invariants → ∀ vs,

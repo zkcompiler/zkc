@@ -1,13 +1,11 @@
 module
 
 public import Zkc.Core.Facts.Local
-public import Zkc.Core.Meaning.ValidValues
 public import Zkc.Core.Meaning.Validity
-public import Zkc.Core.Meaning.Stops
-public import Zkc.Core.Evidence.Summary
 public import Zkc.Core.Evidence.Subject
+import Zkc.Core.Meaning.Stops
 
-@[expose] public section
+public section
 
 namespace Zkc.Core
 
@@ -690,7 +688,7 @@ theorem ownedOp_defined {ins res : List V.Ty} (o : OwnedOp V ins res) (a : HList
     | simp [ownedOp] at e
 
 /-- Typed calls read the callee they reference. Builtins read their arithmetic or row domains. -/
-def LocalRequired {ins res : List V.Ty} (o : LocalOp V fns ins res) (a : HList M.Val ins) : Prop :=
+@[expose] def LocalRequired {ins res : List V.Ty} (o : LocalOp V fns ins res) (a : HList M.Val ins) : Prop :=
   match o with
   | .call (hdr := hdr) _ => FnHeader.Required M table hdr a
   | op => ∀ req ∈ (localOpFacts fns).requires op.print,

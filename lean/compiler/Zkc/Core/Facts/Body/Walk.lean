@@ -2,6 +2,9 @@ module
 
 public import Zkc.Core.Facts.Body.Skeleton
 public import Zkc.Core.Facts.Contracts.Elaboration
+public import Zkc.Core.Facts.Domains.Interface
+public import Zkc.Core.Facts.Domains.Rules
+public import Zkc.Core.Program.Stepped
 
 @[expose] public section
 

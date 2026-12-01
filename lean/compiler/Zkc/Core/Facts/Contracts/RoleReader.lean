@@ -1,7 +1,8 @@
 module
 
-public import Zkc.Core.Facts.Contracts.RoleOperations
-public import Zkc.Core.Facts.Contracts.Typing
+public import Zkc.Core.Facts.Contracts.Elaboration
+public import Zkc.Core.Program.LocalRules
+public import Zkc.Core.Program.NamedProgram
 
 @[expose] public section
 

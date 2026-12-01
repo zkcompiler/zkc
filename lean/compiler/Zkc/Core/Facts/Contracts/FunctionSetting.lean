@@ -1,9 +1,14 @@
 module
 
-public import Zkc.Core.Facts.Contracts.HeaderTyping
-public import Zkc.Core.Facts.Contracts.FunctionLaws
 public import Zkc.Core.Facts.Knowledge.Functions
-public import Zkc.Core.Facts.Contracts.AssertionReader
+public import Zkc.Core.Facts.Contracts.StoredLaws
+public import Zkc.Core.Facts.Contracts.Typing
+import Zkc.Core.Facts.Body.EnteringSound
+import Zkc.Core.Facts.Contracts.AssertionReader
+import Zkc.Core.Facts.Contracts.FunctionLaws
+import Zkc.Core.Facts.Contracts.HeaderTyping
+import Zkc.Core.Facts.Contracts.TypeLaws
+import Zkc.Core.Facts.LocalLaws
 
 @[expose] public section
 

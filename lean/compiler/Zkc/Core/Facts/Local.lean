@@ -3,7 +3,8 @@ module
 public import Zkc.Core.Facts.Range
 public import Zkc.Core.Facts.OpFacts
 public import Zkc.Core.Program.BitTree
-public import Zkc.Core.Program.LocalRules
+public import Zkc.Core.Program.Dialects
+import Zkc.Core.Program.Typed
 
 @[expose] public section
 

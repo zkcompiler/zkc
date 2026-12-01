@@ -1,6 +1,6 @@
 module
 
-public import Zkc.Core.Meaning.Role
+public import Zkc.Core.Meaning.Events
 
 @[expose] public section
 

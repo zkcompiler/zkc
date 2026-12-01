@@ -2,6 +2,7 @@ module
 
 public import Zkc.Core.Meaning.Marked
 public import Zkc.Core.Projection.Proj
+public import Zkc.Core.Meaning.Role
 
 @[expose] public section
 

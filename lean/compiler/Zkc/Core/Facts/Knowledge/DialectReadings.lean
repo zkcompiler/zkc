@@ -1,10 +1,8 @@
 module
 
 public import Zkc.Core.Facts.Body.Roles
-public import Zkc.Core.Facts.Knowledge.Inference
-public import Zkc.Core.Facts.Body.Skeleton
-public import Zkc.Core.Facts.LocalLaws
-public import Zkc.Core.Meaning.Role
+public import Zkc.Core.Meaning.Validity
+import Zkc.Core.Facts.LocalLaws
 
 @[expose] public section
 

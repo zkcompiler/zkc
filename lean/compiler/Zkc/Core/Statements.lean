@@ -1,9 +1,6 @@
 module
 
 public import Zkc.Core.Functions
-public import Zkc.Core.Admission.Check
-public import Zkc.Core.Facts.Facts
-public import Zkc.Core.Program.EraseProgram
 public import Zkc.Core.Transform.Assured
 public import Zkc.Core.Admission.Programs
 public import Zkc.Core.Scheme.Deploy.Compile

@@ -1,6 +1,7 @@
 module
 
 public import Zkc.Core.Scheme.Line
+public import Zkc.Core.Program.OccurrenceLemmas
 
 @[expose] public section
 

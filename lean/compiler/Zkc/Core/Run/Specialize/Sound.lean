@@ -1,7 +1,10 @@
 module
 
-public import Zkc.Core.Run.Specialize.AttemptSound
-public import Zkc.Core.Scheme.Deploy.Structural
+public import Zkc.Core.Run.Specialize.CoreLemmas
+public import Zkc.Core.Scheme.Deploy.Compile
+import Zkc.Core.Program.OccurrenceLemmas
+import Zkc.Core.Run.Specialize.AttemptSound
+import Zkc.Core.Scheme.Deploy.Structural
 
 @[expose] public section
 

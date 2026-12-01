@@ -1,10 +1,13 @@
 module
 
-public import Zkc.Core.Facts.Contracts.ProjectedEffect
 public import Zkc.Core.Facts.Loops
 public import Zkc.Core.Program.Project
+public import Zkc.Core.Facts.Contracts.Roles
+import Zkc.Core.Facts.Contracts.ProjectedControl
+import Zkc.Core.Facts.Contracts.ProjectedEffect
+import Zkc.Core.Facts.Contracts.ProjectedOperations
 
-@[expose] public section
+public section
 
 namespace Zkc.Core.BodyAnalysis.RoleContracts
 

@@ -1,7 +1,7 @@
 module
 
 public import Zkc.Core.Admission.Programs
-public import Zkc.Core.Program.Library
+import Zkc.Core.Program.Library
 
 @[expose] public section
 

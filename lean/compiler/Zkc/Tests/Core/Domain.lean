@@ -3,6 +3,7 @@ import Zkc.Core.Facts.Body.Verdicts
 import Zkc.Core.Facts.Knowledge.Soundness
 import Zkc.Core.Evidence.Summary
 import Zkc.Core.Facts.Contracts.HeaderPredicates
+import Zkc.Core.Program.ListsLemmas
 
 /-! A dialect of effectful operations, checked under contracts and compared after renaming.
 The predicates of its contracts are zero, numeric comparison and Boolean negation. -/

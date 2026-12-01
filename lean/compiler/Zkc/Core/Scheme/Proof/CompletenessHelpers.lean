@@ -1,9 +1,16 @@
 module
 
-public import Zkc.Core.Scheme.Proof.Coverage
 public import Zkc.Core.Meaning.Occurrences
+public import Zkc.Core.Projection.Proj
+public import Zkc.Core.Scheme.Deploy.Elim
+public import Zkc.Core.Scheme.DeployedIdentity
+public import Zkc.Core.Scheme.Proof.Safety
+public import Zkc.Core.Scheme.Proof.ShapeObserve
+public import Zkc.Core.World.Runs
+import Zkc.Core.Scheme.Layer.ClauseLemmas
+import Zkc.Core.Scheme.Layer.CombinatorLemmas
 
-@[expose] public section
+public section
 
 /-!
 Shared completeness helpers: `Alone` / `GRun` / `Stack.handler` stepping lemmas, builder clause
@@ -24,7 +31,7 @@ variable {V : Vocabulary} (M : Model V)
 /-! ### `patchSource` and `Stack.handler` stepping lemmas -/
 
 /-- Patch a `Source` at a single `(occurrence, type)` pair. -/
-def patchSource (source : Source M) (target : Occurrence) (τ₀ : V.Ty)
+@[expose] def patchSource (source : Source M) (target : Occurrence) (τ₀ : V.Ty)
     (v₀ : M.Val τ₀) : Source M :=
   fun at_ τ =>
     if h : at_ = target ∧ τ = τ₀ then some (cast (congrArg M.Val h.2.symm) v₀)
@@ -1859,7 +1866,7 @@ theorem layoutLawful_equal_refl {d : Deployed V} {layout : Layout}
 
 /-! ### Mark-peeling helpers for `Proj.begins` and `Proj.settles` -/
 
-def isRoleMark {A : Type} : Program M A → Prop
+@[expose] def isRoleMark {A : Type} : Program M A → Prop
   | .call (.begin _) _ => True
   | .call (.settle _) _ => True
   | _ => False

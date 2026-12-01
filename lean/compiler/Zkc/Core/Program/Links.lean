@@ -1,7 +1,6 @@
 module
 
 public import Zkc.Core.Program.NamedProgram
-public import Zkc.Core.Program.Sites
 
 @[expose] public section
 

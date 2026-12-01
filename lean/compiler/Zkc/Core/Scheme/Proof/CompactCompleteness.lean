@@ -1,8 +1,16 @@
 module
 
-public import Zkc.Core.Scheme.Proof.Completeness
+public import Zkc.Core.Admission.Admit
+public import Zkc.Core.Scheme.Deploy.Compile
+public import Zkc.Core.Scheme.DeployedIdentity
+public import Zkc.Core.World.Runs
+import Zkc.Core.Projection.Theorem
+import Zkc.Core.Scheme.Deploy.Structural
+import Zkc.Core.Scheme.Layer.ClauseLemmas
+import Zkc.Core.Scheme.Layer.StartLemmas
+import Zkc.Core.Scheme.Proof.Completeness
 
-@[expose] public section
+public section
 
 /-!
 Completeness for `.derived` compact proof layouts (`layout.recover ≠ []`, with optional `carry`).
@@ -29,7 +37,7 @@ variable {V : Vocabulary} (M : Model V)
 /-! ## Generic `HList` / `Tys` indexing and sigma-list helpers -/
 
 /-- Pack a heterogeneous list of dependent pairs into an `HList`. -/
-def HList.ofSigmaList {α : Type} {F : α → Type} :
+@[expose] def HList.ofSigmaList {α : Type} {F : α → Type} :
     (xs : List ((a : α) × F a)) → HList F (xs.map Sigma.fst)
   | [] => .nil
   | ⟨_, v⟩ :: rest => .cons v (HList.ofSigmaList rest)
@@ -115,7 +123,7 @@ theorem listNodupBool_true_iff {α : Type} [DecidableEq α] :
 
 /-- Public statement input arguments `(a.ty, v)` visible to both `prover` and `verifier` in
 signature order. -/
-def compactStmtArgs (prover verifier : Role) :
+@[expose] def compactStmtArgs (prover verifier : Role) :
     {ins : List (LTy V)} → HList (LVal M) ins → List ((τ : V.Ty) × M.Val τ)
   | [], .nil => []
   | a :: _, .cons v rest =>
@@ -125,7 +133,7 @@ def compactStmtArgs (prover verifier : Role) :
 /-- Wire values serialized by a compact layout from a protocol run's event trace `evs`:
 retained prover→verifier flows (`layout.recover.lookup at_.site = none`) and carried
 verifier→prover heard coins (`at_.site ∈ layout.carry`) in exact run order. -/
-def compactWireArgs (prover verifier : Role) (layout : Layout) :
+@[expose] def compactWireArgs (prover verifier : Role) (layout : Layout) :
     List (Event M) → List ((τ : V.Ty) × M.Val τ)
   | [] => []
   | .flow _ giver getters at_ τ v :: rest =>
@@ -140,7 +148,7 @@ def compactWireArgs (prover verifier : Role) (layout : Layout) :
 for every honest returning protocol run on valid inputs, every omitted prover→verifier message `x`
 at a `recover` site is reconstructed by its declared recovery function from the compact verifier's
 pre-parsed tuple state `(stmtVals..., wireVals...)`. -/
-def Deployed.RecoveryLawful (d : Deployed V) : Prop :=
+@[expose] def Deployed.RecoveryLawful (d : Deployed V) : Prop :=
   ∀ layout prover verifier,
     d.declaration.layout = some layout →
     d.roles = some (prover, verifier) →
@@ -193,7 +201,7 @@ private theorem wireTrace_flatten_valid {d : Deployed V} {layout : Layout} {unit
       · exact wireTrace_flatten_valid hRest u h2
 
 /-- Convert a `WireSpec`-indexed `HList` into the corresponding sigma list. -/
-def wireSigmaList {fns : List (FnHeader V)} {unitTy : V.Ty} :
+private def wireSigmaList {fns : List (FnHeader V)} {unitTy : V.Ty} :
     (specs : List (WireSpec V fns unitTy)) → HList M.Val (specs.map (·.ty)) →
     List ((τ : V.Ty) × M.Val τ)
   | [], .nil => []

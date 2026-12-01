@@ -1,8 +1,8 @@
 module
 
-public import Zkc.Core.Program.Erase
 public import Zkc.Core.Meaning.Role
 public import Zkc.Core.Facts.Contracts.LocalOperations
+public import Zkc.Core.Program.NamedProgram
 
 @[expose] public section
 

@@ -2,7 +2,7 @@ module
 
 public import Zkc.Core.Scheme.Lines
 public import Zkc.Core.Scheme.Line.AboveRetry
-public import Zkc.Core.Scheme.FunctionStops
+import Zkc.Core.Scheme.FunctionStops
 
 @[expose] public section
 

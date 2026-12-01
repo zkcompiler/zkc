@@ -1,10 +1,11 @@
 module
 
-public import Zkc.Core.Facts.Body.StepSound
 public import Zkc.Core.Facts.Body.InvariantsSound
-public import Zkc.Core.Meaning.ValidValues
+import Zkc.Core.Facts.Body.ChooseSound
+import Zkc.Core.Facts.Body.OperationSound
+import Zkc.Core.Facts.Body.StepSound
 
-@[expose] public section
+public section
 
 /-!
 The three properties of a loop from those of its body: `LoopGrowsStatement`, `LoopRunsStatement`,

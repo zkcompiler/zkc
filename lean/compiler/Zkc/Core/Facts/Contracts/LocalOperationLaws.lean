@@ -3,7 +3,7 @@ module
 public import Zkc.Core.Facts.Contracts.LocalOperations
 public import Zkc.Core.Meaning.Validity
 
-@[expose] public section
+public section
 
 namespace Zkc.Core.BodyAnalysis
 variable {V : Vocabulary} {fns : List (FnHeader V)}

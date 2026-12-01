@@ -2,8 +2,6 @@ module
 
 public import Zkc.Core.Facts.Domains.Rules
 public import Zkc.Core.Facts.Contracts.Stored
-public import Zkc.Core.Facts.Contracts.LocalOperations
-public import Zkc.Core.Facts.Local
 
 @[expose] public section
 

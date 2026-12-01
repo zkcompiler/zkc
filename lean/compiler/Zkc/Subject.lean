@@ -1,4 +1,4 @@
-module
+module -- shake: keep-all
 
 public import Zkc.Subject.Bound
 public import Zkc.Subject.Charges

@@ -1,8 +1,9 @@
 module
 
 public import Zkc.Core.Facts.Contracts.Stored
-public import Zkc.Core.Facts.Contracts.IndexExpressions
-public import Zkc.Core.Facts.LocalLaws
+public import Zkc.Core.Meaning.Validity
+import Zkc.Core.Facts.Contracts.IndexExpressions
+import Zkc.Core.Facts.LocalLaws
 
 @[expose] public section
 

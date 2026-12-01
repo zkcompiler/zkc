@@ -1,8 +1,13 @@
 module
 
-public import Zkc.Core.Scheme.Deploy.Elim
+public import Zkc.Core.Admission.Admit
+public import Zkc.Core.Scheme.Deploy.Compile
+import Zkc.Core.Scheme.Deploy.Elim
+import Zkc.Core.Scheme.Layer.ClauseLemmas
+import Zkc.Core.Scheme.Layer.StartLemmas
+import Zkc.Core.Scheme.Proof.ShapeObserve
 
-@[expose] public section
+public section
 
 /-!
 Shared clause-matching helpers and validity safety (`deploy_safe`, `deployIdeal_safe`).
@@ -19,7 +24,7 @@ section MatchHelpers
 variable {V : Vocabulary} (M : Model V)
 
 /-- Whether a clause `c` matches effect `op`. -/
-def ClauseMatches {hs : Headers V} {r : Role} {state : V.Ty}
+@[expose] def ClauseMatches {hs : Headers V} {r : Role} {state : V.Ty}
     (c : Clause V hs r state) (op : ROp M) : Prop :=
   c.site.site = (ROp.occurrence M op).site ∧ some c.site.part = ROp.part M op ∧
     c.site.takes = ROp.takes M op ∧ c.site.gives = ROp.gives M op

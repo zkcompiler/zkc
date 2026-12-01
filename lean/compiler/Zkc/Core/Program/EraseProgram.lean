@@ -1,6 +1,5 @@
 module
 
-public import Zkc.Core.Program.ElaborateLocal
 public import Zkc.Core.Program.ElaborateProtocol
 
 @[expose] public section

@@ -1,9 +1,9 @@
 module
 
 public import Zkc.Core.Facts.Contracts.Typing
-public import Zkc.Core.Facts.Body.EnteringSound
+import Zkc.Core.Facts.Body.EnteringSound
 
-@[expose] public section
+public section
 
 namespace Zkc.Core.BodyAnalysis
 

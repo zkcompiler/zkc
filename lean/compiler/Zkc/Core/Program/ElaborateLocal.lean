@@ -2,6 +2,8 @@ module
 
 public import Zkc.Core.Program.LocalRules
 public import Zkc.Core.Program.Conditions
+public import Zkc.Core.Program.NamedProgram
+import Zkc.Core.Program.ContextLemmas
 
 @[expose] public section
 

@@ -1,8 +1,11 @@
 module
 
-public import Zkc.Core.Facts.Body.ChooseSound
+public import Zkc.Core.Facts.Body.Statements
+import Zkc.Core.Facts.Body.ChooseSound
+import Zkc.Core.Facts.Body.OperationSound
+import Zkc.Core.Program.ContextLemmas
 
-@[expose] public section
+public section
 
 /-!
 The step that binds an instruction's results: `ReturnedBindStatement`, and the three properties of

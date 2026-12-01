@@ -1,8 +1,12 @@
 module
 
 public import Zkc.Core.Facts.Domains.MeasurementLaws
-public import Zkc.Core.Facts.Knowledge.Functions
-public import Zkc.Core.Facts.Contracts.RoleOperationLaws
+public import Zkc.Core.Facts.Domains.Product
+public import Zkc.Core.Facts.Knowledge.DialectReadings
+public import Zkc.Core.Facts.Knowledge.Soundness
+import Zkc.Core.Facts.Contracts.RoleOperationLaws
+import Zkc.Core.Facts.Knowledge.Functions
+import Zkc.Core.Facts.LocalLaws
 
 @[expose] public section
 

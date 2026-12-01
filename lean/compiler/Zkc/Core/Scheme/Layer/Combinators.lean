@@ -1,8 +1,7 @@
 module
 
-public import Zkc.Core.World.Stack
-public import Zkc.Core.Scheme.DeployedIdentity
-public import Zkc.Core.Scheme.Refs
+public import Zkc.Core.Program.ContextLemmas
+public import Zkc.Core.World.Layer
 
 @[expose] public section
 

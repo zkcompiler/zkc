@@ -3,7 +3,7 @@ module
 public import Zkc.Core.Scheme.Checks
 public import Zkc.Core.Scheme.Refs
 
-@[expose] public section
+public section
 
 /-!
 How a function of a program stops.

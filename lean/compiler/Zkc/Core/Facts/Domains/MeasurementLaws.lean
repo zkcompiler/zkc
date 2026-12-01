@@ -1,15 +1,16 @@
 module
 
 public import Zkc.Core.Facts.Domains.UnaryMeasurements
-public import Zkc.Core.Facts.Knowledge.Transfer
+import Zkc.Core.Facts.Body.ValueLaws
+import Zkc.Core.Facts.Knowledge.Transfer
 
-@[expose] public section
+public section
 namespace Zkc.Core.BodyAnalysis.UnaryMeasurements
 variable {T Raw Val : Type} {R : Reading Val} {Run : Raw → List Val → List Val → Prop}
 variable {measure : Val → Option Nat} {table : Table Raw} {ρ : Leaves Val}
 
 /-- The two readings of every recorded pair agree, including after table growth. -/
-def Links (Run : Raw → List Val → List Val → Prop) (R : Reading Val)
+@[expose] def Links (Run : Raw → List Val → List Val → Prop) (R : Reading Val)
     (left right : Val → Option Nat) (pairs : NatMap Ident) (table : Table Raw) (ρ : Leaves Val) : Prop :=
   ∀ (i j : Ident), pairs.find i.key = some j → ∃ x y, Reads Run R.bool table ρ i x ∧ Reads Run R.bool table ρ j y ∧ left x = right y
 

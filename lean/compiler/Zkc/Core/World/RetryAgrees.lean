@@ -3,7 +3,7 @@ module
 public import Zkc.Core.World.Retry
 public import Zkc.Core.World.Stack
 
-@[expose] public section
+public section
 
 /-!
 The retry as a function and the retry inside the run of the handler that asks everything below

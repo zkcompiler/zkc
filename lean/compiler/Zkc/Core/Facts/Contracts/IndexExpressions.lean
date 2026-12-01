@@ -1,10 +1,11 @@
 module
 
 public import Zkc.Core.Facts.Contracts.Functions
-public import Zkc.Core.Facts.Body.InvariantsSound
 public import Zkc.Core.Meaning.Validity
+public import Zkc.Core.Facts.Body.Statements
+import Zkc.Core.Facts.Body.EnteringSound
 
-@[expose] public section
+public section
 
 namespace Zkc.Core.BodyAnalysis
 

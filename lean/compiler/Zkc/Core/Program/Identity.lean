@@ -3,12 +3,12 @@ module
 @[expose] public section
 
 /-!
-Identity: keys, roles, labels, occurrences, sites, slots, places, the tags of a scheme's lines,
-reasons.
+Identity: keys, roles, labels, occurrences, sites, places, and reasons.
 
 A key identifies a definition, an event or a block; a number is a position and nothing else.
 An occurrence is where an event happened in a run: the path of applications, iterations and
-attempts that reached it, then its key.
+attempts that reached it, then its key. Deployment slots and path lemmas are in
+`Program/OccurrenceLemmas.lean`; scheme line tags are in `Program/LineTag.lean`.
 -/
 
 namespace Zkc.Core
@@ -116,20 +116,6 @@ def Frame.applications : List Frame → List Key
   | .attempt _ _ :: rest => Frame.applications rest
   | .line _ :: rest => Frame.applications rest
 
-/-- The applications of a path in two parts are those of the first, then those of the
-second. -/
-theorem Frame.applications_append : ∀ (first second : List Frame),
-    Frame.applications (first ++ second) = Frame.applications first ++ Frame.applications second
-  | [], _ => rfl
-  | .application _ :: rest, second => by
-    simp [Frame.applications, Frame.applications_append rest second]
-  | .iteration _ _ :: rest, second => by
-    simp [Frame.applications, Frame.applications_append rest second]
-  | .attempt _ _ :: rest, second => by
-    simp [Frame.applications, Frame.applications_append rest second]
-  | .line _ :: rest, second => by
-    simp [Frame.applications, Frame.applications_append rest second]
-
 /-- The site of an occurrence: of the event of the program that it is, or that it was added at.
 The frame of an attempt is dropped because a coin under it is still the program's coin, asked
 again. The frame of a line is dropped too, so what a line adds has the site of the event that it
@@ -143,194 +129,6 @@ line adds. -/
 def Occurrence.under (frame : Frame) (at_ : Occurrence) : Occurrence :=
   ⟨frame :: at_.path, at_.key⟩
 
-/-- A path of a program: every frame of it is one that a program's meaning makes, an
-application or an iteration. -/
-abbrev Frame.AllOfProgram (path : List Frame) : Prop := ∀ frame ∈ path, frame.ofProgram = true
-
-/-- An occurrence of a program: its path is a program's. -/
-def Occurrence.OfProgram (at_ : Occurrence) : Prop := Frame.AllOfProgram at_.path
-
-/-- Under two frames, or at two occurrences, the occurrences differ. -/
-theorem Occurrence.under_inj {first second : Frame} {a b : Occurrence}
-    (same : a.under first = b.under second) : first = second ∧ a = b := by
-  obtain ⟨pathA, keyA⟩ := a
-  obtain ⟨pathB, keyB⟩ := b
-  simp only [Occurrence.under, Occurrence.mk.injEq, List.cons.injEq] at same
-  exact ⟨same.1.1, by rw [same.1.2, same.2]⟩
-
-/-- An occurrence under a frame of a deployment is no occurrence of a program. -/
-theorem Occurrence.under_ne_ofProgram {frame : Frame} (put : frame.ofProgram = false)
-    (a : Occurrence) {b : Occurrence} (program : b.OfProgram) : a.under frame ≠ b := by
-  intro same
-  have here := program frame (by rw [← same]; exact List.mem_cons_self)
-  rw [put] at here
-  cases here
-
-/-- A path of frames of a program, then more of them, is one. -/
-theorem Occurrence.ofProgram_of_append {root tail : List Frame} {at_ : Occurrence}
-    (path : at_.path = root ++ tail) (ofRoot : Frame.AllOfProgram root)
-    (ofTail : Frame.AllOfProgram tail) : at_.OfProgram := by
-  intro frame here
-  rw [path] at here
-  rcases List.mem_append.mp here with here | here
-  · exact ofRoot frame here
-  · exact ofTail frame here
-
-/-- Whether an occurrence is one that the line with the key `key` added: its path begins with
-that line's frame. -/
-def Occurrence.addedBy (key : Key) (at_ : Occurrence) : Bool :=
-  match at_.path with
-  | .line k :: _ => decide (k = key)
-  | _ => false
-
-/-- Whether an occurrence is one that a line added: its path begins with a line's frame. -/
-def Occurrence.addedByLine (at_ : Occurrence) : Bool :=
-  match at_.path with
-  | .line _ :: _ => true
-  | _ => false
-
-/-- What a line adds under a key is added by a line. -/
-theorem Occurrence.addedByLine_under (key : Key) (at_ : Occurrence) :
-    (at_.under (.line key)).addedByLine = true := by
-  simp [Occurrence.addedByLine, Occurrence.under]
-
-/-- No occurrence of a program is added by a line. -/
-theorem Occurrence.addedByLine_ofProgram {at_ : Occurrence} (program : at_.OfProgram) :
-    at_.addedByLine = false := by
-  obtain ⟨path, k⟩ := at_
-  cases path with
-  | nil => rfl
-  | cons frame rest =>
-      have made := program frame List.mem_cons_self
-      cases frame <;> first | rfl | cases made
-
-/-- What a line adds under its key is added by that line. -/
-theorem Occurrence.addedBy_under (key : Key) (at_ : Occurrence) :
-    (at_.under (.line key)).addedBy key = true := by
-  simp [Occurrence.addedBy, Occurrence.under]
-
-/-- No occurrence of a program is added by a line. -/
-theorem Occurrence.addedBy_ofProgram (key : Key) {at_ : Occurrence} (program : at_.OfProgram) :
-    at_.addedBy key = false := by
-  obtain ⟨path, k⟩ := at_
-  cases path with
-  | nil => rfl
-  | cons frame rest =>
-      have made := program frame List.mem_cons_self
-      cases frame <;> first | rfl | cases made
-
-/-- The keys of the lines on a path, the outermost first. -/
-def Frame.lines : List Frame → List Key
-  | [] => []
-  | .line key :: rest => key :: Frame.lines rest
-  | .application _ :: rest => Frame.lines rest
-  | .iteration _ _ :: rest => Frame.lines rest
-  | .attempt _ _ :: rest => Frame.lines rest
-
-/-- A slot of a deployed scheme: the static name of an event below the lines of the scheme. The
-keys of the lines that added it, the outermost first, and the site of the event of the program
-that it was added at; no key for an event of the program itself. A site of the program is the
-slot with no key (`Slot.ofSite`), and what a line adds is at another slot
-(`Occurrence.slot_under_line_ne`), so a table keyed by the slot tells the two apart where one
-keyed by the site does not. The tables of a resolved scheme are keyed by it (`SlotTable`,
-`Scheme/Resolve.lean`). -/
-structure Slot where
-  lines : List Key
-  site : Site
-deriving DecidableEq, Repr
-
-/-- A site of the program, as a slot: no line added it. -/
-def Slot.ofSite (site : Site) : Slot := ⟨[], site⟩
-
-/-- The slot of an occurrence. -/
-def Occurrence.slot (at_ : Occurrence) : Slot := ⟨Frame.lines at_.path, at_.site⟩
-
-/-- The slot at which a line added the event of this slot: the slot without its first key. What
-a line tells of a coin is at the coin's occurrence under the line's key, so the told value's
-slot is the coin's with that key in front, and this is the coin's slot. -/
-def Slot.addedAt (slot : Slot) : Slot := ⟨slot.lines.drop 1, slot.site⟩
-
-/-- What a line adds at an occurrence was added at the occurrence's slot. -/
-theorem Occurrence.slot_under_line_addedAt (key : Key) (at_ : Occurrence) :
-    (at_.under (.line key)).slot.addedAt = at_.slot := rfl
-
-/-- No frame of the line `key` is on the occurrence's path: the line `key` has not added it, and
-it is not below anything that the line `key` added. It says nothing of what the line adds at
-the occurrence: a coin of the program is without every line, and a line may add an event at
-it. -/
-def Occurrence.Without (key : Key) (at_ : Occurrence) : Prop := Frame.line key ∉ at_.path
-
-/-- Under a frame of a deployment the site is the same: of an attempt because the coin is the
-program's, of a line although what the line adds is another event. -/
-theorem Occurrence.site_under {frame : Frame} (put : frame.ofProgram = false) (at_ : Occurrence) :
-    (at_.under frame).site = at_.site := by
-  cases frame with
-  | application _ => cases put
-  | iteration _ _ => cases put
-  | attempt _ _ => rfl
-  | line _ => rfl
-
-/-- What a line adds is at the slot of the event that it was added at, with the line's key in
-front. -/
-theorem Occurrence.slot_under_line (key : Key) (at_ : Occurrence) :
-    (at_.under (.line key)).slot = ⟨key :: at_.slot.lines, at_.slot.site⟩ := rfl
-
-/-- An occurrence of a program is at a slot of the program. -/
-theorem Occurrence.slot_ofProgram {at_ : Occurrence} (program : at_.OfProgram) :
-    at_.slot = Slot.ofSite at_.site := by
-  obtain ⟨path, key⟩ := at_
-  have none_ : ∀ (path : List Frame), (∀ frame ∈ path, frame.ofProgram = true) →
-      Frame.lines path = [] := by
-    intro path
-    induction path with
-    | nil => intro _; rfl
-    | cons frame rest ih =>
-        intro all
-        have rest' := ih fun f here => all f (List.mem_cons_of_mem _ here)
-        have first := all frame List.mem_cons_self
-        cases frame with
-        | application _ => exact rest'
-        | iteration _ _ => exact rest'
-        | attempt _ _ => cases first
-        | line _ => cases first
-  show Slot.mk (Frame.lines path) _ = Slot.mk [] _
-  rw [none_ path program]
-
-/-- What a line adds is at no slot of the program. -/
-theorem Occurrence.slot_under_line_ne (key : Key) (at_ : Occurrence) (site : Site) :
-    (at_.under (.line key)).slot ≠ Slot.ofSite site := by
-  intro same
-  have lines := congrArg Slot.lines same
-  cases lines
-
-/-- An occurrence of a program is without every line. -/
-theorem Occurrence.without_of_program {at_ : Occurrence} (program : at_.OfProgram) (key : Key) :
-    at_.Without key := by
-  intro here
-  have made := program _ here
-  cases made
-
-/-- What the line `key` adds is none of the occurrences without it. -/
-theorem Occurrence.under_line_ne_of_without {key : Key} (a : Occurrence) {b : Occurrence}
-    (without : b.Without key) : a.under (.line key) ≠ b := by
-  intro same
-  exact without (by rw [← same]; exact List.mem_cons_self)
-
-/-- Under a frame that is not the line `key`'s, an occurrence without that line stays without
-it: what another line adds, and a coin under the frame of an attempt. Below several lines and a
-retry, each line finds the occurrences above it without its own keys. -/
-theorem Occurrence.without_under {key : Key} {frame : Frame} (apart : frame ≠ .line key)
-    {at_ : Occurrence} (without : at_.Without key) : (at_.under frame).Without key := by
-  intro here
-  rcases List.mem_cons.mp here with same | here
-  · exact apart same.symm
-  · exact without here
-
-/-- What another line adds at an occurrence without the line `key` is without it too. -/
-theorem Occurrence.without_under_line {key other : Key} (apart : other ≠ key) {at_ : Occurrence}
-    (without : at_.Without key) : (at_.under (.line other)).Without key :=
-  Occurrence.without_under (fun same => apart (Frame.line.inj same)) without
-
 /-- The number of the attempt that an occurrence is in: that of the first frame of an attempt
 on its path, `0` with none. -/
 def Occurrence.attempt (at_ : Occurrence) : Nat :=
@@ -340,70 +138,6 @@ where
     | [] => 0
     | .attempt _ number :: _ => number
     | _ :: rest => go rest
-
-/-- The part of a scheme's declaration that a layer is: the construction, the layout, the
-derivation of the samples, the context, or one of the grinds or commitments, by its position
-among them. -/
-inductive LineTag where
-  | construction
-  | layout
-  | samples
-  | context
-  | grind (index : Nat)
-  | commitment (index : Nat)
-deriving DecidableEq, Repr
-
-/-- The part of a line that a key of the line is for: what the prover tells under, what the
-verifier tells under, and the line's own stops. -/
-inductive LinePart where
-  | prover
-  | verifier
-  | line
-deriving DecidableEq, Repr
-
-/-- The number of a line's tag. -/
-def LineTag.number : LineTag → Nat
-  | .construction => 0
-  | .layout => 1
-  | .samples => 2
-  | .context => 3
-  | .grind index => 4 + 2 * index
-  | .commitment index => 5 + 2 * index
-
-/-- The number of a part. -/
-def LinePart.number : LinePart → Nat
-  | .prover => 0
-  | .verifier => 1
-  | .line => 2
-
-/-- **The key of a part of a line**, from the line's tag: the key of the frame under which the
-line puts what it adds (`Frame.line`). Two parts of one line, and the parts of two lines of
-different tags, have different keys (`LineTag.key_injective`), so lines whose keys are made
-by this function from different tags share none. A line's record does not hold its tag:
-that a line's keys are made so is its author's. -/
-def LineTag.key (tag : LineTag) (part : LinePart) : Key := ⟨3 * tag.number + part.number⟩
-
-theorem LineTag.number_injective {a b : LineTag} (same : a.number = b.number) : a = b := by
-  cases a <;> cases b <;> simp only [LineTag.number] at same <;>
-    first
-      | rfl
-      | (exact absurd same (by omega))
-      | (congr 1; omega)
-
-theorem LinePart.number_lt (part : LinePart) : part.number < 3 := by
-  cases part <;> decide
-
-theorem LinePart.number_injective {a b : LinePart} (same : a.number = b.number) : a = b := by
-  cases a <;> cases b <;> first | rfl | (exact absurd same (by decide))
-
-/-- **The keys of the lines are apart**: one key is one part of one tag. -/
-theorem LineTag.key_injective {tag tag' : LineTag} {part part' : LinePart}
-    (same : tag.key part = tag'.key part') : tag = tag' ∧ part = part' := by
-  have numbers : 3 * tag.number + part.number = 3 * tag'.number + part'.number :=
-    congrArg Key.number same
-  have := part.number_lt
-  have := part'.number_lt
-  exact ⟨LineTag.number_injective (by omega), LinePart.number_injective (by omega)⟩
 
 /-- The reasons that a program names. -/
 inductive Reason where

@@ -1,6 +1,7 @@
 module
 
 public import Zkc.Core.Program.Elaborate
+import Zkc.Core.Program.ContextLemmas
 
 @[expose] public section
 

@@ -1,10 +1,10 @@
 module
 
-public import Zkc.Core.Facts.Contracts.RoleReader
-public import Zkc.Core.Facts.Contracts.AssertionReader
 public import Zkc.Core.Facts.Knowledge.DialectReadings
+public import Zkc.Core.Facts.Contracts.Typing
+import Zkc.Core.Facts.Contracts.AssertionReader
 
-@[expose] public section
+public section
 
 namespace Zkc.Core.BodyAnalysis
 variable {V : Vocabulary} {hs : Headers V} {r : Role}

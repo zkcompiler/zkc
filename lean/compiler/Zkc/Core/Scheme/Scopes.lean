@@ -1,6 +1,6 @@
 module
 
-public import Zkc.Core.Scheme.Roles
+public import Zkc.Core.Program.Shape
 
 @[expose] public section
 

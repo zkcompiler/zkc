@@ -2,7 +2,7 @@ module
 
 public import Zkc.Core.Meaning.Program
 
-@[expose] public section
+public section
 
 /-!
 What a function whose header says that it cannot stop may stop with: `undefined` only.

@@ -1,7 +1,6 @@
 module
 
 public import Zkc.Core.Program.BitTree
-public import Zkc.Core.Program.Stepped
 
 @[expose] public section
 

@@ -1,9 +1,9 @@
 module
 
 public import Zkc.Core.Admission.Admit
-public import Zkc.Core.Program.Library
-public import Zkc.Core.Meaning.Stops
 public import Zkc.Core.Statements
+import Zkc.Core.Meaning.Stops
+import Zkc.Core.Program.Library
 
 @[expose] public section
 
