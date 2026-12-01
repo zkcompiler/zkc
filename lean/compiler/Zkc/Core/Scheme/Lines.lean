@@ -5,6 +5,7 @@ public import Zkc.Core.Scheme.Line.Telling
 public import Zkc.Core.Scheme.Line.Transport
 public import Zkc.Core.Scheme.Line.Samples
 public import Zkc.Core.Projection.Theorem
+public import Zkc.Core.Projection.Blames
 public import Zkc.Core.World.Retry
 
 @[expose] public section
@@ -530,6 +531,18 @@ theorem verifier_projects (ls : List (Line M L.prover L.verifier))
         (roleMeaning M L.admitted.program L.callee L.verifier []
           (hideAll M L.verifier values))) :=
   underLines_verifier ls (projectionMarked M L.admitted.program L.callee L.verifier [] values)
+
+/-- **For every list of lines, the protocol of a typed program under the lines stops naming a
+role of the protocol**, where the prover and the verifier are roles of the entry: the
+protocol's own stops name one (`protocolMarked_blames`), and each line's stops name the prover
+or the verifier. -/
+theorem protocol_blames (ls : List (Line M L.prover L.verifier))
+    (proverIn : L.prover < L.entry.roles) (verifierIn : L.verifier < L.entry.roles)
+    (values : HList (LVal M) L.entry.ins) :
+    Marked.Blames M (List.range L.entry.roles)
+      (underLines ls (protocolMarked M L.admitted.program L.callee [] values)) :=
+  underLines_blames (List.mem_range.mpr proverIn) (List.mem_range.mpr verifierIn) ls
+    (protocolMarked_blames M L.admitted.program L.callee [] values)
 
 /-- **A scheme's own lines, in either world**: what the prover runs under them, from its part
 of the input, is a projection of the protocol under them. -/

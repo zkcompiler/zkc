@@ -270,6 +270,17 @@ example (world : Challenge) (values : HList (LVal deployModel) schnorrLines.entr
   schnorrLines.verifier_projects deployModel
     (grindOf schnorrLines :: schnorrLines.lines deployModel world values) values
 
+/-- **And the protocol under the two lines stops naming a role of the protocol**, in each
+world: its own stops name one (a typed protocol's do), and the grind and the telling line
+blame the prover or the verifier, which are roles of the Schnorr entry. -/
+theorem list_protocol_blames (world : Challenge)
+    (values : HList (LVal deployModel) schnorrLines.entry.ins) :
+    Marked.Blames deployModel (List.range schnorrLines.entry.roles)
+      (underLines (grindOf schnorrLines :: schnorrLines.lines deployModel world values)
+        (protocolMarked deployModel schnorrLines.admitted.program schnorrLines.callee []
+          values)) :=
+  schnorrLines.protocol_blames deployModel _ (by decide +kernel) (by decide +kernel) values
+
 /-- What the prover asks of the world with the grind above its lines, in the world of the
 grind: its own nonce, then the grind's coin under the line's frame. -/
 def grindAsked : List (Option Key × Occurrence) :=

@@ -60,6 +60,7 @@ public import Zkc.Core.Projection.Sound
 public import Zkc.Core.Projection.Theorem
 public import Zkc.Core.Projection.AtAttempt
 public import Zkc.Core.Projection.AtAttemptFacts
+public import Zkc.Core.Projection.Blames
 public import Zkc.Core.Projection.Channels
 public import Zkc.Core.Evidence.Claim
 public import Zkc.Core.Evidence.BlockReadback
