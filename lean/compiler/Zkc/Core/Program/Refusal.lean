@@ -51,9 +51,10 @@ inductive Rule where
   /-- A loop repeats as often as a count that they may repeat by. -/
   | count
   /-- Who performs an attempt may own one; inside an attempt only its owner stops with the
-  reason `abort`; and no attempt is inside an attempt at its own site. A scheme's declaration
-  is refused with this rule for the scope of its retry and of its guards of the reason
-  `abort`, and for who may stop with that reason (`Resolution.Check.rule`). -/
+  reason `abort`; and no attempt is inside an attempt at its own site. The checks of a
+  scheme's resolution about the scope of its retry and about who may stop with the reason
+  `abort` map to this rule (`Resolution.Check.rule`), as the deployment's layers refuse a
+  declaration with it for the scope. -/
   | attempt
   /-- The body of a definition gives the results of its header. -/
   | outputs

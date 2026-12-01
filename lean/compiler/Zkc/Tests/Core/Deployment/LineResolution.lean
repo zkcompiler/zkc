@@ -699,29 +699,4 @@ theorem line_slot_is_no_program_slot :
     absorbsAt schnorrDecl ((⟨[], ⟨12⟩⟩ : Occurrence).under (.line ⟨7⟩)) = some false := by
   decide +kernel
 
-/-!
-The places where the resolution refuses that no declaration above reaches, each with why:
-
-- a linear type among the prover's held inputs with derived samples, among what a layout that
-  is read whole reads, or as the layout's unit (four places, the unit's twice): no vocabulary
-  of the tests has a linear type.
-- a coin whose law has no signature, has operands (two places), or gives another type than the
-  coin's: the tests' laws have a signature with no operand, and a typed program gives a coin
-  the type of its law.
-- the prover and the verifier the same role (two places): the choice of the roles gives two
-  different online roles.
-- the scope of the retry and the layout's sites, where the record is given its propositions
-  (two places): both were checked before the tables were made, and the record is made of what
-  passed.
-- the proposition that the tables cover the entry's events, there (one place): the resolution
-  adds an entry for every event that the proposition asks one for. This is not proved; the
-  proposition is seen to fail on a record with an entry removed (`resolution_tables`,
-  `resolution_covers_each_table`).
-
-And one place that a row reaches without holding it: a coin that a role other than the prover
-hears, in a derived scheme. With two roles such a coin leaves the roles unchosen, and with
-three the scheme has a role that is not online, which is refused afterwards with the same
-rule; so the row for it would not notice the place gone.
--/
-
 end Zkc.Core.Tests.Deployment

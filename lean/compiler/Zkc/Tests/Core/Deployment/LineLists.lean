@@ -270,6 +270,22 @@ example (world : Challenge) (values : HList (LVal deployModel) schnorrLines.entr
   schnorrLines.verifier_projects deployModel
     (grindOf schnorrLines :: schnorrLines.lines deployModel world values) values
 
+/-- The two roles of the Schnorr scheme are roles of its entry. -/
+theorem schnorr_roles_of_entry :
+    schnorrLines.prover < schnorrLines.entry.roles ∧
+      schnorrLines.verifier < schnorrLines.entry.roles := by
+  decide +kernel
+
+/-- **And the protocol under any list of lines of the Schnorr scheme stops naming a role of the
+protocol**: its own stops name one (a typed protocol's do, `protocolMarked_blames`), and each
+line blames the prover or the verifier, which are roles of the Schnorr entry. Stated for
+every list, the grind above the scheme's telling line among them: what the theorem asks of
+the scheme is the two bounds, and at one written list its elaboration unfolds the lines. -/
+example (ls : List (Line deployModel schnorrLines.prover schnorrLines.verifier))
+    (values : HList (LVal deployModel) schnorrLines.entry.ins) :=
+  schnorrLines.protocol_blames deployModel ls schnorr_roles_of_entry.1 schnorr_roles_of_entry.2
+    values
+
 /-- What the prover asks of the world with the grind above its lines, in the world of the
 grind: its own nonce, then the grind's coin under the line's frame. -/
 def grindAsked : List (Option Key × Occurrence) :=

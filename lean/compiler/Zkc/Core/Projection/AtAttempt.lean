@@ -47,7 +47,8 @@ site and the owner are parameters: where the program has no attempt of that owne
 two statements are those for the protocol as written.
 
 What a retry's run has to do with these processes is in `World/Retry.lean`, for an attempt that
-begins once. That the occurrences of the protocol at a numbering are distinct is not proved.
+begins once. That the occurrences of the protocol at a numbering are distinct, and that its
+events are those of the shape, is in `Projection/AtAttemptFacts.lean`.
 -/
 
 namespace Zkc.Core

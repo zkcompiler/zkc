@@ -274,16 +274,4 @@ mutual
         Shape.noNestedAttempt target through arm && Shapes.noNestedAttempt target through rest
 end
 
-/-- Whether a protocol shape is straight-line (contains no `.choice` or `.loop`), so every wire
-site in `events` executes at most once in fixed order and can be pre-parsed by a compact layout. -/
-def Shape.isStraightLine {V : Vocabulary} : Shape V → Bool
-  | .nil => true
-  | .event _ _ _ rest => rest.isStraightLine
-  | .choice _ _ _ _ => false
-  | .loop _ _ _ _ => false
-  | .apply _ _ _ inner rest => inner.isStraightLine && rest.isStraightLine
-  | .block _ _ body rest => body.isStraightLine && rest.isStraightLine
-  | .guard _ _ _ rest => rest.isStraightLine
-  | .attempt _ _ body rest => body.isStraightLine && rest.isStraightLine
-
 end Zkc.Core

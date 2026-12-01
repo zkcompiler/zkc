@@ -185,4 +185,16 @@ mutual
           Shapes.attemptsOwned rename through around rest
 end
 
+/-- Whether a shape is straight: it has no choice and no loop, so its events are a list in
+one order, each at most once in a run. -/
+def Shape.isStraightLine {V : Vocabulary} : Shape V → Bool
+  | .nil => true
+  | .event _ _ _ rest => rest.isStraightLine
+  | .choice _ _ _ _ => false
+  | .loop _ _ _ _ => false
+  | .apply _ _ _ inner rest => inner.isStraightLine && rest.isStraightLine
+  | .block _ _ body rest => body.isStraightLine && rest.isStraightLine
+  | .guard _ _ _ rest => rest.isStraightLine
+  | .attempt _ _ body rest => body.isStraightLine && rest.isStraightLine
+
 end Zkc.Core
