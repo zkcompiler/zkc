@@ -258,6 +258,60 @@ theorem Alone.of_mapHalt_returned {H H' A : Type} (f : H → H') :
   | .call (.settle _) k, _, _, h => by
       cases h with | settle rest => exact .settle (Alone.of_mapHalt_returned f (k ()) rest)
 
+/-- A run alone that stops, under a change of the stops: the stop is the change of a stop of
+the process. -/
+theorem Alone.of_mapHalt_stopped {H H' A : Type} (f : H → H') :
+    ∀ (p : Process (RSig M) H A) {record : List (Happened M)} {why' : H'},
+      Alone M source r (p.mapHalt f) record (.stopped why') →
+      ∃ why, f why = why' ∧ Alone M source r p record (.stopped why)
+  | .done _, _, _, h => by cases h
+  | .halt why, _, _, h => by cases h; exact ⟨why, rfl, .halt⟩
+  | .call (.give ..) k, _, _, h => by
+      cases h with
+      | give rest =>
+          obtain ⟨why, same, alone⟩ := Alone.of_mapHalt_stopped f (k ()) rest
+          exact ⟨why, same, .give alone⟩
+  | .call (.get ..) _, _, _, h => by cases h
+  | .call (.own ..) k, _, _, h => by
+      cases h with
+      | own from_ rest =>
+          obtain ⟨why, same, alone⟩ := Alone.of_mapHalt_stopped f (k _) rest
+          exact ⟨why, same, .own from_ alone⟩
+  | .call (.hear ..) k, _, _, h => by
+      cases h with
+      | hear from_ rest =>
+          obtain ⟨why, same, alone⟩ := Alone.of_mapHalt_stopped f (k _) rest
+          exact ⟨why, same, .hear from_ alone⟩
+  | .call (.begin _) k, _, _, h => by
+      cases h with
+      | «begin» rest =>
+          obtain ⟨why, same, alone⟩ := Alone.of_mapHalt_stopped f (k 0) rest
+          exact ⟨why, same, .begin alone⟩
+  | .call (.settle _) k, _, _, h => by
+      cases h with
+      | settle rest =>
+          obtain ⟨why, same, alone⟩ := Alone.of_mapHalt_stopped f (k ()) rest
+          exact ⟨why, same, .settle alone⟩
+
+/-- A run alone that stops, of a process whose every stop meets a condition: its stop meets
+it. -/
+theorem Alone.stop_meets {H A : Type} {P : H → Prop} :
+    ∀ {p : Process (RSig M) H A} {record : List (Happened M)} {why : H},
+      p.Stops P → Alone M source r p record (.stopped why) → P why
+  | .done _, _, _, _, h => by cases h
+  | .halt _, _, _, stops, h => by cases h; exact stops
+  | .call (.give ..) _, _, _, stops, h => by
+      cases h with | give rest => exact Alone.stop_meets (stops () trivial) rest
+  | .call (.get ..) _, _, _, _, h => by cases h
+  | .call (.own ..) _, _, _, stops, h => by
+      cases h with | own _ rest => exact Alone.stop_meets (stops _ trivial) rest
+  | .call (.hear ..) _, _, _, stops, h => by
+      cases h with | hear _ rest => exact Alone.stop_meets (stops _ trivial) rest
+  | .call (.begin _) _, _, _, stops, h => by
+      cases h with | «begin» rest => exact Alone.stop_meets (stops 0 trivial) rest
+  | .call (.settle _) _, _, _, stops, h => by
+      cases h with | settle rest => exact Alone.stop_meets (stops () trivial) rest
+
 end
 
 end Zkc.Core

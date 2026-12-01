@@ -126,9 +126,20 @@ Proved, with no axiom beyond `propext` and `Quot.sound` (the audit checks every 
   once and which at the constant numbering `k` is a projection of a protocol, a run of that
   protocol that returns and in which the role gets no message, and the role's earlier attempts
   aborting inside the body give that the role's retry returns a result that the projection
-  relates to the protocol's (`Proj.retry_returns`). A prover under its lines is retried by
-  `Program.retry` (`Lines.proves`), and no theorem about a deployment uses these statements
-  yet. The marks of an attempt that no retry takes do not leave a deployed role: it resolves
+  relates to the protocol's (`Proj.retry_returns`). Where the attempt begins once and each
+  stop outside its body is no abort (`Program.AbortsInside`), an attempt that stops with
+  `abort` stops inside the body, so the retry returns where the process at the numbers before
+  `k` aborts and at `k` returns, with nothing asked of where a stop is
+  (`Program.AbortsInside.inside`, `Program.retry_returns_at`). A role's channel that asks the
+  marks of an attempt and a coin that nobody hears below as they are, and asks none of them in
+  answer to another effect, lets attempts through (`Channel.LetsAttemptsThrough`,
+  `World/AttemptsThrough.lean`): the process under it at a numbering is the process at the
+  numbering under it, and a process whose attempt begins once, its stops outside the body
+  meeting a condition that the channel's stops meet, stays one under it
+  (`Channel.LetsAttemptsThrough.atAttempts`, `Program.BeginsOnce.under`). A prover under its
+  lines is retried by `Program.retry` (`Lines.proves`); the prover of a scheme with a retry
+  returns where its attempts under its lines do (`Lines.provesUnder_returns`, below), and no
+  statement of completeness uses these yet. The marks of an attempt that no retry takes do not leave a deployed role: it resolves
   them as the protocol as written does, a beginning as `0` (`Program.plain`), and asks none
   (`Program.plain_asks_no_mark`). The layers of `deploy` still use the retry inside a handler's run; for the handler that asks everything below that run is the retry as a
   function, for every process, and the theorem is stated for that handler only
@@ -205,8 +216,9 @@ Proved, with no axiom beyond `propext` and `Quot.sound` (the audit checks every 
   `Transport`, of which a scheme has one of two: read as it comes (`Lines.streaming`), or read
   whole where the layout recovers a message, which is then computed from the statement and
   what was read (`Lines.compact`). Along a run a transport is handed a list, the wire
-  (`Scheme/Line/TransportRuns.lean`): a role under the writer or the reader returns where the
-  role does and the transport's fold over the wire of its steps is defined
+  (`Scheme/Line/TransportRuns.lean`): a role under the writer returns where the role does and
+  the transport's fold over the wire of its steps is defined, and a role under the reader
+  where the role does and the transport reads the wire of its steps
   (`Transport.writer_returns`, `Transport.reader_returns`), and a transport carries the
   prover's wire as the verifier's (two lists: the same messages, and each role's own
   occurrence of a told coin, `Lines.SameWire`) where what it wrote opens, reads back and
@@ -216,7 +228,24 @@ Proved, with no axiom beyond `propext` and `Quot.sound` (the audit checks every 
   the one read as it comes every such wire, the one read whole a wire whose held values are
   the record's `wire` in order at distinct slots and whose recovered messages are what their
   definitions compute (`Lines.streaming_carries`, `Lines.compact_carries`,
-  `Scheme/LinesCarry.lean`). A told coin is written, and compared, where the layout
+  `Scheme/LinesCarry.lean`). Both say what follows where the prover's transport wrote the
+  wire, and nothing of a wire that it cannot write; that it writes the wire of a run is not
+  proved. The lines of the prover are above its retry (`Scheme/Line/AboveRetry.lean`,
+  `Scheme/LinesRetry.lean`): the prover's side of every telling line and the writer of every
+  transport let attempts through, and those of a scheme do not stop with the reason `abort`,
+  since no function of its program does (`Defs.fnTable_noAbort`, `Scheme/FunctionStops.lean`,
+  from the record's check of the functions). So where the prover's meaning begins the retried
+  attempt once with every abort inside its body, and alone against a source its attempts at
+  the numbers before `k`, under the lines and the writer, abort and its attempt at `k`
+  returns, the prover of the scheme with its retry returns the same
+  (`Lines.provesUnder_returns` for lines that let attempts through and do not abort;
+  `Lines.provesOwn_returns` for the scheme's own in either world). Not proved in this layer:
+  that the prover's meaning of every scheme with a retry is such a process (the deployment's
+  layers have it from four conditions on the entry's shape, `roleMeaning_abortsInside`, of
+  which the resolution checks one); that those runs are the prover's parts of runs of the
+  protocol at the numbers. A line that asks a coin of its own that nobody hears, as the
+  tests' grind does, does not let attempts through, and these statements do not reach it. A
+  told coin is written, and compared, where the layout
   carries its site; a channel takes a value as told by that form, which no
   occurrence of a program has (`Occurrence.addedByLine_ofProgram`). The sides of a scheme's own lines are what each role makes
   from its part of the input, and the two begin with one state (`Lines.lines_prover`,

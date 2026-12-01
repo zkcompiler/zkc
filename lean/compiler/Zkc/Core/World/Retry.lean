@@ -39,6 +39,15 @@ not proved: the first theorem then speaks of the first beginning, with the rest 
 The theorem is about a role alone, to which nothing gives a message: a process that gets one
 waits and does not return.
 
+Where the attempt begins once and each stop outside its body, before it or after its end, is no
+abort (`Program.AbortsInside`: the three conditions `Program.BeginsOnce`, `Program.EndsOnce`
+and `Program.NoBegin` with that condition on the stops outside), a stop with `abort` of the
+process at a number is inside the body (`Program.AbortsInside.inside`). So the retry returns
+where the process at the numbers before `k` stops with `abort` and at `k` returns
+(`Program.retry_returns_at`): both hypotheses are about the process under the numbering's
+channel, and neither says where a stop is. A run alone of a process with its marks resolved
+ends as the process's does (`Alone.plain`).
+
 `Proj.retry_returns` joins these to a protocol, with `Proj.restricted`: a role's process whose
 attempt begins once and which at the constant numbering `k` is a projection of a protocol, a run
 of that protocol that returns and in which the role gets no message, and the role's earlier
@@ -48,7 +57,8 @@ a result that the projection relates to the protocol's.
 A deployment applies the retry to a role's process under its lines. A line above the retry (the
 retry of the role under the line) starts each attempt in the state that the line had at the
 attempt's beginning, since the body holds it. These are the lines that the statements here
-reach: such a line and a numbering are two pairs of channels, composed. A line below the retry
+reach: such a line and a numbering are two pairs of channels, composed, and a role's channel
+that lets attempts through commutes with a numbering (`World/AttemptsThrough.lean`). A line below the retry
 sees every attempt, each private coin under its frame, and its state at the attempt that returns
 holds what the failed attempts did; no statement here relates such a line to the protocol at a
 numbering, where a line starts from one state. A handler's `again` computes the state of the
@@ -298,35 +308,49 @@ end
 
 variable (M)
 
-/-- No beginning of the attempt at `site`, on any path: at each effect, it is not one. -/
-abbrev Program.NoBegin (site : Site) {H A : Type} (p : Process (RSig M) H A) : Prop :=
+/-- No beginning of the attempt at `site`, on any path: at each effect, it is not one; and
+each stop meets `outside`. -/
+abbrev Program.NoBegin (site : Site) {H A : Type} (outside : H → Prop)
+    (p : Process (RSig M) H A) : Prop :=
   p.Each (fun _ _ => True) (fun op : ROp M => ∀ at_, op = .begin at_ → at_.site ≠ site)
-    (fun _ => True) (fun _ => True)
+    (fun _ => True) outside
 
-/-- Inside the first body: after its end, no beginning of the attempt. -/
-def Program.EndsOnce (site : Site) {A : Type} : Program M A → Prop
+/-- Inside the first body, where a stop is any: after its end, no beginning of the attempt, and
+each stop meets `outside`. -/
+def Program.EndsOnce (site : Site) (outside : Stop → Prop) {A : Type} : Program M A → Prop
   | .done _ => True
   | .halt _ => True
   | .call (.settle at_) c =>
-      if at_.site = site then Program.NoBegin M site (c ()) else Program.EndsOnce site (c ())
-  | .call _ c => ∀ x, Program.EndsOnce site (c x)
+      if at_.site = site then Program.NoBegin M site outside (c ())
+      else Program.EndsOnce site outside (c ())
+  | .call _ c => ∀ x, Program.EndsOnce site outside (c x)
 
-/-- **After the end of the first body of the attempt at `site`, nothing begins it again.** A
-beginning at the site inside that body is not excluded: neither the retry nor a numbering
-resolves it there, so it stays an effect on both sides. -/
-def Program.BeginsOnce (site : Site) {A : Type} : Program M A → Prop
+/-- **After the end of the first body of the attempt at `site`, nothing begins it again, and
+each stop outside that body meets `outside`**: a stop before the body or after its end. With
+no condition on those stops this says that the attempt begins once; with the condition that
+the reason is not `abort` (`Program.AbortsInside`), that every abort is the body's. A beginning
+at the site inside that body is not excluded: neither the retry nor a numbering resolves it
+there, so it stays an effect on both sides. -/
+def Program.BeginsOnce (site : Site) (outside : Stop → Prop) {A : Type} : Program M A → Prop
   | .done _ => True
-  | .halt _ => True
+  | .halt why => outside why
   | .call (.begin at_) c =>
-      if at_.site = site then ∀ n, Program.EndsOnce M site (c n)
-      else ∀ n, Program.BeginsOnce site (c n)
-  | .call _ c => ∀ x, Program.BeginsOnce site (c x)
+      if at_.site = site then ∀ n, Program.EndsOnce M site outside (c n)
+      else ∀ n, Program.BeginsOnce site outside (c n)
+  | .call _ c => ∀ x, Program.BeginsOnce site outside (c x)
+
+/-- **The attempt at `site` begins once and every stop with the reason `abort` is inside its
+body.** What a retry needs of the process that it retries: an abort before the body or after
+its end is not run again. -/
+abbrev Program.AbortsInside (site : Site) {A : Type} (p : Program M A) : Prop :=
+  Program.BeginsOnce M site (fun why => why.isAbort = false) p
 
 variable {M}
 
 /-- Where nothing begins the attempt, the retry is the process. -/
 theorem Program.retry_of_noBegin (site : Site) (bound : Nat) {A : Type} {p : Program M A}
-    (none_ : Program.NoBegin M site p) : Program.retry M site bound p = p := by
+    {outside : Stop → Prop} (none_ : Program.NoBegin M site outside p) :
+    Program.retry M site bound p = p := by
   induction p with
   | done => simp only [Program.retry]
   | halt => simp only [Program.retry]
@@ -342,7 +366,7 @@ theorem Program.retry_of_noBegin (site : Site) (bound : Nat) {A : Type} {p : Pro
 
 /-- Where nothing begins the attempt, the numbering's run from outside a body is the process. -/
 theorem Numbering.run_of_noBegin (site : Site) (ν : Occurrence → Nat) {A : Type}
-    {p : Program M A} (none_ : Program.NoBegin M site p) :
+    {p : Program M A} {outside : Stop → Prop} (none_ : Program.NoBegin M site outside p) :
     (Numbering.onRole M site ν).run p none = p.map fun a => (a, none) := by
   induction p with
   | done => rfl
@@ -362,7 +386,7 @@ theorem Numbering.run_of_noBegin (site : Site) (ν : Occurrence → Nat) {A : Ty
 /-- Inside the first body, with nothing beginning the attempt after its end: the retry's body
 at the number `k` is the numbering's run from inside the body of `k`. -/
 theorem Program.retryBody_eq_run (site : Site) (bound k : Nat) {A : Type} {q : Program M A}
-    (once : Program.EndsOnce M site q) :
+    {outside : Stop → Prop} (once : Program.EndsOnce M site outside q) :
     (Program.retryBody M site bound k q).mapHalt Prod.snd =
       ((Numbering.onRole M site fun _ => k).run q (some k)).map Prod.fst := by
   induction q with
@@ -415,7 +439,7 @@ returns is the process that the statements at a numbering (`projectionAt`) are a
 earlier attempts are not: `Program.retry_returns` asks that they stop inside the body, which
 the process at a numbering does not say. -/
 theorem Program.firstAttemptAt_eq_atAttempts (site : Site) (bound k : Nat) {A : Type}
-    {p : Program M A} (once : Program.BeginsOnce M site p) :
+    {p : Program M A} {outside : Stop → Prop} (once : Program.BeginsOnce M site outside p) :
     (Program.firstAttemptAt M site bound k p).mapHalt Prod.snd =
       Program.atAttempts M site (fun _ => k) p := by
   unfold Program.atAttempts
@@ -441,6 +465,170 @@ theorem Program.firstAttemptAt_eq_atAttempts (site : Site) (bound k : Nat) {A : 
           exact congrArg _ (funext fun x => ih x (once x))
 
 
+/-! ## Every abort inside the body -/
+
+section
+variable {source : Source M} {r : Role}
+
+/-- Inside the body of the attempt `i` of a process whose stops after the body's end are no
+abort: a stop with the reason `abort` is inside the body. -/
+theorem Program.retryBody_abort_inside (site : Site) (bound i : Nat) {A : Type}
+    {q : Program M A} (once : Program.EndsOnce M site (fun why => why.isAbort = false) q)
+    {record : List (Happened M)} {inside : Bool} {why : Stop}
+    (alone : Alone M source r (Program.retryBody M site bound i q) record
+      (.stopped (inside, why)))
+    (isAbort : why.isAbort = true) : inside = true := by
+  induction q generalizing record with
+  | done => simp only [Program.retryBody] at alone; cases alone
+  | halt => simp only [Program.retryBody] at alone; cases alone; rfl
+  | call op c ih =>
+      cases op with
+      | settle at_ =>
+          by_cases here : at_.site = site
+          · simp only [Program.EndsOnce, here, ite_true] at once
+            simp only [Program.retryBody, Numbering.onRole, here, Option.isSome_some, and_self,
+              ite_true, Process.mapHalt, Process.bind] at alone
+            rw [Program.retry_of_noBegin site bound once] at alone
+            obtain ⟨stop, same, rest⟩ := Alone.of_mapHalt_stopped _ _ alone
+            cases same
+            exact absurd isAbort (by rw [Alone.stop_meets once.every rest]; decide)
+          · simp only [Program.EndsOnce, here, ite_false] at once
+            simp only [Program.retryBody, Numbering.onRole, here, and_false, ite_false,
+              Process.mapHalt, Process.bind] at alone
+            cases alone with | settle rest => exact ih () once rest
+      | own kind hearers at_ ins payload τ =>
+          simp only [Program.EndsOnce] at once
+          simp only [Program.retryBody, Numbering.onRole, Process.mapHalt, Process.bind] at alone
+          cases alone with | own _ rest => exact ih _ (once _) rest
+      | give kind getters at_ τ x =>
+          simp only [Program.EndsOnce] at once
+          simp only [Program.retryBody, Numbering.onRole, Process.mapHalt, Process.bind] at alone
+          cases alone with | give rest => exact ih () (once ()) rest
+      | get kind giver at_ τ =>
+          simp only [Program.retryBody, Numbering.onRole, Process.mapHalt, Process.bind] at alone
+          cases alone
+      | hear kind owner at_ τ =>
+          simp only [Program.EndsOnce] at once
+          simp only [Program.retryBody, Numbering.onRole, Process.mapHalt, Process.bind] at alone
+          cases alone with | hear _ rest => exact ih _ (once _) rest
+      | «begin» at_ =>
+          simp only [Program.EndsOnce] at once
+          simp only [Program.retryBody, Numbering.onRole, Option.isNone_some,
+            Bool.false_eq_true, false_and, ite_false, Process.mapHalt, Process.bind] at alone
+          cases alone with | «begin» rest => exact ih 0 (once 0) rest
+
+/-- **Where every abort is the body's, an attempt that stops with `abort` stops inside the
+body.** For a process whose attempt begins once and whose stops outside the body are no abort:
+if the process with its attempt at the number `j`, the marks of its stops dropped, stops alone
+with the reason `abort`, then the stop is one inside the body. So what
+`Program.retry_returns` asks of an earlier attempt follows from a stop of the process at the
+number, which says nothing of where a stop is. -/
+theorem Program.AbortsInside.inside (site : Site) (bound j : Nat) {A : Type} {p : Program M A}
+    (once : Program.AbortsInside M site p) {record : List (Happened M)} {why : Stop}
+    (alone : Alone M source r ((Program.firstAttemptAt M site bound j p).mapHalt Prod.snd) record
+      (.stopped why))
+    (isAbort : why.isAbort = true) :
+    Alone M source r (Program.firstAttemptAt M site bound j p) record (.stopped (true, why)) := by
+  obtain ⟨⟨inside, why'⟩, same, tagged⟩ := Alone.of_mapHalt_stopped _ _ alone
+  cases same
+  suffices inside = true by subst this; exact tagged
+  clear alone
+  induction p generalizing record with
+  | done => simp only [Program.firstAttemptAt] at tagged; cases tagged
+  | halt stop =>
+      have quiet : stop.isAbort = false := once
+      simp only [Program.firstAttemptAt] at tagged
+      cases tagged
+      exact absurd (quiet.symm.trans isAbort) (by decide)
+  | call op c ih =>
+      cases op with
+      | «begin» at_ =>
+          by_cases here : at_.site = site
+          · simp only [Program.BeginsOnce, here, ite_true] at once
+            simp only [Program.firstAttemptAt, here, ite_true] at tagged
+            exact Program.retryBody_abort_inside site bound j (once j) tagged isAbort
+          · simp only [Program.BeginsOnce, here, ite_false] at once
+            simp only [Program.firstAttemptAt, here, ite_false] at tagged
+            cases tagged with | «begin» rest => exact ih 0 (once 0) rest
+      | give kind getters at_ τ x =>
+          simp only [Program.BeginsOnce] at once
+          simp only [Program.firstAttemptAt] at tagged
+          cases tagged with | give rest => exact ih () (once ()) rest
+      | get kind giver at_ τ =>
+          simp only [Program.firstAttemptAt] at tagged
+          cases tagged
+      | own kind hearers at_ ins payload τ =>
+          simp only [Program.BeginsOnce] at once
+          simp only [Program.firstAttemptAt] at tagged
+          cases tagged with | own _ rest => exact ih _ (once _) rest
+      | hear kind owner at_ τ =>
+          simp only [Program.BeginsOnce] at once
+          simp only [Program.firstAttemptAt] at tagged
+          cases tagged with | hear _ rest => exact ih _ (once _) rest
+      | settle at_ =>
+          simp only [Program.BeginsOnce] at once
+          simp only [Program.firstAttemptAt] at tagged
+          cases tagged with | settle rest => exact ih () (once ()) rest
+
+/-- **The retry returns when the process at a number returns.** For a role alone against a
+source, and a process whose attempt at the site begins once and whose every abort is the
+body's: if the process at the numbers `0 … k − 1` of its attempt stops with the reason
+`abort`, and at the number `k` returns, with `k` below the bound, then the retry of the process
+returns the same. The process at a number is the process under the numbering's channel
+(`Program.atAttempts`), so nothing here speaks of where a stop is. -/
+theorem Program.retry_returns_at (site : Site) {bound k : Nat} (within : k < bound) {A : Type}
+    {p : Program M A} {b : A} (once : Program.AbortsInside M site p)
+    (aborts : ∀ j, j < k → ∃ record why,
+      Alone M source r (Program.atAttempts M site (fun _ => j) p) record (.stopped why) ∧
+        why.isAbort = true)
+    (returns : ∃ record,
+      Alone M source r (Program.atAttempts M site (fun _ => k) p) record (.returned b)) :
+    ∃ record, Alone M source r (Program.retry M site bound p) record (.returned b) := by
+  refine Program.retry_returns site within p (fun j below => ?_) ?_
+  · obtain ⟨record, why, stopped, isAbort⟩ := aborts j below
+    rw [← Program.firstAttemptAt_eq_atAttempts site bound j once] at stopped
+    exact ⟨record, why, Program.AbortsInside.inside site bound j once stopped isAbort, isAbort⟩
+  · rw [Program.firstAttemptAt_eq_atAttempts site bound k once]
+    exact returns
+
+/-- **A run alone of a process with its marks resolved as written**: `Alone` answers a
+beginning with `0` and an end with nothing, as `Program.plain` does, so the process with its
+marks resolved ends as the process does. The record differs: it has no mark. -/
+theorem Alone.plain {A : Type} :
+    ∀ {p : Program M A} {record : List (Happened M)} {e : Ending A Stop},
+      Alone M source r p record e → ∃ record', Alone M source r (Program.plain M p) record' e
+  | .done _, _, _, h => by cases h; exact ⟨_, .done⟩
+  | .halt _, _, _, h => by cases h; exact ⟨_, .halt⟩
+  | .call (.give ..) _, _, _, h => by
+      cases h with
+      | give rest =>
+          obtain ⟨_, alone⟩ := Alone.plain rest
+          exact ⟨_, by simp only [Program.plain]; exact .give alone⟩
+  | .call (.get ..) _, _, _, h => by
+      cases h with | waits => exact ⟨_, by simp only [Program.plain]; exact .waits⟩
+  | .call (.own ..) _, _, _, h => by
+      cases h with
+      | own from_ rest =>
+          obtain ⟨_, alone⟩ := Alone.plain rest
+          exact ⟨_, by simp only [Program.plain]; exact .own from_ alone⟩
+  | .call (.hear ..) _, _, _, h => by
+      cases h with
+      | hear from_ rest =>
+          obtain ⟨_, alone⟩ := Alone.plain rest
+          exact ⟨_, by simp only [Program.plain]; exact .hear from_ alone⟩
+  | .call (.begin _) _, _, _, h => by
+      cases h with
+      | «begin» rest =>
+          obtain ⟨_, alone⟩ := Alone.plain rest
+          exact ⟨_, by simp only [Program.plain]; exact alone⟩
+  | .call (.settle _) _, _, _, h => by
+      cases h with
+      | settle rest =>
+          obtain ⟨_, alone⟩ := Alone.plain rest
+          exact ⟨_, by simp only [Program.plain]; exact alone⟩
+
+end
+
 /-! ## From the protocol at a numbering to the retry -/
 
 /-- **The retry returns what the protocol at a numbering returns.** A role's process whose
@@ -453,7 +641,7 @@ numbering does not say where a stop is. -/
 theorem Proj.retry_returns {r : Role} {A B : Type} {post : A → B → Prop} {p : Protocol M A}
     {q : Program M B} {site : Site} {bound k : Nat} {source : Source M}
     (projects : Proj M r post p (Program.atAttempts M site (fun _ => k) q))
-    (once : Program.BeginsOnce M site q) (within : k < bound)
+    {outside : Stop → Prop} (once : Program.BeginsOnce M site outside q) (within : k < bound)
     {events : List (Event M)} {a : A} (run : GRun M source p events (.returned a))
     (noGet : ∀ item ∈ Event.partOf r events, item.isGave = true)
     (aborts : ∀ j, j < k → ∃ record why,
