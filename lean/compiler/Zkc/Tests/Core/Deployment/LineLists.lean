@@ -385,13 +385,42 @@ def marksAsked (declaration : Declaration) : Option (List Occurrence) :=
         | .settled _ at_ => some at_
         | _ => none
 
+/-- The exchange in an attempt of the verifier, with no retry. -/
+def verifierAttemptDecl : Declaration :=
+  { schnorrDecl with key := ⟨89⟩, entry := ⟨208⟩ }
+
+/-- How the verifier ends on its prover's proof, with the marks of an attempt that its run
+asked of the world. -/
+def verifierMarksAsked (declaration : Declaration) :
+    Option (Option (Option Stop) × List Occurrence) :=
+  (linesOf declaration).bind fun L =>
+    (linedProve deployModel 512 schnorrInputs (fixedNonceSource 5) L 7 13).bind fun proof =>
+      match schnorrInputs L.entry.ins 0 13, asUnits deployModel L proof with
+      | some ins, some units =>
+          let run := runProcess deployModel (fixedNonceSource 5) L.verifier
+            ((L.verifies deployModel .derived (hideAll deployModel L.verifier ins) units).map
+              fun out => (out, ())) 512
+          some
+            (match run.1 with
+              | .ended (.returned _) => some none
+              | .ended (.stopped why) => some (some why)
+              | _ => none,
+              run.2.filterMap fun
+                | .began _ at_ => some at_
+                | .settled _ at_ => some at_
+                | _ => none)
+      | _, _ => none
+
 /-- **No mark of an attempt leaves a role.** A scheme whose protocol has an attempt and that
-declares no retry: its prover asks the world for no beginning and no end, as the retried one
-does not. Before, the marks of an attempt that no retry takes went to the world, which may
-answer a beginning with any number. -/
+declares no retry: its prover asks the world for no beginning, as the retried one does not
+(the run stops inside the attempt, so it reaches no end). And the verifier of a scheme whose
+attempt is the verifier's, on its prover's proof, runs through the attempt's beginning and its
+end, returns, and asks the world for neither. Before, the marks of an attempt that no retry
+takes went to the world, which may answer a beginning with any number. -/
 theorem no_mark_leaves_a_role :
-    marksAsked oneAttemptDecl = some [] ∧ marksAsked retryPlainDecl = some [] :=
-  ⟨by decide +kernel, by decide +kernel⟩
+    marksAsked oneAttemptDecl = some [] ∧ marksAsked retryPlainDecl = some [] ∧
+    verifierMarksAsked verifierAttemptDecl = some (some none, []) :=
+  ⟨by decide +kernel, by decide +kernel, by decide +kernel⟩
 
 /-- **An input of the verifier alone is refused only where a transcript binds.** On the
 exchange whose statement the verifier alone holds, what a scheme with a proof runs and binds

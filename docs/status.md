@@ -224,9 +224,11 @@ inner one (`Shape.attemptsOwned`, a condition of a protocol's body beside the ot
 language states the second (GU3). No source reaches these checks today: the frontend emits no
 `attempt` (a root with one waits for a later layer), so GU3 has no checker on the source's
 path, and the rules bind programs given to the core by hand
-(`Zkc/Tests/Core/Deployment/WhoActs.lean`). A refusal by them names the definition and no
-instruction. Not covered: a function that stops with the
-reason `abort`, which a role may call inside another role's attempt.
+(`Zkc/Tests/Core/Deployment/WhoActs.lean`). A refusal for one of the two conditions about
+attempts names the definition and no instruction; a computation of no role is refused at its
+instruction. Not covered by these conditions: a function that stops with the reason `abort`,
+which a role may call inside another role's attempt; a scheme with a proof refuses a program
+that has such a function (below).
 
 A scheme with a proof is also given as its lines (`Zkc/Core/Scheme/Lines.lean`). The
 declaration is resolved against the admitted program into
