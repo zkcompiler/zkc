@@ -97,6 +97,43 @@ mutual
           | none => (Program.retry site bound (c out.1)).mapHalt fun why => (false, why)
 end
 
+/-- **A role's process with the marks of its attempts resolved as the protocol as written does**:
+a beginning is the number `0` and an end is nothing; neither is asked. A deployed role is
+under this after its retry, so that the marks of an attempt that no retry takes do not reach
+the world, which would be free to answer a beginning with any number. -/
+def Program.plain {A : Type} : Program M A → Program M A
+  | .done a => .done a
+  | .halt why => .halt why
+  | .call (.begin _) k => Program.plain (k 0)
+  | .call (.settle _) k => Program.plain (k ())
+  | .call (.give kind getters at_ τ x) k =>
+      .call (.give kind getters at_ τ x) fun u => Program.plain (k u)
+  | .call (.get kind giver at_ τ) k => .call (.get kind giver at_ τ) fun x => Program.plain (k x)
+  | .call (.own kind hearers at_ ins payload τ) k =>
+      .call (.own kind hearers at_ ins payload τ) fun v => Program.plain (k v)
+  | .call (.hear kind owner at_ τ) k =>
+      .call (.hear kind owner at_ τ) fun v => Program.plain (k v)
+
+/-- Whether an effect is a mark of an attempt. -/
+def ROp.isMark : ROp M → Bool
+  | .begin _ => true
+  | .settle _ => true
+  | _ => false
+
+/-- **No mark is left**: a role's process with its marks resolved asks none. -/
+theorem Program.plain_asks_no_mark {A : Type} :
+    ∀ p : Program M A,
+      (Program.plain M p).Each (fun _ _ => True) (fun op => ROp.isMark M op = false)
+        (fun _ => True) (fun _ => True)
+  | .done _ => trivial
+  | .halt _ => trivial
+  | .call (.begin _) k => Program.plain_asks_no_mark (k 0)
+  | .call (.settle _) k => Program.plain_asks_no_mark (k ())
+  | .call (.give ..) k => ⟨rfl, fun u _ => Program.plain_asks_no_mark (k u)⟩
+  | .call (.get ..) k => ⟨rfl, fun x _ => Program.plain_asks_no_mark (k x)⟩
+  | .call (.own ..) k => ⟨rfl, fun v _ => Program.plain_asks_no_mark (k v)⟩
+  | .call (.hear ..) k => ⟨rfl, fun v _ => Program.plain_asks_no_mark (k v)⟩
+
 /-- **The process with its first attempt at `site` taken at the number `k`**: stops inside that
 body are marked `true`, every other `false`; after the body the rest runs under the retry. -/
 def Program.firstAttemptAt (site : Site) (bound : Nat) (k : Nat) {A : Type} :

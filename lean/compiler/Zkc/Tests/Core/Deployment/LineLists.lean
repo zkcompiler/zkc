@@ -17,10 +17,10 @@ its end: the grind's message and its coin are at a slot of the line, where no ta
 scheme has an entry, so the transport stops `undefined` at the message, and where the scheme
 derives its samples the sampler stops `undefined` at the coin before it; neither is taken for
 the program's event at that site, which a table by site did (the sample is also asked
-directly at a line's coin, since the run does not tell which of the two stopped). The transport hears a value told
-under any key of the list, and not one told under a key that the list does not name. A record
-with a role's kind changed does not pass the check that makes a `Lines`. The keys of the lines
-are apart by the theorem.
+directly at a line's coin, since the run does not tell which of the two stopped). The
+transport hears a told value by its form, under whatever key; and no mark of an attempt
+leaves a role. A record with a role's kind changed does not pass the check that makes a
+`Lines`. The keys of the lines are apart by the theorem.
 -/
 
 namespace Zkc.Core.Tests.Deployment
@@ -215,8 +215,8 @@ def Grind.line (guarded : Site → Bool) (nonceLaw : V.LawKey) (nonceTy : V.Ty) 
   σ := Unit
   start := .ok ()
   onProtocol := (Grind.onProtocol guarded nonceLaw nonceTy key prover verifier).marked
-  onProver := ⟨Unit, .ok (), Grind.onProver guarded nonceLaw nonceTy key verifier, []⟩
-  onVerifier := ⟨Unit, .ok (), Grind.onVerifier guarded nonceTy key prover, []⟩
+  onProver := ⟨Unit, .ok (), Grind.onProver guarded nonceLaw nonceTy key verifier⟩
+  onVerifier := ⟨Unit, .ok (), Grind.onVerifier guarded nonceTy key prover⟩
   viewP := fun u => u
   viewV := fun u => u
   startP := rfl
@@ -312,33 +312,34 @@ theorem line_coin_has_no_sample :
     grindEnds schnorrSamplesDecl noCoins = some ([], some .undefined, none) :=
   ⟨by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel⟩
 
-/-- A key of another line, for a second teller. -/
+/-- A key of another line than the scheme's telling line, for each role. -/
 def otherTeller : Key := LineTag.key (.grind 1) .prover
+def otherTellerOfVerifier : Key := LineTag.key (.grind 1) .verifier
 
-/-- The prover's side of a telling line that asks the service and tells under another key than
-the scheme's; with `heard`, its side names that key. -/
-def tellsElsewhere (L : Lines deployVocab) (heard : Bool) : RoleLine deployModel :=
-  { (Lines.asking deployModel idealServiceKey).proverLine L.verifier otherTeller (.ok ()) with
-    tells := if heard then [otherTeller] else [] }
+/-- Each role's side of a telling line that asks the service and tells under other keys than
+the scheme's. -/
+def tellsElsewhere (L : Lines deployVocab) : RoleLine deployModel :=
+  (Lines.asking deployModel idealServiceKey).proverLine L.verifier otherTeller (.ok ())
 
-/-- The proof of a scheme's prover under one line. -/
+def tellsElsewhereOfVerifier (L : Lines deployVocab) : RoleLine deployModel :=
+  (Lines.asking deployModel idealServiceKey).verifierLine L.prover otherTellerOfVerifier (.ok ())
+
+/-- The proof of a scheme's prover under one line, with the messages to nobody that reached
+the world. -/
 def provesWith (declaration : Declaration) (world : Source deployModel)
-    (line : Lines deployVocab → RoleLine deployModel) : Option (Option (List Nat)) :=
+    (line : Lines deployVocab → RoleLine deployModel) :
+    Option (Option (List Nat) × List Occurrence) :=
   (linesOf declaration).bind fun L =>
     (schnorrInputs L.entry.ins 7 13).map fun ins =>
       let mine := hideAll deployModel L.prover ins
-      match (runProcess deployModel world L.prover
-          (L.provesUnder deployModel mine [line L]) 512).1 with
-      | .ended (.returned out) => unitsOf deployModel L out.2
-      | _ => none
-
-/-- The verifier's side of the same line, under the verifier's key of that tag. -/
-def otherTellerOfVerifier : Key := LineTag.key (.grind 1) .verifier
-
-def tellsElsewhereOfVerifier (L : Lines deployVocab) (heard : Bool) : RoleLine deployModel :=
-  { (Lines.asking deployModel idealServiceKey).verifierLine L.prover otherTellerOfVerifier
-      (.ok ()) with
-    tells := if heard then [otherTellerOfVerifier] else [] }
+      let run := runProcess deployModel world L.prover
+        (L.provesUnder deployModel mine [line L]) 512
+      (match run.1 with
+        | .ended (.returned out) => unitsOf deployModel L out.2
+        | _ => none,
+        run.2.filterMap fun
+          | .gave _ _ [] at_ _ _ => some at_
+          | _ => none)
 
 /-- How a scheme's verifier ends on a proof under one line: `none` where it returns. -/
 def verifiesWith (declaration : Declaration) (world : Source deployModel) (proof : List Nat)
@@ -354,29 +355,43 @@ def verifiesWith (declaration : Declaration) (world : Source deployModel) (proof
         | _ => none
     | _, _ => none
 
-/-- **The transport hears every key that the list names.** The scheme with its challenge
-carried, under one telling line that asks the service and tells under other keys than the
-scheme's. The prover: where its side names its key the told challenge is written, and the
-proof is the one that the scheme's own line gives in that world; where it does not, the told
-value goes past the transport and the proof lacks the challenge. The verifier, on that proof:
-where its side names its key the told challenge is compared with the carried one and the
-verifier returns; where it does not, the carried challenge is not read as such: the reader
-takes it for the response, and the verifier's own equation rejects (the guard `21` of the
-protocol). -/
-theorem transport_hears_the_list :
-    provesWith schnorrCarriedDecl (challenged 3) (tellsElsewhere · true) =
-      some (some [9, 3, 4]) ∧
+/-- **A told value is known by its form, not by a key.** The scheme with its challenge carried,
+under one telling line that asks the service and tells under other keys than the scheme's:
+the told challenge is written, the proof is the one that the scheme's own line gives in that
+world, and no message to nobody reaches the world; the verifier under its side of that line
+returns on the proof. Before, the transport heard one key, and then a list of keys that each
+line wrote for itself: a value told under a key that was not named went past the transport
+to the world and the proof lacked the challenge. -/
+theorem told_by_its_form :
+    provesWith schnorrCarriedDecl (challenged 3) tellsElsewhere = some (some [9, 3, 4], []) ∧
     (linesOf schnorrCarriedDecl).map (fun L =>
       linedProve deployModel 512 schnorrInputs (challenged 3) L 7 13
         (.asked idealServiceKey)) = some (some [9, 3, 4]) ∧
-    provesWith schnorrCarriedDecl (challenged 3) (tellsElsewhere · false) =
-      some (some [9, 4]) ∧
-    verifiesWith schnorrCarriedDecl (challenged 3) [9, 3, 4] (tellsElsewhereOfVerifier · true) =
-      some none ∧
-    verifiesWith schnorrCarriedDecl (challenged 3) [9, 3, 4]
-        (tellsElsewhereOfVerifier · false) = some (some (.declared .reject ⟨[], ⟨21⟩⟩)) :=
-  ⟨by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel,
-    by decide +kernel⟩
+    verifiesWith schnorrCarriedDecl (challenged 3) [9, 3, 4] tellsElsewhereOfVerifier =
+      some none :=
+  ⟨by decide +kernel, by decide +kernel, by decide +kernel⟩
+
+/-- The retried Schnorr fixture with no retry declared: one attempt. -/
+def oneAttemptDecl : Declaration :=
+  { retryPlainDecl with key := ⟨86⟩, retry := none }
+
+/-- The marks of an attempt that a role's run asked of the world. -/
+def marksAsked (declaration : Declaration) : Option (List Occurrence) :=
+  (linesOf declaration).bind fun L =>
+    (schnorrInputs L.entry.ins 7 13).map fun ins =>
+      (runProcess deployModel (fixedNonceSource 5) L.prover
+        (L.proves deployModel .derived (hideAll deployModel L.prover ins)) 512).2.filterMap fun
+        | .began _ at_ => some at_
+        | .settled _ at_ => some at_
+        | _ => none
+
+/-- **No mark of an attempt leaves a role.** A scheme whose protocol has an attempt and that
+declares no retry: its prover asks the world for no beginning and no end, as the retried one
+does not. Before, the marks of an attempt that no retry takes went to the world, which may
+answer a beginning with any number. -/
+theorem no_mark_leaves_a_role :
+    marksAsked oneAttemptDecl = some [] ∧ marksAsked retryPlainDecl = some [] :=
+  ⟨by decide +kernel, by decide +kernel⟩
 
 /-- **A record is a `Lines` only with what a scheme with a proof runs and binds.** The data of
 the Schnorr scheme passes the check that gives a record its propositions; with a role's kind
