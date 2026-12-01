@@ -40,11 +40,11 @@ def acceptedInItsWorldOnly (declaration : Declaration) (witness statement : Nat)
   | some L =>
       (List.range 11).all fun c =>
         match linedProve deployModel 512 schnorrInputs (challenged c) L witness statement
-            (some idealServiceKey) with
+            (.asked idealServiceKey) with
         | some proof =>
             (List.range 11).all fun other =>
               linedVerify deployModel 512 schnorrInputs (challenged other) L statement proof
-                (some idealServiceKey) == decide (other = c)
+                (.asked idealServiceKey) == decide (other = c)
         | none => false
   | none => false
 
@@ -53,12 +53,12 @@ on a proof in a world. -/
 def idealProof (declaration : Declaration) (world : Source deployModel)
     (witness statement : Nat) : Option (List Nat) :=
   (linesOf declaration).bind fun L =>
-    linedProve deployModel 512 schnorrInputs world L witness statement (some idealServiceKey)
+    linedProve deployModel 512 schnorrInputs world L witness statement (.asked idealServiceKey)
 
 def idealEnd (declaration : Declaration) (world : Source deployModel) (statement : Nat)
     (proof : List Nat) : Option (Option Stop) :=
   (linesOf declaration).bind fun L =>
-    linedEnd deployModel 512 schnorrInputs world L statement proof (some idealServiceKey)
+    linedEnd deployModel 512 schnorrInputs world L statement proof (.asked idealServiceKey)
 
 /-- **The proof is for the challenge that the world gives**: the Schnorr scheme read as it
 comes and with its challenge carried, at the witness `7`. At the challenge `3` the response is
@@ -131,7 +131,7 @@ def proverAsked (declaration : Declaration) (world : Source deployModel)
   (linesOf declaration).bind fun L =>
     (schnorrInputs L.entry.ins witness statement).map fun ins =>
       let run := runProcess deployModel world L.prover
-        (L.proves deployModel (hideAll deployModel L.prover ins) (some idealServiceKey)) 512
+        (L.proves deployModel (.asked idealServiceKey) (hideAll deployModel L.prover ins)) 512
       (askedOfWorld run.2,
         match run.1 with
         | .ended (.returned out) => unitsOf deployModel L out.2
@@ -144,8 +144,8 @@ def verifierAsked (declaration : Declaration) (world : Source deployModel) (stat
     match schnorrInputs L.entry.ins 0 statement, asUnits deployModel L proof with
     | some ins, some units =>
         some (askedOfWorld (runProcess deployModel world L.verifier
-          ((L.verifies deployModel (hideAll deployModel L.verifier ins) units
-            (some idealServiceKey)).map fun out => (out, ())) 512).2)
+          ((L.verifies deployModel (.asked idealServiceKey) (hideAll deployModel L.verifier ins)
+            units).map fun out => (out, ())) 512).2)
     | _, _ => none
 
 /-- **The roles ask the service.** The verifier asks nothing but its request, at the coin's
@@ -160,7 +160,7 @@ theorem ideal_asks_the_service :
       (schnorrInputs L.entry.ins 0 13).bind fun ins =>
         (asUnits deployModel L [9, 4]).map fun units =>
           askedOfWorld (runProcess deployModel (challenged 3) L.verifier
-            ((L.verifies deployModel (hideAll deployModel L.verifier ins) units).map
+            ((L.verifies deployModel .derived (hideAll deployModel L.verifier ins) units).map
               fun out => (out, ())) 512).2) = some [] := by
   decide +kernel
 
@@ -218,7 +218,7 @@ theorem ideal_not_applied :
     (linesOf authoredDecl).map (fun L =>
       (linedProve deployModel 512 schnorrInputs (fixedNonceSource 5) L 7 13,
         linedProve deployModel 512 schnorrInputs (fixedNonceSource 5) L 7 13
-          (some idealServiceKey))) = some (some [9, 9], some [9, 9]) ∧
+          (.asked idealServiceKey))) = some (some [9, 9], some [9, 9]) ∧
     (linesOf schnorrIdealOnlyDecl).isNone = true ∧
     (deployIdeal deployEncoder idealServiceKey admittedSuite schnorrIdealOnlyDecl).toOption.isSome
       = true := by
@@ -227,16 +227,20 @@ theorem ideal_not_applied :
 /-- The lines of the Schnorr scheme. -/
 def schnorrLines : Lines deployVocab := (linesOf schnorrDecl).get (by decide +kernel)
 
-/-- The line's statements at the lines of the Schnorr scheme: each role under the line is a
-projection of the protocol under the line, and the line blames within the two roles. -/
+/-- The statements at the lines of the Schnorr scheme, in the world that asks a service: each
+role under its side of the scheme's lines, made from its part of the input, is a projection of
+the protocol under the lines. -/
 example (values : HList (LVal deployModel) schnorrLines.entry.ins) :=
-  schnorrLines.ideal_prover_projects deployModel idealServiceKey values
+  schnorrLines.own_prover_projects deployModel (.asked idealServiceKey) values
 
 example (values : HList (LVal deployModel) schnorrLines.entry.ins) :=
-  schnorrLines.ideal_verifier_projects deployModel idealServiceKey values
+  schnorrLines.own_verifier_projects deployModel (.asked idealServiceKey) values
 
-example :=
-  Ideal.blames (M := deployModel) idealServiceKey schnorrLines.prover schnorrLines.verifier
-    Lines.tellsProver Lines.tellsVerifier [schnorrLines.prover, schnorrLines.verifier]
+/-- And in the world that derives. -/
+example (values : HList (LVal deployModel) schnorrLines.entry.ins) :=
+  schnorrLines.own_prover_projects deployModel .derived values
+
+example (values : HList (LVal deployModel) schnorrLines.entry.ins) :=
+  schnorrLines.own_verifier_projects deployModel .derived values
 
 end Zkc.Core.Tests.Deployment

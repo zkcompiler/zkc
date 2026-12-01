@@ -135,7 +135,7 @@ theorem lines_retry_bound :
     (linesOf retryOnceDecl).bind (fun L =>
       (schnorrInputs L.entry.ins 7 13).map fun ins =>
         let run := runProcess deployModel (fixedNonceSource 5) L.prover
-          (L.proves deployModel (hideAll deployModel L.prover ins)) 512
+          (L.proves deployModel .derived (hideAll deployModel L.prover ins)) 512
         (askedOfWorld run.2,
           match run.1 with
           | .ended (.stopped why) => some why

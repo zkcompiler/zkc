@@ -548,10 +548,10 @@ def readsAt (declaration : Declaration) (proof : List Nat) (at_ : Occurrence) :
           | .ok out => some (.inl (out.1 : Nat))
           | .error why => some (.inr why)
 
-/-- Whether the transcript of a scheme absorbs a message of a point at an occurrence. -/
+/-- Whether the telling line of a scheme absorbs a message of a point at an occurrence. -/
 def absorbsAt (declaration : Declaration) (at_ : Occurrence) : Option Bool :=
   (linesOf declaration).bind fun L =>
-    L.derived.map fun d => (d.transcript deployModel L).absorbs at_.slot .message dPoint
+    L.derived.map fun d => (d.telling deployModel L).absorbs at_.slot .message dPoint
 
 /-- **What a line adds is not the program's event at that site.** The response of the Schnorr
 scheme is at the site `16`: read whole, the transport gives the value read for it, `3`; at the
