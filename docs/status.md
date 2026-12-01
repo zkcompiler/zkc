@@ -262,10 +262,12 @@ whole program: a function with such a guard refuses every scheme with a proof ov
 program, also where no role calls it, so an author cannot yet write a helper that aborts in
 the prover's attempt. Of the 35 checks, 32 have a row that holds the check and the site
 (`Zkc/Tests/Core/Deployment/LineResolution.lean`), which is a theorem about the rows
-(`every_check_has_a_row_or_a_reason`); the three without one are named with why: that a
-coin's law has a signature and that its output is the coin's type are given by the coin's
-typing, which a shape does not carry, and no vocabulary of the tests has a law with an
-operand. From that
+(`every_check_has_a_row_or_a_reason`): 31 by a declaration that is refused for the check, and
+one, that the tables cover the events, by a record altered by hand, since no declaration of
+the tests reaches it (that none can is not proved). The three without a row are named with
+why: that a coin's law has a signature and that its output is the coin's type are expected
+of every admitted program by the coin's typing, which a shape does not carry (argued, not
+proved), and no vocabulary of the tests has a law with an operand. From that
 record each of the two roles is a composition: its meaning under a list of lines, under the
 transport of the proof, and for the prover the retry of the declared attempt around them, as
 the function `Program.retry`, under the sampler where the scheme derives its samples

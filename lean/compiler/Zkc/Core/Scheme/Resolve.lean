@@ -35,10 +35,17 @@ shape's order that fails it. `Resolution.Check.rule` is the rule of the core's r
 which a check is reported.
 
 Beside the deployment's layers (`deploy`), until they are removed: the lookups are those that
-a builder of the layers makes, the bytes of a session are the layers', and the conditions were
-written to agree with the layers' on what both accept; they are not shown equal, and the
-order in which the checks are made is the resolution's own, so a declaration that fails two
-is refused here for another than there. Refused here and accepted by the layers
+a builder of the layers makes, but for the member of a coin's law (`findSuiteDeriveBound`);
+the bytes of a session are the layers'; and the conditions were written to agree with the
+layers' on what both accept. They are not shown equal, and the order in which the checks are
+made is the resolution's own, so a declaration that fails two is refused here for another
+than there.
+
+Two of the checks are not expected to fail for an admitted program, and that is argued and
+not proved: that a coin's law has a signature and that its output is the coin's type, which
+the typing of the coin gives (`GivenKind.Typed`) and a shape does not carry. And that the
+tables cover the events is checked on the record that the resolution has just filled; that
+it then always holds is not proved either. Refused here and accepted by the layers
 (`runsAndBinds`, `findSuiteDeriveBound`): a role that is not online; a guard of the reason
 `abort` held by another role than the prover; a function with a guard of that reason; an input
 of a derived scheme that the verifier holds and the prover does not; and a suite that binds a

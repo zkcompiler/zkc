@@ -13,8 +13,10 @@ is a theorem about the rows themselves (`every_check_has_a_row_or_a_reason`).
 
 Three checks have no row. That a coin's law has a signature, and that its output is the coin's
 type, are given by the typing of the coin (`GivenKind.Typed`), which a shape does not carry: no
-admitted program fails them. That the law has no operand is failed by a law with one, and no
-vocabulary of the tests has one.
+admitted program is expected to fail them, which is argued and not proved. That the law has no
+operand is failed by a law with one, and no vocabulary of the tests has one. One check has a
+row of another kind: that the tables cover the events is failed by no declaration of the tests,
+and its row is a record altered by hand (`handRows`).
 
 Beside the rows: the tables of a record cover the entry's events, and do not with an entry
 removed; and an occurrence that a line added is at a slot of no table, so it is not absorbed
@@ -553,8 +555,9 @@ def refusalRows : List RefusalRow :=
     closedRows ++ handRows
 
 /-- The checks that have no row: that a coin's law has a signature and that its output is the
-coin's type, which the coin's typing gives (`GivenKind.Typed`); and that the law has no
-operand, which a law with one fails, and no vocabulary of the tests has one. -/
+coin's type, which the coin's typing is expected to give (`GivenKind.Typed`; not proved); and
+that the law has no operand, which a law with one fails, and no vocabulary of the tests has
+one. -/
 def checksWithoutARow : List Resolution.Check := [.law, .lawType, .lawOperands]
 
 /-- **Every check of the resolution has a row or is named among those that have none**, and no
