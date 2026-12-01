@@ -45,3 +45,9 @@ name = "zkc-formal-audit"
 root = "ZkcFormalTools.Audit"
 allowNonModules = true
 needs = ["ZkcFormal", "ZkcFormalTests", "+ZkcFormalTools.DrawCharge:olean"]
+
+[[lean_exe]]
+name = "zkc-formal-checks"
+root = "ZkcFormalTools.Checks.Main"
+allowNonModules = true
+needs = ["ZkcFormal", "ZkcFormalTests", "+ZkcFormalTools.DrawCharge:olean"]

@@ -1,4 +1,5 @@
 import Lean.Data.Json
+import Std.Sync.Mutex
 import Zkc.Frontend.Written.Goals
 import Zkc.Tests.Frontend.SourceClause
 import Zkc.Tests.Frontend.PrintedPackageSupport
@@ -185,6 +186,12 @@ structure Module where
   /-- The modules that the proof module imports beside the statements and that hold no word of an
   author (an issuer's views and fee facts): they go wherever the proof module goes. -/
   support : List (Lean.Name × String) := []
+  /-- Solution-side helper modules (such as published program forms) that are built as `.module`
+  alongside the proof module and copied with it into the shared judgment project. -/
+  untrustedSupport : List (Lean.Name × String) := []
+  /-- Whether `Module.challenge` imports `statementOpenImports` and opens `statementOpens` around
+  non-empty `consumers`. Set to `false` for bare `Init`-only subjects. -/
+  openStatement : Bool := true
 
 /-- The pair of what the issuer publishes with an author's text in the issuer's frame: the data
 module, the issuer's challenge, and the proof module. -/
@@ -211,14 +218,15 @@ def Module.challenge (m : Module) : String :=
         s!"\nopen Zkc.Core\nnamespace {m.space}\n" ++ statementOpens ++
         String.join (m.consumers.map (·.stated)) ++ s!"end {m.space}\n"
   else
-  let scope := if m.consumers.isEmpty then [] else statementOpenImports
+  let scope := if m.consumers.isEmpty || !m.openStatement then [] else statementOpenImports
   s!"import {m.statementsName}\n" ++
     String.join ((scope ++ m.consumers.flatMap (·.imports)).eraseDups.map (s!"import {·}\n")) ++
     String.join (m.published.map fun (theorem_, proposition) =>
       s!"theorem {theorem_} : {proposition} := by sorry\n") ++
     (if m.consumers.isEmpty then "" else
-      s!"\nopen Zkc.Core\nnamespace {m.space}\n" ++ statementOpens ++ String.join (m.consumers.map (·.stated)) ++
-        s!"end {m.space}\n")
+      (if m.openStatement then s!"\nopen Zkc.Core\nnamespace {m.space}\n" ++ statementOpens
+       else s!"\nnamespace {m.space}\n") ++
+      String.join (m.consumers.map (·.stated)) ++ s!"end {m.space}\n")
 
 /-- The theorems of a pair that the judgment is of: the published ones and the consumers,
 under their full names (a name is its components, as in `publicationPairs`). -/
@@ -377,6 +385,23 @@ def atText (source : System.FilePath) (module : Module) (output : String) : Stri
         s!"text:{line + 1 - module.textLine}" ++ String.ofList (piece.toList.drop digits.length)
       else mark ++ piece)
 
+/-- Optional in-process shared subjects folder, used by the unified compiled check driver so
+parallel checks batch accepted pairs into one `lake comparator` run without requiring an external
+shell wrapper. -/
+private initialize sharedSubjectsRef : IO.Ref (Option System.FilePath) ← IO.mkRef none
+
+/-- Mutex guarding concurrent writes to the shared subjects folder across parallel checks. -/
+private initialize sharedSubjectsLock : Std.Mutex Unit ← Std.Mutex.new ()
+
+/-- Set or clear the in-process shared subjects folder for batched comparator judgment. -/
+def setSharedSubjects (dir : Option System.FilePath) : IO Unit :=
+  sharedSubjectsRef.set dir
+
+/-- Active shared subjects folder, checking the in-process setting before `ZKC_SUBJECTS`. -/
+def sharedSubjects? : IO (Option System.FilePath) := do
+  if let some dir ← sharedSubjectsRef.get then return some dir
+  return (← IO.getEnv "ZKC_SUBJECTS").map System.FilePath.mk
+
 /-- The modules that a proof module imports beside its statements, added to a project. A name
 holds one text in a project. -/
 def addSupport (project : System.FilePath) (module : Module) : IO Unit := do
@@ -386,6 +411,12 @@ def addSupport (project : System.FilePath) (module : Module) : IO Unit := do
       unless (← IO.FS.readFile file) == text do
         throw (IO.userError s!"two modules of a project are named {name} and are not the same")
     else discard <| SubjectProject.add project name text .statements
+  for (name, text) in module.untrustedSupport do
+    let file := project / SubjectProject.fileOf name
+    if ← file.pathExists then
+      unless (← IO.FS.readFile file) == text do
+        throw (IO.userError s!"two modules of a project are named {name} and are not the same")
+    else discard <| SubjectProject.add project name text .module
 
 /-- A proof module of `module`, added under the name `name`: Lean's result on it, with the
 positions of the text. `text` is the proof module as it is built (a control appends its
@@ -405,8 +436,8 @@ def addChallenge (work : System.FilePath) (name : String) (module : Module) : IO
   return challenge
 
 /-- A proof module that the check accepts, noted for the judgment with its challenge: in the
-check's project, or, with `ZKC_SUBJECTS` naming a folder, in that folder, for the recipe's one
-judgment of all its checks. -/
+check's project, or, with a shared folder configured (`setSharedSubjects` or `ZKC_SUBJECTS`), in
+that folder, for the recipe's one judgment of all its checks. -/
 def noteAccepted (work : System.FilePath) (name : String) (module : Module) : IO Unit := do
   if module.judged.isEmpty then
     throw (IO.userError s!"{name}: the module names no published theorem to judge")
@@ -415,27 +446,52 @@ def noteAccepted (work : System.FilePath) (name : String) (module : Module) : IO
   let note (folder : System.FilePath) : IO Unit := do
     let handle ← IO.FS.Handle.mk (folder / "accepted.txt") .append
     handle.putStr line
-  match ← IO.getEnv "ZKC_SUBJECTS" with
+  match ← sharedSubjects? with
   | none =>
     discard <| addChallenge work name module
     note (projectOf work)
   | some shared =>
-    let shared : System.FilePath := shared
-    for (module, text, kind) in [(module.statementsName, module.statements, SubjectProject.Kind.statements),
-        (challenge, module.challenge, .challenge), (name.toName, module.proof, .module)] ++
-        module.support.map (fun (support, text) => (support, text, .statements)) do
-      let file := shared / SubjectProject.fileOf module
-      if ← file.pathExists then
-        unless (← IO.FS.readFile file) == text do
-          throw (IO.userError s!"two checks of the recipe have a module {module} that is not the same")
-      else discard <| SubjectProject.add shared module text kind
-    note shared
+    sharedSubjectsLock.atomically do
+      for (modName, text, kind) in [(module.statementsName, module.statements, SubjectProject.Kind.statements),
+          (challenge, module.challenge, .challenge), (name.toName, module.proof, .module)] ++
+          module.support.map (fun (support, text) => (support, text, .statements)) ++
+          module.untrustedSupport.map (fun (support, text) => (support, text, .module)) do
+        let file := shared / SubjectProject.fileOf modName
+        if ← file.pathExists then
+          unless (← IO.FS.readFile file) == text do
+            throw (IO.userError s!"two checks of the recipe have a module {modName} that is not the same")
+        else discard <| SubjectProject.add shared modName text kind
+      note shared
+
+/-- Register an already-constructed pair (with explicit challenge and solution module names and
+its required modules) for unified comparator judgment. -/
+def notePair (work : System.FilePath) (challenge solution : Lean.Name)
+    (theorems : List Lean.Name)
+    (modules : List (Lean.Name × String × SubjectProject.Kind)) : IO Unit := do
+  if theorems.isEmpty then
+    throw (IO.userError s!"{solution}: the module names no published theorem to judge")
+  let line := s!"{challenge}\t{solution}\t{" ".intercalate (theorems.map toString)}\n"
+  let note (folder : System.FilePath) : IO Unit := do
+    let handle ← IO.FS.Handle.mk (folder / "accepted.txt") .append
+    handle.putStr line
+  match ← sharedSubjects? with
+  | none =>
+    note (projectOf work)
+  | some shared =>
+    sharedSubjectsLock.atomically do
+      for (modName, text, kind) in modules do
+        let file := shared / SubjectProject.fileOf modName
+        if ← file.pathExists then
+          unless (← IO.FS.readFile file) == text do
+            throw (IO.userError s!"two checks of the recipe have a module {modName} that is not the same")
+        else discard <| SubjectProject.add shared modName text kind
+      note shared
 
 /-- The judgment of the proof modules that the check accepts, all in one run of
-`lake comparator`. Under a recipe that judges for its checks (`ZKC_SUBJECTS`) the check does
-not judge. -/
+`lake comparator`. Under a recipe that judges for its checks (`setSharedSubjects` or
+`ZKC_SUBJECTS`) the check does not judge locally. -/
 def judged (work : System.FilePath) : IO (SubjectProject.Verdict × String) := do
-  if (← IO.getEnv "ZKC_SUBJECTS").isSome then
+  if (← sharedSubjects?).isSome then
     return (.accepted, "the pairs are judged by the recipe")
   settle work
   SubjectProject.judge (projectOf work) acceptedLabel
