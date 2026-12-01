@@ -96,6 +96,11 @@ root = "Zkc.Tests.Frontend.Main"
 allowNonModules = true
 
 [[lean_exe]]
+name = "zkc-printed-packages"
+root = "Zkc.Tests.Frontend.PrintedPackages"
+allowNonModules = true
+
+[[lean_exe]]
 name = "zkc-audit"
 root = "Zkc.Tools.Audit.Main"
 allowNonModules = true
