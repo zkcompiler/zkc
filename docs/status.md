@@ -192,7 +192,10 @@ with marks, of the protocol under the protocol's (`MProj.under`); pairs compose
 line of the protocol that stops naming no role meets it for every role, whatever the roles'
 lines do. That a protocol's line names a role of the protocol at each of its stops is a
 condition of its own (`Channel.Blames`, for a list of roles that its user gives), which a
-statement about a deployment is to ask beside the laws; none asks it yet. What is given at each effect of a process (`Process.Each`) is kept by a channel whose
+statement about a deployment is to ask beside the laws. A typed protocol meets it by itself:
+every stop of it names a role of the protocol (`protocolMarked_blames`,
+`Zkc/Core/Projection/Blames.lean`), since a computation has a role, a guard is of those who
+perform it, and a callee's roles are roles of its caller. What is given at each effect of a process (`Process.Each`) is kept by a channel whose
 clause keeps it at one effect; the deployment stage's conditions on a role's process are stated
 with it, and three predicates of the same form are still definitions of their own
 (`Protocol.OccsIn`, `Protocol.NoSitesIn` and `Process.ClosedEffects`). The deployment stage's own transcript, layouts and samples are handlers; the same
@@ -298,7 +301,9 @@ channel names the prover or the verifier. For every list of lines each of the tw
 its sides of the lines is a projection, with marks, of the protocol under the lines, and a
 protocol whose stops name a role stops only so under the lines (`underLines_prover`,
 `underLines_verifier`, `underLines_blames`; for a typed program `Lines.prover_projects`,
-`Lines.verifier_projects`), with no proof for a combination of lines. Not lines in this
+`Lines.verifier_projects`, and `Lines.protocol_blames` where the prover and the verifier are
+roles of the entry, which the theorem takes as hypotheses and the record does not hold), with
+no proof for a combination of lines. Not lines in this
 sense, and outside these statements: the transport, the retry and the sampler.
 A scheme's own list has one line for a derived construction and none for an authored one: the
 line that tells the public coins (`Telling`, `Zkc/Core/Scheme/Line/Telling.lean`). It obtains

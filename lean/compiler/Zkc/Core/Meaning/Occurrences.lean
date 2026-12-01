@@ -7,10 +7,15 @@ public import Zkc.Core.Meaning.Program
 /-!
 The occurrences of a protocol's meaning.
 
-Along every execution path of a typed protocol, no occurrence is asked twice
-(`protocolMeaning_uniqueOccs`), and every occurrence is a program's: its path is made of the
-frames that a program's meaning makes (`protocolMeaning_occsOfProgram`). These are facts of
-the meaning of a program, for every program, and name no scheme.
+Along every execution path of a typed protocol with its marks, whatever a beginning of an
+attempt is answered with, no event's occurrence is asked twice (`protocolMarked_occsOnce`),
+and every occurrence is a program's: its path is made of the frames that a program's meaning
+makes (`protocolMarked_occsOfProgram`). The same of the protocol as written are corollaries
+(`protocolMeaning_uniqueOccs`, `protocolMeaning_occsOfProgram`). Both come from one induction
+over the fold of any semantics (`Term.denote_footed`): the occurrences of a term with distinct
+addresses are of its addresses, each once, where an operation's are of its own address and
+the marks of an attempt have none. These are facts of the meaning of a program, for every
+program, and name no scheme.
 -/
 
 namespace Zkc.Core

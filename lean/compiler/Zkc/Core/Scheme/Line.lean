@@ -30,9 +30,10 @@ For every list: each role under the role-side list is a projection, with marks, 
 protocol under the list (`underLines_prover`, `underLines_verifier`), and a protocol whose
 stops name a role of a list that holds the prover and the verifier stops only so under the
 lines (`underLines_blames`). Each is by induction over the list, from the line's law lifted
-once (`MProj.under`), so no combination of lines has a proof of its own. The last has a
-premise that no theorem gives for a typed program yet (that the protocol's own stops name a
-role of the protocol), so nothing applies it.
+once (`MProj.under`), so no combination of lines has a proof of its own. The premise of the
+last, that the protocol's own stops name a role of the protocol, holds of every typed
+protocol (`protocolMarked_blames`, `Projection/Blames.lean`); `Lines.protocol_blames` applies
+it to a scheme.
 
 Not a line in this sense: the transport of the proof, which changes no event of the protocol;
 the retry, which is a function on a process and no channel; and the sampler, which is the
