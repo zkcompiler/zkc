@@ -34,6 +34,8 @@ jobs:
         run: python3 scripts/check_docs.py --all
       - name: Check the generated Unicode tables against the pinned data
         run: python3 lean/compiler/scripts/generate_unicode_tables.py --check
+      - name: Check Lean libraries and tests for stray diagnostic commands
+        run: python3 scripts/check_lean_hygiene.py
 
   required:
     name: Required CI

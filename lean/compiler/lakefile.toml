@@ -1,5 +1,6 @@
 name = "zkc_compiler"
 version = "0.0.0"
+restoreAllArtifacts = true
 defaultTargets = ["ZkcCore", "ZkcVocabulary", "ZkcSubject", "ZkcAudit", "zkc-audit"]
 # the tests are checks that run when their libraries are built: building the tests of the core,
 # which need the tests of the vocabulary, is the test

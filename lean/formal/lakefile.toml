@@ -1,5 +1,6 @@
 name = "zkc_formal"
 version = "0.0.0"
+restoreAllArtifacts = true
 defaultTargets = ["ZkcFormal", "ZkcFormalTests", "ZkcFormalTools"]
 testDriver = "«zkc-formal-audit»"
 
