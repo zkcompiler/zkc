@@ -263,7 +263,7 @@ scheme with a proof among them (`Lines.closed`: every role online, a guard of th
 verifier's alone), so that a record made by hand does not skip them; that a role under its
 lines then finds every member is not proved. The resolution alone gives a scheme its lines;
 `deploy` is not in front of it. A refusal of the resolution names its check
-(`Resolution.Check`, 35 checks, each made at one place; `Resolution.Refusal`) and, for a check
+(`Resolution.Check`, 36 checks, each made at one place; `Resolution.Refusal`) and, for a check
 of one event, the site of the first event in the shape's order that fails it;
 `Resolution.Check.rule` maps a check to a rule of the core's refusals; nothing reports by it yet.
 The conditions were written to agree with those of `deploy` on what both accept and are not
@@ -277,11 +277,12 @@ an input of a derived scheme that the verifier alone holds; and a suite that bin
 law to a definition of another signature. The third is about what is written and about the
 whole program: a function with such a guard refuses every scheme with a proof over the
 program, also where no role calls it, so an author cannot yet write a helper that aborts in
-the prover's attempt. Of the 35 checks, 32 have a row that holds the check and the site
+the prover's attempt. Of the 36 checks, 33 have a row that holds the check and the site
 (`Zkc/Tests/Core/Deployment/LineResolution.lean`), which is a theorem about the rows
 (`every_check_has_a_row_or_a_reason`): 31 by a declaration that is refused for the check, and
-one, that the tables cover the events, by a record altered by hand, since no declaration of
-the tests reaches it (that none can is not proved). The three without a row are named with
+two (that the tables cover the events, and that the transport's tables hold members of the
+declared layout) by a record altered by hand, since no declaration of the tests reaches them
+(that none can is not proved). The three without a row are named with
 why: that a coin's law has a signature and that its output is the coin's type are expected
 of every admitted program by the coin's typing, which a shape does not carry (argued, not
 proved), and no vocabulary of the tests has a law with an operand. From that

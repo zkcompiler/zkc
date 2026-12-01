@@ -55,6 +55,52 @@ structure LayoutLawful : Prop where
       Local.result (equal.eval M (L.fnTable M) (.cons x (.cons x .nil))) =
         .ok (.cons (true : Bool) .nil)
 
+/-- What a table finds at a slot and a type is an entry of it. -/
+theorem SlotTable.mem_of_find {β : V.Ty → Type} :
+    ∀ (table : SlotTable V β) (slot : Slot) (τ : V.Ty) (b : β τ),
+      SlotTable.find slot τ table = some b → (slot, (⟨τ, b⟩ : (τ : V.Ty) × β τ)) ∈ table
+  | [], _, _, _, found => nomatch found
+  | (s, ⟨σ, c⟩) :: rest, slot, τ, b, found => by
+      unfold SlotTable.find at found
+      by_cases same : s = slot ∧ σ = τ
+      · rw [dite_eq_left same] at found
+        obtain ⟨rfl, rfl⟩ := same
+        cases found
+        exact List.mem_cons_self
+      · rw [dite_eq_right same] at found
+        exact List.mem_cons_of_mem _ (SlotTable.mem_of_find rest slot τ b found)
+
+/-- **The layout's law, from a law of the members of the declared layout's module**: the
+record holds that its transport's tables are members of that module (`Lines.ofLayout`), so
+what holds of every write with every read that the module names, and of every equality that
+it names, holds of the record's entries. -/
+theorem LayoutLawful.of_members
+    (reads : ∀ (τ : V.Ty)
+      (write : TypedFnRef V L.admitted.program.headers.fns [τ] [.seq L.unitTy none])
+      (read : SafeFnRef V L.admitted.program.headers.fns [.seq L.unitTy none, .nat] [τ, .nat]),
+      (LayoutSlot.write, write.hdr.key) ∈ L.layout.module.members →
+      (LayoutSlot.read, read.hdr.key) ∈ L.layout.module.members →
+      ∀ (x : M.Val τ) (units pre post : List (M.Val L.unitTy)), M.Valid τ x →
+        Local.result (write.eval M (L.fnTable M) (.cons x .nil)) = .ok (.cons units .nil) →
+        Local.result (read.eval M (L.fnTable M)
+            (.cons (pre ++ units ++ post : List (M.Val L.unitTy))
+              (.cons (pre.length : Nat) .nil))) =
+          .ok (.cons x (.cons (pre.length + units.length : Nat) .nil)))
+    (equal : ∀ (τ : V.Ty) (equal : TypedFnRef V L.admitted.program.headers.fns [τ, τ] [.bool]),
+      (LayoutSlot.equal, equal.hdr.key) ∈ L.layout.module.members →
+      ∀ (x : M.Val τ), M.Valid τ x →
+        Local.result (equal.eval M (L.fnTable M) (.cons x (.cons x .nil))) =
+          .ok (.cons (true : Bool) .nil)) :
+    L.LayoutLawful M := by
+  have tied := L.ofLayout
+  unfold Lines.Data.ofLayout at tied
+  simp only [Bool.and_eq_true, List.all_eq_true, decide_eq_true_eq] at tied
+  refine ⟨fun slot τ found at_ x units pre post valid gives => ?_,
+    fun slot τ same at_ x valid => ?_⟩
+  · have inside := tied.1 _ (SlotTable.mem_of_find _ _ _ _ at_)
+    exact reads τ found.1 found.2 inside.1 inside.2 x units pre post valid gives
+  · exact equal τ same (tied.2 _ (SlotTable.mem_of_find _ _ _ _ at_)) x valid
+
 /-- Every value of a wire is valid. -/
 def ValidWire : Transport.Wire M → Prop
   | [] => True

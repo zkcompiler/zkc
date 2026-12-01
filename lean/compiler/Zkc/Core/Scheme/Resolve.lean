@@ -149,6 +149,8 @@ inductive Resolution.Check where
   | bound
   /-- The tables have an entry for every event that a line reads. -/
   | covered
+  /-- The transport's tables hold members of the declared layout. -/
+  | members
 deriving DecidableEq, Repr
 
 namespace Resolution
@@ -160,7 +162,7 @@ def Check.all : List Check :=
     .recovery, .sessionTag, .sessionBytes, .sampler, .samplerInputs, .samplerSignature,
     .suiteStart, .suiteAbsorb, .statementEncoder, .messageEncoder, .law, .lawType,
     .lawOperands, .lawMember, .scope, .layoutSites, .online, .abortOwner, .functions, .bound,
-    .covered]
+    .covered, .members]
 
 theorem Check.mem_all (check : Check) : check ∈ Check.all := by
   cases check <;> decide
@@ -169,7 +171,7 @@ theorem Check.mem_all (check : Check) : check ∈ Check.all := by
 def Check.rule : Check → Rule
   | .entry | .layout | .written | .compared | .recovery | .sampler | .samplerSignature
   | .suiteStart | .suiteAbsorb | .statementEncoder | .messageEncoder | .lawMember
-  | .covered => .callee
+  | .covered | .members => .callee
   | .fields | .interactiveFields | .authoredSampler | .roles | .message | .coin | .request
   | .layoutSites | .online | .bound => .protocol
   | .interactiveScope | .scope | .abortOwner | .functions => .attempt
@@ -321,6 +323,17 @@ def covers : Bool :=
     | none => true) &&
   decide (D.wire = wireOf D.entry D.prover D.verifier D.layout)
 
+/-- **The transport's tables hold members of the declared layout**: the write and the read of
+each written entry, and the equality of each compared entry, are definitions that the layout's
+module names at that slot, by the key of the reference's header. A law of the layout's module
+is then a law of the record's entries. -/
+def ofLayout : Bool :=
+  (D.written.all fun entry =>
+    decide ((LayoutSlot.write, entry.2.2.1.hdr.key) ∈ D.layout.module.members) &&
+      decide ((LayoutSlot.read, entry.2.2.2.hdr.key) ∈ D.layout.module.members)) &&
+  D.compared.all fun entry =>
+    decide ((LayoutSlot.equal, entry.2.2.hdr.key) ∈ D.layout.module.members)
+
 end Lines.Data
 
 /-- The roles that hold a guard of the reason `abort` in a shape, through its applications,
@@ -364,16 +377,18 @@ def runsAndBinds (program : Typed V) (entry : ProtocolHeader V) (declaration : D
 entry's events, and the checks that it passed: the scope of the retry and of the guards with
 the reason `abort`, the sites that the layout carries and recovers, and what a scheme with a
 proof runs and binds (`runsAndBinds`: the two roles are all the roles, only the prover aborts
-and no function does, and a derived scheme has no input of the verifier alone). A record made
+and no function does, and a derived scheme has no input of the verifier alone), and that the
+transport's tables hold members of the declared layout (`Lines.Data.ofLayout`). A record made
 by hand does not skip them. -/
 structure Lines (V : Vocabulary) extends Lines.Data V where
   covered : toData.covers = true
   inScope : checkNonInteractiveScope entry prover declaration = true
   sites : checkLayoutSites entry (entry.shape.events [] id) prover verifier layout = true
   closed : runsAndBinds admitted.program entry declaration prover verifier derived.isSome = none
+  ofLayout : toData.ofLayout = true
 
 /-- **The data with the propositions of a `Lines`**, where each holds; the refusal of the first
-that does not. The four are decided here and nowhere else in the resolution. -/
+that does not. The five are decided here and nowhere else in the resolution. -/
 def Lines.Data.checked (D : Lines.Data V) : Except Resolution.Refusal (Lines V) :=
   if inScope : checkNonInteractiveScope D.entry D.prover D.declaration = true then
     if sites : checkLayoutSites D.entry (D.entry.shape.events [] id) D.prover D.verifier
@@ -383,7 +398,9 @@ def Lines.Data.checked (D : Lines.Data V) : Except Resolution.Refusal (Lines V) 
       | some check => Resolution.refuse D.declaration.key check
       | none =>
           if covered : D.covers = true then
-            .ok { toData := D, covered, inScope, sites, closed }
+            if ofLayout : D.ofLayout = true then
+              .ok { toData := D, covered, inScope, sites, closed, ofLayout }
+            else Resolution.refuse D.declaration.key .members
           else Resolution.refuse D.declaration.key .covered
     else Resolution.refuse D.declaration.key .layoutSites
   else Resolution.refuse D.declaration.key .scope
