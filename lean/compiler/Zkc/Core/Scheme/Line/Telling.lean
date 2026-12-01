@@ -1,6 +1,6 @@
 module
 
-public import Zkc.Core.Projection.Channels
+public import Zkc.Core.Scheme.Line
 
 @[expose] public section
 
@@ -36,6 +36,9 @@ service.
 A value that the line adds is told apart from every event of the program by its occurrence: no
 occurrence of a typed program's meaning is under the frame of a line
 (`protocolMeaning_occsOfProgram`, `Occurrence.under_ne_ofProgram`).
+
+From a start, a telling line is a line of a scheme (`Telling.line`), each role's side made by
+the role (`Telling.proverLine`, `Telling.verifierLine`): the whole state is each role's view.
 -/
 
 namespace Zkc.Core
@@ -402,6 +405,39 @@ theorem Telling.blames (t : Telling M σ) (prover verifier : Role) (tellP tellV 
                     exact ⟨trivial, fun _ _ =>
                       ⟨trivial, fun _ _ => ⟨trivial, fun _ _ => trivial⟩⟩⟩
               · exact ⟨trivial, fun _ _ => trivial⟩
+
+/-- **What the prover runs of a telling line**, from a start: it tells under one key. -/
+def Telling.proverLine (t : Telling M σ) (verifier : Role) (tell : Key)
+    (start : Except Stop σ) : RoleLine M where
+  ρ := σ
+  start := start
+  channel := t.onProver verifier tell
+  tells := [tell]
+
+/-- **What the verifier runs of a telling line**, from a start. -/
+def Telling.verifierLine (t : Telling M σ) (prover : Role) (tell : Key)
+    (start : Except Stop σ) : RoleLine M where
+  ρ := σ
+  start := start
+  channel := t.onVerifier prover tell
+  tells := [tell]
+
+/-- **A telling line as a line of a scheme**, from a start that the two roles share: the whole
+state is each role's view, and the laws are the telling line's. -/
+def Telling.line (t : Telling M σ) {prover verifier : Role} (apart : prover ≠ verifier)
+    (tellP tellV : Key) (start : Except Stop σ) : Line M prover verifier where
+  σ := σ
+  start := start
+  onProtocol := (t.onProtocol prover verifier tellP tellV).marked
+  onProver := t.proverLine verifier tellP start
+  onVerifier := t.verifierLine prover tellV start
+  viewP := fun s => s
+  viewV := fun s => s
+  startP := by cases start <;> rfl
+  startV := by cases start <;> rfl
+  proverLaw := t.projects_prover apart tellP tellV
+  verifierLaw := t.projects_verifier apart tellP tellV
+  blames := t.blames prover verifier tellP tellV (by simp) (by simp)
 
 end
 

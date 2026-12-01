@@ -122,10 +122,10 @@ public import Zkc.Core.Scheme.Proof.RetryCompleteness
 public import Zkc.Core.Scheme.Proof.IdealLink
 public import Zkc.Core.Scheme.Proof.QuerySeparation
 public import Zkc.Core.Scheme.Theorems
-public import Zkc.Core.Scheme.Line.Transcript
+public import Zkc.Core.Scheme.Line
+public import Zkc.Core.Scheme.Line.Telling
 public import Zkc.Core.Scheme.Line.Transport
 public import Zkc.Core.Scheme.Line.Samples
-public import Zkc.Core.Scheme.Line.Ideal
 public import Zkc.Core.Scheme.Lines
 public import Zkc.Core.Scheme.Refs
 public import Zkc.Core.Scheme.Scopes
