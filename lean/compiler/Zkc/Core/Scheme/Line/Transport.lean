@@ -15,7 +15,8 @@ read as it comes writes every message and reads it back in order, and one that r
 message reads the whole proof first (`Lines.transport` gives both). Both channels are given
 the keys under which the lines above tell, and read a value as told by its occurrence, under
 one of those keys (`Occurrence.addedBy`); a told value goes no further than the transport. So
-a line that is added above the transport is heard by it, whatever its key.
+a line that is added above the transport is heard by it under every key that it names; a
+value told under a key that no line names is sent on as a message to nobody.
 
 The transport changes no event of the protocol, and what the verifier has read is no function
 of the protocol's state, so it is no pair of channels with a law at one effect: what it keeps

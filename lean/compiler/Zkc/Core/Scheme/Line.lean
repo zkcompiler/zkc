@@ -9,8 +9,9 @@ A line of a scheme, and a list of lines.
 
 A line that changes the events of a protocol is three channels and what relates them. What one
 role runs of it is a `RoleLine`: the type of the role's state, the state before the run, the
-role's channel, and the keys under which the role tells a value to the lines below. A role
-makes its `RoleLine`s from its own inputs. A `Line` is what a statement speaks of: the
+role's channel, and the keys under which the role tells a value to the lines below (named by
+the line's author: no field says that the channel tells under these keys and no others). A
+role makes its `RoleLine`s from its own inputs. A `Line` is what a statement speaks of: the
 protocol's state, start and channel, the two roles' `RoleLine`s, the view that each role has
 of the protocol's state (the whole state, in every line that exists: none has a state that a
 role does not hold), and, as fields, that each role's start is its view of the protocol's

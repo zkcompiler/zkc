@@ -34,7 +34,10 @@ The lines are a list (`Scheme/Line.lean`), the nearest to the program first. A s
 list has one line for a derived construction, the line that tells the public coins
 (`Scheme/Line/Telling.lean`), and none for an authored one. `provesUnder` and `verifiesUnder`
 take any list, so a line is added above or below the telling line without a new composition;
-the transport hears every value that a line of the list tells.
+the transport hears every value told under a key that a line of the list names
+(`RoleLine.tells`). Nothing ties the keys that a line names to the keys under which its
+channel tells: a line that names none of its keys meets every law here, and what it tells
+goes past the transport.
 
 The world in which the public coins are obtained is an argument that every use names
 (`Challenge`). Derived: the telling line's state is the suite's, it starts with the suite's

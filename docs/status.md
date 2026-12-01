@@ -306,9 +306,9 @@ The place is a tag of its own (`zkc.core.sample/0`), the frames of the coin's pa
 each under a tag, then its key (`encodePlace`); its bytes name the occurrence, the attempt of
 a retried coin included (`encodePlace_injective`). The deployment's layers give the
 definition the bytes of the site and a count kept across attempts, so the two provers need
-not give one proof, and on the five fixtures of `LineSamples.lean` they do not (on the fixture
-that also recovers a message they give one at the row's input, over a field of eleven
-elements): on those five each verifier
+not give one proof, and on the five fixtures of `LineSamples.lean` they do not (on a sixth,
+`schnorrCompactSamplesDecl` of `LineShapes.lean`, which also recovers a message, they give one
+at the row's input, over a field of eleven elements): on those five each verifier
 accepts both proofs and both refuse eight changes of each, and the occurrences at which the
 sampler is asked in a loop, under an application made twice and in a retried attempt are
 written out with their operands (`Zkc/Tests/Core/Deployment/LineSamples.lean`). The count in
@@ -330,10 +330,9 @@ world's challenge, since the answer does not depend on what was recovered
 (`ideal_recovering_unbound`). No statement of soundness rests on the asked step until the
 request carries a state of the line's own, the path of what was sent and drawn. A declaration
 whose suite has no start and no absorption has no lines in either world: the resolution does
-not know the world. No row compares the line with the
-layers' ideal deployment (`deployIdeal`), whose request carries the transcript's path; and a
-declaration whose suite has no start and no absorption, which `deployIdeal` takes, has no
-lines, since the transcript under the line still starts and absorbs.
+not know the world, where `deployIdeal` takes such a declaration. No row compares the asked
+world with the layers' ideal deployment (`deployIdeal`), whose request carries the
+transcript's path.
 
 Not proved: anything about a
 run under the transport (what the proof holds, that the verifier reads what the prover wrote)
