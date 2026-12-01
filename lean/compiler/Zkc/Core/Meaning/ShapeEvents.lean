@@ -11,7 +11,10 @@ The events of a protocol's meaning are events of its shape.
 Every event of a typed protocol with its marks is an event of the header's shape, at its site,
 with its class and its type (`protocolMarked_matchesShape`), whatever number a beginning is
 answered with; resolved as written, so is every event of the protocol's meaning
-(`protocolMeaning_matchesShape`). A fact of the meaning of a program, for every program.
+(`protocolMeaning_matchesShape`). Where the shape is straight (no choice and no loop), the
+events of the protocol with its marks are the shape's, in order
+(`protocolMarked_followsEvents`, `protocolMeaning_followsEvents`). Facts of the meaning of a
+program, for every program.
 -/
 
 namespace Zkc.Core
@@ -491,6 +494,290 @@ theorem protocolMeaning_matchesShape (p : Typed V) {hdr : ProtocolHeader V}
   Protocol.matchesShape_of_map M Prod.fst _
     (protocolMarked_plain M p callee path args ▸
       Marked.plain_matchesShape M _ (protocolMarked_matchesShape M p callee path args))
+
+
+/-! ## In order, for a straight shape -/
+
+/-- A protocol process executes the exact event list `events` in 1-to-1 lockstep order on every
+non-halting path (and may halt at any point). -/
+def Protocol.FollowsEvents {A : Type} : List (ShapeEvent V) → Protocol M A → Prop
+  | [], .done _ => True
+  | _, .halt _ => True
+  | e :: rest, .call (.flow kind giver getters at_ τ _) k =>
+      e.site = at_.site ∧ e.τ = τ ∧ e.cls = .flow kind giver getters ∧
+      Protocol.FollowsEvents rest (k ())
+  | e :: rest, .call (.given kind owner hearers at_ _ _ τ) k =>
+      e.site = at_.site ∧ e.τ = τ ∧ e.cls = .given kind owner hearers ∧
+      ∀ v, Protocol.FollowsEvents rest (k v)
+  | _, _ => False
+
+theorem Protocol.followsEvents_of_map {A B : Type} (g : A → B) :
+    ∀ {es : List (ShapeEvent V)} (p : Protocol M A),
+      Protocol.FollowsEvents M es (p.map g) → Protocol.FollowsEvents M es p
+  | [], .done _, _ => trivial
+  | _ :: _, .done _, h => nomatch h
+  | [], .halt _, _ => trivial
+  | _ :: _, .halt _, _ => trivial
+  | [], .call (.flow ..) _, h => nomatch h
+  | [], .call (.given ..) _, h => nomatch h
+  | _ :: _, .call (.flow ..) k, ⟨h1, h2, h3, hk⟩ =>
+      ⟨h1, h2, h3, Protocol.followsEvents_of_map g (k ()) hk⟩
+  | _ :: _, .call (.given ..) k, ⟨h1, h2, h3, hk⟩ =>
+      ⟨h1, h2, h3, fun v => Protocol.followsEvents_of_map g (k v) (hk v)⟩
+
+/-- A process with marks has the events of a list, in order, on every path that does not stop,
+whatever a beginning is answered with; a mark of an attempt is no event. -/
+def Marked.FollowsEvents {A : Type} (es : List (ShapeEvent V)) (p : Marked M A) : Prop :=
+  match p, es with
+  | .done _, [] => True
+  | .done _, _ :: _ => False
+  | .halt _, _ => True
+  | .call (.begin _ _) k, es => ∀ n, Marked.FollowsEvents es (k n)
+  | .call (.settle _ _) k, es => Marked.FollowsEvents es (k ())
+  | .call (.event (.flow kind giver getters at_ τ _)) k, e :: rest =>
+      e.site = at_.site ∧ e.τ = τ ∧ e.cls = .flow kind giver getters ∧
+      Marked.FollowsEvents rest (k ())
+  | .call (.event (.given kind owner hearers at_ _ _ τ)) k, e :: rest =>
+      e.site = at_.site ∧ e.τ = τ ∧ e.cls = .given kind owner hearers ∧
+      ∀ v, Marked.FollowsEvents rest (k v)
+  | .call (.event _) _, [] => False
+
+theorem Marked.FollowsEvents.bind {A B : Type} :
+    ∀ (p : Marked M A) (es₁ es₂ : List (ShapeEvent V)) (f : A → Marked M B),
+      Marked.FollowsEvents M es₁ p → (∀ a, Marked.FollowsEvents M es₂ (f a)) →
+      Marked.FollowsEvents M (es₁ ++ es₂) (p.bind f)
+  | .done a, [], _, _, _, after => after a
+  | .done _, _ :: _, _, _, h, _ => nomatch h
+  | .halt _, _, _, _, _, _ => trivial
+  | .call (.begin ..) k, es₁, es₂, f, h, after => fun n =>
+      Marked.FollowsEvents.bind (k n) es₁ es₂ f (h n) after
+  | .call (.settle ..) k, es₁, es₂, f, h, after =>
+      Marked.FollowsEvents.bind (k ()) es₁ es₂ f h after
+  | .call (.event (.flow ..)) k, _ :: rest, es₂, f, ⟨h1, h2, h3, later⟩, after =>
+      ⟨h1, h2, h3, Marked.FollowsEvents.bind (k ()) rest es₂ f later after⟩
+  | .call (.event (.given ..)) k, _ :: rest, es₂, f, ⟨h1, h2, h3, later⟩, after =>
+      ⟨h1, h2, h3, fun v => Marked.FollowsEvents.bind (k v) rest es₂ f (later v) after⟩
+  | .call (.event (.flow ..)) _, [], _, _, h, _ => nomatch h
+  | .call (.event (.given ..)) _, [], _, _, h, _ => nomatch h
+
+theorem Marked.FollowsEvents.map {A B : Type} (g : A → B) :
+    ∀ (p : Marked M A) (es : List (ShapeEvent V)),
+      Marked.FollowsEvents M es p → Marked.FollowsEvents M es (p.map g)
+  | .done _, [], _ => trivial
+  | .done _, _ :: _, h => nomatch h
+  | .halt _, _, _ => trivial
+  | .call (.begin ..) k, es, h => fun n => Marked.FollowsEvents.map g (k n) es (h n)
+  | .call (.settle ..) k, es, h => Marked.FollowsEvents.map g (k ()) es h
+  | .call (.event (.flow ..)) k, _ :: rest, ⟨h1, h2, h3, later⟩ =>
+      ⟨h1, h2, h3, Marked.FollowsEvents.map g (k ()) rest later⟩
+  | .call (.event (.given ..)) k, _ :: rest, ⟨h1, h2, h3, later⟩ =>
+      ⟨h1, h2, h3, fun v => Marked.FollowsEvents.map g (k v) rest (later v)⟩
+  | .call (.event (.flow ..)) _, [], h => nomatch h
+  | .call (.event (.given ..)) _, [], h => nomatch h
+
+/-- Resolved as written, the events of a process with marks are the protocol's, in order. -/
+theorem Marked.plain_followsEvents {A : Type} :
+    ∀ (p : Marked M A) (es : List (ShapeEvent V)),
+      Marked.FollowsEvents M es p → Protocol.FollowsEvents M es (Marked.plain M p)
+  | .done _, [], _ => trivial
+  | .done _, _ :: _, h => nomatch h
+  | .halt _, [], _ => trivial
+  | .halt _, _ :: _, _ => trivial
+  | .call (.begin ..) k, es, h => Marked.plain_followsEvents (k 0) es (h 0)
+  | .call (.settle ..) k, es, h => Marked.plain_followsEvents (k ()) es h
+  | .call (.event (.flow ..)) k, _ :: rest, ⟨h1, h2, h3, later⟩ =>
+      ⟨h1, h2, h3, Marked.plain_followsEvents (k ()) rest later⟩
+  | .call (.event (.given ..)) k, _ :: rest, ⟨h1, h2, h3, later⟩ =>
+      ⟨h1, h2, h3, fun v => Marked.plain_followsEvents (k v) rest (later v)⟩
+  | .call (.event (.flow ..)) _, [], h => nomatch h
+  | .call (.event (.given ..)) _, [], h => nomatch h
+
+private theorem mapMarked_followsEvents {A : Type} (ρ : Role → Role) :
+    ∀ (p : Marked M A) (es : List (ShapeEvent V)),
+      Marked.FollowsEvents M es p →
+      Marked.FollowsEvents M (es.map fun e => ⟨e.site, e.cls.rename ρ, e.τ⟩) (mapMarked M ρ p)
+  | .done _, [], _ => trivial
+  | .done _, _ :: _, h => nomatch h
+  | .halt (_, _), _, _ => trivial
+  | .call (.begin ..) k, es, h => fun n => mapMarked_followsEvents ρ (k n) es (h n)
+  | .call (.settle ..) k, es, h => mapMarked_followsEvents ρ (k ()) es h
+  | .call (.event (.flow ..)) k, _ :: rest, ⟨h1, h2, h3, later⟩ =>
+      ⟨h1, h2, by simp [h3, EventClass.rename], mapMarked_followsEvents ρ (k ()) rest later⟩
+  | .call (.event (.given ..)) k, _ :: rest, ⟨h1, h2, h3, later⟩ =>
+      ⟨h1, h2, by simp [h3, EventClass.rename],
+        fun v => mapMarked_followsEvents ρ (k v) rest (later v)⟩
+  | .call (.event (.flow ..)) _, [], h => nomatch h
+  | .call (.event (.given ..)) _, [], h => nomatch h
+
+theorem markBegin_followsEvents (w : Holders) (at_ : Occurrence) :
+    Marked.FollowsEvents M [] (markBegin M w at_) := by
+  unfold markBegin
+  split
+  · exact fun _ => trivial
+  · trivial
+
+theorem markEnd_followsEvents (w : Holders) (at_ : Occurrence) :
+    Marked.FollowsEvents M [] (markEnd M w at_) := by
+  unfold markEnd
+  split <;> trivial
+
+private theorem shape_events_rename_eq {hs : Headers V}
+    (hProt : ∀ hdr ∈ hs.protocols, ∀ e ∈ hdr.shape.events [] id,
+      e.cls.AllIn (List.range hdr.roles))
+    {hdr : ProtocolHeader V} (callee : Member hs.protocols hdr)
+    (peers : List Role) (distinct : peers.Nodup) (covers : peers.length = hdr.roles)
+    (through : List Key) :
+    (hdr.shape.events through id).map
+        (fun e => ⟨e.site, e.cls.rename (RoleMap.ofList peers distinct).to, e.τ⟩) =
+      hdr.shape.events through (fun j => peers.getD j j) := by
+  rw [shape_events_map, shape_events_map (through := through) (rename := fun j => peers.getD j j),
+      List.map_map]
+  apply List.map_congr_left
+  intro e0 he0
+  dsimp only [Function.comp_def]
+  rw [eventClass_rename_id]
+  have hall := hProt hdr (Member.mem callee) e0 he0
+  have hCong := eventClass_rename_congr (parts := List.range hdr.roles)
+    (f := (RoleMap.ofList peers distinct).to) (g := fun j => peers.getD j j) (fun j hj => by
+      have hlt : j < peers.length := covers.symm ▸ List.mem_range.mp hj
+      rw [list_getD_of_lt peers j j hlt, RoleMap.ofList_to peers distinct j hlt]) hall
+  exact congrArg (fun c => ShapeEvent.mk _ c e0.τ) hCong
+
+private theorem term_marked_followsEvents {hs : Headers V}
+    (fns : FnTable M hs.fns) (mTable : MTable M hs.protocols)
+    (hProt : ∀ hdr ∈ hs.protocols, ∀ e ∈ hdr.shape.events [] id,
+      e.cls.AllIn (List.range hdr.roles))
+    (hCallee : ∀ hdr (callee : Member hs.protocols hdr) (path : List Frame)
+      (args : HList (LVal M) hdr.ins),
+      hdr.shape.isStraightLine = true →
+      Marked.FollowsEvents M (hdr.shape.events (Frame.applications path) id)
+        (mTable hdr callee path args)) :
+    ∀ {Γ outs} (t : Term (protocolDialect V hs) Γ outs),
+      ∀ (path : List Frame) (env : Env (LVal M) Γ),
+        (shapeOf t).isStraightLine = true →
+        Marked.FollowsEvents M ((shapeOf t).events (Frame.applications path) id)
+          (t.denote (markedSem M fns mTable) path env)
+  | _, _, .ret _ => fun _ _ _ => trivial
+  | _, _, .op key o args results rest => fun path env hSL => by
+      have hRest : ∀ (ys : HList (LVal M) _), (shapeOf rest).isStraightLine = true →
+          Marked.FollowsEvents M ((shapeOf rest).events (Frame.applications path) id)
+            (rest.denote (markedSem M fns mTable) path (env.extend results ys)) :=
+        fun ys h => term_marked_followsEvents fns mTable hProt hCallee rest path
+          (env.extend results ys) h
+      rw [Term.denote_op]
+      cases o with
+      | compute R op operands types held acts =>
+          simp only [shapeOf, ProtocolOp.shape] at hSL ⊢
+          refine Marked.FollowsEvents.bind M _ [] _ _ ?_ fun ys => hRest ys hSL
+          show Marked.FollowsEvents M []
+            ((liftLocal (fun why => (R, why))
+              (localOp M fns op (computeArgs M types (env.all args)))).map (HList.located M R))
+          cases localOp M fns op (computeArgs M types (env.all args)) with
+          | done _ => trivial
+          | halt _ => trivial
+          | call op _ => cases op
+      | narrow R among =>
+          obtain ⟨x, rfl⟩ := HList.one args
+          simp only [shapeOf, ProtocolOp.shape] at hSL ⊢
+          exact hRest _ hSL
+      | flow kind giver getters holds unique =>
+          obtain ⟨x, rfl⟩ := HList.one args
+          simp only [shapeOf, ProtocolOp.shape, Shape.isStraightLine] at hSL
+          simp only [shapeOf, ProtocolOp.shape, Shape.events]
+          exact ⟨rfl, rfl, eventClass_rename_id (.flow kind giver getters), hRest _ hSL⟩
+      | given kind owner hearers operands τ typed held unique =>
+          simp only [shapeOf, ProtocolOp.shape, Shape.isStraightLine] at hSL
+          simp only [shapeOf, ProtocolOp.shape, Shape.events]
+          exact ⟨rfl, rfl, eventClass_rename_id (.given kind owner hearers),
+            fun v => hRest _ hSL⟩
+      | @apply hdr callee peers distinct covers operands fits =>
+          simp only [shapeOf, ProtocolOp.shape, Shape.isStraightLine, Bool.and_eq_true] at hSL
+          simp only [shapeOf, ProtocolOp.shape, Shape.events]
+          let ρ := RoleMap.ofList peers distinct
+          have hApp : Frame.applications (path ++ [.application key]) =
+              Frame.applications path ++ [key] := by
+            rw [Frame.applications_append]; rfl
+          have hCall := hCallee hdr callee (path ++ [.application key])
+            (unmapAll M ρ.to (fitAll M fits (env.all args))) hSL.1
+          rw [hApp] at hCall
+          have hMapped := mapMarked_followsEvents M ρ.to _ _ hCall
+          rw [shape_events_rename_eq hProt callee peers distinct covers
+            (Frame.applications path ++ [key])] at hMapped
+          exact Marked.FollowsEvents.bind M _ _ _ _ (Marked.FollowsEvents.map M _ _ _ hMapped)
+            fun ys => hRest _ hSL.2
+  | _, _, .guard key ps c ok why rest => fun path env hSL => by
+      simp only [shapeOf, Shape.isStraightLine] at hSL
+      rw [Term.denote_guard]
+      simp only [shapeOf, Shape.events]
+      cases asBool M ok.1 (env.get c)
+      · trivial
+      · exact term_marked_followsEvents fns mTable hProt hCallee rest path env hSL
+  | _, _, .choose .. => fun _ _ hSL => by simp [shapeOf, Shape.isStraightLine] at hSL
+  | _, _, .cases .. => fun _ _ hSL => by simp [shapeOf, Shape.isStraightLine] at hSL
+  | _, _, .loop .. => fun _ _ hSL => by simp [shapeOf, Shape.isStraightLine] at hSL
+  | _, _, .block key number body results rest => fun path env hSL => by
+      simp only [shapeOf, Shape.isStraightLine, Bool.and_eq_true] at hSL
+      rw [Term.denote_block]
+      simp only [shapeOf, Shape.events]
+      have hApp : Frame.applications (path ++ [.iteration key number]) =
+          Frame.applications path := by
+        rw [Frame.applications_append]; simp [Frame.applications]
+      have hBody := term_marked_followsEvents fns mTable hProt hCallee body
+        (path ++ [.iteration key number]) env hSL.1
+      rw [hApp] at hBody
+      exact Marked.FollowsEvents.bind M _ _ _ _ hBody fun out =>
+        term_marked_followsEvents fns mTable hProt hCallee rest path (env.extend results out)
+          hSL.2
+  | _, _, .attempt key ps ok inputs body results rest => fun path env hSL => by
+      simp only [shapeOf, Shape.isStraightLine, Bool.and_eq_true] at hSL
+      rw [Term.denote_attempt]
+      simp only [shapeOf, Shape.events]
+      refine Marked.FollowsEvents.bind M _ [] _ _ (markBegin_followsEvents M _ _) fun n => ?_
+      refine Marked.FollowsEvents.bind M _ _ _ _
+        (term_marked_followsEvents fns mTable hProt hCallee body path
+          (env.extend inputs (.cons n .nil)) hSL.1) fun out => ?_
+      exact Marked.FollowsEvents.bind M _ [] _ _ (markEnd_followsEvents M _ _) fun _ =>
+        term_marked_followsEvents fns mTable hProt hCallee rest path (env.extend results out)
+          hSL.2
+
+private theorem defs_mTable_followsEvents :
+    ∀ {hs : Headers V} (defs : Defs V hs) (hdr : ProtocolHeader V)
+      (callee : Member hs.protocols hdr) (path : List Frame) (args : HList (LVal M) hdr.ins),
+      hdr.shape.isStraightLine = true →
+      Marked.FollowsEvents M (hdr.shape.events (Frame.applications path) id)
+        (Defs.mTable M defs hdr callee path args)
+  | _, .nil, _, p, _, _, _ => nomatch p
+  | _, .fn _ _ _ _ rest _, hdr, callee, path, args, hSL =>
+      defs_mTable_followsEvents rest hdr callee path args hSL
+  | _, .protocol hdr inputs body ok rest, _, callee, path, args, hSL => by
+      cases callee with
+      | head =>
+          rw [ok.shaped] at hSL ⊢
+          exact term_marked_followsEvents M (Defs.fnTable M rest) (Defs.mTable M rest)
+            (defs_shapes_within rest) (defs_mTable_followsEvents rest) body path
+            (Env.empty.extend inputs args) hSL
+      | tail callee => exact defs_mTable_followsEvents rest _ callee path args hSL
+
+unseal protocolMarked in
+/-- **A typed protocol with its marks whose shape is straight has the events of its shape, in
+order**, whatever number a beginning is answered with. -/
+theorem protocolMarked_followsEvents (p : Typed V) {hdr : ProtocolHeader V}
+    (callee : Member p.headers.protocols hdr) (path : List Frame)
+    (args : HList (LVal M) hdr.ins) (straight : hdr.shape.isStraightLine = true) :
+    Marked.FollowsEvents M (hdr.shape.events (Frame.applications path) id)
+      (protocolMarked M p callee path args) :=
+  defs_mTable_followsEvents M p.defs hdr callee path args straight
+
+/-- Every straight-line protocol (`hdr.shape.isStraightLine = true`) executes the exact event list
+`hdr.shape.events (Frame.applications path) id` in 1-to-1 lockstep order. -/
+theorem protocolMeaning_followsEvents (p : Typed V) {hdr : ProtocolHeader V}
+    (callee : Member p.headers.protocols hdr) (path : List Frame)
+    (args : HList (LVal M) hdr.ins) (hSL : hdr.shape.isStraightLine = true) :
+    Protocol.FollowsEvents M (hdr.shape.events (Frame.applications path) id)
+      (protocolMeaning M p callee path args) :=
+  Protocol.followsEvents_of_map M Prod.fst _
+    (protocolMarked_plain M p callee path args ▸
+      Marked.plain_followsEvents M _ _ (protocolMarked_followsEvents M p callee path args hSL))
 
 end
 

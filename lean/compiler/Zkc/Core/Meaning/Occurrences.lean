@@ -419,6 +419,15 @@ theorem Process.OccsAll.bind {A B : Type} {P : Occurrence → Prop} :
   | .call _ k, f, ⟨here, later⟩, after =>
       ⟨here, fun v => Process.OccsAll.bind (k v) f (later v) after⟩
 
+theorem Process.OccsAll.and {A : Type} {P Q : Occurrence → Prop} :
+    ∀ {p : Process S H A}, p.OccsAll occ P → p.OccsAll occ Q →
+      p.OccsAll occ (fun at_ => P at_ ∧ Q at_)
+  | .done _, _, _ => trivial
+  | .halt _, _, _ => trivial
+  | .call _ _, ⟨hereP, laterP⟩, ⟨hereQ, laterQ⟩ =>
+      ⟨fun at_ found => ⟨hereP at_ found, hereQ at_ found⟩,
+        fun v => Process.OccsAll.and (laterP v) (laterQ v)⟩
+
 /-- A process then another, where no occurrence of the first is one of the second. -/
 theorem Process.OccsOnce.bind {A B : Type} {P Q : Occurrence → Prop}
     (apart : ∀ at_, P at_ → Q at_ → False) :
