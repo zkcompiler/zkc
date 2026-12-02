@@ -1,4 +1,4 @@
-import Zkc.Tests.Core.Deployment.LineHelpers
+import Zkc.Tests.Core.Deployment.WitnessFixtures
 import Zkc.Tests.Core.Deployment.FunctionTerms
 import Zkc.Core.Scheme.LinesCarry
 import Zkc.Kernel.Normal
@@ -23,11 +23,10 @@ response `5`): what the proof holds is the record's `wire` in order, at distinct
 recovery computes the commitment, and the transport that is read whole carries the one wire as
 the other (`compact_transport_carries`). The wires are written by hand. That they are the
 wires of the two roles' steps in that run is not proved; what ties them to it is evaluated:
-the units that the transport writes for the prover's wire are the proof that the scheme's
-prover gives, which the scheme's verifier accepts, and with another challenge the values meet
-the recovery and the verifier refuses them (`compact_wire_of_the_run`). The theorems hold of
-every wire, also of one that the prover's transport cannot write, where they say nothing; on
-these wires the transports write (`schnorr_wire_written`, `compact_wire_of_the_run`). Not
+the units that the transport writes for the prover's wire are `[0, 5]` (`compact_wire_written`),
+and end-to-end `linedProve`/`linedVerify` tie-ins run natively in `Zkc/Tests/CoreExec/LineCarriesExec.lean`.
+The theorems hold of every wire, also of one that the prover's transport cannot write, where they say
+nothing; on these wires the transports write (`schnorr_wire_written`, `compact_wire_written`). Not
 here: a layout whose read gives another value, as a control of the law (no fixture has
 one).
 -/
@@ -421,23 +420,12 @@ theorem compact_transport_carries :
     ⟨rfl, rfl, rfl, rfl, rfl, rfl, trivial⟩
     compact_wire_in_order.1 compact_wire_in_order.2 compact_recovers
 
-/-- **The wires hold the values of the scheme's run.** At the witness `7`, the statement `13`
-and the nonce `5` the scheme's prover gives the proof `[0, 5]` and the scheme's verifier
-accepts it; the units that the transport writes for the prover's wire above are that proof, so
-the transport's fold is defined on it. With the challenge `3` and the response `4`, which meet
-the recovery of the commitment `9` as well, the verifier refuses: the transcript does not
-derive that challenge. -/
-theorem compact_wire_of_the_run :
-    (linesOf schnorrCompactDecl).bind (fun L =>
-        linedProve deployModel 512 schnorrInputs (fixedNonceSource 5) L 7 13) = some [0, 5] ∧
-      (linesOf schnorrCompactDecl).map (fun L =>
-        linedVerify deployModel 512 schnorrInputs (fixedNonceSource 0) L 13 [0, 5]) =
-          some true ∧
-      ((compactLines.compact deployModel [⟨dPoint, (13 : Nat)⟩]).writes []
-        compactSent).toOption.bind (unitsOf deployModel compactLines) = some [0, 5] ∧
-      (linesOf schnorrCompactDecl).map (fun L =>
-        linedVerify deployModel 512 schnorrInputs (fixedNonceSource 0) L 13 [3, 4]) =
-          some false := by
+/-- **The compact transport writes `compactSent`**: its fold is defined on that wire and gives
+the concrete proof `[0, 5]`, providing the non-vacuity witness for `compact_transport_carries`.
+(End-to-end `linedProve`/`linedVerify` tie-in checks run natively in `ZkcCoreExecTests`.) -/
+theorem compact_wire_written :
+    ((compactLines.compact deployModel [⟨dPoint, (13 : Nat)⟩]).writes []
+      compactSent).toOption.bind (unitsOf deployModel compactLines) = some [0, 5] := by
   decide +kernel
 
 /-- A prover's wire with the values of the Schnorr scheme's run at the same witness, statement
@@ -447,14 +435,11 @@ def schnorrSent : Transport.Wire deployModel :=
     .told ((⟨[], ⟨13⟩⟩ : Occurrence).under (.line Lines.tellsProver)) dScalar (7 : Nat),
     .message ⟨[], ⟨16⟩⟩ dScalar (10 : Nat)]
 
-/-- **The transport read as it comes writes that wire**: its fold is defined on it and gives
-the proof that the scheme's prover gives, so `schnorr_transport_carries` says something of
-it. -/
+/-- **The transport read as it comes writes `schnorrSent`**: its fold is defined on that wire and
+gives `[9, 10]`, providing the non-vacuity witness for `schnorr_transport_carries`. -/
 theorem schnorr_wire_written :
     ((schnorrLines.streaming deployModel).writes [] schnorrSent).toOption.bind
-        (unitsOf deployModel schnorrLines) = some [9, 10] ∧
-      (linesOf schnorrDecl).bind (fun L =>
-        linedProve deployModel 512 schnorrInputs (fixedNonceSource 5) L 7 13) = some [9, 10] := by
+      (unitsOf deployModel schnorrLines) = some [9, 10] := by
   decide +kernel
 
 end Zkc.Core.Tests.Deployment

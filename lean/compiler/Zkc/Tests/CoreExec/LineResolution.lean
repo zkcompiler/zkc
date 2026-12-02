@@ -1,0 +1,587 @@
+import Zkc.Tests.CoreExec.LineHelpers
+import Zkc.Core.Program.OccurrenceLemmas
+
+/-!
+Native regression suite for `Declaration.resolve`, preserving the compile-time exhaustiveness
+theorem `every_check_has_a_row_or_a_reason` (proved purely over the static `RefusalSpec` table in
+0ms without admitting or resolving in the kernel) while executing all 69 refusal rows, positive
+controls, non-top slot carried/recovered rows, table coverage checks, and line-slot separation
+checks natively.
+-/
+
+namespace Zkc.Core.Tests.CoreExec
+
+open Zkc.Core
+open Zkc.Core.Tests.Deployment
+
+/-! ## Additional negative-control protocols for resolution checks -/
+
+private def toNobodyProto : Definition deployVocab :=
+  .protocol ⟨306⟩ 2 [⟨dScalar, [0]⟩, ⟨dPoint, [0, 1]⟩] []
+    (.mk [0, 1] ([.op ⟨1500⟩ [40] (.compute [0] (.row .base)) [0],
+      .op ⟨1501⟩ [41] (.event (.flow .message 0 []) dPoint) [40]] ++ schnorrRound 1510 60) [])
+
+private def verifierMessageProto : Definition deployVocab :=
+  .protocol ⟨309⟩ 2 [⟨dScalar, [0]⟩, ⟨dPoint, [0, 1]⟩] []
+    (.mk [0, 1] ([.op ⟨1801⟩ [41] (.event (.flow .message 1 [0]) dPoint) [1]] ++
+      schnorrRound 1810 60) [])
+
+private def proverPublicProto : Definition deployVocab :=
+  .protocol ⟨307⟩ 2 [⟨dScalar, [0]⟩, ⟨dPoint, [0, 1]⟩] []
+    (.mk [0, 1] ([.op ⟨1600⟩ [40] (.event (.given (.coin ()) 0 [1]) dScalar) []] ++
+      schnorrRound 1610 60) [])
+
+private def heardRequestProto : Definition deployVocab :=
+  .protocol ⟨310⟩ 2 [⟨dScalar, [0]⟩, ⟨dPoint, [0, 1]⟩] []
+    (.mk [0, 1] ([.op ⟨1900⟩ [40] (.event (.given (.request ⟨77⟩) 1 [0]) dPoint) [1]] ++
+      schnorrRound 1910 60) [])
+
+private def thirdGetsProto : Definition deployVocab :=
+  .protocol ⟨312⟩ 3 [⟨dScalar, [0]⟩, ⟨dPoint, [0, 1, 2]⟩] []
+    (.mk [0, 1] [
+      .op ⟨2101⟩ [2] (.compute [0] (.row .base)) [0],
+      .op ⟨2102⟩ [3] (.event (.flow .message 0 [1, 2]) dPoint) [2],
+      .op ⟨2103⟩ [4] (.event (.given (.coin ()) 1 [0]) dScalar) [],
+      .op ⟨2104⟩ [5] (.compute [1] (.row .same)) [3, 1],
+      .guard ⟨2105⟩ [1] 5 .reject] [])
+
+private def singleApplyProto : Definition deployVocab :=
+  .protocol ⟨313⟩ 2 [⟨dScalar, [0]⟩, ⟨dPoint, [0, 1]⟩] []
+    (.mk [0, 1] [.op ⟨2200⟩ [] (.apply ⟨205⟩ [0, 1]) [0, 1]] [])
+
+private def toThirdProto : Definition deployVocab :=
+  .protocol ⟨317⟩ 3 [⟨dScalar, [0]⟩, ⟨dPoint, [0, 1, 2]⟩] []
+    (.mk [0, 1] [
+      .op ⟨2601⟩ [2] (.compute [0] (.row .base)) [0],
+      .op ⟨2602⟩ [3] (.event (.flow .message 0 [1]) dPoint) [2],
+      .op ⟨2603⟩ [4] (.event (.flow .message 0 [2]) dPoint) [2]] [])
+
+private def requestOnlyProto : Definition deployVocab :=
+  .protocol ⟨318⟩ 2 [⟨dScalar, [0]⟩, ⟨dPoint, [0, 1]⟩] []
+    (.mk [0, 1] [
+      .op ⟨2701⟩ [2] (.compute [0] (.row .base)) [0],
+      .op ⟨2702⟩ [3] (.event (.flow .message 0 [1]) dPoint) [2],
+      .op ⟨2703⟩ [4] (.event (.given (.request ⟨77⟩) 1 [0]) dPoint) [1]] [])
+
+private def thirdHearsProto : Definition deployVocab :=
+  .protocol ⟨319⟩ 3 [⟨dScalar, [0]⟩, ⟨dPoint, [0, 1, 2]⟩] []
+    (.mk [0, 1] ([.op ⟨2800⟩ [40] (.event (.given (.coin ()) 0 [2]) dScalar) []] ++
+      schnorrRound 2810 60) [])
+
+private def noResponseProto : Definition deployVocab :=
+  .protocol ⟨320⟩ 2 [⟨dScalar, [0]⟩, ⟨dPoint, [0, 1]⟩] []
+    (.mk [0, 1] [
+      .op ⟨2901⟩ [2] (.event (.given (.coin ()) 0 []) dScalar) [],
+      .op ⟨2902⟩ [3] (.compute [0] (.row .base)) [2],
+      .op ⟨2903⟩ [4] (.event (.flow .message 0 [1]) dPoint) [3],
+      .op ⟨2904⟩ [5] (.event (.given (.coin ()) 1 [0]) dScalar) []] [])
+
+private def verifierOnlyProto : Definition deployVocab :=
+  .protocol ⟨321⟩ 2 [⟨dScalar, [0]⟩, ⟨dPoint, [1]⟩] []
+    (.mk [0, 1] (schnorrRound 3010 60) [])
+
+private def verifierAbortsProto : Definition deployVocab :=
+  .protocol ⟨322⟩ 2 [⟨dScalar, [0]⟩, ⟨dPoint, [0, 1]⟩] []
+    (.mk [0, 1] [
+      .attempt ⟨3109⟩ [1] [] (.mk [50] [
+        .op ⟨3110⟩ [2] (.event (.given (.coin ()) 0 []) dScalar) [],
+        .op ⟨3111⟩ [3] (.compute [0] (.row .base)) [2],
+        .op ⟨3112⟩ [4] (.event (.flow .message 0 [1]) dPoint) [3],
+        .op ⟨3113⟩ [5] (.event (.given (.coin ()) 1 [0]) dScalar) [],
+        .op ⟨3118⟩ [6] (.compute [0] (.row .mul)) [5, 0],
+        .op ⟨3119⟩ [7] (.compute [0] (.row .add)) [2, 6],
+        .op ⟨3120⟩ [8] (.event (.flow .message 0 [1]) dScalar) [7],
+        .op ⟨3121⟩ [9] (.compute [1] (.row .base)) [8],
+        .op ⟨3122⟩ [10] (.compute [1] (.row .scale)) [5, 1],
+        .op ⟨3123⟩ [11] (.compute [1] (.row .plus)) [4, 10],
+        .op ⟨3124⟩ [12] (.compute [1] (.row .same)) [9, 11],
+        .guard ⟨3125⟩ [1] 12 .abort] [])] [])
+
+private def thirdAuthoredProto : Definition deployVocab :=
+  .protocol ⟨324⟩ 3 [⟨dScalar, [0]⟩, ⟨dPoint, [0, 1, 2]⟩] []
+    (.mk [0, 1] [
+      .op ⟨3301⟩ [2] (.compute [0] (.row .base)) [0],
+      .op ⟨3302⟩ [3] (.event (.flow .message 0 [1, 2]) dPoint) [2],
+      .op ⟨3303⟩ [5] (.compute [1] (.row .same)) [3, 1],
+      .guard ⟨3304⟩ [1] 5 .reject] [])
+
+private def twoAuthoredProto : Definition deployVocab :=
+  .protocol ⟨325⟩ 2 [⟨dScalar, [0]⟩, ⟨dPoint, [0, 1]⟩] []
+    (.mk [0, 1] [
+      .op ⟨3401⟩ [2] (.compute [0] (.row .base)) [0],
+      .op ⟨3402⟩ [3] (.event (.flow .message 0 [1]) dPoint) [2],
+      .op ⟨3403⟩ [5] (.compute [1] (.row .same)) [3, 1],
+      .guard ⟨3404⟩ [1] 5 .reject] [])
+
+private def authoredToNobodyProto : Definition deployVocab :=
+  .protocol ⟨329⟩ 2 [⟨dScalar, [0]⟩, ⟨dPoint, [0, 1]⟩] []
+    (.mk [0, 1] [
+      .op ⟨3801⟩ [2] (.compute [0] (.row .base)) [0],
+      .op ⟨3802⟩ [4] (.event (.flow .message 0 []) dPoint) [2],
+      .op ⟨3803⟩ [3] (.event (.flow .message 0 [1]) dPoint) [2],
+      .op ⟨3804⟩ [5] (.compute [1] (.row .same)) [3, 1],
+      .guard ⟨3805⟩ [1] 5 .reject] [])
+
+private def abortOnProverProto : Definition deployVocab :=
+  .protocol ⟨327⟩ 2 [⟨dScalar, [0]⟩, ⟨dPoint, [0, 1]⟩] []
+    (.mk [0, 1] [.attempt ⟨3609⟩ [0] [] (.mk [50]
+      (schnorrRound 3610 60 ++ [.op ⟨3600⟩ [] (.apply ⟨326⟩ [1, 0]) []]) [])] [])
+
+private def refusalProgram : NamedProgram deployVocab where
+  definitions := suiteAndLayoutDefs ++ [toNobodyProto, verifierMessageProto, proverPublicProto,
+    heardRequestProto, thirdGetsProto, subRoundProto, singleApplyProto, toThirdProto,
+    requestOnlyProto, thirdHearsProto, noResponseProto, verifierOnlyProto, verifierAbortsProto,
+    thirdAuthoredProto, twoAuthoredProto, literalAbortProto, abortOnProverProto,
+    authoredToNobodyProto]
+
+private def dLinear : Ty DeployType := .record ⟨77⟩ true .nil
+
+private def abortingFn : Definition deployVocab :=
+  .fn ⟨390⟩ [.bool] [] true Summary.empty (.mk [0] [.guard ⟨1⟩ () 0 .abort] [])
+
+private def linearWitnessProto : Definition deployVocab :=
+  .protocol ⟨391⟩ 2 [⟨dScalar, [0]⟩, ⟨dPoint, [0, 1]⟩, ⟨dLinear, [0]⟩] [⟨dLinear, [0]⟩]
+    (.mk [0, 1, 2] (schnorrRound 4010 60) [2])
+
+private def linearStatementProto : Definition deployVocab :=
+  .protocol ⟨392⟩ 2 [⟨dScalar, [0]⟩, ⟨dPoint, [0, 1]⟩, ⟨dLinear, [0, 1]⟩] [⟨dLinear, [0, 1]⟩]
+    (.mk [0, 1, 2] (schnorrRound 4110 60) [2])
+
+private def linearUnitFn : Definition deployVocab :=
+  .fn ⟨393⟩ [.seq dLinear none] [.seq dLinear none] false Summary.empty (.mk [0] [] [0])
+
+private def linearProgram : NamedProgram deployVocab where
+  definitions := suiteAndLayoutDefs ++ [linearUnitFn, schnorrProto, linearWitnessProto,
+    linearStatementProto]
+
+private def abortingProgram : NamedProgram deployVocab where
+  definitions := suiteAndLayoutDefs ++ [abortingFn, schnorrProto]
+
+/-! ## Pure static refusal specification table + compile-time exhaustiveness proof -/
+
+private structure ResolutionEnv where
+  suite : SuiteEnv
+  admittedRefusals : Admitted deployVocab
+  admittedLinear : Admitted deployVocab
+  admittedAborting : Admitted deployVocab
+
+private def ruleOf {V : Vocabulary} {α : Type} : Except (List (ProgramRefusal V)) α → Option Rule
+  | .error (refusal :: _) => some refusal.rule
+  | _ => none
+
+private def refusalOf {α : Type} :
+    Except Resolution.Refusal α → Option (Resolution.Check × Option Site)
+  | .error refusal => some (refusal.check, refusal.site)
+  | .ok _ => none
+
+private structure RefusalRow where
+  check : Resolution.Check
+  site : Option Site
+  answered : Option (Resolution.Check × Option Site)
+  layersRefuse : Bool
+  layers : Option Rule
+
+private def RefusalRow.holds (row : RefusalRow) : Bool :=
+  decide (row.answered = some (row.check, row.site)) &&
+    decide (row.layers = if row.layersRefuse then some row.check.rule else none)
+
+/-- Static refusal specification separating the compile-time `Resolution.Check` tag from the
+runtime evaluation thunk, allowing `every_check_has_a_row_or_a_reason` to be decided at compile
+time in 0ms without kernel admission. -/
+private structure RefusalSpec where
+  label : String
+  check : Resolution.Check
+  run : ResolutionEnv → RefusalRow
+
+private def specDeploy (label : String) (pick : ResolutionEnv → Admitted deployVocab)
+    (declaration : Declaration) (check : Resolution.Check) (site : Option Site := none)
+    (layersRefuse : Bool := true) : RefusalSpec where
+  label := label
+  check := check
+  run env :=
+    let a := pick env
+    ⟨check, site, refusalOf (declaration.resolve deployEncoder a), layersRefuse,
+      ruleOf (deploy deployEncoder a declaration)⟩
+
+private def specTwoLaw (label : String) (declaration : Declaration) (check : Resolution.Check)
+    (site : Option Site := none) (layersRefuse : Bool := true) : RefusalSpec where
+  label := label
+  check := check
+  run env :=
+    ⟨check, site, refusalOf (declaration.resolve twoLawEncoder env.suite.admittedTwoLaw),
+      layersRefuse, ruleOf (deploy twoLawEncoder env.suite.admittedTwoLaw declaration)⟩
+
+private def specByHand (label : String) (mkData : ResolutionEnv → Option (Lines.Data deployVocab))
+    (check : Resolution.Check) : RefusalSpec where
+  label := label
+  check := check
+  run env :=
+    ⟨check, none, (mkData env).bind fun D => refusalOf D.checked, false, none⟩
+
+private def top (key : Nat) : Option Site := some ⟨[], ⟨key⟩⟩
+private def thirdOffline : List RoleKind := [.online, .online, .offline]
+
+private def noPointSuite : ModuleRef where
+  members := [(SuiteSlot.start, ⟨100⟩), (SuiteSlot.absorb, ⟨101⟩), (SuiteSlot.encode, ⟨102⟩),
+    (SuiteSlot.derive, ⟨104⟩)]
+private def noScalarSuite : ModuleRef where
+  members := [(SuiteSlot.start, ⟨100⟩), (SuiteSlot.absorb, ⟨101⟩), (SuiteSlot.encode, ⟨103⟩),
+    (SuiteSlot.derive, ⟨104⟩)]
+private def noDeriveSuite : ModuleRef where
+  members := [(SuiteSlot.start, ⟨100⟩), (SuiteSlot.absorb, ⟨101⟩), (SuiteSlot.encode, ⟨102⟩),
+    (SuiteSlot.encode, ⟨103⟩)]
+private def noAbsorbSuite : ModuleRef where
+  members := [(SuiteSlot.start, ⟨100⟩), (SuiteSlot.encode, ⟨102⟩), (SuiteSlot.encode, ⟨103⟩),
+    (SuiteSlot.derive, ⟨104⟩)]
+
+private def noScalarReadLayout : ModuleRef where
+  members := [(LayoutSlot.write, ⟨102⟩), (LayoutSlot.write, ⟨103⟩), (LayoutSlot.read, ⟨106⟩),
+    (LayoutSlot.equal, ⟨107⟩)]
+private def noEqualLayout : ModuleRef where
+  members := [(LayoutSlot.write, ⟨102⟩), (LayoutSlot.write, ⟨103⟩), (LayoutSlot.read, ⟨105⟩),
+    (LayoutSlot.read, ⟨106⟩)]
+private def linearUnitLayout : ModuleRef where
+  members := [(LayoutSlot.write, ⟨393⟩)]
+
+private def twoLawSuiteBoundAndFree : ModuleRef where
+  members := twoLawSuite.members ++ [(SuiteSlot.derive, ⟨104⟩)]
+  lawMembers := twoLawSuite.lawMembers
+
+private def twoLawSuiteMisbound : ModuleRef where
+  members := twoLawSuite.members ++ [(SuiteSlot.derive, ⟨104⟩)]
+  lawMembers := [
+    (SuiteSlot.derive, twoLawEncoder.lawKey .uniform, ⟨102⟩),
+    (SuiteSlot.derive, twoLawEncoder.lawKey .nonzero, ⟨105⟩)]
+
+private def suiteA (env : ResolutionEnv) : Admitted deployVocab := env.suite.admittedSuite
+private def refusalsA (env : ResolutionEnv) : Admitted deployVocab := env.admittedRefusals
+private def linearA (env : ResolutionEnv) : Admitted deployVocab := env.admittedLinear
+private def abortingA (env : ResolutionEnv) : Admitted deployVocab := env.admittedAborting
+
+private def declarationSpecs : List RefusalSpec := [
+  specDeploy "decl.entry" suiteA { schnorrDecl with entry := ⟨999⟩ } .entry,
+  specDeploy "decl.context" suiteA { schnorrDecl with context := [⟨99⟩] } .fields,
+  specDeploy "decl.interactive_layout" suiteA
+    { interactiveDecl with layout := some ⟨toyLayoutModule, [], []⟩ } .interactiveFields,
+  specDeploy "decl.interactive_retry" suiteA
+    { interactiveDecl with retry := some (2, ⟨[], ⟨409⟩⟩) } .interactiveScope,
+  specDeploy "decl.authored_sampler" suiteA
+    { authoredDecl with samples := some ⟨109⟩ } .authoredSampler,
+  specDeploy "decl.authored_roles" suiteA
+    { authoredDecl with kinds := [.online, .offline] } .roles,
+  specDeploy "decl.authored_retry_zero" suiteA
+    { authoredDecl with retry := some (0, ⟨[], ⟨409⟩⟩) } .scope,
+  specDeploy "decl.authored_no_layout" suiteA
+    { authoredDecl with layout := none } .layout,
+  specDeploy "decl.derived_roles" suiteA
+    { schnorrDecl with kinds := [.online, .offline] } .roles,
+  specDeploy "decl.derived_no_layout" suiteA
+    { schnorrDecl with layout := none } .layout,
+  specDeploy "decl.derived_retry_zero" suiteA
+    { retrySchnorrDecl with retry := some (0, ⟨[], ⟨409⟩⟩) } .scope,
+  specDeploy "decl.empty_sessionTag" suiteA
+    { schnorrDecl with construction := .derived toySuite (some []) } .sessionTag,
+  specDeploy "decl.nonbyte_sessionTag" suiteA
+    { schnorrDecl with construction := .derived toySuite (some [300]) } .sessionBytes]
+
+private def roleSpecs : List RefusalSpec := [
+  specDeploy "role.verifier_message" refusalsA { schnorrDecl with entry := ⟨309⟩ } .roles,
+  specDeploy "role.prover_public_coin" refusalsA { schnorrDecl with entry := ⟨307⟩ } .roles,
+  specDeploy "role.authored_verifier_message" refusalsA { authoredDecl with entry := ⟨309⟩ } .roles]
+
+private def suiteSpecs : List RefusalSpec := [
+  specDeploy "suite.no_start" suiteA
+    { schnorrDecl with construction := .derived toyIdealOnlySuite none } .suiteStart,
+  specDeploy "suite.no_absorb" suiteA
+    { schnorrDecl with construction := .derived noAbsorbSuite none } .suiteAbsorb,
+  specDeploy "suite.no_point_encoder" suiteA
+    { schnorrDecl with construction := .derived noPointSuite none } .statementEncoder,
+  specDeploy "suite.no_scalar_encoder" suiteA
+    { loopSchnorrDecl with construction := .derived noScalarSuite none } .messageEncoder (top 816),
+  specDeploy "suite.no_derive" suiteA
+    { schnorrDecl with construction := .derived noDeriveSuite none } .lawMember (top 13),
+  specDeploy "suite.sampler_sig" suiteA
+    { schnorrDecl with samples := some ⟨102⟩ } .samplerSignature (top 10),
+  specDeploy "suite.sampler_is_protocol" suiteA
+    { schnorrDecl with samples := some ⟨200⟩ } .sampler,
+  specDeploy "suite.sampler_missing" suiteA
+    { schnorrDecl with samples := some ⟨9999⟩ } .sampler,
+  specDeploy "suite.sampler_linear_inputs" linearA
+    { schnorrDecl with entry := ⟨391⟩, samples := some ⟨109⟩ } .samplerInputs,
+  specTwoLaw "suite.twoLaw_incomplete"
+    { twoLawDecl with construction := .derived twoLawSuiteIncomplete none } .lawMember (top 12)]
+
+private def layoutSpecs : List RefusalSpec := [
+  specDeploy "layout.linear_unit" linearA
+    { schnorrDecl with layout := some ⟨linearUnitLayout, [], []⟩ } .layoutUnit,
+  specDeploy "layout.no_scalar_read_streaming" suiteA
+    { schnorrDecl with layout := some ⟨noScalarReadLayout, [], []⟩ } .written (top 16),
+  specDeploy "layout.no_scalar_read_compact" suiteA
+    { schnorrDecl with
+      layout := some ⟨noScalarReadLayout, [⟨[], ⟨13⟩⟩], [(⟨[], ⟨12⟩⟩, ⟨108⟩)]⟩ }
+    .written (top 13),
+  specDeploy "layout.no_equal_carried" suiteA
+    { schnorrDecl with layout := some ⟨noEqualLayout, [⟨[], ⟨13⟩⟩], []⟩ } .compared (top 13),
+  specDeploy "layout.no_equal_compact" suiteA
+    { schnorrDecl with
+      layout := some ⟨noEqualLayout, [⟨[], ⟨13⟩⟩], [(⟨[], ⟨12⟩⟩, ⟨108⟩)]⟩ } .compared (top 13),
+  specDeploy "layout.no_scalar_read_carried_no_response" refusalsA
+    { schnorrDecl with entry := ⟨320⟩, layout := some ⟨noScalarReadLayout, [⟨[], ⟨2904⟩⟩], []⟩ }
+    .written (top 2904),
+  specDeploy "layout.recovery_linear_inputs" linearA
+    { schnorrDecl with
+      entry := ⟨392⟩,
+      layout := some ⟨toyLayoutModule, [⟨[], ⟨4113⟩⟩], [(⟨[], ⟨4112⟩⟩, ⟨108⟩)]⟩ }
+    .recoveryInputs,
+  specDeploy "layout.recovery_bad_sig" suiteA
+    { schnorrDecl with layout := some ⟨toyLayoutModule, [⟨[], ⟨13⟩⟩], [(⟨[], ⟨12⟩⟩, ⟨102⟩)]⟩ }
+    .recovery (top 12)]
+
+private def eventSpecs : List RefusalSpec := [
+  specDeploy "event.derived_message_to_nobody" refusalsA
+    { schnorrDecl with entry := ⟨306⟩ } .message (top 1501),
+  specDeploy "event.derived_coin_third_hears" refusalsA
+    { schnorrDecl with entry := ⟨319⟩, kinds := thirdOffline } .coin (top 2800),
+  specDeploy "event.derived_heard_request" refusalsA
+    { schnorrDecl with entry := ⟨310⟩ } .request (top 1900),
+  specDeploy "event.authored_message_to_third" refusalsA
+    { authoredDecl with entry := ⟨317⟩, kinds := thirdOffline } .message (top 2603),
+  specDeploy "event.authored_message_to_nobody" refusalsA
+    { authoredDecl with entry := ⟨329⟩ } .message (top 3802),
+  specDeploy "event.authored_heard_coin" suiteA
+    { authoredDecl with entry := ⟨200⟩ } .coin (top 13),
+  specDeploy "event.authored_heard_request" refusalsA
+    { authoredDecl with entry := ⟨318⟩ } .request (top 2703)]
+
+private def scopeAndSiteSpecs : List RefusalSpec := [
+  specDeploy "scope.kinds_short" suiteA { schnorrDecl with kinds := [.online] } .fields,
+  specDeploy "scope.grinds" suiteA { schnorrDecl with grinds := [⟨8, []⟩] } .fields,
+  specDeploy "scope.commits" suiteA
+    { schnorrDecl with commits := [⟨⟨1⟩, ⟨[], []⟩, none, none⟩] } .fields,
+  specDeploy "scope.pins" suiteA
+    { schnorrDecl with pins := [⟨⟨[], ⟨12⟩⟩, ⟨1⟩, [0]⟩] } .fields,
+  specDeploy "scope.interactive_samples" suiteA
+    { interactiveDecl with samples := some ⟨109⟩ } .interactiveFields,
+  specDeploy "scope.interactive_offline" suiteA
+    { interactiveDecl with kinds := [.online, .offline] } .interactiveFields,
+  specDeploy "scope.interactive_prover" suiteA
+    { interactiveDecl with prover := some 7 } .interactiveFields,
+  specDeploy "scope.retry_verifier_attempt" suiteA
+    { schnorrDecl with entry := ⟨208⟩, retry := some (4, ⟨[], ⟨909⟩⟩) } .scope,
+  specDeploy "scope.retry_abort_outside" suiteA
+    { schnorrDecl with entry := ⟨209⟩, retry := some (4, ⟨[], ⟨940⟩⟩) } .scope,
+  specDeploy "scope.carry_unknown" suiteA
+    { schnorrDecl with layout := some ⟨toyLayoutModule, [⟨[], ⟨999⟩⟩], []⟩ } .layoutSites,
+  specDeploy "scope.carry_duplicate" suiteA
+    { schnorrDecl with layout := some ⟨toyLayoutModule, [⟨[], ⟨13⟩⟩, ⟨[], ⟨13⟩⟩], []⟩ } .layoutSites,
+  specDeploy "scope.carry_message" suiteA
+    { schnorrDecl with layout := some ⟨toyLayoutModule, [⟨[], ⟨12⟩⟩], []⟩ } .layoutSites,
+  specDeploy "scope.recover_unknown" suiteA
+    { schnorrDecl with layout := some ⟨toyLayoutModule, [⟨[], ⟨13⟩⟩], [(⟨[], ⟨999⟩⟩, ⟨108⟩)]⟩ }
+    .layoutSites,
+  specDeploy "scope.recover_duplicate" suiteA
+    { schnorrDecl with
+      layout := some ⟨toyLayoutModule, [⟨[], ⟨13⟩⟩], [(⟨[], ⟨12⟩⟩, ⟨108⟩), (⟨[], ⟨12⟩⟩, ⟨108⟩)]⟩ }
+    .layoutSites,
+  specDeploy "scope.recover_coin" suiteA
+    { schnorrDecl with layout := some ⟨toyLayoutModule, [], [(⟨[], ⟨13⟩⟩, ⟨108⟩)]⟩ } .layoutSites,
+  specDeploy "scope.recover_branching" suiteA
+    { branchingStreamingDecl with
+      layout := some ⟨toyLayoutModule, [⟨[], ⟨513⟩⟩], [(⟨[], ⟨512⟩⟩, ⟨108⟩)]⟩ } .layoutSites]
+
+private def closedSpecs : List RefusalSpec := [
+  specDeploy "closed.derived_third_offline" refusalsA
+    { schnorrDecl with entry := ⟨312⟩, kinds := thirdOffline } .online none false,
+  specDeploy "closed.authored_third_offline" refusalsA
+    { authoredDecl with entry := ⟨324⟩, kinds := thirdOffline } .online none false,
+  specDeploy "closed.verifier_aborts" refusalsA
+    { schnorrDecl with entry := ⟨322⟩ } .abortOwner none false,
+  specDeploy "closed.aborting_fn" abortingA
+    schnorrDecl .functions none false,
+  specDeploy "closed.verifier_only_stmt" refusalsA
+    { schnorrDecl with entry := ⟨321⟩ } .bound none false,
+  specTwoLaw "closed.twoLaw_misbound"
+    { twoLawDecl with construction := .derived twoLawSuiteMisbound none } .lawMember (top 11) false]
+
+private def handSpecs : List RefusalSpec := [
+  specByHand "hand.covered" (fun env =>
+    (env.suite.linesOf schnorrCompactDecl).map fun L => { L.toData with written := L.written.drop 1 })
+    .covered,
+  specByHand "hand.online" (fun env =>
+    (env.suite.linesOf schnorrDecl).map fun L =>
+      { L.toData with declaration := { L.declaration with kinds := [.online, .offline] } })
+    .online,
+  specByHand "hand.scope" (fun env =>
+    (env.suite.linesOf schnorrDecl).map fun L =>
+      { L.toData with declaration := { L.declaration with retry := some (0, ⟨[], ⟨409⟩⟩) } })
+    .scope,
+  specByHand "hand.layoutSites" (fun env =>
+    (env.suite.linesOf schnorrDecl).map fun L =>
+      { L.toData with layout := ⟨toyLayoutModule, [⟨[], ⟨999⟩⟩], []⟩ })
+    .layoutSites,
+  specByHand "hand.members_read" (fun env =>
+    (env.suite.linesOf schnorrDecl).map fun L =>
+      { L.toData with layout := ⟨noScalarReadLayout, [], []⟩ })
+    .members,
+  specByHand "hand.members_equal" (fun env =>
+    (env.suite.linesOf schnorrCarriedDecl).map fun L =>
+      { L.toData with layout := ⟨noEqualLayout, L.layout.carry, []⟩ })
+    .members]
+
+private def refusalSpecs : List RefusalSpec :=
+  declarationSpecs ++ roleSpecs ++ suiteSpecs ++ layoutSpecs ++ eventSpecs ++
+    scopeAndSiteSpecs ++ closedSpecs ++ handSpecs
+
+/-- The checks that have no row: `.law` and `.lawType` (expected from coin typing) and
+`.lawOperands` (no test vocabulary has a law with operands). -/
+def checksWithoutARow : List Resolution.Check := [.law, .lawType, .lawOperands]
+
+/-- **Compile-time exhaustiveness guarantee**: every check in `Resolution.Check.all` (36 checks)
+either has at least one row in `refusalSpecs` (69 rows across 33 checks) or is listed in
+`checksWithoutARow` (3 checks), and never both. Verified statically by `decide` in 0ms. -/
+theorem every_check_has_a_row_or_a_reason :
+    Resolution.Check.all.all (fun check =>
+      refusalSpecs.any (·.check == check) != checksWithoutARow.contains check) = true ∧
+    Resolution.Check.all.length = 36 ∧ refusalSpecs.length = 69 := by
+  decide
+
+/-! ## Non-top-slot declarations and native helpers -/
+
+private def loopCarriedDecl : Declaration :=
+  { loopSchnorrDecl with key := ⟨80⟩, layout := some ⟨toyLayoutModule, [⟨[], ⟨813⟩⟩], []⟩ }
+private def applyCarriedDecl : Declaration :=
+  { doubleApplyDecl with key := ⟨81⟩, layout := some ⟨toyLayoutModule, [⟨[⟨740⟩], ⟨713⟩⟩], []⟩ }
+private def secondCarriedDecl : Declaration :=
+  { multiDrawDecl with key := ⟨82⟩, layout := some ⟨toyLayoutModule, [⟨[], ⟨314⟩⟩], []⟩ }
+private def choiceCarriedDecl : Declaration :=
+  { branchingStreamingDecl with
+    key := ⟨83⟩, layout := some ⟨toyLayoutModule, [⟨[], ⟨513⟩⟩], []⟩ }
+private def applyRecoveredDecl : Declaration :=
+  { schnorrDecl with
+    key := ⟨85⟩, entry := ⟨313⟩,
+    layout := some ⟨toyLayoutModule, [⟨[⟨2200⟩], ⟨713⟩⟩], [(⟨[⟨2200⟩], ⟨712⟩⟩, ⟨108⟩)]⟩ }
+
+private def resolves (a : Admitted deployVocab) (declaration : Declaration) : Bool :=
+  ((declaration.resolve deployEncoder a).toOption.join).isSome
+
+private def readsAt (env : SuiteEnv) (declaration : Declaration) (proof : List Nat)
+    (at_ : Occurrence) : Option (Nat ⊕ Stop) :=
+  (env.linesOf declaration).bind fun L =>
+    (asUnits deployModel L proof).bind fun units =>
+      match (L.transport deployModel []).opened units with
+      | .error _ => none
+      | .ok r =>
+          match (L.transport deployModel []).read r at_ dScalar with
+          | .ok out => some (.inl (out.1 : Nat))
+          | .error why => some (.inr why)
+
+private def absorbsAt (env : SuiteEnv) (declaration : Declaration) (at_ : Occurrence) : Option Bool :=
+  (env.linesOf declaration).bind fun L =>
+    L.derived.map fun d => (d.telling deployModel L).absorbs at_.slot .message dPoint
+
+def runLineResolutionSuite (suite : SuiteEnv) : Nat × Array String := runChecks do
+  match admit refusalProgram noAssociation, admit linearProgram noAssociation,
+      admit abortingProgram noAssociation with
+  | .ok admittedRefusals, .ok admittedLinear, .ok admittedAborting =>
+      let env : ResolutionEnv := { suite, admittedRefusals, admittedLinear, admittedAborting }
+
+      -- Execute all 69 refusal specifications
+      for spec in refusalSpecs do
+        let row := spec.run env
+        expect s!"refusal:{spec.label}" row.holds
+
+      -- Positive controls beside the refused rows
+      expect "resolution_accepts_refusal_controls" <|
+        resolves admittedRefusals
+          { schnorrDecl with entry := ⟨320⟩, layout := some ⟨toyLayoutModule, [⟨[], ⟨2904⟩⟩], []⟩ } &&
+        resolves admittedRefusals { authoredDecl with entry := ⟨325⟩ } &&
+        resolves admittedRefusals { schnorrDecl with entry := ⟨327⟩ }
+
+      expect "resolution_accepts_suite_and_linear_controls" <|
+        resolves suite.admittedSuite retrySchnorrDecl &&
+        resolves suite.admittedSuite schnorrDecl &&
+        resolves admittedLinear schnorrDecl &&
+        resolves admittedLinear { schnorrDecl with entry := ⟨391⟩ } &&
+        (suite.linesOf schnorrDecl).map (fun L => L.toData.checked.toOption.isSome) == some true
+
+      expect "resolution_accepts_two_law_control" <|
+        ((Declaration.resolve twoLawEncoder suite.admittedTwoLaw
+          { twoLawDecl with construction := .derived twoLawSuiteBoundAndFree none }).toOption.join
+          ).isSome
+
+      -- Non-top-slot carried and recovered rows
+      match deploy deployEncoder suite.admittedSuite loopCarriedDecl,
+          deploy deployEncoder suite.admittedSuite applyCarriedDecl,
+          deploy deployEncoder suite.admittedSuite secondCarriedDecl,
+          deploy deployEncoder suite.admittedSuite choiceCarriedDecl,
+          deploy deployEncoder admittedRefusals applyRecoveredDecl with
+      | .ok loopCarriedDeployed, .ok applyCarriedDeployed, .ok secondCarriedDeployed,
+          .ok choiceCarriedDeployed, .ok applyRecoveredDeployed =>
+          expect "lines_slots_loop_carried" <|
+            toyRow suite.admittedSuite loopCarriedDecl loopCarriedDeployed
+          expect "lines_slots_apply_carried" <|
+            toyRow suite.admittedSuite applyCarriedDecl applyCarriedDeployed
+          expect "lines_slots_second_carried" <|
+            toyRow suite.admittedSuite secondCarriedDecl secondCarriedDeployed
+          expect "lines_slots_choice_carried" <|
+            toyRow suite.admittedSuite choiceCarriedDecl choiceCarriedDeployed
+          expect "lines_slots_apply_recovered" <|
+            toyRow admittedRefusals applyRecoveredDecl applyRecoveredDeployed
+          expect "lines_slots_apply_recovered_alt" <|
+            toyRowAt admittedRefusals applyRecoveredDecl applyRecoveredDeployed 2 4
+      | _, _, _, _, _ =>
+          expect "slot_rows_deploy" false "one or more slot-variant declarations failed to deploy"
+
+      -- Table shapes and coverage failure controls
+      expect "resolution_tables" <|
+        (suite.linesOf schnorrCompactDecl).map (fun L =>
+          (L.written.length, L.compared.length, L.recovered.length,
+            L.wire.map fun entry => entry.1.site.key.number)) == some (2, 1, 1, [13, 16]) &&
+        (suite.linesOf schnorrCompactDecl).map (fun L =>
+          (L.toData.covers,
+            ({ L.toData with written := L.written.drop 1 } : Lines.Data deployVocab).covers)) ==
+          some (true, false) &&
+        (suite.linesOf schnorrSamplesDecl).map (fun L =>
+          (L.sampled.length, ({ L.toData with sampled := [] } : Lines.Data deployVocab).covers)) ==
+          some (1, false) &&
+        (suite.linesOf schnorrDecl).map (fun L =>
+          L.derived.map fun d => (d.statement.length, d.absorbed.length, d.derived.length)) ==
+          some (some (1, 1, 1))
+
+      expect "resolution_covers_each_table" <|
+        (suite.linesOf schnorrCompactDecl).map (fun L =>
+          let D := L.toData
+          [({ D with derived := D.derived.map fun d => { d with absorbed := [] } } :
+              Lines.Data deployVocab).covers,
+            ({ D with derived := D.derived.map fun d => { d with derived := [] } } :
+              Lines.Data deployVocab).covers,
+            ({ D with derived := D.derived.map fun d => { d with statement := [] } } :
+              Lines.Data deployVocab).covers,
+            ({ D with compared := [] } : Lines.Data deployVocab).covers,
+            ({ D with recovered := [] } : Lines.Data deployVocab).covers]) ==
+          some [false, false, false, false, false] &&
+        (suite.linesOf schnorrDecl).map (fun L =>
+          (L.toData.covers,
+            ({ L.toData with wire := [(Slot.ofSite ⟨[], ⟨1⟩⟩, dScalar)], recovered := [] } :
+              Lines.Data deployVocab).covers)) == some (true, false)
+
+      expect "line_slot_is_no_program_slot" <|
+        readsAt suite schnorrCarriedDecl [9, 10, 3] ((⟨[], ⟨16⟩⟩ : Occurrence).under (.line ⟨7⟩)) ==
+          some (.inr .undefined) &&
+        readsAt suite schnorrCompactDecl [10, 3] ⟨[], ⟨16⟩⟩ == some (.inl 3) &&
+        readsAt suite schnorrCompactDecl [10, 3] ((⟨[], ⟨16⟩⟩ : Occurrence).under (.line ⟨7⟩)) ==
+          some (.inr .undefined) &&
+        readsAt suite schnorrCompactDecl [10, 3] ((⟨[], ⟨13⟩⟩ : Occurrence).under (.line ⟨7⟩)) ==
+          some (.inr .undefined) &&
+        absorbsAt suite schnorrDecl ⟨[], ⟨12⟩⟩ == some true &&
+        absorbsAt suite schnorrDecl ((⟨[], ⟨12⟩⟩ : Occurrence).under (.line ⟨7⟩)) == some false
+
+      expect "bound_only_where_derived" <|
+        (admittedRefusals.program.findProtocol ⟨321⟩).map (fun found =>
+          (runsAndBinds admittedRefusals.program found.1 schnorrDecl 0 1 true,
+            runsAndBinds admittedRefusals.program found.1 schnorrDecl 0 1 false)) ==
+          some (some .bound, none)
+  | _, _, _ =>
+      expect "admit_resolution_programs" false "failed to admit refusal/linear/aborting program"
+
+end Zkc.Core.Tests.CoreExec

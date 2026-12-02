@@ -1,4 +1,4 @@
-import Zkc.Tests.Core.Deployment.LineHelpers
+import Zkc.Tests.Core.Deployment.WitnessFixtures
 import Zkc.Tests.Core.Deployment.LineGrind
 import Zkc.Core.Scheme.LinesRetry
 import Zkc.Core.Scheme.Proof.RetryCompleteness
@@ -14,7 +14,7 @@ once with every abort inside its body; alone against the source, the prover's at
 number `0` under the scheme's lines and the writer stops with the reason `abort`, and the
 attempt at `1` returns. So the prover of the scheme with its retry returns, and its proof is
 the proof of the attempt `1`, the bytes `[9, 6]` that the scheme's prover gives in the rows of
-`Lines.lean` (`retried_prover_returns`).
+`Zkc/Tests/CoreExec/Lines.lean` (`retried_prover_returns`).
 
 Where each comes from. That every abort is the body's is the old layer's invariant of a typed
 prover (`roleMeaning_abortsInside`), from the record's check of the functions and four
@@ -149,13 +149,6 @@ theorem retried_prover_returns :
         exact retry_first_attempt_aborts)
       ⟨record, returns⟩
   exact ⟨record', b, alone, bytes⟩
-
-/-- The proof above is the one that the scheme's prover gives in the rows that compare the
-lines with the layers (`lines_retried`). -/
-theorem retried_proof_is_the_rows :
-    (linesOf retryPlainDecl).bind (fun L =>
-      linedProve deployModel 512 schnorrInputs (fixedNonceSource 5) L 7 13) = some [9, 6] := by
-  decide +kernel
 
 /-! ## A line that is not above the retry in this sense -/
 
