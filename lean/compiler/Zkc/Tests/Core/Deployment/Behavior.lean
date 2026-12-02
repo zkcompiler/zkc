@@ -101,6 +101,8 @@ theorem schnorr_roles_and_distinct_identities :
 
 /-! ## Standard Schnorr prove, verify, specialization agreement, and negative controls -/
 
+noncomputable section
+
 def checkSchnorrHonestAndSpecialized : Bool :=
   match runProve schnorrDeployed 7 13 5, runProveSpecialized schnorrDeployed 7 13 5 with
   | some p1, some p2 =>
@@ -169,12 +171,10 @@ def checkAppCtxSep : Bool :=
       !runVerify schnorrDeployed 13 pApp
   | _, _ => false
 
-theorem schnorr_weak_fs_and_domain_separation :
-    checkWeakFsStmtSep = true ∧
-    checkTagSep = true ∧
-    checkTagAppSep = true ∧
-    checkAppCtxSep = true :=
-  ⟨by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel⟩
+theorem schnorr_weak_fs_stmt_sep : checkWeakFsStmtSep = true := by decide +kernel
+theorem schnorr_tag_sep : checkTagSep = true := by decide +kernel
+theorem schnorr_tag_app_sep : checkTagAppSep = true := by decide +kernel
+theorem schnorr_app_ctx_sep : checkAppCtxSep = true := by decide +kernel
 
 /-! ## Authored, branching (`.choose`), subprotocol (`.apply`), and looped (`.loop`) deployments -/
 
@@ -200,51 +200,77 @@ def checkAuthoredAndBranching : Bool :=
 theorem authored_and_branching_executed : checkAuthoredAndBranching = true := by
   decide +kernel
 
-def checkApplyLoopAndHardenedSamples : Bool :=
+def checkHardenedSamples : Bool :=
   match runProve schnorrSamplesDeployed 7 13 0,
       runProve schnorrSamplesDeployed 1 2 0,
-      runProve schnorrSamplesAppDeployed 7 13 0,
-      runProve doubleApplyDeployed 7 13 5,
-      runProveSpecialized doubleApplyDeployed 7 13 5,
-      runProve doubleApplySamplesDeployed 7 13 0,
-      runProveSpecialized doubleApplySamplesDeployed 7 13 0,
-      runProve loopSchnorrDeployed 7 13 5,
-      runProveSpecialized loopSchnorrDeployed 7 13 5,
-      runProve loopSchnorrSamplesDeployed 7 13 0,
-      runProveSpecialized loopSchnorrSamplesDeployed 7 13 0 with
-  | some ps1, some ps2, some psApp,
-    some pd1, some pd2, some pds1, some pds2,
-    some pl1, some pl2, some pls1, some pls2 =>
+      runProve schnorrSamplesAppDeployed 7 13 0 with
+  | some ps1, some ps2, some psApp =>
       decide (ps1.getD 0 0 ≠ ps2.getD 0 0) &&
       decide (ps1.getD 0 0 ≠ psApp.getD 0 0) &&
       runVerify schnorrSamplesDeployed 13 ps1 &&
       runVerify schnorrSamplesDeployed 2 ps2 &&
-      runVerify schnorrSamplesAppDeployed 13 psApp &&
+      runVerify schnorrSamplesAppDeployed 13 psApp
+  | _, _, _ => false
+
+theorem schnorr_hardened_samples : checkHardenedSamples = true := by
+  decide +kernel
+
+def checkDoubleApply : Bool :=
+  match runProve doubleApplyDeployed 7 13 5,
+      runProveSpecialized doubleApplyDeployed 7 13 5 with
+  | some pd1, some pd2 =>
       decide (pd1 = pd2) &&
       decide (pd1.length = 4) &&
       runVerify doubleApplyDeployed 13 pd1 &&
       runVerifySpecialized doubleApplyDeployed 13 pd1 &&
-      !runVerify doubleApplyDeployed 12 pd1 &&
+      !runVerify doubleApplyDeployed 12 pd1
+  | _, _ => false
+
+theorem double_apply_executed : checkDoubleApply = true := by
+  decide +kernel
+
+def checkDoubleApplySamples : Bool :=
+  match runProve doubleApplySamplesDeployed 7 13 0,
+      runProveSpecialized doubleApplySamplesDeployed 7 13 0 with
+  | some pds1, some pds2 =>
       decide (pds1 = pds2) &&
       decide (pds1.length = 4) &&
       decide (pds1.getD 0 0 ≠ pds1.getD 2 0) &&
       runVerify doubleApplySamplesDeployed 13 pds1 &&
       runVerifySpecialized doubleApplySamplesDeployed 13 pds1 &&
-      !runVerify doubleApplySamplesDeployed 12 pds1 &&
+      !runVerify doubleApplySamplesDeployed 12 pds1
+  | _, _ => false
+
+theorem double_apply_samples_executed : checkDoubleApplySamples = true := by
+  decide +kernel
+
+def checkLoopSchnorr : Bool :=
+  match runProve loopSchnorrDeployed 7 13 5,
+      runProveSpecialized loopSchnorrDeployed 7 13 5 with
+  | some pl1, some pl2 =>
       decide (pl1 = pl2) &&
       decide (pl1.length = 4) &&
       runVerify loopSchnorrDeployed 13 pl1 &&
       runVerifySpecialized loopSchnorrDeployed 13 pl1 &&
-      !runVerify loopSchnorrDeployed 12 pl1 &&
+      !runVerify loopSchnorrDeployed 12 pl1
+  | _, _ => false
+
+theorem loop_schnorr_executed : checkLoopSchnorr = true := by
+  decide +kernel
+
+def checkLoopSchnorrSamples : Bool :=
+  match runProve loopSchnorrSamplesDeployed 7 13 0,
+      runProveSpecialized loopSchnorrSamplesDeployed 7 13 0 with
+  | some pls1, some pls2 =>
       decide (pls1 = pls2) &&
       decide (pls1.length = 4) &&
       decide (pls1.getD 0 0 ≠ pls1.getD 2 0) &&
       runVerify loopSchnorrSamplesDeployed 13 pls1 &&
       runVerifySpecialized loopSchnorrSamplesDeployed 13 pls1 &&
       !runVerify loopSchnorrSamplesDeployed 12 pls1
-  | _, _, _, _, _, _, _, _, _, _, _ => false
+  | _, _ => false
 
-theorem apply_loop_and_hardened_samples : checkApplyLoopAndHardenedSamples = true := by
+theorem loop_schnorr_samples_executed : checkLoopSchnorrSamples = true := by
   decide +kernel
 
 /-! ## Multi-draw, compact layout, and retried attempt execution -/
@@ -351,41 +377,53 @@ theorem schnorr_ideal_verifier_and_answerService :
     checkIdealVerifierAndAnswerService = true := by
   decide +kernel
 
-def checkMultiApplyLoopIdealVerifier : Bool :=
+def checkMultiDrawIdealVerifier : Bool :=
   match runProve multiDrawDeployed 7 13 4,
       schnorrInputs multiDrawIdealDeployed.entry.ins 0 13,
       packProofBytes (runProve multiDrawDeployed 7 13 4 |>.getD [])
-        (Stack.Takes (multiDrawIdealDeployed.stack 1)),
-      runProve doubleApplyDeployed 7 13 5,
-      schnorrInputs doubleApplyIdealDeployed.entry.ins 0 13,
-      packProofBytes (runProve doubleApplyDeployed 7 13 5 |>.getD [])
-        (Stack.Takes (doubleApplyIdealDeployed.stack 1)),
-      runProve loopSchnorrDeployed 7 13 5,
-      schnorrInputs loopSchnorrIdealDeployed.entry.ins 0 13,
-      packProofBytes (runProve loopSchnorrDeployed 7 13 5 |>.getD [])
-        (Stack.Takes (loopSchnorrIdealDeployed.stack 1)) with
-  | some goodMulti, some insMulti, some takenMulti,
-    some _goodApp, some insApp, some takenApp,
-    some _goodLoop, some insLoop, some takenLoop =>
+        (Stack.Takes (multiDrawIdealDeployed.stack 1)) with
+  | some goodMulti, some insMulti, some takenMulti =>
       let (resMulti, qsMulti) := runIdealOracle
         (multiDrawIdealDeployed.run deployModel 1 (hideAll deployModel 1 insMulti) takenMulti) 64
-      let (resApp, qsApp) := runIdealOracle
-        (doubleApplyIdealDeployed.run deployModel 1 (hideAll deployModel 1 insApp) takenApp) 64
-      let (resLoop, qsLoop) := runIdealOracle
-        (loopSchnorrIdealDeployed.run deployModel 1 (hideAll deployModel 1 insLoop) takenLoop) 64
       match packProofBytes [goodMulti.getD 0 0, (goodMulti.getD 1 0 + 1) % 11]
           (Stack.Takes (multiDrawIdealDeployed.stack 1)) with
       | some badTaken =>
           let (resBad, _) := runIdealOracle
             (multiDrawIdealDeployed.run deployModel 1 (hideAll deployModel 1 insMulti) badTaken) 64
           resMulti.isSome && decide (qsMulti.length = 2) && decide (qsMulti[0]? ≠ qsMulti[1]?) &&
-          resBad.isNone &&
-          resApp.isSome && decide (qsApp.length = 2) && decide (qsApp[0]? ≠ qsApp[1]?) &&
-          resLoop.isSome && decide (qsLoop.length = 2) && decide (qsLoop[0]? ≠ qsLoop[1]?)
+          resBad.isNone
       | none => false
-  | _, _, _, _, _, _, _, _, _ => false
+  | _, _, _ => false
 
-theorem multiDraw_apply_loop_ideal_verifier : checkMultiApplyLoopIdealVerifier = true := by
+theorem multiDraw_ideal_verifier : checkMultiDrawIdealVerifier = true := by
+  decide +kernel
+
+def checkDoubleApplyIdealVerifier : Bool :=
+  match runProve doubleApplyDeployed 7 13 5,
+      schnorrInputs doubleApplyIdealDeployed.entry.ins 0 13,
+      packProofBytes (runProve doubleApplyDeployed 7 13 5 |>.getD [])
+        (Stack.Takes (doubleApplyIdealDeployed.stack 1)) with
+  | some _goodApp, some insApp, some takenApp =>
+      let (resApp, qsApp) := runIdealOracle
+        (doubleApplyIdealDeployed.run deployModel 1 (hideAll deployModel 1 insApp) takenApp) 64
+      resApp.isSome && decide (qsApp.length = 2) && decide (qsApp[0]? ≠ qsApp[1]?)
+  | _, _, _ => false
+
+theorem doubleApply_ideal_verifier : checkDoubleApplyIdealVerifier = true := by
+  decide +kernel
+
+def checkLoopSchnorrIdealVerifier : Bool :=
+  match runProve loopSchnorrDeployed 7 13 5,
+      schnorrInputs loopSchnorrIdealDeployed.entry.ins 0 13,
+      packProofBytes (runProve loopSchnorrDeployed 7 13 5 |>.getD [])
+        (Stack.Takes (loopSchnorrIdealDeployed.stack 1)) with
+  | some _goodLoop, some insLoop, some takenLoop =>
+      let (resLoop, qsLoop) := runIdealOracle
+        (loopSchnorrIdealDeployed.run deployModel 1 (hideAll deployModel 1 insLoop) takenLoop) 64
+      resLoop.isSome && decide (qsLoop.length = 2) && decide (qsLoop[0]? ≠ qsLoop[1]?)
+  | _, _, _ => false
+
+theorem loopSchnorr_ideal_verifier : checkLoopSchnorrIdealVerifier = true := by
   decide +kernel
 
 def checkIdealOnlySuiteDeployed : Bool :=
@@ -528,25 +566,39 @@ theorem twoLaw_distribution_dispatch_and_execution :
 
 /-- Verifies that specializing `dagSchnorrDeployed` (depth-8 diamond DAG = 256 dynamic call paths)
 deduplicates all 9 subprotocol levels into exactly 9 shared `ClosedProcs` with strictly linear
-`astSize < 160` on BOTH prover and verifier, while preserving exact prove/verify behavior. -/
-def checkDagLinearSizeAndExecution : Bool :=
+`astSize < 160` on BOTH prover and verifier. -/
+def checkDagLinearSize : Bool :=
   let crP := specialize dagSchnorrDeployed 0
   let crV := specialize dagSchnorrDeployed 1
-  match runProve dagSchnorrDeployed 7 13 5, runProveSpecialized dagSchnorrDeployed 7 13 5 with
-  | some p1, some p2 =>
-      decide (crP.procSigs.length = 9) &&
-      decide (crV.procSigs.length = 9) &&
-      decide (crP.astSize < 160) &&
-      decide (crV.astSize < 160) &&
-      decide (p1 = p2) &&
-      decide (p1.length = 2) &&
-      runVerify dagSchnorrDeployed 13 p1 &&
-      runVerifySpecialized dagSchnorrDeployed 13 p1 &&
-      !runVerify dagSchnorrDeployed 12 p1
-  | _, _ => false
+  decide (crP.procSigs.length = 9) &&
+  decide (crV.procSigs.length = 9) &&
+  decide (crP.astSize < 160) &&
+  decide (crV.astSize < 160)
 
-theorem dag_specialize_linear_size_and_execution :
-    checkDagLinearSizeAndExecution = true := by
+theorem dag_specialize_linear_size : checkDagLinearSize = true := by
   decide +kernel
+
+/-- Verifies exact prover agreement on `dagSchnorrDeployed` between `execute` and `specialize`. -/
+def checkDagProveAgreement : Bool :=
+  runProve dagSchnorrDeployed 7 13 5 == some [9, 2] &&
+  runProveSpecialized dagSchnorrDeployed 7 13 5 == some [9, 2]
+
+theorem dag_specialize_prove_agreement : checkDagProveAgreement = true := by
+  decide +kernel
+
+/-- Verifies honest verifier acceptance under `execute` and `specialize` on `dagSchnorrDeployed`. -/
+def checkDagVerifyHonest : Bool :=
+  runVerify dagSchnorrDeployed 13 [9, 2] &&
+  runVerifySpecialized dagSchnorrDeployed 13 [9, 2]
+
+theorem dag_specialize_verify_honest : checkDagVerifyHonest = true := by
+  decide +kernel
+
+/-- Verifies wrong-statement rejection on `dagSchnorrDeployed`. -/
+theorem dag_specialize_verify_rejects_wrong_statement :
+    runVerify dagSchnorrDeployed 12 [9, 2] = false := by
+  decide +kernel
+
+end
 
 end Zkc.Core.Tests.Deployment

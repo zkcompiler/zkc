@@ -5,6 +5,7 @@ import Zkc.Core.Run.Execute
 import Zkc.Core.Run.Specialize.Sound
 import Zkc.Core.Admission.Admit
 import Zkc.Core.Admission.Theorems
+import Zkc.Kernel.Normal
 import Zkc.Tests.Core.Consumers
 
 /-!
@@ -664,35 +665,50 @@ def deployTestProgram : NamedProgram deployVocab where
 def dagTestProgram : NamedProgram deployVocab where
   definitions := suiteAndLayoutDefs ++ dagChainDefs
 
+/-- The Schnorr exchange at keys from `k` and names from `v`. -/
+def schnorrRound (k v : Nat) : List (Instruction (ProtocolRaw deployVocab) (List Role)) := [
+  .op ⟨k⟩ [v] (.event (.given (.coin ()) 0 []) dScalar) [],
+  .op ⟨k + 1⟩ [v + 1] (.compute [0] (.row .base)) [v],
+  .op ⟨k + 2⟩ [v + 2] (.event (.flow .message 0 [1]) dPoint) [v + 1],
+  .op ⟨k + 3⟩ [v + 3] (.event (.given (.coin ()) 1 [0]) dScalar) [],
+  .op ⟨k + 4⟩ [v + 4] (.compute [0] (.row .mul)) [v + 3, 0],
+  .op ⟨k + 5⟩ [v + 5] (.compute [0] (.row .add)) [v, v + 4],
+  .op ⟨k + 6⟩ [v + 6] (.event (.flow .message 0 [1]) dScalar) [v + 5],
+  .op ⟨k + 7⟩ [v + 7] (.compute [1] (.row .base)) [v + 6],
+  .op ⟨k + 8⟩ [v + 8] (.compute [1] (.row .scale)) [v + 3, 1],
+  .op ⟨k + 9⟩ [v + 9] (.compute [1] (.row .plus)) [v + 2, v + 8],
+  .op ⟨k + 10⟩ [v + 10] (.compute [1] (.row .same)) [v + 7, v + 9],
+  .guard ⟨k + 11⟩ [1] (v + 10) .reject]
+
+/-- Two roles and no input: the second holds a guard of the reason `abort` on a literal. -/
+def literalAbortProto : Definition deployVocab :=
+  .protocol ⟨326⟩ 2 [] []
+    (.mk [] [.op ⟨3501⟩ [0] (.compute [1] (.literal .bool [1])) [],
+      .guard ⟨3502⟩ [1] 0 .abort] [])
+
 theorem except_toOption_get_ok {E A : Type} (x : Except E A) (h : x.toOption.isSome) :
     x = .ok (x.toOption.get h) := by
   cases x with
   | error _ => cases h
   | ok a => rfl
 
-private theorem admittedSuite_isSome :
-    (admit deployTestProgram noAssociation).toOption.isSome = true := by
-  decide +kernel
+noncomputable section
 
-/-- Kernel-verified admission of the main test suite (functions + protocols). -/
-def admittedSuite : Admitted deployVocab :=
-  (admit deployTestProgram noAssociation).toOption.get admittedSuite_isSome
+-- Kernel-verified normal-form admission of the main test suite (functions + protocols).
+kernel_ok admittedSuite : Admitted deployVocab := admit deployTestProgram noAssociation
+attribute [irreducible] admittedSuite
 
 theorem admittedSuite_ok :
     admit deployTestProgram noAssociation = .ok admittedSuite :=
-  except_toOption_get_ok _ admittedSuite_isSome
+  admittedSuite.eq
 
-private theorem admittedDag_isSome :
-    (admit dagTestProgram noAssociation).toOption.isSome = true := by
-  decide +kernel
-
-/-- Kernel-verified admission of the depth-8 diamond-DAG test program. -/
-def admittedDag : Admitted deployVocab :=
-  (admit dagTestProgram noAssociation).toOption.get admittedDag_isSome
+-- Kernel-verified normal-form admission of the depth-8 diamond-DAG test program.
+kernel_ok admittedDag : Admitted deployVocab := admit dagTestProgram noAssociation
+attribute [irreducible] admittedDag
 
 theorem admittedDag_ok :
     admit dagTestProgram noAssociation = .ok admittedDag :=
-  except_toOption_get_ok _ admittedDag_isSome
+  admittedDag.eq
 
 /-! ## Declarations and deployments -/
 
@@ -862,16 +878,13 @@ def loopSchnorrDeployed : Deployed deployVocab :=
 def loopSchnorrSamplesDeployed : Deployed deployVocab :=
   (deploy deployEncoder admittedSuite loopSchnorrSamplesDecl).toOption.get (by decide +kernel)
 
-private theorem dagSchnorr_deploy_isSome :
-    (deploy deployEncoder admittedDag dagSchnorrDecl).toOption.isSome = true := by
-  decide +kernel
-
-def dagSchnorrDeployed : Deployed deployVocab :=
-  (deploy deployEncoder admittedDag dagSchnorrDecl).toOption.get dagSchnorr_deploy_isSome
+kernel_ok dagSchnorrDeployed : Deployed deployVocab :=
+  deploy deployEncoder admittedDag dagSchnorrDecl
+attribute [irreducible] dagSchnorrDeployed
 
 theorem dagSchnorr_deploy_ok :
     deploy deployEncoder admittedDag dagSchnorrDecl = .ok dagSchnorrDeployed :=
-  except_toOption_get_ok _ dagSchnorr_deploy_isSome
+  dagSchnorrDeployed.eq
 
 def idealServiceKey : Key := ⟨999⟩
 
@@ -907,6 +920,8 @@ def branchingStreamingDecl : Declaration :=
 
 def branchingStreamingDeployed : Deployed deployVocab :=
   (deploy deployEncoder admittedSuite branchingStreamingDecl).toOption.get (by decide +kernel)
+
+end
 
 /-! ## Execution helpers -/
 
@@ -1212,12 +1227,10 @@ def twoLawLayout : ModuleRef where
 def twoLawProgram : NamedProgram twoLawVocab where
   definitions := [tlFnStart, tlFnAbsorb, tlFnEncode, tlFnDeriveUniform, tlFnDeriveNonZero, tlFnRead, twoLawProto]
 
-private theorem admittedTwoLaw_isSome :
-    (admit twoLawProgram noAssociation).toOption.isSome = true := by
-  decide +kernel
+noncomputable section
 
-def admittedTwoLaw : Admitted twoLawVocab :=
-  (admit twoLawProgram noAssociation).toOption.get admittedTwoLaw_isSome
+kernel_ok admittedTwoLaw : Admitted twoLawVocab := admit twoLawProgram noAssociation
+attribute [irreducible] admittedTwoLaw
 
 def twoLawDecl : Declaration where
   key := ⟨1⟩
@@ -1241,5 +1254,7 @@ def twoLawDeployed : Deployed twoLawVocab :=
 
 def twoLawSwappedDeployed : Deployed twoLawVocab :=
   (deploy twoLawEncoder admittedTwoLaw twoLawSwappedDecl).toOption.get (by decide +kernel)
+
+end
 
 end Zkc.Core.Tests.Deployment

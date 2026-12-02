@@ -1,4 +1,5 @@
-import Zkc.Tests.Core.Deployment.LineLists
+import Zkc.Tests.Core.Deployment.LineHelpers
+import Zkc.Tests.Core.Deployment.LineGrind
 import Zkc.Core.Scheme.LinesRetry
 import Zkc.Core.Scheme.Proof.RetryCompleteness
 import Zkc.Kernel.Normal
@@ -33,8 +34,6 @@ namespace Zkc.Core.Tests.Deployment
 open Zkc.Core LayerBuild
 
 set_option maxRecDepth 16000
-
-attribute [local irreducible] admittedSuite
 
 /-! ## How a run alone ends, read off an evaluation -/
 

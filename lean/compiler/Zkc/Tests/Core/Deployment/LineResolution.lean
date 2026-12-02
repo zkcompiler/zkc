@@ -1,5 +1,6 @@
 import Zkc.Tests.Core.Deployment.LineHelpers
 import Zkc.Core.Program.OccurrenceLemmas
+import Zkc.Kernel.Normal
 
 /-!
 The resolution of a declaration into data (`Declaration.resolve`), which is what gives a scheme
@@ -28,21 +29,6 @@ and not read as the program's value at that site.
 namespace Zkc.Core.Tests.Deployment
 
 open Zkc.Core
-
-/-- The Schnorr exchange at keys from `k` and names from `v`. -/
-def schnorrRound (k v : Nat) : List (Instruction (ProtocolRaw deployVocab) (List Role)) := [
-  .op ⟨k⟩ [v] (.event (.given (.coin ()) 0 []) dScalar) [],
-  .op ⟨k + 1⟩ [v + 1] (.compute [0] (.row .base)) [v],
-  .op ⟨k + 2⟩ [v + 2] (.event (.flow .message 0 [1]) dPoint) [v + 1],
-  .op ⟨k + 3⟩ [v + 3] (.event (.given (.coin ()) 1 [0]) dScalar) [],
-  .op ⟨k + 4⟩ [v + 4] (.compute [0] (.row .mul)) [v + 3, 0],
-  .op ⟨k + 5⟩ [v + 5] (.compute [0] (.row .add)) [v, v + 4],
-  .op ⟨k + 6⟩ [v + 6] (.event (.flow .message 0 [1]) dScalar) [v + 5],
-  .op ⟨k + 7⟩ [v + 7] (.compute [1] (.row .base)) [v + 6],
-  .op ⟨k + 8⟩ [v + 8] (.compute [1] (.row .scale)) [v + 3, 1],
-  .op ⟨k + 9⟩ [v + 9] (.compute [1] (.row .plus)) [v + 2, v + 8],
-  .op ⟨k + 10⟩ [v + 10] (.compute [1] (.row .same)) [v + 7, v + 9],
-  .guard ⟨k + 11⟩ [1] (v + 10) .reject]
 
 /-- The exchange after a message of the prover to nobody. -/
 def toNobodyProto : Definition deployVocab :=
@@ -169,12 +155,6 @@ def authoredToNobodyProto : Definition deployVocab :=
       .op ⟨3804⟩ [5] (.compute [1] (.row .same)) [3, 1],
       .guard ⟨3805⟩ [1] 5 .reject] [])
 
-/-- Two roles and no input: the second holds a guard of the reason `abort` on a literal. -/
-def literalAbortProto : Definition deployVocab :=
-  .protocol ⟨326⟩ 2 [] []
-    (.mk [] [.op ⟨3501⟩ [0] (.compute [1] (.literal .bool [1])) [],
-      .guard ⟨3502⟩ [1] 0 .abort] [])
-
 /-- An attempt of the prover: the exchange, then that protocol applied with its second role the
 prover. -/
 def abortOnProverProto : Definition deployVocab :=
@@ -189,8 +169,10 @@ def refusalProgram : NamedProgram deployVocab where
     thirdAuthoredProto, twoAuthoredProto, literalAbortProto, abortOnProverProto,
     authoredToNobodyProto]
 
-def admittedRefusals : Admitted deployVocab :=
-  (admit refusalProgram noAssociation).toOption.get (by decide +kernel)
+noncomputable section
+
+kernel_ok admittedRefusals : Admitted deployVocab := admit refusalProgram noAssociation
+attribute [irreducible] admittedRefusals
 
 /-- A record type that is linear. -/
 def dLinear : Ty DeployType := .record ⟨77⟩ true .nil
@@ -213,15 +195,16 @@ def linearStatementProto : Definition deployVocab :=
 def linearUnitFn : Definition deployVocab :=
   .fn ⟨393⟩ [.seq dLinear none] [.seq dLinear none] false Summary.empty (.mk [0] [] [0])
 
-/-- The fixtures' functions with the exchange and with what has a linear type. -/
-def admittedLinear : Admitted deployVocab :=
-  (admit ⟨suiteAndLayoutDefs ++ [linearUnitFn, schnorrProto, linearWitnessProto,
-    linearStatementProto]⟩ noAssociation).toOption.get (by decide +kernel)
+-- The fixtures' functions with the exchange and with what has a linear type.
+kernel_ok admittedLinear : Admitted deployVocab :=
+  admit ⟨suiteAndLayoutDefs ++ [linearUnitFn, schnorrProto, linearWitnessProto,
+    linearStatementProto]⟩ noAssociation
+attribute [irreducible] admittedLinear
 
-/-- The fixtures' functions with the exchange and a function that aborts. -/
-def admittedAborting : Admitted deployVocab :=
-  (admit ⟨suiteAndLayoutDefs ++ [abortingFn, schnorrProto]⟩ noAssociation).toOption.get
-    (by decide +kernel)
+-- The fixtures' functions with the exchange and a function that aborts.
+kernel_ok admittedAborting : Admitted deployVocab :=
+  admit ⟨suiteAndLayoutDefs ++ [abortingFn, schnorrProto]⟩ noAssociation
+attribute [irreducible] admittedAborting
 
 /-- The rule of a refusal of the deployment's layers. -/
 def ruleOf {V : Vocabulary} {α : Type} : Except (List (ProgramRefusal V)) α → Option Rule
@@ -536,23 +519,30 @@ theorem a_record_by_hand_is_checked : handRows.all (·.holds) = true := by
   decide +kernel
 
 /-- **The declarations beside the rows resolve**, each differing from a refused one in the one
-respect: the exchange without its response under the fixtures' layout with its coin carried;
-the authored protocol with two roles; the retried fixture, whose attempt and guard are the
-prover's, and the exchange followed by a callee whose second role holds a guard of the reason
-`abort`, applied with that role the prover; the Schnorr scheme, and the same program's linear
-fixtures with no sampler and no recovery; the data of a resolved scheme, unchanged; and, in the
-vocabulary with two laws, a suite with a member for each law and one bound to no law. -/
-theorem resolution_accepts_the_controls :
+respect: the exchange without its response under the fixtures' layout with its coin carried,
+the authored protocol with two roles, and the exchange followed by a callee whose second role
+holds a guard of the reason `abort`, applied with that role the prover. -/
+theorem resolution_accepts_refusal_controls :
     resolves admittedRefusals
       { schnorrDecl with entry := ⟨320⟩, layout := some ⟨toyLayoutModule, [⟨[], ⟨2904⟩⟩], []⟩ }
       = true ∧
     resolves admittedRefusals { authoredDecl with entry := ⟨325⟩ } = true ∧
+    resolves admittedRefusals { schnorrDecl with entry := ⟨327⟩ } = true := by
+  decide +kernel
+
+/-- The retried fixture, the Schnorr scheme, the linear fixtures with no sampler and no recovery,
+and the data of a resolved scheme unchanged all resolve. -/
+theorem resolution_accepts_suite_and_linear_controls :
     resolves admittedSuite retrySchnorrDecl = true ∧
-    resolves admittedRefusals { schnorrDecl with entry := ⟨327⟩ } = true ∧
     resolves admittedSuite schnorrDecl = true ∧
     resolves admittedLinear schnorrDecl = true ∧
     resolves admittedLinear { schnorrDecl with entry := ⟨391⟩ } = true ∧
-    (linesOf schnorrDecl).map (fun L => L.toData.checked.toOption.isSome) = some true ∧
+    (linesOf schnorrDecl).map (fun L => L.toData.checked.toOption.isSome) = some true := by
+  decide +kernel
+
+/-- In the vocabulary with two laws, a suite with a member for each law and one bound to no law
+resolves. -/
+theorem resolution_accepts_two_law_control :
     ((Declaration.resolve twoLawEncoder admittedTwoLaw
       { twoLawDecl with construction := .derived twoLawSuiteBoundAndFree none }).toOption.join
       ).isSome = true := by
@@ -604,28 +594,49 @@ def applyRecoveredDecl : Declaration :=
     key := ⟨85⟩, entry := ⟨313⟩,
     layout := some ⟨toyLayoutModule, [⟨[⟨2200⟩], ⟨713⟩⟩], [(⟨[⟨2200⟩], ⟨712⟩⟩, ⟨108⟩)]⟩ }
 
-def loopCarriedDeployed : Deployed deployVocab :=
-  (deploy deployEncoder admittedSuite loopCarriedDecl).toOption.get (by decide +kernel)
-def applyCarriedDeployed : Deployed deployVocab :=
-  (deploy deployEncoder admittedSuite applyCarriedDecl).toOption.get (by decide +kernel)
-def secondCarriedDeployed : Deployed deployVocab :=
-  (deploy deployEncoder admittedSuite secondCarriedDecl).toOption.get (by decide +kernel)
-def choiceCarriedDeployed : Deployed deployVocab :=
-  (deploy deployEncoder admittedSuite choiceCarriedDecl).toOption.get (by decide +kernel)
-def applyRecoveredDeployed : Deployed deployVocab :=
-  (deploy deployEncoder admittedRefusals applyRecoveredDecl).toOption.get (by decide +kernel)
+kernel_ok loopCarriedDeployed : Deployed deployVocab :=
+  deploy deployEncoder admittedSuite loopCarriedDecl
+attribute [irreducible] loopCarriedDeployed
+kernel_ok applyCarriedDeployed : Deployed deployVocab :=
+  deploy deployEncoder admittedSuite applyCarriedDecl
+attribute [irreducible] applyCarriedDeployed
+kernel_ok secondCarriedDeployed : Deployed deployVocab :=
+  deploy deployEncoder admittedSuite secondCarriedDecl
+attribute [irreducible] secondCarriedDeployed
+kernel_ok choiceCarriedDeployed : Deployed deployVocab :=
+  deploy deployEncoder admittedSuite choiceCarriedDecl
+attribute [irreducible] choiceCarriedDeployed
+kernel_ok applyRecoveredDeployed : Deployed deployVocab :=
+  deploy deployEncoder admittedRefusals applyRecoveredDecl
+attribute [irreducible] applyRecoveredDeployed
 
-/-- **Where a slot is not a site at the top.** The tables are by slot, and a told value is
-looked up at the slot of its coin: a carried coin in a loop, under an application made twice,
-the second of two coins in a row, and in an arm of a choice; and a message recovered under an
-application, with the coin of that application carried, at two witnesses. Each deploys, and
-the proof and the verdicts are the layers'. -/
-theorem lines_slots_below_the_top :
-    toyRow admittedSuite loopCarriedDecl loopCarriedDeployed = true ∧
-    toyRow admittedSuite applyCarriedDecl applyCarriedDeployed = true ∧
-    toyRow admittedSuite secondCarriedDecl secondCarriedDeployed = true ∧
-    toyRow admittedSuite choiceCarriedDecl choiceCarriedDeployed = true ∧
-    toyRow admittedRefusals applyRecoveredDecl applyRecoveredDeployed = true ∧
+/-- **Where a slot is not a site at the top.** A carried coin in a loop. -/
+theorem lines_slots_loop_carried :
+    toyRow admittedSuite loopCarriedDecl loopCarriedDeployed = true := by
+  decide +kernel
+
+/-- A carried coin under an application made twice. -/
+theorem lines_slots_apply_carried :
+    toyRow admittedSuite applyCarriedDecl applyCarriedDeployed = true := by
+  decide +kernel
+
+/-- The second of two coins in a row carried. -/
+theorem lines_slots_second_carried :
+    toyRow admittedSuite secondCarriedDecl secondCarriedDeployed = true := by
+  decide +kernel
+
+/-- A carried coin in an arm of a choice. -/
+theorem lines_slots_choice_carried :
+    toyRow admittedSuite choiceCarriedDecl choiceCarriedDeployed = true := by
+  decide +kernel
+
+/-- A message recovered under an application, with the coin of that application carried. -/
+theorem lines_slots_apply_recovered :
+    toyRow admittedRefusals applyRecoveredDecl applyRecoveredDeployed = true := by
+  decide +kernel
+
+/-- The same recovered application at an alternate witness and statement. -/
+theorem lines_slots_apply_recovered_alt :
     toyRowAt admittedRefusals applyRecoveredDecl applyRecoveredDeployed 2 4 = true := by
   decide +kernel
 
@@ -708,5 +719,19 @@ theorem line_slot_is_no_program_slot :
     absorbsAt schnorrDecl ⟨[], ⟨12⟩⟩ = some true ∧
     absorbsAt schnorrDecl ((⟨[], ⟨12⟩⟩ : Occurrence).under (.line ⟨7⟩)) = some false := by
   decide +kernel
+
+/-- **An input of the verifier alone is refused only where a transcript binds.** On the
+exchange whose statement the verifier alone holds, what a scheme with a proof runs and binds
+fails where the scheme is derived, and holds where nothing is bound. That a record made by
+hand has its propositions only by the check that gives them is with the resolution's rows
+(`a_record_by_hand_is_checked`). -/
+theorem bound_only_where_derived :
+    (admittedRefusals.program.findProtocol ⟨321⟩).map (fun found =>
+      (runsAndBinds admittedRefusals.program found.1 schnorrDecl 0 1 true,
+        runsAndBinds admittedRefusals.program found.1 schnorrDecl 0 1 false)) =
+      some (some .bound, none) := by
+  decide +kernel
+
+end
 
 end Zkc.Core.Tests.Deployment

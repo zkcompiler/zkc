@@ -11,6 +11,8 @@ open Zkc.Core
 
 set_option maxRecDepth 16000
 
+noncomputable section
+
 private def deployFailsWith (decl : Declaration) (r : Rule) : Bool :=
   match deploy deployEncoder admittedSuite decl with
   | .error errs => errs.any (fun e => decide (e.rule = r))
@@ -90,5 +92,7 @@ theorem deploy_fail_closed_retry_and_layout_controls :
     Shape.noNestedAttempt (V := deployVocab) ⟨[], ⟨500⟩⟩ []
       (.attempt ⟨500⟩ [0] (.attempt ⟨500⟩ [0] .nil .nil) .nil) = false := by
   decide +kernel
+
+end
 
 end Zkc.Core.Tests.Deployment

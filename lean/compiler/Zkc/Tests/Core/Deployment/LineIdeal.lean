@@ -1,4 +1,4 @@
-import Zkc.Tests.Core.Deployment.LineSamples
+import Zkc.Tests.Core.Deployment.LineHelpers
 
 /-!
 A scheme in the world that asks a service for its public coins.
@@ -20,17 +20,7 @@ namespace Zkc.Core.Tests.Deployment
 
 open Zkc.Core
 
-/-- A world that answers a coin or a request of the scalar type by a function of its
-occurrence. -/
-def worldAt (answer : Occurrence → Nat) : Source deployModel := fun at_ τ =>
-  match τ with
-  | .nominal .scalar => some ((answer at_ % 11 : Nat))
-  | _ => none
-
-/-- The world of the Schnorr fixtures in which the service answers `c` at the verifier's coin
-(the key `13`) and the prover's nonce is `5`. -/
-def challenged (c : Nat) : Source deployModel :=
-  worldAt fun at_ => if at_.key = ⟨13⟩ then c else 5
+noncomputable section
 
 /-- For each of the eleven challenges, the prover in the asking world returns a proof in the
 world that gives it, and the verifier in the asking world accepts that proof in that world and
@@ -61,12 +51,21 @@ def idealEnd (declaration : Declaration) (world : Source deployModel) (statement
     linedEnd deployModel 512 schnorrInputs world L statement proof (.asked idealServiceKey)
 
 /-- **The proof is for the challenge that the world gives**: the Schnorr scheme read as it
-comes and with its challenge carried, at the witness `7`. At the challenge `3` the response is
-`5 + 7 · 3 = 4`, and in the world of that challenge no other response is accepted: the
-commitment is in the proof, and the verifier's equation holds for one response. -/
-theorem ideal_accepted_in_its_world :
-    acceptedInItsWorldOnly schnorrDecl 7 13 = true ∧
-    acceptedInItsWorldOnly schnorrCarriedDecl 7 13 = true ∧
+comes, at the witness `7`. -/
+theorem ideal_accepted_schnorr :
+    acceptedInItsWorldOnly schnorrDecl 7 13 = true := by
+  decide +kernel
+
+/-- **The proof is for the challenge that the world gives**: the Schnorr scheme with its
+challenge carried, at the witness `7`. -/
+theorem ideal_accepted_schnorr_carried :
+    acceptedInItsWorldOnly schnorrCarriedDecl 7 13 = true := by
+  decide +kernel
+
+/-- At the challenge `3` the response is `5 + 7 · 3 = 4`, and in the world of that challenge
+no other response is accepted: the commitment is in the proof, and the verifier's equation
+holds for one response. -/
+theorem ideal_proof_and_unique_response :
     idealProof schnorrDecl (challenged 3) 7 13 = some [9, 4] ∧
     idealProof schnorrCarriedDecl (challenged 3) 7 13 = some [9, 3, 4] ∧
     (List.range 11).filter (fun s =>
@@ -114,16 +113,6 @@ theorem ideal_refusals :
       some (some (.declared .reject
         ⟨[.line Lines.transports, .line Lines.tellsVerifier], ⟨13⟩⟩)) := by
   decide +kernel
-
-/-- What a role in the asking world asked of the world along a run: for each coin or request
-that it owned or heard, the service where it is a request, and its occurrence. -/
-def askedOfWorld (record : List (Happened deployModel)) : List (Option Key × Occurrence) :=
-  record.filterMap fun
-    | .owned _ (.request service) at_ _ _ => some (some service, at_)
-    | .owned _ (.coin _) at_ _ _ => some (none, at_)
-    | .heard _ (.request service) _ at_ _ _ => some (some service, at_)
-    | .heard _ (.coin _) _ at_ _ _ => some (none, at_)
-    | _ => none
 
 /-- What the prover in the asking world asked of the world, with its proof. -/
 def proverAsked (declaration : Declaration) (world : Source deployModel)
@@ -225,9 +214,6 @@ theorem ideal_not_applied :
       = true := by
   decide +kernel
 
-/-- The lines of the Schnorr scheme. -/
-def schnorrLines : Lines deployVocab := (linesOf schnorrDecl).get (by decide +kernel)
-
 /-- The statements at the lines of the Schnorr scheme, in the world that asks a service: each
 role under its side of the scheme's lines, made from its part of the input, is a projection of
 the protocol under the lines. -/
@@ -243,5 +229,7 @@ example (values : HList (LVal deployModel) schnorrLines.entry.ins) :=
 
 example (values : HList (LVal deployModel) schnorrLines.entry.ins) :=
   schnorrLines.own_verifier_projects deployModel .derived values
+
+end
 
 end Zkc.Core.Tests.Deployment

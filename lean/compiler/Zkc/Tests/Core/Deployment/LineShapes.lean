@@ -1,4 +1,5 @@
-import Zkc.Tests.Core.Deployment.LineIdeal
+import Zkc.Tests.Core.Deployment.LineHelpers
+import Zkc.Kernel.Normal
 
 /-!
 Rows for what the fixtures' own declarations do not hold.
@@ -54,8 +55,10 @@ def openingProto : Definition deployVocab :=
 def shapesProgram : NamedProgram deployVocab where
   definitions := suiteAndLayoutDefs ++ [twoStatementProto, openingProto]
 
-def admittedShapes : Admitted deployVocab :=
-  (admit shapesProgram noAssociation).toOption.get (by decide +kernel)
+noncomputable section
+
+kernel_ok admittedShapes : Admitted deployVocab := admit shapesProgram noAssociation
+attribute [irreducible] admittedShapes
 
 /-- The inputs of the protocol with two points in its statement, the second given. -/
 def twoStatementInputs (second : Nat) (ins : List (LTy deployVocab)) (witness statement : Nat) :
@@ -203,5 +206,7 @@ theorem place_frames_in_order :
     encodePlace ⟨[.iteration ⟨809⟩ 1, .application ⟨740⟩], ⟨710⟩⟩ =
       sampleDomainTag ++ [2, 1, 169, 6, 1, 0, 228, 5, 198, 5] := by
   decide +kernel
+
+end
 
 end Zkc.Core.Tests.Deployment
