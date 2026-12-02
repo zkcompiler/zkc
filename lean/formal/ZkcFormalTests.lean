@@ -1,4 +1,5 @@
 import ZkcFormalTests.Interactive
+import ZkcFormalTests.WorldObservation
 import ZkcFormalTests.SourceProtocolRoots
 import ZkcFormalTests.Reuse.Controls
 import ZkcFormalTests.SourceHonestSumcheck

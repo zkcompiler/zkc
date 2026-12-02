@@ -52,3 +52,9 @@ name = "zkc-formal-checks"
 root = "ZkcFormalTools.Checks.Main"
 allowNonModules = true
 needs = ["ZkcFormal", "ZkcFormalTests", "+ZkcFormalTools.DrawCharge:olean"]
+
+[[lean_exe]]
+name = "zkc-interactive-checks"
+root = "ZkcFormalTools.InteractiveChecks"
+allowNonModules = true
+needs = ["+ZkcFormalTests.Interactive:olean", "+ZkcFormalTests.WorldObservation:olean"]

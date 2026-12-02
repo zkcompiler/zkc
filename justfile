@@ -23,14 +23,11 @@ test:
     cd lean/compiler && lake build --iofail && lake build --iofail ZkcCoreTests ZkcVocabularyTests && lake test
     just audit-libs
 
-# Check source verifier certificates and replay the interactive formal library through the kernel.
-test-interactive:
+# Check source verifier certificates, world-observation projection, and replay the interactive formal libraries through the kernel.
+test-interactive *args:
     cd lean/compiler && lake build --iofail Zkc.Tools.Audit
-    cd lean/formal && lake build --iofail ZkcFormal.Interactive ZkcFormalTests.Interactive ZkcFormalTests.Reuse.Controls ZkcFormalTests.SourceHonestSumcheck
-    cd lean/formal && lake lean checks/SourceProtocols.lean
-    cd lean/formal && lake lean checks/OracleNames.lean
-    cd lean/formal && lake lean checks/WorldObservation.lean
-    cd lean/formal && lake env lean --run checks/AuditInteractive.lean
+    cd lean/formal && lake build --iofail ZkcFormal.Interactive ZkcFormal.ProcessJudgment ZkcFormal.WorldObservation ZkcFormalTests.Interactive ZkcFormalTests.WorldObservation ZkcFormalTests.Reuse.Controls ZkcFormalTests.SourceHonestSumcheck ZkcFormalTools.InteractiveChecks
+    cd lean/formal && lake exe zkc-interactive-checks {{args}}
 
 # Check source draw charges, the kernel's counts, the direct publications and the charge issuer.
 test-written-charge: _charge-checks

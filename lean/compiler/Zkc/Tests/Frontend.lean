@@ -34,3 +34,4 @@ import Zkc.Tests.Frontend.SourceClause
 import Zkc.Tests.Frontend.SourceConformance
 import Zkc.Tests.Frontend.ProtocolViews
 import Zkc.Tests.Frontend.WrittenModels
+import Zkc.Tests.Frontend.OracleNames

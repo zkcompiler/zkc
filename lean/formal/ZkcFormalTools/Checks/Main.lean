@@ -159,28 +159,34 @@ def run (args : List String) : IO UInt32 := do
           let outLock ← Std.Mutex.new ()
           let slotResults ← Std.Mutex.new (Array.replicate parallel.size ("", 0, (none : Option String)))
           let count := min workers parallel.size
-          let mut tasks : Array (Task (Except IO.Error Unit)) := Array.mkEmpty count
-          for _ in [:count] do
-            let task ← IO.asTask (prio := .dedicated) do
-              while true do
-                let idx? ← nextIdx.atomically do
-                  let i ← get
-                  if i < parallel.size then
-                    set (i + 1)
-                    pure (some i)
-                  else
-                    pure none
-                let some idx := idx? | break
-                if h : idx < parallel.size then
-                  let res ← runOne parallel[idx]
-                  slotResults.atomically do modify (·.set! idx res)
-                  outLock.atomically do
-                    match res with
-                    | (name, ms, none) => IO.println s!"[check] {name}: ok ({formatSeconds ms})"
-                    | (name, ms, some err) => IO.eprintln s!"[check] {name}: FAILED ({formatSeconds ms})\n{err}"
-            tasks := tasks.push task
-          for task in tasks do
-            IO.ofExcept (← IO.wait task)
+          let cores := max 1 (System.Platform.Internal.getHardwareConcurrency ()).toNat
+          let perWorker := max 2 (cores / count)
+          ZkcFormalTests.SubjectProject.setLakeJobs (some perWorker)
+          try
+            let mut tasks : Array (Task (Except IO.Error Unit)) := Array.mkEmpty count
+            for _ in [:count] do
+              let task ← IO.asTask (prio := .dedicated) do
+                while true do
+                  let idx? ← nextIdx.atomically do
+                    let i ← get
+                    if i < parallel.size then
+                      set (i + 1)
+                      pure (some i)
+                    else
+                      pure none
+                  let some idx := idx? | break
+                  if h : idx < parallel.size then
+                    let res ← runOne parallel[idx]
+                    slotResults.atomically do modify (·.set! idx res)
+                    outLock.atomically do
+                      match res with
+                      | (name, ms, none) => IO.println s!"[check] {name}: ok ({formatSeconds ms})"
+                      | (name, ms, some err) => IO.eprintln s!"[check] {name}: FAILED ({formatSeconds ms})\n{err}"
+              tasks := tasks.push task
+            for task in tasks do
+              IO.ofExcept (← IO.wait task)
+          finally
+            ZkcFormalTests.SubjectProject.setLakeJobs none
           let parRes ← slotResults.atomically get
           results := results ++ parRes
       let failures := results.filter (·.2.2.isSome)
