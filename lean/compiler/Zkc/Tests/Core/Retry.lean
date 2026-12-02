@@ -17,7 +17,8 @@ process at the numbering 2, run against the source, to the owner's retry
 (`aborting_from_protocol`); that protocol stops naming its owner, also under numberings, and
 the owner stops with it (`aborting_blames`, `aborting_owner_stops`). With one attempt allowed,
 or none, the retry stops `exhausted` at the attempt (`aborting_exhausts`); an abort after the
-end of the body is not retried (`abortsAfter_not_retried`). Two retries, the inner attempt's applied first, put the outer
+end of the body is not retried (`abortsAfter_not_retried`). Two retries, the inner attempt's
+applied first, put the outer
 attempt's frame in front, as two numberings composed with the inner one above do
 (`nested_retries`); with an inner attempt that aborts once the same holds at the attempts that
 returned, and in the other order the outer retry takes the abort and its attempts run out
@@ -34,7 +35,11 @@ aborts after the end of its body, or before its attempt, has an abort that is no
 (`abortsAfter_not_inside`, `abort_outside_is_not_inside`); one that reads the attempt's number
 after the end of the body aborts at the number 0 and returns at the number 1, and its retry
 stops with the abort, so the retry's statement at numbers needs that every abort is the body's
-(`abort_outside_is_not_inside`).
+(`abort_outside_is_not_inside`). Under a line that lets attempts through and aborts
+after the body, a process whose aborts are the body's has an abort that is not, and its retry
+stops with the line's abort though the attempts at the numbers 0 and 1 abort and return: the
+statement under a line needs that the line does not abort (`line_abort_control`,
+`line_abort_not_inside`).
 
 A role's part of a run: the run of `shown`, resolved as written, against the source restricts to the
 owner's run, which gave the message (`shown_restricted`), and that run is a returning path of the
@@ -151,7 +156,7 @@ theorem aborting_owner_stops {q : Program plainModel Unit}
     q = .halt (.declared .abort ⟨[], ⟨4⟩⟩) :=
   MProj.stops_named plainModel h (by decide)
 
-/-! ### Beside the retry of the deployment stage -/
+/-! ### What the retried process did -/
 
 /-- What a role's process does, while every coin is `0` and every beginning that is left is
 answered `0`: its effects in order, and how it ends. -/
@@ -453,6 +458,75 @@ theorem abort_outside_is_not_inside :
       ite_true] at after
     have stop : (Stop.declared Reason.abort ⟨[], ⟨4⟩⟩).isAbort = false := after
     exact absurd stop (by decide)
+
+/-! ## A line that lets attempts through and aborts after the body -/
+
+/-- One attempt that ends at once; after it, the attempt's number is given as a message. -/
+def givesNumber : Program plainModel Unit :=
+  .call (.begin ⟨[], ⟨2⟩⟩) fun n =>
+  .call (.settle ⟨[], ⟨2⟩⟩) fun _ =>
+  .call (.give .message [1] ⟨[], ⟨5⟩⟩ .nat n) fun _ => .done ()
+
+/-- A line that aborts at a message `0`, and asks everything else below as it is. -/
+def abortOnZero : Channel (RSig plainModel) (RSig plainModel) Stop Unit where
+  clause
+    | .give kind getters at_ .nat x, u =>
+        if (x : Nat) = 0 then .halt (.declared .abort ⟨[], ⟨7⟩⟩)
+        else .call (.give kind getters at_ .nat x) fun r => .done (r, u)
+    | op, u => .call op fun r => .done (r, u)
+
+theorem abortOnZero_through : abortOnZero.LetsAttemptsThrough where
+  marks := ⟨fun _ _ => rfl, fun _ _ => rfl⟩
+  coins := fun _ _ _ _ _ _ => rfl
+  others := fun op _ is => by
+    cases op with
+    | «begin» => exact nomatch is
+    | settle => exact nomatch is
+    | give kind getters at_ τ x =>
+        cases τ <;> first
+          | (show Program.AsksNoAttempt (if _ then _ else _)
+             split <;> first | trivial | exact ⟨rfl, fun _ _ => trivial⟩)
+          | exact ⟨rfl, fun _ _ => trivial⟩
+    | own => exact ⟨is, fun _ _ => trivial⟩
+    | _ => exact ⟨rfl, fun _ _ => trivial⟩
+
+theorem givesNumber_inside : Program.AbortsInside plainModel attemptSite givesNumber := by
+  intro n
+  show Program.EndsOnce plainModel attemptSite _ _
+  simp only [Program.EndsOnce, attemptSite, Occurrence.site, Frame.applications, ite_true]
+  exact ⟨(fun _ same => nomatch same), fun _ _ => trivial⟩
+
+/-- **A line that aborts after the body.** Every hypothesis of `Program.retry_returns_at` but
+`once` on the process under the line holds: the process's own `once`, the line lets attempts
+through, at `0` the attempt under the line aborts, at `1` it returns. And the retry around the
+process under the line stops with the line's abort: that no line stops with the reason `abort`
+(`quiet` of `Program.BeginsOnce.under`) is needed. -/
+theorem line_abort_control :
+    (∃ record why,
+        Alone plainModel zeros 0
+          (Program.atAttempts plainModel attemptSite (fun _ => 0) (abortOnZero.run givesNumber ()))
+          record (.stopped why) ∧ why.isAbort = true) ∧
+      (∃ record,
+        Alone plainModel zeros 0
+          (Program.atAttempts plainModel attemptSite (fun _ => 1) (abortOnZero.run givesNumber ()))
+          record (.returned ((), ()))) ∧
+      (trace (Program.retry plainModel attemptSite 3 (abortOnZero.run givesNumber ()))).2 =
+        some (.declared .abort ⟨[], ⟨7⟩⟩) := by
+  refine ⟨?_, ?_, by decide⟩
+  · rw [abortOnZero_through.atAttempts]
+    exact ⟨[], .declared .abort ⟨[], ⟨7⟩⟩, .halt, rfl⟩
+  · rw [abortOnZero_through.atAttempts]
+    exact ⟨_, .give .done⟩
+
+/-- And the process under the line is no longer one whose every abort is the body's. -/
+theorem line_abort_not_inside :
+    ¬ Program.AbortsInside plainModel attemptSite (abortOnZero.run givesNumber ()) := by
+  intro h
+  have := h 0
+  simp only [Channel.run, abortOnZero, Process.bind, Program.EndsOnce, attemptSite,
+    Occurrence.site, Frame.applications, ite_true] at this
+  have stop : (Stop.declared Reason.abort ⟨[], ⟨7⟩⟩).isAbort = false := this
+  exact absurd stop (by decide)
 
 /-! ## A role's part of a run -/
 

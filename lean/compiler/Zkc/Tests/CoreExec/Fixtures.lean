@@ -144,8 +144,8 @@ def doubleApplyProto : Definition deployVocab :=
       .op ⟨740⟩ [] (.apply ⟨205⟩ [0, 1]) [0, 1],
       .op ⟨741⟩ [] (.apply ⟨205⟩ [0, 1]) [0, 1]] [])
 
-/-- Looped two-round Schnorr (`key = 207`) exercising `.loop` deployment, specialization, and
-per-iteration `callSeq` separation in `samples`. -/
+/-- Looped two-round Schnorr (`key = 207`): a scheme over a loop, with the samples of two
+iterations apart. -/
 def loopSchnorrProto : Definition deployVocab :=
   .protocol ⟨207⟩ 2 [⟨dScalar, [0]⟩, ⟨dPoint, [0, 1]⟩] []
     (.mk [0, 1] [

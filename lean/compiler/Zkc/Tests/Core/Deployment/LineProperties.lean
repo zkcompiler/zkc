@@ -39,13 +39,6 @@ theorem lines_keys_differ :
       Lines.tellsProver ≠ Lines.transports := by
   decide
 
-/-- Representative mapping from `Resolution.Check` variants to Core `Rule` identifiers. -/
-theorem checks_map_to_the_cores_rules :
-    [Resolution.Check.written, .message, .scope, .layoutUnit, .sessionTag, .law,
-      .lawOperands].map (·.rule) =
-      [.callee, .protocol, .attempt, .linear, .literal, .row, .operands] := by
-  decide
-
 /-- The key of the tests' grind: that of the first grind of a scheme. -/
 def grindKey : Key := LineTag.key (.grind 0) .line
 

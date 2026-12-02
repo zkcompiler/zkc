@@ -12,7 +12,7 @@ that no retry takes.
 `Program.plain` answers every mark of an attempt as the protocol as written does, a beginning
 with `0`, and asks none (`Program.plain_asks_no_mark`): a role of a scheme under its lines
 (`Lines.provesUnder`, `Lines.verifiesUnder`) is under it, so the marks of an attempt that its
-retry does not take do not reach the world. The roles of the deployment's layers are not.
+retry does not take do not reach the world.
 
 `Program.retry site bound` runs the body of every attempt at `site` again, at the numbers
 `0, 1, …`, while it stops inside the body with the reason `abort` and attempts are left; when
@@ -61,13 +61,7 @@ reach: such a line and a numbering are two pairs of channels, composed, and a ro
 that lets attempts through commutes with a numbering (`World/AttemptsThrough.lean`). A line below the retry
 sees every attempt, each private coin under its frame, and its state at the attempt that returns
 holds what the failed attempts did; no statement here relates such a line to the protocol at a
-numbering, where a line starts from one state. A handler's `again` computes the state of the
-next attempt from its number, the state at the attempt and the state where the last attempt
-stopped, so it is not in general a place of a line: one that gives back the state at the
-attempt behaves as a line above the retry on the process of the tests, which is not proved for
-every process, and one that keeps part of the stopped state and sets another part has no
-counterpart here. That this function is the retry inside the run of the handler that asks
-everything below is `World/RetryAgrees.lean`.
+numbering, where a line starts from one state.
 -/
 
 namespace Zkc.Core

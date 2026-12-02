@@ -15,8 +15,8 @@ identity of a scheme over an admitted program (`schemeIdentity`), which:
    reaches, and under an injective encoder of the vocabulary's keys is injective in them
    (`schemeIdentity_injective`).
 The labels of a statement's input, of a message and of a draw, and the bytes of the place of
-an occurrence, are encoded here too. The identity of a deployed scheme, with what it reads, is
-`Scheme/DeployedIdentity.lean`.
+an occurrence, are encoded here too. That the identity reads nothing else of a program is
+`Scheme/Theorems.lean`.
 -/
 
 namespace Zkc.Core
@@ -1738,8 +1738,9 @@ theorem encodeDefinition_prefixFree {V : Vocabulary} (enc : VocabEncoder V) (hEn
       (encodeProtocolRaw_prefixFree enc hEnc) (encodeList_prefixFree encodeNat_prefixFree) _ _ r₁ r₂ h4
     exact ⟨by rw [hk, hrol, hi, ho, hb], hr⟩
 
-/-- Exact converse of `deployedIdentity_reads` under an injective `VocabEncoder`: equal canonical
-identities imply literal equality of the declarations and of the reachable erased definitions. -/
+/-- Exact converse of `schemeIdentity_identityReads` under an injective `VocabEncoder`: equal
+canonical identities imply literal equality of the declarations and of the reachable erased
+definitions. -/
 theorem schemeIdentity_injective {V : Vocabulary} (enc : VocabEncoder V) (hEnc : enc.Injective)
     (a₁ a₂ : Admitted V) (decl₁ decl₂ : Declaration)
     (hEq : schemeIdentity enc a₁ decl₁ = schemeIdentity enc a₂ decl₂) :

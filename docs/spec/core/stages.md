@@ -78,7 +78,7 @@ this stage.
   (`ModuleRef.lawMembers`) so distinct sampling laws sharing one Core signature
   select distinct decoders; law-specific bindings are committed into the proof
   identity alongside ordinary module members.
-- Under ideal random-oracle deployment (`deployIdeal`), every draw appends its
+- Under ideal random-oracle deployment, every draw appends its
   labeled coin onto the pure transcript path, guaranteeing strictly growing,
   duplicate-free random-oracle queries within every execution path and
   unconditional cross-scheme, cross-session, and (under injective encoding)

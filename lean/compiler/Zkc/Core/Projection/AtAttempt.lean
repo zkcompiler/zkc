@@ -11,7 +11,7 @@ The protocol and a role at numbered attempts.
 
 A retry runs the body of an attempt again, each time at the next number, with the owner's
 private coins of the body under the frame of the attempt, so that a coin asked again is asked
-at another occurrence (`retryOf` in `World/Stack.lean`). The attempt at one site may begin more
+at another occurrence (`Program.retry`, `World/Retry.lean`). The attempt at one site may begin more
 than once in a run, at different occurrences: once in each iteration of a loop around it. A
 numbering `ν` gives the number of the attempt that begins at each occurrence.
 
@@ -21,12 +21,11 @@ marks and from a role's process to a role's process. The beginning of a numbered
 answered by its number, and its end by nothing; up to the end the owner's private coins are
 under the frame of that number; every other effect goes below as it is, the marks of every
 other attempt among them. Each clause is chosen by the effect alone, and where an owned effect
-is asked is one function (`Numbering.occurrence`), by the rule that the retry inside a
-handler's run places it by too (`GivenKind.occurrenceUnder`). The pair meets the law of
-`Projection/Channels.lean` for the owner, and with the channel that asks everything below for
-every other role, which holds nothing of the numbers (`Numbering.projects`,
-`Numbering.projects_other`). So numberings of two sites
-compose as any two pairs do, and a numbering composes with a deployment's lines.
+is asked is one function (`Numbering.occurrence`, by `GivenKind.occurrenceUnder`). The pair
+meets the law of `Projection/Channels.lean` for the owner, and with the channel that asks
+everything below for every other role, which holds nothing of the numbers
+(`Numbering.projects`, `Numbering.projects_other`). So numberings of two sites compose as any
+two pairs do, and a numbering composes with a scheme's lines.
 
 `Marked.atAttempts site owner ν` and `Program.atAttempts site ν` are the protocol and a role's
 process at one numbering, every other mark of the protocol resolved as the protocol as written

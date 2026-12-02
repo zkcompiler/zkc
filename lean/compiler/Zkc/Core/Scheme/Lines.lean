@@ -20,10 +20,8 @@ A declaration is resolved against an admitted program into data (`Declaration.re
 absorption with the bytes of the session, the layout with the type of its units, and, in
 tables by slot, the definition of the program that a line applies at each event of the entry's
 shape that it reads, each a reference with the signature that was checked. The resolution
-alone gives a scheme its lines: the deployment's layers (`deploy`) are not asked. Of their
-modules this one and the resolution import the lookup of a module's members
-(`Scheme/Deploy/Lookup.lean`) and none of the builders, the stack of layers, the deployed
-record or `deploy`.
+alone gives a scheme its lines; the members of a module are looked up by
+`Scheme/Lookup.lean`.
 
 From the record, at a model, a role of the scheme is its meaning under a list of lines, under
 the transport of the proof, for the prover under the retry, with the marks of every attempt
@@ -50,8 +48,8 @@ Asked: the telling line has no state, absorbs nothing and calls no member of the
 is the answer of the service at the coin's occurrence. Its request carries no operand, so no
 statement of soundness rests on it as it is (`Scheme/Line/Telling.lean`). The resolution does
 not know the world and asks every derived scheme for the suite's start and absorption, so a
-declaration whose suite has neither has no lines in either world, where the layers' ideal
-deployment (`deployIdeal`), which calls neither, takes it. An authored scheme has no telling
+declaration whose suite has neither has no lines in either world, though the asked world calls
+neither. An authored scheme has no telling
 line in either world: the resolution refuses an authored scheme with a coin that a role hears,
 so there is none to tell.
 
@@ -59,16 +57,16 @@ The retry is the function `Program.retry` around the prover under its lines and 
 each attempt begins with the lines' states and with what is written as they were at its
 beginning: the body that is run again is the process after the attempt's beginning, which
 holds them. That an attempt that fails leaves nothing in either is by this form, and for a
-prover alone it is a theorem (`Lines.provesUnder_returns`, `Scheme/LinesRetry.lean`): the
-retried prover returns what its attempt that returns, under the lines and the writer from
-their first states, returns.
+prover alone, above its sampler (`Lines.provesUnder`), it is a theorem
+(`Lines.provesUnder_returns`, `Scheme/LinesRetry.lean`): the retried prover returns what its
+attempt that returns, under the lines and the writer from their first states, returns.
 
 The sampler is the lowest line and has no state. It answers a coin of the prover that nobody
 hears by the definition that the record holds for the coin's slot, which is the declared one
 for every such coin of the program, at the prover's inputs, the session, the bytes of the
 coin's place (`encodePlace`: the tag of a sample, the frames of its path in order, then its
-key) and the number of its attempt, with `0` where the definition's signature has a count,
-which the deployment's layers keep and this line does not. A coin that a line asks has no
+key) and the number of its attempt, with `0` where the definition's signature has a count:
+the line has no state, so it counts nothing. A coin that a line asks has no
 entry and stops `undefined` under the sampler, until its line gives it one. The bytes of a
 place name the occurrence (`encodePlace_injective`): below the retry the sampler sees the
 frame of the attempt on the coin's occurrence, so a coin asked in another iteration, under
@@ -103,12 +101,6 @@ computed in the run.
 The keys under which a line puts what it adds are the keys of its tag (`LineTag.key`): the
 telling line tells under those of the construction, and the transport rejects under that of
 the layout. They are apart (`LineTag.key_injective`).
-
-The deployment's layers (`deploy`) are beside this until they are removed, and the tests
-compare the two on every fixture of the scheme's own transcript: proof bytes and verdicts, and
-where the samples are derived the verdicts of each verifier on the other's proof, since the
-two derive a sample from different operands. Nothing compares the asked world with the layers'
-ideal deployment.
 
 For every list of lines and every typed program, each of the two roles under its sides of the
 lines is a projection, with marks, of the protocol under the lines, on parts of one input

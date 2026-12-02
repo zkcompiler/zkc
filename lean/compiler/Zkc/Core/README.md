@@ -16,7 +16,7 @@ whose guarantees it learns there, the judgments about a function (that it satisf
 the same meaning on the inputs that satisfy its requirements) with the two decisions that produce
 them, a transformation of a function as a step from an assured function that follows its analysis
 with the target and never admits the source again, the data of an admitted program and of a
-deployed scheme, the run of a role under the handlers of its deployment, and the types of the
+scheme as its lines, the run of a role under its lines, and the types of the
 functions that are still to be built with the statements that they must satisfy. It is the library
 `ZkcCore` of the package `zkc_compiler` (`lean/compiler`), in the namespace `Zkc.Core`; it
 imports only `Init` and `Std`. Each file is a Lean module whose definitions are exposed
@@ -43,19 +43,19 @@ against those roots.
 
 | Directory | Holds |
 |---|---|
-| `Process/` | processes (well-founded trees of effects), the one property on every path (`Process.Every`) and its rules (iteration among them, with an invariant asked of every step or only of the steps below a count), what is given at each effect on every path, with a condition on results and on stops (`Process.Each`, which is `Process.Every` with no condition on an effect), with which the deployment stage's conditions on a role's process are stated (`Protocol.OccsIn`, `Protocol.NoSitesIn` and `Process.ClosedEffects` have the same form and are still definitions of their own), kept by sequencing, a map of the results, a change of the stops, a recovery, weakening, conjunction, iteration and by a channel whose clause keeps it at one effect; channels, which are handlers whose stop does not carry the state, their composition, and a handler as a channel (`Channel`); the paths of a process and a path under a channel taken apart into a path of the process and what the channel carried (`Paths`); handlers, their composition, and the retry of an attempt; the base relation, two processes that mean the same along every path of permitted replies, an equivalence and a congruence for what a process is built with, which a handler whose replies are permitted keeps, retry included, and a value that a process can return on some path of permitted replies with its rules (`Same`) |
+| `Process/` | processes (well-founded trees of effects), the one property on every path (`Process.Every`) and its rules (iteration among them, with an invariant asked of every step or only of the steps below a count), what is given at each effect on every path, with a condition on results and on stops (`Process.Each`, which is `Process.Every` with no condition on an effect), with which the conditions on a role's process under its lines are stated (`Protocol.OccsIn` has the same form and is still a definition of its own), kept by sequencing, a map of the results, a change of the stops, a recovery, weakening, conjunction, iteration and by a channel whose clause keeps it at one effect; channels, which answer the effects of a process from a state and stop with the stop alone, and their composition (`Channel`); the paths of a process and a path under a channel taken apart into a path of the process and what the channel carried (`Paths`); the base relation, two processes that mean the same along every path of permitted replies, an equivalence and a congruence for what a process is built with, and a value that a process can return on some path of permitted replies with its rules (`Same`) |
 | `Program/` | keys, labels, occurrences, sites, places, stops and names, a name being a number that a definition binds at one place (`Identity`); the position of an item in a list (`Member`, by which a call names a definition among the headers) and lists of values of types (`HList`), which are about no vocabulary (`Lists`); types, the vocabulary, whose keys say everything that tells a nominal type, a row or a law from another, with the law that the domain row of a restricted row decides it, which types have no value, and its models (`Vocabulary`); contexts of names, a finite map from names to types behind a small interface, the names of a binding, variables (a name with the proof that the context has it at its type) and environments of names, with their lemmas, among them what an environment with one more name bound gives at that name and at another, the structural rule on contexts (a context within another) and environments that agree at some names (`Context`); lemmas about lists and `Except` that the proofs use (`Library`); terms, whose bindings carry the names that they bind, their addresses, whether their case analyses without an arm give nothing, and that every name of a definition is bound at one place (`Term.BoundOnce`) (`Term`); items placed by the low bits of a natural, the keyed collection of the decisions of distinct addresses and of single assignment and of what the check of facts knows (`BitTree`); the decisions of distinct addresses and of single assignment, with what failed and the place of a name bound a second time, each proved to decide its proposition (`Conditions`); linear use, defined by its decision, which says which value, by its name, is not used as it must be and where (`Linear`); located types and role maps (`Located`); the record of a run (`Record`); the kinds of events and the shape of a protocol (`Shape`); the three dialects, the header of a function with its summary, over no written operation, and headers of which no function's summary has a requirement (`Headers.Unconditional`) (`Dialects`); projection, the translation of a protocol's term to a role's (`Project`); a typed program, its definitions with the names of their inputs and what elaboration decided about each body (of a function, that the positions that the summary of its header names are in range), one definition elaborated against the headers before it and a program extended by it, and the lookup of a definition, as a typed reference, and of a protocol, by its key, with the definitions that a definition reaches (`Ref.closure`) (`Typed`); the program by names, for any operations and any performers, with the decision of equality of its instructions and regions, by which stored programs are compared whole (`Syntax`); refusals: the rules of the core, what a rule found and the place where it found it, as data, for any types and written operations (`Refusal`); the operations of the three dialects by names, the program by names of them that a frontend gives, a function with its summary over no written operation, and a refusal of such a program (`ProgramRefusal`) (`NamedProgram`); what a program by names links of its vocabulary, the rows that its operations name and the laws of the coins that it draws, read through every region (`Links`); the elaboration of a region over the rules of a dialect, each refusal made at its place, with the equality of types that elaboration and following share (`TypeEquality`) (`Elaborate`); erasure, the program by names of a typed term, and its round trip in both directions over lawful and canonical rules (`Erase`); the written form of each operation of a function and its resolution, with both halves of the law of written forms, and the rules of the local dialect (`LocalRules`); the elaboration of a function, which refuses by the rule `summary`, at the definition, a summary of its header that names a position beyond its inputs, and for a guarantee beyond its inputs and results, its erased form and their round trip in both directions (`ElaborateLocal`); the erased form of a typed program (`EraseProgram`); what an operation with a domain asks of an application, as data, and the values that it names, the items of a list at positions (`atPositions`), by which an operand names the operands of a written operation, the ranges of naturals with what it is for a natural to be in one, and the summary of a definition, a list of requirements on its inputs and a list of guarantees on its inputs followed by its results (`Summary`), the summary with neither (`Summary.empty`), the summary of a function, a summary over no written operation (`Summary Empty`), which names inputs and results by their positions only by construction and which an analysis reads as a summary over the written operations of its dialect (`Summary.lift`), and the decision that the positions that such a summary names are in range (`Summary.misplaced`, `Summary.InRange`) (`Requirement`); a term in a wider context, with the same erased form, a term with one place left open and the term that fills it, a term split after its first instructions, and the names that a term reads (`Place`); instruction prefixes, composition and splitting (`Stepped`) |
 | `Meaning/` | events and what a role holds (`Events`); the fold of a term over the semantics of a dialect, which binds the names of each binding to its values, a value with its type and the values of a list with their types (`Semantics.Dyn`, `Semantics.dyns`) with their lemmas, the payload of a variant that satisfies a predicate (`Pick.All`), and a loop, which holds what it collects latest first and reverses it once where it becomes one value (`Fold`); what a requirement says of values: how a value reads (`Reading`), the values that the operands of a requirement name, and that it holds (`Requirement.Holds`), an order, a bound, a number or a difference saying that its values read as naturals, the language in which an operation states its domain and a definition its summary, what it is for a definition to satisfy a summary (`Summary.Holds`), and that a requirement or a summary over no written operation, read with no relation of written operations (`Empty.elim`), holds exactly when, read over the written operations of a dialect (`Summary.lift`), it holds with any relation (`Requirement.holds_lift`, `Summary.holds_lift`) (`Requirement`); the semantics of a function, of a protocol and of a role program (`Local`, `Protocol`, `Role`), with the meaning of every operation that the core owns (`Local`); the validity of values for any dialect: values valid with their types are those valid in the form `HList.All` (`Semantics.dyns_valid_iff`, the one conversion between the form of the statements about any dialect and that of the statements about functions), the values of the variables in scope, and what a loop collects (`CollectedOK`, `collected_valid`) (`ValidValues`); what it is for the functions of a table to keep validity and never stop `undefined`, how a requirement reads a value of a function (`localReading`), the relation of its written operations (`LocalReturns`), that the requirements of a header's summary hold of inputs (`FnHeader.Required`), that every function of a table satisfies the summary of its header (`FnTable.SatisfiesSummaries`), each summary read with no written operation, and so the same against any callees (`Summary.holds_tables`), the callees that a statement about a function is made against (`Callees`), that functions that satisfy summaries of which none has a requirement never stop `undefined` on valid inputs (`FnTable.safe_of_unconditional`), that every local operation keeps validity, that a type with a valid value has a value, and what a valid value of a function is (`ValidDyn`) (`Validity`); that a term of a function returns valid values on valid values in scope against callees that keep validity, and means the same against two tables of callees that agree on valid inputs (`Tables`); the meanings of a whole program (`Program`); the protocol's process with the marks of its attempts, the same fold under a semantics whose beginning and end of an attempt are events of their own, which resolved as the protocol as written does is the protocol's process (`Marked`); the occurrences of a protocol's meaning, with its marks and as written: none is asked twice on a path, and each is a program's (`Occurrences`); its events are events of its shape, in the shape's order where the shape is straight (`ShapeEvents`); that a function whose header says that it cannot stop stops only `undefined` (`Stops`); places with their meaning: a term in a wider context means the same, what it is for a run to reach a place and a fact at a place, replacement, and that a term's meaning depends only on the names that it reads (`Place`); the meaning of a prefix, in continuation-passing form and as a process of the environment that it ends in (`Prefix.denote`, `Prefix.run`, `Prefix.denote_fill_run`) (`Stepped`) |
 | `Projection/` | the relation of a role's process to a protocol's (`Proj`); the same relation to the protocol's process with the marks of its attempts, in which the owner's beginning is related at every number (`Marked`); the proof for one term, on the process with marks (`Sound`); the theorem for every definition of a program, with marks and, resolved, as written (`Theorem`); the law at one effect of a pair of channels, on the protocol and on a role that holds a view of the state, its lifting to every process, the composition of two pairs, a channel of the protocol's events alone, and that a protocol's line blames a role at each of its stops (`Channels`); a numbering of an owner's attempts at a site as such a pair, and the protocol and a role at it, with the two projections there (`AtAttempt`); the facts of a typed protocol at a numbering (`AtAttemptFacts`); that every stop of a typed protocol names a role of the protocol (`Blames`) |
-| `Evidence/` | what every statement about what a program does is made with, for any dialect and interpretation except the rule of a call, which is for functions, with nothing of an analysis: the starts of a term that a statement is about (`Entry`), claims on every authorized start and permitted reply (`Claim`), claims under a handler, whose returns and stops carry the observer's state (`Claim.Under`), and what it is for a term to be assured in a scope: never stopping undefined and returning valid values (`Assured`) (`Claim`); facts at a place (`Fact`), the relation "same meaning" in a scope (`Equivalent`), which composes and along which claims and being assured move (`Equivalent.claim`, `Equivalent.trans`, `Assured.transfer`), replacement under a fact (`replace_with_fact`), and laws with a premise applied where the premise is a fact (`ConditionalLaw`) (`Relation`); that the summary with no requirement and no guarantee is being assured: a definition satisfies it (`Summary.Holds`, `Meaning/Requirement.lean`) exactly when it is assured as a function of its inputs (`Summary.holds_empty`) (`Summary`); the subject of an instruction, what it runs before its continuation, a process as a function of the path and the environment (`Subject`): of an application, the operation on its operands (`Subject.op`), of a block, its body under the block's frame (`Subject.block`), the meaning of each being its subject then its continuation (`Term.op_subject`, `Term.block_subject`), and what is known of a subject in two strengths, a contract (`Subject.Satisfies`) and a witness, that it returns exactly what a function of the environment gives (`Subject.Yields`), with one rule for the continuation each (`Subject.Satisfies.then`, `Subject.Yields.then`), on terms (`Term.op_satisfies`, `Term.op_yields`, `Term.block_yields`), a witness as a contract (`Subject.Yields.satisfies`), a law lifted through witnesses (`Subject.Yields.same`, and on terms `Term.equivalent_of_yields`), and what is known of a block's body known of the block along "same meaning" of the body under the block's frame (`Subject.block_transfers`, `Subject.block_yields_transfers`) (`Subject`); for the function dialect, the contract and the law of a function at its entry in a table (`Contract`, `Law`), each knowledge of the subject of every call of it (`Contract.satisfies`, `Law.yields`), the rule of a call as the rule of an instruction at a call (`Contract.call`, `Law.call`), and a summary of a function that holds of its entry as its contract (`localSummary_contract`), so knowledge of every call of it (`localSummary_satisfies`) (`Call`); for the term in steps, the subject of every instruction (`Instr.subject`), a step being its subject then the rest, with the two rules for the rest (`Term.step_satisfies`, `Term.step_yields`), and a property on every path of a step (`Term.every_step`), of each kind of instruction in terms of its condition and its regions, a loop by an invariant over its iterations (`Instr.every_loop`), and of a prefix filled with a term (`Prefix.every_fill`) (`Stepped`). It imports nothing of `Value/` or `Facts/` |
+| `Evidence/` | what every statement about what a program does is made with, for any dialect and interpretation except the rule of a call, which is for functions, with nothing of an analysis: the starts of a term that a statement is about (`Entry`), claims on every authorized start and permitted reply (`Claim`), and what it is for a term to be assured in a scope: never stopping undefined and returning valid values (`Assured`) (`Claim`); facts at a place (`Fact`), the relation "same meaning" in a scope (`Equivalent`), which composes and along which claims and being assured move (`Equivalent.claim`, `Equivalent.trans`, `Assured.transfer`), replacement under a fact (`replace_with_fact`), and laws with a premise applied where the premise is a fact (`ConditionalLaw`) (`Relation`); that the summary with no requirement and no guarantee is being assured: a definition satisfies it (`Summary.Holds`, `Meaning/Requirement.lean`) exactly when it is assured as a function of its inputs (`Summary.holds_empty`) (`Summary`); the subject of an instruction, what it runs before its continuation, a process as a function of the path and the environment (`Subject`): of an application, the operation on its operands (`Subject.op`), of a block, its body under the block's frame (`Subject.block`), the meaning of each being its subject then its continuation (`Term.op_subject`, `Term.block_subject`), and what is known of a subject in two strengths, a contract (`Subject.Satisfies`) and a witness, that it returns exactly what a function of the environment gives (`Subject.Yields`), with one rule for the continuation each (`Subject.Satisfies.then`, `Subject.Yields.then`), on terms (`Term.op_satisfies`, `Term.op_yields`, `Term.block_yields`), a witness as a contract (`Subject.Yields.satisfies`), a law lifted through witnesses (`Subject.Yields.same`, and on terms `Term.equivalent_of_yields`), and what is known of a block's body known of the block along "same meaning" of the body under the block's frame (`Subject.block_transfers`, `Subject.block_yields_transfers`) (`Subject`); for the function dialect, the contract and the law of a function at its entry in a table (`Contract`, `Law`), each knowledge of the subject of every call of it (`Contract.satisfies`, `Law.yields`), the rule of a call as the rule of an instruction at a call (`Contract.call`, `Law.call`), and a summary of a function that holds of its entry as its contract (`localSummary_contract`), so knowledge of every call of it (`localSummary_satisfies`) (`Call`); for the term in steps, the subject of every instruction (`Instr.subject`), a step being its subject then the rest, with the two rules for the rest (`Term.step_satisfies`, `Term.step_yields`), and a property on every path of a step (`Term.every_step`), of each kind of instruction in terms of its condition and its regions, a loop by an invariant over its iterations (`Instr.every_loop`), and of a prefix filled with a term (`Prefix.every_fill`) (`Stepped`). It imports nothing of `Value/` or `Facts/` |
 | `Value/` | Expression identifiers, applications and selections, table lookup and semantic readings (`Expressions`). |
 | `Facts/` | `Range` and `Local` supply arithmetic and the local operation catalog. `Knowledge/` stores and proves facts about the values in the expression table. `Domains/` specifies dialect and domain laws. `Contracts/` checks assertions and supplies function and role instances. `Body/` walks stepped bodies, builds and compares skeletons, records refusals and loop bounds, and proves the public verdicts. `Loops`, `SteppedLoops` and `Facts` relate the bounds to program execution. |
 | `Transform/` | functions, the judgments about them, and transformations of functions, on the analysis of `Facts/`: a function elaborated against the headers before it (`TypedFn`, `typeFn`), its meaning on inputs against callees, what it is for it to be safe (to satisfy its header's summary), to have its loops bounded, to be assured with bounds, and for two of them to mean the same, as propositions against every `Callees`, on the inputs that satisfy the requirements of its header's summary, the check of facts of a function and whether a second follows the analysis of a first, each under its header's summary, as decisions, and why a step is refused (`StepRefusal`) (`Step`); the two producers of assurance, the check of facts (`TypedFn.check_assured`) and following a function that is safe by any route (`TypedFn.follows_assured`), "the same meaning" symmetric and transitive, and that a function is safe exactly when its body is assured in the sense of `Evidence/` on the inputs that satisfy its requirements and returns what satisfies its guarantees (`StepSound`); an assured function, made only with its assurance, by admission (`admitFn`, the one path by which admission's check of a definition and transformations admit a function) or by a step from an assured function (`AssuredFn.step`), which never admits its source again, and the theorems of a step (`Assured`); two untrusted transformations of a stored function, which drop the operations whose results are not used and share repeated operations, accepted only through the step (`Passes`). The operations of a function that commute, each placed in the table with its two operands in one order, are the sum and the product of naturals and the equality of naturals and of truth values (`ownedContract`, `Facts/Local.lean`); the conjunction and the disjunction of truth values, whose meaning is symmetric too, keep the order written, since the check of facts learns their operands in that order |
 | `Admission/` | Named function and protocol elaboration, both round trips, and association resolution. The incremental checker and whole-program admission use the same function or projected-role checks. `Projections` collects each declared role's bounds. `CheckedTables` composes callee guarantees in declaration order, including calls at external roles. `Programs` proves loop bounds for all functions and role processes and validates function replacements. `Theorems` connects these results to the core statements. |
-| `World/` | the description of a layer (a handler of a role), whose code reads its inputs by position, in the one context of the core that binds inputs to the names `0, 1, 2, …` (`Ctx.positional`), and its meaning as a handler; the network of the roles, and the runs of a protocol and of one role alone; a role's run as its part of the protocol's (`Restricted`); the retry of an attempt as a function on a role's process (`Retry`), which is the retry inside the run of the handler that asks everything below (`RetryAgrees`) |
+| `World/` | the network of the roles, and the runs of a protocol and of one role alone (`Network`, `Runs`); a role's run as its part of the protocol's (`Restricted`); the retry of an attempt as a function on a role's process (`Retry`); a role's channel that lets attempts through (`AttemptsThrough`) |
 | `Format/` | formats of values and the codecs of a model (`Format`), and the canonical wire format for every Core type with its prefix round-trip and canonicality proof (`Canonical`) |
-| `Scheme/` | the declaration of a scheme with optional law-specific module bindings and the definitions that it names (`Declaration`), who proves and who verifies (`Roles`), the statement as values (`Statement`), the scopes of a shape that a declaration is checked against (`Scopes`), the checks of a declaration and the bytes of its session (`Checks`), references to definitions of a program and byte literals (`Refs`), a declaration resolved into data (`Resolve`), canonical versioned byte identity and injective labels of a site (`Identity`), a scheme as its lines (`Line/`, `Lines`); a deployed scheme and its semantic/lawfulness predicates (`Deployed`) with its identity (`DeployedIdentity`); `Layer/` holds typed IR combinators, handler-layer builders (`Combinators`, `Builders`), and their denotation/validity lemmas (`CombinatorLemmas`, `StartLemmas`, `ClauseLemmas`); `Deploy/` holds distribution-aware slot lookup (`Lookup`), non-interactive and ideal random-oracle deployment (`Compile`), elimination witnesses (`Elim`), and structural theorems (`Structural`); `Proof/` holds generic role-process and shape-observation lemmas (`RoleProcess`, `ShapeObserve`), validity safety (`Safety`), effect coverage (`Coverage`), generalized completeness across streaming, derived-samples, compact carry/recover, and abort-and-retry deployments (`CompletenessHelpers`, `Completeness`, `CompactCompleteness`, `RetryCompleteness`), ideal random-oracle verifier linkage and compact proof canonicality (`IdealLink`), and random-oracle query uniqueness and cross-session/cross-statement domain separation (`QuerySeparation`); `Theorems` exports the top-level `Statements` proofs |
-| `Run/` | how a run of the executor ends, the executor interface, and the prover's and the verifier's runs (`Run`); the total fuel-bounded reference executor and interactive two-role runner (`Execute`); and `Specialize/` (`ClosedIR`, `HeldView`, `Compiler`, `CoreLemmas`, `AttemptSound`, `Sound`) implementing verified Core-level DAG-preserving multi-procedure handler specialization (`ClosedProcs` + `ClosedRole`) |
+| `Scheme/` | the declaration of a scheme with optional law-specific module bindings and the definitions that it names (`Declaration`), who proves and who verifies (`Roles`), the statement as values (`Statement`), the scopes of a shape that a declaration is checked against (`Scopes`), the checks of a declaration and the bytes of its session (`Checks`), references to definitions of a program and byte literals (`Refs`), a declaration resolved into data (`Resolve`), canonical versioned byte identity and injective labels of a site (`Identity`), the lookup of a module's members (`Lookup`), a scheme as its lines (`Line/`, `Lines`, `LinesCarry`, `LinesRetry`), that no function of a program stops with the reason `abort` (`FunctionStops`); `Theorems` proves the identity's entry of `Statements` |
+| `Run/` | how a run of the executor ends (`Run`); the total fuel-bounded reference executor of a process, sound and complete for the run of a role alone, and the interactive two-role runner (`Execute`); `Theorems` proves the executor's entry of `Statements` |
 
 `Functions.lean` and `Statements.lean` come after every directory: they may import any of them.
 
@@ -99,7 +99,7 @@ Proved, with no axiom beyond `propext` and `Quot.sound` (the audit checks every 
   with no condition on it (`projectionAt`, `projectionAtOther`): the body may read its number,
   and the attempt may be in a loop. Only the owner's private coins take the frame: a message,
   a coin that another role hears and a request keep their occurrences at every number; where
-  an owned effect is asked is one function, which the retry inside a handler's run uses too
+  an owned effect is asked is one function
   (`GivenKind.occurrenceUnder`, `Numbering.occurrence`). How the protocol at a numbering steps
   is one lemma for each kind of effect, and a numbering blames a role (`Numbering.blames`).
   At a numbering the protocol keeps the three facts of its process with marks
@@ -139,12 +139,9 @@ Proved, with no axiom beyond `propext` and `Quot.sound` (the audit checks every 
   (`Channel.LetsAttemptsThrough.atAttempts`, `Program.BeginsOnce.under`). A prover under its
   lines is retried by `Program.retry` (`Lines.proves`); the prover of a scheme with a retry
   returns where its attempts under its lines do (`Lines.provesUnder_returns`, below), and no
-  statement of completeness uses these yet. The marks of an attempt that no retry takes do not leave a deployed role: it resolves
+  statement of completeness uses these yet. The marks of an attempt that no retry takes do not leave a role under its lines: it resolves
   them as the protocol as written does, a beginning as `0` (`Program.plain`), and asks none
-  (`Program.plain_asks_no_mark`). The layers of `deploy` still use the retry inside a handler's run; for the handler that asks everything below that run is the retry as a
-  function, for every process, and the theorem is stated for that handler only
-  (`Program.retry_eq_handler`, `World/RetryAgrees.lean`). Not proved: anything of a handler with a state of its own, whose
-  `again` computes the state of the next attempt. A line above the retry starts each attempt
+  (`Program.plain_asks_no_mark`). A line above the retry starts each attempt
   in the state that it had at the attempt, and the statements here reach such lines; a line
   below the retry keeps what the failed attempts did, and no statement relates it to the
   protocol at a numbering; an `again` that keeps part of the stopped state and sets another
@@ -180,9 +177,8 @@ Proved, with no axiom beyond `propext` and `Quot.sound` (the audit checks every 
   and its unit, and tables by slot of the definition that a line applies at each event of the
   entry's shape: `SlotTable`, `Lines.Data`), with the proposition that the tables cover the
   shape's events (`Lines.covered`). A refusal names its check and, for a check of one event,
-  the event's site (`Resolution.Check`, each check made at one place; `Resolution.Refusal`;
-  `Resolution.Check.rule` for the rule of the core's refusals that a check maps to).
-  Beyond what `deploy` refuses (`runsAndBinds`, `findSuiteDeriveBound`): every role online, a
+  the event's site (`Resolution.Check`, each check made at one place; `Resolution.Refusal`).
+  Among the checks (`runsAndBinds`, `findSuiteDeriveBound`): every role online, a
   guard of the reason `abort` the prover's alone, no function with such a guard
   (`Defs.fnsNoAbort`), no input of a derived scheme the verifier's alone, and a coin's law not
   bound to a definition of another signature; the first four are a field of the record
@@ -237,33 +233,33 @@ Proved, with no axiom beyond `propext` and `Quot.sound` (the audit checks every 
   from the record's check of the functions). So where the prover's meaning begins the retried
   attempt once with every abort inside its body, and alone against a source its attempts at
   the numbers before `k`, under the lines and the writer, abort and its attempt at `k`
-  returns, the prover of the scheme with its retry returns the same
+  returns, the prover under the lines and the writer with its retry, asking its private
+  coins of the world (`Lines.provesUnder`; not the prover under its sampler, `Lines.proves`),
+  returns the same
   (`Lines.provesUnder_returns` for lines that let attempts through and do not abort;
-  `Lines.provesOwn_returns` for the scheme's own in either world). Not proved in this layer:
-  that the prover's meaning of every scheme with a retry is such a process (the deployment's
-  layers have it from four conditions on the entry's shape, `roleMeaning_abortsInside`, of
-  which the resolution checks one); that those runs are the prover's parts of runs of the
+  `Lines.provesOwn_returns` for the scheme's own in either world). Not proved:
+  that the prover's meaning of every scheme with a retry is such a process, which no theorem
+  gives from the entry's shape yet; that those runs are the prover's parts of runs of the
   protocol at the numbers. A line that asks a coin of its own that nobody hears, as the
   tests' grind does, does not let attempts through, and these statements do not reach it. A
   told coin is written, and compared, where the layout
   carries its site; a channel takes a value as told by that form, which no
   occurrence of a program has (`Occurrence.addedByLine_ofProgram`). The sides of a scheme's own lines are what each role makes
   from its part of the input, and the two begin with one state (`Lines.lines_prover`,
-  `Lines.lines_verifier`, `Lines.Derived.first_same`). The layers of `deploy` stay beside the lines until they are removed, and the
-  tests compare the two on sixteen fixtures, proof bytes and verdicts. The samples are the
+  `Lines.lines_verifier`, `Lines.Derived.first_same`). On sixteen fixtures the tests evaluate
+  the two roles under their lines against each other and on changed proofs. The samples are the
   prover's lowest line, below the retry and with no state (`Samples.onRole`,
   `Lines.Derived.sample`): a coin that nobody hears is the declared definition at the prover's
   inputs, the session, the bytes of the coin's place (`encodePlace`: the tag of a sample, the
   frames of its path in order, then its key) and the number of its attempt; the bytes name the
-  occurrence (`encodePlace_injective`). The layers give the definition the site's bytes and a
-  count, so on the five fixtures that derive samples the tests compare verdicts on both proofs
-  and not bytes. In the world that asks a service the telling line has no state and calls no member of the
-  suite. Its request carries no operand, so the service is asked at the occurrence alone: no
-  test compares it with `deployIdeal`, a retried attempt asks at one occurrence, a prover may
+  occurrence (`encodePlace_injective`). In the world that asks a service the telling line has no state and calls no member of the
+  suite. Its request carries no operand, so the service is asked at the occurrence alone:
+  a retried attempt asks at one occurrence, a prover may
   ask before it sends anything, and under a layout that recovers a message the verifier
   accepts every response with the world's challenge, so no statement of soundness rests on
-  the asked step as it is. Not proved: any
-  statement about a run under the transport or under the sampler; that the transport is no pair of channels is by
+  the asked step as it is. Not proved: that the verifier's run under the transport reads what
+  the prover's run wrote (the transport's statements are about its two channels and about the
+  writer alone), any statement about a run under the sampler, and completeness; that the transport is no pair of channels is by
   its form (the verifier's cells are no function of the protocol's state), not a theorem;
 - a returning send preserves its sender's local payload. A receiving role gets its own
   typed value. `UnaryMeasurements.lawful` supports a measurement whenever its interpretation
@@ -316,8 +312,7 @@ Proved, with no axiom beyond `propext` and `Quot.sound` (the audit checks every 
   `Program/Linear.lean`), so it has no separate statement to prove;
 - the laws of the base relation (`Process.SameWhen`, `Process/Same.lean`): an equivalence, a
   congruence for `bind`, `map`, `mapHalt`, `recover` and bounded iteration, which carries a
-  property on every path, and which a handler whose replies are permitted keeps, retry included
-  (`Handler.run_same`); between processes without effects it is equality
+  property on every path; between processes without effects it is equality
   (`Process.SameWhen.eq_of_noSig`); and the rules of a value that a process can return
   (`Process.CanReturn`);
 - places (`Program/Place.lean`, `Meaning/Place.lean`): a term in a wider context, by the one
@@ -424,50 +419,36 @@ Proved, with no axiom beyond `propext` and `Quot.sound` (the audit checks every 
   network is replayed from its record: a step with a given record has one successor under any
   source (`Step.unique`), so two executions from one configuration with one record end in one
   configuration (`replayed`, which is `Reach.unique`, `World/Network.lean`);
-- canonical wire formats, scheme identity, deployment, ideal random-oracle linkage, query
-  separation, execution, and DAG-preserving handler specialization (`Format/Canonical.lean`,
-  `Scheme/Identity.lean`, `Scheme/DeployedIdentity.lean`, `Scheme/Checks.lean`, `Scheme/Deploy/`,
-  `Scheme/Proof/`, `Scheme/Theorems.lean`,
-  `Run/Execute.lean`, `Run/Specialize/`):
+- canonical wire formats, scheme identity and execution (`Format/Canonical.lean`,
+  `Format/Theorems.lean`, `Scheme/Identity.lean`, `Scheme/Checks.lean`, `Scheme/Theorems.lean`,
+  `Run/Execute.lean`, `Run/Theorems.lean`):
   `canonicalFormat` satisfies `Statements.formats` (`canonicalFormat_formats`);
-  `deployedIdentity` emits canonical bytes, is injective under an injective vocabulary encoder
+  `schemeIdentity` emits canonical bytes, is injective under an injective vocabulary encoder
   (committing `application` bytes and `ModuleRef.lawMembers`), and satisfies
-  `Statements.identityReads` (`deployedIdentity_identityReads`), with versioned injective
+  `Statements.identityReads` (`schemeIdentity_identityReads`), with versioned injective
   domain tags and full-site labels (`zkc.core.proof/0`, `zkc.core.stmt/0`, `zkc.core.msg/0`,
   `zkc.core.draw/0`) and injective `resolveSessionBytes`;
-  `deploy` resolves distribution-specific `SuiteSlot.derive` bindings by canonical `V.LawKey`
-  encoding and satisfies `Statements.deployKeeps`, `deployFindsRoles`, `deployMatches`,
-  `deployScoped`, `deployFresh`, `deployedSafe`, `deployCoverage`, and `completeStreaming`,
-  together with `deploy_complete_samples` (deterministic prover sampling under `SamplesLawful`),
-  `deploy_complete_compact` (compact `carry`/`recover` layouts under `RecoveryLawful`), and
-  `deploy_complete_retry` / `deploy_complete_retry_nonaborting` (Fiat–Shamir with Aborts
-  rollback consistency from any succeeding attempt `k < bound` and non-aborting retried
-  completeness);
-  `deployIdeal` satisfies `Statements.idealLink` (`statements_idealLink`), giving a non-vacuous
-  equivalence between the deployed ideal verifier answered by any partial random oracle
-  (`LayerBuild.IdealRO`) that answers its verifier draws and the bare verifier role program
-  (`BareIdealReturn`) from the canonical initial ideal transcript path `st0`, together with
-  pure ideal-path step injectivity, compact proof wire-layout canonicality, and ideal
-  random-oracle query separation (`deployIdeal_queries_nodup`,
-  `deployIdeal_cross_scheme_disjoint`, `deployIdeal_cross_session_disjoint`,
-  `deployIdeal_cross_statement_disjoint`);
-  `execute` satisfies `Statements.executorRuns` (`execute_runs`); and `specialize` produces a
-  multi-procedure `ClosedRole` (`ClosedProcs` DAG table with `ClosedTerm.call` sharing across
-  unintercepted call sites) satisfying `specialize_sound` (`(specialize d r).denote = d.run`
-  for every well-nested retry site).
+  `runProcess` satisfies `Statements.executorRuns` (`runProcess_executorRuns`).
+
+Stated on a scheme's lines and not proved: `Statements.resolveKeeps` and
+`Statements.deployedSafe`. The core has no statement yet of completeness on the lines, of what
+the tables of a record cover, or of the asking world's link to an ideal random oracle with the
+separation of its queries; the handlers that deployed a scheme before the lines had each, and
+they are removed with the specialization of a role to closed code, which does not return (a
+backend reads the record of the lines).
 
 Defined: everything else, from the terms and their meanings to the network and its runs.
 
 Still to be built:
 
-- `elaborateProgram`, `admit`, `check`, `format`, `deploy`, `identity` and `execute` implement
-  their entries of `Functions`. The open entries are `eraseRole` and `schedule`;
+- `elaborateProgram`, `admit`, `check`, `canonicalFormat`, `Declaration.resolve`,
+  `schemeIdentity` and `runProcess` implement their entries of `Functions`. The open entries
+  are `eraseRole` and `schedule`;
 - `rolesSafe` holds for every admitted open role on valid inputs and permitted replies.
   Its projection establishes the requirements of each function it calls.
   Remaining statements include `realized`, `anyOrder`, `recordsAreValid`,
-  `schedulerRuns`, and unified `Statements.complete` combining simultaneous retry + compact +
-  derived samples in one single theorem (each feature is proved in `deploy_complete`,
-  `deploy_complete_samples`, `deploy_complete_compact`, and `deploy_complete_retry`).
+  `schedulerRuns`, `resolveKeeps`, `deployedSafe`, and the completeness of a scheme's lines,
+  with a retry, a compact layout and derived samples in one statement.
   A partial external source can leave the network quiescent while a role waits for a draw.
   The current scheduler contract then requires a report other than `limit`, but its `blocked`
   report recognizes only a missing message. This case needs a progress premise or a reporting rule.
@@ -477,9 +458,9 @@ Still to be built:
   segment, representations, reductions); facts carried from one program to another by a
   correspondence of their places; the comparison of two programs whose functions have
   requirements (`Defs.functionsFollow_sound` asks that no summary has one: its general form needs
-  that the requirements hold at every call that a run reaches); deployment for programs whose
-  suite, layout, or sampling helper functions have requirements (`LayerBuild` currently resolves
-  unconditional helper headers);
+  that the requirements hold at every call that a run reaches); lines for programs whose
+  suite, layout, or sampling helper functions have requirements (the resolution takes
+  helpers whose headers have none);
   deciding, where a definition returns, a guarantee that names an application of a
   written operation (it is refused there: the analysis does not know that the application has a
   value); a guard whose condition is
@@ -499,8 +480,8 @@ Still to be built:
 the projection theorem and the meanings stand on; `Evidence/`, `Value/` and the analysis of
 `Facts/` are built for any dialect, with the instance of the function dialect in
 `Facts/Local.lean` and `Facts/LocalLaws.lean`; `Transform/` is built for functions; `Format/`,
-`Scheme/` and `Run/` hold the canonical wire format, deployment, ideal random-oracle linkage,
-specialization and execution implementations with their proofs. `World/` is defined and
+`Scheme/` and `Run/` hold the canonical wire format, a scheme as its lines and the executor
+with their proofs. `World/` is defined and
 type-checked, with the network scheduler still to be built.
 
 ## Tests
@@ -509,14 +490,12 @@ The tests of the core are the library `ZkcCoreTests` (`Zkc/Tests/Core/`), whose 
 kernel runs when they are built:
 
 - `Shapes.lean`: protocols of different shapes written as typed programs by names, with what
-  elaboration decides about each, and meanings that compute; a deployed scheme whose admitted
-  program is built by hand with the proof that it is
-  assured, every loop respecting an annotation that bounds none; it gives the other tests `var`, the
+  elaboration decides about each, and meanings that compute; what holds of every result
+  holds on every path; it gives the other tests `var`, the
   notation for a variable of a typed term written by hand, whose proof that the context has the
   name is decided by evaluating the context;
-- `Controls.lean`: controls at the edges of the definitions (the world, the scheduler, handlers
-  and the retry of an attempt, distinct keys, codecs, linear use, who proves, forks, the start
-  of a layer, laws and contracts of functions at their calls, the lookup of a definition), and
+- `Controls.lean`: controls at the edges of the definitions (the world, the scheduler, the
+  retry of an attempt, distinct keys, codecs, linear use, who proves, forks, laws and contracts of functions at their calls, the lookup of a definition), and
   the theorems that are the reasons for the definitions' shape;
 - `Consumers.lean`: each consumer's side, written against the core;
 - `Operations.lean`: for each written name of an operation that the core owns, a function that
@@ -704,25 +683,22 @@ kernel runs when they are built:
   program; an association whose key names a definition, resolved in the admitted program, and
   one whose key is no definition, refused by the rule `association`; a protocol refused. The headers
   are compared whole, by the kernel;
-- `Deployment.lean` and `Deployment/{Fixtures,WitnessFixtures,Witnesses,LineGrind,FunctionTerms,LineCarries,LineRetries,LineProperties}.lean`:
+- `Deployment.lean` and `Deployment/{Fixtures,WitnessFixtures,LineGrind,FunctionTerms,LineCarries,LineRetries,LineProperties}.lean`:
   concrete non-vacuous, kernel-checked witness instantiations of the proved Core theorems
-  (including `Statements.*`, `canonicalFormat_lawful`, `deploy_complete`,
-  `deploy_complete_samples`, `deploy_complete_compact`, `deploy_complete_retry`,
-  `deployIdeal_link`, `deployIdeal_queries_nodup`, cross-session/cross-statement query
-  disjointness, DAG-preserving multi-procedure `specialize_deploy_sound`, `Lines.LayoutLawful`,
-  `Lines.streaming_carries`, `Lines.compact_carries`, `Lines.provesOwn_returns`, and line
-  projection/blame/injectivity properties).
+  (including `Statements.formats`, `canonicalFormat_lawful`, `Lines.LayoutLawful`,
+  `Lines.streaming_carries`, `Lines.compact_carries`, two of the three hypotheses of
+  `Lines.provesOwn_returns` at the retried fixture, and line projection/blame/injectivity
+  properties).
 
-Finite-model concrete execution regressions for deployment and lines live in the companion
+Finite-model concrete execution regressions for a scheme's lines live in the companion
 computable library `ZkcCoreExecTests` (`Zkc/Tests/CoreExec/`, run natively by `zkc-core-tests`
 under `lake test`): canonical wire formats, versioned scheme identity and domain separation
 (`application`, `sessionTag`, full-site `through` path separation, law-keyed `SuiteSlot.derive`,
-trailing-message absorption elision), `deploy`/`deployIdeal`/`Declaration.resolve` behavior and
-fail-closed refusal suites (including the compile-time exhaustiveness theorem
-`every_check_has_a_row_or_a_reason`), `Lines` vs deployed-layer comparison rows across streaming,
+trailing-message absorption elision), `Declaration.resolve` behavior and
+fail-closed refusal rows (including the compile-time exhaustiveness theorem
+`every_check_has_a_row_or_a_reason`), rows of the two roles under their lines across streaming,
 compact, carried, sampled, asking-world, looped, applied, branching, diamond-DAG, and retried
-schemes, role ownership admission controls, and `Process.answerService` execution with
-`LayerBuild.IdealRO.asOracle`.
+schemes, and role ownership admission controls.
 
 In `lean/compiler`, `lake build` builds the core, vocabulary, subject library and audit;
 `lake test` builds `ZkcCoreTests` and `ZkcVocabularyTests` (checking every mathematical witness

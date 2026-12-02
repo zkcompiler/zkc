@@ -25,8 +25,7 @@ structure Functions (V : Vocabulary) where
   /-- The typed program of a program by names, of functions and protocols; the refusals of
   elaboration. -/
   elaborate : NamedProgram V → Except (List (DefinitionRefusal V)) (Typed V)
-  /-- The erased form of a role's code, in a context of names: of its program, and of a
-  clause of a handler. -/
+  /-- The erased form of a role's code, in a context of names. -/
   eraseRole : ∀ {hs : Headers V} (r : Role) {Γ : Ctx (LTy V)} {outs : List (LTy V)},
     Term (roleDialect V hs r) Γ outs → Region (RoleRaw V) (List Role)
   /-- The canonical format of a type: the core's combinators over the formats of the nominal
