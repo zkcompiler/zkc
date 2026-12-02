@@ -27,7 +27,7 @@ Both packages pin Lean 4.36.0. See the [toolchain guide](lean-toolchain.md) for 
 feature choices and upgrade checks. Rebuild artifacts for the exact toolchain; do not reuse
 4.35 `.olean` files.
 
-The default targets build the core, vocabulary, subject library and audit. `just test` and `just audit` also build and check the core and vocabulary tests (`ZkcCoreTests` and `ZkcVocabularyTests`). The separate
+The default targets build the core, vocabulary, subject library and audit. `just test` builds the kernel-checked core and vocabulary witnesses (`ZkcCoreTests`, `ZkcVocabularyTests`), runs the native finite-model test driver (`zkc-core-tests`), and runs the compiler audit; `just audit` performs the full 5-library kernel replay. The separate
 interactive suite checks selected source protocols through admission and replays their formal
 proofs. The formal package builds its public root and test modules with the pinned Mathlib and VCVio dependencies. The historical receipt suite is preserved with its original Core revision.
 
@@ -39,7 +39,7 @@ Run every command from the root of the repository.
 |---|---|
 | `just` | lists the recipes |
 | `just build` | `lake build --iofail` in `lean/compiler`: the package default targets (core, vocabulary, subject library and audit) |
-| `just test` | build the compiler package together with `ZkcCoreTests` and `ZkcVocabularyTests`, run `lake test`, then `lake exe zkc-audit --no-test-replay` (full 5-library coverage, axiom and native-attribute audit with core/vocabulary/subject kernel replay) |
+| `just test` | build the compiler package together with `ZkcCoreTests`, `ZkcVocabularyTests`, and `zkc-core-tests`, run `lake test`, then `lake exe zkc-audit --no-test-replay` (full 5-library coverage, axiom and native-attribute audit with core/vocabulary/subject kernel replay) |
 | `just test-interactive` | build the interactive formal modules and run `zkc-interactive-checks` (supports `--filter` and `--list`): emitted source protocol certificates, world-observation projection, and 2-axiom kernel replay of the interactive library and controls |
 | `just test-frontend` | build the three frontend libraries and driver, run `zkc-frontend-tests` in parallel across suites (supports `--filter`, `--list`, `--jobs`, `--timing`, `--json`), then run written-goal CLI checks when unfiltered |
 | `just test-packages` | print every admitted root of eight examples as a Lean module in which the kernel elaborates the program by names, compare that program with what the frontend gave to admission, read a fixture with every constructor back, and refuse four controls |
@@ -85,6 +85,7 @@ change affects. Use `just test` for routine compiler iteration (it runs `ZkcCore
 |---|---|---|
 | `ZKC_JOBS` | All `TestRunner`-based drivers | Global worker-count fallback when `--jobs` and driver-specific `ZKC_*_JOBS` are unset |
 | `ZKC_AUDIT_JOBS` | `zkc-audit` | Parallel Phase 2 kernel-replay workers (default `min 16 cores`) |
+| `ZKC_CORE_TEST_JOBS` | `zkc-core-tests` | Parallel native Core execution test suite workers (default `min 8 cores`) |
 | `ZKC_FRONTEND_JOBS` | `zkc-frontend-tests` | Parallel frontend test suite workers (default `min 8 cores`) |
 | `ZKC_PACKAGE_JOBS` | `zkc-printed-packages` | Parallel printed-package workers |
 | `ZKC_GOAL_JOBS` | `test_written_goals.py` | Parallel written-goal CLI check workers |
@@ -101,8 +102,10 @@ change affects. Use `just test` for routine compiler iteration (it runs `ZkcCore
 
 ### The tests
 
-`lake test` in `lean/compiler` builds `ZkcCoreTests` and the vocabulary tests it requires.
-The checks run during compilation. For a focused change, build the affected module first.
+`lake test` in `lean/compiler` builds `ZkcCoreTests` and `ZkcVocabularyTests` (checking every
+mathematical witness in the kernel), compiles `ZkcCoreExecTests` (including compile-time
+exhaustiveness checks), and runs `zkc-core-tests` natively in parallel (supporting `--list`,
+`--filter`, `--jobs`, `--timing`, `--json`). For a focused change, build the affected module first.
 After the change stabilizes, `just test` also performs the audit.
 
 The frontend driver runs under `just test-frontend`. It checks source rules and locations,

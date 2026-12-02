@@ -2,9 +2,9 @@ name = "zkc_compiler"
 version = "0.0.0"
 restoreAllArtifacts = true
 defaultTargets = ["ZkcCore", "ZkcVocabulary", "ZkcSubject", "ZkcAudit", "zkc-audit"]
-# the tests are checks that run when their libraries are built: building the tests of the core,
-# which need the tests of the vocabulary, is the test
-testDriver = "ZkcCoreTests"
+# `lake test` builds the kernel-checked core and vocabulary witnesses (`ZkcCoreTests`,
+# `ZkcVocabularyTests`) via `needs` and runs the native finite-model regression driver.
+testDriver = "«zkc-core-tests»"
 
 [leanOptions]
 autoImplicit = false
@@ -47,6 +47,13 @@ needs = ["ZkcVocabularyTests"]
 name = "ZkcVocabularyTests"
 roots = ["Zkc.Tests.Vocabulary"]
 globs = ["Zkc.Tests.Vocabulary.+"]
+allowNonModules = true
+
+# Native finite-model execution regressions separated from kernel-checked mathematical witnesses.
+[[lean_lib]]
+name = "ZkcCoreExecTests"
+roots = ["Zkc.Tests.CoreExec"]
+globs = ["Zkc.Tests.CoreExec.+"]
 allowNonModules = true
 
 [[lean_lib]]
@@ -97,6 +104,12 @@ allowNonModules = true
 name = "zkc-check"
 root = "Zkc.Tools.Frontend.CheckMain"
 allowNonModules = true
+
+[[lean_exe]]
+name = "zkc-core-tests"
+root = "Zkc.Tests.CoreExec.Main"
+allowNonModules = true
+needs = ["ZkcCoreTests", "ZkcVocabularyTests"]
 
 [[lean_exe]]
 name = "zkc-frontend-tests"

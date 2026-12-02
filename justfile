@@ -19,10 +19,10 @@ default:
 build:
     cd lean/compiler && lake build --iofail
 
-# Build and test the compiler package (including core and vocabulary tests) and run the library replay + test metadata/axiom audit.
+# Build and test the compiler package (including core/vocabulary witnesses and native execution tests) and run the library replay + test metadata/axiom audit.
 test:
-    cd lean/compiler && lake build --iofail && lake build --iofail ZkcCoreTests ZkcVocabularyTests && lake test
-    cd lean/compiler && lake build --iofail zkc-audit && lake exe zkc-audit --no-test-replay
+    cd lean/compiler && lake build --iofail && lake build --iofail zkc-core-tests && lake test
+    cd lean/compiler && lake exe zkc-audit --no-test-replay
 
 # Check source verifier certificates, world-observation projection, and replay the interactive formal libraries through the kernel.
 test-interactive *args:
@@ -61,7 +61,7 @@ test-written-knowledge:
 # Run the full validation suite across compiler (including full test-library audit), frontend, printed packages, formal proofs, interactive certificates, written knowledge and minimal-import checks.
 test-all:
     just check
-    cd lean/compiler && lake build --iofail && lake build --iofail ZkcCoreTests ZkcVocabularyTests && lake test
+    cd lean/compiler && lake build --iofail && lake build --iofail zkc-core-tests && lake test
     just audit
     just test-frontend
     just test-packages

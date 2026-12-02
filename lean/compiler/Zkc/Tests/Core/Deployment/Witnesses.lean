@@ -1,4 +1,4 @@
-import Zkc.Tests.Core.Deployment.Fixtures
+import Zkc.Tests.Core.Deployment.WitnessFixtures
 import Zkc.Tests.Core.Deployment.FunctionTerms
 import Zkc.Core.Program.ContextLemmas
 import Zkc.Core.Scheme.Proof.CompactCompleteness

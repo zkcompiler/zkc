@@ -704,23 +704,30 @@ kernel runs when they are built:
   program; an association whose key names a definition, resolved in the admitted program, and
   one whose key is no definition, refused by the rule `association`; a protocol refused. The headers
   are compared whole, by the kernel;
-- `Deployment.lean` and `Deployment/{Fixtures,Behavior,Refusals,Witnesses}.lean`: end-to-end
-  checks of canonical wire formats, versioned scheme identity and domain separation
-  (`application`, `sessionTag`, full-site `through` path separation, law-keyed
-  `SuiteSlot.derive`, and trailing-message absorption elision), `deploy` and `deployIdeal`
-  across derived, authored, interactive, branching, multi-draw, looped, applied,
-  compact-layout, and retried protocols, hardened deterministic prover sampling (`samples`),
-  DAG-preserving multi-procedure `specialize` and `execute` agreement (including diamond-DAG
-  procedure sharing), direct `Process.answerService` execution with
-  `LayerBuild.IdealRO.asOracle`, concrete non-vacuous witness instantiations of the proved
-  Core theorems (including `Statements.*`, `canonicalFormat_lawful`, `deploy_complete`,
+- `Deployment.lean` and `Deployment/{Fixtures,WitnessFixtures,Witnesses,LineGrind,FunctionTerms,LineCarries,LineRetries,LineProperties}.lean`:
+  concrete non-vacuous, kernel-checked witness instantiations of the proved Core theorems
+  (including `Statements.*`, `canonicalFormat_lawful`, `deploy_complete`,
   `deploy_complete_samples`, `deploy_complete_compact`, `deploy_complete_retry`,
-  `deployIdeal_link`, `deployIdeal_queries_nodup`, and cross-session/cross-statement
-  query disjointness), and fail-closed refusal controls asserting exact `Rule` identifiers.
+  `deployIdeal_link`, `deployIdeal_queries_nodup`, cross-session/cross-statement query
+  disjointness, DAG-preserving multi-procedure `specialize_deploy_sound`, `Lines.LayoutLawful`,
+  `Lines.streaming_carries`, `Lines.compact_carries`, `Lines.provesOwn_returns`, and line
+  projection/blame/injectivity properties).
 
-In `lean/compiler`, `lake build` builds the core, vocabulary, subject library, core and vocabulary tests, and audit;
-`lake test` builds the tests of the core (the library is the test driver), which need those of
-the vocabulary; and `lake exe zkc-audit` audits the core, vocabulary, subject library, and core and vocabulary tests: no
+Finite-model concrete execution regressions for deployment and lines live in the companion
+computable library `ZkcCoreExecTests` (`Zkc/Tests/CoreExec/`, run natively by `zkc-core-tests`
+under `lake test`): canonical wire formats, versioned scheme identity and domain separation
+(`application`, `sessionTag`, full-site `through` path separation, law-keyed `SuiteSlot.derive`,
+trailing-message absorption elision), `deploy`/`deployIdeal`/`Declaration.resolve` behavior and
+fail-closed refusal suites (including the compile-time exhaustiveness theorem
+`every_check_has_a_row_or_a_reason`), `Lines` vs deployed-layer comparison rows across streaming,
+compact, carried, sampled, asking-world, looped, applied, branching, diamond-DAG, and retried
+schemes, role ownership admission controls, and `Process.answerService` execution with
+`LayerBuild.IdealRO.asOracle`.
+
+In `lean/compiler`, `lake build` builds the core, vocabulary, subject library and audit;
+`lake test` builds `ZkcCoreTests` and `ZkcVocabularyTests` (checking every mathematical witness
+through the kernel) and executes `zkc-core-tests`; and `lake exe zkc-audit` audits the core,
+vocabulary, subject library, and core and vocabulary tests: no
 axiom beyond `propext` and `Quot.sound` in any declaration, the replay of every declaration
 through the kernel, and four rules on imports (a module of the core imports only the core,
 `Init` and `Std`; no module of the core imports a module of the tests or of the tools; the root

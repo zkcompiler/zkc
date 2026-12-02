@@ -15,11 +15,13 @@ Libraries:
   table ([guide](Zkc/Vocabulary/README.md)).
 - `ZkcSubject` (`Zkc.Subject`) holds the stored package and its admission evidence, source
   coverage, charge tables and Lean term printers shared by the frontend and formal package.
-- `ZkcCoreTests` (`Zkc.Tests.Core`): the checks of the core, which the kernel runs when they are
-  built; the test driver of the package.
+- `ZkcCoreTests` (`Zkc.Tests.Core`): the kernel-checked mathematical witnesses and core checks,
+  audited by `zkc-audit`.
 - `ZkcVocabularyTests` (`Zkc.Tests.Vocabulary`): the checks of the vocabulary's table against
   the reference and the conformance cases that a function over the vocabulary expresses, which
   the kernel runs when they are built.
+- `ZkcCoreExecTests` (`Zkc.Tests.CoreExec`): computable finite-model deployment and lines
+  execution regressions, run natively by `zkc-core-tests` under `lake test`.
 - `ZkcKernel` (`Zkc.Kernel`): kernel-computation commands used by printed packages.
 - `ZkcAuditImportFixture` (`Zkc.Tests.AuditImportFixture`): minimal test fixture imported by the
   audit's import-of-tests control without pulling in `ZkcCoreTests`.
@@ -35,6 +37,9 @@ Libraries:
 Executables:
 
 - `zkc-knowledge`: exports the written knowledge claim of an admitted protocol.
+- `zkc-core-tests`: the package test driver (`lake test`); builds `ZkcCoreTests` and
+  `ZkcVocabularyTests` via `needs`, then runs the native `ZkcCoreExecTests` finite-model suites in
+  parallel (supports `--list`, `--filter`, `--jobs`, `--timing`, `--json`).
 - `zkc-audit`: exactly one library target for each compiler module and the audit of `ZkcCore`, `ZkcVocabulary`, `ZkcSubject`, `ZkcCoreTests` and
   `ZkcVocabularyTests` (pass `--libs-only` to audit the three non-test libraries and all 21 controls without requiring built tests, or `--no-test-replay` to check all five libraries' axioms, native attributes and file coverage while skipping test kernel replay).
 - `zkc-syntax`, `zkc-check`, `zkc-frontend-tests`, `zkc-printed-packages`: the frontend's lexer, parser and canonical
@@ -48,7 +53,7 @@ and `just check`. In this directory:
 
 ```sh
 lake build                            # the core, vocabulary, subject library and audit
-lake test                             # the tests of the core, and those of the vocabulary that they need
+lake test                             # builds ZkcCoreTests and ZkcVocabularyTests, then runs zkc-core-tests
 lake exe zkc-audit --libs-only        # compiler library coverage, then the core, vocabulary and subject audits
 lake exe zkc-audit --no-test-replay   # full 5-library coverage/axiom/attribute checks with core/vocabulary/subject replay
 lake exe zkc-audit                    # compiler library coverage, then the full core, vocabulary, subject and test replay audits

@@ -250,7 +250,7 @@ inner one (`Shape.attemptsOwned`, a condition of a protocol's body beside the ot
 language states the second (GU3). No source reaches these checks today: the frontend emits no
 `attempt` (a root with one waits for a later layer), so GU3 has no checker on the source's
 path, and the rules bind programs given to the core by hand
-(`Zkc/Tests/Core/Deployment/WhoActs.lean`). A refusal for one of the two conditions about
+(`Zkc/Tests/CoreExec/WhoActs.lean`). A refusal for one of the two conditions about
 attempts names the definition and no instruction; a computation of no role is refused at its
 instruction. Not covered by these conditions: a function that stops with the reason `abort`,
 which a role may call inside another role's attempt; a scheme with a proof refuses a program
@@ -289,7 +289,7 @@ law to a definition of another signature. The third is about what is written and
 whole program: a function with such a guard refuses every scheme with a proof over the
 program, also where no role calls it, so an author cannot yet write a helper that aborts in
 the prover's attempt. Of the 36 checks, 33 have a row that holds the check and the site
-(`Zkc/Tests/Core/Deployment/LineResolution.lean`), which is a theorem about the rows
+(`Zkc/Tests/CoreExec/LineResolution.lean`), which is a compile-time theorem about the static row table
 (`every_check_has_a_row_or_a_reason`): 31 by a declaration that is refused for the check, and
 two (that the tables cover the events, and that the transport's tables hold members of the
 declared layout) by a record altered by hand, since no declaration of the tests reaches them
@@ -330,7 +330,8 @@ transport carries every two such wires, and the transport of the scheme with its
 recovered carries two wires that hold the values of one run of the scheme, written by hand:
 the units that the transport writes for the prover's wire are the proof that the scheme's
 prover gives in that run, which the scheme's verifier accepts
-(`Zkc/Tests/Core/Deployment/LineCarries.lean`). Each statement says what follows where the
+(`Zkc/Tests/Core/Deployment/LineCarries.lean`, with end-to-end `linedProve`/`linedVerify` tie-ins in
+`Zkc/Tests/CoreExec/LineCarriesExec.lean`). Each statement says what follows where the
 prover's transport wrote the wire, and nothing of a wire that it cannot write. Not proved:
 that the prover's transport writes the wire of a run; that the wire of a run of a typed
 protocol meets the three conditions of the transport that is read whole; and that the
@@ -391,7 +392,7 @@ lines come from their tags and are apart (`LineTag.key`, `LineTag.key_injective`
 that is not a scheme's own, a grind's nonce with its law, is put above the scheme's lines in
 the tests: the statements apply to the list, and the run stops `undefined` where the line's
 message meets the transport, since what a line adds has no entry
-(`Zkc/Tests/Core/Deployment/LineLists.lean`). The deployment's layers stay beside the lines until they
+(`Zkc/Tests/Core/Deployment/LineProperties.lean` and `Zkc/Tests/CoreExec/LineLists.lean`). The deployment's layers stay beside the lines until they
 are removed, and on sixteen fixtures (the Schnorr scheme derived,
 with a session tag, with application bytes and with the two, with its challenge carried in
 the proof, with its commitment recovered from the challenge and the response, with a retried
@@ -401,12 +402,12 @@ deep; an authored scheme; two laws of one type, and a suite that gives both laws
 the prover under
 its lines gives the bytes that the deployed prover gives, and the two verifiers give one
 verdict on that proof and on eight changes of it or of its statement each
-(`Zkc/Tests/Core/Deployment/Lines.lean`). Five more declarations differ from those in the one
+(`Zkc/Tests/CoreExec/Lines.lean`). Five more declarations differ from those in the one
 respect that a clause of the lines depends on, each seen to fail with the clause changed: a
 statement of two inputs (the order and the labels of its absorption), a commitment given as an
 opening (the kind of an absorbed message), a suite with no encoder for the last message
 (only a message that a coin follows is absorbed), one attempt allowed (the retry's bound), and
-the two laws' members exchanged (`Zkc/Tests/Core/Deployment/LineShapes.lean`); the retried prover asks its private coin once in each
+the two laws' members exchanged (`Zkc/Tests/CoreExec/LineShapes.lean`); the retried prover asks its private coin once in each
 attempt, under the attempt's frame.
 
 The samples are the prover's lowest line, with no state (`Samples.onRole`,
@@ -421,7 +422,7 @@ not give one proof, and on the five fixtures of `LineSamples.lean` they do not (
 at the row's input, over a field of eleven elements): on those five each verifier
 accepts both proofs and both refuse eight changes of each, and the occurrences at which the
 sampler is asked in a loop, under an application made twice and in a retried attempt are
-written out with their operands (`Zkc/Tests/Core/Deployment/LineSamples.lean`). The count in
+written out with their operands (`Zkc/Tests/CoreExec/LineSamples.lean`). The count in
 the definition's signature is given `0` by the line. The core's specification states the
 samples as the line has them; the layers and the theorems about a deployment
 (`deploy_complete_samples`) still have the site's bytes and the count.
@@ -431,7 +432,7 @@ member of the suite: a coin of the verifier that the prover hears is a request t
 at the coin's occurrence, and its answer is told to the lines below as a derived coin is, so a
 layout that carries the coin carries the answer. On
 the Schnorr fixtures the proof is accepted in the world that gave its challenge and in no
-other (`Zkc/Tests/Core/Deployment/LineIdeal.lean`). The request carries no operand: the
+other (`Zkc/Tests/CoreExec/LineIdeal.lean`). The request carries no operand: the
 service is asked at the occurrence alone and what was sent is not part of the question. So a
 retried attempt asks at one occurrence in every attempt; a prover may ask the service before
 it sends anything; and where the layout recovers a

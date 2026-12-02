@@ -1,23 +1,19 @@
-import Zkc.Tests.Core.Deployment.Fixtures
-import Zkc.Core.Scheme.Lines
+import Zkc.Tests.CoreExec.Fixtures
 
 /-!
-What the tests of a scheme as its lines share: a role under its lines and a deployed role run
-on the fixtures' inputs, a proof as numbers, the eight changes of a proof, the row that compares
-the two, and the declarations beside the fixtures' that more than one of those tests uses.
+Computable execution and comparison helpers for schemes as their lines versus deployed layer
+stacks: proving, verifying, eight-way proof mutation (`changedProofs`), sampled rows, asking-world
+sources, and stop inspection.
 -/
 
-namespace Zkc.Core.Tests.Deployment
+namespace Zkc.Core.Tests.CoreExec
 
 open Zkc.Core
+open Zkc.Core.Tests.Deployment
 
 section
 variable {V : Vocabulary} (M : Model V) (limit : Nat)
   (inputs : (ins : List (LTy V)) → Nat → Nat → Option (HList (LVal M) ins))
-
-/-- The units of a proof as numbers, where the layout's unit is a byte. -/
-def unitsOf (L : Lines V) (proof : List (M.Val L.unitTy)) : Option (List Nat) :=
-  if byte : L.unitTy = .fin 256 then some (cast (by rw [byte]) proof) else none
 
 /-- Numbers as the units of a proof. -/
 def asUnits (L : Lines V) (proof : List Nat) : Option (List (M.Val L.unitTy)) :=
@@ -90,10 +86,8 @@ def layeredVerify (source : Source M) (d : Deployed V) (statement : Nat) (proof 
   | _, _ => false
 
 /-- **One row.** The lines exist; the two proofs are the same bytes; both verifiers accept the
-proof; and on eight changes (`changedProofs`) the two verifiers give one verdict. Over the fixtures' field of eleven
-elements a changed proof is accepted now and then, by both verifiers, so the row asks that at
-least five of the eight are refused and not that each is; a branch that must refuse has a
-control of its own (`lines_coin_refused`). -/
+proof; and on eight changes (`changedProofs`) the two verifiers give one verdict, refusing at
+least five of the eight. -/
 def rowHolds (enc : VocabEncoder V) (a : Admitted V) (declaration : Declaration)
     (d : Deployed V) (proving checking : Source M) (witness statement : Nat) : Bool :=
   match Declaration.resolve enc a declaration with
@@ -110,36 +104,6 @@ def rowHolds (enc : VocabEncoder V) (a : Admitted V) (declaration : Declaration)
           verdicts.all (fun v => v.1 == v.2) &&
           decide (5 ≤ verdicts.countP fun v => !v.1)
       | _, _ => false
-  | _ => false
-
-/-- Check that the prover under its lines gives `expectedProof` and its verifier accepts it. -/
-def rowProvesLined (enc : VocabEncoder V) (a : Admitted V) (declaration : Declaration)
-    (proving checking : Source M) (witness statement : Nat)
-    (expectedProof : List Nat) : Bool :=
-  match Declaration.resolve enc a declaration with
-  | .ok (some L) =>
-      linedProve M limit inputs proving L witness statement == some expectedProof &&
-      linedVerify M limit inputs checking L statement expectedProof
-  | _ => false
-
-/-- Check that the deployed prover gives `expectedProof` and the deployed verifier accepts it. -/
-def rowProvesLayered (d : Deployed V) (proving checking : Source M) (witness statement : Nat)
-    (expectedProof : List Nat) : Bool :=
-  layeredProve M limit inputs proving d witness statement == some expectedProof &&
-  layeredVerify M limit inputs checking d statement expectedProof
-
-/-- Check a slice of `changedProofs statement proof`: both verifiers refuse every entry in the
-slice. -/
-def rowChangedAllRefused (enc : VocabEncoder V) (a : Admitted V) (declaration : Declaration)
-    (d : Deployed V) (checking : Source M) (statement : Nat) (proof : List Nat)
-    (start count : Nat) : Bool :=
-  match Declaration.resolve enc a declaration with
-  | .ok (some L) =>
-      let slice := ((changedProofs statement proof).drop start).take count
-      slice.length == count &&
-      slice.all fun c =>
-        !linedVerify M limit inputs checking L c.1 c.2 &&
-        !layeredVerify M limit inputs checking d c.1 c.2
   | _ => false
 
 end
@@ -188,44 +152,12 @@ def askedOfWorld (record : List (Happened deployModel)) : List (Option Key × Oc
     | .heard _ (.coin _) _ at_ _ _ => some (none, at_)
     | _ => none
 
-noncomputable section
-
-/-- The lines of a declaration over the fixtures' program, where it has lines. -/
-def linesOf (declaration : Declaration) : Option (Lines deployVocab) :=
-  (Declaration.resolve deployEncoder admittedSuite declaration).toOption.join
-
-/-- The lines of the Schnorr scheme. -/
-@[irreducible] def schnorrLines : Lines deployVocab := (linesOf schnorrDecl).get (by decide +kernel)
-
-/-- Check that the two provers under derived samples give `mine` and `theirs` in a world with no
-coins. -/
-def sampledRowProves (declaration : Declaration) (d : Deployed deployVocab) (witness statement : Nat)
-    (mine theirs : List Nat) : Bool :=
-  match linesOf declaration with
-  | some L =>
-      linedProve deployModel 512 schnorrInputs noCoins L witness statement == some mine &&
-      layeredProve deployModel 512 schnorrInputs noCoins d witness statement == some theirs
-  | none => false
-
-/-- Check that both verifiers accept `proof` and refuse all eight `changedProofs` of it in a
-world with no coins. -/
-def sampledRowVerifies (declaration : Declaration) (d : Deployed deployVocab) (statement : Nat)
-    (proof : List Nat) : Bool :=
-  match linesOf declaration with
-  | some L =>
-      linedVerify deployModel 512 schnorrInputs noCoins L statement proof &&
-      layeredVerify deployModel 512 schnorrInputs noCoins d statement proof &&
-      (changedProofs statement proof).all fun c =>
-        !linedVerify deployModel 512 schnorrInputs noCoins L c.1 c.2 &&
-        !layeredVerify deployModel 512 schnorrInputs noCoins d c.1 c.2
-  | none => false
-
 /-- **One row where the samples are derived**, in a world that gives no coin: the prover under
 its lines gives `mine` and the deployed prover `theirs`; each of the two verifiers accepts
 both; and both refuse every one of the eight changes of each (`changedProofs`). -/
-def sampledRow (declaration : Declaration) (d : Deployed deployVocab) (witness statement : Nat)
-    (mine theirs : List Nat) : Bool :=
-  match linesOf declaration with
+def sampledRow (env : SuiteEnv) (declaration : Declaration) (d : Deployed deployVocab)
+    (witness statement : Nat) (mine theirs : List Nat) : Bool :=
+  match env.linesOf declaration with
   | some L =>
       linedProve deployModel 512 schnorrInputs noCoins L witness statement == some mine &&
       layeredProve deployModel 512 schnorrInputs noCoins d witness statement == some theirs &&
@@ -237,37 +169,8 @@ def sampledRow (declaration : Declaration) (d : Deployed deployVocab) (witness s
           !layeredVerify deployModel 512 schnorrInputs noCoins d c.1 c.2
   | none => false
 
-/-- The Schnorr scheme with its challenge carried in the proof, read as it comes: the prover
-writes the coin that its transcript tells, and the verifier compares the one it reads with the
-one that its own transcript tells. -/
-def schnorrCarriedDecl : Declaration :=
-  { schnorrDecl with key := ⟨30⟩, layout := some ⟨toyLayoutModule, [⟨[], ⟨13⟩⟩], []⟩ }
-
-def schnorrCarriedDeployed : Deployed deployVocab :=
-  (deploy deployEncoder admittedSuite schnorrCarriedDecl).toOption.get (by decide +kernel)
-
-/-- The retried Schnorr scheme without derived samples: its body aborts at the attempt `0` and
-passes at the attempt `1`. -/
-def retryPlainDecl : Declaration :=
-  { retrySchnorrDecl with key := ⟨31⟩, samples := none }
-
-def retryPlainDeployed : Deployed deployVocab :=
-  (deploy deployEncoder admittedSuite retryPlainDecl).toOption.get (by decide +kernel)
-
 /-- The stop of the verifier under its lines, where it stops. -/
 def linedStop (L : Lines deployVocab) (statement : Nat) (proof : List Nat) : Option Stop :=
   (linedEnd deployModel 512 schnorrInputs (fixedNonceSource 0) L statement proof).join
 
-/-- The retried Schnorr scheme with its commitment recovered: the retry around a layout that is
-read whole. -/
-def retryCompactDecl : Declaration :=
-  { retryPlainDecl with
-    key := ⟨32⟩
-    layout := some ⟨toyLayoutModule, [⟨[], ⟨413⟩⟩], [(⟨[], ⟨412⟩⟩, ⟨108⟩)]⟩ }
-
-def retryCompactDeployed : Deployed deployVocab :=
-  (deploy deployEncoder admittedSuite retryCompactDecl).toOption.get (by decide +kernel)
-
-end
-
-end Zkc.Core.Tests.Deployment
+end Zkc.Core.Tests.CoreExec
