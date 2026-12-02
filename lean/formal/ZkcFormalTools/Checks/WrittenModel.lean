@@ -48,7 +48,7 @@ challenge of each publication are read by Lean. The shared package has goals nam
 `verifier`, as declarations of the installation are named; a second source calls helpers whose
 names are like generated ones; a third names a goal and a port like a view's binders. A
 published theorem is named by the path of its goal. -/
-private def checkPublicationNames (work : System.FilePath) : IO Unit := do
+private def checkPublicationNames (work : System.FilePath) (ctx : Context := {}) : IO Unit := do
   let goal (name : String) := s!"goal {name} = soundness(Checked, spec e = 0)"
   let long := String.ofList (List.replicate 42 '가')
   let input ← source "fixtures/hash-relation.zkc"
@@ -78,17 +78,19 @@ private def checkPublicationNames (work : System.FilePath) : IO Unit := do
     ← IO.ofExcept (called.publication "HelperLabels"), ← IO.ofExcept (binderStatements.publication "InputLabels")].map
       (Module.ofPublication ·)
   let pending ← modules.mapM fun publication => do
-    let stated ← addStated work publication
+    let stated ← addStated work publication ctx
     let challenge ← addChallenge work publication.space publication
     return (stated, challenge)
   for (stated, challenge) in pending do
     stated.accepted stated.space
-    let (ok, output) ← leanOn work challenge
+    let (ok, output) ← leanOn work challenge ctx
     unless ok do throw (IO.userError s!"{challenge}: {output}")
 
-def main : IO Unit := do
+def runWith (ctx : Context := {}) : IO Unit := do
   checkLinkedPrimitive
   checkSharedCoverage
-  IO.FS.withTempDir checkPublicationNames
+  IO.FS.withTempDir fun work => checkPublicationNames work ctx
+
+def main : IO Unit := runWith {}
 
 end ZkcFormalTools.Checks.WrittenModel

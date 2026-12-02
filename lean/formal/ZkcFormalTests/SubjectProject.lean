@@ -43,19 +43,30 @@ A check runs from the directory of the formal package (`lake lean checks/<Check>
 namespace ZkcFormalTests.SubjectProject
 open Lean
 
-/-- Optional Lake/Lean worker-thread cap used while multiple subject projects build concurrently. -/
-initialize lakeJobsRef : IO.Ref (Option Nat) ← IO.mkRef none
+/-- Explicit configuration for confined subject project builds and exports, avoiding process-global
+mutable state across concurrent check workers. -/
+structure Config where
+  /-- Optional Lake/Lean worker-thread cap used while multiple subject projects build concurrently. -/
+  lakeJobs? : Option Nat := none
+  /-- Precomputed trusted `LEAN_PATH` entries (`sysroot/lib/lean` + formal package dependencies),
+  resolved once via `lake env printenv LEAN_PATH` so individual exports neither spawn `lake env`
+  nor hand-parse `lake-manifest.json`. -/
+  trustedLeanPath? : Option (Array System.FilePath) := none
 
-/-- Configure the in-process Lake/Lean thread cap for confined subject builds (`none` restores default). -/
-def setLakeJobs (jobs : Option Nat) : IO Unit :=
-  lakeJobsRef.set jobs
-
-/-- Effective Lake/Lean thread cap, honoring `ZKC_LAKE_JOBS` before the in-process setting. -/
-def effectiveLakeJobs : IO (Option Nat) := do
+/-- Effective Lake/Lean thread cap, honoring `ZKC_LAKE_JOBS` before the explicit configuration. -/
+def effectiveLakeJobs (cfg : Config := {}) : IO (Option Nat) := do
   if let some raw ← IO.getEnv "ZKC_LAKE_JOBS" then
     if let some n := raw.trimAscii.toString.toNat? then
       if n > 0 then return some n
-  lakeJobsRef.get
+  return cfg.lakeJobs?
+
+/-- Run `action` in `work?` (creating it if needed) or in a fresh temporary directory when `none`. -/
+def withWork {α : Type} (work? : Option System.FilePath) (action : System.FilePath → IO α) : IO α :=
+  match work? with
+  | some dir => do
+    IO.FS.createDirAll dir
+    action dir
+  | none => IO.FS.withTempDir action
 
 /-- The directory of the formal package: where a check runs. -/
 def formalPackage : IO System.FilePath := do
@@ -229,9 +240,9 @@ def expect (project : System.FilePath) (label : String) (pairs : List (Name × N
   handle.putStr ((toJson expected).compress ++ "\n")
 
 /-- The files of the project that Lake reads before any module. -/
-def configure (project : System.FilePath) : IO Unit := do
+def configure (project : System.FilePath) (cfg : Config := {}) : IO Unit := do
   let formal ← formalPackage
-  let leanThreads ← effectiveLakeJobs
+  let leanThreads ← effectiveLakeJobs cfg
   IO.FS.createDirAll project
   IO.FS.writeFile (project / "lean-toolchain") (← IO.FS.readFile (formal / "lean-toolchain"))
   if ← isBare project then
@@ -244,7 +255,8 @@ def configure (project : System.FilePath) : IO Unit := do
 /-- What a confined process may read under the folders that are covered: the toolchain, the
 project, and for a project that requires it the formal package with the packages that it
 requires. -/
-def readable (project : System.FilePath) : IO (Array System.FilePath) := do
+def readable (project : System.FilePath) (extraReadPaths : Array System.FilePath := #[]) :
+    IO (Array System.FilePath) := do
   let mut paths := #[← findSysroot, project]
   unless ← isBare project do
     let formal ← formalPackage
@@ -253,6 +265,11 @@ def readable (project : System.FilePath) : IO (Array System.FilePath) := do
       if let .ok directory := package.getObjValAs? String "dir" then
         if ← (System.FilePath.mk directory).pathExists then
           paths := paths.push (← IO.FS.realPath directory)
+  for extra in extraReadPaths do
+    if ← extra.pathExists then
+      let real ← IO.FS.realPath extra
+      unless paths.contains real do
+        paths := paths.push real
   return paths
 
 /-- A command run confined, in a project: as `lake comparator` confines what it builds. The
@@ -261,15 +278,17 @@ services are covered by empty ones, and what `readable` lists is bound back read
 environment is empty but for the toolchain's programs on the path; there is no network and no
 other process. With `writable`, the project's `.lake` can be written, and nothing else. -/
 def confined (project : System.FilePath) (writable : Bool) (cmd : String) (args : Array String)
-    (extraEnv : Array (String × String) := #[]) :
+    (extraEnv : Array (String × String) := #[]) (cfg : Config := {})
+    (extraReadPaths : Array System.FilePath := #[]) :
     IO IO.Process.Output := do
   let project ← IO.FS.realPath project
   let sysroot ← findSysroot
-  let lakeJobs ← effectiveLakeJobs
+  let lakeJobs ← effectiveLakeJobs cfg
   IO.FS.createDirAll (project / ".lake")
   let lake := (project / ".lake").toString
   let cover := #["/home", "/root", "/run", "/var", "/tmp"].flatMap fun path => #["--tmpfs", path]
-  let back := (← readable project).flatMap fun path => #["--ro-bind", path.toString, path.toString]
+  let back := (← readable project extraReadPaths).flatMap fun path =>
+    #["--ro-bind", path.toString, path.toString]
   let threadEnv := match lakeJobs with
     | some n => #["--setenv", "LEAN_NUM_THREADS", toString n]
     | none => #[]
@@ -281,16 +300,19 @@ def confined (project : System.FilePath) (writable : Bool) (cmd : String) (args 
       #[if writable then "--bind" else "--ro-bind", lake, lake,
         "--setenv", "PATH", s!"{sysroot / "bin"}:/usr/bin:/bin",
         "--setenv", "HOME", "/tmp/home", "--setenv", "LEAN_ABORT_ON_PANIC", "1",
+        "--setenv", "LAKE_ARTIFACT_CACHE", "false",
+        "--setenv", "LAKE_RESTORE_ARTIFACTS", "false",
         "--setenv", "LAKE_CACHE_DIR", ""] ++ threadEnv ++ extra ++
       #["--unshare-all", "--die-with-parent", "--new-session",
         "--chdir", project.toString, "--", cmd] ++ args }
   return out
 
 /-- The toolchain's `lake`, confined in a project. -/
-def lake (project : System.FilePath) (writable : Bool) (arguments : Array String) :
-    IO IO.Process.Output := do
+def lake (project : System.FilePath) (writable : Bool) (arguments : Array String)
+    (cfg : Config := {}) : IO IO.Process.Output := do
   let start ← IO.monoMsNow
   let out ← confined project writable ((← findSysroot) / "bin" / "lake").toString arguments
+    (cfg := cfg)
   -- with `ZKC_TIMES` set, what each call of Lake cost, for a measurement of a check
   if (← IO.getEnv "ZKC_TIMES").isSome then
     IO.eprintln s!"lake {arguments[0]!} ({arguments.size - 1} arguments): {(← IO.monoMsNow) - start} ms"
@@ -364,54 +386,75 @@ def exported (expected : Expected) : Array String :=
       "String.ofList", "Char.ofNat", "List", "eagerReduce", "Nat", "String", "String.mk", "Char",
       "optParam", "autoParam", "semiOutParam", "outParam"]
 
-/-- Construct the exact `LEAN_PATH` for confined `leanexport` without spawning `lake env`.
-Dependency `.lake/build/lib/lean` directories and the toolchain stdlib strictly precede
-`project/.lake/build/lib/lean` so untrusted proof modules cannot shadow trusted libraries. -/
-def exportLeanPath (project : System.FilePath) : IO String := do
-  let project ← IO.FS.realPath project
+/-- Resolve the trusted `LEAN_PATH` entries for the formal package once via Lake itself
+(`lake -q env printenv LEAN_PATH`), clearing any inherited `LEAN_PATH` and isolating cache env vars.
+Returns `sysroot/lib/lean` first followed by all existing canonicalized formal/dependency library
+directories so untrusted subject `.olean`s appended at the tail can never shadow stdlib or trusted
+libraries. -/
+def trustedFormalLeanPath (formal : System.FilePath) : IO (Array System.FilePath) := do
   let sysroot ← findSysroot
-  let mut dirs : Array System.FilePath := #[]
-  unless ← isBare project do
-    let formal ← formalPackage
-    let (_, packages) ← formalPackages formal
-    for package in packages do
-      let pkgDir? : Option System.FilePath ← match package.getObjValAs? String "type" with
-        | .ok "path" =>
-          match package.getObjValAs? String "dir" with
-          | .ok d => pure (some (← IO.FS.realPath (System.FilePath.mk d)))
-          | .error _ => pure none
-        | .ok "git" =>
-          match package.getObjValAs? String "name" with
-          | .ok name =>
-            let base := formal / ".lake" / "packages" / name
-            match package.getObjValAs? String "subDir" with
-            | .ok sub => if sub.isEmpty then pure (some base) else pure (some (base / sub))
-            | .error _ => pure (some base)
-          | .error _ => pure none
-        | _ => pure none
-      if let some pkgDir := pkgDir? then
-        let libDir := pkgDir / ".lake" / "build" / "lib" / "lean"
-        if ← libDir.pathExists then
-          dirs := dirs.push libDir
-    dirs := dirs.push (formal / ".lake" / "build" / "lib" / "lean")
-  dirs := dirs.push (sysroot / "lib" / "lean")
-  dirs := dirs.push (project / ".lake" / "build" / "lib" / "lean")
-  return ":".intercalate (dirs.toList.map (·.toString))
+  let sysrootLib ← IO.FS.realPath (sysroot / "lib" / "lean")
+  let out ← IO.Process.output {
+    cmd := (sysroot / "bin" / "lake").toString
+    args := #["-q", "env", "printenv", "LEAN_PATH"]
+    cwd := some formal
+    env := #[
+      ("LEAN_PATH", none),
+      ("LAKE_ARTIFACT_CACHE", some "false"),
+      ("LAKE_RESTORE_ARTIFACTS", some "false"),
+      ("LAKE_CACHE_DIR", some "")]
+  }
+  unless out.exitCode == 0 do
+    throw (IO.userError s!"failed to resolve formal LEAN_PATH via lake env (exit {out.exitCode}):\n{out.stderr}")
+  let parsed := System.SearchPath.parse out.stdout.trimAscii.toString
+  let mut dirs : Array System.FilePath := #[sysrootLib]
+  for entry in parsed do
+    if entry.toString.isEmpty then continue
+    if ← entry.pathExists then
+      let real ← IO.FS.realPath entry
+      unless dirs.contains real do
+        dirs := dirs.push real
+  return dirs
+
+/-- Construct the exact `LEAN_PATH` and extra read-only bind paths for confined `leanexport` without
+spawning `lake env` per export. Trusted `sysroot/lib/lean` and formal dependency directories
+strictly precede `project/.lake/build/lib/lean` so untrusted proof modules cannot shadow trusted
+libraries. Bare projects see only `[sysroot/lib/lean, project/.lake/build/lib/lean]`. -/
+def exportLeanPath (project : System.FilePath) (cfg : Config := {}) :
+    IO (String × Array System.FilePath) := do
+  let project ← IO.FS.realPath project
+  let projectPrefix := project.toString ++ "/"
+  let projectLib := project / ".lake" / "build" / "lib" / "lean"
+  let sysroot ← findSysroot
+  let sysrootLib ← IO.FS.realPath (sysroot / "lib" / "lean")
+  let trustedDirs : Array System.FilePath ←
+    if ← isBare project then
+      pure #[sysrootLib]
+    else match cfg.trustedLeanPath? with
+      | some cached => pure cached
+      | none => trustedFormalLeanPath (← formalPackage)
+  for dir in trustedDirs do
+    let s := dir.toString
+    if dir == project || dir == projectLib || s.startsWith projectPrefix then
+      throw (IO.userError s!"refusing export: trusted LEAN_PATH entry {dir} lies inside untrusted project {project}")
+  let fullPath := System.SearchPath.toString (trustedDirs.toList ++ [projectLib])
+  return (fullPath, trustedDirs)
 
 /-- One side of a judgment exported by the toolchain's `leanexport`, confined and with nothing
 to write: the export is what the exporter printed, written here to `file`. On a failure the
 result is what the exporter said. Invokes `leanexport` directly with a precomputed `LEAN_PATH`
 (avoiding `lake env` startup overhead on every export). -/
 def export_ (project : System.FilePath) (modules names : Array String) (file : System.FilePath)
-    (solution := false) : IO (Option String) := do
+    (solution := false) (cfg : Config := {}) : IO (Option String) := do
   let sysroot ← findSysroot
   let exporter := (sysroot / "bin" / "leanexport").toString
-  let leanPath ← exportLeanPath project
+  let (leanPath, trustedDirs) ← exportLeanPath project cfg
   let args := (if solution then #["--ignore-missing"] else #[]) ++ modules ++ #["--"] ++ names
   let start ← IO.monoMsNow
   -- a name that a solution lacks is left out, and the comparator says that it is missing
   let out ← confined project false exporter args
     (extraEnv := #[("LEAN_PATH", leanPath), ("LEAN_SYSROOT", sysroot.toString)])
+    (cfg := cfg) (extraReadPaths := trustedDirs)
   if (← IO.getEnv "ZKC_TIMES").isSome then
     IO.eprintln s!"leanexport ({modules.size} modules, solution={solution}): {(← IO.monoMsNow) - start} ms"
   if out.exitCode == 0 then
@@ -426,9 +469,9 @@ def exportOf (project : System.FilePath) (label side : String) : System.FilePath
 the project, where no confined process writes: Lake's log on the statements and the challenges
 with the modules among them that it built, each judgment's challenge exported (or why it was
 not), and Lake's log on the other modules. -/
-def settle (project : System.FilePath) : IO Unit := do
+def settle (project : System.FilePath) (cfg : Config := {}) : IO Unit := do
   if ← isSettled project then return
-  configure project
+  configure project cfg
   if ← (project / ".lake").pathExists then
     throw (IO.userError s!"the project {project} has objects before it is built: a project is not used twice")
   let all ← modules project
@@ -436,7 +479,7 @@ def settle (project : System.FilePath) : IO Unit := do
   -- 1. the statements and the challenges, before any text
   let first := targets [.statements, .challenge]
   let stated ← if first.isEmpty then pure "" else do
-    let out ← lake project true (#["build"] ++ first)
+    let out ← lake project true (#["build"] ++ first) cfg
     pure (out.stdout ++ out.stderr)
   IO.FS.writeFile (project / "stated.log") stated
   let mut built := #[]
@@ -455,14 +498,16 @@ def settle (project : System.FilePath) : IO Unit := do
       | some missing =>
         let said := ((parts stated).filter (·.1 == missing)).map (·.2.2)
         return some s!"Lean did not build the challenge {missing}\n{"\n".intercalate said.toList}"
-      | none => export_ project judgment.challenges (exported judgment) (exportOf project judgment.label "challenge")
+      | none =>
+        export_ project judgment.challenges (exported judgment)
+          (exportOf project judgment.label "challenge") (cfg := cfg)
     for (judgment, task) in now.zip running do
       if let some failure ← IO.ofExcept task.get then
         IO.FS.writeFile (project / "exports" / s!"{judgment.label}.challenge.failed") failure
   -- 2. every other module: from here on a text has been read
   let second := targets [.module]
   let log ← if second.isEmpty then pure "" else do
-    let out ← lake project true (#["build"] ++ second)
+    let out ← lake project true (#["build"] ++ second) cfg
     pure (out.stdout ++ out.stderr)
   IO.FS.writeFile (project / "build.log") log
   IO.FS.writeFile (project / "settled") ""
@@ -477,8 +522,8 @@ object that it can write: it says what Lean reported, for a message and for a co
 must refuse, and a proof module is accepted on its judgment only (`judge`). A check's own
 module that is read so and accepted on it (several pairs as one source, a module of a check
 without an author's text) rests on Lean's word, and its check says so. -/
-def result (project : System.FilePath) (module : Name) : IO (Bool × String) := do
-  settle project
+def result (project : System.FilePath) (module : Name) (cfg : Config := {}) : IO (Bool × String) := do
+  settle project cfg
   let some (kind, _) := (← modules project).find? (·.2 == module)
     | throw (IO.userError s!"the project {project} has no module {module}")
   let said (log : String) :=
@@ -513,9 +558,9 @@ statement uses, the kernel accepts the solutions, and the theorems rest on the a
 at most. With `paranoid`, every other kernel that the toolchain bundles replays the solutions
 as well. The result is the verdict and what was said; it is made once and kept in the project,
 which no process that read a text could write. -/
-def judge (project : System.FilePath) (label : String) (paranoid := false) :
+def judge (project : System.FilePath) (label : String) (paranoid := false) (cfg : Config := {}) :
     IO (Verdict × String) := do
-  settle project
+  settle project cfg
   let project ← IO.FS.realPath project
   let some expected := (← expectations project).find? (·.label == label)
     | throw (IO.userError s!"the project {project} expects no judgment named {label}")
@@ -534,7 +579,8 @@ def judge (project : System.FilePath) (label : String) (paranoid := false) :
   if ← failed.pathExists then
     return ← keep .failed s!"the challenge was not exported: {← IO.FS.readFile failed}"
   let solution := exportOf project label "solution"
-  if let some failure ← export_ project expected.solutions (exported expected) solution (solution := true) then
+  if let some failure ← export_ project expected.solutions (exported expected) solution
+      (solution := true) (cfg := cfg) then
     return ← keep .failed s!"the solution was not exported: {failure}"
   let config := project / s!"{label}.comparator.json"
   IO.FS.writeFile config (Json.mkObj [
@@ -555,8 +601,8 @@ def judge (project : System.FilePath) (label : String) (paranoid := false) :
 
 /-- Run several expected judgments of a settled project concurrently in bounded batches. -/
 def judgeAll (project : System.FilePath) (labels : List String) (paranoid := false)
-    (batchSize : Nat := 4) : IO (List (Verdict × String)) := do
-  settle project
+    (batchSize : Nat := 4) (cfg : Config := {}) : IO (List (Verdict × String)) := do
+  settle project cfg
   let step := max 1 batchSize
   let mut pending := labels
   let mut results : List (Verdict × String) := []
@@ -564,7 +610,7 @@ def judgeAll (project : System.FilePath) (labels : List String) (paranoid := fal
     let now := pending.take step
     pending := pending.drop step
     let tasks ← now.mapM fun label =>
-      IO.asTask (prio := .dedicated) (judge project label paranoid)
+      IO.asTask (prio := .dedicated) (judge project label paranoid cfg)
     for task in tasks do
       results := results ++ [← IO.ofExcept (← IO.wait task)]
   return results

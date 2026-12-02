@@ -5,8 +5,9 @@ set positional-arguments
 # Share content-addressed Lake build artifacts across worktrees and branch switches by default.
 # Both Lean packages set `restoreAllArtifacts = true` so `.olean`/`.olean.private` remain materialized
 # in `.lake/build/lib/lean` for audits and exports. Sandboxed subject projects explicitly disable caching.
-# Override `LAKE_CACHE_DIR` to place the cache on the same filesystem as worktrees for zero-copy hardlinks,
-# or pass `LAKE_ARTIFACT_CACHE=false` / `LAKE_CACHE_DIR=""` for a cold isolated build.
+# Override `LAKE_CACHE_DIR` to place the cache on the same filesystem as worktrees for zero-copy hardlinks.
+# Pass `LAKE_ARTIFACT_CACHE=false` to disable artifact caching (`LAKE_CACHE_DIR=""` alone redirects the
+# cache to `.lake/cache` rather than disabling it; combine both for full cache isolation).
 export LAKE_ARTIFACT_CACHE := env("LAKE_ARTIFACT_CACHE", "true")
 export LAKE_RESTORE_ARTIFACTS := env("LAKE_RESTORE_ARTIFACTS", "true")
 
@@ -57,7 +58,7 @@ test-written-knowledge:
     cd lean/formal && lake build --iofail ZkcFormal.Written.GroupReplay ZkcFormal.Written.FiniteModel ZkcFormalTools.Policy
     cd lean/formal && lake env python3 checks/written_knowledge.py
 
-# Run the full validation suite across compiler (including full test-library audit), frontend, printed packages, formal proofs, interactive certificates and written knowledge.
+# Run the full validation suite across compiler (including full test-library audit), frontend, printed packages, formal proofs, interactive certificates, written knowledge and minimal-import checks.
 test-all:
     just check
     cd lean/compiler && lake build --iofail && lake build --iofail ZkcCoreTests ZkcVocabularyTests && lake test
@@ -67,6 +68,7 @@ test-all:
     just test-formal
     just test-interactive
     just test-written-knowledge
+    just shake-check
 
 # Fast library-only compiler audit: coverage, core, vocabulary, subject library and controls (skips test-library replay).
 audit-libs:

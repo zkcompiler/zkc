@@ -52,7 +52,7 @@ Then Lean is run on three modules for the two goals of the reference case `N-GL2
 open Zkc.Core Zkc.Frontend Zkc.Frontend.Written
 open Zkc.Subject.Print (memberAt)
 open Zkc.Tests.Frontend Zkc.Tests.Frontend.PrintedPackageSupport
-open ZkcFormalTests.WrittenSubject (startLakeLean finishLean)
+open ZkcFormalTests.WrittenSubject (Context startLakeLean finishLean)
 
 namespace GoalClaimCheck
 
@@ -134,7 +134,7 @@ def proofModule (name : String) (deployed claims : SourcePackage) (root : Nat)
   s!"  exact ⟨⟨Member.head, by kernel_rfl⟩, {", ".intercalate (found.map (·.2))}⟩\n" ++
   "end\n" ++ String.join (theorems.map (s!"#print axioms {·}\n")) ++ s!"end {name}\n"
 
-def run (corpus : System.FilePath) (work : System.FilePath) : IO Unit := do
+def run (corpus : System.FilePath) (work : System.FilePath) (ctx : Context := {}) : IO Unit := do
   let blocks := readBlocks (← IO.FS.readFile corpus)
   let fixture (id : String) : IO String := match (blocks.find? (·.id == id)).bind (·.files[0]?) with
     | some text => pure text
@@ -246,11 +246,11 @@ def run (corpus : System.FilePath) (work : System.FilePath) : IO Unit := do
   let deployed := root.emission.package noAssociation
   let relations := [loose.relation, strict.relation]
   let negated ← IO.ofExcept (goalRoot (← edit count "guard @V xs[z] == 0" "guard @V xs[z] != 0") "loose")
-  let proof ← startLakeLean work "Claims" (proofModule "Claims" deployed (packageOf both) root.id relations)
+  let proof ← startLakeLean work "Claims" (proofModule "Claims" deployed (packageOf both) root.id relations) (ctx := ctx)
   let comparison ← startLakeLean work "ClaimsSource"
-    (comparisonModule "ClaimsSource" count ["loose", "strict"] (Written.package (packageOf both)).text)
+    (comparisonModule "ClaimsSource" count ["loose", "strict"] (Written.package (packageOf both)).text) (ctx := ctx)
   let control ← startLakeLean work "ClaimsControl"
-    (proofModule "ClaimsControl" (negated.emission.package noAssociation) (packageOf both) root.id relations)
+    (proofModule "ClaimsControl" (negated.emission.package noAssociation) (packageOf both) root.id relations) (ctx := ctx)
   let (ok, output) ← finishLean proof
   acceptedOutput "Claims" ok output theorems
   let (ok, output) ← finishLean comparison
@@ -267,8 +267,10 @@ def run (corpus : System.FilePath) (work : System.FilePath) : IO Unit := do
 
 end GoalClaimCheck
 
-def main : IO Unit :=
+def runWith (ctx : Context := {}) : IO Unit :=
   IO.FS.withTempDir fun work =>
-    GoalClaimCheck.run "../../language/conformance/layer-b.txt" work
+    GoalClaimCheck.run "../../language/conformance/layer-b.txt" work ctx
+
+def main : IO Unit := runWith {}
 
 end ZkcFormalTools.Checks.GoalClaim

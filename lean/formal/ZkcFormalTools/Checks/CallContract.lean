@@ -52,7 +52,7 @@ def twiceSource : String :=
   "scheme Checked = Twice:\n    prover P\n    construction interactive\n" ++
   "goal twice = soundness(Checked, stage = written)\n"
 
-def run (work : System.FilePath) : IO Unit := do
+def run (work : System.FilePath) (ctx : Context := {}) : IO Unit := do
   let project := projectOf work
   let add (name text : String) (kind : SubjectProject.Kind) : IO Unit :=
     discard <| SubjectProject.add project name.toName text kind
@@ -71,12 +71,12 @@ def run (work : System.FilePath) : IO Unit := do
     (issued.challengeName, issued.challenge, .challenge),
     (issued.viewsName, issued.views, .statements),
     (issued.feesName, issued.fees, .statements),
-    (`CallTwice.Proof, proofText, .module)]
-  let (ok, output) ← leanOn work `CallTwice.Proof
+    (`CallTwice.Proof, proofText, .module)] ctx
+  let (ok, output) ← leanOn work `CallTwice.Proof ctx
   unless ok do throw (IO.userError s!"CallTwice: Lean refused the text\n{output}")
-  acceptedByJudgment work "CallTwice"
+  acceptedByJudgment work "CallTwice" ctx
   IO.println "CallTwice: judgment accepted (one contract of the round, used at its two applications)"
-  let (ok, output) ← leanOn work `CallTwice.Cheap
+  let (ok, output) ← leanOn work `CallTwice.Cheap ctx
   if ok then throw (IO.userError "a contract with a fee below what its draw is paid was proved to hold")
   -- the first error is in the proof that the contract holds: the fee does not hold what the
   -- draw is paid
@@ -90,9 +90,11 @@ def run (work : System.FilePath) : IO Unit := do
 
 end CallContract
 
+def runWith (ctx : Context := {}) : IO Unit :=
+  SubjectProject.withWork ctx.work? fun work => CallContract.run work ctx
+
 def main : IO Unit := do
-  match ← IO.getEnv "ZKC_WORK" with
-  | some work => CallContract.run work
-  | none => IO.FS.withTempDir CallContract.run
+  let work? := (← IO.getEnv "ZKC_WORK").map System.FilePath.mk
+  runWith { work? }
 
 end ZkcFormalTools.Checks.CallContract

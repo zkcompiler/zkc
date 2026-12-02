@@ -264,15 +264,39 @@ def accepted (folder : System.FilePath) : IO (List (Lean.Name × Lean.Name) × L
     | _ => pure ()
   return (pairs, theorems)
 
+/-- Shared subjects folder guarded by a dedicated mutex, used by `zkc-formal-checks` so parallel
+checks batch accepted pairs into one `lake comparator` invocation without global mutable state. -/
+structure SharedFolder where
+  dir : System.FilePath
+  lock : Std.Mutex Unit
+
+/-- Explicit execution context threaded through `WrittenSubject` operations. -/
+structure Context where
+  project : SubjectProject.Config := {}
+  shared? : Option SharedFolder := none
+  work? : Option System.FilePath := none
+
+/-- Active shared subjects folder, checking the explicit context before `ZKC_SUBJECTS`. -/
+def resolveShared? (ctx : Context := {}) : IO (Option SharedFolder) := do
+  if let some s := ctx.shared? then return some s
+  match ← IO.getEnv "ZKC_SUBJECTS" with
+  | some raw => return some { dir := System.FilePath.mk raw, lock := ← Std.Mutex.new () }
+  | none => return none
+
+/-- Active shared subjects path, checking the explicit context before `ZKC_SUBJECTS`. -/
+def sharedSubjects? (ctx : Context := {}) : IO (Option System.FilePath) := do
+  if let some s := ctx.shared? then return some s.dir
+  return (← IO.getEnv "ZKC_SUBJECTS").map System.FilePath.mk
+
 /-- The check's project settled: the judgment of the pairs that the check noted is expected of
 it first, and then it is built. -/
-def settle (work : System.FilePath) : IO Unit := do
+def settle (work : System.FilePath) (ctx : Context := {}) : IO Unit := do
   let project := projectOf work
   unless ← SubjectProject.isSettled project do
     let (pairs, theorems) ← accepted project
     unless pairs.isEmpty do
       SubjectProject.expect project acceptedLabel pairs theorems allowed
-  SubjectProject.settle project
+  SubjectProject.settle project ctx.project
 
 /-- What Lean said of a module of a check, and whether it built the module: read when it is
 asked. -/
@@ -282,17 +306,18 @@ abbrev Pending := IO (Bool × String)
 def finishLean (pending : Pending) : IO (Bool × String) := pending
 
 /-- Lean's result on a module of the check's project. -/
-def leanOn (work : System.FilePath) (module : Lean.Name) : Pending := do
-  settle work
-  SubjectProject.result (projectOf work) module
+def leanOn (work : System.FilePath) (module : Lean.Name) (ctx : Context := {}) : Pending := do
+  settle work ctx
+  SubjectProject.result (projectOf work) module ctx.project
 
 /-- A module of one source, added to the check's project under the name `name`. With
 `text := false` the module holds no text of an author and imports no module that does: it is
 built with the statements, before any text is read, so that what Lean says of it is what is
 so. -/
-def startLakeLean (work : System.FilePath) (name source : String) (text := true) : IO Pending := do
+def startLakeLean (work : System.FilePath) (name source : String) (text := true)
+    (ctx : Context := {}) : IO Pending := do
   discard <| SubjectProject.add (projectOf work) name.toName source (if text then .module else .statements)
-  return leanOn work name.toName
+  return leanOn work name.toName ctx
 
 /-- The control of a data module's shape (`#data_module`) as a module of a check's project, for
 the data module `data` of a publication in the name space `space`: its imports, its declarations
@@ -314,7 +339,7 @@ def pairControl (data challenge : Lean.Name) (space : String) (published beside 
 /-- Compare the named values in the issued statements with the frontend run on the original
 source and selectors. The same values must be the fields of the package used for admission. -/
 def startSourceComparison (work : System.FilePath) (name : String) (module : Module)
-    (source : String) (goals : List String) : IO Pending := do
+    (source : String) (goals : List String) (ctx : Context := {}) : IO Pending := do
   let observation ← IO.ofExcept (WrittenSource.consumer source goals)
   startLakeLean work name
     (s!"import {module.statementsName}\nimport Zkc.Tests.Frontend.PrintedPackageSupport\n" ++
@@ -325,7 +350,7 @@ def startSourceComparison (work : System.FilePath) (name : String) (module : Mod
       "example : subjectPackage.installed = installed := rfl\n" ++
       s!"#eval Zkc.Tests.Frontend.PrintedPackageSupport.expectGoalClaims {literal source} " ++
       s!"{reprStr goals} ⟨[], [], [], [], []⟩ stored association\n" ++ observation ++ s!"end {module.space}\n")
-    (text := false)
+    (text := false) (ctx := ctx)
 
 /-- `expectUnprovedIn`, of a module that the check added. -/
 def expectUnproved (title name : String) (theorems : List String) (pending : Pending)
@@ -349,7 +374,7 @@ structure Stated where
 
 /-- The module of the statements of `module`, added. Two pairs with the same statements share
 the module; two different modules of statements cannot have one name. -/
-def addStated (work : System.FilePath) (module : Module) : IO Stated := do
+def addStated (work : System.FilePath) (module : Module) (ctx : Context := {}) : IO Stated := do
   let project := projectOf work
   let file := project / SubjectProject.fileOf module.statementsName
   if ← file.pathExists then
@@ -359,7 +384,7 @@ def addStated (work : System.FilePath) (module : Module) : IO Stated := do
   else
     discard <| SubjectProject.add project module.statementsName module.statements .statements
   return { space := module.space, theorems := module.stated, module := module.statementsName,
-           lean := leanOn work module.statementsName }
+           lean := leanOn work module.statementsName ctx }
 
 /-- The statements are accepted: Lean ends without an error, and each theorem of the module
 rests on the allowed axioms at most. The module holds no text and is built before any text is
@@ -385,23 +410,6 @@ def atText (source : System.FilePath) (module : Module) (output : String) : Stri
         s!"text:{line + 1 - module.textLine}" ++ String.ofList (piece.toList.drop digits.length)
       else mark ++ piece)
 
-/-- Optional in-process shared subjects folder, used by the unified compiled check driver so
-parallel checks batch accepted pairs into one `lake comparator` run without requiring an external
-shell wrapper. -/
-private initialize sharedSubjectsRef : IO.Ref (Option System.FilePath) ← IO.mkRef none
-
-/-- Mutex guarding concurrent writes to the shared subjects folder across parallel checks. -/
-private initialize sharedSubjectsLock : Std.Mutex Unit ← Std.Mutex.new ()
-
-/-- Set or clear the in-process shared subjects folder for batched comparator judgment. -/
-def setSharedSubjects (dir : Option System.FilePath) : IO Unit :=
-  sharedSubjectsRef.set dir
-
-/-- Active shared subjects folder, checking the in-process setting before `ZKC_SUBJECTS`. -/
-def sharedSubjects? : IO (Option System.FilePath) := do
-  if let some dir ← sharedSubjectsRef.get then return some dir
-  return (← IO.getEnv "ZKC_SUBJECTS").map System.FilePath.mk
-
 /-- The modules that a proof module imports beside its statements, added to a project. A name
 holds one text in a project. -/
 def addSupport (project : System.FilePath) (module : Module) : IO Unit := do
@@ -422,11 +430,11 @@ def addSupport (project : System.FilePath) (module : Module) : IO Unit := do
 positions of the text. `text` is the proof module as it is built (a control appends its
 requests for axioms). -/
 def addProof (work : System.FilePath) (name : String) (module : Module)
-    (text : String := module.proof) : IO Pending := do
+    (text : String := module.proof) (ctx : Context := {}) : IO Pending := do
   addSupport (projectOf work) module
   let file ← SubjectProject.add (projectOf work) name.toName text
   return do
-    let (ok, output) ← leanOn work name.toName
+    let (ok, output) ← leanOn work name.toName ctx
     return (ok, atText file module output)
 
 /-- The challenge of a proof module named `name`, added: `<name>.Challenge`. -/
@@ -436,9 +444,10 @@ def addChallenge (work : System.FilePath) (name : String) (module : Module) : IO
   return challenge
 
 /-- A proof module that the check accepts, noted for the judgment with its challenge: in the
-check's project, or, with a shared folder configured (`setSharedSubjects` or `ZKC_SUBJECTS`), in
+check's project, or, with a shared folder configured (`ctx.shared?` or `ZKC_SUBJECTS`), in
 that folder, for the recipe's one judgment of all its checks. -/
-def noteAccepted (work : System.FilePath) (name : String) (module : Module) : IO Unit := do
+def noteAccepted (work : System.FilePath) (name : String) (module : Module)
+    (ctx : Context := {}) : IO Unit := do
   if module.judged.isEmpty then
     throw (IO.userError s!"{name}: the module names no published theorem to judge")
   let challenge : Lean.Name := .str name.toName "Challenge"
@@ -446,55 +455,56 @@ def noteAccepted (work : System.FilePath) (name : String) (module : Module) : IO
   let note (folder : System.FilePath) : IO Unit := do
     let handle ← IO.FS.Handle.mk (folder / "accepted.txt") .append
     handle.putStr line
-  match ← sharedSubjects? with
+  match ← resolveShared? ctx with
   | none =>
     discard <| addChallenge work name module
     note (projectOf work)
   | some shared =>
-    sharedSubjectsLock.atomically do
+    shared.lock.atomically do
       for (modName, text, kind) in [(module.statementsName, module.statements, SubjectProject.Kind.statements),
           (challenge, module.challenge, .challenge), (name.toName, module.proof, .module)] ++
           module.support.map (fun (support, text) => (support, text, .statements)) ++
           module.untrustedSupport.map (fun (support, text) => (support, text, .module)) do
-        let file := shared / SubjectProject.fileOf modName
+        let file := shared.dir / SubjectProject.fileOf modName
         if ← file.pathExists then
           unless (← IO.FS.readFile file) == text do
             throw (IO.userError s!"two checks of the recipe have a module {modName} that is not the same")
-        else discard <| SubjectProject.add shared modName text kind
-      note shared
+        else discard <| SubjectProject.add shared.dir modName text kind
+      note shared.dir
 
 /-- Register an already-constructed pair (with explicit challenge and solution module names and
 its required modules) for unified comparator judgment. -/
 def notePair (work : System.FilePath) (challenge solution : Lean.Name)
     (theorems : List Lean.Name)
-    (modules : List (Lean.Name × String × SubjectProject.Kind)) : IO Unit := do
+    (modules : List (Lean.Name × String × SubjectProject.Kind))
+    (ctx : Context := {}) : IO Unit := do
   if theorems.isEmpty then
     throw (IO.userError s!"{solution}: the module names no published theorem to judge")
   let line := s!"{challenge}\t{solution}\t{" ".intercalate (theorems.map toString)}\n"
   let note (folder : System.FilePath) : IO Unit := do
     let handle ← IO.FS.Handle.mk (folder / "accepted.txt") .append
     handle.putStr line
-  match ← sharedSubjects? with
+  match ← resolveShared? ctx with
   | none =>
     note (projectOf work)
   | some shared =>
-    sharedSubjectsLock.atomically do
+    shared.lock.atomically do
       for (modName, text, kind) in modules do
-        let file := shared / SubjectProject.fileOf modName
+        let file := shared.dir / SubjectProject.fileOf modName
         if ← file.pathExists then
           unless (← IO.FS.readFile file) == text do
             throw (IO.userError s!"two checks of the recipe have a module {modName} that is not the same")
-        else discard <| SubjectProject.add shared modName text kind
-      note shared
+        else discard <| SubjectProject.add shared.dir modName text kind
+      note shared.dir
 
 /-- The judgment of the proof modules that the check accepts, all in one run of
-`lake comparator`. Under a recipe that judges for its checks (`setSharedSubjects` or
+`lake comparator`. Under a recipe that judges for its checks (`ctx.shared?` or
 `ZKC_SUBJECTS`) the check does not judge locally. -/
-def judged (work : System.FilePath) : IO (SubjectProject.Verdict × String) := do
-  if (← sharedSubjects?).isSome then
+def judged (work : System.FilePath) (ctx : Context := {}) : IO (SubjectProject.Verdict × String) := do
+  if (← sharedSubjects? ctx).isSome then
     return (.accepted, "the pairs are judged by the recipe")
-  settle work
-  SubjectProject.judge (projectOf work) acceptedLabel
+  settle work ctx
+  SubjectProject.judge (projectOf work) acceptedLabel (cfg := ctx.project)
 
 /-- What Lean and the judgment gave on a proof module: Lean's result on it, and, where Lean
 accepted it and it was judged alone, the verdict and what the comparator printed. -/
@@ -505,9 +515,10 @@ structure Outside where
 /-- A proof module with its statements, added to be judged alone: Lean on both, and then, where
 Lean accepts them, `lake comparator` on this one pair. For a control that the judgment must
 refuse; a module that a check accepts is judged with the others (`startModule`). -/
-def readOutside (work : System.FilePath) (name : String) (module : Module) : IO (IO Outside) := do
-  let stated ← addStated work module
-  let proved ← addProof work name module
+def readOutside (work : System.FilePath) (name : String) (module : Module)
+    (ctx : Context := {}) : IO (IO Outside) := do
+  let stated ← addStated work module ctx
+  let proved ← addProof work name module (ctx := ctx)
   let challenge ← addChallenge work name module
   let label := s!"{name}Alone"
   SubjectProject.expect (projectOf work) label [(challenge, name.toName)] module.judged allowed
@@ -517,7 +528,7 @@ def readOutside (work : System.FilePath) (name : String) (module : Module) : IO 
       throw (IO.userError s!"{name}: Lean refused the module of the statements\n{statements.2}")
     let lean ← proved
     unless lean.1 do return { lean }
-    return { lean, verified := some (← SubjectProject.judge (projectOf work) label) }
+    return { lean, verified := some (← SubjectProject.judge (projectOf work) label (cfg := ctx.project)) }
 
 /-- Lean accepts a proof module with nothing left to `sorry`. -/
 def acceptedByLean (name : String) (lean : Bool × String) : IO Unit :=
@@ -525,8 +536,8 @@ def acceptedByLean (name : String) (lean : Bool × String) : IO Unit :=
 
 /-- The judgment of the check's accepted modules accepts them. What the comparator says of a
 refusal is given whole. -/
-def acceptedByJudgment (work : System.FilePath) (name : String) : IO Unit := do
-  match ← judged work with
+def acceptedByJudgment (work : System.FilePath) (name : String) (ctx : Context := {}) : IO Unit := do
+  match ← judged work ctx with
   | (.accepted, _) => pure ()
   | (.refused, said) =>
     -- one judgment is of every pair of the check: what it says names the module that it refuses
@@ -538,20 +549,21 @@ def acceptedByJudgment (work : System.FilePath) (name : String) : IO Unit := do
 /-- The two modules of `module`, added to be accepted: the statements by Lean, with their
 theorems on the allowed axioms, and the proof module by Lean and by the judgment. The result is
 Lean's output on the proof module. -/
-def startModule (work : System.FilePath) (name : String) (module : Module) : IO Pending := do
+def startModule (work : System.FilePath) (name : String) (module : Module)
+    (ctx : Context := {}) : IO Pending := do
   unless module.refusals.isEmpty do
     throw (IO.userError s!"{name}: the publication left goals out: {module.refusals}")
-  let stated ← addStated work module
+  let stated ← addStated work module ctx
   -- the data module of a publication has the shape that the issuer's data modules have, and its
   -- challenge states the theorems of the subject's rows, which are the names that are judged
   let shape ← if let some (_, published) := module.issued then
       let challenge ← addChallenge work name module
       let beside := module.consumers.map fun c => Lean.Name.str module.space.toName c.name
       some <$> startLakeLean work (name ++ "Shape")
-        (pairControl module.statementsName challenge module.space published beside) (text := false)
+        (pairControl module.statementsName challenge module.space published beside) (text := false) (ctx := ctx)
     else pure none
-  let proved ← addProof work name module
-  noteAccepted work name module
+  let proved ← addProof work name module (ctx := ctx)
+  noteAccepted work name module ctx
   return do
     stated.accepted name
     if let some shape := shape then
@@ -559,16 +571,17 @@ def startModule (work : System.FilePath) (name : String) (module : Module) : IO 
       unless ok do throw (IO.userError s!"{name}: the data module or the challenge is refused by its control\n{output}")
     let lean ← proved
     acceptedByLean name lean
-    acceptedByJudgment work name
+    acceptedByJudgment work name ctx
     return lean
 
 /-- The two modules of a module that Lean must refuse in its proof module, added: the
 statements, which are accepted, and the proof module with the requests for the axioms of its
 theorems. The result is Lean's on the proof module. For a control that is not of a subject
 (`Control` is). -/
-def startRefused (work : System.FilePath) (name : String) (module : Module) : IO Pending := do
-  let stated ← addStated work module
-  let proved ← addProof work name module (module.proof ++ module.requests)
+def startRefused (work : System.FilePath) (name : String) (module : Module)
+    (ctx : Context := {}) : IO Pending := do
+  let stated ← addStated work module ctx
+  let proved ← addProof work name module (module.proof ++ module.requests) ctx
   return do
     stated.accepted name
     proved
@@ -590,8 +603,8 @@ def Outside.refused (outside : Outside) (title name : String) (places : List Str
 /-- A control of the judgment, added: Lean accepts the two modules, and `lake comparator`
 refuses the proof module, saying each of `places`. The result judges it when asked. -/
 def refusedOutside (work : System.FilePath) (title name : String) (module : Module)
-    (places : List String) : IO (IO Unit) := do
-  let outside ← readOutside work name module
+    (places : List String) (ctx : Context := {}) : IO (IO Unit) := do
+  let outside ← readOutside work name module ctx
   return do (← outside).refused title name places
 
 end ZkcFormalTests.WrittenSubject

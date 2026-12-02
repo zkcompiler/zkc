@@ -318,11 +318,11 @@ def scope : String :=
   "variable (input_claim : Nat)\nlocal notation \"model\" => Unit\nlocal notation \"draws\" => False\n" ++
   "attribute [local instance 2000] Classical.propDecidable\nset_option pp.universes true in\n"
 
-def run (work : System.FilePath) : IO Unit := do
+def run (work : System.FilePath) (ctx : Context := {}) : IO Unit := do
   let project := projectOf work
   let add (name text : String) (kind : SubjectProject.Kind) : IO Unit :=
     discard <| SubjectProject.add project name.toName text kind
-  let result (name : String) := leanOn work name.toName
+  let result (name : String) := leanOn work name.toName ctx
   let path := "guard_bound.loose"
   let command (name : String) (imports : List String) (subject : String) (before := "") :=
     String.join (imports.map (s!"import {·}\n")) ++ s!"\n{before}{name} {subject}\n"
@@ -348,7 +348,7 @@ def run (work : System.FilePath) : IO Unit := do
         (issued.challengeName, issued.challenge, .challenge),
         (issued.viewsName, issued.views, .statements),
         (issued.feesName, issued.fees, .statements),
-        (s!"{space}.Proof".toName, proofText, .module)]
+        (s!"{space}.Proof".toName, proofText, .module)] ctx
   let source ← IO.FS.readFile "fixtures/written-bound-guard.zkc"
   sourced "AtBound" source guardedJudgment
   sourced "Below" (← replaceOnce source "stage = written) <= 1 / 4" "stage = written) <= 1 / 2") guardedJudgment
@@ -474,7 +474,7 @@ def run (work : System.FilePath) : IO Unit := do
   for space in ["AtBound", "Below", "Paying", "Ruled"] do
     let (ok, output) ← result s!"{space}.Proof"
     unless ok do throw (IO.userError s!"{space}: Lean refused the author's text\n{output}")
-  acceptedByJudgment work "WrittenFees"
+  acceptedByJudgment work "WrittenFees" ctx
   for space in ["AtBound", "Below", "Paying", "Ruled"] do
     IO.println s!"{space}: judgment accepted"
   let (ok, output) ← result "Misplaced.Proof"
@@ -506,9 +506,11 @@ def run (work : System.FilePath) : IO Unit := do
 
 end WrittenFees
 
+def runWith (ctx : Context := {}) : IO Unit :=
+  SubjectProject.withWork ctx.work? fun work => WrittenFees.run work ctx
+
 def main : IO Unit := do
-  match ← IO.getEnv "ZKC_WORK" with
-  | some work => WrittenFees.run work
-  | none => IO.FS.withTempDir WrittenFees.run
+  let work? := (← IO.getEnv "ZKC_WORK").map System.FilePath.mk
+  runWith { work? }
 
 end ZkcFormalTools.Checks.WrittenFees

@@ -88,7 +88,7 @@ judged by `lake comparator`, with the consumer's statement in the challenge.
 open Zkc.Core Zkc.Frontend Zkc.Frontend.Written
 open Zkc.Subject (CapTable)
 open Zkc.Tests.Frontend Zkc.Tests.Frontend.PrintedPackageSupport
-open ZkcFormalTests.WrittenSubject (Module Consumer startModule startRefused refusedOutside startLakeLean
+open ZkcFormalTests.WrittenSubject (Module Consumer Context startModule startRefused refusedOutside startLakeLean
   addStated startSourceComparison finishLean expectUnproved expectPlaces projectOf leanOn)
 
 namespace GoalStatementCheck
@@ -462,7 +462,7 @@ def shadowing (proof : String) : Except String String := do
     s!"theorem installedBound :\n  {anew} := by\n" ++
     "  intros\n  trivial\n"
 
-def run (work : System.FilePath) : IO Unit := do
+def run (work : System.FilePath) (ctx : Context := {}) : IO Unit := do
   -- The operands: a `spec` port that nothing uses changes neither the input nor the claim, and
   -- another port of the same type changes both.
   let base ← IO.ofExcept (claimOf (flags both "proves @V IsSet(flag)"))
@@ -729,7 +729,7 @@ def run (work : System.FilePath) : IO Unit := do
       "example (claimed : ClaimedGoal) : ClaimedGoal := { claimed with statement := #[1] }\n" ++
       "example (claims : GoalClaims) : GoalClaims := { claims with verifier := 0 }\n" ++
       "example (claimed : ClaimedGoal) : ClaimedGoal := { claimed with number := .total ⟨[]⟩ }\n" ++
-      "example (claimed : ClaimedGoal) : Array Nat := claimed.statement\n")
+      "example (claimed : ClaimedGoal) : Array Nat := claimed.statement\n") (ctx := ctx)
 
   -- Lean on the publication of a goal without a table: its row holds none and says that the source
   -- writes the bound; the data module, the challenge and the views are built; the fees module
@@ -751,7 +751,7 @@ def run (work : System.FilePath) : IO Unit := do
       (`TablelessFacts, "import Tableless.Fees\nimport Tableless.Views\n" ++
         "#check @Tableless.t.sound.sound_of_installed\n#check @Tableless.t.sound.fees.budget\n", .statements)] do
     discard <| ZkcFormalTests.SubjectProject.add (projectOf work) name text kind
-    tablelessModules := tablelessModules ++ [(name, leanOn work name)]
+    tablelessModules := tablelessModules ++ [(name, leanOn work name ctx)]
 
   -- What a goal publishes does not depend on whether it has a table. Two sources that differ only
   -- in where a legal charge stands (on the root's draw, which a table holds; on the root's
@@ -771,38 +771,38 @@ def run (work : System.FilePath) : IO Unit := do
       String.join (["sound", "met"].map fun which =>
         s!"example : (published% WithTable.written'subject t.sound {which}) =\n" ++
         s!"    (published% WithoutTable.written'subject t.sound {which}) := rfl\n")) .statements
-  let sameStatements := leanOn work `SameStatements
+  let sameStatements := leanOn work `SameStatements ctx
 
   -- Lean: the published theorem at the inputs of the source, by a consumer written apart.
   let fronted := decided ("spec note: bool, " ++ both) "flag" "proves @V IsSet(flag)"
   let aboutOther := decided ("spec note: bool, " ++ both) "other" "proves @V IsSet(other)"
   let module ← proofModule "Operands" fronted "flag"
   let theorems := module.proved
-  let proof ← startModule work "Operands" module
+  let proof ← startModule work "Operands" module ctx
   -- Both comparisons read the original source. The second data module has the same namespace
   -- and goal, but its verifier guards the other input.
   let compare (name : String) (issued : Module) :=
-    startSourceComparison work name issued fronted ["t::sound"]
+    startSourceComparison work name issued fronted ["t::sound"] ctx
   let matched ← compare "OperandsSource" module
   let changed ← publicationOf (← replaceOnce fronted "guard @V flag" "guard @V other") module.space
     (data := some `ChangedVerifier.Stated)
   let verifier := Module.ofPublication changed
-  discard <| addStated work verifier
+  discard <| addStated work verifier ctx
   let mismatched ← compare "ChangedVerifierSource" verifier
   let shifted := fronted.replace "protocol Flags" ("protocol Prior roles(P,V)(x: bool @(P,V)):\n" ++
     "    guard @V x\nprotocol Flags")
-  let shiftedProof ← startModule work "RenumberedOperands" (← proofModule "RenumberedOperands" shifted "flag")
+  let shiftedProof ← startModule work "RenumberedOperands" (← proofModule "RenumberedOperands" shifted "flag") ctx
   let control ← startRefused work "OperandsControl"
-    (← proofModule "OperandsControl" aboutOther "other")
+    (← proofModule "OperandsControl" aboutOther "other") ctx
   let assumed ← proofModule "AssumedControl" fronted "flag" assuming
   -- The installed bound taken as a hypothesis of the module's scope: every theorem after the
   -- variable takes it, so Lean proves each and accepts the module; none is of its proposition,
   -- and the judgment refuses the module. The comparator stops at the first published theorem
   -- whose statement is another.
   let assumedProof ← refusedOutside work "an installed bound taken as a hypothesis" "AssumedControl" assumed
-    ["Challenge and solution theorem statement do not match: 'AssumedControl.t.sound.sound'"]
+    ["Challenge and solution theorem statement do not match: 'AssumedControl.t.sound.sound'"] ctx
   let shadowedProof ← startRefused work "ShadowControl"
-    (← proofModule "ShadowControl" fronted "flag" shadowing)
+    (← proofModule "ShadowControl" fronted "flag" shadowing) ctx
   let (ok, output) ← finishLean closed
   expect s!"the records of a goal were altered outside the reader\n{output}"
     (!ok && output.contains "constructor for `ClaimedGoal` is marked as private" &&
@@ -856,7 +856,9 @@ def run (work : System.FilePath) : IO Unit := do
 
 end GoalStatementCheck
 
-def main : IO Unit :=
-  IO.FS.withTempDir fun work => GoalStatementCheck.run work
+def runWith (ctx : Context := {}) : IO Unit :=
+  IO.FS.withTempDir fun work => GoalStatementCheck.run work ctx
+
+def main : IO Unit := runWith {}
 
 end ZkcFormalTools.Checks.GoalStatement
