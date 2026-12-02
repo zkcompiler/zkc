@@ -1,4 +1,5 @@
 import Zkc.Core.Functions
+import Zkc.Core.Program.Positional
 
 /-!
 The shapes of protocols that differ, as typed terms.
@@ -328,10 +329,7 @@ example : proverAndVerifier roundHeader (derivedScheme ⟨20⟩ [.online, .onlin
 example : proverAndVerifier roundHeader (derivedScheme ⟨20⟩ [.online, .online] (some 1)) =
     Option.none := by decide +kernel
 
-/-- The rounds apply the round: its draw is heard, at the site through the application. -/
-example : roundsHeader.shape.heardCoins = [⟨[⟨2⟩], ⟨1⟩⟩] := by decide +kernel
-
-/-! ## A deployed scheme, and the run of a role -/
+/-! ## What holds of every result holds on every path -/
 
 /-- Nothing is known, and no loop has a bound. -/
 def emptyAnnotation : Annotation := ⟨[]⟩
@@ -394,40 +392,7 @@ end
 
 end
 
-/-- The relay as an admitted program, built by hand since admission refuses a protocol: no
-function, and no loop bounded, which every run respects. -/
-abbrev relayAdmitted : Admitted plain where
-  program := ⟨_, relayProgram, by decide⟩
-  annotation := emptyAnnotation
-  association := ⟨⟨[], [], [], [], []⟩, []⟩
-  assured M := by
-    refine ⟨fun _ f => (nomatch f), fun _ f => (nomatch f), ?_⟩
-    dsimp only [Respects, Defs.Respects, Defs.FunctionsRespect, Defs.ProtocolsRespect,
-      relayProgram]
-    refine ⟨trivial, fun r path ins _ => ?_, trivial⟩
-    apply Term.everyLoop_of_all
-    intro blocks key count bound found
-    simp [Annotation.boundAt, emptyAnnotation] at found
-
-/-- The relay, deployed with no handlers; the third role is offline. -/
-def relayDeployed : Deployed plain where
-  admitted := relayAdmitted
-  declaration := derivedScheme ⟨10⟩ [.online, .online, .offline] Option.none
-  found := by decide +kernel
-  stack := fun _ => []
-
-/-- The entry of the deployment is the relay, found by the key that the declaration names. -/
-example : relayDeployed.entry = relayHeader := rfl
-
-/-- The first role gives to the second, which is online: the first proves. -/
-example : relayDeployed.roles = some (0, 1) := by decide +kernel
-
-unseal fnMeaning roleMeaning protocolMeaning in
-/-- The second role's run under no handlers starts by getting the value from the first, at
-the occurrence of the first event. -/
-example : (match relayDeployed.run plainModel 1 (hideAll plainModel 1 (.cons (5 : Nat) .nil)) .nil with
-    | .call (.get _ giver at_ _) _ => some (giver, at_)
-    | _ => Option.none) = some (0, ⟨[], ⟨1⟩⟩) := rfl
+/-! ## Two runs that fork -/
 
 /-- Two runs of the attempt whose services answered differently fork at the answer. -/
 example : (shapeOf attempt).fields.Fork plainModel (.key ⟨2⟩) ((3 : Nat), ()) ((4 : Nat), ()) := by

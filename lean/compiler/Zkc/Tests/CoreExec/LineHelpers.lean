@@ -1,9 +1,9 @@
 import Zkc.Tests.CoreExec.Fixtures
 
 /-!
-Computable execution and comparison helpers for schemes as their lines versus deployed layer
-stacks: proving, verifying, eight-way proof mutation (`changedProofs`), sampled rows, asking-world
-sources, and stop inspection.
+Computable helpers for the rows of a scheme as its lines: the prover's proof and the verifier's
+verdict, eight changes of a proof (`changedProofs`), the rows with derived samples, the worlds
+that answer a service, and the verifier's stop.
 -/
 
 namespace Zkc.Core.Tests.CoreExec
@@ -59,65 +59,34 @@ def changedProofs (statement : Nat) (proof : List Nat) : List (Nat × List Nat) 
     ((statement + 1) % 23, proof), ((statement + 2) % 23, proof),
     ((statement + 3) % 23, proof)]
 
-/-- What a stack of layers gives, as the bytes of a proof. -/
-def givenBytes : {types : List V.Ty} → HList M.Val types → Option (List Nat)
-  | [.seq (.fin 256) none], .cons proof .nil => some proof
-  | _, _ => none
-
-/-- The bytes of a proof as what a stack of layers takes. -/
-def takenBytes (proof : List Nat) : (types : List V.Ty) → Option (HList M.Val types)
-  | [.seq (.fin 256) none] => some (.cons proof .nil)
-  | _ => none
-
-/-- The proof that the deployed prover gives. -/
-def layeredProve (source : Source M) (d : Deployed V) (witness statement : Nat) :
-    Option (List Nat) :=
-  if empty : Stack.Takes (d.stack 0) = [] then
-    (inputs d.entry.ins witness statement).bind fun ins =>
-      (prove execute d M 0 (hideAll M 0 ins) empty source limit).bind (givenBytes M)
-  else none
-
-/-- Whether the deployed verifier returns. -/
-def layeredVerify (source : Source M) (d : Deployed V) (statement : Nat) (proof : List Nat) :
-    Bool :=
-  match inputs d.entry.ins 0 statement, takenBytes M proof (Stack.Takes (d.stack 1)) with
-  | some ins, some taken =>
-      (verify execute d M 1 (hideAll M 1 ins) taken source limit).isSome
-  | _, _ => false
-
-/-- **One row.** The lines exist; the two proofs are the same bytes; both verifiers accept the
-proof; and on eight changes (`changedProofs`) the two verifiers give one verdict, refusing at
-least five of the eight. -/
+/-- **One row.** The lines exist; the verifier under its lines accepts the proof that the
+prover under its lines gives; and of eight changes of that proof and of its statement
+(`changedProofs`) the verifier refuses at least five. Over the fixtures' field of eleven
+elements a changed proof is accepted now and then, so the row does not ask that each is
+refused; a branch that must refuse has a row of its own. -/
 def rowHolds (enc : VocabEncoder V) (a : Admitted V) (declaration : Declaration)
-    (d : Deployed V) (proving checking : Source M) (witness statement : Nat) : Bool :=
+    (proving checking : Source M) (witness statement : Nat) : Bool :=
   match Declaration.resolve enc a declaration with
   | .ok (some L) =>
-      match linedProve M limit inputs proving L witness statement,
-          layeredProve M limit inputs proving d witness statement with
-      | some mine, some theirs =>
-          let verdicts := (changedProofs statement mine).map fun c =>
-            (linedVerify M limit inputs checking L c.1 c.2,
-              layeredVerify M limit inputs checking d c.1 c.2)
-          decide (mine = theirs) &&
-          linedVerify M limit inputs checking L statement mine &&
-          layeredVerify M limit inputs checking d statement mine &&
-          verdicts.all (fun v => v.1 == v.2) &&
-          decide (5 ≤ verdicts.countP fun v => !v.1)
-      | _, _ => false
+      match linedProve M limit inputs proving L witness statement with
+      | some proof =>
+          linedVerify M limit inputs checking L statement proof &&
+          decide (5 ≤ (changedProofs statement proof).countP fun c =>
+            !linedVerify M limit inputs checking L c.1 c.2)
+      | none => false
   | _ => false
 
 end
 
 /-- A row of the fixtures' first vocabulary, at a witness and its statement. -/
-abbrev toyRowAt (a : Admitted deployVocab) (declaration : Declaration) (d : Deployed deployVocab)
+abbrev toyRowAt (a : Admitted deployVocab) (declaration : Declaration)
     (witness statement : Nat) : Bool :=
-  rowHolds deployModel 512 schnorrInputs deployEncoder a declaration d (fixedNonceSource 5)
+  rowHolds deployModel 512 schnorrInputs deployEncoder a declaration (fixedNonceSource 5)
     (fixedNonceSource 0) witness statement
 
 /-- A row at the witness `7` and its statement `13`. -/
-abbrev toyRow (a : Admitted deployVocab) (declaration : Declaration) (d : Deployed deployVocab) :
-    Bool :=
-  toyRowAt a declaration d 7 13
+abbrev toyRow (a : Admitted deployVocab) (declaration : Declaration) : Bool :=
+  toyRowAt a declaration 7 13
 
 /-- A world that gives no coin. -/
 def noCoins : Source deployModel := fun _ _ => none
@@ -153,21 +122,31 @@ def askedOfWorld (record : List (Happened deployModel)) : List (Option Key × Oc
     | _ => none
 
 /-- **One row where the samples are derived**, in a world that gives no coin: the prover under
-its lines gives `mine` and the deployed prover `theirs`; each of the two verifiers accepts
-both; and both refuse every one of the eight changes of each (`changedProofs`). -/
-def sampledRow (env : SuiteEnv) (declaration : Declaration) (d : Deployed deployVocab)
-    (witness statement : Nat) (mine theirs : List Nat) : Bool :=
+its lines gives `proof`, the verifier under its lines accepts it, and refuses every one of its
+eight changes (`changedProofs`). -/
+def sampledRow (env : SuiteEnv) (declaration : Declaration) (witness statement : Nat)
+    (proof : List Nat) : Bool :=
   match env.linesOf declaration with
   | some L =>
-      linedProve deployModel 512 schnorrInputs noCoins L witness statement == some mine &&
-      layeredProve deployModel 512 schnorrInputs noCoins d witness statement == some theirs &&
-      [mine, theirs].all fun proof =>
-        linedVerify deployModel 512 schnorrInputs noCoins L statement proof &&
-        layeredVerify deployModel 512 schnorrInputs noCoins d statement proof &&
-        (changedProofs statement proof).all fun c =>
-          !linedVerify deployModel 512 schnorrInputs noCoins L c.1 c.2 &&
-          !layeredVerify deployModel 512 schnorrInputs noCoins d c.1 c.2
+      linedProve deployModel 512 schnorrInputs noCoins L witness statement == some proof &&
+      linedVerify deployModel 512 schnorrInputs noCoins L statement proof &&
+      (changedProofs statement proof).all fun c =>
+        !linedVerify deployModel 512 schnorrInputs noCoins L c.1 c.2
   | none => false
+
+/-- **A proof of one scheme is refused by another**: the proof that the prover under the lines
+of `mine` gives is accepted by the verifier of `mine` and refused by the verifier under the
+lines of `other`, at the same statement. -/
+def refusedUnder (env : SuiteEnv) (mine other : Declaration) (proving checking : Source deployModel)
+    (witness statement : Nat) : Bool :=
+  match env.linesOf mine, env.linesOf other with
+  | some L, some L' =>
+      match linedProve deployModel 512 schnorrInputs proving L witness statement with
+      | some proof =>
+          linedVerify deployModel 512 schnorrInputs checking L statement proof &&
+          !linedVerify deployModel 512 schnorrInputs checking L' statement proof
+      | none => false
+  | _, _ => false
 
 /-- The stop of the verifier under its lines, where it stops. -/
 def linedStop (L : Lines deployVocab) (statement : Nat) (proof : List Nat) : Option Stop :=

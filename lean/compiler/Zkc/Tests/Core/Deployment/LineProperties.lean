@@ -13,11 +13,15 @@ namespace Zkc.Core.Tests.Deployment
 
 open Zkc.Core
 
-/-- Identical `deployedIdentity` implies identical `declaration` via `deployEncoder_injective`. -/
-theorem deployed_identity_determines_declaration (d₁ d₂ : Deployed deployVocab)
-    (h : deployedIdentity deployEncoder d₁ = deployedIdentity deployEncoder d₂) :
-    d₁.declaration = d₂.declaration :=
-  (deployedIdentity_injective deployEncoder deployEncoder_injective d₁ d₂ h).1
+/-- Two schemes with one identity have one declaration (`schemeIdentity_injective`, by the
+encoder's injectivity). -/
+theorem identity_determines_declaration (a₁ a₂ : Admitted deployVocab)
+    (declaration₁ declaration₂ : Declaration)
+    (same : schemeIdentity deployEncoder a₁ declaration₁ =
+      schemeIdentity deployEncoder a₂ declaration₂) :
+    declaration₁ = declaration₂ :=
+  (schemeIdentity_injective deployEncoder deployEncoder_injective a₁ a₂ declaration₁
+    declaration₂ same).1
 
 /-- By `encodePlace_injective`: two iterations of a loop and two attempts of a retry have
 distinct place encodings. -/

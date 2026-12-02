@@ -1,9 +1,7 @@
 import Zkc.Core.Format.Canonical
-import Zkc.Core.Scheme.Deploy.Compile
+import Zkc.Core.Program.Positional
 import Zkc.Core.Scheme.Lines
-import Zkc.Core.Scheme.Theorems
 import Zkc.Core.Run.Execute
-import Zkc.Core.Run.Specialize.Sound
 import Zkc.Core.Admission.Admit
 import Zkc.Core.Admission.Theorems
 import Zkc.Tests.Core.Consumers
@@ -21,7 +19,7 @@ Includes:
 - Suite, layout, recovery, and deterministic sampling functions (`suiteAndLayoutDefs`).
 - Core witness protocols (`schnorrProto`, `retrySchnorrProto`) and the depth-8 diamond-DAG
   subprotocol chain (`dagTestProgram`).
-- Concrete partial random-oracle helper (`schnorrIdealRO`) and basic input/unit helpers.
+- Basic input and unit helpers.
 -/
 
 namespace Zkc.Core.Tests.Deployment
@@ -566,29 +564,6 @@ def schnorrInputs (insTys : List (LTy deployVocab)) (witness statement : Nat) :
   match insTys with
   | [⟨.nominal .scalar, [0]⟩, ⟨.nominal .point, [0, 1]⟩] =>
       some (.cons (witness : Nat) (.cons (statement : Nat) .nil))
-  | _ => none
-
-/-- Fold a pure `(metaLog, dataLog)` ideal transcript path through the concrete toy sponge
-(`fnStart`, `fnAbsorb`, `fnDeriveScalar`). -/
-def foldIdealPathEntries (st : Nat) : List (List Nat) → List (List Nat) → Option Nat
-  | [], [] => some st
-  | (1 :: lbl) :: ms, enc :: ds => foldIdealPathEntries (mixBytes (mixBytes st lbl) enc) ms ds
-  | (2 :: lbl) :: ms, enc :: ds => foldIdealPathEntries (mixBytes (mixBytes st lbl) enc) ms ds
-  | (3 :: lbl) :: ms, _ :: ds => foldIdealPathEntries (mixBytes st (0xFF :: lbl)) ms ds
-  | _, _ => none
-
-def evalIdealPathConcrete : List (List Nat) → List (List Nat) → Option Nat
-  | (0 :: sess) :: ms, ds => foldIdealPathEntries (mixBytes 1 sess) ms ds
-  | _, _ => none
-
-/-- Concrete partial random oracle `IdealRO deployModel dByte` answering scalar draws via
-`evalIdealPathConcrete` and returning `none` on non-scalar types. -/
-def schnorrIdealRO : IdealRO deployModel dByte := fun st lbl τ =>
-  match τ with
-  | .nominal .scalar =>
-      match evalIdealPathConcrete st.1 st.2.1 with
-      | some s => some ((mixBytes s (0xFF :: lbl)) % 11)
-      | none => some (0 : Nat)
   | _ => none
 
 /-- The units of a proof as numbers, where the layout's unit is a byte. -/
