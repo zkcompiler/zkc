@@ -83,6 +83,7 @@ change affects. Use `just test` for routine compiler iteration (it runs `ZkcCore
 
 | Variable | Consumer | Default / Effect |
 |---|---|---|
+| `ZKC_JOBS` | All `TestRunner`-based drivers | Global worker-count fallback when `--jobs` and driver-specific `ZKC_*_JOBS` are unset |
 | `ZKC_AUDIT_JOBS` | `zkc-audit` | Parallel Phase 2 kernel-replay workers (default `min 16 cores`) |
 | `ZKC_FRONTEND_JOBS` | `zkc-frontend-tests` | Parallel frontend test suite workers (default `min 8 cores`) |
 | `ZKC_PACKAGE_JOBS` | `zkc-printed-packages` | Parallel printed-package workers |

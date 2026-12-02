@@ -1,4 +1,5 @@
-import Zkc.Tests.Frontend.TypingReference
+import Zkc.Tests.Frontend.Fixtures
+import Zkc.Frontend.Driver.Session
 import Zkc.Frontend.Written.Goals
 
 namespace Zkc.Tests.Frontend
@@ -17,8 +18,11 @@ private def goalSource (name guard : String) : String :=
 
 /-- Select only the sibling helper. The generic protocol is never directly instantiated.
 Check both roots and issue both named goals, including the independent one. -/
-def openProtocolHeadsSuite (repository : Repository) : TestM Unit := do
-  let load ← cachedLoader #[repository.libraries]
+def openProtocolHeadsSuite (repository : Repository) (fixtures? : Option SharedFixtures := none) :
+    TestM Unit := do
+  let load ← match fixtures? with
+    | some f => pure f.libraryLoader
+    | none => cachedLoader #[repository.libraries]
   let check (promised supplied : String) (outcome : HeadOutcome) (preamble := "")
       (interfaceParams := "") (interfaceArgs := "") (extra := "")
       (imports : Array (String × String) := #[]) : TestM Unit := do

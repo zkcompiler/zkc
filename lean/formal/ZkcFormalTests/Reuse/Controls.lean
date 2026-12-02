@@ -48,16 +48,10 @@ private def gkrCase (label : String) (c : CheckedRoot) (args : List Name) (loopK
   compare label (fun _ => ((Automatic.gkr c ⟨17⟩ ⟨11⟩ args loopKey).bind (atSource (c := c) · claim)).isSome)
     (fun _ => ((Manual.gkr c args loopKey).bind (atSource (c := c) · claim)).isSome) expected expected samples
 
-private def editModule (root : System.FilePath) (path suffix old newText : String) (parts : Array String) : IO (Option SourceInput) := do
-  if parts.back? == some suffix then return some (← replaceOnce (root / path) old newText)
-  SourcePairReadback.loadModule root .original parts
-
 def run (root : System.FilePath) (samples : Nat) (cache? : Option AdmitCache := none) : IO Unit := do
-  let entry ← source .original (root / "examples/sumcheck_example.zkc")
   for (variant,label,affine,expected) in [(Variant.original,"original",false,true),(.rename,"rename",false,true),
       (.affine,"affine-old-law",false,false),(.affine,"affine-new-law",true,true),(.reversed,"reversed",true,false)] do
-    let c ← admitRootCached cache? s!"sumcheck:{variantKey variant}" do
-      pure (entry, SourcePairReadback.loadModule root variant)
+    let c ← admitFixture root (.sumcheck 10 variant .none) cache?
     sumCase label c affine expected samples
     if variant == .original then
       sumCase "stale-claim" (← modifyCore c (staleSecondClaim ⟨7⟩)) false false samples
@@ -65,32 +59,22 @@ def run (root : System.FilePath) (samples : Nat) (cache? : Option AdmitCache := 
       let relabelled ← modifyCore c (shifted ⟨7⟩ 200)
       sumCase "new-site-keys" relabelled false true samples false
       sumCase "updated-manual-keys" relabelled false true samples true 200
-  for (label,cacheKey,path,suffix,old,newText) in [
-      ("terminal-coordinate","sumcheck:termEdit:repeatFirst","libraries/zkc/multilinear.zkc","multilinear","fix_first(rest, point[i])","fix_first(rest, point[0])"),
-      ("terminal-guard","sumcheck:termEdit:constGuard","examples/sumcheck.zkc","sumcheck","guard @V reduced.value == evaluate(values, reduced.point)",
-        "guard @V 0 == evaluate(values, reduced.point)")] do
-    let c ← admitRootCached cache? cacheKey do
-      pure (entry, editModule root path suffix old newText)
+  for (label,edit) in [
+      ("terminal-coordinate", SumcheckEdit.repeatFirstCoordinate),
+      ("terminal-guard", SumcheckEdit.constantGuard)] do
+    let c ← admitFixture root (.sumcheck 10 .original edit) cache?
     sumCase label c false false samples
-  let gkr ← source .original (root / "examples/gkr_example.zkc")
-  let c ← admitRootCached cache? "gkr:original" do
-    pure (gkr, SourcePairReadback.loadModule root .original)
+  let c ← admitFixture root (.gkr .original .none) cache?
   gkrCase "layer" c [15,16,9] ⟨28⟩ true samples
   gkrCase "layer-wrong-operand" c [15,16,8] ⟨28⟩ false samples
   gkrCase "layer-wrong-loop" c [15,16,9] ⟨27⟩ false samples
-  let changed ← admitRootCached cache? "gkr:gateBinding" do
-    pure (gkr, editModule root "examples/support/circuits/layered.zkc" "layered"
-      "circuit.gate_evaluate" "circuit.other_evaluate")
+  let changed ← admitFixture root (.gkr .original .gateBinding) cache?
   gkrCase "layer-wrong-primitive" changed [15,16,9] ⟨28⟩ false samples
-  let fixed ← admitRootCached cache? "gkr:original:fixedLayer" do
-    pure (gkr, editModule root "examples/gkr.zkc" "gkr"
-      "spec p = summand(c, inputs, i, z)" "spec p = summand(c, inputs, 0, z)")
+  let fixed ← admitFixture root (.gkr .original .fixedLayer) cache?
   compare "constant-layer-executable" (fun _ => (Automatic.gkr fixed ⟨17⟩ ⟨11⟩ [15,16,9] ⟨28⟩).isSome)
     (fun _ => (Manual.gkr fixed [15,16,9] ⟨28⟩).isSome) true true samples
   gkrCase "constant-layer-source-claim" fixed [15,16,9] ⟨28⟩ false samples
-  let rebound ← admitRootCached cache? "gkr:rebound" do
-    pure (gkr, editModule root "examples/support/circuits/layered.zkc" "layered"
-      "external(\"Zkc.Circuit.summand\")" "external(\"Example.otherSummand\")")
+  let rebound ← admitFixture root (.gkr .original .reboundSummand) cache?
   compare "rebound-layer-executable" (fun _ => (Automatic.gkr rebound ⟨17⟩ ⟨11⟩ [15,16,9] ⟨28⟩).isSome)
     (fun _ => (Manual.gkr rebound [15,16,9] ⟨28⟩).isSome) true true samples
   gkrCase "rebound-layer-source-claim" rebound [15,16,9] ⟨28⟩ false samples

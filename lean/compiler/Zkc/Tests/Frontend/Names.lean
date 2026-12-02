@@ -36,12 +36,6 @@ def readLineSpec (spec : String) : Option (Nat × Nat) :=
   | [line, occurrence] => do return (← line.toNat?, ← occurrence.toNat?)
   | _ => none
 
-/-- The text after the first occurrence of `separator`, and the text before it. -/
-def splitFirst (text separator : String) : Option (String × String) :=
-  match text.splitOn separator with
-  | first :: rest@(_ :: _) => some (first, separator.intercalate rest)
-  | _ => none
-
 /-- Checks the assertions `// at …` and `// none …` of one module of a test. -/
 def checkAssertions (label : String) (check : NameCheck) (name source : String) : TestM Unit := do
   let asserts := (source.splitOn "\n").any fun line =>

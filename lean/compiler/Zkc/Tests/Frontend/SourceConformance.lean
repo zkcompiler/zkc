@@ -1,6 +1,7 @@
-import Zkc.Tests.Frontend.NamesReference
-import Zkc.Tests.Frontend.Reference
+import Zkc.Tests.Frontend.Fixtures
 import Zkc.Frontend.Driver.SourcePhases
+import Zkc.Frontend.Emit.Root
+import Zkc.Vocabulary.Security
 
 namespace Zkc.Tests.Frontend.SourceConformance
 
@@ -8,81 +9,68 @@ open Zkc.Frontend Zkc.Tests.Frontend
 
 private abbrev Loader := Array String → TestM (Option SourceInput)
 
-private def makeLoader (repository : Repository) : TestM Loader := do
-  let load ← cachedLoader #[repository.libraries, repository.examples / "support", repository.examples]
+private def makeLoader (repository : Repository) (fixtures? : Option SharedFixtures) : TestM Loader := do
+  let load ← match fixtures? with
+    | some f => pure f.programLoader
+    | none => cachedLoader #[repository.libraries, repository.examples / "support", repository.examples]
   return fun segments => load segments
 
-/-- The corpus expects a final outcome. At the end of name resolution, a negative case
-can still need typing or a later stage. Every early refusal must already match its rule. -/
-private def checkNames (repository : Repository) (load : Loader) : TestM Unit := do
+/-- Run every non-skip conformance block once through assemble, name resolution, instantiation,
+and protocol-body typing, checking both early name-resolution invariants (including the 8
+`contractCases`) and body-typing inventory counts in a single pass. -/
+private def checkConformanceBlocks (blocks : Array ParsedBlock) (load : Loader) : TestM Unit := do
   let contractCases := ["R-SX6c", "R-SX6d", "R-SX6e", "N-SX6a", "V-S6", "M-SCH3", "M-GKR4", "M-IPA4"]
+  let context := Typing.withProtocolBodies {vocabulary}
   let mut checked := #[]
   let mut accepted := 0
   let mut early := 0
   let mut later := 0
-  for path in ← sortedFiles repository.conformance "txt" do
-    for block in readBlocks (← IO.FS.readFile path) do
-      if block.expect.startsWith "skip" then continue
-      let inputs := block.files.mapIdx fun i text =>
-        let file := s!"{block.id}.{i}.zkc"
-        ({ name := file, parsed := Syntax.parseString file text } : SourceInput)
-      let assembly ← assemble inputs load
-      let assembled := (Driver.assemble assembly |>.runIn {vocabulary} {}).2
-      let resolved := (Driver.resolve.runIn {vocabulary} assembled).2
-      let errors := resolved.log.entries.filter (·.isError)
-      let rules := refusalRules block.expect
-      expectTrue (errors.all (rules.contains ·.rule))
-        s!"{block.id}: expected `{block.expect}`, got {errors.map (·.rule)}"
-      if contractCases.contains block.id && errors.any (fun d =>
-          inputs.any (fun input => input.name == d.span.file) && rules.contains d.rule) then
-        checked := checked.push block.id
-      if rules.isEmpty then accepted := accepted + 1
-      else if errors.isEmpty then later := later + 1
-      else early := early + 1
-  for id in contractCases do
-    expectTrue (checked.contains id) s!"{id}: the contract error must be found before instantiation"
-  note s!"Through name resolution: {accepted} positive cases, {early} early refusals, {later} negative cases left to later phases"
-
-/-- Every reference case through the typing of the program with protocol bodies, counted as
-`docs/source-elaboration.md` counts them. This is an inventory and not a verdict: a case can
-have no error here while an instance waits or a goal has yet to be checked. The counts are
-fixed so that a change of typing that moves a case is seen. -/
-private def checkBodyTyping (repository : Repository) (load : Loader) : TestM Unit := do
-  let context := Typing.withProtocolBodies {vocabulary}
   let mut clean := 0
   let mut refused := 0
   let mut listed := 0
   let mut other := 0
   let mut silent := 0
-  for path in ← sortedFiles repository.conformance "txt" do
-    for block in readBlocks (← IO.FS.readFile path) do
-      if block.expect.startsWith "skip" then continue
-      let inputs := block.files.mapIdx fun i text =>
-        let file := s!"{block.id}.{i}.zkc"
-        ({ name := file, parsed := Syntax.parseString file text } : SourceInput)
-      let assembly ← assemble inputs load
-      let mut s : Compile.State := {}
-      for phase in Driver.sourcePhases assembly do s := (phase.runIn context s).2
-      s := (Typing.typeProgram.run context s).2
-      let errors := (s.log.entries.filter (·.isError)).map (·.rule)
-      let rules := refusalRules block.expect
-      if ["N-E1", "N-E2", "N-E3", "N-E4"].contains block.id then
-        expectTrue (if rules.isEmpty then errors.isEmpty else errors.any (rules.contains ·))
-          s!"{block.id}: expected `{block.expect}` through body typing, got {errors}"
-      if rules.isEmpty then
-        if errors.isEmpty then clean := clean + 1 else refused := refused + 1
-      else if errors.isEmpty then silent := silent + 1
-      else if errors.any (rules.contains ·) then listed := listed + 1
-      else other := other + 1
+  for pb in blocks do
+    let block := pb.block
+    if block.expect.startsWith "skip" then continue
+    let inputs := pb.inputs
+    let assembly ← assemble inputs load
+    let assembled := (Driver.assemble assembly |>.runIn context {}).2
+    let resolved := (Driver.resolve.runIn context assembled).2
+    let earlyErrors := resolved.log.entries.filter (·.isError)
+    let rules := refusalRules block.expect
+    expectTrue (earlyErrors.all (rules.contains ·.rule))
+      s!"{block.id}: expected `{block.expect}`, got {earlyErrors.map (·.rule)}"
+    if contractCases.contains block.id && earlyErrors.any (fun d =>
+        inputs.any (fun input => input.name == d.span.file) && rules.contains d.rule) then
+      checked := checked.push block.id
+    if rules.isEmpty then accepted := accepted + 1
+    else if earlyErrors.isEmpty then later := later + 1
+    else early := early + 1
+    -- Continue linearly into instantiation and body typing on the same resolved state.
+    let instanced := (Driver.instances.runIn context resolved).2
+    let typed := (Typing.typeProgram.run context instanced).2
+    let errors := (typed.log.entries.filter (·.isError)).map (·.rule)
+    if ["N-E1", "N-E2", "N-E3", "N-E4"].contains block.id then
+      expectTrue (if rules.isEmpty then errors.isEmpty else errors.any (rules.contains ·))
+        s!"{block.id}: expected `{block.expect}` through body typing, got {errors}"
+    if rules.isEmpty then
+      if errors.isEmpty then clean := clean + 1 else refused := refused + 1
+    else if errors.isEmpty then silent := silent + 1
+    else if errors.any (rules.contains ·) then listed := listed + 1
+    else other := other + 1
+  for id in contractCases do
+    expectTrue (checked.contains id) s!"{id}: the contract error must be found before instantiation"
+  note s!"Through name resolution: {accepted} positive cases, {early} early refusals, {later} negative cases left to later phases"
   note s!"Through body typing: {clean} positive cases without an error and {refused} refused; {listed} negative cases refused by a listed rule, {other} by another rule, {silent} without an error"
   expectTrue ((clean, refused, listed, other, silent) == (177, 0, 200, 2, 142))
     "the outcomes of the reference cases through body typing differ from the recorded counts"
 
 /-- SC1 and SP11 distinguish a scheme's deployment arguments from the goal's spec values. -/
-private def checkSchemeArguments (repository : Repository) : TestM Unit := do
-  let blocks := readBlocks (← IO.FS.readFile (repository.conformance / "layer-b.txt"))
-  let some block := blocks.find? (·.id == "N-SC1a") | failure "missing N-SC1a"
-  let some source := block.files[0]? | failure "empty N-SC1a"
+private def checkSchemeArguments (blocks : Array ParsedBlock) : TestM Unit := do
+  let some pb := blocks.find? (fun pb => pb.fileName == "layer-b.txt" && pb.block.id == "N-SC1a")
+    | failure "missing N-SC1a"
+  let some source := pb.block.files[0]? | failure "empty N-SC1a"
   for (args, expected) in [("n = 8, e = 2", ["SP11"]), ("n = 8, spec e = 2", ["SC1"]), ("n = 8", [])] do
     let file := "scheme.zkc"
     let input := Syntax.parseString file (source.replace "n = 8, e = 2" args)
@@ -242,8 +230,11 @@ private def checkProperties (repository : Repository) : TestM Unit := do
   expectTrue (clauses.map (fun row => (row.splitOn "`")[1]!) == catalog.map (·.name))
     "SX7 clause interpretations differ from the security vocabulary"
 
-def suite (repository : Repository) : TestM Unit := do
-  let load ← makeLoader repository
+def suite (repository : Repository) (fixtures? : Option SharedFixtures := none) : TestM Unit := do
+  let load ← makeLoader repository fixtures?
+  let blocks ← match fixtures? with
+    | some f => liftM f.conformanceBlocks.get
+    | none => liftM (loadConformanceBlocks repository)
   checkProperties repository
   checkCertifiedFacts repository load
   checkSendFacts repository load
@@ -261,8 +252,7 @@ def suite (repository : Repository) : TestM Unit := do
       "module t", "protocol Child roles(P, V)(spec bound: bool, a: bool @P):",
       "    m <- send a to V", "protocol Caller roles(P, V)(a: bool @P):",
       "    " ++ call, ""]) rule
-  checkNames repository load
-  checkBodyTyping repository load
-  checkSchemeArguments repository
+  checkConformanceBlocks blocks load
+  checkSchemeArguments blocks
 
 end Zkc.Tests.Frontend.SourceConformance

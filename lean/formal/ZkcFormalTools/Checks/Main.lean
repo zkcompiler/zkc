@@ -1,4 +1,5 @@
 import Std.Sync.Mutex
+import Zkc.Tools.TestRunner
 import ZkcFormalTests.OccurrenceDepth
 import ZkcFormalTests.WrittenStaticControls
 import ZkcFormalTools.Checks.AuditCharge
@@ -37,6 +38,7 @@ Usage: `lake exe zkc-formal-checks [--filter <substr>]... [--no-comparator] [--j
 namespace ZkcFormalTools.Checks.Main
 
 open ZkcFormalTests.WrittenSubject
+open Zkc.Tools.TestRunner
 
 private structure Entry where
   name : String
@@ -78,48 +80,18 @@ private def registry : Array Entry := #[
   { name := "GoalClaim", parallel := true, action := fun ctx => GoalClaim.runWith ctx }
 ]
 
-private structure Options where
-  filters : Array String := #[]
-  noComparator : Bool := false
-  jobs : Option Nat := none
-  listOnly : Bool := false
+private def parseExtraFlag (_noComparator : Bool) :
+    List String → Option (Except String (Bool × List String))
+  | "--no-comparator" :: rest => some (.ok (true, rest))
+  | _ => none
 
-private def parseArgs : List String → Except String Options
-  | args => go args {}
-where
-  go : List String → Options → Except String Options
-    | [], opts => .ok opts
-    | "--no-comparator" :: rest, opts => go rest { opts with noComparator := true }
-    | "--list" :: rest, opts => go rest { opts with listOnly := true }
-    | "--filter" :: pat :: rest, opts => go rest { opts with filters := opts.filters.push pat }
-    | "--jobs" :: nStr :: rest, opts =>
-      match nStr.toNat? with
-      | some n => if n > 0 then go rest { opts with jobs := some n } else .error "expected positive integer for --jobs"
-      | none => .error s!"invalid integer for --jobs: {nStr}"
-    | flag :: _, _ => .error s!"unknown argument: {flag}"
+private def runOne (entry : Entry) (ctx : Context) : IO TimedResult :=
+  runTimed entry.name (entry.action ctx)
 
-private def matchesFilters (filters : Array String) (name : String) : Bool :=
-  if filters.isEmpty then true
-  else
-    let lower := name.toLower
-    filters.any fun pat => lower.contains pat.toLower
-
-private def resolveJobs (opt : Option Nat) : IO Nat := do
-  if let some n := opt then return n
-  if let some raw ← IO.getEnv "ZKC_FORMAL_JOBS" then
-    if let some n := raw.trimAscii.toString.toNat? then
-      if n > 0 then return n
-  let cores := (System.Platform.Internal.getHardwareConcurrency ()).toNat
-  return min 6 (max 1 cores)
-
-private def formatSeconds (ms : Nat) : String :=
-  s!"{ms / 1000}.{(ms % 1000) / 100}s"
-
-private def runOne (entry : Entry) (ctx : Context) : IO (String × Nat × Option String) := do
-  let start ← IO.monoMsNow
-  match ← (entry.action ctx).toBaseIO with
-  | .ok () => return (entry.name, (← IO.monoMsNow) - start, none)
-  | .error err => return (entry.name, (← IO.monoMsNow) - start, some (toString err))
+private def printCheckResult (res : TimedResult) : IO Unit :=
+  match res.error? with
+  | none => IO.println s!"[check] {res.name}: ok ({formatSeconds res.durationMs})"
+  | some err => IO.eprintln s!"[check] {res.name}: FAILED ({formatSeconds res.durationMs})\n{err}"
 
 private def resolveWorkBase : IO (Option System.FilePath) := do
   match ← IO.getEnv "ZKC_WORK" with
@@ -136,16 +108,15 @@ private def ctxFor (base : Context) (workBase? : Option System.FilePath) (entry 
     base
 
 def run (args : List String) : IO UInt32 := do
-  let opts ← match parseArgs args with
+  let (opts, noComparator) ← match parseArgsWith { allowJobs := true } false parseExtraFlag args with
     | .ok o => pure o
     | .error msg =>
       IO.eprintln s!"{msg}\nusage: zkc-formal-checks [--filter <substr>]... [--no-comparator] [--jobs <n>] [--list]"
       return 2
+  let selected := filterByName opts.filters (·.name) registry
   if opts.listOnly then
-    for entry in registry do
-      IO.println entry.name
+    printList (selected.map (·.name))
     return 0
-  let selected := registry.filter fun e => matchesFilters opts.filters e.name
   if selected.isEmpty then
     IO.eprintln "zkc-formal-checks: no checks matched the given --filter arguments"
     return 2
@@ -163,10 +134,10 @@ def run (args : List String) : IO UInt32 := do
   let totalStart ← IO.monoMsNow
   let sequential := selected.filter (!·.parallel)
   let parallel := selected.filter (·.parallel)
-  let workers ← resolveJobs opts.jobs
+  let workers ← resolveJobs opts.jobs (some "ZKC_FORMAL_JOBS") 6
   let paranoid := (← IO.getEnv "ZKC_PARANOID").isSome
   let needsTrusted := !parallel.isEmpty ||
-    (!opts.noComparator && selected.any (·.name == "OutsideReading"))
+    (!noComparator && selected.any (·.name == "OutsideReading"))
   let trustedLeanPath? ←
     if needsTrusted then
       let formal ← ZkcFormalTests.SubjectProject.formalPackage
@@ -179,66 +150,41 @@ def run (args : List String) : IO UInt32 := do
       project := { trustedLeanPath? }
       shared? := some { dir := shared, lock := sharedLock }
     }
-    let mut results : Array (String × Nat × Option String) := #[]
+    let mut results : Array TimedResult := #[]
     for entry in sequential do
       let res ← runOne entry (ctxFor baseCtx workBase? entry)
       results := results.push res
-      match res with
-      | (name, ms, none) => IO.println s!"[check] {name}: ok ({formatSeconds ms})"
-      | (name, ms, some err) => IO.eprintln s!"[check] {name}: FAILED ({formatSeconds ms})\n{err}"
+      printCheckResult res
     if !parallel.isEmpty then
-      if workers <= 1 || parallel.size == 1 then
-        for entry in parallel do
-          let res ← runOne entry (ctxFor baseCtx workBase? entry)
-          results := results.push res
-          match res with
-          | (name, ms, none) => IO.println s!"[check] {name}: ok ({formatSeconds ms})"
-          | (name, ms, some err) => IO.eprintln s!"[check] {name}: FAILED ({formatSeconds ms})\n{err}"
-      else
-        let nextIdx ← Std.Mutex.new (0 : Nat)
-        let outLock ← Std.Mutex.new ()
-        let slotResults ← Std.Mutex.new (Array.replicate parallel.size ("", 0, (none : Option String)))
-        let count := min workers parallel.size
-        let cores := max 1 (System.Platform.Internal.getHardwareConcurrency ()).toNat
-        let perWorker := max 2 (cores / count)
-        let workerBaseCtx : Context := {
-          baseCtx with project := { baseCtx.project with lakeJobs? := some perWorker }
-        }
-        let mut tasks : Array (Task (Except IO.Error Unit)) := Array.mkEmpty count
-        for _ in [:count] do
-          let task ← IO.asTask (prio := .dedicated) do
-            while true do
-              let idx? ← nextIdx.atomically do
-                let i ← get
-                if i < parallel.size then
-                  set (i + 1)
-                  pure (some i)
-                else
-                  pure none
-              let some idx := idx? | break
-              if h : idx < parallel.size then
-                let entry := parallel[idx]
-                let res ← runOne entry (ctxFor workerBaseCtx workBase? entry)
-                slotResults.atomically do modify (·.set! idx res)
-                outLock.atomically do
-                  match res with
-                  | (name, ms, none) => IO.println s!"[check] {name}: ok ({formatSeconds ms})"
-                  | (name, ms, some err) => IO.eprintln s!"[check] {name}: FAILED ({formatSeconds ms})\n{err}"
-          tasks := tasks.push task
-        for task in tasks do
-          IO.ofExcept (← IO.wait task)
-        let parRes ← slotResults.atomically get
-        results := results ++ parRes
-    let failures := results.filter (·.2.2.isSome)
+      let count := min (max 1 workers) parallel.size
+      let cores ← hardwareCores
+      let workerBaseCtx : Context :=
+        if count <= 1 then baseCtx
+        else { baseCtx with project := { baseCtx.project with lakeJobs? := some (max 2 (cores / count)) } }
+      let raw ← runPool count parallel
+        (fun entry => runOne entry (ctxFor workerBaseCtx workBase? entry))
+        (fun idx outcome => do
+          let fallbackName := (parallel[idx]?.map (·.name)).getD "<unknown>"
+          let res := match outcome with
+            | .ok r => r
+            | .error err => { name := fallbackName, durationMs := 0, error? := some (toString err) }
+          printCheckResult res)
+      for h : idx in [:raw.size] do
+        let fallbackName := (parallel[idx]?.map (·.name)).getD "<unknown>"
+        let res := match raw[idx] with
+          | .ok r => r
+          | .error err => { name := fallbackName, durationMs := 0, error? := some (toString err) }
+        results := results.push res
+    let failures := results.filter (·.error?.isSome)
     if !failures.isEmpty then
       IO.eprintln s!"zkc-formal-checks: {failures.size} of {results.size} checks failed"
       return (1 : UInt32)
     let (pairs, _) ← accepted shared
-    if !opts.noComparator && !pairs.isEmpty then
+    if !noComparator && !pairs.isEmpty then
       let jStart ← IO.monoMsNow
       Judgment.run shared paranoid baseCtx.project
       IO.println s!"[check] Judgment ({pairs.length} pairs): ok ({formatSeconds ((← IO.monoMsNow) - jStart)})"
-    else if opts.noComparator && !pairs.isEmpty then
+    else if noComparator && !pairs.isEmpty then
       IO.println s!"[check] Judgment skipped (--no-comparator; {pairs.length} accepted pairs collected)"
     IO.println s!"zkc-formal-checks: {results.size} checks passed in {formatSeconds ((← IO.monoMsNow) - totalStart)}"
     return (0 : UInt32)

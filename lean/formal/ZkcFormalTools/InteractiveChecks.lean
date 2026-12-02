@@ -1,5 +1,6 @@
 import Zkc.Tools.Audit
 import Zkc.Tools.Audit.Controls
+import Zkc.Tools.TestRunner
 import ZkcFormalTools.Policy
 import ZkcFormalTools.Controls.ClassicalChoice
 import ZkcFormalTools.Controls.MathlibImport
@@ -29,7 +30,7 @@ Usage: `lake exe zkc-interactive-checks [--filter <substr>]... [--list]`
 
 namespace ZkcFormalTools.InteractiveChecks
 
-open Zkc.Core Zkc.Frontend ZkcFormal.World ZkcFormal.Written ZkcFormalTests
+open Zkc.Core Zkc.Frontend Zkc.Tools.TestRunner ZkcFormal.World ZkcFormal.Written ZkcFormalTests
 
 private def runSourceProtocols : IO Unit := do
   let root := (← Zkc.Tools.Audit.packageDirectory) / ".." / ".."
@@ -48,27 +49,16 @@ private def runSourceProtocols : IO Unit := do
     (10, .original, some ("guard @V reduced.value == evaluate(values, reduced.point)",
       "guard @V claim == evaluate(values, reduced.point)"), "stale terminal claim")]
   for (n, variant, edit, label) in cases do
-    let cacheKey? : Option String :=
-      match n, variant, edit with
-      | 0, .original, none => some "sumcheck:rounds=0"
-      | 1, .original, none => some "sumcheck:rounds=1"
-      | 10, .original, none => some "sumcheck:original"
-      | 10, .affine, none => some "sumcheck:affine"
-      | _, _, _ => none
-    let build : IO (SourceInput × (Array String → IO (Option SourceInput))) := do
-      let path := root / "examples/sumcheck_example.zkc"
-      let entry ← if n == 10 then SourcePairReadback.source .original path
-        else SourceProtocolRoots.replaceOnce path "Proof = Sumcheck<10>" s!"Proof = Sumcheck<{n}>"
-      let load (parts : Array String) : IO (Option SourceInput) := do
-        if let some (before, after) := edit then
+    let c ← match edit with
+      | none => SourceProtocolRoots.admitFixture root (.sumcheck n variant .none) (some cache)
+      | some (before, after) => do
+        let path := root / "examples/sumcheck_example.zkc"
+        let entry ← if n == 10 then SourcePairReadback.source .original path
+          else SourceProtocolRoots.replaceOnce path "Proof = Sumcheck<10>" s!"Proof = Sumcheck<{n}>"
+        let load (parts : Array String) : IO (Option SourceInput) := do
           if parts.back? == some "sumcheck" then
             return some (← SourceProtocolRoots.replaceOnce (root / "examples/sumcheck.zkc") before after)
-        SourcePairReadback.loadModule root variant parts
-      return (entry, load)
-    let c ← match cacheKey? with
-      | some key => SourceProtocolRoots.admitRootCached (some cache) key build
-      | none =>
-        let (entry, load) ← build
+          SourcePairReadback.loadModule root variant parts
         SourceProtocolRoots.admitRoot entry load
     let e := c.emission
     let key : Key := ⟨c.id⟩
@@ -152,60 +142,32 @@ private def registry : Array Entry := #[
   ⟨"AuditInteractive", runAuditInteractive⟩
 ]
 
-private structure Options where
-  filters : Array String := #[]
-  listOnly : Bool := false
-
-private def parseArgs : List String → Except String Options
-  | args => go args {}
-where
-  go : List String → Options → Except String Options
-    | [], opts => .ok opts
-    | "--list" :: rest, opts => go rest { opts with listOnly := true }
-    | "--filter" :: pat :: rest, opts => go rest { opts with filters := opts.filters.push pat }
-    | flag :: _, _ => .error s!"unknown argument: {flag}"
-
-private def matchesFilters (filters : Array String) (name : String) : Bool :=
-  if filters.isEmpty then true
-  else
-    let lower := name.toLower
-    filters.any fun pat => lower.contains pat.toLower
-
-private def formatSeconds (ms : Nat) : String :=
-  s!"{ms / 1000}.{(ms % 1000) / 100}s"
-
-private def runTimed (entry : Entry) : IO (String × Nat × Option String) := do
-  let start ← IO.monoMsNow
-  match ← entry.action.toBaseIO with
-  | .ok () => return (entry.name, (← IO.monoMsNow) - start, none)
-  | .error err => return (entry.name, (← IO.monoMsNow) - start, some (toString err))
-
 def run (args : List String) : IO UInt32 := do
-  let opts ← match parseArgs args with
+  let opts ← match parseArgs { allowJobs := false } args with
     | .ok o => pure o
     | .error msg =>
       IO.eprintln s!"{msg}\nusage: zkc-interactive-checks [--filter <substr>]... [--list]"
       return 2
+  let selected := filterByName opts.filters (·.name) registry
   if opts.listOnly then
-    for entry in registry do IO.println entry.name
+    printList (selected.map (·.name))
     return 0
-  let selected := registry.filter fun e => matchesFilters opts.filters e.name
   if selected.isEmpty then
     IO.eprintln "zkc-interactive-checks: no checks matched the given --filter arguments"
     return 2
   let totalStart ← IO.monoMsNow
   -- Run entries sequentially so stdout and `Lean.searchPathRef` never race between
   -- `SourceProtocols` (~0.4s) and `AuditInteractive`.
-  let mut results : Array (String × Nat × Option String) := #[]
+  let mut results : Array TimedResult := #[]
   for entry in selected do
-    results := results.push (← runTimed entry)
+    results := results.push (← runTimed entry.name entry.action)
   let mut failed := 0
-  for (name, ms, err?) in results do
-    match err? with
-    | none => IO.println s!"[interactive] {name}: ok ({formatSeconds ms})"
+  for res in results do
+    match res.error? with
+    | none => IO.println s!"[interactive] {res.name}: ok ({formatSeconds res.durationMs})"
     | some err =>
       failed := failed + 1
-      IO.eprintln s!"[interactive] {name}: FAILED ({formatSeconds ms})\n{err}"
+      IO.eprintln s!"[interactive] {res.name}: FAILED ({formatSeconds res.durationMs})\n{err}"
   if failed > 0 then
     IO.eprintln s!"zkc-interactive-checks: {failed} of {results.size} checks failed"
     return 1

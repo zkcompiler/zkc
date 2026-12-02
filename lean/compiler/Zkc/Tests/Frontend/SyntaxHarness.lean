@@ -1,4 +1,4 @@
-import Std.Sync.Mutex
+import Zkc.Tools.TestRunner
 import Zkc.Frontend.Syntax.Format
 import Zkc.Frontend.Syntax.Dump
 
@@ -134,6 +134,18 @@ def trimSpaces (text : String) : String :=
   let isSpace (c : Char) := c == ' ' || c == '\t' || c == '\r'
   String.ofList ((text.toList.dropWhile isSpace).reverse.dropWhile isSpace).reverse
 
+/-- The text before and after the first occurrence of `separator`. -/
+def splitFirst (text separator : String) : Option (String × String) :=
+  match text.splitOn separator with
+  | first :: rest@(_ :: _) => some (first, separator.intercalate rest)
+  | _ => none
+
+/-- All files under `directory` with extension `extension`, sorted lexicographically by path. -/
+def sortedFiles (directory : System.FilePath) (extension : String) : IO (Array System.FilePath) := do
+  let files ← System.FilePath.walkDir directory
+  let selected := files.filter (·.extension == some extension)
+  return selected.qsort (·.toString < ·.toString)
+
 /-- Drops the empty lines at the start and at the end, and ends the text with one line end. -/
 def stripBlankLines (lines : Array String) : String :=
   let start := (lines.findIdx? (· != "")).getD lines.size
@@ -249,66 +261,48 @@ private structure SuiteOutcome where
   tally : Tally
   durationMs : Nat
 
-/-- Minimal JSON string escaping without importing `Lean`. -/
-def jsonEscape (s : String) : String := Id.run do
-  let mut out := "\""
-  for c in s.toList do
-    match c with
-    | '"' => out := out ++ "\\\""
-    | '\\' => out := out ++ "\\\\"
-    | '\n' => out := out ++ "\\n"
-    | '\r' => out := out ++ "\\r"
-    | '\t' => out := out ++ "\\t"
-    | _ =>
-      if c.toNat < 0x20 then
-        let hi := c.toNat / 16
-        let lo := c.toNat % 16
-        let hex (n : Nat) : Char := Char.ofNat (if n < 10 then 48 + n else 87 + n)
-        out := out ++ s!"\\u00{hex hi}{hex lo}"
-      else
-        out := out.push c
-  return out ++ "\""
+/-- Re-export `TestRunner.jsonEscape` for frontend test output formatting. -/
+abbrev jsonEscape := Zkc.Tools.TestRunner.jsonEscape
 
 private def runSingleSuite (name : String) (suite : TestM Unit) : IO SuiteOutcome := do
   let start ← IO.monoMsNow
-  let ((), tally) ← suite.run {}
-  let durationMs := (← IO.monoMsNow) - start
-  return { name, tally, durationMs }
+  match ← (suite.run {}).toBaseIO with
+  | .ok ((), tally) =>
+    return { name, tally, durationMs := (← IO.monoMsNow) - start }
+  | .error err =>
+    let durationMs := (← IO.monoMsNow) - start
+    return { name, tally := { failures := #[s!"IO error: {err}"] }, durationMs }
 
-/-- Run frontend test suites concurrently across up to `opts.jobs` workers while reporting results
-in deterministic suite order. Each `knownFailures` entry accounts for one occurrence; remaining
-entries fail the run so stale entries are caught. -/
-def runSuitesParallel (suites : List (String × TestM Unit))
+/-- Run weighted frontend test suites concurrently across up to `opts.jobs` workers, dispatching
+heavier suites first (LPT) when running in parallel while always reporting results in original
+deterministic suite order. Every suite runs under `.toBaseIO` and all worker threads are joined
+before emitting output or JSON. -/
+def runWeightedSuitesParallel (suites : List (String × Nat × TestM Unit))
     (knownFailures : List KnownFailure := []) (opts : RunOptions := {}) : IO TestCounts := do
   let totalStart ← IO.monoMsNow
   let arr := suites.toArray
   let outcomes : Array SuiteOutcome ←
     if opts.jobs <= 1 || arr.size <= 1 then
-      arr.mapM fun (name, suite) => runSingleSuite name suite
+      arr.mapM fun (name, _, suite) => runSingleSuite name suite
     else do
-      let nextIdx ← Std.Mutex.new (0 : Nat)
-      let slots ← Std.Mutex.new (Array.replicate arr.size ({ name := "", tally := {}, durationMs := 0 } : SuiteOutcome))
-      let workers := min opts.jobs arr.size
-      let mut tasks : Array (Task (Except IO.Error Unit)) := Array.mkEmpty workers
-      for _ in [:workers] do
-        let task ← IO.asTask (prio := .dedicated) do
-          while true do
-            let idx? ← nextIdx.atomically do
-              let i ← get
-              if i < arr.size then
-                set (i + 1)
-                pure (some i)
-              else
-                pure none
-            let some idx := idx? | break
-            if h : idx < arr.size then
-              let (name, suite) := arr[idx]
-              let res ← runSingleSuite name suite
-              slots.atomically do modify (·.set! idx res)
-        tasks := tasks.push task
-      for task in tasks do
-        IO.ofExcept (← IO.wait task)
-      slots.atomically get
+      -- Dispatch heavier suites first so long tails start at t = 0, then scatter back to input order.
+      let order : Array Nat := (Array.range arr.size).qsort fun i j =>
+        let wi := arr[i]!.2.1
+        let wj := arr[j]!.2.1
+        if wi != wj then wi > wj else i < j
+      let raw ← Zkc.Tools.TestRunner.runPool opts.jobs order fun origIdx => do
+        let (name, _, suite) := arr[origIdx]!
+        runSingleSuite name suite
+      let mut ordered : Array SuiteOutcome :=
+        Array.replicate arr.size { name := "", tally := {}, durationMs := 0 }
+      for h : k in [:order.size] do
+        let origIdx := order[k]
+        let (name, _, _) := arr[origIdx]!
+        let outcome := match raw[k]! with
+          | .ok o => o
+          | .error err => { name, tally := { failures := #[s!"IO error: {err}"] }, durationMs := 0 }
+        ordered := ordered.set! origIdx outcome
+      pure ordered
   let totalMs := (← IO.monoMsNow) - totalStart
   let mut remaining := knownFailures
   let mut totals : TestCounts := {}
@@ -360,6 +354,11 @@ def runSuitesParallel (suites : List (String × TestM Unit))
     for (suiteName, msg) in failureDigest do
       IO.println s!"  - [{suiteName}] {msg}"
   return finalCounts
+
+/-- Run unweighted frontend test suites concurrently across up to `opts.jobs` workers. -/
+def runSuitesParallel (suites : List (String × TestM Unit))
+    (knownFailures : List KnownFailure := []) (opts : RunOptions := {}) : IO TestCounts :=
+  runWeightedSuitesParallel (suites.map fun (n, s) => (n, 0, s)) knownFailures opts
 
 /-- Each entry accounts for one occurrence. Check the remaining entries after all suites,
 so that removing or renaming a suite also exposes its stale entries. -/

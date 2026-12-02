@@ -1,4 +1,5 @@
 import Zkc.Tests.Frontend.Harness
+import Zkc.Tests.Frontend.Fixtures
 import Zkc.Tests.Frontend.RuleCases
 import Zkc.Tests.Frontend.Rules
 import Zkc.Tests.Frontend.Reference

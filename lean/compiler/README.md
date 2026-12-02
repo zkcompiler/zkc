@@ -25,6 +25,8 @@ Libraries:
   audit's import-of-tests control without pulling in `ZkcCoreTests`.
 - `ZkcAudit` (`Zkc.Tools.Audit`): the audit of the declarations and the imports of a library,
   with the replay of its declarations through the kernel.
+- `ZkcTestRunner` (`Zkc.Tools.TestRunner`): shared CLI argument parsing, worker-pool execution,
+  and timing/JSON formatting used by the compiler and formal test drivers.
 - `ZkcFrontend`, `ZkcFrontendTools`, `ZkcFrontendTests` (`Zkc.Frontend`, `Zkc.Tools.Frontend`,
   `Zkc.Tests.Frontend`): the lexer, the parser, the checker and the emitter of the source
   language ([guide](Zkc/Frontend/README.md)), the code of its executables and its tests; outside

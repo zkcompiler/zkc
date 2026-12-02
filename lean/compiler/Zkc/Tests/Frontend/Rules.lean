@@ -1,4 +1,4 @@
-import Zkc.Tests.Frontend.Harness
+import Zkc.Tests.Frontend.SyntaxHarness
 import Zkc.Tests.Frontend.RuleCases
 
 /-!

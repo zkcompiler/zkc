@@ -1,7 +1,7 @@
-import Std.Sync.Mutex
 import Zkc.Frontend.Written.Package
 import Zkc.Tests.Frontend.PrintedPackageSupport
 import Zkc.Tests.Frontend.PrintedFixtures
+import Zkc.Tools.TestRunner
 
 /-!
 The check of printed packages. Every root of the listed examples that the frontend admits is
@@ -132,48 +132,7 @@ private def prepareFamilyAssociations (work : System.FilePath) (p : SourcePackag
       return some "soundness package: two family substitutions accepted, missing definition refused")
   ]
 
-private def workerCount : IO Nat := do
-  if let some raw ← IO.getEnv "ZKC_PACKAGE_JOBS" then
-    if let some n := raw.trimAscii.toString.toNat? then
-      if n > 0 then return n
-  let cores := (System.Platform.Internal.getHardwareConcurrency ()).toNat
-  return min 6 (max 1 cores)
-
-/-- Run independent verification jobs across a bounded pool of dedicated tasks, returning their
-results in original order. -/
-private def runParallel (jobs : Array (IO (Option String))) : IO (Array (Option String)) := do
-  if jobs.isEmpty then return #[]
-  let workers := min (← workerCount) jobs.size
-  if workers <= 1 then
-    return ← jobs.mapM id
-  let nextIdx ← Std.Mutex.new (0 : Nat)
-  let results ← Std.Mutex.new (Array.replicate jobs.size (none : Option String))
-  let mut tasks : Array (Task (Except IO.Error Unit)) := Array.mkEmpty workers
-  for _ in [:workers] do
-    let task ← IO.asTask (prio := .dedicated) do
-      while true do
-        let idx? ← nextIdx.atomically do
-          let i ← get
-          if i < jobs.size then
-            set (i + 1)
-            pure (some i)
-          else
-            pure none
-        let some idx := idx? | break
-        let line ← jobs[idx]!
-        results.atomically do
-          modify (·.set! idx line)
-    tasks := tasks.push task
-  let mut firstError : Option IO.Error := none
-  for task in tasks do
-    match ← IO.wait task with
-    | .ok () => pure ()
-    | .error err =>
-      if firstError.isNone then firstError := some err
-  if let some err := firstError then throw err
-  results.atomically get
-
-def run (project work : System.FilePath) : IO Unit := do
+def run (project work : System.FilePath) (cliJobs? : Option Nat := none) : IO Unit := do
   let mut jobs : Array (IO (Option String)) := #[]
   -- the fixture: every constructor of the program by names, printed and read back
   let fixturePath := work / "Fixture.lean"
@@ -258,13 +217,21 @@ def run (project work : System.FilePath) : IO Unit := do
     expectRefused "association control" ["the printed association differs from the package's"]
       assocPath (only := true)
     return none
-  let lines ← runParallel jobs
+  let workers ← Zkc.Tools.TestRunner.resolveJobs cliJobs? (some "ZKC_PACKAGE_JOBS") 6
+  let lines ← Zkc.Tools.TestRunner.runPoolOrThrow workers jobs id
   for line? in lines do
     if let some line := line? then IO.println line
   IO.println s!"{printed} printed packages accepted; 4 of 4 controls refused"
 
 end PrintedPackages
 
-def main : IO Unit := do
+def main (args : List String) : IO UInt32 := do
+  let opts ← match Zkc.Tools.TestRunner.parseArgs
+      { allowFilter := false, allowList := false, allowJobs := true } args with
+    | .ok o => pure o
+    | .error msg =>
+      IO.eprintln s!"{msg}\nusage: zkc-printed-packages [--jobs <n>]"
+      return 2
   let project := (← IO.currentDir) / ".." / ".."
-  IO.FS.withTempDir fun work => PrintedPackages.run project work
+  IO.FS.withTempDir fun work => PrintedPackages.run project work opts.jobs
+  return 0
