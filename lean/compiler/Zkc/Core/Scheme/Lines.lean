@@ -151,7 +151,7 @@ abbrev fnTable : FnTable M L.admitted.program.headers.fns :=
 suite's absorption. -/
 def Derived.absorbUnder (d : Lines.Derived V L.admitted.program.headers.fns)
     (s : M.Val d.stateTy) (label : List Nat) (bytes : ∀ b, b ∈ label → b < 256) {τ : V.Ty}
-    (encode : LayerBuild.TypedFnRef V L.admitted.program.headers.fns [τ] [.seq d.unitTy none])
+    (encode : TypedFnRef V L.admitted.program.headers.fns [τ] [.seq d.unitTy none])
     (x : M.Val τ) : Except Stop (M.Val d.stateTy) := do
   let .cons units .nil ← Local.result (encode.eval M (L.fnTable M) (.cons x .nil))
   let .cons next .nil ← Local.result (d.absorb.eval M (L.fnTable M)
@@ -199,7 +199,7 @@ def Derived.first (d : Lines.Derived V L.admitted.program.headers.fns)
 where
   go (s : M.Val d.stateTy) (i : Nat) :
       List ((τ : V.Ty) ×
-        LayerBuild.TypedFnRef V L.admitted.program.headers.fns [τ] [.seq d.unitTy none]) →
+        TypedFnRef V L.admitted.program.headers.fns [τ] [.seq d.unitTy none]) →
       List ((τ : V.Ty) × M.Val τ) → Except Stop (M.Val d.stateTy)
     | [], [] => .ok s
     | ⟨σ, encode⟩ :: encoders, ⟨τ, x⟩ :: rest =>
@@ -241,14 +241,14 @@ structure Reading where
 
 /-- The units of a value by the layout's write, after what is written. -/
 def appendUnits (w : List (M.Val L.unitTy)) {τ : V.Ty}
-    (write : LayerBuild.TypedFnRef V L.admitted.program.headers.fns [τ] [.seq L.unitTy none])
+    (write : TypedFnRef V L.admitted.program.headers.fns [τ] [.seq L.unitTy none])
     (x : M.Val τ) : Except Stop (List (M.Val L.unitTy)) := do
   let .cons units .nil ← Local.result (write.eval M (L.fnTable M) (.cons x .nil))
   .ok (w ++ (units : List (M.Val L.unitTy)))
 
 /-- A value read at the place reached, by the layout's read; the place moves on. -/
 def readNext (r : L.Reading M) {τ : V.Ty}
-    (read : LayerBuild.SafeFnRef V L.admitted.program.headers.fns
+    (read : SafeFnRef V L.admitted.program.headers.fns
       [.seq L.unitTy none, .nat] [τ, .nat]) : Except Stop (M.Val τ × L.Reading M) := do
   let .cons x (.cons place .nil) ← Local.result (read.eval M (L.fnTable M)
     (.cons (r.cells : List (M.Val L.unitTy)) (.cons (r.place : Nat) .nil)))
@@ -257,7 +257,7 @@ def readNext (r : L.Reading M) {τ : V.Ty}
 /-- A told coin against a carried one, by the layout's equality: a difference is a rejection at
 the told occurrence under the transport's key. -/
 def compareCarried (at_ : Occurrence) {τ : V.Ty}
-    (equal : LayerBuild.TypedFnRef V L.admitted.program.headers.fns [τ, τ] [.bool])
+    (equal : TypedFnRef V L.admitted.program.headers.fns [τ, τ] [.bool])
     (told carried : M.Val τ) : Except Stop Unit := do
   let .cons same .nil ← Local.result (equal.eval M (L.fnTable M)
     (.cons told (.cons carried .nil)))
@@ -322,7 +322,7 @@ def operandsAt : (types : List V.Ty) → List ((τ : V.Ty) × M.Val τ) → Opti
 /-- A message recovered by the definition that the resolution holds for it, from the statement
 and the values of the proof, in order. -/
 def recoverMessage (statement : List ((τ : V.Ty) × M.Val τ)) (r : L.Reading M) {τ : V.Ty}
-    (recover : LayerBuild.SafeFnRef V L.admitted.program.headers.fns
+    (recover : SafeFnRef V L.admitted.program.headers.fns
       (statementOf L.entry L.prover L.verifier ++ L.wire.map (·.2)) [τ]) :
     Except Stop (M.Val τ) :=
   match operandsAt M _ (statement ++ r.ahead.map (·.2)) with

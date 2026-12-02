@@ -1099,17 +1099,17 @@ theorem witness_idealPath_msgStep_injective :
     ∃ (a : Admitted deployVocab) (d : Deployed deployVocab),
       admit (erase witnessTyped) noAssociation = .ok a ∧
       deploy deployEncoder a schnorrDecl = .ok d ∧
-      ∀ {encRef : LayerBuild.TypedFnRef deployVocab d.admitted.program.headers.fns [dPoint] [dBytes]},
+      ∀ {encRef : TypedFnRef deployVocab d.admitted.program.headers.fns [dPoint] [dBytes]},
         findSuiteEncode d.admitted toySuite dByte dPoint = some encRef →
-        ∀ {st₁ st₂ : deployModel.Val (LayerBuild.idealPathTy dByte)}
+        ∀ {st₁ st₂ : deployModel.Val (idealPathTy dByte)}
           {s₁ s₂ : Site} {v₁ v₂ : Nat} {enc₁ enc₂ : List Nat},
           v₁ < 23 → v₂ < 23 →
           encRef.eval deployModel (Defs.fnTable deployModel d.admitted.program.defs)
             (.cons v₁ .nil) = .done (.cons enc₁ .nil) →
           encRef.eval deployModel (Defs.fnTable deployModel d.admitted.program.defs)
             (.cons v₂ .nil) = .done (.cons enc₂ .nil) →
-          LayerBuild.idealPathPush deployModel st₁ (2 :: msgLabel s₁) enc₁ =
-            LayerBuild.idealPathPush deployModel st₂ (2 :: msgLabel s₂) enc₂ →
+          idealPathPush deployModel st₁ (2 :: msgLabel s₁) enc₁ =
+            idealPathPush deployModel st₂ (2 :: msgLabel s₂) enc₂ →
           st₁ = st₂ ∧ s₁ = s₂ ∧ v₁ = v₂ := by
   obtain ⟨a, d, hAdm, hProg, hDep⟩ := witness_deploy_exists
   obtain ⟨hAdmEq, hDeclEq, _⟩ := deploy_keeps deployEncoder a schnorrDecl d hDep
@@ -2532,7 +2532,7 @@ private theorem witness_deployIdeal_link_of (a : Admitted deployVocab) (dIdeal :
     (hDeclEq : dIdeal.declaration = schnorrDecl) :
     ∃ (hIns : dIdeal.entry.ins = [⟨dScalar, [0]⟩, ⟨dPoint, [0, 1]⟩])
       (sessBytes : List Nat) (hSess : ∀ b, b ∈ sessBytes → b < 256)
-      (st0 : deployModel.Val (LayerBuild.idealPathTy dByte))
+      (st0 : deployModel.Val (idealPathTy dByte))
       (hTakes : Stack.Takes (dIdeal.stack 1) = [dBytes]),
       resolveSessionBytes deployEncoder a schnorrDecl none = .ok ⟨sessBytes, hSess⟩ ∧
       let vIns := hideAll deployModel 1
@@ -2543,7 +2543,7 @@ private theorem witness_deployIdeal_link_of (a : Admitted deployVocab) (dIdeal :
         (∃ record givesV,
           Alone deployModel (fixedNonceSource 5) 1
             (Process.answerService idealServiceKey
-              (LayerBuild.IdealRO.asOracle deployModel schnorrIdealRO)
+              (IdealRO.asOracle deployModel schnorrIdealRO)
               (dIdeal.run deployModel 1 vIns
                 (cast (congrArg (HList deployModel.Val) hTakes.symm)
                   (.cons ([9, 0] : List (deployModel.Val dByte)) .nil))))
@@ -2630,7 +2630,7 @@ theorem witness_deployIdeal_link_concrete_ro :
     ∃ (a : Admitted deployVocab) (dIdeal : Deployed deployVocab)
       (hIns : dIdeal.entry.ins = [⟨dScalar, [0]⟩, ⟨dPoint, [0, 1]⟩])
       (sessBytes : List Nat) (hSess : ∀ b, b ∈ sessBytes → b < 256)
-      (st0 : deployModel.Val (LayerBuild.idealPathTy dByte))
+      (st0 : deployModel.Val (idealPathTy dByte))
       (hTakes : Stack.Takes (dIdeal.stack 1) = [dBytes]),
       admit (erase witnessTyped) noAssociation = .ok a ∧
       deployIdeal deployEncoder idealServiceKey a schnorrDecl = .ok dIdeal ∧
@@ -2643,7 +2643,7 @@ theorem witness_deployIdeal_link_concrete_ro :
         (∃ record givesV,
           Alone deployModel (fixedNonceSource 5) 1
             (Process.answerService idealServiceKey
-              (LayerBuild.IdealRO.asOracle deployModel schnorrIdealRO)
+              (IdealRO.asOracle deployModel schnorrIdealRO)
               (dIdeal.run deployModel 1 vIns
                 (cast (congrArg (HList deployModel.Val) hTakes.symm)
                   (.cons ([9, 0] : List (deployModel.Val dByte)) .nil))))
@@ -2678,14 +2678,14 @@ and every query extends the canonical initial path `st0`. -/
 theorem witness_deployIdeal_queries_nodup :
     ∃ (a : Admitted deployVocab) (dIdeal : Deployed deployVocab)
       (hIns : dIdeal.entry.ins = [⟨dScalar, [0]⟩, ⟨dPoint, [0, 1]⟩])
-      (st0 : deployModel.Val (LayerBuild.idealPathTy dByte)),
+      (st0 : deployModel.Val (idealPathTy dByte)),
       admit (erase witnessTyped) noAssociation = .ok a ∧
       deployIdeal deployEncoder idealServiceKey a schnorrDecl = .ok dIdeal ∧
       let vIns := hideAll deployModel 1
         (cast (congrArg (HList (LVal deployModel)) hIns.symm)
           (.cons (0 : Nat) (.cons (13 : Nat) .nil)))
       ∀ (taken : HList deployModel.Val (Stack.Takes (dIdeal.stack 1)))
-        (qs : List (deployModel.Val (LayerBuild.idealQueryTy dByte))),
+        (qs : List (deployModel.Val (idealQueryTy dByte))),
         (dIdeal.run deployModel 1 vIns taken).ServiceQueries deployModel dByte idealServiceKey qs →
         qs.Nodup ∧ ∀ q ∈ qs, st0.1 <+: q.1.1 ∧ st0.2.1 <+: q.1.2.1 := by
   obtain ⟨a, dIdeal, hAdm, hProg, hDep⟩ := witness_deployIdeal_exists
@@ -2724,7 +2724,7 @@ proofs, inputs, or rounds. -/
 theorem witness_cross_session_disjoint :
     ∃ (a : Admitted deployVocab)
       (sess₁ sess₂ : List Nat) (hS₁ : ∀ b, b ∈ sess₁ → b < 256) (hS₂ : ∀ b, b ∈ sess₂ → b < 256)
-      (st₁ st₂ : deployModel.Val (LayerBuild.idealPathTy dByte)),
+      (st₁ st₂ : deployModel.Val (idealPathTy dByte)),
       admit (erase witnessTyped) noAssociation = .ok a ∧
       resolveSessionBytes deployEncoder a schnorrDecl none = .ok ⟨sess₁, hS₁⟩ ∧
       resolveSessionBytes deployEncoder a schnorrAppCtxDecl none = .ok ⟨sess₂, hS₂⟩ ∧
@@ -2734,7 +2734,7 @@ theorem witness_cross_session_disjoint :
       idealInitialPath deployModel a toySuite dByte 0 1 sess₂
         (hideAll deployModel 1 (.cons (0 : Nat) (.cons (13 : Nat) .nil) :
           HList (LVal deployModel) wSchnorrHdr.ins)) = some st₂ ∧
-      ∀ q : deployModel.Val (LayerBuild.idealQueryTy dByte),
+      ∀ q : deployModel.Val (idealQueryTy dByte),
         ¬ (st₁.1 <+: q.1.1 ∧ st₂.1 <+: q.1.1) := by
   obtain ⟨a, d₁, hAdm, hProg, hDep₁⟩ := witness_deployIdeal_exists
   obtain ⟨a', d₂, hAdm', hProg', hDep₂⟩ := witness_deployIdealAppCtx_exists
@@ -2786,7 +2786,7 @@ theorem witness_cross_session_disjoint :
 theorem witness_cross_statement_disjoint :
     ∃ (a : Admitted deployVocab) (dIdeal : Deployed deployVocab)
       (sessBytes : List Nat) (hSess : ∀ b, b ∈ sessBytes → b < 256)
-      (st₁ st₂ : deployModel.Val (LayerBuild.idealPathTy dByte)),
+      (st₁ st₂ : deployModel.Val (idealPathTy dByte)),
       admit (erase witnessTyped) noAssociation = .ok a ∧
       deployIdeal deployEncoder idealServiceKey a schnorrDecl = .ok dIdeal ∧
       resolveSessionBytes deployEncoder a schnorrDecl none = .ok ⟨sessBytes, hSess⟩ ∧
@@ -2796,7 +2796,7 @@ theorem witness_cross_statement_disjoint :
       idealInitialPath deployModel a toySuite dByte 0 1 sessBytes
         (hideAll deployModel 1 (.cons (0 : Nat) (.cons (2 : Nat) .nil) :
           HList (LVal deployModel) wSchnorrHdr.ins)) = some st₂ ∧
-      ∀ q : deployModel.Val (LayerBuild.idealQueryTy dByte),
+      ∀ q : deployModel.Val (idealQueryTy dByte),
         ¬ (st₁.2.1 <+: q.1.2.1 ∧ st₂.2.1 <+: q.1.2.1) := by
   obtain ⟨a, dIdeal, hAdm, hProg, hDep⟩ := witness_deployIdeal_exists
   obtain ⟨w, hWEq⟩ := deployIdeal_ok_elim deployEncoder idealServiceKey a schnorrDecl dIdeal hDep
@@ -2859,8 +2859,8 @@ theorem witness_cross_statement_disjoint :
             (d := ⟨⟨witnessTyped, ann, assoc, assu⟩, schnorrDecl, found, stack⟩)
             (hCon := rfl) (hSuite := hSL.toFor deployEncoder deployModel)
             hV₁ hV₂ hInit₁' hInit₂' hD₁ hD₂
-          have hMem : (⟨0, 0, dPoint, rfl⟩ : LayerBuild.StmtPos deployVocab 1 wSchnorrHdr.ins) ∈
-              LayerBuild.statementPositions 1 0 1 (.inr rfl) wSchnorrHdr.ins :=
+          have hMem : (⟨0, 0, dPoint, rfl⟩ : StmtPos deployVocab 1 wSchnorrHdr.ins) ∈
+              statementPositions 1 0 1 (.inr rfl) wSchnorrHdr.ins :=
             List.mem_cons_self
           have hValEq := hStmtEq ⟨0, 0, dPoint, rfl⟩ hMem
           change (13 : Nat) = 2 at hValEq

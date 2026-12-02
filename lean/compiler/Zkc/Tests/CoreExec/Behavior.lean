@@ -349,7 +349,7 @@ def runBehaviorSuite (env : SuiteEnv) : Nat × Array String := runChecks do
         let pGood := env.schnorrIdealDeployed.run deployModel 1 (hideAll deployModel 1 ins) taken
         let (resGood, queriesGood) := runIdealOracle pGood 64
         let pAnswered := Process.answerService idealServiceKey
-          (LayerBuild.IdealRO.asOracle deployModel schnorrIdealRO) pGood
+          (IdealRO.asOracle deployModel schnorrIdealRO) pGood
         let ansGood := match (runProcess deployModel (fixedNonceSource 0) 1 pAnswered 128).1 with
           | .ended (.returned _) => true
           | _ => false
@@ -359,7 +359,7 @@ def runBehaviorSuite (env : SuiteEnv) : Nat × Array String := runChecks do
             let pBad := env.schnorrIdealDeployed.run deployModel 1 (hideAll deployModel 1 ins) badTaken
             let (resBad, _) := runIdealOracle pBad 64
             let pBadAnswered := Process.answerService idealServiceKey
-              (LayerBuild.IdealRO.asOracle deployModel schnorrIdealRO) pBad
+              (IdealRO.asOracle deployModel schnorrIdealRO) pBad
             let ansBad := match (runProcess deployModel (fixedNonceSource 0) 1 pBadAnswered 128).1 with
               | .ended (.returned _) => true
               | _ => false

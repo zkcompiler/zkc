@@ -33,7 +33,7 @@ one).
 
 namespace Zkc.Core.Tests.Deployment
 
-open Zkc.Core LayerBuild
+open Zkc.Core
 
 set_option maxRecDepth 16000
 

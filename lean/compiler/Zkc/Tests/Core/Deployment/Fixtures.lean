@@ -583,7 +583,7 @@ def evalIdealPathConcrete : List (List Nat) → List (List Nat) → Option Nat
 
 /-- Concrete partial random oracle `IdealRO deployModel dByte` answering scalar draws via
 `evalIdealPathConcrete` and returning `none` on non-scalar types. -/
-def schnorrIdealRO : LayerBuild.IdealRO deployModel dByte := fun st lbl τ =>
+def schnorrIdealRO : IdealRO deployModel dByte := fun st lbl τ =>
   match τ with
   | .nominal .scalar =>
       match evalIdealPathConcrete st.1 st.2.1 with

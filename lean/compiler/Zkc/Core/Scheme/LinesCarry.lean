@@ -29,7 +29,6 @@ namespace Zkc.Core
 
 namespace Lines
 
-open LayerBuild
 
 section
 variable {V : Vocabulary} (M : Model V) (L : Lines V)

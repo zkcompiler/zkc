@@ -17,7 +17,6 @@ to those functions as such values.
 
 namespace Zkc.Core
 
-namespace LayerBuild
 
 /-! ## Byte-sequence literals in every vocabulary -/
 
@@ -51,15 +50,6 @@ private theorem readMany_byte {V : Vocabulary} (M : Model V) :
       have hbs : ∀ x, x ∈ bs → x < 256 := fun x hx => h x (List.mem_cons_of_mem _ hx)
       simp only [List.length_cons, readMany, Ty.read, byteTy, hb, ↓reduceIte, Option.bind_some,
         readMany_byte M bs hbs, Option.map_some]
-
-/-- Evaluating a byte-sequence literal recovers the exact byte list `bs`. -/
-theorem bytesLiteral_val {V : Vocabulary} (M : Model V) (bs : List Nat)
-    (h : ∀ b, b ∈ bs → b < 256) :
-    Ty.readLiteral M bytesTy (bs.length :: bs) (bytesLiteral_reads bs h) = bs := by
-  have hr := Ty.read_readLiteral M bytesTy (bs.length :: bs) (bytesLiteral_reads bs h)
-  have heq : Ty.read M bytesTy (bs.length :: bs) = some (bs, []) := readMany_byte M bs h
-  rw [heq] at hr
-  exact (Prod.mk.inj (Option.some.inj hr)).1.symm
 
 /-! ## Typed function references -/
 
@@ -103,6 +93,5 @@ def SafeFnRef.eval {V : Vocabulary} (M : Model V) {fns : List (FnHeader V)} {ins
     Local (HList M.Val outs) :=
   localOp M fnTable (callLocalSafe ref) args
 
-end LayerBuild
 
 end Zkc.Core
