@@ -120,7 +120,7 @@ Proved, with no axiom beyond `propext` and `Quot.sound` (the audit checks every 
   attempt that returns to the statements at a numbering, and not the earlier attempts, since
   the process at a numbering does not say whether a stop is inside the body. Not proved: that
   step for an attempt that begins again after its end (an attempt in a loop, which the
-  deployment stage's checks admit); that every returning run of the retry is one of an attempt;
+  resolution of a scheme admits); that every returning run of the retry is one of an attempt;
   what the retried role did in the attempts that failed (the theorem gives a run and not its
   record). With a role's run as its part of the protocol's, below: a role whose attempt begins
   once and which at the constant numbering `k` is a projection of a protocol, a run of that
@@ -144,8 +144,7 @@ Proved, with no axiom beyond `propext` and `Quot.sound` (the audit checks every 
   (`Program.plain_asks_no_mark`). A line above the retry starts each attempt
   in the state that it had at the attempt, and the statements here reach such lines; a line
   below the retry keeps what the failed attempts did, and no statement relates it to the
-  protocol at a numbering; an `again` that keeps part of the stopped state and sets another
-  part, as the deployment stage's samples do, is neither;
+  protocol at a numbering;
 - a role's run as its part of the protocol's (`World/Restricted.lean`): every run of a protocol
   that returns restricts, for every role whose process is a projection of it, to a run of the
   role that is given its messages, whose gives and gets are the role's part of the run's
@@ -178,7 +177,7 @@ Proved, with no axiom beyond `propext` and `Quot.sound` (the audit checks every 
   entry's shape: `SlotTable`, `Lines.Data`), with the proposition that the tables cover the
   shape's events (`Lines.covered`). A refusal names its check and, for a check of one event,
   the event's site (`Resolution.Check`, each check made at one place; `Resolution.Refusal`).
-  Among the checks (`runsAndBinds`, `findSuiteDeriveBound`): every role online, a
+  Among the checks (`runsAndBinds`, `findSuiteDerive`): every role online, a
   guard of the reason `abort` the prover's alone, no function with such a guard
   (`Defs.fnsNoAbort`), no input of a derived scheme the verifier's alone, and a coin's law not
   bound to a definition of another signature; the first four are a field of the record
@@ -431,9 +430,10 @@ Proved, with no axiom beyond `propext` and `Quot.sound` (the audit checks every 
   `runProcess` satisfies `Statements.executorRuns` (`runProcess_executorRuns`).
 
 Stated on a scheme's lines and not proved: `Statements.resolveKeeps` and
-`Statements.deployedSafe`. The core has no statement yet of completeness on the lines, of what
-the tables of a record cover, or of the asking world's link to an ideal random oracle with the
-separation of its queries; the handlers that deployed a scheme before the lines had each, and
+`Statements.deployedSafe`. The core has no statement yet of completeness on the lines (it is
+stated on the wire of a run, which is not defined yet), of what a role under its lines asks,
+of what the tables of a record cover, or of the asking world's link to an ideal random oracle
+with the separation of its queries; the handlers that deployed a scheme before the lines had each, and
 they are removed with the specialization of a role to closed code, which does not return (a
 backend reads the record of the lines).
 

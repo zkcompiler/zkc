@@ -88,8 +88,8 @@ def sigmaScheme : Declaration where
 
 /-! ## The members that a scheme generates -/
 
-/-- What a scheme generates for its users besides `prove` and `verify`: the types of its
-statement and of its witness. -/
+/-- What a scheme generates for its users beside its two roles: the types of its statement
+and of its witness. -/
 structure Members (V : Vocabulary) where
   statement : List V.Ty
   witness : List V.Ty
@@ -119,9 +119,8 @@ def proveAndVerify (L : Lines V) (M : Model V) (world : Challenge)
     Option (HList (RV M L.verifier) L.entry.outs) :=
   match (c.run M L.prover (L.proves M world proverIns) source limit).1 with
   | .ended (.returned (_, proof)) =>
-      match (c.run M L.verifier ((L.verifies M world verifierIns proof).map fun out => (out, ()))
-          source limit).1 with
-      | .ended (.returned (results, _)) => some results
+      match (c.run M L.verifier (L.verifies M world verifierIns proof) source limit).1 with
+      | .ended (.returned results) => some results
       | _ => none
   | _ => none
 

@@ -23,7 +23,7 @@ inductive RoleKind where
 deriving DecidableEq, Repr
 
 /-- A module of the source at its static arguments, as a scheme names one (a suite, a
-layout, a commitment scheme): the definition of each member that a handler applies, by the
+layout, a commitment scheme): the definition of each member that a line applies, by the
 key of the member in its interface. The definitions are functions of the admitted program.
 Optional `lawMembers` entries bind `(slot, canonicalLawKeyBytes, defKey)` so overloaded
 distribution slots such as `SuiteSlot.derive` can select distinct decoders for distinct

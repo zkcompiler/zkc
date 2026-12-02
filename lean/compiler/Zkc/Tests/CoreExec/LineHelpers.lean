@@ -35,8 +35,7 @@ def linedEnd (source : Source M) (L : Lines V) (statement : Nat) (proof : List N
   match inputs L.entry.ins 0 statement, asUnits M L proof with
   | some ins, some units =>
       match (runProcess M source L.verifier
-          ((L.verifies M world (hideAll M L.verifier ins) units).map fun out => (out, ()))
-          limit).1 with
+          (L.verifies M world (hideAll M L.verifier ins) units) limit).1 with
       | .ended (.returned _) => some none
       | .ended (.stopped why) => some (some why)
       | _ => none
@@ -147,6 +146,24 @@ def refusedUnder (env : SuiteEnv) (mine other : Declaration) (proving checking :
           !linedVerify deployModel 512 schnorrInputs checking L' statement proof
       | none => false
   | _, _ => false
+
+/-- **A forgery at another statement is refused**, on the Schnorr fixtures: the challenge `c`
+is read off the honest proof `[A, z]` at the statement `13`, and the proof `[g^z · 8^(-c), z]`
+is given at the statement `8 = g^3` without its witness. It verifies under the challenge `c`,
+so the verifier refuses it only where its own challenge at the statement `8` and that
+commitment is another: where the transcript binds the statement and the commitment. -/
+def forgeryRefused (L : Lines deployVocab) : Bool :=
+  match linedProve deployModel 512 schnorrInputs (fixedNonceSource 5) L 7 13 with
+  | some proof =>
+      let commitment := proof.getD 0 0
+      let response := proof.getD 1 0
+      match (List.range 11).find? fun c =>
+          powMod 2 response 23 == (commitment * powMod 13 c 23) % 23 with
+      | some c =>
+          !linedVerify deployModel 512 schnorrInputs (fixedNonceSource 0) L 8
+            [(powMod 2 response 23 * powMod 8 ((11 - c) % 11) 23) % 23, response]
+      | none => false
+  | none => false
 
 /-- The stop of the verifier under its lines, where it stops. -/
 def linedStop (L : Lines deployVocab) (statement : Nat) (proof : List Nat) : Option Stop :=

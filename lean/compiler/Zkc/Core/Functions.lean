@@ -9,7 +9,9 @@ public import Zkc.Core.Format.Format
 /-!
 The functions of the core, with their types, as a record: what the statements of
 `Statements.lean` are about. For a program of functions, elaboration, admission and the check of
-one definition are built as definitions (`Admission/`); the others are still to be built. An
+one definition are built as definitions (`Admission/`), as are the canonical format, the
+resolution of a scheme, its identity and the executor of a process; the erasure of a role's
+code and the scheduler are still to be built. An
 admitted program and a scheme's lines are data, and what is said of them is defined over that
 data in the other modules of the core.
 -/
@@ -44,13 +46,13 @@ structure Functions (V : Vocabulary) where
   identity : Admitted V → Declaration → List Nat
   /-- The executor: a role's process in a world, to a limit of steps. It reports how the run
   ended and what the role did. A deployed role of a scheme is such a process. -/
-  run : ∀ (M : Model V), Role → ∀ {A G : Type}, Process (RSig M) Stop (A × G) → Source M →
-    Nat → Outcome A G × List (Happened M)
+  run : ∀ (M : Model V), Role → ∀ {B : Type}, Process (RSig M) Stop B → Source M →
+    Nat → Outcome B × List (Happened M)
   /-- The scheduler: the roles of a protocol together, each on its part of the inputs, over
   the network, to a limit of steps. It reports the record of the execution and, for each role,
   how it ended. -/
   schedule : ∀ (p : Typed V) (M : Model V) (hdr : ProtocolHeader V)
     (_ : Member p.headers.protocols hdr), (∀ r, HList (RV M r) hdr.ins) → Source M → Nat →
-      List (Happened M) × (∀ r, Outcome (HList (RV M r) hdr.outs) Unit)
+      List (Happened M) × (∀ r, Outcome (HList (RV M r) hdr.outs))
 
 end Zkc.Core

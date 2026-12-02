@@ -86,16 +86,20 @@ def findSuiteEncode (a : Admitted V) (suite : ModuleRef) (unitTy τ : V.Ty) :
   findSlotMember suite SuiteSlot.encode fun defKey =>
     findTypedFnRef a defKey [τ] [.seq unitTy none]
 
-/-- Resolve `SuiteSlot.derive : (stateTy :: bytesTy :: drawIns) → [τ, stateTy]` for sampling law
-`law`. Prefers an explicit `(SuiteSlot.derive, enc.lawKey law, defKey)` binding in
-`suite.lawMembers`, falling back to `suite.members` when no law-specific entry matches. -/
+/-- The suite's member `SuiteSlot.derive : (stateTy :: bytesTy :: drawIns) → [τ, stateTy]` for
+a law: by the law where the suite binds the law (`suite.lawMembers`), and by the slot alone
+where it does not. Where the suite binds the law and no binding of it is a definition of the
+signature there is none: the member bound to no law is not taken in its place. A suite may
+bind one law twice; the first binding with the signature is the member. -/
 def findSuiteDerive (enc : VocabEncoder V) (a : Admitted V) (suite : ModuleRef)
     (stateTy : V.Ty) (law : V.LawKey) (drawIns : List V.Ty) (τ : V.Ty) :
     Option (TypedFnRef V a.program.headers.fns (stateTy :: bytesTy :: drawIns) [τ, stateTy]) :=
-  (findLawSlotMember suite SuiteSlot.derive (enc.lawKey law) fun defKey =>
-    findTypedFnRef a defKey (stateTy :: bytesTy :: drawIns) [τ, stateTy]) <|>
-  (findSlotMember suite SuiteSlot.derive fun defKey =>
-    findTypedFnRef a defKey (stateTy :: bytesTy :: drawIns) [τ, stateTy])
+  if suite.lawMembers.any (fun entry => entry.1 = SuiteSlot.derive ∧ entry.2.1 = enc.lawKey law) then
+    findLawSlotMember suite SuiteSlot.derive (enc.lawKey law) fun key =>
+      findTypedFnRef a key (stateTy :: bytesTy :: drawIns) [τ, stateTy]
+  else
+    findSlotMember suite SuiteSlot.derive fun key =>
+      findTypedFnRef a key (stateTy :: bytesTy :: drawIns) [τ, stateTy]
 
 /-- Determine the layout's unit type from its `LayoutSlot.write` / `LayoutSlot.read` entries,
 defaulting to `byteTy` when the module has no typed entries. Requires a non-linear unit type. -/

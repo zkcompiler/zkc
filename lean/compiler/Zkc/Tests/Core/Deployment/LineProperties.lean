@@ -29,7 +29,7 @@ def builtFunctions : Functions deployVocab where
   check := check
   resolve := Declaration.resolve deployEncoder
   identity := schemeIdentity deployEncoder
-  run := fun M r _ _ p source limit => runProcess M source r p limit
+  run := fun M r _ p source limit => runProcess M source r p limit
   schedule := fun _ _ _ _ _ _ _ => ([], fun _ => .limit)
 
 /-- **The three statements about a scheme, its identity and the executor that are proved**, at
@@ -39,7 +39,7 @@ theorem built_statements :
       Statements.executorRuns builtFunctions :=
   ⟨canonicalFormat_formats builtFunctions rfl,
     schemeIdentity_identityReads deployEncoder builtFunctions rfl,
-    runProcess_executorRuns builtFunctions fun _ _ _ _ _ _ _ => rfl⟩
+    runProcess_executorRuns builtFunctions fun _ _ _ _ _ _ => rfl⟩
 
 /-- The canonical format of a pair of a scalar and a point of the fixtures' model is lawful
 (`canonicalFormat_lawful`). -/

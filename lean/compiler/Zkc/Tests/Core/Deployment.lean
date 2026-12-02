@@ -14,7 +14,7 @@ The rows that evaluate a scheme over the finite models (`q = 11, p = 23`) run na
 `Zkc/Tests/CoreExec/` (`zkc-core-tests`, executed by `lake test`).
 
 Submodules under `Zkc/Tests/Core/Deployment/`:
-- `Fixtures`: computable models (`deployModel`, `primeOrderModel`), the suite's and the
+- `Fixtures`: the computable model (`deployModel`), the suite's and the
   layout's functions, protocols and declarations, shared by `ZkcCoreTests` and
   `ZkcCoreExecTests`.
 - `WitnessFixtures`: the kernel-admitted program of the witness modules below.

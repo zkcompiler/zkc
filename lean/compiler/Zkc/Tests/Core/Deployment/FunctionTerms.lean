@@ -1,18 +1,14 @@
 import Zkc.Tests.Core.Deployment.Fixtures
 
 /-!
-The fixtures' functions as terms typed by hand, with what the layout's reads give for every
-buffer and place.
+The layout's functions of the fixtures as terms typed by hand, with what the reads give for
+every buffer and place.
 
-The layout's members (the write and the read of a scalar and of a point, the equality of two
-scalars), the suite's (its start, its absorption, the derivation of a scalar), the recovery of
-the commitment and the definition that derives a sample, each written as a typed term of the
-function dialect: the same terms that admission gives for the fixtures' definitions, which the
-kernel finds equal to the admitted program's functions for a symbolic argument. The reads'
-values are stated once for every buffer and place (`wFnReadScalar_deploy_eval`,
-`wFnReadPoint_deploy_eval`). With them, two facts of the fixtures' groups that a law of the
-suite or of the recovery comes to: the verifier's equation at the witness `7`, and that the
-recovery of the commitment undoes the response in the group of prime order.
+The write and the read of a scalar and of a point and the equality of two scalars, each
+written as a typed term of the function dialect; the witnesses of the layout's law find the
+reads equal to the admitted program's functions (`scalarRead_term`, `pointRead_term`,
+`Deployment/LineCarries.lean`). The reads' values are stated once for every buffer and place
+(`wFnReadScalar_deploy_eval`, `wFnReadPoint_deploy_eval`).
 -/
 
 namespace Zkc.Core.Tests.Deployment
@@ -182,57 +178,5 @@ theorem wFnReadPoint_deploy_eval {fns : List (FnHeader deployVocab)}
     have hltB : Nat.blt off buf.length = false :=
       Bool.eq_false_iff.mpr (fun h => hlt (Nat.blt_eq.mp h))
     rw [hltB]; rfl
-
-/-! ## The suite's members, the recovery and the sampler -/
-
-def wFnStart {fns : List (FnHeader deployVocab)} :
-    Term (localDialect deployVocab fns) (Ctx.positional [dBytes]) [.nat] :=
-  .op ⟨1⟩ (.literal .nat [1] rfl) .nil (.cons 1 .nil) <|
-  .op ⟨2⟩ (.row DeployRow.mix _ rfl) (.cons (wvar 1) (.cons (wvar 0) .nil)) (.cons 2 .nil) <|
-  .ret (.cons (wvar 2) .nil)
-
-def wFnAbsorb {fns : List (FnHeader deployVocab)} :
-    Term (localDialect deployVocab fns) (Ctx.positional [.nat, dBytes, dBytes]) [.nat] :=
-  .op ⟨1⟩ (.row DeployRow.mix _ rfl) (.cons (wvar 0) (.cons (wvar 1) .nil)) (.cons 3 .nil) <|
-  .op ⟨2⟩ (.row DeployRow.mix _ rfl) (.cons (wvar 3) (.cons (wvar 2) .nil)) (.cons 4 .nil) <|
-  .ret (.cons (wvar 4) .nil)
-
-def wFnDeriveScalar {fns : List (FnHeader deployVocab)} :
-    Term (localDialect deployVocab fns) (Ctx.positional [.nat, dBytes]) [dScalar, .nat] :=
-  .op ⟨1⟩ (.row DeployRow.squeezeScalar _ rfl) (.cons (wvar 0) (.cons (wvar 1) .nil))
-    (.cons 2 (.cons 3 .nil)) <|
-  .ret (.cons (wvar 2) (.cons (wvar 3) .nil))
-
-def wFnRecoverCommit {fns : List (FnHeader deployVocab)} :
-    Term (localDialect deployVocab fns) (Ctx.positional [dPoint, dScalar, dScalar]) [dPoint] :=
-  .op ⟨1⟩ (.row DeployRow.base _ rfl) (.cons (wvar 2) .nil) (.cons 3 .nil) <|
-  .op ⟨2⟩ (.row DeployRow.negScale _ rfl) (.cons (wvar 1) (.cons (wvar 0) .nil)) (.cons 4 .nil) <|
-  .op ⟨3⟩ (.row DeployRow.plus _ rfl) (.cons (wvar 3) (.cons (wvar 4) .nil)) (.cons 5 .nil) <|
-  .ret (.cons (wvar 5) .nil)
-
-def wFnSamples {fns : List (FnHeader deployVocab)} :
-    Term (localDialect deployVocab fns)
-      (Ctx.positional [dScalar, dPoint, dBytes, dBytes, .nat, .nat]) [dScalar] :=
-  .op ⟨1⟩ (.row DeployRow.mix _ rfl) (.cons (wvar 4) (.cons (wvar 2) .nil)) (.cons 6 .nil) <|
-  .op ⟨2⟩ (.row DeployRow.mix _ rfl) (.cons (wvar 6) (.cons (wvar 3) .nil)) (.cons 7 .nil) <|
-  .op ⟨3⟩ (.owned .natAdd) (.cons (wvar 7) (.cons (wvar 5) .nil)) (.cons 8 .nil) <|
-  .op ⟨4⟩ (.row DeployRow.natToScalar _ rfl) (.cons (wvar 8) .nil) (.cons 9 .nil) <|
-  .ret (.cons (wvar 9) .nil)
-
-/-! ## Two facts of the fixtures' groups -/
-
-theorem schnorr_group_law_w7 (r c : Nat) (hr : r < 11) (hc : c < 11) :
-    powMod 2 ((r + c * 7) % 11) 23 = (powMod 2 r 23 * powMod 13 c 23) % 23 := by
-  have hAll : ∀ a : Fin 11, ∀ b : Fin 11,
-      powMod 2 ((a.1 + b.1 * 7) % 11) 23 = (powMod 2 a.1 23 * powMod 13 b.1 23) % 23 := by
-    decide +kernel
-  exact hAll ⟨r, hr⟩ ⟨c, hc⟩
-
-theorem primeOrder_recover_identity (a y c : Nat) (ha : a < 11) (hy : y < 11) (hc : c < 11) :
-    ((a + (c * y) % 11) % 11 + ((11 - c % 11) % 11 * y) % 11) % 11 = a := by
-  have hAll : ∀ a' y' c' : Fin 11,
-      ((a'.1 + (c'.1 * y'.1) % 11) % 11 + ((11 - c'.1 % 11) % 11 * y'.1) % 11) % 11 = a'.1 := by
-    decide +kernel
-  exact hAll ⟨a, ha⟩ ⟨y, hy⟩ ⟨c, hc⟩
 
 end Zkc.Core.Tests.Deployment

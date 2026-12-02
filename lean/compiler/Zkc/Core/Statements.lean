@@ -203,11 +203,10 @@ def schedulerRuns : Prop :=
       Reach M source (projections p M x [] ins)
         (c.schedule p M hdr x (fun r => hideAll M r ins) source limit).1 (net, pending) ∧
       (∀ r, match (c.schedule p M hdr x (fun r => hideAll M r ins) source limit).2 r with
-        | .ended (.returned (outs, _)) => net r = .done outs
+        | .ended (.returned outs) => net r = .done outs
         | .ended (.stopped why) => net r = .halt why
         | .ended (.blocked at_) => Waits M (net, pending) r at_
-        | .limit => True
-        | .failed _ => False) ∧
+        | .limit => True) ∧
       ((∀ r, (c.schedule p M hdr x (fun r => hideAll M r ins) source limit).2 r ≠ .limit) →
         Quiescent M source (net, pending))) ∧
     (∀ record net pending,
@@ -242,10 +241,7 @@ entry and its declaration reach, and nothing else: not the association, not the 
 not another definition. -/
 def identityReads : Prop :=
   ∀ (a a' : Admitted V) (declaration : Declaration),
-    (erase a.program).definitions.filter (fun definition => decide (definition.key ∈
-        (declaration.entry :: declaration.definitions).flatMap a.program.defs.closureOf)) =
-      (erase a'.program).definitions.filter (fun definition => decide (definition.key ∈
-        (declaration.entry :: declaration.definitions).flatMap a'.program.defs.closureOf)) →
+    declaration.reachedDefinitions a = declaration.reachedDefinitions a' →
     c.identity a declaration = c.identity a' declaration
 
 /-! ## Runs of the executor -/
@@ -253,16 +249,13 @@ def identityReads : Prop :=
 /-- Execution and progress: the executor's run of a role's process is a run of the role
 alone: where it reports a return, a stop or a blocked role with a record, the role's run ends
 so with that record; where it reports the limit, its record is a legal prefix of the role's
-run alone; it never reports a defect of its own; and every run of the role alone is reported
-for some limit. A deployed role of a scheme (`Lines.proves`, `Lines.verifies`) is such a
+run alone; and every run of the role alone is reported for some limit. A deployed role of a scheme (`Lines.proves`, `Lines.verifies`) is such a
 process. -/
 def executorRuns : Prop :=
-  ∀ (M : Model V) (r : Role) (A G : Type) (p : Process (RSig M) Stop (A × G))
-    (source : Source M),
+  ∀ (M : Model V) (r : Role) (B : Type) (p : Process (RSig M) Stop B) (source : Source M),
     (∀ limit, match c.run M r p source limit with
       | (.ended ending, record) => Alone M source r p record ending
-      | (.limit, record) => AlonePrefix M source r p record
-      | (.failed _, _) => False) ∧
+      | (.limit, record) => AlonePrefix M source r p record) ∧
     (∀ record ending, Alone M source r p record ending →
       ∃ limit, c.run M r p source limit = (.ended ending, record))
 

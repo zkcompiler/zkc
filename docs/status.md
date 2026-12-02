@@ -150,7 +150,10 @@ it (streaming, compact, with samples, with a retry); that a role under its lines
 resolution keeps what it was given (`Statements.resolveKeeps`, likewise); that the tables of a
 record cover what its lines look for; and the link of the asking world to an ideal random
 oracle with the separation of its queries. Each returns as a statement on the record of the
-lines; until then the rows of the tests evaluate the lines on the fixtures. A scheme with an
+lines; until then the rows of the tests evaluate the lines on the fixtures. `Statements` does
+not hold completeness, what a role under its lines asks, or the ideal link yet: completeness is
+stated on the wire of a run, which is not defined yet, and each of the others enters with the
+definitions that it is stated on. A scheme with an
 offline role or a service has no lines. Closed code does not return as a second form of a
 role: a backend reads the record. Frontend emission
 of derived scheme declarations, a standard runtime model for participant programs, and CLI
@@ -400,7 +403,8 @@ several public coins; an application twice; a loop; a choice; a chain of applica
 deep; an authored scheme; two laws of one type, and a suite that gives both laws one member)
 the verifier under its lines accepts the proof that the prover under its lines gives and
 refuses at least five of eight changes of it or of its statement, over a field of eleven
-elements; a proof under one session tag, application or context is refused under another
+elements; a proof under one session tag or under one application's bytes is refused under
+another
 (`Zkc/Tests/CoreExec/Lines.lean`). Five more declarations differ from those in the one
 respect that a clause of the lines depends on, each seen to fail with the clause changed: a
 statement of two inputs (the order and the labels of its absorption), a commitment given as an

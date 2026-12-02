@@ -15,10 +15,10 @@ variable {V : Vocabulary}
 
 /-- `runProcess` satisfies `Statements.executorRuns`. -/
 theorem runProcess_executorRuns (c : Functions V)
-    (hrun : ∀ (M : Model V) (r : Role) (A G : Type) (p : Process (RSig M) Stop (A × G))
+    (hrun : ∀ (M : Model V) (r : Role) (B : Type) (p : Process (RSig M) Stop B)
       (source : Source M) (limit : Nat), c.run M r p source limit = runProcess M source r p limit) :
     Statements.executorRuns c := by
-  intro M r A G p source
+  intro M r B p source
   refine ⟨fun limit => ?_, fun _ _ alone => ?_⟩
   · rw [hrun]
     have sound := runProcess_sound M source r limit p

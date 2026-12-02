@@ -37,7 +37,7 @@ def runLinesSuite (env : SuiteEnv) : Nat × Array String := runChecks do
       (fixedNonceSource 0) 7 13 &&
     refusedUnder env schnorrTaggedOtherAppDecl schnorrTaggedDecl (fixedNonceSource 5)
       (fixedNonceSource 0) 7 13
-  expect "lines_application_context_separates" <|
+  expect "lines_application_separates_untagged" <|
     refusedUnder env schnorrDecl schnorrAppCtxDecl (fixedNonceSource 5) (fixedNonceSource 0) 7 13 &&
     refusedUnder env schnorrAppCtxDecl schnorrDecl (fixedNonceSource 5) (fixedNonceSource 0) 7 13
   expect "lines_shapes_multiDraw" <|

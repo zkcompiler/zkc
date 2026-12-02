@@ -32,10 +32,10 @@ set_option maxRecDepth 16000
 /-! ## How a run alone ends, read off an evaluation -/
 
 section
-variable {V : Vocabulary} {M : Model V} {source : Source M} {r : Role} {A G α : Type}
+variable {V : Vocabulary} {M : Model V} {source : Source M} {r : Role} {B α : Type}
 
 /-- A stop that the evaluator reaches is the stop of a run alone. -/
-theorem alone_stopped_of_run (p : Process (RSig M) Stop (A × G)) (limit : Nat)
+theorem alone_stopped_of_run (p : Process (RSig M) Stop B) (limit : Nat)
     (read : Stop → Option α) {a : α}
     (evaluated : (match (runProcess M source r p limit).1 with
       | .ended (.stopped why) => read why
@@ -51,11 +51,10 @@ theorem alone_stopped_of_run (p : Process (RSig M) Stop (A × G)) (limit : Nat)
       | returned _ => cases evaluated
       | blocked _ => cases evaluated
   | limit => cases evaluated
-  | failed _ => cases evaluated
 
 /-- A result that the evaluator reaches is the result of a run alone. -/
-theorem alone_returned_of_run (p : Process (RSig M) Stop (A × G)) (limit : Nat)
-    (read : A × G → Option α) {a : α}
+theorem alone_returned_of_run (p : Process (RSig M) Stop B) (limit : Nat)
+    (read : B → Option α) {a : α}
     (evaluated : (match (runProcess M source r p limit).1 with
       | .ended (.returned b) => read b
       | _ => none) = some a) :
@@ -70,7 +69,6 @@ theorem alone_returned_of_run (p : Process (RSig M) Stop (A × G)) (limit : Nat)
       | stopped _ => cases evaluated
       | blocked _ => cases evaluated
   | limit => cases evaluated
-  | failed _ => cases evaluated
 
 end
 

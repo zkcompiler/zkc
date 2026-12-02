@@ -136,35 +136,41 @@ def checkLayoutSites (entry : ProtocolHeader V) (events : List (ShapeEvent V))
     else entry.shape.isStraightLine && listNodupBool (events.map (·.site))
   carryOk && recoverOk && compactShapeOk
 
+/-- Why a session tag gives no bytes: it is empty, or a number of it is no byte. -/
+inductive SessionTagRefusal where
+  | empty
+  | notBytes
+deriving DecidableEq, Repr
+
 /-- Resolve the domain-separated session-identity bytes for a `.derived` scheme.
 Always binds `schemeIdentity enc a declaration` (which includes `declaration.application`, entry,
 suite, layout, and reachable definitions). An explicit `sessionTag` must be non-empty valid bytes
-(`< 256`) and is encoded as a prefix-free domain tag ahead of `schemeIdentity`; there are no
-bytes for another tag. -/
+(`< 256`) and is encoded as a prefix-free domain tag ahead of `schemeIdentity`. -/
 def resolveSessionBytes (enc : VocabEncoder V) (a : Admitted V) (declaration : Declaration)
-    (sessionTag : Option (List Nat)) : Option ((bs : List Nat) ×' (∀ b, b ∈ bs → b < 256)) :=
+    (sessionTag : Option (List Nat)) :
+    Except SessionTagRefusal ((bs : List Nat) ×' (∀ b, b ∈ bs → b < 256)) :=
   let idBytes := schemeIdentity enc a declaration
   let hId := schemeIdentity_bytes enc a declaration
   match sessionTag with
   | none =>
-      some ⟨0 :: idBytes, fun b hb => by
+      .ok ⟨0 :: idBytes, fun b hb => by
         rcases List.mem_cons.mp hb with rfl | hmem
         · decide
         · exact hId b hmem⟩
   | some [] =>
-      none
+      .error .empty
   | some (b0 :: rest) =>
       let tag := b0 :: rest
       if hOk : ∀ b, b ∈ tag → b < 256 then
         let tagBytes := encodeList encodeNat tag
-        some ⟨1 :: tagBytes ++ idBytes, fun b hb => by
+        .ok ⟨1 :: tagBytes ++ idBytes, fun b hb => by
           rcases List.mem_cons.mp hb with rfl | hmem
           · decide
           · rcases List.mem_append.mp hmem with ht | hi
             · exact encodeList_bytes encodeNat encodeNat_bytes tag b ht
             · exact hId b hi⟩
       else
-        none
+        .error .notBytes
 
 /-- `resolveSessionBytes` is injective: equal session bytes imply equal `sessionTag`, equal
 `declaration` (including `application`), and literally equal reachable erased definitions. -/
@@ -172,20 +178,17 @@ theorem resolveSessionBytes_injective (enc : VocabEncoder V) (hEnc : enc.Injecti
     {a₁ a₂ : Admitted V} {decl₁ decl₂ : Declaration}
     {tag₁ tag₂ : Option (List Nat)} {bs : List Nat}
     {h₁ h₂ : ∀ b, b ∈ bs → b < 256}
-    (hRes₁ : resolveSessionBytes enc a₁ decl₁ tag₁ = some ⟨bs, h₁⟩)
-    (hRes₂ : resolveSessionBytes enc a₂ decl₂ tag₂ = some ⟨bs, h₂⟩) :
+    (hRes₁ : resolveSessionBytes enc a₁ decl₁ tag₁ = .ok ⟨bs, h₁⟩)
+    (hRes₂ : resolveSessionBytes enc a₂ decl₂ tag₂ = .ok ⟨bs, h₂⟩) :
     tag₁ = tag₂ ∧ decl₁ = decl₂ ∧
-      ((erase a₁.program).definitions.filter fun d =>
-        decide (d.key ∈ (decl₁.entry :: decl₁.definitions).flatMap a₁.program.defs.closureOf)) =
-      ((erase a₂.program).definitions.filter fun d =>
-        decide (d.key ∈ (decl₂.entry :: decl₂.definitions).flatMap a₂.program.defs.closureOf)) := by
+      decl₁.reachedDefinitions a₁ = decl₂.reachedDefinitions a₂ := by
   unfold resolveSessionBytes at hRes₁ hRes₂
   cases tag₁ with
   | none =>
-      have hBs₁ : 0 :: schemeIdentity enc a₁ decl₁ = bs := congrArg PSigma.fst (Option.some.inj hRes₁)
+      have hBs₁ : 0 :: schemeIdentity enc a₁ decl₁ = bs := congrArg PSigma.fst (Except.ok.inj hRes₁)
       cases tag₂ with
       | none =>
-          have hBs₂ : 0 :: schemeIdentity enc a₂ decl₂ = bs := congrArg PSigma.fst (Option.some.inj hRes₂)
+          have hBs₂ : 0 :: schemeIdentity enc a₂ decl₂ = bs := congrArg PSigma.fst (Except.ok.inj hRes₂)
           have hId : schemeIdentity enc a₁ decl₁ = schemeIdentity enc a₂ decl₂ :=
             (List.cons.inj (hBs₁.trans hBs₂.symm)).2
           exact ⟨rfl, schemeIdentity_injective enc hEnc a₁ a₂ decl₁ decl₂ hId⟩
@@ -196,7 +199,7 @@ theorem resolveSessionBytes_injective (enc : VocabEncoder V) (hEnc : enc.Injecti
               dsimp only at hRes₂
               split at hRes₂
               · have hBs₂ : 1 :: encodeList encodeNat (b₂ :: r₂) ++ schemeIdentity enc a₂ decl₂ = bs :=
-                  congrArg PSigma.fst (Option.some.inj hRes₂)
+                  congrArg PSigma.fst (Except.ok.inj hRes₂)
                 have h01 := (List.cons.inj (hBs₁.trans hBs₂.symm)).1
                 cases h01
               · cases hRes₂
@@ -207,10 +210,10 @@ theorem resolveSessionBytes_injective (enc : VocabEncoder V) (hEnc : enc.Injecti
           dsimp only at hRes₁
           split at hRes₁
           · have hBs₁ : 1 :: encodeList encodeNat (b₁ :: r₁) ++ schemeIdentity enc a₁ decl₁ = bs :=
-              congrArg PSigma.fst (Option.some.inj hRes₁)
+              congrArg PSigma.fst (Except.ok.inj hRes₁)
             cases tag₂ with
             | none =>
-                have hBs₂ : 0 :: schemeIdentity enc a₂ decl₂ = bs := congrArg PSigma.fst (Option.some.inj hRes₂)
+                have hBs₂ : 0 :: schemeIdentity enc a₂ decl₂ = bs := congrArg PSigma.fst (Except.ok.inj hRes₂)
                 have h10 := (List.cons.inj (hBs₁.trans hBs₂.symm)).1
                 cases h10
             | some t₂ =>
@@ -220,7 +223,7 @@ theorem resolveSessionBytes_injective (enc : VocabEncoder V) (hEnc : enc.Injecti
                     dsimp only at hRes₂
                     split at hRes₂
                     · have hBs₂ : 1 :: encodeList encodeNat (b₂ :: r₂) ++ schemeIdentity enc a₂ decl₂ = bs :=
-                        congrArg PSigma.fst (Option.some.inj hRes₂)
+                        congrArg PSigma.fst (Except.ok.inj hRes₂)
                       have hTail := (List.cons.inj (hBs₁.trans hBs₂.symm)).2
                       have ⟨hTagEq, hIdEq⟩ :=
                         encodeList_prefixFree encodeNat_prefixFree (b₁ :: r₁) (b₂ :: r₂)

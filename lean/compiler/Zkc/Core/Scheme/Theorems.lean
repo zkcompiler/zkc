@@ -22,7 +22,6 @@ theorem schemeIdentity_identityReads (enc : VocabEncoder V) (c : Functions V)
   intro a a' declaration same
   rw [hid]
   unfold schemeIdentity
-  dsimp only
   rw [same]
 
 end Zkc.Core

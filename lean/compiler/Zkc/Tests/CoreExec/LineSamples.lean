@@ -53,14 +53,19 @@ def runLineSamplesSuite (env : SuiteEnv) : Nat × Array String := runChecks do
   expect "lines_sampled_fails" <|
     !sampledRow env schnorrSamplesDecl 7 13 [18, 2] &&
     !sampledRow env schnorrSamplesAppDecl 7 13 [8, 10]
-  expect "lines_sampled_statement_and_application_separate" <|
+  -- The sample is bound to the statement and to the session: at one witness the commitment
+  -- differs between two statements, and at one witness and statement between two applications
+  expect "lines_sample_bound_to_statement_and_session" <|
     ((env.linesOf schnorrSamplesDecl).bind fun L =>
-      match linedProve deployModel 512 schnorrInputs noCoins L 7 13,
-          linedProve deployModel 512 schnorrInputs noCoins L 1 2 with
-      | some proof, some other =>
-          some (proof.getD 0 0 != other.getD 0 0 &&
-            linedVerify deployModel 512 schnorrInputs noCoins L 2 other)
-      | _, _ => none) == some true &&
+      (env.linesOf schnorrSamplesAppDecl).bind fun other =>
+        match linedProve deployModel 512 schnorrInputs noCoins L 7 13,
+            linedProve deployModel 512 schnorrInputs noCoins L 7 2,
+            linedProve deployModel 512 schnorrInputs noCoins other 7 13 with
+        | some proof, some atAnotherStatement, some underAnotherApplication =>
+            some (proof.getD 0 0 != atAnotherStatement.getD 0 0 &&
+              proof.getD 0 0 != underAnotherApplication.getD 0 0)
+        | _, _, _ => none) == some true
+  expect "lines_sampled_application_separates" <|
     refusedUnder env schnorrSamplesDecl schnorrSamplesAppDecl noCoins noCoins 7 13 &&
     refusedUnder env schnorrSamplesAppDecl schnorrSamplesDecl noCoins noCoins 7 13
 

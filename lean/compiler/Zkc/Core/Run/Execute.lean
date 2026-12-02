@@ -26,9 +26,9 @@ variable {V : Vocabulary} (M : Model V)
 /-- Run a single role's process against `source` for at most `limit` effect steps.
 Returning, halting, or waiting on an unhandled `.get` finishes immediately; running out of
 fuel or encountering an unanswered `source` returns `.limit` with the legal prefix executed
-so far, and never `.failed`. -/
-def runProcess (source : Source M) (r : Role) {A G : Type} :
-    Process (RSig M) Stop (A × G) → Nat → Outcome A G × List (Happened M)
+so far. -/
+def runProcess (source : Source M) (r : Role) {B : Type} :
+    Process (RSig M) Stop B → Nat → Outcome B × List (Happened M)
   | .done res, _ => (.ended (.returned res), [])
   | .halt why, _ => (.ended (.stopped why), [])
   | .call (.get _ _ at_ _) _, _ => (.ended (.blocked at_), [])
@@ -59,14 +59,13 @@ def runProcess (source : Source M) (r : Role) {A G : Type} :
       let (out, rec) := runProcess source r (k ()) n
       (out, .settled r at_ :: rec)
 
-/-- Soundness of `runProcess`: every `.ended` result witnesses an `Alone` derivation, every
-`.limit` result witnesses an `AlonePrefix`, and `.failed` is never returned. -/
-theorem runProcess_sound (source : Source M) (r : Role) {A G : Type} :
-    ∀ (limit : Nat) (p : Process (RSig M) Stop (A × G)),
+/-- Soundness of `runProcess`: every `.ended` result witnesses an `Alone` derivation, and
+every `.limit` result witnesses an `AlonePrefix`. -/
+theorem runProcess_sound (source : Source M) (r : Role) {B : Type} :
+    ∀ (limit : Nat) (p : Process (RSig M) Stop B),
       match runProcess M source r p limit with
       | (.ended ending, record) => Alone M source r p record ending
       | (.limit, record) => AlonePrefix M source r p record
-      | (.failed _, _) => False
   | 0, .done _ => Alone.done
   | 0, .halt _ => Alone.halt
   | 0, .call (.get ..) _ => Alone.waits
@@ -87,7 +86,6 @@ theorem runProcess_sound (source : Source M) (r : Role) {A G : Type} :
           cases out with
           | ended ending => exact Alone.give ih
           | limit => exact AlonePrefix.give ih
-          | failed _ => exact ih
   | n + 1, .call (.own kind hearers at_ ins payload τ) k => by
       simp only [runProcess]
       cases hsrc : source at_ τ with
@@ -102,7 +100,6 @@ theorem runProcess_sound (source : Source M) (r : Role) {A G : Type} :
               cases out with
               | ended ending => exact Alone.own hsrc ih
               | limit => exact AlonePrefix.own hsrc ih
-              | failed _ => exact ih
   | n + 1, .call (.hear kind owner at_ τ) k => by
       simp only [runProcess]
       cases hsrc : source at_ τ with
@@ -117,7 +114,6 @@ theorem runProcess_sound (source : Source M) (r : Role) {A G : Type} :
               cases out with
               | ended ending => exact Alone.hear hsrc ih
               | limit => exact AlonePrefix.hear hsrc ih
-              | failed _ => exact ih
   | n + 1, .call (.begin at_) k => by
       have ih := runProcess_sound source r n (k 0)
       simp only [runProcess]
@@ -127,7 +123,6 @@ theorem runProcess_sound (source : Source M) (r : Role) {A G : Type} :
           cases out with
           | ended ending => exact Alone.begin ih
           | limit => exact AlonePrefix.begin ih
-          | failed _ => exact ih
   | n + 1, .call (.settle at_) k => by
       have ih := runProcess_sound source r n (k ())
       simp only [runProcess]
@@ -137,13 +132,12 @@ theorem runProcess_sound (source : Source M) (r : Role) {A G : Type} :
           cases out with
           | ended ending => exact Alone.settle ih
           | limit => exact AlonePrefix.settle ih
-          | failed _ => exact ih
 
 /-- Completeness of `runProcess`: every `Alone` derivation is reproduced exactly once
 `limit` reaches the number of steps in the derivation. -/
-theorem runProcess_complete {source : Source M} {r : Role} {A G : Type}
-    {p : Process (RSig M) Stop (A × G)} {record : List (Happened M)}
-    {ending : Ending (A × G) Stop}
+theorem runProcess_complete {source : Source M} {r : Role} {B : Type}
+    {p : Process (RSig M) Stop B} {record : List (Happened M)}
+    {ending : Ending B Stop}
     (h : Alone M source r p record ending) :
     ∃ limit, runProcess M source r p limit = (.ended ending, record) := by
   induction h with
@@ -200,8 +194,8 @@ def stepOneRole {A : Type} (source : Source M) (r : Role)
       some (k (), pending, .settled r at_)
 
 /-- Convert a quiescent or fuel-exhausted role process into its `Outcome`. -/
-def roleOutcome {A : Type} (fuelExhausted : Bool) : Program M A → Outcome A Unit
-  | .done a => .ended (.returned (a, ()))
+def roleOutcome {A : Type} (fuelExhausted : Bool) : Program M A → Outcome A
+  | .done a => .ended (.returned a)
   | .halt why => .ended (.stopped why)
   | .call (.get _ _ at_ _) _ => if fuelExhausted then .limit else .ended (.blocked at_)
   | .call _ _ => .limit
@@ -210,7 +204,7 @@ def roleOutcome {A : Type} (fuelExhausted : Bool) : Program M A → Outcome A Un
 total steps against a shared `Pending` network and `Source`. -/
 def runInteractiveAux {A B : Type} (source : Source M) (r1 r2 : Role) :
     Program M A → Program M B → Pending M → Nat →
-    Outcome A Unit × Outcome B Unit × List (Happened M)
+    Outcome A × Outcome B × List (Happened M)
   | p1, p2, _, 0 => (roleOutcome M true p1, roleOutcome M true p2, [])
   | p1, p2, pending, n + 1 =>
       match stepOneRole M source r1 p1 pending with
@@ -229,7 +223,7 @@ def runInteractiveAux {A B : Type} (source : Source M) (r1 r2 : Role) :
 network, for at most `limit` steps. -/
 def runInteractive {A B : Type} (source : Source M) (r1 r2 : Role)
     (p1 : Program M A) (p2 : Program M B) (limit : Nat) :
-    Outcome A Unit × Outcome B Unit × List (Happened M) :=
+    Outcome A × Outcome B × List (Happened M) :=
   runInteractiveAux M source r1 r2 p1 p2 (Pending.empty M) limit
 
 end InteractiveScheduler

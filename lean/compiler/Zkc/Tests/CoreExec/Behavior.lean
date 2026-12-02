@@ -113,6 +113,8 @@ def runBehaviorSuite (env : SuiteEnv) : Nat × Array String := runChecks do
             !accepts L 2 p1
         | _, _ => false
 
+      expect "schnorr_forgery_at_another_statement_refused" <| forgeryRefused L
+
       -- The two roles of the protocol against each other, with no line
       expect "schnorr_interactive_accepts" <|
         match schnorrInputs L.entry.ins 7 13 with

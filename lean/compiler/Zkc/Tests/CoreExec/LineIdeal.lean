@@ -52,8 +52,8 @@ private def verifierAsked (env : SuiteEnv) (declaration : Declaration) (world : 
     match schnorrInputs L.entry.ins 0 statement, asUnits deployModel L proof with
     | some ins, some units =>
         some (askedOfWorld (runProcess deployModel world L.verifier
-          ((L.verifies deployModel (.asked idealServiceKey) (hideAll deployModel L.verifier ins)
-            units).map fun out => (out, ())) 512).2)
+          (L.verifies deployModel (.asked idealServiceKey) (hideAll deployModel L.verifier ins)
+            units) 512).2)
     | _, _ => none
 
 private def loopChallenged (first second : Nat) : Source deployModel :=
@@ -105,8 +105,8 @@ def runLineIdealSuite (env : SuiteEnv) : Nat × Array String := runChecks do
       (schnorrInputs L.entry.ins 0 13).bind fun ins =>
         (asUnits deployModel L [9, 4]).map fun units =>
           askedOfWorld (runProcess deployModel (challenged 3) L.verifier
-            ((L.verifies deployModel .derived (hideAll deployModel L.verifier ins) units).map
-              fun out => (out, ())) 512).2) == some []
+            (L.verifies deployModel .derived (hideAll deployModel L.verifier ins) units)
+            512).2) == some []
 
   expect "ideal_in_a_loop" <|
     proverAsked env loopSchnorrDecl (loopChallenged 3 4) 7 13 ==
