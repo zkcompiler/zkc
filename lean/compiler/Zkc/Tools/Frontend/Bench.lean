@@ -1,4 +1,5 @@
 import Zkc.Frontend
+import Zkc.Tools.TestRunner
 
 /-!
 # `zkc-syntax bench`
@@ -39,25 +40,8 @@ def trimSpaces (text : String) : String :=
   let isSpace (c : Char) := c == ' ' || c == '\t'
   String.ofList ((text.toList.dropWhile isSpace).reverse.dropWhile isSpace).reverse
 
-/-- Minimal JSON string escaping without importing `Lean`. -/
-def jsonEscape (s : String) : String := Id.run do
-  let mut out := "\""
-  for c in s.toList do
-    match c with
-    | '"' => out := out ++ "\\\""
-    | '\\' => out := out ++ "\\\\"
-    | '\n' => out := out ++ "\\n"
-    | '\r' => out := out ++ "\\r"
-    | '\t' => out := out ++ "\\t"
-    | _ =>
-      if c.toNat < 0x20 then
-        let hi := c.toNat / 16
-        let lo := c.toNat % 16
-        let hex (n : Nat) : Char := Char.ofNat (if n < 10 then 48 + n else 87 + n)
-        out := out ++ s!"\\u00{hex hi}{hex lo}"
-      else
-        out := out.push c
-  return out ++ "\""
+/-- RFC 8259 JSON string escaping, shared with `Zkc.Tools.TestRunner`. -/
+abbrev jsonEscape : String → String := Zkc.Tools.TestRunner.jsonEscape
 
 /-- The model of the processor and the number of logical processors, from `/proc/cpuinfo`. -/
 def machine : IO String := do
@@ -88,15 +72,29 @@ def mebibytes (kib : Nat) : String :=
   let tenths := kib * 10 / 1024
   s!"{tenths / 10}.{tenths % 10}"
 
+/-- Exact median of a non-empty array of nanoseconds (averages the two middle elements when even). -/
 def median (values : Array Nat) : Nat :=
   let sorted := values.qsort (· < ·)
-  if sorted.isEmpty then 0 else sorted[sorted.size / 2]!
+  let n := sorted.size
+  if n == 0 then 0
+  else if n % 2 == 1 then sorted[n / 2]!
+  else (sorted[n / 2 - 1]! + sorted[n / 2]!) / 2
+
+def minValue (values : Array Nat) : Nat :=
+  if values.isEmpty then 0 else values.foldl min values[0]!
 
 structure Measure where
-  cold : Nat
-  warm : Array Nat
-  startKiB : Nat
-  peakKiB : Nat
+  cold : Nat := 0
+  warm : Array Nat := #[]
+  startKiB : Nat := 0
+  peakKiB : Nat := 0
+
+/-- Record one sample (cold when `isCold`, warm otherwise) into an accumulated `Measure`. -/
+def Measure.record (m : Measure) (isCold : Bool) (nanos startKiB peakKiB : Nat) : Measure :=
+  if isCold then
+    { cold := nanos, warm := m.warm, startKiB, peakKiB }
+  else
+    { m with warm := m.warm.push nanos, peakKiB := max m.peakKiB peakKiB }
 
 /-- Runs `action` once cold, then `repetitions` times warm, taking the maximum `VmHWM` observed
 across both the cold and warm runs. -/
@@ -119,18 +117,39 @@ def measure {α : Type} (repetitions : Nat) (action : Nat → IO α) (use : α �
   let peakKiB := max coldPeak warmPeak
   return (result, { cold, warm, startKiB, peakKiB })
 
+def padRight (text : String) (width : Nat) : String :=
+  if text.length >= width then text
+  else text ++ String.ofList (List.replicate (width - text.length) ' ')
+
+def padLeft (text : String) (width : Nat) : String :=
+  if text.length >= width then text
+  else String.ofList (List.replicate (width - text.length) ' ') ++ text
+
 def report (name : String) (m : Measure) : String :=
   let warm := if m.warm.isEmpty then "-" else
-    s!"{milliseconds (m.warm.foldl min m.warm[0]!)} / {milliseconds (median m.warm)}"
+    s!"{milliseconds (minValue m.warm)} / {milliseconds (median m.warm)}"
   s!"{name}: cold {milliseconds m.cold} ms, warm min / median {warm} ms, peak resident {mebibytes m.peakKiB} MiB (resident at start {mebibytes m.startKiB} MiB)"
 
+def reportTableHeader : String :=
+  s!"{padRight "phase" 16}  {padLeft "cold (ms)" 10}  {padLeft "warm min" 10}  {padLeft "warm med" 10}  {padLeft "peak (MiB)" 10}"
+
+def reportTableRow (name : String) (m : Measure) : String :=
+  let warmMin := if m.warm.isEmpty then "-" else milliseconds (minValue m.warm)
+  let warmMed := if m.warm.isEmpty then "-" else milliseconds (median m.warm)
+  s!"{padRight name 16}  {padLeft (milliseconds m.cold) 10}  {padLeft warmMin 10}  {padLeft warmMed 10}  {padLeft (mebibytes m.peakKiB) 10}"
+
 def measureJson (name : String) (m : Measure) : String :=
-  let warmMin := if m.warm.isEmpty then "null" else milliseconds (m.warm.foldl min m.warm[0]!)
+  let warmMin := if m.warm.isEmpty then "null" else milliseconds (minValue m.warm)
   let warmMedian := if m.warm.isEmpty then "null" else milliseconds (median m.warm)
   s!"\{\"name\": {jsonEscape name}, \"coldMs\": {milliseconds m.cold}, \"warmMinMs\": {warmMin}, \"warmMedianMs\": {warmMedian}, \"startKiB\": {m.startKiB}, \"peakKiB\": {m.peakKiB}}"
 
 def countLines (source : ByteArray) : Nat :=
   source.foldl (fun count b => if b == 10 then count + 1 else count) 0
+
+private def renderBenchJson (machineDesc toolchain path : String) (bytes lineCount repetitions : Nat)
+    (extraFields : List String) (phaseJsons : Array String) (maxPeakKiB : Nat) : String :=
+  let extras := if extraFields.isEmpty then "" else ", " ++ ", ".intercalate extraFields
+  s!"\{\"machine\": {jsonEscape machineDesc}, \"toolchain\": {jsonEscape toolchain}, \"file\": {jsonEscape path}, \"bytes\": {bytes}, \"lines\": {lineCount}, \"repetitions\": {repetitions}{extras}, \"phases\": [{", ".intercalate phaseJsons.toList}], \"processPeakKiB\": {maxPeakKiB}, \"processPeakMiB\": {mebibytes maxPeakKiB}}"
 
 def run (path : String) (phase : Phase) (repetitions : Nat) (json : Bool := false) : IO UInt32 := do
   let machineDesc ← machine
@@ -165,7 +184,9 @@ def run (path : String) (phase : Phase) (repetitions : Nat) (json : Bool := fals
       IO.println (report "lex" lexMeasure)
     if phase == .lex then
       if json then
-        IO.println s!"\{\"machine\": {jsonEscape machineDesc}, \"toolchain\": {jsonEscape toolchain}, \"file\": {jsonEscape path}, \"bytes\": {source.size}, \"lines\": {lineCount}, \"repetitions\": {repetitions}, \"tokens\": {tokens.tokens.size}, \"comments\": {tokens.comments.size}, \"phases\": [{", ".intercalate phaseJsons.toList}], \"processPeakKiB\": {maxPeakKiB}, \"processPeakMiB\": {mebibytes maxPeakKiB}}"
+        IO.println <| renderBenchJson machineDesc toolchain path source.size lineCount repetitions
+          [s!"\"tokens\": {tokens.tokens.size}", s!"\"comments\": {tokens.comments.size}"]
+          phaseJsons maxPeakKiB
       else
         IO.println s!"process peak resident {mebibytes maxPeakKiB} MiB"
       return 0
@@ -185,7 +206,10 @@ def run (path : String) (phase : Phase) (repetitions : Nat) (json : Bool := fals
         IO.println (report "parse" parseMeasure)
       if phase == .parse then
         if json then
-          IO.println s!"\{\"machine\": {jsonEscape machineDesc}, \"toolchain\": {jsonEscape toolchain}, \"file\": {jsonEscape path}, \"bytes\": {source.size}, \"lines\": {lineCount}, \"repetitions\": {repetitions}, \"tokens\": {tokens.tokens.size}, \"comments\": {tokens.comments.size}, \"items\": {tree.tree.items.size}, \"phases\": [{", ".intercalate phaseJsons.toList}], \"processPeakKiB\": {maxPeakKiB}, \"processPeakMiB\": {mebibytes maxPeakKiB}}"
+          IO.println <| renderBenchJson machineDesc toolchain path source.size lineCount repetitions
+            [s!"\"tokens\": {tokens.tokens.size}", s!"\"comments\": {tokens.comments.size}",
+             s!"\"items\": {tree.tree.items.size}"]
+            phaseJsons maxPeakKiB
         else
           IO.println s!"process peak resident {mebibytes maxPeakKiB} MiB"
         return 0
@@ -196,7 +220,10 @@ def run (path : String) (phase : Phase) (repetitions : Nat) (json : Bool := fals
       maxPeakKiB := max maxPeakKiB formatMeasure.peakKiB
       phaseJsons := phaseJsons.push (measureJson "format" formatMeasure)
       if json then
-        IO.println s!"\{\"machine\": {jsonEscape machineDesc}, \"toolchain\": {jsonEscape toolchain}, \"file\": {jsonEscape path}, \"bytes\": {source.size}, \"lines\": {lineCount}, \"repetitions\": {repetitions}, \"tokens\": {tokens.tokens.size}, \"comments\": {tokens.comments.size}, \"items\": {tree.tree.items.size}, \"canonicalBytes\": {text.utf8ByteSize}, \"phases\": [{", ".intercalate phaseJsons.toList}], \"processPeakKiB\": {maxPeakKiB}, \"processPeakMiB\": {mebibytes maxPeakKiB}}"
+        IO.println <| renderBenchJson machineDesc toolchain path source.size lineCount repetitions
+          [s!"\"tokens\": {tokens.tokens.size}", s!"\"comments\": {tokens.comments.size}",
+           s!"\"items\": {tree.tree.items.size}", s!"\"canonicalBytes\": {text.utf8ByteSize}"]
+          phaseJsons maxPeakKiB
       else
         IO.println s!"canonical text: {text.utf8ByteSize} bytes"
         IO.println (report "format" formatMeasure)

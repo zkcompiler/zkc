@@ -83,5 +83,5 @@ trust boundary and feature choices.
 ## Files
 
 - `scripts/generate_unicode_tables.py`: writes `Zkc/Frontend/Syntax/UnicodeData.lean` from the
-  Unicode data pinned in `unicode/`; with `--check`, which `just check` runs, it refuses a
+  Unicode data pinned in [unicode/](unicode/README.md); with `--check`, which `just check` runs, it refuses a
   table that differs.

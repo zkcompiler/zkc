@@ -1,6 +1,7 @@
 import Zkc.Tools.Audit.Coverage
 import Zkc.Tools.Audit.Controls
 import ZkcFormalTools.Policy
+import ZkcFormalTools.DrawCharge
 import ZkcFormalTools.Controls.FrontendImport
 import ZkcFormalTools.Controls.ValueReadsFees
 import ZkcFormalTools.Controls.ClassicalChoice

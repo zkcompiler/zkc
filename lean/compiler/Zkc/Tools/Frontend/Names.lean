@@ -41,22 +41,29 @@ structure Options where
 
 /-- `[--library <dir>]… [--repeat <n>] [--json] <files>…` -/
 def readOptions : List String → Options → Except String Options
+  | "--library" :: [], _ => .error "--library requires a directory"
   | "--library" :: directory :: rest, options =>
-    readOptions rest { options with libraries := options.libraries.push directory }
+    if directory.startsWith "-" then .error s!"--library requires a directory, got `{directory}`"
+    else readOptions rest { options with libraries := options.libraries.push directory }
+  | "--goal" :: [], _ => .error "--goal requires a selector"
   | "--goal" :: goal :: rest, options =>
-    if goal.startsWith "--" then .error "--goal requires a selector"
+    if goal.startsWith "-" then .error "--goal requires a selector"
     else readOptions rest { options with goals := options.goals.push goal }
+  | "--output" :: [], _ => .error "--output requires one directory"
   | "--output" :: directory :: rest, options =>
-    if options.output.isSome || directory.startsWith "--" then .error "--output requires one directory"
+    if options.output.isSome || directory.startsWith "-" then .error "--output requires one directory"
     else readOptions rest { options with output := some directory }
   | "--contents" :: rest, options => readOptions rest { options with contents := true }
   | "--json" :: rest, options => readOptions rest { options with json := true }
+  | "--repeat" :: [], _ => .error "--repeat requires a number"
   | "--repeat" :: count :: rest, options =>
-    match count.toNat? with
-    | some n => readOptions rest { options with repetitions := n }
-    | none => .error s!"--repeat takes a number, not `{count}`"
+    if count.startsWith "-" then .error s!"--repeat takes a number, not `{count}`"
+    else
+      match count.toNat? with
+      | some n => readOptions rest { options with repetitions := n }
+      | none => .error s!"--repeat takes a number, not `{count}`"
   | file :: rest, options =>
-    if file.startsWith "--" then .error s!"unknown option `{file}`"
+    if file.startsWith "-" then .error s!"unknown option `{file}`"
     else readOptions rest { options with files := options.files.push file }
   | [], options => .ok options
 
@@ -231,89 +238,224 @@ def types (options : Options) : IO UInt32 := do
     IO.println s!"obligation: the law `{obligation.law}` of `{obligation.module}` ({obligation.place.file}:{obligation.place.startLine})"
   return exitCode (!result.refusals.isEmpty || failed > 0) result.incomplete
 
-/-- Measure each frontend compiler phase independently up to package admission. -/
+/-- Measure each frontend compiler phase end-to-end up to package admission, threading the compiler
+`Session` linearly (`refcount == 1`) through every iteration so previous phase snapshots never
+trigger copy-on-write duplication or retain dead heap across runs. -/
 def bench (options : Options) : IO UInt32 := do
   let machineDesc ← Bench.machine
   let toolchain := s!"Lean {Lean.versionString}"
   let mut maxPeakKiB ← Bench.statusField "VmHWM"
-  let (inputs, parseMeasure) ← Bench.measure options.repetitions
-    (fun i => options.files.mapM fun (path : String) => do
+  let mut parseMeasure : Bench.Measure := {}
+  let mut loadMeasure : Bench.Measure := {}
+  let mut assembleMeasure : Bench.Measure := {}
+  let mut resolveMeasure : Bench.Measure := {}
+  let mut instanceMeasure : Bench.Measure := {}
+  let mut typeMeasure : Bench.Measure := {}
+  let mut emitMeasure : Bench.Measure := {}
+  let mut totalMeasure : Bench.Measure := {}
+
+  let mut givenLines : Nat := 0
+  let mut libraryFiles : Nat := 0
+  let mut libraryLines : Nat := 0
+  let mut progFiles : Nat := 0
+  let mut progDecls : Nat := 0
+  let mut progImports : Nat := 0
+  let mut resolvedPaths : Nat := 0
+  let mut rootInstanceCount : Nat := 0
+  let mut bodiesCount : Nat := 0
+  let mut typedCount : Nat := 0
+  let mut defaultsCount : Nat := 0
+  let mut rowsCount : Nat := 0
+  let mut typeRefusalCount : Nat := 0
+  let mut packagesCount : Nat := 0
+  let mut admittedCount : Nat := 0
+  let mut failedCount : Nat := 0
+  let mut finalRefusals : Array Refusal := #[]
+  let mut finalIncomplete : Array Diagnostic := #[]
+  let mut finalPkgErrors : Array String := #[]
+
+  let totalRuns := options.repetitions + 1
+  for iter in [0:totalRuns] do
+    let isCold := iter == 0
+    let isLast := iter + 1 == totalRuns
+    let iterStartKiB ← Bench.statusField "VmRSS"
+    let iterStartNanos ← IO.monoNanosNow
+
+    -- 1. Read and parse given input files (counting lines from the same bytes).
+    let parseStartKiB ← Bench.statusField "VmRSS"
+    Bench.resetPeak
+    let t0 ← IO.monoNanosNow
+    let mut inputs : Array SourceInput := Array.mkEmpty options.files.size
+    let mut iterGivenLines : Nat := 0
+    for path in options.files do
       let source ← IO.FS.readBinFile path
-      -- the name differs between runs so that no run reuses another's result
-      pure ({ name := if i == 0 then path else s!"{path}#{i}", parsed := parse path source } : SourceInput))
-    (fun inputs => if inputs.isEmpty then IO.eprintln "no input" else pure ())
-  maxPeakKiB := max maxPeakKiB parseMeasure.peakKiB
-  let lines ← options.files.foldlM (init := 0) fun count (path : String) => do
-    return count + Bench.countLines (← IO.FS.readBinFile path)
-  unless options.json do
-    IO.println s!"machine: {machineDesc}"
-    IO.println s!"toolchain: {toolchain}"
-    IO.println s!"files: {options.files.size} given, {lines} lines"
-    IO.println (Bench.report "read and parse" parseMeasure)
-  -- the library is read once; assembly is then measured on sources in memory
-  let library ← IO.mkRef ({} : Std.HashMap String (Option SourceInput))
-  let load (names : Array String) : IO (Option SourceInput) := do
-    let key := pathText names
-    if let some cached := (← library.get)[key]? then return cached
-    let input ← libraryLoader options.libraries names
-    library.modify (·.insert key input)
-    return input
-  discard <| assemble inputs load
-  let (assembly, assembleMeasure) ← Bench.measure options.repetitions
-    (fun i => assemble (if i == 999999999 then #[] else inputs) load)
-    (fun assembly => if assembly.program.files.isEmpty then IO.eprintln "no file" else pure ())
-  maxPeakKiB := max maxPeakKiB assembleMeasure.peakKiB
-  unless options.json do
-    IO.println s!"program: {assembly.program.files.size} files, {assembly.program.declarations.size} declarations, {assembly.program.imports.size} imports"
-    IO.println (Bench.report "assemble" assembleMeasure)
-  let assembled := ({ Driver.Session.start with inputNames := inputs.map (·.name) } : Driver.Session).run
-    (Driver.assemble assembly)
-  let (named, resolveMeasure) ← Bench.measure options.repetitions
-    (fun i => pure ((if i == 999999999 then default else assembled).run Driver.resolve))
-    (fun session => if session.state.env.modules.resolutions.size == 0 then IO.eprintln "nothing resolved" else pure ())
-  maxPeakKiB := max maxPeakKiB resolveMeasure.peakKiB
-  let check : NameCheck := ⟨named⟩
-  unless options.json do
-    IO.println s!"resolved paths: {check.resolutions.size}, refusals: {check.refusals.size}"
-    IO.println (Bench.report "resolve" resolveMeasure)
-  let (instances, instanceMeasure) ← Bench.measure options.repetitions
-    (fun i => pure (checkRoots (if i == 999999999 then default else check)))
-    (fun result => if result.state.table.requestedIds.isEmpty then IO.eprintln "no instance" else pure ())
-  maxPeakKiB := max maxPeakKiB instanceMeasure.peakKiB
-  unless options.json do
-    IO.println s!"instances of the roots: {instances.state.results.instanceCount}, refusals: {instances.refusals.size}"
-    IO.println (Bench.report "instantiate" instanceMeasure)
-  -- Type all reached bodies and default instances, then isolate pure package emission and admission.
-  let (bodies, typeMeasure) ← Bench.measure options.repetitions
-    (fun i => pure (typeBodiesOf (if i == 999999999 then default else instances)))
-    (fun result => if result.state.results.bodies.entries.isEmpty then IO.eprintln "no body" else pure ())
-  maxPeakKiB := max maxPeakKiB typeMeasure.peakKiB
-  let typed := bodies.state
-  let typedCount := typed.results.finished.size
-  let defaults := typed.results.defaults.foldl (· + ·.count) 0
-  let typeRefusals := typed.log.entries.size - instances.state.log.entries.size
-  unless options.json do
-    IO.println s!"bodies: {typed.results.bodies.entries.size} instances, {typedCount} typed, {defaults} default instances, rows: {typed.results.rows.size}, refusals: {typeRefusals}"
-    IO.println (Bench.report "type" typeMeasure)
-  let (checked, emitMeasure) ← Bench.measure options.repetitions
-    (fun i => pure (TypingCheck.mk ((if i == 999999999 then default else bodies).session.run Driver.packages)))
-    (fun result => if result.packages.isEmpty then IO.eprintln "no package" else pure ())
-  maxPeakKiB := max maxPeakKiB emitMeasure.peakKiB
-  let admitted := (checked.packages.filter fun report => report.outcome matches .admitted _).size
+      if isCold then
+        iterGivenLines := iterGivenLines + Bench.countLines source
+      inputs := inputs.push { name := path, parsed := parse path source }
+    let parseNanos := (← IO.monoNanosNow) - t0
+    let parsePeakKiB ← Bench.statusField "VmHWM"
+    parseMeasure := parseMeasure.record isCold parseNanos parseStartKiB parsePeakKiB
+    maxPeakKiB := max maxPeakKiB parsePeakKiB
+    if isCold then givenLines := iterGivenLines
+
+    -- 2. Load library modules (instrumented per call) and assemble the program.
+    let asmStartKiB ← Bench.statusField "VmRSS"
+    Bench.resetPeak
+    let loadNanosRef ← IO.mkRef (0 : Nat)
+    let libFilesRef ← IO.mkRef (0 : Nat)
+    let libLinesRef ← IO.mkRef (0 : Nat)
+    let load (names : Array String) : IO (Option SourceInput) := do
+      let lt0 ← IO.monoNanosNow
+      let mut found : Option (String × ByteArray) := none
+      for directory in options.libraries do
+        let file := (names.foldl (· / ·) directory).addExtension "zkc"
+        if ← file.pathExists then
+          let bytes ← IO.FS.readBinFile file.toString
+          found := some (file.toString, bytes)
+          break
+      let result := found.map fun (p, bytes) => ({ name := p, parsed := parse p bytes } : SourceInput)
+      let dt := (← IO.monoNanosNow) - lt0
+      loadNanosRef.modify (· + dt)
+      if let some (_, bytes) := found then
+        libFilesRef.modify (· + 1)
+        libLinesRef.modify (· + Bench.countLines bytes)
+      return result
+    let t1 ← IO.monoNanosNow
+    let assembly ← assemble inputs load
+    let iterProgFiles := assembly.program.files.size
+    let iterProgDecls := assembly.program.declarations.size
+    let iterProgImports := assembly.program.imports.size
+    let assembled := ({ Driver.Session.start with inputNames := inputs.map (·.name) } : Driver.Session).run
+      (Driver.assemble assembly)
+    let totalAsmNanos := (← IO.monoNanosNow) - t1
+    let asmPeakKiB ← Bench.statusField "VmHWM"
+    let loadNanos ← loadNanosRef.get
+    let assembleNanos := totalAsmNanos - loadNanos
+    loadMeasure := loadMeasure.record isCold loadNanos asmStartKiB asmPeakKiB
+    assembleMeasure := assembleMeasure.record isCold assembleNanos asmStartKiB asmPeakKiB
+    maxPeakKiB := max maxPeakKiB asmPeakKiB
+    if isLast then
+      libraryFiles ← libFilesRef.get
+      libraryLines ← libLinesRef.get
+      progFiles := iterProgFiles
+      progDecls := iterProgDecls
+      progImports := iterProgImports
+
+    -- 3. Resolve names (consumes `assembled` linearly).
+    let resolveStartKiB ← Bench.statusField "VmRSS"
+    Bench.resetPeak
+    let t2 ← IO.monoNanosNow
+    let named := assembled.run Driver.resolve
+    let resolveNanos := (← IO.monoNanosNow) - t2
+    let resolvePeakKiB ← Bench.statusField "VmHWM"
+    resolveMeasure := resolveMeasure.record isCold resolveNanos resolveStartKiB resolvePeakKiB
+    maxPeakKiB := max maxPeakKiB resolvePeakKiB
+    if isLast then
+      resolvedPaths := named.state.env.modules.resolutions.size
+
+    -- 4. Instantiate roots (consumes `named` linearly; capture root instance count before typing).
+    let instStartKiB ← Bench.statusField "VmRSS"
+    Bench.resetPeak
+    let t3 ← IO.monoNanosNow
+    let instances := checkRoots (NameCheck.mk named)
+    let iterRootInstances := instances.state.results.instanceCount
+    let instNanos := (← IO.monoNanosNow) - t3
+    let instPeakKiB ← Bench.statusField "VmHWM"
+    instanceMeasure := instanceMeasure.record isCold instNanos instStartKiB instPeakKiB
+    maxPeakKiB := max maxPeakKiB instPeakKiB
+    if isLast then
+      rootInstanceCount := iterRootInstances
+
+    -- 5. Type reached bodies and default instances (consumes `instances` linearly).
+    let typeStartKiB ← Bench.statusField "VmRSS"
+    Bench.resetPeak
+    let t4 ← IO.monoNanosNow
+    let bodies := typeBodiesOf instances
+    let typeNanos := (← IO.monoNanosNow) - t4
+    let typePeakKiB ← Bench.statusField "VmHWM"
+    typeMeasure := typeMeasure.record isCold typeNanos typeStartKiB typePeakKiB
+    maxPeakKiB := max maxPeakKiB typePeakKiB
+
+    -- 6. Emit and admit packages (consumes `bodies` linearly).
+    let emitStartKiB ← Bench.statusField "VmRSS"
+    Bench.resetPeak
+    let t5 ← IO.monoNanosNow
+    let checked := TypingCheck.mk (bodies.session.run Driver.packages)
+    let emitNanos := (← IO.monoNanosNow) - t5
+    let emitPeakKiB ← Bench.statusField "VmHWM"
+    emitMeasure := emitMeasure.record isCold emitNanos emitStartKiB emitPeakKiB
+    maxPeakKiB := max maxPeakKiB emitPeakKiB
+
+    let iterTotalNanos := (← IO.monoNanosNow) - iterStartNanos
+    totalMeasure := totalMeasure.record isCold iterTotalNanos iterStartKiB maxPeakKiB
+
+    if isLast then
+      let typed := checked.state
+      bodiesCount := typed.results.bodies.entries.size
+      typedCount := typed.results.finished.size
+      defaultsCount := typed.results.defaults.foldl (· + ·.count) 0
+      rowsCount := typed.results.rows.size
+      typeRefusalCount := (checked.session.refusalsOf #["types", "defaults", "default bodies"]).size
+      finalRefusals := checked.session.refusalsOf
+        #["assemble", "names", "instances", "types", "defaults", "default bodies", "packages"]
+      finalIncomplete := checked.incomplete
+      packagesCount := checked.packages.size
+      let mut adm := 0
+      let mut fl := 0
+      let mut pkgErrs : Array String := #[]
+      for report in checked.packages do
+        match report.outcome with
+        | .admitted _ => adm := adm + 1
+        | .refused source errors =>
+          fl := fl + 1
+          pkgErrs := pkgErrs.push s!"package {report.description}: refused by the core: {source.describeRefusals errors}"
+        | .defect message =>
+          fl := fl + 1
+          pkgErrs := pkgErrs.push s!"package {report.description}: not emitted: {message}"
+        | _ => pure ()
+      admittedCount := adm
+      failedCount := fl
+      finalPkgErrors := pkgErrs
+
+  for refusal in finalRefusals do
+    IO.eprintln s!"{refusal.span.file}: {refusal.render}"
+  for msg in finalPkgErrors do
+    IO.eprintln msg
+  for diagnostic in finalIncomplete do
+    IO.eprintln s!"{diagnostic.span.file}: {diagnostic.render Renderer.plain}"
+
+  let totalWarmMinJson := if totalMeasure.warm.isEmpty then "null"
+    else Bench.milliseconds (Bench.minValue totalMeasure.warm)
+  let totalWarmMedJson := if totalMeasure.warm.isEmpty then "null"
+    else Bench.milliseconds (Bench.median totalMeasure.warm)
+
   if options.json then
     let phases := [
       Bench.measureJson "read and parse" parseMeasure,
+      Bench.measureJson "load libraries" loadMeasure,
       Bench.measureJson "assemble" assembleMeasure,
       Bench.measureJson "resolve" resolveMeasure,
       Bench.measureJson "instantiate" instanceMeasure,
       Bench.measureJson "type" typeMeasure,
       Bench.measureJson "emit and admit" emitMeasure]
     let filesJson := "[" ++ ", ".intercalate (options.files.toList.map Bench.jsonEscape) ++ "]"
-    IO.println s!"\{\"machine\": {Bench.jsonEscape machineDesc}, \"toolchain\": {Bench.jsonEscape toolchain}, \"files\": {filesJson}, \"lines\": {lines}, \"repetitions\": {options.repetitions}, \"program\": \{\"files\": {assembly.program.files.size}, \"declarations\": {assembly.program.declarations.size}, \"imports\": {assembly.program.imports.size}}, \"resolvedPaths\": {check.resolutions.size}, \"instances\": {instances.state.results.instanceCount}, \"bodies\": {typed.results.bodies.entries.size}, \"typed\": {typedCount}, \"defaults\": {defaults}, \"packages\": {checked.packages.size}, \"admitted\": {admitted}, \"phases\": [{", ".intercalate phases}], \"processPeakKiB\": {maxPeakKiB}, \"processPeakMiB\": {Bench.mebibytes maxPeakKiB}}"
+    IO.println s!"\{\"machine\": {Bench.jsonEscape machineDesc}, \"toolchain\": {Bench.jsonEscape toolchain}, \"files\": {filesJson}, \"lines\": {givenLines}, \"libraryFiles\": {libraryFiles}, \"libraryLines\": {libraryLines}, \"repetitions\": {options.repetitions}, \"program\": \{\"files\": {progFiles}, \"declarations\": {progDecls}, \"imports\": {progImports}}, \"resolvedPaths\": {resolvedPaths}, \"instances\": {rootInstanceCount}, \"bodies\": {bodiesCount}, \"typed\": {typedCount}, \"defaults\": {defaultsCount}, \"packages\": {packagesCount}, \"admitted\": {admittedCount}, \"refusals\": {finalRefusals.size}, \"failed\": {failedCount}, \"incomplete\": {finalIncomplete.size}, \"totalColdMs\": {Bench.milliseconds totalMeasure.cold}, \"totalWarmMinMs\": {totalWarmMinJson}, \"totalWarmMedianMs\": {totalWarmMedJson}, \"phases\": [{", ".intercalate phases}], \"processPeakKiB\": {maxPeakKiB}, \"processPeakMiB\": {Bench.mebibytes maxPeakKiB}}"
   else
-    IO.println s!"packages: {checked.packages.size}, {admitted} admitted by the core"
-    IO.println (Bench.report "emit and admit" emitMeasure)
+    IO.println s!"machine: {machineDesc}"
+    IO.println s!"toolchain: {toolchain}"
+    IO.println s!"files: {options.files.size} given ({givenLines} lines), {libraryFiles} from library ({libraryLines} lines)"
+    IO.println s!"program: {progFiles} files, {progDecls} declarations, {progImports} imports, {resolvedPaths} resolved paths"
+    IO.println s!"instances: {rootInstanceCount} root, {bodiesCount} bodies ({typedCount} typed, {defaultsCount} defaults, {rowsCount} rows), packages: {packagesCount} ({admittedCount} admitted, {failedCount} failed), refusals: {finalRefusals.size} ({typeRefusalCount} typing), incomplete: {finalIncomplete.size}"
+    IO.println Bench.reportTableHeader
+    IO.println (Bench.reportTableRow "read and parse" parseMeasure)
+    IO.println (Bench.reportTableRow "load libraries" loadMeasure)
+    IO.println (Bench.reportTableRow "assemble" assembleMeasure)
+    IO.println (Bench.reportTableRow "resolve" resolveMeasure)
+    IO.println (Bench.reportTableRow "instantiate" instanceMeasure)
+    IO.println (Bench.reportTableRow "type" typeMeasure)
+    IO.println (Bench.reportTableRow "emit and admit" emitMeasure)
+    IO.println (Bench.reportTableRow "total" totalMeasure)
     IO.println s!"process peak resident {Bench.mebibytes maxPeakKiB} MiB"
-  return 0
+  return exitCode (!finalRefusals.isEmpty || failedCount > 0) finalIncomplete
 
 end Zkc.Tools.Frontend.Names

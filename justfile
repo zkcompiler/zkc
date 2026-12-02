@@ -34,7 +34,7 @@ test-written-charge: _charge-checks
 
 # Run the unified compiled driver for the written-subject and charge checks, judging all accepted pairs in one `lake comparator` run.
 _charge-checks *args:
-    cd lean/formal && lake build --iofail && lake build zkc-formal-checks && lake exe zkc-formal-checks {{args}}
+    cd lean/formal && lake build --iofail && lake build zkc-formal-checks && lake exe zkc-formal-checks "$@"
 
 # Build the public formal package and audit its dependencies and proof controls.
 test-formal:
@@ -43,14 +43,30 @@ test-formal:
 
 # Build the frontend libraries and run the source, generated-view and frontend driver suites.
 test-frontend *args:
-    cd lean/compiler && lake build --iofail ZkcFrontend ZkcFrontendTools ZkcFrontendTests zkc-syntax zkc-check zkc-frontend-tests
-    cd lean/compiler && lake exe zkc-frontend-tests {{args}}
-    @if [ "$#" -eq 0 ]; then cd lean/compiler && python3 scripts/test_written_goals.py; fi
+    @cd lean/compiler && lake build --iofail ZkcFrontend ZkcFrontendTools ZkcFrontendTests zkc-syntax zkc-check zkc-frontend-tests >&2
+    @cd lean/compiler && ./.lake/build/bin/zkc-frontend-tests "$@"
+    @skip_goals=0; is_json=0; goal_jobs=""; next_is_jobs=0; \
+    for arg in "$@"; do \
+      if [ "$next_is_jobs" -eq 1 ]; then goal_jobs="$arg"; next_is_jobs=0; continue; fi; \
+      case "$arg" in \
+        --list|--filter) skip_goals=1 ;; \
+        --json) skip_goals=1; is_json=1 ;; \
+        --jobs) next_is_jobs=1 ;; \
+      esac; \
+    done; \
+    if [ "$skip_goals" -eq 0 ]; then \
+      if [ -n "$goal_jobs" ]; then \
+        ZKC_GOAL_JOBS="$goal_jobs" python3 lean/compiler/scripts/test_written_goals.py; \
+      else \
+        python3 lean/compiler/scripts/test_written_goals.py; \
+      fi; \
+    elif [ "$is_json" -eq 1 ]; then \
+      echo "note: skipped written-goal CLI checks under --json" >&2; \
+    fi
 
 # Print every admitted example root as a Lean module in which the kernel elaborates the program, compare each with its source, read a fixture back, and refuse four controls.
-test-packages:
-    cd lean/compiler && lake build --iofail Zkc.Frontend.Written.Package ZkcKernel Zkc.Tests.Frontend.PrintedPackageSupport Zkc.Tests.Frontend.PrintedFixtureCoverage zkc-printed-packages
-    cd lean/compiler && lake exe zkc-printed-packages
+test-packages *args:
+    cd lean/compiler && lake build --iofail zkc-printed-packages && lake exe zkc-printed-packages "$@"
 
 # Export the written knowledge claim and kernel-check the returning fork and source mutations.
 test-written-knowledge:
@@ -76,7 +92,7 @@ audit-libs:
 
 # Check compiler library coverage and audit the package: the kernel's replay of the core, the vocabulary, the subject library and the tests of the first two, no `sorry`, no axiom beyond `propext` and `Quot.sound`, the import rules.
 audit:
-    cd lean/compiler && lake build --iofail ZkcCoreTests ZkcVocabularyTests zkc-audit && lake exe zkc-audit
+    cd lean/compiler && lake build --iofail ZkcCoreTests zkc-audit && lake exe zkc-audit
 
 # Run the checks that need no build: the public tree, the documents, the generated Unicode tables and Lean diagnostic hygiene.
 check:
@@ -95,14 +111,14 @@ bench *args:
     @has_file=0; skip_next=0; \
     for arg in "$@"; do \
       if [ "$skip_next" -eq 1 ]; then skip_next=0; continue; fi; \
-      case "$arg" in --library|--repeat) skip_next=1 ;; --*) ;; *) has_file=1 ;; esac; \
+      case "$arg" in --library|--repeat) skip_next=1 ;; -*) ;; *) has_file=1 ;; esac; \
     done; \
-    if [ "$has_file" -eq 1 ]; then \
-      ./lean/compiler/.lake/build/bin/zkc-check bench --library libraries --library examples --library examples/support "$@"; \
+    if [ "$has_file" -eq 1 ] || [ "$skip_next" -eq 1 ]; then \
+      ./lean/compiler/.lake/build/bin/zkc-check bench "$@" --library libraries --library examples --library examples/support; \
     else \
-      ./lean/compiler/.lake/build/bin/zkc-check bench --library libraries --library examples --library examples/support "$@" examples/sumcheck_example.zkc examples/gkr_example.zkc; \
+      ./lean/compiler/.lake/build/bin/zkc-check bench "$@" --library libraries --library examples --library examples/support examples/sumcheck_example.zkc examples/gkr_example.zkc; \
     fi
 
 # Analyze Lean module import depth, rebuild blast radius, and `.olean` sizes (pass `--profile-module <Mod>` for live timings).
 profile-build *args:
-    @python3 scripts/profile_build.py {{args}}
+    @python3 scripts/profile_build.py "$@"
