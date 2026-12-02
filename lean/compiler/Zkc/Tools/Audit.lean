@@ -432,7 +432,49 @@ def replayWorkerCount : IO Nat := do
     if let some n := raw.trimAscii.toString.toNat? then
       if n > 0 then return n
   let cores := (System.Platform.Internal.getHardwareConcurrency ()).toNat
-  return min 8 (max 1 cores)
+  return min 16 (max 1 cores)
+
+/-- Three-value flat lattice tracking which module(s) transitively consume a pure theorem. -/
+private inductive ConsumerMod where
+  | none
+  | one (pos : Nat)
+  | many
+  deriving BEq, Inhabited
+
+private def ConsumerMod.join : ConsumerMod → ConsumerMod → ConsumerMod
+  | .none, x => x
+  | x, .none => x
+  | .many, _ => .many
+  | _, .many => .many
+  | .one a, .one b => if a == b then .one a else .many
+
+/-- Strip leading lambda binders to inspect the proof term head in O(depth). -/
+private def stripLambdas : Expr → Expr
+  | .lam _ _ body _ => stripLambdas body
+  | expr => expr
+
+/-- Fast O(1)-header priority weight for longest-processing-time-first Phase 2 dispatch.
+Prioritizes `decide +kernel` proofs first, then test/auxiliary `Eq.refl` proofs (`kernel_rfl` /
+`kernel_ok.eq`), then general algebraic proofs. -/
+private def declReplayWeight (name : Name) (info : ConstantInfo) (used : Array Name)
+    (isTestMod : Bool) : Nat :=
+  let isKernelDecide :=
+    used.contains ``of_decide_eq_true || used.contains `Lean.ofReduceBool
+  if isKernelDecide then
+    100000 + 100 * used.size
+  else
+    match info with
+    | .thmInfo value =>
+      let body := stripLambdas value.value
+      let isAuxEq := match name with
+        | .str _ "eq" => true
+        | .str _ s => s.startsWith "_proof_" || s.startsWith "_aux"
+        | _ => false
+      if body.isAppOf ``Eq.refl && (isTestMod || isAuxEq) then
+        50000 + 100 * used.size
+      else
+        10 + used.size + value.type.approxDepth.toNat + value.value.approxDepth.toNat
+    | _ => 10 + used.size
 
 /-- The replay through the kernel of the declarations of the libraries that are not left out of
 it, together with every module that they import, directly or not, that is not of Lean's
@@ -442,11 +484,13 @@ out of the replay is not replayed, and a replayed module that imports one is a f
 which nothing is replayed: the environment of the replay would hold what that module imports.
 
 Declarations on the dependency spine (every non-theorem declaration, every duplicate private name,
-and every theorem transitively used by one) are replayed sequentially module-by-module into a
-persistent `Kernel.Environment`, capturing a snapshot after each module. Remaining pure theorems
-are partitioned into connected components in their dependency graph and replayed concurrently
-across bounded workers against the snapshot of their latest module. Every checked declaration is
-still verified by `Lean.Kernel.Environment.replay` with zero trusted project `.olean`s.
+and every theorem transitively used by one) together with pure theorems transitively consumed by
+multiple modules (`sharedPure`) are replayed sequentially module-by-module into a persistent
+`Kernel.Environment`, capturing a snapshot after each module. Remaining pure theorems are
+partitioned into connected components (free of cross-module bridges), sorted heaviest-first, and
+replayed concurrently across bounded workers against the snapshot of their latest module. Every
+checked declaration is still verified by `Lean.Kernel.Environment.replay` with zero trusted
+project `.olean`s.
 
 Returns the finding of the earliest module whose declarations the kernel refuses, and what was
 replayed and what was taken as built, as lines. -/
@@ -482,9 +526,13 @@ def replay (env : Environment) (libraries : Array Library)
           #["the replay through the kernel did not start"])
       if built target && !base.contains target then base := base.push target
   let start ← IO.monoMsNow
+  let showTimes := (← IO.getEnv "ZKC_TIMES").isSome && modules.size > 2
   let environment ← loadBaseEnv baseCache? base
-  -- Partition checked declarations into the sequential spine (all non-theorems, duplicate names,
-  -- and any theorem transitively used by one) and independent pure-theorem components.
+  -- Partition checked declarations into:
+  -- 1. `spine`: every non-theorem, every duplicate name, and every theorem transitively used by one;
+  -- 2. `sharedPure`: pure theorems transitively consumed by declarations in ≥ 2 distinct modules
+  --    (automatically downward-closed, eliminating cross-module undirected component collapse);
+  -- 3. remaining pure theorems, replayed concurrently across workers in LPT order.
   let mut constPos : Std.HashMap Name Nat := {}
   let mut constInfo : Std.HashMap Name ConstantInfo := {}
   let mut constUsed : Std.HashMap Name (Array Name) := {}
@@ -523,16 +571,72 @@ def replay (env : Environment) (libraries : Array Library)
       if constPos.contains used && !spine.contains used then
         spine := spine.insert used
         spineStack := spineStack.push used
-  -- Phase 1: replay spine declarations module-by-module in topological order, saving snapshots.
+  -- Compute cross-module shared pure theorems via the 3-value consuming-module lattice.
+  let mut pureNames : Array Name := #[]
+  let mut pureSet : Std.HashSet Name := {}
+  for (name, _) in constInfo do
+    unless spine.contains name do
+      pureNames := pureNames.push name
+      pureSet := pureSet.insert name
+  let mut pureUsers : Std.HashMap Name (Array Name) := {}
+  for user in pureNames do
+    let mut seen : Std.HashSet Name := {}
+    for used in constUsed.getD user #[] do
+      if used != user && pureSet.contains used && !seen.contains used then
+        seen := seen.insert used
+        pureUsers := pureUsers.alter used fun
+          | some prev => some (prev.push user)
+          | none => some #[user]
+  let consumerMods : Std.HashMap Name ConsumerMod := Id.run do
+    let mut memo : Std.HashMap Name ConsumerMod := {}
+    let mut visiting : Std.HashSet Name := {}
+    for root in pureNames do
+      if memo.contains root then continue
+      let mut stack : Array (Name × Bool) := #[(root, false)]
+      while true do
+        let some (curr, expanded) := stack.back? | break
+        stack := stack.pop
+        if memo.contains curr then continue
+        if expanded then
+          let mut acc := ConsumerMod.none
+          for user in pureUsers.getD curr #[] do
+            if let some uPos := constPos[user]? then
+              acc := acc.join (.one uPos)
+            if let some uMod := memo[user]? then
+              acc := acc.join uMod
+          visiting := visiting.erase curr
+          memo := memo.insert curr acc
+        else if !visiting.contains curr then
+          visiting := visiting.insert curr
+          stack := stack.push (curr, true)
+          for user in pureUsers.getD curr #[] do
+            if !memo.contains user && !visiting.contains user then
+              stack := stack.push (user, false)
+    return memo
+  let mut sharedPure : Std.HashSet Name := {}
+  for name in pureNames do
+    if consumerMods.getD name .none == .many then
+      sharedPure := sharedPure.insert name
+  -- Phase 1: replay `spine` and `sharedPure` interleaved module-by-module in topological order,
+  -- saving a snapshot after each module so per-module isolation and earliest-module reporting hold.
   let mut kernel := environment.toKernelEnv
   let mut snapshots : Array Kernel.Environment := Array.mkEmpty modules.size
+  let mut spineMs : Nat := 0
+  let mut sharedMs : Nat := 0
+  let mut phase1ModTimes : Array (Nat × Name × Nat × Nat) := #[]
   for (index, module) in modules do
     let data := env.header.moduleData[index]!
     let mut spineConsts : Std.HashMap Name ConstantInfo := {}
+    let mut sharedConsts : Std.HashMap Name ConstantInfo := {}
     for name in data.constNames, info in data.constants do
-      if !info.isUnsafe && !info.isPartial && (spine.contains name || duplicateNames.contains name) then
-        spineConsts := spineConsts.insert name info
+      if !info.isUnsafe && !info.isPartial then
+        if spine.contains name || duplicateNames.contains name then
+          spineConsts := spineConsts.insert name info
+        else if sharedPure.contains name then
+          sharedConsts := sharedConsts.insert name info
+    let mut modSpineMs := 0
     unless spineConsts.isEmpty do
+      let ts ← IO.monoMsNow
       try
         kernel ← kernel.replay spineConsts
       catch error =>
@@ -540,34 +644,55 @@ def replay (env : Environment) (libraries : Array Library)
         return (some { subject := module, rule := .kernel
                        line := s!"{module}: the kernel refuses a declaration when it is replayed: {message}; the modules after it are not replayed" },
           #[s!"the replay through the kernel stopped at {module}"])
+      modSpineMs := (← IO.monoMsNow) - ts
+      spineMs := spineMs + modSpineMs
+    let mut modSharedMs := 0
+    unless sharedConsts.isEmpty do
+      let ts ← IO.monoMsNow
+      try
+        kernel ← kernel.replay sharedConsts
+      catch error =>
+        let message := (toString error).replace "\n" " "
+        return (some { subject := module, rule := .kernel
+                       line := s!"{module}: the kernel refuses a declaration when it is replayed: {message}; the modules after it are not replayed" },
+          #[s!"the replay through the kernel stopped at {module}"])
+      modSharedMs := (← IO.monoMsNow) - ts
+      sharedMs := sharedMs + modSharedMs
+    if showTimes && (modSpineMs + modSharedMs) >= 100 then
+      phase1ModTimes := phase1ModTimes.push (modSpineMs + modSharedMs, module, spineConsts.size, sharedConsts.size)
     snapshots := snapshots.push kernel
-  -- Phase 2: build connected components of pure theorems and replay them concurrently.
-  let mut pureNames : Array Name := #[]
+  -- Phase 2: build connected components of remaining pure theorems (zero cross-module bridges),
+  -- sort heaviest-first by LPT weight, and replay concurrently.
+  let remainingPure := pureNames.filter (!sharedPure.contains ·)
   let mut pureAdj : Std.HashMap Name (Array Name) := {}
-  for (name, _) in constInfo do
-    unless spine.contains name do
-      pureNames := pureNames.push name
-  for name in pureNames do
+  for name in remainingPure do
     for used in constUsed.getD name #[] do
-      if constPos.contains used && !spine.contains used then
+      if used != name && pureSet.contains used && !sharedPure.contains used then
         pureAdj := pureAdj.alter name fun
           | some prev => some (prev.push used)
           | none => some #[used]
         pureAdj := pureAdj.alter used fun
           | some prev => some (prev.push name)
           | none => some #[name]
+  let isTestModPos : Array Bool := modules.map fun (_, mod) =>
+    replayed.any fun lib => lib.kind == .tests && lib.contains mod
   let mut visited : Std.HashSet Name := {}
-  let mut components : Array (Nat × Array (Nat × Std.HashMap Name ConstantInfo)) := #[]
-  for startName in pureNames do
+  let mut components : Array (Nat × Nat × Nat × Array (Nat × Std.HashMap Name ConstantInfo)) := #[]
+  for startName in remainingPure do
     if visited.contains startName then continue
     visited := visited.insert startName
     let mut stack := #[startName]
     let mut byPos : Std.HashMap Nat (Std.HashMap Name ConstantInfo) := {}
+    let mut weight := 0
+    let mut declCount := 0
     while true do
       let some curr := stack.back? | break
       stack := stack.pop
+      declCount := declCount + 1
       let pos := constPos[curr]!
       let info := constInfo[curr]!
+      let used := constUsed.getD curr #[]
+      weight := weight + declReplayWeight curr info used (isTestModPos.getD pos false)
       byPos := byPos.alter pos fun
         | some m => some (m.insert curr info)
         | none => some (({} : Std.HashMap Name ConstantInfo).insert curr info)
@@ -577,10 +702,14 @@ def replay (env : Environment) (libraries : Array Library)
           stack := stack.push neighbor
     let grouped := byPos.toArray.qsort (·.1 < ·.1)
     let maxPos := grouped.back!.1
-    components := components.push (maxPos, grouped)
-  let runComponent (comp : Nat × Array (Nat × Std.HashMap Name ConstantInfo)) :
+    components := components.push (weight, declCount, maxPos, grouped)
+  components := components.qsort (·.1 > ·.1)
+  let phase2Start ← IO.monoMsNow
+  let compTimes ← Std.Mutex.new (#[] : Array (Nat × Nat × Name))
+  let runComponent (comp : Nat × Nat × Nat × Array (Nat × Std.HashMap Name ConstantInfo)) :
       IO (Option (Nat × Name × String)) := do
-    let (maxPos, grouped) := comp
+    let (_, declCount, maxPos, grouped) := comp
+    let ts ← if showTimes then IO.monoMsNow else pure 0
     let mut k := snapshots[maxPos]?.getD kernel
     for (pos, consts) in grouped do
       try
@@ -589,6 +718,10 @@ def replay (env : Environment) (libraries : Array Library)
         let (_, module) := modules[pos]!
         let message := (toString error).replace "\n" " "
         return some (pos, module, message)
+    if showTimes then
+      let dt := (← IO.monoMsNow) - ts
+      if dt >= 250 then
+        compTimes.atomically do modify (·.push (dt, declCount, modules[maxPos]!.2))
     return none
   let mut earliestFailure : Option (Nat × Name × String) := none
   let pickEarlier (a b : Option (Nat × Name × String)) : Option (Nat × Name × String) :=
@@ -623,6 +756,15 @@ def replay (env : Environment) (libraries : Array Library)
     for task in tasks do
       let res ← IO.ofExcept (← IO.wait task)
       earliestFailure := pickEarlier earliestFailure res
+  let phase2Ms := (← IO.monoMsNow) - phase2Start
+  if showTimes then
+    let maxCompDecls := components.foldl (fun acc c => max acc c.2.1) 0
+    IO.eprintln s!"audit replay timing: spine {spineMs} ms ({spine.size} decls), sharedPure {sharedMs} ms ({sharedPure.size} decls), phase2 {phase2Ms} ms ({components.size} components, maxSize={maxCompDecls}, workers={min workers components.size})"
+    for (dt, mod, sc, shc) in (phase1ModTimes.qsort (·.1 > ·.1)).extract 0 5 do
+      IO.eprintln s!"  phase1: {dt} ms | spine={sc} shared={shc} | {mod}"
+    let slowComps ← compTimes.atomically get
+    for (dt, cnt, mod) in (slowComps.qsort (·.1 > ·.1)).extract 0 5 do
+      IO.eprintln s!"  phase2: {dt} ms | size={cnt} | {mod}"
   if let some (_, module, message) := earliestFailure then
     return (some { subject := module, rule := .kernel
                    line := s!"{module}: the kernel refuses a declaration when it is replayed: {message}; the modules after it are not replayed" },

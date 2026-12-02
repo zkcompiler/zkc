@@ -728,6 +728,100 @@ private theorem env_all_idealPath {T : Type} {F : T → Type} {Γ : Ctx T} (env 
       HList.cons (env.get x) (HList.cons (env.get y) HList.nil) :=
   rfl
 
+private theorem localStep_unpackIdealPath {fns : List (FnHeader V)} {unitTy : V.Ty}
+    (fnTable : FnTable M fns) (htfree : Tys.anyLinear V (idealPathTys unitTy) = false)
+    {Γ : Ctx V.Ty} {outs : List V.Ty} (fresh : Nat) (hfresh : FreshFrom Γ fresh)
+    (stVar : Var Γ (idealPathTy unitTy))
+    (k : (Γ2 : Ctx V.Ty) → FreshFrom Γ2 (fresh + 2) → Γ.Within Γ2 →
+      Var Γ2 metaLogTy → Var Γ2 (dataLogTy unitTy) → Term (localDialect V fns) Γ2 outs)
+    (path : List Frame) (env : Env M.Val Γ) (target : Local (HList M.Val outs))
+    (hk : ∀ (Γ2 : Ctx V.Ty) (h2 : FreshFrom Γ2 (fresh + 2)) (w : Γ.Within Γ2)
+      (metaVar : Var Γ2 metaLogTy) (dataVar : Var Γ2 (dataLogTy unitTy)) (env2 : Env M.Val Γ2),
+      env2.get metaVar = (env.get stVar).1 →
+      env2.get dataVar = (env.get stVar).2.1 →
+      (∀ {τ} (x : Var Γ2 τ) (hΓ : Γ.find? x.name = some τ), env2.get x = env.get ⟨x.name, hΓ⟩) →
+      (k Γ2 h2 w metaVar dataVar).denote (localSem M fns fnTable) path env2 = target) :
+    (letOp1 (D := localDialect V fns) ⟨fresh⟩ (.owned (.getTuple (idealPathTys unitTy) .head htfree))
+        (.cons stVar .nil) fresh hfresh fun _ h1 w01 metaVar =>
+      letOp1 (D := localDialect V fns) ⟨fresh + 1⟩ (.owned (.getTuple (idealPathTys unitTy) (.tail .head) htfree))
+        (.cons (stVar.reindex w01) .nil) (fresh + 1) h1 fun Γ2 h2 w12 dataVar =>
+      k Γ2 h2 (w01.trans w12) (metaVar.reindex w12) dataVar).denote
+        (localSem M fns fnTable) path env = target := by
+  rw [letOp1_local_owned_denote]
+  simp only [Env.all]
+  erw [ownedOp_getTuple, getAt_idealPath_head]
+  dsimp only [Process.bind, HList.single]
+  rw [letOp1_local_owned_denote]
+  simp only [Env.all, env_get_insert_reindex env hfresh]
+  erw [ownedOp_getTuple, getAt_idealPath_tail_head]
+  dsimp only [Process.bind, HList.single]
+  apply hk _ _ _ _ _ _
+  · rw [env_get_insert_ne]
+    · rw [env_get_insert_eq]; all_goals rfl
+    · dsimp only [Var.reindex, freshVar]; exact Nat.ne_of_lt (Nat.lt_succ_self fresh)
+  · rw [env_get_insert_self]; rfl
+  · intro τ x hΓ
+    have hxLt : (x.name : Nat) < fresh := var_name_lt_of_fresh hfresh ⟨x.name, hΓ⟩
+    rw [env_get_insert_ne, env_get_insert_ne]
+    all_goals first | rfl | exact Nat.ne_of_lt hxLt | exact name_ne_of_lt_add _ hxLt
+
+private theorem localStep_pushSeq {fns : List (FnHeader V)} (fnTable : FnTable M fns)
+    (elemTy : V.Ty) {Γ : Ctx V.Ty} {outs : List V.Ty} (fresh : Nat) (hfresh : FreshFrom Γ fresh)
+    (seqVar : Var Γ (.seq elemTy none)) (elemVar : Var Γ elemTy)
+    (k : (Γ3 : Ctx V.Ty) → FreshFrom Γ3 (fresh + 3) → Γ.Within Γ3 →
+      Var Γ3 (.seq elemTy none) → Term (localDialect V fns) Γ3 outs)
+    (path : List Frame) (env : Env M.Val Γ) (target : Local (HList M.Val outs))
+    (hk : ∀ (Γ3 : Ctx V.Ty) (h3 : FreshFrom Γ3 (fresh + 3)) (w : Γ.Within Γ3)
+      (nextSeq : Var Γ3 (.seq elemTy none)) (env3 : Env M.Val Γ3),
+      env3.get nextSeq = (env.get seqVar : List (M.Val elemTy)) ++ [env.get elemVar] →
+      (∀ {τ} (x : Var Γ3 τ) (hΓ : Γ.find? x.name = some τ), env3.get x = env.get ⟨x.name, hΓ⟩) →
+      (k Γ3 h3 w nextSeq).denote (localSem M fns fnTable) path env3 = target) :
+    (letOp1 (D := localDialect V fns) ⟨fresh⟩ (.owned (.makeSeq elemTy 1)) (.cons elemVar .nil) fresh hfresh fun _ h1 w01 arr =>
+      letOp1 (D := localDialect V fns) ⟨fresh + 1⟩ (.owned (.seqUnsized elemTy 1)) (.cons arr .nil) (fresh + 1) h1 fun _ h2 w12 single =>
+      letOp1 (D := localDialect V fns) ⟨fresh + 2⟩ (.owned (.seqConcat elemTy none none))
+        (.cons (seqVar.reindex (w01.trans w12)) (.cons single .nil)) (fresh + 2) h2 fun Γ3 h3 w23 nextSeq =>
+      k Γ3 h3 ((w01.trans w12).trans w23) nextSeq).denote
+        (localSem M fns fnTable) path env = target := by
+  have hSeqLt : (seqVar.name : Nat) < fresh := var_name_lt_of_fresh hfresh seqVar
+  rw [letOp1_local_owned_denote]
+  simp only [Env.all, ownedOp, HList.toItems, Process.bind, HList.single]
+  rw [letOp1_local_owned_denote]
+  simp only [Env.all, env_get_insert_self, ownedOp, Process.bind, HList.single]
+  rw [letOp1_local_owned_denote]
+  simp only [Env.all, env_get_insert_self, env_get_insert2_reindex env hfresh]
+  erw [ownedOp_seqConcat]
+  dsimp only [concatSize, Process.bind, HList.single]
+  apply hk _ _ _ _ _
+  · rw [env_get_insert_self]; rfl
+  · intro τ x hΓ
+    have hxLt : (x.name : Nat) < fresh := var_name_lt_of_fresh hfresh ⟨x.name, hΓ⟩
+    rw [env_get_insert_ne, env_get_insert_ne, env_get_insert_ne]
+    all_goals first | rfl | exact Nat.ne_of_lt hxLt | exact name_ne_of_lt_add _ hxLt
+
+private theorem localStep_packIdealPath {fns : List (FnHeader V)} {unitTy : V.Ty}
+    (fnTable : FnTable M fns) {Γ : Ctx V.Ty} {outs : List V.Ty} (fresh : Nat)
+    (hfresh : FreshFrom Γ fresh)
+    (metaVar : Var Γ metaLogTy) (dataVar : Var Γ (dataLogTy unitTy))
+    (k : (Γ1 : Ctx V.Ty) → FreshFrom Γ1 (fresh + 1) → Γ.Within Γ1 →
+      Var Γ1 (idealPathTy unitTy) → Term (localDialect V fns) Γ1 outs)
+    (path : List Frame) (env : Env M.Val Γ) (target : Local (HList M.Val outs))
+    (hk : ∀ (Γ1 : Ctx V.Ty) (h1 : FreshFrom Γ1 (fresh + 1)) (w : Γ.Within Γ1)
+      (nextSt : Var Γ1 (idealPathTy unitTy)) (env1 : Env M.Val Γ1),
+      env1.get nextSt = (env.get metaVar, (env.get dataVar, ())) →
+      (∀ {τ} (x : Var Γ1 τ) (hΓ : Γ.find? x.name = some τ), env1.get x = env.get ⟨x.name, hΓ⟩) →
+      (k Γ1 h1 w nextSt).denote (localSem M fns fnTable) path env1 = target) :
+    (letOp1 (D := localDialect V fns) ⟨fresh⟩ (.owned (.makeTuple (idealPathTys unitTy)))
+        (.cons metaVar (.cons dataVar .nil)) fresh hfresh fun Γ1 h1 w01 nextSt =>
+      k Γ1 h1 w01 nextSt).denote
+        (localSem M fns fnTable) path env = target := by
+  erw [letOp1_local_makeTuple2_denote]
+  apply hk _ _ _ _ _
+  · rw [env_get_insert_self]
+  · intro τ x hΓ
+    have hxLt : (x.name : Nat) < fresh := var_name_lt_of_fresh hfresh ⟨x.name, hΓ⟩
+    rw [env_get_insert_ne]
+    exact Nat.ne_of_lt hxLt
+
 theorem appendIdealPathLocal_denote_eq {fns : List (FnHeader V)} {unitTy : V.Ty}
     (fnTable : FnTable M fns) (hfree : Ty.isLinear V unitTy = false)
     {Γ : Ctx V.Ty} {outs : List V.Ty} (fresh : Nat) (hfresh : FreshFrom Γ fresh)
@@ -744,61 +838,67 @@ theorem appendIdealPathLocal_denote_eq {fns : List (FnHeader V)} {unitTy : V.Ty}
       (rest Γ' h' w nextSt).denote (localSem M fns fnTable) path env' = target) :
     (appendIdealPathLocal hfree fresh hfresh stVar tagLblVar encVar rest).denote
       (localSem M fns fnTable) path env = target := by
-  have hEncLt : (encVar.name : Nat) < fresh := var_name_lt_of_fresh hfresh encVar
   unfold appendIdealPathLocal
-  rw [letOp1_local_owned_denote]
-  simp only [Env.all]
-  erw [ownedOp_getTuple, getAt_idealPath_head]
-  dsimp only [Process.bind, HList.single]
-  rw [letOp1_local_owned_denote]
-  simp only [Env.all, env_get_insert_reindex env hfresh]
-  erw [ownedOp_getTuple, getAt_idealPath_tail_head]
-  dsimp only [Process.bind, HList.single]
-  rw [letOp1_local_owned_denote]
-  simp only [Env.all, env_get_insert2_reindex env hfresh, ownedOp, HList.toItems,
-    Process.bind, HList.single]
-  rw [letOp1_local_owned_denote]
-  simp only [Env.all, env_get_insert_self, ownedOp, Process.bind, HList.single]
-  rw [letOp1_local_owned_denote]
-  simp only [Env.all, env_get_insert_self]
-  rw [env_get_insert_ne, env_get_insert_ne, env_get_insert_ne, env_get_insert_eq]
-  · erw [ownedOp_seqConcat]
-    dsimp only [Process.bind, HList.single]
-    rw [letOp1_local_owned_denote]
-    simp only [Env.all]
-    rw [env_get_insert_ne, env_get_insert_ne, env_get_insert_ne, env_get_insert_ne, env_get_insert_ne]
-    rotate_left 1
-    · dsimp only [Var.reindex]; exact Nat.ne_of_lt hEncLt
-    · dsimp only [Var.reindex]; exact name_ne_of_lt_add 1 hEncLt
-    · dsimp only [Var.reindex]; exact name_ne_of_lt_add 2 hEncLt
-    · dsimp only [Var.reindex]; exact name_ne_of_lt_add 3 hEncLt
-    · dsimp only [Var.reindex]; exact name_ne_of_lt_add 4 hEncLt
-    simp only [ownedOp, HList.toItems, Process.bind, HList.single]
-    rw [letOp1_local_owned_denote]
-    simp only [Env.all, env_get_insert_self, ownedOp, Process.bind, HList.single]
-    rw [letOp1_local_owned_denote]
-    simp only [Env.all, env_get_insert_self]
-    rw [env_get_insert_ne, env_get_insert_ne, env_get_insert_ne, env_get_insert_ne,
-        env_get_insert_ne, env_get_insert_eq]
-    · erw [ownedOp_seqConcat]
-      dsimp only [Process.bind, HList.single]
-      erw [letOp1_local_makeTuple2_denote]
-      dsimp only [concatSize]
-      rw [env_get_insert_self, env_get_insert_ne, env_get_insert_ne, env_get_insert_ne,
-          env_get_insert_eq]
-      · apply hrest _ _ _ _ _
-        · rw [env_get_insert_self]
-          simp only [idealPathPush, Var.reindex]
-        · intro τ x hΓ
-          have hxLt : (x.name : Nat) < fresh := var_name_lt_of_fresh hfresh ⟨x.name, hΓ⟩
-          rw [env_get_insert_ne, env_get_insert_ne, env_get_insert_ne, env_get_insert_ne,
-              env_get_insert_ne, env_get_insert_ne, env_get_insert_ne, env_get_insert_ne,
-              env_get_insert_ne]
-          all_goals (try dsimp only [Var.reindex, freshVar]) <;>
-            first | rfl | exact Nat.ne_of_lt hxLt | exact name_ne_of_lt_add _ hxLt
-      all_goals (try dsimp only [Var.reindex, freshVar]) <;> first | rfl | (show (_ : Nat) ≠ _; omega)
-    all_goals (try dsimp only [Var.reindex, freshVar]) <;> first | rfl | (show (_ : Nat) ≠ _; omega)
-  all_goals (try dsimp only [Var.reindex, freshVar]) <;> first | rfl | (show (_ : Nat) ≠ _; omega)
+  have htfree : Tys.anyLinear V (idealPathTys unitTy) = false := by
+    simp [Tys.anyLinear, Ty.isLinear, hfree]
+  refine localStep_unpackIdealPath M fnTable htfree fresh hfresh stVar
+    (fun Γ2 h2 w02 metaVar dataVar =>
+      letOp1 (D := localDialect V fns) ⟨fresh + 2⟩ (.owned (.makeSeq bytesTy 1)) (.cons (tagLblVar.reindex w02) .nil) (fresh + 2) h2 fun _ h3 w23 mArr =>
+      letOp1 (D := localDialect V fns) ⟨fresh + 3⟩ (.owned (.seqUnsized bytesTy 1)) (.cons mArr .nil) (fresh + 3) h3 fun _ h4 w34 mSingle =>
+      letOp1 (D := localDialect V fns) ⟨fresh + 4⟩ (.owned (.seqConcat bytesTy none none))
+        (.cons (metaVar.reindex (w23.trans w34)) (.cons mSingle .nil)) (fresh + 4) h4 fun Γ5 h5 w45 nextMeta =>
+      let w05 := w02.trans ((w23.trans w34).trans w45)
+      letOp1 (D := localDialect V fns) ⟨fresh + 5⟩ (.owned (.makeSeq (.seq unitTy none) 1)) (.cons (encVar.reindex w05) .nil) (fresh + 5) h5 fun _ h6 w56 dArr =>
+      letOp1 (D := localDialect V fns) ⟨fresh + 6⟩ (.owned (.seqUnsized (.seq unitTy none) 1)) (.cons dArr .nil) (fresh + 6) h6 fun _ h7 w67 dSingle =>
+      letOp1 (D := localDialect V fns) ⟨fresh + 7⟩ (.owned (.seqConcat (.seq unitTy none) none none))
+        (.cons ((dataVar.reindex ((w23.trans w34).trans w45)).reindex (w56.trans w67)) (.cons dSingle .nil))
+        (fresh + 7) h7 fun Γ8 h8 w78 nextData =>
+      let w58 := (w56.trans w67).trans w78
+      letOp1 (D := localDialect V fns) ⟨fresh + 8⟩ (.owned (.makeTuple (idealPathTys unitTy)))
+        (.cons (nextMeta.reindex w58) (.cons nextData .nil)) (fresh + 8) h8 fun Γ9 h9 w89 nextSt =>
+      rest Γ9 h9 ((w05.trans w58).trans w89) nextSt)
+    path env target ?_
+  intro Γ2 h2 w02 metaVar dataVar env2 hMeta hData hAgree2
+  refine localStep_pushSeq M fnTable bytesTy (fresh + 2) h2 metaVar (tagLblVar.reindex w02)
+    (fun Γ5 h5 w25 nextMeta =>
+      let w05 := w02.trans w25
+      letOp1 (D := localDialect V fns) ⟨fresh + 5⟩ (.owned (.makeSeq (.seq unitTy none) 1)) (.cons (encVar.reindex w05) .nil) (fresh + 5) h5 fun _ h6 w56 dArr =>
+      letOp1 (D := localDialect V fns) ⟨fresh + 6⟩ (.owned (.seqUnsized (.seq unitTy none) 1)) (.cons dArr .nil) (fresh + 6) h6 fun _ h7 w67 dSingle =>
+      letOp1 (D := localDialect V fns) ⟨fresh + 7⟩ (.owned (.seqConcat (.seq unitTy none) none none))
+        (.cons ((dataVar.reindex w25).reindex (w56.trans w67)) (.cons dSingle .nil))
+        (fresh + 7) h7 fun Γ8 h8 w78 nextData =>
+      let w58 := (w56.trans w67).trans w78
+      letOp1 (D := localDialect V fns) ⟨fresh + 8⟩ (.owned (.makeTuple (idealPathTys unitTy)))
+        (.cons (nextMeta.reindex w58) (.cons nextData .nil)) (fresh + 8) h8 fun Γ9 h9 w89 nextSt =>
+      rest Γ9 h9 ((w05.trans w58).trans w89) nextSt)
+    path env2 target ?_
+  intro Γ5 h5 w25 nextMeta env5 hNextMeta hAgree5
+  have hLbl2 : env2.get (tagLblVar.reindex w02) = env.get tagLblVar := hAgree2 _ tagLblVar.typed
+  rw [hMeta, hLbl2] at hNextMeta
+  refine localStep_pushSeq M fnTable (.seq unitTy none) (fresh + 5) h5
+    (dataVar.reindex w25) (encVar.reindex (w02.trans w25))
+    (fun Γ8 h8 w58 nextData =>
+      letOp1 (D := localDialect V fns) ⟨fresh + 8⟩ (.owned (.makeTuple (idealPathTys unitTy)))
+        (.cons (nextMeta.reindex w58) (.cons nextData .nil)) (fresh + 8) h8 fun Γ9 h9 w89 nextSt =>
+      rest Γ9 h9 (((w02.trans w25).trans w58).trans w89) nextSt)
+    path env5 target ?_
+  intro Γ8 h8 w58 nextData env8 hNextData hAgree8
+  have hData5 : env5.get (dataVar.reindex w25) = (env.get stVar).2.1 :=
+    (hAgree5 _ dataVar.typed).trans hData
+  have hEnc5 : env5.get (encVar.reindex (w02.trans w25)) = env.get encVar :=
+    (hAgree5 _ (w02 _ _ encVar.typed)).trans (hAgree2 _ encVar.typed)
+  rw [hData5, hEnc5] at hNextData
+  refine localStep_packIdealPath M fnTable (fresh + 8) h8 (nextMeta.reindex w58) nextData
+    (fun Γ9 h9 w89 nextSt => rest Γ9 h9 (((w02.trans w25).trans w58).trans w89) nextSt)
+    path env8 target ?_
+  intro Γ9 h9 w89 nextSt env9 hNextSt hAgree9
+  have hMeta8 : env8.get (nextMeta.reindex w58) = (env.get stVar).1 ++ [env.get tagLblVar] :=
+    (hAgree8 _ nextMeta.typed).trans hNextMeta
+  rw [hMeta8, hNextData] at hNextSt
+  exact hrest Γ9 h9 _ nextSt env9 hNextSt fun x hΓ =>
+    (hAgree9 x (w58 _ _ (w25 _ _ (w02 _ _ hΓ)))).trans <|
+    (hAgree8 ⟨x.name, w58 _ _ (w25 _ _ (w02 _ _ hΓ))⟩ (w25 _ _ (w02 _ _ hΓ))).trans <|
+    (hAgree5 ⟨x.name, w25 _ _ (w02 _ _ hΓ)⟩ (w02 _ _ hΓ)).trans (hAgree2 ⟨x.name, w02 _ _ hΓ⟩ hΓ)
 
 /-- Pure fold matching `buildIdealPathChain` on statement items. -/
 def idealPathChainFold {fns : List (FnHeader V)} {unitTy : V.Ty}
@@ -1045,6 +1145,130 @@ theorem idealInitialPath_eq_idealStart (a : Admitted V) (suite : ModuleRef) {uni
   rw [idealStart_denote, hFold]
   rfl
 
+private theorem roleStep_unpackIdealPath {hs : Headers V} (r : Role) (fnTable : FnTable M hs.fns)
+    (rTable : RTable M hs.protocols) {unitTy : V.Ty}
+    (htfree : Tys.anyLinear V (idealPathTys unitTy) = false)
+    {Γ : Ctx (LTy V)} {outs : List (LTy V)} (fresh : Nat) (hfresh : FreshFrom Γ fresh)
+    (stVar : Var Γ ⟨idealPathTy unitTy, [r]⟩)
+    (k : (Γ2 : Ctx (LTy V)) → FreshFrom Γ2 (fresh + 2) → Γ.Within Γ2 →
+      Var Γ2 ⟨metaLogTy, [r]⟩ → Var Γ2 ⟨dataLogTy unitTy, [r]⟩ → Term (roleDialect V hs r) Γ2 outs)
+    (path : List Frame) (env : Env (RV M r) Γ) (st : M.Val (idealPathTy unitTy))
+    (hst : env.get stVar = hide M r ⟨idealPathTy unitTy, [r]⟩ st)
+    (target : Process (RSig M) Stop (HList (RV M r) outs))
+    (hk : ∀ (Γ2 : Ctx (LTy V)) (h2 : FreshFrom Γ2 (fresh + 2)) (w : Γ.Within Γ2)
+      (metaVar : Var Γ2 ⟨metaLogTy, [r]⟩) (dataVar : Var Γ2 ⟨dataLogTy unitTy, [r]⟩)
+      (env2 : Env (RV M r) Γ2),
+      env2.get metaVar = hide M r ⟨metaLogTy, [r]⟩ st.1 →
+      env2.get dataVar = hide M r ⟨dataLogTy unitTy, [r]⟩ st.2.1 →
+      (∀ {a} (x : Var Γ2 a) (hΓ : Γ.find? x.name = some a), env2.get x = env.get ⟨x.name, hΓ⟩) →
+      (k Γ2 h2 w metaVar dataVar).denote (roleSem M r fnTable rTable) path env2 = target) :
+    (letOp1 ⟨fresh⟩ (computeAlone r (.owned (.getTuple (idealPathTys unitTy) .head htfree)))
+        (.cons stVar .nil) fresh hfresh fun _ h1 w01 metaVar =>
+      letOp1 ⟨fresh + 1⟩ (computeAlone r (.owned (.getTuple (idealPathTys unitTy) (.tail .head) htfree)))
+        (.cons (stVar.reindex w01) .nil) (fresh + 1) h1 fun Γ2 h2 w12 dataVar =>
+      k Γ2 h2 (w01.trans w12) (metaVar.reindex w12) dataVar).denote
+        (roleSem M r fnTable rTable) path env = target := by
+  refine (letOp1_computeAlone1_eq M r fnTable rTable _ _ _ st _ _ _ _ _ hst).trans ?_
+  dsimp only [localOp]
+  refine (congrFun (congrArg Process.bind (congrArg (liftLocal id)
+    (ownedOp_getTuple M (idealPathTys unitTy) .head htfree st))) _).trans ?_
+  rw [getAt_idealPath_head]
+  dsimp only [liftLocal_done, Process.bind, HList.single]
+  refine (letOp1_computeAlone1_eq M r fnTable rTable _ _ _ st _ _ _ _ _
+    ((env_get_insert_reindex env hfresh _ stVar).trans hst)).trans ?_
+  dsimp only [localOp]
+  refine (congrFun (congrArg Process.bind (congrArg (liftLocal id)
+    (ownedOp_getTuple M (idealPathTys unitTy) (.tail .head) htfree st))) _).trans ?_
+  rw [getAt_idealPath_tail_head]
+  dsimp only [liftLocal_done, Process.bind, HList.single]
+  apply hk _ _ _ _ _ _
+  · rw [env_get_insert_ne]
+    · rw [env_get_insert_eq]; all_goals rfl
+    · dsimp only [Var.reindex, freshVar]; exact Nat.ne_of_lt (Nat.lt_succ_self fresh)
+  · rw [env_get_insert_self]; rfl
+  · intro a x hΓ
+    have hxLt : (x.name : Nat) < fresh := var_name_lt_of_fresh hfresh ⟨x.name, hΓ⟩
+    rw [env_get_insert_ne, env_get_insert_ne]
+    all_goals first | rfl | exact Nat.ne_of_lt hxLt | exact name_ne_of_lt_add _ hxLt
+
+private theorem roleStep_pushSeq {hs : Headers V} (r : Role) (fnTable : FnTable M hs.fns)
+    (rTable : RTable M hs.protocols) (elemTy : V.Ty)
+    {Γ : Ctx (LTy V)} {outs : List (LTy V)} (fresh : Nat) (hfresh : FreshFrom Γ fresh)
+    (seqVar : Var Γ ⟨.seq elemTy none, [r]⟩) (elemVar : Var Γ ⟨elemTy, [r]⟩)
+    (k : (Γ3 : Ctx (LTy V)) → FreshFrom Γ3 (fresh + 3) → Γ.Within Γ3 →
+      Var Γ3 ⟨.seq elemTy none, [r]⟩ → Term (roleDialect V hs r) Γ3 outs)
+    (path : List Frame) (env : Env (RV M r) Γ)
+    (seqVal : List (M.Val elemTy)) (elemVal : M.Val elemTy)
+    (hseq : env.get seqVar = hide M r ⟨.seq elemTy none, [r]⟩ seqVal)
+    (helem : env.get elemVar = hide M r ⟨elemTy, [r]⟩ elemVal)
+    (target : Process (RSig M) Stop (HList (RV M r) outs))
+    (hk : ∀ (Γ3 : Ctx (LTy V)) (h3 : FreshFrom Γ3 (fresh + 3)) (w : Γ.Within Γ3)
+      (nextSeq : Var Γ3 ⟨.seq elemTy none, [r]⟩) (env3 : Env (RV M r) Γ3),
+      env3.get nextSeq = hide M r ⟨.seq elemTy none, [r]⟩ (seqVal ++ [elemVal]) →
+      (∀ {a} (x : Var Γ3 a) (hΓ : Γ.find? x.name = some a), env3.get x = env.get ⟨x.name, hΓ⟩) →
+      (k Γ3 h3 w nextSeq).denote (roleSem M r fnTable rTable) path env3 = target) :
+    (letOp1 ⟨fresh⟩ (computeAlone r (.owned (.makeSeq elemTy 1))) (.cons elemVar .nil) fresh hfresh fun _ h1 w01 arr =>
+      letOp1 ⟨fresh + 1⟩ (computeAlone r (.owned (.seqUnsized elemTy 1))) (.cons arr .nil) (fresh + 1) h1 fun _ h2 w12 single =>
+      letOp1 ⟨fresh + 2⟩ (computeAlone r (.owned (.seqConcat elemTy none none)))
+        (.cons (seqVar.reindex (w01.trans w12)) (.cons single .nil)) (fresh + 2) h2 fun Γ3 h3 w23 nextSeq =>
+      k Γ3 h3 ((w01.trans w12).trans w23) nextSeq).denote
+        (roleSem M r fnTable rTable) path env = target := by
+  have hSeqLt : (seqVar.name : Nat) < fresh := var_name_lt_of_fresh hfresh seqVar
+  refine (letOp1_computeAlone1_eq M r fnTable rTable _ _ _ elemVal _ _ _ _ _ helem).trans ?_
+  dsimp only [localOp, ownedOp, HList.toItems, liftLocal_done, Process.bind, HList.single]
+  refine (letOp1_computeAlone1_eq M r fnTable rTable (τ₁ := .seq elemTy (some 1)) _ _ _
+    [elemVal] _ _ _ _ _ (env_get_insert_self _ fresh _)).trans ?_
+  dsimp only [localOp, ownedOp, liftLocal_done, Process.bind, HList.single]
+  refine (letOp1_computeAlone2_eq M r fnTable rTable (τ₂ := .seq elemTy none) _ _ _ _
+    seqVal [elemVal] _ _ _ _ _ ?_ (env_get_insert_self _ (fresh + 1) _)).trans ?_
+  · rw [env_get_insert_ne, env_get_insert_ne]
+    · exact hseq
+    all_goals (try dsimp only [Var.reindex]) <;>
+      first | exact Nat.ne_of_lt hSeqLt | exact name_ne_of_lt_add _ hSeqLt
+  dsimp only [localOp]
+  refine (congrFun (congrArg Process.bind (congrArg (liftLocal id)
+    (ownedOp_seqConcat M elemTy none none seqVal [elemVal]))) _).trans ?_
+  dsimp only [concatSize, liftLocal_done, Process.bind, HList.single]
+  apply hk _ _ _ _ _
+  · rw [env_get_insert_self]; rfl
+  · intro a x hΓ
+    have hxLt : (x.name : Nat) < fresh := var_name_lt_of_fresh hfresh ⟨x.name, hΓ⟩
+    rw [env_get_insert_ne, env_get_insert_ne, env_get_insert_ne]
+    all_goals first | rfl | exact Nat.ne_of_lt hxLt | exact name_ne_of_lt_add _ hxLt
+
+private theorem roleStep_packIdealPath {hs : Headers V} (r : Role) (fnTable : FnTable M hs.fns)
+    (rTable : RTable M hs.protocols) {unitTy : V.Ty}
+    {Γ : Ctx (LTy V)} {outs : List (LTy V)} (fresh : Nat) (hfresh : FreshFrom Γ fresh)
+    (metaVar : Var Γ ⟨metaLogTy, [r]⟩) (dataVar : Var Γ ⟨dataLogTy unitTy, [r]⟩)
+    (k : (Γ1 : Ctx (LTy V)) → FreshFrom Γ1 (fresh + 1) → Γ.Within Γ1 →
+      Var Γ1 ⟨idealPathTy unitTy, [r]⟩ → Term (roleDialect V hs r) Γ1 outs)
+    (path : List Frame) (env : Env (RV M r) Γ)
+    (metaVal : M.Val metaLogTy) (dataVal : M.Val (dataLogTy unitTy))
+    (hmeta : env.get metaVar = hide M r ⟨metaLogTy, [r]⟩ metaVal)
+    (hdata : env.get dataVar = hide M r ⟨dataLogTy unitTy, [r]⟩ dataVal)
+    (target : Process (RSig M) Stop (HList (RV M r) outs))
+    (hk : ∀ (Γ1 : Ctx (LTy V)) (h1 : FreshFrom Γ1 (fresh + 1)) (w : Γ.Within Γ1)
+      (nextSt : Var Γ1 ⟨idealPathTy unitTy, [r]⟩) (env1 : Env (RV M r) Γ1),
+      env1.get nextSt = hide M r ⟨idealPathTy unitTy, [r]⟩ (metaVal, (dataVal, ())) →
+      (∀ {a} (x : Var Γ1 a) (hΓ : Γ.find? x.name = some a), env1.get x = env.get ⟨x.name, hΓ⟩) →
+      (k Γ1 h1 w nextSt).denote (roleSem M r fnTable rTable) path env1 = target) :
+    (letOp1 ⟨fresh⟩ (computeAlone r (.owned (.makeTuple (idealPathTys unitTy))))
+        (.cons metaVar (.cons dataVar .nil)) fresh hfresh fun Γ1 h1 w01 nextSt =>
+      k Γ1 h1 w01 nextSt).denote
+        (roleSem M r fnTable rTable) path env = target := by
+  refine (letOp1_computeAlone2_eq M r fnTable rTable (τ₁ := metaLogTy) (τ₂ := dataLogTy unitTy)
+    _ _ _ _ metaVal dataVal _ _ _ _ _ hmeta hdata).trans ?_
+  dsimp only [localOp]
+  refine (congrFun (congrArg Process.bind (congrArg (liftLocal id)
+    (ownedOp_makeTuple M (idealPathTys unitTy) (.cons metaVal (.cons dataVal .nil))))) _).trans ?_
+  dsimp only [liftLocal_done, Process.bind, HList.single]
+  apply hk _ _ _ _ _
+  · rw [env_get_insert_self]; rfl
+  · intro a x hΓ
+    have hxLt : (x.name : Nat) < fresh := var_name_lt_of_fresh hfresh ⟨x.name, hΓ⟩
+    rw [env_get_insert_ne]
+    exact Nat.ne_of_lt hxLt
+
 theorem appendIdealPathRole_denote_eq {hs : Headers V} (r : Role) (fnTable : FnTable M hs.fns)
     (rTable : RTable M hs.protocols) {unitTy : V.Ty} (hfree : Ty.isLinear V unitTy = false)
     {Γ : Ctx (LTy V)} {outs : List (LTy V)} (fresh : Nat) (hfresh : FreshFrom Γ fresh)
@@ -1065,73 +1289,65 @@ theorem appendIdealPathRole_denote_eq {hs : Headers V} (r : Role) (fnTable : FnT
       (rest Γ' h' w nextSt).denote (roleSem M r fnTable rTable) path env' = target) :
     (appendIdealPathRole hfree r fresh hfresh stVar tagLblVar encVar rest).denote
       (roleSem M r fnTable rTable) path env = target := by
+  unfold appendIdealPathRole
   have htfree : Tys.anyLinear V (idealPathTys unitTy) = false := by
     simp [Tys.anyLinear, Ty.isLinear, hfree]
-  have hEncLt : (encVar.name : Nat) < fresh := var_name_lt_of_fresh hfresh encVar
-  unfold appendIdealPathRole
-  refine (letOp1_computeAlone1_eq M r fnTable rTable _ _ _ st _ _ _ _ _ hst).trans ?_
-  dsimp only [localOp]
-  refine (congrFun (congrArg Process.bind (congrArg (liftLocal id)
-    (ownedOp_getTuple M (idealPathTys unitTy) .head htfree st))) _).trans ?_
-  rw [getAt_idealPath_head]
-  dsimp only [liftLocal_done, Process.bind, HList.single]
-  refine (letOp1_computeAlone1_eq M r fnTable rTable _ _ _ st _ _ _ _ _
-    ((env_get_insert_reindex env hfresh _ stVar).trans hst)).trans ?_
-  dsimp only [localOp]
-  refine (congrFun (congrArg Process.bind (congrArg (liftLocal id)
-    (ownedOp_getTuple M (idealPathTys unitTy) (.tail .head) htfree st))) _).trans ?_
-  rw [getAt_idealPath_tail_head]
-  dsimp only [liftLocal_done, Process.bind, HList.single]
-  refine (letOp1_computeAlone1_eq M r fnTable rTable _ _ _ tagLbl _ _ _ _ _
-    ((env_get_insert2_reindex env hfresh _ _ _ tagLblVar).trans hlbl)).trans ?_
-  dsimp only [localOp, ownedOp, HList.toItems, liftLocal_done, Process.bind, HList.single]
-  refine (letOp1_computeAlone1_eq M r fnTable rTable (τ₁ := .seq bytesTy (some 1)) _ _ _
-    [tagLbl] _ _ _ _ _ (env_get_insert_self _ (fresh + 2) _)).trans ?_
-  dsimp only [localOp, ownedOp, liftLocal_done, Process.bind, HList.single]
-  refine (letOp1_computeAlone2_eq M r fnTable rTable (τ₂ := metaLogTy) _ _ _ _ st.1 [tagLbl] _ _ _ _ _
-    ?_ (env_get_insert_self _ (fresh + 3) _)).trans ?_
-  · rw [env_get_insert_ne, env_get_insert_ne, env_get_insert_ne, env_get_insert_eq]
-    all_goals (try dsimp only [Var.reindex, freshVar]) <;> first | rfl | (show (_ : Nat) ≠ _; omega)
-  dsimp only [localOp]
-  refine (congrFun (congrArg Process.bind (congrArg (liftLocal id)
-    (ownedOp_seqConcat M bytesTy none none st.1 [tagLbl]))) _).trans ?_
-  dsimp only [liftLocal_done, Process.bind, HList.single]
-  refine (letOp1_computeAlone1_eq M r fnTable rTable _ _ _ enc _ _ _ _ _ ?_).trans ?_
-  · rw [env_get_insert_ne, env_get_insert_ne, env_get_insert_ne, env_get_insert_ne,
-        env_get_insert_ne]
-    · cases encVar; exact henc
-    all_goals (try dsimp only [Var.reindex]) <;>
-      first | exact Nat.ne_of_lt hEncLt | exact name_ne_of_lt_add _ hEncLt
-  dsimp only [localOp, ownedOp, HList.toItems, liftLocal_done, Process.bind, HList.single]
-  refine (letOp1_computeAlone1_eq M r fnTable rTable (τ₁ := .seq (.seq unitTy none) (some 1)) _ _ _
-    [enc] _ _ _ _ _ (env_get_insert_self _ (fresh + 5) _)).trans ?_
-  dsimp only [localOp, ownedOp, liftLocal_done, Process.bind, HList.single]
-  refine (letOp1_computeAlone2_eq M r fnTable rTable (τ₂ := dataLogTy unitTy) _ _ _ _ st.2.1 [enc] _ _ _ _ _
-    ?_ (env_get_insert_self _ (fresh + 6) _)).trans ?_
-  · rw [env_get_insert_ne, env_get_insert_ne, env_get_insert_ne, env_get_insert_ne,
-        env_get_insert_ne, env_get_insert_eq]
-    all_goals (try dsimp only [Var.reindex, freshVar]) <;> first | rfl | (show (_ : Nat) ≠ _; omega)
-  dsimp only [localOp]
-  refine (congrFun (congrArg Process.bind (congrArg (liftLocal id)
-    (ownedOp_seqConcat M (.seq unitTy none) none none st.2.1 [enc]))) _).trans ?_
-  dsimp only [concatSize, liftLocal_done, Process.bind, HList.single]
-  refine (letOp1_computeAlone2_eq M r fnTable rTable (τ₁ := metaLogTy) (τ₂ := dataLogTy unitTy) _ _ _ _
-    (st.1 ++ [tagLbl]) (st.2.1 ++ [enc]) _ _ _ _ _ ?_ (env_get_insert_self _ (fresh + 7) _)).trans ?_
-  · rw [env_get_insert_ne, env_get_insert_ne, env_get_insert_ne, env_get_insert_eq]
-    all_goals (try dsimp only [Var.reindex, freshVar]) <;> first | rfl | (show (_ : Nat) ≠ _; omega)
-  dsimp only [localOp]
-  refine (congrFun (congrArg Process.bind (congrArg (liftLocal id)
-    (ownedOp_makeTuple M (idealPathTys unitTy) (.cons (st.1 ++ [tagLbl]) (.cons (st.2.1 ++ [enc]) .nil))))) _).trans ?_
-  dsimp only [idealPathTys, Tys.ofHList, liftLocal_done, Process.bind, HList.single]
-  apply hrest _ _ _ _ _
-  · rw [env_get_insert_self]; rfl
-  · intro a x hΓ
-    have hxLt : (x.name : Nat) < fresh := var_name_lt_of_fresh hfresh ⟨x.name, hΓ⟩
-    rw [env_get_insert_ne, env_get_insert_ne, env_get_insert_ne, env_get_insert_ne,
-        env_get_insert_ne, env_get_insert_ne, env_get_insert_ne, env_get_insert_ne,
-        env_get_insert_ne]
-    all_goals (try dsimp only [Var.reindex, freshVar]) <;>
-      first | rfl | exact Nat.ne_of_lt hxLt | exact name_ne_of_lt_add _ hxLt
+  refine roleStep_unpackIdealPath M r fnTable rTable htfree fresh hfresh stVar
+    (fun Γ2 h2 w02 metaVar dataVar =>
+      letOp1 ⟨fresh + 2⟩ (computeAlone r (.owned (.makeSeq bytesTy 1))) (.cons (tagLblVar.reindex w02) .nil) (fresh + 2) h2 fun _ h3 w23 mArr =>
+      letOp1 ⟨fresh + 3⟩ (computeAlone r (.owned (.seqUnsized bytesTy 1))) (.cons mArr .nil) (fresh + 3) h3 fun _ h4 w34 mSingle =>
+      letOp1 ⟨fresh + 4⟩ (computeAlone r (.owned (.seqConcat bytesTy none none)))
+        (.cons (metaVar.reindex (w23.trans w34)) (.cons mSingle .nil)) (fresh + 4) h4 fun Γ5 h5 w45 nextMeta =>
+      let w05 := w02.trans ((w23.trans w34).trans w45)
+      letOp1 ⟨fresh + 5⟩ (computeAlone r (.owned (.makeSeq (.seq unitTy none) 1))) (.cons (encVar.reindex w05) .nil) (fresh + 5) h5 fun _ h6 w56 dArr =>
+      letOp1 ⟨fresh + 6⟩ (computeAlone r (.owned (.seqUnsized (.seq unitTy none) 1))) (.cons dArr .nil) (fresh + 6) h6 fun _ h7 w67 dSingle =>
+      letOp1 ⟨fresh + 7⟩ (computeAlone r (.owned (.seqConcat (.seq unitTy none) none none)))
+        (.cons ((dataVar.reindex ((w23.trans w34).trans w45)).reindex (w56.trans w67)) (.cons dSingle .nil))
+        (fresh + 7) h7 fun Γ8 h8 w78 nextData =>
+      let w58 := (w56.trans w67).trans w78
+      letOp1 ⟨fresh + 8⟩ (computeAlone r (.owned (.makeTuple (idealPathTys unitTy))))
+        (.cons (nextMeta.reindex w58) (.cons nextData .nil)) (fresh + 8) h8 fun Γ9 h9 w89 nextSt =>
+      rest Γ9 h9 ((w05.trans w58).trans w89) nextSt)
+    path env st hst target ?_
+  intro Γ2 h2 w02 metaVar dataVar env2 hMeta hData hAgree2
+  have hLbl2 : env2.get (tagLblVar.reindex w02) = hide M r ⟨bytesTy, [r]⟩ tagLbl :=
+    (hAgree2 _ tagLblVar.typed).trans hlbl
+  refine roleStep_pushSeq M r fnTable rTable bytesTy (fresh + 2) h2 metaVar (tagLblVar.reindex w02)
+    (fun Γ5 h5 w25 nextMeta =>
+      let w05 := w02.trans w25
+      letOp1 ⟨fresh + 5⟩ (computeAlone r (.owned (.makeSeq (.seq unitTy none) 1))) (.cons (encVar.reindex w05) .nil) (fresh + 5) h5 fun _ h6 w56 dArr =>
+      letOp1 ⟨fresh + 6⟩ (computeAlone r (.owned (.seqUnsized (.seq unitTy none) 1))) (.cons dArr .nil) (fresh + 6) h6 fun _ h7 w67 dSingle =>
+      letOp1 ⟨fresh + 7⟩ (computeAlone r (.owned (.seqConcat (.seq unitTy none) none none)))
+        (.cons ((dataVar.reindex w25).reindex (w56.trans w67)) (.cons dSingle .nil))
+        (fresh + 7) h7 fun Γ8 h8 w78 nextData =>
+      let w58 := (w56.trans w67).trans w78
+      letOp1 ⟨fresh + 8⟩ (computeAlone r (.owned (.makeTuple (idealPathTys unitTy))))
+        (.cons (nextMeta.reindex w58) (.cons nextData .nil)) (fresh + 8) h8 fun Γ9 h9 w89 nextSt =>
+      rest Γ9 h9 ((w05.trans w58).trans w89) nextSt)
+    path env2 st.1 tagLbl hMeta hLbl2 target ?_
+  intro Γ5 h5 w25 nextMeta env5 hNextMeta hAgree5
+  have hData5 : env5.get (dataVar.reindex w25) = hide M r ⟨dataLogTy unitTy, [r]⟩ st.2.1 :=
+    (hAgree5 _ dataVar.typed).trans hData
+  have hEnc5 : env5.get (encVar.reindex (w02.trans w25)) = hide M r ⟨.seq unitTy none, [r]⟩ enc :=
+    (hAgree5 _ (w02 _ _ encVar.typed)).trans ((hAgree2 _ encVar.typed).trans henc)
+  refine roleStep_pushSeq M r fnTable rTable (.seq unitTy none) (fresh + 5) h5
+    (dataVar.reindex w25) (encVar.reindex (w02.trans w25))
+    (fun Γ8 h8 w58 nextData =>
+      letOp1 ⟨fresh + 8⟩ (computeAlone r (.owned (.makeTuple (idealPathTys unitTy))))
+        (.cons (nextMeta.reindex w58) (.cons nextData .nil)) (fresh + 8) h8 fun Γ9 h9 w89 nextSt =>
+      rest Γ9 h9 (((w02.trans w25).trans w58).trans w89) nextSt)
+    path env5 st.2.1 enc hData5 hEnc5 target ?_
+  intro Γ8 h8 w58 nextData env8 hNextData hAgree8
+  have hMeta8 : env8.get (nextMeta.reindex w58) = hide M r ⟨metaLogTy, [r]⟩ (st.1 ++ [tagLbl]) :=
+    (hAgree8 _ nextMeta.typed).trans hNextMeta
+  refine roleStep_packIdealPath M r fnTable rTable (fresh + 8) h8 (nextMeta.reindex w58) nextData
+    (fun Γ9 h9 w89 nextSt => rest Γ9 h9 (((w02.trans w25).trans w58).trans w89) nextSt)
+    path env8 (st.1 ++ [tagLbl]) (st.2.1 ++ [enc]) hMeta8 hNextData target ?_
+  intro Γ9 h9 w89 nextSt env9 hNextSt hAgree9
+  exact hrest Γ9 h9 _ nextSt env9 hNextSt fun x hΓ =>
+    (hAgree9 x (w58 _ _ (w25 _ _ (w02 _ _ hΓ)))).trans <|
+    (hAgree8 ⟨x.name, w58 _ _ (w25 _ _ (w02 _ _ hΓ))⟩ (w25 _ _ (w02 _ _ hΓ))).trans <|
+    (hAgree5 ⟨x.name, w25 _ _ (w02 _ _ hΓ)⟩ (w02 _ _ hΓ)).trans (hAgree2 ⟨x.name, w02 _ _ hΓ⟩ hΓ)
 
 /-! ## Compact layout `start` safety -/
 
