@@ -147,8 +147,11 @@ def checkFormatting (load : Array String → IO (Option SourceInput)) (label nam
 /-- The programs of `FormatCases`: the checks of the printer, and each program is admitted, and
 so is its canonical text, which keeps its outcome, its declarations, its instances and its
 packages. -/
-def formatCaseSuite (repository : Repository) : TestM Unit := do
-  let load ← cachedLoader #[repository.libraries]
+def formatCaseSuite (repository : Repository) (fixtures? : Option SharedFixtures := none) :
+    TestM Unit := do
+  let load ← match fixtures? with
+    | some f => pure f.libraryLoader
+    | none => cachedLoader #[repository.libraries]
   let blocks := readBlocks formatCases
   for block in blocks do
     unless block.expect == "accept" do failure s!"{block.id}: expects `{block.expect}`"
@@ -168,9 +171,14 @@ def formatCaseSuite (repository : Repository) : TestM Unit := do
 a file of `examples/`, the modules of `examples/` and `examples/support/`): its canonical text has
 its outcome, its declarations, its instances and its packages. A file that is refused keeps the
 rules that refuse it. -/
-def corpusFormattingSuite (repository : Repository) : TestM Unit := do
-  let libraryLoad ← cachedLoader #[repository.libraries]
-  let programLoad ← cachedLoader #[repository.libraries, repository.examples, repository.examples / "support"]
+def corpusFormattingSuite (repository : Repository) (fixtures? : Option SharedFixtures := none) :
+    TestM Unit := do
+  let libraryLoad ← match fixtures? with
+    | some f => pure f.libraryLoader
+    | none => cachedLoader #[repository.libraries]
+  let programLoad ← match fixtures? with
+    | some f => pure f.programLoader
+    | none => cachedLoader #[repository.libraries, repository.examples, repository.examples / "support"]
   let mut count := 0
   for (directory, load) in [(repository.libraries, libraryLoad), (repository.examples, programLoad)] do
     for path in ← sortedFiles directory "zkc" do
@@ -186,31 +194,40 @@ def isFormattingTest (expect : String) : Bool :=
 
 /-- The conformance tests tagged `fmt`: each is admitted, and so is its canonical text, which
 keeps its outcome, its declarations, its instances and its packages. -/
-def formatTaggedSuite (repository : Repository) : TestM Unit := do
-  let load ← cachedLoader #[repository.libraries]
+def formatTaggedSuite (repository : Repository) (fixtures? : Option SharedFixtures := none) :
+    TestM Unit := do
+  let load ← match fixtures? with
+    | some f => pure f.libraryLoader
+    | none => cachedLoader #[repository.libraries]
+  let blocks ← match fixtures? with
+    | some f => liftM f.conformanceBlocks.get
+    | none => liftM (loadConformanceBlocks repository)
   let mut count := 0
-  for path in ← sortedFiles (repository.conformance) "txt" do
-    for block in readBlocks (← IO.FS.readFile path) do
-      unless isFormattingTest block.expect do continue
-      count := count + 1
-      let name := s!"{block.id}.zkc"
-      match block.files with
-      | #[text] =>
-        match parseString name text with
-        | .ok source => checkFormatting load block.id name source (admitted := true)
-        | .error error => failure s!"{block.id}: the source is refused by the parser: {error.render}"
-      | _ => failure s!"{block.id}: a test of one module is expected"
+  for pb in blocks do
+    let block := pb.block
+    unless isFormattingTest block.expect do continue
+    count := count + 1
+    let name := s!"{block.id}.zkc"
+    match block.files with
+    | #[text] =>
+      match parseString name text with
+      | .ok source => checkFormatting load block.id name source (admitted := true)
+      | .error error => failure s!"{block.id}: the source is refused by the parser: {error.render}"
+    | _ => failure s!"{block.id}: a test of one module is expected"
   note s!"{count} conformance tests tagged `fmt`, each admitted before and after formatting"
   expectTrue (count == 5) s!"expected the 5 conformance tests tagged `fmt`, found {count}"
 
 /-- The independent conformance suite: the checks of the printer on every file that parses, and
 each case of one file that the suite expects to be accepted keeps its outcome, its declarations,
 its instances and its packages after formatting. -/
-def independentFormattingSuite (repository : Repository) : TestM Unit := do
+def independentFormattingSuite (repository : Repository) (fixtures? : Option SharedFixtures := none) :
+    TestM Unit := do
   let cases ← match ← readIndependentCases repository.independent with
     | .ok cases => pure cases
     | .error message => do failure s!"independent suite: {message}"; return
-  let load ← cachedLoader #[repository.libraries]
+  let load ← match fixtures? with
+    | some f => pure f.libraryLoader
+    | none => cachedLoader #[repository.libraries]
   let mut printed := 0
   let mut compared := 0
   for case in cases do

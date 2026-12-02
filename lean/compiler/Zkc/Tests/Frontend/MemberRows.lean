@@ -1,4 +1,6 @@
-import Zkc.Tests.Frontend.TypingReference
+import Zkc.Tests.Frontend.Fixtures
+import Zkc.Frontend.Driver.Session
+import Zkc.Frontend.Written.Package
 
 namespace Zkc.Tests.Frontend
 open Zkc.Frontend

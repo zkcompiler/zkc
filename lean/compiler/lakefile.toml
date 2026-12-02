@@ -81,6 +81,13 @@ roots = ["Zkc.Tools.Audit"]
 globs = ["Zkc.Tools.Audit.*"]
 allowNonModules = true
 
+# Shared lightweight CLI and worker-pool runner for test and check drivers.
+[[lean_lib]]
+name = "ZkcTestRunner"
+roots = ["Zkc.Tools.TestRunner"]
+globs = ["Zkc.Tools.TestRunner"]
+allowNonModules = true
+
 [[lean_exe]]
 name = "zkc-syntax"
 root = "Zkc.Tools.Frontend.Main"

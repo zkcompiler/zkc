@@ -1,4 +1,5 @@
-import Zkc.Tests.Frontend.TypingReference
+import Zkc.Tests.Frontend.Fixtures
+import Zkc.Frontend.Driver.Session
 
 namespace Zkc.Tests.Frontend
 
@@ -10,8 +11,11 @@ private def selected (interfaces implementation : String) (root : String := "") 
     "    pub def helper(x: bool) -> bool: x\n" ++ root ++
     "def evaluate(x: bool) -> bool: M<1>::helper(x)\n"
 
-def memberFormationSuite (repository : Repository) : TestM Unit := do
-  let load ← cachedLoader #[repository.libraries]
+def memberFormationSuite (repository : Repository) (fixtures? : Option SharedFixtures := none) :
+    TestM Unit := do
+  let load ← match fixtures? with
+    | some f => pure f.libraryLoader
+    | none => cachedLoader #[repository.libraries]
   let check (source : String) (diagnostic : Option String) : TestM Unit := do
     let session ← liftM <| Driver.Session.start.compile #[⟨"formation", Syntax.parseString "formation" source⟩] load
     let errors := session.diagnostics.filter (·.isError)

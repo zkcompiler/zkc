@@ -13,7 +13,7 @@ namespace ZkcFormalTests.SourcePairReadback
 
 inductive Variant where
   | original | rename | affine | reversed
-  deriving DecidableEq, Repr
+  deriving DecidableEq, Hashable, Repr
 
 def source (variant : Variant) (path : System.FilePath) : IO SourceInput := do
   let data ← IO.FS.readBinFile path

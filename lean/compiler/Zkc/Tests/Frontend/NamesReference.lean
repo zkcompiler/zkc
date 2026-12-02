@@ -33,23 +33,6 @@ def expectedNameRefusals : Array (String × String × Nat) := #[
 of an expression: they pass the check of names. -/
 def waitingForTyping : Array (String × String) := #[]
 
-/-- A loader of library modules from directories, which parses each file once. -/
-def cachedLoader (directories : Array System.FilePath) :
-    IO (Array String → IO (Option SourceInput)) := do
-  let cache ← IO.mkRef ({} : Std.HashMap String (Option SourceInput))
-  return fun names => do
-    let key := pathText names
-    if let some cached := (← cache.get)[key]? then return cached
-    let mut found : Option SourceInput := none
-    for directory in directories do
-      let file := (names.foldl (· / ·) directory).addExtension "zkc"
-      if ← file.pathExists then
-        let source ← IO.FS.readBinFile file
-        found := some { name := file.toString, parsed := parse file.toString source }
-        break
-    cache.modify (·.insert key found)
-    return found
-
 /-- The place and the text of every `Path` of a tree, read from its dump: the walk of the
 printer, which is not the resolver's. A path with static arguments has no text. -/
 def pathPlaces (tree : File) : Array (Nat × Nat × String) := Id.run do
@@ -66,10 +49,24 @@ def pathPlaces (tree : File) : Array (Nat × Nat × String) := Id.run do
     | _ => pure ()
   return places
 
+/-- Byte offset at the start of each 0-based line, with a trailing total-byte sentinel. -/
+def lineByteOffsets (lines : Array String) : Array Nat := Id.run do
+  let mut offsets : Array Nat := Array.mkEmpty (lines.size + 1)
+  let mut total := 0
+  for l in lines do
+    offsets := offsets.push total
+    total := total + l.utf8ByteSize + 1
+  return offsets.push total
+
+/-- The byte of a 1-based line and column (in characters) of a source, using precomputed line offsets. -/
+def byteOfAt (lines : Array String) (offsets : Array Nat) (line column : Nat) : Nat :=
+  let start := offsets.getD (line - 1) (offsets.back?.getD 0)
+  let colBytes := ((lines.getD (line - 1) "").take (column - 1)).utf8ByteSize
+  start + colBytes
+
 /-- The byte of a line and a column (in characters) of a source. -/
 def byteOf (lines : Array String) (line column : Nat) : Nat :=
-  let start := (lines.extract 0 (line - 1)).foldl (fun total l => total + l.utf8ByteSize + 1) 0
-  start + (String.ofList (((lines[line - 1]?).getD "").toList.take (column - 1))).utf8ByteSize
+  byteOfAt lines (lineByteOffsets lines) line column
 
 /-- The paths of a given file that have no resolution. -/
 def unrecordedPaths (check : NameCheck) (name : String) (source : String) (tree : File) :
@@ -77,9 +74,10 @@ def unrecordedPaths (check : NameCheck) (name : String) (source : String) (tree 
   let some file := check.program.files.findIdx? (·.name == name) | return #[s!"{name}: not in the program"]
   let table := (check.resolutions.files[file]?).getD {}
   let lines := (source.splitOn "\n").toArray
+  let offsets := lineByteOffsets lines
   let mut found := #[]
   for (line, column, text) in pathPlaces tree do
-    if table.contains (byteOf lines line column).toUInt32 then continue
+    if table.contains (byteOfAt lines offsets line column).toUInt32 then continue
     found := found.push s!"{name}:{line}:{column} {if text.isEmpty then "(a path with static arguments)" else text}"
   return found
 
@@ -97,8 +95,14 @@ def checkCoverage (label : String) (check : NameCheck) (files : Array (String ×
 def splitRefusals (check : NameCheck) (names : Array String) : Array Refusal × Array Refusal :=
   check.refusals.partition fun refusal => names.contains refusal.span.file
 
-def conformanceNamesSuite (repository : Repository) : TestM Unit := do
-  let load ← cachedLoader #[repository.libraries]
+def conformanceNamesSuite (repository : Repository) (fixtures? : Option SharedFixtures := none) :
+    TestM Unit := do
+  let load ← match fixtures? with
+    | some f => pure f.libraryLoader
+    | none => cachedLoader #[repository.libraries]
+  let blocks ← match fixtures? with
+    | some f => liftM f.conformanceBlocks.get
+    | none => liftM (loadConformanceBlocks repository)
   let mut total := 0
   let mut parserRefused := 0
   let mut accepted := 0
@@ -107,49 +111,48 @@ def conformanceNamesSuite (repository : Repository) : TestM Unit := do
   let mut libraryRefusals : Array String := #[]
   let mut seen : Array String := #[]
   let mut contradictions : Array (String × String) := #[]
-  for path in ← sortedFiles (repository.conformance) "txt" do
-    unless (path.fileName.getD "").startsWith "layer-a-" do continue
-    for block in readBlocks (← IO.FS.readFile path) do
-      total := total + 1
-      seen := seen.push block.id
-      let .ok files := parseBlock block
-        | parserRefused := parserRefused + 1
-      let names := (List.range files.size).toArray.map fun index => s!"{block.id}.{index}"
-      let inputs := (List.range files.size).toArray.map fun index =>
-        ({ name := names[index]!, parsed := .ok files[index]! } : SourceInput)
-      let check ← checkNames inputs fun names => (load names : IO _)
-      checkCoverage block.id check ((names.zip (block.files.zip files)).map fun (name, text, tree) =>
-        (name, text, tree.tree))
-      let (own, library) := splitRefusals check names
-      for refusal in library do
-        let text := s!"{refusal.span.file}: {refusal.render}"
-        unless libraryRefusals.contains text do
-          libraryRefusals := libraryRefusals.push text
-          failure s!"{block.id} reaches a module of the library that does not resolve: {text}"
-      let rules := refusalRules block.expect
-      let expected := expectedNameRefusals.find? (·.1 == block.id)
-      let waits := waitingForTyping.find? (·.1 == block.id)
-      if let some (_, rule, line) := expected then
-        match own[0]? with
-        | some first =>
-          if first.rule == rule && first.span.file == names[0]! && first.span.startLine.toNat == line then
-            pass
-            refusedHere := refusedHere.push s!"{block.id} {rule} line {line}"
-            if contradicts block.expect rule then
-              contradictions := contradictions.push
-                (block.id, s!"{block.id} expects `{block.expect}`; refused by {rule} at line {line}")
-          else failure s!"{block.id}: expected a refusal by {rule} at line {line}; {first.span.file}: {first.render}"
-        | none => failure s!"{block.id}: expected a refusal by {rule} at line {line}; the names resolve"
-      else if rules.any nameRules.contains && waits.isNone then
-        failure s!"{block.id}: expects `{block.expect}`, and neither a line nor a reason to wait for typing is recorded"
-      else
-        match own[0]? with
-        | none =>
+  for pb in blocks do
+    unless pb.isLayerA do continue
+    let block := pb.block
+    total := total + 1
+    seen := seen.push block.id
+    let .ok files := pb.allParsed
+      | parserRefused := parserRefused + 1
+    let names := pb.names
+    let inputs := pb.inputs
+    let check ← checkNames inputs fun names => (load names : IO _)
+    checkCoverage block.id check ((names.zip (block.files.zip files)).map fun (name, text, tree) =>
+      (name, text, tree.tree))
+    let (own, library) := splitRefusals check names
+    for refusal in library do
+      let text := s!"{refusal.span.file}: {refusal.render}"
+      unless libraryRefusals.contains text do
+        libraryRefusals := libraryRefusals.push text
+        failure s!"{block.id} reaches a module of the library that does not resolve: {text}"
+    let rules := refusalRules block.expect
+    let expected := expectedNameRefusals.find? (·.1 == block.id)
+    let waits := waitingForTyping.find? (·.1 == block.id)
+    if let some (_, rule, line) := expected then
+      match own[0]? with
+      | some first =>
+        if first.rule == rule && first.span.file == names[0]! && first.span.startLine.toNat == line then
           pass
-          if let some (_, reason) := waits then waiting := waiting.push s!"{block.id}: {reason}"
-          else accepted := accepted + 1
-        | some first =>
-          failure s!"{block.id}: expects `{block.expect}`; refused by the check of names: {first.span.file}: {first.render}"
+          refusedHere := refusedHere.push s!"{block.id} {rule} line {line}"
+          if contradicts block.expect rule then
+            contradictions := contradictions.push
+              (block.id, s!"{block.id} expects `{block.expect}`; refused by {rule} at line {line}")
+        else failure s!"{block.id}: expected a refusal by {rule} at line {line}; {first.span.file}: {first.render}"
+      | none => failure s!"{block.id}: expected a refusal by {rule} at line {line}; the names resolve"
+    else if rules.any nameRules.contains && waits.isNone then
+      failure s!"{block.id}: expects `{block.expect}`, and neither a line nor a reason to wait for typing is recorded"
+    else
+      match own[0]? with
+      | none =>
+        pass
+        if let some (_, reason) := waits then waiting := waiting.push s!"{block.id}: {reason}"
+        else accepted := accepted + 1
+      | some first =>
+        failure s!"{block.id}: expects `{block.expect}`; refused by the check of names: {first.span.file}: {first.render}"
   reportContradictions contradictions
   note s!"{total} tests of layer A: {parserRefused} refused by the parser, {refusedHere.size} refused by the check of names as expected, {waiting.size} waiting for typing, {accepted} pass the check of names"
   for entry in refusedHere do note s!"refused: {entry}"
@@ -159,8 +162,11 @@ def conformanceNamesSuite (repository : Repository) : TestM Unit := do
   expectTrue (total == 328) s!"expected the 328 tests of layer A, found {total}"
 
 /-- Every module of `libraries/` as a root resolves, with every module it reaches. -/
-def libraryNamesSuite (repository : Repository) : TestM Unit := do
-  let load ← cachedLoader #[repository.libraries]
+def libraryNamesSuite (repository : Repository) (fixtures? : Option SharedFixtures := none) :
+    TestM Unit := do
+  let load ← match fixtures? with
+    | some f => pure f.libraryLoader
+    | none => cachedLoader #[repository.libraries]
   let mut count := 0
   for path in ← sortedFiles (repository.libraries) "zkc" do
     count := count + 1
@@ -174,24 +180,13 @@ def libraryNamesSuite (repository : Repository) : TestM Unit := do
       failure s!"{path} does not resolve: {refusal.span.file}: {refusal.render}"
   note s!"{count} modules of libraries/"
 
-/-- The two examples with a specification-only algorithm after `by` fail name resolution. -/
-def expectedAlgorithmLine (stem : String) : Option Nat :=
-  match stem with
-  | "spot_check" => some 39
-  | "mldsa_signature" => some 43
-  | _ => none
-
-def expectedNameRefusal (path : System.FilePath) (refusals : Array Refusal) : Bool :=
-  match expectedAlgorithmLine (path.fileStem.getD ""), refusals with
-  | some line, #[r] =>
-    r.span.file == path.toString && r.span.startLine.toNat == line && r.rule == "SX6" &&
-      r.message == "the function after `by` must be an executable def"
-  | _, _ => false
-
 /-- Resolve each worked program and check its source locations. -/
-def programNamesSuite (repository : Repository) : TestM Unit := do
+def programNamesSuite (repository : Repository) (fixtures? : Option SharedFixtures := none) :
+    TestM Unit := do
   let programs := repository.examples
-  let load ← cachedLoader #[repository.libraries, programs, programs / "support"]
+  let load ← match fixtures? with
+    | some f => pure f.programLoader
+    | none => cachedLoader #[repository.libraries, programs, programs / "support"]
   let mut count := 0
   for path in ← sortedFiles programs "zkc" do
     let stem := path.fileStem.getD ""
@@ -219,15 +214,20 @@ def programNamesSuite (repository : Repository) : TestM Unit := do
   note s!"{count} worked programs"
 
 /-- The generated program of the measurements resolves with the library of the reference. -/
-def generatedNamesSuite (repository : Repository) : TestM Unit := do
-  let load ← cachedLoader #[repository.libraries]
-  let text := Zkc.Tools.Frontend.Generate.program 50000
-  let input : SourceInput := { name := "generated", parsed := parseString "generated" text }
-  let check ← checkNames #[input] fun names => (load names : IO _)
+def generatedNamesSuite (repository : Repository) (fixtures? : Option SharedFixtures := none) :
+    TestM Unit := do
+  let (check, text, parsed) ← match fixtures? with
+    | some f => liftM f.generatedNamed.get
+    | none => do
+      let load ← cachedLoader #[repository.libraries]
+      let text := Zkc.Tools.Frontend.Generate.program 50000
+      let parsed := parseString "generated" text
+      let check ← checkNames #[{ name := "generated", parsed }] fun names => (load names : IO _)
+      pure (check, text, parsed)
   if check.refusals.isEmpty then pass
   for refusal in check.refusals.extract 0 5 do
     failure s!"the generated program does not resolve: {refusal.span.file}: {refusal.render}"
-  if let .ok tree := input.parsed then checkCoverage "generated" check #[("generated", text, tree.tree)]
+  if let .ok tree := parsed then checkCoverage "generated" check #[("generated", text, tree.tree)]
   note s!"generated program: {check.program.declarations.size} declarations, {check.resolutions.size} resolved paths"
 
 end Zkc.Tests.Frontend

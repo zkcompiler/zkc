@@ -150,9 +150,15 @@ private def waitingVerdictControls : TestM Unit := do
       s!"waiting block with alternative refusals, deferred {rule}: {result.failures}"
 
 /-- The tests of layer A, from their instances to the core. -/
-def conformanceTypingSuite (repository : Repository) : TestM Unit := do
+def conformanceTypingSuite (repository : Repository) (fixtures? : Option SharedFixtures := none) :
+    TestM Unit := do
   waitingVerdictControls
-  let load ← cachedLoader #[repository.libraries]
+  let load ← match fixtures? with
+    | some f => pure f.libraryLoader
+    | none => cachedLoader #[repository.libraries]
+  let blocks ← match fixtures? with
+    | some f => liftM f.conformanceBlocks.get
+    | none => liftM (loadConformanceBlocks repository)
   let mut total := 0
   let mut beforeThis := 0
   let mut refusedHere : Array String := #[]
@@ -165,64 +171,63 @@ def conformanceTypingSuite (repository : Repository) : TestM Unit := do
   let mut unreached : Array String := #[]
   let mut protocolRootsTotal := 0
   let mut protocolsTotal := 0
-  for path in ← sortedFiles (repository.conformance) "txt" do
-    unless (path.fileName.getD "").startsWith "layer-a-" do continue
-    for block in readBlocks (← IO.FS.readFile path) do
-      total := total + 1
-      seen := seen.push block.id
-      let .ok files := parseBlock block
-        | beforeThis := beforeThis + 1
-      let names := (List.range files.size).toArray.map fun index => s!"{block.id}.{index}"
-      let inputs := (List.range files.size).toArray.map fun index =>
-        ({ name := names[index]!, parsed := .ok files[index]! } : SourceInput)
-      let nameCheck ← checkNames inputs fun names => (load names : IO _)
-      unless nameCheck.refusals.isEmpty do
-        beforeThis := beforeThis + 1
-        continue
-      let instances := checkInstances nameCheck names
-      unless instances.refusals.isEmpty do
-        beforeThis := beforeThis + 1
-        continue
-      let check := checkTyping instances names
-      recordTypingRoots block.id check
-      checkPackages block.id check
-      let checked := checkedFunctions check
-      checkedTotal := checkedTotal + checked
-      let (roots, protocols) := checkedProtocols check
-      protocolRootsTotal := protocolRootsTotal + roots
-      protocolsTotal := protocolsTotal + protocols
-      let (own, library) := check.refusals.partition fun refusal => names.contains refusal.span.file
-      for refusal in library do
-        failure s!"{block.id} reaches a module of the library whose typing is refused: {refusal.span.file}: {refusal.render}"
-      let accepts := block.expect.startsWith "accept"
-      match expectedTypingRefusals.find? (·.1 == block.id), own[0]? with
-      | some (_, rule, line), some first =>
-        if first.rule == rule && first.span.file == names[0]! && first.span.startLine.toNat == line then
+  for pb in blocks do
+    unless pb.isLayerA do continue
+    let block := pb.block
+    total := total + 1
+    seen := seen.push block.id
+    let .ok _ := pb.allParsed
+      | beforeThis := beforeThis + 1
+    let names := pb.names
+    let inputs := pb.inputs
+    let nameCheck ← checkNames inputs fun names => (load names : IO _)
+    unless nameCheck.refusals.isEmpty do
+      beforeThis := beforeThis + 1
+      continue
+    let instances := checkInstances nameCheck names
+    unless instances.refusals.isEmpty do
+      beforeThis := beforeThis + 1
+      continue
+    let check := checkTyping instances names
+    recordTypingRoots block.id check
+    checkPackages block.id check
+    let checked := checkedFunctions check
+    checkedTotal := checkedTotal + checked
+    let (roots, protocols) := checkedProtocols check
+    protocolRootsTotal := protocolRootsTotal + roots
+    protocolsTotal := protocolsTotal + protocols
+    let (own, library) := check.refusals.partition fun refusal => names.contains refusal.span.file
+    for refusal in library do
+      failure s!"{block.id} reaches a module of the library whose typing is refused: {refusal.span.file}: {refusal.render}"
+    let accepts := block.expect.startsWith "accept"
+    match expectedTypingRefusals.find? (·.1 == block.id), own[0]? with
+    | some (_, rule, line), some first =>
+      if first.rule == rule && first.span.file == names[0]! && first.span.startLine.toNat == line then
+        pass
+        refusedHere := refusedHere.push s!"{block.id} {rule} line {line}"
+        if contradicts block.expect rule then
+          contradictions := contradictions.push
+            (block.id, s!"{block.id} expects `{block.expect}`; refused by {rule} at line {line}")
+      else failure s!"{block.id}: expected a refusal by {rule} at line {line}; {first.span.file}: {first.render}"
+    | some (_, rule, line), none =>
+      failure s!"{block.id}: expected a refusal by {rule} at line {line}; the bodies type"
+    | none, some first =>
+      failure s!"{block.id}: expects `{block.expect}`; refused by the typing of bodies: {first.span.file}: {first.render}"
+    | none, none =>
+      if check.packages.any (fun report => report.outcome matches .waiting _) then
+        if let some entry ← checkWaitingVerdict block deferredRefusals then deferred := deferred.push entry
+        waiting := waiting + 1
+      else if check.packages.isEmpty && check.state.results.finished.isEmpty then
+        -- nothing reaches a body: neither an acceptance nor a refusal by this check
+        if accepts then
           pass
-          refusedHere := refusedHere.push s!"{block.id} {rule} line {line}"
-          if contradicts block.expect rule then
-            contradictions := contradictions.push
-              (block.id, s!"{block.id} expects `{block.expect}`; refused by {rule} at line {line}")
-        else failure s!"{block.id}: expected a refusal by {rule} at line {line}; {first.span.file}: {first.render}"
-      | some (_, rule, line), none =>
-        failure s!"{block.id}: expected a refusal by {rule} at line {line}; the bodies type"
-      | none, some first =>
-        failure s!"{block.id}: expects `{block.expect}`; refused by the typing of bodies: {first.span.file}: {first.render}"
-      | none, none =>
-        if check.packages.any (fun report => report.outcome matches .waiting _) then
-          if let some entry ← checkWaitingVerdict block deferredRefusals then deferred := deferred.push entry
-          waiting := waiting + 1
-        else if check.packages.isEmpty && check.state.results.finished.isEmpty then
-          -- nothing reaches a body: neither an acceptance nor a refusal by this check
-          if accepts then
-            pass
-            unreached := unreached.push block.id
-          else failure s!"{block.id}: expects `{block.expect}`; no root reaches a body"
-        else if !accepts then
-          failure s!"{block.id}: expects `{block.expect}`; there is no typing refusal or waiting root"
-        else
-          pass
-          accepted := accepted + 1
+          unreached := unreached.push block.id
+        else failure s!"{block.id}: expects `{block.expect}`; no root reaches a body"
+      else if !accepts then
+        failure s!"{block.id}: expects `{block.expect}`; there is no typing refusal or waiting root"
+      else
+        pass
+        accepted := accepted + 1
   for entry in deferredRefusals do
     unless deferred.contains entry do failure s!"{entry.1}: missing deferred refusal {entry.2}"
   checkExpectedRoots knownWaits seen
@@ -244,10 +249,13 @@ def expectedLibraryRefusals : Array (String × String × String × Nat) := #[
   ("layout", "layout.zkc", "TY8", 46), ("suites", "layout.zkc", "TY8", 46)]
 
 /-- Check the admitted operation of a caller using the catalogue's pairing module. -/
-def pairingMemberSuite (repository : Repository) : TestM Unit := do
+def pairingMemberSuite (repository : Repository) (fixtures? : Option SharedFixtures := none) :
+    TestM Unit := do
   let text := "module caller\nuse zkc::curves::bls12_381::{Bls12381, G1, G2, Gt}\n" ++
     "def evaluate(a: G1, b: G2) -> Gt: Bls12381::pair(a, b)\n"
-  let load ← cachedLoader #[repository.libraries]
+  let load ← match fixtures? with
+    | some f => pure f.libraryLoader
+    | none => cachedLoader #[repository.libraries]
   let session ← Driver.Session.start.compile #[⟨"caller", parseString "caller" text⟩] fun names => (load names : IO _)
   let .ok roots := (session.admitRoots (some #["evaluate"])).complete
     | failure s!"pairing caller was not admitted: {session.renderDiagnostics}"
@@ -261,8 +269,11 @@ def admittedModules : Array String := #["prelude", "option", "algebra", "sequenc
 
 /-- Every module of `libraries/` as a root: its bodies type, and the packages of its default instances
 are admitted or wait; those of `prelude`, `option`, `algebra` and `sequence` are all admitted. -/
-def libraryTypingSuite (repository : Repository) : TestM Unit := do
-  let load ← cachedLoader #[repository.libraries]
+def libraryTypingSuite (repository : Repository) (fixtures? : Option SharedFixtures := none) :
+    TestM Unit := do
+  let load ← match fixtures? with
+    | some f => pure f.libraryLoader
+    | none => cachedLoader #[repository.libraries]
   for path in ← sortedFiles (repository.libraries) "zkc" do
     let stem := path.fileStem.getD ""
     let source ← IO.FS.readBinFile path
@@ -313,9 +324,12 @@ def libraryTypingSuite (repository : Repository) : TestM Unit := do
 
 /-- Every worked program with its example file: its bodies type, except where the check of
 instances refuses it, and its packages are admitted or wait. -/
-def programTypingSuite (repository : Repository) : TestM Unit := do
+def programTypingSuite (repository : Repository) (fixtures? : Option SharedFixtures := none) :
+    TestM Unit := do
   let programs := repository.examples
-  let load ← cachedLoader #[repository.libraries, programs, programs / "support"]
+  let load ← match fixtures? with
+    | some f => pure f.programLoader
+    | none => cachedLoader #[repository.libraries, programs, programs / "support"]
   for path in ← sortedFiles programs "zkc" do
     let stem := path.fileStem.getD ""
     if stem.endsWith "_example" || path.parent != some programs then continue
@@ -345,12 +359,17 @@ def programTypingSuite (repository : Repository) : TestM Unit := do
     note s!"{stem}: {check.state.results.finished.size} function instances typed, {check.packages.size} packages, {admitted} admitted, {typedOnly} typed only{if waits.isEmpty then "" else s!", waiting for {", ".intercalate waits.toList}"}; {checked} functions in admitted packages; {protocolRoots} protocol roots admitted with {protocols} protocols checked; {check.state.results.obligations.size} obligations of laws"
 
 /-- The generated program of the measurements: its bodies type. -/
-def generatedTypingSuite (repository : Repository) : TestM Unit := do
-  let load ← cachedLoader #[repository.libraries]
-  let text := Zkc.Tools.Frontend.Generate.program 50000
-  let input : SourceInput := { name := "generated", parsed := parseString "generated" text }
-  let nameCheck ← checkNames #[input] fun names => (load names : IO _)
-  let check := checkTyping (checkInstances nameCheck #["generated"]) #["generated"]
+def generatedTypingSuite (repository : Repository) (fixtures? : Option SharedFixtures := none) :
+    TestM Unit := do
+  let instances ← match fixtures? with
+    | some f => pure (← liftM f.generatedInstanced.get).1
+    | none => do
+      let load ← cachedLoader #[repository.libraries]
+      let text := Zkc.Tools.Frontend.Generate.program 50000
+      let input : SourceInput := { name := "generated", parsed := parseString "generated" text }
+      let nameCheck ← checkNames #[input] fun names => (load names : IO _)
+      pure (checkInstances nameCheck #["generated"])
+  let check := checkTyping instances #["generated"]
   if check.refusals.isEmpty then pass
   for refusal in check.refusals.extract 0 5 do
     failure s!"the generated program: {refusal.span.file}: {refusal.render}"
@@ -362,8 +381,11 @@ def generatedTypingSuite (repository : Repository) : TestM Unit := do
 /-- A body over a type of the vocabulary at a module argument is checked for its facts like any
 other: the type has no form in a package yet, and the check of a definition does not wait for
 it. -/
-def moduleArgumentSuite (repository : Repository) : TestM Unit := do
-  let load ← cachedLoader #[repository.libraries]
+def moduleArgumentSuite (repository : Repository) (fixtures? : Option SharedFixtures := none) :
+    TestM Unit := do
+  let load ← match fixtures? with
+    | some f => pure f.libraryLoader
+    | none => cachedLoader #[repository.libraries]
   let text := "module held\nuse zkc::oracle::{table}\ndef with_oracle(xs: [nat], i: nat, h: Oracle<table<nat, 4>>) -> nat:\n    v = xs[i]\n    return v\n"
   let input : SourceInput := { name := "held", parsed := parseString "held" text }
   let nameCheck ← checkNames #[input] fun names => (load names : IO _)

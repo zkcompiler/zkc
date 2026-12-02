@@ -52,8 +52,14 @@ def expectedProgramRefusals : Array (String × String × String × Nat) := #[
   ("stark", "NL9", "support/fibonacci.zkc", 9)]
 
 /-- The tests of layer A, from their names to their instances. -/
-def conformanceInstancesSuite (repository : Repository) : TestM Unit := do
-  let load ← cachedLoader #[repository.libraries]
+def conformanceInstancesSuite (repository : Repository) (fixtures? : Option SharedFixtures := none) :
+    TestM Unit := do
+  let load ← match fixtures? with
+    | some f => pure f.libraryLoader
+    | none => cachedLoader #[repository.libraries]
+  let blocks ← match fixtures? with
+    | some f => liftM f.conformanceBlocks.get
+    | none => liftM (loadConformanceBlocks repository)
   let mut total := 0
   let mut beforeThis := 0
   let mut refusedHere : Array String := #[]
@@ -61,48 +67,47 @@ def conformanceInstancesSuite (repository : Repository) : TestM Unit := do
   let mut accepted := 0
   let mut seen : Array String := #[]
   let mut contradictions : Array (String × String) := #[]
-  for path in ← sortedFiles (repository.conformance) "txt" do
-    unless (path.fileName.getD "").startsWith "layer-a-" do continue
-    for block in readBlocks (← IO.FS.readFile path) do
-      total := total + 1
-      seen := seen.push block.id
-      let .ok files := parseBlock block
-        | beforeThis := beforeThis + 1
-      let names := (List.range files.size).toArray.map fun index => s!"{block.id}.{index}"
-      let inputs := (List.range files.size).toArray.map fun index =>
-        ({ name := names[index]!, parsed := .ok files[index]! } : SourceInput)
-      let nameCheck ← checkNames inputs fun names => (load names : IO _)
-      unless nameCheck.refusals.isEmpty do
-        beforeThis := beforeThis + 1
-        continue
-      let check := checkInstances nameCheck names
-      let (own, library) := check.refusals.partition fun refusal => names.contains refusal.span.file
-      for refusal in library do
-        failure s!"{block.id} reaches a module of the library whose instances are refused: {refusal.span.file}: {refusal.render}"
-      let rules := refusalRules block.expect
-      if let some (_, rule, line) := expectedInstanceRefusals.find? (·.1 == block.id) then
-        match own[0]? with
-        | some first =>
-          if first.rule == rule && first.span.file == names[0]! && first.span.startLine.toNat == line then
-            pass
-            refusedHere := refusedHere.push s!"{block.id} {rule} line {line}"
-            if contradicts block.expect rule then
-              contradictions := contradictions.push
-                (block.id, s!"{block.id} expects `{block.expect}`; refused by {rule} at line {line}")
-          else failure s!"{block.id}: expected a refusal by {rule} at line {line}; {first.span.file}: {first.render}"
-        | none => failure s!"{block.id}: expected a refusal by {rule} at line {line}; the instances are formed"
+  for pb in blocks do
+    unless pb.isLayerA do continue
+    let block := pb.block
+    total := total + 1
+    seen := seen.push block.id
+    let .ok _ := pb.allParsed
+      | beforeThis := beforeThis + 1
+    let names := pb.names
+    let inputs := pb.inputs
+    let nameCheck ← checkNames inputs fun names => (load names : IO _)
+    unless nameCheck.refusals.isEmpty do
+      beforeThis := beforeThis + 1
+      continue
+    let check := checkInstances nameCheck names
+    let (own, library) := check.refusals.partition fun refusal => names.contains refusal.span.file
+    for refusal in library do
+      failure s!"{block.id} reaches a module of the library whose instances are refused: {refusal.span.file}: {refusal.render}"
+    let rules := refusalRules block.expect
+    if let some (_, rule, line) := expectedInstanceRefusals.find? (·.1 == block.id) then
+      match own[0]? with
+      | some first =>
+        if first.rule == rule && first.span.file == names[0]! && first.span.startLine.toNat == line then
+          pass
+          refusedHere := refusedHere.push s!"{block.id} {rule} line {line}"
+          if contradicts block.expect rule then
+            contradictions := contradictions.push
+              (block.id, s!"{block.id} expects `{block.expect}`; refused by {rule} at line {line}")
+        else failure s!"{block.id}: expected a refusal by {rule} at line {line}; {first.span.file}: {first.render}"
+      | none => failure s!"{block.id}: expected a refusal by {rule} at line {line}; the instances are formed"
+    else
+      let waits := instancesWaitingForTyping.find? (·.1 == block.id)
+      if rules.any instanceRules.contains && waits.isNone then
+        failure s!"{block.id}: expects `{block.expect}`, and neither a line nor a reason to wait for typing is recorded"
       else
-        let waits := instancesWaitingForTyping.find? (·.1 == block.id)
-        if rules.any instanceRules.contains && waits.isNone then
-          failure s!"{block.id}: expects `{block.expect}`, and neither a line nor a reason to wait for typing is recorded"
-        else
-          match own[0]? with
-          | none =>
-            pass
-            if let some (_, reason) := waits then waiting := waiting.push s!"{block.id}: {reason}"
-            else accepted := accepted + 1
-          | some first =>
-            failure s!"{block.id}: expects `{block.expect}`; refused by the check of instances: {first.span.file}: {first.render}"
+        match own[0]? with
+        | none =>
+          pass
+          if let some (_, reason) := waits then waiting := waiting.push s!"{block.id}: {reason}"
+          else accepted := accepted + 1
+        | some first =>
+          failure s!"{block.id}: expects `{block.expect}`; refused by the check of instances: {first.span.file}: {first.render}"
   reportContradictions contradictions
   for (id, rule, _) in expectedInstanceRefusals do
     unless seen.contains id do failure s!"{id}: expected to be refused by {rule}; not found"
@@ -112,8 +117,11 @@ def conformanceInstancesSuite (repository : Repository) : TestM Unit := do
 
 /-- Every module of `libraries/` as a root: its roots and the default instances of its public
 declarations form, and their signatures evaluate. -/
-def libraryInstancesSuite (repository : Repository) : TestM Unit := do
-  let load ← cachedLoader #[repository.libraries]
+def libraryInstancesSuite (repository : Repository) (fixtures? : Option SharedFixtures := none) :
+    TestM Unit := do
+  let load ← match fixtures? with
+    | some f => pure f.libraryLoader
+    | none => cachedLoader #[repository.libraries]
   let mut instances := 0
   let mut defaults := 0
   for path in ← sortedFiles (repository.libraries) "zkc" do
@@ -167,9 +175,12 @@ private def checkSchnorrRelation (check : InstanceCheck) : TestM Unit := do
     "schnorr: DLog must take two G1 points and an Fr witness"
 
 /-- Every worked program with its example file. -/
-def programInstancesSuite (repository : Repository) : TestM Unit := do
+def programInstancesSuite (repository : Repository) (fixtures? : Option SharedFixtures := none) :
+    TestM Unit := do
   let programs := repository.examples
-  let load ← cachedLoader #[repository.libraries, programs, programs / "support"]
+  let load ← match fixtures? with
+    | some f => pure f.programLoader
+    | none => cachedLoader #[repository.libraries, programs, programs / "support"]
   for path in ← sortedFiles programs "zkc" do
     let stem := path.fileStem.getD ""
     if stem.endsWith "_example" || path.parent != some programs then continue
@@ -212,12 +223,16 @@ def programInstancesSuite (repository : Repository) : TestM Unit := do
       for refusal in check.refusals do failure s!"{stem}: {refusal.span.file}: {refusal.render}"
 
 /-- The generated program of the measurements: its instances form. -/
-def generatedInstancesSuite (repository : Repository) : TestM Unit := do
-  let load ← cachedLoader #[repository.libraries]
-  let text := Zkc.Tools.Frontend.Generate.program 50000
-  let input : SourceInput := { name := "generated", parsed := parseString "generated" text }
-  let nameCheck ← checkNames #[input] fun names => (load names : IO _)
-  let check := checkInstances nameCheck #["generated"]
+def generatedInstancesSuite (repository : Repository) (fixtures? : Option SharedFixtures := none) :
+    TestM Unit := do
+  let (check, nameCheck) ← match fixtures? with
+    | some f => liftM f.generatedInstanced.get
+    | none => do
+      let load ← cachedLoader #[repository.libraries]
+      let text := Zkc.Tools.Frontend.Generate.program 50000
+      let input : SourceInput := { name := "generated", parsed := parseString "generated" text }
+      let nameCheck ← checkNames #[input] fun names => (load names : IO _)
+      pure (checkInstances nameCheck #["generated"], nameCheck)
   if nameCheck.refusals.isEmpty && check.refusals.isEmpty then pass
   for refusal in (nameCheck.refusals ++ check.refusals).extract 0 5 do
     failure s!"the generated program: {refusal.span.file}: {refusal.render}"
@@ -225,8 +240,11 @@ def generatedInstancesSuite (repository : Repository) : TestM Unit := do
 
 /-- An instance whose `where` cannot be evaluated here waits, and says for what (SP4): a
 constraint over a member that a module bound to the vocabulary does not give. -/
-def waitingInstanceSuite (repository : Repository) : TestM Unit := do
-  let load ← cachedLoader #[repository.libraries]
+def waitingInstanceSuite (repository : Repository) (fixtures? : Option SharedFixtures := none) :
+    TestM Unit := do
+  let load ← match fixtures? with
+    | some f => pure f.libraryLoader
+    | none => cachedLoader #[repository.libraries]
   let text := "module waiting\n\nuse zkc::suites::{Merlin3Bls12381}\nuse zkc::construction::{Suite}\n\npub def f<S: Suite>() -> nat where (S::Units != S::Units): 1\n\npub def top() -> nat: f<Merlin3Bls12381>()\n"
   let input : SourceInput := { name := "waiting", parsed := parseString "waiting" text }
   let nameCheck ← checkNames #[input] fun names => (load names : IO _)

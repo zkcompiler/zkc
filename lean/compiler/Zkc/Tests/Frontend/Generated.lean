@@ -1,4 +1,4 @@
-import Zkc.Tests.Frontend.Harness
+import Zkc.Tests.Frontend.SyntaxHarness
 import Zkc.Tools.Frontend.Generate
 
 /-!
@@ -11,9 +11,14 @@ namespace Zkc.Tests.Frontend
 
 open Zkc.Frontend.Syntax
 
-def generatedSuite : TestM Unit := do
-  let text := Zkc.Tools.Frontend.Generate.program 50000
-  match parseString "generated" text with
+def generatedSuite (getGenerated? : Option (IO (String × Except SyntaxError SourceFile)) := none) :
+    TestM Unit := do
+  let (text, parsedResult) ← match getGenerated? with
+    | some get => liftM get
+    | none =>
+      let text := Zkc.Tools.Frontend.Generate.program 50000
+      pure (text, parseString "generated" text)
+  match parsedResult with
   | .error error => failure s!"the generated program is refused: {error.render}"
   | .ok parsed =>
     pass

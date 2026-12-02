@@ -1,4 +1,4 @@
-import Zkc.Tests.Frontend.SyntaxHarness
+import Zkc.Tests.Frontend.Fixtures
 
 /-!
 # The sources and the conformance tests of the reference
@@ -26,11 +26,6 @@ def expectedRefusals : Array (String × String) := #[
   ("R-NL9a", "NL9"), ("N-SP11d", "SP11"), ("N-NL9a", "NL9"), ("T-P5", "TY13"), ("S-K4", "TY13"),
   ("N-SX6f", "SX6"), ("R-SC5a", "SC5"), ("R-OR3a", "OR3"), ("N-E5", "NL9")]
 
-def sortedFiles (directory : System.FilePath) (extension : String) : IO (Array System.FilePath) := do
-  let files ← System.FilePath.walkDir directory
-  let selected := files.filter (·.extension == some extension)
-  return selected.qsort (·.toString < ·.toString)
-
 /-- Every file of `libraries/` and `examples/` parses, and its canonical text parses to the same tree. -/
 def corpusSuite (repository : Repository) : TestM Unit := do
   let mut count := 0
@@ -53,35 +48,38 @@ def corpusSuite (repository : Repository) : TestM Unit := do
 /-- Every program of `conformance/`: a test whose expected refusal is a lexical or grammar rule
 is refused by that rule, every refusal is by a rule that its test names, and the refused tests
 are exactly `expectedRefusals`. The printer keeps the tree of every program that parses. -/
-def conformanceSuite (repository : Repository) : TestM Unit := do
+def conformanceSuite (repository : Repository) (fixtures? : Option SharedFixtures := none) : TestM Unit := do
+  let blocks ← match fixtures? with
+    | some f => liftM f.conformanceBlocks.get
+    | none => liftM (loadConformanceBlocks repository)
   let mut total := 0
   let mut parsedCount := 0
   let mut refused : Array (String × String) := #[]
   let mut leftToChecker : Array String := #[]
-  for path in ← sortedFiles (repository.conformance) "txt" do
-    for block in readBlocks (← IO.FS.readFile path) do
-      total := total + 1
-      let rules := refusalRules block.expect
-      let expected := expectedRefusals.find? (·.1 == block.id)
-      match parseBlock block with
-      | .ok files =>
-        parsedCount := parsedCount + 1
-        if rules.any isLexicalOrGrammarRule then
-          failure s!"{block.id}: parses, but its test expects `{block.expect}`"
-        else if let some (_, rule) := expected then
-          failure s!"{block.id}: parses, but is expected to be refused by {rule}"
-        else
-          pass
-          if !rules.isEmpty then leftToChecker := leftToChecker.push block.id
-        for index in [0:files.size] do
-          checkPrinter s!"{block.id}.{index}" files[index]!
-      | .error error =>
-        refused := refused.push (block.id, error.rule)
-        if !rules.contains error.rule then
-          failure s!"{block.id}: expects `{block.expect}`; refused: {error.render}"
-        else if expected.map (·.2) != some error.rule then
-          failure s!"{block.id}: refused by {error.rule}, which `expectedRefusals` does not list"
-        else pass
+  for pb in blocks do
+    let block := pb.block
+    total := total + 1
+    let rules := refusalRules block.expect
+    let expected := expectedRefusals.find? (·.1 == block.id)
+    match pb.allParsed with
+    | .ok files =>
+      parsedCount := parsedCount + 1
+      if rules.any isLexicalOrGrammarRule then
+        failure s!"{block.id}: parses, but its test expects `{block.expect}`"
+      else if let some (_, rule) := expected then
+        failure s!"{block.id}: parses, but is expected to be refused by {rule}"
+      else
+        pass
+        if !rules.isEmpty then leftToChecker := leftToChecker.push block.id
+      for index in [0:files.size] do
+        checkPrinter s!"{block.id}.{index}" files[index]!
+    | .error error =>
+      refused := refused.push (block.id, error.rule)
+      if !rules.contains error.rule then
+        failure s!"{block.id}: expects `{block.expect}`; refused: {error.render}"
+      else if expected.map (·.2) != some error.rule then
+        failure s!"{block.id}: refused by {error.rule}, which `expectedRefusals` does not list"
+      else pass
   for (id, rule) in expectedRefusals do
     unless refused.any (·.1 == id) do failure s!"{id}: expected to be refused by {rule}; not found"
   note s!"{total} conformance tests: {parsedCount} parse, {refused.size} are refused"
