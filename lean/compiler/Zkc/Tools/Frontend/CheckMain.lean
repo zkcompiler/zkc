@@ -8,7 +8,7 @@ def usage : String :=
        zkc-check instances [--library <dir>]… [--contents] <files>…
        zkc-check types [--library <dir>]… <files>…
        zkc-check written-goals (--goal NAME)… [--output NEW_DIR] [--library <dir>]… <files>…
-       zkc-check bench [--library <dir>]… [--repeat <n>] <files>…
+       zkc-check bench [--library <dir>]… [--repeat <n>] [--json] <files>…
 a module `zkc::a::b` that no given file has is read from `<dir>/zkc/a/b.zkc`"
 
 /-- The options that each command takes; any other is a wrong command line. -/
@@ -17,7 +17,7 @@ def optionsOf : String → Array String
   | "instances" => #["--library", "--contents"]
   | "types" => #["--library"]
   | "written-goals" => #["--library", "--goal", "--output"]
-  | "bench" => #["--library", "--repeat"]
+  | "bench" => #["--library", "--repeat", "--json"]
   | _ => #[]
 
 /-- A wrong command line, with the usage, exits with 2. -/

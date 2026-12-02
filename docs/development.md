@@ -40,8 +40,8 @@ Run every command from the root of the repository.
 | `just` | lists the recipes |
 | `just build` | `lake build --iofail` in `lean/compiler`: the package default targets (core, vocabulary, subject library and audit) |
 | `just test` | build the compiler package together with `ZkcCoreTests` and `ZkcVocabularyTests`, run `lake test`, then `just audit-libs` |
-| `just test-interactive` | build the interactive formal modules, check emitted source entries and mutations, and audit the interactive library and its mathematical controls |
-| `just test-frontend` | build the three frontend libraries and driver, run source contracts, generated views and the driver with its table of known failures, then run written-goal CLI checks |
+| `just test-interactive` | build the interactive formal modules and run `zkc-interactive-checks` (supports `--filter` and `--list`): emitted source protocol certificates, world-observation projection, and 2-axiom kernel replay of the interactive library and controls |
+| `just test-frontend` | build the three frontend libraries and driver, run `zkc-frontend-tests` in parallel across suites (supports `--filter`, `--list`, `--jobs`, `--timing`, `--json`), then run written-goal CLI checks when unfiltered |
 | `just test-packages` | print every admitted root of eight examples as a Lean module in which the kernel elaborates the program by names, compare that program with what the frontend gave to admission, read a fixture with every constructor back, and refuse four controls |
 | `just test-written-knowledge` | compile both Schnorr and Chaum–Pedersen written clauses, check admission and extraction, consume the public theorems, replay their project imports, and test permitted forks, source mutations and diagnostics |
 | `just test-written-charge` | build and run the unified formal checks driver (`zkc-formal-checks`) over source charges, goal clauses, direct publications, comparator controls and fixed-table sampling, then replay the charge issuer. Generated modules build and export under `bwrap` (bubblewrap) |
@@ -51,6 +51,8 @@ Run every command from the root of the repository.
 | `just audit` | build `ZkcCoreTests`, `ZkcVocabularyTests` and `zkc-audit`, then run `lake exe zkc-audit`: compiler module coverage and the full audit of the core, vocabulary, subject library, and core and vocabulary tests |
 | `just check` | the checks that need no build: `bash .github/scripts/public-tree-guard.sh`, `python3 scripts/check_docs.py --all`, `python3 lean/compiler/scripts/generate_unicode_tables.py --check`, and `python3 scripts/check_lean_hygiene.py` |
 | `just shake-check` | check that compiler (`Zkc.Core`, `Zkc.Vocabulary`, `Zkc.Subject`, `Zkc.Frontend`) and formal (`ZkcFormal`) library imports stay minimal under `lake shake` (requires built `.olean`s) |
+| `just bench` | build `zkc-check` and benchmark each frontend compiler phase independently (`read and parse`, `assemble`, `resolve`, `instantiate`, `type`, `emit and admit`; supports `--repeat <n>` and `--json`) |
+| `just profile-build` | run `scripts/profile_build.py` to report Lean module critical-path import depth, rebuild blast radius, `.olean` artifact sizes, and optional per-module `lean -Dprofiler=true` timings |
 
 Every recipe builds its Lean libraries with Lake's `--iofail`, under which a module that logs anything fails
 the build. Lake keeps what a module logs and replays it whenever a module that imports it is
@@ -73,7 +75,22 @@ a directory on the same filesystem as your worktrees for zero-copy hardlink rest
 Lake builds incrementally, so `just build` after a change rebuilds only the modules that the
 change affects. Use `just test` for routine compiler iteration (it runs `ZkcCoreTests`, `ZkcVocabularyTests` and the library-only kernel audit); use `just audit` or `just test-all` for full test-library kernel replay and milestone merges. For targeted formal checks during development, run `lake exe zkc-formal-checks --filter <substr> [--no-comparator]` from `lean/formal` (or `lake lean checks/<Check>.lean` for a single shim). Run `just test` and `just test-interactive` for changes that cross the compiler and interactive proof boundary. Include `just test-packages` when a change affects the Core program, admission, emission, the printed package, the keys of the standard vocabulary or the parameters of a project primitive: no other recipe and no CI job checks that the fixture of the printer holds every constructor. Include `just test-written-knowledge` when a change affects generated claims, their source types, role projection or shared proof rules.
 
-Parallel worker counts default to bounded values and can be overridden via environment variables: `ZKC_AUDIT_JOBS` (`zkc-audit`), `ZKC_PACKAGE_JOBS` (`zkc-printed-packages`), `ZKC_GOAL_JOBS` (`test_written_goals.py`), `ZKC_FORMAL_JOBS` (`zkc-formal-checks`), and `ZKC_KNOWLEDGE_JOBS` (`written_knowledge.py`).
+### Environment variables
+
+| Variable | Consumer | Default / Effect |
+|---|---|---|
+| `ZKC_AUDIT_JOBS` | `zkc-audit` | Parallel Phase 2 kernel-replay workers (default `min 16 cores`) |
+| `ZKC_FRONTEND_JOBS` | `zkc-frontend-tests` | Parallel frontend test suite workers (default `min 8 cores`) |
+| `ZKC_PACKAGE_JOBS` | `zkc-printed-packages` | Parallel printed-package workers |
+| `ZKC_GOAL_JOBS` | `test_written_goals.py` | Parallel written-goal CLI check workers |
+| `ZKC_FORMAL_JOBS` | `zkc-formal-checks` | Parallel `SubjectProject` check workers (default `min 6 cores`) |
+| `ZKC_LAKE_JOBS` | `SubjectProject` | Per-check `LEAN_NUM_THREADS` cap inside confined builds (default `max 2 (cores / workers)` during parallel pool) |
+| `ZKC_KNOWLEDGE_JOBS` | `written_knowledge.py` | Parallel written-knowledge workers |
+| `ZKC_TIMES` | `zkc-audit`, `SubjectProject` | When set, prints phase, hotspot, `lake`, `leanexport`, and `lake comparator` timings to stderr |
+| `ZKC_PARANOID` | `zkc-formal-checks`, `Judgment` | When set, runs every bundled kernel via `lake comparator --paranoid` |
+| `LAKE_ARTIFACT_CACHE` | `justfile` / Lake | Enable content-addressed artifact caching (`true` by default in `justfile`) |
+| `LAKE_RESTORE_ARTIFACTS` | `justfile` / Lake | Materialize `.olean`/`.olean.private` from cache (`true` by default in `justfile`) |
+| `LAKE_CACHE_DIR` | Lake | Shared artifact cache directory (place on the same filesystem as worktrees for hardlink restores) |
 
 ### The tests
 

@@ -43,10 +43,10 @@ test-formal:
     just _charge-checks
 
 # Build the frontend libraries and run the source, generated-view and frontend driver suites.
-test-frontend:
+test-frontend *args:
     cd lean/compiler && lake build --iofail ZkcFrontend ZkcFrontendTools ZkcFrontendTests zkc-syntax zkc-check zkc-frontend-tests
-    cd lean/compiler && lake exe zkc-frontend-tests
-    cd lean/compiler && python3 scripts/test_written_goals.py
+    cd lean/compiler && lake exe zkc-frontend-tests {{args}}
+    @if [ "$#" -eq 0 ]; then cd lean/compiler && python3 scripts/test_written_goals.py; fi
 
 # Print every admitted example root as a Lean module in which the kernel elaborates the program, compare each with its source, read a fixture back, and refuse four controls.
 test-packages:
@@ -88,3 +88,21 @@ check:
 # Check that compiler and formal library imports are minimal under `lake shake` (requires built `.olean`s).
 shake-check:
     python3 scripts/check_lean_shake.py
+
+# Run frontend compiler phase benchmarks (`zkc-check bench`), defaulting to Sumcheck and GKR examples.
+bench *args:
+    @cd lean/compiler && lake build --iofail zkc-check >&2
+    @has_file=0; skip_next=0; \
+    for arg in "$@"; do \
+      if [ "$skip_next" -eq 1 ]; then skip_next=0; continue; fi; \
+      case "$arg" in --library|--repeat) skip_next=1 ;; --*) ;; *) has_file=1 ;; esac; \
+    done; \
+    if [ "$has_file" -eq 1 ]; then \
+      ./lean/compiler/.lake/build/bin/zkc-check bench --library libraries --library examples --library examples/support "$@"; \
+    else \
+      ./lean/compiler/.lake/build/bin/zkc-check bench --library libraries --library examples --library examples/support "$@" examples/sumcheck_example.zkc examples/gkr_example.zkc; \
+    fi
+
+# Analyze Lean module import depth, rebuild blast radius, and `.olean` sizes (pass `--profile-module <Mod>` for live timings).
+profile-build *args:
+    @python3 scripts/profile_build.py {{args}}

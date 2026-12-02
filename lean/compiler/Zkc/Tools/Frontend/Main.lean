@@ -8,21 +8,22 @@ def usage : String :=
   "usage: zkc-syntax check <files>…
        zkc-syntax format <file>
        zkc-syntax dump [--no-spans] <file>
-       zkc-syntax bench [--phase lex|parse|all] [--repeat <n>] <file>
+       zkc-syntax bench [--phase lex|parse|all] [--repeat <n>] [--json] <file>
        zkc-syntax generate <lines> <file>"
 
-/-- `bench [--phase lex|parse|all] [--repeat <n>] <file>` -/
-partial def benchCommand (args : List String) (phase : Bench.Phase := .all) (repetitions : Nat := 5) :
-    IO UInt32 :=
+/-- `bench [--phase lex|parse|all] [--repeat <n>] [--json] <file>` -/
+partial def benchCommand (args : List String) (phase : Bench.Phase := .all) (repetitions : Nat := 5)
+    (json : Bool := false) : IO UInt32 :=
   match args with
-  | "--phase" :: "lex" :: rest => benchCommand rest .lex repetitions
-  | "--phase" :: "parse" :: rest => benchCommand rest .parse repetitions
-  | "--phase" :: "all" :: rest => benchCommand rest .all repetitions
+  | "--phase" :: "lex" :: rest => benchCommand rest .lex repetitions json
+  | "--phase" :: "parse" :: rest => benchCommand rest .parse repetitions json
+  | "--phase" :: "all" :: rest => benchCommand rest .all repetitions json
+  | "--json" :: rest => benchCommand rest phase repetitions true
   | "--repeat" :: count :: rest =>
     match count.toNat? with
-    | some n => benchCommand rest phase n
+    | some n => benchCommand rest phase n json
     | none => do IO.eprintln usage; return 2
-  | [path] => Bench.run path phase repetitions
+  | [path] => Bench.run path phase repetitions json
   | _ => do IO.eprintln usage; return 2
 
 def main (args : List String) : IO UInt32 := do
