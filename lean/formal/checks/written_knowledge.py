@@ -26,6 +26,17 @@ def _workers(cap=8):
     return min(cap, max(1, os.cpu_count() or 4))
 
 
+def isolated_lake_env(*, clear_lean_path=False):
+    """Environment for ephemeral Lake builds that must never read or write the shared artifact cache."""
+    env = dict(os.environ)
+    env["LAKE_ARTIFACT_CACHE"] = "false"
+    env["LAKE_RESTORE_ARTIFACTS"] = "false"
+    env["LAKE_CACHE_DIR"] = ""
+    if clear_lean_path:
+        env.pop("LEAN_PATH", None)
+    return env
+
+
 def run(command, *, failure=None, cwd=None, env=None):
     result = subprocess.run(command, text=True, capture_output=True, cwd=cwd, env=env)
     output = result.stdout + result.stderr
@@ -304,11 +315,12 @@ example : Named.selectedScheme = "Proof" ∧ Named.selectedGoal = some "chosen" 
         "public theorem exported : False := extra\nend AuditVendor\n")
     (work / "AuditLocal.lean").write_text("module\npublic import AuditVendor\n"
         "public theorem AuditLocal.fromExternal : False := AuditVendor.exported\n")
-    run(["lake", "-q", "build", "+AuditLocal", "+Checks", "+OddFork"], cwd=work)
+    lake_env = isolated_lake_env(clear_lean_path=True)
+    run(["lake", "-q", "build", "+AuditLocal", "+Checks", "+OddFork"], cwd=work, env=lake_env)
 
     # Query LEAN_PATH once so direct `lean` invocations avoid repeated `lake` workspace loading.
-    lean_path = run(["lake", "-q", "env", "printenv", "LEAN_PATH"], cwd=work).strip()
-    lean_env = {**os.environ, "LEAN_PATH": lean_path}
+    lean_path = run(["lake", "-q", "env", "printenv", "LEAN_PATH"], cwd=work, env=lake_env).strip()
+    lean_env = {**lake_env, "LEAN_PATH": lean_path}
 
     # Phase 3: run AuditWritten, all 11 Lean rejection controls, and all CLI refusal controls in parallel!
     audit_output = [None]

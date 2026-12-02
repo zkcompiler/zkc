@@ -44,34 +44,38 @@ private structure Entry where
   Fast pure-IO checks run first sequentially; `OutsideReading` runs alone so its
   `accepted.txt` integrity check observes no concurrent writer. -/
   parallel : Bool
-  action : IO Unit
+  /-- Whether this check honors `ZKC_WORK` to preserve its work folder. When `ZKC_WORK` is set,
+  the driver allocates a dedicated `ZKC_WORK/<name>` subdirectory for each such check so parallel
+  workers never collide on `ZKC_WORK/project`. -/
+  usesWork : Bool := false
+  action : Context → IO Unit
 
 private def registry : Array Entry := #[
   -- Fast in-memory checks (compiled native code, no Lake subprocesses)
-  ⟨"AuditCharge", false, AuditCharge.main⟩,
-  ⟨"WrittenCharge", false, WrittenCharge.main⟩,
-  ⟨"ProofArguments", false, ProofArguments.main⟩,
-  ⟨"GoalClause", false, GoalClause.main⟩,
-  ⟨"FreivaldsCharge", false, FreivaldsCharge.main⟩,
-  ⟨"GuessCharge", false, GuessCharge.main⟩,
-  ⟨"EitherCharge", false, EitherCharge.main⟩,
-  ⟨"TwiceCharge", false, TwiceCharge.main⟩,
-  ⟨"FixedTableSampling", false, FixedTableSampling.main⟩,
+  { name := "AuditCharge", parallel := false, action := fun _ => AuditCharge.main },
+  { name := "WrittenCharge", parallel := false, action := fun _ => WrittenCharge.main },
+  { name := "ProofArguments", parallel := false, action := fun _ => ProofArguments.main },
+  { name := "GoalClause", parallel := false, action := fun _ => GoalClause.main },
+  { name := "FreivaldsCharge", parallel := false, action := fun _ => FreivaldsCharge.main },
+  { name := "GuessCharge", parallel := false, action := fun _ => GuessCharge.main },
+  { name := "EitherCharge", parallel := false, action := fun _ => EitherCharge.main },
+  { name := "TwiceCharge", parallel := false, action := fun _ => TwiceCharge.main },
+  { name := "FixedTableSampling", parallel := false, action := fun _ => FixedTableSampling.main },
   -- Bare confinement & comparator control suite (asserts `accepted.txt` is unmodified while running)
-  ⟨"OutsideReading", false, OutsideReading.main⟩,
+  { name := "OutsideReading", parallel := false, action := fun ctx => OutsideReading.runWith ctx },
   -- Heavy SubjectProject checks ordered longest-first (disjoint temp directories; safe concurrently)
-  ⟨"WrittenPublish", true, WrittenPublish.main⟩,
-  ⟨"WrittenFees", true, WrittenFees.main⟩,
-  ⟨"GoalStatement", true, GoalStatement.main⟩,
-  ⟨"WrittenViews", true, WrittenViews.main⟩,
-  ⟨"WrittenDecisions", true, WrittenDecisions.main⟩,
-  ⟨"ProgramForms", true, ProgramForms.main⟩,
-  ⟨"FormProof", true, FormProof.main⟩,
-  ⟨"CallContract", true, CallContract.main⟩,
-  ⟨"WrittenBoundGuard", true, WrittenBoundGuard.main⟩,
-  ⟨"CountCharge", true, CountCharge.main⟩,
-  ⟨"WrittenModel", true, WrittenModel.main⟩,
-  ⟨"GoalClaim", true, GoalClaim.main⟩
+  { name := "WrittenPublish", parallel := true, action := fun ctx => WrittenPublish.runWith ctx },
+  { name := "WrittenFees", parallel := true, usesWork := true, action := fun ctx => WrittenFees.runWith ctx },
+  { name := "GoalStatement", parallel := true, action := fun ctx => GoalStatement.runWith ctx },
+  { name := "WrittenViews", parallel := true, usesWork := true, action := fun ctx => WrittenViews.runWith ctx },
+  { name := "WrittenDecisions", parallel := true, action := fun ctx => WrittenDecisions.runWith ctx },
+  { name := "ProgramForms", parallel := true, usesWork := true, action := fun ctx => ProgramForms.runWith ctx },
+  { name := "FormProof", parallel := true, usesWork := true, action := fun ctx => FormProof.runWith ctx },
+  { name := "CallContract", parallel := true, usesWork := true, action := fun ctx => CallContract.runWith ctx },
+  { name := "WrittenBoundGuard", parallel := true, action := fun ctx => WrittenBoundGuard.runWith ctx },
+  { name := "CountCharge", parallel := true, action := fun ctx => CountCharge.runWith ctx },
+  { name := "WrittenModel", parallel := true, action := fun ctx => WrittenModel.runWith ctx },
+  { name := "GoalClaim", parallel := true, action := fun ctx => GoalClaim.runWith ctx }
 ]
 
 private structure Options where
@@ -111,11 +115,25 @@ private def resolveJobs (opt : Option Nat) : IO Nat := do
 private def formatSeconds (ms : Nat) : String :=
   s!"{ms / 1000}.{(ms % 1000) / 100}s"
 
-private def runOne (entry : Entry) : IO (String × Nat × Option String) := do
+private def runOne (entry : Entry) (ctx : Context) : IO (String × Nat × Option String) := do
   let start ← IO.monoMsNow
-  match ← entry.action.toBaseIO with
+  match ← (entry.action ctx).toBaseIO with
   | .ok () => return (entry.name, (← IO.monoMsNow) - start, none)
   | .error err => return (entry.name, (← IO.monoMsNow) - start, some (toString err))
+
+private def resolveWorkBase : IO (Option System.FilePath) := do
+  match ← IO.getEnv "ZKC_WORK" with
+  | some raw =>
+    let trimmed := raw.trimAscii.toString
+    if trimmed.isEmpty then return none
+    return some (System.FilePath.mk trimmed)
+  | none => return none
+
+private def ctxFor (base : Context) (workBase? : Option System.FilePath) (entry : Entry) : Context :=
+  if entry.usesWork then
+    { base with work? := workBase?.map (· / entry.name) }
+  else
+    base
 
 def run (args : List String) : IO UInt32 := do
   let opts ← match parseArgs args with
@@ -131,79 +149,99 @@ def run (args : List String) : IO UInt32 := do
   if selected.isEmpty then
     IO.eprintln "zkc-formal-checks: no checks matched the given --filter arguments"
     return 2
+  let workBase? ← resolveWorkBase
+  if let some base := workBase? then
+    for entry in selected do
+      if entry.usesWork then
+        let projDir := base / entry.name / "project"
+        if ← projDir.pathExists then
+          IO.eprintln s!"zkc-formal-checks: ZKC_WORK directory already contains a project: {projDir}"
+          return 2
+    for entry in selected do
+      if entry.usesWork then
+        IO.FS.createDirAll (base / entry.name)
   let totalStart ← IO.monoMsNow
   let sequential := selected.filter (!·.parallel)
   let parallel := selected.filter (·.parallel)
   let workers ← resolveJobs opts.jobs
   let paranoid := (← IO.getEnv "ZKC_PARANOID").isSome
+  let needsTrusted := !parallel.isEmpty ||
+    (!opts.noComparator && selected.any (·.name == "OutsideReading"))
+  let trustedLeanPath? ←
+    if needsTrusted then
+      let formal ← ZkcFormalTests.SubjectProject.formalPackage
+      pure (some (← ZkcFormalTests.SubjectProject.trustedFormalLeanPath formal))
+    else
+      pure none
   let exitCode ← IO.FS.withTempDir fun shared => do
-    setSharedSubjects (some shared)
-    try
-      let mut results : Array (String × Nat × Option String) := #[]
-      for entry in sequential do
-        let res ← runOne entry
-        results := results.push res
-        match res with
-        | (name, ms, none) => IO.println s!"[check] {name}: ok ({formatSeconds ms})"
-        | (name, ms, some err) => IO.eprintln s!"[check] {name}: FAILED ({formatSeconds ms})\n{err}"
-      if !parallel.isEmpty then
-        if workers <= 1 || parallel.size == 1 then
-          for entry in parallel do
-            let res ← runOne entry
-            results := results.push res
-            match res with
-            | (name, ms, none) => IO.println s!"[check] {name}: ok ({formatSeconds ms})"
-            | (name, ms, some err) => IO.eprintln s!"[check] {name}: FAILED ({formatSeconds ms})\n{err}"
-        else
-          let nextIdx ← Std.Mutex.new (0 : Nat)
-          let outLock ← Std.Mutex.new ()
-          let slotResults ← Std.Mutex.new (Array.replicate parallel.size ("", 0, (none : Option String)))
-          let count := min workers parallel.size
-          let cores := max 1 (System.Platform.Internal.getHardwareConcurrency ()).toNat
-          let perWorker := max 2 (cores / count)
-          ZkcFormalTests.SubjectProject.setLakeJobs (some perWorker)
-          try
-            let mut tasks : Array (Task (Except IO.Error Unit)) := Array.mkEmpty count
-            for _ in [:count] do
-              let task ← IO.asTask (prio := .dedicated) do
-                while true do
-                  let idx? ← nextIdx.atomically do
-                    let i ← get
-                    if i < parallel.size then
-                      set (i + 1)
-                      pure (some i)
-                    else
-                      pure none
-                  let some idx := idx? | break
-                  if h : idx < parallel.size then
-                    let res ← runOne parallel[idx]
-                    slotResults.atomically do modify (·.set! idx res)
-                    outLock.atomically do
-                      match res with
-                      | (name, ms, none) => IO.println s!"[check] {name}: ok ({formatSeconds ms})"
-                      | (name, ms, some err) => IO.eprintln s!"[check] {name}: FAILED ({formatSeconds ms})\n{err}"
-              tasks := tasks.push task
-            for task in tasks do
-              IO.ofExcept (← IO.wait task)
-          finally
-            ZkcFormalTests.SubjectProject.setLakeJobs none
-          let parRes ← slotResults.atomically get
-          results := results ++ parRes
-      let failures := results.filter (·.2.2.isSome)
-      if !failures.isEmpty then
-        IO.eprintln s!"zkc-formal-checks: {failures.size} of {results.size} checks failed"
-        return (1 : UInt32)
-      let (pairs, _) ← accepted shared
-      if !opts.noComparator && !pairs.isEmpty then
-        let jStart ← IO.monoMsNow
-        Judgment.run shared paranoid
-        IO.println s!"[check] Judgment ({pairs.length} pairs): ok ({formatSeconds ((← IO.monoMsNow) - jStart)})"
-      else if opts.noComparator && !pairs.isEmpty then
-        IO.println s!"[check] Judgment skipped (--no-comparator; {pairs.length} accepted pairs collected)"
-      IO.println s!"zkc-formal-checks: {results.size} checks passed in {formatSeconds ((← IO.monoMsNow) - totalStart)}"
-      return (0 : UInt32)
-    finally
-      setSharedSubjects none
+    let sharedLock ← Std.Mutex.new ()
+    let baseCtx : Context := {
+      project := { trustedLeanPath? }
+      shared? := some { dir := shared, lock := sharedLock }
+    }
+    let mut results : Array (String × Nat × Option String) := #[]
+    for entry in sequential do
+      let res ← runOne entry (ctxFor baseCtx workBase? entry)
+      results := results.push res
+      match res with
+      | (name, ms, none) => IO.println s!"[check] {name}: ok ({formatSeconds ms})"
+      | (name, ms, some err) => IO.eprintln s!"[check] {name}: FAILED ({formatSeconds ms})\n{err}"
+    if !parallel.isEmpty then
+      if workers <= 1 || parallel.size == 1 then
+        for entry in parallel do
+          let res ← runOne entry (ctxFor baseCtx workBase? entry)
+          results := results.push res
+          match res with
+          | (name, ms, none) => IO.println s!"[check] {name}: ok ({formatSeconds ms})"
+          | (name, ms, some err) => IO.eprintln s!"[check] {name}: FAILED ({formatSeconds ms})\n{err}"
+      else
+        let nextIdx ← Std.Mutex.new (0 : Nat)
+        let outLock ← Std.Mutex.new ()
+        let slotResults ← Std.Mutex.new (Array.replicate parallel.size ("", 0, (none : Option String)))
+        let count := min workers parallel.size
+        let cores := max 1 (System.Platform.Internal.getHardwareConcurrency ()).toNat
+        let perWorker := max 2 (cores / count)
+        let workerBaseCtx : Context := {
+          baseCtx with project := { baseCtx.project with lakeJobs? := some perWorker }
+        }
+        let mut tasks : Array (Task (Except IO.Error Unit)) := Array.mkEmpty count
+        for _ in [:count] do
+          let task ← IO.asTask (prio := .dedicated) do
+            while true do
+              let idx? ← nextIdx.atomically do
+                let i ← get
+                if i < parallel.size then
+                  set (i + 1)
+                  pure (some i)
+                else
+                  pure none
+              let some idx := idx? | break
+              if h : idx < parallel.size then
+                let entry := parallel[idx]
+                let res ← runOne entry (ctxFor workerBaseCtx workBase? entry)
+                slotResults.atomically do modify (·.set! idx res)
+                outLock.atomically do
+                  match res with
+                  | (name, ms, none) => IO.println s!"[check] {name}: ok ({formatSeconds ms})"
+                  | (name, ms, some err) => IO.eprintln s!"[check] {name}: FAILED ({formatSeconds ms})\n{err}"
+          tasks := tasks.push task
+        for task in tasks do
+          IO.ofExcept (← IO.wait task)
+        let parRes ← slotResults.atomically get
+        results := results ++ parRes
+    let failures := results.filter (·.2.2.isSome)
+    if !failures.isEmpty then
+      IO.eprintln s!"zkc-formal-checks: {failures.size} of {results.size} checks failed"
+      return (1 : UInt32)
+    let (pairs, _) ← accepted shared
+    if !opts.noComparator && !pairs.isEmpty then
+      let jStart ← IO.monoMsNow
+      Judgment.run shared paranoid baseCtx.project
+      IO.println s!"[check] Judgment ({pairs.length} pairs): ok ({formatSeconds ((← IO.monoMsNow) - jStart)})"
+    else if opts.noComparator && !pairs.isEmpty then
+      IO.println s!"[check] Judgment skipped (--no-comparator; {pairs.length} accepted pairs collected)"
+    IO.println s!"zkc-formal-checks: {results.size} checks passed in {formatSeconds ((← IO.monoMsNow) - totalStart)}"
+    return (0 : UInt32)
   return exitCode
 
 end ZkcFormalTools.Checks.Main

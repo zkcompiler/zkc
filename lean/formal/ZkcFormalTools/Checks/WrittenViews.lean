@@ -253,7 +253,7 @@ def spineReader : String :=
   "      throwError \"{view}: the binder {(binders[i]!).1} has the type{indentExpr (binders[i]!).2}\\nwhose head is not {head}\"\n" ++
   "  logInfo m!\"{view}: {names}\"\n\n"
 
-def run (work : System.FilePath) : IO Unit := do
+def run (work : System.FilePath) (ctx : Context := {}) : IO Unit := do
   let project := projectOf work
   -- the check's own reading of refusals: one diagnostic does not answer two expected places
   let sample := "Sample.lean:1:0: error: Unknown identifier `StageA.missingOperand`\nSample.lean:2:0: error: Unknown identifier `other`\n"
@@ -477,9 +477,9 @@ def run (work : System.FilePath) : IO Unit := do
       (`Named.Stated, named, .statements),
       (`Named.Challenge, namedChallenge, .challenge),
       (`Named.Views, namedViews, .statements),
-      (`Named.Proof, namedProof, .module)]
+      (`Named.Proof, namedProof, .module)] ctx
   -- what Lean and the judgment say
-  let result (name : String) := leanOn work name.toName
+  let result (name : String) := leanOn work name.toName ctx
   for name in shaped.map (· ++ "Shape") ++ ["PrintViews", "Named.Views", "Guess.Views", "Twice.Views", "Wide.Views", "WideViews", "Exchanged.Views", "NamedReads", "GuessReads",
       "TwiceReads", "Short.Views", "ShortReads", "Shapes.Views", "ShapesReads",
       "Fallback.Views", "FallbackReads", "Paths.Views", "Paths.Goals", "PathsNames", "Ambient.Goals", "AmbientGoals", "Shifted.Views", "Held.Views", "Before.Views", "BeforeReads",
@@ -522,7 +522,7 @@ def run (work : System.FilePath) : IO Unit := do
   let (ok, output) ← result "Named.Proof"
   unless ok do throw (IO.userError s!"the proof on the declared view: Lean refused it\n{output}")
   refusedAt "the proof on the named term, not presented" (← result "NotPresented") ["error: Tactic `rewrite` failed"]
-  acceptedByJudgment work "Named"
+  acceptedByJudgment work "Named" ctx
   for name in ["PastTheRows", "ExchangedReads", "ShiftedReads", "HeldReads", "UnlistedWrapper", "UnlistedClosed", "OtherPorts", "NotPresented"] do
     IO.println s!"{name}: refused\n{(← result name).2}"
   IO.println ("Views by the library's command: the views of the three subjects and of the short clause are " ++
@@ -532,9 +532,11 @@ def run (work : System.FilePath) : IO Unit := do
 
 end WrittenViews
 
+def runWith (ctx : Context := {}) : IO Unit :=
+  SubjectProject.withWork ctx.work? fun work => WrittenViews.run work ctx
+
 def main : IO Unit := do
-  match ← IO.getEnv "ZKC_WORK" with
-  | some work => WrittenViews.run work
-  | none => IO.FS.withTempDir WrittenViews.run
+  let work? := (← IO.getEnv "ZKC_WORK").map System.FilePath.mk
+  runWith { work? }
 
 end ZkcFormalTools.Checks.WrittenViews

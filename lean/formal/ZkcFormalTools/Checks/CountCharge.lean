@@ -51,7 +51,7 @@ def deployed (s : Subject) : IO (List (Nat × String)) := do
 /-- The source with its one occurrence of `before` replaced. -/
 def edit (text before after : String) : IO String := replaceOnce text before after
 
-def run (corpus : System.FilePath) (work : System.FilePath) : IO Unit := do
+def run (corpus : System.FilePath) (work : System.FilePath) (ctx : Context := {}) : IO Unit := do
   let blocks := readBlocks (← IO.FS.readFile corpus)
   let some source := (blocks.find? (·.id == "N-GL2a")).bind (·.files[0]?)
     | throw (IO.userError "missing the reference case N-GL2a")
@@ -155,7 +155,7 @@ def run (corpus : System.FilePath) (work : System.FilePath) : IO Unit := do
   -- result are not.
   let statements := uncovered.statements
   let data ← IO.ofExcept (statements.dataModule "Uncovered" (SubjectLayout.ofGoals statements.claims))
-  let stated ← startLakeLean work "Uncovered.Stated" data (text := false)
+  let stated ← startLakeLean work "Uncovered.Stated" data (text := false) (ctx := ctx)
   let rows := ["loose", "strict"].map (s!"Uncovered.t.{·}")
   let views ← startLakeLean work "Uncovered.Views"
     ("import Uncovered.Stated\nimport ZkcFormal.Written.Views\n\npublish_views Uncovered.written'subject\n" ++
@@ -164,7 +164,7 @@ def run (corpus : System.FilePath) (work : System.FilePath) : IO Unit := do
       "    for name in [`sound.view, `met.view, `installed.view, `sound.view_iff, `met.view_iff, `installed.view_iff] do\n" ++
       "      unless (← getEnv).contains (row ++ name) do throwError \"no {row ++ name}\"\n" ++
       "    for name in [`covered, `sound_of_installed] do\n" ++
-      "      if (← getEnv).contains (row ++ name) then throwError \"{row ++ name} is declared\"\n") (text := false)
+      "      if (← getEnv).contains (row ++ name) then throwError \"{row ++ name} is declared\"\n") (text := false) (ctx := ctx)
   let (ok, output) ← finishLean stated
   unless ok do throw (IO.userError s!"the data module of the uncovered rows: {output}")
   let (ok, output) ← finishLean views
@@ -175,8 +175,10 @@ def run (corpus : System.FilePath) (work : System.FilePath) : IO Unit := do
 
 end CountCharge
 
-def main : IO Unit :=
+def runWith (ctx : Context := {}) : IO Unit :=
   IO.FS.withTempDir fun work =>
-    CountCharge.run "../../language/conformance/layer-b.txt" work
+    CountCharge.run "../../language/conformance/layer-b.txt" work ctx
+
+def main : IO Unit := runWith {}
 
 end ZkcFormalTools.Checks.CountCharge

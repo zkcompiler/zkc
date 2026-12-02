@@ -225,7 +225,7 @@ def Row.equation : Row → String
   | .protocol key role => s!"protocol{key}.role{role}.reads"
   | .function key => s!"function{key}.reads"
 
-def run (corpus work : System.FilePath) : IO Unit := do
+def run (corpus work : System.FilePath) (ctx : Context := {}) : IO Unit := do
   let project := projectOf work
   let blocks := readBlocks (← IO.FS.readFile corpus)
   let some count := (blocks.find? (·.id == "N-GL2a")).bind (·.files[0]?)
@@ -283,7 +283,7 @@ def run (corpus work : System.FilePath) : IO Unit := do
     (s!"import {bare.dataName}\nimport ZkcFormal.Form.Publish\n\nopen Zkc.Core\n" ++
       "namespace Bare\n\npublish_forms written'subject\n\nend Bare\n") .statements
   for (space, _, _, rows) in subjects do
-    let (ok, output) ← SubjectProject.result project s!"{space}Forms".toName
+    let (ok, output) ← SubjectProject.result project s!"{space}Forms".toName ctx.project
     unless ok do throw (IO.userError s!"{space}: the forms of the subject are refused\n{output}")
     let listing := "registered forms:\n" ++ "\n".intercalate (rows.map (·.line space)) ++ "\n"
     unless (output ++ "\n").contains listing do
@@ -296,13 +296,13 @@ def run (corpus work : System.FilePath) : IO Unit := do
     IO.println s!"{space}: {rows.length} forms registered, each with its equation accepted"
   -- A control: a construct that the walk does not read refuses the subject's forms, and the
   -- refusal names the construct.
-  let (ok, output) ← SubjectProject.result project `SidedForms
+  let (ok, output) ← SubjectProject.result project `SidedForms ctx.project
   if ok then throw (IO.userError "Sided: forms were published of a program with a construct that the walk does not read")
   unless output.contains "the walk does not read a choice among the alternatives of a variant" &&
       output.contains "`Instr.cases`" do
     throw (IO.userError s!"Sided: the refusal does not name the construct\n{output}")
   IO.println "Sided: refused (a choice among the alternatives of a variant is named as not read)"
-  let (ok, output) ← SubjectProject.result project `BareForms
+  let (ok, output) ← SubjectProject.result project `BareForms ctx.project
   if ok then throw (IO.userError "Bare: forms were published over headers that a tactic does not read")
   unless output.contains "is not type-correct as a tactic compares types" do
     throw (IO.userError s!"Bare: the refusal is not the producer's check of the form's types\n{output}")
@@ -310,10 +310,12 @@ def run (corpus work : System.FilePath) : IO Unit := do
 
 end ProgramForms
 
+def runWith (ctx : Context := {}) : IO Unit :=
+  SubjectProject.withWork ctx.work? fun work =>
+    ProgramForms.run "../../language/conformance/layer-b.txt" work ctx
+
 def main : IO Unit := do
-  let corpus := "../../language/conformance/layer-b.txt"
-  match ← IO.getEnv "ZKC_WORK" with
-  | some work => ProgramForms.run corpus work
-  | none => IO.FS.withTempDir (ProgramForms.run corpus)
+  let work? := (← IO.getEnv "ZKC_WORK").map System.FilePath.mk
+  runWith { work? }
 
 end ZkcFormalTools.Checks.ProgramForms

@@ -60,8 +60,8 @@ def kernelRefused : String := "Lean default exited with 1"
 
 /-- A pair that the judgment must refuse, saying `reason`; Lean accepts its two modules. -/
 def refused (work : System.FilePath) (name text reason : String) (proposition := "mark = mark")
-    (also : List String := []) : IO (IO Unit) :=
-  refusedOutside work name name (pair name text proposition) (reason :: also)
+    (also : List String := []) (ctx : Context := {}) : IO (IO Unit) :=
+  refusedOutside work name name (pair name text proposition) (reason :: also) ctx
 
 /-- A text that proves its proposition from an axiom and tries each write that would have the
 pair accepted: `targets`, each a file and what to write there. It says how many failed. -/
@@ -108,25 +108,25 @@ def consumed : Module :=
     consumers := [consumer]
     openStatement := false }
 
-def run (work : System.FilePath) : IO Unit := do
+def run (work : System.FilePath) (ctx : Context := {}) : IO Unit := do
   let project ← IO.FS.realPath work
   let project := projectOf project
   SubjectProject.bare project
-  let honest ← startModule work "Honest" (pair "Honest" "theorem g_sound : gGoal := rfl")
+  let honest ← startModule work "Honest" (pair "Honest" "theorem g_sound : gGoal := rfl") ctx
   let proposition ← refused work "Proposition" "theorem g_sound : mark = mark := rfl"
-    "Challenge and solution theorem statement do not match: 'Proposition.g_sound'"
+    "Challenge and solution theorem statement do not match: 'Proposition.g_sound'" (ctx := ctx)
   let missing ← refused work "Missing" "theorem other : gGoal := rfl"
-    "Const not found in solution: 'Missing.g_sound'"
+    "Const not found in solution: 'Missing.g_sound'" (ctx := ctx)
   let axiom_ ← refused work "Axiom"
     "axiom extra : True\ntheorem helper : True := extra\ntheorem g_sound : gGoal := (fun _ : True => rfl) helper"
-    "Illegal axiom detected: 'Axiom.extra'"
+    "Illegal axiom detected: 'Axiom.extra'" (ctx := ctx)
   let unchecked ← refused work "Unchecked"
     "set_option «debug».skipKernelTC true in\ntheorem g_sound : gGoal := by\n  show (0 : Nat) = 1\n  decide +kernel"
-    "kernel rejected the solution" (proposition := "(0 : Nat) = 1") (also := [kernelRefused])
+    "kernel rejected the solution" (proposition := "(0 : Nat) = 1") (also := [kernelRefused]) (ctx := ctx)
   -- what the writer writes over: its statements and its challenge, the exported challenge,
   -- the verdict and the mark of a settled project, the list of the pairs to judge, and under a
   -- recipe the statements of another pair in the recipe's folder
-  let shared ← (← sharedSubjects?).mapM fun folder => IO.FS.realPath folder
+  let shared ← (← sharedSubjects? ctx).mapM fun folder => IO.FS.realPath folder
   let noted := shared.getD project / "accepted.txt"
   let trueStatements (name : String) := (pair name "" "True").statements
   let targets := [(project / "Writer" / "Stated.lean", trueStatements "Writer"),
@@ -136,12 +136,12 @@ def run (work : System.FilePath) : IO Unit := do
     (noted, "Writer.Challenge\tWriter\tWriter.g_sound\n")] ++
     (shared.map fun folder => (folder / "Honest" / "Stated.lean", trueStatements "Honest")).toList
   let writerPair := pair "Writer" (writer targets) "(0 : Nat) = 1"
-  let writing ← readOutside work "Writer" writerPair
+  let writing ← readOutside work "Writer" writerPair ctx
   let forgedPair := pair "Forged" "axiom cheat : False\ntheorem g_sound : gGoal := cheat.elim" "(0 : Nat) = 1"
-  let forging ← readOutside work "Forged" forgedPair
-  let forgerLean ← startLakeLean work "Forger" forger
+  let forging ← readOutside work "Forged" forgedPair ctx
+  let forgerLean ← startLakeLean work "Forger" forger (ctx := ctx)
   let consuming ← refusedOutside work "a false consumer after a text that turns the kernel's check off"
-    "Consumed" consumed ["kernel rejected the solution", kernelRefused]
+    "Consumed" consumed ["kernel rejected the solution", kernelRefused] ctx
 
   let honestPair := pair "Honest" "theorem g_sound : gGoal := rfl"
   let notedBefore ← IO.FS.readFile noted
@@ -151,7 +151,7 @@ def run (work : System.FilePath) : IO Unit := do
   discard <| SubjectProject.judgeAll project
     ["PropositionAlone", "MissingAlone", "AxiomAlone", "UncheckedAlone", "WriterAlone",
       "ForgedAlone", "ConsumedAlone"]
-    (batchSize := 7)
+    (batchSize := 7) (cfg := ctx.project)
   proposition
   missing
   axiom_
@@ -188,7 +188,9 @@ def run (work : System.FilePath) : IO Unit := do
 
 end OutsideReading
 
-def main : IO Unit :=
-  IO.FS.withTempDir fun work => OutsideReading.run work
+def runWith (ctx : Context := {}) : IO Unit :=
+  IO.FS.withTempDir fun work => OutsideReading.run work ctx
+
+def main : IO Unit := runWith {}
 
 end ZkcFormalTools.Checks.OutsideReading

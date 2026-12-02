@@ -579,7 +579,7 @@ private def mixedChecks (work : System.FilePath) : IO Check := do
     [false,true,false,false]
   return [fullCheck, reader].forM id
 
-def main : IO Unit := do
+def runWith (ctx : Context := {}) : IO Unit := do
   IO.FS.withTempDir fun work => do
     let c1 ← aliasChecks work
     let c2 ← coordinateChecks work
@@ -589,10 +589,13 @@ def main : IO Unit := do
     let c6 ← sharedFunction work
     let c7 ← routeEdges work
     let c8 ← mixedChecks work
+    ZkcFormalTests.WrittenSubject.settle work ctx
     [c1, c2, c3, c4, c5, c6, c7, c8].forM id
   let selectors := aliases
   let paths := ["operands::left","operands::left","operands::left","operands::left_again","operands::right"]
   for (order, targets) in [(selectors, paths), (selectors.reverse, paths.reverse)] do
     IO.FS.withTempDir fun w => cli w "fixtures/written-decisions.zkc" order targets (List.replicate 5 true)
+
+def main : IO Unit := runWith {}
 
 end ZkcFormalTools.Checks.WrittenDecisions

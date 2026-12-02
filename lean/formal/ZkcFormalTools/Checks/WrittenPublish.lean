@@ -121,7 +121,7 @@ private def refusedReader (name : String) (lean : Bool × String) : IO Unit := d
   if lean.1 then throw (IO.userError s!"{name}: the reader of the challenge accepted this spelling")
   expectPlacesIn name lean.2 ["Published.probes.mapped.sound: the challenge states"]
 
-def run (work : System.FilePath) : IO Unit := do
+def run (work : System.FilePath) (ctx : Context := {}) : IO Unit := do
   let project := projectOf work
   let honest ← IO.ofExcept ((← statements source).publication "Published")
   unless honest.refusals.isEmpty do throw (IO.userError s!"{honest.refusals}")
@@ -144,7 +144,7 @@ def run (work : System.FilePath) : IO Unit := do
     s!"import {imported}\nimport ZkcFormalTests.PublicationControl\n\n{command}\n"
   let shape ← startLakeLean work "PublishedShape" (control
     "#data_module Published.Stated of Published.written'subject\n#challenge_module Published.Challenge over Published.Stated" "Published.Challenge")
-    (text := false)
+    (text := false) (ctx := ctx)
   let ending := "#print axioms admitted_exists"
   let bound := "def written'bound0 : Zkc.Subject.Bound := "
   let mutants : List (String × String × String) := [
@@ -227,12 +227,12 @@ def run (work : System.FilePath) : IO Unit := do
   for (name, text, refusal) in mutants do
     discard <| SubjectProject.add project s!"{name}.Stated".toName text .statements
     shapes := shapes ++ [(name, refusal, ← startLakeLean work (name ++ "Shape")
-      (control s!"#data_module {name}.Stated of Published.written'subject" s!"{name}.Stated") (text := false))]
+      (control s!"#data_module {name}.Stated of Published.written'subject" s!"{name}.Stated") (text := false) (ctx := ctx))]
   discard <| SubjectProject.add project `Published.Views honest.views .statements
   discard <| SubjectProject.add project `Wide.Challenge
     ("import Published.Views\n" ++ honest.challenge) .challenge
   let wide ← startLakeLean work "WideShape"
-    (control "#challenge_module Wide.Challenge over Published.Stated" "Wide.Challenge") (text := false)
+    (control "#challenge_module Wide.Challenge over Published.Stated" "Wide.Challenge") (text := false) (ctx := ctx)
   -- what a challenge states, by the rows: the issuer's challenge; a judgment given one name less; a
   -- challenge with one theorem more; a challenge whose `sound` is at a number and not at the row's bound
   let both := "\"Published.probes.mapped.sound\", \"Published.probes.mapped.met\""
@@ -256,7 +256,7 @@ def run (work : System.FilePath) : IO Unit := do
       some "challenge control: Published.probes.mapped.sound: the challenge states")]
   let mut byRowsPending := []
   for (title, name, text, refusal) in rowsControls do
-    byRowsPending := byRowsPending ++ [(title, refusal, ← startLakeLean work name text (text := false))]
+    byRowsPending := byRowsPending ++ [(title, refusal, ← startLakeLean work name text (text := false) (ctx := ctx))]
   -- A row that writes its ceiling, with an optional table that cannot be opened: what the goal
   -- publishes is its bound, and neither the challenge nor a published statement as a term reads
   -- the table; the fee facts ask for it and say that they cannot read it.
@@ -268,19 +268,19 @@ def run (work : System.FilePath) : IO Unit := do
   let hiddenTerm ← startLakeLean work "HiddenTerm"
     ("import Hidden.Challenge\n\n" ++
       "example : Published.probes.mapped.sound = Published.probes.mapped.sound := rfl\n" ++
-      "example : Prop := published% Published.written'subject probes.mapped sound\n") (text := false)
+      "example : Prop := published% Published.written'subject probes.mapped sound\n") (text := false) (ctx := ctx)
   let hiddenFees ← startLakeLean work "HiddenFees"
-    "import Hidden.Stated\nimport ZkcFormal.Written.FeeFacts\n\npublish_fees Published.written'subject\n" (text := false)
-  let reads ← startLakeLean work "PublishedReads" (reader resultSpelling boundSpelling) (text := false)
+    "import Hidden.Stated\nimport ZkcFormal.Written.FeeFacts\n\npublish_fees Published.written'subject\n" (text := false) (ctx := ctx)
+  let reads ← startLakeLean work "PublishedReads" (reader resultSpelling boundSpelling) (text := false) (ctx := ctx)
   let installed ← startLakeLean work "PublishedReadsInstalled"
-    (reader "Soundness.Installed model Published.written'application0 draws" boundSpelling) (text := false)
+    (reader "Soundness.Installed model Published.written'application0 draws" boundSpelling) (text := false) (ctx := ctx)
   let number ← startLakeLean work "PublishedReadsNumber"
-    (reader resultSpelling "(⟨0, 1, by decide⟩ : Zkc.Subject.Bound).limit") (text := false)
+    (reader resultSpelling "(⟨0, 1, by decide⟩ : Zkc.Subject.Bound).limit") (text := false) (ctx := ctx)
   let theorems := [`Published.probes.mapped.sound, `Published.probes.mapped.met]
   notePair work `Published.Challenge `Published.Proof theorems [
     (`Published.Stated, honest.data, .statements),
     (`Published.Challenge, honest.challenge, .challenge),
-    (`Published.Proof, publishedProof, .module)]
+    (`Published.Proof, publishedProof, .module)] ctx
   SubjectProject.expect project "Low" [(`Low.Challenge, `Published.Proof)] theorems WrittenSubject.allowed
   acceptedByLean "the reader of the built challenge" (← reads)
   acceptedByLean "the shape of the data module and of the challenge" (← shape)
@@ -302,10 +302,10 @@ def run (work : System.FilePath) : IO Unit := do
     ["publish: expected a table of caps or none"]
   refusedReader "the installed bound where the result stands" (← installed)
   refusedReader "the bound's number where its constant stands" (← number)
-  let (ok, output) ← leanOn work `Published.Proof
+  let (ok, output) ← leanOn work `Published.Proof ctx
   unless ok do throw (IO.userError s!"Published.Proof: Lean refused the proof module\n{output}")
-  acceptedByJudgment work "Published"
-  let (verdict, said) ← SubjectProject.judge project "Low"
+  acceptedByJudgment work "Published" ctx
+  let (verdict, said) ← SubjectProject.judge project "Low" (cfg := ctx.project)
   unless verdict == .refused && said.contains "Const does not match" && said.contains "written'bound0" do
     throw (IO.userError s!"the challenge at another bound was not refused at the bound\n{said}")
   IO.println ("The issuer's data module holds definitions that are no propositions, the package's " ++
@@ -318,6 +318,9 @@ def run (work : System.FilePath) : IO Unit := do
 
 end WrittenPublish
 
-def main : IO Unit := IO.FS.withTempDir WrittenPublish.run
+def runWith (ctx : Context := {}) : IO Unit :=
+  IO.FS.withTempDir fun work => WrittenPublish.run work ctx
+
+def main : IO Unit := runWith {}
 
 end ZkcFormalTools.Checks.WrittenPublish

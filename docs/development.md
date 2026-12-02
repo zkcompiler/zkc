@@ -46,11 +46,11 @@ Run every command from the root of the repository.
 | `just test-written-knowledge` | compile both Schnorr and Chaum–Pedersen written clauses, check admission and extraction, consume the public theorems, replay their project imports, and test permitted forks, source mutations and diagnostics |
 | `just test-written-charge` | build and run the unified formal checks driver (`zkc-formal-checks`) over source charges, goal clauses, direct publications, comparator controls and fixed-table sampling, then replay the charge issuer. Generated modules build and export under `bwrap` (bubblewrap) |
 | `just test-formal` | build and audit the formal library, its tests (including static compile-time controls) and the charge issuer together, then run the unified formal checks driver |
-| `just test-all` | full milestone validation gate: `just check`, `lake test`, full 5-library `just audit`, `just test-frontend`, `just test-packages`, `just test-formal`, `just test-interactive` and `just test-written-knowledge` |
+| `just test-all` | full milestone validation gate: `just check`, `lake test`, full 5-library `just audit`, `just test-frontend`, `just test-packages`, `just test-formal`, `just test-interactive`, `just test-written-knowledge` and `just shake-check` |
 | `just audit-libs` | `lake exe zkc-audit --libs-only` in `lean/compiler`: compiler module coverage, library-only kernel replay of the core, vocabulary and subject library, and all 21 negative controls |
 | `just audit` | build `ZkcCoreTests`, `ZkcVocabularyTests` and `zkc-audit`, then run `lake exe zkc-audit`: compiler module coverage and the full audit of the core, vocabulary, subject library, and core and vocabulary tests |
 | `just check` | the checks that need no build: `bash .github/scripts/public-tree-guard.sh`, `python3 scripts/check_docs.py --all`, `python3 lean/compiler/scripts/generate_unicode_tables.py --check`, and `python3 scripts/check_lean_hygiene.py` |
-| `just shake-check` | check that compiler (`Zkc.Core`, `Zkc.Vocabulary`, `Zkc.Subject`, `Zkc.Frontend`) and formal (`ZkcFormal`) library imports stay minimal under `lake shake` (requires built `.olean`s) |
+| `just shake-check` | check that compiler (`Zkc.Core`, `Zkc.Vocabulary`, `Zkc.Subject`, `Zkc.Kernel`, `Zkc.Frontend`) and formal (`ZkcFormal`) library imports stay minimal under `lake shake` (requires built `.olean`s) |
 | `just bench` | build `zkc-check` and benchmark each frontend compiler phase independently (`read and parse`, `assemble`, `resolve`, `instantiate`, `type`, `emit and admit`; supports `--repeat <n>` and `--json`) |
 | `just profile-build` | run `scripts/profile_build.py` to report Lean module critical-path import depth, rebuild blast radius, `.olean` artifact sizes, and optional per-module `lean -Dprofiler=true` timings |
 
@@ -59,18 +59,22 @@ the build. Lake keeps what a module logs and replays it whenever a module that i
 built or opened, so a module that prints (a `#print axioms` left after a theorem, a line that
 a test writes when it passes) puts those lines into every later build and every editor
 session. The rule reaches the pinned dependencies too: a change of a pin that brings in a
-module which logs fails the recipe on a module outside this repository. `just check` also runs
-`scripts/check_lean_hygiene.py` to catch stray `#print`, `#check`, `#reduce`, or library `#eval`
-commands outside `#guard_msgs` before a build can cache them.
+module which logs fails the recipe on a module outside this repository. `just check` also runs `scripts/check_lean_hygiene.py` across every target declared in both
+`lakefile.toml` files to catch stray `#print`, `#check`, `#reduce`, `dbg_trace`,
+`set_option trace.*`/`profiler*`, compile-time `logInfo` inside `run_cmd`/`run_meta`, or
+non-test `#eval` commands outside `#guard_msgs` before a build can cache them.
 
 Both Lake packages set `restoreAllArtifacts = true`, and `justfile` enables Lake's local
 content-addressed artifact cache (`LAKE_ARTIFACT_CACHE=true`, `LAKE_RESTORE_ARTIFACTS=true`) by
 default so unchanged compilation outputs are shared across worktrees and branch switches while
 keeping `.olean` and `.olean.private` materialized under `.lake/build/lib/lean` for audits and
 exports. Sandboxed subject projects (`SubjectProject`) and generated `written_knowledge` check
-projects disable artifact caching so `bwrap` builds perform no cache I/O. Set `LAKE_CACHE_DIR` to
-a directory on the same filesystem as your worktrees for zero-copy hardlink restores, or pass
-`LAKE_ARTIFACT_CACHE=false` (or `LAKE_CACHE_DIR=""`) for an isolated rebuild.
+projects explicitly set `LAKE_ARTIFACT_CACHE=false`, `LAKE_RESTORE_ARTIFACTS=false`, and
+`LAKE_CACHE_DIR=""` so ephemeral and `bwrap` builds perform no shared-cache I/O. Set
+`LAKE_CACHE_DIR` to a directory on the same filesystem as your worktrees for zero-copy hardlink
+restores. Pass `LAKE_ARTIFACT_CACHE=false` to disable artifact caching; setting `LAKE_CACHE_DIR=""`
+alone redirects Lake 5's cache to package-local `.lake/cache` rather than disabling it, so combine
+both (`LAKE_ARTIFACT_CACHE=false LAKE_CACHE_DIR=""`) for a completely isolated rebuild.
 
 Lake builds incrementally, so `just build` after a change rebuilds only the modules that the
 change affects. Use `just test` for routine compiler iteration (it runs `ZkcCoreTests`, `ZkcVocabularyTests` and the library-only kernel audit); use `just audit` or `just test-all` for full test-library kernel replay and milestone merges. For targeted formal checks during development, run `lake exe zkc-formal-checks --filter <substr> [--no-comparator]` from `lean/formal` (or `lake lean checks/<Check>.lean` for a single shim). Run `just test` and `just test-interactive` for changes that cross the compiler and interactive proof boundary. Include `just test-packages` when a change affects the Core program, admission, emission, the printed package, the keys of the standard vocabulary or the parameters of a project primitive: no other recipe and no CI job checks that the fixture of the printer holds every constructor. Include `just test-written-knowledge` when a change affects generated claims, their source types, role projection or shared proof rules.
@@ -88,9 +92,11 @@ change affects. Use `just test` for routine compiler iteration (it runs `ZkcCore
 | `ZKC_KNOWLEDGE_JOBS` | `written_knowledge.py` | Parallel written-knowledge workers |
 | `ZKC_TIMES` | `zkc-audit`, `SubjectProject` | When set, prints phase, hotspot, `lake`, `leanexport`, and `lake comparator` timings to stderr |
 | `ZKC_PARANOID` | `zkc-formal-checks`, `Judgment` | When set, runs every bundled kernel via `lake comparator --paranoid` |
-| `LAKE_ARTIFACT_CACHE` | `justfile` / Lake | Enable content-addressed artifact caching (`true` by default in `justfile`) |
+| `ZKC_WORK` | `zkc-formal-checks`, check shims | Preserves generated subject projects for `WrittenViews`, `WrittenFees`, `CallContract`, `ProgramForms`, and `FormProof`; `zkc-formal-checks` isolates each check under `ZKC_WORK/<CheckName>` |
+| `ZKC_SUBJECTS` | standalone check shims, `Judgment` | Shared folder for collecting accepted subject pairs across standalone `lake lean checks/<Check>.lean` runs |
+| `LAKE_ARTIFACT_CACHE` | `justfile` / Lake | Enable content-addressed artifact caching (`true` by default in `justfile`; set `false` to disable) |
 | `LAKE_RESTORE_ARTIFACTS` | `justfile` / Lake | Materialize `.olean`/`.olean.private` from cache (`true` by default in `justfile`) |
-| `LAKE_CACHE_DIR` | Lake | Shared artifact cache directory (place on the same filesystem as worktrees for hardlink restores) |
+| `LAKE_CACHE_DIR` | Lake | Shared artifact cache directory (place on the same filesystem as worktrees for hardlink restores; `""` alone redirects to package-local `.lake/cache`) |
 
 ### The tests
 

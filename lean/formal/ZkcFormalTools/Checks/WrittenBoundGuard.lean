@@ -7,16 +7,16 @@ open ZkcFormalTests.WrittenSubject
 
 namespace WrittenBoundGuard
 
-private def startReader (work : System.FilePath) (m : Module) (reader : String) :
-    IO Pending :=
+private def startReader (work : System.FilePath) (m : Module) (reader : String)
+    (ctx : Context := {}) : IO Pending :=
   startLakeLean work (toString m.statementsName ++ "Source")
     (s!"import {m.statementsName}\nimport ZkcFormalTests.WrittenBinding\n" ++
       "import Zkc.Tests.Frontend.PrintedPackageSupport\nopen ZkcFormal.Written\n" ++
-      s!"namespace {m.space}\n{reader}end {m.space}\n") (text := false)
+      s!"namespace {m.space}\n{reader}end {m.space}\n") (text := false) (ctx := ctx)
 
 private def check (work : System.FilePath) (file source name : String)
-    (questions : List (String × String)) (formalImport := "ZkcFormal.Written.Soundness") :
-    IO (IO Unit) := do
+    (questions : List (String × String)) (formalImport := "ZkcFormal.Written.Soundness")
+    (ctx : Context := {}) : IO (IO Unit) := do
   let assembly ← Driver.assembleFiles ⟨file, Syntax.parseString file source⟩ ["../../libraries"]
   let root ← IO.ofExcept (admitSoundnessGoal assembly "loose")
   let claims ← IO.ofExcept (goalClaims root ["loose"])
@@ -53,8 +53,8 @@ private def check (work : System.FilePath) (file source name : String)
     proved := names.map Prod.fst
     textLine := (opening.splitOn "\n").length
     textLines := (text.splitOn "\n").length }
-  let observed ← startReader work issued reader
-  let submitted ← startModule work name issued
+  let observed ← startReader work issued reader ctx
+  let submitted ← startModule work name issued ctx
   -- The reader imports the printed challenge even when the recipe batches judgments elsewhere.
   discard <| addChallenge work name issued
   return do
@@ -66,7 +66,7 @@ the total of its table, so the fees module gives its row no fee facts; the text 
 judgment within zero under the issued table by itself, reaches the installed bound on its view
 and closes the published `sound` by the declared step; `lake comparator` judges the pair
 against the issuer's challenge. -/
-private def atZero (work : System.FilePath) (file source : String) : IO (IO Unit) := do
+private def atZero (work : System.FilePath) (file source : String) (ctx : Context := {}) : IO (IO Unit) := do
   let zero ← replaceOnce source "stage = written) <= 1 / 4" "stage = written) <= 0"
   let assembly ← Driver.assembleFiles ⟨file, Syntax.parseString file zero⟩ ["../../libraries"]
   let root ← IO.ofExcept (admitSoundnessGoal assembly "loose")
@@ -80,9 +80,9 @@ private def atZero (work : System.FilePath) (file source : String) : IO (IO Unit
   let text ← IO.FS.readFile "checks/BoundGuard.lean.in"
   let module := Module.ofPublication issued text
     ["withinZero", "belowTable", "guard_bound.loose.sound", "guard_bound.loose.met"]
-  let compared ← startSourceComparison work "AtZeroSource" module zero ["loose"]
-  let submitted ← startModule work "AtZero" module
-  let fees := leanOn work issued.feesName
+  let compared ← startSourceComparison work "AtZeroSource" module zero ["loose"] ctx
+  let submitted ← startModule work "AtZero" module ctx
+  let fees := leanOn work issued.feesName ctx
   return do
     acceptedByLean "AtZero source reader" (← compared)
     discard submitted
@@ -90,7 +90,7 @@ private def atZero (work : System.FilePath) (file source : String) : IO (IO Unit
     unless ok && output.contains "is above the bound 0/1; no fee facts" do
       throw <| IO.userError s!"AtZero: the fees module does not say that the row has no fee facts\n{output}"
 
-def run (work : System.FilePath) : IO Unit := do
+def run (work : System.FilePath) (ctx : Context := {}) : IO Unit := do
   let file := "fixtures/written-bound-guard.zkc"
   let source ← IO.FS.readFile file
   let total ← replaceOnce source "IsSet(claim: bool): claim" "IsSet(claim: bool): true"
@@ -98,19 +98,22 @@ def run (work : System.FilePath) : IO Unit := do
   let result := s!"Soundness.Result {args} covers"
   let witnessed := s!"Soundness.Witnessed {args}"
   let always ← check work file total "BoundTotal" [
-    ("allBounds", s!"∀ b, {result} b"), ("noWitness", "¬ " ++ witnessed)]
+    ("allBounds", s!"∀ b, {result} b"), ("noWitness", "¬ " ++ witnessed)] (ctx := ctx)
   -- The guarded source at a ceiling of zero, issued and judged: on the rejected input its verifier
   -- draws and stops, so it is judged within a budget of zero under its own table, whose budget
   -- is one over four. The judgment's budget is its own number, not the table's. (The same source
   -- at its ceiling of one quarter is judged through the fee facts in `checks/WrittenFees.lean`.)
-  let guarded ← atZero work file source
+  let guarded ← atZero work file source ctx
   let reader ← IO.FS.readFile "checks/WrittenBoundEndpoints.lean.in"
-  let observed ← startLakeLean work "BoundEndpoints" reader (text := false)
+  let observed ← startLakeLean work "BoundEndpoints" reader (text := false) (ctx := ctx)
   acceptedByLean "written bound endpoints" (← observed)
   [always, guarded].forM id
 
 end WrittenBoundGuard
 
-def main : IO Unit := IO.FS.withTempDir WrittenBoundGuard.run
+def runWith (ctx : Context := {}) : IO Unit :=
+  IO.FS.withTempDir fun work => WrittenBoundGuard.run work ctx
+
+def main : IO Unit := runWith {}
 
 end ZkcFormalTools.Checks.WrittenBoundGuard

@@ -62,7 +62,7 @@ def twiceSource : String :=
   "scheme Checked = Twice:\n    prover P\n    construction interactive\n" ++
   "goal twice = soundness(Checked, stage = written)\n"
 
-def run (work : System.FilePath) : IO Unit := do
+def run (work : System.FilePath) (ctx : Context := {}) : IO Unit := do
   let project := projectOf work
   let add (name text : String) (kind : SubjectProject.Kind) : IO Unit :=
     discard <| SubjectProject.add project name.toName text kind
@@ -91,23 +91,25 @@ def run (work : System.FilePath) : IO Unit := do
       (issued.viewsName, issued.views, .statements),
       (issued.feesName, issued.fees, .statements),
       (s!"{space}.Forms".toName, formsText, .module),
-      (s!"{space}.Proof".toName, proofText, .module)]
+      (s!"{space}.Proof".toName, proofText, .module)] ctx
   for (space, _, _, _, _) in subjects do
-    let (ok, output) ← leanOn work s!"{space}.Proof".toName
+    let (ok, output) ← leanOn work s!"{space}.Proof".toName ctx
     unless ok do throw (IO.userError s!"{space}: Lean refused the text\n{output}")
     -- the register is read where it is imported: the text's module did not publish the forms
     unless output.contains s!"registered forms:\n" &&
         output.contains s!"{space}.protocol" && output.contains s!"{space}.function" do
       throw (IO.userError s!"{space}: the text's module does not read the register of forms\n{output}")
-  acceptedByJudgment work "FormProof"
+  acceptedByJudgment work "FormProof" ctx
   for (space, _, _, _, shown) in subjects do
     IO.println s!"{space}: judgment accepted (the goal proved on its registered forms: {shown})"
 
 end FormProof
 
+def runWith (ctx : Context := {}) : IO Unit :=
+  SubjectProject.withWork ctx.work? fun work => FormProof.run work ctx
+
 def main : IO Unit := do
-  match ← IO.getEnv "ZKC_WORK" with
-  | some work => FormProof.run work
-  | none => IO.FS.withTempDir FormProof.run
+  let work? := (← IO.getEnv "ZKC_WORK").map System.FilePath.mk
+  runWith { work? }
 
 end ZkcFormalTools.Checks.FormProof
