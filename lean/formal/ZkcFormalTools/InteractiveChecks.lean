@@ -1,10 +1,17 @@
 import Zkc.Tools.Audit
+import Zkc.Tools.Audit.Controls
 import ZkcFormalTools.Policy
+import ZkcFormalTools.Controls.ClassicalChoice
+import ZkcFormalTools.Controls.MathlibImport
+import ZkcFormalTools.Controls.FormalOutsideImport
+import ZkcFormal.Interactive
 import ZkcFormal.WorldObservation
 import ZkcFormal.Written.FiniteModel
 import Zkc.Core.Evidence.ProtocolReadback
 import Zkc.Frontend.Written.Root
 import Zkc.Frontend.Syntax.Parser
+import ZkcFormalTests.Interactive
+import ZkcFormalTests.WorldObservation
 import ZkcFormalTests.Reuse.Controls
 import ZkcFormalTests.SourceHonestSumcheck
 
@@ -13,8 +20,9 @@ import ZkcFormalTests.SourceHonestSumcheck
 
 Runs the source protocol certificate checks (sharing a per-process `AdmitCache` across
 `SourceProtocolRoots`, `Reuse`, and `SourceHonestSumcheck`), the world-observation private
-projection control, and the 2-axiom kernel replay audit of the interactive formal libraries in
-one compiled native executable.
+projection control, and the 2-axiom kernel replay audit of the interactive formal libraries
+(including all shared compiler controls and interactive-specific negative controls) in one
+compiled native executable.
 
 Usage: `lake exe zkc-interactive-checks [--filter <substr>]... [--list]`
 -/
@@ -24,7 +32,7 @@ namespace ZkcFormalTools.InteractiveChecks
 open Zkc.Core Zkc.Frontend ZkcFormal.World ZkcFormal.Written ZkcFormalTests
 
 private def runSourceProtocols : IO Unit := do
-  let root := (← IO.currentDir) / ".." / ".."
+  let root := (← Zkc.Tools.Audit.packageDirectory) / ".." / ".."
   let cache : SourceProtocolRoots.AdmitCache ← IO.mkRef {}
   SourceProtocolRoots.checkAll root (cache? := some cache)
   Reuse.run root 0 (cache? := some cache)
@@ -125,34 +133,14 @@ private def runWorldObservation : IO Unit := do
     | _, _ => throw "unexpected external primitives"
   IO.ofExcept (run root.evidence.admitted)
 
-/-- Explicit 2-axiom policy for the interactive formal libraries (`propext` and `Quot.sound` only,
-with no trusted third-party packages like Mathlib or VCVio). -/
-private def interactivePolicy : Zkc.Tools.Audit.Policy where
-  axioms := Zkc.Tools.Audit.allowedAxioms
-  packages := #[]
-  parts := ZkcFormalTools.policy.parts
-
 private def runAuditInteractive : IO Unit := do
-  Lean.initSearchPath (← Lean.findSysroot)
-  let libraries : Array Zkc.Tools.Audit.Library := #[
-    { name := "interactive security", root := `ZkcFormal.Interactive, directory := some ".",
-      imports := some #[`Zkc.Core, `ZkcFormal, `Init] },
-    { name := "process judgments", root := `ZkcFormal.ProcessJudgment, directory := some ".",
-      imports := some #[`Zkc.Core, `Init] },
-    { name := "world observations", root := `ZkcFormal.WorldObservation, directory := some ".",
-      imports := some #[`Zkc.Core, `ZkcFormal, `Init] },
-    { name := "interactive mathematical controls", kind := .tests,
-      root := `ZkcFormalTests.Interactive, directory := some "." },
-    { name := "world observation controls", kind := .tests,
-      root := `ZkcFormalTests.WorldObservation, directory := some "." }]
-  let env ← Lean.importModules (libraries.map fun lib => { module := lib.root }) {}
-    (loadExts := false) (level := .private)
-  let report ← Zkc.Tools.Audit.audit env libraries interactivePolicy
-  for line in report.lines do IO.println line
-  for finding in report.findings do IO.println finding.line
-  IO.println s!"{report.declarations} declarations, {report.reached} reachable constants, axioms {report.axioms}, {report.findings.size} findings"
-  unless report.findings.isEmpty do
-    throw (IO.userError s!"interactive audit reported {report.findings.size} finding(s)")
+  let code ← Zkc.Tools.Audit.run
+    ZkcFormalTools.interactiveLibraries
+    (fun d => d / ".." / "compiler")
+    ZkcFormalTools.interactivePolicy
+    ZkcFormalTools.interactiveControls
+  unless code == 0 do
+    throw (IO.userError s!"interactive audit exited with code {code}")
 
 private structure Entry where
   name : String
@@ -206,26 +194,11 @@ def run (args : List String) : IO UInt32 := do
     IO.eprintln "zkc-interactive-checks: no checks matched the given --filter arguments"
     return 2
   let totalStart ← IO.monoMsNow
-  -- Overlap the pure frontend/certificate checks with the kernel replay audit when both run.
-  let auditEntries := selected.filter (·.name == "AuditInteractive")
-  let nonAuditEntries := selected.filter (·.name != "AuditInteractive")
-  let auditTask? ← match auditEntries[0]? with
-    | some auditEntry =>
-      if !nonAuditEntries.isEmpty then
-        pure (some (← IO.asTask (prio := .dedicated) (runTimed auditEntry)))
-      else
-        pure none
-    | none => pure none
+  -- Run entries sequentially so stdout and `Lean.searchPathRef` never race between
+  -- `SourceProtocols` (~0.4s) and `AuditInteractive`.
   let mut results : Array (String × Nat × Option String) := #[]
-  for entry in nonAuditEntries do
-    let res ← runTimed entry
-    results := results.push res
-  if let some task := auditTask? then
-    results := results.push (← IO.ofExcept (← IO.wait task))
-  else
-    for entry in auditEntries do
-      let res ← runTimed entry
-      results := results.push res
+  for entry in selected do
+    results := results.push (← runTimed entry)
   let mut failed := 0
   for (name, ms, err?) in results do
     match err? with

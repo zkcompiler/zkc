@@ -1,75 +1,60 @@
+import Zkc.Tools.Audit.Coverage
+import Zkc.Tools.Audit.Controls
 import ZkcFormalTools.Policy
 import ZkcFormalTools.Controls.FrontendImport
 import ZkcFormalTools.Controls.ValueReadsFees
--- the controls are imported so that Lake builds them; the audit reads them from their files
-import Zkc.Tools.Audit.Controls
+import ZkcFormalTools.Controls.ClassicalChoice
+import ZkcFormalTools.Controls.MathlibImport
+import ZkcFormalTools.Controls.FormalOutsideImport
 
-open Zkc.Tools.Audit
+/-! `zkc-formal-audit`: library coverage and unified kernel/policy audit of the formal package
+(both the 3-axiom formal profile and the strict 2-axiom interactive profile). -/
 
-/-- The modules of the judgment by fees. -/
-def feeModules : Array Lean.Name := #[`ZkcFormal.ChargedJudgment, `ZkcFormal.ChargedProbability,
-  `ZkcFormal.ChargedReturn, `ZkcFormal.Written.Contract, `ZkcFormal.Written.Fees,
-  `ZkcFormal.Written.FeeRules]
+open Zkc.Tools.Audit ZkcFormalTools
 
-/-- What the formal library keeps apart. The value of a process and its reading are what a
-statement of soundness means and what every method of proof reads: they import nothing of the
-judgment by fees. What a contract of a call says is a statement that a library's protocol
-publishes: it imports neither the rules for the generator of proofs, nor the reading of a
-process as a computation, nor a theorem from the judgment to a probability. -/
-def formalApart : Array Apart := #[
-  { above := #[`ZkcFormal.Value, `ZkcFormal.Written.Value, `ZkcFormal.Reading], below := feeModules
-    because := "the value of a process and its reading do not read the judgment by fees" },
-  { above := #[`ZkcFormal.Written.Contract]
-    below := #[`ZkcFormal.Written.FeeRules, `ZkcFormal.Reading, `ZkcFormal.ChargedReturn,
-      `ZkcFormal.Value]
-    because := "what a contract of a call says reads no rule of a generator, no reading of a program and no theorem to a probability" }]
+private inductive FormalAuditMode where
+  | full
+  | issuersOnly
+  | interactiveOnly
 
-/-- The dependencies available to the formal semantics, for ordinary and meta imports. Of the
-compiler package beside the core, the vocabulary and the subject library: the commands that ask
-the kernel to compute (`Zkc.Kernel`), by which the producer of forms takes the normal form of a
-program's data. The frontend is not among them. -/
-def formalLibrary (directory : System.FilePath) : Library :=
-  { name := "formal", root := `ZkcFormal, imports := some #[`Init, `Std, `Lean, `Zkc.Core,
-      `Zkc.Vocabulary, `Zkc.Subject, `Zkc.Kernel, `Mathlib, `VCVio, `PolyFun], directory,
-    apart := formalApart }
+private def runIssuersOnly (directory : System.FilePath) : IO UInt32 := do
+  Lean.initSearchPath (← Lean.findSysroot)
+  let libs := publicIssuers directory
+  checkIssuers libs
+  let mut modules : Array Lean.Import := #[]
+  for lib in libs do
+    for module in ← modulesToLoad lib do
+      modules := modules.push { module }
+  let env ← Lean.importModules modules {} (loadExts := false) (level := .private)
+  let report ← audit env libs ZkcFormalTools.policy
+  for finding in report.findings do IO.println finding.line
+  for line in report.lines do IO.println line
+  IO.println s!"{report.declarations} declarations, which reach {report.reached} constants and the axioms {", ".intercalate (report.axioms.toList.map toString)}"
+  IO.println s!"audit (issuers): {report.findings.size} findings in {libs.size} libraries"
+  return if report.findings.isEmpty then 0 else 1
 
-/-- The libraries of the package. -/
-def libraries (directory : System.FilePath) : Array Library := #[
-  formalLibrary directory,
-  { name := "tests of the formal library", root := `ZkcFormalTests, kind := .tests, directory }] ++
-  ZkcFormalTools.publicIssuers directory
-
-/-- Verify the configuration actually handed to the package audit. Source clients
-are required even when the local build cache contains all of their dependencies. -/
-def checkIssuers (configured : Array Library) : IO Unit := do
-  for root in [`ZkcFormalTools.DrawCharge] do
-    unless configured.any (fun lib => lib.root == root && lib.withoutReplay.isNone) do
-      throw (IO.userError s!"missing public kernel replay root {root}")
-
-/-- Exercise the formal library's import policy on a module with a frontend meta import. -/
-def frontendImportControl (directory : System.FilePath) : Control :=
-  let root := `ZkcFormalTools.Controls.FrontendImport
-  { description := "a frontend meta import in the formal library"
-    library := { formalLibrary directory with root, directory := none, withoutReplay := anotherRule }
-    rule := .importOutside
-    isRefusal := fun finding => finding.subject == root }
-
-/-- Exercise the rule that keeps the value apart from the judgment by fees, on a module that is
-listed with the value and imports the judgment. -/
-def valueReadsFeesControl : Control :=
-  let root := `ZkcFormalTools.Controls.ValueReadsFees
-  { description := "a module of the value that imports the judgment by fees"
-    library := { name := "kept apart", root, withoutReplay := anotherRule
-                 apart := #[{ above := #[root], below := feeModules
-                              because := "the value of a process does not read the judgment by fees" }] }
-    rule := .layers
-    isRefusal := fun finding => finding.subject == root &&
-      (finding.line.splitOn "ZkcFormal.ChargedJudgment").length > 1 }
-
-/-- Run the formal audit with the shared compiler controls and the formal import control. -/
-def main : IO UInt32 := do
+/-- Run the formal package audit.
+- Default (no args): formal library coverage check, 3-axiom formal profile, and strict 2-axiom
+  interactive profile with all shared and package-specific negative controls.
+- `--issuers-only`: replay and audit public source issuers (`DrawCharge`) without re-running
+  all unrelated package profiles.
+- `--interactive-only`: replay and audit the 2-axiom interactive libraries and all controls. -/
+def main (args : List String) : IO UInt32 := do
+  let mode ← match args with
+    | [] => pure FormalAuditMode.full
+    | ["--issuers-only"] => pure FormalAuditMode.issuersOnly
+    | ["--interactive-only"] => pure FormalAuditMode.interactiveOnly
+    | _ =>
+      IO.eprintln "usage: zkc-formal-audit [--issuers-only | --interactive-only]"
+      return 2
   let directory ← packageDirectory
-  let configured := libraries directory
-  checkIssuers configured
-  run (fun _ => configured) (fun directory => directory / ".." / "compiler") ZkcFormalTools.policy
-    #[frontendImportControl directory, valueReadsFeesControl]
+  match mode with
+  | .full =>
+    unless ← checkLibraryCoverage directory #[`ZkcFormal, `ZkcFormalTests, `ZkcFormalTools] "formal" do
+      return 1
+    checkIssuers (formalLibraries directory)
+    runProfiles #[formalProfile directory, interactiveProfile false] (fun d => d / ".." / "compiler")
+  | .issuersOnly =>
+    runIssuersOnly directory
+  | .interactiveOnly =>
+    runProfiles #[interactiveProfile true] (fun d => d / ".." / "compiler")
