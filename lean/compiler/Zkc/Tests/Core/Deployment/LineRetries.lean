@@ -7,15 +7,16 @@ import Zkc.Kernel.Normal
 A scheme's lines above its retry, at the retried fixture.
 
 At the record of the retried Schnorr scheme, at the witness `7`, the statement `13` and the
-nonce `5`: the record declares the retry; alone against the source, the prover's attempt at
-the number `0` under the scheme's lines and the writer stops with the reason `abort`
+nonce `5`: the record declares the retry; the entry's shape reaches the retried attempt at
+most once on a path (`retry_once`), so the prover's meaning begins it once with every abort
+inside its body (`Lines.prover_abortsInside`); alone against the source, the prover's attempt
+at the number `0` under the scheme's lines and the writer stops with the reason `abort`
 (`retry_first_attempt_aborts`), and the attempt at `1` returns with the proof `[9, 6]`
 (`retry_second_attempt_returns`). The two runs are evaluated (`runProcess`) and are runs alone
-by the evaluator's soundness. They are two of the hypotheses of `Lines.provesOwn_returns`; the
-third, that the prover's meaning begins the retried attempt once with every abort inside its
-body, is not shown at this record here: no theorem of the lines gives it from the entry's
-shape yet. That the two runs are the prover's parts of runs of the protocol at those numbers
-is not shown either: it is the statement of completeness.
+by the evaluator's soundness. These are the hypotheses of `Lines.provesOwn_returns`, so the
+prover of the scheme with its retry returns that proof (`retried_prover_returns`). That the
+two runs are the prover's parts of runs of the protocol at those numbers is not shown: it is
+the statement of completeness.
 
 Not an instance: the tests' grind. Its prover's side asks a coin of its own that nobody hears
 before a guarded coin, so it does not let attempts through (`grind_asks_a_coin`): under the
@@ -107,8 +108,7 @@ theorem retry_first_attempt_aborts :
       (retryAttempt 0) 512 (fun why => some why.isAbort) (a := true) (by decide +kernel)
   exact ⟨record, why, alone, Option.some.inj aborted⟩
 
-/-- **The attempt at the number `1` returns, with the proof `[9, 6]`.** With the attempt `0`
-aborting, these are the two runs that `Lines.provesOwn_returns` asks for at this record. -/
+/-- **The attempt at the number `1` returns, with the proof `[9, 6]`.** -/
 theorem retry_second_attempt_returns :
     ∃ record b,
       Alone deployModel (fixedNonceSource 5) retryLines.prover (retryAttempt 1) record
@@ -116,6 +116,29 @@ theorem retry_second_attempt_returns :
   alone_returned_of_run (source := fixedNonceSource 5) (r := retryLines.prover)
     (retryAttempt 1) 512 (fun b => unitsOf deployModel retryLines b.2) (a := [9, 6])
     (by decide +kernel)
+
+/-- The entry's shape reaches the retried attempt at most once on a path: a decision on the
+shape, which the resolution does not make. -/
+theorem retry_once : retryLines.entry.shape.atMostOnce retrySite [] = true := by
+  decide +kernel
+
+/-- **The prover of the scheme with its retry returns the proof of its attempt `1`**
+(`Lines.provesOwn_returns`): every hypothesis is met at this record. -/
+theorem retried_prover_returns :
+    ∃ record b,
+      Alone deployModel (fixedNonceSource 5) retryLines.prover
+        (retryLines.provesUnder deployModel retryIns
+          (retryLines.proverLines deployModel .derived retryIns)) record (.returned b) ∧
+        unitsOf deployModel retryLines b.2 = some [9, 6] := by
+  obtain ⟨record, b, returns, bytes⟩ := retry_second_attempt_returns
+  obtain ⟨record', alone⟩ :=
+    retryLines.provesOwn_returns deployModel .derived retryIns retry_declared retry_once
+      (k := 1) (by decide)
+      (fun j below => by
+        obtain rfl : j = 0 := by omega
+        exact retry_first_attempt_aborts)
+      ⟨record, returns⟩
+  exact ⟨record', b, alone, bytes⟩
 
 /-! ## A line that is not above the retry in this sense -/
 

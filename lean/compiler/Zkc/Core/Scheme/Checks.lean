@@ -99,15 +99,17 @@ def checkInteractiveScope (hdr : ProtocolHeader V) (declaration : Declaration) :
 
 /-- Check retry/abort scope for a non-interactive scheme with prover `prover`:
 - when `retry = none`, every `abort` guard must lie inside an attempt;
-- when `retry = some (bound, site)`, `0 < bound`, `site` must be an attempt owned exclusively
-  by `prover`, `site` must not nest inside itself, and every `abort` guard must lie inside `site`. -/
+- when `retry = some (bound, site)`, `0 < bound`, `site` must be the site of an attempt that
+  `prover` alone owns (`Shape.ownsAt`), `site` must not nest inside itself, and every `abort`
+  guard must lie inside `site`. -/
 def checkNonInteractiveScope (hdr : ProtocolHeader V) (prover : Role)
     (declaration : Declaration) : Bool :=
   match declaration.retry with
   | none => (hdr.shape.abortsOutside [] false).isEmpty
   | some (bound, site) =>
       decide (0 < bound) &&
-      decide (site ∈ hdr.shape.proverAttemptSites prover []) &&
+      decide (site ∈ hdr.shape.attemptSites []) &&
+      hdr.shape.ownsAt prover site [] &&
       hdr.shape.noNestedAttempt site [] &&
       (hdr.shape.abortsOutsideTarget site [] false).isEmpty
 

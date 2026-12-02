@@ -3,6 +3,7 @@ module
 public import Zkc.Core.Scheme.Lines
 public import Zkc.Core.Scheme.Line.AboveRetry
 import Zkc.Core.Scheme.FunctionStops
+import Zkc.Core.Scheme.AbortsInside
 
 @[expose] public section
 
@@ -27,11 +28,15 @@ line aborts is from the record: the resolution checked that no function of the p
 guard of the reason `abort` (`Lines.fnTable_noAbort`, by `Defs.fnTable_noAbort`), and what a
 line stops with beside a function's stop is `undefined`.
 
-Not here: that the prover's meaning of every scheme with a retry meets `Program.AbortsInside`
-at the retried site. The resolution checks that the retried attempt is the prover's, is in no
-attempt at its own site, and holds every guard of the reason `abort`; it does not check that
-the attempt is outside every loop, and no theorem of this layer derives the property from the
-shape. And the runs that the hypotheses speak of are the prover's alone: that they are the
+The prover's meaning meets `Program.AbortsInside` at the retried site where the entry's shape
+reaches the retried attempt at most once on a path (`Lines.prover_abortsInside`, by
+`roleMeaning_abortsInside`): the record's checks give that the prover alone owns the attempt,
+that every guard of the reason `abort` is inside it and that no function has such a guard, and
+`Shape.atMostOnce` is a decision on the shape that the resolution does not make, since a
+scheme whose retried attempt is in a loop has lines. For such a scheme no statement here
+reaches the retried prover.
+
+Not here: the runs that the hypotheses speak of are the prover's alone; that they are the
 parts of runs of the protocol at the number is the statement of completeness with a retry.
 -/
 
@@ -319,12 +324,28 @@ theorem provesUnder_returns (ins : HList (RV M L.prover) L.entry.ins)
   rw [retried]
   exact Alone.plain alone
 
-/-- **For a scheme's own lines, in either world**: the two properties of the lines hold, so
-the prover under them with its retry returns where its attempts under them do. -/
+/-- **The prover's meaning begins the retried attempt once, with every abort inside its
+body**, where the entry's shape reaches that attempt at most once on a path. The record gives
+the rest: the prover alone owns the attempt and every guard of the reason `abort` is inside it
+(`Lines.inScope`), and no function of the program has such a guard (`Lines.closed`). -/
+theorem prover_abortsInside (ins : HList (RV M L.prover) L.entry.ins)
+    {bound : Nat} {site : Site} (declared : L.declaration.retry = some (bound, site))
+    (once : L.entry.shape.atMostOnce site [] = true) :
+    Program.AbortsInside M site (roleMeaning M L.admitted.program L.callee L.prover [] ins) := by
+  have scope := L.inScope
+  unfold checkNonInteractiveScope at scope
+  rw [declared] at scope
+  simp only [Bool.and_eq_true, decide_eq_true_eq, List.isEmpty_iff] at scope
+  exact roleMeaning_abortsInside L.admitted.program L.callee L.prover ins site
+    (runsAndBinds_functions L.closed) once scope.1.1.2 scope.2
+
+/-- **For a scheme's own lines, in either world**: the two properties of the lines hold, and
+the prover's meaning begins the retried attempt once with every abort inside its body where
+the shape reaches that attempt at most once on a path, so the prover under the lines with its
+retry returns where its attempts under them do. -/
 theorem provesOwn_returns (world : Challenge) (ins : HList (RV M L.prover) L.entry.ins)
     {bound : Nat} {site : Site} (declared : L.declaration.retry = some (bound, site))
-    (once : Program.AbortsInside M site
-      (roleMeaning M L.admitted.program L.callee L.prover [] ins))
+    (once : L.entry.shape.atMostOnce site [] = true)
     {source : Source M} {k : Nat} (within : k < bound)
     {b : HList (RV M L.prover) L.entry.outs × List (M.Val L.unitTy)}
     (aborts : ∀ j, j < k → ∃ record why,
@@ -337,7 +358,8 @@ theorem provesOwn_returns (world : Challenge) (ins : HList (RV M L.prover) L.ent
       Alone M source L.prover (L.provesUnder M ins (L.proverLines M world ins)) record
         (.returned b) :=
   L.provesUnder_returns M ins _ (L.proverLines_through M world ins)
-    (L.proverLines_noAbort M world ins) declared once within aborts returns
+    (L.proverLines_noAbort M world ins) declared (L.prover_abortsInside M ins declared once)
+    within aborts returns
 
 end Lines
 
