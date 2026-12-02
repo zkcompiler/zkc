@@ -1,6 +1,7 @@
 import Zkc.Frontend.Written.Package
 import Zkc.Tests.Frontend.PrintedPackageSupport
 import Zkc.Tests.Frontend.PrintedFixtures
+import Zkc.Tests.Frontend.PrintedFixtureCoverage
 import Zkc.Tools.TestRunner
 
 /-!

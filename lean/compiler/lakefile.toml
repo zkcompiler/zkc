@@ -120,6 +120,7 @@ allowNonModules = true
 name = "zkc-printed-packages"
 root = "Zkc.Tests.Frontend.PrintedPackages"
 allowNonModules = true
+needs = ["ZkcKernel"]
 
 [[lean_exe]]
 name = "zkc-audit"
@@ -131,3 +132,4 @@ needs = ["ZkcCore", "ZkcVocabulary", "ZkcSubject"]
 name = "zkc-knowledge"
 root = "Zkc.Tools.WrittenKnowledge"
 allowNonModules = true
+needs = ["ZkcKernel"]

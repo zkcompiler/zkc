@@ -3,18 +3,23 @@
 from concurrent.futures import ThreadPoolExecutor
 import os
 from pathlib import Path
-import resource
-import signal
 import subprocess
+import sys
 from tempfile import TemporaryDirectory
 from textwrap import indent
 import threading
 
 
+PKG = Path(__file__).resolve().parent.parent
+CHECKER = PKG / ".lake" / "build" / "bin" / "zkc-check"
+LIBRARIES = PKG.parent.parent / "libraries"
+
+
 def _workers():
-    raw = os.environ.get("ZKC_GOAL_JOBS")
-    if raw and raw.isdigit() and int(raw) > 0:
-        return int(raw)
+    for var in ("ZKC_GOAL_JOBS", "ZKC_JOBS"):
+        raw = os.environ.get(var)
+        if raw and raw.isdigit() and int(raw) > 0:
+            return int(raw)
     return min(8, max(1, os.cpu_count() or 4))
 
 
@@ -57,16 +62,24 @@ goal second = soundness(Checked, clause = secondary)
 
 
 def run(files, selectors, output, code, *, file_limit=None):
-    args = [".lake/build/bin/zkc-check", "written-goals", "--library", "../../libraries"]
+    args = [str(CHECKER), "written-goals", "--library", str(LIBRARIES)]
     for selector in selectors:
         args.extend(["--goal", selector])
-    def limit_output():
-        signal.signal(signal.SIGXFSZ, signal.SIG_IGN)
-        resource.setrlimit(resource.RLIMIT_FSIZE, (file_limit, file_limit))
+    cmd = [*args, "--output", str(output), *(str(f) for f in files)]
+    if file_limit is not None:
+        # Apply byte-exact RLIMIT_FSIZE in a fresh process via posix_spawn instead of
+        # multithreaded preexec_fn/fork.
+        trampoline = (
+            "import os, resource, signal, sys; "
+            "signal.signal(signal.SIGXFSZ, signal.SIG_IGN); "
+            "lim = int(sys.argv[1]); "
+            "resource.setrlimit(resource.RLIMIT_FSIZE, (lim, lim)); "
+            "os.execv(sys.argv[2], sys.argv[2:])"
+        )
+        cmd = [sys.executable, "-c", trampoline, str(file_limit), *cmd]
 
     with _SUBPROCESS_SEM:
-        result = subprocess.run([*args, "--output", output, *files], text=True, capture_output=True,
-                                preexec_fn=limit_output if file_limit is not None else None)
+        result = subprocess.run(cmd, text=True, capture_output=True)
     assert result.returncode == code, (args, result.stdout, result.stderr)
     lines = result.stdout.splitlines()
     # Diagnostics may continue on subsequent lines.
@@ -539,7 +552,7 @@ def healthy(x: bool) -> bool: x
 """
     for waiting in [True, False]:
         src.write_text(source if waiting else source.replace(' = primitive("project.stub")', ':\n    nat Size = 1'))
-        lines = subprocess.run([".lake/build/bin/zkc-check", "types", "--library", "../../libraries", src],
+        lines = subprocess.run([str(CHECKER), "types", "--library", str(LIBRARIES), str(src)],
                                capture_output=True, text=True, check=True).stdout.splitlines()
         prefix = "package selected: waiting for the member" if waiting else "package selected: admitted"
         assert any(line.startswith(prefix) for line in lines), lines
@@ -557,11 +570,11 @@ module M<n: nat>: Carrier:
     type T = bool
 def project(x: M<1>::T) -> bool: x
 """)
-    checker = ".lake/build/bin/zkc-check"
-    inventory = subprocess.run([checker, "instances", "--contents", source], capture_output=True,
+    checker = str(CHECKER)
+    inventory = subprocess.run([checker, "instances", "--contents", str(source)], capture_output=True,
                                text=True, check=True).stdout
     assert "from signature and default checks" in inventory and "project" in inventory, inventory
-    checked = subprocess.run([checker, "types", source], capture_output=True, text=True)
+    checked = subprocess.run([checker, "types", str(source)], capture_output=True, text=True)
     assert checked.returncode == 1 and "SP8" in checked.stdout, checked
 
 
