@@ -27,7 +27,7 @@ this source path with trusted elaboration and lowering.
 
 Run `just test-interactive` for the source checks, their mutation controls and the
 kernel audit. The [formal package guide](../lean/formal/README.md) gives the
-theorem entry points and the [source checks](../lean/formal/checks/SourceProtocols.lean)
+theorem entry points and the [source checks](../lean/formal/ZkcFormalTools/InteractiveChecks.lean)
 exercise the certificates.
 
 ## Judgment with fees

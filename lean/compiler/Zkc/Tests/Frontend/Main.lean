@@ -56,6 +56,7 @@ def frontendSuites : List (String × TestM Unit) := [
   ("printer", printerSuite),
   ("generated program", generatedSuite),
   ("names", nameCaseSuite),
+  ("oracle names", oracleNamesSuite),
   ("instances", instanceCaseSuite),
   ("typing", typingCaseSuite),
   ("written statements for primitive bindings", writtenPrimitiveSuite),

@@ -54,6 +54,27 @@ instance : Coe CheckedRoot ReadbackFixture where
 def admitRoot (entry : SourceInput) (loader : Array String → IO (Option SourceInput)) : IO CheckedRoot := do
   IO.ofExcept (Written.admitSource (← assemble #[entry] loader))
 
+/-- Per-process cache of admitted source roots shared across interactive certificate checks. -/
+abbrev AdmitCache := IO.Ref (Std.HashMap String CheckedRoot)
+
+/-- Admit a source root, reusing a cached result under `key` when `cache?` is provided. -/
+def admitRootCached (cache? : Option AdmitCache) (key : String)
+    (build : IO (SourceInput × (Array String → IO (Option SourceInput)))) : IO CheckedRoot := do
+  if let some ref := cache? then
+    if let some cached := (← ref.get)[key]? then
+      return cached
+  let (entry, loader) ← build
+  let checked ← admitRoot entry loader
+  if let some ref := cache? then
+    ref.modify (·.insert key checked)
+  return checked
+
+def variantKey : Variant → String
+  | .original => "original"
+  | .rename => "rename"
+  | .affine => "affine"
+  | .reversed => "reversed"
+
 abbrev sourceEvents := ZkcFormal.Written.SumcheckRows.sourceEvents
 
 abbrev vectorRows := ZkcFormal.Written.SumcheckRows.vectorRows
@@ -178,10 +199,15 @@ private def checkRoundSites {V : Zkc.Core.Vocabulary} (program : Zkc.Core.Typed 
       throw (IO.userError "lookup ignored the event part")
 
 private def checkExample (root : System.FilePath) (gkr : Bool) (variant : Variant)
-    (fixedLayer : Bool := false) : IO Unit := do
+    (fixedLayer : Bool := false) (cache? : Option AdmitCache := none) : IO Unit := do
   let file := if gkr then "examples/gkr_example.zkc" else "examples/sumcheck_example.zkc"
-  let entry ← SourcePairReadback.source variant (root / file)
-  let checked ← admitRoot entry (load root variant fixedLayer)
+  let cacheKey :=
+    if gkr then
+      if fixedLayer then s!"gkr:{variantKey variant}:fixedLayer" else s!"gkr:{variantKey variant}"
+    else s!"sumcheck:{variantKey variant}"
+  let checked ← admitRootCached cache? cacheKey do
+    let entry ← SourcePairReadback.source variant (root / file)
+    return (entry, load root variant fixedLayer)
   let id := checked.id
   let s := checked.state
   let emission := checked.emission
@@ -276,17 +302,23 @@ def replaceOnce (path : System.FilePath) (expected replacement : String) : IO So
 
 /-- The verifier-side equality is checked on the referenced zero-round reduction. A
 same-typed constant residual passes source and Core checking, then loses this certificate. -/
-def checkEmpty (root : System.FilePath) (constantValue : Bool) (constantGuard : Bool := false) : IO Unit := do
-  let source ← replaceOnce (root / "examples/sumcheck_example.zkc") "Proof = Sumcheck<10>" "Proof = Sumcheck<0>"
-  let loader (parts : Array String) : IO (Option SourceInput) := do
-    if constantValue && parts.back? == some "sumcheck" then
-      return some (← replaceOnce (root / "examples/sumcheck.zkc")
-        "return (prefix ++ challenges, running, s)" "return (prefix ++ challenges, 0, s)")
-    if constantGuard && parts.back? == some "sumcheck" then
-      return some (← replaceOnce (root / "examples/sumcheck.zkc")
-        "guard @V reduced.value == evaluate(values, reduced.point)" "guard @V 0 == evaluate(values, reduced.point)")
-    return ← SourcePairReadback.loadModule root .original parts
-  let checked ← admitRoot source loader
+def checkEmpty (root : System.FilePath) (constantValue : Bool) (constantGuard : Bool := false)
+    (cache? : Option AdmitCache := none) : IO Unit := do
+  let cacheKey :=
+    if constantValue then "sumcheck:rounds=0:constVal"
+    else if constantGuard then "sumcheck:rounds=0:constGuard"
+    else "sumcheck:rounds=0"
+  let checked ← admitRootCached cache? cacheKey do
+    let source ← replaceOnce (root / "examples/sumcheck_example.zkc") "Proof = Sumcheck<10>" "Proof = Sumcheck<0>"
+    let loader (parts : Array String) : IO (Option SourceInput) := do
+      if constantValue && parts.back? == some "sumcheck" then
+        return some (← replaceOnce (root / "examples/sumcheck.zkc")
+          "return (prefix ++ challenges, running, s)" "return (prefix ++ challenges, 0, s)")
+      if constantGuard && parts.back? == some "sumcheck" then
+        return some (← replaceOnce (root / "examples/sumcheck.zkc")
+          "guard @V reduced.value == evaluate(values, reduced.point)" "guard @V 0 == evaluate(values, reduced.point)")
+      return ← SourcePairReadback.loadModule root .original parts
+    return (source, loader)
   let some (.protocol _ _ _ _ region) := checked.emission.named.definitions.find? (·.key.number == checked.id)
     | throw (IO.userError "missing caller")
   let [(_,callee,[0,1],3)] := applications region | throw (IO.userError "missing applied reduction")
@@ -304,29 +336,31 @@ def checkEmpty (root : System.FilePath) (constantValue : Bool) (constantGuard : 
   unless whole.isSome == (!constantGuard && !constantValue) do throw (IO.userError "wrong source verifier law")
   IO.println s!"Zero-round Sumcheck law {whole.isSome}, constant guard {constantGuard}, constant residual {constantValue}"
 
-private def checkRoundGuard (root : System.FilePath) : IO Unit := do
-  let path := root / "examples/sumcheck_example.zkc"
-  let entry : SourceInput := ⟨path.toString, Syntax.parse path.toString (← IO.FS.readBinFile path)⟩
-  let loader (parts : Array String) : IO (Option SourceInput) := do
-    if parts.back? == some "sumcheck" then
-      return some (← replaceOnce (root / "examples/sumcheck.zkc")
-        "guard @V running == R::boundary(round)" "guard @V 0 == R::boundary(round)")
-    return ← SourcePairReadback.loadModule root .original parts
-  let checked ← admitRoot entry loader
+private def checkRoundGuard (root : System.FilePath) (cache? : Option AdmitCache := none) : IO Unit := do
+  let checked ← admitRootCached cache? "sumcheck:roundGuard" do
+    let path := root / "examples/sumcheck_example.zkc"
+    let entry : SourceInput := ⟨path.toString, Syntax.parse path.toString (← IO.FS.readBinFile path)⟩
+    let loader (parts : Array String) : IO (Option SourceInput) := do
+      if parts.back? == some "sumcheck" then
+        return some (← replaceOnce (root / "examples/sumcheck.zkc")
+          "guard @V running == R::boundary(round)" "guard @V 0 == R::boundary(round)")
+      return ← SourcePairReadback.loadModule root .original parts
+    return (entry, loader)
   let some (.protocol _ _ _ _ region) := checked.emission.named.definitions.find? (·.key.number == checked.id)
     | throw (IO.userError "missing root with changed round guard")
   let [(_,callee,[0,1],3)] := applications region | throw (IO.userError "missing reduction")
   if (checkedRounds checked callee 10).isSome then throw (IO.userError "changed guard acquired a round certificate")
   IO.println "Changed round guard admitted and round certificate refused"
 
-private def checkGateBinding (root : System.FilePath) : IO Unit := do
-  let entry ← SourcePairReadback.source .original (root / "examples/gkr_example.zkc")
-  let loader (parts : Array String) : IO (Option SourceInput) := do
-    if parts.back? == some "layered" then
-      return some (← replaceOnce (root / "examples/support/circuits/layered.zkc")
-        "circuit.gate_evaluate" "circuit.other_evaluate")
-    return ← load root .original false parts
-  let checked ← admitRoot entry loader
+private def checkGateBinding (root : System.FilePath) (cache? : Option AdmitCache := none) : IO Unit := do
+  let checked ← admitRootCached cache? "gkr:gateBinding" do
+    let entry ← SourcePairReadback.source .original (root / "examples/gkr_example.zkc")
+    let loader (parts : Array String) : IO (Option SourceInput) := do
+      if parts.back? == some "layered" then
+        return some (← replaceOnce (root / "examples/support/circuits/layered.zkc")
+          "circuit.gate_evaluate" "circuit.other_evaluate")
+      return ← load root .original false parts
+    return (entry, loader)
   let some (.protocol _ _ _ _ region) := checked.emission.named.definitions.find? (·.key.number == checked.id)
     | throw (IO.userError "missing GKR root with renamed primitive")
   let [(_,callee,[0,1],3)] := applications region | throw (IO.userError "missing applied reduction")
@@ -334,16 +368,19 @@ private def checkGateBinding (root : System.FilePath) : IO Unit := do
     throw (IO.userError "wrong gate primitive acquired an evaluation certificate")
   IO.println "Alternative project row admitted, four round blocks recognized, gate certificate refused"
 
-private def checkTerminalEdit (root : System.FilePath) (repeatFirst : Bool) : IO Unit := do
-  let entry ← SourcePairReadback.source .original (root / "examples/sumcheck_example.zkc")
-  let loader (parts : Array String) : IO (Option SourceInput) := do
-    if repeatFirst && parts.back? == some "multilinear" then
-      return some (← replaceOnce (root / "libraries/zkc/multilinear.zkc") "fix_first(rest, point[i])" "fix_first(rest, point[0])")
-    if !repeatFirst && parts.back? == some "sumcheck" then
-      return some (← replaceOnce (root / "examples/sumcheck.zkc") "guard @V reduced.value == evaluate(values, reduced.point)"
-        "guard @V 0 == evaluate(values, reduced.point)")
-    return ← SourcePairReadback.loadModule root .original parts
-  let checked ← admitRoot entry loader
+private def checkTerminalEdit (root : System.FilePath) (repeatFirst : Bool)
+    (cache? : Option AdmitCache := none) : IO Unit := do
+  let cacheKey := if repeatFirst then "sumcheck:termEdit:repeatFirst" else "sumcheck:termEdit:constGuard"
+  let checked ← admitRootCached cache? cacheKey do
+    let entry ← SourcePairReadback.source .original (root / "examples/sumcheck_example.zkc")
+    let loader (parts : Array String) : IO (Option SourceInput) := do
+      if repeatFirst && parts.back? == some "multilinear" then
+        return some (← replaceOnce (root / "libraries/zkc/multilinear.zkc") "fix_first(rest, point[i])" "fix_first(rest, point[0])")
+      if !repeatFirst && parts.back? == some "sumcheck" then
+        return some (← replaceOnce (root / "examples/sumcheck.zkc") "guard @V reduced.value == evaluate(values, reduced.point)"
+          "guard @V 0 == evaluate(values, reduced.point)")
+      return ← SourcePairReadback.loadModule root .original parts
+    return (entry, loader)
   let some (.protocol _ _ _ _ region) := checked.emission.named.definitions.find? (·.key.number == checked.id)
     | throw (IO.userError "missing caller")
   let [(_,callee,[0,1],3)] := applications region | throw (IO.userError "missing applied reduction")
@@ -351,28 +388,29 @@ private def checkTerminalEdit (root : System.FilePath) (repeatFirst : Bool) : IO
     throw (IO.userError "terminal edit failed to isolate the outer source theorem")
   IO.println s!"Complete reduction retained, full verifier theorem refused, repeated first coordinate {repeatFirst}"
 
-private def checkOneRound (root : System.FilePath) : IO Unit := do
-  let source ← replaceOnce (root / "examples/sumcheck_example.zkc") "Proof = Sumcheck<10>" "Proof = Sumcheck<1>"
-  let checked ← admitRoot source (SourcePairReadback.loadModule root .original)
+private def checkOneRound (root : System.FilePath) (cache? : Option AdmitCache := none) : IO Unit := do
+  let checked ← admitRootCached cache? "sumcheck:rounds=1" do
+    let source ← replaceOnce (root / "examples/sumcheck_example.zkc") "Proof = Sumcheck<10>" "Proof = Sumcheck<1>"
+    return (source, SourcePairReadback.loadModule root .original)
   unless certifiedSumcheck checked 1 == some (true,false) do throw (IO.userError "one-round source verifier lost its bound")
   IO.println "Complete one-round source verifier certified"
 
-def checkAll (root : System.FilePath) : IO Unit := do
+def checkAll (root : System.FilePath) (cache? : Option AdmitCache := none) : IO Unit := do
   let site : Typing.SiteEntry := ⟨0, "value", none, default, #[1], some 7⟩
   let entries : List (List (Key × Nat) × Key) := [([(⟨2⟩,0)],⟨7⟩), ([(⟨3⟩,1)],⟨7⟩)]
   unless (Emit.SiteAddresses.ofAddresses entries).resolve site == some ([(⟨3⟩,1)],⟨7⟩) &&
       ((Emit.SiteAddresses.ofAddresses (([(⟨4⟩,1)],⟨7⟩) :: entries)).resolve site).isNone do
     throw (IO.userError "ambiguous or shared instruction address handled incorrectly")
-  for variant in [Variant.original, .rename, .affine, .reversed] do checkExample root false variant
-  checkExample root true .original
-  checkExample root true .original true
-  checkOneRound root
-  checkEmpty root false
-  checkEmpty root true
-  checkEmpty root false true
-  checkRoundGuard root
-  checkGateBinding root
-  checkTerminalEdit root true
-  checkTerminalEdit root false
+  for variant in [Variant.original, .rename, .affine, .reversed] do checkExample root false variant (cache? := cache?)
+  checkExample root true .original (cache? := cache?)
+  checkExample root true .original true (cache? := cache?)
+  checkOneRound root (cache? := cache?)
+  checkEmpty root false (cache? := cache?)
+  checkEmpty root true (cache? := cache?)
+  checkEmpty root false true (cache? := cache?)
+  checkRoundGuard root (cache? := cache?)
+  checkGateBinding root (cache? := cache?)
+  checkTerminalEdit root true (cache? := cache?)
+  checkTerminalEdit root false (cache? := cache?)
 
 end ZkcFormalTests.SourceProtocolRoots

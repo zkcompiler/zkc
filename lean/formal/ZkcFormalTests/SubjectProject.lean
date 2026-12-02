@@ -43,6 +43,20 @@ A check runs from the directory of the formal package (`lake lean checks/<Check>
 namespace ZkcFormalTests.SubjectProject
 open Lean
 
+/-- Optional Lake/Lean worker-thread cap used while multiple subject projects build concurrently. -/
+initialize lakeJobsRef : IO.Ref (Option Nat) ← IO.mkRef none
+
+/-- Configure the in-process Lake/Lean thread cap for confined subject builds (`none` restores default). -/
+def setLakeJobs (jobs : Option Nat) : IO Unit :=
+  lakeJobsRef.set jobs
+
+/-- Effective Lake/Lean thread cap, honoring `ZKC_LAKE_JOBS` before the in-process setting. -/
+def effectiveLakeJobs : IO (Option Nat) := do
+  if let some raw ← IO.getEnv "ZKC_LAKE_JOBS" then
+    if let some n := raw.trimAscii.toString.toNat? then
+      if n > 0 then return some n
+  lakeJobsRef.get
+
 /-- The directory of the formal package: where a check runs. -/
 def formalPackage : IO System.FilePath := do
   let directory ← IO.FS.realPath (← IO.currentDir)
@@ -89,14 +103,19 @@ modules (`Subjects`) are elaborated one declaration after another: when declarat
 concurrently, a theorem whose proof ends in an exception is left as a name without a body, and Lean
 then reports that it depends on no axioms. Trusted `Stated` and `Challenges` libraries keep async
 elaboration enabled. -/
-def lakefile (formal : Option System.FilePath) (modules : Array (Kind × Name)) : String :=
+def lakefile (formal : Option System.FilePath) (modules : Array (Kind × Name))
+    (leanThreads : Option Nat := none) : String :=
   let names (kind : Kind) := (modules.filter (·.1 == kind)).map fun (_, name) => quoted name.toString
   let library (name options : String) (roots : Array String) (syncElab : Bool := false) : String :=
     if roots.isEmpty then "" else
+      let args :=
+        if syncElab then "moreLeanArgs = [\"-DElab.async=false\"]\n"
+        else match leanThreads with
+          | some n => s!"weakLeanArgs = [\"-j\", \"{min 2 (max 1 n)}\"]\n"
+          | none => ""
       s!"\n[[lean_lib]]\nname = {quoted name}\nroots = [{", ".intercalate roots.toList}]\n" ++
       s!"globs = [{", ".intercalate roots.toList}]\n" ++
-      s!"leanOptions = \{{options}}\n" ++
-      (if syncElab then "moreLeanArgs = [\"-DElab.async=false\"]\n" else "")
+      s!"leanOptions = \{{options}}\n" ++ args
   s!"name = \"subjects\"\nversion = \"0.0.0\"\nenableArtifactCache = false\n" ++
   (match formal with
     | some formal =>
@@ -212,13 +231,14 @@ def expect (project : System.FilePath) (label : String) (pairs : List (Name × N
 /-- The files of the project that Lake reads before any module. -/
 def configure (project : System.FilePath) : IO Unit := do
   let formal ← formalPackage
+  let leanThreads ← effectiveLakeJobs
   IO.FS.createDirAll project
   IO.FS.writeFile (project / "lean-toolchain") (← IO.FS.readFile (formal / "lean-toolchain"))
   if ← isBare project then
-    IO.FS.writeFile (project / "lakefile.toml") (lakefile none (← modules project))
+    IO.FS.writeFile (project / "lakefile.toml") (lakefile none (← modules project) leanThreads)
     IO.FS.writeFile (project / "lake-manifest.json") bareManifest
   else
-    IO.FS.writeFile (project / "lakefile.toml") (lakefile (some formal) (← modules project))
+    IO.FS.writeFile (project / "lakefile.toml") (lakefile (some formal) (← modules project) leanThreads)
     IO.FS.writeFile (project / "lake-manifest.json") (← manifest formal)
 
 /-- What a confined process may read under the folders that are covered: the toolchain, the
@@ -240,14 +260,20 @@ file system is read-only; the home folders, the temporary folders and the folder
 services are covered by empty ones, and what `readable` lists is bound back read-only; the
 environment is empty but for the toolchain's programs on the path; there is no network and no
 other process. With `writable`, the project's `.lake` can be written, and nothing else. -/
-def confined (project : System.FilePath) (writable : Bool) (cmd : String) (args : Array String) :
+def confined (project : System.FilePath) (writable : Bool) (cmd : String) (args : Array String)
+    (extraEnv : Array (String × String) := #[]) :
     IO IO.Process.Output := do
   let project ← IO.FS.realPath project
   let sysroot ← findSysroot
+  let lakeJobs ← effectiveLakeJobs
   IO.FS.createDirAll (project / ".lake")
   let lake := (project / ".lake").toString
   let cover := #["/home", "/root", "/run", "/var", "/tmp"].flatMap fun path => #["--tmpfs", path]
   let back := (← readable project).flatMap fun path => #["--ro-bind", path.toString, path.toString]
+  let threadEnv := match lakeJobs with
+    | some n => #["--setenv", "LEAN_NUM_THREADS", toString n]
+    | none => #[]
+  let extra := extraEnv.flatMap fun (k, v) => #["--setenv", k, v]
   let out ← IO.Process.output {
     cmd := "bwrap"
     args := #["--ro-bind", "/", "/"] ++ cover ++ #["--dir", "/tmp/home", "--dev", "/dev",
@@ -255,8 +281,8 @@ def confined (project : System.FilePath) (writable : Bool) (cmd : String) (args 
       #[if writable then "--bind" else "--ro-bind", lake, lake,
         "--setenv", "PATH", s!"{sysroot / "bin"}:/usr/bin:/bin",
         "--setenv", "HOME", "/tmp/home", "--setenv", "LEAN_ABORT_ON_PANIC", "1",
-        "--setenv", "LAKE_CACHE_DIR", "",
-        "--unshare-all", "--die-with-parent", "--new-session",
+        "--setenv", "LAKE_CACHE_DIR", ""] ++ threadEnv ++ extra ++
+      #["--unshare-all", "--die-with-parent", "--new-session",
         "--chdir", project.toString, "--", cmd] ++ args }
   return out
 
@@ -338,16 +364,56 @@ def exported (expected : Expected) : Array String :=
       "String.ofList", "Char.ofNat", "List", "eagerReduce", "Nat", "String", "String.mk", "Char",
       "optParam", "autoParam", "semiOutParam", "outParam"]
 
+/-- Construct the exact `LEAN_PATH` for confined `leanexport` without spawning `lake env`.
+Dependency `.lake/build/lib/lean` directories and the toolchain stdlib strictly precede
+`project/.lake/build/lib/lean` so untrusted proof modules cannot shadow trusted libraries. -/
+def exportLeanPath (project : System.FilePath) : IO String := do
+  let project ← IO.FS.realPath project
+  let sysroot ← findSysroot
+  let mut dirs : Array System.FilePath := #[]
+  unless ← isBare project do
+    let formal ← formalPackage
+    let (_, packages) ← formalPackages formal
+    for package in packages do
+      let pkgDir? : Option System.FilePath ← match package.getObjValAs? String "type" with
+        | .ok "path" =>
+          match package.getObjValAs? String "dir" with
+          | .ok d => pure (some (← IO.FS.realPath (System.FilePath.mk d)))
+          | .error _ => pure none
+        | .ok "git" =>
+          match package.getObjValAs? String "name" with
+          | .ok name =>
+            let base := formal / ".lake" / "packages" / name
+            match package.getObjValAs? String "subDir" with
+            | .ok sub => if sub.isEmpty then pure (some base) else pure (some (base / sub))
+            | .error _ => pure (some base)
+          | .error _ => pure none
+        | _ => pure none
+      if let some pkgDir := pkgDir? then
+        let libDir := pkgDir / ".lake" / "build" / "lib" / "lean"
+        if ← libDir.pathExists then
+          dirs := dirs.push libDir
+    dirs := dirs.push (formal / ".lake" / "build" / "lib" / "lean")
+  dirs := dirs.push (sysroot / "lib" / "lean")
+  dirs := dirs.push (project / ".lake" / "build" / "lib" / "lean")
+  return ":".intercalate (dirs.toList.map (·.toString))
+
 /-- One side of a judgment exported by the toolchain's `leanexport`, confined and with nothing
 to write: the export is what the exporter printed, written here to `file`. On a failure the
-result is what the exporter said. -/
+result is what the exporter said. Invokes `leanexport` directly with a precomputed `LEAN_PATH`
+(avoiding `lake env` startup overhead on every export). -/
 def export_ (project : System.FilePath) (modules names : Array String) (file : System.FilePath)
     (solution := false) : IO (Option String) := do
-  -- the exporter by its path in the toolchain: `lake env` puts the project's own programs on the path
-  let exporter := ((← findSysroot) / "bin" / "leanexport").toString
+  let sysroot ← findSysroot
+  let exporter := (sysroot / "bin" / "leanexport").toString
+  let leanPath ← exportLeanPath project
+  let args := (if solution then #["--ignore-missing"] else #[]) ++ modules ++ #["--"] ++ names
+  let start ← IO.monoMsNow
   -- a name that a solution lacks is left out, and the comparator says that it is missing
-  let out ← lake project false (#["env", exporter] ++ (if solution then #["--ignore-missing"] else #[]) ++
-    modules ++ #["--"] ++ names)
+  let out ← confined project false exporter args
+    (extraEnv := #[("LEAN_PATH", leanPath), ("LEAN_SYSROOT", sysroot.toString)])
+  if (← IO.getEnv "ZKC_TIMES").isSome then
+    IO.eprintln s!"leanexport ({modules.size} modules, solution={solution}): {(← IO.monoMsNow) - start} ms"
   if out.exitCode == 0 then
     IO.FS.writeFile file out.stdout
     return none

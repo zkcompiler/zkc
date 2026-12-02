@@ -1,7 +1,6 @@
 import Zkc.Core.Admission.Theorems
 import Zkc.Kernel
 import Zkc.Vocabulary.Project
-import Zkc.Frontend.Written.Charge
 import ZkcFormal.Written.SiteCaps
 import ZkcFormal.Written.LawSamplers
 import ZkcFormal.Written.PortSamplers
@@ -275,10 +274,10 @@ example : (choiceCaps.cap ⟨[], ⟨4⟩⟩, choiceCaps.cap ⟨[⟨5⟩], ⟨1�
 example : choiceCaps.sites =
     [(⟨[], ⟨0⟩⟩, 1, 8, 1), (⟨[], ⟨2⟩⟩, 1, 4, 1), (⟨[], ⟨4⟩⟩, 1, 8, 2), (⟨[], ⟨7⟩⟩, 1, 2, 1),
       (⟨[⟨5⟩], ⟨1⟩⟩, 1, 8, 1)] := by decide +kernel
--- an arm that is empty adds nothing, and the frontend's number is the library's
+-- an arm that is empty adds nothing, and the rational total matches the library's `NNRat` budget
 example : (⟨[⟨⟨2⟩, .choice (.item (.draw ⟨⟨0⟩, 3, 8, 1⟩) .nil) .nil .nil⟩]⟩ : CapTable).budget = 3 / 8 := by
   decide +kernel
-example : choiceCaps.ratio = 1 := by decide +kernel
+example : choiceCaps.totalAt Rat choiceCaps.root = 1 := by decide +kernel
 
 /-! ### The arms of a table are the program's
 
