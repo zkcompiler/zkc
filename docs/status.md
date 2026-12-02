@@ -242,10 +242,14 @@ attempt at `k`, its marks of stops dropped, is the process at the constant numbe
 attempt that returns is the process that the projection at a numbering is about; where a stop
 is, inside the body or after it, the process at a numbering does not say, and the earlier
 attempts are asked on the attempt itself. For an attempt that begins again after its end (an
-attempt in a loop, which the deployment stage's checks admit) that step is not proved. A
+attempt in a loop, which the resolution of a scheme admits) that step is not proved. A
 returning run of a protocol restricts to a run of each role that is given its messages
-(`Proj.restricted`), which is a run of the role alone where it gets none (`Served.alone`) and a
-path of its process with a condition on its steps (`Served.iff_path`); a path of a process under
+(`Proj.restricted`), which is a run of the role alone where it gets none (`Served.alone`). Each
+relation of runs is a path of the process with a condition on its steps and a reading of them
+(`Zkc/Core/World/RunsAsPaths.lean`): a run of a protocol against a source (`GRun.iff_path`),
+a run of a role alone and a legal prefix of one (`Alone.iff_path`, `AlonePrefix.iff_path`),
+and a run of a role that is given its messages (`Served.iff_path`). The relations keep their
+inductive definitions, which the proofs by cases on a run use. A path of a process under
 a channel is a path of the process and what the channel carried (`Channel.run_returned`,
 `Channel.run_stopped`). Together: where a role's attempt begins once and the role at the
 constant numbering `k` is a projection of a protocol, a returning run of that protocol in which

@@ -106,6 +106,7 @@ public import Zkc.Core.Admission.Theorems
 public import Zkc.Core.Admission.RoleValidity
 public import Zkc.Core.World.Network
 public import Zkc.Core.World.Restricted
+public import Zkc.Core.World.RunsAsPaths
 public import Zkc.Core.World.Retry
 public import Zkc.Core.World.AttemptsThrough
 public import Zkc.Core.World.Runs

@@ -1,5 +1,6 @@
 import Zkc.Core.Process.Paths
 import Zkc.Core.World.Restricted
+import Zkc.Core.World.RunsAsPaths
 import Zkc.Core.World.Retry
 import Zkc.Core.World.AttemptsThrough
 import Zkc.Tests.Core.Channels
@@ -571,6 +572,33 @@ theorem shown_served_path :
       steps.filterMap Item.ofStep = [.gave [1] ⟨[], ⟨3⟩⟩ .nat (0 : Nat)] :=
   let ⟨b, served⟩ := shown_restricted
   ⟨b, Served.iff_path.mp served⟩
+
+/-- **The protocol's run is a path of it** (`GRun.iff_path`): its two steps are answered by
+the source, its events are the steps, and the path returns. -/
+theorem shown_run_is_a_path :
+    ∃ steps pe, Process.Path (Marked.plain plainModel shown) steps pe ∧
+      (∀ step ∈ steps, GRun.Answered zeros step) ∧
+      [.given (.coin ()) 0 [] ⟨[], ⟨2⟩⟩ .nat (0 : Nat),
+        .flow .message 0 [1] ⟨[], ⟨3⟩⟩ .nat (0 : Nat)] = steps.map Event.ofStep ∧
+      GEnd.ofPath pe = some (.returned ()) :=
+  GRun.iff_path.mp shown_runs
+
+/-- **A path whose steps are answered is a run alone** (`Alone.iff_path`): the owner's process
+on the path where its beginning is answered `0`, its coin `0` by the source and its message is
+given; the record is read off the four steps. -/
+theorem shown_owner_alone_from_a_path :
+    Alone plainModel zeros 0 shownOwner
+      [.began 0 ⟨[], ⟨1⟩⟩, .owned 0 (.coin ()) ⟨[], ⟨2⟩⟩ .nat (0 : Nat),
+        .gave 0 .message [1] ⟨[], ⟨3⟩⟩ .nat (0 : Nat), .settled 0 ⟨[], ⟨1⟩⟩] (.returned ()) :=
+  Alone.iff_path.mpr
+    ⟨[⟨.begin ⟨[], ⟨1⟩⟩, (0 : Nat)⟩, ⟨.own (.coin ()) [] ⟨[], ⟨2⟩⟩ [] .nil .nat, (0 : Nat)⟩,
+        ⟨.give .message [1] ⟨[], ⟨3⟩⟩ .nat (0 : Nat), ()⟩, ⟨.settle ⟨[], ⟨1⟩⟩, ()⟩],
+      _, .step (.step (.step (.step .done))),
+      (by
+        intro step mem
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at mem
+        rcases mem with rfl | rfl | rfl | rfl <;> first | rfl | trivial),
+      rfl, rfl⟩
 
 /-! ## A path under a channel -/
 
