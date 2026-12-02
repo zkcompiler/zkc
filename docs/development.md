@@ -39,7 +39,7 @@ Run every command from the root of the repository.
 |---|---|
 | `just` | lists the recipes |
 | `just build` | `lake build --iofail` in `lean/compiler`: the package default targets (core, vocabulary, subject library and audit) |
-| `just test` | build the compiler package together with `ZkcCoreTests` and `ZkcVocabularyTests`, run `lake test`, then `just audit-libs` |
+| `just test` | build the compiler package together with `ZkcCoreTests` and `ZkcVocabularyTests`, run `lake test`, then `lake exe zkc-audit --no-test-replay` (full 5-library coverage, axiom and native-attribute audit with core/vocabulary/subject kernel replay) |
 | `just test-interactive` | build the interactive formal modules and run `zkc-interactive-checks` (supports `--filter` and `--list`): emitted source protocol certificates, world-observation projection, and 2-axiom kernel replay of the interactive library and controls |
 | `just test-frontend` | build the three frontend libraries and driver, run `zkc-frontend-tests` in parallel across suites (supports `--filter`, `--list`, `--jobs`, `--timing`, `--json`), then run written-goal CLI checks when unfiltered |
 | `just test-packages` | print every admitted root of eight examples as a Lean module in which the kernel elaborates the program by names, compare that program with what the frontend gave to admission, read a fixture with every constructor back, and refuse four controls |
@@ -47,7 +47,7 @@ Run every command from the root of the repository.
 | `just test-written-charge` | build and run the unified formal checks driver (`zkc-formal-checks`) over source charges, goal clauses, direct publications, comparator controls and fixed-table sampling, then replay the charge issuer. Generated modules build and export under `bwrap` (bubblewrap) |
 | `just test-formal` | build and audit the formal library, its tests (including static compile-time controls) and the charge issuer together, then run the unified formal checks driver |
 | `just test-all` | full milestone validation gate: `just check`, `lake test`, full 5-library `just audit`, `just test-frontend`, `just test-packages`, `just test-formal`, `just test-interactive` and `just test-written-knowledge` |
-| `just audit-libs` | `lake exe zkc-audit --libs-only` in `lean/compiler`: compiler module coverage, library-only kernel replay of the core, vocabulary and subject library, and all 16 negative controls |
+| `just audit-libs` | `lake exe zkc-audit --libs-only` in `lean/compiler`: compiler module coverage, library-only kernel replay of the core, vocabulary and subject library, and all 21 negative controls |
 | `just audit` | build `ZkcCoreTests`, `ZkcVocabularyTests` and `zkc-audit`, then run `lake exe zkc-audit`: compiler module coverage and the full audit of the core, vocabulary, subject library, and core and vocabulary tests |
 | `just check` | the checks that need no build: `bash .github/scripts/public-tree-guard.sh`, `python3 scripts/check_docs.py --all`, `python3 lean/compiler/scripts/generate_unicode_tables.py --check`, and `python3 scripts/check_lean_hygiene.py` |
 | `just shake-check` | check that compiler (`Zkc.Core`, `Zkc.Vocabulary`, `Zkc.Subject`, `Zkc.Frontend`) and formal (`ZkcFormal`) library imports stay minimal under `lake shake` (requires built `.olean`s) |
@@ -145,25 +145,30 @@ Beam does not replace either acceptance check.
 `just audit`, also run by `just test-all`, checks that every Lean source file under
 `lean/compiler/Zkc` is selected by exactly one whole library target. It reads the module
 list from Lake for each library declared by the compiler package. The audit also checks
-the core, vocabulary, subject library, and core and vocabulary tests. `just audit-libs`
-(`lake exe zkc-audit --libs-only`, run by `just test`) runs the same coverage check,
-all 16 negative controls, and full kernel replay of the core, vocabulary and subject
-library while skipping replay of `ZkcCoreTests` and `ZkcVocabularyTests`.
+the core, vocabulary, subject library, and core and vocabulary tests. `just test` runs
+`lake exe zkc-audit --no-test-replay`, which checks coverage, axioms, native attributes and
+loaded test files across all five libraries while replaying the core, vocabulary and subject
+library. `just audit-libs` (`lake exe zkc-audit --libs-only`) runs the same coverage check,
+all 21 negative controls, and kernel replay of the three shipped libraries without requiring
+the test libraries to be built.
 
 - Every logical declaration is replayed through Lean's kernel, including its project import
-  closure. Only Lean's own libraries are taken as built; unsafe declarations and compiled
-  partial-definition code are outside kernel replay.
+  closure and proof-divergent duplicate theorem copies across modules. Only Lean's own libraries
+  are taken as built; unsafe declarations and compiled partial-definition code are outside kernel
+  replay.
 - The dependency closure uses only `propext` and `Quot.sound`, with no `sorryAx` or
-  `Classical.choice`. Explicit hypotheses of a theorem remain hypotheses.
-- No audited declaration carries `@[extern]` or an unrecognized `@[implemented_by]`.
-  Lean's recursive implementations retain their exception. The new constructor-index native
+  `Classical.choice`, checking every module copy of duplicate declarations. Explicit hypotheses of
+  a theorem remain hypotheses.
+- No audited declaration carries `@[extern]`, an unrecognized `@[implemented_by]`, or a counterfeit
+  `_unsafe_rec` implementation. Compiler-generated `_unsafe_rec` implementations are verified
+  structurally against their `opaque` or safe recursive target. The new constructor-index native
   replacements must match both generated bodies exactly. Their execution remains a compiler
   and runtime trust assumption, and their counts are reported separately.
 - The core imports only itself, `Init` and `Std`. The vocabulary may also import the core,
   and the subject library may import both. These libraries are independent of the frontend. Root imports cover every library source file, and every
   test source is built and loaded.
 
-The audit accepts a positive fixture of generated helpers, refuses all 16 negative controls
+The audit accepts a positive fixture of generated helpers, refuses all 21 negative controls
 and fails if any expected result changes. Private declarations are loaded from
 `.olean.private`; the controls also check private native attributes. The
 [compiler guide](../lean/compiler/README.md#build-test-and-audit) describes the entry points.

@@ -1,19 +1,6 @@
-import Lake.Load.Workspace
 import Zkc.Tools.Audit
--- the controls are imported so that Lake builds them; the audit reads them from their files
-import Zkc.Tools.Audit.Controls.Axiom
-import Zkc.Tools.Audit.Controls.Extern
-import Zkc.Tools.Audit.Controls.ImplementedBy
-import Zkc.Tools.Audit.Controls.ConstructorIndex
-import Zkc.Tools.Audit.Controls.Generated
-import Zkc.Tools.Audit.Controls.Recognition
-import Zkc.Tools.Audit.Controls.Unchecked
-import Zkc.Tools.Audit.Controls.UsesUnchecked
-import Zkc.Tools.Audit.Controls.Import
-import Zkc.Tools.Audit.Controls.ImportOutside
-import Zkc.Tools.Audit.Controls.Unreached
-import Zkc.Tools.Audit.Controls.Unreached.Apart
-import Zkc.Tools.Audit.Controls.Layers
+import Zkc.Tools.Audit.Coverage
+import Zkc.Tools.Audit.Controls
 
 /-! `zkc-audit`: the audit of the core, vocabulary, subject library, and core and vocabulary tests (`Zkc.Tools.Audit`). -/
 
@@ -26,50 +13,31 @@ def coreLibraries (directory : System.FilePath) : Array Library := #[
   { name := "vocabulary", root := `Zkc.Vocabulary, imports := some vocabularyImports, directory },
   { name := "subject", root := `Zkc.Subject, imports := some (vocabularyImports.push `Zkc.Vocabulary), directory }]
 
-/-- All audited libraries of the package, including the core and vocabulary tests. -/
-def libraries (directory : System.FilePath) : Array Library :=
+/-- All audited libraries of the package, with optional skip reason for test kernel replay. -/
+def libraries (testWithoutReplay : Option String := none) (directory : System.FilePath) :
+    Array Library :=
   coreLibraries directory ++ #[
-    { name := "tests of the core", root := `Zkc.Tests.Core, kind := .tests, directory },
+    { name := "tests of the core", root := `Zkc.Tests.Core, kind := .tests, directory,
+      withoutReplay := testWithoutReplay },
     { name := "tests of the vocabulary", root := `Zkc.Tests.Vocabulary, kind := .tests,
-      directory }]
+      directory, withoutReplay := testWithoutReplay }]
 
-/-- Compare the audit's inventory of source files with the modules Lake selects when
-building each library as a whole. Compare paths so library-specific source directories count. -/
-def checkLibraryCoverage (directory : System.FilePath) : IO Bool := do
-  let lean ← Lake.LeanInstall.get (← Lean.findSysroot)
-  let lakeEnv ← (Lake.Env.compute (.ofLean lean) lean none).toIO IO.userError
-  let some workspace ← (Lake.loadWorkspaceRoot { lakeEnv, wsDir := directory }).toBaseIO
-    | throw (IO.userError s!"could not load the Lake package at {directory}")
-  let mut owners : Std.HashMap System.FilePath (Array Lean.Name) := {}
-  for library in workspace.root.leanLibs do
-    let sourceDir ← IO.FS.realPath library.srcDir
-    for sourceModule in ← library.getModuleArray do
-      let path := Lean.modToFilePath sourceDir sourceModule.name "lean"
-      let targets := owners.getD path #[]
-      unless targets.contains library.name do
-        owners := owners.insert path (targets.push library.name)
-  let files ← leanFiles directory (directory / "Zkc")
-  let mut missing := 0
-  let mut shared := 0
-  for name in files do
-    let path := Lean.modToFilePath directory name "lean"
-    match owners.getD path #[] with
-    | #[] =>
-      IO.eprintln s!"No Lean library selects {path}"
-      missing := missing + 1
-    | #[_] => pure ()
-    | targets =>
-      IO.eprintln s!"Multiple Lean libraries select {path}: {", ".intercalate (targets.toList.map toString)}"
-      shared := shared + 1
-  IO.println s!"library coverage: {files.size} compiler modules, {workspace.root.leanLibs.size} library targets, {missing} unselected, {shared} with multiple owners"
-  return missing == 0 && shared == 0
+private inductive AuditMode where
+  | full
+  | libsOnly
+  | noTestReplay
 
 def main (args : List String) : IO UInt32 := do
-  let libsOnly ← match args with
-    | [] => pure false
-    | ["--libs-only"] => pure true
+  let mode ← match args with
+    | [] => pure AuditMode.full
+    | ["--libs-only"] => pure AuditMode.libsOnly
+    | ["--no-test-replay"] => pure AuditMode.noTestReplay
     | _ =>
-      IO.eprintln "usage: zkc-audit [--libs-only]"
-      return 1
-  unless ← checkLibraryCoverage (← IO.FS.realPath (← packageDirectory)) do return 1
-  run (if libsOnly then coreLibraries else libraries)
+      IO.eprintln "usage: zkc-audit [--libs-only | --no-test-replay]"
+      return 2
+  unless ← checkLibraryCoverage (← packageDirectory) #[`Zkc] "compiler" do return 1
+  match mode with
+  | .full => run (libraries none)
+  | .libsOnly => run coreLibraries
+  | .noTestReplay =>
+    run (libraries (some "skipped by --no-test-replay (run `just audit` for full test replay)"))

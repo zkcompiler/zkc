@@ -1,6 +1,9 @@
 module
 
-public meta import Lean
+public meta import Lean.Elab.Command
+public meta import Lean.Compiler.NoncomputableAttr
+public meta import Std.Do.Triple.SpecLemmas
+import Lean.Exception
 
 public meta section
 
@@ -113,12 +116,19 @@ def numerals (e : Expr) : Expr :=
 writes them. -/
 def normal (e type : Expr) : MetaM Expr := return numerals (← (normalAt e type).run' {})
 
+/-- Run a kernel declaration check synchronously with `debug.skipKernelTC` and `Lean.Elab.async`
+disabled, so enclosing file options cannot skip or defer kernel verification. -/
+private def withKernelCheck {m : Type → Type} {α : Type} [MonadWithOptions m] (act : m α) : m α :=
+  withOptions (fun options =>
+    debug.skipKernelTC.set (Lean.Elab.async.set options false) false) act
+
 /-- A definition that the kernel checks. Its value is exported with it, in a module too: what
 these commands define is data that the modules after it read. It is not compiled, and it is
 marked so: a definition that uses it is then not compiled either, where that is allowed. -/
 def define (name : Name) (type value : Expr) : MetaM Unit := do
-  addDecl (forceExpose := true) <| .defnDecl {
-    name, levelParams := [], type, value, hints := .abbrev, safety := .safe }
+  withKernelCheck do
+    addDecl (forceExpose := true) <| .defnDecl {
+      name, levelParams := [], type, value, hints := .abbrev, safety := .safe }
   modifyEnv (addNoncomputable · name)
 
 /-- The term with its first explicit arguments of data each named by a definition, in order:
@@ -179,8 +189,7 @@ elab "kernel_rfl" : tactic => Lean.Elab.Tactic.withMainContext do
         -- unchecked.
         -- A `let` of the context keeps its value in the theorem: the kernel has it where it
         -- compares the sides in the goal's context, and an equation that holds by it is one
-        withOptions (fun options =>
-            debug.skipKernelTC.set (Lean.Elab.async.set options false) false) do
+        withKernelCheck do
           mkAuxTheorem type (← mkEqRefl lhs) (zetaDelta := true) (cache := false)
       catch failure =>
         -- the kernel's own message shows both sides in full, which for a program is long
@@ -199,9 +208,10 @@ elab "kernel_normal " name:ident " : " type:term " := " value:term : command =>
     let value ← instantiateMVars value
     let declName := (← getCurrNamespace) ++ name.getId
     define declName type (← normal value type)
-    addDecl <| .thmDecl {
-      name := declName ++ `eq, levelParams := [], type := ← mkEq (mkConst declName) value,
-      value := ← mkEqRefl (mkConst declName) }
+    withKernelCheck do
+      addDecl <| .thmDecl {
+        name := declName ++ `eq, levelParams := [], type := ← mkEq (mkConst declName) value,
+        value := ← mkEqRefl (mkConst declName) }
 
 /-- `kernel_ok name with a b c : type := term`, for a `term` of an `Except` type that the kernel
 reduces to `ok`: defines `name` as the kernel's normal form of what it holds, states
@@ -228,9 +238,10 @@ def elabKernelOk (name : Ident) (names : Array Name) (type value : Term) : Comma
     let declName := scope ++ name.getId
     define declName type payload
     let holds := mkAppN head.getAppFn #[head.getArg! 0, head.getArg! 1, mkConst declName]
-    addDecl <| .thmDecl {
-      name := declName ++ `eq, levelParams := [], type := ← mkEq value holds,
-      value := ← mkEqRefl value }
+    withKernelCheck do
+      addDecl <| .thmDecl {
+        name := declName ++ `eq, levelParams := [], type := ← mkEq value holds,
+        value := ← mkEqRefl value }
 
 elab_rules : command
   | `(kernel_ok $name:ident with $parts:ident* : $type := $value) =>
