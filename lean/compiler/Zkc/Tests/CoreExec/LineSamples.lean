@@ -54,9 +54,13 @@ def runLineSamplesSuite (env : SuiteEnv) : Nat × Array String := runChecks do
     !sampledRow env schnorrSamplesDecl 7 13 [18, 2] &&
     !sampledRow env schnorrSamplesAppDecl 7 13 [8, 10]
   expect "lines_sampled_statement_and_application_separate" <|
-    (env.linesOf schnorrSamplesDecl).map (fun L =>
-      (linedProve deployModel 512 schnorrInputs noCoins L 1 2).map (·.getD 0 0) != some 8) ==
-      some true &&
+    ((env.linesOf schnorrSamplesDecl).bind fun L =>
+      match linedProve deployModel 512 schnorrInputs noCoins L 7 13,
+          linedProve deployModel 512 schnorrInputs noCoins L 1 2 with
+      | some proof, some other =>
+          some (proof.getD 0 0 != other.getD 0 0 &&
+            linedVerify deployModel 512 schnorrInputs noCoins L 2 other)
+      | _, _ => none) == some true &&
     refusedUnder env schnorrSamplesDecl schnorrSamplesAppDecl noCoins noCoins 7 13 &&
     refusedUnder env schnorrSamplesAppDecl schnorrSamplesDecl noCoins noCoins 7 13
 

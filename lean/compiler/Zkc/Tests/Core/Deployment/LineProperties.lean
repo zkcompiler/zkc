@@ -2,6 +2,10 @@ import Zkc.Tests.Core.Deployment.WitnessFixtures
 import Zkc.Tests.Core.Deployment.LineGrind
 import Zkc.Core.Program.OccurrenceLemmas
 import Zkc.Core.Program.LineTag
+import Zkc.Core.Statements
+import Zkc.Core.Format.Theorems
+import Zkc.Core.Scheme.Theorems
+import Zkc.Core.Run.Theorems
 
 /-!
 Kernel-checked structural, injectivity, and projection properties over deployment lines,
@@ -12,6 +16,40 @@ natively in `zkc-core-tests`.
 namespace Zkc.Core.Tests.Deployment
 
 open Zkc.Core
+
+/-! ## The functions that are built, and the statements that they meet -/
+
+/-- The functions of the core at the fixtures' encoder. The two entries that are not built
+(`eraseRole`, `schedule`) are given trivially; no statement below reads them. -/
+def builtFunctions : Functions deployVocab where
+  elaborate := elaborateProgram
+  eraseRole := fun {_} _ {_} {_} _ => .mk [] [] []
+  format := canonicalFormat
+  admit := admit
+  check := check
+  resolve := Declaration.resolve deployEncoder
+  identity := schemeIdentity deployEncoder
+  run := fun M r _ _ p source limit => runProcess M source r p limit
+  schedule := fun _ _ _ _ _ _ _ => ([], fun _ => .limit)
+
+/-- **The three statements about a scheme, its identity and the executor that are proved**, at
+those functions. `Statements.resolveKeeps` and `Statements.deployedSafe` are not proved. -/
+theorem built_statements :
+    Statements.formats builtFunctions ∧ Statements.identityReads builtFunctions ∧
+      Statements.executorRuns builtFunctions :=
+  ⟨canonicalFormat_formats builtFunctions rfl,
+    schemeIdentity_identityReads deployEncoder builtFunctions rfl,
+    runProcess_executorRuns builtFunctions fun _ _ _ _ _ _ _ => rfl⟩
+
+/-- The canonical format of a pair of a scalar and a point of the fixtures' model is lawful
+(`canonicalFormat_lawful`). -/
+theorem canonical_format_of_a_pair :
+    (canonicalFormat deployModel deployCodecs
+      (.tuple (.cons dScalar (.cons dPoint .nil)))).Lawful
+      (deployModel.Valid (.tuple (.cons dScalar (.cons dPoint .nil)))) :=
+  canonicalFormat_lawful deployModel deployCodecs (.tuple (.cons dScalar (.cons dPoint .nil)))
+
+/-! ## The identity, the places and the keys of the lines -/
 
 /-- Two schemes with one identity have one declaration (`schemeIdentity_injective`, by the
 encoder's injectivity). -/
