@@ -259,7 +259,11 @@ asks the marks of an attempt and a coin that nobody hears below as they are, and
 them in answer to another effect, lets attempts through (`Channel.LetsAttemptsThrough`,
 `Zkc/Core/World/AttemptsThrough.lean`): the process under it at a numbering is the process at
 the numbering under it, and a process whose attempt begins once, its stops outside the body
-meeting a condition that the channel's stops meet, stays one under it. No statement of
+meeting a condition that the channel's stops meet, stays one under it. "Begins once", "inside
+the first body" and "begins none" are the three phases of one automaton over a process's
+effects (`Program.Phased`), and an automaton over effects has its sequencing, its map of
+results and its lifting under a channel once, for any automaton (`Process.Follows`,
+`Zkc/Core/Process/Follows.lean`). No statement of
 completeness uses any of these yet. A prover under its
 lines is retried by `Program.retry` (below). A line above the retry starts each
 attempt in the state that it had at the attempt, and the statements here reach such lines; a

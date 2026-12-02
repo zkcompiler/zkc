@@ -309,7 +309,7 @@ theorem provesUnder_returns (ins : HList (RV M L.prover) L.entry.ins)
     rw [writer.atAttempts, underRoles_atAttempts site _ lines through]
     rfl
   obtain ⟨record, alone⟩ := Program.retry_returns_at site within
-    (Program.BeginsOnce.under writer
+    (Program.Phased.under writer
       (Transport.writer_stops _ _ (L.transport_writes M _)) site _ []
       (underRoles_beginsOnce site lines through quiet once))
     (fun j below => by rw [at_ j]; exact aborts j below) (by rw [at_ k]; exact returns)

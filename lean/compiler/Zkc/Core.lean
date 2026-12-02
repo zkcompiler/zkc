@@ -2,6 +2,7 @@ module -- shake: keep-all
 
 public import Zkc.Core.Process.Channel
 public import Zkc.Core.Process.Each
+public import Zkc.Core.Process.Follows
 public import Zkc.Core.Process.Paths
 public import Zkc.Core.Process.Process
 public import Zkc.Core.Process.Same

@@ -81,15 +81,20 @@ theorem aborting_retried :
       · exact ⟨_, _, .own (v := (0 : Nat)) rfl .halt, rfl⟩)
     ⟨_, .own (v := (0 : Nat)) rfl .done⟩
 
+/-- The marks of the tests' processes are at the attempt's site. -/
+theorem at_attemptSite : (⟨[], ⟨2⟩⟩ : Occurrence).site = attemptSite := rfl
+
 /-- The attempt begins once, and every abort is the body's. -/
 theorem aborting_once : Program.AbortsInside plainModel attemptSite aborting := by
+  refine Program.beginsOnce_begin.mpr ?_
+  rw [ite_eq_left at_attemptSite]
   intro n
-  show Program.EndsOnce plainModel attemptSite _ _
-  intro v
+  refine (Program.endsOnce_call (by intro _ eq; cases eq)).mpr fun v => ?_
   by_cases low : n < 2
   · simp only [low, ite_true]; trivial
-  · simp only [low, ite_false, Program.EndsOnce, attemptSite, Occurrence.site,
-      Frame.applications, ite_true]
+  · simp only [low, ite_false]
+    refine Program.endsOnce_settle.mpr ?_
+    rw [ite_eq_left at_attemptSite]
     exact trivial
 
 /-- **So the attempt at the number `k` is the process at the constant numbering `k`.** -/
@@ -353,13 +358,16 @@ theorem giveCount_quiet (outside : Stop → Prop) :
 
 /-- The process's attempt begins once, with every abort the body's. -/
 theorem talking_once : Program.AbortsInside plainModel attemptSite talking := by
+  refine Program.beginsOnce_begin.mpr ?_
+  rw [ite_eq_left at_attemptSite]
   intro n
-  show Program.EndsOnce plainModel attemptSite _ _
-  intro v u
+  refine (Program.endsOnce_call (by intro _ eq; cases eq)).mpr fun v => ?_
+  refine (Program.endsOnce_call (by intro _ eq; cases eq)).mpr fun u => ?_
   by_cases low : n < 1
   · simp only [low, ite_true]; trivial
-  · simp only [low, ite_false, Program.EndsOnce, attemptSite, Occurrence.site,
-      Frame.applications, ite_true]
+  · simp only [low, ite_false]
+    refine Program.endsOnce_settle.mpr ?_
+    rw [ite_eq_left at_attemptSite]
     exact trivial
 
 /-- **Under the line, at a number, is the line over the process at the number**
@@ -390,7 +398,7 @@ theorem own_coin_does_not_commute :
 /-- **The retry around the process under the line returns**, from the process's own attempts
 under the line: the attempt at the number 0, under the line, stops with `abort`, and the
 attempt at 1 returns with the line's count 1; the attempt begins once with every abort the
-body's, also under the line (`Program.BeginsOnce.under`); so the retry of two attempts around
+body's, also under the line (`Program.Phased.under`); so the retry of two attempts around
 the process under the line returns that (`Program.retry_returns_at`). The count is 1 and not
 2: the line is above the retry, and the failed attempt left nothing in it. -/
 theorem talking_retried_under :
@@ -398,7 +406,7 @@ theorem talking_retried_under :
       (Program.retry plainModel attemptSite 2 (giveCount.run talking 0)) record
       (.returned ((), 1)) :=
   Program.retry_returns_at attemptSite (k := 1) (by decide)
-    (Program.BeginsOnce.under giveCount_through (giveCount_quiet _) attemptSite talking 0
+    (Program.Phased.under giveCount_through (giveCount_quiet _) attemptSite talking 0
       talking_once)
     (fun j below => by
       obtain rfl : j = 0 := by omega
@@ -413,10 +421,13 @@ after its attempt does not meet `Program.AbortsInside`, and its retry does not r
 again (`abortsAfter_not_retried`). -/
 theorem abortsAfter_not_inside : ¬ Program.AbortsInside plainModel attemptSite abortsAfter := by
   intro inside
-  have after := inside 0 (0 : Nat)
-  simp only [Program.EndsOnce, attemptSite, Occurrence.site, Frame.applications,
-    ite_true] at after
-  have stop : (Stop.declared Reason.abort ⟨[], ⟨6⟩⟩).isAbort = false := after.2 (0 : Nat) trivial
+  have body := Program.beginsOnce_begin.mp inside
+  rw [ite_eq_left at_attemptSite] at body
+  have rest := (Program.endsOnce_call (by intro _ eq; cases eq)).mp (body 0) (0 : Nat)
+  have after := Program.endsOnce_settle.mp rest
+  rw [ite_eq_left at_attemptSite] at after
+  have stop : (Stop.declared Reason.abort ⟨[], ⟨6⟩⟩).isAbort = false :=
+    (Program.noBegin_call.mp after).2 (0 : Nat)
   exact absurd stop (by decide)
 
 /-- A process that aborts before its attempt. -/
@@ -451,11 +462,13 @@ theorem abort_outside_is_not_inside :
       (trace (Program.retry plainModel attemptSite 3 readsAfter)).2 =
         some (.declared .abort ⟨[], ⟨4⟩⟩) := by
   refine ⟨fun inside => ?_, fun inside => ?_, ⟨_, _, .halt, rfl⟩, ⟨_, .done⟩, by decide⟩
-  · have stop : (Stop.declared Reason.abort ⟨[], ⟨6⟩⟩).isAbort = false := inside (0 : Nat)
+  · have stop : (Stop.declared Reason.abort ⟨[], ⟨6⟩⟩).isAbort = false :=
+      (Program.beginsOnce_call (by intro _ eq; cases eq)).mp inside (0 : Nat)
     exact absurd stop (by decide)
-  · have after := inside 0
-    simp only [Program.EndsOnce, attemptSite, Occurrence.site, Frame.applications,
-      ite_true] at after
+  · have body := Program.beginsOnce_begin.mp inside
+    rw [ite_eq_left at_attemptSite] at body
+    have after := Program.endsOnce_settle.mp (body 0)
+    rw [ite_eq_left at_attemptSite] at after
     have stop : (Stop.declared Reason.abort ⟨[], ⟨4⟩⟩).isAbort = false := after
     exact absurd stop (by decide)
 
@@ -491,16 +504,18 @@ theorem abortOnZero_through : abortOnZero.LetsAttemptsThrough where
     | _ => exact ⟨rfl, fun _ _ => trivial⟩
 
 theorem givesNumber_inside : Program.AbortsInside plainModel attemptSite givesNumber := by
+  refine Program.beginsOnce_begin.mpr ?_
+  rw [ite_eq_left at_attemptSite]
   intro n
-  show Program.EndsOnce plainModel attemptSite _ _
-  simp only [Program.EndsOnce, attemptSite, Occurrence.site, Frame.applications, ite_true]
-  exact ⟨(fun _ same => nomatch same), fun _ _ => trivial⟩
+  refine Program.endsOnce_settle.mpr ?_
+  rw [ite_eq_left at_attemptSite]
+  exact Program.noBegin_call.mpr ⟨fun _ same => (nomatch same), fun _ => trivial⟩
 
 /-- **A line that aborts after the body.** Every hypothesis of `Program.retry_returns_at` but
 `once` on the process under the line holds: the process's own `once`, the line lets attempts
 through, at `0` the attempt under the line aborts, at `1` it returns. And the retry around the
 process under the line stops with the line's abort: that no line stops with the reason `abort`
-(`quiet` of `Program.BeginsOnce.under`) is needed. -/
+(`quiet` of `Program.Phased.under`) is needed. -/
 theorem line_abort_control :
     (∃ record why,
         Alone plainModel zeros 0
@@ -522,10 +537,11 @@ theorem line_abort_control :
 theorem line_abort_not_inside :
     ¬ Program.AbortsInside plainModel attemptSite (abortOnZero.run givesNumber ()) := by
   intro h
-  have := h 0
-  simp only [Channel.run, abortOnZero, Process.bind, Program.EndsOnce, attemptSite,
-    Occurrence.site, Frame.applications, ite_true] at this
-  have stop : (Stop.declared Reason.abort ⟨[], ⟨7⟩⟩).isAbort = false := this
+  have body := Program.beginsOnce_begin.mp h
+  rw [ite_eq_left at_attemptSite] at body
+  have after := Program.endsOnce_settle.mp (body 0)
+  rw [ite_eq_left at_attemptSite] at after
+  have stop : (Stop.declared Reason.abort ⟨[], ⟨7⟩⟩).isAbort = false := after
   exact absurd stop (by decide)
 
 /-! ## A role's part of a run -/
