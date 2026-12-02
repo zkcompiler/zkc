@@ -2,27 +2,36 @@ import ZkcFormalTools.Policy
 
 open Lean Zkc.Tools.Audit
 
-/-- Run inside the generated Lake package so both baselines and all their project
-imports are loaded from their private artifacts. The three-axiom policy is local to
-the published written certificates and the proofs that their admissions succeed. -/
+/-- Run inside the generated Lake package so both baselines, generated checks, and all their
+project imports are audited from their private artifacts via `Audit.audit` (kernel replay,
+`@[extern]`, `@[implemented_by]`, `_unsafe_rec`, import rules, and transitive 3-axiom policy). -/
 def checkCertificates : IO Unit := do
   initSearchPath (← findSysroot)
+  let baseCache ← IO.mkRef ({} : Std.HashMap (Array Name) Environment)
   let roots := #[`Baseline, `SameLog]
+  -- Probe: a prebuilt upstream package (`AuditVendor`) importing a project module (`Baseline`)
+  -- and introducing a private axiom must be refused by BOTH `.kernel` and `.axiom_` rules.
   let probe ← importModules #[{module := `AuditLocal}] {} (loadExts := false) (level := .private)
-  let (finding, _) ← replay probe #[{name := "local replay fixture", root := `AuditLocal},
-    {name := "source certificate", root := `Baseline}] #[`AuditVendor] ZkcFormalTools.policy.project
-  unless finding.any (fun f => f.rule == .kernel && f.line.startsWith "a prebuilt library imports project module ") do
+  let probeReport ← audit probe
+    #[{name := "local replay fixture", root := `AuditLocal},
+      {name := "source certificate", root := `Baseline}]
+    { ZkcFormalTools.policy with packages := #[`AuditVendor] } (some baseCache)
+  unless probeReport.findings.any (fun f => f.rule == .kernel &&
+      f.line.startsWith "a prebuilt library imports project module ") do
     throw (IO.userError "a prebuilt library could preload a project proof into kernel replay")
-  let (probeAxioms, _, _) := dependencies probe #[`AuditLocal.fromExternal]
-  unless probeAxioms.any (fun ax => !ZkcFormalTools.policy.axioms.contains ax) do
+  unless probeReport.findings.any (fun f => f.rule == .axiom_ &&
+      f.subject == `AuditLocal.fromExternal) do
     throw (IO.userError "axiom traversal missed a private upstream dependency")
+  -- Audit all generated certificate and check modules through `Audit.audit`.
   let env ← importModules #[{module := `Checks}, {module := `OddFork}] {} (loadExts := false)
     (level := .private)
-  let libraries := roots.map fun root => ({name := root.toString, root} : Library)
-  let (finding, lines) ← replay env libraries ZkcFormalTools.policy.packages ZkcFormalTools.policy.project
-  for line in lines do IO.println line
-  if let some failure := finding then
-    throw (IO.userError failure.line)
+  let libraries := #[`Baseline, `SameLog, `Checks, `OddFork].map fun root =>
+    ({name := root.toString, root} : Library)
+  let report ← audit env libraries ZkcFormalTools.policy (some baseCache)
+  for line in report.lines do IO.println line
+  for finding in report.findings do IO.println finding.line
+  unless report.findings.isEmpty do
+    throw (IO.userError s!"written certificate audit reported {report.findings.size} finding(s)")
   let issuances := roots.flatMap fun root =>
     #[`certified_source_admitted, `certified_core_admitted, `admitted_exists, `RelationAdmitted, `ExtractorAdmitted].map (root ++ ·)
   let theorems := issuances ++ #[`Named.certified_source_admitted, `Context.certified_source_admitted,
@@ -37,10 +46,6 @@ def checkCertificates : IO Unit := do
   for name in theorems do
     unless (env.find? name).any (· matches .thmInfo _) do
       throw (IO.userError s!"missing theorem {name}")
-  let (axioms, _, _) := dependencies env theorems
-  let allowed := ZkcFormalTools.policy.axioms
-  IO.println s!"{theorems.size} written theorems, axioms {axioms}"
-  unless axioms.all allowed.contains do
-    throw (IO.userError s!"written certificate exceeds the formal axiom policy: {axioms}")
+  IO.println s!"{theorems.size} written theorems, axioms {report.axioms}"
 
 #eval checkCertificates

@@ -173,17 +173,29 @@ and fails if any expected result changes. Private declarations are loaded from
 `.olean.private`; the controls also check private native attributes. The
 [compiler guide](../lean/compiler/README.md#build-test-and-audit) describes the entry points.
 
-The formal audit checks that `ZkcFormal` uses only the core, vocabulary and subject libraries
-from the compiler package. The rule covers meta imports, and a control exercises it with a
-frontend meta import. The audit also adds `ZkcFormalTools.DrawCharge` as a replay root. Both
-`lake test` in the formal package and `just test-written-charge` check the issuer and its
-project import closure through the kernel. The formal policy takes Lean and the pinned
-Mathlib and VCVio import closures as built, checks for project modules in the upstream
-closure before replay, and follows proof dependencies through those libraries for axioms.
-It permits `propext`, `Quot.sound` and `Classical.choice`. The focused audit loads controls
-separately and requires the private extra axiom and the imported unchecked proof to be refused
-by their respective rules. A control also attempts to preload the unchecked module through
-the prebuilt set and requires the replay boundary to reject it. See the [formal package guide](../lean/formal/README.md).
+The formal audit (`zkc-formal-audit`, run by `lake test` and `just test-formal`) verifies that
+every Lean source file under `ZkcFormal`, `ZkcFormalTests` and `ZkcFormalTools` is selected by
+exactly one formal library target, and then audits two profiles in one shared run:
+
+- **Formal profile (3-axiom)**: checks `ZkcFormal`, `ZkcFormalTests` and `ZkcFormalTools.DrawCharge`
+  under `propext`, `Quot.sound` and `Classical.choice`, taking Lean and the pinned Mathlib, VCVio
+  and PolyFun closures as built while checking for project modules in the upstream closure before
+  replay and following proof dependencies through those libraries for axioms. It verifies that
+  `ZkcFormal` uses only the core, vocabulary, subject and kernel libraries from the compiler
+  package (covering meta imports) and keeps the value and reading apart from the judgment by fees.
+- **Interactive profile (2-axiom)**: checks `ZkcFormal.Interactive`, `ZkcFormal.ProcessJudgment`,
+  `ZkcFormal.WorldObservation` and their mathematical controls under `propext` and `Quot.sound`
+  alone, with no prebuilt third-party packages and exact non-Mathlib import allowlists. Dedicated
+  negative controls verify refusal of `Classical.choice`, Mathlib imports, and `ZkcFormal.Written`
+  imports.
+
+Both `lake test` in the formal package and `just test-written-charge` (`zkc-formal-audit --issuers-only`)
+check `ZkcFormalTools.DrawCharge` and its project import closure through the kernel; `zkc-interactive-checks`
+(`just test-interactive`) and `zkc-formal-audit --interactive-only` run the same 2-axiom interactive
+profile from `ZkcFormalTools/Policy.lean`. The focused audit loads controls separately and requires
+the private extra axiom and the imported unchecked proof to be refused by their respective rules.
+A control also attempts to preload the unchecked module through the prebuilt set and requires the
+replay boundary to reject it. See the [formal package guide](../lean/formal/README.md).
 
 ### The documents
 
