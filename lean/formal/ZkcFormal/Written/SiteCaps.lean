@@ -1,7 +1,7 @@
 module
 
 public import ZkcFormal.ChargedProbability
-public import Zkc.Core.World.Stack
+public import Zkc.Core.Meaning.Events
 public import Zkc.Core.Program.Sites
 public import ZkcFormal.Written.Budget
 public import ZkcFormal.ChargedJudgment

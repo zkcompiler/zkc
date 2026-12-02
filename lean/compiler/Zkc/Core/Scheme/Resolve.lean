@@ -1,7 +1,7 @@
 module
 
 public import Zkc.Core.Scheme.Checks
-public import Zkc.Core.Scheme.Deploy.Lookup
+public import Zkc.Core.Scheme.Lookup
 public import Zkc.Core.Program.OccurrenceLemmas
 
 @[expose] public section

@@ -66,6 +66,15 @@ abbrev Protocol (A : Type) : Type := Process (GSig M) (List Role × Stop) A
 /-- The process of one role. -/
 abbrev Program (B : Type) : Type := Process (RSig M) Stop B
 
+/-- The occurrence of a role's effect. -/
+def ROp.occurrence : ROp M → Occurrence
+  | .give _ _ at_ _ _ => at_
+  | .get _ _ at_ _ => at_
+  | .own _ _ at_ _ _ _ => at_
+  | .hear _ _ at_ _ => at_
+  | .begin at_ => at_
+  | .settle at_ => at_
+
 end
 
 /-! ## What a role holds -/

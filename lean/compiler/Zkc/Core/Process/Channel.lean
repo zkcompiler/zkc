@@ -1,7 +1,7 @@
 module
 
 public import Zkc.Core.Process.Each
-public import Zkc.Core.Process.Handler
+public import Zkc.Core.Process.Process
 
 @[expose] public section
 
@@ -9,21 +9,17 @@ public import Zkc.Core.Process.Handler
 Channels.
 
 A channel answers each effect of a process by a process of the signature below, from a state.
-It is a handler whose stop does not carry its state: a clause is
-`σ → Process T H (Reply × σ)`, a run returns the result with the state and stops with the stop
-alone. Channels compose (`Channel.over`): the run under two channels composed is the run under
+A clause is `σ → Process T H (Reply × σ)`; a run returns the result with the state and stops
+with the stop alone, which does not carry the state. Channels compose (`Channel.over`): the run under two channels composed is the run under
 the upper, under the lower (`run_over`). A channel keeps what its clause keeps at one effect
-(`Process.Each.under`). A handler of `Process/Handler.lean` gives a channel by dropping the
-state from its stops, and with a retry that begins no attempt its run is the channel's
-(`ofHandler_run`). Nothing
-here depends on a vocabulary.
+(`Process.Each.under`). Nothing here depends on a vocabulary.
 -/
 
 namespace Zkc.Core
 
 variable {S T U : Sig} {H σ τ A B : Type}
 
-/-- A handler whose stop does not carry its state. -/
+/-- What answers the effects of `S` by processes of `T`, from a state. -/
 structure Channel (S T : Sig) (H σ : Type) where
   clause : (op : S.Op) → σ → Process T H (S.Reply op × σ)
 
@@ -103,26 +99,5 @@ theorem Process.Each.under {permitted : ∀ op, S.Reply op → Prop} {here : S.O
   | .call op k, s, each =>
       Process.Each.bind (atEffect op s each.1) fun out allowed =>
         Process.Each.under c atEffect (k out.1) out.2 (each.2 out.1 allowed)
-
-/-! ## A handler as a channel -/
-
-/-- A handler as a channel: the state is dropped from its stops. -/
-def Channel.ofHandler (h : Handler S T H σ) : Channel S T H σ where
-  clause op s := (h.clause op s).mapHalt Prod.fst
-
-/-- **With a retry that begins no attempt, a handler's run with the state dropped from its
-stops is its channel's run.** -/
-theorem Channel.ofHandler_run (h : Handler S T H σ) (retry : Retry S T H)
-    (outside : ∀ op, retry.begins op = none) (p : Process S H A) (s : σ) :
-    (h.run retry p s).mapHalt Prod.fst = (Channel.ofHandler h).run p s := by
-  induction p generalizing s with
-  | done a => rw [Handler.run]; rfl
-  | halt why => rw [Handler.run]; rfl
-  | call op k ih =>
-      rw [Handler.run, outside op]
-      show ((h.clause op s).bind _).mapHalt Prod.fst = _
-      rw [Process.mapHalt_bind]
-      show _ = ((h.clause op s).mapHalt Prod.fst).bind _
-      exact congrArg _ (funext fun out => ih out.1 out.2)
 
 end Zkc.Core

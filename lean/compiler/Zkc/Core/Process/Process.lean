@@ -144,6 +144,23 @@ def Process.recover {S : Sig} {H H' A : Type} :
   | .halt payload, f => f payload
   | .call op k, f => .call op fun reply => (k reply).recover f
 
+/-- Every process satisfies the trivial property on every path. -/
+theorem Process.every_true {S : Sig} {H A : Type} (permitted : ∀ op, S.Reply op → Prop) :
+    ∀ p : Process S H A, p.Every permitted (fun _ => True) fun _ => True
+  | .done _ => trivial
+  | .halt _ => trivial
+  | .call _ k => fun reply _ => every_true permitted (k reply)
+
+/-- A property on every path of a process, with a map applied to its stops, holds on every path
+of the process whose stops are mapped. -/
+theorem Process.every_mapHalt {S : Sig} {H H' A : Type} (permitted : ∀ op, S.Reply op → Prop)
+    (f : H → H') {onDone : A → Prop} {onHalt : H' → Prop} :
+    ∀ p : Process S H A, p.Every permitted onDone (fun payload => onHalt (f payload)) →
+      (p.mapHalt f).Every permitted onDone onHalt
+  | .done _, holds => holds
+  | .halt _, holds => holds
+  | .call _ k, holds => fun reply hr => every_mapHalt permitted f (k reply) (holds reply hr)
+
 /-- A change of the stops commutes with sequencing. -/
 theorem Process.mapHalt_bind {S : Sig} {H H' A B : Type} (f : H → H')
     (p : Process S H A) (k : A → Process S H B) :

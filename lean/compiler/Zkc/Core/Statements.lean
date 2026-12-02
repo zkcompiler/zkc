@@ -3,7 +3,7 @@ module
 public import Zkc.Core.Functions
 public import Zkc.Core.Transform.Assured
 public import Zkc.Core.Admission.Programs
-public import Zkc.Core.Scheme.Deploy.Compile
+public import Zkc.Core.Scheme.Lines
 
 @[expose] public section
 
@@ -216,200 +216,55 @@ def schedulerRuns : Prop :=
       ∀ limit, record.length ≤ limit →
         ∀ r, (c.schedule p M hdr x (fun r => hideAll M r ins) source limit).2 r ≠ .limit)
 
-/-! ## Deployment -/
+/-! ## A scheme as its lines -/
 
-/-- Execution and state: deployment admits nothing again: a deployed scheme holds the
-program and the declaration that it was given, and its entry is the declaration's. -/
-def deployKeeps : Prop :=
-  ∀ (a : Admitted V) declaration (d : Deployed V), c.deploy a declaration = .ok d →
-    d.admitted = a ∧ d.declaration = declaration ∧ d.entry.key = declaration.entry
+/-- Execution and state: the resolution admits nothing again: the lines of a scheme hold the
+program and the declaration that were given, and their entry is the declaration's. -/
+def resolveKeeps : Prop :=
+  ∀ (a : Admitted V) declaration (L : Lines V), c.resolve a declaration = .ok (some L) →
+    L.admitted = a ∧ L.declaration = declaration ∧ L.entry.key = declaration.entry
 
-/-- A view: a deployed scheme that is not interactive has a prover and a verifier, which the
-shape says. -/
-def deployFindsRoles : Prop :=
-  ∀ (a : Admitted V) declaration (d : Deployed V), c.deploy a declaration = .ok d →
-    declaration.interactive = false → ∃ prover verifier, d.roles = some (prover, verifier)
-
-/-- A view: the prover's handlers take nothing from outside the run, and what they give is
-what the verifier's take. -/
-def deployMatches : Prop :=
-  ∀ (a : Admitted V) declaration (d : Deployed V), c.deploy a declaration = .ok d →
-    ∀ prover verifier, d.roles = some (prover, verifier) →
-      Stack.Takes (d.stack prover) = [] ∧ Stack.Gives (d.stack prover) = Stack.Takes (d.stack verifier)
-
-/-- Validity: a deployed role of an admitted program never stops `undefined`: its run, on
-valid inputs, valid values taken and every permitted reply. -/
+/-- Validity: a deployed role of an admitted program never stops `undefined`: the prover of a
+scheme under its lines on valid inputs, and its verifier on valid inputs and a proof of valid
+units, on every permitted reply, in either world. -/
 def deployedSafe : Prop :=
   ∀ named assoc (a : Admitted V), c.admit named assoc = .ok a →
-    ∀ declaration (d : Deployed V), c.deploy a declaration = .ok d →
-      ∀ (M : Model V) (r : Role) (ins : HList (RV M r) d.entry.ins)
-        (taken : HList M.Val (Stack.Takes (d.stack r))),
-        ins.All (RV.Valid M r) → taken.All M.Valid →
-        (d.run M r ins taken).StopsWhen (Permitted M) (· ≠ .undefined)
+    ∀ declaration (L : Lines V), c.resolve a declaration = .ok (some L) →
+      ∀ (M : Model V) (world : Challenge),
+        (∀ ins : HList (RV M L.prover) L.entry.ins, ins.All (RV.Valid M L.prover) →
+          (L.proves M world ins).StopsWhen (Permitted M) (· ≠ .undefined)) ∧
+        (∀ (ins : HList (RV M L.verifier) L.entry.ins) (proof : List (M.Val L.unitTy)),
+          ins.All (RV.Valid M L.verifier) → (∀ unit ∈ proof, M.Valid L.unitTy unit) →
+          (L.verifies M world ins proof).StopsWhen (Permitted M) (· ≠ .undefined))
 
-/-- Progress: the compiler's completeness for every non-interactive deployment whose suite and
-layout satisfy their semantic laws (`SuiteLawful`, `LayoutLawful`). If every run of the entry's
-protocol against a world that gives what its laws allow returns, then against every world that
-satisfies the private-coin laws and answers the protocol: the prover's run alone returns with what
-its handlers give; the verifier's run alone on that returns; and some run of the protocol returns
-with both roles' results their parts of its results, against a world that gives what the laws
-allow and agrees with the given world at every occurrence that is not a coin some role hears. -/
-def complete : Prop :=
-  ∀ named assoc (a : Admitted V), c.admit named assoc = .ok a →
-    ∀ declaration (d : Deployed V), c.deploy a declaration = .ok d →
-      declaration.interactive = false →
-      ∀ (prover verifier : Role), d.roles = some (prover, verifier) →
-      ∀ (first : Stack.Takes (d.stack prover) = [])
-        (matched : Stack.Gives (d.stack prover) = Stack.Takes (d.stack verifier))
-        (M : Model V) (ins : HList (LVal M) d.entry.ins),
-        ins.All (fun a v => M.Valid a.ty v) →
-        d.SuiteLawful M →
-        d.LayoutLawful M →
-        (∀ source, Lawful M source (protocolMeaning M d.admitted.program d.callee [] ins) → ∀ e,
-          GExec M source (protocolMeaning M d.admitted.program d.callee [] ins) e →
-          ∃ out, e = .returned out) →
-        ∀ source, LawfulPrivate M source (protocolMeaning M d.admitted.program d.callee [] ins) →
-          Fed M source (protocolMeaning M d.admitted.program d.callee [] ins) →
-          ∃ outP gives recordP outV givesV recordV,
-            Alone M source prover
-              (d.run M prover (hideAll M prover ins)
-                (cast (congrArg (HList M.Val) first.symm) .nil))
-              recordP (.returned (outP, gives)) ∧
-            Alone M source verifier
-              (d.run M verifier (hideAll M verifier ins)
-                (cast (congrArg (HList M.Val) matched) gives))
-              recordV (.returned (outV, givesV)) ∧
-            ∃ source' out,
-              Lawful M source' (protocolMeaning M d.admitted.program d.callee [] ins) ∧
-              (∀ at_ τ, at_.site ∉ d.entry.shape.heardCoins → source' at_ τ = source at_ τ) ∧
-              GExec M source' (protocolMeaning M d.admitted.program d.callee [] ins)
-                (.returned out) ∧
-              outP = hideAll M prover out.1 ∧ outV = hideAll M verifier out.1
-
-/-- Progress: completeness on the streaming fragment of non-interactive deployments (without
-retry, derived prover samples, or omitted-message recovery). This is the currently proved subset
-of `Statements.complete`. -/
-def completeStreaming : Prop :=
-  ∀ named assoc (a : Admitted V), c.admit named assoc = .ok a →
-    ∀ declaration (d : Deployed V), c.deploy a declaration = .ok d →
-      declaration.interactive = false →
-      declaration.retry = none →
-      declaration.samples = none →
-      (∀ l, declaration.layout = some l → l.recover = []) →
-      ∀ (prover verifier : Role), d.roles = some (prover, verifier) →
-      ∀ (first : Stack.Takes (d.stack prover) = [])
-        (matched : Stack.Gives (d.stack prover) = Stack.Takes (d.stack verifier))
-        (M : Model V) (ins : HList (LVal M) d.entry.ins),
-        ins.All (fun a v => M.Valid a.ty v) →
-        d.SuiteLawful M →
-        d.LayoutLawful M →
-        (∀ source, Lawful M source (protocolMeaning M d.admitted.program d.callee [] ins) → ∀ e,
-          GExec M source (protocolMeaning M d.admitted.program d.callee [] ins) e →
-          ∃ out, e = .returned out) →
-        ∀ source, LawfulPrivate M source (protocolMeaning M d.admitted.program d.callee [] ins) →
-          Fed M source (protocolMeaning M d.admitted.program d.callee [] ins) →
-          ∃ outP gives recordP outV givesV recordV,
-            Alone M source prover
-              (d.run M prover (hideAll M prover ins)
-                (cast (congrArg (HList M.Val) first.symm) .nil))
-              recordP (.returned (outP, gives)) ∧
-            Alone M source verifier
-              (d.run M verifier (hideAll M verifier ins)
-                (cast (congrArg (HList M.Val) matched) gives))
-              recordV (.returned (outV, givesV)) ∧
-            ∃ source' out,
-              Lawful M source' (protocolMeaning M d.admitted.program d.callee [] ins) ∧
-              (∀ at_ τ, at_.site ∉ d.entry.shape.heardCoins → source' at_ τ = source at_ τ) ∧
-              GExec M source' (protocolMeaning M d.admitted.program d.callee [] ins)
-                (.returned out) ∧
-              outP = hideAll M prover out.1 ∧ outV = hideAll M verifier out.1
-
-/-- Execution and state: ideal random-oracle verifier linkage on non-carry streaming ideal
-deployments without retry. Starting from the canonical initial ideal transcript path `st0`
-(pinned to the resolved session bytes and every statement input in signature order), answering
-`serviceKey` requests with any partial random oracle `ro` that answers the protocol's verifier
-draws makes the deployed ideal verifier return `outV` on a valid proof if and only if the bare
-verifier role program `roleMeaning` satisfies `BareIdealReturn` from `(st0, proof, 0)`. -/
-def idealLink (enc : VocabEncoder V) : Prop :=
-  ∀ (M : Model V) (serviceKey : Key) (a : Admitted V) (declaration : Declaration)
-    (suite : ModuleRef) (sessionTag : Option (List Nat)) (layout : Layout) (dIdeal : Deployed V),
-    deployIdeal enc serviceKey a declaration = .ok dIdeal →
-    declaration.construction = .derived suite sessionTag →
-    declaration.layout = some layout →
-    declaration.retry = none →
-    layout.carry = [] →
-    layout.recover = [] →
-    ∀ (prover verifier : Role), dIdeal.roles = some (prover, verifier) →
-    ∀ (ins : HList (RV M verifier) dIdeal.entry.ins), ins.All (RV.Valid M verifier) →
-      ∃ (suiteUnitTy unitTy : V.Ty)
-        (hSuiteFree : Ty.isLinear V suiteUnitTy = false)
-        (sessBytes : List Nat) (hSess : ∀ b, b ∈ sessBytes → b < 256)
-        (st0 : M.Val (LayerBuild.idealPathTy suiteUnitTy))
-        (hTakes : Stack.Takes (dIdeal.stack verifier) = [.seq unitTy none]),
-        findSuiteUnit a suite = some ⟨suiteUnitTy, ⟨hSuiteFree⟩⟩ ∧
-        resolveSessionBytes enc a declaration sessionTag = .ok ⟨sessBytes, hSess⟩ ∧
-        idealInitialPath M a suite suiteUnitTy prover verifier sessBytes ins = some st0 ∧
-        ∀ (proof : List (M.Val unitTy)), M.Valid (.seq unitTy none) proof →
-          ∀ (source : Source M) (ro : LayerBuild.IdealRO M suiteUnitTy),
-            ro.AnswersDraws M prover verifier (dIdeal.entry.shape.events [] id) →
-            ∀ (outV : HList (RV M verifier) dIdeal.entry.outs),
-              (∃ record givesV,
-                Alone M source verifier
-                  (Process.answerService serviceKey (LayerBuild.IdealRO.asOracle M ro)
-                    (dIdeal.run M verifier ins
-                      (cast (congrArg (HList M.Val) hTakes.symm) (.cons proof .nil))))
-                  record (.returned (outV, givesV))) ↔
-              BareIdealReturn M a suite layout serviceKey prover verifier
-                (dIdeal.entry.shape.eventsWithAbsorb prover verifier [] id false)
-                source ro
-                (roleMeaning M dIdeal.admitted.program dIdeal.callee verifier [] ins)
-                st0 proof 0 outV
-
-/-- Coverage: under a non-interactive deployment's stack, every online role asks the world only
-its own private coins, service requests, and local attempt marks. -/
-def deployCoverage : Prop :=
-  ∀ named assoc (a : Admitted V), c.admit named assoc = .ok a →
-    ∀ declaration (d : Deployed V), c.deploy a declaration = .ok d →
-      declaration.interactive = false → d.Covered
-
-/-- Execution and state: the retry of a deployed scheme has a scope: the attempt that it
-retries is an attempt of the entry's shape, and every guard with `abort` is inside an
-attempt. -/
-def deployScoped : Prop :=
-  ∀ (a : Admitted V) declaration (d : Deployed V), c.deploy a declaration = .ok d → d.Scoped
-
-/-- Execution and state: what the clauses of a deployed scheme do keeps the occurrences of the
-entry's events: an event that a clause makes, other than performing again the event that it
-answers, has a key that is no key of the entry's events. -/
-def deployFresh : Prop :=
-  ∀ (a : Admitted V) declaration (d : Deployed V), c.deploy a declaration = .ok d → d.Fresh
-
-/-- A view: the identity of a deployed scheme reads its declaration and the erased
-definitions that its entry and its declaration reach, and nothing else: not the association,
-not the annotation, not another definition. -/
+/-- A view: the identity of a scheme reads its declaration and the erased definitions that its
+entry and its declaration reach, and nothing else: not the association, not the annotation,
+not another definition. -/
 def identityReads : Prop :=
-  ∀ d d' : Deployed V, d.declaration = d'.declaration →
-    (erase d.admitted.program).definitions.filter (fun definition => decide (definition.key ∈ d.closure)) =
-      (erase d'.admitted.program).definitions.filter
-        (fun definition => decide (definition.key ∈ d'.closure)) →
-    c.identity d = c.identity d'
+  ∀ (a a' : Admitted V) (declaration : Declaration),
+    (erase a.program).definitions.filter (fun definition => decide (definition.key ∈
+        (declaration.entry :: declaration.definitions).flatMap a.program.defs.closureOf)) =
+      (erase a'.program).definitions.filter (fun definition => decide (definition.key ∈
+        (declaration.entry :: declaration.definitions).flatMap a'.program.defs.closureOf)) →
+    c.identity a declaration = c.identity a' declaration
 
 /-! ## Runs of the executor -/
 
-/-- Execution and progress: the executor's run is a run of the role alone: where it reports
-a return, a stop or a
-blocked role with a record, the role's run ends so with that record; where it reports the
-limit, its record is a legal prefix of the role's run alone; it never reports a defect of its
-own; and every run of the role alone is reported for some limit. -/
+/-- Execution and progress: the executor's run of a role's process is a run of the role
+alone: where it reports a return, a stop or a blocked role with a record, the role's run ends
+so with that record; where it reports the limit, its record is a legal prefix of the role's
+run alone; it never reports a defect of its own; and every run of the role alone is reported
+for some limit. A deployed role of a scheme (`Lines.proves`, `Lines.verifies`) is such a
+process. -/
 def executorRuns : Prop :=
-  ∀ (d : Deployed V) (M : Model V) (r : Role) (ins : HList (RV M r) d.entry.ins)
-    (taken : HList M.Val (Stack.Takes (d.stack r))) (source : Source M),
-    (∀ limit, match c.execute d M r ins taken source limit with
-      | (.ended ending, record) => Alone M source r (d.run M r ins taken) record ending
-      | (.limit, record) => AlonePrefix M source r (d.run M r ins taken) record
+  ∀ (M : Model V) (r : Role) (A G : Type) (p : Process (RSig M) Stop (A × G))
+    (source : Source M),
+    (∀ limit, match c.run M r p source limit with
+      | (.ended ending, record) => Alone M source r p record ending
+      | (.limit, record) => AlonePrefix M source r p record
       | (.failed _, _) => False) ∧
-    (∀ record ending, Alone M source r (d.run M r ins taken) record ending →
-      ∃ limit, c.execute d M r ins taken source limit = (.ended ending, record))
+    (∀ record ending, Alone M source r p record ending →
+      ∃ limit, c.run M r p source limit = (.ended ending, record))
 
 /-! ## Formats -/
 

@@ -2,7 +2,7 @@ module
 
 public import ZkcFormal.Application
 public import ZkcFormal.Written.LawSamplers
-public import Zkc.Core.World.Stack
+public import Zkc.Core.Meaning.Events
 public import ZkcFormal.ChargedJudgment
 public import ZkcFormal.ChargedProbability
 

@@ -1,20 +1,19 @@
 module
 
-public import Zkc.Core.Statements
+public import Zkc.Core.Run.Run
+public import Zkc.Core.World.Network
 
 @[expose] public section
 
 /-!
-The total, fuel-bounded Lean reference executor for deployed roles and two-party interactive
-protocols.
+The reference executor of a role's process, and the scheduler of two roles.
 
-This module provides:
-1. `runProcess`: total fuel-bounded execution of any `Process (RSig M) Stop (A × G)` against a
-   `Source M`, with exact soundness (`runProcess_sound`) and completeness (`runProcess_complete`)
-   relative to `Alone` and `AlonePrefix`.
-2. `execute`: an `Executor V` for `Deployed V` proving `Statements.executorRuns` in full.
-3. `runInteractive`: a deterministic fuel-bounded scheduler for executing two projected online
-   roles against a shared `Pending` network and `Source`.
+1. `runProcess`: the run of a process of a role against a source, to a limit of steps, with
+   its soundness and completeness against the runs of a role alone (`runProcess_sound`,
+   `runProcess_complete`). A deployed role of a scheme (`Lines.proves`, `Lines.verifies`) is
+   such a process, so this is what runs a scheme.
+2. `runInteractive`: a deterministic scheduler of two projected roles over a network and a
+   source, to a limit of steps. An interactive scheme is run so.
 -/
 
 namespace Zkc.Core
@@ -168,26 +167,6 @@ theorem runProcess_complete {source : Source M} {r : Role} {A G : Type}
       exact ⟨n + 1, by simp only [runProcess, hn]⟩
 
 end
-
-/-! ## Core `Executor` for `Deployed` -/
-
-/-- The reference executor for a `Deployed` scheme: runs `d.run` via `runProcess`. -/
-def execute {V : Vocabulary} : Executor V :=
-  fun d M r ins taken source limit =>
-    runProcess M source r (d.run M r ins taken) limit
-
-/-- `execute` satisfies `Statements.executorRuns` in full. -/
-theorem execute_runs {V : Vocabulary} (c : Functions V) (h : c.execute = execute) :
-    Statements.executorRuns c := by
-  intro d M r ins taken source
-  rw [h]
-  unfold execute
-  refine ⟨fun limit => ?_, fun _ _ halone => runProcess_complete M halone⟩
-  have hs := runProcess_sound M source r limit (d.run M r ins taken)
-  cases hres : runProcess M source r (d.run M r ins taken) limit with
-  | mk out rec =>
-      rw [hres] at hs
-      cases out <;> exact hs
 
 /-! ## Fuel-bounded two-role interactive scheduler -/
 
