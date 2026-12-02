@@ -45,8 +45,8 @@ def runChecks (m : CheckM Unit) : Nat × Array String :=
 
 /-! ## Execution-only suites and protocols -/
 
-/-- Minimal suite containing only `SuiteSlot.encode` (no `start`, `absorb`, or `derive`):
-demonstrates that `deployIdeal` has zero dependence on concrete hash/sponge functions. -/
+/-- A suite with only the encoders (`SuiteSlot.encode`; no `start`, `absorb` or `derive`): a
+derived scheme over it has no lines. -/
 def toyIdealOnlySuite : ModuleRef where
   members := [
     (SuiteSlot.encode, ⟨102⟩),

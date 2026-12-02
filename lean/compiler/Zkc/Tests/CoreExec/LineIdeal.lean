@@ -141,7 +141,6 @@ def runLineIdealSuite (env : SuiteEnv) : Nat × Array String := runChecks do
       (linedProve deployModel 512 schnorrInputs (fixedNonceSource 5) L 7 13,
         linedProve deployModel 512 schnorrInputs (fixedNonceSource 5) L 7 13
           (.asked idealServiceKey))) == some (some [9, 9], some [9, 9]) &&
-    (env.linesOf schnorrIdealOnlyDecl).isNone &&
-    (deployIdeal deployEncoder idealServiceKey env.admittedSuite schnorrIdealOnlyDecl).toOption.isSome
+    (env.linesOf schnorrIdealOnlyDecl).isNone
 
 end Zkc.Core.Tests.CoreExec

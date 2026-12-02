@@ -86,38 +86,25 @@ def runLineShapesSuite (env : SuiteEnv) : Nat × Array String := runChecks do
   | .error _ =>
       expect "admit_shapesProgram" false "shapesProgram failed to admit"
   | .ok admittedShapes =>
-      match deploy deployEncoder admittedShapes twoStatementDecl with
-      | .error _ =>
-          expect "deploy_twoStatementDecl" false "twoStatementDecl failed to deploy"
-      | .ok twoStatementDeployed =>
-          expect "lines_two_statement_inputs" <|
-            rowHolds deployModel 512 (twoStatementInputs 2) deployEncoder admittedShapes
-              twoStatementDecl twoStatementDeployed (fixedNonceSource 5) (fixedNonceSource 0)
-              7 13 &&
-            ((Declaration.resolve deployEncoder admittedShapes twoStatementDecl).toOption.join.map fun L =>
-              (linedProve deployModel 512 (twoStatementInputs 2) (fixedNonceSource 5) L 7 13,
-                linedProve deployModel 512 (twoStatementInputs 5) (fixedNonceSource 5) L 7 13)) ==
-              some (some [9, 4], some [9, 9])
+      expect "lines_two_statement_inputs" <|
+        rowHolds deployModel 512 (twoStatementInputs 2) deployEncoder admittedShapes
+          twoStatementDecl (fixedNonceSource 5) (fixedNonceSource 0) 7 13 &&
+        ((Declaration.resolve deployEncoder admittedShapes twoStatementDecl).toOption.join.map fun L =>
+          (linedProve deployModel 512 (twoStatementInputs 2) (fixedNonceSource 5) L 7 13,
+            linedProve deployModel 512 (twoStatementInputs 5) (fixedNonceSource 5) L 7 13)) ==
+          some (some [9, 4], some [9, 9])
 
-      match deploy deployEncoder admittedShapes openingDecl with
-      | .error _ =>
-          expect "deploy_openingDecl" false "openingDecl failed to deploy"
-      | .ok openingDeployed =>
-          expect "lines_opening" <|
-            rowHolds deployModel 512 schnorrInputs deployEncoder admittedShapes openingDecl
-              openingDeployed (fixedNonceSource 5) (fixedNonceSource 0) 7 13 &&
-            rowHolds deployModel 512 schnorrInputs deployEncoder admittedShapes openingDecl
-              openingDeployed (fixedNonceSource 5) (fixedNonceSource 0) 2 4 &&
-            (Declaration.resolve deployEncoder admittedShapes openingDecl).toOption.join.map (fun L =>
-              linedProve deployModel 512 schnorrInputs (fixedNonceSource 5) L 7 13) ==
-              some (some [9, 5])
+      expect "lines_opening" <|
+        rowHolds deployModel 512 schnorrInputs deployEncoder admittedShapes openingDecl
+          (fixedNonceSource 5) (fixedNonceSource 0) 7 13 &&
+        rowHolds deployModel 512 schnorrInputs deployEncoder admittedShapes openingDecl
+          (fixedNonceSource 5) (fixedNonceSource 0) 2 4 &&
+        (Declaration.resolve deployEncoder admittedShapes openingDecl).toOption.join.map (fun L =>
+          linedProve deployModel 512 schnorrInputs (fixedNonceSource 5) L 7 13) ==
+          some (some [9, 5])
 
-  match deploy deployEncoder env.admittedSuite pointOnlyDecl with
-  | .error _ =>
-      expect "deploy_pointOnlyDecl" false "pointOnlyDecl failed to deploy"
-  | .ok pointOnlyDeployed =>
-      expect "lines_absorb_only_before_a_coin" <|
-        toyRow env.admittedSuite pointOnlyDecl pointOnlyDeployed
+  expect "lines_absorb_only_before_a_coin" <|
+    toyRow env.admittedSuite pointOnlyDecl
 
   expect "lines_retry_bound" <|
     (env.linesOf retryOnceDecl).bind (fun L =>
@@ -129,28 +116,18 @@ def runLineShapesSuite (env : SuiteEnv) : Nat × Array String := runChecks do
           | .ended (.stopped why) => some why
           | _ => none)) ==
       some ([(none, ⟨[.attempt ⟨409⟩ 0], ⟨410⟩⟩)],
-        some (.declared .exhausted ⟨[], ⟨409⟩⟩)) &&
-    ((deploy deployEncoder env.admittedSuite retryOnceDecl).toOption.map fun d =>
-      layeredProve deployModel 512 schnorrInputs (fixedNonceSource 5) d 7 13) == some none
+        some (.declared .exhausted ⟨[], ⟨409⟩⟩))
 
-  match deploy twoLawEncoder env.admittedTwoLaw twoLawExchangedDecl with
-  | .error _ =>
-      expect "deploy_twoLawExchangedDecl" false "twoLawExchangedDecl failed to deploy"
-  | .ok twoLawExchangedDeployed =>
-      expect "lines_two_laws_exchanged" <|
-        rowHolds twoLawModel 128 twoLawInputs twoLawEncoder env.admittedTwoLaw twoLawExchangedDecl
-          twoLawExchangedDeployed (fun _ _ => none) (fun _ _ => none) 4 4 &&
-        [twoLawDecl, twoLawSwappedDecl, twoLawExchangedDecl].map (fun declaration =>
-          (Declaration.resolve twoLawEncoder env.admittedTwoLaw declaration).toOption.join.bind fun L =>
-            linedProve twoLawModel 128 twoLawInputs (fun _ _ => none) L 4 4) ==
-          [some [4, 10], some [4, 6], some [4, 0]]
+  expect "lines_two_laws_exchanged" <|
+    rowHolds twoLawModel 128 twoLawInputs twoLawEncoder env.admittedTwoLaw twoLawExchangedDecl
+      (fun _ _ => none) (fun _ _ => none) 4 4 &&
+    [twoLawDecl, twoLawSwappedDecl, twoLawExchangedDecl].map (fun declaration =>
+      (Declaration.resolve twoLawEncoder env.admittedTwoLaw declaration).toOption.join.bind fun L =>
+        linedProve twoLawModel 128 twoLawInputs (fun _ _ => none) L 4 4) ==
+      [some [4, 10], some [4, 6], some [4, 0]]
 
-  match deploy deployEncoder env.admittedSuite schnorrCompactSamplesDecl with
-  | .error _ =>
-      expect "deploy_schnorrCompactSamplesDecl" false "schnorrCompactSamplesDecl failed to deploy"
-  | .ok schnorrCompactSamplesDeployed =>
-      expect "lines_sampled_recovering" <|
-        sampledRow env schnorrCompactSamplesDecl schnorrCompactSamplesDeployed 7 13 [3, 10] [3, 10]
+  expect "lines_sampled_recovering" <|
+    sampledRow env schnorrCompactSamplesDecl 7 13 [3, 10]
 
   expect "place_frames_in_order" <|
     encodePlace ⟨[.application ⟨740⟩, .iteration ⟨809⟩ 1], ⟨710⟩⟩ ==
