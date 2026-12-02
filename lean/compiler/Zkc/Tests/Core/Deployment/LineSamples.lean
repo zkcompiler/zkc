@@ -1,4 +1,4 @@
-import Zkc.Tests.Core.Deployment.Lines
+import Zkc.Tests.Core.Deployment.LineHelpers
 
 /-!
 The samples of a scheme that derives them, under its lines and under the deployment's layers.
@@ -18,34 +18,72 @@ namespace Zkc.Core.Tests.Deployment
 
 open Zkc.Core
 
-/-- **One row where the samples are derived**, in a world that gives no coin: the prover under
-its lines gives `mine` and the deployed prover `theirs`; each of the two verifiers accepts
-both; and both refuse every one of the eight changes of each (`changedProofs`). -/
-def sampledRow (declaration : Declaration) (d : Deployed deployVocab) (witness statement : Nat)
-    (mine theirs : List Nat) : Bool :=
-  match linesOf declaration with
-  | some L =>
-      linedProve deployModel 512 schnorrInputs noCoins L witness statement == some mine &&
-      layeredProve deployModel 512 schnorrInputs noCoins d witness statement == some theirs &&
-      [mine, theirs].all fun proof =>
-        linedVerify deployModel 512 schnorrInputs noCoins L statement proof &&
-        layeredVerify deployModel 512 schnorrInputs noCoins d statement proof &&
-        (changedProofs statement proof).all fun c =>
-          !linedVerify deployModel 512 schnorrInputs noCoins L c.1 c.2 &&
-          !layeredVerify deployModel 512 schnorrInputs noCoins d c.1 c.2
-  | none => false
+/-- Plain Schnorr with derived samples, at witness `7` and statement `13`. The two provers give
+distinct proofs because the line hashes the coin's place whereas the layers hash its site. -/
+theorem lines_sampled_schnorr_proves :
+    sampledRowProves schnorrSamplesDecl schnorrSamplesDeployed 7 13 [8, 10] [4, 5] = true := by
+  decide +kernel
 
-/-- The five fixtures that derive their samples, at the witness `7` and its statement `13`.
-The two provers give two proofs in every row: the bytes that the line gives are never those
-that the layers give. -/
-theorem lines_sampled :
-    sampledRow schnorrSamplesDecl schnorrSamplesDeployed 7 13 [8, 10] [4, 5] = true ∧
-    sampledRow schnorrSamplesAppDecl schnorrSamplesAppDeployed 7 13 [18, 2] [2, 1] = true ∧
-    sampledRow doubleApplySamplesDecl doubleApplySamplesDeployed 7 13 [3, 0, 4, 7]
-      [16, 5, 9, 9] = true ∧
-    sampledRow loopSchnorrSamplesDecl loopSchnorrSamplesDeployed 7 13 [6, 8, 12, 5]
-      [2, 1, 4, 6] = true ∧
-    sampledRow retrySchnorrDecl retrySchnorrDeployed 7 13 [9, 3] [3, 4] = true := by
+theorem lines_sampled_schnorr_verifies_lined :
+    sampledRowVerifies schnorrSamplesDecl schnorrSamplesDeployed 13 [8, 10] = true := by
+  decide +kernel
+
+theorem lines_sampled_schnorr_verifies_layered :
+    sampledRowVerifies schnorrSamplesDecl schnorrSamplesDeployed 13 [4, 5] = true := by
+  decide +kernel
+
+/-- Schnorr with derived samples and application context bytes. -/
+theorem lines_sampled_schnorr_app_proves :
+    sampledRowProves schnorrSamplesAppDecl schnorrSamplesAppDeployed 7 13 [18, 2] [2, 1] = true := by
+  decide +kernel
+
+theorem lines_sampled_schnorr_app_verifies_lined :
+    sampledRowVerifies schnorrSamplesAppDecl schnorrSamplesAppDeployed 13 [18, 2] = true := by
+  decide +kernel
+
+theorem lines_sampled_schnorr_app_verifies_layered :
+    sampledRowVerifies schnorrSamplesAppDecl schnorrSamplesAppDeployed 13 [2, 1] = true := by
+  decide +kernel
+
+/-- Double subprotocol application with derived samples. -/
+theorem lines_sampled_doubleApply_proves :
+    sampledRowProves doubleApplySamplesDecl doubleApplySamplesDeployed 7 13 [3, 0, 4, 7]
+      [16, 5, 9, 9] = true := by
+  decide +kernel
+
+theorem lines_sampled_doubleApply_verifies_lined :
+    sampledRowVerifies doubleApplySamplesDecl doubleApplySamplesDeployed 13 [3, 0, 4, 7] = true := by
+  decide +kernel
+
+theorem lines_sampled_doubleApply_verifies_layered :
+    sampledRowVerifies doubleApplySamplesDecl doubleApplySamplesDeployed 13 [16, 5, 9, 9] = true := by
+  decide +kernel
+
+/-- Looped Schnorr with derived samples. -/
+theorem lines_sampled_loopSchnorr_proves :
+    sampledRowProves loopSchnorrSamplesDecl loopSchnorrSamplesDeployed 7 13 [6, 8, 12, 5]
+      [2, 1, 4, 6] = true := by
+  decide +kernel
+
+theorem lines_sampled_loopSchnorr_verifies_lined :
+    sampledRowVerifies loopSchnorrSamplesDecl loopSchnorrSamplesDeployed 13 [6, 8, 12, 5] = true := by
+  decide +kernel
+
+theorem lines_sampled_loopSchnorr_verifies_layered :
+    sampledRowVerifies loopSchnorrSamplesDecl loopSchnorrSamplesDeployed 13 [2, 1, 4, 6] = true := by
+  decide +kernel
+
+/-- Retried Schnorr with derived samples. -/
+theorem lines_sampled_retrySchnorr_proves :
+    sampledRowProves retrySchnorrDecl retrySchnorrDeployed 7 13 [9, 3] [3, 4] = true := by
+  decide +kernel
+
+theorem lines_sampled_retrySchnorr_verifies_lined :
+    sampledRowVerifies retrySchnorrDecl retrySchnorrDeployed 13 [9, 3] = true := by
+  decide +kernel
+
+theorem lines_sampled_retrySchnorr_verifies_layered :
+    sampledRowVerifies retrySchnorrDecl retrySchnorrDeployed 13 [3, 4] = true := by
   decide +kernel
 
 /-- The row is a comparison that can fail: the lines of one declaration against the deployment
@@ -79,7 +117,7 @@ def recordingSampler (sample : Samples deployModel) :
 /-- The occurrences at which the sample of a scheme is asked along the prover's run in a world
 that gives no coin, with the proof: the scheme's own sample under the recording sampler, around
 the prover under its lines and its retry (`Lines.provesUnder` on the scheme's own lines). -/
-def sampledAt (declaration : Declaration) (witness statement : Nat) :
+noncomputable def sampledAt (declaration : Declaration) (witness statement : Nat) :
     Option (List Occurrence × Option (List Nat)) :=
   (linesOf declaration).bind fun L =>
     match L.derived, schnorrInputs L.entry.ins witness statement with

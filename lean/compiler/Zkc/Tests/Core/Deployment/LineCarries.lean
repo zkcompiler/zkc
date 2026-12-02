@@ -1,4 +1,4 @@
-import Zkc.Tests.Core.Deployment.LineIdeal
+import Zkc.Tests.Core.Deployment.LineHelpers
 import Zkc.Tests.Core.Deployment.FunctionTerms
 import Zkc.Core.Scheme.LinesCarry
 import Zkc.Kernel.Normal
@@ -37,10 +37,6 @@ namespace Zkc.Core.Tests.Deployment
 open Zkc.Core LayerBuild
 
 set_option maxRecDepth 16000
-
-/- The fixtures' program is a value that the kernel computes; the elaborator is not to unfold
-it while it matches types. -/
-attribute [local irreducible] admittedSuite
 
 /-- Two members of a list of headers with distinct keys, of headers with one key, are one. -/
 theorem member_of_key {fns : List (FnHeader deployVocab)} (distinct : (fns.map (·.key)).Nodup)

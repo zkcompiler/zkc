@@ -1,4 +1,4 @@
-import Zkc.Tests.Core.Deployment.LineResolution
+import Zkc.Tests.Core.Deployment.Fixtures
 
 /-!
 Who acts in a protocol: three rules of a typed protocol, each with a protocol that differs from

@@ -101,15 +101,45 @@ def rowHolds (enc : VocabEncoder V) (a : Admitted V) (declaration : Declaration)
       match linedProve M limit inputs proving L witness statement,
           layeredProve M limit inputs proving d witness statement with
       | some mine, some theirs =>
-          let changed := changedProofs statement mine
+          let verdicts := (changedProofs statement mine).map fun c =>
+            (linedVerify M limit inputs checking L c.1 c.2,
+              layeredVerify M limit inputs checking d c.1 c.2)
           decide (mine = theirs) &&
           linedVerify M limit inputs checking L statement mine &&
           layeredVerify M limit inputs checking d statement mine &&
-          changed.all (fun c =>
-            linedVerify M limit inputs checking L c.1 c.2 ==
-              layeredVerify M limit inputs checking d c.1 c.2) &&
-          decide (5 ≤ changed.countP fun c => !linedVerify M limit inputs checking L c.1 c.2)
+          verdicts.all (fun v => v.1 == v.2) &&
+          decide (5 ≤ verdicts.countP fun v => !v.1)
       | _, _ => false
+  | _ => false
+
+/-- Check that the prover under its lines gives `expectedProof` and its verifier accepts it. -/
+def rowProvesLined (enc : VocabEncoder V) (a : Admitted V) (declaration : Declaration)
+    (proving checking : Source M) (witness statement : Nat)
+    (expectedProof : List Nat) : Bool :=
+  match Declaration.resolve enc a declaration with
+  | .ok (some L) =>
+      linedProve M limit inputs proving L witness statement == some expectedProof &&
+      linedVerify M limit inputs checking L statement expectedProof
+  | _ => false
+
+/-- Check that the deployed prover gives `expectedProof` and the deployed verifier accepts it. -/
+def rowProvesLayered (d : Deployed V) (proving checking : Source M) (witness statement : Nat)
+    (expectedProof : List Nat) : Bool :=
+  layeredProve M limit inputs proving d witness statement == some expectedProof &&
+  layeredVerify M limit inputs checking d statement expectedProof
+
+/-- Check a slice of `changedProofs statement proof`: both verifiers refuse every entry in the
+slice. -/
+def rowChangedAllRefused (enc : VocabEncoder V) (a : Admitted V) (declaration : Declaration)
+    (d : Deployed V) (checking : Source M) (statement : Nat) (proof : List Nat)
+    (start count : Nat) : Bool :=
+  match Declaration.resolve enc a declaration with
+  | .ok (some L) =>
+      let slice := ((changedProofs statement proof).drop start).take count
+      slice.length == count &&
+      slice.all fun c =>
+        !linedVerify M limit inputs checking L c.1 c.2 &&
+        !layeredVerify M limit inputs checking d c.1 c.2
   | _ => false
 
 end
@@ -128,9 +158,84 @@ abbrev toyRow (a : Admitted deployVocab) (declaration : Declaration) (d : Deploy
 /-- A world that gives no coin. -/
 def noCoins : Source deployModel := fun _ _ => none
 
+/-- The inputs of the second vocabulary's protocol. -/
+def twoLawInputs (ins : List (LTy twoLawVocab)) (witness statement : Nat) :
+    Option (HList (LVal twoLawModel) ins) :=
+  match ins with
+  | [⟨.fin 11, [0]⟩, ⟨.fin 11, [0, 1]⟩] =>
+      some (.cons (witness : Nat) (.cons (statement : Nat) .nil))
+  | _ => none
+
+/-- A world that answers a coin or a request of the scalar type by a function of its
+occurrence. -/
+def worldAt (answer : Occurrence → Nat) : Source deployModel := fun at_ τ =>
+  match τ with
+  | .nominal .scalar => some ((answer at_ % 11 : Nat))
+  | _ => none
+
+/-- The world of the Schnorr fixtures in which the service answers `c` at the verifier's coin
+(the key `13`) and the prover's nonce is `5`. -/
+def challenged (c : Nat) : Source deployModel :=
+  worldAt fun at_ => if at_.key = ⟨13⟩ then c else 5
+
+/-- What a role in the asking world asked of the world along a run: for each coin or request
+that it owned or heard, the service where it is a request, and its occurrence. -/
+def askedOfWorld (record : List (Happened deployModel)) : List (Option Key × Occurrence) :=
+  record.filterMap fun
+    | .owned _ (.request service) at_ _ _ => some (some service, at_)
+    | .owned _ (.coin _) at_ _ _ => some (none, at_)
+    | .heard _ (.request service) _ at_ _ _ => some (some service, at_)
+    | .heard _ (.coin _) _ at_ _ _ => some (none, at_)
+    | _ => none
+
+noncomputable section
+
 /-- The lines of a declaration over the fixtures' program, where it has lines. -/
 def linesOf (declaration : Declaration) : Option (Lines deployVocab) :=
   (Declaration.resolve deployEncoder admittedSuite declaration).toOption.join
+
+/-- The lines of the Schnorr scheme. -/
+@[irreducible] def schnorrLines : Lines deployVocab := (linesOf schnorrDecl).get (by decide +kernel)
+
+/-- Check that the two provers under derived samples give `mine` and `theirs` in a world with no
+coins. -/
+def sampledRowProves (declaration : Declaration) (d : Deployed deployVocab) (witness statement : Nat)
+    (mine theirs : List Nat) : Bool :=
+  match linesOf declaration with
+  | some L =>
+      linedProve deployModel 512 schnorrInputs noCoins L witness statement == some mine &&
+      layeredProve deployModel 512 schnorrInputs noCoins d witness statement == some theirs
+  | none => false
+
+/-- Check that both verifiers accept `proof` and refuse all eight `changedProofs` of it in a
+world with no coins. -/
+def sampledRowVerifies (declaration : Declaration) (d : Deployed deployVocab) (statement : Nat)
+    (proof : List Nat) : Bool :=
+  match linesOf declaration with
+  | some L =>
+      linedVerify deployModel 512 schnorrInputs noCoins L statement proof &&
+      layeredVerify deployModel 512 schnorrInputs noCoins d statement proof &&
+      (changedProofs statement proof).all fun c =>
+        !linedVerify deployModel 512 schnorrInputs noCoins L c.1 c.2 &&
+        !layeredVerify deployModel 512 schnorrInputs noCoins d c.1 c.2
+  | none => false
+
+/-- **One row where the samples are derived**, in a world that gives no coin: the prover under
+its lines gives `mine` and the deployed prover `theirs`; each of the two verifiers accepts
+both; and both refuse every one of the eight changes of each (`changedProofs`). -/
+def sampledRow (declaration : Declaration) (d : Deployed deployVocab) (witness statement : Nat)
+    (mine theirs : List Nat) : Bool :=
+  match linesOf declaration with
+  | some L =>
+      linedProve deployModel 512 schnorrInputs noCoins L witness statement == some mine &&
+      layeredProve deployModel 512 schnorrInputs noCoins d witness statement == some theirs &&
+      [mine, theirs].all fun proof =>
+        linedVerify deployModel 512 schnorrInputs noCoins L statement proof &&
+        layeredVerify deployModel 512 schnorrInputs noCoins d statement proof &&
+        (changedProofs statement proof).all fun c =>
+          !linedVerify deployModel 512 schnorrInputs noCoins L c.1 c.2 &&
+          !layeredVerify deployModel 512 schnorrInputs noCoins d c.1 c.2
+  | none => false
 
 /-- The Schnorr scheme with its challenge carried in the proof, read as it comes: the prover
 writes the coin that its transcript tells, and the verifier compares the one it reads with the
@@ -162,5 +267,7 @@ def retryCompactDecl : Declaration :=
 
 def retryCompactDeployed : Deployed deployVocab :=
   (deploy deployEncoder admittedSuite retryCompactDecl).toOption.get (by decide +kernel)
+
+end
 
 end Zkc.Core.Tests.Deployment

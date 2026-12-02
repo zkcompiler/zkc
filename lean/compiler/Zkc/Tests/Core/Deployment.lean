@@ -3,6 +3,7 @@ import Zkc.Tests.Core.Deployment.Behavior
 import Zkc.Tests.Core.Deployment.Refusals
 import Zkc.Tests.Core.Deployment.Witnesses
 import Zkc.Tests.Core.Deployment.LineHelpers
+import Zkc.Tests.Core.Deployment.LineGrind
 import Zkc.Tests.Core.Deployment.Lines
 import Zkc.Tests.Core.Deployment.LineSamples
 import Zkc.Tests.Core.Deployment.LineIdeal
@@ -28,8 +29,8 @@ Split across submodules under `Zkc/Tests/Core/Deployment/`:
   the world in which the coins are asked of a service; declarations that differ from
   the fixtures' in the one respect that a clause of the lines depends on.
 - `LineResolution`: what the resolution of a declaration refuses, and what its record holds.
-- `LineLists`: a list of lines that is not a scheme's own: a grind's nonce as a line with its
-  law, above the scheme's lines; a second teller; the keys.
+- `LineGrind`, `LineLists`: a list of lines that is not a scheme's own: a grind's nonce as a line
+  with its law (`LineGrind`), above the scheme's lines; a second teller; the keys.
 - `FunctionTerms`, `LineCarries`: the fixtures' layout meets the layout's law, by the members
   of its module as terms typed by hand, and a scheme's two transports carry wires with the
   values of its runs.

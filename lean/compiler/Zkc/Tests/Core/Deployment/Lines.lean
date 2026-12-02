@@ -10,12 +10,23 @@ namespace Zkc.Core.Tests.Deployment
 
 open Zkc.Core
 
-/-- The derived Schnorr scheme, its session tagged, with application bytes, and the two
-together: the transcript's start on each session. -/
-theorem lines_schnorr :
-    toyRow admittedSuite schnorrDecl schnorrDeployed = true ∧
-    toyRow admittedSuite schnorrTaggedDecl schnorrTaggedDeployed = true ∧
-    toyRow admittedSuite schnorrTaggedOtherAppDecl schnorrTaggedOtherAppDeployed = true ∧
+/-- The derived Schnorr scheme: the transcript's start on a plain session. -/
+theorem lines_schnorr_plain :
+    toyRow admittedSuite schnorrDecl schnorrDeployed = true := by
+  decide +kernel
+
+/-- The derived Schnorr scheme with a session tag. -/
+theorem lines_schnorr_tagged :
+    toyRow admittedSuite schnorrTaggedDecl schnorrTaggedDeployed = true := by
+  decide +kernel
+
+/-- The derived Schnorr scheme with a session tag and application bytes. -/
+theorem lines_schnorr_tagged_other_app :
+    toyRow admittedSuite schnorrTaggedOtherAppDecl schnorrTaggedOtherAppDeployed = true := by
+  decide +kernel
+
+/-- The derived Schnorr scheme with application context bytes. -/
+theorem lines_schnorr_app_ctx :
     toyRow admittedSuite schnorrAppCtxDecl schnorrAppCtxDeployed = true := by
   decide +kernel
 
@@ -26,23 +37,93 @@ theorem lines_row_fails :
     toyRow admittedSuite schnorrTaggedDecl schnorrDeployed = false := by
   decide +kernel
 
-/-- Several public coins; an application twice; a loop; a choice; a chain of applications eight
-deep. -/
-theorem lines_shapes :
-    toyRow admittedSuite multiDrawDecl multiDrawDeployed = true ∧
-    toyRow admittedSuite doubleApplyDecl doubleApplyDeployed = true ∧
-    toyRow admittedSuite loopSchnorrDecl loopSchnorrDeployed = true ∧
-    toyRow admittedSuite branchingStreamingDecl branchingStreamingDeployed = true ∧
-    toyRow admittedDag dagSchnorrDecl dagSchnorrDeployed = true := by
+/-- Several public coins in sequence. -/
+theorem lines_shapes_multiDraw :
+    toyRow admittedSuite multiDrawDecl multiDrawDeployed = true := by
+  decide +kernel
+
+/-- A subprotocol applied twice. -/
+theorem lines_shapes_doubleApply :
+    toyRow admittedSuite doubleApplyDecl doubleApplyDeployed = true := by
+  decide +kernel
+
+/-- A loop of rounds. -/
+theorem lines_shapes_loopSchnorr :
+    toyRow admittedSuite loopSchnorrDecl loopSchnorrDeployed = true := by
+  decide +kernel
+
+/-- A choice branch in streaming layout. -/
+theorem lines_shapes_branchingStreaming :
+    toyRow admittedSuite branchingStreamingDecl branchingStreamingDeployed = true := by
+  decide +kernel
+
+/-- A chain of applications eight deep (diamond DAG): the prover under its lines gives `[9, 2]`
+and its verifier accepts it. -/
+theorem lines_shapes_dagSchnorr_proves_lined :
+    rowProvesLined deployModel 512 schnorrInputs deployEncoder admittedDag dagSchnorrDecl
+      (fixedNonceSource 5) (fixedNonceSource 0) 7 13 [9, 2] = true := by
+  decide +kernel
+
+/-- Diamond DAG: the deployed prover gives `[9, 2]` and the deployed verifier accepts it. -/
+theorem lines_shapes_dagSchnorr_proves_layered :
+    rowProvesLayered deployModel 512 schnorrInputs dagSchnorrDeployed
+      (fixedNonceSource 5) (fixedNonceSource 0) 7 13 [9, 2] = true := by
+  decide +kernel
+
+/-- Diamond DAG changed-proof refusals (changes 0 through 7, one pair of verifiers each). -/
+theorem lines_shapes_dagSchnorr_changed_0 :
+    rowChangedAllRefused deployModel 512 schnorrInputs deployEncoder admittedDag dagSchnorrDecl
+      dagSchnorrDeployed (fixedNonceSource 0) 13 [9, 2] 0 1 = true := by
+  decide +kernel
+
+theorem lines_shapes_dagSchnorr_changed_1 :
+    rowChangedAllRefused deployModel 512 schnorrInputs deployEncoder admittedDag dagSchnorrDecl
+      dagSchnorrDeployed (fixedNonceSource 0) 13 [9, 2] 1 1 = true := by
+  decide +kernel
+
+theorem lines_shapes_dagSchnorr_changed_2 :
+    rowChangedAllRefused deployModel 512 schnorrInputs deployEncoder admittedDag dagSchnorrDecl
+      dagSchnorrDeployed (fixedNonceSource 0) 13 [9, 2] 2 1 = true := by
+  decide +kernel
+
+theorem lines_shapes_dagSchnorr_changed_3 :
+    rowChangedAllRefused deployModel 512 schnorrInputs deployEncoder admittedDag dagSchnorrDecl
+      dagSchnorrDeployed (fixedNonceSource 0) 13 [9, 2] 3 1 = true := by
+  decide +kernel
+
+theorem lines_shapes_dagSchnorr_changed_4 :
+    rowChangedAllRefused deployModel 512 schnorrInputs deployEncoder admittedDag dagSchnorrDecl
+      dagSchnorrDeployed (fixedNonceSource 0) 13 [9, 2] 4 1 = true := by
+  decide +kernel
+
+theorem lines_shapes_dagSchnorr_changed_5 :
+    rowChangedAllRefused deployModel 512 schnorrInputs deployEncoder admittedDag dagSchnorrDecl
+      dagSchnorrDeployed (fixedNonceSource 0) 13 [9, 2] 5 1 = true := by
+  decide +kernel
+
+theorem lines_shapes_dagSchnorr_changed_6 :
+    rowChangedAllRefused deployModel 512 schnorrInputs deployEncoder admittedDag dagSchnorrDecl
+      dagSchnorrDeployed (fixedNonceSource 0) 13 [9, 2] 6 1 = true := by
+  decide +kernel
+
+theorem lines_shapes_dagSchnorr_changed_7 :
+    rowChangedAllRefused deployModel 512 schnorrInputs deployEncoder admittedDag dagSchnorrDecl
+      dagSchnorrDeployed (fixedNonceSource 0) 13 [9, 2] 7 1 = true := by
   decide +kernel
 
 /-- An authored scheme: the transport alone. -/
 theorem lines_authored : toyRow admittedSuite authoredDecl authoredDeployed = true := by
   decide +kernel
 
-theorem lines_carried :
-    toyRow admittedSuite schnorrCarriedDecl schnorrCarriedDeployed = true ∧
-    toyRowAt admittedSuite schnorrCarriedDecl schnorrCarriedDeployed 2 4 = true ∧
+theorem lines_carried_row :
+    toyRow admittedSuite schnorrCarriedDecl schnorrCarriedDeployed = true := by
+  decide +kernel
+
+theorem lines_carried_row_alt :
+    toyRowAt admittedSuite schnorrCarriedDecl schnorrCarriedDeployed 2 4 = true := by
+  decide +kernel
+
+theorem lines_carried_proof_bytes :
     (linedProve deployModel 512 schnorrInputs (fixedNonceSource 5)
         ((Declaration.resolve deployEncoder admittedSuite schnorrCarriedDecl).toOption.join.get
           (by decide +kernel)) 7 13).map List.length = some 3 ∧
@@ -52,11 +133,17 @@ theorem lines_carried :
   decide +kernel
 
 /-- A layout that recovers a message: the proof is the carried challenge and the response, the
-verifier reads it whole and recovers the commitment from the statement and the two. At the
-witness `2` the challenge is `10`. -/
-theorem lines_compact :
-    toyRow admittedSuite schnorrCompactDecl schnorrCompactDeployed = true ∧
-    toyRowAt admittedSuite schnorrCompactDecl schnorrCompactDeployed 2 4 = true ∧
+verifier reads it whole and recovers the commitment from the statement and the two. -/
+theorem lines_compact_row :
+    toyRow admittedSuite schnorrCompactDecl schnorrCompactDeployed = true := by
+  decide +kernel
+
+/-- Compact layout at the witness `2` where the challenge is `10`. -/
+theorem lines_compact_row_alt :
+    toyRowAt admittedSuite schnorrCompactDecl schnorrCompactDeployed 2 4 = true := by
+  decide +kernel
+
+theorem lines_compact_proof_length :
     (linedProve deployModel 512 schnorrInputs (fixedNonceSource 5)
         ((Declaration.resolve deployEncoder admittedSuite schnorrCompactDecl).toOption.join.get
           (by decide +kernel)) 7 13).map List.length = some 2 := by
@@ -79,20 +166,15 @@ theorem lines_retried :
         (by decide +kernel)) 7 13 = some [[.attempt ⟨409⟩ 0], [.attempt ⟨409⟩ 1]] := by
   decide +kernel
 
-/-- The inputs of the second vocabulary's protocol. -/
-def twoLawInputs (ins : List (LTy twoLawVocab)) (witness statement : Nat) :
-    Option (HList (LVal twoLawModel) ins) :=
-  match ins with
-  | [⟨.fin 11, [0]⟩, ⟨.fin 11, [0, 1]⟩] =>
-      some (.cons (witness : Nat) (.cons (statement : Nat) .nil))
-  | _ => none
-
-/-- Two laws of one type, each derived by the suite's member for the law; and a suite that gives
-both laws one member, whose row a lookup that ignored the law would also pass (the members
-exchanged are in `lines_two_laws_exchanged`). -/
-theorem lines_two_laws :
+/-- Two laws of one type, each derived by the suite's member for the law. -/
+theorem lines_two_laws_honest :
     rowHolds twoLawModel 128 twoLawInputs twoLawEncoder admittedTwoLaw twoLawDecl twoLawDeployed
-      (fun _ _ => none) (fun _ _ => none) 4 4 = true ∧
+      (fun _ _ => none) (fun _ _ => none) 4 4 = true := by
+  decide +kernel
+
+/-- A suite that gives both laws one member, whose row a lookup that ignored the law would also
+pass (the members exchanged are in `lines_two_laws_exchanged`). -/
+theorem lines_two_laws_swapped :
     rowHolds twoLawModel 128 twoLawInputs twoLawEncoder admittedTwoLaw twoLawSwappedDecl
       twoLawSwappedDeployed (fun _ _ => none) (fun _ _ => none) 4 4 = true := by
   decide +kernel
@@ -115,8 +197,11 @@ theorem lines_coin_refused :
       some (.declared .reject ⟨[.line Lines.transports], ⟨0⟩⟩) := by
   decide +kernel
 
-theorem lines_retried_compact :
-    toyRow admittedSuite retryCompactDecl retryCompactDeployed = true ∧
+theorem lines_retried_compact_row :
+    toyRow admittedSuite retryCompactDecl retryCompactDeployed = true := by
+  decide +kernel
+
+theorem lines_retried_compact_row_alt :
     toyRowAt admittedSuite retryCompactDecl retryCompactDeployed 2 4 = true := by
   decide +kernel
 
