@@ -193,6 +193,29 @@ no occurrence is asked twice is one induction over the fold of any semantics, in
 module (`Zkc/Core/Meaning/Occurrences.lean`); the other two are inductions over the fold with
 marks. No statement of completeness uses the facts at a number yet.
 
+The shape of a protocol is also the type of each role's process. A process conforms to a
+shape (`Shape.Conforms`, `Zkc/Core/Meaning/Conformance.lean`), by recursion on the shape and
+as a condition on what follows it: an event that the role takes part in is its effect, then
+for every reply the rest; one arm of a choice that the role performs, and the rest alone for a
+role outside it; some number of iterations of a loop, each under its frame; a block's body
+under its frame; the callee's shape under an application, at the role that it plays there by
+the role map of the application's roles; the two marks around an attempt's body for its
+owner; a guard that goes on or stops with its reason at its site; and at every point a stop
+that a function may make. The meaning of every role of every typed protocol conforms to the
+protocol's shape (`roleMeaning_conforms`, `Zkc/Core/Meaning/ConformanceRole.lean`), so a fact
+about a role's process is an induction over the shape, with no environment and no semantics.
+The first such fact: where the attempt at a site is reached at most once on a path, the role
+alone owns it, every guard of the reason `abort` is inside it and no function has such a
+guard, each a decision on the shape or the program (`Shape.atMostOnce`, `Shape.ownsAt`,
+`Shape.abortsOutsideTarget`, `Defs.fnsNoAbort`), the role's meaning begins the attempt once
+with every abort inside its body (`roleMeaning_abortsInside`,
+`Zkc/Core/Scheme/AbortsInside.lean`). Instances at protocols with an application, an
+application that exchanges the roles, a loop, a choice and blocks, with controls of each
+decision, are `Zkc/Tests/Core/Deployment/Conformance.lean`. An application's roles have one
+reading, the role map `RoleMap.ofRoles`: the role's process, the events of a shape and the
+checks of a scheme use it. Not built: conformance of the protocol's own process with marks; a
+derivation of the three facts above from conformance.
+
 A channel answers the effects of a process from a state and stops with the stop alone
 (`Channel`). For a channel on the protocol's process with marks and a channel on a role, a law
 at one effect (`Projects`) lifts to every process: the role under its channel is a projection,
@@ -350,15 +373,20 @@ the lines and the writer with its retry, asking its private coins of the world
 (`Lines.provesUnder`; not the prover under its sampler, `Lines.proves`, where the scheme
 derives its samples), returns the same (`Lines.provesUnder_returns` for any lines that let
 attempts through and do not abort; `Lines.provesOwn_returns` for the scheme's own lines in
-either world). At the retried Schnorr fixture the attempt `0` aborts and the attempt `1`
-returns with its proof (`Zkc/Tests/Core/Deployment/LineRetries.lean`); the third hypothesis is
-not shown there. That a line may not abort is needed: under a line that lets attempts through
+either world). The first hypothesis is from the record where the entry's shape reaches the
+retried attempt at most once on a path (`Lines.prover_abortsInside`): the resolution checks
+that the prover alone owns the attempt, that every guard of the reason `abort` is inside it
+and that no function has such a guard, and `Shape.atMostOnce` is a decision that it does not
+make, since a scheme whose retried attempt is in a loop has lines. So `Lines.provesOwn_returns`
+takes that decision and the runs of the attempts, and at the retried Schnorr fixture, where
+the attempt `0` aborts and the attempt `1` returns with its proof, the prover with its retry
+returns that proof (`retried_prover_returns`,
+`Zkc/Tests/Core/Deployment/LineRetries.lean`). That a line may not abort is needed: under a line that lets attempts through
 and aborts after the body, the retry stops with the line's abort though the attempts meet the
-other hypotheses (`line_abort_control`, `Zkc/Tests/Core/Retry.lean`). Not proved: that the
-prover's meaning of every scheme with a retry begins the attempt once with every abort inside
-its body, which no theorem gives from the entry's shape yet; that the runs of the
-hypotheses are the prover's parts of runs of the protocol at the numbers, which is
-completeness with a retry. A line that asks a coin of its own that nobody hears, as the
+other hypotheses (`line_abort_control`, `Zkc/Tests/Core/Retry.lean`). Not proved: anything
+of the retried prover of a scheme whose retried attempt begins more than once on a path (an
+attempt in a loop); that the runs of the hypotheses are the prover's parts of runs of the
+protocol at the numbers, which is completeness with a retry. A line that asks a coin of its own that nobody hears, as the
 tests' grind does, does not let attempts through: these statements do not reach a list with
 such a line.
 A line that changes events is a record (`Line`, `Zkc/Core/Scheme/Line.lean`): the protocol's
