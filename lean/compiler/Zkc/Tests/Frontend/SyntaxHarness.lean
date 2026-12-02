@@ -1,3 +1,4 @@
+import Std.Sync.Mutex
 import Zkc.Frontend.Syntax.Format
 import Zkc.Frontend.Syntax.Dump
 
@@ -236,29 +237,134 @@ structure TestCounts where
   known : Nat := 0
   failed : Nat := 0
 
-/-- Each entry accounts for one occurrence. Check the remaining entries after all suites,
-so that removing or renaming a suite also exposes its stale entries. -/
-def runSuites (suites : List (String × TestM Unit)) (knownFailures : List KnownFailure := []) :
-    IO TestCounts := do
+/-- Options controlling parallel suite execution and output formatting. -/
+structure RunOptions where
+  jobs : Nat := 1
+  timing : Bool := false
+  json : Bool := false
+
+/-- Per-suite execution result captured before deterministic ordered reporting. -/
+private structure SuiteOutcome where
+  name : String
+  tally : Tally
+  durationMs : Nat
+
+/-- Minimal JSON string escaping without importing `Lean`. -/
+def jsonEscape (s : String) : String := Id.run do
+  let mut out := "\""
+  for c in s.toList do
+    match c with
+    | '"' => out := out ++ "\\\""
+    | '\\' => out := out ++ "\\\\"
+    | '\n' => out := out ++ "\\n"
+    | '\r' => out := out ++ "\\r"
+    | '\t' => out := out ++ "\\t"
+    | _ =>
+      if c.toNat < 0x20 then
+        let hi := c.toNat / 16
+        let lo := c.toNat % 16
+        let hex (n : Nat) : Char := Char.ofNat (if n < 10 then 48 + n else 87 + n)
+        out := out ++ s!"\\u00{hex hi}{hex lo}"
+      else
+        out := out.push c
+  return out ++ "\""
+
+private def runSingleSuite (name : String) (suite : TestM Unit) : IO SuiteOutcome := do
+  let start ← IO.monoMsNow
+  let ((), tally) ← suite.run {}
+  let durationMs := (← IO.monoMsNow) - start
+  return { name, tally, durationMs }
+
+/-- Run frontend test suites concurrently across up to `opts.jobs` workers while reporting results
+in deterministic suite order. Each `knownFailures` entry accounts for one occurrence; remaining
+entries fail the run so stale entries are caught. -/
+def runSuitesParallel (suites : List (String × TestM Unit))
+    (knownFailures : List KnownFailure := []) (opts : RunOptions := {}) : IO TestCounts := do
+  let totalStart ← IO.monoMsNow
+  let arr := suites.toArray
+  let outcomes : Array SuiteOutcome ←
+    if opts.jobs <= 1 || arr.size <= 1 then
+      arr.mapM fun (name, suite) => runSingleSuite name suite
+    else do
+      let nextIdx ← Std.Mutex.new (0 : Nat)
+      let slots ← Std.Mutex.new (Array.replicate arr.size ({ name := "", tally := {}, durationMs := 0 } : SuiteOutcome))
+      let workers := min opts.jobs arr.size
+      let mut tasks : Array (Task (Except IO.Error Unit)) := Array.mkEmpty workers
+      for _ in [:workers] do
+        let task ← IO.asTask (prio := .dedicated) do
+          while true do
+            let idx? ← nextIdx.atomically do
+              let i ← get
+              if i < arr.size then
+                set (i + 1)
+                pure (some i)
+              else
+                pure none
+            let some idx := idx? | break
+            if h : idx < arr.size then
+              let (name, suite) := arr[idx]
+              let res ← runSingleSuite name suite
+              slots.atomically do modify (·.set! idx res)
+        tasks := tasks.push task
+      for task in tasks do
+        IO.ofExcept (← IO.wait task)
+      slots.atomically get
+  let totalMs := (← IO.monoMsNow) - totalStart
   let mut remaining := knownFailures
   let mut totals : TestCounts := {}
-  for (name, suite) in suites do
-    let ((), tally) ← suite.run {}
+  let mut failureDigest : Array (String × String) := #[]
+  let mut suiteJsonEntries : Array String := #[]
+  for outcome in outcomes do
+    let name := outcome.name
+    let tally := outcome.tally
     let mut known := 0
-    for message in tally.notes do IO.println s!"  {name}: {message}"
+    let mut suiteFails : Array String := #[]
+    if !opts.json then
+      for message in tally.notes do IO.println s!"  {name}: {message}"
     for message in tally.failures do
       match remaining.find? (fun entry =>
           entry.suite == name && message == s!"{entry.caseName}: {entry.detail}") with
       | some entry =>
         remaining := remaining.erase entry
         known := known + 1
-        IO.println s!"  KNOWN {name}: {message}. {entry.reason}"
-      | none => IO.println s!"  FAIL {name}: {message}"
+        if !opts.json then
+          IO.println s!"  KNOWN {name}: {message}. {entry.reason}"
+      | none =>
+        suiteFails := suiteFails.push message
+        failureDigest := failureDigest.push (name, message)
+        if !opts.json then
+          IO.println s!"  FAIL {name}: {message}"
     let failed := tally.failures.size - known
-    IO.println s!"{name}: {tally.passed} checks passed, {known} known failures, {failed} failed"
+    if !opts.json then
+      let timeSuffix := if opts.timing then s!" ({outcome.durationMs} ms)" else ""
+      IO.println s!"{name}: {tally.passed} checks passed, {known} known failures, {failed} failed{timeSuffix}"
+    else
+      let failsJson := "[" ++ ", ".intercalate (suiteFails.toList.map jsonEscape) ++ "]"
+      suiteJsonEntries := suiteJsonEntries.push
+        s!"\{\"name\": {jsonEscape name}, \"passed\": {tally.passed}, \"known\": {known}, \"failed\": {failed}, \"durationMs\": {outcome.durationMs}, \"failures\": {failsJson}}"
     totals := ⟨totals.passed + tally.passed, totals.known + known, totals.failed + failed⟩
+  let mut staleMsgs : Array String := #[]
   for entry in remaining do
-    IO.println s!"  FAIL {entry.suite}: {entry.caseName}: {entry.detail} did not occur; remove the known-failure entry"
-  return { totals with failed := totals.failed + remaining.length }
+    let msg := s!"{entry.caseName}: {entry.detail} did not occur; remove the known-failure entry"
+    staleMsgs := staleMsgs.push s!"{entry.suite}: {msg}"
+    failureDigest := failureDigest.push (entry.suite, msg)
+    if !opts.json then
+      IO.println s!"  FAIL {entry.suite}: {msg}"
+  let finalCounts : TestCounts := { totals with failed := totals.failed + remaining.length }
+  if opts.json then
+    let suitesJson := "[" ++ ", ".intercalate suiteJsonEntries.toList ++ "]"
+    let staleJson := "[" ++ ", ".intercalate (staleMsgs.toList.map jsonEscape) ++ "]"
+    IO.println s!"\{\"suites\": {suitesJson}, \"staleKnownFailures\": {staleJson}, \"total\": \{\"passed\": {finalCounts.passed}, \"known\": {finalCounts.known}, \"failed\": {finalCounts.failed}, \"durationMs\": {totalMs}}}"
+  else if !failureDigest.isEmpty then
+    IO.println s!"failures ({failureDigest.size}):"
+    for (suiteName, msg) in failureDigest do
+      IO.println s!"  - [{suiteName}] {msg}"
+  return finalCounts
+
+/-- Each entry accounts for one occurrence. Check the remaining entries after all suites,
+so that removing or renaming a suite also exposes its stale entries. -/
+def runSuites (suites : List (String × TestM Unit)) (knownFailures : List KnownFailure := []) :
+    IO TestCounts :=
+  runSuitesParallel suites knownFailures {}
 
 end Zkc.Tests.Frontend

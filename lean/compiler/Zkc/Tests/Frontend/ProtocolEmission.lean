@@ -5,6 +5,7 @@ import Zkc.Frontend.Elab.Protocol
 import Zkc.Frontend.Passes.Placement
 import Zkc.Frontend.Typed.Number
 import Zkc.Frontend.Emit.NamedProtocol
+import Zkc.Tests.Frontend.SyntaxHarness
 namespace Zkc.Tests.Frontend.ProtocolEmission
 open Zkc.Frontend Static
 
@@ -38,7 +39,7 @@ private def emitAt (name : String) (earlier : Std.HashMap InstanceId Typed.Proto
 
 /-- Recompile a three-role broadcast, uniform coin and a permuted call from a loop.
 Check the exact instruction that owns the typed specification argument. -/
-def check (root : System.FilePath) : IO Unit := do
+def checkSilent (root : System.FilePath) : IO Unit := do
   let assembly ← assemble #[⟨"delivery.zkc",Syntax.parseString "delivery.zkc" input⟩] fun segments => do
     let path := root / "libraries" / ((String.intercalate "/" segments.toList) ++ ".zkc")
     if ← path.pathExists then return some ⟨path.toString,Syntax.parse path.toString (← IO.FS.readBinFile path)⟩
@@ -53,8 +54,10 @@ def check (root : System.FilePath) : IO Unit := do
     let (_, _, caller, body) ← emitAt "Caller" (({} : Std.HashMap _ _).insert callee signature)
     return (share, caller, body)
   let (r, final) := compile.run {vocabulary} s
-  for e in final.log.entries do IO.println s!"{e.rule}: {Message.render Renderer.plain e.message}"
-  unless !final.log.hasIncomplete && !final.log.hasErrors do throw (IO.userError "frontend diagnostics")
+  unless !final.log.hasIncomplete && !final.log.hasErrors do
+    let diags := "\n".intercalate (final.log.entries.toList.map fun e =>
+      s!"{e.rule}: {Message.render Renderer.plain e.message}")
+    throw (IO.userError s!"frontend diagnostics:\n{diags}")
   let .ok (share, caller, body) := r | throw (IO.userError s!"protocol emission failed")
   let .protocol _ 3 _ _ (.mk _ steps _) := share.definition | throw (IO.userError "missing protocol")
   let messages := steps.filter fun step => match step with
@@ -77,6 +80,14 @@ def check (root : System.FilePath) : IO Unit := do
   unless id == binder.id do throw (IO.userError "wrong loop binder")
   let package : SourcePackage := ⟨{},⟨[share.definition, caller.definition]⟩,⟨[],[],[],[],[]⟩⟩
   unless package.checkEvidence.isOk do throw (IO.userError s!"role admission refused the {steps.length} instructions")
+
+def check (root : System.FilePath) : IO Unit := do
+  checkSilent root
   IO.println "Admitted the broadcast, uniform coin and role-mapped loop call with its source binder."
+
+def suite (root : System.FilePath) : TestM Unit := do
+  match ← (checkSilent root).toBaseIO with
+  | .ok () => pass
+  | .error err => failure s!"protocol emission: {err}"
 
 end Zkc.Tests.Frontend.ProtocolEmission

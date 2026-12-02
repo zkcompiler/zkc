@@ -1,5 +1,6 @@
 import Zkc.Frontend.Driver.SourcePhases
 import Zkc.Frontend.Written.Selection
+import Zkc.Tests.Frontend.SyntaxHarness
 
 open Zkc.Frontend
 
@@ -203,5 +204,10 @@ def large(runs: Draw::Runs<2>) -> bool: true
   let mixed := compile ((reader.replace "2, 2" "1, 2") ++ twoDraws)
   unless mixed.log.hasErrors && (describe mixed).contains "all exceed one" do
     throw (IO.userError s!"accepted a mixed rewind shape: {describe mixed}")
+
+def suite : Zkc.Tests.Frontend.TestM Unit := do
+  match ← check.toBaseIO with
+  | .ok () => Zkc.Tests.Frontend.pass
+  | .error err => Zkc.Tests.Frontend.failure s!"protocol views: {err}"
 
 end ProtocolViews

@@ -36,8 +36,10 @@ structure Options where
   files : Array String := #[]
   /-- `instances` prints every instance with what it holds. -/
   contents : Bool := false
+  /-- `bench` emits structured JSON instead of prose. -/
+  json : Bool := false
 
-/-- `[--library <dir>]… [--repeat <n>] <files>…` -/
+/-- `[--library <dir>]… [--repeat <n>] [--json] <files>…` -/
 def readOptions : List String → Options → Except String Options
   | "--library" :: directory :: rest, options =>
     readOptions rest { options with libraries := options.libraries.push directory }
@@ -48,6 +50,7 @@ def readOptions : List String → Options → Except String Options
     if options.output.isSome || directory.startsWith "--" then .error "--output requires one directory"
     else readOptions rest { options with output := some directory }
   | "--contents" :: rest, options => readOptions rest { options with contents := true }
+  | "--json" :: rest, options => readOptions rest { options with json := true }
   | "--repeat" :: count :: rest, options =>
     match count.toNat? with
     | some n => readOptions rest { options with repetitions := n }
@@ -228,20 +231,25 @@ def types (options : Options) : IO UInt32 := do
     IO.println s!"obligation: the law `{obligation.law}` of `{obligation.module}` ({obligation.place.file}:{obligation.place.startLine})"
   return exitCode (!result.refusals.isEmpty || failed > 0) result.incomplete
 
-/-- Measure the phases up to package admission. -/
+/-- Measure each frontend compiler phase independently up to package admission. -/
 def bench (options : Options) : IO UInt32 := do
-  IO.println s!"machine: {← Bench.machine}"
-  IO.println s!"toolchain: Lean {Lean.versionString}"
+  let machineDesc ← Bench.machine
+  let toolchain := s!"Lean {Lean.versionString}"
+  let mut maxPeakKiB ← Bench.statusField "VmHWM"
   let (inputs, parseMeasure) ← Bench.measure options.repetitions
     (fun i => options.files.mapM fun (path : String) => do
       let source ← IO.FS.readBinFile path
       -- the name differs between runs so that no run reuses another's result
       pure ({ name := if i == 0 then path else s!"{path}#{i}", parsed := parse path source } : SourceInput))
-    (fun inputs => if inputs.isEmpty then IO.println "no input" else pure ())
+    (fun inputs => if inputs.isEmpty then IO.eprintln "no input" else pure ())
+  maxPeakKiB := max maxPeakKiB parseMeasure.peakKiB
   let lines ← options.files.foldlM (init := 0) fun count (path : String) => do
     return count + Bench.countLines (← IO.FS.readBinFile path)
-  IO.println s!"files: {options.files.size} given, {lines} lines"
-  IO.println (Bench.report "read and parse" parseMeasure)
+  unless options.json do
+    IO.println s!"machine: {machineDesc}"
+    IO.println s!"toolchain: {toolchain}"
+    IO.println s!"files: {options.files.size} given, {lines} lines"
+    IO.println (Bench.report "read and parse" parseMeasure)
   -- the library is read once; assembly is then measured on sources in memory
   let library ← IO.mkRef ({} : Std.HashMap String (Option SourceInput))
   let load (names : Array String) : IO (Option SourceInput) := do
@@ -253,39 +261,59 @@ def bench (options : Options) : IO UInt32 := do
   discard <| assemble inputs load
   let (assembly, assembleMeasure) ← Bench.measure options.repetitions
     (fun i => assemble (if i == 999999999 then #[] else inputs) load)
-    (fun assembly => if assembly.program.files.isEmpty then IO.println "no file" else pure ())
-  IO.println s!"program: {assembly.program.files.size} files, {assembly.program.declarations.size} declarations, {assembly.program.imports.size} imports"
-  IO.println (Bench.report "assemble" assembleMeasure)
+    (fun assembly => if assembly.program.files.isEmpty then IO.eprintln "no file" else pure ())
+  maxPeakKiB := max maxPeakKiB assembleMeasure.peakKiB
+  unless options.json do
+    IO.println s!"program: {assembly.program.files.size} files, {assembly.program.declarations.size} declarations, {assembly.program.imports.size} imports"
+    IO.println (Bench.report "assemble" assembleMeasure)
   let assembled := ({ Driver.Session.start with inputNames := inputs.map (·.name) } : Driver.Session).run
     (Driver.assemble assembly)
   let (named, resolveMeasure) ← Bench.measure options.repetitions
     (fun i => pure ((if i == 999999999 then default else assembled).run Driver.resolve))
-    (fun session => if session.state.env.modules.resolutions.size == 0 then IO.println "nothing resolved" else pure ())
+    (fun session => if session.state.env.modules.resolutions.size == 0 then IO.eprintln "nothing resolved" else pure ())
+  maxPeakKiB := max maxPeakKiB resolveMeasure.peakKiB
   let check : NameCheck := ⟨named⟩
-  IO.println s!"resolved paths: {check.resolutions.size}, refusals: {check.refusals.size}"
-  IO.println (Bench.report "resolve" resolveMeasure)
+  unless options.json do
+    IO.println s!"resolved paths: {check.resolutions.size}, refusals: {check.refusals.size}"
+    IO.println (Bench.report "resolve" resolveMeasure)
   let (instances, instanceMeasure) ← Bench.measure options.repetitions
     (fun i => pure (checkRoots (if i == 999999999 then default else check)))
-    (fun result => if result.state.table.requestedIds.isEmpty then IO.println "no instance" else pure ())
-  IO.println s!"instances of the roots: {instances.state.results.instanceCount}, refusals: {instances.refusals.size}"
-  IO.println (Bench.report "instantiate" instanceMeasure)
-  -- the typing of bodies with the default instances, then with the emission of the packages and
-  -- their admission
+    (fun result => if result.state.table.requestedIds.isEmpty then IO.eprintln "no instance" else pure ())
+  maxPeakKiB := max maxPeakKiB instanceMeasure.peakKiB
+  unless options.json do
+    IO.println s!"instances of the roots: {instances.state.results.instanceCount}, refusals: {instances.refusals.size}"
+    IO.println (Bench.report "instantiate" instanceMeasure)
+  -- Type all reached bodies and default instances, then isolate pure package emission and admission.
   let (bodies, typeMeasure) ← Bench.measure options.repetitions
     (fun i => pure (typeBodiesOf (if i == 999999999 then default else instances)))
-    (fun result => if result.state.results.bodies.entries.isEmpty then IO.println "no body" else pure ())
+    (fun result => if result.state.results.bodies.entries.isEmpty then IO.eprintln "no body" else pure ())
+  maxPeakKiB := max maxPeakKiB typeMeasure.peakKiB
   let typed := bodies.state
   let typedCount := typed.results.finished.size
   let defaults := typed.results.defaults.foldl (· + ·.count) 0
-  IO.println s!"bodies: {typed.results.bodies.entries.size} instances, {typedCount} typed, {defaults} default instances, rows: {typed.results.rows.size}, refusals: {typed.log.entries.size - instances.state.log.entries.size}"
-  IO.println (Bench.report "type" typeMeasure)
+  let typeRefusals := typed.log.entries.size - instances.state.log.entries.size
+  unless options.json do
+    IO.println s!"bodies: {typed.results.bodies.entries.size} instances, {typedCount} typed, {defaults} default instances, rows: {typed.results.rows.size}, refusals: {typeRefusals}"
+    IO.println (Bench.report "type" typeMeasure)
   let (checked, emitMeasure) ← Bench.measure options.repetitions
-    (fun i => pure (checkTyping (typeBodiesOf (if i == 999999999 then default else instances))))
-    (fun result => if result.packages.isEmpty then IO.println "no package" else pure ())
+    (fun i => pure (TypingCheck.mk ((if i == 999999999 then default else bodies).session.run Driver.packages)))
+    (fun result => if result.packages.isEmpty then IO.eprintln "no package" else pure ())
+  maxPeakKiB := max maxPeakKiB emitMeasure.peakKiB
   let admitted := (checked.packages.filter fun report => report.outcome matches .admitted _).size
-  IO.println s!"packages: {checked.packages.size}, {admitted} admitted by the core"
-  IO.println (Bench.report "type, emit and admit" emitMeasure)
-  IO.println s!"process peak resident {Bench.mebibytes (← Bench.statusField "VmHWM")} MiB"
+  if options.json then
+    let phases := [
+      Bench.measureJson "read and parse" parseMeasure,
+      Bench.measureJson "assemble" assembleMeasure,
+      Bench.measureJson "resolve" resolveMeasure,
+      Bench.measureJson "instantiate" instanceMeasure,
+      Bench.measureJson "type" typeMeasure,
+      Bench.measureJson "emit and admit" emitMeasure]
+    let filesJson := "[" ++ ", ".intercalate (options.files.toList.map Bench.jsonEscape) ++ "]"
+    IO.println s!"\{\"machine\": {Bench.jsonEscape machineDesc}, \"toolchain\": {Bench.jsonEscape toolchain}, \"files\": {filesJson}, \"lines\": {lines}, \"repetitions\": {options.repetitions}, \"program\": \{\"files\": {assembly.program.files.size}, \"declarations\": {assembly.program.declarations.size}, \"imports\": {assembly.program.imports.size}}, \"resolvedPaths\": {check.resolutions.size}, \"instances\": {instances.state.results.instanceCount}, \"bodies\": {typed.results.bodies.entries.size}, \"typed\": {typedCount}, \"defaults\": {defaults}, \"packages\": {checked.packages.size}, \"admitted\": {admitted}, \"phases\": [{", ".intercalate phases}], \"processPeakKiB\": {maxPeakKiB}, \"processPeakMiB\": {Bench.mebibytes maxPeakKiB}}"
+  else
+    IO.println s!"packages: {checked.packages.size}, {admitted} admitted by the core"
+    IO.println (Bench.report "emit and admit" emitMeasure)
+    IO.println s!"process peak resident {Bench.mebibytes maxPeakKiB} MiB"
   return 0
 
 end Zkc.Tools.Frontend.Names
