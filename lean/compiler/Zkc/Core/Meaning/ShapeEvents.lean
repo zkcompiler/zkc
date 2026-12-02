@@ -26,10 +26,6 @@ variable {V : Vocabulary} (M : Model V)
 
 /-! ## The events of a shape -/
 
-theorem list_getD_of_lt {α : Type} (l : List α) (i : Nat) (d : α) (h : i < l.length) :
-    l.getD i d = l[i] := by
-  simp [List.getD_eq_getElem?_getD, h]
-
 theorem eventClass_rename_comp (f g : Role → Role) (c : EventClass V) :
     (c.rename g).rename f = c.rename (fun j => f (g j)) := by
   cases c with
@@ -121,10 +117,11 @@ theorem shape_events_within {hs : Headers V}
           · rw [shape_events_map] at he
             obtain ⟨e0, he0, rfl⟩ := List.mem_map.mp he
             have hall0 := hProt hdr (Member.mem callee) e0 he0
-            have hMap : ∀ j ∈ List.range hdr.roles, roles.getD j j ∈ parts := by
+            have hMap : ∀ j ∈ List.range hdr.roles, (RoleMap.ofRoles roles).to j ∈ parts := by
               intro j hj
               have hlt : j < roles.length := covers.symm ▸ List.mem_range.mp hj
-              rw [list_getD_of_lt roles j j hlt]
+              rw [show RoleMap.ofRoles roles = RoleMap.ofList roles distinct from rfl,
+                RoleMap.ofList_to roles distinct j hlt]
               exact w.1 _ (List.getElem_mem hlt)
             cases hcls : e0.cls with
             | flow kind giver getters =>
@@ -344,13 +341,8 @@ private theorem term_marked_matchesShape {hs : Headers V}
             rw [shape_events_map] at he ⊢
             obtain ⟨e0, he0, rfl⟩ := List.mem_map.mp he
             refine List.mem_map.mpr ⟨e0, he0, ?_⟩
-            have hall := hProt hdr (Member.mem callee) e0 he0
-            have hCong := eventClass_rename_congr (parts := List.range hdr.roles)
-              (f := fun j => peers.getD j j) (g := ρ.to) (fun j hj => by
-                have hlt : j < peers.length := covers.symm ▸ List.mem_range.mp hj
-                rw [list_getD_of_lt peers j j hlt, RoleMap.ofList_to peers distinct j hlt]) hall
             simp only [eventClass_rename_id]
-            exact congrArg (fun c => ShapeEvent.mk _ c e0.τ) hCong
+            rfl
           refine Marked.MatchesShape.bind M ?_ fun ys =>
             Marked.MatchesShape.mono M (fun e he => by
               simp only [shapeOf, ProtocolOp.shape, Shape.events, List.mem_append]
@@ -623,27 +615,15 @@ theorem markEnd_followsEvents (w : Holders) (at_ : Occurrence) :
   unfold markEnd
   split <;> trivial
 
-private theorem shape_events_rename_eq {hs : Headers V}
-    (hProt : ∀ hdr ∈ hs.protocols, ∀ e ∈ hdr.shape.events [] id,
-      e.cls.AllIn (List.range hdr.roles))
-    {hdr : ProtocolHeader V} (callee : Member hs.protocols hdr)
-    (peers : List Role) (distinct : peers.Nodup) (covers : peers.length = hdr.roles)
-    (through : List Key) :
-    (hdr.shape.events through id).map
-        (fun e => ⟨e.site, e.cls.rename (RoleMap.ofList peers distinct).to, e.τ⟩) =
-      hdr.shape.events through (fun j => peers.getD j j) := by
-  rw [shape_events_map, shape_events_map (through := through) (rename := fun j => peers.getD j j),
-      List.map_map]
+/-- The events of a shape, renamed, are its events at the renaming. -/
+private theorem shape_events_rename_eq (shape : Shape V) (f : Role → Role) (through : List Key) :
+    (shape.events through id).map (fun e => ⟨e.site, e.cls.rename f, e.τ⟩) =
+      shape.events through f := by
+  rw [shape_events_map, shape_events_map (through := through) (rename := f), List.map_map]
   apply List.map_congr_left
-  intro e0 he0
+  intro e0 _
   dsimp only [Function.comp_def]
   rw [eventClass_rename_id]
-  have hall := hProt hdr (Member.mem callee) e0 he0
-  have hCong := eventClass_rename_congr (parts := List.range hdr.roles)
-    (f := (RoleMap.ofList peers distinct).to) (g := fun j => peers.getD j j) (fun j hj => by
-      have hlt : j < peers.length := covers.symm ▸ List.mem_range.mp hj
-      rw [list_getD_of_lt peers j j hlt, RoleMap.ofList_to peers distinct j hlt]) hall
-  exact congrArg (fun c => ShapeEvent.mk _ c e0.τ) hCong
 
 private theorem term_marked_followsEvents {hs : Headers V}
     (fns : FnTable M hs.fns) (mTable : MTable M hs.protocols)
@@ -703,8 +683,7 @@ private theorem term_marked_followsEvents {hs : Headers V}
             (unmapAll M ρ.to (fitAll M fits (env.all args))) hSL.1
           rw [hApp] at hCall
           have hMapped := mapMarked_followsEvents M ρ.to _ _ hCall
-          rw [shape_events_rename_eq hProt callee peers distinct covers
-            (Frame.applications path ++ [key])] at hMapped
+          rw [shape_events_rename_eq hdr.shape ρ.to (Frame.applications path ++ [key])] at hMapped
           exact Marked.FollowsEvents.bind M _ _ _ _ (Marked.FollowsEvents.map M _ _ _ hMapped)
             fun ys => hRest _ hSL.2
   | _, _, .guard key ps c ok why rest => fun path env hSL => by
