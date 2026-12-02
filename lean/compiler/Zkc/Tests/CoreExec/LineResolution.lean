@@ -468,7 +468,41 @@ private def absorbsAt (env : SuiteEnv) (declaration : Declaration) (at_ : Occurr
   (env.linesOf declaration).bind fun L =>
     L.derived.map fun d => (d.telling deployModel L).absorbs at_.slot .message dPoint
 
+/-! ## Who owns the retried attempt -/
+
+/-- The retried Schnorr protocol applied at its own roles. -/
+private def appliedRetryProto : Definition deployVocab :=
+  .protocol ⟨331⟩ 2 [⟨dScalar, [0]⟩, ⟨dPoint, [0, 1]⟩] []
+    (.mk [0, 1] [.op ⟨600⟩ [] (.apply ⟨202⟩ [0, 1]) [0, 1]] [])
+
+/-- The retried Schnorr protocol applied with its roles exchanged: the caller's role `1` plays
+the callee's prover and owns its attempt. -/
+private def exchangedRetryProto : Definition deployVocab :=
+  .protocol ⟨332⟩ 2 [⟨dScalar, [1]⟩, ⟨dPoint, [0, 1]⟩] []
+    (.mk [0, 1] [.op ⟨600⟩ [] (.apply ⟨202⟩ [1, 0]) [0, 1]] [])
+
+private def ownershipProgram : NamedProgram deployVocab where
+  definitions := suiteAndLayoutDefs ++
+    [retrySchnorrProto, appliedRetryProto, exchangedRetryProto]
+
+private def appliedRetryDecl : Declaration :=
+  { retryPlainDecl with key := ⟨86⟩, entry := ⟨331⟩, retry := some (4, ⟨[⟨600⟩], ⟨409⟩⟩) }
+private def exchangedRetryDecl : Declaration :=
+  { retryPlainDecl with key := ⟨87⟩, entry := ⟨332⟩, retry := some (4, ⟨[⟨600⟩], ⟨409⟩⟩) }
+
 def runLineResolutionSuite (suite : SuiteEnv) : Nat × Array String := runChecks do
+  -- The retried attempt is the prover's alone, through an application by its role map
+  match admit ownershipProgram noAssociation with
+  | .ok admittedOwnership =>
+      expect "retry_through_an_application" <|
+        toyRow admittedOwnership appliedRetryDecl
+      expectEq "retry_through_an_exchange_of_roles"
+        ((exchangedRetryDecl.resolve deployEncoder admittedOwnership).toOption.join.map fun L =>
+          (L.prover, L.verifier))
+        (some (1, 0))
+  | .error _ =>
+      expect "admit_ownershipProgram" false "ownershipProgram failed to admit"
+
   match admit refusalProgram noAssociation, admit linearProgram noAssociation,
       admit abortingProgram noAssociation with
   | .ok admittedRefusals, .ok admittedLinear, .ok admittedAborting =>

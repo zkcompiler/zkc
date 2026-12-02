@@ -16,7 +16,8 @@ begins the attempt once with every abort inside its body (`abortsInside_*`), by
 stay sealed.
 
 Controls: the decisions refuse an attempt in a loop, an abort after the attempt's end, a role
-that does not own the attempt, and the caller's role that the exchange takes the attempt from;
+that does not own the attempt, the caller's role that the exchange takes the attempt from, and
+an attempt that two roles own;
 and conformance is not vacuous: an effect does not conform to the empty shape.
 -/
 
@@ -199,6 +200,13 @@ theorem thenLoop_other_role :
 theorem exchanged_other_role :
     (lastShape exchangedAdmitted).ownsAt 0 ⟨[⟨600⟩], ⟨409⟩⟩ [] = false := by
   decide +kernel
+
+/-- A role does not own alone an attempt that two roles own. No typed protocol has such an
+attempt (an attempt of the protocol dialect has one owner), so this is about the decision on a
+shape written by hand. -/
+theorem shared_attempt_not_owned :
+    (Shape.attempt ⟨409⟩ [0, 1] .nil .nil : Shape deployVocab).ownsAt 0 ⟨[], ⟨409⟩⟩ [] = false := by
+  decide
 
 /-- Conformance is not vacuous: a process with an effect where the shape has none does not
 conform to the empty shape. -/
