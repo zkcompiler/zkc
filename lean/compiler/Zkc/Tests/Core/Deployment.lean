@@ -3,6 +3,7 @@ import Zkc.Tests.Core.Deployment.WitnessFixtures
 import Zkc.Tests.Core.Deployment.LineGrind
 import Zkc.Tests.Core.Deployment.FunctionTerms
 import Zkc.Tests.Core.Deployment.LineCarries
+import Zkc.Tests.Core.Deployment.LineLeaves
 import Zkc.Tests.Core.Deployment.LineRetries
 import Zkc.Tests.Core.Deployment.LineProperties
 import Zkc.Tests.Core.Deployment.Conformance
@@ -23,6 +24,8 @@ Submodules under `Zkc/Tests/Core/Deployment/`:
   place's injectivity; the projections of the Schnorr scheme under lists of lines.
 - `FunctionTerms`, `LineCarries`: the fixtures' functions as terms typed by hand; the layout's
   law and the two transports' `Carries` at records.
+- `LineLeaves`: a scheme whose message is composed of more than one leaf: its record's leaves
+  and the units that its transport writes and its format reads back.
 - `LineRetries`: the retried fixture's attempts under its lines, and its retried prover.
 - `Conformance`: a role's meaning conforms to its protocol's shape, and the retried attempt
   begins once with every abort inside its body, at protocols with an application, a loop, a

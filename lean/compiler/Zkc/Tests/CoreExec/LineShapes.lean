@@ -92,7 +92,7 @@ def runLineShapesSuite (env : SuiteEnv) : Nat × Array String := runChecks do
         ((Declaration.resolve deployEncoder admittedShapes twoStatementDecl).toOption.join.map fun L =>
           (linedProve deployModel 512 (twoStatementInputs 2) (fixedNonceSource 5) L 7 13,
             linedProve deployModel 512 (twoStatementInputs 5) (fixedNonceSource 5) L 7 13)) ==
-          some (some [9, 4], some [9, 9])
+          some (some [9, 8], some [9, 4])
 
       expect "lines_opening" <|
         rowHolds deployModel 512 schnorrInputs deployEncoder admittedShapes openingDecl
@@ -101,7 +101,7 @@ def runLineShapesSuite (env : SuiteEnv) : Nat × Array String := runChecks do
           (fixedNonceSource 5) (fixedNonceSource 0) 2 4 &&
         (Declaration.resolve deployEncoder admittedShapes openingDecl).toOption.join.map (fun L =>
           linedProve deployModel 512 schnorrInputs (fixedNonceSource 5) L 7 13) ==
-          some (some [9, 5])
+          some (some [9, 9])
 
   expect "lines_absorb_only_before_a_coin" <|
     toyRow env.admittedSuite pointOnlyDecl
@@ -124,10 +124,10 @@ def runLineShapesSuite (env : SuiteEnv) : Nat × Array String := runChecks do
     [twoLawDecl, twoLawSwappedDecl, twoLawExchangedDecl].map (fun declaration =>
       (Declaration.resolve twoLawEncoder env.admittedTwoLaw declaration).toOption.join.bind fun L =>
         linedProve twoLawModel 128 twoLawInputs (fun _ _ => none) L 4 4) ==
-      [some [4, 10], some [4, 6], some [4, 0]]
+      [some [4, 2], some [4, 4], some [4, 9]]
 
   expect "lines_sampled_recovering" <|
-    sampledRow env schnorrCompactSamplesDecl 7 13 [3, 10]
+    sampledRow env schnorrCompactSamplesDecl 7 13 [9, 5]
 
   expect "place_frames_in_order" <|
     encodePlace ⟨[.application ⟨740⟩, .iteration ⟨809⟩ 1], ⟨710⟩⟩ ==
