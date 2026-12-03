@@ -41,18 +41,18 @@ private def sampleOperands (at_ : Occurrence) : List Nat × Nat := (encodePlace 
 
 def runLineSamplesSuite (env : SuiteEnv) : Nat × Array String := runChecks do
   expect "lines_sampled_schnorr" <|
-    sampledRow env schnorrSamplesDecl 7 13 [8, 10]
+    sampledRow env schnorrSamplesDecl 7 13 [2, 2]
   expect "lines_sampled_schnorr_app" <|
-    sampledRow env schnorrSamplesAppDecl 7 13 [18, 2]
+    sampledRow env schnorrSamplesAppDecl 7 13 [1, 1]
   expect "lines_sampled_doubleApply" <|
-    sampledRow env doubleApplySamplesDecl 7 13 [3, 0, 4, 7]
+    sampledRow env doubleApplySamplesDecl 7 13 [9, 6, 12, 0]
   expect "lines_sampled_loopSchnorr" <|
-    sampledRow env loopSchnorrSamplesDecl 7 13 [6, 8, 12, 5]
+    sampledRow env loopSchnorrSamplesDecl 7 13 [3, 6, 6, 8]
   expect "lines_sampled_retrySchnorr" <|
-    sampledRow env retrySchnorrDecl 7 13 [9, 3]
+    sampledRow env retrySchnorrDecl 7 13 [13, 1]
   expect "lines_sampled_fails" <|
-    !sampledRow env schnorrSamplesDecl 7 13 [18, 2] &&
-    !sampledRow env schnorrSamplesAppDecl 7 13 [8, 10]
+    !sampledRow env schnorrSamplesDecl 7 13 [1, 1] &&
+    !sampledRow env schnorrSamplesAppDecl 7 13 [2, 2]
   -- The sample is bound to the statement and to the session: at one witness the commitment
   -- differs between two statements, and at one witness and statement between two applications
   expect "lines_sample_bound_to_statement_and_session" <|
@@ -71,13 +71,13 @@ def runLineSamplesSuite (env : SuiteEnv) : Nat × Array String := runChecks do
 
   expect "lines_sampler_answers" <|
     (env.linesOf schnorrSamplesDecl).map
-      (fun L => linedProve deployModel 512 schnorrInputs noCoins L 7 13) == some (some [8, 10]) &&
+      (fun L => linedProve deployModel 512 schnorrInputs noCoins L 7 13) == some (some [2, 2]) &&
     (env.linesOf schnorrDecl).map
       (fun L => linedProve deployModel 512 schnorrInputs noCoins L 7 13) == some none
 
   expect "lines_sample_operands_loop" <|
     sampledAt env loopSchnorrSamplesDecl 7 13 ==
-      some ([⟨[.iteration ⟨809⟩ 0], ⟨810⟩⟩, ⟨[.iteration ⟨809⟩ 1], ⟨810⟩⟩], some [6, 8, 12, 5]) &&
+      some ([⟨[.iteration ⟨809⟩ 0], ⟨810⟩⟩, ⟨[.iteration ⟨809⟩ 1], ⟨810⟩⟩], some [3, 6, 6, 8]) &&
     [(⟨[.iteration ⟨809⟩ 0], ⟨810⟩⟩ : Occurrence), ⟨[.iteration ⟨809⟩ 1], ⟨810⟩⟩].map
         sampleOperands ==
       [(sampleDomainTag ++ [1, 1, 169, 6, 0, 170, 6], 0),
@@ -88,7 +88,7 @@ def runLineSamplesSuite (env : SuiteEnv) : Nat × Array String := runChecks do
   expect "lines_sample_operands_doubleApply" <|
     sampledAt env doubleApplySamplesDecl 7 13 ==
       some ([⟨[.application ⟨740⟩], ⟨710⟩⟩, ⟨[.application ⟨741⟩], ⟨710⟩⟩],
-        some [3, 0, 4, 7]) &&
+        some [9, 6, 12, 0]) &&
     [(⟨[.application ⟨740⟩], ⟨710⟩⟩ : Occurrence), ⟨[.application ⟨741⟩], ⟨710⟩⟩].map
         sampleOperands ==
       [(sampleDomainTag ++ [1, 0, 228, 5, 198, 5], 0),
@@ -96,7 +96,7 @@ def runLineSamplesSuite (env : SuiteEnv) : Nat × Array String := runChecks do
 
   expect "lines_sample_operands_retry" <|
     sampledAt env retrySchnorrDecl 7 13 ==
-      some ([⟨[.attempt ⟨409⟩ 0], ⟨410⟩⟩, ⟨[.attempt ⟨409⟩ 1], ⟨410⟩⟩], some [9, 3]) &&
+      some ([⟨[.attempt ⟨409⟩ 0], ⟨410⟩⟩, ⟨[.attempt ⟨409⟩ 1], ⟨410⟩⟩], some [13, 1]) &&
     [(⟨[.attempt ⟨409⟩ 0], ⟨410⟩⟩ : Occurrence), ⟨[.attempt ⟨409⟩ 1], ⟨410⟩⟩].map
         sampleOperands ==
       [(sampleDomainTag ++ [1, 2, 153, 3, 0, 154, 3], 0),

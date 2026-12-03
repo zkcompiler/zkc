@@ -81,7 +81,7 @@ def runLineIdealSuite (env : SuiteEnv) : Nat × Array String := runChecks do
       idealEnd env schnorrCompactDecl (challenged 3) 13 [3, s] == some none) == List.range 11 &&
     (List.range 11).filter (fun s =>
       (env.linesOf schnorrCompactDecl).bind (fun L =>
-        linedEnd deployModel 512 schnorrInputs noCoins L 13 [3, s]) == some none) == [2]
+        linedEnd deployModel 512 schnorrInputs noCoins L 13 [3, s]) == some none) == [9, 10]
 
   expect "ideal_refusals" <|
     idealEnd env schnorrDecl (challenged 4) 13 [9, 4] ==
@@ -132,9 +132,9 @@ def runLineIdealSuite (env : SuiteEnv) : Nat × Array String := runChecks do
         some [9, 4]) &&
     proverAsked env retrySchnorrDecl (worldAt fun at_ => if at_.key = ⟨413⟩ then 3 else 5) 7 13 ==
       some ([(some idealServiceKey, ⟨[], ⟨413⟩⟩), (some idealServiceKey, ⟨[], ⟨413⟩⟩)],
-        some [9, 4]) &&
+        some [13, 6]) &&
     idealEnd env retrySchnorrDecl (worldAt fun at_ => if at_.key = ⟨413⟩ then 3 else 5) 13
-      [9, 4] == some none
+      [13, 6] == some none
 
   expect "ideal_not_applied" <|
     (env.linesOf authoredDecl).map (fun L =>

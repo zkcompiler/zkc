@@ -203,11 +203,89 @@ def abortOutsideTargetProto : Definition deployVocab :=
         .op ⟨954⟩ [20] (.compute [0] (.literal .bool [1])) [],
         .guard ⟨955⟩ [0] 20 .abort] [])] [])
 
+/-! ## Leaves of other layouts -/
+
+/-- The naturals below `2^64`, the leaf at which a `nat` is read. -/
+abbrev dWord : Ty DeployType := .fin Format.naturalBound
+
+/-- A sequence of naturals, the units of a layout whose unit is a natural. -/
+abbrev dNaturals : Ty DeployType := .seq .nat none
+
+/-- `LayoutSlot.write` for `fin (2^64) : [fin (2^64)] → [[nat]]`, of a layout whose unit is a
+natural: the number as one unit. -/
+def fnWriteWord : Definition deployVocab :=
+  .fn ⟨112⟩ [dWord] [dNaturals] false Summary.empty (.mk [0] [
+    .op ⟨1⟩ [1] (.owned .finToNat [dWord] []) [0],
+    .op ⟨2⟩ [2] (.owned .seqFill [.seq .nat (some 1)] []) [1],
+    .op ⟨3⟩ [3] (.owned .seqUnsized [.seq .nat (some 1)] []) [2]] [3])
+
+/-- What the reader of `fin (2^64)` gives. -/
+abbrev wordOption : Ty DeployType := .variant optionKey (readAlternatives (V := deployVocab) dWord)
+
+/-- `LayoutSlot.read` for `fin (2^64) : [[nat]] → [Option<(fin (2^64), nat)>]`: a first unit
+below `2^64` is the number, with the count `1`; otherwise nothing. -/
+def fnReadWord : Definition deployVocab :=
+  .fn ⟨113⟩ [dNaturals] [wordOption] false Summary.empty (.mk [0] [
+    .op ⟨1⟩ [1] (.literal .nat [0]) [],
+    .op ⟨2⟩ [2] (.owned .seqLength [dNaturals] []) [0],
+    .op ⟨3⟩ [3] (.owned .natLess [] []) [1, 2],
+    .choose ⟨4⟩ () 3 [4]
+      (.mk [] [
+        .op ⟨5⟩ [10] (.literal .nat [0]) [],
+        .op ⟨6⟩ [11] (.owned .seqAt [dNaturals] []) [0, 10],
+        .op ⟨7⟩ [12] (.literal .nat [Format.naturalBound]) [],
+        .op ⟨8⟩ [13] (.owned .natLess [] []) [11, 12],
+        .choose ⟨9⟩ () 13 [14]
+          (.mk [] [
+            .op ⟨10⟩ [20] (.owned .natBelow [dWord] []) [11],
+            .op ⟨11⟩ [21] (.literal .nat [1]) [],
+            .op ⟨12⟩ [22] (.owned .make [readPair dWord] []) [20, 21],
+            .op ⟨13⟩ [23] (.owned .variant [wordOption] [0]) [22]] [23])
+          (.mk [] [
+            .op ⟨14⟩ [30] (.owned .make [.tuple .nil] []) [],
+            .op ⟨15⟩ [31] (.owned .variant [wordOption] [1]) [30]] [31])] [14])
+      (.mk [] [
+        .op ⟨16⟩ [40] (.owned .make [.tuple .nil] []) [],
+        .op ⟨17⟩ [41] (.owned .variant [wordOption] [1]) [40]] [41])] [4])
+
+/-- A reader of a scalar that is not the writer's inverse: it reads the scalar and says that it
+took no unit. -/
+def fnMiscountScalar : Definition deployVocab :=
+  byteReader ⟨114⟩ dScalar 11 .byteToScalar (count := 0)
+
+/-- A layout whose unit is a natural, with the one leaf `fin (2^64)`. -/
+def wordLayoutModule : ModuleRef where
+  members := [(LayoutSlot.write, ⟨112⟩), (LayoutSlot.read, ⟨113⟩)]
+
+/-- The fixtures' layout with the reader of a scalar that miscounts. -/
+def miscountLayoutModule : ModuleRef where
+  members := toyLayoutModule.members.map fun member =>
+    if member = (LayoutSlot.read, ⟨105⟩) then (LayoutSlot.read, ⟨114⟩) else member
+
+/-- The prover sends the natural `2^exponent + offset`, which it computes, and the verifier
+takes it (`key` given). -/
+def naturalProto (key : Key) (exponent offset : Nat) : Definition deployVocab :=
+  .protocol key 2 [⟨dScalar, [0]⟩, ⟨dPoint, [0, 1]⟩] []
+    (.mk [0, 1] [
+      .op ⟨10⟩ [2] (.compute [0] (.literal .nat [2])) [],
+      .op ⟨11⟩ [3] (.compute [0] (.literal .nat [exponent])) [],
+      .op ⟨12⟩ [4] (.compute [0] (.owned .natPow [] [])) [2, 3],
+      .op ⟨13⟩ [5] (.compute [0] (.literal .nat [offset])) [],
+      .op ⟨14⟩ [6] (.compute [0] (.owned .natAdd [] [])) [4, 5],
+      .op ⟨15⟩ [7] (.event (.flow .message 0 [1]) .nat) [6]] [])
+
+/-- The prover sends `2^64`, a natural that does not cross. -/
+def unfitNaturalProto : Definition deployVocab := naturalProto ⟨212⟩ 64 0
+
+/-- The prover sends `2^64 - 1`, the largest natural that crosses. -/
+def fitNaturalProto : Definition deployVocab := naturalProto ⟨213⟩ 63 (2 ^ 63 - 1)
+
 def deployTestProgram : NamedProgram deployVocab where
-  definitions := suiteAndLayoutDefs ++ [
+  definitions := suiteAndLayoutDefs ++ [fnWriteWord, fnReadWord, fnMiscountScalar] ++ [
     schnorrProto, multiDrawProto, retrySchnorrProto, branchingProto,
     authoredSchnorrProto, subRoundProto, doubleApplyProto, loopSchnorrProto,
-    verifierAttemptProto, abortOutsideTargetProto
+    verifierAttemptProto, abortOutsideTargetProto, pairProto, unfitNaturalProto,
+    fitNaturalProto
   ]
 
 /-- The Schnorr exchange at keys from `k` and names from `v`. -/
@@ -305,6 +383,18 @@ def branchingStreamingDecl : Declaration :=
 /-- The Schnorr scheme with its challenge carried in the proof, read as it comes. -/
 def schnorrCarriedDecl : Declaration :=
   { schnorrDecl with key := ⟨30⟩, layout := some ⟨toyLayoutModule, [⟨[], ⟨13⟩⟩], []⟩ }
+
+/-- The scheme that sends `2^64` under the layout whose unit is a natural. -/
+def unfitNaturalDecl : Declaration :=
+  { schnorrDecl with key := ⟨42⟩, entry := ⟨212⟩, layout := some ⟨wordLayoutModule, [], []⟩ }
+
+/-- The scheme that sends `2^64 - 1` under the layout whose unit is a natural. -/
+def fitNaturalDecl : Declaration :=
+  { unfitNaturalDecl with key := ⟨43⟩, entry := ⟨213⟩ }
+
+/-- The Schnorr scheme under the layout whose reader of a scalar miscounts. -/
+def miscountDecl : Declaration :=
+  { schnorrDecl with key := ⟨44⟩, layout := some ⟨miscountLayoutModule, [], []⟩ }
 
 /-- The retried Schnorr scheme with its commitment recovered. -/
 def retryCompactDecl : Declaration :=
@@ -431,19 +521,36 @@ def tlFnDeriveNonZero : Definition twoLawVocab :=
   .fn ⟨105⟩ [.nat, tlBytes] [tlElem, .nat] false Summary.empty (.mk [0, 1] [
     .op ⟨1⟩ [2, 3] (.row .squeezeNonZero) [0, 1]] [2, 3])
 
+/-- What the reader of the index `fin 11` gives: the index with the number of units taken, or
+nothing. -/
+abbrev tlReadOption : Ty Empty := .variant optionKey (readAlternatives (V := twoLawVocab) tlElem)
+
+/-- `LayoutSlot.read` for `fin 11 : [bytes] → [Option<(fin 11, nat)>]`: a first byte below `11`
+is the index, with the count `1`; otherwise nothing. -/
 def tlFnRead : Definition twoLawVocab :=
-  .fn ⟨106⟩ [tlBytes, .nat] [tlElem, .nat] true Summary.empty (.mk [0, 1] [
-    .op ⟨1⟩ [2] (.owned .seqLength [tlBytes] []) [0],
-    .op ⟨2⟩ [3] (.owned .natLess [] []) [1, 2],
-    .guard ⟨3⟩ () 3 .reject,
-    .op ⟨4⟩ [4] (.owned .seqAt [tlBytes] []) [0, 1],
-    .op ⟨5⟩ [5] (.owned .finToNat [tlByte] []) [4],
-    .op ⟨6⟩ [6] (.literal .nat [11]) [],
-    .op ⟨7⟩ [7] (.owned .natLess [] []) [5, 6],
-    .guard ⟨8⟩ () 7 .reject,
-    .op ⟨9⟩ [8] (.row .byteToFin11) [4],
-    .op ⟨10⟩ [9] (.literal .nat [1]) [],
-    .op ⟨11⟩ [10] (.owned .natAdd [] []) [1, 9]] [8, 10])
+  .fn ⟨106⟩ [tlBytes] [tlReadOption] false Summary.empty (.mk [0] [
+    .op ⟨1⟩ [1] (.literal .nat [0]) [],
+    .op ⟨2⟩ [2] (.owned .seqLength [tlBytes] []) [0],
+    .op ⟨3⟩ [3] (.owned .natLess [] []) [1, 2],
+    .choose ⟨4⟩ () 3 [4]
+      (.mk [] [
+        .op ⟨5⟩ [10] (.literal .nat [0]) [],
+        .op ⟨6⟩ [11] (.owned .seqAt [tlBytes] []) [0, 10],
+        .op ⟨7⟩ [12] (.owned .finToNat [tlByte] []) [11],
+        .op ⟨8⟩ [13] (.literal .nat [11]) [],
+        .op ⟨9⟩ [14] (.owned .natLess [] []) [12, 13],
+        .choose ⟨10⟩ () 14 [15]
+          (.mk [] [
+            .op ⟨11⟩ [20] (.row .byteToFin11) [11],
+            .op ⟨12⟩ [21] (.literal .nat [1]) [],
+            .op ⟨13⟩ [22] (.owned .make [.tuple (.cons tlElem (.cons .nat .nil))] []) [20, 21],
+            .op ⟨14⟩ [23] (.owned .variant [tlReadOption] [0]) [22]] [23])
+          (.mk [] [
+            .op ⟨15⟩ [30] (.owned .make [.tuple .nil] []) [],
+            .op ⟨16⟩ [31] (.owned .variant [tlReadOption] [1]) [30]] [31])] [15])
+      (.mk [] [
+        .op ⟨17⟩ [40] (.owned .make [.tuple .nil] []) [],
+        .op ⟨18⟩ [41] (.owned .variant [tlReadOption] [1]) [40]] [41])] [4])
 
 /-- Protocol drawing BOTH a `.uniform` and a `.nonzero` challenge of the SAME type `.fin 11`,
 verifying `0 < c_nonzero` and checking `resp = c_uniform + c_nonzero + w`. -/

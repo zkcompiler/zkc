@@ -4,7 +4,7 @@ import Zkc.Core.Program.OccurrenceLemmas
 /-!
 Native regression suite for `Declaration.resolve`, preserving the compile-time exhaustiveness
 theorem `every_check_has_a_row_or_a_reason` (proved purely over the static `RefusalSpec` table in
-0ms without admitting or resolving in the kernel) while executing all 69 refusal rows, positive
+0ms without admitting or resolving in the kernel) while executing all 70 refusal rows, positive
 controls, non-top slot carried/recovered rows, table coverage checks, and line-slot separation
 checks natively.
 -/
@@ -309,6 +309,9 @@ private def layoutSpecs : List RefusalSpec := [
     { schnorrDecl with
       layout := some ⟨noScalarReadLayout, [⟨[], ⟨13⟩⟩], [(⟨[], ⟨12⟩⟩, ⟨108⟩)]⟩ }
     .written (top 13),
+  -- The fixtures' layout has no leaf of the index `fin 2`, which the flag of a pair needs.
+  specDeploy "layout.no_bit_leaf_pair" suiteA
+    { pairDecl with layout := some ⟨toyLayoutModule, [], []⟩ } .written (top 18),
   specDeploy "layout.no_equal_carried" suiteA
     { schnorrDecl with layout := some ⟨noEqualLayout, [⟨[], ⟨13⟩⟩], []⟩ } .compared (top 13),
   specDeploy "layout.no_equal_compact" suiteA
@@ -426,12 +429,12 @@ private def refusalSpecs : List RefusalSpec :=
 def checksWithoutARow : List Resolution.Check := [.law, .lawType, .lawOperands]
 
 /-- **Compile-time exhaustiveness guarantee**: every check in `Resolution.Check.all` (36 checks)
-either has at least one row in `refusalSpecs` (69 rows across 33 checks) or is listed in
+either has at least one row in `refusalSpecs` (70 rows across 33 checks) or is listed in
 `checksWithoutARow` (3 checks), and never both. Verified statically by `decide` in 0ms. -/
 theorem every_check_has_a_row_or_a_reason :
     Resolution.Check.all.all (fun check =>
       refusalSpecs.any (·.check == check) != checksWithoutARow.contains check) = true ∧
-    Resolution.Check.all.length = 36 ∧ refusalSpecs.length = 69 := by
+    Resolution.Check.all.length = 36 ∧ refusalSpecs.length = 70 := by
   decide
 
 /-! ## Non-top-slot declarations and native helpers -/
@@ -508,7 +511,7 @@ def runLineResolutionSuite (suite : SuiteEnv) : Nat × Array String := runChecks
   | .ok admittedRefusals, .ok admittedLinear, .ok admittedAborting =>
       let env : ResolutionEnv := { suite, admittedRefusals, admittedLinear, admittedAborting }
 
-      -- Execute all 69 refusal specifications
+      -- Execute all 70 refusal specifications
       for spec in refusalSpecs do
         let row := spec.run env
         expect s!"refusal:{spec.label}" row.holds
@@ -537,8 +540,10 @@ def runLineResolutionSuite (suite : SuiteEnv) : Nat × Array String := runChecks
         toyRow suite.admittedSuite loopCarriedDecl
       expect "lines_slots_apply_carried" <|
         toyRow suite.admittedSuite applyCarriedDecl
+      -- At the witness `7` and the statement `13` the scheme derives its two challenges equal,
+      -- which the protocol's last guard refuses; the row is at the witness `3`.
       expect "lines_slots_second_carried" <|
-        toyRow suite.admittedSuite secondCarriedDecl
+        toyRowAt suite.admittedSuite secondCarriedDecl 3 8
       expect "lines_slots_choice_carried" <|
         toyRow suite.admittedSuite choiceCarriedDecl
       expect "lines_slots_apply_recovered" <|
@@ -572,8 +577,9 @@ def runLineResolutionSuite (suite : SuiteEnv) : Nat × Array String := runChecks
             ({ D with derived := D.derived.map fun d => { d with statement := [] } } :
               Lines.Data deployVocab).covers,
             ({ D with compared := [] } : Lines.Data deployVocab).covers,
-            ({ D with recovered := [] } : Lines.Data deployVocab).covers]) ==
-          some [false, false, false, false, false] &&
+            ({ D with recovered := [] } : Lines.Data deployVocab).covers,
+            ({ D with leaves := [] } : Lines.Data deployVocab).covers]) ==
+          some [false, false, false, false, false, false] &&
         (suite.linesOf schnorrDecl).map (fun L =>
           (L.toData.covers,
             ({ L.toData with wire := [(Slot.ofSite ⟨[], ⟨1⟩⟩, dScalar)], recovered := [] } :

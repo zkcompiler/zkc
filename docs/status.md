@@ -147,10 +147,16 @@ values that cross (the valid values whose naturals and lengths are below `2^64`)
 leaf reads only what it writes, so does the composition. The canonical format is the
 composition at the canonical leaves (a natural below a bound in the fewest bytes that hold
 it, and a model's codecs), so a `nat` is eight bytes; a scheme's identity keeps LEB128 for its
-numbers. Not built: a scheme's lines do not use the composition yet (the record of a scheme
-still holds a writer and a reader of its layout's module for every type that its proof holds),
-and the library's `canonical` and the language reference still state one natural leaf at
-`2^64`.
+numbers. A scheme's transport writes and reads by the same composition, over the leaves of
+the scheme's layout: the record of a scheme holds, for the types that its proof holds, the
+writer and the reader that the layout's module gives at each of their leaf types
+(`Ty.leafTypes`, `Lines.leaves`), and a scheme whose layout lacks one of them is refused. A
+leaf's reader gives the value with the number of units that it took, or nothing, and cannot
+stop. The format of a type under a layout is one format, whose refusals name no place
+(`Lines.format`, `LayoutRefusal`); the transport gives a refusal its place: a value that does
+not cross stops the prover `refused` at the value's occurrence, and units that are no value
+stop the verifier `reject` there. Not built: the library's `canonical` and the language
+reference still state one natural leaf at `2^64`, where the core reads a leaf at each bound.
 
 The Core library (`Zkc.Core`) implements canonical wire formats (`canonicalFormat`),
 canonical scheme identity (`schemeIdentity`), the resolution of a scheme's declaration into
@@ -374,17 +380,25 @@ are the same, and each role tells a coin at an occurrence of its own, at one slo
 (`Lines.SameWire`). A transport carries what was sent as what is received where what it wrote
 for the first opens, the second is read back value by value with every told value accepted,
 and what is left closes (`Transport.Carries`). Both transports of a scheme carry the prover's
-wire of valid values as the verifier's under the law of the layout, which is stated at the record's
-entries (`Lines.LayoutLawful`: what the write gives for a valid value the read gives back at
-its place, among any units; the equality holds of a value and itself): the one read as it
-comes carries every such wire (`Lines.streaming_carries`), and the one read whole carries one
-where what the proof holds of it is the record's `wire` in order, those slots are distinct,
-and each recovered message is what its definition computes from the statement and what the
-proof holds (`Lines.compact_carries`, `Zkc/Core/Scheme/LinesCarry.lean`). The record holds
-that its transport's tables are members of the declared layout's module (`Lines.ofLayout`),
-so the layout's law follows from a law of that module's members
+wire of values that cross as the verifier's under the law of the layout, which is stated on
+the record's leaves (`Lines.LayoutLawful`: for a valid value of a leaf's type the writer gives
+units, and the reader on those units followed by any others gives the value and their number;
+the equality holds of a value and itself). The law of the leaves is a law of every type that
+the proof holds, by the composition's theorem (`Lines.format_readsBack`). The transport read
+as it comes carries every such wire (`Lines.streaming_carries`), and the one read whole
+carries one where what the proof holds of it is the record's `wire` in order, those slots are
+distinct, and each recovered message is what its definition computes from the statement and
+what the proof holds (`Lines.compact_carries`, `Zkc/Core/Scheme/LinesCarry.lean`). The record
+holds that its leaves and its equalities are members of the declared layout's module
+(`Lines.ofLayout`), so the layout's law follows from a law of that module's members
 (`Lines.LayoutLawful.of_members`); the fixtures' layout has it, the Schnorr scheme's
-transport carries every two such wires, and the transport of the scheme with its commitment
+transport carries every two such wires, a scheme whose response is a pair of a scalar and a
+Boolean, which is no single leaf, has the law from its three leaves (the index below two by
+an evaluation at each of its two values) and its transport carries every two such wires
+(`Zkc/Tests/Core/Deployment/LineLeaves.lean`; natively, with a layout that lacks the leaf
+refused at the pair's site, a `nat` of `2^64` stopping the prover `refused`, and a reader
+that reports another count refusing an honest proof, `Zkc/Tests/CoreExec/LineLeaves.lean`),
+and the transport of the scheme with its commitment
 recovered carries two wires that hold the values of one run of the scheme, written by hand:
 the units that the transport writes for the prover's wire are the proof that the scheme's
 prover gives in that run, which the scheme's verifier accepts

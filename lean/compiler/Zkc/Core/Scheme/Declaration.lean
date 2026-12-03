@@ -51,9 +51,11 @@ end SuiteSlot
 /- Standard member slot keys for a proof `Layout` module reference.
 Overloaded slots (`write`, `read`, `equal`) are disambiguated by their admitted header types. -/
 namespace LayoutSlot
-  /-- `[τ] → [.seq unitTy none]` (one per serialized type `τ`) -/
+  /-- `[τ] → [.seq unitTy none]`, one for each leaf type `τ` (an index type `fin bound`, which
+  is the natural below that bound, or a nominal type). -/
   def write : Key := ⟨0⟩
-  /-- `[.seq unitTy none, .nat] → [τ, .nat]` (one per deserialized type `τ`; may reject) -/
+  /-- `[.seq unitTy none] → [Option (τ, nat)]`, one for each leaf type `τ`: the value and the
+  number of units that it took, or nothing. It cannot stop. -/
   def read : Key := ⟨1⟩
   /-- `[τ, τ] → [.bool]` (equality predicate for carried draw comparison) -/
   def equal : Key := ⟨2⟩

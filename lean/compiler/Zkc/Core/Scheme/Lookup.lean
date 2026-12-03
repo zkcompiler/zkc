@@ -1,6 +1,7 @@
 module
 
 public import Zkc.Core.Scheme.Refs
+public import Zkc.Core.Scheme.Leaves
 public import Zkc.Core.Scheme.Identity
 
 @[expose] public section
@@ -117,23 +118,37 @@ def findLayoutUnit (a : Admitted V) (layout : ModuleRef) :
       match a.program.find defKey with
       | some (.fn (hdr := hdr) _) =>
           match hdr.ins with
-          | [.seq unitTy none, .nat] => some unitTy
+          | [.seq unitTy none] => some unitTy
           | _ => none
       | _ => none)
   let u := inferred.getD byteTy
   if hfree : Ty.isLinear V u = false then some ⟨u, ⟨hfree⟩⟩ else none
 
-/-- Resolve `LayoutSlot.write : [τ] → [.seq unitTy none]`. -/
-def findLayoutWrite (a : Admitted V) (layout : ModuleRef) (unitTy τ : V.Ty) :
-    Option (TypedFnRef V a.program.headers.fns [τ] [.seq unitTy none]) :=
-  findSlotMember layout LayoutSlot.write fun defKey =>
-    findTypedFnRef a defKey [τ] [.seq unitTy none]
-
-/-- Resolve `LayoutSlot.read : [.seq unitTy none, .nat] → [τ, .nat]`. -/
+/-- The reader of a leaf: a member of the layout at `LayoutSlot.read` that takes the units and
+gives a variant of the alternatives `readAlternatives τ`, under the key of the program's
+declaration of that variant, with no condition and no stop. -/
 def findLayoutRead (a : Admitted V) (layout : ModuleRef) (unitTy τ : V.Ty) :
-    Option (SafeFnRef V a.program.headers.fns [.seq unitTy none, .nat] [τ, .nat]) :=
-  findSlotMember layout LayoutSlot.read fun defKey =>
-    findSafeFnRef a defKey [.seq unitTy none, .nat] [τ, .nat]
+    Option ((option : Key) × TypedFnRef V a.program.headers.fns [.seq unitTy none]
+      [.variant option (readAlternatives τ)]) :=
+  findSlotMember layout LayoutSlot.read fun defKey => do
+    let .fn (hdr := hdr) member ← a.program.find defKey | none
+    match hOut : hdr.outs with
+    | [.variant option alternatives] =>
+        let ⟨hAlternatives⟩ ← guardEq alternatives (readAlternatives τ)
+        let ⟨hIn⟩ ← guardEq hdr.ins [.seq unitTy none]
+        let ⟨hUncond⟩ ← guardEq hdr.summary.requires []
+        let ⟨hStop⟩ ← guardEq hdr.canStop false
+        pure ⟨option, ⟨hdr, member, hIn, by rw [hOut, hAlternatives], hUncond, hStop⟩⟩
+    | _ => none
+
+/-- **The leaf of a layout at a leaf type**: its writer `[τ] → [.seq unitTy none]` and its
+reader. -/
+def findLayoutLeaf (a : Admitted V) (layout : ModuleRef) (unitTy τ : V.Ty) :
+    Option (LeafRef V a.program.headers.fns unitTy τ) := do
+  let write ← findSlotMember layout LayoutSlot.write fun defKey =>
+    findTypedFnRef a defKey [τ] [.seq unitTy none]
+  let read ← findLayoutRead a layout unitTy τ
+  pure ⟨write, read.1, read.2⟩
 
 /-- Resolve `LayoutSlot.equal : [τ, τ] → [.bool]`. -/
 def findLayoutEqual (a : Admitted V) (layout : ModuleRef) (τ : V.Ty) :

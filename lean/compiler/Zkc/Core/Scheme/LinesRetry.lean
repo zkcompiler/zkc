@@ -173,58 +173,118 @@ theorem Derived.first_noAbort (d : Lines.Derived V L.admitted.program.headers.fn
       simp only [bind, Except.bind, started] at failed
       exact d.first_go_noAbort M L _ _ s 0 why failed
 
-/-- What the layout's write appends does not abort. -/
-theorem appendUnits_noAbort {w : List (M.Val L.unitTy)} {τ : V.Ty}
-    {write : TypedFnRef V L.admitted.program.headers.fns [τ] [.seq L.unitTy none]} {x : M.Val τ}
-    {why : Stop} (failed : L.appendUnits M w write x = .error why) : why.isAbort = false := by
+/-- A leaf of the record refuses with no abort: its functions are the program's. -/
+theorem leaf_calm {τ : V.Ty} (leaf : LeafRef V L.admitted.program.headers.fns L.unitTy τ) :
+    (leaf.format M (L.fnTable M)).Refuses LayoutRefusal.Calm := by
+  constructor
+  · intro x why failed
+    simp only [LeafRef.format] at failed
+    cases result : Local.result (leaf.write.eval M (L.fnTable M) (.cons x .nil)) with
+    | error stop =>
+        rw [result] at failed
+        cases failed
+        exact Local.result_stop (leaf.write.eval_stops (L.fnTable_noAbort M) _) result
+    | ok out =>
+        obtain ⟨units, rfl⟩ := HList.one out
+        rw [result] at failed
+        cases failed
+  · intro units why failed
+    simp only [LeafRef.format] at failed
+    cases result : Local.result (leaf.read.eval M (L.fnTable M)
+        (.cons (units : List (M.Val L.unitTy)) .nil)) with
+    | error stop =>
+        rw [result] at failed
+        cases failed
+        exact Local.result_stop (leaf.read.eval_stops (L.fnTable_noAbort M) _) result
+    | ok out =>
+        obtain ⟨read, rfl⟩ := HList.one out
+        rw [result] at failed
+        cases read with
+        | inl some_ =>
+            obtain ⟨x, count, ⟨⟩⟩ := some_
+            change (if count ≤ units.length then Except.ok (x, units.drop count)
+              else Except.error LayoutRefusal.unread) = Except.error why at failed
+            by_cases fits : count ≤ units.length
+            · rw [ite_eq_left fits] at failed
+              cases failed
+            · rw [ite_eq_right fits] at failed
+              cases failed
+              trivial
+        | inr none_ => cases failed; trivial
+
+/-- The record's leaves refuse with no abort. -/
+theorem leaves_calm (types : List V.Ty) :
+    (L.leaves.leaves M (L.fnTable M)).Refuse LayoutRefusal.Calm types := by
+  refine .of_all (fun bound => ?_) (fun key => ?_) types
+  · simp only [LeafTable.leaves]
+    split
+    · exact L.leaf_calm M _
+    · exact ⟨fun _ _ failed => by cases failed; rfl, fun _ _ failed => by cases failed; rfl⟩
+  · simp only [LeafTable.leaves]
+    split
+    · exact L.leaf_calm M _
+    · exact ⟨fun _ _ failed => by cases failed; rfl, fun _ _ failed => by cases failed; rfl⟩
+
+/-- **The format of a type under a scheme's layout refuses with no abort.** -/
+theorem format_calm (τ : V.Ty) : (L.format M τ).Refuses LayoutRefusal.Calm :=
+  Format.compose_refuses (unfit := LayoutRefusal.unfit) (refuse := LayoutRefusal.unread)
+    (ok := LayoutRefusal.Calm)
+    True.intro True.intro τ (L.leaves_calm M _)
+
+/-- What the transport appends for a value does not abort. -/
+theorem appendUnits_noAbort {w : List (M.Val L.unitTy)} {at_ : Occurrence} {τ : V.Ty}
+    {x : M.Val τ} {why : Stop} (failed : L.appendUnits M w at_ x = .error why) :
+    why.isAbort = false := by
   unfold appendUnits at failed
-  cases result : Local.result (write.eval M (L.fnTable M) (.cons x .nil)) with
-  | error stop =>
-      rw [result] at failed
+  cases wrote : (L.format M τ).write x with
+  | error refusal =>
+      rw [wrote] at failed
       cases failed
-      exact Local.result_stop (write.eval_stops (L.fnTable_noAbort M) _) result
-  | ok out =>
-      obtain ⟨units, rfl⟩ := HList.one out
-      rw [result] at failed
-      cases failed
+      exact ((L.format_calm M τ).1 x refusal wrote).stop rfl rfl
+  | ok units => rw [wrote] at failed; cases failed
 
 /-- **What a scheme's transport does for the prover does not abort**, under either layout: a
-write and a told value stop as the layout's write does, or `undefined`. -/
+write and a told value stop as the format's writer does, or `undefined`. -/
 theorem transport_writes (statement : List ((τ : V.Ty) × M.Val τ)) :
     (L.transport M statement).WritesOnly fun why => why.isAbort = false := by
   unfold transport
   split
   · refine ⟨fun w at_ τ x why failed => ?_, fun w at_ τ x why failed => ?_⟩
-    · change (match L.written.find at_.slot τ with
-        | some found => L.appendUnits M w found.1 x
-        | none => .error .undefined) = .error why at failed
+    · change (if (at_.slot, τ) ∈ L.written then L.appendUnits M w at_ x
+        else .error .undefined) = .error why at failed
       split at failed
       · exact L.appendUnits_noAbort M failed
       · cases failed; rfl
-    · change (match L.compared.find at_.slot.addedAt τ, L.written.find at_.slot.addedAt τ with
-        | some _, some found => L.appendUnits M w found.1 x
-        | some _, none => .error .undefined
-        | none, _ => .ok w) = .error why at failed
+    · change (match L.compared.find at_.slot.addedAt τ with
+        | some _ =>
+            if (at_.slot.addedAt, τ) ∈ L.written then L.appendUnits M w at_ x
+            else .error .undefined
+        | none => .ok w) = .error why at failed
       split at failed
-      · exact L.appendUnits_noAbort M failed
-      · cases failed; rfl
+      · split at failed
+        · exact L.appendUnits_noAbort M failed
+        · cases failed; rfl
       · cases failed
   · refine ⟨fun w at_ τ x why failed => ?_, fun w at_ τ x why failed => ?_⟩
-    · change (match L.recovered.find at_.slot τ, L.written.find at_.slot τ with
-        | some _, _ => Except.ok w
-        | none, some found => L.appendUnits M w found.1 x
-        | none, none => .error .undefined) = .error why at failed
+    · change (match L.recovered.find at_.slot τ with
+        | some _ => Except.ok w
+        | none =>
+            if (at_.slot, τ) ∈ L.written then L.appendUnits M w at_ x
+            else .error .undefined) = .error why at failed
       split at failed
       · cases failed
-      · exact L.appendUnits_noAbort M failed
-      · cases failed; rfl
-    · change (match L.compared.find at_.slot.addedAt τ, L.written.find at_.slot.addedAt τ with
-        | some _, some found => L.appendUnits M w found.1 x
-        | some _, none => .error .undefined
-        | none, _ => .ok w) = .error why at failed
+      · split at failed
+        · exact L.appendUnits_noAbort M failed
+        · cases failed; rfl
+    · change (match L.compared.find at_.slot.addedAt τ with
+        | some _ =>
+            if (at_.slot.addedAt, τ) ∈ L.written then L.appendUnits M w at_ x
+            else .error .undefined
+        | none => .ok w) = .error why at failed
       split at failed
-      · exact L.appendUnits_noAbort M failed
-      · cases failed; rfl
+      · split at failed
+        · exact L.appendUnits_noAbort M failed
+        · cases failed; rfl
       · cases failed
 
 /-! ## A scheme's own lines -/

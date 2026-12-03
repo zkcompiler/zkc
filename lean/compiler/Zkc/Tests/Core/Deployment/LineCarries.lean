@@ -12,23 +12,24 @@ and not an evaluation. For the fixtures' layout over the fixtures' program it is
 things: the record holds that its tables are members of the layout's module
 (`Lines.ofLayout`); each member of that module is, for every argument, the term typed by hand
 (`FunctionTerms.lean`), which the kernel finds by evaluating the admitted program on a
-symbolic argument; and what those terms give is known for every buffer and place.
+symbolic argument; and what those terms give is known for every buffer. The module's leaves
+are the scalar's and the point's; a writer and a reader of two types are no leaf.
 
 Applied at the Schnorr scheme's record: its layout is lawful, and its transport read as it
-comes carries the prover's wire of valid values as the verifier's
+comes carries the prover's wire of values that cross as the verifier's
 (`schnorr_transport_carries`). Applied at the record of the scheme with its commitment
 recovered, on two wires with the values of the scheme's run at the witness `7`, the statement
-`13` and the nonce `5` (the commitment `9`, the challenge `0` that the transcript derives, the
-response `5`): what the proof holds is the record's `wire` in order, at distinct slots, the
+`13` and the nonce `5` (the commitment `9`, the challenge `1` that the transcript derives, the
+response `1`): what the proof holds is the record's `wire` in order, at distinct slots, the
 recovery computes the commitment, and the transport that is read whole carries the one wire as
 the other (`compact_transport_carries`). The wires are written by hand. That they are the
 wires of the two roles' steps in that run is not proved; what ties them to it is evaluated:
-the units that the transport writes for the prover's wire are `[0, 5]` (`compact_wire_written`),
+the units that the transport writes for the prover's wire are `[1, 1]` (`compact_wire_written`),
 and end-to-end `linedProve`/`linedVerify` tie-ins run natively in `Zkc/Tests/CoreExec/LineCarriesExec.lean`.
 The theorems hold of every wire, also of one that the prover's transport cannot write, where they say
-nothing; on these wires the transports write (`schnorr_wire_written`, `compact_wire_written`). Not
-here: a layout whose read gives another value, as a control of the law (no fixture has
-one).
+nothing; on these wires the transports write (`schnorr_wire_written`, `compact_wire_written`). A
+layout whose reader gives another count, as a control of the law, runs natively
+(`Zkc/Tests/CoreExec/LineLeaves.lean`).
 -/
 
 namespace Zkc.Core.Tests.Deployment
@@ -59,10 +60,10 @@ theorem scalarWrite_found :
 theorem pointWrite_found :
     (findTypedFnRef admittedSuite ⟨103⟩ [dPoint] [dBytes]).isSome = true := by decide +kernel
 theorem scalarRead_found :
-    (findSafeFnRef admittedSuite ⟨105⟩ [dBytes, .nat] [dScalar, .nat]).isSome = true := by
+    (findTypedFnRef admittedSuite ⟨105⟩ [dBytes] [readOption dScalar]).isSome = true := by
   decide +kernel
 theorem pointRead_found :
-    (findSafeFnRef admittedSuite ⟨106⟩ [dBytes, .nat] [dPoint, .nat]).isSome = true := by
+    (findTypedFnRef admittedSuite ⟨106⟩ [dBytes] [readOption dPoint]).isSome = true := by
   decide +kernel
 
 @[irreducible] noncomputable def scalarWrite :
@@ -72,18 +73,18 @@ theorem pointRead_found :
     TypedFnRef deployVocab admittedSuite.program.headers.fns [dPoint] [dBytes] :=
   (findTypedFnRef admittedSuite ⟨103⟩ [dPoint] [dBytes]).get pointWrite_found
 @[irreducible] noncomputable def scalarRead :
-    SafeFnRef deployVocab admittedSuite.program.headers.fns [dBytes, .nat] [dScalar, .nat] :=
-  (findSafeFnRef admittedSuite ⟨105⟩ [dBytes, .nat] [dScalar, .nat]).get scalarRead_found
+    TypedFnRef deployVocab admittedSuite.program.headers.fns [dBytes] [readOption dScalar] :=
+  (findTypedFnRef admittedSuite ⟨105⟩ [dBytes] [readOption dScalar]).get scalarRead_found
 @[irreducible] noncomputable def pointRead :
-    SafeFnRef deployVocab admittedSuite.program.headers.fns [dBytes, .nat] [dPoint, .nat] :=
-  (findSafeFnRef admittedSuite ⟨106⟩ [dBytes, .nat] [dPoint, .nat]).get pointRead_found
+    TypedFnRef deployVocab admittedSuite.program.headers.fns [dBytes] [readOption dPoint] :=
+  (findTypedFnRef admittedSuite ⟨106⟩ [dBytes] [readOption dPoint]).get pointRead_found
 
 theorem scalarWrite_key : scalarWrite.hdr.key = ⟨102⟩ := by kernel_rfl
 theorem pointWrite_key : pointWrite.hdr.key = ⟨103⟩ := by kernel_rfl
 theorem scalarRead_key : scalarRead.hdr.key = ⟨105⟩ := by kernel_rfl
 theorem pointRead_key : pointRead.hdr.key = ⟨106⟩ := by kernel_rfl
 
-/-- **The admitted program's write of a scalar, for every value.** -/
+/-- **The admitted program's writer of a scalar, for every value.** -/
 theorem scalarWrite_gives (v : Nat) :
     scalarWrite.eval deployModel (Defs.fnTable deployModel admittedSuite.program.defs)
         (.cons (v : Nat) .nil) = .done (.cons ([v % 256] : List Nat) .nil) := by
@@ -94,36 +95,34 @@ theorem pointWrite_gives (v : Nat) :
         (.cons (v : Nat) .nil) = .done (.cons ([v % 256] : List Nat) .nil) := by
   kernel_rfl
 
-/-- **The admitted program's read of a scalar is the term typed by hand**, for every buffer and
-place. -/
-theorem scalarRead_term (buf : List Nat) (off : Nat) :
+/-- **The admitted program's reader of a scalar is the term typed by hand**, for every
+buffer. -/
+theorem scalarRead_term (buf : List Nat) :
     scalarRead.eval deployModel (Defs.fnTable deployModel admittedSuite.program.defs)
-        (.cons (buf : List Nat) (.cons (off : Nat) .nil)) =
+        (.cons (buf : List Nat) .nil) =
       wFnReadScalar.denote
         (localSem deployModel _ (Defs.fnTable deployModel admittedSuite.program.defs)) []
-        (Env.empty.extend (Names.counting 0 [dBytes, .nat])
-          (.cons (buf : List Nat) (.cons (off : Nat) .nil))) := by
+        (Env.empty.extend (Names.counting 0 [dBytes]) (.cons (buf : List Nat) .nil)) := by
   kernel_rfl
 
-theorem pointRead_term (buf : List Nat) (off : Nat) :
+theorem pointRead_term (buf : List Nat) :
     pointRead.eval deployModel (Defs.fnTable deployModel admittedSuite.program.defs)
-        (.cons (buf : List Nat) (.cons (off : Nat) .nil)) =
+        (.cons (buf : List Nat) .nil) =
       wFnReadPoint.denote
         (localSem deployModel _ (Defs.fnTable deployModel admittedSuite.program.defs)) []
-        (Env.empty.extend (Names.counting 0 [dBytes, .nat])
-          (.cons (buf : List Nat) (.cons (off : Nat) .nil))) := by
+        (Env.empty.extend (Names.counting 0 [dBytes]) (.cons (buf : List Nat) .nil)) := by
   kernel_rfl
 
-/-- **What is written for a valid scalar is read back at its place**, among any units. -/
-theorem scalar_reads_back (v : Nat) (valid : v < 11) (pre post : List Nat) :
+/-- **What is written for a valid scalar is read back**, before any units, with the count of
+its one byte. -/
+theorem scalar_reads_back (v : Nat) (valid : v < 11) (rest : List Nat) :
     Local.result (scalarRead.eval deployModel
       (Defs.fnTable deployModel admittedSuite.program.defs)
-      (.cons (pre ++ [v % 256] ++ post : List Nat) (.cons (pre.length : Nat) .nil))) =
-      .ok (.cons (v : Nat) (.cons (pre.length + 1 : Nat) .nil)) := by
+      (.cons ([v % 256] ++ rest : List Nat) .nil)) =
+      .ok (.cons (.inl (v, (1, ()))) .nil) := by
   have small : v % 256 = v := Nat.mod_eq_of_lt (by omega)
-  have inside : pre.length < (pre ++ [v % 256] ++ post).length := by simp
-  have here : (pre ++ [v % 256] ++ post)[pre.length]'inside = v := by
-    simp [List.append_assoc, small]
+  have inside : 0 < ([v % 256] ++ rest).length := by simp
+  have here : ([v % 256] ++ rest)[0]'inside = v := by simp [small]
   rw [scalarRead_term, wFnReadScalar_deploy_eval, dite_eq_left inside]
   dsimp only
   rw [here, ite_eq_left valid]
@@ -131,15 +130,14 @@ theorem scalar_reads_back (v : Nat) (valid : v < 11) (pre post : List Nat) :
   erw [same]
   rfl
 
-theorem point_reads_back (v : Nat) (valid : v < 23) (pre post : List Nat) :
+theorem point_reads_back (v : Nat) (valid : v < 23) (rest : List Nat) :
     Local.result (pointRead.eval deployModel
       (Defs.fnTable deployModel admittedSuite.program.defs)
-      (.cons (pre ++ [v % 256] ++ post : List Nat) (.cons (pre.length : Nat) .nil))) =
-      .ok (.cons (v : Nat) (.cons (pre.length + 1 : Nat) .nil)) := by
+      (.cons ([v % 256] ++ rest : List Nat) .nil)) =
+      .ok (.cons (.inl (v, (1, ()))) .nil) := by
   have small : v % 256 = v := Nat.mod_eq_of_lt (by omega)
-  have inside : pre.length < (pre ++ [v % 256] ++ post).length := by simp
-  have here : (pre ++ [v % 256] ++ post)[pre.length]'inside = v := by
-    simp [List.append_assoc, small]
+  have inside : 0 < ([v % 256] ++ rest).length := by simp
+  have here : ([v % 256] ++ rest)[0]'inside = v := by simp [small]
   rw [pointRead_term, wFnReadPoint_deploy_eval, dite_eq_left inside]
   dsimp only
   rw [here, ite_eq_left valid]
@@ -165,25 +163,17 @@ theorem scalarEqual_gives (a b : Nat) :
 
 /-! ## The law, for every record over the fixtures' program and layout -/
 
-/-- The law of a write and a read that the fixtures' layout names, in a program that is the
-fixtures'. -/
+/-- The law of a leaf whose writer and reader the fixtures' layout names, in a program that is
+the fixtures'. A writer and a reader of two types are no leaf: the types of their members
+differ. -/
 theorem toy_reads (a : Admitted deployVocab) (same : a = admittedSuite)
-    (unitTy τ : deployVocab.Ty)
-    (write : TypedFnRef deployVocab a.program.headers.fns [τ] [.seq unitTy none])
-    (read : SafeFnRef deployVocab a.program.headers.fns [.seq unitTy none, .nat] [τ, .nat])
-    (wkey : write.hdr.key = ⟨102⟩ ∨ write.hdr.key = ⟨103⟩)
-    (rkey : read.hdr.key = ⟨105⟩ ∨ read.hdr.key = ⟨106⟩)
-    (x : deployModel.Val τ) (units pre post : List (deployModel.Val unitTy))
-    (valid : deployModel.Valid τ x)
-    (gives : Local.result (write.eval deployModel (Defs.fnTable deployModel a.program.defs)
-      (.cons x .nil)) = .ok (.cons units .nil)) :
-    Local.result (read.eval deployModel (Defs.fnTable deployModel a.program.defs)
-        (.cons (pre ++ units ++ post : List (deployModel.Val unitTy))
-          (.cons (pre.length : Nat) .nil))) =
-      .ok (.cons x (.cons (pre.length + units.length : Nat) .nil)) := by
+    (unitTy τ : deployVocab.Ty) (leaf : LeafRef deployVocab a.program.headers.fns unitTy τ)
+    (wkey : leaf.write.hdr.key = ⟨102⟩ ∨ leaf.write.hdr.key = ⟨103⟩)
+    (rkey : leaf.read.hdr.key = ⟨105⟩ ∨ leaf.read.hdr.key = ⟨106⟩) :
+    leaf.ReadsBack deployModel (Defs.fnTable deployModel a.program.defs) := by
   subst same
-  obtain ⟨wHdr, wMember, wIns, wOuts, wU, wS⟩ := write
-  obtain ⟨rHdr, rMember, rIns, rOuts, rU⟩ := read
+  obtain ⟨⟨wHdr, wMember, wIns, wOuts, _, _⟩, option, ⟨rHdr, rMember, rIns, rOuts, _, _⟩⟩ :=
+    leaf
   dsimp only at wkey rkey
   rcases wkey with wkey | wkey <;> rcases rkey with rkey | rkey
   · have w := member_of_key suite_functions_distinct wMember scalarWrite.member
@@ -192,62 +182,54 @@ theorem toy_reads (a : Admitted deployVocab) (same : a = admittedSuite)
       (rkey.trans scalarRead_key.symm)
     cases w
     cases r
-    have ofType : τ = dScalar := (List.cons.inj (wIns.symm.trans scalarWrite.insEq)).1
-    subst ofType
-    have ofUnit : unitTy = dByte := by
-      have h := (List.cons.inj (wOuts.symm.trans scalarWrite.outsEq)).1
-      injection h
-    subst ofUnit
+    have ofType := wIns.symm.trans scalarWrite.insEq
+    cases ofType
+    have ofUnit := wOuts.symm.trans scalarWrite.outsEq
+    cases ofUnit
+    have ofOption := rOuts.symm.trans scalarRead.outsEq
+    cases ofOption
+    intro x valid
     change Nat at x
-    change List Nat at units pre post
-    have wrote : Local.result (scalarWrite.eval deployModel
-        (Defs.fnTable deployModel admittedSuite.program.defs) (.cons x .nil)) =
-          .ok (.cons units .nil) := gives
-    have chunk : ([(x : Nat) % 256] : List Nat) = units :=
-      congrArg HList.single
-        (Except.ok.inj ((congrArg Local.result (scalarWrite_gives x)).symm.trans wrote))
-    subst chunk
-    exact scalar_reads_back x valid pre post
+    change x < 11 at valid
+    refine ⟨[x % 256], congrArg Local.result (scalarWrite_gives x), fun rest => ?_⟩
+    exact scalar_reads_back x valid rest
   · have w := member_of_key suite_functions_distinct wMember scalarWrite.member
       (wkey.trans scalarWrite_key.symm)
     have r := member_of_key suite_functions_distinct rMember pointRead.member
       (rkey.trans pointRead_key.symm)
     cases w
     cases r
-    have one : τ = dScalar := (List.cons.inj (wIns.symm.trans scalarWrite.insEq)).1
-    have other : τ = dPoint := (List.cons.inj (rOuts.symm.trans pointRead.outsEq)).1
-    cases one.symm.trans other
+    have ofType := wIns.symm.trans scalarWrite.insEq
+    cases ofType
+    have other := rOuts.symm.trans pointRead.outsEq
+    cases other
   · have w := member_of_key suite_functions_distinct wMember pointWrite.member
       (wkey.trans pointWrite_key.symm)
     have r := member_of_key suite_functions_distinct rMember scalarRead.member
       (rkey.trans scalarRead_key.symm)
     cases w
     cases r
-    have one : τ = dPoint := (List.cons.inj (wIns.symm.trans pointWrite.insEq)).1
-    have other : τ = dScalar := (List.cons.inj (rOuts.symm.trans scalarRead.outsEq)).1
-    cases one.symm.trans other
+    have ofType := wIns.symm.trans pointWrite.insEq
+    cases ofType
+    have other := rOuts.symm.trans scalarRead.outsEq
+    cases other
   · have w := member_of_key suite_functions_distinct wMember pointWrite.member
       (wkey.trans pointWrite_key.symm)
     have r := member_of_key suite_functions_distinct rMember pointRead.member
       (rkey.trans pointRead_key.symm)
     cases w
     cases r
-    have ofType : τ = dPoint := (List.cons.inj (wIns.symm.trans pointWrite.insEq)).1
-    subst ofType
-    have ofUnit : unitTy = dByte := by
-      have h := (List.cons.inj (wOuts.symm.trans pointWrite.outsEq)).1
-      injection h
-    subst ofUnit
+    have ofType := wIns.symm.trans pointWrite.insEq
+    cases ofType
+    have ofUnit := wOuts.symm.trans pointWrite.outsEq
+    cases ofUnit
+    have ofOption := rOuts.symm.trans pointRead.outsEq
+    cases ofOption
+    intro x valid
     change Nat at x
-    change List Nat at units pre post
-    have wrote : Local.result (pointWrite.eval deployModel
-        (Defs.fnTable deployModel admittedSuite.program.defs) (.cons x .nil)) =
-          .ok (.cons units .nil) := gives
-    have chunk : ([(x : Nat) % 256] : List Nat) = units :=
-      congrArg HList.single
-        (Except.ok.inj ((congrArg Local.result (pointWrite_gives x)).symm.trans wrote))
-    subst chunk
-    exact point_reads_back x valid pre post
+    change x < 23 at valid
+    refine ⟨[x % 256], congrArg Local.result (pointWrite_gives x), fun rest => ?_⟩
+    exact point_reads_back x valid rest
 
 /-- The law of an equality that the fixtures' layout names, in a program that is the
 fixtures'. -/
@@ -278,9 +260,9 @@ program whose layout is the fixtures' module: the instance of `Lines.LayoutLawfu
 theorem toyLayout_lawful (L : Lines deployVocab) (program : L.admitted = admittedSuite)
     (module : L.layout.module = toyLayoutModule) : L.LayoutLawful deployModel := by
   refine Lines.LayoutLawful.of_members deployModel L ?_ ?_
-  · intro τ write read inWrite inRead x units pre post valid gives
+  · intro τ leaf inWrite inRead
     rw [module] at inWrite inRead
-    have wkey : write.hdr.key = ⟨102⟩ ∨ write.hdr.key = ⟨103⟩ := by
+    have wkey : leaf.write.hdr.key = ⟨102⟩ ∨ leaf.write.hdr.key = ⟨103⟩ := by
       simp only [toyLayoutModule, List.mem_cons, List.not_mem_nil, or_false,
         Prod.mk.injEq] at inWrite
       rcases inWrite with ⟨_, h⟩ | ⟨_, h⟩ | ⟨h, _⟩ | ⟨h, _⟩ | ⟨h, _⟩
@@ -289,7 +271,7 @@ theorem toyLayout_lawful (L : Lines deployVocab) (program : L.admitted = admitte
       · cases h
       · cases h
       · cases h
-    have rkey : read.hdr.key = ⟨105⟩ ∨ read.hdr.key = ⟨106⟩ := by
+    have rkey : leaf.read.hdr.key = ⟨105⟩ ∨ leaf.read.hdr.key = ⟨106⟩ := by
       simp only [toyLayoutModule, List.mem_cons, List.not_mem_nil, or_false,
         Prod.mk.injEq] at inRead
       rcases inRead with ⟨h, _⟩ | ⟨h, _⟩ | ⟨_, h⟩ | ⟨_, h⟩ | ⟨h, _⟩
@@ -298,8 +280,7 @@ theorem toyLayout_lawful (L : Lines deployVocab) (program : L.admitted = admitte
       · exact .inl h
       · exact .inr h
       · cases h
-    exact toy_reads L.admitted program L.unitTy τ write read wkey rkey x units pre post valid
-      gives
+    exact toy_reads L.admitted program L.unitTy τ leaf wkey rkey
   · intro τ equal inEqual x _
     rw [module] at inEqual
     have key : equal.hdr.key = ⟨107⟩ := by
@@ -325,13 +306,13 @@ theorem schnorr_layout_lawful : schnorrLines.LayoutLawful deployModel :=
   toyLayout_lawful schnorrLines schnorr_over_the_fixtures.1 schnorr_over_the_fixtures.2
 
 /-- **The Schnorr scheme's transport, read as it comes, carries the prover's wire as the
-verifier's**, for every two wires of valid values of one run: whatever the prover's lines hand
+verifier's**, for every two wires of one run whose values cross: whatever the prover's lines hand
 it, what it wrote opens, reads back value by value and leaves nothing. The hypothesis of
 `Lines.streaming_carries` about the layout is met at this record. -/
 theorem schnorr_transport_carries (sent received : Transport.Wire deployModel)
-    (valid : Lines.ValidWire deployModel sent) (same : Lines.SameWire sent received) :
+    (crosses : Lines.CrossesWire deployModel sent) (same : Lines.SameWire sent received) :
     (schnorrLines.streaming deployModel).Carries [] sent received :=
-  Lines.streaming_carries schnorr_layout_lawful sent received valid same
+  Lines.streaming_carries schnorr_layout_lawful sent received crosses same
 
 /-! ## At the record of the scheme with its commitment recovered -/
 
@@ -343,19 +324,19 @@ recovered. -/
   (linesOf schnorrCompactDecl).get compact_resolves
 
 /-- A prover's wire with the values of the scheme's run at the witness `7`, the statement `13`
-and the nonce `5`: the commitment `9`, the challenge `0` told at the prover's occurrence, the
-response `5`. -/
+and the nonce `5`: the commitment `9`, the challenge `1` told at the prover's occurrence, the
+response `1`. -/
 def compactSent : Transport.Wire deployModel :=
   [.message ⟨[], ⟨12⟩⟩ dPoint (9 : Nat),
-    .told ((⟨[], ⟨13⟩⟩ : Occurrence).under (.line Lines.tellsProver)) dScalar (0 : Nat),
-    .message ⟨[], ⟨16⟩⟩ dScalar (5 : Nat)]
+    .told ((⟨[], ⟨13⟩⟩ : Occurrence).under (.line Lines.tellsProver)) dScalar (1 : Nat),
+    .message ⟨[], ⟨16⟩⟩ dScalar (1 : Nat)]
 
 /-- The verifier's wire with those values: the same, with the challenge told at the verifier's
 occurrence. -/
 def compactReceived : Transport.Wire deployModel :=
   [.message ⟨[], ⟨12⟩⟩ dPoint (9 : Nat),
-    .told ((⟨[], ⟨13⟩⟩ : Occurrence).under (.line Lines.tellsVerifier)) dScalar (0 : Nat),
-    .message ⟨[], ⟨16⟩⟩ dScalar (5 : Nat)]
+    .told ((⟨[], ⟨13⟩⟩ : Occurrence).under (.line Lines.tellsVerifier)) dScalar (1 : Nat),
+    .message ⟨[], ⟨16⟩⟩ dScalar (1 : Nat)]
 
 theorem compact_over_the_fixtures :
     compactLines.admitted = admittedSuite ∧ compactLines.layout.module = toyLayoutModule :=
@@ -374,7 +355,7 @@ holds of the wire, and the response is not recovered. -/
 theorem compact_recovery_computes :
     (compactLines.recovered.find (⟨[], ⟨12⟩⟩ : Occurrence).slot dPoint).map
         (fun recover => compactLines.recoverMessage deployModel [⟨dPoint, (13 : Nat)⟩]
-          ⟨[], 0, Lines.heldOf compactLines compactSent⟩ recover) = some (.ok (9 : Nat)) ∧
+          ⟨[], Lines.heldOf compactLines compactSent⟩ recover) = some (.ok (9 : Nat)) ∧
       (compactLines.recovered.find (⟨[], ⟨16⟩⟩ : Occurrence).slot dScalar).isNone = true :=
   ⟨by kernel_rfl, by decide +kernel⟩
 
@@ -394,7 +375,7 @@ theorem compact_recovers (r : compactLines.Reading deployModel)
     rw [found] at known
     have same : compactLines.recoverMessage deployModel [⟨dPoint, (13 : Nat)⟩] r recover =
         compactLines.recoverMessage deployModel [⟨dPoint, (13 : Nat)⟩]
-          ⟨[], 0, Lines.heldOf compactLines compactSent⟩ recover := by
+          ⟨[], Lines.heldOf compactLines compactSent⟩ recover := by
       unfold Lines.recoverMessage
       rw [holds]
     rw [same]
@@ -407,7 +388,7 @@ theorem compact_recovers (r : compactLines.Reading deployModel)
 
 /-- **The transport of the scheme with its commitment recovered carries the one wire as the
 other**: the hypotheses of `Lines.compact_carries` are met at this record and these two wires
-(the layout's law, valid values, the same messages and the same told coin at one slot, the
+(the layout's law, values that cross, the same messages and the same told coin at one slot, the
 order of what the proof holds, the distinct slots, and the recovery). -/
 theorem compact_transport_carries :
     (compactLines.compact deployModel [⟨dPoint, (13 : Nat)⟩]).Carries [] compactSent
@@ -415,31 +396,31 @@ theorem compact_transport_carries :
   Lines.compact_carries
     (toyLayout_lawful compactLines compact_over_the_fixtures.1 compact_over_the_fixtures.2)
     [⟨dPoint, (13 : Nat)⟩] compactSent compactReceived
-    ⟨(by decide : (9 : Nat) < 23), (by decide : (0 : Nat) < 11), (by decide : (5 : Nat) < 11),
+    ⟨(by decide : (9 : Nat) < 23), (by decide : (1 : Nat) < 11), (by decide : (1 : Nat) < 11),
       trivial⟩
     ⟨rfl, rfl, rfl, rfl, rfl, rfl, trivial⟩
     compact_wire_in_order.1 compact_wire_in_order.2 compact_recovers
 
 /-- **The compact transport writes `compactSent`**: its fold is defined on that wire and gives
-the concrete proof `[0, 5]`, providing the non-vacuity witness for `compact_transport_carries`.
+the concrete proof `[1, 1]`, providing the non-vacuity witness for `compact_transport_carries`.
 (End-to-end `linedProve`/`linedVerify` tie-in checks run natively in `ZkcCoreExecTests`.) -/
 theorem compact_wire_written :
     ((compactLines.compact deployModel [⟨dPoint, (13 : Nat)⟩]).writes []
-      compactSent).toOption.bind (unitsOf deployModel compactLines) = some [0, 5] := by
+      compactSent).toOption.bind (unitsOf deployModel compactLines) = some [1, 1] := by
   decide +kernel
 
 /-- A prover's wire with the values of the Schnorr scheme's run at the same witness, statement
-and nonce: the commitment `9`, the challenge `7`, the response `10`. -/
+and nonce: the commitment `9`, the challenge `3`, the response `4`. -/
 def schnorrSent : Transport.Wire deployModel :=
   [.message ⟨[], ⟨12⟩⟩ dPoint (9 : Nat),
-    .told ((⟨[], ⟨13⟩⟩ : Occurrence).under (.line Lines.tellsProver)) dScalar (7 : Nat),
-    .message ⟨[], ⟨16⟩⟩ dScalar (10 : Nat)]
+    .told ((⟨[], ⟨13⟩⟩ : Occurrence).under (.line Lines.tellsProver)) dScalar (3 : Nat),
+    .message ⟨[], ⟨16⟩⟩ dScalar (4 : Nat)]
 
 /-- **The transport read as it comes writes `schnorrSent`**: its fold is defined on that wire and
-gives `[9, 10]`, providing the non-vacuity witness for `schnorr_transport_carries`. -/
+gives `[9, 4]`, providing the non-vacuity witness for `schnorr_transport_carries`. -/
 theorem schnorr_wire_written :
     ((schnorrLines.streaming deployModel).writes [] schnorrSent).toOption.bind
-      (unitsOf deployModel schnorrLines) = some [9, 10] := by
+      (unitsOf deployModel schnorrLines) = some [9, 4] := by
   decide +kernel
 
 end Zkc.Core.Tests.Deployment

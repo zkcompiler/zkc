@@ -135,15 +135,17 @@ def runBehaviorSuite (env : SuiteEnv) : Nat × Array String := runChecks do
             rejects L 13 ofAnotherWitness
         | _, _ => false
 
+      -- A second witness and statement whose proof differs from the first: at the witness `1`
+      -- and the statement `2` the two proofs coincide.
       expect "schnorr_statement_bound" <|
-        match proofOf L 7 13, proofOf L 1 2 with
+        match proofOf L 7 13, proofOf L 3 8 with
         | some p1, some p2 =>
             p1.getD 0 0 == p2.getD 0 0 &&
             p1 != p2 &&
             accepts L 13 p1 &&
-            accepts L 2 p2 &&
+            accepts L 8 p2 &&
             rejects L 13 p2 &&
-            rejects L 2 p1
+            rejects L 8 p1
         | _, _ => false
 
       expect "schnorr_forgery_at_another_statement_refused" <| forgeryRefused L
