@@ -49,35 +49,26 @@ structure ClosedAt (site : Site) (out : Stop → Prop) {A : Type} (P : Program M
   halt : ∀ why, out why → P (.halt why)
   call : ∀ (op : ROp M) k, ROp.OtherThanMarkAt site op → (∀ x, P (k x)) → P (.call op k)
 
-theorem beginsOnce_closed (site : Site) (out : Stop → Prop) {A : Type} :
-    ClosedAt (M := M) (A := A) site out (Program.BeginsOnce M site out) where
-  halt _ h := h
-  call op k notMark rest := by
-    cases op with
-    | «begin» at_ =>
-        simp only [Program.BeginsOnce]
-        rw [ite_eq_right notMark]
-        exact rest
-    | _ => exact rest
+/-- An effect that is no mark at the site keeps the phase of the site's attempt. -/
+theorem Program.Phase.step_notMark (site : Site) (phase : Program.Phase) {op : ROp M}
+    (notMark : ROp.OtherThanMarkAt site op) : Program.Phase.step M site phase op = some phase := by
+  cases op with
+  | «begin» at_ =>
+      have apart : at_.site ≠ site := notMark
+      cases phase <;> first | rfl | simp [Program.Phase.step, apart]
+  | settle at_ =>
+      have apart : at_.site ≠ site := notMark
+      cases phase <;> first | rfl | simp [Program.Phase.step, apart]
+  | _ => cases phase <;> rfl
 
-theorem endsOnce_closed (site : Site) (out : Stop → Prop) {A : Type} :
-    ClosedAt (M := M) (A := A) site (fun _ => True) (Program.EndsOnce M site out) where
-  halt _ _ := trivial
-  call op k notMark rest := by
-    cases op with
-    | settle at_ =>
-        simp only [Program.EndsOnce]
-        rw [ite_eq_right notMark]
-        exact rest ()
-    | _ => exact rest
-
-theorem noBegin_closed (site : Site) (out : Stop → Prop) {A : Type} :
-    ClosedAt (M := M) (A := A) site out (Program.NoBegin M site out) where
+/-- **The automaton of an attempt, from any phase, is such a condition**: the three conditions
+of the retry (`Program.BeginsOnce`, `Program.EndsOnce`, `Program.NoBegin`) are its phases. -/
+theorem phased_closed (site : Site) (out : Stop → Prop) (phase : Program.Phase) {A : Type} :
+    ClosedAt (M := M) (A := A) site (Program.Phase.stops out phase)
+      (Program.Phased M site out phase) where
   halt _ h := h
-  call op k notMark rest := by
-    refine ⟨fun at_ same => ?_, fun x _ => rest x⟩
-    subst same
-    exact notMark
+  call _ _ notMark rest :=
+    (Program.Phased.call_iff (Program.Phase.step_notMark site phase notMark)).mpr rest
 
 /-- What begins no attempt at the site begins it at most once. -/
 theorem Program.NoBegin.beginsOnce (site : Site) (out : Stop → Prop) {A : Type}
@@ -86,13 +77,14 @@ theorem Program.NoBegin.beginsOnce (site : Site) (out : Stop → Prop) {A : Type
   | done => trivial
   | halt => exact h
   | call op k ih =>
-      obtain ⟨here, later⟩ := h
+      obtain ⟨here, later⟩ := Program.noBegin_call.mp h
       cases op with
       | «begin» at_ =>
-          simp only [Program.BeginsOnce]
+          refine Program.beginsOnce_begin.mpr ?_
           rw [ite_eq_right (here at_ rfl)]
-          exact fun n => ih n (later n trivial)
-      | _ => exact fun x => ih x (later x trivial)
+          exact fun n => ih n (later n)
+      | _ =>
+          exact (Program.beginsOnce_call (by intro _ eq; cases eq)).mpr fun x => ih x (later x)
 
 theorem applications_application (path : List Frame) (key : Key) :
     Frame.applications (path ++ [.application key]) = Frame.applications path ++ [key] := by
@@ -269,7 +261,7 @@ theorem Shape.Conforms.toNoBegin {s : Shape V} {j : Role} {ren : Role → Role} 
     (ha : s.abortsOutsideTarget site (Frame.applications path) false = [])
     (hK : ∀ q, K q → Program.NoBegin M site NotAbort q)
     (h : Shape.Conforms M NotAbort s j ren path K p) : Program.NoBegin M site NotAbort p :=
-  Shape.Conforms.transparent site NotAbort false (noBegin_closed site NotAbort) (fun _ h => h)
+  Shape.Conforms.transparent site NotAbort false (phased_closed site NotAbort .after) (fun _ h => h)
     notAbort_declared (fun e => nomatch e) s j ren path K p hs ha hK h
 
 theorem Shape.Conforms.toBegins {s : Shape V} {j : Role} {ren : Role → Role} {path : List Frame}
@@ -278,7 +270,7 @@ theorem Shape.Conforms.toBegins {s : Shape V} {j : Role} {ren : Role → Role} {
     (ha : s.abortsOutsideTarget site (Frame.applications path) false = [])
     (hK : ∀ q, K q → Program.BeginsOnce M site NotAbort q)
     (h : Shape.Conforms M NotAbort s j ren path K p) : Program.BeginsOnce M site NotAbort p :=
-  Shape.Conforms.transparent site NotAbort false (beginsOnce_closed site NotAbort) (fun _ h => h)
+  Shape.Conforms.transparent site NotAbort false (phased_closed site NotAbort .before) (fun _ h => h)
     notAbort_declared (fun e => nomatch e) s j ren path K p hs ha hK h
 
 theorem Shapes.Conforms.toBegins {ss : Shapes V} {j : Role} {ren : Role → Role} {path : List Frame}
@@ -287,7 +279,7 @@ theorem Shapes.Conforms.toBegins {ss : Shapes V} {j : Role} {ren : Role → Role
     (ha : ss.abortsOutsideTarget site (Frame.applications path) false = [])
     (hK : ∀ q, K q → Program.BeginsOnce M site NotAbort q)
     (h : Shapes.Conforms M NotAbort ss j ren path K p) : Program.BeginsOnce M site NotAbort p :=
-  Shapes.Conforms.transparent site NotAbort false (beginsOnce_closed site NotAbort) (fun _ h => h)
+  Shapes.Conforms.transparent site NotAbort false (phased_closed site NotAbort .before) (fun _ h => h)
     notAbort_declared (fun e => nomatch e) ss j ren path K p hs ha hK h
 
 theorem Program.Stopped.beginsOnce {p : Program M A} (h : Program.Stopped M NotAbort p) :
@@ -315,11 +307,11 @@ mutual
         split at h
         · rcases h with h | ⟨x, k, rfl, hk⟩
           · exact Program.Stopped.beginsOnce site h
-          · exact (beginsOnce_closed site NotAbort).call _ _ trivial fun u => ih _ ho ha hw hK (hk u)
+          · exact (phased_closed site NotAbort .before).call _ _ trivial fun u => ih _ ho ha hw hK (hk u)
         · split at h
           · rcases h with h | ⟨k, rfl, hk⟩
             · exact Program.Stopped.beginsOnce site h
-            · exact (beginsOnce_closed site NotAbort).call _ _ trivial fun u =>
+            · exact (phased_closed site NotAbort .before).call _ _ trivial fun u =>
                 ih _ ho ha hw hK (hk u)
           · exact ih p ho ha hw hK h
     | .event key (.given kind owner hearers) τ rest, j, ren, path, K, p, ho, ha, hw, hK, h => by
@@ -328,11 +320,11 @@ mutual
         split at h
         · rcases h with h | ⟨ins, payload, k, rfl, hk⟩
           · exact Program.Stopped.beginsOnce site h
-          · exact (beginsOnce_closed site NotAbort).call _ _ trivial fun u => ih _ ho ha hw hK (hk u)
+          · exact (phased_closed site NotAbort .before).call _ _ trivial fun u => ih _ ho ha hw hK (hk u)
         · split at h
           · rcases h with h | ⟨k, rfl, hk⟩
             · exact Program.Stopped.beginsOnce site h
-            · exact (beginsOnce_closed site NotAbort).call _ _ trivial fun u =>
+            · exact (phased_closed site NotAbort .before).call _ _ trivial fun u =>
                 ih _ ho ha hw hK (hk u)
           · exact ih p ho ha hw hK h
     | .choice key ps arms rest, j, ren, path, K, p, ho, ha, hw, hK, h => by
@@ -416,14 +408,14 @@ mutual
           rcases h with h | ⟨k, rfl, hk⟩
           · exact Program.Stopped.beginsOnce site h
           · have heq' : (⟨path, key⟩ : Occurrence).site = site := heq
-            simp only [Program.BeginsOnce]
+            refine Program.beginsOnce_begin.mpr ?_
             rw [ite_eq_left heq']
             intro n
-            refine Shape.Conforms.transparent site (fun _ => True) true (endsOnce_closed site NotAbort)
+            refine Shape.Conforms.transparent site (fun _ => True) true (phased_closed site NotAbort .inside)
               (fun _ _ => trivial) (fun _ _ _ => trivial) (fun _ _ => trivial) body j ren path _ (k n)
               ho.1 ha.1 (fun q hq => ?_) (hk n)
             obtain ⟨k', rfl, hk'⟩ := hq
-            simp only [Program.EndsOnce]
+            refine Program.endsOnce_settle.mpr ?_
             rw [ite_eq_left heq']
             exact Shape.Conforms.toNoBegin site ho.2 ha.2 hK (hk' ())
         · have heq' : (⟨path, key⟩ : Occurrence).site ≠ site := heq
@@ -439,25 +431,25 @@ mutual
             split at h
             · rcases h with h | ⟨k, rfl, hk⟩
               · exact Program.Stopped.beginsOnce site h
-              · simp only [Program.BeginsOnce]
+              · refine Program.beginsOnce_begin.mpr ?_
                 rw [ite_eq_right heq']
                 intro n
                 refine Shape.Conforms.beginsOnce body j ren path _ (k n) ho.1.1 ha.1 hw.1
                   (fun q hq => ?_) (hk n)
                 obtain ⟨k', rfl, hk'⟩ := hq
-                exact (noBegin_closed site NotAbort).call _ _ heq' fun u =>
+                exact (phased_closed site NotAbort .after).call _ _ heq' fun u =>
                   Shape.Conforms.toNoBegin site hnr ha.2 hK (hk' u)
             · exact Shape.Conforms.beginsOnce body j ren path _ p ho.1.1 ha.1 hw.1
                 (fun q hq => Shape.Conforms.toNoBegin site hnr ha.2 hK hq) h
           · split at h
             · rcases h with h | ⟨k, rfl, hk⟩
               · exact Program.Stopped.beginsOnce site h
-              · simp only [Program.BeginsOnce]
+              · refine Program.beginsOnce_begin.mpr ?_
                 rw [ite_eq_right heq']
                 intro n
                 refine Shape.Conforms.toBegins site hin ha.1 (fun q hq => ?_) (hk n)
                 obtain ⟨k', rfl, hk'⟩ := hq
-                exact (beginsOnce_closed site NotAbort).call _ _ heq' fun u => hRest _ (hk' u)
+                exact (phased_closed site NotAbort .before).call _ _ heq' fun u => hRest _ (hk' u)
             · exact Shape.Conforms.toBegins site hin ha.1 hRest h
   theorem Shapes.Conforms.beginsOnce :
       ∀ (ss : Shapes V) (j : Role) (ren : Role → Role) (path : List Frame)

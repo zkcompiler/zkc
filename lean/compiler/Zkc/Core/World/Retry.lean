@@ -2,6 +2,7 @@ module
 
 public import Zkc.Core.Projection.AtAttempt
 public import Zkc.Core.World.Restricted
+public import Zkc.Core.Process.Follows
 
 @[expose] public section
 
@@ -302,36 +303,56 @@ end
 
 variable (M)
 
-/-- No beginning of the attempt at `site`, on any path: at each effect, it is not one; and
-each stop meets `outside`. -/
+/-- Where a path of a role's process is, by the attempt at a site: before its first body,
+inside it, or after its end. -/
+inductive Program.Phase where
+  | before
+  | inside
+  | after
+deriving DecidableEq
+
+/-- **The automaton of an attempt that begins once.** Before the first body, its beginning
+moves inside; inside, its end moves after; after, the attempt may not begin again. Every other
+effect keeps the phase: a beginning at the site inside the body is not excluded, since neither
+the retry nor a numbering resolves it there. -/
+def Program.Phase.step (site : Site) : Program.Phase → ROp M → Option Program.Phase
+  | .before, .begin at_ => if at_.site = site then some .inside else some .before
+  | .inside, .settle at_ => if at_.site = site then some .after else some .inside
+  | .after, .begin at_ => if at_.site = site then none else some .after
+  | phase, _ => some phase
+
+/-- A stop inside the body is any; before the body or after its end it meets `outside`. -/
+def Program.Phase.stops {H : Type} (outside : H → Prop) : Program.Phase → H → Prop
+  | .inside, _ => True
+  | _, why => outside why
+
+/-- **A process follows the automaton of the attempt at `site`, from a phase**
+(`Process.Follows`): after the end of the first body nothing begins the attempt again, and
+each stop outside that body meets `outside`. -/
+def Program.Phased (site : Site) {H A : Type} (outside : H → Prop) (phase : Program.Phase)
+    (p : Process (RSig M) H A) : Prop :=
+  p.Follows (fun _ _ => True) (Program.Phase.step M site) (fun _ _ => True)
+    (Program.Phase.stops outside) phase
+
+/-- No beginning of the attempt at `site`, on any path, and each stop meets `outside`: the
+process from the phase after the body. -/
 abbrev Program.NoBegin (site : Site) {H A : Type} (outside : H → Prop)
     (p : Process (RSig M) H A) : Prop :=
-  p.Each (fun _ _ => True) (fun op : ROp M => ∀ at_, op = .begin at_ → at_.site ≠ site)
-    (fun _ => True) outside
+  Program.Phased M site outside .after p
 
 /-- Inside the first body, where a stop is any: after its end, no beginning of the attempt, and
 each stop meets `outside`. -/
-def Program.EndsOnce (site : Site) (outside : Stop → Prop) {A : Type} : Program M A → Prop
-  | .done _ => True
-  | .halt _ => True
-  | .call (.settle at_) c =>
-      if at_.site = site then Program.NoBegin M site outside (c ())
-      else Program.EndsOnce site outside (c ())
-  | .call _ c => ∀ x, Program.EndsOnce site outside (c x)
+abbrev Program.EndsOnce (site : Site) (outside : Stop → Prop) {A : Type} (p : Program M A) :
+    Prop :=
+  Program.Phased M site outside .inside p
 
 /-- **After the end of the first body of the attempt at `site`, nothing begins it again, and
 each stop outside that body meets `outside`**: a stop before the body or after its end. With
 no condition on those stops this says that the attempt begins once; with the condition that
-the reason is not `abort` (`Program.AbortsInside`), that every abort is the body's. A beginning
-at the site inside that body is not excluded: neither the retry nor a numbering resolves it
-there, so it stays an effect on both sides. -/
-def Program.BeginsOnce (site : Site) (outside : Stop → Prop) {A : Type} : Program M A → Prop
-  | .done _ => True
-  | .halt why => outside why
-  | .call (.begin at_) c =>
-      if at_.site = site then ∀ n, Program.EndsOnce M site outside (c n)
-      else ∀ n, Program.BeginsOnce site outside (c n)
-  | .call _ c => ∀ x, Program.BeginsOnce site outside (c x)
+the reason is not `abort` (`Program.AbortsInside`), that every abort is the body's. -/
+abbrev Program.BeginsOnce (site : Site) (outside : Stop → Prop) {A : Type} (p : Program M A) :
+    Prop :=
+  Program.Phased M site outside .before p
 
 /-- **The attempt at `site` begins once and every stop with the reason `abort` is inside its
 body.** What a retry needs of the process that it retries: an abort before the body or after
@@ -341,6 +362,102 @@ abbrev Program.AbortsInside (site : Site) {A : Type} (p : Program M A) : Prop :=
 
 variable {M}
 
+/-! ### The automaton, effect by effect -/
+
+section
+variable {site : Site} {H A : Type} {outside : H → Prop}
+
+/-- An effect that is no mark of an attempt keeps the phase. -/
+theorem Program.Phased.call_iff {phase : Program.Phase} {op : ROp M}
+    {c : (RSig M).Reply op → Process (RSig M) H A} {next : Program.Phase}
+    (moved : Program.Phase.step M site phase op = some next) :
+    Program.Phased M site outside phase (.call op c) ↔
+      ∀ x, Program.Phased M site outside next (c x) := by
+  unfold Program.Phased
+  rw [Process.Follows.call_iff]
+  exact ⟨fun ⟨q', same, rest⟩ x => Option.some.inj (moved.symm.trans same) ▸ rest x trivial,
+    fun rest => ⟨next, moved, fun x _ => rest x⟩⟩
+
+/-- After the body: an effect is no beginning of the attempt, and the rest begins none. -/
+theorem Program.noBegin_call {op : ROp M} {c : (RSig M).Reply op → Process (RSig M) H A} :
+    Program.NoBegin M site outside (.call op c) ↔
+      (∀ at_, op = .begin at_ → at_.site ≠ site) ∧ ∀ x, Program.NoBegin M site outside (c x) := by
+  unfold Program.NoBegin Program.Phased
+  rw [Process.Follows.call_iff]
+  cases op with
+  | «begin» at_ =>
+      by_cases here : at_.site = site
+      · exact ⟨fun ⟨_, same, _⟩ => by simp [Program.Phase.step, here] at same,
+          fun ⟨apart, _⟩ => absurd here (apart at_ rfl)⟩
+      · exact ⟨fun ⟨q', same, rest⟩ => (by
+            have moved : q' = .after := by simpa [Program.Phase.step, here] using same.symm
+            subst moved
+            exact ⟨fun _ eq => by cases eq; exact here, fun x => rest x trivial⟩),
+          fun ⟨_, rest⟩ => ⟨.after, by simp [Program.Phase.step, here], fun x _ => rest x⟩⟩
+  | _ =>
+      exact ⟨fun ⟨q', same, rest⟩ => (by
+          cases same
+          exact ⟨fun _ eq => (nomatch eq), fun x => rest x trivial⟩),
+        fun ⟨_, rest⟩ => ⟨.after, rfl, fun x _ => rest x⟩⟩
+
+/-- After the body, each stop on a path meets `outside`. -/
+theorem Program.NoBegin.every : ∀ {p : Process (RSig M) H A},
+    Program.NoBegin M site outside p → p.Every (fun _ _ => True) (fun _ => True) outside
+  | .done _, _ => trivial
+  | .halt _, h => h
+  | .call _ _, h => fun x _ => Program.NoBegin.every ((Program.noBegin_call.mp h).2 x)
+
+end
+
+section
+variable {site : Site} {A : Type} {outside : Stop → Prop}
+
+/-- Inside the body, at an end: the end of the attempt at the site moves after the body. -/
+theorem Program.endsOnce_settle {at_ : Occurrence} {c : Unit → Program M A} :
+    Program.EndsOnce M site outside (.call (.settle at_) c) ↔
+      if at_.site = site then Program.NoBegin M site outside (c ())
+      else Program.EndsOnce M site outside (c ()) := by
+  by_cases here : at_.site = site
+  · rw [ite_eq_left here]
+    exact (Program.Phased.call_iff (next := .after) (by simp [Program.Phase.step, here])).trans
+      ⟨fun rest => rest (), fun rest _ => rest⟩
+  · rw [ite_eq_right here]
+    exact (Program.Phased.call_iff (next := .inside) (by simp [Program.Phase.step, here])).trans
+      ⟨fun rest => rest (), fun rest _ => rest⟩
+
+/-- Inside the body, at another effect than an end: the rest is inside the body. -/
+theorem Program.endsOnce_call {op : ROp M} {c : (RSig M).Reply op → Program M A}
+    (other : ∀ at_, op ≠ .settle at_) :
+    Program.EndsOnce M site outside (.call op c) ↔
+      ∀ x, Program.EndsOnce M site outside (c x) :=
+  Program.Phased.call_iff (by
+    cases op with
+    | settle at_ => exact absurd rfl (other at_)
+    | _ => rfl)
+
+/-- Before the body, at a beginning: the beginning of the attempt at the site moves inside. -/
+theorem Program.beginsOnce_begin {at_ : Occurrence} {c : Nat → Program M A} :
+    Program.BeginsOnce M site outside (.call (.begin at_) c) ↔
+      if at_.site = site then ∀ n, Program.EndsOnce M site outside (c n)
+      else ∀ n, Program.BeginsOnce M site outside (c n) := by
+  by_cases here : at_.site = site
+  · rw [ite_eq_left here]
+    exact Program.Phased.call_iff (by simp [Program.Phase.step, here])
+  · rw [ite_eq_right here]
+    exact Program.Phased.call_iff (by simp [Program.Phase.step, here])
+
+/-- Before the body, at another effect than a beginning: the rest is before the body. -/
+theorem Program.beginsOnce_call {op : ROp M} {c : (RSig M).Reply op → Program M A}
+    (other : ∀ at_, op ≠ .begin at_) :
+    Program.BeginsOnce M site outside (.call op c) ↔
+      ∀ x, Program.BeginsOnce M site outside (c x) :=
+  Program.Phased.call_iff (by
+    cases op with
+    | «begin» at_ => exact absurd rfl (other at_)
+    | _ => rfl)
+
+end
+
 /-- Where nothing begins the attempt, the retry is the process. -/
 theorem Program.retry_of_noBegin (site : Site) (bound : Nat) {A : Type} {p : Program M A}
     {outside : Stop → Prop} (none_ : Program.NoBegin M site outside p) :
@@ -349,14 +466,14 @@ theorem Program.retry_of_noBegin (site : Site) (bound : Nat) {A : Type} {p : Pro
   | done => simp only [Program.retry]
   | halt => simp only [Program.retry]
   | call op c ih =>
-      obtain ⟨here, rest⟩ := none_
+      obtain ⟨here, rest⟩ := Program.noBegin_call.mp none_
       cases op with
       | «begin» at_ =>
           simp only [Program.retry, here at_ rfl, ite_false]
-          exact congrArg _ (funext fun n => ih n (rest n trivial))
+          exact congrArg _ (funext fun n => ih n (rest n))
       | _ =>
           simp only [Program.retry]
-          exact congrArg _ (funext fun x => ih x (rest x trivial))
+          exact congrArg _ (funext fun x => ih x (rest x))
 
 /-- Where nothing begins the attempt, the numbering's run from outside a body is the process. -/
 theorem Numbering.run_of_noBegin (site : Site) (ν : Occurrence → Nat) {A : Type}
@@ -366,16 +483,16 @@ theorem Numbering.run_of_noBegin (site : Site) (ν : Occurrence → Nat) {A : Ty
   | done => rfl
   | halt => rfl
   | call op c ih =>
-      obtain ⟨here, rest⟩ := none_
+      obtain ⟨here, rest⟩ := Program.noBegin_call.mp none_
       cases op with
       | «begin» at_ =>
           simp only [Channel.run, Numbering.onRole, here at_ rfl, and_false, ite_false,
             Process.bind, Process.map]
-          exact congrArg _ (funext fun n => ih n (rest n trivial))
+          exact congrArg _ (funext fun n => ih n (rest n))
       | _ =>
           simp only [Channel.run, Numbering.onRole, Numbering.occurrence_none, Process.bind,
             Process.map]
-          exact congrArg _ (funext fun x => ih x (rest x trivial))
+          exact congrArg _ (funext fun x => ih x (rest x))
 
 /-- Inside the first body, with nothing beginning the attempt after its end: the retry's body
 at the number `k` is the numbering's run from inside the body of `k`. -/
@@ -390,39 +507,41 @@ theorem Program.retryBody_eq_run (site : Site) (bound k : Nat) {A : Type} {q : P
       cases op with
       | settle at_ =>
           by_cases here : at_.site = site
-          · simp only [Program.EndsOnce, here, ite_true] at once
+          · replace once := Program.endsOnce_settle.mp once
+            rw [ite_eq_left here] at once
             simp only [Program.retryBody, Channel.run, Numbering.onRole, here, Option.isSome_some,
               and_self, ite_true, Process.mapHalt, Process.bind]
             rw [Process.mapHalt_snd_mk, Program.retry_of_noBegin site bound once]
             have run := Numbering.run_of_noBegin site (fun _ => k) once
             exact ((congrArg (Process.map Prod.fst) run).trans
               ((Process.map_map _ _ _).trans (Process.map_id' _))).symm
-          · simp only [Program.EndsOnce, here, ite_false] at once
+          · replace once := Program.endsOnce_settle.mp once
+            rw [ite_eq_right here] at once
             simp only [Program.retryBody, Channel.run, Numbering.onRole, here, and_false,
               ite_false, Process.mapHalt, Process.bind, Process.map]
             exact congrArg _ (funext fun u => ih u once)
       | own kind hearers at_ ins payload τ =>
-          simp only [Program.EndsOnce] at once
+          replace once := (Program.endsOnce_call (by intro _ eq; cases eq)).mp once
           simp only [Program.retryBody, Channel.run, Numbering.onRole, Process.mapHalt,
             Process.bind, Process.map]
           exact congrArg _ (funext fun v => ih v (once v))
       | give kind getters at_ τ x =>
-          simp only [Program.EndsOnce] at once
+          replace once := (Program.endsOnce_call (by intro _ eq; cases eq)).mp once
           simp only [Program.retryBody, Channel.run, Numbering.onRole, Process.mapHalt,
             Process.bind, Process.map]
           exact congrArg _ (funext fun u => ih u (once u))
       | get kind giver at_ τ =>
-          simp only [Program.EndsOnce] at once
+          replace once := (Program.endsOnce_call (by intro _ eq; cases eq)).mp once
           simp only [Program.retryBody, Channel.run, Numbering.onRole, Process.mapHalt,
             Process.bind, Process.map]
           exact congrArg _ (funext fun x => ih x (once x))
       | hear kind owner at_ τ =>
-          simp only [Program.EndsOnce] at once
+          replace once := (Program.endsOnce_call (by intro _ eq; cases eq)).mp once
           simp only [Program.retryBody, Channel.run, Numbering.onRole, Process.mapHalt,
             Process.bind, Process.map]
           exact congrArg _ (funext fun v => ih v (once v))
       | «begin» at_ =>
-          simp only [Program.EndsOnce] at once
+          replace once := (Program.endsOnce_call (by intro _ eq; cases eq)).mp once
           simp only [Program.retryBody, Channel.run, Numbering.onRole, Option.isNone_some,
             Bool.false_eq_true, false_and, ite_false, Process.mapHalt, Process.bind, Process.map]
           exact congrArg _ (funext fun n => ih n (once n))
@@ -444,16 +563,18 @@ theorem Program.firstAttemptAt_eq_atAttempts (site : Site) (bound k : Nat) {A : 
       cases op with
       | «begin» at_ =>
           by_cases here : at_.site = site
-          · simp only [Program.BeginsOnce, here, ite_true] at once
+          · replace once := Program.beginsOnce_begin.mp once
+            rw [ite_eq_left here] at once
             simp only [Program.firstAttemptAt, Channel.run, Numbering.onRole, here,
               Option.isNone_none, and_self, ite_true, Process.bind]
             exact Program.retryBody_eq_run site bound k (once k)
-          · simp only [Program.BeginsOnce, here, ite_false] at once
+          · replace once := Program.beginsOnce_begin.mp once
+            rw [ite_eq_right here] at once
             simp only [Program.firstAttemptAt, Channel.run, Numbering.onRole, here, and_false,
               ite_false, Process.mapHalt, Process.bind, Process.map]
             exact congrArg _ (funext fun n => ih n (once n))
       | _ =>
-          simp only [Program.BeginsOnce] at once
+          replace once := (Program.beginsOnce_call (by intro _ eq; cases eq)).mp once
           simp only [Program.firstAttemptAt, Channel.run, Numbering.onRole,
             Numbering.occurrence_none, Process.mapHalt, Process.bind, Process.map]
           exact congrArg _ (funext fun x => ih x (once x))
@@ -479,34 +600,36 @@ theorem Program.retryBody_abort_inside (site : Site) (bound i : Nat) {A : Type}
       cases op with
       | settle at_ =>
           by_cases here : at_.site = site
-          · simp only [Program.EndsOnce, here, ite_true] at once
+          · replace once := Program.endsOnce_settle.mp once
+            rw [ite_eq_left here] at once
             simp only [Program.retryBody, Numbering.onRole, here, Option.isSome_some, and_self,
               ite_true, Process.mapHalt, Process.bind] at alone
             rw [Program.retry_of_noBegin site bound once] at alone
             obtain ⟨stop, same, rest⟩ := Alone.of_mapHalt_stopped _ _ alone
             cases same
             exact absurd isAbort (by rw [Alone.stop_meets once.every rest]; decide)
-          · simp only [Program.EndsOnce, here, ite_false] at once
+          · replace once := Program.endsOnce_settle.mp once
+            rw [ite_eq_right here] at once
             simp only [Program.retryBody, Numbering.onRole, here, and_false, ite_false,
               Process.mapHalt, Process.bind] at alone
             cases alone with | settle rest => exact ih () once rest
       | own kind hearers at_ ins payload τ =>
-          simp only [Program.EndsOnce] at once
+          replace once := (Program.endsOnce_call (by intro _ eq; cases eq)).mp once
           simp only [Program.retryBody, Numbering.onRole, Process.mapHalt, Process.bind] at alone
           cases alone with | own _ rest => exact ih _ (once _) rest
       | give kind getters at_ τ x =>
-          simp only [Program.EndsOnce] at once
+          replace once := (Program.endsOnce_call (by intro _ eq; cases eq)).mp once
           simp only [Program.retryBody, Numbering.onRole, Process.mapHalt, Process.bind] at alone
           cases alone with | give rest => exact ih () (once ()) rest
       | get kind giver at_ τ =>
           simp only [Program.retryBody, Numbering.onRole, Process.mapHalt, Process.bind] at alone
           cases alone
       | hear kind owner at_ τ =>
-          simp only [Program.EndsOnce] at once
+          replace once := (Program.endsOnce_call (by intro _ eq; cases eq)).mp once
           simp only [Program.retryBody, Numbering.onRole, Process.mapHalt, Process.bind] at alone
           cases alone with | hear _ rest => exact ih _ (once _) rest
       | «begin» at_ =>
-          simp only [Program.EndsOnce] at once
+          replace once := (Program.endsOnce_call (by intro _ eq; cases eq)).mp once
           simp only [Program.retryBody, Numbering.onRole, Option.isNone_some,
             Bool.false_eq_true, false_and, ite_false, Process.mapHalt, Process.bind] at alone
           cases alone with | «begin» rest => exact ih 0 (once 0) rest
@@ -538,29 +661,31 @@ theorem Program.AbortsInside.inside (site : Site) (bound j : Nat) {A : Type} {p 
       cases op with
       | «begin» at_ =>
           by_cases here : at_.site = site
-          · simp only [Program.BeginsOnce, here, ite_true] at once
+          · replace once := Program.beginsOnce_begin.mp once
+            rw [ite_eq_left here] at once
             simp only [Program.firstAttemptAt, here, ite_true] at tagged
             exact Program.retryBody_abort_inside site bound j (once j) tagged isAbort
-          · simp only [Program.BeginsOnce, here, ite_false] at once
+          · replace once := Program.beginsOnce_begin.mp once
+            rw [ite_eq_right here] at once
             simp only [Program.firstAttemptAt, here, ite_false] at tagged
             cases tagged with | «begin» rest => exact ih 0 (once 0) rest
       | give kind getters at_ τ x =>
-          simp only [Program.BeginsOnce] at once
+          replace once := (Program.beginsOnce_call (by intro _ eq; cases eq)).mp once
           simp only [Program.firstAttemptAt] at tagged
           cases tagged with | give rest => exact ih () (once ()) rest
       | get kind giver at_ τ =>
           simp only [Program.firstAttemptAt] at tagged
           cases tagged
       | own kind hearers at_ ins payload τ =>
-          simp only [Program.BeginsOnce] at once
+          replace once := (Program.beginsOnce_call (by intro _ eq; cases eq)).mp once
           simp only [Program.firstAttemptAt] at tagged
           cases tagged with | own _ rest => exact ih _ (once _) rest
       | hear kind owner at_ τ =>
-          simp only [Program.BeginsOnce] at once
+          replace once := (Program.beginsOnce_call (by intro _ eq; cases eq)).mp once
           simp only [Program.firstAttemptAt] at tagged
           cases tagged with | hear _ rest => exact ih _ (once _) rest
       | settle at_ =>
-          simp only [Program.BeginsOnce] at once
+          replace once := (Program.beginsOnce_call (by intro _ eq; cases eq)).mp once
           simp only [Program.firstAttemptAt] at tagged
           cases tagged with | settle rest => exact ih () (once ()) rest
 

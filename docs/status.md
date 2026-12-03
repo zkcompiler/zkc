@@ -242,10 +242,14 @@ attempt at `k`, its marks of stops dropped, is the process at the constant numbe
 attempt that returns is the process that the projection at a numbering is about; where a stop
 is, inside the body or after it, the process at a numbering does not say, and the earlier
 attempts are asked on the attempt itself. For an attempt that begins again after its end (an
-attempt in a loop, which the deployment stage's checks admit) that step is not proved. A
+attempt in a loop, which the resolution of a scheme admits) that step is not proved. A
 returning run of a protocol restricts to a run of each role that is given its messages
-(`Proj.restricted`), which is a run of the role alone where it gets none (`Served.alone`) and a
-path of its process with a condition on its steps (`Served.iff_path`); a path of a process under
+(`Proj.restricted`), which is a run of the role alone where it gets none (`Served.alone`). Each
+relation of runs is a path of the process with a condition on its steps and a reading of them
+(`Zkc/Core/World/RunsAsPaths.lean`): a run of a protocol against a source (`GRun.iff_path`),
+a run of a role alone and a legal prefix of one (`Alone.iff_path`, `AlonePrefix.iff_path`),
+and a run of a role that is given its messages (`Served.iff_path`). The relations keep their
+inductive definitions, which the proofs by cases on a run use. A path of a process under
 a channel is a path of the process and what the channel carried (`Channel.run_returned`,
 `Channel.run_stopped`). Together: where a role's attempt begins once and the role at the
 constant numbering `k` is a projection of a protocol, a returning run of that protocol in which
@@ -259,7 +263,11 @@ asks the marks of an attempt and a coin that nobody hears below as they are, and
 them in answer to another effect, lets attempts through (`Channel.LetsAttemptsThrough`,
 `Zkc/Core/World/AttemptsThrough.lean`): the process under it at a numbering is the process at
 the numbering under it, and a process whose attempt begins once, its stops outside the body
-meeting a condition that the channel's stops meet, stays one under it. No statement of
+meeting a condition that the channel's stops meet, stays one under it. "Begins once", "inside
+the first body" and "begins none" are the three phases of one automaton over a process's
+effects (`Program.Phased`), and an automaton over effects has its sequencing, its map of
+results and its lifting under a channel once, for any automaton (`Process.Follows`,
+`Zkc/Core/Process/Follows.lean`). No statement of
 completeness uses any of these yet. A prover under its
 lines is retried by `Program.retry` (below). A line above the retry starts each
 attempt in the state that it had at the attempt, and the statements here reach such lines; a

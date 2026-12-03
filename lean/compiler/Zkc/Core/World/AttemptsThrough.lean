@@ -20,9 +20,10 @@ For such a channel and every process:
   (`Numbering.onRole`), so this is that the two channels commute, in the state of both
   (`Channel.LetsAttemptsThrough.run_numbering`);
 - where the attempt at a site begins once and each stop outside its body meets a condition
-  that every stop of the channel meets, the same holds under the channel
-  (`Program.BeginsOnce.under`). With the condition that the reason is not `abort`: a process
-  whose every abort is the body's stays one under a channel that does not abort.
+  that every stop of the channel meets, the same holds under the channel, as it does at each
+  phase of the attempt (`Program.Phased.under`). With the condition that the reason is not
+  `abort`: a process whose every abort is the body's stays one under a channel that does not
+  abort.
 
 So a retry around a role under such channels (`Program.retry_returns_at`) is reached from the
 role's own process at each number, under the channels: the channels are above the retry, each
@@ -189,182 +190,65 @@ end Channel.LetsAttemptsThrough
 section
 variable {ρ : Type} {R : Channel (RSig M) (RSig M) Stop ρ} {outside : Stop → Prop}
 
-/-- A process that asks no effect of an attempt and whose stops meet a condition begins no
-attempt, with that condition on its stops. -/
-theorem Program.AsksNoAttempt.noBegin (site : Site) {A : Type} {p : Program M A}
-    (none_ : Program.AsksNoAttempt p) (quiet : p.Stops outside) :
-    Program.NoBegin M site outside p :=
-  Process.Each.mono (fun _ _ allowed => allowed)
-    (fun _ is _ same => by subst same; exact nomatch is.1)
-    (fun _ _ => trivial) (fun _ stop => stop.2) (none_.and (Process.Each.of_every quiet))
+/-- An effect that is not of an attempt keeps the phase. -/
+theorem Program.Phase.step_other (site : Site) (phase : Program.Phase) {op : ROp M}
+    (other : ROp.ofAttempt op = false) : Program.Phase.step M site phase op = some phase := by
+  cases op with
+  | «begin» => exact nomatch other
+  | settle => exact nomatch other
+  | _ => cases phase <;> rfl
 
-/-- Inside the body, with the results mapped. -/
-theorem Program.EndsOnce.map (site : Site) {A B : Type} (f : A → B) {p : Program M A}
-    (once : Program.EndsOnce M site outside p) : Program.EndsOnce M site outside (p.map f) := by
-  induction p with
-  | done => trivial
-  | halt => trivial
-  | call op k ih =>
-      cases op with
-      | settle at_ =>
-          by_cases here : at_.site = site
-          · simp only [Process.map, Program.EndsOnce, here, ite_true] at once ⊢
-            exact Process.Each.map f
-              (Process.Each.mono (fun _ _ allowed => allowed) (fun _ at_ => at_)
-                (fun _ _ => trivial) (fun _ stop => stop) once)
-          · simp only [Process.map, Program.EndsOnce, here, ite_false] at once ⊢
-            exact ih () once
-      | _ =>
-          simp only [Process.map, Program.EndsOnce] at once ⊢
-          exact fun x => ih x (once x)
+/-- A process that asks no effect of an attempt, and whose stops meet the condition, ends in
+the phase that it is run from. -/
+theorem Program.AsksNoAttempt.keeps (site : Site) (phase : Program.Phase) {A : Type} :
+    ∀ {p : Program M A}, Program.AsksNoAttempt p → p.Stops outside →
+      p.Follows (fun _ _ => True) (Program.Phase.step M site) (fun reached _ => reached = phase)
+        (Program.Phase.stops outside) phase
+  | .done _, _, _ => rfl
+  | .halt _, _, quiet => by cases phase <;> first | trivial | exact quiet
+  | .call _ _, none_, quiet =>
+      Process.Follows.call_iff.mpr ⟨phase, Program.Phase.step_other site phase none_.1,
+        fun x _ => Program.AsksNoAttempt.keeps site phase (none_.2 x trivial) (quiet x trivial)⟩
 
-/-- A process whose attempt begins once, with its results mapped. -/
-theorem Program.BeginsOnce.map (site : Site) {A B : Type} (f : A → B) {p : Program M A}
-    (once : Program.BeginsOnce M site outside p) :
-    Program.BeginsOnce M site outside (p.map f) := by
-  induction p with
-  | done => trivial
-  | halt => exact once
-  | call op k ih =>
-      cases op with
-      | «begin» at_ =>
-          by_cases here : at_.site = site
-          · simp only [Process.map, Program.BeginsOnce, here, ite_true] at once ⊢
-            exact fun n => Program.EndsOnce.map site f (once n)
-          · simp only [Process.map, Program.BeginsOnce, here, ite_false] at once ⊢
-            exact fun n => ih n (once n)
-      | _ =>
-          simp only [Process.map, Program.BeginsOnce] at once ⊢
-          exact fun x => ih x (once x)
+/-- So it follows the automaton of an attempt from every phase: after the body it begins no
+attempt. -/
+theorem Program.AsksNoAttempt.phased (site : Site) (phase : Program.Phase) {A : Type}
+    {p : Program M A} (none_ : Program.AsksNoAttempt p) (quiet : p.Stops outside) :
+    Program.Phased M site outside phase p :=
+  Process.Follows.mono (fun _ _ _ => trivial) (fun _ _ stop => stop) p phase
+    (Program.AsksNoAttempt.keeps site phase none_ quiet)
 
-/-- After the body, under the channel. -/
-theorem Program.NoBegin.under (through : R.LetsAttemptsThrough)
-    (quiet : ∀ op s, (R.clause op s).Stops outside) (site : Site) {A : Type}
-    (q : Program M A) (s : ρ) (none_ : Program.NoBegin M site outside q) :
-    Program.NoBegin M site outside (R.run q s) :=
-  Process.Each.under R (fun op s here => by
-    cases is : ROp.ofAttempt op with
-    | true => rw [through.passes op s is]; exact ⟨here, fun _ _ => trivial⟩
-    | false =>
-        exact Process.Each.mono (fun _ _ allowed => allowed) (fun _ at_ => at_)
-          (fun _ _ => trivial) (fun _ stop => stop)
-          (Program.AsksNoAttempt.noBegin site (through.others op s is) (quiet op s))) q s none_
-
-/-- Inside the body: a process that asks no effect of an attempt, then one that is inside. -/
-theorem Program.EndsOnce.bind_asksNoAttempt (site : Site) {A B : Type}
-    {f : A → Program M B}
-    {p : Program M A} (none_ : Program.AsksNoAttempt p)
-    (rest : ∀ a, Program.EndsOnce M site outside (f a)) :
-    Program.EndsOnce M site outside (p.bind f) := by
-  induction p with
-  | done a => exact rest a
-  | halt => trivial
-  | call op k ih =>
-      obtain ⟨here, later⟩ := none_
-      cases op with
-      | «begin» => exact nomatch here
-      | settle => exact nomatch here
-      | _ =>
-          simp only [Process.bind, Program.EndsOnce]
-          exact fun x => ih x (later x trivial)
-
-/-- Before the body: a process that asks no effect of an attempt and whose stops meet the
-condition, then one that begins once. -/
-theorem Program.BeginsOnce.bind_asksNoAttempt (site : Site) {A B : Type}
-    {f : A → Program M B}
-    {p : Program M A} (none_ : Program.AsksNoAttempt p) (quiet : p.Stops outside)
-    (rest : ∀ a, Program.BeginsOnce M site outside (f a)) :
-    Program.BeginsOnce M site outside (p.bind f) := by
-  induction p with
-  | done a => exact rest a
-  | halt => exact quiet
-  | call op k ih =>
-      obtain ⟨here, later⟩ := none_
-      cases op with
-      | «begin» => exact nomatch here
-      | settle => exact nomatch here
-      | _ =>
-          simp only [Process.bind, Program.BeginsOnce]
-          exact fun x => ih x (later x trivial) (quiet x trivial)
-
-/-- Inside the body, under the channel. -/
-theorem Program.EndsOnce.under (through : R.LetsAttemptsThrough)
-    (quiet : ∀ op s, (R.clause op s).Stops outside) (site : Site) {A : Type}
-    (q : Program M A) :
-    ∀ s : ρ, Program.EndsOnce M site outside q → Program.EndsOnce M site outside (R.run q s) := by
-  induction q with
-  | done => intro _ _; trivial
-  | halt => intro _ _; trivial
-  | call op k ih =>
-      intro s once
-      cases is : ROp.ofAttempt op with
-      | true =>
-          rw [through.run_call is]
-          cases op with
-          | settle at_ =>
-              by_cases here : at_.site = site
-              · simp only [Program.EndsOnce, here, ite_true] at once ⊢
-                exact Program.NoBegin.under through quiet site _ s once
-              · simp only [Program.EndsOnce, here, ite_false] at once ⊢
-                exact ih () s once
-          | «begin» =>
-              simp only [Program.EndsOnce] at once ⊢
-              exact fun n => ih n s (once n)
-          | own =>
-              simp only [Program.EndsOnce] at once ⊢
-              exact fun v => ih v s (once v)
-          | give => exact nomatch is
-          | get => exact nomatch is
-          | hear => exact nomatch is
-      | false =>
-          simp only [Channel.run]
-          refine Program.EndsOnce.bind_asksNoAttempt site (through.others op s is) fun out => ?_
-          cases op with
-          | «begin» => exact nomatch is
-          | settle => exact nomatch is
-          | _ => simp only [Program.EndsOnce] at once; exact ih out.1 out.2 (once out.1)
+/-- A process that follows the automaton of an attempt, with its results mapped. -/
+theorem Program.Phased.map (site : Site) {A B : Type} (f : A → B) {phase : Program.Phase}
+    {p : Program M A} (once : Program.Phased M site outside phase p) :
+    Program.Phased M site outside phase (p.map f) :=
+  Process.Follows.map f p phase once
 
 /-- **Under a channel that lets attempts through and whose stops meet the condition, a process
-whose attempt begins once, each stop outside the body meeting the condition, is such a
-process.** With the condition that the reason is not `abort`: every abort stays the body's
-under a channel that does not abort. -/
-theorem Program.BeginsOnce.under (through : R.LetsAttemptsThrough)
+that follows the automaton of an attempt from a phase follows it from that phase.** From
+before the body: the attempt still begins once, each stop outside the body meeting the
+condition. With the condition that the reason is not `abort`: every abort stays the body's
+under a channel that does not abort. It is the lifting of an automaton under a channel
+(`Process.Follows.under`): an effect of an attempt is asked below as it is, and the clause of
+another effect asks none and keeps the phase. -/
+theorem Program.Phased.under (through : R.LetsAttemptsThrough)
     (quiet : ∀ op s, (R.clause op s).Stops outside) (site : Site) {A : Type}
-    (q : Program M A) :
-    ∀ s : ρ, Program.BeginsOnce M site outside q →
-      Program.BeginsOnce M site outside (R.run q s) := by
-  induction q with
-  | done => intro _ _; trivial
-  | halt => intro _ once; exact once
-  | call op k ih =>
-      intro s once
+    (q : Program M A) (s : ρ) {phase : Program.Phase}
+    (once : Program.Phased M site outside phase q) :
+    Program.Phased M site outside phase (R.run q s) :=
+  Process.Follows.mono (fun _ _ _ => trivial) (fun _ _ stop => stop) _ phase
+    (Process.Follows.under R (fun op s from_ to_ moved => by
       cases is : ROp.ofAttempt op with
       | true =>
-          rw [through.run_call is]
-          cases op with
-          | «begin» at_ =>
-              by_cases here : at_.site = site
-              · simp only [Program.BeginsOnce, here, ite_true] at once ⊢
-                exact fun n => Program.EndsOnce.under through quiet site _ s (once n)
-              · simp only [Program.BeginsOnce, here, ite_false] at once ⊢
-                exact fun n => ih n s (once n)
-          | settle =>
-              simp only [Program.BeginsOnce] at once ⊢
-              exact fun u => ih u s (once u)
-          | own =>
-              simp only [Program.BeginsOnce] at once ⊢
-              exact fun v => ih v s (once v)
-          | give => exact nomatch is
-          | get => exact nomatch is
-          | hear => exact nomatch is
+          rw [through.passes op s is]
+          exact Process.Follows.call_iff.mpr ⟨to_, moved, fun _ _ => ⟨rfl, trivial⟩⟩
       | false =>
-          simp only [Channel.run]
-          refine Program.BeginsOnce.bind_asksNoAttempt site (through.others op s is) (quiet op s)
-            fun out => ?_
-          cases op with
-          | «begin» => exact nomatch is
-          | settle => exact nomatch is
-          | _ => simp only [Program.BeginsOnce] at once; exact ih out.1 out.2 (once out.1)
+          have same : to_ = from_ :=
+            Option.some.inj (moved.symm.trans (Program.Phase.step_other site from_ is))
+          subst same
+          exact Process.Follows.mono (fun _ _ at_ => ⟨at_, trivial⟩) (fun _ _ stop => stop) _ _
+            (Program.AsksNoAttempt.keeps site to_ (through.others op s is) (quiet op s)))
+      q s phase once)
 
 end
 

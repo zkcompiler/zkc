@@ -69,8 +69,8 @@ theorem RoleLine.beginsOnce_under (l : RoleLine M) (through : l.channel.LetsAtte
   cases start : l.start with
   | error why => exact quiet.1 why start
   | ok s =>
-      exact Program.BeginsOnce.map site _
-        (Program.BeginsOnce.under through quiet.2 site q s once)
+      exact Program.Phased.map site _
+        (Program.Phased.under through quiet.2 site q s once)
 
 /-- **For a list of lines that let attempts through**: the role under the lines at a numbering
 is the lines over the role at the numbering. -/
