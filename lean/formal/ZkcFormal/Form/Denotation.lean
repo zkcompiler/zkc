@@ -269,8 +269,8 @@ def roleFragment (r : Role) (key : Key) : {ins outs : List (LTy V)} →
   | _, _, .hear kind owner hearers τ _, path, _ =>
       .action (ask (RSig M) Stop (.hear kind owner ⟨path, key⟩ τ)) fun x =>
         .cons (hide M r ⟨τ, Holders.ofList (owner :: hearers)⟩ x) .nil
-  | _, _, .apply callee roles distinct _ _ fits, path, vs =>
-      let ρ := RoleMap.ofList roles distinct
+  | _, _, .apply callee roles _ _ _ fits, path, vs =>
+      let ρ := RoleMap.ofRoles roles
       Fragment.ready (renamed ρ.to (read (applied callee (ρ.back r) (path ++ [.application key])
         (enterAll M ρ r (fitAllRV M fits vs)))) >>= fun outs => pure (leaveAllV M ρ r outs))
 

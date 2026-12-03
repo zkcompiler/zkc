@@ -214,8 +214,10 @@ guard, each a decision on the shape or the program (`Shape.atMostOnce`, `Shape.o
 `Shape.abortsOutsideTarget`, `Defs.fnsNoAbort`), the role's meaning begins the attempt once
 with every abort inside its body (`roleMeaning_abortsInside`,
 `Zkc/Core/Scheme/AbortsInside.lean`). Instances at protocols with an application, an
-application that exchanges the roles, a loop, a choice and blocks, with controls of each
-decision, are `Zkc/Tests/Core/Deployment/Conformance.lean`. An application's roles have one
+application that exchanges the roles, a loop, a choice and blocks, with a control of each of
+the three decisions on the shape, are `Zkc/Tests/Core/Deployment/Conformance.lean`; the
+decision on the functions has its control in the native suite (a scheme with a retry over a
+program that has a function with such a guard is refused). An application's roles have one
 reading, the role map `RoleMap.ofRoles`: the role's process, the events of a shape and the
 checks of a scheme use it. Not built: conformance of the protocol's own process with marks; a
 derivation of the three facts above from conformance.

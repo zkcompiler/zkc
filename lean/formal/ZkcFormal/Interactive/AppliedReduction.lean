@@ -22,7 +22,7 @@ def Linked.application (linked : Linked p key state t residual k n events) :
       (_ = _ ∧ ∀ r, r ∈ [0,1] → r ∈ [0,1]) ∧ True
     simp)
 
-abbrev peerMap := RoleMap.ofList [0,1] (by decide)
+abbrev peerMap := RoleMap.ofRoles [0,1]
 
 theorem Linked.applied_soundFrom (linked : Linked p key state t residual k n events) (M : Model V) [DecidableEq (M.Val t)]
     (q : Claims (M.Val t)) (cost : Mass) (nonneg : 0 ≤ cost) {σ : Type} (K : Experiment (RSig M) σ)

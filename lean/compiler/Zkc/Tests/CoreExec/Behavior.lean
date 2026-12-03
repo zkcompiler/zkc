@@ -24,6 +24,9 @@ private def proofOf (L : Lines deployVocab) (witness statement : Nat) : Option (
 private def accepts (L : Lines deployVocab) (statement : Nat) (proof : List Nat) : Bool :=
   linedVerify deployModel 512 schnorrInputs (fixedNonceSource 0) L statement proof
 
+private def rejects (L : Lines deployVocab) (statement : Nat) (proof : List Nat) : Bool :=
+  linedRejects deployModel 512 schnorrInputs (fixedNonceSource 0) L statement proof
+
 def runBehaviorSuite (env : SuiteEnv) : Nat × Array String := runChecks do
   -- Canonical wire format checks
   expect "byteWidth_cases" <|
@@ -94,12 +97,12 @@ def runBehaviorSuite (env : SuiteEnv) : Nat × Array String := runChecks do
       expect "schnorr_negative_controls" <|
         match proofOf L 7 13, proofOf L 6 13 with
         | some proof, some ofAnotherWitness =>
-            !accepts L 12 proof &&
-            !accepts L 13 [proof.getD 0 0, (proof.getD 1 0 + 1) % 11] &&
-            !accepts L 13 (proof.take 1) &&
-            !accepts L 13 (proof ++ [0]) &&
-            !accepts L 13 [proof.getD 0 0, 11] &&
-            !accepts L 13 ofAnotherWitness
+            rejects L 12 proof &&
+            rejects L 13 [proof.getD 0 0, (proof.getD 1 0 + 1) % 11] &&
+            rejects L 13 (proof.take 1) &&
+            rejects L 13 (proof ++ [0]) &&
+            rejects L 13 [proof.getD 0 0, 11] &&
+            rejects L 13 ofAnotherWitness
         | _, _ => false
 
       expect "schnorr_statement_bound" <|
@@ -109,8 +112,8 @@ def runBehaviorSuite (env : SuiteEnv) : Nat × Array String := runChecks do
             p1 != p2 &&
             accepts L 13 p1 &&
             accepts L 2 p2 &&
-            !accepts L 13 p2 &&
-            !accepts L 2 p1
+            rejects L 13 p2 &&
+            rejects L 2 p1
         | _, _ => false
 
       expect "schnorr_forgery_at_another_statement_refused" <| forgeryRefused L

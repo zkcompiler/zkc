@@ -59,7 +59,7 @@ def runLinesSuite (env : SuiteEnv) : Nat × Array String := runChecks do
         (some [9, 2])
       expect "lines_shapes_dagSchnorr_all_8_changed_refused" <|
         (changedProofs 13 [9, 2]).all fun c =>
-          !linedVerify deployModel 512 schnorrInputs (fixedNonceSource 0) dagLines c.1 c.2
+          linedRejects deployModel 512 schnorrInputs (fixedNonceSource 0) dagLines c.1 c.2
   | none =>
       expect "lines_shapes_dagSchnorr_resolves" false "dagSchnorrDecl failed to resolve"
 

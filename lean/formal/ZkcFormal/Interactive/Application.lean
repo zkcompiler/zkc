@@ -38,11 +38,11 @@ theorem Experiment.probability_application {hs : Headers V} {hdr : ProtocolHeade
     (K : Experiment (RSig M) σ) (r : Role) (fns : FnTable M hs.fns) (protocols : RTable M hs.protocols)
     (callee : Member hs.protocols hdr) (roles : List Role) (distinct : roles.Nodup)
     (covers : roles.length = hdr.roles) (operands : List (LTy V))
-    (fits : Fits operands (hdr.ins.map (LTy.map (RoleMap.ofList roles distinct).to)))
+    (fits : Fits operands (hdr.ins.map (LTy.map (RoleMap.ofRoles roles).to)))
     (key : Key) (path : List Frame) (vs : HList (RV M r) operands) (s : σ)
-    (post : HList (RV M r) (hdr.outs.map (LTy.map (RoleMap.ofList roles distinct).to)) → σ → Bool) :
+    (post : HList (RV M r) (hdr.outs.map (LTy.map (RoleMap.ofRoles roles).to)) → σ → Bool) :
     K.probability (roleOp M r fns protocols key (.apply callee roles distinct covers operands fits) path vs) s post =
-      let ρ := RoleMap.ofList roles distinct
+      let ρ := RoleMap.ofRoles roles
       (K.renamePeers ρ.to).probability
         (protocols _ callee (ρ.back r) (path ++ [.application key])
           (enterAll M ρ r (fitAllRV M fits vs))) s

@@ -153,15 +153,15 @@ theorem Instr.denote_apply_role {hs : Headers V} (r : Role) (fnTable : FnTable M
     (rTable : RTable M hs.protocols) {Γ : Ctx (LTy V)} {hdr : ProtocolHeader V} (key : Key)
     (callee : Member hs.protocols hdr) (roles : List Role) (distinct : roles.Nodup)
     (covers : roles.length = hdr.roles) (operands : List (LTy V))
-    (fits : Fits operands (hdr.ins.map (LTy.map (RoleMap.ofList roles distinct).to)))
+    (fits : Fits operands (hdr.ins.map (LTy.map (RoleMap.ofRoles roles).to)))
     (args : HList (Var Γ) operands) (path : List Frame) (env : Env (RV M r) Γ) :
     (Instr.op (D := roleDialect V hs r)
         (RoleOp.apply callee roles distinct covers operands fits) args).denote
         (roleSem M r fnTable rTable) key path env =
-      (mapR M (RoleMap.ofList roles distinct).to
-        (rTable _ callee ((RoleMap.ofList roles distinct).back r) (path ++ [.application key])
-          (enterAll M (RoleMap.ofList roles distinct) r (fitAllRV M fits (env.all args))))).map
-        (leaveAll M (RoleMap.ofList roles distinct) r) :=
+      (mapR M (RoleMap.ofRoles roles).to
+        (rTable _ callee ((RoleMap.ofRoles roles).back r) (path ++ [.application key])
+          (enterAll M (RoleMap.ofRoles roles) r (fitAllRV M fits (env.all args))))).map
+        (leaveAll M (RoleMap.ofRoles roles) r) :=
   rfl
 
 /-- **The rule of an application, for every judgment.** A callee's program with its peers
