@@ -105,14 +105,16 @@ of the table above among equals):
 | `hash.keccak256` | `zkc::hash::Keccak256` | `Hash` | `Size` = 32 |
 | `hash.shake128` | `zkc::hash::Shake128` | `ExtendableOutput` | — |
 | `hash.shake256` | `zkc::hash::Shake256` | `ExtendableOutput` | — |
-| `suite.merlin3.bls12-381.fr64be/0` | `zkc::suites::Merlin3Bls12381` | `Suite` | `Challenge` = `Fr`, `ChallengeUnits` = 64, `PositionUnits` = 16 |
-| `suite.poseidon2-duplex.koala-bear/0` | `zkc::suites::Poseidon2KoalaBear` | `Suite` | `Challenge` = `KoalaBear4`, `ChallengeUnits` = 4, `PositionUnits` = 1 |
-| `suite.schnorr-signature` | `— (a project binds it)` | — | `Challenge` = `Fr`, `ChallengeUnits` = 64, `PositionUnits` = 16 |
-| `suite.ml-dsa` | `— (a project binds it)` | — | `ChallengeUnits` = 32, `PositionUnits` = 8 |
+| `suite.merlin3.bls12-381.fr64be/0` | `zkc::suites::Merlin3Bls12381` | `Suite` | `Challenge` = `Fr`, `ChallengeUnits` = 64, `PositionUnits` = 16, `ChallengeDraws` = 1, `PositionDraws` = 1 |
+| `suite.poseidon2-duplex.koala-bear/0` | `zkc::suites::Poseidon2KoalaBear` | `Suite` | `Challenge` = `KoalaBear4`, `ChallengeUnits` = 4, `PositionUnits` = 1, `ChallengeDraws` = 1, `PositionDraws` = 1 |
+| `suite.schnorr-signature` | `— (a project binds it)` | — | `Challenge` = `Fr`, `ChallengeUnits` = 64, `PositionUnits` = 16, `ChallengeDraws` = 1, `PositionDraws` = 1 |
+| `suite.ml-dsa` | `— (a project binds it)` | — | `ChallengeUnits` = 32, `PositionUnits` = 8, `ChallengeDraws` = 1, `PositionDraws` = 1 |
 
-*Open (`LANGUAGE.md` §10.2 item 30).* The table gives each suite of the catalogue three members,
-and `Suite` declares more (§2.8): the module `Units`, the type `State` and the functions. What
-the vocabulary gives for them is settled with layer C.
+*Open (`LANGUAGE.md` §10.2 item 30).* The table gives each suite of the catalogue its type and
+natural members, and `Suite` declares more (§2.8): the module `Units`, the type `State` and the
+functions. What the vocabulary gives for them is settled with layer C. The bounds on draws are
+`1` for each: a decoder that gives no value stops the run (§2.8); no suite of the table is
+validated against a deployed transcript.
 
 *Open (`LANGUAGE.md` §10.2 item 36).* The table does not say which Keccak `hash.keccak256` is:
 the original padding or SHA3-256.
@@ -624,15 +626,18 @@ pub module Shake256: ExtendableOutput = primitive("hash.shake256")
 and three laws of its own. To change: the field leaf is one function over `F: Field` that may
 use `F::components`, and the laws are that a reader is deterministic, agrees with the writer,
 accepts only the canonical prefix that the writer produced and leaves the suffix;
-`LANGUAGE.md` TY14 states both.*
+`LANGUAGE.md` TY14 states both. Open: how a project gives the leaf of a primitive type of its
+own, which a layout's interface cannot name.*
 
 | Declaration | Kind | Mark | Members |
 |---|---|---|---|
 | `Layout` | interface | **item**, source | type `Unit`, `write_natural`, `read_natural`, `write_field`, `read_field`, `write_group`, `read_group`, law `natural`, law `field`, law `group` |
 | `canonical` | module | **item**, source | `Unit`, `write_natural`, `read_natural`, `write_field`, `read_field`, `write_group` (row `group.to_bytes`), `read_group` (row `group.from_bytes`) |
 
-The leaves of a layout are a natural below `2^64`, an element of a prime field and a group
-element. Everything else is structure, and its writer and reader are generated: `L::write<T>` and
+The leaves of a layout are a natural below a bound, for every bound (`write_natural<s>`), an
+element of a prime field and a group element. A `bool` is the natural below `2`, an `index<s>`
+the natural below `s`, and a `nat` and a length the natural below `2^64`; `canonical` writes a
+natural below `s` in `bytes(s)` bytes (TY2), so a `byte` is one byte and a `nat` eight. Everything else is structure, and its writer and reader are generated: `L::write<T>` and
 `L::read<T>` (§8 of the reference). `canonical` is written in source; its two group leaves are
 rows. Its readers do not stop: the condition of an `if` gives the fact that a read needs (TY9),
 and a reader returns `None` where the units are too few or the encoding is not canonical. The
@@ -644,9 +649,8 @@ three laws are typed at `canonical`. The signatures are proposed and not validat
 // Layer C, carried and not frozen. To change: the field leaf is one function over
 // `F: Field`, written over `F::components`; the law that a reader accepts only what the
 // writer wrote, as TY14 states it (deterministic, canonical prefix only, the suffix left, no
-// unit for `()` or an empty sized collection); `read_natural` and `read_field` are to form
-// their value by an expression whose range is a fact, not in a `mut`
-// accumulator.
+// unit for `()` or an empty sized collection); a project's leaf for a primitive type of its
+// own.
 module zkc::layout
 
 // Core library.
@@ -654,39 +658,43 @@ module zkc::layout
 use zkc::option::{Option}
 
 // [item] How the leaves of a value are written as units. The writer and the reader of a
-// tuple, a record, a variant, a collection and an element of an extension field are generated
-// from these members (`L::write<T>`, `L::read<T>`); a reader returns the value and the number of
-// units it took, or `None`. A natural that crosses is below 2^64.
+// tuple, a record, a variant, a collection and an element of an extension field are composed
+// of these members (`L::write<T>`, `L::read<T>`); a reader returns the value and the number of
+// units it took, or `None`. The natural leaf is at a bound: a `bool` is the natural below 2, an
+// `index<s>` the natural below `s`, a `nat` and a length the natural below 2^64.
 pub interface Layout:
     type Unit
-    def write_natural(n: index<2^64>) -> [Unit]
-    def read_natural(units: [Unit]) -> Option<(index<2^64>, nat)>
+    def write_natural<s: nat>(n: index<s>) -> [Unit]
+    def read_natural<s: nat>(units: [Unit]) -> Option<(index<s>, nat)>
     def write_field<F: PrimeField>(x: F) -> [Unit]
     def read_field<F: PrimeField>(units: [Unit]) -> Option<(F, nat)>
     def write_group<G: Group>(x: G) -> [Unit]
     def read_group<G: Group>(units: [Unit]) -> Option<(G, nat)>
-    law natural(n: index<2^64>, rest: [Unit]):
-        read_natural(write_natural(n) ++ rest) == Some((n, length(write_natural(n))))
+    law natural<s: nat>(n: index<s>, rest: [Unit]):
+        read_natural<s>(write_natural(n) ++ rest) == Some((n, length(write_natural(n))))
     law field<F: PrimeField>(x: F, rest: [Unit]):
         read_field<F>(write_field(x) ++ rest) == Some((x, length(write_field(x))))
     law group<G: Group>(x: G, rest: [Unit]):
         read_group<G>(write_group(x) ++ rest) == Some((x, length(write_group(x))))
 
-// [item] [source] The layout of a scheme without a `layout` line: bytes; a natural below 2^64
-// (`index<2^64>`) as eight bytes and an element of a prime field as `F::Bytes` bytes, least
-// significant first; a group element in the compressed encoding of the vocabulary.
+// [item] [source] The layout of a scheme without a `layout` line: bytes; a natural below `s` as
+// `bytes(s)` bytes (a `byte` as one, a `nat` as eight) and an element of a prime field as
+// `F::Bytes` bytes, least significant first; a group element in the compressed encoding of the
+// vocabulary.
 pub module canonical: Layout:
     type Unit = byte
 
-    def write_natural(n): [(n / 256^i) % 256 for i in 0..8]
+    def write_natural(n): [(n / 256^i) % 256 for i in 0..bytes(s)]
 
+    // Refuses a number that is not below the bound.
     def read_natural(units):
-        mut result: Option<(index<2^64>, nat)> = None
-        if 8 <= length(units):
+        mut result: Option<(index<s>, nat)> = None
+        if bytes(s) <= length(units):
             mut value = 0
-            for i in 0..8:
-                value := value * 256 + units[7 - i]
-            result := Some((value, 8))
+            for i in 0..bytes(s):
+                value := value * 256 + units[bytes(s) - 1 - i]
+            if value < s:
+                result := Some((value, bytes(s)))
         return result
 
     def write_field(x): [(F::to_nat(x) / 256^i) % 256 for i in 0..F::Bytes]
@@ -709,13 +717,12 @@ pub module canonical: Layout:
 
 ### 2.8 `zkc::construction`
 
-*State: layer C, carried; not frozen. Pending: the schedule of the
-Fiat–Shamir step and a label for `absorb` and `squeeze`; the primitive that the model
-idealizes, a bound on `None`, and the distances as obligations.*
+*State: layer C, carried; not frozen. Pending: the primitive that the model idealizes, and
+the distances as obligations.*
 
 | Declaration | Kind | Mark | Members |
 |---|---|---|---|
-| `Suite` | interface | **item**, source | module `Units`, type `State`, type `Challenge`, natural `ChallengeUnits`, natural `PositionUnits`, `start`, `absorb`, `squeeze`, `challenge`, `position`, spec `challenge_distance`, spec `position_distance` |
+| `Suite` | interface | **item**, source | module `Units`, type `State`, type `Challenge`, natural `ChallengeUnits`, natural `PositionUnits`, natural `ChallengeDraws`, natural `PositionDraws`, `start`, `absorb`, `squeeze`, `challenge`, `position`, spec `challenge_distance`, spec `position_distance` |
 
 `position` and `position_distance` have a `where (1 <= n)`: a position below zero bounds does not
 exist, and a draw of `index<0>` is no law (TY15). A suite in source and the suites of the
@@ -725,10 +732,8 @@ validated: their test is a byte-exact reproduction of a deployed transcript.
 `libraries/zkc/construction.zkc`
 
 ```zkc
-// Layer C, carried and not frozen. To change: the primitive that the model idealizes; a bound
-// on `None` with a stop reason; the decoder distances as obligations; the schedule of the
-// Fiat-Shamir step, with a label for `absorb` and `squeeze`; the member parameter `n` is
-// renamed.
+// Layer C, carried and not frozen. To change: the primitive that the model idealizes; the
+// decoder distances as obligations; the member parameter `n` is renamed.
 module zkc::construction
 
 // Core library.
@@ -737,10 +742,15 @@ use zkc::layout::{Layout}
 use zkc::option::{Option}
 
 // [item] How a `derived` construction turns the transcript into challenges. The Fiat–Shamir
-// step applies the members: it starts from the proof identity, absorbs every value in the
-// units of `Units`, and decodes each drawn leaf from squeezed units; `None` asks for more
-// units. The draws of `nonzero`, of tuples and of sized collections are derived from the two
-// leaf decoders. The signatures are proposed and not validated against a deployed transcript.
+// step applies the members by one schedule. It starts from the bytes of the proof identity.
+// It absorbs a value as units of `Units`: a label, as bytes, and then the value, in one call of
+// `absorb`. It draws a challenge after the label of its site: the units of one draw are one
+// `squeeze`, and a decoder gives a value from them or `None`, which asks for the next draw;
+// after `ChallengeDraws` draws of a challenge, or `PositionDraws` of a position, with no
+// value, both roles stop with the reason `exhausted`. A bound of `1` stops on the first
+// `None`. A draw of `Units::Unit` or of a sized collection of it is the units of one draw as
+// they are; a tuple and a sized collection are drawn part by part, and a `bool` as a position
+// below two. The signatures are proposed and not validated against a deployed transcript.
 pub interface Suite:
     // How a value is absorbed.
     module Units: Layout
@@ -748,7 +758,10 @@ pub interface Suite:
     type Challenge: Field
     nat ChallengeUnits
     nat PositionUnits
-    def start(identity: [byte; 32]) -> State
+    // The bound on the draws of one value, for each decoder: at least one.
+    nat ChallengeDraws
+    nat PositionDraws
+    def start(identity: [byte]) -> State
     def absorb(state: State, units: [Units::Unit]) -> State
     def squeeze<n: nat>(state: State) -> (State, [Units::Unit; n])
     def challenge(units: [Units::Unit; ChallengeUnits]) -> Option<Challenge>

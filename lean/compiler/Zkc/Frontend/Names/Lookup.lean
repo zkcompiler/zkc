@@ -17,7 +17,7 @@ lexically, and each later segment, a step from what came before.
 The first segment is found innermost first: a local name; a static parameter; `Self` in an
 interface; a member of the interface the name stands in, or of an interface that its `where`
 requires of `Self`; a declaration or an import of the namespaces around; a name of the prelude;
-a function of the fixed table; `log2`.
+a function of the fixed table; an operator of sizes, `log2` or `bytes`.
 
 A step through a static parameter, `Self`, or a type or module member of one is checked against
 the interfaces that the text declares for it: the bound of the parameter, the bound an interface
@@ -307,7 +307,8 @@ mutual
     if mode == .full then
       if let some function := fixedFunction? text then
         return some { segments := #[segment (.fixed function)], target := .value }
-      if text == "log2" then return some { segments := #[segment .sizeOperator], target := .value }
+      if let some operator := SizeOperator.ofWord? text then
+        return some { segments := #[segment (.sizeOperator operator)], target := .value }
     return none
 
   /-- One step from `target` by the name of the next segment. `before` is the text of the path

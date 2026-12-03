@@ -209,6 +209,16 @@ def checkBindings (declarationId : DeclarationId) : CompileM Unit := do
     | .suite _ => pure ()
   | _ => pure ()
 
+/-- The least number of bytes that hold every natural below a bound: the least `k` with
+`bound ≤ 256 ^ k`. -/
+def bytesBelow (bound : Nat) : Nat := Id.run do
+  let mut reach := 1
+  let mut count := 0
+  while reach < bound do
+    reach := reach * 256
+    count := count + 1
+  return count
+
 /-- The exponent of a power of two. -/
 def powerOfTwo (value : Nat) : Option Nat := Id.run do
   if value == 0 then return none
@@ -283,7 +293,7 @@ mutual
       | .member name _ => thing ← memberOfThing env thing name arguments place
       | .generated name => thing ← generatedMember env thing name arguments place
       | .alternative .. => thing := .other "an alternative"
-      | .fixed _ | .sizeOperator => thing := .other "a function"
+      | .fixed _ | .sizeOperator _ => thing := .other "a function"
       | .vocabularyModule _ | .entry .. | .role _ | .word _ | .label _ | .bareAlternative _ =>
         thing := .other "no static thing"
     return thing
@@ -590,8 +600,8 @@ mutual
         s!"`{name}` takes the naturals {", ".intercalate (numerals.toList.map (s!"`{·}`"))}: write them by name, `{name}<{named}>`"
     return assigned
 
-  /-- A size: a term over numerals and static naturals with `+ - * / ^`, `log2( )` and
-  parentheses, evaluated in the naturals (TY2). -/
+  /-- A size: a term over numerals and static naturals with `+ - * / ^`, `log2( )`, `bytes( )`
+  and parentheses, evaluated in the naturals (TY2). -/
   partial def evalSize (env : Env) (expr : Lowered.Expr) : CompileM Nat := withStaticEvaluation do
     spendStatic expr.span (sourceText env expr.span)
     match expr with
@@ -617,11 +627,14 @@ mutual
       staticPower span (sourceText env span) a b
     | .call span (.reference _ segments) #[.positional _ argument] none =>
       if segments.isEmpty then throw .abandoned
-      if segments.any fun (.segment step _ _) => step == .sizeOperator then
+      if let some operator := segments.findSome? fun (.segment step _ _) => step.sizeOperator? then
         let a ← evalSize env argument
-        match powerOfTwo a with
-        | some exponent => return exponent
-        | none => refuse "TY2" span s!"the size `{← sourceText env span}` is log2({a}) here: log2 takes a power of two"
+        match operator with
+        | .log2 =>
+          match powerOfTwo a with
+          | some exponent => return exponent
+          | none => refuse "TY2" span s!"the size `{← sourceText env span}` is log2({a}) here: log2 takes a power of two"
+        | .bytes => return bytesBelow a
       refuse "TY2" span
         s!"`{← sourceText env span}` is a call; a size is built from static naturals and the operators of sizes"
     | .call span (.reference _ segments) .. =>
@@ -645,7 +658,7 @@ mutual
     | .error _ => throw .abandoned
     | other =>
       refuse "TY2" other.span
-        s!"`{← sourceText env other.span}` is not a size: a size is built from numerals and static naturals with `+`, `-`, `*`, `/`, `^` and `log2( )`"
+        s!"`{← sourceText env other.span}` is not a size: a size is built from numerals and static naturals with `+`, `-`, `*`, `/`, `^`, `log2( )` and `bytes( )`"
 
   /-- A closed type (TY1, TY3). -/
   partial def evalType (env : Env) (type : Lowered.TypeTerm) : CompileM ClosedType :=

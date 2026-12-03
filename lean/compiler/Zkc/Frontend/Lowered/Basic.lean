@@ -25,6 +25,23 @@ inductive FixedFunction where
   | sum | product | all | any | inner
   deriving Inhabited, BEq, Repr
 
+/-- The operators of sizes that are written as a call (TY2): `log2`, of a power of two, and
+`bytes`, the least number of bytes that hold every natural below its argument. -/
+inductive SizeOperator where
+  | log2 | bytes
+  deriving Inhabited, BEq, Repr
+
+/-- The word of an operator of sizes. -/
+def SizeOperator.word : SizeOperator → String
+  | .log2 => "log2"
+  | .bytes => "bytes"
+
+/-- The operator of sizes that a word names. -/
+def SizeOperator.ofWord? : String → Option SizeOperator
+  | "log2" => some .log2
+  | "bytes" => some .bytes
+  | _ => none
+
 /-- One segment of a path. -/
 inductive Step where
   /-- A local name of the definition: a parameter, a port, a binder, an index, a collected
@@ -44,8 +61,8 @@ inductive Step where
   /-- A generated member of a protocol, a scheme or a layout module. -/
   | generated (name : String)
   | fixed (function : FixedFunction)
-  /-- `log2`, the operator of sizes (TY2). -/
-  | sizeOperator
+  /-- An operator of sizes that is written as a call (TY2). -/
+  | sizeOperator (operator : SizeOperator)
   /-- A role of the roster of a protocol, where a role stands in a path: the static argument of
   `Inputs`, `Coins` and `Received` (§8), an argument `corrupted` of a goal (GL2). -/
   | role (name : String)
@@ -64,6 +81,11 @@ inductive Step where
   typing refuses the name by NL3. -/
   | bareAlternative (name : String)
   deriving Inhabited, BEq, Repr
+
+/-- The operator of sizes that a step is, if it is one. -/
+def Step.sizeOperator? : Step → Option SizeOperator
+  | .sizeOperator operator => some operator
+  | _ => none
 
 
 /-- A local binder of a declaration: a parameter, a port, a name bound by a statement, an

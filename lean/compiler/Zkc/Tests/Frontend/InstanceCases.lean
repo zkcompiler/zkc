@@ -41,6 +41,16 @@ def bits<n: nat>(x: index<log2(n)>) -> nat: x
 // instantiate: bits<16>
 // content bits<n = 16> holds (x: index<4>) -> nat
 
+=== size-bytes | accept | bytes of a bound: the least count of bytes that hold every natural below it
+module t
+def low<n: nat>(x: index<n>) -> [byte; bytes(n)]: [(x / 256^i) % 256 for i in 0..bytes(n)]
+// instantiate: low<256>
+// instantiate: low<257>
+// instantiate: low<1>
+// content low<n = 256> holds (x: index<256>) -> [index<256>; 1]
+// content low<n = 257> holds (x: index<257>) -> [index<256>; 2]
+// content low<n = 1> holds (x: index<1>) -> [index<256>; 0]
+
 === size-call | refuse TY2 3 | a size contains no call of a function (TY2)
 module t
 def three() -> nat: 3

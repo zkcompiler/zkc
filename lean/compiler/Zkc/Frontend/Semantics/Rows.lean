@@ -172,9 +172,6 @@ partial def lawArgument (type : ClosedType) : Bool :=
 refer to types outside the standard core rows. Source typing still checks their ABI. -/
 def sourceRow? (request : RowRequest) : Option Row := do
   let pureRow (ins outs : Array ClosedType) : Row := ⟨request.key, .pure, ins, outs⟩
-  let bytes : ClosedType := .seq (.index 256) none
-  let state := StandardNames.named "suite.merlin3.bls12-381.fr64be/0.state"
-  let label := StandardNames.named "suite.merlin3.bls12-381.fr64be/0.label"
   match request.name, request.statics.toList with
   | "seq.equal", [.type t, .nat n] =>
     let collection := ClosedType.seq (← sourceArgument? t) (some n)
@@ -191,24 +188,13 @@ def sourceRow? (request : RowRequest) : Option Row := do
       let item := ClosedType.seq t (some n)
       return pureRow (if name == "group.neg" then #[item] else #[item, item])
         (if name == "group.equal" then #[.bool] else #[item])
-    else unary name (.seq t (some n)) bytes state label pureRow
-  | name, [.type t] => unary name t bytes state label pureRow
-  | "suite.merlin3.bls12-381.fr64be/0.start", [] => return pureRow #[label] #[state]
-  | "layout.canonical.open", [] => return pureRow #[] #[bytes]
-  | "layout.canonical.close", [] | "layout.canonical.read", [] => return pureRow #[bytes] #[bytes]
-  | "layout.canonical.exhausted", [] => return pureRow #[bytes] #[.bool]
+    else unary name (.seq t (some n))
+  | name, [.type t] => unary name t
   | _, _ => none
 where
-  unary (name : String) (t bytes state label : ClosedType)
-      (pureRow : Array ClosedType → Array ClosedType → Row) : Option Row := do
+  unary (name : String) (t : ClosedType) : Option Row := do
     let t ← sourceArgument? t
     match name with
-    | "layout.canonical.put" => return pureRow #[bytes, t] #[bytes]
-    | "layout.canonical.take" => return pureRow #[bytes] #[.bool, t, bytes]
-    | "suite.merlin3.bls12-381.fr64be/0.absorb" => return pureRow #[state, label, t] #[state]
-    | "suite.merlin3.bls12-381.fr64be/0.derive" =>
-      guard (lawArgument t)
-      return pureRow #[state, label] #[t, state]
     | "law.uniform" =>
       guard (lawArgument t)
       return ⟨request.key, .sampling, #[], #[t]⟩
@@ -221,10 +207,8 @@ def rowOf? (request : RowRequest) : Option Row :=
 arguments cannot fall back to a declaration of a new project primitive. -/
 def reservedRow (name : String) : Bool :=
   (StandardRow.fieldOp name).isSome || (StandardRow.groupOp name).isSome || (StandardRow.seqOp name).isSome ||
-    ["pairing.pair", "hash.sha256", "hash.keccak256", "hash.shake128", "hash.shake256", "law.uniform",
-      "layout.canonical.open", "layout.canonical.put", "layout.canonical.close", "layout.canonical.read",
-      "layout.canonical.take", "layout.canonical.exhausted", "suite.merlin3.bls12-381.fr64be/0.start",
-      "suite.merlin3.bls12-381.fr64be/0.absorb", "suite.merlin3.bls12-381.fr64be/0.derive"].contains name
+    ["pairing.pair", "hash.sha256", "hash.keccak256", "hash.shake128", "hash.shake256",
+      "law.uniform"].contains name
 
 /-- A row whose one static argument is a type. -/
 def rowAt (name : String) (type : ClosedType) : RowRequest := { name, statics := #[.type type] }

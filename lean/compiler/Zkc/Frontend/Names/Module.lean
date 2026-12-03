@@ -465,7 +465,7 @@ def renderStep (program : Program) (segment : ResolvedSegment) : String :=
       let word := match function with
         | .sum => "sum" | .product => "product" | .all => "all" | .any => "any" | .inner => "inner"
       s!"fixed {word}"
-    | .sizeOperator => "log2"
+    | .sizeOperator operator => operator.word
     | .role role => s!"role {role}"
     | .word word => s!"word {word}"
     | .label label => s!"label {label}"

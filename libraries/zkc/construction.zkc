@@ -1,7 +1,5 @@
-// Layer C, carried and not frozen. To change: the primitive that the model idealizes; a bound
-// on `None` with a stop reason; the decoder distances as obligations; the schedule of the
-// Fiat-Shamir step, with a label for `absorb` and `squeeze`; the member parameter `n` is
-// renamed.
+// Layer C, carried and not frozen. To change: the primitive that the model idealizes; the
+// decoder distances as obligations; the member parameter `n` is renamed.
 module zkc::construction
 
 // Core library.
@@ -10,10 +8,15 @@ use zkc::layout::{Layout}
 use zkc::option::{Option}
 
 // [item] How a `derived` construction turns the transcript into challenges. The Fiat–Shamir
-// step applies the members: it starts from the proof identity, absorbs every value in the
-// units of `Units`, and decodes each drawn leaf from squeezed units; `None` asks for more
-// units. The draws of `nonzero`, of tuples and of sized collections are derived from the two
-// leaf decoders. The signatures are proposed and not validated against a deployed transcript.
+// step applies the members by one schedule. It starts from the bytes of the proof identity.
+// It absorbs a value as units of `Units`: a label, as bytes, and then the value, in one call of
+// `absorb`. It draws a challenge after the label of its site: the units of one draw are one
+// `squeeze`, and a decoder gives a value from them or `None`, which asks for the next draw;
+// after `ChallengeDraws` draws of a challenge, or `PositionDraws` of a position, with no
+// value, both roles stop with the reason `exhausted`. A bound of `1` stops on the first
+// `None`. A draw of `Units::Unit` or of a sized collection of it is the units of one draw as
+// they are; a tuple and a sized collection are drawn part by part, and a `bool` as a position
+// below two. The signatures are proposed and not validated against a deployed transcript.
 pub interface Suite:
     // How a value is absorbed.
     module Units: Layout
@@ -21,7 +24,10 @@ pub interface Suite:
     type Challenge: Field
     nat ChallengeUnits
     nat PositionUnits
-    def start(identity: [byte; 32]) -> State
+    // The bound on the draws of one value, for each decoder: at least one.
+    nat ChallengeDraws
+    nat PositionDraws
+    def start(identity: [byte]) -> State
     def absorb(state: State, units: [Units::Unit]) -> State
     def squeeze<n: nat>(state: State) -> (State, [Units::Unit; n])
     def challenge(units: [Units::Unit; ChallengeUnits]) -> Option<Challenge>

@@ -23,6 +23,9 @@ pub module HashChain<H: Hash, F: PrimeField>: Suite where (1 <= H::Size):
     type Challenge = F
     nat ChallengeUnits = F::Bytes + 16
     nat PositionUnits = 16
+    // Both decoders give a value from every draw.
+    nat ChallengeDraws = 1
+    nat PositionDraws = 1
 
     def start(identity): H::hash(identity)
 

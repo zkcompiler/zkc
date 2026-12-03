@@ -241,12 +241,10 @@ def conformanceTypingSuite (repository : Repository) (fixtures? : Option SharedF
   for entry in refusedHere do note s!"refused: {entry}"
 
 /-- The refusals of modules of `libraries/` that the reference names as its own: the root's file stem,
-the file refused, the rule and the line. `canonical::read_natural` of `zkc::layout` forms its
-value in a `mut` accumulator, a `nat` about which no fact is made; the module's own note says
-it is to change (layer C, not frozen). The law `natural` of `Layout`, typed at `canonical`,
-reaches it. -/
-def expectedLibraryRefusals : Array (String × String × String × Nat) := #[
-  ("layout", "layout.zkc", "TY8", 46), ("suites", "layout.zkc", "TY8", 46)]
+the file refused, the rule and the line. There is none: `canonical::read_natural` of
+`zkc::layout`, which was refused for a number about which no fact was made, compares what it
+read with the bound of its leaf. -/
+def expectedLibraryRefusals : Array (String × String × String × Nat) := #[]
 
 /-- Check the admitted operation of a caller using the catalogue's pairing module. -/
 def pairingMemberSuite (repository : Repository) (fixtures? : Option SharedFixtures := none) :
