@@ -25,7 +25,7 @@ them.
 | `zkc::commitment` | what realizes a primitive kind | `Commitment` |
 | `zkc::hash` | byte hashes; extendable-output functions | `Hash` |
 | `zkc::layout` | how a value is written as units | `Layout`, `canonical` |
-| `zkc::construction` | how a transcript becomes challenges | `Suite` |
+| `zkc::construction` | how a transcript becomes challenges | `Suite`, `nonzero_challenge` |
 | `zkc::security` | the properties and the models of goals | entries of the vocabulary |
 
 **Marks.** Every public declaration has one mark:
@@ -723,9 +723,13 @@ the distances as obligations.*
 | Declaration | Kind | Mark | Members |
 |---|---|---|---|
 | `Suite` | interface | **item**, source | module `Units`, type `State`, type `Challenge`, natural `ChallengeUnits`, natural `PositionUnits`, natural `ChallengeDraws`, natural `PositionDraws`, `start`, `absorb`, `squeeze`, `challenge`, `position`, spec `challenge_distance`, spec `position_distance` |
+| `nonzero_challenge` | function | **item**, source | the decoder of `nonzero<S::Challenge>` for a suite `S`: `S::challenge`, and no value on zero |
 
 `position` and `position_distance` have a `where (1 <= n)`: a position below zero bounds does not
-exist, and a draw of `index<0>` is no law (TY15). A suite in source and the suites of the
+exist, and a draw of `index<0>` is no law (TY15). `Suite` has a `where (1 <= ChallengeDraws,
+1 <= PositionDraws)`: a decoder is tried once at least. A draw of `nonzero<S::Challenge>` is
+decoded by `nonzero_challenge<S>`, which a scheme's Fiat–Shamir step applies as it applies a
+member of the suite, with the bound `S::ChallengeDraws`. A suite in source and the suites of the
 catalogue are in `zkc::suites` (`STANDARD-LIBRARY.md`). The signatures are proposed and not
 validated: their test is a byte-exact reproduction of a deployed transcript.
 
@@ -751,14 +755,14 @@ use zkc::option::{Option}
 // `None`. A draw of `Units::Unit` or of a sized collection of it is the units of one draw as
 // they are; a tuple and a sized collection are drawn part by part, and a `bool` as a position
 // below two. The signatures are proposed and not validated against a deployed transcript.
-pub interface Suite:
+pub interface Suite where (1 <= ChallengeDraws, 1 <= PositionDraws):
     // How a value is absorbed.
     module Units: Layout
     type State
     type Challenge: Field
     nat ChallengeUnits
     nat PositionUnits
-    // The bound on the draws of one value, for each decoder: at least one.
+    // The bound on the draws of one value, for each decoder.
     nat ChallengeDraws
     nat PositionDraws
     def start(identity: [byte]) -> State
@@ -771,6 +775,21 @@ pub interface Suite:
     // The distance of each decoder from the uniform law.
     spec def challenge_distance() -> rational
     spec def position_distance<n: nat>() -> rational where (1 <= n)
+
+// [item] [source] The decoder of `nonzero<S::Challenge>` under any suite: the suite's
+// challenge, and no value where it is zero, which asks for the next draw as a `None` of
+// `challenge` does. Its bound is `S::ChallengeDraws`.
+pub def nonzero_challenge<S: Suite>(
+    units: [S::Units::Unit; S::ChallengeUnits]
+) -> Option<nonzero<S::Challenge>>:
+    mut result: Option<nonzero<S::Challenge>> = None
+    match S::challenge(units):
+        case Option::Some(c):
+            if c != 0:
+                result := Some(c)
+        case Option::None:
+            result := None
+    return result
 ```
 
 ### 2.9 `zkc::security`

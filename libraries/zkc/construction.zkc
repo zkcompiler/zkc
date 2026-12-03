@@ -17,14 +17,14 @@ use zkc::option::{Option}
 // `None`. A draw of `Units::Unit` or of a sized collection of it is the units of one draw as
 // they are; a tuple and a sized collection are drawn part by part, and a `bool` as a position
 // below two. The signatures are proposed and not validated against a deployed transcript.
-pub interface Suite:
+pub interface Suite where (1 <= ChallengeDraws, 1 <= PositionDraws):
     // How a value is absorbed.
     module Units: Layout
     type State
     type Challenge: Field
     nat ChallengeUnits
     nat PositionUnits
-    // The bound on the draws of one value, for each decoder: at least one.
+    // The bound on the draws of one value, for each decoder.
     nat ChallengeDraws
     nat PositionDraws
     def start(identity: [byte]) -> State
@@ -37,3 +37,18 @@ pub interface Suite:
     // The distance of each decoder from the uniform law.
     spec def challenge_distance() -> rational
     spec def position_distance<n: nat>() -> rational where (1 <= n)
+
+// [item] [source] The decoder of `nonzero<S::Challenge>` under any suite: the suite's
+// challenge, and no value where it is zero, which asks for the next draw as a `None` of
+// `challenge` does. Its bound is `S::ChallengeDraws`.
+pub def nonzero_challenge<S: Suite>(
+    units: [S::Units::Unit; S::ChallengeUnits]
+) -> Option<nonzero<S::Challenge>>:
+    mut result: Option<nonzero<S::Challenge>> = None
+    match S::challenge(units):
+        case Option::Some(c):
+            if c != 0:
+                result := Some(c)
+        case Option::None:
+            result := None
+    return result

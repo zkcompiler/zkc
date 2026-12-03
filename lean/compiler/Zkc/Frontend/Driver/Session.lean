@@ -86,7 +86,7 @@ def runAllTimed {m : Type → Type} [Monad m] (clock : m Nat) (session : Session
 /-- Loads and assembles the sources of a program, and runs the phases up to one with a name.
 `load` reads the library file of a module path, with the effects of the caller. -/
 def compile {m : Type → Type} [Monad m] (session : Session) (inputs : Array SourceInput)
-    (load : Array String → m (Option SourceInput)) (lastPhase : String := "packages") :
+    (load : Array String → m (Option SourceInput)) (lastPhase : String := "schemes") :
     m Session := do
   let assembly ← Zkc.Frontend.assemble inputs load
   let session := { session with inputNames := inputs.map fun (input : SourceInput) => input.name }
@@ -189,6 +189,6 @@ inductive Command where
 def Command.lastPhase : Command → String
   | .names => "names"
   | .instances => "defaults"
-  | .types => "packages"
+  | .types => "schemes"
 
 end Zkc.Frontend.Driver

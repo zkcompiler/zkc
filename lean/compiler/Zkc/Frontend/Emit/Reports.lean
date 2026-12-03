@@ -1,8 +1,10 @@
 module
 
 public import Zkc.Core.Admission.Admit
+public import Zkc.Core.Scheme.Resolve
 public import Zkc.Frontend.Basic.Log
 public import Zkc.Vocabulary.Project
+public import Zkc.Vocabulary.Encoding
 
 public section
 
@@ -80,6 +82,50 @@ structure PackageReport where
   /-- The root as source writes it. -/
   description : String
   outcome : PackageOutcome
+  deriving Inhabited
+
+/-- **What became of a scheme**: how the frontend deployed it as a declaration of the core.
+
+A deployed scheme has the package of its protocol with every member that its declaration
+names, admitted by the core; the declaration; and the lines that the core's resolution gave
+for it, with that it gave them. An interactive scheme has its package and its declaration,
+and no lines: its roles run as they are. A scheme waits where one of its lines, its suite or
+a type that it writes belongs to a part that is not built yet; it logs nothing, and who asks
+for the deployed scheme is told the reason. A refused scheme has its diagnostic in the log. -/
+inductive SchemeOutcome where
+  | deployed (package : CheckedPackage) (declaration : Core.Declaration)
+      (lines : Core.Lines package.bindings.vocabulary)
+      (resolved :
+        declaration.resolve package.bindings.encoder package.admitted = .ok (some lines))
+  | interactive (package : CheckedPackage) (declaration : Core.Declaration)
+  | waiting (reason : String)
+  | refused
+  /-- Not deployed: a defect of the frontend. -/
+  | defect (message : String)
+  /-- Not checked to the end: a budget of the compiler ran out (SP10). -/
+  | exhausted (exhaustion : Exhaustion)
+
+instance : Inhabited SchemeOutcome := ⟨.waiting ""⟩
+
+/-- What became of a scheme, as a line. -/
+def SchemeOutcome.describe : SchemeOutcome → String
+  | .deployed package _ lines _ =>
+    let (absorbed, derived) := match lines.derived with
+      | some transcript => (transcript.absorbed.length, transcript.derived.length)
+      | none => (0, 0)
+    s!"deployed: {package.named.definitions.length} definitions; the proof holds {lines.written.length} values; " ++
+      s!"the transcript absorbs {absorbed} messages and derives {derived} coins"
+  | .interactive .. => "interactive: its roles run as they are"
+  | .waiting reason => s!"waiting for {reason}"
+  | .refused => "refused"
+  | .defect message => s!"not deployed, a defect of the frontend: {message}"
+  | .exhausted exhaustion => s!"not checked: {exhaustion.describe}"
+
+/-- A scheme of the program, by its declaration and its name, with what became of it. -/
+structure SchemeReport where
+  scheme : Nat
+  name : String
+  outcome : SchemeOutcome
   deriving Inhabited
 
 /-- Why a root that was asked for is not in a result. -/

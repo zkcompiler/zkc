@@ -10,9 +10,11 @@ How a value of a law is drawn from units.
 
 A suite gives a source of units, a draw at a time, and decoders: a decoder reads the units of
 one draw and gives a value, or nothing, which asks for the next draw. A draw of a value is a
-tree (`Draw`), which the resolution builds from the coin's law and type: a decoder; the units
-as they are, where the type is the suite's unit or a sized collection of it; a Boolean as an
-index below two; a sized collection element by element; a tuple component by component.
+tree (`DrawTree`): a decoder; the units as they are, where the type is the suite's unit or a
+sized collection of it; a Boolean as an index below two; a sized collection element by
+element; a tuple component by component. The type alone gives the tree with nothing at the
+places of its decoders (`DrawPlan.of`): what the type asks of a suite. The resolution fills
+those places with the suite's decoders (`DrawTree.fill`), which gives the draw (`Draw`).
 
 `Draw.run` is the schedule, once: over a source of units that is a process of any signature,
 so a source that computes and a source that asks are two arguments of one definition. A
@@ -41,29 +43,133 @@ structure Decoder (V : Vocabulary) (fns : List (FnHeader V)) (unitTy τ : V.Ty) 
   draws : Nat
 
 mutual
-  /-- **How a value of a type is drawn** from units of the type `unitTy`. -/
-  inductive Draw (V : Vocabulary) (fns : List (FnHeader V)) (unitTy : V.Ty) : V.Ty → Type where
+  /-- **How a value of a type is drawn** from units of the type `unitTy`, with a `D τ` at each
+  place where a decoder gives a value of the type `τ`. -/
+  inductive DrawTree (V : Vocabulary) (D : V.Ty → Type) (unitTy : V.Ty) : V.Ty → Type where
     /-- By a decoder, one draw after another up to its bound. -/
-    | decoded {τ : V.Ty} (decoder : Decoder V fns unitTy τ) : Draw V fns unitTy τ
+    | decoded {τ : V.Ty} (decoder : D τ) : DrawTree V D unitTy τ
     /-- One unit, as it is drawn. -/
-    | unit : Draw V fns unitTy unitTy
+    | unit : DrawTree V D unitTy unitTy
     /-- The units of one draw, as they are drawn. -/
-    | units (count : Nat) : Draw V fns unitTy (.seq unitTy (some count))
+    | units (count : Nat) : DrawTree V D unitTy (.seq unitTy (some count))
     /-- A Boolean, as an index below two. -/
-    | bool (index : Draw V fns unitTy (.fin 2)) : Draw V fns unitTy .bool
+    | bool (index : DrawTree V D unitTy (.fin 2)) : DrawTree V D unitTy .bool
     /-- A collection of no element. -/
-    | empty (item : V.Ty) : Draw V fns unitTy (.seq item (some 0))
+    | empty (item : V.Ty) : DrawTree V D unitTy (.seq item (some 0))
     /-- A sized collection, element by element. -/
-    | each (item : V.Ty) (count : Nat) (one : Draw V fns unitTy item) :
-        Draw V fns unitTy (.seq item (some count))
+    | each (item : V.Ty) (count : Nat) (one : DrawTree V D unitTy item) :
+        DrawTree V D unitTy (.seq item (some count))
     /-- A tuple, component by component. -/
-    | tuple (items : Tys V.TypeKey) (parts : Draws V fns unitTy items) :
-        Draw V fns unitTy (.tuple items)
-  inductive Draws (V : Vocabulary) (fns : List (FnHeader V)) (unitTy : V.Ty) :
+    | tuple (items : Tys V.TypeKey) (parts : DrawTrees V D unitTy items) :
+        DrawTree V D unitTy (.tuple items)
+  inductive DrawTrees (V : Vocabulary) (D : V.Ty → Type) (unitTy : V.Ty) :
       Tys V.TypeKey → Type where
-    | nil : Draws V fns unitTy .nil
-    | cons {head : V.Ty} {rest : Tys V.TypeKey} (first : Draw V fns unitTy head)
-        (others : Draws V fns unitTy rest) : Draws V fns unitTy (.cons head rest)
+    | nil : DrawTrees V D unitTy .nil
+    | cons {head : V.Ty} {rest : Tys V.TypeKey} (first : DrawTree V D unitTy head)
+        (others : DrawTrees V D unitTy rest) : DrawTrees V D unitTy (.cons head rest)
+end
+
+/-- **The draw of a value of a type under a suite**: the tree with the suite's decoder at each
+place where one reads. -/
+abbrev Draw (V : Vocabulary) (fns : List (FnHeader V)) (unitTy : V.Ty) : V.Ty → Type :=
+  DrawTree V (Decoder V fns unitTy) unitTy
+
+/-- The draws of the components of a tuple. -/
+abbrev Draws (V : Vocabulary) (fns : List (FnHeader V)) (unitTy : V.Ty) : Tys V.TypeKey → Type :=
+  DrawTrees V (Decoder V fns unitTy) unitTy
+
+/-- **The plan of the draw of a type**: the tree before a suite's decoders are looked up, with
+nothing at the places where one reads. It is what a type asks of a suite. -/
+abbrev DrawPlan (V : Vocabulary) (unitTy : V.Ty) : V.Ty → Type :=
+  DrawTree V (fun _ => Unit) unitTy
+
+/-- The plans of the components of a tuple. -/
+abbrev DrawPlans (V : Vocabulary) (unitTy : V.Ty) : Tys V.TypeKey → Type :=
+  DrawTrees V (fun _ => Unit) unitTy
+
+/-- The draw of the unit where the type is the unit's, and another tree where it is not. -/
+def DrawTree.orUnit {D : V.Ty → Type} {unitTy : V.Ty} (τ : V.Ty)
+    (other : DrawTree V D unitTy τ) : DrawTree V D unitTy τ :=
+  if same : τ = unitTy then by subst same; exact .unit else other
+
+mutual
+  /-- **How a value of a type is drawn, by the type**: the suite's unit as it is drawn, and a
+  sized collection of it as the units of one draw; a Boolean as an index below two; a sized
+  collection element by element, and one of no element as nothing; a tuple component by
+  component; any other type by a decoder with that result. -/
+  def DrawPlan.of (unitTy : V.Ty) : (τ : V.Ty) → DrawPlan V unitTy τ
+    | .bool => DrawTree.orUnit .bool (.bool (DrawTree.orUnit (.fin 2) (.decoded ())))
+    | .seq item (some count) =>
+        DrawTree.orUnit (.seq item (some count))
+          (if same : item = unitTy then by subst same; exact .units count
+          else if none : count = 0 then by subst none; exact .empty item
+          else .each item count (DrawPlan.of unitTy item))
+    | .tuple items => DrawTree.orUnit (.tuple items) (.tuple items (DrawPlans.of unitTy items))
+    | .nat => DrawTree.orUnit .nat (.decoded ())
+    | .fin bound => DrawTree.orUnit (.fin bound) (.decoded ())
+    | .seq item none => DrawTree.orUnit (.seq item none) (.decoded ())
+    | .record key linear fields => DrawTree.orUnit (.record key linear fields) (.decoded ())
+    | .variant key alternatives => DrawTree.orUnit (.variant key alternatives) (.decoded ())
+    | .nominal key => DrawTree.orUnit (.nominal key) (.decoded ())
+  def DrawPlans.of (unitTy : V.Ty) : (τs : Tys V.TypeKey) → DrawPlans V unitTy τs
+    | .nil => .nil
+    | .cons head rest => .cons (DrawPlan.of unitTy head) (DrawPlans.of unitTy rest)
+end
+
+mutual
+  /-- **A tree with each of its decoders' places filled**, by a function that gives what goes
+  at a place from what stands there; none where the function gives nothing for one. -/
+  def DrawTree.fill {D E : V.Ty → Type} {unitTy : V.Ty} (at_ : (τ : V.Ty) → D τ → Option (E τ)) :
+      {τ : V.Ty} → DrawTree V D unitTy τ → Option (DrawTree V E unitTy τ)
+    | _, .decoded decoder => (at_ _ decoder).map .decoded
+    | _, .unit => some .unit
+    | _, .units count => some (.units count)
+    | _, .bool index => (index.fill at_).map .bool
+    | _, .empty item => some (.empty item)
+    | _, .each item count one => (one.fill at_).map (.each item count)
+    | _, .tuple items parts => (parts.fill at_).map (.tuple items)
+  def DrawTrees.fill {D E : V.Ty → Type} {unitTy : V.Ty}
+      (at_ : (τ : V.Ty) → D τ → Option (E τ)) :
+      {τs : Tys V.TypeKey} → DrawTrees V D unitTy τs → Option (DrawTrees V E unitTy τs)
+    | _, .nil => some .nil
+    | _, .cons first others => do
+        let head ← first.fill at_
+        let rest ← others.fill at_
+        pure (.cons head rest)
+end
+
+mutual
+  /-- The types at which a tree reads a decoder, in its order. -/
+  def DrawTree.decoderTypes {D : V.Ty → Type} {unitTy : V.Ty} :
+      {τ : V.Ty} → DrawTree V D unitTy τ → List V.Ty
+    | τ, .decoded _ => [τ]
+    | _, .unit => []
+    | _, .units _ => []
+    | _, .bool index => index.decoderTypes
+    | _, .empty _ => []
+    | _, .each _ _ one => one.decoderTypes
+    | _, .tuple _ parts => parts.decoderTypes
+  def DrawTrees.decoderTypes {D : V.Ty → Type} {unitTy : V.Ty} :
+      {τs : Tys V.TypeKey} → DrawTrees V D unitTy τs → List V.Ty
+    | _, .nil => []
+    | _, .cons first others => first.decoderTypes ++ others.decoderTypes
+end
+
+mutual
+  /-- The counts of the draws whose units a tree takes as they are, in its order. -/
+  def DrawTree.unitCounts {D : V.Ty → Type} {unitTy : V.Ty} :
+      {τ : V.Ty} → DrawTree V D unitTy τ → List Nat
+    | _, .decoded _ => []
+    | _, .unit => [1]
+    | _, .units count => [count]
+    | _, .bool index => index.unitCounts
+    | _, .empty _ => []
+    | _, .each _ _ one => one.unitCounts
+    | _, .tuple _ parts => parts.unitCounts
+  def DrawTrees.unitCounts {D : V.Ty → Type} {unitTy : V.Ty} :
+      {τs : Tys V.TypeKey} → DrawTrees V D unitTy τs → List Nat
+    | _, .nil => []
+    | _, .cons first others => first.unitCounts ++ others.unitCounts
 end
 
 mutual
@@ -73,14 +179,14 @@ mutual
     | _, .decoded decoder => [decoder.count]
     | _, .unit => [1]
     | _, .units count => [count]
-    | _, .bool index => index.counts
+    | _, .bool index => Draw.counts index
     | _, .empty _ => []
-    | _, .each _ _ one => one.counts
-    | _, .tuple _ parts => parts.counts
+    | _, .each _ _ one => Draw.counts one
+    | _, .tuple _ parts => Draws.counts parts
   def Draws.counts {fns : List (FnHeader V)} {unitTy : V.Ty} :
       {τs : Tys V.TypeKey} → Draws V fns unitTy τs → List Nat
     | _, .nil => []
-    | _, .cons first others => first.counts ++ others.counts
+    | _, .cons first others => Draw.counts first ++ Draws.counts others
 end
 
 end
@@ -175,16 +281,16 @@ mutual
           | [u] => .done (u, out.2)
           | _ => .halt (blame .undefined)
     | _, .units count, s => source s count
-    | _, .bool index, s => (index.run s).map fun out => (decide (out.1 = 1), out.2)
+    | _, .bool index, s => (Draw.run index s).map fun out => (decide (out.1 = 1), out.2)
     | _, .empty _, s => .done ([], s)
-    | _, .each _ count one, s => drawEach (fun s => one.run s) count s
-    | _, .tuple _ parts, s => parts.run s
+    | _, .each _ count one, s => drawEach (fun s => Draw.run one s) count s
+    | _, .tuple _ parts, s => Draws.run parts s
   def Draws.run : {τs : Tys V.TypeKey} → Draws V fns unitTy τs → ρ →
       Process S H (τs.Val M.toCarriers × ρ)
     | _, .nil, s => .done ((), s)
     | _, .cons first others, s =>
-        (first.run s).bind fun head =>
-          (others.run head.2).map fun rest => ((head.1, rest.1), rest.2)
+        (Draw.run first s).bind fun head =>
+          (Draws.run others head.2).map fun rest => ((head.1, rest.1), rest.2)
 end
 
 variable {fnTable source blame exhausted}

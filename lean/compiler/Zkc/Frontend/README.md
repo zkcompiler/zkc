@@ -10,8 +10,27 @@ An unused entry also fails it and is reported for removal.
 
 From `lean/compiler`, use `lake exe zkc-syntax check <file>` or `lake exe zkc-syntax format <file>`
 for the syntax alone. Use `lake exe zkc-check types --library ../../libraries <file>` to see the
-status of each root's package. The other checker commands are `names`, `resolutions`, `instances`
-and `bench`. A successful core admission carries the program returned by the core.
+status of each root's package and of each scheme. The other checker commands are `names`,
+`resolutions`, `instances` and `bench`. A successful core admission carries the program returned
+by the core.
+
+## A scheme, deployed
+
+After the packages, the phase `schemes` deploys every `scheme` of the program
+([`Scheme/Deploy.lean`](Scheme/Deploy.lean)): it writes the scheme's declaration of the core
+and has the core resolve it. Which members the declaration names is asked of the core
+(`Core.Declaration.asks`, on the admitted package of the protocol alone); the frontend's part is
+one table from what is asked to a member of the source (a leaf type to a leaf of the layout, a
+drawn type to a decoder of the suite, a count of units to a `squeeze`), the instance of each
+member at those values (`Static.memberInstance`), and the rules of the language that a scheme
+can break (SC3, SC4, SC5), in the source's words. A function bound to a row that a scheme
+names is emitted as a definition that applies the row ([`Emit/Root.lean`](Emit/Root.lean)).
+The report of a scheme (`SchemeReport`, in the results beside the package reports) is
+deployed, with its package, its declaration and its lines; interactive; waiting, with the
+reason; or refused, with a diagnostic. A scheme that waits logs nothing. A consumer of a state
+that did not run the phase (`Written.sourceState` runs three phases) runs the same operation
+(`Scheme.report`) through `Written.evaluate`. The rows are in
+[`Tests/Frontend/SchemeDeployment.lean`](../Tests/Frontend/SchemeDeployment.lean).
 
 Run `just test-interactive` for the Sumcheck and GKR certificates and `just test-written-knowledge`
 for the written group proofs. The previous execution commands and derived schemes are documented

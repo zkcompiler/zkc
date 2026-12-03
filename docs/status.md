@@ -157,9 +157,8 @@ stop. The format of a type under a layout is one format, whose refusals name no 
 not cross stops the prover `refused` at the value's occurrence, and units that are no value
 stop the verifier `reject` there. The library's `Layout` and the language reference state the
 same leaves: the natural leaf takes its bound (`write_natural<s>`), and `canonical` writes a
-natural below `s` in `bytes(s)` bytes, a size operator of the language (TY2). Not built: no
-scheme of the source is resolved over the library's leaves yet (the frontend emits no
-declaration of a scheme).
+natural below `s` in `bytes(s)` bytes, a size operator of the language (TY2). A scheme of the
+source is resolved over the library's leaves (below, "A scheme of the source, deployed").
 
 The Core library (`Zkc.Core`) implements canonical wire formats (`canonicalFormat`),
 canonical scheme identity (`schemeIdentity`), the resolution of a scheme's declaration into
@@ -181,15 +180,38 @@ not hold completeness, what a role under its lines asks, or the ideal link yet: 
 stated on the wire of a run, which is not defined yet, and each of the others enters with the
 definitions that it is stated on. A scheme with an
 offline role or a service has no lines. Closed code does not return as a second form of a
-role: a backend reads the record. Frontend emission
-of derived scheme declarations, a standard runtime model for participant programs, and CLI
+role: a backend reads the record. A standard runtime model for participant programs and CLI
 execution commands remain pending.
-The historical commands to run, prove, verify and read trees have been removed. Frontend
-derived construction awaits emitting scheme declarations that the resolution takes.
+The historical commands to run, prove, verify and read trees have been removed.
 Written scheme selection checks the deployed roles (SC3) and checks that the statement operands
-of a written claim come from inputs held by both prover and verifier (SC4). The scheme-wide SC4
-requirement to mark a verifier-only input private currently has no checker. The frontend
-construction-time check of draws (SC5) awaits that stage too.
+of a written claim come from inputs held by both prover and verifier (SC4).
+
+**A scheme of the source, deployed.** The frontend deploys a `scheme` as a declaration of the
+core (`Zkc/Frontend/Scheme/Deploy.lean`, the phase `schemes` of the checker, after the
+packages). It asks the core what the scheme asks of its modules (`Declaration.asks`, on the
+admitted package of the protocol: the leaf types that are absorbed and written, the coins
+that are derived), makes the instance of each member of the source that serves one (the
+layout's natural, prime-field and group leaves; the suite's `start`, `absorb`, `squeeze` at a
+count, `challenge`, `position<n>`, and the library's `nonzero_challenge<S>`), emits them with
+the protocol, has the core admit that package, and has the core resolve the declaration
+(`Declaration.resolve`, with the encoder of the package's keys, `Bindings.encoder`, which is
+injective). A function bound to a row that a scheme names is a definition of the package that
+applies the row. `zkc-check types` prints a line a scheme. Deployed today: a scheme with
+`construction derived(S)` where `S` is a suite in source, an optional `prover` line and a
+`layout` line without entries; of the examples, Chaum–Pedersen's, Schnorr's, Sumcheck's, the
+OR proof's and the two inner products'. A scheme under `construction interactive` is reported
+as running as it is. The rules that the deployment checks, with the language's messages: a
+draw that the suite does not decode (SC5), an input of the verifier alone that is not marked
+`private` (SC4), roles that the protocol does not tell apart and a verifier that sends (SC3,
+one message for its cases), a line that `construction interactive` does not admit (SC5). A
+scheme *waits*, with its reason in its report and nothing in the log, for: a suite bound to
+the vocabulary (the catalogue's suites have no member in source); the lines `context`,
+`samples`, `retry`, `commit`, `pin`, `grind`, `offline`, `ideal`, and `carry` or `recover`
+under `layout`; `construction authored`; a private input of the verifier; a value of a type
+with no leaf (an element of an extension field, a primitive type of a project, as GKR's
+circuit). Not built: a run of a deployed scheme of the source (no model of the standard
+vocabulary is in the compiler package), the declaration in a printed package, and the
+generated members of a scheme (§8).
 
 A protocol's process is also given with the marks of its attempts (`protocolMarked`): the owner
 of an attempt begins it and ends its body as events of the protocol, and the beginning's reply

@@ -127,54 +127,12 @@ def findSuiteLawDecoder (enc : VocabEncoder V) (a : Admitted V) (suite : ModuleR
       (findDecoderAt a bounds unitTy τ))
   else none
 
-/-- The draw of the unit where the type is the unit's, and another draw where it is not. -/
-def Draw.orUnit {fns : List (FnHeader V)} {unitTy : V.Ty} (τ : V.Ty)
-    (other : Option (Draw V fns unitTy τ)) : Option (Draw V fns unitTy τ) :=
-  if same : τ = unitTy then some (by subst same; exact .unit) else other
-
-mutual
-  /-- **How a value of a type is drawn under a suite**, by the type: the suite's unit as it
-  is drawn, and a sized collection of it as the units of one draw; a Boolean as an index
-  below two; a sized collection element by element, and one of no element as nothing; a tuple
-  component by component; any other type by the suite's decoder with that result. None where
-  a part has no decoder. -/
-  def findDraw (a : Admitted V) (suite : ModuleRef) (bounds : List (Key × Nat)) (unitTy : V.Ty) :
-      (τ : V.Ty) → Option (Draw V a.program.headers.fns unitTy τ)
-    | .bool =>
-        Draw.orUnit .bool
-          ((Draw.orUnit (.fin 2) ((findSuiteDecoder a suite bounds unitTy (.fin 2)).map
-            .decoded)).map .bool)
-    | .seq item (some count) =>
-        Draw.orUnit (.seq item (some count))
-          (if same : item = unitTy then some (by subst same; exact .units count)
-          else if none : count = 0 then some (by subst none; exact .empty item)
-          else (findDraw a suite bounds unitTy item).map (.each item count))
-    | .tuple items =>
-        Draw.orUnit (.tuple items) ((findDraws a suite bounds unitTy items).map (.tuple items))
-    | .nat => Draw.orUnit .nat ((findSuiteDecoder a suite bounds unitTy .nat).map .decoded)
-    | .fin bound =>
-        Draw.orUnit (.fin bound)
-          ((findSuiteDecoder a suite bounds unitTy (.fin bound)).map .decoded)
-    | .seq item none =>
-        Draw.orUnit (.seq item none)
-          ((findSuiteDecoder a suite bounds unitTy (.seq item none)).map .decoded)
-    | .record key linear fields =>
-        Draw.orUnit (.record key linear fields)
-          ((findSuiteDecoder a suite bounds unitTy (.record key linear fields)).map .decoded)
-    | .variant key alternatives =>
-        Draw.orUnit (.variant key alternatives)
-          ((findSuiteDecoder a suite bounds unitTy (.variant key alternatives)).map .decoded)
-    | .nominal key =>
-        Draw.orUnit (.nominal key)
-          ((findSuiteDecoder a suite bounds unitTy (.nominal key)).map .decoded)
-  def findDraws (a : Admitted V) (suite : ModuleRef) (bounds : List (Key × Nat)) (unitTy : V.Ty) :
-      (τs : Tys V.TypeKey) → Option (Draws V a.program.headers.fns unitTy τs)
-    | .nil => some .nil
-    | .cons head rest => do
-        let first ← findDraw a suite bounds unitTy head
-        let others ← findDraws a suite bounds unitTy rest
-        pure (.cons first others)
-end
+/-- **How a value of a type is drawn under a suite**: the plan of the type
+(`DrawPlan.of`), with the suite's decoder of each type at which the plan reads one. None where
+a part has no decoder. -/
+def findDraw (a : Admitted V) (suite : ModuleRef) (bounds : List (Key × Nat)) (unitTy τ : V.Ty) :
+    Option (Draw V a.program.headers.fns unitTy τ) :=
+  (DrawPlan.of unitTy τ).fill fun result _ => findSuiteDecoder a suite bounds unitTy result
 
 /-- **How a coin of a law is drawn under a suite**: by the decoder that the suite binds to the
 law, where it binds one; by the coin's type otherwise (`findDraw`). -/

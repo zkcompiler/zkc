@@ -127,9 +127,9 @@ private def checkSumcheckAndGkr : IO Unit := do
   unless why.contains "expected one charge" do throw (IO.userError s!"callee switch failed before source binding: {why}")
   let entry ← SourcePairReadback.source .original (root / "examples/gkr_example.zkc")
   let c ← SourceProtocolRoots.admitRoot entry (SourcePairReadback.loadModule root .original)
-  let some component := Reuse.Automatic.gkr c ⟨17⟩ ⟨11⟩ [15,16,9] ⟨28⟩
+  let some component := Reuse.Automatic.gkr c ⟨16⟩ ⟨11⟩ [15,16,9] ⟨28⟩
     | throw (IO.userError "missing GKR layer reduction")
-  let summand : Emit.LocalApplication := ⟨34,[.binder 0,.binder 1,.bounded 4 6,.binder 4]⟩
+  let summand : Emit.LocalApplication := ⟨33,[.binder 0,.binder 1,.bounded 4 6,.binder 4]⟩
   let actual := (← IO.ofExcept (chargeLayer (c := c) component.atCall summand "challenge")).issued
   if (chargeLayer (c := c) component.atCall {summand with operands := [.binder 1,.binder 0,.bounded 4 6,.binder 4]}
       "challenge").isOk then throw (IO.userError "accepted swapped source summand operands")
@@ -141,7 +141,7 @@ private def checkSumcheckAndGkr : IO Unit := do
       return some (← SourceProtocolRoots.replaceOnce (root / "examples/support/circuits/layered.zkc")
         "circuit.gate_evaluate" "circuit.other_evaluate")
     SourcePairReadback.loadModule root .original parts
-  let some (.error why) := Reuse.Automatic.withLayerCall altered ⟨17⟩ ⟨11⟩ [15,16,9] ⟨28⟩
+  let some (.error why) := Reuse.Automatic.withLayerCall altered ⟨16⟩ ⟨11⟩ [15,16,9] ⟨28⟩
       (fun {_} _ _ {_ _} call => some ((chargeLayer (c := altered) call summand "challenge").map fun _ => ()))
     | throw (IO.userError "expected the same located call to refuse the replacement gate")
   unless why.contains "uncertified gate member" do throw (IO.userError why)

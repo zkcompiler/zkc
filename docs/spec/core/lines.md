@@ -96,6 +96,18 @@ every count; the sites that the layout carries and recovers are coins and messag
 of the right roles, each once. A record that passes holds, as a proposition, that
 its tables cover every event of the entry's shape that a line reads.
 
+The resolution is two steps. The first reads the entry's shape and the declaration's
+fields and names *what the scheme asks* of its modules, with no member looked up:
+who proves and who verifies; what the proof holds, by site and type; the statement's
+types and the messages that the transcript absorbs; the coins that are derived and
+sampled, each with its law and its type. A leaf is asked at each leaf type of what
+is held and of what is absorbed, and the draw of a coin by the *plan* of its type:
+the tree of [the schedule](#the-schedule) with a place where each decoder reads. The
+second step looks each asked member up in the declaration's modules. The first step
+is available by itself, with the checks that read no member: a producer that has a
+protocol and has yet no declaration asks it which members a declaration must name,
+and a declaration whose modules name nothing is asked the same.
+
 ## The line that tells the public coins
 
 A scheme whose construction is derived has one line of its own. A coin of the

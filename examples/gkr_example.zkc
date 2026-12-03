@@ -3,10 +3,11 @@ module gkr_example
 
 use gkr<Fr>::{Gkr}
 use zkc::curves::bls12_381::{Fr}
-use zkc::suites::{Merlin3Bls12381}
+use zkc::hash::{Keccak256}
+use zkc::suites::{HashChain}
 use zkc::security::{soundness, random_oracle}
 
 scheme Proof = Gkr<d = 4, w = 2>:
-    construction derived(Merlin3Bls12381)
+    construction derived(HashChain<Keccak256, Fr>)
 
 goal sound = soundness(Proof, model = random_oracle(queries = 2^100)) <= 2^-128

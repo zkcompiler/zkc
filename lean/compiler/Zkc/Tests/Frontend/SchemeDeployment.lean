@@ -1,0 +1,419 @@
+import Zkc.Frontend.Driver.Checks
+import Zkc.Frontend.Driver.Files
+import Zkc.Frontend.Written.Root
+import Zkc.Tests.Frontend.SyntaxHarness
+
+/-!
+# The deployment of a scheme of the source
+
+What the frontend makes of a `scheme`, through the whole pipeline (the phase `schemes`):
+
+- Every scheme of `examples/` has the outcome that is stated here: deployed, with how many
+  values its proof holds and how many messages and coins its transcript absorbs and derives,
+  as the core's resolution of the frontend's declaration gives them; interactive; or waiting,
+  with its reason. The phase refuses nothing in the examples.
+- The declaration of one scheme names exactly the members stated here, each under its slot.
+- The operation is one: asked of a state that ran no phase after the instances
+  (`Written.sourceState`), it answers what the phase reports.
+- A draw of every kind that a suite decodes (its challenge field and `nonzero` of it, an index,
+  a Boolean, the suite's unit and a sized collection of it, a tuple and a sized collection of
+  them) deploys, with a `squeeze` at each count of units.
+- A scheme that breaks a rule of the language is refused by that rule, in the source's words:
+  a draw that no suite decodes (SC5), an input of the verifier alone (SC4), a verifier that
+  sends and roles that the protocol does not tell apart (SC3), a line that
+  `construction interactive` does not admit (SC5). A suite with a member that can stop, and
+  one that bounds its draws by zero, are refused where the module is formed (SP9, SP4).
+- A scheme that needs a part that is not built waits and logs nothing: a suite of the
+  catalogue, `construction authored`, an offline or an ideal role under `derived`, the lines
+  `context`, `grind`, `samples` and a `layout` line with `carry`, a private input of the
+  verifier, a type with no leaf. (A scheme with `retry`, `commit` or `pin` has no row for its
+  line: its protocol waits first, as those of the examples do.) A rule that reads no member is refused
+  whatever the suite is.
+- Two schemes of one protocol have each its declaration's key and its session's bytes.
+-/
+
+namespace Zkc.Tests.Frontend.SchemeDeployment
+open Zkc.Frontend
+
+/-- What a row expects of a scheme. -/
+inductive Expected where
+  /-- Deployed: the values that the proof holds, the messages that the transcript absorbs, the
+  coins that it derives, and the counts at which it has a `squeeze`. -/
+  | deployed (held absorbed derived squeezes : Nat)
+  | interactive
+  /-- Waiting, with a reason that has this text. -/
+  | waiting (reason : String)
+  /-- Refused. -/
+  | refused
+
+private def has (text part : String) : Bool := (text.splitOn part).length > 1
+
+/-- Whether an outcome is the expected one; what it is otherwise. -/
+def Expected.meets (expected : Expected) (outcome : SchemeOutcome) : Except String Unit :=
+  match expected, outcome with
+  | .deployed held absorbed derived squeezes, .deployed _ _ lines _ =>
+    let found := match lines.derived with
+      | some transcript =>
+        (lines.written.length, transcript.absorbed.length, transcript.derived.length,
+          transcript.squeezes.length)
+      | none => (lines.written.length, 0, 0, 0)
+    if found == (held, absorbed, derived, squeezes) then .ok ()
+    else .error s!"deployed with (held, absorbed, derived, squeezes) = {found}, expected {(held, absorbed, derived, squeezes)}"
+  | .interactive, .interactive .. => .ok ()
+  | .waiting reason, .waiting found =>
+    if has found reason then .ok () else .error s!"waits for `{found}`, expected a reason with `{reason}`"
+  | .refused, .refused => .ok ()
+  | _, found => .error s!"is `{found.describe}`"
+
+/-- A source through the whole pipeline, with the modules that it uses from the examples and
+the libraries of a project. -/
+def compile (project : System.FilePath) (entry : SourceInput) : IO Driver.Session := do
+  let assembly ← Driver.assembleFiles entry
+    [project / "examples", project / "libraries", project / "examples/support"]
+  return (Driver.Session.start (inputNames := #[entry.name])).runAll (Driver.pipeline assembly)
+
+/-- The refusals of the phase of schemes, each as its rule and its text. -/
+def schemeRefusals (session : Driver.Session) : Array (String × String) :=
+  (session.refusalsOf #["schemes"]).map fun refusal => (refusal.rule, refusal.message)
+
+/-- The schemes of a compiled source have the expected outcomes, each named. -/
+def expectSchemes (title : String) (session : Driver.Session)
+    (expected : List (String × Expected)) : TestM Unit := do
+  let reports := session.state.results.schemeReports
+  expectTrue (reports.size == expected.length)
+    s!"{title}: {reports.size} schemes reported ({reports.toList.map (·.name)}), expected {expected.length}"
+  for (name, outcome) in expected do
+    match reports.find? (·.name == name) with
+    | none => failure s!"{title}: no report of scheme `{name}`"
+    | some report =>
+      match outcome.meets report.outcome with
+      | .ok () => pass
+      | .error why => failure s!"{title}: scheme `{name}` {why}"
+
+/-- The schemes of the examples, by file. A file that the names or the instances already
+refuse for another reason is not here. -/
+def examples : List (String × List (String × Expected)) := [
+  ("chaum_pedersen.zkc", [("SameLogProof", .deployed 2 1 1 1)]),
+  ("schnorr_example.zkc", [
+    ("Proof", .deployed 2 1 1 1),
+    ("Signature", .waiting "its `context` line")]),
+  ("sumcheck_example.zkc", [("Proof", .deployed 10 10 10 1)]),
+  ("inner_product.zkc", [
+    ("InnerProduct8", .deployed 8 6 3 1),
+    ("InnerProductOnce8", .deployed 8 6 3 1)]),
+  ("variants_example.zkc", [
+    ("OrProof", .deployed 2 1 1 1),
+    ("Lookup", .waiting "its protocol, which waits for")]),
+  ("gkr_example.zkc", [
+    ("Proof", .waiting "the statement, which holds a value of the type `Circuit<Fr, 4, 2>`, a type of the project: no layout has a leaf")]),
+  ("mixed_rounds.zkc", [("Checked", .interactive)]),
+  ("fragments.zkc", [("Dealt", .interactive)]),
+  ("fri_example.zkc", [("FriTest", .waiting "its protocol, which waits for")]),
+  ("product_check_example.zkc", [("Opening", .waiting "its protocol, which waits for")])]
+
+/-- A source of one module with the protocols and schemes of a row. -/
+private def moduleOf (body : String) : String :=
+  "module deployment_rows\n\n" ++
+  "use zkc::construction::{Suite}\n" ++
+  "use zkc::curves::bls12_381::{Fr, G1}\n" ++
+  "use zkc::hash::{Hash, Keccak256}\n" ++
+  "use zkc::layout::{canonical}\n" ++
+  "use zkc::option::{Option}\n" ++
+  "use zkc::suites::{HashChain, Merlin3Bls12381}\n\n" ++ body
+
+private def derived : String := "    construction derived(HashChain<Keccak256, Fr>)\n"
+
+/-- A protocol of one message, one coin of a type and a response. -/
+private def oneCoin (name coin : String) : String :=
+  s!"protocol {name} roles(P, V)(x: Fr @(P, V)):\n" ++
+  "    a <- send x to V\n" ++
+  s!"    c <- draw {coin} from V to P\n" ++
+  "    z <- send x to V\n" ++
+  "    guard @V z == a\n\n"
+
+/-- A suite in source like the library's hash chain, with one member or one natural written
+otherwise. -/
+private def suiteWith (name absorb challengeDraws : String) : String :=
+  s!"module {name}: Suite:\n" ++
+  "    module Units = canonical\n" ++
+  "    type State = [byte; 32]\n" ++
+  "    type Challenge = Fr\n" ++
+  "    nat ChallengeUnits = 48\n" ++
+  "    nat PositionUnits = 16\n" ++
+  s!"    nat ChallengeDraws = {challengeDraws}\n" ++
+  "    nat PositionDraws = 1\n\n" ++
+  "    def start(identity): Keccak256::hash(identity)\n\n" ++
+  absorb ++
+  "    def squeeze(state):\n" ++
+  "        (Keccak256::hash(state ++ [2]), [Keccak256::hash(state ++ [1])[i % 32] for i in 0..n])\n\n" ++
+  "    def challenge(units): Some(Fr::from_nat(∑ i ∈ 0..48, units[i] * 256^i))\n\n" ++
+  "    def position(units): Some((∑ i ∈ 0..16, units[i] * 256^i) % n)\n\n" ++
+  "    spec def challenge_distance(): 0\n\n" ++
+  "    spec def position_distance(): 0\n\n"
+
+private def plainAbsorb : String :=
+  "    def absorb(state, units): Keccak256::hash(state ++ [0] ++ units)\n\n"
+
+private def guardedAbsorb : String :=
+  "    def absorb(state, units):\n" ++
+  "        guard length(units) < 1000\n" ++
+  "        return Keccak256::hash(state ++ [0] ++ units)\n\n"
+
+/-- A row over a source written here: the schemes' outcomes, and the refusals of the phase of
+schemes, each by its rule and a text that its message has. `anywhere` is a rule and a text of
+a refusal that any phase gives. -/
+structure Row where
+  title : String
+  source : String
+  schemes : List (String × Expected)
+  refusals : List (String × String) := []
+  anywhere : Option (String × String) := none
+
+def rows : List Row := [
+  { title := "the kinds of draw that a suite decodes"
+    source := moduleOf <|
+      "protocol Draws roles(P, V)(x: Fr @(P, V)):\n" ++
+      "    a <- send x to V\n" ++
+      "    i <- draw index<8> from V to P\n" ++
+      "    b <- draw bool from V to P\n" ++
+      "    u <- draw [byte; 4] from V to P\n" ++
+      "    one <- draw byte from V to P\n" ++
+      "    pair <- draw (Fr, index<5>) from V to P\n" ++
+      "    many <- draw [nonzero<Fr>; 3] from V to P\n" ++
+      "    z <- send x to V\n" ++
+      "    guard @V z == a\n\n" ++
+      "scheme DrawsProof = Draws:\n" ++ derived
+    -- the counts of units: a challenge, a position, four units, one unit
+    schemes := [("DrawsProof", .deployed 2 1 6 4)] },
+  { title := "a protocol with no coin, the prover written, and the layout written"
+    source := moduleOf <|
+      "protocol NoCoin roles(P, V)(x: Fr @(P, V)):\n" ++
+      "    a <- send x to V\n" ++
+      "    guard @V a == x\n\n" ++
+      "scheme NoCoinProof = NoCoin:\n    prover P\n" ++ derived ++ "    layout canonical\n"
+    schemes := [("NoCoinProof", .deployed 1 0 0 0)] },
+  { title := "a draw of a group element (SC5)"
+    source := moduleOf <| oneCoin "DrawsGroup" "G1" ++ "scheme GroupProof = DrawsGroup:\n" ++ derived
+    schemes := [("GroupProof", .refused)]
+    refusals := [("SC5", "`c` (line 12) draws a value of the type `G1`; the suite `HashChain<Keccak256, Fr>` decodes its challenge field `Fr`")] },
+  { title := "an input of the verifier alone (SC4)"
+    source := moduleOf <|
+      "protocol VerifierInput roles(P, V)(x: Fr @(P, V), y: Fr @V):\n" ++
+      "    a <- send x to V\n" ++
+      "    c <- draw Fr from V to P\n" ++
+      "    z <- send x + c to V\n" ++
+      "    guard @V z == a + c + y - y\n\n" ++
+      "scheme VerifierInputProof = VerifierInput:\n" ++ derived
+    schemes := [("VerifierInputProof", .refused)]
+    refusals := [("SC4", "`y` is held by the verifier alone; under `construction derived` such an input is `private`")] },
+  { title := "a private input of the verifier waits"
+    source := moduleOf <|
+      "protocol PrivateInput roles(P, V)(x: Fr @(P, V), y: Fr @V private):\n" ++
+      "    a <- send x to V\n" ++
+      "    c <- draw Fr from V to P\n" ++
+      "    z <- send x + c to V\n" ++
+      "    guard @V z == a + c + y - y\n\n" ++
+      "scheme PrivateInputProof = PrivateInput:\n" ++ derived
+    schemes := [("PrivateInputProof", .waiting "its input `y`, which is private to the verifier")] },
+  { title := "the verifier sends (SC3)"
+    source := moduleOf <|
+      "protocol VerifierSends roles(P, V)(x: Fr @(P, V)):\n" ++
+      "    a <- send x to V\n" ++
+      "    q <- send x from V to P\n" ++
+      "    z <- send x + q to V\n" ++
+      "    guard @V z == a + q\n\n" ++
+      "scheme VerifierSendsProof = VerifierSends:\n" ++ derived
+    schemes := [("VerifierSendsProof", .refused)]
+    refusals := [("SC3", "the protocol does not tell its prover from its verifier")] },
+  { title := "three online roles (SC3)"
+    source := moduleOf <|
+      "protocol ThreeRoles roles(P, V, W)(x: Fr @(P, V)):\n" ++
+      "    a <- send x to V\n" ++
+      "    c <- draw Fr from V to P\n" ++
+      "    z <- send x + c to V\n" ++
+      "    guard @V z == a + c\n\n" ++
+      "scheme ThreeRolesProof = ThreeRoles:\n" ++ derived
+    schemes := [("ThreeRolesProof", .refused)]
+    refusals := [("SC3", "the protocol does not tell its prover from its verifier")] },
+  { title := "a written prover that the protocol contradicts (SC3)"
+    source := moduleOf <| oneCoin "Plain" "Fr" ++ "scheme WrongProver = Plain:\n    prover V\n" ++ derived
+    schemes := [("WrongProver", .refused)]
+    refusals := [("SC3", "a written `prover P` names the computed role")] },
+  { title := "a member of the suite that can stop (SP9)"
+    source := moduleOf <| suiteWith "Guarded" guardedAbsorb "1" ++ oneCoin "Plain" "Fr" ++
+      "scheme GuardedProof = Plain:\n    construction derived(Guarded)\n"
+    -- the interface declares `absorb` without `partial`: the module is refused where it is formed
+    schemes := [("GuardedProof", .refused)]
+    anywhere := some ("SP9", "`Guarded::absorb` can stop; `Suite` declares `absorb` without `partial`") },
+  { title := "a suite in source of the row, as a control"
+    source := moduleOf <| suiteWith "Local" plainAbsorb "1" ++ oneCoin "Plain" "Fr" ++
+      "scheme LocalProof = Plain:\n    construction derived(Local)\n"
+    schemes := [("LocalProof", .deployed 2 1 1 1)] },
+  { title := "a suite that bounds its draws by zero"
+    source := moduleOf <| suiteWith "Never" plainAbsorb "0" ++ oneCoin "Plain" "Fr" ++
+      "scheme NeverProof = Plain:\n    construction derived(Never)\n"
+    schemes := [("NeverProof", .refused)]
+    anywhere := some ("SP4", "ChallengeDraws") },
+  { title := "`construction interactive` with a layout (SC5)"
+    source := moduleOf <| oneCoin "Plain" "Fr" ++
+      "scheme Run = Plain:\n    prover P\n    construction interactive\n    layout canonical\n"
+    schemes := [("Run", .refused)]
+    refusals := [("SC5", "`construction interactive` admits no `layout` line")] },
+  { title := "a suite of the catalogue waits"
+    source := moduleOf <| oneCoin "Plain" "Fr" ++
+      "scheme Catalogue = Plain:\n    construction derived(Merlin3Bls12381)\n"
+    schemes := [("Catalogue", .waiting "its suite `Merlin3Bls12381`, which is bound to the vocabulary")] },
+  { title := "a rule is refused whatever the suite is (SC4)"
+    source := moduleOf <|
+      "protocol VerifierInput roles(P, V)(x: Fr @(P, V), y: Fr @V):\n" ++
+      "    a <- send x to V\n" ++
+      "    c <- draw Fr from V to P\n" ++
+      "    z <- send x + c to V\n" ++
+      "    guard @V z == a + c + y - y\n\n" ++
+      "scheme CatalogueInput = VerifierInput:\n    construction derived(Merlin3Bls12381)\n"
+    schemes := [("CatalogueInput", .refused)]
+    refusals := [("SC4", "`y` is held by the verifier alone")] },
+  { title := "`construction authored` waits"
+    source := moduleOf <| oneCoin "Plain" "Fr" ++ "scheme Authored = Plain:\n    construction authored\n"
+    schemes := [("Authored", .waiting "its construction is `authored`")] },
+  { title := "an offline role and an ideal role under `derived` wait"
+    source := moduleOf <|
+      "protocol Third roles(S, P, V)(x: Fr @(P, V)):\n" ++
+      "    a <- send x from P to V\n" ++
+      "    c <- draw Fr from V to P\n" ++
+      "    z <- send x + c from P to V\n" ++
+      "    guard @V z == a + c\n\n" ++
+      "scheme Offline = Third:\n    offline S\n" ++ derived ++
+      "scheme Ideal = Third:\n    ideal S\n" ++ derived
+    schemes := [("Offline", .waiting "its `offline` line"), ("Ideal", .waiting "its `ideal` line")] },
+  { title := "the lines of a later part wait"
+    source := moduleOf <| oneCoin "Plain" "Fr" ++
+      "def noise(x: Fr, session: [byte], place: [byte], tries: nat, redraw: nat) -> [byte; 64] = primitive(\"rows.noise\")\n\n" ++
+      "scheme WithContext = Plain:\n    context message: [byte]\n" ++ derived ++
+      "scheme WithGrind = Plain:\n" ++ derived ++ "    grind 16 bits at sites.c\n" ++
+      "scheme WithCarry = Plain:\n" ++ derived ++ "    layout canonical:\n        carry sites.c\n" ++
+      "scheme WithSamples = Plain:\n" ++ derived ++ "    samples derived by noise\n"
+    schemes := [("WithContext", .waiting "its `context` line"), ("WithGrind", .waiting "its `grind` line"),
+      ("WithCarry", .waiting "its `layout` line with `carry` or `recover`"),
+      ("WithSamples", .waiting "its `samples derived by` line")] },
+  { title := "a retried attempt waits"
+    source := moduleOf <|
+      "protocol Retried roles(P, V)(x: Fr @(P, V)):\n" ++
+      "    k @P <- attempt\n" ++
+      "    a <- send x to V\n" ++
+      "    c <- draw nonzero<Fr> from V to P\n" ++
+      "    guard @P a == x else abort\n" ++
+      "    z <- send x to V\n" ++
+      "    guard @V z == a\n\n" ++
+      "scheme WithRetry = Retried:\n" ++ derived ++ "    retry 4 from sites.k\n"
+    -- the frontend does not elaborate `attempt` yet: the protocol waits before the line does
+    schemes := [("WithRetry", .waiting "its protocol, which waits for `attempt`")] },
+  { title := "two schemes of one protocol"
+    source := moduleOf <| oneCoin "Plain" "Fr" ++
+      "scheme First = Plain:\n" ++ derived ++ "scheme Second = Plain:\n" ++ derived
+    schemes := [("First", .deployed 2 1 1 1), ("Second", .deployed 2 1 1 1)] },
+  { title := "a prover that is no role (SC3)"
+    source := moduleOf <| oneCoin "Plain" "Fr" ++ "scheme NoSuchRole = Plain:\n    prover Q\n" ++ derived
+    schemes := [("NoSuchRole", .refused)]
+    refusals := [("SC3", "`Q` is no role of the protocol")] }]
+
+/-- The members that a deployed scheme's declaration names, as the source writes their
+instances: those of its suite and those of its layout, each under its slot, and the bound of
+each decoder. -/
+def namedMembers (session : Driver.Session) (scheme : String) :
+    Option (List (Nat × String) × List (Nat × String) × List (String × Nat)) := do
+  let report ← session.state.results.schemeReports.find? (·.name == scheme)
+  let .deployed _ declaration _ _ := report.outcome | none
+  let .derived suite _ bounds := declaration.construction | none
+  let layout ← declaration.layout
+  let text (key : Core.Key) : String := Static.renderInstance session.state key.number
+  some (suite.members.map fun (slot, key) => (slot.number, text key),
+    layout.module.members.map fun (slot, key) => (slot.number, text key),
+    bounds.map fun (key, bound) => (text key, bound))
+
+/-- The declaration of a deployed scheme and the bytes that its transcript starts on. -/
+def identityOf : SchemeOutcome → Option (Core.Declaration × List Nat)
+  | .deployed _ declaration lines _ => lines.derived.map fun transcript => (declaration, transcript.session)
+  | _ => none
+
+/-- **The declaration of Chaum–Pedersen's scheme names these members**: the suite's start and
+absorption; the leaves of its units for a label (a length and a byte) and for a group
+element; its decoder of a challenge and the `squeeze` at that decoder's count; and the leaves
+of the layout for a group element and a scalar. Slots are the core's: of a suite, `start` 0,
+`absorb` 1, a unit leaf's writer 2 and reader 3, `squeeze` 4, a decoder 5; of a layout, a
+writer 0 and a reader 1. -/
+def chaumPedersenMembers : List (Nat × String) × List (Nat × String) × List (String × Nat) :=
+  ([(0, "start<Keccak256, Fr>"), (1, "absorb<Keccak256, Fr>"),
+    (2, "write_natural<18446744073709551616>"), (3, "read_natural<18446744073709551616>"),
+    (2, "write_natural<256>"), (3, "read_natural<256>"),
+    (2, "write_group<G1>"), (3, "read_group<G1>"),
+    (5, "challenge<Keccak256, Fr>"), (4, "squeeze<Keccak256, Fr, 48>")],
+   [(0, "write_group<G1>"), (1, "read_group<G1>"), (0, "write_field<Fr>"), (1, "read_field<Fr>")],
+   [("challenge<Keccak256, Fr>", 1)])
+
+def suite (project : System.FilePath) : TestM Unit := do
+  let path := project / "examples" / "chaum_pedersen.zkc"
+  let session ← compile project
+    ⟨path.toString, Syntax.parseString path.toString (← IO.FS.readFile path)⟩
+  match namedMembers session "SameLogProof" with
+  | some found =>
+    expectTrue (found == chaumPedersenMembers)
+      s!"chaum_pedersen.zkc: the declaration of `SameLogProof` names {found}"
+  | none => failure "chaum_pedersen.zkc: `SameLogProof` is not deployed over a suite and a layout"
+  -- A consumer of a state that ran no phase after the instances runs the same operation
+  let entry : SourceInput := ⟨path.toString, Syntax.parseString path.toString (← IO.FS.readFile path)⟩
+  let assembly ← Driver.assembleFiles entry
+    [project / "examples", project / "libraries", project / "examples/support"]
+  let asked : Except String SchemeOutcome := do
+    let state ← Written.sourceState assembly
+    let some scheme := state.results.schemes.find? (·.name == "SameLogProof")
+      | throw "no scheme `SameLogProof`"
+    let checked ← Written.checkSelectionReads state
+      (state.schemeReads.getD scheme.declaration #[])
+    let (report, _) ← Written.evaluate checked scheme.span (Scheme.report scheme)
+    return report.outcome
+  let byPhase := (session.state.results.schemeReports.find? (·.name == "SameLogProof")).map (·.outcome)
+  match asked with
+  | .ok outcome =>
+    match (Expected.deployed 2 1 1 1).meets outcome with
+    | .ok () => pass
+    | .error why => failure s!"chaum_pedersen.zkc, asked of a state after the instances: `SameLogProof` {why}"
+    -- the same declaration, and the same bytes at the start of the transcript
+    expectTrue ((identityOf outcome).isSome && identityOf outcome == byPhase.bind identityOf)
+      "chaum_pedersen.zkc: the declaration or the session's bytes of `SameLogProof` differ between the phase and a state after the instances"
+  | .error why => failure s!"chaum_pedersen.zkc, asked of a state after the instances: {why}"
+  for (file, expected) in examples do
+    let path := project / "examples" / file
+    let text ← IO.FS.readFile path
+    let session ← compile project ⟨path.toString, Syntax.parseString path.toString text⟩
+    expectSchemes file session expected
+    let refusals := schemeRefusals session
+    expectTrue refusals.isEmpty s!"{file}: the phase of schemes refuses {refusals}"
+  for row in rows do
+    let session ← compile project ⟨"deployment_rows.zkc", Syntax.parseString "deployment_rows.zkc" row.source⟩
+    expectSchemes row.title session row.schemes
+    let refusals := schemeRefusals session
+    expectTrue (refusals.size == row.refusals.length)
+      s!"{row.title}: the phase of schemes refuses {refusals}, expected {row.refusals.length} refusals"
+    for (rule, text) in row.refusals do
+      expectTrue (refusals.any fun (found, message) => found == rule && has message text)
+        s!"{row.title}: no refusal by {rule} with `{text}` among {refusals}"
+    if row.title == "two schemes of one protocol" then
+      let identities := session.state.results.schemeReports.toList.filterMap fun report =>
+        identityOf report.outcome
+      expectTrue (identities.length == 2 &&
+          (identities.map (·.1.entry)).eraseDups.length == 1 &&
+          (identities.map (·.1.key)).eraseDups.length == 2 &&
+          (identities.map (·.2)).eraseDups.length == 2)
+        s!"{row.title}: the two declarations have one entry, and each its key and its session's bytes"
+    let all := (session.state.log.entries.filter (·.isError)).map fun entry =>
+      (entry.rule, Message.render Renderer.plain entry.message)
+    match row.anywhere with
+    | some (rule, text) =>
+      expectTrue (all.any fun (found, message) => found == rule && has message text)
+        s!"{row.title}: no refusal by {rule} with `{text}` among {all}"
+    | none =>
+      expectTrue (all.size == row.refusals.length)
+        s!"{row.title}: the run refuses {all}, expected only the refusals of the schemes"
+
+end Zkc.Tests.Frontend.SchemeDeployment

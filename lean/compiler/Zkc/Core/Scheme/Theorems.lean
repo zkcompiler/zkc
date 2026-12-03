@@ -32,16 +32,12 @@ theorem Lines.Data.checked_toData {D : Lines.Data V} {L : Lines V}
     (checked : D.checked = .ok L) : L.toData = D := by
   unfold Lines.Data.checked at checked
   split at checked
+  · simp [Resolution.refuse] at checked
   · split at checked
     · split at checked
+      · cases checked; rfl
       · simp [Resolution.refuse] at checked
-      · split at checked
-        · split at checked
-          · cases checked; rfl
-          · simp [Resolution.refuse] at checked
-        · simp [Resolution.refuse] at checked
     · simp [Resolution.refuse] at checked
-  · simp [Resolution.refuse] at checked
 
 /-- The record of a scheme with a proof holds the program, the declaration and the entry that
 it was resolved from. -/
@@ -57,6 +53,31 @@ theorem resolveProved_data (enc : VocabEncoder V) (a : Admitted V) (declaration 
     | (cases resolved; done)
     | (rw [Lines.Data.checked_toData resolved]; exact ⟨rfl, rfl, rfl⟩)
 
+/-- The entry of a declaration that is made into a scheme with a proof is the protocol that
+the declaration names. -/
+theorem Declaration.made_proved_key {a : Admitted V} {declaration : Declaration}
+    {entry : ProtocolHeader V} {callee : Member a.program.headers.protocols entry}
+    {transcript : Option (ModuleRef × Option (List Nat) × List (Key × Nat))}
+    (made : declaration.made a = .ok (.proved entry callee transcript)) :
+    entry.key = declaration.entry := by
+  unfold Declaration.made at made
+  split at made
+  · simp [Resolution.refuse] at made
+  · rename_i found callee' located
+    have key := Typed.findProtocol_key located
+    split at made
+    · simp [Resolution.refuse] at made
+    · split at made
+      · split at made
+        · simp [Resolution.refuse] at made
+        · split at made
+          · simp [Resolution.refuse] at made
+          · cases made
+      · split at made
+        · simp [Resolution.refuse] at made
+        · cases made; exact key
+      · cases made; exact key
+
 /-- `Declaration.resolve` satisfies `Statements.resolveKeeps`. -/
 theorem declarationResolve_resolveKeeps (enc : VocabEncoder V) (c : Functions V)
     (hres : c.resolve = Declaration.resolve enc) : Statements.resolveKeeps c := by
@@ -64,33 +85,17 @@ theorem declarationResolve_resolveKeeps (enc : VocabEncoder V) (c : Functions V)
   rw [hres] at resolved
   unfold Declaration.resolve at resolved
   split at resolved
-  · simp [Resolution.refuse] at resolved
-  · rename_i entry callee found
-    have key : entry.key = declaration.entry := Typed.findProtocol_key found
-    have proved : ∀ tag,
-        (resolveProved enc a declaration entry callee tag).map some = .ok (some L) →
-        L.admitted = a ∧ L.declaration = declaration ∧ L.entry.key = declaration.entry := by
-      intro tag mapped
-      cases given : resolveProved enc a declaration entry callee tag with
-      | error refusal => rw [given] at mapped; simp [Except.map] at mapped
-      | ok L' =>
-          rw [given] at mapped
-          simp only [Except.map, Except.ok.injEq, Option.some.injEq] at mapped
-          subst mapped
-          obtain ⟨sameProgram, sameDeclaration, sameEntry⟩ :=
-            resolveProved_data enc a declaration entry callee tag given
-          exact ⟨sameProgram, sameDeclaration, sameEntry ▸ key⟩
-    split at resolved
-    · simp [Resolution.refuse] at resolved
-    · split at resolved
-      · split at resolved
-        · simp [Resolution.refuse] at resolved
-        · split at resolved
-          · simp [Resolution.refuse] at resolved
-          · simp at resolved
-      · split at resolved
-        · simp [Resolution.refuse] at resolved
-        · exact proved _ resolved
-      · exact proved _ resolved
+  · cases resolved
+  · cases resolved
+  · rename_i entry callee transcript made
+    cases given : resolveProved enc a declaration entry callee transcript with
+    | error refusal => rw [given] at resolved; simp [Except.map] at resolved
+    | ok L' =>
+        rw [given] at resolved
+        simp only [Except.map, Except.ok.injEq, Option.some.injEq] at resolved
+        subst resolved
+        obtain ⟨sameProgram, sameDeclaration, sameEntry⟩ :=
+          resolveProved_data enc a declaration entry callee transcript given
+        exact ⟨sameProgram, sameDeclaration, sameEntry ▸ Declaration.made_proved_key made⟩
 
 end Zkc.Core

@@ -223,7 +223,7 @@ def referenceSuite : TestM Unit := do
 private def rootSelectionSuite : TestM Unit := do
   let inputs : Array SourceInput := #[("left", "nat"), ("right", "bool")].map fun (name, ty) =>
     ⟨name, parseString name s!"module {name}\ndef same(x: {ty}) -> {ty}: x\n"⟩
-  let unsupported := Id.run <| Driver.Session.start.compile inputs (memoryLoader nameLibrary) "schemes"
+  let unsupported := Id.run <| Driver.Session.start.compile inputs (memoryLoader nameLibrary) "native code"
   expectTrue (unsupported.hasErrors && unsupported.reports.isEmpty)
     "session: an unsupported phase must report an error before running phases"
   for order in [inputs, inputs.reverse] do

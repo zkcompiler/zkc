@@ -105,21 +105,26 @@ def fileOrder (check : TypingCheck) : Array String := check.session.fileOrder
 /-- The package of every root that is a function or a protocol, in the order of the roots. -/
 def packages (check : TypingCheck) : Array PackageReport := check.state.results.packageReports
 
+/-- What became of every scheme, in the order of the schemes. -/
+def schemes (check : TypingCheck) : Array SchemeReport := check.state.results.schemeReports
+
 /-- Every refusal so far, the check of instances' included, in source order. -/
 def refusals (check : TypingCheck) : Array Refusal :=
-  check.session.refusalsOf #["instances", "types", "defaults", "default bodies", "packages"]
+  check.session.refusalsOf
+    #["instances", "types", "defaults", "default bodies", "packages", "schemes"]
 
 /-- Every check left incomplete so far, the check of instances' included. -/
 def incomplete (check : TypingCheck) : Array Diagnostic :=
-  check.session.incompleteOf #["instances", "types", "defaults", "default bodies", "packages"]
+  check.session.incompleteOf
+    #["instances", "types", "defaults", "default bodies", "packages", "schemes"]
 
 end TypingCheck
 
 /-- Types the bodies of the default instances of a program whose instances are formed and whose
-other bodies are typed, and emits and admits the package of every root that is a function or a
-protocol. -/
+other bodies are typed, emits and admits the package of every root that is a function or a
+protocol, and deploys every scheme. -/
 def checkTyping (check : InstanceCheck) (inputs : Array String := #[]) : TypingCheck :=
   let session := if inputs.isEmpty then check.session else { check.session with inputNames := inputs }
-  ⟨session.runAll #[Driver.defaultBodies, Driver.packages]⟩
+  ⟨session.runAll #[Driver.defaultBodies, Driver.packages, Driver.schemes]⟩
 
 end Zkc.Frontend

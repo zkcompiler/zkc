@@ -172,6 +172,13 @@ Proved, with no axiom beyond `propext` and `Quot.sound` (the audit checks every 
 - a scheme as its lines (`Scheme/Line.lean`, `Scheme/Line/Telling.lean`,
   `Scheme/Line/Transport.lean`, `Scheme/Line/Samples.lean`, `Scheme/Resolve.lean`,
   `Scheme/Lines.lean`).
+  The resolution is two steps: what the scheme asks of its modules, read from the entry's
+  shape and the declaration's lines with no member looked up (`Asks`, `asksProved`: who proves
+  and verifies, what the proof holds, the statement, what is absorbed, the coins derived and
+  sampled; the draw of a type is asked by its plan, `DrawPlan.of`, a tree with a place where
+  each decoder reads), and the lookup of each asked member. `Declaration.asks` gives the first
+  step, with the checks that read no member (`Declaration.made`, `closing`), to who writes a
+  declaration and has yet no member to name: the frontend.
   `Declaration.resolve` resolves a declaration against an admitted program into data (the
   entry, the two roles, the layout and its unit with the layout's leaves, and tables of what a
   line applies at each event of the entry's shape, `SlotTable`, `Lines.Data`; for a derived
