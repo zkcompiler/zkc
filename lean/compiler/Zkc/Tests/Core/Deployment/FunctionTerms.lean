@@ -1,15 +1,14 @@
 import Zkc.Tests.Core.Deployment.Fixtures
 
 /-!
-The fixtures' layout functions as terms typed by hand, with what the reads give for every
-buffer and place.
+The layout's functions of the fixtures as terms typed by hand, with what the reads give for
+every buffer and place.
 
-The write and the read of a scalar and of a point, and the equality of two scalars, each
-written as a typed term of the function dialect: the same terms that admission gives for the
-fixtures' definitions, which the kernel finds equal to the admitted program's functions for a
-symbolic argument. The reads' values are stated once for every buffer and place
-(`wFnReadScalar_deploy_eval`, `wFnReadPoint_deploy_eval`); the witnesses of the old layers and
-of a scheme's lines both use them.
+The write and the read of a scalar and of a point and the equality of two scalars, each
+written as a typed term of the function dialect; the witnesses of the layout's law find the
+reads equal to the admitted program's functions (`scalarRead_term`, `pointRead_term`,
+`Deployment/LineCarries.lean`). The reads' values are stated once for every buffer and place
+(`wFnReadScalar_deploy_eval`, `wFnReadPoint_deploy_eval`).
 -/
 
 namespace Zkc.Core.Tests.Deployment

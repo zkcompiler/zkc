@@ -1,6 +1,6 @@
 import Zkc.Core.Process.Paths
 import Zkc.Core.World.Restricted
-import Zkc.Core.World.RetryAgrees
+import Zkc.Core.World.Retry
 import Zkc.Core.World.AttemptsThrough
 import Zkc.Tests.Core.Channels
 
@@ -15,20 +15,16 @@ attempts returns (`aborting_retried`); the attempt begins once, so the attempt a
 the process at the constant numbering (`aborting_at_numbering`). From the protocol of that
 process at the numbering 2, run against the source, to the owner's retry
 (`aborting_from_protocol`); that protocol stops naming its owner, also under numberings, and
-the owner stops with it (`aborting_blames`, `aborting_owner_stops`). Beside the retry inside the
-handler's run of the deployment stage, the retry as a function does the same effects at the
-same occurrences and ends with the same stop: on this process at three bounds, on the process
-of `AttemptMarks.lean` that begins the attempt twice, on one that aborts after the end of its
-body, which neither retries, and on one that begins the attempt inside its body
-(`aborting_as_handler`, `twice_as_handler`, `abortsAfter_as_handler`,
-`beginsInside_as_handler`). Two retries, the inner attempt's applied first, put the outer
+the owner stops with it (`aborting_blames`, `aborting_owner_stops`). With one attempt allowed,
+or none, the retry stops `exhausted` at the attempt (`aborting_exhausts`); an abort after the
+end of the body is not retried (`abortsAfter_not_retried`). Two retries, the inner attempt's
+applied first, put the outer
 attempt's frame in front, as two numberings composed with the inner one above do
 (`nested_retries`); with an inner attempt that aborts once the same holds at the attempts that
 returned, and in the other order the outer retry takes the abort and its attempts run out
 (`inner_retry_first`, `outer_retry_first`); the two numberings composed are one under the other
 (`numberings_composed`). An end of another attempt does not close a numbered body
-(`outer_alone`). The general statement that the two retries are one is applied
-(`aborting_eq_handler`). A line above the retry starts each attempt as it was at the attempt,
+(`outer_alone`). A line above the retry starts each attempt as it was at the attempt,
 and a line below it keeps what the failed attempts did (`kept_below_restored_above`). A line
 that lets attempts through commutes with a numbering, and the retry around a process under it
 returns from the process's own attempts under it (`talking_under_at`,
@@ -39,7 +35,11 @@ aborts after the end of its body, or before its attempt, has an abort that is no
 (`abortsAfter_not_inside`, `abort_outside_is_not_inside`); one that reads the attempt's number
 after the end of the body aborts at the number 0 and returns at the number 1, and its retry
 stops with the abort, so the retry's statement at numbers needs that every abort is the body's
-(`abort_outside_is_not_inside`).
+(`abort_outside_is_not_inside`). Under a line that lets attempts through and aborts
+after the body, a process whose aborts are the body's has an abort that is not, and its retry
+stops with the line's abort though the attempts at the numbers 0 and 1 abort and return: the
+statement under a line needs that the line does not abort (`line_abort_control`,
+`line_abort_not_inside`).
 
 A role's part of a run: the run of `shown`, resolved as written, against the source restricts to the
 owner's run, which gave the message (`shown_restricted`), and that run is a returning path of the
@@ -156,7 +156,7 @@ theorem aborting_owner_stops {q : Program plainModel Unit}
     q = .halt (.declared .abort ⟨[], ⟨4⟩⟩) :=
   MProj.stops_named plainModel h (by decide)
 
-/-! ### Beside the retry of the deployment stage -/
+/-! ### What the retried process did -/
 
 /-- What a role's process does, while every coin is `0` and every beginning that is left is
 answered `0`: its effects in order, and how it ends. -/
@@ -179,12 +179,6 @@ def trace {A : Type} : Program plainModel A → List Did × Option Stop
   | .halt why => ([], some why)
   | _ => ([.waits], Option.none)
 
-/-- The retry inside the handler's run of the deployment stage, with no handler below it. -/
-def byHandler {A : Type} (bound : Nat) (at_ : Site) (q : Program plainModel A) :
-    Program plainModel (A × Unit) :=
-  ((Handler.none (RSig plainModel) Stop).run (retryOf plainModel (some (bound, at_))) q
-    ()).mapHalt Prod.fst
-
 /-- The attempt returns, and then the process aborts after the end of the body. -/
 def abortsAfter : Program plainModel Unit :=
   .call (.begin ⟨[], ⟨2⟩⟩) fun _ =>
@@ -193,47 +187,22 @@ def abortsAfter : Program plainModel Unit :=
   .call (.own (.coin ()) [] ⟨[], ⟨5⟩⟩ [] .nil .nat) fun _ =>
   .halt (.declared .abort ⟨[], ⟨6⟩⟩)
 
-/-- A beginning at the same site inside the body, and an abort below the number 1. -/
-def beginsInside : Program plainModel Unit :=
-  .call (.begin ⟨[], ⟨2⟩⟩) fun n =>
-  .call (.begin ⟨[], ⟨2⟩⟩) fun _ =>
-  .call (.own (.coin ()) [] ⟨[], ⟨3⟩⟩ [] .nil .nat) fun _ =>
-  if n < 1 then .halt (.declared .abort ⟨[], ⟨4⟩⟩) else
-  .call (.settle ⟨[], ⟨2⟩⟩) fun _ => .done ()
-
-/-- **The two retries do the same**: every effect at the same occurrence, and the same stop
-with its reason, on the process that aborts below the number 2 at the bounds 0, 1 and 3. With
-no attempt and with one the stop is `exhausted` at the attempt. -/
-theorem aborting_as_handler :
-    trace (Program.retry plainModel attemptSite 3 aborting) =
-        (trace (byHandler 3 attemptSite aborting)) ∧
-      trace (Program.retry plainModel attemptSite 1 aborting) =
-        (trace (byHandler 1 attemptSite aborting)) ∧
+/-- **What the retry does on the process that aborts below the number 2**: with one attempt
+allowed, the coin of the attempt `0` and then the stop `exhausted` at the attempt; with none,
+the stop at once. -/
+theorem aborting_exhausts :
+    trace (Program.retry plainModel attemptSite 1 aborting) =
+        ([.coin ⟨[.attempt ⟨2⟩ 0], ⟨3⟩⟩], some (.declared .exhausted ⟨[], ⟨2⟩⟩)) ∧
       trace (Program.retry plainModel attemptSite 0 aborting) =
-        (trace (byHandler 0 attemptSite aborting)) ∧
-      trace (Program.retry plainModel attemptSite 1 aborting) =
-        ([.coin ⟨[.attempt ⟨2⟩ 0], ⟨3⟩⟩], some (.declared .exhausted ⟨[], ⟨2⟩⟩)) := by
-  decide
-
-/-- On the process that begins the attempt twice, each beginning retried on its own. -/
-theorem twice_as_handler :
-    trace (Program.retry plainModel loopSite 3 twice) = trace (byHandler 3 loopSite twice) := by
+        ([], some (.declared .exhausted ⟨[], ⟨2⟩⟩)) := by
   decide
 
 /-- **An abort after the end of the body is not retried**: the attempt is run once, and the
 stop is the abort. A retry that did not look at where a stop is would run it three times. -/
-theorem abortsAfter_as_handler :
+theorem abortsAfter_not_retried :
     trace (Program.retry plainModel attemptSite 3 abortsAfter) =
-        trace (byHandler 3 attemptSite abortsAfter) ∧
-      trace (Program.retry plainModel attemptSite 3 abortsAfter) =
-        ([.coin ⟨[.attempt ⟨2⟩ 0], ⟨3⟩⟩, .coin ⟨[], ⟨5⟩⟩],
-          some (.declared .abort ⟨[], ⟨6⟩⟩)) := by
-  decide
-
-/-- A beginning at the site inside the body stays an effect, in both. -/
-theorem beginsInside_as_handler :
-    trace (Program.retry plainModel attemptSite 3 beginsInside) =
-      trace (byHandler 3 attemptSite beginsInside) := by
+      ([.coin ⟨[.attempt ⟨2⟩ 0], ⟨3⟩⟩, .coin ⟨[], ⟨5⟩⟩],
+        some (.declared .abort ⟨[], ⟨6⟩⟩)) := by
   decide
 
 /-- **Two retries, the inner attempt's applied first**: on the owner with one attempt inside
@@ -308,15 +277,6 @@ theorem numberings_composed :
         Option.none).map fun out => (out.1.1, out.1.2, out.2) :=
   Channel.run_over _ _ _ _ _
 
-/-- **The general statement, applied**: the handler's retry of the process is the retry as a
-function, with the handler's empty state beside each result. -/
-theorem aborting_eq_handler (bound : Nat) :
-    byHandler bound attemptSite aborting =
-      (Program.retry plainModel attemptSite bound aborting).map fun a => (a, ()) := by
-  unfold byHandler
-  rw [Program.retry_eq_handler, Process.mapHalt_mapHalt]
-  exact Process.mapHalt_id _
-
 /-! ### What a line keeps from a failed attempt -/
 
 /-- A line that counts the private coins that pass through it. -/
@@ -325,16 +285,6 @@ def coinCount : Channel (RSig plainModel) (RSig plainModel) Stop Nat where
     | .own (.coin law) [] at_ ins payload τ, n =>
         .call (.own (.coin law) [] at_ ins payload τ) fun v => .done (v, n + 1)
     | op, n => .call op fun reply => .done (reply, n)
-
-/-- A handler of the deployment stage with two counts of the private coins: when an attempt is
-run again the first goes back to what it was at the attempt, and the second is kept from where
-the failed attempt stopped. -/
-def twoCounts : Handler (RSig plainModel) (RSig plainModel) Stop (Nat × Nat) where
-  clause
-    | .own (.coin law) [] at_ ins payload τ, n =>
-        .call (.own (.coin law) [] at_ ins payload τ) fun v => .done (v, n.1 + 1, n.2 + 1)
-    | op, n => .call op fun reply => .done (reply, n)
-  again _ entry stop := .ok (entry.1, stop.2)
 
 /-- The state that a process returns with, while every coin is `0`. -/
 def lastState {A σ : Type} : Program plainModel (A × σ) → Option σ
@@ -346,13 +296,10 @@ def lastState {A σ : Type} : Program plainModel (A × σ) → Option σ
 
 /-- **A line above the retry starts each attempt as it was at the attempt; a line below the
 retry keeps what the failed attempts did.** On the process whose attempts 0 and 1 abort: the
-count above ends at 1, the count below at 3, and these are the two counts of the handler whose
-`again` restores the one and keeps the other. -/
+count above ends at 1, the count below at 3. -/
 theorem kept_below_restored_above :
     lastState (Program.retry plainModel attemptSite 3 (coinCount.run aborting 0)) = some 1 ∧
-      lastState (coinCount.run (Program.retry plainModel attemptSite 3 aborting) 0) = some 3 ∧
-      lastState ((twoCounts.run (retryOf plainModel (some (3, attemptSite))) aborting
-        (0, 0)).mapHalt Prod.fst) = some (1, 3) := by
+      lastState (coinCount.run (Program.retry plainModel attemptSite 3 aborting) 0) = some 3 := by
   decide
 
 /-! ### A line above the retry -/
@@ -463,7 +410,7 @@ theorem talking_retried_under :
 
 /-- **An abort after the end of the body is no abort of the body**: the process that aborts
 after its attempt does not meet `Program.AbortsInside`, and its retry does not run the attempt
-again (`abortsAfter_as_handler`). -/
+again (`abortsAfter_not_retried`). -/
 theorem abortsAfter_not_inside : ¬ Program.AbortsInside plainModel attemptSite abortsAfter := by
   intro inside
   have after := inside 0 (0 : Nat)
@@ -511,6 +458,75 @@ theorem abort_outside_is_not_inside :
       ite_true] at after
     have stop : (Stop.declared Reason.abort ⟨[], ⟨4⟩⟩).isAbort = false := after
     exact absurd stop (by decide)
+
+/-! ## A line that lets attempts through and aborts after the body -/
+
+/-- One attempt that ends at once; after it, the attempt's number is given as a message. -/
+def givesNumber : Program plainModel Unit :=
+  .call (.begin ⟨[], ⟨2⟩⟩) fun n =>
+  .call (.settle ⟨[], ⟨2⟩⟩) fun _ =>
+  .call (.give .message [1] ⟨[], ⟨5⟩⟩ .nat n) fun _ => .done ()
+
+/-- A line that aborts at a message `0`, and asks everything else below as it is. -/
+def abortOnZero : Channel (RSig plainModel) (RSig plainModel) Stop Unit where
+  clause
+    | .give kind getters at_ .nat x, u =>
+        if (x : Nat) = 0 then .halt (.declared .abort ⟨[], ⟨7⟩⟩)
+        else .call (.give kind getters at_ .nat x) fun r => .done (r, u)
+    | op, u => .call op fun r => .done (r, u)
+
+theorem abortOnZero_through : abortOnZero.LetsAttemptsThrough where
+  marks := ⟨fun _ _ => rfl, fun _ _ => rfl⟩
+  coins := fun _ _ _ _ _ _ => rfl
+  others := fun op _ is => by
+    cases op with
+    | «begin» => exact nomatch is
+    | settle => exact nomatch is
+    | give kind getters at_ τ x =>
+        cases τ <;> first
+          | (show Program.AsksNoAttempt (if _ then _ else _)
+             split <;> first | trivial | exact ⟨rfl, fun _ _ => trivial⟩)
+          | exact ⟨rfl, fun _ _ => trivial⟩
+    | own => exact ⟨is, fun _ _ => trivial⟩
+    | _ => exact ⟨rfl, fun _ _ => trivial⟩
+
+theorem givesNumber_inside : Program.AbortsInside plainModel attemptSite givesNumber := by
+  intro n
+  show Program.EndsOnce plainModel attemptSite _ _
+  simp only [Program.EndsOnce, attemptSite, Occurrence.site, Frame.applications, ite_true]
+  exact ⟨(fun _ same => nomatch same), fun _ _ => trivial⟩
+
+/-- **A line that aborts after the body.** Every hypothesis of `Program.retry_returns_at` but
+`once` on the process under the line holds: the process's own `once`, the line lets attempts
+through, at `0` the attempt under the line aborts, at `1` it returns. And the retry around the
+process under the line stops with the line's abort: that no line stops with the reason `abort`
+(`quiet` of `Program.BeginsOnce.under`) is needed. -/
+theorem line_abort_control :
+    (∃ record why,
+        Alone plainModel zeros 0
+          (Program.atAttempts plainModel attemptSite (fun _ => 0) (abortOnZero.run givesNumber ()))
+          record (.stopped why) ∧ why.isAbort = true) ∧
+      (∃ record,
+        Alone plainModel zeros 0
+          (Program.atAttempts plainModel attemptSite (fun _ => 1) (abortOnZero.run givesNumber ()))
+          record (.returned ((), ()))) ∧
+      (trace (Program.retry plainModel attemptSite 3 (abortOnZero.run givesNumber ()))).2 =
+        some (.declared .abort ⟨[], ⟨7⟩⟩) := by
+  refine ⟨?_, ?_, by decide⟩
+  · rw [abortOnZero_through.atAttempts]
+    exact ⟨[], .declared .abort ⟨[], ⟨7⟩⟩, .halt, rfl⟩
+  · rw [abortOnZero_through.atAttempts]
+    exact ⟨_, .give .done⟩
+
+/-- And the process under the line is no longer one whose every abort is the body's. -/
+theorem line_abort_not_inside :
+    ¬ Program.AbortsInside plainModel attemptSite (abortOnZero.run givesNumber ()) := by
+  intro h
+  have := h 0
+  simp only [Channel.run, abortOnZero, Process.bind, Program.EndsOnce, attemptSite,
+    Occurrence.site, Frame.applications, ite_true] at this
+  have stop : (Stop.declared Reason.abort ⟨[], ⟨7⟩⟩).isAbort = false := this
+  exact absurd stop (by decide)
 
 /-! ## A role's part of a run -/
 

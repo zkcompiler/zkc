@@ -1,5 +1,4 @@
 import Zkc.Core.Projection.AtAttempt
-import Zkc.Core.World.Stack
 import Zkc.Tests.Core.AttemptMarks
 
 /-!
@@ -22,7 +21,7 @@ protocol at a numbering steps, by one lemma for each kind of effect (`nested_out
 `shown_steps`). A property at each effect kept under a channel (`flows_under_count`), and at each
 event of the protocol at a numbering (`flows_at_numbering`). A line of the protocol that stops
 naming no role meets the law for every role and is refused by `Channel.Blames` (`nobody_projects`,
-`nobody_refused`). The handler that asks everything below, as a channel (`none_as_channel`).
+`nobody_refused`).
 -/
 
 namespace Zkc.Core.ChannelsTests
@@ -507,15 +506,5 @@ theorem nobody_projects (me : Role) (R : Channel (RSig plainModel) (RSig plainMo
 /-- **Asking that a protocol's line blame a role refuses it** (`Channel.Blames`). -/
 theorem nobody_refused (roles : List Role) : ¬ stopsNamingNobody.Blames roles :=
   fun blames => (blames (.settle 0 ⟨[], ⟨1⟩⟩) ()).1 rfl
-
-/-! ## A handler that asks everything below, as a channel -/
-
-/-- With a retry that begins no attempt, the run of the handler that does nothing, with the
-state dropped from its stops, is its channel's run. -/
-theorem none_as_channel :
-    ((Handler.none (RSig plainModel) Stop).run (retryOf plainModel none) twice ()).mapHalt
-        Prod.fst =
-      (Channel.ofHandler (Handler.none (RSig plainModel) Stop)).run twice () :=
-  Channel.ofHandler_run _ _ (fun _ => rfl) _ _
 
 end Zkc.Core.ChannelsTests

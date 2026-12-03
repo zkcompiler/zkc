@@ -82,8 +82,8 @@ private def verifiesWith (env : SuiteEnv) (declaration : Declaration) (world : S
     match schnorrInputs L.entry.ins 0 13, asUnits deployModel L proof with
     | some ins, some units =>
         match (runProcess deployModel world L.verifier
-            ((L.verifiesUnder deployModel (hideAll deployModel L.verifier ins) units
-              [line L]).map fun out => (out, ())) 512).1 with
+            (L.verifiesUnder deployModel (hideAll deployModel L.verifier ins) units [line L])
+            512).1 with
         | .ended (.returned _) => some none
         | .ended (.stopped why) => some (some why)
         | _ => none
@@ -111,8 +111,7 @@ private def verifierMarksAsked (env : SuiteEnv) (declaration : Declaration) :
       match schnorrInputs L.entry.ins 0 13, asUnits deployModel L proof with
       | some ins, some units =>
           let run := runProcess deployModel (fixedNonceSource 5) L.verifier
-            ((L.verifies deployModel .derived (hideAll deployModel L.verifier ins) units).map
-              fun out => (out, ())) 512
+            (L.verifies deployModel .derived (hideAll deployModel L.verifier ins) units) 512
           some
             (match run.1 with
               | .ended (.returned _) => some none

@@ -1,9 +1,10 @@
 import Zkc.Tests.CoreExec.LineHelpers
 
 /-!
-Native regression suite for derived samples under a scheme's lines versus the deployment's layers,
-including the recording sampler verifying exact place encodings and operand sequences across loops,
-double applications, and retried attempts.
+Native regression suite for derived samples under a scheme's lines: the exact proofs in a world
+that gives no coin, the separation of statements and applications, and the recording sampler
+verifying exact place encodings and operand sequences across loops, double applications, and
+retried attempts.
 -/
 
 namespace Zkc.Core.Tests.CoreExec
@@ -40,20 +41,33 @@ private def sampleOperands (at_ : Occurrence) : List Nat × Nat := (encodePlace 
 
 def runLineSamplesSuite (env : SuiteEnv) : Nat × Array String := runChecks do
   expect "lines_sampled_schnorr" <|
-    sampledRow env schnorrSamplesDecl env.schnorrSamplesDeployed 7 13 [8, 10] [4, 5]
+    sampledRow env schnorrSamplesDecl 7 13 [8, 10]
   expect "lines_sampled_schnorr_app" <|
-    sampledRow env schnorrSamplesAppDecl env.schnorrSamplesAppDeployed 7 13 [18, 2] [2, 1]
+    sampledRow env schnorrSamplesAppDecl 7 13 [18, 2]
   expect "lines_sampled_doubleApply" <|
-    sampledRow env doubleApplySamplesDecl env.doubleApplySamplesDeployed 7 13
-      [3, 0, 4, 7] [16, 5, 9, 9]
+    sampledRow env doubleApplySamplesDecl 7 13 [3, 0, 4, 7]
   expect "lines_sampled_loopSchnorr" <|
-    sampledRow env loopSchnorrSamplesDecl env.loopSchnorrSamplesDeployed 7 13
-      [6, 8, 12, 5] [2, 1, 4, 6]
+    sampledRow env loopSchnorrSamplesDecl 7 13 [6, 8, 12, 5]
   expect "lines_sampled_retrySchnorr" <|
-    sampledRow env retrySchnorrDecl env.retrySchnorrDeployed 7 13 [9, 3] [3, 4]
+    sampledRow env retrySchnorrDecl 7 13 [9, 3]
   expect "lines_sampled_fails" <|
-    !sampledRow env schnorrSamplesDecl env.schnorrSamplesAppDeployed 7 13 [8, 10] [2, 1] &&
-    !sampledRow env schnorrSamplesAppDecl env.schnorrSamplesDeployed 7 13 [18, 2] [4, 5]
+    !sampledRow env schnorrSamplesDecl 7 13 [18, 2] &&
+    !sampledRow env schnorrSamplesAppDecl 7 13 [8, 10]
+  -- The sample is bound to the statement and to the session: at one witness the commitment
+  -- differs between two statements, and at one witness and statement between two applications
+  expect "lines_sample_bound_to_statement_and_session" <|
+    ((env.linesOf schnorrSamplesDecl).bind fun L =>
+      (env.linesOf schnorrSamplesAppDecl).bind fun other =>
+        match linedProve deployModel 512 schnorrInputs noCoins L 7 13,
+            linedProve deployModel 512 schnorrInputs noCoins L 7 2,
+            linedProve deployModel 512 schnorrInputs noCoins other 7 13 with
+        | some proof, some atAnotherStatement, some underAnotherApplication =>
+            some (proof.getD 0 0 != atAnotherStatement.getD 0 0 &&
+              proof.getD 0 0 != underAnotherApplication.getD 0 0)
+        | _, _, _ => none) == some true
+  expect "lines_sampled_application_separates" <|
+    refusedUnder env schnorrSamplesDecl schnorrSamplesAppDecl noCoins noCoins 7 13 &&
+    refusedUnder env schnorrSamplesAppDecl schnorrSamplesDecl noCoins noCoins 7 13
 
   expect "lines_sampler_answers" <|
     (env.linesOf schnorrSamplesDecl).map

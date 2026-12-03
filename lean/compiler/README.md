@@ -20,8 +20,8 @@ Libraries:
 - `ZkcVocabularyTests` (`Zkc.Tests.Vocabulary`): the checks of the vocabulary's table against
   the reference and the conformance cases that a function over the vocabulary expresses, which
   the kernel runs when they are built.
-- `ZkcCoreExecTests` (`Zkc.Tests.CoreExec`): computable finite-model deployment and lines
-  execution regressions, run natively by `zkc-core-tests` under `lake test`.
+- `ZkcCoreExecTests` (`Zkc.Tests.CoreExec`): computable finite-model execution regressions of
+  a scheme's lines, run natively by `zkc-core-tests` under `lake test`.
 - `ZkcKernel` (`Zkc.Kernel`): kernel-computation commands used by printed packages.
 - `ZkcAuditImportFixture` (`Zkc.Tests.AuditImportFixture`): minimal test fixture imported by the
   audit's import-of-tests control without pulling in `ZkcCoreTests`.

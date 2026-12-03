@@ -108,35 +108,6 @@ theorem never_schedule_refused (c : Functions Shapes.plain) :
   exact (h idleTyped plainModel idleHeader .head .nil emptySource).2 [] _ _ .refl
     (idle_quiescent emptySource) 0 (Nat.le_refl 0) 0 rfl
 
-/-! ## A stop keeps what the layers below reached -/
-
-abbrev Request : Sig := ⟨Unit, fun _ => Unit⟩
-
-def stopped : Stop := .declared .abort ⟨[], ⟨17⟩⟩
-
-def noRetry : Retry Request NoSig Stop where
-  bound := 0
-  begins := fun _ => Option.none
-  ends := fun _ => Option.none
-  retriable := Stop.isAbort
-  mark := fun _ p => p
-
-/-- An upper clause that asks below once and then aborts, leaving its own state. -/
-def inner : Handler Request Request Stop Unit where
-  clause _ s := .call () fun _ => .halt (stopped, s)
-  again _ _ s := .ok s
-
-/-- A lower layer that counts what it answers. -/
-def counter : Handler Request NoSig Stop Nat where
-  clause _ n := .done ((), n + 1)
-  again _ _ n := .ok n
-
-def client : Process Request Stop Unit := .call () fun _ => .done ()
-
-/-- The count below survives the abort above in the composed run. -/
-theorem composition_keeps_lower (n : Nat) :
-    (inner.over counter).run noRetry client ((), n) = .halt (stopped, ((), n + 1)) := rfl
-
 /-! ## Distinct keys -/
 
 /-- Two sends with one key, from two roles to one. -/
@@ -297,36 +268,30 @@ def retriedBody : Term (protocolDialect Shapes.plain Shapes.none) (Ctx.positiona
      .ret .nil) .nil <|
   .ret .nil
 
-/-- The retry of two attempts at the site of the attempt `80`. -/
-def twoAttempts : Retry (RSig plainModel) (RSig plainModel) Stop :=
-  retryOf plainModel (some (2, ⟨[], ⟨80⟩⟩))
-
-/-- The first role's program of a protocol under the retry of two attempts. -/
+/-- The first role's program of a protocol under the retry of two attempts at the site of
+the attempt `80`. -/
 def retriedRun (t : Term (protocolDialect Shapes.plain Shapes.none) (Ctx.positional []) []) :
-    Process (RSig plainModel) (Stop × Unit) (HList (RV plainModel 0) [] × Unit) :=
-  (Handler.none (RSig plainModel) Stop).run twoAttempts
-    ((project 0 t).denote (roleSem plainModel 0 noFns noPrograms) [] (Env.positional .nil)) ()
+    Program plainModel (HList (RV plainModel 0) []) :=
+  Program.retry plainModel ⟨[], ⟨80⟩⟩ 2
+    ((project 0 t).denote (roleSem plainModel 0 noFns noPrograms) [] (Env.positional .nil))
 
 /-- The occurrences at which a run asks for private coins, while every coin is `0`. -/
-def sampled : Process (RSig plainModel) (Stop × Unit) (HList (RV plainModel 0) [] × Unit) →
-    List Occurrence
+def sampled : Program plainModel (HList (RV plainModel 0) []) → List Occurrence
   | .call (.own (.coin _) [] at_ _ _ .nat) k => at_ :: sampled (k (0 : Nat))
   | .call (.give _ _ _ _ _) k => sampled (k ())
   | _ => []
 
 /-- The occurrences at which a run gives a message, while every coin is `0`. -/
-def sent : Process (RSig plainModel) (Stop × Unit) (HList (RV plainModel 0) [] × Unit) →
-    List Occurrence
+def sent : Program plainModel (HList (RV plainModel 0) []) → List Occurrence
   | .call (.own (.coin _) [] _ _ _ .nat) k => sent (k (0 : Nat))
   | .call (.give _ _ at_ _ _) k => at_ :: sent (k ())
   | _ => []
 
 /-- How a run ends, while every coin is `0`. -/
-def ending : Process (RSig plainModel) (Stop × Unit) (HList (RV plainModel 0) [] × Unit) →
-    Option Stop
+def ending : Program plainModel (HList (RV plainModel 0) []) → Option Stop
   | .call (.own (.coin _) [] _ _ _ .nat) k => ending (k (0 : Nat))
   | .call (.give _ _ _ _ _) k => ending (k ())
-  | .halt stop => some stop.1
+  | .halt stop => some stop
   | _ => Option.none
 
 /-- The two attempts ask for the private coin at two different occurrences. -/
@@ -362,51 +327,6 @@ def abortAfter : Term (protocolDialect Shapes.plain Shapes.none) (Ctx.positional
 /-- An `abort` after the region is not retried: it is the stop. -/
 theorem abort_after_not_retried :
     ending (retriedRun abortAfter) = some (.declared .abort ⟨[], ⟨87⟩⟩) := rfl
-
-/-- What a program with an attempt asks below: a mark of its beginning (its reply is the
-number), a mark of the end of its body, and a request. -/
-inductive Marked where
-  | begin
-  | settle
-  | ask
-
-abbrev MarkedSig : Sig := ⟨Marked, fun | .begin => Nat | .settle => Unit | .ask => Unit⟩
-
-/-- The retry of two attempts of the region between the marks. -/
-def markedRetry : Retry MarkedSig NoSig Stop where
-  bound := 2
-  begins := fun
-    | .begin => some (.declared .exhausted ⟨[], ⟨90⟩⟩, fun i => i)
-    | _ => Option.none
-  ends := fun
-    | .settle => some ()
-    | _ => Option.none
-  retriable := Stop.isAbort
-  mark := fun _ p => p
-
-/-- An upper layer that passes every request below. -/
-def passing : Handler MarkedSig MarkedSig Stop Unit where
-  clause op s := .call op fun reply => .done (reply, s)
-  again _ _ s := .ok s
-
-/-- A lower layer that counts the requests that it answers, and starts each attempt from the
-count that it reached. -/
-def counting : Handler MarkedSig NoSig Stop Nat where
-  clause op n :=
-    match op with
-    | .begin => .done (0, n)
-    | .settle => .done ((), n)
-    | .ask => .done ((), n + 1)
-  again _ _ n := .ok n
-
-/-- A body that asks once and aborts. -/
-def askThenAbort : Process MarkedSig Stop Unit :=
-  .call .begin fun _ => .call .ask fun _ => .halt stopped
-
-/-- Across the two aborted attempts the lower count keeps what it reached: two requests. -/
-theorem counter_survives_retry (n : Nat) :
-    (passing.over counting).run markedRetry askThenAbort ((), n) =
-      .halt (.declared .exhausted ⟨[], ⟨90⟩⟩, ((), n + 2)) := rfl
 
 /-- The shape of the identification protocol of ML-DSA: an attempt of the first role whose
 body has its private coin, a message to the second, a coin of the second that the first hears,
@@ -559,34 +479,6 @@ theorem runs_fork :
         .given (.coin ()) 1 [0] ⟨[], ⟨2⟩⟩ .nat (6 : Nat)] :=
   ⟨[.flow .message 0 [1] ⟨[], ⟨1⟩⟩ .nat (3 : Nat)], _, _, [], [], rfl, rfl,
     rfl, rfl, rfl, rfl, rfl, by decide⟩
-
-/-! ## A layer's start has no effects -/
-
-/-- A clause that answers a sample with the layer's state. -/
-def answerSample : Clause Shapes.plain Shapes.none 0 .nat where
-  site := ⟨⟨[], ⟨50⟩⟩, .own (.coin ()) [], [], [.nat]⟩
-  code := .ret (.cons (var 0) (.cons (var 0) .nil))
-
-/-- A lower layer with that clause, whose start is what it takes. -/
-def lowerLayer : Layer Shapes.plain Shapes.none 0 [] where
-  line := .construction
-  state := .nat
-  takes := [.nat]
-  gives := []
-  clauses := [answerSample]
-  again := .ret (.cons (var 0) .nil)
-  start := .ret (.cons (var 0) .nil)
-  finish := .ret .nil
-
-/-- The start reads what the layer takes, and asks nothing of the world. -/
-theorem start_is_pure :
-    Stack.start plainModel noFns [lowerLayer] .nil (.cons (7 : Nat) .nil) =
-      .done (.cons (7 : Nat) .nil) := rfl
-
-/-- The clause answers the sample with the state. -/
-theorem lower_clause_answers :
-    (Layer.handler plainModel noFns noPrograms lowerLayer).clause
-      (.own (.coin ()) [] ⟨[], ⟨50⟩⟩ [] .nil .nat) (7 : Nat) = .done (7, (7 : Nat)) := rfl
 
 /-! ## A law of a function, installed at its calls -/
 

@@ -37,7 +37,6 @@ parts of runs of the protocol at the number is the statement of completeness wit
 
 namespace Zkc.Core
 
-open LayerBuild
 
 section
 variable {V : Vocabulary}

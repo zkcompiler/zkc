@@ -2,7 +2,6 @@ module
 
 public import Zkc.Core.Process.Each
 public import Zkc.Core.Admission.Admit
-public import Zkc.Core.Scheme.Deployed
 import Zkc.Core.Facts.Body.Traversal
 import Zkc.Core.Facts.Body.Verdicts
 import Zkc.Core.Facts.Contracts.FunctionLaws
@@ -15,13 +14,20 @@ import Zkc.Core.Facts.Contracts.RoleSetting
 import Zkc.Core.Meaning.Stops
 import Zkc.Core.Meaning.Tables
 import Zkc.Core.Projection.Addresses
+import Zkc.Core.Program.ContextLemmas
+import Zkc.Core.Program.OccurrenceLemmas
 
 public section
 
 /-!
-Generic role-process and handler safety lemmas: `ValidReply`, `ROp.ValidPayload`, what
-`Process.Each` gives under `liftLocal` and `Process.markOwn`, `Handler.SafeWith` composition,
-and `rolesSafe_validReply`.
+The validity of a role of an admitted program.
+
+A reply to a role's effect is valid when its value is (`ValidReply`); an effect's payload is
+valid when what it gives or asks with is (`ROp.ValidPayload`). For a role of an admitted
+program on valid inputs, on every path of valid replies: it never stops `undefined`
+(`rolesSafe_validReply`), every payload that it sends is valid, and what it returns is valid
+(`roleMeaning_validPayload`, and both together in `roleMeaning_each_valid`). The statement
+that a deployed role never stops `undefined` stands on these.
 -/
 
 namespace Zkc.Core
@@ -69,281 +75,6 @@ theorem Process.Each.liftLocal {H A : Type} {permitted : ∀ op, (RSig M).Reply 
   | .halt _, h => h
   | .call op _, _ => nomatch op
 
-theorem Process.Each.markOwn {H A : Type} {permitted : ∀ op, (RSig M).Reply op → Prop}
-    {opOk : ROp M → Prop} {onDone : A → Prop} {onHalt : H → Prop} (frame : Frame)
-    (hperm : ∀ law at_ ins payload τ reply,
-      permitted (.own (.coin law) [] (at_.under frame) ins payload τ) reply →
-      permitted (.own (.coin law) [] at_ ins payload τ) reply)
-    (hop : ∀ law at_ ins payload τ,
-      opOk (.own (.coin law) [] at_ ins payload τ) →
-      opOk (.own (.coin law) [] (at_.under frame) ins payload τ)) :
-    ∀ {p : Process (RSig M) H A},
-      p.Each permitted opOk onDone onHalt →
-      (Process.markOwn M frame p).Each permitted opOk onDone onHalt
-  | .done _, h => h
-  | .halt _, h => h
-  | .call (.own (.coin law) [] at_ ins payload τ) _, ⟨ho, hk⟩ =>
-      ⟨hop law at_ ins payload τ ho, fun reply hr =>
-        Process.Each.markOwn frame hperm hop (hk reply (hperm law at_ ins payload τ reply hr))⟩
-  | .call (.own (.coin _) (_ :: _) _ _ _ _) _, ⟨ho, hk⟩ =>
-      ⟨ho, fun reply hr => Process.Each.markOwn frame hperm hop (hk reply hr)⟩
-  | .call (.own (.request _) _ _ _ _ _) _, ⟨ho, hk⟩ =>
-      ⟨ho, fun reply hr => Process.Each.markOwn frame hperm hop (hk reply hr)⟩
-  | .call (.give ..) _, ⟨ho, hk⟩ =>
-      ⟨ho, fun reply hr => Process.Each.markOwn frame hperm hop (hk reply hr)⟩
-  | .call (.get ..) _, ⟨ho, hk⟩ =>
-      ⟨ho, fun reply hr => Process.Each.markOwn frame hperm hop (hk reply hr)⟩
-  | .call (.hear ..) _, ⟨ho, hk⟩ =>
-      ⟨ho, fun reply hr => Process.Each.markOwn frame hperm hop (hk reply hr)⟩
-  | .call (.begin ..) _, ⟨ho, hk⟩ =>
-      ⟨ho, fun reply hr => Process.Each.markOwn frame hperm hop (hk reply hr)⟩
-  | .call (.settle ..) _, ⟨ho, hk⟩ =>
-      ⟨ho, fun reply hr => Process.Each.markOwn frame hperm hop (hk reply hr)⟩
-
-/-- A `ClosedEffects` predicate is equivalent to `Process.Each` with unrestricted replies and the
-closed-effect op predicate. -/
-@[expose] def ROp.IsClosed : ROp M → Prop
-  | .own (.coin _) [] _ _ _ _ => True
-  | .own (.request _) _ _ _ _ _ => True
-  | .begin _ => True
-  | .settle _ => True
-  | _ => False
-
-theorem Process.closedEffects_of_each {H A : Type} {P : A → Prop} {R : H → Prop} :
-    ∀ {p : Process (RSig M) H A},
-      p.Each (fun _ _ => True) (ROp.IsClosed M) P R → Process.ClosedEffects p
-  | .done _, _ => trivial
-  | .halt _, _ => trivial
-  | .call op k, ⟨ho, hk⟩ => by
-      refine ⟨?_, fun reply => Process.closedEffects_of_each (hk reply trivial)⟩
-      cases op with
-      | own kind hearers =>
-          cases kind with
-          | coin _ => cases hearers <;> exact ho
-          | request _ => exact ho
-      | «begin» | settle => exact ho
-      | give | get | hear => exact ho
-
-/-! ## Handler safety composition (`Handler.SafeWith`) -/
-
-/-- A handler preserves state invariant `Inv`, transforms incoming `opOk₁` effects into outgoing
-`opOk₂` effects, never halts `.undefined`, and returns permitted replies. -/
-structure Handler.SafeWith {σ : Type} (h : Handler (RSig M) (RSig M) Stop σ)
-    (permitted : ∀ op, (RSig M).Reply op → Prop)
-    (Inv : σ → Prop) (opOk₁ opOk₂ : ROp M → Prop) : Prop where
-  clauseOk : ∀ op s, opOk₁ op → Inv s →
-    (h.clause op s).Each permitted opOk₂
-      (fun out => permitted op out.1 ∧ Inv out.2)
-      (fun stop => stop.1 ≠ .undefined ∧ Inv stop.2)
-  againOk : ∀ i entry stop, Inv entry → Inv stop →
-    match h.again i entry stop with
-    | .ok next => Inv next
-    | .error why => why ≠ .undefined
-
-theorem Handler.answer_each {τ X E : Type} {h : Handler (RSig M) (RSig M) Stop τ}
-    {permitted : ∀ op, (RSig M).Reply op → Prop}
-    {InvT : τ → Prop} {InvE : E → Prop} {opOk₁ opOk₂ : ROp M → Prop} {onDone : X → Prop}
-    (hsafe : h.SafeWith M permitted InvT opOk₁ opOk₂) :
-    ∀ {p : Process (RSig M) (Stop × E) X} {upper : E} {t : τ},
-      p.Each permitted opOk₁ onDone (fun stop => stop.1 ≠ .undefined ∧ InvE stop.2) →
-      InvE upper → InvT t →
-      (h.answer p upper t).Each permitted opOk₂
-        (fun out => onDone out.1 ∧ InvT out.2)
-        (fun stop => stop.1 ≠ .undefined ∧ InvE stop.2.1 ∧ InvT stop.2.2)
-  | .done _, _, _, hp, _, ht => ⟨hp, ht⟩
-  | .halt _, _, _, hp, _, ht => ⟨hp.1, hp.2, ht⟩
-  | .call op k, upper, t, ⟨ho, hk⟩, hu, ht => by
-      simp only [Handler.answer]
-      rw [Process.Each.bind_iff, Process.Each.mapHalt_iff]
-      refine Process.Each.mono (fun _ _ h => h) (fun _ h => h)
-        (fun out hout => Handler.answer_each hsafe (hk out.1 hout.1) hu hout.2)
-        (fun stop hstop => ⟨hstop.1, hu, hstop.2⟩)
-        (hsafe.clauseOk op t ho ht)
-
-theorem Handler.SafeWith.over {σ τ : Type}
-    {inner : Handler (RSig M) (RSig M) Stop σ}
-    {outer : Handler (RSig M) (RSig M) Stop τ}
-    {permitted : ∀ op, (RSig M).Reply op → Prop}
-    {InvS : σ → Prop} {InvT : τ → Prop} {opOk₁ opOk₂ opOk₃ : ROp M → Prop}
-    (hIn : inner.SafeWith M permitted InvS opOk₁ opOk₂)
-    (hOut : outer.SafeWith M permitted InvT opOk₂ opOk₃) :
-    (inner.over outer).SafeWith M permitted (fun st => InvS st.1 ∧ InvT st.2) opOk₁ opOk₃ where
-  clauseOk op st ho hst := by
-    simp only [Handler.over]
-    rw [Process.Each.bind_iff, Process.Each.mapHalt_iff]
-    exact Process.Each.mono (fun _ _ h => h) (fun _ h => h)
-      (fun out hout => ⟨hout.1.1, hout.1.2, hout.2⟩)
-      (fun stop hstop => ⟨hstop.1, hstop.2.1, hstop.2.2⟩)
-      (Handler.answer_each M hOut (hIn.clauseOk op st.1 ho hst.1) hst.1 hst.2)
-  againOk i entry stop hentry hstop := by
-    simp only [Handler.over]
-    have h1 := hIn.againOk i entry.1 stop.1 hentry.1 hstop.1
-    have h2 := hOut.againOk i entry.2 stop.2 hentry.2 hstop.2
-    cases hInA : inner.again i entry.1 stop.1 with
-    | error why =>
-        rw [hInA] at h1; exact h1
-    | ok mine =>
-        rw [hInA] at h1
-        cases hOutA : outer.again i entry.2 stop.2 with
-        | error why =>
-            rw [hOutA] at h2; exact h2
-        | ok below =>
-            rw [hOutA] at h2
-            exact ⟨h1, h2⟩
-
-theorem attempts_each {σ A : Type} {permitted : ∀ op, (RSig M).Reply op → Prop}
-    {opOk : ROp M → Prop} {Inv : σ → Prop} {onDone : A → Prop}
-    (retriable : Stop → Bool) (exhausted : Stop) (hexh : exhausted ≠ .undefined)
-    (again : Nat → σ → σ → Except Stop σ)
-    (hagain : ∀ i e s, Inv e → Inv s → match again i e s with
-      | .ok next => Inv next | .error why => why ≠ .undefined)
-    (body : Nat → σ → Process (RSig M) ((Bool × Stop) × σ) (A × σ))
-    (hbody : ∀ i s, Inv s → (body i s).Each permitted opOk
-      (fun out => onDone out.1 ∧ Inv out.2) (fun stop => stop.1.2 ≠ .undefined ∧ Inv stop.2))
-    (entry : σ) (hentry : Inv entry) :
-    ∀ (n i : Nat) (s : σ), Inv s →
-      (attempts retriable exhausted again body entry n i s).Each permitted opOk
-        (fun out => onDone out.1 ∧ Inv out.2) (fun stop => stop.1 ≠ .undefined ∧ Inv stop.2)
-  | 0, _, _, hs => ⟨hexh, hs⟩
-  | n + 1, i, s, hs => by
-      simp only [attempts]
-      rw [Process.Each.recover_iff]
-      refine Process.Each.mono (fun _ _ h => h) (fun _ h => h)
-        (fun _ h => h) (fun stop hstop => ?_) (hbody i s hs)
-      by_cases hret : (stop.1.1 && retriable stop.1.2) = true
-      · simp only [hret, ↓reduceIte]
-        cases n with
-        | zero => exact ⟨hexh, hstop.2⟩
-        | succ m =>
-            have ha := hagain (i + 1) entry stop.2 hentry hstop.2
-            cases hnext : again (i + 1) entry stop.2 with
-            | error why =>
-                rw [hnext] at ha
-                exact ⟨ha, hstop.2⟩
-            | ok next =>
-                rw [hnext] at ha
-                exact attempts_each retriable exhausted hexh again hagain body hbody
-                  entry hentry (m + 1) (i + 1) next ha
-      · simp only [hret, Bool.false_eq_true, ↓reduceIte]
-        exact ⟨hstop.1, hstop.2⟩
-
-theorem Handler.SafeWith.run_and_inside {σ A : Type}
-    {h : Handler (RSig M) (RSig M) Stop σ}
-    {permitted : ∀ op, (RSig M).Reply op → Prop}
-    {Inv : σ → Prop} {opOk₁ opOk₂ : ROp M → Prop} {onDone : A → Prop}
-    (hsafe : h.SafeWith M permitted Inv opOk₁ opOk₂)
-    (retry : Option (Nat × Site))
-    (hpermMark : ∀ frame law at_ ins payload τ reply,
-      permitted (.own (.coin law) [] (at_.under frame) ins payload τ) reply →
-      permitted (.own (.coin law) [] at_ ins payload τ) reply)
-    (hopMark : ∀ frame law at_ ins payload τ,
-      opOk₂ (.own (.coin law) [] at_ ins payload τ) →
-      opOk₂ (.own (.coin law) [] (at_.under frame) ins payload τ))
-    (hpermBegin : ∀ at_ i, permitted (.begin at_) i)
-    (hpermSettle : ∀ at_, permitted (.settle at_) ()) :
-    ∀ (p : Process (RSig M) Stop A),
-      p.Each permitted opOk₁ onDone (· ≠ .undefined) →
-      (∀ s, Inv s → (h.run (retryOf M retry) p s).Each permitted opOk₂
-        (fun out => onDone out.1 ∧ Inv out.2) (fun stop => stop.1 ≠ .undefined ∧ Inv stop.2)) ∧
-      (∀ i s, Inv s → (h.inside (retryOf M retry) i p s).Each permitted opOk₂
-        (fun out => onDone out.1 ∧ Inv out.2) (fun stop => stop.1.2 ≠ .undefined ∧ Inv stop.2))
-  | .done a, hp => ⟨fun s hs => ⟨hp, hs⟩, fun _ s hs => ⟨hp, hs⟩⟩
-  | .halt why, hp => ⟨fun s hs => ⟨hp, hs⟩, fun _ s hs => ⟨hp, hs⟩⟩
-  | .call op k, ⟨ho, hk⟩ => by
-      have ih : ∀ reply, permitted op reply →
-          (∀ s, Inv s → (h.run (retryOf M retry) (k reply) s).Each permitted opOk₂
-            (fun out => onDone out.1 ∧ Inv out.2) (fun stop => stop.1 ≠ .undefined ∧ Inv stop.2)) ∧
-          (∀ i s, Inv s → (h.inside (retryOf M retry) i (k reply) s).Each permitted opOk₂
-            (fun out => onDone out.1 ∧ Inv out.2) (fun stop => stop.1.2 ≠ .undefined ∧ Inv stop.2)) :=
-        fun reply hr => Handler.SafeWith.run_and_inside hsafe retry hpermMark hopMark
-          hpermBegin hpermSettle (k reply) (hk reply hr)
-      constructor
-      · intro s hs
-        simp only [Handler.run]
-        cases hbeg : (retryOf M retry).begins op with
-        | none =>
-            rw [Process.Each.bind_iff]
-            exact Process.Each.mono (fun _ _ h => h) (fun _ h => h)
-              (fun out hout => (ih out.1 hout.1).1 out.2 hout.2)
-              (fun _ h => h) (hsafe.clauseOk op s ho hs)
-        | some pair =>
-            obtain ⟨exhausted, number⟩ := pair
-            have hexh : exhausted ≠ .undefined := by
-              cases retry with
-              | none => simp [retryOf] at hbeg
-              | some rpair =>
-                  cases op with
-                  | «begin» at_ =>
-                      simp only [retryOf] at hbeg
-                      split at hbeg
-                      · cases hbeg; intro h; cases h
-                      · cases hbeg
-                  | give | get | own | hear | settle => simp [retryOf] at hbeg
-            have hnumPerm : ∀ i, permitted op (number i) := by
-              intro i
-              cases retry with
-              | none => simp [retryOf] at hbeg
-              | some rpair =>
-                  cases op with
-                  | «begin» at_ =>
-                      simp only [retryOf] at hbeg
-                      split at hbeg
-                      · cases hbeg; exact hpermBegin at_ i
-                      · cases hbeg
-                  | give | get | own | hear | settle => simp [retryOf] at hbeg
-            exact attempts_each M _ exhausted hexh h.again hsafe.againOk
-              (fun i s' => h.inside (retryOf M retry) i (k (number i)) s')
-              (fun i s' hs' => (ih (number i) (hnumPerm i)).2 i s' hs') s hs _ 0 s hs
-      · intro i s hs
-        simp only [Handler.inside]
-        cases hend : (retryOf M retry).ends op with
-        | some reply =>
-            have hrepPerm : permitted op reply := by
-              cases retry with
-              | none => simp [retryOf] at hend
-              | some rpair =>
-                  cases op with
-                  | settle at_ =>
-                      simp only [retryOf] at hend
-                      split at hend
-                      · cases hend; exact hpermSettle at_
-                      · cases hend
-                  | give | get | own | hear | «begin» => simp [retryOf] at hend
-            rw [Process.Each.mapHalt_iff]
-            exact (ih reply hrepPerm).1 s hs
-        | none =>
-            rw [Process.Each.bind_iff, Process.Each.mapHalt_iff]
-            have hcl : ((retryOf M retry).mark i (h.clause op s)).Each permitted opOk₂
-                (fun out => permitted op out.1 ∧ Inv out.2)
-                (fun stop => stop.1 ≠ .undefined ∧ Inv stop.2) := by
-              cases retry with
-              | none => exact hsafe.clauseOk op s ho hs
-              | some rpair =>
-                  exact Process.Each.markOwn M (.attempt rpair.2.key i)
-                    (hpermMark _) (hopMark _) (hsafe.clauseOk op s ho hs)
-            exact Process.Each.mono (fun _ _ h => h) (fun _ h => h)
-              (fun out hout => (ih out.1 hout.1).2 i out.2 hout.2)
-              (fun _ h => h) hcl
-
-theorem Handler.SafeWith.run {σ A : Type}
-    {h : Handler (RSig M) (RSig M) Stop σ}
-    {permitted : ∀ op, (RSig M).Reply op → Prop}
-    {Inv : σ → Prop} {opOk₁ opOk₂ : ROp M → Prop} {onDone : A → Prop}
-    (hsafe : h.SafeWith M permitted Inv opOk₁ opOk₂)
-    (retry : Option (Nat × Site))
-    (hpermMark : ∀ frame law at_ ins payload τ reply,
-      permitted (.own (.coin law) [] (at_.under frame) ins payload τ) reply →
-      permitted (.own (.coin law) [] at_ ins payload τ) reply)
-    (hopMark : ∀ frame law at_ ins payload τ,
-      opOk₂ (.own (.coin law) [] at_ ins payload τ) →
-      opOk₂ (.own (.coin law) [] (at_.under frame) ins payload τ))
-    (hpermBegin : ∀ at_ i, permitted (.begin at_) i)
-    (hpermSettle : ∀ at_, permitted (.settle at_) ())
-    {p : Process (RSig M) Stop A} (hp : p.Each permitted opOk₁ onDone (· ≠ .undefined))
-    {s : σ} (hs : Inv s) :
-    (h.run (retryOf M retry) p s).Each permitted opOk₂
-      (fun out => onDone out.1 ∧ Inv out.2) (fun stop => stop.1 ≠ .undefined ∧ Inv stop.2) :=
-  (Handler.SafeWith.run_and_inside M hsafe retry hpermMark hopMark hpermBegin hpermSettle p hp).1 s hs
 
 /-! ## `rolesSafe_validReply`: admitted role safety under `ValidReply M` -/
 
@@ -729,6 +460,379 @@ theorem rolesSafe_validReply {named : NamedProgram V} {assoc : Association} {a :
   exact roles hdr callee r path args valid
 
 end ValidReplySafety
+
+/-! ## `roleMeaning_validPayload`: outgoing effect payloads are valid -/
+
+section ValidPayload
+
+private theorem each_mapR_validPayload {B : Type} (ρ : Role → Role)
+    {P : B → Prop} {R : Stop → Prop} :
+    ∀ (p : Program M B),
+      p.Each (ValidReply M) (ROp.ValidPayload M) P R →
+      (mapR M ρ p).Each (ValidReply M) (ROp.ValidPayload M) P R
+  | .done _, h => h
+  | .halt _, h => h
+  | .call (.give ..) k, ⟨ho, hk⟩ => ⟨ho, fun reply hr => each_mapR_validPayload ρ (k reply) (hk reply hr)⟩
+  | .call (.get ..) k, ⟨ho, hk⟩ => ⟨ho, fun reply hr => each_mapR_validPayload ρ (k reply) (hk reply hr)⟩
+  | .call (.own ..) k, ⟨ho, hk⟩ => ⟨ho, fun reply hr => each_mapR_validPayload ρ (k reply) (hk reply hr)⟩
+  | .call (.hear ..) k, ⟨ho, hk⟩ => ⟨ho, fun reply hr => each_mapR_validPayload ρ (k reply) (hk reply hr)⟩
+  | .call (.begin ..) k, ⟨ho, hk⟩ => ⟨ho, fun reply hr => each_mapR_validPayload ρ (k reply) (hk reply hr)⟩
+  | .call (.settle ..) k, ⟨ho, hk⟩ => ⟨ho, fun reply hr => each_mapR_validPayload ρ (k reply) (hk reply hr)⟩
+
+private theorem ofLocated_revealAll_valid {r : Role} :
+    ∀ {items : List (LTy V)} (here : ∀ a ∈ items, r ∈ a.holders) (vs : HList (RV M r) items),
+      vs.All (RV.Valid M r) → (HList.ofLocated M (revealAll M here vs)).All M.Valid
+  | [], _, .nil, _ => trivial
+  | a :: _, here, .cons _ vs, hv =>
+      ⟨hv.1 (here a List.mem_cons_self),
+       ofLocated_revealAll_valid (fun b hb => here b (List.mem_cons_of_mem _ hb)) vs hv.2⟩
+
+private theorem computeArgs_revealAll_valid {r : Role} {operands : List (LTy V)}
+    {ins : List V.Ty} (types : operands.map (·.ty) = ins) (here : ∀ a ∈ operands, r ∈ a.holders)
+    (vs : HList (RV M r) operands) (hv : vs.All (RV.Valid M r)) :
+    (computeArgs M types (revealAll M here vs)).All M.Valid := by
+  subst types
+  exact ofLocated_revealAll_valid M here vs hv
+
+private theorem hideAll_located_valid {r : Role} (R : Holders) :
+    ∀ {outs : List V.Ty} (vs : HList M.Val outs),
+      vs.All M.Valid → (hideAll M r (HList.located M R vs)).All (RV.Valid M r)
+  | [], .nil, _ => trivial
+  | τ :: _, .cons v vs, hv => by
+      refine ⟨?_, hideAll_located_valid R vs hv.2⟩
+      intro hIn
+      exact (BodyAnalysis.RoleContracts.valid_hide M r (a := ⟨τ, R⟩) hIn v).mpr hv.1 hIn
+
+private theorem roleOp_validPayload {hs : Headers V} (r : Role)
+    (fns : FnTable M hs.fns) (keeps : FnTable.KeepsValidity fns)
+    (roles : RTable M hs.protocols)
+    (rcallees : ∀ hdr (callee : Member hs.protocols hdr) (j : Role) (path : List Frame)
+      (args : HList (RV M j) hdr.ins), args.All (RV.Valid M j) →
+      (roles hdr callee j path args).Each (ValidReply M) (ROp.ValidPayload M)
+        (fun ys => ys.All (RV.Valid M j)) (fun _ => True))
+    {ins res : List (LTy V)} (key : Key) (o : RoleOp V hs r ins res) (path : List Frame)
+    (args : HList (RV M r) ins) (hv : args.All (RV.Valid M r)) :
+    (roleOp M r fns roles key o path args).Each (ValidReply M) (ROp.ValidPayload M)
+      (fun ys => ys.All (RV.Valid M r)) (fun _ => True) := by
+  cases o with
+  | compute R op operands types mine here =>
+      show ((liftLocal id (localOp M fns op (computeArgs M types (revealAll M here args)))).map
+        (fun outs => hideAll M r (HList.located M R outs))).Each _ _ _ _
+      rw [Process.Each.map_iff]
+      cases hrun : localOp M fns op (computeArgs M types (revealAll M here args)) with
+      | done outs =>
+          have houts := localOp_valid fns keeps op _ outs
+            (computeArgs_revealAll_valid M types here args hv) hrun
+          exact hideAll_located_valid M R outs houts
+      | halt _ => trivial
+      | call op' _ => cases op'
+  | absent items out => exact BodyAnalysis.RoleContracts.nothings_valid M r out
+  | give kind getters here =>
+      obtain ⟨v, rfl⟩ := HList.one args
+      exact ⟨hv.1 here, fun _ _ => ⟨fun hIn =>
+        (BodyAnalysis.RoleContracts.valid_hide M r hIn _).mpr (hv.1 here) hIn, trivial⟩⟩
+  | get τ H kind giver getters mine =>
+      exact ⟨trivial, fun x hx => ⟨fun hIn =>
+        (BodyAnalysis.RoleContracts.valid_hide M r hIn _).mpr hx hIn, trivial⟩⟩
+  | keep H same =>
+      obtain ⟨v, rfl⟩ := HList.one args
+      exact ⟨(BodyAnalysis.RoleContracts.valid_carry M same v).mpr hv.1, trivial⟩
+  | own kind hearers operands τ typed here =>
+      exact ⟨ofLocated_revealAll_valid M here args hv, fun x hx => ⟨fun hIn =>
+        (BodyAnalysis.RoleContracts.valid_hide M r hIn _).mpr hx hIn, trivial⟩⟩
+  | hear kind owner hearers τ mine =>
+      exact ⟨trivial, fun x hx => ⟨fun hIn =>
+        (BodyAnalysis.RoleContracts.valid_hide M r hIn _).mpr hx hIn, trivial⟩⟩
+  | apply callee peers distinct covers operands fits =>
+      let ρ := RoleMap.ofList peers distinct
+      show ((mapR M ρ.to (roles _ callee (ρ.back r) (path ++ [.application key])
+        (enterAll M ρ r (fitAllRV M fits args)))).map (leaveAll M ρ r)).Each _ _ _ _
+      rw [Process.Each.map_iff]
+      exact Process.Each.mono (fun _ _ h => h) (fun _ h => h)
+        (fun ys hy => BodyAnalysis.RoleContracts.leaveAll_valid M ρ r ys hy) (fun _ _ => trivial)
+        (each_mapR_validPayload M ρ.to _
+          (rcallees _ callee _ _ _
+            (BodyAnalysis.RoleContracts.enterAll_valid M ρ r _
+              (BodyAnalysis.RoleContracts.fitAllRV_valid M fits args hv))))
+
+private theorem env_extend_rv_valid {r : Role} {Γ : Ctx (LTy V)} {env : Env (RV M r) Γ}
+    (hv : ∀ a (x : Var Γ a), RV.Valid M r a (env.get x)) :
+    ∀ {items : List (LTy V)} (bound : Names items) (vals : HList (RV M r) items),
+      vals.All (RV.Valid M r) → ∀ a (x : Var (Γ.extend bound) a),
+      RV.Valid M r a ((env.extend bound vals).get x)
+  | [], .nil, .nil, _, _, x => hv _ x
+  | σ :: _, .cons n rest, .cons v vs, hvs, a, x =>
+      env_extend_rv_valid (fun b y => by
+        by_cases hEq : y.name = n
+        · have hTy : σ = b := by
+            have ht := y.typed; rw [Ctx.find?_insert, ite_eq_left hEq] at ht
+            exact Option.some.inj ht
+          subst hTy
+          show RV.Valid M r σ ((env.insert n v) y.name σ y.typed)
+          rw [eq_of_heq (Env.insert_at_bound env n v hEq y.typed)]
+          exact hvs.1
+        · show RV.Valid M r b ((env.insert n v) y.name b y.typed)
+          rw [Env.insert_at_other env n v hEq y.typed]
+          exact hv b ⟨y.name, by
+            have ht := y.typed; rw [Ctx.find?_insert, ite_eq_right hEq] at ht; exact ht⟩)
+        rest vs hvs.2 a x
+
+private theorem pushAll_rv_valid {r : Role} :
+    ∀ {each : List (LTy V)} {acc : HList (fun a => List (RV M r a)) each}
+      {step : HList (RV M r) each} {k : Nat},
+      HList.All (fun a xs => (∀ v ∈ xs, RV.Valid M r a v) ∧ xs.length = k) acc →
+      step.All (RV.Valid M r) →
+      HList.All (fun a xs => (∀ v ∈ xs, RV.Valid M r a v) ∧ xs.length = k + 1)
+        (HList.push acc step)
+  | [], .nil, .nil, _, _, _ => trivial
+  | _ :: _, .cons xs rest, .cons v vs, _, hacc, hstep => by
+      refine ⟨⟨fun w hw => ?_, by simp [hacc.1.2]⟩, pushAll_rv_valid hacc.2 hstep.2⟩
+      rcases List.mem_cons.mp hw with rfl | hw
+      · exact hstep.1
+      · exact hacc.1.1 w hw
+
+private theorem collected_rv_valid {hs : Headers V} (r : Role)
+    (fns : FnTable M hs.fns) (roles : RTable M hs.protocols)
+    (size : Option Nat) (count : Nat) (hsize : ∀ n, size = some n → count = n) :
+    ∀ {each : List (LTy V)} (acc : HList (fun a => List (RV M r a)) each),
+      HList.All (fun a xs => (∀ v ∈ xs, RV.Valid M r a v) ∧ xs.length = count) acc →
+      ((roleSem M r fns roles).collected size acc).All (RV.Valid M r)
+  | [], .nil, _ => trivial
+  | a :: _, .cons xs rest, hacc =>
+      ⟨BodyAnalysis.RoleContracts.role_collect M r fns roles size a xs.reverse
+          (fun n hn => by rw [List.length_reverse]; exact hacc.1.2.trans (hsize n hn))
+          (fun v hv => hacc.1.1 v (List.mem_reverse.mp hv)),
+       collected_rv_valid r fns roles size count hsize rest hacc.2⟩
+
+private theorem hlist_all_append {α : Type} {F : α → Type} {P : ∀ a, F a → Prop} :
+    ∀ {as bs : List α} {xs : HList F as} {ys : HList F bs},
+      xs.All P → ys.All P → (xs.append ys).All P
+  | [], _, .nil, _, _, hy => hy
+  | _ :: _, _, .cons _ _, _, hx, hy => ⟨hx.1, hlist_all_append hx.2 hy⟩
+
+private theorem hlist_split_all {α : Type} {F : α → Type} {P : ∀ a, F a → Prop} :
+    ∀ (as : List α) {bs : List α} (xs : HList F (as ++ bs)),
+      xs.All P → (HList.split as xs).1.All P ∧ (HList.split as xs).2.All P
+  | [], _, _, h => ⟨trivial, h⟩
+  | _ :: as, _, .cons _ rest, h =>
+      let ih := hlist_split_all as rest h.2
+      ⟨⟨h.1, ih.1⟩, ih.2⟩
+
+private theorem iterate_each {σ : Type} {Inv : σ → Prop}
+    {step : Nat → σ → Process (RSig M) Stop σ}
+    (hstep : ∀ i s, Inv s → (step i s).Each (ValidReply M) (ROp.ValidPayload M) Inv (fun _ => True)) :
+    ∀ (n i : Nat) (s : σ), Inv s →
+      (Process.iterate n step i s).Each (ValidReply M) (ROp.ValidPayload M) Inv (fun _ => True)
+  | 0, _, _, hs => hs
+  | n + 1, i, s, hs => by
+      simp only [Process.iterate]
+      rw [Process.Each.bind_iff]
+      exact Process.Each.mono (fun _ _ h => h) (fun _ h => h)
+        (fun s' hs' => iterate_each hstep n (i + 1) s' hs') (fun _ _ => trivial)
+        (hstep i s hs)
+
+mutual
+  private theorem term_role_validPayload {hs : Headers V} (r : Role)
+      (fns : FnTable M hs.fns) (keeps : FnTable.KeepsValidity fns)
+      (roles : RTable M hs.protocols)
+      (rcallees : ∀ hdr (callee : Member hs.protocols hdr) (j : Role) (path : List Frame)
+        (args : HList (RV M j) hdr.ins), args.All (RV.Valid M j) →
+        (roles hdr callee j path args).Each (ValidReply M) (ROp.ValidPayload M)
+          (fun ys => ys.All (RV.Valid M j)) (fun _ => True)) :
+      ∀ {Γ outs} (t : Term (roleDialect V hs r) Γ outs) (path : List Frame) (env : Env (RV M r) Γ),
+        (∀ a (x : Var Γ a), RV.Valid M r a (env.get x)) →
+        (t.denote (roleSem M r fns roles) path env).Each (ValidReply M) (ROp.ValidPayload M)
+          (fun ys => ys.All (RV.Valid M r)) (fun _ => True)
+    | _, _, .ret exit, _, env, hv => env_all_rv_valid M hv exit
+    | _, _, .op key o operands results rest, path, env, hv => by
+        rw [Term.denote_op, Process.Each.bind_iff]
+        exact Process.Each.mono (fun _ _ h => h) (fun _ h => h)
+          (fun ys hys => term_role_validPayload r fns keeps roles rcallees rest path _
+            (env_extend_rv_valid M hv results ys hys))
+          (fun _ _ => trivial)
+          (roleOp_validPayload M r fns keeps roles rcallees key o path (env.all operands)
+            (env_all_rv_valid M hv operands))
+    | _, _, .guard key w c ok why rest, path, env, hv => by
+        rw [Term.denote_guard]
+        cases (roleSem M r fns roles).holds ok (env.get c)
+        · trivial
+        · exact term_role_validPayload r fns keeps roles rcallees rest path env hv
+    | _, _, .choose key w c ok gives onTrue onFalse results rest, path, env, hv => by
+        rw [Term.denote_choose, Process.Each.bind_iff]
+        have hArm : (bif (roleSem M r fns roles).holds ok (env.get c)
+            then onTrue.denote (roleSem M r fns roles) path env
+            else onFalse.denote (roleSem M r fns roles) path env).Each
+           (ValidReply M) (ROp.ValidPayload M) (fun ys => ys.All (RV.Valid M r)) (fun _ => True) := by
+          cases (roleSem M r fns roles).holds ok (env.get c)
+          · exact term_role_validPayload r fns keeps roles rcallees onFalse path env hv
+          · exact term_role_validPayload r fns keeps roles rcallees onTrue path env hv
+        exact Process.Each.mono (fun _ _ h => h) (fun _ h => h)
+          (fun ys hys => term_role_validPayload r fns keeps roles rcallees rest path _
+            (env_extend_rv_valid M hv results ys hys))
+          (fun _ _ => trivial) hArm
+    | _, _, .cases key w x ok gives arms results rest, path, env, hv => by
+        rw [Term.denote_cases, Process.Each.bind_iff]
+        have hPick := BodyAnalysis.RoleContracts.role_pick M r fns roles ok (env.get x) (hv _ x)
+        exact Process.Each.mono (fun _ _ h => h) (fun _ h => h)
+          (fun ys hys => term_role_validPayload r fns keeps roles rcallees rest path _
+            (env_extend_rv_valid M hv results ys hys))
+          (fun _ _ => trivial)
+          (arms_role_validPayload r fns keeps roles rcallees arms path env hv _ hPick)
+    | _, _, .loop (carried := carried) (each := each) key w times gives initial inputs body results rest,
+        path, env, hv => by
+        rw [Term.denote_loop, Process.Each.bind_iff]
+        let count := (roleSem M r fns roles).times times env
+        have hEmpty : ∀ (es : List (LTy V)),
+            HList.All (fun a xs => (∀ v ∈ xs, RV.Valid M r a v) ∧ xs.length = 0)
+              (HList.empties (V := RV M r) es) := by
+          intro es
+          induction es with
+          | nil => trivial
+          | cons _ _ ih => exact ⟨⟨(fun _ h => nomatch h), rfl⟩, ih⟩
+        have hIter : ∀ (n i : Nat) (s : (roleSem M r fns roles).LoopState carried each),
+            s.1.All (RV.Valid M r) ∧
+              HList.All (fun a xs => (∀ v ∈ xs, RV.Valid M r a v) ∧ xs.length = i) s.2 →
+            (Process.iterate n ((roleSem M r fns roles).loopStep w inputs
+              (fun at_ inside => body.denote (roleSem M r fns roles) at_ inside) key path env) i s).Each
+              (ValidReply M) (ROp.ValidPayload M)
+              (fun st => st.1.All (RV.Valid M r) ∧
+                HList.All (fun a xs => (∀ v ∈ xs, RV.Valid M r a v) ∧ xs.length = i + n) st.2)
+              (fun _ => True) := by
+          intro n
+          induction n with
+          | zero => intro i s hs; exact hs
+          | succ m ih =>
+              intro i s hs
+              simp only [Process.iterate, Semantics.loopStep]
+              rw [Process.Each.bind_iff, Process.Each.bind_iff]
+              have hIdx : RV.Valid M r (LTy.index w) ((roleSem M r fns roles).index w i) := by
+                intro hIn
+                exact (BodyAnalysis.RoleContracts.valid_hide M r (a := LTy.index w) hIn i).mpr trivial hIn
+              have hBody := term_role_validPayload r fns keeps roles rcallees body
+                (path ++ [.iteration key i]) _
+                (env_extend_rv_valid M hv inputs (.cons ((roleSem M r fns roles).index w i) s.1)
+                  ⟨hIdx, hs.1⟩)
+              exact Process.Each.mono (fun _ _ h => h) (fun _ h => h)
+                (fun ys hys => by
+                  have hsp := hlist_split_all carried ys hys
+                  have hst' := ih (i + 1) ((HList.split carried ys).1, s.2.push (HList.split carried ys).2)
+                    ⟨hsp.1, pushAll_rv_valid M hs.2 hsp.2⟩
+                  simpa [Process.Each, Nat.add_assoc, Nat.add_comm, Nat.add_left_comm] using hst')
+                (fun _ _ => trivial) hBody
+        have hRun := hIter count 0 (env.all initial, HList.empties each)
+          ⟨env_all_rv_valid M hv initial, hEmpty each⟩
+        refine Process.Each.mono (fun _ _ h => h) (fun _ h => h)
+          (fun st hst => term_role_validPayload r fns keeps roles rcallees rest path _
+            (env_extend_rv_valid M hv results _
+              (hlist_all_append hst.1
+                (collected_rv_valid M r fns roles times.size count
+                  (by
+                    intro n hn
+                    cases times with
+                    | fixed m => cases hn; rfl
+                    | value _ _ => cases hn)
+                  st.2 (by simpa using hst.2)))))
+          (fun _ _ => trivial) hRun
+    | _, _, .block key number body results rest, path, env, hv => by
+        rw [Term.denote_block, Process.Each.bind_iff]
+        exact Process.Each.mono (fun _ _ h => h) (fun _ h => h)
+          (fun ys hys => term_role_validPayload r fns keeps roles rcallees rest path _
+            (env_extend_rv_valid M hv results ys hys))
+          (fun _ _ => trivial)
+          (term_role_validPayload r fns keeps roles rcallees body (path ++ [.iteration key number]) env hv)
+    | _, _, .attempt key w owns inputs body results rest, path, env, hv => by
+        rw [Term.denote_attempt, Process.Each.bind_iff]
+        have hBeg : ((roleSem M r fns roles).begin w key path).Each (ValidReply M)
+            (ROp.ValidPayload M) (fun n => RV.Valid M r (LTy.index w) n) (fun _ => True) := by
+          show Process.Each (S := RSig M) _ _ _ _ (if r ∈ w then _ else _)
+          split
+          · next hIn =>
+              refine ⟨trivial, fun n _ => ?_⟩
+              exact (BodyAnalysis.RoleContracts.valid_hide M r (a := LTy.index w) hIn n).mpr trivial
+          · next hOut => exact BodyAnalysis.RoleContracts.valid_out M r (a := LTy.index w) hOut _
+        have hSet : ((roleSem M r fns roles).settle w key path).Each (ValidReply M)
+            (ROp.ValidPayload M) (fun _ => True) (fun _ => True) := by
+          show Process.Each (S := RSig M) _ _ _ _ (if r ∈ w then _ else _)
+          split
+          · exact ⟨trivial, fun _ _ => trivial⟩
+          · trivial
+        exact Process.Each.mono (fun _ _ h => h) (fun _ h => h)
+          (fun n hn => by
+            rw [Process.Each.bind_iff]
+            exact Process.Each.mono (fun _ _ h => h) (fun _ h => h)
+              (fun ys hys => by
+                rw [Process.Each.bind_iff]
+                exact Process.Each.mono (fun _ _ h => h) (fun _ h => h)
+                  (fun _ _ => term_role_validPayload r fns keeps roles rcallees rest path _
+                    (env_extend_rv_valid M hv results ys hys))
+                  (fun _ _ => trivial) hSet)
+              (fun _ _ => trivial)
+              (term_role_validPayload r fns keeps roles rcallees body path _
+                (env_extend_rv_valid M hv inputs (.cons n .nil) ⟨hn, trivial⟩)))
+          (fun _ _ => trivial) hBeg
+  private theorem arms_role_validPayload {hs : Headers V} (r : Role)
+      (fns : FnTable M hs.fns) (keeps : FnTable.KeepsValidity fns)
+      (roles : RTable M hs.protocols)
+      (rcallees : ∀ hdr (callee : Member hs.protocols hdr) (j : Role) (path : List Frame)
+        (args : HList (RV M j) hdr.ins), args.All (RV.Valid M j) →
+        (roles hdr callee j path args).Each (ValidReply M) (ROp.ValidPayload M)
+          (fun ys => ys.All (RV.Valid M j)) (fun _ => True)) :
+      ∀ {Γ mid payloads} (arms : Arms (roleDialect V hs r) Γ mid payloads)
+        (path : List Frame) (env : Env (RV M r) Γ),
+        (∀ a (x : Var Γ a), RV.Valid M r a (env.get x)) →
+        (p : Pick (RV M r) payloads) → p.All (RV.Valid M r) →
+        (arms.denote (roleSem M r fns roles) path env p).Each (ValidReply M)
+          (ROp.ValidPayload M) (fun ys => ys.All (RV.Valid M r)) (fun _ => True)
+    | _, _, _, .nil, _, _, _, p, _ => nomatch p
+    | _, _, _, .cons inputs arm _, path, env, hv, .here v, hp =>
+        term_role_validPayload r fns keeps roles rcallees arm path (env.extend inputs (.cons v .nil))
+          (env_extend_rv_valid M hv inputs (.cons v .nil) ⟨hp, trivial⟩)
+    | _, _, _, .cons _ _ rest, path, env, hv, .there p, hp =>
+        arms_role_validPayload r fns keeps roles rcallees rest path env hv p hp
+end
+
+private theorem defs_rTable_validPayload :
+    ∀ {hs : Headers V} (defs : Defs V hs),
+      FnTable.KeepsValidity (Defs.fnTable M defs) →
+      ∀ hdr (callee : Member hs.protocols hdr) (r : Role) (path : List Frame)
+        (args : HList (RV M r) hdr.ins), args.All (RV.Valid M r) →
+        (Defs.rTable M defs hdr callee r path args).Each (ValidReply M) (ROp.ValidPayload M)
+          (fun ys => ys.All (RV.Valid M r)) (fun _ => True)
+  | _, .nil, _, _, p, _, _, _, _ => nomatch p
+  | _, .fn _ _ _ _ rest _, keeps, hdr, callee, r, path, args, hv =>
+      defs_rTable_validPayload rest (fun h f => keeps h (.tail f)) hdr callee r path args hv
+  | _, .protocol hdr inputs body _ rest, keeps, _, callee, r, path, args, hv => by
+      cases callee with
+      | head =>
+          exact term_role_validPayload M r (Defs.fnTable M rest) keeps (Defs.rTable M rest)
+            (defs_rTable_validPayload rest keeps) (project r body) path _
+            (env_extend_rv_valid M (fun _ x => nomatch (Ctx.find?_empty x.name).symm.trans x.typed)
+              inputs args hv)
+      | tail callee => exact defs_rTable_validPayload rest keeps _ callee r path args hv
+
+unseal fnMeaning roleMeaning protocolMeaning in
+/-- Every outgoing `.give` and `.own` payload emitted by an admitted role program on valid inputs
+and valid replies is valid in `M`. -/
+theorem roleMeaning_validPayload (a : Admitted V) {hdr : ProtocolHeader V}
+    (callee : Member a.program.headers.protocols hdr) (r : Role) (path : List Frame)
+    (args : HList (RV M r) hdr.ins) (valid : args.All (RV.Valid M r)) :
+    (roleMeaning M a.program callee r path args).Each (ValidReply M) (ROp.ValidPayload M)
+      (fun ys => ys.All (RV.Valid M r)) (fun _ => True) :=
+  defs_rTable_validPayload M a.program.defs (a.assured M).2.1 hdr callee r path args valid
+
+/-- Combined role safety and payload validity under `ValidReply M`. -/
+theorem roleMeaning_each_valid {named : NamedProgram V} {assoc : Association} {a : Admitted V}
+    (accepted : admit named assoc = .ok a) {hdr : ProtocolHeader V}
+    (callee : Member a.program.headers.protocols hdr) (r : Role) (path : List Frame)
+    (args : HList (RV M r) hdr.ins) (valid : args.All (RV.Valid M r)) :
+    (roleMeaning M a.program callee r path args).Each (ValidReply M) (ROp.ValidPayload M)
+      (fun ys => ys.All (RV.Valid M r)) (· ≠ .undefined) :=
+  Process.Each.mono (fun _ _ h => h) (fun _ h => h.2) (fun _ h => h.1) (fun _ h => h.1)
+    (Process.Each.and
+      (Process.Each.of_every (rolesSafe_validReply M accepted callee r path args valid))
+      (roleMeaning_validPayload M a callee r path args valid))
+
+end ValidPayload
 
 end
 

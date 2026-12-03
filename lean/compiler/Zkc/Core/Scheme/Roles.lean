@@ -74,20 +74,4 @@ def witnessOf {V : Vocabulary} (hdr : ProtocolHeader V) (prover verifier : Role)
   hdr.ins.filterMap fun a =>
     if prover ∈ a.holders ∧ verifier ∉ a.holders then some a.ty else none
 
-/-- The sites of the coins of a shape that some role hears: the coins that a derivation
-replaces. -/
-def Shape.heardCoins {V : Vocabulary} (s : Shape V) : List Site :=
-  (s.events [] id).filterMap fun e =>
-    match e.cls with
-    | .given (.coin ..) _ (_ :: _) => some e.site
-    | _ => none
-
-/-- The sites of private coins owned by `prover` (with no hearers): the coins that
-`samples derived by` replaces deterministically. -/
-def Shape.proverPrivateCoins {V : Vocabulary} (prover : Role) (s : Shape V) : List Site :=
-  (s.events [] id).filterMap fun e =>
-    match e.cls with
-    | .given (.coin ..) owner [] => if owner = prover then some e.site else none
-    | _ => none
-
 end Zkc.Core

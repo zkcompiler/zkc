@@ -11,11 +11,10 @@ The checks of a scheme's declaration against its entry, and the bytes of its ses
 
 Each check refuses what it does not accept: the fields of a declaration that no line takes yet,
 the fields of an interactive scheme, the scope of the retry and of the guards with the reason
-`abort`, the sites that a layout carries or recovers, and the events of an authored scheme.
-`resolveSessionBytes` gives the bytes that a derived scheme's transcript starts on: a tag, then
-the scheme's identity. They are read by the deployment's layers and by the resolution of a
-scheme into its lines; the check of an authored scheme's events is read by the layers alone,
-since the resolution has one check of who takes part in an event for both constructions.
+`abort`, and the sites that a layout carries or recovers. `resolveSessionBytes` gives the
+bytes that a derived scheme's transcript starts on: a tag, then the scheme's identity. They
+are read by the resolution of a scheme into its lines, which has one check of who takes part
+in an event for both constructions.
 
 Beside them: the two roles of a scheme are not one role (`proverAndVerifier_apart`), and
 whether no function of a program has a guard of the reason `abort` (`Defs.fnsNoAbort`), from
@@ -26,9 +25,6 @@ namespace Zkc.Core
 
 section
 variable {V : Vocabulary}
-
-def deployErr (declKey : Key) (rule : Rule) : List (ProgramRefusal V) :=
-  [refuseWhole declKey rule .nothing]
 
 /-- The two roles that `onlineParties` gives are not one role. -/
 theorem onlineParties_apart {hdr : ProtocolHeader V} {kinds : List RoleKind}
@@ -101,17 +97,6 @@ def checkInteractive (declaration : Declaration) : Bool :=
 def checkInteractiveScope (hdr : ProtocolHeader V) (declaration : Declaration) : Bool :=
   declaration.retry.isNone && (hdr.shape.abortsOutside [] false).isEmpty
 
-theorem checkInteractiveScope_sound (hdr : ProtocolHeader V) (declaration : Declaration)
-    (h : checkInteractiveScope hdr declaration = true) :
-    declaration.retry = none ∧
-    (∀ bound site, declaration.retry = some (bound, site) → site ∈ hdr.shape.attemptSites []) ∧
-      hdr.shape.abortsOutside [] false = [] := by
-  simp only [checkInteractiveScope, Bool.and_eq_true, Option.isNone_iff_eq_none,
-    List.isEmpty_iff] at h
-  refine ⟨h.1, ?_, h.2⟩
-  intro _ _ hretry
-  rw [h.1] at hretry; cases hretry
-
 /-- Check retry/abort scope for a non-interactive scheme with prover `prover`:
 - when `retry = none`, every `abort` guard must lie inside an attempt;
 - when `retry = some (bound, site)`, `0 < bound`, `site` must be an attempt owned exclusively
@@ -125,34 +110,6 @@ def checkNonInteractiveScope (hdr : ProtocolHeader V) (prover : Role)
       decide (site ∈ hdr.shape.proverAttemptSites prover []) &&
       hdr.shape.noNestedAttempt site [] &&
       (hdr.shape.abortsOutsideTarget site [] false).isEmpty
-
-theorem checkNonInteractiveScope_sound (hdr : ProtocolHeader V) (prover : Role)
-    (declaration : Declaration) (h : checkNonInteractiveScope hdr prover declaration = true) :
-    (∀ bound site, declaration.retry = some (bound, site) → site ∈ hdr.shape.attemptSites []) ∧
-      hdr.shape.abortsOutside [] false = [] := by
-  unfold checkNonInteractiveScope at h
-  cases hretry : declaration.retry with
-  | none =>
-      rw [hretry, List.isEmpty_iff] at h
-      exact ⟨(fun _ _ hEq => by cases hEq), h⟩
-  | some p =>
-      cases p with
-      | mk bound site =>
-          rw [hretry] at h
-          simp only [Bool.and_eq_true, decide_eq_true_eq, List.isEmpty_iff] at h
-          refine ⟨fun b s hEq => ?_, Shape.abortsOutside_eq_nil_of_target site [] false hdr.shape h.2⟩
-          cases hEq
-          exact Shape.proverAttemptSites_subset prover [] hdr.shape h.1.1.2
-
-theorem checkNonInteractiveScope_wellNested (hdr : ProtocolHeader V) (prover : Role)
-    (declaration : Declaration) (h : checkNonInteractiveScope hdr prover declaration = true) :
-    ∀ bound site, declaration.retry = some (bound, site) →
-      Shape.noNestedAttempt site [] hdr.shape = true := by
-  unfold checkNonInteractiveScope at h
-  intro bound site hretry
-  rw [hretry] at h
-  simp only [Bool.and_eq_true] at h
-  exact h.1.2
 
 /-- Strict fail-closed validation of `layout.carry` and `layout.recover`:
 1. Every carried site must be a distinct verifier→prover heard-coin site of `events`.
@@ -179,13 +136,19 @@ def checkLayoutSites (entry : ProtocolHeader V) (events : List (ShapeEvent V))
     else entry.shape.isStraightLine && listNodupBool (events.map (·.site))
   carryOk && recoverOk && compactShapeOk
 
+/-- Why a session tag gives no bytes: it is empty, or a number of it is no byte. -/
+inductive SessionTagRefusal where
+  | empty
+  | notBytes
+deriving DecidableEq, Repr
+
 /-- Resolve the domain-separated session-identity bytes for a `.derived` scheme.
 Always binds `schemeIdentity enc a declaration` (which includes `declaration.application`, entry,
 suite, layout, and reachable definitions). An explicit `sessionTag` must be non-empty valid bytes
 (`< 256`) and is encoded as a prefix-free domain tag ahead of `schemeIdentity`. -/
 def resolveSessionBytes (enc : VocabEncoder V) (a : Admitted V) (declaration : Declaration)
     (sessionTag : Option (List Nat)) :
-    Except (List (ProgramRefusal V)) ((bs : List Nat) ×' (∀ b, b ∈ bs → b < 256)) :=
+    Except SessionTagRefusal ((bs : List Nat) ×' (∀ b, b ∈ bs → b < 256)) :=
   let idBytes := schemeIdentity enc a declaration
   let hId := schemeIdentity_bytes enc a declaration
   match sessionTag with
@@ -195,7 +158,7 @@ def resolveSessionBytes (enc : VocabEncoder V) (a : Admitted V) (declaration : D
         · decide
         · exact hId b hmem⟩
   | some [] =>
-      .error (deployErr declaration.key .literal)
+      .error .empty
   | some (b0 :: rest) =>
       let tag := b0 :: rest
       if hOk : ∀ b, b ∈ tag → b < 256 then
@@ -207,7 +170,7 @@ def resolveSessionBytes (enc : VocabEncoder V) (a : Admitted V) (declaration : D
             · exact encodeList_bytes encodeNat encodeNat_bytes tag b ht
             · exact hId b hi⟩
       else
-        .error (deployErr declaration.key .literal)
+        .error .notBytes
 
 /-- `resolveSessionBytes` is injective: equal session bytes imply equal `sessionTag`, equal
 `declaration` (including `application`), and literally equal reachable erased definitions. -/
@@ -218,10 +181,7 @@ theorem resolveSessionBytes_injective (enc : VocabEncoder V) (hEnc : enc.Injecti
     (hRes₁ : resolveSessionBytes enc a₁ decl₁ tag₁ = .ok ⟨bs, h₁⟩)
     (hRes₂ : resolveSessionBytes enc a₂ decl₂ tag₂ = .ok ⟨bs, h₂⟩) :
     tag₁ = tag₂ ∧ decl₁ = decl₂ ∧
-      ((erase a₁.program).definitions.filter fun d =>
-        decide (d.key ∈ (decl₁.entry :: decl₁.definitions).flatMap a₁.program.defs.closureOf)) =
-      ((erase a₂.program).definitions.filter fun d =>
-        decide (d.key ∈ (decl₂.entry :: decl₂.definitions).flatMap a₂.program.defs.closureOf)) := by
+      decl₁.reachedDefinitions a₁ = decl₂.reachedDefinitions a₂ := by
   unfold resolveSessionBytes at hRes₁ hRes₂
   cases tag₁ with
   | none =>
@@ -272,30 +232,6 @@ theorem resolveSessionBytes_injective (enc : VocabEncoder V) (hEnc : enc.Injecti
                         schemeIdentity_injective enc hEnc a₁ a₂ decl₁ decl₂ hIdEq⟩
                     · cases hRes₂
           · cases hRes₁
-
-/-- Validate authored-scheme event discipline: only prover→verifier flows, non-online flows,
-private coins (`hearers = []`), and properly scoped service requests may appear. -/
-def checkAuthoredEvents (prover verifier : Role) (declKey : Key) : List (ShapeEvent V) →
-    Except (List (ProgramRefusal V)) Unit
-  | [] => .ok ()
-  | e :: rest => do
-      checkAuthoredEvents prover verifier declKey rest
-      match e.cls with
-      | .flow _ giver getters =>
-          if (giver = prover ∧ verifier ∈ getters) ∨
-              (giver ≠ prover ∧ giver ≠ verifier ∧
-                prover ∉ getters ∧ verifier ∉ getters) then
-            .ok ()
-          else
-            .error (deployErr declKey .protocol)
-      | .given (.coin _) _ hearers =>
-          if hearers = [] then .ok ()
-          else .error (deployErr declKey .protocol)
-      | .given (.request _) owner hearers =>
-          if (owner = prover ∨ prover ∉ hearers) ∧ (owner = verifier ∨ verifier ∉ hearers) then
-            .ok ()
-          else
-            .error (deployErr declKey .protocol)
 
 mutual
   /-- Whether a local term contains no `.guard` with reason `.abort`. -/

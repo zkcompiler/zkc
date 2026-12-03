@@ -2,7 +2,7 @@ import Zkc.Core.Projection.AtAttemptFacts
 import Zkc.Tests.Core.Shapes
 import Zkc.Core.Program.Conditions
 import Zkc.Core.Meaning.Occurrences
-import Zkc.Core.World.Stack
+import Zkc.Core.World.Retry
 import Zkc.Core.Program.OccurrenceLemmas
 
 /-!
@@ -319,7 +319,7 @@ theorem loop_other_projects :
       (roleMeaning plainModel loopProgram Member.head 1 [] .nil) :=
   projectionAtOther plainModel loopProgram Member.head loopSite (by decide) numbers [] .nil
 
-/-! ## Beside the retry that exists -/
+/-! ## Beside the retry -/
 
 /-- The occurrences at which a process asks for private coins, while every coin is `0`, and
 whether it returns. -/
@@ -329,10 +329,9 @@ def sampled {H A : Type} : Process (RSig plainModel) H A → List Occurrence × 
   | .done _ => ([], true)
   | _ => ([], false)
 
-/-- The retry of three attempts at a site, on a process, from no state. -/
-def retried {A : Type} (at_ : Site) (q : Program plainModel A) :
-    Process (RSig plainModel) (Stop × Unit) (A × Unit) :=
-  (Handler.none (RSig plainModel) Stop).run (retryOf plainModel (some (3, at_))) q ()
+/-- The retry of three attempts at a site, on a process. -/
+def retried {A : Type} (at_ : Site) (q : Program plainModel A) : Program plainModel A :=
+  Program.retry plainModel at_ 3 q
 
 /-- **The retry retries the attempt of each iteration**: on the loop, where no attempt aborts,
 it asks each iteration's coin under the frame of the number `0`. -/

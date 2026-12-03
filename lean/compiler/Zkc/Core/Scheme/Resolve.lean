@@ -1,7 +1,7 @@
 module
 
 public import Zkc.Core.Scheme.Checks
-public import Zkc.Core.Scheme.Deploy.Lookup
+public import Zkc.Core.Scheme.Lookup
 public import Zkc.Core.Program.OccurrenceLemmas
 
 @[expose] public section
@@ -31,35 +31,30 @@ finds every member that it looks for is not proved here.
 **A refusal names its check.** The checks are an enumeration (`Resolution.Check`), each made at
 one place of the resolution, and a refusal (`Resolution.Refusal`) holds the declaration, the
 check that failed and, for a check of one event, the event's site: the first event in the
-shape's order that fails it. `Resolution.Check.rule` maps a check to a rule of the core's
-refusals; nothing reports a refusal of the resolution by that rule yet (the tests compare it
-with the rule of the layers' refusal).
+shape's order that fails it.
 
-Beside the deployment's layers (`deploy`), until they are removed: the lookups are those that
-a builder of the layers makes, but for the member of a coin's law (`findSuiteDeriveBound`);
-the bytes of a session are the layers'; and the conditions were written to agree with the
-layers' on what both accept. They are not shown equal, and the order in which the checks are
-made is the resolution's own, so a declaration that fails two is refused here for another
-than there.
+The order in which the checks are made is the resolution's own, so a declaration that fails
+two is refused for the first of them in that order.
 
 Two of the checks are not expected to fail for an admitted program, and that is argued and
 not proved: that a coin's law has a signature and that its output is the coin's type, which
 the typing of the coin gives (`GivenKind.Typed`) and a shape does not carry. And that the
 tables cover the events is checked on the record that the resolution has just filled; that
-it then always holds is not proved either. Refused here and accepted by the layers
-(`runsAndBinds`, `findSuiteDeriveBound`): a role that is not online; a guard of the reason
-`abort` held by another role than the prover; a function with a guard of that reason; an input
-of a derived scheme that the verifier holds and the prover does not; and a suite that binds a
-coin's law to a definition of another signature, where the layers take the member bound to no
-law in its place. Since a scheme has exactly two online roles, the first leaves a scheme with a
-proof no third role; one returns with the lines of an offline role. The third is about what is
-written and about the whole program: a function with such a guard that no role of the scheme
-calls refuses the scheme too.
+it then always holds is not proved either.
+
+Refused, though no role of the scheme would run into it (`runsAndBinds`,
+`findSuiteDerive`): a role that is not online; a guard of the reason `abort` held by
+another role than the prover; a function with a guard of that reason; an input of a derived
+scheme that the verifier holds and the prover does not; and a suite that binds a coin's law to
+a definition of another signature, though it has a member bound to no law that fits. Since a
+scheme has exactly two online roles, the first leaves a scheme with a proof no third role; one
+returns with the lines of an offline role. The third is about what is written and about the
+whole program: a function with such a guard that no role of the scheme calls refuses the
+scheme too.
 -/
 
 namespace Zkc.Core
 
-open LayerBuild
 
 /-! ## What refuses -/
 
@@ -167,19 +162,6 @@ def Check.all : List Check :=
 
 theorem Check.mem_all (check : Check) : check ∈ Check.all := by
   cases check <;> decide
-
-/-- The rule of the core's refusals that a check maps to. -/
-def Check.rule : Check → Rule
-  | .entry | .layout | .written | .compared | .recovery | .sampler | .samplerSignature
-  | .suiteStart | .suiteAbsorb | .statementEncoder | .messageEncoder | .lawMember
-  | .covered | .members => .callee
-  | .fields | .interactiveFields | .authoredSampler | .roles | .message | .coin | .request
-  | .layoutSites | .online | .bound => .protocol
-  | .interactiveScope | .scope | .abortOwner | .functions => .attempt
-  | .layoutUnit | .recoveryInputs | .samplerInputs => .linear
-  | .sessionTag | .sessionBytes => .literal
-  | .law => .row
-  | .lawType | .lawOperands => .operands
 
 /-- **A refusal of the resolution**: the declaration, the check that failed and, for a check
 of one event, the site of the first event in the shape's order that fails it. -/
@@ -436,18 +418,6 @@ def participants (heard : Bool) (prover verifier : Role) (e : ShapeEvent V) :
       if (owner = prover ∨ prover ∉ hearers) ∧ (owner = verifier ∨ verifier ∉ hearers) then none
       else some .request
 
-/-- The suite's member for a law, by the law where the suite binds the law, and by the slot
-alone where it does not. Where the suite binds the law and no binding of it is a definition of
-the signature there is none: the member bound to no law is not taken in its place. A suite
-may bind one law twice; the first binding with the signature is the member. -/
-def findSuiteDeriveBound (enc : VocabEncoder V) (a : Admitted V) (suite : ModuleRef)
-    (stateTy : V.Ty) (law : V.LawKey) (drawIns : List V.Ty) (τ : V.Ty) :
-    Option (TypedFnRef V a.program.headers.fns (stateTy :: bytesTy :: drawIns) [τ, stateTy]) :=
-  if suite.lawMembers.any (fun entry => entry.1 = SuiteSlot.derive ∧ entry.2.1 = enc.lawKey law) then
-    findLawSlotMember suite SuiteSlot.derive (enc.lawKey law) fun key =>
-      findTypedFnRef a key (stateTy :: bytesTy :: drawIns) [τ, stateTy]
-  else findSuiteDerive enc a suite stateTy law drawIns τ
-
 /-- The layout's write and read for what the proof holds at an event: a message of the prover
 to the verifier that the layout does not recover, and a coin of the verifier that the prover
 hears at a site that the layout carries. -/
@@ -550,7 +520,7 @@ def resolveLaw (enc : VocabEncoder V) (a : Admitted V) (suite : ModuleRef) (stat
             if signature.out = e.τ then
               match signature.ins with
               | [] =>
-                  match findSuiteDeriveBound enc a suite stateTy law [] e.τ with
+                  match findSuiteDerive enc a suite stateTy law [] e.τ with
                   | some derive => .ok (some (Slot.ofSite e.site, ⟨e.τ, (law, derive)⟩))
                   | none => Resolution.refuse declKey .lawMember e.site
               | _ :: _ => Resolution.refuse declKey .lawOperands e.site
@@ -571,18 +541,16 @@ def resolveStatement (a : Admitted V) (suite : ModuleRef) (unitTy : V.Ty) (declK
           let more ← resolveStatement a suite unitTy declKey rest
           .ok (⟨τ, encode⟩ :: more)
 
-/-- The bytes that a derived scheme's transcript starts on. They are the bytes of the
-deployment's layers (`resolveSessionBytes`, injective in the tag and the scheme by
-`resolveSessionBytes_injective`), which refuses a tag in two places; the check is named by
-the tag's form: an empty tag, and otherwise a number of it that is no byte. -/
+/-- The bytes that a derived scheme's transcript starts on (`resolveSessionBytes`, injective
+in the tag and the scheme by `resolveSessionBytes_injective`); the refusal of a tag names its
+check: an empty tag, or a number of it that is no byte. -/
 def resolveSession (enc : VocabEncoder V) (a : Admitted V) (declaration : Declaration)
     (tag : Option (List Nat)) :
     Except Resolution.Refusal ((bs : List Nat) ×' (∀ b, b ∈ bs → b < 256)) :=
   match resolveSessionBytes enc a declaration tag with
   | .ok bytes => .ok bytes
-  | .error _ =>
-      if tag = some [] then Resolution.refuse declaration.key .sessionTag
-      else Resolution.refuse declaration.key .sessionBytes
+  | .error .empty => Resolution.refuse declaration.key .sessionTag
+  | .error .notBytes => Resolution.refuse declaration.key .sessionBytes
 
 /-- **The transcript's part of a derived scheme, with the table of its samples**: the bytes of
 the session, the definition that derives each coin of the prover that nobody hears where the

@@ -2,6 +2,10 @@ import Zkc.Tests.Core.Deployment.WitnessFixtures
 import Zkc.Tests.Core.Deployment.LineGrind
 import Zkc.Core.Program.OccurrenceLemmas
 import Zkc.Core.Program.LineTag
+import Zkc.Core.Statements
+import Zkc.Core.Format.Theorems
+import Zkc.Core.Scheme.Theorems
+import Zkc.Core.Run.Theorems
 
 /-!
 Kernel-checked structural, injectivity, and projection properties over deployment lines,
@@ -13,11 +17,49 @@ namespace Zkc.Core.Tests.Deployment
 
 open Zkc.Core
 
-/-- Identical `deployedIdentity` implies identical `declaration` via `deployEncoder_injective`. -/
-theorem deployed_identity_determines_declaration (d₁ d₂ : Deployed deployVocab)
-    (h : deployedIdentity deployEncoder d₁ = deployedIdentity deployEncoder d₂) :
-    d₁.declaration = d₂.declaration :=
-  (deployedIdentity_injective deployEncoder deployEncoder_injective d₁ d₂ h).1
+/-! ## The functions that are built, and the statements that they meet -/
+
+/-- The functions of the core at the fixtures' encoder. The two entries that are not built
+(`eraseRole`, `schedule`) are given trivially; no statement below reads them. -/
+def builtFunctions : Functions deployVocab where
+  elaborate := elaborateProgram
+  eraseRole := fun {_} _ {_} {_} _ => .mk [] [] []
+  format := canonicalFormat
+  admit := admit
+  check := check
+  resolve := Declaration.resolve deployEncoder
+  identity := schemeIdentity deployEncoder
+  run := fun M r _ p source limit => runProcess M source r p limit
+  schedule := fun _ _ _ _ _ _ _ => ([], fun _ => .limit)
+
+/-- **The three statements about a scheme, its identity and the executor that are proved**, at
+those functions. `Statements.resolveKeeps` and `Statements.deployedSafe` are not proved. -/
+theorem built_statements :
+    Statements.formats builtFunctions ∧ Statements.identityReads builtFunctions ∧
+      Statements.executorRuns builtFunctions :=
+  ⟨canonicalFormat_formats builtFunctions rfl,
+    schemeIdentity_identityReads deployEncoder builtFunctions rfl,
+    runProcess_executorRuns builtFunctions fun _ _ _ _ _ _ => rfl⟩
+
+/-- The canonical format of a pair of a scalar and a point of the fixtures' model is lawful
+(`canonicalFormat_lawful`). -/
+theorem canonical_format_of_a_pair :
+    (canonicalFormat deployModel deployCodecs
+      (.tuple (.cons dScalar (.cons dPoint .nil)))).Lawful
+      (deployModel.Valid (.tuple (.cons dScalar (.cons dPoint .nil)))) :=
+  canonicalFormat_lawful deployModel deployCodecs (.tuple (.cons dScalar (.cons dPoint .nil)))
+
+/-! ## The identity, the places and the keys of the lines -/
+
+/-- Two schemes with one identity have one declaration (`schemeIdentity_injective`, by the
+encoder's injectivity). -/
+theorem identity_determines_declaration (a₁ a₂ : Admitted deployVocab)
+    (declaration₁ declaration₂ : Declaration)
+    (same : schemeIdentity deployEncoder a₁ declaration₁ =
+      schemeIdentity deployEncoder a₂ declaration₂) :
+    declaration₁ = declaration₂ :=
+  (schemeIdentity_injective deployEncoder deployEncoder_injective a₁ a₂ declaration₁
+    declaration₂ same).1
 
 /-- By `encodePlace_injective`: two iterations of a loop and two attempts of a retry have
 distinct place encodings. -/
@@ -33,13 +75,6 @@ theorem places_of_two_iterations_and_of_two_attempts :
 theorem lines_keys_differ :
     Lines.tellsProver ≠ Lines.tellsVerifier ∧ Lines.tellsVerifier ≠ Lines.transports ∧
       Lines.tellsProver ≠ Lines.transports := by
-  decide
-
-/-- Representative mapping from `Resolution.Check` variants to Core `Rule` identifiers. -/
-theorem checks_map_to_the_cores_rules :
-    [Resolution.Check.written, .message, .scope, .layoutUnit, .sessionTag, .law,
-      .lawOperands].map (·.rule) =
-      [.callee, .protocol, .attempt, .linear, .literal, .row, .operands] := by
   decide
 
 /-- The key of the tests' grind: that of the first grind of a scheme. -/

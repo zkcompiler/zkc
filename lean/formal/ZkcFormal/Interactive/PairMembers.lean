@@ -1,6 +1,6 @@
 module
 
-public import Zkc.Core.World.Layer
+public import Zkc.Core.Program.Positional
 public import ZkcFormal.Interactive.Sumcheck
 public import Zkc.Core.Meaning.Local
 public import Zkc.Core.Program.Typed

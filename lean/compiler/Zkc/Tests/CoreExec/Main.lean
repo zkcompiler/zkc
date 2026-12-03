@@ -1,7 +1,6 @@
 import Zkc.Tools.TestRunner
 import Zkc.Tests.CoreExec.Fixtures
 import Zkc.Tests.CoreExec.Behavior
-import Zkc.Tests.CoreExec.Refusals
 import Zkc.Tests.CoreExec.Lines
 import Zkc.Tests.CoreExec.LineSamples
 import Zkc.Tests.CoreExec.LineIdeal
@@ -15,7 +14,7 @@ import Zkc.Tests.CoreExec.LineCarriesExec
 Native test driver (`zkc-core-tests`) for Core finite-model execution regressions.
 
 Runs under `lake test` alongside kernel-checked mathematical witnesses (`ZkcCoreTests`,
-`ZkcVocabularyTests`), admitting and deploying shared fixtures natively once per invocation and
+`ZkcVocabularyTests`), admitting the shared fixtures natively once per invocation and
 dispatching all suites across a bounded worker pool via `Zkc.Tools.TestRunner`.
 -/
 
@@ -30,7 +29,6 @@ private structure SuiteEntry where
 
 private def allSuites : Array SuiteEntry := #[
   { name := "behavior", moduleStem := "Behavior", run := runBehaviorSuite },
-  { name := "refusals", moduleStem := "Refusals", run := runRefusalsSuite },
   { name := "lines", moduleStem := "Lines", run := runLinesSuite },
   { name := "line-samples", moduleStem := "LineSamples", run := runLineSamplesSuite },
   { name := "line-ideal", moduleStem := "LineIdeal", run := runLineIdealSuite },

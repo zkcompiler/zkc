@@ -2,7 +2,7 @@ module
 
 public import ZkcFormal.Written.Ceiling
 public import ZkcFormal.ChargedProbability
-public import Zkc.Core.World.Stack
+public import Zkc.Core.Meaning.Events
 
 @[expose] public section
 

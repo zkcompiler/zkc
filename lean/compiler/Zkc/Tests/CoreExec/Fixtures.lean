@@ -1,8 +1,8 @@
 import Zkc.Tests.Core.Deployment.Fixtures
 
 /-!
-Computable execution-only fixtures, declarations, helpers, and shared native `SuiteEnv` for
-`zkc-core-tests` (`ZkcCoreExecTests`).
+Computable fixtures, declarations and the shared `SuiteEnv` of `zkc-core-tests`
+(`ZkcCoreExecTests`).
 
 Intentionally imports only computable `Zkc.Tests.Core.Deployment.Fixtures` (never
 `WitnessFixtures` or `Zkc.Kernel`), so every definition compiles to native code and executes in
@@ -45,8 +45,8 @@ def runChecks (m : CheckM Unit) : Nat × Array String :=
 
 /-! ## Execution-only suites and protocols -/
 
-/-- Minimal suite containing only `SuiteSlot.encode` (no `start`, `absorb`, or `derive`):
-demonstrates that `deployIdeal` has zero dependence on concrete hash/sponge functions. -/
+/-- A suite with only the encoders (`SuiteSlot.encode`; no `start`, `absorb` or `derive`): a
+derived scheme over it has no lines. -/
 def toyIdealOnlySuite : ModuleRef where
   members := [
     (SuiteSlot.encode, ⟨102⟩),
@@ -144,8 +144,8 @@ def doubleApplyProto : Definition deployVocab :=
       .op ⟨740⟩ [] (.apply ⟨205⟩ [0, 1]) [0, 1],
       .op ⟨741⟩ [] (.apply ⟨205⟩ [0, 1]) [0, 1]] [])
 
-/-- Looped two-round Schnorr (`key = 207`) exercising `.loop` deployment, specialization, and
-per-iteration `callSeq` separation in `samples`. -/
+/-- Looped two-round Schnorr (`key = 207`): a scheme over a loop, with the samples of two
+iterations apart. -/
 def loopSchnorrProto : Definition deployVocab :=
   .protocol ⟨207⟩ 2 [⟨dScalar, [0]⟩, ⟨dPoint, [0, 1]⟩] []
     (.mk [0, 1] [
@@ -311,86 +311,6 @@ def retryCompactDecl : Declaration :=
   { retryPlainDecl with
     key := ⟨32⟩
     layout := some ⟨toyLayoutModule, [⟨[], ⟨413⟩⟩], [(⟨[], ⟨412⟩⟩, ⟨108⟩)]⟩ }
-
-/-! ## Execution helpers -/
-
-/-- Extract the single proof byte list from `Stack.Gives (d.stack 0)`. -/
-def extractProofBytes : {ts : List (Ty DeployType)} → HList deployModel.Val ts → Option (List Nat)
-  | [.seq (.fin 256) none], .cons bs .nil => some bs
-  | _, _ => none
-
-/-- Pack a proof byte list into `Stack.Takes (d.stack 1)`. -/
-def packProofBytes (bs : List Nat) : (ts : List (Ty DeployType)) → Option (HList deployModel.Val ts)
-  | [.seq (.fin 256) none] => some (.cons bs .nil)
-  | _ => none
-
-/-- Run prover on `(d, witness, statement, nonce)` using official `Core.execute`. -/
-def runProve (d : Deployed deployVocab) (witness statement nonce : Nat) : Option (List Nat) :=
-  if hEmpty : Stack.Takes (d.stack 0) = [] then
-    (schnorrInputs d.entry.ins witness statement).bind fun ins =>
-      (prove execute d deployModel 0 (hideAll deployModel 0 ins) hEmpty
-        (fixedNonceSource nonce) 512).bind extractProofBytes
-  else none
-
-/-- Run verifier on `(d, statement, proof)` using official `Core.execute`. -/
-def runVerify (d : Deployed deployVocab) (statement : Nat) (proof : List Nat) : Bool :=
-  match schnorrInputs d.entry.ins 0 statement, packProofBytes proof (Stack.Takes (d.stack 1)) with
-  | some ins, some taken =>
-      (verify execute d deployModel 1 (hideAll deployModel 1 ins) taken
-        (fixedNonceSource 0) 512).isSome
-  | _, _ => false
-
-/-- Run prover via `Core.specialize` and compare its exact proof bytes against `d.run`. -/
-def runProveSpecialized (d : Deployed deployVocab) (witness statement nonce : Nat) :
-    Option (List Nat) :=
-  if hEmpty : Stack.Takes (d.stack 0) = [] then
-    (schnorrInputs d.entry.ins witness statement).bind fun ins =>
-      let cr := specialize d 0
-      let p := cr.denote deployModel (Defs.fnTable deployModel d.admitted.program.defs)
-        (hideAll deployModel 0 ins) (cast (congrArg (HList deployModel.Val) hEmpty.symm) .nil)
-      match (runProcess deployModel (fixedNonceSource nonce) 0 p 512).1 with
-      | .ended (.returned (_, gives)) => extractProofBytes gives
-      | _ => none
-  else none
-
-/-- Run verifier via `Core.specialize`. -/
-def runVerifySpecialized (d : Deployed deployVocab) (statement : Nat) (proof : List Nat) : Bool :=
-  match schnorrInputs d.entry.ins 0 statement, packProofBytes proof (Stack.Takes (d.stack 1)) with
-  | some ins, some taken =>
-      let cr := specialize d 1
-      let p := cr.denote deployModel (Defs.fnTable deployModel d.admitted.program.defs)
-        (hideAll deployModel 1 ins) taken
-      match (runProcess deployModel (fixedNonceSource 0) 1 p 512).1 with
-      | .ended (.returned _) => true
-      | _ => false
-  | _, _ => false
-
-/-- Run an ideal random-oracle verifier process by answering every `.own (.request idealServiceKey)`
-query over `idealQueryTy dByte` (`((metaLog, dataLog), drawLbl)`) and recording every queried path. -/
-def runIdealOracle {A : Type} :
-    Process (RSig deployModel) Stop A → Nat →
-      Option A × List (List (List Nat) × List (List Nat) × List Nat)
-  | .done a, _ => (some a, [])
-  | .halt _, _ => (none, [])
-  | .call (.own (.request k) [] _
-        [.tuple (.cons (.tuple (.cons (.seq (.seq (.fin 256) none) none)
-                                (.cons (.seq (.seq (.fin 256) none) none) .nil)))
-                       (.cons (.seq (.fin 256) none) .nil))]
-        (.cons ((metaLog, dataLog, ()), lbl, ()) .nil) (.nominal .scalar)) next, n + 1 =>
-      if k = idealServiceKey then
-        match evalIdealPathConcrete metaLog dataLog with
-        | some st =>
-            let c := (mixBytes st (0xFF :: lbl)) % 11
-            let (res, qs) := runIdealOracle (next c) n
-            (res, (metaLog, dataLog, lbl) :: qs)
-        | none => (none, [])
-      else (none, [])
-  | .call _ _, _ => (none, [])
-
-def constructionClauseSites (d : Deployed deployVocab) (r : Role) : List Site :=
-  match (d.stack r).find? (fun l => l.line == .construction) with
-  | some l => l.clauses.map (·.site.site)
-  | none => []
 
 /-! ## Distribution-aware two-law vocabulary (`uniform` vs `nonzero` on `.fin 11`) -/
 
@@ -596,39 +516,12 @@ def twoLawDecl : Declaration where
 def twoLawSwappedDecl : Declaration :=
   { twoLawDecl with construction := .derived twoLawSuiteSwapped none }
 
-/-! ## Shared native runtime environment (admitted and deployed once per run) -/
+/-! ## The shared environment (admitted once per run) -/
 
 structure SuiteEnv where
   admittedSuite : Admitted deployVocab
   admittedDag : Admitted deployVocab
   admittedTwoLaw : Admitted twoLawVocab
-  schnorrDeployed : Deployed deployVocab
-  schnorrTaggedDeployed : Deployed deployVocab
-  schnorrTaggedOtherAppDeployed : Deployed deployVocab
-  schnorrAppCtxDeployed : Deployed deployVocab
-  schnorrSamplesDeployed : Deployed deployVocab
-  schnorrSamplesAppDeployed : Deployed deployVocab
-  schnorrCompactDeployed : Deployed deployVocab
-  multiDrawDeployed : Deployed deployVocab
-  retrySchnorrDeployed : Deployed deployVocab
-  interactiveDeployed : Deployed deployVocab
-  authoredDeployed : Deployed deployVocab
-  doubleApplyDeployed : Deployed deployVocab
-  doubleApplySamplesDeployed : Deployed deployVocab
-  loopSchnorrDeployed : Deployed deployVocab
-  loopSchnorrSamplesDeployed : Deployed deployVocab
-  dagSchnorrDeployed : Deployed deployVocab
-  schnorrIdealDeployed : Deployed deployVocab
-  schnorrIdealOnlyDeployed : Deployed deployVocab
-  multiDrawIdealDeployed : Deployed deployVocab
-  doubleApplyIdealDeployed : Deployed deployVocab
-  loopSchnorrIdealDeployed : Deployed deployVocab
-  branchingStreamingDeployed : Deployed deployVocab
-  schnorrCarriedDeployed : Deployed deployVocab
-  retryPlainDeployed : Deployed deployVocab
-  retryCompactDeployed : Deployed deployVocab
-  twoLawDeployed : Deployed twoLawVocab
-  twoLawSwappedDeployed : Deployed twoLawVocab
 
 def mustOk {ε α : Type} (label : String) : Except ε α → IO α
   | .ok a => pure a
@@ -638,45 +531,7 @@ def SuiteEnv.build : IO SuiteEnv := do
   let admittedSuite ← mustOk "admit deployTestProgram" (admit deployTestProgram noAssociation)
   let admittedDag ← mustOk "admit dagTestProgram" (admit dagTestProgram noAssociation)
   let admittedTwoLaw ← mustOk "admit twoLawProgram" (admit twoLawProgram noAssociation)
-  let dep (label : String) (decl : Declaration) :=
-    mustOk s!"deploy {label}" (deploy deployEncoder admittedSuite decl)
-  let depIdeal (label : String) (decl : Declaration) :=
-    mustOk s!"deployIdeal {label}" (deployIdeal deployEncoder idealServiceKey admittedSuite decl)
-  pure {
-    admittedSuite
-    admittedDag
-    admittedTwoLaw
-    schnorrDeployed := ← dep "schnorrDecl" schnorrDecl
-    schnorrTaggedDeployed := ← dep "schnorrTaggedDecl" schnorrTaggedDecl
-    schnorrTaggedOtherAppDeployed := ← dep "schnorrTaggedOtherAppDecl" schnorrTaggedOtherAppDecl
-    schnorrAppCtxDeployed := ← dep "schnorrAppCtxDecl" schnorrAppCtxDecl
-    schnorrSamplesDeployed := ← dep "schnorrSamplesDecl" schnorrSamplesDecl
-    schnorrSamplesAppDeployed := ← dep "schnorrSamplesAppDecl" schnorrSamplesAppDecl
-    schnorrCompactDeployed := ← dep "schnorrCompactDecl" schnorrCompactDecl
-    multiDrawDeployed := ← dep "multiDrawDecl" multiDrawDecl
-    retrySchnorrDeployed := ← dep "retrySchnorrDecl" retrySchnorrDecl
-    interactiveDeployed := ← dep "interactiveDecl" interactiveDecl
-    authoredDeployed := ← dep "authoredDecl" authoredDecl
-    doubleApplyDeployed := ← dep "doubleApplyDecl" doubleApplyDecl
-    doubleApplySamplesDeployed := ← dep "doubleApplySamplesDecl" doubleApplySamplesDecl
-    loopSchnorrDeployed := ← dep "loopSchnorrDecl" loopSchnorrDecl
-    loopSchnorrSamplesDeployed := ← dep "loopSchnorrSamplesDecl" loopSchnorrSamplesDecl
-    dagSchnorrDeployed := ← mustOk "deploy dagSchnorrDecl"
-      (deploy deployEncoder admittedDag dagSchnorrDecl)
-    schnorrIdealDeployed := ← depIdeal "schnorrDecl" schnorrDecl
-    schnorrIdealOnlyDeployed := ← depIdeal "schnorrIdealOnlyDecl" schnorrIdealOnlyDecl
-    multiDrawIdealDeployed := ← depIdeal "multiDrawDecl" multiDrawDecl
-    doubleApplyIdealDeployed := ← depIdeal "doubleApplyDecl" doubleApplyDecl
-    loopSchnorrIdealDeployed := ← depIdeal "loopSchnorrDecl" loopSchnorrDecl
-    branchingStreamingDeployed := ← dep "branchingStreamingDecl" branchingStreamingDecl
-    schnorrCarriedDeployed := ← dep "schnorrCarriedDecl" schnorrCarriedDecl
-    retryPlainDeployed := ← dep "retryPlainDecl" retryPlainDecl
-    retryCompactDeployed := ← dep "retryCompactDecl" retryCompactDecl
-    twoLawDeployed := ← mustOk "deploy twoLawDecl"
-      (deploy twoLawEncoder admittedTwoLaw twoLawDecl)
-    twoLawSwappedDeployed := ← mustOk "deploy twoLawSwappedDecl"
-      (deploy twoLawEncoder admittedTwoLaw twoLawSwappedDecl)
-  }
+  pure { admittedSuite, admittedDag, admittedTwoLaw }
 
 /-- Resolve a declaration's lines against the shared native suite program. -/
 def SuiteEnv.linesOf (env : SuiteEnv) (declaration : Declaration) : Option (Lines deployVocab) :=

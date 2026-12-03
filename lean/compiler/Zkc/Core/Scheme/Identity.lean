@@ -15,8 +15,8 @@ identity of a scheme over an admitted program (`schemeIdentity`), which:
    reaches, and under an injective encoder of the vocabulary's keys is injective in them
    (`schemeIdentity_injective`).
 The labels of a statement's input, of a message and of a draw, and the bytes of the place of
-an occurrence, are encoded here too. The identity of a deployed scheme, with what it reads, is
-`Scheme/DeployedIdentity.lean`.
+an occurrence, are encoded here too. That the identity reads nothing else of a program is
+`Scheme/Theorems.lean`.
 -/
 
 namespace Zkc.Core
@@ -391,15 +391,25 @@ def encodeDefinition {V : Vocabulary} (enc : VocabEncoder V) : Definition V → 
         encodeList (encodeLTy enc) outs ++
         encodeRegion (encodeProtocolRaw enc) (encodeList encodeNat) body
 
+/-- The keys of the definitions that a scheme reaches in an admitted program: its entry and
+the definitions that its declaration names, each with what it calls. -/
+def Declaration.reached {V : Vocabulary} (declaration : Declaration) (a : Admitted V) :
+    List Key :=
+  (declaration.entry :: declaration.definitions).flatMap a.program.defs.closureOf
+
+/-- The erased definitions that a scheme reaches, in the program's order: what the scheme's
+identity reads of the program. -/
+def Declaration.reachedDefinitions {V : Vocabulary} (declaration : Declaration)
+    (a : Admitted V) : List (Definition V) :=
+  (erase a.program).definitions.filter fun d => decide (d.key ∈ declaration.reached a)
+
 /-- Versioned canonical identity bytes (`zkc.core.proof/0`) of a scheme over an admitted program:
-binds the declaration (including application context) and all reachable erased definitions in
-`closure`. -/
+binds the declaration (including application context) and the erased definitions that it
+reaches (`Declaration.reachedDefinitions`). -/
 def schemeIdentity {V : Vocabulary} (enc : VocabEncoder V) (a : Admitted V)
     (declaration : Declaration) : List Nat :=
-  let closure := (declaration.entry :: declaration.definitions).flatMap a.program.defs.closureOf
-  let defs := (erase a.program).definitions.filter fun d => decide (d.key ∈ closure)
   proofDomainTag ++ encodeDeclaration declaration ++
-    encodeList (encodeDefinition enc) defs
+    encodeList (encodeDefinition enc) (declaration.reachedDefinitions a)
 
 /-! ## Byte-range invariants (`< 256`) -/
 
@@ -1738,26 +1748,19 @@ theorem encodeDefinition_prefixFree {V : Vocabulary} (enc : VocabEncoder V) (hEn
       (encodeProtocolRaw_prefixFree enc hEnc) (encodeList_prefixFree encodeNat_prefixFree) _ _ r₁ r₂ h4
     exact ⟨by rw [hk, hrol, hi, ho, hb], hr⟩
 
-/-- Exact converse of `deployedIdentity_reads` under an injective `VocabEncoder`: equal canonical
-identities imply literal equality of the declarations and of the reachable erased definitions. -/
+/-- Exact converse of `schemeIdentity_identityReads` under an injective `VocabEncoder`: equal
+canonical identities imply literal equality of the declarations and of the reachable erased
+definitions. -/
 theorem schemeIdentity_injective {V : Vocabulary} (enc : VocabEncoder V) (hEnc : enc.Injective)
     (a₁ a₂ : Admitted V) (decl₁ decl₂ : Declaration)
     (hEq : schemeIdentity enc a₁ decl₁ = schemeIdentity enc a₂ decl₂) :
-    decl₁ = decl₂ ∧
-    ((erase a₁.program).definitions.filter fun d =>
-      decide (d.key ∈ (decl₁.entry :: decl₁.definitions).flatMap a₁.program.defs.closureOf)) =
-    ((erase a₂.program).definitions.filter fun d =>
-      decide (d.key ∈ (decl₂.entry :: decl₂.definitions).flatMap a₂.program.defs.closureOf)) := by
+    decl₁ = decl₂ ∧ decl₁.reachedDefinitions a₁ = decl₂.reachedDefinitions a₂ := by
   unfold schemeIdentity at hEq
-  dsimp only at hEq
   simp only [List.append_assoc] at hEq
   have h1 := List.append_cancel_left hEq
   obtain ⟨hDecl, hRest⟩ := encodeDeclaration_prefixFree decl₁ decl₂ _ _ h1
   obtain ⟨hDefs, _⟩ := encodeList_prefixFree (encodeDefinition_prefixFree enc hEnc)
-    ((erase a₁.program).definitions.filter fun d =>
-      decide (d.key ∈ (decl₁.entry :: decl₁.definitions).flatMap a₁.program.defs.closureOf))
-    ((erase a₂.program).definitions.filter fun d =>
-      decide (d.key ∈ (decl₂.entry :: decl₂.definitions).flatMap a₂.program.defs.closureOf))
+    (decl₁.reachedDefinitions a₁) (decl₂.reachedDefinitions a₂)
     [] [] (by rw [List.append_nil, List.append_nil]; exact hRest)
   exact ⟨hDecl, hDefs⟩
 

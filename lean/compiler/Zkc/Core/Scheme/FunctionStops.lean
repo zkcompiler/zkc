@@ -159,7 +159,6 @@ theorem Defs.fnTable_noAbort :
   | _, .protocol _ _ _ _ rest, hNo, hdr, c, args =>
       Defs.fnTable_noAbort rest hNo hdr c args
 
-open LayerBuild
 
 variable {M}
 
@@ -171,7 +170,7 @@ theorem Local.result_stop {A : Type} {P : Stop → Prop} :
   | .call op _, _, _, _ => nomatch op
 
 /-- What a reference to a function computes stops as the functions do. -/
-theorem LayerBuild.TypedFnRef.eval_stops {fns : List (FnHeader V)} {ins outs : List V.Ty}
+theorem TypedFnRef.eval_stops {fns : List (FnHeader V)} {ins outs : List V.Ty}
     {P : Stop → Prop} {table : FnTable M fns}
     (stops : ∀ hdr (c : Member fns hdr) args, (table hdr c args).Stops P)
     (ref : TypedFnRef V fns ins outs) (args : HList M.Val ins) :
@@ -182,7 +181,7 @@ theorem LayerBuild.TypedFnRef.eval_stops {fns : List (FnHeader V)} {ins outs : L
   exact stops hdr member args
 
 /-- And a reference to a function that may stop. -/
-theorem LayerBuild.SafeFnRef.eval_stops {fns : List (FnHeader V)} {ins outs : List V.Ty}
+theorem SafeFnRef.eval_stops {fns : List (FnHeader V)} {ins outs : List V.Ty}
     {P : Stop → Prop} {table : FnTable M fns}
     (stops : ∀ hdr (c : Member fns hdr) args, (table hdr c args).Stops P)
     (ref : SafeFnRef V fns ins outs) (args : HList M.Val ins) :

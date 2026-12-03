@@ -20,9 +20,9 @@ section
 variable {V : Vocabulary} (M : Model V)
 
 /-- The bytes of a label, as a value. -/
-def labelValue (label : List Nat) (bytes : ∀ b, b ∈ label → b < 256) : M.Val LayerBuild.bytesTy :=
-  Ty.readLiteral M LayerBuild.bytesTy (label.length :: label)
-    (LayerBuild.bytesLiteral_reads label bytes)
+def labelValue (label : List Nat) (bytes : ∀ b, b ∈ label → b < 256) : M.Val bytesTy :=
+  Ty.readLiteral M bytesTy (label.length :: label)
+    (bytesLiteral_reads label bytes)
 
 /-- The values of the statement that a role of the two has: the inputs that both the prover and
 the verifier hold, in order. -/

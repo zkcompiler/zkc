@@ -165,10 +165,6 @@ private structure ResolutionEnv where
   admittedLinear : Admitted deployVocab
   admittedAborting : Admitted deployVocab
 
-private def ruleOf {V : Vocabulary} {α : Type} : Except (List (ProgramRefusal V)) α → Option Rule
-  | .error (refusal :: _) => some refusal.rule
-  | _ => none
-
 private def refusalOf {α : Type} :
     Except Resolution.Refusal α → Option (Resolution.Check × Option Site)
   | .error refusal => some (refusal.check, refusal.site)
@@ -178,12 +174,9 @@ private structure RefusalRow where
   check : Resolution.Check
   site : Option Site
   answered : Option (Resolution.Check × Option Site)
-  layersRefuse : Bool
-  layers : Option Rule
 
 private def RefusalRow.holds (row : RefusalRow) : Bool :=
-  decide (row.answered = some (row.check, row.site)) &&
-    decide (row.layers = if row.layersRefuse then some row.check.rule else none)
+  decide (row.answered = some (row.check, row.site))
 
 /-- Static refusal specification separating the compile-time `Resolution.Check` tag from the
 runtime evaluation thunk, allowing `every_check_has_a_row_or_a_reason` to be decided at compile
@@ -194,29 +187,25 @@ private structure RefusalSpec where
   run : ResolutionEnv → RefusalRow
 
 private def specDeploy (label : String) (pick : ResolutionEnv → Admitted deployVocab)
-    (declaration : Declaration) (check : Resolution.Check) (site : Option Site := none)
-    (layersRefuse : Bool := true) : RefusalSpec where
+    (declaration : Declaration) (check : Resolution.Check) (site : Option Site := none) :
+    RefusalSpec where
   label := label
   check := check
-  run env :=
-    let a := pick env
-    ⟨check, site, refusalOf (declaration.resolve deployEncoder a), layersRefuse,
-      ruleOf (deploy deployEncoder a declaration)⟩
+  run env := ⟨check, site, refusalOf (declaration.resolve deployEncoder (pick env))⟩
 
 private def specTwoLaw (label : String) (declaration : Declaration) (check : Resolution.Check)
-    (site : Option Site := none) (layersRefuse : Bool := true) : RefusalSpec where
+    (site : Option Site := none) : RefusalSpec where
   label := label
   check := check
   run env :=
-    ⟨check, site, refusalOf (declaration.resolve twoLawEncoder env.suite.admittedTwoLaw),
-      layersRefuse, ruleOf (deploy twoLawEncoder env.suite.admittedTwoLaw declaration)⟩
+    ⟨check, site, refusalOf (declaration.resolve twoLawEncoder env.suite.admittedTwoLaw)⟩
 
 private def specByHand (label : String) (mkData : ResolutionEnv → Option (Lines.Data deployVocab))
     (check : Resolution.Check) : RefusalSpec where
   label := label
   check := check
   run env :=
-    ⟨check, none, (mkData env).bind fun D => refusalOf D.checked, false, none⟩
+    ⟨check, none, (mkData env).bind fun D => refusalOf D.checked⟩
 
 private def top (key : Nat) : Option Site := some ⟨[], ⟨key⟩⟩
 private def thirdOffline : List RoleKind := [.online, .online, .offline]
@@ -391,17 +380,17 @@ private def scopeAndSiteSpecs : List RefusalSpec := [
 
 private def closedSpecs : List RefusalSpec := [
   specDeploy "closed.derived_third_offline" refusalsA
-    { schnorrDecl with entry := ⟨312⟩, kinds := thirdOffline } .online none false,
+    { schnorrDecl with entry := ⟨312⟩, kinds := thirdOffline } .online,
   specDeploy "closed.authored_third_offline" refusalsA
-    { authoredDecl with entry := ⟨324⟩, kinds := thirdOffline } .online none false,
+    { authoredDecl with entry := ⟨324⟩, kinds := thirdOffline } .online,
   specDeploy "closed.verifier_aborts" refusalsA
-    { schnorrDecl with entry := ⟨322⟩ } .abortOwner none false,
+    { schnorrDecl with entry := ⟨322⟩ } .abortOwner,
   specDeploy "closed.aborting_fn" abortingA
-    schnorrDecl .functions none false,
+    schnorrDecl .functions,
   specDeploy "closed.verifier_only_stmt" refusalsA
-    { schnorrDecl with entry := ⟨321⟩ } .bound none false,
+    { schnorrDecl with entry := ⟨321⟩ } .bound,
   specTwoLaw "closed.twoLaw_misbound"
-    { twoLawDecl with construction := .derived twoLawSuiteMisbound none } .lawMember (top 11) false]
+    { twoLawDecl with construction := .derived twoLawSuiteMisbound none } .lawMember (top 11)]
 
 private def handSpecs : List RefusalSpec := [
   specByHand "hand.covered" (fun env =>
@@ -510,27 +499,18 @@ def runLineResolutionSuite (suite : SuiteEnv) : Nat × Array String := runChecks
           ).isSome
 
       -- Non-top-slot carried and recovered rows
-      match deploy deployEncoder suite.admittedSuite loopCarriedDecl,
-          deploy deployEncoder suite.admittedSuite applyCarriedDecl,
-          deploy deployEncoder suite.admittedSuite secondCarriedDecl,
-          deploy deployEncoder suite.admittedSuite choiceCarriedDecl,
-          deploy deployEncoder admittedRefusals applyRecoveredDecl with
-      | .ok loopCarriedDeployed, .ok applyCarriedDeployed, .ok secondCarriedDeployed,
-          .ok choiceCarriedDeployed, .ok applyRecoveredDeployed =>
-          expect "lines_slots_loop_carried" <|
-            toyRow suite.admittedSuite loopCarriedDecl loopCarriedDeployed
-          expect "lines_slots_apply_carried" <|
-            toyRow suite.admittedSuite applyCarriedDecl applyCarriedDeployed
-          expect "lines_slots_second_carried" <|
-            toyRow suite.admittedSuite secondCarriedDecl secondCarriedDeployed
-          expect "lines_slots_choice_carried" <|
-            toyRow suite.admittedSuite choiceCarriedDecl choiceCarriedDeployed
-          expect "lines_slots_apply_recovered" <|
-            toyRow admittedRefusals applyRecoveredDecl applyRecoveredDeployed
-          expect "lines_slots_apply_recovered_alt" <|
-            toyRowAt admittedRefusals applyRecoveredDecl applyRecoveredDeployed 2 4
-      | _, _, _, _, _ =>
-          expect "slot_rows_deploy" false "one or more slot-variant declarations failed to deploy"
+      expect "lines_slots_loop_carried" <|
+        toyRow suite.admittedSuite loopCarriedDecl
+      expect "lines_slots_apply_carried" <|
+        toyRow suite.admittedSuite applyCarriedDecl
+      expect "lines_slots_second_carried" <|
+        toyRow suite.admittedSuite secondCarriedDecl
+      expect "lines_slots_choice_carried" <|
+        toyRow suite.admittedSuite choiceCarriedDecl
+      expect "lines_slots_apply_recovered" <|
+        toyRow admittedRefusals applyRecoveredDecl
+      expect "lines_slots_apply_recovered_alt" <|
+        toyRowAt admittedRefusals applyRecoveredDecl 2 4
 
       -- Table shapes and coverage failure controls
       expect "resolution_tables" <|
@@ -574,6 +554,7 @@ def runLineResolutionSuite (suite : SuiteEnv) : Nat × Array String := runChecks
         readsAt suite schnorrCompactDecl [10, 3] ((⟨[], ⟨13⟩⟩ : Occurrence).under (.line ⟨7⟩)) ==
           some (.inr .undefined) &&
         absorbsAt suite schnorrDecl ⟨[], ⟨12⟩⟩ == some true &&
+        absorbsAt suite schnorrDecl ⟨[], ⟨16⟩⟩ == some false &&
         absorbsAt suite schnorrDecl ((⟨[], ⟨12⟩⟩ : Occurrence).under (.line ⟨7⟩)) == some false
 
       expect "bound_only_where_derived" <|

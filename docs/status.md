@@ -136,20 +136,30 @@ In a generic definition the opaque pass uses the interface alone.
 
 A kernel (`#[kernel("…")]`) is checked by the rule FN5 and kept by the frontend in the lowered declaration of its definition. It is no field of a Core definition and no byte of a scheme's identity. No artifact lists kernels yet, and nothing runs one: every executor runs the body.
 
-The Core library (`Zkc.Core`) now implements canonical wire formats (`canonicalFormat`),
-canonical scheme identity (`deployedIdentity`), distribution-aware non-interactive and ideal
-random-oracle deployment (`deploy`, `deployIdeal`), DAG-preserving multi-procedure handler
-specialization (`specialize`), and a total fuel-bounded reference executor (`execute`), with
-kernel-checked proofs of `Statements.formats`, `identityReads`, `deployKeeps`,
-`deployFindsRoles`, `deployMatches`, `deployScoped`, `deployFresh`, `deployedSafe`,
-`deployCoverage`, `completeStreaming`, `idealLink`, `executorRuns`, plus
-`deploy_complete_samples`, `deploy_complete_compact`, `deploy_complete_retry`,
-`deployIdeal_queries_nodup`, cross-scheme/session/statement query disjointness,
-and `specialize_sound`. Frontend emission
+The Core library (`Zkc.Core`) implements canonical wire formats (`canonicalFormat`),
+canonical scheme identity (`schemeIdentity`), the resolution of a scheme's declaration into
+its lines (`Declaration.resolve`, below) and a total fuel-bounded reference executor of a
+process (`runProcess`), with kernel-checked proofs of `Statements.formats`, `identityReads` and
+`executorRuns`. A scheme is deployed as its lines and in no other way. The stack of handlers
+that deployed a scheme before the lines, its ideal random-oracle deployment and the
+specialization of a role with its handlers to closed code are removed with their theorems.
+So the core has no theorem yet for: completeness (that the verifier under a scheme's lines
+accepts the proof of the prover under its lines), in any of the forms that the handlers had
+it (streaming, compact, with samples, with a retry); that a role under its lines never stops
+`undefined` (`Statements.deployedSafe`, stated on the lines and not proved) and that the
+resolution keeps what it was given (`Statements.resolveKeeps`, likewise); that the tables of a
+record cover what its lines look for; and the link of the asking world to an ideal random
+oracle with the separation of its queries. Each returns as a statement on the record of the
+lines; until then the rows of the tests evaluate the lines on the fixtures. `Statements` does
+not hold completeness, what a role under its lines asks, or the ideal link yet: completeness is
+stated on the wire of a run, which is not defined yet, and each of the others enters with the
+definitions that it is stated on. A scheme with an
+offline role or a service has no lines. Closed code does not return as a second form of a
+role: a backend reads the record. Frontend emission
 of derived scheme declarations, a standard runtime model for participant programs, and CLI
 execution commands remain pending.
 The historical commands to run, prove, verify and read trees have been removed. Frontend
-derived construction awaits emitting scheme declarations against the Core deployment stage.
+derived construction awaits emitting scheme declarations that the resolution takes.
 Written scheme selection checks the deployed roles (SC3) and checks that the statement operands
 of a written claim come from inputs held by both prover and verifier (SC4). The scheme-wide SC4
 requirement to mark a verifier-only input private currently has no checker. The frontend
@@ -181,10 +191,7 @@ another site and puts what it moves under the frame of an attempt
 the facts of the protocol as written are their case with every beginning resolved as `0`. That
 no occurrence is asked twice is one induction over the fold of any semantics, inside its
 module (`Zkc/Core/Meaning/Occurrences.lean`); the other two are inductions over the fold with
-marks. Nothing uses the
-facts at a number yet: the old layer's retried completeness still assumes that a program does
-not read the number of its attempt. The deployment stage does not use the
-marks yet: its retry is the one inside the handler's run.
+marks. No statement of completeness uses the facts at a number yet.
 
 A channel answers the effects of a process from a state and stops with the stop alone
 (`Channel`). For a channel on the protocol's process with marks and a channel on a role, a law
@@ -198,10 +205,10 @@ statement about a deployment is to ask beside the laws. What such a line needs o
 under it holds of every typed protocol: every stop of it names a role of the protocol
 (`protocolMarked_blames`, `Zkc/Core/Projection/Blames.lean`), since a computation has a role,
 a guard is of those who perform it, and a callee's roles are roles of its caller. What is given at each effect of a process (`Process.Each`) is kept by a channel whose
-clause keeps it at one effect; the deployment stage's conditions on a role's process are stated
-with it, and three predicates of the same form are still definitions of their own
-(`Protocol.OccsIn`, `Protocol.NoSitesIn` and `Process.ClosedEffects`). The deployment stage's own transcript, layouts and samples are handlers; the same
-lines on channels are below ("A scheme with a proof is also given as its lines").
+clause keeps it at one effect; the conditions on a role's process under its lines are stated
+with it, and one predicate of the same form is still a definition of its own
+(`Protocol.OccsIn`). A scheme's transcript, layout and samples are lines on channels, below
+("A scheme with a proof is given as its lines").
 
 The retry of an attempt is also a function on a role's process (`Program.retry`), whose bodies
 are answered by the numbering's clause. For a role alone, to which nothing gives a message: if
@@ -231,14 +238,10 @@ them in answer to another effect, lets attempts through (`Channel.LetsAttemptsTh
 the numbering under it, and a process whose attempt begins once, its stops outside the body
 meeting a condition that the channel's stops meet, stays one under it. No statement of
 completeness uses any of these yet. A prover under its
-lines is retried by `Program.retry` (below); the retry of the deployment's layers, inside the
-run of a handler, is the retry as a function for the handler that asks everything below; the
-theorem is stated for that handler only (`Program.retry_eq_handler`). Not proved: anything of a handler with a state of its
-own, whose `again` computes the state of the next attempt. A line above the retry starts each
+lines is retried by `Program.retry` (below). A line above the retry starts each
 attempt in the state that it had at the attempt, and the statements here reach such lines; a
 line below the retry keeps what the failed attempts did, and no statement relates it to the
-protocol at a numbering; the `again` of the deployment stage's samples, which sets the
-attempt's number and keeps the count where the last attempt stopped, is neither.
+protocol at a numbering.
 
 A typed protocol meets three conditions about who acts. A computation has a role
 (`ProtocolOp.compute` holds that its roles are not empty): a computation can stop, and before
@@ -256,7 +259,7 @@ instruction. Not covered by these conditions: a function that stops with the rea
 which a role may call inside another role's attempt; a scheme with a proof refuses a program
 that has such a function (below).
 
-A scheme with a proof is also given as its lines (`Zkc/Core/Scheme/Lines.lean`). The
+A scheme with a proof is given as its lines (`Zkc/Core/Scheme/Lines.lean`). The
 declaration is resolved against the admitted program into
 data (`Declaration.resolve`, `Zkc/Core/Scheme/Resolve.lean`): the entry, the prover and the
 verifier, the suite's start and absorption with the bytes of the session, the layout and the
@@ -272,15 +275,12 @@ the entry's events (`Lines.covered`) and the checks that it passed, the conditio
 scheme with a proof among them (`Lines.closed`: every role online, a guard of the reason
 `abort` the prover's alone, no function with such a guard, no input of a derived scheme the
 verifier's alone), so that a record made by hand does not skip them; that a role under its
-lines then finds every member is not proved. The resolution alone gives a scheme its lines;
-`deploy` is not in front of it. A refusal of the resolution names its check
+lines then finds every member is not proved. The resolution alone gives a scheme its lines.
+A refusal of the resolution names its check
 (`Resolution.Check`, 36 checks, each made at one place; `Resolution.Refusal`) and, for a check
-of one event, the site of the first event in the shape's order that fails it;
-`Resolution.Check.rule` maps a check to a rule of the core's refusals; nothing reports by it yet.
-The conditions were written to agree with those of `deploy` on what both accept and are not
-shown equal to them, and the order of the checks is the resolution's own. Five things the
-resolution refuses and `deploy` accepts, each something that no role of the scheme would run
-or bind: a role that is not online (so a scheme with a proof has its two roles and no third);
+of one event, the site of the first event in the shape's order that fails it. The order of
+the checks is the resolution's own. Five things the resolution refuses, each something that no
+role of the scheme would run or bind: a role that is not online (so a scheme with a proof has its two roles and no third);
 a guard of the reason `abort` held by another role than the prover (inside an attempt a typed
 protocol has such a guard of the attempt's owner only, so this is about whose attempt it is);
 a function with a guard of that reason, since a header does not say why a function stops;
@@ -345,15 +345,18 @@ every transport let attempts through, and those of a scheme do not stop with the
 reason, and a line stops otherwise `undefined`. So for a scheme with a retry, where the
 prover's meaning begins the retried attempt once with every abort inside its body, and alone
 against a source its attempts at the numbers before `k`, under the lines and the writer,
-stop with `abort` and its attempt at `k` returns, with `k` below the bound, the prover of the
-scheme with its retry returns the same (`Lines.provesUnder_returns` for any lines that let
+stop with `abort` and its attempt at `k` returns, with `k` below the bound, the prover under
+the lines and the writer with its retry, asking its private coins of the world
+(`Lines.provesUnder`; not the prover under its sampler, `Lines.proves`, where the scheme
+derives its samples), returns the same (`Lines.provesUnder_returns` for any lines that let
 attempts through and do not abort; `Lines.provesOwn_returns` for the scheme's own lines in
-either world). The retried Schnorr fixture meets the hypotheses at the attempt `1`, with the
-proof of that attempt (`Zkc/Tests/Core/Deployment/LineRetries.lean`). Not proved in this
-layer: that the prover's meaning of every scheme with a retry begins the attempt once with
-every abort inside its body (the deployment's layers have it from the check of the functions
-and four conditions on the entry's shape, `roleMeaning_abortsInside`; the resolution checks
-one of the four, and none says that the attempt is outside every loop); that the runs of the
+either world). At the retried Schnorr fixture the attempt `0` aborts and the attempt `1`
+returns with its proof (`Zkc/Tests/Core/Deployment/LineRetries.lean`); the third hypothesis is
+not shown there. That a line may not abort is needed: under a line that lets attempts through
+and aborts after the body, the retry stops with the line's abort though the attempts meet the
+other hypotheses (`line_abort_control`, `Zkc/Tests/Core/Retry.lean`). Not proved: that the
+prover's meaning of every scheme with a retry begins the attempt once with every abort inside
+its body, which no theorem gives from the entry's shape yet; that the runs of the
 hypotheses are the prover's parts of runs of the protocol at the numbers, which is
 completeness with a retry. A line that asks a coin of its own that nobody hears, as the
 tests' grind does, does not let attempts through: these statements do not reach a list with
@@ -378,9 +381,9 @@ the lines below, as a flow to nobody at the coin's occurrence under the role's k
 line (`Frame.line`). No occurrence of a typed program's meaning is under such a frame
 (`Occurrence.addedByLine_ofProgram`), and the transport knows a told value by that form, a
 message to nobody at an occurrence that a line added (`Occurrence.addedByLine`), so a line
-names no key to be heard. The marks of an attempt that no retry takes do not leave a deployed role: it
-resolves them as the protocol as written does (`Program.plain`,
-`Program.plain_asks_no_mark`), where before they were asked of the world.
+names no key to be heard. The marks of an attempt that no retry takes do not leave a role
+under its lines: it resolves them as the protocol as written does (`Program.plain`,
+`Program.plain_asks_no_mark`).
 The step is derived from the line's state, into which the prover's messages are absorbed (the
 transcript of a derived construction), or asked of a service of the world (the ideal
 transcript); the line's law is proved once for both (`Telling.projects_prover`,
@@ -392,16 +395,16 @@ lines come from their tags and are apart (`LineTag.key`, `LineTag.key_injective`
 that is not a scheme's own, a grind's nonce with its law, is put above the scheme's lines in
 the tests: the statements apply to the list, and the run stops `undefined` where the line's
 message meets the transport, since what a line adds has no entry
-(`Zkc/Tests/Core/Deployment/LineProperties.lean` and `Zkc/Tests/CoreExec/LineLists.lean`). The deployment's layers stay beside the lines until they
-are removed, and on sixteen fixtures (the Schnorr scheme derived,
+(`Zkc/Tests/Core/Deployment/LineProperties.lean` and `Zkc/Tests/CoreExec/LineLists.lean`). On sixteen fixtures (the Schnorr scheme derived,
 with a session tag, with application bytes and with the two, with its challenge carried in
 the proof, with its commitment recovered from the challenge and the response, with a retried
 attempt, and with the last two together;
 several public coins; an application twice; a loop; a choice; a chain of applications eight
 deep; an authored scheme; two laws of one type, and a suite that gives both laws one member)
-the prover under
-its lines gives the bytes that the deployed prover gives, and the two verifiers give one
-verdict on that proof and on eight changes of it or of its statement each
+the verifier under its lines accepts the proof that the prover under its lines gives and
+refuses at least five of eight changes of it or of its statement, over a field of eleven
+elements; a proof under one session tag or under one application's bytes is refused under
+another
 (`Zkc/Tests/CoreExec/Lines.lean`). Five more declarations differ from those in the one
 respect that a clause of the lines depends on, each seen to fail with the clause changed: a
 statement of two inputs (the order and the labels of its absorption), a commitment given as an
@@ -415,17 +418,13 @@ The samples are the prover's lowest line, with no state (`Samples.onRole`,
 the prover's inputs, the session, the bytes of the coin's place and the number of its attempt.
 The place is a tag of its own (`zkc.core.sample/0`), the frames of the coin's path in order,
 each under a tag, then its key (`encodePlace`); its bytes name the occurrence, the attempt of
-a retried coin included (`encodePlace_injective`). The deployment's layers give the
-definition the bytes of the site and a count kept across attempts, so the two provers need
-not give one proof, and on the five fixtures of `LineSamples.lean` they do not (on a sixth,
-`schnorrCompactSamplesDecl` of `LineShapes.lean`, which also recovers a message, they give one
-at the row's input, over a field of eleven elements): on those five each verifier
-accepts both proofs and both refuse eight changes of each, and the occurrences at which the
-sampler is asked in a loop, under an application made twice and in a retried attempt are
-written out with their operands (`Zkc/Tests/CoreExec/LineSamples.lean`). The count in
-the definition's signature is given `0` by the line. The core's specification states the
-samples as the line has them; the layers and the theorems about a deployment
-(`deploy_complete_samples`) still have the site's bytes and the count.
+a retried coin included (`encodePlace_injective`). On five fixtures, in a world that gives
+no coin, the prover gives the bytes written in the row, the verifier accepts them and refuses
+eight changes of them; the proof of one application is refused under another; and the
+occurrences at which the sampler is asked in a loop, under an application made twice and in a
+retried attempt are written out with their operands
+(`Zkc/Tests/CoreExec/LineSamples.lean`). The count in the definition's signature is given `0`
+by the line, which has no state to count in.
 
 In the world that asks a service (`Challenge.asked`) the telling line has no state and calls no
 member of the suite: a coin of the verifier that the prover hears is a request to the service
@@ -441,14 +440,12 @@ world's challenge, since the answer does not depend on what was recovered
 (`ideal_recovering_unbound`). No statement of soundness rests on the asked step until the
 request carries a state of the line's own, the path of what was sent and drawn. A declaration
 whose suite has no start and no absorption has no lines in either world: the resolution does
-not know the world, where `deployIdeal` takes such a declaration. No row compares the asked
-world with the layers' ideal deployment (`deployIdeal`), whose request carries the
-transcript's path.
+not know the world.
 
-Not proved: anything about a
-run under the transport (what the proof holds, that the verifier reads what the prover wrote)
-or under the sampler (that it is a run against a source with the samples laid over it);
-the theorems about a deployment are those of the layers.
+Not proved: that the verifier's run under the transport reads what the prover's run wrote
+(the transport's own statements, above, are about its two channels and about the writer
+alone), anything about a run under the sampler (that it is a run against a source with the
+samples laid over it), and completeness, which rests on both.
 
 ## Earlier source and execution pipeline
 

@@ -3,7 +3,7 @@ module
 public import ZkcFormal.FiniteService
 public import ZkcFormal.Written.Source
 public import ZkcFormal.Interactive.AppliedReduction
-public import Zkc.Core.World.Stack
+public import Zkc.Core.Meaning.Events
 import Std.Tactic.BVDecide.Normalize.Prop
 
 @[expose] public section

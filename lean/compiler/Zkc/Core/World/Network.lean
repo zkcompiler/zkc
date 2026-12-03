@@ -40,8 +40,7 @@ def Pending.post (pending : Pending M) (at_ : Occurrence) (getters : List Role) 
     Pending M :=
   getters.foldl (fun p r => p.put M at_ r d) pending
 
-/-- One program per role. A role's stop carries what its kind of program carries: a reason,
-or a reason with the state of its handlers. -/
+/-- One program per role. A role's stop carries what its kind of program carries. -/
 abbrev Net (H B : Role → Type) : Type := ∀ r, Process (RSig M) (H r) (B r)
 
 def Net.set {H B : Role → Type} (net : Net M H B) (r : Role) (q : Process (RSig M) (H r) (B r)) :

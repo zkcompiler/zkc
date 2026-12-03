@@ -88,36 +88,41 @@ def sigmaScheme : Declaration where
 
 /-! ## The members that a scheme generates -/
 
-/-- What a scheme generates for its users besides `prove` and `verify`: the types of its
-statement and of its witness. -/
+/-- What a scheme generates for its users beside its two roles: the types of its statement
+and of its witness. -/
 structure Members (V : Vocabulary) where
   statement : List V.Ty
   witness : List V.Ty
 
-/-- The generated members of a deployed scheme, from its prover and verifier. -/
-def Deployed.members {V : Vocabulary} (d : Deployed V) : Option (Members V) :=
-  d.roles.map fun roles => ⟨statementOf d.entry roles.1 roles.2, witnessOf d.entry roles.1 roles.2⟩
+/-- The generated members of a scheme with a proof, from its lines. -/
+def Lines.members {V : Vocabulary} (L : Lines V) : Members V :=
+  ⟨statementOf L.entry L.prover L.verifier, witnessOf L.entry L.prover L.verifier⟩
 
 /-! ## What the executor is called with -/
 
 section
 variable {V : Vocabulary} (c : Functions V)
 
-/-- A frontend calls `admit`, `deploy`, `prove` and `verify`, and nothing else of the core. -/
+/-- A frontend calls `admit`, `resolve` and `run`, and nothing else of the core: the admitted
+program with the lines of its scheme, none for an interactive one. -/
 def compile (named : NamedProgram V) (assoc : Association) (scheme : Declaration) :
-    Except (List (AdmissionRefusal V) ⊕ List (ProgramRefusal V)) (Deployed V) := do
+    Except (List (AdmissionRefusal V) ⊕ Resolution.Refusal) (Admitted V × Option (Lines V)) := do
   let admitted ← (c.admit named assoc).mapError Sum.inl
-  (c.deploy admitted scheme).mapError Sum.inr
+  let lines ← (c.resolve admitted scheme).mapError Sum.inr
+  pure (admitted, lines)
 
-/-- A proof and its check, with the executor of the core. -/
-def proveAndVerify (d : Deployed V) (M : Model V) (prover verifier : Role)
-    (proverIns : HList (RV M prover) d.entry.ins) (verifierIns : HList (RV M verifier) d.entry.ins)
-    (first : Stack.Takes (d.stack prover) = [])
-    (matched : Stack.Gives (d.stack prover) = Stack.Takes (d.stack verifier))
-    (source : Source M) (limit : Nat) : Option (HList (RV M verifier) d.entry.outs) :=
-  (prove c.execute d M prover proverIns first source limit).bind fun proof =>
-    verify c.execute d M verifier verifierIns (cast (congrArg (HList M.Val) matched) proof)
-      source limit
+/-- A proof and its check, with the executor of the core: the prover of a scheme under its
+lines gives a proof, and the verifier under its lines runs on it. -/
+def proveAndVerify (L : Lines V) (M : Model V) (world : Challenge)
+    (proverIns : HList (RV M L.prover) L.entry.ins)
+    (verifierIns : HList (RV M L.verifier) L.entry.ins) (source : Source M) (limit : Nat) :
+    Option (HList (RV M L.verifier) L.entry.outs) :=
+  match (c.run M L.prover (L.proves M world proverIns) source limit).1 with
+  | .ended (.returned (_, proof)) =>
+      match (c.run M L.verifier (L.verifies M world verifierIns proof) source limit).1 with
+      | .ended (.returned results) => some results
+      | _ => none
+  | _ => none
 
 end
 
@@ -128,8 +133,8 @@ variable {V : Vocabulary}
 
 /-- The completeness of a protocol, which its author proves: on inputs in its relation,
 every run returns. It is about the protocol's process, found by key in the admitted
-program. With `Statements.complete` it gives the completeness of every non-interactive
-scheme of the protocol whose suite and layout satisfy their laws. -/
+program. With the completeness of a scheme's lines it gives the completeness of every scheme
+with a proof of the protocol whose suite and layout satisfy their laws. -/
 def protocolComplete (a : Admitted V) (M : Model V) (entry : Key)
     (related : ∀ hdr : ProtocolHeader V, HList (LVal M) hdr.ins → Prop) : Prop :=
   ∀ (hdr : ProtocolHeader V) (p : Member a.program.headers.protocols hdr),
@@ -152,10 +157,11 @@ variable (c : Functions sigmaVocabulary)
 /-- The worked program is admitted. -/
 def sigmaAdmitted : Prop := ∃ a, c.admit sigmaByNames noAssociation = .ok a
 
-/-- Its scheme is deployed, with the first role proving and the second verifying. -/
-def sigmaDeployed : Prop :=
+/-- Its scheme has lines, with the first role proving and the second verifying. -/
+def sigmaResolved : Prop :=
   ∀ a, c.admit sigmaByNames noAssociation = .ok a →
-    ∃ d, c.deploy a sigmaScheme = .ok d ∧ d.roles = some (proverRole, verifierRole)
+    ∃ L, c.resolve a sigmaScheme = .ok (some L) ∧
+      L.prover = proverRole ∧ L.verifier = verifierRole
 
 end
 

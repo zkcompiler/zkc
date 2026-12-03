@@ -88,6 +88,5 @@ resolves a reference by name. Names sit in a side table that carries no meaning.
 
 The Core package implements every chapter: the reader and printer of the format,
 elaboration, admission, the meaning, projection, the two stages, the canonical
-layout and the executor. `core-tool admit` and `core-tool compile` are its
-admission and its compilation on a package read from a file
+layout and the executor
 ([package guide](../../../lean/compiler/Zkc/Core/README.md)).

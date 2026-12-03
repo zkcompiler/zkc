@@ -1,9 +1,7 @@
 import Zkc.Core.Format.Canonical
-import Zkc.Core.Scheme.Deploy.Compile
+import Zkc.Core.Program.Positional
 import Zkc.Core.Scheme.Lines
-import Zkc.Core.Scheme.Theorems
 import Zkc.Core.Run.Execute
-import Zkc.Core.Run.Specialize.Sound
 import Zkc.Core.Admission.Admit
 import Zkc.Core.Admission.Theorems
 import Zkc.Tests.Core.Consumers
@@ -15,13 +13,12 @@ dependency so it is shared cleanly by both the kernel-audited mathematical witne
 (`ZkcCoreTests`) and the native finite-model execution driver (`ZkcCoreExecTests`).
 
 Includes:
-- Toy Schnorr vocabulary (`deployVocab`), multiplicative subgroup model (`deployModel`, `q = 11`,
-  `p = 23`), and prime-order additive group model (`primeOrderModel`, `q = 11`, where every valid
-  point has exact prime order `11` for compact Schnorr commitment recovery).
+- Toy Schnorr vocabulary (`deployVocab`) and multiplicative subgroup model (`deployModel`,
+  `q = 11`, `p = 23`).
 - Suite, layout, recovery, and deterministic sampling functions (`suiteAndLayoutDefs`).
 - Core witness protocols (`schnorrProto`, `retrySchnorrProto`) and the depth-8 diamond-DAG
   subprotocol chain (`dagTestProgram`).
-- Concrete partial random-oracle helper (`schnorrIdealRO`) and basic input/unit helpers.
+- Basic input and unit helpers.
 -/
 
 namespace Zkc.Core.Tests.Deployment
@@ -180,85 +177,6 @@ def deployModel : Model deployVocab where
   supported law _ known _ _ _ h := by
     cases law; cases known; exact h
 
-/-- Prime-order additive group model for `deployVocab` (`G = ℤ_11`, every valid point has exact
-prime order `11` with no cofactor), so Schnorr compact recovery `A = g^z + (-c)Y` holds for every
-valid `(Y, c, z)`. -/
-def primeOrderModel : Model deployVocab where
-  Carrier
-    | .scalar => Nat
-    | .point => Nat
-  valid
-    | .scalar, x => x < 11
-    | .point, y => y < 11
-  literal
-    | .scalar, n => some (n % 11)
-    | .point, n => some (n % 11)
-  apply key _ known args :=
-    match key, known, args with
-    | .base, rfl, .cons s .nil => some (.cons (s % 11) .nil)
-    | .add, rfl, .cons a (.cons b .nil) => some (.cons ((a + b) % 11) .nil)
-    | .mul, rfl, .cons a (.cons b .nil) => some (.cons ((a * b) % 11) .nil)
-    | .scale, rfl, .cons s (.cons p .nil) => some (.cons ((s * p) % 11) .nil)
-    | .plus, rfl, .cons a (.cons b .nil) => some (.cons ((a + b) % 11) .nil)
-    | .negScale, rfl, .cons s (.cons p .nil) => some (.cons (((11 - s % 11) % 11 * p) % 11) .nil)
-    | .same, rfl, .cons a (.cons b .nil) => some (.cons (decide (a = b)) .nil)
-    | .sameScalar, rfl, .cons a (.cons b .nil) => some (.cons (decide (a = b)) .nil)
-    | .scalarToByte, rfl, .cons s .nil => some (.cons (s % 256) .nil)
-    | .byteToScalar, rfl, .cons b .nil => some (.cons (b % 11) .nil)
-    | .pointToByte, rfl, .cons p .nil => some (.cons (p % 256) .nil)
-    | .byteToPoint, rfl, .cons b .nil => some (.cons (b % 11) .nil)
-    | .mix, rfl, .cons st (.cons bs .nil) => some (.cons (mixBytes st bs) .nil)
-    | .squeezeScalar, rfl, .cons st (.cons lbl .nil) =>
-        let st' := mixBytes st (0xFF :: lbl)
-        some (.cons (st' % 11) (.cons st' .nil))
-    | .natToScalar, rfl, .cons n .nil => some (.cons (n % 11) .nil)
-  inDomain _ _ _ _ := true
-  defined key _ known args := by
-    cases key <;> cases known
-    · cases args with | cons _ r => cases r; rfl
-    · cases args with | cons _ r => cases r with | cons _ r2 => cases r2; rfl
-    · cases args with | cons _ r => cases r with | cons _ r2 => cases r2; rfl
-    · cases args with | cons _ r => cases r with | cons _ r2 => cases r2; rfl
-    · cases args with | cons _ r => cases r with | cons _ r2 => cases r2; rfl
-    · cases args with | cons _ r => cases r with | cons _ r2 => cases r2; rfl
-    · cases args with | cons _ r => cases r with | cons _ r2 => cases r2; rfl
-    · cases args with | cons _ r => cases r with | cons _ r2 => cases r2; rfl
-    · cases args with | cons _ r => cases r; rfl
-    · cases args with | cons _ r => cases r; rfl
-    · cases args with | cons _ r => cases r; rfl
-    · cases args with | cons _ r => cases r; rfl
-    · cases args with | cons _ r => cases r with | cons _ r2 => cases r2; rfl
-    · cases args with | cons _ r => cases r with | cons _ r2 => cases r2; rfl
-    · cases args with | cons _ r => cases r; rfl
-  total _ _ _ _ _ := rfl
-  decides key _ known _ kind _ := by cases key <;> cases known <;> cases kind
-  keeps key _ known args outs _ h := by
-    cases key <;> cases known
-    · cases args with | cons _ r => cases r; injection h with e; subst e; exact ⟨Nat.mod_lt _ (by decide), trivial⟩
-    · cases args with | cons _ r => cases r with | cons _ r2 => cases r2; injection h with e; subst e; exact ⟨Nat.mod_lt _ (by decide), trivial⟩
-    · cases args with | cons _ r => cases r with | cons _ r2 => cases r2; injection h with e; subst e; exact ⟨Nat.mod_lt _ (by decide), trivial⟩
-    · cases args with | cons _ r => cases r with | cons _ r2 => cases r2; injection h with e; subst e; exact ⟨Nat.mod_lt _ (by decide), trivial⟩
-    · cases args with | cons _ r => cases r with | cons _ r2 => cases r2; injection h with e; subst e; exact ⟨Nat.mod_lt _ (by decide), trivial⟩
-    · cases args with | cons _ r => cases r with | cons _ r2 => cases r2; injection h with e; subst e; exact ⟨Nat.mod_lt _ (by decide), trivial⟩
-    · cases args with | cons _ r => cases r with | cons _ r2 => cases r2; injection h with e; subst e; exact ⟨trivial, trivial⟩
-    · cases args with | cons _ r => cases r with | cons _ r2 => cases r2; injection h with e; subst e; exact ⟨trivial, trivial⟩
-    · cases args with | cons _ r => cases r; injection h with e; subst e; exact ⟨Nat.mod_lt _ (by decide), trivial⟩
-    · cases args with | cons _ r => cases r; injection h with e; subst e; exact ⟨Nat.mod_lt _ (by decide), trivial⟩
-    · cases args with | cons _ r => cases r; injection h with e; subst e; exact ⟨Nat.mod_lt _ (by decide), trivial⟩
-    · cases args with | cons _ r => cases r; injection h with e; subst e; exact ⟨Nat.mod_lt _ (by decide), trivial⟩
-    · cases args with | cons _ r => cases r with | cons _ r2 => cases r2; injection h with e; subst e; exact ⟨trivial, trivial⟩
-    · cases args with | cons _ r => cases r with | cons _ r2 => cases r2; injection h with e; subst e; exact ⟨Nat.mod_lt _ (by decide), trivial, trivial⟩
-    · cases args with | cons _ r => cases r; injection h with e; subst e; exact ⟨Nat.mod_lt _ (by decide), trivial⟩
-  literals key n _ := by
-    cases key
-    · exact ⟨n % 11, rfl, Nat.mod_lt _ (by decide)⟩
-    · exact ⟨n % 11, rfl, Nat.mod_lt _ (by decide)⟩
-  support law _ known _ v :=
-    match law, known with
-    | (), rfl => v < 11
-  supported law _ known _ _ _ h := by
-    cases law; cases known; exact h
-
 /-- Lawful nominal codecs for `deployModel`. -/
 def deployCodecs : Codecs deployModel where
   format
@@ -372,8 +290,9 @@ def fnRecoverCommit : Definition deployVocab :=
     .op ⟨2⟩ [4] (.row .negScale) [1, 0],
     .op ⟨3⟩ [5] (.row .plus) [3, 4]] [5])
 
-/-- Witness-, statement-, session-, site-, attempt-, and sequence-bound deterministic sample
-derivation `[w : scalar, Y : point, sess : bytes, site : bytes, att : nat, seq : nat] → [scalar]`. -/
+/-- Deterministic sample derivation, bound to the witness, the statement, the session, the
+place and the attempt: `[w : scalar, Y : point, sess : bytes, place : bytes, att : nat,
+count : nat] → [scalar]`. The sampler's line gives the count `0`. -/
 def fnSamples : Definition deployVocab :=
   .fn ⟨109⟩ [dScalar, dPoint, dBytes, dBytes, .nat, .nat] [dScalar] false Summary.empty
     (.mk [0, 1, 2, 3, 4, 5] [
@@ -432,9 +351,9 @@ def schnorrProto : Definition deployVocab :=
       .guard ⟨21⟩ [1] 12 .reject] [])
 
 /-- Retried Schnorr inside prover-owned `.attempt ⟨409⟩ [0]` (`key = 202`).
-Attempt 0 sends `A` and derives `c` before aborting on `attemptIdx = 0`, exercising rollback of both
-transcript state and proof buffer via `restoreAgain` while `samplesAgain` advances the attempt
-counter and preserves `callSeq` so attempt 1 derives a strictly distinct nonce. -/
+Attempt 0 sends `A` and derives `c` before aborting at the number `0`: the retry starts the
+attempt `1` with the transcript's state and what is written as they were at the attempt's
+beginning, and the nonce of that attempt is asked at another occurrence. -/
 def retrySchnorrProto : Definition deployVocab :=
   .protocol ⟨202⟩ 2 [⟨dScalar, [0]⟩, ⟨dPoint, [0, 1]⟩] []
     (.mk [0, 1] [
@@ -566,29 +485,6 @@ def schnorrInputs (insTys : List (LTy deployVocab)) (witness statement : Nat) :
   match insTys with
   | [⟨.nominal .scalar, [0]⟩, ⟨.nominal .point, [0, 1]⟩] =>
       some (.cons (witness : Nat) (.cons (statement : Nat) .nil))
-  | _ => none
-
-/-- Fold a pure `(metaLog, dataLog)` ideal transcript path through the concrete toy sponge
-(`fnStart`, `fnAbsorb`, `fnDeriveScalar`). -/
-def foldIdealPathEntries (st : Nat) : List (List Nat) → List (List Nat) → Option Nat
-  | [], [] => some st
-  | (1 :: lbl) :: ms, enc :: ds => foldIdealPathEntries (mixBytes (mixBytes st lbl) enc) ms ds
-  | (2 :: lbl) :: ms, enc :: ds => foldIdealPathEntries (mixBytes (mixBytes st lbl) enc) ms ds
-  | (3 :: lbl) :: ms, _ :: ds => foldIdealPathEntries (mixBytes st (0xFF :: lbl)) ms ds
-  | _, _ => none
-
-def evalIdealPathConcrete : List (List Nat) → List (List Nat) → Option Nat
-  | (0 :: sess) :: ms, ds => foldIdealPathEntries (mixBytes 1 sess) ms ds
-  | _, _ => none
-
-/-- Concrete partial random oracle `IdealRO deployModel dByte` answering scalar draws via
-`evalIdealPathConcrete` and returning `none` on non-scalar types. -/
-def schnorrIdealRO : LayerBuild.IdealRO deployModel dByte := fun st lbl τ =>
-  match τ with
-  | .nominal .scalar =>
-      match evalIdealPathConcrete st.1 st.2.1 with
-      | some s => some ((mixBytes s (0xFF :: lbl)) % 11)
-      | none => some (0 : Nat)
   | _ => none
 
 /-- The units of a proof as numbers, where the layout's unit is a byte. -/

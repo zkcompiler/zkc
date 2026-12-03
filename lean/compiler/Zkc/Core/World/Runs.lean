@@ -112,9 +112,8 @@ inductive Ending (B H : Type) where
   /-- It waits for a message that nothing below it gives. -/
   | blocked (at_ : Occurrence)
 
-/-- The run of one role whose handlers have answered what they answer: the world gives it
-coins, what it gives goes out, and nothing gives it a message. Messages that a run is given
-are a handler of the channel, above this. The beginning of an attempt is answered `0`. The
+/-- The run of one role alone: the world gives it coins, what it gives goes out, and nothing
+gives it a message. What answers its other effects (its lines) is above this, in the process. The beginning of an attempt is answered `0`. The
 record is what the role did, in order. -/
 inductive Alone (source : Source M) (r : Role) {H B : Type} :
     Process (RSig M) H B → List (Happened M) → Ending B H → Prop where
