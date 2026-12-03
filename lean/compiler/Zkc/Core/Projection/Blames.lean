@@ -89,7 +89,7 @@ private theorem term_marked_blames {hs : Headers V}
       | @apply hdr callee peers distinct covers operands fits =>
           exact Process.Each.map _ (mapMarked_blames M _ (fun r mem => by
             have below : r < peers.length := covers.symm ▸ List.mem_range.mp mem
-            rw [RoleMap.ofList_to peers distinct r below]
+            rw [RoleMap.ofRoles_to peers distinct r below]
             exact w.1 _ (List.getElem_mem below)) _ (callees hdr callee _ _))
   | parts, _, _, .guard key ps c ok why rest, w, path, env => by
       rw [Term.denote_guard]

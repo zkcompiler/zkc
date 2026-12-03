@@ -367,7 +367,8 @@ variable {M}
 section
 variable {site : Site} {H A : Type} {outside : H → Prop}
 
-/-- An effect that is no mark of an attempt keeps the phase. -/
+/-- At an effect that the automaton allows from a phase: the rest follows from the phase that
+it moves to, for every reply. -/
 theorem Program.Phased.call_iff {phase : Program.Phase} {op : ROp M}
     {c : (RSig M).Reply op → Process (RSig M) H A} {next : Program.Phase}
     (moved : Program.Phase.step M site phase op = some next) :

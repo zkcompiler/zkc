@@ -57,23 +57,6 @@ section
 variable (fnStop : Stop → Prop) (j : Role) (fns : FnTable M hs.fns) (rT : RTable M hs.protocols)
   (hFn : FnTable.StopsIn fnStop fns) (hT : RTable.Conforms fnStop rT)
 
-theorem roleSem_begin_in {w : Holders} (hw : j ∈ w) (key : Key) (path : List Frame) :
-    (roleSem M j fns rT).begin w key path =
-      .call (.begin ⟨path, key⟩) fun n => .done (hide M j (LTy.index w) n) :=
-  ite_eq_left hw
-
-theorem roleSem_begin_out {w : Holders} (hw : j ∉ w) (key : Key) (path : List Frame) :
-    (roleSem M j fns rT).begin w key path = .done (hide M j (LTy.index w) (0 : Nat)) :=
-  ite_eq_right hw
-
-theorem roleSem_settle_in {w : Holders} (hw : j ∈ w) (key : Key) (path : List Frame) :
-    (roleSem M j fns rT).settle w key path = .call (.settle ⟨path, key⟩) fun _ => .done () :=
-  ite_eq_left hw
-
-theorem roleSem_settle_out {w : Holders} (hw : j ∉ w) (key : Key) (path : List Frame) :
-    (roleSem M j fns rT).settle w key path = .done () :=
-  ite_eq_right hw
-
 include hFn hT
 
 set_option linter.unusedSectionVars false in
@@ -151,7 +134,7 @@ mutual
             simp only [project, ProtocolOp.project, Term.denote_op, Process.bind_assoc, shapeOf,
               ProtocolOp.shape]
             rw [Shape.Conforms]
-            let ρ := RoleMap.ofList peers distinct
+            let ρ := RoleMap.ofRoles peers
             have hCall := hT hdr callee (ρ.back j) (path ++ [.application key])
               (enterAll M ρ j (fitAllRV M fits (env.all args)))
             show Shape.Conforms M fnStop hdr.shape (ρ.back j) (fun x => ρ.to x) _ _

@@ -18,11 +18,11 @@ returns the valid results to the caller at its mapped output ports. -/
 theorem application_safe (rcallees : RCallees M roles) {hdr : ProtocolHeader V}
     (callee : Member hs.protocols hdr) (peers : List Role) (distinct : peers.Nodup)
     (covers : peers.length = hdr.roles) (operands : List (LTy V))
-    (fits : Fits operands (hdr.ins.map (LTy.map (RoleMap.ofList peers distinct).to)))
+    (fits : Fits operands (hdr.ins.map (LTy.map (RoleMap.ofRoles peers).to)))
     (key : Key) (path : List Frame) (args : HList (RV M r) operands) (valid : args.All (RV.Valid M r)) :
     ((roleSem M r fns roles).op key (.apply callee peers distinct covers operands fits) path args).Every
       (Permitted M) (fun ys => ys.All (RV.Valid M r)) (· ≠ .undefined) := by
-  let roleMap := RoleMap.ofList peers distinct
+  let roleMap := RoleMap.ofRoles peers
   change Process.Every (S := RSig M) (Permitted M) _ _ ((mapR M roleMap.to
     (roles _ callee (roleMap.back r) (path ++ [.application key])
       (enterAll M roleMap r (fitAllRV M fits args)))).map (leaveAll M roleMap r))

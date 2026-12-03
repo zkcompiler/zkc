@@ -430,10 +430,11 @@ Proved, with no axiom beyond `propext` and `Quot.sound` (the audit checks every 
   `Statements.identityReads` (`schemeIdentity_identityReads`), with versioned injective
   domain tags and full-site labels (`zkc.core.proof/0`, `zkc.core.stmt/0`, `zkc.core.msg/0`,
   `zkc.core.draw/0`) and injective `resolveSessionBytes`;
+  `Declaration.resolve` satisfies `Statements.resolveKeeps`
+  (`declarationResolve_resolveKeeps`);
   `runProcess` satisfies `Statements.executorRuns` (`runProcess_executorRuns`).
 
-Stated on a scheme's lines and not proved: `Statements.resolveKeeps` and
-`Statements.deployedSafe`. The core has no statement yet of completeness on the lines (it is
+Stated on a scheme's lines and not proved: `Statements.deployedSafe`. The core has no statement yet of completeness on the lines (it is
 stated on the wire of a run, which is not defined yet), of what a role under its lines asks,
 of what the tables of a record cover, or of the asking world's link to an ideal random oracle
 with the separation of its queries; the handlers that deployed a scheme before the lines had each, and
@@ -450,7 +451,7 @@ Still to be built:
 - `rolesSafe` holds for every admitted open role on valid inputs and permitted replies.
   Its projection establishes the requirements of each function it calls.
   Remaining statements include `realized`, `anyOrder`, `recordsAreValid`,
-  `schedulerRuns`, `resolveKeeps`, `deployedSafe`, and the completeness of a scheme's lines,
+  `schedulerRuns`, `deployedSafe`, and the completeness of a scheme's lines,
   with a retry, a compact layout and derived samples in one statement.
   A partial external source can leave the network quiescent while a role waits for a draw.
   The current scheduler contract then requires a report other than `limit`, but its `blocked`

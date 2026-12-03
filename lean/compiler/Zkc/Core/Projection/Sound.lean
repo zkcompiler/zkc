@@ -191,12 +191,12 @@ theorem op_quiet {r : Role} {parts : List Role} (hr : r ∉ parts) (silent : Tab
           | nil => exact .done trivial
   | @apply hdr callee roles distinct covers operands fits =>
       simp only [markedOp]
-      have out : hdr.roles ≤ (RoleMap.ofList roles distinct).back r := by
+      have out : hdr.roles ≤ (RoleMap.ofRoles roles).back r := by
         rw [← covers]
-        exact RoleMap.ofList_back roles distinct fun m => hr (within r m)
-      have inner := MProj.mapRoles M (RoleMap.ofList roles distinct).injective
-        (silent _ callee ((RoleMap.ofList roles distinct).back r) (path ++ [.application key])
-          (unmapAll M (RoleMap.ofList roles distinct).to (fitAll M fits vs)) out)
+        exact RoleMap.ofRoles_back roles distinct fun m => hr (within r m)
+      have inner := MProj.mapRoles M (RoleMap.ofRoles roles).injective
+        (silent _ callee ((RoleMap.ofRoles roles).back r) (path ++ [.application key])
+          (unmapAll M (RoleMap.ofRoles roles).to (fitAll M fits vs)) out)
       rw [RoleMap.right] at inner
       exact MProj.map_left M inner fun _ _ _ => trivial
 
@@ -367,9 +367,9 @@ theorem op_sound (tsound : TableSound M mTable rTable) (key : Key) {Γ : Ctx (LT
       refine MProj.bind M (post := fun vs rvs => rvs = hideAll M r vs) ?_
         fun values _ e => by subst e; exact ih values
       simp only [markedOp, roleOp, restrict_all, fitAllRV_hide, enterAll_hide]
-      have inner := MProj.mapRoles M (RoleMap.ofList roles distinct).injective
-        (tsound _ callee ((RoleMap.ofList roles distinct).back r) (path ++ [.application key])
-          (unmapAll M (RoleMap.ofList roles distinct).to (fitAll M fits (env.all args))))
+      have inner := MProj.mapRoles M (RoleMap.ofRoles roles).injective
+        (tsound _ callee ((RoleMap.ofRoles roles).back r) (path ++ [.application key])
+          (unmapAll M (RoleMap.ofRoles roles).to (fitAll M fits (env.all args))))
       rw [RoleMap.right] at inner
       exact MProj.map M inner fun out _ e => by subst e; exact leaveAll_hide M _ r out
 

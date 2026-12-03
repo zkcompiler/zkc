@@ -86,7 +86,8 @@ resolves a reference by name. Names sit in a side table that carries no meaning.
 
 ## Implementation
 
-The Core package implements every chapter: the reader and printer of the format,
-elaboration, admission, the meaning, projection, the two stages, the canonical
-layout and the executor
+The Core package implements the reader and printer of the format, elaboration,
+admission, the meaning, projection, the canonical layout and the executor. It
+does not implement the two stages as [their chapter](stages.md) defines them: it
+deploys a scheme as its lines, which that chapter does not describe yet
 ([package guide](../../../lean/compiler/Zkc/Core/README.md)).

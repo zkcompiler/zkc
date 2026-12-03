@@ -332,12 +332,9 @@ theorem prover_abortsInside (ins : HList (RV M L.prover) L.entry.ins)
     {bound : Nat} {site : Site} (declared : L.declaration.retry = some (bound, site))
     (once : L.entry.shape.atMostOnce site [] = true) :
     Program.AbortsInside M site (roleMeaning M L.admitted.program L.callee L.prover [] ins) := by
-  have scope := L.inScope
-  unfold checkNonInteractiveScope at scope
-  rw [declared] at scope
-  simp only [Bool.and_eq_true, decide_eq_true_eq, List.isEmpty_iff] at scope
+  obtain ⟨_, _, owns, inside⟩ := checkNonInteractiveScope_retry L.inScope declared
   exact roleMeaning_abortsInside L.admitted.program L.callee L.prover ins site
-    (runsAndBinds_functions L.closed) once scope.1.1.2 scope.2
+    (runsAndBinds_functions L.closed) once owns inside
 
 /-- **For a scheme's own lines, in either world**: the two properties of the lines hold, and
 the prover's meaning begins the retried attempt once with every abort inside its body where

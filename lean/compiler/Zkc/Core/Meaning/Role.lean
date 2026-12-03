@@ -228,11 +228,11 @@ def roleOp {hs : Headers V} (r : Role) (fnTable : FnTable M hs.fns)
   | _, _, .hear kind owner hearers τ _, path, _ =>
       .call (.hear kind owner ⟨path, key⟩ τ) fun x =>
         .done (.cons (hide M r ⟨τ, Holders.ofList (owner :: hearers)⟩ x) .nil)
-  | _, _, .apply callee roles distinct _ _ fits, path, vs =>
-      (mapR M (RoleMap.ofList roles distinct).to
-        (rTable _ callee ((RoleMap.ofList roles distinct).back r) (path ++ [.application key])
-          (enterAll M (RoleMap.ofList roles distinct) r (fitAllRV M fits vs)))).map
-        (leaveAll M (RoleMap.ofList roles distinct) r)
+  | _, _, .apply callee roles _ _ _ fits, path, vs =>
+      (mapR M (RoleMap.ofRoles roles).to
+        (rTable _ callee ((RoleMap.ofRoles roles).back r) (path ++ [.application key])
+          (enterAll M (RoleMap.ofRoles roles) r (fitAllRV M fits vs)))).map
+        (leaveAll M (RoleMap.ofRoles roles) r)
 
 /-- The alternative of a variant that the role holds, with what it holds of the payload. -/
 def rolePick (r : Role) {ps : Holders} {t : LTy V} {payloads : List (LTy V)}

@@ -9,9 +9,9 @@ Paths of a process, and the run of a process under a channel taken apart.
 
 `Path p steps e`: the process `p`, answered by the replies of `steps` in order, ends with `e`:
 it returns a result, it stops, or it asks an effect that `steps` does not answer. It names no
-source and no role. A run of a role that is given its messages is such a path with a condition
-on its steps (`Served.iff_path`, `World/Restricted.lean`); the run of a protocol against a
-source and the run of a role alone are relations of their own, not yet stated as paths.
+source and no role. Each relation of runs is such a path with a condition on its steps and a
+reading of them (`World/RunsAsPaths.lean`): a run of a protocol against a source, a run of a
+role alone and a legal prefix of one, and a run of a role that is given its messages.
 
 `Path.bind`: a path of `p.bind f` is a returning path of `p` followed by a path of `f` at its
 result, or a path of `p` that does not return.

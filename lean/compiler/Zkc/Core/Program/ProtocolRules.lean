@@ -78,7 +78,7 @@ def ProtocolOp.read (hs : Headers V) : (raw : ProtocolRaw V) → (ins : List (LT
       | [⟨hdr, callee⟩] =>
           if distinct : roles.Nodup then
             if covers : roles.length = hdr.roles then
-              let ports := hdr.ins.map (LTy.map (RoleMap.ofList roles distinct).to)
+              let ports := hdr.ins.map (LTy.map (RoleMap.ofRoles roles).to)
               letI := decideFits ins ports
               if fits : Fits ins ports then .ok ⟨_, .apply callee roles distinct covers ins fits⟩
               else .error ⟨.operands, .types ports ins⟩

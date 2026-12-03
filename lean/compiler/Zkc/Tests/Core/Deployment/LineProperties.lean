@@ -32,12 +32,13 @@ def builtFunctions : Functions deployVocab where
   run := fun M r _ p source limit => runProcess M source r p limit
   schedule := fun _ _ _ _ _ _ _ => ([], fun _ => .limit)
 
-/-- **The three statements about a scheme, its identity and the executor that are proved**, at
-those functions. `Statements.resolveKeeps` and `Statements.deployedSafe` are not proved. -/
+/-- **The four statements about the format, a scheme's resolution and identity and the executor
+that are proved**, at those functions. `Statements.deployedSafe` is not proved. -/
 theorem built_statements :
-    Statements.formats builtFunctions ∧ Statements.identityReads builtFunctions ∧
-      Statements.executorRuns builtFunctions :=
+    Statements.formats builtFunctions ∧ Statements.resolveKeeps builtFunctions ∧
+      Statements.identityReads builtFunctions ∧ Statements.executorRuns builtFunctions :=
   ⟨canonicalFormat_formats builtFunctions rfl,
+    declarationResolve_resolveKeeps deployEncoder builtFunctions rfl,
     schemeIdentity_identityReads deployEncoder builtFunctions rfl,
     runProcess_executorRuns builtFunctions fun _ _ _ _ _ _ => rfl⟩
 

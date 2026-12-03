@@ -46,6 +46,15 @@ def linedVerify (source : Source M) (L : Lines V) (statement : Nat) (proof : Lis
     (world : Challenge := .derived) : Bool :=
   linedEnd M limit inputs source L statement proof world == some none
 
+/-- **Whether the verifier under its lines refuses**: it stops with the reason `reject`. A
+verifier that stops `undefined`, that does not end within the limit, or whose inputs or units
+are not formed, has not refused. -/
+def linedRejects (source : Source M) (L : Lines V) (statement : Nat) (proof : List Nat)
+    (world : Challenge := .derived) : Bool :=
+  match linedEnd M limit inputs source L statement proof world with
+  | some (some (.declared .reject _)) => true
+  | _ => false
+
 /-- Eight changes of a proof at its statement: a unit appended, cut to its first unit, its
 second unit changed, its first changed, its second out of range, and the proof at the three
 statements after its own. -/
@@ -71,7 +80,7 @@ def rowHolds (enc : VocabEncoder V) (a : Admitted V) (declaration : Declaration)
       | some proof =>
           linedVerify M limit inputs checking L statement proof &&
           decide (5 ≤ (changedProofs statement proof).countP fun c =>
-            !linedVerify M limit inputs checking L c.1 c.2)
+            linedRejects M limit inputs checking L c.1 c.2)
       | none => false
   | _ => false
 
@@ -130,7 +139,7 @@ def sampledRow (env : SuiteEnv) (declaration : Declaration) (witness statement :
       linedProve deployModel 512 schnorrInputs noCoins L witness statement == some proof &&
       linedVerify deployModel 512 schnorrInputs noCoins L statement proof &&
       (changedProofs statement proof).all fun c =>
-        !linedVerify deployModel 512 schnorrInputs noCoins L c.1 c.2
+        linedRejects deployModel 512 schnorrInputs noCoins L c.1 c.2
   | none => false
 
 /-- **A proof of one scheme is refused by another**: the proof that the prover under the lines
@@ -143,15 +152,16 @@ def refusedUnder (env : SuiteEnv) (mine other : Declaration) (proving checking :
       match linedProve deployModel 512 schnorrInputs proving L witness statement with
       | some proof =>
           linedVerify deployModel 512 schnorrInputs checking L statement proof &&
-          !linedVerify deployModel 512 schnorrInputs checking L' statement proof
+          linedRejects deployModel 512 schnorrInputs checking L' statement proof
       | none => false
   | _, _ => false
 
 /-- **A forgery at another statement is refused**, on the Schnorr fixtures: the challenge `c`
 is read off the honest proof `[A, z]` at the statement `13`, and the proof `[g^z · 8^(-c), z]`
 is given at the statement `8 = g^3` without its witness. It verifies under the challenge `c`,
-so the verifier refuses it only where its own challenge at the statement `8` and that
-commitment is another: where the transcript binds the statement and the commitment. -/
+so the verifier refuses it only where its own challenge at the statement `8` is another: where
+the transcript binds the statement. That the transcript binds the commitment is
+`commitmentBound`. -/
 def forgeryRefused (L : Lines deployVocab) : Bool :=
   match linedProve deployModel 512 schnorrInputs (fixedNonceSource 5) L 7 13 with
   | some proof =>
@@ -160,8 +170,29 @@ def forgeryRefused (L : Lines deployVocab) : Bool :=
       match (List.range 11).find? fun c =>
           powMod 2 response 23 == (commitment * powMod 13 c 23) % 23 with
       | some c =>
-          !linedVerify deployModel 512 schnorrInputs (fixedNonceSource 0) L 8
+          linedRejects deployModel 512 schnorrInputs (fixedNonceSource 0) L 8
             [(powMod 2 response 23 * powMod 8 ((11 - c) % 11) 23) % 23, response]
+      | none => false
+  | none => false
+
+/-- **The challenge depends on the commitment**, on the Schnorr fixtures: the challenge `c` is
+read off the honest proof `[A, z]` at the statement `13`, and for every other response `z'`
+the proof `[g^z' · 13^(-c), z']` is given at the same statement. Each verifies under the
+challenge `c`, so the verifier accepts it only where its own challenge at that commitment is
+`c` again. Under a transcript that does not absorb the commitment all ten are accepted; a
+transcript that absorbs it may give `c` again at some of them by chance, so the check is that
+not all are accepted. -/
+def commitmentBound (L : Lines deployVocab) : Bool :=
+  match linedProve deployModel 512 schnorrInputs (fixedNonceSource 5) L 7 13 with
+  | some proof =>
+      let commitment := proof.getD 0 0
+      let response := proof.getD 1 0
+      match (List.range 11).find? fun c =>
+          powMod 2 response 23 == (commitment * powMod 13 c 23) % 23 with
+      | some c =>
+          !((List.range 11).filter (· != response)).all fun other =>
+            linedVerify deployModel 512 schnorrInputs (fixedNonceSource 0) L 13
+              [(powMod 2 other 23 * powMod 13 ((11 - c) % 11) 23) % 23, other]
       | none => false
   | none => false
 

@@ -807,7 +807,7 @@ private theorem markedOp_footed {hs : Headers V} (fns : FnTable M hs.fns)
   | apply callee peers distinct covers operands fits =>
       simp only [markedOp]
       have call := callees _ callee (base ++ blockFrames blocks ++ [.application key])
-        (unmapAll M (RoleMap.ofList peers distinct).to (fitAll M fits vs))
+        (unmapAll M (RoleMap.ofRoles peers).to (fitAll M fits vs))
       exact ⟨Process.OccsAll.map _ _ (mapMarked_occsAll M _ _
           (call.1.mono fun at_ ⟨tail, under, plain⟩ =>
             ⟨blocks, key, List.mem_singleton_self _,

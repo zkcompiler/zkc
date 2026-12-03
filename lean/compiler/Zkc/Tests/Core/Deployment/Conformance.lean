@@ -12,13 +12,15 @@ with its roles exchanged (`appliedExchanged`); the attempt in an arm of a choice
 (`inChoice`); the attempt in a block, before a block with an event (`inBlock`). For every role
 the meaning conforms to the shape (`conforms_*`), and for the role that owns the attempt it
 begins the attempt once with every abort inside its body (`abortsInside_*`), by
-`roleMeaning_abortsInside` with the four decisions evaluated on the shape alone: the meanings
-stay sealed.
+`roleMeaning_abortsInside` with its three decisions on the shape and its decision on the
+program's functions evaluated: the meanings stay sealed.
 
 Controls: the decisions refuse an attempt in a loop, an abort after the attempt's end, a role
 that does not own the attempt, the caller's role that the exchange takes the attempt from, and
-an attempt that two roles own;
-and conformance is not vacuous: an effect does not conform to the empty shape.
+an attempt that two roles own (the decision on the functions has its control in the native
+suite, the row `closed.aborting_fn`);
+and conformance is not vacuous in either direction: an effect does not conform to the empty
+shape, and a process that returns does not conform where the shape has the role's message.
 -/
 
 namespace Zkc.Core.Tests.Deployment.Conformance
@@ -216,6 +218,15 @@ theorem nil_refuses_an_effect (op : ROp deployModel)
       (fun q => ∃ v, q = .done v) (.call op k) := by
   rw [Shape.Conforms]
   rintro (⟨_, h, _⟩ | ⟨_, h⟩) <;> cases h
+
+/-- And the other way: a process that returns does not conform to a shape in which the role
+gives a message. -/
+theorem an_effect_refuses_a_return (key : Key) (τ : deployVocab.Ty) (v : Unit) :
+    ¬ Shape.Conforms deployModel NotAbort
+      (.event key (.flow .message 0 [1]) τ .nil : Shape deployVocab) 0 id []
+      (fun q => ∃ v, q = .done v) (.done v) := by
+  rw [Shape.Conforms, ite_eq_left rfl]
+  rintro (⟨_, h, _⟩ | ⟨_, _, h, _⟩) <;> cases h
 
 end
 

@@ -100,8 +100,10 @@ def checkInteractiveScope (hdr : ProtocolHeader V) (declaration : Declaration) :
 /-- Check retry/abort scope for a non-interactive scheme with prover `prover`:
 - when `retry = none`, every `abort` guard must lie inside an attempt;
 - when `retry = some (bound, site)`, `0 < bound`, `site` must be the site of an attempt that
-  `prover` alone owns (`Shape.ownsAt`), `site` must not nest inside itself, and every `abort`
-  guard must lie inside `site`. -/
+  `prover` alone owns (`Shape.ownsAt`), and every `abort` guard must lie inside `site`.
+
+An attempt inside one at its own site is refused by admission (`Shape.attemptsOwned`), so the
+check does not ask it again. -/
 def checkNonInteractiveScope (hdr : ProtocolHeader V) (prover : Role)
     (declaration : Declaration) : Bool :=
   match declaration.retry with
@@ -110,8 +112,21 @@ def checkNonInteractiveScope (hdr : ProtocolHeader V) (prover : Role)
       decide (0 < bound) &&
       decide (site ∈ hdr.shape.attemptSites []) &&
       hdr.shape.ownsAt prover site [] &&
-      hdr.shape.noNestedAttempt site [] &&
       (hdr.shape.abortsOutsideTarget site [] false).isEmpty
+
+/-- **What the check gives for a declared retry**, part by part: the bound is positive, the
+site is an attempt's, the prover alone owns it, and no guard of the reason `abort` is outside
+it. -/
+theorem checkNonInteractiveScope_retry {hdr : ProtocolHeader V} {prover : Role}
+    {declaration : Declaration} {bound : Nat} {site : Site}
+    (checked : checkNonInteractiveScope hdr prover declaration = true)
+    (declared : declaration.retry = some (bound, site)) :
+    0 < bound ∧ site ∈ hdr.shape.attemptSites [] ∧ hdr.shape.ownsAt prover site [] = true ∧
+      hdr.shape.abortsOutsideTarget site [] false = [] := by
+  unfold checkNonInteractiveScope at checked
+  rw [declared] at checked
+  simp only [Bool.and_eq_true, decide_eq_true_eq, List.isEmpty_iff] at checked
+  exact ⟨checked.1.1.1, checked.1.1.2, checked.1.2, checked.2⟩
 
 /-- Strict fail-closed validation of `layout.carry` and `layout.recover`:
 1. Every carried site must be a distinct verifier→prover heard-coin site of `events`.

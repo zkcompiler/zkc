@@ -84,17 +84,9 @@ def RoleMap.fill : List Role → Nat → RoleMap → RoleMap
 /-- **The role map of an application, from its roles alone**: the one reading of an
 application's roles, by the role's process, by the shape and by the checks of a scheme. For
 distinct roles it sends the callee's role `j` to the caller's role `roles[j]`, for every `j`
-below the length (`RoleMap.ofList_to`). -/
+below the length (`RoleMap.ofRoles_to`). -/
 def RoleMap.ofRoles (roles : List Role) : RoleMap :=
   RoleMap.fill roles 0 RoleMap.identity
-
-set_option linter.unusedVariables false in
-/-- The role map of an application whose roles are distinct: it sends the callee's role `j`
-to the caller's role `roles[j]`, for every `j` below the length; it is a bijection of role
-numbers. That the roles are distinct is what makes it send each position to its role
-(`RoleMap.ofList_to`). -/
-def RoleMap.ofList (roles : List Role) (distinct : roles.Nodup) : RoleMap :=
-  RoleMap.ofRoles roles
 
 theorem RoleMap.fill_to : ∀ (rest pre : List Role) (ρ : RoleMap), (pre ++ rest).Nodup →
     (∀ i (h : i < pre.length), ρ.to i = pre[i]) →
@@ -130,8 +122,8 @@ theorem RoleMap.fill_to : ∀ (rest pre : List Role) (ρ : RoleMap), (pre ++ res
       exact ih
 
 /-- The role map of a list sends each position below the length to the role at it. -/
-theorem RoleMap.ofList_to (roles : List Role) (distinct : roles.Nodup) :
-    ∀ j (h : j < roles.length), (RoleMap.ofList roles distinct).to j = roles[j] := by
+theorem RoleMap.ofRoles_to (roles : List Role) (distinct : roles.Nodup) :
+    ∀ j (h : j < roles.length), (RoleMap.ofRoles roles).to j = roles[j] := by
   intro j h
   have := RoleMap.fill_to roles [] RoleMap.identity (by simpa using distinct)
     (fun i hi => absurd hi (Nat.not_lt_zero _)) j (by simpa using h)
@@ -139,12 +131,12 @@ theorem RoleMap.ofList_to (roles : List Role) (distinct : roles.Nodup) :
   simpa using this
 
 /-- A caller's role outside the list plays a callee's role at or above its length. -/
-theorem RoleMap.ofList_back (roles : List Role) (distinct : roles.Nodup) {r : Role}
-    (out : r ∉ roles) : roles.length ≤ (RoleMap.ofList roles distinct).back r := by
+theorem RoleMap.ofRoles_back (roles : List Role) (distinct : roles.Nodup) {r : Role}
+    (out : r ∉ roles) : roles.length ≤ (RoleMap.ofRoles roles).back r := by
   apply Nat.le_of_not_lt
   intro lt
   apply out
-  have := RoleMap.ofList_to roles distinct _ lt
+  have := RoleMap.ofRoles_to roles distinct _ lt
   rw [RoleMap.right] at this
   rw [this]
   exact List.getElem_mem lt

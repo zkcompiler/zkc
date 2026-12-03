@@ -118,11 +118,11 @@ def protocolOp {hs : Headers V} (fnTable : FnTable M hs.fns) (gTable : GTable M 
       .call (.given kind owner hearers ⟨path, key⟩ (operands.map LTy.ty) (HList.ofLocated M vs) τ)
         fun v => .done (.cons v .nil)
   | _, _, .narrow _ _, _, .cons v .nil => .done (.cons v .nil)
-  | _, _, .apply callee roles distinct _ _ fits, path, vs =>
-      (mapG M (RoleMap.ofList roles distinct).to
+  | _, _, .apply callee roles _ _ _ fits, path, vs =>
+      (mapG M (RoleMap.ofRoles roles).to
         (gTable _ callee (path ++ [.application key])
-          (unmapAll M (RoleMap.ofList roles distinct).to (fitAll M fits vs)))).map
-        fun out => remapAll M (RoleMap.ofList roles distinct).to out.1
+          (unmapAll M (RoleMap.ofRoles roles).to (fitAll M fits vs)))).map
+        fun out => remapAll M (RoleMap.ofRoles roles).to out.1
 
 /-- The alternative of a value of a variant whose payloads are held by `ps`. -/
 def Tys.pickAt {W : LTy V → Type} (ps : Holders) (f : ∀ τ, M.Val τ → W ⟨τ, ps⟩) :
@@ -241,11 +241,11 @@ def observeOp (key : Key) {outs : List (LTy V)} {s : Shape V} :
           (HList.ofLocated M vs) τ) fun v => k (.cons v .nil)
   | _, _, .narrow R among, path, vs, k =>
       (protocolOp M fnTable gTable key (.narrow R among) path vs).bind k
-  | _, _, .apply callee roles distinct _ _ fits, path, vs, k =>
-      (mapG M (RoleMap.ofList roles distinct).to
+  | _, _, .apply callee roles _ _ _ fits, path, vs, k =>
+      (mapG M (RoleMap.ofRoles roles).to
         (gTable _ callee (path ++ [.application key])
-          (unmapAll M (RoleMap.ofList roles distinct).to (fitAll M fits vs)))).bind
-        fun inner => (k (remapAll M (RoleMap.ofList roles distinct).to inner.1)).map fun out =>
+          (unmapAll M (RoleMap.ofRoles roles).to (fitAll M fits vs)))).bind
+        fun inner => (k (remapAll M (RoleMap.ofRoles roles).to inner.1)).map fun out =>
           (out.1, (inner.2, out.2))
 
 mutual

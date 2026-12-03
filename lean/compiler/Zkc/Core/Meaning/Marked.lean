@@ -101,11 +101,11 @@ def markedOp {hs : Headers V} (fnTable : FnTable M hs.fns) (mTable : MTable M hs
       .call (.event (.given kind owner hearers ⟨path, key⟩ (operands.map LTy.ty)
           (HList.ofLocated M vs) τ)) fun v => .done (.cons v .nil)
   | _, _, .narrow _ _, _, .cons v .nil => .done (.cons v .nil)
-  | _, _, .apply callee roles distinct _ _ fits, path, vs =>
-      (mapMarked M (RoleMap.ofList roles distinct).to
+  | _, _, .apply callee roles _ _ _ fits, path, vs =>
+      (mapMarked M (RoleMap.ofRoles roles).to
         (mTable _ callee (path ++ [.application key])
-          (unmapAll M (RoleMap.ofList roles distinct).to (fitAll M fits vs)))).map
-        (remapAll M (RoleMap.ofList roles distinct).to)
+          (unmapAll M (RoleMap.ofRoles roles).to (fitAll M fits vs)))).map
+        (remapAll M (RoleMap.ofRoles roles).to)
 
 /-- The beginning of an attempt at an occurrence, by those who own it. An attempt has one owner
 (`(protocolDialect V hs).Attempt`); for any other list there is no mark and the number is `0`. -/

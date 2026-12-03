@@ -600,6 +600,21 @@ theorem shown_owner_alone_from_a_path :
         rcases mem with rfl | rfl | rfl | rfl <;> first | rfl | trivial),
       rfl, rfl⟩
 
+/-- **A path that ends where the process asks is a legal prefix of a run alone**
+(`AlonePrefix.iff_path`): the owner's process after its beginning and its coin, where it is
+about to give its message. -/
+theorem shown_owner_prefix_from_a_path :
+    AlonePrefix plainModel zeros 0 shownOwner
+      [.began 0 ⟨[], ⟨1⟩⟩, .owned 0 (.coin ()) ⟨[], ⟨2⟩⟩ .nat (0 : Nat)] :=
+  AlonePrefix.iff_path.mpr
+    ⟨[⟨.begin ⟨[], ⟨1⟩⟩, (0 : Nat)⟩, ⟨.own (.coin ()) [] ⟨[], ⟨2⟩⟩ [] .nil .nat, (0 : Nat)⟩],
+      _, .step (.step .asks),
+      (by
+        intro step mem
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at mem
+        rcases mem with rfl | rfl <;> first | rfl | trivial),
+      rfl⟩
+
 /-! ## A path under a channel -/
 
 /-- **A returning path under a channel is a path of the process and what the channel carried**:
