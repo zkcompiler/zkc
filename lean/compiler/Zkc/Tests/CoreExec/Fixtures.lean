@@ -375,11 +375,11 @@ def fitNaturalProto : Definition deployVocab := naturalProto ⟨213⟩ 63 (2 ^ 6
 def deployTestProgram : NamedProgram deployVocab where
   definitions := suiteAndLayoutDefs ++ [fnWriteWord, fnReadWord, fnMiscountScalar,
     fnAbsorbNaturals, fnWriteByteNatural, fnReadByteNatural, fnWritePointNatural,
-    fnReadPointNatural, fnSqueezeNatural, fnDecodeScalarNatural] ++ [
+    fnReadPointNatural, fnSqueezeNatural, fnDecodeScalarNatural, fnRecoverOther] ++ [
     schnorrProto, multiDrawProto, retrySchnorrProto, branchingProto,
     authoredSchnorrProto, subRoundProto, doubleApplyProto, loopSchnorrProto,
     verifierAttemptProto, abortOutsideTargetProto, pairProto, unfitNaturalProto,
-    fitNaturalProto, compositeProto
+    fitNaturalProto, compositeProto, blockRoundsProto, blocksAppliedProto, coinAbortProto
   ]
 
 /-- The Schnorr exchange at keys from `k` and names from `v`. -/

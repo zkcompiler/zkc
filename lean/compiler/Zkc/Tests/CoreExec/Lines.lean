@@ -84,6 +84,45 @@ def runLinesSuite (env : SuiteEnv) : Nat × Array String := runChecks do
 
   expect "lines_authored" <|
     toyRow env.admittedSuite authoredDecl
+
+  -- Two blocks under an application: two rounds at the same sites under the blocks' frames,
+  -- so the proof holds two commitments and two responses at one slot each
+  expect "lines_blocks_under_an_application" <|
+    toyRow env.admittedSuite blocksAppliedDecl
+  match env.linesOf blocksAppliedDecl with
+  | some blocksLines =>
+      expectEq "lines_blocks_under_an_application_proof"
+        (linedProve deployModel 1024 schnorrInputs (fixedNonceSource 5) blocksLines 7 13)
+        (some [9, 3, 9, 6])
+  | none =>
+      expect "lines_blocks_under_an_application_resolves" false "blocksAppliedDecl failed to resolve"
+
+  -- A retry whose abort reads the public coin: the prover aborts where the challenge is `3`,
+  -- which it is after the commitments of the nonces `5` and `6`; the attempt `2` (the nonce
+  -- `7`, the commitment `13`, the challenge `8`) gives the proof
+  expect "lines_abort_on_the_public_coin" <|
+    rowHolds deployModel 512 schnorrInputs deployEncoder env.admittedSuite coinAbortDecl
+      nonceByAttempt (fixedNonceSource 0) 7 13
+  match env.linesOf coinAbortDecl with
+  | some coinAbortLines =>
+      expectEq "lines_abort_on_the_public_coin_proof"
+        (linedProve deployModel 512 schnorrInputs nonceByAttempt coinAbortLines 7 13,
+          linedProve deployModel 512 schnorrInputs (fixedNonceSource 5) coinAbortLines 7 13)
+        (some [13, 8], none)
+  | none =>
+      expect "lines_abort_on_the_public_coin_resolves" false "coinAbortDecl failed to resolve"
+
+  -- A control: a recovery that computes another point than the run's commitment. The prover
+  -- gives a proof, and the verifier, which recovers the statement's point, refuses it
+  match env.linesOf otherRecoveryDecl with
+  | some otherLines =>
+      let proof := linedProve deployModel 512 schnorrInputs (fixedNonceSource 5) otherLines 7 13
+      expectEq "lines_other_recovery_refuses_its_own_proof"
+        (proof, proof.map fun units =>
+          linedRejects deployModel 512 schnorrInputs (fixedNonceSource 0) otherLines 13 units)
+        (some [5, 7], some true)
+  | none =>
+      expect "lines_other_recovery_resolves" false "otherRecoveryDecl failed to resolve"
   expect "lines_carried_row" <|
     toyRow env.admittedSuite schnorrCarriedDecl
   expect "lines_carried_row_alt" <|
