@@ -11,8 +11,8 @@ Runs: of a protocol against what the world gives, and of one role alone.
 A property of a protocol on every path names the replies of its paths: `Source.Replies` (a
 coin that a role hears is any value that its law allows, and every other given value is a
 source's answer) and `Source.Gives` (every given value is the source's, the replies of a run
-against it). `Source.Answered` is that the source has an answer at an event where a value is
-asked of it, and `Fed` that it has one on every path of the first replies.
+against it). `Lawful` is that each of the source's answers is one that the world may give,
+on every path of its replies. A run against a source is the only one (`GRun.unique`).
 -/
 
 namespace Zkc.Core
@@ -72,27 +72,40 @@ def Source.Gives (source : Source M) : (op : GOp M) → (GSig M).Reply op → Pr
   | .flow .., _ => True
   | .given _ _ _ at_ _ _ τ, v => source at_ τ = some v
 
-/-- The source has an answer at an event, where a value is asked of it: at every value that
-the world gives but a coin that a role hears. -/
-def Source.Answered (source : Source M) : GOp M → Prop
+/-- What the source gives at an event is what the world may give there. -/
+def Source.Allowed (source : Source M) : GOp M → Prop
   | .flow .. => True
-  | .given (.coin _) _ (_ :: _) _ _ _ _ => True
-  | .given _ _ _ at_ _ _ τ => (source at_ τ).isSome = true
-
-/-- The source answers a run of the protocol, whatever is drawn in public: on every path
-whose coins that a role hears are any values that their laws allow and whose other given
-values are the source's, the source has a value at every other event that the world gives. -/
-def Fed (source : Source M) {A : Type} (p : Protocol M A) : Prop :=
-  p.Each (Source.Replies M source) (Source.Answered M source) (fun _ => True) (fun _ => True)
+  | .given kind _ _ at_ ins payload τ => ∀ v, source at_ τ = some v → Allows M kind ins payload τ v
 
 /-- Every answer that the source gives along a run of the protocol is one that the world may
-give there. -/
-def Lawful (source : Source M) {A : Type} : Protocol M A → Prop
-  | .done _ => True
-  | .halt _ => True
-  | .call (.flow ..) k => Lawful source (k ())
-  | .call (.given kind _ _ at_ ins payload τ) k =>
-      ∀ v, source at_ τ = some v → Allows M kind ins payload τ v ∧ Lawful source (k v)
+give there: on every path of the source's replies, at each event. -/
+def Lawful (source : Source M) {A : Type} (p : Protocol M A) : Prop :=
+  p.Each (Source.Gives M source) (Source.Allowed M source) (fun _ => True) (fun _ => True)
+
+/-- At a value that the world gives: each answer of the source is one that the world may give
+there, and the rest is lawful after it. -/
+theorem Lawful.given_iff (source : Source M) {A : Type} {kind : GivenKind V} {owner : Role}
+    {hearers : List Role} {at_ : Occurrence} {ins : List V.Ty} {payload : HList M.Val ins}
+    {τ : V.Ty} {k : M.Val τ → Protocol M A} :
+    Lawful M source (.call (.given kind owner hearers at_ ins payload τ) k) ↔
+      ∀ v, source at_ τ = some v → Allows M kind ins payload τ v ∧ Lawful M source (k v) :=
+  ⟨fun lawful v given => ⟨lawful.1 v given, lawful.2 v given⟩,
+    fun each => ⟨fun v given => (each v given).1, fun v given => (each v given).2⟩⟩
+
+/-- **A run of a protocol against a source is the only one**: the source is a function, so
+the events and the end of two runs of one process are the same. -/
+theorem GRun.unique {source : Source M} {A : Type} :
+    ∀ {p : Protocol M A} {events events' : List (Event M)} {e e' : GEnd A},
+      GRun M source p events e → GRun M source p events' e' → events = events' ∧ e = e'
+  | _, _, _, _, _, .done, .done => ⟨rfl, rfl⟩
+  | _, _, _, _, _, .halt, .halt => ⟨rfl, rfl⟩
+  | _, _, _, _, _, .flow first, .flow second => by
+      obtain ⟨same, ends⟩ := GRun.unique first second
+      exact ⟨by rw [same], ends⟩
+  | _, _, _, _, _, .given answered first, .given answered' second => by
+      cases answered.symm.trans answered'
+      obtain ⟨same, ends⟩ := GRun.unique first second
+      exact ⟨by rw [same], ends⟩
 
 /-- Two events at the same occurrence, alike but for their values, which differ. -/
 def Event.Diverge : Event M → Event M → Prop

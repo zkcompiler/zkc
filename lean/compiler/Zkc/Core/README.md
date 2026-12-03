@@ -51,10 +51,10 @@ against those roots.
 | `Value/` | Expression identifiers, applications and selections, table lookup and semantic readings (`Expressions`). |
 | `Facts/` | `Range` and `Local` supply arithmetic and the local operation catalog. `Knowledge/` stores and proves facts about the values in the expression table. `Domains/` specifies dialect and domain laws. `Contracts/` checks assertions and supplies function and role instances. `Body/` walks stepped bodies, builds and compares skeletons, records refusals and loop bounds, and proves the public verdicts. `Loops`, `SteppedLoops` and `Facts` relate the bounds to program execution. |
 | `Transform/` | functions, the judgments about them, and transformations of functions, on the analysis of `Facts/`: a function elaborated against the headers before it (`TypedFn`, `typeFn`), its meaning on inputs against callees, what it is for it to be safe (to satisfy its header's summary), to have its loops bounded, to be assured with bounds, and for two of them to mean the same, as propositions against every `Callees`, on the inputs that satisfy the requirements of its header's summary, the check of facts of a function and whether a second follows the analysis of a first, each under its header's summary, as decisions, and why a step is refused (`StepRefusal`) (`Step`); the two producers of assurance, the check of facts (`TypedFn.check_assured`) and following a function that is safe by any route (`TypedFn.follows_assured`), "the same meaning" symmetric and transitive, and that a function is safe exactly when its body is assured in the sense of `Evidence/` on the inputs that satisfy its requirements and returns what satisfies its guarantees (`StepSound`); an assured function, made only with its assurance, by admission (`admitFn`, the one path by which admission's check of a definition and transformations admit a function) or by a step from an assured function (`AssuredFn.step`), which never admits its source again, and the theorems of a step (`Assured`); two untrusted transformations of a stored function, which drop the operations whose results are not used and share repeated operations, accepted only through the step (`Passes`). The operations of a function that commute, each placed in the table with its two operands in one order, are the sum and the product of naturals and the equality of naturals and of truth values (`ownedContract`, `Facts/Local.lean`); the conjunction and the disjunction of truth values, whose meaning is symmetric too, keep the order written, since the check of facts learns their operands in that order |
-| `Admission/` | Named function and protocol elaboration, both round trips, and association resolution. The incremental checker and whole-program admission use the same function or projected-role checks. `Projections` collects each declared role's bounds. `CheckedTables` composes callee guarantees in declaration order, including calls at external roles. `Programs` proves loop bounds for all functions and role processes and validates function replacements. `CheckedTables` states the role tables' safety against every valid reply (`ValidReply`: a valid value at each effect, in the support of a coin's law or not), of which the permitted replies are a case, so the admission has one induction for both. `RoleValidity` holds that a role of an admitted program gives valid values where it is given valid ones. `Theorems` connects these results to the core statements. |
-| `World/` | the network of the roles, and the runs of a protocol and of one role alone (`Network`, `Runs`); a role's run as its part of the protocol's (`Restricted`); each relation of runs as a path with a condition on its steps, and a run that stops naming a role as a path of the role to that stop (`RunsAsPaths`); the retry of an attempt as a function on a role's process (`Retry`); a role's channel that lets attempts through (`AttemptsThrough`) |
+| `Admission/` | Named function and protocol elaboration, both round trips, and association resolution. The incremental checker and whole-program admission use the same function or projected-role checks. `Projections` collects each declared role's bounds. `CheckedTables` composes callee guarantees in declaration order, including calls at external roles. `Programs` proves loop bounds for all functions and role processes and validates function replacements. `CheckedTables` states the role tables' safety against every valid reply (`ValidReply`: a valid value at each effect, in the support of a coin's law or not), of which the permitted replies are a case, so the admission has one induction for both. `RoleValidity` holds that a role of an admitted program gives valid values where it is given valid ones. `Theorems` connects these results to the core statements.; what an admitted program carries of one function of its table (`Functions`) |
+| `World/` | the network of the roles, and the runs of a protocol and of one role alone (`Network`, `Runs`); a role's run as its part of the protocol's (`Restricted`); each relation of runs as a path with a condition on its steps, and a run that stops naming a role as a path of the role to that stop (`RunsAsPaths`); the retry of an attempt as a function on a role's process (`Retry`); a role's channel that lets attempts through (`AttemptsThrough`); the replies of a path of a protocol against a source (`Source.Replies`, `Source.Gives`), that a run against a source is the only one (`GRun.unique`), and a run read off an automaton on every path of the source's replies (`GRun.of_follows`) |
 | `Format/` | a format of a type over units, whose writer and reader may refuse, with the two directions of its law and the ways of building one (`Format`); the format of every type composed over the leaves of a layout (a natural below a bound, for every bound, and each nominal type), which keeps each direction of the law of the leaves that the type reads on the values that cross, a condition on the units written and a condition on the refusals (`Compose`); the canonical format in bytes as that composition at the canonical leaves and a model's codecs (`Canonical`); the shortest LEB128 form of a natural, which a scheme's identity uses for its numbers and the canonical format does not (`Leb128`) |
-| `Scheme/` | the declaration of a scheme with optional law-specific module bindings and the definitions that it names (`Declaration`), who proves and who verifies (`Roles`), the statement as values (`Statement`), the scopes of a shape that a declaration is checked against (`Scopes`), the checks of a declaration and the bytes of its session (`Checks`), references to definitions of a program and byte literals (`Refs`), a declaration resolved into data (`Resolve`), canonical versioned byte identity and injective labels of a site (`Identity`), the lookup of a module's members (`Lookup`), the leaves of a layout as members of the program, with their formats at a model and their law (`Leaves`), the decoders of a suite, the plan of a draw and its schedule over a source of units (`Draws`), a scheme as its lines (`Line/`, `Lines`, `LinesCarry`, `LinesRetry`), among them the two roles of one run, each alone under a transport (`Line/TransportJoin`), and what a telling line shows of a protocol on every path (`Line/Shown`), completeness of a scheme on a run (`LinesComplete`), that no function of a program stops with the reason `abort` (`FunctionStops`), and that a role's meaning begins an attempt once with every abort inside its body, from decisions on the shape (`AbortsInside`); `Theorems` proves the identity's, the resolution's and the completeness entries of `Statements` |
+| `Scheme/` | the declaration of a scheme with optional law-specific module bindings and the definitions that it names (`Declaration`), who proves and who verifies (`Roles`), the statement as values (`Statement`), the scopes of a shape that a declaration is checked against (`Scopes`), the checks of a declaration and the bytes of its session (`Checks`), references to definitions of a program and byte literals (`Refs`), a declaration resolved into data (`Resolve`), canonical versioned byte identity and injective labels of a site (`Identity`), the lookup of a module's members (`Lookup`), the leaves of a layout as members of the program, with their formats at a model and their law (`Leaves`), the decoders of a suite, the plan of a draw and its schedule over a source of units (`Draws`), a scheme as its lines (`Line/`, `Lines`, `LinesCarry`, `LinesRetry`), among them the two roles of one run, each alone under a transport (`Line/TransportJoin`), and what a telling line shows of a protocol on every path (`Line/Shown`), completeness of a scheme on a run (`LinesComplete`), that no function of a program stops with the reason `abort` (`FunctionStops`), and that a role's meaning begins an attempt once with every abort inside its body, from decisions on the shape (`AbortsInside`); `Theorems` proves the identity's, the resolution's and the completeness entries of `Statements`; what a telling line keeps at one clause on every path (`Line/Kept`), that the line of a derived scheme keeps it (`LinesKept`), and that a scheme whose protocol is complete on every path is accepted or a coin's draws run out (`LinesEveryPath`); a reference to a function that cannot stop and has no requirement gives valid results on valid operands (`FunctionStops`) |
 | `Run/` | how a run of the executor ends (`Run`); the total fuel-bounded reference executor of a process, sound and complete for the run of a role alone, the executor of a protocol's process, sound for its runs, and the interactive two-role runner (`Execute`); `Theorems` proves the executor's entry of `Statements` |
 
 `Functions.lean` and `Statements.lean` come after every directory: they may import any of them.
@@ -197,8 +197,9 @@ Proved, with no axiom beyond `propext` and `Quot.sound` (the audit checks every 
   that the prover hears exactly where the layout carries its site (`Lines.covered`; another
   entry of those two tables is not refused for being there, and no run of the scheme reads
   it; every equality must be at a slot and a type that the proof holds), and, for a derived
-  scheme, that the label of each event of the entry and of each input of the statement is
-  shorter than `2^64` bytes, which the format of a label asks. A refusal names its check and, for a check of one event,
+  scheme, that each label that the line computes (a message's at an absorbed slot, a draw's at
+  a slot with a plan, an input's of the statement) is shorter than `2^64` bytes, which the
+  format of a label asks. A refusal names its check and, for a check of one event,
   the event's site (`Resolution.Check`, each check made at one place; `Resolution.Refusal`).
   Among the checks (`runsAndBinds`, `findCoinDraw`): every role online, a
   guard of the reason `abort` the prover's alone, no function with such a guard
@@ -328,46 +329,56 @@ Proved, with no axiom beyond `propext` and `Quot.sound` (the audit checks every 
   `Lines.Data.parties`, and the record's cover, the two conditions on messages and the fold); the
   two roles' tells are paired (`Tells.allowed`, `Telling.pairs`, so the two wires are the same); and on a straight
   shape what the proof holds comes in the order of `wire` (`Held.allowed`, `Telling.orders`).
-  **A scheme is complete, from its protocol's completeness on every path** (`Lines.complete`,
-  `Scheme/LinesEveryPath.lean`; `Statements.completeOnEveryPath`, which every record meets,
-  `lines_completeOnEveryPath`). For a scheme with no samples and no retry declared, a lawful
-  layout and inputs whose statement crosses: where the protocol as written is complete against
-  a source for a condition on its results (`Lines.CompleteFor`), there is a run of the protocol
-  under the scheme's lines against the source that returns results that the condition holds
-  of, on which the prover of the scheme alone returns its part with a proof and the verifier
-  alone on that proof returns its part; or that protocol has a run that stops with a coin's
-  draws run out (`Telling.Exhausted`). Where the coins are derived, and for an authored
-  scheme. `Lines.CompleteFor` is one automaton over `protocolMeaning` whose state is the wire
-  of the path as the prover has it under the lines (`Telling.wireStep`), on every path whose
-  coins that a role hears range over their laws and whose other given values are the source's
-  (`Source.Replies`): the protocol never stops; each event meets `Lines.Meets` (the source has
-  an answer where a value is asked of it, `Source.Answered`; a message of the prover crosses;
-  at a coin that a role hears every valid value of its type is one that its law allows there
-  and crosses); and where it returns the condition holds and the recovery computes the
-  recovered messages of the path's wire (`Lines.Recovers`). A record that recovers nothing has
-  it from a `Process.Each` (`Lines.completeFor_of_each`). No hypothesis is about a run. The
-  proof: with no retry the protocol under the lines is the telling line's run on the protocol
-  as written (`Marked.plain_run`), so no mark is read; the line keeps the automaton
-  (`Telling.Kept`, `Telling.onProtocol_kept`, `Telling.run_kept`, `Scheme/Line/Kept.lean`: at
-  one clause, from a state in an invariant, by `Process.Follows.under`), below which the
-  replies are the source's alone (`Source.Gives`) and the state is the wire that
-  `Transport.wireOf` reads of the events; the line of a derived scheme keeps "the suite's
-  state is valid" (`Lines.telling_kept`, `Scheme/LinesKept.lean`), because each of its
-  computations is defined on valid values that cross: a reference to a function that cannot
-  stop gives valid results on valid operands (`TypedFnRef.eval_valid`, from
-  `Admitted.fn_returns` and `Admitted.fn_valid`, `Admission/Functions.lean`), a leaf writes
-  every valid value and the composed format every value that crosses (`Format.Writes`,
-  `Format.compose_writes`), a label of fewer than `2^64` bytes crosses, a draw's schedule
-  returns a valid value (`Draw.run_valid`), and the cover gives the unit leaves, a coin's
-  plan with a `squeeze` at each count, and the labels' lengths (`Lines.derived_covered`,
+  **Where a scheme's protocol is complete on every path, the scheme is accepted or a coin's
+  draws run out** (`Lines.complete`, `Scheme/LinesEveryPath.lean`;
+  `Statements.completeOnEveryPath`, which every record meets, `lines_completeOnEveryPath`).
+  For a scheme with no samples and no retry declared, a lawful layout and inputs whose
+  statement crosses: where the protocol as written is complete against a source for a
+  condition on its results (`Lines.CompleteFor`), either the scheme is accepted
+  (`Lines.Accepted`: there is a run of the protocol under the scheme's lines against the
+  source that returns results that the condition holds of, on which the two roles do their
+  parts, each alone, `Lines.RolesReturn`), or the scheme is derived and that protocol has a
+  run that stops with a coin's draws run out (`Lines.DrawsRunOut`). A run against a source is
+  the only one (`GRun.unique`), so the two exclude each other: of the two, the first holds
+  where the protocol under the lines returns (`Lines.accepted_of_run`) and of an authored
+  scheme (`Lines.accepted_of_authored`). Nothing bounds how often a coin's draws run out.
+  `Lines.CompleteFor` is one automaton over `protocolMeaning` whose state is the wire of the
+  path as the prover has it under the lines (`Telling.wireStep`), on every path whose coins
+  that a role hears range over their laws and whose other given values are the source's
+  (`Source.Replies`): the protocol never stops; each event meets `Lines.Meets` (a message of
+  the prover crosses; at a coin that a role hears every valid value of its type is one that
+  its law allows there and crosses; at every other given value the source has an answer); and
+  where it returns the condition holds and the recovery computes the recovered messages of
+  the path's wire (`Lines.Recovers`). So it is the protocol's completeness together with the
+  recovery's correctness on the protocol's paths. A record that recovers nothing has it from a
+  `Process.Each` (`Lines.completeFor_of_each`). No hypothesis is about a run. The proof: with
+  no retry the protocol under the lines is the telling line's run on the protocol as written,
+  the marks of an attempt resolved as the protocol as written resolves them
+  (`Marked.plain_run`); the line keeps the automaton (`Telling.Kept`,
+  `Telling.onProtocol_kept`, `Telling.run_kept`, `Scheme/Line/Kept.lean`: at one clause, from
+  a state in an invariant, by `Process.Follows.under`; what it owes of its own source of
+  units is a condition on that source's process, which a source that computes meets by being
+  defined), below which the replies are the source's alone (`Source.Gives`) and the state is
+  the wire that `Transport.wireOf` reads of the events; the line of a derived scheme keeps
+  "the suite's state is valid" (`Lines.telling_kept`, `Scheme/LinesKept.lean`), because each
+  of its computations is defined on valid values that cross: a reference to a function that
+  cannot stop and has no requirement gives valid results on valid operands
+  (`TypedFnRef.eval_valid`, from `Admitted.fn_returns` and `Admitted.fn_valid`,
+  `Admission/Functions.lean`), a leaf writes every valid value and the composed format every
+  value that crosses (`Format.Writes`, `Format.compose_writes`), a label of fewer than `2^64`
+  bytes crosses, a draw's schedule returns a valid value where it returns
+  (`Draw.run_valid`), and the cover gives the unit leaves, a coin's plan with a `squeeze` at
+  each count, and the lengths of the labels that the line computes (`Lines.derived_covered`,
   `Lines.coin_planned`); a run is read off the automaton (`GRun.of_follows`), its wire's
   values cross (`Process.Follows.invariant`), and `Lines.complete_on_run` at the number `0`
   gives the two roles. Not proved: completeness
   under the sampler (both statements ask that no samples are declared); the form for every
   path of a scheme with a retry, whose protocol is not complete where an attempt may abort;
-  the world that asks a service, for every path; the validity of the prover's messages from
+  the world that asks a service, for every path; the form for every sampler (the source of
+  the private coins is one, by occurrence); the validity of the prover's messages from
   admission (they are asked to cross); a law of a coin whose support is smaller than its
-  type's valid values; that the transport is no pair of channels is by
+  type's valid values, and a coin whose type holds a `nat` or a collection with no size
+  (its valid values do not all cross); that the transport is no pair of channels is by
   its form (the verifier's cells are no function of the protocol's state), not a theorem;
 - a returning send preserves its sender's local payload. A receiving role gets its own
   typed value. `UnaryMeasurements.lawful` supports a measurement whenever its interpretation
@@ -502,7 +513,8 @@ Proved, with no axiom beyond `propext` and `Quot.sound` (the audit checks every 
   (guards compared by segment, representations, reductions) are not built;
 - what every admitted program carries, of one function of its table
   (`Admission/Functions.lean`: it never stops `undefined` on valid inputs that satisfy its
-  requirements, returns valid values, and does not stop where its header says so), from which
+  requirements, returns valid values on valid inputs, and on valid inputs that satisfy its
+  requirements does not stop where its header says so), from which
   the statements about functions and what a scheme computes through a reference are both read;
 - the proved statements of `Statements.lean` (`Admission/Theorems.lean`): each theorem
   has the statement as its type: for every record of functions whose `admit`, `check` and
@@ -549,7 +561,7 @@ Proved, with no axiom beyond `propext` and `Quot.sound` (the audit checks every 
   `runProcess` satisfies `Statements.executorRuns` (`runProcess_executorRuns`).
 
 Stated on a scheme's lines and not proved: `Statements.deployedSafe`. The core has no statement yet of completeness under the sampler,
-or for every path of a scheme with a retry, of what a role under its lines asks,
+or for every path of a scheme with a retry or in the world that asks a service, of what a role under its lines asks,
 of what the tables of a record cover, or of the asking world's link to an ideal random oracle
 with the separation of its queries; the handlers that deployed a scheme before the lines had each, and
 they are removed with the specialization of a role to closed code, which does not return (a
@@ -567,7 +579,8 @@ Still to be built:
   Its projection establishes the requirements of each function it calls.
   Remaining statements include `realized`, `anyOrder`, `recordsAreValid`,
   `schedulerRuns`, `deployedSafe`, and the completeness of a scheme's lines
-  with derived samples and, for every path, with a retry.
+  with derived samples and, for every path, with a retry and in the world that asks a
+  service.
   A partial external source can leave the network quiescent while a role waits for a draw.
   The current scheduler contract then requires a report other than `limit`, but its `blocked`
   report recognizes only a missing message. This case needs a progress premise or a reporting rule.
@@ -807,7 +820,7 @@ kernel runs when they are built:
   (including `Statements.formats`, `canonicalFormat_lawful`, `Lines.LayoutLawful`,
   `Lines.streaming_carries` at a scheme of nominal leaves and at one whose message is composed of three leaves, `Lines.compact_carries`, `Lines.provesOwn_returns` at the
   retried fixture, `Lines.complete_on_run` at seven instances (read as it comes; a carried challenge and a recovered commitment; a retry whose attempt `0` aborts; an authored scheme with no line; blocks under an application; a retry whose abort reads the public coin; the world that asks a service), each on a run made by `runProtocol`, and a control whose recovery gives the statement's point, where the theorem's hypothesis on the recovery (`Lines.Recovers`) is false of the run, `roleMeaning_conforms` and `roleMeaning_abortsInside` at protocols with an
-  application, a loop, a choice and blocks, `Lines.complete` at four records (Schnorr read as it comes; Schnorr with its challenge carried and its commitment recovered, where the recovery is checked at each of the eleven challenges; an authored scheme; blocks under an application, with two coins and so a hundred and twenty-one paths), each with `Lines.CompleteFor` proved by `Process.followsBy` in the kernel, and a control whose protocol is not complete against the source (the recovery gives the statement's point, shown on one walked path), and line projection/blame/injectivity
+  application, a loop, a choice and blocks, `Lines.complete` at four records (Schnorr read as it comes; Schnorr with its challenge carried and its commitment recovered, where the recovery is checked at each of the eleven challenges; an authored scheme; blocks under an application, with two coins and so a hundred and twenty-one paths), each with `Lines.CompleteFor` proved by `Process.followsBy` in the kernel and concluding that the scheme is accepted (`Lines.accepted_of_run`, with the run of the instance on a run), the second conclusion at the Schnorr scheme over a suite whose decoder gives nothing for most bytes (every hypothesis holds, a coin's draws run out, and the scheme is not accepted), and two controls by one walked path each (`Process.walk`): the scheme whose recovery gives the statement's point fails the hypothesis by the recovery's condition, and at a witness that is not the statement's the protocol stops, and line projection/blame/injectivity
   properties).
 
 Finite-model concrete execution regressions for a scheme's lines live in the companion

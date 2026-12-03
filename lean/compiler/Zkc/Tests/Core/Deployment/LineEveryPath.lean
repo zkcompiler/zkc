@@ -21,21 +21,32 @@ scalar law, and at every other given value the one reply is the source's.
 - The authored scheme (`authored_complete_on_every_path`): no coin is heard, so one path, and
   no line.
 - The scheme whose entry applies a callee of two blocks (`blocks_complete_on_every_path`): two
-  coins that the prover hears, so a hundred and twenty-one paths, with two messages and two
-  told coins at one slot each under the application's and the blocks' frames, against a
-  source whose nonce differs by the block.
+  coins that the prover hears, so a hundred and twenty-one paths, with four messages at two
+  slots and two told coins at one slot, under the application's and the blocks' frames,
+  against a source whose nonce differs by the block.
 
 Each protocol has no output, and the condition on its results is the trivial one: what these
 instances exercise is the condition at each event, the recovery's and that the protocol never
 stops.
 
-Each conclusion is the theorem's: a run of the protocol under the scheme's lines that
-returns, on which the prover alone returns its part with a proof and the verifier alone on
-that proof returns its part, or a run that stops with a coin's draws run out.
+The theorem gives that the scheme is accepted or that a coin's draws run out. A run against a
+source is the only one, and the protocol under each scheme's lines returns (the runs of
+`LineComplete.lean`), so each instance concludes that the scheme is accepted
+(`Lines.accepted_of_run`): there is a run of the protocol under its lines that returns, on
+which the prover alone returns its part with a proof and the verifier alone on that proof
+returns its part.
 
-A control (`other_recovery_is_not_complete`): the scheme whose recovery gives the statement's
-point. Its protocol is not complete against the source: on the path whose challenge is `10`
-(`Process.walk`) the commitment is `2` and the recovery gives `13`.
+The second conclusion is met too (`rejecting_draws_run_out`): at the Schnorr scheme over a
+suite whose decoder gives nothing for most bytes, every hypothesis holds, a coin's draws run
+out, and the scheme is not accepted (`rejecting_is_not_accepted`). The hypothesis does not
+read the suite's decoder, so only the run tells the two conclusions apart.
+
+Two controls, each by one walked path (`Process.walk`). `other_recovery_is_not_complete`: the
+scheme whose recovery gives the statement's point fails the hypothesis by the recovery's
+condition (its protocol is Schnorr's and returns at every challenge): on the path whose
+challenge is `10` the commitment is `2` and the recovery gives `13`.
+`wrong_witness_is_not_complete`: at a witness that is not the statement's, the protocol stops
+on the path whose challenge is `1`, and the hypothesis asks that it never stops.
 -/
 
 namespace Zkc.Core.Tests.Deployment
@@ -127,23 +138,23 @@ theorem meetsB_sound (L : Lines deployVocab) (source : Source deployModel)
     L.Meets deployModel source op := by
   cases op with
   | flow kind giver getters at_ τ x =>
-      refine ⟨trivial, fun same => ?_⟩
+      intro same
       have either : (giver != L.prover || crossesB τ x) = true := ok
       rw [same, bne_self_eq_false, Bool.false_or] at either
       exact crossesB_sound τ x either
   | given kind owner hearers at_ ins payload τ =>
       cases kind with
-      | request service => exact ⟨ok, trivial⟩
+      | request service => exact ok
       | coin law =>
           cases hearers with
-          | nil => exact ⟨ok, trivial⟩
+          | nil => exact ok
           | cons first rest =>
               have all : (isScalarLaw law && ins.isEmpty && isScalarTy τ) = true := ok
               simp only [Bool.and_eq_true, List.isEmpty_iff] at all
               obtain ⟨⟨scalar, rfl⟩, type⟩ := all
               cases isScalarLaw_eq law scalar
               cases isScalarTy_eq τ type
-              exact ⟨trivial, fun v valid => scalar_supported payload v valid⟩
+              exact fun v valid => scalar_supported payload v valid
 
 /-- Where the decision passes, every permitted reply is among the replies listed. -/
 theorem repliesAt_hold (prover : Role) (source : Source deployModel) (op : GOp deployModel)
@@ -228,33 +239,21 @@ theorem schnorr_statement :
       [⟨dPoint, (13 : Nat)⟩] := by
   kernel_rfl
 
-/-- **The Schnorr scheme is complete, from its protocol's completeness on every path.** -/
+/-- **The Schnorr scheme is accepted, from its protocol's completeness on every path**: the
+theorem gives that it is accepted or a coin's draws run out, and the protocol under its lines
+returns (`schnorr_run`), so it is accepted. -/
 theorem schnorr_complete_on_every_path :
-    (∃ events out,
-      GRun deployModel (fixedNonceSource 5)
-        (schnorrLines.protocolAt deployModel .derived schnorrValues 0) events (.returned out) ∧
-        True ∧
-        ∃ proof recordP recordV,
-          Alone deployModel (fixedNonceSource 5) schnorrLines.prover
-            (schnorrLines.proves deployModel .derived
-              (hideAll deployModel schnorrLines.prover schnorrValues)) recordP
-            (.returned (hideAll deployModel schnorrLines.prover out, proof)) ∧
-          Alone deployModel (fixedNonceSource 5) schnorrLines.verifier
-            (schnorrLines.verifies deployModel .derived
-              (hideAll deployModel schnorrLines.verifier schnorrValues) proof) recordV
-            (.returned (hideAll deployModel schnorrLines.verifier out))) ∨
-      ∃ events who why,
-        GRun deployModel (fixedNonceSource 5)
-          (schnorrLines.protocolAt deployModel .derived schnorrValues 0) events
-          (.stopped who why) ∧
-          Telling.Exhausted Lines.tells (who, why) :=
-  schnorrLines.complete deployModel schnorr_plain.2.1 schnorr_plain.1 schnorr_layout_lawful
-    schnorrValues (fixedNonceSource 5) (fun _ => True)
-    (fun input inside => by
-      rw [schnorr_statement] at inside
-      cases List.mem_singleton.mp inside
-      exact (by decide : (13 : Nat) < 23))
-    schnorr_completeFor
+    schnorrLines.Accepted deployModel schnorrValues (fixedNonceSource 5) (fun _ => True) := by
+  obtain ⟨_, _, run, _⟩ := schnorr_run
+  exact schnorrLines.accepted_of_run deployModel
+    (schnorrLines.complete deployModel schnorr_plain.2.1 schnorr_plain.1 schnorr_layout_lawful
+      schnorrValues (fixedNonceSource 5) (fun _ => True)
+      (fun input inside => by
+        rw [schnorr_statement] at inside
+        cases List.mem_singleton.mp inside
+        exact (by decide : (13 : Nat) < 23))
+      schnorr_completeFor)
+    run
 
 /-! ## The Schnorr scheme with its commitment recovered -/
 
@@ -275,35 +274,20 @@ theorem compact_statement :
       [⟨dPoint, (13 : Nat)⟩] := by
   kernel_rfl
 
-/-- **The scheme whose layout is read whole is complete, from its protocol's completeness on
+/-- **The scheme whose layout is read whole is accepted, from its protocol's completeness on
 every path.** -/
 theorem compact_complete_on_every_path :
-    (∃ events out,
-      GRun deployModel (fixedNonceSource 5)
-        (compactLines.protocolAt deployModel .derived compactValues 0) events (.returned out) ∧
-        True ∧
-        ∃ proof recordP recordV,
-          Alone deployModel (fixedNonceSource 5) compactLines.prover
-            (compactLines.proves deployModel .derived
-              (hideAll deployModel compactLines.prover compactValues)) recordP
-            (.returned (hideAll deployModel compactLines.prover out, proof)) ∧
-          Alone deployModel (fixedNonceSource 5) compactLines.verifier
-            (compactLines.verifies deployModel .derived
-              (hideAll deployModel compactLines.verifier compactValues) proof) recordV
-            (.returned (hideAll deployModel compactLines.verifier out))) ∨
-      ∃ events who why,
-        GRun deployModel (fixedNonceSource 5)
-          (compactLines.protocolAt deployModel .derived compactValues 0) events
-          (.stopped who why) ∧
-          Telling.Exhausted Lines.tells (who, why) :=
-  compactLines.complete deployModel compact_plain.2.1 compact_plain.1
-    (toyLayout_lawful compactLines compact_over_the_fixtures.1 compact_over_the_fixtures.2)
-    compactValues (fixedNonceSource 5) (fun _ => True)
-    (fun input inside => by
-      rw [compact_statement] at inside
-      cases List.mem_singleton.mp inside
-      exact (by decide : (13 : Nat) < 23))
-    compact_completeFor
+    compactLines.Accepted deployModel compactValues (fixedNonceSource 5) (fun _ => True) := by
+  obtain ⟨_, _, run, _⟩ := compact_run
+  exact compactLines.accepted_of_run deployModel
+    (compactLines.complete deployModel compact_plain.2.1 compact_plain.1 (toyLayout_lawful compactLines compact_over_the_fixtures.1 compact_over_the_fixtures.2)
+      compactValues (fixedNonceSource 5) (fun _ => True)
+      (fun input inside => by
+        rw [compact_statement] at inside
+        cases List.mem_singleton.mp inside
+        exact (by decide : (13 : Nat) < 23))
+      compact_completeFor)
+    run
 
 /-! ## The authored scheme -/
 
@@ -321,35 +305,19 @@ theorem authored_statement :
       [⟨dPoint, (13 : Nat)⟩] := by
   kernel_rfl
 
-/-- **The authored scheme is complete, from its protocol's completeness on every path.** -/
+/-- **The authored scheme is accepted, from its protocol's completeness on every path.** -/
 theorem authored_complete_on_every_path :
-    (∃ events out,
-      GRun deployModel (fixedNonceSource 5)
-        (authoredLines.protocolAt deployModel .derived authoredValues 0) events
-        (.returned out) ∧
-        True ∧
-        ∃ proof recordP recordV,
-          Alone deployModel (fixedNonceSource 5) authoredLines.prover
-            (authoredLines.proves deployModel .derived
-              (hideAll deployModel authoredLines.prover authoredValues)) recordP
-            (.returned (hideAll deployModel authoredLines.prover out, proof)) ∧
-          Alone deployModel (fixedNonceSource 5) authoredLines.verifier
-            (authoredLines.verifies deployModel .derived
-              (hideAll deployModel authoredLines.verifier authoredValues) proof) recordV
-            (.returned (hideAll deployModel authoredLines.verifier out))) ∨
-      ∃ events who why,
-        GRun deployModel (fixedNonceSource 5)
-          (authoredLines.protocolAt deployModel .derived authoredValues 0) events
-          (.stopped who why) ∧
-          Telling.Exhausted Lines.tells (who, why) :=
-  authoredLines.complete deployModel authored_plain.2.2.1 authored_plain.2.1
-    (toyLayout_lawful authoredLines authored_plain.2.2.2.2.1 authored_plain.2.2.2.2.2)
-    authoredValues (fixedNonceSource 5) (fun _ => True)
-    (fun input inside => by
-      rw [authored_statement] at inside
-      cases List.mem_singleton.mp inside
-      exact (by decide : (13 : Nat) < 23))
-    authored_completeFor
+    authoredLines.Accepted deployModel authoredValues (fixedNonceSource 5) (fun _ => True) := by
+  obtain ⟨_, _, run, _⟩ := authored_run
+  exact authoredLines.accepted_of_run deployModel
+    (authoredLines.complete deployModel authored_plain.2.2.1 authored_plain.2.1 (toyLayout_lawful authoredLines authored_plain.2.2.2.2.1 authored_plain.2.2.2.2.2)
+      authoredValues (fixedNonceSource 5) (fun _ => True)
+      (fun input inside => by
+        rw [authored_statement] at inside
+        cases List.mem_singleton.mp inside
+        exact (by decide : (13 : Nat) < 23))
+      authored_completeFor)
+    run
 
 /-! ## Blocks under an application -/
 
@@ -369,35 +337,90 @@ theorem blocks_statement :
       [⟨dPoint, (13 : Nat)⟩] := by
   kernel_rfl
 
-/-- **The scheme with blocks under an application is complete, from its protocol's
-completeness on every path.** -/
+/-- **The scheme with blocks under an application is accepted, from its protocol's completeness
+on every path.** -/
 theorem blocks_complete_on_every_path :
-    (∃ events out,
-      GRun deployModel (noncesByBlock [5, 2])
-        (blocksLines.protocolAt deployModel .derived blocksValues 0) events (.returned out) ∧
-        True ∧
-        ∃ proof recordP recordV,
-          Alone deployModel (noncesByBlock [5, 2]) blocksLines.prover
-            (blocksLines.proves deployModel .derived
-              (hideAll deployModel blocksLines.prover blocksValues)) recordP
-            (.returned (hideAll deployModel blocksLines.prover out, proof)) ∧
-          Alone deployModel (noncesByBlock [5, 2]) blocksLines.verifier
-            (blocksLines.verifies deployModel .derived
-              (hideAll deployModel blocksLines.verifier blocksValues) proof) recordV
-            (.returned (hideAll deployModel blocksLines.verifier out))) ∨
-      ∃ events who why,
-        GRun deployModel (noncesByBlock [5, 2])
-          (blocksLines.protocolAt deployModel .derived blocksValues 0) events
-          (.stopped who why) ∧
-          Telling.Exhausted Lines.tells (who, why) :=
-  blocksLines.complete deployModel blocks_plain.2.1 blocks_plain.1
-    (toyLayout_lawful blocksLines blocks_plain.2.2.2.1 blocks_plain.2.2.2.2)
-    blocksValues (noncesByBlock [5, 2]) (fun _ => True)
+    blocksLines.Accepted deployModel blocksValues (noncesByBlock [5, 2]) (fun _ => True) := by
+  obtain ⟨_, _, run, _⟩ := blocks_run
+  exact blocksLines.accepted_of_run deployModel
+    (blocksLines.complete deployModel blocks_plain.2.1 blocks_plain.1 (toyLayout_lawful blocksLines blocks_plain.2.2.2.1 blocks_plain.2.2.2.2)
+      blocksValues (noncesByBlock [5, 2]) (fun _ => True)
+      (fun input inside => by
+        rw [blocks_statement] at inside
+        cases List.mem_singleton.mp inside
+        exact (by decide : (13 : Nat) < 23))
+      blocks_completeFor)
+    run
+
+/-! ## The second conclusion: a suite whose decoder gives nothing -/
+
+/-- The Schnorr scheme over the suite whose decoder of a scalar gives nothing for a byte from
+`88` on, with one draw: a coin's draws run out where the suite squeezes such a byte. -/
+def rejectingDecl : Declaration :=
+  { schnorrDecl with key := ⟨77⟩, construction := .derived rejectingSuite none }
+
+theorem rejecting_resolves : (linesOf rejectingDecl).isSome = true := by decide +kernel
+
+/-- The record of that scheme. -/
+@[irreducible] noncomputable def rejectingLines : Lines deployVocab :=
+  (linesOf rejectingDecl).get rejecting_resolves
+
+/-- Its inputs at the witness `7` and the statement `13`. -/
+noncomputable def rejectingValues : HList (LVal deployModel) rejectingLines.entry.ins :=
+  (schnorrInputs rejectingLines.entry.ins 7 13).get (by decide +kernel)
+
+theorem rejecting_plain :
+    rejectingLines.declaration.retry = none ∧
+      rejectingLines.declaration.samples.isEmpty = true ∧ rejectingLines.recovered = [] ∧
+      rejectingLines.admitted = admittedSuite ∧
+      rejectingLines.layout.module = toyLayoutModule ∧ rejectingLines.derived.isSome = true :=
+  ⟨by kernel_rfl, by kernel_rfl, by kernel_rfl, by kernel_rfl, by kernel_rfl, by kernel_rfl⟩
+
+/-- Its protocol is Schnorr's, and is complete against the source of the nonce `1`: the
+hypothesis does not read the suite's decoder. -/
+theorem rejecting_completeFor :
+    rejectingLines.CompleteFor deployModel rejectingValues (fixedNonceSource 1)
+      (fun _ => True) :=
+  completeFor_by rejectingLines rejectingValues (fixedNonceSource 1) 64 (fun _ => true)
+    (fun wire _ => rejectingLines.recovers_of_none deployModel rejecting_plain.2.2.1 _ wire)
+    (by kernel_rfl)
+
+theorem rejecting_statement :
+    inputsStatement deployModel rejectingLines.prover rejectingLines.verifier
+        rejectingValues = [⟨dPoint, (13 : Nat)⟩] := by
+  kernel_rfl
+
+/-- **Every hypothesis of the theorem is met at that scheme, and a coin's draws run out**:
+against the nonce `1` the protocol under its lines stops at the challenge, whose one draw the
+decoder refuses. The theorem's second conclusion is not empty. -/
+theorem rejecting_draws_run_out :
+    rejectingLines.DrawsRunOut deployModel rejectingValues (fixedNonceSource 1) := by
+  have either := rejectingLines.complete deployModel rejecting_plain.2.1 rejecting_plain.1
+    (toyLayout_lawful rejectingLines rejecting_plain.2.2.2.1 rejecting_plain.2.2.2.2.1)
+    rejectingValues (fixedNonceSource 1) (fun _ => True)
     (fun input inside => by
-      rw [blocks_statement] at inside
+      rw [rejecting_statement] at inside
       cases List.mem_singleton.mp inside
       exact (by decide : (13 : Nat) < 23))
-    blocks_completeFor
+    rejecting_completeFor
+  obtain ⟨events, who, why, stopped, _⟩ :=
+    grun_stopped_of_run (source := fixedNonceSource 1)
+      (rejectingLines.protocolAt deployModel .derived rejectingValues 0) 512
+      (fun _ _ why =>
+        if why = Telling.exhaustedAt Lines.tells ⟨[], ⟨13⟩⟩ then some () else none)
+      (a := ()) (by kernel_rfl)
+  rcases either with ⟨_, _, returned, _⟩ | runsOut
+  · cases (GRun.unique deployModel returned stopped).2
+  · exact runsOut
+
+/-- So that scheme is not accepted at these inputs against this source: its run is the only
+one, and it stops. -/
+theorem rejecting_is_not_accepted :
+    ¬rejectingLines.Accepted deployModel rejectingValues (fixedNonceSource 1)
+      (fun _ => True) := by
+  intro ⟨_, _, returned, _⟩
+  obtain ⟨_, _, _, _, stopped, _⟩ := rejecting_draws_run_out
+  cases (GRun.unique deployModel returned stopped).2
 
 /-! ## A control: a recovery that gives the statement's point -/
 
@@ -449,9 +472,10 @@ theorem replyAt_permitted (c : Nat) (below : c < 11) (source : Source deployMode
               · rw [ite_eq_right scalar] at picked
                 cases picked
 
-/-- **The protocol of the scheme whose recovery gives the statement's point is not complete
-against the source of the nonce `1`**: on the path whose challenge is `10` the wire is
-`otherRecoverySent`, whose commitment is `2`, and the recovery gives the point `13`. So
+/-- **The hypothesis fails at the scheme whose recovery gives the statement's point, by the
+recovery's condition**: the scheme's protocol is Schnorr's, which returns at every challenge,
+and on the path whose challenge is `10`, against the nonce `1`, the wire is
+`otherRecoverySent`, whose commitment is `2`, where the recovery gives the point `13`. So
 `Lines.complete` says nothing of this scheme at these inputs; on its run the verifier refuses
 the prover's proof (the native row `lines_other_recovery_refuses_its_own_proof`). -/
 theorem other_recovery_is_not_complete :
@@ -463,7 +487,8 @@ theorem other_recovery_is_not_complete :
         wire ++ Telling.wireStep otherRecoveryLines.prover otherRecoveryLines.verifier
           Lines.tellsProver op reply)
       (protocolMeaning deployModel otherRecoveryLines.admitted.program otherRecoveryLines.callee
-        [] otherRecoveryValues) 64 []).map (·.1) = some otherRecoverySent := by
+        [] otherRecoveryValues) 64 []).map (fun out => (out.1, out.2.toBool)) =
+        some (otherRecoverySent, true) := by
     kernel_rfl
   cases path : Process.walk (replyAt 10 (fixedNonceSource 1))
       (fun wire op reply =>
@@ -474,10 +499,52 @@ theorem other_recovery_is_not_complete :
   | none => rw [path] at walked; cases walked
   | some out =>
       rw [path] at walked
-      have wire : out.1 = otherRecoverySent := Option.some.inj walked
+      obtain ⟨wire, returned⟩ := Prod.mk.inj (Option.some.inj walked)
       have done := Process.Follows.walked
         (replyAt_permitted 10 (by decide) (fixedNonceSource 1)) _ 64 [] complete out path
-      rw [wire] at done
-      exact other_recovery_fails done.2
+      obtain ⟨state, ended⟩ := out
+      cases ended with
+      | error _ => cases returned
+      | ok result =>
+          cases wire
+          exact other_recovery_fails done.2
+
+/-! ## A control: a witness that is not the statement's -/
+
+/-- The inputs of the Schnorr scheme's entry at the witness `6` and the statement `13`, which
+is the point of the witness `7`. -/
+noncomputable def wrongWitnessValues : HList (LVal deployModel) schnorrLines.entry.ins :=
+  (schnorrInputs schnorrLines.entry.ins 6 13).get (by decide +kernel)
+
+/-- **The hypothesis fails where the protocol stops**: at a witness that is not the
+statement's the verifier's check fails on the path whose challenge is `1`, and the protocol
+as written stops there. The hypothesis asks that it never stops. -/
+theorem wrong_witness_is_not_complete :
+    ¬schnorrLines.CompleteFor deployModel wrongWitnessValues (fixedNonceSource 5)
+      (fun _ => True) := by
+  intro complete
+  have walked : (Process.walk (replyAt 1 (fixedNonceSource 5))
+      (fun wire op reply =>
+        wire ++ Telling.wireStep schnorrLines.prover schnorrLines.verifier Lines.tellsProver op
+          reply)
+      (protocolMeaning deployModel schnorrLines.admitted.program schnorrLines.callee []
+        wrongWitnessValues) 64 []).map (fun out => out.2.toBool) = some false := by
+    kernel_rfl
+  cases path : Process.walk (replyAt 1 (fixedNonceSource 5))
+      (fun wire op reply =>
+        wire ++ Telling.wireStep schnorrLines.prover schnorrLines.verifier Lines.tellsProver op
+          reply)
+      (protocolMeaning deployModel schnorrLines.admitted.program schnorrLines.callee []
+        wrongWitnessValues) 64 [] with
+  | none => rw [path] at walked; cases walked
+  | some out =>
+      rw [path] at walked
+      have stopped : out.2.toBool = false := Option.some.inj walked
+      have done := Process.Follows.walked
+        (replyAt_permitted 1 (by decide) (fixedNonceSource 5)) _ 64 [] complete out path
+      obtain ⟨state, ended⟩ := out
+      cases ended with
+      | error _ => exact done
+      | ok _ => cases stopped
 
 end Zkc.Core.Tests.Deployment

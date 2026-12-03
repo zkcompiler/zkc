@@ -84,6 +84,18 @@ def received (events : List (Event M)) : Transport.Wire M :=
 
 variable (M)
 
+/-- **The two roles of a scheme do their parts of a result, each alone**: the prover under the
+scheme's lines, alone against the source, returns its part of the result with a proof, and the
+verifier under its lines, alone on that proof, returns its part. What completeness
+concludes. -/
+def RolesReturn (world : Challenge) (values : HList (LVal M) L.entry.ins) (source : Source M)
+    (out : HList (LVal M) L.entry.outs) : Prop :=
+  ∃ proof recordP recordV,
+    Alone M source L.prover (L.proves M world (hideAll M L.prover values)) recordP
+      (.returned (hideAll M L.prover out, proof)) ∧
+    Alone M source L.verifier (L.verifies M world (hideAll M L.verifier values) proof) recordV
+      (.returned (hideAll M L.verifier out))
+
 /-- **The recovery computes the recovered messages of a wire**: from the statement and what
 the proof holds of the wire, the definition that the record holds for each message of the
 wire that the layout recovers gives that message. What completeness asks of a layout that
@@ -106,10 +118,11 @@ theorem recovers_of_none (none_ : L.recovered = []) (values : HList (LVal M) L.e
   rw [none_] at found
   cases found
 
-/-- **A decision of the recovery's condition**, from a decision of the equality of two
-values: for each message of the wire that the record recovers, the recovery on the statement
-and what the proof holds of the wire gives a value that the decision takes for the
-message's. -/
+/-- **A check of the recovery's condition**, from a check of the equality of two values: for
+each message of the wire that the record recovers, the recovery on the statement and what the
+proof holds of the wire gives a value that the check takes for the message's. Where it
+passes the condition holds (`recovers_of_by`); where it fails nothing is said, since the
+check of equality may refuse two equal values. -/
 def recoversBy (same : (τ : V.Ty) → M.Val τ → M.Val τ → Bool)
     (values : HList (LVal M) L.entry.ins) (wire : Transport.Wire M) : Bool :=
   wire.all fun
@@ -124,8 +137,8 @@ def recoversBy (same : (τ : V.Ty) → M.Val τ → M.Val τ → Bool)
         | none => true
     | .told .. => true
 
-/-- Where the decision passes and decides no more than equality, the recovery computes the
-recovered messages of the wire. -/
+/-- Where the check passes and its check of equality passes only at equal values, the recovery
+computes the recovered messages of the wire. -/
 theorem recovers_of_by (same : (τ : V.Ty) → M.Val τ → M.Val τ → Bool)
     (sound : ∀ τ x y, same τ x y = true → x = y) (values : HList (LVal M) L.entry.ins)
     (wire : Transport.Wire M) (decided : L.recoversBy M same values wire = true) :
@@ -926,11 +939,7 @@ theorem complete_on_run (world : Challenge) (values : HList (LVal M) L.entry.ins
     {events : List (Event M)} {out : HList (LVal M) L.entry.outs}
     (run : GRun M source (L.protocolAt M world values k) events (.returned out))
     (crosses : CrossesWire M (L.sent events)) (recovers : L.Recovers M values (L.sent events)) :
-    ∃ proof recordP recordV,
-      Alone M source L.prover (L.proves M world (hideAll M L.prover values)) recordP
-        (.returned (hideAll M L.prover out, proof)) ∧
-      Alone M source L.verifier (L.verifies M world (hideAll M L.verifier values) proof) recordV
-        (.returned (hideAll M L.verifier out)) := by
+    L.RolesReturn M world values source out := by
   have shown := flows_of_run run (L.protocolAt_shows M world values k)
   obtain ⟨proof, fold⟩ := L.writes_sent lawful
     (statementValues M L.prover L.prover L.verifier (hideAll M L.prover values)) events shown
@@ -939,6 +948,7 @@ theorem complete_on_run (world : Challenge) (values : HList (LVal M) L.entry.ins
     L.carries_run M lawful world values run crosses _ recovers proof fold
   rw [L.statement_same M values] at opens reads closes
   obtain ⟨recordV, verifier⟩ := L.verifier_returns M world values run opens reads closes
+  unfold RolesReturn
   rw [L.proves_plain M plain]
   cases declared : L.declaration.retry with
   | none =>

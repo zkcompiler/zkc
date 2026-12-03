@@ -36,10 +36,10 @@ variable {V : Vocabulary} {M : Model V}
 
 /-! ## A run of a protocol -/
 
-/-- What a step of a protocol's run is answered by: what the world gives is the source's. -/
-def GRun.Answered (source : Source M) : Process.Step (GSig M) → Prop
-  | ⟨.given _ _ _ at_ _ _ τ, v⟩ => source at_ τ = some v
-  | _ => True
+/-- What a step of a protocol's run is answered by: what the world gives is the source's
+(`Source.Gives`, of the step's effect and its reply). -/
+def GRun.Answered (source : Source M) (step : Process.Step (GSig M)) : Prop :=
+  Source.Gives M source step.1 step.2
 
 /-- The event of a step of a protocol. -/
 def Event.ofStep : Process.Step (GSig M) → Event M

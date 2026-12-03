@@ -92,6 +92,16 @@ def CrossesWire : Transport.Wire M → Prop
   | .message _ τ x :: rest => Ty.Crosses M.toCarriers τ x ∧ CrossesWire rest
   | .told _ τ x :: rest => Ty.Crosses M.toCarriers τ x ∧ CrossesWire rest
 
+/-- A wire whose values cross, with a wire after it whose values cross. -/
+theorem crossesWire_append :
+    ∀ (first second : Transport.Wire M), CrossesWire M first → CrossesWire M second →
+      CrossesWire M (first ++ second)
+  | [], _, _, later => later
+  | .message _ _ _ :: rest, second, ⟨here, more⟩, later =>
+      ⟨here, crossesWire_append rest second more later⟩
+  | .told _ _ _ :: rest, second, ⟨here, more⟩, later =>
+      ⟨here, crossesWire_append rest second more later⟩
+
 variable {M L}
 
 /-- The record has a leaf for every leaf type of a type that the proof holds. -/

@@ -226,8 +226,12 @@ def deployCodecs : Codecs deployModel where
     | .point => ⟨Format.bounded_readsBack (canonicalNatural_readsBack 23),
         Format.bounded_onlyWritten (canonicalNatural_onlyWritten 23)⟩
   bytes
-    | .scalar => Format.bounded_writesUnits (canonicalNatural_bytes 11)
-    | .point => Format.bounded_writesUnits (canonicalNatural_bytes 23)
+    | .scalar =>
+        (Format.bounded_writes
+          (Format.Writes.of (canonicalNatural_readsBack 11) (canonicalNatural_bytes 11))).units
+    | .point =>
+        (Format.bounded_writes
+          (Format.Writes.of (canonicalNatural_readsBack 23) (canonicalNatural_bytes 23))).units
 
 /-- Vocabulary encoder for `deployVocab`. -/
 def deployEncoder : VocabEncoder deployVocab where

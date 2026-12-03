@@ -38,8 +38,9 @@ layout carries the coin's site. Another entry of the two tables (an equality whe
 coin is, a recovery where no such message is) is not refused for being there, and no run of
 the scheme reads it: the transport looks a recovery up at such a message and an equality at
 such a coin. Every equality, wherever it is, must be at a slot and a type that the proof
-holds (`written`). For a derived scheme the cover also decides that the label of each event
-and of each input of the statement is shorter than `2^64` bytes. The data holds that every event has the participants of a scheme with a proof
+holds (`written`). For a derived scheme the cover also decides that each label that the line
+computes (a message's at an absorbed slot, a draw's at a slot with a plan, an input's of the
+statement) is shorter than `2^64` bytes. The data holds that every event has the participants of a scheme with a proof
 (`Lines.Data.parties`, from `asksProved` by `asksProved_participants`); and a `Lines` is the
 data with the cover's proposition and with the checks that it
 passed. The resolution decides the cover where it makes the record. That a role under its lines then
@@ -399,10 +400,11 @@ entry: `Lines.heldOf` against `wire`); every leaf type of a type that the proof 
 leaf in the table; each coin of the prover that nobody hears has the
 definition that derives it, where the scheme declares one; the suite's unit layout has a leaf
 for every leaf type of a label, of each input of the statement and of each message that is
-absorbed, and the suite a `squeeze` at the count of every draw; the label of each event of the
-entry and of each input of the statement is shorter than `2^64` bytes, which the format of a
-label asks, so that with those leaves the unit layout writes every label; `wire` is the
-shape's order;
+absorbed, and the suite a `squeeze` at the count of every draw; the label of a message at
+each slot that is absorbed, of a draw at each slot that has a plan, and of each input of the
+statement is shorter than `2^64` bytes, which the format of a label asks, so that with those
+leaves the unit layout writes every label that the line computes; `wire` is the shape's
+order;
 and the proof holds every value that has an equality. Where two coins at one slot and one type
 have different laws, the table's entry is of one of them and the other is not covered. -/
 def covers : Bool :=
@@ -442,9 +444,10 @@ def covers : Bool :=
           coin.2.2.2.counts.all fun count => (d.squeezes.find count).isSome) &&
         (d.sampled.all fun coin =>
           coin.2.2.2.counts.all fun count => (d.samplers.find count).isSome) &&
-        (D.events.all fun e =>
-          decide ((msgLabel e.1.site).length < Format.naturalBound) &&
-            decide ((drawLabel e.1.site).length < Format.naturalBound)) &&
+        (d.absorbed.all fun entry =>
+          decide ((msgLabel entry.1.site).length < Format.naturalBound)) &&
+        (d.derived.all fun entry =>
+          decide ((drawLabel entry.1.site).length < Format.naturalBound)) &&
         (List.range (statementOf D.entry D.prover D.verifier).length).all fun i =>
           decide ((stmtLabel i).length < Format.naturalBound)
     | none => true) &&

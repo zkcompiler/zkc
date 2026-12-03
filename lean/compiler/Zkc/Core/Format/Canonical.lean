@@ -194,7 +194,10 @@ theorem canonicalFormat_lawful (τ : V.Ty) :
 /-- **Every unit that the canonical format writes for a value that crosses is a byte.** -/
 theorem canonicalFormat_bytes (τ : V.Ty) :
     (canonicalFormat M codecs τ).WritesUnits (· < 256) (Ty.Crosses M.toCarriers τ) :=
-  Format.compose_writesUnits τ (.of_all canonicalNatural_bytes codecs.bytes _)
+  (Format.compose_writes τ
+    (.of_all
+      (fun bound => Format.Writes.of (canonicalNatural_readsBack bound) (canonicalNatural_bytes bound))
+      (fun key => Format.Writes.of (codecs.lawful key).readsBack (codecs.bytes key)) _)).units
 
 end
 
