@@ -22,10 +22,10 @@ own by the line's facts at one clause (`Telling.onProtocol_flow`, `Telling.onPro
   occurrence that a line added (`GOp.ShownOf`, `Telling.shows`);
 - the two roles' tells are paired: a tell of the prover is followed by the verifier's tell of
   the same value at the same slot, with no message of the prover to the verifier between
-  (`Tells`, `Telling.pairs`);
+  (`Tells.allowed`, `Telling.pairs`);
 - on a straight shape, the messages of the prover to the verifier that a predicate does not
   skip and the prover's tells at the slots that another carries come in the order of the
-  shape's events (`Held`, `Telling.orders`).
+  shape's events (`Held.allowed`, `Telling.orders`).
 
 With no line the protocol follows the three as it is (`Marked.shows_written`,
 `Marked.pairs_written`, `Marked.orders_written`, the last where no coin of the verifier is

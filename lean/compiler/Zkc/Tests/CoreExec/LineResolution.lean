@@ -747,9 +747,10 @@ def runLineResolutionSuite (suite : SuiteEnv) : Nat × Array String := runChecks
             ({ L.toData with wire := [(Slot.ofSite ⟨[], ⟨1⟩⟩, dScalar)], recovered := [] } :
               Lines.Data deployVocab).covers)) == some (true, false)
 
-      -- A table has no entry where the layout has no site: the record that carries the
-      -- challenge, with a layout that carries nothing and the wire of that layout, keeps the
-      -- challenge's equality, which the writer would write and no reader read.
+      -- At a coin's slot a table has no equality where the layout does not carry the coin's
+      -- site: the record that carries the challenge, with a layout that carries nothing and
+      -- the wire of that layout, keeps the challenge's equality, and its cover is refused;
+      -- with the equality dropped it holds.
       expect "resolution_covers_no_entry_without_a_site" <|
         (suite.linesOf schnorrCarriedDecl).map (fun L =>
           let bare : Layout := ⟨L.layout.module, [], []⟩

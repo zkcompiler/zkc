@@ -31,8 +31,9 @@ it was added at. Every entry that the resolution makes is at a slot of the progr
 is in no table and is never read as the program's event at that site.
 
 `Lines.Data.covers` says that the tables have an entry for every event of the shape that a
-line reads, and an equality or a recovery only where the layout carries or recovers the
-event's site; the data holds that every event has the participants of a scheme with a proof
+line reads, and at the slot and the type of such an event an equality or a recovery only
+where the layout carries or recovers the event's site (an entry at a slot of no event is not
+refused; no run of the scheme reads it); the data holds that every event has the participants of a scheme with a proof
 (`Lines.Data.parties`, from `asksProved` by `asksProved_participants`); and a `Lines` is the
 data with the cover's proposition and with the checks that it
 passed. The resolution decides the cover where it makes the record. That a role under its lines then
@@ -381,8 +382,8 @@ def events : List (ShapeEvent V × Bool) :=
   | some _ => D.entry.shape.eventsWithAbsorb D.prover D.verifier [] id false
   | none => (D.entry.shape.events [] id).map fun e => (e, false)
 
-/-- **The tables have an entry for every event that a line reads, and none where the layout
-has no site**: each message of the prover to the verifier is recovered where the layout
+/-- **The tables have an entry for every event that a line reads, and at such an event's slot
+none that the layout has no site for**: each message of the prover to the verifier is recovered where the layout
 recovers its site, and is written and not recovered elsewhere, and is among what is absorbed
 where the transcript absorbs it; each coin of the verifier that the prover hears has its draw,
 for its law, and is held and compared where the layout carries its site, and has no equality

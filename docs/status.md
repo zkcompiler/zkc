@@ -171,7 +171,8 @@ that deployed a scheme before the lines, its ideal random-oracle deployment and 
 specialization of a role with its handlers to closed code are removed with their theorems.
 **A scheme is complete on a run** (`Lines.complete_on_run`,
 `Zkc/Core/Scheme/LinesComplete.lean`; `Statements.completeOnARun`, which every record meets).
-For a scheme with no samples declared and a model whose layout is lawful: where the protocol
+For a scheme with no samples declared, a model whose layout is lawful and a number `k` below
+the scheme's attempts (its retry's bound, or one): where the protocol
 under the scheme's lines, with the retried attempt at each number before `k`, stops naming the
 prover with the reason `abort`, and at `k` returns, each on a run whose wire's values cross
 (they are valid and every natural and length in them is below `2^64`), and at `k` every
@@ -182,12 +183,16 @@ either layout, with a retry or none (with one, where the shape reaches the retri
 most once on a path), for a derived and for an authored scheme, and in either world of a
 derived scheme's coins. The statement
 is about one run and asks nothing of another value of a public coin, so it holds of a protocol
-whose abort reads its challenge. It is met at four records of the tests, in the world where
-the coins are derived (no instance is in the world that asks a service), each on a run that
+whose abort reads its challenge. It is met at seven instances of the tests, each on a run that
 the evaluator of a protocol makes (`runProtocol`, sound for the runs of a protocol): Schnorr
 read as it comes, Schnorr with its challenge carried and its commitment recovered, the retried
-scheme whose attempt `0` aborts, and an authored scheme with no line
-(`Zkc/Tests/Core/Deployment/LineComplete.lean`).
+scheme whose attempt `0` aborts, an authored scheme with no line, a scheme whose entry applies
+a callee of two blocks, a retried scheme whose prover aborts where the challenge that it hears
+is a given scalar (two attempts abort and the third returns), and Schnorr in the world that
+asks a service. A control has a recovery that computes another point than the run's
+commitment: the theorem's hypothesis on the recovery is false of that run, and the verifier
+refuses the prover's proof (`Zkc/Tests/Core/Deployment/LineComplete.lean`; the native rows on
+the proofs' units and on changed proofs are in `Zkc/Tests/CoreExec/Lines.lean`).
 
 The core has no theorem yet for: completeness under the sampler (the theorem asks that no
 samples are declared) or for every path of permitted replies, of which the theorem is the case
@@ -407,8 +412,9 @@ participants of a scheme with a proof (`Lines.Data.parties`: a message is the pr
 verifier or passes both by, a coin is heard by nobody or is the verifier's heard by the prover
 where the transcript derives it; decided once, where the resolution names the two roles), the
 proposition that its tables cover
-the entry's events and have an equality or a recovery exactly where the layout carries or
-recovers the site (`Lines.covered`), and the checks that it passed, the conditions of a
+the entry's events and, at the slot and the type of each such event, have an equality or a
+recovery exactly where the layout carries or recovers the event's site (`Lines.covered`; an
+entry at a slot of no event is not refused, and no run of the scheme reads it), and the checks that it passed, the conditions of a
 scheme with a proof among them (`Lines.closed`: every role online, a guard of the reason
 `abort` the prover's alone, no function with such a guard, no input of a derived scheme the
 verifier's alone), so that a record made by hand does not skip them; that a role under its

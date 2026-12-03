@@ -555,6 +555,11 @@ def fnRecoverCommit : Definition deployVocab :=
     .op ⟨2⟩ [4] (.row .negScale) [1, 0],
     .op ⟨3⟩ [5] (.row .plus) [3, 4]] [5])
 
+/-- A recovery of the commitment that computes another point than the commitment: the
+statement's. `[Y : point, c : scalar, z : scalar] → [point]`, as `fnRecoverCommit`. -/
+def fnRecoverOther : Definition deployVocab :=
+  .fn ⟨140⟩ [dPoint, dScalar, dScalar] [dPoint] false Summary.empty (.mk [0, 1, 2] [] [0])
+
 /-- Deterministic sample derivation, bound to the witness, the statement, the session, the
 place, the attempt and the number of the draw: `[w : scalar, Y : point, sess : bytes,
 place : bytes, att : nat, draw : nat] → [[byte; 1]]`, the byte of
@@ -713,6 +718,69 @@ def authoredSchnorrProto : Definition deployVocab :=
       .op ⟨624⟩ [17] (.compute [1] (.row .same)) [14, 16],
       .guard ⟨625⟩ [1] 17 .reject] [])
 
+/-- A callee of two blocks (`key = 270`), each a Schnorr round with a nonce of its own: the two
+rounds are at the same sites, under the frames of the two blocks. -/
+def blockRoundsProto : Definition deployVocab :=
+  .protocol ⟨270⟩ 2 [⟨dScalar, [0]⟩, ⟨dPoint, [0, 1]⟩] []
+    (.mk [0, 1] [
+      .block ⟨2700⟩ 0 [] (.mk [] [
+        .op ⟨2710⟩ [2] (.event (.given (.coin .scalar) 0 []) dScalar) [],
+        .op ⟨2711⟩ [3] (.compute [0] (.row .base)) [2],
+        .op ⟨2712⟩ [4] (.event (.flow .message 0 [1]) dPoint) [3],
+        .op ⟨2713⟩ [5] (.event (.given (.coin .scalar) 1 [0]) dScalar) [],
+        .op ⟨2714⟩ [6] (.compute [0] (.row .mul)) [5, 0],
+        .op ⟨2715⟩ [7] (.compute [0] (.row .add)) [2, 6],
+        .op ⟨2716⟩ [8] (.event (.flow .message 0 [1]) dScalar) [7],
+        .op ⟨2717⟩ [9] (.compute [1] (.row .base)) [8],
+        .op ⟨2718⟩ [10] (.compute [1] (.row .scale)) [5, 1],
+        .op ⟨2719⟩ [11] (.compute [1] (.row .plus)) [4, 10],
+        .op ⟨2720⟩ [12] (.compute [1] (.row .same)) [9, 11],
+        .guard ⟨2721⟩ [1] 12 .reject] []),
+      .block ⟨2700⟩ 1 [] (.mk [] [
+        .op ⟨2710⟩ [22] (.event (.given (.coin .scalar) 0 []) dScalar) [],
+        .op ⟨2711⟩ [23] (.compute [0] (.row .base)) [22],
+        .op ⟨2712⟩ [24] (.event (.flow .message 0 [1]) dPoint) [23],
+        .op ⟨2713⟩ [25] (.event (.given (.coin .scalar) 1 [0]) dScalar) [],
+        .op ⟨2714⟩ [26] (.compute [0] (.row .mul)) [25, 0],
+        .op ⟨2715⟩ [27] (.compute [0] (.row .add)) [22, 26],
+        .op ⟨2716⟩ [28] (.event (.flow .message 0 [1]) dScalar) [27],
+        .op ⟨2717⟩ [29] (.compute [1] (.row .base)) [28],
+        .op ⟨2718⟩ [30] (.compute [1] (.row .scale)) [25, 1],
+        .op ⟨2719⟩ [31] (.compute [1] (.row .plus)) [24, 30],
+        .op ⟨2720⟩ [32] (.compute [1] (.row .same)) [29, 31],
+        .guard ⟨2721⟩ [1] 32 .reject] [])] [])
+
+/-- The entry that applies the callee of two blocks (`key = 271`): blocks under an
+application. -/
+def blocksAppliedProto : Definition deployVocab :=
+  .protocol ⟨271⟩ 2 [⟨dScalar, [0]⟩, ⟨dPoint, [0, 1]⟩] []
+    (.mk [0, 1] [.op ⟨2730⟩ [] (.apply ⟨270⟩ [0, 1]) [0, 1]] [])
+
+/-- A retried Schnorr round whose abort reads the public coin (`key = 272`): inside the
+prover's attempt `⟨2809⟩` the prover stops with the reason `abort` where the challenge that it
+heard is the scalar `3`. The scheme's identity, which its transcript starts on, holds this
+literal, so the challenges of its runs are those of this literal. -/
+def coinAbortProto : Definition deployVocab :=
+  .protocol ⟨272⟩ 2 [⟨dScalar, [0]⟩, ⟨dPoint, [0, 1]⟩] []
+    (.mk [0, 1] [
+      .attempt ⟨2809⟩ [0] [] (.mk [50] [
+        .op ⟨2810⟩ [2] (.event (.given (.coin .scalar) 0 []) dScalar) [],
+        .op ⟨2811⟩ [3] (.compute [0] (.row .base)) [2],
+        .op ⟨2812⟩ [4] (.event (.flow .message 0 [1]) dPoint) [3],
+        .op ⟨2813⟩ [5] (.event (.given (.coin .scalar) 1 [0]) dScalar) [],
+        .op ⟨2814⟩ [20] (.compute [0] (.literal dScalar [3])) [],
+        .op ⟨2815⟩ [21] (.compute [0] (.row .sameScalar)) [5, 20],
+        .op ⟨2816⟩ [22] (.compute [0] (.owned .boolNot [] [])) [21],
+        .guard ⟨2817⟩ [0] 22 .abort,
+        .op ⟨2818⟩ [6] (.compute [0] (.row .mul)) [5, 0],
+        .op ⟨2819⟩ [7] (.compute [0] (.row .add)) [2, 6],
+        .op ⟨2820⟩ [8] (.event (.flow .message 0 [1]) dScalar) [7],
+        .op ⟨2821⟩ [9] (.compute [1] (.row .base)) [8],
+        .op ⟨2822⟩ [10] (.compute [1] (.row .scale)) [5, 1],
+        .op ⟨2823⟩ [11] (.compute [1] (.row .plus)) [4, 10],
+        .op ⟨2824⟩ [12] (.compute [1] (.row .same)) [9, 11],
+        .guard ⟨2825⟩ [1] 12 .reject] [])] [])
+
 /-- Leaf gadget `dag0` (`key = 250`): doubles a shared scalar `x ↦ (x + x) mod 11`. -/
 def dagLeafProto : Definition deployVocab :=
   .protocol ⟨250⟩ 2 [⟨dScalar, [0, 1]⟩] [⟨dScalar, [0, 1]⟩]
@@ -802,6 +870,22 @@ passes at attempt `1`. -/
 def retryPlainDecl : Declaration :=
   { retrySchnorrDecl with key := ⟨31⟩, samples := [] }
 
+/-- The scheme of the entry that applies the callee of two blocks. -/
+def blocksAppliedDecl : Declaration :=
+  { schnorrDecl with key := ⟨40⟩, entry := ⟨271⟩ }
+
+/-- The retried scheme whose abort reads the public coin: four attempts of `⟨2809⟩`, no
+samples. -/
+def coinAbortDecl : Declaration :=
+  { retryPlainDecl with key := ⟨41⟩, entry := ⟨272⟩, retry := some (4, ⟨[], ⟨2809⟩⟩) }
+
+/-- The Schnorr scheme with its challenge carried and its commitment recovered by a
+definition that computes another point. -/
+def otherRecoveryDecl : Declaration :=
+  { schnorrDecl with
+    key := ⟨42⟩
+    layout := some ⟨toyLayoutModule, [⟨[], ⟨13⟩⟩], [(⟨[], ⟨12⟩⟩, ⟨140⟩)]⟩ }
+
 /-- The authored scheme: no transcript, the layout read as it comes. -/
 def authoredDecl : Declaration where
   key := ⟨12⟩
@@ -833,6 +917,20 @@ def idealServiceKey : Key := ⟨999⟩
 def fixedNonceSource (nonce : Nat) : Source deployModel := fun _ τ =>
   match τ with
   | .nominal .scalar => some (nonce % 11)
+  | _ => none
+
+/-- A source whose nonce is `5` and the number of the attempt that the coin is asked in. -/
+def nonceByAttempt : Source deployModel := fun at_ τ =>
+  match τ with
+  | .nominal .scalar => some ((5 + at_.attempt) % 11)
+  | _ => none
+
+/-- A world of the asked service: the nonce `5`, and the byte `c` for every draw of one
+unit. -/
+def challengedBy (c : Nat) : Source deployModel := fun _ τ =>
+  match τ with
+  | .nominal .scalar => some (5 % 11)
+  | .seq (.fin 256) (some 1) => some [c % 256]
   | _ => none
 
 /-- Build `(witness, statement)` inputs for any of our Schnorr-shaped protocols. -/
