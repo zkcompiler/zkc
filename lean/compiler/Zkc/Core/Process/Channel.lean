@@ -113,10 +113,27 @@ theorem Process.Follows.under {Q Q' : Type} {permitted : ∀ op, S.Reply op → 
         exact Process.Follows.under c related atEffect halt (k out.1) out.2 (next q op out.1) q''
           again (follows.2 out.1 replied)
 
-/-- **A channel keeps what its clause keeps at one effect.** If at every effect where `here`
-holds the channel's clause satisfies the property below and returns a permitted reply, then a
-process that satisfies the property above satisfies the property below under the channel: the
-automaton's lifting at one state, with no condition on the channel's state. -/
+/-- **A channel keeps what its clause keeps at one effect, with an invariant of its state.** If
+at every effect where `here` holds, from a state in `inv`, the channel's clause satisfies the
+property below and returns a permitted reply with a state in `inv`, then a process that
+satisfies the property above satisfies the property below under the channel from a state in
+`inv`: the automaton's lifting at one state, with the relation that names the channel's state
+alone. -/
+theorem Process.Each.underInv {permitted : ∀ op, S.Reply op → Prop} {here : S.Op → Prop}
+    {permitted' : ∀ op, T.Reply op → Prop} {here' : T.Op → Prop} {onHalt : H → Prop}
+    (c : Channel S T H σ) (inv : σ → Prop) {onDone : A → Prop}
+    (atEffect : ∀ op s, here op → inv s →
+      (c.clause op s).Each permitted' here' (fun out => permitted op out.1 ∧ inv out.2) onHalt)
+    (p : Process S H A) (s : σ) (holds : inv s) (each : p.Each permitted here onDone onHalt) :
+    (c.run p s).Each permitted' here' (fun out => onDone out.1 ∧ inv out.2) onHalt :=
+  Process.Follows.mono (fun _ _ ok => ok) (fun _ _ ok => ok)
+    (fun _ _ kept => by obtain ⟨_, kept, result⟩ := kept; exact ⟨result, kept⟩)
+    (fun _ _ stop => stop) _ ()
+    (Process.Follows.under c (fun _ _ s => inv s) (fun op s _ _ at_ kept => atEffect op s at_ kept)
+      (fun _ _ _ _ _ stop => stop) p s () () holds each)
+
+/-- **A channel keeps what its clause keeps at one effect**, with no condition on the channel's
+state. -/
 theorem Process.Each.under {permitted : ∀ op, S.Reply op → Prop} {here : S.Op → Prop}
     {permitted' : ∀ op, T.Reply op → Prop} {here' : T.Op → Prop} {onHalt : H → Prop}
     (c : Channel S T H σ) {onDone : A → Prop}
@@ -124,12 +141,10 @@ theorem Process.Each.under {permitted : ∀ op, S.Reply op → Prop} {here : S.O
       (c.clause op s).Each permitted' here' (fun out => permitted op out.1) onHalt)
     (p : Process S H A) (s : σ) (each : p.Each permitted here onDone onHalt) :
     (c.run p s).Each permitted' here' (fun out => onDone out.1) onHalt :=
-  Process.Follows.mono (fun _ _ ok => ok) (fun _ _ ok => ok) (fun _ _ kept => by obtain ⟨_, _, result⟩ := kept; exact result)
-    (fun _ _ stop => stop) _ ()
-    (Process.Follows.under c (fun _ _ _ => True)
-      (fun op s _ _ at_ _ =>
-        Process.Follows.mono (fun _ _ ok => ok) (fun _ _ ok => ok)
-          (fun _ _ ok => ⟨ok, trivial⟩) (fun _ _ stop => stop) _ () (atEffect op s at_))
-      (fun _ _ _ _ _ stop => stop) p s () () trivial each)
+  Process.Each.mono (fun _ _ ok => ok) (fun _ ok => ok) (fun _ kept => kept.1) (fun _ stop => stop)
+    (Process.Each.underInv c (fun _ => True)
+      (fun op s at_ _ => Process.Each.mono (fun _ _ ok => ok) (fun _ ok => ok)
+        (fun _ ok => ⟨ok, trivial⟩) (fun _ stop => stop) (atEffect op s at_))
+      p s trivial each)
 
 end Zkc.Core

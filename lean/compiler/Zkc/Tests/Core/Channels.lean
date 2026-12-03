@@ -499,6 +499,34 @@ theorem count_under_the_channel :
         | given kind owner hearers at_ ins payload τ => exact ⟨trivial, fun _ _ => ⟨trivial, rfl⟩⟩)
       (fun _ _ _ _ _ stop => stop) _ 0 0 () rfl shown_has_one_flow)
 
+/-- A channel that asks each effect below as it is while its state is `true`, and stops
+otherwise. -/
+def whileTrue : Channel (GSig plainModel) (GSig plainModel) (List Role × Stop) Bool where
+  clause
+    | op, true => .call op fun reply => .done (reply, true)
+    | _, false => .halt ([], .undefined)
+
+/-- **A channel keeps what its clause keeps at one effect, with an invariant of its state**
+(`Process.Each.underInv`): from the state `true`, which the clause keeps, `shown` under the
+channel never stops. The clause's part holds only in a state of the invariant. -/
+theorem never_stops_while_true :
+    (whileTrue.run (Marked.plain plainModel shown) true).Each (fun _ _ => True)
+      (fun _ => True) (fun _ => True) (fun _ => False) :=
+  Process.Each.mono (fun _ _ ok => ok) (fun _ ok => ok) (fun _ _ => trivial) (fun _ stop => stop)
+    (Process.Each.underInv whileTrue (· = true)
+      (fun op s _ kept => by subst kept; exact ⟨trivial, fun _ _ => ⟨trivial, rfl⟩⟩)
+      (Marked.plain plainModel shown) true rfl
+      (Process.Each.mono (fun _ _ ok => ok) (fun _ _ => trivial) (fun _ ok => ok)
+        (fun _ stop => (stop : False).elim)
+        (show (Marked.plain plainModel shown).Each (fun _ _ => True) fromFirst (fun _ => True)
+          (fun _ => False) from ⟨trivial, fun _ _ => ⟨rfl, fun _ _ => trivial⟩⟩)))
+
+/-- Control: from a state outside the invariant the channel stops at the first effect. -/
+theorem stops_from_false :
+    ¬ (whileTrue.run (Marked.plain plainModel shown) false).Each (fun _ _ => True)
+      (fun _ => True) (fun _ => True) (fun _ => False) :=
+  fun each => each
+
 /-- Among the events of a process with marks, every flow is given by the first role. -/
 def fromFirstMarked : MarkedOp plainModel → Prop
   | .event op => fromFirst op
