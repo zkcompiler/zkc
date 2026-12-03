@@ -372,6 +372,91 @@ def unfitNaturalProto : Definition deployVocab := naturalProto ⟨212⟩ 64 0
 /-- The prover sends `2^64 - 1`, the largest natural that crosses. -/
 def fitNaturalProto : Definition deployVocab := naturalProto ⟨213⟩ 63 (2 ^ 63 - 1)
 
+/-- A commitment of the prover, then a choice whose first arm draws the challenge and takes
+the response (`key = 290`): a message before a choice that draws. -/
+def choiceAfterMessageProto : Definition deployVocab :=
+  .protocol ⟨290⟩ 2 [⟨dScalar, [0]⟩, ⟨dPoint, [0, 1]⟩] []
+    (.mk [0, 1] [
+      .op ⟨610⟩ [2] (.event (.given (.coin .scalar) 0 []) dScalar) [],
+      .op ⟨611⟩ [3] (.compute [0] (.row .base)) [2],
+      .op ⟨612⟩ [4] (.event (.flow .message 0 [1]) dPoint) [3],
+      .op ⟨608⟩ [20] (.compute [0, 1] (.row .same)) [1, 1],
+      .choose ⟨609⟩ [0, 1] 20 []
+        (.mk [] [
+          .op ⟨613⟩ [5] (.event (.given (.coin .scalar) 1 [0]) dScalar) [],
+          .op ⟨614⟩ [6] (.compute [0] (.row .mul)) [5, 0],
+          .op ⟨615⟩ [7] (.compute [0] (.row .add)) [2, 6],
+          .op ⟨616⟩ [8] (.event (.flow .message 0 [1]) dScalar) [7],
+          .op ⟨617⟩ [9] (.compute [1] (.row .base)) [8],
+          .op ⟨618⟩ [10] (.compute [1] (.row .scale)) [5, 1],
+          .op ⟨619⟩ [11] (.compute [1] (.row .plus)) [4, 10],
+          .op ⟨620⟩ [12] (.compute [1] (.row .same)) [9, 11],
+          .guard ⟨621⟩ [1] 12 .reject] [])
+        (.mk [] [] [])] [])
+
+/-- A commitment, a guard of the verifier, then the challenge and the response (`key = 291`):
+a guard between a message and the draw that follows it. -/
+def guardBetweenProto : Definition deployVocab :=
+  .protocol ⟨291⟩ 2 [⟨dScalar, [0]⟩, ⟨dPoint, [0, 1]⟩] []
+    (.mk [0, 1] [
+      .op ⟨630⟩ [2] (.event (.given (.coin .scalar) 0 []) dScalar) [],
+      .op ⟨631⟩ [3] (.compute [0] (.row .base)) [2],
+      .op ⟨632⟩ [4] (.event (.flow .message 0 [1]) dPoint) [3],
+      .op ⟨640⟩ [30] (.compute [1] (.row .same)) [4, 4],
+      .guard ⟨641⟩ [1] 30 .reject,
+      .op ⟨633⟩ [5] (.event (.given (.coin .scalar) 1 [0]) dScalar) [],
+      .op ⟨634⟩ [6] (.compute [0] (.row .mul)) [5, 0],
+      .op ⟨635⟩ [7] (.compute [0] (.row .add)) [2, 6],
+      .op ⟨636⟩ [8] (.event (.flow .message 0 [1]) dScalar) [7],
+      .op ⟨637⟩ [9] (.compute [1] (.row .base)) [8],
+      .op ⟨638⟩ [10] (.compute [1] (.row .scale)) [5, 1],
+      .op ⟨639⟩ [11] (.compute [1] (.row .plus)) [4, 10],
+      .op ⟨642⟩ [12] (.compute [1] (.row .same)) [9, 11],
+      .guard ⟨643⟩ [1] 12 .reject] [])
+
+/-- The prover's attempt sends a commitment; after it the verifier draws a challenge, which
+the prover sends back (`key = 292`): a message inside an attempt that a draw follows. -/
+def attemptThenDrawProto : Definition deployVocab :=
+  .protocol ⟨292⟩ 2 [⟨dScalar, [0]⟩, ⟨dPoint, [0, 1]⟩] []
+    (.mk [0, 1] [
+      .attempt ⟨650⟩ [0] [] (.mk [50] [
+        .op ⟨651⟩ [2] (.event (.given (.coin .scalar) 0 []) dScalar) [],
+        .op ⟨652⟩ [3] (.compute [0] (.row .base)) [2],
+        .op ⟨653⟩ [4] (.event (.flow .message 0 [1]) dPoint) [3]] []),
+      .op ⟨654⟩ [5] (.event (.given (.coin .scalar) 1 [0]) dScalar) [],
+      .op ⟨655⟩ [6] (.event (.flow .message 0 [1]) dScalar) [5]] [])
+
+/-- The loop of two Schnorr rounds under an application (`key = 293`). -/
+def loopAppliedProto : Definition deployVocab :=
+  .protocol ⟨293⟩ 2 [⟨dScalar, [0]⟩, ⟨dPoint, [0, 1]⟩] []
+    (.mk [0, 1] [.op ⟨660⟩ [] (.apply ⟨207⟩ [0, 1]) [0, 1]] [])
+
+/-- The second half of a Schnorr round with the roles exchanged (`key = 294`): the role `0`
+draws and checks, the role `1` responds. -/
+def swappedRoundProto : Definition deployVocab :=
+  .protocol ⟨294⟩ 2 [⟨dScalar, [1]⟩, ⟨dPoint, [0, 1]⟩, ⟨dScalar, [1]⟩, ⟨dPoint, [0, 1]⟩] []
+    (.mk [0, 1, 2, 3] [
+      .op ⟨673⟩ [5] (.event (.given (.coin .scalar) 0 [1]) dScalar) [],
+      .op ⟨674⟩ [6] (.compute [1] (.row .mul)) [5, 0],
+      .op ⟨675⟩ [7] (.compute [1] (.row .add)) [2, 6],
+      .op ⟨676⟩ [8] (.event (.flow .message 1 [0]) dScalar) [7],
+      .op ⟨677⟩ [9] (.compute [0] (.row .base)) [8],
+      .op ⟨678⟩ [10] (.compute [0] (.row .scale)) [5, 1],
+      .op ⟨679⟩ [11] (.compute [0] (.row .plus)) [3, 10],
+      .op ⟨680⟩ [12] (.compute [0] (.row .same)) [9, 11],
+      .guard ⟨681⟩ [0] 12 .reject] [])
+
+/-- A commitment, then that second half applied with the roles exchanged (`key = 295`): a
+message before an application whose draw is the verifier's only under the application's
+renaming. -/
+def swapAfterMessageProto : Definition deployVocab :=
+  .protocol ⟨295⟩ 2 [⟨dScalar, [0]⟩, ⟨dPoint, [0, 1]⟩] []
+    (.mk [0, 1] [
+      .op ⟨670⟩ [2] (.event (.given (.coin .scalar) 0 []) dScalar) [],
+      .op ⟨671⟩ [3] (.compute [0] (.row .base)) [2],
+      .op ⟨672⟩ [4] (.event (.flow .message 0 [1]) dPoint) [3],
+      .op ⟨682⟩ [] (.apply ⟨294⟩ [1, 0]) [0, 1, 2, 4]] [])
+
 def deployTestProgram : NamedProgram deployVocab where
   definitions := suiteAndLayoutDefs ++ [fnWriteWord, fnReadWord, fnMiscountScalar,
     fnAbsorbNaturals, fnWriteByteNatural, fnReadByteNatural, fnWritePointNatural,
@@ -379,7 +464,9 @@ def deployTestProgram : NamedProgram deployVocab where
     schnorrProto, multiDrawProto, retrySchnorrProto, branchingProto,
     authoredSchnorrProto, subRoundProto, doubleApplyProto, loopSchnorrProto,
     verifierAttemptProto, abortOutsideTargetProto, pairProto, unfitNaturalProto,
-    fitNaturalProto, compositeProto, blockRoundsProto, blocksAppliedProto, coinAbortProto
+    fitNaturalProto, compositeProto, blockRoundsProto, blocksAppliedProto, coinAbortProto,
+    choiceAfterMessageProto, guardBetweenProto, attemptThenDrawProto, loopAppliedProto,
+    swappedRoundProto, swapAfterMessageProto
   ]
 
 /-- The Schnorr exchange at keys from `k` and names from `v`. -/
@@ -448,6 +535,16 @@ def doubleApplySamplesDecl : Declaration :=
 
 def loopSchnorrDecl : Declaration :=
   { schnorrDecl with key := ⟨15⟩, entry := ⟨207⟩ }
+
+/-- The Schnorr declaration at another entry, under a key of its own. -/
+def shapeDecl (key entry : Nat) : Declaration :=
+  { schnorrDecl with key := ⟨key⟩, entry := ⟨entry⟩ }
+
+def choiceAfterMessageDecl : Declaration := shapeDecl 90 290
+def guardBetweenDecl : Declaration := shapeDecl 91 291
+def attemptThenDrawDecl : Declaration := shapeDecl 92 292
+def loopAppliedDecl : Declaration := shapeDecl 93 293
+def swapAfterMessageDecl : Declaration := shapeDecl 95 295
 
 def loopSchnorrSamplesDecl : Declaration :=
   { loopSchnorrDecl with key := ⟨16⟩, samples := [⟨109⟩] }

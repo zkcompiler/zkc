@@ -336,11 +336,18 @@ its statement and its view, and a run of the Schnorr verifier at any inputs, on 
 arrives at a draw's request with that question's operands, which has the statement `13` and
 has seen the commitment `9`; and the Schnorr record's session, which names its declaration, so
 that the record of two blocks allows the Schnorr path's request from no statement and no
-view, and no run of its verifier arrives at a draw's request with those operands. Two native rows (`Zkc/Tests/CoreExec/LineIdeal.lean`) ask
-the same of two rounds in a loop and of two applications, where the first round's response
-is the last message of the loop's body and the last message inside the application: what
-each request of the verifier's run carried is the transcript of the statement and of the
-view written by hand, and is not the transcript of the view without that response. A coin
+view, and no run of its verifier arrives at a draw's request with those operands. Seven native rows
+(`Zkc/Tests/CoreExec/LineIdeal.lean`) ask the same of shapes that the kernel-checked fixtures
+do not have: each request of the verifier's run is of the fixtures' service, at the occurrence
+of its draw, and carries the record's session bytes and the transcript of the statement and of
+the view written by hand, and does not carry the transcript of the view without one message.
+At two rounds in a loop, at two applications and in a loop under an application, that message
+is the first round's response (the last message of the loop's body, and the last inside an
+application); at a commitment before a choice whose arm draws, before a guard, inside an
+attempt that a draw follows, and before an application under which the drawing role is the
+verifier by the application's renaming alone, it is the commitment. Four faults of the
+analysis in the last four cases, which pass every kernel-checked test, each fail the row of
+their case once the proof step that they stop is assumed. A coin
 with more than one draw and a coin whose plan asks nothing have no instance.
 
 **The verifier that deploys is the asked verifier under a service that replays the suite**
