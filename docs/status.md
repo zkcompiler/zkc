@@ -392,7 +392,13 @@ what the proof holds (`Lines.compact_carries`, `Zkc/Core/Scheme/LinesCarry.lean`
 holds that its leaves and its equalities are members of the declared layout's module
 (`Lines.ofLayout`), so the layout's law follows from a law of that module's members
 (`Lines.LayoutLawful.of_members`); the fixtures' layout has it, the Schnorr scheme's
-transport carries every two such wires, and the transport of the scheme with its commitment
+transport carries every two such wires, a scheme whose response is a pair of a scalar and a
+Boolean, which is no single leaf, has the law from its three leaves (the index below two by
+an evaluation at each of its two values) and its transport carries every two such wires
+(`Zkc/Tests/Core/Deployment/LineLeaves.lean`; natively, with a layout that lacks the leaf
+refused at the pair's site, a `nat` of `2^64` stopping the prover `refused`, and a reader
+that reports another count refusing an honest proof, `Zkc/Tests/CoreExec/LineLeaves.lean`),
+and the transport of the scheme with its commitment
 recovered carries two wires that hold the values of one run of the scheme, written by hand:
 the units that the transport writes for the prover's wire are the proof that the scheme's
 prover gives in that run, which the scheme's verifier accepts

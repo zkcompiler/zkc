@@ -697,10 +697,10 @@ kernel runs when they are built:
   program; an association whose key names a definition, resolved in the admitted program, and
   one whose key is no definition, refused by the rule `association`; a protocol refused. The headers
   are compared whole, by the kernel;
-- `Deployment.lean` and `Deployment/{Fixtures,WitnessFixtures,LineGrind,FunctionTerms,LineCarries,LineRetries,LineProperties,Conformance}.lean`:
+- `Deployment.lean` and `Deployment/{Fixtures,WitnessFixtures,LineGrind,FunctionTerms,LineCarries,LineLeaves,LineRetries,LineProperties,Conformance}.lean`:
   concrete non-vacuous, kernel-checked witness instantiations of the proved Core theorems
   (including `Statements.formats`, `canonicalFormat_lawful`, `Lines.LayoutLawful`,
-  `Lines.streaming_carries`, `Lines.compact_carries`, `Lines.provesOwn_returns` at the
+  `Lines.streaming_carries` at a scheme of nominal leaves and at one whose message is composed of three leaves, `Lines.compact_carries`, `Lines.provesOwn_returns` at the
   retried fixture, `roleMeaning_conforms` and `roleMeaning_abortsInside` at protocols with an
   application, a loop, a choice and blocks, and line projection/blame/injectivity
   properties).
