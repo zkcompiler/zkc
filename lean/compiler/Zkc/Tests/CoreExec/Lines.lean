@@ -116,37 +116,29 @@ def runLinesSuite (env : SuiteEnv) : Nat × Array String := runChecks do
   -- statement `12`: the prover aborts where the challenge is `2`, which it is after the
   -- commitments of the nonces `6`, `5`, `8` and `9` (`18`, `9`, `3` and `6`); the nonce `4`
   -- (the commitment `16`, the challenge `7`, the response `8`) gives the proof `[16, 8]`, at
-  -- whichever number it is asked. A source's nonce beyond its list is `0`, which gives another
-  -- proof (`[1, 4]`). So the row `…_at_each_number` asks the proof `[16, 8]` against four
-  -- sources, whose nonce `4` is at the number `0`, `1`, `2` and `3` after nonces that abort: a
-  -- retry that tried a number out of this order, or skipped one, would ask a nonce beyond a
-  -- list first and give the other proof at one of them. Against `6`, `5`, `8`, `9`, `4`,
-  -- whose number `4` would give the proof, the prover stops `exhausted` at the retried
-  -- attempt's occurrence: the retry has no fifth attempt, and the stop is the retry's and not
-  -- a coin's draws run out. (The third nonce `8` is also the response's value; at this witness
-  -- the nonces that abort are `5`, `6`, `8`, `9` and `10`, the witness.)
+  -- whichever number it is asked. The row `…_records` asks the whole run of the prover as the
+  -- world sees it, against five sources whose nonce `4` is at the number `0` to `4` after
+  -- nonces that abort: the occurrences of the private coin that it asks of the world, in
+  -- order, with the proof or the stop. At the first four it asks the coin under the frames of
+  -- the attempts `0` up to the one that has the nonce `4`, once each, and gives the proof; at
+  -- the fifth it asks it under the frames `0` to `3` and stops `exhausted` at the retried
+  -- attempt's occurrence, which is the retry's stop and not a coin's draws run out. A retry
+  -- that tries a number twice, skips one, tries them in another order, has a fifth attempt or
+  -- frames the coin at another site asks other occurrences. (The third nonce `8` is also the
+  -- response's value; at this witness the nonces that abort are `5`, `6`, `8`, `9` and `10`,
+  -- the witness.)
   expect "lines_abort_on_the_public_coin" <|
     rowHolds deployModel 512 schnorrInputs deployEncoder env.admittedSuite coinAbortDecl
       (noncesByAttempt [6, 5, 4]) (fixedNonceSource 0) 10 12
   match env.linesOf coinAbortDecl with
   | some coinAbortLines =>
-      expectEq "lines_abort_on_the_public_coin_proof"
-        (linedProve deployModel 512 schnorrInputs (noncesByAttempt [6, 5, 4]) coinAbortLines
-          10 12)
-        (some [16, 8])
-      expectEq "lines_abort_on_the_public_coin_at_each_number"
-        ([[4], [6, 4], [6, 5, 4], [6, 5, 8, 4]].map fun nonces =>
-          (linedProve deployModel 512 schnorrInputs (noncesByAttempt nonces) coinAbortLines
-              10 12,
-            proverStop deployModel 512 schnorrInputs (noncesByAttempt nonces) coinAbortLines
-              10 12))
-        (List.replicate 4 (some [16, 8], none))
-      expectEq "lines_abort_on_the_public_coin_exhausts"
-        (linedProve deployModel 512 schnorrInputs (noncesByAttempt [6, 5, 8, 9, 4])
-            coinAbortLines 10 12,
-          proverStop deployModel 512 schnorrInputs (noncesByAttempt [6, 5, 8, 9, 4])
-            coinAbortLines 10 12)
-        (none, some (.declared .exhausted ⟨[], ⟨2809⟩⟩))
+      let asked (tried : Nat) : List (Option Key × Occurrence) :=
+        (List.range tried).map fun number => (none, ⟨[.attempt ⟨2809⟩ number], ⟨2810⟩⟩)
+      expectEq "lines_abort_on_the_public_coin_records"
+        ([[4], [6, 4], [6, 5, 4], [6, 5, 8, 4], [6, 5, 8, 9, 4]].map fun nonces =>
+          proverRecord (noncesByAttempt nonces) coinAbortLines 10 12)
+        ([1, 2, 3, 4].map (fun tried => some (asked tried, some [16, 8], none)) ++
+          [some (asked 4, none, some (.declared .exhausted ⟨[], ⟨2809⟩⟩))])
   | none =>
       expect "lines_abort_on_the_public_coin_resolves" false "coinAbortDecl failed to resolve"
 
