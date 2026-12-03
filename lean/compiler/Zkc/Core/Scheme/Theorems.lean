@@ -47,7 +47,7 @@ theorem Lines.Data.checked_toData {D : Lines.Data V} {L : Lines V}
 it was resolved from. -/
 theorem resolveProved_data (enc : VocabEncoder V) (a : Admitted V) (declaration : Declaration)
     (entry : ProtocolHeader V) (callee : Member a.program.headers.protocols entry)
-    (tag : Option (ModuleRef × Option (List Nat))) {L : Lines V}
+    (tag : Option (ModuleRef × Option (List Nat) × List (Key × Nat))) {L : Lines V}
     (resolved : resolveProved enc a declaration entry callee tag = .ok L) :
     L.admitted = a ∧ L.declaration = declaration ∧ L.entry = entry := by
   unfold resolveProved at resolved

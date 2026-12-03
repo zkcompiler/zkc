@@ -11,8 +11,13 @@ nonce `5`: the record declares the retry; the entry's shape reaches the retried 
 most once on a path (`retry_once`), so the prover's meaning begins it once with every abort
 inside its body (`Lines.prover_abortsInside`); alone against the source, the prover's attempt
 at the number `0` under the scheme's lines and the writer stops with the reason `abort`
-(`retry_first_attempt_aborts`), and the attempt at `1` returns with the proof `[9, 5]`
-(`retry_second_attempt_returns`). The two runs are evaluated (`runProcess`) and are runs alone
+(`retry_first_attempt_aborts`), and the attempt at `1` returns with the proof `[9, 4]`
+(`retry_second_attempt_returns`): the nonce `5` gives the commitment `g^5 = 9`, the attempt
+begins with the suite's state of the attempt's beginning, so its challenge is drawn after the
+statement, the commitment under the label of the site `412` and the label of the coin's site
+`413` (the byte `201`, the scalar `201 mod 11 = 3`; the native row
+`lines_retried_by_the_schedule` computes it by the schedule written out), and the response is
+`5 + 3 · 7 = 4` modulo `11`. The two runs are evaluated (`runProcess`) and are runs alone
 by the evaluator's soundness. These are the hypotheses of `Lines.provesOwn_returns`, so the
 prover of the scheme with its retry returns that proof (`retried_prover_returns`). That the
 two runs are the prover's parts of runs of the protocol at those numbers is not shown: it is
@@ -108,13 +113,13 @@ theorem retry_first_attempt_aborts :
       (retryAttempt 0) 512 (fun why => some why.isAbort) (a := true) (by decide +kernel)
   exact ⟨record, why, alone, Option.some.inj aborted⟩
 
-/-- **The attempt at the number `1` returns, with the proof `[9, 5]`.** -/
+/-- **The attempt at the number `1` returns, with the proof `[9, 4]`.** -/
 theorem retry_second_attempt_returns :
     ∃ record b,
       Alone deployModel (fixedNonceSource 5) retryLines.prover (retryAttempt 1) record
-        (.returned b) ∧ unitsOf deployModel retryLines b.2 = some [9, 5] :=
+        (.returned b) ∧ unitsOf deployModel retryLines b.2 = some [9, 4] :=
   alone_returned_of_run (source := fixedNonceSource 5) (r := retryLines.prover)
-    (retryAttempt 1) 512 (fun b => unitsOf deployModel retryLines b.2) (a := [9, 5])
+    (retryAttempt 1) 512 (fun b => unitsOf deployModel retryLines b.2) (a := [9, 4])
     (by decide +kernel)
 
 /-- The entry's shape reaches the retried attempt at most once on a path: a decision on the
@@ -129,7 +134,7 @@ theorem retried_prover_returns :
       Alone deployModel (fixedNonceSource 5) retryLines.prover
         (retryLines.provesUnder deployModel retryIns
           (retryLines.proverLines deployModel .derived retryIns)) record (.returned b) ∧
-        unitsOf deployModel retryLines b.2 = some [9, 5] := by
+        unitsOf deployModel retryLines b.2 = some [9, 4] := by
   obtain ⟨record, b, returns, bytes⟩ := retry_second_attempt_returns
   obtain ⟨record', alone⟩ :=
     retryLines.provesOwn_returns deployModel .derived retryIns retry_declared retry_once

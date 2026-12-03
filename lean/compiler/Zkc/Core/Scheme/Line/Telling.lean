@@ -1,6 +1,7 @@
 module
 
 public import Zkc.Core.Scheme.Line
+public import Zkc.Core.Scheme.Draws
 public import Zkc.Core.Program.OccurrenceLemmas
 
 @[expose] public section
@@ -9,30 +10,26 @@ public import Zkc.Core.Program.OccurrenceLemmas
 The line that tells a public coin, as a pair of channels.
 
 A scheme with a proof has no coin of the verifier that the prover hears as an event: the line
-obtains the coin by a step of its own and tells it to the lines below. Each of the two roles
+obtains the coin by draws of its own and tells it to the lines below. Each of the two roles
 gives the value to nobody, at the coin's occurrence under the role's key of the line. A line
 below may write a told coin into the proof or compare it with one read from the proof; one
 that does neither sends it on. So one telling line serves every layout.
 
-The step is one of two (`Telling.Step`). Derived: the coin is a function of the line's state,
-which is what was absorbed so far, with the state after it; a message of the prover that the
-verifier gets is absorbed into the state where the scheme absorbs its slot. This is the
-transcript of a derived construction. Asked: the coin is the answer of a service of the world,
-asked at the coin's occurrence. This is the ideal transcript. The two differ in the step and in
-nothing else, so the line's law is proved once, and both are one line with one pair of keys.
+The line is one schedule over a source of units (`Telling`). A message of the prover that the
+verifier gets is made units, its label and then its value, and the state takes them, where the
+scheme absorbs its slot. A coin has a plan (`Draw`): the state takes the units of the coin's
+label, and the value is drawn from the source by the plan, each decoder up to its bound; a
+decoder that gives nothing at its bound stops the line `exhausted`, at the coin's occurrence
+under the line's own key.
 
-The request of the asked step carries no operand: the service is asked at the occurrence
-alone, and what was sent before is not part of the question. Three things follow, and with
-them no statement of soundness is to rest on the asked step as it is. A role's attempt that is
-run again asks at the same occurrence, so a prover that begins again meets the challenge that
-it has seen. Nothing ties the answer to a message, under any layout: a prover that asks the
-service at the coin's occurrence before it sends its commitment knows the challenge that the
-verifier will meet and can choose the commitment for it. And under a layout that recovers a
-message from the challenge, the verifier's equation holds by the recovery and the answer does
-not depend on what was recovered, so the verifier accepts every response with the world's
-challenge. All go when the request carries a state of the line's own, the path of what was
-sent and drawn. The coin's law is not in the request either: coins of every law go to the one
-service.
+The source is one of two (`Telling.Source`), and the worlds differ in it and in the state
+alone. Squeezed: the units of a draw are a function of the state, with the state after; this
+is the transcript of a derived construction. Asked: they are the answer of a service of the
+world to a question that the state gives, the verifier's request, which the prover hears; this
+is the ideal transcript. Each draw of a coin is asked at an occurrence of its own, the coin's
+under a frame of the draw's number and the line's own key (`Telling.drawAt`). The verifier
+asks and the prover hears: two requests of one protocol would be two effects with two answers,
+and no process of the protocol continues with both.
 
 A value that the line adds is told apart from every event of the program by its occurrence: no
 occurrence of a typed program's meaning is under the frame of a line
@@ -47,111 +44,182 @@ namespace Zkc.Core
 section
 variable {V : Vocabulary} (M : Model V)
 
-/-- How a telling line obtains a coin of the verifier that the prover hears, on a state `σ`:
-derived from the state, by the slot, the law and the type, with the state after, or the stop;
-or asked of a service of the world, the state unchanged. -/
-inductive Telling.Step (σ : Type) where
-  | derived (derive : σ → Slot → V.LawKey → (τ : V.Ty) → Except Stop (M.Val τ × σ))
-  | asked (service : Key)
+/-- Where a telling line gets the units of a draw of a count, on a state `σ`: squeezed from
+the state, with the state after, or the stop; or asked of a service of the world, with the
+question that the state gives for the count and the state after the question. -/
+inductive Telling.Source (σ : Type) (unitTy : V.Ty) where
+  | squeezed (squeeze : σ → Nat → Except Stop (List (M.Val unitTy) × σ))
+  | asked (service : Key) (ins : List V.Ty) (question : σ → Nat → HList M.Val ins × σ)
 
-/-- What a telling line does, at a model, on a state `σ`: which messages it absorbs, by the
-slot, the kind and the type; how a value is absorbed; and its step. An absorption that fails
-gives the stop. -/
-structure Telling (σ : Type) where
+/-- What a telling line does, at a model, on a state `σ`, over the functions of a program: the
+type of its units; which messages it absorbs, by the slot, the kind and the type; the units of
+a message at an occurrence, its label and then its value; how the state takes units; the units
+of the label of a coin at an occurrence; the plan of a coin's draw, by the slot, the law and
+the type; and its source. A computation that fails gives the stop. -/
+structure Telling (fns : List (FnHeader V)) (σ : Type) where
+  unitTy : V.Ty
+  fnTable : FnTable M fns
   absorbs : Slot → FlowKind → V.Ty → Bool
-  absorb : σ → Slot → (τ : V.Ty) → M.Val τ → Except Stop σ
-  step : Telling.Step M σ
+  units : Occurrence → (τ : V.Ty) → M.Val τ → Except Stop (List (M.Val unitTy))
+  take : σ → List (M.Val unitTy) → Except Stop σ
+  label : Occurrence → Except Stop (List (M.Val unitTy))
+  plan : Slot → V.LawKey → (τ : V.Ty) → Option (Draw V fns unitTy τ)
+  source : Telling.Source M σ unitTy
 
-variable {M} {σ : Type}
+variable {M} {fns : List (FnHeader V)} {σ : Type}
+
+/-- The state after a message: its units, taken. -/
+def Telling.absorb (t : Telling M fns σ) (s : σ) (at_ : Occurrence) (τ : V.Ty) (x : M.Val τ) :
+    Except Stop σ := do
+  let units ← t.units at_ τ x
+  t.take s units
+
+/-- The plan of a coin and the state after its label, or the stop: `undefined` for a coin with
+no plan. -/
+def Telling.begin (t : Telling M fns σ) (s : σ) (at_ : Occurrence) (law : V.LawKey) (τ : V.Ty) :
+    Except Stop (Draw V fns t.unitTy τ × σ) :=
+  match t.plan at_.slot law τ with
+  | none => .error .undefined
+  | some draw => do
+      let label ← t.label at_
+      let next ← t.take s label
+      .ok (draw, next)
 
 /-- The state after a message, or the stop of its absorption, as the rest of a clause. -/
-def Telling.absorbed {S : Sig} {H A : Type} (t : Telling M σ) (blame : Stop → H)
-    (s : σ) (slot : Slot) (τ : V.Ty) (x : M.Val τ) (a : A) : Process S H (A × σ) :=
-  match t.absorb s slot τ x with
+def Telling.absorbed {S : Sig} {H A : Type} (t : Telling M fns σ) (blame : Stop → H)
+    (s : σ) (at_ : Occurrence) (τ : V.Ty) (x : M.Val τ) (a : A) : Process S H (A × σ) :=
+  match t.absorb s at_ τ x with
   | .ok next => .done (a, next)
   | .error why => .halt (blame why)
 
-/-- **The step on the protocol**, at a coin of the verifier that the prover hears: the value
-derived, or the answer of the request; then each of the two roles tells it to nobody under its
-key of the line. A derivation that fails names both roles: each computes it. -/
-def Telling.Step.onProtocol (step : Telling.Step M σ) (prover verifier : Role)
-    (tellP tellV : Key) (s : σ) (law : V.LawKey) (hearers : List Role) (at_ : Occurrence)
-    (ins : List V.Ty) (payload : HList M.Val ins) (τ : V.Ty) :
-    Process (GSig M) (List Role × Stop) (M.Val τ × σ) :=
-  match step with
-  | .derived derive =>
-      match derive s at_.slot law τ with
-      | .ok out =>
-          .call (.flow .message prover [] (at_.under (.line tellP)) τ out.1) fun _ =>
-          .call (.flow .message verifier [] (at_.under (.line tellV)) τ out.1) fun _ =>
-          .done out
+/-- **The occurrence of a draw of a coin**: the coin's, under a frame of the draw's number and
+then the line's own key. -/
+def Telling.drawAt (own : Key) (at_ : Occurrence) (number : Nat) : Occurrence :=
+  (at_.under (.iteration own number)).under (.line own)
+
+/-- The stop of a coin whose draws ran out: `exhausted` at the coin's occurrence under the
+line's own key. -/
+def Telling.exhaustedAt (own : Key) (at_ : Occurrence) : Stop :=
+  .declared .exhausted (at_.under (.line own))
+
+/-- **The source on the protocol**, for the draws of a coin, on the state with the number of
+the next draw: the units squeezed, or the verifier's request, which the coin's hearers hear. A
+squeeze that fails names both roles: each computes it. -/
+def Telling.Source.onProtocol {unitTy : V.Ty} (source : Telling.Source M σ unitTy)
+    (prover verifier : Role) (own : Key) (hearers : List Role) (at_ : Occurrence)
+    (s : σ × Nat) (count : Nat) :
+    Process (GSig M) (List Role × Stop) (List (M.Val unitTy) × (σ × Nat)) :=
+  match source with
+  | .squeezed squeeze =>
+      match squeeze s.1 count with
+      | .ok out => .done (out.1, (out.2, s.2 + 1))
       | .error why => .halt ([prover, verifier], why)
-  | .asked service =>
-      .call (.given (.request service) verifier hearers at_ ins payload τ) fun v =>
-      .call (.flow .message prover [] (at_.under (.line tellP)) τ v) fun _ =>
-      .call (.flow .message verifier [] (at_.under (.line tellV)) τ v) fun _ =>
-      .done (v, s)
+  | .asked service ins question =>
+      .call (.given (.request service) verifier hearers (Telling.drawAt own at_ s.2) ins
+        (question s.1 count).1 (.seq unitTy (some count))) fun units =>
+      .done (units, ((question s.1 count).2, s.2 + 1))
 
-/-- **The prover's part of the step**: the value derived, or the hearing of the request; then
+/-- **The prover's part of the source**: the units squeezed, or the hearing of the request. -/
+def Telling.Source.onProver {unitTy : V.Ty} (source : Telling.Source M σ unitTy)
+    (verifier : Role) (own : Key) (at_ : Occurrence) (s : σ × Nat) (count : Nat) :
+    Process (RSig M) Stop (List (M.Val unitTy) × (σ × Nat)) :=
+  match source with
+  | .squeezed squeeze =>
+      match squeeze s.1 count with
+      | .ok out => .done (out.1, (out.2, s.2 + 1))
+      | .error why => .halt why
+  | .asked service _ question =>
+      .call (.hear (.request service) verifier (Telling.drawAt own at_ s.2)
+        (.seq unitTy (some count))) fun units =>
+      .done (units, ((question s.1 count).2, s.2 + 1))
+
+/-- **The verifier's part of the source**: the units squeezed, or its request. -/
+def Telling.Source.onVerifier {unitTy : V.Ty} (source : Telling.Source M σ unitTy)
+    (own : Key) (hearers : List Role) (at_ : Occurrence) (s : σ × Nat) (count : Nat) :
+    Process (RSig M) Stop (List (M.Val unitTy) × (σ × Nat)) :=
+  match source with
+  | .squeezed squeeze =>
+      match squeeze s.1 count with
+      | .ok out => .done (out.1, (out.2, s.2 + 1))
+      | .error why => .halt why
+  | .asked service ins question =>
+      .call (.own (.request service) hearers (Telling.drawAt own at_ s.2) ins
+        (question s.1 count).1 (.seq unitTy (some count))) fun units =>
+      .done (units, ((question s.1 count).2, s.2 + 1))
+
+/-- **A coin on the protocol**, of the verifier, that the prover hears: the state takes the
+coin's label, the value is drawn by the coin's plan from the source, and each of the two roles
+tells it to nobody under its key of the line. A stop of what the line computes names both
+roles: each computes it. -/
+def Telling.coinOnProtocol (t : Telling M fns σ) (prover verifier : Role)
+    (tellP tellV own : Key) (s : σ) (law : V.LawKey) (hearers : List Role) (at_ : Occurrence)
+    (τ : V.Ty) : Process (GSig M) (List Role × Stop) (M.Val τ × σ) :=
+  match t.begin s at_ law τ with
+  | .error why => .halt ([prover, verifier], why)
+  | .ok begun =>
+      (begun.1.run M t.fnTable (t.source.onProtocol prover verifier own hearers at_)
+        (fun why => ([prover, verifier], why))
+        ([prover, verifier], Telling.exhaustedAt own at_) (begun.2, 0)).bind fun out =>
+      .call (.flow .message prover [] (at_.under (.line tellP)) τ out.1) fun _ =>
+      .call (.flow .message verifier [] (at_.under (.line tellV)) τ out.1) fun _ =>
+      .done (out.1, out.2.1)
+
+/-- **The prover's part of a coin**: the same draws from the prover's part of the source, then
 told under the prover's key. -/
-def Telling.Step.onProver (step : Telling.Step M σ) (verifier : Role) (tell : Key) (s : σ)
+def Telling.coinOnProver (t : Telling M fns σ) (verifier : Role) (tell own : Key) (s : σ)
     (law : V.LawKey) (at_ : Occurrence) (τ : V.Ty) : Process (RSig M) Stop (M.Val τ × σ) :=
-  match step with
-  | .derived derive =>
-      match derive s at_.slot law τ with
-      | .ok out =>
-          .call (.give .message [] (at_.under (.line tell)) τ out.1) fun _ => .done out
-      | .error why => .halt why
-  | .asked service =>
-      .call (.hear (.request service) verifier at_ τ) fun v =>
-      .call (.give .message [] (at_.under (.line tell)) τ v) fun _ => .done (v, s)
+  match t.begin s at_ law τ with
+  | .error why => .halt why
+  | .ok begun =>
+      (begun.1.run M t.fnTable (t.source.onProver verifier own at_) id
+        (Telling.exhaustedAt own at_) (begun.2, 0)).bind fun out =>
+      .call (.give .message [] (at_.under (.line tell)) τ out.1) fun _ =>
+      .done (out.1, out.2.1)
 
-/-- **The verifier's part of the step**: the value derived, or its request to the service;
+/-- **The verifier's part of a coin**: the same draws from the verifier's part of the source,
 then told under the verifier's key. -/
-def Telling.Step.onVerifier (step : Telling.Step M σ) (tell : Key) (s : σ) (law : V.LawKey)
-    (hearers : List Role) (at_ : Occurrence) (ins : List V.Ty) (payload : HList M.Val ins)
-    (τ : V.Ty) : Process (RSig M) Stop (M.Val τ × σ) :=
-  match step with
-  | .derived derive =>
-      match derive s at_.slot law τ with
-      | .ok out =>
-          .call (.give .message [] (at_.under (.line tell)) τ out.1) fun _ => .done out
-      | .error why => .halt why
-  | .asked service =>
-      .call (.own (.request service) hearers at_ ins payload τ) fun v =>
-      .call (.give .message [] (at_.under (.line tell)) τ v) fun _ => .done (v, s)
+def Telling.coinOnVerifier (t : Telling M fns σ) (tell own : Key) (s : σ) (law : V.LawKey)
+    (hearers : List Role) (at_ : Occurrence) (τ : V.Ty) :
+    Process (RSig M) Stop (M.Val τ × σ) :=
+  match t.begin s at_ law τ with
+  | .error why => .halt why
+  | .ok begun =>
+      (begun.1.run M t.fnTable (t.source.onVerifier own hearers at_) id
+        (Telling.exhaustedAt own at_) (begun.2, 0)).bind fun out =>
+      .call (.give .message [] (at_.under (.line tell)) τ out.1) fun _ =>
+      .done (out.1, out.2.1)
 
 /-- **The telling line on the protocol.** A message from the prover that the verifier gets is
 given and then absorbed where the line absorbs it. A coin of the verifier that the prover
-hears is obtained by the step and told by each of the two roles. A stop of an absorption names
-both roles: each computes it. -/
-def Telling.onProtocol (t : Telling M σ) (prover verifier : Role) (tellP tellV : Key) :
+hears is drawn and told by each of the two roles. A stop of an absorption names both roles:
+each computes it. -/
+def Telling.onProtocol (t : Telling M fns σ) (prover verifier : Role) (tellP tellV own : Key) :
     Channel (GSig M) (GSig M) (List Role × Stop) σ where
   clause
     | .flow kind giver getters at_ τ x, s =>
         .call (.flow kind giver getters at_ τ x) fun u =>
           if giver = prover ∧ verifier ∈ getters ∧ t.absorbs at_.slot kind τ = true then
-            t.absorbed (fun why => ([prover, verifier], why)) s at_.slot τ x u
+            t.absorbed (fun why => ([prover, verifier], why)) s at_ τ x u
           else .done (u, s)
     | .given (.coin law) owner hearers at_ ins payload τ, s =>
         if owner = verifier ∧ prover ∈ hearers then
-          t.step.onProtocol prover verifier tellP tellV s law hearers at_ ins payload τ
+          t.coinOnProtocol prover verifier tellP tellV own s law hearers at_ τ
         else .call (.given (.coin law) owner hearers at_ ins payload τ) fun v => .done (v, s)
     | .given (.request service) owner hearers at_ ins payload τ, s =>
         .call (.given (.request service) owner hearers at_ ins payload τ) fun v => .done (v, s)
 
 /-- **The telling line on the prover**: its own message to the verifier is given and absorbed;
-a coin of the verifier that it hears is the prover's part of the step. -/
-def Telling.onProver (t : Telling M σ) (verifier : Role) (tell : Key) :
+a coin of the verifier that it hears is the prover's part of the coin. -/
+def Telling.onProver (t : Telling M fns σ) (verifier : Role) (tell own : Key) :
     Channel (RSig M) (RSig M) Stop σ where
   clause
     | .give kind getters at_ τ x, s =>
         .call (.give kind getters at_ τ x) fun u =>
           if verifier ∈ getters ∧ t.absorbs at_.slot kind τ = true then
-            t.absorbed id s at_.slot τ x u
+            t.absorbed id s at_ τ x u
           else .done (u, s)
     | .hear (.coin law) owner at_ τ, s =>
-        if owner = verifier then t.step.onProver verifier tell s law at_ τ
+        if owner = verifier then t.coinOnProver verifier tell own s law at_ τ
         else .call (.hear (.coin law) owner at_ τ) fun v => .done (v, s)
     | .hear (.request service) owner at_ τ, s =>
         .call (.hear (.request service) owner at_ τ) fun v => .done (v, s)
@@ -162,17 +230,17 @@ def Telling.onProver (t : Telling M σ) (verifier : Role) (tell : Key) :
     | .settle at_, s => .call (.settle at_) fun u => .done (u, s)
 
 /-- **The telling line on the verifier**: a message that it gets from the prover is absorbed;
-its own coin that the prover hears is the verifier's part of the step. -/
-def Telling.onVerifier (t : Telling M σ) (prover : Role) (tell : Key) :
+its own coin that the prover hears is the verifier's part of the coin. -/
+def Telling.onVerifier (t : Telling M fns σ) (prover : Role) (tell own : Key) :
     Channel (RSig M) (RSig M) Stop σ where
   clause
     | .get kind giver at_ τ, s =>
         .call (.get kind giver at_ τ) fun x =>
           if giver = prover ∧ t.absorbs at_.slot kind τ = true then
-            t.absorbed id s at_.slot τ x x
+            t.absorbed id s at_ τ x x
           else .done (x, s)
     | .own (.coin law) hearers at_ ins payload τ, s =>
-        if prover ∈ hearers then t.step.onVerifier tell s law hearers at_ ins payload τ
+        if prover ∈ hearers then t.coinOnVerifier tell own s law hearers at_ τ
         else .call (.own (.coin law) hearers at_ ins payload τ) fun v => .done (v, s)
     | .own (.request service) hearers at_ ins payload τ, s =>
         .call (.own (.request service) hearers at_ ins payload τ) fun v => .done (v, s)
@@ -181,73 +249,215 @@ def Telling.onVerifier (t : Telling M σ) (prover : Role) (tell : Key) :
     | .begin at_, s => .call (.begin at_) fun n => .done (n, s)
     | .settle at_, s => .call (.settle at_) fun u => .done (u, s)
 
-theorem Telling.onProver_marks (t : Telling M σ) (verifier : Role) (tell : Key) :
-    (t.onProver verifier tell).PassesMarks := ⟨fun _ _ => rfl, fun _ _ => rfl⟩
+theorem Telling.onProver_marks (t : Telling M fns σ) (verifier : Role) (tell own : Key) :
+    (t.onProver verifier tell own).PassesMarks := ⟨fun _ _ => rfl, fun _ _ => rfl⟩
 
-theorem Telling.onVerifier_marks (t : Telling M σ) (prover : Role) (tell : Key) :
-    (t.onVerifier prover tell).PassesMarks := ⟨fun _ _ => rfl, fun _ _ => rfl⟩
+theorem Telling.onVerifier_marks (t : Telling M fns σ) (prover : Role) (tell own : Key) :
+    (t.onVerifier prover tell own).PassesMarks := ⟨fun _ _ => rfl, fun _ _ => rfl⟩
 
 /-- The rest of a clause after an absorption, on the protocol and on a role that the stop
 names: related, with the same state. -/
-theorem Telling.absorbed_related (t : Telling M σ) {me : Role} {who : List Role}
-    (named : me ∈ who) {A B : Type} {post : A × σ → B × σ → Prop} (s : σ) (slot : Slot)
+theorem Telling.absorbed_related (t : Telling M fns σ) {me : Role} {who : List Role}
+    (named : me ∈ who) {A B : Type} {post : A × σ → B × σ → Prop} (s : σ) (at_ : Occurrence)
     (τ : V.Ty) (x : M.Val τ) (a : A) (b : B) (same : ∀ next, post (a, next) (b, next)) :
     MProj M me post
-      (Marked.ofProtocol M (t.absorbed (fun why => (who, why)) s slot τ x a))
-      (t.absorbed id s slot τ x b) := by
+      (Marked.ofProtocol M (t.absorbed (fun why => (who, why)) s at_ τ x a))
+      (t.absorbed id s at_ τ x b) := by
   unfold Telling.absorbed
-  cases t.absorb s slot τ x with
+  cases t.absorb s at_ τ x with
   | ok next => exact .done (same next)
   | error why => exact .stopsHere named
 
-/-- **The step's law for the prover**: its part is a projection of the step on the protocol,
-with the same value and the same state. -/
-theorem Telling.Step.projects_prover (step : Telling.Step M σ) {prover verifier : Role}
-    (apart : prover ≠ verifier) (tellP tellV : Key) (s : σ) (law : V.LawKey)
-    {hearers : List Role} (mem : prover ∈ hearers) (at_ : Occurrence) (ins : List V.Ty)
-    (payload : HList M.Val ins) (τ : V.Ty) :
-    MProj M prover (fun a b => (show M.Val τ from a.1) = b.1 ∧ a.2 = b.2)
-      (Marked.ofProtocol M
-        (step.onProtocol prover verifier tellP tellV s law hearers at_ ins payload τ))
-      (step.onProver verifier tellP s law at_ τ) := by
-  cases step with
-  | derived derive =>
-      dsimp only [Telling.Step.onProtocol, Telling.Step.onProver]
-      cases derive s at_.slot law τ with
+/-! ## The schedule of a draw, on the protocol and on a role -/
+
+section
+variable {unitTy : V.Ty} {ρ : Type} {r : Role} {who : List Role} {fnTable : FnTable M fns}
+  {sourceP : ρ → Nat → Process (GSig M) (List Role × Stop) (List (M.Val unitTy) × ρ)}
+  {sourceR : ρ → Nat → Program M (List (M.Val unitTy) × ρ)} {exhausted : Stop}
+
+/-- The loop of draws of a role is a projection of the protocol's, where the sources are. -/
+theorem drawWithin_projects {A : Type} (named : r ∈ who)
+    {source : ρ → Process (GSig M) (List Role × Stop) (List (M.Val unitTy) × ρ)}
+    {source' : ρ → Program M (List (M.Val unitTy) × ρ)}
+    (sources : ∀ s, MProj M r (fun a b => a = b) (Marked.ofProtocol M (source s)) (source' s))
+    (decode : List (M.Val unitTy) → Except Stop (Option A)) :
+    ∀ (bound : Nat) (s : ρ),
+      MProj M r (fun a b => a = b)
+        (Marked.ofProtocol M (drawWithin source
+          (fun units => (decode units).mapError fun why => (who, why)) (who, exhausted) bound s))
+        (drawWithin source' (fun units => (decode units).mapError id) exhausted bound s)
+  | 0, _ => .stopsHere named
+  | bound + 1, s => by
+      unfold drawWithin
+      rw [Marked.ofProtocol_bind]
+      refine MProj.bind M (sources s) fun a b same => ?_
+      subst same
+      cases decode a.1 with
+      | error why => exact .stopsHere named
+      | ok found =>
+          cases found with
+          | some value => exact .done rfl
+          | none => exact drawWithin_projects named sources decode bound a.2
+
+/-- Values drawn one after another by a role are a projection of the protocol's, where one
+is. -/
+theorem drawEach_projects {A : Type}
+    {one : ρ → Process (GSig M) (List Role × Stop) (A × ρ)} {one' : ρ → Program M (A × ρ)}
+    (each : ∀ s, MProj M r (fun a b => a = b) (Marked.ofProtocol M (one s)) (one' s)) :
+    ∀ (count : Nat) (s : ρ),
+      MProj M r (fun a b => a = b) (Marked.ofProtocol M (drawEach one count s))
+        (drawEach one' count s)
+  | 0, _ => .done rfl
+  | count + 1, s => by
+      unfold drawEach
+      rw [Marked.ofProtocol_bind]
+      refine MProj.bind M (each s) fun a b same => ?_
+      subst same
+      rw [Marked.ofProtocol_map]
+      exact MProj.map M (drawEach_projects each count a.2) fun x y same => by rw [same]
+
+mutual
+  /-- **The schedule of a draw on a role is a projection of the schedule on the protocol**,
+  with the same value and the same state, where the role's source is a projection of the
+  protocol's and the protocol's stops name the role. -/
+  theorem Draw.run_projects (named : r ∈ who)
+      (sources : ∀ s count,
+        MProj M r (fun a b => a = b) (Marked.ofProtocol M (sourceP s count)) (sourceR s count)) :
+      ∀ {τ : V.Ty} (draw : Draw V fns unitTy τ) (s : ρ),
+        MProj M r (fun a b => a = b)
+          (Marked.ofProtocol M (draw.run M fnTable sourceP (fun why => (who, why))
+            (who, exhausted) s))
+          (draw.run M fnTable sourceR id exhausted s)
+    | _, .decoded decoder, s => by
+        unfold Draw.run
+        exact drawWithin_projects named (fun s => sources s decoder.count)
+          (decoder.decodeAt M fnTable) decoder.draws s
+    | _, .unit, s => by
+        unfold Draw.run
+        rw [Marked.ofProtocol_bind]
+        refine MProj.bind M (sources s 1) fun a b same => ?_
+        subst same
+        split
+        · exact .done rfl
+        · exact .stopsHere named
+    | _, .units count, s => by
+        unfold Draw.run
+        exact sources s count
+    | _, .bool index, s => by
+        unfold Draw.run
+        rw [Marked.ofProtocol_map]
+        exact MProj.map M (Draw.run_projects named sources index s) fun x y same => by rw [same]
+    | _, .empty _, _ => .done rfl
+    | _, .each _ count one, s => by
+        unfold Draw.run
+        exact drawEach_projects (fun s => Draw.run_projects named sources one s) count s
+    | _, .tuple _ parts, s => by
+        unfold Draw.run
+        exact Draws.run_projects named sources parts s
+  theorem Draws.run_projects (named : r ∈ who)
+      (sources : ∀ s count,
+        MProj M r (fun a b => a = b) (Marked.ofProtocol M (sourceP s count)) (sourceR s count)) :
+      ∀ {τs : Tys V.TypeKey} (draws : Draws V fns unitTy τs) (s : ρ),
+        MProj M r (fun a b => a = b)
+          (Marked.ofProtocol M (draws.run M fnTable sourceP (fun why => (who, why))
+            (who, exhausted) s))
+          (draws.run M fnTable sourceR id exhausted s)
+    | _, .nil, _ => .done rfl
+    | _, .cons first others, s => by
+        unfold Draws.run
+        rw [Marked.ofProtocol_bind]
+        refine MProj.bind M (Draw.run_projects named sources first s) fun a b same => ?_
+        subst same
+        rw [Marked.ofProtocol_map]
+        exact MProj.map M (Draws.run_projects named sources others a.2) fun x y same => by
+          rw [same]
+end
+
+end
+
+/-- **The source's law for the prover**: its part is a projection of the source on the
+protocol, with the same units and the same state. -/
+theorem Telling.Source.projects_prover {unitTy : V.Ty} (source : Telling.Source M σ unitTy)
+    {prover verifier : Role} (apart : prover ≠ verifier) (own : Key) {hearers : List Role}
+    (mem : prover ∈ hearers) (at_ : Occurrence) (s : σ × Nat) (count : Nat) :
+    MProj M prover (fun a b => a = b)
+      (Marked.ofProtocol M (source.onProtocol prover verifier own hearers at_ s count))
+      (source.onProver verifier own at_ s count) := by
+  cases source with
+  | squeezed squeeze =>
+      dsimp only [Telling.Source.onProtocol, Telling.Source.onProver]
+      cases squeeze s.1 count with
       | error why => exact .stopsHere (by simp)
-      | ok out =>
-          exact .gave List.not_mem_nil
-            (.passed (Ne.symm apart) List.not_mem_nil (.done ⟨rfl, rfl⟩))
-  | asked service =>
-      exact .heard (Ne.symm apart) mem fun _ =>
-        .gave List.not_mem_nil (.passed (Ne.symm apart) List.not_mem_nil (.done ⟨rfl, rfl⟩))
+      | ok out => exact .done rfl
+  | asked service ins question => exact .heard (Ne.symm apart) mem fun _ => .done rfl
 
 /-- **And for the verifier.** -/
-theorem Telling.Step.projects_verifier (step : Telling.Step M σ) {prover verifier : Role}
-    (apart : prover ≠ verifier) (tellP tellV : Key) (s : σ) (law : V.LawKey)
-    (hearers : List Role) (at_ : Occurrence) (ins : List V.Ty) (payload : HList M.Val ins)
-    (τ : V.Ty) :
+theorem Telling.Source.projects_verifier {unitTy : V.Ty} (source : Telling.Source M σ unitTy)
+    (prover verifier : Role) (own : Key) (hearers : List Role) (at_ : Occurrence)
+    (s : σ × Nat) (count : Nat) :
+    MProj M verifier (fun a b => a = b)
+      (Marked.ofProtocol M (source.onProtocol prover verifier own hearers at_ s count))
+      (source.onVerifier own hearers at_ s count) := by
+  cases source with
+  | squeezed squeeze =>
+      dsimp only [Telling.Source.onProtocol, Telling.Source.onVerifier]
+      cases squeeze s.1 count with
+      | error why => exact .stopsHere (by simp)
+      | ok out => exact .done rfl
+  | asked service ins question => exact .owned fun _ => .done rfl
+
+/-- **A coin's law for the prover**: its part is a projection of the coin on the protocol,
+with the same value and the same state. -/
+theorem Telling.coin_projects_prover (t : Telling M fns σ) {prover verifier : Role}
+    (apart : prover ≠ verifier) (tellP tellV own : Key) (s : σ) (law : V.LawKey)
+    {hearers : List Role} (mem : prover ∈ hearers) (at_ : Occurrence) (τ : V.Ty) :
+    MProj M prover (fun a b => (show M.Val τ from a.1) = b.1 ∧ a.2 = b.2)
+      (Marked.ofProtocol M
+        (t.coinOnProtocol prover verifier tellP tellV own s law hearers at_ τ))
+      (t.coinOnProver verifier tellP own s law at_ τ) := by
+  unfold Telling.coinOnProtocol Telling.coinOnProver
+  cases t.begin s at_ law τ with
+  | error why => exact .stopsHere (by simp)
+  | ok begun =>
+      dsimp only
+      rw [Marked.ofProtocol_bind]
+      refine MProj.bind M
+        (Draw.run_projects (by simp)
+          (fun s count => t.source.projects_prover apart own mem at_ s count) begun.1
+          (begun.2, 0))
+        fun a b same => ?_
+      subst same
+      exact .gave List.not_mem_nil
+        (.passed (Ne.symm apart) List.not_mem_nil (.done ⟨rfl, rfl⟩))
+
+/-- **And for the verifier.** -/
+theorem Telling.coin_projects_verifier (t : Telling M fns σ) {prover verifier : Role}
+    (apart : prover ≠ verifier) (tellP tellV own : Key) (s : σ) (law : V.LawKey)
+    (hearers : List Role) (at_ : Occurrence) (τ : V.Ty) :
     MProj M verifier (fun a b => (show M.Val τ from a.1) = b.1 ∧ a.2 = b.2)
       (Marked.ofProtocol M
-        (step.onProtocol prover verifier tellP tellV s law hearers at_ ins payload τ))
-      (step.onVerifier tellV s law hearers at_ ins payload τ) := by
-  cases step with
-  | derived derive =>
-      dsimp only [Telling.Step.onProtocol, Telling.Step.onVerifier]
-      cases derive s at_.slot law τ with
-      | error why => exact .stopsHere (by simp)
-      | ok out =>
-          exact .passed apart List.not_mem_nil (.gave List.not_mem_nil (.done ⟨rfl, rfl⟩))
-  | asked service =>
-      exact .owned fun _ =>
-        .passed apart List.not_mem_nil (.gave List.not_mem_nil (.done ⟨rfl, rfl⟩))
+        (t.coinOnProtocol prover verifier tellP tellV own s law hearers at_ τ))
+      (t.coinOnVerifier tellV own s law hearers at_ τ) := by
+  unfold Telling.coinOnProtocol Telling.coinOnVerifier
+  cases t.begin s at_ law τ with
+  | error why => exact .stopsHere (by simp)
+  | ok begun =>
+      dsimp only
+      rw [Marked.ofProtocol_bind]
+      refine MProj.bind M
+        (Draw.run_projects (by simp)
+          (fun s count => t.source.projects_verifier prover verifier own hearers at_ s count)
+          begun.1 (begun.2, 0))
+        fun a b same => ?_
+      subst same
+      exact .passed apart List.not_mem_nil (.gave List.not_mem_nil (.done ⟨rfl, rfl⟩))
 
 /-- **The line's pair meets the law for the prover**, the whole state its view. -/
-theorem Telling.projects_prover (t : Telling M σ) {prover verifier : Role}
-    (apart : prover ≠ verifier) (tellP tellV : Key) :
-    Projects M prover (fun s : σ => s) (t.onProtocol prover verifier tellP tellV).marked
-      (t.onProver verifier tellP) :=
-  Projects.ofEvents (t.onProver_marks verifier tellP)
+theorem Telling.projects_prover (t : Telling M fns σ) {prover verifier : Role}
+    (apart : prover ≠ verifier) (tellP tellV own : Key) :
+    Projects M prover (fun s : σ => s) (t.onProtocol prover verifier tellP tellV own).marked
+      (t.onProver verifier tellP own) :=
+  Projects.ofEvents (t.onProver_marks verifier tellP own)
     (gave := by
       intro kind getters at_ τ x s notGetter
       refine .gave notGetter ?_
@@ -256,7 +466,7 @@ theorem Telling.projects_prover (t : Telling M σ) {prover verifier : Role}
         (if verifier ∈ getters ∧ _ then _ else _)
       by_cases c : verifier ∈ getters ∧ t.absorbs at_.slot kind τ = true
       · rw [ite_eq_left ⟨rfl, c⟩, ite_eq_left c]
-        exact t.absorbed_related (by simp) s at_.slot τ x () () fun _ => rfl
+        exact t.absorbed_related (by simp) s at_ τ x () () fun _ => rfl
       · rw [ite_eq_right (fun h => c h.2), ite_eq_right c]
         exact .done rfl)
     (got := by
@@ -288,7 +498,7 @@ theorem Telling.projects_prover (t : Telling M σ) {prover verifier : Role}
             (if owner = verifier then _ else _)
           by_cases isV : owner = verifier
           · rw [ite_eq_left ⟨isV, mem⟩, ite_eq_left isV]
-            exact t.step.projects_prover apart tellP tellV s law mem at_ ins payload τ
+            exact t.coin_projects_prover apart tellP tellV own s law mem at_ τ
           · rw [ite_eq_right (fun h => isV h.1), ite_eq_right isV]
             exact .heard ownerNe mem fun _ => .done ⟨rfl, rfl⟩)
     (unheard := by
@@ -301,11 +511,11 @@ theorem Telling.projects_prover (t : Telling M σ) {prover verifier : Role}
           exact .unheard ownerNe notMem fun _ => .done rfl)
 
 /-- **And for the verifier**, the whole state its view. -/
-theorem Telling.projects_verifier (t : Telling M σ) {prover verifier : Role}
-    (apart : prover ≠ verifier) (tellP tellV : Key) :
-    Projects M verifier (fun s : σ => s) (t.onProtocol prover verifier tellP tellV).marked
-      (t.onVerifier prover tellV) :=
-  Projects.ofEvents (t.onVerifier_marks prover tellV)
+theorem Telling.projects_verifier (t : Telling M fns σ) {prover verifier : Role}
+    (apart : prover ≠ verifier) (tellP tellV own : Key) :
+    Projects M verifier (fun s : σ => s) (t.onProtocol prover verifier tellP tellV own).marked
+      (t.onVerifier prover tellV own) :=
+  Projects.ofEvents (t.onVerifier_marks prover tellV own)
     (gave := by
       intro kind getters at_ τ x s notGetter
       refine .gave notGetter ?_
@@ -320,7 +530,7 @@ theorem Telling.projects_verifier (t : Telling M σ) {prover verifier : Role}
         (if giver = prover ∧ _ then _ else _)
       by_cases c : giver = prover ∧ t.absorbs at_.slot kind τ = true
       · rw [ite_eq_left ⟨c.1, mem, c.2⟩, ite_eq_left c]
-        exact t.absorbed_related (by simp) s at_.slot τ x () x fun _ => ⟨rfl, rfl⟩
+        exact t.absorbed_related (by simp) s at_ τ x () x fun _ => ⟨rfl, rfl⟩
       · rw [ite_eq_right (fun h => c ⟨h.1, h.2.2⟩), ite_eq_right c]
         exact .done ⟨rfl, rfl⟩)
     (passed := by
@@ -340,7 +550,7 @@ theorem Telling.projects_verifier (t : Telling M σ) {prover verifier : Role}
             (if prover ∈ hearers then _ else _)
           by_cases m : prover ∈ hearers
           · rw [ite_eq_left ⟨rfl, m⟩, ite_eq_left m]
-            exact t.step.projects_verifier apart tellP tellV s law hearers at_ ins payload τ
+            exact t.coin_projects_verifier apart tellP tellV own s law hearers at_ τ
           · rw [ite_eq_right (fun h => m h.2), ite_eq_right m]
             exact .owned fun _ => .done ⟨rfl, rfl⟩)
     (heard := by
@@ -370,11 +580,21 @@ theorem Telling.blame_both {prover verifier : Role} {roles : List Role} (hasP : 
       · exact hasV
       · cases m⟩
 
-/-- **The telling line blames the two roles**: its stops, a failed absorption or derivation,
-name the prover and the verifier. An asked step never stops. -/
-theorem Telling.blames (t : Telling M σ) (prover verifier : Role) (tellP tellV : Key)
+/-- A condition on the effects and the stops of a protocol's process is one of the process
+with marks. -/
+theorem Marked.ofProtocol_each {H A : Type} {onHalt : H → Prop} :
+    ∀ {p : Process (GSig M) H A},
+      p.Each (fun _ _ => True) (fun _ => True) (fun _ => True) onHalt →
+      (Marked.ofProtocol M p).Each (fun _ _ => True) (fun _ => True) (fun _ => True) onHalt
+  | .done _, _ => trivial
+  | .halt _, stopped => stopped
+  | .call _ _, each => ⟨trivial, fun x _ => Marked.ofProtocol_each (each.2 x trivial)⟩
+
+/-- **The telling line blames the two roles**: its stops, of an absorption, of a draw's
+schedule or of its source, name the prover and the verifier. -/
+theorem Telling.blames (t : Telling M fns σ) (prover verifier : Role) (tellP tellV own : Key)
     {roles : List Role} (hasP : prover ∈ roles) (hasV : verifier ∈ roles) :
-    (t.onProtocol prover verifier tellP tellV).marked.Blames roles := by
+    (t.onProtocol prover verifier tellP tellV own).marked.Blames roles := by
   intro op s
   cases op with
   | «begin» o at_ => exact ⟨trivial, fun _ _ => trivial⟩
@@ -386,7 +606,7 @@ theorem Telling.blames (t : Telling M σ) (prover verifier : Role) (tellP tellV 
           show Process.Each _ _ _ _ (Marked.ofProtocol M (if _ then _ else _))
           split
           · unfold Telling.absorbed
-            cases t.absorb s at_.slot τ x with
+            cases t.absorb s at_ τ x with
             | ok next => exact trivial
             | error why => exact Telling.blame_both hasP hasV why
           · exact trivial
@@ -396,47 +616,58 @@ theorem Telling.blames (t : Telling M σ) (prover verifier : Role) (tellP tellV 
           | coin law =>
               show Process.Each _ _ _ _ (Marked.ofProtocol M (if _ then _ else _))
               split
-              · cases hstep : t.step with
-                | derived derive =>
-                    dsimp only [Telling.Step.onProtocol]
-                    cases derive s at_.slot law τ with
-                    | ok out => exact ⟨trivial, fun _ _ => ⟨trivial, fun _ _ => trivial⟩⟩
-                    | error why => exact Telling.blame_both hasP hasV why
-                | asked service =>
-                    exact ⟨trivial, fun _ _ =>
-                      ⟨trivial, fun _ _ => ⟨trivial, fun _ _ => trivial⟩⟩⟩
+              · refine Marked.ofProtocol_each ?_
+                unfold Telling.coinOnProtocol
+                cases t.begin s at_ law τ with
+                | error why => exact Telling.blame_both hasP hasV why
+                | ok begun =>
+                    refine Process.Each.bind
+                      (Draw.run_each (M := M) (onHalt := Blame roles)
+                        (fun s count => ?_)
+                        (fun _ _ why _ => Telling.blame_both hasP hasV why)
+                        (Telling.blame_both hasP hasV _) (Telling.blame_both hasP hasV _)
+                        begun.1 (begun.2, 0))
+                      fun _ _ => ⟨trivial, fun _ _ => ⟨trivial, fun _ _ => trivial⟩⟩
+                    unfold Telling.Source.onProtocol
+                    cases t.source with
+                    | squeezed squeeze =>
+                        dsimp only
+                        cases squeeze s.1 count with
+                        | ok out => exact trivial
+                        | error why => exact Telling.blame_both hasP hasV why
+                    | asked service ins question => exact ⟨trivial, fun _ _ => trivial⟩
               · exact ⟨trivial, fun _ _ => trivial⟩
 
 /-- **What the prover runs of a telling line**, from a start. -/
-def Telling.proverLine (t : Telling M σ) (verifier : Role) (tell : Key)
+def Telling.proverLine (t : Telling M fns σ) (verifier : Role) (tell own : Key)
     (start : Except Stop σ) : RoleLine M where
   ρ := σ
   start := start
-  channel := t.onProver verifier tell
+  channel := t.onProver verifier tell own
 
 /-- **What the verifier runs of a telling line**, from a start. -/
-def Telling.verifierLine (t : Telling M σ) (prover : Role) (tell : Key)
+def Telling.verifierLine (t : Telling M fns σ) (prover : Role) (tell own : Key)
     (start : Except Stop σ) : RoleLine M where
   ρ := σ
   start := start
-  channel := t.onVerifier prover tell
+  channel := t.onVerifier prover tell own
 
 /-- **A telling line as a line of a scheme**, from a start that the two roles share: the whole
 state is each role's view, and the laws are the telling line's. -/
-def Telling.line (t : Telling M σ) {prover verifier : Role} (apart : prover ≠ verifier)
-    (tellP tellV : Key) (start : Except Stop σ) : Line M prover verifier where
+def Telling.line (t : Telling M fns σ) {prover verifier : Role} (apart : prover ≠ verifier)
+    (tellP tellV own : Key) (start : Except Stop σ) : Line M prover verifier where
   σ := σ
   start := start
-  onProtocol := (t.onProtocol prover verifier tellP tellV).marked
-  onProver := t.proverLine verifier tellP start
-  onVerifier := t.verifierLine prover tellV start
+  onProtocol := (t.onProtocol prover verifier tellP tellV own).marked
+  onProver := t.proverLine verifier tellP own start
+  onVerifier := t.verifierLine prover tellV own start
   viewP := fun s => s
   viewV := fun s => s
   startP := by cases start <;> rfl
   startV := by cases start <;> rfl
-  proverLaw := t.projects_prover apart tellP tellV
-  verifierLaw := t.projects_verifier apart tellP tellV
-  blames := t.blames prover verifier tellP tellV (by simp) (by simp)
+  proverLaw := t.projects_prover apart tellP tellV own
+  verifierLaw := t.projects_verifier apart tellP tellV own
+  blames := t.blames prover verifier tellP tellV own (by simp) (by simp)
 
 end
 

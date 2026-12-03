@@ -50,8 +50,8 @@ private def attemptInAttemptProto (key inner : Nat) : Definition deployVocab :=
       .attempt ⟨4400⟩ [0] [] (.mk [50] [
         .block ⟨4401⟩ 0 [] (.mk [] [
           .attempt ⟨inner⟩ [0] [] (.mk [51] [
-            .op ⟨4402⟩ [2] (.event (.given (.coin ()) 0 []) dScalar) []] [])] []),
-        .op ⟨4403⟩ [3] (.event (.given (.coin ()) 0 []) dScalar) []] [])] [])
+            .op ⟨4402⟩ [2] (.event (.given (.coin .scalar) 0 []) dScalar) []] [])] []),
+        .op ⟨4403⟩ [3] (.event (.given (.coin .scalar) 0 []) dScalar) []] [])] [])
 
 private def abortInInnerAttemptProto : Definition deployVocab :=
   .protocol ⟨348⟩ 2 [⟨dScalar, [0]⟩, ⟨dPoint, [0, 1]⟩] []

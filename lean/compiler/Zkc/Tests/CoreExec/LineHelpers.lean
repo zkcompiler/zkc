@@ -107,15 +107,18 @@ def twoLawInputs (ins : List (LTy twoLawVocab)) (witness statement : Nat) :
       some (.cons (witness : Nat) (.cons (statement : Nat) .nil))
   | _ => none
 
-/-- A world that answers a coin or a request of the scalar type by a function of its
-occurrence. -/
+/-- A world that answers by a function of the occurrence: a coin of the scalar type by the
+number modulo `11`, and a request for the units of a draw of one byte by the number modulo
+`256`. -/
 def worldAt (answer : Occurrence → Nat) : Source deployModel := fun at_ τ =>
   match τ with
   | .nominal .scalar => some ((answer at_ % 11 : Nat))
+  | .seq (.fin 256) (some 1) => some [answer at_ % 256]
   | _ => none
 
-/-- The world of the Schnorr fixtures in which the service answers `c` at the verifier's coin
-(the key `13`) and the prover's nonce is `5`. -/
+/-- The world of the Schnorr fixtures in which the service answers the byte `c` at each draw
+of the verifier's coin (the key `13`), which the suite's decoder makes the scalar `c` where
+`c < 11`, and the prover's nonce is `5`. -/
 def challenged (c : Nat) : Source deployModel :=
   worldAt fun at_ => if at_.key = ⟨13⟩ then c else 5
 
@@ -199,5 +202,55 @@ def commitmentBound (L : Lines deployVocab) : Bool :=
 /-- The stop of the verifier under its lines, where it stops. -/
 def linedStop (L : Lines deployVocab) (statement : Nat) (proof : List Nat) : Option Stop :=
   (linedEnd deployModel 512 schnorrInputs (fixedNonceSource 0) L statement proof).join
+
+/-! ## Proofs by the schedule written out -/
+
+/-- **The challenge of a Schnorr scheme of the fixtures by the schedule written out**
+(`schnorrDrawsAt`), from the session of its lines: the first byte drawn after the statement, the
+commitment at the site of the message and the label of the coin's site, modulo `11`, which is
+what the decoder of the fixtures' suite gives. -/
+def scheduledChallenge (L : Lines deployVocab) (message coin : Site)
+    (statement commitment : Nat) : Option Nat :=
+  (sessionOf L).bind fun session =>
+    (schnorrDrawsAt message coin session statement commitment 1).head?.map (· % 11)
+
+/-- The Schnorr proof `[A, z]` by the schedule written out, at a nonce, a witness and its
+statement. -/
+def scheduledProof (L : Lines deployVocab) (message coin : Site)
+    (nonce witness statement : Nat) : Option (List Nat) :=
+  (scheduledChallenge L message coin statement (powMod 2 nonce 23)).map
+    (schnorrProof nonce witness)
+
+/-- **Schnorr rounds whose nonces the fixtures' sampler gives, by the schedule written out**,
+from the state before them: each round's nonce is the sampler's first byte at its place modulo
+`11`, its commitment is absorbed at its site, its challenge is drawn after the label of its
+coin's site, and its response is absorbed at its site before the next round. The commitments
+and the responses, in order. -/
+def scheduledRoundsFrom (session : List Nat) (witness statement : Nat) :
+    Nat → List (Site × Site × Site × Occurrence) → List Nat
+  | _, [] => []
+  | state, (message, coin, response, place) :: rest =>
+      let nonce := sampleByte witness statement session (encodePlace place) place.attempt 0 % 11
+      let commitment := powMod 2 nonce 23
+      let drawn := scheduleDraws (· % 256)
+        (scheduleCoin labelBytes (scheduleMessage labelBytes state message [commitment]) coin) 1
+      let z := (nonce + (drawn.1.headD 0 % 11) * witness) % 11
+      commitment :: z ::
+        scheduledRoundsFrom session witness statement
+          (scheduleMessage labelBytes drawn.2 response [z]) rest
+
+/-- The same from the start, the statement absorbed, with the session of the lines. -/
+def scheduledRounds (L : Lines deployVocab) (rounds : List (Site × Site × Site × Occurrence))
+    (witness statement : Nat) : Option (List Nat) :=
+  (sessionOf L).map fun session =>
+    scheduledRoundsFrom session witness statement
+      (scheduleStart labelBytes session [[statement]]) rounds
+
+/-- The nonce that the fixtures' sampler gives a coin at a place, by the schedule written out
+(`sampleByte`), from the session of the lines: its first byte modulo `11`. -/
+def scheduledNonce (L : Lines deployVocab) (witness statement : Nat) (at_ : Occurrence) :
+    Option Nat :=
+  (sessionOf L).map fun session =>
+    sampleByte witness statement session (encodePlace at_) at_.attempt 0 % 11
 
 end Zkc.Core.Tests.CoreExec

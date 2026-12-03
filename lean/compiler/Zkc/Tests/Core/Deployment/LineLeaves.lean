@@ -9,8 +9,8 @@ leaf followed by the Boolean's, the index `fin 2` (`pair_leaf_types`). Its layou
 fixtures' with the leaf of `fin 2` (`pairLayoutModule`). Its record holds a leaf for every leaf
 type of what the proof holds (`pair_holds_its_leaves`, `pair_leaf_for_each_type`). On the
 prover's wire of the scheme's run at the witness `7`, the statement `13` and the nonce `5`
-(the commitment `9`, the challenge `5`, the response `7` with the flag `false`) the transport
-read as it comes writes the units `[9, 7, 0]` (`pair_wire_written`), and the format of the
+(the commitment `9`, the challenge `3`, the response `4` with the flag `false`) the transport
+read as it comes writes the units `[9, 4, 0]` (`pair_wire_written`), and the format of the
 pair reads its two units back, the second by the leaf at `fin 2`
 (`pair_reads_back_the_units`).
 
@@ -54,21 +54,21 @@ theorem pair_leaf_for_each_type :
       held.2.leafTypes.all fun leaf => (pairLines.leaves.find leaf).isSome) = true := by
   decide +kernel
 
-/-- The pair of the run: the response `7` and the flag `false`. -/
-def pairOfTheRun : deployModel.Val dPair := ((7 : Nat), (false, ()))
+/-- The pair of the run: the response `4` and the flag `false`. -/
+def pairOfTheRun : deployModel.Val dPair := ((4 : Nat), (false, ()))
 
 /-- The prover's wire of the scheme's run at the witness `7`, the statement `13` and the nonce
-`5`: the commitment `9`, the challenge `5` told at the prover's occurrence, and the pair. -/
+`5`: the commitment `9`, the challenge `3` told at the prover's occurrence, and the pair. -/
 def pairSent : Transport.Wire deployModel :=
   [.message ⟨[], ⟨12⟩⟩ dPoint (9 : Nat),
-    .told ((⟨[], ⟨13⟩⟩ : Occurrence).under (.line Lines.tellsProver)) dScalar (5 : Nat),
+    .told ((⟨[], ⟨13⟩⟩ : Occurrence).under (.line Lines.tellsProver)) dScalar (3 : Nat),
     .message ⟨[], ⟨18⟩⟩ dPair pairOfTheRun]
 
 /-- **The transport read as it comes writes `pairSent`**: the commitment, then the pair as the
 response's byte and the flag's. -/
 theorem pair_wire_written :
     ((pairLines.streaming deployModel).writes [] pairSent).toOption.bind
-      (unitsOf deployModel pairLines) = some [9, 7, 0] := by
+      (unitsOf deployModel pairLines) = some [9, 4, 0] := by
   decide +kernel
 
 /-- The layout's unit is a byte. -/
@@ -78,7 +78,7 @@ theorem pair_unit : pairLines.unitTy = dByte := by kernel_rfl
 flag by the leaf at `fin 2`, and nothing is left. -/
 theorem pair_reads_back_the_units :
     (pairLines.format deployModel dPair).read
-        (cast (by rw [pair_unit]) ([7, 0] : List Nat)) =
+        (cast (by rw [pair_unit]) ([4, 0] : List Nat)) =
       .ok (pairOfTheRun, []) := by
   kernel_rfl
 

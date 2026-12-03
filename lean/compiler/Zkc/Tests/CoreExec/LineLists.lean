@@ -18,7 +18,7 @@ private def grindKey : Key := LineTag.key (.grind 0) .line
 private def guardedChallenge (site : Site) : Bool := decide (site = ⟨[], ⟨13⟩⟩)
 
 private def grindOf (L : Lines deployVocab) : Line deployModel L.prover L.verifier :=
-  Grind.line guardedChallenge () dScalar grindKey L.apart
+  Grind.line guardedChallenge DeployLaw.scalar dScalar grindKey L.apart
 
 private def nonceWorld : Source deployModel := fun at_ τ =>
   match τ with
@@ -47,19 +47,37 @@ private def sampleAt (env : SuiteEnv) (declaration : Declaration) (at_ : Occurre
   (env.linesOf declaration).bind fun L =>
     match L.derived, schnorrInputs L.entry.ins 7 13 with
     | some d, some ins =>
-        some (match d.sample deployModel L (hideAll deployModel L.prover ins) at_ dScalar with
+        some (match d.sample deployModel L (hideAll deployModel L.prover ins) at_ .scalar
+            dScalar with
           | .ok _ => none
           | .error why => some why)
     | _, _ => none
 
 private def otherTeller : Key := LineTag.key (.grind 1) .prover
 private def otherTellerOfVerifier : Key := LineTag.key (.grind 1) .verifier
+private def otherOwn : Key := LineTag.key (.grind 1) .line
 
+/-- The prover's side of a telling line of the asked world that tells under another key than
+the scheme's, from the transcript before the run. -/
 private def tellsElsewhere (L : Lines deployVocab) : RoleLine deployModel :=
-  (Lines.asking deployModel idealServiceKey).proverLine L.verifier otherTeller (.ok ())
+  match L.derived, schnorrInputs L.entry.ins 7 13 with
+  | some d, some ins =>
+      (d.asking deployModel L idealServiceKey).proverLine L.verifier otherTeller otherOwn
+        (d.firstAsked deployModel L
+          (statementValues deployModel L.prover L.prover L.verifier
+            (hideAll deployModel L.prover ins)))
+  | _, _ => ⟨Unit, .error .undefined, Channel.pass (RSig deployModel) Stop Unit⟩
 
+/-- The verifier's side of it. -/
 private def tellsElsewhereOfVerifier (L : Lines deployVocab) : RoleLine deployModel :=
-  (Lines.asking deployModel idealServiceKey).verifierLine L.prover otherTellerOfVerifier (.ok ())
+  match L.derived, schnorrInputs L.entry.ins 0 13 with
+  | some d, some ins =>
+      (d.asking deployModel L idealServiceKey).verifierLine L.prover otherTellerOfVerifier
+        otherOwn
+        (d.firstAsked deployModel L
+          (statementValues deployModel L.verifier L.prover L.verifier
+            (hideAll deployModel L.verifier ins)))
+  | _, _ => ⟨Unit, .error .undefined, Channel.pass (RSig deployModel) Stop Unit⟩
 
 private def provesWith (env : SuiteEnv) (declaration : Declaration) (world : Source deployModel)
     (line : Lines deployVocab → RoleLine deployModel) :

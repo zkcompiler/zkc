@@ -14,13 +14,12 @@ parts of the same line never share frame keys.
 namespace Zkc.Core
 
 /-- The part of a scheme's declaration that a layer is: the construction, the layout, the
-derivation of the samples, the context, or one of the grinds or commitments, by its position
-among them. -/
+derivation of the samples, or one of the grinds or commitments, by its position among
+them. -/
 inductive LineTag where
   | construction
   | layout
   | samples
-  | context
   | grind (index : Nat)
   | commitment (index : Nat)
 deriving DecidableEq, Repr
@@ -38,9 +37,8 @@ def LineTag.number : LineTag → Nat
   | .construction => 0
   | .layout => 1
   | .samples => 2
-  | .context => 3
-  | .grind index => 4 + 2 * index
-  | .commitment index => 5 + 2 * index
+  | .grind index => 3 + 2 * index
+  | .commitment index => 4 + 2 * index
 
 /-- The number of a part. -/
 def LinePart.number : LinePart → Nat
