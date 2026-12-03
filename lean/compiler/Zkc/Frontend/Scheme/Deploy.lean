@@ -36,8 +36,13 @@ declaration. Nothing of the scheme's schedule is decided here: the core's resolu
 judge.
 
 A scheme *waits* where a line, its suite, a guard or a type that it writes belongs to a part
-that is not built: it logs nothing, and its report holds the reason. A rule is checked before
-a wait is answered: a scheme that breaks one is refused whatever it waits for.
+that is not built: it logs nothing, and its report holds the reason. The rules above are
+checked before a wait is answered, so a scheme that breaks one is refused whatever it waits
+for, with two limits. The rule on draws reads the suite's unit, which a suite bound to the
+vocabulary does not have written: under such a suite the scheme waits and the rule is not
+checked. And the rules of a line that the deployment does not construct (`commit`, `pin`,
+`carry`, `recover`, `samples`, `retry`, the flows of an offline role) are that line's: they
+are not checked while the line waits.
 -/
 
 namespace Zkc.Frontend.Scheme
@@ -311,12 +316,13 @@ most one draws to the other, and not the same; the prover is the one that sends,
 that does not draw; where none sends and none draws the scheme writes `prover P`; and a
 written `prover P` names the computed role. -/
 def proverAndVerifier (scheme : SchemeEntry) (lines : WrittenLines) (code : Typing.ProtocolCode)
-    (online : Array Nat) (written : Option Nat) (flows : Array Flow × Array Flow) :
+    (construction : String) (online : Array Nat) (written : Option Nat)
+    (flows : Array Flow × Array Flow) :
     CompileM (Nat × Nat) := do
   let role (index : Nat) : String := code.roles[index]?.getD "?"
   let #[first, second] := online
     | refuse "SC3" lines.place
-        s!"scheme `{scheme.name}`: under `derived` exactly two roles are online; {", ".intercalate (online.map role).toList} are online"
+        s!"scheme `{scheme.name}`: under `{construction}` exactly two roles are online; {", ".intercalate (online.map role).toList} are online"
   let between (flow : Flow) : Bool :=
     online.contains flow.role && flow.others.any fun other => other != flow.role && online.contains other
   let sends := flows.1.filter between
@@ -325,16 +331,16 @@ def proverAndVerifier (scheme : SchemeEntry) (lines : WrittenLines) (code : Typi
   if let some send := sends[0]? then
     if let some second := sends.find? (·.role != send.role) then
       refuse "SC3" lines.place
-        s!"scheme `{scheme.name}`: under `derived` only the prover sends: {role send.role} sends {send.text} and {role second.role} sends {second.text}"
+        s!"scheme `{scheme.name}`: under `{construction}` only the prover sends: {role send.role} sends {send.text} and {role second.role} sends {second.text}"
   if let some draw := draws[0]? then
     if let some second := draws.find? (·.role != draw.role) then
       refuse "SC3" lines.place
-        s!"scheme `{scheme.name}`: under `derived` only the verifier draws: {role draw.role} draws {draw.text} and {role second.role} draws {second.text}"
+        s!"scheme `{scheme.name}`: under `{construction}` only the verifier draws: {role draw.role} draws {draw.text} and {role second.role} draws {second.text}"
   let computed : Option (Nat × String) ← match sends[0]?, draws[0]? with
     | some send, some draw =>
       if send.role == draw.role then
         refuse "SC3" lines.place
-          s!"scheme `{scheme.name}`: {role send.role} sends {send.text} and draws {draw.text}: the role that sends is the prover and the role that draws is the verifier, and under `derived` they differ"
+          s!"scheme `{scheme.name}`: {role send.role} sends {send.text} and draws {draw.text}: the role that sends is the prover and the role that draws is the verifier, and under `{construction}` they differ"
       pure (some (send.role, s!"{role send.role} sends to the other online role"))
     | some send, none => pure (some (send.role, s!"{role send.role} sends to the other online role"))
     | none, some draw => pure (some (other draw.role, s!"{role draw.role} draws"))
@@ -547,13 +553,17 @@ def deploy (scheme : SchemeEntry) : CompileM SchemeOutcome := do
         | .ok (some _) => throw (.defect s!"scheme `{scheme.name}`: an interactive declaration has lines")
         | .error refusal => defectBy scheme code refusal
       | _ =>
-        -- the prover and the verifier of an authored scheme are those of a derived one (SC3)
-        let _ ← proverAndVerifier scheme lines code online written (flowsOf state scheme.protocol id)
+        -- the prover and the verifier of an authored scheme are computed as a derived one's
+        -- (SC3), and an input of its verifier alone is marked `private` (SC4)
+        let (_, verifier) ← proverAndVerifier scheme lines code "authored" online written
+          (flowsOf state scheme.protocol id)
+        if let some (name, false) := aloneInput state scheme code.roles verifier then
+          refuse "SC4" place s!"scheme `{scheme.name}`: `{name}` is held by {code.roles[verifier]?.getD "the verifier"} alone; under `construction authored` such an input is `private`"
         return .waiting "its construction is `authored`: an authored scheme is not constructed yet"
     | some found => pure found
   let some layout := layout | throw (.defect "a derived scheme without a layout")
   -- who proves and who verifies, from the flows (SC3); the verifier's own inputs (SC4)
-  let (prover, verifier) ← proverAndVerifier scheme lines code online written
+  let (prover, verifier) ← proverAndVerifier scheme lines code "derived" online written
     (flowsOf state scheme.protocol id)
   let alone := aloneInput state scheme code.roles verifier
   if let some (name, false) := alone then

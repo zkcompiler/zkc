@@ -208,10 +208,15 @@ draws, not the same role, `prover P` where none does either and never against th
 exactly two online roles, and under `interactive` two or more); an input of the verifier
 alone that is not marked `private` (SC4); a draw that the suite does not decode, a line that
 the construction does not admit, a role of an `offline` or `ideal` line that is no role or is
-named twice, a suite or a layout that is no module of its interface, a unit that is a linear
-type (SC5). A rule is checked before a wait is answered, and a refusal of the core after
-them is reported as a defect of the frontend: no table gives a check of the core a rule. A
-suite one of whose members is refused is no suite of a deployed scheme. A scheme *waits*,
+named twice, a suite or a layout that is no module of its interface (SC5). These are checked
+before a wait is answered, with two limits: the rule on draws reads the suite's unit, so
+under a suite bound to the vocabulary the scheme waits and the rule is not checked; and the
+rules of a line that waits (`commit`, `pin`, `carry`, `recover`, `samples`, `retry`, the flows
+of an offline role) are not checked. The language's conformance tables are the measure: of
+their blocks that expect SC3, SC4 or SC5, thirteen wait for one of these reasons, and the
+test of the deployment lists them. A refusal of the core after the rules is reported as a
+defect of the frontend: no table gives a check of the core a rule. A suite one of whose
+members is refused is no suite of a deployed scheme. A scheme *waits*,
 with its reason in its report and nothing in the log, for: a suite bound to the vocabulary
 (the catalogue's suites have no member in source); the lines `context`, `samples`, `retry`,
 `commit`, `pin`, `grind`, `offline`, `ideal`, and `carry` or `recover` under `layout`;
