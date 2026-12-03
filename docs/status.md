@@ -187,10 +187,12 @@ whose abort reads its challenge. It is met at seven instances of the tests, each
 the evaluator of a protocol makes (`runProtocol`, sound for the runs of a protocol): Schnorr
 read as it comes, Schnorr with its challenge carried and its commitment recovered, the retried
 scheme whose attempt `0` aborts, an authored scheme with no line, a scheme whose entry applies
-a callee of two blocks, a retried scheme whose prover aborts where the challenge that it hears
-is a given scalar (two attempts abort and the third returns), and Schnorr in the world that
-asks a service. A control has a recovery that computes another point than the run's
-commitment: the theorem's hypothesis on the recovery is false of that run, and the verifier
+a callee of two blocks (against nonces that differ by the block), a retried scheme whose
+prover aborts where the challenge that it hears is a given scalar (two attempts abort and the
+third returns), and Schnorr in the world that asks a service, whose answer makes another
+challenge than the derived one. A control has a recovery that gives the statement's point,
+which is not that run's commitment: the theorem's hypothesis on the recovery
+(`Lines.RecoversOn`) is false of that run, and the verifier
 refuses the prover's proof (`Zkc/Tests/Core/Deployment/LineComplete.lean`; the native rows on
 the proofs' units and on changed proofs are in `Zkc/Tests/CoreExec/Lines.lean`).
 
@@ -412,9 +414,12 @@ participants of a scheme with a proof (`Lines.Data.parties`: a message is the pr
 verifier or passes both by, a coin is heard by nobody or is the verifier's heard by the prover
 where the transcript derives it; decided once, where the resolution names the two roles), the
 proposition that its tables cover
-the entry's events and, at the slot and the type of each such event, have an equality or a
-recovery exactly where the layout carries or recovers the event's site (`Lines.covered`; an
-entry at a slot of no event is not refused, and no run of the scheme reads it), and the checks that it passed, the conditions of a
+the entry's events, have a recovery at the slot and the type of a message of the prover to the
+verifier exactly where the layout recovers its site, and have an equality at the slot and the
+type of a coin of the verifier that the prover hears exactly where the layout carries its site
+(`Lines.covered`; another entry of those two tables, an equality where no such coin is or a
+recovery where no such message is, is not refused for being there, and no run of the scheme
+reads it; every equality must be at a slot and a type that the proof holds), and the checks that it passed, the conditions of a
 scheme with a proof among them (`Lines.closed`: every role online, a guard of the reason
 `abort` the prover's alone, no function with such a guard, no input of a derived scheme the
 verifier's alone), so that a record made by hand does not skip them; that a role under its

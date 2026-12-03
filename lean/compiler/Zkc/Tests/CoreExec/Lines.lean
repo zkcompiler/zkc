@@ -86,34 +86,51 @@ def runLinesSuite (env : SuiteEnv) : Nat × Array String := runChecks do
     toyRow env.admittedSuite authoredDecl
 
   -- Two blocks under an application: two rounds at the same sites under the blocks' frames,
-  -- so the proof holds two commitments and two responses at one slot each
+  -- so the proof holds two commitments and two responses at one slot each. The nonce is `5` in
+  -- the first block and `6` in the second, so the two rounds differ (the commitments `9` and
+  -- `18`, the challenges `6` and `5`), and a change of either unit of the second round is
+  -- refused
   expect "lines_blocks_under_an_application" <|
-    toyRow env.admittedSuite blocksAppliedDecl
+    rowHolds deployModel 1024 schnorrInputs deployEncoder env.admittedSuite blocksAppliedDecl
+      nonceByBlock (fixedNonceSource 0) 7 13
   match env.linesOf blocksAppliedDecl with
   | some blocksLines =>
       expectEq "lines_blocks_under_an_application_proof"
-        (linedProve deployModel 1024 schnorrInputs (fixedNonceSource 5) blocksLines 7 13)
-        (some [9, 3, 9, 6])
+        (linedProve deployModel 1024 schnorrInputs nonceByBlock blocksLines 7 13)
+        (some [9, 3, 18, 8])
+      -- From the proof that the prover gives, whatever its units are: the second commitment
+      -- and the second response each changed by one, and each replaced by the first round's
+      expect "lines_blocks_second_round_changed_refused" <|
+        match linedProve deployModel 1024 schnorrInputs nonceByBlock blocksLines 7 13 with
+        | some [a, b, c, d] =>
+            [[a, b, (c + 1) % 23, d], [a, b, c, (d + 1) % 11], [a, b, a, d], [a, b, c, b]].all
+              fun changed =>
+                linedRejects deployModel 1024 schnorrInputs (fixedNonceSource 0) blocksLines 13
+                  changed
+        | _ => false
   | none =>
       expect "lines_blocks_under_an_application_resolves" false "blocksAppliedDecl failed to resolve"
 
-  -- A retry whose abort reads the public coin: the prover aborts where the challenge is `3`,
-  -- which it is after the commitments of the nonces `5` and `6`; the attempt `2` (the nonce
-  -- `7`, the commitment `13`, the challenge `8`) gives the proof
+  -- A retry whose abort reads the public coin, at the witness `3` and the statement `8`: the
+  -- prover aborts where the challenge is `2`, which it is after the commitments of the nonces
+  -- `5` and `6` (`9` and `18`); the attempt `2` (the nonce `7`, the commitment `13`, the
+  -- challenge `7`) gives the proof. Against a source whose nonce is `5` at every attempt each
+  -- attempt has the commitment `9` and so the challenge `2`: the attempts run out and there is
+  -- no proof
   expect "lines_abort_on_the_public_coin" <|
     rowHolds deployModel 512 schnorrInputs deployEncoder env.admittedSuite coinAbortDecl
-      nonceByAttempt (fixedNonceSource 0) 7 13
+      nonceByAttempt (fixedNonceSource 0) 3 8
   match env.linesOf coinAbortDecl with
   | some coinAbortLines =>
       expectEq "lines_abort_on_the_public_coin_proof"
-        (linedProve deployModel 512 schnorrInputs nonceByAttempt coinAbortLines 7 13,
-          linedProve deployModel 512 schnorrInputs (fixedNonceSource 5) coinAbortLines 7 13)
-        (some [13, 8], none)
+        (linedProve deployModel 512 schnorrInputs nonceByAttempt coinAbortLines 3 8,
+          linedProve deployModel 512 schnorrInputs (fixedNonceSource 5) coinAbortLines 3 8)
+        (some [13, 6], none)
   | none =>
       expect "lines_abort_on_the_public_coin_resolves" false "coinAbortDecl failed to resolve"
 
-  -- A control: a recovery that computes another point than the run's commitment. The prover
-  -- gives a proof, and the verifier, which recovers the statement's point, refuses it
+  -- A control: a recovery that gives the statement's point, which is not this run's commitment
+  -- (`9`). The prover gives a proof, and the verifier, which recovers the point `13`, refuses it
   match env.linesOf otherRecoveryDecl with
   | some otherLines =>
       let proof := linedProve deployModel 512 schnorrInputs (fixedNonceSource 5) otherLines 7 13

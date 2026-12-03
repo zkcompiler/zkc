@@ -96,8 +96,9 @@ the first frame of the occurrence whether a line added the event. A slot with no
 is every slot that a line added, is not absorbed, and a message or a coin there stops
 `undefined`: it is never taken for the program's event at that site. The record's proposition
 (`Lines.covered`) says that every event of the entry's shape that a line reads has its entry,
-and that at such an event's slot an equality or a recovery is only where the layout carries
-or recovers the event's site;
+that a message of the prover to the verifier has a recovery at its slot exactly where the
+layout recovers its site, and that a coin of the verifier that the prover hears has an
+equality at its slot exactly where the layout carries its site;
 that a role under its lines then never stops `undefined` is not proved. The types of what a
 recovery reads are those of the statement and of the record's `wire`; the values at hand are
 checked against them in the run. Beside that a clause uses the concatenation and the length of

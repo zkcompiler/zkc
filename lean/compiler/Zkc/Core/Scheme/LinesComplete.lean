@@ -21,7 +21,8 @@ number: what a run of the scheme's two roles together is a run of. `Lines.sent` 
 `k` of attempts below the scheme's: where the protocol at each number before `k` stops naming
 the prover with the reason `abort`, on a run whose wire's values cross; and at `k` returns, on
 a run whose wire's values cross and whose recovered messages are what the recovery computes
-from the statement and what the proof holds of that wire; then the prover of the scheme,
+from the statement and what the proof holds of that wire (`Lines.RecoversOn`); then the prover
+of the scheme,
 alone against the source, returns its part of the result with a proof, and the verifier,
 alone on that proof, returns its part. With a retry, the shape reaches the retried attempt at
 most once on a path. Nothing is asked of another value of a public coin than the run's: the
@@ -82,6 +83,26 @@ def received (events : List (Event M)) : Transport.Wire M :=
   Transport.wireOf L.prover L.verifier L.verifier events
 
 variable (M)
+
+/-- **The recovery computes the recovered messages of a run**: from the statement and what
+the proof holds of the run's wire, as the prover has it, the definition that the record holds
+for each message of the wire that the layout recovers gives that message. What completeness
+on a run asks of a layout that recovers; it holds of every run where nothing is recovered. -/
+def RecoversOn (values : HList (LVal M) L.entry.ins) (events : List (Event M)) : Prop :=
+  ∀ (r : L.Reading M), r.ahead = heldOf L (L.sent events) →
+    ∀ (at_ : Occurrence) (τ : V.Ty) (x : M.Val τ) recover,
+      Transport.Entry.message at_ τ x ∈ L.sent events →
+      L.recovered.find at_.slot τ = some recover →
+        L.recoverMessage M
+          (statementValues M L.prover L.prover L.verifier (hideAll M L.prover values)) r
+          recover = .ok x
+
+/-- Where the record recovers nothing, the recovery's condition holds of every run. -/
+theorem recoversOn_of_none (none_ : L.recovered = []) (values : HList (LVal M) L.entry.ins)
+    (events : List (Event M)) : L.RecoversOn M values events := by
+  intro r _ at_ τ x recover _ found
+  rw [none_] at found
+  cases found
 
 /-! ## An automaton over events, under a scheme's lines -/
 
@@ -853,14 +874,7 @@ theorem complete_on_run (world : Challenge) (values : HList (LVal M) L.entry.ins
         L.prover ∈ who ∧ why.isAbort = true ∧ CrossesWire M (L.sent events))
     {events : List (Event M)} {out : HList (LVal M) L.entry.outs}
     (run : GRun M source (L.protocolAt M world values k) events (.returned out))
-    (crosses : CrossesWire M (L.sent events))
-    (recovers : ∀ (r : L.Reading M), r.ahead = heldOf L (L.sent events) →
-      ∀ (at_ : Occurrence) (τ : V.Ty) (x : M.Val τ) recover,
-        Transport.Entry.message at_ τ x ∈ L.sent events →
-        L.recovered.find at_.slot τ = some recover →
-          L.recoverMessage M
-            (statementValues M L.prover L.prover L.verifier (hideAll M L.prover values)) r
-            recover = .ok x) :
+    (crosses : CrossesWire M (L.sent events)) (recovers : L.RecoversOn M values events) :
     ∃ proof recordP recordV,
       Alone M source L.prover (L.proves M world (hideAll M L.prover values)) recordP
         (.returned (hideAll M L.prover out, proof)) ∧
