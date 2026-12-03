@@ -33,6 +33,9 @@ Submodules under `Zkc/Tests/Core/Deployment/`:
   number at two retried ones, a coin's draws run out at a record with no retry and at a
   retried one after an abort, and every number aborts at a retried one; with the end of each
   path at each number of the two retried schemes, and four controls.
+- `LineQuestion`: what the question of a draw names, at the Schnorr record: the suite's unit
+  layout's law there, two statements and two commitments with two transcripts, and the
+  view of the verifier under its own lines on one path.
 - `Conformance`: a role's meaning conforms to its protocol's shape, and the retried attempt
   begins once with every abort inside its body, at protocols with an application, a loop, a
   choice and blocks; controls of the decisions on the shape.

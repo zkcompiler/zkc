@@ -47,6 +47,7 @@ public import Zkc.Core.Program.Typed
 public import Zkc.Core.Program.Vocabulary
 public import Zkc.Core.Meaning.Conformance
 public import Zkc.Core.Meaning.ConformanceRole
+public import Zkc.Core.Meaning.ConformanceOccurrences
 public import Zkc.Core.Meaning.Events
 public import Zkc.Core.Meaning.Fold
 public import Zkc.Core.Meaning.Local
@@ -134,6 +135,7 @@ public import Zkc.Core.Scheme.LinesRetry
 public import Zkc.Core.Scheme.LinesComplete
 public import Zkc.Core.Scheme.LinesKept
 public import Zkc.Core.Scheme.LinesEveryPath
+public import Zkc.Core.Scheme.LinesQuestion
 public import Zkc.Core.Scheme.Lookup
 public import Zkc.Core.Scheme.Refs
 public import Zkc.Core.Scheme.Scopes

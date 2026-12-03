@@ -97,7 +97,9 @@ of the right roles, each once. A record that passes holds, as a proposition, tha
 its tables cover every event of the entry's shape that a line reads and, for a
 derived scheme, that each label that the line computes (of a message that is
 absorbed, of a draw that is derived, of an input of the statement) is shorter than
-`2^64` bytes, the bound of the length of what the unit layout writes.
+`2^64` bytes, the bound of the length of what the unit layout writes, and that two
+messages that are absorbed at one site have one type: the label of a message names
+its site alone.
 
 The resolution is two steps. The first reads the entry's shape and the declaration's
 fields and names *what the scheme asks* of its modules, with no member looked up:
@@ -432,6 +434,17 @@ writer from their first states, returns, after the attempts that abort.
   that the condition holds of. Or at such a number the scheme is derived and a coin's draws
   run out. Or the scheme declares a retry and the protocol under its lines aborts at
   every number below the bound. Nothing is supposed of a run of the scheme.
+
+- **The question of a draw names what the verifier has taken.** In the world that
+  asks a service, on every run of the verifier under its line, whatever it is given
+  for the prover's messages and for the service's answers: the question of each draw
+  is the session's bytes with the transcript of the statement and of what the line
+  has taken up to that draw, in order: each message of the prover that the record
+  flags as absorbed, with its site and its value, and each coin that the prover
+  hears, with its site and the counts drawn of it. Where the suite's unit layout
+  reads back what it writes (each label of the scheme, and each value that crosses
+  of the statement's and the absorbed messages' types), the transcript names them:
+  two statements and two such sequences with one transcript are the same.
 
 When a protocol is complete for a condition on its outputs is in
 [the chapter on meaning](meaning.md#runs). Nothing is stated here of soundness,

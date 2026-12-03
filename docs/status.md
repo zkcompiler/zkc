@@ -268,6 +268,48 @@ prover's; and the protocol whose abort reads the public coin, under a scheme tha
 retry, stops with the prover's abort, which only a declared retry allows
 (`Zkc/Tests/Core/Deployment/LineEveryPath.lean`).
 
+**In the world that asks a service, the question of a draw names what the verifier has
+taken** (`Zkc/Core/Scheme/LinesQuestion.lean`). The statements before this one hold whatever a
+line absorbs: with the statement left out of the derived world's transcript, every one of
+them holds as it is stated (two proof scripts need a repair, and no statement changes). Two
+theorems say what the line of the asked world puts into a question.
+`Lines.Derived.verifier_asks`: on every path of the verifier's meaning under the scheme's own
+lines in that world (what `Lines.verifies` runs under the transport's reader), whatever
+replies it is given, each request at the occurrence of a draw is of the line's service, asks
+units of the suite's unit type, and has as its operands the session's bytes and the
+transcript (`Lines.Derived.transcriptOf`) of the statement and of the view at that draw,
+where the view is, in order, each message of the prover that the table of what is absorbed
+flags, with its site, type and value, and each coin that the prover hears, with its site and
+the counts drawn of it so far (`Lines.Derived.asking_names` has also that the line's state at
+the end is the transcript of the view). It has no hypothesis beyond that the scheme is
+derived: the meaning of a role asks at occurrences of the program (`roleMeaning_atProgram`,
+`Zkc/Core/Meaning/ConformanceOccurrences.lean`), which is what tells a draw of the line from a
+request of the program's own, and a statement whose entries are not written stops the line
+before the role runs. `Lines.Derived.transcriptOf_injective`: two statements of the
+entry's types whose values cross, and two views whose messages are at sites and of types that
+the table has, with values that cross, and whose coins are at sites with a plan, with one
+transcript, are one statement and one view. It asks the law of the suite's unit layout at the
+scheme (`Lines.UnitsLawful`: the format of bytes reads back each label that the scheme's line
+computes, and the format of each type of the statement and of each absorbed type reads back
+every value that crosses), which follows where every leaf of the unit layout reads back what
+it writes. The cover decides one thing more for it: two messages that are absorbed at one
+site have one type, since a label names the site alone. Three faults put into the line, one
+at a time, each leave the rest of the core building and make one of the two theorems false:
+no entry of the statement in the transcript before the run; no message flagged; one label
+for every message. Both are
+met at the Schnorr record of the tests: the unit layout's law there (the record's three
+labels by an evaluation in the kernel, the point's leaf by its proof), two statements and two
+commitments with two transcripts, and on one path of the verifier under its own lines the
+view that the automaton reaches (`Zkc/Tests/Core/Deployment/LineQuestion.lean`). The instances
+are of one message, one coin and one draw. The two theorems are not yet composed: that the
+view of a run is one that injectivity speaks of needs that the values which the verifier is
+given cross, which is the transport's reader's part. Not stated yet: that the table flags every
+message of the prover that a coin which the prover hears follows on a path; the world in
+which the coins are derived as this one under a service that replays the suite; a request of
+the program's own to the same service; injectivity at values that do not cross; what the
+transport's reader returns on units that no writer wrote; a coin of the verifier that nobody
+hears, which the verifier of a derived scheme asks of the world.
+
 The core has no theorem yet for: completeness under the sampler (both theorems ask that no
 samples are declared); completeness for every path in the world that asks a service, or for
 every sampler; a bound on how often a coin's draws run out or a retry's attempts abort; that
