@@ -76,9 +76,7 @@ def schemes : Phase where
   reads := #[.lowered, .signatures, .bodies]
   writes := #[.signatures, .bodies, .package]
   run := do
-    -- the modules that the members of the schemes read are checked as the reads of an item are
-    let (_, reads) ← captureModuleReads Scheme.reportSchemes
-    endItem (Typing.checkModuleReads reads)
+    Scheme.reportSchemes
     reportSilentRefusals
 
 /-- The phases of a whole run, in order, for a program that loading assembled. -/

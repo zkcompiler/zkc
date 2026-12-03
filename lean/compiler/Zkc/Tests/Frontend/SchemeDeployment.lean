@@ -18,10 +18,12 @@ What the frontend makes of a `scheme`, through the whole pipeline (the phase `sc
 - A draw of every kind that a suite decodes (its challenge field and `nonzero` of it, an index,
   a Boolean, the suite's unit and a sized collection of it, a tuple and a sized collection of
   them) deploys, with a `squeeze` at each count of units.
-- A scheme that breaks a rule of the language is refused by that rule, in the source's words:
-  a draw that no suite decodes (SC5), an input of the verifier alone (SC4), a verifier that
-  sends and roles that the protocol does not tell apart (SC3), a line that
-  `construction interactive` does not admit (SC5). A suite with a member that can stop, and
+- A scheme that breaks a rule of the language is refused by that rule, in the source's words,
+  before the core is asked: a draw that no suite decodes (SC5), an input of the verifier alone
+  (SC4), each case of the roles from the flows (SC3), a line that a construction does not
+  admit, a role of an `offline` or `ideal` line that is no role (SC5). A rule is refused
+  whatever the scheme waits for, and a suite one of whose members is refused is no suite of a
+  deployed scheme. A suite with a member that can stop, and
   one that bounds its draws by zero, are refused where the module is formed (SP9, SP4).
 - A scheme that needs a part that is not built waits and logs nothing: a suite of the
   catalogue, `construction authored`, an offline or an ideal role under `derived`, the lines
@@ -205,7 +207,7 @@ def rows : List Row := [
       "    guard @V z == a + c + y - y\n\n" ++
       "scheme VerifierInputProof = VerifierInput:\n" ++ derived
     schemes := [("VerifierInputProof", .refused)]
-    refusals := [("SC4", "`y` is held by the verifier alone; under `construction derived` such an input is `private`")] },
+    refusals := [("SC4", "`y` is held by V alone; under `construction derived` such an input is `private`")] },
   { title := "a private input of the verifier waits"
     source := moduleOf <|
       "protocol PrivateInput roles(P, V)(x: Fr @(P, V), y: Fr @V private):\n" ++
@@ -224,7 +226,7 @@ def rows : List Row := [
       "    guard @V z == a + q\n\n" ++
       "scheme VerifierSendsProof = VerifierSends:\n" ++ derived
     schemes := [("VerifierSendsProof", .refused)]
-    refusals := [("SC3", "the protocol does not tell its prover from its verifier")] },
+    refusals := [("SC3", "under `derived` only the prover sends: P sends `a` (line 11) and V sends `q` (line 12)")] },
   { title := "three online roles (SC3)"
     source := moduleOf <|
       "protocol ThreeRoles roles(P, V, W)(x: Fr @(P, V)):\n" ++
@@ -234,11 +236,11 @@ def rows : List Row := [
       "    guard @V z == a + c\n\n" ++
       "scheme ThreeRolesProof = ThreeRoles:\n" ++ derived
     schemes := [("ThreeRolesProof", .refused)]
-    refusals := [("SC3", "the protocol does not tell its prover from its verifier")] },
+    refusals := [("SC3", "under `derived` exactly two roles are online; P, V, W are online")] },
   { title := "a written prover that the protocol contradicts (SC3)"
     source := moduleOf <| oneCoin "Plain" "Fr" ++ "scheme WrongProver = Plain:\n    prover V\n" ++ derived
     schemes := [("WrongProver", .refused)]
-    refusals := [("SC3", "a written `prover P` names the computed role")] },
+    refusals := [("SC3", "`prover V` contradicts the protocol: P sends to the other online role, so the prover is P")] },
   { title := "a member of the suite that can stop (SP9)"
     source := moduleOf <| suiteWith "Guarded" guardedAbsorb "1" ++ oneCoin "Plain" "Fr" ++
       "scheme GuardedProof = Plain:\n    construction derived(Guarded)\n"
@@ -272,7 +274,7 @@ def rows : List Row := [
       "    guard @V z == a + c + y - y\n\n" ++
       "scheme CatalogueInput = VerifierInput:\n    construction derived(Merlin3Bls12381)\n"
     schemes := [("CatalogueInput", .refused)]
-    refusals := [("SC4", "`y` is held by the verifier alone")] },
+    refusals := [("SC4", "`y` is held by V alone")] },
   { title := "`construction authored` waits"
     source := moduleOf <| oneCoin "Plain" "Fr" ++ "scheme Authored = Plain:\n    construction authored\n"
     schemes := [("Authored", .waiting "its construction is `authored`")] },
@@ -312,6 +314,96 @@ def rows : List Row := [
     source := moduleOf <| oneCoin "Plain" "Fr" ++
       "scheme First = Plain:\n" ++ derived ++ "scheme Second = Plain:\n" ++ derived
     schemes := [("First", .deployed 2 1 1 1), ("Second", .deployed 2 1 1 1)] },
+  { title := "the roles from the flows (SC3)"
+    source := moduleOf <|
+      "protocol ProverDraws roles(P, V)(x: Fr @(P, V)):\n" ++
+      "    a <- send x to V\n" ++
+      "    c <- draw Fr from P to V\n" ++
+      "    z <- send x + c to V\n" ++
+      "    guard @V z == a + c\n\n" ++
+      "scheme ProverDrawsProof = ProverDraws:\n" ++ derived ++
+      "protocol BothDraw roles(P, V)(x: Fr @(P, V)):\n" ++
+      "    c <- draw Fr from V to P\n" ++
+      "    d <- draw Fr from P to V\n" ++
+      "    guard @V c == c\n\n" ++
+      "scheme BothDrawProof = BothDraw:\n" ++ derived ++
+      "protocol OnlyDraw roles(P, V)(x: Fr @(P, V)):\n" ++
+      "    c <- draw Fr from V to P\n" ++
+      "    guard @V c == c\n\n" ++
+      "scheme OnlyDrawProof = OnlyDraw:\n" ++ derived ++
+      "protocol Silent roles(P, V)(x: Fr @(P, V)):\n" ++
+      "    guard @V x == x\n\n" ++
+      "scheme SilentProof = Silent:\n" ++ derived ++
+      "scheme SilentWritten = Silent:\n    prover P\n" ++ derived ++
+      "scheme OneOnline = Silent:\n    offline P\n    prover V\n    construction interactive\n" ++
+      "scheme OfflineProver = Silent:\n    offline P\n    prover P\n    construction interactive\n"
+    -- a protocol in which only the verifier draws has its prover; one with no flow has it
+    -- where the scheme writes it
+    schemes := [("ProverDrawsProof", .refused), ("BothDrawProof", .refused),
+      ("OnlyDrawProof", .deployed 0 0 1 1), ("SilentProof", .refused),
+      ("SilentWritten", .deployed 0 0 0 0), ("OneOnline", .refused), ("OfflineProver", .refused)]
+    refusals := [
+      ("SC3", "P sends `a` (line 11) and draws `c` (line 12): the role that sends is the prover and the role that draws is the verifier, and under `derived` they differ"),
+      ("SC3", "under `derived` only the verifier draws: V draws `c` (line 19) and P draws `d` (line 20)"),
+      ("SC3", "cannot tell the prover from the verifier of `Silent`: no online role sends to the other and none draws; write `prover P`"),
+      ("SC3", "`construction interactive` runs two online roles or more; V alone is online"),
+      ("SC3", "`construction interactive` runs two online roles or more; V alone is online")] },
+  { title := "a role of an `offline` or `ideal` line that is no role, or named twice (SC5)"
+    source := moduleOf <| oneCoin "Plain" "Fr" ++
+      "scheme NoSuchOffline = Plain:\n    offline Q\n    prover P\n    construction interactive\n" ++
+      "scheme NoSuchIdeal = Plain:\n    ideal Q\n" ++ derived ++
+      "scheme Twice = Plain:\n    offline P\n    ideal P\n" ++ derived
+    schemes := [("NoSuchOffline", .refused), ("NoSuchIdeal", .refused), ("Twice", .refused)]
+    refusals := [("SC5", "`offline Q`: `Q` is no role of the protocol"),
+      ("SC5", "`ideal Q`: `Q` is no role of the protocol"),
+      ("SC5", "`ideal P`: the role is named twice")] },
+  { title := "a rule is refused whatever the scheme waits for (SC5)"
+    source := moduleOf <| oneCoin "Plain" "Fr" ++
+      "def noise(x: Fr, session: [byte], place: [byte], tries: nat, redraw: nat) -> [byte; 64] = primitive(\"rows.noise\")\n\n" ++
+      "scheme NotSuite = Plain:\n    context message: [byte]\n    construction derived(canonical)\n" ++
+      "scheme AuthoredSamples = Plain:\n    construction authored\n    samples derived by noise\n" ++
+      "scheme AuthoredGrind = Plain:\n    construction authored\n    grind 16 bits at sites.c\n"
+    schemes := [("NotSuite", .refused), ("AuthoredSamples", .refused), ("AuthoredGrind", .refused)]
+    refusals := [("SC5", "the suite of `derived` is a path to a module that implements `zkc::construction::Suite`"),
+      ("SC5", "`construction authored` admits no `samples` line"),
+      ("SC5", "`construction authored` admits no `grind` line")] },
+  { title := "a guard with the reason `abort` waits"
+    source := moduleOf <|
+      "protocol ProverAborts roles(P, V)(x: Fr @(P, V)):\n" ++
+      "    a <- send x to V\n" ++
+      "    c <- draw Fr from V to P\n" ++
+      "    guard @P a == x else abort\n" ++
+      "    z <- send x + c to V\n" ++
+      "    guard @V z == a + c\n\n" ++
+      "scheme ProverAbortsProof = ProverAborts:\n" ++ derived ++
+      "def unlucky(x: Fr) -> Fr:\n    guard x != 0 else abort\n    return x\n\n" ++
+      "protocol FunctionAborts roles(P, V)(x: Fr @(P, V)):\n" ++
+      "    a <- send unlucky(x) to V\n" ++
+      "    c <- draw Fr from V to P\n" ++
+      "    z <- send x + c to V\n" ++
+      "    guard @V z == a + c\n\n" ++
+      "scheme FunctionAbortsProof = FunctionAborts:\n" ++ derived ++
+      "scheme AbortsInteractive = ProverAborts:\n    prover P\n    construction interactive\n"
+    schemes := [("ProverAbortsProof", .waiting "a guard with the reason `abort`: attempts are not constructed yet"),
+      ("FunctionAbortsProof", .waiting "a guard with the reason `abort`"),
+      ("AbortsInteractive", .waiting "a guard with the reason `abort`")] },
+  { title := "a message that is not zero is written as the element"
+    source := moduleOf <|
+      "protocol Sends roles(P, V)(x: Fr @(P, V), n: nonzero<Fr> @(P, V)):\n" ++
+      "    a <- send n to V\n" ++
+      "    c <- draw Fr from V to P\n" ++
+      "    z <- send x + c to V\n" ++
+      "    guard @V z == x + c\n\n" ++
+      "scheme NonzeroProof = Sends:\n" ++ derived
+    schemes := [("NonzeroProof", .deployed 2 1 1 1)] },
+  { title := "a suite one of whose members is refused is no suite of a deployed scheme"
+    source := moduleOf <|
+      (suiteWith "Broken" plainAbsorb "1").replace
+        "    def position(units): Some((∑ i ∈ 0..16, units[i] * 256^i) % n)\n"
+        "    def position(units): Some(units[0] + G1::generator())\n" ++
+      oneCoin "Plain" "Fr" ++ "scheme BrokenProof = Plain:\n    construction derived(Broken)\n"
+    schemes := [("BrokenProof", .refused)]
+    anywhere := some ("NL6", "is not defined for") },
   { title := "a prover that is no role (SC3)"
     source := moduleOf <| oneCoin "Plain" "Fr" ++ "scheme NoSuchRole = Plain:\n    prover Q\n" ++ derived
     schemes := [("NoSuchRole", .refused)]

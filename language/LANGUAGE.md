@@ -2936,7 +2936,8 @@ Without it the two are computed, on the closed instance, by this procedure:
    each, and not the same role. The prover is the role of `E`; when `E` is empty, the role that
    is not in `D`. The verifier is the other online role. When `E` and `D` are both empty the
    scheme states `prover P`. A written `prover P` must name the computed role.
-4. *`interactive`.* Nothing is computed. A scheme that a goal names states `prover P`; the
+4. *`interactive`.* Nothing is computed. Two roles or more are online, and a written
+   `prover P` names an online role. A scheme that a goal names states `prover P`; the
    verifier is then the other online role when there are two.
 
 **Messages:** "under `derived` only the prover sends: <P> sends `<x>` (line <m>) and <V> sends
@@ -2944,7 +2945,10 @@ Without it the two are computed, on the closed instance, by this procedure:
 the prover and the role that draws is the verifier, and under `derived` they differ"; "cannot
 tell the prover from the verifier of `<P>`: no online role sends to the other and none draws;
 write `prover P`"; "`prover <V>` contradicts the protocol: <P> sends to the other online role, so
-the prover is <P>"; "under `derived` exactly two roles are online; <S, P, V> are …".
+the prover is <P>"; "under `derived` exactly two roles are online; <S, P, V> are …"; "under
+`derived` only the verifier draws: <P> draws `<c>` (line <m>) and <V> draws `<d>` (line <n>)";
+"`prover <P>` names a role that is not online"; "`construction interactive` runs two online
+roles or more; <V> alone is online".
 
 **SC4. Statement and acceptance.** The statement is, in this order: the inputs held by both the
 prover and the verifier, in the order of the signature; for every input handle that the verifier

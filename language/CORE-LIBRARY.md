@@ -24,7 +24,7 @@ them.
 | `zkc::oracle` | kinds, handles, claims, the kind `table` | `Kind`, `Rows`, `Linear`, `Derived`, `Oracle`, `Pending`, `data`, `pending`, `lower` |
 | `zkc::commitment` | what realizes a primitive kind | `Commitment` |
 | `zkc::hash` | byte hashes; extendable-output functions | `Hash` |
-| `zkc::layout` | how a value is written as units | `Layout`, `canonical` |
+| `zkc::layout` | how a value is written as units | `Layout`, `canonical`, `write_nonzero`, `read_nonzero` |
 | `zkc::construction` | how a transcript becomes challenges | `Suite`, `nonzero_challenge` |
 | `zkc::security` | the properties and the models of goals | entries of the vocabulary |
 
@@ -633,9 +633,12 @@ own, which a layout's interface cannot name.*
 |---|---|---|---|
 | `Layout` | interface | **item**, source | type `Unit`, `write_natural`, `read_natural`, `write_field`, `read_field`, `write_group`, `read_group`, law `natural`, law `field`, law `group` |
 | `canonical` | module | **item**, source | `Unit`, `write_natural`, `read_natural`, `write_field`, `read_field`, `write_group` (row `group.to_bytes`), `read_group` (row `group.from_bytes`) |
+| `write_nonzero`, `read_nonzero` | functions | **item**, source | the leaf of `nonzero<F>` under a layout `L`: written as the element of `F`, read as an element of `F` that is not zero |
 
 The leaves of a layout are a natural below a bound, for every bound (`write_natural<s>`), an
-element of a prime field and a group element. A `bool` is the natural below `2`, an `index<s>`
+element of a prime field and a group element; an element of a prime field that is not zero
+is written as the element by `write_nonzero<L, F>` and `read_nonzero<L, F>`, two functions
+over any layout. A `bool` is the natural below `2`, an `index<s>`
 the natural below `s`, and a `nat` and a length the natural below `2^64`; `canonical` writes a
 natural below `s` in `bytes(s)` bytes (TY2), so a `byte` is one byte and a `nat` eight. Everything else is structure, and its writer and reader are generated: `L::write<T>` and
 `L::read<T>` (§8 of the reference). `canonical` is written in source; its two group leaves are
@@ -713,6 +716,22 @@ pub module canonical: Layout:
     // [rows group.to_bytes, group.from_bytes]
     def write_group(x) = primitive("group.to_bytes")
     def read_group(units) = primitive("group.from_bytes")
+
+// [item] [source] The leaf of `nonzero<F>` under any layout: written as the element of `F` that
+// it is (TY14), and read as an element of `F` that is not zero. Its law follows from the
+// field leaf's.
+pub def write_nonzero<L: Layout, F: PrimeField>(x: nonzero<F>) -> [L::Unit]:
+    L::write_field<F>(x)
+
+pub def read_nonzero<L: Layout, F: PrimeField>(units: [L::Unit]) -> Option<(nonzero<F>, nat)>:
+    mut result: Option<(nonzero<F>, nat)> = None
+    match L::read_field<F>(units):
+        case Option::Some(found):
+            if found.0 != 0:
+                result := Some((found.0, found.1))
+        case Option::None:
+            result := None
+    return result
 ```
 
 ### 2.8 `zkc::construction`

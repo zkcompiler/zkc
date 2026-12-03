@@ -176,9 +176,12 @@ Proved, with no axiom beyond `propext` and `Quot.sound` (the audit checks every 
   shape and the declaration's lines with no member looked up (`Asks`, `asksProved`: who proves
   and verifies, what the proof holds, the statement, what is absorbed, the coins derived and
   sampled; the draw of a type is asked by its plan, `DrawPlan.of`, a tree with a place where
-  each decoder reads), and the lookup of each asked member. `Declaration.asks` gives the first
-  step, with the checks that read no member (`Declaration.made`, `closing`), to who writes a
-  declaration and has yet no member to name: the frontend.
+  each decoder reads, where the suite binds no decoder to the coin's law), and the lookup of
+  each asked member. `Declaration.asks` gives the first step, with every check of the resolution
+  that looks no member up (the first checks, the session's tag, the linear inputs of a recovery
+  and of a sampler, the law of a derived coin, and `closing`), to who writes a declaration and
+  has yet no member to name: the frontend. Its refusal may name another of two failed checks
+  than the resolution does.
   `Declaration.resolve` resolves a declaration against an admitted program into data (the
   entry, the two roles, the layout and its unit with the layout's leaves, and tables of what a
   line applies at each event of the entry's shape, `SlotTable`, `Lines.Data`; for a derived

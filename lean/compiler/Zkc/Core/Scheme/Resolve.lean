@@ -11,8 +11,8 @@ A scheme's declaration resolved against an admitted program, as data.
 
 `Declaration.resolve` is two steps. The first reads the entry's shape and the declaration's
 lines and names what the scheme asks of its modules, with no member looked up (`Asks`,
-`asksProved`); `Declaration.asks` gives it to who writes a declaration, with the checks that
-read no member. The second looks each asked member up.
+`asksProved`); `Declaration.asks` gives it to who writes a declaration, with every check of
+the resolution that looks no member up. The second looks each asked member up.
 
 `Declaration.resolve` checks a declaration against its entry and finds, for every event of the
 entry's shape that a line of the scheme reads, the definition of the program that the line
@@ -552,10 +552,12 @@ declaration's lines with no member looked up: who proves and who verifies; the l
 the proof holds, by site and type (the layout's leaves are asked at the leaf types of these);
 and, of a derived scheme, the statement's types and the messages that the transcript absorbs
 (the leaves of the suite's unit layout are asked at the leaf types of a label and of these),
-the coins that it derives, each with its law and its type (the suite's decoders and `squeeze`
-are asked by the plan of the type, `DrawPlan.of`), and, where the scheme declares a sampler,
-the coins of the prover that nobody hears. The resolution looks each of these up; who writes
-a declaration reads them to know which members to name. -/
+the coins that it derives, each with its law and its type (where the suite binds no decoder
+to the coin's law, its decoders and `squeeze` are asked by the plan of the type,
+`DrawPlan.of`; a decoder bound to the law gives the coin whole, at its own count), and, where
+the scheme declares a sampler, the coins of the prover that nobody hears. The resolution
+looks each of these up; who writes a declaration reads them to know which members to name.
+The layout is the declaration's, as written. -/
 structure Asks (V : Vocabulary) where
   prover : Role
   verifier : Role
@@ -582,6 +584,22 @@ def Asks.messageLeaves (asked : Asks V) : List (Option Site × V.Ty) :=
 held. -/
 def Asks.heldLeaves (asked : Asks V) : List (Option Site × V.Ty) :=
   asked.held.flatMap fun entry => entry.2.leafTypes.map fun leaf => (some entry.1, leaf)
+
+/-- Whether a scheme that declares a sampler has a linear input of the prover: a sampler reads
+the inputs that the prover holds, and a linear value is read once. -/
+def samplerReadsLinear (entry : ProtocolHeader V) (declaration : Declaration) (prover : Role) :
+    Bool :=
+  !declaration.samples.isEmpty && (held prover entry.ins).any (Ty.isLinear V)
+
+/-- The types that a recovery reads: the statement's, and those of what the proof holds. -/
+def recoveryOperands (entry : ProtocolHeader V) (prover verifier : Role) (layout : Layout) :
+    List V.Ty :=
+  statementOf entry prover verifier ++ (wireOf entry prover verifier layout).map (·.2)
+
+/-- Whether a layout that recovers a message has a linear value among what a recovery reads. -/
+def recoveryReadsLinear (entry : ProtocolHeader V) (prover verifier : Role) (layout : Layout) :
+    Bool :=
+  !layout.recover.isEmpty && (recoveryOperands entry prover verifier layout).any (Ty.isLinear V)
 
 /-- **What a scheme with a proof asks**, derived where `derived` holds: who proves and who
 verifies, who takes part in each event, that it has a layout, and then the lists of `Asks`.
@@ -700,8 +718,21 @@ def resolveSamplers (a : Admitted V) (keys : List Key) (operands : List V.Ty) (u
               resolveSamplers a keys operands unitTy declKey rest (table ++ [⟨count, found⟩])
           | none => Resolution.refuse declKey .samplerSignature site
 
+/-- **What a derived coin's law must be, read from the vocabulary alone**: it has a signature,
+its output is the coin's type, and it has no operand. The check that fails, or none. -/
+def lawRefusal (law : V.LawKey) (τ : V.Ty) : Option Resolution.Check :=
+  match V.law law with
+  | none => some .law
+  | some signature =>
+      if signature.out = τ then
+        match signature.ins with
+        | [] => none
+        | _ :: _ => some .lawOperands
+      else some .lawType
+
 /-- The draw of a coin of the verifier that the prover hears: the law has a signature, its
-output is the coin's type, it has no operand, and the coin has a draw under the suite. -/
+output is the coin's type, it has no operand (`lawRefusal`), and the coin has a draw under the
+suite. -/
 def resolveLaw (enc : VocabEncoder V) (a : Admitted V) (suite : ModuleRef)
     (bounds : List (Key × Nat)) (unitTy : V.Ty) (prover verifier : Role) (declKey : Key)
     (e : ShapeEvent V) :
@@ -709,17 +740,12 @@ def resolveLaw (enc : VocabEncoder V) (a : Admitted V) (suite : ModuleRef)
       (Option (Slot × ((τ : V.Ty) × (V.LawKey × Draw V a.program.headers.fns unitTy τ)))) :=
   match derivedAt prover verifier e with
   | some law =>
-      match V.law law with
-      | none => Resolution.refuse declKey .law e.site
-      | some signature =>
-          if signature.out = e.τ then
-            match signature.ins with
-            | [] =>
-                match findCoinDraw enc a suite bounds unitTy law e.τ with
-                | some draw => .ok (some (Slot.ofSite e.site, ⟨e.τ, (law, draw)⟩))
-                | none => Resolution.refuse declKey .lawMember e.site
-            | _ :: _ => Resolution.refuse declKey .lawOperands e.site
-          else Resolution.refuse declKey .lawType e.site
+      match lawRefusal law e.τ with
+      | some check => Resolution.refuse declKey check e.site
+      | none =>
+          match findCoinDraw enc a suite bounds unitTy law e.τ with
+          | some draw => .ok (some (Slot.ofSite e.site, ⟨e.τ, (law, draw)⟩))
+          | none => Resolution.refuse declKey .lawMember e.site
   | none => .ok none
 
 /-- **The suite's `squeeze` at each count that is asked**, each at the site of the coin whose
@@ -749,16 +775,6 @@ def resolveSession (enc : VocabEncoder V) (a : Admitted V) (declaration : Declar
   | .error .empty => Resolution.refuse declaration.key .sessionTag
   | .error .notBytes => Resolution.refuse declaration.key .sessionBytes
 
-/-- The coins of a role, of a given kind of hearing, in the shape's order: each with its slot,
-its site and its type. -/
-def coinsOf (pick : Role → List Role → Bool) (events : List (ShapeEvent V)) :
-    List (Slot × Site × V.Ty) :=
-  events.filterMap fun e =>
-    match e.cls with
-    | .given (.coin _) owner hearers =>
-        if pick owner hearers then some (Slot.ofSite e.site, e.site, e.τ) else none
-    | _ => none
-
 /-- **The transcript's part of a derived scheme**, from what the scheme asks: the bytes of the
 session, the suite's start and absorption, the leaves of its unit layout for a label, for each
 input of the statement and for each message that is absorbed, the draw of each coin of the
@@ -779,7 +795,7 @@ def resolveDerived (enc : VocabEncoder V) (a : Admitted V) (declaration : Declar
       | some (.fn _) => true
       | _ => false) then
     Resolution.refuse declaration.key .sampler
-  else if !declaration.samples.isEmpty ∧ (held asked.prover entry.ins).any (Ty.isLinear V) then
+  else if samplerReadsLinear entry declaration asked.prover then
     Resolution.refuse declaration.key .samplerInputs
   else
     match findSuiteStart a suite with
@@ -850,7 +866,7 @@ def resolveProved (enc : VocabEncoder V) (a : Admitted V) (declaration : Declara
               (resolveCompared a asked.layout asked.prover asked.verifier declaration.key) events
           let wire := wireOf entry asked.prover asked.verifier asked.layout
           let operands := statementOf entry asked.prover asked.verifier ++ wire.map (·.2)
-          if !asked.layout.recover.isEmpty ∧ operands.any (Ty.isLinear V) then
+          if recoveryReadsLinear entry asked.prover asked.verifier asked.layout then
             Resolution.refuse declaration.key .recoveryInputs
           else do
             let recovered ←
@@ -912,11 +928,24 @@ def Declaration.resolve (enc : VocabEncoder V) (a : Admitted V) (declaration : D
   | .ok (.proved entry callee transcript) =>
       (resolveProved enc a declaration entry callee transcript).map some
 
-/-- **What a declaration asks of its modules, before any is named**: the first checks of the
-declaration, what a scheme with a proof asks (`asksProved`), and its checks that read no
-member (`closing`); none for an interactive scheme. Its refusals are refusals of the
-resolution, and it reads no member of the declaration's modules: a declaration whose modules
-name nothing is asked the same. -/
+/-- **What a declaration asks of its modules, before any is named**: none for an interactive
+scheme; for a scheme with a proof, what `asksProved` reads from the entry's shape and the
+declaration's lines.
+
+It makes every check of the resolution that looks no member up in the declaration's modules:
+the first checks of the declaration (`Declaration.made`), those of `asksProved`, the session's
+tag, that neither a recovery nor a sampler reads a linear value, that the law of each derived
+coin has a signature of the coin's type with no operand, and the checks that come last
+(`closing`). Its refusals are refusals of the resolution; a declaration that fails two of
+these checks may be refused here for another of the two than the resolution names, which
+looks members up between them. A declaration that the resolution accepts is asked without a
+refusal.
+
+Nothing that it answers is read from a member: the lists are the same whatever the
+declaration's modules name. The layout in the answer is the declaration's own, with its
+module as written; and one check (`closing`: no function of the program has a guard of the
+reason `abort`) reads the bodies of the program's functions, so a member that aborts is
+refused here as it is by the resolution. -/
 def Declaration.asks (a : Admitted V) (declaration : Declaration) :
     Except Resolution.Refusal (Option (Asks V)) :=
   match declaration.made a with
@@ -926,10 +955,31 @@ def Declaration.asks (a : Admitted V) (declaration : Declaration) :
       match asksProved entry declaration transcript.isSome with
       | .error refusal => .error refusal
       | .ok asked =>
-          match closing a.program entry declaration asked.prover asked.verifier asked.layout
-              transcript.isSome with
-          | some check => Resolution.refuse declaration.key check
-          | none => .ok (some asked)
+          let tag : Option Resolution.Check :=
+            match transcript with
+            | some (_, tag, _) =>
+                (sessionTagRefusal tag).map fun
+                  | .empty => .sessionTag
+                  | .notBytes => .sessionBytes
+            | none => none
+          let law : Option (Resolution.Check × Site) :=
+            asked.derived.findSome? fun coin =>
+              (lawRefusal coin.2.1 coin.2.2).map fun check => (check, coin.1)
+          match tag, law with
+          | some check, _ => Resolution.refuse declaration.key check
+          | none, _ =>
+              if recoveryReadsLinear entry asked.prover asked.verifier asked.layout then
+                Resolution.refuse declaration.key .recoveryInputs
+              else if transcript.isSome && samplerReadsLinear entry declaration asked.prover then
+                Resolution.refuse declaration.key .samplerInputs
+              else
+                match law with
+                | some (check, site) => Resolution.refuse declaration.key check site
+                | none =>
+                    match closing a.program entry declaration asked.prover asked.verifier
+                        asked.layout transcript.isSome with
+                    | some check => Resolution.refuse declaration.key check
+                    | none => .ok (some asked)
 
 end
 

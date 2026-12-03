@@ -20,10 +20,12 @@ After the packages, the phase `schemes` deploys every `scheme` of the program
 ([`Scheme/Deploy.lean`](Scheme/Deploy.lean)): it writes the scheme's declaration of the core
 and has the core resolve it. Which members the declaration names is asked of the core
 (`Core.Declaration.asks`, on the admitted package of the protocol alone); the frontend's part is
-one table from what is asked to a member of the source (a leaf type to a leaf of the layout, a
-drawn type to a decoder of the suite, a count of units to a `squeeze`), the instance of each
-member at those values (`Static.memberInstance`), and the rules of the language that a scheme
-can break (SC3, SC4, SC5), in the source's words. A function bound to a row that a scheme
+the rules of the language that a scheme can break (SC3 from the flows of its protocol, SC4,
+SC5), each checked on the source's terms before the core is asked and before a wait is
+answered, so that a refusal of the core is a defect of the frontend and no table gives a
+check of the core a rule; one table from what is asked to a member of the source (a leaf
+type to a leaf of the layout, a drawn type to a decoder of the suite, a count of units to a
+`squeeze`); and the instance of each member at those values (`Static.memberInstance`). A function bound to a row that a scheme
 names is emitted as a definition that applies the row ([`Emit/Root.lean`](Emit/Root.lean)).
 The report of a scheme (`SchemeReport`, in the results beside the package reports) is
 deployed, with its package, its declaration and its lines; interactive; waiting, with the

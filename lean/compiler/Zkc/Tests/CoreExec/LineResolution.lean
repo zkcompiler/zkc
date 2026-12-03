@@ -5,7 +5,8 @@ import Zkc.Core.Program.OccurrenceLemmas
 Native regression suite for `Declaration.resolve`, preserving the compile-time exhaustiveness
 theorem `every_check_has_a_row_or_a_reason` (proved purely over the static `RefusalSpec` table in
 0ms without admitting or resolving in the kernel) while executing all 79 refusal rows, what
-`Declaration.asks` answers for each of them and for the fixtures, the plan of a draw, positive
+`Declaration.asks` answers for the 73 of them that are declarations (six are records made by
+hand) and for the fixtures, the plan of a draw, positive
 controls, non-top slot carried/recovered rows, table coverage checks, and line-slot separation
 checks natively.
 -/
@@ -483,11 +484,14 @@ theorem every_check_has_a_row_or_a_reason :
 
 /-! ## What a declaration asks -/
 
-/-- The checks that read no member of a declaration's modules: those of `Declaration.made`, of
-`asksProved` and of `closing`. `Declaration.asks` refuses by these and by no other. -/
+/-- The checks of the resolution that look no member up in a declaration's modules: those of
+`Declaration.made`, of `asksProved` and of `closing`, the session's tag, the linear inputs of
+a recovery and of a sampler, and the law of a derived coin. `Declaration.asks` refuses by
+these and by no other. -/
 def checksThatReadNoMember : List Resolution.Check :=
   [.entry, .fields, .interactiveFields, .interactiveScope, .authoredSampler, .roles, .message,
-    .coin, .request, .layout, .scope, .layoutSites, .online, .abortOwner, .functions, .bound]
+    .coin, .request, .layout, .sessionTag, .sessionBytes, .recoveryInputs, .samplerInputs, .law,
+    .lawType, .lawOperands, .scope, .layoutSites, .online, .abortOwner, .functions, .bound]
 
 /-- A declaration with no member named in its suite and in its layout. -/
 private def unnamed (declaration : Declaration) : Declaration :=
@@ -605,7 +609,8 @@ def runLineResolutionSuite (suite : SuiteEnv) : Nat × Array String := runChecks
               decide (answered = some (spec.check, (spec.run env).site))
             else answered.all fun found => checksThatReadNoMember.contains found.1
 
-      -- It reads no member: the same with no member named
+      -- What it answers besides the layout, which it copies from the declaration, is read
+      -- from no member: the same with no member named
       for (label, declaration) in [("schnorr", schnorrDecl), ("multi_draw", multiDrawDecl),
           ("carried", schnorrCarriedDecl), ("retry", retrySchnorrDecl), ("authored", authoredDecl)] do
         expect s!"asks_reads_no_member:{label}" <|

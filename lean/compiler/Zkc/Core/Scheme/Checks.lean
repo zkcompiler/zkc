@@ -171,6 +171,13 @@ inductive SessionTagRefusal where
   | notBytes
 deriving DecidableEq, Repr
 
+/-- Why a session's tag gives no bytes, read from the tag alone: none where it gives bytes.
+`resolveSessionBytes` refuses a tag exactly so (`resolveSessionBytes_refuses`). -/
+def sessionTagRefusal : Option (List Nat) → Option SessionTagRefusal
+  | none => none
+  | some [] => some .empty
+  | some (b0 :: rest) => if ∀ b, b ∈ b0 :: rest → b < 256 then none else some .notBytes
+
 /-- Resolve the domain-separated session-identity bytes for a `.derived` scheme.
 Always binds `schemeIdentity enc a declaration` (which includes `declaration.application`, entry,
 suite, layout, and reachable definitions). An explicit `sessionTag` must be non-empty valid bytes
@@ -200,6 +207,24 @@ def resolveSessionBytes (enc : VocabEncoder V) (a : Admitted V) (declaration : D
             · exact hId b hi⟩
       else
         .error .notBytes
+
+/-- The bytes of a session are refused for the tag's own reason, and for no other. -/
+theorem resolveSessionBytes_refuses (enc : VocabEncoder V) (a : Admitted V)
+    (declaration : Declaration) (sessionTag : Option (List Nat)) :
+    (match resolveSessionBytes enc a declaration sessionTag with
+      | .ok _ => none
+      | .error why => some why) = sessionTagRefusal sessionTag := by
+  unfold resolveSessionBytes sessionTagRefusal
+  cases sessionTag with
+  | none => rfl
+  | some tag =>
+      cases tag with
+      | nil => rfl
+      | cons b0 rest =>
+          dsimp only
+          by_cases bytes : ∀ b, b ∈ b0 :: rest → b < 256
+          · rw [dite_eq_left bytes, ite_eq_left bytes]
+          · rw [dite_eq_right bytes, ite_eq_right bytes]
 
 /-- `resolveSessionBytes` is injective: equal session bytes imply equal `sessionTag`, equal
 `declaration` (including `application`), and literally equal reachable erased definitions. -/
