@@ -40,12 +40,12 @@ private def compare (label : String) (automatic manual : Unit → Bool) (expecte
 
 private def sumCase (label : String) (c : ReadbackFixture) (affine expected : Bool) (samples : Nat)
     (expectedManual : Bool := expected) (offset : Nat := 0) : IO Unit :=
-  compare label (fun _ => (Automatic.sumcheck c ⟨7⟩ ⟨94⟩ affine).isSome)
+  compare label (fun _ => (Automatic.sumcheck c ⟨6⟩ ⟨93⟩ affine).isSome)
     (fun _ => (Manual.sumcheck c affine offset).isSome) expected expectedManual samples
 
 private def gkrCase (label : String) (c : CheckedRoot) (args : List Name) (loopKey : Key) (expected : Bool) (samples : Nat) : IO Unit :=
-  let claim : Emit.LocalApplication := ⟨34,[.binder 0,.binder 1,.bounded 4 6,.binder 4]⟩
-  compare label (fun _ => ((Automatic.gkr c ⟨17⟩ ⟨11⟩ args loopKey).bind (atSource (c := c) · claim)).isSome)
+  let claim : Emit.LocalApplication := ⟨33,[.binder 0,.binder 1,.bounded 4 6,.binder 4]⟩
+  compare label (fun _ => ((Automatic.gkr c ⟨16⟩ ⟨11⟩ args loopKey).bind (atSource (c := c) · claim)).isSome)
     (fun _ => ((Manual.gkr c args loopKey).bind (atSource (c := c) · claim)).isSome) expected expected samples
 
 def run (root : System.FilePath) (samples : Nat) (cache? : Option AdmitCache := none) : IO Unit := do
@@ -54,9 +54,9 @@ def run (root : System.FilePath) (samples : Nat) (cache? : Option AdmitCache := 
     let c ← admitFixture root (.sumcheck 10 variant .none) cache?
     sumCase label c affine expected samples
     if variant == .original then
-      sumCase "stale-claim" (← modifyCore c (staleSecondClaim ⟨7⟩)) false false samples
-      sumCase "swapped-coordinates" (← modifyCore c (swapDraws ⟨7⟩ 10)) false false samples
-      let relabelled ← modifyCore c (shifted ⟨7⟩ 200)
+      sumCase "stale-claim" (← modifyCore c (staleSecondClaim ⟨6⟩)) false false samples
+      sumCase "swapped-coordinates" (← modifyCore c (swapDraws ⟨6⟩ 10)) false false samples
+      let relabelled ← modifyCore c (shifted ⟨6⟩ 200)
       sumCase "new-site-keys" relabelled false true samples false
       sumCase "updated-manual-keys" relabelled false true samples true 200
   for (label,edit) in [
@@ -71,11 +71,11 @@ def run (root : System.FilePath) (samples : Nat) (cache? : Option AdmitCache := 
   let changed ← admitFixture root (.gkr .original .gateBinding) cache?
   gkrCase "layer-wrong-primitive" changed [15,16,9] ⟨28⟩ false samples
   let fixed ← admitFixture root (.gkr .original .fixedLayer) cache?
-  compare "constant-layer-executable" (fun _ => (Automatic.gkr fixed ⟨17⟩ ⟨11⟩ [15,16,9] ⟨28⟩).isSome)
+  compare "constant-layer-executable" (fun _ => (Automatic.gkr fixed ⟨16⟩ ⟨11⟩ [15,16,9] ⟨28⟩).isSome)
     (fun _ => (Manual.gkr fixed [15,16,9] ⟨28⟩).isSome) true true samples
   gkrCase "constant-layer-source-claim" fixed [15,16,9] ⟨28⟩ false samples
   let rebound ← admitFixture root (.gkr .original .reboundSummand) cache?
-  compare "rebound-layer-executable" (fun _ => (Automatic.gkr rebound ⟨17⟩ ⟨11⟩ [15,16,9] ⟨28⟩).isSome)
+  compare "rebound-layer-executable" (fun _ => (Automatic.gkr rebound ⟨16⟩ ⟨11⟩ [15,16,9] ⟨28⟩).isSome)
     (fun _ => (Manual.gkr rebound [15,16,9] ⟨28⟩).isSome) true true samples
   gkrCase "rebound-layer-source-claim" rebound [15,16,9] ⟨28⟩ false samples
 

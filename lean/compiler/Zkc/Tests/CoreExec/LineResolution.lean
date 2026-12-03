@@ -4,7 +4,8 @@ import Zkc.Core.Program.OccurrenceLemmas
 /-!
 Native regression suite for `Declaration.resolve`, preserving the compile-time exhaustiveness
 theorem `every_check_has_a_row_or_a_reason` (proved purely over the static `RefusalSpec` table in
-0ms without admitting or resolving in the kernel) while executing all 79 refusal rows, positive
+0ms without admitting or resolving in the kernel) while executing all 79 refusal rows, what
+`Declaration.asks` answers for each of them and for the fixtures, the plan of a draw, positive
 controls, non-top slot carried/recovered rows, table coverage checks, and line-slot separation
 checks natively.
 -/
@@ -194,6 +195,8 @@ private structure RefusalSpec where
   label : String
   check : Resolution.Check
   run : ResolutionEnv → RefusalRow
+  /-- For a row of a declaration: what `Declaration.asks` answers for it. -/
+  asked : Option (ResolutionEnv → Option (Resolution.Check × Option Site)) := none
 
 private def specDeploy (label : String) (pick : ResolutionEnv → Admitted deployVocab)
     (declaration : Declaration) (check : Resolution.Check) (site : Option Site := none) :
@@ -201,6 +204,7 @@ private def specDeploy (label : String) (pick : ResolutionEnv → Admitted deplo
   label := label
   check := check
   run env := ⟨check, site, refusalOf (declaration.resolve deployEncoder (pick env))⟩
+  asked := some fun env => refusalOf (declaration.asks (pick env))
 
 private def specTwoLaw (label : String) (declaration : Declaration) (check : Resolution.Check)
     (site : Option Site := none) : RefusalSpec where
@@ -208,6 +212,7 @@ private def specTwoLaw (label : String) (declaration : Declaration) (check : Res
   check := check
   run env :=
     ⟨check, site, refusalOf (declaration.resolve twoLawEncoder env.suite.admittedTwoLaw)⟩
+  asked := some fun env => refusalOf (declaration.asks env.suite.admittedTwoLaw)
 
 private def specByHand (label : String) (mkData : ResolutionEnv → Option (Lines.Data deployVocab))
     (check : Resolution.Check) : RefusalSpec where
@@ -476,6 +481,40 @@ theorem every_check_has_a_row_or_a_reason :
     Resolution.Check.all.length = 39 ∧ refusalSpecs.length = 79 := by
   decide
 
+/-! ## What a declaration asks -/
+
+/-- The checks that read no member of a declaration's modules: those of `Declaration.made`, of
+`asksProved` and of `closing`. `Declaration.asks` refuses by these and by no other. -/
+def checksThatReadNoMember : List Resolution.Check :=
+  [.entry, .fields, .interactiveFields, .interactiveScope, .authoredSampler, .roles, .message,
+    .coin, .request, .layout, .scope, .layoutSites, .online, .abortOwner, .functions, .bound]
+
+/-- A declaration with no member named in its suite and in its layout. -/
+private def unnamed (declaration : Declaration) : Declaration :=
+  { declaration with
+    construction := match declaration.construction with
+      | .derived _ tag _ => .derived { members := [] } tag
+      | other => other
+    layout := declaration.layout.map fun layout => { layout with module := { members := [] } } }
+
+/-- What a declaration asks, as values that are compared: who proves and verifies, what the
+proof holds, the statement, what is absorbed, and the types of the coins that are derived and
+sampled, each with its site. -/
+private def askedOf (a : Admitted deployVocab) (declaration : Declaration) :
+    Option (Role × Role × List (Site × Ty DeployType) × List (Ty DeployType) ×
+      List (Site × Ty DeployType) × List (Site × Ty DeployType) × List (Site × Ty DeployType)) :=
+  ((declaration.asks a).toOption.join).map fun asked =>
+    (asked.prover, asked.verifier, asked.held, asked.statement,
+      asked.absorbed.map fun message => (message.1, message.2.1),
+      asked.derived.map fun coin => (coin.1, coin.2.2),
+      asked.sampled.map fun coin => (coin.1, coin.2.2))
+
+/-- The decoder types and the counts of raw units that the plan of a type reads, under a unit
+of bytes. -/
+private def planOf (τ : Ty DeployType) : List (Ty DeployType) × List Nat :=
+  let plan := DrawPlan.of (V := deployVocab) (.fin 256) τ
+  (plan.decoderTypes, plan.unitCounts)
+
 /-! ## Non-top-slot declarations and native helpers -/
 
 private def loopCarriedDecl : Declaration :=
@@ -554,6 +593,52 @@ def runLineResolutionSuite (suite : SuiteEnv) : Nat × Array String := runChecks
       for spec in refusalSpecs do
         let row := spec.run env
         expect s!"refusal:{spec.label}" row.holds
+
+      -- What a declaration asks refuses by the checks that read no member, at the same site,
+      -- and by no other check: a declaration that the resolution refuses for a member is
+      -- asked without a refusal for it
+      for spec in refusalSpecs do
+        if let some asked := spec.asked then
+          let answered := asked env
+          expect s!"asks:{spec.label}" <|
+            if checksThatReadNoMember.contains spec.check then
+              decide (answered = some (spec.check, (spec.run env).site))
+            else answered.all fun found => checksThatReadNoMember.contains found.1
+
+      -- It reads no member: the same with no member named
+      for (label, declaration) in [("schnorr", schnorrDecl), ("multi_draw", multiDrawDecl),
+          ("carried", schnorrCarriedDecl), ("retry", retrySchnorrDecl), ("authored", authoredDecl)] do
+        expect s!"asks_reads_no_member:{label}" <|
+          (askedOf suite.admittedSuite declaration).isSome &&
+            askedOf suite.admittedSuite declaration ==
+              askedOf suite.admittedSuite (unnamed declaration)
+      expectEq "asks_interactive_nothing"
+        ((interactiveDecl.asks suite.admittedSuite).toOption.map Option.isNone) (some true)
+      -- The Schnorr fixture: the prover and the verifier, the commitment and the response that
+      -- the proof holds, the statement, the commitment absorbed (the response is after the
+      -- last challenge), the one challenge derived, no sample
+      expect "asks_schnorr"
+        (askedOf suite.admittedSuite schnorrDecl ==
+          some (0, 1, [(⟨[], ⟨12⟩⟩, dPoint), (⟨[], ⟨16⟩⟩, dScalar)], [dPoint],
+            [(⟨[], ⟨12⟩⟩, dPoint)], [(⟨[], ⟨13⟩⟩, dScalar)], []))
+        (match askedOf suite.admittedSuite schnorrDecl with
+          | some (p, v, held, statement, absorbed, derived, sampled) =>
+            let show_ (list : List (Site × Ty DeployType)) :=
+              list.map fun (site, τ) => (reprStr site, decide (τ = dPoint), decide (τ = dScalar))
+            s!"{p} {v} held {show_ held} statement {statement.map fun τ => decide (τ = dPoint)} absorbed {show_ absorbed} derived {show_ derived} sampled {show_ sampled}"
+          | none => "nothing asked")
+
+      -- The plan of a type: where a decoder reads, and the units taken as they are
+      expect "plan_unit" (planOf (.fin 256) == ([], [1]))
+      expect "plan_units" (planOf (.seq (.fin 256) (some 4)) == ([], [4]))
+      expect "plan_bool" (planOf .bool == ([.fin 2], []))
+      expect "plan_tuple" <|
+        planOf (.tuple (.cons dScalar (.cons (.fin 5) .nil))) == ([dScalar, .fin 5], [])
+      expect "plan_each" (planOf (.seq dScalar (some 3)) == ([dScalar], []))
+      expect "plan_empty" (planOf (.seq dScalar (some 0)) == ([], []))
+      expect "plan_nested" <|
+        planOf (.tuple (.cons (.seq (.fin 256) (some 2)) (.cons (.seq .bool (some 2)) .nil))) ==
+          ([.fin 2], [2])
 
       -- Positive controls beside the refused rows
       expect "resolution_accepts_refusal_controls" <|

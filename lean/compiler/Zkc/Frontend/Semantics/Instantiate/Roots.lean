@@ -230,11 +230,11 @@ where
       return inst
     | _ => refuse "GR5" span s!"`{exprText term}` names no declaration to instantiate"
 
-/-- The suite of the `construction` line of a scheme (SC5): a scheme has one `construction` line,
-and the suite of `derived(S)` is a module that implements `zkc::construction::Suite`. A suite of
-the catalogue gives its row; a suite in source, and the constructions `interactive` and
-`authored`, are not constructed here: the reason is returned. -/
-def schemeSuite (env : Env) (node : Syntax.Scheme) : CompileM (Except String String) := do
+/-- The `construction` line of a scheme (SC5): a scheme has one, and the suite of `derived(S)`
+is a path to a module. A suite bound to the vocabulary is evaluated here and implements
+`zkc::construction::Suite`; a suite in source is evaluated where the scheme is deployed
+(`Scheme.deploy`), which checks the same of it. -/
+def schemeConstruction (env : Env) (node : Syntax.Scheme) : CompileM Unit := do
   let constructions : Array (Span × Syntax.Construction) := node.lines.filterMap fun
     | .construction span construction => some (span, construction)
     | _ => none
@@ -242,63 +242,28 @@ def schemeSuite (env : Env) (node : Syntax.Scheme) : CompileM (Except String Str
     refuse "SC5" node.name.span s!"scheme `{node.name.text}` has no `construction` line: a scheme has one"
   if let some (span, _) := constructions[1]? then
     refuse "SC5" span s!"scheme `{node.name.text}` has a second `construction` line: a scheme has one"
-  let notSuite (span : Span) : CompileM (Except String String) :=
+  let notSuite {α : Type} (span : Span) : CompileM α :=
     refuse "SC5" span "the suite of `derived` is a path to a module that implements `zkc::construction::Suite`; a catalogue suite is a module of `zkc::suites`"
   let first : Option (Span × Syntax.Construction) := constructions[0]?
   match first with
   | some (_, .derived _ path) =>
-    -- a suite in source is not instantiated here: its bodies are typed when it is constructed
     let .declarations steps _ ← evalWrittenPath env path | notSuite path.span
     let some (id, _) := steps.back? | throw .abandoned
     let found ← declaration id
     match found.node with
-    | .«module» (.«module» _ _ _ _ _ _ (.primitive primitive)) =>
+    | .«module» (.«module» _ _ _ _ _ _ (.primitive _)) =>
       let .«module» inst ← evalWrittenAny env (.path path.span path) | notSuite path.span
       let state ← get
       let some { state := .done (.data (.«module» interfaces _)), .. } := state.table.entryAt? inst
-        | return .error s!"the suite `{exprText (.path path.span path)}` is not evaluated"
+        | return
       unless interfaces.applications.any (fun (id, _) => qualifiedName state.program id == "zkc::construction::Suite") do
-        let _ ← notSuite path.span
-      return .ok primitive.row.content
-    | .«module» _ =>
-      return .error s!"the suite `{exprText (.path path.span path)}` is written in source; a suite in source is not constructed yet"
+        notSuite path.span
+    | .«module» _ => pure ()
     | _ => notSuite path.span
-  | some (_, .interactive _) => return .error "the construction is `interactive`; only `construction derived` with a suite of the catalogue is constructed"
-  | some (_, .authored _) => return .error "the construction is `authored`; only `construction derived` with a suite of the catalogue is constructed"
-  | none => throw .abandoned
+  | _ => pure ()
 
-/-- The first line of a scheme that the construction does not take, as a reason: `context`,
-`commit`, `pin`, `grind`, `retry`, `samples`, `offline`, `ideal`, a `layout` line with entries
-or of a layout other than `zkc::layout::canonical`. -/
-def schemeWaits (env : Env) (node : Syntax.Scheme) : CompileM (Option String) := do
-  for line in node.lines do
-    match line with
-    | .context .. => return some "its `context` line: a context in the statement is not constructed yet"
-    | .commit .. => return some "its `commit` line: a commitment scheme is not constructed yet (layer D)"
-    | .pin .. => return some "its `pin` line: a pinned send is not constructed yet"
-    | .grind .. => return some "its `grind` line: grinding is not constructed yet"
-    | .retry .. => return some "its `retry` line: attempts are not constructed yet"
-    | .samples .. => return some "its `samples derived by` line: derived samples are not constructed yet"
-    | .offline .. => return some "its `offline` line: an offline role is not constructed yet"
-    | .ideal .. => return some "its `ideal` line: an ideal role is not constructed yet"
-    | .layout _ _ (some _) =>
-      return some "its `layout` line with `carry` or `recover`: carried and recovered sites are not constructed yet"
-    | .layout _ path none =>
-      -- the layout is named, not instantiated
-      let text := exprText (.path path.span path)
-      let some thing ← recover (some <$> evalWrittenPath env path) (pure none) (waits := true)
-        | return some s!"its layout `{text}`, which is not resolved"
-      let state ← get
-      let name := match thing with
-        | .declarations steps _ => steps.back?.map fun (id, _) => qualifiedName state.program id
-        | _ => none
-      unless name == some "zkc::layout::canonical" do
-        return some s!"its layout `{text}`: only `zkc::layout::canonical` is constructed"
-    | _ => pure ()
-  return none
-
-/-- The protocol instance that a scheme names: a root of the package; and the scheme, with the
-suite of its `construction` line (`schemeSuite`) and the first line that waits (`schemeWaits`). -/
+/-- The protocol instance that a scheme names: a root of the package; and the scheme with its
+lines, once its `construction` line is checked (`schemeConstruction`). -/
 def schemeProtocol (declaration : DeclarationId) (file : FileId) (node : Syntax.Scheme) : CompileM Unit := do
   let (closed, reads) ← captureModuleReads closeScheme
   if let some scheme := closed then
@@ -323,10 +288,9 @@ where
       let text := exprText (.path path.span path)
       let inst ← instantiate id values { description := s!"scheme {node.name.text} = {text}", span := path.span }
       addRoot inst
-      let suite ← schemeSuite env node
-      let waits ← schemeWaits env node
+      schemeConstruction env node
       let scheme : SchemeEntry :=
-        { declaration, name := node.name.text, span := node.span, protocol := inst, lines := node.lines, suite, waits }
+        { declaration, name := node.name.text, span := node.span, protocol := inst, lines := node.lines }
       return some scheme
     | _ => return none
 

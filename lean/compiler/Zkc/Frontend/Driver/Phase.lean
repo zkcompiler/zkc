@@ -5,6 +5,7 @@ import Zkc.Frontend.Driver.Bodies
 import Zkc.Frontend.Driver.ModuleUses
 import Zkc.Frontend.Semantics.Instantiate.Roots
 import Zkc.Frontend.Semantics.Typing
+import Zkc.Frontend.Scheme.Deploy
 
 public section
 
@@ -23,7 +24,8 @@ The pipeline is that of the checker as it stands: assembly (the program, which l
 with the library files it reaches), names (resolution of every written name), instances (the
 checks of declarations and the roots), types (the bodies of what the roots reach), defaults
 (the default instances of what no root reaches), default bodies (their bodies), packages
-(the package of every root, admitted by the core). From instantiation on, a phase does not compute everything of its kind: it asks for
+(the package of every root, admitted by the core), schemes (every scheme deployed as a
+declaration of the core, which the core resolves). From instantiation on, a phase does not compute everything of its kind: it asks for
 what the roots need, and the requests compute the rest on the way.
 -/
 
@@ -67,9 +69,21 @@ def packages : Phase where
   writes := #[.package]
   run := Typing.reportPackages
 
+/-- Every scheme is deployed: the frontend writes its declaration of the core over the package
+of its protocol and the members that its lines name, and the core resolves it. -/
+def schemes : Phase where
+  name := "schemes"
+  reads := #[.lowered, .signatures, .bodies]
+  writes := #[.signatures, .bodies, .package]
+  run := do
+    -- the modules that the members of the schemes read are checked as the reads of an item are
+    let (_, reads) ← captureModuleReads Scheme.reportSchemes
+    endItem (Typing.checkModuleReads reads)
+    reportSilentRefusals
+
 /-- The phases of a whole run, in order, for a program that loading assembled. -/
 def pipeline (assembly : Assembly) : Array Phase :=
-  sourcePhases assembly ++ #[types, defaults, defaultBodies, packages]
+  sourcePhases assembly ++ #[types, defaults, defaultBodies, packages, schemes]
 
 /-- The phases up to and including the one with a name. -/
 def upTo (phases : Array Phase) (name : String) : Except String (Array Phase) :=

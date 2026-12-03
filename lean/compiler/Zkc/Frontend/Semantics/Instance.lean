@@ -147,19 +147,14 @@ structure DefaultReport where
   none? : Option String := none
   deriving Inhabited
 
-/-- A scheme as instantiation leaves it (SC1): the protocol instance it closes, and the suite of
-its `construction derived(S)` line, read: the row of a catalogue suite, or why the scheme is not
-constructed here. -/
+/-- A scheme as instantiation leaves it (SC1): the protocol instance it closes, and its lines.
+What becomes of it is the report of its deployment (`SchemeReport`). -/
 structure SchemeEntry where
   declaration : DeclarationId
   name : String
   span : Syntax.Span
   protocol : InstanceId
   lines : Array Syntax.SchemeLine
-  /-- The row of the catalogue suite, or the reason the scheme waits. -/
-  suite : Except String String
-  /-- A line that is not constructed here, as the reason the scheme waits. -/
-  waits : Option String := none
   deriving Inhabited
 
 /-- The last stage named by the construction and commitment lines (GL2). -/

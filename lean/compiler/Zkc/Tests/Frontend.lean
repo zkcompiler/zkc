@@ -29,6 +29,7 @@ import Zkc.Tests.Frontend.FormatCases
 import Zkc.Tests.Frontend.Formatting
 import Zkc.Tests.Frontend.PrimitiveBindings
 import Zkc.Tests.Frontend.ProtocolEmission
+import Zkc.Tests.Frontend.SchemeDeployment
 import Zkc.Tests.Frontend.PrintedFixtureCoverage
 import Zkc.Tests.Frontend.PrintedPackageSupport
 import Zkc.Tests.Frontend.SourceClause

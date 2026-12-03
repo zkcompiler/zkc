@@ -53,6 +53,7 @@ def knownFailures : List KnownFailure := []
 parallel execution while results are always reported in this exact registration order). -/
 def frontendSuites (fixtures : SharedFixtures) : List (String × Nat × TestM Unit) := [
   ("protocol emission", 2, ProtocolEmission.suite "../.."),
+  ("scheme deployment", 4, SchemeDeployment.suite "../.."),
   ("protocol views", 1, ProtocolViews.suite),
   ("rules of §3 and §5", 2, ruleCaseSuite),
   ("contextual words", 1, contextualWordSuite),

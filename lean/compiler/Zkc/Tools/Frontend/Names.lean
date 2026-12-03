@@ -217,6 +217,8 @@ def types (options : Options) : IO UInt32 := do
       exhausted := exhausted + 1
       IO.println s!"package {report.description}: not checked: {exhaustion.describe}"
   IO.println s!"packages: {admitted} admitted, {waiting} waiting, {typedOnly} typed only, {failed} failed, {exhausted} incomplete"
+  for report in result.schemes do
+    IO.println s!"scheme {report.name}: {report.outcome.describe}"
   -- the sites of every protocol typed: from a core site to its event, part, name and place (EV3)
   let bodies := result.state.results.bodies.entries.toList.mergeSort (fun a b => a.key ≤ b.key)
   for entry in bodies do

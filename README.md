@@ -54,12 +54,13 @@ pub protocol Schnorr<G: PrimeOrderGroup> roles(P, V)(
 ```
 
 [`examples/schnorr_example.zkc`](examples/schnorr_example.zkc) declares a non-interactive scheme
-over the group G1 of BLS12-381. The declaration selects Fiat–Shamir with the suite
-`Merlin3Bls12381` and the canonical proof layout.
+over the group G1 of BLS12-381. The declaration selects Fiat–Shamir with a suite written in
+source, a hash chain over Keccak-256 with challenges in the scalar field, and the canonical
+proof layout.
 
 ```zkc
 scheme Proof = Schnorr<G1>:
-    construction derived(Merlin3Bls12381)
+    construction derived(HashChain<Keccak256, Fr>)
 ```
 
 ## Build and test

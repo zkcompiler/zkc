@@ -66,6 +66,8 @@ structure ResultStore where
   /-- The package of each root that is a function or a protocol, and what the core made of it,
   in the order of the roots. -/
   packageReports : Array PackageReport := #[]
+  /-- What became of each scheme, once the schemes are deployed. -/
+  schemeReports : Array SchemeReport := #[]
   deriving Inhabited
 
 namespace ResultStore
