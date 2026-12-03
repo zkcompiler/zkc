@@ -81,12 +81,20 @@ def RoleMap.fill : List Role → Nat → RoleMap → RoleMap
   | [], _, ρ => ρ
   | r :: rest, start, ρ => RoleMap.fill rest (start + 1) (ρ.swap (ρ.to start) r)
 
-set_option linter.unusedVariables false in
-/-- The role map that sends the callee's role `j` to the caller's role `roles[j]`, for every
-`j` below the length; it is a bijection of role numbers. That the roles are distinct is what
-makes it send each position to its role (`RoleMap.ofList_to`). -/
-def RoleMap.ofList (roles : List Role) (distinct : roles.Nodup) : RoleMap :=
+/-- **The role map of an application, from its roles alone**: the one reading of an
+application's roles, by the role's process, by the shape and by the checks of a scheme. For
+distinct roles it sends the callee's role `j` to the caller's role `roles[j]`, for every `j`
+below the length (`RoleMap.ofList_to`). -/
+def RoleMap.ofRoles (roles : List Role) : RoleMap :=
   RoleMap.fill roles 0 RoleMap.identity
+
+set_option linter.unusedVariables false in
+/-- The role map of an application whose roles are distinct: it sends the callee's role `j`
+to the caller's role `roles[j]`, for every `j` below the length; it is a bijection of role
+numbers. That the roles are distinct is what makes it send each position to its role
+(`RoleMap.ofList_to`). -/
+def RoleMap.ofList (roles : List Role) (distinct : roles.Nodup) : RoleMap :=
+  RoleMap.ofRoles roles
 
 theorem RoleMap.fill_to : ∀ (rest pre : List Role) (ρ : RoleMap), (pre ++ rest).Nodup →
     (∀ i (h : i < pre.length), ρ.to i = pre[i]) →

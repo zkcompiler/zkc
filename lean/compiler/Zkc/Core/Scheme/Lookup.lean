@@ -159,7 +159,7 @@ mutual
         Shape.hasHeardDraw prover verifier rename body ||
           Shape.hasHeardDraw prover verifier rename rest
     | .apply _ _ roles inner rest =>
-        Shape.hasHeardDraw prover verifier (fun j => rename (roles.getD j j)) inner ||
+        Shape.hasHeardDraw prover verifier (fun j => rename ((RoleMap.ofRoles roles).to j)) inner ||
           Shape.hasHeardDraw prover verifier rename rest
     | .block _ _ body rest =>
         Shape.hasHeardDraw prover verifier rename body ||
@@ -199,7 +199,7 @@ mutual
     | .apply key _ roles inner rest =>
         let afterInner := drawAfter || Shape.hasHeardDraw prover verifier rename rest
         Shape.eventsWithAbsorbRaw prover verifier (through ++ [key])
-            (fun j => rename (roles.getD j j)) afterInner inner ++
+            (fun j => rename ((RoleMap.ofRoles roles).to j)) afterInner inner ++
           Shape.eventsWithAbsorbRaw prover verifier through rename drawAfter rest
     | .block _ _ body rest =>
         let afterBody := drawAfter || Shape.hasHeardDraw prover verifier rename rest

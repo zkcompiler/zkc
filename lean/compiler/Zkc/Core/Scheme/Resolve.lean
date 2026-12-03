@@ -327,7 +327,7 @@ def abortHolders : (rename : Role → Role) → Shape V → List Role
   | rename, .choice _ _ arms rest => armsAbortHolders rename arms ++ abortHolders rename rest
   | rename, .loop _ _ body rest => abortHolders rename body ++ abortHolders rename rest
   | rename, .apply _ _ roles inner rest =>
-      abortHolders (fun j => rename (roles.getD j j)) inner ++ abortHolders rename rest
+      abortHolders (fun j => rename ((RoleMap.ofRoles roles).to j)) inner ++ abortHolders rename rest
   | rename, .block _ _ body rest => abortHolders rename body ++ abortHolders rename rest
   | rename, .guard _ who why rest =>
       (if why = .abort then who.map rename else []) ++ abortHolders rename rest

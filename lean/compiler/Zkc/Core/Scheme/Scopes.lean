@@ -1,14 +1,18 @@
 module
 
 public import Zkc.Core.Program.Shape
+public import Zkc.Core.Program.Located
 
 @[expose] public section
 
 /-!
 The scopes of a shape that a scheme's declaration is checked against: the sites of its
-attempts and those that a prover alone owns, the guards with the reason `abort` that are
-outside an attempt or outside a given one, whether an attempt is inside itself, and whether a
-shape is a straight line.
+attempts, whether the attempt at a site is reached at most once on a path and whether a role
+alone owns it, the guards with the reason `abort` that are outside an attempt or outside a
+given one, whether an attempt is inside itself, and whether a shape is a straight line.
+
+An application is read by the role map of its roles (`RoleMap.ofRoles`), as the role's process
+reads it.
 -/
 
 namespace Zkc.Core
@@ -32,92 +36,60 @@ mutual
 end
 
 mutual
-  /-- The sites of the attempts of a shape owned exclusively by `prover`, through its applications. -/
-  def Shape.proverAttemptSites {V : Vocabulary} (prover : Role) (through : List Key) :
-      Shape V → List Site
-    | .nil => []
-    | .event _ _ _ rest => Shape.proverAttemptSites prover through rest
+  /-- Whether the attempt at `target` is reached at most once on every path: it is not inside a
+  loop, not inside itself, and not reached again after it. -/
+  def Shape.atMostOnce {V : Vocabulary} (target : Site) (through : List Key) : Shape V → Bool
+    | .nil => true
+    | .event _ _ _ rest => Shape.atMostOnce target through rest
     | .choice _ _ arms rest =>
-        Shapes.proverAttemptSites prover through arms ++
-          Shape.proverAttemptSites prover through rest
+        Shapes.atMostOnce target through arms && Shape.atMostOnce target through rest &&
+          (!decide (target ∈ Shapes.attemptSites through arms) ||
+            !decide (target ∈ Shape.attemptSites through rest))
     | .loop _ _ body rest =>
-        Shape.proverAttemptSites prover through body ++
-          Shape.proverAttemptSites prover through rest
-    | .apply key _ roles inner rest =>
-        let innerSites :=
-          match (List.range roles.length).filter (fun j => roles.getD j j == prover) with
-          | [j] => Shape.proverAttemptSites j (through ++ [key]) inner
-          | _ => []
-        innerSites ++ Shape.proverAttemptSites prover through rest
+        !decide (target ∈ Shape.attemptSites through body) && Shape.atMostOnce target through rest
+    | .apply key _ _ inner rest =>
+        Shape.atMostOnce target (through ++ [key]) inner && Shape.atMostOnce target through rest &&
+          (!decide (target ∈ Shape.attemptSites (through ++ [key]) inner) ||
+            !decide (target ∈ Shape.attemptSites through rest))
     | .block _ _ body rest =>
-        Shape.proverAttemptSites prover through body ++
-          Shape.proverAttemptSites prover through rest
-    | .guard _ _ _ rest => Shape.proverAttemptSites prover through rest
-    | .attempt key who body rest =>
-        (if who = [prover] then [⟨through, key⟩] else []) ++
-          Shape.proverAttemptSites prover through body ++
-          Shape.proverAttemptSites prover through rest
-  def Shapes.proverAttemptSites {V : Vocabulary} (prover : Role) (through : List Key) :
-      Shapes V → List Site
-    | .nil => []
-    | .cons arm rest =>
-        Shape.proverAttemptSites prover through arm ++
-          Shapes.proverAttemptSites prover through rest
+        Shape.atMostOnce target through body && Shape.atMostOnce target through rest &&
+          (!decide (target ∈ Shape.attemptSites through body) ||
+            !decide (target ∈ Shape.attemptSites through rest))
+    | .guard _ _ _ rest => Shape.atMostOnce target through rest
+    | .attempt key _ body rest =>
+        if ⟨through, key⟩ = target then
+          !decide (target ∈ Shape.attemptSites through body) &&
+            !decide (target ∈ Shape.attemptSites through rest)
+        else
+          Shape.atMostOnce target through body && Shape.atMostOnce target through rest &&
+            (!decide (target ∈ Shape.attemptSites through body) ||
+              !decide (target ∈ Shape.attemptSites through rest))
+  def Shapes.atMostOnce {V : Vocabulary} (target : Site) (through : List Key) : Shapes V → Bool
+    | .nil => true
+    | .cons arm rest => Shape.atMostOnce target through arm && Shapes.atMostOnce target through rest
 end
 
 mutual
-  theorem Shape.proverAttemptSites_subset {V : Vocabulary} (prover : Role) (through : List Key) :
-      ∀ (s : Shape V) {site : Site},
-        site ∈ Shape.proverAttemptSites prover through s → site ∈ Shape.attemptSites through s
-    | .nil, _, h => nomatch h
-    | .event _ _ _ rest, _, h => Shape.proverAttemptSites_subset prover through rest h
-    | .choice _ _ arms rest, _, h => by
-        simp only [Shape.proverAttemptSites, Shape.attemptSites, List.mem_append] at h ⊢
-        rcases h with h | h
-        · exact .inl (Shapes.proverAttemptSites_subset prover through arms h)
-        · exact .inr (Shape.proverAttemptSites_subset prover through rest h)
-    | .loop _ _ body rest, _, h => by
-        simp only [Shape.proverAttemptSites, Shape.attemptSites, List.mem_append] at h ⊢
-        rcases h with h | h
-        · exact .inl (Shape.proverAttemptSites_subset prover through body h)
-        · exact .inr (Shape.proverAttemptSites_subset prover through rest h)
-    | .apply key _ roles inner rest, _, h => by
-        simp only [Shape.proverAttemptSites, Shape.attemptSites, List.mem_append] at h ⊢
-        rcases h with h | h
-        · cases hFilt : (List.range roles.length).filter (fun j => roles.getD j j == prover) with
-          | nil => rw [hFilt] at h; cases h
-          | cons j tail =>
-              cases tail with
-              | nil =>
-                  rw [hFilt] at h
-                  exact .inl (Shape.proverAttemptSites_subset j (through ++ [key]) inner h)
-              | cons _ _ => rw [hFilt] at h; cases h
-        · exact .inr (Shape.proverAttemptSites_subset prover through rest h)
-    | .block _ _ body rest, _, h => by
-        simp only [Shape.proverAttemptSites, Shape.attemptSites, List.mem_append] at h ⊢
-        rcases h with h | h
-        · exact .inl (Shape.proverAttemptSites_subset prover through body h)
-        · exact .inr (Shape.proverAttemptSites_subset prover through rest h)
-    | .guard _ _ _ rest, _, h => Shape.proverAttemptSites_subset prover through rest h
-    | .attempt key who body rest, _, h => by
-        simp only [Shape.proverAttemptSites, Shape.attemptSites, List.mem_append,
-          List.mem_cons] at h ⊢
-        rcases h with (h | h) | h
-        · split at h
-          · simp only [List.mem_singleton] at h; exact .inl h
-          · cases h
-        · exact .inr (.inl (Shape.proverAttemptSites_subset prover through body h))
-        · exact .inr (.inr (Shape.proverAttemptSites_subset prover through rest h))
-
-  theorem Shapes.proverAttemptSites_subset {V : Vocabulary} (prover : Role) (through : List Key) :
-      ∀ (ss : Shapes V) {site : Site},
-        site ∈ Shapes.proverAttemptSites prover through ss → site ∈ Shapes.attemptSites through ss
-    | .nil, _, h => nomatch h
-    | .cons arm rest, _, h => by
-        simp only [Shapes.proverAttemptSites, Shapes.attemptSites, List.mem_append] at h ⊢
-        rcases h with h | h
-        · exact .inl (Shape.proverAttemptSites_subset prover through arm h)
-        · exact .inr (Shapes.proverAttemptSites_subset prover through rest h)
+  /-- Whether the role `j` alone owns every attempt at `target`; in a callee, the role that `j`
+  plays there, by the role map of the application's roles (`RoleMap.ofRoles`). -/
+  def Shape.ownsAt {V : Vocabulary} (j : Role) (target : Site) (through : List Key) :
+      Shape V → Bool
+    | .nil => true
+    | .event _ _ _ rest => Shape.ownsAt j target through rest
+    | .choice _ _ arms rest => Shapes.ownsAt j target through arms && Shape.ownsAt j target through rest
+    | .loop _ _ body rest => Shape.ownsAt j target through body && Shape.ownsAt j target through rest
+    | .apply key _ roles inner rest =>
+        Shape.ownsAt ((RoleMap.ofRoles roles).back j) target (through ++ [key]) inner &&
+          Shape.ownsAt j target through rest
+    | .block _ _ body rest => Shape.ownsAt j target through body && Shape.ownsAt j target through rest
+    | .guard _ _ _ rest => Shape.ownsAt j target through rest
+    | .attempt key w body rest =>
+        (!decide (⟨through, key⟩ = target) || decide (w = [j])) &&
+          Shape.ownsAt j target through body && Shape.ownsAt j target through rest
+  def Shapes.ownsAt {V : Vocabulary} (j : Role) (target : Site) (through : List Key) :
+      Shapes V → Bool
+    | .nil => true
+    | .cons arm rest => Shape.ownsAt j target through arm && Shapes.ownsAt j target through rest
 end
 
 mutual

@@ -1,6 +1,7 @@
 module
 
 public import Zkc.Core.Program.Record
+public import Zkc.Core.Program.Located
 
 @[expose] public section
 
@@ -126,7 +127,7 @@ mutual
     | .choice _ _ arms rest => Shapes.events through rename arms ++ Shape.events through rename rest
     | .loop _ _ body rest => Shape.events through rename body ++ Shape.events through rename rest
     | .apply key _ roles inner rest =>
-        Shape.events (through ++ [key]) (fun j => rename (roles.getD j j)) inner ++
+        Shape.events (through ++ [key]) (fun j => rename ((RoleMap.ofRoles roles).to j)) inner ++
           Shape.events through rename rest
     | .block _ _ body rest => Shape.events through rename body ++ Shape.events through rename rest
     | .guard _ _ _ rest => Shape.events through rename rest
@@ -163,7 +164,7 @@ mutual
           Shape.attemptsOwned rename through around rest
     | .apply key _ roles inner rest =>
         (around.isEmpty ||
-          Shape.attemptsOwned (fun j => rename (roles.getD j j)) (through ++ [key]) around
+          Shape.attemptsOwned (fun j => rename ((RoleMap.ofRoles roles).to j)) (through ++ [key]) around
             inner) &&
           Shape.attemptsOwned rename through around rest
     | .block _ _ body rest =>
