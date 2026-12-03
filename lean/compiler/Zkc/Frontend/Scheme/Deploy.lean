@@ -277,6 +277,8 @@ structure Flow where
   role : Nat
   others : Array Nat
   text : String
+  /-- The type of a drawn value. -/
+  drawn : Option ClosedType := none
 
 /-- **The sends and the draws of a protocol instance**, through its applications, each role
 mapped through the role maps to a role of the scheme's protocol (SC3, step 1). -/
@@ -293,8 +295,10 @@ partial def flowsOf (state : Compile.State) (inst : InstanceId) (rename : Nat �
     match flow with
     | .exchange sender receiver _ site =>
       sends := sends.push { role := rename sender, others := #[rename receiver], text := name site }
-    | .draw owner receivers _ site =>
-      draws := draws.push { role := rename owner, others := receivers.map rename, text := name site }
+    | .draw owner receivers law site =>
+      draws := draws.push
+        { role := rename owner, others := receivers.map rename, text := name site,
+          drawn := (state.results.rows[law]?).bind (·.outputs[0]?) }
     | .apply callee roleMap =>
       let (inner, innerDraws) := flowsOf state callee fun role => rename (roleMap[role]?.getD role)
       sends := sends ++ inner
@@ -562,6 +566,32 @@ def deploy (scheme : SchemeEntry) : CompileM SchemeOutcome := do
       refuse "SC5" place s!"scheme `{scheme.name}`: the unit of {what} is a linear type"
     return some found
   let _ ← unitOf layout "its layout"
+  -- every draw between the two roles is of a law that the suite decodes from its units (SC5).
+  -- The rule reads the suite's unit and its challenge field; a suite bound to the vocabulary
+  -- has no unit written, and its scheme waits for it below
+  let inSource := (← lookupModuleMember suite "start" place) matches some (.definition _)
+  let decoders : Option (InstanceId × LinkedType × ClosedType × LinkedType) ←
+    if inSource then
+      let some (.«module» units) ← lookupModuleMember suite "Units" place
+        | throw (.defect s!"the suite `{suiteText}` has no module member `Units`")
+      let some unitTy ← unitOf units s!"its suite `{suiteText}`"
+        | throw (.defect s!"the units of the suite `{suiteText}` have no type member `Unit`")
+      let some (.type challenge) ← lookupModuleMember suite "Challenge" place
+        | throw (.defect s!"the suite `{suiteText}` has no type member `Challenge`")
+      let challengeTy ← coreType challenge
+      for draw in (flowsOf state scheme.protocol id).2 do
+        unless draw.role == verifier && draw.others.contains prover do continue
+        let some drawn := draw.drawn | throw (.defect s!"the draw {draw.text} has no type")
+        let plan := Core.DrawPlan.of (V := Zkc.Vocabulary.Project.Bindings.vocabulary {}) unitTy
+          (← coreType drawn)
+        for decoded in plan.decoderTypes do
+          let decodes := decoded == challengeTy || nonzeroOf challengeTy == some decoded ||
+            positionBound? decoded != none
+          unless decodes do
+            refuse "SC5" place
+              s!"scheme `{scheme.name}`: {draw.text} draws a value of the type {describeType (← get) decoded}; the suite `{suiteText}` decodes its challenge field `{renderType (← get) challenge}`, `nonzero` of it, `bool`, `index<n>`, and tuples and sized collections of them. Draw units and apply a function"
+      pure (some (units, unitTy, challenge, challengeTy))
+    else pure none
   -- the waits
   if let some why := lines.later then return .waiting why
   if !lines.offline.isEmpty then
@@ -583,15 +613,8 @@ def deploy (scheme : SchemeEntry) : CompileM SchemeOutcome := do
     | .error refusal => defectBy scheme code refusal
   unless asked.prover == prover && asked.verifier == verifier do
     throw (.defect s!"scheme `{scheme.name}`: the core reads the prover and the verifier as the roles {asked.prover} and {asked.verifier}, and SC3 as {prover} and {verifier}")
-  let some (.definition _) ← lookupModuleMember suite "start" place
+  let some (units, unitTy, _, challengeTy) := decoders
     | return .waiting s!"its suite `{suiteText}`, which is bound to the vocabulary: the members of a suite of the catalogue are not written in source yet"
-  let some (.«module» units) ← lookupModuleMember suite "Units" place
-    | throw (.defect s!"the suite `{suiteText}` has no module member `Units`")
-  let some unitTy ← unitOf units s!"its suite `{suiteText}`"
-    | throw (.defect s!"the units of the suite `{suiteText}` have no type member `Unit`")
-  let some (.type challenge) ← lookupModuleMember suite "Challenge" place
-    | throw (.defect s!"the suite `{suiteText}` has no type member `Challenge`")
-  let challengeTy ← coreType challenge
   do
     let vocabulary ← getVocabulary
     let mut members : Members := {}
@@ -656,8 +679,7 @@ def deploy (scheme : SchemeEntry) : CompileM SchemeOutcome := do
               | .error why => return .waiting why
             | _ => pure none
         let some (found, count, bound) := decoder
-          | refuse "SC5" place
-              s!"scheme `{scheme.name}`: {(describeSite code site).1} draws a value of the type {describeType (← get) decoded}; the suite `{suiteText}` decodes its challenge field `{renderType (← get) challenge}`, `nonzero` of it, `bool`, `index<n>`, and tuples and sized collections of them. Draw units and apply a function"
+          | throw (.defect s!"scheme `{scheme.name}`: the core asks a decoder at the type {describeType (← get) decoded} at {(describeSite code site).1}, which SC5 did not refuse")
         counts := counts.push count
         unless members.suite.any (fun named => named.slot == Core.SuiteSlot.decode && named.instance_ == found) do
           members := { members with
@@ -687,6 +709,10 @@ def deploy (scheme : SchemeEntry) : CompileM SchemeOutcome := do
     | .ok none => throw (.defect s!"scheme `{scheme.name}`: a derived declaration has no lines")
     | .error refusal => defectBy scheme code refusal
 where
+  /-- The bound of an index that the suite's `position` decodes: one at least. -/
+  positionBound? : LinkedType → Option Nat
+    | .fin bound => if bound ≥ 1 then some bound else none
+    | _ => none
   /-- The type of the elements of a field that are not zero, where the type is a field's. -/
   nonzeroOf : LinkedType → Option LinkedType
     | .nominal (.inl (.field field)) => some (.nominal (.inl (.nonzero field)))
