@@ -196,55 +196,78 @@ which is not that run's commitment: the theorem's hypothesis on the recovery
 refuses the prover's proof (`Zkc/Tests/Core/Deployment/LineComplete.lean`; the native rows on
 the proofs' units and on changed proofs are in `Zkc/Tests/CoreExec/Lines.lean`).
 
-**Where a scheme's protocol is complete on every path, the scheme is accepted or a coin's
-draws run out** (`Lines.complete`, `Zkc/Core/Scheme/LinesEveryPath.lean`;
+**Where a scheme's protocol is complete on every path, the scheme is accepted at its first
+attempt that does not abort, or a coin's draws run out there, or every attempt aborts**
+(`Lines.complete`, `Zkc/Core/Scheme/LinesEveryPath.lean`;
 `Statements.completeOnEveryPath`, which every record meets). The theorem on a run asks things
-of runs; this one asks them of the protocol as written. For a scheme with no samples and no
-retry declared, a model whose layout is lawful and inputs whose statement crosses: where the
-protocol as written is complete against a source for a condition on its results
-(`Lines.CompleteFor`), either the scheme is accepted (`Lines.Accepted`: there is a run of the
-protocol under the scheme's lines against the source that returns results that the condition
-holds of, on which the prover under the scheme's lines, alone, returns its part with a proof
-and the verifier, alone on that proof, returns its part), or the scheme is derived and that
-protocol has a run that stops with a coin's draws run out (`Lines.DrawsRunOut`). A run against
-a source is the only one (`GRun.unique`), so of the two the first holds where the protocol
-under the lines returns, and of an authored scheme; nothing bounds how often a coin's draws
-run out. It holds where the coins are derived, and for an authored scheme. The statement is
+of runs; this one asks them of the protocol as written. For a scheme with no samples declared,
+with a retry or without one, a model whose layout is lawful, a shape that reaches a retried
+attempt at most once on a path, and inputs whose statement crosses: where the protocol as
+written is complete against a source for a condition on its results (`Lines.CompleteFor`),
+the scheme's outcome is one of three (`Lines.Outcome`). At some number below its attempts,
+every number before which aborts (`Lines.AbortsAt`: the run of the protocol under the scheme's
+lines at that number stops naming the prover with the reason `abort`), the scheme is accepted
+(`Lines.Accepted`: the run at that number returns results that the condition holds of, and on
+it the prover under the scheme's lines, alone, returns its part with a proof and the verifier,
+alone on that proof, returns its part), or the scheme is derived and that run stops with a
+coin's draws run out (`Lines.DrawsRunOut`); or the scheme declares a retry and every number
+below its attempts aborts. A scheme with no retry has the one number `0`, so it is accepted or
+a coin's draws run out (`Lines.Outcome.single`). A run against a source at a number is the
+only one (`GRun.unique`), so which case holds is read off the runs
+(`Lines.Outcome.accepted`); an authored scheme has no coin whose draws run out. Nothing bounds
+how often a coin's draws run out or how many attempts abort, and where every number aborts
+the theorem does not state how the retried prover stops. It holds where the coins are
+derived, and for an authored scheme. The statement is
 beside the specification's sentence on a derived scheme's completeness
 ([meaning](spec/core/meaning.md#runs)) and is no case of it: it fixes what the world gives
 where that sentence ranges over every sampler; it asks that the law of a coin that a role
 hears allows every valid value of the coin's type, and that every such value crosses; and it
-concludes with the second outcome where that sentence supposes that no decoder gives nothing
-up to its bound.
-`Lines.CompleteFor` is a property of every path of the protocol whose coins that a role hears
-are any values that their laws allow and whose other given values are the source's: the
-protocol never stops; the source has an answer where a value is asked of it; each message of
-the prover crosses; at each coin that a role hears, every valid value of the coin's type is
-one that its law allows there, and crosses; and where the protocol returns, the condition
-holds of its results and each message that the layout recovers is what the recovery computes
-from the statement and what the proof holds of that path. It is the protocol's completeness
-together with the recovery's correctness on the protocol's paths. No hypothesis is about a
-run. The line's own computations are defined by admission and the record's cover: a function
+has the outcome that a coin's draws run out where that sentence supposes that no decoder
+gives nothing up to its bound.
+`Lines.CompleteFor` is a property, at each number below the scheme's attempts, of every path
+of the protocol as written at that number (`Lines.writtenAt`: with a retry, the retried
+attempt has that number, so the prover's private coins inside it are asked at their
+occurrences under the attempt's frame, where the deployed prover asks them) whose coins that
+a role hears are any values that their laws allow and whose other given values are the
+source's: the source has an answer where a value is asked of it; each message of the prover
+crosses; at each coin that a role hears, every valid value of the coin's type is one that its
+law allows there, and crosses; where the protocol returns, the condition holds of its results
+and each message that the layout recovers is what the recovery computes from the statement
+and what the proof holds of that path; and the protocol stops only where the scheme declares
+a retry, naming the prover with the reason `abort`, so a scheme with no retry never stops. It
+is the protocol's completeness together with the recovery's correctness on the protocol's
+paths. No hypothesis is about a run. With a retry, the scheme's line lets the prover's private
+coins through, so the protocol under the line at a number is the line's run on the protocol
+at that number (`Channel.LetsCoinsThrough`, `Zkc/Core/Projection/CoinsThrough.lean`). The
+line's own computations are defined by admission and the record's cover: a function
 that the telling line calls (the suite's `start`, `absorb` and `squeeze`, a decoder, a writer
 of the suite's unit layout) cannot stop and gives valid results on valid operands, so a leaf
 of that layout writes every valid value, and each label that the line computes is shorter than
-`2^64` bytes, which the cover now decides. It is met at four records of the tests, with the
-protocol's property proved by an evaluation in the kernel over the eleven scalars at each
-challenge (`Process.followsBy`), each concluding that the scheme is accepted: Schnorr read as
-it comes, Schnorr with its challenge carried and its commitment recovered (the recovery at
-each of the eleven challenges), an authored scheme, and a scheme whose entry applies a callee
-of two blocks (a hundred and twenty-one paths). Each of those protocols has no output, so the
-condition on the results is the trivial one there. The second conclusion is met at the
-Schnorr scheme over a suite whose decoder gives nothing for most bytes: every hypothesis
-holds, a coin's draws run out, and the scheme is not accepted. Two controls, each by one path: the scheme
-whose recovery gives the statement's point fails the hypothesis by the recovery's condition
-(its protocol is Schnorr's), and at a witness that is not the statement's the protocol stops
+`2^64` bytes, which the cover now decides. Each case of the outcome is met at records of the
+tests, with the protocol's property proved by an evaluation in the kernel over the eleven
+scalars at each challenge, at every number (`Process.followsBy`). Accepted at the number `0`:
+Schnorr read as it comes, Schnorr with its challenge carried and its commitment recovered
+(the recovery at each of the eleven challenges), an authored scheme, and a scheme whose entry
+applies a callee of two blocks (a hundred and twenty-one paths). Accepted at a later number,
+the numbers before it aborting: the retried scheme at the number `1`, and the scheme whose
+abort reads the public coin at the number `2`, whose protocol aborts on one of the eleven
+paths at every number. A coin's draws run out: at the Schnorr scheme over a suite whose
+decoder gives nothing for most bytes, where every hypothesis holds and the scheme is not
+accepted; and at the retried scheme over that suite at the number `1`, after the number `0`
+aborts. Every number aborts: the scheme whose abort reads the public coin, against a source
+whose nonce gives the aborting challenge at each of its four numbers. Each of those protocols
+has no output, so the condition on the results is the trivial one there. Three controls, each
+by one path: the scheme whose recovery gives the statement's point fails the hypothesis by
+the recovery's condition (its protocol is Schnorr's); at a witness that is not the
+statement's the protocol of a scheme with no retry stops; and at the retried scheme and such
+a witness the protocol stops with the verifier's refusal, which is no abort of the prover's
 (`Zkc/Tests/Core/Deployment/LineEveryPath.lean`).
 
 The core has no theorem yet for: completeness under the sampler (both theorems ask that no
-samples are declared); completeness for every path of a scheme with a retry, whose protocol is
-not complete where an attempt may abort, or in the world that asks a service, or for every
-sampler; a bound on how often a coin's draws run out; a coin whose
+samples are declared); completeness for every path in the world that asks a service, or for
+every sampler; a bound on how often a coin's draws run out or a retry's attempts abort; that
+the retried prover stops `exhausted` where every attempt aborts (a native row shows it at a
+fixture); a retried attempt that the shape reaches more than once on a path; a coin whose
 law's support is smaller than its type's valid values; that a role under its lines never stops
 `undefined` (`Statements.deployedSafe`, stated on the lines and not proved); what a role under
 its lines asks; and the link of the asking world to an ideal random

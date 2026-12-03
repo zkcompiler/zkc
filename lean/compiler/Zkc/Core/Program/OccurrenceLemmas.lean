@@ -169,26 +169,51 @@ front. -/
 theorem Occurrence.slot_under_line (key : Key) (at_ : Occurrence) :
     (at_.under (.line key)).slot = ⟨key :: at_.slot.lines, at_.slot.site⟩ := rfl
 
+/-- **An occurrence above every line**: no line's frame is on its path. An occurrence of a
+program is one, and so is a coin of a program under the frame of an attempt; what a line adds
+is not. It is what a line reads of the occurrence of an event of the protocol above it: the
+event's slot is its site's, and no line added it. -/
+def Occurrence.Unlined (at_ : Occurrence) : Prop := Frame.lines at_.path = []
+
+/-- An occurrence of a program is above every line. -/
+theorem Occurrence.unlined_ofProgram {at_ : Occurrence} (program : at_.OfProgram) :
+    at_.Unlined := by
+  obtain ⟨path, key⟩ := at_
+  show Frame.lines path = []
+  induction path with
+  | nil => rfl
+  | cons frame rest ih =>
+      have rest' := ih fun f here => program f (List.mem_cons_of_mem _ here)
+      have first := program frame List.mem_cons_self
+      cases frame with
+      | application _ => exact rest'
+      | iteration _ _ => exact rest'
+      | attempt _ _ => cases first
+      | line _ => cases first
+
+/-- Under the frame of an attempt an occurrence above every line is above every line. -/
+theorem Occurrence.Unlined.under_attempt {at_ : Occurrence} (unlined : at_.Unlined) (key : Key)
+    (number : Nat) : (at_.under (.attempt key number)).Unlined :=
+  unlined
+
+/-- An occurrence above every line is at the slot of its site. -/
+theorem Occurrence.Unlined.slot {at_ : Occurrence} (unlined : at_.Unlined) :
+    at_.slot = Slot.ofSite at_.site := by
+  show Slot.mk (Frame.lines at_.path) _ = Slot.mk [] _
+  rw [unlined]
+
+/-- No line added an occurrence above every line. -/
+theorem Occurrence.Unlined.addedByLine {at_ : Occurrence} (unlined : at_.Unlined) :
+    at_.addedByLine = false := by
+  obtain ⟨path, key⟩ := at_
+  cases path with
+  | nil => rfl
+  | cons frame rest => cases frame <;> first | rfl | cases unlined
+
 /-- An occurrence of a program is at a slot of the program. -/
 theorem Occurrence.slot_ofProgram {at_ : Occurrence} (program : at_.OfProgram) :
-    at_.slot = Slot.ofSite at_.site := by
-  obtain ⟨path, key⟩ := at_
-  have none_ : ∀ (path : List Frame), (∀ frame ∈ path, frame.ofProgram = true) →
-      Frame.lines path = [] := by
-    intro path
-    induction path with
-    | nil => intro _; rfl
-    | cons frame rest ih =>
-        intro all
-        have rest' := ih fun f here => all f (List.mem_cons_of_mem _ here)
-        have first := all frame List.mem_cons_self
-        cases frame with
-        | application _ => exact rest'
-        | iteration _ _ => exact rest'
-        | attempt _ _ => cases first
-        | line _ => cases first
-  show Slot.mk (Frame.lines path) _ = Slot.mk [] _
-  rw [none_ path program]
+    at_.slot = Slot.ofSite at_.site :=
+  (Occurrence.unlined_ofProgram program).slot
 
 /-- What a line adds is at no slot of the program. -/
 theorem Occurrence.slot_under_line_ne (key : Key) (at_ : Occurrence) (site : Site) :

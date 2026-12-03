@@ -96,6 +96,15 @@ def RolesReturn (world : Challenge) (values : HList (LVal M) L.entry.ins) (sourc
     Alone M source L.verifier (L.verifies M world (hideAll M L.verifier values) proof) recordV
       (.returned (hideAll M L.verifier out))
 
+/-- **The protocol under a scheme's lines aborts at a number**: its run against the source at
+that number stops naming the prover with the reason `abort`, and the values of the run's wire
+cross. What completeness asks of the attempts before the one that returns. -/
+def AbortsAt (world : Challenge) (values : HList (LVal M) L.entry.ins) (source : Source M)
+    (j : Nat) : Prop :=
+  ∃ events who why,
+    GRun M source (L.protocolAt M world values j) events (.stopped who why) ∧
+      L.prover ∈ who ∧ why.isAbort = true ∧ CrossesWire M (L.sent events)
+
 /-- **The recovery computes the recovered messages of a wire**: from the statement and what
 the proof holds of the wire, the definition that the record holds for each message of the
 wire that the layout recovers gives that message. What completeness asks of a layout that
@@ -933,9 +942,7 @@ theorem complete_on_run (world : Challenge) (values : HList (LVal M) L.entry.ins
     (lawful : L.LayoutLawful M) (within : k < L.attempts)
     (once : ∀ bound site, L.declaration.retry = some (bound, site) →
       L.entry.shape.atMostOnce site [] = true)
-    (aborts : ∀ j, j < k → ∃ events who why,
-      GRun M source (L.protocolAt M world values j) events (.stopped who why) ∧
-        L.prover ∈ who ∧ why.isAbort = true ∧ CrossesWire M (L.sent events))
+    (aborts : ∀ j, j < k → L.AbortsAt M world values source j)
     {events : List (Event M)} {out : HList (LVal M) L.entry.outs}
     (run : GRun M source (L.protocolAt M world values k) events (.returned out))
     (crosses : CrossesWire M (L.sent events)) (recovers : L.Recovers M values (L.sent events)) :

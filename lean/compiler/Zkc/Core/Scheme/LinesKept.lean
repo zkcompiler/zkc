@@ -301,14 +301,15 @@ def Meets (source : Source M) : GOp M → Prop
   | .given _ _ _ at_ _ _ τ => (source at_ τ).isSome = true
 
 /-- At a flow of the entry's shape that meets what completeness asks: its reply is permitted,
-its occurrence is the program's, and a message of the prover crosses. -/
+no line added its occurrence, and a message of the prover crosses. -/
 theorem meets_flow (source : Source M) {kind : FlowKind} {giver : Role} {getters : List Role}
     {at_ : Occurrence} {τ : V.Ty} {x : M.Val τ}
     (meets : L.Meets M source (.flow kind giver getters at_ τ x) ∧
-      GOp.OfShape (M := M) (L.entry.shape.events [] id) (.flow kind giver getters at_ τ x)) :
+      GOp.OfShapeUnlined (M := M) (L.entry.shape.events [] id)
+        (.flow kind giver getters at_ τ x)) :
     Source.Replies M source (.flow kind giver getters at_ τ x) () ∧
       at_.addedByLine = false ∧ (giver = L.prover → Ty.Crosses M.toCarriers τ x) :=
-  ⟨trivial, Occurrence.addedByLine_ofProgram meets.2.1, meets.1⟩
+  ⟨trivial, meets.2.1.addedByLine, meets.1⟩
 
 /-- At a coin of the verifier that the prover hears and that meets what completeness asks:
 every valid value is a permitted reply, and crosses. -/
@@ -328,7 +329,7 @@ theorem meets_others (source : Source M) {kind : GivenKind V} {owner : Role}
     {hearers : List Role} {at_ : Occurrence} {ins : List V.Ty} {payload : HList M.Val ins}
     {τ : V.Ty}
     (meets : L.Meets M source (.given kind owner hearers at_ ins payload τ) ∧
-      GOp.OfShape (M := M) (L.entry.shape.events [] id)
+      GOp.OfShapeUnlined (M := M) (L.entry.shape.events [] id)
         (.given kind owner hearers at_ ins payload τ))
     (other : ∀ law, kind = .coin law → ¬(owner = L.verifier ∧ L.prover ∈ hearers)) :
     (source at_ τ).isSome = true ∧
@@ -353,7 +354,8 @@ valid"**, at each event of the entry's shape that meets what completeness asks, 
 answers: the line's own source computes and asks nothing. -/
 theorem telling_kept {d : L.DerivedPart} (some_ : L.derived = some d) (source : Source M) :
     (d.telling M L).Kept L.prover L.verifier (fun s => M.Valid d.stateTy s)
-      (fun op => L.Meets M source op ∧ GOp.OfShape (M := M) (L.entry.shape.events [] id) op)
+      (fun op => L.Meets M source op ∧
+        GOp.OfShapeUnlined (M := M) (L.entry.shape.events [] id) op)
       (fun count => (d.squeezes.find count).isSome = true) source where
   absorbs := by
     intro s kind getters at_ τ x valid meets gets flagged
@@ -387,10 +389,10 @@ theorem telling_kept {d : L.DerivedPart} (some_ : L.derived = some d) (source : 
   begins := by
     intro s law hearers at_ ins payload τ valid meets hears
     obtain ⟨leaves, _, _, _⟩ := L.derived_covered some_
-    obtain ⟨program, e, inside, atSite, rfl, ofClass⟩ := meets.2
+    obtain ⟨unlined, e, inside, atSite, rfl, ofClass⟩ := meets.2
     obtain ⟨draw, planned, counts, label⟩ := L.coin_planned some_ inside ofClass ⟨rfl, hears⟩
     have slot : at_.slot = Slot.ofSite e.site :=
-      (Occurrence.slot_ofProgram program).trans (congrArg Slot.ofSite atSite.symm)
+      unlined.slot.trans (congrArg Slot.ofSite atSite.symm)
     have fits : (drawLabel at_.slot.site).length < Format.naturalBound := by
       rwa [atSite] at label
     obtain ⟨units, labelled, ok⟩ :=
