@@ -185,16 +185,16 @@ def canonicalFormat (τ : V.Ty) : Format CanonicalRefusal Nat (M.Val τ) :=
 theorem canonicalFormat_lawful (τ : V.Ty) :
     (canonicalFormat M codecs τ).Lawful (Ty.Crosses M.toCarriers τ) where
   readsBack :=
-    Format.compose_readsBack canonicalNatural_readsBack (fun key => (codecs.lawful key).readsBack)
-      τ
+    Format.compose_readsBack τ
+      (.of_all canonicalNatural_readsBack (fun key => (codecs.lawful key).readsBack) _)
   onlyWritten :=
-    Format.compose_onlyWritten canonicalNatural_onlyWritten
-      (fun key => (codecs.lawful key).onlyWritten) τ
+    Format.compose_onlyWritten τ
+      (.of_all canonicalNatural_onlyWritten (fun key => (codecs.lawful key).onlyWritten) _)
 
 /-- **Every unit that the canonical format writes for a value that crosses is a byte.** -/
 theorem canonicalFormat_bytes (τ : V.Ty) :
     (canonicalFormat M codecs τ).WritesUnits (· < 256) (Ty.Crosses M.toCarriers τ) :=
-  Format.compose_writesUnits canonicalNatural_bytes codecs.bytes τ
+  Format.compose_writesUnits τ (.of_all canonicalNatural_bytes codecs.bytes _)
 
 end
 

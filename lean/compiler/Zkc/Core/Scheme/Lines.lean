@@ -224,27 +224,46 @@ def Derived.sampled (d : Lines.Derived V L.admitted.program.headers.fns)
     ((Samples.onRole (d.sample M L ins)).run p ()).map (·.1)
   else p
 
-/-- What the verifier has of a proof: its units, the place reached in them, and the values
-that were read ahead, each at the slot and the type that it was read for. -/
+/-- What the verifier has of a proof: the units that are left, and the values that were read
+ahead, each at the slot and the type that it was read for. -/
 structure Reading where
-  cells : List (M.Val L.unitTy)
-  place : Nat
+  left : List (M.Val L.unitTy)
   ahead : SlotTable V M.Val
 
-/-- The units of a value by the layout's write, after what is written. -/
-def appendUnits (w : List (M.Val L.unitTy)) {τ : V.Ty}
-    (write : TypedFnRef V L.admitted.program.headers.fns [τ] [.seq L.unitTy none])
-    (x : M.Val τ) : Except Stop (List (M.Val L.unitTy)) := do
-  let .cons units .nil ← Local.result (write.eval M (L.fnTable M) (.cons x .nil))
-  .ok (w ++ (units : List (M.Val L.unitTy)))
+/-- The transport's refusal of what it reads at an occurrence: `reject` there, under the
+transport's key. -/
+def rejectAt (at_ : Occurrence) : Stop :=
+  .declared .reject (at_.under (.line Lines.transports))
 
-/-- A value read at the place reached, by the layout's read; the place moves on. -/
-def readNext (r : L.Reading M) {τ : V.Ty}
-    (read : SafeFnRef V L.admitted.program.headers.fns
-      [.seq L.unitTy none, .nat] [τ, .nat]) : Except Stop (M.Val τ × L.Reading M) := do
-  let .cons x (.cons place .nil) ← Local.result (read.eval M (L.fnTable M)
-    (.cons (r.cells : List (M.Val L.unitTy)) (.cons (r.place : Nat) .nil)))
-  .ok (x, { r with place := place })
+/-- The transport's refusal of a value that does not cross (a natural or a length that is not
+below `2^64`): `refused` at the value's occurrence, under the transport's key. -/
+def unfitAt (at_ : Occurrence) : Stop :=
+  .declared .refused (at_.under (.line Lines.transports))
+
+/-- The transport's refusal of a proof as a whole: `reject` at the transport's key. -/
+def rejectWhole : Stop :=
+  .declared .reject ⟨[.line Lines.transports], ⟨0⟩⟩
+
+/-- **The format of a type under a scheme's layout, at a model**: the composition over the
+record's leaves (`Format.compose`). It is one format, wherever the value is written or read. -/
+def format (τ : V.Ty) : Format LayoutRefusal (M.Val L.unitTy) (M.Val τ) :=
+  Format.compose M.toCarriers (L.leaves.leaves M (L.fnTable M)) .unfit .unread τ
+
+/-- The units of a value at an occurrence, after what is written. A value that does not cross
+stops `refused` there. -/
+def appendUnits (w : List (M.Val L.unitTy)) (at_ : Occurrence) {τ : V.Ty} (x : M.Val τ) :
+    Except Stop (List (M.Val L.unitTy)) :=
+  match (L.format M τ).write x with
+  | .ok units => .ok (w ++ units)
+  | .error why => .error (why.stop (Lines.unfitAt at_) (Lines.rejectAt at_))
+
+/-- A value of a type read from the units that are left; what follows it is left. Units that
+are not a value stop as `refuse`. -/
+def readWith (r : L.Reading M) (refuse : Stop) (τ : V.Ty) :
+    Except Stop (M.Val τ × L.Reading M) :=
+  match (L.format M τ).read r.left with
+  | .ok (x, rest) => .ok (x, { r with left := rest })
+  | .error why => .error (why.stop refuse refuse)
 
 /-- A told coin against a carried one, by the layout's equality: a difference is a rejection at
 the told occurrence under the transport's key. -/
@@ -254,54 +273,49 @@ def compareCarried (at_ : Occurrence) {τ : V.Ty}
   let .cons same .nil ← Local.result (equal.eval M (L.fnTable M)
     (.cons told (.cons carried .nil)))
   if (same : Bool) = true then .ok ()
-  else .error (.declared .reject (at_.under (.line Lines.transports)))
+  else .error (Lines.rejectAt at_)
 
 /-- Nothing of the proof is left, or a rejection at the transport's key. -/
 def readOut (r : L.Reading M) : Except Stop Unit :=
-  if r.place = r.cells.length then .ok ()
-  else .error (.declared .reject ⟨[.line Lines.transports], ⟨0⟩⟩)
+  if r.left.isEmpty then .ok () else .error Lines.rejectWhole
 
-/-- **The transport of a layout that is read as it comes**: a message is written by the
-layout's member that the resolution holds for its slot, and read back at the place reached; a
-told coin is looked up at the slot of the coin that it tells, and is written, and compared
-with the one read, where the resolution holds the layout's equality for that slot, which is
-where the layout carries the coin; at the end nothing is left. A message at a slot with no
-entry stops `undefined`. -/
+/-- **The transport of a layout that is read as it comes**: a message that the proof holds is
+written by the format of its type at its occurrence, and read back from the units that are
+left; a told coin is looked up at the slot of the coin that it tells, and is written, and
+compared with the one read, where the resolution holds the layout's equality for that slot,
+which is where the layout carries the coin; at the end nothing is left. A message at a slot
+that the proof does not hold stops `undefined`. -/
 def streaming : Transport M (List (M.Val L.unitTy)) (L.Reading M) where
   write w at_ τ x :=
-    match L.written.find at_.slot τ with
-    | some found => L.appendUnits M w found.1 x
-    | none => .error .undefined
+    if (at_.slot, τ) ∈ L.written then L.appendUnits M w at_ x else .error .undefined
   tell w at_ τ x :=
-    match L.compared.find at_.slot.addedAt τ, L.written.find at_.slot.addedAt τ with
-    | some _, some found => L.appendUnits M w found.1 x
-    | some _, none => .error .undefined
-    | none, _ => .ok w
-  opened proof := .ok ⟨proof, 0, []⟩
+    match L.compared.find at_.slot.addedAt τ with
+    | some _ =>
+        if (at_.slot.addedAt, τ) ∈ L.written then L.appendUnits M w at_ x else .error .undefined
+    | none => .ok w
+  opened proof := .ok ⟨proof, []⟩
   read r at_ τ :=
-    match L.written.find at_.slot τ with
-    | some found => L.readNext M r found.2
-    | none => .error .undefined
+    if (at_.slot, τ) ∈ L.written then L.readWith M r (Lines.rejectAt at_) τ else .error .undefined
   told r at_ τ x :=
-    match L.compared.find at_.slot.addedAt τ, L.written.find at_.slot.addedAt τ with
-    | some equal, some found => do
-        let out ← L.readNext M r found.2
-        L.compareCarried M at_ equal x out.1
-        .ok out.2
-    | some _, none => .error .undefined
-    | none, _ => .ok r
+    match L.compared.find at_.slot.addedAt τ with
+    | some equal =>
+        if (at_.slot.addedAt, τ) ∈ L.written then do
+          let out ← L.readWith M r (Lines.rejectAt at_) τ
+          L.compareCarried M at_ equal x out.1
+          .ok out.2
+        else .error .undefined
+    | none => .ok r
   closed r := L.readOut M r
 
-/-- The proof read whole: each value that it holds, in the order of `wire`, by the layout's
-read for its slot. -/
+/-- The proof read whole: each value that it holds, in the order of `wire`, by the format of
+its type; a value that is not read refuses the proof. -/
 def readAhead (r : L.Reading M) : List (Slot × V.Ty) → Except Stop (L.Reading M)
   | [] => .ok r
   | (slot, τ) :: rest =>
-      match L.written.find slot τ with
-      | some found => do
-          let out ← L.readNext M r found.2
-          readAhead { out.2 with ahead := out.2.ahead ++ [(slot, ⟨τ, out.1⟩)] } rest
-      | none => .error .undefined
+      if (slot, τ) ∈ L.written then do
+        let out ← L.readWith M r Lines.rejectWhole τ
+        readAhead { out.2 with ahead := out.2.ahead ++ [(slot, ⟨τ, out.1⟩)] } rest
+      else .error .undefined
 
 /-- Values as the operands of a function of given types, where each is of its type. -/
 def operandsAt : (types : List V.Ty) → List ((τ : V.Ty) × M.Val τ) → Option (HList M.Val types)
@@ -324,25 +338,25 @@ def recoverMessage (statement : List ((τ : V.Ty) × M.Val τ)) (r : L.Reading M
       .ok x
 
 /-- **The transport of a layout that recovers a message.** The prover writes every message
-that the resolution holds the layout's members for, which is every one that is not recovered,
-and a told coin where the layout carries it. The verifier reads the whole proof first and
-refuses one with units left; then a message is the value read for its slot, or is recovered
-from the statement and what was read; and a told coin that the layout carries is compared with
-the value read for the coin's slot. -/
+that the proof holds, which is every one that is not recovered, and a told coin where the
+layout carries it. The verifier reads the whole proof first and refuses one with units left;
+then a message is the value read for its slot, or is recovered from the statement and what was
+read; and a told coin that the layout carries is compared with the value read for the coin's
+slot. -/
 def compact (statement : List ((τ : V.Ty) × M.Val τ)) :
     Transport M (List (M.Val L.unitTy)) (L.Reading M) where
   write w at_ τ x :=
-    match L.recovered.find at_.slot τ, L.written.find at_.slot τ with
-    | some _, _ => .ok w
-    | none, some found => L.appendUnits M w found.1 x
-    | none, none => .error .undefined
+    match L.recovered.find at_.slot τ with
+    | some _ => .ok w
+    | none =>
+        if (at_.slot, τ) ∈ L.written then L.appendUnits M w at_ x else .error .undefined
   tell w at_ τ x :=
-    match L.compared.find at_.slot.addedAt τ, L.written.find at_.slot.addedAt τ with
-    | some _, some found => L.appendUnits M w found.1 x
-    | some _, none => .error .undefined
-    | none, _ => .ok w
+    match L.compared.find at_.slot.addedAt τ with
+    | some _ =>
+        if (at_.slot.addedAt, τ) ∈ L.written then L.appendUnits M w at_ x else .error .undefined
+    | none => .ok w
   opened proof := do
-    let r ← L.readAhead M ⟨proof, 0, []⟩ L.wire
+    let r ← L.readAhead M ⟨proof, []⟩ L.wire
     L.readOut M r
     .ok r
   read r at_ τ :=

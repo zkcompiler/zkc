@@ -210,9 +210,11 @@ structure Lines.Derived (V : Vocabulary) (fns : List (FnHeader V)) where
 
 /-- **A declaration resolved against an admitted program, as data**: the entry, the prover and
 the verifier, the transcript's part when the construction is derived, the layout with the type
-of its units, which is not linear, and the tables of the transport and of the samples. `written` has the layout's
-members for every message of the prover to the verifier that the proof holds and for every
-coin that it carries, at the coin's slot; `compared` the layout's equality for a carried coin;
+of its units, which is not linear, and the tables of the transport and of the samples. `written` is every
+message of the prover to the verifier that the proof holds and every coin that it carries, by
+its slot and its type; `leaves` the layout's leaves, by their type, for the types of `written`
+(a type's writer and reader are the composition over them, `Format.compose`); `compared` the
+layout's equality for a carried coin;
 `wire` what a layout that is read whole reads, in order; `recovered` the definition that
 computes a message that the proof omits, from the statement and the values of `wire`; `sampled`
 the definition that derives a coin of the prover that nobody hears, from the prover's inputs,
@@ -229,9 +231,8 @@ structure Lines.Data (V : Vocabulary) where
   layout : Layout
   unitTy : V.Ty
   unitFree : Ty.isLinear V unitTy = false
-  written : SlotTable V fun τ =>
-    TypedFnRef V admitted.program.headers.fns [τ] [.seq unitTy none] ×
-      SafeFnRef V admitted.program.headers.fns [.seq unitTy none, .nat] [τ, .nat]
+  written : List (Slot × V.Ty)
+  leaves : LeafTable V admitted.program.headers.fns unitTy
   compared : SlotTable V fun τ => TypedFnRef V admitted.program.headers.fns [τ, τ] [.bool]
   wire : List (Slot × V.Ty)
   recovered : SlotTable V fun τ =>
@@ -271,8 +272,9 @@ def events : List (ShapeEvent V × Bool) :=
 
 /-- **The tables have an entry for every event that a line reads**: each message of the prover
 to the verifier is written or recovered, and its encoder is there where the transcript absorbs
-it; each coin of the verifier that the prover hears has the suite's member of its law, and the
-layout's members where it is carried; each coin of the prover that nobody hears has the
+it; each coin of the verifier that the prover hears has the suite's member of its law, and is
+held and compared where it is carried; every leaf type of a type that the proof holds has a
+leaf in the table; each coin of the prover that nobody hears has the
 definition that derives it, where the scheme declares one; the statement's encoders are at the
 statement's types; and `wire` is the shape's order. -/
 def covers : Bool :=
@@ -283,7 +285,7 @@ def covers : Bool :=
         if giver = D.prover ∧ D.verifier ∈ getters then
           (if (D.layout.recover.lookup e.1.site).isSome then
               (D.recovered.find slot e.1.τ).isSome
-            else (D.written.find slot e.1.τ).isSome) &&
+            else decide ((slot, e.1.τ) ∈ D.written)) &&
           (match D.derived with
             | some d =>
                 !e.2 || (d.absorbed.find slot e.1.τ).any fun found => decide (found.1 = kind)
@@ -295,25 +297,26 @@ def covers : Bool :=
             | some d => (d.derived.find slot e.1.τ).any fun found => decide (found.1 = law)
             | none => true) &&
           (if e.1.site ∈ D.layout.carry then
-              (D.written.find slot e.1.τ).isSome && (D.compared.find slot e.1.τ).isSome
+              decide ((slot, e.1.τ) ∈ D.written) && (D.compared.find slot e.1.τ).isSome
             else true)
         else if owner = D.prover ∧ hearers = [] then
           D.declaration.samples.isNone || (D.sampled.find slot e.1.τ).isSome
         else true
     | .given (.request _) _ _ => true) &&
+  (D.written.all fun held => held.2.leafTypes.all fun leaf => (D.leaves.find leaf).isSome) &&
   (match D.derived with
     | some d => decide (d.statement.map (·.1) = statementOf D.entry D.prover D.verifier)
     | none => true) &&
   decide (D.wire = wireOf D.entry D.prover D.verifier D.layout)
 
-/-- **The transport's tables hold members of the declared layout**: the write and the read of
-each written entry, and the equality of each compared entry, are definitions that the layout's
+/-- **The transport's tables hold members of the declared layout**: the writer and the reader
+of each leaf, and the equality of each compared entry, are definitions that the layout's
 module names at that slot, by the key of the reference's header. A law of the layout's module
-is then a law of the record's entries. -/
+is then a law of the record's leaves. -/
 def ofLayout : Bool :=
-  (D.written.all fun entry =>
-    decide ((LayoutSlot.write, entry.2.2.1.hdr.key) ∈ D.layout.module.members) &&
-      decide ((LayoutSlot.read, entry.2.2.2.hdr.key) ∈ D.layout.module.members)) &&
+  (D.leaves.all fun entry =>
+    decide ((LayoutSlot.write, entry.2.write.hdr.key) ∈ D.layout.module.members) &&
+      decide ((LayoutSlot.read, entry.2.read.hdr.key) ∈ D.layout.module.members)) &&
   D.compared.all fun entry =>
     decide ((LayoutSlot.equal, entry.2.2.hdr.key) ∈ D.layout.module.members)
 
@@ -418,15 +421,10 @@ def participants (heard : Bool) (prover verifier : Role) (e : ShapeEvent V) :
       if (owner = prover ∨ prover ∉ hearers) ∧ (owner = verifier ∨ verifier ∉ hearers) then none
       else some .request
 
-/-- The layout's write and read for what the proof holds at an event: a message of the prover
-to the verifier that the layout does not recover, and a coin of the verifier that the prover
-hears at a site that the layout carries. -/
-def resolveWritten (a : Admitted V) (layout : Layout) (unitTy : V.Ty)
-    (prover verifier : Role) (declKey : Key) (e : ShapeEvent V) :
-    Except Resolution.Refusal
-      (Option (Slot × ((τ : V.Ty) ×
-        (TypedFnRef V a.program.headers.fns [τ] [.seq unitTy none] ×
-          SafeFnRef V a.program.headers.fns [.seq unitTy none, .nat] [τ, .nat])))) :=
+/-- What the proof holds at an event: a message of the prover to the verifier that the layout
+does not recover, and a coin of the verifier that the prover hears at a site that the layout
+carries, by its site and its type. -/
+def heldAt (layout : Layout) (prover verifier : Role) (e : ShapeEvent V) : Option (Site × V.Ty) :=
   let held : Bool :=
     match e.cls with
     | .flow _ giver getters =>
@@ -434,12 +432,22 @@ def resolveWritten (a : Admitted V) (layout : Layout) (unitTy : V.Ty)
     | .given (.coin _) owner hearers =>
         decide (owner = verifier ∧ prover ∈ hearers ∧ e.site ∈ layout.carry)
     | .given (.request _) _ _ => false
-  if held then
-    match findLayoutWrite a layout.module unitTy e.τ,
-        findLayoutRead a layout.module unitTy e.τ with
-    | some write, some read => .ok (some (Slot.ofSite e.site, ⟨e.τ, (write, read)⟩))
-    | _, _ => Resolution.refuse declKey .written e.site
-  else .ok none
+  if held then some (e.site, e.τ) else none
+
+/-- **The layout's leaves for the leaf types that are asked**, each at the site of what the
+proof holds there: a leaf type that the table has is not looked up again, and one for which
+the layout's module has no writer and reader is refused at its site. -/
+def resolveLeaves (a : Admitted V) (layout : Layout) (unitTy : V.Ty) (declKey : Key) :
+    List (Site × V.Ty) → LeafTable V a.program.headers.fns unitTy →
+    Except Resolution.Refusal (LeafTable V a.program.headers.fns unitTy)
+  | [], table => .ok table
+  | (site, leaf) :: rest, table =>
+      match table.find leaf with
+      | some _ => resolveLeaves a layout unitTy declKey rest table
+      | none =>
+          match findLayoutLeaf a layout.module unitTy leaf with
+          | some found => resolveLeaves a layout unitTy declKey rest (table ++ [⟨leaf, found⟩])
+          | none => Resolution.refuse declKey .written site
 
 /-- The layout's equality for a coin that it carries. -/
 def resolveCompared (a : Admitted V) (layout : Layout) (prover verifier : Role) (declKey : Key)
@@ -618,9 +626,12 @@ def resolveProved (enc : VocabEncoder V) (a : Admitted V) (declaration : Declara
               match findLayoutUnit a layout.module with
               | none => Resolution.refuse declaration.key .layoutUnit
               | some ⟨unitTy, ⟨unitFree⟩⟩ => do
-                  let written ←
-                    eachEvent (resolveWritten a layout unitTy prover verifier declaration.key)
-                      events
+                  let held := events.filterMap (heldAt layout prover verifier)
+                  let written := held.map fun entry => (Slot.ofSite entry.1, entry.2)
+                  let leaves ←
+                    resolveLeaves a layout unitTy declaration.key
+                      (held.flatMap fun entry => entry.2.leafTypes.map fun leaf => (entry.1, leaf))
+                      []
                   let compared ←
                     eachEvent (resolveCompared a layout prover verifier declaration.key) events
                   let wire := wireOf entry prover verifier layout
@@ -642,7 +653,7 @@ def resolveProved (enc : VocabEncoder V) (a : Admitted V) (declaration : Declara
                     Lines.Data.checked
                       { admitted := a, declaration, entry, callee, prover, verifier,
                         apart := proverAndVerifier_apart roles, derived, layout, unitTy,
-                        unitFree, written, compared, wire, recovered, sampled }
+                        unitFree, written, leaves, compared, wire, recovered, sampled }
 
 /-- **The resolution of a declaration against an admitted program**: none for an interactive
 scheme, whose roles run as they are. -/

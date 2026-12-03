@@ -46,6 +46,10 @@ of bytes: it is below `256`). -/
 def WritesUnits (unit : U → Prop) (valid : A → Prop) (f : Format E U A) : Prop :=
   ∀ a units, valid a → f.write a = .ok units → ∀ u, u ∈ units → unit u
 
+/-- Every refusal of the writer and of the reader meets a condition. -/
+def Refuses (ok : E → Prop) (f : Format E U A) : Prop :=
+  (∀ a e, f.write a = .error e → ok e) ∧ ∀ units e, f.read units = .error e → ok e
+
 /-- The two directions of a format's law on a domain. -/
 structure Lawful (valid : A → Prop) (f : Format E U A) : Prop where
   readsBack : f.ReadsBack valid
@@ -421,6 +425,182 @@ theorem counted_writesUnits {length : Format E U Nat} {f : Format E U A} {valid 
           rcases List.mem_append.mp inside with inFirst | inOthers
           · exact hl xs.length first valid.2 wroteLength u inFirst
           · exact writeAll_units h xs others valid.1 wroteAll u inOthers
+
+/-! ## What a format refuses with -/
+
+theorem bounded_refuses {leaf : Format E U Nat} {bound : Nat} {unfit refuse : E}
+    {ok : E → Prop} (h : leaf.Refuses ok) (okUnfit : ok unfit) (okRefuse : ok refuse) :
+    (bounded leaf bound unfit refuse).Refuses ok := by
+  constructor
+  · intro n e failed
+    simp only [bounded] at failed
+    by_cases below : n < bound
+    · rw [ite_eq_left below] at failed
+      exact h.1 n e failed
+    · rw [ite_eq_right below] at failed
+      cases failed
+      exact okUnfit
+  · intro units e failed
+    simp only [bounded] at failed
+    cases given : leaf.read units with
+    | error e' =>
+        rw [given] at failed
+        cases failed
+        exact h.2 units e given
+    | ok p =>
+        obtain ⟨m, after⟩ := p
+        rw [given] at failed
+        dsimp only at failed
+        by_cases below : m < bound
+        · rw [ite_eq_left below] at failed
+          cases failed
+        · rw [ite_eq_right below] at failed
+          cases failed
+          exact okRefuse
+
+theorem bool_refuses {nat : Format E U Nat} {refuse : E} {ok : E → Prop}
+    (h : nat.Refuses ok) (okRefuse : ok refuse) : (bool nat refuse).Refuses ok := by
+  constructor
+  · intro b e failed
+    exact h.1 _ e failed
+  · intro units e failed
+    simp only [bool] at failed
+    cases given : nat.read units with
+    | error e' =>
+        rw [given] at failed
+        cases failed
+        exact h.2 units e given
+    | ok p =>
+        obtain ⟨n, after⟩ := p
+        rw [given] at failed
+        dsimp only at failed
+        by_cases zero : n = 0
+        · rw [ite_eq_left zero] at failed
+          cases failed
+        · rw [ite_eq_right zero] at failed
+          by_cases one : n = 1
+          · rw [ite_eq_left one] at failed
+            cases failed
+          · rw [ite_eq_right one] at failed
+            cases failed
+            exact okRefuse
+
+theorem unit_refuses {ok : E → Prop} : (unit : Format E U Unit).Refuses ok :=
+  ⟨(fun _ _ failed => nomatch failed), fun _ _ failed => nomatch failed⟩
+
+theorem pair_refuses {fa : Format E U A} {fb : Format E U B} {ok : E → Prop}
+    (ha : fa.Refuses ok) (hb : fb.Refuses ok) : (pair fa fb).Refuses ok := by
+  constructor
+  · intro p e failed
+    simp only [pair] at failed
+    cases wroteA : fa.write p.1 with
+    | error e' =>
+        rw [wroteA] at failed
+        cases failed
+        exact ha.1 p.1 e wroteA
+    | ok first =>
+        rw [wroteA] at failed
+        dsimp only at failed
+        cases wroteB : fb.write p.2 with
+        | error e' =>
+            rw [wroteB] at failed
+            cases failed
+            exact hb.1 p.2 e wroteB
+        | ok second => rw [wroteB] at failed; cases failed
+  · intro units e failed
+    simp only [pair] at failed
+    cases givenA : fa.read units with
+    | error e' =>
+        rw [givenA] at failed
+        cases failed
+        exact ha.2 units e givenA
+    | ok pa =>
+        obtain ⟨a, mid⟩ := pa
+        rw [givenA] at failed
+        dsimp only at failed
+        cases givenB : fb.read mid with
+        | error e' =>
+            rw [givenB] at failed
+            cases failed
+            exact hb.2 mid e givenB
+        | ok pb => rw [givenB] at failed; cases failed
+
+theorem writeAll_refuses {f : Format E U A} {ok : E → Prop} (h : f.Refuses ok) :
+    ∀ (xs : List A) (e : E), writeAll f xs = .error e → ok e
+  | [], _, failed => nomatch failed
+  | x :: xs, e, failed => by
+      simp only [writeAll] at failed
+      cases wroteX : f.write x with
+      | error e' =>
+          rw [wroteX] at failed
+          cases failed
+          exact h.1 x e wroteX
+      | ok first =>
+          rw [wroteX] at failed
+          dsimp only at failed
+          cases wroteRest : writeAll f xs with
+          | error e' =>
+              rw [wroteRest] at failed
+              cases failed
+              exact writeAll_refuses h xs e wroteRest
+          | ok others => rw [wroteRest] at failed; cases failed
+
+theorem readMany_refuses {f : Format E U A} {ok : E → Prop} (h : f.Refuses ok) :
+    ∀ (count : Nat) (units : List U) (e : E), readMany f count units = .error e → ok e
+  | 0, _, _, failed => nomatch failed
+  | count + 1, units, e, failed => by
+      simp only [readMany] at failed
+      cases given : f.read units with
+      | error e' =>
+          rw [given] at failed
+          cases failed
+          exact h.2 units e given
+      | ok p =>
+          obtain ⟨a, mid⟩ := p
+          rw [given] at failed
+          dsimp only at failed
+          cases later : readMany f count mid with
+          | error e' =>
+              rw [later] at failed
+              cases failed
+              exact readMany_refuses h count mid e later
+          | ok q => rw [later] at failed; cases failed
+
+theorem many_refuses {f : Format E U A} {count : Nat} {ok : E → Prop} (h : f.Refuses ok) :
+    (many f count).Refuses ok :=
+  ⟨(fun xs e failed => writeAll_refuses h xs e failed),
+    fun units e failed => readMany_refuses h count units e failed⟩
+
+theorem counted_refuses {length : Format E U Nat} {f : Format E U A} {ok : E → Prop}
+    (hl : length.Refuses ok) (h : f.Refuses ok) : (counted length f).Refuses ok := by
+  constructor
+  · intro xs e failed
+    simp only [counted] at failed
+    cases wroteLength : length.write xs.length with
+    | error e' =>
+        rw [wroteLength] at failed
+        cases failed
+        exact hl.1 _ e wroteLength
+    | ok first =>
+        rw [wroteLength] at failed
+        dsimp only at failed
+        cases wroteAll : writeAll f xs with
+        | error e' =>
+            rw [wroteAll] at failed
+            cases failed
+            exact writeAll_refuses h xs e wroteAll
+        | ok others => rw [wroteAll] at failed; cases failed
+  · intro units e failed
+    simp only [counted] at failed
+    cases given : length.read units with
+    | error e' =>
+        rw [given] at failed
+        cases failed
+        exact hl.2 units e given
+    | ok p =>
+        obtain ⟨count, mid⟩ := p
+        rw [given] at failed
+        exact readMany_refuses h count mid e failed
 
 end Format
 

@@ -119,6 +119,7 @@ public import Zkc.Core.Scheme.Line.Transport
 public import Zkc.Core.Scheme.Line.TransportRuns
 public import Zkc.Core.Scheme.Line.AboveRetry
 public import Zkc.Core.Scheme.Line.Samples
+public import Zkc.Core.Scheme.Leaves
 public import Zkc.Core.Scheme.Lines
 public import Zkc.Core.Scheme.LinesCarry
 public import Zkc.Core.Scheme.FunctionStops

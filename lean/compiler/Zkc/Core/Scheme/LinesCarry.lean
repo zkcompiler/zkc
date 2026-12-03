@@ -8,16 +8,18 @@ public import Zkc.Core.Scheme.Line.TransportRuns
 /-!
 A scheme's transport carries the wire of a run.
 
-The law of a layout is stated on the record, at the entries that the resolution holds
-(`Lines.LayoutLawful`): what the layout's write gives for a valid value, its read gives back
-at the place where it stands in the units, whatever is before and after; and its equality
-holds of a value and itself. No key, header or cast is quantified.
+The law of a layout is stated on the record (`Lines.LayoutLawful`): each leaf that the
+resolution holds reads back what it writes for a valid value (`LeafRef.ReadsBack`), and the
+layout's equality holds of a value and itself. No key, header or cast is quantified. The format
+of every type that the proof holds then reads back every value that crosses
+(`Lines.format_readsBack`), by the composition's theorem (`Format.compose_readsBack`): a law of
+the leaves is a law of every type.
 
-Under that law the transport of a layout that is read as it comes carries every wire of valid
-values (`Lines.streaming_carries`): what the writer wrote opens, the reader reads each message
-back as the value written and accepts each told coin, and nothing is left.
+Under that law the transport of a layout that is read as it comes carries every wire of values
+that cross (`Lines.streaming_carries`): what the writer wrote opens, the reader reads each
+message back as the value written and accepts each told coin, and nothing is left.
 
-The transport of a layout that recovers a message carries a wire of valid values
+The transport of a layout that recovers a message carries a wire of values that cross
 (`Lines.compact_carries`) under the same law and three conditions on the wire: what the proof
 holds of it is the record's `wire` in order, the slots of that are distinct, and each recovered
 message is what its definition computes from the statement and what the proof holds. No site
@@ -33,21 +35,12 @@ namespace Lines
 section
 variable {V : Vocabulary} (M : Model V) (L : Lines V)
 
-/-- **The law of a scheme's layout**, at the entries of the record. For a written entry: where
-the write gives units for a valid value, the read at the place of those units, among any
-units before and after, gives the value and the place after them. For a compared entry: the
-equality holds of a valid value and itself. -/
+/-- **The law of a scheme's layout**, on the record. Each leaf that the record holds reads
+back what it writes for a valid value. For a compared entry: the equality holds of a valid
+value and itself. -/
 structure LayoutLawful : Prop where
-  reads : ∀ (slot : Slot) (τ : V.Ty)
-    (found : TypedFnRef V L.admitted.program.headers.fns [τ] [.seq L.unitTy none] ×
-      SafeFnRef V L.admitted.program.headers.fns [.seq L.unitTy none, .nat] [τ, .nat]),
-    L.written.find slot τ = some found →
-    ∀ (x : M.Val τ) (units pre post : List (M.Val L.unitTy)), M.Valid τ x →
-      Local.result (found.1.eval M (L.fnTable M) (.cons x .nil)) = .ok (.cons units .nil) →
-      Local.result (found.2.eval M (L.fnTable M)
-          (.cons (pre ++ units ++ post : List (M.Val L.unitTy))
-            (.cons (pre.length : Nat) .nil))) =
-        .ok (.cons x (.cons (pre.length + units.length : Nat) .nil))
+  reads : ∀ (τ : V.Ty) (leaf : LeafRef V L.admitted.program.headers.fns L.unitTy τ),
+    L.leaves.find τ = some leaf → leaf.ReadsBack M (L.fnTable M)
   equal : ∀ (slot : Slot) (τ : V.Ty)
     (equal : TypedFnRef V L.admitted.program.headers.fns [τ, τ] [.bool]),
     L.compared.find slot τ = some equal → ∀ (x : M.Val τ), M.Valid τ x →
@@ -70,21 +63,14 @@ theorem SlotTable.mem_of_find {β : V.Ty → Type} :
         exact List.mem_cons_of_mem _ (SlotTable.mem_of_find rest slot τ b found)
 
 /-- **The layout's law, from a law of the members of the declared layout's module**: the
-record holds that its transport's tables are members of that module (`Lines.ofLayout`), so
-what holds of every write with every read that the module names, and of every equality that
-it names, holds of the record's entries. -/
+record holds that its leaves and its equalities are members of that module (`Lines.ofLayout`),
+so what holds of every writer with every reader that the module names, and of every equality
+that it names, holds of the record's. -/
 theorem LayoutLawful.of_members
-    (reads : ∀ (τ : V.Ty)
-      (write : TypedFnRef V L.admitted.program.headers.fns [τ] [.seq L.unitTy none])
-      (read : SafeFnRef V L.admitted.program.headers.fns [.seq L.unitTy none, .nat] [τ, .nat]),
-      (LayoutSlot.write, write.hdr.key) ∈ L.layout.module.members →
-      (LayoutSlot.read, read.hdr.key) ∈ L.layout.module.members →
-      ∀ (x : M.Val τ) (units pre post : List (M.Val L.unitTy)), M.Valid τ x →
-        Local.result (write.eval M (L.fnTable M) (.cons x .nil)) = .ok (.cons units .nil) →
-        Local.result (read.eval M (L.fnTable M)
-            (.cons (pre ++ units ++ post : List (M.Val L.unitTy))
-              (.cons (pre.length : Nat) .nil))) =
-          .ok (.cons x (.cons (pre.length + units.length : Nat) .nil)))
+    (reads : ∀ (τ : V.Ty) (leaf : LeafRef V L.admitted.program.headers.fns L.unitTy τ),
+      (LayoutSlot.write, leaf.write.hdr.key) ∈ L.layout.module.members →
+      (LayoutSlot.read, leaf.read.hdr.key) ∈ L.layout.module.members →
+      leaf.ReadsBack M (L.fnTable M))
     (equal : ∀ (τ : V.Ty) (equal : TypedFnRef V L.admitted.program.headers.fns [τ, τ] [.bool]),
       (LayoutSlot.equal, equal.hdr.key) ∈ L.layout.module.members →
       ∀ (x : M.Val τ), M.Valid τ x →
@@ -94,46 +80,73 @@ theorem LayoutLawful.of_members
   have tied := L.ofLayout
   unfold Lines.Data.ofLayout at tied
   simp only [Bool.and_eq_true, List.all_eq_true, decide_eq_true_eq] at tied
-  refine ⟨fun slot τ found at_ x units pre post valid gives => ?_,
-    fun slot τ same at_ x valid => ?_⟩
-  · have inside := tied.1 _ (SlotTable.mem_of_find _ _ _ _ at_)
-    exact reads τ found.1 found.2 inside.1 inside.2 x units pre post valid gives
+  refine ⟨fun τ leaf found => ?_, fun slot τ same at_ x valid => ?_⟩
+  · have inside := tied.1 _ (LeafTable.mem_of_find _ found)
+    exact reads τ leaf inside.1 inside.2
   · exact equal τ same (tied.2 _ (SlotTable.mem_of_find _ _ _ _ at_)) x valid
 
-/-- Every value of a wire is valid. -/
-def ValidWire : Transport.Wire M → Prop
+/-- Every value of a wire crosses: it is valid, and every `nat` in it and every length of a
+collection with no size is below `2^64`. -/
+def CrossesWire : Transport.Wire M → Prop
   | [] => True
-  | .message _ τ x :: rest => M.Valid τ x ∧ ValidWire rest
-  | .told _ τ x :: rest => M.Valid τ x ∧ ValidWire rest
+  | .message _ τ x :: rest => Ty.Crosses M.toCarriers τ x ∧ CrossesWire rest
+  | .told _ τ x :: rest => Ty.Crosses M.toCarriers τ x ∧ CrossesWire rest
 
 variable {M L}
 
-/-- What the layout's write appends: its units, where it gives them. -/
-theorem appendUnits_ok {w written : List (M.Val L.unitTy)} {τ : V.Ty}
-    {write : TypedFnRef V L.admitted.program.headers.fns [τ] [.seq L.unitTy none]} {x : M.Val τ}
-    (ok : L.appendUnits M w write x = .ok written) :
-    ∃ units : List (M.Val L.unitTy),
-      Local.result (write.eval M (L.fnTable M) (.cons x .nil)) = .ok (.cons units .nil) ∧
-        written = w ++ units := by
+/-- The record has a leaf for every leaf type of a type that the proof holds. -/
+theorem leaves_cover {slot : Slot} {τ : V.Ty} (held : (slot, τ) ∈ L.written) :
+    ∀ leaf, leaf ∈ τ.leafTypes → (L.leaves.find leaf).isSome = true := by
+  have covered := L.covered
+  simp only [Lines.Data.covers, Bool.and_eq_true] at covered
+  exact fun leaf at_ => List.all_eq_true.mp (List.all_eq_true.mp covered.1.1.2 _ held) leaf at_
+
+/-- **The format of a type that the proof holds reads back every value that crosses**, with
+the layout's law. -/
+theorem format_readsBack (lawful : L.LayoutLawful M) {slot : Slot} {τ : V.Ty}
+    (held : (slot, τ) ∈ L.written) :
+    (L.format M τ).ReadsBack (Ty.Crosses M.toCarriers τ) :=
+  Format.compose_readsBack τ (LeafTable.leaves_readBack lawful.reads (leaves_cover held))
+
+/-- What the transport appends for a value: the units of the format's writer. -/
+theorem appendUnits_ok {w written : List (M.Val L.unitTy)} {at_ : Occurrence} {τ : V.Ty}
+    {x : M.Val τ} (ok : L.appendUnits M w at_ x = .ok written) :
+    ∃ units : List (M.Val L.unitTy), (L.format M τ).write x = .ok units ∧
+      written = w ++ units := by
   unfold appendUnits at ok
-  cases result : Local.result (write.eval M (L.fnTable M) (.cons x .nil)) with
-  | error why => rw [result] at ok; cases ok
-  | ok out =>
-      obtain ⟨units, rfl⟩ := HList.one out
-      rw [result] at ok
+  cases wrote : (L.format M τ).write x with
+  | error why => rw [wrote] at ok; cases ok
+  | ok units =>
+      rw [wrote] at ok
       exact ⟨units, rfl, (Except.ok.inj ok).symm⟩
 
-/-- A value read at the place reached, where the layout's read gives it. -/
-theorem readNext_ok {r : L.Reading M} {τ : V.Ty}
-    {read : SafeFnRef V L.admitted.program.headers.fns [.seq L.unitTy none, .nat] [τ, .nat]}
-    {x : M.Val τ} {place : Nat}
-    (ok : Local.result (read.eval M (L.fnTable M)
-      (.cons (r.cells : List (M.Val L.unitTy)) (.cons (r.place : Nat) .nil))) =
-        .ok (.cons x (.cons place .nil))) :
-    L.readNext M r read = .ok (x, { r with place := place }) := by
-  unfold readNext
+/-- A value read from the units that are left, where the format's reader gives it. -/
+theorem readWith_ok {r : L.Reading M} {refuse : Stop} {τ : V.Ty} {x : M.Val τ}
+    {rest : List (M.Val L.unitTy)} (ok : (L.format M τ).read r.left = .ok (x, rest)) :
+    L.readWith M r refuse τ = .ok (x, { r with left := rest }) := by
+  unfold readWith
   rw [ok]
-  rfl
+
+/-- What is read does not depend on the stop that units that are not a value would give. -/
+theorem readWith_at {r : L.Reading M} {first second : Stop} {τ : V.Ty}
+    {out : M.Val τ × L.Reading M} (ok : L.readWith M r first τ = .ok out) :
+    L.readWith M r second τ = .ok out := by
+  unfold readWith at ok ⊢
+  cases read : (L.format M τ).read r.left with
+  | error why => rw [read] at ok; cases ok
+  | ok got => rw [read] at ok; exact ok
+
+/-- **What was written for a value that crosses is read back**: from the units of the value
+followed by any others, the value, and the others are left. -/
+theorem reads_written (lawful : L.LayoutLawful M) {slot : Slot} {τ : V.Ty}
+    (held : (slot, τ) ∈ L.written) {x : M.Val τ} (crosses : Ty.Crosses M.toCarriers τ x)
+    {units : List (M.Val L.unitTy)} (wrote : (L.format M τ).write x = .ok units)
+    (rest : List (M.Val L.unitTy)) (ahead : SlotTable V M.Val) (refuse : Stop) :
+    L.readWith M ⟨units ++ rest, ahead⟩ refuse τ = .ok (x, ⟨rest, ahead⟩) := by
+  obtain ⟨own, wroteOwn, reads⟩ := format_readsBack lawful held x crosses
+  rw [wrote] at wroteOwn
+  cases wroteOwn
+  exact readWith_ok (r := ⟨units ++ rest, ahead⟩) (reads rest)
 
 /-- A told coin against the carried one, where the layout's equality holds of the two. -/
 theorem compareCarried_ok {at_ : Occurrence} {τ : V.Ty}
@@ -147,105 +160,81 @@ theorem compareCarried_ok {at_ : Occurrence} {τ : V.Ty}
 
 /-- **What the transport that is read as it comes wrote for a wire, it reads back**: from any
 units already written, what is written after them is those units and a chunk, and from the
-place after those units the reader reads the wire, among any units after the chunk, and
-stands after the chunk. -/
+chunk followed by any units the reader reads the wire and is left with those units. -/
 theorem streaming_reads (lawful : L.LayoutLawful M) :
-    ∀ (wire : Transport.Wire M), ValidWire M wire → ∀ (w written : List (M.Val L.unitTy)),
+    ∀ (wire : Transport.Wire M), CrossesWire M wire → ∀ (w written : List (M.Val L.unitTy)),
       (L.streaming M).writes w wire = .ok written →
       ∃ chunk : List (M.Val L.unitTy), written = w ++ chunk ∧
-        ∀ (cells post : List (M.Val L.unitTy)) (ahead : SlotTable V M.Val),
-          cells = w ++ chunk ++ post →
-          (L.streaming M).Reads ⟨cells, w.length, ahead⟩ wire
-            ⟨cells, w.length + chunk.length, ahead⟩
+        ∀ (post : List (M.Val L.unitTy)) (ahead : SlotTable V M.Val),
+          (L.streaming M).Reads ⟨chunk ++ post, ahead⟩ wire ⟨post, ahead⟩
   | [], _, w, written, fold => by
       cases fold
-      exact ⟨[], (List.append_nil w).symm, fun cells post ahead _ => rfl⟩
-  | .message at_ τ x :: rest, valid, w, written, fold => by
+      exact ⟨[], (List.append_nil w).symm, fun post ahead => rfl⟩
+  | .message at_ τ x :: rest, crosses, w, written, fold => by
       simp only [Transport.writes] at fold
-      cases found : L.written.find at_.slot τ with
-      | none =>
-          have step : (L.streaming M).write w at_ τ x = .error .undefined := by
-            simp only [streaming, found]
-          rw [step] at fold
-          cases fold
-      | some entry =>
-          have step : (L.streaming M).write w at_ τ x = L.appendUnits M w entry.1 x := by
-            simp only [streaming, found]
-          rw [step] at fold
-          cases appended : L.appendUnits M w entry.1 x with
-          | error why => rw [appended] at fold; cases fold
-          | ok next =>
-              rw [appended] at fold
-              obtain ⟨units, gives, rfl⟩ := appendUnits_ok appended
-              obtain ⟨chunk, rfl, reads⟩ :=
-                streaming_reads lawful rest valid.2 (w ++ units) written fold
-              refine ⟨units ++ chunk, List.append_assoc w units chunk, fun cells post ahead same => ?_⟩
-              have back := lawful.reads at_.slot τ entry found x units w (chunk ++ post) valid.1
-                gives
-              have here : cells = w ++ units ++ (chunk ++ post) := by
-                rw [same]; simp only [List.append_assoc]
-              refine ⟨⟨cells, w.length + units.length, ahead⟩, ?_, ?_⟩
-              · have read : (L.streaming M).read ⟨cells, w.length, ahead⟩ at_ τ =
-                    L.readNext M ⟨cells, w.length, ahead⟩ entry.2 := by
-                  simp only [streaming, found]
-                rw [read]
-                exact readNext_ok (r := ⟨cells, w.length, ahead⟩) (here ▸ back)
-              · have more := reads cells post ahead (by rw [same]; simp only [List.append_assoc])
-                rw [List.length_append] at more
-                rw [List.length_append, ← Nat.add_assoc]
-                exact more
-  | .told at_ τ x :: rest, valid, w, written, fold => by
+      by_cases held : (at_.slot, τ) ∈ L.written
+      · have step : (L.streaming M).write w at_ τ x = L.appendUnits M w at_ x := by
+          simp only [streaming, held, ↓reduceIte]
+        rw [step] at fold
+        cases appended : L.appendUnits M w at_ x with
+        | error why => rw [appended] at fold; cases fold
+        | ok next =>
+            rw [appended] at fold
+            obtain ⟨units, wrote, rfl⟩ := appendUnits_ok appended
+            obtain ⟨chunk, rfl, reads⟩ :=
+              streaming_reads lawful rest crosses.2 (w ++ units) written fold
+            refine ⟨units ++ chunk, List.append_assoc w units chunk, fun post ahead =>
+              ⟨⟨chunk ++ post, ahead⟩, ?_, reads post ahead⟩⟩
+            have read : (L.streaming M).read ⟨units ++ chunk ++ post, ahead⟩ at_ τ =
+                L.readWith M ⟨units ++ chunk ++ post, ahead⟩ (Lines.rejectAt at_) τ := by
+              simp only [streaming, held, ↓reduceIte]
+            rw [read, List.append_assoc]
+            exact reads_written lawful held crosses.1 wrote _ _ _
+      · have step : (L.streaming M).write w at_ τ x = .error .undefined := by
+          simp only [streaming, held, ↓reduceIte]
+        rw [step] at fold
+        cases fold
+  | .told at_ τ x :: rest, crosses, w, written, fold => by
       simp only [Transport.writes] at fold
       cases compared : L.compared.find at_.slot.addedAt τ with
       | none =>
           have step : (L.streaming M).tell w at_ τ x = .ok w := by
             simp only [streaming, compared]
           rw [step] at fold
-          obtain ⟨chunk, rfl, reads⟩ := streaming_reads lawful rest valid.2 w written fold
-          refine ⟨chunk, rfl, fun cells post ahead same =>
-            ⟨⟨cells, w.length, ahead⟩, ?_, reads cells post ahead same⟩⟩
+          obtain ⟨chunk, rfl, reads⟩ := streaming_reads lawful rest crosses.2 w written fold
+          refine ⟨chunk, rfl, fun post ahead =>
+            ⟨⟨chunk ++ post, ahead⟩, ?_, reads post ahead⟩⟩
           simp only [streaming, compared]
       | some equal =>
-          cases found : L.written.find at_.slot.addedAt τ with
-          | none =>
-              have step : (L.streaming M).tell w at_ τ x = .error .undefined := by
-                simp only [streaming, compared, found]
-              rw [step] at fold
-              cases fold
-          | some entry =>
-              have step : (L.streaming M).tell w at_ τ x = L.appendUnits M w entry.1 x := by
-                simp only [streaming, compared, found]
-              rw [step] at fold
-              cases appended : L.appendUnits M w entry.1 x with
-              | error why => rw [appended] at fold; cases fold
-              | ok next =>
-                  rw [appended] at fold
-                  obtain ⟨units, gives, rfl⟩ := appendUnits_ok appended
-                  obtain ⟨chunk, rfl, reads⟩ :=
-                    streaming_reads lawful rest valid.2 (w ++ units) written fold
-                  refine ⟨units ++ chunk, List.append_assoc w units chunk,
-                    fun cells post ahead same => ?_⟩
-                  have back := lawful.reads at_.slot.addedAt τ entry found x units w
-                    (chunk ++ post) valid.1 gives
-                  have here : cells = w ++ units ++ (chunk ++ post) := by
-                    rw [same]; simp only [List.append_assoc]
-                  refine ⟨⟨cells, w.length + units.length, ahead⟩, ?_, ?_⟩
-                  · have next := readNext_ok (r := ⟨cells, w.length, ahead⟩) (read := entry.2)
-                      (here ▸ back)
-                    have same' := compareCarried_ok (at_ := at_)
-                      (lawful.equal at_.slot.addedAt τ equal compared x valid.1)
-                    simp only [streaming, compared, found]
-                    rw [next]
-                    show (do
-                      L.compareCarried M at_ equal x x
-                      Except.ok (⟨cells, w.length + units.length, ahead⟩ : L.Reading M)) = _
-                    rw [same']
-                    rfl
-                  · have more := reads cells post ahead
-                      (by rw [same]; simp only [List.append_assoc])
-                    rw [List.length_append] at more
-                    rw [List.length_append, ← Nat.add_assoc]
-                    exact more
+          by_cases held : (at_.slot.addedAt, τ) ∈ L.written
+          · have step : (L.streaming M).tell w at_ τ x = L.appendUnits M w at_ x := by
+              simp only [streaming, compared, held, ↓reduceIte]
+            rw [step] at fold
+            cases appended : L.appendUnits M w at_ x with
+            | error why => rw [appended] at fold; cases fold
+            | ok next =>
+                rw [appended] at fold
+                obtain ⟨units, wrote, rfl⟩ := appendUnits_ok appended
+                obtain ⟨chunk, rfl, reads⟩ :=
+                  streaming_reads lawful rest crosses.2 (w ++ units) written fold
+                refine ⟨units ++ chunk, List.append_assoc w units chunk, fun post ahead =>
+                  ⟨⟨chunk ++ post, ahead⟩, ?_, reads post ahead⟩⟩
+                have next := reads_written lawful held crosses.1 wrote (chunk ++ post) ahead
+                  (Lines.rejectAt at_)
+                have same := compareCarried_ok (at_ := at_)
+                  (lawful.equal at_.slot.addedAt τ equal compared x
+                    (Ty.Crosses.valid _ _ _ crosses.1))
+                simp only [streaming, compared, held, ↓reduceIte, List.append_assoc]
+                rw [next]
+                show (do
+                  L.compareCarried M at_ equal x x
+                  Except.ok (⟨chunk ++ post, ahead⟩ : L.Reading M)) = _
+                rw [same]
+                rfl
+          · have step : (L.streaming M).tell w at_ τ x = .error .undefined := by
+              simp only [streaming, compared, held, ↓reduceIte]
+            rw [step] at fold
+            cases fold
 
 /-- **Two wires of one run**, the prover's and the verifier's: the same messages at the same
 occurrences, and the same told values of the same coins, each told at an occurrence of its own
@@ -300,29 +289,29 @@ theorem streaming_reads_same :
           rw [compared] at told
           exact told
       | some equal =>
-          cases found : L.written.find at₁.slot.addedAt τ₁ with
-          | none =>
-              rw [compared, found] at told
-              cases told
-          | some entry =>
-              rw [compared, found] at told
-              dsimp only at told ⊢
-              cases read : L.readNext M r entry.2 with
-              | error why =>
-                  rw [read] at told
-                  cases told
-              | ok out =>
-                  rw [read] at told
-                  cases compare : L.compareCarried M at₁ equal x₁ out.1 with
-                  | error why =>
-                      have stops : (Except.error why : Except Stop (L.Reading M)) = .ok next := by
-                        simpa only [bind, Except.bind, compare] using told
-                      cases stops
-                  | ok _ =>
-                      have other := compareCarried_at (at₂ := at₂) compare
-                      simp only [bind, Except.bind, compare] at told
-                      simp only [bind, Except.bind, other]
-                      exact told
+          rw [compared] at told
+          dsimp only at told ⊢
+          by_cases held : (at₁.slot.addedAt, τ₁) ∈ L.written
+          · rw [ite_eq_left held] at told ⊢
+            cases read : L.readWith M r (Lines.rejectAt at₁) τ₁ with
+            | error why =>
+                rw [read] at told
+                cases told
+            | ok out =>
+                rw [read] at told
+                rw [readWith_at (second := Lines.rejectAt at₂) read]
+                cases compare : L.compareCarried M at₁ equal x₁ out.1 with
+                | error why =>
+                    have stops : (Except.error why : Except Stop (L.Reading M)) = .ok next := by
+                      simpa only [bind, Except.bind, compare] using told
+                    cases stops
+                | ok _ =>
+                    have other := compareCarried_at (at₂ := at₂) compare
+                    simp only [bind, Except.bind, compare] at told
+                    simp only [bind, Except.bind, other]
+                    exact told
+          · rw [ite_eq_right held] at told
+            cases told
   | [], _ :: _, same, _, _, _ => same.elim
   | .message .. :: _, [], same, _, _, _ => same.elim
   | .told .. :: _, [], same, _, _, _ => same.elim
@@ -330,20 +319,17 @@ theorem streaming_reads_same :
   | .told .. :: _, .message .. :: _, same, _, _, _ => same.elim
 
 /-- **The transport of a layout that is read as it comes carries the prover's wire as the
-verifier's**, for wires of valid values of one run, with the layout's law: what the writer
+verifier's**, for wires of one run whose values cross, with the layout's law: what the writer
 wrote from nothing opens; the reader reads each message back as the value written and accepts
 each told coin; and nothing is left. -/
 theorem streaming_carries (lawful : L.LayoutLawful M) (sent received : Transport.Wire M)
-    (valid : ValidWire M sent) (same : SameWire sent received) :
+    (crosses : CrossesWire M sent) (same : SameWire sent received) :
     (L.streaming M).Carries [] sent received := by
   refine Transport.Carries.as _ ?_ (streaming_reads_same sent received same)
   intro written fold
-  obtain ⟨chunk, same, reads⟩ := streaming_reads lawful sent valid [] written fold
-  have whole : written = chunk := by rw [same, List.nil_append]
-  refine ⟨⟨written, 0, []⟩, ⟨written, 0 + chunk.length, []⟩, rfl,
-    reads written [] [] (by rw [whole, List.nil_append, List.append_nil]), ?_⟩
-  show L.readOut M _ = .ok ()
-  simp [readOut, whole]
+  obtain ⟨chunk, same, reads⟩ := streaming_reads lawful sent crosses [] written fold
+  have whole : written = chunk ++ [] := by rw [same, List.nil_append, List.append_nil]
+  exact ⟨⟨written, []⟩, ⟨[], []⟩, rfl, whole ▸ reads [] [], rfl⟩
 
 /-! ## A layout that is read whole -/
 
@@ -382,19 +368,18 @@ theorem SlotTable.find_of_mem {β : V.Ty → Type} :
 /-- **What the transport that is read whole wrote for a wire, it reads ahead**: the values
 that the proof holds, at their slots, in the wire's order. -/
 theorem compact_readsAhead (lawful : L.LayoutLawful M) (statement : List ((τ : V.Ty) × M.Val τ)) :
-    ∀ (wire : Transport.Wire M), ValidWire M wire → ∀ (w written : List (M.Val L.unitTy)),
+    ∀ (wire : Transport.Wire M), CrossesWire M wire → ∀ (w written : List (M.Val L.unitTy)),
       (L.compact M statement).writes w wire = .ok written →
       ∃ chunk : List (M.Val L.unitTy), written = w ++ chunk ∧
-        ∀ (cells post : List (M.Val L.unitTy)) (ahead : SlotTable V M.Val),
-          cells = w ++ chunk ++ post →
-          L.readAhead M ⟨cells, w.length, ahead⟩
+        ∀ (post : List (M.Val L.unitTy)) (ahead : SlotTable V M.Val),
+          L.readAhead M ⟨chunk ++ post, ahead⟩
               ((heldOf L wire).map fun entry => (entry.1, entry.2.1)) =
-            .ok ⟨cells, w.length + chunk.length, ahead ++ heldOf L wire⟩
+            .ok ⟨post, ahead ++ heldOf L wire⟩
   | [], _, w, written, fold => by
       cases fold
-      exact ⟨[], (List.append_nil w).symm, fun cells post ahead _ => by
+      exact ⟨[], (List.append_nil w).symm, fun post ahead => by
         simp [heldOf, readAhead]⟩
-  | .message at_ τ x :: rest, valid, w, written, fold => by
+  | .message at_ τ x :: rest, crosses, w, written, fold => by
       simp only [Transport.writes] at fold
       cases recovered : L.recovered.find at_.slot τ with
       | some recover =>
@@ -402,47 +387,36 @@ theorem compact_readsAhead (lawful : L.LayoutLawful M) (statement : List ((τ : 
             simp only [compact, recovered]
           rw [step] at fold
           obtain ⟨chunk, rfl, reads⟩ :=
-            compact_readsAhead lawful statement rest valid.2 w written fold
-          refine ⟨chunk, rfl, fun cells post ahead same => ?_⟩
+            compact_readsAhead lawful statement rest crosses.2 w written fold
+          refine ⟨chunk, rfl, fun post ahead => ?_⟩
           simp only [heldOf, recovered, Option.isSome_some, ite_true]
-          exact reads cells post ahead same
+          exact reads post ahead
       | none =>
-          cases found : L.written.find at_.slot τ with
-          | none =>
-              have step : (L.compact M statement).write w at_ τ x = .error .undefined := by
-                simp only [compact, recovered, found]
-              rw [step] at fold
-              cases fold
-          | some entry =>
-              have step : (L.compact M statement).write w at_ τ x =
-                  L.appendUnits M w entry.1 x := by
-                simp only [compact, recovered, found]
-              rw [step] at fold
-              cases appended : L.appendUnits M w entry.1 x with
-              | error why => rw [appended] at fold; cases fold
-              | ok next =>
-                  rw [appended] at fold
-                  obtain ⟨units, gives, rfl⟩ := appendUnits_ok appended
-                  obtain ⟨chunk, rfl, reads⟩ :=
-                    compact_readsAhead lawful statement rest valid.2 (w ++ units) written fold
-                  refine ⟨units ++ chunk, List.append_assoc w units chunk,
-                    fun cells post ahead same => ?_⟩
-                  have back := lawful.reads at_.slot τ entry found x units w (chunk ++ post)
-                    valid.1 gives
-                  have here : cells = w ++ units ++ (chunk ++ post) := by
-                    rw [same]; simp only [List.append_assoc]
-                  have next := readNext_ok (r := ⟨cells, w.length, ahead⟩) (read := entry.2)
-                    (here ▸ back)
-                  have more := reads cells post (ahead ++ [(at_.slot, ⟨τ, x⟩)])
-                    (by rw [same]; simp only [List.append_assoc])
-                  simp only [heldOf, recovered, Option.isSome_none, Bool.false_eq_true, ite_false,
-                    List.map_cons, readAhead, found]
-                  rw [next]
-                  rw [List.length_append] at more
-                  rw [List.length_append, ← Nat.add_assoc]
-                  simp only [List.append_assoc, List.singleton_append] at more
-                  exact more
-  | .told at_ τ x :: rest, valid, w, written, fold => by
+          by_cases held : (at_.slot, τ) ∈ L.written
+          · have step : (L.compact M statement).write w at_ τ x = L.appendUnits M w at_ x := by
+              simp only [compact, recovered, held, ↓reduceIte]
+            rw [step] at fold
+            cases appended : L.appendUnits M w at_ x with
+            | error why => rw [appended] at fold; cases fold
+            | ok next =>
+                rw [appended] at fold
+                obtain ⟨units, wrote, rfl⟩ := appendUnits_ok appended
+                obtain ⟨chunk, rfl, reads⟩ :=
+                  compact_readsAhead lawful statement rest crosses.2 (w ++ units) written fold
+                refine ⟨units ++ chunk, List.append_assoc w units chunk, fun post ahead => ?_⟩
+                have next := reads_written lawful held crosses.1 wrote (chunk ++ post) ahead
+                  Lines.rejectWhole
+                have more := reads post (ahead ++ [(at_.slot, ⟨τ, x⟩)])
+                simp only [heldOf, recovered, Option.isSome_none, Bool.false_eq_true,
+                  List.map_cons, readAhead, held, ↓reduceIte, List.append_assoc]
+                rw [next]
+                simp only [List.append_assoc, List.singleton_append] at more
+                exact more
+          · have step : (L.compact M statement).write w at_ τ x = .error .undefined := by
+              simp only [compact, recovered, held, ↓reduceIte]
+            rw [step] at fold
+            cases fold
+  | .told at_ τ x :: rest, crosses, w, written, fold => by
       simp only [Transport.writes] at fold
       cases compared : L.compared.find at_.slot.addedAt τ with
       | none =>
@@ -450,46 +424,35 @@ theorem compact_readsAhead (lawful : L.LayoutLawful M) (statement : List ((τ : 
             simp only [compact, compared]
           rw [step] at fold
           obtain ⟨chunk, rfl, reads⟩ :=
-            compact_readsAhead lawful statement rest valid.2 w written fold
-          refine ⟨chunk, rfl, fun cells post ahead same => ?_⟩
+            compact_readsAhead lawful statement rest crosses.2 w written fold
+          refine ⟨chunk, rfl, fun post ahead => ?_⟩
           simp only [heldOf, compared, Option.isSome_none, Bool.false_eq_true, ite_false]
-          exact reads cells post ahead same
+          exact reads post ahead
       | some equal =>
-          cases found : L.written.find at_.slot.addedAt τ with
-          | none =>
-              have step : (L.compact M statement).tell w at_ τ x = .error .undefined := by
-                simp only [compact, compared, found]
-              rw [step] at fold
-              cases fold
-          | some entry =>
-              have step : (L.compact M statement).tell w at_ τ x =
-                  L.appendUnits M w entry.1 x := by
-                simp only [compact, compared, found]
-              rw [step] at fold
-              cases appended : L.appendUnits M w entry.1 x with
-              | error why => rw [appended] at fold; cases fold
-              | ok next =>
-                  rw [appended] at fold
-                  obtain ⟨units, gives, rfl⟩ := appendUnits_ok appended
-                  obtain ⟨chunk, rfl, reads⟩ :=
-                    compact_readsAhead lawful statement rest valid.2 (w ++ units) written fold
-                  refine ⟨units ++ chunk, List.append_assoc w units chunk,
-                    fun cells post ahead same => ?_⟩
-                  have back := lawful.reads at_.slot.addedAt τ entry found x units w
-                    (chunk ++ post) valid.1 gives
-                  have here : cells = w ++ units ++ (chunk ++ post) := by
-                    rw [same]; simp only [List.append_assoc]
-                  have next := readNext_ok (r := ⟨cells, w.length, ahead⟩) (read := entry.2)
-                    (here ▸ back)
-                  have more := reads cells post (ahead ++ [(at_.slot.addedAt, ⟨τ, x⟩)])
-                    (by rw [same]; simp only [List.append_assoc])
-                  simp only [heldOf, compared, Option.isSome_some, ite_true, List.map_cons,
-                    readAhead, found]
-                  rw [next]
-                  rw [List.length_append] at more
-                  rw [List.length_append, ← Nat.add_assoc]
-                  simp only [List.append_assoc, List.singleton_append] at more
-                  exact more
+          by_cases held : (at_.slot.addedAt, τ) ∈ L.written
+          · have step : (L.compact M statement).tell w at_ τ x = L.appendUnits M w at_ x := by
+              simp only [compact, compared, held, ↓reduceIte]
+            rw [step] at fold
+            cases appended : L.appendUnits M w at_ x with
+            | error why => rw [appended] at fold; cases fold
+            | ok next =>
+                rw [appended] at fold
+                obtain ⟨units, wrote, rfl⟩ := appendUnits_ok appended
+                obtain ⟨chunk, rfl, reads⟩ :=
+                  compact_readsAhead lawful statement rest crosses.2 (w ++ units) written fold
+                refine ⟨units ++ chunk, List.append_assoc w units chunk, fun post ahead => ?_⟩
+                have next := reads_written lawful held crosses.1 wrote (chunk ++ post) ahead
+                  Lines.rejectWhole
+                have more := reads post (ahead ++ [(at_.slot.addedAt, ⟨τ, x⟩)])
+                simp only [heldOf, compared, Option.isSome_some, List.map_cons,
+                  readAhead, held, ↓reduceIte, List.append_assoc]
+                rw [next]
+                simp only [List.append_assoc, List.singleton_append] at more
+                exact more
+          · have step : (L.compact M statement).tell w at_ τ x = .error .undefined := by
+              simp only [compact, compared, held, ↓reduceIte]
+            rw [step] at fold
+            cases fold
 
 /-- What the proof holds of the rest of a wire, it holds of the wire. -/
 theorem heldOf_rest (entry : Transport.Entry M) (rest : Transport.Wire M) :
@@ -543,7 +506,7 @@ theorem compact_reads (lawful : L.LayoutLawful M) (statement : List ((τ : V.Ty)
     (recovers : ∀ (at_ : Occurrence) (τ : V.Ty) (x : M.Val τ) recover,
       Transport.Entry.message at_ τ x ∈ wire → L.recovered.find at_.slot τ = some recover →
         L.recoverMessage M statement r recover = .ok x) :
-    ∀ (sub : Transport.Wire M), (∀ entry ∈ sub, entry ∈ wire) → ValidWire M sub →
+    ∀ (sub : Transport.Wire M), (∀ entry ∈ sub, entry ∈ wire) → CrossesWire M sub →
       (L.compact M statement).Reads r sub r
   | [], _, _ => rfl
   | .message at_ τ x :: rest, within, valid => by
@@ -570,20 +533,21 @@ theorem compact_reads (lawful : L.LayoutLawful M) (statement : List ((τ : V.Ty)
             SlotTable.find_of_mem _ _ _ _ (holds ▸ distinct)
               (holds ▸ mem_heldOf_told compared wire (within _ List.mem_cons_self))
           have same := compareCarried_ok (at_ := at_)
-            (lawful.equal at_.slot.addedAt τ equal compared x valid.1)
+            (lawful.equal at_.slot.addedAt τ equal compared x
+              (Ty.Crosses.valid _ _ _ valid.1))
           simp only [compact, compared, found]
           rw [same]
           rfl
 
-/-- **The transport of a layout that recovers a message carries a wire of valid values**, with
-the layout's law, where: what the proof holds of the wire is the record's `wire`, slot by slot
-in order (the order in which the proof is read whole); those slots are distinct; and each
+/-- **The transport of a layout that recovers a message carries a wire of values that cross**,
+with the layout's law, where: what the proof holds of the wire is the record's `wire`, slot by
+slot in order (the order in which the proof is read whole); those slots are distinct; and each
 recovered message of the wire is what its definition computes from the statement and what the
 proof holds. The first is the order of a straight shape's events, the second a check of the
 layout's sites, and the third the scheme's own algebra. -/
 theorem compact_carries_own (lawful : L.LayoutLawful M)
     (statement : List ((τ : V.Ty) × M.Val τ))
-    (wire : Transport.Wire M) (valid : ValidWire M wire)
+    (wire : Transport.Wire M) (crosses : CrossesWire M wire)
     (ordered : ((heldOf L wire).map fun entry => (entry.1, entry.2.1)) = L.wire)
     (distinct : (L.wire.map (·.1)).Nodup)
     (recovers : ∀ (r : L.Reading M), r.ahead = heldOf L wire →
@@ -592,33 +556,26 @@ theorem compact_carries_own (lawful : L.LayoutLawful M)
           L.recoverMessage M statement r recover = .ok x) :
     (L.compact M statement).Carries [] wire wire := by
   intro written fold
-  obtain ⟨chunk, same, ahead⟩ := compact_readsAhead lawful statement wire valid [] written fold
-  have whole : written = chunk := by rw [same, List.nil_append]
-  have read : L.readAhead M ⟨written, 0, []⟩
+  obtain ⟨chunk, same, ahead⟩ :=
+    compact_readsAhead lawful statement wire crosses [] written fold
+  have whole : written = chunk ++ [] := by rw [same, List.nil_append, List.append_nil]
+  have read : L.readAhead M ⟨written, []⟩
       ((heldOf L wire).map fun entry => (entry.1, entry.2.1)) =
-        .ok ⟨written, 0 + chunk.length, [] ++ heldOf L wire⟩ :=
-    ahead written [] [] (by rw [whole, List.nil_append, List.append_nil])
+        .ok ⟨[], [] ++ heldOf L wire⟩ := whole ▸ ahead [] []
   rw [ordered] at read
   have slots : ((heldOf L wire).map (·.1)).Nodup := by
     have mapped : (heldOf L wire).map (·.1) = L.wire.map (·.1) := by
       rw [← ordered, List.map_map]; rfl
     rw [mapped]; exact distinct
-  refine ⟨⟨written, 0 + chunk.length, [] ++ heldOf L wire⟩,
-    ⟨written, 0 + chunk.length, [] ++ heldOf L wire⟩, ?_, ?_, rfl⟩
+  refine ⟨⟨[], [] ++ heldOf L wire⟩, ⟨[], [] ++ heldOf L wire⟩, ?_, ?_, rfl⟩
   · show (do
-      let r ← L.readAhead M ⟨written, 0, []⟩ L.wire
+      let r ← L.readAhead M ⟨written, []⟩ L.wire
       L.readOut M r
       Except.ok r) = _
     rw [read]
-    have out : L.readOut M ⟨written, 0 + chunk.length, [] ++ heldOf L wire⟩ = .ok () := by
-      simp [readOut, whole]
-    show (do
-      L.readOut M ⟨written, 0 + chunk.length, [] ++ heldOf L wire⟩
-      Except.ok (⟨written, 0 + chunk.length, [] ++ heldOf L wire⟩ : L.Reading M)) = _
-    rw [out]
     rfl
   · exact compact_reads lawful statement _ (List.nil_append _) slots
-      (recovers _ (List.nil_append _)) wire (fun _ inside => inside) valid
+      (recovers _ (List.nil_append _)) wire (fun _ inside => inside) crosses
 
 /-- **The transport that is read whole reads the verifier's wire where it reads the
 prover's.** -/
@@ -673,7 +630,7 @@ theorem compact_reads_same (statement : List ((τ : V.Ty) × M.Val τ)) :
 verifier's**, for wires of one run, under the conditions of `compact_carries_own` on the
 prover's wire. -/
 theorem compact_carries (lawful : L.LayoutLawful M) (statement : List ((τ : V.Ty) × M.Val τ))
-    (sent received : Transport.Wire M) (valid : ValidWire M sent)
+    (sent received : Transport.Wire M) (crosses : CrossesWire M sent)
     (same : SameWire sent received)
     (ordered : ((heldOf L sent).map fun entry => (entry.1, entry.2.1)) = L.wire)
     (distinct : (L.wire.map (·.1)).Nodup)
@@ -683,7 +640,7 @@ theorem compact_carries (lawful : L.LayoutLawful M) (statement : List ((τ : V.T
           L.recoverMessage M statement r recover = .ok x) :
     (L.compact M statement).Carries [] sent received :=
   Transport.Carries.as _
-    (compact_carries_own lawful statement sent valid ordered distinct recovers)
+    (compact_carries_own lawful statement sent crosses ordered distinct recovers)
     (compact_reads_same statement sent received same)
 
 end
