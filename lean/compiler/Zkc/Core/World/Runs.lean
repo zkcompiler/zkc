@@ -1,11 +1,18 @@
 module
 
 public import Zkc.Core.World.Network
+public import Zkc.Core.Process.Each
 
 @[expose] public section
 
 /-!
 Runs: of a protocol against what the world gives, and of one role alone.
+
+A property of a protocol on every path names the replies of its paths: `Source.Replies` (a
+coin that a role hears is any value that its law allows, and every other given value is a
+source's answer) and `Source.Gives` (every given value is the source's, the replies of a run
+against it). `Source.Answered` is that the source has an answer at an event where a value is
+asked of it, and `Fed` that it has one on every path of the first replies.
 -/
 
 namespace Zkc.Core
@@ -51,16 +58,32 @@ inductive GRun (source : Source M) {A : Type} :
 def GExec (source : Source M) {A : Type} (p : Protocol M A) (e : GEnd A) : Prop :=
   ∃ events, GRun M source p events e
 
-/-- The source answers a run of the protocol, whatever is drawn in public: a coin that some
-role hears may be any value that its law allows; at every other event that the world gives,
-the source has a value. -/
-def Fed (source : Source M) {A : Type} : Protocol M A → Prop
-  | .done _ => True
-  | .halt _ => True
-  | .call (.flow ..) k => Fed source (k ())
-  | .call (.given (.coin law) _ (_ :: _) _ ins payload τ) k =>
-      ∀ v, Allows M (.coin law) ins payload τ v → Fed source (k v)
-  | .call (.given _ _ _ at_ _ _ τ) k => ∃ v, source at_ τ = some v ∧ Fed source (k v)
+/-- **The replies of a world whose private answers are a source's**: at a coin that a role
+hears, any value that its law allows; at every other value that the world gives, the source's
+answer. -/
+def Source.Replies (source : Source M) : (op : GOp M) → (GSig M).Reply op → Prop
+  | .flow .., _ => True
+  | .given (.coin law) _ (_ :: _) _ ins payload τ, v => Allows M (.coin law) ins payload τ v
+  | .given _ _ _ at_ _ _ τ, v => source at_ τ = some v
+
+/-- **The replies of a world whose every answer is a source's**: at every value that the
+world gives, the source's answer. What a run against the source is a path of. -/
+def Source.Gives (source : Source M) : (op : GOp M) → (GSig M).Reply op → Prop
+  | .flow .., _ => True
+  | .given _ _ _ at_ _ _ τ, v => source at_ τ = some v
+
+/-- The source has an answer at an event, where a value is asked of it: at every value that
+the world gives but a coin that a role hears. -/
+def Source.Answered (source : Source M) : GOp M → Prop
+  | .flow .. => True
+  | .given (.coin _) _ (_ :: _) _ _ _ _ => True
+  | .given _ _ _ at_ _ _ τ => (source at_ τ).isSome = true
+
+/-- The source answers a run of the protocol, whatever is drawn in public: on every path
+whose coins that a role hears are any values that their laws allow and whose other given
+values are the source's, the source has a value at every other event that the world gives. -/
+def Fed (source : Source M) {A : Type} (p : Protocol M A) : Prop :=
+  p.Each (Source.Replies M source) (Source.Answered M source) (fun _ => True) (fun _ => True)
 
 /-- Every answer that the source gives along a run of the protocol is one that the world may
 give there. -/
@@ -70,17 +93,6 @@ def Lawful (source : Source M) {A : Type} : Protocol M A → Prop
   | .call (.flow ..) k => Lawful source (k ())
   | .call (.given kind _ _ at_ ins payload τ) k =>
       ∀ v, source at_ τ = some v → Allows M kind ins payload τ v ∧ Lawful source (k v)
-
-/-- Every answer that the source gives at non-heard events (private coins and service requests) is
-lawful along every lawful branch of heard coins, matching `Fed`. -/
-def LawfulPrivate (source : Source M) {A : Type} : Protocol M A → Prop
-  | .done _ => True
-  | .halt _ => True
-  | .call (.flow ..) k => LawfulPrivate source (k ())
-  | .call (.given (.coin law) _ (_ :: _) _ ins payload τ) k =>
-      ∀ v, Allows M (.coin law) ins payload τ v → LawfulPrivate source (k v)
-  | .call (.given kind _ _ at_ ins payload τ) k =>
-      ∀ v, source at_ τ = some v → Allows M kind ins payload τ v ∧ LawfulPrivate source (k v)
 
 /-- Two events at the same occurrence, alike but for their values, which differ. -/
 def Event.Diverge : Event M → Event M → Prop

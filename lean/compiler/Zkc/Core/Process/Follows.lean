@@ -14,8 +14,13 @@ stop meet conditions of the state reached. A fact about a process that depends o
 path is (before, inside or after an attempt's body; what was asked so far; what was received)
 is such an automaton, and has its sequencing, its map of results, its change of stops and its
 iteration from the lemmas here, once; one automaton is followed where another is and the two
-agree at one effect (`Process.Follows.simulates`); its lifting under a channel is in
-`Process/Channel.lean` (`Process.Follows.under`). The automaton of one state that allows the effects that satisfy a
+agree at one effect (`Process.Follows.simulates`); a condition of the state that each allowed
+effect keeps holds where a path ends (`Process.Follows.invariant`); its lifting under a
+channel is in `Process/Channel.lean` (`Process.Follows.under`). Two evaluations to a depth
+are at the end: a Boolean check with a list of the replies at each effect
+(`Process.followsBy`, sound where the list holds every permitted reply), and one path by a
+choice of a reply at each effect (`Process.walk`), on which what holds on every path holds
+(`Process.Follows.walked`). The automaton of one state that allows the effects that satisfy a
 condition is `Process.Each` (`Process/Each.lean`), by definition. Nothing here depends on a
 vocabulary.
 
@@ -153,6 +158,100 @@ theorem iterate {inv : Q → A → Prop} {step : Nat → A → Process S H A}
   | count + 1, start, q, a, holds =>
       bind (kept start q a holds) fun q' b later => iterate kept count (start + 1) q' b later
 
+/-- **An invariant of the automaton's state**: a condition of the state that each allowed
+effect keeps, at each permitted reply, holds of the state that a result or a stop is reached
+in. A condition on the effects of a path is read off the state that the path ends in by
+this. -/
+theorem invariant {onDone : Q → A → Prop} (inv : Q → Prop)
+    (keeps : ∀ q op reply, inv q → allowed q op → permitted op reply → inv (next q op reply)) :
+    ∀ (p : Process S H A) (q : Q), inv q →
+      Process.Follows permitted allowed next onDone onHalt q p →
+      Process.Follows permitted allowed next (fun q' a => onDone q' a ∧ inv q')
+        (fun q' why => onHalt q' why ∧ inv q') q p
+  | .done _, _, holds, result => ⟨result, holds⟩
+  | .halt _, _, holds, stopped => ⟨stopped, holds⟩
+  | .call op k, q, holds, follows =>
+      ⟨follows.1, fun reply ok =>
+        invariant inv keeps (k reply) _ (keeps q op reply holds follows.1 ok)
+          (follows.2 reply ok)⟩
+
 end Process.Follows
+
+/-! ## Evaluations to a depth -/
+
+/-- **A Boolean check that a process follows an automaton, to a depth**, with a list of the
+replies at each effect: the effect is allowed, and for each reply of the list the rest
+follows, down to a result that meets its condition. A stop, and an effect at the depth's end,
+fail it. -/
+def Process.followsBy (replies : (op : S.Op) → List (S.Reply op)) (allowed : Q → S.Op → Bool)
+    (next : Q → (op : S.Op) → S.Reply op → Q) (onDone : Q → A → Bool) :
+    Process S H A → Nat → Q → Bool
+  | .done a, _, q => onDone q a
+  | .halt _, _, _ => false
+  | .call _ _, 0, _ => false
+  | .call op k, n + 1, q =>
+      allowed q op && (replies op).all fun reply =>
+        Process.followsBy replies allowed next onDone (k reply) n (next q op reply)
+
+/-- **Where the check passes, the process follows the automaton and never stops**: for
+replies, an allowance and a result's condition of which the check's are decisions, where the
+list at an allowed effect holds every permitted reply. -/
+theorem Process.followsBy_sound {permitted : ∀ op, S.Reply op → Prop}
+    {allowedP : Q → S.Op → Prop} {onDoneP : Q → A → Prop} {onHaltP : Q → H → Prop}
+    {replies : (op : S.Op) → List (S.Reply op)} {allowed : Q → S.Op → Bool}
+    {next : Q → (op : S.Op) → S.Reply op → Q} {onDone : Q → A → Bool}
+    (enumerated : ∀ q op, allowed q op = true →
+      ∀ reply, permitted op reply → reply ∈ replies op)
+    (allows : ∀ q op, allowed q op = true → allowedP q op)
+    (done : ∀ q a, onDone q a = true → onDoneP q a) :
+    ∀ (p : Process S H A) (n : Nat) (q : Q),
+      Process.followsBy replies allowed next onDone p n q = true →
+        Process.Follows permitted allowedP next onDoneP onHaltP q p
+  | .done a, _, q, ok => done q a ok
+  | .halt _, _, _, ok => nomatch ok
+  | .call _ _, 0, _, ok => nomatch ok
+  | .call op k, n + 1, q, ok => by
+      simp only [Process.followsBy, Bool.and_eq_true, List.all_eq_true] at ok
+      exact ⟨allows q op ok.1, fun reply permittedReply =>
+        Process.followsBy_sound enumerated allows done (k reply) n _
+          (ok.2 reply (enumerated q op ok.1 reply permittedReply))⟩
+
+/-- **One path of a process, to a depth**, by a choice of a reply at each effect: the state
+that the automaton's moves reach and the result, where the path returns within the depth and
+every effect on it has a chosen reply. -/
+def Process.walk (choose : (op : S.Op) → Option (S.Reply op))
+    (next : Q → (op : S.Op) → S.Reply op → Q) : Process S H A → Nat → Q → Option (Q × A)
+  | .done a, _, q => some (q, a)
+  | .halt _, _, _ => none
+  | .call _ _, 0, _ => none
+  | .call op k, n + 1, q =>
+      match choose op with
+      | some reply => Process.walk choose next (k reply) n (next q op reply)
+      | none => none
+
+/-- **What holds on every path holds on a walked one**: a process that follows an automaton
+meets the result's condition at the state and the result of a path whose chosen replies are
+permitted. A property on every path is refuted by one such path. -/
+theorem Process.Follows.walked {permitted : ∀ op, S.Reply op → Prop}
+    {allowed : Q → S.Op → Prop} {next : Q → (op : S.Op) → S.Reply op → Q}
+    {onDone : Q → A → Prop} {onHalt : Q → H → Prop}
+    {choose : (op : S.Op) → Option (S.Reply op)}
+    (chosen : ∀ op reply, choose op = some reply → permitted op reply) :
+    ∀ (p : Process S H A) (n : Nat) (q : Q),
+      Process.Follows permitted allowed next onDone onHalt q p →
+      ∀ out, Process.walk choose next p n q = some out → onDone out.1 out.2
+  | .done a, _, q, result, out, walked => by
+      cases walked
+      exact result
+  | .halt _, _, _, _, _, walked => nomatch walked
+  | .call _ _, 0, _, _, _, walked => nomatch walked
+  | .call op k, n + 1, q, follows, out, walked => by
+      simp only [Process.walk] at walked
+      cases picked : choose op with
+      | none => rw [picked] at walked; cases walked
+      | some reply =>
+          rw [picked] at walked
+          exact Process.Follows.walked chosen (k reply) n _
+            (follows.2 reply (chosen op reply picked)) out walked
 
 end Zkc.Core

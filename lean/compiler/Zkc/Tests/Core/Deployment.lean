@@ -27,6 +27,9 @@ Submodules under `Zkc/Tests/Core/Deployment/`:
 - `LineLeaves`: a scheme whose message is composed of more than one leaf: its record's leaves
   and the units that its transport writes and its format reads back.
 - `LineRetries`: the retried fixture's attempts under its lines, and its retried prover.
+- `LineComplete`, `LineEveryPath`: a scheme is complete on a run, at seven records and a
+  control; and from its protocol's completeness on every path, at four records and a
+  control.
 - `Conformance`: a role's meaning conforms to its protocol's shape, and the retried attempt
   begins once with every abort inside its body, at protocols with an application, a loop, a
   choice and blocks; controls of the decisions on the shape.

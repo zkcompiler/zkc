@@ -77,6 +77,28 @@ end
 
 /-! ## Literals -/
 
+/-- As many values are read as were asked. -/
+theorem readMany_length {α : Type} {read : List Nat → Option (α × List Nat)} :
+    ∀ (n : Nat) (data : List Nat) (vs : List α) (rest : List Nat),
+      readMany read n data = some (vs, rest) → vs.length = n
+  | 0, _, _, _, given => by
+      simp only [readMany, Option.some.injEq, Prod.mk.injEq] at given
+      rw [← given.1]
+      rfl
+  | n + 1, data, vs, rest, given => by
+      simp only [readMany] at given
+      cases first : read data with
+      | none => rw [first] at given; cases given
+      | some one =>
+          rw [first, Option.bind_some] at given
+          cases more : readMany read n one.2 with
+          | none => rw [more] at given; cases given
+          | some others =>
+              rw [more, Option.map_some] at given
+              cases given
+              have := readMany_length n one.2 others.1 others.2 (by rw [more])
+              simp only [List.length_cons, this]
+
 theorem readMany_valid {α : Type} {read : List Nat → Option (α × List Nat)} {P : α → Prop}
     (each : ∀ data v rest, read data = some (v, rest) → P v) :
     ∀ n data vs rest, readMany read n data = some (vs, rest) →

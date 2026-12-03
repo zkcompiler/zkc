@@ -1,6 +1,7 @@
 module
 
 public import Zkc.Core.Admission.Admit
+public import Zkc.Core.Admission.Functions
 public import Zkc.Core.Statements
 import Zkc.Core.Meaning.Stops
 import Zkc.Core.Program.Library
@@ -172,25 +173,19 @@ unseal fnMeaning roleMeaning protocolMeaning in
 satisfy the requirements of its header's summary: what every admitted program carries, that its
 functions satisfy their summaries. -/
 theorem functionsSafe : Statements.functionsSafe (V := V) :=
-  fun a M _ f ins valid required =>
-    Process.every_mono _ _ (fun _ _ => trivial) (fun _ stop => stop)
-      ((a.assured M).1 _ f ins
-        (((localSem M _ (Defs.fnTable M a.program.defs)).dyns_valid_iff ins).mpr valid) required)
+  fun a M _ f ins valid required => a.fn_defined M f ins valid required
 
 unseal fnMeaning roleMeaning protocolMeaning in
 /-- Validity: a function of an admitted program returns valid values: what every admitted
 program carries. -/
 theorem functionsKeepValidity : Statements.functionsKeepValidity (V := V) :=
-  fun a M _ f ins outs valid ran => (a.assured M).2.1 _ f ins outs valid ran
+  fun a M _ f ins outs valid ran => a.fn_valid M f ins outs valid ran
 
 unseal fnMeaning roleMeaning protocolMeaning in
 /-- A view: a function of an admitted program that its header says cannot stop does not
 stop, on valid inputs that satisfy the requirements of its header's summary. -/
 theorem headersSayWhoStops : Statements.headersSayWhoStops (V := V) :=
-  fun a M hdr f ins valid required quiet =>
-    Process.every_mono _ _ (fun _ _ => trivial) (fun _ both => both.1 both.2)
-      (Process.every_and _ _ (functionsSafe a M hdr f ins valid required)
-        (Defs.fnTable_stops_undefined M a.program.defs hdr f ins quiet))
+  fun a M _ f ins valid required quiet => a.fn_returns M f ins valid required quiet
 
 /-- Execution and state: a function that follows a safe function is assured and means the
 same (`TypedFn.follows_assured`, `Transform/StepSound.lean`). -/

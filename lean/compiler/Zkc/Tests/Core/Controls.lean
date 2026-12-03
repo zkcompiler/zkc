@@ -53,14 +53,13 @@ def sampleTyped : Typed Shapes.plain := ⟨⟨[], [sampleHeader]⟩,
 /-- The empty source does not feed the private sample, so `complete` asks nothing of it. -/
 theorem empty_source_not_fed :
     ¬ Fed plainModel emptySource (protocolMeaning plainModel sampleTyped .head [] .nil) := by
-  intro h
-  obtain ⟨v, hv, _⟩ := h
-  cases hv
+  intro fed
+  exact nomatch fed.1
 
 /-- A source that answers the sample feeds the protocol. -/
 theorem zero_source_fed :
     Fed plainModel zeroSource (protocolMeaning plainModel sampleTyped .head [] .nil) :=
-  ⟨(0 : Nat), rfl, trivial⟩
+  ⟨rfl, fun _ _ => trivial⟩
 
 /-- Against that source the protocol returns. -/
 theorem zero_source_returns :

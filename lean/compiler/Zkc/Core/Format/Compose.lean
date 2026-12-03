@@ -17,7 +17,9 @@ variant by its tag as a natural below the number of its alternatives and then it
 The composition keeps each direction of the leaves' law (`Format.compose_readsBack`,
 `Format.compose_onlyWritten`) on the values that cross (`Ty.Crosses`): the valid values whose
 naturals and lengths are below `2^64`. It keeps a condition on the units too
-(`Format.compose_writesUnits`).
+(`Format.compose_writesUnits`), and it writes every value that crosses where each leaf that
+the type reads writes every value of its domain (`Format.compose_writes`): what a line that
+only writes under a layout needs of it.
 -/
 
 namespace Zkc.Core
@@ -425,6 +427,84 @@ mutual
               Format.writeChoice_writesUnits others
                 (h.mono fun _ at_ => List.mem_append_right _ at_) v inner payload crosses given
             exact ⟨by simp only [Tys.length]; omega, inPayload⟩
+end
+
+end
+
+/-! ## What the composition writes -/
+
+/-- Each leaf writes every value of its domain, with units that meet a condition. -/
+abbrev Format.Leaves.Write (leaves : Format.Leaves E U C) (unitOk : U → Prop)
+    (types : List (Ty V.TypeKey)) : Prop :=
+  leaves.On (fun bound f => f.Writes unitOk (· < bound))
+    (fun key f => f.Writes unitOk (C.valid key)) types
+
+section
+variable {unitOk : U → Prop}
+
+mutual
+  /-- **The composition writes every value that crosses, with units that meet a condition**,
+  where every leaf that the type reads does. -/
+  theorem Format.compose_writes : (τ : Ty V.TypeKey) →
+      leaves.Write unitOk τ.leafTypes →
+      (Format.compose C leaves unfit refuse τ).Writes unitOk (Ty.Crosses C τ)
+    | .bool, h => Format.bool_writes (Format.bounded_writes (h.1 2 List.mem_cons_self))
+    | .nat, h => Format.bounded_writes (h.1 Format.naturalBound List.mem_cons_self)
+    | .fin bound, h => Format.bounded_writes (h.1 bound List.mem_cons_self)
+    | .seq item (some _), h => Format.many_writes (Format.compose_writes item h)
+    | .seq item none, h =>
+        Format.counted_writes
+          (Format.bounded_writes (h.1 Format.naturalBound List.mem_cons_self))
+          (Format.compose_writes item (h.mono fun _ at_ => List.mem_cons_of_mem _ at_))
+    | .tuple items, h => Format.composeAll_writes items h
+    | .record _ _ fields, h => Format.composeAll_writes fields h
+    | .variant _ alternatives, h => by
+        intro choice crosses
+        obtain ⟨tag, payload, wroteChoice, below, okPayload⟩ :=
+          Format.writeChoice_writes alternatives
+            (h.mono fun _ at_ => List.mem_cons_of_mem _ at_) choice crosses
+        obtain ⟨first, wroteTag, okTag⟩ :=
+          Format.bounded_writes (unfit := unfit) (refuse := refuse)
+            (h.1 alternatives.length List.mem_cons_self) tag below
+        have wroteTag' :
+            (leaves.below unfit refuse alternatives.length).write tag = Except.ok first :=
+          wroteTag
+        refine ⟨first ++ payload, ?_, fun u inside => ?_⟩
+        · simp only [Format.compose, wroteChoice, wroteTag']
+        · rcases List.mem_append.mp inside with inFirst | inRest
+          · exact okTag u inFirst
+          · exact okPayload u inRest
+    | .nominal key, h => h.2 key List.mem_cons_self
+
+  theorem Format.composeAll_writes : (τs : Tys V.TypeKey) →
+      leaves.Write unitOk τs.leafTypes →
+      (Format.composeAll C leaves unfit refuse τs).Writes unitOk (Tys.Crosses C τs)
+    | .nil, _ => Format.unit_writes
+    | .cons head rest, h => fun p crosses =>
+        Format.pair_writes
+          (Format.compose_writes head (h.mono fun _ at_ => List.mem_append_left _ at_))
+          (Format.composeAll_writes rest (h.mono fun _ at_ => List.mem_append_right _ at_))
+          p crosses
+
+  theorem Format.writeChoice_writes : (alternatives : Tys V.TypeKey) →
+      leaves.Write unitOk alternatives.leafTypes →
+      (choice : alternatives.Choice C) → Tys.CrossesChoice C alternatives choice →
+      ∃ tag payload,
+        Format.writeChoice C leaves unfit refuse alternatives choice = .ok (tag, payload) ∧
+          tag < alternatives.length ∧ ∀ u, u ∈ payload → unitOk u
+    | .nil, _, choice, _ => nomatch choice
+    | .cons head _, h, .inl v, crosses => by
+        obtain ⟨units, wrote, ok⟩ :=
+          Format.compose_writes head
+            (h.mono fun _ at_ => List.mem_append_left _ at_) v crosses
+        exact ⟨0, units, by simp only [Format.writeChoice, wrote],
+          by simp only [Tys.length]; omega, ok⟩
+    | .cons _ others, h, .inr v, crosses => by
+        obtain ⟨tag, payload, wrote, below, ok⟩ :=
+          Format.writeChoice_writes others
+            (h.mono fun _ at_ => List.mem_append_right _ at_) v crosses
+        exact ⟨tag + 1, payload, by simp only [Format.writeChoice, wrote],
+          by simp only [Tys.length]; omega, ok⟩
 end
 
 end

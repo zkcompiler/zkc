@@ -192,13 +192,45 @@ prover aborts where the challenge that it hears is a given scalar (two attempts 
 third returns), and Schnorr in the world that asks a service, whose answer makes another
 challenge than the derived one. A control has a recovery that gives the statement's point,
 which is not that run's commitment: the theorem's hypothesis on the recovery
-(`Lines.RecoversOn`) is false of that run, and the verifier
+(`Lines.Recovers`) is false of that run, and the verifier
 refuses the prover's proof (`Zkc/Tests/Core/Deployment/LineComplete.lean`; the native rows on
 the proofs' units and on changed proofs are in `Zkc/Tests/CoreExec/Lines.lean`).
 
-The core has no theorem yet for: completeness under the sampler (the theorem asks that no
-samples are declared) or for every path of permitted replies, of which the theorem is the case
-of one run; that a role under its lines never stops
+**A scheme is complete, from its protocol's completeness on every path** (`Lines.complete`,
+`Zkc/Core/Scheme/LinesEveryPath.lean`; `Statements.completeOnEveryPath`, which every record
+meets). The theorem on a run asks things of runs; this one asks them of the protocol as
+written. For a scheme with no samples and no retry declared, a model whose layout is lawful
+and inputs whose statement crosses: where the protocol as written is complete against a source
+for a condition on its results (`Lines.CompleteFor`), there is a run of the protocol under the
+scheme's lines against the source that returns results that the condition holds of, on which
+the prover under the scheme's lines, alone, returns its part with a proof and the verifier,
+alone on that proof, returns its part; or that protocol has a run that stops with a coin's
+draws run out. It holds where the coins are derived, and for an authored scheme.
+`Lines.CompleteFor` is a property of every path of the protocol whose coins that a role hears
+are any values that their laws allow and whose other given values are the source's: the
+protocol never stops; the source has an answer where a value is asked of it; each message of
+the prover crosses; at each coin that a role hears, every valid value of the coin's type is
+one that its law allows there, and crosses; and where the protocol returns, the condition
+holds of its results and each message that the layout recovers is what the recovery computes
+from the statement and what the proof holds of that path. No hypothesis is about a run. The
+line's own computations are defined by admission and the record's cover: a function that the
+telling line calls (the suite's `start`, `absorb` and `squeeze`, a decoder, a writer of the
+suite's unit layout) cannot stop and gives valid results on valid operands, so a leaf of that
+layout writes every valid value, and the label of each event and of each input of the
+statement is shorter than `2^64` bytes, which the cover now decides. It is met at four
+records of the tests, with the protocol's property proved by an evaluation in the kernel over
+the eleven scalars at each challenge (`Process.followsBy`): Schnorr read as it comes, Schnorr
+with its challenge carried and its commitment recovered (the recovery at each of the eleven
+challenges), an authored scheme, and a scheme whose entry applies a callee of two blocks (a
+hundred and twenty-one paths). Each of those protocols has no output, so the condition on
+the results is the trivial one there. A control is the scheme whose recovery gives the
+statement's point: its protocol is not complete against the source, shown on the path whose
+challenge is `5` (`Zkc/Tests/Core/Deployment/LineEveryPath.lean`).
+
+The core has no theorem yet for: completeness under the sampler (both theorems ask that no
+samples are declared); completeness for every path of a scheme with a retry, whose protocol is
+not complete where an attempt may abort, or in the world that asks a service; a coin whose
+law's support is smaller than its type's valid values; that a role under its lines never stops
 `undefined` (`Statements.deployedSafe`, stated on the lines and not proved); what a role under
 its lines asks; and the link of the asking world to an ideal random
 oracle with the separation of its queries. Each enters `Statements` with the
@@ -419,7 +451,9 @@ verifier exactly where the layout recovers its site, and have an equality at the
 type of a coin of the verifier that the prover hears exactly where the layout carries its site
 (`Lines.covered`; another entry of those two tables, an equality where no such coin is or a
 recovery where no such message is, is not refused for being there, and no run of the scheme
-reads it; every equality must be at a slot and a type that the proof holds), and the checks that it passed, the conditions of a
+reads it; every equality must be at a slot and a type that the proof holds; for a derived
+scheme, the label of each event of the entry and of each input of the statement is shorter
+than `2^64` bytes), and the checks that it passed, the conditions of a
 scheme with a proof among them (`Lines.closed`: every role online, a guard of the reason
 `abort` the prover's alone, no function with such a guard, no input of a derived scheme the
 verifier's alone), so that a record made by hand does not skip them; that a role under its

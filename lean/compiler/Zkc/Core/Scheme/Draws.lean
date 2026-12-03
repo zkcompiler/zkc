@@ -20,7 +20,9 @@ those places with the suite's decoders (`DrawTree.fill`), which gives the draw (
 so a source that computes and a source that asks are two arguments of one definition. A
 decoder is tried on one draw after another, up to its bound (`drawWithin`); at the bound the
 schedule stops with the stop that it is given, which the telling line makes `exhausted` at the
-coin's occurrence.
+coin's occurrence. `Draw.run_each` is a condition on the schedule's effects and stops;
+`Draw.run_valid` is what it returns over a source of valid units of the asked counts: a valid
+value of the draw's type.
 -/
 
 namespace Zkc.Core
@@ -248,6 +250,53 @@ theorem drawEach_each {one : ρ → Process S H (A × ρ)}
       exact Process.Each.bind (each s) fun first _ =>
         Process.Each.map _ (drawEach_each each count first.2)
 
+/-- **What the loop of draws returns**: where the source, from a state in an invariant, gives
+units that meet a condition and a state in the invariant, and the decoder on such units gives
+a value that meets a condition, nothing, or a stop that the condition on stops takes, the
+loop returns such a value and a state in the invariant. -/
+theorem drawWithin_kept {source : ρ → Process S H (List U × ρ)}
+    {decode : List U → Except H (Option A)} {exhausted : H} {inv : ρ → Prop}
+    {units : List U → Prop} {value : A → Prop}
+    (sourced : ∀ s, inv s → (source s).Each permitted here (fun out => units out.1 ∧ inv out.2)
+      onHalt)
+    (decoded : ∀ us, units us →
+      match decode us with
+      | .ok (some a) => value a
+      | .ok none => True
+      | .error why => onHalt why)
+    (ended : onHalt exhausted) :
+    ∀ (bound : Nat) (s : ρ), inv s →
+      (drawWithin source decode exhausted bound s).Each permitted here
+        (fun out => value out.1 ∧ inv out.2) onHalt
+  | 0, _, _ => ended
+  | bound + 1, s, holds => by
+      unfold drawWithin
+      refine Process.Each.bind (sourced s holds) fun out kept => ?_
+      have given := decoded out.1 kept.1
+      split
+      · next a found => rw [found] at given; exact ⟨given, kept.2⟩
+      · exact drawWithin_kept sourced decoded ended bound out.2 kept.2
+      · next why failed => rw [failed] at given; exact given
+
+/-- And values drawn one after another: each meets the condition, and they are as many as
+were asked. -/
+theorem drawEach_kept {one : ρ → Process S H (A × ρ)} {inv : ρ → Prop} {value : A → Prop}
+    (each : ∀ s, inv s → (one s).Each permitted here (fun out => value out.1 ∧ inv out.2) onHalt) :
+    ∀ (count : Nat) (s : ρ), inv s →
+      (drawEach one count s).Each permitted here
+        (fun out => ((∀ a ∈ out.1, value a) ∧ out.1.length = count) ∧ inv out.2) onHalt
+  | 0, _, holds => ⟨⟨(fun _ inside => nomatch inside), rfl⟩, holds⟩
+  | count + 1, s, holds => by
+      unfold drawEach
+      refine Process.Each.bind (each s holds) fun first kept => ?_
+      refine Process.Each.map _ (Process.Each.mono (fun _ _ ok => ok) (fun _ ok => ok)
+        (fun rest more => ?_) (fun _ stop => stop)
+        (drawEach_kept each count first.2 kept.2))
+      exact ⟨⟨fun a inside => by
+        rcases List.mem_cons.mp inside with rfl | later
+        · exact kept.1
+        · exact more.1.1 a later, congrArg (· + 1) more.1.2⟩, more.2⟩
+
 end
 
 section
@@ -350,6 +399,114 @@ mutual
         exact Process.Each.bind (Draw.run_each sourced decoded undefined ended first s)
           fun head _ =>
             Process.Each.map _ (Draws.run_each sourced decoded undefined ended others head.2)
+end
+
+variable {inv : ρ → Prop}
+
+/-- The units of one draw of a count: each valid, and as many as were asked. -/
+def UnitsOf (unitTy : V.Ty) (count : Nat) (units : List (M.Val unitTy)) : Prop :=
+  (∀ u ∈ units, M.Valid unitTy u) ∧ units.length = count
+
+mutual
+  /-- **What a draw's schedule returns**: over a source that, at each count that the draw
+  reads and from a state in an invariant, gives the units of one draw of that count and a
+  state in the invariant, with decoders that on such units give a valid value, nothing, or a
+  stop that the condition on stops takes, the schedule returns a valid value of the draw's
+  type and a state in the invariant. `Draw.run_each` is the condition on its effects and its
+  stops with nothing asked of what the source gives. -/
+  theorem Draw.run_valid {asks : Nat → Prop}
+      (sourced : ∀ s count, asks count → inv s →
+        (source s count).Each permitted here (fun out => UnitsOf M unitTy count out.1 ∧ inv out.2)
+          onHalt)
+      (decoded : ∀ {τ : V.Ty} (decoder : Decoder V fns unitTy τ) units,
+        UnitsOf M unitTy decoder.count units →
+          match decoder.decodeAt M fnTable units with
+          | .ok (some v) => M.Valid τ v
+          | .ok none => True
+          | .error why => onHalt (blame why))
+      (ended : onHalt exhausted) :
+      ∀ {τ : V.Ty} (draw : Draw V fns unitTy τ) (s : ρ),
+        (∀ count ∈ Draw.counts draw, asks count) → inv s →
+        (draw.run M fnTable source blame exhausted s).Each permitted here
+          (fun out => M.Valid τ out.1 ∧ inv out.2) onHalt
+    | _, .decoded decoder, s, asked, holds => by
+        unfold Draw.run
+        have here_ : asks decoder.count := asked decoder.count List.mem_cons_self
+        refine drawWithin_kept (units := UnitsOf M unitTy decoder.count)
+          (fun s holds => sourced s decoder.count here_ holds) (fun us ok => ?_) ended
+          decoder.draws s holds
+        have given := decoded decoder us ok
+        cases found : decoder.decodeAt M fnTable us with
+        | ok value =>
+            rw [found] at given
+            cases value with
+            | some v => exact given
+            | none => trivial
+        | error stop => rw [found] at given; exact given
+    | _, .unit, s, asked, holds => by
+        unfold Draw.run
+        refine Process.Each.bind (sourced s 1 (asked 1 List.mem_cons_self) holds) fun out kept => ?_
+        obtain ⟨⟨valid, one⟩, again⟩ := kept
+        split
+        · next u same =>
+            rw [same] at valid
+            exact ⟨valid u List.mem_cons_self, again⟩
+        · next other =>
+            exfalso
+            cases shape : out.1 with
+            | nil => rw [shape] at one; cases one
+            | cons u rest =>
+                cases rest with
+                | nil => exact other u shape
+                | cons _ _ => rw [shape] at one; cases one
+    | _, .units count, s, asked, holds => by
+        unfold Draw.run
+        exact Process.Each.mono (fun _ _ ok => ok) (fun _ ok => ok)
+          (fun out kept => ⟨⟨kept.1.1, fun n same => by cases same; exact kept.1.2⟩, kept.2⟩)
+          (fun _ stop => stop) (sourced s count (asked count List.mem_cons_self) holds)
+    | _, .bool index, s, asked, holds => by
+        unfold Draw.run
+        exact Process.Each.map _ (Process.Each.mono (fun _ _ ok => ok) (fun _ ok => ok)
+          (fun _ kept => ⟨trivial, kept.2⟩) (fun _ stop => stop)
+          (Draw.run_valid sourced decoded ended index s asked holds))
+    | _, .empty _, _, _, holds =>
+        ⟨⟨(fun _ inside => nomatch inside), fun _ same => by cases same; rfl⟩, holds⟩
+    | _, .each _ count one, s, asked, holds => by
+        unfold Draw.run
+        exact Process.Each.mono (fun _ _ ok => ok) (fun _ ok => ok)
+          (fun out kept => ⟨⟨kept.1.1, fun n same => by cases same; exact kept.1.2⟩, kept.2⟩)
+          (fun _ stop => stop)
+          (drawEach_kept (fun s holds => Draw.run_valid sourced decoded ended one s asked holds)
+            count s holds)
+    | _, .tuple _ parts, s, asked, holds => by
+        unfold Draw.run
+        exact Draws.run_valid sourced decoded ended parts s asked holds
+  theorem Draws.run_valid {asks : Nat → Prop}
+      (sourced : ∀ s count, asks count → inv s →
+        (source s count).Each permitted here (fun out => UnitsOf M unitTy count out.1 ∧ inv out.2)
+          onHalt)
+      (decoded : ∀ {τ : V.Ty} (decoder : Decoder V fns unitTy τ) units,
+        UnitsOf M unitTy decoder.count units →
+          match decoder.decodeAt M fnTable units with
+          | .ok (some v) => M.Valid τ v
+          | .ok none => True
+          | .error why => onHalt (blame why))
+      (ended : onHalt exhausted) :
+      ∀ {τs : Tys V.TypeKey} (draws : Draws V fns unitTy τs) (s : ρ),
+        (∀ count ∈ Draws.counts draws, asks count) → inv s →
+        (draws.run M fnTable source blame exhausted s).Each permitted here
+          (fun out => Tys.Valid M.toCarriers τs out.1 ∧ inv out.2) onHalt
+    | _, .nil, _, _, holds => ⟨trivial, holds⟩
+    | _, .cons first others, s, asked, holds => by
+        unfold Draws.run
+        refine Process.Each.bind
+          (Draw.run_valid sourced decoded ended first s
+            (fun count inside => asked count (List.mem_append_left _ inside)) holds)
+          fun head kept => ?_
+        exact Process.Each.map _ (Process.Each.mono (fun _ _ ok => ok) (fun _ ok => ok)
+          (fun rest more => ⟨⟨kept.1, more.1⟩, more.2⟩) (fun _ stop => stop)
+          (Draws.run_valid sourced decoded ended others head.2
+            (fun count inside => asked count (List.mem_append_right _ inside)) kept.2))
 end
 
 end

@@ -15,7 +15,8 @@ wrote, followed by any units, is read as the value and those units), and *only w
 written* (what the reader accepts is a value of the domain and the units that the writer gives
 for it). The ways of building a format here (a number below a bound, a Boolean, a pair, a
 collection of a size and one behind its length) keep both, and they keep a condition on the
-units that are written.
+units that are written. `Writes` is the writer's half of *reads back* with that condition: a
+value of the domain is written, with units that meet it; the ways of building keep it too.
 -/
 
 namespace Zkc.Core
@@ -45,6 +46,11 @@ def OnlyWritten (valid : A → Prop) (f : Format E U A) : Prop :=
 of bytes: it is below `256`). -/
 def WritesUnits (unit : U → Prop) (valid : A → Prop) (f : Format E U A) : Prop :=
   ∀ a units, valid a → f.write a = .ok units → ∀ u, u ∈ units → unit u
+
+/-- **Writes**: for a value of the domain the writer gives units, each of which meets a
+condition. What `ReadsBack` says of the writer, with what `WritesUnits` says of its units. -/
+def Writes (unit : U → Prop) (valid : A → Prop) (f : Format E U A) : Prop :=
+  ∀ a, valid a → ∃ units, f.write a = .ok units ∧ ∀ u, u ∈ units → unit u
 
 /-- Every refusal of the writer and of the reader meets a condition. -/
 def Refuses (ok : E → Prop) (f : Format E U A) : Prop :=
@@ -425,6 +431,68 @@ theorem counted_writesUnits {length : Format E U Nat} {f : Format E U A} {valid 
           rcases List.mem_append.mp inside with inFirst | inOthers
           · exact hl xs.length first valid.2 wroteLength u inFirst
           · exact writeAll_units h xs others valid.1 wroteAll u inOthers
+
+/-! ## What a format writes -/
+
+theorem bounded_writes {leaf : Format E U Nat} {bound : Nat} {unfit refuse : E}
+    {unit : U → Prop} (h : leaf.Writes unit (· < bound)) :
+    (bounded leaf bound unfit refuse).Writes unit (· < bound) := by
+  intro n below
+  obtain ⟨units, wrote, ok⟩ := h n below
+  exact ⟨units, by simp only [bounded, ite_eq_left below, wrote], ok⟩
+
+theorem bool_writes {nat : Format E U Nat} {refuse : E} {unit : U → Prop}
+    (h : nat.Writes unit (· < 2)) : (bool nat refuse).Writes unit (fun _ => True) := by
+  intro b _
+  cases b with
+  | false => exact h 0 (by decide)
+  | true => exact h 1 (by decide)
+
+theorem unit_writes {unitOk : U → Prop} :
+    (unit : Format E U Unit).Writes unitOk (fun _ => True) :=
+  fun _ _ => ⟨[], rfl, fun _ inside => nomatch inside⟩
+
+theorem pair_writes {fa : Format E U A} {fb : Format E U B} {va : A → Prop}
+    {vb : B → Prop} {unitOk : U → Prop} (ha : fa.Writes unitOk va) (hb : fb.Writes unitOk vb) :
+    (pair fa fb).Writes unitOk (fun p => va p.1 ∧ vb p.2) := by
+  intro p valid
+  obtain ⟨first, wroteA, okA⟩ := ha p.1 valid.1
+  obtain ⟨second, wroteB, okB⟩ := hb p.2 valid.2
+  refine ⟨first ++ second, by simp only [pair, wroteA, wroteB], fun u inside => ?_⟩
+  rcases List.mem_append.mp inside with inFirst | inSecond
+  · exact okA u inFirst
+  · exact okB u inSecond
+
+theorem writeAll_writes {f : Format E U A} {valid : A → Prop} {unitOk : U → Prop}
+    (h : f.Writes unitOk valid) :
+    ∀ (xs : List A), (∀ x, x ∈ xs → valid x) →
+      ∃ units, writeAll f xs = .ok units ∧ ∀ u, u ∈ units → unitOk u
+  | [], _ => ⟨[], rfl, fun _ inside => nomatch inside⟩
+  | x :: xs, all => by
+      obtain ⟨first, wroteX, okX⟩ := h x (all x List.mem_cons_self)
+      obtain ⟨others, wroteRest, okRest⟩ :=
+        writeAll_writes h xs fun y inY => all y (List.mem_cons_of_mem _ inY)
+      refine ⟨first ++ others, by simp only [writeAll, wroteX, wroteRest], fun u inside => ?_⟩
+      rcases List.mem_append.mp inside with inFirst | inOthers
+      · exact okX u inFirst
+      · exact okRest u inOthers
+
+theorem many_writes {f : Format E U A} {valid : A → Prop} {count : Nat} {unitOk : U → Prop}
+    (h : f.Writes unitOk valid) :
+    (many f count).Writes unitOk (fun xs => (∀ x, x ∈ xs → valid x) ∧ xs.length = count) :=
+  fun xs valid => writeAll_writes h xs valid.1
+
+theorem counted_writes {length : Format E U Nat} {f : Format E U A} {valid : A → Prop}
+    {fits : Nat → Prop} {unitOk : U → Prop} (hl : length.Writes unitOk fits)
+    (h : f.Writes unitOk valid) :
+    (counted length f).Writes unitOk (fun xs => (∀ x, x ∈ xs → valid x) ∧ fits xs.length) := by
+  intro xs valid
+  obtain ⟨first, wroteLength, okLength⟩ := hl xs.length valid.2
+  obtain ⟨others, wroteAll, okAll⟩ := writeAll_writes h xs valid.1
+  refine ⟨first ++ others, by simp only [counted, wroteLength, wroteAll], fun u inside => ?_⟩
+  rcases List.mem_append.mp inside with inFirst | inOthers
+  · exact okLength u inFirst
+  · exact okAll u inOthers
 
 /-! ## What a format refuses with -/
 
