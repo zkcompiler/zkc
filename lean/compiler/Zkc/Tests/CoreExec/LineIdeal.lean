@@ -1,5 +1,5 @@
 import Zkc.Tests.CoreExec.LineHelpers
-import Zkc.Core.Scheme.LinesQuestion
+import Zkc.Core.Scheme.LinesReplay
 
 /-!
 Native regression suite for schemes running in the asking world (`.asked idealServiceKey`),
@@ -109,26 +109,17 @@ private def runServed {B : Type} (service : Occurrence → Carried → Option (L
   | .call (.settle _) k, n + 1 => runServed service (k ()) n
   | .call _ _, _ + 1 => (none, [])
 
-/-- **The service that replays a transcript on the suite's members**: the suite's `start` on the
+/-- **The service that replays a transcript on the suite's members**: the core's
+`Lines.Derived.replayed` at what a request carried, as numbers. The suite's `start` on the
 bytes of the session, its `absorb` on each entry's units, its `squeeze` at each count of the
-draws after them; the answer is the units of the last draw. The members are the record's, the
-definitions of the program. -/
+draws after them; the answer is the units of the last draw. -/
 private def replayOnMembers (L : Lines deployVocab) (d : L.DerivedPart)
     (unit : d.unitTy = .fin 256) (carried : Carried) : Option (List Nat) :=
   let toUnits := fun (xs : List Nat) => (cast (by rw [unit]) xs : List (deployModel.Val d.unitTy))
   let ofUnits := fun (xs : List (deployModel.Val d.unitTy)) => (cast (by rw [unit]) xs : List Nat)
-  let entry := fun (state : Option (deployModel.Val d.stateTy × List Nat))
-      (units : List Nat × List Nat) =>
-    state.bind fun state =>
-      (d.takeUnits deployModel L state.1 (toUnits units.1)).toOption.bind fun taken =>
-        units.2.foldl (fun drawn count =>
-          drawn.bind fun drawn =>
-            (d.squeezeAt deployModel L drawn.1 count).toOption.map fun out =>
-              (out.2, ofUnits out.1)) (some (taken, []))
-  match Local.result (d.start.eval deployModel (L.fnTable deployModel)
-      (.cons (carried.1 : List Nat) .nil)) with
-  | .ok (.cons first .nil) => (carried.2.foldl entry (some (first, []))).map (·.2)
-  | .error _ => none
+  (d.replayed deployModel L (carried.1 : List Nat)
+    (carried.2.map fun entry => (toUnits entry.1, (entry.2, ())))).toOption.map fun out =>
+    ofUnits out.2
 
 /-- The verifier of a scheme in the asked world on a proof, served by `replayOnMembers`. -/
 private def servedVerifier (env : SuiteEnv) (declaration : Declaration) (statement : Nat)

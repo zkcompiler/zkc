@@ -6,6 +6,7 @@ public import Zkc.Core.Process.Follows
 public import Zkc.Core.Process.Paths
 public import Zkc.Core.Process.Process
 public import Zkc.Core.Process.Same
+public import Zkc.Core.Process.Within
 public import Zkc.Core.Program.BitTree
 public import Zkc.Core.Program.Conditions
 public import Zkc.Core.Program.Context
@@ -137,6 +138,7 @@ public import Zkc.Core.Scheme.LinesComplete
 public import Zkc.Core.Scheme.LinesKept
 public import Zkc.Core.Scheme.LinesEveryPath
 public import Zkc.Core.Scheme.LinesQuestion
+public import Zkc.Core.Scheme.LinesReplay
 public import Zkc.Core.Scheme.Lookup
 public import Zkc.Core.Scheme.Refs
 public import Zkc.Core.Scheme.Scopes

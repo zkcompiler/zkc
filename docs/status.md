@@ -308,8 +308,9 @@ request with the same operands, has one statement and has seen the same along th
 automaton allows on every path it allows where a path arrives). A view has a coin's site and
 counts, not the units that the service answered. Nothing is stated at the end of a run: a
 message that is got after the last draw is in the view and in no transcript. **And the
-scheme**: two requests with the same operands that the automata of two records allow are of
-records that start their transcripts on the same bytes (`Lines.Derived.asksOf_session`); the bytes that a resolved
+scheme**: two requests with the same operands, each at a draw's occurrence, that the automata
+of two records allow are of records that start their transcripts on the same bytes
+(`Lines.Derived.asksOf_session`); the bytes that a resolved
 record of a derived scheme starts its transcript on are those of its declaration's session
 (`Declaration.resolve_session`, `Zkc/Core/Scheme/Theorems.lean`), and two declarations whose
 resolved records start on the same bytes are one declaration with the same definitions
@@ -340,11 +341,46 @@ the same of two rounds in a loop and of two applications, where the first round'
 is the last message of the loop's body and the last message inside the application: what
 each request of the verifier's run carried is the transcript of the statement and of the
 view written by hand, and is not the transcript of the view without that response. A coin
-with more than one draw and a coin whose plan asks nothing have no instance. Not stated: that the values which the verifier is given cross
+with more than one draw and a coin whose plan asks nothing have no instance.
+
+**The verifier that deploys is the asked verifier under a service that replays the suite**
+(`Zkc/Core/Scheme/LinesReplay.lean`, `Zkc/Core/Process/Within.lean`). The statements above are
+of the world that asks a service; what deploys squeezes a coin's units from the suite's
+state. `Lines.Derived.verifier_derived_within`: the verifier of a derived scheme under its own
+lines where the coins are derived is within its lines where they are asked, under
+`Lines.Derived.served`, a channel with no state that answers each request at a draw's
+occurrence by the last units of the suite's replay (`Lines.Derived.replayed`: `start` on the
+bytes that the request carries, then `absorb` on each entry's units and `squeeze` at each of
+its counts) and asks every other effect below as it is. "Within" (`Process.Within`): on
+every path of replies the same effects in the same order, the same result and the same stop,
+except that the deployed verifier may stop first where the suite's `start` or an `absorb` is
+not defined (`Lines.Derived.StopsFirst`), the asked world's transcript only recording until
+its next draw. It has no hypothesis beyond that the scheme is derived. On a run
+(`Lines.Derived.deployed_draws`): on a returning path of the deployed verifier there is a
+returning path of the asked verifier with the same result, whose steps without its requests
+at a draw's occurrence are the deployed path's (`Lines.Derived.served_carried`), and on which
+the reply at each such request is the replay's last units at the session's bytes and the
+transcript of the verifier's statement and of everything that it has got, with the draw. The replay applies the suite's members by the functions that the derived line
+applies them by, and reads the units and the labels that both lines write: a fault inside
+one of those is in both and stops nothing here. Three faults in how the derived line uses
+them each stop this module, once the older proof steps that they stop first are followed or
+assumed: its first state taking no statement (the theorem, at the first state); its label of
+a draw made one constant (`Lines.Derived.telling_begin`); its source dropping the state after
+a `squeeze` (`Lines.Derived.telling_source_ok`). Instances
+(`Zkc/Tests/Core/Deployment/LineReplay.lean`): at the Schnorr record and at the record of two
+blocks, on the honest proof, the deployed verifier returns and the asked verifier under the
+service takes the same steps to the same end, each run evaluated; at the Schnorr record the
+replay of the transcript at the draw gives the byte that the decoder reads as the proof's
+challenge, and the asked verifier answered with that byte returns, with the deployed run's
+steps and one request more. The native rows of the replay (`ideal_replay_*`) use the core's replay, at coins
+of two and three draws. Not stated: that the two are one process where the statement and the
+messages cross (the suite's members are then defined, and the deployed verifier does not stop
+first); the prover's line and the protocol's, whose asked form hears the verifier's request
+and has no operands to replay from; completeness in the asked world.
+
+Not stated of either world: that the values which the verifier is given cross
 (of its inputs a condition on who runs it, of the messages the transport's reader's part, on
-units that no writer wrote); the world in which the coins are derived as this one under a
-service that replays the suite, so the scheme that deploys is held to this by pinned values
-only; a request of the program's own to the same service, and the replies to requests of
+units that no writer wrote); a request of the program's own to the same service, and the replies to requests of
 the verifier's own to any service, which no question names; injectivity at values that do not cross; a coin of the
 verifier that nobody hears, which the verifier of a derived scheme asks of the world and no
 question names.
