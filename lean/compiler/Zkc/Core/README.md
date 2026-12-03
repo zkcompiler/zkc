@@ -54,7 +54,7 @@ against those roots.
 | `Admission/` | Named function and protocol elaboration, both round trips, and association resolution. The incremental checker and whole-program admission use the same function or projected-role checks. `Projections` collects each declared role's bounds. `CheckedTables` composes callee guarantees in declaration order, including calls at external roles. `Programs` proves loop bounds for all functions and role processes and validates function replacements. `CheckedTables` states the role tables' safety against every valid reply (`ValidReply`: a valid value at each effect, in the support of a coin's law or not), of which the permitted replies are a case, so the admission has one induction for both. `RoleValidity` holds that a role of an admitted program gives valid values where it is given valid ones. `Functions` holds what an admitted program carries of one function of its table. `Theorems` connects these results to the core statements. |
 | `World/` | the network of the roles, and the runs of a protocol and of one role alone (`Network`, `Runs`); a role's run as its part of the protocol's (`Restricted`); each relation of runs as a path with a condition on its steps, and a run that stops naming a role as a path of the role to that stop (`RunsAsPaths`); the retry of an attempt as a function on a role's process (`Retry`); a role's channel that lets attempts through (`AttemptsThrough`); the replies of a path of a protocol against a source (`Source.Replies`, `Source.Gives`), that a run against a source is the only one (`GRun.unique`), and a run read off an automaton on every path of the source's replies (`GRun.of_follows`) |
 | `Format/` | a format of a type over units, whose writer and reader may refuse, with the two directions of its law and the ways of building one (`Format`); the format of every type composed over the leaves of a layout (a natural below a bound, for every bound, and each nominal type), which keeps each direction of the law of the leaves that the type reads on the values that cross, a condition on the units written and a condition on the refusals (`Compose`); the canonical format in bytes as that composition at the canonical leaves and a model's codecs (`Canonical`); the shortest LEB128 form of a natural, which a scheme's identity uses for its numbers and the canonical format does not (`Leb128`) |
-| `Scheme/` | the declaration of a scheme with optional law-specific module bindings and the definitions that it names (`Declaration`), who proves and who verifies (`Roles`), the statement as values (`Statement`), the scopes of a shape that a declaration is checked against (`Scopes`), the checks of a declaration and the bytes of its session (`Checks`), references to definitions of a program and byte literals (`Refs`), a declaration resolved into data (`Resolve`), canonical versioned byte identity and injective labels of a site (`Identity`), the lookup of a module's members (`Lookup`), the leaves of a layout as members of the program, with their formats at a model and their law (`Leaves`), the decoders of a suite, the plan of a draw and its schedule over a source of units (`Draws`), a scheme as its lines (`Line/`, `Lines`, `LinesCarry`, `LinesRetry`), among them the two roles of one run, each alone under a transport (`Line/TransportJoin`), and what a telling line shows of a protocol on every path (`Line/Shown`), completeness of a scheme on a run (`LinesComplete`), that no function of a program stops with the reason `abort`, and that a reference to a function that cannot stop and has no requirement gives valid results on valid operands (`FunctionStops`), and that a role's meaning begins an attempt once with every abort inside its body, from decisions on the shape (`AbortsInside`); `Theorems` proves the identity's, the resolution's and the completeness entries of `Statements`; what a telling line keeps at one clause on every path (`Line/Kept`), that the line of a derived scheme keeps it (`LinesKept`), and that a scheme whose protocol is complete on every path is accepted at its first attempt that does not abort, or a coin's draws run out there, or every attempt aborts (`LinesEveryPath`); what the question of a draw names where the coins are asked of a service: the transcript of the statement and of what the verifier's line has taken, which names them (`LinesQuestion`) |
+| `Scheme/` | the declaration of a scheme with optional law-specific module bindings and the definitions that it names (`Declaration`), who proves and who verifies (`Roles`), the statement as values (`Statement`), the scopes of a shape that a declaration is checked against (`Scopes`), the checks of a declaration and the bytes of its session (`Checks`), references to definitions of a program and byte literals (`Refs`), a declaration resolved into data (`Resolve`), canonical versioned byte identity and injective labels of a site (`Identity`), the lookup of a module's members (`Lookup`), the leaves of a layout as members of the program, with their formats at a model and their law (`Leaves`), the decoders of a suite, the plan of a draw and its schedule over a source of units (`Draws`), a scheme as its lines (`Line/`, `Lines`, `LinesCarry`, `LinesRetry`), among them the two roles of one run, each alone under a transport (`Line/TransportJoin`), and what a telling line shows of a protocol on every path (`Line/Shown`), completeness of a scheme on a run (`LinesComplete`), that no function of a program stops with the reason `abort`, and that a reference to a function that cannot stop and has no requirement gives valid results on valid operands (`FunctionStops`), and that a role's meaning begins an attempt once with every abort inside its body, from decisions on the shape (`AbortsInside`); `Theorems` proves the identity's, the resolution's and the completeness entries of `Statements`; what a telling line keeps at one clause on every path (`Line/Kept`), that the line of a derived scheme keeps it (`LinesKept`), and that a scheme whose protocol is complete on every path is accepted at its first attempt that does not abort, or a coin's draws run out there, or every attempt aborts (`LinesEveryPath`); what the question of a draw names where the coins are asked of a service: the transcript of the statement and of everything that the verifier has got from the prover, which names them (`LinesQuestion`), since a role asks no coin that the prover hears after a message that the analysis of what is absorbed leaves out (`AbsorbOrder`) |
 | `Run/` | how a run of the executor ends (`Run`); the total fuel-bounded reference executor of a process, sound and complete for the run of a role alone, the executor of a protocol's process, sound for its runs, and the interactive two-role runner (`Execute`); `Theorems` proves the executor's entry of `Statements` |
 
 `Functions.lean` and `Statements.lean` come after every directory: they may import any of them.
@@ -581,34 +581,45 @@ Proved, with no axiom beyond `propext` and `Quot.sound` (the audit checks every 
   `Statements.completeOnEveryPath` (`lines_completeOnEveryPath`);
   `runProcess` satisfies `Statements.executorRuns` (`runProcess_executorRuns`).
 
-- what the question of a draw names (`Scheme/LinesQuestion.lean`). Every statement of a line
-  above holds whatever the line absorbs. Here: the view of the verifier's asking line
-  (`Lines.Seen`: a flagged message of the prover with its site, type and value; a coin that
-  the prover hears with its site and the counts drawn), the transcript of a statement and a
-  view (`Lines.Derived.transcriptOf`, which does not call the line's clause), and two
-  theorems. **The invariant** (`Lines.Derived.asking_names`, and at the verifier's meaning
-  `Lines.Derived.verifier_asks`): for every program whose occurrences no line added, the run
-  under the verifier's asking line follows an automaton over the events below the line whose
-  state is the view (`Lines.takenAfter`), which allows a request at a draw's occurrence only
-  of the line's service, for units of the suite's unit type, with the session's bytes and the
-  transcript of the view after the draw (`Lines.Derived.asksOf`), and ends with the line's
-  state the transcript of the view; `Lines.Derived.verifier_asks` is this of the verifier's
-  meaning under the scheme's own lines of the asked world (`Lines.verifierLines_asked`), with
-  no hypothesis beyond that the scheme is derived; by
-  `Process.Follows.under`, and inside a coin by `Draw.run_follows` (a draw's schedule follows
-  an automaton with a state where each request of its source keeps a relation of the two
-  states; `Draw.run_each` is its case of one state). The meaning of a role is such a program
-  (`roleMeaning_atProgram`, `Meaning/ConformanceOccurrences.lean`, from the role's conformance
-  to the shape). **Injectivity** (`Lines.Derived.transcriptOf_injective`): two statements of
-  the entry's types whose values cross and two views of typed elements (`Lines.Derived.Typed`)
-  with one transcript are one statement and one view, under the suite's unit layout's law at
-  the scheme (`Lines.UnitsLawful`; from the leaves' law by `Lines.UnitsLawful.of_leaves`); by
-  the labels' injectivity and distinctness, `Format.ReadsBack.cancel` and the cover, which
-  also decides that two absorbed messages at one site have one type
-  (`Lines.derived_oneType`). The two are not composed: that a run's view is typed needs that
-  the values which the verifier is given cross. Not proved: that the table flags every message
-  of the prover
-  that a heard coin follows; the derived world as the asked one under a replay of the suite;
+- what the question of a draw names (`Scheme/LinesQuestion.lean`, `Scheme/AbsorbOrder.lean`).
+  Every statement of a line above holds whatever the line absorbs. Here: the view of the
+  verifier under its asking line (`Lines.Seen`: a message that it got from the prover with
+  its site, type and value; a coin that the prover hears with its site and the counts
+  drawn), the transcript of a statement and a view (`Lines.Derived.transcriptOf`, which does
+  not call the line's clause), and three theorems. **The invariant**
+  (`Lines.Derived.verifier_asks`): the verifier's meaning under the scheme's own lines of the
+  asked world (`Lines.verifierLines_asked`) follows an automaton over the events below the
+  line whose state is the view (`Lines.seenAfter`; the record's table is not in it), which
+  allows a request at a draw's occurrence only of the line's service, for units of the
+  suite's unit type, with the view after the draw ending with the coin drawn and each of its
+  elements at a place of the record (`Lines.Derived.Placed`), and with the session's bytes
+  and the transcript of the statement and of that view as operands
+  (`Lines.Derived.asksOf`); no hypothesis beyond that the scheme is derived. Under it:
+  `Lines.Derived.asking_names` (the line, for a process that asks at occurrences of a
+  program and follows the order; by `Process.Follows.under` with the order's automaton above
+  the line, and inside a coin by `Draw.run_follows`); the order, `Scheme/AbsorbOrder.lean`:
+  a role's process that conforms to a shape, as the role that draws the heard coins, asks
+  none of them after a message of the prover that `absorbs` refuses
+  (`Program.AbsorbsFirst`, `Shape.Conforms.absorbsFirst`, by induction on the shape over
+  `Shape.Conforms` with what follows split by the analysis's own flag; `Shape.Conforms.quiet`
+  for a shape with no heard coin), where `absorbs` holds wherever the analysis of what is
+  absorbed asks (`AbsorbsFlagged`; the closure of the flags keeps it,
+  `closeAbsorbSites_raises`), so the verifier of a typed protocol does
+  (`roleMeaning_absorbsFirst`), and the cover's clause gives the hypothesis at a record
+  (`Lines.derived_flagged`); and `roleMeaning_atProgram`
+  (`Meaning/ConformanceOccurrences.lean`). **Injectivity**
+  (`Lines.Derived.transcriptOf_injective`): two statements of the entry's types whose values
+  cross and two views of typed elements (`Lines.Derived.Typed`: placed, with a value that
+  crosses) with one transcript are one statement and one view, under the suite's unit
+  layout's law at the scheme (`Lines.UnitsLawful`; from the leaves' law by
+  `Lines.UnitsLawful.of_leaves`); by the labels' injectivity and distinctness,
+  `Format.ReadsBack.cancel` and the cover, which also decides that two absorbed messages at
+  one site have one type (`Lines.derived_oneType`). **The two together**
+  (`Lines.Derived.asksOf_injective`): one request that the automaton allows from two
+  statements and two views has one statement and one view, for statements of the entry's
+  types (`Lines.statement_types`, from `statementValues_types`) and values that cross. Not
+  proved: that the values which the verifier is given cross; the derived world as the asked
+  one under a replay of the suite; that a record's session bytes are the scheme's identity's;
   a request of the program's own to the line's service; injectivity at values that do not
   cross.
 

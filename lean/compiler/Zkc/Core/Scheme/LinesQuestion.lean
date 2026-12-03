@@ -1,7 +1,7 @@
 module
 
 public import Zkc.Core.Scheme.LinesKept
-public import Zkc.Core.Meaning.ConformanceOccurrences
+public import Zkc.Core.Scheme.AbsorbOrder
 
 @[expose] public section
 
@@ -9,54 +9,69 @@ public import Zkc.Core.Meaning.ConformanceOccurrences
 What the question of a draw names, where a scheme's coins are asked of a service.
 
 Every statement of a line before this one holds whatever the line absorbs. This module says
-what the line of the asked world puts into the question of a draw, and that the question names
-it.
+what the verifier of a derived scheme, under its line of the asked world, puts into the
+question of a draw: the statement and everything that it has got from the prover. And that
+the question names them.
 
-**The view** of the verifier's line is what the line has taken, in order (`Lines.Seen`): a
-message of the prover that the table of what is absorbed flags, with its site, its type and
-its value; and a coin that the prover hears, with its site and the counts drawn of it so far.
-It is by site, as the labels are: in a loop the entries of the iterations have one label, and
-their order tells them apart.
+**The view** of the verifier (`Lines.Seen`) is, in order, each message that it has got from
+the prover, with its site, its type and its value, and each coin that the prover hears, with
+its site and the counts drawn of it so far. It is by site, as the labels are: in a loop the
+entries of the iterations have one label, and their order tells them apart. The record's table
+of what is absorbed is not in its definition.
 
 **The transcript of a statement and a view** (`Lines.Derived.transcriptOf`) is the statement's
 entries, one an input under the label of its number, and then an entry an element of the view:
 a message's units under the label of its site, and the units of a coin's label with its
 counts. It does not call the line's clause.
 
-**The invariant** (`Lines.Derived.asking_names`). For every program whose occurrences no line
-added, the run under the verifier's asking line, from the transcript of the statement, follows
-an automaton over the events below the line whose state is the view, with whether a draw was
-asked since the last tell (`Lines.takenAfter`): a flagged message that the verifier gets from
-the prover adds a message; a request at the occurrence of a draw (`Telling.drawAt`) adds a
-coin, or a count to the last coin; the tell adds a coin that asked nothing. The automaton
-allows a request at a draw's occurrence only where it is of the line's service, asks units of
-the suite's unit type, and has as its operands the session's bytes and the transcript of the
-view after the draw (`Lines.Derived.asksOf`). It is of the line, for every reply, so it holds
-of the verifier's meaning under the scheme's own lines whatever the transport's reader
-returns (`Lines.Derived.verifier_asks`, on what `Lines.verifies` runs under its reader: the
-meaning of a role asks at occurrences of the program, `roleMeaning_atProgram`). A draw of the line is told from a program's own request by its
-occurrence: a program may ask the same service with operands of its own, and nothing here
-excludes that.
+**The invariant** (`Lines.Derived.verifier_asks`). On every path of replies, the verifier's
+meaning under the scheme's own lines of the asked world (what `Lines.verifies` runs under the
+transport's reader) follows an automaton over the events below the line whose state is the
+view, with whether a draw was asked since the last tell (`Lines.seenAfter`): a message that
+the verifier gets from the prover adds a message; a request at the occurrence of a draw
+(`Telling.drawAt`) adds a coin, or a count to the last coin; the tell adds a coin that asked
+nothing. The automaton allows a request at the occurrence of the draw numbered `n` of a coin
+only where (`Lines.Derived.asksOf`) it is of the line's service and asks units of the suite's
+unit type; the view after the draw ends with that coin, at its site, with `n + 1` counts;
+every element of that view is at a place of the record (`Lines.Derived.Placed`: a message at a
+site and of a type that the table has, a coin at a site with a plan); and its operands are
+the session's bytes and the transcript of the statement and of that view. It has no
+hypothesis beyond that the scheme is derived. A message that is got after the last draw is in
+no question; one that is got before a draw is in that draw's question.
+
+It rests on three facts. What the line does (`Lines.Derived.asking_names`, by
+`Process.Follows.under` and, inside a coin, `Draw.run_follows`): a message that the table
+flags extends the line's transcript, and a coin is asked with the transcript at that point.
+That the table flags enough (`roleMeaning_absorbsFirst`, `Scheme/AbsorbOrder.lean`, with the
+cover's clause `Lines.derived_flagged`): the verifier's meaning asks no coin that the prover
+hears after a message of the prover that the table leaves out, so at a draw the transcript
+of what the line took is the transcript of everything that was got. And that the meaning of a
+role asks at occurrences of the program (`roleMeaning_atProgram`), which tells a draw of the
+line from a request of the program's own: a program may ask the same service with operands of
+its own, and nothing here excludes that.
 
 **Injectivity** (`Lines.Derived.transcriptOf_injective`). Two statements of the entry's types
-whose values cross, and two views of typed elements (`Lines.Derived.Typed`: a message at a
-site and of a type that the table has, with a value that crosses; a coin at a site with a
-plan), with one transcript, are one statement and one view. It asks the law of the suite's
-unit layout at the scheme (`Lines.UnitsLawful`: the format of bytes reads back each label that
-the scheme's line computes, and the format of each type of the statement and of each absorbed
-type reads back every value that crosses; it follows where every leaf of the unit layout reads
-back what it writes, `Lines.UnitsLawful.of_leaves`). That the table has one type a
-site (`Lines.Derived.OneTypeASite`; a label names the site alone) is decided by the cover
-(`Lines.derived_oneType`). It is by the labels'
-injectivity and distinctness, by `Format.ReadsBack.cancel`, and by the cover's leaves and
-label lengths. Nothing is said of values that do not cross.
+whose values cross, and two views of typed elements (`Lines.Derived.Typed`: at a place of the
+record, with a value that crosses), with one transcript, are one statement and one view. It
+asks the law of the suite's unit layout at the scheme (`Lines.UnitsLawful`: the format of
+bytes reads back each label that the scheme's line computes, and the format of each type of
+the statement and of each absorbed type reads back every value that crosses; it follows where
+every leaf of the unit layout reads back what it writes, `Lines.UnitsLawful.of_leaves`), and
+uses that the table has one type a site (`Lines.Derived.OneTypeASite`, which the cover
+decides: `Lines.derived_oneType`), the labels' injectivity and distinctness, and
+`Format.ReadsBack.cancel`. Nothing is said of values that do not cross.
 
-The two are not yet composed: that the view of a run is typed needs that the values which the
-verifier is given cross, which is the transport's reader's part, and it is not stated.
+**The two together** (`Lines.Derived.asksOf_injective`). Where the automaton allows one
+request at a draw's occurrence from two statements and two views, the statements are one and
+the views after the draw are one: for statements of the entry's types (the verifier's is,
+`Lines.statement_types`) whose values cross, and views whose messages' values cross. That the
+values which the verifier is given cross is not proved here: of its inputs it is a condition
+on who runs it, and of the messages it is the transport's reader's part.
 
-Not here: that the table flags every message of the prover that a heard coin follows; the
-world in which the coins are derived, which is this one under a service that replays the
-suite; what the transport's reader returns on units that no writer wrote.
+Not here: the world in which the coins are derived, which is this one under a service that
+replays the suite; that the session's bytes of a record are those of the scheme's identity;
+what the transport's reader returns on units that no writer wrote; a coin of the verifier
+that nobody hears, which it asks of the world and no question names.
 -/
 
 namespace Zkc.Core
@@ -85,8 +100,8 @@ structure UnitsLawful (d : L.DerivedPart) : Prop where
   values : ∀ τ, τ ∈ statementOf L.entry L.prover L.verifier ++ d.absorbed.map (·.2.1) →
     (d.format M L τ).ReadsBack (Ty.Crosses M.toCarriers τ)
 
-/-- An element of what the verifier's asking line has taken: a message of the prover that the
-table flags, or a coin that the prover hears with the counts drawn of it. -/
+/-- An element of what the verifier has seen under its asking line: a message that it got
+from the prover, or a coin that the prover hears with the counts drawn of it. -/
 inductive Seen where
   | message (site : Site) (τ : V.Ty) (x : M.Val τ)
   | coin (site : Site) (counts : List Nat)
@@ -119,7 +134,25 @@ def Derived.Typed (d : L.DerivedPart) : Seen M → Prop
       (d.absorbed.find (Slot.ofSite site) τ).isSome = true ∧ Ty.Crosses M.toCarriers τ x
   | .coin site _ => ∃ entry, entry ∈ d.derived ∧ entry.1.site = site
 
+/-- An element of the view at a place of the record: a message at a site and of a type that
+the table of what is absorbed has; a coin at a site with a plan. -/
+def Derived.Placed (d : L.DerivedPart) : Seen M → Prop
+  | .message site τ _ => (d.absorbed.find (Slot.ofSite site) τ).isSome = true
+  | .coin site _ => ∃ entry, entry ∈ d.derived ∧ entry.1.site = site
+
+/-- The value of an element of the view crosses: a message's; a coin has none. -/
+def Seen.Crosses : Seen M → Prop
+  | .message _ τ x => Ty.Crosses M.toCarriers τ x
+  | .coin _ _ => True
+
 variable {M L}
+
+/-- An element at a place of the record whose value crosses is one that the record types. -/
+theorem Derived.Typed.of {d : L.DerivedPart} {seen : Seen M} (placed : d.Placed M L seen)
+    (crosses : seen.Crosses M) : d.Typed M L seen := by
+  cases seen with
+  | message site τ x => exact ⟨placed, crosses⟩
+  | coin site counts => exact placed
 
 /-- Whether the table of what is absorbed flags a message at a slot, of a kind and a type:
 what a telling line's `absorbs` is to be. -/
@@ -754,13 +787,12 @@ def Seen.afterDraw (q : List (Seen M) × Bool) (at_ : Occurrence) (n count : Nat
   if n = 0 then (q.1 ++ [.coin at_.site [count]], true) else (Seen.drawn M q.1 count, true)
 
 /-- **The view after an event below the verifier's asking line**, with whether a draw was
-asked since the last tell. -/
-def takenAfter (absorbs : Slot → FlowKind → V.Ty → Bool) (prover : Role) (tell own : Key)
+asked since the last tell. A message that the verifier gets from the prover joins the view,
+whatever the record's table says of it. -/
+def seenAfter (prover : Role) (tell own : Key)
     (q : List (Seen M) × Bool) : (op : ROp M) → (RSig M).Reply op → List (Seen M) × Bool
-  | .get kind giver at_ τ, x =>
-      if giver = prover ∧ absorbs at_.slot kind τ = true then
-        (q.1 ++ [.message at_.site τ x], q.2)
-      else q
+  | .get _ giver at_ τ, x =>
+      if giver = prover then (q.1 ++ [.message at_.site τ x], q.2) else q
   | .own (.request _) _ at' _ _ τ', _ =>
       match drawOf own at' with
       | some (at_, n) => Seen.afterDraw M q at_ n (countOf τ')
@@ -777,14 +809,19 @@ def takenAfter (absorbs : Slot → FlowKind → V.Ty → Bool) (prover : Role) (
 variable (L)
 
 /-- **What the automaton allows below the verifier's asking line**: a request at the
-occurrence of a draw that the line makes is of the line's service, asks units of the suite's
-unit type, and has, as its operands, the session's bytes and the transcript of the view after
-the draw. Every other event is allowed. -/
+occurrence of the draw numbered `n` of a coin, which the line makes, is of the line's service
+and asks units of the suite's unit type; the view after the draw ends with that coin, at its
+site, with `n + 1` counts; every element of that view is at a place of the record
+(`Lines.Derived.Placed`); and the request's operands are the session's bytes and the
+transcript of the statement and of that view. Every other event is allowed. -/
 def Derived.asksOf (d : L.DerivedPart) (statement : List ((τ : V.Ty) × M.Val τ))
     (service own : Key) (q : List (Seen M) × Bool) : ROp M → Prop
   | .own (.request asked) _ at' ins payload τ' =>
       ∀ at_ n, drawOf own at' = some (at_, n) →
         asked = service ∧ τ' = .seq d.unitTy (some (countOf τ')) ∧
+        (∃ base counts, (Seen.afterDraw M q at_ n (countOf τ')).1 =
+          base ++ [.coin at_.site counts] ∧ counts.length = n + 1) ∧
+        (∀ seen, seen ∈ (Seen.afterDraw M q at_ n (countOf τ')).1 → d.Placed M L seen) ∧
         ∃ transcript : M.Val (transcriptTy d.unitTy),
           d.transcriptOf M L statement (Seen.afterDraw M q at_ n (countOf τ')).1 =
             some transcript ∧
@@ -795,105 +832,171 @@ def Derived.asksOf (d : L.DerivedPart) (statement : List ((τ : V.Ty) × M.Val �
 
 variable {M L}
 
-/-- **The verifier's asking line asks, at each draw, with the transcript of what it has
-taken.** -/
+/-- A coin with a plan is at a place of the record. -/
+theorem Derived.plan_placed {d : L.DerivedPart} {slot : Slot} {law : V.LawKey} {τ : V.Ty}
+    {draw : Draw V L.admitted.program.headers.fns d.unitTy τ}
+    (planned : d.plan L slot law τ = some draw) (counts : List Nat) :
+    d.Placed M L (.coin slot.site counts) := by
+  unfold Derived.plan at planned
+  cases found : d.derived.find slot τ with
+  | none => rw [found] at planned; cases planned
+  | some entry => exact ⟨_, SlotTable.mem_of_find d.derived slot τ entry found, rfl⟩
+
+/-- **The record's table has every message that the analysis of the entry's shape flags**:
+the cover's clause, as the hypothesis of the order (`AbsorbsFlagged`). -/
+theorem derived_flagged {d : L.DerivedPart} (some_ : L.derived = some d) :
+    AbsorbsFlagged d.flags L.prover L.verifier
+      (L.entry.shape.eventsWithAbsorb L.prover L.verifier [] id false) := by
+  intro e inside need kind giver getters ofClass from_ to
+  have listed : e ∈ L.toData.events := by
+    unfold Lines.Data.events
+    rw [show L.toData.derived = some d from some_]
+    exact inside
+  have covered := L.covered
+  simp only [Lines.Data.covers, Bool.and_eq_true] at covered
+  have here := List.all_eq_true.mp covered.1.1.1.1 e listed
+  rw [ofClass] at here
+  dsimp only at here
+  rw [ite_eq_left ⟨from_, to⟩] at here
+  have second := ((Bool.and_eq_true _ _).mp here).2
+  rw [show L.toData.derived = some d from some_] at second
+  dsimp only at second
+  rw [need] at second
+  exact second
+
+/-- **Under the verifier's asking line, each draw asks with the transcript of the statement
+and of everything that the verifier has got from the prover.** For a process that asks at
+occurrences of a program and asks no coin that the prover hears after a message of the prover
+that the record's table leaves out (`Program.AbsorbsFirst`, which the verifier's meaning does:
+`roleMeaning_absorbsFirst`), from the transcript of the statement. -/
 theorem Derived.asking_names (d : L.DerivedPart) (service tell own : Key)
     (statement : List ((τ : V.Ty) × M.Val τ)) {first : M.Val (transcriptTy d.unitTy)}
     (began : d.firstAsked M L statement = .ok first) {A : Type} (p : Program M A)
-    (clean : p.Each (fun _ _ => True) (fun op => (ROp.occurrence M op).addedByLine = false)
-      (fun _ => True) (fun _ => True)) :
+    (ordered : Process.Follows (fun _ _ => True)
+      (fun late op => absorbsFirstAllows M L.prover late op ∧ (ROp.occurrence M op).OfProgram)
+      (absorbsFirstNext M d.flags L.prover) (fun _ _ => True) (fun _ _ => True) false p) :
     Process.Follows (fun _ _ => True) (d.asksOf M L statement service own)
-      (takenAfter M d.flags L.prover tell own)
-      (fun q out => q.2 = false ∧ d.transcriptOf M L statement q.1 = some out.2)
-      (fun _ _ => True) ([], false)
+      (seenAfter M L.prover tell own) (fun _ _ => True) (fun _ _ => True) ([], false)
       (((d.asking M L service).onVerifier L.prover tell own).run p first) := by
   have start : d.transcriptOf M L statement [] = some first := by
     unfold Derived.transcriptOf
     rw [began]
     show some (first ++ []) = _
     rw [List.append_nil]
-  refine Process.Follows.mono (fun _ _ ok => ok) (fun _ _ ok => ok)
-    (fun q out done => by
-      obtain ⟨_, related, _⟩ := done
-      exact related)
+  refine Process.Follows.mono (fun _ _ ok => ok) (fun _ _ ok => ok) (fun _ _ _ => trivial)
     (fun _ _ stop => stop) _ _
     (Process.Follows.under ((d.asking M L service).onVerifier L.prover tell own)
-      (fun (_ : Unit) (q' : List (Seen M) × Bool) (s : M.Val (transcriptTy d.unitTy)) =>
-        q'.2 = false ∧ d.transcriptOf M L statement q'.1 = some s)
-      (fun op s _ q' unadded related => ?_) (fun _ _ _ _ _ _ => trivial) p first ()
-      ([], false) ⟨rfl, start⟩ clean)
+      (fun (late : Bool) (q' : List (Seen M) × Bool) (s : M.Val (transcriptTy d.unitTy)) =>
+        late = false → q'.2 = false ∧ d.transcriptOf M L statement q'.1 = some s ∧
+          ∀ seen, seen ∈ q'.1 → d.Placed M L seen)
+      (fun op s late q' ok related => ?_) (fun _ _ _ _ _ _ => trivial) p first false
+      ([], false) (fun _ => ⟨rfl, start, fun _ inside => nomatch inside⟩) ordered)
   cases op with
   | get kind giver at_ τ =>
+      have program : at_.OfProgram := ok.2
       refine ⟨trivial, fun x _ => ?_⟩
-      by_cases flagged : giver = L.prover ∧ d.flags at_.slot kind τ = true
-      · have state : takenAfter M d.flags L.prover tell own q'
-            (.get kind giver at_ τ) x = (q'.1 ++ [.message at_.site τ x], q'.2) := by
+      by_cases mine : giver = L.prover
+      · have state : seenAfter M L.prover tell own q' (.get kind giver at_ τ) x =
+            (q'.1 ++ [.message at_.site τ x], q'.2) := by
           show (if _ then _ else _) = _
-          rw [ite_eq_left flagged]
+          rw [ite_eq_left mine]
+        rw [state]
+        by_cases flagged : d.flags at_.slot kind τ = true
+        · show Process.Follows _ _ _ _ _ _
+            (if giver = L.prover ∧ d.flags at_.slot kind τ = true then
+              (d.asking M L service).absorbed id s at_ τ x x
+            else .done (x, s))
+          rw [ite_eq_left ⟨mine, flagged⟩]
+          cases wrote : d.unitsUnder M L (Lines.refusesAt at_) (msgLabel at_.slot.site)
+              (msgLabel_bytes at_.slot.site) x with
+          | error why =>
+              have failed : (d.asking M L service).absorb s at_ τ x = .error why := by
+                show (d.unitsUnder M L (Lines.refusesAt at_) (msgLabel at_.slot.site)
+                  (msgLabel_bytes at_.slot.site) x >>= fun units =>
+                    Except.ok (s ++ [(units, ([], ()))])) = _
+                rw [wrote]
+                rfl
+              unfold Telling.absorbed
+              rw [failed]
+              trivial
+          | ok units =>
+              have taken : (d.asking M L service).absorb s at_ τ x =
+                  .ok (s ++ [(units, ([], ()))]) := by
+                show (d.unitsUnder M L (Lines.refusesAt at_) (msgLabel at_.slot.site)
+                  (msgLabel_bytes at_.slot.site) x >>= fun units =>
+                    Except.ok (s ++ [(units, ([], ()))])) = _
+                rw [wrote]
+                rfl
+              unfold Telling.absorbed
+              rw [taken]
+              have entry : d.entryOf M L (.message at_.site τ x) = some (units, ([], ())) := by
+                show (match d.unitsUnder M L .undefined (msgLabel at_.slot.site)
+                    (msgLabel_bytes at_.slot.site) x with
+                  | .ok units => some (units, (([] : List Nat), ()))
+                  | .error _ => none) = _
+                rw [Derived.unitsUnder_any .undefined wrote]
+              have placed : d.Placed M L (.message at_.site τ x) := by
+                have found : (d.absorbed.find at_.slot τ).any (fun found => decide (found = kind)) =
+                    true := flagged
+                rw [Occurrence.slot_ofProgram program] at found
+                show (d.absorbed.find (Slot.ofSite at_.site) τ).isSome = true
+                cases at' : d.absorbed.find (Slot.ofSite at_.site) τ with
+                | none => rw [at'] at found; cases found
+                | some _ => rfl
+              refine ⟨trivial, fun clear => ?_⟩
+              obtain ⟨flag, made, places⟩ := related (absorbsFirstNext_clear clear)
+              refine ⟨flag, Derived.transcriptOf_append _ made entry, fun seen inside => ?_⟩
+              rcases List.mem_append.mp inside with early | last
+              · exact places seen early
+              · cases List.mem_singleton.mp last
+                exact placed
+        · show Process.Follows _ _ _ _ _ _
+            (if giver = L.prover ∧ d.flags at_.slot kind τ = true then
+              (d.asking M L service).absorbed id s at_ τ x x
+            else .done (x, s))
+          rw [ite_eq_right fun both => flagged both.2]
+          refine ⟨trivial, fun clear => ?_⟩
+          have left : ROp.leftOut M d.flags L.prover (.get kind giver at_ τ) = true := by
+            show (decide (giver = L.prover) && !d.flags at_.slot kind τ) = true
+            rw [decide_eq_true mine, Bool.not_eq_true _ |>.mp flagged]
+            rfl
+          rw [absorbsFirstNext_left left] at clear
+          cases clear
+      · have state : seenAfter M L.prover tell own q' (.get kind giver at_ τ) x = q' := by
+          show (if _ then _ else _) = _
+          rw [ite_eq_right mine]
         rw [state]
         show Process.Follows _ _ _ _ _ _
           (if giver = L.prover ∧ d.flags at_.slot kind τ = true then
             (d.asking M L service).absorbed id s at_ τ x x
           else .done (x, s))
-        rw [ite_eq_left flagged]
-        cases wrote : d.unitsUnder M L (Lines.refusesAt at_) (msgLabel at_.slot.site)
-            (msgLabel_bytes at_.slot.site) x with
-        | error why =>
-            have failed : (d.asking M L service).absorb s at_ τ x = .error why := by
-              show (d.unitsUnder M L (Lines.refusesAt at_) (msgLabel at_.slot.site)
-                (msgLabel_bytes at_.slot.site) x >>= fun units =>
-                  Except.ok (s ++ [(units, ([], ()))])) = _
-              rw [wrote]
-              rfl
-            unfold Telling.absorbed
-            rw [failed]
-            trivial
-        | ok units =>
-            have taken : (d.asking M L service).absorb s at_ τ x =
-                .ok (s ++ [(units, ([], ()))]) := by
-              show (d.unitsUnder M L (Lines.refusesAt at_) (msgLabel at_.slot.site)
-                (msgLabel_bytes at_.slot.site) x >>= fun units =>
-                  Except.ok (s ++ [(units, ([], ()))])) = _
-              rw [wrote]
-              rfl
-            unfold Telling.absorbed
-            rw [taken]
-            have entry : d.entryOf M L (.message at_.site τ x) = some (units, ([], ())) := by
-              show (match d.unitsUnder M L .undefined (msgLabel at_.slot.site)
-                  (msgLabel_bytes at_.slot.site) x with
-                | .ok units => some (units, (([] : List Nat), ()))
-                | .error _ => none) = _
-              rw [Derived.unitsUnder_any .undefined wrote]
-            exact ⟨trivial, related.1, Derived.transcriptOf_append _ related.2 entry⟩
-      · have state : takenAfter M d.flags L.prover tell own q'
-            (.get kind giver at_ τ) x = q' := by
-          show (if _ then _ else _) = _
-          rw [ite_eq_right flagged]
-        rw [state]
-        show Process.Follows _ _ _ _ _ _
-          (if giver = L.prover ∧ d.flags at_.slot kind τ = true then
-            (d.asking M L service).absorbed id s at_ τ x x
-          else .done (x, s))
-        rw [ite_eq_right flagged]
-        exact ⟨trivial, related⟩
+        rw [ite_eq_right fun both => mine both.1]
+        exact ⟨trivial, fun clear => related (absorbsFirstNext_clear clear)⟩
   | own kind hearers at_ ins payload τ =>
-      have unadded' : at_.addedByLine = false := unadded
+      have unadded : at_.addedByLine = false := Occurrence.addedByLine_ofProgram ok.2
       cases kind with
       | request service' =>
           refine ⟨fun at0 n found => ?_, fun v _ => ?_⟩
-          · rw [drawOf_unadded own unadded'] at found
+          · rw [drawOf_unadded own unadded] at found
             cases found
-          · have state : takenAfter M d.flags L.prover tell own q'
+          · have state : seenAfter M L.prover tell own q'
                 (.own (.request service') hearers at_ ins payload τ) v = q' := by
               show (match drawOf own at_ with
                 | some (at_, n) => Seen.afterDraw M q' at_ n (countOf τ)
                 | none => q') = q'
-              rw [drawOf_unadded own unadded']
+              rw [drawOf_unadded own unadded]
             rw [state]
-            exact ⟨trivial, related⟩
+            exact ⟨trivial, fun clear => related (absorbsFirstNext_clear clear)⟩
       | coin law =>
           by_cases hears : L.prover ∈ hearers
-          · show Process.Follows _ _ _ _ _ _
+          · have clear₀ : late = false := by
+              cases late with
+              | false => rfl
+              | true =>
+                  have heard : decide (L.prover ∈ hearers) = false := ok.1 rfl
+                  exact absurd hears (of_decide_eq_false heard)
+            obtain ⟨flag, made₀, places⟩ := related clear₀
+            show Process.Follows _ _ _ _ _ _
               (if L.prover ∈ hearers then
                 (d.asking M L service).coinOnVerifier tell own s law hearers at_ τ
               else .call (.own (.coin law) hearers at_ ins payload τ) fun v => .done (v, s))
@@ -902,10 +1005,11 @@ theorem Derived.asking_names (d : L.DerivedPart) (service tell own : Key)
             cases begun : (d.asking M L service).begin s at_ law τ with
             | error why => trivial
             | ok b =>
-                obtain ⟨label, labelled, state⟩ : ∃ label,
+                obtain ⟨label, labelled, state, coinPlaced⟩ : ∃ label,
                     d.labelUnits M L (Lines.refusesAt at_) (drawLabel at_.slot.site)
                       (drawLabel_bytes at_.slot.site) = .ok label ∧
-                    b.2 = s ++ [(label, ([], ()))] := by
+                    b.2 = s ++ [(label, ([], ()))] ∧
+                    ∀ counts, d.Placed M L (.coin at_.site counts) := by
                   unfold Telling.begin at begun
                   split at begun
                   · cases begun
@@ -920,14 +1024,21 @@ theorem Derived.asking_names (d : L.DerivedPart) (service tell own : Key)
                       | ok label =>
                           rw [labelled] at begun'
                           cases begun'
-                          exact ⟨label, rfl, rfl⟩
+                          exact ⟨label, rfl, rfl, Derived.plan_placed planned⟩
                 have labelEntry : d.entryOf M L (.coin at_.site []) = some (label, ([], ())) := by
                   show (match d.labelUnits M L .undefined (drawLabel at_.slot.site)
                       (drawLabel_bytes at_.slot.site) with
                     | .ok units => some (units, (([] : List Nat), ()))
                     | .error _ => none) = _
                   rw [Derived.labelUnits_any .undefined labelled]
-                have opened := Derived.transcriptOf_append (.coin at_.site []) related.2 labelEntry
+                have opened := Derived.transcriptOf_append (.coin at_.site []) made₀ labelEntry
+                have placesWith : ∀ counts seen, seen ∈ q'.1 ++ [Seen.coin at_.site counts] →
+                    d.Placed M L seen := by
+                  intro counts seen inside
+                  rcases List.mem_append.mp inside with early | last
+                  · exact places seen early
+                  · cases List.mem_singleton.mp last
+                    exact coinPlaced counts
                 dsimp only
                 refine Process.Follows.bind
                   (Draw.run_follows M
@@ -940,7 +1051,7 @@ theorem Derived.asking_names (d : L.DerivedPart) (service tell own : Key)
                           (0 < ρ.2 ∧ v = (q'.1 ++ [.coin at_.site counts], true))))
                     (fun v ρ count kept => ?_) (fun _ _ _ _ _ _ => trivial) (fun _ => trivial)
                     (fun _ => trivial) b.1 q' (b.2, 0)
-                    ⟨[], rfl, by rw [state]; exact opened, .inl ⟨rfl, Prod.ext rfl related.1⟩⟩)
+                    ⟨[], rfl, by rw [state]; exact opened, .inl ⟨rfl, Prod.ext rfl flag⟩⟩)
                   fun v out kept => ?_
                 · obtain ⟨counts, length, made, where_⟩ := kept
                   have after : Seen.afterDraw M v at_ ρ.2 count =
@@ -960,11 +1071,19 @@ theorem Derived.asking_names (d : L.DerivedPart) (service tell own : Key)
                   · have found' : drawOf own (Telling.drawAt own at_ ρ.2) = some (at0, n) := found
                     rw [drawOf_drawAt] at found'
                     obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj found')
-                    refine ⟨rfl, rfl, Transcript.drawn ρ.1 count, ?_, rfl⟩
-                    show d.transcriptOf M L statement (Seen.afterDraw M v at_ ρ.2 count).1 = _
-                    rw [after]
-                    exact drawn
-                  · have next : takenAfter M d.flags L.prover tell own v
+                    refine ⟨rfl, rfl, ⟨q'.1, counts ++ [count], ?_, ?_⟩, ?_,
+                      Transcript.drawn ρ.1 count, ?_, rfl⟩
+                    · show (Seen.afterDraw M v at_ ρ.2 count).1 = _
+                      rw [after]
+                    · rw [List.length_append, length]
+                      rfl
+                    · show ∀ seen, seen ∈ (Seen.afterDraw M v at_ ρ.2 count).1 → _
+                      rw [after]
+                      exact placesWith _
+                    · show d.transcriptOf M L statement (Seen.afterDraw M v at_ ρ.2 count).1 = _
+                      rw [after]
+                      exact drawn
+                  · have next : seenAfter M L.prover tell own v
                         (.own (.request service) hearers (Telling.drawAt own at_ ρ.2)
                           [bytesTy, transcriptTy d.unitTy]
                           (.cons (labelValue M d.session d.sessionBytes)
@@ -976,8 +1095,7 @@ theorem Derived.asking_names (d : L.DerivedPart) (service tell own : Key)
                         | none => v) = _
                       rw [drawOf_drawAt]
                       exact after
-                    show Process.Follows _ _ _ _ _ (takenAfter M d.flags
-                      L.prover tell own v
+                    show Process.Follows _ _ _ _ _ (seenAfter M L.prover tell own v
                       (.own (.request service) hearers (Telling.drawAt own at_ ρ.2)
                         [bytesTy, transcriptTy d.unitTy]
                         (.cons (labelValue M d.session d.sessionBytes)
@@ -989,7 +1107,7 @@ theorem Derived.asking_names (d : L.DerivedPart) (service tell own : Key)
                       .inr ⟨Nat.succ_pos _, rfl⟩⟩
                 · obtain ⟨counts, length, made, where_⟩ := kept
                   refine ⟨trivial, fun u _ => ?_⟩
-                  have next : takenAfter M d.flags L.prover tell own v
+                  have next : seenAfter M L.prover tell own v
                       (.give .message [] (at_.under (.line tell)) τ out.1) u =
                       (q'.1 ++ [.coin at_.site counts], false) := by
                     show (match toldOf tell (at_.under (.line tell)) with
@@ -1004,27 +1122,31 @@ theorem Derived.asking_names (d : L.DerivedPart) (service tell own : Key)
                       rfl
                     · rfl
                   rw [next]
-                  exact ⟨trivial, rfl, made⟩
+                  exact ⟨trivial, fun _ => ⟨rfl, made, placesWith counts⟩⟩
           · show Process.Follows _ _ _ _ _ _
               (if L.prover ∈ hearers then
                 (d.asking M L service).coinOnVerifier tell own s law hearers at_ τ
               else .call (.own (.coin law) hearers at_ ins payload τ) fun v => .done (v, s))
             rw [ite_eq_right hears]
-            exact ⟨trivial, fun v _ => ⟨trivial, related⟩⟩
+            exact ⟨trivial, fun v _ =>
+              ⟨trivial, fun clear => related (absorbsFirstNext_clear clear)⟩⟩
   | give kind getters at_ τ x =>
-      have unadded' : at_.addedByLine = false := unadded
+      have unadded : at_.addedByLine = false := Occurrence.addedByLine_ofProgram ok.2
       refine ⟨trivial, fun u _ => ?_⟩
-      have state : takenAfter M d.flags L.prover tell own q'
+      have state : seenAfter M L.prover tell own q'
           (.give kind getters at_ τ x) u = q' := by
         show (match toldOf tell at_ with
           | some at_ => if q'.2 = true then (q'.1, false) else (q'.1 ++ [.coin at_.site []], false)
           | none => q') = q'
-        rw [toldOf_unadded tell unadded']
+        rw [toldOf_unadded tell unadded]
       rw [state]
-      exact ⟨trivial, related⟩
-  | hear kind owner at_ τ => exact ⟨trivial, fun v _ => ⟨trivial, related⟩⟩
-  | «begin» at_ => exact ⟨trivial, fun v _ => ⟨trivial, related⟩⟩
-  | settle at_ => exact ⟨trivial, fun v _ => ⟨trivial, related⟩⟩
+      exact ⟨trivial, fun clear => related (absorbsFirstNext_clear clear)⟩
+  | hear kind owner at_ τ =>
+      exact ⟨trivial, fun v _ => ⟨trivial, fun clear => related (absorbsFirstNext_clear clear)⟩⟩
+  | «begin» at_ =>
+      exact ⟨trivial, fun v _ => ⟨trivial, fun clear => related (absorbsFirstNext_clear clear)⟩⟩
+  | settle at_ =>
+      exact ⟨trivial, fun v _ => ⟨trivial, fun clear => related (absorbsFirstNext_clear clear)⟩⟩
 
 /-- The verifier's line of a derived scheme, in the world that asks a service: its asking
 line, from the transcript of the statement. -/
@@ -1037,19 +1159,18 @@ theorem verifierLines_asked {d : L.DerivedPart} (some_ : L.derived = some d) (se
   rw [some_]
 
 /-- **The verifier of a derived scheme under its own lines, in the asked world, asks each draw
-with the transcript of what it has taken**: the invariant at the verifier's meaning under the
-lines that `Lines.verifies` runs it under, on every path of replies, so whatever the
-transport's reader gives it of a proof. The meaning of a role asks at occurrences of the
-program (`roleMeaning_atProgram`), and a statement whose entries are not written stops the
-line before the role runs, so no hypothesis is left. -/
+with the transcript of the statement and of everything that it has got from the prover**: on
+every path of replies of the verifier's meaning under the lines that `Lines.verifies` runs it
+under, so whatever the transport's reader gives it of a proof. There is no hypothesis beyond
+that the scheme is derived: the meaning of a role asks at occurrences of the program
+(`roleMeaning_atProgram`); it asks no heard coin after a message that the record's table
+leaves out (`roleMeaning_absorbsFirst`, with the cover's clause `Lines.derived_flagged`); and
+a statement whose entries are not written stops the line before the role runs. -/
 theorem Derived.verifier_asks {d : L.DerivedPart} (some_ : L.derived = some d) (service : Key)
     (ins : HList (RV M L.verifier) L.entry.ins) :
     Process.Follows (fun _ _ => True)
       (d.asksOf M L (statementValues M L.verifier L.prover L.verifier ins) service Lines.tells)
-      (takenAfter M d.flags L.prover Lines.tellsVerifier Lines.tells)
-      (fun q _ => q.2 = false ∧
-        (d.transcriptOf M L (statementValues M L.verifier L.prover L.verifier ins)
-          q.1).isSome = true)
+      (seenAfter M L.prover Lines.tellsVerifier Lines.tells) (fun _ _ => True)
       (fun _ _ => True) ([], false)
       (underRoles (L.verifierLines M (.asked service) ins)
         (roleMeaning M L.admitted.program L.callee L.verifier [] ins)) := by
@@ -1061,13 +1182,53 @@ theorem Derived.verifier_asks {d : L.DerivedPart} (some_ : L.derived = some d) (
   | error why => trivial
   | ok first =>
       refine (Process.Follows.map_iff _ _ _).mpr ?_
-      exact Process.Follows.mono (fun _ _ ok => ok) (fun _ _ ok => ok)
-        (fun _ _ done => ⟨done.1, by rw [done.2]; rfl⟩) (fun _ _ stop => stop) _ _
-        (d.asking_names service Lines.tellsVerifier Lines.tells _ began _
-          (Process.Each.mono (fun _ _ _ => trivial)
-            (fun _ program => Occurrence.addedByLine_ofProgram program) (fun _ ok => ok)
-            (fun _ ok => ok)
-            (roleMeaning_atProgram L.admitted.program L.callee L.verifier ins)))
+      exact d.asking_names service Lines.tellsVerifier Lines.tells _ began _
+        (Process.Follows.withEach _ _
+          (roleMeaning_absorbsFirst L.admitted.program L.callee []
+            (fun _ inside => nomatch inside) (L.derived_flagged some_) ins)
+          (roleMeaning_atProgram L.admitted.program L.callee L.verifier []
+            (fun _ inside => nomatch inside) ins))
+
+/-- The types of the statement that the verifier reads are the entry's. -/
+theorem statement_types (ins : HList (RV M L.verifier) L.entry.ins) :
+    (statementValues M L.verifier L.prover L.verifier ins).map (·.1) =
+      statementOf L.entry L.prover L.verifier :=
+  statementValues_types M (.inr rfl) ins
+
+/-- **A draw's request names the statement and the view**: where the automaton allows one
+request at a draw's occurrence from two statements and two views, the statements are one and
+the views after the draw are one. For statements of the entry's types whose values cross and
+views whose messages' values cross, under the law of the suite's unit layout at the scheme.
+With `Lines.Derived.verifier_asks`: two runs of the verifier that ask one question at a draw
+have one statement and have got the same messages from the prover, in order, with the same
+coins drawn at the same counts. -/
+theorem Derived.asksOf_injective {d : L.DerivedPart} (some_ : L.derived = some d)
+    (lawful : L.UnitsLawful M d) {statement statement' : List ((τ : V.Ty) × M.Val τ)}
+    (types : statement.map (·.1) = statementOf L.entry L.prover L.verifier)
+    (types' : statement'.map (·.1) = statementOf L.entry L.prover L.verifier)
+    (crosses : ∀ input, input ∈ statement → Ty.Crosses M.toCarriers input.1 input.2)
+    (crosses' : ∀ input, input ∈ statement' → Ty.Crosses M.toCarriers input.1 input.2)
+    {service own asked : Key} {hearers : List Role} {at' at_ : Occurrence} {n : Nat}
+    {ins : List V.Ty} {payload : HList M.Val ins} {τ' : V.Ty} {q q' : List (Seen M) × Bool}
+    (draw : drawOf own at' = some (at_, n))
+    (asks : d.asksOf M L statement service own q
+      (.own (.request asked) hearers at' ins payload τ'))
+    (asks' : d.asksOf M L statement' service own q'
+      (.own (.request asked) hearers at' ins payload τ'))
+    (valid : ∀ seen, seen ∈ (Seen.afterDraw M q at_ n (countOf τ')).1 → seen.Crosses M)
+    (valid' : ∀ seen, seen ∈ (Seen.afterDraw M q' at_ n (countOf τ')).1 → seen.Crosses M) :
+    statement = statement' ∧
+      (Seen.afterDraw M q at_ n (countOf τ')).1 = (Seen.afterDraw M q' at_ n (countOf τ')).1 := by
+  obtain ⟨_, _, _, placed, transcript, made, same⟩ := asks at_ n draw
+  obtain ⟨_, _, _, placed', transcript', made', same'⟩ := asks' at_ n draw
+  have pair := same.symm.trans same'
+  have operands := eq_of_heq (Sigma.mk.inj pair).2
+  injection operands with _ _ _ rest
+  injection rest with _ _ one _
+  subst one
+  exact Derived.transcriptOf_injective some_ lawful types types' crosses crosses'
+    (fun seen inside => Derived.Typed.of (placed seen inside) (valid seen inside))
+    (fun seen inside => Derived.Typed.of (placed' seen inside) (valid' seen inside)) made made'
 
 end
 

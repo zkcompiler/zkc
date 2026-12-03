@@ -435,16 +435,21 @@ writer from their first states, returns, after the attempts that abort.
   run out. Or the scheme declares a retry and the protocol under its lines aborts at
   every number below the bound. Nothing is supposed of a run of the scheme.
 
-- **The question of a draw names what the verifier has taken.** In the world that
-  asks a service, on every run of the verifier under its line, whatever it is given
-  for the prover's messages and for the service's answers: the question of each draw
-  is the session's bytes with the transcript of the statement and of what the line
-  has taken up to that draw, in order: each message of the prover that the record
-  flags as absorbed, with its site and its value, and each coin that the prover
-  hears, with its site and the counts drawn of it. Where the suite's unit layout
-  reads back what it writes (each label of the scheme, and each value that crosses
-  of the statement's and the absorbed messages' types), the transcript names them:
-  two statements and two such sequences with one transcript are the same.
+- **The question of a draw names the statement and everything that the verifier has
+  got from the prover.** In the world that asks a service, on every run of the
+  verifier under its line, whatever it is given for the prover's messages and for
+  the service's answers: the question of each draw is the session's bytes with the
+  transcript of the statement and of what the verifier has seen up to that draw, in
+  order: each message that it has got from the prover, with its site and its value,
+  and each coin that the prover hears, with its site and the counts drawn of it. A
+  message that is got after the last draw is in no question.
+- **The question determines them**, for values that cross. Where the suite's unit
+  layout reads back what it writes (each label of the scheme, and each value that
+  crosses of the statement's and the absorbed messages' types): two statements whose
+  values cross and two such sequences whose messages' values cross, with one
+  question at a draw, are the same statements and the same sequences. That the
+  values which a verifier is given cross is a condition of this statement and is not
+  stated of the transport.
 
 When a protocol is complete for a condition on its outputs is in
 [the chapter on meaning](meaning.md#runs). Nothing is stated here of soundness,

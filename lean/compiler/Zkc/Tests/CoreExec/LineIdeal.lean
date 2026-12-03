@@ -1,9 +1,13 @@
 import Zkc.Tests.CoreExec.LineHelpers
+import Zkc.Core.Scheme.LinesQuestion
 
 /-!
 Native regression suite for schemes running in the asking world (`.asked idealServiceKey`),
 verifying world-specific acceptance, unique responses, compact-recovery non-binding contrast,
-explicit refusal stops, world queries across loops/multi-draw/retries, and authored immunity.
+explicit refusal stops, world queries across loops/multi-draw/retries, authored immunity, and
+that the verifier's question at a draw is the transcript of everything that it has got: at
+two rounds in a loop and at two applications, where the second question has the first
+round's response.
 -/
 
 namespace Zkc.Core.Tests.CoreExec
@@ -160,6 +164,49 @@ private def recordedVerifier (env : SuiteEnv) (declaration : Declaration)
             units).map fun _ => ()) 512)
     | _, _ => none
 
+/-- The transcript of a statement and a view (`Lines.Derived.transcriptOf`), as numbers, where
+the suite's unit is a byte. -/
+private def transcriptNumbers (L : Lines deployVocab) (d : L.DerivedPart)
+    (unit : d.unitTy = .fin 256) (statement : List ((τ : deployVocab.Ty) × deployModel.Val τ))
+    (view : List (Lines.Seen deployModel)) : Option (List (List Nat × List Nat)) :=
+  (d.transcriptOf deployModel L statement view).map fun transcript =>
+    (transcript : List (List (deployModel.Val d.unitTy) × (List Nat × Unit))).map fun entry =>
+      ((cast (by rw [unit]) entry.1 : List Nat), entry.2.1)
+
+/-- **Whether the verifier's questions on a proof are the transcripts of its statement and of
+the given views, one a request in order**, where the verifier returns: what each request of the
+run carried, against `Lines.Derived.transcriptOf` of what the verifier is to have got by then.
+The run is of the scheme's own verifier under its lines; the views are written by hand. -/
+private def questionsAre (env : SuiteEnv) (declaration : Declaration)
+    (answer : Occurrence → Option (List Nat)) (statement : Nat) (proof : List Nat)
+    (views : List (List (Lines.Seen deployModel))) : Bool :=
+  match env.linesOf declaration with
+  | some L =>
+      match L.derived, schnorrInputs L.entry.ins 0 statement,
+        recordedVerifier env declaration answer statement proof with
+      | some d, some ins, some run =>
+          if unit : d.unitTy = .fin 256 then
+            let stated := statementValues deployModel L.verifier L.prover L.verifier
+              (hideAll deployModel L.verifier ins)
+            servedEnd run == some none &&
+              (run.2.map fun asked => some asked.2.1.2) ==
+                views.map (transcriptNumbers L d unit stated)
+          else false
+      | _, _, _ => false
+  | none => false
+
+/-- The views of the verifier of two Schnorr rounds at the two draws, on the proof
+`[9, 4, 9, 0]`, by the sites of the first round's commitment, challenge and response and of
+the second's commitment and challenge: the second view has the first response. And the second
+view without it. -/
+private def twoRoundViews (commitment challenge response commitment' challenge' : Site) :
+    List (List (Lines.Seen deployModel)) × List (List (Lines.Seen deployModel)) :=
+  let first : List (Lines.Seen deployModel) :=
+    [.message commitment dPoint (9 : Nat), .coin challenge [1]]
+  let second : List (Lines.Seen deployModel) :=
+    [.message commitment' dPoint (9 : Nat), .coin challenge' [1]]
+  ([first, first ++ [.message response dScalar (4 : Nat)] ++ second], [first, first ++ second])
+
 /-- A world that answers the prover's hearing of a request at an occurrence by the answer that
 the service gave the verifier there, and the prover's nonce by `5`. -/
 private def answered (record : List (Occurrence × Carried × List Nat)) : Source deployModel :=
@@ -224,6 +271,24 @@ def runLineIdealSuite (env : SuiteEnv) : Nat × Array String := runChecks do
           askedOfWorld (runProcess deployModel (challenged 3) L.verifier
             (L.verifies deployModel .derived (hideAll deployModel L.verifier ins) units)
             512).2) == some []
+
+  -- what the verifier asks with is everything that it has got: the second question of two
+  -- rounds has the first round's response, which is the last message of a loop's body before
+  -- the next iteration's draw, and the last message inside an application before the draw of
+  -- the next; the view without that response is not what is asked
+  let loopViews := twoRoundViews ⟨[], ⟨812⟩⟩ ⟨[], ⟨813⟩⟩ ⟨[], ⟨816⟩⟩ ⟨[], ⟨812⟩⟩ ⟨[], ⟨813⟩⟩
+  let loopAnswer := fun (at_ : Occurrence) =>
+    some [if at_.path.getLast? = some (.iteration ⟨809⟩ 0) then 3 else 4]
+  expect "ideal_question_has_the_last_message_of_a_loops_body" <|
+    questionsAre env loopSchnorrDecl loopAnswer 13 [9, 4, 9, 0] loopViews.1 &&
+    !questionsAre env loopSchnorrDecl loopAnswer 13 [9, 4, 9, 0] loopViews.2
+  let appliedViews := twoRoundViews ⟨[⟨740⟩], ⟨712⟩⟩ ⟨[⟨740⟩], ⟨713⟩⟩ ⟨[⟨740⟩], ⟨716⟩⟩
+    ⟨[⟨741⟩], ⟨712⟩⟩ ⟨[⟨741⟩], ⟨713⟩⟩
+  let appliedAnswer := fun (at_ : Occurrence) =>
+    some [if at_.path.getLast? = some (.application ⟨740⟩) then 3 else 4]
+  expect "ideal_question_has_the_last_message_inside_an_application" <|
+    questionsAre env doubleApplyDecl appliedAnswer 13 [9, 4, 9, 0] appliedViews.1 &&
+    !questionsAre env doubleApplyDecl appliedAnswer 13 [9, 4, 9, 0] appliedViews.2
 
   expect "ideal_in_a_loop" <|
     proverAsked env loopSchnorrDecl (loopChallenged 3 4) 7 13 ==
