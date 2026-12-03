@@ -27,6 +27,13 @@ private def accepts (L : Lines deployVocab) (statement : Nat) (proof : List Nat)
 private def rejects (L : Lines deployVocab) (statement : Nat) (proof : List Nat) : Bool :=
   linedRejects deployModel 512 schnorrInputs (fixedNonceSource 0) L statement proof
 
+/-- The canonical natural below a bound, with the composition's refusals. -/
+private def below (bound : Nat) : Format CanonicalRefusal Nat Nat :=
+  Format.bounded (canonicalNatural bound) bound .unfit .unread
+
+/-- The canonical Boolean. -/
+private def boolean : Format CanonicalRefusal Nat Bool := Format.bool (below 2) .unread
+
 def runBehaviorSuite (env : SuiteEnv) : Nat × Array String := runChecks do
   -- Canonical wire format checks
   expect "byteWidth_cases" <|
@@ -38,45 +45,68 @@ def runBehaviorSuite (env : SuiteEnv) : Nat × Array String := runChecks do
     byteWidth (2 ^ 64) == 8 &&
     byteWidth (2 ^ 65) == 9
 
-  expect "formatFin_roundtrip_and_reject" <|
-    (formatFin 257).write 256 == [0, 1] &&
-    (formatFin 257).read [0, 1, 99] == some (256, [99]) &&
-    (formatFin 257).read [1, 1] == none &&
-    (formatFin 257).read [256, 0] == none &&
-    (formatFin 17).write 16 == [16] &&
-    (formatFin 17).read [17] == none &&
-    (formatFin 17).read [] == none
+  expect "natural_below_a_bound_roundtrip_and_refusals" <|
+    ((below 257).write 256).toOption == some [0, 1] &&
+    ((below 257).read [0, 1, 99]).toOption == some (256, [99]) &&
+    ((below 257).read [1, 1]).toOption == none &&
+    ((below 257).read [256, 0]).toOption == none &&
+    ((below 17).write 16).toOption == some [16] &&
+    ((below 17).read [17]).toOption == none &&
+    ((below 17).read []).toOption == none &&
+    ((below 256).write 255).toOption == some [255] &&
+    ((below 1).write 0).toOption == some [] &&
+    (match (below 257).write 300 with | .error .unfit => true | _ => false) &&
+    (match (below 257).read [1, 1] with | .error .unread => true | _ => false)
 
-  expect "formatBool_roundtrip_and_reject" <|
-    formatBool.write false == [0] &&
-    formatBool.write true == [1] &&
-    formatBool.read [0, 42] == some (false, [42]) &&
-    formatBool.read [1] == some (true, []) &&
-    formatBool.read [2] == none &&
-    formatBool.read [] == none
+  expect "boolean_roundtrip_and_refusals" <|
+    (boolean.write false).toOption == some [0] &&
+    (boolean.write true).toOption == some [1] &&
+    (boolean.read [0, 42]).toOption == some (false, [42]) &&
+    (boolean.read [1]).toOption == some (true, []) &&
+    (boolean.read [2]).toOption == none &&
+    (boolean.read []).toOption == none
 
-  expect "formatNat_leb128_roundtrip_and_canonical" <|
-    formatNat.write 0 == [0] &&
-    formatNat.write 127 == [127] &&
-    formatNat.write 128 == [128, 1] &&
-    formatNat.write 300 == [172, 2] &&
-    formatNat.read [0, 7] == some (0, [7]) &&
-    formatNat.read [128, 1, 9] == some (128, [9]) &&
-    formatNat.read [172, 2] == some (300, []) &&
-    formatNat.read [128, 0] == none &&
-    formatNat.read [129, 0] == none &&
-    formatNat.read [128, 128, 0] == none &&
-    formatNat.read [256] == none
+  expect "leb128_roundtrip_and_shortest_form" <|
+    writeNat 0 == [0] &&
+    writeNat 127 == [127] &&
+    writeNat 128 == [128, 1] &&
+    writeNat 300 == [172, 2] &&
+    readNat [0, 7] == some (0, [7]) &&
+    readNat [128, 1, 9] == some (128, [9]) &&
+    readNat [172, 2] == some (300, []) &&
+    readNat [128, 0] == none &&
+    readNat [129, 0] == none &&
+    readNat [128, 128, 0] == none &&
+    readNat [256] == none
 
-  expect "formatSeq_roundtrip_and_reject" <|
-    (formatSeqSized (formatFin 17) 3).write [1, 5, 16] == [1, 5, 16] &&
-    (formatSeqSized (formatFin 17) 3).read [1, 5, 16, 99] == some ([1, 5, 16], [99]) &&
-    (formatSeqSized (formatFin 17) 3).read [1, 5] == none &&
-    (formatSeqSized (formatFin 17) 3).read [1, 5, 17] == none &&
-    (formatSeqUnsized formatBool).write [true, false, true] == [3, 1, 0, 1] &&
-    (formatSeqUnsized formatBool).read [3, 1, 0, 1, 88] == some ([true, false, true], [88]) &&
-    (formatSeqUnsized formatBool).read [3, 1, 0] == none &&
-    (formatSeqUnsized formatBool).read [128, 0] == none
+  expect "collections_roundtrip_and_refusals" <|
+    ((Format.many (below 17) 3).write [1, 5, 16]).toOption == some [1, 5, 16] &&
+    ((Format.many (below 17) 3).read [1, 5, 16, 99]).toOption == some ([1, 5, 16], [99]) &&
+    ((Format.many (below 17) 3).read [1, 5]).toOption == none &&
+    ((Format.many (below 17) 3).read [1, 5, 17]).toOption == none &&
+    ((Format.many (below 17) 0).write []).toOption == some [] &&
+    ((Format.counted (below Format.naturalBound) boolean).write [true, false, true]).toOption ==
+      some [3, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1] &&
+    ((Format.counted (below Format.naturalBound) boolean).read
+        [3, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 88]).toOption == some ([true, false, true], [88]) &&
+    ((Format.counted (below Format.naturalBound) boolean).read
+        [3, 0, 0, 0, 0, 0, 0, 0, 1, 0]).toOption == none &&
+    ((Format.counted (below Format.naturalBound) boolean).read [3, 1, 0, 1]).toOption == none
+
+  -- The canonical format of a type is the composition over the canonical leaves
+  expect "canonical_format_of_types" <|
+    ((canonicalFormat deployModel deployCodecs .nat).write 300).toOption ==
+      some [44, 1, 0, 0, 0, 0, 0, 0] &&
+    (match (canonicalFormat deployModel deployCodecs .nat).write (2 ^ 64) with
+      | .error .unfit => true | _ => false) &&
+    ((canonicalFormat deployModel deployCodecs (.fin 256)).write 7).toOption == some [7] &&
+    ((canonicalFormat deployModel deployCodecs (.seq (.fin 256) (some 3))).write
+        [1, 2, 3]).toOption == some [1, 2, 3] &&
+    ((canonicalFormat deployModel deployCodecs (.tuple (.cons dScalar (.cons dPoint .nil)))).write
+        ((7 : Nat), ((13 : Nat), ()))).toOption == some [7, 13] &&
+    ((canonicalFormat deployModel deployCodecs (.tuple (.cons dScalar (.cons dPoint .nil)))).read
+        [7, 13, 99]).toOption.map (·.2) == some [99] &&
+    ((canonicalFormat deployModel deployCodecs dScalar).read [11]).toOption.isNone
 
   -- The identity of a scheme binds its declaration
   expect "scheme_identities_distinct" <|

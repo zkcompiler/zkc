@@ -55,13 +55,30 @@ theorem suite_roles_safe_on_valid_replies {hdr : ProtocolHeader deployVocab}
       (· ≠ .undefined) :=
   rolesSafe_validReply deployModel admittedSuite_ok callee r path args valid
 
-/-- The canonical format of a pair of a scalar and a point of the fixtures' model is lawful
-(`canonicalFormat_lawful`). -/
+/-- The canonical format of a pair of a scalar and a point of the fixtures' model is lawful on
+the values that cross (`canonicalFormat_lawful`), which here are the valid ones: the type has
+no natural and no length. -/
 theorem canonical_format_of_a_pair :
     (canonicalFormat deployModel deployCodecs
       (.tuple (.cons dScalar (.cons dPoint .nil)))).Lawful
       (deployModel.Valid (.tuple (.cons dScalar (.cons dPoint .nil)))) :=
   canonicalFormat_lawful deployModel deployCodecs (.tuple (.cons dScalar (.cons dPoint .nil)))
+
+/-- The valid pair `(7, 13)` is written as two bytes and read back, by the law. -/
+theorem canonical_pair_reads_back :
+    ∃ bytes, (canonicalFormat deployModel deployCodecs
+        (.tuple (.cons dScalar (.cons dPoint .nil)))).write ((7 : Nat), ((13 : Nat), ())) =
+          .ok bytes ∧
+      ∀ rest, (canonicalFormat deployModel deployCodecs
+        (.tuple (.cons dScalar (.cons dPoint .nil)))).read (bytes ++ rest) =
+          .ok (((7 : Nat), ((13 : Nat), ())), rest) :=
+  canonical_format_of_a_pair.readsBack _
+    ⟨(by decide : (7 : Nat) < 11), (by decide : (13 : Nat) < 23), trivial⟩
+
+/-- A `nat` at `2^64` does not cross, and the canonical format refuses to write it. -/
+theorem canonical_nat_unfit :
+    (canonicalFormat deployModel deployCodecs .nat).write (2 ^ 64) = .error .unfit :=
+  rfl
 
 /-! ## The identity, the places and the keys of the lines -/
 

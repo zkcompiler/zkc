@@ -128,18 +128,20 @@ it has a format.
 |---|---|
 | `index<n>` | the number in the least `k` bytes with `n ≤ 256^k`, least significant first. `index<1>` takes no bytes, a byte one, `index<2^64>` eight, `index<2^65>` nine. A number not below `n` is not read |
 | `bool` | as `index<2>`: one byte |
-| `nat` | groups of seven bits, least significant first, the high bit of a byte saying that another group follows, and no last group of zero except for the number 0: unsigned LEB128 in its shortest form. Every other form is not read |
+| `nat` | as `index<2^64>`: eight bytes, least significant first. A `nat` that is not below `2^64` is not written |
 | a collection with a size | its elements, one after another |
-| a collection without a size | its length as a `nat`, then its elements |
-| a tuple | its components, one after another. The tuple of no component, and every type built from parts of no bytes, takes no bytes |
+| a collection without a size | its length as a `nat` (eight bytes), then its elements. A collection whose length is not below `2^64` is not written |
+| a tuple, a record | its components or its fields, one after another. The tuple of no component, and every type built from parts of no bytes, takes no bytes |
+| a variant | the number of its alternative, from zero, as `index<k>` for a variant of `k` alternatives, then the payload of the alternative |
 | `nonzero<F>` | as `F`; zero is not read |
 | an element of a prime field | its natural in the width of the field, least significant first. A natural not below the order is not read |
 | an element of an extension | its coefficients, lowest first, each as an element of the base |
 | a point of `bls12-381.g1` | 48 bytes, the compressed form of the ZCash serialization format (draft-irtf-cfrg-pairing-friendly-curves-11, appendix C). Bytes that are not those of a point of the group are not read |
 
-Every value of a type that has a format is in the domain of the format: no writer
-drops a part of a value, and no value is written as another. A record and a variant
-are not message values of this layout.
+The domain of a format is the values that cross: the valid values of the type whose
+every `nat` and every length of a collection without a size is below `2^64`. No
+writer drops a part of a value of its domain, and no value is written as another; a
+value outside the domain is not written.
 
 A format has two laws.
 
@@ -153,8 +155,8 @@ A format has two laws.
 So the writer is injective on the domain, the bytes of one value are never a proper
 prefix of the bytes of another, and what a reader accepts does not depend on what
 follows the value. The laws of a type follow from its structure: each way of
-building a format (a number in a fixed width, a natural of variable length, a pair, a
-tuple, a repetition of a fixed count, a repetition after its count, a refinement)
+building a format (a number in a fixed width, a pair, a tuple, a repetition of a
+fixed count, a repetition after its count, a choice behind its tag, a refinement)
 has the two laws when its parts have them. For the row that puts and the row that
 takes: a reader given the bytes that the writer wrote for a value, followed by
 anything, gives the flag `true`, the value and what follows.

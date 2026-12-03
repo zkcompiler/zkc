@@ -262,10 +262,14 @@ def executorRuns : Prop :=
 
 /-! ## Formats -/
 
-/-- A view: the canonical format of every type has the laws on valid values, for a model whose
-nominal carriers have lawful codecs: what is written reads back as it was. -/
+/-- A view: the canonical format of every type has its laws on the values that cross (the valid
+values whose naturals and lengths are below `2^64`), for a model whose nominal carriers have
+lawful codecs: what is written reads back as it was, what is read is what is written for it,
+and every unit written is a byte. -/
 def formats : Prop :=
-  ∀ (M : Model V) (codecs : Codecs M) (τ : V.Ty), (c.format M codecs τ).Lawful (M.Valid τ)
+  ∀ (M : Model V) (codecs : Codecs M) (τ : V.Ty),
+    (c.format M codecs τ).Lawful (Ty.Crosses M.toCarriers τ) ∧
+      (c.format M codecs τ).WritesUnits (· < 256) (Ty.Crosses M.toCarriers τ)
 
 end Statements
 
