@@ -32,7 +32,7 @@ theorem checkRole_safe (summary : Contract (RoleRaw V)) (lemmas : List (Lemma (L
     (∀ e ∈ summary.requires, e.Holds σ.Runs σ.R (σ.sem.dyns values)) →
     Term.EveryFact σ .root body path (Env.empty.extend inputs values) →
     body.EveryLoop σ.sem σ.permitted σ.Bounded path [] (Env.empty.extend inputs values) ∧
-      (body.denote σ.sem path (Env.empty.extend inputs values)).Every (Permitted M)
+      (body.denote σ.sem path (Env.empty.extend inputs values)).Every (ValidReply M)
         (fun ys => σ.AllValid ys ∧ ∀ e ∈ summary.ensures, e.Holds σ.Runs σ.R (σ.sem.dyns values ++ σ.sem.dyns ys))
         (fun stop => stop ≠ .undefined) := by
   intro σ valid req facts
@@ -51,10 +51,10 @@ theorem checkedProjection (source : Prot V hs header inputs) (ok : ProtocolCondi
     (F : List (Place × Nat))
     (recorded : ∀ p b, (p,b) ∈ F → p.definition = header.key → p.role = some r → (p,b) ∈ bounds)
     (path : List Frame) (values : HList (RV M r) header.ins) (valid : values.All (RV.Valid M r)) :
-    (project r source).EveryLoop (roleSem M r fns roles) (Permitted M) (Annotation.Bounded ⟨F⟩ header.key (some r))
+    (project r source).EveryLoop (roleSem M r fns roles) (ValidReply M) (Annotation.Bounded ⟨F⟩ header.key (some r))
       path [] (Env.empty.extend inputs values) ∧
     ((project r source).denote (roleSem M r fns roles) path (Env.empty.extend inputs values)).Every
-      (Permitted M) (fun ys => ys.All (RV.Valid M r)) (· ≠ .undefined) := by
+      (ValidReply M) (fun ys => ys.All (RV.Valid M r)) (· ≠ .undefined) := by
   let σ := setting catalog r header.key [] M fns roles [] F
   obtain ⟨loops, run⟩ := checkRole_safe catalog r header (project r source) ⟨[],[]⟩ [] [] accepted
     (projectedAddresses_nodup r source ok.distinct) M fns roles callees rcallees (by simp)
@@ -72,7 +72,7 @@ theorem checkedProjection_safe (source : Prot V hs header inputs) (ok : Protocol
     (callees : Callees M fns) (rcallees : RCallees M roles)
     (path : List Frame) (values : HList (RV M r) header.ins) (valid : values.All (RV.Valid M r)) :
     ((project r source).denote (roleSem M r fns roles) path (Env.empty.extend inputs values)).Every
-      (Permitted M) (fun ys => ys.All (RV.Valid M r)) (· ≠ .undefined) :=
+      (ValidReply M) (fun ys => ys.All (RV.Valid M r)) (· ≠ .undefined) :=
   (checkedProjection catalog r header source ok accepted M fns roles callees rcallees []
     (by simp) path values valid).2
 

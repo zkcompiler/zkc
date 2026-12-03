@@ -161,6 +161,31 @@ def Permitted : (op : ROp M) → (RSig M).Reply op → Prop
   | .begin _, _ => True
   | .settle _, _ => True
 
+/-- **A reply to a role's effect that is a valid value**: what `Permitted` asks without the
+world's part, so an owned coin or request is any valid value of its type, in the support of
+its law or not. A role of an admitted program is safe against every such reply, and the
+permitted replies are among them (`permitted_implies_validReply`). -/
+def ValidReply : (op : ROp M) → (RSig M).Reply op → Prop
+  | .give .., _ => True
+  | .get _ _ _ τ, v => M.Valid τ v
+  | .own _ _ _ _ _ τ, v => M.Valid τ v
+  | .hear _ _ _ τ, v => M.Valid τ v
+  | .begin _, _ => True
+  | .settle _, _ => True
+
+theorem permitted_implies_validReply (op : ROp M) (reply : (RSig M).Reply op)
+    (h : Permitted M op reply) : ValidReply M op reply := by
+  cases op with
+  | give => trivial
+  | get => exact h
+  | own kind =>
+      cases kind with
+      | coin => exact h.1
+      | request => exact h
+  | hear => exact h
+  | «begin» => trivial
+  | settle => trivial
+
 end
 
 end Zkc.Core

@@ -23,7 +23,7 @@ def setting : Setting (roleDialect V hs r) (RoleRaw V) where
   cfg := config catalog r definition lemmas
   sem := roleSem M r fns roles
   notes := notes
-  permitted := Permitted M
+  permitted := ValidReply M
   R := roleReading M r
   Run := RoleReturns M r fns roles
   Valid := RoleValueValid M r

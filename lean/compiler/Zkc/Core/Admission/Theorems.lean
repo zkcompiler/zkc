@@ -163,7 +163,9 @@ theorem rolesSafe (c : Functions V) (implements : c.admit = admit) : Statements.
   have checked := admitFrom_accepted .empty [] named.definitions a.program a.annotation.bounds rfl (admit_ok accepted).1
   have roles := (BodyAnalysis.RoleContracts.checkedTables M a.program.defs
     (List.nodup_append.mp a.program.distinct).1 (acceptedBodies _ checked)).2
-  exact Process.every_mono _ _ (fun _ _ => trivial) (fun _ h => h) (roles hdr callee r path args valid)
+  exact Process.Each.every
+    (Process.Each.mono (permitted_implies_validReply M) (fun _ at_ => at_) (fun _ _ => trivial)
+      (fun _ stop => stop) (Process.Each.of_every (roles hdr callee r path args valid)))
 
 unseal fnMeaning roleMeaning protocolMeaning in
 /-- Validity: a function of an admitted program never stops `undefined`, on any valid inputs that

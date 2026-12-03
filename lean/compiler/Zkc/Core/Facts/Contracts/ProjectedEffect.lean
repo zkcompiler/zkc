@@ -21,9 +21,9 @@ theorem application_safe (rcallees : RCallees M roles) {hdr : ProtocolHeader V}
     (fits : Fits operands (hdr.ins.map (LTy.map (RoleMap.ofRoles peers).to)))
     (key : Key) (path : List Frame) (args : HList (RV M r) operands) (valid : args.All (RV.Valid M r)) :
     ((roleSem M r fns roles).op key (.apply callee peers distinct covers operands fits) path args).Every
-      (Permitted M) (fun ys => ys.All (RV.Valid M r)) (· ≠ .undefined) := by
+      (ValidReply M) (fun ys => ys.All (RV.Valid M r)) (· ≠ .undefined) := by
   let roleMap := RoleMap.ofRoles peers
-  change Process.Every (S := RSig M) (Permitted M) _ _ ((mapR M roleMap.to
+  change Process.Every (S := RSig M) (ValidReply M) _ _ ((mapR M roleMap.to
     (roles _ callee (roleMap.back r) (path ++ [.application key])
       (enterAll M roleMap r (fitAllRV M fits args)))).map (leaveAll M roleMap r))
   rw [every_map, every_mapR]
@@ -37,7 +37,7 @@ theorem effect (callees : Callees M fns) (rcallees : RCallees M roles)
     (required : (rules catalog r).Required (roleSem M r fns roles) (roleReading M r)
       (RoleReturns M r fns roles) (RoleValueValid M r) op args) :
     let sem := roleSem M r fns roles
-    (sem.op key op path args).Every (Permitted M)
+    (sem.op key op path args).Every (ValidReply M)
       (fun ys => (∀ v ∈ sem.dyns ys, RoleValueValid M r v) ∧
         (rules catalog r).Ensured sem (roleReading M r) (RoleReturns M r fns roles)
           (RoleValueValid M r) op args ys)
@@ -83,10 +83,7 @@ theorem effect (callees : Callees M fns) (rcallees : RCallees M roles)
     refine ⟨?_, fun _ h => nomatch h⟩
     intro d m
     obtain rfl := List.mem_singleton.mp m
-    apply (valid_hide M r (Holders.mem_ofList.mpr (List.mem_cons_self ..)) _).mpr
-    cases kind with
-    | request => exact permitted
-    | coin => exact permitted.1
+    exact (valid_hide M r (Holders.mem_ofList.mpr (List.mem_cons_self ..)) _).mpr permitted
   | hear kind owner hearers τ mine =>
     intro x permitted
     refine ⟨?_, fun _ h => nomatch h⟩

@@ -90,7 +90,7 @@ private abbrev sem := roleSem M r fns roles
 private theorem passiveOp_safe (rcallees : RCallees M roles) {ins outs} (op : RoleOp V hs r ins outs)
     (passive : passiveOp op) (key : Key) (path : List Frame) (args : HList (RV M r) ins)
     (valid : args.All (RV.Valid M r)) :
-    ((sem M fns roles).op key op path args).Every (Permitted M)
+    ((sem M fns roles).op key op path args).Every (ValidReply M)
       (fun ys => ys.All (RV.Valid M r)) (· ≠ .undefined) := by
   cases op with
   | compute | give | get | own | hear => cases passive
@@ -104,7 +104,7 @@ private theorem passiveOp_safe (rcallees : RCallees M roles) {ins outs} (op : Ro
 private theorem passive_safe (rcallees : RCallees M roles)
     {Γ outs} {t : Term (roleDialect V hs r) Γ outs} (passive : Passive t) :
     ∀ path (env : Env (RV M r) Γ), (∀ τ (x : Var Γ τ), RV.Valid M r τ (env.get x)) →
-      (t.denote (sem M fns roles) path env).Every (Permitted M)
+      (t.denote (sem M fns roles) path env).Every (ValidReply M)
         (fun ys => ys.All (RV.Valid M r)) (· ≠ .undefined) := by
   induction passive with
   | ret xs =>
@@ -133,7 +133,7 @@ private theorem passive_safe (rcallees : RCallees M roles)
 
 private theorem passive_bounded (B : List (Key × Nat) → Key → Nat → Prop)
     {Γ outs} {t : Term (roleDialect V hs r) Γ outs} (passive : Passive t) :
-    ∀ path blocks env, t.EveryLoop (sem M fns roles) (Permitted M) B path blocks env := by
+    ∀ path blocks env, t.EveryLoop (sem M fns roles) (ValidReply M) B path blocks env := by
   induction passive with
   | ret => intros; trivial
   | op pass tail ih =>
@@ -156,9 +156,9 @@ theorem outsideProjection {parts : List Role} (outside : r ∉ parts) (rcallees 
     {Γ outs} (t : Term (protocolDialect V hs) Γ outs) (within : Within parts t)
     (path : List Frame) (env : Env (RV M r) Γ) (valid : ∀ τ (x : Var Γ τ), RV.Valid M r τ (env.get x))
     (B : List (Key × Nat) → Key → Nat → Prop) (blocks : List (Key × Nat)) :
-    ((project r t).denote (roleSem M r fns roles) path env).Every (Permitted M)
+    ((project r t).denote (roleSem M r fns roles) path env).Every (ValidReply M)
       (fun ys => ys.All (RV.Valid M r)) (· ≠ .undefined) ∧
-      (project r t).EveryLoop (roleSem M r fns roles) (Permitted M) B path blocks env := by
+      (project r t).EveryLoop (roleSem M r fns roles) (ValidReply M) B path blocks env := by
   have passive := project_passive outside t within
   exact ⟨passive_safe M fns roles rcallees passive path env valid,
     passive_bounded M fns roles B passive path blocks env⟩
