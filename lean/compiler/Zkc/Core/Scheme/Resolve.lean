@@ -31,8 +31,11 @@ it was added at. Every entry that the resolution makes is at a slot of the progr
 is in no table and is never read as the program's event at that site.
 
 `Lines.Data.covers` says that the tables have an entry for every event of the shape that a
-line reads, and a `Lines` is the data with that proposition and with the checks that it
-passed. The resolution decides it where it makes the record. That a role under its lines then
+line reads, and an equality or a recovery only where the layout carries or recovers the
+event's site; the data holds that every event has the participants of a scheme with a proof
+(`Lines.Data.parties`, from `asksProved` by `asksProved_participants`); and a `Lines` is the
+data with the cover's proposition and with the checks that it
+passed. The resolution decides the cover where it makes the record. That a role under its lines then
 finds every member that it looks for is not proved here.
 
 **A refusal names its check.** The checks are an enumeration (`Resolution.Check`), each made at
@@ -263,6 +266,56 @@ structure Lines.Derived (V : Vocabulary) (fns : List (FnHeader V)) (operands : L
   sampled : SlotTable V fun τ => V.LawKey × Draw V fns unitTy τ
   samplers : SamplerTable V fns operands unitTy
 
+/-- **Who takes part in an event of a scheme with a proof**, or the check that the event
+fails: a message is the prover's to the verifier, or of another role and to neither of the
+two; a coin is heard by nobody, or, where the transcript derives it (`heard`), it is the
+verifier's and the prover hears it; a request that one of the two hears is its own. -/
+def participants (heard : Bool) (prover verifier : Role) (e : ShapeEvent V) :
+    Option Resolution.Check :=
+  match e.cls with
+  | .flow _ giver getters =>
+      if (giver = prover ∧ verifier ∈ getters) ∨
+          (giver ≠ prover ∧ giver ≠ verifier ∧ prover ∉ getters ∧ verifier ∉ getters) then none
+      else some .message
+  | .given (.coin _) owner hearers =>
+      if hearers = [] ∨ (heard = true ∧ owner = verifier ∧ prover ∈ hearers) then none
+      else some .coin
+  | .given (.request _) owner hearers =>
+      if (owner = prover ∨ prover ∉ hearers) ∧ (owner = verifier ∨ verifier ∉ hearers) then none
+      else some .request
+
+/-- Where a flow has the participants of a scheme with a proof: it is the prover's to the
+verifier, or passes both by. -/
+theorem participants_flow {heard : Bool} {prover verifier : Role} {e : ShapeEvent V}
+    {kind : FlowKind} {giver : Role} {getters : List Role}
+    (ofClass : e.cls = .flow kind giver getters)
+    (decided : participants heard prover verifier e = none) :
+    (giver = prover ∧ verifier ∈ getters) ∨
+      (giver ≠ prover ∧ giver ≠ verifier ∧ prover ∉ getters ∧ verifier ∉ getters) := by
+  unfold participants at decided
+  rw [ofClass] at decided
+  dsimp only at decided
+  by_cases holds : (giver = prover ∧ verifier ∈ getters) ∨
+      (giver ≠ prover ∧ giver ≠ verifier ∧ prover ∉ getters ∧ verifier ∉ getters)
+  · exact holds
+  · rw [ite_eq_right holds] at decided
+    cases decided
+
+/-- Where a coin has the participants of a scheme with a proof: nobody hears it, or the
+transcript derives it and it is the verifier's with the prover among its hearers. -/
+theorem participants_coin {heard : Bool} {prover verifier : Role} {e : ShapeEvent V}
+    {law : V.LawKey} {owner : Role} {hearers : List Role}
+    (ofClass : e.cls = .given (.coin law) owner hearers)
+    (decided : participants heard prover verifier e = none) :
+    hearers = [] ∨ (heard = true ∧ owner = verifier ∧ prover ∈ hearers) := by
+  unfold participants at decided
+  rw [ofClass] at decided
+  dsimp only at decided
+  by_cases holds : hearers = [] ∨ (heard = true ∧ owner = verifier ∧ prover ∈ hearers)
+  · exact holds
+  · rw [ite_eq_right holds] at decided
+    cases decided
+
 /-- **A declaration resolved against an admitted program, as data**: the entry, the prover and
 the verifier, the transcript's part when the construction is derived, the layout with the type
 of its units, which is not linear, and the tables of the transport. `written` is every
@@ -271,7 +324,10 @@ its slot and its type; `leaves` the layout's leaves, by their type, for the type
 (a type's writer and reader are the composition over them, `Format.compose`); `compared` the
 layout's equality for a carried coin;
 `wire` what a layout that is read whole reads, in order; `recovered` the definition that
-computes a message that the proof omits, from the statement and the values of `wire`. -/
+computes a message that the proof omits, from the statement and the values of `wire`.
+`parties` is that every event of the entry has the participants of a scheme with a proof
+(`participants`): the resolution decides it once, where it names the two roles, and the record
+holds what it found. -/
 structure Lines.Data (V : Vocabulary) where
   admitted : Admitted V
   declaration : Declaration
@@ -281,6 +337,7 @@ structure Lines.Data (V : Vocabulary) where
   verifier : Role
   apart : prover ≠ verifier
   derived : Option (Lines.Derived V admitted.program.headers.fns (samplerOperands prover entry))
+  parties : ∀ e ∈ entry.shape.events [] id, participants derived.isSome prover verifier e = none
   layout : Layout
   unitTy : V.Ty
   unitFree : Ty.isLinear V unitTy = false
@@ -324,10 +381,13 @@ def events : List (ShapeEvent V × Bool) :=
   | some _ => D.entry.shape.eventsWithAbsorb D.prover D.verifier [] id false
   | none => (D.entry.shape.events [] id).map fun e => (e, false)
 
-/-- **The tables have an entry for every event that a line reads**: each message of the prover
-to the verifier is written or recovered, and is among what is absorbed where the transcript
-absorbs it; each coin of the verifier that the prover hears has its draw, for its law, and is
-held and compared where it is carried; every leaf type of a type that the proof holds has a
+/-- **The tables have an entry for every event that a line reads, and none where the layout
+has no site**: each message of the prover to the verifier is recovered where the layout
+recovers its site, and is written and not recovered elsewhere, and is among what is absorbed
+where the transcript absorbs it; each coin of the verifier that the prover hears has its draw,
+for its law, and is held and compared where the layout carries its site, and has no equality
+elsewhere (what the writer writes of a run is then what the reader reads ahead, entry for
+entry: `Lines.heldOf` against `wire`); every leaf type of a type that the proof holds has a
 leaf in the table; each coin of the prover that nobody hears has the
 definition that derives it, where the scheme declares one; the suite's unit layout has a leaf
 for every leaf type of a label, of each input of the statement and of each message that is
@@ -342,7 +402,7 @@ def covers : Bool :=
         if giver = D.prover ∧ D.verifier ∈ getters then
           (if (D.layout.recover.lookup e.1.site).isSome then
               (D.recovered.find slot e.1.τ).isSome
-            else decide ((slot, e.1.τ) ∈ D.written)) &&
+            else decide ((slot, e.1.τ) ∈ D.written) && (D.recovered.find slot e.1.τ).isNone) &&
           (match D.derived with
             | some d => !e.2 || (d.absorbed.find slot e.1.τ).any fun found => decide (found = kind)
             | none => true)
@@ -354,7 +414,7 @@ def covers : Bool :=
             | none => true) &&
           (if e.1.site ∈ D.layout.carry then
               decide ((slot, e.1.τ) ∈ D.written) && (D.compared.find slot e.1.τ).isSome
-            else true)
+            else (D.compared.find slot e.1.τ).isNone)
         else if owner = D.prover ∧ hearers = [] then
           D.declaration.samples.isEmpty ||
             (match D.derived with
@@ -492,24 +552,6 @@ def eachEvent {ε β : Type} (one : ε → Except Resolution.Refusal (Option β)
       let more ← eachEvent one rest
       .ok (here.toList ++ more)
 
-/-- **Who takes part in an event of a scheme with a proof**, or the check that the event
-fails: a message is the prover's to the verifier, or of another role and to neither of the
-two; a coin is heard by nobody, or, where the transcript derives it (`heard`), it is the
-verifier's and the prover hears it; a request that one of the two hears is its own. -/
-def participants (heard : Bool) (prover verifier : Role) (e : ShapeEvent V) :
-    Option Resolution.Check :=
-  match e.cls with
-  | .flow _ giver getters =>
-      if (giver = prover ∧ verifier ∈ getters) ∨
-          (giver ≠ prover ∧ giver ≠ verifier ∧ prover ∉ getters ∧ verifier ∉ getters) then none
-      else some .message
-  | .given (.coin _) owner hearers =>
-      if hearers = [] ∨ (heard = true ∧ owner = verifier ∧ prover ∈ hearers) then none
-      else some .coin
-  | .given (.request _) owner hearers =>
-      if (owner = prover ∨ prover ∉ hearers) ∧ (owner = verifier ∨ verifier ∉ hearers) then none
-      else some .request
-
 /-- What the proof holds at an event: a message of the prover to the verifier that the layout
 does not recover, and a coin of the verifier that the prover hears at a site that the layout
 carries, by its site and its type. -/
@@ -636,6 +678,34 @@ def asksProved (entry : ProtocolHeader V) (declaration : Declaration) (derived :
                     else
                       events.filterMap fun e =>
                         (sampledAt prover e).map fun law => (e.site, law, e.τ) }
+
+/-- **What a scheme with a proof is asked was decided of every event**: each event of the
+entry has the participants of such a scheme, for the two roles that the answer names. -/
+theorem asksProved_participants {entry : ProtocolHeader V} {declaration : Declaration}
+    {derived : Bool} {asked : Asks V} (ok : asksProved entry declaration derived = .ok asked) :
+    ∀ e ∈ entry.shape.events [] id, participants derived asked.prover asked.verifier e = none := by
+  unfold asksProved at ok
+  split at ok
+  · cases ok
+  · rename_i prover verifier roles
+    dsimp only at ok
+    cases found : (entry.shape.events [] id).findSome? fun e =>
+        (participants derived prover verifier e).map fun check => (check, e.site) with
+    | some hit =>
+        rw [found] at ok
+        cases ok
+    | none =>
+        rw [found] at ok
+        cases layout : declaration.layout with
+        | none => rw [layout] at ok; cases ok
+        | some given =>
+            rw [layout] at ok
+            cases ok
+            intro e inside
+            have here := List.findSome?_eq_none_iff.mp found e inside
+            cases decided : participants derived prover verifier e with
+            | none => rfl
+            | some check => rw [decided] at here; cases here
 
 /-- **The leaves of a unit layout for the leaf types that are asked**, each at the site of
 what asks for it, if it has one: a leaf type that the table has is not looked up again, and
@@ -851,7 +921,7 @@ def resolveProved (enc : VocabEncoder V) (a : Admitted V) (declaration : Declara
     (transcript : Option (ModuleRef × Option (List Nat) × List (Key × Nat))) :
     Except Resolution.Refusal (Lines V) :=
   let events := entry.shape.events [] id
-  match asksProved entry declaration transcript.isSome with
+  match asks : asksProved entry declaration transcript.isSome with
   | .error refusal => .error refusal
   | .ok asked =>
       match findLayoutUnit a asked.layout.module with
@@ -874,17 +944,20 @@ def resolveProved (enc : VocabEncoder V) (a : Admitted V) (declaration : Declara
                 (resolveRecovered a asked.layout operands asked.prover asked.verifier
                   declaration.key)
                 events
-            let derived ←
-              match transcript with
-              | none => .ok none
-              | some (suite, tag, bounds) => do
-                  let found ← resolveDerived enc a declaration entry asked suite tag bounds
-                  .ok (some found)
-            Lines.Data.checked
-              { admitted := a, declaration, entry, callee, prover := asked.prover,
-                verifier := asked.verifier, apart := asked.apart, derived,
-                layout := asked.layout, unitTy, unitFree, written, leaves, compared, wire,
-                recovered }
+            match transcript, asksProved_participants asks with
+            | none, parties =>
+                Lines.Data.checked
+                  { admitted := a, declaration, entry, callee, prover := asked.prover,
+                    verifier := asked.verifier, apart := asked.apart, derived := none, parties,
+                    layout := asked.layout, unitTy, unitFree, written, leaves, compared, wire,
+                    recovered }
+            | some (suite, tag, bounds), parties => do
+                let found ← resolveDerived enc a declaration entry asked suite tag bounds
+                Lines.Data.checked
+                  { admitted := a, declaration, entry, callee, prover := asked.prover,
+                    verifier := asked.verifier, apart := asked.apart, derived := some found,
+                    parties, layout := asked.layout, unitTy, unitFree, written, leaves,
+                    compared, wire, recovered }
 
 /-- **How a declaration is made into a scheme**: run as it is (interactive), or with a proof,
 of an entry of the program, with the suite, the tag and the bounds where it is derived. -/

@@ -117,6 +117,8 @@ public import Zkc.Core.Scheme.Line
 public import Zkc.Core.Scheme.Line.Telling
 public import Zkc.Core.Scheme.Line.Transport
 public import Zkc.Core.Scheme.Line.TransportRuns
+public import Zkc.Core.Scheme.Line.TransportJoin
+public import Zkc.Core.Scheme.Line.Shown
 public import Zkc.Core.Scheme.Line.AboveRetry
 public import Zkc.Core.Scheme.Line.Samples
 public import Zkc.Core.Scheme.Leaves
@@ -126,6 +128,7 @@ public import Zkc.Core.Scheme.LinesCarry
 public import Zkc.Core.Scheme.FunctionStops
 public import Zkc.Core.Scheme.AbortsInside
 public import Zkc.Core.Scheme.LinesRetry
+public import Zkc.Core.Scheme.LinesComplete
 public import Zkc.Core.Scheme.Lookup
 public import Zkc.Core.Scheme.Refs
 public import Zkc.Core.Scheme.Scopes

@@ -3,10 +3,10 @@ import Zkc.Kernel.Normal
 
 /-!
 Kernel-admitted fixtures for the witness theorems of `ZkcCoreTests` (`LineCarries`,
-`LineRetries`, `LineProperties`, `LineLeaves`).
+`LineRetries`, `LineProperties`, `LineLeaves`, `LineComplete`).
 
-The program `witnessSuiteProgram` holds the suite's and the layout's functions and three
-protocols (`schnorrProto`, `retrySchnorrProto`, `pairProto`). `Zkc.Kernel.Normal` and
+The program `witnessSuiteProgram` holds the suite's and the layout's functions and four
+protocols (`schnorrProto`, `retrySchnorrProto`, `pairProto`, `authoredSchnorrProto`). `Zkc.Kernel.Normal` and
 `noncomputable` stay in the audited witness modules, out of the computable `Fixtures.lean` and
 of `ZkcCoreExecTests`.
 -/
@@ -19,11 +19,12 @@ unseal Zkc.Core.fnMeaning Zkc.Core.roleMeaning Zkc.Core.protocolMeaning
 
 set_option maxRecDepth 16000
 
-/-- Slim program holding the suite/layout functions and the three witness protocols
-(`schnorrProto`, `retrySchnorrProto` and `pairProto`), preserving every key and closure identity
-identically. -/
+/-- Slim program holding the suite/layout functions and the four witness protocols
+(`schnorrProto`, `retrySchnorrProto`, `pairProto` and `authoredSchnorrProto`), preserving every
+key and closure identity identically. -/
 def witnessSuiteProgram : NamedProgram deployVocab where
-  definitions := suiteAndLayoutDefs ++ [schnorrProto, retrySchnorrProto, pairProto]
+  definitions :=
+    suiteAndLayoutDefs ++ [schnorrProto, retrySchnorrProto, pairProto, authoredSchnorrProto]
 
 noncomputable section
 

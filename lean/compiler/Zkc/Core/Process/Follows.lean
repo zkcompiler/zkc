@@ -13,8 +13,9 @@ proposition) and moves it by the effect and its reply (`next q op reply`), and a
 stop meet conditions of the state reached. A fact about a process that depends on where the
 path is (before, inside or after an attempt's body; what was asked so far; what was received)
 is such an automaton, and has its sequencing, its map of results, its change of stops and its
-iteration from the lemmas here, once; its lifting under a channel is in `Process/Channel.lean`
-(`Process.Follows.under`). The automaton of one state that allows the effects that satisfy a
+iteration from the lemmas here, once; one automaton is followed where another is and the two
+agree at one effect (`Process.Follows.simulates`); its lifting under a channel is in
+`Process/Channel.lean` (`Process.Follows.under`). The automaton of one state that allows the effects that satisfy a
 condition is `Process.Each` (`Process/Each.lean`), by definition. Nothing here depends on a
 vocabulary.
 
@@ -72,6 +73,31 @@ theorem mono {permitted' : ∀ op, S.Reply op → Prop} {allowed' : Q → S.Op �
   | .call op k, q, h =>
       ⟨effects q op h.1, fun reply ok =>
         mono replies effects done halt (k reply) _ (h.2 reply (replies op reply ok))⟩
+
+/-- **One automaton from another, at one effect**: where the states of two automata are
+related, and at every effect that the first allows the second allows it too and each permitted
+reply of the second is one of the first and moves the two to related states, a process that
+follows the first follows the second. The lifting under a channel (`Process.Follows.under`,
+`Process/Channel.lean`) with no channel; `mono` is this with one state for both. -/
+theorem simulates {Q' : Type} {permitted' : ∀ op, S.Reply op → Prop}
+    {allowed' : Q' → S.Op → Prop} {next' : Q' → (op : S.Op) → S.Reply op → Q'}
+    {onDone : Q → A → Prop} {onDone' : Q' → A → Prop} {onHalt' : Q' → H → Prop}
+    (related : Q → Q' → Prop)
+    (atEffect : ∀ q q' op, related q q' → allowed q op →
+      allowed' q' op ∧ ∀ reply, permitted' op reply →
+        permitted op reply ∧ related (next q op reply) (next' q' op reply))
+    (done : ∀ q q' a, related q q' → onDone q a → onDone' q' a)
+    (halt : ∀ q q' why, related q q' → onHalt q why → onHalt' q' why) :
+    ∀ (p : Process S H A) (q : Q) (q' : Q'), related q q' →
+      Process.Follows permitted allowed next onDone onHalt q p →
+      Process.Follows permitted' allowed' next' onDone' onHalt' q' p
+  | .done a, q, q', holds, result => done q q' a holds result
+  | .halt why, q, q', holds, stopped => halt q q' why holds stopped
+  | .call op k, q, q', holds, follows =>
+      ⟨(atEffect q q' op holds follows.1).1, fun reply ok =>
+        simulates related atEffect done halt (k reply) _ _
+          ((atEffect q q' op holds follows.1).2 reply ok).2
+          (follows.2 reply ((atEffect q q' op holds follows.1).2 reply ok).1)⟩
 
 /-- Sequencing: what follows the first part follows from the state that it returns in. -/
 theorem bind {onDone : Q → A → Prop} {onDone' : Q → B → Prop} {f : A → Process S H B}

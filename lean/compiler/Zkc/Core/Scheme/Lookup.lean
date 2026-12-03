@@ -313,6 +313,72 @@ def Shape.eventsWithAbsorb (prover verifier : Role) (through : List Key) (rename
     (drawAfter : Bool) (s : Shape V) : List (ShapeEvent V × Bool) :=
   closeAbsorbSites prover verifier (Shape.eventsWithAbsorbRaw prover verifier through rename drawAfter s)
 
+mutual
+  /-- The events that the raw pass pairs with a flag are the shape's events, in order. -/
+  theorem Shape.eventsWithAbsorbRaw_events (prover verifier : Role) :
+      ∀ (s : Shape V) (through : List Key) (rename : Role → Role) (drawAfter : Bool),
+        (Shape.eventsWithAbsorbRaw prover verifier through rename drawAfter s).map (·.1) =
+          s.events through rename
+    | .nil, _, _, _ => rfl
+    | .event _ _ _ rest, through, rename, drawAfter => by
+        simp only [Shape.eventsWithAbsorbRaw, Shape.events, List.map_cons,
+          Shape.eventsWithAbsorbRaw_events prover verifier rest]
+    | .choice _ _ arms rest, through, rename, drawAfter => by
+        simp only [Shape.eventsWithAbsorbRaw, Shape.events, List.map_append,
+          Shapes.eventsWithAbsorbRaw_events prover verifier arms,
+          Shape.eventsWithAbsorbRaw_events prover verifier rest]
+    | .loop _ _ body rest, through, rename, drawAfter => by
+        simp only [Shape.eventsWithAbsorbRaw, Shape.events, List.map_append,
+          Shape.eventsWithAbsorbRaw_events prover verifier body,
+          Shape.eventsWithAbsorbRaw_events prover verifier rest]
+    | .apply _ _ _ inner rest, through, rename, drawAfter => by
+        simp only [Shape.eventsWithAbsorbRaw, Shape.events, List.map_append,
+          Shape.eventsWithAbsorbRaw_events prover verifier inner,
+          Shape.eventsWithAbsorbRaw_events prover verifier rest]
+    | .block _ _ body rest, through, rename, drawAfter => by
+        simp only [Shape.eventsWithAbsorbRaw, Shape.events, List.map_append,
+          Shape.eventsWithAbsorbRaw_events prover verifier body,
+          Shape.eventsWithAbsorbRaw_events prover verifier rest]
+    | .guard _ _ _ rest, through, rename, drawAfter => by
+        simp only [Shape.eventsWithAbsorbRaw, Shape.events,
+          Shape.eventsWithAbsorbRaw_events prover verifier rest]
+    | .attempt _ _ body rest, through, rename, drawAfter => by
+        simp only [Shape.eventsWithAbsorbRaw, Shape.events, List.map_append,
+          Shape.eventsWithAbsorbRaw_events prover verifier body,
+          Shape.eventsWithAbsorbRaw_events prover verifier rest]
+
+  theorem Shapes.eventsWithAbsorbRaw_events (prover verifier : Role) :
+      ∀ (ss : Shapes V) (through : List Key) (rename : Role → Role) (drawAfter : Bool),
+        (Shapes.eventsWithAbsorbRaw prover verifier through rename drawAfter ss).map (·.1) =
+          ss.events through rename
+    | .nil, _, _, _ => rfl
+    | .cons arm rest, through, rename, drawAfter => by
+        simp only [Shapes.eventsWithAbsorbRaw, Shapes.events, List.map_append,
+          Shape.eventsWithAbsorbRaw_events prover verifier arm,
+          Shapes.eventsWithAbsorbRaw_events prover verifier rest]
+end
+
+/-- The closure of the flags changes no event. -/
+theorem closeAbsorbSites_events (prover verifier : Role) (es : List (ShapeEvent V × Bool)) :
+    (closeAbsorbSites prover verifier es).map (·.1) = es.map (·.1) := by
+  simp only [closeAbsorbSites, List.map_map]
+  apply List.map_congr_left
+  intro p _
+  simp only [Function.comp]
+  split
+  · split <;> rfl
+  · rfl
+
+/-- **The events that are paired with whether the transcript absorbs them are the shape's
+events, in order**: what is decided of each of the one list is decided of each of the
+other. -/
+theorem Shape.eventsWithAbsorb_events (prover verifier : Role) (through : List Key)
+    (rename : Role → Role) (drawAfter : Bool) (s : Shape V) :
+    (s.eventsWithAbsorb prover verifier through rename drawAfter).map (·.1) =
+      s.events through rename := by
+  unfold Shape.eventsWithAbsorb
+  rw [closeAbsorbSites_events, Shape.eventsWithAbsorbRaw_events]
+
 end
 
 end Zkc.Core

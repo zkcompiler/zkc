@@ -12,7 +12,11 @@ The reference executor of a role's process, and the scheduler of two roles.
    its soundness and completeness against the runs of a role alone (`runProcess_sound`,
    `runProcess_complete`). A deployed role of a scheme (`Lines.proves`, `Lines.verifies`) is
    such a process, so this is what runs a scheme.
-2. `runInteractive`: a deterministic scheduler of two projected roles over a network and a
+2. `runProtocol`: the run of a protocol's process against a source, to a limit of events,
+   with its soundness against the runs of a protocol (`runProtocol_sound`). The protocol
+   under a scheme's lines is such a process, so a run that a statement about a scheme speaks
+   of is made by evaluation.
+3. `runInteractive`: a deterministic scheduler of two projected roles over a network and a
    source, to a limit of steps. An interactive scheme is run so.
 -/
 
@@ -159,6 +163,56 @@ theorem runProcess_complete {source : Source M} {r : Role} {B : Type}
   | settle _ ih =>
       obtain ⟨n, hn⟩ := ih
       exact ⟨n + 1, by simp only [runProcess, hn]⟩
+
+/-! ## Fuel-bounded execution of a protocol -/
+
+/-- Run a protocol's process against `source` for at most `limit` events: its events, in
+order, and how it ends; none where the limit is reached or the source has no answer. -/
+def runProtocol (source : Source M) {A : Type} :
+    Protocol M A → Nat → Option (List (Event M) × GEnd A)
+  | .done a, _ => some ([], .returned a)
+  | .halt (who, why), _ => some ([], .stopped who why)
+  | .call _ _, 0 => none
+  | .call (.flow kind giver getters at_ τ x) k, n + 1 =>
+      (runProtocol source (k ()) n).map fun out =>
+        (.flow kind giver getters at_ τ x :: out.1, out.2)
+  | .call (.given kind owner hearers at_ _ _ τ) k, n + 1 =>
+      match source at_ τ with
+      | some v =>
+          (runProtocol source (k v) n).map fun out =>
+            (.given kind owner hearers at_ τ v :: out.1, out.2)
+      | none => none
+
+/-- Soundness of `runProtocol`: what it gives is a run of the protocol against the source. -/
+theorem runProtocol_sound (source : Source M) {A : Type} :
+    ∀ (limit : Nat) (p : Protocol M A) {events : List (Event M)} {e : GEnd A},
+      runProtocol M source p limit = some (events, e) → GRun M source p events e
+  | limit, .done _, _, _, ran => by
+      cases limit <;> (simp only [runProtocol] at ran; cases ran; exact .done)
+  | limit, .halt (_, _), _, _, ran => by
+      cases limit <;> (simp only [runProtocol] at ran; cases ran; exact .halt)
+  | 0, .call _ _, _, _, ran => by simp only [runProtocol] at ran; cases ran
+  | n + 1, .call (.flow kind giver getters at_ τ x) k, _, _, ran => by
+      simp only [runProtocol] at ran
+      cases rest : runProtocol M source (k ()) n with
+      | none => rw [rest] at ran; cases ran
+      | some out =>
+          rw [rest] at ran
+          cases ran
+          exact .flow (runProtocol_sound source n (k ()) rest)
+  | n + 1, .call (.given kind owner hearers at_ ins payload τ) k, _, _, ran => by
+      simp only [runProtocol] at ran
+      cases answer : source at_ τ with
+      | none => rw [answer] at ran; cases ran
+      | some v =>
+          rw [answer] at ran
+          dsimp only at ran
+          cases rest : runProtocol M source (k v) n with
+          | none => rw [rest] at ran; cases ran
+          | some out =>
+              rw [rest] at ran
+              cases ran
+              exact .given answer (runProtocol_sound source n (k v) rest)
 
 end
 

@@ -20,6 +20,9 @@ equivalence:
 - a run of a role that is given its messages (`Served.iff_path`): a returning path whose
   gets may be any value, with the role's gives and gets as its items.
 
+A run of a protocol that stops naming a role restricts to such a path of the role's
+projection that ends in the stop (`Proj.restricted_stopped`).
+
 So what is proved of a path (a path of a sequence, `Process.Path.bind`; a path under a
 channel, `Channel.run_returned`, `Channel.run_stopped`) is proved of each run, and a statement
 about runs can be made on paths. The relations keep their inductive definitions, which the
@@ -267,6 +270,83 @@ theorem Served.iff_path {source : Source M} {H B : Type} {q : Process (RSig M) H
         | hear => exact .hear here tail
         | «begin» => cases here; exact .begin tail
         | settle => exact .settle tail
+
+/-! ## A run that stops, restricted to a role that the stop names -/
+
+/-- **A role that a stop names stops with it, having done its part of the run.** Where a
+role's process is a projection of a protocol and a run of the protocol stops naming the role,
+the role's process has a path to that stop whose steps are answered as those of a run that is
+given its messages, and whose gives and gets are the role's part of the run's flows. Beside
+`Proj.restricted`, which is of a run that returns; on a path, so that a channel below the role
+(a transport's writer) is read along it (`Channel.run_stopped`). -/
+theorem Proj.restricted_stopped {source : Source M} {r : Role} {A B : Type}
+    {post : A → B → Prop} {p : Protocol M A} {q : Program M B} (h : Proj M r post p q) :
+    ∀ {events : List (Event M)} {who : List Role} {why : Stop},
+      GRun M source p events (.stopped who why) → r ∈ who →
+      ∃ steps, Process.Path q steps (.stopped why) ∧
+        (∀ step ∈ steps, Served.Answered source step) ∧
+        steps.filterMap Item.ofStep = Event.partOf r events := by
+  induction h with
+  | done _ => intro events who why run; cases run
+  | stopsHere _ =>
+      intro events who why run named
+      cases run
+      exact ⟨[], .halt, fun _ mem => (List.not_mem_nil mem).elim, rfl⟩
+  | stopsElsewhere other =>
+      intro events who why run named
+      cases run
+      exact absurd named other
+  | gave _ _ ih =>
+      intro events who why run named
+      cases run with
+      | flow rest =>
+          obtain ⟨steps, path, answered, same⟩ := ih rest named
+          refine ⟨_ :: steps, .step path, List.forall_mem_cons.mpr ⟨trivial, answered⟩, ?_⟩
+          simp only [Event.partOf, ite_true, List.filterMap_cons, Item.ofStep]
+          exact congrArg (List.cons _) same
+  | got giverNe mem _ ih =>
+      intro events who why run named
+      cases run with
+      | flow rest =>
+          obtain ⟨steps, path, answered, same⟩ := ih rest named
+          refine ⟨⟨_, _⟩ :: steps, .step path, List.forall_mem_cons.mpr ⟨trivial, answered⟩, ?_⟩
+          simp only [Event.partOf, giverNe, mem, ite_true, ite_false, List.filterMap_cons,
+            Item.ofStep]
+          exact congrArg (List.cons _) same
+  | passed giverNe notMem _ ih =>
+      intro events who why run named
+      cases run with
+      | flow rest =>
+          obtain ⟨steps, path, answered, same⟩ := ih rest named
+          refine ⟨steps, path, answered, ?_⟩
+          simp only [Event.partOf, notMem, giverNe, ite_false]
+          exact same
+  | owned _ ih =>
+      intro events who why run named
+      cases run with
+      | given from_ rest =>
+          obtain ⟨steps, path, answered, same⟩ := ih _ rest named
+          exact ⟨⟨_, _⟩ :: steps, .step path, List.forall_mem_cons.mpr ⟨from_, answered⟩, same⟩
+  | heard _ _ _ ih =>
+      intro events who why run named
+      cases run with
+      | given from_ rest =>
+          obtain ⟨steps, path, answered, same⟩ := ih _ rest named
+          exact ⟨⟨_, _⟩ :: steps, .step path, List.forall_mem_cons.mpr ⟨from_, answered⟩, same⟩
+  | unheard _ _ _ ih =>
+      intro events who why run named
+      cases run with
+      | given from_ rest =>
+          obtain ⟨steps, path, answered, same⟩ := ih _ rest named
+          exact ⟨steps, path, answered, same⟩
+  | begins _ ih =>
+      intro events who why run named
+      obtain ⟨steps, path, answered, same⟩ := ih run named
+      exact ⟨⟨_, 0⟩ :: steps, .step path, List.forall_mem_cons.mpr ⟨rfl, answered⟩, same⟩
+  | settles _ ih =>
+      intro events who why run named
+      obtain ⟨steps, path, answered, same⟩ := ih run named
+      exact ⟨⟨_, ()⟩ :: steps, .step path, List.forall_mem_cons.mpr ⟨trivial, answered⟩, same⟩
 
 end
 

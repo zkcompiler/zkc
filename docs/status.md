@@ -165,19 +165,36 @@ canonical scheme identity (`schemeIdentity`), the resolution of a scheme's decla
 its lines (`Declaration.resolve`, below) and a total fuel-bounded reference executor of a
 process (`runProcess`), with kernel-checked proofs of `Statements.formats`, `resolveKeeps`
 (the record that the resolution gives holds the program and the declaration that it was given,
-and its entry is the protocol that the declaration names), `identityReads` and
-`executorRuns`. A scheme is deployed as its lines and in no other way. The stack of handlers
+and its entry is the protocol that the declaration names), `identityReads`,
+`executorRuns` and `completeOnARun` (below). A scheme is deployed as its lines and in no other way. The stack of handlers
 that deployed a scheme before the lines, its ideal random-oracle deployment and the
 specialization of a role with its handlers to closed code are removed with their theorems.
-So the core has no theorem yet for: completeness (that the verifier under a scheme's lines
-accepts the proof of the prover under its lines), in any of the forms that the handlers had
-it (streaming, compact, with samples, with a retry); that a role under its lines never stops
-`undefined` (`Statements.deployedSafe`, stated on the lines and not proved); that the tables
-of a record cover what its lines look for; and the link of the asking world to an ideal random
-oracle with the separation of its queries. Each returns as a statement on the record of the
-lines; until then the rows of the tests evaluate the lines on the fixtures. `Statements` does
-not hold completeness, what a role under its lines asks, or the ideal link yet: completeness is
-stated on the wire of a run, which is not defined yet, and each of the others enters with the
+**A scheme is complete on a run** (`Lines.complete_on_run`,
+`Zkc/Core/Scheme/LinesComplete.lean`; `Statements.completeOnARun`, which every record meets).
+For a scheme with no samples declared and a model whose layout is lawful: where the protocol
+under the scheme's lines, with the retried attempt at each number before `k`, stops naming the
+prover with the reason `abort`, and at `k` returns, each on a run whose wire's values cross
+(they are valid and every natural and length in them is below `2^64`), and at `k` every
+message that the layout recovers is what the recovery computes from the statement and what the
+proof holds of that run; then the prover under the scheme's lines, alone, returns its part of
+the result with a proof, and the verifier, alone on that proof, returns its part. It holds for
+either layout, with a retry or none (with one, where the shape reaches the retried attempt at
+most once on a path), for a derived and for an authored scheme, and in either world of a
+derived scheme's coins. The statement
+is about one run and asks nothing of another value of a public coin, so it holds of a protocol
+whose abort reads its challenge. It is met at four records of the tests, in the world where
+the coins are derived (no instance is in the world that asks a service), each on a run that
+the evaluator of a protocol makes (`runProtocol`, sound for the runs of a protocol): Schnorr
+read as it comes, Schnorr with its challenge carried and its commitment recovered, the retried
+scheme whose attempt `0` aborts, and an authored scheme with no line
+(`Zkc/Tests/Core/Deployment/LineComplete.lean`).
+
+The core has no theorem yet for: completeness under the sampler (the theorem asks that no
+samples are declared) or for every path of permitted replies, of which the theorem is the case
+of one run; that a role under its lines never stops
+`undefined` (`Statements.deployedSafe`, stated on the lines and not proved); what a role under
+its lines asks; and the link of the asking world to an ideal random
+oracle with the separation of its queries. Each enters `Statements` with the
 definitions that it is stated on. A scheme with an
 offline role or a service has no lines. Closed code does not return as a second form of a
 role: a backend reads the record. A standard runtime model for participant programs and CLI
@@ -261,7 +278,8 @@ another site and puts what it moves under the frame of an attempt
 the facts of the protocol as written are their case with every beginning resolved as `0`. That
 no occurrence is asked twice is one induction over the fold of any semantics, inside its
 module (`Zkc/Core/Meaning/Occurrences.lean`); the other two are inductions over the fold with
-marks. No statement of completeness uses the facts at a number yet.
+marks. Completeness on a run reads the first and the third at a number, as automata over
+events (`Zkc/Core/Scheme/Line/Shown.lean`).
 
 The shape of a protocol is also the type of each role's process. A process conforms to a
 shape (`Shape.Conforms`, `Zkc/Core/Meaning/Conformance.lean`), by recursion on the shape and
@@ -347,8 +365,9 @@ map of results, its change of stops, its recovery and its iteration are proved o
 its lifting under a channel, with a relation between the state above, the state below and the
 channel's state (`Process.Follows.under`, `Zkc/Core/Process/Channel.lean`). What holds at each
 effect of a process (`Process.Each`) is the automaton of one state, by definition, and its
-rules are the automaton's. No statement of
-completeness uses any of these yet. A prover under its
+rules are the automaton's. One automaton is followed where another is and the two agree at one
+effect (`Process.Follows.simulates`). Completeness on a run is proved with these: what a
+telling line shows of a protocol is three automata over its events. A prover under its
 lines is retried by `Program.retry` (below). A line above the retry starts each
 attempt in the state that it had at the attempt, and the statements here reach such lines; a
 line below the retry keeps what the failed attempts did, and no statement relates it to the
@@ -383,8 +402,13 @@ each count. Each is a reference with the signature that was checked, in tables b
 leaf type or by count, with the order in which a layout that is read whole reads. A slot
 is the keys of the lines that added an event and the site of the program's event that it was
 added at; what a line adds is at no slot of the program, so it is in no table and is not read
-as the program's event at that site. The record carries the proposition that its tables cover
-the entry's events (`Lines.covered`) and the checks that it passed, the conditions of a
+as the program's event at that site. The record carries that every event of the entry has the
+participants of a scheme with a proof (`Lines.Data.parties`: a message is the prover's to the
+verifier or passes both by, a coin is heard by nobody or is the verifier's heard by the prover
+where the transcript derives it; decided once, where the resolution names the two roles), the
+proposition that its tables cover
+the entry's events and have an equality or a recovery exactly where the layout carries or
+recovers the site (`Lines.covered`), and the checks that it passed, the conditions of a
 scheme with a proof among them (`Lines.closed`: every role online, a guard of the reason
 `abort` the prover's alone, no function with such a guard, no input of a derived scheme the
 verifier's alone), so that a record made by hand does not skip them; that a role under its

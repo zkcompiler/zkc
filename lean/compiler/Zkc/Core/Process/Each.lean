@@ -14,7 +14,9 @@ sequencing, a map of the results, a change of the stops, a recovery, weakening a
 are the automaton's. It is `Process.Every` with a condition on the effects
 (`Process.Each.iff_every`). A condition on the permitted replies of an effect ("every permitted
 reply here is such") is a condition on the effect, so there is no second one. The conditions
-on a role's process under its lines are stated with it. Nothing here depends on a vocabulary.
+on a role's process under its lines are stated with it. A process whose effects an automaton
+leaves where it is follows that automaton from any state and ends in it
+(`Process.Each.followsAt`). Nothing here depends on a vocabulary.
 -/
 
 namespace Zkc.Core
@@ -131,6 +133,24 @@ theorem iterate {inv : A → Prop} {step : Nat → A → Process S H A}
     (each : ∀ i a, inv a → (step i a).Each permitted here inv onHalt) :
     ∀ n i a, inv a → (Process.iterate n step i a).Each permitted here inv onHalt :=
   fun n i a holds => Process.Follows.iterate (fun i _ a => each i a) n i () a holds
+
+/-- **Under an automaton that each such effect leaves where it is**: where every effect that
+satisfies `here` is allowed at the state `q` and leaves it there, a process whose effects
+satisfy `here` follows the automaton from `q` and ends in `q`. What a process does beside what
+an automaton reads (a computation's requests, between two events that it counts) is put into a
+sequence with this. -/
+theorem followsAt {Q : Type} {allowed : Q → S.Op → Prop}
+    {next : Q → (op : S.Op) → S.Reply op → Q} {onDone : A → Prop} (q : Q)
+    (quiet : ∀ op, here op → allowed q op ∧ ∀ reply, next q op reply = q) :
+    ∀ (p : Process S H A), p.Each permitted here onDone onHalt →
+      Process.Follows permitted allowed next (fun q' a => q' = q ∧ onDone a)
+        (fun _ why => onHalt why) q p
+  | .done _, result => ⟨rfl, result⟩
+  | .halt _, stopped => stopped
+  | .call op k, each =>
+      ⟨(quiet op each.1).1, fun reply ok => by
+        rw [(quiet op each.1).2 reply]
+        exact followsAt q quiet (k reply) (each.2 reply ok)⟩
 
 end Process.Each
 

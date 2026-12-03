@@ -20,8 +20,9 @@ statement, the commitment under the label of the site `412` and the label of the
 `5 + 3 · 7 = 4` modulo `11`. The two runs are evaluated (`runProcess`) and are runs alone
 by the evaluator's soundness. These are the hypotheses of `Lines.provesOwn_returns`, so the
 prover of the scheme with its retry returns that proof (`retried_prover_returns`). That the
-two runs are the prover's parts of runs of the protocol at those numbers is not shown: it is
-the statement of completeness.
+two runs are the prover's parts of runs of the protocol at those numbers, and that the verifier
+accepts the proof, is completeness on a run, met at this record in `LineComplete.lean`
+(`retry_complete`).
 
 Not an instance: the tests' grind. Its prover's side asks a coin of its own that nobody hears
 before a guarded coin, so it does not let attempts through (`grind_asks_a_coin`): under the
