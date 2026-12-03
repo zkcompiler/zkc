@@ -34,7 +34,7 @@ def Defs.FunctionsRespect : {hs : Headers V} → Defs V hs → Prop
   | _, .protocol _ _ _ _ rest => Defs.FunctionsRespect rest
 
 /-- Every role program of every protocol on valid inputs, bound to the names of the protocol's
-inputs, and permitted replies: no loop runs more often than its bound. -/
+inputs, and valid replies (`ValidReply`): no loop runs more often than its bound. -/
 def Defs.ProtocolsRespect : {hs : Headers V} → Defs V hs → Prop
   | _, .nil => True
   | _, .fn _ _ _ _ rest _ => Defs.ProtocolsRespect rest
@@ -42,12 +42,13 @@ def Defs.ProtocolsRespect : {hs : Headers V} → Defs V hs → Prop
       (∀ (r : Role) (path : List Frame) (ins : HList (RV M r) hdr.ins), ins.All (RV.Valid M r) →
         (project r body).EveryLoop
           (roleSem M r (Defs.fnTable (hs := hs) M rest) (Defs.rTable M rest))
-          (Permitted M)
+          (ValidReply M)
           (annotation.Bounded hdr.key (some r)) path [] (Env.empty.extend inputs ins)) ∧
         Defs.ProtocolsRespect rest
 
 /-- Every function on valid inputs that satisfy its requirements and every role program of every
-protocol on valid inputs and permitted replies: no loop runs more often than its bound. -/
+protocol on valid inputs and valid replies (`ValidReply`, which the permitted replies are
+among): no loop runs more often than its bound. -/
 def Defs.Respects {hs : Headers V} (defs : Defs V hs) : Prop :=
   Defs.FunctionsRespect M annotation defs ∧ Defs.ProtocolsRespect M annotation defs
 

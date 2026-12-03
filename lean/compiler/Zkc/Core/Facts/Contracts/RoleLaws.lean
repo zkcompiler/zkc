@@ -46,7 +46,7 @@ For a give, every allowed acknowledgment returns that payload. -/
 private theorem observedOperand (M : Model V) (fns : FnTable M hs.fns) (roles : RTable M hs.protocols)
     {ins res} (op : RoleOp V hs r ins res) {i} (observed : (rules catalog r).observedOperand op = some i)
     {key path} {args : HList (RV M r) ins} {ys : HList (RV M r) res}
-    (ran : (roleOp M r fns roles key op path args).CanReturn (Permitted M) ys)
+    (ran : (roleOp M r fns roles key op path args).CanReturn (ValidReply M) ys)
     {x y} (src : ((roleSem M r fns roles).dyns args)[i]? = some x)
     (dst : ((roleSem M r fns roles).dyns ys)[0]? = some y) :
     (roleReading M r).Agrees x y := by
@@ -88,7 +88,7 @@ theorem assertionLaws (M : Model V) (fns : FnTable M hs.fns) (roles : RTable M h
 /-- Lawfulness at the projected role, for the model's permitted replies and the actual tables. -/
 theorem lawful (M : Model V) (fns : FnTable M hs.fns) (roles : RTable M hs.protocols)
     (callees : Callees M fns) (rcallees : RCallees M roles) :
-    (rules catalog r).Lawful (roleSem M r fns roles) (Permitted M) (roleReading M r)
+    (rules catalog r).Lawful (roleSem M r fns roles) (ValidReply M) (roleReading M r)
       (RoleReturns M r fns roles) (RoleValueValid M r) (· = .undefined) where
   observedOperand := @observedOperand V hs catalog r M fns roles
   computes := computes M r fns roles callees

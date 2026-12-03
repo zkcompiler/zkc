@@ -20,7 +20,7 @@ variable {V : Vocabulary} (M : Model V)
 /-- Renaming the peers of a role's process keeps what holds on every path of permitted replies:
 whether a reply is permitted does not read who the peers are. -/
 theorem every_mapR {B : Type} (ρ : Role → Role) (D : B → Prop) (Q : Stop → Prop) :
-    ∀ p : Program M B, (mapR M ρ p).Every (Permitted M) D Q ↔ p.Every (Permitted M) D Q
+    ∀ p : Program M B, (mapR M ρ p).Every (ValidReply M) D Q ↔ p.Every (ValidReply M) D Q
   | .done _ => Iff.rfl
   | .halt _ => Iff.rfl
   | .call (.give ..) k => forall_congr' fun u => imp_congr_right fun _ => every_mapR ρ D Q (k u)
@@ -99,7 +99,7 @@ variable {V : Vocabulary} (M : Model V) {hs : Headers V} (r : Role)
   (fnTable : FnTable M hs.fns) (rTable : RTable M hs.protocols)
 
 theorem role_settle : ∀ (w : Holders) (key : Key) (path : List Frame),
-    ((roleSem M r fnTable rTable).settle w key path).Every (Permitted M) (fun _ => True)
+    ((roleSem M r fnTable rTable).settle w key path).Every (ValidReply M) (fun _ => True)
       (fun stop => ¬ stop = Stop.undefined) := by
   intro w key path
   show Process.Every _ _ _ (if r ∈ w then _ else _)
@@ -109,7 +109,7 @@ theorem role_settle : ∀ (w : Holders) (key : Key) (path : List Frame),
   · trivial
 
 theorem role_begin : ∀ (w : Holders) (key : Key) (path : List Frame),
-    ((roleSem M r fnTable rTable).begin w key path).Every (Permitted M)
+    ((roleSem M r fnTable rTable).begin w key path).Every (ValidReply M)
       (fun n => RoleValueValid M r ⟨LTy.index w, n⟩) (fun stop => ¬ stop = Stop.undefined) := by
   intro w key path
   show Process.Every _ _ _ (if r ∈ w then _ else _)

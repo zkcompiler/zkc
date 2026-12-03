@@ -2,20 +2,9 @@ module
 
 public import Zkc.Core.Process.Each
 public import Zkc.Core.Admission.Admit
-import Zkc.Core.Facts.Body.Traversal
-import Zkc.Core.Facts.Body.Verdicts
-import Zkc.Core.Facts.Contracts.FunctionLaws
 import Zkc.Core.Facts.Contracts.ProjectedControl
 import Zkc.Core.Facts.Contracts.ProjectedOperations
-import Zkc.Core.Facts.Contracts.RoleLaws
-import Zkc.Core.Facts.Contracts.RoleOperationLaws
-import Zkc.Core.Facts.Contracts.RoleReaderLaws
-import Zkc.Core.Facts.Contracts.RoleSetting
-import Zkc.Core.Meaning.Stops
-import Zkc.Core.Meaning.Tables
-import Zkc.Core.Projection.Addresses
 import Zkc.Core.Program.ContextLemmas
-import Zkc.Core.Program.OccurrenceLemmas
 
 public section
 
@@ -25,7 +14,8 @@ The validity of a role of an admitted program.
 A reply to a role's effect is valid when its value is (`ValidReply`); an effect's payload is
 valid when what it gives or asks with is (`ROp.ValidPayload`). For a role of an admitted
 program on valid inputs, on every path of valid replies: it never stops `undefined`
-(`rolesSafe_validReply`), every payload that it sends is valid, and what it returns is valid
+(`rolesSafe_validReply`, which is what the admission's tables give: `checkedTables` is stated
+over the valid replies), every payload that it sends is valid, and what it returns is valid
 (`roleMeaning_validPayload`, and both together in `roleMeaning_each_valid`). The statement
 that a deployed role never stops `undefined` stands on these.
 -/
@@ -36,29 +26,6 @@ namespace Zkc.Core
 
 section
 variable {V : Vocabulary} (M : Model V)
-
-/-- A reply to a role effect is valid in model `M` (requiring only `M.Valid`, without coin-law
-support). -/
-@[expose] def ValidReply : (op : ROp M) → (RSig M).Reply op → Prop
-  | .give .., _ => True
-  | .get _ _ _ τ, v => M.Valid τ v
-  | .own _ _ _ _ _ τ, v => M.Valid τ v
-  | .hear _ _ _ τ, v => M.Valid τ v
-  | .begin _, _ => True
-  | .settle _, _ => True
-
-theorem permitted_implies_validReply (op : ROp M) (reply : (RSig M).Reply op)
-    (h : Permitted M op reply) : ValidReply M op reply := by
-  cases op with
-  | give => trivial
-  | get => exact h
-  | own kind =>
-      cases kind with
-      | coin => exact h.1
-      | request => exact h
-  | hear => exact h
-  | «begin» => trivial
-  | settle => trivial
 
 /-- Outgoing values carried by a role effect are valid in model `M`. -/
 @[expose] def ROp.ValidPayload : ROp M → Prop
@@ -81,372 +48,16 @@ theorem Process.Each.liftLocal {H A : Type} {permitted : ∀ op, (RSig M).Reply 
 section ValidReplySafety
 open BodyAnalysis BodyAnalysis.RoleContracts BodyAnalysis.HeaderContracts
 
-private def RCalleesValid {headers : List (ProtocolHeader V)} (roles : RTable M headers) : Prop :=
-  ∀ hdr (callee : Member headers hdr) (j : Role) (path : List Frame) (args : HList (RV M j) hdr.ins),
-    args.All (RV.Valid M j) →
-    (roles hdr callee j path args).Every (ValidReply M) (fun outs => outs.All (RV.Valid M j))
-      (· ≠ .undefined)
-
-private theorem every_mapR_validReply {B : Type} (ρ : Role → Role) {P : B → Prop} {R : Stop → Prop} :
-    ∀ (p : Program M B),
-      (mapR M ρ p).Every (ValidReply M) P R ↔ p.Every (ValidReply M) P R
-  | .done _ => Iff.rfl
-  | .halt _ => Iff.rfl
-  | .call (.give ..) k => forall_congr' fun u => imp_congr_right fun _ => every_mapR_validReply ρ (k u)
-  | .call (.get ..) k => forall_congr' fun u => imp_congr_right fun _ => every_mapR_validReply ρ (k u)
-  | .call (.own ..) k => forall_congr' fun u => imp_congr_right fun _ => every_mapR_validReply ρ (k u)
-  | .call (.hear ..) k => forall_congr' fun u => imp_congr_right fun _ => every_mapR_validReply ρ (k u)
-  | .call (.begin ..) k => forall_congr' fun u => imp_congr_right fun _ => every_mapR_validReply ρ (k u)
-  | .call (.settle ..) k => forall_congr' fun u => imp_congr_right fun _ => every_mapR_validReply ρ (k u)
-
-private theorem application_safe_valid {hs : Headers V} (r : Role)
-    (fns : FnTable M hs.fns) (roles : RTable M hs.protocols)
-    (rcallees : RCalleesValid M roles) {hdr : ProtocolHeader V}
-    (callee : Member hs.protocols hdr) (peers : List Role) (distinct : peers.Nodup)
-    (covers : peers.length = hdr.roles) (operands : List (LTy V))
-    (fits : Fits operands (hdr.ins.map (LTy.map (RoleMap.ofRoles peers).to)))
-    (key : Key) (path : List Frame) (args : HList (RV M r) operands)
-    (valid : args.All (RV.Valid M r)) :
-    ((roleSem M r fns roles).op key (.apply callee peers distinct covers operands fits) path args).Every
-      (ValidReply M) (fun ys => ys.All (RV.Valid M r)) (· ≠ .undefined) := by
-  let roleMap := RoleMap.ofRoles peers
-  change Process.Every (S := RSig M) (ValidReply M) _ _ ((mapR M roleMap.to
-    (roles _ callee (roleMap.back r) (path ++ [.application key])
-      (enterAll M roleMap r (fitAllRV M fits args)))).map (leaveAll M roleMap r))
-  rw [Process.map_eq_bind, Process.every_bind, every_mapR_validReply]
-  exact Process.every_mono _ _ (fun ys v => leaveAll_valid M roleMap r ys v) (fun _ h => h)
-    (rcallees _ callee _ _ _ (enterAll_valid M roleMap r _ (fitAllRV_valid M fits args valid)))
-
-private def validSetting {hs : Headers V} (catalog : FunctionContracts hs.fns) (r : Role)
-    (definition : Key) (fns : FnTable M hs.fns) (roles : RTable M hs.protocols) :
-    Setting (roleDialect V hs r) (RoleRaw V) where
-  cfg := config catalog r definition []
-  sem := roleSem M r fns roles
-  notes := []
-  permitted := ValidReply M
-  R := roleReading M r
-  Run := RoleReturns M r fns roles
-  Valid := RoleValueValid M r
-  undefined := (· = .undefined)
-  domain := roleDomainLawful M r fns roles catalog.distinct
-  F := []
-
-private theorem rcallees_of_valid {headers : List (ProtocolHeader V)} {roles : RTable M headers}
-    (h : RCalleesValid M roles) : RCallees M roles := by
-  intro hdr callee j path args valid
-  exact Process.Each.every
-    (Process.Each.mono (permitted_implies_validReply M) (fun _ h => h) (fun _ h => h)
-      (fun _ h => h) (Process.Each.of_every (h hdr callee j path args valid)))
-
-private theorem observedOperand_valid {hs : Headers V} (catalog : FunctionContracts hs.fns)
-    (r : Role) (fns : FnTable M hs.fns) (roles : RTable M hs.protocols)
-    {ins res} (op : RoleOp V hs r ins res) {i} (observed : (rules catalog r).observedOperand op = some i)
-    {key path} {args : HList (RV M r) ins} {ys : HList (RV M r) res}
-    (ran : (roleOp M r fns roles key op path args).CanReturn (ValidReply M) ys)
-    {x y} (src : ((roleSem M r fns roles).dyns args)[i]? = some x)
-    (dst : ((roleSem M r fns roles).dyns ys)[0]? = some y) :
-    (roleReading M r).Agrees x y := by
-  suffices eq : heldValue M r x = heldValue M r y by
-    exact ⟨by simp [roleReading, eq], by simp [roleReading, eq], eq⟩
-  cases op with
-  | keep holders same =>
-      by_cases here : r ∈ holders
-      · have atZero : 0 = i := Option.some.inj (by simpa only [rules, here, ↓reduceIte] using observed)
-        subst i
-        obtain ⟨v, rfl⟩ := HList.one args
-        cases ran
-        cases src
-        cases dst
-        simp [heldValue, here, same.mpr here, reveal_carry]
-      · simp [rules, here] at observed
-  | give kind getters here =>
-      cases observed
-      obtain ⟨v, rfl⟩ := HList.one args
-      cases ran with
-      | call _ _ _ next =>
-          cases next
-          cases src
-          cases dst
-          have resultHere := Holders.mem_ofList.mpr (List.mem_append_right getters here)
-          simp [heldValue, here, resultHere, reveal_hide]
-  | _ => cases observed
-
-private theorem effect_valid {hs : Headers V} (catalog : FunctionContracts hs.fns) (r : Role)
-    (fns : FnTable M hs.fns) (roles : RTable M hs.protocols)
-    (callees : Callees M fns) (rcallees : RCalleesValid M roles)
-    {ins outs} (op : RoleOp V hs r ins outs) (ordered : roleShared op = false)
-    (key : Key) (path : List Frame) (args : HList (RV M r) ins)
-    (valid : ∀ v ∈ (roleSem M r fns roles).dyns args, RoleValueValid M r v)
-    (required : (rules catalog r).Required (roleSem M r fns roles) (roleReading M r)
-      (RoleReturns M r fns roles) (RoleValueValid M r) op args) :
-    let sem := roleSem M r fns roles
-    (sem.op key op path args).Every (ValidReply M)
-      (fun ys => (∀ v ∈ sem.dyns ys, RoleValueValid M r v) ∧
-        (rules catalog r).Ensured sem (roleReading M r) (RoleReturns M r fns roles)
-          (RoleValueValid M r) op args ys)
-      (· ≠ .undefined) := by
-  dsimp only
-  cases op with
-  | absent | keep => cases ordered
-  | compute R op ins types mine here =>
-      subst types
-      have c := compute_corr M r fns roles here args
-      have eff := (catalog.lawful M fns callees (fun _ _ => True)).effect op ordered key path _
-        ((corr_valid c).mp valid) (localRequired mine c required)
-      change Process.Every _ _ _ (localOp M fns op (HList.ofLocated M (revealAll M here args))) at eff
-      change Process.Every _ _ _ ((liftLocal id (localOp M fns op
-        (HList.ofLocated M (revealAll M here args)))).map _)
-      cases ran : localOp M fns op (HList.ofLocated M (revealAll M here args)) with
-      | done returned =>
-          rw [ran] at eff
-          obtain ⟨ok, ens⟩ := eff
-          have c' : Corr M r ((roleSem M r fns roles).dyns (hideAll M r (HList.located M R returned)))
-              ((localSem M hs.fns fns).dyns returned) := by
-            rw [located_outputs]
-            exact corr_liftAt mine _
-          exact ⟨(corr_valid c').mpr ok, roleEnsured mine (corr_append c c') ens⟩
-      | halt stop => rw [ran] at eff; exact eff
-      | call impossible => cases impossible
-  | give kind getters here =>
-      obtain ⟨v, rfl⟩ := HList.one args
-      intro _ _
-      refine ⟨?_, fun _ h => nomatch h⟩
-      intro d m
-      obtain rfl := List.mem_singleton.mp m
-      exact (valid_hide M r (Holders.mem_ofList.mpr (List.mem_append_right _ here)) _).mpr
-        (valid _ (List.mem_singleton.mpr rfl) here)
-  | get τ H kind giver getters mine =>
-      intro x vr
-      refine ⟨?_, fun _ h => nomatch h⟩
-      intro d m
-      obtain rfl := List.mem_singleton.mp m
-      exact (valid_hide M r (Holders.mem_ofList.mpr (List.mem_append_left _ mine)) _).mpr vr
-  | own kind hearers operands τ typed here =>
-      intro x vr
-      refine ⟨?_, fun _ h => nomatch h⟩
-      intro d m
-      obtain rfl := List.mem_singleton.mp m
-      exact (valid_hide M r (Holders.mem_ofList.mpr (List.mem_cons_self ..)) _).mpr vr
-  | hear kind owner hearers τ mine =>
-      intro x vr
-      refine ⟨?_, fun _ h => nomatch h⟩
-      intro d m
-      obtain rfl := List.mem_singleton.mp m
-      exact (valid_hide M r (Holders.mem_ofList.mpr (List.mem_cons_of_mem _ mine)) _).mpr vr
-  | apply callee peers distinct covers operands fits =>
-      exact Process.every_mono _ _ (fun ys v => ⟨((roleSem M r fns roles).dyns_valid_iff ys).mpr v,
-        fun _ h => nomatch h⟩) (fun _ h => h)
-        (application_safe_valid M r fns roles rcallees callee peers distinct covers _ fits key path args
-          (((roleSem M r fns roles).dyns_valid_iff args).mp valid))
-
-private theorem role_begin_valid {hs : Headers V} (r : Role)
-    (fns : FnTable M hs.fns) (roles : RTable M hs.protocols)
-    (w : Holders) (key : Key) (path : List Frame) :
-    ((roleSem M r fns roles).begin w key path).Every (ValidReply M)
-      (fun n => RoleValueValid M r ⟨LTy.index w, n⟩) (fun stop => ¬ stop = Stop.undefined) := by
-  show Process.Every _ _ _ (if r ∈ w then _ else _)
-  split
-  · next h =>
-      intro n _
-      exact (valid_hide M r (a := LTy.index w) h n).mpr trivial
-  · next h => exact valid_out M r (a := LTy.index w) h _
-
-private theorem role_settle_valid {hs : Headers V} (r : Role)
-    (fns : FnTable M hs.fns) (roles : RTable M hs.protocols)
-    (w : Holders) (key : Key) (path : List Frame) :
-    ((roleSem M r fns roles).settle w key path).Every (ValidReply M)
-      (fun _ => True) (fun stop => ¬ stop = Stop.undefined) := by
-  show Process.Every _ _ _ (if r ∈ w then _ else _)
-  split
-  · intro _ _; trivial
-  · trivial
-
-private theorem validSettingLawful {hs : Headers V} (catalog : FunctionContracts hs.fns) (r : Role)
-    (definition : Key) (fns : FnTable M hs.fns) (roles : RTable M hs.protocols)
-    (callees : Callees M fns) (rcallees : RCalleesValid M roles) :
-    (validSetting M catalog r definition fns roles).Lawful := by
-  have base := RoleContracts.lawful catalog r M fns roles callees (rcallees_of_valid M rcallees)
-  refine ⟨?_, (fun _ h => nomatch h), RoleContracts.requiresDefined catalog r definition [] M fns roles [] []⟩
-  exact {
-    observedOperand := fun {_ _} op {_} obs {_ _ _ _} ran {_ _} src dst =>
-      observedOperand_valid M catalog r fns roles op obs ran src dst
-    computes := base.computes
-    functional := base.functional
-    commutative := base.commutative
-    toAssertionLaws := base.toAssertionLaws
-    effect := fun op ord key path args val req =>
-      effect_valid M catalog r fns roles callees rcallees op ord key path args val req
-    condition := base.condition
-    count := base.count
-    pick := base.pick
-    index := base.index
-    indexAt := base.indexAt
-    indexFromCount := base.indexFromCount
-    indexNext := base.indexNext
-    collect := base.collect
-    begin := role_begin_valid M r fns roles
-    settle := role_settle_valid M r fns roles
-    stop := base.stop
-  }
-
-private theorem validReaderLawful {hs : Headers V} (catalog : FunctionContracts hs.fns) (r : Role)
-    (definition : Key) (fns : FnTable M hs.fns) (roles : RTable M hs.protocols)
-    (callees : Callees M fns) :
-    (validSetting M catalog r definition fns roles).cfg.assertions.Lawful
-      (validSetting M catalog r definition fns roles) :=
-  roleAssertionTypes_lawful _ (assertionLaws catalog r M fns roles callees)
-    (fun {_ _} op {_} printed => roleValueForm_written op printed)
-    (fun passes _ typed => roleAssertionBool M fns roles passes typed)
-
-private theorem checkedProjection_validReply {hs : Headers V} (catalog : FunctionContracts hs.fns)
-    (r : Role) (header : ProtocolHeader V) {inputs : Names header.ins}
-    (source : Prot V hs header inputs) (ok : ProtocolConditions header source)
-    {bounds} (accepted : checkRole catalog r header (project r source) = .ok bounds)
-    (fns : FnTable M hs.fns) (roles : RTable M hs.protocols)
-    (callees : Callees M fns) (rcallees : RCalleesValid M roles)
-    (path : List Frame) (values : HList (RV M r) header.ins) (valid : values.All (RV.Valid M r)) :
-    ((project r source).denote (roleSem M r fns roles) path (Env.empty.extend inputs values)).Every
-      (ValidReply M) (fun ys => ys.All (RV.Valid M r)) (· ≠ .undefined) := by
-  let σ := validSetting M catalog r header.key fns roles
-  have ⟨_, run⟩ := checkFacts_safe σ
-    (validSettingLawful M catalog r header.key fns roles callees rcallees)
-    (validReaderLawful M catalog r header.key fns roles callees)
-    ⟨[], []⟩ inputs (project r source) bounds accepted (projectedAddresses_nodup r source ok.distinct)
-    (fun _ _ h => nomatch h) path values (((roleSem M r fns roles).dyns_valid_iff values).mpr valid)
-    (by simp [Contract.requires]) (noGivenFacts σ rfl _ _ _)
-  exact Process.every_mono _ _ (fun ys kept => ((roleSem M r fns roles).dyns_valid_iff ys).mp kept.1)
-    (fun _ h => h) run
-
 theorem env_all_rv_valid {r : Role} {Γ : Ctx (LTy V)} {env : Env (RV M r) Γ}
     (hv : ∀ a (x : Var Γ a), RV.Valid M r a (env.get x)) :
     ∀ {items : List (LTy V)} (xs : HList (Var Γ) items), (env.all xs).All (RV.Valid M r)
   | [], .nil => trivial
   | _ :: _, .cons x rest => ⟨hv _ x, env_all_rv_valid hv rest⟩
 
-private theorem outside_validReply {hs : Headers V} {parts : List Role} {r : Role}
-    (outside : r ∉ parts) (fns : FnTable M hs.fns) (roles : RTable M hs.protocols)
-    (rcallees : RCalleesValid M roles) :
-    ∀ {Γ outs} (t : Term (protocolDialect V hs) Γ outs), Within parts t →
-      ∀ path (env : Env (RV M r) Γ), (∀ τ (x : Var Γ τ), RV.Valid M r τ (env.get x)) →
-      ((project r t).denote (roleSem M r fns roles) path env).Every (ValidReply M)
-        (fun ys => ys.All (RV.Valid M r)) (· ≠ .undefined)
-  | _, _, .ret xs, _, _, _, valid => env_all_rv_valid M valid xs
-  | _, _, .op key o args results rest, w, path, env, valid => by
-      have hTail := fun (ys : HList (RV M r) _) (v : ys.All (RV.Valid M r)) =>
-        outside_validReply outside fns roles rcallees rest w.2 path _
-          (Env.extend_preserves valid results ys v)
-      cases o with
-      | compute R op operands types held acts =>
-          have no : r ∉ R := fun h => outside (w.1 r h)
-          simp only [project, ProtocolOp.project, dite_eq_right no, Term.denote_op, Process.every_bind]
-          exact hTail _ (nothings_valid M r _)
-      | flow kind giver getters holds unique =>
-          have ng : r ≠ giver := fun e => outside (e ▸ w.1.1)
-          have ns : r ∉ getters := fun h => outside (w.1.2 r h)
-          simp only [project, ProtocolOp.project, dite_eq_right ng, dite_eq_right ns, Term.denote_op,
-            Process.every_bind]
-          obtain ⟨x, rfl⟩ := HList.one args
-          exact hTail _ ⟨(valid_carry M (by simp [Holders.mem_ofList, ns]) (env.get x)).mpr (valid _ x),
-            trivial⟩
-      | given kind owner hearers operands τ typed held unique =>
-          have ng : r ≠ owner := fun e => outside (e ▸ w.1.1)
-          have ns : r ∉ hearers := fun h => outside (w.1.2 r h)
-          simp only [project, ProtocolOp.project, dite_eq_right ng, dite_eq_right ns, Term.denote_op,
-            Process.every_bind]
-          exact hTail _ (nothings_valid M r _)
-      | narrow R among =>
-          by_cases hIn : r ∈ R
-          · simp only [project, ProtocolOp.project, dite_eq_left hIn, Term.denote_op, Process.every_bind]
-            obtain ⟨x, rfl⟩ := HList.one args
-            exact hTail _ ⟨(valid_carry M ⟨fun _ => hIn, fun _ => among r hIn⟩ (env.get x)).mpr
-              (valid _ x), trivial⟩
-          · simp only [project, ProtocolOp.project, dite_eq_right hIn, Term.denote_op, Process.every_bind]
-            exact hTail _ (nothings_valid M r _)
-      | apply callee peers distinct covers operands fits =>
-          simp only [project, ProtocolOp.project, Term.denote_op, Process.every_bind]
-          exact Process.every_mono _ _ hTail (fun _ h => h)
-            (application_safe_valid M r fns roles rcallees callee peers distinct covers _ fits key
-              path (env.all args) (env_all_rv_valid M valid args))
-  | _, _, .guard _ ps _ _ _ rest, w, path, env, valid => by
-      have no : r ∉ ps := fun h => outside (w.1 r h)
-      simp only [project, dite_eq_right no]
-      exact outside_validReply outside fns roles rcallees rest w.2 path env valid
-  | _, _, .choose _ ps _ _ _ _ _ results rest, w, path, env, valid => by
-      have no : r ∉ ps := fun h => outside (w.1 r h)
-      simp only [project, dite_eq_right no, Term.denote_op, Process.every_bind]
-      exact outside_validReply outside fns roles rcallees rest w.2.2.2 path _
-        (Env.extend_preserves valid results _ (nothings_valid M r _))
-  | _, _, .cases _ ps _ _ _ _ results rest, w, path, env, valid => by
-      have no : r ∉ ps := fun h => outside (w.1 r h)
-      simp only [project, dite_eq_right no, Term.denote_op, Process.every_bind]
-      exact outside_validReply outside fns roles rcallees rest w.2.2 path _
-        (Env.extend_preserves valid results _ (nothings_valid M r _))
-  | _, _, .loop _ ps _ _ _ _ _ results rest, w, path, env, valid => by
-      have no : r ∉ ps := fun h => outside (w.1 r h)
-      simp only [project, dite_eq_right no, Term.denote_op, Process.every_bind]
-      exact outside_validReply outside fns roles rcallees rest w.2.2 path _
-        (Env.extend_preserves valid results _ (nothings_valid M r _))
-  | _, _, .block _ _ body results rest, w, path, env, valid => by
-      simp only [project, Term.denote_block, Process.every_bind]
-      exact Process.every_mono _ _
-        (fun ys v => outside_validReply outside fns roles rcallees rest w.2 path _
-          (Env.extend_preserves valid results ys v))
-        (fun _ h => h)
-        (outside_validReply outside fns roles rcallees body w.1 _ env valid)
-  | _, _, .attempt _ w0 _ inputs body results rest, w, path, env, valid => by
-      have no : r ∉ w0 := fun h => outside (w.1 r h)
-      simp only [project, Term.denote_attempt, roleSem, ite_eq_right no, Process.bind]
-      rw [Process.every_bind]
-      exact Process.every_mono _ _
-        (fun ys v => outside_validReply outside fns roles rcallees rest w.2.2 path _
-          (Env.extend_preserves valid results ys v))
-        (fun _ h => h)
-        (outside_validReply outside fns roles rcallees body w.2.1 path _
-          (Env.extend_preserves valid inputs _ ⟨valid_out M r no _, trivial⟩))
-
-private theorem checkedTables_validReply : ∀ {hs : Headers V} (defs : Defs V hs),
-    (hs.fns.map (·.key)).Nodup → CheckedBodies defs →
-    Callees M (Defs.fnTable M defs) ∧ RCalleesValid M (Defs.rTable M defs)
-  | _, .nil, distinct, _ =>
-      ⟨⟨distinct, (fun _ f => nomatch f), (fun _ f => nomatch f), (fun _ f => nomatch f)⟩,
-       (fun _ p => nomatch p)⟩
-  | _, .fn hdr inputs body ok rest _, distinct, checked => by
-      obtain ⟨safe, earlier⟩ := checked
-      have ⟨fns, roles⟩ := checkedTables_validReply rest (List.nodup_cons.mp distinct).2 earlier
-      refine ⟨⟨distinct, ?_, ?_, Defs.fnTable_stops_undefined M _⟩, roles⟩
-      · intro callee found
-        cases found with
-        | head => exact HeaderSummary.holds_tables (safe M _ fns)
-        | tail found => exact HeaderSummary.holds_tables (fns.satisfies _ found)
-      · intro callee found args outs valid ran
-        cases found with
-        | tail found => exact fns.keeps _ found args outs valid ran
-        | head =>
-            change body.denote (localSem M _ (Defs.fnTable M rest)) [] (Env.empty.extend inputs args) = .done outs at ran
-            have kept := Term.denote_valid (Defs.fnTable M rest) fns.keeps body [] (Env.empty.extend inputs args)
-              (Env.extend_valid (fun _ x => nomatch (Ctx.find?_empty x.name).symm.trans x.typed) inputs args valid)
-            rw [ran] at kept
-            exact kept
-  | _, .protocol hdr inputs body ok rest, distinct, checked => by
-      obtain ⟨⟨catalog, passes⟩, earlier⟩ := checked
-      have ⟨fns, roles⟩ := checkedTables_validReply rest distinct earlier
-      refine ⟨fns, ?_⟩
-      intro callee found r path args valid
-      cases found with
-      | head =>
-          by_cases declared : r ∈ List.range hdr.roles
-          · obtain ⟨bounds, pass⟩ := passes r declared
-            exact checkedProjection_validReply M catalog r hdr body ok pass
-              (Defs.fnTable M rest) (Defs.rTable M rest) fns roles path args valid
-          · exact outside_validReply M declared (Defs.fnTable M rest) (Defs.rTable M rest) roles
-              body ok.within path _
-              (Env.extend_preserves (fun _ x => nomatch (Ctx.find?_empty x.name).symm.trans x.typed)
-                inputs args valid)
-      | tail found => exact roles _ found r path args valid
-
 unseal fnMeaning roleMeaning protocolMeaning in
-/-- Every admitted role program never stops `.undefined` and returns valid values against ANY
-valid reply (`ValidReply M`, not requiring coin-law support). -/
+/-- Every role of an admitted program never stops `undefined` and returns valid values against
+every valid reply (`ValidReply M`, which does not ask that a coin is in the support of its
+law): what the admission's tables give (`checkedTables`). -/
 theorem rolesSafe_validReply {named : NamedProgram V} {assoc : Association} {a : Admitted V}
     (accepted : admit named assoc = .ok a) {hdr : ProtocolHeader V}
     (callee : Member a.program.headers.protocols hdr) (r : Role) (path : List Frame)
@@ -455,7 +66,7 @@ theorem rolesSafe_validReply {named : NamedProgram V} {assoc : Association} {a :
       (fun ys => ys.All (RV.Valid M r)) (· ≠ .undefined) := by
   have checked := admitFrom_accepted .empty [] named.definitions a.program a.annotation.bounds rfl
     (admit_ok accepted).1
-  have roles := (checkedTables_validReply M a.program.defs
+  have roles := (checkedTables M a.program.defs
     (List.nodup_append.mp a.program.distinct).1 (acceptedBodies _ checked)).2
   exact roles hdr callee r path args valid
 

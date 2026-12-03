@@ -56,11 +56,14 @@ def rules (catalog : FunctionContracts hs.fns) (r : Role) : Rules (roleDialect V
   indexFromCount := fun {w _} _ => some (RoleIndex.fromCount w)
   indexNext w := some (RoleIndex.next r w)
 
-/-- Every projected callee runs safely on valid inputs and permitted replies at its actual role. -/
+/-- Every projected callee runs safely on valid inputs and valid replies at its actual role. The
+replies are the valid ones (`ValidReply`) and not only the permitted ones: a role's safety does
+not use that an owned coin is in the support of its law, and the statement over the permitted
+replies follows by weakening. -/
 def RCallees (M : Model V) {headers : List (ProtocolHeader V)} (roles : RTable M headers) : Prop :=
   ∀ hdr (callee : Member headers hdr) (j : Role) (path : List Frame) (args : HList (RV M j) hdr.ins),
     args.All (RV.Valid M j) →
-    (roles hdr callee j path args).Every (Permitted M) (fun outs => outs.All (RV.Valid M j))
+    (roles hdr callee j path args).Every (ValidReply M) (fun outs => outs.All (RV.Valid M j))
       (· ≠ .undefined)
 
 end Zkc.Core.BodyAnalysis.RoleContracts

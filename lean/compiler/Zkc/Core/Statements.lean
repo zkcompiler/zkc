@@ -128,7 +128,8 @@ def rolesSafe : Prop :=
       (roleMeaning M a.program p r path ins).StopsWhen (Permitted M) (· ≠ .undefined)
 
 /-- Validity: no loop of an admitted program runs more often than the bound that its
-annotation gives it. -/
+annotation gives it: in a function on valid inputs that meet its requirements, and in a role on
+valid inputs against every valid reply, in the support of a coin's law or not. -/
 def annotationHolds : Prop :=
   ∀ (a : Admitted V) (M : Model V), Respects M a.annotation a.program
 

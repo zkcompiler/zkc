@@ -6,6 +6,7 @@ import Zkc.Core.Statements
 import Zkc.Core.Format.Theorems
 import Zkc.Core.Scheme.Theorems
 import Zkc.Core.Run.Theorems
+import Zkc.Core.Admission.RoleValidity
 
 /-!
 Kernel-checked structural, injectivity, and projection properties over deployment lines,
@@ -41,6 +42,18 @@ theorem built_statements :
     declarationResolve_resolveKeeps deployEncoder builtFunctions rfl,
     schemeIdentity_identityReads deployEncoder builtFunctions rfl,
     runProcess_executorRuns builtFunctions fun _ _ _ _ _ _ => rfl⟩
+
+/-- **A role of the fixtures' program is safe against every valid reply**
+(`rolesSafe_validReply`): on valid inputs it never stops `undefined` and returns valid values,
+at every protocol of the admitted suite and every role, whatever valid value an effect is
+answered with. -/
+theorem suite_roles_safe_on_valid_replies {hdr : ProtocolHeader deployVocab}
+    (callee : Member admittedSuite.program.headers.protocols hdr) (r : Role) (path : List Frame)
+    (args : HList (RV deployModel r) hdr.ins) (valid : args.All (RV.Valid deployModel r)) :
+    (roleMeaning deployModel admittedSuite.program callee r path args).Every
+      (ValidReply deployModel) (fun outs => outs.All (RV.Valid deployModel r))
+      (· ≠ .undefined) :=
+  rolesSafe_validReply deployModel admittedSuite_ok callee r path args valid
 
 /-- The canonical format of a pair of a scalar and a point of the fixtures' model is lawful
 (`canonicalFormat_lawful`). -/
