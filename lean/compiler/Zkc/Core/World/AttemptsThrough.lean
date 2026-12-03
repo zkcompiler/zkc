@@ -20,9 +20,10 @@ For such a channel and every process:
   (`Numbering.onRole`), so this is that the two channels commute, in the state of both
   (`Channel.LetsAttemptsThrough.run_numbering`);
 - where the attempt at a site begins once and each stop outside its body meets a condition
-  that every stop of the channel meets, the same holds under the channel
-  (`Program.BeginsOnce.under`). With the condition that the reason is not `abort`: a process
-  whose every abort is the body's stays one under a channel that does not abort.
+  that every stop of the channel meets, the same holds under the channel, as it does at each
+  phase of the attempt (`Program.Phased.under`). With the condition that the reason is not
+  `abort`: a process whose every abort is the body's stays one under a channel that does not
+  abort.
 
 So a retry around a role under such channels (`Program.retry_returns_at`) is reached from the
 role's own process at each number, under the channels: the channels are above the retry, each
