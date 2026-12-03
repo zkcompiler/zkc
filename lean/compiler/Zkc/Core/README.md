@@ -191,9 +191,12 @@ Proved, with no axiom beyond `propext` and `Quot.sound` (the audit checks every 
   `squeeze` at each count that a draw reads, and the draw of each sample with the declared
   sampler at each count), with the proof that every event has the participants of a scheme
   with a proof (`Lines.Data.parties`, decided once by the resolution where it names the two
-  roles) and the proposition that the tables cover the shape's events and, at the slot and
-  the type of each such event, have an equality or a recovery only where the layout carries or
-  recovers the event's site (`Lines.covered`). A refusal names its check and, for a check of one event,
+  roles) and the proposition that the tables cover the shape's events, have a recovery at the
+  slot and the type of a message of the prover to the verifier exactly where the layout
+  recovers its site, and have an equality at the slot and the type of a coin of the verifier
+  that the prover hears exactly where the layout carries its site (`Lines.covered`; another
+  entry of those two tables is not refused for being there, and no run of the scheme reads
+  it; every equality must be at a slot and a type that the proof holds). A refusal names its check and, for a check of one event,
   the event's site (`Resolution.Check`, each check made at one place; `Resolution.Refusal`).
   Among the checks (`runsAndBinds`, `findCoinDraw`): every role online, a
   guard of the reason `abort` the prover's alone, no function with such a guard
@@ -304,8 +307,8 @@ Proved, with no axiom beyond `propext` and `Quot.sound` (the audit checks every 
   (`Lines.attempts`: its retry's bound, or one): where that protocol at each number before `k` stops
   naming the prover with the reason `abort` on a run whose wire's values cross, and at `k`
   returns on a run whose wire's values cross and whose recovered messages are what the
-  recovery computes from the statement and what the proof holds of that wire, the prover of
-  the scheme alone returns its part of the result with a proof and the verifier alone on that
+  recovery computes from the statement and what the proof holds of that wire
+  (`Lines.RecoversOn`), the prover of the scheme alone returns its part of the result with a proof and the verifier alone on that
   proof returns its part, in either world; with a retry the shape reaches the retried attempt
   at most once on a path. Nothing is asked of another value of a public coin than the run's.
   The proof: each role alone under a transport does its part of one run of a protocol that it
@@ -758,7 +761,7 @@ kernel runs when they are built:
   concrete non-vacuous, kernel-checked witness instantiations of the proved Core theorems
   (including `Statements.formats`, `canonicalFormat_lawful`, `Lines.LayoutLawful`,
   `Lines.streaming_carries` at a scheme of nominal leaves and at one whose message is composed of three leaves, `Lines.compact_carries`, `Lines.provesOwn_returns` at the
-  retried fixture, `Lines.complete_on_run` at seven instances (read as it comes; a carried challenge and a recovered commitment; a retry whose attempt `0` aborts; an authored scheme with no line; blocks under an application; a retry whose abort reads the public coin; the world that asks a service), each on a run made by `runProtocol`, and a control whose recovery computes another point, where the theorem's hypothesis on the recovery fails, `roleMeaning_conforms` and `roleMeaning_abortsInside` at protocols with an
+  retried fixture, `Lines.complete_on_run` at seven instances (read as it comes; a carried challenge and a recovered commitment; a retry whose attempt `0` aborts; an authored scheme with no line; blocks under an application; a retry whose abort reads the public coin; the world that asks a service), each on a run made by `runProtocol`, and a control whose recovery gives the statement's point, where the theorem's hypothesis on the recovery (`Lines.RecoversOn`) is false of the run, `roleMeaning_conforms` and `roleMeaning_abortsInside` at protocols with an
   application, a loop, a choice and blocks, and line projection/blame/injectivity
   properties).
 

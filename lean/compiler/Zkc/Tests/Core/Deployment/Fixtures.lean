@@ -555,8 +555,9 @@ def fnRecoverCommit : Definition deployVocab :=
     .op ⟨2⟩ [4] (.row .negScale) [1, 0],
     .op ⟨3⟩ [5] (.row .plus) [3, 4]] [5])
 
-/-- A recovery of the commitment that computes another point than the commitment: the
-statement's. `[Y : point, c : scalar, z : scalar] → [point]`, as `fnRecoverCommit`. -/
+/-- A definition with the signature of a recovery of the commitment that gives the
+statement's point, which is the commitment only on a run whose nonce is the witness.
+`[Y : point, c : scalar, z : scalar] → [point]`, as `fnRecoverCommit`. -/
 def fnRecoverOther : Definition deployVocab :=
   .fn ⟨140⟩ [dPoint, dScalar, dScalar] [dPoint] false Summary.empty (.mk [0, 1, 2] [] [0])
 
@@ -758,7 +759,7 @@ def blocksAppliedProto : Definition deployVocab :=
 
 /-- A retried Schnorr round whose abort reads the public coin (`key = 272`): inside the
 prover's attempt `⟨2809⟩` the prover stops with the reason `abort` where the challenge that it
-heard is the scalar `3`. The scheme's identity, which its transcript starts on, holds this
+heard is the scalar `2`. The scheme's identity, which its transcript starts on, holds this
 literal, so the challenges of its runs are those of this literal. -/
 def coinAbortProto : Definition deployVocab :=
   .protocol ⟨272⟩ 2 [⟨dScalar, [0]⟩, ⟨dPoint, [0, 1]⟩] []
@@ -768,7 +769,7 @@ def coinAbortProto : Definition deployVocab :=
         .op ⟨2811⟩ [3] (.compute [0] (.row .base)) [2],
         .op ⟨2812⟩ [4] (.event (.flow .message 0 [1]) dPoint) [3],
         .op ⟨2813⟩ [5] (.event (.given (.coin .scalar) 1 [0]) dScalar) [],
-        .op ⟨2814⟩ [20] (.compute [0] (.literal dScalar [3])) [],
+        .op ⟨2814⟩ [20] (.compute [0] (.literal dScalar [2])) [],
         .op ⟨2815⟩ [21] (.compute [0] (.row .sameScalar)) [5, 20],
         .op ⟨2816⟩ [22] (.compute [0] (.owned .boolNot [] [])) [21],
         .guard ⟨2817⟩ [0] 22 .abort,
@@ -880,7 +881,7 @@ def coinAbortDecl : Declaration :=
   { retryPlainDecl with key := ⟨41⟩, entry := ⟨272⟩, retry := some (4, ⟨[], ⟨2809⟩⟩) }
 
 /-- The Schnorr scheme with its challenge carried and its commitment recovered by a
-definition that computes another point. -/
+definition that gives the statement's point. -/
 def otherRecoveryDecl : Declaration :=
   { schnorrDecl with
     key := ⟨42⟩
@@ -923,6 +924,18 @@ def fixedNonceSource (nonce : Nat) : Source deployModel := fun _ τ =>
 def nonceByAttempt : Source deployModel := fun at_ τ =>
   match τ with
   | .nominal .scalar => some ((5 + at_.attempt) % 11)
+  | _ => none
+
+/-- The number of the first block on a path of frames, or zero with none. -/
+def blockOf : List Frame → Nat
+  | [] => 0
+  | .iteration _ number :: _ => number
+  | _ :: rest => blockOf rest
+
+/-- A source whose nonce is `5` and the number of the block that the coin is asked in. -/
+def nonceByBlock : Source deployModel := fun at_ τ =>
+  match τ with
+  | .nominal .scalar => some ((5 + blockOf at_.path) % 11)
   | _ => none
 
 /-- A world of the asked service: the nonce `5`, and the byte `c` for every draw of one

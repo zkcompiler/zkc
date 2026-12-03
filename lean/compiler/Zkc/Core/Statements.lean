@@ -261,14 +261,7 @@ def completeOnARun : Prop :=
           L.prover ∈ who ∧ why.isAbort = true ∧ Lines.CrossesWire M (L.sent events)) →
       ∀ (events : List (Event M)) (out : HList (LVal M) L.entry.outs),
         GRun M source (L.protocolAt M world values k) events (.returned out) →
-        Lines.CrossesWire M (L.sent events) →
-        (∀ (r : L.Reading M), r.ahead = Lines.heldOf L (L.sent events) →
-          ∀ (at_ : Occurrence) (τ : V.Ty) (x : M.Val τ) recover,
-            Transport.Entry.message at_ τ x ∈ L.sent events →
-            L.recovered.find at_.slot τ = some recover →
-              L.recoverMessage M
-                (statementValues M L.prover L.prover L.verifier (hideAll M L.prover values)) r
-                recover = .ok x) →
+        Lines.CrossesWire M (L.sent events) → L.RecoversOn M values events →
         ∃ proof recordP recordV,
           Alone M source L.prover (L.proves M world (hideAll M L.prover values)) recordP
             (.returned (hideAll M L.prover out, proof)) ∧
