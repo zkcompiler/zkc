@@ -705,8 +705,8 @@ theorem other_recovery_is_not_the_runs :
 
 /-- **Every other hypothesis of the theorem holds of that run**: there is a run of the
 protocol under the control's lines against its source at the number `0` that returns, at a
-record that declares no samples and no retry, whose layout is lawful and whose number is below
-its attempts, with nothing asked of a retried attempt or of an earlier number; the values of
+record that declares no samples, whose layout is lawful and whose number is below its
+attempts, with the decision on a retried attempt and every number before `0`; the values of
 the run's wire cross; and the recovery's condition fails of that wire. So the recovery's
 condition is the one hypothesis of `Lines.complete_on_run` that fails. -/
 theorem other_recovery_meets_the_rest :
