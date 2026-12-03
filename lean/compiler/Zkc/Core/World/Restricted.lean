@@ -14,9 +14,10 @@ messages that `items` says it gets, returns `b`, and what it gives and gets is `
 order in which it does them. One induction on `Proj` shows that every run of a protocol that
 returns restricts, for every role, to such a run of the role's projection: its items are its
 part of the run's flows, in order (`Proj.restricted`). Nothing here names a channel or a scheme.
-It is not a run of the role alone (`Alone`), where nothing gives a message: a line that carries
-the messages (a layout) is what turns the one into the other, and no such line is on channels
-yet. Where the role gets no message the two are one (`Served.alone`). Such a run is a returning
+It is not a run of the role alone (`Alone`), where nothing gives a message: what carries the
+messages (a scheme's transport, `Scheme/Line/TransportJoin.lean`) is what turns the one into
+the other. Where the role gets no message the two are one (`Served.alone`). What a role got in
+such a run is a flow of the protocol's run to it (`Event.partOf_got`). Such a run is a returning
 path of the role's process whose steps are answered by the source, a beginning by `0`, and
 whose gives and gets are its items (`Served.iff_path`, `World/RunsAsPaths.lean`).
 
@@ -48,6 +49,33 @@ def Event.partOf (r : Role) : List (Event M) → List (Item M)
       else if r ∈ getters then .got giver at_ τ x :: Event.partOf r rest
       else Event.partOf r rest
   | .given .. :: rest => Event.partOf r rest
+
+/-- What a role got in a run is a flow of the run, from another role, with the role among its
+getters. -/
+theorem Event.partOf_got {r giver : Role} {at_ : Occurrence} {τ : V.Ty} {x : M.Val τ} :
+    ∀ {events : List (Event M)}, Item.got giver at_ τ x ∈ Event.partOf r events →
+      ∃ kind getters, Event.flow kind giver getters at_ τ x ∈ events ∧ giver ≠ r ∧ r ∈ getters
+  | [], inside => nomatch inside
+  | .given .. :: rest, inside => by
+      obtain ⟨kind, getters, mem, ne, gets⟩ := Event.partOf_got (events := rest) inside
+      exact ⟨kind, getters, List.mem_cons_of_mem _ mem, ne, gets⟩
+  | .flow kind giver' getters at' τ' x' :: rest, inside => by
+      simp only [Event.partOf] at inside
+      split at inside
+      · rcases List.mem_cons.mp inside with here | later
+        · cases here
+        · obtain ⟨kind, getters, mem, ne, gets⟩ := Event.partOf_got later
+          exact ⟨kind, getters, List.mem_cons_of_mem _ mem, ne, gets⟩
+      · rename_i other
+        split at inside
+        · rename_i gets
+          rcases List.mem_cons.mp inside with here | later
+          · cases here
+            exact ⟨kind, getters, List.mem_cons_self, other, gets⟩
+          · obtain ⟨kind, getters, mem, ne, gets⟩ := Event.partOf_got later
+            exact ⟨kind, getters, List.mem_cons_of_mem _ mem, ne, gets⟩
+        · obtain ⟨kind, getters, mem, ne, gets⟩ := Event.partOf_got inside
+          exact ⟨kind, getters, List.mem_cons_of_mem _ mem, ne, gets⟩
 
 /-- The run of one role that is given its messages: it returns `b`, and gave and got `items`,
 in order. -/

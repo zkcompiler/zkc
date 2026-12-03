@@ -398,8 +398,18 @@ writer from their first states, returns, after the attempts that abort.
 - **The retry.** The retried prover returns as its returning attempt does.
 - **No abort from a line.** The telling line, the transport's writer and what they
   compute never stop with the reason `abort`.
+- **Completeness on a run.** Take the protocol under a scheme's lines with the
+  retried attempt at a number. Where at each number before `k` it stops naming the
+  prover with the reason `abort`, and at `k` it returns, on runs whose messages and
+  told coins cross and, at `k`, whose recovered messages are what their definitions
+  compute from the statement and what the proof holds of that run: under the
+  layout's law the prover under its lines, alone, returns its part of the result at
+  `k` with a proof, and the verifier, alone on that proof, returns its part. With a
+  retry, the shape reaches the retried attempt at most once on a path. The
+  statement is of one run and asks nothing of another value of a public coin, so it
+  holds of a protocol whose abort reads its challenge.
 
-Completeness of a derived scheme is a statement about a run and is in
+When a protocol is complete for a condition on its outputs is in
 [the chapter on meaning](meaning.md#runs). Nothing is stated here of soundness,
 knowledge or zero knowledge: those are statements of the asked world about the
 service, made outside this specification.

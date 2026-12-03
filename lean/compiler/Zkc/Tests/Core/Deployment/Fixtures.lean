@@ -691,6 +691,28 @@ def pairProto : Definition deployVocab :=
       .op ⟨27⟩ [18] (.compute [1] (.owned .boolEqual [] [])) [12, 17],
       .guard ⟨28⟩ [1] 18 .reject] [])
 
+/-- Authored non-interactive Schnorr (`key = 204`): derives the challenge directly in both roles
+without verifier draws, exercising `.authored` layout-only deployment. -/
+def authoredSchnorrProto : Definition deployVocab :=
+  .protocol ⟨204⟩ 2 [⟨dScalar, [0]⟩, ⟨dPoint, [0, 1]⟩] []
+    (.mk [0, 1] [
+      .op ⟨610⟩ [2] (.event (.given (.coin .scalar) 0 []) dScalar) [],
+      .op ⟨611⟩ [3] (.compute [0] (.row .base)) [2],
+      .op ⟨612⟩ [4] (.event (.flow .message 0 [1]) dPoint) [3],
+      .op ⟨613⟩ [5] (.compute [0, 1] (.call ⟨103⟩)) [1],
+      .op ⟨614⟩ [6] (.compute [0, 1] (.call ⟨103⟩)) [4],
+      .op ⟨615⟩ [7] (.compute [0, 1] (.call ⟨100⟩)) [5],
+      .op ⟨616⟩ [8] (.compute [0, 1] (.call ⟨101⟩)) [7, 6],
+      .op ⟨617⟩ [9, 10] (.compute [0, 1] (.row .squeezeScalar)) [8, 6],
+      .op ⟨618⟩ [11] (.compute [0] (.row .mul)) [9, 0],
+      .op ⟨619⟩ [12] (.compute [0] (.row .add)) [2, 11],
+      .op ⟨620⟩ [13] (.event (.flow .message 0 [1]) dScalar) [12],
+      .op ⟨621⟩ [14] (.compute [1] (.row .base)) [13],
+      .op ⟨622⟩ [15] (.compute [1] (.row .scale)) [9, 1],
+      .op ⟨623⟩ [16] (.compute [1] (.row .plus)) [4, 15],
+      .op ⟨624⟩ [17] (.compute [1] (.row .same)) [14, 16],
+      .guard ⟨625⟩ [1] 17 .reject] [])
+
 /-- Leaf gadget `dag0` (`key = 250`): doubles a shared scalar `x ↦ (x + x) mod 11`. -/
 def dagLeafProto : Definition deployVocab :=
   .protocol ⟨250⟩ 2 [⟨dScalar, [0, 1]⟩] [⟨dScalar, [0, 1]⟩]
@@ -779,6 +801,21 @@ def retrySchnorrDecl : Declaration where
 passes at attempt `1`. -/
 def retryPlainDecl : Declaration :=
   { retrySchnorrDecl with key := ⟨31⟩, samples := [] }
+
+/-- The authored scheme: no transcript, the layout read as it comes. -/
+def authoredDecl : Declaration where
+  key := ⟨12⟩
+  entry := ⟨204⟩
+  kinds := [.online, .online]
+  construction := .authored
+  prover := none
+  layout := some ⟨toyLayoutModule, [], []⟩
+  retry := none
+  samples := []
+  grinds := []
+  commits := []
+  pins := []
+
 
 def dagSchnorrDecl : Declaration :=
   { schnorrDecl with key := ⟨17⟩, entry := ⟨260⟩ }

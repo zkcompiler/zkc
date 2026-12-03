@@ -215,6 +215,14 @@ private def specTwoLaw (label : String) (declaration : Declaration) (check : Res
     ⟨check, site, refusalOf (declaration.resolve twoLawEncoder env.suite.admittedTwoLaw)⟩
   asked := some fun env => refusalOf (declaration.asks env.suite.admittedTwoLaw)
 
+/-- A record's data with its transcript's part changed, where it has one: who takes part in an
+event was decided for a scheme with a transcript or for one without, which the change keeps. -/
+private def withDerived (D : Lines.Data deployVocab) (change : D.DerivedPart → D.DerivedPart) :
+    Lines.Data deployVocab :=
+  { D with
+    derived := D.derived.map change
+    parties := by rw [Option.isSome_map]; exact D.parties }
+
 private def specByHand (label : String) (mkData : ResolutionEnv → Option (Lines.Data deployVocab))
     (check : Resolution.Check) : RefusalSpec where
   label := label
@@ -707,10 +715,8 @@ def runLineResolutionSuite (suite : SuiteEnv) : Nat × Array String := runChecks
           some (true, false) &&
         (suite.linesOf schnorrSamplesDecl).map (fun L =>
           (L.derived.map (·.sampled.length), L.derived.map (·.samplers.length),
-            ({ L.toData with derived := L.derived.map fun d => { d with sampled := [] } } :
-              Lines.Data deployVocab).covers,
-            ({ L.toData with derived := L.derived.map fun d => { d with samplers := [] } } :
-              Lines.Data deployVocab).covers)) ==
+            (withDerived L.toData fun d => { d with sampled := [] }).covers,
+            (withDerived L.toData fun d => { d with samplers := [] }).covers)) ==
           some (some 1, some 1, false, false) &&
         -- The leaves of the suite's unit layout: the length and the bytes of a label, and a point
         (suite.linesOf schnorrDecl).map (fun L =>
@@ -728,14 +734,10 @@ def runLineResolutionSuite (suite : SuiteEnv) : Nat × Array String := runChecks
       expect "resolution_covers_each_table" <|
         (suite.linesOf schnorrCompactDecl).map (fun L =>
           let D := L.toData
-          [({ D with derived := D.derived.map fun d => { d with absorbed := [] } } :
-              Lines.Data deployVocab).covers,
-            ({ D with derived := D.derived.map fun d => { d with derived := [] } } :
-              Lines.Data deployVocab).covers,
-            ({ D with derived := D.derived.map fun d => { d with units := [] } } :
-              Lines.Data deployVocab).covers,
-            ({ D with derived := D.derived.map fun d => { d with squeezes := [] } } :
-              Lines.Data deployVocab).covers,
+          [(withDerived D fun d => { d with absorbed := [] }).covers,
+            (withDerived D fun d => { d with derived := [] }).covers,
+            (withDerived D fun d => { d with units := [] }).covers,
+            (withDerived D fun d => { d with squeezes := [] }).covers,
             ({ D with compared := [] } : Lines.Data deployVocab).covers,
             ({ D with recovered := [] } : Lines.Data deployVocab).covers,
             ({ D with leaves := [] } : Lines.Data deployVocab).covers]) ==
@@ -744,6 +746,21 @@ def runLineResolutionSuite (suite : SuiteEnv) : Nat × Array String := runChecks
           (L.toData.covers,
             ({ L.toData with wire := [(Slot.ofSite ⟨[], ⟨1⟩⟩, dScalar)], recovered := [] } :
               Lines.Data deployVocab).covers)) == some (true, false)
+
+      -- A table has no entry where the layout has no site: the record that carries the
+      -- challenge, with a layout that carries nothing and the wire of that layout, keeps the
+      -- challenge's equality, which the writer would write and no reader read.
+      expect "resolution_covers_no_entry_without_a_site" <|
+        (suite.linesOf schnorrCarriedDecl).map (fun L =>
+          let bare : Layout := ⟨L.layout.module, [], []⟩
+          let kept : Lines.Data deployVocab :=
+            { L.toData with
+              layout := bare
+              wire := wireOf L.entry L.prover L.verifier bare
+              recovered := [] }
+          (L.toData.covers, L.compared.length, kept.covers,
+            ({ kept with compared := [] } : Lines.Data deployVocab).covers)) ==
+          some (true, 1, false, true)
 
       expect "line_slot_is_no_program_slot" <|
         readsAt suite schnorrCarriedDecl [9, 10, 3] ((⟨[], ⟨16⟩⟩ : Occurrence).under (.line ⟨7⟩)) ==

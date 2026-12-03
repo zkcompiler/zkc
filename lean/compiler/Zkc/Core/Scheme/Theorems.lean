@@ -12,7 +12,8 @@ The statements about a scheme's identity and resolution that are proved.
 `schemeIdentity` meets `Statements.identityReads`: it reads the declaration and the erased
 definitions that the entry and the declaration reach. `Declaration.resolve` meets
 `Statements.resolveKeeps`: the record that it gives holds the program and the declaration that
-it was given, and its entry is the protocol that the declaration names.
+it was given, and its entry is the protocol that the declaration names. Every record meets
+`Statements.completeOnARun` (`lines_completeOnARun`, by `Lines.complete_on_run`).
 -/
 
 namespace Zkc.Core
@@ -97,5 +98,14 @@ theorem declarationResolve_resolveKeeps (enc : VocabEncoder V) (c : Functions V)
         obtain ⟨sameProgram, sameDeclaration, sameEntry⟩ :=
           resolveProved_data enc a declaration entry callee transcript given
         exact ⟨sameProgram, sameDeclaration, sameEntry ▸ Declaration.made_proved_key made⟩
+
+/-- **Every resolved scheme is complete on a run**: `Lines.complete_on_run` holds of every
+record, so `Statements.completeOnARun` holds of whatever resolves declarations into
+records. -/
+theorem lines_completeOnARun (c : Functions V) : Statements.completeOnARun c :=
+  fun _ _ L _ plain M world values source k lawful within once aborts _ _ run crosses
+      recovers =>
+    L.complete_on_run M world values source k plain lawful within once aborts run crosses
+      recovers
 
 end Zkc.Core

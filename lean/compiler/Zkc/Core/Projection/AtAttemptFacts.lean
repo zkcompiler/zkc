@@ -16,7 +16,10 @@ numbering: its events are events of a shape (`Marked.atAttemptsFrom_matchesShape
 shape's order where that holds (`Marked.atAttemptsFrom_followsEvents`), since a numbering
 moves no event to another site; and no occurrence is asked twice
 (`Marked.atAttemptsFrom_uniqueOccs`), since what a numbering moves is under the frame of an
-attempt, which no occurrence of a program is. For a typed protocol these are
+attempt, which no occurrence of a program is. An automaton over events that a value given by
+the world leaves where it is, wherever the value's occurrence is, is followed at a numbering
+where it is followed with the marks (`Marked.atAttemptsFrom_follows`): what a line shows of a
+protocol is read so at every number. For a typed protocol these are
 `protocolMarked_atAttempts_matchesShape`, `protocolMarked_atAttempts_followsEvents` and
 `protocolMarked_atAttempts_uniqueOccs`: the facts of the protocol as written, at every number
 of an attempt.
@@ -74,6 +77,60 @@ theorem Numbering.moved_ne {a b a' b' : Occurrence} (programA : a.OfProgram)
   · exact Occurrence.under_ne_ofProgram rfl b programA
   · exact fun same => Occurrence.under_ne_ofProgram rfl a programB same.symm
   · exact fun same => apart (Occurrence.under_inj same).2
+
+/-! ## An automaton over events -/
+
+/-- **At a numbering, a process follows an automaton over events that it follows with its
+marks**, where a value that the world gives is allowed wherever its occurrence is and moves
+nothing: a numbering answers marks and moves occurrences of what the owner is given, and
+leaves every flow as it is. -/
+theorem Marked.atAttemptsFrom_follows {Q : Type} {allowed : Q → GOp M → Prop}
+    {next : Q → (op : GOp M) → (GSig M).Reply op → Q} {onDone : Q → A → Prop}
+    {onHalt : Q → List Role × Stop → Prop}
+    (quiet : ∀ q kind o hearers at_ ins payload τ,
+      allowed q (.given kind o hearers at_ ins payload τ) ∧
+        ∀ v, next q (.given kind o hearers at_ ins payload τ) v = q) :
+    ∀ (p : Marked M A) (inside : Option Nat) (q : Q),
+      Process.Follows (fun _ _ => True) (MarkedOp.allowedBy allowed) (MarkedOp.nextBy next)
+        onDone onHalt q p →
+      Process.Follows (fun _ _ => True) allowed next onDone onHalt q
+        (Marked.atAttemptsFrom M site owner ν inside p)
+  | .done _, _, _, result => result
+  | .halt _, _, _, stopped => stopped
+  | .call (.event (.flow kind giver getters at_ τ x)) k, inside, q, follows => by
+      rw [Marked.atAttemptsFrom_flow]
+      exact ⟨follows.1, fun u _ =>
+        Marked.atAttemptsFrom_follows quiet (k u) inside _ (follows.2 u trivial)⟩
+  | .call (.event (.given kind o hearers at_ ins payload τ)) k, inside, q, follows => by
+      rw [Marked.atAttemptsFrom_given]
+      refine ⟨(quiet q kind o hearers _ ins payload τ).1, fun v _ => ?_⟩
+      rw [(quiet q kind o hearers _ ins payload τ).2 v]
+      have later := follows.2 v trivial
+      have same :
+          MarkedOp.nextBy next q (.event (.given kind o hearers at_ ins payload τ)) v = q :=
+        (quiet q kind o hearers at_ ins payload τ).2 v
+      rw [same] at later
+      exact Marked.atAttemptsFrom_follows quiet (k v) inside q later
+  | .call (.begin o at_) k, inside, q, follows => by
+      by_cases numbered : inside.isNone ∧ o = owner ∧ at_.site = site
+      · obtain ⟨outside, rest⟩ := numbered
+        cases inside with
+        | some _ => cases outside
+        | none =>
+            rw [Marked.atAttemptsFrom_begin k rest]
+            exact Marked.atAttemptsFrom_follows quiet (k (ν at_)) _ q (follows.2 _ trivial)
+      · rw [Marked.atAttemptsFrom_begin_passes k numbered]
+        exact Marked.atAttemptsFrom_follows quiet (k 0) inside q (follows.2 0 trivial)
+  | .call (.settle o at_) k, inside, q, follows => by
+      by_cases closes : inside.isSome ∧ o = owner ∧ at_.site = site
+      · obtain ⟨within, rest⟩ := closes
+        cases inside with
+        | none => cases within
+        | some i =>
+            rw [Marked.atAttemptsFrom_settle k rest]
+            exact Marked.atAttemptsFrom_follows quiet (k ()) _ q (follows.2 () trivial)
+      · rw [Marked.atAttemptsFrom_settle_passes k closes]
+        exact Marked.atAttemptsFrom_follows quiet (k ()) inside q (follows.2 () trivial)
 
 /-! ## The events of a shape -/
 

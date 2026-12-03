@@ -22,10 +22,12 @@ recovered, on two wires with the values of the scheme's run at the witness `7`, 
 `13` and the nonce `5` (the commitment `9`, the challenge `8` that the transcript derives, the
 response `6`): what the proof holds is the record's `wire` in order, at distinct slots, the
 recovery computes the commitment, and the transport that is read whole carries the one wire as
-the other (`compact_transport_carries`). The wires are written by hand. That they are the
-wires of the two roles' steps in that run is not proved; what ties them to it is evaluated:
-the units that the transport writes for the prover's wire are `[8, 6]` (`compact_wire_written`),
-and end-to-end `linedProve`/`linedVerify` tie-ins run natively in `Zkc/Tests/CoreExec/LineCarriesExec.lean`.
+the other (`compact_transport_carries`). The wires are written by hand here. That the
+prover's is the wire of that run of the protocol under the scheme's lines is in
+`LineComplete.lean` (`schnorr_run`, `compact_run`), where the scheme is complete on the run;
+here what ties them to it is evaluated: the units that the transport writes for the prover's
+wire are `[8, 6]` (`compact_wire_written`), and end-to-end `linedProve`/`linedVerify` tie-ins
+run natively in `Zkc/Tests/CoreExec/LineCarriesExec.lean`.
 The theorems hold of every wire, also of one that the prover's transport cannot write, where they say
 nothing; on these wires the transports write (`schnorr_wire_written`, `compact_wire_written`). A
 layout whose reader gives another count, as a control of the law, runs natively

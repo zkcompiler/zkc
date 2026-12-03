@@ -20,7 +20,8 @@ coin at its own occurrence, under its own key of the telling line. `Transport.Ca
 about the two.
 
 A role under the writer returns where the role returns and the fold is defined, with what the
-fold holds (`Transport.writer_returns`); a role under the reader returns where the role
+fold holds (`Transport.writer_returns`), and stops where the role stops and the fold is
+defined (`Transport.writer_stopped`); a role under the reader returns where the role
 returns and the transport reads its list (`Transport.reader_returns`). Both are for every
 transport, from what a channel carries along a path (`Channel.run_returned`), and say nothing
 of a layout.
@@ -181,6 +182,19 @@ theorem Transport.writer_returns (p : Transport M W R) (verifier : Role) {A : Ty
     Process.Path ((p.writer verifier).run q w) (Transport.belowWriter verifier upper)
       (.returned (a, last)) :=
   (Channel.run_returned _ q).mpr ⟨upper, path, Transport.writer_carried p verifier upper w last fold⟩
+
+/-- **A role under the writer, on a path that stops**: a path of the role above that ends in
+a stop, with the fold over its wire defined, is a path of the role under the writer to that
+stop. The writer stops nothing of its own there: each of its writes along the path is
+defined. -/
+theorem Transport.writer_stopped (p : Transport M W R) (verifier : Role) {A : Type}
+    {q : Program M A} {upper : List (Process.Step (RSig M))} {why : Stop} {w last : W}
+    (path : Process.Path q upper (.stopped why))
+    (fold : p.writes w (Transport.wireOfWriter verifier upper) = .ok last) :
+    Process.Path ((p.writer verifier).run q w) (Transport.belowWriter verifier upper)
+      (.stopped why) :=
+  (Channel.run_stopped _ q).mpr
+    (.inl ⟨upper, last, path, Transport.writer_carried p verifier upper w last fold⟩)
 
 /-- **What the reader carries along the steps above it**, where the transport reads their
 wire. -/

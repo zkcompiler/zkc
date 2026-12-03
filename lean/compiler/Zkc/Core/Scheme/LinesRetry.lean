@@ -37,8 +37,9 @@ that every guard of the reason `abort` is inside it and that no function has suc
 scheme whose retried attempt is in a loop has lines. For such a scheme no statement here
 reaches the retried prover.
 
-Not here: the runs that the hypotheses speak of are the prover's alone; that they are the
-parts of runs of the protocol at the number is the statement of completeness with a retry.
+The runs that the hypotheses speak of are the prover's alone. That they are the prover's parts
+of runs of the protocol at the number is in `Scheme/LinesComplete.lean`, where completeness on
+a run reaches the retried prover through `Lines.provesOwn_returns`.
 -/
 
 namespace Zkc.Core

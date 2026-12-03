@@ -95,28 +95,6 @@ def branchingProto : Definition deployVocab :=
           .guard ⟨521⟩ [1] 12 .reject] [])
         (.mk [] [] [])] [])
 
-/-- Authored non-interactive Schnorr (`key = 204`): derives the challenge directly in both roles
-without verifier draws, exercising `.authored` layout-only deployment. -/
-def authoredSchnorrProto : Definition deployVocab :=
-  .protocol ⟨204⟩ 2 [⟨dScalar, [0]⟩, ⟨dPoint, [0, 1]⟩] []
-    (.mk [0, 1] [
-      .op ⟨610⟩ [2] (.event (.given (.coin .scalar) 0 []) dScalar) [],
-      .op ⟨611⟩ [3] (.compute [0] (.row .base)) [2],
-      .op ⟨612⟩ [4] (.event (.flow .message 0 [1]) dPoint) [3],
-      .op ⟨613⟩ [5] (.compute [0, 1] (.call ⟨103⟩)) [1],
-      .op ⟨614⟩ [6] (.compute [0, 1] (.call ⟨103⟩)) [4],
-      .op ⟨615⟩ [7] (.compute [0, 1] (.call ⟨100⟩)) [5],
-      .op ⟨616⟩ [8] (.compute [0, 1] (.call ⟨101⟩)) [7, 6],
-      .op ⟨617⟩ [9, 10] (.compute [0, 1] (.row .squeezeScalar)) [8, 6],
-      .op ⟨618⟩ [11] (.compute [0] (.row .mul)) [9, 0],
-      .op ⟨619⟩ [12] (.compute [0] (.row .add)) [2, 11],
-      .op ⟨620⟩ [13] (.event (.flow .message 0 [1]) dScalar) [12],
-      .op ⟨621⟩ [14] (.compute [1] (.row .base)) [13],
-      .op ⟨622⟩ [15] (.compute [1] (.row .scale)) [9, 1],
-      .op ⟨623⟩ [16] (.compute [1] (.row .plus)) [4, 15],
-      .op ⟨624⟩ [17] (.compute [1] (.row .same)) [14, 16],
-      .guard ⟨625⟩ [1] 17 .reject] [])
-
 /-- Single Schnorr sub-round (`key = 205`) invoked twice by `doubleApplyProto`. -/
 def subRoundProto : Definition deployVocab :=
   .protocol ⟨205⟩ 2 [⟨dScalar, [0]⟩, ⟨dPoint, [0, 1]⟩] []
@@ -456,19 +434,6 @@ def interactiveDecl : Declaration where
   construction := .interactive
   prover := none
   layout := none
-  retry := none
-  samples := []
-  grinds := []
-  commits := []
-  pins := []
-
-def authoredDecl : Declaration where
-  key := ⟨12⟩
-  entry := ⟨204⟩
-  kinds := [.online, .online]
-  construction := .authored
-  prover := none
-  layout := some ⟨toyLayoutModule, [], []⟩
   retry := none
   samples := []
   grinds := []

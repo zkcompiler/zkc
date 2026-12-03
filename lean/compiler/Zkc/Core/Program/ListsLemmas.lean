@@ -5,7 +5,7 @@ public import Zkc.Core.Program.Lists
 @[expose] public section
 
 /-!
-Lookup helpers and lemmas on `Member`, `HList`, and `List.range`.
+Lookup helpers and lemmas on `Member`, `HList`, `List.range` and `List.filterMap`.
 
 Separated from the base types in `Program/Lists.lean`.
 -/
@@ -85,5 +85,13 @@ theorem distinctBelow : ∀ n : Nat, (List.range n).Nodup
     intro i earlier j last same
     have jn := List.mem_singleton.mp last
     exact (Nat.ne_of_lt (List.mem_range.mp earlier)) (same.trans jn)
+
+/-- Two selections that agree on a list's members select the same of it. -/
+theorem filterMap_agree {α β : Type} {f g : α → Option β} :
+    ∀ {l : List α}, (∀ a ∈ l, f a = g a) → l.filterMap f = l.filterMap g
+  | [], _ => rfl
+  | a :: rest, same => by
+      rw [List.filterMap_cons, List.filterMap_cons, same a List.mem_cons_self,
+        filterMap_agree fun b inside => same b (List.mem_cons_of_mem _ inside)]
 
 end Zkc.Core

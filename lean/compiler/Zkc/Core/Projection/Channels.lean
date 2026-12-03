@@ -25,7 +25,11 @@ so a deployment's lines are checked one at a time. A channel of the protocol's e
 the protocol as written does, a process under it is the resolved process under the channel
 (`Marked.plain_run`), which gives the statement on `Proj` (`MProj.underEvents`). What is given
 at each event of a process with marks is given at each event of it resolved as written
-(`Marked.plain_each`).
+(`Marked.plain_each`). An automaton over the protocol's events reads a process with marks by
+its events alone (`MarkedOp.allowedBy`, `MarkedOp.nextBy`): a process that follows it so
+follows it resolved as written (`Marked.plain_follows`), follows another automaton that agrees
+with it at one event (`Marked.follows_of_events`), and follows one under a channel of events
+where the channel's clause keeps it at one event (`Channel.marked_follows`).
 
 The law is a law for one role, and asks nothing of a role that a stop does not name. So a line
 of the protocol that stops naming no role meets it for every role. `Channel.Blames roles G`:
@@ -248,6 +252,109 @@ theorem MProj.underEvents {σ ρ : Type} {me : Role} {view : σ → ρ}
     Proj M me (fun a b => post a.1 b.1 ∧ view a.2 = b.2)
       (G.run (Marked.plain M p) s) (R.run q (view s)) :=
   Marked.plain_run G p s ▸ MProj.plain M (MProj.under law h s)
+
+/-! ## An automaton over events, on a process with marks -/
+
+/-- What an automaton over the protocol's events allows of a process with marks: an event as
+the automaton says, and each mark of an attempt. -/
+def MarkedOp.allowedBy {Q : Type} (allowed : Q → GOp M → Prop) : Q → MarkedOp M → Prop
+  | q, .event op => allowed q op
+  | _, .begin _ _ => True
+  | _, .settle _ _ => True
+
+/-- How an automaton over the protocol's events moves on a process with marks: by an event as
+the automaton says, and by no mark. -/
+def MarkedOp.nextBy {Q : Type} (next : Q → (op : GOp M) → (GSig M).Reply op → Q) :
+    Q → (op : MarkedOp M) → (MarkedSig M).Reply op → Q
+  | q, .event op, reply => next q op reply
+  | q, .begin _ _, _ => q
+  | q, .settle _ _, _ => q
+
+section
+variable {Q A H : Type} {allowed : Q → GOp M → Prop}
+  {next : Q → (op : GOp M) → (GSig M).Reply op → Q}
+
+/-- A protocol's process that follows an automaton over events follows it as a process with
+marks. -/
+theorem Marked.ofProtocol_follows {onDone : Q → A → Prop} {onHalt : Q → H → Prop} :
+    ∀ (p : Process (GSig M) H A) (q : Q),
+      Process.Follows (fun _ _ => True) allowed next onDone onHalt q p →
+      Process.Follows (fun _ _ => True) (MarkedOp.allowedBy allowed) (MarkedOp.nextBy next)
+        onDone onHalt q (Marked.ofProtocol M p)
+  | .done _, _, result => result
+  | .halt _, _, stopped => stopped
+  | .call _ k, _, follows =>
+      ⟨follows.1, fun reply _ => Marked.ofProtocol_follows (k reply) _ (follows.2 reply trivial)⟩
+
+/-- **A process with marks that follows an automaton over events follows it resolved as the
+protocol as written does**: a mark moves nothing. -/
+theorem Marked.plain_follows {onDone : Q → A → Prop} {onHalt : Q → List Role × Stop → Prop} :
+    ∀ (p : Marked M A) (q : Q),
+      Process.Follows (fun _ _ => True) (MarkedOp.allowedBy allowed) (MarkedOp.nextBy next)
+        onDone onHalt q p →
+      Process.Follows (fun _ _ => True) allowed next onDone onHalt q (Marked.plain M p)
+  | .done _, _, result => result
+  | .halt _, _, stopped => stopped
+  | .call (.event _) k, _, follows =>
+      ⟨follows.1, fun reply _ => Marked.plain_follows (k reply) _ (follows.2 reply trivial)⟩
+  | .call (.begin _ _) k, _, follows => Marked.plain_follows (k 0) _ (follows.2 0 trivial)
+  | .call (.settle _ _) k, _, follows => Marked.plain_follows (k ()) _ (follows.2 () trivial)
+
+/-- **One automaton over events from another, at one event**, on a process with marks: the
+marks are filled here, once (`Process.Follows.simulates`). -/
+theorem Marked.follows_of_events {Q' : Type} {allowed' : Q' → GOp M → Prop}
+    {next' : Q' → (op : GOp M) → (GSig M).Reply op → Q'} (related : Q → Q' → Prop)
+    {onDone : Q → A → Prop} {onDone' : Q' → A → Prop} {onHalt : Q → List Role × Stop → Prop}
+    {onHalt' : Q' → List Role × Stop → Prop}
+    (atEvent : ∀ q q' op, related q q' → allowed q op →
+      allowed' q' op ∧ ∀ reply, related (next q op reply) (next' q' op reply))
+    (done : ∀ q q' a, related q q' → onDone q a → onDone' q' a)
+    (halt : ∀ q q' why, related q q' → onHalt q why → onHalt' q' why)
+    (p : Marked M A) (q : Q) (q' : Q') (holds : related q q')
+    (follows : Process.Follows (fun _ _ => True) (MarkedOp.allowedBy allowed)
+      (MarkedOp.nextBy next) onDone onHalt q p) :
+    Process.Follows (fun _ _ => True) (MarkedOp.allowedBy allowed') (MarkedOp.nextBy next')
+      onDone' onHalt' q' p :=
+  Process.Follows.simulates related
+    (fun q q' op kept ok =>
+      match op, ok with
+      | .event op, ok =>
+          ⟨(atEvent q q' op kept ok).1, fun reply _ =>
+            ⟨trivial, (atEvent q q' op kept ok).2 reply⟩⟩
+      | .begin _ _, _ => ⟨trivial, fun _ _ => ⟨trivial, kept⟩⟩
+      | .settle _ _, _ => ⟨trivial, fun _ _ => ⟨trivial, kept⟩⟩)
+    done halt p q q' holds follows
+
+/-- **A channel of events keeps an automaton over events that its clause keeps at one event**,
+on a process with marks: `Process.Follows.under` for `Channel.marked`, with the two marks
+filled here, once. -/
+theorem Channel.marked_follows {σ Q' : Type} {allowed' : Q' → GOp M → Prop}
+    {next' : Q' → (op : GOp M) → (GSig M).Reply op → Q'}
+    (G : Channel (GSig M) (GSig M) (List Role × Stop) σ) (related : Q → Q' → σ → Prop)
+    {onDone : Q → A → Prop} {onHalt : Q → List Role × Stop → Prop}
+    {onHalt' : Q' → List Role × Stop → Prop}
+    (atEvent : ∀ op s q q', allowed q op → related q q' s →
+      Process.Follows (fun _ _ => True) allowed' next'
+        (fun q'' out => related (next q op out.1) q'' out.2) onHalt' q' (G.clause op s))
+    (halt : ∀ q q' s why, related q q' s → onHalt q why → onHalt' q' why)
+    (p : Marked M A) (s : σ) (q : Q) (q' : Q') (holds : related q q' s)
+    (follows : Process.Follows (fun _ _ => True) (MarkedOp.allowedBy allowed)
+      (MarkedOp.nextBy next) onDone onHalt q p) :
+    Process.Follows (fun _ _ => True) (MarkedOp.allowedBy allowed') (MarkedOp.nextBy next')
+      (fun q'' out => ∃ q₁, related q₁ q'' out.2 ∧ onDone q₁ out.1) onHalt' q'
+      (G.marked.run p s) :=
+  Process.Follows.under G.marked related
+    (fun op s q q' ok kept =>
+      match op, ok with
+      | .event op, ok =>
+          Process.Follows.mono (fun _ _ ok => ok) (fun _ _ ok => ok)
+            (fun _ _ again => ⟨trivial, again⟩) (fun _ _ stop => stop) _ _
+            (Marked.ofProtocol_follows _ _ (atEvent op s q q' ok kept))
+      | .begin _ _, _ => ⟨trivial, fun _ _ => ⟨trivial, kept⟩⟩
+      | .settle _ _, _ => ⟨trivial, fun _ _ => ⟨trivial, kept⟩⟩)
+    halt p s q q' holds follows
+
+end
 
 /-- **What is given at each event of a process with marks is given at each event of it
 resolved as the protocol as written does**, where the number `0` is a permitted reply of a

@@ -35,6 +35,11 @@ A value that the line adds is told apart from every event of the program by its 
 occurrence of a typed program's meaning is under the frame of a line
 (`protocolMeaning_occsOfProgram`, `Occurrence.under_ne_ofProgram`).
 
+What the line shows of one event, for an automaton over the protocol's events
+(`Telling.onProtocol_flow`, `Telling.onProtocol_told`, `Telling.onProtocol_given`): a flow as
+itself, a coin of the verifier that the prover hears as the two tells, every other value that
+the world gives as itself. A fact about every run under the line is lifted from these.
+
 From a start, a telling line is a line of a scheme (`Telling.line`), each role's side made by
 the role (`Telling.proverLine`, `Telling.verifierLine`): the whole state is each role's view.
 -/
@@ -637,6 +642,115 @@ theorem Telling.blames (t : Telling M fns σ) (prover verifier : Role) (tellP te
                         | error why => exact Telling.blame_both hasP hasV why
                     | asked service ins question => exact ⟨trivial, fun _ _ => trivial⟩
               · exact ⟨trivial, fun _ _ => trivial⟩
+
+/-! ## What the line shows of one event
+
+For an automaton over the protocol's events: a flow is shown as itself; a coin of the verifier
+that the prover hears is shown as the two tells, after draws that give no flow; every other
+value that the world gives is shown as itself. These are the line's facts at one clause, from
+which a fact about every run under the line is lifted (`Channel.marked_follows`). -/
+
+section
+variable {Q : Type} {allowed : Q → GOp M → Prop}
+  {next : Q → (op : GOp M) → (GSig M).Reply op → Q}
+
+/-- **A flow under the line is itself**: the clause follows an automaton that allows the flow,
+and ends where the flow moves it. -/
+theorem Telling.onProtocol_flow (t : Telling M fns σ) (prover verifier : Role)
+    (tellP tellV own : Key) {kind : FlowKind} {giver : Role} {getters : List Role}
+    {at_ : Occurrence} {τ : V.Ty} {x : M.Val τ} (s : σ) (q : Q)
+    {onDone : Q → Unit × σ → Prop}
+    (here : allowed q (.flow kind giver getters at_ τ x))
+    (after : ∀ s', onDone (next q (.flow kind giver getters at_ τ x) ()) ((), s')) :
+    Process.Follows (fun _ _ => True) allowed next onDone (fun _ _ => True) q
+      ((t.onProtocol prover verifier tellP tellV own).clause
+        (.flow kind giver getters at_ τ x) s) := by
+  refine ⟨here, fun u _ => ?_⟩
+  show Process.Follows _ _ _ _ _ _ (if _ then _ else _)
+  split
+  · unfold Telling.absorbed
+    cases t.absorb s at_ τ x with
+    | ok next => exact after _
+    | error why => exact trivial
+  · exact after _
+
+/-- **A coin of the verifier that the prover hears is shown as the two tells**: for an
+automaton that a value given by the world leaves where it is, the clause follows it where it
+allows the prover's tell and then the verifier's, of whatever value the line draws, and ends
+where the two move it. -/
+theorem Telling.onProtocol_told (t : Telling M fns σ) {prover verifier : Role}
+    (tellP tellV own : Key)
+    (quiet : ∀ q kind o hearers at_ ins payload τ,
+      allowed q (.given kind o hearers at_ ins payload τ) ∧
+        ∀ v, next q (.given kind o hearers at_ ins payload τ) v = q)
+    {law : V.LawKey} {owner : Role} {hearers : List Role} {at_ : Occurrence} {ins : List V.Ty}
+    {payload : HList M.Val ins} {τ : V.Ty} (told : owner = verifier ∧ prover ∈ hearers)
+    (s : σ) (q : Q) {onDone : Q → M.Val τ × σ → Prop}
+    (tells : ∀ v : M.Val τ,
+      allowed q (.flow .message prover [] (at_.under (.line tellP)) τ v) ∧
+        allowed (next q (.flow .message prover [] (at_.under (.line tellP)) τ v) ())
+          (.flow .message verifier [] (at_.under (.line tellV)) τ v) ∧
+        ∀ s', onDone
+          (next (next q (.flow .message prover [] (at_.under (.line tellP)) τ v) ())
+            (.flow .message verifier [] (at_.under (.line tellV)) τ v) ()) (v, s')) :
+    Process.Follows (fun _ _ => True) allowed next onDone (fun _ _ => True) q
+      ((t.onProtocol prover verifier tellP tellV own).clause
+        (.given (.coin law) owner hearers at_ ins payload τ) s) := by
+  show Process.Follows _ _ _ _ _ _ (if _ then _ else _)
+  rw [ite_eq_left told]
+  unfold Telling.coinOnProtocol
+  cases t.begin s at_ law τ with
+  | error why => exact trivial
+  | ok begun =>
+      have given : ∀ op : GOp M,
+          (∃ kind owner hearers at_ ins payload τ,
+            op = GOp.given kind owner hearers at_ ins payload τ) →
+          allowed q op ∧ ∀ reply, next q op reply = q := by
+        rintro _ ⟨kind, o, heard, at', ins', payload', τ', rfl⟩
+        exact quiet q kind o heard at' ins' payload' τ'
+      have drawn : (begun.1.run M t.fnTable
+          (t.source.onProtocol prover verifier own hearers at_)
+          (fun why => ([prover, verifier], why))
+          ([prover, verifier], Telling.exhaustedAt own at_) (begun.2, 0)).Each
+          (fun _ _ => True)
+          (fun op => ∃ kind owner hearers at_ ins payload τ,
+            op = GOp.given kind owner hearers at_ ins payload τ)
+          (fun _ => True) (fun _ => True) := by
+        refine Draw.run_each (M := M) (fun s count => ?_) (fun _ _ _ _ => trivial) trivial
+          trivial begun.1 (begun.2, 0)
+        unfold Telling.Source.onProtocol
+        cases t.source with
+        | squeezed squeeze =>
+            dsimp only
+            cases squeeze s.1 count with
+            | ok out => exact trivial
+            | error why => exact trivial
+        | asked service ins question => exact ⟨⟨_, _, _, _, _, _, _, rfl⟩, fun _ _ => trivial⟩
+      refine Process.Follows.bind (Process.Each.followsAt q given _ drawn) fun q' out kept => ?_
+      obtain ⟨rfl, _⟩ := kept
+      obtain ⟨first, second, after⟩ := tells out.1
+      exact ⟨first, fun _ _ => ⟨second, fun _ _ => after _⟩⟩
+
+/-- **Every other value that the world gives is itself under the line**: a request, and a
+coin that is not the verifier's with the prover among its hearers. -/
+theorem Telling.onProtocol_given (t : Telling M fns σ) (prover verifier : Role)
+    (tellP tellV own : Key) {kind : GivenKind V} {owner : Role} {hearers : List Role}
+    {at_ : Occurrence} {ins : List V.Ty} {payload : HList M.Val ins} {τ : V.Ty}
+    (kept : ∀ law, kind = .coin law → ¬(owner = verifier ∧ prover ∈ hearers))
+    (s : σ) (q : Q) {onDone : Q → M.Val τ × σ → Prop}
+    (here : allowed q (.given kind owner hearers at_ ins payload τ))
+    (after : ∀ v, onDone (next q (.given kind owner hearers at_ ins payload τ) v) (v, s)) :
+    Process.Follows (fun _ _ => True) allowed next onDone (fun _ _ => True) q
+      ((t.onProtocol prover verifier tellP tellV own).clause
+        (.given kind owner hearers at_ ins payload τ) s) := by
+  cases kind with
+  | request service => exact ⟨here, fun v _ => after v⟩
+  | coin law =>
+      show Process.Follows _ _ _ _ _ _ (if _ then _ else _)
+      rw [ite_eq_right (kept law rfl)]
+      exact ⟨here, fun v _ => after v⟩
+
+end
 
 /-- **What the prover runs of a telling line**, from a start. -/
 def Telling.proverLine (t : Telling M fns σ) (verifier : Role) (tell own : Key)

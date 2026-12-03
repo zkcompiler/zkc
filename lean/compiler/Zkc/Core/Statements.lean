@@ -4,6 +4,7 @@ public import Zkc.Core.Functions
 public import Zkc.Core.Transform.Assured
 public import Zkc.Core.Admission.Programs
 public import Zkc.Core.Scheme.Lines
+public import Zkc.Core.Scheme.LinesComplete
 
 @[expose] public section
 
@@ -236,6 +237,43 @@ def deployedSafe : Prop :=
         (∀ (ins : HList (RV M L.verifier) L.entry.ins) (proof : List (M.Val L.unitTy)),
           ins.All (RV.Valid M L.verifier) → (∀ unit ∈ proof, M.Valid L.unitTy unit) →
           (L.verifies M world ins proof).StopsWhen (Permitted M) (· ≠ .undefined))
+
+/-- Progress: a scheme is complete on a run. For a resolved scheme with no samples declared, a
+model whose layout is lawful, a source, and a number `k` of attempts below the scheme's: where
+the protocol under the scheme's lines at each number before `k` stops naming the prover with
+the reason `abort`, on a run whose wire's values cross; and at `k` returns, on a run whose
+wire's values cross and whose recovered messages are what the recovery computes from the
+statement and what the proof holds of that wire; the prover of the scheme, alone against the
+source, returns its part of the run's result with a proof, and the verifier, alone on that
+proof, returns its part. With a retry, the entry's shape reaches the retried attempt at most
+once on a path. In either world. Nothing is asked of a value of a public coin that the run
+does not have. -/
+def completeOnARun : Prop :=
+  ∀ (a : Admitted V) declaration (L : Lines V), c.resolve a declaration = .ok (some L) →
+    L.declaration.samples.isEmpty = true →
+    ∀ (M : Model V) (world : Challenge) (values : HList (LVal M) L.entry.ins)
+      (source : Source M) (k : Nat),
+      L.LayoutLawful M → k < L.attempts →
+      (∀ bound site, L.declaration.retry = some (bound, site) →
+        L.entry.shape.atMostOnce site [] = true) →
+      (∀ j, j < k → ∃ events who why,
+        GRun M source (L.protocolAt M world values j) events (.stopped who why) ∧
+          L.prover ∈ who ∧ why.isAbort = true ∧ Lines.CrossesWire M (L.sent events)) →
+      ∀ (events : List (Event M)) (out : HList (LVal M) L.entry.outs),
+        GRun M source (L.protocolAt M world values k) events (.returned out) →
+        Lines.CrossesWire M (L.sent events) →
+        (∀ (r : L.Reading M), r.ahead = Lines.heldOf L (L.sent events) →
+          ∀ (at_ : Occurrence) (τ : V.Ty) (x : M.Val τ) recover,
+            Transport.Entry.message at_ τ x ∈ L.sent events →
+            L.recovered.find at_.slot τ = some recover →
+              L.recoverMessage M
+                (statementValues M L.prover L.prover L.verifier (hideAll M L.prover values)) r
+                recover = .ok x) →
+        ∃ proof recordP recordV,
+          Alone M source L.prover (L.proves M world (hideAll M L.prover values)) recordP
+            (.returned (hideAll M L.prover out, proof)) ∧
+          Alone M source L.verifier (L.verifies M world (hideAll M L.verifier values) proof)
+            recordV (.returned (hideAll M L.verifier out))
 
 /-- A view: the identity of a scheme reads its declaration and the erased definitions that its
 entry and its declaration reach, and nothing else: not the association, not the annotation,

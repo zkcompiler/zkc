@@ -72,6 +72,15 @@ def listNodupBool {A : Type} [DecidableEq A] : List A → Bool
   | [] => true
   | x :: xs => !decide (x ∈ xs) && listNodupBool xs
 
+/-- A list that the check finds free of duplicates has none. -/
+theorem listNodupBool_nodup {A : Type} [DecidableEq A] :
+    ∀ {l : List A}, listNodupBool l = true → l.Nodup
+  | [], _ => List.nodup_nil
+  | x :: xs, checked => by
+      simp only [listNodupBool, Bool.and_eq_true, Bool.not_eq_true', decide_eq_false_iff_not]
+        at checked
+      exact List.nodup_cons.mpr ⟨checked.1, listNodupBool_nodup checked.2⟩
+
 /-- **The bounds on draws that a derived construction declares are of the suite's decoders**:
 each entry names a definition that the suite's module has at the slot of a decoder, bound to
 a law or not, each definition once, with a bound above zero. An entry that named nothing, or
