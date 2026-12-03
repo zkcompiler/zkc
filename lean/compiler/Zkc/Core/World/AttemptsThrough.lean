@@ -190,57 +190,67 @@ end Channel.LetsAttemptsThrough
 section
 variable {ρ : Type} {R : Channel (RSig M) (RSig M) Stop ρ} {outside : Stop → Prop}
 
-/-- An effect that is not of an attempt keeps the phase. -/
-theorem Program.Phase.step_other (site : Site) (phase : Program.Phase) {op : ROp M}
-    (other : ROp.ofAttempt op = false) : Program.Phase.step M site phase op = some phase := by
+/-- An effect that is not of an attempt is no mark at any site. -/
+theorem ROp.otherThanMarkAt_of_other (site : Site) {op : ROp M}
+    (other : ROp.ofAttempt op = false) : ROp.OtherThanMarkAt M site op := by
   cases op with
   | «begin» => exact nomatch other
   | settle => exact nomatch other
-  | _ => cases phase <;> rfl
+  | _ => trivial
 
 /-- A process that asks no effect of an attempt, and whose stops meet the condition, ends in
 the phase that it is run from. -/
 theorem Program.AsksNoAttempt.keeps (site : Site) (phase : Program.Phase) {A : Type} :
     ∀ {p : Program M A}, Program.AsksNoAttempt p → p.Stops outside →
-      p.Follows (fun _ _ => True) (Program.Phase.step M site) (fun reached _ => reached = phase)
-        (Program.Phase.stops outside) phase
+      Process.Follows (fun _ _ => True) (Program.Phase.allows M site)
+        (fun phase op _ => Program.Phase.moved M site phase op) (fun reached _ => reached = phase)
+        (Program.Phase.stops outside) phase p
   | .done _, _, _ => rfl
   | .halt _, _, quiet => by cases phase <;> first | trivial | exact quiet
-  | .call _ _, none_, quiet =>
-      Process.Follows.call_iff.mpr ⟨phase, Program.Phase.step_other site phase none_.1,
-        fun x _ => Program.AsksNoAttempt.keeps site phase (none_.2 x trivial) (quiet x trivial)⟩
+  | .call _ _, none_, quiet => by
+      have kept := Program.Phase.step_notMark site phase
+        (ROp.otherThanMarkAt_of_other site none_.1)
+      rw [Process.Follows, Program.Phase.allows, Program.Phase.moved, kept]
+      exact ⟨rfl, fun x _ =>
+        Program.AsksNoAttempt.keeps site phase (none_.2 x trivial) (quiet x trivial)⟩
 
 /-- A process that follows the automaton of an attempt, with its results mapped. -/
 theorem Program.Phased.map (site : Site) {A B : Type} (f : A → B) {phase : Program.Phase}
     {p : Program M A} (once : Program.Phased M site outside phase p) :
     Program.Phased M site outside phase (p.map f) :=
-  Process.Follows.map f p phase once
+  (Process.Follows.map_iff f p phase).mpr once
 
 /-- **Under a channel that lets attempts through and whose stops meet the condition, a process
 that follows the automaton of an attempt from a phase follows it from that phase.** From
 before the body: the attempt still begins once, each stop outside the body meeting the
 condition. With the condition that the reason is not `abort`: every abort stays the body's
 under a channel that does not abort. It is the lifting of an automaton under a channel
-(`Process.Follows.under`): an effect of an attempt is asked below as it is, and the clause of
-another effect asks none and keeps the phase. -/
+(`Process.Follows.under`), with the phase above and the phase below the same: an effect of an
+attempt is asked below as it is, and the clause of another effect asks none and keeps the
+phase. -/
 theorem Program.Phased.under (through : R.LetsAttemptsThrough)
     (quiet : ∀ op s, (R.clause op s).Stops outside) (site : Site) {A : Type}
     (q : Program M A) (s : ρ) {phase : Program.Phase}
     (once : Program.Phased M site outside phase q) :
     Program.Phased M site outside phase (R.run q s) :=
-  Process.Follows.mono (fun _ _ _ => trivial) (fun _ _ stop => stop) _ phase
-    (Process.Follows.under R (fun op s from_ to_ moved => by
-      cases is : ROp.ofAttempt op with
-      | true =>
-          rw [through.passes op s is]
-          exact Process.Follows.call_iff.mpr ⟨to_, moved, fun _ _ => ⟨rfl, trivial⟩⟩
-      | false =>
-          have same : to_ = from_ :=
-            Option.some.inj (moved.symm.trans (Program.Phase.step_other site from_ is))
-          subst same
-          exact Process.Follows.mono (fun _ _ at_ => ⟨at_, trivial⟩) (fun _ _ stop => stop) _ _
-            (Program.AsksNoAttempt.keeps site to_ (through.others op s is) (quiet op s)))
-      q s phase once)
+  Process.Follows.mono (fun _ _ ok => ok) (fun _ _ ok => ok) (fun _ _ _ => trivial)
+    (fun _ _ stop => stop) _ phase
+    (Process.Follows.under R (fun above below _ => above = below)
+      (fun op s above below allowed same => by
+        subst same
+        cases is : ROp.ofAttempt op with
+        | true =>
+            rw [through.passes op s is]
+            exact ⟨allowed, fun _ _ => ⟨trivial, rfl⟩⟩
+        | false =>
+            have kept := Program.Phase.step_notMark site above
+              (ROp.otherThanMarkAt_of_other site is)
+            exact Process.Follows.mono (fun _ _ ok => ok) (fun _ _ ok => ok)
+              (fun reached _ at_ => ⟨trivial, by
+                rw [at_]; simp only [Program.Phase.moved, kept, Option.getD_some]⟩)
+              (fun _ _ stop => stop) _ _
+              (Program.AsksNoAttempt.keeps site above (through.others op s is) (quiet op s)))
+      (fun _ _ _ _ same stop => same ▸ stop) q s phase phase rfl once)
 
 end
 

@@ -271,9 +271,14 @@ them in answer to another effect, lets attempts through (`Channel.LetsAttemptsTh
 the numbering under it, and a process whose attempt begins once, its stops outside the body
 meeting a condition that the channel's stops meet, stays one under it. "Begins once", "inside
 the first body" and "begins none" are the three phases of one automaton over a process's
-effects (`Program.Phased`), and an automaton over effects has its sequencing, its map of
-results and its lifting under a channel once, for any automaton (`Process.Follows`,
-`Zkc/Core/Process/Follows.lean`). No statement of
+effects (`Program.Phased`). An automaton over effects (`Process.Follows`,
+`Zkc/Core/Process/Follows.lean`) allows an effect from a state by a proposition and moves by
+the effect and its reply, so a state can hold what the process was given; its sequencing, its
+map of results, its change of stops, its recovery and its iteration are proved once, and so is
+its lifting under a channel, with a relation between the state above, the state below and the
+channel's state (`Process.Follows.under`, `Zkc/Core/Process/Channel.lean`). What holds at each
+effect of a process (`Process.Each`) is the automaton of one state, by definition, and its
+rules are the automaton's. No statement of
 completeness uses any of these yet. A prover under its
 lines is retried by `Program.retry` (below). A line above the retry starts each
 attempt in the state that it had at the attempt, and the statements here reach such lines; a

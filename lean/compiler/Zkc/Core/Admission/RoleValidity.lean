@@ -717,7 +717,7 @@ mutual
                   have hsp := hlist_split_all carried ys hys
                   have hst' := ih (i + 1) ((HList.split carried ys).1, s.2.push (HList.split carried ys).2)
                     ⟨hsp.1, pushAll_rv_valid M hs.2 hsp.2⟩
-                  simpa [Process.Each, Nat.add_assoc, Nat.add_comm, Nat.add_left_comm] using hst')
+                  simpa [Process.Each.done_iff, Nat.add_assoc, Nat.add_comm, Nat.add_left_comm] using hst')
                 (fun _ _ => trivial) hBody
         have hRun := hIter count 0 (env.all initial, HList.empties each)
           ⟨env_all_rv_valid M hv initial, hEmpty each⟩

@@ -1,108 +1,131 @@
 module
 
-public import Zkc.Core.Process.Channel
+public import Zkc.Core.Process.Process
 
 @[expose] public section
 
 /-!
 A process follows an automaton over its effects.
 
-`Process.Follows permitted step onDone onHalt q p`: on every path of permitted replies from the
-state `q`, each effect is one that the automaton allows there (`step q op` is a state) and
-moves it, and a result and a stop meet conditions of the state reached. A fact about a process
-that depends on where the path is (before, inside or after an attempt's body; what was asked
-so far) is such an automaton, and has its sequencing, its map of results and its lifting under
-a channel from the lemmas here, once. `Process.Each` is the automaton of one state that allows
-the effects that satisfy `here`. Nothing here depends on a vocabulary.
+`Process.Follows permitted allowed next onDone onHalt q p`: on every path of permitted replies
+from the state `q`, each effect is one that the automaton allows there (`allowed q op`, a
+proposition) and moves it by the effect and its reply (`next q op reply`), and a result and a
+stop meet conditions of the state reached. A fact about a process that depends on where the
+path is (before, inside or after an attempt's body; what was asked so far; what was received)
+is such an automaton, and has its sequencing, its map of results, its change of stops and its
+iteration from the lemmas here, once; its lifting under a channel is in `Process/Channel.lean`
+(`Process.Follows.under`). The automaton of one state that allows the effects that satisfy a
+condition is `Process.Each` (`Process/Each.lean`), by definition. Nothing here depends on a
+vocabulary.
+
+The allowance is a proposition and not a decision, so a condition that nothing decides (that a
+payload is valid in a model) is an automaton. The move reads the reply, so a state can hold
+what the process was given: the number of an attempt, a message that it got, a coin that it
+heard.
 -/
 
 namespace Zkc.Core
 
-variable {S T : Sig} {H σ A B Q : Type}
+variable {S : Sig} {H A B Q : Type}
 
 /-- **On every path of permitted replies, from the state `q`, each effect is one that the
-automaton allows there and moves it; a result and a stop meet conditions of the state
-reached.** -/
-def Process.Follows (permitted : ∀ op, S.Reply op → Prop) (step : Q → S.Op → Option Q)
-    (onDone : Q → A → Prop) (onHalt : Q → H → Prop) : Q → Process S H A → Prop
+automaton allows there, and the effect and its reply move it; a result and a stop meet
+conditions of the state reached.** -/
+def Process.Follows (permitted : ∀ op, S.Reply op → Prop) (allowed : Q → S.Op → Prop)
+    (next : Q → (op : S.Op) → S.Reply op → Q) (onDone : Q → A → Prop) (onHalt : Q → H → Prop) :
+    Q → Process S H A → Prop
   | q, .done a => onDone q a
   | q, .halt why => onHalt q why
-  | q, .call op k =>
-      match step q op with
-      | none => False
-      | some q' =>
-          ∀ reply, permitted op reply → Process.Follows permitted step onDone onHalt q' (k reply)
+  | q, .call op k => allowed q op ∧
+      ∀ reply, permitted op reply →
+        Process.Follows permitted allowed next onDone onHalt (next q op reply) (k reply)
 
 namespace Process.Follows
 
-variable {permitted : ∀ op, S.Reply op → Prop} {step : Q → S.Op → Option Q}
-  {onHalt : Q → H → Prop}
+variable {permitted : ∀ op, S.Reply op → Prop} {allowed : Q → S.Op → Prop}
+  {next : Q → (op : S.Op) → S.Reply op → Q} {onHalt : Q → H → Prop}
 
-/-- At an effect: the automaton allows it, and the rest follows from the state that it moves
-to, for every permitted reply. -/
-theorem call_iff {onDone : Q → A → Prop} {q : Q} {op : S.Op} {k : S.Reply op → Process S H A} :
-    (Process.call op k).Follows permitted step onDone onHalt q ↔
-      ∃ q', step q op = some q' ∧
-        ∀ reply, permitted op reply → (k reply).Follows permitted step onDone onHalt q' := by
-  rw [Process.Follows]
-  split
-  · next none_ => exact ⟨False.elim, fun ⟨_, same, _⟩ => nomatch none_.symm.trans same⟩
-  · next q' some_ =>
-      exact ⟨fun h => ⟨q', some_, h⟩,
-        fun ⟨_, same, h⟩ => Option.some.inj (some_.symm.trans same) ▸ h⟩
-
-/-- Sequencing: what follows the first part follows from the state that it returns in. -/
-theorem bind {onDone : Q → A → Prop} {onDone' : Q → B → Prop} {f : A → Process S H B} :
-    ∀ (p : Process S H A) (q : Q), p.Follows permitted step onDone onHalt q →
-      (∀ q' a, onDone q' a → (f a).Follows permitted step onDone' onHalt q') →
-      (p.bind f).Follows permitted step onDone' onHalt q
-  | .done a, q, h, rest => rest q a h
-  | .halt _, _, h, _ => h
-  | .call op k, q, h, rest => by
-      obtain ⟨q', moved, later⟩ := call_iff.mp h
-      exact call_iff.mpr ⟨q', moved, fun reply allowed =>
-        bind (k reply) q' (later reply allowed) rest⟩
-
-/-- A map of the results. -/
-theorem map {onDone : Q → B → Prop} (f : A → B) :
+/-- Sequencing: the first process's results, at the state that it returns in, are those from
+which the rest follows. -/
+theorem bind_iff {onDone : Q → B → Prop} (f : A → Process S H B) :
     ∀ (p : Process S H A) (q : Q),
-      p.Follows permitted step (fun q a => onDone q (f a)) onHalt q →
-      (p.map f).Follows permitted step onDone onHalt q
-  | .done _, _, h => h
-  | .halt _, _, h => h
-  | .call op k, q, h => by
-      obtain ⟨q', moved, later⟩ := call_iff.mp h
-      exact call_iff.mpr ⟨q', moved, fun reply allowed => map f (k reply) q' (later reply allowed)⟩
+      Process.Follows permitted allowed next onDone onHalt q (p.bind f) ↔
+        Process.Follows permitted allowed next
+          (fun q' a => Process.Follows permitted allowed next onDone onHalt q' (f a)) onHalt q p
+  | .done _, _ => Iff.rfl
+  | .halt _, _ => Iff.rfl
+  | .call op k, q =>
+      and_congr Iff.rfl (forall_congr' fun reply => imp_congr_right fun _ =>
+        bind_iff f (k reply) (next q op reply))
 
-/-- Weaker conditions on the results and the stops. -/
-theorem mono {onDone onDone' : Q → A → Prop} {onHalt' : Q → H → Prop}
+/-- Weaker conditions: fewer replies permitted, more effects allowed, and weaker conditions on
+the results and the stops. -/
+theorem mono {permitted' : ∀ op, S.Reply op → Prop} {allowed' : Q → S.Op → Prop}
+    {onDone onDone' : Q → A → Prop} {onHalt' : Q → H → Prop}
+    (replies : ∀ op reply, permitted' op reply → permitted op reply)
+    (effects : ∀ q op, allowed q op → allowed' q op)
     (done : ∀ q a, onDone q a → onDone' q a) (halt : ∀ q why, onHalt q why → onHalt' q why) :
-    ∀ (p : Process S H A) (q : Q), p.Follows permitted step onDone onHalt q →
-      p.Follows permitted step onDone' onHalt' q
+    ∀ (p : Process S H A) (q : Q), Process.Follows permitted allowed next onDone onHalt q p →
+      Process.Follows permitted' allowed' next onDone' onHalt' q p
   | .done a, q, h => done q a h
   | .halt why, q, h => halt q why h
-  | .call op k, q, h => by
-      obtain ⟨q', moved, later⟩ := call_iff.mp h
-      exact call_iff.mpr ⟨q', moved, fun reply allowed =>
-        mono done halt (k reply) q' (later reply allowed)⟩
+  | .call op k, q, h =>
+      ⟨effects q op h.1, fun reply ok =>
+        mono replies effects done halt (k reply) _ (h.2 reply (replies op reply ok))⟩
 
-/-- **A channel keeps what its clause keeps at one effect**: where, at each effect that the
-automaton above allows from `q` to `q'`, the clause runs from `q` to `q'` below with a
-permitted reply, the run under the channel follows the automaton below. -/
-theorem under {permitted' : ∀ op, T.Reply op → Prop} {step' : Q → T.Op → Option Q}
-    (c : Channel S T H σ) {onDone : Q → A → Prop}
-    (atEffect : ∀ op s q q', step q op = some q' →
-      (c.clause op s).Follows permitted' step' (fun q'' out => q'' = q' ∧ permitted op out.1)
-        onHalt q) :
-    ∀ (p : Process S H A) (s : σ) (q : Q), p.Follows permitted step onDone onHalt q →
-      (c.run p s).Follows permitted' step' (fun q out => onDone q out.1) onHalt q
-  | .done _, _, _, h => h
-  | .halt _, _, _, h => h
-  | .call op k, s, q, h => by
-      obtain ⟨q', moved, later⟩ := call_iff.mp h
-      exact bind _ q (atEffect op s q q' moved) fun q'' out held => by
-        obtain ⟨rfl, allowed⟩ := held
-        exact under c atEffect (k out.1) out.2 q'' (later out.1 allowed)
+/-- Sequencing: what follows the first part follows from the state that it returns in. -/
+theorem bind {onDone : Q → A → Prop} {onDone' : Q → B → Prop} {f : A → Process S H B}
+    {p : Process S H A} {q : Q} (first : Process.Follows permitted allowed next onDone onHalt q p)
+    (rest : ∀ q' a, onDone q' a → Process.Follows permitted allowed next onDone' onHalt q' (f a)) :
+    Process.Follows permitted allowed next onDone' onHalt q (p.bind f) :=
+  (bind_iff f p q).mpr
+    (mono (fun _ _ ok => ok) (fun _ _ ok => ok) rest (fun _ _ stop => stop) p q first)
+
+/-- A map of the results. -/
+theorem map_iff {onDone : Q → B → Prop} (f : A → B) :
+    ∀ (p : Process S H A) (q : Q),
+      Process.Follows permitted allowed next onDone onHalt q (p.map f) ↔
+        Process.Follows permitted allowed next (fun q' a => onDone q' (f a)) onHalt q p
+  | .done _, _ => Iff.rfl
+  | .halt _, _ => Iff.rfl
+  | .call op k, q =>
+      and_congr Iff.rfl (forall_congr' fun reply => imp_congr_right fun _ =>
+        map_iff f (k reply) (next q op reply))
+
+/-- A change of the stops. -/
+theorem mapHalt_iff {H' : Type} {onDone : Q → A → Prop} {onHalt : Q → H' → Prop} (f : H → H') :
+    ∀ (p : Process S H A) (q : Q),
+      Process.Follows permitted allowed next onDone onHalt q (p.mapHalt f) ↔
+        Process.Follows permitted allowed next onDone (fun q' why => onHalt q' (f why)) q p
+  | .done _, _ => Iff.rfl
+  | .halt _, _ => Iff.rfl
+  | .call op k, q =>
+      and_congr Iff.rfl (forall_congr' fun reply => imp_congr_right fun _ =>
+        mapHalt_iff f (k reply) (next q op reply))
+
+/-- A recovery: the stops are those from which the recovery follows, at the state that the
+process stopped in. -/
+theorem recover_iff {H' : Type} {onDone : Q → A → Prop} {onHalt : Q → H' → Prop}
+    (f : H → Process S H' A) :
+    ∀ (p : Process S H A) (q : Q),
+      Process.Follows permitted allowed next onDone onHalt q (p.recover f) ↔
+        Process.Follows permitted allowed next onDone
+          (fun q' why => Process.Follows permitted allowed next onDone onHalt q' (f why)) q p
+  | .done _, _ => Iff.rfl
+  | .halt _, _ => Iff.rfl
+  | .call op k, q =>
+      and_congr Iff.rfl (forall_congr' fun reply => imp_congr_right fun _ =>
+        recover_iff f (k reply) (next q op reply))
+
+/-- Iteration: an invariant of the state and the value that each step keeps is kept by the
+steps from `start`. -/
+theorem iterate {inv : Q → A → Prop} {step : Nat → A → Process S H A}
+    (kept : ∀ i q a, inv q a → Process.Follows permitted allowed next inv onHalt q (step i a)) :
+    ∀ (count start : Nat) (q : Q) (a : A), inv q a →
+      Process.Follows permitted allowed next inv onHalt q (Process.iterate count step start a)
+  | 0, _, _, _, holds => holds
+  | count + 1, start, q, a, holds =>
+      bind (kept start q a holds) fun q' b later => iterate kept count (start + 1) q' b later
 
 end Process.Follows
 

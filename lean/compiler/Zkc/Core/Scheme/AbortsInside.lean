@@ -36,30 +36,12 @@ variable {V : Vocabulary} {M : Model V}
 
 /-! ## Conditions kept by every effect but a mark at the site -/
 
-/-- An effect that is neither the beginning nor the end of an attempt at `site`. -/
-def ROp.OtherThanMarkAt (site : Site) : ROp M → Prop
-  | .begin at_ => at_.site ≠ site
-  | .settle at_ => at_.site ≠ site
-  | _ => True
-
 /-- A condition on processes that a stop meeting `out` meets, and that an effect other than a
 mark at `site` keeps. -/
 structure ClosedAt (site : Site) (out : Stop → Prop) {A : Type} (P : Program M A → Prop) :
     Prop where
   halt : ∀ why, out why → P (.halt why)
-  call : ∀ (op : ROp M) k, ROp.OtherThanMarkAt site op → (∀ x, P (k x)) → P (.call op k)
-
-/-- An effect that is no mark at the site keeps the phase of the site's attempt. -/
-theorem Program.Phase.step_notMark (site : Site) (phase : Program.Phase) {op : ROp M}
-    (notMark : ROp.OtherThanMarkAt site op) : Program.Phase.step M site phase op = some phase := by
-  cases op with
-  | «begin» at_ =>
-      have apart : at_.site ≠ site := notMark
-      cases phase <;> first | rfl | simp [Program.Phase.step, apart]
-  | settle at_ =>
-      have apart : at_.site ≠ site := notMark
-      cases phase <;> first | rfl | simp [Program.Phase.step, apart]
-  | _ => cases phase <;> rfl
+  call : ∀ (op : ROp M) k, ROp.OtherThanMarkAt M site op → (∀ x, P (k x)) → P (.call op k)
 
 /-- **The automaton of an attempt, from any phase, is such a condition**: the three conditions
 of the retry (`Program.BeginsOnce`, `Program.EndsOnce`, `Program.NoBegin`) are its phases. -/
