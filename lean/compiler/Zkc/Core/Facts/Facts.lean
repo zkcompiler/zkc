@@ -34,7 +34,7 @@ def Defs.FunctionsRespect : {hs : Headers V} → Defs V hs → Prop
   | _, .protocol _ _ _ _ rest => Defs.FunctionsRespect rest
 
 /-- Every role program of every protocol on valid inputs, bound to the names of the protocol's
-inputs, and permitted replies: no loop runs more often than its bound. -/
+inputs, and valid replies (`ValidReply`): no loop runs more often than its bound. -/
 def Defs.ProtocolsRespect : {hs : Headers V} → Defs V hs → Prop
   | _, .nil => True
   | _, .fn _ _ _ _ rest _ => Defs.ProtocolsRespect rest
