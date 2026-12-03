@@ -431,6 +431,74 @@ theorem flows_under_count :
       | given kind owner hearers at_ ins payload τ => exact ⟨trivial, fun _ _ => trivial⟩)
     _ _ shown_fromFirst
 
+/-! ## An automaton over effects -/
+
+/-- **What holds at each effect is the automaton of one state**, by definition. -/
+example {A : Type} (p : Protocol plainModel A) :
+    p.Each (fun _ _ => True) fromFirst (fun _ => True) (fun _ => True) ↔
+      Process.Follows (fun _ _ => True) (fun (_ : Unit) => fromFirst) (fun _ _ _ => ())
+        (fun _ _ => True) (fun _ _ => True) () p :=
+  Iff.rfl
+
+/-- The coin that was given last, with its type: a state that holds a reply. -/
+def lastGiven : Option ((τ : plain.Ty) × plainModel.Val τ) → (op : GOp plainModel) →
+    (GSig plainModel).Reply op → Option ((τ : plain.Ty) × plainModel.Val τ)
+  | _, .given _ _ _ _ _ _ τ, v => some ⟨τ, v⟩
+  | given, .flow .., _ => given
+
+/-- A flow gives the coin that was given last. -/
+def givesTheCoin : Option ((τ : plain.Ty) × plainModel.Val τ) → GOp plainModel → Prop
+  | given, .flow _ _ _ _ τ x => given = some ⟨τ, x⟩
+  | _, .given .. => True
+
+/-- **A state of the automaton holds what the process was given**: the message of `shown` is
+the coin that it was given, for every value of the coin. -/
+theorem shown_gives_its_coin :
+    Process.Follows (fun _ _ => True) givesTheCoin lastGiven (fun _ _ => True) (fun _ _ => True)
+      Option.none (Marked.plain plainModel shown) :=
+  ⟨trivial, fun _ _ => ⟨rfl, fun _ _ => trivial⟩⟩
+
+/-- Control: a process that gives another value than the coin does not follow it. -/
+theorem another_value_is_refused :
+    ¬ Process.Follows (fun _ _ => True) givesTheCoin lastGiven (fun _ _ => True)
+      (fun _ _ => True) Option.none
+      ((.call (.given (.coin ()) 0 [] ⟨[], ⟨2⟩⟩ [] .nil .nat) fun (v : Nat) =>
+        .call (.flow .message 0 [1] ⟨[], ⟨3⟩⟩ .nat (v + 1)) fun _ => .done ()) :
+        Protocol plainModel Unit) := by
+  intro follows
+  have at_ : some (⟨.nat, (0 : Nat)⟩ : (τ : plain.Ty) × plainModel.Val τ) = some ⟨.nat, (1 : Nat)⟩ :=
+    (follows.2 (0 : Nat) trivial).1
+  cases at_
+
+/-- The flows from the first role that the second gets, counted: the automaton whose state the
+counting channel's state is to equal. -/
+def countsFlows : Nat → (op : GOp plainModel) → (GSig plainModel).Reply op → Nat
+  | n, .flow _ giver getters _ _ _, _ => if giver = 0 ∧ 1 ∈ getters then n + 1 else n
+  | n, .given .., _ => n
+
+theorem shown_has_one_flow :
+    Process.Follows (fun _ _ => True) (fun (_ : Nat) _ => True) countsFlows (fun n _ => n = 1)
+      (fun _ _ => True) 0 (Marked.plain plainModel shown) :=
+  ⟨trivial, fun _ _ => ⟨trivial, fun _ _ => rfl⟩⟩
+
+/-- **A channel keeps an automaton, with a relation to the channel's state**
+(`Process.Follows.under`): the counting channel's state is the automaton's count at every
+effect, so `shown` under it returns with the count `1`. -/
+theorem count_under_the_channel :
+    Process.Follows (fun _ _ => True) (fun (_ : Unit) _ => True) (fun _ _ _ => ())
+      (fun _ out => out.2 = 1) (fun _ _ => True) ()
+      ((countOnProtocol 0 1).run (Marked.plain plainModel shown) 0) :=
+  Process.Follows.mono (fun _ _ ok => ok) (fun _ _ ok => ok)
+    (fun _ _ kept => by obtain ⟨_, same, one⟩ := kept; exact same ▸ one) (fun _ _ stop => stop)
+    _ ()
+    (Process.Follows.under (countOnProtocol 0 1) (fun counted _ state => counted = state)
+      (fun op state counted _ _ same => by
+        subst same
+        cases op with
+        | flow kind giver getters at_ τ x => exact ⟨trivial, fun _ _ => ⟨trivial, rfl⟩⟩
+        | given kind owner hearers at_ ins payload τ => exact ⟨trivial, fun _ _ => ⟨trivial, rfl⟩⟩)
+      (fun _ _ _ _ _ stop => stop) _ 0 0 () rfl shown_has_one_flow)
+
 /-- Among the events of a process with marks, every flow is given by the first role. -/
 def fromFirstMarked : MarkedOp plainModel → Prop
   | .event op => fromFirst op

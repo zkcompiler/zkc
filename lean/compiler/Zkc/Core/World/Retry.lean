@@ -321,6 +321,34 @@ def Program.Phase.step (site : Site) : Program.Phase → ROp M → Option Progra
   | .after, .begin at_ => if at_.site = site then none else some .after
   | phase, _ => some phase
 
+/-- Whether the automaton allows an effect from a phase. -/
+def Program.Phase.allows (site : Site) (phase : Program.Phase) (op : ROp M) : Prop :=
+  (Program.Phase.step M site phase op).isSome = true
+
+/-- The phase that an allowed effect moves to. -/
+def Program.Phase.moved (site : Site) (phase : Program.Phase) (op : ROp M) : Program.Phase :=
+  (Program.Phase.step M site phase op).getD phase
+
+/-- An effect that is neither the beginning nor the end of an attempt at `site`. -/
+def ROp.OtherThanMarkAt (site : Site) : ROp M → Prop
+  | .begin at_ => at_.site ≠ site
+  | .settle at_ => at_.site ≠ site
+  | _ => True
+
+variable {M} in
+/-- An effect that is no mark at the site keeps the phase of the site's attempt. -/
+theorem Program.Phase.step_notMark (site : Site) (phase : Program.Phase) {op : ROp M}
+    (notMark : ROp.OtherThanMarkAt M site op) :
+    Program.Phase.step M site phase op = some phase := by
+  cases op with
+  | «begin» at_ =>
+      have apart : at_.site ≠ site := notMark
+      cases phase <;> first | rfl | simp [Program.Phase.step, apart]
+  | settle at_ =>
+      have apart : at_.site ≠ site := notMark
+      cases phase <;> first | rfl | simp [Program.Phase.step, apart]
+  | _ => cases phase <;> rfl
+
 /-- A stop inside the body is any; before the body or after its end it meets `outside`. -/
 def Program.Phase.stops {H : Type} (outside : H → Prop) : Program.Phase → H → Prop
   | .inside, _ => True
@@ -331,8 +359,9 @@ def Program.Phase.stops {H : Type} (outside : H → Prop) : Program.Phase → H 
 each stop outside that body meets `outside`. -/
 def Program.Phased (site : Site) {H A : Type} (outside : H → Prop) (phase : Program.Phase)
     (p : Process (RSig M) H A) : Prop :=
-  p.Follows (fun _ _ => True) (Program.Phase.step M site) (fun _ _ => True)
-    (Program.Phase.stops outside) phase
+  Process.Follows (fun _ _ => True) (Program.Phase.allows M site)
+    (fun phase op _ => Program.Phase.moved M site phase op) (fun _ _ => True)
+    (Program.Phase.stops outside) phase p
 
 /-- No beginning of the attempt at `site`, on any path, and each stop meets `outside`: the
 process from the phase after the body. -/
@@ -375,31 +404,33 @@ theorem Program.Phased.call_iff {phase : Program.Phase} {op : ROp M}
     Program.Phased M site outside phase (.call op c) ↔
       ∀ x, Program.Phased M site outside next (c x) := by
   unfold Program.Phased
-  rw [Process.Follows.call_iff]
-  exact ⟨fun ⟨q', same, rest⟩ x => Option.some.inj (moved.symm.trans same) ▸ rest x trivial,
-    fun rest => ⟨next, moved, fun x _ => rest x⟩⟩
+  rw [Process.Follows, Program.Phase.allows, Program.Phase.moved, moved]
+  exact ⟨fun rest x => rest.2 x trivial, fun rest => ⟨rfl, fun x _ => rest x⟩⟩
+
+/-- An effect that the automaton does not allow from a phase is not followed. -/
+theorem Program.Phased.not_call {phase : Program.Phase} {op : ROp M}
+    {c : (RSig M).Reply op → Process (RSig M) H A}
+    (refused : Program.Phase.step M site phase op = none) :
+    ¬ Program.Phased M site outside phase (.call op c) := by
+  unfold Program.Phased
+  rw [Process.Follows, Program.Phase.allows, refused]
+  exact fun follows => nomatch follows.1
 
 /-- After the body: an effect is no beginning of the attempt, and the rest begins none. -/
 theorem Program.noBegin_call {op : ROp M} {c : (RSig M).Reply op → Process (RSig M) H A} :
     Program.NoBegin M site outside (.call op c) ↔
       (∀ at_, op = .begin at_ → at_.site ≠ site) ∧ ∀ x, Program.NoBegin M site outside (c x) := by
-  unfold Program.NoBegin Program.Phased
-  rw [Process.Follows.call_iff]
   cases op with
   | «begin» at_ =>
       by_cases here : at_.site = site
-      · exact ⟨fun ⟨_, same, _⟩ => by simp [Program.Phase.step, here] at same,
+      · exact ⟨fun follows => absurd follows
+            (Program.Phased.not_call (by simp [Program.Phase.step, here])),
           fun ⟨apart, _⟩ => absurd here (apart at_ rfl)⟩
-      · exact ⟨fun ⟨q', same, rest⟩ => (by
-            have moved : q' = .after := by simpa [Program.Phase.step, here] using same.symm
-            subst moved
-            exact ⟨fun _ eq => by cases eq; exact here, fun x => rest x trivial⟩),
-          fun ⟨_, rest⟩ => ⟨.after, by simp [Program.Phase.step, here], fun x _ => rest x⟩⟩
+      · exact (Program.Phased.call_iff (next := .after) (by simp [Program.Phase.step, here])).trans
+          ⟨fun rest => ⟨fun _ eq => by cases eq; exact here, rest⟩, fun rest => rest.2⟩
   | _ =>
-      exact ⟨fun ⟨q', same, rest⟩ => (by
-          cases same
-          exact ⟨fun _ eq => (nomatch eq), fun x => rest x trivial⟩),
-        fun ⟨_, rest⟩ => ⟨.after, rfl, fun x _ => rest x⟩⟩
+      exact (Program.Phased.call_iff (next := .after) rfl).trans
+        ⟨fun rest => ⟨fun _ eq => (nomatch eq), rest⟩, fun rest => rest.2⟩
 
 /-- After the body, each stop on a path meets `outside`. -/
 theorem Program.NoBegin.every : ∀ {p : Process (RSig M) H A},
