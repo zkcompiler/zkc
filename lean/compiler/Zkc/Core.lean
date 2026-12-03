@@ -131,6 +131,7 @@ public import Zkc.Core.Scheme.Lines
 public import Zkc.Core.Scheme.LinesCarry
 public import Zkc.Core.Scheme.FunctionStops
 public import Zkc.Core.Scheme.AbortsInside
+public import Zkc.Core.Scheme.AbsorbOrder
 public import Zkc.Core.Scheme.LinesRetry
 public import Zkc.Core.Scheme.LinesComplete
 public import Zkc.Core.Scheme.LinesKept

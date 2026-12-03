@@ -268,47 +268,66 @@ prover's; and the protocol whose abort reads the public coin, under a scheme tha
 retry, stops with the prover's abort, which only a declared retry allows
 (`Zkc/Tests/Core/Deployment/LineEveryPath.lean`).
 
-**In the world that asks a service, the question of a draw names what the verifier has
-taken** (`Zkc/Core/Scheme/LinesQuestion.lean`). The statements before this one hold whatever a
-line absorbs: with the statement left out of the derived world's transcript, every one of
-them holds as it is stated (two proof scripts need a repair, and no statement changes). Two
-theorems say what the line of the asked world puts into a question.
+**In the world that asks a service, the question of a draw names the statement and
+everything that the verifier has got from the prover** (`Zkc/Core/Scheme/LinesQuestion.lean`,
+`Zkc/Core/Scheme/AbsorbOrder.lean`). The statements before these hold whatever a line absorbs:
+with the statement left out of the derived world's transcript, every one of them holds as it
+is stated (two proof scripts need a repair, and no statement changes).
 `Lines.Derived.verifier_asks`: on every path of the verifier's meaning under the scheme's own
 lines in that world (what `Lines.verifies` runs under the transport's reader), whatever
 replies it is given, each request at the occurrence of a draw is of the line's service, asks
 units of the suite's unit type, and has as its operands the session's bytes and the
-transcript (`Lines.Derived.transcriptOf`) of the statement and of the view at that draw,
-where the view is, in order, each message of the prover that the table of what is absorbed
-flags, with its site, type and value, and each coin that the prover hears, with its site and
-the counts drawn of it so far (`Lines.Derived.asking_names` has also that the line's state at
-the end is the transcript of the view). It has no hypothesis beyond that the scheme is
-derived: the meaning of a role asks at occurrences of the program (`roleMeaning_atProgram`,
-`Zkc/Core/Meaning/ConformanceOccurrences.lean`), which is what tells a draw of the line from a
-request of the program's own, and a statement whose entries are not written stops the line
-before the role runs. `Lines.Derived.transcriptOf_injective`: two statements of the
-entry's types whose values cross, and two views whose messages are at sites and of types that
-the table has, with values that cross, and whose coins are at sites with a plan, with one
-transcript, are one statement and one view. It asks the law of the suite's unit layout at the
-scheme (`Lines.UnitsLawful`: the format of bytes reads back each label that the scheme's line
-computes, and the format of each type of the statement and of each absorbed type reads back
-every value that crosses), which follows where every leaf of the unit layout reads back what
-it writes. The cover decides one thing more for it: two messages that are absorbed at one
-site have one type, since a label names the site alone. Three faults put into the line, one
-at a time, each leave the rest of the core building and make one of the two theorems false:
-no entry of the statement in the transcript before the run; no message flagged; one label
-for every message. Both are
-met at the Schnorr record of the tests: the unit layout's law there (the record's three
-labels by an evaluation in the kernel, the point's leaf by its proof), two statements and two
-commitments with two transcripts, and on one path of the verifier under its own lines the
-view that the automaton reaches (`Zkc/Tests/Core/Deployment/LineQuestion.lean`). The instances
-are of one message, one coin and one draw. The two theorems are not yet composed: that the
-view of a run is one that injectivity speaks of needs that the values which the verifier is
-given cross, which is the transport's reader's part. Not stated yet: that the table flags every
-message of the prover that a coin which the prover hears follows on a path; the world in
-which the coins are derived as this one under a service that replays the suite; a request of
-the program's own to the same service; injectivity at values that do not cross; what the
-transport's reader returns on units that no writer wrote; a coin of the verifier that nobody
-hears, which the verifier of a derived scheme asks of the world.
+transcript (`Lines.Derived.transcriptOf`) of the statement and of the view at that draw. The
+view is, in order, each message that the verifier has got from the prover, with its site,
+type and value, and each coin that the prover hears, with its site and the counts drawn of it
+so far; the record's table of what is absorbed is not in its definition. The view at a draw
+ends with the coin drawn, and each of its elements is at a place of the record (a message at
+a site and of a type that the table has, a coin at a site with a plan). It has no hypothesis
+beyond that the scheme is derived. It rests on what the line does
+(`Lines.Derived.asking_names`), on the order (`roleMeaning_absorbsFirst`: the verifier of a
+typed protocol asks no coin that the prover hears after a message of the prover that the
+analysis of the shape leaves out, from the role's conformance to the shape, with the cover's
+clause that the table has what the analysis flags, `Lines.derived_flagged`), and on that the
+meaning of a role asks at occurrences of the program (`roleMeaning_atProgram`), which tells a
+draw of the line from a request of the program's own.
+`Lines.Derived.transcriptOf_injective`: two statements of the entry's types whose values
+cross, and two views whose elements are at places of the record and whose messages' values
+cross, with one transcript, are one statement and one view. It asks the law of the suite's
+unit layout at the scheme (`Lines.UnitsLawful`: the format of bytes reads back each label
+that the scheme's line computes, and the format of each type of the statement and of each
+absorbed type reads back every value that crosses), which follows where every leaf of the
+unit layout reads back what it writes. The cover decides one thing more for it: two messages
+that are absorbed at one site have one type, since a label names the site alone.
+`Lines.Derived.asksOf_injective` is the two together: one request at a draw's occurrence that
+the automaton allows from two statements and two views has one statement and one view, for
+statements of the entry's types (`Lines.statement_types`) and values that cross. Five faults
+put into the core, one at a time, each leave the rest of the core building and stop one
+theorem: the closure of the flags over sites made false (`closeAbsorbSites_raises`); the flag
+of the last message inside an application, and of the last message of a loop's body
+(`Shape.Conforms.absorbsFirst`, at that case); the asked line absorbing nothing
+(`Lines.Derived.asking_names`); the cover's clause on what is absorbed removed
+(`Lines.derived_flagged`). With the stopped step assumed, the native row of that shape fails
+under the second, the third and the fourth. Before these statements the second and the third
+left the core and its kernel-checked tests building whole.
+Instances (`Zkc/Tests/Core/Deployment/LineQuestion.lean`): the unit layout's law at the
+Schnorr record (its three labels by an evaluation in the kernel, the point's leaf by its
+proof), two statements and two commitments with two transcripts; on one path of the Schnorr
+verifier, read off the run, the one question with its service, occurrence and operands, in
+which the response is not; on one path of the verifier of two blocks under an application,
+the two questions, the second with the first block's response in it; and a request that
+names its statement and its view. Two native rows (`Zkc/Tests/CoreExec/LineIdeal.lean`) ask
+the same of two rounds in a loop and of two applications, where the first round's response
+is the last message of the loop's body and the last message inside the application: what
+each request of the verifier's run carried is the transcript of the statement and of the
+view written by hand, and is not the transcript of the view without that response. A coin
+with more than one draw and a coin whose plan asks nothing have no instance. Not stated: that the values which the verifier is given cross
+(of its inputs a condition on who runs it, of the messages the transport's reader's part, on
+units that no writer wrote); the world in which the coins are derived as this one under a
+service that replays the suite, so the scheme that deploys is held to this by pinned values
+only; that a record's session bytes are those of the scheme's identity; a request of the
+program's own to the same service; injectivity at values that do not cross; a coin of the
+verifier that nobody hears, which the verifier of a derived scheme asks of the world and no
+question names.
 
 The core has no theorem yet for: completeness under the sampler (both theorems ask that no
 samples are declared); completeness for every path in the world that asks a service, or for

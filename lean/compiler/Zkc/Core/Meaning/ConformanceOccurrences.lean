@@ -13,7 +13,7 @@ The conformance of a role's process to its protocol's shape names the occurrence
 its effects: the path that the meaning was given, under the frames of the applications and of
 the blocks that it is in. So from a path of frames of a program, every effect of the meaning
 of a role of a typed protocol is at an occurrence of a program, whatever the replies
-(`roleMeaning_atProgram`). A line of a scheme tells what it adds from what the role does by
+(`roleMeaning_atProgram`, from any such path). A line of a scheme tells what it adds from what the role does by
 this: what a line adds is at an occurrence under the line's frame, which is no frame of a
 program.
 -/
@@ -154,15 +154,17 @@ mutual
 end
 
 /-- **The meaning of a role of a typed protocol asks at occurrences of a program**, whatever
-the replies: from the role's conformance to the protocol's shape. -/
+the replies, from a path of frames of a program: from the role's conformance to the protocol's
+shape. -/
 theorem roleMeaning_atProgram (p : Typed V) {hdr : ProtocolHeader V}
-    (callee : Member p.headers.protocols hdr) (r : Role) (args : HList (RV M r) hdr.ins) :
-    (roleMeaning M p callee r [] args).AtProgram :=
-  Shape.Conforms.atProgram hdr.shape r id [] _ _ (fun _ inside => nomatch inside)
+    (callee : Member p.headers.protocols hdr) (r : Role) (path : List Frame)
+    (root : Frame.AllOfProgram path) (args : HList (RV M r) hdr.ins) :
+    (roleMeaning M p callee r path args).AtProgram :=
+  Shape.Conforms.atProgram hdr.shape r id path _ _ root
     (fun q returned => by
       obtain ⟨v, rfl⟩ := returned
       trivial)
-    (roleMeaning_conforms p callee r [] args (fun _ => True)
+    (roleMeaning_conforms p callee r path args (fun _ => True)
       (fun _ _ => Process.every_true _ _))
 
 end
