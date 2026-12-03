@@ -10,7 +10,6 @@ Read `AGENTS.local.md` if present.
 ## Code navigation
 
 - For text searches, use rg.
-- For structural searches, use ast-grep.
 - For symbol navigation in C++, Rust, and Python, use LSP.
 - For Lean work, use Lean Beam. Follow the `lean-beam` skill for tooling.
 
@@ -21,6 +20,6 @@ Read `AGENTS.local.md` if present.
 
 ## Validation
 
-- Use [the development guide](docs/development.md) for the layout and the commands: `just build`, `just test`, `just audit` and `just check`.
-- `just check` needs no build and is what CI runs. `just test` is expensive; choose the validation scope to suit the change.
+- Use [the development guide](docs/development.md) for the layout and the commands.
+- `just check` needs no build and is what CI runs. Choose the validation scope to suit the change: `just test` is quick, `just test-formal` and `just test-all` are expensive.
 - For Lean development, start with focused checks and incremental builds. Reuse valid results and avoid redundant checks; run expensive integration checks after changes stabilize, and repeat validation when relevant changes, failures, or unresolved concerns justify it.
