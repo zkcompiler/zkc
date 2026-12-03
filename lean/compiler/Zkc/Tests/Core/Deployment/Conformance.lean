@@ -35,7 +35,7 @@ def retriedCallee : Definition deployVocab :=
   .protocol ⟨230⟩ 2 [⟨dScalar, [0]⟩, ⟨dPoint, [0, 1]⟩] []
     (.mk [0, 1] [
       .attempt ⟨409⟩ [0] [] (.mk [50] [
-        .op ⟨410⟩ [2] (.event (.given (.coin ()) 0 []) dScalar) [],
+        .op ⟨410⟩ [2] (.event (.given (.coin .scalar) 0 []) dScalar) [],
         .op ⟨414⟩ [20] (.compute [0] (.literal .nat [0])) [],
         .op ⟨415⟩ [21] (.compute [0] (.owned .natEqual [] [])) [50, 20],
         .op ⟨416⟩ [22] (.compute [0] (.owned .boolNot [] [])) [21],
@@ -48,7 +48,7 @@ def appliedThenLoop : Definition deployVocab :=
     (.mk [0, 1] [
       .op ⟨600⟩ [] (.apply ⟨230⟩ [0, 1]) [0, 1],
       .loop ⟨809⟩ [0, 1] (.fixed 2) [] [] (.mk [80] [
-        .op ⟨813⟩ [5] (.event (.given (.coin ()) 1 [0]) dScalar) []] [])] [])
+        .op ⟨813⟩ [5] (.event (.given (.coin .scalar) 1 [0]) dScalar) []] [])] [])
 
 /-- The callee applied with its roles exchanged: the caller's role `1` plays the callee's role
 `0` and owns its attempt (`key = 235`). -/
@@ -64,7 +64,7 @@ def inChoice : Definition deployVocab :=
       .choose ⟨509⟩ [0, 1] 30 []
         (.mk [] [
           .attempt ⟨409⟩ [0] [] (.mk [50] [
-            .op ⟨410⟩ [2] (.event (.given (.coin ()) 0 []) dScalar) [],
+            .op ⟨410⟩ [2] (.event (.given (.coin .scalar) 0 []) dScalar) [],
             .op ⟨414⟩ [20] (.compute [0] (.literal .nat [0])) [],
             .op ⟨415⟩ [21] (.compute [0] (.owned .natEqual [] [])) [50, 20],
             .op ⟨416⟩ [22] (.compute [0] (.owned .boolNot [] [])) [21],
@@ -78,13 +78,13 @@ def inBlock : Definition deployVocab :=
     (.mk [0, 1] [
       .block ⟨700⟩ 0 [] (.mk [] [
         .attempt ⟨409⟩ [0] [] (.mk [50] [
-          .op ⟨410⟩ [2] (.event (.given (.coin ()) 0 []) dScalar) [],
+          .op ⟨410⟩ [2] (.event (.given (.coin .scalar) 0 []) dScalar) [],
           .op ⟨414⟩ [20] (.compute [0] (.literal .nat [0])) [],
           .op ⟨415⟩ [21] (.compute [0] (.owned .natEqual [] [])) [50, 20],
           .op ⟨416⟩ [22] (.compute [0] (.owned .boolNot [] [])) [21],
           .guard ⟨417⟩ [0] 22 .abort] [])] []),
       .block ⟨700⟩ 1 [] (.mk [] [
-        .op ⟨713⟩ [5] (.event (.given (.coin ()) 1 [0]) dScalar) []] [])] [])
+        .op ⟨713⟩ [5] (.event (.given (.coin .scalar) 1 [0]) dScalar) []] [])] [])
 
 /-- Control: the attempt in a loop (`key = 233`). -/
 def inLoop : Definition deployVocab :=
@@ -92,7 +92,7 @@ def inLoop : Definition deployVocab :=
     (.mk [0, 1] [
       .loop ⟨809⟩ [0, 1] (.fixed 2) [] [] (.mk [80] [
         .attempt ⟨409⟩ [0] [] (.mk [50] [
-          .op ⟨410⟩ [2] (.event (.given (.coin ()) 0 []) dScalar) [],
+          .op ⟨410⟩ [2] (.event (.given (.coin .scalar) 0 []) dScalar) [],
           .op ⟨414⟩ [20] (.compute [0] (.literal .nat [0])) [],
           .op ⟨415⟩ [21] (.compute [0] (.owned .natEqual [] [])) [50, 20],
           .op ⟨416⟩ [22] (.compute [0] (.owned .boolNot [] [])) [21],
@@ -103,7 +103,7 @@ def abortAfter : Definition deployVocab :=
   .protocol ⟨234⟩ 2 [⟨dScalar, [0]⟩, ⟨dPoint, [0, 1]⟩] []
     (.mk [0, 1] [
       .attempt ⟨409⟩ [0] [] (.mk [50] [
-        .op ⟨410⟩ [2] (.event (.given (.coin ()) 0 []) dScalar) []] []),
+        .op ⟨410⟩ [2] (.event (.given (.coin .scalar) 0 []) dScalar) []] []),
       .op ⟨414⟩ [20] (.compute [0] (.literal .bool [0])) [],
       .guard ⟨417⟩ [0] 20 .abort] [])
 

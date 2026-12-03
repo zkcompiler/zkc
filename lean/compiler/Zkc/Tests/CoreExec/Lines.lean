@@ -23,6 +23,17 @@ private def askedAt (L : Lines deployVocab) (witness statement : Nat) : Option (
 def runLinesSuite (env : SuiteEnv) : Nat × Array String := runChecks do
   expect "lines_schnorr_plain" <|
     toyRow env.admittedSuite schnorrDecl
+  -- The proof by the schedule written out: the challenge is the first byte drawn after the
+  -- statement `13`, the commitment `9` at the site `12` and the label of the coin's site `13`,
+  -- modulo `11`
+  match env.linesOf schnorrDecl with
+  | some L =>
+      expectEq "lines_schnorr_by_the_schedule"
+        (linedProve deployModel 512 schnorrInputs (fixedNonceSource 5) L 7 13,
+          scheduledProof L ⟨[], ⟨12⟩⟩ ⟨[], ⟨13⟩⟩ 5 7 13,
+          (sessionOf L).map fun session => schnorrDraws session 13 9 1)
+        (some [9, 8], some [9, 8], some [211])
+  | none => expect "lines_schnorr_resolves" false "schnorrDecl failed to resolve"
   expect "lines_schnorr_tagged" <|
     toyRow env.admittedSuite schnorrTaggedDecl
   expect "lines_schnorr_tagged_other_app" <|
@@ -49,16 +60,24 @@ def runLinesSuite (env : SuiteEnv) : Nat × Array String := runChecks do
   expect "lines_shapes_branchingStreaming" <|
     toyRow env.admittedSuite branchingStreamingDecl
 
-  -- The depth-8 diamond of applications in one row, with its exact proof bytes
+  -- The depth-8 diamond of applications in one row, with its exact proof bytes: the challenge
+  -- `c` is drawn at the sites `2612` and `2613`; each level applies the level below to its own
+  -- result, so the eighth multiplies by `2^(2^8)`, which is `9` modulo `11`; and the response is
+  -- `5 + (9 c mod 11) · 7`
   expect "lines_shapes_dagSchnorr" <|
     toyRow env.admittedDag dagSchnorrDecl
   match (Declaration.resolve deployEncoder env.admittedDag dagSchnorrDecl).toOption.join with
   | some dagLines =>
       expectEq "lines_shapes_dagSchnorr_proof"
         (linedProve deployModel 512 schnorrInputs (fixedNonceSource 5) dagLines 7 13)
-        (some [9, 0])
+        (some [9, 3])
+      expectEq "lines_shapes_dagSchnorr_by_the_schedule"
+        (linedProve deployModel 512 schnorrInputs (fixedNonceSource 5) dagLines 7 13,
+          (scheduledChallenge dagLines ⟨[], ⟨2612⟩⟩ ⟨[], ⟨2613⟩⟩ 13 9).map fun c =>
+            (c, [9, (5 + (powMod 2 (2 ^ 8) 11 * c % 11) * 7) % 11]))
+        (some [9, 3], some (8, [9, 3]))
       expect "lines_shapes_dagSchnorr_all_8_changed_refused" <|
-        (changedProofs 13 [9, 0]).all fun c =>
+        (changedProofs 13 [9, 3]).all fun c =>
           linedRejects deployModel 512 schnorrInputs (fixedNonceSource 0) dagLines c.1 c.2
   | none =>
       expect "lines_shapes_dagSchnorr_resolves" false "dagSchnorrDecl failed to resolve"
@@ -75,9 +94,16 @@ def runLinesSuite (env : SuiteEnv) : Nat × Array String := runChecks do
       expectEq "lines_carried_proof_len"
         ((linedProve deployModel 512 schnorrInputs (fixedNonceSource 5) carriedLines 7 13).map List.length)
         (some 3)
+      -- The commitment, the carried challenge and the response, each by the schedule written
+      -- out: at the statement `4 = g^2` the challenge is `10` and the response `5 + 10 · 2`
       expectEq "lines_carried_proof_bytes_alt"
         (linedProve deployModel 512 schnorrInputs (fixedNonceSource 5) carriedLines 2 4)
-        (some [9, 6, 6])
+        (some [9, 10, 3])
+      expectEq "lines_carried_by_the_schedule"
+        (linedProve deployModel 512 schnorrInputs (fixedNonceSource 5) carriedLines 2 4,
+          (scheduledChallenge carriedLines ⟨[], ⟨12⟩⟩ ⟨[], ⟨13⟩⟩ 4 9).map fun c =>
+            [9, c, (5 + c * 2) % 11])
+        (some [9, 10, 3], some [9, 10, 3])
       expect "lines_coin_refused_carried" <|
         linedStop carriedLines 4 [9, 0, 3] ==
           some (.declared .reject ⟨[.line Lines.transports, .line Lines.tellsVerifier], ⟨13⟩⟩)
@@ -94,6 +120,12 @@ def runLinesSuite (env : SuiteEnv) : Nat × Array String := runChecks do
       expectEq "lines_compact_proof_length"
         ((linedProve deployModel 512 schnorrInputs (fixedNonceSource 5) compactLines 7 13).map List.length)
         (some 2)
+      -- The proof holds the challenge and the response, and the commitment is recovered
+      expectEq "lines_compact_by_the_schedule"
+        (linedProve deployModel 512 schnorrInputs (fixedNonceSource 5) compactLines 7 13,
+          (scheduledChallenge compactLines ⟨[], ⟨12⟩⟩ ⟨[], ⟨13⟩⟩ 13 9).map fun c =>
+            [c, (5 + c * 7) % 11])
+        (some [8, 6], some [8, 6])
       expect "lines_coin_refused_compact_mismatch" <|
         linedStop compactLines 4 [0, 3] ==
           some (.declared .reject ⟨[.line Lines.transports, .line Lines.tellsVerifier], ⟨13⟩⟩)
@@ -108,6 +140,14 @@ def runLinesSuite (env : SuiteEnv) : Nat × Array String := runChecks do
       expect "lines_retried" <|
         toyRow env.admittedSuite retryPlainDecl &&
         askedAt retryLines 7 13 == some [[.attempt ⟨409⟩ 0], [.attempt ⟨409⟩ 1]]
+      -- The attempt at `1` begins with the suite's state of the attempt's beginning: its
+      -- challenge is drawn after the statement, the commitment at the site `412` and the label
+      -- of the site `413`, as if the attempt at `0` had not run (the kernel's
+      -- `retry_second_attempt_returns`)
+      expectEq "lines_retried_by_the_schedule"
+        (linedProve deployModel 512 schnorrInputs (fixedNonceSource 5) retryLines 7 13,
+          scheduledProof retryLines ⟨[], ⟨412⟩⟩ ⟨[], ⟨413⟩⟩ 5 7 13)
+        (some [9, 4], some [9, 4])
   | none =>
       expect "lines_retried_resolves" false "retryPlainDecl failed to resolve"
 

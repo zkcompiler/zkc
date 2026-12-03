@@ -54,7 +54,7 @@ against those roots.
 | `Admission/` | Named function and protocol elaboration, both round trips, and association resolution. The incremental checker and whole-program admission use the same function or projected-role checks. `Projections` collects each declared role's bounds. `CheckedTables` composes callee guarantees in declaration order, including calls at external roles. `Programs` proves loop bounds for all functions and role processes and validates function replacements. `CheckedTables` states the role tables' safety against every valid reply (`ValidReply`: a valid value at each effect, in the support of a coin's law or not), of which the permitted replies are a case, so the admission has one induction for both. `RoleValidity` holds that a role of an admitted program gives valid values where it is given valid ones. `Theorems` connects these results to the core statements. |
 | `World/` | the network of the roles, and the runs of a protocol and of one role alone (`Network`, `Runs`); a role's run as its part of the protocol's (`Restricted`); each relation of runs as a path with a condition on its steps (`RunsAsPaths`); the retry of an attempt as a function on a role's process (`Retry`); a role's channel that lets attempts through (`AttemptsThrough`) |
 | `Format/` | a format of a type over units, whose writer and reader may refuse, with the two directions of its law and the ways of building one (`Format`); the format of every type composed over the leaves of a layout (a natural below a bound, for every bound, and each nominal type), which keeps each direction of the law of the leaves that the type reads on the values that cross, a condition on the units written and a condition on the refusals (`Compose`); the canonical format in bytes as that composition at the canonical leaves and a model's codecs (`Canonical`); the shortest LEB128 form of a natural, which a scheme's identity uses for its numbers and the canonical format does not (`Leb128`) |
-| `Scheme/` | the declaration of a scheme with optional law-specific module bindings and the definitions that it names (`Declaration`), who proves and who verifies (`Roles`), the statement as values (`Statement`), the scopes of a shape that a declaration is checked against (`Scopes`), the checks of a declaration and the bytes of its session (`Checks`), references to definitions of a program and byte literals (`Refs`), a declaration resolved into data (`Resolve`), canonical versioned byte identity and injective labels of a site (`Identity`), the lookup of a module's members (`Lookup`), the leaves of a layout as members of the program, with their formats at a model and their law (`Leaves`), a scheme as its lines (`Line/`, `Lines`, `LinesCarry`, `LinesRetry`), that no function of a program stops with the reason `abort` (`FunctionStops`), and that a role's meaning begins an attempt once with every abort inside its body, from decisions on the shape (`AbortsInside`); `Theorems` proves the identity's entry of `Statements` |
+| `Scheme/` | the declaration of a scheme with optional law-specific module bindings and the definitions that it names (`Declaration`), who proves and who verifies (`Roles`), the statement as values (`Statement`), the scopes of a shape that a declaration is checked against (`Scopes`), the checks of a declaration and the bytes of its session (`Checks`), references to definitions of a program and byte literals (`Refs`), a declaration resolved into data (`Resolve`), canonical versioned byte identity and injective labels of a site (`Identity`), the lookup of a module's members (`Lookup`), the leaves of a layout as members of the program, with their formats at a model and their law (`Leaves`), the decoders of a suite, the plan of a draw and its schedule over a source of units (`Draws`), a scheme as its lines (`Line/`, `Lines`, `LinesCarry`, `LinesRetry`), that no function of a program stops with the reason `abort` (`FunctionStops`), and that a role's meaning begins an attempt once with every abort inside its body, from decisions on the shape (`AbortsInside`); `Theorems` proves the identity's entry of `Statements` |
 | `Run/` | how a run of the executor ends (`Run`); the total fuel-bounded reference executor of a process, sound and complete for the run of a role alone, and the interactive two-role runner (`Execute`); `Theorems` proves the executor's entry of `Statements` |
 
 `Functions.lean` and `Statements.lean` come after every directory: they may import any of them.
@@ -173,15 +173,19 @@ Proved, with no axiom beyond `propext` and `Quot.sound` (the audit checks every 
   `Scheme/Line/Transport.lean`, `Scheme/Line/Samples.lean`, `Scheme/Resolve.lean`,
   `Scheme/Lines.lean`).
   `Declaration.resolve` resolves a declaration against an admitted program into data (the
-  entry, the two roles, the suite's start and absorption with the session's bytes, the layout
-  and its unit, and tables by slot of the definition that a line applies at each event of the
-  entry's shape: `SlotTable`, `Lines.Data`), with the proposition that the tables cover the
-  shape's events (`Lines.covered`). A refusal names its check and, for a check of one event,
+  entry, the two roles, the layout and its unit with the layout's leaves, and tables of what a
+  line applies at each event of the entry's shape, `SlotTable`, `Lines.Data`; for a derived
+  scheme the suite's members, named one for one, `Lines.Derived`: its `start` and `absorb`
+  with the session's bytes, the leaves of its unit layout, the draw of each coin, the
+  `squeeze` at each count that a draw reads, and the draw of each sample with the declared
+  sampler at each count), with the proposition that the tables cover the shape's events
+  (`Lines.covered`). A refusal names its check and, for a check of one event,
   the event's site (`Resolution.Check`, each check made at one place; `Resolution.Refusal`).
-  Among the checks (`runsAndBinds`, `findSuiteDerive`): every role online, a
+  Among the checks (`runsAndBinds`, `findCoinDraw`): every role online, a
   guard of the reason `abort` the prover's alone, no function with such a guard
-  (`Defs.fnsNoAbort`), no input of a derived scheme the verifier's alone, and a coin's law not
-  bound to a definition of another signature; the first four are a field of the record
+  (`Defs.fnsNoAbort`), no input of a derived scheme the verifier's alone, and a coin that has
+  a draw under the suite (the decoder that the suite binds to its law, or a draw by its type,
+  every decoder with a bound above zero); the first four are a field of the record
   (`Lines.closed`). That the two roles are not one is a theorem (`proverAndVerifier_apart`),
   not a check. The resolution alone gives a scheme its lines.
   What a line adds is at a slot of no table (`Occurrence.slot_under_line_ne`). At a model
@@ -198,13 +202,17 @@ Proved, with no axiom beyond `propext` and `Quot.sound` (the audit checks every 
   naming a role where it does alone (`underLines_prover`, `underLines_verifier`,
   `underLines_blames`; `Lines.prover_projects`, `Lines.verifier_projects` for a typed
   program, and `Lines.protocol_blames`, since every stop of a typed protocol names a role of
-  it: `protocolMarked_blames`). A scheme's own list is the line that tells the public coins (`Telling`: what is
-  absorbed, how, and a step that obtains a coin, derived from the state or asked of a
-  service), a pair of channels with the law proved once for both steps and stops that name
+  it: `protocolMarked_blames`). A scheme's own list is the line that tells the public coins (`Telling`: the
+  units of what is absorbed, how the state takes them, the plan of each coin and a source of
+  the units of a draw, squeezed from the state or asked of a service), a pair of channels with
+  the law proved once for both sources and stops that name
   both roles (`Telling.projects_prover`, `Telling.projects_verifier`, `Telling.blames`): a
   message of the prover to the verifier is given and then absorbed, and a coin of the
-  verifier that the prover hears is obtained by the step, with no event of the coin where it
-  is derived, and told by each role to nobody at the coin's occurrence under the role's key
+  verifier that the prover hears is drawn by its plan (`Draw`, `Scheme/Draws.lean`: a decoder
+  tried on one draw after another up to its bound, `drawWithin`; the units as they are drawn;
+  a tuple and a sized collection part by part; the stop `exhausted` at the bound), with no
+  event of the coin where its units are squeezed, and told by each role to nobody at the
+  coin's occurrence under the role's key
   of the line (`Frame.line`; the keys from the lines' tags, `LineTag.key`, apart by
   `LineTag.key_injective`). The transport's two channels (`Transport.writer`,
   `Transport.reader`) hand a message and a told value (a message to nobody at an occurrence
@@ -255,18 +263,25 @@ Proved, with no axiom beyond `propext` and `Quot.sound` (the audit checks every 
   carries its site; a channel takes a value as told by that form, which no
   occurrence of a program has (`Occurrence.addedByLine_ofProgram`). The sides of a scheme's own lines are what each role makes
   from its part of the input, and the two begin with one state (`Lines.lines_prover`,
-  `Lines.lines_verifier`, `Lines.Derived.first_same`). On sixteen fixtures the tests evaluate
+  `Lines.lines_verifier`, `Lines.statement_same`). On their fixtures the tests evaluate
   the two roles under their lines against each other and on changed proofs. The samples are the
   prover's lowest line, below the retry and with no state (`Samples.onRole`,
-  `Lines.Derived.sample`): a coin that nobody hears is the declared definition at the prover's
-  inputs, the session, the bytes of the coin's place (`encodePlace`: the tag of a sample, the
-  frames of its path in order, then its key) and the number of its attempt; the bytes name the
-  occurrence (`encodePlace_injective`). In the world that asks a service the telling line has no state and calls no member of the
-  suite. Its request carries no operand, so the service is asked at the occurrence alone:
-  a retried attempt asks at one occurrence, a prover may
-  ask before it sends anything, and under a layout that recovers a message the verifier
-  accepts every response with the world's challenge, so no statement of soundness rests on
-  the asked step as it is. Not proved: that the verifier's run under the transport reads what
+  `Lines.Derived.sample`): a coin that nobody hears is drawn by the record's plan for it, the
+  same kind as a public coin's, over the declared sampler as the source: the sampler at the
+  draw's count, at the prover's inputs, the session, the bytes of the coin's place
+  (`encodePlace`: the tag of a sample, the frames of its path in order, then its key), the
+  number of its attempt and the number of the draw; the bytes name the
+  occurrence (`encodePlace_injective`). In the world that asks a service
+  (`Lines.Derived.asking`) the telling line is the same schedule with another state and
+  another source: the state is the transcript, what was absorbed and the counts of the draws
+  made after each absorption, in order (`transcriptTy`), and the units of a draw are the
+  service's answer to the bytes of the session and the transcript with that draw, the
+  verifier's request at an occurrence of the draw's own (`Telling.drawAt`), which the prover
+  hears. So the question holds what the suite's members are applied to where the coins are
+  derived, and neither `start`, `absorb` nor `squeeze` is called.
+  That the squeezing line is the asking one answered by the service that replays the
+  question on the suite is not proved, and a prover that runs alone is answered at the
+  occurrence, since a hearer sends no question. Not proved: that the verifier's run under the transport reads what
   the prover's run wrote (the transport's statements are about its two channels and about the
   writer alone), any statement about a run under the sampler, and completeness; that the transport is no pair of channels is by
   its form (the verifier's cells are no function of the protocol's state), not a theorem;
@@ -708,7 +723,7 @@ kernel runs when they are built:
 Finite-model concrete execution regressions for a scheme's lines live in the companion
 computable library `ZkcCoreExecTests` (`Zkc/Tests/CoreExec/`, run natively by `zkc-core-tests`
 under `lake test`): canonical wire formats, versioned scheme identity and domain separation
-(`application`, `sessionTag`, full-site `through` path separation, law-keyed `SuiteSlot.derive`,
+(`application`, `sessionTag`, full-site `through` path separation, law-keyed `SuiteSlot.decode`,
 trailing-message absorption elision), `Declaration.resolve` behavior and
 fail-closed refusal rows (including the compile-time exhaustiveness theorem
 `every_check_has_a_row_or_a_reason`), rows of the two roles under their lines across streaming,

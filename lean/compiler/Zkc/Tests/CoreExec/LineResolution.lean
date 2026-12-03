@@ -4,7 +4,7 @@ import Zkc.Core.Program.OccurrenceLemmas
 /-!
 Native regression suite for `Declaration.resolve`, preserving the compile-time exhaustiveness
 theorem `every_check_has_a_row_or_a_reason` (proved purely over the static `RefusalSpec` table in
-0ms without admitting or resolving in the kernel) while executing all 70 refusal rows, positive
+0ms without admitting or resolving in the kernel) while executing all 79 refusal rows, positive
 controls, non-top slot carried/recovered rows, table coverage checks, and line-slot separation
 checks natively.
 -/
@@ -28,7 +28,7 @@ private def verifierMessageProto : Definition deployVocab :=
 
 private def proverPublicProto : Definition deployVocab :=
   .protocol ⟨307⟩ 2 [⟨dScalar, [0]⟩, ⟨dPoint, [0, 1]⟩] []
-    (.mk [0, 1] ([.op ⟨1600⟩ [40] (.event (.given (.coin ()) 0 [1]) dScalar) []] ++
+    (.mk [0, 1] ([.op ⟨1600⟩ [40] (.event (.given (.coin .scalar) 0 [1]) dScalar) []] ++
       schnorrRound 1610 60) [])
 
 private def heardRequestProto : Definition deployVocab :=
@@ -41,7 +41,7 @@ private def thirdGetsProto : Definition deployVocab :=
     (.mk [0, 1] [
       .op ⟨2101⟩ [2] (.compute [0] (.row .base)) [0],
       .op ⟨2102⟩ [3] (.event (.flow .message 0 [1, 2]) dPoint) [2],
-      .op ⟨2103⟩ [4] (.event (.given (.coin ()) 1 [0]) dScalar) [],
+      .op ⟨2103⟩ [4] (.event (.given (.coin .scalar) 1 [0]) dScalar) [],
       .op ⟨2104⟩ [5] (.compute [1] (.row .same)) [3, 1],
       .guard ⟨2105⟩ [1] 5 .reject] [])
 
@@ -65,16 +65,16 @@ private def requestOnlyProto : Definition deployVocab :=
 
 private def thirdHearsProto : Definition deployVocab :=
   .protocol ⟨319⟩ 3 [⟨dScalar, [0]⟩, ⟨dPoint, [0, 1, 2]⟩] []
-    (.mk [0, 1] ([.op ⟨2800⟩ [40] (.event (.given (.coin ()) 0 [2]) dScalar) []] ++
+    (.mk [0, 1] ([.op ⟨2800⟩ [40] (.event (.given (.coin .scalar) 0 [2]) dScalar) []] ++
       schnorrRound 2810 60) [])
 
 private def noResponseProto : Definition deployVocab :=
   .protocol ⟨320⟩ 2 [⟨dScalar, [0]⟩, ⟨dPoint, [0, 1]⟩] []
     (.mk [0, 1] [
-      .op ⟨2901⟩ [2] (.event (.given (.coin ()) 0 []) dScalar) [],
+      .op ⟨2901⟩ [2] (.event (.given (.coin .scalar) 0 []) dScalar) [],
       .op ⟨2902⟩ [3] (.compute [0] (.row .base)) [2],
       .op ⟨2903⟩ [4] (.event (.flow .message 0 [1]) dPoint) [3],
-      .op ⟨2904⟩ [5] (.event (.given (.coin ()) 1 [0]) dScalar) []] [])
+      .op ⟨2904⟩ [5] (.event (.given (.coin .scalar) 1 [0]) dScalar) []] [])
 
 private def verifierOnlyProto : Definition deployVocab :=
   .protocol ⟨321⟩ 2 [⟨dScalar, [0]⟩, ⟨dPoint, [1]⟩] []
@@ -84,10 +84,10 @@ private def verifierAbortsProto : Definition deployVocab :=
   .protocol ⟨322⟩ 2 [⟨dScalar, [0]⟩, ⟨dPoint, [0, 1]⟩] []
     (.mk [0, 1] [
       .attempt ⟨3109⟩ [1] [] (.mk [50] [
-        .op ⟨3110⟩ [2] (.event (.given (.coin ()) 0 []) dScalar) [],
+        .op ⟨3110⟩ [2] (.event (.given (.coin .scalar) 0 []) dScalar) [],
         .op ⟨3111⟩ [3] (.compute [0] (.row .base)) [2],
         .op ⟨3112⟩ [4] (.event (.flow .message 0 [1]) dPoint) [3],
-        .op ⟨3113⟩ [5] (.event (.given (.coin ()) 1 [0]) dScalar) [],
+        .op ⟨3113⟩ [5] (.event (.given (.coin .scalar) 1 [0]) dScalar) [],
         .op ⟨3118⟩ [6] (.compute [0] (.row .mul)) [5, 0],
         .op ⟨3119⟩ [7] (.compute [0] (.row .add)) [2, 6],
         .op ⟨3120⟩ [8] (.event (.flow .message 0 [1]) dScalar) [7],
@@ -127,12 +127,21 @@ private def abortOnProverProto : Definition deployVocab :=
     (.mk [0, 1] [.attempt ⟨3609⟩ [0] [] (.mk [50]
       (schnorrRound 3610 60 ++ [.op ⟨3600⟩ [] (.apply ⟨326⟩ [1, 0]) []]) [])] [])
 
+/-- Two private coins of the prover before the Schnorr exchange: a pair, whose draw reads one
+byte for each component, and two bytes, whose draw reads two at once. -/
+private def privateCoinsProto : Definition deployVocab :=
+  .protocol ⟨333⟩ 2 [⟨dScalar, [0]⟩, ⟨dPoint, [0, 1]⟩] []
+    (.mk [0, 1] ([
+      .op ⟨3330⟩ [40] (.event (.given (.coin .pair) 0 []) dPair) [],
+      .op ⟨3331⟩ [41] (.event (.given (.coin .units) 0 []) dTwoBytes) []] ++
+      schnorrRound 3340 60) [])
+
 private def refusalProgram : NamedProgram deployVocab where
   definitions := suiteAndLayoutDefs ++ [toNobodyProto, verifierMessageProto, proverPublicProto,
     heardRequestProto, thirdGetsProto, subRoundProto, singleApplyProto, toThirdProto,
     requestOnlyProto, thirdHearsProto, noResponseProto, verifierOnlyProto, verifierAbortsProto,
     thirdAuthoredProto, twoAuthoredProto, literalAbortProto, abortOnProverProto,
-    authoredToNobodyProto]
+    authoredToNobodyProto, privateCoinsProto]
 
 private def dLinear : Ty DeployType := .record ⟨77⟩ true .nil
 
@@ -210,18 +219,26 @@ private def specByHand (label : String) (mkData : ResolutionEnv → Option (Line
 private def top (key : Nat) : Option Site := some ⟨[], ⟨key⟩⟩
 private def thirdOffline : List RoleKind := [.online, .online, .offline]
 
-private def noPointSuite : ModuleRef where
-  members := [(SuiteSlot.start, ⟨100⟩), (SuiteSlot.absorb, ⟨101⟩), (SuiteSlot.encode, ⟨102⟩),
-    (SuiteSlot.derive, ⟨104⟩)]
-private def noScalarSuite : ModuleRef where
-  members := [(SuiteSlot.start, ⟨100⟩), (SuiteSlot.absorb, ⟨101⟩), (SuiteSlot.encode, ⟨103⟩),
-    (SuiteSlot.derive, ⟨104⟩)]
-private def noDeriveSuite : ModuleRef where
-  members := [(SuiteSlot.start, ⟨100⟩), (SuiteSlot.absorb, ⟨101⟩), (SuiteSlot.encode, ⟨102⟩),
-    (SuiteSlot.encode, ⟨103⟩)]
-private def noAbsorbSuite : ModuleRef where
-  members := [(SuiteSlot.start, ⟨100⟩), (SuiteSlot.encode, ⟨102⟩), (SuiteSlot.encode, ⟨103⟩),
-    (SuiteSlot.derive, ⟨104⟩)]
+/-- The fixtures' suite without the members of the given definitions. -/
+private def toySuiteWithout (keys : List Nat) : ModuleRef where
+  members := toySuite.members.filter fun member => !keys.contains member.2.number
+
+/-- No leaf of a point in the suite's unit layout. -/
+private def noPointSuite : ModuleRef := toySuiteWithout [103, 106]
+/-- No leaf of a scalar in it. -/
+private def noScalarSuite : ModuleRef := toySuiteWithout [102, 105]
+/-- No leaf of `fin (2^64)`, which the length of a label is read at. -/
+private def noLengthSuite : ModuleRef := toySuiteWithout [115, 116]
+/-- No decoder of a scalar. -/
+private def noDecoderSuite : ModuleRef := toySuiteWithout [119]
+/-- No decoder of the index `fin 2`, which a Boolean is drawn as. -/
+private def noBitDecoderSuite : ModuleRef := toySuiteWithout [120]
+/-- No `squeeze` at the count `1`. -/
+private def noSqueezeOneSuite : ModuleRef := toySuiteWithout [104]
+/-- No `squeeze` at the count `2`. -/
+private def noSqueezeTwoSuite : ModuleRef := toySuiteWithout [121]
+/-- No absorption. -/
+private def noAbsorbSuite : ModuleRef := toySuiteWithout [101]
 
 private def noScalarReadLayout : ModuleRef where
   members := [(LayoutSlot.write, ⟨102⟩), (LayoutSlot.write, ⟨103⟩), (LayoutSlot.read, ⟨106⟩),
@@ -233,14 +250,14 @@ private def linearUnitLayout : ModuleRef where
   members := [(LayoutSlot.write, ⟨393⟩)]
 
 private def twoLawSuiteBoundAndFree : ModuleRef where
-  members := twoLawSuite.members ++ [(SuiteSlot.derive, ⟨104⟩)]
+  members := twoLawSuite.members ++ [(SuiteSlot.decode, ⟨104⟩)]
   lawMembers := twoLawSuite.lawMembers
 
 private def twoLawSuiteMisbound : ModuleRef where
-  members := twoLawSuite.members ++ [(SuiteSlot.derive, ⟨104⟩)]
+  members := twoLawSuite.members ++ [(SuiteSlot.decode, ⟨104⟩)]
   lawMembers := [
-    (SuiteSlot.derive, twoLawEncoder.lawKey .uniform, ⟨102⟩),
-    (SuiteSlot.derive, twoLawEncoder.lawKey .nonzero, ⟨105⟩)]
+    (SuiteSlot.decode, twoLawEncoder.lawKey .uniform, ⟨102⟩),
+    (SuiteSlot.decode, twoLawEncoder.lawKey .nonzero, ⟨105⟩)]
 
 private def suiteA (env : ResolutionEnv) : Admitted deployVocab := env.suite.admittedSuite
 private def refusalsA (env : ResolutionEnv) : Admitted deployVocab := env.admittedRefusals
@@ -249,13 +266,12 @@ private def abortingA (env : ResolutionEnv) : Admitted deployVocab := env.admitt
 
 private def declarationSpecs : List RefusalSpec := [
   specDeploy "decl.entry" suiteA { schnorrDecl with entry := ⟨999⟩ } .entry,
-  specDeploy "decl.context" suiteA { schnorrDecl with context := [⟨99⟩] } .fields,
   specDeploy "decl.interactive_layout" suiteA
     { interactiveDecl with layout := some ⟨toyLayoutModule, [], []⟩ } .interactiveFields,
   specDeploy "decl.interactive_retry" suiteA
     { interactiveDecl with retry := some (2, ⟨[], ⟨409⟩⟩) } .interactiveScope,
   specDeploy "decl.authored_sampler" suiteA
-    { authoredDecl with samples := some ⟨109⟩ } .authoredSampler,
+    { authoredDecl with samples := [⟨109⟩] } .authoredSampler,
   specDeploy "decl.authored_roles" suiteA
     { authoredDecl with kinds := [.online, .offline] } .roles,
   specDeploy "decl.authored_retry_zero" suiteA
@@ -283,20 +299,43 @@ private def suiteSpecs : List RefusalSpec := [
     { schnorrDecl with construction := .derived toyIdealOnlySuite none } .suiteStart,
   specDeploy "suite.no_absorb" suiteA
     { schnorrDecl with construction := .derived noAbsorbSuite none } .suiteAbsorb,
-  specDeploy "suite.no_point_encoder" suiteA
-    { schnorrDecl with construction := .derived noPointSuite none } .statementEncoder,
-  specDeploy "suite.no_scalar_encoder" suiteA
-    { loopSchnorrDecl with construction := .derived noScalarSuite none } .messageEncoder (top 816),
-  specDeploy "suite.no_derive" suiteA
-    { schnorrDecl with construction := .derived noDeriveSuite none } .lawMember (top 13),
+  specDeploy "suite.no_point_unit_leaf" suiteA
+    { schnorrDecl with construction := .derived noPointSuite none } .statementUnits,
+  specDeploy "suite.no_length_unit_leaf" suiteA
+    { schnorrDecl with construction := .derived noLengthSuite none } .statementUnits,
+  specDeploy "suite.no_scalar_unit_leaf" suiteA
+    { loopSchnorrDecl with construction := .derived noScalarSuite none } .messageUnits (top 816),
+  specDeploy "suite.no_squeeze" suiteA
+    { schnorrDecl with construction := .derived noSqueezeOneSuite none } .suiteSqueeze (top 13),
+  specDeploy "suite.no_squeeze_of_two" suiteA
+    { compositeDecl with construction := .derived noSqueezeTwoSuite none } .suiteSqueeze (top 14),
+  specDeploy "suite.no_decoder" suiteA
+    { schnorrDecl with construction := .derived noDecoderSuite none } .lawMember (top 13),
+  specDeploy "suite.no_decoder_of_a_part" suiteA
+    { compositeDecl with construction := .derived noBitDecoderSuite none } .lawMember (top 13),
+  specDeploy "suite.decoder_bound_zero" suiteA
+    { schnorrDecl with construction := .derived toySuite none [(⟨119⟩, 0)] } .drawBounds,
+  specDeploy "suite.bound_of_no_decoder" suiteA
+    { schnorrDecl with construction := .derived toySuite none [(⟨9999⟩, 3)] } .drawBounds,
+  specDeploy "suite.bound_of_another_member" suiteA
+    { schnorrDecl with construction := .derived toySuite none [(⟨101⟩, 3)] } .drawBounds,
+  specDeploy "suite.bound_twice" suiteA
+    { schnorrDecl with construction := .derived toySuite none [(⟨119⟩, 2), (⟨119⟩, 3)] }
+    .drawBounds,
   specDeploy "suite.sampler_sig" suiteA
-    { schnorrDecl with samples := some ⟨102⟩ } .samplerSignature (top 10),
+    { schnorrDecl with samples := [⟨102⟩] } .samplerSignature (top 10),
+  specDeploy "suite.sampler_lacks_a_count" refusalsA
+    { schnorrDecl with entry := ⟨333⟩, samples := [⟨109⟩] } .samplerSignature (top 3331),
+  specDeploy "suite.sample_without_decoder" refusalsA
+    { schnorrDecl with
+      entry := ⟨333⟩, construction := .derived noBitDecoderSuite none, samples := [⟨109⟩] }
+    .samplerLaw (top 3330),
   specDeploy "suite.sampler_is_protocol" suiteA
-    { schnorrDecl with samples := some ⟨200⟩ } .sampler,
+    { schnorrDecl with samples := [⟨200⟩] } .sampler,
   specDeploy "suite.sampler_missing" suiteA
-    { schnorrDecl with samples := some ⟨9999⟩ } .sampler,
+    { schnorrDecl with samples := [⟨9999⟩] } .sampler,
   specDeploy "suite.sampler_linear_inputs" linearA
-    { schnorrDecl with entry := ⟨391⟩, samples := some ⟨109⟩ } .samplerInputs,
+    { schnorrDecl with entry := ⟨391⟩, samples := [⟨109⟩] } .samplerInputs,
   specTwoLaw "suite.twoLaw_incomplete"
     { twoLawDecl with construction := .derived twoLawSuiteIncomplete none } .lawMember (top 12)]
 
@@ -353,7 +392,7 @@ private def scopeAndSiteSpecs : List RefusalSpec := [
   specDeploy "scope.pins" suiteA
     { schnorrDecl with pins := [⟨⟨[], ⟨12⟩⟩, ⟨1⟩, [0]⟩] } .fields,
   specDeploy "scope.interactive_samples" suiteA
-    { interactiveDecl with samples := some ⟨109⟩ } .interactiveFields,
+    { interactiveDecl with samples := [⟨109⟩] } .interactiveFields,
   specDeploy "scope.interactive_offline" suiteA
     { interactiveDecl with kinds := [.online, .offline] } .interactiveFields,
   specDeploy "scope.interactive_prover" suiteA
@@ -428,13 +467,13 @@ private def refusalSpecs : List RefusalSpec :=
 `.lawOperands` (no test vocabulary has a law with operands). -/
 def checksWithoutARow : List Resolution.Check := [.law, .lawType, .lawOperands]
 
-/-- **Compile-time exhaustiveness guarantee**: every check in `Resolution.Check.all` (36 checks)
-either has at least one row in `refusalSpecs` (70 rows across 33 checks) or is listed in
+/-- **Compile-time exhaustiveness guarantee**: every check in `Resolution.Check.all` (39 checks)
+either has at least one row in `refusalSpecs` (79 rows across 36 checks) or is listed in
 `checksWithoutARow` (3 checks), and never both. Verified statically by `decide` in 0ms. -/
 theorem every_check_has_a_row_or_a_reason :
     Resolution.Check.all.all (fun check =>
       refusalSpecs.any (·.check == check) != checksWithoutARow.contains check) = true ∧
-    Resolution.Check.all.length = 36 ∧ refusalSpecs.length = 70 := by
+    Resolution.Check.all.length = 39 ∧ refusalSpecs.length = 79 := by
   decide
 
 /-! ## Non-top-slot declarations and native helpers -/
@@ -511,7 +550,7 @@ def runLineResolutionSuite (suite : SuiteEnv) : Nat × Array String := runChecks
   | .ok admittedRefusals, .ok admittedLinear, .ok admittedAborting =>
       let env : ResolutionEnv := { suite, admittedRefusals, admittedLinear, admittedAborting }
 
-      -- Execute all 70 refusal specifications
+      -- Execute all 79 refusal specifications
       for spec in refusalSpecs do
         let row := spec.run env
         expect s!"refusal:{spec.label}" row.holds
@@ -540,10 +579,26 @@ def runLineResolutionSuite (suite : SuiteEnv) : Nat × Array String := runChecks
         toyRow suite.admittedSuite loopCarriedDecl
       expect "lines_slots_apply_carried" <|
         toyRow suite.admittedSuite applyCarriedDecl
-      -- At the witness `7` and the statement `13` the scheme derives its two challenges equal,
-      -- which the protocol's last guard refuses; the row is at the witness `3`.
+      -- At the witness `3` and the statement `8` the scheme derives its two challenges equal
+      -- (by the schedule written out both are `1`: the first drawn after the commitment at the
+      -- site `312` and the label of the site `313`, the second after the label of `314`), which
+      -- the protocol's last guard refuses; the row is at the witness `7`.
       expect "lines_slots_second_carried" <|
-        toyRowAt suite.admittedSuite secondCarriedDecl 3 8
+        toyRowAt suite.admittedSuite secondCarriedDecl 7 13
+      expectEq "lines_slots_second_carried_equal_challenges"
+        ((suite.linesOf secondCarriedDecl).bind fun L =>
+          (linedProve deployModel 512 schnorrInputs (fixedNonceSource 5) L 3 8).map fun proof =>
+            (proof, linedStop L 8 proof))
+        (some ([9, 1, 0], some (.declared .reject ⟨[], ⟨326⟩⟩)))
+      expectEq "lines_slots_second_carried_challenges_by_the_schedule"
+        ((suite.linesOf secondCarriedDecl).bind fun L => (sessionOf L).map fun session =>
+          let first := scheduleDraws (· % 256)
+            (scheduleCoin labelBytes
+              (scheduleMessage labelBytes (scheduleStart labelBytes session [[8]]) ⟨[], ⟨312⟩⟩
+                [9]) ⟨[], ⟨313⟩⟩) 1
+          let second := scheduleDraws (· % 256) (scheduleCoin labelBytes first.2 ⟨[], ⟨314⟩⟩) 1
+          (first.1 ++ second.1).map (· % 11))
+        (some [1, 1])
       expect "lines_slots_choice_carried" <|
         toyRow suite.admittedSuite choiceCarriedDecl
       expect "lines_slots_apply_recovered" <|
@@ -561,11 +616,24 @@ def runLineResolutionSuite (suite : SuiteEnv) : Nat × Array String := runChecks
             ({ L.toData with written := L.written.drop 1 } : Lines.Data deployVocab).covers)) ==
           some (true, false) &&
         (suite.linesOf schnorrSamplesDecl).map (fun L =>
-          (L.sampled.length, ({ L.toData with sampled := [] } : Lines.Data deployVocab).covers)) ==
-          some (1, false) &&
+          (L.derived.map (·.sampled.length), L.derived.map (·.samplers.length),
+            ({ L.toData with derived := L.derived.map fun d => { d with sampled := [] } } :
+              Lines.Data deployVocab).covers,
+            ({ L.toData with derived := L.derived.map fun d => { d with samplers := [] } } :
+              Lines.Data deployVocab).covers)) ==
+          some (some 1, some 1, false, false) &&
+        -- The leaves of the suite's unit layout: the length and the bytes of a label, and a point
         (suite.linesOf schnorrDecl).map (fun L =>
-          L.derived.map fun d => (d.statement.length, d.absorbed.length, d.derived.length)) ==
-          some (some (1, 1, 1))
+          L.derived.map fun d =>
+            (d.units.map (·.1), d.absorbed.length, d.derived.length,
+              d.squeezes.map (·.1))) ==
+          some (some ([.fin Format.naturalBound, .fin 256, dPoint], 1, 1, [1])) &&
+        -- A coin of a pair draws a scalar and an index below two, one byte each, and a coin of
+        -- two bytes draws them at once
+        (suite.linesOf compositeDecl).map (fun L =>
+          L.derived.map fun d =>
+            (d.derived.map fun coin => coin.2.2.2.counts, d.squeezes.map (·.1))) ==
+          some (some ([[1, 1], [2]], [1, 2]))
 
       expect "resolution_covers_each_table" <|
         (suite.linesOf schnorrCompactDecl).map (fun L =>
@@ -574,12 +642,14 @@ def runLineResolutionSuite (suite : SuiteEnv) : Nat × Array String := runChecks
               Lines.Data deployVocab).covers,
             ({ D with derived := D.derived.map fun d => { d with derived := [] } } :
               Lines.Data deployVocab).covers,
-            ({ D with derived := D.derived.map fun d => { d with statement := [] } } :
+            ({ D with derived := D.derived.map fun d => { d with units := [] } } :
+              Lines.Data deployVocab).covers,
+            ({ D with derived := D.derived.map fun d => { d with squeezes := [] } } :
               Lines.Data deployVocab).covers,
             ({ D with compared := [] } : Lines.Data deployVocab).covers,
             ({ D with recovered := [] } : Lines.Data deployVocab).covers,
             ({ D with leaves := [] } : Lines.Data deployVocab).covers]) ==
-          some [false, false, false, false, false, false] &&
+          some [false, false, false, false, false, false, false] &&
         (suite.linesOf schnorrDecl).map (fun L =>
           (L.toData.covers,
             ({ L.toData with wire := [(Slot.ofSite ⟨[], ⟨1⟩⟩, dScalar)], recovered := [] } :

@@ -125,7 +125,9 @@ def encodeModuleRef (m : ModuleRef) : List Nat :=
 /-- Encode a `Construction`. -/
 def encodeConstruction : Construction → List Nat
   | .interactive => [0]
-  | .derived suite tag => 1 :: encodeModuleRef suite ++ encodeOption (encodeList encodeNat) tag
+  | .derived suite tag draws =>
+      1 :: encodeModuleRef suite ++ encodeOption (encodeList encodeNat) tag ++
+        encodeList (fun p => encodeKey p.1 ++ encodeNat p.2) draws
   | .authored => [2]
 
 /-- Encode a `Layout`. -/
@@ -156,8 +158,7 @@ def encodeDeclaration (d : Declaration) : List Nat :=
     encodeOption encodeNat d.prover ++
     encodeOption encodeLayout d.layout ++
     encodeOption (fun r => encodeNat r.1 ++ encodeSite r.2) d.retry ++
-    encodeOption encodeKey d.samples ++
-    encodeList encodeKey d.context ++
+    encodeList encodeKey d.samples ++
     encodeList encodeGrind d.grinds ++
     encodeList encodeCommitment d.commits ++
     encodeList encodePin d.pins ++
@@ -506,12 +507,16 @@ theorem encodeModuleRef_bytes (m : ModuleRef) : ∀ b, b ∈ encodeModuleRef m �
 
 theorem encodeConstruction_bytes : ∀ c b, b ∈ encodeConstruction c → b < 256
   | .interactive, b, h => by simp [encodeConstruction] at h; omega
-  | .derived suite tag, b, h => by
+  | .derived suite tag draws, b, h => by
       simp only [encodeConstruction, List.mem_cons, List.mem_append, or_assoc] at h
-      rcases h with rfl | h | h
+      rcases h with rfl | h | h | h
       · omega
       · exact encodeModuleRef_bytes suite b h
       · exact encodeOption_bytes _ (encodeList_bytes encodeNat encodeNat_bytes) tag b h
+      · exact encodeList_bytes _ (fun p b h => by
+          rcases List.mem_append.mp h with h | h
+          · exact encodeKey_bytes p.1 b h
+          · exact encodeNat_bytes p.2 b h) draws b h
   | .authored, b, h => by simp [encodeConstruction] at h; omega
 
 theorem encodeLayout_bytes (l : Layout) : ∀ b, b ∈ encodeLayout l → b < 256 := by
@@ -546,7 +551,7 @@ theorem encodePin_bytes (p : Pin) : ∀ b, b ∈ encodePin p → b < 256 := by
 theorem encodeDeclaration_bytes (d : Declaration) : ∀ b, b ∈ encodeDeclaration d → b < 256 := by
   intro b h
   simp only [encodeDeclaration, List.mem_append, or_assoc] at h
-  rcases h with h | h | h | h | h | h | h | h | h | h | h | h | h
+  rcases h with h | h | h | h | h | h | h | h | h | h | h | h
   · exact encodeKey_bytes d.key b h
   · exact encodeKey_bytes d.entry b h
   · exact encodeList_bytes encodeRoleKind encodeRoleKind_bytes d.kinds b h
@@ -555,8 +560,7 @@ theorem encodeDeclaration_bytes (d : Declaration) : ∀ b, b ∈ encodeDeclarati
   · exact encodeOption_bytes encodeLayout encodeLayout_bytes d.layout b h
   · exact encodeOption_bytes (fun r : Nat × Site => encodeNat r.1 ++ encodeSite r.2)
       (fun r => mem_append_lt (encodeNat_bytes r.1) (encodeSite_bytes r.2)) d.retry b h
-  · exact encodeOption_bytes encodeKey encodeKey_bytes d.samples b h
-  · exact encodeList_bytes encodeKey encodeKey_bytes d.context b h
+  · exact encodeList_bytes encodeKey encodeKey_bytes d.samples b h
   · exact encodeList_bytes encodeGrind encodeGrind_bytes d.grinds b h
   · exact encodeList_bytes encodeCommitment encodeCommitment_bytes d.commits b h
   · exact encodeList_bytes encodePin encodePin_bytes d.pins b h
@@ -1119,9 +1123,16 @@ theorem encodeConstruction_prefixFree : PrefixFree encodeConstruction := by
   cases a <;> cases b <;> simp only [encodeConstruction, List.cons_append, List.nil_append, List.append_assoc] at h <;>
     try exact ⟨rfl, (List.cons.inj h).2⟩
   all_goals try cases (List.cons.inj h).1
+  have hBound : PrefixFree (fun p : Key × Nat => encodeKey p.1 ++ encodeNat p.2) := by
+    intro ⟨a₁, a₂⟩ ⟨b₁, b₂⟩ s₁ s₂ hp
+    simp only [List.append_assoc] at hp
+    obtain ⟨h1, hs⟩ := encodeKey_prefixFree a₁ b₁ _ _ hp
+    obtain ⟨h2, hr⟩ := encodeNat_prefixFree a₂ b₂ s₁ s₂ hs
+    exact ⟨by rw [h1, h2], hr⟩
   obtain ⟨hs, h1⟩ := encodeModuleRef_prefixFree _ _ _ _ (List.cons.inj h).2
-  obtain ⟨ht, hr⟩ := encodeOption_prefixFree (encodeList_prefixFree encodeNat_prefixFree) _ _ r₁ r₂ h1
-  exact ⟨by rw [hs, ht], hr⟩
+  obtain ⟨ht, h2⟩ := encodeOption_prefixFree (encodeList_prefixFree encodeNat_prefixFree) _ _ _ _ h1
+  obtain ⟨hd, hr⟩ := encodeList_prefixFree hBound _ _ r₁ r₂ h2
+  exact ⟨by rw [hs, ht, hd], hr⟩
 
 theorem encodeLayout_prefixFree : PrefixFree encodeLayout := by
   intro ⟨m₁, c₁, rec₁⟩ ⟨m₂, c₂, rec₂⟩ r₁ r₂ h
@@ -1162,8 +1173,8 @@ theorem encodePin_prefixFree : PrefixFree encodePin := by
   exact ⟨by rw [hs, hh, hd], hr⟩
 
 theorem encodeDeclaration_prefixFree : PrefixFree encodeDeclaration := by
-  intro ⟨k₁, e₁, kd₁, c₁, p₁, l₁, rt₁, sm₁, cx₁, g₁, cm₁, pn₁, ap₁⟩
-        ⟨k₂, e₂, kd₂, c₂, p₂, l₂, rt₂, sm₂, cx₂, g₂, cm₂, pn₂, ap₂⟩ r₁ r₂ h
+  intro ⟨k₁, e₁, kd₁, c₁, p₁, l₁, rt₁, sm₁, g₁, cm₁, pn₁, ap₁⟩
+        ⟨k₂, e₂, kd₂, c₂, p₂, l₂, rt₂, sm₂, g₂, cm₂, pn₂, ap₂⟩ r₁ r₂ h
   simp only [encodeDeclaration, List.append_assoc] at h
   obtain ⟨hk, h1⟩ := encodeKey_prefixFree k₁ k₂ _ _ h
   obtain ⟨he, h2⟩ := encodeKey_prefixFree e₁ e₂ _ _ h1
@@ -1178,13 +1189,12 @@ theorem encodeDeclaration_prefixFree : PrefixFree encodeDeclaration := by
     obtain ⟨hb, hr⟩ := encodeSite_prefixFree b₁ b₂ t₁ t₂ ht
     exact ⟨by rw [ha, hb], hr⟩
   obtain ⟨hrt, h7⟩ := encodeOption_prefixFree hRt rt₁ rt₂ _ _ h6
-  obtain ⟨hsm, h8⟩ := encodeOption_prefixFree encodeKey_prefixFree sm₁ sm₂ _ _ h7
-  obtain ⟨hcx, h9⟩ := encodeList_prefixFree encodeKey_prefixFree cx₁ cx₂ _ _ h8
-  obtain ⟨hg, h10⟩ := encodeList_prefixFree encodeGrind_prefixFree g₁ g₂ _ _ h9
+  obtain ⟨hsm, h8⟩ := encodeList_prefixFree encodeKey_prefixFree sm₁ sm₂ _ _ h7
+  obtain ⟨hg, h10⟩ := encodeList_prefixFree encodeGrind_prefixFree g₁ g₂ _ _ h8
   obtain ⟨hcm, h11⟩ := encodeList_prefixFree encodeCommitment_prefixFree cm₁ cm₂ _ _ h10
   obtain ⟨hpn, h12⟩ := encodeList_prefixFree encodePin_prefixFree pn₁ pn₂ _ _ h11
   obtain ⟨hap, hr⟩ := encodeList_prefixFree encodeNat_prefixFree ap₁ ap₂ r₁ r₂ h12
-  exact ⟨by rw [hk, he, hkd, hc, hp, hl, hrt, hsm, hcx, hg, hcm, hpn, hap], hr⟩
+  exact ⟨by rw [hk, he, hkd, hc, hp, hl, hrt, hsm, hg, hcm, hpn, hap], hr⟩
 
 /-- Distinct `Declaration` values always have distinct canonical byte encodings. -/
 theorem encodeDeclaration_injective (d₁ d₂ : Declaration)

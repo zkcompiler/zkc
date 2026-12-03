@@ -82,19 +82,24 @@ def runLineLeavesSuite (env : SuiteEnv) : Nat × Array String := runChecks do
         decide ((L.leaves.map (·.1) : List (Ty DeployType)) = [dPoint, dScalar, .fin 2]) &&
         L.written.all fun held => held.2.leafTypes.all fun leaf => (L.leaves.find leaf).isSome
       -- The prover writes the commitment, the response and the flag; the verifier reads them
-      -- back and accepts.
+      -- back and accepts. By the schedule written out the challenge is `3`, the response
+      -- `5 + 3 · 7 = 4` and the flag `3 = 4`, false.
       expectEq "pair_proof_of_the_run"
-        (linedProve deployModel 512 schnorrInputs (fixedNonceSource 5) L 7 13) (some [9, 7, 0])
+        (linedProve deployModel 512 schnorrInputs (fixedNonceSource 5) L 7 13,
+          (scheduledChallenge L ⟨[], ⟨12⟩⟩ ⟨[], ⟨13⟩⟩ 13 9).map fun c =>
+            let z := (5 + c * 7) % 11
+            [9, z, if c = z then 1 else 0])
+        (some [9, 4, 0], some [9, 4, 0])
       expect "pair_verifier_accepts" <|
-        linedVerify deployModel 512 schnorrInputs (fixedNonceSource 0) L 13 [9, 7, 0]
+        linedVerify deployModel 512 schnorrInputs (fixedNonceSource 0) L 13 [9, 4, 0]
       -- The other flag is a value, which the verifier's check refuses; a flag that is not a bit
       -- and a proof without the flag are no value, which the transport refuses at the pair.
       expectEq "pair_other_flag_refused_by_the_check"
-        (linedStop L 13 [9, 7, 1]) (some (.declared .reject ⟨[], ⟨28⟩⟩))
+        (linedStop L 13 [9, 4, 1]) (some (.declared .reject ⟨[], ⟨28⟩⟩))
       expectEq "pair_flag_not_a_bit_refused_at_the_pair"
-        (linedStop L 13 [9, 7, 2]) (some (Lines.rejectAt ⟨[], ⟨18⟩⟩))
+        (linedStop L 13 [9, 4, 2]) (some (Lines.rejectAt ⟨[], ⟨18⟩⟩))
       expectEq "pair_without_flag_refused_at_the_pair"
-        (linedStop L 13 [9, 7]) (some (Lines.rejectAt ⟨[], ⟨18⟩⟩))
+        (linedStop L 13 [9, 4]) (some (Lines.rejectAt ⟨[], ⟨18⟩⟩))
   | none =>
       expect "pair_resolves" false "pairDecl failed to resolve"
 

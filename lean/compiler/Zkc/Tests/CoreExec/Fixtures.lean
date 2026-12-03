@@ -45,24 +45,21 @@ def runChecks (m : CheckM Unit) : Nat × Array String :=
 
 /-! ## Execution-only suites and protocols -/
 
-/-- A suite with only the encoders (`SuiteSlot.encode`; no `start`, `absorb` or `derive`): a
-derived scheme over it has no lines. -/
+/-- A suite with only the leaves of its unit layout (no `start`, `absorb`, `squeeze` or
+decoder): a derived scheme over it has no lines in either world. -/
 def toyIdealOnlySuite : ModuleRef where
-  members := [
-    (SuiteSlot.encode, ⟨102⟩),
-    (SuiteSlot.encode, ⟨103⟩)
-  ]
+  members := toyUnitLeaves
 
 /-- Multi-draw Schnorr (`key = 201`): two consecutive verifier draws `c1`, `c2` with no
 intervening prover message; verifies transcript state advances on squeeze. -/
 def multiDrawProto : Definition deployVocab :=
   .protocol ⟨201⟩ 2 [⟨dScalar, [0]⟩, ⟨dPoint, [0, 1]⟩] []
     (.mk [0, 1] [
-      .op ⟨310⟩ [2] (.event (.given (.coin ()) 0 []) dScalar) [],
+      .op ⟨310⟩ [2] (.event (.given (.coin .scalar) 0 []) dScalar) [],
       .op ⟨311⟩ [3] (.compute [0] (.row .base)) [2],
       .op ⟨312⟩ [4] (.event (.flow .message 0 [1]) dPoint) [3],
-      .op ⟨313⟩ [5] (.event (.given (.coin ()) 1 [0]) dScalar) [],
-      .op ⟨314⟩ [6] (.event (.given (.coin ()) 1 [0]) dScalar) [],
+      .op ⟨313⟩ [5] (.event (.given (.coin .scalar) 1 [0]) dScalar) [],
+      .op ⟨314⟩ [6] (.event (.given (.coin .scalar) 1 [0]) dScalar) [],
       .op ⟨315⟩ [7] (.compute [0, 1] (.row .add)) [5, 6],
       .op ⟨316⟩ [8] (.compute [0] (.row .mul)) [7, 0],
       .op ⟨317⟩ [9] (.compute [0] (.row .add)) [2, 8],
@@ -84,10 +81,10 @@ def branchingProto : Definition deployVocab :=
       .op ⟨508⟩ [20] (.compute [0, 1] (.row .same)) [1, 1],
       .choose ⟨509⟩ [0, 1] 20 []
         (.mk [] [
-          .op ⟨510⟩ [2] (.event (.given (.coin ()) 0 []) dScalar) [],
+          .op ⟨510⟩ [2] (.event (.given (.coin .scalar) 0 []) dScalar) [],
           .op ⟨511⟩ [3] (.compute [0] (.row .base)) [2],
           .op ⟨512⟩ [4] (.event (.flow .message 0 [1]) dPoint) [3],
-          .op ⟨513⟩ [5] (.event (.given (.coin ()) 1 [0]) dScalar) [],
+          .op ⟨513⟩ [5] (.event (.given (.coin .scalar) 1 [0]) dScalar) [],
           .op ⟨514⟩ [6] (.compute [0] (.row .mul)) [5, 0],
           .op ⟨515⟩ [7] (.compute [0] (.row .add)) [2, 6],
           .op ⟨516⟩ [8] (.event (.flow .message 0 [1]) dScalar) [7],
@@ -103,14 +100,14 @@ without verifier draws, exercising `.authored` layout-only deployment. -/
 def authoredSchnorrProto : Definition deployVocab :=
   .protocol ⟨204⟩ 2 [⟨dScalar, [0]⟩, ⟨dPoint, [0, 1]⟩] []
     (.mk [0, 1] [
-      .op ⟨610⟩ [2] (.event (.given (.coin ()) 0 []) dScalar) [],
+      .op ⟨610⟩ [2] (.event (.given (.coin .scalar) 0 []) dScalar) [],
       .op ⟨611⟩ [3] (.compute [0] (.row .base)) [2],
       .op ⟨612⟩ [4] (.event (.flow .message 0 [1]) dPoint) [3],
       .op ⟨613⟩ [5] (.compute [0, 1] (.call ⟨103⟩)) [1],
       .op ⟨614⟩ [6] (.compute [0, 1] (.call ⟨103⟩)) [4],
       .op ⟨615⟩ [7] (.compute [0, 1] (.call ⟨100⟩)) [5],
-      .op ⟨616⟩ [8] (.compute [0, 1] (.call ⟨101⟩)) [7, 5, 6],
-      .op ⟨617⟩ [9, 10] (.compute [0, 1] (.call ⟨104⟩)) [8, 6],
+      .op ⟨616⟩ [8] (.compute [0, 1] (.call ⟨101⟩)) [7, 6],
+      .op ⟨617⟩ [9, 10] (.compute [0, 1] (.row .squeezeScalar)) [8, 6],
       .op ⟨618⟩ [11] (.compute [0] (.row .mul)) [9, 0],
       .op ⟨619⟩ [12] (.compute [0] (.row .add)) [2, 11],
       .op ⟨620⟩ [13] (.event (.flow .message 0 [1]) dScalar) [12],
@@ -124,10 +121,10 @@ def authoredSchnorrProto : Definition deployVocab :=
 def subRoundProto : Definition deployVocab :=
   .protocol ⟨205⟩ 2 [⟨dScalar, [0]⟩, ⟨dPoint, [0, 1]⟩] []
     (.mk [0, 1] [
-      .op ⟨710⟩ [2] (.event (.given (.coin ()) 0 []) dScalar) [],
+      .op ⟨710⟩ [2] (.event (.given (.coin .scalar) 0 []) dScalar) [],
       .op ⟨711⟩ [3] (.compute [0] (.row .base)) [2],
       .op ⟨712⟩ [4] (.event (.flow .message 0 [1]) dPoint) [3],
-      .op ⟨713⟩ [5] (.event (.given (.coin ()) 1 [0]) dScalar) [],
+      .op ⟨713⟩ [5] (.event (.given (.coin .scalar) 1 [0]) dScalar) [],
       .op ⟨714⟩ [6] (.compute [0] (.row .mul)) [5, 0],
       .op ⟨715⟩ [7] (.compute [0] (.row .add)) [2, 6],
       .op ⟨716⟩ [8] (.event (.flow .message 0 [1]) dScalar) [7],
@@ -150,10 +147,10 @@ def loopSchnorrProto : Definition deployVocab :=
   .protocol ⟨207⟩ 2 [⟨dScalar, [0]⟩, ⟨dPoint, [0, 1]⟩] []
     (.mk [0, 1] [
       .loop ⟨809⟩ [0, 1] (.fixed 2) [] [] (.mk [80] [
-        .op ⟨810⟩ [2] (.event (.given (.coin ()) 0 []) dScalar) [],
+        .op ⟨810⟩ [2] (.event (.given (.coin .scalar) 0 []) dScalar) [],
         .op ⟨811⟩ [3] (.compute [0] (.row .base)) [2],
         .op ⟨812⟩ [4] (.event (.flow .message 0 [1]) dPoint) [3],
-        .op ⟨813⟩ [5] (.event (.given (.coin ()) 1 [0]) dScalar) [],
+        .op ⟨813⟩ [5] (.event (.given (.coin .scalar) 1 [0]) dScalar) [],
         .op ⟨814⟩ [6] (.compute [0] (.row .mul)) [5, 0],
         .op ⟨815⟩ [7] (.compute [0] (.row .add)) [2, 6],
         .op ⟨816⟩ [8] (.event (.flow .message 0 [1]) dScalar) [7],
@@ -168,10 +165,10 @@ def verifierAttemptProto : Definition deployVocab :=
   .protocol ⟨208⟩ 2 [⟨dScalar, [0]⟩, ⟨dPoint, [0, 1]⟩] []
     (.mk [0, 1] [
       .attempt ⟨909⟩ [1] [] (.mk [90] [
-        .op ⟨910⟩ [2] (.event (.given (.coin ()) 0 []) dScalar) [],
+        .op ⟨910⟩ [2] (.event (.given (.coin .scalar) 0 []) dScalar) [],
         .op ⟨911⟩ [3] (.compute [0] (.row .base)) [2],
         .op ⟨912⟩ [4] (.event (.flow .message 0 [1]) dPoint) [3],
-        .op ⟨913⟩ [5] (.event (.given (.coin ()) 1 [0]) dScalar) [],
+        .op ⟨913⟩ [5] (.event (.given (.coin .scalar) 1 [0]) dScalar) [],
         .op ⟨914⟩ [6] (.compute [0] (.row .mul)) [5, 0],
         .op ⟨915⟩ [7] (.compute [0] (.row .add)) [2, 6],
         .op ⟨916⟩ [8] (.event (.flow .message 0 [1]) dScalar) [7],
@@ -187,10 +184,10 @@ def abortOutsideTargetProto : Definition deployVocab :=
   .protocol ⟨209⟩ 2 [⟨dScalar, [0]⟩, ⟨dPoint, [0, 1]⟩] []
     (.mk [0, 1] [
       .attempt ⟨940⟩ [0] [] (.mk [91] [
-        .op ⟨942⟩ [2] (.event (.given (.coin ()) 0 []) dScalar) [],
+        .op ⟨942⟩ [2] (.event (.given (.coin .scalar) 0 []) dScalar) [],
         .op ⟨943⟩ [3] (.compute [0] (.row .base)) [2],
         .op ⟨944⟩ [4] (.event (.flow .message 0 [1]) dPoint) [3],
-        .op ⟨945⟩ [5] (.event (.given (.coin ()) 1 [0]) dScalar) [],
+        .op ⟨945⟩ [5] (.event (.given (.coin .scalar) 1 [0]) dScalar) [],
         .op ⟨946⟩ [6] (.compute [0] (.row .mul)) [5, 0],
         .op ⟨947⟩ [7] (.compute [0] (.row .add)) [2, 6],
         .op ⟨948⟩ [8] (.event (.flow .message 0 [1]) dScalar) [7],
@@ -262,6 +259,123 @@ def miscountLayoutModule : ModuleRef where
   members := toyLayoutModule.members.map fun member =>
     if member = (LayoutSlot.read, ⟨105⟩) then (LayoutSlot.read, ⟨114⟩) else member
 
+/-! ## A suite whose unit is a natural -/
+
+/-- `SuiteSlot.absorb` over naturals: the state mixed with the units. -/
+def fnAbsorbNaturals : Definition deployVocab :=
+  .fn ⟨123⟩ [.nat, dNaturals] [.nat] false Summary.empty (.mk [0, 1] [
+    .op ⟨1⟩ [2] (.row .mixNaturals) [0, 1]] [2])
+
+/-- A writer over naturals of a value that the row `toByte` makes a byte: the byte as one
+natural. -/
+def naturalWriter (key : Key) (τ : Ty DeployType) (toByte : Option DeployRow) :
+    Definition deployVocab :=
+  .fn key [τ] [dNaturals] false Summary.empty (.mk [0] (
+    (match toByte with
+      | some row => [.op ⟨1⟩ [1] (.row row) [0], .op ⟨2⟩ [2] (.owned .finToNat [dByte] []) [1]]
+      | none => [.op ⟨2⟩ [2] (.owned .finToNat [dByte] []) [0]]) ++ [
+    .op ⟨3⟩ [3] (.owned .seqFill [.seq .nat (some 1)] []) [2],
+    .op ⟨4⟩ [4] (.owned .seqUnsized [.seq .nat (some 1)] []) [3]]) [4])
+
+/-- A reader over naturals: a first natural below `bound` is the value that `convert` gives of
+it, with the count `1`; otherwise nothing. -/
+def naturalReader (key : Key) (τ : Ty DeployType) (bound : Nat)
+    (convert : LocalRaw deployVocab) : Definition deployVocab :=
+  .fn key [dNaturals] [readOption τ] false Summary.empty (.mk [0] [
+    .op ⟨1⟩ [1] (.literal .nat [0]) [],
+    .op ⟨2⟩ [2] (.owned .seqLength [dNaturals] []) [0],
+    .op ⟨3⟩ [3] (.owned .natLess [] []) [1, 2],
+    .choose ⟨4⟩ () 3 [4]
+      (.mk [] [
+        .op ⟨5⟩ [11] (.owned .seqAt [dNaturals] []) [0, 1],
+        .op ⟨6⟩ [12] (.literal .nat [bound]) [],
+        .op ⟨7⟩ [13] (.owned .natLess [] []) [11, 12],
+        .choose ⟨8⟩ () 13 [14]
+          (.mk [] [
+            .op ⟨9⟩ [20] convert [11],
+            .op ⟨10⟩ [21] (.literal .nat [1]) [],
+            .op ⟨11⟩ [22] (.owned .make [readPair τ] []) [20, 21],
+            .op ⟨12⟩ [23] (.owned .variant [readOption τ] [0]) [22]] [23])
+          (.mk [] (readNothing τ 13 30) [31])] [14])
+      (.mk [] (readNothing τ 15 40) [41])] [4])
+
+/-- `SuiteSlot.unitWrite` and `SuiteSlot.unitRead` of a byte over naturals. -/
+def fnWriteByteNatural : Definition deployVocab := naturalWriter ⟨124⟩ dByte none
+def fnReadByteNatural : Definition deployVocab :=
+  naturalReader ⟨125⟩ dByte 256 (.owned .natBelow [dByte] [])
+
+/-- `SuiteSlot.unitWrite` and `SuiteSlot.unitRead` of a point over naturals. -/
+def fnWritePointNatural : Definition deployVocab := naturalWriter ⟨126⟩ dPoint (some .pointToByte)
+def fnReadPointNatural : Definition deployVocab :=
+  naturalReader ⟨127⟩ dPoint 23 (.row .natToPoint)
+
+/-- `SuiteSlot.squeeze` over naturals at the count `1`: the state mixed with the natural `255`,
+which is also the unit of the draw. -/
+def fnSqueezeNatural : Definition deployVocab :=
+  .fn ⟨128⟩ [.nat] [.tuple (.cons .nat (.cons (.seq .nat (some 1)) .nil))] false Summary.empty
+    (.mk [0] [
+      .op ⟨1⟩ [1] (.literal .nat [255]) [],
+      .op ⟨2⟩ [2] (.owned .seqFill [.seq .nat (some 1)] []) [1],
+      .op ⟨3⟩ [3] (.owned .seqUnsized [.seq .nat (some 1)] []) [2],
+      .op ⟨4⟩ [4] (.row .mixNaturals) [0, 3],
+      .op ⟨5⟩ [5] (.owned .seqFill [.seq .nat (some 1)] []) [4],
+      .op ⟨6⟩ [6] (.owned .make [.tuple (.cons .nat (.cons (.seq .nat (some 1)) .nil))] [])
+        [4, 5]] [6])
+
+/-- `SuiteSlot.decode` of a scalar over naturals: the natural modulo `11`. -/
+def fnDecodeScalarNatural : Definition deployVocab :=
+  .fn ⟨129⟩ [.seq .nat (some 1)] [decodeOptionOf (V := deployVocab) dScalar] false
+    Summary.empty (.mk [0] [
+      .op ⟨1⟩ [1] (.owned .take [.seq .nat (some 1)] []) [0],
+      .op ⟨2⟩ [2] (.row .natToScalar) [1],
+      .op ⟨3⟩ [3] (.owned .variant [decodeOptionOf (V := deployVocab) dScalar] [0]) [2]] [3])
+
+/-- A suite whose unit is a natural: the start of the fixtures' suite (a start reads the bytes
+of the session whatever the unit), an absorption of naturals, the leaves of a unit layout of
+naturals (`fin (2^64)`, a byte and a point, each as one natural), a `squeeze` and a decoder of
+a scalar. The proof is still written in bytes, by the fixtures' layout. -/
+def naturalSuite : ModuleRef where
+  members := [(SuiteSlot.start, ⟨100⟩), (SuiteSlot.absorb, ⟨123⟩),
+    (SuiteSlot.unitWrite, ⟨112⟩), (SuiteSlot.unitRead, ⟨113⟩),
+    (SuiteSlot.unitWrite, ⟨124⟩), (SuiteSlot.unitRead, ⟨125⟩),
+    (SuiteSlot.unitWrite, ⟨126⟩), (SuiteSlot.unitRead, ⟨127⟩),
+    (SuiteSlot.squeeze, ⟨128⟩), (SuiteSlot.decode, ⟨129⟩)]
+
+/-! ## A scheme with coins of a composite type and of units -/
+
+/-- Schnorr identification over two challenges of other laws (`key = 214`): the pair `c` of a
+scalar and a Boolean, and two bytes `u` as they are drawn. The exponent is
+`e = c.0 + u[0] + u[1]` (each byte modulo `11`); the prover sends the pair of the response
+`z = r + e·w` and the Boolean `c.1`, and the verifier checks `g^z = A · Y^e` and the Boolean. -/
+def compositeProto : Definition deployVocab :=
+  .protocol ⟨214⟩ 2 [⟨dScalar, [0]⟩, ⟨dPoint, [0, 1]⟩] []
+    (.mk [0, 1] [
+      .op ⟨10⟩ [2] (.event (.given (.coin .scalar) 0 []) dScalar) [],
+      .op ⟨11⟩ [3] (.compute [0] (.row .base)) [2],
+      .op ⟨12⟩ [4] (.event (.flow .message 0 [1]) dPoint) [3],
+      .op ⟨13⟩ [5] (.event (.given (.coin .pair) 1 [0]) dPair) [],
+      .op ⟨14⟩ [6] (.event (.given (.coin .units) 1 [0]) dTwoBytes) [],
+      .op ⟨15⟩ [7] (.compute [0, 1] (.owned .get [dPair] [0])) [5],
+      .op ⟨16⟩ [8] (.compute [0, 1] (.owned .get [dPair] [1])) [5],
+      .op ⟨17⟩ [9, 10] (.compute [0, 1] (.owned .take [dTwoBytes] [])) [6],
+      .op ⟨18⟩ [11] (.compute [0, 1] (.row .byteToScalar)) [9],
+      .op ⟨19⟩ [12] (.compute [0, 1] (.row .byteToScalar)) [10],
+      .op ⟨20⟩ [13] (.compute [0, 1] (.row .add)) [7, 11],
+      .op ⟨21⟩ [14] (.compute [0, 1] (.row .add)) [13, 12],
+      .op ⟨22⟩ [15] (.compute [0] (.row .mul)) [14, 0],
+      .op ⟨23⟩ [16] (.compute [0] (.row .add)) [2, 15],
+      .op ⟨24⟩ [17] (.compute [0] (.owned .make [dPair] [])) [16, 8],
+      .op ⟨25⟩ [18] (.event (.flow .message 0 [1]) dPair) [17],
+      .op ⟨26⟩ [19] (.compute [1] (.owned .get [dPair] [0])) [18],
+      .op ⟨27⟩ [20] (.compute [1] (.owned .get [dPair] [1])) [18],
+      .op ⟨28⟩ [21] (.compute [1] (.row .base)) [19],
+      .op ⟨29⟩ [22] (.compute [1] (.row .scale)) [14, 1],
+      .op ⟨30⟩ [23] (.compute [1] (.row .plus)) [4, 22],
+      .op ⟨31⟩ [24] (.compute [1] (.row .same)) [21, 23],
+      .guard ⟨32⟩ [1] 24 .reject,
+      .op ⟨33⟩ [25] (.compute [1] (.owned .boolEqual [] [])) [20, 8],
+      .guard ⟨34⟩ [1] 25 .reject] [])
+
 /-- The prover sends the natural `2^exponent + offset`, which it computes, and the verifier
 takes it (`key` given). -/
 def naturalProto (key : Key) (exponent offset : Nat) : Definition deployVocab :=
@@ -281,19 +395,21 @@ def unfitNaturalProto : Definition deployVocab := naturalProto ⟨212⟩ 64 0
 def fitNaturalProto : Definition deployVocab := naturalProto ⟨213⟩ 63 (2 ^ 63 - 1)
 
 def deployTestProgram : NamedProgram deployVocab where
-  definitions := suiteAndLayoutDefs ++ [fnWriteWord, fnReadWord, fnMiscountScalar] ++ [
+  definitions := suiteAndLayoutDefs ++ [fnWriteWord, fnReadWord, fnMiscountScalar,
+    fnAbsorbNaturals, fnWriteByteNatural, fnReadByteNatural, fnWritePointNatural,
+    fnReadPointNatural, fnSqueezeNatural, fnDecodeScalarNatural] ++ [
     schnorrProto, multiDrawProto, retrySchnorrProto, branchingProto,
     authoredSchnorrProto, subRoundProto, doubleApplyProto, loopSchnorrProto,
     verifierAttemptProto, abortOutsideTargetProto, pairProto, unfitNaturalProto,
-    fitNaturalProto
+    fitNaturalProto, compositeProto
   ]
 
 /-- The Schnorr exchange at keys from `k` and names from `v`. -/
 def schnorrRound (k v : Nat) : List (Instruction (ProtocolRaw deployVocab) (List Role)) := [
-  .op ⟨k⟩ [v] (.event (.given (.coin ()) 0 []) dScalar) [],
+  .op ⟨k⟩ [v] (.event (.given (.coin .scalar) 0 []) dScalar) [],
   .op ⟨k + 1⟩ [v + 1] (.compute [0] (.row .base)) [v],
   .op ⟨k + 2⟩ [v + 2] (.event (.flow .message 0 [1]) dPoint) [v + 1],
-  .op ⟨k + 3⟩ [v + 3] (.event (.given (.coin ()) 1 [0]) dScalar) [],
+  .op ⟨k + 3⟩ [v + 3] (.event (.given (.coin .scalar) 1 [0]) dScalar) [],
   .op ⟨k + 4⟩ [v + 4] (.compute [0] (.row .mul)) [v + 3, 0],
   .op ⟨k + 5⟩ [v + 5] (.compute [0] (.row .add)) [v, v + 4],
   .op ⟨k + 6⟩ [v + 6] (.event (.flow .message 0 [1]) dScalar) [v + 5],
@@ -328,8 +444,7 @@ def multiDrawDecl : Declaration where
   prover := none
   layout := some ⟨toyLayoutModule, [], []⟩
   retry := none
-  samples := none
-  context := []
+  samples := []
   grinds := []
   commits := []
   pins := []
@@ -342,8 +457,7 @@ def interactiveDecl : Declaration where
   prover := none
   layout := none
   retry := none
-  samples := none
-  context := []
+  samples := []
   grinds := []
   commits := []
   pins := []
@@ -356,8 +470,7 @@ def authoredDecl : Declaration where
   prover := none
   layout := some ⟨toyLayoutModule, [], []⟩
   retry := none
-  samples := none
-  context := []
+  samples := []
   grinds := []
   commits := []
   pins := []
@@ -366,13 +479,13 @@ def doubleApplyDecl : Declaration :=
   { schnorrDecl with key := ⟨13⟩, entry := ⟨206⟩ }
 
 def doubleApplySamplesDecl : Declaration :=
-  { doubleApplyDecl with key := ⟨14⟩, samples := some ⟨109⟩ }
+  { doubleApplyDecl with key := ⟨14⟩, samples := [⟨109⟩] }
 
 def loopSchnorrDecl : Declaration :=
   { schnorrDecl with key := ⟨15⟩, entry := ⟨207⟩ }
 
 def loopSchnorrSamplesDecl : Declaration :=
-  { loopSchnorrDecl with key := ⟨16⟩, samples := some ⟨109⟩ }
+  { loopSchnorrDecl with key := ⟨16⟩, samples := [⟨109⟩] }
 
 def schnorrIdealOnlyDecl : Declaration :=
   { schnorrDecl with key := ⟨5⟩, construction := .derived toyIdealOnlySuite none }
@@ -402,6 +515,33 @@ def retryCompactDecl : Declaration :=
     key := ⟨32⟩
     layout := some ⟨toyLayoutModule, [⟨[], ⟨413⟩⟩], [(⟨[], ⟨412⟩⟩, ⟨108⟩)]⟩ }
 
+/-- The Schnorr scheme whose suite's unit is a natural. -/
+def naturalSuiteDecl : Declaration :=
+  { schnorrDecl with key := ⟨46⟩, construction := .derived naturalSuite none }
+
+/-- The scheme with a coin of a composite type and a coin of units, under the layout with the
+leaf of the index `fin 2`. -/
+def compositeDecl : Declaration :=
+  { schnorrDecl with key := ⟨45⟩, entry := ⟨214⟩, layout := some ⟨pairLayoutModule, [], []⟩ }
+
+/-- The Schnorr scheme over the suite whose decoder of a scalar rejects a byte from `88` on,
+with no declared bound: one draw for each value. -/
+def rejectingDecl : Declaration :=
+  { schnorrDecl with key := ⟨47⟩, construction := .derived rejectingSuite none }
+
+/-- The same scheme with the bound `4` declared for that decoder. -/
+def rejectingBoundDecl : Declaration :=
+  { schnorrDecl with key := ⟨48⟩, construction := .derived rejectingSuite none [(⟨122⟩, 4)] }
+
+/-- The scheme of two challenges over the rejecting decoder with the bound `4`. -/
+def rejectingMultiDrawDecl : Declaration :=
+  { multiDrawDecl with key := ⟨49⟩, construction := .derived rejectingSuite none [(⟨122⟩, 4)] }
+
+/-- The Schnorr scheme with derived samples over the rejecting decoder with the bound `4`: the
+nonce is decoded by it too. -/
+def rejectingSamplesDecl : Declaration :=
+  { rejectingBoundDecl with key := ⟨50⟩, samples := [⟨109⟩] }
+
 /-! ## Distribution-aware two-law vocabulary (`uniform` vs `nonzero` on `.fin 11`) -/
 
 inductive TwoLaw where
@@ -411,8 +551,7 @@ deriving DecidableEq
 
 inductive TwoLawRow where
   | mix
-  | squeezeUniform
-  | squeezeNonZero
+  | byteToNonZero
   | fin11ToByte
   | byteToFin11
   | fin11Add
@@ -430,8 +569,7 @@ def twoLawVocab : Vocabulary where
   LawKey := TwoLaw
   row r := some <| match r with
     | .mix => ⟨[.nat, tlBytes], [.nat], .pure⟩
-    | .squeezeUniform => ⟨[.nat, tlBytes], [tlElem, .nat], .pure⟩
-    | .squeezeNonZero => ⟨[.nat, tlBytes], [tlElem, .nat], .pure⟩
+    | .byteToNonZero => ⟨[tlByte], [tlElem], .pure⟩
     | .fin11ToByte => ⟨[tlElem], [tlByte], .pure⟩
     | .byteToFin11 => ⟨[tlByte], [tlElem], .pure⟩
     | .fin11Add => ⟨[tlElem, tlElem], [tlElem], .pure⟩
@@ -446,12 +584,7 @@ def twoLawModel : Model twoLawVocab where
   apply key _ known args :=
     match key, known, args with
     | .mix, rfl, .cons st (.cons bs .nil) => some (.cons (mixBytes st bs) .nil)
-    | .squeezeUniform, rfl, .cons st (.cons lbl .nil) =>
-        let st' := mixBytes st (0xFE :: lbl)
-        some (.cons (st' % 11) (.cons st' .nil))
-    | .squeezeNonZero, rfl, .cons st (.cons lbl .nil) =>
-        let st' := mixBytes st (0xFD :: lbl)
-        some (.cons (1 + st' % 10) (.cons st' .nil))
+    | .byteToNonZero, rfl, .cons b .nil => some (.cons (1 + b % 10) .nil)
     | .fin11ToByte, rfl, .cons x .nil => some (.cons (x % 256) .nil)
     | .byteToFin11, rfl, .cons b .nil => some (.cons (b % 11) .nil)
     | .fin11Add, rfl, .cons a (.cons b .nil) => some (.cons ((a + b) % 11) .nil)
@@ -459,8 +592,7 @@ def twoLawModel : Model twoLawVocab where
   defined key _ known args := by
     cases key <;> cases known
     · cases args with | cons _ r => cases r with | cons _ r2 => cases r2; rfl
-    · cases args with | cons _ r => cases r with | cons _ r2 => cases r2; rfl
-    · cases args with | cons _ r => cases r with | cons _ r2 => cases r2; rfl
+    · cases args with | cons _ r => cases r; rfl
     · cases args with | cons _ r => cases r; rfl
     · cases args with | cons _ r => cases r; rfl
     · cases args with | cons _ r => cases r with | cons _ r2 => cases r2; rfl
@@ -469,8 +601,7 @@ def twoLawModel : Model twoLawVocab where
   keeps key _ known args outs _ h := by
     cases key <;> cases known
     · cases args with | cons _ r => cases r with | cons _ r2 => cases r2; injection h with e; subst e; exact ⟨trivial, trivial⟩
-    · cases args with | cons _ r => cases r with | cons _ r2 => cases r2; injection h with e; subst e; exact ⟨Nat.mod_lt _ (by decide), trivial, trivial⟩
-    · cases args with | cons st r => cases r with | cons lbl r2 => cases r2; injection h with e; subst e; exact ⟨Nat.add_lt_add_left (Nat.mod_lt (mixBytes st (0xFD :: lbl)) (show 0 < 10 by decide)) 1, trivial, trivial⟩
+    · cases args with | cons b r => cases r; injection h with e; subst e; exact ⟨Nat.add_lt_add_left (Nat.mod_lt b (show 0 < 10 by decide)) 1, trivial⟩
     · cases args with | cons _ r => cases r; injection h with e; subst e; exact ⟨Nat.mod_lt _ (by decide), trivial⟩
     · cases args with | cons _ r => cases r; injection h with e; subst e; exact ⟨Nat.mod_lt _ (by decide), trivial⟩
     · cases args with | cons _ r => cases r with | cons _ r2 => cases r2; injection h with e; subst e; exact ⟨Nat.mod_lt _ (by decide), trivial⟩
@@ -488,8 +619,7 @@ def twoLawEncoder : VocabEncoder twoLawVocab where
   typeKey k := nomatch k
   rowKey
     | .mix => [0]
-    | .squeezeUniform => [1]
-    | .squeezeNonZero => [2]
+    | .byteToNonZero => [1]
     | .fin11ToByte => [3]
     | .byteToFin11 => [4]
     | .fin11Add => [5]
@@ -502,10 +632,7 @@ def tlFnStart : Definition twoLawVocab :=
     .op ⟨1⟩ [1] (.literal .nat [1]) [],
     .op ⟨2⟩ [2] (.row .mix) [1, 0]] [2])
 
-def tlFnAbsorb : Definition twoLawVocab :=
-  .fn ⟨101⟩ [.nat, tlBytes, tlBytes] [.nat] false Summary.empty (.mk [0, 1, 2] [
-    .op ⟨1⟩ [3] (.row .mix) [0, 1],
-    .op ⟨2⟩ [4] (.row .mix) [3, 2]] [4])
+def tlFnAbsorb : Definition twoLawVocab := mixAbsorb .mix ⟨101⟩
 
 def tlFnEncode : Definition twoLawVocab :=
   .fn ⟨102⟩ [tlElem] [tlBytes] false Summary.empty (.mk [0] [
@@ -513,13 +640,22 @@ def tlFnEncode : Definition twoLawVocab :=
     .op ⟨2⟩ [2] (.owned .seqFill [.seq tlByte (some 1)] []) [1],
     .op ⟨3⟩ [3] (.owned .seqUnsized [.seq tlByte (some 1)] []) [2]] [3])
 
-def tlFnDeriveUniform : Definition twoLawVocab :=
-  .fn ⟨104⟩ [.nat, tlBytes] [tlElem, .nat] false Summary.empty (.mk [0, 1] [
-    .op ⟨1⟩ [2, 3] (.row .squeezeUniform) [0, 1]] [2, 3])
+/-- The second vocabulary's `squeeze` at the count `1`. -/
+def tlFnSqueeze : Definition twoLawVocab := mixSqueeze .mix ⟨103⟩ 1
 
-def tlFnDeriveNonZero : Definition twoLawVocab :=
-  .fn ⟨105⟩ [.nat, tlBytes] [tlElem, .nat] false Summary.empty (.mk [0, 1] [
-    .op ⟨1⟩ [2, 3] (.row .squeezeNonZero) [0, 1]] [2, 3])
+/-- A decoder of one byte of the second vocabulary: the index that the row `convert` gives. -/
+def tlDecoder (key : Key) (convert : TwoLawRow) : Definition twoLawVocab :=
+  .fn key [.seq tlByte (some 1)] [decodeOptionOf (V := twoLawVocab) tlElem] false Summary.empty
+    (.mk [0] [
+      .op ⟨1⟩ [1] (.owned .take [.seq tlByte (some 1)] []) [0],
+      .op ⟨2⟩ [2] (.row convert) [1],
+      .op ⟨3⟩ [3] (.owned .variant [decodeOptionOf (V := twoLawVocab) tlElem] [0]) [2]] [3])
+
+/-- The decoder of the law `uniform`: the byte modulo `11`. -/
+def tlFnDecodeUniform : Definition twoLawVocab := tlDecoder ⟨104⟩ .byteToFin11
+
+/-- The decoder of the law `nonzero`: one more than the byte modulo `10`. -/
+def tlFnDecodeNonZero : Definition twoLawVocab := tlDecoder ⟨105⟩ .byteToNonZero
 
 /-- What the reader of the index `fin 11` gives: the index with the number of units taken, or
 nothing. -/
@@ -577,24 +713,27 @@ def twoLawSuite : ModuleRef where
   members := [
     (SuiteSlot.start, ⟨100⟩),
     (SuiteSlot.absorb, ⟨101⟩),
-    (SuiteSlot.encode, ⟨102⟩)
+    (SuiteSlot.unitWrite, ⟨107⟩), (SuiteSlot.unitRead, ⟨108⟩),
+    (SuiteSlot.unitWrite, ⟨109⟩), (SuiteSlot.unitRead, ⟨110⟩),
+    (SuiteSlot.unitWrite, ⟨102⟩), (SuiteSlot.unitRead, ⟨106⟩),
+    (SuiteSlot.squeeze, ⟨103⟩)
   ]
   lawMembers := [
-    (SuiteSlot.derive, twoLawEncoder.lawKey .uniform, ⟨104⟩),
-    (SuiteSlot.derive, twoLawEncoder.lawKey .nonzero, ⟨105⟩)
+    (SuiteSlot.decode, twoLawEncoder.lawKey .uniform, ⟨104⟩),
+    (SuiteSlot.decode, twoLawEncoder.lawKey .nonzero, ⟨105⟩)
   ]
 
 def twoLawSuiteSwapped : ModuleRef where
   members := twoLawSuite.members
   lawMembers := [
-    (SuiteSlot.derive, twoLawEncoder.lawKey .uniform, ⟨105⟩),
-    (SuiteSlot.derive, twoLawEncoder.lawKey .nonzero, ⟨105⟩)
+    (SuiteSlot.decode, twoLawEncoder.lawKey .uniform, ⟨105⟩),
+    (SuiteSlot.decode, twoLawEncoder.lawKey .nonzero, ⟨105⟩)
   ]
 
 def twoLawSuiteIncomplete : ModuleRef where
   members := twoLawSuite.members
   lawMembers := [
-    (SuiteSlot.derive, twoLawEncoder.lawKey .uniform, ⟨104⟩)
+    (SuiteSlot.decode, twoLawEncoder.lawKey .uniform, ⟨104⟩)
   ]
 
 def twoLawLayout : ModuleRef where
@@ -604,7 +743,9 @@ def twoLawLayout : ModuleRef where
   ]
 
 def twoLawProgram : NamedProgram twoLawVocab where
-  definitions := [tlFnStart, tlFnAbsorb, tlFnEncode, tlFnDeriveUniform, tlFnDeriveNonZero, tlFnRead, twoLawProto]
+  definitions := [tlFnStart, tlFnAbsorb, tlFnEncode, tlFnSqueeze, tlFnDecodeUniform,
+    tlFnDecodeNonZero, tlFnRead, wordLeafWriter ⟨107⟩, wordLeafReader ⟨108⟩,
+    byteLeafWriter ⟨109⟩, byteLeafReader ⟨110⟩, twoLawProto]
 
 def twoLawDecl : Declaration where
   key := ⟨1⟩
@@ -614,8 +755,7 @@ def twoLawDecl : Declaration where
   prover := none
   layout := some ⟨twoLawLayout, [], []⟩
   retry := none
-  samples := none
-  context := []
+  samples := []
   grinds := []
   commits := []
   pins := []

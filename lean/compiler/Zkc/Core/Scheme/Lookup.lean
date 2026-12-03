@@ -2,12 +2,14 @@ module
 
 public import Zkc.Core.Scheme.Refs
 public import Zkc.Core.Scheme.Leaves
+public import Zkc.Core.Scheme.Draws
 public import Zkc.Core.Scheme.Identity
 
 @[expose] public section
 
 /-!
-The lookup of a module's members by slot (a suite's `derive` also by the law of the coin), and
+The lookup of a module's members by slot (a suite's decoder also by the law of the coin), how
+a coin is drawn under a suite (`findCoinDraw`), and
 which of a shape's messages the transcript absorbs: the trailing messages after the last
 challenge are not absorbed (Chiesa and Orrù (2025), Construction 4.3).
 -/
@@ -65,42 +67,123 @@ def findSuiteStart (a : Admitted V) (suite : ModuleRef) :
         pure ⟨stateTy, ⟨hdr, member, by rw [hIn, hBytes], hOut, hUncond, hStop⟩⟩
     | _, _ => none
 
-/-- Resolve `SuiteSlot.absorb : [stateTy, bytesTy, .seq unitTy none] → [stateTy]`. -/
+/-- Resolve `SuiteSlot.absorb : [stateTy, .seq unitTy none] → [stateTy]`. -/
 def findSuiteAbsorb (a : Admitted V) (suite : ModuleRef) (stateTy : V.Ty) :
     Option ((unitTy : V.Ty) ×
-      TypedFnRef V a.program.headers.fns [stateTy, bytesTy, .seq unitTy none] [stateTy]) :=
+      TypedFnRef V a.program.headers.fns [stateTy, .seq unitTy none] [stateTy]) :=
   findSlotMember suite SuiteSlot.absorb fun defKey => do
     let .fn (hdr := hdr) member ← a.program.find defKey | none
     match hIn : hdr.ins, hOut : hdr.outs with
-    | [stIn, lblIn, .seq unitTy none], [stOut] =>
+    | [stIn, .seq unitTy none], [stOut] =>
         let ⟨hSt1⟩ ← guardEq stIn stateTy
-        let ⟨hLbl⟩ ← guardEq lblIn bytesTy
         let ⟨hSt2⟩ ← guardEq stOut stateTy
         let ⟨hUncond⟩ ← guardEq hdr.summary.requires []
         let ⟨hStop⟩ ← guardEq hdr.canStop false
-        pure ⟨unitTy, ⟨hdr, member, by rw [hIn, hSt1, hLbl], by rw [hOut, hSt2], hUncond, hStop⟩⟩
+        pure ⟨unitTy, ⟨hdr, member, by rw [hIn, hSt1], by rw [hOut, hSt2], hUncond, hStop⟩⟩
     | _, _ => none
 
-/-- Resolve `SuiteSlot.encode : [τ] → [.seq unitTy none]`. -/
-def findSuiteEncode (a : Admitted V) (suite : ModuleRef) (unitTy τ : V.Ty) :
-    Option (TypedFnRef V a.program.headers.fns [τ] [.seq unitTy none]) :=
-  findSlotMember suite SuiteSlot.encode fun defKey =>
-    findTypedFnRef a defKey [τ] [.seq unitTy none]
+/-- What a `squeeze` at a count gives: the state after the draw and the units of the draw. -/
+abbrev squeezed (stateTy unitTy : V.Ty) (count : Nat) : V.Ty :=
+  .tuple (.cons stateTy (.cons (.seq unitTy (some count)) .nil))
 
-/-- The suite's member `SuiteSlot.derive : (stateTy :: bytesTy :: drawIns) → [τ, stateTy]` for
-a law: by the law where the suite binds the law (`suite.lawMembers`), and by the slot alone
-where it does not. Where the suite binds the law and no binding of it is a definition of the
-signature there is none: the member bound to no law is not taken in its place. A suite may
-bind one law twice; the first binding with the signature is the member. -/
-def findSuiteDerive (enc : VocabEncoder V) (a : Admitted V) (suite : ModuleRef)
-    (stateTy : V.Ty) (law : V.LawKey) (drawIns : List V.Ty) (τ : V.Ty) :
-    Option (TypedFnRef V a.program.headers.fns (stateTy :: bytesTy :: drawIns) [τ, stateTy]) :=
-  if suite.lawMembers.any (fun entry => entry.1 = SuiteSlot.derive ∧ entry.2.1 = enc.lawKey law) then
-    findLawSlotMember suite SuiteSlot.derive (enc.lawKey law) fun key =>
-      findTypedFnRef a key (stateTy :: bytesTy :: drawIns) [τ, stateTy]
-  else
-    findSlotMember suite SuiteSlot.derive fun key =>
-      findTypedFnRef a key (stateTy :: bytesTy :: drawIns) [τ, stateTy]
+/-- Resolve `SuiteSlot.squeeze` at a count: `[stateTy] → [(stateTy, .seq unitTy (some count))]`. -/
+def findSuiteSqueeze (a : Admitted V) (suite : ModuleRef) (stateTy unitTy : V.Ty) (count : Nat) :
+    Option (TypedFnRef V a.program.headers.fns [stateTy] [squeezed stateTy unitTy count]) :=
+  findSlotMember suite SuiteSlot.squeeze fun defKey =>
+    findTypedFnRef a defKey [stateTy] [squeezed stateTy unitTy count]
+
+/-- A definition as a decoder at a type: a function from the units of one draw, of some count,
+to a variant of the alternatives `decodeAlternatives τ`, with no condition and no stop; its
+bound is the declared one of its key, or `1`. -/
+def findDecoderAt (a : Admitted V) (bounds : List (Key × Nat)) (unitTy τ : V.Ty) (defKey : Key) :
+    Option (Decoder V a.program.headers.fns unitTy τ) := do
+  let .fn (hdr := hdr) member ← a.program.find defKey | none
+  match hIn : hdr.ins, hOut : hdr.outs with
+  | [.seq unit (some count)], [.variant option alternatives] =>
+      let ⟨hUnit⟩ ← guardEq unit unitTy
+      let ⟨hAlternatives⟩ ← guardEq alternatives (decodeAlternatives τ)
+      let ⟨hUncond⟩ ← guardEq hdr.summary.requires []
+      let ⟨hStop⟩ ← guardEq hdr.canStop false
+      pure ⟨count, option,
+        ⟨hdr, member, by rw [hIn, hUnit], by rw [hOut, hAlternatives], hUncond, hStop⟩,
+        (bounds.lookup defKey).getD 1⟩
+  | _, _ => none
+
+/-- The suite's decoder with a result type, bound to no law: the first member at
+`SuiteSlot.decode` that is a decoder at the type. -/
+def findSuiteDecoder (a : Admitted V) (suite : ModuleRef) (bounds : List (Key × Nat))
+    (unitTy τ : V.Ty) : Option (Decoder V a.program.headers.fns unitTy τ) :=
+  findSlotMember suite SuiteSlot.decode (findDecoderAt a bounds unitTy τ)
+
+/-- The suite's decoder that is bound to a law (`suite.lawMembers`), at the law's type: none
+where the suite binds no decoder to the law; where it binds one, the first binding that is a
+decoder at the type, or nothing. A suite may bind one law twice. -/
+def findSuiteLawDecoder (enc : VocabEncoder V) (a : Admitted V) (suite : ModuleRef)
+    (bounds : List (Key × Nat)) (unitTy : V.Ty) (law : V.LawKey) (τ : V.Ty) :
+    Option (Option (Decoder V a.program.headers.fns unitTy τ)) :=
+  if suite.lawMembers.any
+      (fun entry => entry.1 = SuiteSlot.decode ∧ entry.2.1 = enc.lawKey law) then
+    some (findLawSlotMember suite SuiteSlot.decode (enc.lawKey law)
+      (findDecoderAt a bounds unitTy τ))
+  else none
+
+/-- The draw of the unit where the type is the unit's, and another draw where it is not. -/
+def Draw.orUnit {fns : List (FnHeader V)} {unitTy : V.Ty} (τ : V.Ty)
+    (other : Option (Draw V fns unitTy τ)) : Option (Draw V fns unitTy τ) :=
+  if same : τ = unitTy then some (by subst same; exact .unit) else other
+
+mutual
+  /-- **How a value of a type is drawn under a suite**, by the type: the suite's unit as it
+  is drawn, and a sized collection of it as the units of one draw; a Boolean as an index
+  below two; a sized collection element by element, and one of no element as nothing; a tuple
+  component by component; any other type by the suite's decoder with that result. None where
+  a part has no decoder. -/
+  def findDraw (a : Admitted V) (suite : ModuleRef) (bounds : List (Key × Nat)) (unitTy : V.Ty) :
+      (τ : V.Ty) → Option (Draw V a.program.headers.fns unitTy τ)
+    | .bool =>
+        Draw.orUnit .bool
+          ((Draw.orUnit (.fin 2) ((findSuiteDecoder a suite bounds unitTy (.fin 2)).map
+            .decoded)).map .bool)
+    | .seq item (some count) =>
+        Draw.orUnit (.seq item (some count))
+          (if same : item = unitTy then some (by subst same; exact .units count)
+          else if none : count = 0 then some (by subst none; exact .empty item)
+          else (findDraw a suite bounds unitTy item).map (.each item count))
+    | .tuple items =>
+        Draw.orUnit (.tuple items) ((findDraws a suite bounds unitTy items).map (.tuple items))
+    | .nat => Draw.orUnit .nat ((findSuiteDecoder a suite bounds unitTy .nat).map .decoded)
+    | .fin bound =>
+        Draw.orUnit (.fin bound)
+          ((findSuiteDecoder a suite bounds unitTy (.fin bound)).map .decoded)
+    | .seq item none =>
+        Draw.orUnit (.seq item none)
+          ((findSuiteDecoder a suite bounds unitTy (.seq item none)).map .decoded)
+    | .record key linear fields =>
+        Draw.orUnit (.record key linear fields)
+          ((findSuiteDecoder a suite bounds unitTy (.record key linear fields)).map .decoded)
+    | .variant key alternatives =>
+        Draw.orUnit (.variant key alternatives)
+          ((findSuiteDecoder a suite bounds unitTy (.variant key alternatives)).map .decoded)
+    | .nominal key =>
+        Draw.orUnit (.nominal key)
+          ((findSuiteDecoder a suite bounds unitTy (.nominal key)).map .decoded)
+  def findDraws (a : Admitted V) (suite : ModuleRef) (bounds : List (Key × Nat)) (unitTy : V.Ty) :
+      (τs : Tys V.TypeKey) → Option (Draws V a.program.headers.fns unitTy τs)
+    | .nil => some .nil
+    | .cons head rest => do
+        let first ← findDraw a suite bounds unitTy head
+        let others ← findDraws a suite bounds unitTy rest
+        pure (.cons first others)
+end
+
+/-- **How a coin of a law is drawn under a suite**: by the decoder that the suite binds to the
+law, where it binds one; by the coin's type otherwise (`findDraw`). -/
+def findCoinDraw (enc : VocabEncoder V) (a : Admitted V) (suite : ModuleRef)
+    (bounds : List (Key × Nat)) (unitTy : V.Ty) (law : V.LawKey) (τ : V.Ty) :
+    Option (Draw V a.program.headers.fns unitTy τ) :=
+  match findSuiteLawDecoder enc a suite bounds unitTy law τ with
+  | some bound => bound.map .decoded
+  | none => findDraw a suite bounds unitTy τ
 
 /-- Determine the layout's unit type from its `LayoutSlot.write` / `LayoutSlot.read` entries,
 defaulting to `byteTy` when the module has no typed entries. Requires a non-linear unit type. -/
@@ -124,13 +207,13 @@ def findLayoutUnit (a : Admitted V) (layout : ModuleRef) :
   let u := inferred.getD byteTy
   if hfree : Ty.isLinear V u = false then some ⟨u, ⟨hfree⟩⟩ else none
 
-/-- The reader of a leaf: a member of the layout at `LayoutSlot.read` that takes the units and
-gives a variant of the alternatives `readAlternatives τ`, under the key of the program's
-declaration of that variant, with no condition and no stop. -/
-def findLayoutRead (a : Admitted V) (layout : ModuleRef) (unitTy τ : V.Ty) :
+/-- The reader of a leaf: a member of a module at a slot that takes the units and gives a
+variant of the alternatives `readAlternatives τ`, under the key of the program's declaration
+of that variant, with no condition and no stop. -/
+def findLeafRead (a : Admitted V) (module : ModuleRef) (slot : Key) (unitTy τ : V.Ty) :
     Option ((option : Key) × TypedFnRef V a.program.headers.fns [.seq unitTy none]
       [.variant option (readAlternatives τ)]) :=
-  findSlotMember layout LayoutSlot.read fun defKey => do
+  findSlotMember module slot fun defKey => do
     let .fn (hdr := hdr) member ← a.program.find defKey | none
     match hOut : hdr.outs with
     | [.variant option alternatives] =>
@@ -141,14 +224,24 @@ def findLayoutRead (a : Admitted V) (layout : ModuleRef) (unitTy τ : V.Ty) :
         pure ⟨option, ⟨hdr, member, hIn, by rw [hOut, hAlternatives], hUncond, hStop⟩⟩
     | _ => none
 
-/-- **The leaf of a layout at a leaf type**: its writer `[τ] → [.seq unitTy none]` and its
-reader. -/
-def findLayoutLeaf (a : Admitted V) (layout : ModuleRef) (unitTy τ : V.Ty) :
+/-- **The leaf at a leaf type that a module names under two slots**: its writer
+`[τ] → [.seq unitTy none]` and its reader. -/
+def findLeaf (a : Admitted V) (module : ModuleRef) (writeSlot readSlot : Key) (unitTy τ : V.Ty) :
     Option (LeafRef V a.program.headers.fns unitTy τ) := do
-  let write ← findSlotMember layout LayoutSlot.write fun defKey =>
+  let write ← findSlotMember module writeSlot fun defKey =>
     findTypedFnRef a defKey [τ] [.seq unitTy none]
-  let read ← findLayoutRead a layout unitTy τ
+  let read ← findLeafRead a module readSlot unitTy τ
   pure ⟨write, read.1, read.2⟩
+
+/-- The leaf of a layout at a leaf type. -/
+def findLayoutLeaf (a : Admitted V) (layout : ModuleRef) (unitTy τ : V.Ty) :
+    Option (LeafRef V a.program.headers.fns unitTy τ) :=
+  findLeaf a layout LayoutSlot.write LayoutSlot.read unitTy τ
+
+/-- The leaf of a suite's unit layout at a leaf type. -/
+def findSuiteLeaf (a : Admitted V) (suite : ModuleRef) (unitTy τ : V.Ty) :
+    Option (LeafRef V a.program.headers.fns unitTy τ) :=
+  findLeaf a suite SuiteSlot.unitWrite SuiteSlot.unitRead unitTy τ
 
 /-- Resolve `LayoutSlot.equal : [τ, τ] → [.bool]`. -/
 def findLayoutEqual (a : Admitted V) (layout : ModuleRef) (τ : V.Ty) :

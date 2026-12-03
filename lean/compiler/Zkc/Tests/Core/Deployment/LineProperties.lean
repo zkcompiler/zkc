@@ -116,7 +116,7 @@ def guardedChallenge (site : Site) : Bool := decide (site = ⟨[], ⟨13⟩⟩)
 
 /-- The grind of the tests, for a scheme. -/
 def grindOf (L : Lines deployVocab) : Line deployModel L.prover L.verifier :=
-  Grind.line guardedChallenge () dScalar grindKey L.apart
+  Grind.line guardedChallenge DeployLaw.scalar dScalar grindKey L.apart
 
 /-- A key of another line than the scheme's telling line, for each role. -/
 def otherTeller : Key := LineTag.key (.grind 1) .prover
