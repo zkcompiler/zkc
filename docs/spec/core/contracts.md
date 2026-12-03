@@ -37,7 +37,7 @@ program: it gives the scheme its [lines](lines.md).
 | Prover | the role that proves, where the events of the protocol do not determine it |
 | Layout | a module, the sites of the coins that the proof carries, and for each message that the proof omits the definition that recovers it |
 | Retry | a bound and the site of the attempt that is retried |
-| Samples | the declared sampler, at each count of units that a draw of a sample reads; none where the prover's private coins are the world's |
+| Samples | the definition that derives the prover's private coins, at each count of units that a draw of a sample reads; none where those coins are the world's |
 | Grinds, commitments, pins | the bits of a grind at its sites; the scheme of a commitment for a kind, with the sites of its keys; the hash and the digest of a value pinned at a site |
 | Application | bytes of the application, bound into the proof identity |
 
@@ -57,7 +57,7 @@ transcript absorbs it with the statement.
 The declaration is resolved against the admitted program once
 ([the record](lines.md#the-record)), and a declaration that a check refuses has no
 lines. A scheme with a proof has a layout; a derived scheme has a suite; an
-interactive scheme has neither, no sampler and no retry.
+interactive scheme has neither, no derivation of its samples and no retry.
 
 A scheme has no output that says whether the verifier accepted. The verifier
 accepts by returning: a stop of the verifier is a rejection, whatever its reason,

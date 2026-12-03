@@ -14,7 +14,7 @@ its own [meaning](meaning.md) of the entry protocol, the process that projection
 gives it, under the scheme's lines:
 
 ```text
-prover   = sampler ( retry ( writer ( lines over the prover's meaning ) ) )
+prover   = derived samples ( retry ( writer ( lines over the prover's meaning ) ) )
 verifier = the proof opened ; reader ( lines over the verifier's meaning ) ; the transport's end
 ```
 
@@ -55,10 +55,10 @@ the samples, each grind and each commitment), three for each part: what the prov
 tells under, what the verifier tells under, and the line's own stops. No two are
 equal.
 
-The transport, the retry and the sampler are not lines in this sense. The transport
-is a writer on the prover and a reader on the verifier, whose state on one side is
-no view of a state of the protocol; the retry is a function around the prover; the
-sampler is a channel on the prover alone.
+The transport, the retry and the derivation of the samples are not lines in this
+sense. The transport is a writer on the prover and a reader on the verifier, whose
+state on one side is no view of a state of the protocol; the retry is a function
+around the prover; the derivation of the samples is a channel on the prover alone.
 
 ## The record
 
@@ -75,7 +75,7 @@ as a back end that writes a verifier, looks nothing up again.
 | the equality of a carried coin's type, and the definition that recovers a message | the transport of a layout that carries or recovers |
 | the suite's `start` and `absorb`, the bytes of the session, the leaves of the suite's unit layout | the telling line |
 | which messages are absorbed, and the plan of each coin's draw, with the suite's `squeeze` at each count that a draw reads | the telling line |
-| the plan of each sample's draw, and the declared sampler at each count | the sampler |
+| the plan of each sample's draw, and the declared definition that derives the samples, at each count | the derived samples |
 | the bound and the site of the retried attempt | the retry |
 
 A slot is the keys of the lines that added an event and the site of the program's
@@ -192,9 +192,12 @@ the draw and the line's key).
 The question holds everything that the suite's members are applied to in the
 derived world. So the derived line is the asked line answered by the service that
 replays the question on the suite: `start` on the bytes, then `absorb` and
-`squeeze` in the transcript's order. A run of the asked world against any other
-service is a run of the scheme with that service in place of the suite's function
-of the transcript, which is the form in which a statement idealizes the suite.
+`squeeze` in the transcript's order. A run of the verifier in the asked world
+against any other service is its run with that service in place of the suite's
+function of the transcript, which is the form in which a statement idealizes the
+suite. The prover hears an answer and sends no question; what answers a prover that
+runs alone is fixed by the statement that uses the asked world, from the transcript
+that the prover's side of the line holds.
 
 ## The transport
 
@@ -336,14 +339,16 @@ role, so a verifier ends with the limit on a proof whose length asks for more el
 than the limit, of whatever width. A program that waits for a message that is never sent,
 a value of a type with no value included, is waiting, and is not at the limit.
 
-## The sampler
+## The derived samples
 
 A scheme may derive the prover's private coins. A coin of the prover that nobody
 hears is then no request to the world: it is drawn by a plan of the same kind as a
-public coin's, with the suite's decoders and their bounds, over the declared
-sampler as the source of units.
+public coin's, with the suite's decoders and their bounds, over a declared
+definition as the source of units. (The *sampler* of [a run](meaning.md#runs) is
+another thing: what answers the draws and the samples that a process asks of the
+world. A scheme that derives its samples asks it for no private coin.)
 
-| Operand of the sampler | Content |
+| Operand of the definition | Content |
 |---|---|
 | the prover's inputs | every input that the prover holds, in the order of the entry's signature |
 | the session | the bytes that the telling line starts on |
@@ -351,7 +356,7 @@ sampler as the source of units.
 | the attempt | the number of the retried attempt that the coin is in |
 | the draw | the number of the draw, from zero for each coin |
 
-The sampler gives the units of one draw, at the count that the plan reads. The
+The definition gives the units of one draw, at the count that the plan reads. The
 bytes of two places are equal only for one occurrence, so a coin asked in another
 iteration, under another application or in another attempt is sampled from other
 bytes. A decoder that gives nothing at its bound stops the prover `exhausted` at

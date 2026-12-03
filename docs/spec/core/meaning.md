@@ -245,6 +245,10 @@ derived scheme is complete for the condition of the interactive protocol when:
 - a message that the layout recovers is what its definition computes from the statement
   and what the proof holds.
 
+A scheme that derives its samples asks the sampler for no private coin of the prover:
+those coins are what the declared definition gives, which are the coins of some sampler
+of the interactive protocol, so the first condition covers them.
+
 The canonical layout has its law in the model of the source vocabulary; for a type
 that contains a point of the group they rest on the named hypothesis that the compressed
 bytes of a point are read back as the point. A value of a prime field that the model's
