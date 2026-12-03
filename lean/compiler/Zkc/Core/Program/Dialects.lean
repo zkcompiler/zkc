@@ -209,8 +209,8 @@ inductive ProtocolOp (V : Vocabulary) (hs : Headers V) : List (LTy V) → List (
   caller's role `roles[j]`. -/
   | apply {hdr} (callee : Member hs.protocols hdr) (roles : List Role) (distinct : roles.Nodup)
       (covers : roles.length = hdr.roles) (operands : List (LTy V))
-      (fits : Fits operands (hdr.ins.map (LTy.map (RoleMap.ofList roles distinct).to))) :
-      ProtocolOp V hs operands (hdr.outs.map (LTy.map (RoleMap.ofList roles distinct).to))
+      (fits : Fits operands (hdr.ins.map (LTy.map (RoleMap.ofRoles roles).to))) :
+      ProtocolOp V hs operands (hdr.outs.map (LTy.map (RoleMap.ofRoles roles).to))
 
 @[reducible] def protocolDialect (V : Vocabulary) (hs : Headers V) : Dialect where
   Ty := LTy V
@@ -346,8 +346,8 @@ inductive RoleOp (V : Vocabulary) (hs : Headers V) (r : Role) :
   callee, which does nothing when it plays none of the callee's roles. -/
   | apply {hdr} (callee : Member hs.protocols hdr) (roles : List Role) (distinct : roles.Nodup)
       (covers : roles.length = hdr.roles) (operands : List (LTy V))
-      (fits : Fits operands (hdr.ins.map (LTy.map (RoleMap.ofList roles distinct).to))) :
-      RoleOp V hs r operands (hdr.outs.map (LTy.map (RoleMap.ofList roles distinct).to))
+      (fits : Fits operands (hdr.ins.map (LTy.map (RoleMap.ofRoles roles).to))) :
+      RoleOp V hs r operands (hdr.outs.map (LTy.map (RoleMap.ofRoles roles).to))
 
 @[reducible] def roleDialect (V : Vocabulary) (hs : Headers V) (r : Role) : Dialect where
   Ty := LTy V

@@ -210,14 +210,6 @@ theorem Program.AsksNoAttempt.keeps (site : Site) (phase : Program.Phase) {A : T
       Process.Follows.call_iff.mpr ⟨phase, Program.Phase.step_other site phase none_.1,
         fun x _ => Program.AsksNoAttempt.keeps site phase (none_.2 x trivial) (quiet x trivial)⟩
 
-/-- So it follows the automaton of an attempt from every phase: after the body it begins no
-attempt. -/
-theorem Program.AsksNoAttempt.phased (site : Site) (phase : Program.Phase) {A : Type}
-    {p : Program M A} (none_ : Program.AsksNoAttempt p) (quiet : p.Stops outside) :
-    Program.Phased M site outside phase p :=
-  Process.Follows.mono (fun _ _ _ => trivial) (fun _ _ stop => stop) p phase
-    (Program.AsksNoAttempt.keeps site phase none_ quiet)
-
 /-- A process that follows the automaton of an attempt, with its results mapped. -/
 theorem Program.Phased.map (site : Site) {A B : Type} (f : A → B) {phase : Program.Phase}
     {p : Program M A} (once : Program.Phased M site outside phase p) :

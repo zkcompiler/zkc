@@ -139,16 +139,17 @@ A kernel (`#[kernel("…")]`) is checked by the rule FN5 and kept by the fronten
 The Core library (`Zkc.Core`) implements canonical wire formats (`canonicalFormat`),
 canonical scheme identity (`schemeIdentity`), the resolution of a scheme's declaration into
 its lines (`Declaration.resolve`, below) and a total fuel-bounded reference executor of a
-process (`runProcess`), with kernel-checked proofs of `Statements.formats`, `identityReads` and
+process (`runProcess`), with kernel-checked proofs of `Statements.formats`, `resolveKeeps`
+(the record that the resolution gives holds the program and the declaration that it was given,
+and its entry is the protocol that the declaration names), `identityReads` and
 `executorRuns`. A scheme is deployed as its lines and in no other way. The stack of handlers
 that deployed a scheme before the lines, its ideal random-oracle deployment and the
 specialization of a role with its handlers to closed code are removed with their theorems.
 So the core has no theorem yet for: completeness (that the verifier under a scheme's lines
 accepts the proof of the prover under its lines), in any of the forms that the handlers had
 it (streaming, compact, with samples, with a retry); that a role under its lines never stops
-`undefined` (`Statements.deployedSafe`, stated on the lines and not proved) and that the
-resolution keeps what it was given (`Statements.resolveKeeps`, likewise); that the tables of a
-record cover what its lines look for; and the link of the asking world to an ideal random
+`undefined` (`Statements.deployedSafe`, stated on the lines and not proved); that the tables
+of a record cover what its lines look for; and the link of the asking world to an ideal random
 oracle with the separation of its queries. Each returns as a statement on the record of the
 lines; until then the rows of the tests evaluate the lines on the fixtures. `Statements` does
 not hold completeness, what a role under its lines asks, or the ideal link yet: completeness is
@@ -203,7 +204,10 @@ the role map of the application's roles; the two marks around an attempt's body 
 owner; a guard that goes on or stops with its reason at its site; and at every point a stop
 that a function may make. The meaning of every role of every typed protocol conforms to the
 protocol's shape (`roleMeaning_conforms`, `Zkc/Core/Meaning/ConformanceRole.lean`), so a fact
-about a role's process is an induction over the shape, with no environment and no semantics.
+about a role's process that does not depend on how many times a loop runs is an induction over
+the shape, with no environment and no semantics. The shape holds no count of a loop's
+iterations, and a process conforms at some number of them, so a fact about that number (the
+verifier of `n` rounds draws `n` challenges) is not had this way.
 The first such fact: where the attempt at a site is reached at most once on a path, the role
 alone owns it, every guard of the reason `abort` is inside it and no function has such a
 guard, each a decision on the shape or the program (`Shape.atMostOnce`, `Shape.ownsAt`,

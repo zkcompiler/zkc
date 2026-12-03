@@ -120,8 +120,7 @@ theorem shape_events_within {hs : Headers V}
             have hMap : ∀ j ∈ List.range hdr.roles, (RoleMap.ofRoles roles).to j ∈ parts := by
               intro j hj
               have hlt : j < roles.length := covers.symm ▸ List.mem_range.mp hj
-              rw [show RoleMap.ofRoles roles = RoleMap.ofList roles distinct from rfl,
-                RoleMap.ofList_to roles distinct j hlt]
+              rw [RoleMap.ofRoles_to roles distinct j hlt]
               exact w.1 _ (List.getElem_mem hlt)
             cases hcls : e0.cls with
             | flow kind giver getters =>
@@ -324,7 +323,7 @@ private theorem term_marked_matchesShape {hs : Headers V}
             fun _ _ => ?_⟩
           exact Marked.MatchesShape.mono M (fun e he => List.mem_cons_of_mem _ he) (hRest _)
       | @apply hdr callee peers distinct covers operands fits =>
-          let ρ := RoleMap.ofList peers distinct
+          let ρ := RoleMap.ofRoles peers
           have hApp : Frame.applications (path ++ [.application key]) =
               Frame.applications path ++ [key] := by
             rw [Frame.applications_append]; rfl
@@ -675,7 +674,7 @@ private theorem term_marked_followsEvents {hs : Headers V}
       | @apply hdr callee peers distinct covers operands fits =>
           simp only [shapeOf, ProtocolOp.shape, Shape.isStraightLine, Bool.and_eq_true] at hSL
           simp only [shapeOf, ProtocolOp.shape, Shape.events]
-          let ρ := RoleMap.ofList peers distinct
+          let ρ := RoleMap.ofRoles peers
           have hApp : Frame.applications (path ++ [.application key]) =
               Frame.applications path ++ [key] := by
             rw [Frame.applications_append]; rfl

@@ -9,7 +9,7 @@ public import Zkc.Core.Program.Located
 The scopes of a shape that a scheme's declaration is checked against: the sites of its
 attempts, whether the attempt at a site is reached at most once on a path and whether a role
 alone owns it, the guards with the reason `abort` that are outside an attempt or outside a
-given one, whether an attempt is inside itself, and whether a shape is a straight line.
+given one.
 
 An application is read by the role map of its roles (`RoleMap.ofRoles`), as the role's process
 reads it.
@@ -150,100 +150,6 @@ mutual
     | .cons arm rest =>
         Shape.abortsOutsideTarget target through inside arm ++
           Shapes.abortsOutsideTarget target through inside rest
-end
-
-mutual
-  theorem Shape.abortsOutside_true_eq_nil {V : Vocabulary} (through : List Key) :
-      ∀ (s : Shape V), Shape.abortsOutside through true s = []
-    | .nil => rfl
-    | .event _ _ _ rest => Shape.abortsOutside_true_eq_nil through rest
-    | .choice _ _ arms rest => by
-        simp [Shape.abortsOutside, Shapes.abortsOutside_true_eq_nil, Shape.abortsOutside_true_eq_nil]
-    | .loop _ _ body rest => by
-        simp [Shape.abortsOutside, Shape.abortsOutside_true_eq_nil]
-    | .apply key _ _ inner rest => by
-        simp [Shape.abortsOutside, Shape.abortsOutside_true_eq_nil]
-    | .block _ _ body rest => by
-        simp [Shape.abortsOutside, Shape.abortsOutside_true_eq_nil]
-    | .guard _ _ _ rest => by
-        simp [Shape.abortsOutside, Shape.abortsOutside_true_eq_nil]
-    | .attempt _ _ body rest => by
-        simp [Shape.abortsOutside, Shape.abortsOutside_true_eq_nil]
-  theorem Shapes.abortsOutside_true_eq_nil {V : Vocabulary} (through : List Key) :
-      ∀ (ss : Shapes V), Shapes.abortsOutside through true ss = []
-    | .nil => rfl
-    | .cons arm rest => by
-        simp [Shapes.abortsOutside, Shape.abortsOutside_true_eq_nil, Shapes.abortsOutside_true_eq_nil]
-end
-
-mutual
-  theorem Shape.abortsOutside_eq_nil_of_target {V : Vocabulary} (target : Site)
-      (through : List Key) (inside : Bool) :
-      ∀ (s : Shape V),
-        Shape.abortsOutsideTarget target through inside s = [] →
-        Shape.abortsOutside through inside s = []
-    | .nil, _ => rfl
-    | .event _ _ _ rest, h => Shape.abortsOutside_eq_nil_of_target target through inside rest h
-    | .choice _ _ arms rest, h => by
-        simp only [Shape.abortsOutsideTarget, Shape.abortsOutside, List.append_eq_nil_iff] at h ⊢
-        exact ⟨Shapes.abortsOutside_eq_nil_of_target target through inside arms h.1,
-          Shape.abortsOutside_eq_nil_of_target target through inside rest h.2⟩
-    | .loop _ _ body rest, h => by
-        simp only [Shape.abortsOutsideTarget, Shape.abortsOutside, List.append_eq_nil_iff] at h ⊢
-        exact ⟨Shape.abortsOutside_eq_nil_of_target target through inside body h.1,
-          Shape.abortsOutside_eq_nil_of_target target through inside rest h.2⟩
-    | .apply key _ _ inner rest, h => by
-        simp only [Shape.abortsOutsideTarget, Shape.abortsOutside, List.append_eq_nil_iff] at h ⊢
-        exact ⟨Shape.abortsOutside_eq_nil_of_target target (through ++ [key]) inside inner h.1,
-          Shape.abortsOutside_eq_nil_of_target target through inside rest h.2⟩
-    | .block _ _ body rest, h => by
-        simp only [Shape.abortsOutsideTarget, Shape.abortsOutside, List.append_eq_nil_iff] at h ⊢
-        exact ⟨Shape.abortsOutside_eq_nil_of_target target through inside body h.1,
-          Shape.abortsOutside_eq_nil_of_target target through inside rest h.2⟩
-    | .guard _ _ _ rest, h => by
-        simp only [Shape.abortsOutsideTarget, Shape.abortsOutside, List.append_eq_nil_iff] at h ⊢
-        exact ⟨h.1, Shape.abortsOutside_eq_nil_of_target target through inside rest h.2⟩
-    | .attempt _ _ body rest, h => by
-        simp only [Shape.abortsOutsideTarget, Shape.abortsOutside, List.append_eq_nil_iff] at h ⊢
-        exact ⟨Shape.abortsOutside_true_eq_nil through body,
-          Shape.abortsOutside_eq_nil_of_target target through inside rest h.2⟩
-
-  theorem Shapes.abortsOutside_eq_nil_of_target {V : Vocabulary} (target : Site)
-      (through : List Key) (inside : Bool) :
-      ∀ (ss : Shapes V),
-        Shapes.abortsOutsideTarget target through inside ss = [] →
-        Shapes.abortsOutside through inside ss = []
-    | .nil, _ => rfl
-    | .cons arm rest, h => by
-        simp only [Shapes.abortsOutsideTarget, Shapes.abortsOutside, List.append_eq_nil_iff] at h ⊢
-        exact ⟨Shape.abortsOutside_eq_nil_of_target target through inside arm h.1,
-          Shapes.abortsOutside_eq_nil_of_target target through inside rest h.2⟩
-end
-
-mutual
-  /-- Whether `target` never occurs inside the body of an `.attempt` at `target`.
-  Holds for every standard scheme (including attempts inside loops, choices, and sub-protocols). -/
-  def Shape.noNestedAttempt {V : Vocabulary} (target : Site) (through : List Key) : Shape V → Bool
-    | .nil => true
-    | .event _ _ _ rest => Shape.noNestedAttempt target through rest
-    | .choice _ _ arms rest =>
-        Shapes.noNestedAttempt target through arms && Shape.noNestedAttempt target through rest
-    | .loop _ _ body rest =>
-        Shape.noNestedAttempt target through body && Shape.noNestedAttempt target through rest
-    | .apply key _ _ inner rest =>
-        Shape.noNestedAttempt target (through ++ [key]) inner && Shape.noNestedAttempt target through rest
-    | .block _ _ body rest =>
-        Shape.noNestedAttempt target through body && Shape.noNestedAttempt target through rest
-    | .guard _ _ _ rest => Shape.noNestedAttempt target through rest
-    | .attempt key _ body rest =>
-        (if ⟨through, key⟩ = target then !decide (target ∈ body.attemptSites through) else true) &&
-        Shape.noNestedAttempt target through body &&
-        Shape.noNestedAttempt target through rest
-
-  def Shapes.noNestedAttempt {V : Vocabulary} (target : Site) (through : List Key) : Shapes V → Bool
-    | .nil => true
-    | .cons arm rest =>
-        Shape.noNestedAttempt target through arm && Shapes.noNestedAttempt target through rest
 end
 
 end Zkc.Core

@@ -166,8 +166,8 @@ example : roundsHeader.record =
 
 /-- The role map of a list of distinct roles sends each callee role to the role at its
 position, and back. -/
-example : (RoleMap.ofList [2, 0] (by decide)).to 0 = 2 ∧ (RoleMap.ofList [2, 0] (by decide)).to 1 = 0 ∧
-    (RoleMap.ofList [2, 0] (by decide)).back 2 = 0 := by decide +kernel
+example : (RoleMap.ofRoles [2, 0]).to 0 = 2 ∧ (RoleMap.ofRoles [2, 0]).to 1 = 0 ∧
+    (RoleMap.ofRoles [2, 0]).back 2 = 0 := by decide +kernel
 
 /-! ## An attempt, and a request to a service -/
 

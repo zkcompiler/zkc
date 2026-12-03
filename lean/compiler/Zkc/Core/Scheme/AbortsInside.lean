@@ -86,14 +86,6 @@ theorem Program.NoBegin.beginsOnce (site : Site) (out : Stop → Prop) {A : Type
       | _ =>
           exact (Program.beginsOnce_call (by intro _ eq; cases eq)).mpr fun x => ih x (later x)
 
-theorem applications_application (path : List Frame) (key : Key) :
-    Frame.applications (path ++ [.application key]) = Frame.applications path ++ [key] := by
-  rw [Frame.applications_append]; rfl
-
-theorem applications_iteration (path : List Frame) (key : Key) (i : Nat) :
-    Frame.applications (path ++ [.iteration key i]) = Frame.applications path := by
-  rw [Frame.applications_append]; simp [Frame.applications]
-
 /-! ## A part of the shape without the target and without an abort -/
 
 theorem Shape.Iterations.closed {A : Type} {P : Program M A → Prop}
@@ -112,12 +104,12 @@ variable {fnStop : Stop → Prop} {A : Type} (site : Site) (out : Stop → Prop)
   (hdecl : ∀ why at_, why ≠ .abort → out (.declared why at_))
   (habort : inside = true → ∀ at_, out (.declared .abort at_))
 
-include closed hfn hdecl habort
-
-set_option linter.unusedSectionVars false in
+include closed hfn in
 theorem Program.Stopped.meets {p : Program M A} (h : Program.Stopped M fnStop p) : P p := by
   obtain ⟨why, rfl, ok⟩ := h
   exact closed.halt why (hfn why ok)
+
+include closed hfn hdecl habort
 
 set_option linter.unusedSectionVars false in
 mutual
@@ -131,17 +123,17 @@ mutual
         (∀ q, K q → P q) → Shape.Conforms M fnStop s j ren path K p → P p
     | .nil, _, _, _, K, p, _, _, hK, h => by
         rw [Shape.Conforms] at h
-        exact h.elim (Program.Stopped.meets site out inside closed hfn hdecl habort) (hK p)
+        exact h.elim (Program.Stopped.meets site out closed hfn) (hK p)
     | .event key (.flow kind giver getters) τ rest, j, ren, path, K, p, hs, ha, hK, h => by
         have ih := Shape.Conforms.transparent rest j ren path K
         rw [Shape.Conforms] at h
         split at h
         · rcases h with h | ⟨x, k, rfl, hk⟩
-          · exact Program.Stopped.meets site out inside closed hfn hdecl habort h
+          · exact Program.Stopped.meets site out closed hfn h
           · exact closed.call _ _ trivial fun u => ih _ hs ha hK (hk u)
         · split at h
           · rcases h with h | ⟨k, rfl, hk⟩
-            · exact Program.Stopped.meets site out inside closed hfn hdecl habort h
+            · exact Program.Stopped.meets site out closed hfn h
             · exact closed.call _ _ trivial fun u => ih _ hs ha hK (hk u)
           · exact ih p hs ha hK h
     | .event key (.given kind owner hearers) τ rest, j, ren, path, K, p, hs, ha, hK, h => by
@@ -149,11 +141,11 @@ mutual
         rw [Shape.Conforms] at h
         split at h
         · rcases h with h | ⟨ins, payload, k, rfl, hk⟩
-          · exact Program.Stopped.meets site out inside closed hfn hdecl habort h
+          · exact Program.Stopped.meets site out closed hfn h
           · exact closed.call _ _ trivial fun u => ih _ hs ha hK (hk u)
         · split at h
           · rcases h with h | ⟨k, rfl, hk⟩
-            · exact Program.Stopped.meets site out inside closed hfn hdecl habort h
+            · exact Program.Stopped.meets site out closed hfn h
             · exact closed.call _ _ trivial fun u => ih _ hs ha hK (hk u)
           · exact ih p hs ha hK h
     | .choice key ps arms rest, j, ren, path, K, p, hs, ha, hK, h => by
@@ -173,8 +165,8 @@ mutual
         · obtain ⟨n, hn⟩ := h
           refine Shape.Iterations.closed key path (fun i K' q hK' hq => ?_) n 0 _ p hRest hn
           refine Shape.Conforms.transparent body j ren _ K' q ?_ ?_ hK' hq
-          · rw [applications_iteration]; exact hs.1
-          · rw [applications_iteration]; exact ha.1
+          · rw [Frame.applications_iteration]; exact hs.1
+          · rw [Frame.applications_iteration]; exact ha.1
         · exact hRest p h
     | .apply key callee roles inner rest, j, ren, path, K, p, hs, ha, hK, h => by
         simp only [Shape.attemptSites, List.mem_append, not_or] at hs
@@ -182,16 +174,16 @@ mutual
         have hRest := fun q hq => Shape.Conforms.transparent rest j ren path K q hs.2 ha.2 hK hq
         rw [Shape.Conforms] at h
         refine Shape.Conforms.transparent inner _ _ _ _ p ?_ ?_ hRest h
-        · rw [applications_application]; exact hs.1
-        · rw [applications_application]; exact ha.1
+        · rw [Frame.applications_application]; exact hs.1
+        · rw [Frame.applications_application]; exact ha.1
     | .block key number body rest, j, ren, path, K, p, hs, ha, hK, h => by
         simp only [Shape.attemptSites, List.mem_append, not_or] at hs
         simp only [Shape.abortsOutsideTarget, List.append_eq_nil_iff] at ha
         have hRest := fun q hq => Shape.Conforms.transparent rest j ren path K q hs.2 ha.2 hK hq
         rw [Shape.Conforms] at h
         refine Shape.Conforms.transparent body _ _ _ _ p ?_ ?_ hRest h
-        · rw [applications_iteration]; exact hs.1
-        · rw [applications_iteration]; exact ha.1
+        · rw [Frame.applications_iteration]; exact hs.1
+        · rw [Frame.applications_iteration]; exact ha.1
     | .guard key who why rest, j, ren, path, K, p, hs, ha, hK, h => by
         simp only [Shape.attemptSites] at hs
         simp only [Shape.abortsOutsideTarget, List.append_eq_nil_iff] at ha
@@ -218,7 +210,7 @@ mutual
         rw [Shape.Conforms] at h
         split at h
         · rcases h with h | ⟨k, rfl, hk⟩
-          · exact Program.Stopped.meets site out inside closed hfn hdecl habort h
+          · exact Program.Stopped.meets site out closed hfn h
           · refine closed.call _ _ (fun e => hne e.symm) fun n => ?_
             refine Shape.Conforms.transparent body j ren path _ (k n) hsb ha.1 (fun q hq => ?_) (hk n)
             obtain ⟨k', rfl, hk'⟩ := hq
@@ -232,7 +224,7 @@ mutual
         (∀ q, K q → P q) → Shapes.Conforms M fnStop ss j ren path K p → P p
     | .nil, _, _, _, _, p, _, _, _, h => by
         rw [Shapes.Conforms] at h
-        exact Program.Stopped.meets site out inside closed hfn hdecl habort h
+        exact Program.Stopped.meets site out closed hfn h
     | .cons arm rest, j, ren, path, K, p, hs, ha, hK, h => by
         simp only [Shapes.attemptSites, List.mem_append, not_or] at hs
         simp only [Shapes.abortsOutsideTarget, List.append_eq_nil_iff] at ha
@@ -352,8 +344,8 @@ mutual
         · obtain ⟨n, hn⟩ := h
           refine Shape.Iterations.closed key path (fun i K' q hK' hq => ?_) n 0 _ p hRest hn
           refine Shape.Conforms.toBegins site ?_ ?_ hK' hq
-          · rw [applications_iteration]; exact ho.1
-          · rw [applications_iteration]; exact ha.1
+          · rw [Frame.applications_iteration]; exact ho.1
+          · rw [Frame.applications_iteration]; exact ha.1
         · exact hRest p h
     | .apply key callee roles inner rest, j, ren, path, K, p, ho, ha, hw, hK, h => by
         simp only [Shape.atMostOnce, Bool.and_eq_true, Bool.or_eq_true, Bool.not_eq_eq_eq_not,
@@ -362,7 +354,7 @@ mutual
         simp only [Shape.ownsAt, Bool.and_eq_true] at hw
         have hRest := fun q hq => Shape.Conforms.beginsOnce rest j ren path K q ho.1.2 ha.2 hw.2 hK hq
         rw [Shape.Conforms] at h
-        have e := applications_application path key
+        have e := Frame.applications_application path key
         by_cases hin : site ∈ Shape.attemptSites (Frame.applications path ++ [key]) inner
         · have hnr := ho.2.resolve_left (fun e => e hin)
           refine Shape.Conforms.beginsOnce inner _ _ _ _ p (by rw [e]; exact ho.1.1)
@@ -376,7 +368,7 @@ mutual
         simp only [Shape.ownsAt, Bool.and_eq_true] at hw
         have hRest := fun q hq => Shape.Conforms.beginsOnce rest j ren path K q ho.1.2 ha.2 hw.2 hK hq
         rw [Shape.Conforms] at h
-        have e := applications_iteration path key number
+        have e := Frame.applications_iteration path key number
         by_cases hin : site ∈ Shape.attemptSites (Frame.applications path) body
         · have hnr := ho.2.resolve_left (fun e => e hin)
           refine Shape.Conforms.beginsOnce body _ _ _ _ p (by rw [e]; exact ho.1.1)

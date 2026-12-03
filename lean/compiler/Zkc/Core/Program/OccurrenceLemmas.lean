@@ -27,6 +27,16 @@ theorem Frame.applications_append : ∀ (first second : List Frame),
   | .line _ :: rest, second => by
     simp [Frame.applications, Frame.applications_append rest second]
 
+/-- The applications of a path with one more application: its key is added. -/
+theorem Frame.applications_application (path : List Frame) (key : Key) :
+    Frame.applications (path ++ [.application key]) = Frame.applications path ++ [key] := by
+  rw [Frame.applications_append]; rfl
+
+/-- An iteration's frame adds no application. -/
+theorem Frame.applications_iteration (path : List Frame) (key : Key) (i : Nat) :
+    Frame.applications (path ++ [.iteration key i]) = Frame.applications path := by
+  rw [Frame.applications_append]; simp [Frame.applications]
+
 /-- A path of a program: every frame of it is one that a program's meaning makes, an
 application or an iteration. -/
 abbrev Frame.AllOfProgram (path : List Frame) : Prop := ∀ frame ∈ path, frame.ofProgram = true

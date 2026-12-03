@@ -104,12 +104,12 @@ private theorem application_safe_valid {hs : Headers V} (r : Role)
     (rcallees : RCalleesValid M roles) {hdr : ProtocolHeader V}
     (callee : Member hs.protocols hdr) (peers : List Role) (distinct : peers.Nodup)
     (covers : peers.length = hdr.roles) (operands : List (LTy V))
-    (fits : Fits operands (hdr.ins.map (LTy.map (RoleMap.ofList peers distinct).to)))
+    (fits : Fits operands (hdr.ins.map (LTy.map (RoleMap.ofRoles peers).to)))
     (key : Key) (path : List Frame) (args : HList (RV M r) operands)
     (valid : args.All (RV.Valid M r)) :
     ((roleSem M r fns roles).op key (.apply callee peers distinct covers operands fits) path args).Every
       (ValidReply M) (fun ys => ys.All (RV.Valid M r)) (· ≠ .undefined) := by
-  let roleMap := RoleMap.ofList peers distinct
+  let roleMap := RoleMap.ofRoles peers
   change Process.Every (S := RSig M) (ValidReply M) _ _ ((mapR M roleMap.to
     (roles _ callee (roleMap.back r) (path ++ [.application key])
       (enterAll M roleMap r (fitAllRV M fits args)))).map (leaveAll M roleMap r))
@@ -544,7 +544,7 @@ private theorem roleOp_validPayload {hs : Headers V} (r : Role)
       exact ⟨trivial, fun x hx => ⟨fun hIn =>
         (BodyAnalysis.RoleContracts.valid_hide M r hIn _).mpr hx hIn, trivial⟩⟩
   | apply callee peers distinct covers operands fits =>
-      let ρ := RoleMap.ofList peers distinct
+      let ρ := RoleMap.ofRoles peers
       show ((mapR M ρ.to (roles _ callee (ρ.back r) (path ++ [.application key])
         (enterAll M ρ r (fitAllRV M fits args)))).map (leaveAll M ρ r)).Each _ _ _ _
       rw [Process.Each.map_iff]
