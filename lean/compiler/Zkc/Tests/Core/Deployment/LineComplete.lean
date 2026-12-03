@@ -33,13 +33,14 @@ hand-written wire is here proved of the wire of a run; the other wires are writt
 - A retried scheme whose abort reads the public coin (`coin_abort_complete`), at the witness
   `3` and the statement `8`: the prover aborts where the challenge is `2`, which it is at the
   attempts `0` and `1`; the attempt `2` returns. The three commitments differ and none is the
-  statement. The protocol is not complete for every challenge, and the theorem is of the run.
+  statement; at the returning attempt nonce, challenge, response and witness are four numbers. The protocol is not complete for every challenge, and the theorem is of the run.
 - The Schnorr scheme in the world that asks a service (`asked_complete`), where the service's
   answer makes another challenge than the one that the scheme derives.
 
 A control (`other_recovery_is_not_the_runs`): a record whose recovery gives the statement's
 point. The protocol under its lines returns, the theorem's hypothesis on the recovery
-(`Lines.Recovers`) is false of that run, whose commitment is another point, and the verifier
+(`Lines.Recovers`) is false of that run, whose commitment is another point, every other
+hypothesis of the theorem holds there (`other_recovery_meets_the_rest`), and the verifier
 refuses the prover's proof (a native row).
 
 Each conclusion is that the prover of the scheme, alone against the source, returns its part of
@@ -209,26 +210,30 @@ theorem retry_plain :
       retryLines.admitted = admittedSuite ∧ retryLines.layout.module = toyLayoutModule :=
   ⟨by kernel_rfl, by kernel_rfl, by kernel_rfl, by kernel_rfl⟩
 
-/-- The prover's wire of the attempt that aborts: the commitment `9` and the challenge `3`
-told at the prover's occurrence. -/
+/-- The prover's wire of the attempt that aborts, against the nonce `3`: the commitment `8`
+and the challenge `9` told at the prover's occurrence. -/
 def retryAborted : Transport.Wire deployModel :=
-  [.message ⟨[], ⟨412⟩⟩ dPoint (9 : Nat),
-    .told ((⟨[], ⟨413⟩⟩ : Occurrence).under (.line Lines.tellsProver)) dScalar (3 : Nat)]
+  [.message ⟨[], ⟨412⟩⟩ dPoint (8 : Nat),
+    .told ((⟨[], ⟨413⟩⟩ : Occurrence).under (.line Lines.tellsProver)) dScalar (9 : Nat)]
 
-/-- The prover's wire of the attempt that returns: those, and the response `4`. -/
+/-- The prover's wire of the attempt that returns, against the nonce `4`: the commitment `16`,
+the challenge `5` and the response `4 + 5 · 7 = 6`. No value of the one attempt is a value of
+the other, and nonce, challenge, response and witness are four numbers. -/
 def retrySent : Transport.Wire deployModel :=
-  retryAborted ++ [.message ⟨[], ⟨420⟩⟩ dScalar (4 : Nat)]
+  [.message ⟨[], ⟨412⟩⟩ dPoint (16 : Nat),
+    .told ((⟨[], ⟨413⟩⟩ : Occurrence).under (.line Lines.tellsProver)) dScalar (5 : Nat),
+    .message ⟨[], ⟨420⟩⟩ dScalar (6 : Nat)]
 
 /-- **The protocol under the retried scheme's lines, at the number `0`, stops naming the
 prover with the reason `abort`**, and the prover's wire of that run is the commitment and the
 told challenge. -/
 theorem retry_first_run_aborts :
     ∃ events who why,
-      GRun deployModel (fixedNonceSource 5)
+      GRun deployModel (noncesByAttempt [3, 4])
         (retryLines.protocolAt deployModel .derived retryValues 0) events (.stopped who why) ∧
         retryLines.prover ∈ who ∧ why.isAbort = true ∧ retryLines.sent events = retryAborted := by
   obtain ⟨events, who, why, run, read⟩ :=
-    grun_stopped_of_run (source := fixedNonceSource 5)
+    grun_stopped_of_run (source := noncesByAttempt [3, 4])
       (retryLines.protocolAt deployModel .derived retryValues 0) 512
       (fun events who why =>
         if retryLines.prover ∈ who ∧ why.isAbort = true then some (retryLines.sent events)
@@ -244,32 +249,33 @@ theorem retry_first_run_aborts :
 too. -/
 theorem retry_second_run_returns :
     ∃ events out,
-      GRun deployModel (fixedNonceSource 5)
+      GRun deployModel (noncesByAttempt [3, 4])
         (retryLines.protocolAt deployModel .derived retryValues 1) events (.returned out) ∧
         retryLines.sent events = retrySent := by
   obtain ⟨events, out, run, wire⟩ :=
-    grun_returned_of_run (source := fixedNonceSource 5)
+    grun_returned_of_run (source := noncesByAttempt [3, 4])
       (retryLines.protocolAt deployModel .derived retryValues 1) 512
       (fun events _ => some (retryLines.sent events)) (a := retrySent) (by kernel_rfl)
   exact ⟨events, out, run, Option.some.inj wire⟩
 
 /-- **The retried scheme is complete on the run of its attempt `1`**: the attempt `0` aborts on
-a run whose wire crosses, and the attempt `1` returns. -/
+a run whose wire crosses, and the attempt `1` returns, against a source whose nonce differs by
+the attempt. -/
 theorem retry_complete :
     ∃ out proof recordP recordV,
-      Alone deployModel (fixedNonceSource 5) retryLines.prover
+      Alone deployModel (noncesByAttempt [3, 4]) retryLines.prover
         (retryLines.proves deployModel .derived
           (hideAll deployModel retryLines.prover retryValues)) recordP
         (.returned (hideAll deployModel retryLines.prover out, proof)) ∧
-      Alone deployModel (fixedNonceSource 5) retryLines.verifier
+      Alone deployModel (noncesByAttempt [3, 4]) retryLines.verifier
         (retryLines.verifies deployModel .derived
           (hideAll deployModel retryLines.verifier retryValues) proof) recordV
         (.returned (hideAll deployModel retryLines.verifier out)) := by
   obtain ⟨events, out, run, wire⟩ := retry_second_run_returns
-  have commitment : (9 : Nat) < 23 := by decide
-  have challenge : (3 : Nat) < 11 := by decide
+  have commitment : (8 : Nat) < 23 := by decide
+  have challenge : (9 : Nat) < 11 := by decide
   refine ⟨out, retryLines.complete_on_run deployModel .derived retryValues
-    (fixedNonceSource 5) 1 retry_plain.1
+    (noncesByAttempt [3, 4]) 1 retry_plain.1
     (toyLayout_lawful retryLines retry_plain.2.2.1 retry_plain.2.2.2) (by decide +kernel)
     (fun bound site declared => by
       rw [retry_declared] at declared
@@ -283,7 +289,8 @@ theorem retry_complete :
         exact ⟨commitment, challenge, trivial⟩⟩)
     run ?_ ?_⟩
   · rw [wire]
-    exact ⟨commitment, challenge, (by decide : (4 : Nat) < 11), trivial⟩
+    exact ⟨(by decide : (16 : Nat) < 23), (by decide : (5 : Nat) < 11),
+      (by decide : (6 : Nat) < 11), trivial⟩
   · exact retryLines.recovers_of_none deployModel retry_plain.2.1 _ _
 
 /-! ## The authored scheme -/
@@ -372,26 +379,27 @@ frame. -/
 def inBlock (number key : Nat) : Occurrence :=
   ⟨[.application ⟨2730⟩, .iteration ⟨2700⟩ number], ⟨key⟩⟩
 
-/-- The prover's wire of the run against a source whose nonce is `5` in the first block and `6`
-in the second: the commitments `9` and `18`, the told challenges `6` and `5`, the responses `3`
-and `8`, at the same sites under the two blocks' frames. -/
+/-- The prover's wire of the run against a source whose nonce is `5` in the first block and `2`
+in the second: the commitments `9` and `4`, the told challenges `6` and `9`, the responses `3`
+and `10`, at the same sites under the two blocks' frames. The two nonces, the two challenges,
+the two responses and the witness are seven numbers. -/
 def blocksSent : Transport.Wire deployModel :=
   [.message (inBlock 0 2712) dPoint (9 : Nat),
     .told ((inBlock 0 2713).under (.line Lines.tellsProver)) dScalar (6 : Nat),
     .message (inBlock 0 2716) dScalar (3 : Nat),
-    .message (inBlock 1 2712) dPoint (18 : Nat),
-    .told ((inBlock 1 2713).under (.line Lines.tellsProver)) dScalar (5 : Nat),
-    .message (inBlock 1 2716) dScalar (8 : Nat)]
+    .message (inBlock 1 2712) dPoint (4 : Nat),
+    .told ((inBlock 1 2713).under (.line Lines.tellsProver)) dScalar (9 : Nat),
+    .message (inBlock 1 2716) dScalar (10 : Nat)]
 
 /-- **The protocol under that scheme's lines returns**, and the prover's wire of the run is the
 two rounds, one a block. -/
 theorem blocks_run :
     ∃ events out,
-      GRun deployModel nonceByBlock
+      GRun deployModel (noncesByBlock [5, 2])
         (blocksLines.protocolAt deployModel .derived blocksValues 0) events (.returned out) ∧
         blocksLines.sent events = blocksSent := by
   obtain ⟨events, out, run, wire⟩ :=
-    grun_returned_of_run (source := nonceByBlock)
+    grun_returned_of_run (source := noncesByBlock [5, 2])
       (blocksLines.protocolAt deployModel .derived blocksValues 0) 1024
       (fun events _ => some (blocksLines.sent events)) (a := blocksSent) (by kernel_rfl)
   exact ⟨events, out, run, Option.some.inj wire⟩
@@ -400,25 +408,25 @@ theorem blocks_run :
 two coins are at one slot each, under different frames. -/
 theorem blocks_complete :
     ∃ out proof recordP recordV,
-      Alone deployModel nonceByBlock blocksLines.prover
+      Alone deployModel (noncesByBlock [5, 2]) blocksLines.prover
         (blocksLines.proves deployModel .derived
           (hideAll deployModel blocksLines.prover blocksValues)) recordP
         (.returned (hideAll deployModel blocksLines.prover out, proof)) ∧
-      Alone deployModel nonceByBlock blocksLines.verifier
+      Alone deployModel (noncesByBlock [5, 2]) blocksLines.verifier
         (blocksLines.verifies deployModel .derived
           (hideAll deployModel blocksLines.verifier blocksValues) proof) recordV
         (.returned (hideAll deployModel blocksLines.verifier out)) := by
   obtain ⟨events, out, run, wire⟩ := blocks_run
   refine ⟨out, blocksLines.complete_on_run deployModel .derived blocksValues
-    nonceByBlock 0 blocks_plain.2.1
+    (noncesByBlock [5, 2]) 0 blocks_plain.2.1
     (toyLayout_lawful blocksLines blocks_plain.2.2.2.1 blocks_plain.2.2.2.2)
     (by decide +kernel)
     (fun bound site declared => by rw [blocks_plain.1] at declared; cases declared)
     (fun j before => absurd before (Nat.not_lt_zero j)) run ?_ ?_⟩
   · rw [wire]
     exact ⟨(by decide : (9 : Nat) < 23), (by decide : (6 : Nat) < 11),
-      (by decide : (3 : Nat) < 11), (by decide : (18 : Nat) < 23),
-      (by decide : (5 : Nat) < 11), (by decide : (8 : Nat) < 11), trivial⟩
+      (by decide : (3 : Nat) < 11), (by decide : (4 : Nat) < 23),
+      (by decide : (9 : Nat) < 11), (by decide : (10 : Nat) < 11), trivial⟩
   · exact blocksLines.recovers_of_none deployModel blocks_plain.2.2.1 _ _
 
 /-! ## A retry whose abort reads the public coin -/
@@ -458,14 +466,14 @@ def coinAbortTried (commitment challenge : Nat) : Transport.Wire deployModel :=
 whose wire is the commitment and the told challenge `2`, read off an evaluation. -/
 theorem coin_abort_run_aborts (j commitment : Nat) (fits : commitment < 23)
     (evaluated : ∃ events who why,
-      GRun deployModel nonceByAttempt
+      GRun deployModel (noncesByAttempt [5, 10, 8])
         (coinAbortLines.protocolAt deployModel .derived coinAbortValues j) events
         (.stopped who why) ∧
         (if coinAbortLines.prover ∈ who ∧ why.isAbort = true then
           some (coinAbortLines.sent events)
         else none) = some (coinAbortTried commitment 2)) :
     ∃ events who why,
-      GRun deployModel nonceByAttempt
+      GRun deployModel (noncesByAttempt [5, 10, 8])
         (coinAbortLines.protocolAt deployModel .derived coinAbortValues j) events
         (.stopped who why) ∧
         coinAbortLines.prover ∈ who ∧ why.isAbort = true ∧
@@ -480,11 +488,11 @@ theorem coin_abort_run_aborts (j commitment : Nat) (fits : commitment < 23)
     cases found
 
 /-- **At the numbers `0` and `1` the protocol stops naming the prover with the reason
-`abort`**: the nonces `5` and `6` give the commitments `9` and `18`, and the challenge that the
+`abort`**: the nonces `5` and `10` give the commitments `9` and `12`, and the challenge that the
 line derives after each is `2`, which the prover's guard reads. -/
 theorem coin_abort_first_runs (j : Nat) (before : j < 2) :
     ∃ events who why,
-      GRun deployModel nonceByAttempt
+      GRun deployModel (noncesByAttempt [5, 10, 8])
         (coinAbortLines.protocolAt deployModel .derived coinAbortValues j) events
         (.stopped who why) ∧
         coinAbortLines.prover ∈ who ∧ why.isAbort = true ∧
@@ -492,36 +500,37 @@ theorem coin_abort_first_runs (j : Nat) (before : j < 2) :
   have which : j = 0 ∨ j = 1 := by omega
   rcases which with rfl | rfl
   · exact coin_abort_run_aborts 0 9 (by decide)
-      (grun_stopped_of_run (source := nonceByAttempt)
+      (grun_stopped_of_run (source := noncesByAttempt [5, 10, 8])
         (coinAbortLines.protocolAt deployModel .derived coinAbortValues 0) 512
         (fun events who why =>
           if coinAbortLines.prover ∈ who ∧ why.isAbort = true then
             some (coinAbortLines.sent events)
           else none)
         (a := coinAbortTried 9 2) (by kernel_rfl))
-  · exact coin_abort_run_aborts 1 18 (by decide)
-      (grun_stopped_of_run (source := nonceByAttempt)
+  · exact coin_abort_run_aborts 1 12 (by decide)
+      (grun_stopped_of_run (source := noncesByAttempt [5, 10, 8])
         (coinAbortLines.protocolAt deployModel .derived coinAbortValues 1) 512
         (fun events who why =>
           if coinAbortLines.prover ∈ who ∧ why.isAbort = true then
             some (coinAbortLines.sent events)
           else none)
-        (a := coinAbortTried 18 2) (by kernel_rfl))
+        (a := coinAbortTried 12 2) (by kernel_rfl))
 
-/-- The prover's wire of the attempt that returns: the nonce `7` gives the commitment `13`,
-the challenge is `7`, and the response `7 + 7 · 3 = 6`. -/
+/-- The prover's wire of the attempt that returns: the nonce `8` gives the commitment `3`, the
+challenge is `5`, and the response `8 + 5 · 3 = 1`. Nonce, challenge, response and witness are
+four numbers. -/
 def coinAbortSent : Transport.Wire deployModel :=
-  coinAbortTried 13 7 ++ [.message ⟨[], ⟨2820⟩⟩ dScalar (6 : Nat)]
+  coinAbortTried 3 5 ++ [.message ⟨[], ⟨2820⟩⟩ dScalar (1 : Nat)]
 
 /-- **At the number `2` it returns.** -/
 theorem coin_abort_third_run_returns :
     ∃ events out,
-      GRun deployModel nonceByAttempt
+      GRun deployModel (noncesByAttempt [5, 10, 8])
         (coinAbortLines.protocolAt deployModel .derived coinAbortValues 2) events
         (.returned out) ∧
         coinAbortLines.sent events = coinAbortSent := by
   obtain ⟨events, out, run, wire⟩ :=
-    grun_returned_of_run (source := nonceByAttempt)
+    grun_returned_of_run (source := noncesByAttempt [5, 10, 8])
       (coinAbortLines.protocolAt deployModel .derived coinAbortValues 2) 512
       (fun events _ => some (coinAbortLines.sent events)) (a := coinAbortSent) (by kernel_rfl)
   exact ⟨events, out, run, Option.some.inj wire⟩
@@ -531,17 +540,17 @@ theorem coin_abort_third_run_returns :
 prover aborts. The theorem asks nothing of a challenge that the run does not have. -/
 theorem coin_abort_complete :
     ∃ out proof recordP recordV,
-      Alone deployModel nonceByAttempt coinAbortLines.prover
+      Alone deployModel (noncesByAttempt [5, 10, 8]) coinAbortLines.prover
         (coinAbortLines.proves deployModel .derived
           (hideAll deployModel coinAbortLines.prover coinAbortValues)) recordP
         (.returned (hideAll deployModel coinAbortLines.prover out, proof)) ∧
-      Alone deployModel nonceByAttempt coinAbortLines.verifier
+      Alone deployModel (noncesByAttempt [5, 10, 8]) coinAbortLines.verifier
         (coinAbortLines.verifies deployModel .derived
           (hideAll deployModel coinAbortLines.verifier coinAbortValues) proof) recordV
         (.returned (hideAll deployModel coinAbortLines.verifier out)) := by
   obtain ⟨events, out, run, wire⟩ := coin_abort_third_run_returns
   refine ⟨out, coinAbortLines.complete_on_run deployModel .derived coinAbortValues
-    nonceByAttempt 2 coin_abort_plain.2.1
+    (noncesByAttempt [5, 10, 8]) 2 coin_abort_plain.2.1
     (toyLayout_lawful coinAbortLines coin_abort_plain.2.2.2.1 coin_abort_plain.2.2.2.2)
     (by decide +kernel)
     (fun bound site declared => by
@@ -550,8 +559,8 @@ theorem coin_abort_complete :
       exact coin_abort_once)
     coin_abort_first_runs run ?_ ?_⟩
   · rw [wire]
-    exact ⟨(by decide : (13 : Nat) < 23), (by decide : (7 : Nat) < 11),
-      (by decide : (6 : Nat) < 11), trivial⟩
+    exact ⟨(by decide : (3 : Nat) < 23), (by decide : (5 : Nat) < 11),
+      (by decide : (1 : Nat) < 11), trivial⟩
   · exact coinAbortLines.recovers_of_none deployModel coin_abort_plain.2.2.1 _ _
 
 /-! ## The world that asks a service -/
@@ -617,28 +626,30 @@ noncomputable def otherRecoveryValues :
     HList (LVal deployModel) otherRecoveryLines.entry.ins :=
   (schnorrInputs otherRecoveryLines.entry.ins 7 13).get (by decide +kernel)
 
-/-- The prover's wire of its run: the commitment `9`, the challenge `5`, the response `7`. -/
+/-- The prover's wire of its run against the nonce `1`: the commitment `2`, the challenge `10`,
+the response `1 + 10 · 7 = 5`. Nonce, challenge, response and witness are four numbers, and
+the commitment is not the statement's point. -/
 def otherRecoverySent : Transport.Wire deployModel :=
-  [.message ⟨[], ⟨12⟩⟩ dPoint (9 : Nat),
-    .told ((⟨[], ⟨13⟩⟩ : Occurrence).under (.line Lines.tellsProver)) dScalar (5 : Nat),
-    .message ⟨[], ⟨16⟩⟩ dScalar (7 : Nat)]
+  [.message ⟨[], ⟨12⟩⟩ dPoint (2 : Nat),
+    .told ((⟨[], ⟨13⟩⟩ : Occurrence).under (.line Lines.tellsProver)) dScalar (10 : Nat),
+    .message ⟨[], ⟨16⟩⟩ dScalar (5 : Nat)]
 
 /-- The protocol under its lines returns: the recovery is no part of the protocol. -/
 theorem other_recovery_run :
     ∃ events out,
-      GRun deployModel (fixedNonceSource 5)
+      GRun deployModel (fixedNonceSource 1)
         (otherRecoveryLines.protocolAt deployModel .derived otherRecoveryValues 0) events
         (.returned out) ∧
         otherRecoveryLines.sent events = otherRecoverySent := by
   obtain ⟨events, out, run, wire⟩ :=
-    grun_returned_of_run (source := fixedNonceSource 5)
+    grun_returned_of_run (source := fixedNonceSource 1)
       (otherRecoveryLines.protocolAt deployModel .derived otherRecoveryValues 0) 512
       (fun events _ => some (otherRecoveryLines.sent events)) (a := otherRecoverySent)
       (by kernel_rfl)
   exact ⟨events, out, run, Option.some.inj wire⟩
 
 /-- The recovery of that record computes the statement's point `13` from the statement and
-what the proof holds of the run's wire, where the run's commitment is `9`. -/
+what the proof holds of the run's wire, where the run's commitment is `2`. -/
 theorem other_recovery_computes :
     statementValues deployModel otherRecoveryLines.prover otherRecoveryLines.prover
         otherRecoveryLines.verifier
@@ -651,7 +662,7 @@ theorem other_recovery_computes :
   ⟨by kernel_rfl, by kernel_rfl⟩
 
 /-- **The recovery does not compute the commitment of the wire `otherRecoverySent`**: it gives
-the statement's point `13`, and the wire's commitment is `9`. -/
+the statement's point `13`, and the wire's commitment is `2`. -/
 theorem other_recovery_fails :
     ¬otherRecoveryLines.Recovers deployModel otherRecoveryValues otherRecoverySent := by
   intro recovers
@@ -663,12 +674,12 @@ theorem other_recovery_fails :
   | some recover =>
       rw [found] at computed
       have asked := recovers ⟨[], Lines.heldOf otherRecoveryLines otherRecoverySent⟩ rfl
-        ⟨[], ⟨12⟩⟩ dPoint (9 : Nat) recover List.mem_cons_self found
+        ⟨[], ⟨12⟩⟩ dPoint (2 : Nat) recover List.mem_cons_self found
       have other : otherRecoveryLines.recoverMessage deployModel [⟨dPoint, (13 : Nat)⟩]
           ⟨[], Lines.heldOf otherRecoveryLines otherRecoverySent⟩ recover = .ok (13 : Nat) :=
         Option.some.inj computed
       rw [other] at asked
-      exact absurd (show (13 : Nat) = 9 from Except.ok.inj asked) (by decide)
+      exact absurd (show (13 : Nat) = 2 from Except.ok.inj asked) (by decide)
 
 /-- **The theorem's hypothesis on the recovery (`Lines.Recovers`) is false of that run**: the
 recovery does not compute the run's commitment. So the theorem says nothing of this run, on
@@ -678,7 +689,7 @@ whose nonce is the witness the commitment is the statement's point, which this d
 gives. -/
 theorem other_recovery_is_not_the_runs :
     ∃ events out,
-      GRun deployModel (fixedNonceSource 5)
+      GRun deployModel (fixedNonceSource 1)
         (otherRecoveryLines.protocolAt deployModel .derived otherRecoveryValues 0) events
         (.returned out) ∧
       ¬otherRecoveryLines.Recovers deployModel otherRecoveryValues
@@ -687,5 +698,19 @@ theorem other_recovery_is_not_the_runs :
   refine ⟨events, out, run, fun recovers => ?_⟩
   rw [wire] at recovers
   exact other_recovery_fails recovers
+
+/-- **Every other hypothesis of the theorem holds at that record and that run**: the scheme
+declares no samples and no retry, it is over the fixtures' program and layout, whose law
+holds, and the values of the run's wire cross. So the recovery's condition is the one
+hypothesis that fails. -/
+theorem other_recovery_meets_the_rest :
+    otherRecoveryLines.declaration.samples.isEmpty = true ∧
+      otherRecoveryLines.declaration.retry = none ∧
+      otherRecoveryLines.LayoutLawful deployModel ∧
+      Lines.CrossesWire deployModel otherRecoverySent :=
+  ⟨by kernel_rfl, by kernel_rfl,
+    toyLayout_lawful otherRecoveryLines (by kernel_rfl) (by kernel_rfl),
+    (by decide : (2 : Nat) < 23), (by decide : (10 : Nat) < 11), (by decide : (5 : Nat) < 11),
+    trivial⟩
 
 end Zkc.Core.Tests.Deployment

@@ -87,21 +87,21 @@ def runLinesSuite (env : SuiteEnv) : Nat × Array String := runChecks do
 
   -- Two blocks under an application: two rounds at the same sites under the blocks' frames,
   -- so the proof holds two commitments and two responses at one slot each. The nonce is `5` in
-  -- the first block and `6` in the second, so the two rounds differ (the commitments `9` and
-  -- `18`, the challenges `6` and `5`), and a change of either unit of the second round is
-  -- refused
+  -- the first block and `2` in the second: the commitments `9` and `4`, the challenges `6` and
+  -- `9`, the responses `3` and `10`; with the witness `7`, seven numbers. A change of either
+  -- unit of the second round is refused
   expect "lines_blocks_under_an_application" <|
     rowHolds deployModel 1024 schnorrInputs deployEncoder env.admittedSuite blocksAppliedDecl
-      nonceByBlock (fixedNonceSource 0) 7 13
+      (noncesByBlock [5, 2]) (fixedNonceSource 0) 7 13
   match env.linesOf blocksAppliedDecl with
   | some blocksLines =>
       expectEq "lines_blocks_under_an_application_proof"
-        (linedProve deployModel 1024 schnorrInputs nonceByBlock blocksLines 7 13)
-        (some [9, 3, 18, 8])
+        (linedProve deployModel 1024 schnorrInputs (noncesByBlock [5, 2]) blocksLines 7 13)
+        (some [9, 3, 4, 10])
       -- From the proof that the prover gives, whatever its units are: the second commitment
       -- and the second response each changed by one, and each replaced by the first round's
       expect "lines_blocks_second_round_changed_refused" <|
-        match linedProve deployModel 1024 schnorrInputs nonceByBlock blocksLines 7 13 with
+        match linedProve deployModel 1024 schnorrInputs (noncesByBlock [5, 2]) blocksLines 7 13 with
         | some [a, b, c, d] =>
             [[a, b, (c + 1) % 23, d], [a, b, c, (d + 1) % 11], [a, b, a, d], [a, b, c, b]].all
               fun changed =>
@@ -113,31 +113,36 @@ def runLinesSuite (env : SuiteEnv) : Nat × Array String := runChecks do
 
   -- A retry whose abort reads the public coin, at the witness `3` and the statement `8`: the
   -- prover aborts where the challenge is `2`, which it is after the commitments of the nonces
-  -- `5` and `6` (`9` and `18`); the attempt `2` (the nonce `7`, the commitment `13`, the
-  -- challenge `7`) gives the proof. Against a source whose nonce is `5` at every attempt each
-  -- attempt has the commitment `9` and so the challenge `2`: the attempts run out and there is
-  -- no proof
+  -- `5` and `10` (`9` and `12`); the attempt `2` (the nonce `8`, the commitment `3`, the
+  -- challenge `5`, the response `1`) gives the proof. Against a source whose nonce is `5` at
+  -- every attempt each attempt has the commitment `9` and so the challenge `2`: the four
+  -- attempts abort and the prover stops `exhausted`
   expect "lines_abort_on_the_public_coin" <|
     rowHolds deployModel 512 schnorrInputs deployEncoder env.admittedSuite coinAbortDecl
-      nonceByAttempt (fixedNonceSource 0) 3 8
+      (noncesByAttempt [5, 10, 8]) (fixedNonceSource 0) 3 8
   match env.linesOf coinAbortDecl with
   | some coinAbortLines =>
       expectEq "lines_abort_on_the_public_coin_proof"
-        (linedProve deployModel 512 schnorrInputs nonceByAttempt coinAbortLines 3 8,
-          linedProve deployModel 512 schnorrInputs (fixedNonceSource 5) coinAbortLines 3 8)
-        (some [13, 6], none)
+        (linedProve deployModel 512 schnorrInputs (noncesByAttempt [5, 10, 8]) coinAbortLines
+          3 8)
+        (some [3, 1])
+      expect "lines_abort_on_the_public_coin_exhausts" <|
+        provesExhausted deployModel 512 schnorrInputs (fixedNonceSource 5) coinAbortLines 3 8 &&
+        !provesExhausted deployModel 512 schnorrInputs (noncesByAttempt [5, 10, 8])
+          coinAbortLines 3 8
   | none =>
       expect "lines_abort_on_the_public_coin_resolves" false "coinAbortDecl failed to resolve"
 
   -- A control: a recovery that gives the statement's point, which is not this run's commitment
-  -- (`9`). The prover gives a proof, and the verifier, which recovers the point `13`, refuses it
+  -- (`2`, against the nonce `1`). The prover gives a proof (the challenge `10` and the
+  -- response `5`), and the verifier, which recovers the point `13`, refuses it
   match env.linesOf otherRecoveryDecl with
   | some otherLines =>
-      let proof := linedProve deployModel 512 schnorrInputs (fixedNonceSource 5) otherLines 7 13
+      let proof := linedProve deployModel 512 schnorrInputs (fixedNonceSource 1) otherLines 7 13
       expectEq "lines_other_recovery_refuses_its_own_proof"
         (proof, proof.map fun units =>
           linedRejects deployModel 512 schnorrInputs (fixedNonceSource 0) otherLines 13 units)
-        (some [5, 7], some true)
+        (some [10, 5], some true)
   | none =>
       expect "lines_other_recovery_resolves" false "otherRecoveryDecl failed to resolve"
   expect "lines_carried_row" <|
