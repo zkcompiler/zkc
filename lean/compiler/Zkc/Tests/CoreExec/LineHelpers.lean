@@ -183,24 +183,31 @@ def refusedUnder (env : SuiteEnv) (mine other : Declaration) (proving checking :
       | none => false
   | _, _ => false
 
-/-- **The challenge depends on the statement**, on the Schnorr fixtures, in a world: the
-challenge `c` is read off the honest proof `[A, z]` at the statement `13`, and for every other
-response `z'` the proof `[A, z']`, with the same commitment, is given at the statement
-`(g^z' · A⁻¹)^(1/c)`, at which it verifies under the challenge `c`. So the verifier accepts it
-only where its own challenge at that statement and the commitment `A` is `c` again. Under a
-transcript that does not absorb the statement all ten are accepted; a transcript that absorbs
-it may give `c` again at some of them by chance, so the check is that not all are accepted.
-The commitment is kept: a forgery that changes it is refused by a transcript that binds the
-commitment alone (`commitmentBound`). It needs a challenge that is not zero. -/
-def statementBound (L : Lines deployVocab) (world : Challenge := .derived)
-    (proving : Source deployModel := fixedNonceSource 5)
+/-- **The challenge depends on the statement**, on the Schnorr fixtures, in a world, at a
+witness `w` and its statement `y = g^w`. The honest proof `[A, z]` verifies at `y`. The
+challenge `c` is read off it, and for every other response `z'` the proof `[A, z']`, with the
+same commitment, is given at the statement `(g^z' · A⁻¹)^(1/c)`, at which it verifies under the
+challenge `c`. So the verifier accepts it only where its own challenge at that statement and
+the commitment `A` is `c` again. Under a transcript that does not absorb the statement all ten
+are accepted; a transcript that absorbs it may give `c` again at some of them by chance, so
+the check is that not all are accepted. The commitment is kept: a forgery that changes it is
+refused by a transcript that binds the commitment alone (`commitmentBound`).
+
+That the honest proof verifies is asked first: without it a verifier that accepts nothing
+passes, and so does a prover whose transcript leaves the statement out against a verifier
+whose transcript has it. It needs a challenge that is not zero. At the witness `7` the
+fixtures' suite gives the same challenge with the statement and without it, so the row asks
+this at a second witness too. -/
+def statementBound (L : Lines deployVocab) (witness statement : Nat)
+    (world : Challenge := .derived) (proving : Source deployModel := fixedNonceSource 5)
     (checking : Source deployModel := fixedNonceSource 0) : Bool :=
-  match linedProve deployModel 512 schnorrInputs proving L 7 13 world with
+  match linedProve deployModel 512 schnorrInputs proving L witness statement world with
   | some proof =>
       let commitment := proof.getD 0 0
       let response := proof.getD 1 0
+      linedVerify deployModel 512 schnorrInputs checking L statement proof world &&
       match (List.range 11).find? fun c =>
-          powMod 2 response 23 == (commitment * powMod 13 c 23) % 23 with
+          powMod 2 response 23 == (commitment * powMod statement c 23) % 23 with
       | some c =>
           match (List.range 11).find? fun inverse => (c * inverse) % 11 == 1 with
           | some inverse =>
