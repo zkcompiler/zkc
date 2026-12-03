@@ -209,9 +209,17 @@ the vocabulary (the catalogue's suites have no member in source); the lines `con
 `samples`, `retry`, `commit`, `pin`, `grind`, `offline`, `ideal`, and `carry` or `recover`
 under `layout`; `construction authored`; a private input of the verifier; a value of a type
 with no leaf (an element of an extension field, a primitive type of a project, as GKR's
-circuit). Not built: a run of a deployed scheme of the source (no model of the standard
-vocabulary is in the compiler package), the declaration in a printed package, and the
-generated members of a scheme (§8).
+circuit). One deployed scheme of the source is run: Sumcheck's of the examples at two rounds,
+by `zkc-interactive-checks` (`ZkcFormalTests/DeployedScheme.lean` of the formal package), with
+the prover and the verifier under its lines in the formal library's standard model at the
+field of eleven elements; the prover's proof is accepted, and the proof at another claim,
+with a unit changed, with a unit appended and cut short is rejected. The model there carries
+three rows that the standard interpretation does not have (`field.to_nat`, `field.from_nat`
+and a hash, which is a function of the run's own and no standard hash), in a copy of the
+standard model's record. Not built: a run of a scheme whose package links a row of a project
+(the group leaf of `canonical`: Schnorr's, Chaum–Pedersen's), since no model interprets one;
+a model of the standard vocabulary in the compiler package; the declaration in a printed
+package; and the generated members of a scheme (§8).
 
 A protocol's process is also given with the marks of its attempts (`protocolMarked`): the owner
 of an attempt begins it and ends its body as events of the protocol, and the beginning's reply

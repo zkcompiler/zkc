@@ -24,7 +24,7 @@ test:
     cd lean/compiler && lake build --iofail && lake build --iofail zkc-core-tests && lake test
     cd lean/compiler && lake exe zkc-audit --no-test-replay
 
-# Check source verifier certificates, world-observation projection, and replay the interactive formal libraries through the kernel.
+# Check source verifier certificates, world-observation projection and the run of a deployed scheme of the source, and replay the interactive formal libraries through the kernel.
 test-interactive *args:
     cd lean/formal && lake build --iofail ZkcFormalTools.InteractiveChecks && lake build zkc-interactive-checks && lake exe zkc-interactive-checks "$@"
 

@@ -13,6 +13,7 @@ import Zkc.Frontend.Written.Root
 import Zkc.Frontend.Syntax.Parser
 import ZkcFormalTests.Interactive
 import ZkcFormalTests.WorldObservation
+import ZkcFormalTests.DeployedScheme
 import ZkcFormalTests.Reuse.Controls
 import ZkcFormalTests.SourceHonestSumcheck
 
@@ -21,7 +22,8 @@ import ZkcFormalTests.SourceHonestSumcheck
 
 Runs the source protocol certificate checks (sharing a per-process `AdmitCache` across
 `SourceProtocolRoots`, `Reuse`, and `SourceHonestSumcheck`), the world-observation private
-projection control, and the 2-axiom kernel replay audit of the interactive formal libraries
+projection control, the run of a scheme of the examples as the frontend deploys it, and the
+2-axiom kernel replay audit of the interactive formal libraries
 (including all shared compiler controls and interactive-specific negative controls) in one
 compiled native executable.
 
@@ -132,6 +134,9 @@ private def runAuditInteractive : IO Unit := do
   unless code == 0 do
     throw (IO.userError s!"interactive audit exited with code {code}")
 
+private def runDeployedScheme : IO Unit := do
+  DeployedScheme.run ((← Zkc.Tools.Audit.packageDirectory) / ".." / "..")
+
 private structure Entry where
   name : String
   action : IO Unit
@@ -139,6 +144,7 @@ private structure Entry where
 private def registry : Array Entry := #[
   ⟨"SourceProtocols", runSourceProtocols⟩,
   ⟨"WorldObservation", runWorldObservation⟩,
+  ⟨"DeployedScheme", runDeployedScheme⟩,
   ⟨"AuditInteractive", runAuditInteractive⟩
 ]
 
