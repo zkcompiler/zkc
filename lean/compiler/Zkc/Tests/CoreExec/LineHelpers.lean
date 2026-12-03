@@ -168,22 +168,32 @@ def refusedUnder (env : SuiteEnv) (mine other : Declaration) (proving checking :
       | none => false
   | _, _ => false
 
-/-- **A forgery at another statement is refused**, on the Schnorr fixtures: the challenge `c`
-is read off the honest proof `[A, z]` at the statement `13`, and the proof `[g^z · 8^(-c), z]`
-is given at the statement `8 = g^3` without its witness. It verifies under the challenge `c`,
-so the verifier refuses it only where its own challenge at the statement `8` is another: where
-the transcript binds the statement. That the transcript binds the commitment is
-`commitmentBound`. -/
-def forgeryRefused (L : Lines deployVocab) : Bool :=
-  match linedProve deployModel 512 schnorrInputs (fixedNonceSource 5) L 7 13 with
+/-- **The challenge depends on the statement**, on the Schnorr fixtures, in a world: the
+challenge `c` is read off the honest proof `[A, z]` at the statement `13`, and for every other
+response `z'` the proof `[A, z']`, with the same commitment, is given at the statement
+`(g^z' · A⁻¹)^(1/c)`, at which it verifies under the challenge `c`. So the verifier accepts it
+only where its own challenge at that statement and the commitment `A` is `c` again. Under a
+transcript that does not absorb the statement all ten are accepted; a transcript that absorbs
+it may give `c` again at some of them by chance, so the check is that not all are accepted.
+The commitment is kept: a forgery that changes it is refused by a transcript that binds the
+commitment alone (`commitmentBound`). It needs a challenge that is not zero. -/
+def statementBound (L : Lines deployVocab) (world : Challenge := .derived)
+    (proving : Source deployModel := fixedNonceSource 5)
+    (checking : Source deployModel := fixedNonceSource 0) : Bool :=
+  match linedProve deployModel 512 schnorrInputs proving L 7 13 world with
   | some proof =>
       let commitment := proof.getD 0 0
       let response := proof.getD 1 0
       match (List.range 11).find? fun c =>
           powMod 2 response 23 == (commitment * powMod 13 c 23) % 23 with
       | some c =>
-          linedRejects deployModel 512 schnorrInputs (fixedNonceSource 0) L 8
-            [(powMod 2 response 23 * powMod 8 ((11 - c) % 11) 23) % 23, response]
+          match (List.range 11).find? fun inverse => (c * inverse) % 11 == 1 with
+          | some inverse =>
+              !((List.range 11).filter (· != response)).all fun other =>
+                linedVerify deployModel 512 schnorrInputs checking L
+                  (powMod ((powMod 2 other 23 * powMod commitment 10 23) % 23) inverse 23)
+                  [commitment, other] world
+          | none => false
       | none => false
   | none => false
 

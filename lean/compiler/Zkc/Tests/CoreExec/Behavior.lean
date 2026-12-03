@@ -148,7 +148,7 @@ def runBehaviorSuite (env : SuiteEnv) : Nat × Array String := runChecks do
             rejects L 8 p1
         | _, _ => false
 
-      expect "schnorr_forgery_at_another_statement_refused" <| forgeryRefused L
+      expect "schnorr_challenge_depends_on_the_statement" <| statementBound L
 
       expect "schnorr_challenge_depends_on_the_commitment" <| commitmentBound L
 
