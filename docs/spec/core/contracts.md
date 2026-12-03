@@ -24,40 +24,45 @@ execute it, and a statement is made of it as of any other definition.
 
 ## The declaration
 
-A declaration selects a protocol of a package and fixes how it is deployed as a
-scheme. It is a document of its own, beside the package.
-
-```text
-declaration = ["declaration", entry, prover, verifier, suite, layout]
-            | ["declaration", entry, prover, verifier, suite, layout, [online role, …]]
-suite       = null
-            | ["catalogue", state type, label type row, start row, [absorbing row, …],
-               [[law row, deriving row], …], [proof identity number, …]]
-            | ["source", state type, start function, [absorbing function, …],
-               [[law row, deriving function], …], [[site row, …], …]]
-site row    = [site, row] | [site, row, prover, verifier]
-layout      = null
-            | ["canonical", writer type, reader type, proof type, open row, close row,
-               read row, exhausted row, [putting row, …], [taking row, …]]
-```
+A declaration selects a protocol of an admitted program and fixes how it is deployed
+as a scheme. It is a document of its own, beside the package. It does not change the
+program: it gives the scheme its [lines](lines.md).
 
 | Field | Content |
 |---|---|
-| Entry | the protocol, by its number among the protocols of the package |
-| Prover, verifier | the two roles of the entry whose transcript the scheme derives |
-| Online roles | the roles of the entry that take part in a run; the prover and the verifier when the list is absent |
-| Suite | the transcript that the Fiat–Shamir [stage](stages.md#fiatshamir) reads: the type of its state and the rows or functions that start it, absorb a message of each type and derive a value of each law |
-| Layout | the proof that the serialization [stage](stages.md#serialization) reads: the types of its writer, of its reader and of the proof, and the rows that open, close, put and take |
+| Key | the declaration's own key |
+| Entry | the protocol, by its key |
+| Kinds | for each role of the entry, whether it is online (it runs when a proof is made or checked), offline (its messages were published before) or ideal (a service plays it) |
+| Construction | how the public coins are obtained: *interactive*, the roles run as they are; *derived*, with a suite, an optional tag of the session and, for a decoder of the suite, the bound on the draws of one value; or *authored*, the protocol states its own challenges |
+| Prover | the role that proves, where the events of the protocol do not determine it |
+| Layout | a module, the sites of the coins that the proof carries, and for each message that the proof omits the definition that recovers it |
+| Retry | a bound and the site of the attempt that is retried |
+| Samples | the definition that derives the prover's private coins, at each count of units that a draw of a sample reads; none where those coins are the world's |
+| Grinds, commitments, pins | the bits of a grind at its sites; the scheme of a commitment for a kind, with the sites of its keys; the hash and the digest of a value pinned at a site |
+| Application | bytes of the application, bound into the proof identity |
 
-Every reference is the number of a row of the operation table or of a function of
-the package. A stage resolves a number when it uses it, and refuses a declaration
-whose number names a row of another signature. A scheme is constructed by both
-stages, so its declaration has a suite and a layout; a stage refuses a declaration
-without the one it reads.
+A suite and a layout are *modules*: for each member, the slot that it fills and the
+key of the definition of the program that fills it. A slot with several members (a
+leaf at each leaf type, a `squeeze` at each count, the decoders) is told apart by
+the signatures of the definitions, and a decoder may be bound to a law by the law's
+canonical key. The slots of a suite and of a layout are those of
+[the telling line](lines.md#the-line-that-tells-the-public-coins) and of
+[the transport](lines.md#a-layout-is-its-leaves). Every member is a function of the
+admitted program, with no requirement, that cannot stop.
+
+A scheme's context is no field of its declaration: it is inputs of the entry that
+both roles hold, after the protocol's own, so the statement holds it and the
+transcript absorbs it with the statement.
+
+The declaration is resolved against the admitted program once
+([the record](lines.md#the-record)), and a declaration that a check refuses has no
+lines. A scheme with a proof has a layout; a derived scheme has a suite; an
+interactive scheme has neither, no derivation of its samples and no retry.
 
 A scheme has no output that says whether the verifier accepted. The verifier
 accepts by returning: a stop of the verifier is a rejection, whatever its reason,
 and a guard is how a body rejects.
 
-The [proof identity](package.md#identities) is computed over the package and the
-declaration, and a catalogue suite carries it in the declaration that a stage reads.
+The [proof identity](package.md#identities) is computed over the closure of the
+entry and the declaration, with every field of the declaration in it: two
+declarations that differ in a field have different identities.

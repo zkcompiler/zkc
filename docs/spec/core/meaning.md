@@ -129,9 +129,9 @@ and of the values it returns the copies of each agreement of outputs that `H` ho
 are equal. The side of every role supports every requirement, so the statement holds
 for it with no condition on the side.
 
-The statement is about a program as written. It is not made of what a
-[stage](stages.md) returns, on which the check is not run, and so not of the program
-that projection gives a role of a constructed scheme.
+The statement is about the meaning of an admitted program. A role of a scheme runs
+that meaning under the scheme's [lines](lines.md), which add no copy of a value and
+are stated on in their chapter.
 
 ## Agreement
 
@@ -220,29 +220,36 @@ are related to the relations above as follows.
   sampler, and a run that stops is a stop of the process with that reason.
 - A run of two processes in which both return is a return together of the two: the
   executor gives a receiver the coins of a site one after another, as the relation does.
-- A run under the [limit on the work of reading](stages.md#the-limit-on-the-work-of-reading)
+- A run under the [limit on the work of reading](lines.md#the-limit-on-the-work-of-reading)
   that returns or stops is a run of the meaning without the limit.
 
 Nothing is stated of a run of three or more processes, of a run in which a process
 fails or waits, or of the converse, that a return of the relation is found under the
 executor's schedule.
 
-A scheme that the [Fiat–Shamir and serialize stages](stages.md#what-the-two-rewrites-preserve)
-derive is *complete* for a condition when, for every sampler, the prover's program run
-alone returns a proof on which the verifier's program run alone returns outputs that the
-condition holds of. It is complete for the condition of the interactive protocol when:
+A scheme with a proof is *complete* for a condition when, for every sampler, the prover
+under its [lines](lines.md#a-deployed-role) run alone returns a proof on which the
+verifier under its lines run alone returns outputs that the condition holds of. A
+derived scheme is complete for the condition of the interactive protocol when:
 
 - the interactive protocol is complete for every sampler, for the side of the prover and
   the verifier together;
 - the prover's and the verifier's copies of the statement are equal in the inputs;
-- the suite's operations return;
-- the wire layout reads back what it writes: what the reader takes from the bytes of a
-  written value followed by anything is the value and what follows, a writer starts
-  empty, the reader of a closed writer has its content, and a reader with nothing left
-  is exhausted;
-- every value that the interactive prover sends is one that the layout writes.
+- the suite's members return, and no decoder gives nothing up to its bound on the coins
+  of the run;
+- the layout has its law: each of its leaves reads back what it writes for a valid value,
+  among any units after it, and the equality of a carried coin's type holds of a value
+  and itself;
+- every value that the interactive prover sends, and every value that the suite absorbs,
+  crosses: its naturals and its lengths are below `2^64`;
+- a message that the layout recovers is what its definition computes from the statement
+  and what the proof holds.
 
-The canonical layout has these laws in the model of the source vocabulary; for a type
+A scheme that derives its samples asks the sampler for no private coin of the prover:
+those coins are what the declared definition gives, which are the coins of some sampler
+of the interactive protocol, so the first condition covers them.
+
+The canonical layout has its law in the model of the source vocabulary; for a type
 that contains a point of the group they rest on the named hypothesis that the compressed
 bytes of a point are read back as the point. A value of a prime field that the model's
 arithmetic gives is written; that a multiple of a point of the group is written needs the
@@ -252,4 +259,4 @@ closure of the group under multiples, which is a named hypothesis.
 
 The meaning has no scheduling, no encoding of messages into bytes and no notion
 of time. The order of effects is the order of operations in the body. Encodings
-enter when a stage introduces explicit encoding operations.
+enter with the transport of a scheme's [lines](lines.md#the-transport).
