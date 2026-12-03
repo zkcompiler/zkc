@@ -2,6 +2,7 @@ module
 
 public import Zkc.Core.Scheme.Checks
 public import Zkc.Core.Scheme.Refs
+public import Zkc.Core.Admission.Functions
 
 public section
 
@@ -15,6 +16,10 @@ of the model stopping `undefined` alone, and a call being a function defined bef
 line of a scheme computes by a definition of the program, through a reference
 (`TypedFnRef.eval_stops`, `SafeFnRef.eval_stops`), does not abort, and a retry around the
 line does not take a stop of the line for an abort of the attempt.
+
+A reference to a function that cannot stop and has no requirement (`TypedFnRef`), of an
+admitted program, gives valid results on valid operands (`TypedFnRef.eval_valid`): what a
+line computes by such a reference is defined wherever its operands are valid.
 -/
 
 namespace Zkc.Core
@@ -179,6 +184,27 @@ theorem TypedFnRef.eval_stops {fns : List (FnHeader V)} {ins outs : List V.Ty}
   subst insEq
   subst outsEq
   exact stops hdr member args
+
+/-- **A reference to a function that cannot stop and has no requirement, of an admitted
+program, gives valid results on valid operands.** -/
+theorem TypedFnRef.eval_valid (a : Admitted V) {ins outs : List V.Ty}
+    (ref : TypedFnRef V a.program.headers.fns ins outs) (args : HList M.Val ins)
+    (valid : args.All M.Valid) :
+    ∃ results, Local.result (ref.eval M (Defs.fnTable M a.program.defs) args) = .ok results ∧
+      results.All M.Valid := by
+  obtain ⟨hdr, member, insEq, outsEq, uncond, quiet⟩ := ref
+  subst insEq
+  subst outsEq
+  have required : FnHeader.Required M (Defs.fnTable M a.program.defs) hdr args := by
+    intro requirement inside
+    rw [uncond] at inside
+    cases inside
+  have never := a.fn_returns M member args valid required quiet
+  show ∃ results, Local.result (Defs.fnTable M a.program.defs hdr member args) = .ok results ∧ _
+  cases ran : Defs.fnTable M a.program.defs hdr member args with
+  | done results => exact ⟨results, rfl, a.fn_valid M member args results valid ran⟩
+  | halt why => rw [ran] at never; exact never.elim
+  | call op _ => exact nomatch op
 
 /-- And a reference to a function that may stop. -/
 theorem SafeFnRef.eval_stops {fns : List (FnHeader V)} {ins outs : List V.Ty}

@@ -348,6 +348,42 @@ theorem Proj.restricted_stopped {source : Source M} {r : Role} {A B : Type}
       obtain ⟨steps, path, answered, same⟩ := ih run named
       exact ⟨⟨_, ()⟩ :: steps, .step path, List.forall_mem_cons.mpr ⟨trivial, answered⟩, same⟩
 
+/-! ## A run from the paths -/
+
+/-- **A run from an automaton on every path of a source's replies.** A protocol that follows
+an automaton on every path whose replies are a source's, where the source has an answer at
+every given value that the automaton allows, has a run against the source: it returns with
+the result's condition, or stops with the stop's, at the state that the run's events reach. -/
+theorem GRun.of_follows {source : Source M} {A Q : Type} {allowed : Q → GOp M → Prop}
+    {step : Q → Event M → Q} {onDone : Q → A → Prop} {onHalt : Q → List Role × Stop → Prop}
+    (answered : ∀ q kind owner hearers at_ ins (payload : HList M.Val ins) τ,
+      allowed q (.given kind owner hearers at_ ins payload τ) → (source at_ τ).isSome = true) :
+    ∀ (p : Protocol M A) (q : Q),
+      Process.Follows (Source.Gives M source) allowed
+        (fun q op reply => step q (Event.ofStep ⟨op, reply⟩)) onDone onHalt q p →
+      ∃ events,
+        (∃ a, GRun M source p events (.returned a) ∧ onDone (events.foldl step q) a) ∨
+          ∃ who why, GRun M source p events (.stopped who why) ∧
+            onHalt (events.foldl step q) (who, why)
+  | .done a, _, result => ⟨[], .inl ⟨a, .done, result⟩⟩
+  | .halt (who, why), _, stopped => ⟨[], .inr ⟨who, why, .halt, stopped⟩⟩
+  | .call (.flow kind giver getters at_ τ x) k, _, follows => by
+      obtain ⟨events, ends⟩ := GRun.of_follows answered (k ()) _ (follows.2 () trivial)
+      refine ⟨.flow kind giver getters at_ τ x :: events, ?_⟩
+      rcases ends with ⟨a, run, done⟩ | ⟨who, why, run, halted⟩
+      · exact .inl ⟨a, .flow run, done⟩
+      · exact .inr ⟨who, why, .flow run, halted⟩
+  | .call (.given kind owner hearers at_ ins payload τ) k, q, follows => by
+      have has := answered q kind owner hearers at_ ins payload τ follows.1
+      cases given : source at_ τ with
+      | none => rw [given] at has; cases has
+      | some v =>
+          obtain ⟨events, ends⟩ := GRun.of_follows answered (k v) _ (follows.2 v given)
+          refine ⟨.given kind owner hearers at_ τ v :: events, ?_⟩
+          rcases ends with ⟨a, run, done⟩ | ⟨who, why, run, halted⟩
+          · exact .inl ⟨a, .given given run, done⟩
+          · exact .inr ⟨who, why, .given given run, halted⟩
+
 end
 
 end Zkc.Core

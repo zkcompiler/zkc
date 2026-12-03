@@ -13,7 +13,8 @@ The statements about a scheme's identity and resolution that are proved.
 definitions that the entry and the declaration reach. `Declaration.resolve` meets
 `Statements.resolveKeeps`: the record that it gives holds the program and the declaration that
 it was given, and its entry is the protocol that the declaration names. Every record meets
-`Statements.completeOnARun` (`lines_completeOnARun`, by `Lines.complete_on_run`).
+`Statements.completeOnARun` (`lines_completeOnARun`, by `Lines.complete_on_run`) and
+`Statements.completeOnEveryPath` (`lines_completeOnEveryPath`, by `Lines.complete`).
 -/
 
 namespace Zkc.Core
@@ -107,5 +108,11 @@ theorem lines_completeOnARun (c : Functions V) : Statements.completeOnARun c :=
       recovers =>
     L.complete_on_run M world values source k plain lawful within once aborts run crosses
       recovers
+
+/-- **Every resolved scheme with no samples and no retry is complete where its protocol is, on
+every path**: `Lines.complete` holds of every record. -/
+theorem lines_completeOnEveryPath (c : Functions V) : Statements.completeOnEveryPath c :=
+  fun _ _ L _ plain single M values source post lawful statement complete =>
+    L.complete M plain single lawful values source post statement complete
 
 end Zkc.Core

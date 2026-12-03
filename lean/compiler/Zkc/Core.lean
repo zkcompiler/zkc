@@ -99,6 +99,7 @@ public import Zkc.Core.Admission.Admission
 public import Zkc.Core.Admission.Elaboration
 public import Zkc.Core.Admission.Check
 public import Zkc.Core.Admission.Programs
+public import Zkc.Core.Admission.Functions
 public import Zkc.Core.Admission.Admit
 public import Zkc.Core.Admission.CheckedTables
 public import Zkc.Core.Facts.Domains.Product
@@ -119,6 +120,7 @@ public import Zkc.Core.Scheme.Line.Transport
 public import Zkc.Core.Scheme.Line.TransportRuns
 public import Zkc.Core.Scheme.Line.TransportJoin
 public import Zkc.Core.Scheme.Line.Shown
+public import Zkc.Core.Scheme.Line.Kept
 public import Zkc.Core.Scheme.Line.AboveRetry
 public import Zkc.Core.Scheme.Line.Samples
 public import Zkc.Core.Scheme.Leaves
@@ -129,6 +131,8 @@ public import Zkc.Core.Scheme.FunctionStops
 public import Zkc.Core.Scheme.AbortsInside
 public import Zkc.Core.Scheme.LinesRetry
 public import Zkc.Core.Scheme.LinesComplete
+public import Zkc.Core.Scheme.LinesKept
+public import Zkc.Core.Scheme.LinesEveryPath
 public import Zkc.Core.Scheme.Lookup
 public import Zkc.Core.Scheme.Refs
 public import Zkc.Core.Scheme.Scopes

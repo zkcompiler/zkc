@@ -39,7 +39,7 @@ hand-written wire is here proved of the wire of a run; the other wires are writt
 
 A control (`other_recovery_is_not_the_runs`): a record whose recovery gives the statement's
 point. The protocol under its lines returns, the theorem's hypothesis on the recovery
-(`Lines.RecoversOn`) is false of that run, whose commitment is another point, and the verifier
+(`Lines.Recovers`) is false of that run, whose commitment is another point, and the verifier
 refuses the prover's proof (a native row).
 
 Each conclusion is that the prover of the scheme, alone against the source, returns its part of
@@ -141,7 +141,7 @@ theorem schnorr_complete :
   · rw [wire]
     exact ⟨(by decide : (9 : Nat) < 23), (by decide : (2 : Nat) < 11),
       (by decide : (8 : Nat) < 11), trivial⟩
-  · exact schnorrLines.recoversOn_of_none deployModel schnorr_plain.2.2 _ _
+  · exact schnorrLines.recovers_of_none deployModel schnorr_plain.2.2 _ _
 
 /-! ## The scheme with its challenge carried and its commitment recovered -/
 
@@ -192,7 +192,7 @@ theorem compact_complete :
   · rw [wire]
     exact ⟨(by decide : (9 : Nat) < 23), (by decide : (8 : Nat) < 11),
       (by decide : (6 : Nat) < 11), trivial⟩
-  · unfold Lines.RecoversOn
+  · unfold Lines.Recovers
     rw [wire, compact_plain.2.2]
     exact compact_recovers
 
@@ -284,7 +284,7 @@ theorem retry_complete :
     run ?_ ?_⟩
   · rw [wire]
     exact ⟨commitment, challenge, (by decide : (4 : Nat) < 11), trivial⟩
-  · exact retryLines.recoversOn_of_none deployModel retry_plain.2.1 _ _
+  · exact retryLines.recovers_of_none deployModel retry_plain.2.1 _ _
 
 /-! ## The authored scheme -/
 
@@ -347,7 +347,7 @@ theorem authored_complete :
     (fun j before => absurd before (Nat.not_lt_zero j)) run ?_ ?_⟩
   · rw [wire]
     exact ⟨(by decide : (9 : Nat) < 23), (by decide : (4 : Nat) < 11), trivial⟩
-  · exact authoredLines.recoversOn_of_none deployModel authored_plain.2.2.2.1 _ _
+  · exact authoredLines.recovers_of_none deployModel authored_plain.2.2.2.1 _ _
 
 /-! ## Blocks under an application -/
 
@@ -419,7 +419,7 @@ theorem blocks_complete :
     exact ⟨(by decide : (9 : Nat) < 23), (by decide : (6 : Nat) < 11),
       (by decide : (3 : Nat) < 11), (by decide : (18 : Nat) < 23),
       (by decide : (5 : Nat) < 11), (by decide : (8 : Nat) < 11), trivial⟩
-  · exact blocksLines.recoversOn_of_none deployModel blocks_plain.2.2.1 _ _
+  · exact blocksLines.recovers_of_none deployModel blocks_plain.2.2.1 _ _
 
 /-! ## A retry whose abort reads the public coin -/
 
@@ -552,7 +552,7 @@ theorem coin_abort_complete :
   · rw [wire]
     exact ⟨(by decide : (13 : Nat) < 23), (by decide : (7 : Nat) < 11),
       (by decide : (6 : Nat) < 11), trivial⟩
-  · exact coinAbortLines.recoversOn_of_none deployModel coin_abort_plain.2.2.1 _ _
+  · exact coinAbortLines.recovers_of_none deployModel coin_abort_plain.2.2.1 _ _
 
 /-! ## The world that asks a service -/
 
@@ -597,7 +597,7 @@ theorem asked_complete :
     (challengedBy 3) 0 schnorr_plain.2.1 schnorr_layout_lawful (by decide +kernel)
     (fun bound site declared => by rw [schnorr_plain.1] at declared; cases declared)
     (fun j before => absurd before (Nat.not_lt_zero j)) run ?_
-    (schnorrLines.recoversOn_of_none deployModel schnorr_plain.2.2 _ _)⟩
+    (schnorrLines.recovers_of_none deployModel schnorr_plain.2.2 _ _)⟩
   rw [wire]
   exact ⟨(by decide : (9 : Nat) < 23), (by decide : (3 : Nat) < 11),
     (by decide : (4 : Nat) < 11), trivial⟩
@@ -650,23 +650,14 @@ theorem other_recovery_computes :
         some (.ok (13 : Nat)) :=
   ⟨by kernel_rfl, by kernel_rfl⟩
 
-/-- **The theorem's hypothesis on the recovery (`Lines.RecoversOn`) is false of that run**: the
-recovery does not compute the run's commitment. So the theorem says nothing of this run, on
-which the verifier refuses the prover's proof (the native row
-`lines_other_recovery_refuses_its_own_proof`). It is of the run, not of the scheme: on a run
-whose nonce is the witness the commitment is the statement's point, which this definition
-gives. -/
-theorem other_recovery_is_not_the_runs :
-    ∃ events out,
-      GRun deployModel (fixedNonceSource 5)
-        (otherRecoveryLines.protocolAt deployModel .derived otherRecoveryValues 0) events
-        (.returned out) ∧
-      ¬otherRecoveryLines.RecoversOn deployModel otherRecoveryValues events := by
-  obtain ⟨events, out, run, wire⟩ := other_recovery_run
-  refine ⟨events, out, run, fun recovers => ?_⟩
+/-- **The recovery does not compute the commitment of the wire `otherRecoverySent`**: it gives
+the statement's point `13`, and the wire's commitment is `9`. -/
+theorem other_recovery_fails :
+    ¬otherRecoveryLines.Recovers deployModel otherRecoveryValues otherRecoverySent := by
+  intro recovers
   obtain ⟨statement, computed⟩ := other_recovery_computes
-  unfold Lines.RecoversOn at recovers
-  rw [wire, statement] at recovers
+  unfold Lines.Recovers at recovers
+  rw [statement] at recovers
   cases found : otherRecoveryLines.recovered.find (⟨[], ⟨12⟩⟩ : Occurrence).slot dPoint with
   | none => rw [found] at computed; cases computed
   | some recover =>
@@ -678,5 +669,23 @@ theorem other_recovery_is_not_the_runs :
         Option.some.inj computed
       rw [other] at asked
       exact absurd (show (13 : Nat) = 9 from Except.ok.inj asked) (by decide)
+
+/-- **The theorem's hypothesis on the recovery (`Lines.Recovers`) is false of that run**: the
+recovery does not compute the run's commitment. So the theorem says nothing of this run, on
+which the verifier refuses the prover's proof (the native row
+`lines_other_recovery_refuses_its_own_proof`). It is of the run, not of the scheme: on a run
+whose nonce is the witness the commitment is the statement's point, which this definition
+gives. -/
+theorem other_recovery_is_not_the_runs :
+    ∃ events out,
+      GRun deployModel (fixedNonceSource 5)
+        (otherRecoveryLines.protocolAt deployModel .derived otherRecoveryValues 0) events
+        (.returned out) ∧
+      ¬otherRecoveryLines.Recovers deployModel otherRecoveryValues
+        (otherRecoveryLines.sent events) := by
+  obtain ⟨events, out, run, wire⟩ := other_recovery_run
+  refine ⟨events, out, run, fun recovers => ?_⟩
+  rw [wire] at recovers
+  exact other_recovery_fails recovers
 
 end Zkc.Core.Tests.Deployment

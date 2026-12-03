@@ -3,10 +3,10 @@ import Zkc.Kernel.Normal
 
 /-!
 Kernel-admitted fixtures for the witness theorems of `ZkcCoreTests` (`LineCarries`,
-`LineRetries`, `LineProperties`, `LineLeaves`, `LineComplete`).
+`LineRetries`, `LineProperties`, `LineLeaves`, `LineComplete`, `LineEveryPath`).
 
-The program `witnessSuiteProgram` holds the suite's and the layout's functions, a recovery
-that computes another point (`fnRecoverOther`) and seven protocols (`schnorrProto`,
+The program `witnessSuiteProgram` holds the suite's and the layout's functions, a definition
+with a recovery's signature that gives the statement's point (`fnRecoverOther`) and seven protocols (`schnorrProto`,
 `retrySchnorrProto`, `pairProto`, `authoredSchnorrProto`, `blockRoundsProto`,
 `blocksAppliedProto`, `coinAbortProto`). `Zkc.Kernel.Normal` and
 `noncomputable` stay in the audited witness modules, out of the computable `Fixtures.lean` and

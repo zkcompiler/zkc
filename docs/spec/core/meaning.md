@@ -237,6 +237,7 @@ derived scheme is complete for the condition of the interactive protocol when:
 - the prover's and the verifier's copies of the statement are equal in the inputs;
 - the suite's members return, and no decoder gives nothing up to its bound on the coins
   of the run;
+- every value that the suite derives for a coin is one that the coin's law allows;
 - the layout has its law: each of its leaves reads back what it writes for a valid value,
   among any units after it, and the equality of a carried coin's type holds of a value
   and itself;

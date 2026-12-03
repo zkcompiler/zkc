@@ -94,7 +94,9 @@ suite's unit layout for every leaf type that is absorbed; every coin has a draw
 under the suite, every decoder a bound above zero, and the suite a `squeeze` at
 every count; the sites that the layout carries and recovers are coins and messages
 of the right roles, each once. A record that passes holds, as a proposition, that
-its tables cover every event of the entry's shape that a line reads.
+its tables cover every event of the entry's shape that a line reads and, for a
+derived scheme, that the label of each event and of each input of the statement is
+shorter than `2^64` bytes, the bound of the length of what the unit layout writes.
 
 The resolution is two steps. The first reads the entry's shape and the declaration's
 fields and names *what the scheme asks* of its modules, with no member looked up:
@@ -409,6 +411,21 @@ writer from their first states, returns, after the attempts that abort.
   retry, the shape reaches the retried attempt at most once on a path. The
   statement is of one run and asks nothing of another value of a public coin, so it
   holds of a protocol whose abort reads its challenge.
+- **Completeness, from the protocol.** Take a scheme that declares no samples and no
+  retry, whose coins are derived or which is authored, at inputs whose statement
+  crosses, and a sampler of the prover's private coins. Suppose that on every run of
+  the interactive protocol whose coins that a role hears are any values that their
+  laws allow and whose other coins are the sampler's: the protocol returns outputs
+  that a condition holds of; each message of the prover crosses; at each coin that a
+  role hears, every valid value of the coin's type is one that its law allows, and
+  crosses; and each message that the layout recovers is what its definition computes
+  from the statement and what the proof holds of that run. Then, under the layout's
+  law, the prover under its lines, alone, returns a proof on which the verifier under
+  its lines, alone, returns outputs that the condition holds of; or a coin's draws run
+  out. Nothing is supposed of a run of the scheme. This is the case of
+  [a derived scheme's completeness](meaning.md#runs) in which the law of each coin that
+  a role hears allows every valid value of the coin's type: what the suite derives for
+  the coin is then allowed whatever its decoders give.
 
 When a protocol is complete for a condition on its outputs is in
 [the chapter on meaning](meaning.md#runs). Nothing is stated here of soundness,
