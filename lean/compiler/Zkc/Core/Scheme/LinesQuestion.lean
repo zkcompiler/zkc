@@ -75,18 +75,24 @@ given cross is not proved here: of its inputs it is a condition on who runs it, 
 messages it is the transport's reader's part. Nothing is stated at the end of a run: a
 message that is got after the last draw is in the view and in no transcript.
 
-**The session** (`Lines.Derived.asksOf_session`). Two requests with the same operands that the
-automata of two records allow are of records that start their transcripts on the same bytes;
+**The session** (`Lines.Derived.asksOf_session`). Two requests with the same operands, each
+at a draw's occurrence, that the automata of two records allow are of records that start
+their transcripts on the same bytes (a request at no draw's occurrence is allowed by every
+record, and nothing is said of it);
 and the bytes of a resolved record's session are those of its declaration's
 (`Declaration.resolve_session`, `Scheme/Theorems.lean`), which name the declaration and the
 definitions that it reaches (`Declaration.resolve_session_names`). So the verifiers of two
 declarations, each on a path that arrives at a draw's request, ask with the same operands
 only where the declarations are one (`Declaration.question_names_scheme`).
 
-Not here: the world in which the coins are derived, which is this one under a service that
-replays the suite; what the transport's reader returns on units that no writer wrote; a coin
-of the verifier that nobody hears and the replies to requests of its own, to any service,
-which it takes from the world and no question names.
+Two runs with one question have one statement, which is what the prover and the verifier
+both hold of the inputs, not one part of inputs; and the view is of the prover's messages
+(a record's `parties` leaves a verifier no message of another role to get: `participants`).
+
+Not here: the world in which the coins are derived, which `Scheme/LinesReplay.lean` ties to
+this one; what the transport's reader returns on units that no writer wrote; a coin of the
+verifier that nobody hears and the replies to requests of its own, to any service, which it
+takes from the world and no question names.
 -/
 
 namespace Zkc.Core

@@ -47,6 +47,9 @@ blocks, at any inputs and on any path, arrives at a draw's request with the oper
 Schnorr path's question (`blocks_never_ask_the_schnorr_question`,
 `Declaration.question_names_scheme` at the two records).
 
+One declaration under two application contexts has two sessions, by an evaluation of the
+two records' bytes (`schnorr_and_application_sessions_differ`).
+
 A coin with more than one draw and a coin whose plan asks nothing have no instance. The
 unit layout's law is proved at the Schnorr record only. The last message of a loop's body
 before the next iteration's draw, and the last message inside an application before the draw
@@ -616,8 +619,9 @@ theorem schnorr_request_is_not_of_the_blocks
       (Lines.Derived.asksOf_session (Lines.drawOf_drawAt Lines.tells ⟨[], ⟨13⟩⟩ 0)
         (Lines.drawOf_drawAt Lines.tells ⟨[], ⟨13⟩⟩ 0) schnorr_request_asked asks)
 
-/-- **No run of the verifier of two blocks arrives, at a draw, at a request with the operands
-of the Schnorr path's question**: at any inputs and on any path of replies.
+/-- **No run of the verifier of two blocks, in the asked world, arrives at a request at a
+draw's occurrence with the operands of the Schnorr path's question**: at any inputs and on
+any path of replies. Nothing is said of a request at another occurrence.
 `Declaration.question_names_scheme` at the two records. -/
 theorem blocks_never_ask_the_schnorr_question
     {ins' : HList (RV deployModel blocksLines.verifier) blocksLines.entry.ins}
@@ -639,5 +643,39 @@ theorem blocks_never_ask_the_schnorr_question
       blocks_resolved schnorr_some blocks_some schnorr_path path'
       (Lines.drawOf_drawAt Lines.tells ⟨[], ⟨13⟩⟩ 0) draw').1
     (by decide)
+
+/-! ## One entry under two application contexts -/
+
+theorem appCtx_resolves : (linesOf schnorrAppCtxDecl).isSome = true := by decide +kernel
+
+/-- The record of the Schnorr scheme declared with an application context. -/
+@[irreducible] noncomputable def appCtxLines : Lines deployVocab :=
+  (linesOf schnorrAppCtxDecl).get appCtx_resolves
+
+theorem appCtx_resolved :
+    Declaration.resolve deployEncoder admittedSuite schnorrAppCtxDecl = .ok (some appCtxLines) :=
+  resolves_of_linesOf (by unfold appCtxLines; exact (Option.some_get _).symm)
+
+theorem appCtx_derived : appCtxLines.derived.isSome = true := by kernel_rfl
+
+/-- What that record holds of its transcript. -/
+noncomputable def appCtxDerived : appCtxLines.DerivedPart :=
+  appCtxLines.derived.get appCtx_derived
+
+theorem appCtx_some : appCtxLines.derived = some appCtxDerived :=
+  (Option.some_get appCtx_derived).symm
+
+/-- **One declaration under two application contexts asks with two sessions**, by an
+evaluation of the two records' bytes and not by the theorem: the two declarations differ in
+their application contexts alone (one key, one entry, one suite, one layout), so a session
+that left the context out would be one. -/
+theorem schnorr_and_application_sessions_differ :
+    decide (schnorrDerived.session = appCtxDerived.session) = false := by
+  kernel_rfl
+
+/-- And by the theorem: a declaration whose record starts on the Schnorr record's session is
+the Schnorr declaration, which the one with an application context is not. -/
+theorem application_session_is_not_schnorrs : appCtxDerived.session ≠ schnorrDerived.session :=
+  fun same => absurd (schnorr_session_names appCtx_resolved appCtx_some same) (by decide)
 
 end Zkc.Core.Tests.Deployment

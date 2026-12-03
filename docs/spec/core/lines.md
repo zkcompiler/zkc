@@ -460,6 +460,16 @@ writer from their first states, returns, after the attempts that abort.
   verifiers of two schemes ask no question in common at a draw. A request that a
   program makes of the same service by itself is not a draw, and nothing is stated
   of it.
+- **What a deployed verifier draws is the suite's replay of its question.** The
+  verifier of a derived scheme where the coins are derived does what its line of
+  the asked world does under a service that answers each draw's question by the
+  suite's own members: `start` on the session's bytes, then `absorb` on each entry
+  of the transcript and `squeeze` at each of its counts, in order. Every run of
+  the deployed verifier that returns is a run of the asked one with the same
+  messages, in which the units of each draw are that replay of the session, the
+  statement, every message got and the draws made before. The deployed verifier
+  may stop where the suite's `start` or `absorb` is not defined, before the asked
+  one would; where it returns, the two return the same.
 
 When a protocol is complete for a condition on its outputs is in
 [the chapter on meaning](meaning.md#runs). Nothing is stated here of soundness,
