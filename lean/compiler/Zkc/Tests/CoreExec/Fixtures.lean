@@ -251,7 +251,7 @@ def fnReadWord : Definition deployVocab :=
 /-- A reader of a scalar that is not the writer's inverse: it reads the scalar and says that it
 took no unit. -/
 def fnMiscountScalar : Definition deployVocab :=
-  byteReader ⟨114⟩ dScalar 11 (.row .byteToScalar) 11 (count := 0)
+  byteReader ⟨114⟩ dScalar 11 .byteToScalar (count := 0)
 
 /-- A layout whose unit is a natural, with the one leaf `fin (2^64)`. -/
 def wordLayoutModule : ModuleRef where

@@ -229,11 +229,6 @@ private def noScalarReadLayout : ModuleRef where
 private def noEqualLayout : ModuleRef where
   members := [(LayoutSlot.write, ⟨102⟩), (LayoutSlot.write, ⟨103⟩), (LayoutSlot.read, ⟨105⟩),
     (LayoutSlot.read, ⟨106⟩)]
-/-- The fixtures' layout without the leaf of the index `fin 2`, which the flag of a pair
-needs. -/
-private def noBitLayout : ModuleRef where
-  members := [(LayoutSlot.write, ⟨102⟩), (LayoutSlot.write, ⟨103⟩), (LayoutSlot.read, ⟨105⟩),
-    (LayoutSlot.read, ⟨106⟩), (LayoutSlot.equal, ⟨107⟩)]
 private def linearUnitLayout : ModuleRef where
   members := [(LayoutSlot.write, ⟨393⟩)]
 
@@ -314,8 +309,9 @@ private def layoutSpecs : List RefusalSpec := [
     { schnorrDecl with
       layout := some ⟨noScalarReadLayout, [⟨[], ⟨13⟩⟩], [(⟨[], ⟨12⟩⟩, ⟨108⟩)]⟩ }
     .written (top 13),
+  -- The fixtures' layout has no leaf of the index `fin 2`, which the flag of a pair needs.
   specDeploy "layout.no_bit_leaf_pair" suiteA
-    { pairDecl with layout := some ⟨noBitLayout, [], []⟩ } .written (top 18),
+    { pairDecl with layout := some ⟨toyLayoutModule, [], []⟩ } .written (top 18),
   specDeploy "layout.no_equal_carried" suiteA
     { schnorrDecl with layout := some ⟨noEqualLayout, [⟨[], ⟨13⟩⟩], []⟩ } .compared (top 13),
   specDeploy "layout.no_equal_compact" suiteA
@@ -581,8 +577,9 @@ def runLineResolutionSuite (suite : SuiteEnv) : Nat × Array String := runChecks
             ({ D with derived := D.derived.map fun d => { d with statement := [] } } :
               Lines.Data deployVocab).covers,
             ({ D with compared := [] } : Lines.Data deployVocab).covers,
-            ({ D with recovered := [] } : Lines.Data deployVocab).covers]) ==
-          some [false, false, false, false, false] &&
+            ({ D with recovered := [] } : Lines.Data deployVocab).covers,
+            ({ D with leaves := [] } : Lines.Data deployVocab).covers]) ==
+          some [false, false, false, false, false, false] &&
         (suite.linesOf schnorrDecl).map (fun L =>
           (L.toData.covers,
             ({ L.toData with wire := [(Slot.ofSite ⟨[], ⟨1⟩⟩, dScalar)], recovered := [] } :

@@ -274,10 +274,10 @@ abbrev readOption (τ : Ty DeployType) : Ty DeployType :=
 abbrev readPair (τ : Ty DeployType) : Ty DeployType := .tuple (.cons τ (.cons .nat .nil))
 
 /-- A leaf's reader of one byte: where the units have a first byte below `bound`, the value
-that the operation `convert` gives of it (of the byte, the name `11`, or of its number, the
-name `12`) with the count `count`, which is `1` for an honest reader; otherwise nothing. -/
-def byteReader (key : Key) (τ : Ty DeployType) (bound : Nat) (convert : LocalRaw deployVocab)
-    (source : Nat) (count : Nat := 1) : Definition deployVocab :=
+that the row `convert` gives of it, with the count `count`, which is `1` for an honest reader;
+otherwise nothing. -/
+def byteReader (key : Key) (τ : Ty DeployType) (bound : Nat) (convert : DeployRow)
+    (count : Nat := 1) : Definition deployVocab :=
   .fn key [dBytes] [readOption τ] false Summary.empty (.mk [0] [
     .op ⟨1⟩ [1] (.literal .nat [0]) [],
     .op ⟨2⟩ [2] (.owned .seqLength [dBytes] []) [0],
@@ -291,7 +291,7 @@ def byteReader (key : Key) (τ : Ty DeployType) (bound : Nat) (convert : LocalRa
         .op ⟨9⟩ [14] (.owned .natLess [] []) [12, 13],
         .choose ⟨10⟩ () 14 [15]
           (.mk [] [
-            .op ⟨11⟩ [20] convert [source],
+            .op ⟨11⟩ [20] (.row convert) [11],
             .op ⟨12⟩ [21] (.literal .nat [count]) [],
             .op ⟨13⟩ [22] (.owned .make [readPair τ] []) [20, 21],
             .op ⟨14⟩ [23] (.owned .variant [readOption τ] [0]) [22]] [23])
@@ -306,12 +306,12 @@ def byteReader (key : Key) (τ : Ty DeployType) (bound : Nat) (convert : LocalRa
 `11` is the scalar, with the count `1`; a proof that has no first byte, or one that is not
 below `11`, gives nothing. -/
 def fnReadScalar : Definition deployVocab :=
-  byteReader ⟨105⟩ dScalar 11 (.row .byteToScalar) 11
+  byteReader ⟨105⟩ dScalar 11 .byteToScalar
 
 /-- `LayoutSlot.read` for `point : [bytes] → [Option<(point, nat)>]`: a first byte below `23`
 is the point, with the count `1`; otherwise nothing. -/
 def fnReadPoint : Definition deployVocab :=
-  byteReader ⟨106⟩ dPoint 23 (.row .byteToPoint) 11
+  byteReader ⟨106⟩ dPoint 23 .byteToPoint
 
 /-- `LayoutSlot.write` for the index `fin 2 : [fin 2] → [bytes]`, the leaf of a Boolean and of
 the tag of a variant of two alternatives: the index as one byte. -/
@@ -324,7 +324,7 @@ def fnWriteBit : Definition deployVocab :=
 /-- `LayoutSlot.read` for the index `fin 2 : [bytes] → [Option<(fin 2, nat)>]`: a first byte
 below `2` is the index, with the count `1`; otherwise nothing. -/
 def fnReadBit : Definition deployVocab :=
-  byteReader ⟨111⟩ dBit 2 (.row .byteToBit) 11
+  byteReader ⟨111⟩ dBit 2 .byteToBit
 
 /-- `LayoutSlot.equal` for `scalar : [scalar, scalar] → [bool]`. -/
 def fnEqScalar : Definition deployVocab :=
