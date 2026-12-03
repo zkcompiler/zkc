@@ -28,6 +28,17 @@ def linedProve (source : Source M) (L : Lines V) (witness statement : Nat)
     | .ended (.returned out) => unitsOf M L out.2
     | _ => none
 
+/-- Whether the prover under its lines stops `exhausted`: every attempt of its retry
+aborted. -/
+def provesExhausted (source : Source M) (L : Lines V) (witness statement : Nat) : Bool :=
+  match inputs L.entry.ins witness statement with
+  | some ins =>
+      match (runProcess M source L.prover (L.proves M .derived (hideAll M L.prover ins))
+          limit).1 with
+      | .ended (.stopped (.declared .exhausted _)) => true
+      | _ => false
+  | none => false
+
 /-- How the verifier under its lines ends on a proof: `none` where it returns, its stop where
 it stops. -/
 def linedEnd (source : Source M) (L : Lines V) (statement : Nat) (proof : List Nat)

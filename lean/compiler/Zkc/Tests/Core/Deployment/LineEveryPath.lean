@@ -34,8 +34,8 @@ returns, on which the prover alone returns its part with a proof and the verifie
 that proof returns its part, or a run that stops with a coin's draws run out.
 
 A control (`other_recovery_is_not_complete`): the scheme whose recovery gives the statement's
-point. Its protocol is not complete against the source: on the path whose challenge is `5`
-(`Process.walk`) the commitment is `9` and the recovery gives `13`.
+point. Its protocol is not complete against the source: on the path whose challenge is `10`
+(`Process.walk`) the commitment is `2` and the recovery gives `13`.
 -/
 
 namespace Zkc.Core.Tests.Deployment
@@ -357,8 +357,9 @@ theorem authored_complete_on_every_path :
 source whose nonce differs by the block**: at each of the hundred and twenty-one pairs of
 challenges both rounds' checks pass and the four messages cross. -/
 theorem blocks_completeFor :
-    blocksLines.CompleteFor deployModel blocksValues nonceByBlock (fun _ => True) :=
-  completeFor_by blocksLines blocksValues nonceByBlock 64 (fun _ => true)
+    blocksLines.CompleteFor deployModel blocksValues (noncesByBlock [5, 2])
+      (fun _ => True) :=
+  completeFor_by blocksLines blocksValues (noncesByBlock [5, 2]) 64 (fun _ => true)
     (fun wire _ => blocksLines.recovers_of_none deployModel blocks_plain.2.2.1 _ wire)
     (by kernel_rfl)
 
@@ -372,26 +373,26 @@ theorem blocks_statement :
 completeness on every path.** -/
 theorem blocks_complete_on_every_path :
     (∃ events out,
-      GRun deployModel nonceByBlock
+      GRun deployModel (noncesByBlock [5, 2])
         (blocksLines.protocolAt deployModel .derived blocksValues 0) events (.returned out) ∧
         True ∧
         ∃ proof recordP recordV,
-          Alone deployModel nonceByBlock blocksLines.prover
+          Alone deployModel (noncesByBlock [5, 2]) blocksLines.prover
             (blocksLines.proves deployModel .derived
               (hideAll deployModel blocksLines.prover blocksValues)) recordP
             (.returned (hideAll deployModel blocksLines.prover out, proof)) ∧
-          Alone deployModel nonceByBlock blocksLines.verifier
+          Alone deployModel (noncesByBlock [5, 2]) blocksLines.verifier
             (blocksLines.verifies deployModel .derived
               (hideAll deployModel blocksLines.verifier blocksValues) proof) recordV
             (.returned (hideAll deployModel blocksLines.verifier out))) ∨
       ∃ events who why,
-        GRun deployModel nonceByBlock
+        GRun deployModel (noncesByBlock [5, 2])
           (blocksLines.protocolAt deployModel .derived blocksValues 0) events
           (.stopped who why) ∧
           Telling.Exhausted Lines.tells (who, why) :=
   blocksLines.complete deployModel blocks_plain.2.1 blocks_plain.1
     (toyLayout_lawful blocksLines blocks_plain.2.2.2.1 blocks_plain.2.2.2.2)
-    blocksValues nonceByBlock (fun _ => True)
+    blocksValues (noncesByBlock [5, 2]) (fun _ => True)
     (fun input inside => by
       rw [blocks_statement] at inside
       cases List.mem_singleton.mp inside
@@ -449,22 +450,22 @@ theorem replyAt_permitted (c : Nat) (below : c < 11) (source : Source deployMode
                 cases picked
 
 /-- **The protocol of the scheme whose recovery gives the statement's point is not complete
-against the source of the nonce `5`**: on the path whose challenge is `5` the wire is
-`otherRecoverySent`, whose commitment is `9`, and the recovery gives the point `13`. So
+against the source of the nonce `1`**: on the path whose challenge is `10` the wire is
+`otherRecoverySent`, whose commitment is `2`, and the recovery gives the point `13`. So
 `Lines.complete` says nothing of this scheme at these inputs; on its run the verifier refuses
 the prover's proof (the native row `lines_other_recovery_refuses_its_own_proof`). -/
 theorem other_recovery_is_not_complete :
-    ¬otherRecoveryLines.CompleteFor deployModel otherRecoveryValues (fixedNonceSource 5)
+    ¬otherRecoveryLines.CompleteFor deployModel otherRecoveryValues (fixedNonceSource 1)
       (fun _ => True) := by
   intro complete
-  have walked : (Process.walk (replyAt 5 (fixedNonceSource 5))
+  have walked : (Process.walk (replyAt 10 (fixedNonceSource 1))
       (fun wire op reply =>
         wire ++ Telling.wireStep otherRecoveryLines.prover otherRecoveryLines.verifier
           Lines.tellsProver op reply)
       (protocolMeaning deployModel otherRecoveryLines.admitted.program otherRecoveryLines.callee
         [] otherRecoveryValues) 64 []).map (·.1) = some otherRecoverySent := by
     kernel_rfl
-  cases path : Process.walk (replyAt 5 (fixedNonceSource 5))
+  cases path : Process.walk (replyAt 10 (fixedNonceSource 1))
       (fun wire op reply =>
         wire ++ Telling.wireStep otherRecoveryLines.prover otherRecoveryLines.verifier
           Lines.tellsProver op reply)
@@ -475,7 +476,7 @@ theorem other_recovery_is_not_complete :
       rw [path] at walked
       have wire : out.1 = otherRecoverySent := Option.some.inj walked
       have done := Process.Follows.walked
-        (replyAt_permitted 5 (by decide) (fixedNonceSource 5)) _ 64 [] complete out path
+        (replyAt_permitted 10 (by decide) (fixedNonceSource 1)) _ 64 [] complete out path
       rw [wire] at done
       exact other_recovery_fails done.2
 

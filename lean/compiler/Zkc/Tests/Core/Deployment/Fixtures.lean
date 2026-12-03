@@ -920,10 +920,11 @@ def fixedNonceSource (nonce : Nat) : Source deployModel := fun _ τ =>
   | .nominal .scalar => some (nonce % 11)
   | _ => none
 
-/-- A source whose nonce is `5` and the number of the attempt that the coin is asked in. -/
-def nonceByAttempt : Source deployModel := fun at_ τ =>
+/-- A source whose nonce, at a coin asked in an attempt, is the entry of a list at the
+attempt's number, and zero beyond the list. -/
+def noncesByAttempt (nonces : List Nat) : Source deployModel := fun at_ τ =>
   match τ with
-  | .nominal .scalar => some ((5 + at_.attempt) % 11)
+  | .nominal .scalar => some (nonces.getD at_.attempt 0 % 11)
   | _ => none
 
 /-- The number of the first block on a path of frames, or zero with none. -/
@@ -932,10 +933,11 @@ def blockOf : List Frame → Nat
   | .iteration _ number :: _ => number
   | _ :: rest => blockOf rest
 
-/-- A source whose nonce is `5` and the number of the block that the coin is asked in. -/
-def nonceByBlock : Source deployModel := fun at_ τ =>
+/-- A source whose nonce, at a coin asked in a block, is the entry of a list at the block's
+number, and zero beyond the list. -/
+def noncesByBlock (nonces : List Nat) : Source deployModel := fun at_ τ =>
   match τ with
-  | .nominal .scalar => some ((5 + blockOf at_.path) % 11)
+  | .nominal .scalar => some (nonces.getD (blockOf at_.path) 0 % 11)
   | _ => none
 
 /-- A world of the asked service: the nonce `5`, and the byte `c` for every draw of one
