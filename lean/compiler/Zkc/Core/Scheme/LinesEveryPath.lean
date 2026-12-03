@@ -42,8 +42,10 @@ of, on which the prover of the scheme alone returns its part with a proof and th
 alone on that proof returns its part), or the scheme is derived and that run stops with a
 coin's draws run out (`Lines.DrawsRunOut`); or the scheme declares a retry and every number
 below its attempts aborts. A scheme with no retry has the one number `0`
-(`Lines.Outcome.single`). A run against a source at a number is the only one, so which case
-holds is read off the runs (`Lines.Outcome.accepted`). Nothing here bounds how often a coin's
+(`Lines.Outcome.single`). A run against a source at a number is the only one, so where the
+runs before a number abort and the run at it returns, the outcome is the accepted case at
+that number (`Lines.Outcome.accepted`); the other two cases say of the runs what the runs
+show, and no lemma is needed for them. Nothing here bounds how often a coin's
 draws run out or how many attempts abort, and where every number aborts the retried prover's
 stop is not stated. No hypothesis is about a run: a condition over the runs of the scheme
 would be a condition on the one run that the transcript makes at each number.
@@ -414,8 +416,9 @@ def DrawsRunOut (values : HList (LVal M) L.entry.ins) (source : Source M) (k : N
 its attempts, every number before which aborts (`Lines.AbortsAt`), it is accepted or a coin's
 draws run out; or it declares a retry and every number below its attempts aborts. A scheme
 with no retry has one number, so of it this is the first case at the number `0`
-(`Lines.Outcome.single`). A run at a number is the only one, so the cases are read off the
-runs (`Lines.Outcome.accepted`). -/
+(`Lines.Outcome.single`). A run at a number is the only one, so the accepted case follows
+from the outcome and the runs (`Lines.Outcome.accepted`); the other two cases are statements
+about runs. -/
 def Outcome (values : HList (LVal M) L.entry.ins) (source : Source M)
     (post : HList (LVal M) L.entry.outs → Prop) : Prop :=
   (∃ k, k < L.attempts ∧ (∀ j, j < k → L.AbortsAt M .derived values source j) ∧
@@ -439,8 +442,8 @@ theorem Outcome.single {values : HList (LVal M) L.entry.ins} {source : Source M}
   · rw [single] at retried
     cases retried
 
-/-- **Which case holds is read off the runs: accepted at a number**, where the run at each
-number before it aborts and the run at it returns. A run against a source at a number is the
+/-- **The accepted case, from the outcome and the runs**: accepted at a number, where the run
+at each number before it aborts and the run at it returns. A run against a source at a number is the
 only one (`GRun.unique`), a coin's draws run out is no abort, and so no other case of the
 outcome is left. The premise is the theorem's conclusion: runs alone do not give that the two
 roles do their parts. -/
@@ -525,8 +528,9 @@ the source for a condition on its results (`Lines.CompleteFor`), then
 - the scheme declares a retry and every number below its attempts aborts.
 
 Of a scheme with no retry this is that it is accepted or a coin's draws run out
-(`Lines.Outcome.single`). Which case holds is read off the runs, a run at a number being the
-only one (`Lines.Outcome.accepted`). No hypothesis is about a run. Where every number aborts,
+(`Lines.Outcome.single`). A run at a number being the only one, the accepted case follows
+where the runs before a number abort and the run at it returns (`Lines.Outcome.accepted`). No
+hypothesis is about a run. Where every number aborts,
 the retried prover stops; that stop is not stated here. -/
 theorem complete (plain : L.declaration.samples.isEmpty = true) (lawful : L.LayoutLawful M)
     (once : ∀ bound site, L.declaration.retry = some (bound, site) →

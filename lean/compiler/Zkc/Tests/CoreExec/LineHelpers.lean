@@ -141,6 +141,21 @@ def askedOfWorld (record : List (Happened deployModel)) : List (Option Key × Oc
     | .heard _ (.coin _) _ at_ _ _ => some (none, at_)
     | _ => none
 
+/-- **The run of the prover under its lines, as the world sees it**: the occurrences of the
+coins and requests that it asks of the world, in order, the proof where it returns, and the
+stop where it stops. A retry that tries a number twice, skips one, tries them in another order
+or frames a coin at another site asks other occurrences. -/
+def proverRecord (source : Source deployModel) (L : Lines deployVocab) (witness statement : Nat) :
+    Option (List (Option Key × Occurrence) × Option (List Nat) × Option Stop) :=
+  (schnorrInputs L.entry.ins witness statement).map fun ins =>
+    let run := runProcess deployModel source L.prover
+      (L.proves deployModel .derived (hideAll deployModel L.prover ins)) 512
+    (askedOfWorld run.2,
+      match run.1 with
+      | .ended (.returned out) => (unitsOf deployModel L out.2, none)
+      | .ended (.stopped why) => (none, some why)
+      | _ => (none, none))
+
 /-- **One row where the samples are derived**, in a world that gives no coin: the prover under
 its lines gives `proof`, the verifier under its lines accepts it, and refuses every one of its
 eight changes (`changedProofs`). -/

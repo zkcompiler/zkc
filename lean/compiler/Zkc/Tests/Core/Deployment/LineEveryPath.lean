@@ -16,8 +16,10 @@ the one reply is the source's. Each protocol has no output, and the condition on
 is the trivial one.
 
 The theorem gives the scheme's outcome (`Lines.Outcome`), one of three cases. A run against a
-source at a number is the only one, so which case holds is read off the runs of
-`LineComplete.lean` (`Lines.Outcome.accepted`). Each case is met.
+source at a number is the only one, so the accepted case follows from the outcome and the
+runs of `LineComplete.lean` (`Lines.Outcome.accepted`): there the theorem gives that the two
+roles do their parts. The other two cases are statements about runs, and are shown from runs
+at records where the theorem's hypotheses are met. Each case is met.
 
 **Accepted**, at the number `0` of a scheme with no retry:
 
@@ -38,12 +40,13 @@ source at a number is the only one, so which case holds is read off the runs of
 
 - The retried scheme (`retry_complete_on_every_path`): at the number `1`. Its protocol at the
   number `0` aborts at every challenge, and at the three other numbers returns at every
-  challenge; the hypothesis is evaluated at the four numbers, the two that the run does not
-  reach among them.
+  challenge (`retry_paths`); the hypothesis is evaluated at the four numbers, the two that
+  the run does not reach among them.
 - The retried scheme whose abort reads the public coin
   (`coin_abort_complete_on_every_path`): at the number `2`. At every number its protocol
-  aborts on the path whose challenge is `2` and returns on the ten others, so no number of it
-  is complete without the stop that the hypothesis allows.
+  aborts on the path whose challenge is `2` and returns on the ten others
+  (`coin_abort_paths`), so no number of it is complete without the stop that the hypothesis
+  allows.
 
 **A coin's draws run out**:
 
@@ -64,7 +67,7 @@ hypothesis holds (`coin_abort_exhausts_outcome`), the four numbers have the comm
 `exhausted` (the native row `lines_abort_on_the_public_coin_exhausts`); the theorem does not
 state that stop.
 
-Three controls, each by one walked path (`Process.walk`). `other_recovery_is_not_complete`:
+Four controls, each by one walked path (`Process.walk`). `other_recovery_is_not_complete`:
 the scheme whose recovery gives the statement's point fails the hypothesis by the recovery's
 condition (its protocol is Schnorr's and returns at every challenge): on the path whose
 challenge is `10` the commitment is `2` and the recovery gives `13`.
@@ -72,7 +75,10 @@ challenge is `10` the commitment is `2` and the recovery gives `13`.
 on the path whose challenge is `1`, and the hypothesis allows a scheme with no retry no stop.
 `retry_wrong_witness_is_not_complete`: at the retried scheme and such a witness, the protocol
 at the number `1` stops on that path with a stop that is no abort of the prover's, which the
-hypothesis does not allow a retried scheme either.
+hypothesis does not allow a retried scheme either. `abort_without_retry_is_not_complete`: the
+protocol whose abort reads the public coin, under a scheme that declares no retry, stops on
+the path whose challenge is `2` naming the prover with the reason `abort`; of the three parts
+of the allowed stop, the declared retry alone is missing.
 -/
 
 namespace Zkc.Core.Tests.Deployment
@@ -815,6 +821,37 @@ theorem other_recovery_is_not_complete :
           cases wire
           exact other_recovery_fails done.2
 
+/-! ## The end of each path at each number -/
+
+/-- How the path of a challenge ends at a number of a scheme's attempts, against a source: `1`
+where it returns, `2` where it stops with a stop that the hypothesis allows the scheme, `3`
+at another stop, `0` where the walk does not end. -/
+noncomputable def endOf (L : Lines deployVocab) (values : HList (LVal deployModel) L.entry.ins)
+    (source : Source deployModel) (j c : Nat) : Nat :=
+  match Process.walk (replyAt c source)
+      (fun wire op reply =>
+        wire ++ Telling.wireStep L.prover L.verifier Lines.tellsProver op reply)
+      (L.writtenAt deployModel values j) 64 [] with
+  | some (_, .ok _) => 1
+  | some (_, .error stop) => if abortStopB L stop then 2 else 3
+  | none => 0
+
+/-- **The retried protocol aborts on all eleven paths at the number `0` and returns on all
+eleven at the numbers `1` to `3`.** -/
+theorem retry_paths :
+    (List.range 4).map (fun j =>
+        (List.range 11).map (endOf retryLines retryValues (noncesByAttempt [3, 4]) j)) =
+      [List.replicate 11 2, List.replicate 11 1, List.replicate 11 1, List.replicate 11 1] := by
+  kernel_rfl
+
+/-- **The protocol whose abort reads the public coin, at each of its four numbers, aborts on
+the path whose challenge is `2` and returns on the ten others.** -/
+theorem coin_abort_paths :
+    (List.range 4).map (fun j =>
+        (List.range 11).map (endOf coinAbortLines coinAbortValues (noncesByAttempt [6, 5, 4]) j)) =
+      List.replicate 4 [1, 1, 2, 1, 1, 1, 1, 1, 1, 1, 1] := by
+  kernel_rfl
+
 /-! ## A control: a witness that is not the statement's -/
 
 /-- The inputs of the Schnorr scheme's entry at the witness `6` and the statement `13`, which
@@ -900,6 +937,68 @@ theorem retry_wrong_witness_is_not_complete :
           have allowed : abortStopB retryLines stop = true :=
             (abortStopB_iff retryLines stop).mpr done
           have refused' : abortStopB retryLines stop = false := refused
+          rw [allowed] at refused'
+          cases refused'
+      | ok _ => cases refused
+
+/-! ## A control: an abort of the prover under a scheme that declares no retry -/
+
+/-- The scheme of the protocol whose abort reads the public coin, with no retry declared. -/
+def abortWithoutRetryDecl : Declaration :=
+  { coinAbortDecl with key := ⟨79⟩, retry := none }
+
+theorem abort_without_retry_resolves : (linesOf abortWithoutRetryDecl).isSome = true := by
+  decide +kernel
+
+/-- The record of that scheme. -/
+@[irreducible] noncomputable def abortWithoutRetryLines : Lines deployVocab :=
+  (linesOf abortWithoutRetryDecl).get abort_without_retry_resolves
+
+/-- Its inputs at the witness `10` and the statement `12`. -/
+noncomputable def abortWithoutRetryValues :
+    HList (LVal deployModel) abortWithoutRetryLines.entry.ins :=
+  (schnorrInputs abortWithoutRetryLines.entry.ins 10 12).get (by decide +kernel)
+
+/-- Whether a path's end is a stop that names the prover with the reason `abort`. -/
+def proverAborts (L : Lines deployVocab) {A : Type} : Except (List Role × Stop) A → Bool
+  | .ok _ => false
+  | .error stop => decide (L.prover ∈ stop.1) && stop.2.isAbort
+
+/-- **The hypothesis fails where the prover aborts and no retry is declared**: on the path
+whose challenge is `2` the protocol stops naming the prover with the reason `abort`, which is
+the stop that the hypothesis allows a retried scheme; this scheme declares no retry. So of the
+three parts of the allowed stop the declared retry alone decides here. -/
+theorem abort_without_retry_is_not_complete :
+    ¬abortWithoutRetryLines.CompleteFor deployModel abortWithoutRetryValues
+      (noncesByAttempt [6, 5, 4]) (fun _ => True) := by
+  intro complete
+  have walked : (Process.walk (replyAt 2 (noncesByAttempt [6, 5, 4]))
+      (fun wire op reply =>
+        wire ++ Telling.wireStep abortWithoutRetryLines.prover abortWithoutRetryLines.verifier
+          Lines.tellsProver op reply)
+      (abortWithoutRetryLines.writtenAt deployModel abortWithoutRetryValues 0) 64 []).map
+        (fun out => (endAllowed abortWithoutRetryLines out.2,
+          proverAborts abortWithoutRetryLines out.2)) = some (false, true) := by
+    kernel_rfl
+  cases path : Process.walk (replyAt 2 (noncesByAttempt [6, 5, 4]))
+      (fun wire op reply =>
+        wire ++ Telling.wireStep abortWithoutRetryLines.prover abortWithoutRetryLines.verifier
+          Lines.tellsProver op reply)
+      (abortWithoutRetryLines.writtenAt deployModel abortWithoutRetryValues 0) 64 [] with
+  | none => rw [path] at walked; cases walked
+  | some out =>
+      rw [path] at walked
+      have refused : endAllowed abortWithoutRetryLines out.2 = false :=
+        (Prod.mk.inj (Option.some.inj walked)).1
+      have done := Process.Follows.walked
+        (replyAt_permitted 2 (by decide) (noncesByAttempt [6, 5, 4])) _ 64 []
+        (complete 0 (by decide +kernel)) out path
+      obtain ⟨state, ended⟩ := out
+      cases ended with
+      | error stop =>
+          have allowed : abortStopB abortWithoutRetryLines stop = true :=
+            (abortStopB_iff abortWithoutRetryLines stop).mpr done
+          have refused' : abortStopB abortWithoutRetryLines stop = false := refused
           rw [allowed] at refused'
           cases refused'
       | ok _ => cases refused

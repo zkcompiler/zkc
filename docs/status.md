@@ -213,8 +213,9 @@ alone on that proof, returns its part), or the scheme is derived and that run st
 coin's draws run out (`Lines.DrawsRunOut`); or the scheme declares a retry and every number
 below its attempts aborts. A scheme with no retry has the one number `0`, so it is accepted or
 a coin's draws run out (`Lines.Outcome.single`). A run against a source at a number is the
-only one (`GRun.unique`), so which case holds is read off the runs
-(`Lines.Outcome.accepted`); an authored scheme has no coin whose draws run out. Nothing bounds
+only one (`GRun.unique`), so the accepted case follows where the runs before a number abort
+and the run at it returns (`Lines.Outcome.accepted`); the other two cases are statements about
+runs. An authored scheme has no coin whose draws run out. Nothing bounds
 how often a coin's draws run out or how many attempts abort, and where every number aborts
 the theorem does not state how the retried prover stops. It holds where the coins are
 derived, and for an authored scheme. The statement is
@@ -235,8 +236,9 @@ law allows there, and crosses; where the protocol returns, the condition holds o
 and each message that the layout recovers is what the recovery computes from the statement
 and what the proof holds of that path; and the protocol stops only where the scheme declares
 a retry, naming the prover with the reason `abort`, so a scheme with no retry never stops. It
-is the protocol's completeness together with the recovery's correctness on the protocol's
-paths. No hypothesis is about a run. With a retry, the scheme's line lets the prover's private
+is the protocol's completeness, an abort of the retried attempt apart, together with the
+recovery's correctness on the protocol's paths; a retried protocol that aborts on every path
+meets it, and its outcome is then that every number aborts. No hypothesis is about a run. With a retry, the scheme's line lets the prover's private
 coins through, so the protocol under the line at a number is the line's run on the protocol
 at that number (`Channel.LetsCoinsThrough`, `Zkc/Core/Projection/CoinsThrough.lean`). The
 line's own computations are defined by admission and the record's cover: a function
@@ -256,11 +258,14 @@ decoder gives nothing for most bytes, where every hypothesis holds and the schem
 accepted; and at the retried scheme over that suite at the number `1`, after the number `0`
 aborts. Every number aborts: the scheme whose abort reads the public coin, against a source
 whose nonce gives the aborting challenge at each of its four numbers. Each of those protocols
-has no output, so the condition on the results is the trivial one there. Three controls, each
-by one path: the scheme whose recovery gives the statement's point fails the hypothesis by
-the recovery's condition (its protocol is Schnorr's); at a witness that is not the
-statement's the protocol of a scheme with no retry stops; and at the retried scheme and such
-a witness the protocol stops with the verifier's refusal, which is no abort of the prover's
+has no output, so the condition on the results is the trivial one there. The cases other than
+"accepted" are shown from the runs, with the theorem's hypotheses met at the same records.
+Four controls, each by one path: the scheme whose recovery gives the statement's point fails
+the hypothesis by the recovery's condition (its protocol is Schnorr's); at a witness that is
+not the statement's the protocol of a scheme with no retry stops; at the retried scheme and
+such a witness the protocol stops with the verifier's refusal, which is no abort of the
+prover's; and the protocol whose abort reads the public coin, under a scheme that declares no
+retry, stops with the prover's abort, which only a declared retry allows
 (`Zkc/Tests/Core/Deployment/LineEveryPath.lean`).
 
 The core has no theorem yet for: completeness under the sampler (both theorems ask that no

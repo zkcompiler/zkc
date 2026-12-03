@@ -428,8 +428,8 @@ writer from their first states, returns, after the attempts that abort.
   from the statement and what the proof holds of that run. Then, under the layout's
   law, one of three holds. At some number, before which the protocol under the
   scheme's lines aborts at every number, the prover under its lines, alone, returns a
-  proof on which the verifier under its lines, alone, returns outputs that the
-  condition holds of. Or at such a number the scheme is derived and a coin's draws
+  proof on which the verifier under its lines, alone, returns its part of outputs
+  that the condition holds of. Or at such a number the scheme is derived and a coin's draws
   run out. Or the scheme declares a retry and the protocol under its lines aborts at
   every number below the bound. Nothing is supposed of a run of the scheme.
 
