@@ -46,6 +46,15 @@ pub relation SelfTargetMsis<K: Parameters>(key: PublicKey<K>) = external("Zkc.Ml
 pub spec def abort_bound<K: Parameters>() -> rational = external("Zkc.MlDsa.abortBound")
 
 pub module Suite: construction::Suite = primitive("suite.ml-dsa")
-pub def expand_mask<K: Parameters>(secret: SecretKey<K>, statement: [byte], site: nat, tries: nat) -> [byte; 64] = primitive("ml-dsa.derive_mask")
-pub def recover_commitment<K: Parameters>(key: PublicKey<K>, seed: [byte; K::challenge_seed_bytes], response: (Vector<K>, Hint<K>)) -> HighBits<K> = primitive("ml-dsa.recover_commitment")
+// The sampler of the signature scheme: the inputs that the prover holds, then the bytes of the
+// session, the place of the sample, the number of the attempt and the number of the draw.
+pub def expand_mask<K: Parameters>(
+    key: PublicKey<K>, secret: SecretKey<K>, message: [byte], domain: [byte],
+    session: [byte], place: [byte], tries: nat, redraw: nat
+) -> [byte; 64] = primitive("ml-dsa.derive_mask")
+// The recovery of the commitment: the statement, in order, then what the proof holds, in order.
+pub def recover_commitment<K: Parameters>(
+    key: PublicKey<K>, message: [byte], domain: [byte],
+    seed: [byte; K::challenge_seed_bytes], response: (Vector<K>, Hint<K>)
+) -> HighBits<K> = primitive("ml-dsa.recover_commitment")
 pub def keygen<K: Parameters>(seed: [byte; 32]) -> (SecretKey<K>, PublicKey<K>) = primitive("ml-dsa.keygen")

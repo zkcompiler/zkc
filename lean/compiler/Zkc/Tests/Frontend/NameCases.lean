@@ -93,13 +93,15 @@ def f<F: Field>(xs: [F]) -> nat: length(xs)
 // at 2 Field = declaration zkc::algebra (use) / declaration Field (use)
 // at 2 length = declaration length
 
-=== steps-fixed | accept | the functions of the fixed table and `log2` have no declaration
+=== steps-fixed | accept | the functions of the fixed table and the operators of sizes have no declaration
 module t
 def f(xs: [nat]) -> nat: sum(xs) + product(xs)
 def g<n: nat>(x: index<log2(n)>) -> nat: x
+def h<n: nat>(x: [byte; bytes(n)]) -> nat: length(x)
 // at 2 sum = fixed sum
 // at 2 product = fixed product
 // at 3 log2 = log2
+// at 4 bytes = bytes
 
 === steps-member-of-sort | accept | a member of a sort through a static parameter
 module t

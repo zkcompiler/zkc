@@ -155,8 +155,11 @@ leaf's reader gives the value with the number of units that it took, or nothing,
 stop. The format of a type under a layout is one format, whose refusals name no place
 (`Lines.format`, `LayoutRefusal`); the transport gives a refusal its place: a value that does
 not cross stops the prover `refused` at the value's occurrence, and units that are no value
-stop the verifier `reject` there. Not built: the library's `canonical` and the language
-reference still state one natural leaf at `2^64`, where the core reads a leaf at each bound.
+stop the verifier `reject` there. The library's `Layout` and the language reference state the
+same leaves: the natural leaf takes its bound (`write_natural<s>`), and `canonical` writes a
+natural below `s` in `bytes(s)` bytes, a size operator of the language (TY2). Not built: no
+scheme of the source is resolved over the library's leaves yet (the frontend emits no
+declaration of a scheme).
 
 The Core library (`Zkc.Core`) implements canonical wire formats (`canonicalFormat`),
 canonical scheme identity (`schemeIdentity`), the resolution of a scheme's declaration into

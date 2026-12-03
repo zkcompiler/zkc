@@ -444,7 +444,7 @@ pub module Bls12381: Pairing = primitive("bls12-381")
 |---|---|---|---|
 | `Merlin3Bls12381` | module | row `suite.merlin3.bls12-381.fr64be/0` |  |
 | `Poseidon2KoalaBear` | module | row `suite.poseidon2-duplex.koala-bear/0` |  |
-| `HashChain<H, F>` | module | source | `State`, `Challenge`, `block`, `Units`, `ChallengeUnits`, `PositionUnits`, `start`, `absorb`, `squeeze`, `challenge`, `position`, `challenge_distance`, `position_distance` |
+| `HashChain<H, F>` | module | source | `State`, `Challenge`, `block`, `Units`, `ChallengeUnits`, `PositionUnits`, `ChallengeDraws`, `PositionDraws`, `start`, `absorb`, `squeeze`, `challenge`, `position`, `challenge_distance`, `position_distance` |
 
 `libraries/zkc/suites.zkc`
 
@@ -474,6 +474,9 @@ pub module HashChain<H: Hash, F: PrimeField>: Suite where (1 <= H::Size):
     type Challenge = F
     nat ChallengeUnits = F::Bytes + 16
     nat PositionUnits = 16
+    // Both decoders give a value from every draw.
+    nat ChallengeDraws = 1
+    nat PositionDraws = 1
 
     def start(identity): H::hash(identity)
 

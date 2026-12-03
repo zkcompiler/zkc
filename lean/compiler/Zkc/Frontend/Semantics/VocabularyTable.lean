@@ -74,15 +74,19 @@ def sourceVocabulary : Vocabulary where
     { row := "suite.merlin3.bls12-381.fr64be/0", implements := some "zkc::construction::Suite"
       typeMembers := #[("Challenge", named "bls12-381.fr"),
         ("State", named "suite.merlin3.bls12-381.fr64be/0.state")]
-      naturalMembers := #[("ChallengeUnits", 64), ("PositionUnits", 16)] },
+      naturalMembers := #[("ChallengeUnits", 64), ("PositionUnits", 16), ("ChallengeDraws", 1),
+        ("PositionDraws", 1)] },
     { row := "suite.poseidon2-duplex.koala-bear/0", implements := some "zkc::construction::Suite"
       typeMembers := #[("Challenge", named "koala-bear.ext4")]
-      naturalMembers := #[("ChallengeUnits", 4), ("PositionUnits", 1)] },
+      naturalMembers := #[("ChallengeUnits", 4), ("PositionUnits", 1), ("ChallengeDraws", 1),
+        ("PositionDraws", 1)] },
     { row := "suite.schnorr-signature", implements := none
       typeMembers := #[("Challenge", named "bls12-381.fr")]
-      naturalMembers := #[("ChallengeUnits", 64), ("PositionUnits", 16)] },
+      naturalMembers := #[("ChallengeUnits", 64), ("PositionUnits", 16), ("ChallengeDraws", 1),
+        ("PositionDraws", 1)] },
     { row := "suite.ml-dsa", implements := none, typeMembers := #[]
-      naturalMembers := #[("ChallengeUnits", 32), ("PositionUnits", 8)] }]
+      naturalMembers := #[("ChallengeUnits", 32), ("PositionUnits", 8), ("ChallengeDraws", 1),
+        ("PositionDraws", 1)] }]
   representatives := #[("Group", "bls12-381.gt"), ("PrimeOrderGroup", "bls12-381.g1"),
     ("Ring", "koala-bear"), ("Field", "koala-bear"), ("PrimeField", "koala-bear"),
     ("TwoAdicField", "koala-bear"), ("ExtensionField", "koala-bear.ext4")]

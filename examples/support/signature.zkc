@@ -8,10 +8,16 @@ use zkc::construction
 use zkc::curves::bls12_381::{G1}
 
 pub module Suite: construction::Suite = primitive("suite.schnorr-signature")
+// The sampler of the signature scheme: the inputs that the prover holds, in the order of the
+// scheme's statement and witness, then the bytes of the session, the place of the sample, the
+// number of the attempt and the number of the draw; the units of one draw.
 pub def nonce(
-    secret: G1::Scalar, statement: [byte], site: nat, tries: nat
+    base: G1, point: G1, scalar: G1::Scalar, message: [byte], domain: [byte],
+    session: [byte], place: [byte], tries: nat, redraw: nat
 ) -> [byte; 64] = primitive("signature.nonce")
+// The recovery of the commitment: the statement, in order, then what the proof holds, in order.
 pub def commitment(
-    statement: [byte], challenge: G1::Scalar, response: G1::Scalar
+    base: G1, point: G1, message: [byte], domain: [byte],
+    challenge: G1::Scalar, response: G1::Scalar
 ) -> G1 = primitive("signature.commitment")
 pub def keygen(seed: [byte; 32]) -> (G1::Scalar, G1) = primitive("signature.keygen")

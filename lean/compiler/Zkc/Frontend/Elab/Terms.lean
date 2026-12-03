@@ -61,7 +61,7 @@ partial def isLiteralExpr : Lowered.Expr → Bool
   | _ => false
 
 /-- Whether an expression is written as a size: numerals and static naturals under the
-operators of sizes and `log2( )` (TY2). A local name is a size when it is a static name, or, with
+operators of sizes, `log2( )` and `bytes( )` (TY2). A local name is a size when it is a static name, or, with
 `indices`, the index of an iteration that may be typed on its own. -/
 partial def sizeSyntax (expr : Lowered.Expr) (indices : Bool := true) : ElabM Bool := do
   match expr with
@@ -72,7 +72,7 @@ partial def sizeSyntax (expr : Lowered.Expr) (indices : Bool := true) : ElabM Bo
       return (← sizeSyntax a indices) && (← sizeSyntax b indices)
     return false
   | .call _ (.reference _ segments) #[.positional _ argument] none =>
-    if segments.any fun (.segment step _ _) => step == .sizeOperator then sizeSyntax argument indices
+    if segments.any fun (.segment step _ _) => step.sizeOperator?.isSome then sizeSyntax argument indices
     else return false
   | .local _ binder =>
     let state ← get
@@ -421,7 +421,7 @@ inductive CalleeOf where
       (scopes : StaticEnvironment) («variant» : DeclarationId) (index : Nat)
   | bare (name : String)
   | fixed (function : FixedFunction)
-  | sizeOperator
+  | sizeOperator (operator : SizeOperator)
   deriving Inhabited
 
 /-- The fields of a record instance. -/
@@ -1239,7 +1239,7 @@ mutual
     let some (.segment lastStep lastArgs _) := segments.back? | throw .abandoned
     match lastStep with
     | .fixed function => return .fixed function
-    | .sizeOperator => return .sizeOperator
+    | .sizeOperator operator => return .sizeOperator operator
     | .bareAlternative name => return .bare name
     | .generated name => waitFor s!"the generated member `{name}` (§8)"
     | _ => pure ()
@@ -1285,10 +1285,10 @@ mutual
       | .positional _ value | .named _ _ value | .spec _ _ value => Arg.written value
     match ← calleeOf callee with
     | .fixed function => elabFixed span function arguments expected
-    | .sizeOperator =>
+    | .sizeOperator operator =>
       match ← staticNat? (.call span callee arguments witnesses) with
       | some value => return staticNode span value (.declared (← textOf span))
-      | none => refuseHere "TY2" span s!"`log2` stands in a size"
+      | none => refuseHere "TY2" span s!"`{operator.word}` stands in a size"
     | .bare name => elabBare span name written expected
     | .alternative steps scopes «variant» index => elabAlternative span steps scopes «variant» index written expected
     | .declaration steps scopes =>

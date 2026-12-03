@@ -91,7 +91,7 @@ def checkScopes : CompileM Unit := do
           let isSize ← match callee with
             | some path => do
               let steps ← recover (stepsOf env path) (pure #[])
-              pure (steps.any (·.step == .sizeOperator))
+              pure (steps.any (·.step.sizeOperator?.isSome))
             | none => pure false
           unless isSize do
             logError "SP4" (Syntax.Expr.span call)

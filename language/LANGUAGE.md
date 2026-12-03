@@ -329,7 +329,7 @@ The fixed tables of the language, each closed and each changed only with the lan
 | reserved types | TY1 | `bool`, `nat`, `index<n>`, `nonzero<F>`, `[T; n]`, `[T]`, tuples, `rational` |
 | operators | §3.5 | `+ - * / % ^ ++ == != < <= > >=`, `and`, `or`, `not`, prefix `-`, indexing, slices |
 | mathematical forms | §3.5 | `∑ ∏ ∀ ∃`, `⟪ ⟫`; their ASCII spellings `sum`, `product`, `all`, `any`, `inner` |
-| size operators | TY2 | `+ - * / ^`, `log2( )` |
+| size operators | TY2 | `+ - * / ^`, `log2( )`, `bytes( )` |
 | reasons | GU3 | `reject`, `abort`, `refused`, `exhausted` |
 | sorts | SP3 | `Group`, `Ring`, `PrimeOrderGroup`, `Field`, `PrimeField`, `ExtensionField`, `TwoAdicField` |
 | abilities of a simulator | SX6 | `coins`, `programming`, `trapdoor` |
@@ -1091,7 +1091,7 @@ no two files have one path. In scope everywhere, without `use`, are the names of
 `zkc::prelude`: `byte` (the alias of `index<256>`), `length`, the sorts `Group`, `Ring`,
 `PrimeOrderGroup`, `Field`, `PrimeField`, `ExtensionField`, `TwoAdicField`, and `Oracle`,
 `Pending`, `data`; and the functions `sum`, `product`, `all`, `any`, `inner` of §3.5, which have
-no declaration. `log2` is an operator of sizes (TY2). Nothing else is in scope without `use`:
+no declaration. `log2` and `bytes` are operators of sizes (TY2). Nothing else is in scope without `use`:
 `Option` is imported from `zkc::option`, a kind from the module that declares it. A local name may
 hide a name of the prelude; a declaration of a module outside the core library may not have one
 (NL10).
@@ -1239,7 +1239,7 @@ Group, PrimeOrderGroup".
 The constraints of a `where` are its conjuncts. Every term is static: a constraint never mentions
 a port, a parameter or a `spec` port, and it contains no call of a function. A `where` that calls a function is refused where it stands, at
 the declaration and before any instance; a member of a static thing (`F::Order`) and the size
-operator `log2( )` are not calls. A conjunct that mentions a specification-only static parameter
+operators `log2( )` and `bytes( )` are not calls. A conjunct that mentions a specification-only static parameter
 is a specification conjunct: it constrains specification items and goals, and is no part of the
 admission of a deployed item (SP11). The `where` of an interface may mention its members and
 `Self`; it is then a condition on every implementing module. A constraint `Self: I` requires
@@ -1576,7 +1576,7 @@ a value; a `draw` and a `sample` need a non-empty domain (TY15), and nothing els
 `nat` and `index<s>`. **Message:** "`rational` is a specification type".
 
 **TY2. Sizes.** A size is a term over numerals and static naturals built with `+`, `-`, `*`,
-`/`, `^`, `log2( )` and parentheses. It contains no call of a function. The static naturals are:
+`/`, `^`, `log2( )`, `bytes( )` and parentheses. It contains no call of a function. The static naturals are:
 static parameters; natural members (`M::Degree`, `F::Order`); the index of a loop or of a
 comprehension over a static range, in the positions where TY10 and TY11 make it static (a size, a
 static argument, a tuple position, a bound of a slice); and *static names*. A static name is
@@ -1593,7 +1593,9 @@ declared in one of two ways:
 A specification-only static parameter is a static natural in specification items only (SP11). A
 run-time value never occurs in a size. A size is *evaluated* at each instantiation, bottom up, in
 the naturals: `a - b` needs `b <= a`; `a / b` needs `1 <= b` and `b` dividing `a`; `log2(a)`
-needs `a` a power of two. A size that cannot be evaluated refuses the instance. A static natural
+needs `a` a power of two; `bytes(a)` is the least `k` with `a <= 256^k`, the number of bytes
+that hold every natural below `a` (`bytes(256)` is `1`, `bytes(257)` is `2`, `bytes(1)` is `0`).
+A size that cannot be evaluated refuses the instance. A static natural
 used as a value is the number it evaluates to. **Messages:** "`<e>` is not a size: `<n>` is a
 run-time value; a size is built from static naturals"; "the size `<n - m>` is 3 - 8 here: a size
 is a natural"; "the size `<e>` is 12 / 5 here: division in a size is exact"; "the size `<e>` is
@@ -2004,14 +2006,18 @@ value. Receiving a second message gives V a new value to check.
 source differ from the ones stated here.*
 
 How a value is written is given by a layout: a module that implements `zkc::layout::Layout`.
-Its members write and read the leaves: a natural, an element of a `Field`, an element of a
+Its members write and read the leaves: a natural below a bound, for every bound
+(`write_natural<s>`, of an `index<s>`), an element of a `Field`, an element of a
 `Group`; each reader returns `Option` of the value and the number of units it took. The field
 leaf is one function over `F: Field`: it sees a whole element and may use the view of the field
 over its prime field (`F::components`), so a layout for a binary field can pack bits. The writer
 and the reader of every other type are generated from the leaves (§8), and the structural cases
 are tuples, records, variants and collections only: a tuple and a record field by field, a
-variant by its tag and payload, a collection element by element (`[T]` after its length), `bool`
-and `index<s>` as naturals, `nonzero<F>` as `F`. Handles, claims and specification types are not
+variant by its tag and payload, a collection element by element (`[T]` after its length), an
+`index<s>` as the natural below `s`, a `bool` as the natural below `2`, the tag of a variant of
+`k` alternatives as the natural below `k`, a `nat` and a length as the natural below `2^64`,
+`nonzero<F>` as `F`. So a layout decides how a number below a bound is written: `canonical`
+writes it in `bytes(s)` bytes (TY2), a `byte` in one. Handles, claims and specification types are not
 written. An encoding that packs across elements (the bits of a vector, coefficients of twenty
 bits) is not a layout: it is a function to bytes in source, and the protocol sends the bytes.
 
@@ -2962,7 +2968,7 @@ under `construction derived` such an input is `private`".
 
 | Line | Requires | When absent |
 |---|---|---|
-| `construction derived(S)` | `S` is a path to a module that implements `zkc::construction::Suite`: a suite in source at its static arguments (`HashChain<Keccak256, Fr>`), or a suite of the catalogue, bound once in `zkc::suites`; SC3; every `draw` between online roles is of a law that the suite decodes from its units: its challenge field `S::Challenge`, `nonzero` of it, `bool`, `index<n>`, and tuples and sized collections of them, each with the distance from the law that the suite states. A draw of any other law (another field, a group) is not derived: the protocol draws units and applies a function | refused: a scheme has one `construction` line |
+| `construction derived(S)` | `S` is a path to a module that implements `zkc::construction::Suite`: a suite in source at its static arguments (`HashChain<Keccak256, Fr>`), or a suite of the catalogue, bound once in `zkc::suites`; SC3; every `draw` between online roles is of a law that the suite decodes from its units: its challenge field `S::Challenge`, `nonzero` of it, `bool`, `index<n>`, the suite's unit and a sized collection of it (the units of one draw, as they are), and tuples and sized collections of them, each with the distance from the law that the suite states. A decoder that gives no value from a draw asks for the next, up to the suite's bound for it (`S::ChallengeDraws`, `S::PositionDraws`), where the prover and the verifier stop with `exhausted` (GU3). A draw of any other law (another field, a group) is not derived: the protocol draws units and applies a function | refused: a scheme has one `construction` line |
 | `construction interactive` | no `grind`, `retry`, `samples` and `layout` line | — |
 | `construction authored` | no `grind` and `samples` line; SC3 | — |
 | `prover P` | SC3 | computed, or required |
@@ -2974,8 +2980,8 @@ under `construction derived` such an input is `private`".
 | `pin sites.x = H:d` | `sites.x` is a send of an offline role; `H` is a path to a module that implements `zkc::hash::Hash`; `d` has `H::Size` bytes and is the digest of the value in the canonical layout of its type | supplied by the proposal file; refused when neither has it |
 | `grind b bits at sites.x, …` | each site is a `draw` from the verifier to the prover; `b` is static | no grinding |
 | `retry N from sites.k` | `sites.k` is an `attempt` of the prover; `N` is static; every guard with reason `abort` is in the region that the attempt starts | one attempt |
-| `samples derived by f` | `f` is a deployed `def`, neither `spec` nor bound to `external`, from the prover's secret inputs, the statement, the place of the sample (the path of applications, iterations and attempts that reaches it, then its site's key) and the attempt number to the units of each law the prover samples | fresh entropy |
-| `layout L` | `L` is a path to a module that implements `zkc::layout::Layout`; `carry sites.c`: a drawn value the proof carries; `recover sites.m by f`: a message before it that the proof omits, which `f`, a deployed `def`, computes from the statement, the carried value and later messages | the layout `zkc::layout::canonical` |
+| `samples derived by f` | `f` is a deployed `def`, neither `spec` nor bound to `external`, from the inputs that the prover holds, in the order of the signature, the bytes of the session, the place of the sample as bytes (the path of applications, iterations and attempts that reaches it, then its site's key), the attempt number and the number of the draw, to the units of one draw of a law that the prover samples. A sample is decoded from those units as a challenge of its law is, by the suite's decoder, with the same bound and the same stop | fresh entropy |
+| `layout L` | `L` is a path to a module that implements `zkc::layout::Layout`; `carry sites.c`: a drawn value the proof carries; `recover sites.m by f`: a message before it that the proof omits, which `f`, a deployed `def`, computes from the statement (SC4), in order, and then the values that the proof holds, in the order of the protocol: the carried value and the messages that are not recovered | the layout `zkc::layout::canonical` |
 
 *What a step runs is deployed code.* The functions named by `samples derived by` and
 `recover … by`, and the members that the commit, Fiat–Shamir and serialize steps apply in the

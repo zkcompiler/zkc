@@ -140,7 +140,7 @@ def eventParts : Syntax.Event → Array String
   | _ => #["value"]
 
 /-- Whether a lowered term is a size by its form (TY2): numerals and static naturals with
-`+ - * / ^` and `log2( )`. A path is a static natural unless it names an alternative or a function
+`+ - * / ^`, `log2( )` and `bytes( )`. A path is a static natural unless it names an alternative or a function
 of the fixed table; a local name is one when its binder is in `statics`: a static name or the index
 of a range typed per iteration. -/
 partial def sizeForm (statics : Std.HashSet LocalId) : Lowered.Expr → Bool
@@ -148,7 +148,7 @@ partial def sizeForm (statics : Std.HashSet LocalId) : Lowered.Expr → Bool
   | .operator _ .add #[a, b] | .operator _ .subtract #[a, b] | .operator _ .multiply #[a, b]
   | .operator _ .divide #[a, b] | .operator _ .power #[a, b] => sizeForm statics a && sizeForm statics b
   | .call _ (.reference _ segments) #[.positional _ argument] none =>
-    segments.any (fun (.segment step _ _) => step == .sizeOperator) && sizeForm statics argument
+    segments.any (fun (.segment step _ _) => step.sizeOperator?.isSome) && sizeForm statics argument
   | .local _ binder => statics.contains binder
   | .reference (.reference _ segments) =>
     !segments.isEmpty && !segments.any fun (.segment step _ _) =>
