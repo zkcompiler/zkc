@@ -2,7 +2,7 @@ module
 
 public import Zkc.Core.Run.Run
 public import Zkc.Core.Scheme.Resolve
-public import Zkc.Core.Format.Format
+public import Zkc.Core.Format.Canonical
 
 @[expose] public section
 
@@ -30,9 +30,9 @@ structure Functions (V : Vocabulary) where
   /-- The erased form of a role's code, in a context of names. -/
   eraseRole : ∀ {hs : Headers V} (r : Role) {Γ : Ctx (LTy V)} {outs : List (LTy V)},
     Term (roleDialect V hs r) Γ outs → Region (RoleRaw V) (List Role)
-  /-- The canonical format of a type: the core's combinators over the formats of the nominal
-  carriers that a model with codecs gives. -/
-  format : ∀ (M : Model V), Codecs M → ∀ τ : V.Ty, Format (M.Val τ)
+  /-- The canonical format of a type, in bytes: the composition over the canonical natural and
+  the formats of the nominal carriers that a model with codecs gives. -/
+  format : ∀ (M : Model V), Codecs M → ∀ τ : V.Ty, Format CanonicalRefusal Nat (M.Val τ)
   /-- Admission: elaboration, then the check of facts. -/
   admit : NamedProgram V → Association → Except (List (AdmissionRefusal V)) (Admitted V)
   /-- The check of one definition against the headers of those before it: what `admit` does

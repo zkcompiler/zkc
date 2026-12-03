@@ -136,6 +136,22 @@ In a generic definition the opaque pass uses the interface alone.
 
 A kernel (`#[kernel("…")]`) is checked by the rule FN5 and kept by the frontend in the lowered declaration of its definition. It is no field of a Core definition and no byte of a scheme's identity. No artifact lists kernels yet, and nothing runs one: every executor runs the body.
 
+The format of a type is a composition over the leaves of a layout (`Format.compose`,
+`Zkc/Core/Format/Compose.lean`): the leaves are how a natural below a bound is written and
+read, for every bound, and how a value of each nominal type is; a Boolean and an index are
+naturals below their bound, a `nat` and the length of a collection with no size are naturals
+below `2^64`, a collection is its elements, a tuple and a record their fields, a variant its
+tag and its payload. A writer and a reader may refuse (a natural that does not fit; units that
+are no encoding). Where every leaf reads back what it writes, so does the composition, on the
+values that cross (the valid values whose naturals and lengths are below `2^64`); where every
+leaf reads only what it writes, so does the composition. The canonical format is the
+composition at the canonical leaves (a natural below a bound in the fewest bytes that hold
+it, and a model's codecs), so a `nat` is eight bytes; a scheme's identity keeps LEB128 for its
+numbers. Not built: a scheme's lines do not use the composition yet (the record of a scheme
+still holds a writer and a reader of its layout's module for every type that its proof holds),
+and the library's `canonical` and the language reference still state one natural leaf at
+`2^64`.
+
 The Core library (`Zkc.Core`) implements canonical wire formats (`canonicalFormat`),
 canonical scheme identity (`schemeIdentity`), the resolution of a scheme's declaration into
 its lines (`Declaration.resolve`, below) and a total fuel-bounded reference executor of a

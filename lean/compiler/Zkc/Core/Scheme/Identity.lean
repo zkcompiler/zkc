@@ -1,6 +1,6 @@
 module
 
-public import Zkc.Core.Format.Canonical
+public import Zkc.Core.Format.Leb128
 public import Zkc.Core.Admission.Admission
 public import Zkc.Core.Program.EraseProgram
 public import Zkc.Core.Scheme.Declaration
@@ -37,17 +37,22 @@ def VocabEncoder.Injective {V : Vocabulary} (enc : VocabEncoder V) : Prop :=
   (∀ k₁ k₂, enc.lawKey k₁ = enc.lawKey k₂ → k₁ = k₂)
 
 /-- Encode a natural as shortest-form unsigned LEB128 bytes. -/
-def encodeNat (n : Nat) : List Nat := formatNat.write n
+def encodeNat (n : Nat) : List Nat := writeNat n
 
-/-- Encode a boolean as a single canonical byte (`0` or `1`). -/
-def encodeBool (b : Bool) : List Nat := formatBool.write b
+/-- Encode a boolean as one byte (`0` or `1`). -/
+def encodeBool (b : Bool) : List Nat := [if b then 1 else 0]
+
+/-- The elements of a list, each by `f`, one after another. -/
+def encodeEach {A : Type} (f : A → List Nat) : List A → List Nat
+  | [] => []
+  | a :: rest => f a ++ encodeEach f rest
 
 /-- Encode a key by its number. -/
 def encodeKey (k : Key) : List Nat := encodeNat k.number
 
 /-- Encode a length-prefixed list using `f` for each element. -/
 def encodeList {A : Type} (f : A → List Nat) (xs : List A) : List Nat :=
-  encodeNat xs.length ++ writeCanonicalMany f xs
+  encodeNat xs.length ++ encodeEach f xs
 
 /-- Encode an optional value with a one-byte tag (`0` for `none`, `1` for `some`). -/
 def encodeOption {A : Type} (f : A → List Nat) : Option A → List Nat
@@ -428,16 +433,17 @@ private theorem mem_cons_lt {a : Nat} {xs : List Nat} (ha : a < 256)
   · exact hx b h
 
 theorem encodeNat_bytes (n : Nat) : ∀ b, b ∈ encodeNat n → b < 256 :=
-  formatNat_lawful.bytes n trivial
+  writeNat_bytes n
 
-theorem encodeBool_bytes (x : Bool) : ∀ b, b ∈ encodeBool x → b < 256 :=
-  formatBool_lawful.bytes x trivial
+theorem encodeBool_bytes (x : Bool) : ∀ b, b ∈ encodeBool x → b < 256 := by
+  intro b inside
+  cases x <;> simp only [encodeBool, List.mem_singleton] at inside <;> subst inside <;> decide
 
 theorem encodeKey_bytes (k : Key) : ∀ b, b ∈ encodeKey k → b < 256 :=
   encodeNat_bytes k.number
 
 private theorem writeMany_bytes_of {A : Type} (f : A → List Nat)
-    (hf : ∀ a b, b ∈ f a → b < 256) : ∀ (xs : List A) b, b ∈ writeCanonicalMany f xs → b < 256
+    (hf : ∀ a b, b ∈ f a → b < 256) : ∀ (xs : List A) b, b ∈ encodeEach f xs → b < 256
   | [], _, h => nomatch h
   | x :: xs, b, h =>
       mem_append_lt (hf x) (writeMany_bytes_of f hf xs) b h
@@ -994,9 +1000,9 @@ private theorem peel {A : Type} {f : A → List Nat} (hf : PrefixFree f) {a b : 
 
 theorem encodeNat_prefixFree : PrefixFree encodeNat := by
   intro a b r₁ r₂ h
-  have h1 := formatNat_lawful.reads a r₁ trivial
-  have h2 := formatNat_lawful.reads b r₂ trivial
-  change formatNat.write a ++ r₁ = formatNat.write b ++ r₂ at h
+  have h1 := readNat_writeNat a r₁
+  have h2 := readNat_writeNat b r₂
+  change writeNat a ++ r₁ = writeNat b ++ r₂ at h
   rw [h] at h1
   rw [h1] at h2
   cases h2
@@ -1004,13 +1010,8 @@ theorem encodeNat_prefixFree : PrefixFree encodeNat := by
 
 theorem encodeBool_prefixFree : PrefixFree encodeBool := by
   intro a b r₁ r₂ h
-  have h1 := formatBool_lawful.reads a r₁ trivial
-  have h2 := formatBool_lawful.reads b r₂ trivial
-  change formatBool.write a ++ r₁ = formatBool.write b ++ r₂ at h
-  rw [h] at h1
-  rw [h1] at h2
-  cases h2
-  exact ⟨rfl, rfl⟩
+  cases a <;> cases b <;> simp only [encodeBool, List.cons_append, List.nil_append,
+    List.cons.injEq] at h <;> first | exact ⟨rfl, h.2⟩ | exact absurd h.1 (by decide)
 
 theorem encodeKey_prefixFree : PrefixFree encodeKey := by
   intro ⟨a⟩ ⟨b⟩ r₁ r₂ h
@@ -1019,12 +1020,12 @@ theorem encodeKey_prefixFree : PrefixFree encodeKey := by
 
 private theorem writeMany_prefixFree {A : Type} {f : A → List Nat} (hf : PrefixFree f) :
     ∀ (xs ys : List A) (r₁ r₂ : List Nat), xs.length = ys.length →
-      writeCanonicalMany f xs ++ r₁ = writeCanonicalMany f ys ++ r₂ → xs = ys ∧ r₁ = r₂
+      encodeEach f xs ++ r₁ = encodeEach f ys ++ r₂ → xs = ys ∧ r₁ = r₂
   | [], [], _, _, _, h => ⟨rfl, h⟩
   | _ :: _, [], _, _, hlen, _ => nomatch hlen
   | [], _ :: _, _, _, hlen, _ => nomatch hlen
   | x :: xs, y :: ys, r₁, r₂, hlen, h => by
-      simp only [writeCanonicalMany, List.append_assoc] at h
+      simp only [encodeEach, List.append_assoc] at h
       obtain ⟨hxy, hrest⟩ := hf x y _ _ h
       obtain ⟨hxs, hr⟩ := writeMany_prefixFree hf xs ys r₁ r₂ (Nat.succ.inj hlen) hrest
       exact ⟨by rw [hxy, hxs], hr⟩

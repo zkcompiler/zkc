@@ -19,6 +19,6 @@ theorem canonicalFormat_formats (c : Functions V)
     Statements.formats c := by
   intro M codecs τ
   rw [hfmt]
-  exact canonicalFormat_lawful M codecs τ
+  exact ⟨canonicalFormat_lawful M codecs τ, canonicalFormat_bytes M codecs τ⟩
 
 end Zkc.Core

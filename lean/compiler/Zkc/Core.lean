@@ -135,7 +135,9 @@ public import Zkc.Core.Run.Run
 public import Zkc.Core.Run.Execute
 public import Zkc.Core.Run.Theorems
 public import Zkc.Core.Format.Format
+public import Zkc.Core.Format.Compose
 public import Zkc.Core.Format.Canonical
+public import Zkc.Core.Format.Leb128
 public import Zkc.Core.Format.Theorems
 public import Zkc.Core.Functions
 public import Zkc.Core.Statements

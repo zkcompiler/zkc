@@ -180,11 +180,16 @@ def deployModel : Model deployVocab where
 /-- Lawful nominal codecs for `deployModel`. -/
 def deployCodecs : Codecs deployModel where
   format
-    | .scalar => formatFin 11
-    | .point => formatFin 23
+    | .scalar => Format.bounded (canonicalNatural 11) 11 .unfit .unread
+    | .point => Format.bounded (canonicalNatural 23) 23 .unfit .unread
   lawful
-    | .scalar => formatFin_lawful 11
-    | .point => formatFin_lawful 23
+    | .scalar => ⟨Format.bounded_readsBack (canonicalNatural_readsBack 11),
+        Format.bounded_onlyWritten (canonicalNatural_onlyWritten 11)⟩
+    | .point => ⟨Format.bounded_readsBack (canonicalNatural_readsBack 23),
+        Format.bounded_onlyWritten (canonicalNatural_onlyWritten 23)⟩
+  bytes
+    | .scalar => Format.bounded_writesUnits (canonicalNatural_bytes 11)
+    | .point => Format.bounded_writesUnits (canonicalNatural_bytes 23)
 
 /-- Vocabulary encoder for `deployVocab`. -/
 def deployEncoder : VocabEncoder deployVocab where

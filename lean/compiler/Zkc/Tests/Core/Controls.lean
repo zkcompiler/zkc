@@ -373,22 +373,23 @@ theorem signing_accepted :
 
 /-! ## Codecs -/
 
-/-- A carrier of functions has no lawful format, so not every model has codecs. -/
-theorem no_lawful_function_format (f : Format (List Nat → Bool)) :
-    ¬ f.Lawful (fun _ => True) := by
+/-- A carrier of functions has no format that reads back what it writes, so not every model has
+codecs. -/
+theorem no_lawful_function_format {E : Type} (f : Format E Nat (List Nat → Bool)) :
+    ¬ f.ReadsBack (fun _ => True) := by
   intro h
   let diagonal : List Nat → Bool := fun bytes =>
     match f.read bytes with
-    | some (g, _) => !(g bytes)
-    | Option.none => false
-  have rd : f.read (f.write diagonal) = some (diagonal, []) := by
-    simpa using h.reads diagonal [] trivial
-  have contra : diagonal (f.write diagonal) = !(diagonal (f.write diagonal)) := by
-    change (match f.read (f.write diagonal) with
-      | some (g, _) => !(g (f.write diagonal))
-      | Option.none => false) = _
+    | .ok (g, _) => !(g bytes)
+    | .error _ => false
+  obtain ⟨units, _, reads⟩ := h diagonal trivial
+  have rd : f.read units = .ok (diagonal, []) := by simpa using reads []
+  have contra : diagonal units = !(diagonal units) := by
+    change (match f.read units with
+      | .ok (g, _) => !(g units)
+      | .error _ => false) = _
     rw [rd]
-  cases hd : diagonal (f.write diagonal) <;> simp [hd] at contra
+  cases hd : diagonal units <;> simp [hd] at contra
 
 def functionVocabulary : Vocabulary where
   TypeKey := Unit
@@ -415,7 +416,7 @@ def functionModel : Model functionVocabulary where
 
 /-- The model of functions has no codecs, so `formats` asks nothing of it. -/
 theorem function_model_has_no_codecs : Codecs functionModel → False :=
-  fun codecs => no_lawful_function_format (codecs.format ()) (codecs.lawful ())
+  fun codecs => no_lawful_function_format (codecs.format ()) (codecs.lawful ()).readsBack
 
 /-! ## Linear use -/
 
