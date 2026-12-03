@@ -74,6 +74,25 @@ theorem Writes.of {unit : U → Prop} {valid : A → Prop} {f : Format E U A}
 def Refuses (ok : E → Prop) (f : Format E U A) : Prop :=
   (∀ a e, f.write a = .error e → ok e) ∧ ∀ units e, f.read units = .error e → ok e
 
+/-- **A format that reads back cancels on the left**: what it writes for two values of the
+domain, each followed by units, is one list only for one value with the same units after. So
+its writer is injective on the domain, and what is written for a value is told from what
+follows it. -/
+theorem ReadsBack.cancel {valid : A → Prop} {f : Format E U A} (reads : f.ReadsBack valid)
+    {a b : A} (va : valid a) (vb : valid b) {u v r r' : List U}
+    (wa : f.write a = .ok u) (wb : f.write b = .ok v) (same : u ++ r = v ++ r') :
+    a = b ∧ r = r' := by
+  obtain ⟨u', wa', ra⟩ := reads a va
+  obtain ⟨v', wb', rb⟩ := reads b vb
+  rw [wa] at wa'
+  rw [wb] at wb'
+  cases wa'
+  cases wb'
+  have read := ra r
+  rw [same, rb r'] at read
+  cases read
+  exact ⟨rfl, rfl⟩
+
 /-- The two directions of a format's law on a domain. -/
 structure Lawful (valid : A → Prop) (f : Format E U A) : Prop where
   readsBack : f.ReadsBack valid

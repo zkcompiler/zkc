@@ -301,6 +301,47 @@ theorem drawEach_each {one : ρ → Process S H (A × ρ)}
 end
 
 section
+variable {S : Sig} {H ρ U A Q : Type} {permitted : ∀ op, S.Reply op → Prop}
+  {allowed : Q → S.Op → Prop} {next : Q → (op : S.Op) → S.Reply op → Q}
+  {onHalt : Q → H → Prop} {R : Q → ρ → Prop}
+
+/-- **The loop of draws follows an automaton with a state**, where the automaton's state and
+the source's are related and each run of the source keeps the relation: the loop keeps it. The
+case of an automaton with one state is a condition on each effect (`drawWithin_each`). -/
+theorem drawWithin_follows {source : ρ → Process S H (List U × ρ)}
+    {decode : List U → Except H (Option A)} {exhausted : H}
+    (sourced : ∀ q s, R q s →
+      Process.Follows permitted allowed next (fun q' out => R q' out.2) onHalt q (source s))
+    (decoded : ∀ q units why, decode units = .error why → onHalt q why)
+    (ended : ∀ q, onHalt q exhausted) :
+    ∀ (bound : Nat) (q : Q) (s : ρ), R q s →
+      Process.Follows permitted allowed next (fun q' out => R q' out.2) onHalt q
+        (drawWithin source decode exhausted bound s)
+  | 0, q, _, _ => ended q
+  | bound + 1, q, s, holds => by
+      unfold drawWithin
+      refine Process.Follows.bind (sourced q s holds) fun q' out kept => ?_
+      split
+      · exact kept
+      · exact drawWithin_follows sourced decoded ended bound q' out.2 kept
+      · next why failed => exact decoded q' out.1 why failed
+
+/-- And values drawn one after another. -/
+theorem drawEach_follows {one : ρ → Process S H (A × ρ)}
+    (each : ∀ q s, R q s →
+      Process.Follows permitted allowed next (fun q' out => R q' out.2) onHalt q (one s)) :
+    ∀ (count : Nat) (q : Q) (s : ρ), R q s →
+      Process.Follows permitted allowed next (fun q' out => R q' out.2) onHalt q
+        (drawEach one count s)
+  | 0, _, _, holds => holds
+  | count + 1, q, s, holds => by
+      unfold drawEach
+      refine Process.Follows.bind (each q s holds) fun q' first kept => ?_
+      exact (Process.Follows.map_iff _ _ _).mpr (drawEach_follows each count q' first.2 kept)
+
+end
+
+section
 variable {V : Vocabulary} (M : Model V) {fns : List (FnHeader V)} {unitTy : V.Ty}
 
 /-- **A decoder at a model**: the value that it gives for the units of a draw, or nothing; a
@@ -346,61 +387,105 @@ end
 variable {fnTable source blame exhausted}
   {permitted : ∀ op, S.Reply op → Prop} {here : S.Op → Prop} {onHalt : H → Prop}
 
+section
+variable {Q : Type} {allowed : Q → S.Op → Prop} {next : Q → (op : S.Op) → S.Reply op → Q}
+  {onHalt : Q → H → Prop} {R : Q → ρ → Prop}
+
 mutual
-  /-- **A condition on the effects and the stops of a draw's schedule**, from the same of its
-  source, of the stops of its decoders' functions, and of its two stops of its own. -/
-  theorem Draw.run_each
-      (sourced : ∀ s count, (source s count).Each permitted here (fun _ => True) onHalt)
-      (decoded : ∀ {τ : V.Ty} (decoder : Decoder V fns unitTy τ) units why,
-        decoder.decodeAt M fnTable units = .error why → onHalt (blame why))
-      (undefined : onHalt (blame .undefined)) (ended : onHalt exhausted) :
-      ∀ {τ : V.Ty} (draw : Draw V fns unitTy τ) (s : ρ),
-        (draw.run M fnTable source blame exhausted s).Each permitted here (fun _ => True) onHalt
-    | _, .decoded decoder, s => by
+  /-- **A draw's schedule follows an automaton with a state**, where the automaton's state and
+  the source's are related and each request of the source keeps the relation: the schedule
+  keeps it. What a line's requests say of the state that the line has, at each draw of a coin,
+  is read with this. -/
+  theorem Draw.run_follows
+      (sourced : ∀ q s count, R q s →
+        Process.Follows permitted allowed next (fun q' out => R q' out.2) onHalt q
+          (source s count))
+      (decoded : ∀ q {τ : V.Ty} (decoder : Decoder V fns unitTy τ) units why,
+        decoder.decodeAt M fnTable units = .error why → onHalt q (blame why))
+      (undefined : ∀ q, onHalt q (blame .undefined)) (ended : ∀ q, onHalt q exhausted) :
+      ∀ {τ : V.Ty} (draw : Draw V fns unitTy τ) (q : Q) (s : ρ), R q s →
+        Process.Follows permitted allowed next (fun q' out => R q' out.2) onHalt q
+          (draw.run M fnTable source blame exhausted s)
+    | _, .decoded decoder, q, s, holds => by
         unfold Draw.run
-        refine drawWithin_each (fun s => sourced s decoder.count)
-          (fun units why failed => ?_) ended decoder.draws s
+        refine drawWithin_follows (fun q s holds => sourced q s decoder.count holds)
+          (fun q units why failed => ?_) ended decoder.draws q s holds
         cases found : decoder.decodeAt M fnTable units with
         | ok value => rw [found] at failed; cases failed
         | error stop =>
             rw [found] at failed
             cases failed
-            exact decoded decoder units stop found
-    | _, .unit, s => by
+            exact decoded q decoder units stop found
+    | _, .unit, q, s, holds => by
         unfold Draw.run
-        refine Process.Each.bind (sourced s 1) fun out _ => ?_
+        refine Process.Follows.bind (sourced q s 1 holds) fun q' out kept => ?_
         split
-        · trivial
-        · exact undefined
-    | _, .units count, s => by
+        · exact kept
+        · exact undefined q'
+    | _, .units count, q, s, holds => by
         unfold Draw.run
-        exact sourced s count
-    | _, .bool index, s => by
+        exact sourced q s count holds
+    | _, .bool index, q, s, holds => by
         unfold Draw.run
-        exact Process.Each.map _ (Draw.run_each sourced decoded undefined ended index s)
-    | _, .empty _, _ => trivial
-    | _, .each _ count one, s => by
+        exact (Process.Follows.map_iff _ _ _).mpr
+          (Draw.run_follows sourced decoded undefined ended index q s holds)
+    | _, .empty _, _, _, holds => holds
+    | _, .each _ count one, q, s, holds => by
         unfold Draw.run
-        exact drawEach_each
-          (fun s => Draw.run_each sourced decoded undefined ended one s) count s
-    | _, .tuple _ parts, s => by
+        exact drawEach_follows
+          (fun q s holds => Draw.run_follows sourced decoded undefined ended one q s holds)
+          count q s holds
+    | _, .tuple _ parts, q, s, holds => by
         unfold Draw.run
-        exact Draws.run_each sourced decoded undefined ended parts s
-  theorem Draws.run_each
-      (sourced : ∀ s count, (source s count).Each permitted here (fun _ => True) onHalt)
-      (decoded : ∀ {τ : V.Ty} (decoder : Decoder V fns unitTy τ) units why,
-        decoder.decodeAt M fnTable units = .error why → onHalt (blame why))
-      (undefined : onHalt (blame .undefined)) (ended : onHalt exhausted) :
-      ∀ {τs : Tys V.TypeKey} (draws : Draws V fns unitTy τs) (s : ρ),
-        (draws.run M fnTable source blame exhausted s).Each permitted here (fun _ => True)
-          onHalt
-    | _, .nil, _ => trivial
-    | _, .cons first others, s => by
+        exact Draws.run_follows sourced decoded undefined ended parts q s holds
+  theorem Draws.run_follows
+      (sourced : ∀ q s count, R q s →
+        Process.Follows permitted allowed next (fun q' out => R q' out.2) onHalt q
+          (source s count))
+      (decoded : ∀ q {τ : V.Ty} (decoder : Decoder V fns unitTy τ) units why,
+        decoder.decodeAt M fnTable units = .error why → onHalt q (blame why))
+      (undefined : ∀ q, onHalt q (blame .undefined)) (ended : ∀ q, onHalt q exhausted) :
+      ∀ {τs : Tys V.TypeKey} (draws : Draws V fns unitTy τs) (q : Q) (s : ρ), R q s →
+        Process.Follows permitted allowed next (fun q' out => R q' out.2) onHalt q
+          (draws.run M fnTable source blame exhausted s)
+    | _, .nil, _, _, holds => holds
+    | _, .cons first others, q, s, holds => by
         unfold Draws.run
-        exact Process.Each.bind (Draw.run_each sourced decoded undefined ended first s)
-          fun head _ =>
-            Process.Each.map _ (Draws.run_each sourced decoded undefined ended others head.2)
+        exact Process.Follows.bind
+          (Draw.run_follows sourced decoded undefined ended first q s holds)
+          fun q' head kept => (Process.Follows.map_iff _ _ _).mpr
+            (Draws.run_follows sourced decoded undefined ended others q' head.2 kept)
 end
+
+end
+
+/-- **A condition on the effects and the stops of a draw's schedule**, from the same of its
+source, of the stops of its decoders' functions, and of its two stops of its own: the case of
+`Draw.run_follows` at an automaton of one state. -/
+theorem Draw.run_each
+    (sourced : ∀ s count, (source s count).Each permitted here (fun _ => True) onHalt)
+    (decoded : ∀ {τ : V.Ty} (decoder : Decoder V fns unitTy τ) units why,
+      decoder.decodeAt M fnTable units = .error why → onHalt (blame why))
+    (undefined : onHalt (blame .undefined)) (ended : onHalt exhausted)
+    {τ : V.Ty} (draw : Draw V fns unitTy τ) (s : ρ) :
+    (draw.run M fnTable source blame exhausted s).Each permitted here (fun _ => True) onHalt :=
+  Draw.run_follows M (Q := Unit) (R := fun _ _ => True) (fun _ s count _ => sourced s count)
+    (fun _ _ decoder units why failed => decoded decoder units why failed) (fun _ => undefined)
+    (fun _ => ended) draw () s trivial
+
+/-- And of the schedules of a tuple's parts. -/
+theorem Draws.run_each
+    (sourced : ∀ s count, (source s count).Each permitted here (fun _ => True) onHalt)
+    (decoded : ∀ {τ : V.Ty} (decoder : Decoder V fns unitTy τ) units why,
+      decoder.decodeAt M fnTable units = .error why → onHalt (blame why))
+    (undefined : onHalt (blame .undefined)) (ended : onHalt exhausted)
+    {τs : Tys V.TypeKey} (draws : Draws V fns unitTy τs) (s : ρ) :
+    (draws.run M fnTable source blame exhausted s).Each permitted here (fun _ => True)
+      onHalt :=
+  Draws.run_follows M (Q := Unit) (R := fun _ _ => True) (fun _ s count _ => sourced s count)
+    (fun _ _ decoder units why failed => decoded decoder units why failed) (fun _ => undefined)
+    (fun _ => ended) draws () s trivial
+
 
 variable {inv : ρ → Prop}
 

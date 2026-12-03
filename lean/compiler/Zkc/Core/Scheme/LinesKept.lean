@@ -33,6 +33,28 @@ namespace Zkc.Core
 section
 variable {V : Vocabulary} {M : Model V}
 
+/-- **The value of a label is the label**: the bytes that a line labels an entry with, as a
+value of the type of bytes. -/
+theorem labelValue_eq (label : List Nat) (bytes : ∀ b, b ∈ label → b < 256) :
+    (labelValue M label bytes : List Nat) = label := by
+  have read := Ty.read_readLiteral M bytesTy (label.length :: label)
+    (bytesLiteral_reads label bytes)
+  have known : ∀ (bs : List Nat), (∀ b, b ∈ bs → b < 256) →
+      readMany (Ty.read M byteTy) bs.length bs = some (bs, []) := by
+    intro bs
+    induction bs with
+    | nil => intro _; rfl
+    | cons b bs ih =>
+        intro h
+        have hb : b < 256 := h b List.mem_cons_self
+        simp only [List.length_cons, readMany, Ty.read, byteTy, hb, ↓reduceIte, Option.bind_some,
+          ih (fun x hx => h x (List.mem_cons_of_mem _ hx)), Option.map_some]
+  have whole : Ty.read M bytesTy (label.length :: label) = some ((label : List Nat), []) := by
+    simp only [Ty.read, bytesTy]
+    exact known label bytes
+  rw [whole] at read
+  exact (Prod.mk.inj (Option.some.inj read)).1.symm
+
 /-- The value of a label of fewer than `2^64` bytes crosses. -/
 theorem labelValue_crosses (label : List Nat) (bytes : ∀ b, b ∈ label → b < 256)
     (fits : label.length < Format.naturalBound) :
@@ -246,7 +268,7 @@ theorem derived_covered {d : L.DerivedPart} (some_ : L.derived = some d) :
   have third := covered.1.1.2
   rw [some_] at third
   simp only [Bool.and_eq_true] at third
-  obtain ⟨⟨⟨⟨⟨leaves, counts⟩, _⟩, messages⟩, draws⟩, numbers⟩ := third
+  obtain ⟨⟨⟨⟨⟨⟨leaves, counts⟩, _⟩, messages⟩, draws⟩, numbers⟩, _⟩ := third
   refine ⟨fun τ inside leaf at_ => ?_, fun coin inside => ⟨fun count at_ => ?_, ?_⟩,
     fun entry inside => ?_, fun i below => ?_⟩
   · exact List.all_eq_true.mp (List.all_eq_true.mp leaves τ inside) leaf at_
@@ -254,6 +276,24 @@ theorem derived_covered {d : L.DerivedPart} (some_ : L.derived = some d) :
   · exact of_decide_eq_true (List.all_eq_true.mp draws coin inside)
   · exact of_decide_eq_true (List.all_eq_true.mp messages entry inside)
   · exact of_decide_eq_true (List.all_eq_true.mp numbers i (List.mem_range.mpr below))
+
+/-- **One type a site**, of the table of what is absorbed: two entries at one site have one
+type. A label names the site alone, so this is what lets an entry of a transcript name its
+message's type. -/
+def Derived.OneTypeASite (d : L.DerivedPart) : Prop :=
+  ∀ e, e ∈ d.absorbed → ∀ e', e' ∈ d.absorbed → e.1.site = e'.1.site → e.2.1 = e'.2.1
+
+/-- The cover gives one type a site. -/
+theorem derived_oneType {d : L.DerivedPart} (some_ : L.derived = some d) :
+    d.OneTypeASite := by
+  have covered := L.covered
+  simp only [Lines.Data.covers, Bool.and_eq_true] at covered
+  have third := covered.1.1.2
+  rw [some_] at third
+  simp only [Bool.and_eq_true] at third
+  intro e inside e' inside'
+  exact of_decide_eq_true
+    (List.all_eq_true.mp (List.all_eq_true.mp third.2 e inside) e' inside')
 
 /-- **A coin that the line of a derived scheme derives has its plan**, at the coin's slot, for
 its law, with a `squeeze` at each count that the plan reads and a label of its draw shorter

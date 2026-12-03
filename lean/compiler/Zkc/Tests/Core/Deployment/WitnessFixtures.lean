@@ -3,7 +3,8 @@ import Zkc.Kernel.Normal
 
 /-!
 Kernel-admitted fixtures for the witness theorems of `ZkcCoreTests` (`LineCarries`,
-`LineRetries`, `LineProperties`, `LineLeaves`, `LineComplete`, `LineEveryPath`).
+`LineRetries`, `LineProperties`, `LineLeaves`, `LineComplete`, `LineEveryPath`,
+`LineQuestion`).
 
 The program `witnessSuiteProgram` holds the suite's and the layout's functions, a definition
 with a recovery's signature that gives the statement's point (`fnRecoverOther`) and seven protocols (`schnorrProto`,

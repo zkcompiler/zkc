@@ -116,7 +116,8 @@ the layout's law. -/
 theorem format_readsBack (lawful : L.LayoutLawful M) {slot : Slot} {τ : V.Ty}
     (held : (slot, τ) ∈ L.written) :
     (L.format M τ).ReadsBack (Ty.Crosses M.toCarriers τ) :=
-  Format.compose_readsBack τ (LeafTable.leaves_readBack lawful.reads (leaves_cover held))
+  Format.compose_readsBack τ
+    (LeafTable.leaves_readBack (fun leaf _ => lawful.reads leaf) (leaves_cover held))
 
 /-- What the transport appends for a value: the units of the format's writer. -/
 theorem appendUnits_ok {w written : List (M.Val L.unitTy)} {at_ : Occurrence} {τ : V.Ty}

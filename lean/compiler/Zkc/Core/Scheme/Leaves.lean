@@ -163,11 +163,12 @@ theorem LeafRef.format_readsBack {fnTable : FnTable M fns} {τ : V.Ty}
     rw [ite_eq_left (by rw [List.length_append]; exact Nat.le_add_right _ _), List.drop_left]
 
 /-- **The leaves of a table read back**, at the types of a list that the table has a leaf for,
-where each leaf of the table has the law. -/
+where the table's leaf at each type of the list has the law. -/
 theorem LeafTable.leaves_readBack {fnTable : FnTable M fns} {table : LeafTable V fns unitTy}
-    (law : ∀ (τ : V.Ty) (leaf : LeafRef V fns unitTy τ), table.find τ = some leaf →
-      leaf.ReadsBack M fnTable)
-    {types : List V.Ty} (covered : ∀ τ, τ ∈ types → (table.find τ).isSome = true) :
+    {types : List V.Ty}
+    (law : ∀ (τ : V.Ty), τ ∈ types → ∀ (leaf : LeafRef V fns unitTy τ),
+      table.find τ = some leaf → leaf.ReadsBack M fnTable)
+    (covered : ∀ τ, τ ∈ types → (table.find τ).isSome = true) :
     (table.leaves M fnTable).ReadBack types := by
   constructor
   · intro bound at_
@@ -175,13 +176,13 @@ theorem LeafTable.leaves_readBack {fnTable : FnTable M fns} {table : LeafTable V
     simp only [LeafTable.leaves]
     cases found : table.find (.fin bound) with
     | none => rw [found] at here; cases here
-    | some leaf => exact LeafRef.format_readsBack (law _ leaf found)
+    | some leaf => exact LeafRef.format_readsBack (law _ at_ leaf found)
   · intro key at_
     have here := covered _ at_
     simp only [LeafTable.leaves]
     cases found : table.find (.nominal key) with
     | none => rw [found] at here; cases here
-    | some leaf => exact LeafRef.format_readsBack (law _ leaf found)
+    | some leaf => exact LeafRef.format_readsBack (law _ at_ leaf found)
 
 /-- A leaf of an admitted program writes every valid value, with valid units. -/
 theorem LeafRef.format_writes (a : Admitted V) {τ : V.Ty}
