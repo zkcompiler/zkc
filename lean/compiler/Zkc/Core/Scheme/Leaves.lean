@@ -2,6 +2,7 @@ module
 
 public import Zkc.Core.Scheme.Refs
 public import Zkc.Core.Format.Compose
+public import Zkc.Core.Scheme.FunctionStops
 
 @[expose] public section
 
@@ -20,6 +21,10 @@ reads. `LeafRef.format` is a leaf at a model, a format whose refusals name no pl
 nothing read, or a count beyond the units, as the refusal `unread`. The format of a type under
 a layout is then one format, whoever writes or reads it and wherever; the transport turns a
 refusal into a stop at the place where it stands.
+
+A leaf's writer is a reference to a function that cannot stop and has no requirement, so a
+leaf of a table of an admitted program writes every valid value, with valid units
+(`LeafRef.format_writes`, `LeafTable.leaves_write`), whatever its reader does.
 -/
 
 namespace Zkc.Core
@@ -177,6 +182,38 @@ theorem LeafTable.leaves_readBack {fnTable : FnTable M fns} {table : LeafTable V
     cases found : table.find (.nominal key) with
     | none => rw [found] at here; cases here
     | some leaf => exact LeafRef.format_readsBack (law _ leaf found)
+
+/-- A leaf of an admitted program writes every valid value, with valid units. -/
+theorem LeafRef.format_writes (a : Admitted V) {τ : V.Ty}
+    (leaf : LeafRef V a.program.headers.fns unitTy τ) :
+    (leaf.format M (Defs.fnTable M a.program.defs)).Writes (M.Valid unitTy) (M.Valid τ) := by
+  intro x valid
+  obtain ⟨results, ran, ok⟩ := TypedFnRef.eval_valid (M := M) a leaf.write (.cons x .nil)
+    ⟨valid, trivial⟩
+  cases results with
+  | cons units rest =>
+      cases rest
+      refine ⟨units, ?_, fun u inside => ok.1.1 u inside⟩
+      simp only [LeafRef.format, ran]
+
+/-- The leaves of a table of an admitted program write, at the types that the table has. -/
+theorem LeafTable.leaves_write (a : Admitted V)
+    (table : LeafTable V a.program.headers.fns unitTy) {types : List V.Ty}
+    (covered : ∀ τ, τ ∈ types → (table.find τ).isSome = true) :
+    (table.leaves M (Defs.fnTable M a.program.defs)).Write (M.Valid unitTy) types := by
+  constructor
+  · intro bound at_
+    have here := covered _ at_
+    simp only [LeafTable.leaves]
+    cases found : table.find (.fin bound) with
+    | none => rw [found] at here; cases here
+    | some leaf => exact LeafRef.format_writes a leaf
+  · intro key at_
+    have here := covered _ at_
+    simp only [LeafTable.leaves]
+    cases found : table.find (.nominal key) with
+    | none => rw [found] at here; cases here
+    | some leaf => exact LeafRef.format_writes a leaf
 
 end
 

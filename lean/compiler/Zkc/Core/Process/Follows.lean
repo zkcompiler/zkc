@@ -161,19 +161,21 @@ theorem iterate {inv : Q → A → Prop} {step : Nat → A → Process S H A}
 /-- **An invariant of the automaton's state**: a condition of the state that each allowed
 effect keeps, at each permitted reply, holds of the state that a result or a stop is reached
 in. A condition on the effects of a path is read off the state that the path ends in by
-this. -/
+this. The case of `simulates` in which the second automaton is the first with the condition
+beside its state. -/
 theorem invariant {onDone : Q → A → Prop} (inv : Q → Prop)
-    (keeps : ∀ q op reply, inv q → allowed q op → permitted op reply → inv (next q op reply)) :
-    ∀ (p : Process S H A) (q : Q), inv q →
-      Process.Follows permitted allowed next onDone onHalt q p →
-      Process.Follows permitted allowed next (fun q' a => onDone q' a ∧ inv q')
-        (fun q' why => onHalt q' why ∧ inv q') q p
-  | .done _, _, holds, result => ⟨result, holds⟩
-  | .halt _, _, holds, stopped => ⟨stopped, holds⟩
-  | .call op k, q, holds, follows =>
-      ⟨follows.1, fun reply ok =>
-        invariant inv keeps (k reply) _ (keeps q op reply holds follows.1 ok)
-          (follows.2 reply ok)⟩
+    (keeps : ∀ q op reply, inv q → allowed q op → permitted op reply → inv (next q op reply))
+    (p : Process S H A) (q : Q) (holds : inv q)
+    (follows : Process.Follows permitted allowed next onDone onHalt q p) :
+    Process.Follows permitted allowed next (fun q' a => onDone q' a ∧ inv q')
+      (fun q' why => onHalt q' why ∧ inv q') q p :=
+  simulates (fun above below => above = below ∧ inv below)
+    (fun above _ op related ok => by
+      obtain ⟨rfl, kept⟩ := related
+      exact ⟨ok, fun reply answered => ⟨answered, rfl, keeps above op reply kept ok answered⟩⟩)
+    (fun _ _ _ related done => by obtain ⟨rfl, kept⟩ := related; exact ⟨done, kept⟩)
+    (fun _ _ _ related stopped => by obtain ⟨rfl, kept⟩ := related; exact ⟨stopped, kept⟩)
+    p q q ⟨rfl, holds⟩ follows
 
 end Process.Follows
 
@@ -217,12 +219,13 @@ theorem Process.followsBy_sound {permitted : ∀ op, S.Reply op → Prop}
           (ok.2 reply (enumerated q op ok.1 reply permittedReply))⟩
 
 /-- **One path of a process, to a depth**, by a choice of a reply at each effect: the state
-that the automaton's moves reach and the result, where the path returns within the depth and
-every effect on it has a chosen reply. -/
+that the automaton's moves reach and how the path ends, with a result or with a stop, where
+it ends within the depth and every effect on it has a chosen reply. -/
 def Process.walk (choose : (op : S.Op) → Option (S.Reply op))
-    (next : Q → (op : S.Op) → S.Reply op → Q) : Process S H A → Nat → Q → Option (Q × A)
-  | .done a, _, q => some (q, a)
-  | .halt _, _, _ => none
+    (next : Q → (op : S.Op) → S.Reply op → Q) :
+    Process S H A → Nat → Q → Option (Q × Except H A)
+  | .done a, _, q => some (q, .ok a)
+  | .halt why, _, q => some (q, .error why)
   | .call _ _, 0, _ => none
   | .call op k, n + 1, q =>
       match choose op with
@@ -230,8 +233,9 @@ def Process.walk (choose : (op : S.Op) → Option (S.Reply op))
       | none => none
 
 /-- **What holds on every path holds on a walked one**: a process that follows an automaton
-meets the result's condition at the state and the result of a path whose chosen replies are
-permitted. A property on every path is refuted by one such path. -/
+meets, at the state that a path of permitted chosen replies reaches, the result's condition
+where the path returns and the stop's where it stops. A property on every path is refuted by
+one such path. -/
 theorem Process.Follows.walked {permitted : ∀ op, S.Reply op → Prop}
     {allowed : Q → S.Op → Prop} {next : Q → (op : S.Op) → S.Reply op → Q}
     {onDone : Q → A → Prop} {onHalt : Q → H → Prop}
@@ -239,11 +243,16 @@ theorem Process.Follows.walked {permitted : ∀ op, S.Reply op → Prop}
     (chosen : ∀ op reply, choose op = some reply → permitted op reply) :
     ∀ (p : Process S H A) (n : Nat) (q : Q),
       Process.Follows permitted allowed next onDone onHalt q p →
-      ∀ out, Process.walk choose next p n q = some out → onDone out.1 out.2
+      ∀ out, Process.walk choose next p n q = some out →
+        match out.2 with
+        | .ok a => onDone out.1 a
+        | .error why => onHalt out.1 why
   | .done a, _, q, result, out, walked => by
       cases walked
       exact result
-  | .halt _, _, _, _, _, walked => nomatch walked
+  | .halt why, _, q, stopped, out, walked => by
+      cases walked
+      exact stopped
   | .call _ _, 0, _, _, _, walked => nomatch walked
   | .call op k, n + 1, q, follows, out, walked => by
       simp only [Process.walk] at walked

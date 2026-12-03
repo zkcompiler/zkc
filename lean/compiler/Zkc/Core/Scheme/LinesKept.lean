@@ -11,16 +11,16 @@ What the telling line of a derived scheme keeps.
 
 The line's own computations are defined on valid values that cross, by admission and what the
 record's cover gives. A leaf of a table of an admitted program writes every valid value with
-valid units (`LeafRef.format_writes`), so the format of a type under the suite's unit layout
+valid units (`LeafRef.format_writes`, `Scheme/Leaves.lean`), so the format of a type under the suite's unit layout
 writes every value that crosses (`Lines.Derived.format_writes`, from `Format.compose_writes`),
 where the unit table has the type's leaves. A label of fewer than `2^64` bytes crosses
 (`labelValue_crosses`). The suite's `absorb` and its `squeeze` at a count that the record has
 keep a valid state (`Lines.Derived.takeUnits_valid`, `Lines.Derived.squeezeAt_valid`).
 
-The cover gives the rest at an event of the entry's shape: the unit table's leaves for a
-label, the statement's inputs and each absorbed type; the plan of a coin that the line
-derives, with a `squeeze` at each count that it reads; the labels' lengths
-(`Lines.derived_covered`, `Lines.coin_planned`).
+The cover gives the rest: the unit table's leaves for a label, the statement's inputs and
+each absorbed type; the plan of a coin that the line derives, with a `squeeze` at each count
+that it reads; and the lengths of the labels that the line computes (`Lines.derived_covered`,
+`Lines.coin_planned`).
 
 So the line of a derived scheme keeps the invariant "the suite's state is valid" at each
 event of the entry's shape that meets what completeness asks there (`Lines.telling_kept`,
@@ -57,40 +57,6 @@ theorem inputsStatement_types (prover verifier : Role) :
       by_cases both : prover ∈ a.holders ∧ verifier ∈ a.holders
       · simp only [inputsStatement, ite_eq_left both, List.map_cons, List.filterMap_cons, ih]
       · simp only [inputsStatement, ite_eq_right both, List.filterMap_cons, ih]
-
-variable {unitTy : V.Ty}
-
-/-- A leaf of an admitted program writes every valid value, with valid units. -/
-theorem LeafRef.format_writes (a : Admitted V) {τ : V.Ty}
-    (leaf : LeafRef V a.program.headers.fns unitTy τ) :
-    (leaf.format M (Defs.fnTable M a.program.defs)).Writes (M.Valid unitTy) (M.Valid τ) := by
-  intro x valid
-  obtain ⟨results, ran, ok⟩ := TypedFnRef.eval_valid (M := M) a leaf.write (.cons x .nil)
-    ⟨valid, trivial⟩
-  cases results with
-  | cons units rest =>
-      cases rest
-      refine ⟨units, ?_, fun u inside => ok.1.1 u inside⟩
-      simp only [LeafRef.format, ran]
-
-/-- The leaves of a table of an admitted program write, at the types that the table has. -/
-theorem LeafTable.leaves_write (a : Admitted V)
-    (table : LeafTable V a.program.headers.fns unitTy) {types : List V.Ty}
-    (covered : ∀ τ, τ ∈ types → (table.find τ).isSome = true) :
-    (table.leaves M (Defs.fnTable M a.program.defs)).Write (M.Valid unitTy) types := by
-  constructor
-  · intro bound at_
-    have here := covered _ at_
-    simp only [LeafTable.leaves]
-    cases found : table.find (.fin bound) with
-    | none => rw [found] at here; cases here
-    | some leaf => exact LeafRef.format_writes a leaf
-  · intro key at_
-    have here := covered _ at_
-    simp only [LeafTable.leaves]
-    cases found : table.find (.nominal key) with
-    | none => rw [found] at here; cases here
-    | some leaf => exact LeafRef.format_writes a leaf
 
 end
 
@@ -152,7 +118,7 @@ theorem Derived.takeUnits_valid (d : L.DerivedPart) (s : M.Val d.stateTy)
 draw, valid and of that count, and a valid state. -/
 theorem Derived.squeezeAt_valid (d : L.DerivedPart) (s : M.Val d.stateTy) (count : Nat)
     (found : (d.squeezes.find count).isSome = true) (valid : M.Valid d.stateTy s) :
-    ∃ units s', d.squeezeAt M L s count = .ok (units, s') ∧ UnitsOf M d.unitTy count units ∧
+    ∃ units s', d.squeezeAt M L s count = .ok (units, s') ∧ Draw.UnitsOf M d.unitTy count units ∧
       M.Valid d.stateTy s' := by
   unfold Derived.squeezeAt
   cases at_ : d.squeezes.find count with
@@ -172,7 +138,7 @@ theorem Derived.squeezeAt_valid (d : L.DerivedPart) (s : M.Val d.stateTy) (count
 nothing. -/
 theorem decodeAt_valid {unitTy τ : V.Ty}
     (decoder : Decoder V L.admitted.program.headers.fns unitTy τ) (units : List (M.Val unitTy))
-    (ok : UnitsOf M unitTy decoder.count units) :
+    (ok : Draw.UnitsOf M unitTy decoder.count units) :
     match decoder.decodeAt M (L.fnTable M) units with
     | .ok (some v) => M.Valid τ v
     | .ok none => True
@@ -263,16 +229,16 @@ theorem Derived.first_valid (d : L.DerivedPart) (statement : List ((τ : V.Ty) �
 
 /-- **What the cover gives of a derived scheme's transcript**: the unit table has every leaf
 type of a label, of each input of the statement and of each absorbed type; each count that a
-derived coin's draw reads has its `squeeze`; and the label of each event of the entry and of
-each input of the statement is shorter than `2^64` bytes. -/
+derived coin's draw reads has its `squeeze`; and the label of a message at each absorbed slot,
+of a draw at each slot with a plan, and of each input of the statement is shorter than `2^64`
+bytes. -/
 theorem derived_covered {d : L.DerivedPart} (some_ : L.derived = some d) :
     (∀ τ, τ ∈ bytesTy :: statementOf L.entry L.prover L.verifier ++ d.absorbed.map (·.2.1) →
         ∀ leaf, leaf ∈ τ.leafTypes → (d.units.find leaf).isSome = true) ∧
       (∀ coin, coin ∈ d.derived →
-        ∀ count, count ∈ Draw.counts coin.2.2.2 → (d.squeezes.find count).isSome = true) ∧
-      (∀ e, e ∈ L.entry.shape.events [] id →
-        (msgLabel e.site).length < Format.naturalBound ∧
-          (drawLabel e.site).length < Format.naturalBound) ∧
+        (∀ count, count ∈ Draw.counts coin.2.2.2 → (d.squeezes.find count).isSome = true) ∧
+          (drawLabel coin.1.site).length < Format.naturalBound) ∧
+      (∀ entry, entry ∈ d.absorbed → (msgLabel entry.1.site).length < Format.naturalBound) ∧
       ∀ i, i < (statementOf L.entry L.prover L.verifier).length →
         (stmtLabel i).length < Format.naturalBound := by
   have covered := L.covered
@@ -280,25 +246,25 @@ theorem derived_covered {d : L.DerivedPart} (some_ : L.derived = some d) :
   have third := covered.1.1.2
   rw [some_] at third
   simp only [Bool.and_eq_true] at third
-  obtain ⟨⟨⟨⟨leaves, counts⟩, _⟩, labels⟩, numbers⟩ := third
-  refine ⟨fun τ inside leaf at_ => ?_, fun coin inside count at_ => ?_, fun e inside => ?_,
-    fun i below => ?_⟩
+  obtain ⟨⟨⟨⟨⟨leaves, counts⟩, _⟩, messages⟩, draws⟩, numbers⟩ := third
+  refine ⟨fun τ inside leaf at_ => ?_, fun coin inside => ⟨fun count at_ => ?_, ?_⟩,
+    fun entry inside => ?_, fun i below => ?_⟩
   · exact List.all_eq_true.mp (List.all_eq_true.mp leaves τ inside) leaf at_
   · exact List.all_eq_true.mp (List.all_eq_true.mp counts coin inside) count at_
-  · obtain ⟨absorbs, mem⟩ := L.events_covered inside
-    have both := List.all_eq_true.mp labels (e, absorbs) mem
-    simp only [Bool.and_eq_true, decide_eq_true_eq] at both
-    exact both
+  · exact of_decide_eq_true (List.all_eq_true.mp draws coin inside)
+  · exact of_decide_eq_true (List.all_eq_true.mp messages entry inside)
   · exact of_decide_eq_true (List.all_eq_true.mp numbers i (List.mem_range.mpr below))
 
 /-- **A coin that the line of a derived scheme derives has its plan**, at the coin's slot, for
-its law, and a `squeeze` at each count that the plan reads. -/
+its law, with a `squeeze` at each count that the plan reads and a label of its draw shorter
+than `2^64` bytes. -/
 theorem coin_planned {d : L.DerivedPart} (some_ : L.derived = some d) {e : ShapeEvent V}
     (inside : e ∈ L.entry.shape.events [] id) {law : V.LawKey} {owner : Role}
     {hearers : List Role} (ofClass : e.cls = .given (.coin law) owner hearers)
     (told : owner = L.verifier ∧ L.prover ∈ hearers) :
     ∃ draw, Derived.plan L d (Slot.ofSite e.site) law e.τ = some draw ∧
-      ∀ count, count ∈ Draw.counts draw → (d.squeezes.find count).isSome = true := by
+      (∀ count, count ∈ Draw.counts draw → (d.squeezes.find count).isSome = true) ∧
+        (drawLabel e.site).length < Format.naturalBound := by
   obtain ⟨absorbs, mem⟩ := L.events_covered inside
   have covered := L.covered
   simp only [Lines.Data.covers, Bool.and_eq_true] at covered
@@ -315,28 +281,24 @@ theorem coin_planned {d : L.DerivedPart} (some_ : L.derived = some d) {e : Shape
   | some entry =>
       rw [found] at first
       have same : entry.1 = law := of_decide_eq_true first
-      refine ⟨entry.2, ?_, fun count at_ => ?_⟩
-      · unfold Derived.plan
-        rw [found]
-        exact ite_eq_left same
-      · exact (L.derived_covered some_).2.1 _
-          (SlotTable.mem_of_find d.derived _ _ entry found) count at_
+      have planned := (L.derived_covered some_).2.1 _
+        (SlotTable.mem_of_find d.derived _ _ entry found)
+      refine ⟨entry.2, ?_, planned.1, planned.2⟩
+      unfold Derived.plan
+      rw [found]
+      exact ite_eq_left same
 
 /-! ## What completeness asks at an event -/
 
-/-- **What completeness asks of an event of the protocol as written, beside the source's
-answer**: a message of the prover crosses; at a coin that a role hears, every valid value of
-its type is one that its law allows there, and crosses. -/
-def Sends : GOp M → Prop
+/-- **What completeness asks of an event of the protocol as written**: a message of the
+prover crosses; at a coin that a role hears, every valid value of its type is one that its law
+allows there, and crosses; at every other value that the world gives, the source has an
+answer. -/
+def Meets (source : Source M) : GOp M → Prop
   | .flow _ giver _ _ τ x => giver = L.prover → Ty.Crosses M.toCarriers τ x
   | .given (.coin law) _ (_ :: _) _ ins payload τ =>
       ∀ v, M.Valid τ v → Allows M (.coin law) ins payload τ v ∧ Ty.Crosses M.toCarriers τ v
-  | .given .. => True
-
-/-- **What completeness asks of an event of the protocol as written**: the source has an
-answer where a value is asked of it (`Source.Answered`), and what `Lines.Sends` asks. -/
-def Meets (source : Source M) (op : GOp M) : Prop :=
-  Source.Answered M source op ∧ L.Sends M op
+  | .given _ _ _ at_ _ _ τ => (source at_ τ).isSome = true
 
 /-- At a flow of the entry's shape that meets what completeness asks: its reply is permitted,
 its occurrence is the program's, and a message of the prover crosses. -/
@@ -346,7 +308,7 @@ theorem meets_flow (source : Source M) {kind : FlowKind} {giver : Role} {getters
       GOp.OfShape (M := M) (L.entry.shape.events [] id) (.flow kind giver getters at_ τ x)) :
     Source.Replies M source (.flow kind giver getters at_ τ x) () ∧
       at_.addedByLine = false ∧ (giver = L.prover → Ty.Crosses M.toCarriers τ x) :=
-  ⟨trivial, Occurrence.addedByLine_ofProgram meets.2.1, meets.1.2⟩
+  ⟨trivial, Occurrence.addedByLine_ofProgram meets.2.1, meets.1⟩
 
 /-- At a coin of the verifier that the prover hears and that meets what completeness asks:
 every valid value is a permitted reply, and crosses. -/
@@ -358,7 +320,7 @@ theorem meets_heard (source : Source M) {law : V.LawKey} {hearers : List Role}
       Ty.Crosses M.toCarriers τ v := by
   cases hearers with
   | nil => exact nomatch hears
-  | cons _ _ => exact meets.2 v valid
+  | cons _ _ => exact meets v valid
 
 /-- At every other value that the world gives at an event of the entry's shape that meets what
 completeness asks: the source has an answer, which is a permitted reply. -/
@@ -373,10 +335,10 @@ theorem meets_others (source : Source M) {kind : GivenKind V} {owner : Role}
       ∀ v, source at_ τ = some v →
         Source.Replies M source (.given kind owner hearers at_ ins payload τ) v := by
   cases kind with
-  | request service => exact ⟨meets.1.1, fun _ given => given⟩
+  | request service => exact ⟨meets.1, fun _ given => given⟩
   | coin law =>
       cases hearers with
-      | nil => exact ⟨meets.1.1, fun _ given => given⟩
+      | nil => exact ⟨meets.1, fun _ given => given⟩
       | cons first rest =>
           obtain ⟨e, inside, _, _, ofClass⟩ := meets.2.2
           rcases participants_coin ofClass (L.parties e inside) with nobody | heard
@@ -387,54 +349,50 @@ theorem meets_others (source : Source M) {kind : GivenKind V} {owner : Role}
 
 /-- **The telling line of a derived scheme keeps the invariant "the suite's state is
 valid"**, at each event of the entry's shape that meets what completeness asks, with a
-`squeeze` of the record at each count that a plan reads. -/
+`squeeze` of the record at each count that a plan reads, whatever the source of the world's
+answers: the line's own source computes and asks nothing. -/
 theorem telling_kept {d : L.DerivedPart} (some_ : L.derived = some d) (source : Source M) :
     (d.telling M L).Kept L.prover L.verifier (fun s => M.Valid d.stateTy s)
       (fun op => L.Meets M source op ∧ GOp.OfShape (M := M) (L.entry.shape.events [] id) op)
-      (fun count => (d.squeezes.find count).isSome = true) where
+      (fun count => (d.squeezes.find count).isSome = true) source where
   absorbs := by
     intro s kind getters at_ τ x valid meets gets flagged
-    obtain ⟨leaves, _, labels, _⟩ := L.derived_covered some_
-    obtain ⟨e, inside, atSite, _, _⟩ := meets.2.2
-    have fits : (msgLabel at_.slot.site).length < Format.naturalBound := by
-      have := (labels e inside).1
-      rwa [atSite] at this
-    have absorbed : τ ∈ d.absorbed.map (·.2.1) := by
-      have found : (d.absorbed.find at_.slot τ).isSome = true := by
-        cases at' : d.absorbed.find at_.slot τ with
-        | none =>
-            have none_ : (d.telling M L).absorbs at_.slot kind τ = false := by
-              show ((d.absorbed.find at_.slot τ).any fun found => decide (found = kind)) = false
-              rw [at']
-              rfl
-            rw [none_] at flagged
-            cases flagged
-        | some _ => rfl
-      cases at' : d.absorbed.find at_.slot τ with
-      | none => rw [at'] at found; cases found
-      | some held =>
-          exact List.mem_map.mpr ⟨_, SlotTable.mem_of_find d.absorbed _ _ held at', rfl⟩
-    obtain ⟨units, wrote, ok⟩ :=
-      Derived.unitsUnder_writes M L d (Lines.refusesAt at_) (msgLabel at_.slot.site)
-        (msgLabel_bytes at_.slot.site) fits (leaves bytesTy List.mem_cons_self) x
-        (meets.1.2 rfl)
-        (leaves τ (List.mem_cons_of_mem _ (List.mem_append_right _ absorbed)))
-    obtain ⟨s', taken, again⟩ := Derived.takeUnits_valid M L d s units valid ok
-    refine ⟨s', ?_, again⟩
-    show (d.unitsUnder M L (Lines.refusesAt at_) (msgLabel at_.slot.site)
-      (msgLabel_bytes at_.slot.site) x >>= fun units => d.takeUnits M L s units) = _
-    rw [wrote]
-    exact taken
+    obtain ⟨leaves, _, messages, _⟩ := L.derived_covered some_
+    cases at' : d.absorbed.find at_.slot τ with
+    | none =>
+        have none_ : (d.telling M L).absorbs at_.slot kind τ = false := by
+          show ((d.absorbed.find at_.slot τ).any fun found => decide (found = kind)) = false
+          rw [at']
+          rfl
+        rw [none_] at flagged
+        cases flagged
+    | some held =>
+        have entry : (at_.slot, (⟨τ, held⟩ : (τ : V.Ty) × FlowKind)) ∈ d.absorbed :=
+          SlotTable.mem_of_find d.absorbed at_.slot τ held at'
+        have fits : (msgLabel at_.slot.site).length < Format.naturalBound :=
+          messages (at_.slot, ⟨τ, held⟩) entry
+        have absorbed : τ ∈ d.absorbed.map (·.2.1) :=
+          List.mem_map.mpr ⟨(at_.slot, ⟨τ, held⟩), entry, rfl⟩
+        obtain ⟨units, wrote, ok⟩ :=
+          Derived.unitsUnder_writes M L d (Lines.refusesAt at_) (msgLabel at_.slot.site)
+            (msgLabel_bytes at_.slot.site) fits (leaves bytesTy List.mem_cons_self) x
+            (meets.1 rfl)
+            (leaves τ (List.mem_cons_of_mem _ (List.mem_append_right _ absorbed)))
+        obtain ⟨s', taken, again⟩ := Derived.takeUnits_valid M L d s units valid ok
+        refine ⟨s', ?_, again⟩
+        show (d.unitsUnder M L (Lines.refusesAt at_) (msgLabel at_.slot.site)
+          (msgLabel_bytes at_.slot.site) x >>= fun units => d.takeUnits M L s units) = _
+        rw [wrote]
+        exact taken
   begins := by
     intro s law hearers at_ ins payload τ valid meets hears
-    obtain ⟨leaves, _, labels, _⟩ := L.derived_covered some_
+    obtain ⟨leaves, _, _, _⟩ := L.derived_covered some_
     obtain ⟨program, e, inside, atSite, rfl, ofClass⟩ := meets.2
-    obtain ⟨draw, planned, counts⟩ := L.coin_planned some_ inside ofClass ⟨rfl, hears⟩
+    obtain ⟨draw, planned, counts, label⟩ := L.coin_planned some_ inside ofClass ⟨rfl, hears⟩
     have slot : at_.slot = Slot.ofSite e.site :=
       (Occurrence.slot_ofProgram program).trans (congrArg Slot.ofSite atSite.symm)
     have fits : (drawLabel at_.slot.site).length < Format.naturalBound := by
-      have := (labels e inside).2
-      rwa [atSite] at this
+      rwa [atSite] at label
     obtain ⟨units, labelled, ok⟩ :=
       Derived.labelUnits_writes M L d (Lines.refusesAt at_) (drawLabel at_.slot.site)
         (drawLabel_bytes at_.slot.site) fits (leaves bytesTy List.mem_cons_self)
@@ -453,9 +411,16 @@ theorem telling_kept {d : L.DerivedPart} (some_ : L.derived = some d) (source : 
     rw [taken']
     rfl
   decodes := fun decoder units ok => L.decodeAt_valid M decoder units ok
-  squeezes :=
-    ⟨d.squeezeAt M L, rfl, fun s count asked valid =>
-      Derived.squeezeAt_valid M L d s count asked valid⟩
+  draws := by
+    intro own hearers at_ state count asked valid
+    obtain ⟨units, next, gave, ok, more⟩ :=
+      Derived.squeezeAt_valid M L d state.1 count asked valid
+    have squeezed : (d.telling M L).source = .squeezed (d.squeezeAt M L) := rfl
+    unfold Telling.Source.onProtocol
+    rw [squeezed]
+    dsimp only
+    rw [gave]
+    exact ⟨ok, more⟩
 
 end
 

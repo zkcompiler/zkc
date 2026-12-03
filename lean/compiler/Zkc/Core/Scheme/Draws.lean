@@ -222,34 +222,6 @@ section
 variable {S : Sig} {H ρ U A : Type} {permitted : ∀ op, S.Reply op → Prop} {here : S.Op → Prop}
   {onHalt : H → Prop}
 
-/-- **A condition on the effects and the stops of the loop of draws**, from the same of its
-source, of its decoder's stops and of its last stop. -/
-theorem drawWithin_each {source : ρ → Process S H (List U × ρ)}
-    {decode : List U → Except H (Option A)} {exhausted : H}
-    (sourced : ∀ s, (source s).Each permitted here (fun _ => True) onHalt)
-    (decoded : ∀ units why, decode units = .error why → onHalt why) (ended : onHalt exhausted) :
-    ∀ (bound : Nat) (s : ρ),
-      (drawWithin source decode exhausted bound s).Each permitted here (fun _ => True) onHalt
-  | 0, _ => ended
-  | bound + 1, s => by
-      unfold drawWithin
-      refine Process.Each.bind (sourced s) fun out _ => ?_
-      split
-      · trivial
-      · exact drawWithin_each sourced decoded ended bound out.2
-      · next why failed => exact decoded _ why failed
-
-/-- And of values drawn one after another. -/
-theorem drawEach_each {one : ρ → Process S H (A × ρ)}
-    (each : ∀ s, (one s).Each permitted here (fun _ => True) onHalt) :
-    ∀ (count : Nat) (s : ρ),
-      (drawEach one count s).Each permitted here (fun _ => True) onHalt
-  | 0, _ => trivial
-  | count + 1, s => by
-      unfold drawEach
-      exact Process.Each.bind (each s) fun first _ =>
-        Process.Each.map _ (drawEach_each each count first.2)
-
 /-- **What the loop of draws returns**: where the source, from a state in an invariant, gives
 units that meet a condition and a state in the invariant, and the decoder on such units gives
 a value that meets a condition, nothing, or a stop that the condition on stops takes, the
@@ -296,6 +268,35 @@ theorem drawEach_kept {one : ρ → Process S H (A × ρ)} {inv : ρ → Prop} {
         rcases List.mem_cons.mp inside with rfl | later
         · exact kept.1
         · exact more.1.1 a later, congrArg (· + 1) more.1.2⟩, more.2⟩
+
+/-- **A condition on the effects and the stops of the loop of draws**, from the same of its
+source, of its decoder's stops and of its last stop: `drawWithin_kept` with nothing asked of
+what the source gives. -/
+theorem drawWithin_each {source : ρ → Process S H (List U × ρ)}
+    {decode : List U → Except H (Option A)} {exhausted : H}
+    (sourced : ∀ s, (source s).Each permitted here (fun _ => True) onHalt)
+    (decoded : ∀ units why, decode units = .error why → onHalt why) (ended : onHalt exhausted)
+    (bound : Nat) (s : ρ) :
+    (drawWithin source decode exhausted bound s).Each permitted here (fun _ => True) onHalt :=
+  Process.Each.mono (fun _ _ ok => ok) (fun _ ok => ok) (fun _ _ => trivial) (fun _ stop => stop)
+    (drawWithin_kept (inv := fun _ => True) (units := fun _ => True) (value := fun _ => True)
+      (fun s _ => Process.Each.mono (fun _ _ ok => ok) (fun _ ok => ok)
+        (fun _ _ => ⟨trivial, trivial⟩) (fun _ stop => stop) (sourced s))
+      (fun us _ => by
+        cases found : decode us with
+        | ok value => cases value <;> trivial
+        | error why => exact decoded us why found)
+      ended bound s trivial)
+
+/-- And of values drawn one after another. -/
+theorem drawEach_each {one : ρ → Process S H (A × ρ)}
+    (each : ∀ s, (one s).Each permitted here (fun _ => True) onHalt) (count : Nat) (s : ρ) :
+    (drawEach one count s).Each permitted here (fun _ => True) onHalt :=
+  Process.Each.mono (fun _ _ ok => ok) (fun _ ok => ok) (fun _ _ => trivial) (fun _ stop => stop)
+    (drawEach_kept (inv := fun _ => True) (value := fun _ => True)
+      (fun s _ => Process.Each.mono (fun _ _ ok => ok) (fun _ ok => ok)
+        (fun _ _ => ⟨trivial, trivial⟩) (fun _ stop => stop) (each s))
+      count s trivial)
 
 end
 
@@ -404,7 +405,7 @@ end
 variable {inv : ρ → Prop}
 
 /-- The units of one draw of a count: each valid, and as many as were asked. -/
-def UnitsOf (unitTy : V.Ty) (count : Nat) (units : List (M.Val unitTy)) : Prop :=
+def Draw.UnitsOf (unitTy : V.Ty) (count : Nat) (units : List (M.Val unitTy)) : Prop :=
   (∀ u ∈ units, M.Valid unitTy u) ∧ units.length = count
 
 mutual
@@ -412,14 +413,15 @@ mutual
   reads and from a state in an invariant, gives the units of one draw of that count and a
   state in the invariant, with decoders that on such units give a valid value, nothing, or a
   stop that the condition on stops takes, the schedule returns a valid value of the draw's
-  type and a state in the invariant. `Draw.run_each` is the condition on its effects and its
-  stops with nothing asked of what the source gives. -/
+  type and a state in the invariant, where it returns; it may stop as the condition on stops
+  takes. `Draw.run_each` is the condition on its effects and its stops with nothing asked of
+  what the source gives. -/
   theorem Draw.run_valid {asks : Nat → Prop}
       (sourced : ∀ s count, asks count → inv s →
-        (source s count).Each permitted here (fun out => UnitsOf M unitTy count out.1 ∧ inv out.2)
+        (source s count).Each permitted here (fun out => Draw.UnitsOf M unitTy count out.1 ∧ inv out.2)
           onHalt)
       (decoded : ∀ {τ : V.Ty} (decoder : Decoder V fns unitTy τ) units,
-        UnitsOf M unitTy decoder.count units →
+        Draw.UnitsOf M unitTy decoder.count units →
           match decoder.decodeAt M fnTable units with
           | .ok (some v) => M.Valid τ v
           | .ok none => True
@@ -432,7 +434,7 @@ mutual
     | _, .decoded decoder, s, asked, holds => by
         unfold Draw.run
         have here_ : asks decoder.count := asked decoder.count List.mem_cons_self
-        refine drawWithin_kept (units := UnitsOf M unitTy decoder.count)
+        refine drawWithin_kept (units := Draw.UnitsOf M unitTy decoder.count)
           (fun s holds => sourced s decoder.count here_ holds) (fun us ok => ?_) ended
           decoder.draws s holds
         have given := decoded decoder us ok
@@ -483,10 +485,10 @@ mutual
         exact Draws.run_valid sourced decoded ended parts s asked holds
   theorem Draws.run_valid {asks : Nat → Prop}
       (sourced : ∀ s count, asks count → inv s →
-        (source s count).Each permitted here (fun out => UnitsOf M unitTy count out.1 ∧ inv out.2)
+        (source s count).Each permitted here (fun out => Draw.UnitsOf M unitTy count out.1 ∧ inv out.2)
           onHalt)
       (decoded : ∀ {τ : V.Ty} (decoder : Decoder V fns unitTy τ) units,
-        UnitsOf M unitTy decoder.count units →
+        Draw.UnitsOf M unitTy decoder.count units →
           match decoder.decodeAt M fnTable units with
           | .ok (some v) => M.Valid τ v
           | .ok none => True

@@ -10,16 +10,17 @@ public import Zkc.Core.Format.Compose
 /-!
 What a telling line keeps, on every path.
 
-A telling line whose source is squeezed asks nothing of the world: a coin of the verifier that
-the prover hears is drawn from the line's state and told by each of the two roles. So a
-property of a protocol on every path whose public coins range over their laws becomes, under
-the line, a property on every path whose replies are a source's alone, where the line's own
-computations are defined and what it draws is a value that the coin's law allows.
+A telling line draws a coin of the verifier that the prover hears from its own source of
+units, and each of the two roles tells it. So a property of a protocol on every path whose
+public coins range over their laws becomes, under the line, a property on every path whose
+replies are a source's alone, where the line's own computations are defined and what it draws
+is a value that the coin's law allows.
 
 `Telling.Kept` is what the line owes at one clause, for an invariant of its state and a
 condition on the protocol's events: an absorbed message leaves a state in the invariant; a
-coin has its plan; the source gives valid units at each count that a plan reads; a decoder
-gives a valid value or nothing. `Telling.onProtocol_kept` is the clause at one event, and
+coin has its plan; the line's source of units gives valid units at each count that a plan
+reads, asking the world only what the source of answers has (nothing, where it computes); a
+decoder gives a valid value or nothing. `Telling.onProtocol_kept` is the clause at one event, and
 `Telling.run_kept` the protocol under the line (`Process.Follows.under`).
 
 The property is an automaton whose state is the wire of the path as the prover has it
@@ -52,31 +53,6 @@ def Telling.wireAfter (prover verifier : Role) (wire : Transport.Wire M) (op : G
     (reply : (GSig M).Reply op) : Transport.Wire M :=
   wire ++ Transport.wireOf prover verifier prover [Event.ofStep ⟨op, reply⟩]
 
-/-- The wire of a run's events is the wire of its first event, then the wire of the rest. -/
-theorem Transport.wireOf_cons (prover verifier teller : Role) (e : Event M)
-    (rest : List (Event M)) :
-    Transport.wireOf prover verifier teller (e :: rest) =
-      Transport.wireOf prover verifier teller [e] ++
-        Transport.wireOf prover verifier teller rest := by
-  cases e with
-  | flow kind giver getters at_ τ x =>
-      simp only [Transport.wireOf]
-      split
-      · rfl
-      · split <;> rfl
-  | given => rfl
-
-/-- **The wire that the events of a run reach, one event after another, is the wire of the
-events.** -/
-theorem Transport.wireOf_foldl (prover verifier teller : Role) :
-    ∀ (events : List (Event M)) (wire : Transport.Wire M),
-      events.foldl (fun wire e => wire ++ Transport.wireOf prover verifier teller [e]) wire =
-        wire ++ Transport.wireOf prover verifier teller events
-  | [], wire => (List.append_nil wire).symm
-  | e :: rest, wire => by
-      rw [List.foldl_cons, Transport.wireOf_foldl prover verifier teller rest,
-        Transport.wireOf_cons prover verifier teller e rest, List.append_assoc]
-
 /-- At a flow at an occurrence of the program, the wire after it below a line is the wire
 with what the flow adds above. -/
 theorem Telling.wireAfter_flow (prover verifier : Role) (tellP : Key)
@@ -105,24 +81,43 @@ theorem Telling.wireAfter_other (prover verifier : Role) (tellP : Key)
   | coin law =>
       simp [Telling.wireAfter, Event.ofStep, Transport.wireOf, Telling.wireStep, other law rfl]
 
+/-- A value that the world gives adds nothing to the wire below a line. -/
+theorem Telling.wireAfter_given (prover verifier : Role) (wire : Transport.Wire M)
+    {kind : GivenKind V} {owner : Role} {hearers : List Role} {at_ : Occurrence}
+    {ins : List V.Ty} {payload : HList M.Val ins} {τ : V.Ty} (v : M.Val τ) :
+    Telling.wireAfter prover verifier wire (.given kind owner hearers at_ ins payload τ) v =
+      wire := by
+  simp [Telling.wireAfter, Event.ofStep, Transport.wireOf]
+
 /-- **What is asked of an event below a telling line**: a value that the prover gives
 crosses, and the source has an answer at a value that the world gives. -/
 def Telling.Below (prover : Role) (source : Zkc.Core.Source M) : GOp M → Prop
   | .flow _ giver _ _ τ x => giver = prover → Ty.Crosses M.toCarriers τ x
   | .given _ _ _ at_ _ _ τ => (source at_ τ).isSome = true
 
+/-- What a line's source may ask below while a coin is drawn: a value that the world gives,
+for which the source has an answer. A source that computes asks nothing; one that asks a
+service asks its request. -/
+def Telling.Asks (source : Zkc.Core.Source M) : GOp M → Prop
+  | .flow .. => False
+  | .given _ _ _ at_ _ _ τ => (source at_ τ).isSome = true
+
 /-- A stop of the line that is a coin's draws run out. -/
 def Telling.Exhausted (own : Key) (stop : List Role × Stop) : Prop :=
   ∃ at_, stop.2 = Telling.exhaustedAt own at_
 
-/-- **What a telling line with a squeezed source owes at one clause**, for an invariant of
-its state, a condition on the protocol's events and a condition on the counts that a plan
-reads: a message that it absorbs leaves a state in the invariant; a coin that it derives has
-its plan, whose counts meet the condition, and the state after the coin's label is in the
-invariant; a decoder on the units of one draw gives a valid value or nothing; and the source
-at such a count gives the units of one draw, valid, and a state in the invariant. -/
+/-- **What a telling line owes at one clause**, for an invariant of its state, a condition on
+the protocol's events, a condition on the counts that a plan reads and a source of the
+world's answers: a message that it absorbs leaves a state in the invariant; a coin that it
+derives has its plan, whose counts meet the condition, and the state after the coin's label is
+in the invariant; a decoder on the units of one draw gives a valid value or nothing; and the
+line's own source of units, at such a count and from a state in the invariant, on every path
+of the world's answers, asks only values that the world gives and has an answer for, and
+returns the units of one draw, valid, with a state in the invariant. A source that computes
+asks nothing, so this is that its computation is defined; for one that asks a service it is
+a condition on the service's answers. -/
 structure Telling.Kept (t : Telling M fns σ) (prover verifier : Role) (inv : σ → Prop)
-    (here : GOp M → Prop) (asks : Nat → Prop) : Prop where
+    (here : GOp M → Prop) (asks : Nat → Prop) (source : Zkc.Core.Source M) : Prop where
   absorbs : ∀ s kind getters at_ τ (x : M.Val τ), inv s →
     here (.flow kind prover getters at_ τ x) → verifier ∈ getters →
     t.absorbs at_.slot kind τ = true → ∃ s', t.absorb s at_ τ x = .ok s' ∧ inv s'
@@ -131,13 +126,16 @@ structure Telling.Kept (t : Telling M fns σ) (prover verifier : Role) (inv : σ
     ∃ draw s', t.begin s at_ law τ = .ok (draw, s') ∧ inv s' ∧
       ∀ count, count ∈ Draw.counts draw → asks count
   decodes : ∀ {τ : V.Ty} (decoder : Decoder V fns t.unitTy τ) units,
-    UnitsOf M t.unitTy decoder.count units →
+    Draw.UnitsOf M t.unitTy decoder.count units →
       match decoder.decodeAt M t.fnTable units with
       | .ok (some v) => M.Valid τ v
       | .ok none => True
       | .error _ => False
-  squeezes : ∃ squeeze, t.source = .squeezed squeeze ∧ ∀ s count, asks count → inv s →
-    ∃ units s', squeeze s count = .ok (units, s') ∧ UnitsOf M t.unitTy count units ∧ inv s'
+  draws : ∀ (own : Key) (hearers : List Role) (at_ : Occurrence) (state : σ × Nat) count,
+    asks count → inv state.1 →
+      (t.source.onProtocol prover verifier own hearers at_ state count).Each
+        (Source.Gives M source) (Telling.Asks source)
+        (fun out => Draw.UnitsOf M t.unitTy count out.1 ∧ inv out.2.1) (Telling.Exhausted own)
 
 variable (t : Telling M fns σ) {prover verifier : Role} {inv : σ → Prop} {here : GOp M → Prop}
   {asks : Nat → Prop} {permitted : ∀ op, (GSig M).Reply op → Prop}
@@ -151,7 +149,8 @@ its reply is permitted, its occurrence is the program's and a message of the pro
 at a coin that the line derives, every valid value is permitted and crosses; at every other
 given value, the source has an answer, which is permitted. -/
 theorem Telling.onProtocol_kept (apart : prover ≠ verifier)
-    (kept : t.Kept prover verifier inv here asks) (tellP tellV own : Key) (source : Zkc.Core.Source M)
+    {source : Zkc.Core.Source M} (kept : t.Kept prover verifier inv here asks source)
+    (tellP tellV own : Key)
     (flows : ∀ kind giver getters at_ τ (x : M.Val τ),
       here (.flow kind giver getters at_ τ x) →
         permitted (.flow kind giver getters at_ τ x) () ∧ at_.addedByLine = false ∧
@@ -209,35 +208,33 @@ theorem Telling.onProtocol_kept (apart : prover ≠ verifier)
               subst same'
               obtain ⟨draw, s', begun, again, asked⟩ :=
                 kept.begins s law hearers at_ ins payload τ holds meets hears
-              obtain ⟨squeeze, squeezed, squeezes⟩ := kept.squeezes
               unfold Telling.coinOnProtocol
               rw [begun]
               have drawn :
                   (draw.run M t.fnTable (t.source.onProtocol prover verifier own hearers at_)
                     (fun why => ([prover, verifier], why))
                     ([prover, verifier], Telling.exhaustedAt own at_) (s', 0)).Each
-                    (Source.Gives M source) (fun _ => False)
+                    (Source.Gives M source) (Telling.Asks source)
                     (fun out => M.Valid τ out.1 ∧ inv out.2.1) (Telling.Exhausted own) := by
                 refine Draw.run_valid (M := M) (inv := fun state : σ × Nat => inv state.1)
-                  (asks := asks) (fun state count wanted kept' => ?_)
+                  (asks := asks)
+                  (fun state count wanted kept' => kept.draws own hearers at_ state count wanted kept')
                   (fun decoder units ok => ?_) ⟨at_, rfl⟩ draw (s', 0) asked again
-                · unfold Telling.Source.onProtocol
-                  rw [squeezed]
-                  obtain ⟨units, next, gave, valid, more⟩ :=
-                    squeezes state.1 count wanted kept'
-                  dsimp only
-                  rw [gave]
-                  exact ⟨valid, more⟩
-                · have given := kept.decodes decoder units ok
-                  cases found : decoder.decodeAt M t.fnTable units with
-                  | ok value =>
-                      rw [found] at given
-                      cases value with
-                      | some v => exact given
-                      | none => trivial
-                  | error stop => rw [found] at given; exact given.elim
+                have given := kept.decodes decoder units ok
+                cases found : decoder.decodeAt M t.fnTable units with
+                | ok value =>
+                    rw [found] at given
+                    cases value with
+                    | some v => exact given
+                    | none => trivial
+                | error stop => rw [found] at given; exact given.elim
               refine Process.Follows.bind
-                (Process.Each.followsAt wire (fun _ no => False.elim no) _ drawn) fun q' out result => ?_
+                (Process.Each.followsAt wire
+                  (fun op asked' => by
+                    cases op with
+                    | flow => exact asked'.elim
+                    | given => exact ⟨asked', fun v => Telling.wireAfter_given prover verifier wire v⟩)
+                  _ drawn) fun q' out result => ?_
               obtain ⟨rfl, valid, more⟩ := result
               obtain ⟨allowed, crosses⟩ := heard law hearers at_ ins payload τ meets hears out.1
                 valid
@@ -261,7 +258,8 @@ gives crosses and the source has an answer at every value asked of it; and it re
 that condition, on the wire that `Transport.wireOf` reads of the events, and a state in the
 invariant, or stops with a coin's draws run out. -/
 theorem Telling.run_kept (apart : prover ≠ verifier)
-    (kept : t.Kept prover verifier inv here asks) (tellP tellV own : Key) (source : Zkc.Core.Source M)
+    {source : Zkc.Core.Source M} (kept : t.Kept prover verifier inv here asks source)
+    (tellP tellV own : Key)
     (flows : ∀ kind giver getters at_ τ (x : M.Val τ),
       here (.flow kind giver getters at_ τ x) →
         permitted (.flow kind giver getters at_ τ x) () ∧ at_.addedByLine = false ∧
@@ -295,8 +293,8 @@ theorem Telling.run_kept (apart : prover ≠ verifier)
       (fun above below state => below = above ∧ inv state)
       (fun op s above below meets related => by
         obtain ⟨rfl, holds'⟩ := related
-        exact t.onProtocol_kept apart kept tellP tellV own source flows heard others op s below
-          meets holds')
+        exact t.onProtocol_kept apart kept tellP tellV own flows heard others op s below meets
+          holds')
       (fun _ _ _ _ _ stop => stop.elim) p s wire wire ⟨rfl, holds⟩ does)
 
 end

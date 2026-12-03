@@ -16,7 +16,9 @@ are the automaton's. It is `Process.Every` with a condition on the effects
 reply here is such") is a condition on the effect, so there is no second one. The conditions
 on a role's process under its lines are stated with it. A process whose effects an automaton
 leaves where it is follows that automaton from any state and ends in it
-(`Process.Each.followsAt`). Nothing here depends on a vocabulary.
+(`Process.Each.followsAt`); it follows every automaton that allows its effects, whatever the
+moves (`Process.Each.follows`); and an automaton that it follows may ask the condition of each
+effect too (`Process.Follows.withEach`). Nothing here depends on a vocabulary.
 -/
 
 namespace Zkc.Core
@@ -129,29 +131,30 @@ theorem and {here' : S.Op → Prop} {onDone onDone' : A → Prop} {onHalt' : H �
       ⟨⟨first.1, second.1⟩, fun reply allowed => and (first.2 reply allowed) (second.2 reply allowed)⟩
 
 /-- **With an automaton of any state**: a process whose effects satisfy `here` follows the
-automaton that allows those effects at every state, whatever its moves. -/
-theorem follows {Q : Type} (next : Q → (op : S.Op) → S.Reply op → Q) {onDone : A → Prop} :
-    ∀ (p : Process S H A) (q : Q), p.Each permitted here onDone onHalt →
-      Process.Follows permitted (fun _ => here) next (fun _ => onDone) (fun _ => onHalt) q p
-  | .done _, _, result => result
-  | .halt _, _, stopped => stopped
-  | .call op k, q, each =>
-      ⟨each.1, fun reply ok => follows next (k reply) (next q op reply) (each.2 reply ok)⟩
+automaton that allows those effects at every state, whatever its moves. The case of
+`Process.Follows.simulates` in which nothing relates the two states. -/
+theorem follows {Q : Type} (next : Q → (op : S.Op) → S.Reply op → Q) {onDone : A → Prop}
+    (p : Process S H A) (q : Q) (each : p.Each permitted here onDone onHalt) :
+    Process.Follows permitted (fun _ => here) next (fun _ => onDone) (fun _ => onHalt) q p :=
+  Process.Follows.simulates (allowed := fun (_ : Unit) => here) (next := fun _ _ _ => ())
+    (onDone := fun _ => onDone) (onHalt := fun _ => onHalt) (fun _ _ => True)
+    (fun _ _ _ _ ok => ⟨ok, fun _ answered => ⟨answered, trivial⟩⟩) (fun _ _ _ _ done => done)
+    (fun _ _ _ _ stopped => stopped) p () q trivial each
 
 /-- **An automaton with a condition on each effect**: a process that follows an automaton and
-whose every effect, whatever the replies, satisfies a condition follows the automaton that
-allows an effect where both hold. -/
+whose every effect, on every path of the same replies, satisfies a condition follows the
+automaton that allows an effect where both hold. -/
 theorem _root_.Zkc.Core.Process.Follows.withEach {Q : Type} {allowed : Q → S.Op → Prop}
     {next : Q → (op : S.Op) → S.Reply op → Q} {onDone : Q → A → Prop} {onStop : Q → H → Prop}
     {also : S.Op → Prop} :
     ∀ (p : Process S H A) (q : Q), Process.Follows permitted allowed next onDone onStop q p →
-      p.Each (fun _ _ => True) also (fun _ => True) (fun _ => True) →
+      p.Each permitted also (fun _ => True) (fun _ => True) →
       Process.Follows permitted (fun q op => allowed q op ∧ also op) next onDone onStop q p
   | .done _, _, result, _ => result
   | .halt _, _, stopped, _ => stopped
   | .call _ k, _, follows, each =>
       ⟨⟨follows.1, each.1⟩, fun reply ok =>
-        Process.Follows.withEach (k reply) _ (follows.2 reply ok) (each.2 reply trivial)⟩
+        Process.Follows.withEach (k reply) _ (follows.2 reply ok) (each.2 reply ok)⟩
 
 /-- A loop: an invariant that each iteration keeps. -/
 theorem iterate {inv : A → Prop} {step : Nat → A → Process S H A}

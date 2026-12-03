@@ -28,7 +28,7 @@ hand-written wire is here proved of the wire of a run; the other wires are writt
 - The authored scheme (`authored_complete`): no transcript and so no line; the two roles
   compute the challenge themselves, and the wire has no told value.
 - A scheme whose entry applies a callee of two blocks (`blocks_complete`): two rounds at the
-  same sites under the two blocks' frames, so two messages and two coins at one slot each,
+  same sites under the two blocks' frames, so four messages at two slots and two coins at one,
   against a source whose nonce differs by the block, so that the two rounds differ.
 - A retried scheme whose abort reads the public coin (`coin_abort_complete`), at the witness
   `3` and the statement `8`: the prover aborts where the challenge is `2`, which it is at the

@@ -5,7 +5,8 @@ public import Zkc.Core.Scheme.LinesKept
 @[expose] public section
 
 /-!
-A scheme is complete, from a property of its protocol on every path.
+Where a scheme's protocol is complete on every path, the scheme is accepted or a coin's draws
+run out.
 
 `Lines.complete_on_run` asks things of runs of the protocol under a scheme's lines: one
 returns, and its wire's values cross. A scheme's author knows the protocol as written and the
@@ -17,27 +18,33 @@ written (`protocolMeaning`), on every path whose replies are, at a coin that a r
 value that its law allows, and at every other value that the world gives, a source's answer
 (`Source.Replies`). Its state is the wire of the path as the prover has it under the scheme's
 lines (`Telling.wireStep`). It asks that the protocol never stops; that each event meets
-`Lines.Meets` (the source has an answer where a value is asked of it; a message of the prover
-crosses; at a coin that a role hears, every valid value of its type is one that its law allows
-there, and crosses); and that where it returns, a condition holds of its results and the
+`Lines.Meets` (a message of the prover crosses; at a coin that a role hears, every valid value
+of its type is one that its law allows there, and crosses; at every other given value the
+source has an answer); and that where it returns, a condition holds of its results and the
 recovered messages of the path are what the recovery computes from the statement and what the
-proof holds of the path's wire (`Lines.Recovers`). A record that recovers nothing has it from
-a `Process.Each` (`Lines.completeFor_of_each`).
+proof holds of the path's wire (`Lines.Recovers`). So it is the protocol's completeness
+together with the recovery's correctness on the protocol's paths; a record that recovers
+nothing has it from a `Process.Each` (`Lines.completeFor_of_each`).
 
-**The theorem.** Where the layout is lawful and the statement's inputs cross, there is a run
-of the protocol under the scheme's lines against the source that returns results that the
-condition holds of, on which the prover of the scheme alone returns its part with a proof and
-the verifier alone on that proof returns its part; or that protocol has a run that stops with
-a coin's draws run out. No hypothesis is about a run: a run against a source is unique, so a
-condition over runs would be a condition on the one run that the transcript makes.
+**The theorem.** Where the layout is lawful and the statement's inputs cross, the scheme is
+accepted (`Lines.Accepted`: there is a run of the protocol under the scheme's lines against
+the source that returns results that the condition holds of, on which the prover of the scheme
+alone returns its part with a proof and the verifier alone on that proof returns its part), or
+the scheme is derived and that protocol has a run that stops with a coin's draws run out
+(`Lines.DrawsRunOut`). A run against a source is the only one, so the two exclude each other:
+of the two, the first holds where the protocol under the lines returns
+(`Lines.accepted_of_run`) and of an authored scheme (`Lines.accepted_of_authored`). Nothing
+here bounds how often a coin's draws run out. No hypothesis is about a run: a condition over the runs of the scheme
+would be a condition on the one run that the transcript makes.
 
 **The proof.** The scheme declares no retry, so the protocol under its lines is its telling
-line's run on the protocol as written (`Marked.plain_run`), or the protocol as written for an
-authored scheme: no mark of an attempt is read. The line keeps the automaton
-(`Telling.run_kept` with `Lines.telling_kept`; for an authored scheme no coin is heard and
-one automaton gives the other, `Process.Follows.simulates`): below the line the replies are
-the source's alone and the state is the wire that `Transport.wireOf` reads of the events. A
-run is read off (`GRun.of_follows`), its wire is the state reached, whose values cross
+line's run on the protocol as written, the marks of an attempt resolved as the protocol as
+written resolves them (`Marked.plain_run`), or the protocol as written for an authored
+scheme. The line keeps the automaton (`Telling.run_kept` with `Lines.telling_kept`; for an
+authored scheme no coin is heard and one automaton gives the other,
+`Process.Follows.simulates`): below the line the replies are the source's alone and the state
+is the wire that `Transport.wireOf` reads of the events. A run is read off
+(`GRun.of_follows`), its wire is the state reached, whose values cross
 (`Process.Follows.invariant`), and `Lines.complete_on_run` at the number `0` gives the two
 roles.
 -/
@@ -93,7 +100,9 @@ theorem written_follows (values : HList (LVal M) L.entry.ins) (source : Source M
         wire ++ Telling.wireStep L.prover L.verifier Lines.tellsProver op reply)
       (fun wire out => post out ∧ L.Recovers M values wire) (fun _ _ => False) []
       (Marked.plain M (protocolMarked M L.admitted.program L.callee [] values)) := by
-  refine Process.Follows.withEach _ _ ?_ (L.written_ofShape M values)
+  refine Process.Follows.withEach _ _ ?_
+    (Process.Each.mono (fun _ _ _ => trivial) (fun _ ok => ok) (fun _ ok => ok)
+      (fun _ ok => ok) (L.written_ofShape M values))
   rw [protocolMarked_plain]
   exact (Process.Follows.map_iff _ _ _).mpr complete
 
@@ -110,7 +119,7 @@ theorem protocolAt_kept (single : L.declaration.retry = none)
     Process.Follows (Source.Gives M source) (fun _ op => Telling.Below L.prover source op)
       (Telling.wireAfter L.prover L.verifier)
       (fun wire out => post out ∧ L.Recovers M values wire)
-      (fun _ stop => Telling.Exhausted Lines.tells stop) []
+      (fun _ stop => L.derived.isSome = true ∧ Telling.Exhausted Lines.tells stop) []
       (L.protocolAt M .derived values k) := by
   have written := L.written_follows M values source post complete
   unfold protocolAt
@@ -169,23 +178,13 @@ theorem protocolAt_kept (single : L.declaration.retry = none)
       rw [Marked.plain_map, Marked.plain_run]
       refine (Process.Follows.map_iff _ _ _).mpr ?_
       exact Process.Follows.mono (fun _ _ ok => ok) (fun _ _ ok => ok)
-        (fun _ _ done => done.1) (fun _ _ stop => stop) _ _
+        (fun _ _ done => done.1) (fun _ _ stop => ⟨by rw [some_]; rfl, stop⟩) _ _
         ((d.telling M L).run_kept L.apart (L.telling_kept M some_ source) Lines.tellsProver
-          Lines.tellsVerifier Lines.tells source
+          Lines.tellsVerifier Lines.tells
           (fun _ _ _ _ _ _ meets => L.meets_flow M source meets)
           (fun _ _ _ _ _ _ meets hears v valid => L.meets_heard M source meets.1 hears v valid)
           (fun _ _ _ _ _ _ _ meets other => L.meets_others M source meets other) _ s₀ [] valid
           written)
-
-/-- A wire whose values cross, with a wire after it whose values cross. -/
-theorem crossesWire_append :
-    ∀ (first second : Transport.Wire M), CrossesWire M first → CrossesWire M second →
-      CrossesWire M (first ++ second)
-  | [], _, _, later => later
-  | .message _ _ _ :: rest, second, ⟨here, more⟩, later =>
-      ⟨here, crossesWire_append rest second more later⟩
-  | .told _ _ _ :: rest, second, ⟨here, more⟩, later =>
-      ⟨here, crossesWire_append rest second more later⟩
 
 /-- The values of the wire after an event below the lines cross, where those before it do and
 a value that the prover gives crosses. -/
@@ -204,10 +203,51 @@ theorem crossesWire_after (source : Source M) (wire : Transport.Wire M) (op : GO
         · trivial
   | given => trivial
 
-/-- **From the protocol under the lines on every path of a source's replies, the scheme's two
-roles**: a run that returns, on which the prover alone returns its part with a proof and the
-verifier alone on that proof returns its part, or a run that stops with a coin's draws run
-out. -/
+/-- **A scheme is accepted**, at inputs, against a source, for a condition on the results:
+there is a run of the protocol under the scheme's lines against the source that returns
+results that the condition holds of, on which the two roles do their parts, each alone
+(`Lines.RolesReturn`). -/
+def Accepted (values : HList (LVal M) L.entry.ins) (source : Source M)
+    (post : HList (LVal M) L.entry.outs → Prop) : Prop :=
+  ∃ events out,
+    GRun M source (L.protocolAt M .derived values 0) events (.returned out) ∧ post out ∧
+      L.RolesReturn M .derived values source out
+
+/-- **A coin's draws run out**: the scheme is derived, and the protocol under its lines has a
+run against the source that stops at a coin whose draws gave no value up to the bound. -/
+def DrawsRunOut (values : HList (LVal M) L.entry.ins) (source : Source M) : Prop :=
+  L.derived.isSome = true ∧
+    ∃ events who why,
+      GRun M source (L.protocolAt M .derived values 0) events (.stopped who why) ∧
+        Telling.Exhausted Lines.tells (who, why)
+
+/-- **Of the theorem's two conclusions, the first holds where the protocol under the lines
+returns**: a run against a source is the only one (`GRun.unique`), so a run that returns
+leaves no run in which a coin's draws run out. The premise is the theorem's conclusion; a run
+that returns does not alone give that the two roles do their parts. -/
+theorem accepted_of_run {values : HList (LVal M) L.entry.ins} {source : Source M}
+    {post : HList (LVal M) L.entry.outs → Prop}
+    (either : L.Accepted M values source post ∨ L.DrawsRunOut M values source)
+    {events : List (Event M)} {out : HList (LVal M) L.entry.outs}
+    (run : GRun M source (L.protocolAt M .derived values 0) events (.returned out)) :
+    L.Accepted M values source post := by
+  rcases either with accepted | ⟨_, _, _, _, stopped, _⟩
+  · exact accepted
+  · cases (GRun.unique M run stopped).2
+
+/-- **Of the theorem's two conclusions, the first holds of an authored scheme**: it has no line
+whose draws could run out. The premise is the theorem's conclusion. -/
+theorem accepted_of_authored {values : HList (LVal M) L.entry.ins} {source : Source M}
+    {post : HList (LVal M) L.entry.outs → Prop} (authored : L.derived = none)
+    (either : L.Accepted M values source post ∨ L.DrawsRunOut M values source) :
+    L.Accepted M values source post := by
+  rcases either with accepted | ⟨derived, _⟩
+  · exact accepted
+  · rw [authored] at derived
+    cases derived
+
+/-- **From the protocol under the lines on every path of a source's replies, the scheme is
+accepted or a coin's draws run out.** -/
 theorem complete_of_kept (plain : L.declaration.samples.isEmpty = true)
     (single : L.declaration.retry = none) (lawful : L.LayoutLawful M)
     (values : HList (LVal M) L.entry.ins) (source : Source M)
@@ -215,19 +255,9 @@ theorem complete_of_kept (plain : L.declaration.samples.isEmpty = true)
     (kept : Process.Follows (Source.Gives M source)
       (fun _ op => Telling.Below L.prover source op) (Telling.wireAfter L.prover L.verifier)
       (fun wire out => post out ∧ L.Recovers M values wire)
-      (fun _ stop => Telling.Exhausted Lines.tells stop) []
+      (fun _ stop => L.derived.isSome = true ∧ Telling.Exhausted Lines.tells stop) []
       (L.protocolAt M .derived values 0)) :
-    (∃ events out,
-      GRun M source (L.protocolAt M .derived values 0) events (.returned out) ∧ post out ∧
-        ∃ proof recordP recordV,
-          Alone M source L.prover (L.proves M .derived (hideAll M L.prover values)) recordP
-            (.returned (hideAll M L.prover out, proof)) ∧
-          Alone M source L.verifier
-            (L.verifies M .derived (hideAll M L.verifier values) proof) recordV
-            (.returned (hideAll M L.verifier out))) ∨
-      ∃ events who why,
-        GRun M source (L.protocolAt M .derived values 0) events (.stopped who why) ∧
-          Telling.Exhausted Lines.tells (who, why) := by
+    L.Accepted M values source post ∨ L.DrawsRunOut M values source := by
   have crossing := Process.Follows.invariant (CrossesWire M)
     (fun wire op reply crosses below _ => L.crossesWire_after M source wire op reply crosses below)
     _ [] trivial kept
@@ -236,23 +266,25 @@ theorem complete_of_kept (plain : L.declaration.samples.isEmpty = true)
       (step := fun wire e => wire ++ Transport.wireOf L.prover L.verifier L.prover [e])
       (fun _ _ _ _ _ _ _ _ below => below) _ [] crossing
   rw [Transport.wireOf_foldl, List.nil_append] at ends
-  rcases ends with ⟨out, run, ⟨holds, recovers⟩, crosses⟩ | ⟨who, why, run, exhausted, _⟩
+  rcases ends with ⟨out, run, ⟨holds, recovers⟩, crosses⟩ | ⟨who, why, run, ⟨derived, exhausted⟩, _⟩
   · exact .inl ⟨events, out, run, holds,
       L.complete_on_run M .derived values source 0 plain lawful
         (by unfold attempts; rw [single]; exact Nat.zero_lt_one)
         (fun bound site declared => by rw [single] at declared; cases declared)
         (fun j before => absurd before (Nat.not_lt_zero j)) run crosses recovers⟩
-  · exact .inr ⟨events, who, why, run, exhausted⟩
+  · exact .inr ⟨derived, events, who, why, run, exhausted⟩
 
-/-- **A scheme is complete, from its protocol's completeness on every path.** For a scheme
-that declares no samples and no retry, with a lawful layout, at inputs whose statement
-crosses, against a source: where the protocol as written is complete against the source for a
-condition on its results (`Lines.CompleteFor`), there is a run of the protocol under the
-scheme's lines against the source that returns results that the condition holds of, on which
-the prover of the scheme, alone against the source, returns its part of them with a proof and
-the verifier, alone on that proof, returns its part; or that protocol has a run that stops
-with a coin's draws run out. Where the coins are derived, and for an authored scheme, which
-has no such stop of a line. -/
+/-- **Where a scheme's protocol is complete on every path, the scheme is accepted or a coin's
+draws run out.** For a scheme that declares no samples and no retry, with a lawful layout, at
+inputs whose statement crosses, against a source: where the protocol as written is complete
+against the source for a condition on its results (`Lines.CompleteFor`), the scheme is
+accepted (`Lines.Accepted`: a run of the protocol under the scheme's lines returns results
+that the condition holds of, and on it the prover of the scheme, alone against the source,
+returns its part with a proof and the verifier, alone on that proof, returns its part), or the
+scheme is derived and that protocol has a run that stops with a coin's draws run out
+(`Lines.DrawsRunOut`). The two exclude each other, a run against a source being the only one:
+of the two, the first holds where the protocol under the lines returns
+(`Lines.accepted_of_run`) and of an authored scheme (`Lines.accepted_of_authored`). -/
 theorem complete (plain : L.declaration.samples.isEmpty = true)
     (single : L.declaration.retry = none) (lawful : L.LayoutLawful M)
     (values : HList (LVal M) L.entry.ins) (source : Source M)
@@ -260,17 +292,7 @@ theorem complete (plain : L.declaration.samples.isEmpty = true)
     (statement : ∀ input, input ∈ inputsStatement M L.prover L.verifier values →
       Ty.Crosses M.toCarriers input.1 input.2)
     (complete : L.CompleteFor M values source post) :
-    (∃ events out,
-      GRun M source (L.protocolAt M .derived values 0) events (.returned out) ∧ post out ∧
-        ∃ proof recordP recordV,
-          Alone M source L.prover (L.proves M .derived (hideAll M L.prover values)) recordP
-            (.returned (hideAll M L.prover out, proof)) ∧
-          Alone M source L.verifier
-            (L.verifies M .derived (hideAll M L.verifier values) proof) recordV
-            (.returned (hideAll M L.verifier out))) ∨
-      ∃ events who why,
-        GRun M source (L.protocolAt M .derived values 0) events (.stopped who why) ∧
-          Telling.Exhausted Lines.tells (who, why) :=
+    L.Accepted M values source post ∨ L.DrawsRunOut M values source :=
   L.complete_of_kept M plain single lawful values source post
     (L.protocolAt_kept M single values source post statement complete 0)
 

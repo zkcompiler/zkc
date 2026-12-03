@@ -14,9 +14,11 @@ apart because each follows from the same direction of its parts: *reads back* (w
 wrote, followed by any units, is read as the value and those units), and *only what was
 written* (what the reader accepts is a value of the domain and the units that the writer gives
 for it). The ways of building a format here (a number below a bound, a Boolean, a pair, a
-collection of a size and one behind its length) keep both, and they keep a condition on the
-units that are written. `Writes` is the writer's half of *reads back* with that condition: a
-value of the domain is written, with units that meet it; the ways of building keep it too.
+collection of a size and one behind its length) keep both. `Writes` is the writer's half of
+*reads back* with a condition on the units: a value of the domain is written, with units that
+meet it; the ways of building keep it too. `WritesUnits` is the condition alone, of a write
+that succeeds, which `Writes` gives (`Writes.units`) and which with *reads back* gives
+`Writes` (`Writes.of`).
 -/
 
 namespace Zkc.Core
@@ -51,6 +53,22 @@ def WritesUnits (unit : U → Prop) (valid : A → Prop) (f : Format E U A) : Pr
 condition. What `ReadsBack` says of the writer, with what `WritesUnits` says of its units. -/
 def Writes (unit : U → Prop) (valid : A → Prop) (f : Format E U A) : Prop :=
   ∀ a, valid a → ∃ units, f.write a = .ok units ∧ ∀ u, u ∈ units → unit u
+
+/-- What a format writes for a value of the domain is units that meet the condition. -/
+theorem Writes.units {unit : U → Prop} {valid : A → Prop} {f : Format E U A}
+    (h : f.Writes unit valid) : f.WritesUnits unit valid := by
+  intro a units ok wrote
+  obtain ⟨own, wrote', good⟩ := h a ok
+  rw [wrote'] at wrote
+  cases wrote
+  exact good
+
+/-- A format that reads back what it writes, with units that meet a condition, writes. -/
+theorem Writes.of {unit : U → Prop} {valid : A → Prop} {f : Format E U A}
+    (reads : f.ReadsBack valid) (units : f.WritesUnits unit valid) : f.Writes unit valid :=
+  fun a ok =>
+    let ⟨written, wrote, _⟩ := reads a ok
+    ⟨written, wrote, units a written ok wrote⟩
 
 /-- Every refusal of the writer and of the reader meets a condition. -/
 def Refuses (ok : E → Prop) (f : Format E U A) : Prop :=
@@ -99,13 +117,6 @@ theorem bounded_onlyWritten {leaf : Format E U Nat} {bound : Nat} {unfit refuse 
       · rw [ite_eq_right below] at got
         cases got
 
-theorem bounded_writesUnits {leaf : Format E U Nat} {bound : Nat} {unfit refuse : E}
-    {unit : U → Prop} (h : leaf.WritesUnits unit (· < bound)) :
-    (bounded leaf bound unfit refuse).WritesUnits unit (· < bound) := by
-  intro n units below wrote
-  simp only [bounded, ite_eq_left below] at wrote
-  exact h n units below wrote
-
 /-! ## A Boolean, as a number below two -/
 
 /-- A Boolean as the number `0` or `1` of a format of naturals; another number is refused. -/
@@ -153,13 +164,6 @@ theorem bool_onlyWritten {nat : Format E U Nat} {refuse : E} {valid : Nat → Pr
         · rw [ite_eq_right one] at got
           cases got
 
-theorem bool_writesUnits {nat : Format E U Nat} {refuse : E} {unit : U → Prop}
-    (h : nat.WritesUnits unit (· < 2)) : (bool nat refuse).WritesUnits unit (fun _ => True) := by
-  intro b units _ wrote
-  cases b with
-  | false => exact h 0 units (by decide) wrote
-  | true => exact h 1 units (by decide) wrote
-
 /-! ## Nothing, and a pair -/
 
 /-- The format of the one value of `Unit`: no unit. -/
@@ -174,12 +178,6 @@ theorem unit_onlyWritten : (unit : Format E U Unit).OnlyWritten (fun _ => True) 
   intro units a rest got
   cases got
   exact ⟨trivial, [], rfl, rfl⟩
-
-theorem unit_writesUnits {unitOk : U → Prop} :
-    (unit : Format E U Unit).WritesUnits unitOk (fun _ => True) := by
-  intro _ units _ wrote
-  cases wrote
-  exact fun _ inside => nomatch inside
 
 /-- A pair: its first component, then its second. -/
 def pair (fa : Format E U A) (fb : Format E U B) : Format E U (A × B) where
@@ -228,27 +226,6 @@ theorem pair_onlyWritten {fa : Format E U A} {fb : Format E U B} {va : A → Pro
           obtain ⟨validB, second, wroteB, sameB⟩ := hb mid b rest givenB
           exact ⟨⟨validA, validB⟩, first ++ second, by simp only [pair, wroteA, wroteB],
             by rw [sameA, sameB, List.append_assoc]⟩
-
-theorem pair_writesUnits {fa : Format E U A} {fb : Format E U B} {va : A → Prop}
-    {vb : B → Prop} {unitOk : U → Prop} (ha : fa.WritesUnits unitOk va)
-    (hb : fb.WritesUnits unitOk vb) :
-    (pair fa fb).WritesUnits unitOk (fun p => va p.1 ∧ vb p.2) := by
-  intro p units valid wrote
-  simp only [pair] at wrote
-  cases wroteA : fa.write p.1 with
-  | error e => rw [wroteA] at wrote; cases wrote
-  | ok first =>
-      rw [wroteA] at wrote
-      dsimp only at wrote
-      cases wroteB : fb.write p.2 with
-      | error e => rw [wroteB] at wrote; cases wrote
-      | ok second =>
-          rw [wroteB] at wrote
-          cases wrote
-          intro u inside
-          rcases List.mem_append.mp inside with inFirst | inSecond
-          · exact ha p.1 first valid.1 wroteA u inFirst
-          · exact hb p.2 second valid.2 wroteB u inSecond
 
 /-! ## Collections -/
 
@@ -319,31 +296,6 @@ theorem readMany_written {f : Format E U A} {valid : A → Prop} (h : f.OnlyWrit
               · exact validA
               · exact validRest x inOthers
 
-theorem writeAll_units {f : Format E U A} {valid : A → Prop} {unitOk : U → Prop}
-    (h : f.WritesUnits unitOk valid) :
-    ∀ (xs : List A) (units : List U), (∀ x, x ∈ xs → valid x) → writeAll f xs = .ok units →
-      ∀ u, u ∈ units → unitOk u
-  | [], units, _, wrote => by
-      cases wrote
-      exact fun _ inside => nomatch inside
-  | x :: xs, units, all, wrote => by
-      simp only [writeAll] at wrote
-      cases wroteX : f.write x with
-      | error e => rw [wroteX] at wrote; cases wrote
-      | ok first =>
-          rw [wroteX] at wrote
-          dsimp only at wrote
-          cases wroteRest : writeAll f xs with
-          | error e => rw [wroteRest] at wrote; cases wrote
-          | ok others =>
-              rw [wroteRest] at wrote
-              cases wrote
-              intro u inside
-              rcases List.mem_append.mp inside with inFirst | inOthers
-              · exact h x first (all x List.mem_cons_self) wroteX u inFirst
-              · exact writeAll_units h xs others
-                  (fun y inY => all y (List.mem_cons_of_mem _ inY)) wroteRest u inOthers
-
 /-- A collection of a given size: its elements, one after another, and no unit where the size
 is zero. -/
 def many (f : Format E U A) (count : Nat) : Format E U (List A) where
@@ -363,12 +315,6 @@ theorem many_onlyWritten {f : Format E U A} {valid : A → Prop} {count : Nat}
   intro units xs rest got
   obtain ⟨all, length, written⟩ := readMany_written h count units xs rest got
   exact ⟨⟨all, length⟩, written⟩
-
-theorem many_writesUnits {f : Format E U A} {valid : A → Prop} {count : Nat}
-    {unitOk : U → Prop} (h : f.WritesUnits unitOk valid) :
-    (many f count).WritesUnits unitOk
-      (fun xs => (∀ x, x ∈ xs → valid x) ∧ xs.length = count) :=
-  fun xs units valid wrote => writeAll_units h xs units valid.1 wrote
 
 /-- A collection with no size: its length, by a format of naturals, then its elements. -/
 def counted (length : Format E U Nat) (f : Format E U A) : Format E U (List A) where
@@ -409,28 +355,6 @@ theorem counted_onlyWritten {length : Format E U Nat} {f : Format E U A} {valid 
       subst size
       exact ⟨⟨all, fit⟩, first ++ written, by simp only [counted, wroteLength, wrote],
         by rw [same, sameRest, List.append_assoc]⟩
-
-theorem counted_writesUnits {length : Format E U Nat} {f : Format E U A} {valid : A → Prop}
-    {fits : Nat → Prop} {unitOk : U → Prop} (hl : length.WritesUnits unitOk fits)
-    (h : f.WritesUnits unitOk valid) :
-    (counted length f).WritesUnits unitOk
-      (fun xs => (∀ x, x ∈ xs → valid x) ∧ fits xs.length) := by
-  intro xs units valid wrote
-  simp only [counted] at wrote
-  cases wroteLength : length.write xs.length with
-  | error e => rw [wroteLength] at wrote; cases wrote
-  | ok first =>
-      rw [wroteLength] at wrote
-      dsimp only at wrote
-      cases wroteAll : writeAll f xs with
-      | error e => rw [wroteAll] at wrote; cases wrote
-      | ok others =>
-          rw [wroteAll] at wrote
-          cases wrote
-          intro u inside
-          rcases List.mem_append.mp inside with inFirst | inOthers
-          · exact hl xs.length first valid.2 wroteLength u inFirst
-          · exact writeAll_units h xs others valid.1 wroteAll u inOthers
 
 /-! ## What a format writes -/
 

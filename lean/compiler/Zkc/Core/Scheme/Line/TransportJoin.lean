@@ -53,6 +53,31 @@ def Transport.wireOf (prover verifier teller : Role) : List (Event M) → Transp
       else Transport.wireOf prover verifier teller rest
   | .given .. :: rest => Transport.wireOf prover verifier teller rest
 
+/-- The wire of a run's events is the wire of its first event, then the wire of the rest. -/
+theorem Transport.wireOf_cons (prover verifier teller : Role) (e : Event M)
+    (rest : List (Event M)) :
+    Transport.wireOf prover verifier teller (e :: rest) =
+      Transport.wireOf prover verifier teller [e] ++
+        Transport.wireOf prover verifier teller rest := by
+  cases e with
+  | flow kind giver getters at_ τ x =>
+      simp only [Transport.wireOf]
+      split
+      · rfl
+      · split <;> rfl
+  | given => rfl
+
+/-- **The wire that the events of a run reach, one event after another, is the wire of the
+events.** -/
+theorem Transport.wireOf_foldl (prover verifier teller : Role) :
+    ∀ (events : List (Event M)) (wire : Transport.Wire M),
+      events.foldl (fun wire e => wire ++ Transport.wireOf prover verifier teller [e]) wire =
+        wire ++ Transport.wireOf prover verifier teller events
+  | [], wire => (List.append_nil wire).symm
+  | e :: rest, wire => by
+      rw [List.foldl_cons, Transport.wireOf_foldl prover verifier teller rest,
+        Transport.wireOf_cons prover verifier teller e rest, List.append_assoc]
+
 /-- The wire of what a role gave: its messages to the verifier, and what it told. -/
 def Transport.wireOfGave (verifier : Role) : List (Item M) → Transport.Wire M
   | [] => []

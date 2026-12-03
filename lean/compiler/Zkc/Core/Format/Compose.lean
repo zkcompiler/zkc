@@ -16,10 +16,10 @@ variant by its tag as a natural below the number of its alternatives and then it
 
 The composition keeps each direction of the leaves' law (`Format.compose_readsBack`,
 `Format.compose_onlyWritten`) on the values that cross (`Ty.Crosses`): the valid values whose
-naturals and lengths are below `2^64`. It keeps a condition on the units too
-(`Format.compose_writesUnits`), and it writes every value that crosses where each leaf that
-the type reads writes every value of its domain (`Format.compose_writes`): what a line that
-only writes under a layout needs of it.
+naturals and lengths are below `2^64`. It writes every value that crosses, with units that
+meet a condition, where each leaf that the type reads writes every value of its domain so
+(`Format.compose_writes`): what a line that only writes under a layout needs of it, and with
+`Format.Writes.units` the condition on the units that are written.
 -/
 
 namespace Zkc.Core
@@ -332,101 +332,6 @@ mutual
               Format.readChoice_onlyWritten others
                 (h.mono fun _ at_ => List.mem_append_right _ at_) tag units v rest given
             exact ⟨crosses, payload, by simp only [Format.writeChoice, wrote], same⟩
-end
-
-end
-
-/-! ## The units that are written -/
-
-/-- Each leaf writes units that meet a condition. -/
-abbrev Format.Leaves.WriteUnits (leaves : Format.Leaves E U C) (unitOk : U → Prop)
-    (types : List (Ty V.TypeKey)) : Prop :=
-  leaves.On (fun bound f => f.WritesUnits unitOk (· < bound))
-    (fun key f => f.WritesUnits unitOk (C.valid key)) types
-
-section
-variable {unitOk : U → Prop}
-
-mutual
-  /-- **Every unit that the composition writes for a value that crosses meets a condition that
-  every unit of a leaf that the type reads meets.** -/
-  theorem Format.compose_writesUnits : (τ : Ty V.TypeKey) →
-      leaves.WriteUnits unitOk τ.leafTypes →
-      (Format.compose C leaves unfit refuse τ).WritesUnits unitOk (Ty.Crosses C τ)
-    | .bool, h => Format.bool_writesUnits (Format.bounded_writesUnits (h.1 2 List.mem_cons_self))
-    | .nat, h => Format.bounded_writesUnits (h.1 Format.naturalBound List.mem_cons_self)
-    | .fin bound, h => Format.bounded_writesUnits (h.1 bound List.mem_cons_self)
-    | .seq item (some _), h => Format.many_writesUnits (Format.compose_writesUnits item h)
-    | .seq item none, h =>
-        Format.counted_writesUnits
-          (Format.bounded_writesUnits (h.1 Format.naturalBound List.mem_cons_self))
-          (Format.compose_writesUnits item (h.mono fun _ at_ => List.mem_cons_of_mem _ at_))
-    | .tuple items, h => Format.composeAll_writesUnits items h
-    | .record _ _ fields, h => Format.composeAll_writesUnits fields h
-    | .variant _ alternatives, h => by
-        intro choice units crosses wrote
-        simp only [Format.compose] at wrote
-        cases wroteChoice : Format.writeChoice C leaves unfit refuse alternatives choice with
-        | error e => rw [wroteChoice] at wrote; cases wrote
-        | ok p =>
-            obtain ⟨tag, payload⟩ := p
-            rw [wroteChoice] at wrote
-            dsimp only at wrote
-            cases wroteTag : (leaves.below unfit refuse alternatives.length).write tag with
-            | error e => rw [wroteTag] at wrote; cases wrote
-            | ok first =>
-                rw [wroteTag] at wrote
-                cases wrote
-                obtain ⟨below, inPayload⟩ :=
-                  Format.writeChoice_writesUnits alternatives
-                    (h.mono fun _ at_ => List.mem_cons_of_mem _ at_) choice tag payload crosses
-                    wroteChoice
-                intro u inside
-                rcases List.mem_append.mp inside with inFirst | inRest
-                · exact Format.bounded_writesUnits (h.1 alternatives.length List.mem_cons_self)
-                    tag first below wroteTag u inFirst
-                · exact inPayload u inRest
-    | .nominal key, h => h.2 key List.mem_cons_self
-
-  theorem Format.composeAll_writesUnits : (τs : Tys V.TypeKey) →
-      leaves.WriteUnits unitOk τs.leafTypes →
-      (Format.composeAll C leaves unfit refuse τs).WritesUnits unitOk (Tys.Crosses C τs)
-    | .nil, _ => Format.unit_writesUnits
-    | .cons head rest, h => fun p units crosses wrote =>
-        Format.pair_writesUnits
-          (Format.compose_writesUnits head (h.mono fun _ at_ => List.mem_append_left _ at_))
-          (Format.composeAll_writesUnits rest
-            (h.mono fun _ at_ => List.mem_append_right _ at_)) p units crosses wrote
-
-  theorem Format.writeChoice_writesUnits : (alternatives : Tys V.TypeKey) →
-      leaves.WriteUnits unitOk alternatives.leafTypes →
-      (choice : alternatives.Choice C) → (tag : Nat) → (payload : List U) →
-      Tys.CrossesChoice C alternatives choice →
-      Format.writeChoice C leaves unfit refuse alternatives choice = .ok (tag, payload) →
-      tag < alternatives.length ∧ ∀ u, u ∈ payload → unitOk u
-    | .nil, _, choice, _, _, _, _ => nomatch choice
-    | .cons head _, h, .inl v, tag, payload, crosses, wrote => by
-        simp only [Format.writeChoice] at wrote
-        cases given : (Format.compose C leaves unfit refuse head).write v with
-        | error e => rw [given] at wrote; cases wrote
-        | ok units =>
-            rw [given] at wrote
-            cases wrote
-            exact ⟨by simp only [Tys.length]; omega,
-              Format.compose_writesUnits head (h.mono fun _ at_ => List.mem_append_left _ at_)
-                v payload crosses given⟩
-    | .cons _ others, h, .inr v, tag, payload, crosses, wrote => by
-        simp only [Format.writeChoice] at wrote
-        cases given : Format.writeChoice C leaves unfit refuse others v with
-        | error e => rw [given] at wrote; cases wrote
-        | ok p =>
-            obtain ⟨inner, units⟩ := p
-            rw [given] at wrote
-            cases wrote
-            obtain ⟨below, inPayload⟩ :=
-              Format.writeChoice_writesUnits others
-                (h.mono fun _ at_ => List.mem_append_right _ at_) v inner payload crosses given
-            exact ⟨by simp only [Tys.length]; omega, inPayload⟩
 end
 
 end

@@ -263,25 +263,23 @@ def completeOnARun : Prop :=
       ∀ (events : List (Event M)) (out : HList (LVal M) L.entry.outs),
         GRun M source (L.protocolAt M world values k) events (.returned out) →
         Lines.CrossesWire M (L.sent events) → L.Recovers M values (L.sent events) →
-        ∃ proof recordP recordV,
-          Alone M source L.prover (L.proves M world (hideAll M L.prover values)) recordP
-            (.returned (hideAll M L.prover out, proof)) ∧
-          Alone M source L.verifier (L.verifies M world (hideAll M L.verifier values) proof)
-            recordV (.returned (hideAll M L.verifier out))
+        L.RolesReturn M world values source out
 
-/-- Progress: a scheme is complete, from its protocol's completeness on every path. For a
-resolved scheme with no samples and no retry declared, a model whose layout is lawful, inputs
-whose statement crosses, a source and a condition on the protocol's results: where the
-protocol as written is complete against the source for the condition (`Lines.CompleteFor`: on
-every path whose public coins range over their laws and whose other given values are the
-source's, it never stops, the source has an answer where a value is asked of it, a message of
-the prover crosses, at a coin that a role hears every valid value of its type is one that its
-law allows there and crosses, and where it returns the condition holds of its results and the
-recovery computes the recovered messages of the path's wire), there is a run of the protocol
+/-- Progress: where a scheme's protocol is complete on every path, the scheme's run is accepted
+or a coin's draws run out. For a resolved scheme with no samples and no retry declared, a
+model whose layout is lawful, inputs whose statement crosses, a source and a condition on the
+protocol's results: where the protocol as written is complete against the source for the
+condition (`Lines.CompleteFor`: on every path whose coins that a role hears range over their
+laws and whose other given values are the source's, it never stops, a message of the prover
+crosses, at a coin that a role hears every valid value of its type is one that its law allows
+there and crosses, at every other given value the source has an answer, and where it returns
+the condition holds of its results and the recovery computes the recovered messages of the
+path's wire), either the scheme is accepted (`Lines.Accepted`: there is a run of the protocol
 under the scheme's lines against the source that returns results that the condition holds of,
 on which the prover of the scheme, alone against the source, returns its part with a proof and
-the verifier, alone on that proof, returns its part; or that protocol has a run that stops
-with a coin's draws run out. Where the coins are derived, and for an authored scheme. No
+the verifier, alone on that proof, returns its part), or the scheme is derived and that
+protocol has a run that stops with a coin's draws run out (`Lines.DrawsRunOut`). Where the
+coins are derived, and for an authored scheme, of which the second is never the case. No
 hypothesis is about a run. -/
 def completeOnEveryPath : Prop :=
   ∀ (a : Admitted V) declaration (L : Lines V), c.resolve a declaration = .ok (some L) →
@@ -292,17 +290,7 @@ def completeOnEveryPath : Prop :=
       (∀ input, input ∈ inputsStatement M L.prover L.verifier values →
         Ty.Crosses M.toCarriers input.1 input.2) →
       L.CompleteFor M values source post →
-      (∃ events out,
-        GRun M source (L.protocolAt M .derived values 0) events (.returned out) ∧ post out ∧
-          ∃ proof recordP recordV,
-            Alone M source L.prover (L.proves M .derived (hideAll M L.prover values)) recordP
-              (.returned (hideAll M L.prover out, proof)) ∧
-            Alone M source L.verifier
-              (L.verifies M .derived (hideAll M L.verifier values) proof) recordV
-              (.returned (hideAll M L.verifier out))) ∨
-        ∃ events who why,
-          GRun M source (L.protocolAt M .derived values 0) events (.stopped who why) ∧
-            Telling.Exhausted Lines.tells (who, why)
+      L.Accepted M values source post ∨ L.DrawsRunOut M values source
 
 /-- A view: the identity of a scheme reads its declaration and the erased definitions that its
 entry and its declaration reach, and nothing else: not the association, not the annotation,

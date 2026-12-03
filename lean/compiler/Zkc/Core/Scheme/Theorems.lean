@@ -109,8 +109,9 @@ theorem lines_completeOnARun (c : Functions V) : Statements.completeOnARun c :=
     L.complete_on_run M world values source k plain lawful within once aborts run crosses
       recovers
 
-/-- **Every resolved scheme with no samples and no retry is complete where its protocol is, on
-every path**: `Lines.complete` holds of every record. -/
+/-- **Every resolved scheme with no samples and no retry is accepted, or a coin's draws run
+out, where its protocol is complete on every path**: `Lines.complete` holds of every
+record. -/
 theorem lines_completeOnEveryPath (c : Functions V) : Statements.completeOnEveryPath c :=
   fun _ _ L _ plain single M values source post lawful statement complete =>
     L.complete M plain single lawful values source post statement complete
