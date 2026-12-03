@@ -115,11 +115,16 @@ def runLinesSuite (env : SuiteEnv) : Nat × Array String := runChecks do
   -- A retry of four attempts whose abort reads the public coin, at the witness `10` and the
   -- statement `12`: the prover aborts where the challenge is `2`, which it is after the
   -- commitments of the nonces `6`, `5`, `8` and `9` (`18`, `9`, `3` and `6`); the nonce `4`
-  -- (the commitment `16`, the challenge `7`, the response `8`) gives the proof. Against the
-  -- nonces `6`, `5`, `4` the third attempt gives it. Against `6`, `5`, `8`, `4` the fourth
-  -- does, so the retry has no fewer than four attempts; against `6`, `5`, `8`, `9`, `4`, whose
-  -- fifth would, the prover stops `exhausted` at the retried attempt's occurrence, so it has no
-  -- more than four, and the stop is the retry's and not a coin's draws run out
+  -- (the commitment `16`, the challenge `7`, the response `8`) gives the proof `[16, 8]`, at
+  -- whichever number it is asked. A source's nonce beyond its list is `0`, which gives another
+  -- proof (`[1, 4]`). So the row `…_at_each_number` asks the proof `[16, 8]` against four
+  -- sources, whose nonce `4` is at the number `0`, `1`, `2` and `3` after nonces that abort: a
+  -- retry that tried a number out of this order, or skipped one, would ask a nonce beyond a
+  -- list first and give the other proof at one of them. Against `6`, `5`, `8`, `9`, `4`,
+  -- whose number `4` would give the proof, the prover stops `exhausted` at the retried
+  -- attempt's occurrence: the retry has no fifth attempt, and the stop is the retry's and not
+  -- a coin's draws run out. (The third nonce `8` is also the response's value; at this witness
+  -- the nonces that abort are `5`, `6`, `8`, `9` and `10`, the witness.)
   expect "lines_abort_on_the_public_coin" <|
     rowHolds deployModel 512 schnorrInputs deployEncoder env.admittedSuite coinAbortDecl
       (noncesByAttempt [6, 5, 4]) (fixedNonceSource 0) 10 12
@@ -129,12 +134,13 @@ def runLinesSuite (env : SuiteEnv) : Nat × Array String := runChecks do
         (linedProve deployModel 512 schnorrInputs (noncesByAttempt [6, 5, 4]) coinAbortLines
           10 12)
         (some [16, 8])
-      expectEq "lines_abort_on_the_public_coin_fourth_attempt"
-        (linedProve deployModel 512 schnorrInputs (noncesByAttempt [6, 5, 8, 4]) coinAbortLines
-            10 12,
-          proverStop deployModel 512 schnorrInputs (noncesByAttempt [6, 5, 8, 4]) coinAbortLines
-            10 12)
-        (some [16, 8], none)
+      expectEq "lines_abort_on_the_public_coin_at_each_number"
+        ([[4], [6, 4], [6, 5, 4], [6, 5, 8, 4]].map fun nonces =>
+          (linedProve deployModel 512 schnorrInputs (noncesByAttempt nonces) coinAbortLines
+              10 12,
+            proverStop deployModel 512 schnorrInputs (noncesByAttempt nonces) coinAbortLines
+              10 12))
+        (List.replicate 4 (some [16, 8], none))
       expectEq "lines_abort_on_the_public_coin_exhausts"
         (linedProve deployModel 512 schnorrInputs (noncesByAttempt [6, 5, 8, 9, 4])
             coinAbortLines 10 12,
