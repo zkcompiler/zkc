@@ -9,7 +9,7 @@
 | [Source language and frontend boundaries](source-elaboration.md) | review of source semantics, elaboration and the interface to admission and security properties |
 | [Security proof architecture](proof-architecture.md) | ownership across source, Core and proof automation, with acceptance criteria for larger changes |
 | [Lean toolchain](lean-toolchain.md) | pinned compiler, audit boundary and feature-adoption policy |
-| [The core language](spec/core/README.md) | the specification of the core language: its types and admission, its meaning, the declaration of a scheme, the package format and the stages |
+| [The core language](spec/core/README.md) | the specification of the core language: its types and admission, its meaning, the declaration of a scheme, the package format and the lines of a scheme |
 | [The source language](../language/README.md) | the reference of the source language, its libraries and its conformance tests |
 
 The guides of the Lean packages describe their modules, their tools and the statements of their

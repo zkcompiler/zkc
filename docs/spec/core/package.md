@@ -20,9 +20,9 @@ A package has two identities, for two purposes.
   `["zkc.core.proof/0", original, declaration, []]`: the `original` program and the
   [declaration](contracts.md#the-declaration), which holds the suite and the layout,
   with the list of online roles always written and without the identity itself. Both
-  are fixed before the Fiat–Shamir stage runs; `names` is not among them. The
-  Fiat–Shamir stage puts the proof identity into the constructed program as a
-  constant.
+  are fixed by the package and the declaration; `names` is not among them. The
+  [line that tells the public coins](lines.md#the-schedule) starts its transcript on
+  the proof identity.
 
 The `original` program of the proof identity is the closure of the entry: the
 definitions and rows that the entry protocol and the proof declaration reach,
@@ -55,10 +55,6 @@ array, and so is the fifth position of a program; a reader ignores the first thr
 and refuses a program whose fifth position is not empty. The
 [declaration](contracts.md#the-declaration) of a scheme is a document of its own.
 `names` is a side table and carries no meaning.
-
-What a [stage](stages.md) returns is printed as a package of the same form. Whether a
-package is a program as written or what a stage returned is not in the package: it
-is stated to [admission](language.md#admission) beside it.
 
 ## Types
 

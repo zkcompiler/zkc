@@ -457,23 +457,19 @@ it is stated.
 | Elaboration | [well-formedness](#well-formedness) | yes |
 | Facts | every body passes [the check of facts](#the-check-of-facts) on its normal form, and every loop count is below its maximum | yes |
 | Copies | every protocol passes [the check of copies](#the-check-of-copies) | for a program as written |
-| Sites | the sites of every protocol are numbered in the order of its body: without gaps for a program as written, increasing for what a [stage](stages.md) returned | yes |
+| Sites | the sites of every protocol are numbered in the order of its body: without gaps | yes |
 | Keys | the table of keys gives every protocol one key per site, and no key twice | when a table of keys is stated |
 | Stops | which functions can stop is what their bodies say | when stated |
 | Rows | every row under a name of the vocabulary is the vocabulary's row at its static arguments. A row under another name is a row of an extension and is not refused | when a vocabulary is stated |
 | Literals | the data of every literal of a nominal type are data of that type in the vocabulary | when a vocabulary is stated |
 
-A program as written is one that a producer wrote. What a stage returns is admitted
-without the check of copies: the Fiat–Shamir stage threads the transcript states of
-the two transcript roles without declaring them copies of one value, and after
-serialization the prover and the verifier do not interact, so no class relates their
-values. What holds of a constructed program in place of the check is the statement
-of each [stage](stages.md#what-the-two-rewrites-preserve).
+Every admitted program is a program as its producer wrote it. The declaration of a
+scheme does not rewrite the program: its [lines](lines.md) are channels over the
+meaning that the admitted program has, so nothing is admitted a second time and no
+check is skipped for a scheme.
 
 Admission is the only way to an admitted package, and compilation is the only way
-from a package to role programs: admission of the package as a program as written,
-the stages of the declared scheme on the admitted package with admission after each,
-and projection. No role program is produced from a package that a gate refuses.
+from a package to role programs: admission of the package and projection. No role program is produced from a package that a gate refuses.
 
 ## Protocol operations
 
@@ -534,7 +530,7 @@ A protocol region contains no `stop`. A role stops through a local operation tha
 it performs.
 
 A verifier's challenge is a `draw`. A value a role samples and later reveals is a
-`sample` followed by an `exchange`; the Fiat–Shamir stage does not derive it.
+`sample` followed by an `exchange`; the [line that tells the public coins](lines.md#the-line-that-tells-the-public-coins) does not derive it.
 
 ## Sites
 
