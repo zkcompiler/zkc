@@ -112,10 +112,10 @@ world's answers: a message that it absorbs leaves a state in the invariant; a co
 derives has its plan, whose counts meet the condition, and the state after the coin's label is
 in the invariant; a decoder on the units of one draw gives a valid value or nothing; and the
 line's own source of units, at such a count and from a state in the invariant, on every path
-of the world's answers, asks only values that the world gives and has an answer for, and
-returns the units of one draw, valid, with a state in the invariant. A source that computes
-asks nothing, so this is that its computation is defined; for one that asks a service it is
-a condition on the service's answers. -/
+of the world's answers, asks only values that the world gives and has an answer for, never
+stops, and returns the units of one draw, valid, with a state in the invariant. A source that
+computes asks nothing, so this is that its computation is defined; for one that asks a service
+it is a condition on the service's answers. -/
 structure Telling.Kept (t : Telling M fns σ) (prover verifier : Role) (inv : σ → Prop)
     (here : GOp M → Prop) (asks : Nat → Prop) (source : Zkc.Core.Source M) : Prop where
   absorbs : ∀ s kind getters at_ τ (x : M.Val τ), inv s →
@@ -135,7 +135,7 @@ structure Telling.Kept (t : Telling M fns σ) (prover verifier : Role) (inv : σ
     asks count → inv state.1 →
       (t.source.onProtocol prover verifier own hearers at_ state count).Each
         (Source.Gives M source) (Telling.Asks source)
-        (fun out => Draw.UnitsOf M t.unitTy count out.1 ∧ inv out.2.1) (Telling.Exhausted own)
+        (fun out => Draw.UnitsOf M t.unitTy count out.1 ∧ inv out.2.1) (fun _ => False)
 
 variable (t : Telling M fns σ) {prover verifier : Role} {inv : σ → Prop} {here : GOp M → Prop}
   {asks : Nat → Prop} {permitted : ∀ op, (GSig M).Reply op → Prop}
@@ -218,7 +218,9 @@ theorem Telling.onProtocol_kept (apart : prover ≠ verifier)
                     (fun out => M.Valid τ out.1 ∧ inv out.2.1) (Telling.Exhausted own) := by
                 refine Draw.run_valid (M := M) (inv := fun state : σ × Nat => inv state.1)
                   (asks := asks)
-                  (fun state count wanted kept' => kept.draws own hearers at_ state count wanted kept')
+                  (fun state count wanted kept' => Process.Each.mono (fun _ _ ok => ok)
+                    (fun _ ok => ok) (fun _ ok => ok) (fun _ no => False.elim no)
+                    (kept.draws own hearers at_ state count wanted kept'))
                   (fun decoder units ok => ?_) ⟨at_, rfl⟩ draw (s', 0) asked again
                 have given := kept.decodes decoder units ok
                 cases found : decoder.decodeAt M t.fnTable units with

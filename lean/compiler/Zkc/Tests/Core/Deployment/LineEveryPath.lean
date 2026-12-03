@@ -325,30 +325,30 @@ theorem authored_complete_on_every_path :
 source whose nonce differs by the block**: at each of the hundred and twenty-one pairs of
 challenges both rounds' checks pass and the four messages cross. -/
 theorem blocks_completeFor :
-    blocksLines.CompleteFor deployModel blocksValues (noncesByBlock [5, 2])
+    blocksLines.CompleteFor deployModel blocksValues (noncesByBlock [10, 6])
       (fun _ => True) :=
-  completeFor_by blocksLines blocksValues (noncesByBlock [5, 2]) 64 (fun _ => true)
+  completeFor_by blocksLines blocksValues (noncesByBlock [10, 6]) 64 (fun _ => true)
     (fun wire _ => blocksLines.recovers_of_none deployModel blocks_plain.2.2.1 _ wire)
     (by kernel_rfl)
 
-/-- The statement of that scheme's inputs is the point `13`. -/
+/-- The statement of that scheme's inputs is the point `16`. -/
 theorem blocks_statement :
     inputsStatement deployModel blocksLines.prover blocksLines.verifier blocksValues =
-      [⟨dPoint, (13 : Nat)⟩] := by
+      [⟨dPoint, (16 : Nat)⟩] := by
   kernel_rfl
 
 /-- **The scheme with blocks under an application is accepted, from its protocol's completeness
 on every path.** -/
 theorem blocks_complete_on_every_path :
-    blocksLines.Accepted deployModel blocksValues (noncesByBlock [5, 2]) (fun _ => True) := by
+    blocksLines.Accepted deployModel blocksValues (noncesByBlock [10, 6]) (fun _ => True) := by
   obtain ⟨_, _, run, _⟩ := blocks_run
   exact blocksLines.accepted_of_run deployModel
     (blocksLines.complete deployModel blocks_plain.2.1 blocks_plain.1 (toyLayout_lawful blocksLines blocks_plain.2.2.2.1 blocks_plain.2.2.2.2)
-      blocksValues (noncesByBlock [5, 2]) (fun _ => True)
+      blocksValues (noncesByBlock [10, 6]) (fun _ => True)
       (fun input inside => by
         rw [blocks_statement] at inside
         cases List.mem_singleton.mp inside
-        exact (by decide : (13 : Nat) < 23))
+        exact (by decide : (16 : Nat) < 23))
       blocks_completeFor)
     run
 

@@ -925,7 +925,9 @@ def fixedNonceSource (nonce : Nat) : Source deployModel := fun _ τ =>
   | _ => none
 
 /-- A source whose nonce, at a coin asked in an attempt, is the entry of a list at the
-attempt's number, and zero beyond the list. -/
+attempt's number (`Occurrence.attempt`: the number of the first attempt's frame on the
+occurrence's path), and zero beyond the list. A coin asked in no attempt has the list's first
+entry. The blocks and the applications on the path are not read. -/
 def noncesByAttempt (nonces : List Nat) : Source deployModel := fun at_ τ =>
   match τ with
   | .nominal .scalar => some (nonces.getD at_.attempt 0 % 11)
@@ -937,8 +939,11 @@ def blockOf : List Frame → Nat
   | .iteration _ number :: _ => number
   | _ :: rest => blockOf rest
 
-/-- A source whose nonce, at a coin asked in a block, is the entry of a list at the block's
-number, and zero beyond the list. -/
+/-- A source whose nonce, at a coin asked in a block, is the entry of a list at the number of
+the first block's frame on the occurrence's path (`blockOf`), which is the outermost block,
+and zero beyond the list. A coin asked in no block has the list's first entry. The loop that
+a block is of, a block inside that one and the attempts on the path are not read: the
+fixtures that it is used at have one loop, with no block inside a block. -/
 def noncesByBlock (nonces : List Nat) : Source deployModel := fun at_ τ =>
   match τ with
   | .nominal .scalar => some (nonces.getD (blockOf at_.path) 0 % 11)

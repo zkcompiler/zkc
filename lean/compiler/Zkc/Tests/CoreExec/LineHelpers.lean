@@ -28,16 +28,14 @@ def linedProve (source : Source M) (L : Lines V) (witness statement : Nat)
     | .ended (.returned out) => unitsOf M L out.2
     | _ => none
 
-/-- Whether the prover under its lines stops `exhausted`: every attempt of its retry
-aborted. -/
-def provesExhausted (source : Source M) (L : Lines V) (witness statement : Nat) : Bool :=
-  match inputs L.entry.ins witness statement with
-  | some ins =>
-      match (runProcess M source L.prover (L.proves M .derived (hideAll M L.prover ins))
-          limit).1 with
-      | .ended (.stopped (.declared .exhausted _)) => true
-      | _ => false
-  | none => false
+/-- The stop of the prover under its lines, where it stops: the reason and the occurrence. A
+stop `exhausted` at the occurrence of a retried attempt is the retry's, every attempt having
+aborted; one at a coin under a line's frame is a coin's draws run out. -/
+def proverStop (source : Source M) (L : Lines V) (witness statement : Nat) : Option Stop :=
+  (inputs L.entry.ins witness statement).bind fun ins =>
+    match (runProcess M source L.prover (L.proves M .derived (hideAll M L.prover ins)) limit).1 with
+    | .ended (.stopped why) => some why
+    | _ => none
 
 /-- How the verifier under its lines ends on a proof: `none` where it returns, its stop where
 it stops. -/

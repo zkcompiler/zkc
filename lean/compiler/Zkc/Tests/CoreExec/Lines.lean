@@ -86,50 +86,61 @@ def runLinesSuite (env : SuiteEnv) : Nat × Array String := runChecks do
     toyRow env.admittedSuite authoredDecl
 
   -- Two blocks under an application: two rounds at the same sites under the blocks' frames,
-  -- so the proof holds two commitments and two responses at one slot each. The nonce is `5` in
-  -- the first block and `2` in the second: the commitments `9` and `4`, the challenges `6` and
-  -- `9`, the responses `3` and `10`; with the witness `7`, seven numbers. A change of either
-  -- unit of the second round is refused
+  -- so the proof holds two commitments and two responses at one slot each. At the witness `4`
+  -- and the statement `16`, the nonce is `10` in the first block and `6` in the second: the
+  -- commitments `12` and `18`, the challenges `9` and `8`, the responses `2` and `5`, ten
+  -- numbers with the nonces, the witness and the statement. A change of either unit of the
+  -- second round is refused
   expect "lines_blocks_under_an_application" <|
     rowHolds deployModel 1024 schnorrInputs deployEncoder env.admittedSuite blocksAppliedDecl
-      (noncesByBlock [5, 2]) (fixedNonceSource 0) 7 13
+      (noncesByBlock [10, 6]) (fixedNonceSource 0) 4 16
   match env.linesOf blocksAppliedDecl with
   | some blocksLines =>
       expectEq "lines_blocks_under_an_application_proof"
-        (linedProve deployModel 1024 schnorrInputs (noncesByBlock [5, 2]) blocksLines 7 13)
-        (some [9, 3, 4, 10])
+        (linedProve deployModel 1024 schnorrInputs (noncesByBlock [10, 6]) blocksLines 4 16)
+        (some [12, 2, 18, 5])
       -- From the proof that the prover gives, whatever its units are: the second commitment
       -- and the second response each changed by one, and each replaced by the first round's
       expect "lines_blocks_second_round_changed_refused" <|
-        match linedProve deployModel 1024 schnorrInputs (noncesByBlock [5, 2]) blocksLines 7 13 with
+        match linedProve deployModel 1024 schnorrInputs (noncesByBlock [10, 6]) blocksLines 4 16 with
         | some [a, b, c, d] =>
             [[a, b, (c + 1) % 23, d], [a, b, c, (d + 1) % 11], [a, b, a, d], [a, b, c, b]].all
               fun changed =>
-                linedRejects deployModel 1024 schnorrInputs (fixedNonceSource 0) blocksLines 13
+                linedRejects deployModel 1024 schnorrInputs (fixedNonceSource 0) blocksLines 16
                   changed
         | _ => false
   | none =>
       expect "lines_blocks_under_an_application_resolves" false "blocksAppliedDecl failed to resolve"
 
-  -- A retry whose abort reads the public coin, at the witness `3` and the statement `8`: the
-  -- prover aborts where the challenge is `2`, which it is after the commitments of the nonces
-  -- `5` and `10` (`9` and `12`); the attempt `2` (the nonce `8`, the commitment `3`, the
-  -- challenge `5`, the response `1`) gives the proof. Against a source whose nonce is `5` at
-  -- every attempt each attempt has the commitment `9` and so the challenge `2`: the four
-  -- attempts abort and the prover stops `exhausted`
+  -- A retry of four attempts whose abort reads the public coin, at the witness `10` and the
+  -- statement `12`: the prover aborts where the challenge is `2`, which it is after the
+  -- commitments of the nonces `6`, `5`, `8` and `9` (`18`, `9`, `3` and `6`); the nonce `4`
+  -- (the commitment `16`, the challenge `7`, the response `8`) gives the proof. Against the
+  -- nonces `6`, `5`, `4` the third attempt gives it. Against `6`, `5`, `8`, `4` the fourth
+  -- does, so the retry has no fewer than four attempts; against `6`, `5`, `8`, `9`, `4`, whose
+  -- fifth would, the prover stops `exhausted` at the retried attempt's occurrence, so it has no
+  -- more than four, and the stop is the retry's and not a coin's draws run out
   expect "lines_abort_on_the_public_coin" <|
     rowHolds deployModel 512 schnorrInputs deployEncoder env.admittedSuite coinAbortDecl
-      (noncesByAttempt [5, 10, 8]) (fixedNonceSource 0) 3 8
+      (noncesByAttempt [6, 5, 4]) (fixedNonceSource 0) 10 12
   match env.linesOf coinAbortDecl with
   | some coinAbortLines =>
       expectEq "lines_abort_on_the_public_coin_proof"
-        (linedProve deployModel 512 schnorrInputs (noncesByAttempt [5, 10, 8]) coinAbortLines
-          3 8)
-        (some [3, 1])
-      expect "lines_abort_on_the_public_coin_exhausts" <|
-        provesExhausted deployModel 512 schnorrInputs (fixedNonceSource 5) coinAbortLines 3 8 &&
-        !provesExhausted deployModel 512 schnorrInputs (noncesByAttempt [5, 10, 8])
-          coinAbortLines 3 8
+        (linedProve deployModel 512 schnorrInputs (noncesByAttempt [6, 5, 4]) coinAbortLines
+          10 12)
+        (some [16, 8])
+      expectEq "lines_abort_on_the_public_coin_fourth_attempt"
+        (linedProve deployModel 512 schnorrInputs (noncesByAttempt [6, 5, 8, 4]) coinAbortLines
+            10 12,
+          proverStop deployModel 512 schnorrInputs (noncesByAttempt [6, 5, 8, 4]) coinAbortLines
+            10 12)
+        (some [16, 8], none)
+      expectEq "lines_abort_on_the_public_coin_exhausts"
+        (linedProve deployModel 512 schnorrInputs (noncesByAttempt [6, 5, 8, 9, 4])
+            coinAbortLines 10 12,
+          proverStop deployModel 512 schnorrInputs (noncesByAttempt [6, 5, 8, 9, 4])
+            coinAbortLines 10 12)
+        (none, some (.declared .exhausted ⟨[], ⟨2809⟩⟩))
   | none =>
       expect "lines_abort_on_the_public_coin_resolves" false "coinAbortDecl failed to resolve"
 
