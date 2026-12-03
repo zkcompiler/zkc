@@ -315,8 +315,7 @@ def derivedScheme (entry : Key) (kinds : List RoleKind) (prover : Option Role) :
   prover := prover
   layout := Option.none
   retry := Option.none
-  samples := Option.none
-  context := []
+  samples := []
   grinds := []
   commits := []
   pins := []

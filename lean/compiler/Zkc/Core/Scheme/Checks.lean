@@ -72,11 +72,23 @@ def listNodupBool {A : Type} [DecidableEq A] : List A → Bool
   | [] => true
   | x :: xs => !decide (x ∈ xs) && listNodupBool xs
 
-/-- Fail-closed validation of `declaration`: rejects unsupported declaration fields (`context`,
-`grinds`, `commits`, `pins`) and mismatched role-kind counts instead of silently ignoring them. -/
+/-- **The bounds on draws that a derived construction declares are of the suite's decoders**:
+each entry names a definition that the suite's module has at the slot of a decoder, bound to
+a law or not, each definition once, with a bound above zero. An entry that named nothing, or
+a definition twice, would change the scheme's identity and nothing else. -/
+def checkDrawBounds (suite : ModuleRef) (bounds : List (Key × Nat)) : Bool :=
+  listNodupBool (bounds.map (·.1)) &&
+  bounds.all fun entry =>
+    decide (1 ≤ entry.2) &&
+      (suite.members.any (fun member =>
+          decide (member.1 = SuiteSlot.decode ∧ member.2 = entry.1)) ||
+        suite.lawMembers.any (fun member =>
+          decide (member.1 = SuiteSlot.decode ∧ member.2.2 = entry.1)))
+
+/-- Fail-closed validation of `declaration`: rejects unsupported declaration fields (`grinds`,
+`commits`, `pins`) and mismatched role-kind counts instead of silently ignoring them. -/
 def checkDeclarationSupported (hdr : ProtocolHeader V) (declaration : Declaration) : Bool :=
   decide (declaration.kinds.length = hdr.roles) &&
-  declaration.context.isEmpty &&
   declaration.grinds.isEmpty &&
   declaration.commits.isEmpty &&
   declaration.pins.isEmpty
@@ -88,7 +100,7 @@ def checkInteractive (declaration : Declaration) : Bool :=
     ((List.range declaration.kinds.length).filter
       (fun i => declaration.kinds[i]? == some .online)).length
   declaration.layout.isNone &&
-  declaration.samples.isNone &&
+  declaration.samples.isEmpty &&
   decide (2 ≤ onlineCount) &&
   declaration.prover.all (fun p => declaration.kinds[p]? == some .online)
 

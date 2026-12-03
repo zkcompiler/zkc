@@ -12,8 +12,9 @@ nobody hears is answered by a function of its occurrence, and nothing is asked b
 channel has no state, so a retry above it or below it changes nothing of it; it sees the
 frame of an attempt on a coin's occurrence only below the retry, which is where a scheme puts
 it (`Lines.proves`). What the function is, for a declaration, is `Lines.Derived.sample`: the
-declared definition at the role's inputs, the session, the bytes of the coin's place
-(`encodePlace`) and the number of its attempt.
+coin's draw over the declared definition, which gives the units of one draw at the role's
+inputs, the session, the bytes of the coin's place (`encodePlace`), the number of its attempt
+and the number of the draw.
 
 On the protocol the samples are answers of the world: a run of the role under this channel
 against a source is a run of the role against the source with the samples laid over it. No
@@ -25,9 +26,9 @@ namespace Zkc.Core
 section
 variable {V : Vocabulary} (M : Model V)
 
-/-- What samples a private coin, at a model: its value at an occurrence and a type, or a
-stop. -/
-abbrev Samples : Type := Occurrence → (τ : V.Ty) → Except Stop (M.Val τ)
+/-- What samples a private coin, at a model: its value at an occurrence, for a law and a type,
+or a stop. -/
+abbrev Samples : Type := Occurrence → V.LawKey → (τ : V.Ty) → Except Stop (M.Val τ)
 
 variable {M}
 
@@ -35,8 +36,8 @@ variable {M}
 nothing is asked below. Every other effect is asked below as it is. -/
 def Samples.onRole (sample : Samples M) : Channel (RSig M) (RSig M) Stop Unit where
   clause
-    | .own (.coin _) [] at_ _ _ τ, u =>
-        match sample at_ τ with
+    | .own (.coin law) [] at_ _ _ τ, u =>
+        match sample at_ law τ with
         | .ok v => .done (v, u)
         | .error why => .halt why
     | .own (.coin law) (hearer :: hearers) at_ ins payload τ, u =>

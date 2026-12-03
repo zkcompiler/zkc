@@ -41,17 +41,21 @@ the transport hears every value that a line tells, by the value's form
 (`Occurrence.addedByLine`).
 
 The world in which the public coins are obtained is an argument that every use names
-(`Challenge`). Derived: the telling line's state is the suite's, it starts with the suite's
-start on the bytes of the session and the statement absorbed, absorbs the messages that the
-resolution holds an encoder for, and derives a coin by the suite's member for the coin's law.
-Asked: the telling line has no state, absorbs nothing and calls no member of the suite; a coin
-is the answer of the service at the coin's occurrence. Its request carries no operand, so no
-statement of soundness rests on it as it is (`Scheme/Line/Telling.lean`). The resolution does
-not know the world and asks every derived scheme for the suite's start and absorption, so a
-declaration whose suite has neither has no lines in either world, though the asked world calls
-neither. An authored scheme has no telling
-line in either world: the resolution refuses an authored scheme with a coin that a role hears,
-so there is none to tell.
+(`Challenge`). The telling line is one schedule in both (`Scheme/Line/Telling.lean`): what is
+absorbed is made units by the composition over the leaves of the suite's unit layout, a label
+as bytes and then the value (`Lines.Derived.unitsUnder`), and a coin is drawn by its plan
+(`Lines.Derived.plan`), with the suite's decoders. Derived (`Lines.Derived.telling`): the
+state is the suite's, it starts with the suite's `start` on the bytes of the session, takes
+units by the suite's `absorb`, and the units of a draw are the suite's `squeeze` at the draw's
+count. Asked (`Lines.Derived.asking`): the state is the transcript, which is what was absorbed
+and the counts of the draws made after each absorption, in order, and the units of a draw are
+the answer of the service to the bytes of the session and the transcript with that draw, the
+verifier's request, which the prover hears. So the question holds what the suite's members
+are applied to where the coins are derived, and the asked world calls neither `start` nor
+`absorb` nor `squeeze`. The resolution does not know the world and asks every derived
+scheme for those members, so a declaration whose suite lacks one has no lines in either world.
+An authored scheme has no telling line in either world: the resolution refuses an authored
+scheme with a coin that a role hears, so there is none to tell.
 
 The retry is the function `Program.retry` around the prover under its lines and the writer, so
 each attempt begins with the lines' states and with what is written as they were at its
@@ -62,11 +66,12 @@ prover alone, above its sampler (`Lines.provesUnder`), it is a theorem
 attempt that returns, under the lines and the writer from their first states, returns.
 
 The sampler is the lowest line and has no state. It answers a coin of the prover that nobody
-hears by the definition that the record holds for the coin's slot, which is the declared one
-for every such coin of the program, at the prover's inputs, the session, the bytes of the
-coin's place (`encodePlace`: the tag of a sample, the frames of its path in order, then its
-key) and the number of its attempt, with `0` where the definition's signature has a count:
-the line has no state, so it counts nothing. A coin that a line asks has no
+hears by the draw that the record holds for the coin's slot, the same kind of plan as a public
+coin's, with the suite's decoders (`Draw`); the source of its units is the declared sampler at
+the count of each draw, at the prover's inputs, the session, the bytes of the coin's place
+(`encodePlace`: the tag of a sample, the frames of its path in order, then its key), the
+number of its attempt and the number of the draw, counted from `0` for each coin. A decoder
+that gives nothing at its bound stops the prover `exhausted` at the coin. A coin that a line asks has no
 entry and stops `undefined` under the sampler, until its line gives it one. The bytes of a
 place name the occurrence (`encodePlace_injective`): below the retry the sampler sees the
 frame of the attempt on the coin's occurrence, so a coin asked in another iteration, under
@@ -106,7 +111,7 @@ For every list of lines and every typed program, each of the two roles under its
 lines is a projection, with marks, of the protocol under the lines, on parts of one input
 (`Lines.prover_projects`, `Lines.verifier_projects`); the sides of a scheme's own lines are
 what each role makes from its part of the input (`Lines.lines_prover`, `Lines.lines_verifier`,
-by `Lines.Derived.first_same`: the two begin with one state). These are about a role under the
+by `Lines.statement_same`: the two begin with one state). These are about a role under the
 lines that change events; none is about the transport, the retry or the sampler.
 -/
 
@@ -126,8 +131,56 @@ deriving DecidableEq, Repr
 def Lines.tellsProver : Key := LineTag.key .construction .prover
 /-- The key under which the verifier tells a public coin. -/
 def Lines.tellsVerifier : Key := LineTag.key .construction .verifier
+/-- The key of the telling line itself: of its own stops and of the occurrences of its
+draws. -/
+def Lines.tells : Key := LineTag.key .construction .line
 /-- The key of the transport, under which it rejects. -/
 def Lines.transports : Key := LineTag.key .layout .line
+/-- The key of the sampler itself: of its own stop. -/
+def Lines.samples : Key := LineTag.key .samples .line
+
+/-- The telling line's refusal of a value at an occurrence that does not cross: `refused`
+there, under the line's own key. -/
+def Lines.refusesAt (at_ : Occurrence) : Stop :=
+  .declared .refused (at_.under (.line Lines.tells))
+
+/-- The telling line's refusal of an input of the statement, by its number, that does not
+cross. -/
+def Lines.refusesStatement (i : Nat) : Stop :=
+  .declared .refused ⟨[.line Lines.tells], ⟨i⟩⟩
+
+/-- **The transcript of the asked world**, as a type: a list of entries, each the units of one
+absorption with the counts of the draws made after it. -/
+abbrev transcriptTy (unitTy : V.Ty) : V.Ty :=
+  .seq (.tuple (.cons (.seq unitTy none) (.cons (.seq .nat none) .nil))) none
+
+/-- A transcript with one more draw, of a count, after its last absorption. -/
+def Transcript.drawn {U : Type} :
+    List (List U × (List Nat × Unit)) → Nat → List (List U × (List Nat × Unit))
+  | [], count => [([], ([count], ()))]
+  | [last], count => [(last.1, (last.2.1 ++ [count], ()))]
+  | first :: second :: rest, count => first :: Transcript.drawn (second :: rest) count
+
+/-- The units of each item of a list, in order, by a way of making the units of the item at a
+number; the first stop is the stop. -/
+def unitsOfEach {α U : Type} (one : Nat → α → Except Stop (List U)) :
+    Nat → List α → Except Stop (List (List U))
+  | _, [] => .ok []
+  | i, item :: rest =>
+      match one i item with
+      | .error why => .error why
+      | .ok units =>
+          match unitsOfEach one (i + 1) rest with
+          | .ok more => .ok (units :: more)
+          | .error why => .error why
+
+/-- A state after each list of units in order, by a way of taking units. -/
+def takeEach {σ U : Type} (take : σ → List U → Except Stop σ) : σ → List (List U) → Except Stop σ
+  | s, [] => .ok s
+  | s, units :: rest =>
+      match take s units with
+      | .ok next => takeEach take next rest
+      | .error why => .error why
 
 variable (M : Model V)
 
@@ -139,88 +192,167 @@ variable (L : Lines V)
 abbrev fnTable : FnTable M L.admitted.program.headers.fns :=
   Defs.fnTable M L.admitted.program.defs
 
-/-- A value absorbed under a label: the suite's units of the value by its encoder, then the
-suite's absorption. -/
-def Derived.absorbUnder (d : Lines.Derived V L.admitted.program.headers.fns)
-    (s : M.Val d.stateTy) (label : List Nat) (bytes : ∀ b, b ∈ label → b < 256) {τ : V.Ty}
-    (encode : TypedFnRef V L.admitted.program.headers.fns [τ] [.seq d.unitTy none])
-    (x : M.Val τ) : Except Stop (M.Val d.stateTy) := do
-  let .cons units .nil ← Local.result (encode.eval M (L.fnTable M) (.cons x .nil))
-  let .cons next .nil ← Local.result (d.absorb.eval M (L.fnTable M)
-    (.cons s (.cons (labelValue M label bytes) (.cons units .nil))))
-  .ok next
+/-- **The format of a type under the suite's unit layout, at a model**: the composition over
+the record's leaves of it. -/
+def Derived.format (d : L.DerivedPart) (τ : V.Ty) :
+    Format LayoutRefusal (M.Val d.unitTy) (M.Val τ) :=
+  Format.compose M.toCarriers (d.units.leaves M (L.fnTable M)) .unfit .unread τ
 
-/-- **The telling line of a derived scheme where its coins are derived, at a model**: it absorbs
-the messages that the resolution has an encoder for, each by its slot and its kind and under
-the label of its site, and derives a coin under the label of its site by the suite's member
-that the resolution holds for the coin's slot and law. A slot with no entry, which is every
-slot that a line added, is not absorbed, and a coin at one is not derived: the derivation
-stops `undefined`. -/
-def Derived.telling (d : Lines.Derived V L.admitted.program.headers.fns) :
-    Telling M (M.Val d.stateTy) where
-  absorbs slot kind τ := (d.absorbed.find slot τ).any fun found => decide (found.1 = kind)
-  absorb s slot τ x :=
-    match d.absorbed.find slot τ with
-    | some found => d.absorbUnder M L s (msgLabel slot.site) (msgLabel_bytes slot.site) found.2 x
-    | none => .error .undefined
-  step := .derived fun s slot law τ =>
-    match d.derived.find slot τ with
-    | some found =>
-        if found.1 = law then do
-          let .cons v (.cons next .nil) ← Local.result (found.2.eval M (L.fnTable M)
-            (.cons s (.cons (labelValue M (drawLabel slot.site) (drawLabel_bytes slot.site))
-              .nil)))
-          .ok (v, next)
-        else .error .undefined
-    | none => .error .undefined
+/-- The units of a label: its bytes, by the format of a collection of bytes. A refusal is the
+stop that is given. -/
+def Derived.labelUnits (d : L.DerivedPart) (refused : Stop)
+    (label : List Nat) (bytes : ∀ b, b ∈ label → b < 256) :
+    Except Stop (List (M.Val d.unitTy)) :=
+  match (d.format M L bytesTy).write (labelValue M label bytes) with
+  | .ok units => .ok units
+  | .error why => .error (why.stop refused refused)
 
-/-- **The telling line where the coins are asked of a service**: no state, nothing absorbed, and
-no member of a suite. -/
-def asking (service : Key) : Telling M Unit where
-  absorbs _ _ _ := false
-  absorb u _ _ _ := .ok u
-  step := .asked service
+/-- **The units of a value under a label**: the label's, then the value's by the format of
+its type. A value that does not cross is refused with the stop that is given. -/
+def Derived.unitsUnder (d : L.DerivedPart) (refused : Stop)
+    (label : List Nat) (bytes : ∀ b, b ∈ label → b < 256) {τ : V.Ty} (x : M.Val τ) :
+    Except Stop (List (M.Val d.unitTy)) :=
+  match d.labelUnits M L refused label bytes with
+  | .error why => .error why
+  | .ok first =>
+      match (d.format M L τ).write x with
+      | .ok rest => .ok (first ++ rest)
+      | .error why => .error (why.stop refused refused)
 
-/-- The transcript before the run: the suite's start on the bytes of the session, then the
-statement absorbed, each input by its encoder and under the label of its number. -/
-def Derived.first (d : Lines.Derived V L.admitted.program.headers.fns)
-    (statement : List ((τ : V.Ty) × M.Val τ)) : Except Stop (M.Val d.stateTy) := do
-  let .cons s .nil ← Local.result (d.start.eval M (L.fnTable M)
-    (.cons (labelValue M d.session d.sessionBytes) .nil))
-  go s 0 d.statement statement
-where
-  go (s : M.Val d.stateTy) (i : Nat) :
-      List ((τ : V.Ty) ×
-        TypedFnRef V L.admitted.program.headers.fns [τ] [.seq d.unitTy none]) →
-      List ((τ : V.Ty) × M.Val τ) → Except Stop (M.Val d.stateTy)
-    | [], [] => .ok s
-    | ⟨σ, encode⟩ :: encoders, ⟨τ, x⟩ :: rest =>
-        if same : σ = τ then do
-          let next ← d.absorbUnder M L s (stmtLabel i) (stmtLabel_bytes i) (same ▸ encode) x
-          go next (i + 1) encoders rest
-        else .error .undefined
-    | _, _ => .error .undefined
+/-- The suite's state after units, by its `absorb`. -/
+def Derived.takeUnits (d : L.DerivedPart)
+    (s : M.Val d.stateTy) (units : List (M.Val d.unitTy)) : Except Stop (M.Val d.stateTy) :=
+  match Local.result (d.absorb.eval M (L.fnTable M)
+      (.cons s (.cons (units : List (M.Val d.unitTy)) .nil))) with
+  | .ok (.cons next .nil) => .ok next
+  | .error why => .error why
 
-/-- **The sample of a private coin of the prover, at a model**: the definition that the
-resolution holds for the coin's slot, at the prover's inputs, the bytes of the session, the
-bytes of the coin's place, the number of its attempt, and `0` for the count that the
-definition's signature has. -/
-def Derived.sample (d : Lines.Derived V L.admitted.program.headers.fns)
-    (ins : HList (RV M L.prover) L.entry.ins) : Samples M := fun at_ τ =>
-  match L.sampled.find at_.slot τ with
+/-- The units of a draw of a count and the suite's state after it, by its `squeeze` at the
+count; `undefined` at a count that the record has no `squeeze` for. -/
+def Derived.squeezeAt (d : L.DerivedPart)
+    (s : M.Val d.stateTy) (count : Nat) :
+    Except Stop (List (M.Val d.unitTy) × M.Val d.stateTy) :=
+  match d.squeezes.find count with
   | none => .error .undefined
-  | some derive => do
-      let .cons v .nil ← Local.result (derive.eval M (L.fnTable M)
-        (HList.append (heldValues M L.prover ins)
-          (.cons (labelValue M d.session d.sessionBytes)
-            (.cons (labelValue M (encodePlace at_) (encodePlace_bytes at_))
-              (.cons (at_.attempt : Nat) (.cons (0 : Nat) .nil))))))
-      .ok v
+  | some squeeze =>
+      match Local.result (squeeze.eval M (L.fnTable M) (.cons s .nil)) with
+      | .ok (.cons (next, (units, ())) .nil) => .ok (units, next)
+      | .error why => .error why
+
+/-- The plan of a coin's draw: the record's, at the coin's slot and type, for the coin's
+law. -/
+def Derived.plan (d : L.DerivedPart) (slot : Slot)
+    (law : V.LawKey) (τ : V.Ty) : Option (Draw V L.admitted.program.headers.fns d.unitTy τ) :=
+  match d.derived.find slot τ with
+  | some found => if found.1 = law then some found.2 else none
+  | none => none
+
+/-- **The telling line of a derived scheme where its coins are derived, at a model**: a
+message that the record absorbs is the units of the label of its site and of its value, which
+the suite's state takes by `absorb`; a coin is drawn by the record's plan for its slot and
+law, after the label of its site, from the suite's `squeeze`. A coin at a slot with no plan,
+which is every slot that a line added, stops `undefined`. -/
+def Derived.telling (d : L.DerivedPart) :
+    Telling M L.admitted.program.headers.fns (M.Val d.stateTy) where
+  unitTy := d.unitTy
+  fnTable := L.fnTable M
+  absorbs slot kind τ := (d.absorbed.find slot τ).any fun found => decide (found = kind)
+  units at_ _ x :=
+    d.unitsUnder M L (Lines.refusesAt at_) (msgLabel at_.slot.site)
+      (msgLabel_bytes at_.slot.site) x
+  take := d.takeUnits M L
+  label at_ :=
+    d.labelUnits M L (Lines.refusesAt at_) (drawLabel at_.slot.site)
+      (drawLabel_bytes at_.slot.site)
+  plan := d.plan
+  source := .squeezed (d.squeezeAt M L)
+
+/-- **The telling line of a derived scheme where its coins are asked of a service**: the same
+units and the same plans; the state is the transcript, which takes units as an entry, and the
+units of a draw are the service's answer to the bytes of the session and the transcript with
+that draw: what the suite's `start`, `absorb` and `squeeze` are applied to where the coins are
+derived, none of which is called here. -/
+def Derived.asking (d : L.DerivedPart) (service : Key) :
+    Telling M L.admitted.program.headers.fns (M.Val (transcriptTy d.unitTy)) where
+  unitTy := d.unitTy
+  fnTable := L.fnTable M
+  absorbs slot kind τ := (d.absorbed.find slot τ).any fun found => decide (found = kind)
+  units at_ _ x :=
+    d.unitsUnder M L (Lines.refusesAt at_) (msgLabel at_.slot.site)
+      (msgLabel_bytes at_.slot.site) x
+  take transcript units := .ok (transcript ++ [(units, ([], ()))])
+  label at_ :=
+    d.labelUnits M L (Lines.refusesAt at_) (drawLabel at_.slot.site)
+      (drawLabel_bytes at_.slot.site)
+  plan := d.plan
+  source := .asked service [bytesTy, transcriptTy d.unitTy] fun transcript count =>
+    let next := Transcript.drawn transcript count
+    (.cons (labelValue M d.session d.sessionBytes) (.cons next .nil), next)
+
+/-- The units of each input of the statement, in order: each under the label of its number. -/
+def Derived.statementUnits (d : L.DerivedPart)
+    (statement : List ((τ : V.Ty) × M.Val τ)) : Except Stop (List (List (M.Val d.unitTy))) :=
+  unitsOfEach
+    (fun i input =>
+      d.unitsUnder M L (Lines.refusesStatement i) (stmtLabel i) (stmtLabel_bytes i) input.2)
+    0 statement
+
+/-- **The suite's state before the run**: the suite's `start` on the bytes of the session, then
+the statement taken, each input under the label of its number. -/
+def Derived.first (d : L.DerivedPart)
+    (statement : List ((τ : V.Ty) × M.Val τ)) : Except Stop (M.Val d.stateTy) :=
+  match d.statementUnits M L statement with
+  | .error why => .error why
+  | .ok inputs =>
+      match Local.result (d.start.eval M (L.fnTable M)
+          (.cons (labelValue M d.session d.sessionBytes) .nil)) with
+      | .ok (.cons s .nil) => takeEach (d.takeUnits M L) s inputs
+      | .error why => .error why
+
+/-- **The transcript before the run**: the statement, each input an entry with no draw. -/
+def Derived.firstAsked (d : L.DerivedPart)
+    (statement : List ((τ : V.Ty) × M.Val τ)) :
+    Except Stop (M.Val (transcriptTy d.unitTy)) :=
+  match d.statementUnits M L statement with
+  | .ok inputs => .ok (inputs.map fun units => (units, ([], ())))
+  | .error why => .error why
+
+/-- **The sampler as a source of units**, for the draws of a coin at an occurrence, on the
+number of the next draw: the declared sampler at the draw's count, at the prover's inputs, the
+bytes of the session, the bytes of the coin's place, the number of its attempt and the number
+of the draw; `undefined` at a count that the record has no sampler for. -/
+def Derived.samplerAt (d : L.DerivedPart) (ins : HList (RV M L.prover) L.entry.ins)
+    (at_ : Occurrence) (number count : Nat) : Local (List (M.Val d.unitTy) × Nat) :=
+  match d.samplers.find count with
+  | none => .halt .undefined
+  | some sampler =>
+      match Local.result (sampler.eval M (L.fnTable M)
+          (HList.append (heldValues M L.prover ins)
+            (.cons (labelValue M d.session d.sessionBytes)
+              (.cons (labelValue M (encodePlace at_) (encodePlace_bytes at_))
+                (.cons (at_.attempt : Nat) (.cons (number : Nat) .nil)))))) with
+      | .ok (.cons units .nil) => .done (units, number + 1)
+      | .error why => .halt why
+
+/-- **The sample of a private coin of the prover, at a model**: the value that the record's
+draw for the coin's slot and law gives over the sampler as its source, from the draw of the
+number `0`. A decoder that gives nothing at its bound stops `exhausted` at the coin's occurrence
+under the sampler's own key. -/
+def Derived.sample (d : L.DerivedPart) (ins : HList (RV M L.prover) L.entry.ins) :
+    Samples M := fun at_ law τ =>
+  match d.sampled.find at_.slot τ with
+  | none => .error .undefined
+  | some found =>
+      if found.1 = law then
+        Local.result
+          ((found.2.run M (L.fnTable M) (d.samplerAt M L ins at_) id
+            (.declared .exhausted (at_.under (.line Lines.samples))) 0).map (·.1))
+      else .error .undefined
 
 /-- The prover's process under the sampler, where the scheme derives its samples. -/
-def Derived.sampled (d : Lines.Derived V L.admitted.program.headers.fns)
+def Derived.underSamples (d : L.DerivedPart)
     (ins : HList (RV M L.prover) L.entry.ins) {A : Type} (p : Program M A) : Program M A :=
-  if L.declaration.samples.isSome then
+  if !L.declaration.samples.isEmpty then
     ((Samples.onRole (d.sample M L ins)).run p ()).map (·.1)
   else p
 
@@ -391,55 +523,52 @@ def retried {A : Type} (p : Program M A) : Program M A :=
   | none => p
   | some (bound, site) => Program.retry M site bound p
 
-/-- The state of the derived telling line before the run, from the prover's inputs. -/
-def Derived.firstOfProver (d : Lines.Derived V L.admitted.program.headers.fns)
-    (ins : HList (RV M L.prover) L.entry.ins) : Except Stop (M.Val d.stateTy) :=
-  d.first M L (statementValues M L.prover L.prover L.verifier ins)
-
-/-- And from the verifier's. -/
-def Derived.firstOfVerifier (d : Lines.Derived V L.admitted.program.headers.fns)
-    (ins : HList (RV M L.verifier) L.entry.ins) : Except Stop (M.Val d.stateTy) :=
-  d.first M L (statementValues M L.verifier L.prover L.verifier ins)
-
 /-- **The prover's sides of a scheme's own lines**, in a world, from the prover's inputs: the
 telling line of a derived scheme, and none for an authored one. -/
 def proverLines (world : Challenge) (ins : HList (RV M L.prover) L.entry.ins) :
     List (RoleLine M) :=
+  let statement := statementValues M L.prover L.prover L.verifier ins
   match L.derived with
   | none => []
   | some d =>
       match world with
       | .derived =>
-          [(d.telling M L).proverLine L.verifier Lines.tellsProver (d.firstOfProver M L ins)]
+          [(d.telling M L).proverLine L.verifier Lines.tellsProver Lines.tells
+            (d.first M L statement)]
       | .asked service =>
-          [(asking M service).proverLine L.verifier Lines.tellsProver (.ok ())]
+          [(d.asking M L service).proverLine L.verifier Lines.tellsProver Lines.tells
+            (d.firstAsked M L statement)]
 
 /-- **The verifier's sides of a scheme's own lines**, in a world, from the verifier's inputs. -/
 def verifierLines (world : Challenge) (ins : HList (RV M L.verifier) L.entry.ins) :
     List (RoleLine M) :=
+  let statement := statementValues M L.verifier L.prover L.verifier ins
   match L.derived with
   | none => []
   | some d =>
       match world with
       | .derived =>
-          [(d.telling M L).verifierLine L.prover Lines.tellsVerifier
-            (d.firstOfVerifier M L ins)]
+          [(d.telling M L).verifierLine L.prover Lines.tellsVerifier Lines.tells
+            (d.first M L statement)]
       | .asked service =>
-          [(asking M service).verifierLine L.prover Lines.tellsVerifier (.ok ())]
+          [(d.asking M L service).verifierLine L.prover Lines.tellsVerifier Lines.tells
+            (d.firstAsked M L statement)]
 
 /-- **A scheme's own lines**, in a world, from the protocol's inputs: what a statement about
 the scheme's roles speaks of. -/
 def lines (world : Challenge) (values : HList (LVal M) L.entry.ins) :
     List (Line M L.prover L.verifier) :=
+  let statement := statementValues M L.prover L.prover L.verifier (hideAll M L.prover values)
   match L.derived with
   | none => []
   | some d =>
       match world with
       | .derived =>
-          [(d.telling M L).line L.apart Lines.tellsProver Lines.tellsVerifier
-            (d.firstOfProver M L (hideAll M L.prover values))]
+          [(d.telling M L).line L.apart Lines.tellsProver Lines.tellsVerifier Lines.tells
+            (d.first M L statement)]
       | .asked service =>
-          [(asking M service).line L.apart Lines.tellsProver Lines.tellsVerifier (.ok ())]
+          [(d.asking M L service).line L.apart Lines.tellsProver Lines.tellsVerifier
+            Lines.tells (d.firstAsked M L statement)]
 
 /-- **The prover of a scheme under a list of lines and its retry, asking its private coins of
 the world**: its meaning under the lines, under the transport's writer, with the declared
@@ -457,7 +586,7 @@ def underSampler (ins : HList (RV M L.prover) L.entry.ins) {A : Type} (p : Progr
     Program M A :=
   match L.derived with
   | none => p
-  | some d => d.sampled M L ins p
+  | some d => d.underSamples M L ins p
 
 /-- **The prover of a scheme under its own lines, in a world**: the prover under the scheme's
 lines and its retry (`provesUnder`), under the sampler where the scheme derives its
@@ -488,13 +617,11 @@ def verifies (world : Challenge) (ins : HList (RV M L.verifier) L.entry.ins)
     (proof : List (M.Val L.unitTy)) : Program M (HList (RV M L.verifier) L.entry.outs) :=
   L.verifiesUnder M ins proof (L.verifierLines M world ins)
 
-/-- **The two roles begin with one state of the telling line**: on their parts of one input,
-the state before the run is the same. -/
-theorem Derived.first_same (d : Lines.Derived V L.admitted.program.headers.fns)
-    (values : HList (LVal M) L.entry.ins) :
-    d.firstOfProver M L (hideAll M L.prover values) =
-      d.firstOfVerifier M L (hideAll M L.verifier values) := by
-  unfold Derived.firstOfProver Derived.firstOfVerifier
+/-- **The two roles read one statement**: on their parts of one input, the values of the
+statement are the same, so the two begin with one state of the telling line. -/
+theorem statement_same (values : HList (LVal M) L.entry.ins) :
+    statementValues M L.prover L.prover L.verifier (hideAll M L.prover values) =
+      statementValues M L.verifier L.prover L.verifier (hideAll M L.verifier values) := by
   rw [statementValues_hideAll M (.inl rfl), statementValues_hideAll M (.inr rfl)]
 
 /-- **The prover's sides of a scheme's own lines are what the prover makes from its part of the
@@ -512,14 +639,10 @@ theorem lines_verifier (world : Challenge) (values : HList (LVal M) L.entry.ins)
     (L.lines M world values).map (·.onVerifier) =
       L.verifierLines M world (hideAll M L.verifier values) := by
   unfold lines verifierLines
+  rw [L.statement_same M values]
   cases L.derived with
   | none => rfl
-  | some d =>
-      cases world with
-      | derived =>
-          show [(d.telling M L).verifierLine L.prover Lines.tellsVerifier _] = _
-          rw [d.first_same M L values]
-      | asked service => rfl
+  | some d => cases world <;> rfl
 
 /-- **For every list of lines, the prover of a typed program under its sides of the lines is a
 projection, with marks, of the protocol under the lines**, on parts of one input. The lines'

@@ -58,6 +58,27 @@ def Marked.ofProtocol {H A : Type} : Process (GSig M) H A → Process (MarkedSig
   | .halt why => .halt why
   | .call op k => .call (.event op) fun x => Marked.ofProtocol (k x)
 
+/-- A protocol's process as one with marks, after a sequencing: the sequencing of the two. -/
+theorem Marked.ofProtocol_bind {H A B : Type} (f : A → Process (GSig M) H B) :
+    ∀ p : Process (GSig M) H A,
+      Marked.ofProtocol M (p.bind f) =
+        (Marked.ofProtocol M p).bind fun a => Marked.ofProtocol M (f a)
+  | .done _ => rfl
+  | .halt _ => rfl
+  | .call _ k => by
+      simp only [Process.bind, Marked.ofProtocol]
+      exact congrArg _ (funext fun x => Marked.ofProtocol_bind f (k x))
+
+/-- And after a map of its results. -/
+theorem Marked.ofProtocol_map {H A B : Type} (f : A → B) :
+    ∀ p : Process (GSig M) H A,
+      Marked.ofProtocol M (p.map f) = (Marked.ofProtocol M p).map f
+  | .done _ => rfl
+  | .halt _ => rfl
+  | .call _ k => by
+      simp only [Process.map, Marked.ofProtocol]
+      exact congrArg _ (funext fun x => Marked.ofProtocol_map f (k x))
+
 /-- Resolved, a protocol as a process with marks is the protocol. -/
 theorem Marked.plain_ofProtocol {A : Type} :
     ∀ p : Protocol M A, Marked.plain M (Marked.ofProtocol M p) = p

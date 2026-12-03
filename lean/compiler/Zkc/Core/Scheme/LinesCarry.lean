@@ -99,7 +99,7 @@ theorem leaves_cover {slot : Slot} {τ : V.Ty} (held : (slot, τ) ∈ L.written)
     ∀ leaf, leaf ∈ τ.leafTypes → (L.leaves.find leaf).isSome = true := by
   have covered := L.covered
   simp only [Lines.Data.covers, Bool.and_eq_true] at covered
-  exact fun leaf at_ => List.all_eq_true.mp (List.all_eq_true.mp covered.1.1.2 _ held) leaf at_
+  exact fun leaf at_ => List.all_eq_true.mp (List.all_eq_true.mp covered.1.1.1.2 _ held) leaf at_
 
 /-- **The format of a type that the proof holds reads back every value that crosses**, with
 the layout's law. -/

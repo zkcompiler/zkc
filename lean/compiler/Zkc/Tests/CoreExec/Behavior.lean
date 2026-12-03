@@ -8,7 +8,7 @@ Native finite-model behavioral and regression suite for:
   one: each changed proof refused, the proof of another witness refused, and proofs at two
   statements with one commitment refused at each other's statement.
 - The two roles of the protocol against each other with no line (`runInteractive`).
-- Distribution-aware `V.LawKey` dispatch in `SuiteSlot.derive` (`ModuleRef.lawMembers`).
+- Distribution-aware `V.LawKey` dispatch in `SuiteSlot.decode` (`ModuleRef.lawMembers`).
 -/
 
 namespace Zkc.Core.Tests.CoreExec
@@ -176,8 +176,10 @@ def runBehaviorSuite (env : SuiteEnv) : Nat × Array String := runChecks do
 
   -- Distribution-aware `V.LawKey` dispatch (`uniform` vs `nonzero` on `.fin 11`)
   expect "twoLaw_distribution_dispatch" <|
-    let dUnif := (findSuiteDerive twoLawEncoder env.admittedTwoLaw twoLawSuite .nat .uniform [] tlElem).map (·.hdr.key)
-    let dNonZ := (findSuiteDerive twoLawEncoder env.admittedTwoLaw twoLawSuite .nat .nonzero [] tlElem).map (·.hdr.key)
+    let dUnif := (findSuiteLawDecoder twoLawEncoder env.admittedTwoLaw twoLawSuite [] tlByte
+      .uniform tlElem).join.map (·.decode.hdr.key)
+    let dNonZ := (findSuiteLawDecoder twoLawEncoder env.admittedTwoLaw twoLawSuite [] tlByte
+      .nonzero tlElem).join.map (·.decode.hdr.key)
     let linesOf := fun declaration =>
       (Declaration.resolve twoLawEncoder env.admittedTwoLaw declaration).toOption.join
     match linesOf twoLawDecl, linesOf twoLawSwappedDecl with

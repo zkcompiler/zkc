@@ -11,11 +11,13 @@ A scheme's declaration resolved against an admitted program, as data.
 
 `Declaration.resolve` checks a declaration against its entry and finds, for every event of the
 entry's shape that a line of the scheme reads, the definition of the program that the line
-applies there: the suite's encoder of a message that is absorbed and its member for a coin's
-law, the layout's members for a message that is written and for a coin that is carried, the
+applies there: the leaves of the suite's unit layout for a message that is absorbed, the draw
+of a coin under the suite (its decoders, with the suite's `squeeze` at their counts), the
+leaves of the layout for a message that is written and for a coin that is carried, the
 definition that recovers a message, the definition that derives a sample. The result holds them
-in tables by slot, each a reference with the signature that was checked, with the order in
-which a layout that is read whole reads its values. Nothing in it is a function: a second
+in tables, by slot or by leaf type, each a reference with the signature that was checked, with
+the order in which a layout that is read whole reads its values. The suite's members are named
+one for one: `start`, `absorb`, the leaves of its unit layout, `squeeze` at a count, a decoder. Nothing in it is a function: a second
 reader of the record, such as a back end that writes a verifier, looks nothing up again.
 
 A slot is the keys of the lines that added an event and the site of the program's event that
@@ -43,7 +45,7 @@ tables cover the events is checked on the record that the resolution has just fi
 it then always holds is not proved either.
 
 Refused, though no role of the scheme would run into it (`runsAndBinds`,
-`findSuiteDerive`): a role that is not online; a guard of the reason `abort` held by
+`findCoinDraw`): a role that is not online; a guard of the reason `abort` held by
 another role than the prover; a function with a guard of that reason; an input of a derived
 scheme that the verifier holds and the prover does not; and a suite that binds a coin's law to
 a definition of another signature, though it has a member bound to no law that fits. Since a
@@ -64,7 +66,7 @@ inductive Resolution.Check where
   /-- The declaration's entry is a protocol of the program. -/
   | entry
   /-- The declaration has a kind for each role of the entry, and none of the fields that no
-  scheme is given yet: a context, grinds, commitments, pins. -/
+  scheme is given yet: grinds, commitments, pins. -/
   | fields
   /-- An interactive scheme declares no layout and no sampler, has two online roles or more,
   and a prover, where it writes one, that is online. -/
@@ -105,28 +107,37 @@ inductive Resolution.Check where
   | sessionTag
   /-- Each number of a session's tag is a byte. -/
   | sessionBytes
-  /-- The declared sampler is a function of the program. -/
+  /-- Each declared sampler is a function of the program. -/
   | sampler
   /-- No input that the prover holds is linear, where a sampler reads them. -/
   | samplerInputs
-  /-- The sampler has the signature of each coin that it derives. -/
+  /-- Each coin of the prover that nobody hears has a draw under the suite. -/
+  | samplerLaw
+  /-- One of the declared samplers has the signature at the count of each draw of a
+  sample. -/
   | samplerSignature
   /-- The suite has a start. -/
   | suiteStart
   /-- The suite has an absorption on its state. -/
   | suiteAbsorb
-  /-- The suite encodes the type of each input of the statement. -/
-  | statementEncoder
-  /-- The suite encodes the type of each message that the transcript absorbs. -/
-  | messageEncoder
+  /-- The suite's unit layout has a leaf for every leaf type of a label and of each input of
+  the statement. -/
+  | statementUnits
+  /-- And for every leaf type of each message that the transcript absorbs. -/
+  | messageUnits
+  /-- The suite has a `squeeze` at the count of every draw of a coin. -/
+  | suiteSqueeze
   /-- The law of a coin that the transcript derives has a signature. -/
   | law
   /-- The output of that law is the coin's type. -/
   | lawType
   /-- That law has no operand. -/
   | lawOperands
-  /-- The suite has a member for that law, of its signature. -/
+  /-- The coin of that law has a draw under the suite: the decoder that the suite binds to
+  the law, or a draw by the coin's type. -/
   | lawMember
+  /-- The declared bounds on draws are of the suite's decoders, each once, each above zero. -/
+  | drawBounds
   /-- The retry is of an attempt of the prover that is in no attempt at its own site, with a
   bound above zero, and each guard of the reason `abort` is in it; with no retry each such
   guard is in an attempt. -/
@@ -155,9 +166,10 @@ namespace Resolution
 def Check.all : List Check :=
   [.entry, .fields, .interactiveFields, .interactiveScope, .authoredSampler, .roles,
     .message, .coin, .request, .layout, .layoutUnit, .written, .compared, .recoveryInputs,
-    .recovery, .sessionTag, .sessionBytes, .sampler, .samplerInputs, .samplerSignature,
-    .suiteStart, .suiteAbsorb, .statementEncoder, .messageEncoder, .law, .lawType,
-    .lawOperands, .lawMember, .scope, .layoutSites, .online, .abortOwner, .functions, .bound,
+    .recovery, .sessionTag, .sessionBytes, .sampler, .samplerInputs, .samplerLaw,
+    .samplerSignature,
+    .suiteStart, .suiteAbsorb, .statementUnits, .messageUnits, .suiteSqueeze, .law, .lawType,
+    .lawOperands, .lawMember, .drawBounds, .scope, .layoutSites, .online, .abortOwner, .functions, .bound,
     .covered, .members]
 
 theorem Check.mem_all (check : Check) : check ∈ Check.all := by
@@ -192,33 +204,69 @@ def SlotTable.find {β : V.Ty → Type} (slot : Slot) (τ : V.Ty) :
   | (s, ⟨σ, b⟩) :: rest =>
       if same : s = slot ∧ σ = τ then some (same.2 ▸ b) else SlotTable.find slot τ rest
 
-/-- The transcript's part of a resolved declaration: the suite's module, the type of its state
-and of its units, its start and its absorption, the bytes of the session, the encoder of each
-input of the statement in order, the encoder of each message that is absorbed with the
-message's kind, and the suite's member for each coin that is derived with the coin's law. -/
-structure Lines.Derived (V : Vocabulary) (fns : List (FnHeader V)) where
+/-- The suite's `squeeze` at each count that a draw reads. -/
+abbrev SqueezeTable (V : Vocabulary) (fns : List (FnHeader V)) (stateTy unitTy : V.Ty) :=
+  List ((count : Nat) × TypedFnRef V fns [stateTy] [squeezed stateTy unitTy count])
+
+/-- The `squeeze` at a count. -/
+def SqueezeTable.find {fns : List (FnHeader V)} {stateTy unitTy : V.Ty} (count : Nat) :
+    SqueezeTable V fns stateTy unitTy →
+    Option (TypedFnRef V fns [stateTy] [squeezed stateTy unitTy count])
+  | [] => none
+  | ⟨other, squeeze⟩ :: rest =>
+      if same : other = count then some (same ▸ squeeze) else SqueezeTable.find count rest
+
+/-- The declared sampler at each count that a draw of a sample reads: from the sampler's
+operands to the units of one draw. -/
+abbrev SamplerTable (V : Vocabulary) (fns : List (FnHeader V)) (operands : List V.Ty)
+    (unitTy : V.Ty) :=
+  List ((count : Nat) × TypedFnRef V fns operands [.seq unitTy (some count)])
+
+/-- The sampler at a count. -/
+def SamplerTable.find {fns : List (FnHeader V)} {operands : List V.Ty} {unitTy : V.Ty}
+    (count : Nat) : SamplerTable V fns operands unitTy →
+    Option (TypedFnRef V fns operands [.seq unitTy (some count)])
+  | [] => none
+  | ⟨other, sampler⟩ :: rest =>
+      if same : other = count then some (same ▸ sampler) else SamplerTable.find count rest
+
+/-- The operands of a scheme's sampler: the inputs that the prover holds, the bytes of the
+session, the bytes of the coin's place, the number of its attempt, the number of the draw. -/
+abbrev samplerOperands (prover : Role) (entry : ProtocolHeader V) : List V.Ty :=
+  held prover entry.ins ++ [bytesTy, bytesTy, .nat, .nat]
+
+/-- The transcript's part of a resolved declaration, which names the suite's members one for
+one: the suite's module, the type of its state and of its units, its start and its absorption,
+the bytes of the session, the leaves of its unit layout (for the types of a label, of the
+statement's inputs and of the messages that are absorbed), the messages that are absorbed, each
+with its kind, the draw of each coin that is derived, with the coin's law, and the suite's
+`squeeze` at each count that those draws read; and, where the scheme derives its samples, the
+draw of each coin of the prover that nobody hears, with the declared sampler at each count
+that those draws read. -/
+structure Lines.Derived (V : Vocabulary) (fns : List (FnHeader V)) (operands : List V.Ty) where
   suite : ModuleRef
   stateTy : V.Ty
   unitTy : V.Ty
   start : TypedFnRef V fns [bytesTy] [stateTy]
-  absorb : TypedFnRef V fns [stateTy, bytesTy, .seq unitTy none] [stateTy]
+  absorb : TypedFnRef V fns [stateTy, .seq unitTy none] [stateTy]
   session : List Nat
   sessionBytes : ∀ b, b ∈ session → b < 256
-  statement : List ((τ : V.Ty) × TypedFnRef V fns [τ] [.seq unitTy none])
-  absorbed : SlotTable V fun τ => FlowKind × TypedFnRef V fns [τ] [.seq unitTy none]
-  derived : SlotTable V fun τ => V.LawKey × TypedFnRef V fns [stateTy, bytesTy] [τ, stateTy]
+  units : LeafTable V fns unitTy
+  absorbed : SlotTable V fun _ => FlowKind
+  derived : SlotTable V fun τ => V.LawKey × Draw V fns unitTy τ
+  squeezes : SqueezeTable V fns stateTy unitTy
+  sampled : SlotTable V fun τ => V.LawKey × Draw V fns unitTy τ
+  samplers : SamplerTable V fns operands unitTy
 
 /-- **A declaration resolved against an admitted program, as data**: the entry, the prover and
 the verifier, the transcript's part when the construction is derived, the layout with the type
-of its units, which is not linear, and the tables of the transport and of the samples. `written` is every
+of its units, which is not linear, and the tables of the transport. `written` is every
 message of the prover to the verifier that the proof holds and every coin that it carries, by
 its slot and its type; `leaves` the layout's leaves, by their type, for the types of `written`
 (a type's writer and reader are the composition over them, `Format.compose`); `compared` the
 layout's equality for a carried coin;
 `wire` what a layout that is read whole reads, in order; `recovered` the definition that
-computes a message that the proof omits, from the statement and the values of `wire`; `sampled`
-the definition that derives a coin of the prover that nobody hears, from the prover's inputs,
-two byte sequences and two naturals. -/
+computes a message that the proof omits, from the statement and the values of `wire`. -/
 structure Lines.Data (V : Vocabulary) where
   admitted : Admitted V
   declaration : Declaration
@@ -227,7 +275,7 @@ structure Lines.Data (V : Vocabulary) where
   prover : Role
   verifier : Role
   apart : prover ≠ verifier
-  derived : Option (Lines.Derived V admitted.program.headers.fns)
+  derived : Option (Lines.Derived V admitted.program.headers.fns (samplerOperands prover entry))
   layout : Layout
   unitTy : V.Ty
   unitFree : Ty.isLinear V unitTy = false
@@ -238,9 +286,10 @@ structure Lines.Data (V : Vocabulary) where
   recovered : SlotTable V fun τ =>
     SafeFnRef V admitted.program.headers.fns
       (statementOf entry prover verifier ++ wire.map (·.2)) [τ]
-  sampled : SlotTable V fun τ =>
-    TypedFnRef V admitted.program.headers.fns
-      (held prover entry.ins ++ [bytesTy, bytesTy, .nat, .nat]) [τ]
+
+/-- The type of the transcript's part of a record. -/
+abbrev Lines.Data.DerivedPart (D : Lines.Data V) : Type :=
+  Lines.Derived V D.admitted.program.headers.fns (samplerOperands D.prover D.entry)
 
 /-- What a proof holds when the layout recovers a message, in the order of the entry's events:
 each message of the prover to the verifier that is not recovered, and each coin of the
@@ -271,12 +320,15 @@ def events : List (ShapeEvent V × Bool) :=
   | none => (D.entry.shape.events [] id).map fun e => (e, false)
 
 /-- **The tables have an entry for every event that a line reads**: each message of the prover
-to the verifier is written or recovered, and its encoder is there where the transcript absorbs
-it; each coin of the verifier that the prover hears has the suite's member of its law, and is
+to the verifier is written or recovered, and is among what is absorbed where the transcript
+absorbs it; each coin of the verifier that the prover hears has its draw, for its law, and is
 held and compared where it is carried; every leaf type of a type that the proof holds has a
 leaf in the table; each coin of the prover that nobody hears has the
-definition that derives it, where the scheme declares one; the statement's encoders are at the
-statement's types; and `wire` is the shape's order. -/
+definition that derives it, where the scheme declares one; the suite's unit layout has a leaf
+for every leaf type of a label, of each input of the statement and of each message that is
+absorbed, and the suite a `squeeze` at the count of every draw; `wire` is the shape's order;
+and the proof holds every value that has an equality. Where two coins at one slot and one type
+have different laws, the table's entry is of one of them and the other is not covered. -/
 def covers : Bool :=
   (D.events.all fun e =>
     let slot := Slot.ofSite e.1.site
@@ -287,8 +339,7 @@ def covers : Bool :=
               (D.recovered.find slot e.1.τ).isSome
             else decide ((slot, e.1.τ) ∈ D.written)) &&
           (match D.derived with
-            | some d =>
-                !e.2 || (d.absorbed.find slot e.1.τ).any fun found => decide (found.1 = kind)
+            | some d => !e.2 || (d.absorbed.find slot e.1.τ).any fun found => decide (found = kind)
             | none => true)
         else true
     | .given (.coin law) owner hearers =>
@@ -300,14 +351,24 @@ def covers : Bool :=
               decide ((slot, e.1.τ) ∈ D.written) && (D.compared.find slot e.1.τ).isSome
             else true)
         else if owner = D.prover ∧ hearers = [] then
-          D.declaration.samples.isNone || (D.sampled.find slot e.1.τ).isSome
+          D.declaration.samples.isEmpty ||
+            (match D.derived with
+              | some d => (d.sampled.find slot e.1.τ).any fun found => decide (found.1 = law)
+              | none => false)
         else true
     | .given (.request _) _ _ => true) &&
   (D.written.all fun held => held.2.leafTypes.all fun leaf => (D.leaves.find leaf).isSome) &&
   (match D.derived with
-    | some d => decide (d.statement.map (·.1) = statementOf D.entry D.prover D.verifier)
+    | some d =>
+        ((bytesTy :: statementOf D.entry D.prover D.verifier ++ d.absorbed.map (·.2.1)).all
+          fun absorbed => absorbed.leafTypes.all fun leaf => (d.units.find leaf).isSome) &&
+        (d.derived.all fun coin =>
+          coin.2.2.2.counts.all fun count => (d.squeezes.find count).isSome) &&
+        d.sampled.all fun coin =>
+          coin.2.2.2.counts.all fun count => (d.samplers.find count).isSome
     | none => true) &&
-  decide (D.wire = wireOf D.entry D.prover D.verifier D.layout)
+  decide (D.wire = wireOf D.entry D.prover D.verifier D.layout) &&
+  D.compared.all fun entry => decide ((entry.1, entry.2.1) ∈ D.written)
 
 /-- **The transport's tables hold members of the declared layout**: the writer and the reader
 of each leaf, and the equality of each compared entry, are definitions that the layout's
@@ -434,20 +495,22 @@ def heldAt (layout : Layout) (prover verifier : Role) (e : ShapeEvent V) : Optio
     | .given (.request _) _ _ => false
   if held then some (e.site, e.τ) else none
 
-/-- **The layout's leaves for the leaf types that are asked**, each at the site of what the
-proof holds there: a leaf type that the table has is not looked up again, and one for which
-the layout's module has no writer and reader is refused at its site. -/
-def resolveLeaves (a : Admitted V) (layout : Layout) (unitTy : V.Ty) (declKey : Key) :
-    List (Site × V.Ty) → LeafTable V a.program.headers.fns unitTy →
-    Except Resolution.Refusal (LeafTable V a.program.headers.fns unitTy)
+/-- **The leaves of a unit layout for the leaf types that are asked**, each at the site of
+what asks for it, if it has one: a leaf type that the table has is not looked up again, and
+one for which `find` has no writer and reader is refused, for the given check, at its site. -/
+def resolveLeaves {fns : List (FnHeader V)} {unitTy : V.Ty}
+    (find : (leaf : V.Ty) → Option (LeafRef V fns unitTy leaf)) (declKey : Key)
+    (check : Resolution.Check) :
+    List (Option Site × V.Ty) → LeafTable V fns unitTy →
+    Except Resolution.Refusal (LeafTable V fns unitTy)
   | [], table => .ok table
   | (site, leaf) :: rest, table =>
       match table.find leaf with
-      | some _ => resolveLeaves a layout unitTy declKey rest table
+      | some _ => resolveLeaves find declKey check rest table
       | none =>
-          match findLayoutLeaf a layout.module unitTy leaf with
-          | some found => resolveLeaves a layout unitTy declKey rest (table ++ [⟨leaf, found⟩])
-          | none => Resolution.refuse declKey .written site
+          match find leaf with
+          | some found => resolveLeaves find declKey check rest (table ++ [⟨leaf, found⟩])
+          | none => Resolution.refuse declKey check site
 
 /-- The layout's equality for a coin that it carries. -/
 def resolveCompared (a : Admitted V) (layout : Layout) (prover verifier : Role) (declKey : Key)
@@ -481,44 +544,56 @@ def resolveRecovered (a : Admitted V) (layout : Layout) (operands : List V.Ty)
       else .ok none
   | _ => .ok none
 
-/-- The definition that derives a coin of the prover that nobody hears. -/
-def resolveSampled (a : Admitted V) (key : Key) (operands : List V.Ty) (prover : Role)
-    (declKey : Key) (e : ShapeEvent V) :
+/-- The draw of a coin of the prover that nobody hears, under the suite, with the coin's law:
+by the decoder that the suite binds to the law, or by the coin's type. -/
+def resolveSampled (enc : VocabEncoder V) (a : Admitted V) (suite : ModuleRef)
+    (bounds : List (Key × Nat)) (unitTy : V.Ty) (prover : Role) (declKey : Key)
+    (e : ShapeEvent V) :
     Except Resolution.Refusal
-      (Option (Slot × ((τ : V.Ty) × TypedFnRef V a.program.headers.fns operands [τ]))) :=
+      (Option (Slot × ((τ : V.Ty) × (V.LawKey × Draw V a.program.headers.fns unitTy τ)))) :=
   match e.cls with
-  | .given (.coin _) owner [] =>
+  | .given (.coin law) owner [] =>
       if owner = prover then
-        match findTypedFnRef a key operands [e.τ] with
-        | some derive => .ok (some (Slot.ofSite e.site, ⟨e.τ, derive⟩))
-        | none => Resolution.refuse declKey .samplerSignature e.site
+        match findCoinDraw enc a suite bounds unitTy law e.τ with
+        | some draw => .ok (some (Slot.ofSite e.site, ⟨e.τ, (law, draw)⟩))
+        | none => Resolution.refuse declKey .samplerLaw e.site
       else .ok none
   | _ => .ok none
 
-/-- The suite's encoder of a message of the prover to the verifier that the transcript
-absorbs. -/
-def resolveAbsorbed (a : Admitted V) (suite : ModuleRef) (unitTy : V.Ty)
-    (prover verifier : Role) (declKey : Key) (e : ShapeEvent V × Bool) :
-    Except Resolution.Refusal
-      (Option (Slot × ((τ : V.Ty) ×
-        (FlowKind × TypedFnRef V a.program.headers.fns [τ] [.seq unitTy none])))) :=
+/-- **The declared sampler at each count that is asked**, each at the site of the coin whose
+draw asks for it: a count that the table has is not looked up again, and one at which none of
+the declared definitions has the sampler's signature is refused at its site. -/
+def resolveSamplers (a : Admitted V) (keys : List Key) (operands : List V.Ty) (unitTy : V.Ty)
+    (declKey : Key) :
+    List (Site × Nat) → SamplerTable V a.program.headers.fns operands unitTy →
+    Except Resolution.Refusal (SamplerTable V a.program.headers.fns operands unitTy)
+  | [], table => .ok table
+  | (site, count) :: rest, table =>
+      match table.find count with
+      | some _ => resolveSamplers a keys operands unitTy declKey rest table
+      | none =>
+          match keys.findSome? fun key =>
+              findTypedFnRef a key operands [.seq unitTy (some count)] with
+          | some found =>
+              resolveSamplers a keys operands unitTy declKey rest (table ++ [⟨count, found⟩])
+          | none => Resolution.refuse declKey .samplerSignature site
+
+/-- A message of the prover to the verifier that the transcript absorbs, with its kind. -/
+def absorbedAt (prover verifier : Role) (e : ShapeEvent V × Bool) :
+    Option (Site × V.Ty × FlowKind) :=
   match e.1.cls with
   | .flow kind giver getters =>
-      if giver = prover ∧ verifier ∈ getters ∧ e.2 = true then
-        match findSuiteEncode a suite unitTy e.1.τ with
-        | some encode => .ok (some (Slot.ofSite e.1.site, ⟨e.1.τ, (kind, encode)⟩))
-        | none => Resolution.refuse declKey .messageEncoder e.1.site
-      else .ok none
-  | _ => .ok none
+      if giver = prover ∧ verifier ∈ getters ∧ e.2 = true then some (e.1.site, e.1.τ, kind)
+      else none
+  | _ => none
 
-/-- The suite's member for the law of a coin of the verifier that the prover hears: the law
-has a signature, its output is the coin's type, it has no operand, and the suite has a member
-for it. -/
-def resolveLaw (enc : VocabEncoder V) (a : Admitted V) (suite : ModuleRef) (stateTy : V.Ty)
-    (prover verifier : Role) (declKey : Key) (e : ShapeEvent V) :
+/-- The draw of a coin of the verifier that the prover hears: the law has a signature, its
+output is the coin's type, it has no operand, and the coin has a draw under the suite. -/
+def resolveLaw (enc : VocabEncoder V) (a : Admitted V) (suite : ModuleRef)
+    (bounds : List (Key × Nat)) (unitTy : V.Ty) (prover verifier : Role) (declKey : Key)
+    (e : ShapeEvent V) :
     Except Resolution.Refusal
-      (Option (Slot × ((τ : V.Ty) ×
-        (V.LawKey × TypedFnRef V a.program.headers.fns [stateTy, bytesTy] [τ, stateTy])))) :=
+      (Option (Slot × ((τ : V.Ty) × (V.LawKey × Draw V a.program.headers.fns unitTy τ)))) :=
   match e.cls with
   | .given (.coin law) owner hearers =>
       if owner = verifier ∧ prover ∈ hearers then
@@ -528,26 +603,29 @@ def resolveLaw (enc : VocabEncoder V) (a : Admitted V) (suite : ModuleRef) (stat
             if signature.out = e.τ then
               match signature.ins with
               | [] =>
-                  match findSuiteDerive enc a suite stateTy law [] e.τ with
-                  | some derive => .ok (some (Slot.ofSite e.site, ⟨e.τ, (law, derive)⟩))
+                  match findCoinDraw enc a suite bounds unitTy law e.τ with
+                  | some draw => .ok (some (Slot.ofSite e.site, ⟨e.τ, (law, draw)⟩))
                   | none => Resolution.refuse declKey .lawMember e.site
               | _ :: _ => Resolution.refuse declKey .lawOperands e.site
             else Resolution.refuse declKey .lawType e.site
       else .ok none
   | _ => .ok none
 
-/-- The suite's encoder of each input of the statement, in order. -/
-def resolveStatement (a : Admitted V) (suite : ModuleRef) (unitTy : V.Ty) (declKey : Key) :
-    List V.Ty →
-    Except Resolution.Refusal
-      (List ((τ : V.Ty) × TypedFnRef V a.program.headers.fns [τ] [.seq unitTy none]))
-  | [] => .ok []
-  | τ :: rest =>
-      match findSuiteEncode a suite unitTy τ with
-      | none => Resolution.refuse declKey .statementEncoder
-      | some encode => do
-          let more ← resolveStatement a suite unitTy declKey rest
-          .ok (⟨τ, encode⟩ :: more)
+/-- **The suite's `squeeze` at each count that is asked**, each at the site of the coin whose
+draw asks for it: a count that the table has is not looked up again, and one at which the
+suite has no `squeeze` is refused at its site. -/
+def resolveSqueezes (a : Admitted V) (suite : ModuleRef) (stateTy unitTy : V.Ty) (declKey : Key) :
+    List (Site × Nat) → SqueezeTable V a.program.headers.fns stateTy unitTy →
+    Except Resolution.Refusal (SqueezeTable V a.program.headers.fns stateTy unitTy)
+  | [], table => .ok table
+  | (site, count) :: rest, table =>
+      match table.find count with
+      | some _ => resolveSqueezes a suite stateTy unitTy declKey rest table
+      | none =>
+          match findSuiteSqueeze a suite stateTy unitTy count with
+          | some found =>
+              resolveSqueezes a suite stateTy unitTy declKey rest (table ++ [⟨count, found⟩])
+          | none => Resolution.refuse declKey .suiteSqueeze site
 
 /-- The bytes that a derived scheme's transcript starts on (`resolveSessionBytes`, injective
 in the tag and the scheme by `resolveSessionBytes_injective`); the refusal of a tag names its
@@ -560,49 +638,86 @@ def resolveSession (enc : VocabEncoder V) (a : Admitted V) (declaration : Declar
   | .error .empty => Resolution.refuse declaration.key .sessionTag
   | .error .notBytes => Resolution.refuse declaration.key .sessionBytes
 
-/-- **The transcript's part of a derived scheme, with the table of its samples**: the bytes of
-the session, the definition that derives each coin of the prover that nobody hears where the
-scheme declares one, the suite's start and absorption, its encoder of each input of the
-statement and of each message that is absorbed, and its member for the law of each coin of the
-verifier that the prover hears. -/
+/-- The coins of a role, of a given kind of hearing, in the shape's order: each with its slot,
+its site and its type. -/
+def coinsOf (pick : Role → List Role → Bool) (events : List (ShapeEvent V)) :
+    List (Slot × Site × V.Ty) :=
+  events.filterMap fun e =>
+    match e.cls with
+    | .given (.coin _) owner hearers =>
+        if pick owner hearers then some (Slot.ofSite e.site, e.site, e.τ) else none
+    | _ => none
+
+/-- **The transcript's part of a derived scheme**: the bytes of the session, the suite's start
+and absorption, the leaves of its unit layout for a label, for each input of the statement and
+for each message that is absorbed, the draw of each coin of the verifier that the prover
+hears, and the suite's `squeeze` at the counts of those draws; and, where the scheme declares
+samplers, the draw of each coin of the prover that nobody hears and the sampler at the counts
+of those draws. -/
 def resolveDerived (enc : VocabEncoder V) (a : Admitted V) (declaration : Declaration)
     (entry : ProtocolHeader V) (prover verifier : Role) (suite : ModuleRef)
-    (tag : Option (List Nat)) :
+    (tag : Option (List Nat)) (bounds : List (Key × Nat)) :
     Except Resolution.Refusal
-      (Lines.Derived V a.program.headers.fns ×
-        (SlotTable V fun τ =>
-          TypedFnRef V a.program.headers.fns
-            (held prover entry.ins ++ [bytesTy, bytesTy, .nat, .nat]) [τ])) := do
+      (Lines.Derived V a.program.headers.fns (samplerOperands prover entry)) := do
   let events := entry.shape.events [] id
   let ⟨session, sessionBytes⟩ ← resolveSession enc a declaration tag
-  let sampled ←
-    match declaration.samples with
-    | none => .ok []
-    | some key =>
-        match a.program.find key with
-        | some (.fn _) =>
-            if (held prover entry.ins).any (Ty.isLinear V) then
-              Resolution.refuse declaration.key .samplerInputs
-            else
-              eachEvent (resolveSampled a key
-                (held prover entry.ins ++ [bytesTy, bytesTy, .nat, .nat]) prover declaration.key)
+  if !checkDrawBounds suite bounds then
+    Resolution.refuse declaration.key .drawBounds
+  else if !declaration.samples.all (fun key =>
+      match a.program.find key with
+      | some (.fn _) => true
+      | _ => false) then
+    Resolution.refuse declaration.key .sampler
+  else if !declaration.samples.isEmpty ∧ (held prover entry.ins).any (Ty.isLinear V) then
+    Resolution.refuse declaration.key .samplerInputs
+  else
+    match findSuiteStart a suite with
+    | none => Resolution.refuse declaration.key .suiteStart
+    | some ⟨stateTy, start⟩ =>
+        match findSuiteAbsorb a suite stateTy with
+        | none => Resolution.refuse declaration.key .suiteAbsorb
+        | some ⟨suiteUnit, absorb⟩ => do
+            let messages :=
+              (entry.shape.eventsWithAbsorb prover verifier [] id false).filterMap
+                (absorbedAt prover verifier)
+            let ofStatement ←
+              resolveLeaves (findSuiteLeaf a suite suiteUnit) declaration.key .statementUnits
+                ((bytesTy :: statementOf entry prover verifier).flatMap fun τ =>
+                  τ.leafTypes.map fun leaf => (none, leaf))
+                []
+            let units ←
+              resolveLeaves (findSuiteLeaf a suite suiteUnit) declaration.key .messageUnits
+                (messages.flatMap fun message =>
+                  message.2.1.leafTypes.map fun leaf => (some message.1, leaf))
+                ofStatement
+            let derived ←
+              eachEvent (resolveLaw enc a suite bounds suiteUnit prover verifier declaration.key)
                 events
-        | _ => Resolution.refuse declaration.key .sampler
-  match findSuiteStart a suite with
-  | none => Resolution.refuse declaration.key .suiteStart
-  | some ⟨stateTy, start⟩ =>
-      match findSuiteAbsorb a suite stateTy with
-      | none => Resolution.refuse declaration.key .suiteAbsorb
-      | some ⟨suiteUnit, absorb⟩ => do
-          let statement ← resolveStatement a suite suiteUnit declaration.key
-            (statementOf entry prover verifier)
-          let absorbed ←
-            eachEvent (resolveAbsorbed a suite suiteUnit prover verifier declaration.key)
-              (entry.shape.eventsWithAbsorb prover verifier [] id false)
-          let derived ←
-            eachEvent (resolveLaw enc a suite stateTy prover verifier declaration.key) events
-          .ok (⟨suite, stateTy, suiteUnit, start, absorb, session, sessionBytes, statement,
-            absorbed, derived⟩, sampled)
+            let squeezes ←
+              resolveSqueezes a suite stateTy suiteUnit declaration.key
+                ((coinsOf (fun owner hearers => decide (owner = verifier ∧ prover ∈ hearers))
+                    events).flatMap fun coin =>
+                  match SlotTable.find coin.1 coin.2.2 derived with
+                  | some found => found.2.counts.map fun count => (coin.2.1, count)
+                  | none => [])
+                []
+            let sampled ←
+              if declaration.samples.isEmpty then .ok []
+              else
+                eachEvent
+                  (resolveSampled enc a suite bounds suiteUnit prover declaration.key) events
+            let samplers ←
+              resolveSamplers a declaration.samples (samplerOperands prover entry) suiteUnit
+                declaration.key
+                ((coinsOf (fun owner hearers => decide (owner = prover ∧ hearers = []))
+                    events).flatMap fun coin =>
+                  match SlotTable.find coin.1 coin.2.2 sampled with
+                  | some found => found.2.counts.map fun count => (coin.2.1, count)
+                  | none => [])
+                []
+            .ok ⟨suite, stateTy, suiteUnit, start, absorb, session, sessionBytes, units,
+              messages.map fun message => (Slot.ofSite message.1, ⟨message.2.1, message.2.2⟩),
+              derived, squeezes, sampled, samplers⟩
 
 /-- **The resolution of a scheme with a proof**, authored where `transcript` is none and
 derived from the suite and the tag given otherwise: who proves and who verifies (two roles,
@@ -610,7 +725,7 @@ by `proverAndVerifier_apart`), who takes part in each event, the layout with its
 propositions of a `Lines`. -/
 def resolveProved (enc : VocabEncoder V) (a : Admitted V) (declaration : Declaration)
     (entry : ProtocolHeader V) (callee : Member a.program.headers.protocols entry)
-    (transcript : Option (ModuleRef × Option (List Nat))) :
+    (transcript : Option (ModuleRef × Option (List Nat) × List (Key × Nat))) :
     Except Resolution.Refusal (Lines V) :=
   let events := entry.shape.events [] id
   match roles : proverAndVerifier entry declaration with
@@ -629,8 +744,9 @@ def resolveProved (enc : VocabEncoder V) (a : Admitted V) (declaration : Declara
                   let held := events.filterMap (heldAt layout prover verifier)
                   let written := held.map fun entry => (Slot.ofSite entry.1, entry.2)
                   let leaves ←
-                    resolveLeaves a layout unitTy declaration.key
-                      (held.flatMap fun entry => entry.2.leafTypes.map fun leaf => (entry.1, leaf))
+                    resolveLeaves (findLayoutLeaf a layout.module unitTy) declaration.key .written
+                      (held.flatMap fun entry =>
+                        entry.2.leafTypes.map fun leaf => (some entry.1, leaf))
                       []
                   let compared ←
                     eachEvent (resolveCompared a layout prover verifier declaration.key) events
@@ -643,17 +759,18 @@ def resolveProved (enc : VocabEncoder V) (a : Admitted V) (declaration : Declara
                       eachEvent
                         (resolveRecovered a layout operands prover verifier declaration.key)
                         events
-                    let (derived, sampled) ←
+                    let derived ←
                       match transcript with
-                      | none => .ok (none, [])
-                      | some (suite, tag) => do
+                      | none => .ok none
+                      | some (suite, tag, bounds) => do
                           let found ←
                             resolveDerived enc a declaration entry prover verifier suite tag
-                          .ok (some found.1, found.2)
+                              bounds
+                          .ok (some found)
                     Lines.Data.checked
                       { admitted := a, declaration, entry, callee, prover, verifier,
                         apart := proverAndVerifier_apart roles, derived, layout, unitTy,
-                        unitFree, written, leaves, compared, wire, recovered, sampled }
+                        unitFree, written, leaves, compared, wire, recovered }
 
 /-- **The resolution of a declaration against an admitted program**: none for an interactive
 scheme, whose roles run as they are. -/
@@ -673,11 +790,11 @@ def Declaration.resolve (enc : VocabEncoder V) (a : Admitted V) (declaration : D
               Resolution.refuse declaration.key .interactiveScope
             else .ok none
         | .authored =>
-            if !declaration.samples.isNone then
+            if !declaration.samples.isEmpty then
               Resolution.refuse declaration.key .authoredSampler
             else (resolveProved enc a declaration entry callee none).map some
-        | .derived suite tag =>
-            (resolveProved enc a declaration entry callee (some (suite, tag))).map some
+        | .derived suite tag bounds =>
+            (resolveProved enc a declaration entry callee (some (suite, tag, bounds))).map some
 
 end
 

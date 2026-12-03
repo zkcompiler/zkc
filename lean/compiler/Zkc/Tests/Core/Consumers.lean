@@ -80,8 +80,7 @@ def sigmaScheme : Declaration where
   prover := none
   layout := some ⟨⟨[], []⟩, [], []⟩
   retry := none
-  samples := none
-  context := []
+  samples := []
   grinds := []
   commits := []
   pins := []

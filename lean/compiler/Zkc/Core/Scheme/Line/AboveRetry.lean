@@ -27,7 +27,7 @@ a line needs neither.
 
 The prover's side of every telling line lets attempts through (`Telling.onProver_through`),
 and so does the writer of every transport (`Transport.writer_through`). Their stops are those
-of what they compute: of an absorption and a derivation (`Telling.StopsOnly`,
+of what they compute: of an absorption and of a coin's draws (`Telling.StopsOnly`,
 `Telling.onProver_stops`), of a write and of a told value (`Transport.WritesOnly`,
 `Transport.writer_stops`).
 -/
@@ -103,20 +103,33 @@ theorem underRoles_beginsOnce (site : Site) {outside : Stop → Prop} {A : Type}
 /-! ## The telling line on the prover -/
 
 section
-variable {σ : Type}
+variable {fns : List (FnHeader V)} {σ : Type}
+
+/-- The prover's part of a telling line's source asks no effect of an attempt: it computes, or
+hears a request. -/
+theorem Telling.Source.onProver_asksNoAttempt {unitTy : V.Ty}
+    (source : Telling.Source M σ unitTy) (verifier : Role) (own : Key) (at_ : Occurrence)
+    (s : σ × Nat) (count : Nat) :
+    Program.AsksNoAttempt (source.onProver verifier own at_ s count) := by
+  unfold Telling.Source.onProver
+  cases source with
+  | squeezed squeeze =>
+      dsimp only
+      cases squeeze s.1 count <;> trivial
+  | asked service ins question => exact ⟨rfl, fun _ _ => trivial⟩
 
 /-- **The prover's side of a telling line lets attempts through**: it asks the marks and the
 prover's own effects below as they are, and what it adds is a message and the hearing of a
 request. -/
-theorem Telling.onProver_through (t : Telling M σ) (verifier : Role) (tell : Key) :
-    (t.onProver verifier tell).LetsAttemptsThrough where
-  marks := t.onProver_marks verifier tell
+theorem Telling.onProver_through (t : Telling M fns σ) (verifier : Role) (tell own : Key) :
+    (t.onProver verifier tell own).LetsAttemptsThrough where
+  marks := t.onProver_marks verifier tell own
   coins := fun _ _ _ _ _ _ => rfl
   others := fun op s is => by
     cases op with
     | give kind getters at_ τ x =>
         refine ⟨rfl, fun u _ => ?_⟩
-        show Program.AsksNoAttempt (if _ then t.absorbed id s at_.slot τ x u else .done (u, s))
+        show Program.AsksNoAttempt (if _ then t.absorbed id s at_ τ x u else .done (u, s))
         split
         · unfold Telling.absorbed
           split <;> trivial
@@ -125,18 +138,18 @@ theorem Telling.onProver_through (t : Telling M σ) (verifier : Role) (tell : Ke
         cases kind with
         | coin law =>
             show Program.AsksNoAttempt
-              (if owner = verifier then t.step.onProver verifier tell s law at_ τ else _)
+              (if owner = verifier then t.coinOnProver verifier tell own s law at_ τ else _)
             split
-            · unfold Telling.Step.onProver
-              cases t.step with
-              | derived derive =>
-                  show Program.AsksNoAttempt (match derive s at_.slot law τ with
-                    | .ok out => _
-                    | .error why => _)
-                  split
-                  · exact ⟨rfl, fun _ _ => trivial⟩
-                  · trivial
-              | asked service => exact ⟨rfl, fun _ _ => ⟨rfl, fun _ _ => trivial⟩⟩
+            · unfold Telling.coinOnProver
+              cases t.begin s at_ law τ with
+              | error why => trivial
+              | ok begun =>
+                  exact Process.Each.bind
+                    (Draw.run_each (M := M) (onHalt := fun _ => True)
+                      (fun s count =>
+                        t.source.onProver_asksNoAttempt verifier own at_ s count)
+                      (fun _ _ _ _ => trivial) trivial trivial begun.1 (begun.2, 0))
+                    fun _ _ => ⟨rfl, fun _ _ => trivial⟩
             · exact ⟨rfl, fun _ _ => trivial⟩
         | request service => exact ⟨rfl, fun _ _ => trivial⟩
     | get => exact ⟨rfl, fun _ _ => trivial⟩
@@ -144,45 +157,102 @@ theorem Telling.onProver_through (t : Telling M σ) (verifier : Role) (tell : Ke
     | «begin» => exact nomatch is
     | settle => exact nomatch is
 
-/-- **Every stop of what a telling line computes meets a condition**: of an absorption, and of
-a derivation where the line derives its coins. -/
-def Telling.StopsOnly (t : Telling M σ) (outside : Stop → Prop) : Prop :=
-  (∀ s slot τ x why, t.absorb s slot τ x = .error why → outside why) ∧
-    ∀ derive, t.step = .derived derive →
-      ∀ s slot law τ why, derive s slot law τ = .error why → outside why
+/-- **Every stop of what a telling line computes meets a condition**: of the units of a
+message and of a label, of the state's taking them, of a decoder's function, of a squeeze
+where the line squeezes its units, the stop `undefined`, and the stop of a coin whose draws
+ran out. -/
+structure Telling.StopsOnly (t : Telling M fns σ) (outside : Stop → Prop) : Prop where
+  units : ∀ at_ τ x why, t.units at_ τ x = .error why → outside why
+  take : ∀ s units why, t.take s units = .error why → outside why
+  label : ∀ at_ why, t.label at_ = .error why → outside why
+  decoders : ∀ {τ : V.Ty} (decoder : Decoder V fns t.unitTy τ) units why,
+    decoder.decodeAt M t.fnTable units = .error why → outside why
+  squeezes : ∀ squeeze, t.source = .squeezed squeeze →
+    ∀ s count why, squeeze s count = .error why → outside why
+  undefined : outside .undefined
+  exhausted : ∀ own at_, outside (Telling.exhaustedAt own at_)
+
+/-- A stop of an absorption is one of what the line computes. -/
+theorem Telling.StopsOnly.absorb {t : Telling M fns σ} {outside : Stop → Prop}
+    (quiet : t.StopsOnly outside) {s : σ} {at_ : Occurrence} {τ : V.Ty} {x : M.Val τ}
+    {why : Stop} (failed : t.absorb s at_ τ x = .error why) : outside why := by
+  unfold Telling.absorb at failed
+  cases made : t.units at_ τ x with
+  | error stop =>
+      rw [made] at failed
+      cases failed
+      exact quiet.units _ _ _ _ made
+  | ok units =>
+      rw [made] at failed
+      exact quiet.take _ _ _ failed
+
+/-- And a stop before a coin's draws. -/
+theorem Telling.StopsOnly.begin {t : Telling M fns σ} {outside : Stop → Prop}
+    (quiet : t.StopsOnly outside) {s : σ} {at_ : Occurrence} {law : V.LawKey} {τ : V.Ty}
+    {why : Stop} (failed : t.begin s at_ law τ = .error why) : outside why := by
+  unfold Telling.begin at failed
+  cases planned : t.plan at_.slot law τ with
+  | none => rw [planned] at failed; cases failed; exact quiet.undefined
+  | some draw =>
+      rw [planned] at failed
+      dsimp only at failed
+      cases made : t.label at_ with
+      | error stop =>
+          rw [made] at failed
+          cases failed
+          exact quiet.label _ _ made
+      | ok label =>
+          rw [made] at failed
+          cases taken : t.take s label with
+          | error stop =>
+              have stops : (Except.error stop : Except Stop (Draw V fns t.unitTy τ × σ)) =
+                  .error why := by simpa only [bind, Except.bind, taken] using failed
+              cases stops
+              exact quiet.take _ _ _ taken
+          | ok next =>
+              have stops : (Except.ok (draw, next) : Except Stop (Draw V fns t.unitTy τ × σ)) =
+                  .error why := by simpa only [bind, Except.bind, taken] using failed
+              cases stops
 
 /-- **The stops of the prover's side of a telling line are those of what the line
 computes.** -/
-theorem Telling.onProver_stops (t : Telling M σ) (verifier : Role) (tell : Key)
+theorem Telling.onProver_stops (t : Telling M fns σ) (verifier : Role) (tell own : Key)
     {outside : Stop → Prop} (quiet : t.StopsOnly outside) :
-    ∀ op s, ((t.onProver verifier tell).clause op s).Stops outside := by
+    ∀ op s, ((t.onProver verifier tell own).clause op s).Stops outside := by
   intro op s
   cases op with
   | give kind getters at_ τ x =>
       intro u _
-      show Process.Stops outside (if _ then t.absorbed id s at_.slot τ x u else .done (u, s))
+      show Process.Stops outside (if _ then t.absorbed id s at_ τ x u else .done (u, s))
       split
       · unfold Telling.absorbed
         split
         · trivial
-        · next why failed => exact quiet.1 _ _ _ _ why failed
+        · next why failed => exact quiet.absorb failed
       · trivial
   | hear kind owner at_ τ =>
       cases kind with
       | coin law =>
           show Process.Stops outside
-            (if owner = verifier then t.step.onProver verifier tell s law at_ τ else _)
+            (if owner = verifier then t.coinOnProver verifier tell own s law at_ τ else _)
           split
-          · unfold Telling.Step.onProver
-            cases step : t.step with
-            | derived derive =>
-                show Process.Stops outside (match derive s at_.slot law τ with
-                  | .ok out => _
-                  | .error why => _)
-                split
-                · exact fun _ _ => trivial
-                · next why failed => exact quiet.2 derive step _ _ _ _ why failed
-            | asked service => exact fun _ _ _ _ => trivial
+          · unfold Telling.coinOnProver
+            cases began : t.begin s at_ law τ with
+            | error why => exact quiet.begin began
+            | ok begun =>
+                refine Process.Each.every (here := fun _ => True) (Process.Each.bind
+                  (Draw.run_each (M := M) (onHalt := outside) (fun s count => ?_)
+                    (fun decoder units why failed => quiet.decoders decoder units why failed)
+                    quiet.undefined (quiet.exhausted own at_) begun.1 (begun.2, 0))
+                  fun _ _ => ⟨trivial, fun _ _ => trivial⟩)
+                unfold Telling.Source.onProver
+                cases source : t.source with
+                | squeezed squeeze =>
+                    dsimp only
+                    cases squeezed : squeeze s.1 count with
+                    | ok out => trivial
+                    | error why => exact quiet.squeezes squeeze source _ _ _ squeezed
+                | asked service ins question => exact ⟨trivial, fun _ _ => trivial⟩
           · exact fun _ _ => trivial
       | request service => exact fun _ _ => trivial
   | get => exact fun _ _ => trivial
@@ -192,11 +262,11 @@ theorem Telling.onProver_stops (t : Telling M σ) (verifier : Role) (tell : Key)
 
 /-- The prover's side of a telling line, as a role's side of a line: its stops are the
 start's and those of what the line computes. -/
-theorem Telling.proverLine_stops (t : Telling M σ) (verifier : Role) (tell : Key)
+theorem Telling.proverLine_stops (t : Telling M fns σ) (verifier : Role) (tell own : Key)
     {start : Except Stop σ} {outside : Stop → Prop} (quiet : t.StopsOnly outside)
     (starts : ∀ why, start = .error why → outside why) :
-    (t.proverLine verifier tell start).StopsOnly outside :=
-  ⟨starts, t.onProver_stops verifier tell quiet⟩
+    (t.proverLine verifier tell own start).StopsOnly outside :=
+  ⟨starts, t.onProver_stops verifier tell own quiet⟩
 
 end
 

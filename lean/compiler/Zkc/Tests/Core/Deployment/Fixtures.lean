@@ -54,6 +54,16 @@ inductive DeployRow where
   | squeezeScalar
   | natToScalar
   | byteToBit
+  | mixNaturals
+  | natToPoint
+deriving DecidableEq
+
+/-- The laws of the coins: a scalar; the pair of a scalar and a Boolean; two bytes as they are
+drawn. -/
+inductive DeployLaw where
+  | scalar
+  | pair
+  | units
 deriving DecidableEq
 
 abbrev dScalar : Ty DeployType := .nominal .scalar
@@ -62,12 +72,23 @@ abbrev dByte : Ty DeployType := .fin 256
 abbrev dBytes : Ty DeployType := .seq dByte none
 /-- The index `fin 2`: the leaf of a Boolean and of the tag of a variant of two alternatives. -/
 abbrev dBit : Ty DeployType := .fin 2
+/-- The pair of a scalar and a Boolean: a type that is not one leaf. Its format is the
+scalar's leaf followed by the leaf of the index `fin 2`. -/
+abbrev dPair : Ty DeployType := .tuple (.cons dScalar (.cons .bool .nil))
+/-- Two bytes: the units of one draw of two. -/
+abbrev dTwoBytes : Ty DeployType := .seq dByte (some 2)
+
+/-- What each law gives: a scalar, the pair, and two bytes. -/
+@[reducible] def deployLaw : DeployLaw → Ty DeployType
+  | .scalar => dScalar
+  | .pair => dPair
+  | .units => dTwoBytes
 
 /-- A vocabulary with a prime-order group, byte codecs, and a transcript sponge. -/
 def deployVocab : Vocabulary where
   TypeKey := DeployType
   RowKey := DeployRow
-  LawKey := Unit
+  LawKey := DeployLaw
   row r := some <| match r with
     | .base => ⟨[dScalar], [dPoint], .pure⟩
     | .add => ⟨[dScalar, dScalar], [dScalar], .pure⟩
@@ -85,7 +106,9 @@ def deployVocab : Vocabulary where
     | .squeezeScalar => ⟨[.nat, dBytes], [dScalar, .nat], .pure⟩
     | .natToScalar => ⟨[.nat], [dScalar], .pure⟩
     | .byteToBit => ⟨[dByte], [.fin 2], .pure⟩
-  law _ := some ⟨[], dScalar⟩
+    | .mixNaturals => ⟨[.nat, .seq .nat none], [.nat], .pure⟩
+    | .natToPoint => ⟨[.nat], [dPoint], .pure⟩
+  law l := some ⟨[], deployLaw l⟩
   literal _ _ := true
   decided key _ _ found kind := by cases key <;> cases found <;> cases kind
 
@@ -135,6 +158,8 @@ def deployModel : Model deployVocab where
         some (.cons (st' % 11) (.cons st' .nil))
     | .natToScalar, rfl, .cons n .nil => some (.cons (n % 11) .nil)
     | .byteToBit, rfl, .cons b .nil => some (.cons (b % 2) .nil)
+    | .mixNaturals, rfl, .cons st (.cons ns .nil) => some (.cons (mixBytes st ns) .nil)
+    | .natToPoint, rfl, .cons n .nil => some (.cons (n % 23) .nil)
   inDomain _ _ _ _ := true
   defined key _ known args := by
     cases key <;> cases known
@@ -153,6 +178,8 @@ def deployModel : Model deployVocab where
     · cases args with | cons _ r => cases r with | cons _ r2 => cases r2; rfl
     · cases args with | cons _ r => cases r with | cons _ r2 => cases r2; rfl
     · cases args with | cons _ r => cases r; rfl
+    · cases args with | cons _ r => cases r; rfl
+    · cases args with | cons _ r => cases r with | cons _ r2 => cases r2; rfl
     · cases args with | cons _ r => cases r; rfl
   total _ _ _ _ _ := rfl
   decides key _ known _ kind _ := by cases key <;> cases known <;> cases kind
@@ -174,15 +201,19 @@ def deployModel : Model deployVocab where
     · cases args with | cons _ r => cases r with | cons _ r2 => cases r2; injection h with e; subst e; exact ⟨Nat.mod_lt _ (by decide), trivial, trivial⟩
     · cases args with | cons _ r => cases r; injection h with e; subst e; exact ⟨Nat.mod_lt _ (by decide), trivial⟩
     · cases args with | cons _ r => cases r; injection h with e; subst e; exact ⟨Nat.mod_lt _ (by decide), trivial⟩
+    · cases args with | cons _ r => cases r with | cons _ r2 => cases r2; injection h with e; subst e; exact ⟨trivial, trivial⟩
+    · cases args with | cons _ r => cases r; injection h with e; subst e; exact ⟨Nat.mod_lt _ (by decide), trivial⟩
   literals key n _ := by
     cases key
     · exact ⟨n % 11, rfl, Nat.mod_lt _ (by decide)⟩
     · exact ⟨n % 23, rfl, Nat.mod_lt _ (by decide)⟩
   support law _ known _ v :=
     match law, known with
-    | (), rfl => v < 11
+    | .scalar, rfl => v < 11
+    | .pair, rfl => v.1 < 11 ∧ True ∧ True
+    | .units, rfl => (∀ b, b ∈ v → b < 256) ∧ (∀ n, some 2 = some n → v.length = n)
   supported law _ known _ _ _ h := by
-    cases law; cases known; exact h
+    cases law <;> cases known <;> exact h
 
 /-- Lawful nominal codecs for `deployModel`. -/
 def deployCodecs : Codecs deployModel where
@@ -220,13 +251,158 @@ def deployEncoder : VocabEncoder deployVocab where
     | .squeezeScalar => [13]
     | .natToScalar => [14]
     | .byteToBit => [15]
-  lawKey _ := [0]
+    | .mixNaturals => [16]
+    | .natToPoint => [17]
+  lawKey
+    | .scalar => [0]
+    | .pair => [1]
+    | .units => [2]
 
 theorem deployEncoder_injective : deployEncoder.Injective := by
   refine ⟨?_, ?_, ?_⟩
   · intro k₁ k₂ h; cases k₁ <;> cases k₂ <;> cases h <;> rfl
   · intro k₁ k₂ h; cases k₁ <;> cases k₂ <;> cases h <;> rfl
-  · intro k₁ k₂ _; cases k₁; cases k₂; rfl
+  · intro k₁ k₂ h; cases k₁ <;> cases k₂ <;> cases h <;> rfl
+
+/-! ## Members over bytes, for any vocabulary
+
+Functions of the core's own operations, with no row of a vocabulary except the mixing row
+that a suite's state is updated by: the leaves of the index types that a label's composition
+reads (`fin (2^64)`, the length of a collection with no size, and `fin 256`, a byte), and the
+suite's absorption and `squeeze` over a mixing row `[nat, bytes] → [nat]`. -/
+
+section
+variable {V : Vocabulary}
+
+/-- The key of the program's declaration of the variant that a leaf's reader gives: the
+source's `Option<(τ, nat)>`. -/
+def optionKey : Key := ⟨900⟩
+
+/-- The key of the program's declaration of the variant that a decoder gives: the source's
+`Option<τ>`. -/
+def decodeKey : Key := ⟨901⟩
+
+/-- A byte, the unit of the fixtures' layouts and suites. -/
+abbrev byteOf (V : Vocabulary) : V.Ty := .fin 256
+
+/-- Bytes with no size. -/
+abbrev bytesOf (V : Vocabulary) : V.Ty := .seq (byteOf V) none
+
+/-- `fin (2^64)`, the leaf at which a `nat` and the length of a collection with no size are
+read. -/
+abbrev wordOf (V : Vocabulary) : V.Ty := .fin Format.naturalBound
+
+/-- What a leaf's reader gives at a type. -/
+abbrev readOptionOf (τ : V.Ty) : V.Ty := .variant optionKey (readAlternatives τ)
+
+/-- What a decoder gives at a type. -/
+abbrev decodeOptionOf (τ : V.Ty) : V.Ty := .variant decodeKey (decodeAlternatives τ)
+
+/-- The reader's alternative `none`, as the rest of a region. -/
+def readNothing (τ : V.Ty) (key : Nat) (name : Nat) :
+    List (Instruction (LocalRaw V) Unit) :=
+  [.op ⟨key⟩ [name] (.owned .make [.tuple .nil] []) [],
+    .op ⟨key + 1⟩ [name + 1] (.owned .variant [readOptionOf τ] [1]) [name]]
+
+/-- The writer of `fin (2^64)` over bytes: the number as eight bytes, the most significant
+first. -/
+def wordLeafWriter (key : Key) : Definition V :=
+  .fn key [wordOf V] [bytesOf V] false Summary.empty (.mk [0] (
+    [.op ⟨1⟩ [1] (.owned .finToNat [wordOf V] []) [0],
+     .op ⟨2⟩ [2] (.literal .nat [256]) []] ++
+    (List.range 8).flatMap (fun k => [
+      .op ⟨10 + 4 * k⟩ [10 + 4 * k] (.literal .nat [256 ^ (7 - k)]) [],
+      .op ⟨11 + 4 * k⟩ [11 + 4 * k] (.owned .natDiv [] []) [1, 10 + 4 * k],
+      .op ⟨12 + 4 * k⟩ [12 + 4 * k] (.owned .natRem [] []) [11 + 4 * k, 2],
+      .op ⟨13 + 4 * k⟩ [13 + 4 * k] (.owned .natBelow [byteOf V] []) [12 + 4 * k]]) ++
+    [.op ⟨50⟩ [50] (.owned .make [.seq (byteOf V) (some 8)] [])
+        ((List.range 8).map fun k => 13 + 4 * k),
+     .op ⟨51⟩ [51] (.owned .seqUnsized [.seq (byteOf V) (some 8)] []) [50]]) [51])
+
+/-- The reader of `fin (2^64)` over bytes: eight bytes, the most significant first, with the
+count `8`; fewer than eight bytes give nothing. -/
+def wordLeafReader (key : Key) : Definition V :=
+  .fn key [bytesOf V] [readOptionOf (wordOf V)] false Summary.empty (.mk [0] [
+    .op ⟨1⟩ [1] (.literal .nat [8]) [],
+    .op ⟨2⟩ [2] (.owned .seqLength [bytesOf V] []) [0],
+    .op ⟨3⟩ [3] (.owned .natLess [] []) [2, 1],
+    .op ⟨4⟩ [4] (.owned .boolNot [] []) [3],
+    .choose ⟨5⟩ () 4 [5]
+      (.mk [] (
+        [.op ⟨6⟩ [6] (.literal .nat [0]) [],
+         .op ⟨7⟩ [7] (.owned .seqSlice [bytesOf V, .seq (byteOf V) (some 8)] []) [0, 6, 1],
+         .op ⟨8⟩ [8] (.literal .nat [256]) [],
+         .op ⟨9⟩ [1999] (.literal .nat [0]) []] ++
+        (List.range 8).flatMap (fun k => [
+          .op ⟨100 + 10 * k⟩ [100 + 10 * k] (.literal .nat [k]) [],
+          .op ⟨101 + 10 * k⟩ [101 + 10 * k] (.owned .seqAt [.seq (byteOf V) (some 8)] [])
+            [7, 100 + 10 * k],
+          .op ⟨102 + 10 * k⟩ [102 + 10 * k] (.owned .finToNat [byteOf V] []) [101 + 10 * k],
+          .op ⟨103 + 10 * k⟩ [103 + 10 * k] (.literal .nat [7 - k]) [],
+          .op ⟨104 + 10 * k⟩ [104 + 10 * k] (.owned .natPow [] []) [8, 103 + 10 * k],
+          .op ⟨105 + 10 * k⟩ [105 + 10 * k] (.owned .natMul [] [])
+            [102 + 10 * k, 104 + 10 * k],
+          .op ⟨106 + 10 * k⟩ [2000 + k] (.owned .natAdd [] [])
+            [if k = 0 then 1999 else 2000 + (k - 1), 105 + 10 * k]]) ++
+        [.op ⟨190⟩ [190] (.owned .natBelow [wordOf V] []) [2007],
+         .op ⟨191⟩ [191] (.owned .make [.tuple (.cons (wordOf V) (.cons .nat .nil))] [])
+           [190, 1],
+         .op ⟨192⟩ [192] (.owned .variant [readOptionOf (wordOf V)] [0]) [191]]) [192])
+      (.mk [] (readNothing (wordOf V) 193 300) [301])] [5])
+
+/-- The writer of a byte, the leaf `fin 256` over bytes: the byte as it is. -/
+def byteLeafWriter (key : Key) : Definition V :=
+  .fn key [byteOf V] [bytesOf V] false Summary.empty (.mk [0] [
+    .op ⟨1⟩ [1] (.owned .seqFill [.seq (byteOf V) (some 1)] []) [0],
+    .op ⟨2⟩ [2] (.owned .seqUnsized [.seq (byteOf V) (some 1)] []) [1]] [2])
+
+/-- The reader of a byte: the first byte, with the count `1`; no byte gives nothing. -/
+def byteLeafReader (key : Key) : Definition V :=
+  .fn key [bytesOf V] [readOptionOf (byteOf V)] false Summary.empty (.mk [0] [
+    .op ⟨1⟩ [1] (.literal .nat [0]) [],
+    .op ⟨2⟩ [2] (.owned .seqLength [bytesOf V] []) [0],
+    .op ⟨3⟩ [3] (.owned .natLess [] []) [1, 2],
+    .choose ⟨4⟩ () 3 [4]
+      (.mk [] [
+        .op ⟨5⟩ [10] (.owned .seqAt [bytesOf V] []) [0, 1],
+        .op ⟨6⟩ [11] (.literal .nat [1]) [],
+        .op ⟨7⟩ [12] (.owned .make [.tuple (.cons (byteOf V) (.cons .nat .nil))] []) [10, 11],
+        .op ⟨8⟩ [13] (.owned .variant [readOptionOf (byteOf V)] [0]) [12]] [13])
+      (.mk [] (readNothing (byteOf V) 9 20) [21])] [4])
+
+/-- A suite's absorption over a mixing row: the state mixed with the units. -/
+def mixAbsorb (mix : V.RowKey) (key : Key) : Definition V :=
+  .fn key [.nat, bytesOf V] [.nat] false Summary.empty (.mk [0, 1] [
+    .op ⟨1⟩ [2] (.row mix) [0, 1]] [2])
+
+/-- What a `squeeze` of a count gives: the state and the bytes of the draw. -/
+abbrev squeezedOf (V : Vocabulary) (count : Nat) : V.Ty :=
+  .tuple (.cons .nat (.cons (.seq (byteOf V) (some count)) .nil))
+
+/-- **A suite's `squeeze` at a count over a mixing row**: for each byte of the draw, the state
+mixed with the byte `255`, and the byte is that state modulo `256`. -/
+def mixSqueeze (mix : V.RowKey) (key : Key) (count : Nat) : Definition V :=
+  .fn key [.nat] [squeezedOf V count] false Summary.empty (.mk [0] (
+    [.op ⟨1⟩ [1] (.literal .nat [255]) [],
+     .op ⟨2⟩ [2] (.owned .natBelow [byteOf V] []) [1],
+     .op ⟨3⟩ [3] (.owned .seqFill [.seq (byteOf V) (some 1)] []) [2],
+     .op ⟨4⟩ [4] (.owned .seqUnsized [.seq (byteOf V) (some 1)] []) [3],
+     .op ⟨5⟩ [5] (.literal .nat [256]) []] ++
+    (List.range count).flatMap (fun k => [
+      .op ⟨10 + 3 * k⟩ [100 + k + 1] (.row mix) [if k = 0 then 0 else 100 + k, 4],
+      .op ⟨11 + 3 * k⟩ [200 + k] (.owned .natRem [] []) [100 + k + 1, 5],
+      .op ⟨12 + 3 * k⟩ [300 + k] (.owned .natBelow [byteOf V] []) [200 + k]]) ++
+    [.op ⟨400⟩ [400] (.owned .make [.seq (byteOf V) (some count)] [])
+        ((List.range count).map fun k => 300 + k),
+     .op ⟨401⟩ [401] (.owned .make [squeezedOf V count] [])
+        [if count = 0 then 0 else 100 + count, 400]]) [401])
+
+end
+
+/-- The suite's state after the byte `255` is mixed in, the state of a `squeeze`'s draw of one
+byte; its byte is that state modulo `256`. The reference of the schedule in the rows. -/
+def squeezeStep (state : Nat) : Nat := mixBytes state [255]
+
 
 /-! ## Suite, layout, recovery, and sample functions (`ModuleRef` targets) -/
 
@@ -236,34 +412,75 @@ def fnStart : Definition deployVocab :=
     .op ⟨1⟩ [1] (.literal .nat [1]) [],
     .op ⟨2⟩ [2] (.row .mix) [1, 0]] [2])
 
-/-- `SuiteSlot.absorb : [nat, bytes, bytes] → [nat]`. -/
-def fnAbsorb : Definition deployVocab :=
-  .fn ⟨101⟩ [.nat, dBytes, dBytes] [.nat] false Summary.empty (.mk [0, 1, 2] [
-    .op ⟨1⟩ [3] (.row .mix) [0, 1],
-    .op ⟨2⟩ [4] (.row .mix) [3, 2]] [4])
+/-- `SuiteSlot.absorb : [nat, bytes] → [nat]`: the state mixed with the units. -/
+def fnAbsorb : Definition deployVocab := mixAbsorb .mix ⟨101⟩
 
-/-- `SuiteSlot.encode` / `LayoutSlot.write` for `scalar : [scalar] → [bytes]`. -/
+/-- `LayoutSlot.write` and `SuiteSlot.unitWrite` for `scalar : [scalar] → [bytes]`. -/
 def fnEncodeScalar : Definition deployVocab :=
   .fn ⟨102⟩ [dScalar] [dBytes] false Summary.empty (.mk [0] [
     .op ⟨1⟩ [1] (.row .scalarToByte) [0],
     .op ⟨2⟩ [2] (.owned .seqFill [.seq dByte (some 1)] []) [1],
     .op ⟨3⟩ [3] (.owned .seqUnsized [.seq dByte (some 1)] []) [2]] [3])
 
-/-- `SuiteSlot.encode` / `LayoutSlot.write` for `point : [point] → [bytes]`. -/
+/-- `LayoutSlot.write` and `SuiteSlot.unitWrite` for `point : [point] → [bytes]`. -/
 def fnEncodePoint : Definition deployVocab :=
   .fn ⟨103⟩ [dPoint] [dBytes] false Summary.empty (.mk [0] [
     .op ⟨1⟩ [1] (.row .pointToByte) [0],
     .op ⟨2⟩ [2] (.owned .seqFill [.seq dByte (some 1)] []) [1],
     .op ⟨3⟩ [3] (.owned .seqUnsized [.seq dByte (some 1)] []) [2]] [3])
 
-/-- `SuiteSlot.derive : [nat, bytes] → [scalar, nat]`. -/
-def fnDeriveScalar : Definition deployVocab :=
-  .fn ⟨104⟩ [.nat, dBytes] [dScalar, .nat] false Summary.empty (.mk [0, 1] [
-    .op ⟨1⟩ [2, 3] (.row .squeezeScalar) [0, 1]] [2, 3])
+/-- `SuiteSlot.squeeze` at the count `1`: `[nat] → [(nat, [byte; 1])]`. -/
+def fnSqueezeOne : Definition deployVocab := mixSqueeze .mix ⟨104⟩ 1
 
-/-- The key of the program's declaration of the variant that a leaf's reader gives: the
-source's `Option<(τ, nat)>`. -/
-def optionKey : Key := ⟨900⟩
+/-- `SuiteSlot.squeeze` at the count `2`: `[nat] → [(nat, [byte; 2])]`. -/
+def fnSqueezeTwo : Definition deployVocab := mixSqueeze .mix ⟨121⟩ 2
+
+/-- `SuiteSlot.unitWrite` and `SuiteSlot.unitRead` for `fin (2^64)`, the length of a label. -/
+def fnWriteLength : Definition deployVocab := wordLeafWriter ⟨115⟩
+def fnReadLength : Definition deployVocab := wordLeafReader ⟨116⟩
+
+/-- `SuiteSlot.unitWrite` and `SuiteSlot.unitRead` for `fin 256`, a byte of a label. -/
+def fnWriteByte : Definition deployVocab := byteLeafWriter ⟨117⟩
+def fnReadByte : Definition deployVocab := byteLeafReader ⟨118⟩
+
+/-- A decoder of one byte that gives a value for every byte: the value that the row `convert`
+gives of it. -/
+def byteDecoder (key : Key) (τ : Ty DeployType) (convert : DeployRow) : Definition deployVocab :=
+  .fn key [.seq dByte (some 1)] [decodeOptionOf (V := deployVocab) τ] false Summary.empty
+    (.mk [0] [
+      .op ⟨1⟩ [1] (.owned .take [.seq dByte (some 1)] []) [0],
+      .op ⟨2⟩ [2] (.row convert) [1],
+      .op ⟨3⟩ [3] (.owned .variant [decodeOptionOf (V := deployVocab) τ] [0]) [2]] [3])
+
+/-- A decoder of one byte that gives nothing for a byte from `bound` on: below it, the value
+that the row `convert` gives of the byte. -/
+def byteDecoderBelow (key : Key) (τ : Ty DeployType) (convert : DeployRow) (bound : Nat) :
+    Definition deployVocab :=
+  .fn key [.seq dByte (some 1)] [decodeOptionOf (V := deployVocab) τ] false Summary.empty
+    (.mk [0] [
+      .op ⟨1⟩ [1] (.owned .take [.seq dByte (some 1)] []) [0],
+      .op ⟨2⟩ [2] (.owned .finToNat [dByte] []) [1],
+      .op ⟨3⟩ [3] (.literal .nat [bound]) [],
+      .op ⟨4⟩ [4] (.owned .natLess [] []) [2, 3],
+      .choose ⟨5⟩ () 4 [5]
+        (.mk [] [
+          .op ⟨6⟩ [10] (.row convert) [1],
+          .op ⟨7⟩ [11] (.owned .variant [decodeOptionOf (V := deployVocab) τ] [0]) [10]] [11])
+        (.mk [] [
+          .op ⟨8⟩ [20] (.owned .make [.tuple .nil] []) [],
+          .op ⟨9⟩ [21] (.owned .variant [decodeOptionOf (V := deployVocab) τ] [1]) [20]] [21])]
+      [5])
+
+/-- `SuiteSlot.decode` of a scalar: the byte modulo `11`, for every byte. -/
+def fnDecodeScalar : Definition deployVocab := byteDecoder ⟨119⟩ dScalar .byteToScalar
+
+/-- `SuiteSlot.decode` of the index `fin 2`, which a Boolean is drawn as: the byte modulo `2`. -/
+def fnDecodeBit : Definition deployVocab := byteDecoder ⟨120⟩ dBit .byteToBit
+
+/-- `SuiteSlot.decode` of a scalar by rejection: a byte below `88 = 8 · 11` is the scalar of
+the byte modulo `11`, and a byte from `88` on gives nothing. -/
+def fnDecodeScalarBelow : Definition deployVocab :=
+  byteDecoderBelow ⟨122⟩ dScalar .byteToScalar 88
 
 /-- What a leaf's reader gives at a type: the value with the number of units that it took, or
 nothing. -/
@@ -339,10 +556,12 @@ def fnRecoverCommit : Definition deployVocab :=
     .op ⟨3⟩ [5] (.row .plus) [3, 4]] [5])
 
 /-- Deterministic sample derivation, bound to the witness, the statement, the session, the
-place and the attempt: `[w : scalar, Y : point, sess : bytes, place : bytes, att : nat,
-count : nat] → [scalar]`. The sampler's line gives the count `0`. -/
+place, the attempt and the number of the draw: `[w : scalar, Y : point, sess : bytes,
+place : bytes, att : nat, draw : nat] → [[byte; 1]]`, the byte of
+`mix(mix(w, sess) + Y, place) + 17 · att + 101 · draw` modulo `256` (`sampleByte`). -/
 def fnSamples : Definition deployVocab :=
-  .fn ⟨109⟩ [dScalar, dPoint, dBytes, dBytes, .nat, .nat] [dScalar] false Summary.empty
+  .fn ⟨109⟩ [dScalar, dPoint, dBytes, dBytes, .nat, .nat] [.seq dByte (some 1)] false
+    Summary.empty
     (.mk [0, 1, 2, 3, 4, 5] [
       .op ⟨1⟩ [6] (.row .scalarToByte) [0],
       .op ⟨2⟩ [7] (.row .pointToByte) [1],
@@ -354,17 +573,34 @@ def fnSamples : Definition deployVocab :=
       .op ⟨8⟩ [13] (.literal .nat [17]) [],
       .op ⟨9⟩ [14] (.owned .natMul [] []) [4, 13],
       .op ⟨10⟩ [15] (.owned .natAdd [] []) [12, 14],
-      .op ⟨11⟩ [16] (.owned .natAdd [] []) [15, 5],
-      .op ⟨12⟩ [17] (.row .natToScalar) [16]] [17])
+      .op ⟨11⟩ [21] (.literal .nat [101]) [],
+      .op ⟨12⟩ [22] (.owned .natMul [] []) [5, 21],
+      .op ⟨13⟩ [16] (.owned .natAdd [] []) [15, 22],
+      .op ⟨14⟩ [17] (.literal .nat [256]) [],
+      .op ⟨15⟩ [18] (.owned .natRem [] []) [16, 17],
+      .op ⟨16⟩ [19] (.owned .natBelow [dByte] []) [18],
+      .op ⟨17⟩ [20] (.owned .seqFill [.seq dByte (some 1)] []) [19]] [20])
 
+/-- The leaves of the fixtures' suite's unit layout: the length and the bytes of a label, a
+scalar and a point. -/
+def toyUnitLeaves : List (Key × Key) := [
+  (SuiteSlot.unitWrite, ⟨115⟩), (SuiteSlot.unitRead, ⟨116⟩),
+  (SuiteSlot.unitWrite, ⟨117⟩), (SuiteSlot.unitRead, ⟨118⟩),
+  (SuiteSlot.unitWrite, ⟨102⟩), (SuiteSlot.unitRead, ⟨105⟩),
+  (SuiteSlot.unitWrite, ⟨103⟩), (SuiteSlot.unitRead, ⟨106⟩)]
+
+/-- The fixtures' suite: the start, the absorption, the leaves of its unit layout, `squeeze` at
+the counts `1` and `2`, and decoders of a scalar and of the index `fin 2` that give a value for
+every byte. -/
 def toySuite : ModuleRef where
-  members := [
-    (SuiteSlot.start, ⟨100⟩),
-    (SuiteSlot.absorb, ⟨101⟩),
-    (SuiteSlot.encode, ⟨102⟩),
-    (SuiteSlot.encode, ⟨103⟩),
-    (SuiteSlot.derive, ⟨104⟩)
-  ]
+  members := [(SuiteSlot.start, ⟨100⟩), (SuiteSlot.absorb, ⟨101⟩)] ++ toyUnitLeaves ++ [
+    (SuiteSlot.squeeze, ⟨104⟩), (SuiteSlot.squeeze, ⟨121⟩),
+    (SuiteSlot.decode, ⟨119⟩), (SuiteSlot.decode, ⟨120⟩)]
+
+/-- The fixtures' suite whose decoder of a scalar gives nothing for a byte from `88` on. -/
+def rejectingSuite : ModuleRef where
+  members := toySuite.members.map fun member =>
+    if member = (SuiteSlot.decode, ⟨119⟩) then (SuiteSlot.decode, ⟨122⟩) else member
 
 def toyLayoutModule : ModuleRef where
   members := [
@@ -380,8 +616,10 @@ def pairLayoutModule : ModuleRef where
   members := toyLayoutModule.members ++ [(LayoutSlot.write, ⟨110⟩), (LayoutSlot.read, ⟨111⟩)]
 
 def suiteAndLayoutDefs : List (Definition deployVocab) :=
-  [fnStart, fnAbsorb, fnEncodeScalar, fnEncodePoint, fnDeriveScalar,
-   fnReadScalar, fnReadPoint, fnEqScalar, fnRecoverCommit, fnSamples, fnWriteBit, fnReadBit]
+  [fnStart, fnAbsorb, fnEncodeScalar, fnEncodePoint, fnSqueezeOne, fnSqueezeTwo,
+   fnReadScalar, fnReadPoint, fnEqScalar, fnRecoverCommit, fnSamples, fnWriteBit, fnReadBit,
+   fnWriteLength, fnReadLength, fnWriteByte, fnReadByte, fnDecodeScalar, fnDecodeBit,
+   fnDecodeScalarBelow]
 
 /-! ## Core witness protocols and depth-8 diamond-DAG chain -/
 
@@ -389,10 +627,10 @@ def suiteAndLayoutDefs : List (Definition deployVocab) :=
 def schnorrProto : Definition deployVocab :=
   .protocol ⟨200⟩ 2 [⟨dScalar, [0]⟩, ⟨dPoint, [0, 1]⟩] []
     (.mk [0, 1] [
-      .op ⟨10⟩ [2] (.event (.given (.coin ()) 0 []) dScalar) [],
+      .op ⟨10⟩ [2] (.event (.given (.coin .scalar) 0 []) dScalar) [],
       .op ⟨11⟩ [3] (.compute [0] (.row .base)) [2],
       .op ⟨12⟩ [4] (.event (.flow .message 0 [1]) dPoint) [3],
-      .op ⟨13⟩ [5] (.event (.given (.coin ()) 1 [0]) dScalar) [],
+      .op ⟨13⟩ [5] (.event (.given (.coin .scalar) 1 [0]) dScalar) [],
       .op ⟨14⟩ [6] (.compute [0] (.row .mul)) [5, 0],
       .op ⟨15⟩ [7] (.compute [0] (.row .add)) [2, 6],
       .op ⟨16⟩ [8] (.event (.flow .message 0 [1]) dScalar) [7],
@@ -410,10 +648,10 @@ def retrySchnorrProto : Definition deployVocab :=
   .protocol ⟨202⟩ 2 [⟨dScalar, [0]⟩, ⟨dPoint, [0, 1]⟩] []
     (.mk [0, 1] [
       .attempt ⟨409⟩ [0] [] (.mk [50] [
-        .op ⟨410⟩ [2] (.event (.given (.coin ()) 0 []) dScalar) [],
+        .op ⟨410⟩ [2] (.event (.given (.coin .scalar) 0 []) dScalar) [],
         .op ⟨411⟩ [3] (.compute [0] (.row .base)) [2],
         .op ⟨412⟩ [4] (.event (.flow .message 0 [1]) dPoint) [3],
-        .op ⟨413⟩ [5] (.event (.given (.coin ()) 1 [0]) dScalar) [],
+        .op ⟨413⟩ [5] (.event (.given (.coin .scalar) 1 [0]) dScalar) [],
         .op ⟨414⟩ [20] (.compute [0] (.literal .nat [0])) [],
         .op ⟨415⟩ [21] (.compute [0] (.owned .natEqual [] [])) [50, 20],
         .op ⟨416⟩ [22] (.compute [0] (.owned .boolNot [] [])) [21],
@@ -427,20 +665,16 @@ def retrySchnorrProto : Definition deployVocab :=
         .op ⟨424⟩ [12] (.compute [1] (.row .same)) [9, 11],
         .guard ⟨425⟩ [1] 12 .reject] [])] [])
 
-/-- The pair of a scalar and a Boolean: a type that is not one leaf. Its format is the
-scalar's leaf followed by the leaf of the index `fin 2`. -/
-abbrev dPair : Ty DeployType := .tuple (.cons dScalar (.cons .bool .nil))
-
 /-- Schnorr identification whose response is a pair (`key = 211`): the prover sends the
 response `z` with the flag `c = z`, and the verifier checks `g^z = A · Y^c` and the flag. The
 pair is the last message, after the challenge, so the transcript does not absorb it. -/
 def pairProto : Definition deployVocab :=
   .protocol ⟨211⟩ 2 [⟨dScalar, [0]⟩, ⟨dPoint, [0, 1]⟩] []
     (.mk [0, 1] [
-      .op ⟨10⟩ [2] (.event (.given (.coin ()) 0 []) dScalar) [],
+      .op ⟨10⟩ [2] (.event (.given (.coin .scalar) 0 []) dScalar) [],
       .op ⟨11⟩ [3] (.compute [0] (.row .base)) [2],
       .op ⟨12⟩ [4] (.event (.flow .message 0 [1]) dPoint) [3],
-      .op ⟨13⟩ [5] (.event (.given (.coin ()) 1 [0]) dScalar) [],
+      .op ⟨13⟩ [5] (.event (.given (.coin .scalar) 1 [0]) dScalar) [],
       .op ⟨14⟩ [6] (.compute [0] (.row .mul)) [5, 0],
       .op ⟨15⟩ [7] (.compute [0] (.row .add)) [2, 6],
       .op ⟨16⟩ [8] (.compute [0] (.row .sameScalar)) [5, 7],
@@ -475,10 +709,10 @@ Fiat–Shamir challenge `c` (`key = 260`). -/
 def dagSchnorrProto : Definition deployVocab :=
   .protocol ⟨260⟩ 2 [⟨dScalar, [0]⟩, ⟨dPoint, [0, 1]⟩] []
     (.mk [0, 1] [
-      .op ⟨2610⟩ [2] (.event (.given (.coin ()) 0 []) dScalar) [],
+      .op ⟨2610⟩ [2] (.event (.given (.coin .scalar) 0 []) dScalar) [],
       .op ⟨2611⟩ [3] (.compute [0] (.row .base)) [2],
       .op ⟨2612⟩ [4] (.event (.flow .message 0 [1]) dPoint) [3],
-      .op ⟨2613⟩ [5] (.event (.given (.coin ()) 1 [0]) dScalar) [],
+      .op ⟨2613⟩ [5] (.event (.given (.coin .scalar) 1 [0]) dScalar) [],
       .op ⟨2614⟩ [20] (.apply ⟨258⟩ [0, 1]) [5],
       .op ⟨2615⟩ [6] (.compute [0] (.row .mul)) [20, 0],
       .op ⟨2616⟩ [7] (.compute [0] (.row .add)) [2, 6],
@@ -512,8 +746,7 @@ def schnorrDecl : Declaration where
   prover := none
   layout := some ⟨toyLayoutModule, [], []⟩
   retry := none
-  samples := none
-  context := []
+  samples := []
   grinds := []
   commits := []
   pins := []
@@ -522,7 +755,7 @@ def schnorrAppCtxDecl : Declaration :=
   { schnorrDecl with application := [42, 7, 3] }
 
 def schnorrSamplesDecl : Declaration :=
-  { schnorrDecl with key := ⟨10⟩, samples := some ⟨109⟩ }
+  { schnorrDecl with key := ⟨10⟩, samples := [⟨109⟩] }
 
 def schnorrCompactDecl : Declaration :=
   { schnorrDecl with
@@ -537,8 +770,7 @@ def retrySchnorrDecl : Declaration where
   prover := none
   layout := some ⟨toyLayoutModule, [], []⟩
   retry := some (4, ⟨[], ⟨409⟩⟩)
-  samples := some ⟨109⟩
-  context := []
+  samples := [⟨109⟩]
   grinds := []
   commits := []
   pins := []
@@ -546,7 +778,7 @@ def retrySchnorrDecl : Declaration where
 /-- The retried Schnorr scheme without derived samples: its body aborts at attempt `0` and
 passes at attempt `1`. -/
 def retryPlainDecl : Declaration :=
-  { retrySchnorrDecl with key := ⟨31⟩, samples := none }
+  { retrySchnorrDecl with key := ⟨31⟩, samples := [] }
 
 def dagSchnorrDecl : Declaration :=
   { schnorrDecl with key := ⟨17⟩, entry := ⟨260⟩ }
@@ -578,5 +810,78 @@ def schnorrInputs (insTys : List (LTy deployVocab)) (witness statement : Nat) :
 def unitsOf {V : Vocabulary} (M : Model V) (L : Lines V) (proof : List (M.Val L.unitTy)) :
     Option (List Nat) :=
   if byte : L.unitTy = .fin 256 then some (cast (by rw [byte]) proof) else none
+
+/-- The bytes of the session of a scheme's lines, where the scheme is derived. -/
+def sessionOf {V : Vocabulary} (L : Lines V) : Option (List Nat) :=
+  L.derived.map (·.session)
+
+/-! ## The schedule of the fixtures' suites, written out
+
+What the telling line computes over the fixtures' suites, written without it, so that a row can
+say why a proof has its bytes. Over the suite whose unit is a byte: a label is its length as
+eight bytes, the most significant first, and then its bytes; a scalar and a point are one byte;
+the state starts as `mixBytes 1` of the bytes of the session, and takes the units of each input
+of the statement under its label, of a message under its label, and of the label of a coin, by
+`mixBytes`; a draw of one byte mixes the byte `255` into the state and is that state modulo
+`256`. Over the suite whose unit is a natural, the length of a label is one unit, each byte and
+a point is one, and a draw is the state after `255` is mixed in. -/
+
+/-- A number below `2^64` as eight bytes, the most significant first. -/
+def lengthBytes (n : Nat) : List Nat := (List.range 8).map fun k => n / 256 ^ (7 - k) % 256
+
+/-- The units of a label over bytes: its length, then its bytes. -/
+def labelBytes (label : List Nat) : List Nat := lengthBytes label.length ++ label
+
+/-- The units of a label over naturals: its length as one unit, then its bytes. -/
+def labelNaturals (label : List Nat) : List Nat := label.length :: label
+
+/-- The state before the run: the start on the session, then each input of the statement, by
+its number, under its label (`label` makes a label units). -/
+def scheduleStart (label : List Nat → List Nat) (session : List Nat)
+    (statement : List (List Nat)) : Nat :=
+  (statement.zipIdx.foldl fun state input =>
+    mixBytes state (label (stmtLabel input.2) ++ input.1)) (mixBytes 1 session)
+
+/-- The state after a message at a site. -/
+def scheduleMessage (label : List Nat → List Nat) (state : Nat) (site : Site)
+    (value : List Nat) : Nat :=
+  mixBytes state (label (msgLabel site) ++ value)
+
+/-- The state after the label of a coin at a site. -/
+def scheduleCoin (label : List Nat → List Nat) (state : Nat) (site : Site) : Nat :=
+  mixBytes state (label (drawLabel site))
+
+/-- Draws of one unit each: the state after each and the unit that it gives (`unit` of the
+state), and the state after the last. -/
+def scheduleDraws (unit : Nat → Nat) : Nat → Nat → List Nat × Nat
+  | state, 0 => ([], state)
+  | state, count + 1 =>
+      let next := squeezeStep state
+      let rest := scheduleDraws unit next count
+      (unit next :: rest.1, rest.2)
+
+/-- **The units that a Schnorr scheme of the fixtures draws for its challenge**, over bytes:
+the statement `Y`, the commitment `A` at the site of the message, the label of the coin at its
+site, then `count` draws. -/
+def schnorrDrawsAt (message coin : Site) (session : List Nat) (statement commitment count : Nat) :
+    List Nat :=
+  (scheduleDraws (· % 256)
+    (scheduleCoin labelBytes
+      (scheduleMessage labelBytes (scheduleStart labelBytes session [[statement]]) message
+        [commitment]) coin) count).1
+
+/-- The same at the sites of `schnorrProto`: the message `12` and the coin `13`. -/
+def schnorrDraws : List Nat → Nat → Nat → Nat → List Nat := schnorrDrawsAt ⟨[], ⟨12⟩⟩ ⟨[], ⟨13⟩⟩
+
+/-- **The byte that the fixtures' sampler gives** (`fnSamples`), at the witness and the statement
+(each below `256`), the session, the bytes of the place, the number of the attempt and the number
+of the draw. -/
+def sampleByte (witness statement : Nat) (session place : List Nat) (attempt draw : Nat) : Nat :=
+  (mixBytes (mixBytes witness session + statement) place + 17 * attempt + 101 * draw) % 256
+
+/-- The Schnorr proof `[A, z]` of the witness `w` with the nonce `r` and the challenge `c`:
+`A = g^r`, `z = r + c·w`. -/
+def schnorrProof (nonce witness challenge : Nat) : List Nat :=
+  [powMod 2 nonce 23, (nonce + challenge * witness) % 11]
 
 end Zkc.Core.Tests.Deployment

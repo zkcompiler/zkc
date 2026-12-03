@@ -329,12 +329,14 @@ that has such a function (below).
 A scheme with a proof is given as its lines (`Zkc/Core/Scheme/Lines.lean`). The
 declaration is resolved against the admitted program into
 data (`Declaration.resolve`, `Zkc/Core/Scheme/Resolve.lean`): the entry, the prover and the
-verifier, the suite's start and absorption with the bytes of the session, the layout and the
-type of its units, and, in tables by slot, the definition that a line applies at each event of
-the entry's shape that it reads (the suite's encoder of a message that is absorbed and its
-member for a coin's law, the layout's members for what the proof holds, the definition that
-recovers a message, the definition that derives a sample), each a reference with the
-signature that was checked, with the order in which a layout that is read whole reads. A slot
+verifier, the layout and the type of its units with the layout's leaves, the definition that
+recovers a message, and for a derived scheme the suite's members, named one for one: its
+`start` and `absorb` with the bytes of the session, the leaves of its unit layout (for a
+label, for the statement's inputs and for the messages that are absorbed), the draw of each
+coin of the verifier that the prover hears, the `squeeze` at each count that those draws
+read, and the draw of each coin of the prover that nobody hears with the declared sampler at
+each count. Each is a reference with the signature that was checked, in tables by slot, by
+leaf type or by count, with the order in which a layout that is read whole reads. A slot
 is the keys of the lines that added an event and the site of the program's event that it was
 added at; what a line adds is at no slot of the program, so it is in no table and is not read
 as the program's event at that site. The record carries the proposition that its tables cover
@@ -344,20 +346,22 @@ scheme with a proof among them (`Lines.closed`: every role online, a guard of th
 verifier's alone), so that a record made by hand does not skip them; that a role under its
 lines then finds every member is not proved. The resolution alone gives a scheme its lines.
 A refusal of the resolution names its check
-(`Resolution.Check`, 36 checks, each made at one place; `Resolution.Refusal`) and, for a check
+(`Resolution.Check`, 39 checks, each made at one place; `Resolution.Refusal`) and, for a check
 of one event, the site of the first event in the shape's order that fails it. The order of
 the checks is the resolution's own. Five things the resolution refuses, each something that no
 role of the scheme would run or bind: a role that is not online (so a scheme with a proof has its two roles and no third);
 a guard of the reason `abort` held by another role than the prover (inside an attempt a typed
 protocol has such a guard of the attempt's owner only, so this is about whose attempt it is);
 a function with a guard of that reason, since a header does not say why a function stops;
-an input of a derived scheme that the verifier alone holds; and a suite that binds a coin's
-law to a definition of another signature. The third is about what is written and about the
+an input of a derived scheme that the verifier alone holds; and a coin with no draw under the
+suite (a law that the suite binds to a definition that is no decoder at the coin's type, a
+type with no decoder). A declared bound on draws that names no decoder of the suite, names
+one twice or is zero is refused by a check of its own. The third is about what is written and about the
 whole program: a function with such a guard refuses every scheme with a proof over the
 program, also where no role calls it, so an author cannot yet write a helper that aborts in
-the prover's attempt. Of the 36 checks, 33 have a row that holds the check and the site
-(`Zkc/Tests/CoreExec/LineResolution.lean`), which is a compile-time theorem about the static row table
-(`every_check_has_a_row_or_a_reason`): 31 by a declaration that is refused for the check, and
+the prover's attempt. Of the 39 checks, 36 have a row that holds the check and the site
+(`Zkc/Tests/CoreExec/LineResolution.lean`, 79 rows), which is a compile-time theorem about the static row table
+(`every_check_has_a_row_or_a_reason`): 34 by a declaration that is refused for the check, and
 two (that the tables cover the events, and that the transport's tables hold members of the
 declared layout) by a record altered by hand, since no declaration of the tests reaches them
 (that none can is not proved). The three without a row are named with
@@ -455,8 +459,8 @@ roles of the entry, which the theorem takes as hypotheses and the record does no
 no proof for a combination of lines. Not lines in this
 sense, and outside these statements: the transport, the retry and the sampler.
 A scheme's own list has one line for a derived construction and none for an authored one: the
-line that tells the public coins (`Telling`, `Zkc/Core/Scheme/Line/Telling.lean`). It obtains
-a coin of the verifier that the prover hears by a step and each of the two roles tells it to
+line that tells the public coins (`Telling`, `Zkc/Core/Scheme/Line/Telling.lean`). It draws
+a coin of the verifier that the prover hears and each of the two roles tells it to
 the lines below, as a flow to nobody at the coin's occurrence under the role's key of the
 line (`Frame.line`). No occurrence of a typed program's meaning is under such a frame
 (`Occurrence.addedByLine_ofProgram`), and the transport knows a told value by that form, a
@@ -464,18 +468,31 @@ message to nobody at an occurrence that a line added (`Occurrence.addedByLine`),
 names no key to be heard. The marks of an attempt that no retry takes do not leave a role
 under its lines: it resolves them as the protocol as written does (`Program.plain`,
 `Program.plain_asks_no_mark`).
-The step is derived from the line's state, into which the prover's messages are absorbed (the
-transcript of a derived construction), or asked of a service of the world (the ideal
-transcript); the line's law is proved once for both (`Telling.projects_prover`,
+The line is one schedule over a source of units. What is absorbed is made units by the
+composition over the leaves of the suite's unit layout, a label as bytes and then the value,
+and the state takes them. A coin has a plan (`Draw`, `Zkc/Core/Scheme/Draws.lean`), which the
+resolution builds from the coin's law and type: the decoder that the suite binds to the law;
+or the suite's unit, or a sized collection of it, as the units of one draw as they are; a
+Boolean as an index below two; a sized collection element by element; a tuple component by
+component; and at any other type the suite's decoder with that result. A decoder reads the
+units of one draw and gives a value or nothing, and is tried on one draw after another up to
+its bound, which the declaration gives by the decoder (`1` where it gives none); at the bound
+both roles stop `exhausted` at the coin's occurrence, under the line's own key
+(`drawWithin`, `Telling.exhaustedAt`). The source is the suite's `squeeze` at the draw's
+count, from the suite's state (the transcript of a derived construction), or the answer of a
+service of the world to a question (the ideal transcript); the line's law is proved once for
+both, by one induction over the plan (`Draw.run_projects`, `Telling.projects_prover`,
 `Telling.projects_verifier`, `Telling.blames`). Which of the two a role runs is the world, an
 argument that every use names (`Challenge`). The sides of a scheme's own lines are what each
 role makes from its part of the input, and the two begin with one state
-(`Lines.lines_prover`, `Lines.lines_verifier`, `Lines.Derived.first_same`). The keys of the
+(`Lines.lines_prover`, `Lines.lines_verifier`, `Lines.statement_same`). A suite that draws
+each coefficient of an extension's element in a loop of its own is not one decoder and is not
+expressed. The keys of the
 lines come from their tags and are apart (`LineTag.key`, `LineTag.key_injective`). A line
 that is not a scheme's own, a grind's nonce with its law, is put above the scheme's lines in
 the tests: the statements apply to the list, and the run stops `undefined` where the line's
 message meets the transport, since what a line adds has no entry
-(`Zkc/Tests/Core/Deployment/LineProperties.lean` and `Zkc/Tests/CoreExec/LineLists.lean`). On sixteen fixtures (the Schnorr scheme derived,
+(`Zkc/Tests/Core/Deployment/LineProperties.lean` and `Zkc/Tests/CoreExec/LineLists.lean`). On the fixtures (the Schnorr scheme derived,
 with a session tag, with application bytes and with the two, with its challenge carried in
 the proof, with its commitment recovered from the challenge and the response, with a retried
 attempt, and with the last two together;
@@ -488,39 +505,60 @@ another
 (`Zkc/Tests/CoreExec/Lines.lean`). Five more declarations differ from those in the one
 respect that a clause of the lines depends on, each seen to fail with the clause changed: a
 statement of two inputs (the order and the labels of its absorption), a commitment given as an
-opening (the kind of an absorbed message), a suite with no encoder for the last message
+opening (the kind of an absorbed message), a suite with no unit leaf for the last message
 (only a message that a coin follows is absorbed), one attempt allowed (the retry's bound), and
-the two laws' members exchanged (`Zkc/Tests/CoreExec/LineShapes.lean`); the retried prover asks its private coin once in each
-attempt, under the attempt's frame.
+the two laws' decoders exchanged (`Zkc/Tests/CoreExec/LineShapes.lean`); the retried prover asks its private coin once in each
+attempt, under the attempt's frame. The proofs that the rows pin are computed a second time by
+the schedule written out in the fixtures (a label as its length and its bytes, the state's
+start and its taking of units, a draw, a decoder), and the two are compared. The schedule of a
+draw has rows of its own (`Zkc/Tests/CoreExec/LineDraws.lean`): a decoder that gives nothing
+on a first draw and a value on the second, with the proof accepted; a decoder that gives
+nothing at a bound of one, where the prover and the verifier stop with one stop, `exhausted`
+at the coin's occurrence under the line's key; the same decoder under a declared bound of
+four, where the fourth draw gives the value; a coin of a pair of a scalar and a Boolean and a
+coin of two units as they are drawn; and a suite whose unit is a natural.
 
 The samples are the prover's lowest line, with no state (`Samples.onRole`,
-`Lines.Derived.sample`): a coin of the prover that nobody hears is the declared definition at
-the prover's inputs, the session, the bytes of the coin's place and the number of its attempt.
+`Lines.Derived.sample`): a coin of the prover that nobody hears is drawn by the record's plan
+for its slot and law, the same kind as a public coin's and with the suite's decoders, over the declared
+sampler as the source: the sampler at the draw's count gives the units of one draw from the
+prover's inputs, the session, the bytes of the coin's place, the number of its attempt and
+the number of the draw, counted from `0` for each coin. The declaration names the sampler at
+each count; a decoder that gives nothing at its bound stops the prover `exhausted` at the
+coin, under the sampler's own key.
 The place is a tag of its own (`zkc.core.sample/0`), the frames of the coin's path in order,
 each under a tag, then its key (`encodePlace`); its bytes name the occurrence, the attempt of
 a retried coin included (`encodePlace_injective`). On five fixtures, in a world that gives
 no coin, the prover gives the bytes written in the row, the verifier accepts them and refuses
 eight changes of them; the proof of one application is refused under another; and the
 occurrences at which the sampler is asked in a loop, under an application made twice and in a
-retried attempt are written out with their operands
-(`Zkc/Tests/CoreExec/LineSamples.lean`). The count in the definition's signature is given `0`
-by the line, which has no state to count in.
+retried attempt are written out with their operands; and under a decoder that rejects, the
+sampler is given the numbers of the draws in order (`0, 1` where the second is taken;
+`0, 1, 2, 3` where the fourth is)
+(`Zkc/Tests/CoreExec/LineSamples.lean`).
 
-In the world that asks a service (`Challenge.asked`) the telling line has no state and calls no
-member of the suite: a coin of the verifier that the prover hears is a request to the service
-at the coin's occurrence, and its answer is told to the lines below as a derived coin is, so a
-layout that carries the coin carries the answer. On
+In the world that asks a service (`Challenge.asked`, `Lines.Derived.asking`) the telling line
+is the same schedule with another state and another source. The state is the transcript: what
+was absorbed, as units, and the counts of the draws made after each absorption, in order
+(`transcriptTy`); it starts with the statement. The
+units of a draw are the service's answer to the bytes of the session and the transcript with
+that draw, the verifier's request, at an occurrence of the draw's own (the coin's under a frame of the draw's number
+and the line's key, `Telling.drawAt`), which the prover hears; the decoders are the suite's,
+and neither `start`, `absorb` nor `squeeze` is called. The coin that is drawn is told to the
+lines below as a derived coin is, so a layout that carries the coin carries it. The question
+holds what the suite's members are applied to where the coins are derived; that the squeezing
+line is the asking one answered by the service that replays the question on the suite's
+members is not proved. A prover that runs alone hears an answer at the occurrence, since a hearer sends no
+question. On
 the Schnorr fixtures the proof is accepted in the world that gave its challenge and in no
-other (`Zkc/Tests/CoreExec/LineIdeal.lean`). The request carries no operand: the
-service is asked at the occurrence alone and what was sent is not part of the question. So a
-retried attempt asks at one occurrence in every attempt; a prover may ask the service before
-it sends anything; and where the layout recovers a
-message from the challenge, the verifier accepts every response with the
-world's challenge, since the answer does not depend on what was recovered
-(`ideal_recovering_unbound`). No statement of soundness rests on the asked step until the
-request carries a state of the line's own, the path of what was sent and drawn. A declaration
-whose suite has no start and no absorption has no lines in either world: the resolution does
-not know the world.
+other; for a scheme of two coins whose first needs two draws, the occurrence of each request
+and the session and transcript that it carries are written out; and with the service that
+replays the question on the suite's members the verifier accepts the derived world's proof,
+and the prover that is given that service's answers gives that proof
+(`Zkc/Tests/CoreExec/LineIdeal.lean`). A run records no question, and a source answers at an
+occurrence: the rows read the verifier's requests by a runner of their own. A declaration
+whose suite lacks a member that the squeezing world calls has no lines in either world: the
+resolution does not know the world.
 
 Not proved: that the verifier's run under the transport reads what the prover's run wrote
 (the transport's own statements, above, are about its two channels and about the writer
