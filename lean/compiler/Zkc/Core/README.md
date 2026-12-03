@@ -615,13 +615,23 @@ Proved, with no axiom beyond `propext` and `Quot.sound` (the audit checks every 
   `Lines.UnitsLawful.of_leaves`); by the labels' injectivity and distinctness,
   `Format.ReadsBack.cancel` and the cover, which also decides that two absorbed messages at
   one site have one type (`Lines.derived_oneType`). **The two together**
-  (`Lines.Derived.asksOf_injective`): one request that the automaton allows from two
-  statements and two views has one statement and one view, for statements of the entry's
-  types (`Lines.statement_types`, from `statementValues_types`) and values that cross. Not
-  proved: that the values which the verifier is given cross; the derived world as the asked
-  one under a replay of the suite; that a record's session bytes are the scheme's identity's;
-  a request of the program's own to the line's service; injectivity at values that do not
-  cross.
+  (`Lines.Derived.asksOf_injective`): two requests with the same operands that the automaton
+  allows from two statements and two views have one statement and one view, for statements
+  of the entry's types (`Lines.statement_types`, from `statementValues_types`) and values
+  that cross; and of two runs (`Lines.Derived.verifier_question_names`): the verifier at two
+  parts of inputs, on two paths (`Process.Path`) that each arrive at a draw's request with
+  the same operands, has one statement and has seen the same (`Lines.seenAlong`), by
+  `Process.Follows.at_path` (`Process/Paths.lean`, with `Process.stateAlong` and the
+  computable `Process.pathBy`). No clause is stated at the end of a run.
+  **The session** (`Lines.Derived.asksOf_session`): two requests with the same operands that
+  the automata of two records allow are of records with one session; a resolved record's session is its
+  declaration's (`Declaration.resolve_session`, `Scheme/Theorems.lean`, through
+  `resolveDerived_session` and `resolveProved_session`), which names the declaration and the
+  definitions that it reaches (`Declaration.resolve_session_names`); on two runs,
+  `Declaration.question_names_scheme`. Not proved: that the
+  values which the verifier is given cross; the derived world as the asked one under a
+  replay of the suite; a request of the program's own to the line's service; injectivity at
+  values that do not cross.
 
 Stated on a scheme's lines and not proved: `Statements.deployedSafe`. The core has no statement yet of completeness under the sampler,
 or for every path in the world that asks a service, of what a role under its lines asks,

@@ -445,11 +445,21 @@ writer from their first states, returns, after the attempts that abort.
   message that is got after the last draw is in no question.
 - **The question determines them**, for values that cross. Where the suite's unit
   layout reads back what it writes (each label of the scheme, and each value that
-  crosses of the statement's and the absorbed messages' types): two statements whose
-  values cross and two such sequences whose messages' values cross, with one
-  question at a draw, are the same statements and the same sequences. That the
-  values which a verifier is given cross is a condition of this statement and is not
-  stated of the transport.
+  crosses of the statement's and the absorbed messages' types): two statements of
+  the entry's types whose values cross and two such sequences whose messages' values
+  cross, with one question at a draw, are the same statements and the same
+  sequences. So two runs of a verifier that ask one question, each at a draw, have
+  one statement and have got, up to those draws, the same messages in the same
+  order, with the same coins drawn the same number of times; the answers that the
+  service gave to earlier questions are not in a question. That the values which a verifier is
+  given cross is a condition of this statement and is not stated of the transport.
+- **The question names the scheme.** The session's bytes that a resolved record of a
+  derived scheme asks with are those of its declaration's session, which are
+  different for two declarations and for one declaration over two sets of
+  definitions that it reaches, where the vocabulary's encoding is injective. So the
+  verifiers of two schemes ask no question in common at a draw. A request that a
+  program makes of the same service by itself is not a draw, and nothing is stated
+  of it.
 
 When a protocol is complete for a condition on its outputs is in
 [the chapter on meaning](meaning.md#runs). Nothing is stated here of soundness,

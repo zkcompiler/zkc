@@ -61,17 +61,32 @@ uses that the table has one type a site (`Lines.Derived.OneTypeASite`, which the
 decides: `Lines.derived_oneType`), the labels' injectivity and distinctness, and
 `Format.ReadsBack.cancel`. Nothing is said of values that do not cross.
 
-**The two together** (`Lines.Derived.asksOf_injective`). Where the automaton allows one
-request at a draw's occurrence from two statements and two views, the statements are one and
-the views after the draw are one: for statements of the entry's types (the verifier's is,
-`Lines.statement_types`) whose values cross, and views whose messages' values cross. That the
-values which the verifier is given cross is not proved here: of its inputs it is a condition
-on who runs it, and of the messages it is the transport's reader's part.
+**The two together** (`Lines.Derived.asksOf_injective`, `Lines.Derived.verifier_question_names`).
+Where the automaton allows two requests with the same operands, each at a draw's occurrence,
+from two statements and two views, the statements are one and the views after the draws are
+one: for statements of the entry's types (the verifier's is, `Lines.statement_types`) whose
+values cross, and views whose messages' values cross. So two runs of the verifier, on two
+parts of inputs and two paths of replies that each arrive at a draw's request
+(`Process.Path`), with the same operands, have one statement and have seen the same
+(`Lines.seenAlong`, by `Process.Follows.at_path`). A view has a coin's site and counts, not
+the units that the service answered: where the service is a function, those are fixed by the
+earlier questions, and nothing here supposes that. That the values which the verifier is
+given cross is not proved here: of its inputs it is a condition on who runs it, and of the
+messages it is the transport's reader's part. Nothing is stated at the end of a run: a
+message that is got after the last draw is in the view and in no transcript.
+
+**The session** (`Lines.Derived.asksOf_session`). Two requests with the same operands that the
+automata of two records allow are of records that start their transcripts on the same bytes;
+and the bytes of a resolved record's session are those of its declaration's
+(`Declaration.resolve_session`, `Scheme/Theorems.lean`), which name the declaration and the
+definitions that it reaches (`Declaration.resolve_session_names`). So the verifiers of two
+declarations, each on a path that arrives at a draw's request, ask with the same operands
+only where the declarations are one (`Declaration.question_names_scheme`).
 
 Not here: the world in which the coins are derived, which is this one under a service that
-replays the suite; that the session's bytes of a record are those of the scheme's identity;
-what the transport's reader returns on units that no writer wrote; a coin of the verifier
-that nobody hears, which it asks of the world and no question names.
+replays the suite; what the transport's reader returns on units that no writer wrote; a coin
+of the verifier that nobody hears and the replies to requests of its own, to any service,
+which it takes from the world and no question names.
 -/
 
 namespace Zkc.Core
@@ -1195,32 +1210,35 @@ theorem statement_types (ins : HList (RV M L.verifier) L.entry.ins) :
       statementOf L.entry L.prover L.verifier :=
   statementValues_types M (.inr rfl) ins
 
-/-- **A draw's request names the statement and the view**: where the automaton allows one
-request at a draw's occurrence from two statements and two views, the statements are one and
-the views after the draw are one. For statements of the entry's types whose values cross and
-views whose messages' values cross, under the law of the suite's unit layout at the scheme.
-With `Lines.Derived.verifier_asks`: two runs of the verifier that ask one question at a draw
-have one statement and have got the same messages from the prover, in order, with the same
-coins drawn at the same counts. -/
+/-- **The operands of a draw's request name the statement and the view**: where the automaton
+allows two requests with the same operands, each at a draw's occurrence, from two statements
+and two views, the statements are one and the views after the two draws are one. For
+statements of the entry's types whose values cross and views whose messages' values cross,
+under the law of the suite's unit layout at the scheme. The two requests may be at two
+occurrences, of two services, with two types of reply: what a service is asked with is the
+operands. A view has a coin's site and the counts drawn of it, not the units that the service
+answered. -/
 theorem Derived.asksOf_injective {d : L.DerivedPart} (some_ : L.derived = some d)
     (lawful : L.UnitsLawful M d) {statement statement' : List ((τ : V.Ty) × M.Val τ)}
     (types : statement.map (·.1) = statementOf L.entry L.prover L.verifier)
     (types' : statement'.map (·.1) = statementOf L.entry L.prover L.verifier)
     (crosses : ∀ input, input ∈ statement → Ty.Crosses M.toCarriers input.1 input.2)
     (crosses' : ∀ input, input ∈ statement' → Ty.Crosses M.toCarriers input.1 input.2)
-    {service own asked : Key} {hearers : List Role} {at' at_ : Occurrence} {n : Nat}
-    {ins : List V.Ty} {payload : HList M.Val ins} {τ' : V.Ty} {q q' : List (Seen M) × Bool}
-    (draw : drawOf own at' = some (at_, n))
+    {service service' own own' asked asked' : Key} {hearers hearers' : List Role}
+    {at' at'' at_ at_' : Occurrence} {n n' : Nat} {ins : List V.Ty} {payload : HList M.Val ins}
+    {τ' τ'' : V.Ty} {q q' : List (Seen M) × Bool}
+    (draw : drawOf own at' = some (at_, n)) (draw' : drawOf own' at'' = some (at_', n'))
     (asks : d.asksOf M L statement service own q
       (.own (.request asked) hearers at' ins payload τ'))
-    (asks' : d.asksOf M L statement' service own q'
-      (.own (.request asked) hearers at' ins payload τ'))
+    (asks' : d.asksOf M L statement' service' own' q'
+      (.own (.request asked') hearers' at'' ins payload τ''))
     (valid : ∀ seen, seen ∈ (Seen.afterDraw M q at_ n (countOf τ')).1 → seen.Crosses M)
-    (valid' : ∀ seen, seen ∈ (Seen.afterDraw M q' at_ n (countOf τ')).1 → seen.Crosses M) :
+    (valid' : ∀ seen, seen ∈ (Seen.afterDraw M q' at_' n' (countOf τ'')).1 → seen.Crosses M) :
     statement = statement' ∧
-      (Seen.afterDraw M q at_ n (countOf τ')).1 = (Seen.afterDraw M q' at_ n (countOf τ')).1 := by
+      (Seen.afterDraw M q at_ n (countOf τ')).1 =
+        (Seen.afterDraw M q' at_' n' (countOf τ'')).1 := by
   obtain ⟨_, _, _, placed, transcript, made, same⟩ := asks at_ n draw
-  obtain ⟨_, _, _, placed', transcript', made', same'⟩ := asks' at_ n draw
+  obtain ⟨_, _, _, placed', transcript', made', same'⟩ := asks' at_' n' draw'
   have pair := same.symm.trans same'
   have operands := eq_of_heq (Sigma.mk.inj pair).2
   injection operands with _ _ _ rest
@@ -1229,6 +1247,90 @@ theorem Derived.asksOf_injective {d : L.DerivedPart} (some_ : L.derived = some d
   exact Derived.transcriptOf_injective some_ lawful types types' crosses crosses'
     (fun seen inside => Derived.Typed.of (placed seen inside) (valid seen inside))
     (fun seen inside => Derived.Typed.of (placed' seen inside) (valid' seen inside)) made made'
+
+/-- The first operand of a request where it is bytes. -/
+def firstBytes : ((ins : List V.Ty) × HList M.Val ins) → Option (M.Val bytesTy)
+  | ⟨τ :: _, .cons x _⟩ => if same : τ = bytesTy then some (same ▸ x) else none
+  | ⟨[], _⟩ => none
+
+/-- **The operands of a draw's request name the session**: where the automata of two records
+allow two requests with the same operands, each at a draw's occurrence, the two records start
+their transcripts on the same bytes. The bytes of a resolved record's session name its scheme
+(`Declaration.resolve_session_names`). -/
+theorem Derived.asksOf_session {L' : Lines V} {d : L.DerivedPart} {d' : L'.DerivedPart}
+    {statement statement' : List ((τ : V.Ty) × M.Val τ)}
+    {service service' own own' asked asked' : Key} {hearers hearers' : List Role}
+    {at' at'' at_ at_' : Occurrence} {n n' : Nat} {ins : List V.Ty} {payload : HList M.Val ins}
+    {τ' τ'' : V.Ty} {q q' : List (Seen M) × Bool}
+    (draw : drawOf own at' = some (at_, n)) (draw' : drawOf own' at'' = some (at_', n'))
+    (asks : d.asksOf M L statement service own q
+      (.own (.request asked) hearers at' ins payload τ'))
+    (asks' : d'.asksOf M L' statement' service' own' q'
+      (.own (.request asked') hearers' at'' ins payload τ'')) :
+    d.session = d'.session := by
+  obtain ⟨_, _, _, _, transcript, _, same⟩ := asks at_ n draw
+  obtain ⟨_, _, _, _, transcript', _, same'⟩ := asks' at_' n' draw'
+  have heads := congrArg (firstBytes (M := M)) (same.symm.trans same')
+  have value : labelValue M d.session d.sessionBytes =
+      labelValue M d'.session d'.sessionBytes := by
+    simpa [firstBytes] using heads
+  have left := labelValue_eq (M := M) d.session d.sessionBytes
+  rw [value] at left
+  exact left.symm.trans (labelValue_eq (M := M) d'.session d'.sessionBytes)
+
+variable (M L)
+
+/-- **What the verifier has seen along the steps of a path** of its run under its asking line:
+the view that the automaton's moves reach. -/
+def seenAlong (steps : List (Process.Step (RSig M))) : List (Seen M) × Bool :=
+  Process.stateAlong (seenAfter M L.prover Lines.tellsVerifier Lines.tells) ([], false) steps
+
+variable {M L}
+
+/-- **Two runs of the verifier that ask with the same operands have one statement and have
+seen the same**: the verifier of a derived scheme under its own lines in the asked world, at
+two parts of inputs, on two paths of replies each of which arrives at a request at a draw's
+occurrence, with the same operands. Then the two statements are one, and what the verifier
+has seen along the two paths, with the two draws, is one: the same messages of the prover in
+order, each with its site, type and value, and the same coins with the same counts. Where
+the statements' values and the messages' values cross, under the law of the suite's unit
+layout at the scheme. `Lines.Derived.verifier_asks` at the two paths
+(`Process.Follows.at_path`), then `Lines.Derived.asksOf_injective`. -/
+theorem Derived.verifier_question_names {d : L.DerivedPart} (some_ : L.derived = some d)
+    (lawful : L.UnitsLawful M d) (service : Key)
+    {ins ins' : HList (RV M L.verifier) L.entry.ins}
+    (crosses : ∀ input, input ∈ statementValues M L.verifier L.prover L.verifier ins →
+      Ty.Crosses M.toCarriers input.1 input.2)
+    (crosses' : ∀ input, input ∈ statementValues M L.verifier L.prover L.verifier ins' →
+      Ty.Crosses M.toCarriers input.1 input.2)
+    {steps steps' : List (Process.Step (RSig M))} {asked asked' : Key}
+    {hearers hearers' : List Role} {at' at'' at_ at_' : Occurrence} {n n' : Nat}
+    {operands : List V.Ty} {payload : HList M.Val operands} {τ' τ'' : V.Ty}
+    (path : Process.Path
+      (underRoles (L.verifierLines M (.asked service) ins)
+        (roleMeaning M L.admitted.program L.callee L.verifier [] ins))
+      steps (.asks (.own (.request asked) hearers at' operands payload τ')))
+    (path' : Process.Path
+      (underRoles (L.verifierLines M (.asked service) ins')
+        (roleMeaning M L.admitted.program L.callee L.verifier [] ins'))
+      steps' (.asks (.own (.request asked') hearers' at'' operands payload τ'')))
+    (draw : drawOf Lines.tells at' = some (at_, n))
+    (draw' : drawOf Lines.tells at'' = some (at_', n'))
+    (valid : ∀ seen, seen ∈ (Seen.afterDraw M (seenAlong M L steps) at_ n (countOf τ')).1 →
+      seen.Crosses M)
+    (valid' : ∀ seen, seen ∈ (Seen.afterDraw M (seenAlong M L steps') at_' n' (countOf τ'')).1 →
+      seen.Crosses M) :
+    statementValues M L.verifier L.prover L.verifier ins =
+        statementValues M L.verifier L.prover L.verifier ins' ∧
+      (Seen.afterDraw M (seenAlong M L steps) at_ n (countOf τ')).1 =
+        (Seen.afterDraw M (seenAlong M L steps') at_' n' (countOf τ'')).1 :=
+  Derived.asksOf_injective some_ lawful (L.statement_types ins) (L.statement_types ins') crosses
+    crosses' draw draw'
+    (Process.Follows.at_path _ (Derived.verifier_asks some_ service ins) path
+      (fun _ _ => trivial))
+    (Process.Follows.at_path _ (Derived.verifier_asks some_ service ins') path'
+      (fun _ _ => trivial))
+    valid valid'
 
 end
 

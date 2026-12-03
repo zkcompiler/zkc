@@ -298,9 +298,25 @@ that the scheme's line computes, and the format of each type of the statement an
 absorbed type reads back every value that crosses), which follows where every leaf of the
 unit layout reads back what it writes. The cover decides one thing more for it: two messages
 that are absorbed at one site have one type, since a label names the site alone.
-`Lines.Derived.asksOf_injective` is the two together: one request at a draw's occurrence that
-the automaton allows from two statements and two views has one statement and one view, for
-statements of the entry's types (`Lines.statement_types`) and values that cross. Five faults
+`Lines.Derived.asksOf_injective` is the two together: two requests with the same operands,
+each at a draw's occurrence, that the automaton allows from two statements and two views have
+one statement and one view, for statements of the entry's types (`Lines.statement_types`) and
+values that cross. `Lines.Derived.verifier_question_names` is that of two runs: the verifier
+at two parts of inputs, on two paths of replies (`Process.Path`) that each arrive at a draw's
+request with the same operands, has one statement and has seen the same along the two paths
+(`Lines.seenAlong`; by `Process.Follows.at_path`, `Zkc/Core/Process/Paths.lean`: what an
+automaton allows on every path it allows where a path arrives). A view has a coin's site and
+counts, not the units that the service answered. Nothing is stated at the end of a run: a
+message that is got after the last draw is in the view and in no transcript. **And the
+scheme**: two requests with the same operands that the automata of two records allow are of
+records that start their transcripts on the same bytes (`Lines.Derived.asksOf_session`); the bytes that a resolved
+record of a derived scheme starts its transcript on are those of its declaration's session
+(`Declaration.resolve_session`, `Zkc/Core/Scheme/Theorems.lean`), and two declarations whose
+resolved records start on the same bytes are one declaration with the same definitions
+reached (`Declaration.resolve_session_names`, from `resolveSessionBytes_injective`, for an
+injective encoding of the vocabulary); so the verifiers of two resolved declarations, each on
+a path that arrives at a draw's request, ask with the same operands only where the
+declarations are one (`Declaration.question_names_scheme`). Five faults
 put into the core, one at a time, each leave the rest of the core building and stop one
 theorem: the closure of the flags over sites made false (`closeAbsorbSites_raises`); the flag
 of the last message inside an application, and of the last message of a loop's body
@@ -314,8 +330,12 @@ Schnorr record (its three labels by an evaluation in the kernel, the point's lea
 proof), two statements and two commitments with two transcripts; on one path of the Schnorr
 verifier, read off the run, the one question with its service, occurrence and operands, in
 which the response is not; on one path of the verifier of two blocks under an application,
-the two questions, the second with the first block's response in it; and a request that
-names its statement and its view. Two native rows (`Zkc/Tests/CoreExec/LineIdeal.lean`) ask
+the two questions, the second with the first block's response in it; a request that names
+its statement and its view, and a run of the Schnorr verifier at any inputs, on any path that
+arrives at a draw's request with that question's operands, which has the statement `13` and
+has seen the commitment `9`; and the Schnorr record's session, which names its declaration, so
+that the record of two blocks allows the Schnorr path's request from no statement and no
+view, and no run of its verifier arrives at a draw's request with those operands. Two native rows (`Zkc/Tests/CoreExec/LineIdeal.lean`) ask
 the same of two rounds in a loop and of two applications, where the first round's response
 is the last message of the loop's body and the last message inside the application: what
 each request of the verifier's run carried is the transcript of the statement and of the
@@ -324,8 +344,8 @@ with more than one draw and a coin whose plan asks nothing have no instance. Not
 (of its inputs a condition on who runs it, of the messages the transport's reader's part, on
 units that no writer wrote); the world in which the coins are derived as this one under a
 service that replays the suite, so the scheme that deploys is held to this by pinned values
-only; that a record's session bytes are those of the scheme's identity; a request of the
-program's own to the same service; injectivity at values that do not cross; a coin of the
+only; a request of the program's own to the same service, and the replies to requests of
+the verifier's own to any service, which no question names; injectivity at values that do not cross; a coin of the
 verifier that nobody hears, which the verifier of a derived scheme asks of the world and no
 question names.
 

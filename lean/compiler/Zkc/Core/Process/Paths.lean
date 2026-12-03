@@ -14,7 +14,11 @@ reading of them (`World/RunsAsPaths.lean`): a run of a protocol against a source
 role alone and a legal prefix of one, and a run of a role that is given its messages.
 
 `Path.bind`: a path of `p.bind f` is a returning path of `p` followed by a path of `f` at its
-result, or a path of `p` that does not return.
+result, or a path of `p` that does not return. `Process.Follows.on_path`: what an automaton
+asks on every path of a process holds on one path, at the state that its moves reach along
+it (`Process.stateAlong`): the condition of its result or of its stop, and where the path
+arrives at an effect, that the automaton allows it (`Process.Follows.at_path`). `Process.pathBy`: the
+path that a choice of replies gives, by a function (`Process.pathBy_path`).
 
 `Carried c s upper lower s'`: along the steps `upper` of the process above, the channel `c`
 from the state `s` asks and is answered `lower` below and ends in the state `s'`: each step
@@ -49,6 +53,78 @@ inductive Process.Path : Process S H A → List (Process.Step S) → PathEnd S H
   | halt {why} : Process.Path (.halt why) [] (.stopped why)
   | asks {op k} : Process.Path (.call op k) [] (.asks op)
   | step {op k reply steps e} : Process.Path (k reply) steps e → Process.Path (.call op k) (⟨op, reply⟩ :: steps) e
+
+/-- The state that an automaton's moves reach along the steps of a path. -/
+def Process.stateAlong {Q : Type} (next : Q → (op : S.Op) → S.Reply op → Q) :
+    Q → List (Process.Step S) → Q
+  | q, [] => q
+  | q, step :: rest => Process.stateAlong next (next q step.1 step.2) rest
+
+/-- **What holds on every path holds on a path**: a process that follows an automaton from a
+state, on a path of permitted replies, meets at the state that the automaton's moves reach
+along the path the condition of how the path ends: of its result, of its stop, or, where it
+ends at an effect, that the automaton allows the effect there. -/
+theorem Process.Follows.on_path {Q : Type} {permitted : ∀ op, S.Reply op → Prop}
+    {allowed : Q → S.Op → Prop} {next : Q → (op : S.Op) → S.Reply op → Q}
+    {onDone : Q → A → Prop} {onHalt : Q → H → Prop} {e : PathEnd S H A} :
+    ∀ {steps : List (Process.Step S)} {p : Process S H A} (q : Q),
+      Process.Follows permitted allowed next onDone onHalt q p →
+      Process.Path p steps e → (∀ step, step ∈ steps → permitted step.1 step.2) →
+      match e with
+      | .returned a => onDone (Process.stateAlong next q steps) a
+      | .stopped why => onHalt (Process.stateAlong next q steps) why
+      | .asks op => allowed (Process.stateAlong next q steps) op
+  | [], _, _, follows, path, _ => by
+      cases path with
+      | done => exact follows
+      | halt => exact follows
+      | asks => exact follows.1
+  | _ :: rest, _, q, follows, path, answered => by
+      cases path with
+      | step later =>
+          exact Process.Follows.on_path (steps := rest) _
+            (follows.2 _ (answered _ List.mem_cons_self)) later
+            (fun step inside => answered step (List.mem_cons_of_mem _ inside))
+
+/-- **What an automaton allows on every path, it allows where a path arrives**: the case of
+`Process.Follows.on_path` at a path that ends at an effect. -/
+theorem Process.Follows.at_path {Q : Type} {permitted : ∀ op, S.Reply op → Prop}
+    {allowed : Q → S.Op → Prop} {next : Q → (op : S.Op) → S.Reply op → Q}
+    {onDone : Q → A → Prop} {onHalt : Q → H → Prop} {op : S.Op}
+    {steps : List (Process.Step S)} {p : Process S H A} (q : Q)
+    (follows : Process.Follows permitted allowed next onDone onHalt q p)
+    (path : Process.Path p steps (.asks op))
+    (answered : ∀ step, step ∈ steps → permitted step.1 step.2) :
+    allowed (Process.stateAlong next q steps) op :=
+  Process.Follows.on_path q follows path answered
+
+/-- **The path that chosen replies give, to a number of steps**: the steps and how it ends,
+where each effect is answered by the choice until the number runs out or the choice gives
+nothing. Computable, so a path of a closed process is an evaluation. -/
+def Process.pathBy (choose : (op : S.Op) → Option (S.Reply op)) :
+    Process S H A → Nat → List (Process.Step S) × PathEnd S H A
+  | .done a, _ => ([], .returned a)
+  | .halt why, _ => ([], .stopped why)
+  | .call op _, 0 => ([], .asks op)
+  | .call op k, n + 1 =>
+      match choose op with
+      | some reply =>
+          ((⟨op, reply⟩ : Process.Step S) :: (Process.pathBy choose (k reply) n).1,
+            (Process.pathBy choose (k reply) n).2)
+      | none => ([], .asks op)
+
+/-- What `Process.pathBy` gives is a path of the process. -/
+theorem Process.pathBy_path (choose : (op : S.Op) → Option (S.Reply op)) :
+    ∀ (p : Process S H A) (n : Nat),
+      Process.Path p (p.pathBy choose n).1 (p.pathBy choose n).2
+  | .done _, _ => .done
+  | .halt _, _ => .halt
+  | .call _ _, 0 => .asks
+  | .call op k, n + 1 => by
+      unfold Process.pathBy
+      cases chosen : choose op with
+      | none => exact .asks
+      | some reply => exact .step (Process.pathBy_path choose (k reply) n)
 
 /-- **A path of a sequence**: a returning path of the first part followed by a path of the rest,
 or a path of the first part that does not return. -/
