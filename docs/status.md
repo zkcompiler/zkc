@@ -191,24 +191,38 @@ core (`Zkc/Frontend/Scheme/Deploy.lean`, the phase `schemes` of the checker, aft
 packages). It asks the core what the scheme asks of its modules (`Declaration.asks`, on the
 admitted package of the protocol: the leaf types that are absorbed and written, the coins
 that are derived), makes the instance of each member of the source that serves one (the
-layout's natural, prime-field and group leaves; the suite's `start`, `absorb`, `squeeze` at a
-count, `challenge`, `position<n>`, and the library's `nonzero_challenge<S>`), emits them with
-the protocol, has the core admit that package, and has the core resolve the declaration
-(`Declaration.resolve`, with the encoder of the package's keys, `Bindings.encoder`, which is
-injective). A function bound to a row that a scheme names is a definition of the package that
-applies the row. `zkc-check types` prints a line a scheme. Deployed today: a scheme with
+layout's natural, prime-field and group leaves, and the library's leaf of a field element
+that is not zero; the suite's `start`, `absorb`, `squeeze` at a count, `challenge`,
+`position<n>`, and the library's `nonzero_challenge<S>`), emits them with the protocol, has
+the core admit that package, and has the core resolve the declaration (`Declaration.resolve`,
+with the encoder of the package's keys, `Bindings.encoder`, which is injective). A function
+bound to a row that a scheme names is a definition of the package that applies the row.
+`zkc-check types` prints a line a scheme. Deployed today: a scheme with
 `construction derived(S)` where `S` is a suite in source, an optional `prover` line and a
 `layout` line without entries; of the examples, Chaum–Pedersen's, Schnorr's, Sumcheck's, the
 OR proof's and the two inner products'. A scheme under `construction interactive` is reported
-as running as it is. The rules that the deployment checks, with the language's messages: a
-draw that the suite does not decode (SC5), an input of the verifier alone that is not marked
-`private` (SC4), roles that the protocol does not tell apart and a verifier that sends (SC3,
-one message for its cases), a line that `construction interactive` does not admit (SC5). A
-scheme *waits*, with its reason in its report and nothing in the log, for: a suite bound to
-the vocabulary (the catalogue's suites have no member in source); the lines `context`,
-`samples`, `retry`, `commit`, `pin`, `grind`, `offline`, `ideal`, and `carry` or `recover`
-under `layout`; `construction authored`; a private input of the verifier; a value of a type
-with no leaf (an element of an extension field, a primitive type of a project, as GKR's
+as running as it is. The rules of the language that a scheme can break are checked before
+the core is asked, on the source's terms and with the language's messages: who proves and
+who verifies, from the flows of the protocol (SC3: only the prover sends, only the verifier
+draws, not the same role, `prover P` where none does either and never against the protocol,
+exactly two online roles, and under `interactive` two or more); an input of the verifier
+alone that is not marked `private` (SC4); a draw that the suite does not decode, a line that
+the construction does not admit, a role of an `offline` or `ideal` line that is no role or is
+named twice, a suite or a layout that is no module of its interface (SC5). These are checked
+before a wait is answered, with two limits: the rule on draws reads the suite's unit, so
+under a suite bound to the vocabulary the scheme waits and the rule is not checked; and the
+rules of a line that waits (`commit`, `pin`, `carry`, `recover`, `samples`, `retry`, the flows
+of an offline role) are not checked. The language's conformance tables are the measure: of
+their blocks that expect SC3, SC4 or SC5, thirteen wait for one of these reasons, and the
+test of the deployment lists them. A refusal of the core after the rules is reported as a
+defect of the frontend: no table gives a check of the core a rule. A suite one of whose
+members is refused is no suite of a deployed scheme. A scheme *waits*,
+with its reason in its report and nothing in the log, for: a suite bound to the vocabulary
+(the catalogue's suites have no member in source); the lines `context`, `samples`, `retry`,
+`commit`, `pin`, `grind`, `offline`, `ideal`, and `carry` or `recover` under `layout`;
+`construction authored`; a guard with the reason `abort` (the frontend does not construct an
+attempt); a private input of the verifier; a value of a type with no leaf (an element of an
+extension field, a primitive type of a project, as GKR's
 circuit). One deployed scheme of the source is run: Sumcheck's of the examples at two rounds,
 by `zkc-interactive-checks` (`ZkcFormalTests/DeployedScheme.lean` of the formal package), with
 the prover and the verifier under its lines in the formal library's standard model at the

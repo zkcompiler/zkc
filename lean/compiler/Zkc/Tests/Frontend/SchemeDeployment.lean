@@ -2,6 +2,7 @@ import Zkc.Frontend.Driver.Checks
 import Zkc.Frontend.Driver.Files
 import Zkc.Frontend.Written.Root
 import Zkc.Tests.Frontend.SyntaxHarness
+import Zkc.Tests.Frontend.Fixtures
 
 /-!
 # The deployment of a scheme of the source
@@ -18,11 +19,19 @@ What the frontend makes of a `scheme`, through the whole pipeline (the phase `sc
 - A draw of every kind that a suite decodes (its challenge field and `nonzero` of it, an index,
   a Boolean, the suite's unit and a sized collection of it, a tuple and a sized collection of
   them) deploys, with a `squeeze` at each count of units.
-- A scheme that breaks a rule of the language is refused by that rule, in the source's words:
-  a draw that no suite decodes (SC5), an input of the verifier alone (SC4), a verifier that
-  sends and roles that the protocol does not tell apart (SC3), a line that
-  `construction interactive` does not admit (SC5). A suite with a member that can stop, and
+- A scheme that breaks a rule of the language is refused by that rule, in the source's words,
+  before the core is asked: a draw that no suite decodes (SC5), an input of the verifier alone
+  (SC4), each case of the roles from the flows (SC3), a line that a construction does not
+  admit, a line written twice, a role of an `offline` or `ideal` line that is no role, a
+  layout that is no layout (SC5). These rules are refused whatever the scheme waits for; the
+  rule on draws is, under a suite in source (under a suite of the catalogue its unit is not
+  written, and the scheme waits). A suite one of whose members is refused is no suite of a
+  deployed scheme. A suite with a member that can stop, and
   one that bounds its draws by zero, are refused where the module is formed (SP9, SP4).
+- Against the language's conformance tables, which were written apart from this checker: no
+  block that expects acceptance is refused by the phase, every refusal of the phase is by a
+  rule that its block names, and the blocks that expect SC3, SC4 or SC5 and are not refused
+  are those listed, each waiting for a line or a suite that is not constructed.
 - A scheme that needs a part that is not built waits and logs nothing: a suite of the
   catalogue, `construction authored`, an offline or an ideal role under `derived`, the lines
   `context`, `grind`, `samples` and a `layout` line with `carry`, a private input of the
@@ -205,7 +214,7 @@ def rows : List Row := [
       "    guard @V z == a + c + y - y\n\n" ++
       "scheme VerifierInputProof = VerifierInput:\n" ++ derived
     schemes := [("VerifierInputProof", .refused)]
-    refusals := [("SC4", "`y` is held by the verifier alone; under `construction derived` such an input is `private`")] },
+    refusals := [("SC4", "`y` is held by V alone; under `construction derived` such an input is `private`")] },
   { title := "a private input of the verifier waits"
     source := moduleOf <|
       "protocol PrivateInput roles(P, V)(x: Fr @(P, V), y: Fr @V private):\n" ++
@@ -224,7 +233,7 @@ def rows : List Row := [
       "    guard @V z == a + q\n\n" ++
       "scheme VerifierSendsProof = VerifierSends:\n" ++ derived
     schemes := [("VerifierSendsProof", .refused)]
-    refusals := [("SC3", "the protocol does not tell its prover from its verifier")] },
+    refusals := [("SC3", "under `derived` only the prover sends: P sends `a` (line 11) and V sends `q` (line 12)")] },
   { title := "three online roles (SC3)"
     source := moduleOf <|
       "protocol ThreeRoles roles(P, V, W)(x: Fr @(P, V)):\n" ++
@@ -234,11 +243,11 @@ def rows : List Row := [
       "    guard @V z == a + c\n\n" ++
       "scheme ThreeRolesProof = ThreeRoles:\n" ++ derived
     schemes := [("ThreeRolesProof", .refused)]
-    refusals := [("SC3", "the protocol does not tell its prover from its verifier")] },
+    refusals := [("SC3", "under `derived` exactly two roles are online; P, V, W are online")] },
   { title := "a written prover that the protocol contradicts (SC3)"
     source := moduleOf <| oneCoin "Plain" "Fr" ++ "scheme WrongProver = Plain:\n    prover V\n" ++ derived
     schemes := [("WrongProver", .refused)]
-    refusals := [("SC3", "a written `prover P` names the computed role")] },
+    refusals := [("SC3", "`prover V` contradicts the protocol: P sends to the other online role, so the prover is P")] },
   { title := "a member of the suite that can stop (SP9)"
     source := moduleOf <| suiteWith "Guarded" guardedAbsorb "1" ++ oneCoin "Plain" "Fr" ++
       "scheme GuardedProof = Plain:\n    construction derived(Guarded)\n"
@@ -272,7 +281,7 @@ def rows : List Row := [
       "    guard @V z == a + c + y - y\n\n" ++
       "scheme CatalogueInput = VerifierInput:\n    construction derived(Merlin3Bls12381)\n"
     schemes := [("CatalogueInput", .refused)]
-    refusals := [("SC4", "`y` is held by the verifier alone")] },
+    refusals := [("SC4", "`y` is held by V alone")] },
   { title := "`construction authored` waits"
     source := moduleOf <| oneCoin "Plain" "Fr" ++ "scheme Authored = Plain:\n    construction authored\n"
     schemes := [("Authored", .waiting "its construction is `authored`")] },
@@ -312,6 +321,130 @@ def rows : List Row := [
     source := moduleOf <| oneCoin "Plain" "Fr" ++
       "scheme First = Plain:\n" ++ derived ++ "scheme Second = Plain:\n" ++ derived
     schemes := [("First", .deployed 2 1 1 1), ("Second", .deployed 2 1 1 1)] },
+  { title := "the roles from the flows (SC3)"
+    source := moduleOf <|
+      "protocol ProverDraws roles(P, V)(x: Fr @(P, V)):\n" ++
+      "    a <- send x to V\n" ++
+      "    c <- draw Fr from P to V\n" ++
+      "    z <- send x + c to V\n" ++
+      "    guard @V z == a + c\n\n" ++
+      "scheme ProverDrawsProof = ProverDraws:\n" ++ derived ++
+      "protocol BothDraw roles(P, V)(x: Fr @(P, V)):\n" ++
+      "    c <- draw Fr from V to P\n" ++
+      "    d <- draw Fr from P to V\n" ++
+      "    guard @V c == c\n\n" ++
+      "scheme BothDrawProof = BothDraw:\n" ++ derived ++
+      "protocol OnlyDraw roles(P, V)(x: Fr @(P, V)):\n" ++
+      "    c <- draw Fr from V to P\n" ++
+      "    guard @V c == c\n\n" ++
+      "scheme OnlyDrawProof = OnlyDraw:\n" ++ derived ++
+      "protocol Silent roles(P, V)(x: Fr @(P, V)):\n" ++
+      "    guard @V x == x\n\n" ++
+      "scheme SilentProof = Silent:\n" ++ derived ++
+      "scheme SilentWritten = Silent:\n    prover P\n" ++ derived ++
+      "scheme OneOnline = Silent:\n    offline P\n    prover V\n    construction interactive\n" ++
+      "scheme OfflineProver = Silent:\n    offline P\n    prover P\n    construction interactive\n"
+    -- a protocol in which only the verifier draws has its prover; one with no flow has it
+    -- where the scheme writes it
+    schemes := [("ProverDrawsProof", .refused), ("BothDrawProof", .refused),
+      ("OnlyDrawProof", .deployed 0 0 1 1), ("SilentProof", .refused),
+      ("SilentWritten", .deployed 0 0 0 0), ("OneOnline", .refused), ("OfflineProver", .refused)]
+    refusals := [
+      ("SC3", "P sends `a` (line 11) and draws `c` (line 12): the role that sends is the prover and the role that draws is the verifier, and under `derived` they differ"),
+      ("SC3", "under `derived` only the verifier draws: V draws `c` (line 19) and P draws `d` (line 20)"),
+      ("SC3", "cannot tell the prover from the verifier of `Silent`: no online role sends to the other and none draws; write `prover P`"),
+      ("SC3", "`construction interactive` runs two online roles or more; V alone is online"),
+      ("SC3", "`construction interactive` runs two online roles or more; V alone is online")] },
+  { title := "a role of an `offline` or `ideal` line that is no role, or named twice (SC5)"
+    source := moduleOf <| oneCoin "Plain" "Fr" ++
+      "scheme NoSuchOffline = Plain:\n    offline Q\n    prover P\n    construction interactive\n" ++
+      "scheme NoSuchIdeal = Plain:\n    ideal Q\n" ++ derived ++
+      "scheme Twice = Plain:\n    offline P\n    ideal P\n" ++ derived
+    schemes := [("NoSuchOffline", .refused), ("NoSuchIdeal", .refused), ("Twice", .refused)]
+    refusals := [("SC5", "`offline Q`: `Q` is no role of the protocol"),
+      ("SC5", "`ideal Q`: `Q` is no role of the protocol"),
+      ("SC5", "`ideal P`: the role is named twice")] },
+  { title := "a rule is refused whatever the scheme waits for (SC5)"
+    source := moduleOf <| oneCoin "Plain" "Fr" ++
+      "def noise(x: Fr, session: [byte], place: [byte], tries: nat, redraw: nat) -> [byte; 64] = primitive(\"rows.noise\")\n\n" ++
+      "scheme NotSuite = Plain:\n    context message: [byte]\n    construction derived(canonical)\n" ++
+      "scheme AuthoredSamples = Plain:\n    construction authored\n    samples derived by noise\n" ++
+      "scheme AuthoredGrind = Plain:\n    construction authored\n    grind 16 bits at sites.c\n"
+    schemes := [("NotSuite", .refused), ("AuthoredSamples", .refused), ("AuthoredGrind", .refused)]
+    refusals := [("SC5", "the suite of `derived` is a path to a module that implements `zkc::construction::Suite`"),
+      ("SC5", "`construction authored` admits no `samples` line"),
+      ("SC5", "`construction authored` admits no `grind` line")] },
+  { title := "a guard with the reason `abort` waits"
+    source := moduleOf <|
+      "protocol ProverAborts roles(P, V)(x: Fr @(P, V)):\n" ++
+      "    a <- send x to V\n" ++
+      "    c <- draw Fr from V to P\n" ++
+      "    guard @P a == x else abort\n" ++
+      "    z <- send x + c to V\n" ++
+      "    guard @V z == a + c\n\n" ++
+      "scheme ProverAbortsProof = ProverAborts:\n" ++ derived ++
+      "def unlucky(x: Fr) -> Fr:\n    guard x != 0 else abort\n    return x\n\n" ++
+      "protocol FunctionAborts roles(P, V)(x: Fr @(P, V)):\n" ++
+      "    a <- send unlucky(x) to V\n" ++
+      "    c <- draw Fr from V to P\n" ++
+      "    z <- send x + c to V\n" ++
+      "    guard @V z == a + c\n\n" ++
+      "scheme FunctionAbortsProof = FunctionAborts:\n" ++ derived ++
+      "scheme AbortsInteractive = ProverAborts:\n    prover P\n    construction interactive\n"
+    schemes := [("ProverAbortsProof", .waiting "a guard with the reason `abort`: attempts are not constructed yet"),
+      ("FunctionAbortsProof", .waiting "a guard with the reason `abort`"),
+      ("AbortsInteractive", .waiting "a guard with the reason `abort`")] },
+  { title := "a message that is not zero is written as the element"
+    source := moduleOf <|
+      "protocol Sends roles(P, V)(x: Fr @(P, V), n: nonzero<Fr> @(P, V)):\n" ++
+      "    a <- send n to V\n" ++
+      "    c <- draw Fr from V to P\n" ++
+      "    z <- send x + c to V\n" ++
+      "    guard @V z == x + c\n\n" ++
+      "scheme NonzeroProof = Sends:\n" ++ derived
+    schemes := [("NonzeroProof", .deployed 2 1 1 1)] },
+  { title := "a suite one of whose members is refused is no suite of a deployed scheme"
+    source := moduleOf <|
+      (suiteWith "Broken" plainAbsorb "1").replace
+        "    def position(units): Some((∑ i ∈ 0..16, units[i] * 256^i) % n)\n"
+        "    def position(units): Some(units[0] + G1::generator())\n" ++
+      oneCoin "Plain" "Fr" ++ "scheme BrokenProof = Plain:\n    construction derived(Broken)\n"
+    schemes := [("BrokenProof", .refused)]
+    anywhere := some ("NL6", "is not defined for") },
+  { title := "the rule on draws is refused whatever the scheme waits for (SC5)"
+    source := moduleOf <| oneCoin "DrawsGroup" "G1" ++
+      "scheme GroupWithContext = DrawsGroup:\n    context message: [byte]\n" ++ derived
+    schemes := [("GroupWithContext", .refused)]
+    refusals := [("SC5", "`c` (line 12) draws a value of the type `G1`")] },
+  { title := "under a suite of the catalogue the rule on draws is not checked: its unit is not written"
+    source := moduleOf <| oneCoin "DrawsGroup" "G1" ++
+      "scheme GroupCatalogue = DrawsGroup:\n    construction derived(Merlin3Bls12381)\n"
+    schemes := [("GroupCatalogue", .waiting "its suite `Merlin3Bls12381`, which is bound to the vocabulary")] },
+  { title := "a layout that is no layout, and a line written twice (SC5, SC3)"
+    source := moduleOf <| oneCoin "Plain" "Fr" ++
+      "scheme NotLayout = Plain:\n" ++ derived ++ "    layout HashChain<Keccak256, Fr>\n" ++
+      "scheme TwoLayouts = Plain:\n" ++ derived ++ "    layout canonical\n    layout canonical\n" ++
+      "scheme TwoProvers = Plain:\n    prover P\n    prover P\n" ++ derived
+    schemes := [("NotLayout", .refused), ("TwoLayouts", .refused), ("TwoProvers", .refused)]
+    refusals := [("SC5", "the layout of a scheme is a path to a module that implements `zkc::layout::Layout`"),
+      ("SC5", "has a second `layout` line"), ("SC3", "has a second `prover` line")] },
+  { title := "a written prover that is not online (SC3)"
+    source := moduleOf <|
+      "protocol Third roles(S, P, V)(x: Fr @(P, V)):\n" ++
+      "    a <- send x from P to V\n" ++
+      "    guard @V a == x\n\n" ++
+      "scheme OfflineProver = Third:\n    offline S\n    prover S\n    construction interactive\n"
+    schemes := [("OfflineProver", .refused)]
+    refusals := [("SC3", "`prover S` names a role that is not online")] },
+  { title := "a suite with static parameters one of whose members is refused"
+    source := moduleOf <|
+      ((suiteWith "Sized" plainAbsorb "1").replace "module Sized: Suite:" "module Sized<k: nat>: Suite:").replace
+        "    def position(units): Some((∑ i ∈ 0..16, units[i] * 256^i) % n)\n"
+        "    def position(units): Some(units[0] + G1::generator())\n" ++
+      oneCoin "Plain" "Fr" ++ "scheme SizedProof = Plain:\n    construction derived(Sized<1>)\n"
+    -- the module is formed where the scheme is deployed, and its refusal is that phase's
+    schemes := [("SizedProof", .refused)]
+    refusals := [("NL6", "is not defined for")] },
   { title := "a prover that is no role (SC3)"
     source := moduleOf <| oneCoin "Plain" "Fr" ++ "scheme NoSuchRole = Plain:\n    prover Q\n" ++ derived
     schemes := [("NoSuchRole", .refused)]
@@ -351,7 +484,69 @@ def chaumPedersenMembers : List (Nat × String) × List (Nat × String) × List 
    [(0, "write_group<G1>"), (1, "read_group<G1>"), (0, "write_field<Fr>"), (1, "read_field<Fr>")],
    [("challenge<Keccak256, Fr>", 1)])
 
+/-- The blocks of the language's conformance tables that expect a refusal by SC3, SC4 or SC5
+and that the phase of schemes does not refuse, each with the reason its scheme waits for: the
+rule is of a line or of a suite that the deployment does not construct yet. -/
+def conformanceWaits : List (String × String) := [
+  ("I-2", "its suite `Merlin3Bls12381`"), ("R-SC5c", "its suite `Merlin3Bls12381`"),
+  ("M-SUMX3", "its suite `Poseidon2KoalaBear`"), ("M-SCHX7", "its suite `Merlin3Bls12381`"),
+  ("R-SC5i", "its `pin` line"), ("V-E1", "its `layout` line with `carry` or `recover`"),
+  ("V-E1b", "its `layout` line with `carry` or `recover`"), ("V-E2", "its `samples derived by` line"),
+  ("N-SC5a", "its protocol, which waits for"), ("R-SC5e", "its protocol, which waits for"),
+  ("R-SC5f", "its protocol, which waits for"), ("R-SC5g", "its protocol, which waits for"),
+  ("R-SC5h", "its protocol, which waits for")]
+
+/-- **The phase of schemes against the language's conformance tables**, which state for each
+block what a checker answers and were written apart from this checker. For every block with a
+scheme whose names and instances are not refused: where the block expects acceptance, the
+phase refuses nothing; a refusal of the phase is by a rule that the block's expectation names;
+and a block that expects SC3, SC4 or SC5 and has no refusal by one of them (in any phase) is
+one of `conformanceWaits`, with a scheme that waits for the stated reason. -/
+def conformanceSuite (project : System.FilePath) : TestM Unit := do
+  let repository : Repository :=
+    { language := project / "language", libraries := project / "libraries", examples := project / "examples" }
+  let load (segments : Array String) : IO (Option SourceInput) := do
+    for base in [repository.libraries, repository.examples, repository.examples / "support"] do
+      let path := base / (("/".intercalate segments.toList) ++ ".zkc")
+      if ← path.pathExists then
+        return some ⟨path.toString, Syntax.parse path.toString (← IO.FS.readBinFile path)⟩
+    return none
+  let rules := ["SC3", "SC4", "SC5"]
+  let mut compared := 0
+  let mut waited : List String := []
+  for parsed in ← loadConformanceBlocks repository do
+    let block := parsed.block
+    let .ok _ := parsed.allParsed | continue
+    unless block.files.any (has · "scheme ") do continue
+    let nameCheck ← (checkNames parsed.inputs load : IO _)
+    unless nameCheck.refusals.isEmpty do continue
+    let check := checkTyping (checkInstances nameCheck parsed.names) parsed.names
+    let earlier := (check.session.refusalsOf
+      #["instances", "types", "defaults", "default bodies", "packages"]).map fun refusal => refusal.rule
+    let bySchemes := (check.session.refusalsOf #["schemes"]).map fun refusal => refusal.rule
+    compared := compared + 1
+    let expected := refusalRules block.expect
+    if block.expect.startsWith "accept" then
+      expectTrue bySchemes.isEmpty
+        s!"conformance {block.id}: expects `{block.expect}`; the phase of schemes refuses by {bySchemes}"
+    for rule in bySchemes do
+      expectTrue (expected.contains rule)
+        s!"conformance {block.id}: expects `{block.expect}`; the phase of schemes refuses by {rule}"
+    if rules.any expected.contains && !(earlier ++ bySchemes).any rules.contains then
+      waited := waited ++ [block.id]
+      match conformanceWaits.find? (·.1 == block.id) with
+      | none =>
+        failure s!"conformance {block.id}: expects `{block.expect}`; no phase refuses by one of {rules}, and the block is not among those that wait: {check.schemes.map (·.outcome.describe)}"
+      | some (_, reason) =>
+        expectTrue (check.schemes.any fun report =>
+            (Expected.waiting reason).meets report.outcome matches .ok ())
+          s!"conformance {block.id}: no scheme waits for `{reason}`: {check.schemes.map (·.outcome.describe)}"
+  expectTrue (waited.length == conformanceWaits.length)
+    s!"conformance: {waited} wait; expected those of `conformanceWaits`"
+  note s!"{compared} conformance blocks with a scheme compared with the phase of schemes"
+
 def suite (project : System.FilePath) : TestM Unit := do
+  conformanceSuite project
   let path := project / "examples" / "chaum_pedersen.zkc"
   let session ← compile project
     ⟨path.toString, Syntax.parseString path.toString (← IO.FS.readFile path)⟩

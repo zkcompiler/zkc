@@ -65,3 +65,19 @@ pub module canonical: Layout:
     // [rows group.to_bytes, group.from_bytes]
     def write_group(x) = primitive("group.to_bytes")
     def read_group(units) = primitive("group.from_bytes")
+
+// [item] [source] The leaf of `nonzero<F>` under any layout: written as the element of `F` that
+// it is (TY14), and read as an element of `F` that is not zero. Its law follows from the
+// field leaf's.
+pub def write_nonzero<L: Layout, F: PrimeField>(x: nonzero<F>) -> [L::Unit]:
+    L::write_field<F>(x)
+
+pub def read_nonzero<L: Layout, F: PrimeField>(units: [L::Unit]) -> Option<(nonzero<F>, nat)>:
+    mut result: Option<(nonzero<F>, nat)> = None
+    match L::read_field<F>(units):
+        case Option::Some(found):
+            if found.0 != 0:
+                result := Some((found.0, found.1))
+        case Option::None:
+            result := None
+    return result

@@ -1,6 +1,7 @@
 module
 
 public import Zkc.Frontend.Driver.Bodies
+public import Zkc.Frontend.Driver.ModuleUses
 public import Zkc.Frontend.Emit.Root
 public import Zkc.Frontend.Static.Members
 public import Zkc.Frontend.Semantics.StandardTypes
@@ -16,19 +17,32 @@ The core deploys a scheme from a declaration (`Core.Declaration`), which names, 
 member of those modules that a line applies, a definition of the admitted program. This is
 where the frontend writes that declaration.
 
-It asks the core what the scheme asks of its modules (`Core.Declaration.asks`, on the admitted
-package of the protocol alone): which leaf types are absorbed and written, which coins are
-derived. For each it makes the instance of the member of the source that serves it, by one
-table: a natural below a bound, an element of a prime field and a group element are the
-layout's three leaves; the suite's challenge field, `nonzero` of it and an index below a bound
-have a decoder; a draw's units are a `squeeze` at their count. It then emits those instances
+The rules of the language that a scheme can break are checked here, on the source's own terms,
+before the core is asked anything: which role proves and which verifies (SC3), from the flows
+of the protocol; the inputs that the verifier holds alone (SC4); the lines that a construction
+admits, the roles that `offline` and `ideal` name, the suite and the layout as modules of
+their interfaces, and the draws that the suite decodes (SC5). A refusal of the core after
+these is a defect of the frontend, and is reported as one: no table gives a check of the core
+a rule of the language.
+
+It then asks the core what the scheme asks of its modules (`Core.Declaration.asks`, on the
+admitted package of the protocol alone): which leaf types are absorbed and written, which
+coins are derived. For each it makes the instance of the member of the source that serves it,
+by one table: a natural below a bound, an element of a prime field, one that is not zero and
+a group element have a leaf; the suite's challenge field, `nonzero` of it and an index below a
+bound have a decoder; a draw's units are a `squeeze` at their count. It emits those instances
 with the protocol, has the core admit the package, and asks for the resolution of the
 declaration. Nothing of the scheme's schedule is decided here: the core's resolution is the
-judge, and a refusal of it is reported in the source's terms.
+judge.
 
-A scheme *waits* where a line, its suite or a type that it writes belongs to a part that is
-not built: it logs nothing, and its report holds the reason. A scheme that breaks a rule of
-the language (SC3, SC4, SC5) is refused with a diagnostic.
+A scheme *waits* where a line, its suite, a guard or a type that it writes belongs to a part
+that is not built: it logs nothing, and its report holds the reason. The rules above are
+checked before a wait is answered, so a scheme that breaks one is refused whatever it waits
+for, with two limits. The rule on draws reads the suite's unit, which a suite bound to the
+vocabulary does not have written: under such a suite the scheme waits and the rule is not
+checked. And the rules of a line that the deployment does not construct (`commit`, `pin`,
+`carry`, `recover`, `samples`, `retry`, the flows of an offline role) are that line's: they
+are not checked while the line waits.
 -/
 
 namespace Zkc.Frontend.Scheme
@@ -39,7 +53,7 @@ open Zkc.Vocabulary.Project (LinkedType)
 /-- The lines of a scheme, read: its construction, the prover and the layout where they are
 written, the roles that are offline and ideal, and the first line of a part that is not
 built, as the reason the scheme waits. -/
-structure Lines where
+structure WrittenLines where
   construction : Syntax.Construction
   place : Span
   prover : Option Name := none
@@ -50,13 +64,13 @@ structure Lines where
 
 /-- Read the lines of a scheme. A scheme has one `construction` line (SC5), which the
 instantiation of the scheme has checked. -/
-def readLines (scheme : SchemeEntry) : CompileM Lines := do
+def readLines (scheme : SchemeEntry) : CompileM WrittenLines := do
   let some (place, construction) := scheme.lines.findSome? fun
       | .construction span construction => some (span, construction)
       | _ => none
     | throw .abandoned
-  let mut lines : Lines := { construction, place }
-  let later (lines : Lines) (reason : String) : Lines :=
+  let mut lines : WrittenLines := { construction, place }
+  let later (lines : WrittenLines) (reason : String) : WrittenLines :=
     if lines.later.isSome then lines else { lines with later := some reason }
   for line in scheme.lines do
     match line with
@@ -122,17 +136,30 @@ partial def describeType (state : Compile.State) : LinkedType → String
   | .record .. => "a record"
   | .variant .. => "an enumeration"
 
-/-- **The leaf of a layout that writes a leaf type of the core**: the names of its writer and
-its reader in the interface `zkc::layout::Layout`, and the value of their own static
-parameter. A natural below a bound; an element of a prime field; a group element. None for
-any other type: no layout has a leaf for it. -/
-def leafMember? (vocabulary : Vocabulary) : LinkedType → Option (String × String × StaticValue)
-  | .fin bound => some ("write_natural", "read_natural", .natural bound)
+/-- How the source writes a leaf type of the core: by a member of the layout at a value of its
+own static parameter, or by a function of the library over the layout and a type. -/
+inductive Leaf where
+  | ofLayout (writer reader : String) (own : StaticValue)
+  | ofLibrary (writer reader : String) (type : ClosedType)
+
+/-- **The leaf that writes a leaf type of the core**: a natural below a bound, an element of
+a prime field and a group element are members of the interface `zkc::layout::Layout`; an
+element of a prime field that is not zero is written as the element (TY14), by two functions
+of `zkc::layout` over any layout. None for any other type: no layout has a leaf for it. -/
+def leafOf? (vocabulary : Vocabulary) : LinkedType → Option Leaf
+  | .fin bound => some (.ofLayout "write_natural" "read_natural" (.natural bound))
   | .nominal (.inl key) => do
-    let type ← StandardNames.closed? (.nominal key)
-    if hasSort vocabulary type "PrimeField" then some ("write_field", "read_field", .type type)
-    else if hasSort vocabulary type "Group" then some ("write_group", "read_group", .type type)
-    else none
+    match ← StandardNames.closed? (.nominal key) with
+    | .nonzero field =>
+      if hasSort vocabulary field "PrimeField" then
+        some (.ofLibrary "write_nonzero" "read_nonzero" field)
+      else none
+    | type =>
+      if hasSort vocabulary type "PrimeField" then
+        some (.ofLayout "write_field" "read_field" (.type type))
+      else if hasSort vocabulary type "Group" then
+        some (.ofLayout "write_group" "read_group" (.type type))
+      else none
   | _ => none
 
 /-- A declaration of a module of the library, by the module's path and its own name. -/
@@ -209,7 +236,131 @@ def member (members : Members) (inst : InstanceId) (name : String) (own : Array 
   if let some why ← typeNamed found title place then return .error why
   return .ok (found, { members with made := members.made.push ((inst, name, own), found) })
 
-/-! ## What the core's refusal says in the source's terms -/
+/-- The instance of a function of the library at static arguments, typed. A second request for
+the same function at the same arguments finds the first. -/
+def function (members : Members) (module name : String) (arguments : Array StaticValue)
+    (place : Span) : CompileM (Except Waits (InstanceId × Members)) := do
+  let state ← get
+  let some declaration := libraryDeclaration? state.program module name
+    | throw (.defect s!"the library has no `{module}::{name}`")
+  if let some (_, _, found) := members.functions.find? fun (id, values, _) =>
+      id == declaration && values.size == arguments.size &&
+        (values.zip arguments).all fun (a, b) => a.beq b then
+    return .ok (found, members)
+  let title :=
+    s!"`{module}::{name}<{", ".intercalate (arguments.map (renderValue state)).toList}>`"
+  let found ← instantiate declaration arguments { description := title, span := place }
+  if let some why ← typeNamed found title place then return .error why
+  return .ok (found,
+    { members with functions := members.functions.push (declaration, arguments, found) })
+
+/-- The writer and the reader of a leaf, as instances, over a layout module. -/
+def leaf (members : Members) (layout : InstanceId) (how : Leaf) (place : Span) :
+    CompileM (Except Waits ((InstanceId × InstanceId) × Members)) := do
+  match how with
+  | .ofLayout writer reader own =>
+    match ← member members layout writer #[own] place with
+    | .error why => return .error why
+    | .ok (written, next) =>
+      match ← member next layout reader #[own] place with
+      | .error why => return .error why
+      | .ok (read, last) => return .ok ((written, read), last)
+  | .ofLibrary writer reader type =>
+    let arguments := #[StaticValue.«module» layout, .type type]
+    match ← function members "zkc::layout" writer arguments place with
+    | .error why => return .error why
+    | .ok (written, next) =>
+      match ← function next "zkc::layout" reader arguments place with
+      | .error why => return .error why
+      | .ok (read, last) => return .ok ((written, read), last)
+
+/-! ## Who proves and who verifies (SC3) -/
+
+/-- A send or a draw of a protocol, by roles of the scheme's protocol: who sends or draws, to
+whom, and how the source names the event. -/
+structure Flow where
+  role : Nat
+  others : Array Nat
+  text : String
+  /-- The type of a drawn value. -/
+  drawn : Option ClosedType := none
+
+/-- **The sends and the draws of a protocol instance**, through its applications, each role
+mapped through the role maps to a role of the scheme's protocol (SC3, step 1). -/
+partial def flowsOf (state : Compile.State) (inst : InstanceId) (rename : Nat → Nat) :
+    Array Flow × Array Flow := Id.run do
+  let some (.protocol code) := state.results.body? inst | return (#[], #[])
+  let name (site : Nat) : String :=
+    match code.sites[site]? with
+    | some entry => s!"{(entry.name.map (s!"`{·}`")).getD "a value"} (line {entry.place.start.line})"
+    | none => "a value"
+  let mut sends := #[]
+  let mut draws := #[]
+  for flow in code.flows do
+    match flow with
+    | .exchange sender receiver _ site =>
+      sends := sends.push { role := rename sender, others := #[rename receiver], text := name site }
+    | .draw owner receivers law site =>
+      draws := draws.push
+        { role := rename owner, others := receivers.map rename, text := name site,
+          drawn := (state.results.rows[law]?).bind (·.outputs[0]?) }
+    | .apply callee roleMap =>
+      let (inner, innerDraws) := flowsOf state callee fun role => rename (roleMap[role]?.getD role)
+      sends := sends ++ inner
+      draws := draws ++ innerDraws
+  return (sends, draws)
+
+/-- **The prover and the verifier of a scheme with a proof** (SC3, step 3), by their places
+in the roster: exactly two roles are online; at most one online role sends to the other, at
+most one draws to the other, and not the same; the prover is the one that sends, or the one
+that does not draw; where none sends and none draws the scheme writes `prover P`; and a
+written `prover P` names the computed role. -/
+def proverAndVerifier (scheme : SchemeEntry) (lines : WrittenLines) (code : Typing.ProtocolCode)
+    (construction : String) (online : Array Nat) (written : Option Nat)
+    (flows : Array Flow × Array Flow) :
+    CompileM (Nat × Nat) := do
+  let role (index : Nat) : String := code.roles[index]?.getD "?"
+  let #[first, second] := online
+    | refuse "SC3" lines.place
+        s!"scheme `{scheme.name}`: under `{construction}` exactly two roles are online; {", ".intercalate (online.map role).toList} are online"
+  let between (flow : Flow) : Bool :=
+    online.contains flow.role && flow.others.any fun other => other != flow.role && online.contains other
+  let sends := flows.1.filter between
+  let draws := flows.2.filter between
+  let other (index : Nat) : Nat := if index == first then second else first
+  if let some send := sends[0]? then
+    if let some second := sends.find? (·.role != send.role) then
+      refuse "SC3" lines.place
+        s!"scheme `{scheme.name}`: under `{construction}` only the prover sends: {role send.role} sends {send.text} and {role second.role} sends {second.text}"
+  if let some draw := draws[0]? then
+    if let some second := draws.find? (·.role != draw.role) then
+      refuse "SC3" lines.place
+        s!"scheme `{scheme.name}`: under `{construction}` only the verifier draws: {role draw.role} draws {draw.text} and {role second.role} draws {second.text}"
+  let computed : Option (Nat × String) ← match sends[0]?, draws[0]? with
+    | some send, some draw =>
+      if send.role == draw.role then
+        refuse "SC3" lines.place
+          s!"scheme `{scheme.name}`: {role send.role} sends {send.text} and draws {draw.text}: the role that sends is the prover and the role that draws is the verifier, and under `{construction}` they differ"
+      pure (some (send.role, s!"{role send.role} sends to the other online role"))
+    | some send, none => pure (some (send.role, s!"{role send.role} sends to the other online role"))
+    | none, some draw => pure (some (other draw.role, s!"{role draw.role} draws"))
+    | none, none => pure none
+  match computed, written with
+  | some (prover, why), some named =>
+    unless named == prover do
+      refuse "SC3" lines.place
+        s!"scheme `{scheme.name}`: `prover {role named}` contradicts the protocol: {why}, so the prover is {role prover}"
+    return (prover, other prover)
+  | some (prover, _), none => return (prover, other prover)
+  | none, some named =>
+    unless online.contains named do
+      refuse "SC3" lines.place s!"scheme `{scheme.name}`: `prover {role named}` names a role that is not online"
+    return (named, other named)
+  | none, none =>
+    refuse "SC3" lines.place
+      s!"scheme `{scheme.name}`: cannot tell the prover from the verifier of `{code.name}`: no online role sends to the other and none draws; write `prover P`"
+
+/-! ## What the core's refusal says -/
 
 /-- The event of the protocol at a site of the core, as the source names it: its name, where
 it has one, and its line. An event of a protocol that the scheme's protocol applies is named
@@ -223,39 +374,35 @@ def describeSite (code : Typing.ProtocolCode) (site : Core.Site) : String × Opt
     (s!"{inner}{name}(line {entry.place.start.line})", some entry.place)
   | none => ("an event of the protocol", none)
 
-/-- **A check of the core's resolution as a rule of the language**: the rule and what it says
-of the scheme. A check that no source reaches is a defect of the frontend. -/
-def ruleOf : Core.Resolution.Check → String × String
-  | .roles =>
-    ("SC3", "the protocol does not tell its prover from its verifier: exactly two roles are online, the prover is the one that sends to the other, or the one that does not draw; where no online role sends to the other and none draws, write `prover P`, and a written `prover P` names the computed role")
-  | .message => ("SC3", "under `derived` only the prover sends to the verifier")
-  | .coin =>
-    ("SC3", "a `draw` under `derived` is the verifier's and the prover hears it, or nobody hears it: the role that sends is the prover and the role that draws is the verifier")
-  | .request => ("SC3", "a request that the prover or the verifier hears is its own")
-  | .bound =>
-    ("SC4", "an input is held by the verifier alone; under `construction derived` such an input is `private`")
-  | .interactiveFields =>
-    ("SC5", "`construction interactive` admits no `layout` and no `samples` line, has two online roles or more, and its prover, where written, is online")
-  | .interactiveScope =>
-    ("SC5", "`construction interactive` admits no `retry` line, and every guard with the reason `abort` is in an attempt")
-  | .scope =>
-    ("SC5", "every guard with the reason `abort` is in the region that an attempt of the prover starts")
-  | .abortOwner => ("SC5", "a guard with the reason `abort` is the prover's alone")
-  | .functions =>
-    ("SC5", "a function of the program has a guard with the reason `abort`: only the protocol of a scheme aborts")
-  | .layoutUnit => ("SC5", "the unit of the layout is a linear type")
-  | .online => ("SC5", "under `derived` every role is online")
-  | check => ("defect", s!"a defect of the frontend: the core refuses the declaration that it wrote for the scheme, by its check `{reprStr check}`")
-
-/-- Refuse a scheme for a refusal of the core's resolution. -/
-def refuseBy {α : Type} (scheme : SchemeEntry) (lines : Lines) (code : Typing.ProtocolCode)
-    (refusal : Core.Resolution.Refusal) : CompileM α := do
-  let (rule, text) := ruleOf refusal.check
+/-- **A refusal of the core is a defect of the frontend**: the rules of the language that a
+source can break are checked before the core is asked, so the core refuses only a declaration
+that the frontend wrote wrongly. -/
+def defectBy {α : Type} (scheme : SchemeEntry) (code : Typing.ProtocolCode)
+    (refusal : Core.Resolution.Refusal) : CompileM α :=
   let at_ := match refusal.site with
     | some site => s!", at {(describeSite code site).1}"
     | none => ""
-  if rule == "defect" then throw (.defect s!"{text}{at_} (scheme `{scheme.name}`)")
-  refuse rule lines.place s!"scheme `{scheme.name}`: {text}{at_}"
+  throw (.defect s!"scheme `{scheme.name}`: the core refuses its declaration by the check `{reprStr refusal.check}`{at_}, and no rule of the language refused the scheme first")
+
+mutual
+  /-- Whether a region of the core has a guard with the reason `abort`. -/
+  partial def regionAborts {Op Who : Type} : Core.Region Op Who → Bool
+    | .mk _ body _ => body.any instructionAborts
+  partial def instructionAborts {Op Who : Type} : Core.Instruction Op Who → Bool
+    | .op .. => false
+    | .guard _ _ _ why => why == .abort
+    | .choose _ _ _ _ onTrue onFalse => regionAborts onTrue || regionAborts onFalse
+    | .cases _ _ _ _ arms => arms.any regionAborts
+    | .loop _ _ _ _ _ body => regionAborts body
+    | .block _ _ _ body => regionAborts body
+    | .attempt _ _ _ body => regionAborts body
+end
+
+/-- Whether a definition of a package has a guard with the reason `abort`. -/
+def packageAborts (package : CheckedPackage) : Bool :=
+  package.named.definitions.any fun
+    | .fn _ _ _ _ _ body _ => regionAborts body
+    | .protocol _ _ _ _ body => regionAborts body
 
 /-! ## The operation -/
 
@@ -275,7 +422,7 @@ def packageOf (scheme : SchemeEntry) (roots : List InstanceId) :
       throw (.defect s!"scheme `{scheme.name}`: the core refuses the package of its declaration ({refusals.length} refusals)")
 
 /-- The kind of each role of the roster, by the scheme's `offline` and `ideal` lines. -/
-def kindsOf (lines : Lines) (roles : Array String) : List Core.RoleKind :=
+def kindsOf (lines : WrittenLines) (roles : Array String) : List Core.RoleKind :=
   roles.toList.map fun role =>
     if lines.offline.any (·.text == role) then .offline
     else if lines.ideal.any (·.text == role) then .service
@@ -313,11 +460,19 @@ def aloneInput (state : Compile.State) (scheme : SchemeEntry) (roles : Array Str
     | .spec .. => none
   alone.find? (!·.2) <|> alone[0]?
 
+/-- A path of a scheme's line as a module instance that implements an interface of the
+library (SC5). -/
+def moduleOf (env : Env) (path : Path) (interface refusal : String) : CompileM InstanceId := do
+  let .«module» found ← evalWrittenAny env (.path path.span path) | refuse "SC5" path.span refusal
+  unless implements (← get) found interface do refuse "SC5" path.span refusal
+  return found
+
 /-- **Deploy a scheme**: write its declaration of the core and have the core resolve it.
 
 The answer is the scheme deployed with its lines, interactive, or waiting with the reason. A
 scheme that breaks a rule of the language is refused: the diagnostic is logged and the item
-is abandoned. -/
+is abandoned. The rules are checked first, each on the source's own terms; the waits are
+answered after them; the core is asked last. -/
 def deploy (scheme : SchemeEntry) : CompileM SchemeOutcome := do
   let lines ← readLines scheme
   let place := lines.place
@@ -326,91 +481,151 @@ def deploy (scheme : SchemeEntry) : CompileM SchemeOutcome := do
   let state ← get
   let some (.protocol code) := state.results.body? scheme.protocol
     | throw (.defect s!"scheme `{scheme.name}` names no typed protocol")
-  let prover : Option Core.Role ← match lines.prover with
+  let some declared := state.program.declarations[scheme.declaration]?
+    | throw (.defect "a scheme without its declaration")
+  let env : Env := { file := declared.file }
+  -- the roles that the lines name are roles of the roster, each named once (SC3, SC5)
+  let written : Option Nat ← match lines.prover with
     | none => pure none
     | some role =>
       match code.roles.findIdx? (· == role.text) with
       | some index => pure (some index)
       | none => refuse "SC3" role.span s!"`{role.text}` is no role of the protocol of scheme `{scheme.name}`"
-  let base : Core.Declaration :=
-    { key := ⟨scheme.declaration⟩, entry := ⟨scheme.protocol⟩, kinds := kindsOf lines code.roles,
-      construction := .interactive, prover, layout := none, retry := none, samples := [],
-      grinds := [], commits := [], pins := [] }
-  match lines.construction with
-  | .authored _ =>
-    return .waiting "its construction is `authored`: an authored scheme is not constructed yet"
-  | .interactive _ =>
-    if let some line := scheme.lines.findSome? fun
+  let mut seen : Array String := #[]
+  for (line, role) in lines.offline.map (("offline", ·)) ++ lines.ideal.map (("ideal", ·)) do
+    unless code.roles.contains role.text do
+      refuse "SC5" role.span s!"`{line} {role.text}`: `{role.text}` is no role of the protocol of scheme `{scheme.name}`"
+    if seen.contains role.text then
+      refuse "SC5" role.span s!"`{line} {role.text}`: the role is named twice in the `offline` and `ideal` lines of scheme `{scheme.name}`"
+    seen := seen.push role.text
+  let kinds := kindsOf lines code.roles
+  let online := (Array.range code.roles.size).filter fun index => kinds[index]? == some .online
+  -- the lines that the construction admits, and its suite and layout as modules (SC5)
+  let admitsNo (construction : String) (refused : List String) : CompileM Unit := do
+    if let some (line, span) := scheme.lines.findSome? fun
         | .layout span .. => some ("layout", span)
         | .samples span .. => some ("samples", span)
         | .retry span .. => some ("retry", span)
         | .grind span .. => some ("grind", span)
         | _ => none then
-      refuse "SC5" line.2 s!"`construction interactive` admits no `{line.1}` line"
-    if let some why := lines.later then return .waiting why
-    let package ← match ← packageOf scheme [scheme.protocol] with
-      | .ok package => pure package
-      | .error why => return .waiting s!"its protocol, which waits for {why}"
-    match base.resolve package.bindings.encoder package.admitted with
-    | .ok none => return .interactive package base
-    | .ok (some _) => throw (.defect s!"scheme `{scheme.name}`: an interactive declaration has lines")
-    | .error refusal => refuseBy scheme lines code refusal
-  | .derived _ path =>
-    if let some why := lines.later then return .waiting why
-    if !lines.offline.isEmpty then
-      return .waiting "its `offline` line: an offline role is not constructed yet"
-    if !lines.ideal.isEmpty then
-      return .waiting "its `ideal` line: an ideal role is not constructed yet"
-    let some declared := state.program.declarations[scheme.declaration]?
-      | throw (.defect "a scheme without its declaration")
-    let env : Env := { file := declared.file }
-    -- the suite and the layout, as module instances
-    let suiteText := exprText (.path path.span path)
-    let .«module» suite ← evalWrittenAny env (.path path.span path)
-      | refuse "SC5" path.span "the suite of `derived` is a path to a module that implements `zkc::construction::Suite`; a catalogue suite is a module of `zkc::suites`"
-    unless implements (← get) suite "zkc::construction::Suite" do
-      refuse "SC5" path.span "the suite of `derived` is a path to a module that implements `zkc::construction::Suite`; a catalogue suite is a module of `zkc::suites`"
-    let layout ← match lines.layout with
-      | some layoutPath =>
-        let .«module» found ← evalWrittenAny env (.path layoutPath.span layoutPath)
-          | refuse "SC5" layoutPath.span "the layout of a scheme is a path to a module that implements `zkc::layout::Layout`"
-        unless implements (← get) found "zkc::layout::Layout" do
-          refuse "SC5" layoutPath.span "the layout of a scheme is a path to a module that implements `zkc::layout::Layout`"
-        pure found
-      | none =>
-        let some canonical := libraryDeclaration? state.program "zkc::layout" "canonical"
-          | throw (.defect "the library has no `zkc::layout::canonical`")
-        instantiate canonical #[] { description := "zkc::layout::canonical", span := place }
-    -- what the scheme asks, on the package of the protocol alone: it reads no member, so a
-    -- rule that the scheme breaks is refused whatever its suite is
-    let first ← match ← packageOf scheme [scheme.protocol] with
-      | .ok package => pure package
-      | .error why => return .waiting s!"its protocol, which waits for {why}"
-    let unnamed : Core.Declaration :=
-      { base with construction := .derived { members := [] }, layout := some ⟨{ members := [] }, [], []⟩ }
-    let asked ← match unnamed.asks first.admitted with
-      | .ok (some asked) => pure asked
-      | .ok none => throw (.defect s!"scheme `{scheme.name}`: a derived declaration asks nothing")
-      | .error refusal =>
-        let verifier : Option Core.Role :=
-          (first.admitted.program.findProtocol ⟨scheme.protocol⟩).bind fun found =>
-            (Core.proverAndVerifier found.1 unnamed).map (·.2)
-        match refusal.check, verifier.bind (aloneInput (← get) scheme code.roles) with
-        | .bound, some (name, true) =>
-          return .waiting s!"its input `{name}`, which is private to the verifier: a private input of the verifier under `derived` is not constructed yet"
-        | .bound, some (name, false) =>
-          refuse "SC4" place s!"scheme `{scheme.name}`: `{name}` is held by the verifier alone; under `construction derived` such an input is `private`"
-        | _, _ => refuseBy scheme lines code refusal
-    let some (.definition _) ← lookupModuleMember suite "start" place
-      | return .waiting s!"its suite `{suiteText}`, which is bound to the vocabulary: the members of a suite of the catalogue are not written in source yet"
-    let some (.«module» units) ← lookupModuleMember suite "Units" place
-      | throw (.defect s!"the suite `{suiteText}` has no module member `Units`")
-    let some (.type suiteUnit) ← lookupModuleMember units "Unit" place
-      | throw (.defect s!"the units of the suite `{suiteText}` have no type member `Unit`")
-    let some (.type challenge) ← lookupModuleMember suite "Challenge" place
-      | throw (.defect s!"the suite `{suiteText}` has no type member `Challenge`")
-    let unitTy ← coreType suiteUnit
-    let challengeTy ← coreType challenge
+      if refused.contains line then
+        refuse "SC5" span s!"`construction {construction}` admits no `{line}` line"
+  let suite : Option (InstanceId × String) ← match lines.construction with
+    | .interactive _ => admitsNo "interactive" ["layout", "samples", "retry", "grind"]; pure none
+    | .authored _ => admitsNo "authored" ["samples", "grind"]; pure none
+    | .derived _ path =>
+      let found ← moduleOf env path "zkc::construction::Suite"
+        "the suite of `derived` is a path to a module that implements `zkc::construction::Suite`; a catalogue suite is a module of `zkc::suites`"
+      pure (some (found, exprText (.path path.span path)))
+  let layout : Option InstanceId ← match lines.construction, lines.layout with
+    | .interactive _, _ => pure none
+    | _, some path =>
+      some <$> moduleOf env path "zkc::layout::Layout"
+        "the layout of a scheme is a path to a module that implements `zkc::layout::Layout`"
+    | _, none =>
+      let some canonical := libraryDeclaration? state.program "zkc::layout" "canonical"
+        | throw (.defect "the library has no `zkc::layout::canonical`")
+      some <$> instantiate canonical #[] { description := "zkc::layout::canonical", span := place }
+  let base : Core.Declaration :=
+    { key := ⟨scheme.declaration⟩, entry := ⟨scheme.protocol⟩, kinds,
+      construction := .interactive, prover := written, layout := none, retry := none,
+      samples := [], grinds := [], commits := [], pins := [] }
+  -- a guard with the reason `abort` belongs to an attempt, which is not constructed
+  let abortWaits := "a guard with the reason `abort`: attempts are not constructed yet"
+  let (suite, suiteText) ← match suite with
+    | none =>
+      match lines.construction with
+      | .interactive _ =>
+        -- an interactive scheme runs two online roles or more, and its prover is online (SC3)
+        unless online.size ≥ 2 do
+          refuse "SC3" place
+            s!"scheme `{scheme.name}`: `construction interactive` runs two online roles or more; {if online.isEmpty then "none is" else s!"{", ".intercalate (online.map (code.roles[·]?.getD "?")).toList} alone is"} online"
+        if let some named := written then
+          unless online.contains named do
+            refuse "SC3" place s!"scheme `{scheme.name}`: `prover {code.roles[named]?.getD "?"}` names a role that is not online"
+        if let some why := lines.later then return .waiting why
+        let package ← match ← packageOf scheme [scheme.protocol] with
+          | .ok package => pure package
+          | .error why => return .waiting s!"its protocol, which waits for {why}"
+        if packageAborts package then return .waiting abortWaits
+        match base.resolve package.bindings.encoder package.admitted with
+        | .ok none => return .interactive package base
+        | .ok (some _) => throw (.defect s!"scheme `{scheme.name}`: an interactive declaration has lines")
+        | .error refusal => defectBy scheme code refusal
+      | _ =>
+        -- the prover and the verifier of an authored scheme are computed as a derived one's
+        -- (SC3), and an input of its verifier alone is marked `private` (SC4)
+        let (_, verifier) ← proverAndVerifier scheme lines code "authored" online written
+          (flowsOf state scheme.protocol id)
+        if let some (name, false) := aloneInput state scheme code.roles verifier then
+          refuse "SC4" place s!"scheme `{scheme.name}`: `{name}` is held by {code.roles[verifier]?.getD "the verifier"} alone; under `construction authored` such an input is `private`"
+        return .waiting "its construction is `authored`: an authored scheme is not constructed yet"
+    | some found => pure found
+  let some layout := layout | throw (.defect "a derived scheme without a layout")
+  -- who proves and who verifies, from the flows (SC3); the verifier's own inputs (SC4)
+  let (prover, verifier) ← proverAndVerifier scheme lines code "derived" online written
+    (flowsOf state scheme.protocol id)
+  let alone := aloneInput state scheme code.roles verifier
+  if let some (name, false) := alone then
+    refuse "SC4" place s!"scheme `{scheme.name}`: `{name}` is held by {code.roles[verifier]?.getD "the verifier"} alone; under `construction derived` such an input is `private`"
+  -- the units of the suite and of the layout are no linear types (SC5)
+  let unitOf (inst : InstanceId) (what : String) : CompileM (Option LinkedType) := do
+    let some (.type unit) ← lookupModuleMember inst "Unit" place | return none
+    let found ← coreType unit
+    if Core.Ty.isLinear (Zkc.Vocabulary.Project.Bindings.vocabulary {}) found then
+      refuse "SC5" place s!"scheme `{scheme.name}`: the unit of {what} is a linear type"
+    return some found
+  let _ ← unitOf layout "its layout"
+  -- every draw between the two roles is of a law that the suite decodes from its units (SC5).
+  -- The rule reads the suite's unit and its challenge field; a suite bound to the vocabulary
+  -- has no unit written, and its scheme waits for it below
+  let inSource := (← lookupModuleMember suite "start" place) matches some (.definition _)
+  let decoders : Option (InstanceId × LinkedType × ClosedType × LinkedType) ←
+    if inSource then
+      let some (.«module» units) ← lookupModuleMember suite "Units" place
+        | throw (.defect s!"the suite `{suiteText}` has no module member `Units`")
+      let some unitTy ← unitOf units s!"its suite `{suiteText}`"
+        | throw (.defect s!"the units of the suite `{suiteText}` have no type member `Unit`")
+      let some (.type challenge) ← lookupModuleMember suite "Challenge" place
+        | throw (.defect s!"the suite `{suiteText}` has no type member `Challenge`")
+      let challengeTy ← coreType challenge
+      for draw in (flowsOf state scheme.protocol id).2 do
+        unless draw.role == verifier && draw.others.contains prover do continue
+        let some drawn := draw.drawn | throw (.defect s!"the draw {draw.text} has no type")
+        let plan := Core.DrawPlan.of (V := Zkc.Vocabulary.Project.Bindings.vocabulary {}) unitTy
+          (← coreType drawn)
+        for decoded in plan.decoderTypes do
+          let decodes := decoded == challengeTy || nonzeroOf challengeTy == some decoded ||
+            positionBound? decoded != none
+          unless decodes do
+            refuse "SC5" place
+              s!"scheme `{scheme.name}`: {draw.text} draws a value of the type {describeType (← get) decoded}; the suite `{suiteText}` decodes its challenge field `{renderType (← get) challenge}`, `nonzero` of it, `bool`, `index<n>`, and tuples and sized collections of them. Draw units and apply a function"
+      pure (some (units, unitTy, challenge, challengeTy))
+    else pure none
+  -- the waits
+  if let some why := lines.later then return .waiting why
+  if !lines.offline.isEmpty then
+    return .waiting "its `offline` line: an offline role is not constructed yet"
+  if !lines.ideal.isEmpty then
+    return .waiting "its `ideal` line: an ideal role is not constructed yet"
+  if let some (name, true) := alone then
+    return .waiting s!"its input `{name}`, which is private to the verifier: a private input of the verifier under `derived` is not constructed yet"
+  let first ← match ← packageOf scheme [scheme.protocol] with
+    | .ok package => pure package
+    | .error why => return .waiting s!"its protocol, which waits for {why}"
+  if packageAborts first then return .waiting abortWaits
+  -- what the scheme asks, on the package of the protocol alone
+  let unnamed : Core.Declaration :=
+    { base with construction := .derived { members := [] }, layout := some ⟨{ members := [] }, [], []⟩ }
+  let asked ← match unnamed.asks first.admitted with
+    | .ok (some asked) => pure asked
+    | .ok none => throw (.defect s!"scheme `{scheme.name}`: a derived declaration asks nothing")
+    | .error refusal => defectBy scheme code refusal
+  unless asked.prover == prover && asked.verifier == verifier do
+    throw (.defect s!"scheme `{scheme.name}`: the core reads the prover and the verifier as the roles {asked.prover} and {asked.verifier}, and SC3 as {prover} and {verifier}")
+  let some (units, unitTy, _, challengeTy) := decoders
+    | return .waiting s!"its suite `{suiteText}`, which is bound to the vocabulary: the members of a suite of the catalogue are not written in source yet"
+  do
     let vocabulary ← getVocabulary
     let mut members : Members := {}
     -- the suite's start and absorption
@@ -420,31 +635,33 @@ def deploy (scheme : SchemeEntry) : CompileM SchemeOutcome := do
         members := { next with suite := next.suite.push ⟨slot, name, found⟩ }
       | .error why => return .waiting why
     -- the leaves of the suite's units, for what is absorbed
-    for (site, leaf) in asked.statementLeaves ++ asked.messageLeaves do
-      let some (writer, reader, own) := leafMember? vocabulary leaf
+    for (site, type) in asked.statementLeaves ++ asked.messageLeaves do
+      let some how := leafOf? vocabulary type
         | let what := match site with
             | some site => s!"the message {(describeSite code site).1}"
             | none => "the statement"
-          return .waiting s!"{what}, which holds a value of the type {describeType (← get) leaf}: no layout has a leaf for this type yet"
-      for (slot, name) in [(Core.SuiteSlot.unitWrite, writer), (Core.SuiteSlot.unitRead, reader)] do
-        match ← member members units name #[own] place with
-        | .ok (found, next) =>
-          members := if next.suite.any (fun named => named.slot == slot && named.instance_ == found) then next
-            else { next with suite := next.suite.push ⟨slot, name, found⟩ }
-        | .error why => return .waiting why
+          return .waiting s!"{what}, which holds a value of the type {describeType (← get) type}: no layout has a leaf for this type yet"
+      match ← leaf members units how place with
+      | .error why => return .waiting why
+      | .ok ((written, read), next) =>
+        members := next
+        for (slot, found) in [(Core.SuiteSlot.unitWrite, written), (Core.SuiteSlot.unitRead, read)] do
+          unless members.suite.any (fun named => named.slot == slot && named.instance_ == found) do
+            members := { members with suite := members.suite.push ⟨slot, "leaf", found⟩ }
     -- the leaves of the layout, for what the proof holds
-    for (site, leaf) in asked.heldLeaves do
-      let some (writer, reader, own) := leafMember? vocabulary leaf
+    for (site, type) in asked.heldLeaves do
+      let some how := leafOf? vocabulary type
         | let what := match site with
             | some site => (describeSite code site).1
             | none => "a value"
-          return .waiting s!"{what}, which the proof holds, of the type {describeType (← get) leaf}: no layout has a leaf for this type yet"
-      for (slot, name) in [(Core.LayoutSlot.write, writer), (Core.LayoutSlot.read, reader)] do
-        match ← member members layout name #[own] place with
-        | .ok (found, next) =>
-          members := if next.layout.any (fun named => named.slot == slot && named.instance_ == found) then next
-            else { next with layout := next.layout.push ⟨slot, name, found⟩ }
-        | .error why => return .waiting why
+          return .waiting s!"{what}, which the proof holds, of the type {describeType (← get) type}: no layout has a leaf for this type yet"
+      match ← leaf members layout how place with
+      | .error why => return .waiting why
+      | .ok ((written, read), next) =>
+        members := next
+        for (slot, found) in [(Core.LayoutSlot.write, written), (Core.LayoutSlot.read, read)] do
+          unless members.layout.any (fun named => named.slot == slot && named.instance_ == found) do
+            members := { members with layout := members.layout.push ⟨slot, "leaf", found⟩ }
     -- the decoders of the coins, and the `squeeze` at the count of each draw
     let challengeUnits ← naturalMember suite "ChallengeUnits" place
     let positionUnits ← naturalMember suite "PositionUnits" place
@@ -461,19 +678,9 @@ def deploy (scheme : SchemeEntry) : CompileM SchemeOutcome := do
             | .ok (found, next) => members := next; pure (some (found, challengeUnits, challengeDraws))
             | .error why => return .waiting why
           else if nonzeroOf challengeTy == some decoded then
-            let some function := libraryDeclaration? state.program "zkc::construction" "nonzero_challenge"
-              | throw (.defect "the library has no `zkc::construction::nonzero_challenge`")
-            let found ← match members.functions.find? fun (id, values, _) =>
-                id == function && values.size == 1 && values.all (·.beq (.«module» suite)) with
-              | some (_, _, found) => pure found
-              | none =>
-                let found ← instantiate function #[.«module» suite]
-                  { description := s!"zkc::construction::nonzero_challenge<{suiteText}>", span := place }
-                if let some why ← typeNamed found "`zkc::construction::nonzero_challenge`" place then
-                  return .waiting why
-                members := { members with functions := members.functions.push (function, #[.«module» suite], found) }
-                pure found
-            pure (some (found, challengeUnits, challengeDraws))
+            match ← function members "zkc::construction" "nonzero_challenge" #[.«module» suite] place with
+            | .ok (found, next) => members := next; pure (some (found, challengeUnits, challengeDraws))
+            | .error why => return .waiting why
           else
             match decoded with
             | .fin bound =>
@@ -482,8 +689,7 @@ def deploy (scheme : SchemeEntry) : CompileM SchemeOutcome := do
               | .error why => return .waiting why
             | _ => pure none
         let some (found, count, bound) := decoder
-          | refuse "SC5" place
-              s!"scheme `{scheme.name}`: {(describeSite code site).1} draws a value of the type {describeType (← get) decoded}; the suite `{suiteText}` decodes its challenge field `{renderType (← get) challenge}`, `nonzero` of it, `bool`, `index<n>`, and tuples and sized collections of them. Draw units and apply a function"
+          | throw (.defect s!"scheme `{scheme.name}`: the core asks a decoder at the type {describeType (← get) decoded} at {(describeSite code site).1}, which SC5 did not refuse")
         counts := counts.push count
         unless members.suite.any (fun named => named.slot == Core.SuiteSlot.decode && named.instance_ == found) do
           members := { members with
@@ -511,18 +717,27 @@ def deploy (scheme : SchemeEntry) : CompileM SchemeOutcome := do
     match resolved : declaration.resolve package.bindings.encoder package.admitted with
     | .ok (some resolvedLines) => return .deployed package declaration resolvedLines resolved
     | .ok none => throw (.defect s!"scheme `{scheme.name}`: a derived declaration has no lines")
-    | .error refusal => refuseBy scheme lines code refusal
+    | .error refusal => defectBy scheme code refusal
 where
+  /-- The bound of an index that the suite's `position` decodes: one at least. -/
+  positionBound? : LinkedType → Option Nat
+    | .fin bound => if bound ≥ 1 then some bound else none
+    | _ => none
   /-- The type of the elements of a field that are not zero, where the type is a field's. -/
   nonzeroOf : LinkedType → Option LinkedType
     | .nominal (.inl (.field field)) => some (.nominal (.inl (.nonzero field)))
     | _ => none
 
-/-- **The report of a scheme**: what `deploy` answers, with an abandoned item as a refusal
-and a wait of something that it read as a wait of the scheme. A defect of the frontend is
-logged as one. -/
+/-- **The report of a scheme**: what `deploy` answers, once the modules that the deployment
+read are checked as the reads of an item are (a suite one of whose members is refused is no
+suite of a deployed scheme); with an abandoned item as a refusal and a wait of something that
+it read as a wait of the scheme. A defect of the frontend is logged as one. -/
 def report (scheme : SchemeEntry) : CompileM SchemeReport := do
-  let outcome ← tryCatchThe Interrupt (deploy scheme) fun interrupt =>
+  let checked : CompileM SchemeOutcome := do
+    let (outcome, reads) ← captureModuleReads (deploy scheme)
+    Typing.checkModuleReads reads
+    return outcome
+  let outcome ← tryCatchThe Interrupt checked fun interrupt =>
     match interrupt with
     | .abandoned | .skipped => pure .refused
     | .waiting reason => pure (.waiting reason)

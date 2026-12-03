@@ -104,9 +104,11 @@ sampled, each with its law and its type. A leaf is asked at each leaf type of wh
 is held and of what is absorbed, and the draw of a coin by the *plan* of its type:
 the tree of [the schedule](#the-schedule) with a place where each decoder reads. The
 second step looks each asked member up in the declaration's modules. The first step
-is available by itself, with the checks that read no member: a producer that has a
-protocol and has yet no declaration asks it which members a declaration must name,
-and a declaration whose modules name nothing is asked the same.
+is available by itself, with every check of the resolution that looks no member up:
+a producer that has a protocol and has yet no declaration asks it which members a
+declaration must name, and what it is answered does not depend on what the
+declaration's modules name. Where the suite binds a decoder to a coin's law, that
+decoder gives the coin whole and the plan of its type is not read.
 
 ## The line that tells the public coins
 

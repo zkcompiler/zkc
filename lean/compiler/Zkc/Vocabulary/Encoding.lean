@@ -11,10 +11,11 @@ The keys of a package's vocabulary as lists of naturals: the encoder of its keys
 of one kind have one encoding (`Bindings.encoder_injective`).
 
 A key is written as the tag of its constructor followed by its fields, each in its own
-encoding. A natural is its LEB128 bytes, an optional value and a list are written as the core
-writes them (`encodeOption`, `encodeList`), the type of a law as the core writes a type
-(`encodeTy`), and a string as the number and the values of its UTF-8 bytes, which are a function
-of its characters alone. Every encoding here is prefix-free (`Zkc.Core.PrefixFree`): no
+encoding. A natural is its LEB128 bytes, an optional value is written as the core writes one
+(`encodeOption`), the type of a law as the core writes a type (`encodeTy`), a string as the
+number and the values of its UTF-8 bytes, which are a function of its characters alone
+(`encodeList`), and the static arguments of a project's primitive as a chain: a `1` before each
+argument and a `0` after the last. Every encoding here is prefix-free (`Zkc.Core.PrefixFree`): no
 encoding is the beginning of another one, so the fields written one after another are read back
 one at a time, and an encoding names its key.
 -/
