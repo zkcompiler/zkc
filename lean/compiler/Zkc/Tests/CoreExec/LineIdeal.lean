@@ -6,8 +6,9 @@ Native regression suite for schemes running in the asking world (`.asked idealSe
 verifying world-specific acceptance, unique responses, compact-recovery non-binding contrast,
 explicit refusal stops, world queries across loops/multi-draw/retries, authored immunity, and
 that the verifier's question at a draw is the transcript of everything that it has got: at
-two rounds in a loop and at two applications, where the second question has the first
-round's response.
+two rounds in a loop, at two applications and in a loop under an application, where the second
+question has the first round's response; and at a commitment that a draw follows through a
+choice, a guard, the end of an attempt and an application with its roles exchanged.
 -/
 
 namespace Zkc.Core.Tests.CoreExec
@@ -87,16 +88,17 @@ private def readPayload :
   | _, _ => none
 
 /-- **The verifier's run in which each request is answered by a service of what it carries**, to
-a limit of steps: how it ended (none at the limit, or at an effect that it does not answer), and
-each request with its occurrence, what it carried and the answer. -/
+a limit of steps: how it ended (none at the limit, or at an effect that it does not answer, a
+request of another service among them), and each request with its occurrence, what it carried
+and the answer. -/
 private def runServed {B : Type} (service : Occurrence → Carried → Option (List Nat)) :
     Process (RSig deployModel) Stop B → Nat →
       Option (Except Stop B) × List (Occurrence × Carried × List Nat)
   | .done out, _ => (some (.ok out), [])
   | .halt why, _ => (some (.error why), [])
   | .call _ _, 0 => (none, [])
-  | .call (.own (.request _) _ at_ ins payload τ) k, n + 1 =>
-      match readPayload ins payload with
+  | .call (.own (.request asked) _ at_ ins payload τ) k, n + 1 =>
+      match (if asked = idealServiceKey then readPayload ins payload else none) with
       | none => (none, [])
       | some carried =>
           match service at_ carried, τ, k with
@@ -164,13 +166,15 @@ private def transcriptNumbers (L : Lines deployVocab) (d : L.DerivedPart)
     (transcript : List (List (deployModel.Val d.unitTy) × (List Nat × Unit))).map fun entry =>
       ((cast (by rw [unit]) entry.1 : List Nat), entry.2.1)
 
-/-- **Whether the verifier's questions on a proof are the transcripts of its statement and of
-the given views, one a request in order**, where the verifier returns: what each request of the
-run carried, against `Lines.Derived.transcriptOf` of what the verifier is to have got by then.
-The run is of the scheme's own verifier under its lines; the views are written by hand. -/
+/-- **Whether the verifier's questions on a proof are the given ones, a request each, in
+order**, where the verifier returns: each request of the run is of the fixtures' service
+(`runServed`), at the occurrence of the first draw of the given coin, and carries the record's
+session bytes and `Lines.Derived.transcriptOf` of the statement and of the given view, which is
+what the verifier is to have got by then. The run is of the scheme's own verifier under its
+lines; the coins' occurrences and the views are written by hand. -/
 private def questionsAre (env : SuiteEnv) (declaration : Declaration)
     (answer : Occurrence → Option (List Nat)) (statement : Nat) (proof : List Nat)
-    (views : List (List (Lines.Seen deployModel))) : Bool :=
+    (expected : List (Occurrence × List (Lines.Seen deployModel))) : Bool :=
   match env.linesOf declaration with
   | some L =>
       match L.derived, schnorrInputs L.entry.ins 0 statement,
@@ -180,23 +184,36 @@ private def questionsAre (env : SuiteEnv) (declaration : Declaration)
             let stated := statementValues deployModel L.verifier L.prover L.verifier
               (hideAll deployModel L.verifier ins)
             servedEnd run == some none &&
-              (run.2.map fun asked => some asked.2.1.2) ==
-                views.map (transcriptNumbers L d unit stated)
+              (run.2.map fun asked => (asked.1, asked.2.1.1, some asked.2.1.2)) ==
+                expected.map fun coin =>
+                  (drawOf coin.1, d.session, transcriptNumbers L d unit stated coin.2)
           else false
       | _, _, _ => false
   | none => false
 
-/-- The views of the verifier of two Schnorr rounds at the two draws, on the proof
-`[9, 4, 9, 0]`, by the sites of the first round's commitment, challenge and response and of
-the second's commitment and challenge: the second view has the first response. And the second
-view without it. -/
-private def twoRoundViews (commitment challenge response commitment' challenge' : Site) :
-    List (List (Lines.Seen deployModel)) × List (List (Lines.Seen deployModel)) :=
-  let first : List (Lines.Seen deployModel) :=
+/-- The questions of the verifier of two Schnorr rounds on the proof `[9, 4, 18, 1]` (two
+commitments, so that a line that took the first twice is told from one that took both), by
+the occurrences of the two challenges and the sites of the first round's commitment, challenge
+and response and of the second's commitment and challenge: the second view has the first
+response. And the same with the second view without it. -/
+private def twoRounds (first second : Occurrence) (commitment challenge response commitment'
+    challenge' : Site) :
+    List (Occurrence × List (Lines.Seen deployModel)) ×
+      List (Occurrence × List (Lines.Seen deployModel)) :=
+  let one : List (Lines.Seen deployModel) :=
     [.message commitment dPoint (9 : Nat), .coin challenge [1]]
-  let second : List (Lines.Seen deployModel) :=
-    [.message commitment' dPoint (9 : Nat), .coin challenge' [1]]
-  ([first, first ++ [.message response dScalar (4 : Nat)] ++ second], [first, first ++ second])
+  let two : List (Lines.Seen deployModel) :=
+    [.message commitment' dPoint (18 : Nat), .coin challenge' [1]]
+  ([(first, one), (second, one ++ [.message response dScalar (4 : Nat)] ++ two)],
+    [(first, one), (second, one ++ two)])
+
+/-- The one question of a verifier that gets the commitment `9` before its one draw, by the
+coin's occurrence and the two sites: the commitment is in it. And the same without it. -/
+private def oneRound (coin : Occurrence) (commitment challenge : Site) :
+    List (Occurrence × List (Lines.Seen deployModel)) ×
+      List (Occurrence × List (Lines.Seen deployModel)) :=
+  ([(coin, [.message commitment dPoint (9 : Nat), .coin challenge [1]])],
+    [(coin, [.coin challenge [1]])])
 
 /-- A world that answers the prover's hearing of a request at an occurrence by the answer that
 the service gave the verifier there, and the prover's nonce by `5`. -/
@@ -267,19 +284,48 @@ def runLineIdealSuite (env : SuiteEnv) : Nat × Array String := runChecks do
   -- rounds has the first round's response, which is the last message of a loop's body before
   -- the next iteration's draw, and the last message inside an application before the draw of
   -- the next; the view without that response is not what is asked
-  let loopViews := twoRoundViews ⟨[], ⟨812⟩⟩ ⟨[], ⟨813⟩⟩ ⟨[], ⟨816⟩⟩ ⟨[], ⟨812⟩⟩ ⟨[], ⟨813⟩⟩
-  let loopAnswer := fun (at_ : Occurrence) =>
+  let byIteration := fun (at_ : Occurrence) =>
     some [if at_.path.getLast? = some (.iteration ⟨809⟩ 0) then 3 else 4]
+  let loopRounds := twoRounds ⟨[.iteration ⟨809⟩ 0], ⟨813⟩⟩ ⟨[.iteration ⟨809⟩ 1], ⟨813⟩⟩
+    ⟨[], ⟨812⟩⟩ ⟨[], ⟨813⟩⟩ ⟨[], ⟨816⟩⟩ ⟨[], ⟨812⟩⟩ ⟨[], ⟨813⟩⟩
   expect "ideal_question_has_the_last_message_of_a_loops_body" <|
-    questionsAre env loopSchnorrDecl loopAnswer 13 [9, 4, 9, 0] loopViews.1 &&
-    !questionsAre env loopSchnorrDecl loopAnswer 13 [9, 4, 9, 0] loopViews.2
-  let appliedViews := twoRoundViews ⟨[⟨740⟩], ⟨712⟩⟩ ⟨[⟨740⟩], ⟨713⟩⟩ ⟨[⟨740⟩], ⟨716⟩⟩
-    ⟨[⟨741⟩], ⟨712⟩⟩ ⟨[⟨741⟩], ⟨713⟩⟩
-  let appliedAnswer := fun (at_ : Occurrence) =>
+    questionsAre env loopSchnorrDecl byIteration 13 [9, 4, 18, 1] loopRounds.1 &&
+    !questionsAre env loopSchnorrDecl byIteration 13 [9, 4, 18, 1] loopRounds.2
+  let appliedRounds := twoRounds ⟨[.application ⟨740⟩], ⟨713⟩⟩ ⟨[.application ⟨741⟩], ⟨713⟩⟩
+    ⟨[⟨740⟩], ⟨712⟩⟩ ⟨[⟨740⟩], ⟨713⟩⟩ ⟨[⟨740⟩], ⟨716⟩⟩ ⟨[⟨741⟩], ⟨712⟩⟩ ⟨[⟨741⟩], ⟨713⟩⟩
+  let byApplication := fun (at_ : Occurrence) =>
     some [if at_.path.getLast? = some (.application ⟨740⟩) then 3 else 4]
   expect "ideal_question_has_the_last_message_inside_an_application" <|
-    questionsAre env doubleApplyDecl appliedAnswer 13 [9, 4, 9, 0] appliedViews.1 &&
-    !questionsAre env doubleApplyDecl appliedAnswer 13 [9, 4, 9, 0] appliedViews.2
+    questionsAre env doubleApplyDecl byApplication 13 [9, 4, 18, 1] appliedRounds.1 &&
+    !questionsAre env doubleApplyDecl byApplication 13 [9, 4, 18, 1] appliedRounds.2
+  -- the same loop under an application: the sites are through it
+  let loopAppliedRounds := twoRounds
+    ⟨[.application ⟨660⟩, .iteration ⟨809⟩ 0], ⟨813⟩⟩
+    ⟨[.application ⟨660⟩, .iteration ⟨809⟩ 1], ⟨813⟩⟩
+    ⟨[⟨660⟩], ⟨812⟩⟩ ⟨[⟨660⟩], ⟨813⟩⟩ ⟨[⟨660⟩], ⟨816⟩⟩ ⟨[⟨660⟩], ⟨812⟩⟩ ⟨[⟨660⟩], ⟨813⟩⟩
+  expect "ideal_question_in_a_loop_under_an_application" <|
+    questionsAre env loopAppliedDecl byIteration 13 [9, 4, 18, 1] loopAppliedRounds.1 &&
+    !questionsAre env loopAppliedDecl byIteration 13 [9, 4, 18, 1] loopAppliedRounds.2
+  -- a commitment that a draw follows through another construct of the shape is in that
+  -- draw's question: a choice whose arm draws, a guard, the end of an attempt, and an
+  -- application under which the drawing role is the verifier by the renaming alone
+  let three := fun (_ : Occurrence) => some [3]
+  let afterChoice := oneRound ⟨[], ⟨613⟩⟩ ⟨[], ⟨612⟩⟩ ⟨[], ⟨613⟩⟩
+  expect "ideal_question_has_a_message_before_a_choice_that_draws" <|
+    questionsAre env choiceAfterMessageDecl three 13 [9, 4] afterChoice.1 &&
+    !questionsAre env choiceAfterMessageDecl three 13 [9, 4] afterChoice.2
+  let afterGuard := oneRound ⟨[], ⟨633⟩⟩ ⟨[], ⟨632⟩⟩ ⟨[], ⟨633⟩⟩
+  expect "ideal_question_has_a_message_before_a_guard" <|
+    questionsAre env guardBetweenDecl three 13 [9, 4] afterGuard.1 &&
+    !questionsAre env guardBetweenDecl three 13 [9, 4] afterGuard.2
+  let afterAttempt := oneRound ⟨[], ⟨654⟩⟩ ⟨[], ⟨653⟩⟩ ⟨[], ⟨654⟩⟩
+  expect "ideal_question_has_a_message_inside_an_attempt" <|
+    questionsAre env attemptThenDrawDecl three 13 [9, 3] afterAttempt.1 &&
+    !questionsAre env attemptThenDrawDecl three 13 [9, 3] afterAttempt.2
+  let underSwap := oneRound ⟨[.application ⟨682⟩], ⟨673⟩⟩ ⟨[], ⟨672⟩⟩ ⟨[⟨682⟩], ⟨673⟩⟩
+  expect "ideal_question_has_a_message_before_a_swapped_application" <|
+    questionsAre env swapAfterMessageDecl three 13 [9, 4] underSwap.1 &&
+    !questionsAre env swapAfterMessageDecl three 13 [9, 4] underSwap.2
 
   expect "ideal_in_a_loop" <|
     proverAsked env loopSchnorrDecl (loopChallenged 3 4) 7 13 ==
