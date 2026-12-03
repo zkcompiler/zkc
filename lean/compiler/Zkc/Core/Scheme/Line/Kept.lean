@@ -3,6 +3,7 @@ module
 public import Zkc.Core.Scheme.Line.Telling
 public import Zkc.Core.Scheme.Line.TransportJoin
 public import Zkc.Core.World.RunsAsPaths
+public import Zkc.Core.Projection.CoinsThrough
 public import Zkc.Core.Format.Compose
 
 @[expose] public section
@@ -28,7 +29,13 @@ The property is an automaton whose state is the wire of the path as the prover h
 and at a coin that the line derives the value told at the prover's occurrence
 (`Telling.wireStep`). Below the line an event adds what `Transport.wireOf` reads of it
 (`Telling.wireAfter`), so the state reached on a run is the wire of the run's events. The
-line's one stop of its own is a coin whose draws run out (`Telling.Exhausted`).
+line's one stop of its own is a coin whose draws run out (`Telling.Exhausted`); a stop of the
+protocol above the line is a stop below it, with the condition that it had.
+
+The line asks a private coin of the prover below as it is, and no clause of another event asks
+one (`Telling.onProtocol_letsCoinsThrough`). So the line commutes with a numbering of the
+prover's attempts, which moves those coins and nothing else: the protocol under the line at a
+number of an attempt is the line's run on the protocol at that number.
 -/
 
 namespace Zkc.Core
@@ -53,7 +60,7 @@ def Telling.wireAfter (prover verifier : Role) (wire : Transport.Wire M) (op : G
     (reply : (GSig M).Reply op) : Transport.Wire M :=
   wire ++ Transport.wireOf prover verifier prover [Event.ofStep ⟨op, reply⟩]
 
-/-- At a flow at an occurrence of the program, the wire after it below a line is the wire
+/-- At a flow at an occurrence that no line added, the wire after it below a line is the wire
 with what the flow adds above. -/
 theorem Telling.wireAfter_flow (prover verifier : Role) (tellP : Key)
     (wire : Transport.Wire M) {kind : FlowKind} {giver : Role} {getters : List Role}
@@ -253,12 +260,13 @@ theorem Telling.onProtocol_kept (apart : prover ≠ verifier)
                 holds⟩⟩
 
 /-- **The protocol under a telling line, on every path of a source's replies.** A protocol
-that, on every path of the replies permitted above, meets the condition at each event and
-returns with a condition on the path's wire and its result: under the line, from a state in
-the invariant, on every path whose replies are the source's, every value that the prover
-gives crosses and the source has an answer at every value asked of it; and it returns with
-that condition, on the wire that `Transport.wireOf` reads of the events, and a state in the
-invariant, or stops with a coin's draws run out. -/
+that, on every path of the replies permitted above, meets the condition at each event, returns
+with a condition on the path's wire and its result, and stops with a condition on the path's
+wire and the stop: under the line, from a state in the invariant, on every path whose replies
+are the source's, every value that the prover gives crosses and the source has an answer at
+every value asked of it; and it returns with that condition, on the wire that
+`Transport.wireOf` reads of the events, and a state in the invariant, or stops with the
+condition above or with a coin's draws run out. -/
 theorem Telling.run_kept (apart : prover ≠ verifier)
     {source : Zkc.Core.Source M} (kept : t.Kept prover verifier inv here asks source)
     (tellP tellV own : Key)
@@ -277,14 +285,15 @@ theorem Telling.run_kept (apart : prover ≠ verifier)
         (source at_ τ).isSome = true ∧
           ∀ v, source at_ τ = some v →
             permitted (.given kind owner hearers at_ ins payload τ) v)
-    {A : Type} {onDone : Transport.Wire M → A → Prop} (p : Protocol M A) (s : σ)
+    {A : Type} {onDone : Transport.Wire M → A → Prop}
+    {onStop : Transport.Wire M → List Role × Stop → Prop} (p : Protocol M A) (s : σ)
     (wire : Transport.Wire M) (holds : inv s)
     (does : Process.Follows permitted (fun _ op => here op)
       (fun wire op reply => wire ++ Telling.wireStep prover verifier tellP op reply) onDone
-      (fun _ _ => False) wire p) :
+      onStop wire p) :
     Process.Follows (Source.Gives M source) (fun _ op => Telling.Below prover source op)
       (Telling.wireAfter prover verifier) (fun wire' out => onDone wire' out.1 ∧ inv out.2)
-      (fun _ stop => Telling.Exhausted own stop) wire
+      (fun wire' stop => onStop wire' stop ∨ Telling.Exhausted own stop) wire
       ((t.onProtocol prover verifier tellP tellV own).run p s) :=
   Process.Follows.mono (fun _ _ ok => ok) (fun _ _ ok => ok)
     (fun _ _ result => by
@@ -295,9 +304,53 @@ theorem Telling.run_kept (apart : prover ≠ verifier)
       (fun above below state => below = above ∧ inv state)
       (fun op s above below meets related => by
         obtain ⟨rfl, holds'⟩ := related
-        exact t.onProtocol_kept apart kept tellP tellV own flows heard others op s below meets
-          holds')
-      (fun _ _ _ _ _ stop => stop.elim) p s wire wire ⟨rfl, holds⟩ does)
+        exact Process.Follows.mono (fun _ _ ok => ok) (fun _ _ ok => ok) (fun _ _ done => done)
+          (fun _ _ stop => .inr stop) _ _
+          (t.onProtocol_kept apart kept tellP tellV own flows heard others op s below meets
+            holds'))
+      (fun _ _ _ _ related stop => by obtain ⟨rfl, _⟩ := related; exact .inl stop)
+      p s wire wire ⟨rfl, holds⟩ does)
+
+/-- **A telling line lets the prover's private coins through**: a coin of the prover's that
+nobody hears is asked below as it is, and no clause of another event asks one. So the line
+commutes with a numbering of the prover's attempts (`Channel.LetsCoinsThrough.run_numbering`):
+the protocol under the line at a number of an attempt is the protocol at that number under
+the line. -/
+theorem Telling.onProtocol_letsCoinsThrough (apart : prover ≠ verifier)
+    (tellP tellV own : Key) :
+    (t.onProtocol prover verifier tellP tellV own).LetsCoinsThrough prover where
+  coins := by
+    intro law at_ ins payload τ s
+    show (if prover = verifier ∧ prover ∈ ([] : List Role) then _ else _) = _
+    rw [ite_eq_right (fun both => apart both.1)]
+  others := by
+    intro op s unmoved
+    cases op with
+    | flow kind giver getters at_ τ x =>
+        refine ⟨rfl, fun u _ => ?_⟩
+        show Process.Each _ _ _ _ (if _ then _ else _)
+        split
+        · unfold Telling.absorbed
+          split <;> trivial
+        · trivial
+    | given kind owner hearers at_ ins payload τ =>
+        cases kind with
+        | request service => exact ⟨unmoved, fun _ _ => trivial⟩
+        | coin law =>
+            show Process.Each _ _ _ _ (if _ then _ else _)
+            split
+            · unfold Telling.coinOnProtocol
+              split
+              · trivial
+              · refine Process.Each.bind
+                  (Draw.run_each (M := M) (onHalt := fun _ => True) (fun state count => ?_)
+                    (fun _ _ _ _ => trivial) trivial trivial _ _)
+                  fun _ _ => ⟨rfl, fun _ _ => ⟨rfl, fun _ _ => trivial⟩⟩
+                unfold Telling.Source.onProtocol
+                split
+                · split <;> trivial
+                · exact ⟨rfl, fun _ _ => trivial⟩
+            · exact ⟨unmoved, fun _ _ => trivial⟩
 
 end
 

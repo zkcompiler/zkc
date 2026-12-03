@@ -28,8 +28,10 @@ Submodules under `Zkc/Tests/Core/Deployment/`:
   and the units that its transport writes and its format reads back.
 - `LineRetries`: the retried fixture's attempts under its lines, and its retried prover.
 - `LineComplete`, `LineEveryPath`: a scheme is complete on a run, at seven instances and a
-  control; and it is accepted where its protocol is complete on every path, at four records,
-  with a record at which a coin's draws run out and the scheme is not accepted, and two
+  control; and where its protocol is complete on every path its outcome is one of three, each
+  of which is met: accepted at the number `0` at four records with no retry and at a later
+  number at two retried ones, a coin's draws run out at a record with no retry and at a
+  retried one after an abort, and every number aborts at a retried one; with three
   controls.
 - `Conformance`: a role's meaning conforms to its protocol's shape, and the retried attempt
   begins once with every abort inside its body, at protocols with an application, a loop, a

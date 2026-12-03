@@ -412,19 +412,26 @@ writer from their first states, returns, after the attempts that abort.
   retry, the shape reaches the retried attempt at most once on a path. The
   statement is of one run and asks nothing of another value of a public coin, so it
   holds of a protocol whose abort reads its challenge.
-- **Accepted, or a coin's draws run out.** Take a scheme that declares no samples and
-  no retry, whose coins are derived or which is authored, at inputs whose statement
-  crosses, and what the world gives beside the coins that a role hears: the other
-  coins, and the answers to requests. Suppose that on every run of the interactive
-  protocol whose coins that a role hears are any values that their laws allow and
-  whose other given values are those: the protocol returns outputs that a condition
-  holds of; each message of the prover crosses; at each coin that a role hears, every
-  valid value of the coin's type is one that its law allows, and crosses; and each
-  message that the layout recovers is what its definition computes from the statement
-  and what the proof holds of that run. Then, under the layout's law, either the
-  prover under its lines, alone, returns a proof on which the verifier under its
-  lines, alone, returns outputs that the condition holds of, or the scheme is derived
-  and a coin's draws run out. Nothing is supposed of a run of the scheme.
+- **Accepted, a coin's draws run out, or every attempt aborts.** Take a scheme that
+  declares no samples, whose coins are derived or which is authored, at inputs whose
+  statement crosses, and what the world gives beside the coins that a role hears: the
+  other coins, and the answers to requests. With a retry, the shape reaches the
+  retried attempt at most once on a path, and the interactive protocol is taken with
+  that attempt at each number below the retry's bound; with no retry it is taken as
+  written, at the one number `0`. Suppose that at each number, on every run of the
+  interactive protocol whose coins that a role hears are any values that their laws
+  allow and whose other given values are those: the protocol returns outputs that a
+  condition holds of, or, where the scheme declares a retry, stops naming the prover
+  with the reason `abort`; each message of the prover crosses; at each coin that a
+  role hears, every valid value of the coin's type is one that its law allows, and
+  crosses; and each message that the layout recovers is what its definition computes
+  from the statement and what the proof holds of that run. Then, under the layout's
+  law, one of three holds. At some number, before which the protocol under the
+  scheme's lines aborts at every number, the prover under its lines, alone, returns a
+  proof on which the verifier under its lines, alone, returns outputs that the
+  condition holds of. Or at such a number the scheme is derived and a coin's draws
+  run out. Or the scheme declares a retry and the protocol under its lines aborts at
+  every number below the bound. Nothing is supposed of a run of the scheme.
 
 When a protocol is complete for a condition on its outputs is in
 [the chapter on meaning](meaning.md#runs). Nothing is stated here of soundness,

@@ -183,39 +183,40 @@ end Process.Follows
 
 /-- **A Boolean check that a process follows an automaton, to a depth**, with a list of the
 replies at each effect: the effect is allowed, and for each reply of the list the rest
-follows, down to a result that meets its condition. A stop, and an effect at the depth's end,
-fail it. -/
+follows, down to a result or a stop that meets its condition. An effect at the depth's end
+fails it. -/
 def Process.followsBy (replies : (op : S.Op) → List (S.Reply op)) (allowed : Q → S.Op → Bool)
-    (next : Q → (op : S.Op) → S.Reply op → Q) (onDone : Q → A → Bool) :
+    (next : Q → (op : S.Op) → S.Reply op → Q) (onDone : Q → A → Bool) (onHalt : Q → H → Bool) :
     Process S H A → Nat → Q → Bool
   | .done a, _, q => onDone q a
-  | .halt _, _, _ => false
+  | .halt why, _, q => onHalt q why
   | .call _ _, 0, _ => false
   | .call op k, n + 1, q =>
       allowed q op && (replies op).all fun reply =>
-        Process.followsBy replies allowed next onDone (k reply) n (next q op reply)
+        Process.followsBy replies allowed next onDone onHalt (k reply) n (next q op reply)
 
-/-- **Where the check passes, the process follows the automaton and never stops**: for
-replies, an allowance and a result's condition of which the check's are decisions, where the
-list at an allowed effect holds every permitted reply. -/
+/-- **Where the check passes, the process follows the automaton**: for replies, an allowance
+and conditions on results and stops of which the check's are decisions, where the list at an
+allowed effect holds every permitted reply. -/
 theorem Process.followsBy_sound {permitted : ∀ op, S.Reply op → Prop}
     {allowedP : Q → S.Op → Prop} {onDoneP : Q → A → Prop} {onHaltP : Q → H → Prop}
     {replies : (op : S.Op) → List (S.Reply op)} {allowed : Q → S.Op → Bool}
-    {next : Q → (op : S.Op) → S.Reply op → Q} {onDone : Q → A → Bool}
+    {next : Q → (op : S.Op) → S.Reply op → Q} {onDone : Q → A → Bool} {onHalt : Q → H → Bool}
     (enumerated : ∀ q op, allowed q op = true →
       ∀ reply, permitted op reply → reply ∈ replies op)
     (allows : ∀ q op, allowed q op = true → allowedP q op)
-    (done : ∀ q a, onDone q a = true → onDoneP q a) :
+    (done : ∀ q a, onDone q a = true → onDoneP q a)
+    (halt : ∀ q why, onHalt q why = true → onHaltP q why) :
     ∀ (p : Process S H A) (n : Nat) (q : Q),
-      Process.followsBy replies allowed next onDone p n q = true →
+      Process.followsBy replies allowed next onDone onHalt p n q = true →
         Process.Follows permitted allowedP next onDoneP onHaltP q p
   | .done a, _, q, ok => done q a ok
-  | .halt _, _, _, ok => nomatch ok
+  | .halt why, _, q, ok => halt q why ok
   | .call _ _, 0, _, ok => nomatch ok
   | .call op k, n + 1, q, ok => by
       simp only [Process.followsBy, Bool.and_eq_true, List.all_eq_true] at ok
       exact ⟨allows q op ok.1, fun reply permittedReply =>
-        Process.followsBy_sound enumerated allows done (k reply) n _
+        Process.followsBy_sound enumerated allows done halt (k reply) n _
           (ok.2 reply (enumerated q op ok.1 reply permittedReply))⟩
 
 /-- **One path of a process, to a depth**, by a choice of a reply at each effect: the state

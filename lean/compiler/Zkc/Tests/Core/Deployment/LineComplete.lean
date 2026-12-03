@@ -247,6 +247,15 @@ theorem retry_first_run_aborts :
   · rw [ite_eq_right named] at read
     cases read
 
+/-- **The retried scheme aborts at the number `0`**: that run stops naming the prover with the
+reason `abort`, and the values of its wire cross. -/
+theorem retry_aborts_first :
+    retryLines.AbortsAt deployModel .derived retryValues (noncesByAttempt [3, 4]) 0 := by
+  obtain ⟨tried, who, why, stopped, named, aborted, first⟩ := retry_first_run_aborts
+  exact ⟨tried, who, why, stopped, named, aborted, by
+    rw [first]
+    exact ⟨(by decide : (8 : Nat) < 23), (by decide : (9 : Nat) < 11), trivial⟩⟩
+
 /-- **At the number `1` it returns**, and the prover's wire of that run has the response
 too. -/
 theorem retry_second_run_returns :
@@ -274,8 +283,6 @@ theorem retry_complete :
           (hideAll deployModel retryLines.verifier retryValues) proof) recordV
         (.returned (hideAll deployModel retryLines.verifier out)) := by
   obtain ⟨events, out, run, wire⟩ := retry_second_run_returns
-  have commitment : (8 : Nat) < 23 := by decide
-  have challenge : (9 : Nat) < 11 := by decide
   refine ⟨out, retryLines.complete_on_run deployModel .derived retryValues
     (noncesByAttempt [3, 4]) 1 retry_plain.1
     (toyLayout_lawful retryLines retry_plain.2.2.1 retry_plain.2.2.2) (by decide +kernel)
@@ -285,10 +292,7 @@ theorem retry_complete :
       exact retry_once)
     (fun j before => by
       obtain rfl : j = 0 := by omega
-      obtain ⟨tried, who, why, stopped, named, aborted, first⟩ := retry_first_run_aborts
-      exact ⟨tried, who, why, stopped, named, aborted, by
-        rw [first]
-        exact ⟨commitment, challenge, trivial⟩⟩)
+      exact retry_aborts_first)
     run ?_ ?_⟩
   · rw [wire]
     exact ⟨(by decide : (16 : Nat) < 23), (by decide : (5 : Nat) < 11),
@@ -465,22 +469,18 @@ def coinAbortTried (commitment challenge : Nat) : Transport.Wire deployModel :=
   [.message ⟨[], ⟨2812⟩⟩ dPoint commitment,
     .told ((⟨[], ⟨2813⟩⟩ : Occurrence).under (.line Lines.tellsProver)) dScalar challenge]
 
-/-- A stop of the protocol at a number that names the prover with the reason `abort`, on a run
-whose wire is the commitment and the told challenge `2`, read off an evaluation. -/
-theorem coin_abort_run_aborts (j commitment : Nat) (fits : commitment < 23)
+/-- The scheme aborts at a number against a source (`Lines.AbortsAt`), on a run whose wire is
+the commitment and the told challenge `2`, read off an evaluation. -/
+theorem coin_abort_run_aborts (source : Source deployModel) (j commitment : Nat)
+    (fits : commitment < 23)
     (evaluated : ∃ events who why,
-      GRun deployModel (noncesByAttempt [6, 5, 4])
+      GRun deployModel source
         (coinAbortLines.protocolAt deployModel .derived coinAbortValues j) events
         (.stopped who why) ∧
         (if coinAbortLines.prover ∈ who ∧ why.isAbort = true then
           some (coinAbortLines.sent events)
         else none) = some (coinAbortTried commitment 2)) :
-    ∃ events who why,
-      GRun deployModel (noncesByAttempt [6, 5, 4])
-        (coinAbortLines.protocolAt deployModel .derived coinAbortValues j) events
-        (.stopped who why) ∧
-        coinAbortLines.prover ∈ who ∧ why.isAbort = true ∧
-        Lines.CrossesWire deployModel (coinAbortLines.sent events) := by
+    coinAbortLines.AbortsAt deployModel .derived coinAbortValues source j := by
   obtain ⟨events, who, why, run, found⟩ := evaluated
   by_cases named : coinAbortLines.prover ∈ who ∧ why.isAbort = true
   · rw [ite_eq_left named] at found
@@ -494,15 +494,11 @@ theorem coin_abort_run_aborts (j commitment : Nat) (fits : commitment < 23)
 `abort`**: the nonces `6` and `5` give the commitments `18` and `9`, and the challenge that the
 line derives after each is `2`, which the prover's guard reads. -/
 theorem coin_abort_first_runs (j : Nat) (before : j < 2) :
-    ∃ events who why,
-      GRun deployModel (noncesByAttempt [6, 5, 4])
-        (coinAbortLines.protocolAt deployModel .derived coinAbortValues j) events
-        (.stopped who why) ∧
-        coinAbortLines.prover ∈ who ∧ why.isAbort = true ∧
-        Lines.CrossesWire deployModel (coinAbortLines.sent events) := by
+    coinAbortLines.AbortsAt deployModel .derived coinAbortValues (noncesByAttempt [6, 5, 4])
+      j := by
   have which : j = 0 ∨ j = 1 := by omega
   rcases which with rfl | rfl
-  · exact coin_abort_run_aborts 0 18 (by decide)
+  · exact coin_abort_run_aborts _ 0 18 (by decide)
       (grun_stopped_of_run (source := noncesByAttempt [6, 5, 4])
         (coinAbortLines.protocolAt deployModel .derived coinAbortValues 0) 512
         (fun events who why =>
@@ -510,7 +506,7 @@ theorem coin_abort_first_runs (j : Nat) (before : j < 2) :
             some (coinAbortLines.sent events)
           else none)
         (a := coinAbortTried 18 2) (by kernel_rfl))
-  · exact coin_abort_run_aborts 1 9 (by decide)
+  · exact coin_abort_run_aborts _ 1 9 (by decide)
       (grun_stopped_of_run (source := noncesByAttempt [6, 5, 4])
         (coinAbortLines.protocolAt deployModel .derived coinAbortValues 1) 512
         (fun events who why =>
@@ -718,12 +714,8 @@ theorem other_recovery_meets_the_rest :
       otherRecoveryLines.LayoutLawful deployModel ∧ 0 < otherRecoveryLines.attempts ∧
       (∀ bound site, otherRecoveryLines.declaration.retry = some (bound, site) →
         otherRecoveryLines.entry.shape.atMostOnce site [] = true) ∧
-      (∀ j, j < 0 → ∃ events who why,
-        GRun deployModel (fixedNonceSource 1)
-          (otherRecoveryLines.protocolAt deployModel .derived otherRecoveryValues j) events
-          (.stopped who why) ∧
-          otherRecoveryLines.prover ∈ who ∧ why.isAbort = true ∧
-          Lines.CrossesWire deployModel (otherRecoveryLines.sent events)) ∧
+      (∀ j, j < 0 → otherRecoveryLines.AbortsAt deployModel .derived otherRecoveryValues
+        (fixedNonceSource 1) j) ∧
       Lines.CrossesWire deployModel (otherRecoveryLines.sent events) ∧
       ¬otherRecoveryLines.Recovers deployModel otherRecoveryValues
         (otherRecoveryLines.sent events) := by

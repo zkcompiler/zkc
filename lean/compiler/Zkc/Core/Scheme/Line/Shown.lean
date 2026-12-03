@@ -50,6 +50,30 @@ at its site, of its type and its class. -/
 def GOp.OfShape (events : List (ShapeEvent V)) (op : GOp M) : Prop :=
   (GOp.occurrence M op).OfProgram ∧ GOp.MatchesShape M events op
 
+/-- An event above every line that is an event of a list of a shape's events. An event of the
+shape at an occurrence of the program is one (`GOp.OfShape.unlined`), and so is a coin of the
+shape at its occurrence under the frame of an attempt, where a numbering of a role's attempts
+asks it. -/
+def GOp.OfShapeUnlined (events : List (ShapeEvent V)) (op : GOp M) : Prop :=
+  (GOp.occurrence M op).Unlined ∧ GOp.MatchesShape M events op
+
+theorem GOp.OfShape.unlined {events : List (ShapeEvent V)} {op : GOp M}
+    (ofShape : GOp.OfShape events op) : GOp.OfShapeUnlined events op :=
+  ⟨Occurrence.unlined_ofProgram ofShape.1, ofShape.2⟩
+
+/-- **A protocol whose events are a shape's, at occurrences that a condition holds of, has both
+at each event**, whatever the replies. -/
+theorem Protocol.each_matchesShape {A : Type} {events : List (ShapeEvent V)}
+    {P : Occurrence → Prop} :
+    ∀ (p : Protocol M A), Protocol.MatchesShape M events p → Protocol.OccsIn M P p →
+      p.Each (fun _ _ => True)
+        (fun op => P (GOp.occurrence M op) ∧ GOp.MatchesShape M events op) (fun _ => True)
+        (fun _ => True)
+  | .done _, _, _ => trivial
+  | .halt _, _, _ => trivial
+  | .call _ k, ⟨matches_, later⟩, ⟨here, after⟩ =>
+      ⟨⟨here, matches_⟩, fun v _ => Protocol.each_matchesShape (k v) (later v) (after v)⟩
+
 /-- **A protocol with marks whose events are a shape's, at occurrences of the program, follows
 the automaton of one state that says so.** -/
 theorem Marked.ofShape {A : Type} {events : List (ShapeEvent V)} :
