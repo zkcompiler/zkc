@@ -221,8 +221,8 @@ mutual
         let .«opaque» «module» _ _ _ := fresh | mismatch source target place quote ""
         let state ← getThe Compile.State
         let parameter : Option String := ((state.table.allocatedKey? «module»).bind (·.opaqueFor)).bind
-          fun (entry : ParameterRef × Array String) =>
-            ((state.program.scopes[entry.1.scope]?).bind (·.parameters[entry.1.index]?)).map (·.name.text)
+          fun (entry : OpaqueFor) =>
+            ((state.program.scopes[entry.parameter.scope]?).bind (·.parameters[entry.parameter.index]?)).map (·.name.text)
         let interface : Option String := match state.table.content? «module» with
           | some (.«module» interfaces _) =>
             (interfaces.applications[0]?).map fun (entry : DeclarationId × Array StaticValue) =>
@@ -1514,7 +1514,7 @@ to the end makes the caller wait or not checked; a refused body abandons the cal
     -- is no member of the interface either
     if function == "mul" && sorts.contains "Group" then return ← noMember
     let state ← getThe Compile.State
-    let some (reference, _) := (state.table.allocatedKey? «module»).bind (·.opaqueFor) | noMember
+    let some reference := ((state.table.allocatedKey? «module»).bind (·.opaqueFor)).map (·.parameter) | noMember
     let some interfaces := (state.table.content? «module»).bind InstanceContent.moduleInterfaces? | noMember
     let program := state.program
     let declared := interfaces.applications.any fun (interface, _) =>

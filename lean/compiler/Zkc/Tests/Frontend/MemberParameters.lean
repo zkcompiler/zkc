@@ -78,7 +78,7 @@ private def checkCopyKeys (source : String) (keys : List Nat) (outer : Bool) : T
     s!"copy: expected keys {keys}, got {packages}; {check.refusals.map (·.render)}"
   let s := check.state
   let views := s.table.requestedIds.filterMap fun id => do
-    let (ref, _) ← (s.table.allocatedKey? id).bind (·.opaqueFor)
+    let ref ← ((s.table.allocatedKey? id).bind (·.opaqueFor)).map (·.parameter)
     return (← (← s.program.scopes[ref.scope]?).parameters[ref.index]?).name.text
   expectTrue (views == (if outer then #["C"] else #[])) s!"copy: published opaque modules {views}"
   let some definition := s.results.trees.entries.findSome? (fun entry => do

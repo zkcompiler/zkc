@@ -860,6 +860,114 @@ module Naturals: Carrier:
     type T = nat
 pub def is_zero<X: Carrier>(x: X::T) -> bool where (X::T == nat): x == 0
 
+=== opaque-equated-itself | refuse SP12 6 | an equation of a type member with itself asks for no carrier (SP12)
+module t
+interface Carrier:
+    type T
+module Naturals: Carrier:
+    type T = nat
+pub def same<X: Carrier>(x: X::T) -> bool where (X::T == X::T): x == x
+
+=== opaque-equated-members | refuse SP12 6 | an equation between two type members opens neither: they stay distinct fresh types (SP12)
+module t
+interface Carrier:
+    type T
+module Naturals: Carrier:
+    type T = nat
+pub def cross<X: Carrier, Y: Carrier>(x: X::T) -> Y::T where (X::T == Y::T): x
+
+=== opaque-equated-members-kept | accept | an equation between two type members is a requirement on the instance (SP12, SP4)
+module t
+interface Carrier:
+    type T
+module Naturals: Carrier:
+    type T = nat
+module Flags: Carrier:
+    type T = bool
+pub def pass<X: Carrier, Y: Carrier>(x: X::T) -> X::T where (X::T == Y::T): x
+def twice(x: nat) -> nat: pass<Naturals, Naturals>(x)
+
+=== opaque-equated-inside | refuse SP12 8 | a type in which a fresh type occurs opens nothing (SP12)
+module t
+interface Carrier:
+    type T
+module Naturals: Carrier:
+    type T = nat
+module Pairs: Carrier:
+    type T = (nat, nat)
+pub def same<X: Carrier, Y: Carrier>(x: X::T) -> bool where (X::T == (Y::T, nat)): x == x
+def checked(x: (nat, nat)) -> bool: same<Pairs, Naturals>(x)
+
+=== opaque-equated-alias | refuse SP12 8 | a name that stands for a fresh type is one in an equation (SP12)
+module t
+interface Carrier:
+    type T
+module Naturals: Carrier:
+    type T = nat
+module Over<Y: Carrier>:
+    type A = Y::T
+    pub def same<X: Carrier>(x: X::T) -> bool where (X::T == A): x == x
+def checked(x: nat) -> bool: Over<Naturals>::same<Naturals>(x)
+
+=== opaque-equated-chain | accept | a member that one equation opens is no fresh type in another (SP12)
+module t
+interface Carrier:
+    type T
+module Naturals: Carrier:
+    type T = nat
+pub def is_zero<X: Carrier, Y: Carrier>(y: Y::T) -> bool where (Y::T == X::T, X::T == nat): y == 0
+
+=== opaque-equated-specification | accept | an equation may read a specification-only parameter of the instance (SP12, SP11)
+module t
+interface Carrier:
+    type T
+module Lists: Carrier:
+    type T = [nat; 2]
+spec def zeros<X: Carrier, spec e: nat>(x: X::T) -> bool where (e <= 3, X::T == [nat; 2]): x == [0; 2]
+spec def checked() -> bool: zeros<Lists, spec e = 2>([0, 0])
+
+=== opaque-equated-argument | refuse SP12 6 | a fresh type that a generic caller passes is a fresh type in the callee's equation (SP12)
+module t
+interface Carrier:
+    type T
+module Naturals: Carrier:
+    type T = nat
+def convert<X: Carrier, A>(x: X::T) -> A where (X::T == A): x
+pub def same<Y: Carrier>(y: Y::T) -> Y::T: convert<Y, Y::T>(y)
+
+=== opaque-equated-application | accept | an equation on an application of a type member opens that application (SP12)
+module t
+interface Shaped:
+    type T<a: nat>
+module Plain: Shaped:
+    type T<a: nat> = [nat; a]
+pub def is_zero<X: Shaped>(x: X::T<1>) -> bool where (X::T<1> == [nat; 1]): x == [0]
+
+=== opaque-equated-other-application | refuse SP12 6 | an equation on one application of a type member leaves the others fresh (SP12)
+module t
+interface Shaped:
+    type T<a: nat>
+module Plain: Shaped:
+    type T<a: nat> = [nat; a]
+pub def same<X: Shaped>(x: X::T<2>) -> bool where (X::T<1> == [nat; 1]): x == x
+
+=== opaque-named-arguments | accept | a named list in another order is the same application of a type member (SP12, SP5)
+module t
+interface Shaped:
+    type T<a: nat, b: nat>
+module Plain: Shaped:
+    type T<a: nat, b: nat> = [nat; a + b]
+pub def swapped<X: Shaped>(x: X::T<a = 1, b = 2>) -> X::T<b = 2, a = 1>: x
+
+=== opaque-named-inference | accept | inference matches the arguments of a fresh type by parameter (SP12, SP5, SP6)
+module t
+interface Shaped:
+    type T<a: nat, b: nat>
+module Plain: Shaped:
+    type T<a: nat, b: nat> = ([nat; a], [bool; b])
+def first<X: Shaped, a: nat, b: nat>(x: X::T<b = b, a = a>) -> [nat; a]: [0; a]
+pub def swapped<X: Shaped>(x: X::T<a = 1, b = 2>) -> [nat; 1]: first<X>(x)
+
 === opaque-sort | accept | a type member with a sort as its bound has the operations of the sort (SP12)
 module t
 type G = primitive(\"bls12-381.g1\")

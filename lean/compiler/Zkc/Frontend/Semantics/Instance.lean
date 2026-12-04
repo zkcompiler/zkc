@@ -36,6 +36,20 @@ def ProtocolView.member : ProtocolView → String
   | .coins role => s!"Coins<{role}>"
   | .received role => s!"Received<{role}>"
 
+/-- What a module instance of the opaque typing stands in for (SP12). The key of the instance
+is that of the module that the parameter stands for, with this: the stand-in of a stand-in for
+the same parameter is itself, which ends the typing of a recursive definition. That is right
+because what a stand-in holds does not depend on which of them it was made from: an opened
+application is equated with a type in which no fresh type occurs, so it is that type in every
+one of them. -/
+structure OpaqueFor where
+  /-- The module parameter. -/
+  parameter : ParameterRef
+  /-- The applications of its type members that a `where` in scope opens, each as the member
+  and its static arguments. Every other application of a type member is a fresh type. -/
+  opened : Array (String × Array StaticValue)
+  deriving Inhabited, BEq, Hashable
+
 /-- A declaration at values. `specification` holds the values of the specification-only
 parameters, for a specification item only; a deployed declaration has none. -/
 structure InstanceKey where
@@ -45,10 +59,9 @@ structure InstanceKey where
   /-- For a law of an interface, the implementing module instance it is typed at: `Self` in it
   (SP10). -/
   owner : Option InstanceId := none
-  /-- For a module instance that a module parameter stands for in the opaque typing (SP12): the
-  parameter, and the type members that a `where` in scope equates with a type. Its other type
-  members are fresh types. -/
-  opaqueFor : Option (ParameterRef × Array String) := none
+  /-- For a module instance that a module parameter stands for in the opaque typing (SP12):
+  what it stands in for. -/
+  opaqueFor : Option OpaqueFor := none
   /-- Generated records share the protocol arguments and have distinct identities (§8). -/
   view : Option ProtocolView := none
   deriving Inhabited, BEq, Hashable
@@ -65,8 +78,10 @@ inductive MemberValue where
   | row (name : String)
   /-- A type member with static parameters of its own, of a module that a module parameter
   stands for in the opaque typing: each application is a fresh type, with the sorts of the
-  member's bound (SP12). -/
-  | opaqueType (sorts : Array String)
+  member's bound, unless a `where` in scope opens that application (SP12). `declared` is the
+  member's declaration in the interface, whose parameters order the arguments; `actual` is the
+  member of the module that the parameter stands for. -/
+  | opaqueType (sorts : Array String) (declared : DeclarationId) (actual : MemberValue)
   /-- An opaque parameter view of a receiver being checked. Resolve this member through
   that receiver if the view actually reads it. -/
   | fromReceiver (receiver : InstanceId)

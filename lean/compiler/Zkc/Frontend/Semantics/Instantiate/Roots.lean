@@ -730,14 +730,14 @@ def boundSorts (env : Env) (bound : Bound) : CompileM (Array String) := do
 
 /-- The module instance that a module parameter stands for in the opaque typing (SP12): the
 module it stands for at the instance, with the interfaces that the parameter's bound requires,
-and each type member of them that `equated` does not name a fresh type, with the sorts of the
-bound that the interface writes on it. It is no root and has no package. -/
-def opaqueModule (reference : ParameterRef) (equated : Array String) (real : InstanceId) :
-    CompileM InstanceId := do
+and each application of a type member of them that `opened` does not hold a fresh type, with the
+sorts of the bound that the interface writes on the member. It is no root and has no package. -/
+def opaqueModule (reference : ParameterRef) (opened : Array (String × Array StaticValue))
+    (real : InstanceId) : CompileM InstanceId := do
   let state ← get
   let program := state.program
   let some instanceKey := state.table.allocatedKey? real | throw .abandoned
-  let key : InstanceKey := { instanceKey with opaqueFor := some (reference, equated), owner := none }
+  let key : InstanceKey := { instanceKey with opaqueFor := some { parameter := reference, opened }, owner := none }
   if let some existing := state.table.find? key then return existing
   let some actual := state.table.content? real | throw (.waiting "a module whose members are not evaluated")
   let some interfaces := actual.moduleInterfaces? | throw (.waiting "a module whose members are not evaluated")
@@ -760,7 +760,8 @@ def opaqueModule (reference : ParameterRef) (equated : Array String) (real : Ins
     let (table, inst, _) := table.intern key { subject := .ofText "", span := default } none
     (inst, { results with signatures := table })
   -- the type members of the interfaces kept, with the sorts of their bounds
-  let mut typeMembers : Array (String × (Array String × Bool)) := #[]
+  -- the member's declaration in the interface, and whether it has static parameters of its own
+  let mut typeMembers : Array (String × (Array String × DeclarationId × Bool)) := #[]
   for (interface, _) in kept do
     let some inner := (program.declarations[interface]?).bind (·.inner) | continue
     for member in ((← get).members[inner]?).getD #[] do
@@ -769,17 +770,20 @@ def opaqueModule (reference : ParameterRef) (equated : Array String) (real : Ins
       let sorts ← match bound with
         | some bound => boundSorts { file := found.file } bound
         | none => pure #[]
-      typeMembers := typeMembers.push (name.text, sorts, !(ownParameters program found).isEmpty)
+      typeMembers := typeMembers.push (name.text, sorts, member, !(ownParameters program found).isEmpty)
   let opaqueMembers := members.map fun (name, value) =>
     match (typeMembers.find? (·.1 == name)).map (·.2) with
-    | some (sorts, parameterized) =>
-      if equated.contains name then (name, value)
-      else match value with
-        | .type _ => (name, .type (.opaque inst name #[] sorts))
-        | .definition _ => (name, .opaqueType sorts)
-        | .fromReceiver _ => if parameterized then (name, .opaqueType sorts)
-          else (name, .type (.opaque inst name #[] sorts))
-        | other => (name, other)
+    | some (sorts, declared, parameterized) =>
+      -- a member with static parameters of its own is fresh or opened application by application
+      let applied := parameterized || value matches .definition _
+      match value with
+      -- from a stand-in: what the member is in the module that it was made from
+      | .opaqueType _ _ actual => (name, .opaqueType sorts declared actual)
+      | .type _ | .definition _ | .fromReceiver _ =>
+        if applied then (name, .opaqueType sorts declared value)
+        else if opened.contains (name, #[]) then (name, value)
+        else (name, .type (.opaque inst name #[] sorts))
+      | other => (name, other)
     | none => (name, value)
   modifyResults (·.modifySignatures (·.setState inst (.done (.data (.«module» (.ordered kept) opaqueMembers)))))
   return inst

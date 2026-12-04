@@ -109,7 +109,7 @@ def renderContent (state : Compile.State) : InstanceContent → String
       | .«module» id => s!"{entry.1} = {renderInstance state id}"
       | .definition _ => s!"{entry.1} defined"
       | .row row => s!"{entry.1} = row {row}"
-      | .opaqueType _ => s!"{entry.1} opaque"
+      | .opaqueType .. => s!"{entry.1} opaque"
       | .fromReceiver id => s!"{entry.1} from {renderInstance state id}"
     s!"{" + ".intercalate named}: {", ".intercalate (members.toList.map member)}"
   | .checkingModule .. => "checking the module's interface conditions"

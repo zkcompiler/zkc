@@ -346,7 +346,7 @@ def protocolBody (inst : InstanceId) (typeBody : InstanceId → Span → Compile
   -- first, whose resolutions the elaboration at the instance uses (SP12)
   let resolutions : Std.HashMap Typing.ResolvedPlace ParameterRef ←
     if ← genericOverModule found then do
-      let (opaqueArguments, over) ← opaqueValues found instanceKey.arguments
+      let (opaqueArguments, over) ← opaqueValues found instanceKey.arguments instanceKey.specification
       let frame : ChainFrame :=
         { subject := .ofText s!"the opaque typing of `{name}` over {", ".intercalate over.toList}"
           span := place }

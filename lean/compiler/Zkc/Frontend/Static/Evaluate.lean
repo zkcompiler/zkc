@@ -394,6 +394,24 @@ mutual
     match value with
     | .«module» inst =>
       let found ← lookupModuleMember inst name place
+      let found ← match found with
+        | some (.opaqueType sorts declared actual) =>
+          -- an application of a type member that is opaque (SP12): a fresh type per arguments,
+          -- which are bound as those of any member are (SP5); or, where a `where` in scope
+          -- opens this application, what it is in the module that the parameter stands for
+          let written ← ownArguments (evalTerm env) declared (args.getD #[]) place
+          let values ← written.mapM fun (parameter, value?) => do
+            let some value := value?
+              | refuse "SP6" place
+                  s!"cannot infer `{parameter.name.text}` of `{name}`; write `{name}<{parameter.name.text} = …>`"
+            return value
+          let opened := (((state.table.allocatedKey? inst).bind (·.opaqueFor)).map (·.opened)).getD #[]
+          unless opened.contains (name, values) do
+            return .value (.type (.opaque inst name values sorts))
+          match actual with
+          | .fromReceiver receiver => resolveModuleMember receiver name place
+          | other => pure (some other)
+        | other => pure other
       match found with
       | some (.type type) => return .value (.type type)
       | some (.natural number) => return .value (.natural number)
@@ -404,12 +422,7 @@ mutual
         return .declarations #[(id, args)] (instanceEnv state.program owner instanceKey.arguments).values
       | some (.row _) => return .other "a function"
       | some (.fromReceiver _) => throw (.defect "an unresolved module member projection")
-      | some (.opaqueType sorts) =>
-        -- an application of a type member that is opaque (SP12): a fresh type per arguments
-        let mut values := #[]
-        for arg in args.getD #[] do
-          if let .term _ _ term := arg then values := values.push (← evalAny env term)
-        return .value (.type (.opaque inst name values sorts))
+      | some (.opaqueType ..) => throw (.defect "an opened type member that is still opaque")
       | none =>
         -- a module bound to the vocabulary or to an asset has the members that its row or its
         -- asset gives: one that they do not give is not known here
@@ -555,6 +568,17 @@ mutual
       (args : Array Lowered.StaticArgument) (place : Span) : CompileM StaticEnvironment := do
     assignWrittenWith (evalTerm env) step parameters initial args place
 
+  /-- The written arguments of an application of a member, by the member's own parameters in
+  their order, and nothing for a parameter that the list leaves out (SP5). -/
+  partial def ownArguments {α : Type} (evaluate : Lowered.Expr → Class → CompileM α)
+      (member : DeclarationId) (args : Array Lowered.StaticArgument) (place : Span) :
+      CompileM (Array (StaticParam × Option α)) := do
+    let found ← declaration member
+    let own := (deployedParameters (← program) found).filter fun (reference, _) =>
+      some reference.scope == found.ownScope
+    let assigned ← assignWrittenWith evaluate member own {} args place
+    return own.map fun (reference, parameter) => (parameter, assigned[reference]?)
+
   /-- The same slot assignment for closed values and for classed terms of an open head. -/
   partial def assignWrittenWith {α : Type} (evaluate : Lowered.Expr → Class → CompileM α)
       (step : DeclarationId) (parameters : Array (ParameterRef × StaticParam))
@@ -568,11 +592,15 @@ mutual
     let mut position := 0
     let mut numerals := #[]
     let mut used := #[]
+    let mut byName := false
     for arg in args do
       let (span, label, term?) ← match arg with
         | .term span label term => pure (span, label, some term)
         | .inferred span label => pure (span, label, none)
         | .spec .. => continue
+      if label.isSome then byName := true
+      else if byName then
+        refuse "SP5" span s!"a positional static argument of `{name}` follows a named one: positional arguments precede named ones"
       let (reference, parameter) ← match label with
         | none =>
           let some next := candidates[position]?

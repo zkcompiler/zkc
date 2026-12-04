@@ -159,6 +159,12 @@ struct Grid<a: nat, b: nat>:
     cells: [byte; a * b]
 def f(g: Grid<a = 2, c = 3>) -> nat: 0
 
+=== positional-after-named | refuse SP5 4 | positional arguments precede named ones (SP5)
+module t
+struct Grid<a: nat, b: nat>:
+    cells: [byte; a * b]
+def f(g: Grid<b = 3, 2>) -> nat: 0
+
 === cannot-infer | refuse SP6 4 | a reference in a type leaves no parameter to inference (SP6)
 module t
 struct Grid<a: nat, b: nat>:
