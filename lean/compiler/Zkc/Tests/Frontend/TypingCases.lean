@@ -941,6 +941,15 @@ module Plain: Shaped:
     type T<a: nat, b: nat> = [nat; a + b]
 pub def swapped<X: Shaped>(x: X::T<a = 1, b = 2>) -> X::T<b = 2, a = 1>: x
 
+=== opaque-named-inference | accept | inference matches the arguments of a fresh type by parameter (SP12, SP5, SP6)
+module t
+interface Shaped:
+    type T<a: nat, b: nat>
+module Plain: Shaped:
+    type T<a: nat, b: nat> = ([nat; a], [bool; b])
+def first<X: Shaped, a: nat, b: nat>(x: X::T<b = b, a = a>) -> nat: a
+pub def swapped<X: Shaped>(x: X::T<a = 1, b = 2>) -> nat: first<X>(x)
+
 === opaque-sort | accept | a type member with a sort as its bound has the operations of the sort (SP12)
 module t
 type G = primitive(\"bls12-381.g1\")

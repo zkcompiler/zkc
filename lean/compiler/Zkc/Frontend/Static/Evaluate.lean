@@ -399,12 +399,9 @@ mutual
           -- an application of a type member that is opaque (SP12): a fresh type per arguments,
           -- which are bound as those of any member are (SP5); or, where a `where` in scope
           -- opens this application, what it is in the module that the parameter stands for
-          let member ← declaration declared
-          let own := (deployedParameters state.program member).filter fun (reference, _) =>
-            some reference.scope == member.ownScope
-          let assigned ← assignWritten env declared own {} (args.getD #[]) place
-          let values ← own.mapM fun (reference, parameter) => do
-            let some value := assigned[reference]?
+          let written ← ownArguments (evalTerm env) declared (args.getD #[]) place
+          let values ← written.mapM fun (parameter, value?) => do
+            let some value := value?
               | refuse "SP6" place
                   s!"cannot infer `{parameter.name.text}` of `{name}`; write `{name}<{parameter.name.text} = …>`"
             return value
@@ -570,6 +567,17 @@ mutual
       (parameters : Array (ParameterRef × StaticParam)) (initial : StaticEnvironment)
       (args : Array Lowered.StaticArgument) (place : Span) : CompileM StaticEnvironment := do
     assignWrittenWith (evalTerm env) step parameters initial args place
+
+  /-- The written arguments of an application of a member, by the member's own parameters in
+  their order, and nothing for a parameter that the list leaves out (SP5). -/
+  partial def ownArguments {α : Type} (evaluate : Lowered.Expr → Class → CompileM α)
+      (member : DeclarationId) (args : Array Lowered.StaticArgument) (place : Span) :
+      CompileM (Array (StaticParam × Option α)) := do
+    let found ← declaration member
+    let own := (deployedParameters (← program) found).filter fun (reference, _) =>
+      some reference.scope == found.ownScope
+    let assigned ← assignWrittenWith evaluate member own {} args place
+    return own.map fun (reference, parameter) => (parameter, assigned[reference]?)
 
   /-- The same slot assignment for closed values and for classed terms of an open head. -/
   partial def assignWrittenWith {α : Type} (evaluate : Lowered.Expr → Class → CompileM α)

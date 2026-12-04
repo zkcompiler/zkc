@@ -273,9 +273,15 @@ mutual
         | some (Step.member name _) => some name
         | _ => none
       if inst == other && lastName == some member then
+        -- the written arguments by the member's parameters, as the fresh type has them (SP5)
+        let terms : Array (Option Lowered.Expr) ← match ← lookupModuleMember inst member place with
+          | some (.opaqueType _ declared _) =>
+            let written ← ownArguments (fun term _ => pure term) declared (lastArguments.getD #[]) place
+            pure (written.map (·.2))
+          | _ => pure ((argumentTerms (lastArguments.getD #[])).map some)
         let mut problem := problem
-        for (term, value) in (argumentTerms (lastArguments.getD #[])).zip arguments do
-          problem ← matchTerm problem context term value
+        for (term?, value) in terms.zip arguments do
+          if let some term := term? then problem ← matchTerm problem context term value
         return problem
     match steps with
     | [.parameter reference] =>
