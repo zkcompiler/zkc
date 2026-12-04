@@ -61,7 +61,8 @@ against those roots.
 
 ## What is proved, what is defined, what is still to be built
 
-Proved, with no axiom beyond `propext` and `Quot.sound` (the audit checks every declaration):
+Proved, with no axiom beyond `propext`, `Quot.sound` and `Classical.choice` (the audit checks
+every declaration):
 
 - the projection theorem (`Zkc.Core.projection`, `Projection/Theorem.lean`): the program of
   every role of every protocol of a typed program, run on what the role holds of one input, is
@@ -952,7 +953,7 @@ In `lean/compiler`, `lake build` builds the core, vocabulary, subject library an
 `lake test` builds `ZkcCoreTests` and `ZkcVocabularyTests` (checking every mathematical witness
 through the kernel) and executes `zkc-core-tests`; and `lake exe zkc-audit` audits the core,
 vocabulary, subject library, and core and vocabulary tests: no
-axiom beyond `propext` and `Quot.sound` in any declaration, the replay of every declaration
+axiom beyond `propext`, `Quot.sound` and `Classical.choice` in any declaration, the replay of every declaration
 through the kernel, and four rules on imports (a module of the core imports only the core,
 `Init` and `Std`; no module of the core imports a module of the tests or of the tools; the root
 imports every module of the core; and the rule of layers: no module for any dialect, as the

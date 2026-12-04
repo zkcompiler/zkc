@@ -9,9 +9,7 @@ commands that declare named views over a subject and for the checks that spell t
 namespace Zkc.Subject
 
 /-- Whether a name of the source can stand in a Lean name as it is: letters of the basic
-alphabet, digits and underscores, not beginning with a digit. It is read byte by byte, with
-operations that rest on no axiom beyond `propext` and `Quot.sound`, which is what the audit asks
-of the subject library. -/
+alphabet, digits and underscores, not beginning with a digit. It is read byte by byte. -/
 def plainSourceName (name : String) : Bool :=
   let digit (b : UInt8) : Bool := 48 ≤ b.toNat && b.toNat ≤ 57
   let letter (b : UInt8) : Bool := (65 ≤ b.toNat && b.toNat ≤ 90) || (97 ≤ b.toNat && b.toNat ≤ 122)

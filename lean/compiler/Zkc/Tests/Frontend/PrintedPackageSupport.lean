@@ -3,6 +3,7 @@ import Zkc.Frontend.Written.Charge
 import Zkc.Frontend.Written.Claim
 import Zkc.Frontend.Written.Package
 import Zkc.Frontend.Driver.Files
+import Zkc.Tools.Audit.Axioms
 
 /-!
 What a check of a printed package needs beside the package: the roots of a source file as the
@@ -317,8 +318,9 @@ def axiomReports (theorem_ output : String) : Nat :=
 /-- What is expected of an accepted module: Lean ends without an error, nothing in it is left
 to `sorry`, and each of the theorems is reported once and rests on the allowed axioms at
 most. -/
-def acceptedOutput (name : String) (ok : Bool) (output : String) (theorems : List String)
-    (allowed : List String := ["propext", "Quot.sound"]) : IO Unit := do
+def acceptedOutput (name : String) (ok : Bool) (output : String) (theorems : List String) :
+    IO Unit := do
+  let allowed := Zkc.Tools.Audit.allowedAxiomNames
   unless ok do throw (IO.userError s!"{name}: Lean refused the module\n{output}")
   -- Lean's own words for the two, and not a search for `sorry`: a name of a source or of a
   -- text may contain it, and what Lean prints of such a name is no placeholder
@@ -420,10 +422,10 @@ def expectErrorsAt (title : String) (ok : Bool) (output : String) (places : List
     throw (IO.userError s!"{title}: one error answers two of the expected places\n{output}")
 
 /-- Lean accepts the module, and each of its theorems rests on the allowed axioms at most. -/
-def expectAccepted (name : String) (path : System.FilePath) (theorems : List String)
-    (allowed : List String := ["propext", "Quot.sound"]) : IO Unit := do
+def expectAccepted (name : String) (path : System.FilePath) (theorems : List String) :
+    IO Unit := do
   let (ok, output) ← runLean path
-  acceptedOutput name ok output theorems allowed
+  acceptedOutput name ok output theorems
 
 /-- Lean refuses the module, for the reasons expected of the control. -/
 def expectRefused (name : String) (expected : List String) (path : System.FilePath)

@@ -98,10 +98,10 @@ def run : IO Unit := do
 
   -- The reading of Lean's output: a report of axioms that stands twice is not read.
   let report := "'Freivalds.sound_covered' depends on axioms: [propext]\n"
-  acceptedOutput "Freivalds" true report ["sound_covered"] allowed
+  acceptedOutput "Freivalds" true report ["sound_covered"]
   refuses "a report of axioms printed again"
     (acceptedOutput "Freivalds" true
-      (report ++ "'Freivalds.sound_covered' does not depend on any axioms\n") ["sound_covered"] allowed)
+      (report ++ "'Freivalds.sound_covered' does not depend on any axioms\n") ["sound_covered"])
 
 end FreivaldsCharge
 

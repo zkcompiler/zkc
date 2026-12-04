@@ -157,9 +157,9 @@ private def checkAxioms : IO Unit := do
       unless (env.find? name).any (· matches .thmInfo _) do throw (IO.userError s!"missing theorem {name}")
     let (axioms,_,_) := dependencies env names
     IO.println s!"{names}: axioms {axioms}"
-    return axioms.all ZkcFormalTools.policy.axioms.contains
+    return axioms.all allowedAxioms.contains
   unless ← authorized #[`ZkcFormalTools.ChargedSumcheck.primeBound, `ZkcFormalTools.ChargedLayer.bound] do
-    throw (IO.userError "published charge theorem exceeds the formal axiom policy")
+    throw (IO.userError "published charge theorem rests on an axiom outside the allowed ones")
   let some control := env.constants.toList.findSome? (fun (n,info) =>
     if (privateToUserName n) == `Zkc.Tools.Audit.Controls.fromAxiom && info matches .thmInfo _ then some n else none)
     | throw (IO.userError "missing extra-axiom control")

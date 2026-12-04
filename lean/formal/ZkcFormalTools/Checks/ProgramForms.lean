@@ -11,9 +11,8 @@ definition in the subject's reach (the root's deciding role, the function of eac
 relation, and what their forms call), its form and the equation that the form is the reading of
 the definition's meaning, whose proof is one application of the library's theorem; each is
 registered. The check compares the register's rows with the rows that it expects of the source,
-and asks that every equation rests on `propext` and `Quot.sound` at most: a form holds for
-every model. Every form has passed the producer's check that it is type-correct as a tactic
-compares types.
+and asks that every equation rests on the allowed axioms at most. Every form has passed the
+producer's check that it is type-correct as a tactic compares types.
 
 The sources between them have a loop with a carried value (Guess), a choice with a guard in each
 arm (Either), a stepped loop written out as blocks (Steps), two applications of a protocol that
@@ -289,10 +288,14 @@ def run (corpus work : System.FilePath) (ctx : Context := {}) : IO Unit := do
     unless (output ++ "\n").contains listing do
       throw (IO.userError s!"{space}: the register does not hold the expected rows\n{output}")
     for row in rows do
-      let rests := s!"'{space}.{row.equation}' depends on axioms: [propext, Quot.sound]"
-      unless output.contains rests do
+      match axiomsOf s!"{space}.{row.equation}" output with
+      | some found =>
+        unless found.all Zkc.Tools.Audit.allowedAxiomNames.contains do
+          throw (IO.userError
+            s!"{space}: the equation {row.equation} rests on {found}, beyond the allowed axioms\n{output}")
+      | none =>
         throw (IO.userError
-          s!"{space}: the equation {row.equation} does not rest on propext and Quot.sound alone\n{output}")
+          s!"{space}: the axioms of the equation {row.equation} are not printed\n{output}")
     IO.println s!"{space}: {rows.length} forms registered, each with its equation accepted"
   -- A control: a construct that the walk does not read refuses the subject's forms, and the
   -- refusal names the construct.

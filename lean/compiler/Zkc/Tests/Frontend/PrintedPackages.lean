@@ -7,7 +7,7 @@ import Zkc.Tools.TestRunner
 /-!
 The check of printed packages. Every root of the listed examples that the frontend admits is
 printed as a Lean module, and Lean is run on the module. A module passes when the kernel
-elaborates every definition of it, its theorems rest on `propext` and `Quot.sound` at most, and
+elaborates every definition of it, its theorems rest on the allowed axioms at most, and
 the program by names that Lean read from it is the program that the frontend gave to admission.
 
 A module holds one printed form of a program, so the kernel cannot find a wrong print that still

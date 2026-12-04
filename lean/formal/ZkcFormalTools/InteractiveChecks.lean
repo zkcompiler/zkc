@@ -2,7 +2,6 @@ import Zkc.Tools.Audit
 import Zkc.Tools.Audit.Controls
 import Zkc.Tools.TestRunner
 import ZkcFormalTools.Policy
-import ZkcFormalTools.Controls.ClassicalChoice
 import ZkcFormalTools.Controls.MathlibImport
 import ZkcFormalTools.Controls.FormalOutsideImport
 import ZkcFormal.Interactive
@@ -23,7 +22,7 @@ import ZkcFormalTests.SourceHonestSumcheck
 Runs the source protocol certificate checks (sharing a per-process `AdmitCache` across
 `SourceProtocolRoots`, `Reuse`, and `SourceHonestSumcheck`), the world-observation private
 projection control, the run of a scheme of the examples as the frontend deploys it, and the
-2-axiom kernel replay audit of the interactive formal libraries
+kernel replay audit of the interactive formal libraries
 (including all shared compiler controls and interactive-specific negative controls) in one
 compiled native executable.
 

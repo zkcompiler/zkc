@@ -18,7 +18,7 @@ def run (shared : System.FilePath) (paranoid : Bool) (cfg : SubjectProject.Confi
   let (pairs, theorems) ← accepted shared
   if pairs.isEmpty then
     throw (IO.userError s!"the checks of the recipe noted no pair in {shared}")
-  SubjectProject.expect shared acceptedLabel pairs theorems allowed
+  SubjectProject.expect shared acceptedLabel pairs theorems
   match ← SubjectProject.judge shared acceptedLabel paranoid cfg with
   | (.accepted, _) => pure ()
   | (.refused, said) =>
@@ -29,7 +29,7 @@ def run (shared : System.FilePath) (paranoid : Bool) (cfg : SubjectProject.Confi
     s!"accepted: each of their {theorems.length} judged theorems has the statement of its " ++
     "challenge, the kernel accepts the solutions" ++
     (if paranoid then ", as does every other kernel that the toolchain bundles," else "") ++
-    s!" and the theorems rest on {allowed} at most.")
+    s!" and the theorems rest on {Zkc.Tools.Audit.allowedAxiomNames} at most.")
 
 def main : IO Unit := do
   let some shared ← sharedSubjects?
