@@ -31,7 +31,9 @@ evaluated paths do not show the units of a draw, only what the verifier does wit
 that the decoder reads from them: answered with another byte that reads as the same scalar,
 the asked verifier takes the same path. The byte is pinned by
 `schnorr_replay_is_the_challenge` alone. No instance feeds the service a request of another
-key or with other session bytes.
+key or with other session bytes. At the Schnorr record the asked path has one request at a
+draw's occurrence, so the clause of `schnorr_deployed_draws` that no two carry the same
+operands says nothing there; the record of two blocks has two (`blocks_questions_apart`).
 -/
 
 namespace Zkc.Core.Tests.Deployment

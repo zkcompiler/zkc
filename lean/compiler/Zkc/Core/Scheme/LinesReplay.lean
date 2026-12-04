@@ -26,9 +26,11 @@ other effect, and a request that does not meet all of that, is asked below as it
 under its own lines where the coins are derived is within (`Process.Within`) its lines where
 they are asked, under the service: on every path of replies, until it stops, it asks the same
 effects in the same order, and where it returns the other returns the same. It may stop where
-the suite's `start` or an `absorb` is not defined (`Lines.Derived.StopsFirst`), since the asked
-world's transcript only records and the replay computes at the next draw; where it stops so,
-nothing is said of the other, which may go on, return, or stop with another stop. Where it
+the suite's `start` or an `absorb` is not defined, since the asked world's transcript only
+records and the replay computes at the next draw. Where it stops with a stop that `start` or
+an `absorb` at some state gives (`Lines.Derived.StopsFirst`, a condition on the stop and not
+on the place), nothing is said of the other, which may go on, return, or stop with another
+stop. Where it
 stops with any other stop, the other stops there with that stop. There is no
 hypothesis beyond that the scheme is derived: none on the suite, on the values or on the
 replies. It is not an equation of the two: for messages and a statement that cross, the
@@ -841,12 +843,14 @@ theorem verifierLines_derived {d : L.DerivedPart} (some_ : L.derived = some d)
   rw [some_]
 
 /-- **The verifier of a derived scheme, where its coins are derived, is within the verifier
-where they are asked, under the service that replays the suite.** On every path of replies
-the deployed verifier asks the effects that the asked verifier under the service asks, in the
-same order, returns what it returns, and stops as it stops; and it may stop first, with a
-stop of the suite's `start` or of an `absorb` (`Lines.Derived.StopsFirst`, which says which
-stop and not where), where the asked verifier, whose transcript only records, goes on. No
-hypothesis beyond that the scheme is derived, and none on the suite. -/
+where they are asked, under the service that replays the suite.** On every path of replies,
+until it stops, the deployed verifier asks the effects that the asked verifier under the
+service asks, in the same order, and where it returns the other returns the same. Where it
+stops with a stop that the suite's `start` or an `absorb` gives (`Lines.Derived.StopsFirst`,
+a condition on the stop and not on the place), nothing is said of the asked verifier, which
+may go on, return, or stop with another stop; where it stops with any other stop, the other
+stops there with that stop. No hypothesis beyond that the scheme is derived, and none on the
+suite. -/
 theorem Derived.verifier_derived_within {d : L.DerivedPart} (some_ : L.derived = some d)
     (service : Key) (ins : HList (RV M L.verifier) L.entry.ins) :
     Process.Within (fun _ _ => True) (d.StopsFirst M L) (fun a b => a = b)
