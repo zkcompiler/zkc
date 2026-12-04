@@ -362,9 +362,10 @@ its counts) and asks every other effect below as it is; the count that a request
 for is not read, the transcript's last count is. "Within" (`Process.Within`): on every path
 of replies, until the deployed verifier stops, the same effects in the same order, and where
 it returns, the same result. It may stop where the suite's `start` or an `absorb` is not
-defined (`Lines.Derived.StopsFirst`), the asked world's transcript only recording until its
-next draw; where it stops so, nothing is said of the asked verifier, which may go on, return
-or stop with another stop. Where it stops with any other stop, the asked verifier stops there
+defined, the asked world's transcript only recording until its next draw. Where it stops with
+a stop that `start` or an `absorb` at some state gives (`Lines.Derived.StopsFirst`, a
+condition on the stop and not on the place), nothing is said of the asked verifier, which may
+go on, return or stop with another stop. Where it stops with any other stop, the asked verifier stops there
 with that stop. It has no hypothesis beyond that the scheme is derived. On a run
 (`Lines.Derived.deployed_draws`): on a returning path of the deployed verifier there is a
 returning path of the asked verifier with the same result, whose steps without its requests
