@@ -7,24 +7,20 @@ public import Zkc.Core.Process.Paths
 /-!
 A process that does what another does until it stops.
 
-`Process.Within permitted early R p q`: along every path of permitted replies the process `p`
-asks the effects that `q` asks, in the same order; where both return, their results are
-related by `R`; where both stop, they stop with one stop; and `p` may stop where `q` goes on,
-with a stop that `early` holds of. The results may be of two types, so a state that one of the
-two carries and the other does not is in the relation.
+`Process.Within permitted early R p q`: along every path of permitted replies, until `p`
+stops, the process `p` asks the effects that `q` asks, in the same order; where `p` returns,
+`q` returns and the two results are related by `R`; where `p` stops with a stop that `early`
+does not hold of, `q` stops there with that stop. Where `p` stops with a stop that `early`
+holds of, nothing is said of `q`: it may go on, return, or stop with another stop. The results
+may be of two types, so a state that one of the two carries and the other does not is in the
+relation.
 
 It is what one way of computing owes another that computes more lazily: the first may fail
 where it computes, before the second has computed anything. It is kept by sequencing
 (`Process.Within.bind`), by a map of the results, and from weaker conditions. On a path
 (`Process.Path`): a returning path of `p` is a returning path of `q` with a related result
 (`Process.Within.returned`), and a path of `p` that arrives at an effect is a path of `q` that
-arrives at it (`Process.Within.asks`).
-
-Three facts of paths that a use of it under a channel needs are here too: a returning path of
-a process with mapped results is one of the process (`Process.Path.returned_of_map`); the
-steps of a path before one of them arrive at its effect (`Process.Path.arrives`); and what a
-channel carried along the steps of a process has, at each step, a returning path of its clause
-with that step's reply (`Channel.Carried.at`). Nothing here depends on a vocabulary.
+arrives at it (`Process.Within.asks`). Nothing here depends on a vocabulary.
 -/
 
 namespace Zkc.Core
@@ -119,49 +115,5 @@ theorem asks {R : A → B → Prop} {op : S.Op} :
                 (fun step inside => answered step (List.mem_cons_of_mem _ inside)))
 
 end Process.Within
-
-/-! ## Parts of a path -/
-
-/-- A returning path of a process with its results mapped is a returning path of the
-process. -/
-theorem Process.Path.returned_of_map {f : A → B} :
-    ∀ {p : Process S H A} {steps : List (Process.Step S)} {b : B},
-      Process.Path (p.map f) steps (.returned b) →
-      ∃ a, Process.Path p steps (.returned a) ∧ f a = b
-  | .done a, _, _, path => by
-      cases path
-      exact ⟨a, .done, rfl⟩
-  | .halt _, _, _, path => nomatch path
-  | .call _ _, _, _, path => by
-      cases path with
-      | step later =>
-          obtain ⟨a, path', same⟩ := Process.Path.returned_of_map later
-          exact ⟨a, .step path', same⟩
-
-/-- **The steps of a path before one of them arrive at its effect.** -/
-theorem Process.Path.arrives {e : PathEnd S H A} :
-    ∀ {pre : List (Process.Step S)} {p : Process S H A} {step : Process.Step S}
-      {post : List (Process.Step S)},
-      Process.Path p (pre ++ step :: post) e → Process.Path p pre (.asks step.1)
-  | [], _, _, _, path => by
-      cases path with
-      | step _ => exact .asks
-  | _ :: _, _, _, _, path => by
-      cases path with
-      | step later => exact .step (Process.Path.arrives later)
-
-/-- **What a channel carried along the steps of a process, at one of them**: a returning path
-of its clause at that step's effect, with that step's reply. -/
-theorem Channel.Carried.at {T : Sig} {σ : Type} {c : Channel S T H σ} :
-    ∀ {pre : List (Process.Step S)} {s : σ} {op : S.Op} {reply : S.Reply op}
-      {post : List (Process.Step S)} {lower : List (Process.Step T)} {s' : σ},
-      Channel.Carried c s (pre ++ ⟨op, reply⟩ :: post) lower s' →
-      ∃ s₁ s₂ lower₁, Process.Path (c.clause op s₁) lower₁ (.returned (reply, s₂))
-  | [], _, _, _, _, _, _, carried => by
-      cases carried with
-      | cons here _ => exact ⟨_, _, _, here⟩
-  | _ :: _, _, _, _, _, _, _, carried => by
-      cases carried with
-      | cons _ rest => exact Channel.Carried.at rest
 
 end Zkc.Core

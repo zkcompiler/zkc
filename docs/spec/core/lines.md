@@ -466,10 +466,17 @@ writer from their first states, returns, after the attempts that abort.
   suite's own members: `start` on the session's bytes, then `absorb` on each entry
   of the transcript and `squeeze` at each of its counts, in order. Every run of
   the deployed verifier that returns is a run of the asked one with the same
-  messages, in which the units of each draw are that replay of the session, the
-  statement, every message got and the draws made before. The deployed verifier
-  may stop where the suite's `start` or `absorb` is not defined, before the asked
-  one would; where it returns, the two return the same.
+  messages, in which the units of each draw of a coin that the prover hears are
+  that replay of the session, the statement, every message got and the draws made
+  before. The deployed verifier may stop where the suite's `start` or `absorb` is
+  not defined, and nothing is stated of the asked one there; where it returns,
+  the two return the same.
+- **No two draws of one run ask one question.** A transcript has, beside each
+  entry's units, the counts of the draws made after it, so each draw of a run asks
+  with a transcript that records one draw more than any before it. The questions
+  of one run of the verifier at its draws are all different, whatever the values
+  and whatever the suite's unit layout; and so are the questions that the draws of
+  a deployed verifier's returning run replay.
 
 When a protocol is complete for a condition on its outputs is in
 [the chapter on meaning](meaning.md#runs). Nothing is stated here of soundness,

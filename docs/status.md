@@ -358,16 +358,20 @@ lines where the coins are derived is within its lines where they are asked, unde
 `Lines.Derived.served`, a channel with no state that answers each request at a draw's
 occurrence by the last units of the suite's replay (`Lines.Derived.replayed`: `start` on the
 bytes that the request carries, then `absorb` on each entry's units and `squeeze` at each of
-its counts) and asks every other effect below as it is. "Within" (`Process.Within`): on
-every path of replies the same effects in the same order, the same result and the same stop,
-except that the deployed verifier may stop first where the suite's `start` or an `absorb` is
-not defined (`Lines.Derived.StopsFirst`), the asked world's transcript only recording until
-its next draw. It has no hypothesis beyond that the scheme is derived. On a run
+its counts) and asks every other effect below as it is; the count that a request asks units
+for is not read, the transcript's last count is. "Within" (`Process.Within`): on every path
+of replies, until the deployed verifier stops, the same effects in the same order, and where
+it returns, the same result. It may stop where the suite's `start` or an `absorb` is not
+defined (`Lines.Derived.StopsFirst`), the asked world's transcript only recording until its
+next draw; where it stops so, nothing is said of the asked verifier, which may go on, return
+or stop with another stop. Where it stops with any other stop, the asked verifier stops there
+with that stop. It has no hypothesis beyond that the scheme is derived. On a run
 (`Lines.Derived.deployed_draws`): on a returning path of the deployed verifier there is a
 returning path of the asked verifier with the same result, whose steps without its requests
-at a draw's occurrence are the deployed path's (`Lines.Derived.served_carried`), and on which
-the reply at each such request is the replay's last units at the session's bytes and the
-transcript of the verifier's statement and of everything that it has got, with the draw. The replay applies the suite's members by the functions that the derived line
+at a draw's occurrence are the deployed path's (`Lines.Derived.served_carried`), on which no
+two of those requests carry the same operands, and on which the reply at each such request is
+the replay's last units at the session's bytes and the transcript of the verifier's statement
+and of everything that it has got, with the draw. The replay applies the suite's members by the functions that the derived line
 applies them by, and reads the units and the labels that both lines write: a fault inside
 one of those is in both and stops nothing here. Three faults in how the derived line uses
 them each stop this module, once the older proof steps that they stop first are followed or
@@ -382,8 +386,33 @@ challenge, and the asked verifier answered with that byte returns, with the depl
 steps and one request more. The native rows of the replay (`ideal_replay_*`) use the core's replay, at coins
 of two and three draws. Not stated: that the two are one process where the statement and the
 messages cross (the suite's members are then defined, and the deployed verifier does not stop
-first); the prover's line and the protocol's, whose asked form hears the verifier's request
+first); anything of two deployed runs that drew the same units (the replay is not said to be
+injective); the prover's line and the protocol's, whose asked form hears the verifier's request
 and has no operands to replay from; completeness in the asked world.
+
+**No two draws of one run of the verifier ask one question**
+(`Zkc/Core/Scheme/LinesApart.lean`). A transcript records, at each entry, the counts of the
+draws made after it, so it records how many draws were made in all
+(`Lines.Derived.transcriptOf_draws`), and each draw adds one. On a path of the verifier of a
+derived scheme under its own lines in the asked world, two requests at a draw's occurrence, at
+two steps, do not carry the same operands (`Lines.Derived.verifier_questions_apart`), and the
+operands of those requests, in order, have no two the same
+(`Lines.Derived.verifier_questions_nodup`). No hypothesis beyond that the scheme is derived:
+no law of the suite's unit layout, and no condition on the values, since the counts are in the
+transcript beside the units. `Lines.Derived.deployed_draws` has it of the asked path that it
+gives for a returning deployed run. It is of the verifier, of one path, of requests at a
+draw's occurrence: a request of the program's own with a draw's operands is not excluded, and
+nothing is said of the prover's line. Instances (`Zkc/Tests/Core/Deployment/LineQuestion.lean`):
+the path of the verifier of two blocks has two such requests, by an evaluation, and no two
+carry the same operands; its two transcripts record one draw and two. Those two questions
+differ by their messages too. Where the counts alone tell two questions apart, at a coin
+drawn twice with no message between, two native rows ask that the questions of a run are all
+different and that without their counts they are two: of the three questions of a run
+answered by its world (`ideal_two_coins_questions_differ`), and of the five of a run answered
+by the replay (`ideal_replay_questions_differ`). With the asked line's draw made to record
+no count, and the two proofs that this stops assumed (`Lines.Derived.asking_names`, at an
+equation that cannot be met, and `Lines.Derived.served_clause`), the first row finds two
+questions where three are asked.
 
 Not stated of either world: that the values which the verifier is given cross
 (of its inputs a condition on who runs it, of the messages the transport's reader's part, on

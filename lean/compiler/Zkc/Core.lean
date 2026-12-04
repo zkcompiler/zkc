@@ -138,6 +138,7 @@ public import Zkc.Core.Scheme.LinesComplete
 public import Zkc.Core.Scheme.LinesKept
 public import Zkc.Core.Scheme.LinesEveryPath
 public import Zkc.Core.Scheme.LinesQuestion
+public import Zkc.Core.Scheme.LinesApart
 public import Zkc.Core.Scheme.LinesReplay
 public import Zkc.Core.Scheme.Lookup
 public import Zkc.Core.Scheme.Refs

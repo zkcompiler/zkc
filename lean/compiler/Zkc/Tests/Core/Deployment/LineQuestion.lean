@@ -1,5 +1,5 @@
 import Zkc.Tests.Core.Deployment.LineEveryPath
-import Zkc.Core.Scheme.LinesQuestion
+import Zkc.Core.Scheme.LinesApart
 import Zkc.Core.Scheme.Theorems
 
 /-!
@@ -49,6 +49,15 @@ Schnorr path's question (`blocks_never_ask_the_schnorr_question`,
 
 One declaration under two application contexts has two sessions, by an evaluation of the
 two records' bytes (`schnorr_and_application_sessions_differ`).
+
+`Lines.Derived.verifier_questions_nodup` at the record of two blocks: on the path of
+`blocks_verifier_questions`, which has two requests at a draw's occurrence
+(`blocks_path_draws`, by an evaluation), the operands of those requests have no two the same
+(`blocks_questions_apart`); the two transcripts record one draw and two
+(`blocks_transcripts_draws`). The two questions of that path differ by their messages too: a
+coin that is drawn twice with nothing between, where the counts alone tell the questions
+apart, is in two native rows (`ideal_two_coins_questions_differ`,
+`ideal_replay_questions_differ`), not in an instance here.
 
 A coin with more than one draw and a coin whose plan asks nothing have no instance. The
 unit layout's law is proved at the Schnorr record only. The last message of a loop's body
@@ -565,6 +574,30 @@ theorem blocks_verifier_questions :
                 ⟨[bytesTy, transcriptTy blocksDerived.unitTy],
                   .cons (labelValue deployModel blocksDerived.session blocksDerived.sessionBytes)
                     (.cons second .nil)⟩)] := by
+  kernel_rfl
+
+/-- That path, to its end, has two requests at a draw's occurrence. -/
+theorem blocks_path_draws :
+    ((Process.pathBy blocksReplies blocksVerifier 64).1.filter
+      (Lines.drawRequest deployModel Lines.tells)).length = 2 := by
+  kernel_rfl
+
+/-- **No two of them carry the same operands**: `Lines.Derived.verifier_questions_nodup` at
+that path. -/
+theorem blocks_questions_apart :
+    (((Process.pathBy blocksReplies blocksVerifier 64).1.filter
+      (Lines.drawRequest deployModel Lines.tells)).map
+        (Lines.requestOperands deployModel)).Nodup := by
+  have path := Process.pathBy_path blocksReplies blocksVerifier 64
+  exact Lines.Derived.verifier_questions_nodup blocks_some idealServiceKey path
+
+/-- The draws that the two transcripts record: one, and two. What the theorem tells two
+questions of one path apart by. -/
+theorem blocks_transcripts_draws :
+    ((blocksDerived.transcriptOf deployModel blocksLines blocksStatement blocksFirstView).map
+        Lines.drawsOf,
+      (blocksDerived.transcriptOf deployModel blocksLines blocksStatement blocksSecondView).map
+        Lines.drawsOf) = (some 1, some 2) := by
   kernel_rfl
 
 /-! ## The question names the scheme -/

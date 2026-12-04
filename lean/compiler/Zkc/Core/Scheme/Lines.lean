@@ -164,6 +164,14 @@ def Transcript.drawn {U : Type} :
   | [last], count => [(last.1, (last.2.1 ++ [count], ()))]
   | first :: second :: rest, count => first :: Transcript.drawn (second :: rest) count
 
+/-- A transcript with a draw has an entry. -/
+theorem Transcript.drawn_ne_nil {U : Type} :
+    ∀ (transcript : List (List U × (List Nat × Unit))) (count : Nat),
+      Transcript.drawn transcript count ≠ []
+  | [], _ => fun none_ => nomatch none_
+  | [_], _ => fun none_ => nomatch none_
+  | _ :: _ :: _, _ => fun none_ => nomatch none_
+
 /-- The units of each item of a list, in order, by a way of making the units of the item at a
 number; the first stop is the stop. -/
 def unitsOfEach {α U : Type} (one : Nat → α → Except Stop (List U)) :
@@ -184,6 +192,22 @@ def takeEach {σ U : Type} (take : σ → List U → Except Stop σ) : σ → Li
       match take s units with
       | .ok next => takeEach take next rest
       | .error why => .error why
+
+/-- A stop of taking units one after another is a stop of taking some of them. -/
+theorem takeEach_error {σ U : Type} {take : σ → List U → Except Stop σ} {why : Stop} :
+    ∀ (inputs : List (List U)) (s : σ), takeEach take s inputs = .error why →
+      ∃ s' units, take s' units = .error why
+  | [], _, failed => nomatch failed
+  | units :: rest, s, failed => by
+      unfold takeEach at failed
+      cases took : take s units with
+      | error stop =>
+          rw [took] at failed
+          cases failed
+          exact ⟨s, units, took⟩
+      | ok next =>
+          rw [took] at failed
+          exact takeEach_error rest next failed
 
 variable (M : Model V)
 
