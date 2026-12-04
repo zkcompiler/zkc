@@ -39,7 +39,7 @@ def embed : Process S H A → OracleComp (specOf S) (A ⊕ H)
 /-- A service as a handler. No answer is the failure of `OptionT`, and the state is kept under
 it: `OptionT (StateT σ ProbComp) α` is `σ → ProbComp (Option α × σ)`. -/
 def handlerOf (service : Service S σ) : QueryImpl (specOf S) (OptionT (StateT σ ProbComp)) :=
-  fun op => OptionT.mk fun s => service op s
+  ⟨fun op => OptionT.mk fun s => service op s⟩
 
 /-- A handler as a service. -/
 def serviceOf (handler : QueryImpl (specOf S) (OptionT (StateT σ ProbComp))) : Service S σ :=
