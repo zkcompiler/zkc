@@ -917,6 +917,24 @@ module Naturals: Carrier:
     type T = nat
 pub def is_zero<X: Carrier, Y: Carrier>(y: Y::T) -> bool where (Y::T == X::T, X::T == nat): y == 0
 
+=== opaque-equated-specification | accept | an equation may read a specification-only parameter of the instance (SP12, SP11)
+module t
+interface Carrier:
+    type T
+module Lists: Carrier:
+    type T = [nat; 2]
+spec def zeros<X: Carrier, spec e: nat>(x: X::T) -> bool where (e <= 3, X::T == [nat; 2]): x == [0; 2]
+spec def checked() -> bool: zeros<Lists, spec e = 2>([0, 0])
+
+=== opaque-equated-argument | refuse SP12 6 | a fresh type that a generic caller passes is a fresh type in the callee's equation (SP12)
+module t
+interface Carrier:
+    type T
+module Naturals: Carrier:
+    type T = nat
+def convert<X: Carrier, A>(x: X::T) -> A where (X::T == A): x
+pub def same<Y: Carrier>(y: Y::T) -> Y::T: convert<Y, Y::T>(y)
+
 === opaque-equated-application | accept | an equation on an application of a type member opens that application (SP12)
 module t
 interface Shaped:
@@ -947,8 +965,8 @@ interface Shaped:
     type T<a: nat, b: nat>
 module Plain: Shaped:
     type T<a: nat, b: nat> = ([nat; a], [bool; b])
-def first<X: Shaped, a: nat, b: nat>(x: X::T<b = b, a = a>) -> nat: a
-pub def swapped<X: Shaped>(x: X::T<a = 1, b = 2>) -> nat: first<X>(x)
+def first<X: Shaped, a: nat, b: nat>(x: X::T<b = b, a = a>) -> [nat; a]: [0; a]
+pub def swapped<X: Shaped>(x: X::T<a = 1, b = 2>) -> [nat; 1]: first<X>(x)
 
 === opaque-sort | accept | a type member with a sort as its bound has the operations of the sort (SP12)
 module t

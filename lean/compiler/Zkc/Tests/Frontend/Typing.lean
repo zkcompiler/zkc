@@ -109,10 +109,10 @@ mutual
     let args := key.arguments.toList.map (valueName state) ++ key.specification.toList.map (s!"spec {·}")
     let mut result := withArguments name args
     if let some view := key.view then result := s!"{result}#{view.member}"
-    if let some (param, members) := key.opaqueFor then
-      let opened := members.toList.map fun (member, values) =>
+    if let some standIn := key.opaqueFor then
+      let opened := standIn.opened.toList.map fun (member, values) =>
         withArguments member (values.toList.map (valueName state))
-      result := s!"{result}#opaque({parameterName state param}, {reprStr opened})"
+      result := s!"{result}#opaque({parameterName state standIn.parameter}, {reprStr opened})"
     if let some owner := key.owner then result := s!"{result} at {instanceName state owner}"
     return result
 

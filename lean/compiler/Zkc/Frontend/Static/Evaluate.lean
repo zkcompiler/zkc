@@ -405,7 +405,7 @@ mutual
               | refuse "SP6" place
                   s!"cannot infer `{parameter.name.text}` of `{name}`; write `{name}<{parameter.name.text} = …>`"
             return value
-          let opened := (((state.table.allocatedKey? inst).bind (·.opaqueFor)).map (·.2)).getD #[]
+          let opened := (((state.table.allocatedKey? inst).bind (·.opaqueFor)).map (·.opened)).getD #[]
           unless opened.contains (name, values) do
             return .value (.type (.opaque inst name values sorts))
           match actual with

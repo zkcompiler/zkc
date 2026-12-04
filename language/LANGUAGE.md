@@ -1552,11 +1552,12 @@ the definition has asked for the carrier.
 
 The type of such an equation is one in which no fresh type occurs, as the opaque typing
 evaluates the two sides. An equation of a member with itself, between two members
-(`X::T == Y::T`), or with a type in which a fresh type occurs (`X::T == (Y::T, nat)`, or a name
-that stands for one) asks for no carrier and opens nothing: it is a requirement on the instance
-(SP4), and the members stay distinct fresh types. A member that one equation opens is no fresh
-type in another: `where (X::T == nat, Y::T == X::T)` opens both. An equation on an application
-of a member opens that application: `X::T<1> == F` leaves `X::T<2>` fresh. The arguments of an
+(`X::T == Y::T`), or with a type in which a fresh type occurs (`X::T == (Y::T, nat)`, a name
+that stands for one, or a type parameter at which a generic caller gives its own fresh type)
+asks for no carrier and opens nothing: it is a requirement on the instance (SP4), and the
+members stay distinct fresh types. A member that one equation opens is no fresh type in
+another: `where (X::T == nat, Y::T == X::T)` opens both. An equation on an application of a
+member opens that application: `X::T<1> == F` leaves `X::T<2>` fresh. The arguments of an
 application are bound as SP5 binds them, so a named list in another order is the same
 application.
 

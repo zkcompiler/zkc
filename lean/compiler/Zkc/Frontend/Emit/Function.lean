@@ -195,11 +195,11 @@ evaluated in the opaque elaboration, so a name that stands for a fresh type is o
 member that another equation has opened is what it is at the instance. A side that does not
 evaluate here opens nothing, and leaves no refusal: the instance has checked the `where`
 (SP4). -/
-def openedBy (found : Declaration) («opaque» : Array StaticValue) :
+def openedBy (found : Declaration) («opaque» : Array StaticValue) (specification : Array Nat) :
     CompileM (Array (Nat × String × Array StaticValue)) := do
   let program ← program
   let modules ← getModules
-  let env := instanceEnv program found «opaque»
+  let env := instanceEnv program found «opaque» specification
   let mut result := #[]
   for scope in found.scopes do
     let some lowered := modules.loweredScope? scope | continue
@@ -228,8 +228,8 @@ module with fresh type members (SP12); and each parameter with its bound, as the
 it. A `where` in scope opens an application of a type member when it equates it with a type in
 which no fresh type occurs; what one equation opens is no fresh type in the next, so the opened
 applications are found by repeating until an equation opens no more. -/
-def opaqueValues (found : Declaration) (values : Array StaticValue) :
-    CompileM (Array StaticValue × Array String) := do
+def opaqueValues (found : Declaration) (values : Array StaticValue)
+    (specification : Array Nat := #[]) : CompileM (Array StaticValue × Array String) := do
   let program ← program
   let parameters := deployedParameters program found
   let mut opened : Array (Array (String × Array StaticValue)) := parameters.map fun _ => #[]
@@ -237,7 +237,7 @@ def opaqueValues (found : Declaration) (values : Array StaticValue) :
   let mut settled := false
   while !settled do
     settled := true
-    for (index, member, arguments) in ← openedBy found result do
+    for (index, member, arguments) in ← openedBy found result specification do
       let list := opened[index]?.getD #[]
       unless list.contains (member, arguments) do
         opened := opened.set! index (list.push (member, arguments))
@@ -313,7 +313,8 @@ def opaqueResolutions (inst : InstanceId) (description name : String) (found : D
     (specification : Bool) (locals : Nat) (typeBody : InstanceId → Span → CompileM Unit)
     (signature : Array StaticValue → CompileM (Env × Env)) :
     CompileM (Std.HashMap Typing.ResolvedPlace ParameterRef × Typed.FunctionBody) := do
-  let (opaqueArguments, over) ← opaqueValues found values
+  let specificationValues := (((← get).table.allocatedKey? inst).map (·.specification)).getD #[]
+  let (opaqueArguments, over) ← opaqueValues found values specificationValues
   let overText := ", ".intercalate over.toList
   let frame : ChainFrame :=
     { subject := .ofText s!"the opaque typing of `{name}` over {overText}"
@@ -480,7 +481,7 @@ def functionBody (inst : InstanceId) (typeBody : InstanceId → Span → Compile
             let checked ← checkPrivateMember checkAll
             if ← genericOverModule found then
               -- Receiver formation and its default members are existing program requests.
-              let (outer, _) ← opaqueValues found moduleValues
+              let (outer, _) ← opaqueValues found moduleValues instanceKey.specification
               discard <| receiverAt outer
               reserveReceiverKeys (discard checkReceiver)
             pure (checked.1, some checked.2)

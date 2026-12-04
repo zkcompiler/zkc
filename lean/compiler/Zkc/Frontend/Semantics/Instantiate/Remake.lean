@@ -70,12 +70,12 @@ mutual
       match key.view with
       | some view => protocolViewRecord real view place
       | none => return real
-    | some (reference, opened) =>
+    | some standIn =>
       let real ← instantiate key.declaration arguments { description, span := place }
         (specification := key.specification)
-      let opened ← opened.mapM fun (member, values) =>
+      let opened ← standIn.opened.mapM fun (member, values) =>
         return (member, ← values.mapM (remakeValue discarded sharedPrefix place))
-      opaqueModule reference opened real
+      opaqueModule standIn.parameter opened real
 end
 
 end Zkc.Frontend.Instances

@@ -737,7 +737,7 @@ def opaqueModule (reference : ParameterRef) (opened : Array (String × Array Sta
   let state ← get
   let program := state.program
   let some instanceKey := state.table.allocatedKey? real | throw .abandoned
-  let key : InstanceKey := { instanceKey with opaqueFor := some (reference, opened), owner := none }
+  let key : InstanceKey := { instanceKey with opaqueFor := some { parameter := reference, opened }, owner := none }
   if let some existing := state.table.find? key then return existing
   let some actual := state.table.content? real | throw (.waiting "a module whose members are not evaluated")
   let some interfaces := actual.moduleInterfaces? | throw (.waiting "a module whose members are not evaluated")
@@ -777,6 +777,8 @@ def opaqueModule (reference : ParameterRef) (opened : Array (String × Array Sta
       -- a member with static parameters of its own is fresh or opened application by application
       let applied := parameterized || value matches .definition _
       match value with
+      -- from a stand-in: what the member is in the module that it was made from
+      | .opaqueType _ _ actual => (name, .opaqueType sorts declared actual)
       | .type _ | .definition _ | .fromReceiver _ =>
         if applied then (name, .opaqueType sorts declared value)
         else if opened.contains (name, #[]) then (name, value)
