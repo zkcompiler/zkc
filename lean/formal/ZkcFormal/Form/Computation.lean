@@ -149,7 +149,7 @@ def optionE (o : Option A) (f : A → B) : Comp S Stop B :=
 /-- A computation without effects, placed in a computation over a signature, with its stop
 mapped. -/
 def liftEmpty (S : Sig) (f : Stop → H) (p : Comp NoSig Stop A) : Comp S H A :=
-  ExceptT.mk (simulateQ (fun op => nomatch op) (Except.mapError f <$> p.run))
+  ExceptT.mk (simulateQ ⟨fun op => nomatch op⟩ (Except.mapError f <$> p.run))
 
 /-- A local process lifted among effects reads as its reading lifted. -/
 theorem read_liftLocal (f : Stop → H) (p : Local A) :

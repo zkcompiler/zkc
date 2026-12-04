@@ -21,7 +21,7 @@ rev = "fc4f59e577feb1a4956671bc04ac18aaaf8cd842"
 [[require]]
 name = "VCVio"
 git = "https://github.com/Verified-zkEVM/VCVio.git"
-rev = "de1c84d6a948a3f7f6b379d94dd4358904188b34"
+rev = "64dc3e8270f22d13643700fe067bedfe04c57404"
 
 [[lean_lib]]
 name = "ZkcFormal"
