@@ -232,7 +232,8 @@ mutual
         let .«opaque» «module» _ _ _ := fresh | mismatch source target place quote ""
         let state ← getThe Compile.State
         let parameter : Option String :=
-          ((state.table.allocatedKey? «module»).bind (·.opaqueFor)).map (standInText state.program)
+          ((state.table.allocatedKey? «module»).bind (·.opaqueFor)).map fun standIn =>
+            standInText state.program { standIn with path := #[] }
         let interface : Option String := match state.table.content? «module» with
           | some (.«module» interfaces _) =>
             (interfaces.applications[0]?).map fun (entry : DeclarationId × Array StaticValue) =>
@@ -1534,11 +1535,10 @@ to the end makes the caller wait or not checked; a refused body abandons the cal
           | _ => false
     unless declared do
       let interface := ((interfaces.applications[0]?).map fun (id, _) => program.nameOf id).getD "?"
-      let parameter := some (standInText program standIn)
       let typeText ← renderTypeE type
       if function == "equal" then
         refuseHere "SP12" span
-          s!"`==` is not defined for `{typeText}` in a definition generic over `{parameter.getD "?"}: {interface}`: `{interface}` declares no `equal` for its type member"
+          s!"`==` is not defined for `{typeText}` in a definition generic over {genericOverText program standIn interface}: `{interface}` declares no `equal` for its type member"
       refuseHere "NL6" span
         s!"`{interface}` declares no `{function}`: an operator on its type member `{typeText}` is a member of the interface"
     let owner : Typing.MemberModule := { parameter := standIn.parameter, path := standIn.path }

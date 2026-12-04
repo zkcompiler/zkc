@@ -178,6 +178,15 @@ def standInText (program : Program) (standIn : OpaqueFor) : String :=
     (·.parameters[standIn.parameter.index]?)).map (·.name.text)
   "::".intercalate (parameter.getD "?" :: standIn.path.toList)
 
+/-- How a message names what a definition is generic over, for a fresh type of the stand-in
+`standIn`, known through `interface`: `X: I` for the parameter itself; for a module member the
+parameter with the member and its bound, `X` with `X::Sub: J` (SP12). -/
+def genericOverText (program : Program) (standIn : OpaqueFor) (interface : String) : String :=
+  if standIn.path.isEmpty then s!"`{standInText program standIn}: {interface}`"
+  else
+    let parameter := standInText program { standIn with path := #[] }
+    s!"`{parameter}` with `{standInText program standIn}: {interface}`"
+
 mutual
   /-- A closed type as a message writes it. -/
   partial def renderTypeWith (state : Compile.State) (qualified : Bool) : ClosedType → String

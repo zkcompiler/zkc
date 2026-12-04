@@ -1101,6 +1101,159 @@ module Held: Holder:
 def first<X: Holder, a: nat, b: nat>(x: X::Shape::S<b = b, a = a>) -> [nat; a]: [0; a]
 pub def one<X: Holder>(x: X::Shape::S<a = 1, b = 2>) -> [nat; 1]: first<X>(x)
 
+=== opaque-module-member-definition | refuse NL6 15 | a member definition is typed opaquely over a module member of its module's parameter (SP12, NL6)
+module t
+interface Carrier:
+    type T
+    def add(a: T, b: T) -> T
+interface Holder:
+    module Sub: Carrier
+module Naturals: Carrier:
+    type T = nat
+    def add(a, b): a + b
+module Held: Holder:
+    module Sub = Naturals
+interface Doubler<X: Holder>:
+    def double(x: X::Sub::T) -> X::Sub::T
+module Squared<X: Holder>: Doubler<X>:
+    def double(x): x * x
+def apply(x: nat) -> nat: Squared<Held>::double(x)
+
+=== opaque-module-member-own-parameter | refuse SP12 11 | a member with a module parameter of its own keeps the fresh types of the two parameters apart (SP12)
+module t
+interface Carrier:
+    type T
+interface Holder:
+    module Sub: Carrier
+module Naturals: Carrier:
+    type T = nat
+module Held: Holder:
+    module Sub = Naturals
+module Over<X: Holder>:
+    pub def mixed<Y: Holder>(x: X::Sub::T, y: Y::Sub::T) -> Y::Sub::T: x
+def apply(x: nat) -> nat: Over<Held>::mixed<Held>(x, x)
+
+=== opaque-module-member-forwarded | accept | a module member that a module takes from its parameter is opaque through both (SP12)
+module t
+interface Carrier:
+    type T
+    def add(a: T, b: T) -> T
+interface Holder:
+    module Sub: Carrier
+    def twice(x: Sub::T) -> Sub::T
+module Naturals: Carrier:
+    type T = nat
+    def add(a, b): a + b
+def double<X: Holder>(x: X::Sub::T) -> X::Sub::T: x + x
+module Held: Holder:
+    module Sub = Naturals
+    def twice(x): double<Held>(x)
+module Again<Y: Holder>: Holder:
+    module Sub = Y::Sub
+    def twice(x): double<Again>(x)
+pub def through<Z: Holder>(x: Z::Sub::T) -> Z::Sub::T: double<Again<Z>>(x)
+def apply(x: nat) -> nat: Again<Held>::twice(through<Held>(x))
+
+=== opaque-module-member-forwarded-literal | refuse TY6 10 | a definition applied to a module over the parameter is typed opaquely there (SP12, TY6)
+module t
+interface Carrier:
+    type T
+interface Holder:
+    module Sub: Carrier
+module Naturals: Carrier:
+    type T = nat
+module Held: Holder:
+    module Sub = Naturals
+def is_zero<X: Holder>(x: X::Sub::T) -> bool: x == 0
+module Again<Y: Holder>: Holder:
+    module Sub = Y::Sub
+pub def crossed<Z: Holder>(x: Z::Sub::T) -> bool: is_zero<Again<Z>>(x)
+
+=== opaque-module-member-receiver | refuse TY6 9 | a module's own member applies a generic definition to the module (SP12, TY6)
+module t
+interface Carrier:
+    type T
+interface Holder:
+    module Sub: Carrier
+    def small(x: Sub::T) -> bool
+module Naturals: Carrier:
+    type T = nat
+def is_zero<X: Holder>(x: X::Sub::T) -> bool: x == 0
+module Held: Holder:
+    module Sub = Naturals
+    def small(x): is_zero<Held>(x)
+
+=== opaque-module-member-bound | refuse NL6 15 | a bound that a `where` writes on a module member is a requirement on the instance and adds no member (SP12, SP4)
+module t
+interface Carrier:
+    type T
+    def add(a: T, b: T) -> T
+interface Extra where (Self: Carrier):
+    def mul(a: Self::T, b: Self::T) -> Self::T
+interface Holder:
+    module Sub: Carrier
+module Naturals: Carrier + Extra:
+    type T = nat
+    def add(a, b): a + b
+    def mul(a, b): a * b
+module Held: Holder:
+    module Sub = Naturals
+pub def square<X: Holder>(x: X::Sub::T) -> X::Sub::T where (X::Sub: Extra): x * x
+
+=== opaque-module-member-relation | refuse TY6 10 | a relation over a type member of a module member is typed opaquely (SP12, TY6)
+module t
+interface Carrier:
+    type T
+    def equal(a: T, b: T) -> bool
+interface Holder:
+    module Sub: Carrier
+module Naturals: Carrier:
+    type T = nat
+    def equal(a, b): a == b
+pub relation Zero<X: Holder>(x: X::Sub::T; y: X::Sub::T): x == 0
+module Held: Holder:
+    module Sub = Naturals
+
+=== opaque-module-member-protocol | refuse NL6 15 | a protocol body over a type member of a module member is typed opaquely (SP12, NL6)
+module t
+interface Carrier:
+    type T
+    def add(a: T, b: T) -> T
+    def equal(a: T, b: T) -> bool
+interface Holder:
+    module Sub: Carrier
+module Naturals: Carrier:
+    type T = nat
+    def add(a, b): a + b
+    def equal(a, b): a == b
+module Held: Holder:
+    module Sub = Naturals
+pub protocol Product<X: Holder> roles(P, V)(x: X::Sub::T @(P, V)):
+    total <- send x * x to V
+
+=== opaque-module-member-contract | accept | the body and the contract of a protocol read a type member of a module member through its interface (SP12)
+module t
+interface Carrier:
+    type T
+    def add(a: T, b: T) -> T
+    def equal(a: T, b: T) -> bool
+interface Holder:
+    module Sub: Carrier
+module Naturals: Carrier:
+    type T = nat
+    def add(a, b): a + b
+    def equal(a, b): a == b
+module Held: Holder:
+    module Sub = Naturals
+pub relation Total<X: Holder>(total: X::Sub::T, x: X::Sub::T; y: X::Sub::T): total == x + y
+pub protocol Sum<X: Holder> roles(P, V)(total: X::Sub::T @(P, V), x: X::Sub::T @(P, V), y: X::Sub::T @P):
+    sent <- send y to V
+    guard @V total == x + sent
+spec for Sum:
+    proves Total<X>(total, x; y)
+pub protocol Use roles(P, V)(t: nat @(P, V), x: nat @(P, V), y: nat @P):
+    Sum<Held>(t, x, y)
+
 === opaque-sort | accept | a type member with a sort as its bound has the operations of the sort (SP12)
 module t
 type G = primitive(\"bls12-381.g1\")
