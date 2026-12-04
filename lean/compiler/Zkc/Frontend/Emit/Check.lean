@@ -90,7 +90,7 @@ def checkProtocol (state : Compile.State) (inst : InstanceId) : Except EmitFailu
   let root ← Typing.emitRoot state inst
   let some origin := root.origins.back? | throw (.defect "missing protocol origin")
   unless origin.definition.number == inst do throw (.defect "wrong root definition")
-  match Core.admitFrom .empty [] root.named.definitions with
+  match Core.admitFrom .empty (.empty _) [] root.named.definitions with
   | .ok (_, bounds) =>
     let missing := origin.dynamicLoops.toList.flatMap fun (key, roles) =>
       roles.filterMap fun role =>

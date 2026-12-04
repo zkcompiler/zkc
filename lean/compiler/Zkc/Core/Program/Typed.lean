@@ -138,14 +138,21 @@ theorem Headers.distinct_protocol {V : Vocabulary} {hs : Headers V} {key : Key}
       exact fresh (List.mem_append_left _ inFns)
   | inr later => exact apart a inFns b later same
 
-/-- A program with one more definition, elaborated against its headers. -/
-def Typed.add {V : Vocabulary} (p : Typed V) : Elaborated V p.headers → Typed V
-  | .fn hdr inputs body ok fresh notes =>
-      ⟨⟨hdr :: p.headers.fns, p.headers.protocols⟩, .fn hdr inputs body ok p.defs notes,
-        List.nodup_cons.mpr ⟨fresh, p.distinct⟩⟩
-  | .protocol hdr inputs body ok fresh =>
-      ⟨⟨p.headers.fns, hdr :: p.headers.protocols⟩, .protocol hdr inputs body ok p.defs,
-        Headers.distinct_protocol fresh p.distinct⟩
+/-- The definitions before an elaborated definition, with it. -/
+def Elaborated.defs {V : Vocabulary} {hs : Headers V} : (e : Elaborated V hs) → Defs V hs → Defs V e.headers
+  | .fn hdr inputs body ok _ notes, rest => .fn hdr inputs body ok rest notes
+  | .protocol hdr inputs body ok _, rest => .protocol hdr inputs body ok rest
+
+/-- Distinct keys stay distinct with the key of an elaborated definition. -/
+theorem Elaborated.distinct {V : Vocabulary} {hs : Headers V} :
+    (e : Elaborated V hs) → hs.keys.Nodup → e.headers.keys.Nodup
+  | .fn _ _ _ _ fresh _, distinct => List.nodup_cons.mpr ⟨fresh, distinct⟩
+  | .protocol _ _ _ _ fresh, distinct => Headers.distinct_protocol fresh distinct
+
+/-- A program with one more definition, elaborated against its headers. Its headers are the
+definition's (`Elaborated.headers`), by definition. -/
+def Typed.add {V : Vocabulary} (p : Typed V) (e : Elaborated V p.headers) : Typed V :=
+  ⟨e.headers, e.defs p.defs, e.distinct p.distinct⟩
 
 /-- A program without definitions. -/
 def Typed.empty {V : Vocabulary} : Typed V := ⟨⟨[], []⟩, .nil, List.nodup_nil⟩

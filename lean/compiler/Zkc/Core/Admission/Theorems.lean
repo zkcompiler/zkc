@@ -43,21 +43,22 @@ variable {V : Vocabulary}
 
 /-- The headers of a program with a definition are the definition's. -/
 theorem Typed.add_headers (p : Typed V) (e : Elaborated V p.headers) :
-    (p.add e).headers = e.headers := by
-  cases e <;> rfl
+    (p.add e).headers = e.headers := rfl
 
 /-- The checks in order elaborate the definitions in order. -/
-theorem admitFrom_elaborates : ∀ (p : Typed V) (bounds : List (Place × Nat))
-    (definitions : List (Definition V)) (q : Typed V) (bounds' : List (Place × Nat)),
-    admitFrom p bounds definitions = .ok (q, bounds') → elaborateFrom p definitions = .ok q
-  | p, bounds, [], q, bounds', h => by
+theorem admitFrom_elaborates : ∀ (p : Typed V) (catalog : BodyAnalysis.FunctionContracts p.headers.fns)
+    (bounds : List (Place × Nat)) (definitions : List (Definition V)) (q : Typed V)
+    (bounds' : List (Place × Nat)),
+    admitFrom p catalog bounds definitions = .ok (q, bounds') → elaborateFrom p definitions = .ok q
+  | p, catalog, bounds, [], q, bounds', h => by
       cases h
       rfl
-  | p, bounds, definition :: rest, q, bounds', h => by
-      obtain ⟨⟨e, mine⟩, checked, later⟩ := ok_of_bind h
-      have elaborated := (checkDefinition_ok checked).1
+  | p, catalog, bounds, definition :: rest, q, bounds', h => by
+      obtain ⟨checked, found, later⟩ := ok_of_bind h
+      have elaborated := (checkDefinitionWith_ok found).1
       simp only [elaborateFrom, elaborated]
-      exact admitFrom_elaborates (p.add e) (mine ++ bounds) rest q bounds' later
+      exact admitFrom_elaborates (p.add checked.elaborated) checked.catalog
+        (checked.bounds ++ bounds) rest q bounds' later
 
 /-- Equality with the complete erasure of a proof's typed subject identifies the actual
 admitted program, including its lexical bodies, operation keys, headers and annotations. -/
@@ -65,7 +66,7 @@ theorem admitted_eq_of_readback {named : NamedProgram V} {assoc : Association} {
     {expected : Typed V} (accepted : admit named assoc = .ok a) (same : named = erase expected) :
     a.program = expected := by
   have found : elaborateProgram named = .ok a.program :=
-    admitFrom_elaborates _ _ _ _ _ (admit_ok accepted).1
+    admitFrom_elaborates _ _ _ _ _ _ (admit_ok accepted).1
   rw [same, elaborateProgram_erase] at found
   exact (Except.ok.inj found).symm
 
@@ -76,7 +77,7 @@ theorem admitted_eq_of_elaborated {named : NamedProgram V} {assoc : Association}
     {expected : Typed V} (accepted : admit named assoc = .ok a)
     (same : ElaboratedFrom .empty named.definitions expected) : a.program = expected := by
   have found : elaborateProgram named = .ok a.program :=
-    admitFrom_elaborates _ _ _ _ _ (admit_ok accepted).1
+    admitFrom_elaborates _ _ _ _ _ _ (admit_ok accepted).1
   have also : elaborateProgram named = .ok expected := same.elaborates
   rw [found] at also
   exact Except.ok.inj also
@@ -86,32 +87,34 @@ transport a meaning theorem in the positive case. The source association is a se
 def identifyAdmitted {named : NamedProgram V} {assoc : Association} {a : Admitted V}
     (accepted : admit named assoc = .ok a) (expected : Typed V) : Decidable (a.program = expected) :=
   decidable_of_iff (named = erase expected) ⟨admitted_eq_of_readback accepted, fun same => by
-    have found := admitFrom_elaborates _ _ _ _ _ (admit_ok accepted).1
+    have found := admitFrom_elaborates _ _ _ _ _ _ (admit_ok accepted).1
     exact (erase_elab named a.program found).symm.trans (congrArg erase same)⟩
 
 /-- Incremental checking and the definition phase of admission agree on the headers or the
 entire list of refusals, starting at any already typed prefix. Association resolution follows
 this phase. -/
-theorem checkAll_eq_admitFrom (p : Typed V) (bounds : List (Place × Nat))
-    (definitions : List (Definition V)) :
+theorem checkAll_eq_admitFrom (p : Typed V) (catalog : BodyAnalysis.FunctionContracts p.headers.fns)
+    (bounds : List (Place × Nat)) (definitions : List (Definition V)) :
     checkAll check p.headers definitions =
-      (admitFrom p bounds definitions).map (fun result => result.1.headers) := by
+      (admitFrom p catalog bounds definitions).map (fun result => result.1.headers) := by
   induction definitions generalizing p bounds with
   | nil => rfl
   | cons definition rest ih =>
-      cases h : checkDefinition p.headers definition with
-      | error refusals => simp only [checkAll, check, admitFrom, h, Except.map, Except.bind]
+      cases h : checkDefinitionWith p.headers catalog definition with
+      | error refusals =>
+          simp only [checkAll, check, admitFrom, ← checkDefinitionWith_eq p.headers catalog, h,
+            Except.map, Except.bind]
       | ok checked =>
-          obtain ⟨e, mine⟩ := checked
-          simpa only [checkAll, check, admitFrom, h, Except.map, Except.bind, Typed.add_headers]
-            using ih (p.add e) (mine ++ bounds)
+          simpa only [checkAll, check, admitFrom, ← checkDefinitionWith_eq p.headers catalog, h,
+            Except.map, Except.bind, Typed.add_headers]
+            using ih (p.add checked.elaborated) checked.catalog (checked.bounds ++ bounds)
 
 /-- The checks in order give the headers of the program, one definition at a time. -/
-theorem admitFrom_checkAll (p : Typed V) (bounds : List (Place × Nat))
-    (definitions : List (Definition V)) (q : Typed V) (bounds' : List (Place × Nat))
-    (h : admitFrom p bounds definitions = .ok (q, bounds')) :
+theorem admitFrom_checkAll (p : Typed V) (catalog : BodyAnalysis.FunctionContracts p.headers.fns)
+    (bounds : List (Place × Nat)) (definitions : List (Definition V)) (q : Typed V)
+    (bounds' : List (Place × Nat)) (h : admitFrom p catalog bounds definitions = .ok (q, bounds')) :
     checkAll check p.headers definitions = .ok q.headers := by
-  rw [checkAll_eq_admitFrom p bounds, h]
+  rw [checkAll_eq_admitFrom p catalog bounds, h]
   rfl
 
 /-! ## The statements
@@ -143,7 +146,7 @@ theorem admitsWhatWasGiven (c : Functions V) (admits : c.admit = admit)
   rw [admits, elaborates]
   intro named assoc a h
   obtain ⟨admitted, found⟩ := admit_ok h
-  exact ⟨admitFrom_elaborates .empty [] named.definitions _ _ admitted, found⟩
+  exact ⟨admitFrom_elaborates .empty (.empty V) [] named.definitions _ _ admitted, found⟩
 
 /-- A view: what `admit` accepts as a program, `check` accepts one definition at a time, and
 the headers that it gives, which are what an application sees of each definition, are the
@@ -153,7 +156,7 @@ theorem checkAgrees (c : Functions V) (admits : c.admit = admit) (checks : c.che
   unfold Statements.checkAgrees
   rw [admits, checks]
   intro named assoc a h
-  exact admitFrom_checkAll .empty [] named.definitions _ _ (admit_ok h).1
+  exact admitFrom_checkAll .empty (.empty V) [] named.definitions _ _ (admit_ok h).1
 
 unseal fnMeaning roleMeaning protocolMeaning in
 /-- The actual projected role process runs safely at every invocation path, against
@@ -161,7 +164,7 @@ permitted peer replies, under any accepted function contracts. -/
 theorem rolesSafe (c : Functions V) (implements : c.admit = admit) : Statements.rolesSafe c := by
   intro named assoc a accepted M hdr callee r path args valid
   rw [implements] at accepted
-  have checked := admitFrom_accepted .empty [] named.definitions a.program a.annotation.bounds rfl (admit_ok accepted).1
+  have checked := admitFrom_accepted .empty (.empty V) [] named.definitions a.program a.annotation.bounds rfl (admit_ok accepted).1
   have roles := (BodyAnalysis.RoleContracts.checkedTables M a.program.defs
     (List.nodup_append.mp a.program.distinct).1 (acceptedBodies _ checked)).2
   exact Process.Each.every
