@@ -90,7 +90,7 @@ test-all:
 audit-libs:
     cd lean/compiler && lake build --iofail zkc-audit && lake exe zkc-audit --libs-only
 
-# Check compiler library coverage and audit the package: the kernel's replay of the core, the vocabulary, the subject library and the tests of the first two, no `sorry`, no axiom beyond `propext` and `Quot.sound`, the import rules.
+# Check compiler library coverage and audit the package: the kernel's replay of the core, the vocabulary, the subject library and the tests of the first two, no `sorry`, no axiom beyond `propext`, `Quot.sound` and `Classical.choice`, the import rules.
 audit:
     cd lean/compiler && lake build --iofail ZkcCoreTests zkc-audit && lake exe zkc-audit
 

@@ -281,7 +281,7 @@ def run (work : System.FilePath) (ctx : Context := {}) : IO Unit := do
     (`Published.Stated, honest.data, .statements),
     (`Published.Challenge, honest.challenge, .challenge),
     (`Published.Proof, publishedProof, .module)] ctx
-  SubjectProject.expect project "Low" [(`Low.Challenge, `Published.Proof)] theorems WrittenSubject.allowed
+  SubjectProject.expect project "Low" [(`Low.Challenge, `Published.Proof)] theorems
   acceptedByLean "the reader of the built challenge" (← reads)
   acceptedByLean "the shape of the data module and of the challenge" (← shape)
   for (name, refusal, pending) in shapes do

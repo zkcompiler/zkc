@@ -40,7 +40,7 @@ Run every command from the root of the repository.
 | `just` | lists the recipes |
 | `just build` | `lake build --iofail` in `lean/compiler`: the package default targets (core, vocabulary, subject library and audit) |
 | `just test` | build the compiler package together with `ZkcCoreTests`, `ZkcVocabularyTests`, and `zkc-core-tests`, run `lake test`, then `lake exe zkc-audit --no-test-replay` (full 5-library coverage, axiom and native-attribute audit with core/vocabulary/subject kernel replay) |
-| `just test-interactive` | build the interactive formal modules and run `zkc-interactive-checks` (supports `--filter` and `--list`): emitted source protocol certificates, world-observation projection, the run of a scheme of the examples as the frontend deploys it (prover and verifier under its lines), and 2-axiom kernel replay of the interactive library and controls |
+| `just test-interactive` | build the interactive formal modules and run `zkc-interactive-checks` (supports `--filter` and `--list`): emitted source protocol certificates, world-observation projection, the run of a scheme of the examples as the frontend deploys it (prover and verifier under its lines), and kernel replay of the interactive library and controls |
 | `just test-frontend` | build the three frontend libraries and driver, run `zkc-frontend-tests` in parallel across suites (supports `--filter`, `--list`, `--jobs`, `--timing`, `--json`), then run written-goal CLI checks unless `--list`, `--filter`, or `--json` is passed |
 | `just test-packages` | print every admitted root of eight examples as a Lean module in which the kernel elaborates the program by names, compare that program with what the frontend gave to admission, read a fixture with every constructor back, and refuse four controls |
 | `just test-written-knowledge` | compile both Schnorr and Chaum–Pedersen written clauses, check admission and extraction, consume the public theorems, replay their project imports, and test permitted forks, source mutations and diagnostics |
@@ -166,9 +166,11 @@ the test libraries to be built.
   closure and proof-divergent duplicate theorem copies across modules. Only Lean's own libraries
   are taken as built; unsafe declarations and compiled partial-definition code are outside kernel
   replay.
-- The dependency closure uses only `propext` and `Quot.sound`, with no `sorryAx` or
-  `Classical.choice`, checking every module copy of duplicate declarations. Explicit hypotheses of
-  a theorem remain hypotheses.
+- The dependency closure uses only `propext`, `Quot.sound` and `Classical.choice`, with no
+  `sorryAx`, checking every module copy of duplicate declarations. The list is one for the
+  repository (`Zkc.Tools.Audit.allowedAxioms`): both audits read it, and so do the checks that
+  read Lean's report of the axioms of a theorem. Explicit hypotheses of a theorem remain
+  hypotheses.
 - No audited declaration carries `@[extern]`, an unrecognized `@[implemented_by]`, or a counterfeit
   `_unsafe_rec` implementation. Compiler-generated `_unsafe_rec` implementations are verified
   structurally against their `opaque` or safe recursive target. The new constructor-index native
@@ -185,23 +187,24 @@ and fails if any expected result changes. Private declarations are loaded from
 
 The formal audit (`zkc-formal-audit`, run by `lake test` and `just test-formal`) verifies that
 every Lean source file under `ZkcFormal`, `ZkcFormalTests` and `ZkcFormalTools` is selected by
-exactly one formal library target, and then audits two profiles in one shared run:
+exactly one formal library target, and then audits two profiles in one shared run. Both allow
+the same axioms as the compiler's audit; they differ in what they take as built and in what a
+library may import:
 
-- **Formal profile (3-axiom)**: checks `ZkcFormal`, `ZkcFormalTests` and `ZkcFormalTools.DrawCharge`
-  under `propext`, `Quot.sound` and `Classical.choice`, taking Lean and the pinned Mathlib, VCVio
+- **Formal profile**: checks `ZkcFormal`, `ZkcFormalTests` and `ZkcFormalTools.DrawCharge`,
+  taking Lean and the pinned Mathlib, VCVio
   and PolyFun closures as built while checking for project modules in the upstream closure before
   replay and following proof dependencies through those libraries for axioms. It verifies that
   `ZkcFormal` uses only the core, vocabulary, subject and kernel libraries from the compiler
   package (covering meta imports) and keeps the value and reading apart from the judgment by fees.
-- **Interactive profile (2-axiom)**: checks `ZkcFormal.Interactive`, `ZkcFormal.ProcessJudgment`,
-  `ZkcFormal.WorldObservation` and their mathematical controls under `propext` and `Quot.sound`
-  alone, with no prebuilt third-party packages and exact non-Mathlib import allowlists. Dedicated
-  negative controls verify refusal of `Classical.choice`, Mathlib imports, and `ZkcFormal.Written`
-  imports.
+- **Interactive profile**: checks `ZkcFormal.Interactive`, `ZkcFormal.ProcessJudgment`,
+  `ZkcFormal.WorldObservation` and their mathematical controls with no prebuilt third-party
+  packages and exact non-Mathlib import allowlists. Dedicated negative controls verify refusal
+  of Mathlib imports and of `ZkcFormal.Written` imports.
 
 Both `lake test` in the formal package and `just test-written-charge` (`zkc-formal-audit --issuers-only`)
 check `ZkcFormalTools.DrawCharge` and its project import closure through the kernel; `zkc-interactive-checks`
-(`just test-interactive`) and `zkc-formal-audit --interactive-only` run the same 2-axiom interactive
+(`just test-interactive`) and `zkc-formal-audit --interactive-only` run the same interactive
 profile from `ZkcFormalTools/Policy.lean`. The focused audit loads controls separately and requires
 the private extra axiom and the imported unchecked proof to be refused by their respective rules.
 A control also attempts to preload the unchecked module through the prebuilt set and requires the

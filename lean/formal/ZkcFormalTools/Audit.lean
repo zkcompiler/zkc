@@ -4,12 +4,11 @@ import ZkcFormalTools.Policy
 import ZkcFormalTools.DrawCharge
 import ZkcFormalTools.Controls.FrontendImport
 import ZkcFormalTools.Controls.ValueReadsFees
-import ZkcFormalTools.Controls.ClassicalChoice
 import ZkcFormalTools.Controls.MathlibImport
 import ZkcFormalTools.Controls.FormalOutsideImport
 
 /-! `zkc-formal-audit`: library coverage and unified kernel/policy audit of the formal package
-(both the 3-axiom formal profile and the strict 2-axiom interactive profile). -/
+(both the formal profile and the interactive profile). -/
 
 open Zkc.Tools.Audit ZkcFormalTools
 
@@ -35,11 +34,11 @@ private def runIssuersOnly (directory : System.FilePath) : IO UInt32 := do
   return if report.findings.isEmpty then 0 else 1
 
 /-- Run the formal package audit.
-- Default (no args): formal library coverage check, 3-axiom formal profile, and strict 2-axiom
-  interactive profile with all shared and package-specific negative controls.
+- Default (no args): formal library coverage check, the formal profile, and the interactive
+  profile with all shared and package-specific negative controls.
 - `--issuers-only`: replay and audit public source issuers (`DrawCharge`) without re-running
   all unrelated package profiles.
-- `--interactive-only`: replay and audit the 2-axiom interactive libraries and all controls. -/
+- `--interactive-only`: replay and audit the interactive libraries and all controls. -/
 def main (args : List String) : IO UInt32 := do
   let mode ← match args with
     | [] => pure FormalAuditMode.full

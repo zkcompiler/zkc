@@ -37,7 +37,7 @@ private def issued (work : System.FilePath) (file space body : String) (thms : L
   let pending ← startLakeLean work file body (text := false)
   return do
     let (ok, out) ← pending
-    acceptedOutput space ok out thms allowed
+    acceptedOutput space ok out thms
 
 private def client (file space checks : String) : String :=
   s!"import {file}\nimport ZkcFormalTests.WrittenBinding\n" ++
@@ -310,7 +310,7 @@ goal target = soundness(Left::S)
     rightCheck
     crossed
     let (ok, log) ← comparison
-    acceptedOutput "qualified source selectors" ok log [] allowed
+    acceptedOutput "qualified source selectors" ok log []
 
 /-- The file module catalog::Pair and a nested Pair in catalog both contain S. Both
 schemes select exactly the same protocol, roles and goal spelling through real imports. -/

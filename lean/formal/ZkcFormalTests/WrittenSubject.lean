@@ -100,9 +100,6 @@ what a check compares with the charges of its source. -/
 def _root_.Zkc.Frontend.Written.ClaimedGoal.total (goal : ClaimedGoal) : Option Rat :=
   goal.caps.map (·.ratio)
 
-/-- The axioms beyond which no theorem of a subject may rest. -/
-def allowed : List String := ["propext", "Classical.choice", "Quot.sound"]
-
 /-! ## The modules of a check in one project, built at once and judged
 
 Lean's acceptance of a proof module is not what a check rests on: a text is arbitrary Lean, and
@@ -295,7 +292,7 @@ def settle (work : System.FilePath) (ctx : Context := {}) : IO Unit := do
   unless ← SubjectProject.isSettled project do
     let (pairs, theorems) ← accepted project
     unless pairs.isEmpty do
-      SubjectProject.expect project acceptedLabel pairs theorems allowed
+      SubjectProject.expect project acceptedLabel pairs theorems
   SubjectProject.settle project ctx.project
 
 /-- What Lean said of a module of a check, and whether it built the module: read when it is
@@ -392,7 +389,7 @@ read, so what Lean reports of it is what is so; and the judgment takes the state
 so this is where they are checked. -/
 def Stated.accepted (stated : Stated) (name : String) : IO Unit := do
   let (ok, output) ← stated.lean
-  try acceptedOutput stated.space ok output stated.theorems allowed
+  try acceptedOutput stated.space ok output stated.theorems
   catch refusal => throw (IO.userError s!"{name}, the module of the statements: {refusal}")
 
 /-- Lean's output on a proof module with the positions inside the author's text given by the
@@ -521,7 +518,7 @@ def readOutside (work : System.FilePath) (name : String) (module : Module)
   let proved ← addProof work name module (ctx := ctx)
   let challenge ← addChallenge work name module
   let label := s!"{name}Alone"
-  SubjectProject.expect (projectOf work) label [(challenge, name.toName)] module.judged allowed
+  SubjectProject.expect (projectOf work) label [(challenge, name.toName)] module.judged
   return do
     let statements ← stated.lean
     unless statements.1 do

@@ -1,5 +1,6 @@
 import Lean.Data.Json
 import Lean.Util.Path
+import Zkc.Tools.Audit.Axioms
 
 /-!
 # The Lake project of a check's modules
@@ -226,7 +227,7 @@ def expectations (project : System.FilePath) : IO (Array Expected) := do
 /-- A judgment expected of a project, under a label that names it: of `pairs`, the challenge
 and the solution modules of the subjects judged together, over `theorems`. -/
 def expect (project : System.FilePath) (label : String) (pairs : List (Name × Name))
-    (theorems : List Name) (axioms : List String) : IO Unit := do
+    (theorems : List Name) : IO Unit := do
   unsettled project s!"the judgment {label} is expected"
   if (← expectations project).any (·.label == label) then
     throw (IO.userError s!"the project {project} expects two judgments named {label}")
@@ -234,7 +235,8 @@ def expect (project : System.FilePath) (label : String) (pairs : List (Name × N
   let expected : Expected := {
     label, challenges := (pairs.map (·.1.toString)).toArray,
     solutions := (pairs.map (·.2.toString)).toArray,
-    theorems := (theorems.map (·.toString)).toArray, axioms := axioms.toArray }
+    theorems := (theorems.map (·.toString)).toArray,
+    axioms := Zkc.Tools.Audit.allowedAxiomNames.toArray }
   IO.FS.createDirAll project
   let handle ← IO.FS.Handle.mk (project / "expected.txt") .append
   handle.putStr ((toJson expected).compress ++ "\n")

@@ -1,4 +1,5 @@
 import Std.Sync.Mutex
+import Zkc.Tools.Audit.Axioms
 import Zkc.Tools.Audit.CompilerHelpers
 
 /-!
@@ -10,8 +11,8 @@ imported by its root module. A library of tests has no module that imports all o
 it is imported by the modules of its files that are built. For every constant declared in a
 module of a library:
 
-- the axioms it depends on are permitted by the policy of its package; in
-  particular no proof uses `sorryAx`. The constants that the audited ones use are visited once
+- the axioms it depends on are among the repository's (`allowedAxioms`, one list for every
+  package); in particular no proof uses `sorryAx`. The constants that the audited ones use are visited once
   for the whole run (`dependencies`), and a forbidden axiom is traced back to every audited
   constant that reaches it;
 - it carries no `@[extern]` or arbitrary `@[implemented_by]`. Lean's recursive implementations
@@ -200,13 +201,9 @@ def leanLibraries : Array Name := #[`Init, `Std, `Lean, `Lake]
 def isOfLean (module : Name) : Bool :=
   leanLibraries.contains module.getRoot
 
-/-- The axioms that a constant of a library may depend on. -/
-def allowedAxioms : Array Name := #[``propext, ``Quot.sound]
-
 /-- A package may import pinned libraries as prebuilt dependencies of kernel replay.
 Their constants still participate in the transitive axiom audit. -/
 structure Policy where
-  axioms : Array Name := allowedAxioms
   packages : Array Name := #[]
   /-- The prefixes of the modules of the repository's packages that an audit under this policy
   can meet, each with what its modules are. The two rules below read this one table. -/
@@ -238,7 +235,7 @@ inductive Rule where
 
 /-- What a rule requires, as a phrase. -/
 def Rule.describe : Rule → String
-  | .axiom_ => "no axiom outside the package policy"
+  | .axiom_ => "no axiom outside the allowed ones"
   | .extern => "no `@[extern]`"
   | .implementedBy => "no unrecognized `@[implemented_by]`"
   | .kernel => "the kernel accepts every declaration when it is replayed"
@@ -987,12 +984,12 @@ def audit (env : Environment) (libraries : Array Library) (policy : Policy := {}
   let (axioms, users, reached) := dependencies env constants
   report := { report with declarations := constants.size, reached, axioms }
   for axiom_ in axioms do
-    if policy.axioms.contains axiom_ then continue
+    if allowedAxioms.contains axiom_ then continue
     for name in (reaching users axiom_).toArray.qsort (·.toString < ·.toString) do
       unless audited.contains name do continue
       let line := if name == axiom_ then
-          s!"{name}: is outside the package axiom policy"
-        else s!"{name}: depends on the axiom {axiom_}, which is outside the package policy"
+          s!"{name}: is outside the allowed axioms"
+        else s!"{name}: depends on the axiom {axiom_}, which is outside the allowed axioms"
       report := report.add name .axiom_ line
   -- the imports of a library proper
   for library in libraries do

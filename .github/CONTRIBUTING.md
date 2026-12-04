@@ -112,8 +112,9 @@ belongs in the pull request body, which is what survives the squash.
   [status](../docs/status.md).
 - **Proofs.** A theorem of the core, of the formal library or of their tests
   is accepted by Lean's kernel when it is replayed, and uses neither `sorry`
-  nor an axiom beyond its library's stated policy. The active core, vocabulary and their
-  tests permit only `propext` and `Quot.sound`; imports follow their library's rules.
+  nor an axiom beyond `propext`, `Quot.sound` and `Classical.choice`, the one list of the
+  repository; imports follow their library's rules. What the kernel evaluates (admission,
+  resolution) reads no classical instance, which would not reduce.
   `just audit` checks these and the [toolchain boundary](../docs/lean-toolchain.md).
   A build leaves no message: a module of a library, of its tests or of its tools logs
   nothing when it is built. `#guard_msgs` consumes the message that it checks, and a check

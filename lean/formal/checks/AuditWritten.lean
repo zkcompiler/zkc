@@ -4,7 +4,7 @@ open Lean Zkc.Tools.Audit
 
 /-- Run inside the generated Lake package so both baselines, generated checks, and all their
 project imports are audited from their private artifacts via `Audit.audit` (kernel replay,
-`@[extern]`, `@[implemented_by]`, `_unsafe_rec`, import rules, and transitive 3-axiom policy). -/
+`@[extern]`, `@[implemented_by]`, `_unsafe_rec`, import rules, and the allowed axioms, followed through every dependency). -/
 def checkCertificates : IO Unit := do
   initSearchPath (← findSysroot)
   let baseCache ← IO.mkRef ({} : Std.HashMap (Array Name) Environment)
