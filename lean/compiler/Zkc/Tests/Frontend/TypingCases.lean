@@ -73,6 +73,11 @@ type F = primitive(\"koala-bear\")
 def scale<k: nat>(x: F) -> F where (k <= 20): x / 2^k
 // instantiate: scale<3>
 
+=== power-as-operand | accept | a power that no machine holds stays the operation that it writes where no static number is asked of it (TY2)
+module t
+def greater() -> bool: 2 ^ 1099511627776 > 3
+// uses nat.pow
+
 === index-sized | refuse TY7 2 | an index of a sized collection needs its range below the size (TY7)
 module t
 def at(xs: [byte; 8], i: nat) -> byte: xs[i]

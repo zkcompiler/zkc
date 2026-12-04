@@ -178,8 +178,19 @@ def operandBlock? : Typed.Expr → Option Typed.Expr
     then some result else none
   | _ => none
 
+/-- The most steps that one product or one power may cost for emission to read its result as
+static: the budget of the evaluation of one static term, as it is by default. Emission is a
+function of the compiled state and has no options. -/
+def staticLimit : Nat := ({} : Budgets).staticEvaluation
+
 /-- The number an expression stands for when it is static: a static natural, a number, the
-index of an iteration emitted on its own, and the arithmetic of sizes over them (TY2). -/
+index of an iteration emitted on its own, and the arithmetic of sizes over them (TY2). A
+product or a power that costs more than `staticLimit` is not computed, and the expression is
+not read as static: it is emitted as the operation that it writes, as it is where no static
+number is asked of it. The limit is on each operation, so the time is linear in what is
+written and a product or a power is at most 2^30 bits. What emission reads here only chooses between two
+emitted forms of a range's start and of the index of its iterations; it admits and refuses
+nothing. -/
 partial def staticOf? (expr : Typed.Expr) : NamedM b (Option Nat) := do
   if let some result := operandBlock? expr then return ← staticOf? result
   match expr with
@@ -197,10 +208,10 @@ partial def staticOf? (expr : Typed.Expr) : NamedM b (Option Nat) := do
     match operation with
     | .natAdd => return some (a + b)
     | .natSub => return if b ≤ a then some (a - b) else none
-    | .natMul => return some (a * b)
+    | .natMul => return if sizeCost a + sizeCost b ≤ staticLimit then some (a * b) else none
     | .natDiv => return if b == 0 then none else some (a / b)
     | .natRem => return if b == 0 then none else some (a % b)
-    | .natPow => return some (a ^ b)
+    | .natPow => return if powerCost a b ≤ staticLimit then some (a ^ b) else none
     | _ => return none
   | _ => return none
 
