@@ -25,8 +25,13 @@ the byte `211` at its one request, the asked verifier returns, and without that 
 steps are the deployed run's (`schnorr_asked_path_of_the_deployed`).
 
 No instance has a coin with more than one draw (the native rows `ideal_replay_*` over the
-native suite's fixtures have two and three), and none has a path on which the deployed
-verifier stops first.
+native suite's fixtures have two and three), none has a statement of two inputs, and none has
+a path on which the deployed verifier stops first: the fixtures' suite is total. The
+evaluated paths do not show the units of a draw, only what the verifier does with the scalar
+that the decoder reads from them: answered with another byte that reads as the same scalar,
+the asked verifier takes the same path. The byte is pinned by
+`schnorr_replay_is_the_challenge` alone. No instance feeds the service a request of another
+key or with other session bytes.
 -/
 
 namespace Zkc.Core.Tests.Deployment
@@ -137,13 +142,15 @@ theorem schnorr_asked_path_of_the_deployed :
 
 /-- **The draws of that run**: `Lines.Derived.deployed_draws` at the returning path. There is a
 returning path of the asked verifier whose steps without its requests at a draw's occurrence
-are the deployed run's, and at each such request the reply is the replay's last units of the
-session's bytes and the transcript of the statement and of what the verifier had seen, with
-the draw. -/
+are the deployed run's, no two of those requests carry the same operands, and at each such
+request the reply is the replay's last units of the session's bytes and the transcript of the
+statement and of what the verifier had seen, with the draw. -/
 theorem schnorr_deployed_draws :
     ∃ out upper, Process.Path schnorrVerifier upper (.returned out) ∧
       (Process.pathBy deployedReplies schnorrDeployed 16).1 =
         upper.filter (fun step => !Lines.drawRequest deployModel Lines.tells step) ∧
+      ((upper.filter (Lines.drawRequest deployModel Lines.tells)).map
+        (Lines.requestOperands deployModel)).Nodup ∧
       ∀ (pre post : List (Process.Step (RSig deployModel))) (asked : Key)
         (hearers : List Role) (at' : Occurrence) (operands : List deployVocab.Ty)
         (payload : HList deployModel.Val operands) (τ' : deployVocab.Ty)

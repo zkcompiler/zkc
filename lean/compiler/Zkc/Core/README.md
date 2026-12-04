@@ -54,7 +54,7 @@ against those roots.
 | `Admission/` | Named function and protocol elaboration, both round trips, and association resolution. The incremental checker and whole-program admission use the same function or projected-role checks. `Projections` collects each declared role's bounds. `CheckedTables` composes callee guarantees in declaration order, including calls at external roles. `Programs` proves loop bounds for all functions and role processes and validates function replacements. `CheckedTables` states the role tables' safety against every valid reply (`ValidReply`: a valid value at each effect, in the support of a coin's law or not), of which the permitted replies are a case, so the admission has one induction for both. `RoleValidity` holds that a role of an admitted program gives valid values where it is given valid ones. `Functions` holds what an admitted program carries of one function of its table. `Theorems` connects these results to the core statements. |
 | `World/` | the network of the roles, and the runs of a protocol and of one role alone (`Network`, `Runs`); a role's run as its part of the protocol's (`Restricted`); each relation of runs as a path with a condition on its steps, and a run that stops naming a role as a path of the role to that stop (`RunsAsPaths`); the retry of an attempt as a function on a role's process (`Retry`); a role's channel that lets attempts through (`AttemptsThrough`); the replies of a path of a protocol against a source (`Source.Replies`, `Source.Gives`), that a run against a source is the only one (`GRun.unique`), and a run read off an automaton on every path of the source's replies (`GRun.of_follows`) |
 | `Format/` | a format of a type over units, whose writer and reader may refuse, with the two directions of its law and the ways of building one (`Format`); the format of every type composed over the leaves of a layout (a natural below a bound, for every bound, and each nominal type), which keeps each direction of the law of the leaves that the type reads on the values that cross, a condition on the units written and a condition on the refusals (`Compose`); the canonical format in bytes as that composition at the canonical leaves and a model's codecs (`Canonical`); the shortest LEB128 form of a natural, which a scheme's identity uses for its numbers and the canonical format does not (`Leb128`) |
-| `Scheme/` | the declaration of a scheme with optional law-specific module bindings and the definitions that it names (`Declaration`), who proves and who verifies (`Roles`), the statement as values (`Statement`), the scopes of a shape that a declaration is checked against (`Scopes`), the checks of a declaration and the bytes of its session (`Checks`), references to definitions of a program and byte literals (`Refs`), a declaration resolved into data (`Resolve`), canonical versioned byte identity and injective labels of a site (`Identity`), the lookup of a module's members (`Lookup`), the leaves of a layout as members of the program, with their formats at a model and their law (`Leaves`), the decoders of a suite, the plan of a draw and its schedule over a source of units (`Draws`), a scheme as its lines (`Line/`, `Lines`, `LinesCarry`, `LinesRetry`), among them the two roles of one run, each alone under a transport (`Line/TransportJoin`), and what a telling line shows of a protocol on every path (`Line/Shown`), completeness of a scheme on a run (`LinesComplete`), that no function of a program stops with the reason `abort`, and that a reference to a function that cannot stop and has no requirement gives valid results on valid operands (`FunctionStops`), and that a role's meaning begins an attempt once with every abort inside its body, from decisions on the shape (`AbortsInside`); `Theorems` proves the identity's, the resolution's and the completeness entries of `Statements`; what a telling line keeps at one clause on every path (`Line/Kept`), that the line of a derived scheme keeps it (`LinesKept`), and that a scheme whose protocol is complete on every path is accepted at its first attempt that does not abort, or a coin's draws run out there, or every attempt aborts (`LinesEveryPath`); what the question of a draw names where the coins are asked of a service: the transcript of the statement and of everything that the verifier has got from the prover, which names them (`LinesQuestion`), since a role asks no coin that the prover hears after a message that the analysis of what is absorbed leaves out (`AbsorbOrder`); and the verifier that deploys as the asked verifier under a service that replays the suite (`LinesReplay`) |
+| `Scheme/` | the declaration of a scheme with optional law-specific module bindings and the definitions that it names (`Declaration`), who proves and who verifies (`Roles`), the statement as values (`Statement`), the scopes of a shape that a declaration is checked against (`Scopes`), the checks of a declaration and the bytes of its session (`Checks`), references to definitions of a program and byte literals (`Refs`), a declaration resolved into data (`Resolve`), canonical versioned byte identity and injective labels of a site (`Identity`), the lookup of a module's members (`Lookup`), the leaves of a layout as members of the program, with their formats at a model and their law (`Leaves`), the decoders of a suite, the plan of a draw and its schedule over a source of units (`Draws`), a scheme as its lines (`Line/`, `Lines`, `LinesCarry`, `LinesRetry`), among them the two roles of one run, each alone under a transport (`Line/TransportJoin`), and what a telling line shows of a protocol on every path (`Line/Shown`), completeness of a scheme on a run (`LinesComplete`), that no function of a program stops with the reason `abort`, and that a reference to a function that cannot stop and has no requirement gives valid results on valid operands (`FunctionStops`), and that a role's meaning begins an attempt once with every abort inside its body, from decisions on the shape (`AbortsInside`); `Theorems` proves the identity's, the resolution's and the completeness entries of `Statements`; what a telling line keeps at one clause on every path (`Line/Kept`), that the line of a derived scheme keeps it (`LinesKept`), and that a scheme whose protocol is complete on every path is accepted at its first attempt that does not abort, or a coin's draws run out there, or every attempt aborts (`LinesEveryPath`); what the question of a draw names where the coins are asked of a service: the transcript of the statement and of everything that the verifier has got from the prover, which names them (`LinesQuestion`), since a role asks no coin that the prover hears after a message that the analysis of what is absorbed leaves out (`AbsorbOrder`); that no two draws of one run of the verifier ask one question (`LinesApart`); and the verifier that deploys as the asked verifier under a service that replays the suite (`LinesReplay`) |
 | `Run/` | how a run of the executor ends (`Run`); the total fuel-bounded reference executor of a process, sound and complete for the run of a role alone, the executor of a protocol's process, sound for its runs, and the interactive two-role runner (`Execute`); `Theorems` proves the executor's entry of `Statements` |
 
 `Functions.lean` and `Statements.lean` come after every directory: they may import any of them.
@@ -159,7 +159,12 @@ Proved, with no axiom beyond `propext` and `Quot.sound` (the audit checks every 
   is a returning path of the process and what the channel carried along it, each step a
   returning path of the channel's clause (`Channel.run_returned`); a stopping path is the
   process's stop, or a stop of the clause at an effect that the process asked
-  (`Channel.run_stopped`);
+  (`Channel.run_stopped`); and parts of a path: the steps before one of them arrive at its
+  effect (`Process.Path.arrives`), the state along steps and then more
+  (`Process.stateAlong_append`), a returning path of a process with mapped results
+  (`Process.Path.returned_of_map`), a returning path of the clause at each step that a
+  channel carried (`Channel.Carried.at`), and the one step of an effect that a clause asks
+  below as it is (`Process.Path.of_passed`);
 - that every occurrence of a typed protocol's meaning as written, from a path of applications
   and iterations, has only such frames (`protocolMeaning_occsOfProgram`), so an occurrence
   under the frame of an attempt is none of them (`Occurrence.under_ne_ofProgram`);
@@ -583,9 +588,10 @@ Proved, with no axiom beyond `propext` and `Quot.sound` (the audit checks every 
 
 - the world that deploys against the asked one (`Scheme/LinesReplay.lean`,
   `Process/Within.lean`). `Process.Within permitted early R p q`: on every path of permitted
-  replies `p` asks the effects that `q` asks, returns a related result where both return,
-  stops as `q` stops, and may stop first with a stop that `early` holds of; kept by
-  sequencing and maps, and on a path a returning path of `p` is one of `q`
+  replies, until `p` stops, `p` asks the effects that `q` asks; where `p` returns, `q`
+  returns a related result; where `p` stops with a stop that `early` does not hold of, `q`
+  stops there with it; where `p` stops with a stop that `early` holds of, nothing is said of
+  `q`. Kept by sequencing and maps, and on a path a returning path of `p` is one of `q`
   (`Process.Within.returned`). The suite's replay (`Lines.Derived.replayed`: `start` on a
   session's bytes, then `absorb` and `squeeze` along a transcript's entries) and the service
   that replays (`Lines.Derived.served`, a channel with no state that answers a draw's request
@@ -599,10 +605,23 @@ Proved, with no axiom beyond `propext` and `Quot.sound` (the audit checks every 
   On a run: `Lines.Derived.deployed_returns` (a returning path of the deployed verifier is
   one of the asked verifier, carried by the service, `Channel.Carried`),
   `Lines.Derived.served_carried` (the steps below are the steps above without the requests
-  at a draw's occurrence, `Lines.drawRequest`) and `Lines.Derived.deployed_draws` (the reply
-  at each such request is the replay's last units at the session's bytes and the transcript
-  of the statement and of everything got, by `Lines.Derived.verifier_asks`). Not proved: the equation of the two where the values
-  cross; the prover's line and the protocol's.
+  at a draw's occurrence, `Lines.drawRequest`) and `Lines.Derived.deployed_draws` (no two of
+  those requests carry the same operands, and the reply at each is the replay's last units
+  at the session's bytes and the transcript of the statement and of everything got, by
+  `Lines.Derived.verifier_asks`). Not proved: the equation of the two where the values
+  cross; anything of two deployed runs that drew the same units; the prover's line and the
+  protocol's.
+- no two draws of one run of the verifier ask one question (`Scheme/LinesApart.lean`). The
+  draws that a view has (`Lines.Seen.draws`) are the draws that its transcript records
+  (`Lines.drawsOf`, `Lines.Derived.transcriptOf_draws`); along a path they do not go down
+  (`Lines.seenAlong_draws_le`) and a draw adds one (`Lines.Seen.draws_afterDraw`). So on a
+  path of the verifier under its own lines in the asked world two requests at a draw's
+  occurrence, at two steps, do not carry the same operands
+  (`Lines.Derived.verifier_questions_apart`), and the operands of those requests
+  (`Lines.drawRequest`, `Lines.requestOperands`) have no two the same
+  (`Lines.Derived.verifier_questions_nodup`, by `List.pairwise_filter_of_apart`). No
+  hypothesis beyond that the scheme is derived. Not proved: anything of a request at no
+  draw's occurrence, of two runs, or of the prover's line.
 - what the question of a draw names (`Scheme/LinesQuestion.lean`, `Scheme/AbsorbOrder.lean`).
   Every statement of a line above holds whatever the line absorbs. Here: the view of the
   verifier under its asking line (`Lines.Seen`: a message that it got from the prover with

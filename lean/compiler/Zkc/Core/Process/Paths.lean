@@ -25,7 +25,15 @@ from the state `s` asks and is answered `lower` below and ends in the state `s'`
 above is a returning path of the channel's clause. `Channel.run_returned`,
 `Channel.run_stopped`: a path of the process under the channel is a path of the process and
 what the channel carried along it. One induction, for every channel; what a line then owes
-about runs is about one clause. Nothing here depends on a vocabulary.
+about runs is about one clause.
+
+Parts of a path: the state along steps and then more (`Process.stateAlong_append`); a
+returning path of a process with mapped results is one of the process
+(`Process.Path.returned_of_map`); the steps of a path before one of them arrive at its effect
+(`Process.Path.arrives`); what a channel carried has, at each step above, a returning path of
+its clause with that step's reply (`Channel.Carried.at`); and a returning path of an effect
+that is asked as it is, is that one step (`Process.Path.of_passed`). Nothing here depends on a
+vocabulary.
 -/
 
 namespace Zkc.Core
@@ -267,5 +275,69 @@ theorem Channel.run_stopped (c : Channel S T H σ) (p : Process S H A) :
                   exact .inl ⟨_, _, _, first_,
                     (ih _).mpr (.inr ⟨_, _, _, _, _, tail, rest_, stops, rfl⟩),
                     List.append_assoc _ _ _⟩
+
+/-! ## Parts of a path -/
+
+/-- The state that an automaton's moves reach along steps and then more. -/
+theorem Process.stateAlong_append {Q : Type} (next : Q → (op : S.Op) → S.Reply op → Q) :
+    ∀ (first rest : List (Process.Step S)) (q : Q),
+      Process.stateAlong next q (first ++ rest) =
+        Process.stateAlong next (Process.stateAlong next q first) rest
+  | [], _, _ => rfl
+  | step :: first, rest, q => Process.stateAlong_append next first rest (next q step.1 step.2)
+
+/-- A returning path of a process with its results mapped is a returning path of the
+process. -/
+theorem Process.Path.returned_of_map {f : A → B} :
+    ∀ {p : Process S H A} {steps : List (Process.Step S)} {b : B},
+      Process.Path (p.map f) steps (.returned b) →
+      ∃ a, Process.Path p steps (.returned a) ∧ f a = b
+  | .done a, _, _, path => by
+      cases path
+      exact ⟨a, .done, rfl⟩
+  | .halt _, _, _, path => nomatch path
+  | .call _ _, _, _, path => by
+      cases path with
+      | step later =>
+          obtain ⟨a, path', same⟩ := Process.Path.returned_of_map later
+          exact ⟨a, .step path', same⟩
+
+/-- **The steps of a path before one of them arrive at its effect.** -/
+theorem Process.Path.arrives {e : PathEnd S H A} :
+    ∀ {pre : List (Process.Step S)} {p : Process S H A} {step : Process.Step S}
+      {post : List (Process.Step S)},
+      Process.Path p (pre ++ step :: post) e → Process.Path p pre (.asks step.1)
+  | [], _, _, _, path => by
+      cases path with
+      | step _ => exact .asks
+  | _ :: _, _, _, _, path => by
+      cases path with
+      | step later => exact .step (Process.Path.arrives later)
+
+/-- **What a channel carried along the steps of a process, at one of them**: a returning path
+of its clause at that step's effect, from some state, with that step's reply and some state
+after. The two states are not said to be the ones that the channel had there. -/
+theorem Channel.Carried.at {T : Sig} {σ : Type} {c : Channel S T H σ} :
+    ∀ {pre : List (Process.Step S)} {s : σ} {op : S.Op} {reply : S.Reply op}
+      {post : List (Process.Step S)} {lower : List (Process.Step T)} {s' : σ},
+      Channel.Carried c s (pre ++ ⟨op, reply⟩ :: post) lower s' →
+      ∃ s₁ s₂ lower₁, Process.Path (c.clause op s₁) lower₁ (.returned (reply, s₂))
+  | [], _, _, _, _, _, _, carried => by
+      cases carried with
+      | cons here _ => exact ⟨_, _, _, here⟩
+  | _ :: _, _, _, _, _, _, _, carried => by
+      cases carried with
+      | cons _ rest => exact Channel.Carried.at rest
+
+/-- A returning path of an effect that is asked as it is, with a state beside its reply: that
+one step. What the clause of a channel that passes an effect below has. -/
+theorem Process.Path.of_passed {op : S.Op} {s : σ} {lower : List (Process.Step S)}
+    {reply : S.Reply op} {s' : σ}
+    (path : Process.Path (H := H) (.call op fun v => .done (v, s)) lower
+      (.returned (reply, s'))) : lower = [⟨op, reply⟩] := by
+  cases path with
+  | step later =>
+      cases later
+      rfl
 
 end Zkc.Core

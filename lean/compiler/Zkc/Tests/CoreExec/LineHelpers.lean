@@ -190,8 +190,9 @@ same commitment, is given at the statement `(g^z' · A⁻¹)^(1/c)`, at which it
 challenge `c`. So the verifier accepts it only where its own challenge at that statement and
 the commitment `A` is `c` again. Under a transcript that does not absorb the statement all ten
 are accepted; a transcript that absorbs it may give `c` again at some of them by chance, so
-the check is that at most one is accepted, which holds at the row's two witnesses. The commitment is kept: a forgery that changes it is
-refused by a transcript that binds the commitment alone (`commitmentBound`).
+the check is that at most one is accepted, which holds at the row's two witnesses. The
+commitment is kept: a forgery that changes it is refused by a transcript that binds the
+commitment alone (`commitmentBound`).
 
 That the honest proof verifies is asked first: without it a verifier that accepts nothing
 passes, and so does a prover whose transcript leaves the statement out against a verifier

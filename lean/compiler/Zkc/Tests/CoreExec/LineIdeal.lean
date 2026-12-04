@@ -405,6 +405,15 @@ def runLineIdealSuite (env : SuiteEnv) : Nat × Array String := runChecks do
             (session, [statement, commitment, (firstLabel, [1, 1]), (secondLabel, [1])]), [4])])
       expectEq "ideal_two_coins_accepted_in_its_world"
         (recorded.bind servedEnd) (some none)
+      -- The three questions of that run have no two the same; without the counts of their
+      -- draws, which is all that tells the two draws of the first coin apart, they are two
+      expectEq "ideal_two_coins_questions_differ"
+        (recorded.map fun run =>
+          let questions := run.2.map (·.2.1)
+          (questions.length, questions.eraseDups.length,
+            (questions.map fun carried =>
+              (carried.1, carried.2.map (·.1))).eraseDups.length))
+        (some (3, 3, 2))
   | none => expect "rejecting_multi_draw_resolves" false "rejectingMultiDrawDecl failed to resolve"
   -- Refused in a world that answers `5` at the first coin's first draw, which the decoder takes
   expectEq "ideal_two_coins_refused_in_another_world"
@@ -438,6 +447,16 @@ def runLineIdealSuite (env : SuiteEnv) : Nat × Array String := runChecks do
           (drawOf ⟨[], ⟨314⟩⟩ 2, [66])])
       expectEq "ideal_replay_accepts_the_derived_proof"
         (served.bind servedEnd) (some none)
+      -- The five questions of that run, of two draws of one coin and three of the next with no
+      -- message between, have no two the same; without the counts of the draws, which is all
+      -- that tells two draws of one coin apart, they are two
+      expectEq "ideal_replay_questions_differ"
+        (served.map fun run =>
+          let questions := run.2.map (·.2.1)
+          (questions.length, questions.eraseDups.length,
+            (questions.map fun carried =>
+              (carried.1, carried.2.map (·.1))).eraseDups.length))
+        (some (5, 5, 2))
       expectEq "ideal_replay_gives_the_derived_proof"
         (served.bind fun run =>
           linedProve deployModel 512 schnorrInputs (answered run.2) L 6 18

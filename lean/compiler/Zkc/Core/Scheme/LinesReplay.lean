@@ -1,6 +1,6 @@
 module
 
-public import Zkc.Core.Scheme.LinesQuestion
+public import Zkc.Core.Scheme.LinesApart
 public import Zkc.Core.Process.Within
 
 @[expose] public section
@@ -15,17 +15,21 @@ suite's state, is tied to it.
 
 **The replay** (`Lines.Derived.replayed`): the suite's `start` on a session's bytes, then an
 entry of a transcript at a time, `absorb` on its units and `squeeze` at each of its counts in
-order; the suite's state after it and the units of its last draw. **The service that replays**
-(`Lines.Derived.served`) is a channel below a role, with no state: a request at a draw's
-occurrence, of the service, is answered by the last units of the replay of the bytes and the
-transcript that it carries; every other effect is asked below as it is.
+order; the suite's state after it and the units of the last draw of its last entry (none,
+where that entry has no count). **The service that replays** (`Lines.Derived.served`) is a
+channel below a role, with no state: a request at a draw's occurrence, of the service, that
+carries bytes and a transcript and asks units of the suite's type, is answered by those units
+of the replay; the count that it asks for is not read, the transcript's last count is. Every
+other effect, and a request that does not meet all of that, is asked below as it is.
 
 **The verifier** (`Lines.Derived.verifier_derived_within`). The verifier of a derived scheme
 under its own lines where the coins are derived is within (`Process.Within`) its lines where
-they are asked, under the service: on every path of replies it asks the same effects in the
-same order, returns the same, and stops as the other stops; and it may stop first, where the
-suite's `start` or an `absorb` is not defined (`Lines.Derived.StopsFirst`), since the asked
-world's transcript only records and the replay computes at the next draw. There is no
+they are asked, under the service: on every path of replies, until it stops, it asks the same
+effects in the same order, and where it returns the other returns the same. It may stop where
+the suite's `start` or an `absorb` is not defined (`Lines.Derived.StopsFirst`), since the asked
+world's transcript only records and the replay computes at the next draw; where it stops so,
+nothing is said of the other, which may go on, return, or stop with another stop. Where it
+stops with any other stop, the other stops there with that stop. There is no
 hypothesis beyond that the scheme is derived: none on the suite, on the values or on the
 replies. It is not an equation of the two: for messages and a statement that cross, the
 suite's members are defined (`Lines.Derived.takeUnits_valid`) and the derived line does not
@@ -37,7 +41,10 @@ service: the deployed path's steps are the asked path's without its requests at 
 occurrence (`Lines.Derived.served_carried`), and at each such request the reply is the
 replay's last units at the session's bytes and the transcript of the verifier's statement and
 of everything that it has got, with the draw (`Lines.Derived.transcriptOf`, by
-`Lines.Derived.verifier_asks`).
+`Lines.Derived.verifier_asks`); and no two of those requests carry the same operands
+(`Lines.Derived.verifier_questions_nodup`), so the replay is run at a transcript once a draw.
+It is of one run: of two deployed runs that drew the same units nothing follows here, since
+the replay is not said to be injective.
 
 Why it holds. The two telling lines (`Lines.Derived.telling`, `Lines.Derived.asking`) have the
 same `absorbs`, `units`, `label` and `plan`; they differ in the state, in `take` and in the
@@ -51,9 +58,13 @@ one source of units is within the schedule over another under a channel, where e
 
 The replay applies the suite's members by the functions that the derived line applies them by
 (`Lines.Derived.takeUnits`, `Lines.Derived.squeezeAt`) and reads the units and the labels that
-both lines write. So a fault inside one of those is in both and stops nothing here; what
-stops is a fault in how the derived line uses them: what its first state takes, which label
-it writes, whether a draw's state is kept.
+both lines write. And the two lines are two records of one telling line (`Telling`), so its
+clauses are one code for both: how a coin begins (`Telling.begin`), how a message is absorbed
+(`Telling.absorbed`), the verifier's coin (`Telling.coinOnVerifier`) and the schedule of a
+coin's draws (`drawWithin`, `Draw.run`). So a fault inside any of those is in both and stops
+nothing here; other theorems and the instances are what notice it. What stops here is a
+fault in a field of the derived line's record: what its first state takes, which label it
+writes, what it absorbs, whether a draw's state is kept.
 
 Not here: the prover's line and the protocol's (the prover hears the verifier's request and
 has no operands to replay from, so its statement is of a line with another source, not of a
@@ -236,9 +247,10 @@ def Derived.replayedFrom (d : L.DerivedPart) :
       | .error why => .error why
 
 /-- **The suite's replay of a session's bytes and a transcript**: `start` on the bytes, then
-an entry at a time, `absorb` on its units and `squeeze` at each of its counts in order. It gives the
-suite's state after the transcript and the units of its last draw, or the stop of the first
-member that stops. What a telling line of the derived world computes as it goes
+an entry at a time, `absorb` on its units and `squeeze` at each of its counts in order. It
+gives the suite's state after the transcript and the units of the last draw of its last entry,
+which are none where that entry has no count or the transcript has no entry; or the stop of
+the first member that stops. What a telling line of the derived world computes as it goes
 (`Lines.Derived.telling`), computed from what a request of the asked world carries. -/
 def Derived.replayed (d : L.DerivedPart) (session : M.Val bytesTy)
     (transcript : List (List (M.Val d.unitTy) × (List Nat × Unit))) :
@@ -432,9 +444,12 @@ def Derived.carried (d : L.DerivedPart) :
 /-- **The service that replays the suite**, as a channel below a role: a request at the
 occurrence of a draw of the line (`Lines.drawOf`), of the service, that carries bytes and a
 transcript and asks units of the suite's unit type, is answered by the units of the last draw
-of the suite's replay of those bytes and that transcript, or stops as the replay does. Every
-other effect is asked below as it is. It keeps no state: its answer is a function of what the
-request carries. -/
+of the suite's replay of those bytes and that transcript, or stops as the replay does. The
+count that the request asks units for is not read: the units are of the transcript's last
+count, which is the request's where the asked line wrote the transcript
+(`Lines.Derived.asksOf`). Every other effect is asked below as it is, and so is a request at a
+draw's occurrence that is of another service, asks units of another type, or carries
+something else. It keeps no state: its answer is a function of what the request carries. -/
 def Derived.served (d : L.DerivedPart) (service own : Key) :
     Channel (RSig M) (RSig M) Stop Unit where
   clause
@@ -505,30 +520,6 @@ def Derived.StopsFirst (d : L.DerivedPart) (why : Stop) : Prop :=
       (.cons (labelValue M d.session d.sessionBytes) .nil)) = .error why
 
 variable {M L}
-
-/-- A transcript with a draw has an entry. -/
-theorem Transcript.drawn_ne_nil {U : Type} :
-    ∀ (transcript : List (List U × (List Nat × Unit))) (count : Nat),
-      Transcript.drawn transcript count ≠ []
-  | [], _ => fun none_ => nomatch none_
-  | [_], _ => fun none_ => nomatch none_
-  | _ :: _ :: _, _ => fun none_ => nomatch none_
-
-/-- A stop of taking units one after another is a stop of taking some of them. -/
-theorem takeEach_error {σ U : Type} {take : σ → List U → Except Stop σ} {why : Stop} :
-    ∀ (inputs : List (List U)) (s : σ), takeEach take s inputs = .error why →
-      ∃ s' units, take s' units = .error why
-  | [], _, failed => nomatch failed
-  | units :: rest, s, failed => by
-      unfold takeEach at failed
-      cases took : take s units with
-      | error stop =>
-          rw [took] at failed
-          cases failed
-          exact ⟨s, units, took⟩
-      | ok next =>
-          rw [took] at failed
-          exact takeEach_error rest next failed
 
 /-- The derived world's line begins no coin that has no plan. -/
 theorem Derived.telling_begin_none {d : L.DerivedPart} {s : M.Val d.stateTy} {at_ : Occurrence}
@@ -953,31 +944,6 @@ theorem Derived.served_answers (d : L.DerivedPart) (service own : Key) {hearers 
       cases path
       exact ⟨rfl, out.1, rfl⟩
 
-variable (M)
-
-/-- Whether a step is a request at the occurrence of a draw of the line. -/
-def drawRequest (own : Key) (step : Process.Step (RSig M)) : Bool :=
-  match step.1 with
-  | .own (.request _) _ at' _ _ _ => (drawOf own at').isSome
-  | .own (.coin _) _ _ _ _ _ => false
-  | .get .. => false
-  | .give .. => false
-  | .hear .. => false
-  | .begin _ => false
-  | .settle _ => false
-
-variable {M}
-
-/-- A returning path of an effect that is asked below as it is: that one step. -/
-theorem Process.Path.of_passed {S : Sig} {H σ : Type} {op : S.Op} {s : σ}
-    {lower : List (Process.Step S)} {reply : S.Reply op} {s' : σ}
-    (path : Process.Path (H := H) (.call op fun v => .done (v, s)) lower
-      (.returned (reply, s'))) : lower = [⟨op, reply⟩] := by
-  cases path with
-  | step later =>
-      cases later
-      rfl
-
 /-- **What the service carries along a path of the verifier's asked line**: the steps below
 are the steps above without the requests at a draw's occurrence, each of which the service
 answered and none of which is asked below. For a process that follows the automaton of
@@ -1068,6 +1034,7 @@ statement and of everything that the verifier has got.** On a returning path of 
 of a derived scheme under its own lines where the coins are derived, there is a returning
 path of its lines where they are asked, with the same result, such that: the deployed path's
 steps are that path's steps without its requests at a draw's occurrence (`Lines.drawRequest`);
+no two of those requests carry the same operands (`Lines.Derived.verifier_questions_nodup`);
 and at each such request the reply is the units of the last draw of `Lines.Derived.replayed`
 at the session's bytes and a transcript, which is `Lines.Derived.transcriptOf` of the
 verifier's statement and of what it has seen along the steps before, with the draw. What it
@@ -1087,6 +1054,7 @@ theorem Derived.deployed_draws {d : L.DerivedPart} (some_ : L.derived = some d) 
           (roleMeaning M L.admitted.program L.callee L.verifier [] ins))
         upper (.returned out) ∧
       steps = upper.filter (fun step => !drawRequest M Lines.tells step) ∧
+      ((upper.filter (drawRequest M Lines.tells)).map (requestOperands M)).Nodup ∧
       ∀ (pre post : List (Process.Step (RSig M))) (asked : Key) (hearers : List Role)
         (at' : Occurrence) (operands : List V.Ty) (payload : HList M.Val operands) (τ' : V.Ty)
         (reply : M.Val τ') (at_ : Occurrence) (n : Nat),
@@ -1102,7 +1070,7 @@ theorem Derived.deployed_draws {d : L.DerivedPart} (some_ : L.derived = some d) 
   obtain ⟨upper, path', carried⟩ := Derived.deployed_returns some_ service path
   refine ⟨upper, path',
     Derived.served_carried service _ (Derived.verifier_asks some_ service ins) path' carried,
-    ?_⟩
+    Derived.verifier_questions_nodup some_ service path', ?_⟩
   intro pre post asked hearers at' operands payload τ' reply at_ n split draw
   subst split
   have asks := Process.Follows.at_path _ (Derived.verifier_asks some_ service ins)
