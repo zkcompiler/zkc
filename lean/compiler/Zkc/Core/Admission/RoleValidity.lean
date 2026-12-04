@@ -64,7 +64,7 @@ theorem rolesSafe_validReply {named : NamedProgram V} {assoc : Association} {a :
     (args : HList (RV M r) hdr.ins) (valid : args.All (RV.Valid M r)) :
     (roleMeaning M a.program callee r path args).Every (ValidReply M)
       (fun ys => ys.All (RV.Valid M r)) (· ≠ .undefined) := by
-  have checked := admitFrom_accepted .empty [] named.definitions a.program a.annotation.bounds rfl
+  have checked := admitFrom_accepted .empty (.empty V) [] named.definitions a.program a.annotation.bounds rfl
     (admit_ok accepted).1
   have roles := (checkedTables M a.program.defs
     (List.nodup_append.mp a.program.distinct).1 (acceptedBodies _ checked)).2

@@ -73,6 +73,29 @@ def FunctionContracts.check (hs : List (FnHeader V)) : Except (HeaderError V) (F
   if keys : (hs.map (·.key)).Nodup then (checkHeaders hs).map (fun checked => ⟨checked,keys⟩)
   else .error .duplicateKeys
 
+/-- The checked headers of a list are what the check of its headers gives. -/
+theorem checkHeaders_complete : ∀ {hs : List (FnHeader V)} (entries : HList CheckedHeader hs),
+    checkHeaders hs = .ok entries
+  | [], .nil => rfl
+  | h :: hs, .cons entry rest => by
+      obtain ⟨c, ok⟩ := entry
+      simp only [checkHeaders, readHeader_complete h ok, checkHeaders_complete rest]
+      rfl
+
+/-- **The catalogue is a function of the headers**: any catalogue of them is what the check
+gives. A catalogue that is carried from one definition to the next is therefore the one that
+a check of the headers alone would compute. -/
+theorem FunctionContracts.check_complete {hs : List (FnHeader V)} (c : FunctionContracts hs) :
+    FunctionContracts.check hs = .ok c := by
+  obtain ⟨entries, distinct⟩ := c
+  simp only [FunctionContracts.check, distinct, ↓reduceDIte, checkHeaders_complete entries]
+  rfl
+
+/-- A catalogue with one more checked header, whose key none of the others has. -/
+def FunctionContracts.cons {hs : List (FnHeader V)} {h : FnHeader V} (c : FunctionContracts hs)
+    (entry : CheckedHeader h) (fresh : h.key ∉ hs.map (·.key)) : FunctionContracts (h :: hs) :=
+  ⟨.cons entry c.entries, List.nodup_cons.mpr ⟨fresh, c.distinct⟩⟩
+
 /-- Nested operands of builtin conditions apply a single-result operation to selected input positions. -/
 def argumentExpressions {Raw : Type} : List Nat → Exprs Raw
   | [] => .nil

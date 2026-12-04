@@ -67,12 +67,26 @@ def checkFactEvidence (f : TypedFn V hs hdr) : Except (List (ProgramRefusal V)) 
   | some entry => .error [FunctionReport.atSite hdr.key entry.1 .factEvidence]
   | none => .ok ()
 
-/-- Check the stored notes of an elaborated function and preserve its structured diagnostics. -/
-def checkStored (f : TypedFn V hs hdr) : Except (List (ProgramRefusal V)) (List (Place × Nat)) := do
-  let catalog ← (FunctionContracts.check hs).mapError fun reason => [FunctionReport.catalog hs hdr.key reason]
+/-- Check the stored notes of an elaborated function against a catalogue that is given, and
+preserve its structured diagnostics. -/
+def checkStoredWith (catalog : FunctionContracts hs) (f : TypedFn V hs hdr) :
+    Except (List (ProgramRefusal V)) (List (Place × Nat)) := do
   let bounds ← (catalog.checkFunction f [] f.notes).mapError fun reason => (FunctionReport.body catalog f f [] reason).1
   checkFactEvidence f
   return bounds
+
+/-- Check the stored notes of an elaborated function and preserve its structured diagnostics.
+The catalogue is the one that the headers give. -/
+def checkStored (f : TypedFn V hs hdr) : Except (List (ProgramRefusal V)) (List (Place × Nat)) := do
+  let catalog ← (FunctionContracts.check hs).mapError fun reason => [FunctionReport.catalog hs hdr.key reason]
+  checkStoredWith catalog f
+
+/-- **The stored check is the check against any catalogue of the headers.** A check of
+definitions in order carries the catalogue and does not compute it again. -/
+theorem checkStored_carried (catalog : FunctionContracts hs) (f : TypedFn V hs hdr) :
+    checkStored f = checkStoredWith catalog f := by
+  simp only [checkStored, FunctionContracts.check_complete catalog]
+  rfl
 
 /-- Each side uses its own lexical annotations. The candidate must justify all its facts. -/
 def compareStored (source candidate : TypedFn V hs hdr) :

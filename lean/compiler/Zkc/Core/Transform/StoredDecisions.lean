@@ -30,14 +30,25 @@ theorem checkStored_accepted (f : TypedFn V hs hdr) {bounds}
   | error e => simp [checkStored, hc, Except.mapError, Bind.bind, Except.bind] at ok
   | ok catalog =>
     cases hf : catalog.checkFunction f [] f.notes with
-    | error e => simp [checkStored, hc, hf, Except.mapError, Bind.bind, Except.bind] at ok
+    | error e => simp [checkStored, checkStoredWith, hc, hf, Except.mapError, Bind.bind, Except.bind] at ok
     | ok bs =>
       cases he : checkFactEvidence f with
-      | error e => simp [checkStored, hc, hf, he, Except.mapError, Bind.bind, Except.bind] at ok
+      | error e => simp [checkStored, checkStoredWith, hc, hf, he, Except.mapError, Bind.bind, Except.bind] at ok
       | ok u =>
         cases u
-        simp [checkStored, hc, hf, he, Except.mapError, Bind.bind, Except.bind, Pure.pure, Except.pure] at ok
+        simp [checkStored, checkStoredWith, hc, hf, he, Except.mapError, Bind.bind, Except.bind, Pure.pure, Except.pure] at ok
         exact ⟨catalog, ok ▸ hf, acceptedEvidence f he catalog⟩
+
+/-- A function that passes its check against a catalogue has a summary that its header's
+reader gives. -/
+theorem checkStoredWith_reads {catalog : FunctionContracts hs} {f : TypedFn V hs hdr} {bounds}
+    (ok : checkStoredWith catalog f = .ok bounds) (source : HeaderClause V) :
+    readHeader hdr ≠ .error source := by
+  intro failed
+  obtain ⟨_, checked, _⟩ := checkStored_accepted f ((checkStored_carried catalog f).trans ok)
+  obtain ⟨summary, translated, _⟩ := FunctionContracts.checkedBody _ f checked
+  rw [readHeader_complete hdr translated] at failed
+  cases failed
 
 theorem compareStored_accepted (f g : TypedFn V hs hdr) {bounds}
     (ok : compareStored f g = .ok bounds) :

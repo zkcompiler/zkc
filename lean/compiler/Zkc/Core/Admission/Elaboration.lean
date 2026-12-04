@@ -145,7 +145,7 @@ theorem erase_elaborateFrom : ∀ (p : Typed V) (definitions : List (Definition 
         · rename_i inputs b ok found
           have erased := eraseFn_elab body found
           rw [erase_elaborateFrom _ rest q elaborated]
-          simp only [Typed.add, Defs.erase, erased, List.append_assoc, List.cons_append,
+          simp only [Typed.add, Elaborated.defs, Defs.erase, erased, List.append_assoc, List.cons_append,
             List.nil_append]
   | p, .protocol key roles ins outs region :: rest, q, elaborated => by
       simp only [elaborateFrom, elaborateDefinition] at elaborated
@@ -156,7 +156,7 @@ theorem erase_elaborateFrom : ∀ (p : Typed V) (definitions : List (Definition 
         · rename_i typed found
           have erased := eraseProtocol_elab region found
           rw [erase_elaborateFrom _ rest q elaborated]
-          simp only [Typed.add, Defs.erase, erased, List.append_assoc, List.cons_append,
+          simp only [Typed.add, Elaborated.defs, Defs.erase, erased, List.append_assoc, List.cons_append,
             List.nil_append]
 
 /-- The round trip of a program, elaborated then erased: a program that elaboration gives
