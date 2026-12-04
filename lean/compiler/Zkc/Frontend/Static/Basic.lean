@@ -267,13 +267,18 @@ def staticProduct (place : Span) (subject : CompileM String) (a b : Nat) : Compi
   spendStatic place subject (cost := sizeCost a + sizeCost b)
   return a * b
 
+/-- What the power of two static naturals costs: its exponent when the source writes it, and
+the size of its result. It is computed from the operands, before the power. -/
+def powerCost (a b : Nat) (written : Bool := true) : Nat :=
+  let size := if a ≤ 1 then 1 else b * (a.log2 + 1) / 1024 + 1
+  if written then b + size else size
+
 /-- The power of two static naturals. A power that the source writes costs its exponent, and
 every power costs the size of its result; it is not computed when the budget does not allow
 them: a power whose result no machine holds leaves the check incomplete. -/
 def staticPower (place : Span) (subject : CompileM String) (a b : Nat) (written : Bool := true) :
     CompileM Nat := do
-  let size := if a ≤ 1 then 1 else b * (a.log2 + 1) / 1024 + 1
-  spendStatic place subject (cost := if written then b + size else size)
+  spendStatic place subject (cost := powerCost a b written)
   return a ^ b
 
 def renderValueM (value : StaticValue) : CompileM String := return renderValue (← get) value
