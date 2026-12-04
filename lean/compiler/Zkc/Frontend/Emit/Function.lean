@@ -173,39 +173,81 @@ def elaborateBody (inst : InstanceId) (description : String) (env : Env)
   let code ← checkedFunction inst description tree result false
   return (code, state.resolved, tree, state.nextLocal)
 
-/-- The type members of a module parameter that a `where` in scope equates with a type: in both
-elaborations they are that type (SP12). -/
-def equatedMembers (found : Declaration) (reference : ParameterRef) : CompileM (Array String) := do
+/-- The values of an instance in its opaque elaboration, given the applications of type members
+that are opened, one list a parameter: each module parameter stands for its module with every
+other application of a type member fresh (SP12). -/
+def opaqueValuesAt (found : Declaration) (values : Array StaticValue)
+    (opened : Array (Array (String × Array StaticValue))) : CompileM (Array StaticValue) := do
+  let parameters := deployedParameters (← program) found
+  let mut result := values
+  for index in [0:parameters.size] do
+    let (reference, _) := parameters[index]!
+    unless (← parameterClass reference) == .«module» do continue
+    let some (.«module» real) := values[index]? | continue
+    let inst ← Instances.opaqueModule reference (opened[index]?.getD #[]) real
+    result := result.set! index (.«module» inst)
+  return result
+
+/-- The applications of type members that the `where`s in scope open at the opaque values
+`opaque`, each with the index of its parameter: an equation one side of which is a fresh type
+of a parameter and the other a type in which no fresh type occurs (SP12). The sides are
+evaluated in the opaque elaboration, so a name that stands for a fresh type is one, and a
+member that another equation has opened is what it is at the instance. A side that does not
+evaluate here opens nothing, and leaves no refusal: the instance has checked the `where`
+(SP4). -/
+def openedBy (found : Declaration) («opaque» : Array StaticValue) :
+    CompileM (Array (Nat × String × Array StaticValue)) := do
   let program ← program
-  let mut result : Array String := #[]
+  let modules ← getModules
+  let env := instanceEnv program found «opaque»
+  let mut result := #[]
   for scope in found.scopes do
-    let some entry := program.scopes[scope]? | continue
-    let some whereClause := entry.whereClause | continue
-    for constraint in whereClause.constraints do
+    let some lowered := modules.loweredScope? scope | continue
+    let scopeEnv := { env with file := ((program.scopes[scope]?).map (·.file)).getD env.file }
+    for constraint in lowered.constraints do
       let .compare _ .equal left right := constraint | continue
-      for side in [left, right] do
-        let .path _ path := side | continue
-        let steps ← recover (stepsOf { file := entry.file } path) (pure #[])
-        let kinds : List Step := (steps.map (·.step)).toList
-        if let [Step.parameter other, Step.member name _] := kinds then
-          if other == reference && !result.contains name then result := result.push name
+      let saved ← get
+      let sides ← recover (skipped := true) (waits := true)
+        (do return some (← Static.evalAny scopeEnv left, ← Static.evalAny scopeEnv right)) do
+          modify fun state =>
+            { state with log := saved.log, stack := saved.stack, moduleReads := saved.moduleReads }
+          return none
+      let some (.type a, .type b) := sides | continue
+      for (fresh, other) in [(a, b), (b, a)] do
+        let .«opaque» inst member arguments _ := fresh | continue
+        let some index := «opaque».findIdx? fun
+            | .«module» parameter => parameter == inst
+            | _ => false
+          | continue
+        if ((Static.realType (← get) other).run {}).1 then
+          result := result.push (index, member, arguments)
   return result
 
 /-- The values of an instance in its opaque elaboration: each module parameter stands for its
 module with fresh type members (SP12); and each parameter with its bound, as the chain line writes
-it. -/
+it. A `where` in scope opens an application of a type member when it equates it with a type in
+which no fresh type occurs; what one equation opens is no fresh type in the next, so the opened
+applications are found by repeating until an equation opens no more. -/
 def opaqueValues (found : Declaration) (values : Array StaticValue) :
     CompileM (Array StaticValue × Array String) := do
   let program ← program
   let parameters := deployedParameters program found
-  let mut result := values
+  let mut opened : Array (Array (String × Array StaticValue)) := parameters.map fun _ => #[]
+  let mut result ← opaqueValuesAt found values opened
+  let mut settled := false
+  while !settled do
+    settled := true
+    for (index, member, arguments) in ← openedBy found result do
+      let list := opened[index]?.getD #[]
+      unless list.contains (member, arguments) do
+        opened := opened.set! index (list.push (member, arguments))
+        settled := false
+    unless settled do result ← opaqueValuesAt found values opened
   let mut over : Array String := #[]
   for index in [0:parameters.size] do
     let (reference, parameter) := parameters[index]!
     unless (← parameterClass reference) == .«module» do continue
-    let some (.«module» real) := values[index]? | continue
-    let inst ← Instances.opaqueModule reference (← equatedMembers found reference) real
-    result := result.set! index (.«module» inst)
+    let some (.«module» _) := values[index]? | continue
     let boundText := (parameter.bound.map fun bound => " + ".intercalate (bound.sorts.toList.map fun
       | .path path => exprText (.path path.span path)
       | .nat _ => "nat"

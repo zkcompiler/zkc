@@ -46,9 +46,9 @@ structure InstanceKey where
   (SP10). -/
   owner : Option InstanceId := none
   /-- For a module instance that a module parameter stands for in the opaque typing (SP12): the
-  parameter, and the type members that a `where` in scope equates with a type. Its other type
-  members are fresh types. -/
-  opaqueFor : Option (ParameterRef × Array String) := none
+  parameter, and the applications of its type members that a `where` in scope opens, each as the
+  member and its static arguments. Every other application of a type member is a fresh type. -/
+  opaqueFor : Option (ParameterRef × Array (String × Array StaticValue)) := none
   /-- Generated records share the protocol arguments and have distinct identities (§8). -/
   view : Option ProtocolView := none
   deriving Inhabited, BEq, Hashable
@@ -65,8 +65,10 @@ inductive MemberValue where
   | row (name : String)
   /-- A type member with static parameters of its own, of a module that a module parameter
   stands for in the opaque typing: each application is a fresh type, with the sorts of the
-  member's bound (SP12). -/
-  | opaqueType (sorts : Array String)
+  member's bound, unless a `where` in scope opens that application (SP12). `declared` is the
+  member's declaration in the interface, whose parameters order the arguments; `actual` is the
+  member of the module that the parameter stands for. -/
+  | opaqueType (sorts : Array String) (declared : DeclarationId) (actual : MemberValue)
   /-- An opaque parameter view of a receiver being checked. Resolve this member through
   that receiver if the view actually reads it. -/
   | fromReceiver (receiver : InstanceId)

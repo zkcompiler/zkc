@@ -394,6 +394,27 @@ mutual
     match value with
     | .«module» inst =>
       let found ← lookupModuleMember inst name place
+      let found ← match found with
+        | some (.opaqueType sorts declared actual) =>
+          -- an application of a type member that is opaque (SP12): a fresh type per arguments,
+          -- which are bound as those of any member are (SP5); or, where a `where` in scope
+          -- opens this application, what it is in the module that the parameter stands for
+          let member ← declaration declared
+          let own := (deployedParameters state.program member).filter fun (reference, _) =>
+            some reference.scope == member.ownScope
+          let assigned ← assignWritten env declared own {} (args.getD #[]) place
+          let values ← own.mapM fun (reference, parameter) => do
+            let some value := assigned[reference]?
+              | refuse "SP6" place
+                  s!"cannot infer `{parameter.name.text}` of `{name}`; write `{name}<{parameter.name.text} = …>`"
+            return value
+          let opened := (((state.table.allocatedKey? inst).bind (·.opaqueFor)).map (·.2)).getD #[]
+          unless opened.contains (name, values) do
+            return .value (.type (.opaque inst name values sorts))
+          match actual with
+          | .fromReceiver receiver => resolveModuleMember receiver name place
+          | other => pure (some other)
+        | other => pure other
       match found with
       | some (.type type) => return .value (.type type)
       | some (.natural number) => return .value (.natural number)
@@ -404,12 +425,7 @@ mutual
         return .declarations #[(id, args)] (instanceEnv state.program owner instanceKey.arguments).values
       | some (.row _) => return .other "a function"
       | some (.fromReceiver _) => throw (.defect "an unresolved module member projection")
-      | some (.opaqueType sorts) =>
-        -- an application of a type member that is opaque (SP12): a fresh type per arguments
-        let mut values := #[]
-        for arg in args.getD #[] do
-          if let .term _ _ term := arg then values := values.push (← evalAny env term)
-        return .value (.type (.opaque inst name values sorts))
+      | some (.opaqueType ..) => throw (.defect "an opened type member that is still opaque")
       | none =>
         -- a module bound to the vocabulary or to an asset has the members that its row or its
         -- asset gives: one that they do not give is not known here
@@ -568,11 +584,15 @@ mutual
     let mut position := 0
     let mut numerals := #[]
     let mut used := #[]
+    let mut byName := false
     for arg in args do
       let (span, label, term?) ← match arg with
         | .term span label term => pure (span, label, some term)
         | .inferred span label => pure (span, label, none)
         | .spec .. => continue
+      if label.isSome then byName := true
+      else if byName then
+        refuse "SP5" span s!"a positional static argument of `{name}` follows a named one: positional arguments precede named ones"
       let (reference, parameter) ← match label with
         | none =>
           let some next := candidates[position]?

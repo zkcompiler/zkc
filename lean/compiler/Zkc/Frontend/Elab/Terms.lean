@@ -221,7 +221,7 @@ mutual
         let .«opaque» «module» _ _ _ := fresh | mismatch source target place quote ""
         let state ← getThe Compile.State
         let parameter : Option String := ((state.table.allocatedKey? «module»).bind (·.opaqueFor)).bind
-          fun (entry : ParameterRef × Array String) =>
+          fun (entry : ParameterRef × Array (String × Array StaticValue)) =>
             ((state.program.scopes[entry.1.scope]?).bind (·.parameters[entry.1.index]?)).map (·.name.text)
         let interface : Option String := match state.table.content? «module» with
           | some (.«module» interfaces _) =>

@@ -1259,8 +1259,9 @@ named ones. A list in which two or more natural arguments are numerals writes it
 name (`Gkr<d = 4, w = 2>`); naturals given by names or terms may be positional
 (`Circuit<d, w>`). A positional list may be shorter than the parameter list: the missing
 trailing arguments are inferred; `_` stands for an inferred argument that is not trailing. A
-named list omits what is inferred. **Message:** "`<m>` takes the naturals `<d>`, `<w>`: write
-them by name, `<m><d = …, w = …>`".
+named list omits what is inferred. **Messages:** "`<m>` takes the naturals `<d>`, `<w>`: write
+them by name, `<m><d = …, w = …>`"; "a positional static argument of `<m>` follows a named one:
+positional arguments precede named ones".
 
 **SP6. Inference.** The static arguments that a reference does not write are found by this
 procedure, at the instance in which the reference stands (so every type of an argument is closed
@@ -1548,6 +1549,16 @@ module argument, is typed at it: a helper generic over a type parameter that com
 arguments is refused at that instance, so a helper cannot observe the carrier either. A `where`
 in scope that equates the member with a type (`X::T == F`) makes it that type in both typings:
 the definition has asked for the carrier.
+
+The type of such an equation is one in which no fresh type occurs, as the opaque typing
+evaluates the two sides. An equation of a member with itself, between two members
+(`X::T == Y::T`), or with a type in which a fresh type occurs (`X::T == (Y::T, nat)`, or a name
+that stands for one) asks for no carrier and opens nothing: it is a requirement on the instance
+(SP4), and the members stay distinct fresh types. A member that one equation opens is no fresh
+type in another: `where (X::T == nat, Y::T == X::T)` opens both. An equation on an application
+of a member opens that application: `X::T<1> == F` leaves `X::T<2>` fresh. The arguments of an
+application are bound as SP5 binds them, so a named list in another order is the same
+application.
 
 A definition that passes uses its carrier only through the interface. The formal library has one
 theorem for all such definitions, over the local dialect: two interpretations of `I` that are
