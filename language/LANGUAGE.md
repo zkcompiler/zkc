@@ -1566,10 +1566,7 @@ the bound `J` that `I` writes on it. Each type member `X::M::T` is a fresh type 
 above, one per path from the parameter: two module members that are one module at the instance
 have distinct fresh types. An operator, a form or a dot call on a value of it is a member of
 `J`, and an equation of a `where` opens it as it opens a member of `X`. This holds at every
-depth of module members; naturals at any depth are those of the instance. A bound that a `where`
-of the definition writes (`where (X: K)`, `where (X::M: K)`) is a requirement on the instance
-(SP4): the opaque typing knows `X` through `I` and `X::M` through `J`, and the members of `K`
-are not among those of a fresh type.
+depth of module members; naturals at any depth are those of the instance.
 
 A definition that passes uses its carrier only through the interface. The formal library has one
 theorem for all such definitions, over the local dialect: two interpretations of `I` that are

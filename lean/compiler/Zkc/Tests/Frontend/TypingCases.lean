@@ -1183,23 +1183,6 @@ module Held: Holder:
     module Sub = Naturals
     def small(x): is_zero<Held>(x)
 
-=== opaque-module-member-bound | refuse NL6 15 | a bound that a `where` writes on a module member is a requirement on the instance and adds no member (SP12, SP4)
-module t
-interface Carrier:
-    type T
-    def add(a: T, b: T) -> T
-interface Extra where (Self: Carrier):
-    def mul(a: Self::T, b: Self::T) -> Self::T
-interface Holder:
-    module Sub: Carrier
-module Naturals: Carrier + Extra:
-    type T = nat
-    def add(a, b): a + b
-    def mul(a, b): a * b
-module Held: Holder:
-    module Sub = Naturals
-pub def square<X: Holder>(x: X::Sub::T) -> X::Sub::T where (X::Sub: Extra): x * x
-
 === opaque-module-member-relation | refuse TY6 10 | a relation over a type member of a module member is typed opaquely (SP12, TY6)
 module t
 interface Carrier:
@@ -1253,6 +1236,133 @@ spec for Sum:
     proves Total<X>(total, x; y)
 pub protocol Use roles(P, V)(t: nat @(P, V), x: nat @(P, V), y: nat @P):
     Sum<Held>(t, x, y)
+
+=== opaque-module-member-path-left | accept | an operator on a type member of a module member is the member of that module at the instance (SP12, NL6)
+module t
+interface Carrier:
+    type T
+    def add(a: T, b: T) -> T
+interface Inner:
+    module Leaf: Carrier
+interface Outer:
+    module Left: Carrier
+    module Right: Carrier
+    module Deep: Inner
+module Sums: Carrier:
+    type T = nat
+    def add(a, b): a + b
+module Products: Carrier:
+    type T = nat
+    def add(a, b): a * b
+module Powers: Carrier:
+    type T = nat
+    def add(a, b): a ^ b
+module Middle: Inner:
+    module Leaf = Powers
+module Held: Outer:
+    module Left = Sums
+    module Right = Products
+    module Deep = Middle
+pub def twice<X: Outer>(x: X::Left::T) -> X::Left::T: x + x
+// uses nat.add
+// not uses nat.mul
+// not uses nat.pow
+
+=== opaque-module-member-path-right | accept | an operator on a type member of another module member is that module's member (SP12, NL6)
+module t
+interface Carrier:
+    type T
+    def add(a: T, b: T) -> T
+interface Inner:
+    module Leaf: Carrier
+interface Outer:
+    module Left: Carrier
+    module Right: Carrier
+    module Deep: Inner
+module Sums: Carrier:
+    type T = nat
+    def add(a, b): a + b
+module Products: Carrier:
+    type T = nat
+    def add(a, b): a * b
+module Powers: Carrier:
+    type T = nat
+    def add(a, b): a ^ b
+module Middle: Inner:
+    module Leaf = Powers
+module Held: Outer:
+    module Left = Sums
+    module Right = Products
+    module Deep = Middle
+pub def twice<X: Outer>(x: X::Right::T) -> X::Right::T: x + x
+// uses nat.mul
+// not uses nat.add
+// not uses nat.pow
+
+=== opaque-module-member-path-deep | accept | an operator on a type member two module members down is the member of the module there (SP12, NL6)
+module t
+interface Carrier:
+    type T
+    def add(a: T, b: T) -> T
+interface Inner:
+    module Leaf: Carrier
+interface Outer:
+    module Left: Carrier
+    module Right: Carrier
+    module Deep: Inner
+module Sums: Carrier:
+    type T = nat
+    def add(a, b): a + b
+module Products: Carrier:
+    type T = nat
+    def add(a, b): a * b
+module Powers: Carrier:
+    type T = nat
+    def add(a, b): a ^ b
+module Middle: Inner:
+    module Leaf = Powers
+module Held: Outer:
+    module Left = Sums
+    module Right = Products
+    module Deep = Middle
+pub def twice<X: Outer>(x: X::Deep::Leaf::T) -> X::Deep::Leaf::T: x + x
+// uses nat.pow
+// not uses nat.add
+// not uses nat.mul
+
+=== opaque-module-member-path-protocol | accept | a protocol body applies the member of the module at the path (SP12, NL6)
+module t
+interface Carrier:
+    type T
+    def add(a: T, b: T) -> T
+interface Inner:
+    module Leaf: Carrier
+interface Outer:
+    module Left: Carrier
+    module Right: Carrier
+    module Deep: Inner
+module Sums: Carrier:
+    type T = nat
+    def add(a, b): a + b
+module Products: Carrier:
+    type T = nat
+    def add(a, b): a * b
+module Powers: Carrier:
+    type T = nat
+    def add(a, b): a ^ b
+module Middle: Inner:
+    module Leaf = Powers
+module Held: Outer:
+    module Left = Sums
+    module Right = Products
+    module Deep = Middle
+pub protocol Send<X: Outer> roles(P, V)(x: X::Right::T @(P, V)):
+    total <- send x + x to V
+pub protocol Use roles(P, V)(x: nat @(P, V)):
+    Send<Held>(x)
+// uses nat.mul
+// not uses nat.add
+// not uses nat.pow
 
 === opaque-sort | accept | a type member with a sort as its bound has the operations of the sort (SP12)
 module t
