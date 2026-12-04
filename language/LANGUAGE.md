@@ -1561,6 +1561,13 @@ member opens that application: `X::T<1> == F` leaves `X::T<2>` fresh. The argume
 application are bound as SP5 binds them, so a named list in another order is the same
 application.
 
+A module member of `X` (a `module M: J` of `I`) is known in the opaque typing as `X` is, through
+the bound `J` that `I` writes on it. Each type member `X::M::T` is a fresh type by the rule
+above, one per path from the parameter: two module members that are one module at the instance
+have distinct fresh types. An operator, a form or a dot call on a value of it is a member of
+`J`, and an equation of a `where` opens it as it opens a member of `X`. This holds at every
+depth of module members; naturals at any depth are those of the instance.
+
 A definition that passes uses its carrier only through the interface. The formal library has one
 theorem for all such definitions, over the local dialect: two interpretations of `I` that are
 related by a relation which the members preserve give related results. With homomorphisms as the

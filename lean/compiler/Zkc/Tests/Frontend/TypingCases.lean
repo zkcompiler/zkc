@@ -968,6 +968,139 @@ module Plain: Shaped:
 def first<X: Shaped, a: nat, b: nat>(x: X::T<b = b, a = a>) -> [nat; a]: [0; a]
 pub def swapped<X: Shaped>(x: X::T<a = 1, b = 2>) -> [nat; 1]: first<X>(x)
 
+=== opaque-module-member | accept | a type member of a module member is used through the interface of the module member (SP12, NL6)
+module t
+interface Carrier:
+    type T
+    def unit() -> T
+    def equal(a: T, b: T) -> bool
+    def add(a: T, b: T) -> T
+interface Holder:
+    module Sub: Carrier
+    type U
+    def lift(x: Sub::T) -> U
+module Naturals: Carrier:
+    type T = nat
+    def unit(): 0
+    def equal(a, b): a == b
+    def add(a, b): a + b
+module Held: Holder:
+    module Sub = Naturals
+    type U = nat
+    def lift(x): x
+def twice<C: Carrier>(x: C::T) -> C::T: C::add(x, x)
+pub def is_unit<X: Holder>(x: X::Sub::T) -> bool: x + x == X::Sub::unit()
+pub def lifted<X: Holder>(x: X::Sub::T) -> X::U: X::lift(twice<X::Sub>(x))
+def checked(x: nat) -> bool: is_unit<Held>(x)
+// uses nat.add
+
+=== opaque-module-member-literal | refuse TY6 8 | a type member of a module member has no literals (SP12, TY6)
+module t
+interface Carrier:
+    type T
+interface Holder:
+    module Sub: Carrier
+module Naturals: Carrier:
+    type T = nat
+pub def is_zero<X: Holder>(x: X::Sub::T) -> bool: x == 0
+module Held: Holder:
+    module Sub = Naturals
+
+=== opaque-module-member-equal | refuse SP12 8 | `==` on a type member of a module member whose interface declares no `equal` (SP12)
+module t
+interface Carrier:
+    type T
+interface Holder:
+    module Sub: Carrier
+module Naturals: Carrier:
+    type T = nat
+pub def same<X: Holder>(x: X::Sub::T) -> bool: x == x
+module Held: Holder:
+    module Sub = Naturals
+
+=== opaque-module-member-carrier | refuse SP12 9 | a type member of a module member is not the parameter's own type member (SP12)
+module t
+interface Carrier:
+    type T
+interface Holder:
+    module Sub: Carrier
+    type U
+module Naturals: Carrier:
+    type T = nat
+pub def crossed<X: Holder>(x: X::Sub::T) -> X::U: x
+module Held: Holder:
+    module Sub = Naturals
+    type U = nat
+
+=== opaque-module-member-equated | accept | a `where` opens a type member of a module member as it opens the parameter's (SP12)
+module t
+interface Carrier:
+    type T
+interface Holder:
+    module Sub: Carrier
+module Naturals: Carrier:
+    type T = nat
+pub def is_zero<X: Holder>(x: X::Sub::T) -> bool where (X::Sub::T == nat): x == 0
+module Held: Holder:
+    module Sub = Naturals
+
+=== opaque-module-member-inside | refuse SP12 9 | an equation with a type member of a module member opens nothing (SP12)
+module t
+interface Carrier:
+    type T
+interface Holder:
+    module Sub: Carrier
+    type U
+module Naturals: Carrier:
+    type T = nat
+pub def same<X: Holder>(x: X::U) -> bool where (X::U == X::Sub::T): x == x
+module Held: Holder:
+    module Sub = Naturals
+    type U = nat
+
+=== opaque-module-members-distinct | refuse SP12 9 | two module members that are one module at the instance have distinct fresh types (SP12)
+module t
+interface Carrier:
+    type T
+interface Pair:
+    module Left: Carrier
+    module Right: Carrier
+module Naturals: Carrier:
+    type T = nat
+pub def crossed<X: Pair>(x: X::Left::T) -> X::Right::T: x
+module Both: Pair:
+    module Left = Naturals
+    module Right = Naturals
+
+=== opaque-module-member-deep | refuse TY6 10 | a type member is fresh at every depth of module members (SP12)
+module t
+interface Carrier:
+    type T
+interface Inner:
+    module Leaf: Carrier
+interface Outer:
+    module Deep: Inner
+module Naturals: Carrier:
+    type T = nat
+pub def is_zero<X: Outer>(x: X::Deep::Leaf::T) -> bool: x == 0
+module Middle: Inner:
+    module Leaf = Naturals
+module Whole: Outer:
+    module Deep = Middle
+
+=== opaque-module-member-inference | accept | inference reads the arguments of a type member of a module member (SP12, SP6)
+module t
+interface Shaped:
+    type S<a: nat, b: nat>
+interface Holder:
+    module Shape: Shaped
+module Plain: Shaped:
+    type S<a: nat, b: nat> = ([nat; a], [bool; b])
+module Held: Holder:
+    module Shape = Plain
+def first<X: Holder, a: nat, b: nat>(x: X::Shape::S<b = b, a = a>) -> [nat; a]: [0; a]
+pub def one<X: Holder>(x: X::Shape::S<a = 1, b = 2>) -> [nat; 1]: first<X>(x)
+
 === opaque-sort | accept | a type member with a sort as its bound has the operations of the sort (SP12)
 module t
 type G = primitive(\"bls12-381.g1\")

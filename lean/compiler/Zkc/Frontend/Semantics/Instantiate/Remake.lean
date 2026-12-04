@@ -73,9 +73,9 @@ mutual
     | some standIn =>
       let real ← instantiate key.declaration arguments { description, span := place }
         (specification := key.specification)
-      let opened ← standIn.opened.mapM fun (member, values) =>
-        return (member, ← values.mapM (remakeValue discarded sharedPrefix place))
-      opaqueModule standIn.parameter opened real
+      let opened ← standIn.opened.mapM fun (path, member, values) =>
+        return (path, member, ← values.mapM (remakeValue discarded sharedPrefix place))
+      opaqueModule standIn.parameter standIn.path opened real
 end
 
 end Zkc.Frontend.Instances

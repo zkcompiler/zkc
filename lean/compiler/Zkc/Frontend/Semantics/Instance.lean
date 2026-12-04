@@ -45,9 +45,12 @@ one of them. -/
 structure OpaqueFor where
   /-- The module parameter. -/
   parameter : ParameterRef
-  /-- The applications of its type members that a `where` in scope opens, each as the member
-  and its static arguments. Every other application of a type member is a fresh type. -/
-  opened : Array (String × Array StaticValue)
+  /-- The module members from the parameter to the module: none for the parameter itself. -/
+  path : Array String := #[]
+  /-- The applications of type members that a `where` in scope opens, of this module and of the
+  module members below it: each as the module members from this module, the type member and
+  its static arguments. Every other application of a type member is a fresh type. -/
+  opened : Array (Array String × String × Array StaticValue)
   deriving Inhabited, BEq, Hashable
 
 /-- A declaration at values. `specification` holds the values of the specification-only
@@ -82,6 +85,9 @@ inductive MemberValue where
   member's declaration in the interface, whose parameters order the arguments; `actual` is the
   member of the module that the parameter stands for. -/
   | opaqueType (sorts : Array String) (declared : DeclarationId) (actual : MemberValue)
+  /-- A module member of a module that a module parameter stands for in the opaque typing: the
+  stand-in of the module that `actual` is, made when the member is read (SP12). -/
+  | opaqueModule (actual : MemberValue)
   /-- An opaque parameter view of a receiver being checked. Resolve this member through
   that receiver if the view actually reads it. -/
   | fromReceiver (receiver : InstanceId)
