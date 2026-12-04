@@ -85,6 +85,17 @@ partial def sizeSyntax (expr : Lowered.Expr) (indices : Bool := true) : ElabM Bo
       | _ => false
   | _ => return false
 
+/-- The module that a recorded resolution names at the instance: the module that the parameter
+stands for, or the module member reached from it (SP12). -/
+def resolvedModule (owner : Typing.MemberModule) (place : Span) : ElabM (Option InstanceId) := do
+  let some (.«module» top) := (← getContext).env.values[owner.parameter]? | return none
+  let mut inst := top
+  for name in owner.path do
+    let some (.«module» below) ← liftM (lookupModuleMember inst name place : CompileM _)
+      | return none
+    inst := below
+  return some inst
+
 /-- Runs `action`; a refusal or a wait leaves no refusal behind and gives nothing. A run-time
 index in a static position still asks for the body to be typed per iteration, a budget that ran
 out leaves the body not checked, and a defect goes on. -/
@@ -220,9 +231,9 @@ mutual
           | _, _ => none) then
         let .«opaque» «module» _ _ _ := fresh | mismatch source target place quote ""
         let state ← getThe Compile.State
-        let parameter : Option String := ((state.table.allocatedKey? «module»).bind (·.opaqueFor)).bind
-          fun (entry : OpaqueFor) =>
-            ((state.program.scopes[entry.parameter.scope]?).bind (·.parameters[entry.parameter.index]?)).map (·.name.text)
+        let parameter : Option String :=
+          ((state.table.allocatedKey? «module»).bind (·.opaqueFor)).map fun standIn =>
+            standInText state.program { standIn with path := #[] }
         let interface : Option String := match state.table.content? «module» with
           | some (.«module» interfaces _) =>
             (interfaces.applications[0]?).map fun (entry : DeclarationId × Array StaticValue) =>
@@ -1498,8 +1509,8 @@ to the end makes the caller wait or not checked; a refused body abandons the cal
       (expected : Option ClosedType) (path : String := "")
       (staticArgs : Option (Array Lowered.StaticArgument) := none) : ElabM (Option Typed.Expr) := do
     let key := resolvedPlace span (function ++ path)
-    if let some reference := (← getContext).resolutions[key]? then
-      let some (.«module» inst) := (← getContext).env.values[reference]? | throw .abandoned
+    if let some owner := (← getContext).resolutions[key]? then
+      let some inst ← resolvedModule owner span | throw .abandoned
       return some (← callModuleMember inst function args expected span staticArgs)
     -- the opaque elaboration records that this typing of the place found no member
     let noMember : ElabM (Option Typed.Expr) := do
@@ -1514,7 +1525,7 @@ to the end makes the caller wait or not checked; a refused body abandons the cal
     -- is no member of the interface either
     if function == "mul" && sorts.contains "Group" then return ← noMember
     let state ← getThe Compile.State
-    let some reference := ((state.table.allocatedKey? «module»).bind (·.opaqueFor)).map (·.parameter) | noMember
+    let some standIn := (state.table.allocatedKey? «module»).bind (·.opaqueFor) | noMember
     let some interfaces := (state.table.content? «module»).bind InstanceContent.moduleInterfaces? | noMember
     let program := state.program
     let declared := interfaces.applications.any fun (interface, _) =>
@@ -1524,16 +1535,15 @@ to the end makes the caller wait or not checked; a refused body abandons the cal
           | _ => false
     unless declared do
       let interface := ((interfaces.applications[0]?).map fun (id, _) => program.nameOf id).getD "?"
-      let parameter := ((program.scopes[reference.scope]?).bind (·.parameters[reference.index]?)).map
-        (·.name.text)
       let typeText ← renderTypeE type
       if function == "equal" then
         refuseHere "SP12" span
-          s!"`==` is not defined for `{typeText}` in a definition generic over `{parameter.getD "?"}: {interface}`: `{interface}` declares no `equal` for its type member"
+          s!"`==` is not defined for `{typeText}` in a definition generic over {genericOverText program standIn interface}: `{interface}` declares no `equal` for its type member"
       refuseHere "NL6" span
         s!"`{interface}` declares no `{function}`: an operator on its type member `{typeText}` is a member of the interface"
+    let owner : Typing.MemberModule := { parameter := standIn.parameter, path := standIn.path }
     modify fun builder =>
-      { builder with resolved := builder.resolved.push ⟨span, function ++ path, some reference⟩ }
+      { builder with resolved := builder.resolved.push ⟨span, function ++ path, some owner⟩ }
     return some (← callModuleMember «module» function args expected span staticArgs)
 
   /-- A call of the function member `name` of a module instance, in source or bound to a row. -/
@@ -1642,10 +1652,7 @@ to the end makes the caller wait or not checked; a refused body abandons the cal
     let first := Arg.typed receiver target.span (.span receiver.span)
     let memberModule : Option InstanceId ← do
       match (← getContext).resolutions[resolvedPlace span name.text]? with
-      | some reference =>
-        match (← getContext).env.values[reference]? with
-        | some (.«module» inst) => pure (some inst)
-        | _ => pure none
+      | some owner => resolvedModule owner span
       | none =>
         match receiver.type with
         | .«opaque» «module» .. => pure (some «module»)

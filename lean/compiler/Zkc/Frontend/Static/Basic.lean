@@ -171,6 +171,22 @@ def qualifiedName (program : Program) (id : DeclarationId) : String := Id.run do
     current := entry.parent
   return "::".intercalate names.reverse.toList
 
+/-- `X`, or `X::Sub`: the module parameter that a stand-in is for, with the module members from
+it (SP12). -/
+def standInText (program : Program) (standIn : OpaqueFor) : String :=
+  let parameter := ((program.scopes[standIn.parameter.scope]?).bind
+    (·.parameters[standIn.parameter.index]?)).map (·.name.text)
+  "::".intercalate (parameter.getD "?" :: standIn.path.toList)
+
+/-- How a message names what a definition is generic over, for a fresh type of the stand-in
+`standIn`, known through `interface`: `X: I` for the parameter itself; for a module member the
+parameter with the member and its bound, `X` with `X::Sub: J` (SP12). -/
+def genericOverText (program : Program) (standIn : OpaqueFor) (interface : String) : String :=
+  if standIn.path.isEmpty then s!"`{standInText program standIn}: {interface}`"
+  else
+    let parameter := standInText program { standIn with path := #[] }
+    s!"`{parameter}` with `{standInText program standIn}: {interface}`"
+
 mutual
   /-- A closed type as a message writes it. -/
   partial def renderTypeWith (state : Compile.State) (qualified : Bool) : ClosedType → String
@@ -194,8 +210,7 @@ mutual
     | .record id | .variant id | .specification id => renderInstanceWith state qualified id
     | .opaque «module» member arguments _ =>
       -- `X::T`: the parameter that the module stands for, and the member
-      let parameter := ((state.table.allocatedKey? «module»).bind (·.opaqueFor)).bind fun ({ parameter := reference, .. } : OpaqueFor) =>
-        ((state.program.scopes[reference.scope]?).bind (·.parameters[reference.index]?)).map (·.name.text)
+      let parameter := ((state.table.allocatedKey? «module»).bind (·.opaqueFor)).map (standInText state.program)
       let base := if qualified then s!"{renderInstanceWith state qualified «module»}::{member}" else s!"{parameter.getD "?"}::{member}"
       if arguments.isEmpty then base
       else s!"{base}<{", ".intercalate (arguments.toList.map (renderValueWith state qualified))}>"

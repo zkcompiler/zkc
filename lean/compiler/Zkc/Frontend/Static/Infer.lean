@@ -243,35 +243,43 @@ mutual
       unless ((state.table.content? inst).bind InstanceContent.moduleInterfaces?).isSome do return none
       if let some (.definition id) ← lookupModuleMember inst name place then return some id
       return none
+    -- the module that holds the member which a path ends in: the module that `Self` or a known
+    -- module parameter stands for, or a module member reached from it
+    let holder : Option InstanceId ← match steps with
+      | first :: rest@(_ :: _) =>
+        let start : Option InstanceId := match first with
+          | .self _ => problem.self?
+          | .parameter reference =>
+            match problem.known[reference]? with
+            | some (.«module» inst) => some inst
+            | _ => none
+          | _ => none
+        rest.dropLast.foldlM (init := start) fun current step => do
+          let (some inst, Step.member name _) := (current, step) | return none
+          match ← resolveModuleMember inst name place with
+          | some (.«module» below) => return some below
+          | _ => return none
+      | _ => pure none
+    let lastName : Option String := match steps.getLast? with
+      | some (Step.member name _) => some name
+      | _ => none
     -- the declaration that the reference names, with the segments that give it arguments: its
     -- own, and before it those of the declarations on the path (a module that an import fixed)
     let target : Option (DeclarationId × Array (DeclarationId × Option (Array Lowered.StaticArgument))) ←
-      match steps with
-      | [.self _, .member name _] => do
-        let some inst := problem.self? | pure none
+      match holder, lastName with
+      | some inst, some name =>
         pure ((← memberDefinition inst name).map fun id => (id, #[(id, lastArguments)]))
-      | [.parameter reference, .member name _] =>
-        match problem.known[reference]? with
-        | some (.«module» inst) => do pure ((← memberDefinition inst name).map fun id => (id, #[(id, lastArguments)]))
-        | _ => pure none
-      | _ => match segments.back? with
-        | some (.segment (.declaration id) _ _) =>
-          pure (some (id, segments.filterMap fun
-            | .segment (.declaration segmentId) arguments _ => some (segmentId, arguments)
-            | _ => none))
-        | _ => pure none
+      | _, _ => match steps with
+        | [.self _, .member ..] | [.parameter _, .member ..] => pure none
+        | _ => match segments.back? with
+          | some (.segment (.declaration id) _ _) =>
+            pure (some (id, segments.filterMap fun
+              | .segment (.declaration segmentId) arguments _ => some (segmentId, arguments)
+              | _ => none))
+          | _ => pure none
     -- two applications of one fresh type member are matched argument by argument (SP12)
-    let moduleOf : Option InstanceId := match steps with
-      | [.self _, .member ..] => problem.self?
-      | [.parameter reference, .member ..] =>
-        match problem.known[reference]? with
-        | some (.«module» inst) => some inst
-        | _ => none
-      | _ => none
+    let moduleOf := holder
     if let (some inst, .type (.«opaque» other member arguments _)) := (moduleOf, actual) then
-      let lastName : Option String := match steps.getLast? with
-        | some (Step.member name _) => some name
-        | _ => none
       if inst == other && lastName == some member then
         -- the written arguments by the member's parameters, as the fresh type has them (SP5)
         let terms : Array (Option Lowered.Expr) ← match ← lookupModuleMember inst member place with
@@ -293,9 +301,7 @@ mutual
       let some (id, written) := target | return problem
       let found ← declaration id
       -- the written arguments of a type member give the member's own parameters (SP8)
-      let ofMember := match steps with
-        | [.self _, .member ..] | [.parameter _, .member ..] => true
-        | _ => false
+      let ofMember := holder.isSome && lastName.isSome
       let shared (reference : ParameterRef) : Bool :=
         problem.unknowns.contains reference || problem.known.contains reference ||
           (ofMember && some reference.scope != found.ownScope)

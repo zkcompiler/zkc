@@ -52,7 +52,7 @@ structure Context where
   /-- In the elaboration at the instance of a definition generic over a module parameter
   (SP12): the places that its opaque elaboration resolved to a member of the parameter's
   interface. -/
-  resolutions : Std.HashMap Typing.ResolvedPlace ParameterRef := {}
+  resolutions : Std.HashMap Typing.ResolvedPlace Typing.MemberModule := {}
   /-- The elaboration is the opaque one of a definition generic over a module parameter (SP12):
   every typing of a place that may be a member of an interface is recorded. -/
   «opaque» : Bool := false

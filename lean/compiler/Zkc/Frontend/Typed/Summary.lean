@@ -59,6 +59,13 @@ structure Row where
 first and the last byte, and the member's name. -/
 abbrev ResolvedPlace := String × UInt32 × UInt32 × String
 
+/-- The module whose interface has a resolved member: a module parameter, or the module member
+reached from it by `path` (SP12). -/
+structure MemberModule where
+  parameter : ParameterRef
+  path : Array String := #[]
+  deriving Inhabited, BEq, Hashable
+
 /-- One typing of a place by the opaque elaboration of a definition generic over a module
 parameter (SP12): the place, the name of the function that an operator, a form or a dot call
 there is, and the parameter whose interface has it as a member, or none where that typing found
@@ -68,7 +75,7 @@ once for each. -/
 structure PlaceTyping where
   span : Syntax.Span
   function : String
-  parameter : Option ParameterRef
+  parameter : Option MemberModule
 
 /-- The place of a typing. -/
 def PlaceTyping.place (typing : PlaceTyping) : ResolvedPlace :=
@@ -92,7 +99,7 @@ structure FunctionCode where
   /-- In the opaque elaboration of a definition generic over a module parameter (SP12): each
   place at which an operator, a form or a dot call was resolved to a member of the parameter's
   interface, with the member's name, and the parameter. -/
-  resolved : Array (ResolvedPlace × ParameterRef) := #[]
+  resolved : Array (ResolvedPlace × MemberModule) := #[]
   deriving Inhabited
 
 /-- A core site of a protocol: the event of the text it belongs to (EV3), its part, the name
@@ -161,7 +168,7 @@ structure ProtocolCode where
   specificationArguments : Array SpecificationArgument := #[]
   /-- In the opaque elaboration of a protocol generic over a module parameter (SP12): the
   places resolved to a member of the parameter's interface, and the parameter. -/
-  resolved : Array (ResolvedPlace × ParameterRef) := #[]
+  resolved : Array (ResolvedPlace × MemberModule) := #[]
   waiting : Option String := none
   specificationOnly : Bool := false
   deriving Inhabited

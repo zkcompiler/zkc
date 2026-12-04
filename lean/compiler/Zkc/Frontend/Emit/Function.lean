@@ -155,7 +155,7 @@ members of the parameter's interface (SP12). The code, and those places. -/
 def elaborateBody (inst : InstanceId) (description : String) (env : Env)
     (parameters : Array (Lowered.Binder × ClosedType)) (result : ClosedType) (body : Lowered.Expr)
     (specification : Bool) (locals : Nat) (typeBody : InstanceId → Span → CompileM Unit)
-    (resolutions : Std.HashMap Typing.ResolvedPlace ParameterRef := {}) («opaque» : Bool := false) :
+    (resolutions : Std.HashMap Typing.ResolvedPlace Typing.MemberModule := {}) («opaque» : Bool := false) :
     CompileM (FunctionCode × Array Typing.PlaceTyping × Typed.FunctionBody × Nat) := do
   -- every refusal of the body is reported: a statement that is refused is an error node, and
   -- the statements after it are elaborated
@@ -177,14 +177,15 @@ def elaborateBody (inst : InstanceId) (description : String) (env : Env)
 that are opened, one list a parameter: each module parameter stands for its module with every
 other application of a type member fresh (SP12). -/
 def opaqueValuesAt (found : Declaration) (values : Array StaticValue)
-    (opened : Array (Array (String × Array StaticValue))) : CompileM (Array StaticValue) := do
+    (opened : Array (Array (Array String × String × Array StaticValue))) :
+    CompileM (Array StaticValue) := do
   let parameters := deployedParameters (← program) found
   let mut result := values
   for index in [0:parameters.size] do
     let (reference, _) := parameters[index]!
     unless (← parameterClass reference) == .«module» do continue
     let some (.«module» real) := values[index]? | continue
-    let inst ← Instances.opaqueModule reference (opened[index]?.getD #[]) real
+    let inst ← Static.opaqueModule reference #[] (opened[index]?.getD #[]) real
     result := result.set! index (.«module» inst)
   return result
 
@@ -196,10 +197,11 @@ member that another equation has opened is what it is at the instance. A side th
 evaluate here opens nothing, and leaves no refusal: the instance has checked the `where`
 (SP4). -/
 def openedBy (found : Declaration) («opaque» : Array StaticValue) (specification : Array Nat) :
-    CompileM (Array (Nat × String × Array StaticValue)) := do
+    CompileM (Array (Nat × Array String × String × Array StaticValue)) := do
   let program ← program
   let modules ← getModules
   let env := instanceEnv program found «opaque» specification
+  let parameters := deployedParameters program found
   let mut result := #[]
   for scope in found.scopes do
     let some lowered := modules.loweredScope? scope | continue
@@ -215,12 +217,21 @@ def openedBy (found : Declaration) («opaque» : Array StaticValue) (specificati
       let some (.type a, .type b) := sides | continue
       for (fresh, other) in [(a, b), (b, a)] do
         let .«opaque» inst member arguments _ := fresh | continue
-        let some index := «opaque».findIdx? fun
-            | .«module» parameter => parameter == inst
-            | _ => false
+        -- a fresh type of this typing: of the stand-in of a parameter, or of a module member
+        -- reached from it
+        let some standIn := ((← get).table.allocatedKey? inst).bind (·.opaqueFor) | continue
+        let some index := parameters.findIdx? fun (reference, _) => reference == standIn.parameter
           | continue
+        let some (.«module» top) := «opaque»[index]? | continue
+        let mut reached := some top
+        for name in standIn.path do
+          let some current := reached | break
+          reached := match ← Static.resolveModuleMember current name default with
+            | some (.«module» below) => some below
+            | _ => none
+        unless reached == some inst do continue
         if ((Static.realType (← get) other).run {}).1 then
-          result := result.push (index, member, arguments)
+          result := result.push (index, standIn.path, member, arguments)
   return result
 
 /-- The values of an instance in its opaque elaboration: each module parameter stands for its
@@ -232,15 +243,16 @@ def opaqueValues (found : Declaration) (values : Array StaticValue)
     (specification : Array Nat := #[]) : CompileM (Array StaticValue × Array String) := do
   let program ← program
   let parameters := deployedParameters program found
-  let mut opened : Array (Array (String × Array StaticValue)) := parameters.map fun _ => #[]
+  let mut opened : Array (Array (Array String × String × Array StaticValue)) :=
+    parameters.map fun _ => #[]
   let mut result ← opaqueValuesAt found values opened
   let mut settled := false
   while !settled do
     settled := true
-    for (index, member, arguments) in ← openedBy found result specification do
+    for (index, path, member, arguments) in ← openedBy found result specification do
       let list := opened[index]?.getD #[]
-      unless list.contains (member, arguments) do
-        opened := opened.set! index (list.push (member, arguments))
+      unless list.contains (path, member, arguments) do
+        opened := opened.set! index (list.push (path, member, arguments))
         settled := false
     unless settled do result ← opaqueValuesAt found values opened
   let mut over : Array String := #[]
@@ -255,11 +267,12 @@ def opaqueValues (found : Declaration) (values : Array StaticValue)
     over := over.push s!"`{parameter.name.text}: {boundText}`"
   return (result, over)
 
-/-- What a typing of a place stands for at an instance: the module that its parameter stands
-for, or no member. Two parameters that stand for one module read the same. -/
+/-- What a typing of a place stands for at an instance: the module that its parameter, or the
+module member reached from it, stands for; or no member. Two of them that stand for one module
+read the same. -/
 inductive PlaceReading where
   | «module» (inst : InstanceId)
-  | parameter (reference : ParameterRef)
+  | parameter (owner : Typing.MemberModule)
   | noMember
   deriving BEq
 
@@ -271,28 +284,32 @@ read wrongly, and the definition waits: it is a valid definition that this elabo
 handle. `values` are the instance's values, in the order of the deployed parameters. -/
 def placeResolutions (name : String) (found : Declaration) (values : Array StaticValue)
     (typings : Array Typing.PlaceTyping) :
-    CompileM (Std.HashMap Typing.ResolvedPlace ParameterRef) := do
+    CompileM (Std.HashMap Typing.ResolvedPlace Typing.MemberModule) := do
   let parameters := deployedParameters (← program) found
   let index (reference : ParameterRef) := parameters.findIdx? fun (other, _) => other == reference
-  let reading : Option ParameterRef → PlaceReading
-    | none => .noMember
-    | some reference =>
-      match (index reference).bind (values[·]?) with
-      | some (.«module» inst) => .«module» inst
-      | _ => .parameter reference
+  let reading (owner? : Option Typing.MemberModule) : CompileM PlaceReading := do
+    let some owner := owner? | return .noMember
+    let some (.«module» top) := (index owner.parameter).bind (values[·]?) | return .parameter owner
+    let mut inst := top
+    for member in owner.path do
+      let some (.«module» below) ← Static.resolveModuleMember inst member default
+        | return .parameter owner
+      inst := below
+    return .«module» inst
   let worded (typing : Typing.PlaceTyping) : String :=
     match typing.parameter with
     | none => "as no member of an interface"
-    | some reference =>
-      let parameter := ((index reference).bind (parameters[·]?)).map (·.2.name.text)
-      s!"as the member `{typing.function}` of `{parameter.getD "?"}`"
+    | some owner =>
+      let parameter := ((index owner.parameter).bind (parameters[·]?)).map (·.2.name.text)
+      let written := "::".intercalate (parameter.getD "?" :: owner.path.toList)
+      s!"as the member `{typing.function}` of `{written}`"
   let mut first : Std.HashMap Typing.ResolvedPlace Typing.PlaceTyping := {}
-  let mut resolutions : Std.HashMap Typing.ResolvedPlace ParameterRef := {}
+  let mut resolutions : Std.HashMap Typing.ResolvedPlace Typing.MemberModule := {}
   for typing in typings do
     match first[typing.place]? with
     | none => first := first.insert typing.place typing
     | some earlier =>
-      unless reading earlier.parameter == reading typing.parameter do
+      unless (← reading earlier.parameter) == (← reading typing.parameter) do
         waitFor (s!"`{typing.function}` at {typing.span.file}:{typing.span.startLine}:" ++
           s!"{typing.span.startColumn} is typed more than once in the opaque typing of `{name}`: " ++
           s!"{worded earlier} and {worded typing}, which are not the same at this instance. " ++
@@ -312,7 +329,7 @@ def opaqueResolutions (inst : InstanceId) (description name : String) (found : D
     (result : Option Lowered.TypeTerm) (resultDefault : ClosedType) (body : Lowered.Expr)
     (specification : Bool) (locals : Nat) (typeBody : InstanceId → Span → CompileM Unit)
     (signature : Array StaticValue → CompileM (Env × Env)) :
-    CompileM (Std.HashMap Typing.ResolvedPlace ParameterRef × Typed.FunctionBody) := do
+    CompileM (Std.HashMap Typing.ResolvedPlace Typing.MemberModule × Typed.FunctionBody) := do
   let specificationValues := (((← get).table.allocatedKey? inst).map (·.specification)).getD #[]
   let (opaqueArguments, over) ← opaqueValues found values specificationValues
   let overText := ", ".intercalate over.toList
@@ -332,8 +349,8 @@ def opaqueResolutions (inst : InstanceId) (description name : String) (found : D
 /-- The opaque typing of a method's own module parameters has no public instances. Resolve
 all names in its debug tree and diagnostics before discarding the private signature table. -/
 def checkPrivateMember (check : CompileM
-    (Std.HashMap Typing.ResolvedPlace ParameterRef × Typed.FunctionBody)) :
-    CompileM (Std.HashMap Typing.ResolvedPlace ParameterRef × Typed.GenericBody) := do
+    (Std.HashMap Typing.ResolvedPlace Typing.MemberModule × Typed.FunctionBody)) :
+    CompileM (Std.HashMap Typing.ResolvedPlace Typing.MemberModule × Typed.GenericBody) := do
   let saved ← get
   let (outcome, checked) := check.run (← read) { saved with memberTyping := .validation }
   let freeze ← restoreObservations saved checked (reports := false)
