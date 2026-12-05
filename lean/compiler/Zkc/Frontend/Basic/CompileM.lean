@@ -320,12 +320,12 @@ def internFamily (family : Family) : CompileM FamilyId :=
     -- taken out of the state first, so that the table is changed in place
     let families := state.results.families
     let state := { state with env.results.families := {} }
-    let (families, number) := families.intern family
+    let (families, number, _) := families.intern family
     (number, { state with env.results.families := families })
 
 /-- The family with a number. -/
 def familyAt (number : FamilyId) : CompileM Family := do
-  let some family := (← get).results.families.entries[number]?
+  let some family := (← get).results.families.get? number
     | throw (.defect "a stand-in of a family that the run does not hold")
   return family
 

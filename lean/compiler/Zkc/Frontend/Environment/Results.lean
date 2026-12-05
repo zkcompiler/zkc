@@ -48,7 +48,7 @@ structure ResultStore where
   roots : Array (InstanceId × Emit.EntryKind) := #[]
   /-- The families of the opaque typings (SP12), each once. The key of a stand-in names its
   family by number, so the families are allocated and handed on with the keys. -/
-  families : Families := {}
+  families : Interner Family := {}
   /-- The instances first asked for as default instances (SP7). -/
   defaultInstances : Std.HashSet InstanceId := {}
   /-- The rows that bodies apply, by their identity. -/
@@ -212,7 +212,7 @@ def reserveNewKeys (store trial : ResultStore) : ResultStore :=
   { store with
     signatures := table.reserveNewKeys trial.signatures
     families :=
-      if store.families.entries.size < trial.families.entries.size then trial.families
+      if store.families.size < trial.families.size then trial.families
       else store.families }
 
 @[inline] def modifySignatures (store : ResultStore)

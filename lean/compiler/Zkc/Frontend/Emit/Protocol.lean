@@ -368,13 +368,13 @@ def protocolBody (inst : InstanceId) (typeBody : InstanceId → Span → Compile
             (specificationParameters state.program found).isEmpty then
           pure (some opaqueArguments)
         else do
-          let saved ← get
+          let (log, stack) := ((← get).log, (← get).stack)
           tryCatchThe Interrupt
             (some <$> (·.1) <$> opaqueValues name found instanceKey.arguments instanceKey.specification true)
             fun
               | .waiting reason =>
                 if reason == Static.unboundSpecificationParameter then do
-                  modify fun state => { state with log := saved.log, stack := saved.stack }
+                  modify fun state => { state with log, stack }
                   pure none
                 else throw (.waiting reason)
               | interrupt => throw interrupt

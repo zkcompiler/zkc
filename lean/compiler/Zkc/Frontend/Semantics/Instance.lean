@@ -141,24 +141,11 @@ structure Family where
   written : Option Written := none
   deriving Inhabited, BEq, Hashable
 
-/-- The number of a family among the families of a run. -/
+/-- The number of a family among the families of a run, each of which is kept once: a stand-in
+names its family by number, so finding a stand-in and naming a value in a family compare
+numbers and not what the families write. -/
 abbrev FamilyId := Nat
 
-/-- The families of a run, each once: a stand-in names its family by number, so finding a
-stand-in and naming a value in a family compare numbers and not what the families write. -/
-structure Families where
-  entries : Array Family := #[]
-  numbers : Std.HashMap Family FamilyId := {}
-  deriving Inhabited
-
-/-- The number of a family, which it gets when it is first asked for. -/
-def Families.intern (families : Families) (family : Family) : Families × FamilyId :=
-  match families.numbers[family]? with
-  | some number => (families, number)
-  | none =>
-    let number := families.entries.size
-    ({ entries := families.entries.push family, numbers := families.numbers.insert family number },
-      number)
 
 /-- What a module instance of the opaque typing stands in for (SP12): its family, the module
 parameter, its index in the family, and the module members from the parameter to the module.

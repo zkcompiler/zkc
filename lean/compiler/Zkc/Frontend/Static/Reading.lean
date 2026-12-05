@@ -256,10 +256,11 @@ inductive Attempt (α : Type) where
 another round the part says nothing yet: what it logged is dropped, and the round counts it.
 The one conjunct that is passed over is passed over in both. -/
 def attempt {α : Type} (loud passOver : Bool) (read : CompileM α) : CompileM (Attempt α) := do
-  let saved ← get
+  -- the two parts of the state that a dropped part is taken back from, and not the state: a
+  -- state that is held is copied where the part changes it
+  let (log, stack) := ((← get).log, (← get).stack)
   tryCatchThe Interrupt (.read <$> read) fun interrupt => do
-    let drop : CompileM Unit :=
-      modify fun state => { state with log := saved.log, stack := saved.stack }
+    let drop : CompileM Unit := modify fun state => { state with log, stack }
     match interrupt with
     | .waiting reason =>
       if passOver && reason == memberOfFreshType then
