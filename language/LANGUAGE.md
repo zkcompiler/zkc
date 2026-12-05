@@ -1249,7 +1249,8 @@ reached through a member; a bound names an interface through the module that dec
 
 **SP4. Constraints.** A `where` holds: a bound on a static path (`C::Value: TwoAdicField`,
 `Self: Kind`); a comparison of sizes (`<=`, `<`, `==`, `!=`, `>=`, `>`); an equality of types.
-The constraints of a `where` are its conjuncts. Every term is static: a constraint never mentions
+The constraints of a `where` are its conjuncts; a bound that names several sorts (`C: K + L`)
+is one conjunct a sort. Every term is static: a constraint never mentions
 a port, a parameter or a `spec` port, and it contains no call of a function. A `where` that calls a function is refused where it stands, at
 the declaration and before any instance; a member of a static thing (`F::Order`) and the size
 operators `log2( )` and `bytes( )` are not calls. A conjunct that mentions a specification-only static parameter
@@ -1594,7 +1595,8 @@ read for that application, when no fresh type occurs in its static arguments, as
 opens one. A conjunct that mentions a specification-only parameter (SP11) is read by the
 specification items of its scope, whose instances have checked it at the values given, and by
 no deployed item: a deployed body that names a member which only such a conjunct gives is
-refused. The instance checks every `where` as it did (SP4).
+refused, and an equation of such a conjunct opens nothing there. The instance checks every
+`where` as it did (SP4).
 
 A definition that passes uses its carrier only through the interface. That is what one theorem
 of the formal library needs, for all such definitions and over the local dialect: two
@@ -3729,12 +3731,13 @@ that signature. `Over` and `Lifted` are rings; `Degrees` is not one (its subtrac
 maximum) and is not of the sort `Ring`. What connects the interpretations is not a law of the
 interface but typing: in `constraints` the type member `X::T` is opaque (SP12), so the body uses
 its carrier only through `constant`, `add`, `sub` and `mul`, and a constraint that tests a value
-for equality or branches on it is refused. The formal library then proves once, for all such
-bodies, that interpretations related by a relation which the members preserve give related
-results. Two uses: with homomorphisms, every evaluation agrees with the polynomial meaning; with
-the relation "the degree of the polynomial is at most the degree value", the degree
-interpretation is a sound upper bound. The degree enters the error of the identity test, so the
-soundness of the table argument rests on it.
+for equality or branches on it is refused. That is what one theorem of the formal library
+needs, for all such bodies: interpretations related by a relation which the members preserve
+give related results. Two uses: with homomorphisms, every evaluation agrees with the polynomial
+meaning; with the relation "the degree of the polynomial is at most the degree value", the
+degree interpretation is a sound upper bound. The degree enters the error of the identity test,
+so the soundness of the table argument rests on it. The theorem and its two uses are not
+written (the open points of §10).
 
 | System | Form in source |
 |---|---|
