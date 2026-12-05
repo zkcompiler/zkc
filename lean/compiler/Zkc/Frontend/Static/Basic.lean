@@ -345,14 +345,17 @@ def stepsOf (env : Env) (path : Path) : CompileM (Array ResolvedSegment) := do
   | some resolution => return resolution.segments
   | none => throw .abandoned
 
-/-- The interfaces that a bound names, read from the resolutions; `nat` and `linear` are not. -/
+/-- The interfaces that a bound names, read from the resolutions; `nat` and `linear` are not.
+The walk of names resolves a sort to a declaration or refuses it and records nothing, so a sort
+that is recorded as anything else is a defect and never an empty bound. -/
 def boundInterfaces (env : Env) (bound : Bound) : CompileM (Array (DeclarationId × Path)) := do
   let mut result := #[]
   for sort in bound.sorts do
     if let .path path := sort then
       let steps ← stepsOf env path
-      if let some { step := .declaration id, .. } := steps.back? then
-        result := result.push (id, path)
+      let some { step := .declaration id, .. } := steps.back?
+        | throw (.defect "a sort of a bound that is resolved to no declaration")
+      result := result.push (id, path)
   return result
 
 /-- What a static parameter is: a type, a natural or a module (SP3). -/

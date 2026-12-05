@@ -120,8 +120,10 @@ def memberTarget (program : Program) (id : DeclarationId) (path : StaticPath) : 
 inductive Mode where
   /-- Every lexical name. -/
   | full
-  /-- Only declarations and imports of namespaces and the prelude: how a bound is read when
-  what a static thing has is being worked out. -/
+  /-- Only the interfaces and the modules that the enclosing modules and the prelude declare or
+  import: how the head of a sort of a bound is read (NL3). A static parameter, `Self`, a local
+  name, a member and any other declaration are not read: none of them is an interface or holds
+  one, so none hides one. -/
   | namespaces
   deriving BEq
 
@@ -131,6 +133,33 @@ def selfMember (program : Program) (interface : DeclarationId) (member : Declara
   let path : StaticPath := { root := .self interface, members := #[name] }
   { segments := #[segment (.self interface), segment (.member name (some member))]
     target := memberTarget program member path }
+
+/-- Whether what a name of a namespace stands for can head a sort: an interface, or a module,
+through which a path reaches one. What a refused import stands for is read too, so that
+nothing more is refused. -/
+def headsSort (program : Program) (target : Target) : Bool :=
+  match target with
+  | .«module» _ | .vocabularyModule _ | .poisoned => true
+  | .declaration id => kindOf program id == some .interface
+  | _ => false
+
+/-- The refusal of a sort whose head only the lexical reading finds: what the name is there. -/
+def lexicalText (program : Program) (name : String) (found : Found) : String :=
+  let nameOf (id : DeclarationId) : String :=
+    ((program.declarations[id]?).bind (·.name)).map (·.text) |>.getD ""
+  let what : Option String := match (found.segments.toList.map (·.step) : List Step) with
+    | [.«local»] => some "a local name"
+    | [.parameter _] => some "a static parameter"
+    | [.self _] => some "the implementing module"
+    | [.self interface, .member ..] => some s!"a member of `{nameOf interface}`"
+    | [.declaration owner, .member ..] => some s!"a member of `{nameOf owner}`"
+    | [.declaration id] =>
+      if kindOf program id == some .moduleDefinition then some "the definition of a module member"
+      else none
+    | _ => none
+  match what with
+  | some what => s!"`{name}` is {what} here; a bound names an interface through the module that declares it"
+  | none => s!"`{name}` is not an interface"
 
 /-- A fact of `interface`, with its `Self` read as `path`. -/
 def substitute (fact : Fact) (interface : DeclarationId) (path : StaticPath) : Fact :=
@@ -277,8 +306,12 @@ mutual
       else
         match entry.names[text]? with
         | some (.declaration id) =>
-          if env.excluded? != some id then return some (← bindingFound (.declaration id))
-        | some binding => return some (← bindingFound binding)
+          if env.excluded? != some id then
+            let found ← bindingFound (.declaration id)
+            if mode == .full || headsSort program found.target then return some found
+        | some binding =>
+          let found ← bindingFound binding
+          if mode == .full || headsSort program found.target then return some found
         | none =>
           -- `Self` in a module that implements an interface is the module (SP8): a member
           -- repeats the head that the interface writes with `Self`
@@ -300,9 +333,12 @@ mutual
       match (program.namespaces[prelude]?).bind (·.names[text]?) with
       | some (.declaration id) =>
         if (program.declarations[id]?).any (·.pub) then
-          return some (← bindingFound (.declaration id))
+          let found ← bindingFound (.declaration id)
+          if mode == .full || headsSort program found.target then return some found
       | some (.import id) =>
-        if (program.imports[id]?).any (·.pub) then return some (← bindingFound (.import id))
+        if (program.imports[id]?).any (·.pub) then
+          let found ← bindingFound (.import id)
+          if mode == .full || headsSort program found.target then return some found
       | none => pure ()
     if mode == .full then
       if let some function := fixedFunction? text then

@@ -888,7 +888,9 @@ mutual
       | none => return .natural (← evalSize env expr)
     | _ => return .natural (← evalSize env expr)
 
-  /-- An interface named by a bound, at the static arguments the bound writes. -/
+  /-- An interface named by a bound, at the static arguments the bound writes. The walk of
+  names refuses a sort that is not an interface where the bound stands and leaves it without
+  steps, so the reference names an interface or is abandoned. -/
   partial def evalInterface (env : Env) (reference : Lowered.Reference) :
       CompileM (DeclarationId × Array StaticValue) := do
     let .reference place _ := reference
@@ -897,11 +899,11 @@ mutual
       let some (id, _) := steps.back? | throw .abandoned
       let found ← declaration id
       unless found.kind == .interface do
-        refuse "SP3" place s!"`{(← nameOf id)}` is not an interface"
+        throw (.defect "a sort of a bound that names no interface")
       let args ← bindArguments env steps scopes place
       observeDeclarationApplication id args place
       return (id, args)
-    | _ => refuse "SP3" place s!"`{← sourceText env place}` is not an interface"
+    | _ => throw (.defect "a sort of a bound that names no interface")
 
   /-- An interface named by a bound as the syntax writes it: lowered first. -/
   partial def writtenInterface (env : Env) (path : Path) : CompileM (DeclarationId × Array StaticValue) := do
