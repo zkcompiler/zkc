@@ -1538,9 +1538,9 @@ else of the module that the instance gives:
   of the `where`s in scope and of the `where` of each of those interfaces (below). In
   `M: Consumer<M::Elem>` the parameter is a `Consumer` of its type member `M::Elem`, whatever
   `Elem` is at the instance. A module has each member name from one application of an interface
-  (SP8), so two applications of one interface that has a member are one application: their
-  static arguments are equal, argument by argument, and each such equality is read as an
-  equation of a `where` is (below);
+  (SP8), so two applications of one interface that has a member are one application, wherever
+  the two are written: their static arguments are equal, argument by argument, and each such
+  equality is read as an equation of a `where` is (below);
 - the members that those interfaces declare. A member that none of them declares is no member
   of `X` here, though the module of the instance has it: a type, a natural, a module or a
   function alike;
@@ -1598,7 +1598,8 @@ evaluates the two sides. An equation of a member with itself, between two member
 that stands for one)
 asks for no carrier and opens nothing: it is a requirement on the instance (SP4), and the
 members stay distinct fresh types. A member that one equation opens is no fresh type in
-another: `where (X::T == nat, Y::T == X::T)` opens both. An equation on an application of a
+another: `where (X::T == nat, Y::T == X::T)` opens both, in either order of the conjuncts and
+through a chain of such equations of any length. An equation on an application of a
 member opens that application, whatever its arguments are: `X::T<1> == F` leaves `X::T<2>`
 fresh, and `X::G<Y::T> == F` opens `X::G` at the fresh type `Y::T` and at no other argument.
 The arguments of an application are bound as SP5 binds them, so a named list in another order
@@ -1623,18 +1624,28 @@ definition (its own, its section's and its module's), and the `where` of each in
 which a module is known, with `Self` read as that module. So `interface I where (T: Field)`
 gives `X::T` what `type T: Field` gives it, and
 `interface Rows<T, n> where (Data == [T; n])` makes `W::Data` the type `[T; n]` in a definition
-generic over `W: Rows<T, n>`. From the `where` of an interface the opaque typing takes what it
+generic over `W: Rows<T, n>`. The `where` of an interface is read at every application of the
+interface through which a module is known, with the parameters of the interface at the
+arguments of that application; an interface that such a `where` gives of `Self` is an
+application like one written in a bound, and its `where` is read in turn. The bound that an
+interface writes on a module member is read in the same way for that member, at every depth.
+From the `where` of an interface the opaque typing takes what it
 says of `Self` and of the members of `Self`. A conjunct on a parameter of the interface says
 nothing of `Self`: it is a requirement on whoever applies the interface (SP4). No conjunct is
 passed over: one that the opaque typing refuses to evaluate, because it names a member that is
 not known here, is the definition's refusal, and the definition is not typed before every
-conjunct is read.
+conjunct is read. What is written is read to its end. Where it has no end by name (two
+interfaces whose `where`s apply each other at an argument that grows), the reading stops at a
+budget and the check is incomplete: it refuses nothing and admits nothing.
 
 A requirement is met in the opaque typing by what is written. Where the definition applies
 something whose `where` requires a bound or an equation of a module parameter (a callee with
-`where (Y: K)` applied at `X`, an interface whose `where` bounds its own parameter), the
+`where (Y: K)` applied at `X`, an interface whose `where` bounds its own parameter, applied in
+a bound or a `where` of the definition), the
 application is admitted when the bounds and the equations known of `X` give it; the definition
-writes the bound it relies on, and the instance's having it is not enough. The `where` of a
+writes the bound it relies on, and the instance's having it is not enough. An application that
+the `where` of an interface or the bound of a module member writes is that interface's text and
+not the definition's: its requirement is met where the instance is checked (SP4). The `where` of a
 function member of an interface is such a requirement where the member is called. Two fresh
 types are distinct, so a requirement that two type members be one type (`X::T == Y::T`) is not
 met in a definition generic over both.
