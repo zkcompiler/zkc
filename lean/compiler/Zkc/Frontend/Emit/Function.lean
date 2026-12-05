@@ -219,8 +219,8 @@ from the typing that reads it: no fresh type occurs in them and no stand-in of a
 parameter, at any depth. A stand-in is made again whenever what is opened or bounded grows, so
 an application at one, or at a fresh type of one, would be a new application in every round
 and the rounds would not end. The key of a stand-in holds these arguments, so until it names a
-stand-in in them by its parameter and path, such an application is neither opened nor bounded
-(`docs/status.md`). -/
+stand-in in them by its parameter and path, a bound on such an application is not read and an
+equation on one makes the definition wait (`docs/status.md`). -/
 def namedApart (state : Compile.State) (arguments : Array StaticValue) : Bool :=
   (arguments.allM (Static.realValue state)).run' {}
 
@@ -277,7 +277,7 @@ evaluated in the opaque elaboration, so a name that stands for a fresh type is o
 member that another equation has opened is what it is at the instance. A side that does not
 evaluate here opens nothing, and leaves no refusal: the instance has checked the `where`
 (SP4). An application is opened when its static arguments name it apart from this typing
-(`namedApart`), as a bound on one is read. An equation that mentions a specification-only
+(`namedApart`); where they do not, the definition waits. An equation that mentions a specification-only
 parameter opens nothing in a deployed item, as a bound that mentions one writes nothing there
 (SP11). -/
 def openedBy (found : Declaration) («opaque» : Array StaticValue) (specification : Array Nat)
@@ -308,8 +308,13 @@ def openedBy (found : Declaration) («opaque» : Array StaticValue) (specificati
         -- reached from it
         let some (index, path) ← standInAt found «opaque» inst | continue
         let state ← get
-        if ((Static.realType state other).run {}).1 && namedApart state arguments then
-          result := result.push (index, path, member, arguments)
+        unless ((Static.realType state other).run {}).1 do continue
+        -- the equation asks for the carrier of this application; one that these arguments do
+        -- not name apart cannot be opened yet, and to leave it fresh would refuse a valid
+        -- definition, so the definition waits
+        unless namedApart state arguments do
+          throw (.waiting "an equation on an application of a type member at a module parameter or a fresh type, in the opaque typing (SP12)")
+        result := result.push (index, path, member, arguments)
   return result
 
 /-- The values of an instance in its opaque elaboration: each module parameter stands for its

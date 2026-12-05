@@ -1792,7 +1792,7 @@ pub def f<C: Carrier>(x: C::T) -> C::T: x.missing()
 def use_it(x: nat) -> nat: f<Naturals>(x)
 // says a dot call on its type member
 
-=== opaque-equated-application-at-itself | accept | an equation on an application at the parameter itself opens nothing, and the typing ends (SP12)
+=== opaque-equated-application-at-itself | wait | a definition with an equation on an application at the parameter itself waits, and the typing ends (SP12)
 module t
 interface Mapped:
     type F<M: Mapped>
@@ -1800,8 +1800,9 @@ module Plain: Mapped:
     type F<M: Mapped> = nat
 pub def f<X: Mapped>(x: X::F<X>) -> X::F<X> where (X::F<X> == nat): x
 def use_it(x: nat) -> nat: f<Plain>(x)
+// waits an equation on an application of a type member
 
-=== opaque-equated-application-at-parameters | refuse TY6 6 | two equations on applications at each other's parameter open nothing, and the typing ends (SP12)
+=== opaque-equated-application-at-parameters | wait | a definition with two equations on applications at each other's parameter waits, and the typing ends (SP12)
 module t
 interface Mapped:
     type F<M: Mapped>
@@ -1809,8 +1810,9 @@ module Plain: Mapped:
     type F<M: Mapped> = nat
 pub def f<X: Mapped, Y: Mapped>(x: X::F<Y>) -> bool where (X::F<Y> == nat, Y::F<X> == nat): x == 0
 def use_it(x: nat) -> bool: f<Plain, Plain>(x)
+// waits an equation on an application of a type member
 
-=== opaque-equated-application-at-fresh | refuse TY6 10 | an equation on an application at a fresh type opens nothing (SP12)
+=== opaque-equated-application-at-fresh | wait | a definition with an equation on an application at a fresh type waits (SP12)
 module t
 interface Carrier:
     type T
@@ -1822,8 +1824,9 @@ module Plain: Shaped:
     type G<A> = nat
 pub def f<X: Shaped, Y: Carrier>(x: X::G<Y::T>) -> bool where (X::G<Y::T> == nat): x == 0
 def use_it(x: nat) -> bool: f<Plain, Naturals>(x)
+// waits an equation on an application of a type member
 
-=== opaque-equated-application-own-fresh | accept | an equation on an application at a fresh type of the same parameter opens nothing, and the typing ends (SP12)
+=== opaque-equated-application-own-fresh | wait | a definition with an equation on an application at a fresh type of the same parameter waits, and the typing ends (SP12)
 module t
 interface Shaped:
     type U
@@ -1833,8 +1836,9 @@ module Plain: Shaped:
     type S<A> = nat
 pub def f<X: Shaped>(x: X::S<X::U>) -> X::S<X::U> where (X::S<X::U> == nat): x
 def use_it(x: nat) -> nat: f<Plain>(x)
+// waits an equation on an application of a type member
 
-=== where-equation-specification-deployed | refuse SP12 6 | a deployed item reads no equation that a specification conjunct writes, at an application that gives the value either (SP11, SP12)
+=== where-equation-specification-deployed | refuse SP12 6 | a deployed item reads no equation that a specification conjunct writes, at an application that gives the value either: no package holds it (SP11, SP12)
 module t
 interface Carrier:
     type T
@@ -1842,6 +1846,8 @@ module Lists: Carrier:
     type T = [nat; 2]
 pub def zeros<X: Carrier, spec e: nat>(x: X::T) -> bool where (X::T == [nat; e]): x == [0, 0]
 def use_it(x: [nat; 2]) -> bool: zeros<Lists, spec e = 2>(x)
+def plain(x: nat) -> nat: x
+// sole package t::plain
 
 === spec-def | accept | a specification function is typed and emitted as a specification-only function (SX1, §7.2)
 module t

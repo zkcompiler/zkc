@@ -1574,9 +1574,7 @@ members stay distinct fresh types. A member that one equation opens is no fresh 
 another: `where (X::T == nat, Y::T == X::T)` opens both. An equation on an application of a
 member opens that application: `X::T<1> == F` leaves `X::T<2>` fresh. The arguments of an
 application are bound as SP5 binds them, so a named list in another order is the same
-application. An application is opened when no fresh type and no module parameter of the
-definition occurs in its static arguments; one at either (`X::T<Y::U>`, `X::T<Y>`) stays
-fresh.
+application.
 
 A module member of `X` (a `module M: J` of `I`) is known in the opaque typing as `X` is, through
 the bound `J` that `I` writes on it. Each type member `X::M::T` is a fresh type by the rule
@@ -1593,12 +1591,12 @@ members of `S`. Two kinds of `where` are read so: those in scope of the definiti
 its section's and its module's), and the `where` of each interface through which a module is
 known, with `Self` read as that module, so that `interface I where (T: Field)` gives `X::T`
 what `type T: Field` gives it. A bound on an application of a type member (`X::T<1>: S`) is
-read for that application, under the condition on its static arguments by which an equation
-opens one. A conjunct that mentions a specification-only parameter (SP11), a bound or an
-equation, is read by the specification items of its scope, whose instances have checked it at
-the values given, and by no deployed item: there its equation opens nothing, and a deployed
-body that names a member which only such a conjunct gives is refused. The instance checks
-every `where` as it did (SP4).
+read for that application, when no fresh type occurs in its static arguments, as an equation
+opens one. A conjunct that mentions a specification-only parameter (SP11) is read by the
+specification items of its scope, whose instances have checked it at the values given, and by
+no deployed item: a deployed body that names a member which only such a conjunct gives is
+refused, and an equation of such a conjunct opens nothing there. The instance checks every
+`where` as it did (SP4).
 
 A definition that passes uses its carrier only through the interface. That is what one theorem
 of the formal library needs, for all such definitions and over the local dialect: two
