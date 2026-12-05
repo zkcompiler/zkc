@@ -102,47 +102,87 @@ deriving instance DecidableEq for EventClass, Shape, Shapes, ProtocolHeader, FnH
 program. -/
 example : checkAll check ⟨[], []⟩ [bounded, caller] = .ok ⟨[callerHeader, boundedHeader], []⟩ := by
   decide +kernel
-theorem admittedHeaders : (admit ⟨[bounded, caller]⟩ noAssociation).map (·.program.headers) =
+example : (admit ⟨[bounded, caller]⟩ noAssociation).map (·.program.headers) =
     .ok ⟨[callerHeader, boundedHeader], []⟩ := by
   decide +kernel
 
 /-! ## The program of an admission extends what its first definitions elaborate to -/
 
-/-- The first definition of the stored program elaborates to a program of one function. -/
-theorem firstHeaders : (elaborateFrom .empty [bounded]).map (·.headers) =
-    .ok ⟨[boundedHeader], []⟩ := by
+/-- A stored program with a protocol between two functions. -/
+def threeDefinitions : NamedProgram field :=
+  ⟨[addition 1, .protocol ⟨2⟩ 2 [] [] (.mk [] [] []), addition 3]⟩
+
+/-- The header of `addition`. -/
+def additionHeader (key : Nat) : FnHeader field :=
+  ⟨⟨key⟩, [.nat, .nat], [.nat], false, Summary.empty⟩
+
+/-- The program of the admission has both functions and the protocol. -/
+theorem wholeFns : (admit threeDefinitions noAssociation).map (·.program.headers.fns) =
+    .ok [additionHeader 3, additionHeader 1] := by
+  decide +kernel
+theorem wholeProtocols :
+    (admit threeDefinitions noAssociation).map (·.program.headers.protocols.map (·.key)) =
+      .ok [⟨2⟩] := by
   decide +kernel
 
-/-- `admitted_extends` at an admission, with one of the two definitions before the cut: the
-stored program `[bounded, caller]` is admitted, its first definition elaborates to a program of
-one function, and the program of the admission, which has two, holds that function with its
-header and, under every model, its meaning. -/
+/-- The first two definitions elaborate to a program of one function and the protocol. -/
+theorem firstFns :
+    (elaborateFrom .empty (threeDefinitions.definitions.take 2)).map (·.headers.fns) =
+      .ok [additionHeader 1] := by
+  decide +kernel
+theorem firstProtocols :
+    (elaborateFrom .empty (threeDefinitions.definitions.take 2)).map
+        (·.headers.protocols.map (·.key)) = .ok [⟨2⟩] := by
+  decide +kernel
+
+/-- `admitted_extends` at an admission, with a function and a protocol before the cut and a
+function after it: the program of the admission holds that function and that protocol with
+their headers and, under every model, their meanings. The relation does not hold the other way:
+the program of the admission has a function that the first two definitions do not give. -/
 example : ∃ (a : Admitted field) (installed : Typed field),
-    admit ⟨[bounded, caller]⟩ noAssociation = .ok a ∧
-    ElaboratedFrom .empty [bounded] installed ∧
-    installed.headers = ⟨[boundedHeader], []⟩ ∧
-    a.program.headers = ⟨[callerHeader, boundedHeader], []⟩ ∧
-    installed.Extends a.program := by
-  match accepted : admit ⟨[bounded, caller]⟩ noAssociation with
+    admit threeDefinitions noAssociation = .ok a ∧
+    ElaboratedFrom .empty (threeDefinitions.definitions.take 2) installed ∧
+    installed.headers.fns = [additionHeader 1] ∧
+    installed.headers.protocols.map (·.key) = [⟨2⟩] ∧
+    a.program.headers.fns = [additionHeader 3, additionHeader 1] ∧
+    a.program.headers.protocols.map (·.key) = [⟨2⟩] ∧
+    installed.Extends a.program ∧ ¬ a.program.Extends installed := by
+  match accepted : admit threeDefinitions noAssociation with
   | .error refusals =>
-    have headers := admittedHeaders
-    rw [accepted] at headers
-    cases headers
+    have fns := wholeFns
+    rw [accepted] at fns
+    cases fns
   | .ok a =>
-    match first : elaborateDefinition (Typed.empty (V := field)).headers bounded with
+    match first : elaborateFrom .empty (threeDefinitions.definitions.take 2) with
     | .error refusals =>
-      have headers := firstHeaders
-      simp only [elaborateFrom, first, Except.bind] at headers
-      cases headers
-    | .ok elaborated =>
-      have same : ElaboratedFrom .empty [bounded] (Typed.empty.add elaborated) :=
-        .cons first (.nil _)
-      have whole := admittedHeaders
-      rw [accepted] at whole
-      have part := firstHeaders
-      rw [same.elaborates] at part
-      exact ⟨a, _, rfl, same, Except.ok.inj part, Except.ok.inj whole,
-        admitted_extends (count := 1) accepted same⟩
+      have fns := firstFns
+      rw [first] at fns
+      cases fns
+    | .ok installed =>
+      have same := ElaboratedFrom.of_elaborates first
+      have fns := wholeFns
+      have protocols := wholeProtocols
+      rw [accepted] at fns protocols
+      have firstFns := firstFns
+      have firstProtocols := firstProtocols
+      rw [first] at firstFns firstProtocols
+      have whole : a.program.headers.fns = [additionHeader 3, additionHeader 1] :=
+        Except.ok.inj fns
+      have part : installed.headers.fns = [additionHeader 1] := Except.ok.inj firstFns
+      refine ⟨a, installed, rfl, same, part, Except.ok.inj firstProtocols, whole,
+        Except.ok.inj protocols, admitted_extends (count := 2) accepted same, ?_⟩
+      intro back
+      have later : Member a.program.headers.fns (additionHeader 3) := by
+        rw [whole]
+        exact .head
+      obtain ⟨found, _⟩ := back.fn later
+      rw [part] at found
+      have alone : ∀ {x y : FnHeader field}, Member [x] y → y = x := by
+        intro x y member
+        cases member with
+        | head => rfl
+        | tail rest => cases rest
+      exact absurd (alone found) (by decide)
 
 /-- `check` gives the refusals of a definition, against the headers before it: `caller` alone
 calls a function that is not there. -/
