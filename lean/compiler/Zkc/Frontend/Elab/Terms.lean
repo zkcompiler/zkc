@@ -1568,7 +1568,7 @@ to the end makes the caller wait or not checked; a refused body abandons the cal
           s!"{form} on `{typeText}` is a member of `{interface}` only where the definition writes the type as a member of its module parameter; `{context.name}` has it as a static argument: write the type as the member there, or bound the parameter by a sort"
       | none =>
         refuseHere "SP12" span
-          s!"{if function == "equal" then "`==`" else form} is not defined for `{typeText}` in `{context.name}`, which has the type as a static argument: `{ofType}` declares no `{function}` for its type member; bound the parameter by a sort"
+          s!"{if function == "equal" then "`==`" else form} is not defined for `{typeText}` in `{context.name}`, which has the type as a static argument: `{ofType}` declares no `{function}` for its type member; take the module of an interface that declares it, or bound the parameter by a sort"
     if declaring.isNone then
       if function == "equal" then
         refuseHere "SP12" span

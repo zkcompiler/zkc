@@ -211,8 +211,9 @@ inductive MemberValue where
   /-- A function member or a protocol member of a stand-in: what its interface declares
   (SP12). The definition of the instance is not read. -/
   | declared
-  /-- An opaque parameter view of a receiver being checked. Resolve this member through
-  that receiver if the view actually reads it. -/
+  /-- A member that another instance gives: of an opaque parameter view of a receiver being
+  checked, resolved through that receiver if the view reads it; of a stand-in, a natural
+  member, which is that of the module of the instance (SP7). -/
   | fromReceiver (receiver : InstanceId)
   deriving Inhabited
 
@@ -249,7 +250,9 @@ inductive ModuleInterfaces where
   | declared (interfaces : Array DeclarationId) (known : Array (DeclarationId × Array FamilyName))
   deriving Inhabited
 
-/-- The applications; those of a stand-in whose arguments are not evaluated have none. -/
+/-- The applications. Of a stand-in whose arguments are not evaluated: its interfaces without
+arguments, for a reader that asks which interfaces a module has. A reader of the arguments
+evaluates them (`Static.standInApplications`). -/
 def ModuleInterfaces.applications : ModuleInterfaces → Array AppliedInterface
   | .concrete apps _ | .ordered apps => apps
   | .declared interfaces _ => interfaces.map (·, #[])

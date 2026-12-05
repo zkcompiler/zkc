@@ -238,14 +238,12 @@ inductive InstanceDemand where
 
 /-! ## The opaque typing (SP12) -/
 
-/-- The interfaces `interfaces` with those that their `where` requires of `Self`, and the
-bounds that their `where` writes on a member of `Self`: each as the member names from `Self`
-and the interface that the bound names. -/
-partial def closeInterfaces (interfaces : Array DeclarationId) :
-    CompileM (Array DeclarationId × Array (Array String × DeclarationId)) := do
+/-- The interfaces `interfaces` with those that their `where` requires of `Self`, by
+declaration: what a sort or a bound names. What the `where` of an interface says in an opaque
+typing, at the arguments of an application, is read by `Static.readRound`. -/
+partial def closeInterfaces (interfaces : Array DeclarationId) : CompileM (Array DeclarationId) := do
   let program ← program
   let mut result : Array DeclarationId := #[]
-  let mut written : Array (Array String × DeclarationId) := #[]
   let mut pending := interfaces
   while !pending.isEmpty do
     let id := pending.back!
@@ -258,24 +256,14 @@ partial def closeInterfaces (interfaces : Array DeclarationId) :
     for constraint in whereClause.constraints do
       if let .bound _ (.path _ subject) required := constraint then
         let steps ← recover (stepsOf { file := found.file } subject) (pure #[])
-        match (steps.map (·.step)).toList with
-        | [Step.self _] =>
+        if let [Step.self _] := (steps.map (·.step)).toList then
           for (other, _) in ← boundInterfaces { file := found.file } required do
             pending := pending.push other
-        | Step.self _ :: members =>
-          -- a member of `Self`, bare or through `Self`, with no static arguments written
-          let names := members.filterMap fun
-            | .member name _ => some name
-            | _ => none
-          if names.length == members.length && steps.all (·.staticArgs.isNone) then
-            for (other, _) in ← boundInterfaces { file := found.file } required do
-              written := written.push (names.toArray, other)
-        | _ => pure ()
-  return (result, written)
+  return result
 
 /-- The interfaces that a bound names, with those that their `where` requires of `Self`. -/
 def requiredInterfaces (env : Env) (bound : Bound) : CompileM (Array DeclarationId) := do
-  return (← closeInterfaces ((← boundInterfaces env bound).map (·.1))).1
+  closeInterfaces ((← boundInterfaces env bound).map (·.1))
 
 /-- The sorts of a bound, with those that a sort's `where` requires of `Self` (SP12 item 1). -/
 def boundSorts (env : Env) (bound : Bound) : CompileM (Array String) := do
@@ -342,12 +330,13 @@ end
 
 /-- A member of a sort of a fresh type is not read in the opaque typing yet. -/
 def memberOfFreshType :=
-  "a type member of a type member of a module parameter, in the opaque typing (SP12)"
+  "a member of a sort of a type member of a module parameter, in the opaque typing (SP12)"
 
-/-- A second application of an interface that has a member, at arguments that no equation
-makes equal: the application that the text writes is not dropped, and the item waits. -/
+/-- A second application of an interface that has a member, at arguments that the reading does
+not find to be those of the first: the application that the text writes is not dropped, and
+the item waits. -/
 def secondApplication :=
-  "a second application of an interface that has a member, at static arguments that no equation makes equal, in the opaque typing (SP12)"
+  "a second application of an interface that has a member, at static arguments that the opaque typing does not know to be those of the first (SP12)"
 
 /-- The interfaces of a module instance, by declaration. -/
 def knownInterfaces (inst : InstanceId) : CompileM (Array DeclarationId) := do
@@ -688,7 +677,7 @@ mutual
         let given (arguments : Array FamilyName) : CompileM (Array String) := do
           let interfaces := sorts.filterMap fun (other, at_, sort) =>
             if other == name && at_ == arguments then some sort else none
-          return (← closeInterfaces interfaces).1.filterMap (state.sortNames[·]?)
+          return (← closeInterfaces interfaces).filterMap (state.sortNames[·]?)
         let openedHere := opened.filterMap fun (other, at_, type) =>
           if other == name then some (at_, type) else none
         if (ownParameters program memberDeclaration).isEmpty then
@@ -1327,7 +1316,7 @@ mutual
           | .type (.«opaque» ..), .type (.«opaque» ..) =>
             ": two type members of module parameters are distinct in the opaque typing"
           | .type (.«opaque» ..), _ | _, .type (.«opaque» ..) =>
-            ": a type member of a module parameter is no other type in the opaque typing, unless an equation in scope gives it"
+            ": a type member of a module parameter is no other type in the opaque typing, unless an equation that the definition writes gives it"
           | _, _ => ""
         return some (failed s!"{renderValue state a}{compareText operator}{renderValue state b}" ++ fresh)
       | none =>

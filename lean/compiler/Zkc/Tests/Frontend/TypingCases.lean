@@ -1928,7 +1928,7 @@ def legit<M: Tag + HasElem + Consumer<M::Elem>>(w: Wrap<M>) -> bool: M::get()
 pub def caller(w: Wrap<MyM>) -> bool: legit(w)
 // says its values come from the members of `HasElem`
 
-=== opaque-second-application | wait | a second application of an interface that has a member, at static arguments that no equation makes equal, makes the definition wait (SP12, SP8)
+=== opaque-second-application | wait | a second application of an interface that has a member, at static arguments that the reading does not find to be those of the first, makes the definition wait (SP12, SP8)
 module t
 interface HasAB:
     type A
@@ -2049,7 +2049,7 @@ module Scalars: Carrier + Sized<Fr::Order>:
     type U = nat
 pub def f<C: Carrier>(u: C::U) -> bool where (C: Sized<C::T::Order>): u == 0
 def use_it(x: nat) -> bool: f<Scalars>(x)
-// waits a type member of a type member of a module parameter
+// waits a member of a sort of a type member of a module parameter
 
 === opaque-specification-bound-deployed | refuse SP12 9 | a deployed item does not have the member of an interface that only a specification conjunct names (SP12, SP11)
 module t

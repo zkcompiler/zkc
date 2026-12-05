@@ -1260,7 +1260,8 @@ admission of a deployed item (SP11). The `where` of an interface may mention its
 every implementing module to implement `I` and puts the members of `I` in scope in the interface.
 For a module without a body (bound to the vocabulary or to an asset, or the kind of an
 `oracle def`), an equality `Member == T` defines the member. A constraint is evaluated at each
-instantiation (SP7); nothing is derived symbolically. A `where` may also follow the signature of
+instantiation (SP7); nothing is derived symbolically (what the opaque typing of an instance
+reads of a `where`, by name, is SP12's). A `where` may also follow the signature of
 a function member of an interface, where it is a condition of each application of that member;
 the head of a `law`, where it is a condition of the instances at which the law is typed and is
 an obligation (SP10); and the head of a `relation`, where it is a condition of each application
@@ -1658,7 +1659,9 @@ no deployed item; a bound in place that mentions one is read in the same way: a 
 refused, and an equation of such a conjunct opens nothing there. The instance checks every
 `where` as it did (SP4).
 
-A definition that passes uses its carrier only through the interface. That is what one theorem
+A definition that passes uses its carrier only through the interface, except where a `where`
+of its own opens a member to a type: there it has asked for the carrier, and what follows is
+about the members that stay fresh. That is what one theorem
 of the formal library needs, for all such definitions and over the local dialect: two
 interpretations of `I` that are related by a relation which the members preserve give related
 results. With homomorphisms as the relation, every evaluation of a constraint function agrees
