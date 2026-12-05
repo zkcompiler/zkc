@@ -1554,6 +1554,13 @@ to the end makes the caller wait or not checked; a refused body abandons the cal
     let some standIn := (state.table.allocatedKey? «module»).bind (·.opaqueFor) | noMember
     let some interfaces := (state.table.content? «module»).bind InstanceContent.moduleInterfaces? | noMember
     let program := state.program
+    let context ← getContext
+    unless context.freshMembers do
+      -- the type came in as a static argument: the opaque typing of this instance, which is
+      -- that of the instance it stands for, did not resolve this place to a member
+      let interface := ((interfaces.applications[0]?).map fun (id, _) => program.nameOf id).getD "?"
+      refuseHere "SP12" span
+        s!"{form} on `{← renderTypeE type}` is a member of `{interface}` only where the definition writes the type as a member of its module parameter; `{context.name}` has it as a static argument: write the type as the member there, or bound the parameter by a sort"
     let declared := interfaces.applications.any fun (interface, _) =>
       (((program.declarations[interface]?).bind (·.inner)).bind fun inner =>
         (program.namespaces[inner]?).bind (·.names[function]?)).any fun

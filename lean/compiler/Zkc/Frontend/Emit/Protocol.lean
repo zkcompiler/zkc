@@ -222,7 +222,8 @@ def elaborateProtocol (inst : InstanceId) (description name : String) (env : Env
     CompileM (Typed.Checked × Typed.ProtocolBody × Array Typing.PlaceTyping) := do
   let context : Elab.Context :=
     { env, «instance» := inst, name := description, typeBody
-      specification := head.specification, resolutions, «opaque», roster := some head.roster
+      specification := head.specification, resolutions, «opaque», freshMembers := «opaque»,
+      roster := some head.roster
       protocolBody := calleeBody typeBody }
   -- the head at the values of the environment: those of the instance, or the opaque ones
   let signature ← Elab.protocolSignatureIn head env
@@ -262,7 +263,8 @@ def elaborateClauses (inst : InstanceId) (arguments : Array StaticValue) (specif
   let env := instanceEnv state.program found arguments specification
   let context : Elab.Context :=
     { env, «instance» := inst, name := description, typeBody, specification := true
-      resolutions, «opaque», roster := some head.roster, protocolBody := calleeBody typeBody }
+      resolutions, «opaque», freshMembers := «opaque», roster := some head.roster,
+      protocolBody := calleeBody typeBody }
   let signature ← Elab.protocolSignatureIn head env
   let (typed, elaborated) ← Elab.runElab context clauses.locals
     (Elab.elabClauses signature head node.clauses lenient only)

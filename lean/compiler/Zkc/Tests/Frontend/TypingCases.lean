@@ -926,7 +926,7 @@ module Lists: Carrier:
 spec def zeros<X: Carrier, spec e: nat>(x: X::T) -> bool where (e <= 3, X::T == [nat; 2]): x == [0; 2]
 spec def checked() -> bool: zeros<Lists, spec e = 2>([0, 0])
 
-=== opaque-equated-argument | refuse SP12 6 | a fresh type that a generic caller passes is a fresh type in the callee's equation (SP12)
+=== opaque-equated-argument | accept | the opaque typing of an instance made in a generic caller reads its arguments at the instance, so the callee's equation opens there; at the caller's fresh type the body types by the type alone (SP12)
 module t
 interface Carrier:
     type T
@@ -934,6 +934,44 @@ module Naturals: Carrier:
     type T = nat
 def convert<X: Carrier, A>(x: X::T) -> A where (X::T == A): x
 pub def same<Y: Carrier>(y: Y::T) -> Y::T: convert<Y, Y::T>(y)
+
+=== opaque-helper-over-a-type | refuse SP12 8 | a helper generic over a type has no operator of the interface at a caller's fresh type: the opaque typing of that instance is the one at `nat`, where `+` is the addition of `nat` (SP12)
+module t
+interface Carrier:
+    type T
+    def add(a: T, b: T) -> T
+module Weird: Carrier:
+    type T = nat
+    def add(a, b): a * b + 1
+def dbl<A>(a: A) -> A: a + a
+pub def f<X: Carrier>(x: X::T) -> X::T: dbl(x)
+def use_it(x: nat) -> nat: f<Weird>(x)
+
+=== opaque-helper-of-the-section | refuse SP12 9 | the same for a helper of the section of its caller, which shares the module parameter (SP12)
+module t
+interface Carrier:
+    type T
+    def add(a: T, b: T) -> T
+module Weird: Carrier:
+    type T = nat
+    def add(a, b): a * b + 1
+section<X: Carrier>:
+    def dbl<A>(a: A) -> A: a + a
+    pub def f(x: X::T) -> X::T: dbl(x)
+def use_it(x: nat) -> nat: f<Weird>(x)
+
+=== opaque-helper-with-the-member | accept | a helper that writes the type as the member of its module parameter has the operator of the interface (SP12)
+module t
+interface Carrier:
+    type T
+    def add(a: T, b: T) -> T
+module Weird: Carrier:
+    type T = nat
+    def add(a, b): a * b + 1
+section<X: Carrier>:
+    def dbl(a: X::T) -> X::T: a + a
+    pub def f(x: X::T) -> X::T: dbl(x)
+def use_it(x: nat) -> nat: f<Weird>(x)
 
 === opaque-equated-application | accept | an equation on an application of a type member opens that application (SP12)
 module t

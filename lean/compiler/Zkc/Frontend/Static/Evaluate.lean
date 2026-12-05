@@ -1730,4 +1730,57 @@ def checkWrittenConstraint (env : Env) (constraint : Constraint) (owner : String
   let lowered ← lowerWritten (Names.Written.constraint env.file constraint)
   checkConstraint env lowered owner
 
+/-! ## A value of an opaque typing, read at the instance (SP12) -/
+
+mutual
+  /-- A static value read at the instance: each stand-in of a module parameter as the module it
+  stands for, each fresh type as the type that the member is in that module, to any depth
+  (SP12). An instance made in an opaque typing has such values in its static arguments, and its
+  own opaque typing is that of the instance it stands for. -/
+  partial def valueAtInstance (place : Span) (value : StaticValue) : CompileM StaticValue := do
+    let real : Bool := (realValue (← get) value).run' {}
+    if real then return value
+    match value with
+    | .type type => .type <$> typeAtInstance place type
+    | .«module» inst => .«module» <$> instanceAtInstance place inst
+    | .natural _ => return value
+
+  partial def typeAtInstance (place : Span) : ClosedType → CompileM ClosedType
+    | .nonzero field => .nonzero <$> typeAtInstance place field
+    | .seq element size => (.seq · size) <$> typeAtInstance place element
+    | .tuple components names => (.tuple · names) <$> components.mapM (typeAtInstance place)
+    | .nominal row arguments => .nominal row <$> arguments.mapM (valueAtInstance place)
+    | .record inst => .record <$> instanceAtInstance place inst
+    | .«variant» inst => .«variant» <$> instanceAtInstance place inst
+    | .specification inst => .specification <$> instanceAtInstance place inst
+    | .«opaque» «module» member arguments _ => do
+      let real ← instanceAtInstance place «module»
+      let values ← arguments.mapM (valueAtInstance place)
+      match ← lookupModuleMember real member place with
+      | some (.type type) => return type
+      | some (.definition id) =>
+        let some key := (← get).table.allocatedKey? real | throw .abandoned
+        let inst ← formInstance id (key.arguments ++ values) { description := "", span := place }
+        match ← valueOfInstance id inst with
+        | .type type => return type
+        | _ => throw (.defect "a type member that is no type at the instance")
+      | _ => throw (.waiting s!"the type member `{member}` at the instance of an opaque typing")
+    | type => pure type
+
+  partial def instanceAtInstance (place : Span) (inst : InstanceId) : CompileM InstanceId := do
+    let state ← get
+    let real : Bool := (realInstance state inst).run' {}
+    if real then return inst
+    let some key := state.table.allocatedKey? inst
+      | throw (.defect "a value names an instance that the table does not hold")
+    let arguments ← key.arguments.mapM (valueAtInstance place)
+    let owner ← key.owner.mapM (instanceAtInstance place)
+    let description ← describeInstance key.declaration arguments key.specification owner
+    let real ← formInstance key.declaration arguments { description, span := place }
+      (specification := key.specification) (owner := owner)
+    match key.view with
+    | some view => protocolViewRecord real view place
+    | none => return real
+end
+
 end Zkc.Frontend.Static

@@ -155,12 +155,14 @@ members of the parameter's interface (SP12). The code, and those places. -/
 def elaborateBody (inst : InstanceId) (description : String) (env : Env)
     (parameters : Array (Lowered.Binder × ClosedType)) (result : ClosedType) (body : Lowered.Expr)
     (specification : Bool) (locals : Nat) (typeBody : InstanceId → Span → CompileM Unit)
-    (resolutions : Std.HashMap Typing.ResolvedPlace Typing.MemberModule := {}) («opaque» : Bool := false) :
+    (resolutions : Std.HashMap Typing.ResolvedPlace Typing.MemberModule := {}) («opaque» : Bool := false)
+    (freshMembers : Bool := «opaque») :
     CompileM (FunctionCode × Array Typing.PlaceTyping × Typed.FunctionBody × Nat) := do
   -- every refusal of the body is reported: a statement that is refused is an error node, and
   -- the statements after it are elaborated
   let context : Elab.Context :=
-    { env, «instance» := inst, name := description, typeBody, specification, resolutions, «opaque» }
+    { env, «instance» := inst, name := description, typeBody, specification, resolutions, «opaque»,
+      freshMembers }
   let errors := (← get).log.errors
   let (tree, state) ← Elab.runElab context locals (Elab.elabFunctionBody parameters result body)
   let compiled ← get
@@ -329,6 +331,9 @@ def opaqueValues (found : Declaration) (values : Array StaticValue)
     CompileM (Array StaticValue × Array String) := do
   let program ← program
   let parameters := deployedParameters program found
+  -- the opaque typing of an instance made in an opaque typing is that of the instance it
+  -- stands for: its arguments are read at the instance first
+  let values ← values.mapM (Static.valueAtInstance ((found.name.map (·.span)).getD default))
   let mut opened : Array (Array (Array String × String × Array StaticValue)) :=
     parameters.map fun _ => #[]
   let mut bounds : Array (Array WrittenBound) := parameters.map fun _ => #[]
@@ -582,7 +587,9 @@ def functionBody (inst : InstanceId) (typeBody : InstanceId → Span → Compile
           if args == moduleValues then return moduleInst
           let some ns := state.program.namespaces[found.namespace]? | throw .abandoned
           instantiate ns.owner args { description := "", span := place }
-        let checkOpaque (scope : Declaration) (abstractArgs fixedArgs : Array StaticValue) :=
+        let checkOpaque (scope : Declaration) (abstractArgs fixedArgs : Array StaticValue) := do
+          -- the member's own values are read at the instance, as those of the scope are
+          let fixedArgs ← fixedArgs.mapM (Static.valueAtInstance place)
           opaqueResolutions inst description name scope abstractArgs binders (memberHead.parameters.map (·.type))
             memberHead.result .unit expr node.spec lowered.locals typeBody fun fresh => do
               let values := fresh ++ fixedArgs
@@ -650,8 +657,10 @@ def functionBody (inst : InstanceId) (typeBody : InstanceId → Span → Compile
       let (parameters, _) ← signatureTypes inst
       let env := { instanceEnv state.program found instanceKey.arguments instanceKey.specification with
         self? := instanceKey.owner.map StaticValue.module }
+      -- a law has no opaque typing yet: a fresh type has the members of its interface in it
       let (code, _, tree, locals) ← elaborateBody inst description env
         ((head.parameters.map (·.binder)).zip parameters) .bool expr true lowered.locals typeBody
+        (freshMembers := true)
       recordTree { «instance» := inst, body := .function tree, locals, waiting := code.waiting
                    specificationOnly := true } place
       -- a law is a `bool` specification expression that cannot stop (SP10, FN3)
