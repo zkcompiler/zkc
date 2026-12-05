@@ -56,7 +56,7 @@ private def members : CompileM (Array (String × InstanceId × ClosedType × Typ
     let callee ← instantiate id #[field] ⟨member, default⟩
     let context : Elab.Context := { env := instanceEnv s.program found #[field], «instance» := callee, name := member }
     let ((tree, result), _) ← Elab.runElab context lowered.locals do
-      let (ins, result) ← Elab.memberSignature instanceId member
+      let (ins, result) ← Elab.memberSignature instanceId member default
       unless ins.size == binders.size do throw (.defect "member arity")
       return (← Elab.elabFunctionBody (binders.zip ins) result expression, result)
     out := out.push (member, callee, result, tree)
