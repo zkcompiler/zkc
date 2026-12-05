@@ -72,6 +72,24 @@ theorem ElaboratedFrom.elaborates {p q : Typed V} {definitions : List (Definitio
   | nil p => rfl
   | cons first _ ih => simp only [elaborateFrom, first, Except.bind, ih]
 
+/-- What the elaboration in order gives is definitions that elaborate one after another: the
+relation holds of a program that was computed. -/
+theorem ElaboratedFrom.of_elaborates {p q : Typed V} {definitions : List (Definition V)}
+    (h : elaborateFrom p definitions = .ok q) : ElaboratedFrom p definitions q := by
+  induction definitions generalizing p with
+  | nil =>
+    cases h
+    exact .nil _
+  | cons definition rest ih =>
+    simp only [elaborateFrom] at h
+    match first : elaborateDefinition p.headers definition with
+    | .error refusals =>
+      rw [first] at h
+      cases h
+    | .ok elaborated =>
+      rw [first] at h
+      exact .cons first (ih h)
+
 /-! ## The round trip of a program -/
 
 theorem elaborateFrom_append (p : Typed V) : ∀ (first second : List (Definition V)),
