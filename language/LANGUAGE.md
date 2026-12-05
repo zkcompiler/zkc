@@ -1642,8 +1642,8 @@ the budget allows; the check is then incomplete: it refuses nothing and admits n
 
 A requirement is met in the opaque typing by what is written. Where the definition applies
 something whose `where` requires a bound or an equation of a module parameter (a callee with
-`where (Y: K)` applied at `X`, an interface whose `where` bounds its own parameter, applied in
-a bound or a `where` of the definition), the
+`where (Y: K)` applied at `X`, an interface that bounds its own parameter, in place or in its
+`where`, applied in a bound or a `where` of the definition), the
 application is admitted when the bounds and the equations known of `X` give it; the definition
 writes the bound it relies on, and the instance's having it is not enough. An application that
 the `where` of an interface or the bound of a module member writes is that interface's text and

@@ -204,16 +204,6 @@ def speaksOfSelf : Lowered.Constraint → Bool
   | .compare _ .equal left right => (selfPath left).isSome || (selfPath right).isSome
   | .compare .. => false
 
-/-- Whether a conjunct names `Self`. -/
-def mentionsSelf (constraint : Lowered.Constraint) : Bool :=
-  let references := match constraint with
-    | .bound _ subject sorts => subject.references ++ sorts.flatMap fun
-      | Lowered.SortTerm.reference reference => (Lowered.Expr.reference reference).references
-      | _ => #[]
-    | .compare _ _ left right => left.references ++ right.references
-  references.any fun (.reference _ segments) => segments.any fun (.segment step _ _) =>
-    step matches .self _
-
 /-- What a conjunct says in a family (SP12), read in an environment that holds stand-ins: a
 bound whose subject is a stand-in of the family gives an application; a bound whose subject
 is a fresh type of one gives a sort; an equation gives what `equated` says. A comparison that
@@ -367,14 +357,17 @@ def readRound (found : Declaration) (family : FamilyId) (env plain : CompileM En
     let interface ← declaration reached.interface
     let written := interfaceConstraints (← get) reached.interface
     let conjuncts := written.filter speaksOfSelf
-    -- what the `where` of the interface requires of its own parameters (SP4), where the
-    -- definition itself writes the application: it is met by what is written
-    let requirements := if reached.depth == 0 then written.filter (!mentionsSelf ·) else #[]
+    -- what the interface requires of its own parameters (SP3, SP4), where the definition
+    -- itself writes the application: it is met by what is written. The requirements are the
+    -- bounds in place of the parameters and every conjunct that does not speak of `Self`
+    let direct := reached.depth == 0
+    let requirements := if direct then written.filter (!speaksOfSelf ·) else #[]
     let memberBounds := (← interfaceMembers #[reached.interface]).filterMap fun (_, member) =>
       match member.node with
       | .member (.moduleMember _ name bound) => some (name.text, member.file, bound)
       | _ => none
-    if conjuncts.isEmpty && memberBounds.isEmpty && requirements.isEmpty then continue
+    if conjuncts.isEmpty && memberBounds.isEmpty && requirements.isEmpty &&
+        !(direct && !reached.arguments.isEmpty) then continue
     -- the environment of the interface at this application: `Self` is the stand-in of the
     -- position, and the parameters of the interface are the arguments
     let formed ← attempt loud false do
@@ -383,6 +376,11 @@ def readRound (found : Declaration) (family : FamilyId) (env plain : CompileM En
       return { instanceEnv program interface arguments with self? := some (.«module» self) }
     let .read interfaceEnv := formed
       | round := { round with unread := round.unread + 1 }
+    if direct then
+      let outcome ← attempt loud false do
+        checkBounds interfaceEnv interface (program.nameOf reached.interface)
+      unless outcome matches .read _ do
+        round := { round with unread := round.unread + 1 }
     for constraint in requirements do
       let outcome ← attempt loud false do
         let owner := program.nameOf reached.interface

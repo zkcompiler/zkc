@@ -2496,6 +2496,42 @@ module Plain<X: Carrier>: Checks<X>:
 def run(x: nat) -> nat: Plain<Naturals>::id(x)
 // says a type member has no literals
 
+=== opaque-interface-parameter-bound | refuse SP3 6 | the bound in place of a parameter of an interface is a requirement where the definition applies the interface, as the same bound in the `where` of the interface is (SP3, SP12)
+module t
+interface Carrier:
+    type T
+interface Extra:
+    def unit() -> nat
+interface Rows<Y: Carrier + Extra>:
+    def get() -> nat
+module N: Carrier + Extra:
+    type T = nat
+    def unit(): 1
+module R: Rows<N>:
+    def get(): 1
+def f<X: Carrier, W: Rows<X>>(n: nat) -> nat: W::get()
+def run(n: nat) -> nat: f<N, R>(n)
+// says and not through `Extra`, which `Y` of `Rows` requires
+
+=== opaque-interface-requirement-names-self | refuse SP12 15 | a conjunct on a parameter of an interface is a requirement also where it names `Self` in an argument (SP4, SP12)
+module t
+interface HasT:
+    type T
+interface K<A>:
+    def k() -> nat
+interface I<B: HasT> where (B: K<Self::T>):
+    type T
+    def get() -> nat
+module Y0: HasT + K<nat>:
+    type T = nat
+    def k(): 3
+module X0: I<Y0>:
+    type T = nat
+    def get(): 1
+pub def f<Y: HasT, X: I<Y>>(u: nat) -> nat: X::get()
+def use_it(u: nat) -> nat: f<Y0, X0>(u)
+// says `I` requires `B: K<Self::T>`
+
 === where-equation-specification-deployed | refuse SP12 6 | a deployed item reads no equation that a specification conjunct writes, at an application that gives the value either: no package holds it (SP11, SP12)
 module t
 interface Carrier:
