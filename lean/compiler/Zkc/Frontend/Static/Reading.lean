@@ -48,6 +48,12 @@ inductive Finding where
   | equal (left right : FamilyName)
   deriving Inhabited
 
+/-- The size of a finding: the names that it is made of. -/
+def Finding.size : Finding → Nat
+  | .application _ _ _ arguments | .sort _ _ _ arguments _ | .opened _ _ _ arguments _ =>
+    arguments.foldl (· + ·.size) 1
+  | .equal left right => left.size + right.size
+
 /-- Whether an interface declares a member. A module has one application of such an interface
 (SP8). -/
 def interfaceHasMember (state : Compile.State) (interface : DeclarationId) : Bool :=
@@ -69,6 +75,9 @@ def equated (state : Compile.State) : FamilyName → FamilyName → Option Findi
     if real then some (.opened index path member arguments type) else none
   | left, right =>
     if isFreshName left && isFreshName right && left != right then some (.equal left right) else none
+
+/-- An application of a type member: position, member, arguments. -/
+abbrev TypeMemberAt := Nat × Array String × String × Array FamilyName
 
 /-- An interface application whose interface a round has yet to read, with the number of
 `where`s of interfaces and bounds of module members that it was reached through. -/
@@ -94,6 +103,16 @@ structure Round where
   complete : Bool := true
   /-- The conjuncts and bounds that the round could not read: it is no round to end with. -/
   unread : Nat := 0
+  /-- What the reading has read, in this round and in the rounds before it: every finding and
+  every application whose interface was read, each by its size, and every round. The budget
+  of the reading counts it. -/
+  spent : Nat := 0
+  /-- The applications, the sorts and the opened types of `written`, to find one by. -/
+  applications : Std.HashSet (Nat × Array String × DeclarationId × Array FamilyName) := {}
+  sorts : Std.HashSet (TypeMemberAt × DeclarationId) := {}
+  opened : Std.HashMap TypeMemberAt ClosedType := {}
+  /-- The first application of an interface at a position. -/
+  first : Std.HashMap (Nat × Array String × DeclarationId) (Array FamilyName) := {}
   deriving Inhabited
 
 namespace Round
@@ -102,12 +121,11 @@ namespace Round
 partial def opens (round : Round) (name : FamilyName) (type : ClosedType) : Round :=
   match name with
   | .fresh (.own index path) member arguments =>
-    let same := fun (entry : Nat × Array String × String × Array FamilyName × ClosedType) =>
-      entry.1 == index && entry.2.1 == path && entry.2.2.1 == member && entry.2.2.2.1 == arguments
-    if round.written.opened.any same then round
+    if round.opened.contains (index, path, member, arguments) then round
     else
-      let round := { round with written.opened :=
-        round.written.opened.push (index, path, member, arguments, type) }
+      let round := { round with
+        written.opened := round.written.opened.push (index, path, member, arguments, type)
+        opened := round.opened.insert (index, path, member, arguments) type }
       round.classes.foldl (init := round) fun round (left, right) =>
         if left == name then round.opens right type
         else if right == name then round.opens left type
@@ -116,19 +134,20 @@ partial def opens (round : Round) (name : FamilyName) (type : ClosedType) : Roun
 
 /-- The type that the round has for a fresh type, when it opened it. -/
 def openedType? (round : Round) : FamilyName → Option ClosedType
-  | .fresh (.own index path) member arguments =>
-    round.written.opened.findSome? fun (i, p, m, given, type) =>
-      if i == index && p == path && m == member && given == arguments then some type else none
+  | .fresh (.own index path) member arguments => round.opened[(index, path, member, arguments)]?
   | _ => none
 
 /-- Adds what was found to what is written. A second application of an interface that has a
 member is no second application (SP8): its arguments are those of the first, pair by pair,
 and each pair is read as an equation is. `depth` is that of what was found. -/
-partial def add (state : Compile.State) (round : Round) (depth : Nat) : Finding → Round
+partial def add (state : Compile.State) (round : Round) (depth : Nat) (finding : Finding) : Round :=
+  let round := { round with spent := round.spent + finding.size }
+  match finding with
   | .sort index path member arguments sort =>
-    let entry := (index, path, member, arguments, sort)
-    if round.written.sorts.contains entry then round
-    else { round with written.sorts := round.written.sorts.push entry }
+    if round.sorts.contains ((index, path, member, arguments), sort) then round
+    else { round with
+      written.sorts := round.written.sorts.push (index, path, member, arguments, sort)
+      sorts := round.sorts.insert ((index, path, member, arguments), sort) }
   | .opened index path member arguments type =>
     round.opens (.fresh (.own index path) member arguments) type
   | .equal left right =>
@@ -141,15 +160,16 @@ partial def add (state : Compile.State) (round : Round) (depth : Nat) : Finding 
       then round
       else { round with classes := round.classes.push (left, right) }
   | .application index path interface arguments =>
-    let existing := round.written.applications.filterMap fun (i, p, id, given) =>
-      if i == index && p == path && id == interface then some given else none
-    if existing.contains arguments then round
-    else if existing.isEmpty || !interfaceHasMember state interface then
+    if round.applications.contains (index, path, interface, arguments) then round
+    else match
+        if interfaceHasMember state interface then round.first[(index, path, interface)]? else none with
+    | none =>
       { round with
         written.applications := round.written.applications.push (index, path, interface, arguments)
+        applications := round.applications.insert (index, path, interface, arguments)
+        first := round.first.insertIfNew (index, path, interface) arguments
         reached := round.reached.push { index, path, interface, arguments, depth } }
-    else
-      let first := existing[0]!
+    | some first =>
       (first.zip arguments).foldl (init := { round with
           complete := round.complete && first.size == arguments.size })
         fun round (a, b) =>
@@ -273,17 +293,20 @@ stand-ins, and `plain` is the environment of the declaration alone, for a round 
 stand-ins do not yet let `env` be formed. A conjunct that mentions a specification-only
 parameter is a constraint of the specification items of its scope and of no deployed item
 (SP11): `specificationItem` says that the item typed is one. `requested` names the item where
-a budget runs out. -/
+the budget of the reading runs out, and `spent` is what the rounds before this one read. -/
 def readRound (found : Declaration) (family : FamilyId) (env plain : CompileM Env)
-    (positions : Array (Option Nat)) (specificationItem loud : Bool) (requested : ChainFrame) :
-    CompileM Round := do
+    (positions : Array (Option Nat)) (specificationItem loud : Bool) (requested : ChainFrame)
+    (spent : Nat) : CompileM Round := do
   let program ← program
   let modules ← getModules
   let parameters := deployedParameters program found
   let place := (found.name.map (·.span)).getD default
   let limit := (← read).options.budgets.limit .opaqueReading
+  let opened := ((← familyAt family).written.map (·.opened)).getD #[]
   let mut round : Round :=
-    { written := { opened := (((← familyAt family).written.map (·.opened)).getD #[]) } }
+    { written := { opened }, spent
+      opened := opened.foldl (init := {}) fun known (index, path, member, arguments, type) =>
+        known.insert (index, path, member, arguments) type }
   let env ← match ← attempt loud false env with
     | .read env => pure env
     | _ =>
@@ -335,7 +358,8 @@ def readRound (found : Declaration) (family : FamilyId) (env plain : CompileM En
   while next < round.reached.size do
     let reached := round.reached[next]!
     next := next + 1
-    if reached.depth ≥ limit then
+    round := { round with spent := reached.arguments.foldl (· + ·.size) (round.spent + 1) }
+    if round.spent > limit then
       throw (.exhausted (← logExhaustion .opaqueReading requested))
     let interface ← declaration reached.interface
     let written := interfaceConstraints (← get) reached.interface
@@ -429,22 +453,22 @@ def readWritten (found : Declaration) (parameters : Array (ParameterRef × Insta
   let limit := (← read).options.budgets.limit .opaqueReading
   let mut written : Option Written := none
   let mut earlier : Array (Option Written) := #[]
-  let mut rounds := 0
+  let mut spent := 0
   repeat
-    if rounds ≥ limit then
+    spent := spent + 1
+    if spent > limit then
       throw (.exhausted (← logExhaustion .opaqueReading requested))
-    rounds := rounds + 1
     let family ← internFamily { parameters, written }
     let start := written
     let outcome ← onCopy
-      (readRound found family (env family) (plain family) positions specificationItem false requested)
+      (readRound found family (env family) (plain family) positions specificationItem false requested spent)
       (fun round => some round.written == start && round.unread == 0)
     let round ← match outcome with
       | .ok round => pure round
       | .error interrupt => throw interrupt
     if some round.written == written then
       let last ← if round.unread == 0 then pure round
-        else readRound found family (env family) (plain family) positions specificationItem true requested
+        else readRound found family (env family) (plain family) positions specificationItem true requested spent
       unless some last.written == written do
         throw (.defect "the opaque typing reads something else in the family that its rounds ended with")
       unless last.complete do waitFor secondApplication
@@ -453,6 +477,7 @@ def readWritten (found : Declaration) (parameters : Array (ParameterRef × Insta
       throw (.defect "the rounds of the opaque typing return to a family that they left")
     earlier := earlier.push written
     written := some round.written
+    spent := round.spent
   throw (.defect "the rounds of the opaque typing end without a family")
 
 end Zkc.Frontend.Static

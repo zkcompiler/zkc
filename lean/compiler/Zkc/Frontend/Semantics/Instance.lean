@@ -65,6 +65,16 @@ inductive FamilyName where
       (specification : Array Nat) (view : Option ProtocolView)
   deriving Inhabited
 
+/-- The size of a name: the names that it is made of. -/
+partial def FamilyName.size : FamilyName → Nat
+  | .value _ | .own .. => 1
+  | .fresh «module» _ arguments => arguments.foldl (· + ·.size) (1 + «module».size)
+  | .nonzero field => 1 + field.size
+  | .seq element _ => 1 + element.size
+  | .tuple components _ => components.foldl (· + ·.size) 1
+  | .nominal _ arguments => arguments.foldl (· + ·.size) 1
+  | .made _ _ arguments _ _ => arguments.foldl (· + ·.size) 1
+
 partial def FamilyName.beq : FamilyName → FamilyName → Bool
   | .value a, .value b => a == b
   | .own i p, .own j q => i == j && p == q

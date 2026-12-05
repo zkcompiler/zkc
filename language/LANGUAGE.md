@@ -1634,9 +1634,11 @@ says of `Self` and of the members of `Self`. A conjunct on a parameter of the in
 nothing of `Self`: it is a requirement on whoever applies the interface (SP4). No conjunct is
 passed over: one that the opaque typing refuses to evaluate, because it names a member that is
 not known here, is the definition's refusal, and the definition is not typed before every
-conjunct is read. What is written is read to its end. Where it has no end by name (two
-interfaces whose `where`s apply each other at an argument that grows), the reading stops at a
-budget and the check is incomplete: it refuses nothing and admits nothing.
+conjunct is read. The reading has a budget, as every computation whose length the program
+decides has one: it counts what is read, each application, sort and equation by the names it
+is made of. A text whose reading has no end by name (two interfaces whose `where`s apply each
+other at an argument that grows) reaches the budget, and so does a text that is longer than
+the budget allows; the check is then incomplete: it refuses nothing and admits nothing.
 
 A requirement is met in the opaque typing by what is written. Where the definition applies
 something whose `where` requires a bound or an equation of a module parameter (a callee with
