@@ -160,6 +160,59 @@ def budgetSuite : TestM Unit := do
       diagnostic.exhaustion.any fun exhaustion =>
         exhaustion.budget == .staticEvaluation && exhaustion.limit == 50)
     s!"budgets: no check is incomplete for the steps of a static term: {incomplete.map (·.message.render Renderer.plain)}"
+  -- two interfaces that apply each other at arguments that grow: what the definition writes
+  -- about its module parameter has no end by name, and the reading stops at its budget, which
+  -- counts what it reads by its size (SP12)
+  let input : SourceInput :=
+    { name := "growth"
+      parsed := parseString "growth" ("module growth\ninterface HasF:\n    type F<B>\n" ++
+        "interface I<A> where (Self: HasF, Self: J<F<A>>)\n" ++
+        "interface J<A> where (Self: HasF, Self: I<F<A>>)\n" ++
+        "module N: HasF + I<nat> + J<nat>:\n    type F<B> = nat\n" ++
+        "def keep<X: I<nat>>(n: nat) -> nat: n\ndef run(n: nat) -> nat: keep<N>(n)\n") }
+  let session := Id.run <|
+    (Driver.Session.start (options := { budgets := { opaqueReading := 8 } })).compile #[input]
+      (memoryLoader nameLibrary) "types"
+  expectTrue (!session.state.log.hasErrors)
+    s!"budgets: a reading past its budget refuses: {(session.refusalsOf #["names", "instances", "types"]).map (·.render)}"
+  let incomplete := session.incompleteOf #["types"]
+  expectTrue (incomplete.any fun diagnostic =>
+      diagnostic.exhaustion.any fun exhaustion =>
+        exhaustion.budget == .opaqueReading && exhaustion.limit == 8)
+    s!"budgets: no check is incomplete for a reading without end: {incomplete.map (·.message.render Renderer.plain)}"
+  -- a reading of two rounds, each of which reads the round, an application, its interface and
+  -- a sort: the budget of eight is enough, and at seven the last sort is past it
+  let input : SourceInput :=
+    { name := "exact"
+      parsed := parseString "exact" ("module exact\ntype Fr = primitive(\"bls12-381.fr\")\n" ++
+        "interface I where (T: Field):\n    type T\nmodule N: I:\n    type T = Fr\n" ++
+        "def keep<X: I>(x: X::T) -> X::T: x\ndef run(x: Fr) -> Fr: keep<N>(x)\n") }
+  for (limit, complete) in [(8, true), (7, false)] do
+    let session := Id.run <|
+      (Driver.Session.start (options := { budgets := { opaqueReading := limit } })).compile #[input]
+        (memoryLoader nameLibrary) "types"
+    expectTrue (!session.state.log.hasErrors)
+      s!"budgets: a reading at its budget refuses: {(session.refusalsOf #["names", "instances", "types"]).map (·.render)}"
+    let incomplete := session.incompleteOf #["types"]
+    expectTrue (incomplete.isEmpty == complete)
+      s!"budgets: a reading of eight at the budget {limit}: {incomplete.map (·.message.render Renderer.plain)}"
+  -- the same at two arguments each: the applications double at each step. The budget counts
+  -- what is read and not how far, so the reading stops at the default budget too
+  let input : SourceInput :=
+    { name := "fan"
+      parsed := parseString "fan" ("module fan\ninterface HasF:\n    type F<B>\n    type G<B>\n" ++
+        "interface I<A> where (Self: HasF, Self: J<F<A>>, Self: J<G<A>>)\n" ++
+        "interface J<A> where (Self: HasF, Self: I<F<A>>, Self: I<G<A>>)\n" ++
+        "module N: HasF + I<nat> + J<nat>:\n    type F<B> = nat\n    type G<B> = nat\n" ++
+        "def keep<X: I<nat>>(n: nat) -> nat: n\ndef run(n: nat) -> nat: keep<N>(n)\n") }
+  let session := Id.run <|
+    (Driver.Session.start (options := {})).compile #[input] (memoryLoader nameLibrary) "types"
+  expectTrue (!session.state.log.hasErrors)
+    s!"budgets: a reading that fans out refuses: {(session.refusalsOf #["names", "instances", "types"]).map (·.render)}"
+  let incomplete := session.incompleteOf #["types"]
+  expectTrue (incomplete.any fun diagnostic =>
+      diagnostic.exhaustion.any fun exhaustion => exhaustion.budget == .opaqueReading)
+    s!"budgets: no check is incomplete for a reading that fans out: {incomplete.map (·.message.render Renderer.plain)}"
   -- a declaration with more default instances than the budget: as many as it allows are formed,
   -- and the check of the declaration is incomplete
   let input : SourceInput :=

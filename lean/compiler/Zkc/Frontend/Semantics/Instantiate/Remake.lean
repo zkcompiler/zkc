@@ -71,15 +71,39 @@ mutual
       | some view => protocolViewRecord real view place
       | none => return real
     | some standIn =>
-      let real ← instantiate key.declaration arguments { description, span := place }
-        (specification := key.specification)
-      let opened ← standIn.opened.mapM fun (path, member, values) =>
-        return (path, member, ← values.mapM (remakeValue discarded sharedPrefix place))
-      let bounds ← standIn.bounds.mapM fun (path, application, interface) => do
-        let application ← application.mapM fun (member, values) =>
-          return (member, ← values.mapM (remakeValue discarded sharedPrefix place))
-        return (path, application, interface)
-      opaqueModule standIn.parameter standIn.path opened bounds real
+      -- a stand-in is remade from its family: the modules of the instance and what is written
+      let some family := discarded.results.families.get? standIn.family
+        | throw (.defect "a stand-in of a family that no state holds")
+      let parameters ← family.parameters.mapM fun (reference, real) =>
+        return (reference, ← remakeInstance discarded sharedPrefix place real)
+      let written ← family.written.mapM fun written => do
+        let applications ← written.applications.mapM fun (index, path, interface, names) =>
+          return (index, path, interface, ← names.mapM (remakeName discarded sharedPrefix place))
+        let sorts ← written.sorts.mapM fun (index, path, member, names, sort) =>
+          return (index, path, member, ← names.mapM (remakeName discarded sharedPrefix place), sort)
+        let opened ← written.opened.mapM fun (index, path, member, names, type) =>
+          return (index, path, member, ← names.mapM (remakeName discarded sharedPrefix place),
+            ← remakeType discarded sharedPrefix place type)
+        return ({ applications, sorts, opened } : Written)
+      standInOf (← internFamily { parameters, written }) standIn.index standIn.path place
+
+  /-- A name with the values in it remade. -/
+  partial def remakeName (discarded : Compile.State) (sharedPrefix : Nat) (place : Span) :
+      FamilyName → CompileM FamilyName
+    | .value value => .value <$> remakeValue discarded sharedPrefix place value
+    | .own index path => pure (.own index path)
+    | .fresh «module» member arguments =>
+      return .fresh (← remakeName discarded sharedPrefix place «module») member
+        (← arguments.mapM (remakeName discarded sharedPrefix place))
+    | .nonzero field => .nonzero <$> remakeName discarded sharedPrefix place field
+    | .seq element size => (.seq · size) <$> remakeName discarded sharedPrefix place element
+    | .tuple components names =>
+      (.tuple · names) <$> components.mapM (remakeName discarded sharedPrefix place)
+    | .nominal row arguments =>
+      .nominal row <$> arguments.mapM (remakeName discarded sharedPrefix place)
+    | .made form declaration arguments specification view =>
+      return .made form declaration (← arguments.mapM (remakeName discarded sharedPrefix place))
+        specification view
 end
 
 end Zkc.Frontend.Instances

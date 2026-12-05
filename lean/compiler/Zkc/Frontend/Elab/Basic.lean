@@ -56,6 +56,11 @@ structure Context where
   /-- The elaboration is the opaque one of a definition generic over a module parameter (SP12):
   every typing of a place that may be a member of an interface is recorded. -/
   «opaque» : Bool := false
+  /-- A value of a fresh type has the members of its interface here (SP12): in the opaque
+  typing, whose fresh types are those of its own module parameters, and in the typing of a
+  law, which has no opaque typing yet. Elsewhere a fresh type came in as a static argument, and
+  a place that the opaque typing did not resolve to a member is typed by the type alone. -/
+  freshMembers : Bool := false
   /-- The roster of the protocol whose body is elaborated; `none` in local code, where a
   statement has no role and an event does not stand (FN1). -/
   roster : Option (Array String) := none

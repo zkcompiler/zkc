@@ -39,6 +39,12 @@ mutual
   partial def instanceText (environment : Environment) (id : InstanceId) : String :=
     match environment.results.key? id with
     | some key =>
+      -- a stand-in of the opaque typing is its parameter and the module members from it (SP12)
+      if let some standIn := key.opaqueFor then
+        let parameter := ((environment.program.scopes[standIn.parameter.scope]?).bind
+          (·.parameters[standIn.parameter.index]?)).map (·.name.text)
+        "::".intercalate (parameter.getD "?" :: standIn.path.toList)
+      else
       let name := environment.program.nameOf key.declaration
       let base :=
         if key.arguments.isEmpty then name

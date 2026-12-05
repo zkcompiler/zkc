@@ -46,6 +46,9 @@ structure ResultStore where
   checked : QueryTable InstanceId Typed.Checked := {}
   /-- The instances that the run was asked for, in order, with why. -/
   roots : Array (InstanceId × Emit.EntryKind) := #[]
+  /-- The families of the opaque typings (SP12), each once. The key of a stand-in names its
+  family by number, so the families are allocated and handed on with the keys. -/
+  families : Interner Family := {}
   /-- The instances first asked for as default instances (SP7). -/
   defaultInstances : Std.HashSet InstanceId := {}
   /-- The rows that bodies apply, by their identity. -/
@@ -139,6 +142,8 @@ mutual
       StateT LawKeys Option Nat := do
     if let some number := (← get).numbers[id]? then return number
     let some key := store.signatures.allocatedKey? id | failure
+    -- a law is not typed opaquely: its identity names no stand-in (SP12)
+    if key.opaqueFor.isSome then failure
     let arguments ← key.arguments.mapM (lawValue store)
     let owner ← key.owner.mapM (lawInstance store)
     let number := (← get).keys.size
@@ -198,6 +203,17 @@ def requested? (store : ResultStore) (request : QueryRef) : Option ChainFrame :=
 
 /-! The changes of a table take it out of the store first, so that a store that no one else
 holds is changed in place rather than copied. -/
+
+/-- Adopt the allocations of a trial descended from this store: its keys, and the families
+that keys of stand-ins name. Requests, results and their order stay those of the store. -/
+def reserveNewKeys (store trial : ResultStore) : ResultStore :=
+  let table := store.signatures
+  let store := { store with signatures := default }
+  { store with
+    signatures := table.reserveNewKeys trial.signatures
+    families :=
+      if store.families.size < trial.families.size then trial.families
+      else store.families }
 
 @[inline] def modifySignatures (store : ResultStore)
     (change : SignatureTable InstanceKey Typed.Signature → SignatureTable InstanceKey Typed.Signature) :

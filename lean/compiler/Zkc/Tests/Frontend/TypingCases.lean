@@ -926,7 +926,7 @@ module Lists: Carrier:
 spec def zeros<X: Carrier, spec e: nat>(x: X::T) -> bool where (e <= 3, X::T == [nat; 2]): x == [0; 2]
 spec def checked() -> bool: zeros<Lists, spec e = 2>([0, 0])
 
-=== opaque-equated-argument | refuse SP12 6 | a fresh type that a generic caller passes is a fresh type in the callee's equation (SP12)
+=== opaque-equated-argument | accept | the opaque typing of an instance made in a generic caller reads its arguments at the instance, so the callee's equation opens there; at the caller's fresh type the body types by the type alone (SP12)
 module t
 interface Carrier:
     type T
@@ -934,6 +934,44 @@ module Naturals: Carrier:
     type T = nat
 def convert<X: Carrier, A>(x: X::T) -> A where (X::T == A): x
 pub def same<Y: Carrier>(y: Y::T) -> Y::T: convert<Y, Y::T>(y)
+
+=== opaque-helper-over-a-type | refuse SP12 8 | a helper generic over a type has no operator of the interface at a caller's fresh type: the opaque typing of that instance is the one at `nat`, where `+` is the addition of `nat` (SP12)
+module t
+interface Carrier:
+    type T
+    def add(a: T, b: T) -> T
+module Weird: Carrier:
+    type T = nat
+    def add(a, b): a * b + 1
+def dbl<A>(a: A) -> A: a + a
+pub def f<X: Carrier>(x: X::T) -> X::T: dbl(x)
+def use_it(x: nat) -> nat: f<Weird>(x)
+
+=== opaque-helper-of-the-section | refuse SP12 9 | the same for a helper of the section of its caller, which shares the module parameter (SP12)
+module t
+interface Carrier:
+    type T
+    def add(a: T, b: T) -> T
+module Weird: Carrier:
+    type T = nat
+    def add(a, b): a * b + 1
+section<X: Carrier>:
+    def dbl<A>(a: A) -> A: a + a
+    pub def f(x: X::T) -> X::T: dbl(x)
+def use_it(x: nat) -> nat: f<Weird>(x)
+
+=== opaque-helper-with-the-member | accept | a helper that writes the type as the member of its module parameter has the operator of the interface (SP12)
+module t
+interface Carrier:
+    type T
+    def add(a: T, b: T) -> T
+module Weird: Carrier:
+    type T = nat
+    def add(a, b): a * b + 1
+section<X: Carrier>:
+    def dbl(a: X::T) -> X::T: a + a
+    pub def f(x: X::T) -> X::T: dbl(x)
+def use_it(x: nat) -> nat: f<Weird>(x)
 
 === opaque-equated-application | accept | an equation on an application of a type member opens that application (SP12)
 module t
@@ -1750,7 +1788,7 @@ module Naturals: Carrier + Sized<1>:
     def mul(a, b): a * b
 pub def f<C: Carrier, spec e: nat>(x: C::T) -> C::T where (C: Sized<e>): C::mul(x, x)
 def use_it(x: nat) -> nat: f<Naturals, spec e = 1>(x)
-// says gives its bound to specification items only
+// says declares `mul` for specification items only
 
 === where-bound-specification-operator | refuse NL6 11 | an operator in a deployed item is no member that a specification conjunct gives (SP11, SP12)
 module t
@@ -1792,7 +1830,7 @@ pub def f<C: Carrier>(x: C::T) -> C::T: x.missing()
 def use_it(x: nat) -> nat: f<Naturals>(x)
 // says a dot call on its type member
 
-=== opaque-equated-application-at-itself | wait | a definition with an equation on an application at the parameter itself waits, and the typing ends (SP12)
+=== opaque-equated-application-at-itself | accept | an equation on an application at the parameter itself opens that application (SP12)
 module t
 interface Mapped:
     type F<M: Mapped>
@@ -1800,9 +1838,8 @@ module Plain: Mapped:
     type F<M: Mapped> = nat
 pub def f<X: Mapped>(x: X::F<X>) -> X::F<X> where (X::F<X> == nat): x
 def use_it(x: nat) -> nat: f<Plain>(x)
-// waits an equation on an application of a type member
 
-=== opaque-equated-application-at-parameters | wait | a definition with two equations on applications at each other's parameter waits, and the typing ends (SP12)
+=== opaque-equated-application-at-parameters | accept | two equations on applications at each other's parameter open both (SP12)
 module t
 interface Mapped:
     type F<M: Mapped>
@@ -1810,9 +1847,8 @@ module Plain: Mapped:
     type F<M: Mapped> = nat
 pub def f<X: Mapped, Y: Mapped>(x: X::F<Y>) -> bool where (X::F<Y> == nat, Y::F<X> == nat): x == 0
 def use_it(x: nat) -> bool: f<Plain, Plain>(x)
-// waits an equation on an application of a type member
 
-=== opaque-equated-application-at-fresh | wait | a definition with an equation on an application at a fresh type waits (SP12)
+=== opaque-equated-application-at-fresh | accept | an equation on an application at a fresh type of another parameter opens that application (SP12)
 module t
 interface Carrier:
     type T
@@ -1824,9 +1860,8 @@ module Plain: Shaped:
     type G<A> = nat
 pub def f<X: Shaped, Y: Carrier>(x: X::G<Y::T>) -> bool where (X::G<Y::T> == nat): x == 0
 def use_it(x: nat) -> bool: f<Plain, Naturals>(x)
-// waits an equation on an application of a type member
 
-=== opaque-equated-application-own-fresh | wait | a definition with an equation on an application at a fresh type of the same parameter waits, and the typing ends (SP12)
+=== opaque-equated-application-own-fresh | accept | an equation on an application at a fresh type of the same parameter opens that application (SP12)
 module t
 interface Shaped:
     type U
@@ -1836,7 +1871,853 @@ module Plain: Shaped:
     type S<A> = nat
 pub def f<X: Shaped>(x: X::S<X::U>) -> X::S<X::U> where (X::S<X::U> == nat): x
 def use_it(x: nat) -> nat: f<Plain>(x)
-// waits an equation on an application of a type member
+
+=== opaque-interface-as-written | accept | an interface application of a stand-in has its static arguments as the bound writes them (SP12)
+module t
+interface Tag:
+    def id() -> nat
+interface HasElem:
+    type Elem
+interface Consumer<T>:
+    def get() -> T
+module MyM: Tag + HasElem + Consumer<bool>:
+    def id(): 1
+    type Elem = bool
+    def get(): true
+struct Wrap<M: Tag>:
+    pub v: nat
+def extract<T, N: Tag + Consumer<T>>(w: Wrap<N>) -> T: N::get()
+def legit<M: Tag + HasElem + Consumer<M::Elem>>(w: Wrap<M>) -> M::Elem: extract<M::Elem, M>(w)
+pub def caller(w: Wrap<MyM>) -> bool: legit(w)
+
+=== opaque-interface-of-the-instance | refuse SP3 14 | a stand-in does not have an interface application at what the instance has for a static argument (SP12)
+module t
+interface Tag:
+    def id() -> nat
+interface HasElem:
+    type Elem
+interface Consumer<T>:
+    def get() -> T
+module MyM: Tag + HasElem + Consumer<bool>:
+    def id(): 1
+    type Elem = bool
+    def get(): true
+struct Wrap<M: Tag>:
+    pub v: nat
+def extract<T, N: Tag + Consumer<T>>(w: Wrap<N>) -> T: N::get()
+def legit<M: Tag + HasElem + Consumer<M::Elem>>(w: Wrap<M>) -> bool: extract<bool, M>(w)
+pub def caller(w: Wrap<MyM>) -> bool: legit(w)
+// says is known through `Tag + HasElem + Consumer<M::Elem>` only in the opaque typing
+
+=== opaque-member-at-what-is-written | refuse SP12 15 | a member of a stand-in has the type that the written static arguments give, and not that of the instance (SP12)
+module t
+interface Tag:
+    def id() -> nat
+interface HasElem:
+    type Elem
+interface Consumer<T>:
+    def get() -> T
+module MyM: Tag + HasElem + Consumer<bool>:
+    def id(): 1
+    type Elem = bool
+    def get(): true
+struct Wrap<M: Tag>:
+    pub v: nat
+def extract<T, N: Tag + Consumer<T>>(w: Wrap<N>) -> T: N::get()
+def legit<M: Tag + HasElem + Consumer<M::Elem>>(w: Wrap<M>) -> bool: M::get()
+pub def caller(w: Wrap<MyM>) -> bool: legit(w)
+// says its values come from the members of `HasElem`
+
+=== opaque-second-application | wait | a second application of an interface that has a member, at static arguments that the reading does not find to be those of the first, makes the definition wait (SP12, SP8)
+module t
+interface HasAB:
+    type A
+    type B
+interface Consumer<T>:
+    def get() -> T
+module M: HasAB + Consumer<bool>:
+    type A = bool
+    type B = bool
+    def get(): true
+def pick<X: HasAB + Consumer<X::A>>(u: nat) -> X::B where (X: Consumer<X::B>): X::get()
+def use_it(u: nat) -> bool: pick<M>(u)
+// waits a second application of an interface that has a member
+
+=== opaque-second-application-equation | accept | a second application of an interface that has a member, at a type, gives the type member that the first names (SP12, SP8)
+module t
+interface HasA:
+    type A
+interface Consumer<T>:
+    def get() -> T
+module M: HasA + Consumer<bool>:
+    type A = bool
+    def get(): true
+def pick<X: HasA + Consumer<X::A>>(u: nat) -> bool where (X: Consumer<bool>): X::get()
+def use_it(u: nat) -> bool: pick<M>(u)
+
+=== opaque-interface-requires-interface | accept | a bound in scope on a module member gives it the interfaces that the `where` of the interface requires (SP12)
+module t
+interface Carrier:
+    type T
+    def add(a: T, b: T) -> T
+interface Extra where (Self: Carrier):
+    def mul(a: Self::T, b: Self::T) -> Self::T
+module Naturals: Carrier + Extra:
+    type T = nat
+    def add(a, b): a + b
+    def mul(a, b): a * b
+interface Holder:
+    module Extra: Carrier
+module Held: Holder:
+    module Extra = Naturals
+pub def f<X: Holder>(x: X::Extra::T) -> X::Extra::T where (X::Extra: Extra): x * x
+def use_it(x: nat) -> nat: f<Held>(x)
+
+=== opaque-interfaces-through-each-other | accept | interfaces whose `where`s ask for each other at an application of a type member end: a second application gives an equation (SP12, SP8)
+module t
+interface HasF:
+    type F<B>
+interface I<A> where (Self: HasF, Self: J<F<A>>):
+    type P
+interface J<A> where (Self: HasF, Self: I<F<A>>):
+    type Q
+module N: HasF + I<nat> + J<nat>:
+    type F<B> = nat
+    type P = nat
+    type Q = nat
+def keep<X: I<nat>>(n: nat) -> nat: n
+def run(n: nat) -> nat: keep<N>(n)
+
+=== opaque-bounds-through-each-other | accept | two module parameters whose bounds name a type member of each other are typed (SP12)
+module t
+interface HasT:
+    type T
+interface HasU:
+    type U
+interface Consumer<A>:
+    def take(a: A) -> nat
+interface Producer<A>:
+    def make() -> A
+module Left: HasU + Consumer<bool>:
+    type U = nat
+    def take(a): 1
+module Right: HasT + Producer<nat>:
+    type T = bool
+    def make(): 2
+pub def f<X: Consumer<Y::T> + HasU, Y: Producer<X::U> + HasT>(t: Y::T) -> X::U:
+    n: nat = X::take(t)
+    return Y::make()
+def use_it(t: bool) -> nat: f<Left, Right>(t)
+
+=== opaque-member-own-where | refuse SP4 6 | what a member's own `where` requires is met in the opaque typing by what that typing knows (SP12)
+module t
+interface Extra:
+    def unit() -> nat
+interface Carrier:
+    type T
+    def twice(a: T) -> T where (Self: Extra)
+module Naturals: Carrier + Extra:
+    type T = nat
+    def twice(a): a + a
+    def unit(): 1
+pub def f<X: Carrier>(x: X::T) -> X::T: X::twice(x)
+def use_it(x: nat) -> nat: f<Naturals>(x)
+// says is known through `Carrier` only in the opaque typing
+
+=== opaque-required-equation-of-members | refuse SP4 8 | a definition that requires two type members to be one type is not applied where they are two fresh types (SP12)
+module t
+interface Carrier:
+    type T
+module Naturals: Carrier:
+    type T = nat
+module Also: Carrier:
+    type T = nat
+def same<X: Carrier, Y: Carrier>(x: X::T) -> nat where (X::T == Y::T): 1
+pub def h<A: Carrier, B: Carrier>(a: A::T) -> nat where (A::T == B::T): same<A, B>(a)
+def use_it(x: nat) -> nat: h<Naturals, Also>(x)
+// says two type members of module parameters are distinct in the opaque typing
+
+=== opaque-scope-conjunct-waits | wait | a conjunct in scope that the opaque typing cannot read makes the definition wait (SP12)
+module t
+use zkc::fields::{Fr}
+interface Carrier:
+    type T: Field
+interface Sized<n: nat>:
+    type U
+module Scalars: Carrier + Sized<Fr::Order>:
+    type T = Fr
+    type U = nat
+pub def f<C: Carrier>(u: C::U) -> bool where (C: Sized<C::T::Order>): u == 0
+def use_it(x: nat) -> bool: f<Scalars>(x)
+// waits a member of a sort of a type member of a module parameter
+
+=== opaque-specification-bound-deployed | refuse SP12 9 | a deployed item does not have the member of an interface that only a specification conjunct names (SP12, SP11)
+module t
+interface Carrier:
+    type T
+interface Sized<n: nat>:
+    type U
+module Naturals: Carrier + Sized<1>:
+    type T = nat
+    type U = nat
+pub def f<C: Carrier, spec e: nat>(u: C::U) -> bool where (C: Sized<e>): u == 0
+def use_it(x: nat) -> bool: f<Naturals, spec e = 1>(x)
+// says declares `U` for specification items only
+
+=== opaque-specification-bound-of-a-section | refuse SP12 10 | the refusal names the specification conjunct of the item where the parameter is its section's (SP12, SP11)
+module t
+interface Carrier:
+    type T
+interface Sized<n: nat>:
+    type U
+module Naturals: Carrier + Sized<1>:
+    type T = nat
+    type U = nat
+section<C: Carrier>:
+    pub def f<spec e: nat>(u: C::U) -> bool where (C: Sized<e>): u == 0
+def use_it(x: nat) -> bool: f<Naturals, spec e = 1>(x)
+// says declares `U` for specification items only
+
+=== opaque-clause-specification-conjunct | wait | clauses that need what a specification conjunct gives wait where the instance has no value for its parameter (SP12, SP11)
+module t
+interface Carrier:
+    type T
+    def add(a: T, b: T) -> T
+module Lists: Carrier:
+    type T = [nat; 1]
+    def add(a, b): a
+pub relation Zero(x: [nat; 1]; y: [nat; 1]): x == [0]
+pub protocol Send<X: Carrier, spec e: nat> roles(P, V)(x: X::T @(P, V), y: X::T @P) where (X::T == [nat; e]):
+    total <- send y to V
+spec for Send:
+    proves Zero(x; y)
+pub protocol Use roles(P, V)(x: [nat; 1] @(P, V), y: [nat; 1] @P):
+    Send<Lists, spec e = 1>(x, y)
+// waits a specification-only parameter
+
+=== opaque-clause-without-the-specification-conjunct | accept | a specification conjunct is no part of the admission of a deployed protocol: clauses that are typed without it are typed as the body reads (SP11, SP12)
+module t
+interface Carrier:
+    type T
+module Lists: Carrier:
+    type T = [nat; 1]
+relation Holds(x: nat): true
+protocol Send<X: Carrier, spec e: nat> roles(P, V)(x: nat @(P, V)) where (X::T == [nat; e]):
+    guard @V true
+spec for Send:
+    proves @V Holds(x)
+protocol Use roles(P, V)(x: nat @(P, V)):
+    Send<Lists, spec e = 1>(x)
+
+=== opaque-clause-observes-beside-a-specification-comparison | refuse SP12 10 | a comparison that is no equation writes nothing about a module parameter, so the clauses are typed without its value, and a clause that observes the carrier is refused (SP11, SP12)
+module t
+interface Carrier:
+    type T
+module Lists: Carrier:
+    type T = [nat; 1]
+pub relation Zero(x: [nat; 1]): x == [0]
+pub protocol Send<X: Carrier, spec e: nat> roles(P, V)(x: X::T @(P, V)) where (e <= 8):
+    guard @V true
+spec for Send:
+    proves @V Zero(x)
+pub protocol Use roles(P, V)(x: [nat; 1] @(P, V)):
+    Send<Lists, spec e = 1>(x)
+// says `X::T` is not `[nat; 1]`
+
+=== opaque-clause-beside-a-specification-bound | wait | a contract with a clause that observes the carrier waits where a bound of the `where` names a specification-only parameter that the instance has no value for (SP11, SP12)
+module t
+interface Carrier:
+    type T
+interface Sized<n: nat>
+module N: Carrier + Sized<1>:
+    type T = nat
+relation Zero(x: nat): x == 0
+protocol Send<X: Carrier, spec e: nat> roles(P, V)(x: X::T @(P, V)) where (X: Sized<e>):
+    guard @V true
+spec for Send:
+    proves @V Zero(x)
+protocol Use roles(P, V)(x: nat @(P, V)):
+    Send<N, spec e = 1>(x)
+// waits a specification-only parameter
+
+=== opaque-clause-beside-a-specification-bound-in-place | wait | the same where the bound is written in place (SP11, SP12)
+module t
+interface Carrier:
+    type T
+interface Sized<n: nat>
+module N: Carrier + Sized<1>:
+    type T = nat
+relation Zero(x: nat): x == 0
+protocol Send<X: Carrier + Sized<e>, spec e: nat> roles(P, V)(x: X::T @(P, V)):
+    guard @V true
+spec for Send:
+    proves @V Zero(x)
+protocol Use roles(P, V)(x: nat @(P, V)):
+    Send<N, spec e = 1>(x)
+// waits a specification-only parameter
+
+=== opaque-specification-comparison-operand-after | refuse SP12 11 | each operand of a comparison is read by itself: a member that the opaque typing does not have is refused where it is written after a specification-only parameter without a value. The member is one that a conjunct of the interface gives which the opaque typing does not read yet; when it is read, this case is admitted (SP11, SP12)
+module t
+type Fr = primitive(\"bls12-381.fr\")
+interface Sized<k: nat>:
+    nat n
+interface Carrier where (Self: Sized<T::Order>):
+    type T: Field
+module Lists: Carrier + Sized<Fr::Order>:
+    type T = Fr
+    nat n = 8
+pub relation Holds(x: nat): true
+pub protocol Send<X: Carrier, spec e: nat> roles(P, V)(x: nat @(P, V)) where (e <= X::n):
+    guard @V true
+spec for Send:
+    proves @V Holds(x)
+pub protocol Use roles(P, V)(x: nat @(P, V)):
+    Send<Lists, spec e = 1>(x)
+// says `X` has no member `n` in the opaque typing
+
+=== opaque-specification-comparison-operand-before | refuse SP12 11 | the same where the member is written first, and with the same member that is not read yet (SP11, SP12)
+module t
+type Fr = primitive(\"bls12-381.fr\")
+interface Sized<k: nat>:
+    nat n
+interface Carrier where (Self: Sized<T::Order>):
+    type T: Field
+module Lists: Carrier + Sized<Fr::Order>:
+    type T = Fr
+    nat n = 8
+pub relation Holds(x: nat): true
+pub protocol Send<X: Carrier, spec e: nat> roles(P, V)(x: nat @(P, V)) where (X::n >= e):
+    guard @V true
+spec for Send:
+    proves @V Holds(x)
+pub protocol Use roles(P, V)(x: nat @(P, V)):
+    Send<Lists, spec e = 1>(x)
+// says `X` has no member `n` in the opaque typing
+
+=== opaque-clause-observes-beside-a-specification-equation-of-naturals | refuse SP12 10 | an equation of naturals writes nothing about a module parameter either, so the clauses are typed without its value (SP11, SP12)
+module t
+interface Carrier:
+    type T
+module Lists: Carrier:
+    type T = [nat; 1]
+pub relation Zero(x: [nat; 1]): x == [0]
+pub protocol Send<X: Carrier, spec e: nat> roles(P, V)(x: X::T @(P, V)) where (e == 1):
+    guard @V true
+spec for Send:
+    proves @V Zero(x)
+pub protocol Use roles(P, V)(x: [nat; 1] @(P, V)):
+    Send<Lists, spec e = 1>(x)
+// says `X::T` is not `[nat; 1]`
+
+=== opaque-interface-comparison-on-a-parameter | accept | a comparison of the `where` of an interface that names `Self` is a condition on the module, and no requirement on whoever applies the interface (SP4, SP12)
+module t
+interface Sized<n: nat> where (N <= n):
+    nat N
+    def get() -> nat
+module M: Sized<4>:
+    nat N = 2
+    def get(): 1
+pub def f<X: Sized<4>>(u: nat) -> nat: X::get()
+def use_it(u: nat) -> nat: f<M>(u)
+
+=== opaque-clause-beside-one-that-needs-the-conjunct | wait | a contract with a clause that needs what a specification conjunct gives waits as a whole, also where another clause needs nothing (SP11, SP12)
+module t
+interface Carrier:
+    type T
+module Lists: Carrier:
+    type T = [nat; 1]
+pub relation Zero(x: [nat; 1]): x == [0]
+pub relation Holds(n: nat): n == 1
+pub protocol Send<X: Carrier, spec e: nat> roles(P, V)(x: X::T @(P, V)) where (X::T == [nat; e]):
+    guard @V true
+spec for Send:
+    proves @V Holds(1)
+    proves @V Zero(x)
+pub protocol Use roles(P, V)(x: [nat; 1] @(P, V)):
+    Send<Lists, spec e = 1>(x)
+// waits a specification-only parameter
+
+=== opaque-specification-bound-in-place | refuse SP12 6 | a bound in place that names a specification-only parameter is read as the same bound of a `where` is: by no deployed item (SP11, SP12)
+module t
+interface Sized<n: nat>:
+    def size() -> nat
+module Lists: Sized<1>:
+    def size(): 1
+pub def first<X: Sized<e>, spec e: nat>(u: nat) -> nat: X::size()
+def use_it(u: nat) -> nat: first<Lists, spec e = 1>(u)
+// says declares `size` for specification items only
+
+=== opaque-specification-equation-item | accept | a specification item reads the equation that a specification conjunct writes (SP12, SP11)
+module t
+interface Carrier:
+    type T
+module Lists: Carrier:
+    type T = [nat; 2]
+spec def zeros<X: Carrier, spec e: nat>(x: X::T) -> bool where (X::T == [nat; e]): x == [0, 0]
+pub spec def use_it(x: [nat; 2]) -> bool: zeros<Lists, spec e = 2>(x)
+
+=== opaque-law-of-module-at-parameter | accept | a module made at a module parameter is no instance of the program: its laws are those of the instance it stands for, typed once there (SP10, SP12)
+module t
+interface Carrier:
+    type T
+module N: Carrier:
+    type T = nat
+interface Marker:
+    law reflexive(n: nat): n == n
+module Wrapped<X: Carrier>: Marker:
+    nat Tag = 0
+def keep<Y: Marker>(n: nat) -> nat: n
+def outer<X: Carrier>(n: nat) -> nat: keep<Wrapped<X>>(n)
+pub def run(n: nat) -> nat: outer<N>(n)
+
+=== opaque-contract-without-deciding-clause | accept | a contract without a clause that is typed reads no specification conjunct: the deployed body is typed (SP11, SP12)
+module t
+interface Carrier:
+    type T
+module Lists: Carrier:
+    type T = [nat; 1]
+pub protocol Send<X: Carrier, spec e: nat> roles(P, V)(x: X::T @P) where (X::T == [nat; e]):
+    sent <- send x to V
+spec for Send:
+    requires true
+pub protocol Use roles(P, V)(x: [nat; 1] @P):
+    Send<Lists, spec e = 1>(x)
+
+=== opaque-opening-through-interface-where | accept | an equation that the `where` of an interface gives with a bound in place is kept by the reading: the application is read at the opened type (SP12)
+module t
+interface Carrier:
+    type T
+interface Consumer<A>:
+    def get() -> A
+interface Fixed where (Self: Consumer<nat>):
+    nat Tag
+module N: Carrier + Consumer<nat> + Fixed:
+    type T = nat
+    def get(): 0
+    nat Tag = 0
+def keep<X: Carrier + Consumer<X::T> + Fixed>(x: X::T) -> nat: x + X::get()
+pub def run(x: nat) -> nat: keep<N>(x)
+
+=== opaque-applications-without-member | accept | an interface without a member has as many applications as the text writes (SP8, SP12)
+module t
+interface Mark<n: nat>
+module Marks: Mark<0> + Mark<1> + Mark<2> + Mark<3> + Mark<4> + Mark<5> + Mark<6> + Mark<7> + Mark<8> + Mark<9>:
+    nat Tag = 0
+def needs<Y: Mark<9>>(n: nat) -> nat: n
+def keep<X: Mark<0> + Mark<1> + Mark<2> + Mark<3> + Mark<4> + Mark<5> + Mark<6> + Mark<7> + Mark<8> + Mark<9>>(n: nat) -> nat: needs<X>(n)
+pub def run(n: nat) -> nat: keep<Marks>(n)
+
+=== opaque-equation-chain | accept | a chain of equations opens every member of it, whatever its length and order (SP12)
+module t
+interface Carrier:
+    type T<n: nat>
+module N: Carrier:
+    type T<n: nat> = nat
+def keep<X: Carrier>(x: X::T<16>) -> nat where (
+    X::T<0> == nat,
+    X::T<1> == X::T<0>,
+    X::T<2> == X::T<1>,
+    X::T<3> == X::T<2>,
+    X::T<4> == X::T<3>,
+    X::T<5> == X::T<4>,
+    X::T<6> == X::T<5>,
+    X::T<7> == X::T<6>,
+    X::T<8> == X::T<7>,
+    X::T<9> == X::T<8>,
+    X::T<10> == X::T<9>,
+    X::T<11> == X::T<10>,
+    X::T<12> == X::T<11>,
+    X::T<13> == X::T<12>,
+    X::T<14> == X::T<13>,
+    X::T<15> == X::T<14>,
+    X::T<16> == X::T<15>
+): x + 1
+pub def run(x: nat) -> nat: keep<N>(x)
+
+=== opaque-interface-hierarchy | accept | the `where`s of interfaces are followed to any depth, with the equations that they write (SP12)
+module t
+interface I0:
+    type T0
+interface I1 where (Self: I0, T1 == T0):
+    type T1
+interface I2 where (Self: I1, T2 == T1):
+    type T2
+interface I3 where (Self: I2, T3 == T2):
+    type T3
+interface I4 where (Self: I3, T4 == T3):
+    type T4
+interface I5 where (Self: I4, T5 == T4):
+    type T5
+interface I6 where (Self: I5, T6 == T5):
+    type T6
+interface I7 where (Self: I6, T7 == T6):
+    type T7
+interface I8 where (Self: I7, T8 == T7):
+    type T8
+interface I9 where (Self: I8, T9 == T8):
+    type T9
+interface I10 where (Self: I9, T10 == T9):
+    type T10
+interface I11 where (Self: I10, T11 == T10):
+    type T11
+interface I12 where (Self: I11, T12 == T11):
+    type T12
+interface I13 where (Self: I12, T13 == T12):
+    type T13
+interface I14 where (Self: I13, T14 == T13):
+    type T14
+interface I15 where (Self: I14, T15 == T14):
+    type T15
+interface I16 where (Self: I15, T16 == T15):
+    type T16
+interface I17 where (Self: I16, T17 == T16):
+    type T17
+module M: I0 + I1 + I2 + I3 + I4 + I5 + I6 + I7 + I8 + I9 + I10 + I11 + I12 + I13 + I14 + I15 + I16 + I17:
+    type T0 = nat
+    type T1 = nat
+    type T2 = nat
+    type T3 = nat
+    type T4 = nat
+    type T5 = nat
+    type T6 = nat
+    type T7 = nat
+    type T8 = nat
+    type T9 = nat
+    type T10 = nat
+    type T11 = nat
+    type T12 = nat
+    type T13 = nat
+    type T14 = nat
+    type T15 = nat
+    type T16 = nat
+    type T17 = nat
+def keep<X: I17>(x: X::T17) -> nat where (X::T0 == nat): x + 1
+pub def run(x: nat) -> nat: keep<M>(x)
+
+=== opaque-where-of-every-application | accept | the `where` of an interface is read at every application of it (SP12)
+module t
+interface Other<n: nat>
+interface Tag<n: nat> where (Self: Other<n>)
+interface Carrier:
+    type T
+module M: Carrier + Tag<1> + Tag<2> + Other<1> + Other<2>:
+    type T = nat
+def needs<Y: Other<2>>(x: nat) -> nat: x
+pub def f<X: Carrier + Tag<1> + Tag<2>>(x: X::T) -> nat: needs<X>(1)
+def use_it(x: nat) -> nat: f<M>(x)
+
+=== opaque-member-bound-and-scope-where | accept | the bound in place of a module member and a `where` in scope on the member are one application: its arguments are equal (SP8, SP12)
+module t
+interface Carrier:
+    type T
+interface J<A>:
+    def get() -> A
+interface I<A>:
+    module M: J<A>
+module Nat: Carrier:
+    type T = nat
+module Inner: J<nat>:
+    def get(): 5
+module Outer: I<nat>:
+    module M = Inner
+pub def f<Y: Carrier, X: I<Y::T>>(u: nat) -> Y::T where (X::M: J<nat>): X::M::get()
+def use_it(u: nat) -> nat: f<Nat, Outer>(u)
+
+=== opaque-member-bound-and-interface-where | accept | the bound in place of a module member and the `where` of its interface are one application: the equation opens a type of another parameter (SP8, SP12)
+module t
+interface Carrier:
+    type T
+interface J<A>:
+    def get() -> A
+interface I<A> where (M: J<nat>):
+    module M: J<A>
+module Nat: Carrier:
+    type T = nat
+module Inner: J<nat>:
+    def get(): 5
+module Outer: I<nat>:
+    module M = Inner
+pub def f<Y: Carrier, X: I<Y::T>>(u: Y::T) -> nat: u + X::M::get()
+def use_it(u: nat) -> nat: f<Nat, Outer>(u)
+
+=== opaque-operator-names-its-interface | refuse SP12 11 | the refusal of an operator in a helper names the interface that declares the operator (SP12)
+module t
+interface Tag:
+    def id() -> nat
+interface Carrier:
+    type T
+    def add(a: T, b: T) -> T
+module Weird: Tag + Carrier:
+    def id(): 1
+    type T = nat
+    def add(a, b): a * b + 1
+def dbl<A>(a: A) -> A: a + a
+pub def f<X: Tag + Carrier>(x: X::T) -> X::T: dbl(x)
+def use_it(x: nat) -> nat: f<Weird>(x)
+// says is a member of `Carrier` only where
+
+=== opaque-helper-equality-undeclared | refuse SP12 8 | `==` in a helper on a fresh type whose interface declares no `equal` is said as it is (SP12)
+module t
+interface Carrier:
+    type T
+    def add(a: T, b: T) -> T
+module Weird: Carrier:
+    type T = nat
+    def add(a, b): a * b + 1
+def h<Y: Carrier, A>(a: A) -> A where (Y::T == A): if a == a then a else a
+pub def f<X: Carrier>(x: X::T) -> X::T: h<X, X::T>(x)
+def use_it(x: nat) -> nat: f<Weird>(x)
+// says `Carrier` declares no `equal` for its type member
+
+=== opaque-comparison-reads-operands | refuse SP12 9 | a comparison of a `where` that is no equation has its operands read: a member that only a specification conjunct gives is refused in a deployed item (SP11, SP12)
+module t
+interface Carrier:
+    type T
+interface Sized<n: nat>:
+    nat Count
+module Naturals: Carrier + Sized<1>:
+    type T = nat
+    nat Count = 3
+pub def f<C: Carrier, spec e: nat>(u: nat) -> nat where (C: Sized<e>, C::Count > 0): u
+def use_it(x: nat) -> nat: f<Naturals, spec e = 1>(x)
+// says declares `Count` for specification items only
+
+=== opaque-interface-requires-of-its-parameter | refuse SP12 13 | what the `where` of an interface requires of its own parameter is met by what the definition writes, where the definition applies the interface (SP4, SP12)
+module t
+interface Carrier:
+    type T
+interface Extra:
+    def unit() -> nat
+interface Rows<Y: Carrier> where (Y: Extra):
+    def get() -> nat
+module N: Carrier + Extra:
+    type T = nat
+    def unit(): 1
+module R: Rows<N>:
+    def get(): 1
+pub def f<X: Carrier, W: Rows<X>>(u: nat) -> nat: W::get()
+def use_it(u: nat) -> nat: f<N, R>(u)
+// says `Rows` requires `Y: Extra`
+
+=== opaque-interface-requirement-written | accept | the requirement of an interface on its own parameter is met by a bound that the definition writes (SP4, SP12)
+module t
+interface Carrier:
+    type T
+interface Extra:
+    def unit() -> nat
+interface Rows<Y: Carrier> where (Y: Extra):
+    def get() -> nat
+module N: Carrier + Extra:
+    type T = nat
+    def unit(): 1
+module R: Rows<N>:
+    def get(): 1
+pub def f<X: Carrier + Extra, W: Rows<X>>(u: nat) -> nat: W::get() + X::unit()
+def use_it(u: nat) -> nat: f<N, R>(u)
+
+=== opaque-interface-requires-a-sort | refuse SP12 11 | a sort that the `where` of an interface requires of its parameter is not had by a fresh type that no bound sorts (SP4, SP12)
+module t
+type Fr = primitive(\"bls12-381.fr\")
+interface Carrier:
+    type T
+interface Rows<A> where (A: Field):
+    def get() -> A
+module FrC: Carrier:
+    type T = Fr
+module R: Rows<Fr>:
+    def get(): 1
+pub def f<X: Carrier, W: Rows<X::T>>(u: nat) -> X::T: W::get()
+def use_it(u: nat) -> Fr: f<FrC, R>(u)
+// says `Rows` requires `A: Field`
+
+=== opaque-interface-requirement-in-scope | accept | the requirement of an interface on its own parameter is met by a bound that a `where` in scope writes, whichever of the two is written first (SP4, SP12)
+module t
+interface Carrier:
+    type T
+interface Extra:
+    def unit() -> nat
+interface Rows<Y: Carrier> where (Y: Extra):
+    def get() -> nat
+module N: Carrier + Extra:
+    type T = nat
+    def unit(): 1
+module R: Rows<N>:
+    def get(): 1
+interface Any:
+    def id() -> nat
+module R2: Any + Rows<N>:
+    def id(): 0
+    def get(): 1
+pub def f<X: Carrier, W: Any>(u: nat) -> nat where (W: Rows<X>, X: Extra): W::get() + X::unit()
+def use_it(u: nat) -> nat: f<N, R2>(u)
+
+=== opaque-interface-requirement-sort-in-scope | accept | a sort that an interface requires of its parameter is had by a fresh type that a `where` in scope sorts (SP4, SP12)
+module t
+type Fr = primitive(\"bls12-381.fr\")
+interface Carrier:
+    type T
+interface Rows<A> where (A: Field):
+    def get() -> A
+module FrC: Carrier:
+    type T = Fr
+module R: Rows<Fr>:
+    def get(): 1
+pub def f<X: Carrier, W: Rows<X::T>>(u: nat) -> X::T where (X::T: Field): W::get()
+def use_it(u: nat) -> Fr: f<FrC, R>(u)
+
+=== opaque-interface-requirement-through-chain | accept | a sort that an interface requires of its parameter is had by a member that a chain of equations opens (SP4, SP12)
+module t
+type Fr = primitive(\"bls12-381.fr\")
+interface Carrier:
+    type T
+interface Rows<A> where (A: Field):
+    def get() -> A
+module FrC: Carrier:
+    type T = Fr
+module R: Rows<Fr>:
+    def get(): 1
+module FrD: Carrier:
+    type T = Fr
+pub def f<X: Carrier, Z: Carrier, W: Rows<X::T>>(u: nat) -> Fr where (X::T == Z::T, Z::T == Fr): W::get()
+def use_it(u: nat) -> Fr: f<FrC, FrD, R>(u)
+
+=== opaque-interface-requirement-derived | refuse SP4 3 | an application that the `where` of an interface writes is that interface's text: its requirement is met where the instance is checked (SP4, SP12)
+module t
+type Fr = primitive(\"bls12-381.fr\")
+interface Rows<A> where (A: Field):
+    def get() -> nat
+interface I<A> where (Self: Rows<A>):
+    def id() -> nat
+module M: I<nat> + Rows<nat>:
+    def id(): 0
+    def get(): 1
+pub def f<X: I<nat>>(u: nat) -> nat: X::get()
+def use_it(u: nat) -> nat: f<M>(u)
+// says `M` requires `A: Field`
+
+=== opaque-law-of-module-over-parameter-observes | refuse TY6 8 | a law of a module generic over a module parameter is typed opaquely where the module is made at the parameter: a law that observes the carrier is refused (SP10, SP12)
+module t
+interface Carrier:
+    type T
+module Naturals: Carrier:
+    type T = nat
+interface Checks<X: Carrier>:
+    def id(x: X::T) -> X::T
+    law zero(x: X::T): id(x) == 0
+module Plain<X: Carrier>: Checks<X>:
+    def id(x): x
+def run(x: nat) -> nat: Plain<Naturals>::id(x)
+// says a type member has no literals
+
+=== opaque-interface-parameter-bound | refuse SP3 6 | the bound in place of a parameter of an interface is a requirement where the definition applies the interface, as the same bound in the `where` of the interface is (SP3, SP12)
+module t
+interface Carrier:
+    type T
+interface Extra:
+    def unit() -> nat
+interface Rows<Y: Carrier + Extra>:
+    def get() -> nat
+module N: Carrier + Extra:
+    type T = nat
+    def unit(): 1
+module R: Rows<N>:
+    def get(): 1
+def f<X: Carrier, W: Rows<X>>(n: nat) -> nat: W::get()
+def run(n: nat) -> nat: f<N, R>(n)
+// says and not through `Extra`, which `Y` of `Rows` requires
+
+=== opaque-interface-requirement-names-self | refuse SP12 15 | a conjunct on a parameter of an interface is a requirement also where it names `Self` in an argument (SP4, SP12)
+module t
+interface HasT:
+    type T
+interface K<A>:
+    def k() -> nat
+interface I<B: HasT> where (B: K<Self::T>):
+    type T
+    def get() -> nat
+module Y0: HasT + K<nat>:
+    type T = nat
+    def k(): 3
+module X0: I<Y0>:
+    type T = nat
+    def get(): 1
+pub def f<Y: HasT, X: I<Y>>(u: nat) -> nat: X::get()
+def use_it(u: nat) -> nat: f<Y0, X0>(u)
+// says `I` requires `B: K<Self::T>`
+
+=== opaque-interface-equation-over-members | accept | an equation of the `where` of an interface between structured types over members of `Self` is a condition on the module and no requirement on whoever applies the interface (SP4, SP12)
+module t
+interface Carrier:
+    type T
+    type U
+interface Pairs where (Self: Carrier, [T; 2] == [U; 2]):
+    nat Tag
+module N: Carrier + Pairs:
+    type T = nat
+    type U = nat
+    nat Tag = 0
+def keep<X: Pairs>(n: nat) -> nat: n
+def run(n: nat) -> nat: keep<N>(n)
+
+=== opaque-interface-equation-over-members-of-self | accept | the same with the members written from `Self` (SP4, SP12)
+module t
+interface Carrier:
+    type T
+    type U
+interface Pairs where (Self: Carrier, [Self::T; 2] == [Self::U; 2]):
+    nat Tag
+module N: Carrier + Pairs:
+    type T = nat
+    type U = nat
+    nat Tag = 0
+def keep<X: Pairs>(n: nat) -> nat: n
+def run(n: nat) -> nat: keep<N>(n)
+
+=== opaque-interface-equation-member-and-parameter | accept | an equation that names `Self` on one side and a parameter of the interface on the other is a condition on the module (SP4, SP12)
+module t
+interface Carrier:
+    type T
+interface Pairs<B: Carrier> where (Self: Carrier, [T; 2] == [B::T; 2]):
+    nat Tag
+module M: Carrier:
+    type T = nat
+module N: Carrier + Pairs<M>:
+    type T = nat
+    nat Tag = 0
+def keep<Y: Carrier, X: Pairs<Y>>(n: nat) -> nat: n
+def run(n: nat) -> nat: keep<M, N>(n)
+
+=== opaque-interface-requirement-written | accept | a conjunct on a parameter of an interface that names `Self` in an argument is met where the definition writes it (SP4, SP12)
+module t
+interface HasT:
+    type T
+interface K<A>:
+    def k() -> nat
+interface I<B: HasT> where (B: K<Self::T>):
+    type T
+    def get() -> nat
+module Y0: HasT + K<nat>:
+    type T = nat
+    def k(): 3
+module X0: I<Y0>:
+    type T = nat
+    def get(): 1
+pub def f<Y: HasT, X: I<Y>>(u: nat) -> nat where (Y: K<X::T>): X::get()
+def use_it(u: nat) -> nat: f<Y0, X0>(u)
+
+=== opaque-equation-with-a-type-at-a-parameter | refuse SP12 10 | an equation of a type member with a type at a module parameter opens nothing yet (SP12)
+module t
+interface Carrier:
+    type T
+struct Wrap<Y: Carrier>:
+    n: nat
+module N: Carrier:
+    type T = nat
+module W: Carrier:
+    type T = Wrap<N>
+def f<X: Carrier, Y: Carrier>(x: X::T) -> Wrap<Y> where (X::T == Wrap<Y>): x
+def run(x: Wrap<N>) -> Wrap<N>: f<W, N>(x)
+// says `X::T` is not `Wrap<Y>`
 
 === where-equation-specification-deployed | refuse SP12 6 | a deployed item reads no equation that a specification conjunct writes, at an application that gives the value either: no package holds it (SP11, SP12)
 module t

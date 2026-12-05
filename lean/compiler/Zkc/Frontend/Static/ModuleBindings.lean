@@ -114,7 +114,7 @@ def withModuleConditions {α : Type} (check : CompileM α) : CompileM α := do
   | .ok value => set checked; return value
   | .error failure =>
     let freeze ← restoreObservations saved checked
-    modifyResults (·.modifySignatures (·.reserveNewKeys checked.table))
+    modifyResults (·.reserveNewKeys checked.results)
     match failure with
     | .exhausted e => throw (.exhausted (freeze e))
     | other => throw other
@@ -133,7 +133,7 @@ def prepareModuleMembers (make : CompileM (Option InstanceContent)) : CompileM (
   | .error (.defect reason) => throw (.defect reason)
   | .error (.staticIndex name) => throw (.staticIndex name)
   | _ => pure ()
-  modifyResults (·.modifySignatures (·.reserveNewKeys checked.table))
+  modifyResults (·.reserveNewKeys checked.results)
   return none
 
 /-- Publish laws newly typed in a private checking state. Their identities and display
@@ -164,7 +164,7 @@ def checkIsolatedConditions (check : CompileM Unit) (reserveKeys : Bool := false
   let saved ← get
   let (outcome, checked) := (captureModuleReads check).run (← read) saved
   let freeze ← restoreObservations saved checked
-  if reserveKeys then modifyResults (·.modifySignatures (·.reserveNewKeys checked.table))
+  if reserveKeys then modifyResults (·.reserveNewKeys checked.results)
   match outcome with
   | .ok (_, reads) =>
     unless reserveKeys do publishDetachedObservations saved checked reads
@@ -179,7 +179,7 @@ def declaredMember? (program : Program) (interfaces : ModuleInterfaces) (name : 
     | .concrete apps members => do
       let member ← members.find? name
       pure (← apps[member.application]?, member.declaration)
-    | .ordered applications => applications.findSome? fun app => do
+    | .ordered _ | .declared .. => interfaces.applications.findSome? fun app => do
       let inner ← program.declarations[app.1]?.bind (·.inner)
       let .declaration id ← program.namespaces[inner]?.bind (·.names[name]?) | none
       return (app, id)

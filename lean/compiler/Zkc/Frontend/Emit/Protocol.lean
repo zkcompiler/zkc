@@ -10,6 +10,7 @@ import Zkc.Frontend.Emit.Dependencies
 import Zkc.Frontend.Emit.Function
 import Zkc.Frontend.Emit.Wording
 import Zkc.Frontend.Passes.Events
+import Zkc.Frontend.Static.Reading
 import Zkc.Frontend.Passes.Placement
 import Zkc.Frontend.Static.Evaluate
 import Zkc.Frontend.Typed.Number
@@ -222,7 +223,8 @@ def elaborateProtocol (inst : InstanceId) (description name : String) (env : Env
     CompileM (Typed.Checked × Typed.ProtocolBody × Array Typing.PlaceTyping) := do
   let context : Elab.Context :=
     { env, «instance» := inst, name := description, typeBody
-      specification := head.specification, resolutions, «opaque», roster := some head.roster
+      specification := head.specification, resolutions, «opaque», freshMembers := «opaque»,
+      roster := some head.roster
       protocolBody := calleeBody typeBody }
   -- the head at the values of the environment: those of the instance, or the opaque ones
   let signature ← Elab.protocolSignatureIn head env
@@ -262,11 +264,21 @@ def elaborateClauses (inst : InstanceId) (arguments : Array StaticValue) (specif
   let env := instanceEnv state.program found arguments specification
   let context : Elab.Context :=
     { env, «instance» := inst, name := description, typeBody, specification := true
-      resolutions, «opaque», roster := some head.roster, protocolBody := calleeBody typeBody }
+      resolutions, «opaque», freshMembers := «opaque», roster := some head.roster,
+      protocolBody := calleeBody typeBody }
   let signature ← Elab.protocolSignatureIn head env
   let (typed, elaborated) ← Elab.runElab context clauses.locals
     (Elab.elabClauses signature head node.clauses lenient only)
   return (typed, elaborated.resolved)
+
+/-- Whether the contract of a protocol writes a deciding clause, by its text: a clause of the
+kinds that `elaborateClauses` types. -/
+def hasDecidingClause (declaration : DeclarationId) : CompileM Bool := do
+  let modules ← getModules
+  let some contract := modules.indexes.contracts[declaration]? | return false
+  let some clauses := modules.lowered? contract | return false
+  let .contract node := clauses.content | return false
+  return !clauses.refused && !(Elab.decidingApplications node.clauses).isEmpty
 
 /-- The places of an instance's code that its opaque typing resolved to members of an interface
 (SP12), as the instance keeps them: those of its body and of its contract. -/
@@ -290,7 +302,8 @@ def typedClauses (inst : InstanceId) (specification : Array Nat)
     lenient (only := only)
   return typed
 
-/-- An elaboration of clauses run aside, on a copy of the state: only its diagnostics are kept.
+/-- An elaboration of clauses run aside, on a copy of the state. Of one that ends, its value
+is kept and, with `keepReads`, what it read of modules; of one that fails, its diagnostics.
 The instances of relations that it asks for must not enter the program: deployed definitions
 are numbered by their instances, and what a specification says does not change the identity
 of deployed code. -/
@@ -346,9 +359,27 @@ def protocolBody (inst : InstanceId) (typeBody : InstanceId → Span → Compile
   -- first, whose resolutions the elaboration at the instance uses (SP12)
   let resolutions : Std.HashMap Typing.ResolvedPlace Typing.MemberModule ←
     if ← genericOverModule found then do
-      -- the body is deployed, and its clauses are typed over the same stand-ins: a specification
-      -- conjunct writes no bound here (SP11)
-      let (opaqueArguments, over) ← opaqueValues found instanceKey.arguments instanceKey.specification false
+      -- the body is deployed: a specification conjunct writes nothing in its opaque typing
+      -- (SP11). The clauses of its contract are specification items, and read them
+      let (opaqueArguments, over) ← opaqueValues name found instanceKey.arguments instanceKey.specification false
+      -- only where a clause is typed: a contract without one reads nothing. Where the
+      -- instance has no value for a specification-only parameter that a bound or an equation
+      -- with a type needs, that reading waits: there are no arguments of it then
+      let clauseArguments? : Option (Array StaticValue) ←
+        if !(← hasDecidingClause instanceKey.declaration) ||
+            (specificationParameters state.program found).isEmpty then
+          pure (some opaqueArguments)
+        else do
+          let (log, stack) := ((← get).log, (← get).stack)
+          tryCatchThe Interrupt
+            (some <$> (·.1) <$> opaqueValues name found instanceKey.arguments instanceKey.specification true)
+            fun
+              | .waiting reason =>
+                if reason == Static.unboundSpecificationParameter then do
+                  modify fun state => { state with log, stack }
+                  pure none
+                else throw (.waiting reason)
+              | interrupt => throw interrupt
       let frame : ChainFrame :=
         { subject := .ofText s!"the opaque typing of `{name}` over {", ".intercalate over.toList}"
           span := place }
@@ -357,7 +388,20 @@ def protocolBody (inst : InstanceId) (typeBody : InstanceId → Span → Compile
         let (_, _, typings) ← elaborateProtocol inst description name opaqueEnv head
           statements returned[0]? lowered.locals typeBody {} («opaque» := true)
         -- the contract in the opaque typing too: its places are resolved as the body's are
-        let clauseTypings ← opaqueClauseTypings inst opaqueArguments instanceKey.specification typeBody
+        let clauseTypings ← match clauseArguments? with
+          | some clauseArguments =>
+            opaqueClauseTypings inst clauseArguments instanceKey.specification typeBody
+          | none =>
+            -- a specification conjunct is no part of the admission of a deployed item (SP11):
+            -- a contract whose clauses are all typed without it, as the body reads, is typed
+            -- so. One with a clause that is refused so may need what the conjunct gives, and
+            -- waits for its values; a wait for another reason stays that wait
+            let typed ← Static.onCopy (keep := fun _ => true)
+              (opaqueClauseTypings inst opaqueArguments instanceKey.specification typeBody)
+            match typed with
+            | .ok typings => pure typings
+            | .error (.waiting reason) => throw (.waiting reason)
+            | .error _ => waitFor Static.unboundSpecificationParameter
         placeResolutions name found instanceKey.arguments (typings ++ clauseTypings)
     else pure {}
   let errors := (← get).log.errors

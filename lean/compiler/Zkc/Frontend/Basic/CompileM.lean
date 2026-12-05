@@ -131,6 +131,9 @@ structure Context where
   allClauseReads : Bool := true
   /-- Members being read through a provisional receiver while deciding its interface conditions. -/
   checkingMembers : List (InstanceId × String) := []
+  /-- The stand-ins whose interface arguments are being evaluated (SP12): reading the arguments
+  of one of them again is a cycle. -/
+  standInArguments : List InstanceId := []
   /-- A generated source type can depend on the checked body of another instance. The driver
   supplies the same memoized body request used by ordinary protocol applications. -/
   protocolBody : InstanceId → Span → ExceptT Interrupt (StateM State) Unit :=
@@ -310,6 +313,21 @@ def logExhaustion (budget : Budget) (requested : ChainFrame) : CompileM Exhausti
       message := .ofText s!"`{subject}` is not checked: {budget.describe} reaches its budget of {limit}; the check is incomplete, and refuses nothing" }
   modify fun state => { state with log := state.log.add diagnostic }
   return exhaustion
+
+/-- The number of a family of an opaque typing (SP12). -/
+def internFamily (family : Family) : CompileM FamilyId :=
+  modifyGet fun state =>
+    -- taken out of the state first, so that the table is changed in place
+    let families := state.results.families
+    let state := { state with env.results.families := {} }
+    let (families, number, _) := families.intern family
+    (number, { state with env.results.families := families })
+
+/-- The family with a number. -/
+def familyAt (number : FamilyId) : CompileM Family := do
+  let some family := (← get).results.families.get? number
+    | throw (.defect "a stand-in of a family that the run does not hold")
+  return family
 
 /-- Whether a request made now is deeper than the budget of the chain of instantiations. -/
 def beyondDepth : CompileM Bool :=

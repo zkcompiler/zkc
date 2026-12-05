@@ -69,7 +69,7 @@ spec for Check:
   for hypothetical in [true, false] do
     let action : CompileM Unit := do
       let decl ← Static.declaration key.declaration
-      let args ← if hypothetical then Prod.fst <$> Emit.opaqueValues decl key.arguments #[] false
+      let args ← if hypothetical then Prod.fst <$> Emit.opaqueValues "Check" decl key.arguments #[] false
         else pure key.arguments
       let env := Static.instanceEnv s.program decl args
       discard <| Emit.elaborateProtocol inst "Check" "Check" env head statements returned[0]?

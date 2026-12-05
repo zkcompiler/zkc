@@ -36,27 +36,127 @@ def ProtocolView.member : ProtocolView → String
   | .coins role => s!"Coins<{role}>"
   | .received role => s!"Received<{role}>"
 
-/-- What a module instance of the opaque typing stands in for (SP12). The key of the instance
-is that of the module that the parameter stands for, with this: the stand-in of a stand-in for
-the same parameter is itself, which ends the typing of a recursive definition. That is right
-because what a stand-in holds does not depend on which of them it was made from: an opened
-application is equated with a type in which no fresh type occurs, so it is that type in every
-one of them. -/
+/-! ## Names: a static value apart from the stand-ins of a family (SP12) -/
+
+/-- What an instance named in a value is: the type or the module that it gives. -/
+inductive NameForm where
+  | record | «variant» | specification | «module»
+  deriving Inhabited, BEq, Hashable
+
+/-- A static value in which each stand-in of one family is named by its position in the family,
+to any depth: through fresh types, through types that contain them and through instances made
+at them. What a `where` writes is kept by name, so that it does not hold the identity of a
+stand-in that was made from it. -/
+inductive FamilyName where
+  /-- A value in which no stand-in of the family occurs. -/
+  | value (value : StaticValue)
+  /-- The stand-in of the family at a position: the index of its module parameter and the
+  module members from it. -/
+  | own (index : Nat) (path : Array String)
+  /-- An application of a type member of a module. -/
+  | fresh («module» : FamilyName) (member : String) (arguments : Array FamilyName)
+  | nonzero (field : FamilyName)
+  | seq (element : FamilyName) (size : Option Nat)
+  | tuple (components : Array FamilyName) (names : Array (Option String))
+  | nominal (row : String) (arguments : Array FamilyName)
+  /-- An instance made at such values: a record, a variant, a specification type or a module,
+  with the generated view of a protocol where it is one. -/
+  | made (form : NameForm) (declaration : DeclarationId) (arguments : Array FamilyName)
+      (specification : Array Nat) (view : Option ProtocolView)
+  deriving Inhabited
+
+/-- The size of a name: the names that it is made of. -/
+partial def FamilyName.size : FamilyName → Nat
+  | .value _ | .own .. => 1
+  | .fresh «module» _ arguments => arguments.foldl (· + ·.size) (1 + «module».size)
+  | .nonzero field => 1 + field.size
+  | .seq element _ => 1 + element.size
+  | .tuple components _ => components.foldl (· + ·.size) 1
+  | .nominal _ arguments => arguments.foldl (· + ·.size) 1
+  | .made _ _ arguments _ _ => arguments.foldl (· + ·.size) 1
+
+partial def FamilyName.beq : FamilyName → FamilyName → Bool
+  | .value a, .value b => a == b
+  | .own i p, .own j q => i == j && p == q
+  | .fresh m a x, .fresh n b y =>
+      a == b && FamilyName.beq m n && x.size == y.size && (x.zip y).all fun (u, v) => FamilyName.beq u v
+  | .nonzero a, .nonzero b => FamilyName.beq a b
+  | .seq a m, .seq b n => m == n && FamilyName.beq a b
+  | .tuple a m, .tuple b n => m == n && a.size == b.size && (a.zip b).all fun (u, v) => FamilyName.beq u v
+  | .nominal r a, .nominal s b => r == s && a.size == b.size && (a.zip b).all fun (u, v) => FamilyName.beq u v
+  | .made f d a s v, .made g e b t w =>
+      f == g && d == e && s == t && v == w && a.size == b.size &&
+        (a.zip b).all fun (u, v) => FamilyName.beq u v
+  | _, _ => false
+
+instance : BEq FamilyName := ⟨FamilyName.beq⟩
+
+partial def FamilyName.hash : FamilyName → UInt64
+  | .value held => mixHash 1 (Hashable.hash held)
+  | .own index path => mixHash 2 (mixHash (Hashable.hash index) (Hashable.hash path))
+  | .fresh «module» member arguments =>
+      arguments.foldl (init := mixHash 3 (mixHash (FamilyName.hash «module») (Hashable.hash member)))
+        fun hash argument => mixHash hash (FamilyName.hash argument)
+  | .nonzero field => mixHash 4 (FamilyName.hash field)
+  | .seq element size => mixHash 5 (mixHash (FamilyName.hash element) ((size.map naturalHash).getD 0))
+  | .tuple components names =>
+      components.foldl (init := mixHash 6 (Hashable.hash names)) fun hash component =>
+        mixHash hash (FamilyName.hash component)
+  | .nominal row arguments =>
+      arguments.foldl (init := mixHash 7 (Hashable.hash row)) fun hash argument =>
+        mixHash hash (FamilyName.hash argument)
+  | .made form declaration arguments specification view =>
+      arguments.foldl
+        (init := mixHash 8 (mixHash (Hashable.hash form) (mixHash (Hashable.hash declaration)
+          (mixHash (Hashable.hash specification) (Hashable.hash view)))))
+        fun hash argument => mixHash hash (FamilyName.hash argument)
+
+instance : Hashable FamilyName := ⟨FamilyName.hash⟩
+
+/-- Whether nothing of the family occurs in what the name names. -/
+def FamilyName.isValue : FamilyName → Bool
+  | .value _ => true
+  | _ => false
+
+/-- What an item writes about its module parameters (SP12), by name: the bounds in place of
+the parameters and of the module members below them, the `where`s in scope and the `where`s of
+the interfaces that these apply, as the rounds of the opaque typing read them. A position is
+the index of a module parameter among those of the family and the module members from it. -/
+structure Written where
+  /-- The interface applications: position, interface, arguments. One for an interface that
+  has a member (SP8). -/
+  applications : Array (Nat × Array String × DeclarationId × Array FamilyName) := #[]
+  /-- The sorts of applications of type members: position, member, arguments, sort. -/
+  sorts : Array (Nat × Array String × String × Array FamilyName × DeclarationId) := #[]
+  /-- The opened applications of type members: position, member, arguments, the type. -/
+  opened : Array (Nat × Array String × String × Array FamilyName × ClosedType) := #[]
+  deriving Inhabited, BEq, Hashable
+
+/-- The stand-ins of the module parameters of one item (SP12): each module parameter with the
+module of the instance, which gives the naturals (SP7), and what the item writes about them.
+`written` is none for the family that the rounds start from, whose stand-ins have the members
+of the interfaces of the bounds in place and no interface argument. -/
+structure Family where
+  parameters : Array (ParameterRef × InstanceId)
+  written : Option Written := none
+  deriving Inhabited, BEq, Hashable
+
+/-- The number of a family among the families of a run, each of which is kept once: a stand-in
+names its family by number, so finding a stand-in and naming a value in a family compare
+numbers and not what the families write. -/
+abbrev FamilyId := Nat
+
+
+/-- What a module instance of the opaque typing stands in for (SP12): its family, the module
+parameter, its index in the family, and the module members from the parameter to the module.
+The key of the instance is that of the module of the instance at that place, with this. What
+the stand-in holds is a function of this value. -/
 structure OpaqueFor where
-  /-- The module parameter. -/
+  family : FamilyId
   parameter : ParameterRef
+  index : Nat
   /-- The module members from the parameter to the module: none for the parameter itself. -/
   path : Array String := #[]
-  /-- The applications of type members that a `where` in scope opens, of this module and of the
-  module members below it: each as the module members from this module, the type member and
-  its static arguments. Every other application of a type member is a fresh type. -/
-  opened : Array (Array String × String × Array StaticValue)
-  /-- The bounds that a `where` in scope of the definition writes on the parameter, on the
-  module members from it and on applications of their type members: each as the module
-  members from the parameter, the application of a type member or none for the module, and
-  the interface that the bound names. Those of the modules above this one and below it; they
-  are known as the bounds written in place are. -/
-  bounds : Array (Array String × Option (String × Array StaticValue) × DeclarationId) := #[]
   deriving Inhabited, BEq, Hashable
 
 /-- A declaration at values. `specification` holds the values of the specification-only
@@ -85,17 +185,22 @@ inductive MemberValue where
   | definition (declaration : DeclarationId)
   /-- The row family implementing the function member, before the member's static arguments. -/
   | row (name : String)
-  /-- A type member with static parameters of its own, of a module that a module parameter
-  stands for in the opaque typing: each application is a fresh type, with the sorts of the
-  member's bound, unless a `where` in scope opens that application (SP12). `declared` is the
-  member's declaration in the interface, whose parameters order the arguments; `actual` is the
-  member of the module that the parameter stands for. -/
-  | opaqueType (sorts : Array String) (declared : DeclarationId) (actual : MemberValue)
-  /-- A module member of a module that a module parameter stands for in the opaque typing: the
-  stand-in of the module that `actual` is, made when the member is read (SP12). -/
-  | opaqueModule (actual : MemberValue)
-  /-- An opaque parameter view of a receiver being checked. Resolve this member through
-  that receiver if the view actually reads it. -/
+  /-- A type member with static parameters of its own, of a stand-in of the opaque typing
+  (SP12): each application is a fresh type, with the sorts of the member's bound (`sorts`) and
+  those that a bound gives that application (`sorted`), unless an equation opens that
+  application (`opened`, the type). The applications are by name. `declared` is the member's
+  declaration in the interface, whose parameters order the arguments. -/
+  | opaqueType (sorts : Array String) (declared : DeclarationId)
+      (opened : Array (Array FamilyName × ClosedType)) (sorted : Array (Array FamilyName × Array String))
+  /-- A module member of a stand-in: the stand-in below, made when the member is read (SP12).
+  `real` is the module of the instance that holds the member. -/
+  | opaqueModule (real : InstanceId)
+  /-- A function member or a protocol member of a stand-in: what its interface declares
+  (SP12). The definition of the instance is not read. -/
+  | declared
+  /-- A member that another instance gives: of an opaque parameter view of a receiver being
+  checked, resolved through that receiver if the view reads it; of a stand-in, a natural
+  member, which is that of the module of the instance (SP7). -/
   | fromReceiver (receiver : InstanceId)
   deriving Inhabited
 
@@ -125,10 +230,19 @@ looks up a declaration in its ordered interface bounds. -/
 inductive ModuleInterfaces where
   | concrete (applications : Array AppliedInterface) (bindings : ModuleMemberBindings)
   | ordered (applications : Array AppliedInterface)
+  /-- A stand-in whose interface arguments are not evaluated (SP12): its interfaces by
+  declaration, and its applications by name, as its family writes them (none in the family
+  that the rounds start from). The arguments are evaluated when something reads them
+  (`Static.standInApplications`). -/
+  | declared (interfaces : Array DeclarationId) (known : Array (DeclarationId × Array FamilyName))
   deriving Inhabited
 
+/-- The applications. Of a stand-in whose arguments are not evaluated: its interfaces without
+arguments, for a reader that asks which interfaces a module has. A reader of the arguments
+evaluates them (`Static.standInApplications`). -/
 def ModuleInterfaces.applications : ModuleInterfaces → Array AppliedInterface
   | .concrete apps _ | .ordered apps => apps
+  | .declared interfaces _ => interfaces.map (·, #[])
 
 /-- What an instance is once elaborated, as far as a signature goes; the typing of bodies adds
 to it. A type of a signature that is not evaluated here (it names a generated member, or a

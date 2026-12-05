@@ -149,7 +149,7 @@ module M<C: Any>: Methods<C>:
         y: C::T = identity<C::T>(p)
         return identity<X::T>(x)
 def evaluate(x: nat) -> nat: M<N>::copy<N>(x, x)
-") [8, 4, 2] true
+") [10, 4, 2] true
 
   -- The independent default is All. The explicitly selected Equality is abstract in
   -- the generic check and receives nat in the instance. It never has to compare C::T.
