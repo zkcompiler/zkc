@@ -1537,7 +1537,10 @@ else of the module that the instance gives:
 - the interfaces that `X` is bound by, at the arguments as they are written: those of its bound,
   of the `where`s in scope and of the `where` of each of those interfaces (below). In
   `M: Consumer<M::Elem>` the parameter is a `Consumer` of its type member `M::Elem`, whatever
-  `Elem` is at the instance;
+  `Elem` is at the instance. A module has each member name from one application of an interface
+  (SP8), so two applications of one interface that has a member are one application: their
+  static arguments are equal, argument by argument, and each such equality is read as an
+  equation of a `where` is (below);
 - the members that those interfaces declare. A member that none of them declares is no member
   of `X` here, though the module of the instance has it: a type, a natural, a module or a
   function alike;
@@ -1575,8 +1578,11 @@ resolution of those operators, by their place in the text.
 
 A callee that the definition instantiates with the fresh type, as a type argument or through a
 module argument, is typed at it: a helper generic over a type parameter that compares its
-arguments is refused at that instance, so a helper cannot observe the carrier either. Nor has
-the fresh type the operators of `I` there. An operator, a form or a dot call on a value of the
+arguments is refused at that instance, so a helper cannot observe the carrier either. The
+callee's own opaque typing is over what the callee writes: where it is applied at `X` or at
+`X::T` from an opaque typing, it is typed opaquely at the module and the types that these stand
+for at the instance, so no fresh type enters an opaque typing from outside. Nor has
+the fresh type the operators of `I` in the callee. An operator, a form or a dot call on a value of the
 fresh type is a member of `I` in the opaque typing of the definition that is generic over `X`,
 and nowhere else: in a helper generic over a type parameter the fresh type has what its sorts
 give, and `def double<A>(a: A) -> A: a + a` is refused at `A = X::T`, because at the instance
@@ -1588,8 +1594,8 @@ equation, as the equation is evaluated there.
 
 The type of such an equation is one in which no fresh type occurs, as the opaque typing
 evaluates the two sides. An equation of a member with itself, between two members
-(`X::T == Y::T`), or with a type in which a fresh type occurs (`X::T == (Y::T, nat)`, a name
-that stands for one, or a type parameter at which a generic caller gives its own fresh type)
+(`X::T == Y::T`), or with a type in which a fresh type occurs (`X::T == (Y::T, nat)`, or a name
+that stands for one)
 asks for no carrier and opens nothing: it is a requirement on the instance (SP4), and the
 members stay distinct fresh types. A member that one equation opens is no fresh type in
 another: `where (X::T == nat, Y::T == X::T)` opens both. An equation on an application of a
@@ -1621,13 +1627,17 @@ generic over `W: Rows<T, n>`. From the `where` of an interface the opaque typing
 says of `Self` and of the members of `Self`. A conjunct on a parameter of the interface says
 nothing of `Self`: it is a requirement on whoever applies the interface (SP4). No conjunct is
 passed over: one that the opaque typing refuses to evaluate, because it names a member that is
-not known here, is the definition's refusal.
+not known here, is the definition's refusal, and the definition is not typed before every
+conjunct is read.
 
 A requirement is met in the opaque typing by what is written. Where the definition applies
 something whose `where` requires a bound or an equation of a module parameter (a callee with
 `where (Y: K)` applied at `X`, an interface whose `where` bounds its own parameter), the
 application is admitted when the bounds and the equations known of `X` give it; the definition
-writes the bound it relies on, and the instance's having it is not enough.
+writes the bound it relies on, and the instance's having it is not enough. The `where` of a
+function member of an interface is such a requirement where the member is called. Two fresh
+types are distinct, so a requirement that two type members be one type (`X::T == Y::T`) is not
+met in a definition generic over both.
 
 A conjunct that mentions a specification-only parameter (SP11) is read by the
 specification items of its scope, whose instances have checked it at the values given, and by
@@ -1650,12 +1660,14 @@ in a definition generic over `<X>` the type member is opaque; apply `<X::constan
 the chain line "in the opaque typing of `<indicator>` over `<X>: <Algebra>`". For a type member
 of a module member the first reads "in a definition generic over `<X>` with `<X::M>: <J>`".
 "`<X>` has no member `<mul>` in the opaque typing, where it is known through `<Algebra>`", which
-in a deployed item whose `where` has a specification conjunct on `<X>` goes on "; a conjunct of
-a `where` that mentions a specification-only parameter gives its bound to specification items
-only". "`<sq>` requires `<Y: Extra>`; here `<Y>` is `<X>`, which is known through `<Carrier>`
-only". "`+` on `<X::T>` is a member of `<Carrier>` only in a definition generic over `<X>`;
-`<double>` is generic over the type: take the module (`<double><X: Carrier>`) or bound the type
-by a sort".
+goes on, where a specification conjunct bounds `<X>` by an interface that declares the member,
+"; a conjunct of a `where` that mentions a specification-only parameter declares `<mul>` for
+specification items only". "`<sq>` requires `<Y: Extra>`: `<X>` is known through `<Carrier>`
+only in the opaque typing, and not through `<Extra>`". "`<same>` requires `<X::T == Y::T>`,
+which is `<A::T == B::T>` here and does not hold: two type members of module parameters are
+distinct in the opaque typing". "an operator on `<X::T>` is a member of `<Carrier>` only where
+the definition writes the type as a member of its module parameter; `<double><A = X::T>` has it
+as a static argument: write the type as the member there, or bound the parameter by a sort".
 
 ### 6.3 Types, sizes and facts
 
