@@ -107,6 +107,7 @@ public import Zkc.Core.Admission.Admit
 public import Zkc.Core.Admission.CheckedTables
 public import Zkc.Core.Facts.Domains.Product
 public import Zkc.Core.Admission.Theorems
+public import Zkc.Core.Admission.Extension
 public import Zkc.Core.Admission.RoleValidity
 public import Zkc.Core.World.Network
 public import Zkc.Core.World.Restricted
