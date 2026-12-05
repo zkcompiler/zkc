@@ -358,6 +358,89 @@ interface I:
     nat Size
 def f() -> index<I::Size>: 0
 
+=== nl3-sort-member-own-name | accept | the head of a sort is read among interfaces and modules: a member of the interface does not hide it (NL3)
+module t
+interface Units:
+    type Unit
+interface Suite:
+    module Units: Units
+    type First: Units
+def f<S: Suite>(u: S::Units::Unit) -> S::Units::Unit: u
+// at 5#2 Units = declaration Units
+// at 6 Units = declaration Units
+// at 7 S::Units::Unit = parameter S / member Units of Suite / member Unit of Units
+
+=== nl3-sort-parameter-own-name | accept | a static parameter does not hide an interface in its own bound or in a later one (NL3)
+module t
+interface Units:
+    type Unit
+def f<Units: Units, Other: Units>(u: Units::Unit, v: Other::Unit) -> Units::Unit: u
+// at 4#2 Units = declaration Units
+// at 4#3 Units = declaration Units
+
+=== nl3-sort-member-definition | accept | a definition of a member does not hide an interface in the header of its module or in a bound beside it (NL3)
+module t
+interface Commitment:
+    type Commitment
+    type Wrapped<C: Commitment>
+module Plain: Commitment:
+    type Commitment = nat
+    type Wrapped<C: Commitment> = C::Commitment
+// at 5 Commitment = declaration Commitment
+// at 7 Commitment> = declaration Commitment
+
+=== nl3-sort-through-module | accept | a sort is reached through a module (NL3)
+module t
+module M:
+    pub interface I:
+        type X
+def keep<A: M::I>(x: A::X) -> A::X: x
+// at 5 M::I = declaration M / declaration I
+
+=== nl3-sort-argument | accept | the static arguments written on a sort are read as any static term (NL3)
+module t
+interface Holder<T>:
+    def get() -> T
+interface Suite:
+    type Holder
+    module Elems: Holder<Holder>
+// at 6 Holder<Holder> = declaration Holder <…>
+// at 6#2 Holder = Self of Suite / member Holder of Suite
+
+=== nl3-sort-parameter | refuse SP3 2:18 | a bound that names a static parameter is refused where it stands (NL3, SP3)
+module t
+def second<A, B: A>(x: B) -> B: x
+
+=== nl3-sort-member | refuse SP3 4:13 | a bound that names a member of its interface is refused where it stands (NL3, SP3)
+module t
+interface I:
+    type T
+    type U: T
+
+=== nl3-sort-module | refuse SP3 7:17 | a bound of a module member that names a module is refused where it stands (SP3)
+module t
+interface Units:
+    type Unit
+module Bytes: Units:
+    type Unit = nat
+interface Suite:
+    module Sub: Bytes
+
+=== nl3-sort-type | refuse SP3 3:13 | a bound that names a type is refused where it stands (SP3)
+module t
+type T = nat
+def keep<A: T>(x: A) -> A: x
+
+=== nl3-sort-type-through-module | refuse SP3 4:13 | a path of a bound that ends at a type is refused where it stands (SP3)
+module t
+module M:
+    pub type I = nat
+def keep<A: M::I>(x: A) -> A: x
+
+=== nl3-sort-unbound | refuse NL3 2:13 | a bound that names nothing is not bound (NL3)
+module t
+def keep<A: Missing>(x: A) -> A: x
+
 === nl3-cycle | refuse NL3 2:24 in 1 | imports that form a cycle bind nothing
 module t
 use lib::cycle_a::{x}

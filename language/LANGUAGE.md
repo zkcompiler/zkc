@@ -1076,7 +1076,13 @@ a `section` may mention the section's static parameters. Every `use` names somet
 module uses the name or not. The path of a `use` is an absolute module path: its longest prefix
 that names a module is the module, and what follows names a declaration of it. Every other path
 starts with a name in scope: a local name, a static parameter, a declaration or an import of the
-module, or a name of the prelude (NL4). (b) `::` through a module, an implementing module or
+module, or a name of the prelude (NL4). The head of a sort in a bound (SP3) is read among the
+interfaces and the modules that the enclosing modules and the prelude declare or import, and
+among nothing else: a static parameter, `Self`, a local name, a member and any other declaration
+is no interface and holds none, so it does not hide one there. In
+`interface Suite: module Units: Units` the bound is the interface `Units`, and a module
+`Pedersen: Commitment` may define a member `Commitment` of the interface `Commitment`. The static
+arguments written on a sort are read as any static term. (b) `::` through a module, an implementing module or
 a static
 parameter with an interface bound (`C::Value`, `fri::LowDegree`), and through a type of a sort,
 for the members of its sorts: a type (`G::Scalar`), a natural (`F::Order`), a function
@@ -1084,7 +1090,9 @@ for the members of its sorts: a type (`G::Scalar`), a natural (`F::Order`), a fu
 for its generated members only (§8). (d) `.` through the home module of a value's type (NL5). An
 alternative of a variant is `Enum::Name`, or the bare name where the type expected is that
 variant. **Messages:** "`<x>` is not bound: it is no local name, static parameter, declaration or
-import of this module"; "module `<zkc::algebra>` has no `<cardinality>`".
+import of this module"; "module `<zkc::algebra>` has no `<cardinality>`"; "`<A>` is a static
+parameter here; a bound names an interface" (also for a member, with the interface that declares
+it, and for a local name).
 
 **NL4. Files and the prelude.** The header of a file is the only statement of its module path;
 no two files have one path. In scope everywhere, without `use`, are the names of the module
@@ -1200,7 +1208,9 @@ only by the first form.
 which: no bound (a type of freely copied data), `linear` (a type of any use mark), a sort (a
 type), `nat` (a natural), an interface that is not a sort (a module that implements it). `A + B`
 requires both. A parameter written with `spec` is a natural that only the specification reads
-(SP11).
+(SP11). Every bound names interfaces, on a static parameter, on a type or module member, in the
+header of an implementing module and in a `where`: a path that names anything else is refused
+where the bound stands, before any instance (NL3 says how its head is read).
 
 A *sort* is the interface `zkc::algebra::Group`, or an interface whose `where` requires
 `Self: S` for a sort `S`. Only the vocabulary implements a sort: `T: S` holds exactly when the
@@ -1232,7 +1242,7 @@ known lateness of typing on instances. In a sort, `Self` is the type, and a memb
 `T::m`.
 **Messages:** "`<T>` is not of sort `<Field>`, which `<F>` of `<m>` requires"; "`<M>` does not
 implement `<I>`, which `<R>` of `<m>` requires"; "`<G>` has no member `<identity>`; its sorts are
-Group, PrimeOrderGroup".
+Group, PrimeOrderGroup"; "`<T>` is not an interface".
 
 **SP4. Constraints.** A `where` holds: a bound on a static path (`C::Value: TwoAdicField`,
 `Self: Kind`); a comparison of sizes (`<=`, `<`, `==`, `!=`, `>=`, `>`); an equality of types.

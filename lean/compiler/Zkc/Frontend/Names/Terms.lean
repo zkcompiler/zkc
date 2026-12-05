@@ -140,12 +140,12 @@ partial def unpackTree (tree : PatternTree) (value : Lowered.Expr) (roles : Opti
 mutual
   /-- Resolves a path: what it stands for, and the reference of the lowered form when it
   resolved. -/
-  partial def resolvePath (env : Env) (path : Path) (position : Position) :
-      ResolveM (Target × Option Lowered.Reference) := do
+  partial def resolvePath (env : Env) (path : Path) (position : Position)
+      (mode : Mode := .full) : ResolveM (Target × Option Lowered.Reference) := do
     let segments := segmentsOf path
     let some first := segments[0]? | return (.poisoned, none)
     let firstName := segmentName first
-    match ← lookupFirst env firstName .full with
+    match ← lookupFirst env firstName mode with
     | none =>
       let mut firstArgs : Option (Array Lowered.StaticArgument) := none
       for index in [0:segments.size] do
@@ -155,6 +155,12 @@ mutual
       if position == .value && segments.size == 1 &&
           (← get).alternatives.contains firstName.text then
         return (.value, some (.reference path.span #[.segment (.bareAlternative firstName.text) firstArgs none]))
+      if mode == .namespaces then
+        -- the head of a sort: a name that only the lexical reading finds is no interface
+        if let some lexical ← lookupFirst env firstName .full then
+          refuseAt env.owner "SP3" firstName.span
+            (lexicalText (← get).program firstName.text lexical)
+          return (.poisoned, none)
       refuseAt env.owner "NL3" firstName.span
         s!"`{firstName.text}` is not bound: it is no local name, static parameter, declaration or import of this module"
       return (.poisoned, none)

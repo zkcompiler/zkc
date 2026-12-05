@@ -1399,6 +1399,102 @@ module Squared<C: Carrier>: Doubler<C>:
     def double(x): x * x
 def apply(x: nat) -> nat: Squared<Naturals>::double(x)
 
+=== sort-head-member-own-name | refuse TY6 10 | a module member with the name of its interface is typed opaquely through that interface (NL3, SP12)
+module t
+interface Units:
+    type Unit
+interface Suite:
+    module Units: Units
+module Bytes: Units:
+    type Unit = nat
+module S1: Suite:
+    module Units = Bytes
+pub def leak<S: Suite>(u: S::Units::Unit) -> bool: u == 0
+// says `0` does not check against `S::Units::Unit`
+
+=== sort-head-member-own-name-formed | refuse SP8 11 | the definition of a module member with the name of its interface implements that interface (NL3, SP8)
+module t
+interface Units:
+    type Unit
+interface Other:
+    type Thing
+interface Suite:
+    module Units: Units
+module NotUnits: Other:
+    type Thing = nat
+module S1: Suite:
+    module Units = NotUnits
+def one() -> nat: 1
+// says `S1::Units` is `NotUnits`, which does not implement `Units`
+
+=== sort-head-member-own-name-used | accept | a module member with the name of its interface is defined and used (NL3)
+module t
+interface Units:
+    type Unit
+interface Suite:
+    module Units: Units
+module Bytes: Units:
+    type Unit = nat
+module S1: Suite:
+    module Units = Bytes
+pub def keep<S: Suite>(u: S::Units::Unit) -> S::Units::Unit: u
+def one() -> nat: keep<S1>(1)
+
+=== sort-head-parameter-own-name | accept | a static parameter with the name of its interface is a module that implements it (NL3, SP3)
+module t
+interface Units:
+    type Unit
+module Bytes: Units:
+    type Unit = nat
+pub def keep<Units: Units>(u: Units::Unit) -> Units::Unit: u
+def one() -> nat: keep<Bytes>(1)
+
+=== sort-head-interface-own-member | accept | a module implements an interface that declares a member of the interface's name (NL3)
+module t
+interface Commitment:
+    type Commitment
+    def zero() -> Commitment
+module Plain: Commitment:
+    type Commitment = nat
+    def zero(): 0
+pub def start<C: Commitment>() -> C::Commitment: C::zero()
+def one() -> nat: start<Plain>()
+
+=== sort-head-member-definition | accept | a definition of a member does not hide an interface in a bound written beside it (NL3)
+module t
+interface Units:
+    type Unit
+interface Suite:
+    module Units: Units
+    type Wrapped<U: Units>
+module Bytes: Units:
+    type Unit = nat
+module S1: Suite:
+    module Units = Bytes
+    type Wrapped<U: Units> = U::Unit
+def one(x: S1::Wrapped<Bytes>) -> nat: x
+
+=== sort-head-other-declaration | accept | a type of a nested module does not hide an interface in a bound (NL3)
+module t
+interface T:
+    type X
+module Impl: T:
+    type X = nat
+module M:
+    type T = bool
+    pub def keep<A: T>(x: A::X) -> A::X: x
+def one() -> nat: M::keep<Impl>(1)
+
+=== sort-head-through-module | accept | a sort is reached through a module (NL3)
+module t
+module M:
+    pub interface I:
+        type X
+module Impl: M::I:
+    type X = nat
+pub def keep<A: M::I>(x: A::X) -> A::X: x
+def one() -> nat: keep<Impl>(1)
+
 === spec-def | accept | a specification function is typed and emitted as a specification-only function (SX1, §7.2)
 module t
 spec def square(x: nat) -> nat: x * x

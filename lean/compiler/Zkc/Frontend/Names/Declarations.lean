@@ -48,12 +48,29 @@ def pathTerm (env : Env) (path : Path) (position : Position := .plain) : Resolve
   | some reference => return .reference reference
   | none => return .error path.span
 
+/-- A bound, with each sort that is a path resolved to the interface it names. The head of the
+path is read among the interfaces and the modules of the enclosing modules and the prelude
+(NL3), as `interfaceOf` reads it; its static arguments are read as any static term. A path
+that names something else is refused here, where the bound stands, and leaves a reference
+without steps: no later reader meets a sort that is not an interface. An interface is a
+declaration of a module with a source, so no path that the text leaves to the instance names
+one. -/
 def resolveBound (env : Env) (bound : Bound) : ResolveM Lowered.Bound := do
   let sorts ← bound.sorts.mapM fun
     | .nat span => pure (Lowered.SortTerm.nat span)
     | .linear span => pure (Lowered.SortTerm.linear span)
     | .path path => do
-      return .reference ((← resolvePath env path .plain).2.getD (.reference path.span #[]))
+      let unresolved : Lowered.SortTerm := .reference (.reference path.span #[])
+      let (target, some reference) ← resolvePath env path .plain (mode := .namespaces)
+        | return unresolved
+      let interface ← match target with
+        | .declaration id => pure (kindOf (← get).program id == some .interface)
+        | _ => pure false
+      unless interface do
+        refuseAt env.owner "SP3" path.span
+          s!"`{pathText ((segmentsOf path).map fun s => (segmentName s).text)}` is not an interface"
+        return unresolved
+      return .reference reference
   return { span := bound.span, sorts }
 
 /-- The terms that a bound names. -/
