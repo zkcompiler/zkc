@@ -229,15 +229,19 @@ mutual
           | .«opaque» .., _ => some source
           | _, .«opaque» .. => some target
           | _, _ => none) then
-        let .«opaque» «module» _ _ _ := fresh | mismatch source target place quote ""
+        let .«opaque» «module» member _ _ := fresh | mismatch source target place quote ""
         let state ← getThe Compile.State
         let parameter : Option String :=
           ((state.table.allocatedKey? «module»).bind (·.opaqueFor)).map fun standIn =>
             standInText state.program { standIn with path := #[] }
+        -- the interface that declares the type member, among those the module is known through
         let interface : Option String := match state.table.content? «module» with
           | some (.«module» interfaces _) =>
-            (interfaces.applications[0]?).map fun (entry : DeclarationId × Array StaticValue) =>
-              state.program.nameOf entry.1
+            let declaring : Option DeclarationId :=
+              (declaredMember? state.program interfaces member).map fun found => found.1
+            let first : Option DeclarationId :=
+              (interfaces.applications[0]?).map fun (entry : DeclarationId × Array StaticValue) => entry.1
+            (declaring <|> first).map state.program.nameOf
           | _ => none
         refuseHere "SP12" place
           s!"`{← renderTypeE source}` is not `{← renderTypeE target}`: in a definition generic over `{parameter.getD "?"}` the type member is opaque; its values come from the members of `{interface.getD "?"}`"

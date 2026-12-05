@@ -1926,6 +1926,7 @@ struct Wrap<M: Tag>:
 def extract<T, N: Tag + Consumer<T>>(w: Wrap<N>) -> T: N::get()
 def legit<M: Tag + HasElem + Consumer<M::Elem>>(w: Wrap<M>) -> bool: M::get()
 pub def caller(w: Wrap<MyM>) -> bool: legit(w)
+// says its values come from the members of `HasElem`
 
 === opaque-second-application | wait | a second application of an interface that has a member, at static arguments that no equation makes equal, makes the definition wait (SP12, SP8)
 module t
@@ -2062,6 +2063,37 @@ module Naturals: Carrier + Sized<1>:
 pub def f<C: Carrier, spec e: nat>(u: C::U) -> bool where (C: Sized<e>): u == 0
 def use_it(x: nat) -> bool: f<Naturals, spec e = 1>(x)
 // says declares `U` for specification items only
+
+=== opaque-specification-bound-of-a-section | refuse SP12 10 | the refusal names the specification conjunct of the item where the parameter is its section's (SP12, SP11)
+module t
+interface Carrier:
+    type T
+interface Sized<n: nat>:
+    type U
+module Naturals: Carrier + Sized<1>:
+    type T = nat
+    type U = nat
+section<C: Carrier>:
+    pub def f<spec e: nat>(u: C::U) -> bool where (C: Sized<e>): u == 0
+def use_it(x: nat) -> bool: f<Naturals, spec e = 1>(x)
+// says declares `U` for specification items only
+
+=== opaque-clause-specification-conjunct | wait | the clauses of a protocol read a specification conjunct, and wait where the instance has no value for its parameter (SP12, SP11)
+module t
+interface Carrier:
+    type T
+    def add(a: T, b: T) -> T
+module Lists: Carrier:
+    type T = [nat; 1]
+    def add(a, b): a
+pub relation Zero(x: [nat; 1]; y: [nat; 1]): x == [0]
+pub protocol Send<X: Carrier, spec e: nat> roles(P, V)(x: X::T @(P, V), y: X::T @P) where (X::T == [nat; e]):
+    total <- send y to V
+spec for Send:
+    proves Zero(x; y)
+pub protocol Use roles(P, V)(x: [nat; 1] @(P, V), y: [nat; 1] @P):
+    Send<Lists, spec e = 1>(x, y)
+// waits a specification-only parameter
 
 === opaque-specification-equation-item | accept | a specification item reads the equation that a specification conjunct writes (SP12, SP11)
 module t

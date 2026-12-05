@@ -216,9 +216,10 @@ inductive ModuleInterfaces where
   | concrete (applications : Array AppliedInterface) (bindings : ModuleMemberBindings)
   | ordered (applications : Array AppliedInterface)
   /-- A stand-in whose interface arguments are not evaluated (SP12): its interfaces by
-  declaration, and the applications that the `where`s of its interfaces add, by name. The
-  arguments are evaluated when something reads them (`Static.standInApplications`). -/
-  | declared (interfaces : Array DeclarationId) (added : Array (DeclarationId × Array FamilyName))
+  declaration, and the applications known for it, by name: those that its family read and
+  those that the `where`s of its interfaces add. The arguments are evaluated when something
+  reads them (`Static.standInApplications`). -/
+  | declared (interfaces : Array DeclarationId) (known : Array (DeclarationId × Array FamilyName))
   deriving Inhabited
 
 /-- The applications; those of a stand-in whose arguments are not evaluated have none. -/

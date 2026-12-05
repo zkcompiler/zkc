@@ -497,16 +497,24 @@ def knownInterfaces (inst : InstanceId) : CompileM (Array DeclarationId) := do
       if ids.contains id then ids else ids.push id
   | none => throw (.waiting "a module whose members are not evaluated")
 
-/-- Whether a conjunct of a `where`, in the scopes that declare the parameters of a stand-in's
-family, bounds the stand-in's parameter by an interface that declares `name` and mentions a
-specification-only parameter. Such a conjunct is a constraint of the specification items of its
+/-- Whether a conjunct of a `where`, in the scope that declares a stand-in's parameter or in a
+scope inside it, bounds the stand-in's parameter by an interface that declares `name` and
+mentions a specification-only parameter. Such a conjunct is a constraint of the specification items of its
 scope and of no deployed item (SP11): a deployed item does not have the member through it. -/
 def specificationConjunctDeclares (standIn : OpaqueFor) (name : String) : CompileM Bool := do
   let state ← get
   let modules ← getModules
   let some (parameter, _) := standIn.family.parameters[standIn.index]? | return false
-  let scopes := standIn.family.parameters.foldl (init := (#[] : Array ScopeId)) fun scopes (reference, _) =>
-    if scopes.contains reference.scope then scopes else scopes.push reference.scope
+  let under (scope : ScopeId) : Bool := Id.run do
+    let mut current := some scope
+    for _ in [0:state.program.scopes.size + 1] do
+      match current with
+      | none => return false
+      | some id =>
+        if id == parameter.scope then return true
+        current := (state.program.scopes[id]?).bind (·.parent)
+    return false
+  let scopes := (Array.range state.program.scopes.size).filter under
   let ofStandIn : Lowered.Expr → Bool
     | .reference (.reference _ segments) =>
       match segments.toList with
