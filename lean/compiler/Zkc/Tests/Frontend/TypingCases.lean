@@ -2109,7 +2109,7 @@ spec for Send:
 protocol Use roles(P, V)(x: nat @(P, V)):
     Send<Lists, spec e = 1>(x)
 
-=== opaque-clause-observes-beside-a-specification-conjunct | wait | a clause that observes the carrier is not admitted because a specification conjunct beside it cannot be read (SP11, SP12)
+=== opaque-clause-observes-beside-a-specification-comparison | refuse SP12 11 | a comparison that is no equation writes nothing about a module parameter, so the clauses are typed without its value, and a clause that observes the carrier is refused (SP11, SP12)
 module t
 interface Carrier:
     type T
@@ -2119,6 +2119,23 @@ pub relation Zero(x: [nat; 1]): x == [0]
 pub protocol Send<X: Carrier, spec e: nat> roles(P, V)(x: X::T @(P, V)) where (e <= 8):
     guard @V true
 spec for Send:
+    proves @V Zero(x)
+pub protocol Use roles(P, V)(x: [nat; 1] @(P, V)):
+    Send<Lists, spec e = 1>(x)
+// says `X::T` is not `[nat; 1]`
+
+=== opaque-clause-beside-one-that-needs-the-conjunct | wait | a contract with a clause that needs what a specification conjunct gives waits as a whole, also where another clause needs nothing (SP11, SP12)
+module t
+interface Carrier:
+    type T
+module Lists: Carrier:
+    type T = [nat; 1]
+pub relation Zero(x: [nat; 1]): x == [0]
+pub relation Holds(n: nat): n == 1
+pub protocol Send<X: Carrier, spec e: nat> roles(P, V)(x: X::T @(P, V)) where (X::T == [nat; e]):
+    guard @V true
+spec for Send:
+    proves @V Holds(1)
     proves @V Zero(x)
 pub protocol Use roles(P, V)(x: [nat; 1] @(P, V)):
     Send<Lists, spec e = 1>(x)
@@ -2531,6 +2548,80 @@ module X0: I<Y0>:
 pub def f<Y: HasT, X: I<Y>>(u: nat) -> nat: X::get()
 def use_it(u: nat) -> nat: f<Y0, X0>(u)
 // says `I` requires `B: K<Self::T>`
+
+=== opaque-interface-equation-over-members | accept | an equation of the `where` of an interface between structured types over members of `Self` is a condition on the module and no requirement on whoever applies the interface (SP4, SP12)
+module t
+interface Carrier:
+    type T
+    type U
+interface Pairs where (Self: Carrier, [T; 2] == [U; 2]):
+    nat Tag
+module N: Carrier + Pairs:
+    type T = nat
+    type U = nat
+    nat Tag = 0
+def keep<X: Pairs>(n: nat) -> nat: n
+def run(n: nat) -> nat: keep<N>(n)
+
+=== opaque-interface-equation-over-members-of-self | accept | the same with the members written from `Self` (SP4, SP12)
+module t
+interface Carrier:
+    type T
+    type U
+interface Pairs where (Self: Carrier, [Self::T; 2] == [Self::U; 2]):
+    nat Tag
+module N: Carrier + Pairs:
+    type T = nat
+    type U = nat
+    nat Tag = 0
+def keep<X: Pairs>(n: nat) -> nat: n
+def run(n: nat) -> nat: keep<N>(n)
+
+=== opaque-interface-equation-member-and-parameter | accept | an equation that names `Self` on one side and a parameter of the interface on the other is a condition on the module (SP4, SP12)
+module t
+interface Carrier:
+    type T
+interface Pairs<B: Carrier> where (Self: Carrier, [T; 2] == [B::T; 2]):
+    nat Tag
+module M: Carrier:
+    type T = nat
+module N: Carrier + Pairs<M>:
+    type T = nat
+    nat Tag = 0
+def keep<Y: Carrier, X: Pairs<Y>>(n: nat) -> nat: n
+def run(n: nat) -> nat: keep<M, N>(n)
+
+=== opaque-interface-requirement-written | accept | a conjunct on a parameter of an interface that names `Self` in an argument is met where the definition writes it (SP4, SP12)
+module t
+interface HasT:
+    type T
+interface K<A>:
+    def k() -> nat
+interface I<B: HasT> where (B: K<Self::T>):
+    type T
+    def get() -> nat
+module Y0: HasT + K<nat>:
+    type T = nat
+    def k(): 3
+module X0: I<Y0>:
+    type T = nat
+    def get(): 1
+pub def f<Y: HasT, X: I<Y>>(u: nat) -> nat where (Y: K<X::T>): X::get()
+def use_it(u: nat) -> nat: f<Y0, X0>(u)
+
+=== opaque-equation-with-a-type-at-a-parameter | refuse SP12 10 | an equation of a type member with a type at a module parameter opens nothing yet (SP12)
+module t
+interface Carrier:
+    type T
+struct Wrap<Y: Carrier>:
+    n: nat
+module N: Carrier:
+    type T = nat
+module W: Carrier:
+    type T = Wrap<N>
+def f<X: Carrier, Y: Carrier>(x: X::T) -> Wrap<Y> where (X::T == Wrap<Y>): x
+def run(x: Wrap<N>) -> Wrap<N>: f<W, N>(x)
+// says `X::T` is not `Wrap<Y>`
 
 === where-equation-specification-deployed | refuse SP12 6 | a deployed item reads no equation that a specification conjunct writes, at an application that gives the value either: no package holds it (SP11, SP12)
 module t

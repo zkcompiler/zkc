@@ -354,7 +354,7 @@ that declares the parameter. Such a bound is a constraint of the specification i
 scope and of no deployed item (SP11): a deployed item does not have the member through it.
 The item is that of the innermost request whose scopes hold the parameter's, so the question
 reads the scopes of one item and not those of the program. -/
-def specificationConjunctDeclares (standIn : OpaqueFor) (name : String) : CompileM Bool := do
+def specificationBoundDeclares (standIn : OpaqueFor) (name : String) : CompileM Bool := do
   let state ← get
   let modules ← getModules
   let parameter := standIn.parameter
@@ -409,7 +409,7 @@ def noMemberOfStandIn {α : Type} (inst : InstanceId) (name : String) (place : S
     | throw (.defect "a refusal for a stand-in that is none")
   let interfaces := (← knownInterfaces inst).toList.map state.program.nameOf
   let known := if interfaces.isEmpty then "no interface" else s!"`{" + ".intercalate interfaces}`"
-  let hint := if ← specificationConjunctDeclares standIn name then
+  let hint := if ← specificationBoundDeclares standIn name then
       s!"; a bound that mentions a specification-only parameter declares `{name}` for specification items only"
     else ""
   refuse "SP12" place

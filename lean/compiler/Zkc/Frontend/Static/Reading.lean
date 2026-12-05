@@ -79,14 +79,15 @@ def equated (state : Compile.State) : FamilyName → FamilyName → Option Findi
 /-- An application of a type member: position, member, arguments. -/
 abbrev TypeMemberAt := Nat × Array String × String × Array FamilyName
 
-/-- An interface application whose interface a round has yet to read, with the number of
-`where`s of interfaces and bounds of module members that it was reached through. -/
+/-- An interface application whose interface a round has yet to read. `direct` says that the
+item itself writes it, in a bound in place or in a `where` in scope, and not the `where` of an
+interface or the bound of a module member. -/
 structure Reached where
   index : Nat
   path : Array String
   interface : DeclarationId
   arguments : Array FamilyName
-  depth : Nat
+  direct : Bool
   deriving Inhabited
 
 /-- What a round has read so far. -/
@@ -139,8 +140,9 @@ def openedType? (round : Round) : FamilyName → Option ClosedType
 
 /-- Adds what was found to what is written. A second application of an interface that has a
 member is no second application (SP8): its arguments are those of the first, pair by pair,
-and each pair is read as an equation is. `depth` is that of what was found. -/
-partial def add (state : Compile.State) (round : Round) (depth : Nat) (finding : Finding) : Round :=
+and each pair is read as an equation is. `direct` says that the item itself writes what was
+found. -/
+partial def add (state : Compile.State) (round : Round) (direct : Bool) (finding : Finding) : Round :=
   let round := { round with spent := round.spent + finding.size }
   match finding with
   | .sort index path member arguments sort =>
@@ -168,7 +170,7 @@ partial def add (state : Compile.State) (round : Round) (depth : Nat) (finding :
         written.applications := round.written.applications.push (index, path, interface, arguments)
         applications := round.applications.insert (index, path, interface, arguments)
         first := round.first.insertIfNew (index, path, interface) arguments
-        reached := round.reached.push { index, path, interface, arguments, depth } }
+        reached := round.reached.push { index, path, interface, arguments, direct } }
     | some first =>
       (first.zip arguments).foldl (init := { round with
           complete := round.complete && first.size == arguments.size })
@@ -176,8 +178,8 @@ partial def add (state : Compile.State) (round : Round) (depth : Nat) (finding :
           if a == b then round
           else match equated state a b with
             | some (.opened index path member arguments type) =>
-              round.add state depth (.opened index path member arguments type)
-            | some finding => { round.add state depth finding with complete := false }
+              round.add state direct (.opened index path member arguments type)
+            | some finding => { round.add state direct finding with complete := false }
             | none => { round with complete := false }
 
 end Round
@@ -203,6 +205,20 @@ def speaksOfSelf : Lowered.Constraint → Bool
   | .bound _ subject _ => (selfPath subject).isSome
   | .compare _ .equal left right => (selfPath left).isSome || (selfPath right).isSome
   | .compare .. => false
+
+/-- Whether a term names `Self`. -/
+def namesSelf (term : Lowered.Expr) : Bool :=
+  term.references.any fun (.reference _ segments) => segments.any fun (.segment step _ _) =>
+    step matches .self _
+
+/-- Whether a conjunct of the `where` of an interface requires something of the parameters of
+the interface (SP4), by its text: a bound whose subject does not name `Self`, whatever its
+sorts name, or a comparison that names `Self` on neither side. Every other conjunct is a
+condition on the module that implements the interface: the module is checked against it, and
+the reading has of it what `speaksOfSelf` reads. -/
+def requiresOfParameters : Lowered.Constraint → Bool
+  | .bound _ subject _ => !namesSelf subject
+  | .compare _ _ left right => !namesSelf left && !namesSelf right
 
 /-- What a conjunct says in a family (SP12), read in an environment that holds stand-ins: a
 bound whose subject is a stand-in of the family gives an application; a bound whose subject
@@ -246,16 +262,20 @@ def readConjunct (family : FamilyId) (env : Env) (constraint : Lowered.Constrain
 /-- How a part of a round ended. -/
 inductive Attempt (α : Type) where
   | read (value : α)
-  /-- The one conjunct that the opaque typing does not read yet: in the `where` of an
-  interface, one that names a member of a sort of a fresh type. -/
+  /-- A conjunct that waits for the one reason that its place passes over. -/
   | passedOver
   /-- A round that is not `loud` could not read it yet. -/
   | unread
 
 /-- Runs a part of a round. In a round that is `loud` a refusal or a wait is the item's. In
 another round the part says nothing yet: what it logged is dropped, and the round counts it.
-The one conjunct that is passed over is passed over in both. -/
-def attempt {α : Type} (loud passOver : Bool) (read : CompileM α) : CompileM (Attempt α) := do
+A part that waits for the reason `passOver` is passed over in both. Two places pass over: in
+the `where` of an interface, a conjunct that names a member of a sort of a fresh type, which
+the opaque typing does not read yet; and in a `where` in scope, a comparison that is no
+equation and has no value for a specification-only parameter, which writes nothing about a
+module parameter at any value and is checked where the value is given (SP11). -/
+def attempt {α : Type} (loud : Bool) (passOver : Option String) (read : CompileM α) :
+    CompileM (Attempt α) := do
   -- the two parts of the state that a dropped part is taken back from, and not the state: a
   -- state that is held is copied where the part changes it
   let (log, stack) := ((← get).log, (← get).stack)
@@ -263,7 +283,7 @@ def attempt {α : Type} (loud passOver : Bool) (read : CompileM α) : CompileM (
     let drop : CompileM Unit := modify fun state => { state with log, stack }
     match interrupt with
     | .waiting reason =>
-      if passOver && reason == memberOfFreshType then
+      if passOver == some reason then
         drop
         return .passedOver
       else if loud then throw interrupt
@@ -298,7 +318,7 @@ def readRound (found : Declaration) (family : FamilyId) (env plain : CompileM En
     { written := { opened }, spent
       opened := opened.foldl (init := {}) fun known (index, path, member, arguments, type) =>
         known.insert (index, path, member, arguments) type }
-  let env ← match ← attempt loud false env with
+  let env ← match ← attempt loud none env with
     | .read env => pure env
     | _ =>
       round := { round with unread := round.unread + 1 }
@@ -315,12 +335,12 @@ def readRound (found : Declaration) (family : FamilyId) (env plain : CompileM En
       -- a bound in place is read as the same bound in a `where` is: one that names a
       -- specification-only parameter is read by the specification items alone (SP11)
       if !specificationItem && (← mentionsSpecParameter (.reference sortReference)) then continue
-      let outcome ← attempt loud false do
+      let outcome ← attempt loud none do
         let (interface, arguments) ← evalInterface scopeEnv sortReference
         let state ← get
         return Finding.application position #[] interface (arguments.map (nameOfValue state family))
       match outcome with
-      | .read finding => round := round.add (← get) 0 finding
+      | .read finding => round := round.add (← get) true finding
       | _ => round := { round with unread := round.unread + 1 }
   -- the `where`s in scope
   for scope in found.scopes do
@@ -342,11 +362,15 @@ def readRound (found : Declaration) (family : FamilyId) (env plain : CompileM En
             pure none
           else pure (some constraint)
       let some constraint := constraint? | continue
-      match ← attempt loud false (readConjunct family scopeEnv constraint (operands := true)) with
+      let passOver := match constraint with
+        | .compare _ .equal .. | .bound .. => none
+        | .compare .. => some unboundSpecificationParameter
+      match ← attempt loud passOver (readConjunct family scopeEnv constraint (operands := true)) with
       | .read findings =>
         for finding in findings do
-          round := round.add (← get) 0 finding
-      | _ => round := { round with unread := round.unread + 1 }
+          round := round.add (← get) true finding
+      | .passedOver => pure ()
+      | .unread => round := { round with unread := round.unread + 1 }
   -- the interfaces of the applications found, each once, to any depth
   let mut next := 0
   while next < round.reached.size do
@@ -360,9 +384,9 @@ def readRound (found : Declaration) (family : FamilyId) (env plain : CompileM En
     let conjuncts := written.filter speaksOfSelf
     -- what the interface requires of its own parameters (SP3, SP4), where the definition
     -- itself writes the application: it is met by what is written. The requirements are the
-    -- bounds in place of the parameters and every conjunct that does not speak of `Self`
-    let direct := reached.depth == 0
-    let requirements := if direct then written.filter (!speaksOfSelf ·) else #[]
+    -- bounds in place of the parameters and the conjuncts on the parameters
+    let direct := reached.direct
+    let requirements := if direct then written.filter requiresOfParameters else #[]
     let memberBounds := (← interfaceMembers #[reached.interface]).filterMap fun (_, member) =>
       match member.node with
       | .member (.moduleMember _ name bound) => some (name.text, member.file, bound)
@@ -371,19 +395,19 @@ def readRound (found : Declaration) (family : FamilyId) (env plain : CompileM En
         !(direct && !reached.arguments.isEmpty) then continue
     -- the environment of the interface at this application: `Self` is the stand-in of the
     -- position, and the parameters of the interface are the arguments
-    let formed ← attempt loud false do
+    let formed ← attempt loud none do
       let self ← standInOf family reached.index reached.path place
       let arguments ← reached.arguments.mapM (valueOfName family place)
       return { instanceEnv program interface arguments with self? := some (.«module» self) }
     let .read interfaceEnv := formed
       | round := { round with unread := round.unread + 1 }
     if direct then
-      let outcome ← attempt loud false do
+      let outcome ← attempt loud none do
         checkBounds interfaceEnv interface (program.nameOf reached.interface)
       unless outcome matches .read _ do
         round := { round with unread := round.unread + 1 }
     for constraint in requirements do
-      let outcome ← attempt loud false do
+      let outcome ← attempt loud none do
         let owner := program.nameOf reached.interface
         if let some message ← checkConstraint interfaceEnv constraint owner then
           refuse "SP12" place
@@ -392,7 +416,7 @@ def readRound (found : Declaration) (family : FamilyId) (env plain : CompileM En
         round := { round with unread := round.unread + 1 }
     -- the bounds in place of the module members: the applications of the position below
     for (name, file, bound) in memberBounds do
-      let outcome ← attempt loud false do
+      let outcome ← attempt loud none do
         let mut findings : Array Finding := #[]
         for (_, boundPath) in ← boundInterfaces { file } bound do
           let (id, values) ← writtenInterface { interfaceEnv with file } boundPath
@@ -403,16 +427,19 @@ def readRound (found : Declaration) (family : FamilyId) (env plain : CompileM En
       match outcome with
       | .read findings =>
         for finding in findings do
-          round := round.add (← get) (reached.depth + 1) finding
+          round := round.add (← get) false finding
       | _ => round := { round with unread := round.unread + 1 }
     -- the conjuncts of the `where` on `Self`
     for constraint in conjuncts do
-      match ← attempt loud true (readConjunct family interfaceEnv constraint) with
+      match ← attempt loud (some memberOfFreshType) (readConjunct family interfaceEnv constraint) with
       | .read findings =>
         for finding in findings do
-          round := round.add (← get) (reached.depth + 1) finding
+          round := round.add (← get) false finding
       | .passedOver => pure ()
       | .unread => round := { round with unread := round.unread + 1 }
+  -- what the round read last is counted as what it read first is
+  if round.spent > limit then
+    throw (.exhausted (← logExhaustion .opaqueReading requested))
   return round
 
 /-- Runs a round on a copy of the state (SP12). Of what it does only the allocation of keys

@@ -271,7 +271,8 @@ def elaborateClauses (inst : InstanceId) (arguments : Array StaticValue) (specif
     (Elab.elabClauses signature head node.clauses lenient only)
   return (typed, elaborated.resolved)
 
-/-- Whether the contract of a protocol has a deciding clause that `elaborateClauses` types. -/
+/-- Whether the contract of a protocol writes a deciding clause, by its text: a clause of the
+kinds that `elaborateClauses` types. -/
 def hasDecidingClause (declaration : DeclarationId) : CompileM Bool := do
   let modules ← getModules
   let some contract := modules.indexes.contracts[declaration]? | return false
@@ -301,7 +302,8 @@ def typedClauses (inst : InstanceId) (specification : Array Nat)
     lenient (only := only)
   return typed
 
-/-- An elaboration of clauses run aside, on a copy of the state: only its diagnostics are kept.
+/-- An elaboration of clauses run aside, on a copy of the state. Of one that ends, its value
+is kept and, with `keepReads`, what it read of modules; of one that fails, its diagnostics.
 The instances of relations that it asks for must not enter the program: deployed definitions
 are numbered by their instances, and what a specification says does not change the identity
 of deployed code. -/
@@ -391,15 +393,15 @@ def protocolBody (inst : InstanceId) (typeBody : InstanceId → Span → Compile
             opaqueClauseTypings inst clauseArguments instanceKey.specification typeBody
           | none =>
             -- a specification conjunct is no part of the admission of a deployed item (SP11):
-            -- clauses that are typed without it, as the body reads, are typed so. Clauses that
-            -- are not may need what the conjunct gives, so they wait for its values
-            let typed ← Static.onCopy (keep := (·.2)) do
-              let errors := (← get).log.errors
-              let typings ← opaqueClauseTypings inst opaqueArguments instanceKey.specification typeBody
-              return (typings, (← get).log.errors == errors)
+            -- a contract whose clauses are all typed without it, as the body reads, is typed
+            -- so. One with a clause that is refused so may need what the conjunct gives, and
+            -- waits for its values; a wait for another reason stays that wait
+            let typed ← Static.onCopy (keep := fun _ => true)
+              (opaqueClauseTypings inst opaqueArguments instanceKey.specification typeBody)
             match typed with
-            | .ok (typings, true) => pure typings
-            | _ => waitFor Static.unboundSpecificationParameter
+            | .ok typings => pure typings
+            | .error (.waiting reason) => throw (.waiting reason)
+            | .error _ => waitFor Static.unboundSpecificationParameter
         placeResolutions name found instanceKey.arguments (typings ++ clauseTypings)
     else pure {}
   let errors := (← get).log.errors

@@ -180,6 +180,22 @@ def budgetSuite : TestM Unit := do
       diagnostic.exhaustion.any fun exhaustion =>
         exhaustion.budget == .opaqueReading && exhaustion.limit == 8)
     s!"budgets: no check is incomplete for a reading without end: {incomplete.map (·.message.render Renderer.plain)}"
+  -- a reading of two rounds, each of which reads the round, an application, its interface and
+  -- a sort: the budget of eight is enough, and at seven the last sort is past it
+  let input : SourceInput :=
+    { name := "exact"
+      parsed := parseString "exact" ("module exact\ntype Fr = primitive(\"bls12-381.fr\")\n" ++
+        "interface I where (T: Field):\n    type T\nmodule N: I:\n    type T = Fr\n" ++
+        "def keep<X: I>(x: X::T) -> X::T: x\ndef run(x: Fr) -> Fr: keep<N>(x)\n") }
+  for (limit, complete) in [(8, true), (7, false)] do
+    let session := Id.run <|
+      (Driver.Session.start (options := { budgets := { opaqueReading := limit } })).compile #[input]
+        (memoryLoader nameLibrary) "types"
+    expectTrue (!session.state.log.hasErrors)
+      s!"budgets: a reading at its budget refuses: {(session.refusalsOf #["names", "instances", "types"]).map (·.render)}"
+    let incomplete := session.incompleteOf #["types"]
+    expectTrue (incomplete.isEmpty == complete)
+      s!"budgets: a reading of eight at the budget {limit}: {incomplete.map (·.message.render Renderer.plain)}"
   -- the same at two arguments each: the applications double at each step. The budget counts
   -- what is read and not how far, so the reading stops at the default budget too
   let input : SourceInput :=
