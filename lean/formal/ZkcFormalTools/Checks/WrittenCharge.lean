@@ -129,7 +129,7 @@ private def checkSumcheckAndGkr : IO Unit := do
   let c ← SourceProtocolRoots.admitRoot entry (SourcePairReadback.loadModule root .original)
   let some component := Reuse.Automatic.gkr c ⟨16⟩ ⟨11⟩ [15,16,9] ⟨28⟩
     | throw (IO.userError "missing GKR layer reduction")
-  let summand : Emit.LocalApplication := ⟨33,[.binder 0,.binder 1,.bounded 4 6,.binder 4]⟩
+  let summand : Emit.LocalApplication := ⟨34,[.binder 0,.binder 1,.bounded 4 6,.binder 4]⟩
   let actual := (← IO.ofExcept (chargeLayer (c := c) component.atCall summand "challenge")).issued
   if (chargeLayer (c := c) component.atCall {summand with operands := [.binder 1,.binder 0,.bounded 4 6,.binder 4]}
       "challenge").isOk then throw (IO.userError "accepted swapped source summand operands")

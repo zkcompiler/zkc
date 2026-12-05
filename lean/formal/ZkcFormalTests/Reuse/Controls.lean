@@ -44,7 +44,7 @@ private def sumCase (label : String) (c : ReadbackFixture) (affine expected : Bo
     (fun _ => (Manual.sumcheck c affine offset).isSome) expected expectedManual samples
 
 private def gkrCase (label : String) (c : CheckedRoot) (args : List Name) (loopKey : Key) (expected : Bool) (samples : Nat) : IO Unit :=
-  let claim : Emit.LocalApplication := ⟨33,[.binder 0,.binder 1,.bounded 4 6,.binder 4]⟩
+  let claim : Emit.LocalApplication := ⟨34,[.binder 0,.binder 1,.bounded 4 6,.binder 4]⟩
   compare label (fun _ => ((Automatic.gkr c ⟨16⟩ ⟨11⟩ args loopKey).bind (atSource (c := c) · claim)).isSome)
     (fun _ => ((Manual.gkr c args loopKey).bind (atSource (c := c) · claim)).isSome) expected expected samples
 
