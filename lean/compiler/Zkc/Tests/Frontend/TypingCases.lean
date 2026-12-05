@@ -2109,7 +2109,7 @@ spec for Send:
 protocol Use roles(P, V)(x: nat @(P, V)):
     Send<Lists, spec e = 1>(x)
 
-=== opaque-clause-observes-beside-a-specification-comparison | refuse SP12 11 | a comparison that is no equation writes nothing about a module parameter, so the clauses are typed without its value, and a clause that observes the carrier is refused (SP11, SP12)
+=== opaque-clause-observes-beside-a-specification-comparison | refuse SP12 10 | a comparison that is no equation writes nothing about a module parameter, so the clauses are typed without its value, and a clause that observes the carrier is refused (SP11, SP12)
 module t
 interface Carrier:
     type T

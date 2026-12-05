@@ -300,7 +300,7 @@ private def expectedFixtureRoots : List ExpectedRoot :=
    ⟨"opaque-second-application", .one "t::use_it", .waiting Static.secondApplication⟩,
    ⟨"opaque-scope-conjunct-waits", .one "t::use_it", .waiting Static.memberOfFreshType⟩,
    ⟨"opaque-clause-specification-conjunct", .one "t::Use", .waiting Static.unboundSpecificationParameter⟩,
-   ⟨"opaque-clause-observes-beside-a-specification-conjunct", .one "t::Use",
+   ⟨"opaque-clause-beside-one-that-needs-the-conjunct", .one "t::Use",
      .waiting Static.unboundSpecificationParameter⟩]
 
 /-- These checks intentionally give the driver a stale or incomplete expectation. Check
