@@ -115,7 +115,7 @@ mutual
       let at_ (index : Nat) (path : Array String) : String :=
         "::".intercalate (s!"#{index}" :: path.toList)
       let names (given : Array FamilyName) : List String := given.toList.map (familyName state)
-      let family := (state.families.entries[standIn.family]?).getD default
+      let family := (state.results.families.entries[standIn.family]?).getD default
       let written : List String := match family.written with
         | none => ["by declaration"]
         | some written =>

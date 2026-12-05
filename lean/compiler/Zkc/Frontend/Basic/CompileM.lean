@@ -122,8 +122,6 @@ structure State where
   evaluations of static terms are under way (TY2). -/
   staticSteps : Nat := 0
   staticDepth : Nat := 0
-  /-- The families of the opaque typings (SP12), each once. -/
-  families : Families := {}
   deriving Inhabited
 
 structure Context where
@@ -319,12 +317,15 @@ def logExhaustion (budget : Budget) (requested : ChainFrame) : CompileM Exhausti
 /-- The number of a family of an opaque typing (SP12). -/
 def internFamily (family : Family) : CompileM FamilyId :=
   modifyGet fun state =>
-    let (families, number) := state.families.intern family
-    (number, { state with families })
+    -- taken out of the state first, so that the table is changed in place
+    let families := state.results.families
+    let state := { state with env.results.families := {} }
+    let (families, number) := families.intern family
+    (number, { state with env.results.families := families })
 
 /-- The family with a number. -/
 def familyAt (number : FamilyId) : CompileM Family := do
-  let some family := (← get).families.entries[number]?
+  let some family := (← get).results.families.entries[number]?
     | throw (.defect "a stand-in of a family that the run does not hold")
   return family
 

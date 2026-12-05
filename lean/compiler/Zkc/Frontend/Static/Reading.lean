@@ -389,8 +389,8 @@ def readRound (found : Declaration) (family : FamilyId) (env plain : CompileM En
       | .unread => round := { round with unread := round.unread + 1 }
   return round
 
-/-- Runs a round on a copy of the state (SP12). Of what it does only the allocation of keys,
-the families and the count of static steps stay, so a part of it that fails leaves no
+/-- Runs a round on a copy of the state (SP12). Of what it does only the allocation of keys
+with the families that they name and the count of static steps stay, so a part of it that fails leaves no
 diagnostic, no request and no instance; unless `keep` says that the round is the one that the
 reading ends with, and then the copy is the state: the round did what a reading in the state
 itself would have done. A defect, a static index and a budget that ran out go on. -/
@@ -404,13 +404,11 @@ def onCopy {α : Type} (action : CompileM α) (keep : α → Bool) : CompileM (E
       return .ok value
   | .error (.exhausted exhaustion) =>
     let freeze ← restoreObservations saved checked (reports := false)
-    modify fun state => { state with families := checked.families }
-    modifyResults (·.modifySignatures (·.reserveNewKeys checked.table))
+    modifyResults (·.reserveNewKeys checked.results)
     throw (.exhausted (freeze exhaustion))
   | _ => pure ()
-  modify fun state =>
-    { state with staticSteps := checked.staticSteps, families := checked.families }
-  modifyResults (·.modifySignatures (·.reserveNewKeys checked.table))
+  modify fun state => { state with staticSteps := checked.staticSteps }
+  modifyResults (·.reserveNewKeys checked.results)
   match outcome with
   | .ok value => return .ok value
   | .error (.defect message) => throw (.defect message)

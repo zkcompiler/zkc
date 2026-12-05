@@ -339,7 +339,7 @@ reserve its keys: neither its intermediate typing nor its diagnostics decide thi
 def reserveReceiverKeys (check : CompileM Unit) : CompileM Unit := do
   let (outcome, checked) := check.run (← read) { ← get with memberTyping := .receiverKeys }
   if let .error (.defect message) := outcome then throw (.defect message)
-  modifyResults (·.modifySignatures (·.reserveNewKeys checked.table))
+  modifyResults (·.reserveNewKeys checked.results)
 
 /-- Keeps the typed tree of a body: the request for the tree of the instance is done with it.
 The check of its facts and the emission of a package read it. -/

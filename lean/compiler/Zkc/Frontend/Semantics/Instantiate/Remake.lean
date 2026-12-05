@@ -72,7 +72,7 @@ mutual
       | none => return real
     | some standIn =>
       -- a stand-in is remade from its family: the modules of the instance and what is written
-      let some family := discarded.families.entries[standIn.family]?
+      let some family := discarded.results.families.entries[standIn.family]?
         | throw (.defect "a stand-in of a family that no state holds")
       let parameters ← family.parameters.mapM fun (reference, real) =>
         return (reference, ← remakeInstance discarded sharedPrefix place real)

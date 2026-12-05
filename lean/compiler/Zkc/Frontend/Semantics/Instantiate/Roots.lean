@@ -537,9 +537,9 @@ def reserveLayoutKeys {α : Type} (layout : Compile.DefaultLayout) (store : Nat)
     (live.results.modifySignatures (·.withFreshOrder), stores)
   else stores.swapAt! store {}
   let first := prior.instanceCount
-  let results := prior.modifySignatures (·.reserveNewKeys live.table)
+  let results := prior.reserveNewKeys live.results
   let (_, trial) := schedule.run (← read) {env := {modules := live.modules, results}}
-  modifyResults (·.modifySignatures (·.reserveNewKeys trial.table))
+  modifyResults (·.reserveNewKeys trial.results)
   let stop := trial.results.instanceCount
   if first == stop && fresh then return {stores, batches}
   let stores := if fresh then stores.push trial.results else stores.set! store trial.results
