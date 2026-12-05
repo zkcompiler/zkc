@@ -2156,7 +2156,7 @@ protocol Use roles(P, V)(x: nat @(P, V)):
     Send<N, spec e = 1>(x)
 // waits a specification-only parameter
 
-=== opaque-specification-comparison-operand-after | refuse SP12 11 | each operand of a comparison is read by itself: a member that the opaque typing does not have is refused where it is written after a specification-only parameter without a value (SP11, SP12)
+=== opaque-specification-comparison-operand-after | refuse SP12 11 | each operand of a comparison is read by itself: a member that the opaque typing does not have is refused where it is written after a specification-only parameter without a value. The member is one that a conjunct of the interface gives which the opaque typing does not read yet; when it is read, this case is admitted (SP11, SP12)
 module t
 type Fr = primitive(\"bls12-381.fr\")
 interface Sized<k: nat>:
@@ -2175,7 +2175,7 @@ pub protocol Use roles(P, V)(x: nat @(P, V)):
     Send<Lists, spec e = 1>(x)
 // says `X` has no member `n` in the opaque typing
 
-=== opaque-specification-comparison-operand-before | refuse SP12 11 | the same where the member is written first (SP11, SP12)
+=== opaque-specification-comparison-operand-before | refuse SP12 11 | the same where the member is written first, and with the same member that is not read yet (SP11, SP12)
 module t
 type Fr = primitive(\"bls12-381.fr\")
 interface Sized<k: nat>:
