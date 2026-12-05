@@ -2124,6 +2124,102 @@ pub protocol Use roles(P, V)(x: [nat; 1] @(P, V)):
     Send<Lists, spec e = 1>(x)
 // says `X::T` is not `[nat; 1]`
 
+=== opaque-clause-beside-a-specification-bound | wait | a contract with a clause that observes the carrier waits where a bound of the `where` names a specification-only parameter that the instance has no value for (SP11, SP12)
+module t
+interface Carrier:
+    type T
+interface Sized<n: nat>
+module N: Carrier + Sized<1>:
+    type T = nat
+relation Zero(x: nat): x == 0
+protocol Send<X: Carrier, spec e: nat> roles(P, V)(x: X::T @(P, V)) where (X: Sized<e>):
+    guard @V true
+spec for Send:
+    proves @V Zero(x)
+protocol Use roles(P, V)(x: nat @(P, V)):
+    Send<N, spec e = 1>(x)
+// waits a specification-only parameter
+
+=== opaque-clause-beside-a-specification-bound-in-place | wait | the same where the bound is written in place (SP11, SP12)
+module t
+interface Carrier:
+    type T
+interface Sized<n: nat>
+module N: Carrier + Sized<1>:
+    type T = nat
+relation Zero(x: nat): x == 0
+protocol Send<X: Carrier + Sized<e>, spec e: nat> roles(P, V)(x: X::T @(P, V)):
+    guard @V true
+spec for Send:
+    proves @V Zero(x)
+protocol Use roles(P, V)(x: nat @(P, V)):
+    Send<N, spec e = 1>(x)
+// waits a specification-only parameter
+
+=== opaque-specification-comparison-operand-after | refuse SP12 11 | each operand of a comparison is read by itself: a member that the opaque typing does not have is refused where it is written after a specification-only parameter without a value (SP11, SP12)
+module t
+type Fr = primitive("bls12-381.fr")
+interface Sized<k: nat>:
+    nat n
+interface Carrier where (Self: Sized<T::Order>):
+    type T: Field
+module Lists: Carrier + Sized<Fr::Order>:
+    type T = Fr
+    nat n = 8
+pub relation Holds(x: nat): true
+pub protocol Send<X: Carrier, spec e: nat> roles(P, V)(x: nat @(P, V)) where (e <= X::n):
+    guard @V true
+spec for Send:
+    proves @V Holds(x)
+pub protocol Use roles(P, V)(x: nat @(P, V)):
+    Send<Lists, spec e = 1>(x)
+// says `X` has no member `n` in the opaque typing
+
+=== opaque-specification-comparison-operand-before | refuse SP12 11 | the same where the member is written first (SP11, SP12)
+module t
+type Fr = primitive("bls12-381.fr")
+interface Sized<k: nat>:
+    nat n
+interface Carrier where (Self: Sized<T::Order>):
+    type T: Field
+module Lists: Carrier + Sized<Fr::Order>:
+    type T = Fr
+    nat n = 8
+pub relation Holds(x: nat): true
+pub protocol Send<X: Carrier, spec e: nat> roles(P, V)(x: nat @(P, V)) where (X::n >= e):
+    guard @V true
+spec for Send:
+    proves @V Holds(x)
+pub protocol Use roles(P, V)(x: nat @(P, V)):
+    Send<Lists, spec e = 1>(x)
+// says `X` has no member `n` in the opaque typing
+
+=== opaque-clause-observes-beside-a-specification-equation-of-naturals | refuse SP12 10 | an equation of naturals writes nothing about a module parameter either, so the clauses are typed without its value (SP11, SP12)
+module t
+interface Carrier:
+    type T
+module Lists: Carrier:
+    type T = [nat; 1]
+pub relation Zero(x: [nat; 1]): x == [0]
+pub protocol Send<X: Carrier, spec e: nat> roles(P, V)(x: X::T @(P, V)) where (e == 1):
+    guard @V true
+spec for Send:
+    proves @V Zero(x)
+pub protocol Use roles(P, V)(x: [nat; 1] @(P, V)):
+    Send<Lists, spec e = 1>(x)
+// says `X::T` is not `[nat; 1]`
+
+=== opaque-interface-comparison-on-a-parameter | accept | a comparison of the `where` of an interface that names `Self` is a condition on the module, and no requirement on whoever applies the interface (SP4, SP12)
+module t
+interface Sized<n: nat> where (N <= n):
+    nat N
+    def get() -> nat
+module M: Sized<4>:
+    nat N = 2
+    def get(): 1
+pub def f<X: Sized<4>>(u: nat) -> nat: X::get()
+def use_it(u: nat) -> nat: f<M>(u)
+
 === opaque-clause-beside-one-that-needs-the-conjunct | wait | a contract with a clause that needs what a specification conjunct gives waits as a whole, also where another clause needs nothing (SP11, SP12)
 module t
 interface Carrier:

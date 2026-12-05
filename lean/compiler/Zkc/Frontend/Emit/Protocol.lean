@@ -363,8 +363,8 @@ def protocolBody (inst : InstanceId) (typeBody : InstanceId → Span → Compile
       -- (SP11). The clauses of its contract are specification items, and read them
       let (opaqueArguments, over) ← opaqueValues name found instanceKey.arguments instanceKey.specification false
       -- only where a clause is typed: a contract without one reads nothing. Where the
-      -- instance has no value for a specification-only parameter that a conjunct names, that
-      -- reading waits: there are no arguments of it then
+      -- instance has no value for a specification-only parameter that a bound or an equation
+      -- with a type needs, that reading waits: there are no arguments of it then
       let clauseArguments? : Option (Array StaticValue) ←
         if !(← hasDecidingClause instanceKey.declaration) ||
             (specificationParameters state.program found).isEmpty then

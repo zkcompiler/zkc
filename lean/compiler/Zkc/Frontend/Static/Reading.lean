@@ -199,8 +199,8 @@ def selfPath : Lowered.Expr → Option (Array String)
 /-- Whether a conjunct of the `where` of an interface speaks of the module that is known
 through the interface, by its text (SP12): a bound whose subject is `Self` or a member from
 it, or an equation one side of which is a member from `Self`. A conjunct on a parameter of the
-interface is a requirement on the module that implements the interface (SP4) and says nothing
-here. -/
+interface is a requirement on whoever applies the interface (SP4, `requiresOfParameters`) and
+says nothing here. -/
 def speaksOfSelf : Lowered.Constraint → Bool
   | .bound _ subject _ => (selfPath subject).isSome
   | .compare _ .equal left right => (selfPath left).isSome || (selfPath right).isSome
@@ -220,11 +220,27 @@ def requiresOfParameters : Lowered.Constraint → Bool
   | .bound _ subject _ => !namesSelf subject
   | .compare _ _ left right => !namesSelf left && !namesSelf right
 
+/-- The value of an operand of a comparison, and none where the operand waits for the value of
+a specification-only parameter. Each operand is read by itself, so that an operand that names a
+member which the opaque typing does not have is refused whichever side it is written on. -/
+def operandValue (env : Env) (term : Lowered.Expr) : CompileM (Option StaticValue) := do
+  let (log, stack) := ((← get).log, (← get).stack)
+  tryCatchThe Interrupt (some <$> evalAny env term) fun
+    | .waiting reason =>
+      if reason == unboundSpecificationParameter then do
+        modify fun state => { state with log, stack }
+        pure none
+      else throw (.waiting reason)
+    | interrupt => throw interrupt
+
 /-- What a conjunct says in a family (SP12), read in an environment that holds stand-ins: a
 bound whose subject is a stand-in of the family gives an application; a bound whose subject
 is a fresh type of one gives a sort; an equation gives what `equated` says. A comparison that
 is no equation says nothing where `operands` is false; where it is true its operands are read,
-so that a member that the opaque typing does not have is refused there as in an equation. -/
+so that a member that the opaque typing does not have is refused there as in an equation. An
+operand without the value of a specification-only parameter is not waited for where the
+comparison writes nothing whatever the value is: in a comparison that is no equation, and in an
+equation whose other side is a natural. It is checked where the value is given (SP11). -/
 def readConjunct (family : FamilyId) (env : Env) (constraint : Lowered.Constraint)
     (operands : Bool := false) : CompileM (Array Finding) := do
   match constraint with
@@ -248,34 +264,33 @@ def readConjunct (family : FamilyId) (env : Env) (constraint : Lowered.Constrain
     | _ => pure ()
     return result
   | .compare _ .equal left right =>
-    let a ← evalAny env left
-    let b ← evalAny env right
-    let state ← get
-    return ((equated state (nameOfValue state family a) (nameOfValue state family b)).map
-      fun finding => #[finding]).getD #[]
+    match ← operandValue env left, ← operandValue env right with
+    | some a, some b =>
+      let state ← get
+      return ((equated state (nameOfValue state family a) (nameOfValue state family b)).map
+        fun finding => #[finding]).getD #[]
+    -- an equation of naturals writes nothing about a module parameter at any value
+    | some (.natural _), none | none, some (.natural _) => return #[]
+    | _, _ => waitFor unboundSpecificationParameter
   | .compare _ _ left right =>
     if operands then
-      discard <| evalAny env left
-      discard <| evalAny env right
+      discard <| operandValue env left
+      discard <| operandValue env right
     return #[]
 
 /-- How a part of a round ended. -/
 inductive Attempt (α : Type) where
   | read (value : α)
-  /-- A conjunct that waits for the one reason that its place passes over. -/
+  /-- The one conjunct that the opaque typing does not read yet: in the `where` of an
+  interface, one that names a member of a sort of a fresh type. -/
   | passedOver
   /-- A round that is not `loud` could not read it yet. -/
   | unread
 
 /-- Runs a part of a round. In a round that is `loud` a refusal or a wait is the item's. In
 another round the part says nothing yet: what it logged is dropped, and the round counts it.
-A part that waits for the reason `passOver` is passed over in both. Two places pass over: in
-the `where` of an interface, a conjunct that names a member of a sort of a fresh type, which
-the opaque typing does not read yet; and in a `where` in scope, a comparison that is no
-equation and has no value for a specification-only parameter, which writes nothing about a
-module parameter at any value and is checked where the value is given (SP11). -/
-def attempt {α : Type} (loud : Bool) (passOver : Option String) (read : CompileM α) :
-    CompileM (Attempt α) := do
+The one conjunct that is passed over is passed over in both. -/
+def attempt {α : Type} (loud passOver : Bool) (read : CompileM α) : CompileM (Attempt α) := do
   -- the two parts of the state that a dropped part is taken back from, and not the state: a
   -- state that is held is copied where the part changes it
   let (log, stack) := ((← get).log, (← get).stack)
@@ -283,7 +298,7 @@ def attempt {α : Type} (loud : Bool) (passOver : Option String) (read : Compile
     let drop : CompileM Unit := modify fun state => { state with log, stack }
     match interrupt with
     | .waiting reason =>
-      if passOver == some reason then
+      if passOver && reason == memberOfFreshType then
         drop
         return .passedOver
       else if loud then throw interrupt
@@ -318,7 +333,7 @@ def readRound (found : Declaration) (family : FamilyId) (env plain : CompileM En
     { written := { opened }, spent
       opened := opened.foldl (init := {}) fun known (index, path, member, arguments, type) =>
         known.insert (index, path, member, arguments) type }
-  let env ← match ← attempt loud none env with
+  let env ← match ← attempt loud false env with
     | .read env => pure env
     | _ =>
       round := { round with unread := round.unread + 1 }
@@ -335,7 +350,7 @@ def readRound (found : Declaration) (family : FamilyId) (env plain : CompileM En
       -- a bound in place is read as the same bound in a `where` is: one that names a
       -- specification-only parameter is read by the specification items alone (SP11)
       if !specificationItem && (← mentionsSpecParameter (.reference sortReference)) then continue
-      let outcome ← attempt loud none do
+      let outcome ← attempt loud false do
         let (interface, arguments) ← evalInterface scopeEnv sortReference
         let state ← get
         return Finding.application position #[] interface (arguments.map (nameOfValue state family))
@@ -362,15 +377,11 @@ def readRound (found : Declaration) (family : FamilyId) (env plain : CompileM En
             pure none
           else pure (some constraint)
       let some constraint := constraint? | continue
-      let passOver := match constraint with
-        | .compare _ .equal .. | .bound .. => none
-        | .compare .. => some unboundSpecificationParameter
-      match ← attempt loud passOver (readConjunct family scopeEnv constraint (operands := true)) with
+      match ← attempt loud false (readConjunct family scopeEnv constraint (operands := true)) with
       | .read findings =>
         for finding in findings do
           round := round.add (← get) true finding
-      | .passedOver => pure ()
-      | .unread => round := { round with unread := round.unread + 1 }
+      | _ => round := { round with unread := round.unread + 1 }
   -- the interfaces of the applications found, each once, to any depth
   let mut next := 0
   while next < round.reached.size do
@@ -395,19 +406,19 @@ def readRound (found : Declaration) (family : FamilyId) (env plain : CompileM En
         !(direct && !reached.arguments.isEmpty) then continue
     -- the environment of the interface at this application: `Self` is the stand-in of the
     -- position, and the parameters of the interface are the arguments
-    let formed ← attempt loud none do
+    let formed ← attempt loud false do
       let self ← standInOf family reached.index reached.path place
       let arguments ← reached.arguments.mapM (valueOfName family place)
       return { instanceEnv program interface arguments with self? := some (.«module» self) }
     let .read interfaceEnv := formed
       | round := { round with unread := round.unread + 1 }
     if direct then
-      let outcome ← attempt loud none do
+      let outcome ← attempt loud false do
         checkBounds interfaceEnv interface (program.nameOf reached.interface)
       unless outcome matches .read _ do
         round := { round with unread := round.unread + 1 }
     for constraint in requirements do
-      let outcome ← attempt loud none do
+      let outcome ← attempt loud false do
         let owner := program.nameOf reached.interface
         if let some message ← checkConstraint interfaceEnv constraint owner then
           refuse "SP12" place
@@ -416,7 +427,7 @@ def readRound (found : Declaration) (family : FamilyId) (env plain : CompileM En
         round := { round with unread := round.unread + 1 }
     -- the bounds in place of the module members: the applications of the position below
     for (name, file, bound) in memberBounds do
-      let outcome ← attempt loud none do
+      let outcome ← attempt loud false do
         let mut findings : Array Finding := #[]
         for (_, boundPath) in ← boundInterfaces { file } bound do
           let (id, values) ← writtenInterface { interfaceEnv with file } boundPath
@@ -431,7 +442,7 @@ def readRound (found : Declaration) (family : FamilyId) (env plain : CompileM En
       | _ => round := { round with unread := round.unread + 1 }
     -- the conjuncts of the `where` on `Self`
     for constraint in conjuncts do
-      match ← attempt loud (some memberOfFreshType) (readConjunct family interfaceEnv constraint) with
+      match ← attempt loud true (readConjunct family interfaceEnv constraint) with
       | .read findings =>
         for finding in findings do
           round := round.add (← get) false finding

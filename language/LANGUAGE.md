@@ -1663,9 +1663,10 @@ A conjunct that mentions a specification-only parameter (SP11) is read by the
 specification items of its scope, whose instances have checked it at the values given, and by
 no deployed item; a bound in place that mentions one is read in the same way: a deployed body that names a member which only such a conjunct gives is
 refused, and an equation of such a conjunct opens nothing there. A comparison that is no
-equation writes nothing about a module parameter at any value, so a specification item is
-typed without the value that it would need to evaluate one; the comparison is checked where
-the value is given (SP11). The instance checks every `where` as it did (SP4).
+equation, and an equation of naturals, write nothing about a module parameter at any value, so
+a specification item is typed without the value of a specification-only parameter that an
+operand of one needs; every operand is read by itself, so a member that is not known here is
+refused on either side, and the comparison is checked where the value is given (SP11). The instance checks every `where` as it did (SP4).
 
 A definition that passes uses its carrier only through the interface, except where an
 equation that is written opens a member to a type: in a `where` in scope, in the `where` of an
