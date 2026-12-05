@@ -214,6 +214,16 @@ def standInAt (found : Declaration) («opaque» : Array StaticValue) (inst : Ins
   unless reached == some inst do return none
   return some (index, standIn.path)
 
+/-- Whether the static arguments of an application of a type member name the application apart
+from the typing that reads it: no fresh type occurs in them and no stand-in of a module
+parameter, at any depth. A stand-in is made again whenever what is opened or bounded grows, so
+an application at one, or at a fresh type of one, would be a new application in every round
+and the rounds would not end. The key of a stand-in holds these arguments, so until it names a
+stand-in in them by its parameter and path, such an application is neither opened nor bounded
+(`docs/status.md`). -/
+def namedApart (state : Compile.State) (arguments : Array StaticValue) : Bool :=
+  (arguments.allM (Static.realValue state)).run' {}
+
 /-- The bounds that the `where`s in scope write at the opaque values `opaque`, each with the
 index of its parameter: a conjunct whose subject is the stand-in of a parameter or of a module
 member reached from it, or a fresh type of one, with each interface that its bound names
@@ -222,8 +232,8 @@ specification items of its scope and of no deployed item (SP11): it writes its b
 `specificationItem` says that the item typed is one, where the instance has checked it at the
 values given, and nothing in a deployed item, whose instance exists whether or not it holds. A
 subject or an interface that does not evaluate here writes nothing and leaves no refusal: the
-instance has checked the `where` (SP4). An application of a type member is read when no fresh
-type occurs in its static arguments, as an equation opens one. -/
+instance has checked the `where` (SP4). An application of a type member is read when its
+static arguments name it apart from this typing (`namedApart`), as an equation opens one. -/
 def boundedBy (found : Declaration) («opaque» : Array StaticValue) (specification : Array Nat)
     (specificationItem : Bool) : CompileM (Array (Nat × WrittenBound)) := do
   let program ← program
@@ -247,12 +257,7 @@ def boundedBy (found : Declaration) («opaque» : Array StaticValue) (specificat
         | .«module» inst =>
           pure ((← standInAt found «opaque» inst).map fun (index, path) => (index, path, none))
         | .type (.«opaque» inst member arguments _) =>
-          let state ← get
-          let real := arguments.all fun
-            | .type type => ((Static.realType state type).run {}).1
-            | .«module» other => ((state.table.allocatedKey? other).bind (·.opaqueFor)).isNone
-            | _ => true
-          if real then
+          if namedApart (← get) arguments then
             pure ((← standInAt found «opaque» inst).map fun (index, path) =>
               (index, path, some (member, arguments)))
           else pure none
@@ -271,8 +276,12 @@ of a parameter and the other a type in which no fresh type occurs (SP12). The si
 evaluated in the opaque elaboration, so a name that stands for a fresh type is one, and a
 member that another equation has opened is what it is at the instance. A side that does not
 evaluate here opens nothing, and leaves no refusal: the instance has checked the `where`
-(SP4). -/
-def openedBy (found : Declaration) («opaque» : Array StaticValue) (specification : Array Nat) :
+(SP4). An application is opened when its static arguments name it apart from this typing
+(`namedApart`), as a bound on one is read. An equation that mentions a specification-only
+parameter opens nothing in a deployed item, as a bound that mentions one writes nothing there
+(SP11). -/
+def openedBy (found : Declaration) («opaque» : Array StaticValue) (specification : Array Nat)
+    (specificationItem : Bool) :
     CompileM (Array (Nat × Array String × String × Array StaticValue)) := do
   let program ← program
   let modules ← getModules
@@ -283,6 +292,9 @@ def openedBy (found : Declaration) («opaque» : Array StaticValue) (specificati
     let scopeEnv := { env with file := ((program.scopes[scope]?).map (·.file)).getD env.file }
     for constraint in lowered.constraints do
       let .compare _ .equal left right := constraint | continue
+      if !specificationItem &&
+          ((← Static.mentionsSpecParameter left) || (← Static.mentionsSpecParameter right)) then
+        continue
       let saved ← get
       let sides ← recover (skipped := true) (waits := true)
         (do return some (← Static.evalAny scopeEnv left, ← Static.evalAny scopeEnv right)) do
@@ -295,7 +307,8 @@ def openedBy (found : Declaration) («opaque» : Array StaticValue) (specificati
         -- a fresh type of this typing: of the stand-in of a parameter, or of a module member
         -- reached from it
         let some (index, path) ← standInAt found «opaque» inst | continue
-        if ((Static.realType (← get) other).run {}).1 then
+        let state ← get
+        if ((Static.realType state other).run {}).1 && namedApart state arguments then
           result := result.push (index, path, member, arguments)
   return result
 
@@ -328,7 +341,8 @@ def opaqueValues (found : Declaration) (values : Array StaticValue)
     unless settled do
       result ← opaqueValuesAt found values opened bounds
       continue
-    for (index, path, member, arguments) in ← openedBy found result specification do
+    for (index, path, member, arguments) in
+        ← openedBy found result specification specificationItem do
       let list := opened[index]?.getD #[]
       unless list.contains (path, member, arguments) do
         opened := opened.set! index (list.push (path, member, arguments))
