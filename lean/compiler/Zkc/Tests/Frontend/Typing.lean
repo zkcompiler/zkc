@@ -115,7 +115,8 @@ mutual
       let at_ (index : Nat) (path : Array String) : String :=
         "::".intercalate (s!"#{index}" :: path.toList)
       let names (given : Array FamilyName) : List String := given.toList.map (familyName state)
-      let written : List String := match standIn.family.written with
+      let family := (state.families.entries[standIn.family]?).getD default
+      let written : List String := match family.written with
         | none => ["by declaration"]
         | some written =>
           (written.applications.toList.map fun
@@ -129,7 +130,7 @@ mutual
             ((index, path, member, given, type) :
               Nat × Array String × String × Array FamilyName × ClosedType) =>
               s!"{withArguments (at_ index path ++ "::" ++ member) (names given)} == {typeName state type}")
-      let modules := standIn.family.parameters.toList.map fun (_, real) => instanceName state real
+      let modules := family.parameters.toList.map fun (_, real) => instanceName state real
       result := s!"{result}#opaque({position}, {reprStr modules}, {reprStr written})"
     if let some owner := key.owner then result := s!"{result} at {instanceName state owner}"
     return result

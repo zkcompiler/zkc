@@ -270,6 +270,14 @@ def elaborateClauses (inst : InstanceId) (arguments : Array StaticValue) (specif
     (Elab.elabClauses signature head node.clauses lenient only)
   return (typed, elaborated.resolved)
 
+/-- Whether the contract of a protocol has a deciding clause that `elaborateClauses` types. -/
+def hasDecidingClause (declaration : DeclarationId) : CompileM Bool := do
+  let modules ← getModules
+  let some contract := modules.indexes.contracts[declaration]? | return false
+  let some clauses := modules.lowered? contract | return false
+  let .contract node := clauses.content | return false
+  return !clauses.refused && !(Elab.decidingApplications node.clauses).isEmpty
+
 /-- The places of an instance's code that its opaque typing resolved to members of an interface
 (SP12), as the instance keeps them: those of its body and of its contract. -/
 def keptResolutions (inst : InstanceId) : CompileM (Std.HashMap Typing.ResolvedPlace Typing.MemberModule) := do
@@ -350,12 +358,15 @@ def protocolBody (inst : InstanceId) (typeBody : InstanceId → Span → Compile
     if ← genericOverModule found then do
       -- the body is deployed: a specification conjunct writes nothing in its opaque typing
       -- (SP11). The clauses of its contract are specification items, and read them
-      let (opaqueArguments, over) ← opaqueValues found instanceKey.arguments instanceKey.specification false
-      let contract := ((← getModules).indexes.contracts[instanceKey.declaration]?).isSome
-      let clauseArguments ← if !contract || (specificationParameters state.program found).isEmpty then
+      let (opaqueArguments, over) ← opaqueValues name found instanceKey.arguments instanceKey.specification false
+      -- only where a clause is typed: a contract without one reads nothing, and no wait of that
+      -- reading reaches the body
+      let clauseArguments ←
+        if !(← hasDecidingClause instanceKey.declaration) ||
+            (specificationParameters state.program found).isEmpty then
           pure opaqueArguments
         else do
-          pure (← opaqueValues found instanceKey.arguments instanceKey.specification true).1
+          pure (← opaqueValues name found instanceKey.arguments instanceKey.specification true).1
       let frame : ChainFrame :=
         { subject := .ofText s!"the opaque typing of `{name}` over {", ".intercalate over.toList}"
           span := place }

@@ -108,9 +108,10 @@ def FamilyName.isValue : FamilyName → Bool
   | .value _ => true
   | _ => false
 
-/-- What an item writes about its module parameters (SP12), by name: the bounds in place and
-the `where`s in scope, as the rounds of the opaque typing read them. A position is the index of
-a module parameter among those of the family and the module members from it. -/
+/-- What an item writes about its module parameters (SP12), by name: the bounds in place of
+the parameters and of the module members below them, the `where`s in scope and the `where`s of
+the interfaces that these apply, as the rounds of the opaque typing read them. A position is
+the index of a module parameter among those of the family and the module members from it. -/
 structure Written where
   /-- The interface applications: position, interface, arguments. One for an interface that
   has a member (SP8). -/
@@ -130,20 +131,36 @@ structure Family where
   written : Option Written := none
   deriving Inhabited, BEq, Hashable
 
-/-- What a module instance of the opaque typing stands in for (SP12): its family, the index of
-its module parameter in the family, and the module members from the parameter to the module.
+/-- The number of a family among the families of a run. -/
+abbrev FamilyId := Nat
+
+/-- The families of a run, each once: a stand-in names its family by number, so finding a
+stand-in and naming a value in a family compare numbers and not what the families write. -/
+structure Families where
+  entries : Array Family := #[]
+  numbers : Std.HashMap Family FamilyId := {}
+  deriving Inhabited
+
+/-- The number of a family, which it gets when it is first asked for. -/
+def Families.intern (families : Families) (family : Family) : Families × FamilyId :=
+  match families.numbers[family]? with
+  | some number => (families, number)
+  | none =>
+    let number := families.entries.size
+    ({ entries := families.entries.push family, numbers := families.numbers.insert family number },
+      number)
+
+/-- What a module instance of the opaque typing stands in for (SP12): its family, the module
+parameter, its index in the family, and the module members from the parameter to the module.
 The key of the instance is that of the module of the instance at that place, with this. What
 the stand-in holds is a function of this value. -/
 structure OpaqueFor where
-  family : Family
+  family : FamilyId
+  parameter : ParameterRef
   index : Nat
   /-- The module members from the parameter to the module: none for the parameter itself. -/
   path : Array String := #[]
   deriving Inhabited, BEq, Hashable
-
-/-- The module parameter of a stand-in. -/
-def OpaqueFor.parameter (standIn : OpaqueFor) : ParameterRef :=
-  ((standIn.family.parameters[standIn.index]?).map (·.1)).getD default
 
 /-- A declaration at values. `specification` holds the values of the specification-only
 parameters, for a specification item only; a deployed declaration has none. -/
@@ -216,9 +233,9 @@ inductive ModuleInterfaces where
   | concrete (applications : Array AppliedInterface) (bindings : ModuleMemberBindings)
   | ordered (applications : Array AppliedInterface)
   /-- A stand-in whose interface arguments are not evaluated (SP12): its interfaces by
-  declaration, and the applications known for it, by name: those that its family read and
-  those that the `where`s of its interfaces add. The arguments are evaluated when something
-  reads them (`Static.standInApplications`). -/
+  declaration, and its applications by name, as its family writes them (none in the family
+  that the rounds start from). The arguments are evaluated when something reads them
+  (`Static.standInApplications`). -/
   | declared (interfaces : Array DeclarationId) (known : Array (DeclarationId × Array FamilyName))
   deriving Inhabited
 

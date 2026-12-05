@@ -149,12 +149,19 @@ private def typeRequestedBody (cursor : Nat) : CompileM Unit := do
         || found.kind == .law || found.kind == .lawMember || found.kind == .protocol then
       let place := (found.name.map (·.span)).getD default
       endItem (typeBody index place)
-    -- the laws of a module instance are typed at it (SP10); a module that a parameter stands
-    -- for in an opaque typing (SP12) is no instance of the program, and has no laws of its own
-    -- and its function members, called or not (SP7 item 7)
-    if found.kind == .«module» && entry.key.opaqueFor.isNone then
-      endItem (moduleLaws index)
-      endItem (typeModuleMembers index)
+    -- the laws of a module instance are typed at it (SP10), and its function members, called
+    -- or not (SP7 item 7). A module of an opaque typing (SP12) is no instance of the program:
+    -- it has no root, no package and no obligation, and its members are typed where they are
+    -- called. One whose static arguments hold a stand-in or a fresh type has its laws typed
+    -- for their refusals, which is the opaque typing of a law of a module generic over a
+    -- module parameter; a stand-in itself has no laws of its own
+    if found.kind == .«module» then
+      let real : Bool := (Static.realInstance state index).run' {}
+      if real then
+        endItem (moduleLaws index)
+        endItem (typeModuleMembers index)
+      else if entry.key.opaqueFor.isNone then
+        endItem (moduleLaws index (visit := fun _ => pure ()))
 
 /-- Types the body of every instance of the table that is not typed yet, the instances that
 typing adds included. -/

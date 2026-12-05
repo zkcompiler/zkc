@@ -7,6 +7,7 @@ import Zkc.Frontend.Elab.Terms
 import Zkc.Frontend.Emit.Dependencies
 import Zkc.Frontend.Emit.Wording
 import Zkc.Frontend.Semantics.Instantiate.Roots
+import Zkc.Frontend.Static.Reading
 import Zkc.Frontend.Typed.Number
 import Zkc.Frontend.Typed.Printer
 
@@ -172,84 +173,18 @@ def elaborateBody (inst : InstanceId) (description : String) (env : Env)
   let code ← checkedFunction inst description tree result false
   return (code, state.resolved, tree, state.nextLocal)
 
-/-- What an item writes about its module parameters, read in one family (SP12): the bounds in
-place of the module parameters and the conjuncts of the `where`s in scope, at the values
-`opaque`, in which the module parameters are the stand-ins of the family. `positions` gives
-each deployed parameter its index in the family. A conjunct that mentions a specification-only
-parameter is a constraint of the specification items of its scope and of no deployed item
-(SP11): `specificationItem` says that the item typed is one. Applications and sorts are as
-this reading finds them; an opened application stays opened, because the equation that opened
-it no longer has a fresh type on that side. Where `final` is false the reading is a round on
-a copy of the state, and a conjunct that is refused or waits says nothing yet; where it is
-true, the refusal is the item's, and a conjunct that waits makes the item wait. -/
-def writtenIn (found : Declaration) (family : Family) (env : Env)
-    (positions : Array (Option Nat)) (specificationItem final : Bool) : CompileM Written := do
-  let program ← program
-  let modules ← getModules
-  let parameters := deployedParameters program found
-  let attempt (read : CompileM (Array Static.Finding)) : CompileM (Array Static.Finding) :=
-    if final then read else Static.quietly read #[]
-  let mut written : Written := { opened := ((family.written.map (·.opened)).getD #[]) }
-  let mut complete := true
-  -- the bounds in place
-  for index in [0:parameters.size] do
-    let some (some position) := positions[index]? | continue
-    let (reference, _) := parameters[index]!
-    let some lowered := modules.loweredScope? reference.scope | continue
-    let some bound := (lowered.bounds[reference.index]?).getD none | continue
-    let scopeEnv := { env with file := ((program.scopes[reference.scope]?).map (·.file)).getD env.file }
-    for sort in bound.sorts do
-      let .reference sortReference := sort | continue
-      let findings ← attempt do
-        let (interface, arguments) ← Static.evalInterface scopeEnv sortReference
-        let state ← get
-        return #[.application position #[] interface (arguments.map (Static.nameOfValue state family))]
-      for finding in findings do
-        let (added, read) := Static.Written.add (← get) {} written finding
-        written := added
-        complete := complete && read
-  -- the `where`s in scope
-  for scope in found.scopes do
-    let some lowered := modules.loweredScope? scope | continue
-    let scopeEnv := { env with file := ((program.scopes[scope]?).map (·.file)).getD env.file }
-    for constraint in lowered.constraints do
-      let constraint? : Option Lowered.Constraint ← match constraint with
-        | .bound span subject sorts =>
-          if !specificationItem && (← Static.mentionsSpecParameter subject) then pure none
-          else
-            let sorts ← sorts.filterM fun
-              | .reference reference =>
-                return specificationItem || !(← Static.mentionsSpecParameter (.reference reference))
-              | _ => pure true
-            pure (some (.bound span subject sorts))
-        | .compare _ _ left right =>
-          if !specificationItem &&
-              ((← Static.mentionsSpecParameter left) || (← Static.mentionsSpecParameter right)) then
-            pure none
-          else pure (some constraint)
-      let some constraint := constraint? | continue
-      for finding in ← attempt (Static.readConjunct family scopeEnv constraint) do
-        let (added, read) := Static.Written.add (← get) {} written finding
-        written := added
-        complete := complete && read
-  if final && !complete then waitFor Static.secondApplication
-  return written
-
 /-- The values of an instance in its opaque elaboration (SP12), and each module parameter with
 its bound, as the chain line writes it. The instance's arguments are first read at the
 instance: the opaque typing of an instance made in an opaque typing is that of the instance it
 stands for. Then each module parameter is the stand-in of its position in the family of the
-item, which holds what the item writes about its module parameters. What the item writes is
-found by rounds: each makes the family of what is written so far and reads the bounds in place
-and the `where`s in scope in it, starting from the family in which the stand-ins have only the
-members that the interfaces of the bounds in place declare, until a round finds what its
-family was made from. Every round runs on a copy of the state; then the last family is read
-once more in the state itself. `specificationItem` says that the item typed is a specification
-item, which reads the specification conjuncts of its scope (SP11). `signature` gives the
-environments of the signature and of the body at the opaque values, where they are not those
-of the declaration alone: the bounds and the `where` of a member's own scope are written in
-the interface, where `Self` is the module and the interface's parameters are its arguments. -/
-def opaqueValues (found : Declaration) (values : Array StaticValue)
+item, which holds what the item writes about its module parameters (`Static.readWritten`).
+`name` names the item on the chain line of the reading. `specificationItem` says that the item
+typed is a specification item, which reads the specification conjuncts of its scope (SP11).
+`signature` gives the environments of the signature and of the body at the opaque values, where
+they are not those of the declaration alone: the bounds and the `where` of a member's own scope
+are written in the interface, where `Self` is the module and the interface's parameters are its
+arguments. -/
+def opaqueValues (name : String) (found : Declaration) (values : Array StaticValue)
     (specification : Array Nat) (specificationItem : Bool)
     (signature : Option (Array StaticValue → CompileM (Env × Env)) := none) :
     CompileM (Array StaticValue × Array String) := do
@@ -278,42 +213,29 @@ def opaqueValues (found : Declaration) (values : Array StaticValue)
       over := over.push s!"`{parameter.name.text}: {boundText}`"
     | none => positions := positions.push none
   if members.isEmpty then return (values, over)
-  let valuesIn (family : Family) : CompileM (Array StaticValue) :=
+  let valuesIn (family : FamilyId) : CompileM (Array StaticValue) :=
     (values.zip positions).mapM fun
       | (_, some index) => .«module» <$> Static.standInOf family index #[] place
       | (value, none) => pure value
-  -- the environment in which the bounds and the `where`s are read at opaque values
-  let envAt («opaque» : Array StaticValue) : CompileM Env := do
-    let plain := instanceEnv program found «opaque» specification
-    let some signature := signature | return plain
-    let (signatureEnv, bodyEnv) ← signature «opaque»
+  -- the environment of the declaration alone at the stand-ins of a family
+  let plain (family : FamilyId) : CompileM Env :=
+    return instanceEnv program found (← valuesIn family) specification
+  -- the environment in which the bounds and the `where`s are read: that of a member needs its
+  -- receiver at the stand-ins, which a round that has not read the bounds yet may not form
+  let envAt (family : FamilyId) : CompileM Env := do
+    let some signature := signature | plain family
+    let (signatureEnv, bodyEnv) ← signature (← valuesIn family)
     return { bodyEnv with
       values := signatureEnv.values.fold (init := bodyEnv.values) fun values reference value =>
         if values.contains reference then values else values.insert reference value
       self? := signatureEnv.self? }
-  let mut written : Option Written := none
-  let mut rounds := 0
-  let mut settled := false
-  while !settled do
-    if rounds ≥ Static.roundsOfAReading then
-      waitFor "what the definition writes about its module parameters does not settle, in the opaque typing (SP12)"
-    rounds := rounds + 1
-    let family : Family := { parameters := members, written }
-    let round : CompileM Written := withReader (fun context => { context with opaqueTrial := true }) do
-      let «opaque» ← valuesIn family
-      -- the environment of a member needs its receiver at the stand-ins, which a round that
-      -- has not read the bounds yet may not form
-      let env ← Static.quietly (envAt «opaque») (instanceEnv program found «opaque» specification)
-      writtenIn found family env positions specificationItem false
-    match ← Static.onCopy round with
-    | .ok next => if some next == written then settled := true else written := some next
-    | .error interrupt => throw interrupt
-  let family : Family := { parameters := members, written }
-  let result ← valuesIn family
-  let last ← writtenIn found family (← envAt result) positions specificationItem true
-  unless some last == written do
-    throw (.defect "the opaque typing reads something else in the family that its rounds ended with")
-  return (result, over)
+  let frame : ChainFrame :=
+    { subject := .ofText s!"the opaque typing of `{name}` over {", ".intercalate over.toList}"
+      span := place }
+  let family ← withChainFrame frame <|
+    Static.readWritten found members positions specificationItem envAt plain
+      { subject := .ofText name, span := place }
+  return (← valuesIn family, over)
 
 /-- What a typing of a place stands for at an instance: the module that its parameter, or the
 module member reached from it, stands for; or no member. Two of them that stand for one module
@@ -379,7 +301,7 @@ def opaqueResolutions (inst : InstanceId) (description name : String) (found : D
     (signature : Array StaticValue → CompileM (Env × Env)) :
     CompileM (Std.HashMap Typing.ResolvedPlace Typing.MemberModule × Typed.FunctionBody) := do
   let specificationValues := (((← get).table.allocatedKey? inst).map (·.specification)).getD #[]
-  let (opaqueArguments, over) ← opaqueValues found values specificationValues specification
+  let (opaqueArguments, over) ← opaqueValues name found values specificationValues specification
     (some signature)
   let overText := ", ".intercalate over.toList
   let frame : ChainFrame :=
@@ -549,7 +471,7 @@ def functionBody (inst : InstanceId) (typeBody : InstanceId → Span → Compile
             let checked ← checkPrivateMember checkAll
             if ← genericOverModule found then
               -- Receiver formation and its default members are existing program requests.
-              let (outer, _) ← opaqueValues found moduleValues instanceKey.specification node.spec
+              let (outer, _) ← opaqueValues name found moduleValues instanceKey.specification node.spec
               discard <| receiverAt outer
               reserveReceiverKeys (discard checkReceiver)
             pure (checked.1, some checked.2)
@@ -612,16 +534,25 @@ def functionBody (inst : InstanceId) (typeBody : InstanceId → Span → Compile
       -- a law is a `bool` specification expression that cannot stop (SP10, FN3)
       if code.canStop then
         refuse "SP10" node.name.span s!"the law `{name}` can stop; a law is an expression that cannot stop"
-      -- the obligation it leaves: of the module instance it is typed at, or of its module
-      let «module» := match instanceKey.owner with
-        | some owner => renderInstance state owner
-        | none =>
-          let owner := (state.program.namespaces[found.namespace]?).map (·.owner)
-          (owner.map state.program.nameOf).getD "?"
-      let law ← describeInstance instanceKey.declaration instanceKey.arguments instanceKey.specification
-      let some identity := state.results.obligationIdentity? inst
-        | throw (.defect "a law refers to an unknown instance")
-      modifyResults (·.addObligation { identity, «module», law, place := node.name.span })
+      -- the obligation it leaves: of the module instance it is typed at, or of its module. A
+      -- law typed at a module of an opaque typing (SP12) is typed for its refusals and leaves
+      -- none: the obligation is that of the instance that the module stands for
+      let real : Bool := (do
+        let own ← realInstance state inst
+        let owner ← match instanceKey.owner with
+          | some owner => realInstance state owner
+          | none => pure true
+        return own && owner : StateM (Std.HashSet InstanceId) Bool).run' {}
+      if real then
+        let «module» := match instanceKey.owner with
+          | some owner => renderInstance state owner
+          | none =>
+            let owner := (state.program.namespaces[found.namespace]?).map (·.owner)
+            (owner.map state.program.nameOf).getD "?"
+        let law ← describeInstance instanceKey.declaration instanceKey.arguments instanceKey.specification
+        let some identity := state.results.obligationIdentity? inst
+          | throw (.defect "a law refers to an unknown instance")
+        modifyResults (·.addObligation { identity, «module», law, place := node.name.span })
       return .done { code with specificationOnly := true }
     | _, _ => throw (.defect s!"the typing of bodies does not expect the body of {Names.kindWord found.kind}")
   catch failure =>

@@ -122,6 +122,8 @@ structure State where
   evaluations of static terms are under way (TY2). -/
   staticSteps : Nat := 0
   staticDepth : Nat := 0
+  /-- The families of the opaque typings (SP12), each once. -/
+  families : Families := {}
   deriving Inhabited
 
 structure Context where
@@ -134,9 +136,6 @@ structure Context where
   /-- The stand-ins whose interface arguments are being evaluated (SP12): reading the arguments
   of one of them again is a cycle. -/
   standInArguments : List InstanceId := []
-  /-- A round of the opaque typing that finds what an item writes (SP12): it runs on a copy of
-  the state, and a stand-in made in it reads the `where`s of its interfaces without a refusal. -/
-  opaqueTrial : Bool := false
   /-- A generated source type can depend on the checked body of another instance. The driver
   supplies the same memoized body request used by ordinary protocol applications. -/
   protocolBody : InstanceId → Span → ExceptT Interrupt (StateM State) Unit :=
@@ -316,6 +315,18 @@ def logExhaustion (budget : Budget) (requested : ChainFrame) : CompileM Exhausti
       message := .ofText s!"`{subject}` is not checked: {budget.describe} reaches its budget of {limit}; the check is incomplete, and refuses nothing" }
   modify fun state => { state with log := state.log.add diagnostic }
   return exhaustion
+
+/-- The number of a family of an opaque typing (SP12). -/
+def internFamily (family : Family) : CompileM FamilyId :=
+  modifyGet fun state =>
+    let (families, number) := state.families.intern family
+    (number, { state with families })
+
+/-- The family with a number. -/
+def familyAt (number : FamilyId) : CompileM Family := do
+  let some family := (← get).families.entries[number]?
+    | throw (.defect "a stand-in of a family that the run does not hold")
+  return family
 
 /-- Whether a request made now is deeper than the budget of the chain of instantiations. -/
 def beyondDepth : CompileM Bool :=

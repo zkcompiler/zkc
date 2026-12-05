@@ -27,6 +27,10 @@ inductive Budget where
   | steppedIterations
   /-- The steps of the evaluation of one static term (TY2). -/
   | staticEvaluation
+  /-- The longest chain of facts, each read from the one before, in the reading of what a
+  definition writes about its module parameters (SP12): the `where`s of interfaces that an
+  application is reached through, and the rounds of the reading. -/
+  | opaqueReading
   deriving Inhabited, BEq, Hashable, Repr
 
 namespace Budget
@@ -37,12 +41,15 @@ def describe : Budget → String
   | .defaultInstances => "the default instances of one declaration"
   | .steppedIterations => "the iterations of one stepped loop"
   | .staticEvaluation => "the steps of the evaluation of one static term"
+  | .opaqueReading =>
+    "the chain of facts, each read from the one before, that the definition writes about its module parameters"
 
 /-- The rule of the reference that the bounded computation belongs to. -/
 def rule : Budget → String
   | .instantiationDepth | .defaultInstances => "SP7"
   | .steppedIterations => "TY10"
   | .staticEvaluation => "TY2"
+  | .opaqueReading => "SP12"
 
 end Budget
 
@@ -56,6 +63,9 @@ structure Budgets where
   steppedIterations : Nat := 1 <<< 20
   /-- The steps of the evaluation of one static term (TY2). -/
   staticEvaluation : Nat := 1 <<< 20
+  /-- The chain of facts in the reading of what a definition writes about its module
+  parameters (SP12). -/
+  opaqueReading : Nat := 256
   deriving Inhabited
 
 /-- The value of a budget. -/
@@ -64,6 +74,7 @@ def Budgets.limit (budgets : Budgets) : Budget → Nat
   | .defaultInstances => budgets.defaultInstances
   | .steppedIterations => budgets.steppedIterations
   | .staticEvaluation => budgets.staticEvaluation
+  | .opaqueReading => budgets.opaqueReading
 
 structure Options where
   budgets : Budgets := {}

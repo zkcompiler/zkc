@@ -1536,7 +1536,7 @@ to the end makes the caller wait or not checked; a refused body abandons the cal
         modify fun builder =>
           { builder with resolved := builder.resolved.push ⟨span, function ++ path, none⟩ }
       return none
-    let .«opaque» «module» _ _ sorts := type | noMember
+    let .«opaque» «module» member _ sorts := type | noMember
     if let some sort := sortOfFunction function then
       if sorts.contains sort then return ← noMember
     -- `*` on a type of sort `Group` is its scaling by a scalar, a row of the sort (§7.4): it
@@ -1547,25 +1547,34 @@ to the end makes the caller wait or not checked; a refused body abandons the cal
     let some interfaces := (state.table.content? «module»).bind InstanceContent.moduleInterfaces? | noMember
     let program := state.program
     let context ← getContext
-    unless context.freshMembers do
-      -- the type came in as a static argument: the opaque typing of this instance, which is
-      -- that of the instance it stands for, did not resolve this place to a member
-      let interface := ((interfaces.applications[0]?).map fun (id, _) => program.nameOf id).getD "?"
-      refuseHere "SP12" span
-        s!"{form} on `{← renderTypeE type}` is a member of `{interface}` only where the definition writes the type as a member of its module parameter; `{context.name}` has it as a static argument: write the type as the member there, or bound the parameter by a sort"
-    let declared := interfaces.applications.any fun (interface, _) =>
+    -- the interface that declares the function, and the one that declares the type member,
+    -- among those that the module is known through
+    let declaring : Option String := (interfaces.applications.find? fun (interface, _) =>
       (((program.declarations[interface]?).bind (·.inner)).bind fun inner =>
         (program.namespaces[inner]?).bind (·.names[function]?)).any fun
           | .declaration id => (program.declarations[id]?).any (·.kind == .functionMember)
-          | _ => false
-    unless declared do
-      let interface := ((interfaces.applications[0]?).map fun (id, _) => program.nameOf id).getD "?"
-      let typeText ← renderTypeE type
+          | _ => false).map fun (interface, _) => program.nameOf interface
+    let ofType : String :=
+      (((declaredMember? program interfaces member).map fun found => found.1) <|>
+        ((interfaces.applications[0]?).map fun (entry : DeclarationId × Array StaticValue) => entry.1)).elim
+        "?" program.nameOf
+    let typeText ← renderTypeE type
+    unless context.freshMembers do
+      -- the type came in as a static argument: the opaque typing of this instance, which is
+      -- that of the instance it stands for, did not resolve this place to a member
+      match declaring with
+      | some interface =>
+        refuseHere "SP12" span
+          s!"{form} on `{typeText}` is a member of `{interface}` only where the definition writes the type as a member of its module parameter; `{context.name}` has it as a static argument: write the type as the member there, or bound the parameter by a sort"
+      | none =>
+        refuseHere "SP12" span
+          s!"{if function == "equal" then "`==`" else form} is not defined for `{typeText}` in `{context.name}`, which has the type as a static argument: `{ofType}` declares no `{function}` for its type member; bound the parameter by a sort"
+    if declaring.isNone then
       if function == "equal" then
         refuseHere "SP12" span
-          s!"`==` is not defined for `{typeText}` in a definition generic over {genericOverText program standIn interface}: `{interface}` declares no `equal` for its type member"
+          s!"`==` is not defined for `{typeText}` in a definition generic over {genericOverText program standIn ofType}: `{ofType}` declares no `equal` for its type member"
       refuseHere "NL6" span
-        s!"`{interface}` declares no `{function}`: {form} on its type member `{typeText}` is a member of the interface"
+        s!"`{ofType}` declares no `{function}`: {form} on its type member `{typeText}` is a member of the interface"
     let owner : Typing.MemberModule := { parameter := standIn.parameter, path := standIn.path }
     modify fun builder =>
       { builder with resolved := builder.resolved.push ⟨span, function ++ path, some owner⟩ }

@@ -72,9 +72,11 @@ mutual
       | none => return real
     | some standIn =>
       -- a stand-in is remade from its family: the modules of the instance and what is written
-      let parameters ← standIn.family.parameters.mapM fun (reference, real) =>
+      let some family := discarded.families.entries[standIn.family]?
+        | throw (.defect "a stand-in of a family that no state holds")
+      let parameters ← family.parameters.mapM fun (reference, real) =>
         return (reference, ← remakeInstance discarded sharedPrefix place real)
-      let written ← standIn.family.written.mapM fun written => do
+      let written ← family.written.mapM fun written => do
         let applications ← written.applications.mapM fun (index, path, interface, names) =>
           return (index, path, interface, ← names.mapM (remakeName discarded sharedPrefix place))
         let sorts ← written.sorts.mapM fun (index, path, member, names, sort) =>
@@ -83,7 +85,7 @@ mutual
           return (index, path, member, ← names.mapM (remakeName discarded sharedPrefix place),
             ← remakeType discarded sharedPrefix place type)
         return ({ applications, sorts, opened } : Written)
-      standInOf { parameters, written } standIn.index standIn.path place
+      standInOf (← internFamily { parameters, written }) standIn.index standIn.path place
 
   /-- A name with the values in it remade. -/
   partial def remakeName (discarded : Compile.State) (sharedPrefix : Nat) (place : Span) :
