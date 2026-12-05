@@ -551,24 +551,14 @@ def interfaceMember? (inst : InstanceId) (name : String) :
 /-- The interface of a module instance that declares a member, as `interfaceMember?` gives it,
 refused at `place` when none does. A stand-in of the opaque typing has what that typing knows of
 the parameter and not what the module of the instance has (SP12): the refusal names the
-parameter and the interfaces it is known through. A conjunct of a `where` that mentions a
-specification-only parameter gives a deployed item nothing (SP11): the names of a deployed item
-reach its members, and the opaque typing does not know them. -/
+parameter and the interfaces it is known through. -/
 def interfaceMember (inst : InstanceId) (name : String) (place : Span) :
     ElabM (DeclarationId × DeclarationId × Declaration × Array StaticValue) := do
   if let some result ← interfaceMember? inst name then return result
   let state ← getThe Compile.State
-  let some standIn := (state.table.allocatedKey? inst).bind (·.opaqueFor)
-    | refuseHere "SP3" place s!"`{renderInstance state inst}` has no member `{name}`"
-  let context ← getContext
-  let specificationOnly := ((state.table.allocatedKey? context.instance).bind fun key =>
-    state.program.declarations[key.declaration]?).any fun declaration =>
-      !(specificationParameters state.program declaration).isEmpty
-  let hint := if !context.specification && specificationOnly then
-      "; a conjunct of a `where` that mentions a specification-only parameter gives its bound to specification items only"
-    else ""
-  let _ := standIn
-  liftM (Static.noMemberOfStandIn inst name place hint : CompileM _)
+  if ((state.table.allocatedKey? inst).bind (·.opaqueFor)).isNone then
+    refuseHere "SP3" place s!"`{renderInstance state inst}` has no member `{name}`"
+  liftM (Static.noMemberOfStandIn inst name place : CompileM _)
 
 /-- The parameters of a function member of a module, from the interface that declares it. -/
 def memberParameters (inst : InstanceId) (name : String) (place : Span) : ElabM (Array String) := do

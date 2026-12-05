@@ -1788,7 +1788,7 @@ module Naturals: Carrier + Sized<1>:
     def mul(a, b): a * b
 pub def f<C: Carrier, spec e: nat>(x: C::T) -> C::T where (C: Sized<e>): C::mul(x, x)
 def use_it(x: nat) -> nat: f<Naturals, spec e = 1>(x)
-// says gives its bound to specification items only
+// says declares `mul` for specification items only
 
 === where-bound-specification-operator | refuse NL6 11 | an operator in a deployed item is no member that a specification conjunct gives (SP11, SP12)
 module t
@@ -1871,6 +1871,206 @@ module Plain: Shaped:
     type S<A> = nat
 pub def f<X: Shaped>(x: X::S<X::U>) -> X::S<X::U> where (X::S<X::U> == nat): x
 def use_it(x: nat) -> nat: f<Plain>(x)
+
+=== opaque-interface-as-written | accept | an interface application of a stand-in has its static arguments as the bound writes them (SP12)
+module t
+interface Tag:
+    def id() -> nat
+interface HasElem:
+    type Elem
+interface Consumer<T>:
+    def get() -> T
+module MyM: Tag + HasElem + Consumer<bool>:
+    def id(): 1
+    type Elem = bool
+    def get(): true
+struct Wrap<M: Tag>:
+    pub v: nat
+def extract<T, N: Tag + Consumer<T>>(w: Wrap<N>) -> T: N::get()
+def legit<M: Tag + HasElem + Consumer<M::Elem>>(w: Wrap<M>) -> M::Elem: extract<M::Elem, M>(w)
+pub def caller(w: Wrap<MyM>) -> bool: legit(w)
+
+=== opaque-interface-of-the-instance | refuse SP3 14 | a stand-in does not have an interface application at what the instance has for a static argument (SP12)
+module t
+interface Tag:
+    def id() -> nat
+interface HasElem:
+    type Elem
+interface Consumer<T>:
+    def get() -> T
+module MyM: Tag + HasElem + Consumer<bool>:
+    def id(): 1
+    type Elem = bool
+    def get(): true
+struct Wrap<M: Tag>:
+    pub v: nat
+def extract<T, N: Tag + Consumer<T>>(w: Wrap<N>) -> T: N::get()
+def legit<M: Tag + HasElem + Consumer<M::Elem>>(w: Wrap<M>) -> bool: extract<bool, M>(w)
+pub def caller(w: Wrap<MyM>) -> bool: legit(w)
+// says is known through `Tag + HasElem + Consumer<M::Elem>` only in the opaque typing
+
+=== opaque-member-at-what-is-written | refuse SP12 15 | a member of a stand-in has the type that the written static arguments give, and not that of the instance (SP12)
+module t
+interface Tag:
+    def id() -> nat
+interface HasElem:
+    type Elem
+interface Consumer<T>:
+    def get() -> T
+module MyM: Tag + HasElem + Consumer<bool>:
+    def id(): 1
+    type Elem = bool
+    def get(): true
+struct Wrap<M: Tag>:
+    pub v: nat
+def extract<T, N: Tag + Consumer<T>>(w: Wrap<N>) -> T: N::get()
+def legit<M: Tag + HasElem + Consumer<M::Elem>>(w: Wrap<M>) -> bool: M::get()
+pub def caller(w: Wrap<MyM>) -> bool: legit(w)
+
+=== opaque-second-application | wait | a second application of an interface that has a member, at static arguments that no equation makes equal, makes the definition wait (SP12, SP8)
+module t
+interface HasAB:
+    type A
+    type B
+interface Consumer<T>:
+    def get() -> T
+module M: HasAB + Consumer<bool>:
+    type A = bool
+    type B = bool
+    def get(): true
+def pick<X: HasAB + Consumer<X::A>>(u: nat) -> X::B where (X: Consumer<X::B>): X::get()
+def use_it(u: nat) -> bool: pick<M>(u)
+// waits a second application of an interface that has a member
+
+=== opaque-second-application-equation | accept | a second application of an interface that has a member, at a type, gives the type member that the first names (SP12, SP8)
+module t
+interface HasA:
+    type A
+interface Consumer<T>:
+    def get() -> T
+module M: HasA + Consumer<bool>:
+    type A = bool
+    def get(): true
+def pick<X: HasA + Consumer<X::A>>(u: nat) -> bool where (X: Consumer<bool>): X::get()
+def use_it(u: nat) -> bool: pick<M>(u)
+
+=== opaque-interface-requires-interface | accept | a bound in scope on a module member gives it the interfaces that the `where` of the interface requires (SP12)
+module t
+interface Carrier:
+    type T
+    def add(a: T, b: T) -> T
+interface Extra where (Self: Carrier):
+    def mul(a: Self::T, b: Self::T) -> Self::T
+module Naturals: Carrier + Extra:
+    type T = nat
+    def add(a, b): a + b
+    def mul(a, b): a * b
+interface Holder:
+    module Extra: Carrier
+module Held: Holder:
+    module Extra = Naturals
+pub def f<X: Holder>(x: X::Extra::T) -> X::Extra::T where (X::Extra: Extra): x * x
+def use_it(x: nat) -> nat: f<Held>(x)
+
+=== opaque-interfaces-through-each-other | accept | interfaces whose `where`s ask for each other at an application of a type member end: a second application gives an equation (SP12, SP8)
+module t
+interface HasF:
+    type F<B>
+interface I<A> where (Self: HasF, Self: J<F<A>>):
+    type P
+interface J<A> where (Self: HasF, Self: I<F<A>>):
+    type Q
+module N: HasF + I<nat> + J<nat>:
+    type F<B> = nat
+    type P = nat
+    type Q = nat
+def keep<X: I<nat>>(n: nat) -> nat: n
+def run(n: nat) -> nat: keep<N>(n)
+
+=== opaque-bounds-through-each-other | accept | two module parameters whose bounds name a type member of each other are typed (SP12)
+module t
+interface HasT:
+    type T
+interface HasU:
+    type U
+interface Consumer<A>:
+    def take(a: A) -> nat
+interface Producer<A>:
+    def make() -> A
+module Left: HasU + Consumer<bool>:
+    type U = nat
+    def take(a): 1
+module Right: HasT + Producer<nat>:
+    type T = bool
+    def make(): 2
+pub def f<X: Consumer<Y::T> + HasU, Y: Producer<X::U> + HasT>(t: Y::T) -> X::U:
+    n: nat = X::take(t)
+    return Y::make()
+def use_it(t: bool) -> nat: f<Left, Right>(t)
+
+=== opaque-member-own-where | refuse SP4 6 | what a member's own `where` requires is met in the opaque typing by what that typing knows (SP12)
+module t
+interface Extra:
+    def unit() -> nat
+interface Carrier:
+    type T
+    def twice(a: T) -> T where (Self: Extra)
+module Naturals: Carrier + Extra:
+    type T = nat
+    def twice(a): a + a
+    def unit(): 1
+pub def f<X: Carrier>(x: X::T) -> X::T: X::twice(x)
+def use_it(x: nat) -> nat: f<Naturals>(x)
+// says is known through `Carrier` only in the opaque typing
+
+=== opaque-required-equation-of-members | refuse SP4 8 | a definition that requires two type members to be one type is not applied where they are two fresh types (SP12)
+module t
+interface Carrier:
+    type T
+module Naturals: Carrier:
+    type T = nat
+module Also: Carrier:
+    type T = nat
+def same<X: Carrier, Y: Carrier>(x: X::T) -> nat where (X::T == Y::T): 1
+pub def h<A: Carrier, B: Carrier>(a: A::T) -> nat where (A::T == B::T): same<A, B>(a)
+def use_it(x: nat) -> nat: h<Naturals, Also>(x)
+// says two type members of module parameters are distinct in the opaque typing
+
+=== opaque-scope-conjunct-waits | wait | a conjunct in scope that the opaque typing cannot read makes the definition wait (SP12)
+module t
+use zkc::fields::{Fr}
+interface Carrier:
+    type T: Field
+interface Sized<n: nat>:
+    type U
+module Scalars: Carrier + Sized<Fr::Order>:
+    type T = Fr
+    type U = nat
+pub def f<C: Carrier>(u: C::U) -> bool where (C: Sized<C::T::Order>): u == 0
+def use_it(x: nat) -> bool: f<Scalars>(x)
+// waits a type member of a type member of a module parameter
+
+=== opaque-specification-bound-deployed | refuse SP12 9 | a deployed item does not have the member of an interface that only a specification conjunct names (SP12, SP11)
+module t
+interface Carrier:
+    type T
+interface Sized<n: nat>:
+    type U
+module Naturals: Carrier + Sized<1>:
+    type T = nat
+    type U = nat
+pub def f<C: Carrier, spec e: nat>(u: C::U) -> bool where (C: Sized<e>): u == 0
+def use_it(x: nat) -> bool: f<Naturals, spec e = 1>(x)
+// says declares `U` for specification items only
+
+=== opaque-specification-equation-item | accept | a specification item reads the equation that a specification conjunct writes (SP12, SP11)
+module t
+interface Carrier:
+    type T
+module Lists: Carrier:
+    type T = [nat; 2]
+spec def zeros<X: Carrier, spec e: nat>(x: X::T) -> bool where (X::T == [nat; e]): x == [0, 0]
+pub spec def use_it(x: [nat; 2]) -> bool: zeros<Lists, spec e = 2>(x)
 
 === where-equation-specification-deployed | refuse SP12 6 | a deployed item reads no equation that a specification conjunct writes, at an application that gives the value either: no package holds it (SP11, SP12)
 module t

@@ -497,14 +497,53 @@ def knownInterfaces (inst : InstanceId) : CompileM (Array DeclarationId) := do
       if ids.contains id then ids else ids.push id
   | none => throw (.waiting "a module whose members are not evaluated")
 
+/-- Whether a conjunct of a `where`, in the scopes that declare the parameters of a stand-in's
+family, bounds the stand-in's parameter by an interface that declares `name` and mentions a
+specification-only parameter. Such a conjunct is a constraint of the specification items of its
+scope and of no deployed item (SP11): a deployed item does not have the member through it. -/
+def specificationConjunctDeclares (standIn : OpaqueFor) (name : String) : CompileM Bool := do
+  let state ← get
+  let modules ← getModules
+  let some (parameter, _) := standIn.family.parameters[standIn.index]? | return false
+  let scopes := standIn.family.parameters.foldl (init := (#[] : Array ScopeId)) fun scopes (reference, _) =>
+    if scopes.contains reference.scope then scopes else scopes.push reference.scope
+  let ofStandIn : Lowered.Expr → Bool
+    | .reference (.reference _ segments) =>
+      match segments.toList with
+      | Lowered.Segment.segment (.parameter reference) _ _ :: rest =>
+        reference == parameter && rest.length == standIn.path.size &&
+          (rest.zip standIn.path.toList).all fun
+            | (Lowered.Segment.segment (.member member _) _ _, written) => member == written
+            | _ => false
+      | _ => false
+    | _ => false
+  for scope in scopes do
+    let some lowered := modules.loweredScope? scope | continue
+    for constraint in lowered.constraints do
+      let .bound _ subject sorts := constraint | continue
+      unless ofStandIn subject do continue
+      for sort in sorts do
+        let Lowered.SortTerm.reference reference := sort | continue
+        let .reference _ segments := reference
+        let head : Option DeclarationId := segments.findSomeRev? fun
+          | Lowered.Segment.segment (.declaration id) _ _ => some id
+          | _ => none
+        let some interface := head | continue
+        unless (declaredMember? state.program (.ordered #[(interface, #[])]) name).isSome do continue
+        if (← mentionsSpecParameter subject) || (← mentionsSpecParameter (.reference reference)) then
+          return true
+  return false
+
 /-- Refuses a member that no interface known for a stand-in declares (SP12): a stand-in has
 what the opaque typing knows of the parameter and not what the module of the instance has. -/
-def noMemberOfStandIn {α : Type} (inst : InstanceId) (name : String) (place : Span)
-    (hint : String := "") : CompileM α := do
+def noMemberOfStandIn {α : Type} (inst : InstanceId) (name : String) (place : Span) : CompileM α := do
   let state ← get
   let some standIn := (state.table.allocatedKey? inst).bind (·.opaqueFor)
     | throw (.defect "a refusal for a stand-in that is none")
   let known := " + ".intercalate ((← knownInterfaces inst).toList.map state.program.nameOf)
+  let hint := if ← specificationConjunctDeclares standIn name then
+      s!"; a conjunct of a `where` that mentions a specification-only parameter declares `{name}` for specification items only"
+    else ""
   refuse "SP12" place
     s!"`{standInText state.program standIn}` has no member `{name}` in the opaque typing, where it is known through `{known}`{hint}"
 
@@ -1440,6 +1479,8 @@ mutual
     | some (.«module» (.declared ids _) _) =>
       -- a stand-in: its arguments are evaluated when they are read (SP12)
       unless ids.contains interface do return false
+      -- an interface without parameters has one application
+      if (deployedParameters (← program) (← declaration interface)).isEmpty then return args.isEmpty
       return (← standInApplications inst default).any fun (id, values) => id == interface && values == args
     | some (.«module» interfaces _) => return interfaces.applications.any fun (id, values) => id == interface && values == args
     | some (.checkingModule interfaces _) => return interfaces.applications.contains (interface, args)
@@ -1542,7 +1583,11 @@ mutual
                 (← mentionsSpecParameter (.reference ref)) do throw (.waiting why)
             pure none
           | other => throw other
-        if mismatch.isSome then
+        if let some mismatch := mismatch then
+          -- a stand-in has the interfaces that the opaque typing knows, which the mismatch names
+          if let .«module» inst := value then
+            if ((state.table.allocatedKey? inst).bind (·.opaqueFor)).isSome then
+              return some s!"`{owner}` requires `{constraintText}`: {mismatch}"
           return some (failed s!"{renderValue state value}: {← sourceText env (sortSpan sort)}")
       return none
     | .compare span operator left right =>
