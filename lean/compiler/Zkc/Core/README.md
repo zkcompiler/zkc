@@ -543,6 +543,15 @@ every declaration):
   requirements, returns valid values on valid inputs, and on valid inputs that satisfy its
   requirements does not stop where its header says so), from which
   the statements about functions and what a scheme computes through a reference are both read;
+- a program that extends another (`Admission/Extension.lean`): the tables of a program's
+  definitions recur on the definitions before each one, so a definition that is added does not
+  change the meaning of a definition that the program already has. A program that further
+  definitions elaborate to, after a program, holds each protocol and each function of that
+  program with the same header and, under every model, the same meaning (`Typed.Extends`), and
+  so does the program of every admission of a stored program whose first definitions elaborate
+  to it (`admitted_extends`); a definition of a program is the one found with its key
+  (`Typed.findProtocol_member`, `Typed.find_fn`). It is about definitions *after* a definition:
+  that a meaning depends only on what the definition reaches is not stated;
 - the proved statements of `Statements.lean` (`Admission/Theorems.lean`): each theorem
   has the statement as its type: for every record of functions whose `admit`, `check` and
   `elaborate`, those that the statement reads, are the definitions `admit`, `check` and

@@ -1,4 +1,5 @@
 import Zkc.Core.Admission.Theorems
+import Zkc.Core.Admission.Extension
 import Zkc.Tests.Core.Facts
 
 /-!
@@ -9,7 +10,8 @@ definition that is refused, with every refusal of that definition and nothing of
 one whose check of facts refuses an application, and one whose elaboration is refused. `check`,
 one definition at a time, gives the headers of the admitted program. An association whose key
 names a definition is resolved in the admitted program; one whose key is no definition is
-refused by the rule `association`. Other cases exercise mixed admission and per-role bounds and refusals.
+refused by the rule `association`. Other cases exercise mixed admission and per-role bounds and refusals. The
+program of an admission of two functions extends the program that the first elaborates to.
 -/
 
 namespace Zkc.Core.AdmissionTests
@@ -100,9 +102,47 @@ deriving instance DecidableEq for EventClass, Shape, Shapes, ProtocolHeader, FnH
 program. -/
 example : checkAll check ⟨[], []⟩ [bounded, caller] = .ok ⟨[callerHeader, boundedHeader], []⟩ := by
   decide +kernel
-example : (admit ⟨[bounded, caller]⟩ noAssociation).map (·.program.headers) =
+theorem admittedHeaders : (admit ⟨[bounded, caller]⟩ noAssociation).map (·.program.headers) =
     .ok ⟨[callerHeader, boundedHeader], []⟩ := by
   decide +kernel
+
+/-! ## The program of an admission extends what its first definitions elaborate to -/
+
+/-- The first definition of the stored program elaborates to a program of one function. -/
+theorem firstHeaders : (elaborateFrom .empty [bounded]).map (·.headers) =
+    .ok ⟨[boundedHeader], []⟩ := by
+  decide +kernel
+
+/-- `admitted_extends` at an admission, with one of the two definitions before the cut: the
+stored program `[bounded, caller]` is admitted, its first definition elaborates to a program of
+one function, and the program of the admission, which has two, holds that function with its
+header and, under every model, its meaning. -/
+example : ∃ (a : Admitted field) (installed : Typed field),
+    admit ⟨[bounded, caller]⟩ noAssociation = .ok a ∧
+    ElaboratedFrom .empty [bounded] installed ∧
+    installed.headers = ⟨[boundedHeader], []⟩ ∧
+    a.program.headers = ⟨[callerHeader, boundedHeader], []⟩ ∧
+    installed.Extends a.program := by
+  match accepted : admit ⟨[bounded, caller]⟩ noAssociation with
+  | .error refusals =>
+    have headers := admittedHeaders
+    rw [accepted] at headers
+    cases headers
+  | .ok a =>
+    match first : elaborateDefinition (Typed.empty (V := field)).headers bounded with
+    | .error refusals =>
+      have headers := firstHeaders
+      simp only [elaborateFrom, first, Except.bind] at headers
+      cases headers
+    | .ok elaborated =>
+      have same : ElaboratedFrom .empty [bounded] (Typed.empty.add elaborated) :=
+        .cons first (.nil _)
+      have whole := admittedHeaders
+      rw [accepted] at whole
+      have part := firstHeaders
+      rw [same.elaborates] at part
+      exact ⟨a, _, rfl, same, Except.ok.inj part, Except.ok.inj whole,
+        admitted_extends (count := 1) accepted same⟩
 
 /-- `check` gives the refusals of a definition, against the headers before it: `caller` alone
 calls a function that is not there. -/
