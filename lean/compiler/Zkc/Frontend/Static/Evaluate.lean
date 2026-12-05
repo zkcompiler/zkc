@@ -347,24 +347,24 @@ def knownInterfaces (inst : InstanceId) : CompileM (Array DeclarationId) := do
       if ids.contains id then ids else ids.push id
   | none => throw (.waiting "a module whose members are not evaluated")
 
-/-- Whether a conjunct of a `where`, in the scope that declares a stand-in's parameter or in a
-scope inside it, bounds the stand-in's parameter by an interface that declares `name` and
-mentions a specification-only parameter. Such a conjunct is a constraint of the specification items of its
-scope and of no deployed item (SP11): a deployed item does not have the member through it. -/
+/-- Whether a bound in scope of the item being read bounds a stand-in's parameter by an
+interface that declares `name` and mentions a specification-only parameter: the bound in place
+of the parameter, or a conjunct of a `where` of a scope of that item at or inside the scope
+that declares the parameter. Such a bound is a constraint of the specification items of its
+scope and of no deployed item (SP11): a deployed item does not have the member through it.
+The item is that of the innermost request whose scopes hold the parameter's, so the question
+reads the scopes of one item and not those of the program. -/
 def specificationConjunctDeclares (standIn : OpaqueFor) (name : String) : CompileM Bool := do
   let state ← get
   let modules ← getModules
   let parameter := standIn.parameter
-  let under (scope : ScopeId) : Bool := Id.run do
-    let mut current := some scope
-    for _ in [0:state.program.scopes.size + 1] do
-      match current with
-      | none => return false
-      | some id =>
-        if id == parameter.scope then return true
-        current := (state.program.scopes[id]?).bind (·.parent)
-    return false
-  let scopes := (Array.range state.program.scopes.size).filter under
+  let chain : Array ScopeId := (state.stack.findSomeRev? fun
+    | .request reference => do
+      let key ← state.table.allocatedKey? reference.instance
+      let declaration ← state.program.declarations[key.declaration]?
+      if declaration.scopes.contains parameter.scope then some declaration.scopes else none
+    | .frame _ => none).getD #[]
+  let scopes := chain.extract ((chain.idxOf? parameter.scope).getD chain.size) chain.size
   let ofStandIn : Lowered.Expr → Bool
     | .reference (.reference _ segments) =>
       match segments.toList with
