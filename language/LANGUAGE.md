@@ -1106,9 +1106,8 @@ hide a name of the prelude; a declaration of a module outside the core library m
 **NL5. Dot call.** `e.m<σ>(a…)` with `e: T<…>` and `T` declared in module `H` is `H::m<σ>(e, a…)`
 when `m` is a function of `H`. On a value of an opaque type member `X::T` it is `X::m<σ>(e, a…)`,
 a member of the interface of `X`, resolved in the opaque typing (SP12). It applies to functions
-only. A field named `m` takes precedence when no argument list follows. **Messages:** "`<T>` has
-no function `<m>` in its home module `<H>`"; "`<Algebra>` declares no `<m>`: a dot call on its
-type member `<X::T>` is a member of the interface".
+only. A field named `m` takes precedence when no argument list follows. **Message:** "`<T>` has
+no function `<m>` in its home module `<H>`".
 
 **NL6. Operators.** The meaning of an operator or a mathematical form is given by §3.5. On a
 reserved type and on a type of a sort it is a row of §7.4, selected by the sort of the left
@@ -1135,7 +1134,8 @@ function for them.
 `<T>` and `<U>`"; "`⟪a, b⟫` takes the points first and their scalars second: write
 `⟪<g>, <a>⟫`"; "`notation` is removed: an operator means the function of its fixed name in the
 home module of the type"; "`<Algebra>` declares no `<mul>`: an operator on its type member
-`<X::T>` is a member of the interface".
+`<X::T>` is a member of the interface" (for a dot call on a value of it, "a dot call on its type
+member").
 
 **NL7. Visibility.** A declaration or a field without `pub` is visible in its module only; so is
 an import without `pub`, which NL3 refuses when it is reached from outside. A

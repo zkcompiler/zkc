@@ -337,10 +337,12 @@ def standInKnowledge (reference : ParameterRef) (path : Array String)
 
 /-- The module instance that a module parameter, or a module member reached from it by `path`,
 stands for in the opaque typing (SP12): the module it stands for at the instance, with the
-interfaces through which the opaque typing knows it. Each application of a type member of them
-that `opened` does not hold is a fresh type, with the sorts of the bound that the interface
-writes on the member; each module member of them is the stand-in of its module, made when it
-is read. It is no root and has no package. -/
+interfaces through which the opaque typing knows it: those of its bound in place, of the `where`
+of an interface and of the `where`s in scope of the definition (`bounds`, from the parameter),
+which are part of its key. Each application of a type member of them that `opened` does not
+hold is a fresh type, with the sorts of the bound that the interface writes on the member and
+of the bounds that those `where`s write on it; each module member of them is the stand-in of
+its module, made when it is read. It is no root and has no package. -/
 def opaqueModule (reference : ParameterRef) (path : Array String)
     (opened : Array (Array String × String × Array StaticValue))
     (bounds : Array (Array String × Option (String × Array StaticValue) × DeclarationId))
