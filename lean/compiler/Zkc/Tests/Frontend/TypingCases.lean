@@ -2158,7 +2158,7 @@ protocol Use roles(P, V)(x: nat @(P, V)):
 
 === opaque-specification-comparison-operand-after | refuse SP12 11 | each operand of a comparison is read by itself: a member that the opaque typing does not have is refused where it is written after a specification-only parameter without a value (SP11, SP12)
 module t
-type Fr = primitive("bls12-381.fr")
+type Fr = primitive(\"bls12-381.fr\")
 interface Sized<k: nat>:
     nat n
 interface Carrier where (Self: Sized<T::Order>):
@@ -2177,7 +2177,7 @@ pub protocol Use roles(P, V)(x: nat @(P, V)):
 
 === opaque-specification-comparison-operand-before | refuse SP12 11 | the same where the member is written first (SP11, SP12)
 module t
-type Fr = primitive("bls12-381.fr")
+type Fr = primitive(\"bls12-381.fr\")
 interface Sized<k: nat>:
     nat n
 interface Carrier where (Self: Sized<T::Order>):
