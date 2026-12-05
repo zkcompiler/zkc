@@ -1631,13 +1631,19 @@ arguments of that application; an interface that such a `where` gives of `Self` 
 application like one written in a bound, and its `where` is read in turn. The bound that an
 interface writes on a module member is read in the same way for that member, at every depth.
 From the `where` of an interface the opaque typing takes what it
-says of `Self` and of the members of `Self`. A conjunct on a parameter of the interface says
-nothing of `Self`: it is a requirement on whoever applies the interface (SP4). No conjunct is
+says of `Self` and of the members of `Self`: a bound on `Self` or on a member, and an equation
+one side of which is a member. A conjunct on a parameter of the interface (a bound whose
+subject does not name `Self`, whatever its sorts name, or a comparison that names `Self` on
+neither side) adds nothing to what is known of `Self`: it is a requirement on whoever applies
+the interface (SP4). Every other conjunct is a condition on the module that implements the
+interface, and an equation between two structured types over members (`[T; 2] == [U; 2]`)
+gives the opaque typing nothing. No conjunct is
 passed over: one that the opaque typing refuses to evaluate, because it names a member that is
 not known here, is the definition's refusal, and the definition is not typed before every
 conjunct is read. The reading has a budget, as every computation whose length the program
 decides has one: it counts what is read, each application, sort and equation by the names it
-is made of. A text whose reading has no end by name (two interfaces whose `where`s apply each
+is made of, and each again where a fact that was found lets more be read. A text whose reading
+has no end by name (two interfaces whose `where`s apply each
 other at an argument that grows) reaches the budget, and so does a text that is longer than
 the budget allows; the check is then incomplete: it refuses nothing and admits nothing.
 
@@ -1656,11 +1662,15 @@ met in a definition generic over both.
 A conjunct that mentions a specification-only parameter (SP11) is read by the
 specification items of its scope, whose instances have checked it at the values given, and by
 no deployed item; a bound in place that mentions one is read in the same way: a deployed body that names a member which only such a conjunct gives is
-refused, and an equation of such a conjunct opens nothing there. The instance checks every
-`where` as it did (SP4).
+refused, and an equation of such a conjunct opens nothing there. A comparison that is no
+equation writes nothing about a module parameter at any value, so a specification item is
+typed without the value that it would need to evaluate one; the comparison is checked where
+the value is given (SP11). The instance checks every `where` as it did (SP4).
 
-A definition that passes uses its carrier only through the interface, except where a `where`
-of its own opens a member to a type: there it has asked for the carrier, and what follows is
+A definition that passes uses its carrier only through the interface, except where an
+equation that is written opens a member to a type: in a `where` in scope, in the `where` of an
+interface that the definition applies, or between the arguments of two applications of one
+interface (SP8). There the text has asked for the carrier, and what follows is
 about the members that stay fresh. That is what one theorem
 of the formal library needs, for all such definitions and over the local dialect: two
 interpretations of `I` that are related by a relation which the members preserve give related
@@ -1681,7 +1691,9 @@ goes on, where a bound that mentions a specification-only parameter bounds `<X>`
 interface that declares the member,
 "; a bound that mentions a specification-only parameter declares `<mul>` for
 specification items only". "`<sq>` requires `<Y: Extra>`: `<X>` is known through `<Carrier>`
-only in the opaque typing, and not through `<Extra>`". "`<same>` requires `<X::T == Y::T>`,
+only in the opaque typing, and not through `<Extra>`"; for a bound in place of a parameter of
+an interface, at the bound (SP3), "`<X>` is known through `<Carrier>` only in the opaque
+typing, and not through `<Extra>`, which `<Y>` of `<Rows>` requires". "`<same>` requires `<X::T == Y::T>`,
 which is `<A::T == B::T>` here and does not hold: two type members of module parameters are
 distinct in the opaque typing". "an operator on `<X::T>` is a member of `<Carrier>` only where
 the definition writes the type as a member of its module parameter; `<double><A = X::T>` has it
