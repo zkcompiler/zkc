@@ -110,11 +110,44 @@ mutual
     let mut result := withArguments name args
     if let some view := key.view then result := s!"{result}#{view.member}"
     if let some standIn := key.opaqueFor then
-      let opened := standIn.opened.toList.map fun (path, member, values) =>
-        withArguments ("::".intercalate (path.toList ++ [member])) (values.toList.map (valueName state))
-      result := s!"{result}#opaque({parameterName state standIn.parameter}, {reprStr opened})"
+      -- the position in the family, and what the family writes
+      let position := "::".intercalate (parameterName state standIn.parameter :: standIn.path.toList)
+      let at_ (index : Nat) (path : Array String) : String :=
+        "::".intercalate (s!"#{index}" :: path.toList)
+      let names (given : Array FamilyName) : List String := given.toList.map (familyName state)
+      let written : List String := match standIn.family.written with
+        | none => ["by declaration"]
+        | some written =>
+          (written.applications.toList.map fun
+            ((index, path, interface, given) : Nat × Array String × DeclarationId × Array FamilyName) =>
+              s!"{at_ index path}: {withArguments (Static.qualifiedName state.program interface) (names given)}") ++
+          (written.sorts.toList.map fun
+            ((index, path, member, given, sort) :
+              Nat × Array String × String × Array FamilyName × DeclarationId) =>
+              s!"{withArguments (at_ index path ++ "::" ++ member) (names given)}: {Static.qualifiedName state.program sort}") ++
+          (written.opened.toList.map fun
+            ((index, path, member, given, type) :
+              Nat × Array String × String × Array FamilyName × ClosedType) =>
+              s!"{withArguments (at_ index path ++ "::" ++ member) (names given)} == {typeName state type}")
+      let modules := standIn.family.parameters.toList.map fun (_, real) => instanceName state real
+      result := s!"{result}#opaque({position}, {reprStr modules}, {reprStr written})"
     if let some owner := key.owner then result := s!"{result} at {instanceName state owner}"
     return result
+
+  private partial def familyName (state : Compile.State) : FamilyName → String
+    | .value value => valueName state value
+    | .own index path => "::".intercalate (s!"#{index}" :: path.toList)
+    | .fresh «module» member arguments =>
+      withArguments s!"{familyName state «module»}::{member}" (arguments.toList.map (familyName state))
+    | .nonzero field => s!"nonzero<{familyName state field}>"
+    | .seq element none => s!"[{familyName state element}]"
+    | .seq element (some size) => s!"[{familyName state element}; {size}]"
+    | .tuple components _ => s!"({", ".intercalate (components.toList.map (familyName state))})"
+    | .nominal row arguments => withArguments s!"row({reprStr row})" (arguments.toList.map (familyName state))
+    | .made _ declaration arguments specification view =>
+      let name := withArguments (Static.qualifiedName state.program declaration)
+        (arguments.toList.map (familyName state) ++ specification.toList.map (s!"spec {·}"))
+      (view.map fun view => s!"{name}#{view.member}").getD name
 
   private partial def valueName (state : Compile.State) : StaticValue → String
     | .natural n => toString n
@@ -256,19 +289,13 @@ def checkTypingBlock (block : Block) : TestM Unit := do
 
 private def expectedFixtureRoots : List ExpectedRoot :=
   let quotient := UnpackagedOutcome.waiting "the quotient of `rational`s"
-  let unopened := UnpackagedOutcome.waiting
-    "an equation on an application of a type member at a module parameter or a fresh type, in the opaque typing (SP12)"
   [⟨"rational", .one "t::bound", .waiting "the sum of `rational`s"⟩,
    ⟨"rational", .one "t::small", .waiting "specification type in executable code"⟩,
    ⟨"mixed-roots", .one "t::half", quotient⟩,
    ⟨"guarded-rational-index", .one "t::half", quotient⟩,
    ⟨"unguarded-rational-index", .one "t::half", quotient⟩,
    ⟨"static-rational-index", .one "t::half", quotient⟩,
-   ⟨"formal-signature-facts", .one "t::r", .waiting "specification type in executable code"⟩,
-   ⟨"opaque-equated-application-at-itself", .one "t::use_it", unopened⟩,
-   ⟨"opaque-equated-application-at-parameters", .one "t::use_it", unopened⟩,
-   ⟨"opaque-equated-application-at-fresh", .one "t::use_it", unopened⟩,
-   ⟨"opaque-equated-application-own-fresh", .one "t::use_it", unopened⟩]
+   ⟨"formal-signature-facts", .one "t::r", .waiting "specification type in executable code"⟩]
 
 /-- These checks intentionally give the driver a stale or incomplete expectation. Check
 the diagnostics themselves, including the instance that moved in source order. -/

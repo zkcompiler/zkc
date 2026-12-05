@@ -546,10 +546,7 @@ def recordDeclaration (inst : InstanceId) : ElabM (Option Declaration) := do
 the interface's static arguments; none when no interface of the instance declares the name. -/
 def interfaceMember? (inst : InstanceId) (name : String) :
     ElabM (Option (DeclarationId × DeclarationId × Declaration × Array StaticValue)) := do
-  let state ← getThe Compile.State
-  let some interfaces := (state.table.content? inst).bind InstanceContent.moduleInterfaces?
-    | waitFor "a module whose members are not evaluated"
-  return declaredMember? state.program interfaces name
+  Static.memberDeclaration? inst name default
 
 /-- The interface of a module instance that declares a member, as `interfaceMember?` gives it,
 refused at `place` when none does. A stand-in of the opaque typing has what that typing knows of
@@ -563,9 +560,6 @@ def interfaceMember (inst : InstanceId) (name : String) (place : Span) :
   let state ← getThe Compile.State
   let some standIn := (state.table.allocatedKey? inst).bind (·.opaqueFor)
     | refuseHere "SP3" place s!"`{renderInstance state inst}` has no member `{name}`"
-  let known := ((state.table.content? inst).bind InstanceContent.moduleInterfaces?).map fun interfaces =>
-    " + ".intercalate (interfaces.applications.toList.map fun (entry : DeclarationId × Array StaticValue) =>
-      state.program.nameOf entry.1)
   let context ← getContext
   let specificationOnly := ((state.table.allocatedKey? context.instance).bind fun key =>
     state.program.declarations[key.declaration]?).any fun declaration =>
@@ -573,9 +567,8 @@ def interfaceMember (inst : InstanceId) (name : String) (place : Span) :
   let hint := if !context.specification && specificationOnly then
       "; a conjunct of a `where` that mentions a specification-only parameter gives its bound to specification items only"
     else ""
-  let parameter := standInText state.program standIn
-  refuseHere "SP12" place
-    s!"`{parameter}` has no member `{name}` in the opaque typing, where it is known through `{known.getD "?"}`{hint}"
+  let _ := standIn
+  liftM (Static.noMemberOfStandIn inst name place hint : CompileM _)
 
 /-- The parameters of a function member of a module, from the interface that declares it. -/
 def memberParameters (inst : InstanceId) (name : String) (place : Span) : ElabM (Array String) := do
@@ -1308,7 +1301,12 @@ mutual
       | .«module» inst =>
         let found ← liftM (lookupModuleMember inst name span : CompileM _)
         match found with
-        | some impl@(.definition _) | some impl@(.row _) => return .member inst impl name lastArgs
+        | some impl@(.definition _) | some impl@(.row _) | some impl@.declared =>
+          return .member inst impl name lastArgs
+        | none =>
+          -- a member that no interface known for a stand-in declares (SP12)
+          let _ ← interfaceMember inst name span
+          refuseHere "SP3" span s!"`{text}` is no function"
         | _ => refuseHere "SP3" span s!"`{text}` is no function"
       | .type type => return .sortMember type name
       | .natural _ => refuseHere "SP3" span s!"`{text}` is no function"
@@ -1608,6 +1606,13 @@ to the end makes the caller wait or not checked; a refused body abandons the cal
       let (parameters, result) ← memberSignatureOf memberId
       let (allValues, states) ← inferArguments memberId assigned member.file parameters result args expected place (some inst)
       pure (allValues.extract (allValues.size - own.size) allValues.size, states)
+    if member.ownScope.isSome && (← getContext).«opaque» then
+      -- what the member's own scope requires is met in the opaque typing by what that typing
+      -- knows, and by nothing of the instance (SP12)
+      let env := { instanceEnv program member (interfaceArgs ++ ownValues) with self? := some (.«module» inst) }
+      liftM (do
+        checkBounds env member name (ownOnly := true)
+        checkWheres env member name false hasProofBoundArgument (ownOnly := true) : CompileM Unit)
     if member.ownScope.isSome && !(← getContext).«opaque» then
       let resolved ← getThe Compile.State
       if let some (.concrete ..) := (resolved.table.content? inst).bind InstanceContent.moduleInterfaces? then

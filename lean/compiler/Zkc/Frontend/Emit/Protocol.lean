@@ -348,9 +348,14 @@ def protocolBody (inst : InstanceId) (typeBody : InstanceId → Span → Compile
   -- first, whose resolutions the elaboration at the instance uses (SP12)
   let resolutions : Std.HashMap Typing.ResolvedPlace Typing.MemberModule ←
     if ← genericOverModule found then do
-      -- the body is deployed, and its clauses are typed over the same stand-ins: a specification
-      -- conjunct writes no bound here (SP11)
+      -- the body is deployed: a specification conjunct writes nothing in its opaque typing
+      -- (SP11). The clauses of its contract are specification items, and read them
       let (opaqueArguments, over) ← opaqueValues found instanceKey.arguments instanceKey.specification false
+      let contract := ((← getModules).indexes.contracts[instanceKey.declaration]?).isSome
+      let clauseArguments ← if !contract || (specificationParameters state.program found).isEmpty then
+          pure opaqueArguments
+        else do
+          pure (← opaqueValues found instanceKey.arguments instanceKey.specification true).1
       let frame : ChainFrame :=
         { subject := .ofText s!"the opaque typing of `{name}` over {", ".intercalate over.toList}"
           span := place }
@@ -359,7 +364,7 @@ def protocolBody (inst : InstanceId) (typeBody : InstanceId → Span → Compile
         let (_, _, typings) ← elaborateProtocol inst description name opaqueEnv head
           statements returned[0]? lowered.locals typeBody {} («opaque» := true)
         -- the contract in the opaque typing too: its places are resolved as the body's are
-        let clauseTypings ← opaqueClauseTypings inst opaqueArguments instanceKey.specification typeBody
+        let clauseTypings ← opaqueClauseTypings inst clauseArguments instanceKey.specification typeBody
         placeResolutions name found instanceKey.arguments (typings ++ clauseTypings)
     else pure {}
   let errors := (← get).log.errors

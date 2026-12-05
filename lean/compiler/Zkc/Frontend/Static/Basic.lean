@@ -225,6 +225,10 @@ mutual
       (declarationName : Option String := none) : String :=
     match state.table.allocatedKey? id with
     | some key =>
+      -- a stand-in of the opaque typing is its parameter and the module members from it (SP12)
+      if let (some standIn, false) := (key.opaqueFor, qualified) then
+        standInText state.program standIn
+      else
       let name := declarationName.getD (if qualified then qualifiedName state.program key.declaration else state.program.nameOf key.declaration)
       let specNames := ((state.program.declarations[key.declaration]?).map fun found =>
         ((state.program.parameters found).filter (·.2.spec)).map (·.2.name.text)).getD #[]

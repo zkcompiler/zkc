@@ -139,6 +139,8 @@ mutual
       StateT LawKeys Option Nat := do
     if let some number := (← get).numbers[id]? then return number
     let some key := store.signatures.allocatedKey? id | failure
+    -- a law is not typed opaquely: its identity names no stand-in (SP12)
+    if key.opaqueFor.isSome then failure
     let arguments ← key.arguments.mapM (lawValue store)
     let owner ← key.owner.mapM (lawInstance store)
     let number := (← get).keys.size

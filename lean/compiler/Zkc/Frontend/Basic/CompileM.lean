@@ -131,6 +131,12 @@ structure Context where
   allClauseReads : Bool := true
   /-- Members being read through a provisional receiver while deciding its interface conditions. -/
   checkingMembers : List (InstanceId × String) := []
+  /-- The stand-ins whose interface arguments are being evaluated (SP12): reading the arguments
+  of one of them again is a cycle. -/
+  standInArguments : List InstanceId := []
+  /-- A round of the opaque typing that finds what an item writes (SP12): it runs on a copy of
+  the state, and a stand-in made in it reads the `where`s of its interfaces without a refusal. -/
+  opaqueTrial : Bool := false
   /-- A generated source type can depend on the checked body of another instance. The driver
   supplies the same memoized body request used by ordinary protocol applications. -/
   protocolBody : InstanceId → Span → ExceptT Interrupt (StateM State) Unit :=

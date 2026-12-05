@@ -283,7 +283,7 @@ mutual
       if inst == other && lastName == some member then
         -- the written arguments by the member's parameters, as the fresh type has them (SP5)
         let terms : Array (Option Lowered.Expr) ← match ← lookupModuleMember inst member place with
-          | some (.opaqueType _ declared _) =>
+          | some (.opaqueType _ declared _ _) =>
             let written ← ownArguments (fun term _ => pure term) declared (lastArguments.getD #[]) place
             pure (written.map (·.2))
           | _ => pure ((argumentTerms (lastArguments.getD #[])).map some)
@@ -321,6 +321,8 @@ mutual
       | _, .type (.record inst) | _, .type (.«variant» inst) | _, .type (.specification inst)
       | _, .«module» inst =>
         let some instanceKey := state.table.allocatedKey? inst | return problem
+        -- the key of a stand-in is no knowledge of the module (SP12)
+        if instanceKey.opaqueFor.isSome then return problem
         if instanceKey.declaration != id then return problem
         let parameters := deployedParameters state.program found
         let mut problem := problem

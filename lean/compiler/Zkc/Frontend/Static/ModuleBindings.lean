@@ -179,7 +179,7 @@ def declaredMember? (program : Program) (interfaces : ModuleInterfaces) (name : 
     | .concrete apps members => do
       let member ← members.find? name
       pure (← apps[member.application]?, member.declaration)
-    | .ordered applications => applications.findSome? fun app => do
+    | .ordered _ | .declared .. => interfaces.applications.findSome? fun app => do
       let inner ← program.declarations[app.1]?.bind (·.inner)
       let .declaration id ← program.namespaces[inner]?.bind (·.names[name]?) | none
       return (app, id)
