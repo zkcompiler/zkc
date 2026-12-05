@@ -40,7 +40,7 @@ private def compare (label : String) (automatic manual : Unit → Bool) (expecte
 
 private def sumCase (label : String) (c : ReadbackFixture) (affine expected : Bool) (samples : Nat)
     (expectedManual : Bool := expected) (offset : Nat := 0) : IO Unit :=
-  compare label (fun _ => (Automatic.sumcheck c ⟨6⟩ ⟨93⟩ affine).isSome)
+  compare label (fun _ => (Automatic.sumcheck c ⟨6⟩ ⟨94⟩ affine).isSome)
     (fun _ => (Manual.sumcheck c affine offset).isSome) expected expectedManual samples
 
 private def gkrCase (label : String) (c : CheckedRoot) (args : List Name) (loopKey : Key) (expected : Bool) (samples : Nat) : IO Unit :=

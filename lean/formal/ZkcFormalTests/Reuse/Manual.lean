@@ -9,17 +9,17 @@ unseal Zkc.Core.fnMeaning Zkc.Core.roleMeaning Zkc.Core.protocolMeaning
 
 
 private def pairOps (b : Zkc.Vocabulary.Project.Bindings) (i : Nat) : Operations b.vocabulary :=
-  let message := if i == 0 then 12 else 14 + 8*i
+  let message := if i == 0 then 13 else 15 + 8*i
   -- The first and last rounds have distinct bind keys in the ten-round source fixture.
   let bind := match i with
-    | 0 => 17
-    | 9 => 88
-    | _ => 18 + 8*i
-  ⟨.call ⟨message⟩,.call ⟨14⟩,.call ⟨bind⟩,.call ⟨21⟩⟩
+    | 0 => 18
+    | 9 => 89
+    | _ => 19 + 8*i
+  ⟨.call ⟨message⟩,.call ⟨15⟩,.call ⟨bind⟩,.call ⟨22⟩⟩
 
 private def gateOps (b : Zkc.Vocabulary.Project.Bindings) (i : Nat) : Operations b.vocabulary :=
   let row (name : String) := Emit.primitiveName ⟨name,#[.type (StandardNames.fieldType .bls12381Fr),.nat (3-i)]⟩
-  ⟨.row (.inr (row "circuit.gate_message")),.call ⟨21⟩,.row (.inr (row "circuit.gate_bind")),.row (.inr gateRow)⟩
+  ⟨.row (.inr (row "circuit.gate_message")),.call ⟨22⟩,.row (.inr (row "circuit.gate_bind")),.row (.inr gateRow)⟩
 
 private def block {V : Zkc.Core.Vocabulary} {hs : Headers V} {t : V.Ty} {Γ : Ctx (LTy V)} {mid : List (LTy V)}
     (unique : (hs.fns.map (·.key)).Nodup) (events : Events t) (ops : Operations V) (offset i : Nat) (state : V.Ty)
@@ -57,7 +57,7 @@ private def reduction {V : Zkc.Core.Vocabulary} (p : Zkc.Core.Typed V) (red : Ke
   let ⟨exit⟩ ← PointReturn.checkReduction unique trace (initialPoint state t 0) []
   return ⟨shape,ref,entry,source,trace,exit⟩
 
-def sumcheck (c : SourceProtocolRoots.ReadbackFixture) (affine : Bool) (offset : Nat := 0) : Option (SumEndpoint c ⟨6⟩ ⟨93⟩) := do
+def sumcheck (c : SourceProtocolRoots.ReadbackFixture) (affine : Bool) (offset : Nat := 0) : Option (SumEndpoint c ⟨6⟩ ⟨94⟩) := do
   let p := c.evidence.admitted.program
   let b := c.emission.bindings
   let rows := sourceRows b
@@ -67,7 +67,7 @@ def sumcheck (c : SourceProtocolRoots.ReadbackFixture) (affine : Bool) (offset :
   let trace ← reduction (earlier entry) ⟨6⟩ (TableHalves.table t 10) t (TableHalves.table t 0) 10 (events b) (pairOps b) offset
   let ⟨members⟩ ← checkPairSequence rows trace.entry.definitions (List.nodup_append.mp trace.entry.distinct).1
     (implementation rows affine) trace.rounds
-  let ⟨eval,tableLaw⟩ ← TableEvaluation.check (V := b.vocabulary) (t := t) rows.free (vectors b) entry.definitions (List.nodup_append.mp entry.distinct).1 ⟨93⟩ 10 (0+10)
+  let ⟨eval,tableLaw⟩ ← TableEvaluation.check (V := b.vocabulary) (t := t) rows.free (vectors b) entry.definitions (List.nodup_append.mp entry.distinct).1 ⟨94⟩ 10 (0+10)
   let target := TableVerifier.witness (events b) trace.ref eval ⟨c.id⟩ shape
   let ⟨meaning⟩ ← entry.recognize 1 target (fun run => ∀ M path inputs, run M path inputs = target.meaning entry.definitions 1 M path inputs)
     (fun _ _ _ => rfl)
