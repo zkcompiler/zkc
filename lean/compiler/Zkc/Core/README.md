@@ -547,11 +547,13 @@ every declaration):
   definitions recur on the definitions before each one, so a definition that is added does not
   change the meaning of a definition that the program already has. A program that further
   definitions elaborate to, after a program, holds each protocol and each function of that
-  program with the same header and, under every model, the same meaning (`Typed.Extends`), and
-  so does the program of every admission of a stored program whose first definitions elaborate
-  to it (`admitted_extends`); a definition of a program is the one found with its key
-  (`Typed.findProtocol_member`, `Typed.find_fn`). It is about definitions *after* a definition:
-  that a meaning depends only on what the definition reaches is not stated;
+  program with the same header and, under every model, the same meaning (`Typed.Extends`). The
+  program of an admission is what the rest of the stored definitions elaborate to after the
+  program of the first (`admitted_continues`), so it extends that program
+  (`admitted_extends`). The relation carries a definition's header and its meanings; it does
+  not carry the bounds of loops, a body, an entry or what a definition reaches, which start
+  from `admitted_continues`. It is about definitions *after* a definition: that a meaning
+  depends only on what the definition reaches is not stated;
 - the proved statements of `Statements.lean` (`Admission/Theorems.lean`): each theorem
   has the statement as its type: for every record of functions whose `admit`, `check` and
   `elaborate`, those that the statement reads, are the definitions `admit`, `check` and

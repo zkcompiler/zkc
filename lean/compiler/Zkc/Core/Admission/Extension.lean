@@ -12,11 +12,20 @@ A program that extends another: the definitions of the first, and more after the
 The tables of a program's definitions recur on the definitions before each one
 (`Meaning/Program.lean`), so a definition that is added to a program does not change the
 meaning of a definition that the program already has. A program that elaborates from another
-by further definitions therefore holds each definition of the other with the same meaning
-(`Typed.Extends`), and so does every program that admission returns for a stored program whose
-first definitions elaborate to the other (`admitted_extends`): a statement about the first
-definitions of a stored program, proved of their elaboration alone, holds of the program that
-admission returns for the whole.
+by further definitions therefore holds each definition of the other with the same header and
+the same meaning (`Typed.Extends`).
+
+The program that admission returns for a stored program is what the rest of its definitions
+elaborate to after the program of the first (`admitted_continues`), so it extends that program
+(`admitted_extends`): a statement about the header or a meaning of one of the first
+definitions (`roleMeaning`, `protocolMeaning`, `protocolMarked`, `fnMeaning`), proved of their
+elaboration alone, holds of the same definition in the program of the admission.
+
+What `Typed.Extends` does not carry: the bounds of loops and the annotation that admission
+returns, a definition's body, entry, notes and what it reaches, and what admission decides of
+the whole program. Those start from `admitted_continues`, with which the stored form of the
+admitted program is that of the first definitions and then the rest
+(`erase_elaborateFrom`).
 
 A definition's meaning is unchanged by definitions *after* it. That a meaning depends only on
 what the definition reaches is not stated here.
@@ -26,45 +35,6 @@ namespace Zkc.Core
 
 section
 variable {V : Vocabulary}
-
-/-! ## A definition found by its own key -/
-
-/-- The protocols of a program have distinct keys. -/
-theorem Typed.distinctProtocols (p : Typed V) : (p.headers.protocols.map (·.key)).Nodup :=
-  (List.nodup_append.mp p.distinct).2.1
-
-/-- The functions of a program have distinct keys. -/
-theorem Typed.distinctFns (p : Typed V) : (p.headers.fns.map (·.key)).Nodup :=
-  (List.nodup_append.mp p.distinct).1
-
-/-- A protocol of a program is the protocol found with its key. -/
-theorem Typed.findProtocol_member (p : Typed V) {hdr : ProtocolHeader V}
-    (x : Member p.headers.protocols hdr) : p.findProtocol hdr.key = some ⟨hdr, x⟩ := by
-  unfold Typed.findProtocol
-  rw [Member.withKey_key (fun hdr : ProtocolHeader V => hdr.key) x p.distinctProtocols]
-  rfl
-
-/-- A function of a program is the definition found with its key. -/
-theorem Typed.find_fn (p : Typed V) {hdr : FnHeader V} (x : Member p.headers.fns hdr) :
-    p.find hdr.key = some (.fn x) := by
-  have absent : hdr.key ∉ p.headers.protocols.map (·.key) := fun among =>
-    (List.nodup_append.mp p.distinct).2.2 _
-      (Member.key_mem (fun hdr : FnHeader V => hdr.key) x) _ among rfl
-  unfold Typed.find Headers.find
-  rw [Member.withKey_key (fun hdr : FnHeader V => hdr.key) x p.distinctFns,
-    Member.withKey_absent (fun hdr : ProtocolHeader V => hdr.key) hdr.key absent]
-  rfl
-
-/-- A protocol of a program is the definition found with its key. -/
-theorem Typed.find_protocol (p : Typed V) {hdr : ProtocolHeader V}
-    (x : Member p.headers.protocols hdr) : p.find hdr.key = some (.protocol x) := by
-  have absent : hdr.key ∉ p.headers.fns.map (·.key) := fun among =>
-    (List.nodup_append.mp p.distinct).2.2 _ among _
-      (Member.key_mem (fun hdr : ProtocolHeader V => hdr.key) x) rfl
-  unfold Typed.find Headers.find
-  rw [Member.withKey_key (fun hdr : ProtocolHeader V => hdr.key) x p.distinctProtocols,
-    Member.withKey_absent (fun hdr : FnHeader V => hdr.key) hdr.key absent]
-  rfl
 
 /-! ## Extension -/
 
@@ -130,18 +100,28 @@ theorem ElaboratedFrom.toExtends {p q : Typed V} {definitions : List (Definition
     (chain : ElaboratedFrom p definitions q) : p.Extends q :=
   Typed.extends_of_elaborateFrom definitions chain.elaborates
 
-/-- **The program of an admission extends the program that its first definitions elaborate
-to.** A module that elaborates the first definitions of a stored program by names states,
-of every admission of the whole, each of those definitions with its meaning. -/
-theorem admitted_extends {named : NamedProgram V} {assoc : Association} {a : Admitted V}
+/-- **The program of an admission is what the rest of the stored definitions elaborate to,
+after the program of the first.** The first `count` definitions of the stored program elaborate
+to `installed`; the definitions after them elaborate, from `installed`, to the program that
+admission returns. -/
+theorem admitted_continues {named : NamedProgram V} {assoc : Association} {a : Admitted V}
     {count : Nat} {installed : Typed V} (accepted : admit named assoc = .ok a)
     (same : ElaboratedFrom .empty (named.definitions.take count) installed) :
-    installed.Extends a.program := by
+    elaborateFrom installed (named.definitions.drop count) = .ok a.program := by
   have found : elaborateFrom .empty named.definitions = .ok a.program :=
     admitFrom_elaborates _ _ _ _ _ _ (admit_ok accepted).1
   rw [← List.take_append_drop count named.definitions, elaborateFrom_append, same.elaborates]
     at found
-  exact Typed.extends_of_elaborateFrom _ found
+  exact found
+
+/-- **The program of an admission extends the program that its first definitions elaborate
+to.** A module that elaborates the first definitions of a stored program by names states,
+of every admission of the whole, each of those definitions with its header and its meanings. -/
+theorem admitted_extends {named : NamedProgram V} {assoc : Association} {a : Admitted V}
+    {count : Nat} {installed : Typed V} (accepted : admit named assoc = .ok a)
+    (same : ElaboratedFrom .empty (named.definitions.take count) installed) :
+    installed.Extends a.program :=
+  Typed.extends_of_elaborateFrom _ (admitted_continues accepted same)
 
 end
 
