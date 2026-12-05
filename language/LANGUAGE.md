@@ -1106,8 +1106,9 @@ hide a name of the prelude; a declaration of a module outside the core library m
 **NL5. Dot call.** `e.m<σ>(a…)` with `e: T<…>` and `T` declared in module `H` is `H::m<σ>(e, a…)`
 when `m` is a function of `H`. On a value of an opaque type member `X::T` it is `X::m<σ>(e, a…)`,
 a member of the interface of `X`, resolved in the opaque typing (SP12). It applies to functions
-only. A field named `m` takes precedence when no argument list follows. **Message:** "`<T>` has
-no function `<m>` in its home module `<H>`".
+only. A field named `m` takes precedence when no argument list follows. **Messages:** "`<T>` has
+no function `<m>` in its home module `<H>`"; "`<Algebra>` declares no `<m>`: a dot call on its
+type member `<X::T>` is a member of the interface".
 
 **NL6. Operators.** The meaning of an operator or a mathematical form is given by §3.5. On a
 reserved type and on a type of a sort it is a row of §7.4, selected by the sort of the left
@@ -1495,7 +1496,8 @@ statement is one.
    parameter is a *specification conjunct*. It constrains the specification items of its scope
    and the goals. It is checked where a value is given: at a goal and at an application. It is
    no part of the admission of a deployed item, whose instance exists whether or not the
-   conjunct holds.
+   conjunct holds. A bound that it writes gives its members and its sorts to the specification
+   items of its scope and to no deployed item (SP12).
 4. *Who gives it its value.* A scheme does not close it (SC1). A goal gives a value to every
    specification-only parameter of the protocol instance of its scheme, `spec n = e`, with `e` a
    static term without free names (GL2). An application of a protocol that has
@@ -1580,12 +1582,27 @@ have distinct fresh types. An operator, a form or a dot call on a value of it is
 `J`, and an equation of a `where` opens it as it opens a member of `X`. This holds at every
 depth of module members; naturals at any depth are those of the instance.
 
-A definition that passes uses its carrier only through the interface. The formal library has one
-theorem for all such definitions, over the local dialect: two interpretations of `I` that are
-related by a relation which the members preserve give related results. With homomorphisms as the
-relation, every evaluation of a constraint function agrees with its polynomial meaning; with the
-relation "the degree of the polynomial is at most the degree value", a degree interpretation is
-a sound upper bound (§E). The rule applies to a `def`, a `spec def`, a `relation`, a `protocol`
+A bound that a `where` writes on a static path is known in the opaque typing as the same bound
+written in place. `where (X: K)` is `X: I + K`: the members of `K` are members of `X`, and an
+operator on a value of `X::T` may be one of them. `where (X::M: K)` is `module M: J + K` in `I`.
+`where (X::T: S)`, with `S` a sort, is `type T: S`: the fresh type has the operators and the
+members of `S`. Two kinds of `where` are read so: those in scope of the definition (its own,
+its section's and its module's), and the `where` of each interface through which a module is
+known, with `Self` read as that module, so that `interface I where (T: Field)` gives `X::T`
+what `type T: Field` gives it. A bound on an application of a type member (`X::T<1>: S`) is
+read for that application, when no fresh type occurs in its static arguments, as an equation
+opens one. A conjunct that mentions a specification-only parameter (SP11) is read by the
+specification items of its scope, whose instances have checked it at the values given, and by
+no deployed item: a deployed body that names a member which only such a conjunct gives is
+refused. The instance checks every `where` as it did (SP4).
+
+A definition that passes uses its carrier only through the interface. That is what one theorem
+of the formal library needs, for all such definitions and over the local dialect: two
+interpretations of `I` that are related by a relation which the members preserve give related
+results. With homomorphisms as the relation, every evaluation of a constraint function agrees
+with its polynomial meaning; with the relation "the degree of the polynomial is at most the
+degree value", a degree interpretation is a sound upper bound (§E). The theorem and its two uses
+are not written (§E, and the open points of §10). The rule applies to a `def`, a `spec def`, a `relation`, a `protocol`
 and a member definition whose static parameters, or those of its scope, include a module
 parameter; it does not apply inside a module to the module's own type members, which are their
 definitions there. **Messages:** "`==` is not defined for `<X::T>` in a definition generic over
@@ -1593,6 +1610,9 @@ definitions there. **Messages:** "`==` is not defined for `<X::T>` in a definiti
 in a definition generic over `<X>` the type member is opaque; apply `<X::constant>`", each with
 the chain line "in the opaque typing of `<indicator>` over `<X>: <Algebra>`". For a type member
 of a module member the first reads "in a definition generic over `<X>` with `<X::M>: <J>`".
+"`<X>` has no member `<mul>` in the opaque typing, where it is known through `<Algebra>`", which
+in a deployed item that has a specification-only parameter goes on "; a conjunct of a `where`
+that mentions a specification-only parameter gives its bound to specification items only".
 
 ### 6.3 Types, sizes and facts
 

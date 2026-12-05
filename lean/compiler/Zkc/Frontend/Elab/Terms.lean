@@ -543,18 +543,43 @@ def recordDeclaration (inst : InstanceId) : ElabM (Option Declaration) := do
   return (state.table.allocatedKey? inst).bind fun key => state.program.declarations[key.declaration]?
 
 /-- The interface of a module instance that declares a member, the member and its number, and
-the interface's static arguments. -/
-def interfaceMember (inst : InstanceId) (name : String) :
-    ElabM (DeclarationId × DeclarationId × Declaration × Array StaticValue) := do
+the interface's static arguments; none when no interface of the instance declares the name. -/
+def interfaceMember? (inst : InstanceId) (name : String) :
+    ElabM (Option (DeclarationId × DeclarationId × Declaration × Array StaticValue)) := do
   let state ← getThe Compile.State
   let some interfaces := (state.table.content? inst).bind InstanceContent.moduleInterfaces?
     | waitFor "a module whose members are not evaluated"
-  if let some result := declaredMember? state.program interfaces name then return result
-  refuseHere "SP3" default s!"`{renderInstance state inst}` has no member `{name}`"
+  return declaredMember? state.program interfaces name
+
+/-- The interface of a module instance that declares a member, as `interfaceMember?` gives it,
+refused at `place` when none does. A stand-in of the opaque typing has what that typing knows of
+the parameter and not what the module of the instance has (SP12): the refusal names the
+parameter and the interfaces it is known through. A conjunct of a `where` that mentions a
+specification-only parameter gives a deployed item nothing (SP11): the names of a deployed item
+reach its members, and the opaque typing does not know them. -/
+def interfaceMember (inst : InstanceId) (name : String) (place : Span) :
+    ElabM (DeclarationId × DeclarationId × Declaration × Array StaticValue) := do
+  if let some result ← interfaceMember? inst name then return result
+  let state ← getThe Compile.State
+  let some standIn := (state.table.allocatedKey? inst).bind (·.opaqueFor)
+    | refuseHere "SP3" place s!"`{renderInstance state inst}` has no member `{name}`"
+  let known := ((state.table.content? inst).bind InstanceContent.moduleInterfaces?).map fun interfaces =>
+    " + ".intercalate (interfaces.applications.toList.map fun (entry : DeclarationId × Array StaticValue) =>
+      state.program.nameOf entry.1)
+  let context ← getContext
+  let specificationOnly := ((state.table.allocatedKey? context.instance).bind fun key =>
+    state.program.declarations[key.declaration]?).any fun declaration =>
+      !(specificationParameters state.program declaration).isEmpty
+  let hint := if !context.specification && specificationOnly then
+      "; a conjunct of a `where` that mentions a specification-only parameter gives its bound to specification items only"
+    else ""
+  let parameter := standInText state.program standIn
+  refuseHere "SP12" place
+    s!"`{parameter}` has no member `{name}` in the opaque typing, where it is known through `{known.getD "?"}`{hint}"
 
 /-- The parameters of a function member of a module, from the interface that declares it. -/
-def memberParameters (inst : InstanceId) (name : String) : ElabM (Array String) := do
-  let (_, _, member, _) ← interfaceMember inst name
+def memberParameters (inst : InstanceId) (name : String) (place : Span) : ElabM (Array String) := do
+  let (_, _, member, _) ← interfaceMember inst name place
   match member.node with
   | .member (.defMember _ _ _ _ params _ _) => return params.map (·.name.text)
   | _ => throw .abandoned
@@ -1317,7 +1342,7 @@ mutual
         | _ => pairArguments name (parameters.map (·.1)) arguments witnesses span
       callDeclaration id assigned paired expected span (← callProofArguments steps found span)
     | .member inst definition name staticArgs =>
-      let parameters ← memberParameters inst name
+      let parameters ← memberParameters inst name span
       let paired ← pairArguments name parameters arguments witnesses span
       callMember inst definition name staticArgs paired expected span
     | .sortMember type name =>
@@ -1485,9 +1510,9 @@ to the end makes the caller wait or not checked; a refused body abandons the cal
 
   /-- The types of a function member of a module at the module: the interface's member read with
   `Self` the module (SP8). -/
-  partial def memberSignature (inst : InstanceId) (name : String) (own : Array StaticValue := #[]) :
-      ElabM (Array ClosedType × ClosedType) := do
-    let (interface, memberId, member, args) ← interfaceMember inst name
+  partial def memberSignature (inst : InstanceId) (name : String) (place : Span)
+      (own : Array StaticValue := #[]) : ElabM (Array ClosedType × ClosedType) := do
+    let (interface, memberId, member, args) ← interfaceMember inst name place
     let program := (← getThe Compile.State).program
     let interfaceDeclaration ← liftM (declaration interface : CompileM Declaration)
     let (parameters, result) ← memberSignatureOf memberId
@@ -1507,7 +1532,8 @@ to the end makes the caller wait or not checked; a refused body abandons the cal
   by its place; at the instance, at the places the opaque elaboration recorded. -/
   partial def memberOperator? (span : Span) (type : ClosedType) (function : String) (args : Array Arg)
       (expected : Option ClosedType) (path : String := "")
-      (staticArgs : Option (Array Lowered.StaticArgument) := none) : ElabM (Option Typed.Expr) := do
+      (staticArgs : Option (Array Lowered.StaticArgument) := none) (form : String := "an operator") :
+      ElabM (Option Typed.Expr) := do
     let key := resolvedPlace span (function ++ path)
     if let some owner := (← getContext).resolutions[key]? then
       let some inst ← resolvedModule owner span | throw .abandoned
@@ -1540,7 +1566,7 @@ to the end makes the caller wait or not checked; a refused body abandons the cal
         refuseHere "SP12" span
           s!"`==` is not defined for `{typeText}` in a definition generic over {genericOverText program standIn interface}: `{interface}` declares no `equal` for its type member"
       refuseHere "NL6" span
-        s!"`{interface}` declares no `{function}`: an operator on its type member `{typeText}` is a member of the interface"
+        s!"`{interface}` declares no `{function}`: {form} on its type member `{typeText}` is a member of the interface"
     let owner : Typing.MemberModule := { parameter := standIn.parameter, path := standIn.path }
     modify fun builder =>
       { builder with resolved := builder.resolved.push ⟨span, function ++ path, some owner⟩ }
@@ -1559,7 +1585,7 @@ to the end makes the caller wait or not checked; a refused body abandons the cal
   partial def callMember (inst : InstanceId) (implementation : MemberValue) (name : String)
       (staticArgs : Option (Array Lowered.StaticArgument)) (args : Array Arg)
       (expected : Option ClosedType) (place : Span) : ElabM Typed.Expr := do
-    let (interface, memberId, member, interfaceArgs) ← interfaceMember inst name
+    let (interface, memberId, member, interfaceArgs) ← interfaceMember inst name place
     if let .member (.defMember _ (some (.spec _)) ..) := member.node then
       unless (← getContext).specification do
         refuseHere "SX2" place s!"`{name}` is a specification function; deployed code cannot call it"
@@ -1586,7 +1612,7 @@ to the end makes the caller wait or not checked; a refused body abandons the cal
           liftM (checkIsolatedConditions do
             checkBounds env member name (ownOnly := true)
             checkWheres env member name false hasProofBoundArgument (ownOnly := true))
-    let (types, result) ← memberSignature inst name ownValues
+    let (types, result) ← memberSignature inst name place ownValues
     let operands ← finishArguments args states types
     applyAfterArguments operands (targetsOf args types) fun vs => do
       let callee ← if instanceKey.opaqueFor.isSome then
@@ -1658,9 +1684,15 @@ to the end makes the caller wait or not checked; a refused body abandons the cal
         | .«opaque» «module» .. => pure (some «module»)
         | _ => pure none
     if let some inst := memberModule then
-      let parameters ← memberParameters inst name.text
-      let rest ← pairArguments name.text (parameters.extract 1 parameters.size) arguments none span
-      if let some typed ← memberOperator? span receiver.type name.text (#[first] ++ rest) expected (staticArgs := staticArgs) then
+      -- a name that no interface of the module declares has no parameters to pair: on a fresh
+      -- type `memberOperator?` refuses it, and elsewhere the home module is read
+      let rest ← match ← interfaceMember? inst name.text with
+        | some _ => do
+          let parameters ← memberParameters inst name.text span
+          pairArguments name.text (parameters.extract 1 parameters.size) arguments none span
+        | none => pure #[]
+      if let some typed ← memberOperator? span receiver.type name.text (#[first] ++ rest) expected
+          (staticArgs := staticArgs) (form := "a dot call") then
         return typed
     else if (← getContext).«opaque» then
       -- a function of the home module: this typing of the place found no member

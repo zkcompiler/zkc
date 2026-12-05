@@ -1495,6 +1495,303 @@ module Impl: M::I:
 pub def keep<A: M::I>(x: A::X) -> A::X: x
 def one() -> nat: keep<Impl>(1)
 
+=== where-bound-parameter | accept | a bound that a `where` writes on a module parameter gives its members and operators (SP12)
+module t
+interface Carrier:
+    type T
+    def add(a: T, b: T) -> T
+interface Extra where (Self: Carrier):
+    type U
+    def mul(a: Self::T, b: Self::T) -> Self::T
+module Naturals: Carrier + Extra:
+    type T = nat
+    type U = nat
+    def add(a, b): a + b
+    def mul(a, b): a * b
+pub def called<C: Carrier>(x: C::T) -> C::T where (C: Extra): C::mul(x, x)
+pub def starred<C: Carrier>(x: C::T) -> C::T where (C: Extra): x * x + x
+def use_it(x: nat) -> nat: called<Naturals>(x) + starred<Naturals>(x)
+
+=== where-bound-parameter-literal | refuse TY6 13 | a type member of an interface that a `where` gives is a fresh type (SP12, TY6)
+module t
+interface Carrier:
+    type T
+    def add(a: T, b: T) -> T
+interface Extra where (Self: Carrier):
+    type U
+    def mul(a: Self::T, b: Self::T) -> Self::T
+module Naturals: Carrier + Extra:
+    type T = nat
+    type U = nat
+    def add(a, b): a + b
+    def mul(a, b): a * b
+pub def top<C: Carrier>(u: C::U) -> bool where (C: Extra): u == 0
+def use_it(x: nat) -> bool: top<Naturals>(x)
+
+=== where-bound-module-member | accept | a bound that a `where` writes on a module member gives its members and operators (SP12)
+module t
+interface Carrier:
+    type T
+    def add(a: T, b: T) -> T
+interface Extra where (Self: Carrier):
+    type U
+    def mul(a: Self::T, b: Self::T) -> Self::T
+module Naturals: Carrier + Extra:
+    type T = nat
+    type U = nat
+    def add(a, b): a + b
+    def mul(a, b): a * b
+interface Holder:
+    module Sub: Carrier
+module Held: Holder:
+    module Sub = Naturals
+pub def starred<X: Holder>(x: X::Sub::T) -> X::Sub::T where (X::Sub: Extra): x * x
+pub def called<X: Holder>(x: X::Sub::T) -> X::Sub::T where (X::Sub: Extra): X::Sub::mul(x, x)
+def use_it(x: nat) -> nat: starred<Held>(x) + called<Held>(x)
+
+=== where-bound-module-member-literal | refuse TY6 17 | a type member that a `where` gives a module member is a fresh type (SP12, TY6)
+module t
+interface Carrier:
+    type T
+    def add(a: T, b: T) -> T
+interface Extra where (Self: Carrier):
+    type U
+    def mul(a: Self::T, b: Self::T) -> Self::T
+module Naturals: Carrier + Extra:
+    type T = nat
+    type U = nat
+    def add(a, b): a + b
+    def mul(a, b): a * b
+interface Holder:
+    module Sub: Carrier
+module Held: Holder:
+    module Sub = Naturals
+pub def nested<X: Holder>(u: X::Sub::U) -> bool where (X::Sub: Extra): u == 0
+def use_it(x: nat) -> bool: nested<Held>(x)
+
+=== where-bound-type-sort | accept | a sort that a `where` writes on a type member gives its operators (SP12)
+module t
+use zkc::fields::{Fr}
+interface Carrier:
+    type T
+module Scalars: Carrier:
+    type T = Fr
+pub def f<C: Carrier>(x: C::T) -> C::T where (C::T: Field): x * x
+def use_it(x: Fr) -> Fr: f<Scalars>(x)
+
+=== where-bound-type-sort-absent | refuse NL6 7 | without the `where`, the type member has no operator (SP12, NL6)
+module t
+use zkc::fields::{Fr}
+interface Carrier:
+    type T
+module Scalars: Carrier:
+    type T = Fr
+pub def f<C: Carrier>(x: C::T) -> C::T: x * x
+def use_it(x: Fr) -> Fr: f<Scalars>(x)
+
+=== where-bound-interface-type | accept | the `where` of an interface gives a type member its sort (SP12)
+module t
+use zkc::fields::{Fr}
+interface Carrier where (T: Field):
+    type T
+module Scalars: Carrier:
+    type T = Fr
+pub def f<C: Carrier>(x: C::T) -> C::T: x * x
+def use_it(x: Fr) -> Fr: f<Scalars>(x)
+
+=== where-bound-interface-module | accept | the `where` of an interface gives a module member an interface (SP12)
+module t
+interface Carrier:
+    type T
+    def add(a: T, b: T) -> T
+interface Extra where (Self: Carrier):
+    type U
+    def mul(a: Self::T, b: Self::T) -> Self::T
+module Naturals: Carrier + Extra:
+    type T = nat
+    type U = nat
+    def add(a, b): a + b
+    def mul(a, b): a * b
+interface Holder where (Sub: Extra):
+    module Sub: Carrier
+module Held: Holder:
+    module Sub = Naturals
+pub def starred<X: Holder>(x: X::Sub::T) -> X::Sub::T: x * x
+def use_it(x: nat) -> nat: starred<Held>(x)
+
+=== where-bound-section | accept | the `where` of a section is in scope of its definitions (SP12)
+module t
+interface Carrier:
+    type T
+    def add(a: T, b: T) -> T
+interface Extra where (Self: Carrier):
+    type U
+    def mul(a: Self::T, b: Self::T) -> Self::T
+module Naturals: Carrier + Extra:
+    type T = nat
+    type U = nat
+    def add(a, b): a + b
+    def mul(a, b): a * b
+section<C: Carrier> where (C: Extra):
+    pub def called(x: C::T) -> C::T: C::mul(x, x)
+    pub def starred(x: C::T) -> C::T: x * x
+def use_it(x: nat) -> nat: called<Naturals>(x) + starred<Naturals>(x)
+
+=== where-bound-relation | accept | a relation reads a bound of its `where` in the opaque typing (SP12)
+module t
+interface Carrier:
+    type T
+    def equal(a: T, b: T) -> bool
+interface Extra where (Self: Carrier):
+    def mul(a: Self::T, b: Self::T) -> Self::T
+module Naturals: Carrier + Extra:
+    type T = nat
+    def equal(a, b): a == b
+    def mul(a, b): a * b
+pub relation Square<C: Carrier>(x: C::T; y: C::T) where (C: Extra): y == x * x
+
+=== where-bound-protocol | accept | a protocol body reads a bound of its `where` in the opaque typing (SP12)
+module t
+interface Carrier:
+    type T
+    def add(a: T, b: T) -> T
+interface Extra where (Self: Carrier):
+    type U
+    def mul(a: Self::T, b: Self::T) -> Self::T
+module Naturals: Carrier + Extra:
+    type T = nat
+    type U = nat
+    def add(a, b): a + b
+    def mul(a, b): a * b
+pub protocol Product<C: Carrier> roles(P, V)(x: C::T @(P, V)) where (C: Extra):
+    total <- send x * x to V
+
+=== where-bound-member-definition | accept | a member definition reads a bound of its module's `where` in the opaque typing (SP12)
+module t
+interface Carrier:
+    type T
+    def add(a: T, b: T) -> T
+interface Extra where (Self: Carrier):
+    type U
+    def mul(a: Self::T, b: Self::T) -> Self::T
+module Naturals: Carrier + Extra:
+    type T = nat
+    type U = nat
+    def add(a, b): a + b
+    def mul(a, b): a * b
+interface Doubler<C: Carrier>:
+    def double(x: C::T) -> C::T
+module Squared<C: Carrier>: Doubler<C> where (C: Extra):
+    def double(x): x * x
+def apply(x: nat) -> nat: Squared<Naturals>::double(x)
+
+=== where-bound-application | accept | a bound on an application of a type member is read for that application (SP12)
+module t
+use zkc::fields::{Fr}
+interface Carrier:
+    type T<n: nat>
+module Scalars: Carrier:
+    type T<n: nat> = Fr
+pub def f<C: Carrier>(x: C::T<1>) -> C::T<1> where (C::T<1>: Field): x * x
+def use_it(x: Fr) -> Fr: f<Scalars>(x)
+
+=== where-bound-application-other | refuse NL6 7 | a bound on one application of a type member gives another application nothing (SP12)
+module t
+use zkc::fields::{Fr}
+interface Carrier:
+    type T<n: nat>
+module Scalars: Carrier:
+    type T<n: nat> = Fr
+pub def g<C: Carrier>(x: C::T<2>) -> C::T<2> where (C::T<1>: Field): x * x
+def use_it(x: Fr) -> Fr: g<Scalars>(x)
+
+=== where-bound-apart | refuse NL6 14 | two definitions with different bounds on one parameter do not share what a `where` gives (SP12)
+module t
+interface Carrier:
+    type T
+    def add(a: T, b: T) -> T
+interface Extra where (Self: Carrier):
+    type U
+    def mul(a: Self::T, b: Self::T) -> Self::T
+module Naturals: Carrier + Extra:
+    type T = nat
+    type U = nat
+    def add(a, b): a + b
+    def mul(a, b): a * b
+pub def with_bound<C: Carrier>(x: C::T) -> C::T where (C: Extra): x * x
+pub def without<C: Carrier>(x: C::T) -> C::T: x * x
+def use_it(x: nat) -> nat: with_bound<Naturals>(x) + without<Naturals>(x)
+
+=== where-bound-specification-item | accept | a specification item reads a bound that a specification conjunct writes (SP11, SP12)
+module t
+interface Carrier:
+    type T
+    def add(a: T, b: T) -> T
+interface Sized<n: nat> where (Self: Carrier):
+    spec def mul(a: Self::T, b: Self::T) -> Self::T
+module Naturals: Carrier + Sized<1>:
+    type T = nat
+    def add(a, b): a + b
+    spec def mul(a, b): a * b
+pub spec def called<C: Carrier, spec e: nat>(x: C::T) -> C::T where (C: Sized<e>): C::mul(x, x)
+pub spec def starred<C: Carrier, spec e: nat>(x: C::T) -> C::T where (C: Sized<e>): x * x
+pub spec def use_it(x: nat) -> nat: called<Naturals, spec e = 1>(x) + starred<Naturals, spec e = 1>(x)
+
+=== where-bound-specification-deployed | refuse SP12 11:74 | a deployed item reads no bound that a specification conjunct writes (SP11, SP12)
+module t
+interface Carrier:
+    type T
+    def add(a: T, b: T) -> T
+interface Sized<n: nat> where (Self: Carrier):
+    def mul(a: Self::T, b: Self::T) -> Self::T
+module Naturals: Carrier + Sized<1>:
+    type T = nat
+    def add(a, b): a + b
+    def mul(a, b): a * b
+pub def f<C: Carrier, spec e: nat>(x: C::T) -> C::T where (C: Sized<e>): C::mul(x, x)
+def use_it(x: nat) -> nat: f<Naturals, spec e = 1>(x)
+// says gives its bound to specification items only
+
+=== where-bound-specification-operator | refuse NL6 11 | an operator in a deployed item is no member that a specification conjunct gives (SP11, SP12)
+module t
+interface Carrier:
+    type T
+    def add(a: T, b: T) -> T
+interface Sized<n: nat> where (Self: Carrier):
+    def mul(a: Self::T, b: Self::T) -> Self::T
+module Naturals: Carrier + Sized<1>:
+    type T = nat
+    def add(a, b): a + b
+    def mul(a, b): a * b
+pub def g<C: Carrier, spec e: nat>(x: C::T) -> C::T where (C: Sized<e>): x * x
+def use_it(x: nat) -> nat: g<Naturals, spec e = 1>(x)
+
+=== where-bound-specification-unmet | refuse SP4 11 | a specification conjunct is checked at the values an application gives (SP4, SP11)
+module t
+interface Carrier:
+    type T
+    def add(a: T, b: T) -> T
+interface Sized<n: nat> where (Self: Carrier):
+    spec def mul(a: Self::T, b: Self::T) -> Self::T
+module Naturals: Carrier + Sized<1>:
+    type T = nat
+    def add(a, b): a + b
+    spec def mul(a, b): a * b
+pub spec def called<C: Carrier, spec e: nat>(x: C::T) -> C::T where (C: Sized<e>): C::mul(x, x)
+pub spec def use_it(x: nat) -> nat: called<Naturals, spec e = 2>(x)
+
+=== opaque-dot-call-undeclared | refuse NL6 8:41 | a dot call on a fresh type whose interface declares no such member is refused where it stands (NL5, SP12)
+module t
+interface Carrier:
+    type T
+    def add(a: T, b: T) -> T
+module Naturals: Carrier:
+    type T = nat
+    def add(a, b): a + b
+pub def f<C: Carrier>(x: C::T) -> C::T: x.missing()
+def use_it(x: nat) -> nat: f<Naturals>(x)
+// says a dot call on its type member
+
 === spec-def | accept | a specification function is typed and emitted as a specification-only function (SX1, §7.2)
 module t
 spec def square(x: nat) -> nat: x * x
