@@ -2378,6 +2378,85 @@ pub def f<X: Carrier, W: Rows<X::T>>(u: nat) -> X::T: W::get()
 def use_it(u: nat) -> Fr: f<FrC, R>(u)
 // says `Rows` requires `A: Field`
 
+=== opaque-interface-requirement-in-scope | accept | the requirement of an interface on its own parameter is met by a bound that a `where` in scope writes, whichever of the two is written first (SP4, SP12)
+module t
+interface Carrier:
+    type T
+interface Extra:
+    def unit() -> nat
+interface Rows<Y: Carrier> where (Y: Extra):
+    def get() -> nat
+module N: Carrier + Extra:
+    type T = nat
+    def unit(): 1
+module R: Rows<N>:
+    def get(): 1
+interface Any:
+    def id() -> nat
+module R2: Any + Rows<N>:
+    def id(): 0
+    def get(): 1
+pub def f<X: Carrier, W: Any>(u: nat) -> nat where (W: Rows<X>, X: Extra): W::get() + X::unit()
+def use_it(u: nat) -> nat: f<N, R2>(u)
+
+=== opaque-interface-requirement-sort-in-scope | accept | a sort that an interface requires of its parameter is had by a fresh type that a `where` in scope sorts (SP4, SP12)
+module t
+type Fr = primitive(\"bls12-381.fr\")
+interface Carrier:
+    type T
+interface Rows<A> where (A: Field):
+    def get() -> A
+module FrC: Carrier:
+    type T = Fr
+module R: Rows<Fr>:
+    def get(): 1
+pub def f<X: Carrier, W: Rows<X::T>>(u: nat) -> X::T where (X::T: Field): W::get()
+def use_it(u: nat) -> Fr: f<FrC, R>(u)
+
+=== opaque-interface-requirement-through-chain | accept | a sort that an interface requires of its parameter is had by a member that a chain of equations opens (SP4, SP12)
+module t
+type Fr = primitive(\"bls12-381.fr\")
+interface Carrier:
+    type T
+interface Rows<A> where (A: Field):
+    def get() -> A
+module FrC: Carrier:
+    type T = Fr
+module R: Rows<Fr>:
+    def get(): 1
+module FrD: Carrier:
+    type T = Fr
+pub def f<X: Carrier, Z: Carrier, W: Rows<X::T>>(u: nat) -> Fr where (X::T == Z::T, Z::T == Fr): W::get()
+def use_it(u: nat) -> Fr: f<FrC, FrD, R>(u)
+
+=== opaque-interface-requirement-derived | refuse SP4 3 | an application that the `where` of an interface writes is that interface's text: its requirement is met where the instance is checked (SP4, SP12)
+module t
+type Fr = primitive(\"bls12-381.fr\")
+interface Rows<A> where (A: Field):
+    def get() -> nat
+interface I<A> where (Self: Rows<A>):
+    def id() -> nat
+module M: I<nat> + Rows<nat>:
+    def id(): 0
+    def get(): 1
+pub def f<X: I<nat>>(u: nat) -> nat: X::get()
+def use_it(u: nat) -> nat: f<M>(u)
+// says `M` requires `A: Field`
+
+=== opaque-law-of-module-over-parameter-observes | refuse TY6 8 | a law of a module generic over a module parameter is typed opaquely where the module is made at the parameter: a law that observes the carrier is refused (SP10, SP12)
+module t
+interface Carrier:
+    type T
+module Naturals: Carrier:
+    type T = nat
+interface Checks<X: Carrier>:
+    def id(x: X::T) -> X::T
+    law zero(x: X::T): id(x) == 0
+module Plain<X: Carrier>: Checks<X>:
+    def id(x): x
+def run(x: nat) -> nat: Plain<Naturals>::id(x)
+// says a type member has no literals
+
 === where-equation-specification-deployed | refuse SP12 6 | a deployed item reads no equation that a specification conjunct writes, at an application that gives the value either: no package holds it (SP11, SP12)
 module t
 interface Carrier:
