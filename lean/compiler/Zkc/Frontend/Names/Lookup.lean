@@ -153,9 +153,12 @@ def lexicalText (program : Program) (name : String) (found : Found) : String :=
     | [.self _] => some "the implementing module"
     | [.self interface, .member ..] => some s!"a member of `{nameOf interface}`"
     | [.declaration owner, .member ..] => some s!"a member of `{nameOf owner}`"
+    | [.declaration id] =>
+      if kindOf program id == some .moduleDefinition then some "the definition of a module member"
+      else none
     | _ => none
   match what with
-  | some what => s!"`{name}` is {what} here; a bound names an interface"
+  | some what => s!"`{name}` is {what} here; a bound names an interface through the module that declares it"
   | none => s!"`{name}` is not an interface"
 
 /-- A fact of `interface`, with its `Self` read as `path`. -/

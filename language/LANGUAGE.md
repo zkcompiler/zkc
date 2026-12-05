@@ -1079,10 +1079,11 @@ starts with a name in scope: a local name, a static parameter, a declaration or 
 module, or a name of the prelude (NL4). The head of a sort in a bound (SP3) is read among the
 interfaces and the modules that the enclosing modules and the prelude declare or import, and
 among nothing else: a static parameter, `Self`, a local name, a member and any other declaration
-is no interface and holds none, so it does not hide one there. In
-`interface Suite: module Units: Units` the bound is the interface `Units`, and a module
-`Pedersen: Commitment` may define a member `Commitment` of the interface `Commitment`. The static
-arguments written on a sort are read as any static term. (b) `::` through a module, an implementing module or
+is no interface, so it does not hide one there, and an interface is named through the modules
+that declare it and not through a member. In `interface Suite: module Units: Units` the bound is
+the interface `Units`, and a module `Pedersen: Commitment` may define a member `Commitment` of
+the interface `Commitment`. The static arguments written on a sort are read as any static term.
+(b) `::` through a module, an implementing module or
 a static
 parameter with an interface bound (`C::Value`, `fri::LowDegree`), and through a type of a sort,
 for the members of its sorts: a type (`G::Scalar`), a natural (`F::Order`), a function
@@ -1090,9 +1091,7 @@ for the members of its sorts: a type (`G::Scalar`), a natural (`F::Order`), a fu
 for its generated members only (§8). (d) `.` through the home module of a value's type (NL5). An
 alternative of a variant is `Enum::Name`, or the bare name where the type expected is that
 variant. **Messages:** "`<x>` is not bound: it is no local name, static parameter, declaration or
-import of this module"; "module `<zkc::algebra>` has no `<cardinality>`"; "`<A>` is a static
-parameter here; a bound names an interface" (also for a member, with the interface that declares
-it, and for a local name).
+import of this module"; "module `<zkc::algebra>` has no `<cardinality>`".
 
 **NL4. Files and the prelude.** The header of a file is the only statement of its module path;
 no two files have one path. In scope everywhere, without `use`, are the names of the module
@@ -1242,7 +1241,10 @@ known lateness of typing on instances. In a sort, `Self` is the type, and a memb
 `T::m`.
 **Messages:** "`<T>` is not of sort `<Field>`, which `<F>` of `<m>` requires"; "`<M>` does not
 implement `<I>`, which `<R>` of `<m>` requires"; "`<G>` has no member `<identity>`; its sorts are
-Group, PrimeOrderGroup"; "`<T>` is not an interface".
+Group, PrimeOrderGroup"; "`<T>` is not an interface"; "`<A>` is a static parameter here; a bound
+names an interface through the module that declares it" (also for a member, with the interface
+that declares it, for the definition of a module member and for a local name); "`<M::Sub::I>` is
+reached through a member; a bound names an interface through the module that declares it".
 
 **SP4. Constraints.** A `where` holds: a bound on a static path (`C::Value: TwoAdicField`,
 `Self: Kind`); a comparison of sizes (`<=`, `<`, `==`, `!=`, `>=`, `>`); an equality of types.

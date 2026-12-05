@@ -437,6 +437,44 @@ module M:
     pub type I = nat
 def keep<A: M::I>(x: A) -> A: x
 
+=== nl3-sort-where | accept | a sort of a `where` is read as a sort of a bound (NL3)
+module t
+interface Units:
+    type Unit
+interface Suite:
+    module Units: Units
+def f<S: Suite, Units>(u: S::Units::Unit) -> S::Units::Unit where (S::Units: Units): u
+// at 6#5 Units = declaration Units
+
+=== nl3-sort-through-member-definition | refuse SP3 13:21 | a sort is not reached through the definition of a module member (NL3, SP3)
+module t
+interface Units:
+    type Unit
+interface Suite:
+    module Sub: Units
+    type Wrapped<A>
+module Bytes: Units:
+    type Unit = nat
+    pub interface Inner:
+        type X
+module S1: Suite:
+    module Sub = Bytes
+    type Wrapped<A: Sub::Inner> = A::X
+
+=== nl3-sort-through-member | refuse SP3 12:13 | a path of a bound that goes through a member is refused where it stands (NL3, SP3)
+module t
+interface Units:
+    type Unit
+interface Suite:
+    module Sub: Units
+module Bytes: Units:
+    type Unit = nat
+    pub interface Inner:
+        type X
+module S1: Suite:
+    module Sub = Bytes
+def keep<A: S1::Sub::Inner>(x: A::X) -> A::X: x
+
 === nl3-sort-unbound | refuse NL3 2:13 | a bound that names nothing is not bound (NL3)
 module t
 def keep<A: Missing>(x: A) -> A: x

@@ -52,9 +52,9 @@ def pathTerm (env : Env) (path : Path) (position : Position := .plain) : Resolve
 path is read among the interfaces and the modules of the enclosing modules and the prelude
 (NL3), as `interfaceOf` reads it; its static arguments are read as any static term. A path
 that names something else is refused here, where the bound stands, and leaves a reference
-without steps: no later reader meets a sort that is not an interface. An interface is a
-declaration of a module with a source, so no path that the text leaves to the instance names
-one. -/
+without steps: no later reader meets a sort that is not an interface. An interface is named
+through the modules that declare it, so a path that goes through a member, whose own members
+the text leaves to the instance, is refused as well. -/
 def resolveBound (env : Env) (bound : Bound) : ResolveM Lowered.Bound := do
   let sorts ← bound.sorts.mapM fun
     | .nat span => pure (Lowered.SortTerm.nat span)
@@ -63,12 +63,17 @@ def resolveBound (env : Env) (bound : Bound) : ResolveM Lowered.Bound := do
       let unresolved : Lowered.SortTerm := .reference (.reference path.span #[])
       let (target, some reference) ← resolvePath env path .plain (mode := .namespaces)
         | return unresolved
-      let interface ← match target with
-        | .declaration id => pure (kindOf (← get).program id == some .interface)
-        | _ => pure false
-      unless interface do
-        refuseAt env.owner "SP3" path.span
-          s!"`{pathText ((segmentsOf path).map fun s => (segmentName s).text)}` is not an interface"
+      let text := pathText ((segmentsOf path).map fun s => (segmentName s).text)
+      let program := (← get).program
+      let refused : Option String := match target with
+        | .declaration id =>
+          if kindOf program id == some .interface then none
+          else some s!"`{text}` is not an interface"
+        | .«open» => some
+          s!"`{text}` is reached through a member; a bound names an interface through the module that declares it"
+        | _ => some s!"`{text}` is not an interface"
+      if let some message := refused then
+        refuseAt env.owner "SP3" path.span message
         return unresolved
       return .reference reference
   return { span := bound.span, sorts }
