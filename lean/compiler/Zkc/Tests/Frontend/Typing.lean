@@ -256,13 +256,19 @@ def checkTypingBlock (block : Block) : TestM Unit := do
 
 private def expectedFixtureRoots : List ExpectedRoot :=
   let quotient := UnpackagedOutcome.waiting "the quotient of `rational`s"
+  let unopened := UnpackagedOutcome.waiting
+    "an equation on an application of a type member at a module parameter or a fresh type, in the opaque typing (SP12)"
   [⟨"rational", .one "t::bound", .waiting "the sum of `rational`s"⟩,
    ⟨"rational", .one "t::small", .waiting "specification type in executable code"⟩,
    ⟨"mixed-roots", .one "t::half", quotient⟩,
    ⟨"guarded-rational-index", .one "t::half", quotient⟩,
    ⟨"unguarded-rational-index", .one "t::half", quotient⟩,
    ⟨"static-rational-index", .one "t::half", quotient⟩,
-   ⟨"formal-signature-facts", .one "t::r", .waiting "specification type in executable code"⟩]
+   ⟨"formal-signature-facts", .one "t::r", .waiting "specification type in executable code"⟩,
+   ⟨"opaque-equated-application-at-itself", .one "t::use_it", unopened⟩,
+   ⟨"opaque-equated-application-at-parameters", .one "t::use_it", unopened⟩,
+   ⟨"opaque-equated-application-at-fresh", .one "t::use_it", unopened⟩,
+   ⟨"opaque-equated-application-own-fresh", .one "t::use_it", unopened⟩]
 
 /-- These checks intentionally give the driver a stale or incomplete expectation. Check
 the diagnostics themselves, including the instance that moved in source order. -/
