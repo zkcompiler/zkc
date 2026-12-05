@@ -51,6 +51,12 @@ structure OpaqueFor where
   module members below it: each as the module members from this module, the type member and
   its static arguments. Every other application of a type member is a fresh type. -/
   opened : Array (Array String × String × Array StaticValue)
+  /-- The bounds that a `where` in scope of the definition writes on the parameter, on the
+  module members from it and on applications of their type members: each as the module
+  members from the parameter, the application of a type member or none for the module, and
+  the interface that the bound names. Those of the modules above this one and below it; they
+  are known as the bounds written in place are. -/
+  bounds : Array (Array String × Option (String × Array StaticValue) × DeclarationId) := #[]
   deriving Inhabited, BEq, Hashable
 
 /-- A declaration at values. `specification` holds the values of the specification-only

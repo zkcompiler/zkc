@@ -75,7 +75,11 @@ mutual
         (specification := key.specification)
       let opened ← standIn.opened.mapM fun (path, member, values) =>
         return (path, member, ← values.mapM (remakeValue discarded sharedPrefix place))
-      opaqueModule standIn.parameter standIn.path opened real
+      let bounds ← standIn.bounds.mapM fun (path, application, interface) => do
+        let application ← application.mapM fun (member, values) =>
+          return (member, ← values.mapM (remakeValue discarded sharedPrefix place))
+        return (path, application, interface)
+      opaqueModule standIn.parameter standIn.path opened bounds real
 end
 
 end Zkc.Frontend.Instances

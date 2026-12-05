@@ -238,11 +238,15 @@ inductive InstanceDemand where
 
 /-! ## The opaque typing (SP12) -/
 
-/-- The interfaces that a bound names, with those that their `where` requires of `Self`. -/
-partial def requiredInterfaces (env : Env) (bound : Bound) : CompileM (Array DeclarationId) := do
+/-- The interfaces `interfaces` with those that their `where` requires of `Self`, and the
+bounds that their `where` writes on a member of `Self`: each as the member names from `Self`
+and the interface that the bound names. -/
+partial def closeInterfaces (interfaces : Array DeclarationId) :
+    CompileM (Array DeclarationId × Array (Array String × DeclarationId)) := do
   let program ← program
   let mut result : Array DeclarationId := #[]
-  let mut pending := (← boundInterfaces env bound).map (·.1)
+  let mut written : Array (Array String × DeclarationId) := #[]
+  let mut pending := interfaces
   while !pending.isEmpty do
     let id := pending.back!
     pending := pending.pop
@@ -254,11 +258,24 @@ partial def requiredInterfaces (env : Env) (bound : Bound) : CompileM (Array Dec
     for constraint in whereClause.constraints do
       if let .bound _ (.path _ subject) required := constraint then
         let steps ← recover (stepsOf { file := found.file } subject) (pure #[])
-        let kinds : List Step := (steps.map (·.step)).toList
-        if kinds matches [Step.self _] then
+        match (steps.map (·.step)).toList with
+        | [Step.self _] =>
           for (other, _) in ← boundInterfaces { file := found.file } required do
             pending := pending.push other
-  return result
+        | Step.self _ :: members =>
+          -- a member of `Self`, bare or through `Self`, with no static arguments written
+          let names := members.filterMap fun
+            | .member name _ => some name
+            | _ => none
+          if names.length == members.length && steps.all (·.staticArgs.isNone) then
+            for (other, _) in ← boundInterfaces { file := found.file } required do
+              written := written.push (names.toArray, other)
+        | _ => pure ()
+  return (result, written)
+
+/-- The interfaces that a bound names, with those that their `where` requires of `Self`. -/
+def requiredInterfaces (env : Env) (bound : Bound) : CompileM (Array DeclarationId) := do
+  return (← closeInterfaces ((← boundInterfaces env bound).map (·.1))).1
 
 /-- The sorts of a bound, with those that a sort's `where` requires of `Self` (SP12 item 1). -/
 def boundSorts (env : Env) (bound : Bound) : CompileM (Array String) := do
@@ -277,41 +294,67 @@ def interfaceMembers (interfaces : Array DeclarationId) :
         result := result.push (member, found)
   return result
 
-/-- The interfaces through which the opaque typing knows a module parameter, or a module member
-reached from it by `path`: those that the parameter's bound requires, and for a module member
-those that the bound requires which its interface writes on it (SP12). -/
-def standInInterfaces (reference : ParameterRef) (path : Array String) :
-    CompileM (Array DeclarationId) := do
+/-- What the opaque typing knows of a module parameter, or of a module member reached from it
+by `path` (SP12): the interfaces through which it knows the module, and the bounds written on
+what is below the module, each as the member names from the module and the interface. A bound
+is written in place (the parameter's bound, the bound that an interface writes on its member),
+by the `where` of an interface through which a module above is known, or by a `where` in scope
+of the definition (`bounds`, from the parameter); all three are known alike. -/
+def standInKnowledge (reference : ParameterRef) (path : Array String)
+    (bounds : Array (Array String × Option (String × Array StaticValue) × DeclarationId)) :
+    CompileM (Array DeclarationId × Array (Array String × DeclarationId)) := do
   let program ← program
   let some scope := program.scopes[reference.scope]? | throw .abandoned
   let some parameter := scope.parameters[reference.index]? | throw .abandoned
-  let mut required ← match parameter.bound with
-    | some bound => requiredInterfaces { file := scope.file } bound
+  let inScope (at_ : Array String) : Array DeclarationId := bounds.filterMap fun
+    | (where_, none, interface) => if where_ == at_ then some interface else none
+    | _ => none
+  let top ← match parameter.bound with
+    | some bound => pure ((← boundInterfaces { file := scope.file } bound).map (·.1))
     | none => pure #[]
+  let (first, firstWritten) ← closeInterfaces (top ++ inScope #[])
+  let mut required := first
+  let mut written := firstWritten
+  let mut reached : Array String := #[]
   for name in path do
     let mut below := none
     for (_, found) in ← interfaceMembers required do
       let .member (.moduleMember _ memberName bound) := found.node | continue
-      if memberName.text == name then below := some (← requiredInterfaces { file := found.file } bound)
+      if memberName.text == name then
+        below := some ((below.getD #[]) ++ (← boundInterfaces { file := found.file } bound).map (·.1))
     let some interfaces := below
       | throw (.defect "a stand-in for a module member that no interface declares")
-    required := interfaces
-  return required
+    reached := reached.push name
+    let here := written.filterMap fun (members, interface) =>
+      if members == #[name] then some interface else none
+    let deeper := written.filterMap fun (members, interface) =>
+      if members.size > 1 && members[0]? == some name then
+        some (members.extract 1 members.size, interface) else none
+    let (next, nextWritten) ← closeInterfaces (interfaces ++ here ++ inScope reached)
+    required := next
+    written := deeper ++ nextWritten
+  return (required, written)
 
 /-- The module instance that a module parameter, or a module member reached from it by `path`,
 stands for in the opaque typing (SP12): the module it stands for at the instance, with the
-interfaces through which the opaque typing knows it. Each application of a type member of them
-that `opened` does not hold is a fresh type, with the sorts of the bound that the interface
-writes on the member; each module member of them is the stand-in of its module, made when it
-is read. It is no root and has no package. -/
+interfaces through which the opaque typing knows it: those of its bound in place, of the `where`
+of an interface and of the `where`s in scope of the definition (`bounds`, from the parameter),
+which are part of its key. Each application of a type member of them that `opened` does not
+hold is a fresh type, with the sorts of the bound that the interface writes on the member and
+of the bounds that those `where`s write on it; each module member of them is the stand-in of
+its module, made when it is read. It is no root and has no package. -/
 def opaqueModule (reference : ParameterRef) (path : Array String)
-    (opened : Array (Array String × String × Array StaticValue)) (real : InstanceId) :
-    CompileM InstanceId := do
+    (opened : Array (Array String × String × Array StaticValue))
+    (bounds : Array (Array String × Option (String × Array StaticValue) × DeclarationId))
+    (real : InstanceId) : CompileM InstanceId := do
   let state ← get
   let program := state.program
   let some instanceKey := state.table.allocatedKey? real | throw .abandoned
+  -- the bounds of the modules above this one, of this one and of those below it
+  let bounds := bounds.filter fun (where_, _, _) =>
+    where_ == path.extract 0 where_.size || path == where_.extract 0 path.size
   let key : InstanceKey :=
-    { instanceKey with opaqueFor := some { parameter := reference, path, opened }, owner := none }
+    { instanceKey with opaqueFor := some { parameter := reference, path, opened, bounds }, owner := none }
   if let some existing := state.table.find? key then return existing
   let some actual := state.table.content? real | throw (.waiting "a module whose members are not evaluated")
   let some interfaces := actual.moduleInterfaces? | throw (.waiting "a module whose members are not evaluated")
@@ -322,8 +365,18 @@ def opaqueModule (reference : ParameterRef) (path : Array String)
       guard (decl.kind != .lawMember)
       return (program.nameOf b.declaration, .fromReceiver real)
     | _ => #[]
-  let required ← standInInterfaces reference path
+  let (required, written) ← standInKnowledge reference path bounds
   let kept := interfaces.applications.filter fun (id, _) => required.contains id
+  -- the sorts that a `where` gives a type member: of an interface, on the member; of the
+  -- definition, on the application of the member that has no static argument
+  let givenSorts (name : String) : CompileM (Array String) := do
+    let fromInterfaces := written.filterMap fun (members, interface) =>
+      if members == #[name] then some interface else none
+    let fromScope := bounds.filterMap fun
+      | (where_, some (member, values), interface) =>
+        if where_ == path && member == name && values.isEmpty then some interface else none
+      | _ => none
+    return (← closeInterfaces (fromInterfaces ++ fromScope)).1.filterMap (state.sortNames[·]?)
   let inst ← modifyGetResults fun results =>
     let table := results.signatures
     let results := { results with signatures := default }
@@ -337,9 +390,12 @@ def opaqueModule (reference : ParameterRef) (path : Array String)
   for (member, found) in ← interfaceMembers (kept.map (·.1)) do
     match found.node with
     | .member (.typeMember _ name _ bound) =>
-      let sorts ← match bound with
+      let declared ← match bound with
         | some bound => boundSorts { file := found.file } bound
         | none => pure #[]
+      let mut sorts := declared
+      for sort in ← givenSorts name.text do
+        unless sorts.contains sort do sorts := sorts.push sort
       typeMembers := typeMembers.push (name.text, sorts, member, !(ownParameters program found).isEmpty)
     | .member (.moduleMember _ name _) => moduleMembers := moduleMembers.push name.text
     | _ => pure ()
@@ -523,7 +579,7 @@ mutual
       let some standIn := (state.table.allocatedKey? inst).bind (·.opaqueFor) | return actual
       let opened := standIn.opened.filterMap fun (path, member, values) =>
         if path[0]? == some name then some (path.extract 1 path.size, member, values) else none
-      return some (.«module» (← opaqueModule standIn.parameter (standIn.path.push name) opened below))
+      return some (.«module» (← opaqueModule standIn.parameter (standIn.path.push name) opened standIn.bounds below))
     | member => return member
 
   /-- A member of a static thing at an instance: of a type, from the vocabulary and from TY11;
@@ -545,8 +601,18 @@ mutual
               | refuse "SP6" place
                   s!"cannot infer `{parameter.name.text}` of `{name}`; write `{name}<{parameter.name.text} = …>`"
             return value
-          let opened := (((state.table.allocatedKey? inst).bind (·.opaqueFor)).map (·.opened)).getD #[]
+          let standIn := (state.table.allocatedKey? inst).bind (·.opaqueFor)
+          let opened := (standIn.map (·.opened)).getD #[]
           unless opened.contains (#[], name, values) do
+            -- the sorts that a `where` in scope of the definition gives this application
+            let given := ((standIn.map fun standIn => standIn.bounds.filterMap fun
+              | (where_, some (member, written), interface) =>
+                if where_ == standIn.path && member == name && written == values then some interface
+                else none
+              | _ => none).getD #[])
+            let mut sorts := sorts
+            for sort in (← closeInterfaces given).1.filterMap (state.sortNames[·]?) do
+              unless sorts.contains sort do sorts := sorts.push sort
             return .value (.type (.opaque inst name values sorts))
           match actual with
           | .fromReceiver receiver => resolveModuleMember receiver name place
