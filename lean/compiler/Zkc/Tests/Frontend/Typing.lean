@@ -299,7 +299,9 @@ private def expectedFixtureRoots : List ExpectedRoot :=
    ⟨"formal-signature-facts", .one "t::r", .waiting "specification type in executable code"⟩,
    ⟨"opaque-second-application", .one "t::use_it", .waiting Static.secondApplication⟩,
    ⟨"opaque-scope-conjunct-waits", .one "t::use_it", .waiting Static.memberOfFreshType⟩,
-   ⟨"opaque-clause-specification-conjunct", .one "t::Use", .waiting Static.unboundSpecificationParameter⟩]
+   ⟨"opaque-clause-specification-conjunct", .one "t::Use", .waiting Static.unboundSpecificationParameter⟩,
+   ⟨"opaque-clause-observes-beside-a-specification-conjunct", .one "t::Use",
+     .waiting Static.unboundSpecificationParameter⟩]
 
 /-- These checks intentionally give the driver a stale or incomplete expectation. Check
 the diagnostics themselves, including the instance that moved in source order. -/

@@ -10,6 +10,7 @@ import Zkc.Frontend.Emit.Dependencies
 import Zkc.Frontend.Emit.Function
 import Zkc.Frontend.Emit.Wording
 import Zkc.Frontend.Passes.Events
+import Zkc.Frontend.Static.Reading
 import Zkc.Frontend.Passes.Placement
 import Zkc.Frontend.Static.Evaluate
 import Zkc.Frontend.Typed.Number
@@ -359,14 +360,24 @@ def protocolBody (inst : InstanceId) (typeBody : InstanceId → Span → Compile
       -- the body is deployed: a specification conjunct writes nothing in its opaque typing
       -- (SP11). The clauses of its contract are specification items, and read them
       let (opaqueArguments, over) ← opaqueValues name found instanceKey.arguments instanceKey.specification false
-      -- only where a clause is typed: a contract without one reads nothing, and no wait of that
-      -- reading reaches the body
-      let clauseArguments ←
+      -- only where a clause is typed: a contract without one reads nothing. Where the
+      -- instance has no value for a specification-only parameter that a conjunct names, that
+      -- reading waits: there are no arguments of it then
+      let clauseArguments? : Option (Array StaticValue) ←
         if !(← hasDecidingClause instanceKey.declaration) ||
             (specificationParameters state.program found).isEmpty then
-          pure opaqueArguments
+          pure (some opaqueArguments)
         else do
-          pure (← opaqueValues name found instanceKey.arguments instanceKey.specification true).1
+          let saved ← get
+          tryCatchThe Interrupt
+            (some <$> (·.1) <$> opaqueValues name found instanceKey.arguments instanceKey.specification true)
+            fun
+              | .waiting reason =>
+                if reason == Static.unboundSpecificationParameter then do
+                  modify fun state => { state with log := saved.log, stack := saved.stack }
+                  pure none
+                else throw (.waiting reason)
+              | interrupt => throw interrupt
       let frame : ChainFrame :=
         { subject := .ofText s!"the opaque typing of `{name}` over {", ".intercalate over.toList}"
           span := place }
@@ -375,7 +386,20 @@ def protocolBody (inst : InstanceId) (typeBody : InstanceId → Span → Compile
         let (_, _, typings) ← elaborateProtocol inst description name opaqueEnv head
           statements returned[0]? lowered.locals typeBody {} («opaque» := true)
         -- the contract in the opaque typing too: its places are resolved as the body's are
-        let clauseTypings ← opaqueClauseTypings inst clauseArguments instanceKey.specification typeBody
+        let clauseTypings ← match clauseArguments? with
+          | some clauseArguments =>
+            opaqueClauseTypings inst clauseArguments instanceKey.specification typeBody
+          | none =>
+            -- a specification conjunct is no part of the admission of a deployed item (SP11):
+            -- clauses that are typed without it, as the body reads, are typed so. Clauses that
+            -- are not may need what the conjunct gives, so they wait for its values
+            let typed ← Static.onCopy (keep := (·.2)) do
+              let errors := (← get).log.errors
+              let typings ← opaqueClauseTypings inst opaqueArguments instanceKey.specification typeBody
+              return (typings, (← get).log.errors == errors)
+            match typed with
+            | .ok (typings, true) => pure typings
+            | _ => waitFor Static.unboundSpecificationParameter
         placeResolutions name found instanceKey.arguments (typings ++ clauseTypings)
     else pure {}
   let errors := (← get).log.errors

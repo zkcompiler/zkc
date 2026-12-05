@@ -321,6 +321,9 @@ def readRound (found : Declaration) (family : FamilyId) (env plain : CompileM En
     let scopeEnv := { env with file := ((program.scopes[reference.scope]?).map (·.file)).getD env.file }
     for sort in bound.sorts do
       let .reference sortReference := sort | continue
+      -- a bound in place is read as the same bound in a `where` is: one that names a
+      -- specification-only parameter is read by the specification items alone (SP11)
+      if !specificationItem && (← mentionsSpecParameter (.reference sortReference)) then continue
       let outcome ← attempt loud false do
         let (interface, arguments) ← evalInterface scopeEnv sortReference
         let state ← get

@@ -1654,7 +1654,7 @@ met in a definition generic over both.
 
 A conjunct that mentions a specification-only parameter (SP11) is read by the
 specification items of its scope, whose instances have checked it at the values given, and by
-no deployed item: a deployed body that names a member which only such a conjunct gives is
+no deployed item; a bound in place that mentions one is read in the same way: a deployed body that names a member which only such a conjunct gives is
 refused, and an equation of such a conjunct opens nothing there. The instance checks every
 `where` as it did (SP4).
 
@@ -1672,9 +1672,11 @@ definitions there. **Messages:** "`==` is not defined for `<X::T>` in a definiti
 in a definition generic over `<X>` the type member is opaque; apply `<X::constant>`", each with
 the chain line "in the opaque typing of `<indicator>` over `<X>: <Algebra>`". For a type member
 of a module member the first reads "in a definition generic over `<X>` with `<X::M>: <J>`".
-"`<X>` has no member `<mul>` in the opaque typing, where it is known through `<Algebra>`", which
-goes on, where a specification conjunct bounds `<X>` by an interface that declares the member,
-"; a conjunct of a `where` that mentions a specification-only parameter declares `<mul>` for
+"`<X>` has no member `<mul>` in the opaque typing, where it is known through `<Algebra>`" (or
+"through no interface"), which
+goes on, where a bound that mentions a specification-only parameter bounds `<X>` by an
+interface that declares the member,
+"; a bound that mentions a specification-only parameter declares `<mul>` for
 specification items only". "`<sq>` requires `<Y: Extra>`: `<X>` is known through `<Carrier>`
 only in the opaque typing, and not through `<Extra>`". "`<same>` requires `<X::T == Y::T>`,
 which is `<A::T == B::T>` here and does not hold: two type members of module parameters are

@@ -2078,7 +2078,7 @@ section<C: Carrier>:
 def use_it(x: nat) -> bool: f<Naturals, spec e = 1>(x)
 // says declares `U` for specification items only
 
-=== opaque-clause-specification-conjunct | wait | the clauses of a protocol read a specification conjunct, and wait where the instance has no value for its parameter (SP12, SP11)
+=== opaque-clause-specification-conjunct | wait | clauses that need what a specification conjunct gives wait where the instance has no value for its parameter (SP12, SP11)
 module t
 interface Carrier:
     type T
@@ -2094,6 +2094,45 @@ spec for Send:
 pub protocol Use roles(P, V)(x: [nat; 1] @(P, V), y: [nat; 1] @P):
     Send<Lists, spec e = 1>(x, y)
 // waits a specification-only parameter
+
+=== opaque-clause-without-the-specification-conjunct | accept | a specification conjunct is no part of the admission of a deployed protocol: clauses that are typed without it are typed as the body reads (SP11, SP12)
+module t
+interface Carrier:
+    type T
+module Lists: Carrier:
+    type T = [nat; 1]
+relation Holds(x: nat): true
+protocol Send<X: Carrier, spec e: nat> roles(P, V)(x: nat @(P, V)) where (X::T == [nat; e]):
+    guard @V true
+spec for Send:
+    proves @V Holds(x)
+protocol Use roles(P, V)(x: nat @(P, V)):
+    Send<Lists, spec e = 1>(x)
+
+=== opaque-clause-observes-beside-a-specification-conjunct | wait | a clause that observes the carrier is not admitted because a specification conjunct beside it cannot be read (SP11, SP12)
+module t
+interface Carrier:
+    type T
+module Lists: Carrier:
+    type T = [nat; 1]
+pub relation Zero(x: [nat; 1]): x == [0]
+pub protocol Send<X: Carrier, spec e: nat> roles(P, V)(x: X::T @(P, V)) where (e <= 8):
+    guard @V true
+spec for Send:
+    proves @V Zero(x)
+pub protocol Use roles(P, V)(x: [nat; 1] @(P, V)):
+    Send<Lists, spec e = 1>(x)
+// waits a specification-only parameter
+
+=== opaque-specification-bound-in-place | refuse SP12 6 | a bound in place that names a specification-only parameter is read as the same bound of a `where` is: by no deployed item (SP11, SP12)
+module t
+interface Sized<n: nat>:
+    def size() -> nat
+module Lists: Sized<1>:
+    def size(): 1
+pub def first<X: Sized<e>, spec e: nat>(u: nat) -> nat: X::size()
+def use_it(u: nat) -> nat: first<Lists, spec e = 1>(u)
+// says declares `size` for specification items only
 
 === opaque-specification-equation-item | accept | a specification item reads the equation that a specification conjunct writes (SP12, SP11)
 module t

@@ -386,21 +386,30 @@ def specificationConjunctDeclares (standIn : OpaqueFor) (name : String) : Compil
             | _ => false
       | _ => false
     | _ => false
+  -- the bounds on the stand-in: the bound in place of the parameter, and those of the `where`s
+  let mut bounds : Array (Option Lowered.Expr × Array Lowered.SortTerm) := #[]
+  if standIn.path.isEmpty then
+    if let some lowered := modules.loweredScope? parameter.scope then
+      if let some bound := (lowered.bounds[parameter.index]?).getD none then
+        bounds := bounds.push (none, bound.sorts)
   for scope in scopes do
     let some lowered := modules.loweredScope? scope | continue
     for constraint in lowered.constraints do
       let .bound _ subject sorts := constraint | continue
-      unless ofStandIn subject do continue
-      for sort in sorts do
-        let Lowered.SortTerm.reference reference := sort | continue
-        let .reference _ segments := reference
-        let head : Option DeclarationId := segments.findSomeRev? fun
-          | Lowered.Segment.segment (.declaration id) _ _ => some id
-          | _ => none
-        let some interface := head | continue
-        unless (declaredMember? state.program (.ordered #[(interface, #[])]) name).isSome do continue
-        if (← mentionsSpecParameter subject) || (← mentionsSpecParameter (.reference reference)) then
-          return true
+      if ofStandIn subject then bounds := bounds.push (some subject, sorts)
+  for (subject?, sorts) in bounds do
+    for sort in sorts do
+      let Lowered.SortTerm.reference reference := sort | continue
+      let .reference _ segments := reference
+      let head : Option DeclarationId := segments.findSomeRev? fun
+        | Lowered.Segment.segment (.declaration id) _ _ => some id
+        | _ => none
+      let some interface := head | continue
+      unless (declaredMember? state.program (.ordered #[(interface, #[])]) name).isSome do continue
+      let ofSubject ← match subject? with
+        | some subject => mentionsSpecParameter subject
+        | none => pure false
+      if ofSubject || (← mentionsSpecParameter (.reference reference)) then return true
   return false
 
 /-- Refuses a member that no interface known for a stand-in declares (SP12): a stand-in has
@@ -409,12 +418,13 @@ def noMemberOfStandIn {α : Type} (inst : InstanceId) (name : String) (place : S
   let state ← get
   let some standIn := (state.table.allocatedKey? inst).bind (·.opaqueFor)
     | throw (.defect "a refusal for a stand-in that is none")
-  let known := " + ".intercalate ((← knownInterfaces inst).toList.map state.program.nameOf)
+  let interfaces := (← knownInterfaces inst).toList.map state.program.nameOf
+  let known := if interfaces.isEmpty then "no interface" else s!"`{" + ".intercalate interfaces}`"
   let hint := if ← specificationConjunctDeclares standIn name then
-      s!"; a conjunct of a `where` that mentions a specification-only parameter declares `{name}` for specification items only"
+      s!"; a bound that mentions a specification-only parameter declares `{name}` for specification items only"
     else ""
   refuse "SP12" place
-    s!"`{standInText state.program standIn}` has no member `{name}` in the opaque typing, where it is known through `{known}`{hint}"
+    s!"`{standInText state.program standIn}` has no member `{name}` in the opaque typing, where it is known through {known}{hint}"
 
 /-- Read assigned arguments in declaration order, reporting any unsolved slot (SP6). -/
 def requiredArguments {α : Type} (id : DeclarationId) (assigned : Std.HashMap ParameterRef α)
