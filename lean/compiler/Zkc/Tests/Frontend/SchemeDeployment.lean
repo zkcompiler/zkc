@@ -192,8 +192,9 @@ def rows : List Row := [
       "    z <- send x to V\n" ++
       "    guard @V z == a\n\n" ++
       "scheme DrawsProof = Draws:\n" ++ derived
-    -- the counts of units: a challenge, a position, four units, one unit
-    schemes := [("DrawsProof", .deployed 2 1 6 4)] },
+    -- the reaches: a position (16, the index and the `bool`), four units, one unit, a challenge
+    -- and a position (64, the pair), three challenges (144, the collection)
+    schemes := [("DrawsProof", .deployed 2 1 6 5)] },
   { title := "a protocol with no coin, the prover written, and the layout written"
     source := moduleOf <|
       "protocol NoCoin roles(P, V)(x: Fr @(P, V)):\n" ++
