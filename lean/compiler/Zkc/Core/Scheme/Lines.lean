@@ -46,11 +46,12 @@ absorbed is made units by the composition over the leaves of the suite's unit la
 as bytes and then the value (`Lines.Derived.unitsUnder`), and a coin is drawn by its plan
 (`Lines.Derived.plan`), with the suite's decoders. Derived (`Lines.Derived.telling`): the
 state is the suite's, it starts with the suite's `start` on the bytes of the session, takes
-units by the suite's `absorb`, and the units of a draw are the suite's `squeeze` at the draw's
-count. Asked (`Lines.Derived.asking`): the state is the transcript, which is what was absorbed
-and the counts of the draws made after each absorption, in order, and the units of a draw are
-the answer of the service to the bytes of the session and the transcript with that draw, the
-verifier's request, which the prover hears. So the question holds what the suite's members
+units by the suite's `absorb`, and the units of a coin are the suite's `squeeze` at the coin's
+reach, applied once. Asked (`Lines.Derived.asking`): the state is the transcript, which is what
+was absorbed and the reaches of the coins drawn after each absorption, in order, and the units
+of a coin are the answer of the service to the bytes of the session and the transcript with
+that coin, the verifier's one request for the coin, which the prover hears. A coin whose draw
+reads no unit asks for nothing in either world. So the question holds what the suite's members
 are applied to where the coins are derived, and the asked world calls neither `start` nor
 `absorb` nor `squeeze`. The resolution does not know the world and asks every derived
 scheme for those members, so a declaration whose suite lacks one has no lines in either world.
@@ -67,10 +68,10 @@ attempt that returns, under the lines and the writer from their first states, re
 
 The sampler is the lowest line and has no state. It answers a coin of the prover that nobody
 hears by the draw that the record holds for the coin's slot, the same kind of plan as a public
-coin's, with the suite's decoders (`Draw`); the source of its units is the declared sampler at
-the count of each draw, at the prover's inputs, the session, the bytes of the coin's place
-(`encodePlace`: the tag of a sample, the frames of its path in order, then its key), the
-number of its attempt and the number of the draw, counted from `0` for each coin. A decoder
+coin's, with the suite's decoders (`Draw`), read the same way (`Draw.read`); its units are the
+declared sampler's at the draw's reach, applied once to the prover's inputs, the session, the
+bytes of the coin's place (`encodePlace`: the tag of a sample, the frames of its path in order,
+then its key) and the number of its attempt. A decoder
 that gives nothing at its bound stops the prover `exhausted` at the coin. A coin that a line asks has no
 entry and stops `undefined` under the sampler, until its line gives it one. The bytes of a
 place name the occurrence (`encodePlace_injective`): below the retry the sampler sees the
@@ -153,11 +154,11 @@ def Lines.refusesStatement (i : Nat) : Stop :=
   .declared .refused ⟨[.line Lines.tells], ⟨i⟩⟩
 
 /-- **The transcript of the asked world**, as a type: a list of entries, each the units of one
-absorption with the counts of the draws made after it. -/
+absorption with the reaches of the coins drawn after it. -/
 abbrev transcriptTy (unitTy : V.Ty) : V.Ty :=
   .seq (.tuple (.cons (.seq unitTy none) (.cons (.seq .nat none) .nil))) none
 
-/-- A transcript with one more draw, of a count, after its last absorption. -/
+/-- A transcript with one more coin, of a reach, after its last absorption. -/
 def Transcript.drawn {U : Type} :
     List (List U × (List Nat × Unit)) → Nat → List (List U × (List Nat × Unit))
   | [], count => [([], ([count], ()))]
@@ -254,8 +255,8 @@ def Derived.takeUnits (d : L.DerivedPart)
   | .ok (.cons next .nil) => .ok next
   | .error why => .error why
 
-/-- The units of a draw of a count and the suite's state after it, by its `squeeze` at the
-count; `undefined` at a count that the record has no `squeeze` for. -/
+/-- The units of a coin of a reach and the suite's state after it, by its `squeeze` at the
+reach; `undefined` at a reach that the record has no `squeeze` for. -/
 def Derived.squeezeAt (d : L.DerivedPart)
     (s : M.Val d.stateTy) (count : Nat) :
     Except Stop (List (M.Val d.unitTy) × M.Val d.stateTy) :=
@@ -344,36 +345,40 @@ def Derived.firstAsked (d : L.DerivedPart)
   | .ok inputs => .ok (inputs.map fun units => (units, ([], ())))
   | .error why => .error why
 
-/-- **The sampler as a source of units**, for the draws of a coin at an occurrence, on the
-number of the next draw: the declared sampler at the draw's count, at the prover's inputs, the
-bytes of the session, the bytes of the coin's place, the number of its attempt and the number
-of the draw; `undefined` at a count that the record has no sampler for. -/
+/-- **The units of a sample**, for a coin at an occurrence whose draw reads `reach` units:
+the declared sampler at the reach, applied once to the prover's inputs, the bytes of the
+session, the bytes of the coin's place and the number of its attempt; none, and no sampler
+applied, at the reach `0`; `undefined` at another reach that the record has no sampler for. -/
 def Derived.samplerAt (d : L.DerivedPart) (ins : HList (RV M L.prover) L.entry.ins)
-    (at_ : Occurrence) (number count : Nat) : Local (List (M.Val d.unitTy) × Nat) :=
-  match d.samplers.find count with
-  | none => .halt .undefined
-  | some sampler =>
-      match Local.result (sampler.eval M (L.fnTable M)
-          (HList.append (heldValues M L.prover ins)
-            (.cons (labelValue M d.session d.sessionBytes)
-              (.cons (labelValue M (encodePlace at_) (encodePlace_bytes at_))
-                (.cons (at_.attempt : Nat) (.cons (number : Nat) .nil)))))) with
-      | .ok (.cons units .nil) => .done (units, number + 1)
-      | .error why => .halt why
+    (at_ : Occurrence) (reach : Nat) : Except Stop (List (M.Val d.unitTy)) :=
+  if reach = 0 then .ok []
+  else
+    match d.samplers.find reach with
+    | none => .error .undefined
+    | some sampler =>
+        match Local.result (sampler.eval M (L.fnTable M)
+            (HList.append (heldValues M L.prover ins)
+              (.cons (labelValue M d.session d.sessionBytes)
+                (.cons (labelValue M (encodePlace at_) (encodePlace_bytes at_))
+                  (.cons (at_.attempt : Nat) .nil))))) with
+        | .ok (.cons units .nil) => .ok units
+        | .error why => .error why
 
 /-- **The sample of a private coin of the prover, at a model**: the value that the record's
-draw for the coin's slot and law gives over the sampler as its source, from the draw of the
-number `0`. A decoder that gives nothing at its bound stops `exhausted` at the coin's occurrence
-under the sampler's own key. -/
+draw for the coin's slot and law reads from the sampler's units at the draw's reach, as a
+public coin's is read from the suite's (`Draw.read`). A decoder that gives nothing at its bound
+stops `exhausted` at the coin's occurrence under the sampler's own key. -/
 def Derived.sample (d : L.DerivedPart) (ins : HList (RV M L.prover) L.entry.ins) :
     Samples M := fun at_ law τ =>
   match d.sampled.find at_.slot τ with
   | none => .error .undefined
   | some found =>
       if found.1 = law then
-        Local.result
-          ((found.2.run M (L.fnTable M) (d.samplerAt M L ins at_) id
-            (.declared .exhausted (at_.under (.line Lines.samples))) 0).map (·.1))
+        match d.samplerAt M L ins at_ (Draw.reach found.2) with
+        | .error why => .error why
+        | .ok units =>
+            found.2.read M (L.fnTable M) (.declared .exhausted (at_.under (.line Lines.samples)))
+              units
       else .error .undefined
 
 /-- The prover's process under the sampler, where the scheme derives its samples. -/

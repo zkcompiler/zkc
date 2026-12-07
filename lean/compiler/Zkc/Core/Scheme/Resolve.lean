@@ -17,12 +17,12 @@ the resolution that looks no member up. The second looks each asked member up.
 `Declaration.resolve` checks a declaration against its entry and finds, for every event of the
 entry's shape that a line of the scheme reads, the definition of the program that the line
 applies there: the leaves of the suite's unit layout for a message that is absorbed, the draw
-of a coin under the suite (its decoders, with the suite's `squeeze` at their counts), the
+of a coin under the suite (its decoders, with the suite's `squeeze` at the coin's reach), the
 leaves of the layout for a message that is written and for a coin that is carried, the
 definition that recovers a message, the definition that derives a sample. The result holds them
 in tables, by slot or by leaf type, each a reference with the signature that was checked, with
 the order in which a layout that is read whole reads its values. The suite's members are named
-one for one: `start`, `absorb`, the leaves of its unit layout, `squeeze` at a count, a decoder. Nothing in it is a function: a second
+one for one: `start`, `absorb`, the leaves of its unit layout, `squeeze` at a reach, a decoder. Nothing in it is a function: a second
 reader of the record, such as a back end that writes a verifier, looks nothing up again.
 
 A slot is the keys of the lines that added an event and the site of the program's event that
@@ -129,8 +129,7 @@ inductive Resolution.Check where
   | samplerInputs
   /-- Each coin of the prover that nobody hears has a draw under the suite. -/
   | samplerLaw
-  /-- One of the declared samplers has the signature at the count of each draw of a
-  sample. -/
+  /-- One of the declared samplers has the signature at the reach of each sample. -/
   | samplerSignature
   /-- The suite has a start. -/
   | suiteStart
@@ -141,7 +140,7 @@ inductive Resolution.Check where
   | statementUnits
   /-- And for every leaf type of each message that the transcript absorbs. -/
   | messageUnits
-  /-- The suite has a `squeeze` at the count of every draw of a coin. -/
+  /-- The suite has a `squeeze` at the reach of every coin. -/
   | suiteSqueeze
   /-- The law of a coin that the transcript derives has a signature. -/
   | law
@@ -220,45 +219,57 @@ def SlotTable.find {β : V.Ty → Type} (slot : Slot) (τ : V.Ty) :
   | (s, ⟨σ, b⟩) :: rest =>
       if same : s = slot ∧ σ = τ then some (same.2 ▸ b) else SlotTable.find slot τ rest
 
-/-- The suite's `squeeze` at each count that a draw reads. -/
+/-- The suite's `squeeze` at each reach of a coin: the units that one coin reads, asked for
+once. -/
 abbrev SqueezeTable (V : Vocabulary) (fns : List (FnHeader V)) (stateTy unitTy : V.Ty) :=
-  List ((count : Nat) × TypedFnRef V fns [stateTy] [squeezed stateTy unitTy count])
+  List ((reach : Nat) × TypedFnRef V fns [stateTy] [squeezed stateTy unitTy reach])
 
-/-- The `squeeze` at a count. -/
-def SqueezeTable.find {fns : List (FnHeader V)} {stateTy unitTy : V.Ty} (count : Nat) :
+/-- The `squeeze` at a reach. -/
+def SqueezeTable.find {fns : List (FnHeader V)} {stateTy unitTy : V.Ty} (reach : Nat) :
     SqueezeTable V fns stateTy unitTy →
-    Option (TypedFnRef V fns [stateTy] [squeezed stateTy unitTy count])
+    Option (TypedFnRef V fns [stateTy] [squeezed stateTy unitTy reach])
   | [] => none
   | ⟨other, squeeze⟩ :: rest =>
-      if same : other = count then some (same ▸ squeeze) else SqueezeTable.find count rest
+      if same : other = reach then some (same ▸ squeeze) else SqueezeTable.find reach rest
 
-/-- The declared sampler at each count that a draw of a sample reads: from the sampler's
-operands to the units of one draw. -/
+/-- The declared sampler at each reach of a sample: from the sampler's operands to the units
+that one sample reads. -/
 abbrev SamplerTable (V : Vocabulary) (fns : List (FnHeader V)) (operands : List V.Ty)
     (unitTy : V.Ty) :=
-  List ((count : Nat) × TypedFnRef V fns operands [.seq unitTy (some count)])
+  List ((reach : Nat) × TypedFnRef V fns operands [.seq unitTy (some reach)])
 
-/-- The sampler at a count. -/
+/-- The sampler at a reach. -/
 def SamplerTable.find {fns : List (FnHeader V)} {operands : List V.Ty} {unitTy : V.Ty}
-    (count : Nat) : SamplerTable V fns operands unitTy →
-    Option (TypedFnRef V fns operands [.seq unitTy (some count)])
+    (reach : Nat) : SamplerTable V fns operands unitTy →
+    Option (TypedFnRef V fns operands [.seq unitTy (some reach)])
   | [] => none
   | ⟨other, sampler⟩ :: rest =>
-      if same : other = count then some (same ▸ sampler) else SamplerTable.find count rest
+      if same : other = reach then some (same ▸ sampler) else SamplerTable.find reach rest
 
 /-- The operands of a scheme's sampler: the inputs that the prover holds, the bytes of the
-session, the bytes of the coin's place, the number of its attempt, the number of the draw. -/
+session, the bytes of the coin's place, the number of its attempt. -/
 abbrev samplerOperands (prover : Role) (entry : ProtocolHeader V) : List V.Ty :=
-  held prover entry.ins ++ [bytesTy, bytesTy, .nat, .nat]
+  held prover entry.ins ++ [bytesTy, bytesTy, .nat]
+
+/-- **The reaches that a table must hold**: each coin's site with the reach of its draw, for
+the coins whose draw reads a unit. A coin that reads none asks for nothing. -/
+def reachesAsked {fns : List (FnHeader V)} {unitTy : V.Ty}
+    (coins : List (Site × V.LawKey × V.Ty))
+    (draws : SlotTable V fun τ => V.LawKey × Draw V fns unitTy τ) : List (Site × Nat) :=
+  coins.filterMap fun coin =>
+    match SlotTable.find (Slot.ofSite coin.1) coin.2.2 draws with
+    | some found =>
+        if Draw.reach found.2 = 0 then none else some (coin.1, Draw.reach found.2)
+    | none => none
 
 /-- The transcript's part of a resolved declaration, which names the suite's members one for
 one: the suite's module, the type of its state and of its units, its start and its absorption,
 the bytes of the session, the leaves of its unit layout (for the types of a label, of the
 statement's inputs and of the messages that are absorbed), the messages that are absorbed, each
 with its kind, the draw of each coin that is derived, with the coin's law, and the suite's
-`squeeze` at each count that those draws read; and, where the scheme derives its samples, the
-draw of each coin of the prover that nobody hears, with the declared sampler at each count
-that those draws read. -/
+`squeeze` at the reach of each of those draws; and, where the scheme derives its samples, the
+draw of each coin of the prover that nobody hears, with the declared sampler at the reach of
+each of those draws. A draw that reads no unit has no entry. -/
 structure Lines.Derived (V : Vocabulary) (fns : List (FnHeader V)) (operands : List V.Ty) where
   suite : ModuleRef
   stateTy : V.Ty
@@ -400,7 +411,7 @@ entry: `Lines.heldOf` against `wire`); every leaf type of a type that the proof 
 leaf in the table; each coin of the prover that nobody hears has the
 definition that derives it, where the scheme declares one; the suite's unit layout has a leaf
 for every leaf type of a label, of each input of the statement and of each message that is
-absorbed, and the suite a `squeeze` at the count of every draw; the label of a message at
+absorbed, and the suite a `squeeze` at the reach of every coin that reads a unit; the label of a message at
 each slot that is absorbed, of a draw at each slot that has a plan, and of each input of the
 statement is shorter than `2^64` bytes, which the format of a label asks, so that with those
 leaves the unit layout writes every label that the line computes; two messages that are
@@ -442,9 +453,9 @@ def covers : Bool :=
         ((bytesTy :: statementOf D.entry D.prover D.verifier ++ d.absorbed.map (·.2.1)).all
           fun absorbed => absorbed.leafTypes.all fun leaf => (d.units.find leaf).isSome) &&
         (d.derived.all fun coin =>
-          coin.2.2.2.counts.all fun count => (d.squeezes.find count).isSome) &&
+          Draw.reach coin.2.2.2 = 0 || (d.squeezes.find (Draw.reach coin.2.2.2)).isSome) &&
         (d.sampled.all fun coin =>
-          coin.2.2.2.counts.all fun count => (d.samplers.find count).isSome) &&
+          Draw.reach coin.2.2.2 = 0 || (d.samplers.find (Draw.reach coin.2.2.2)).isSome) &&
         (d.absorbed.all fun entry =>
           decide ((msgLabel entry.1.site).length < Format.naturalBound)) &&
         (d.derived.all fun entry =>
@@ -792,8 +803,8 @@ def resolveSampled (enc : VocabEncoder V) (a : Admitted V) (suite : ModuleRef)
       | none => Resolution.refuse declKey .samplerLaw e.site
   | none => .ok none
 
-/-- **The declared sampler at each count that is asked**, each at the site of the coin whose
-draw asks for it: a count that the table has is not looked up again, and one at which none of
+/-- **The declared sampler at each reach that is asked**, each at the site of the coin whose
+draw asks for it: a reach that the table has is not looked up again, and one at which none of
 the declared definitions has the sampler's signature is refused at its site. -/
 def resolveSamplers (a : Admitted V) (keys : List Key) (operands : List V.Ty) (unitTy : V.Ty)
     (declKey : Key) :
@@ -840,8 +851,8 @@ def resolveLaw (enc : VocabEncoder V) (a : Admitted V) (suite : ModuleRef)
           | none => Resolution.refuse declKey .lawMember e.site
   | none => .ok none
 
-/-- **The suite's `squeeze` at each count that is asked**, each at the site of the coin whose
-draw asks for it: a count that the table has is not looked up again, and one at which the
+/-- **The suite's `squeeze` at each reach that is asked**, each at the site of the coin whose
+draw asks for it: a reach that the table has is not looked up again, and one at which the
 suite has no `squeeze` is refused at its site. -/
 def resolveSqueezes (a : Admitted V) (suite : ModuleRef) (stateTy unitTy : V.Ty) (declKey : Key) :
     List (Site × Nat) → SqueezeTable V a.program.headers.fns stateTy unitTy →
@@ -870,9 +881,9 @@ def resolveSession (enc : VocabEncoder V) (a : Admitted V) (declaration : Declar
 /-- **The transcript's part of a derived scheme**, from what the scheme asks: the bytes of the
 session, the suite's start and absorption, the leaves of its unit layout for a label, for each
 input of the statement and for each message that is absorbed, the draw of each coin of the
-verifier that the prover hears, and the suite's `squeeze` at the counts of those draws; and,
+verifier that the prover hears, and the suite's `squeeze` at the reaches of those draws; and,
 where the scheme declares samplers, the draw of each coin of the prover that nobody hears and
-the sampler at the counts of those draws. -/
+the sampler at the reaches of those draws. -/
 def resolveDerived (enc : VocabEncoder V) (a : Admitted V) (declaration : Declaration)
     (entry : ProtocolHeader V) (asked : Asks V) (suite : ModuleRef)
     (tag : Option (List Nat)) (bounds : List (Key × Nat)) :
@@ -909,11 +920,7 @@ def resolveDerived (enc : VocabEncoder V) (a : Admitted V) (declaration : Declar
                 events
             let squeezes ←
               resolveSqueezes a suite stateTy suiteUnit declaration.key
-                (asked.derived.flatMap fun coin =>
-                  match SlotTable.find (Slot.ofSite coin.1) coin.2.2 derived with
-                  | some found => found.2.counts.map fun count => (coin.1, count)
-                  | none => [])
-                []
+                (reachesAsked asked.derived derived) []
             let sampled ←
               if declaration.samples.isEmpty then .ok []
               else
@@ -923,11 +930,7 @@ def resolveDerived (enc : VocabEncoder V) (a : Admitted V) (declaration : Declar
             let samplers ←
               resolveSamplers a declaration.samples (samplerOperands asked.prover entry)
                 suiteUnit declaration.key
-                (asked.sampled.flatMap fun coin =>
-                  match SlotTable.find (Slot.ofSite coin.1) coin.2.2 sampled with
-                  | some found => found.2.counts.map fun count => (coin.1, count)
-                  | none => [])
-                []
+                (reachesAsked asked.sampled sampled) []
             .ok ⟨suite, stateTy, suiteUnit, start, absorb, session, sessionBytes, units,
               asked.absorbed.map fun message =>
                 (Slot.ofSite message.1, ⟨message.2.1, message.2.2⟩),
