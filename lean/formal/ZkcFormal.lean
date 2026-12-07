@@ -17,6 +17,7 @@ public import ZkcFormal.Form.Publish
 public import ZkcFormal.Written.FeeRules
 public import ZkcFormal.OracleProcess
 public import ZkcFormal.Transfer
+public import ZkcFormal.Committed
 public import ZkcFormal.ReturnExperiment
 public import ZkcFormal.RoleRules
 public import ZkcFormal.Application
