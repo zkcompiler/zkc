@@ -222,7 +222,14 @@ def run (work : System.FilePath) (ctx : Context := {}) : IO Unit := do
     ("WithPrivateTheorem", ← replaceOnce honest.data ending ("private theorem hidden : stored = stored := rfl\n" ++ ending),
       "data control: WithPrivateTheorem.Stated states the theorem"),
     ("WithAuxiliaryName", ← replaceOnce honest.data ending ("theorem proof_1 : stored = stored := rfl\n" ++ ending),
-      "data control: WithAuxiliaryName.Stated states the theorem Published.proof_1")]
+      "data control: WithAuxiliaryName.Stated states the theorem Published.proof_1"),
+    -- a definition with a classical instance in a branch, and a decision that does not take it:
+    -- the kernel accepts the decision, and the audit's rule on what it evaluates refuses
+    ("WithClassicalBranch", ← replaceOnce honest.data ending
+        ("noncomputable def belowThree (n : Nat) : Bool :=\n" ++
+          "  if n = 7 then @decide (n = 7) (Classical.propDecidable _) else decide (n < 3)\n" ++
+          "theorem oneBelowThree : belowThree 1 = true := by decide\n" ++ ending),
+      "data control: WithClassicalBranch.Stated has the kernel evaluate a definition that reaches the choice: Published.belowThree")]
   let mut shapes := []
   for (name, text, refusal) in mutants do
     discard <| SubjectProject.add project s!"{name}.Stated".toName text .statements

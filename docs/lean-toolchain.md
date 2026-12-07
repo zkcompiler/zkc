@@ -34,7 +34,7 @@ The audit accepts generated public, private, empty, indexed, mutual, nested and 
 rejects counterfeit logical bodies, native bodies and replacement targets. Private `extern`
 and `implemented_by` controls verify that the imported private metadata remains visible.
 Ten isolated mutations additionally check the recognizer during its build. The complete
-suite has 21 negative controls; every control must fail by its intended rule.
+suite has 22 negative controls; every control must fail by its intended rule.
 
 Lean 4.36 also removed a redundant natural-number equality instance. Default instance search
 now finds `LawfulBEq Nat` through the order of naturals, and a proof that uses it (for example

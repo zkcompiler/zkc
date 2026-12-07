@@ -47,7 +47,7 @@ Run every command from the root of the repository.
 | `just test-written-charge` | build and run the unified formal checks driver (`zkc-formal-checks`) over source charges, goal clauses, direct publications, comparator controls and fixed-table sampling, then replay the charge issuer. Generated modules build and export under `bwrap` (bubblewrap) |
 | `just test-formal` | build and audit the formal library, its tests (including static compile-time controls) and the charge issuer together, then run the unified formal checks driver |
 | `just test-all` | full milestone validation gate: `just check`, `lake test`, full 5-library `just audit`, `just test-frontend`, `just test-packages`, `just test-formal`, `just test-interactive`, `just test-written-knowledge` and `just shake-check` |
-| `just audit-libs` | `lake exe zkc-audit --libs-only` in `lean/compiler`: compiler module coverage, library-only kernel replay of the core, vocabulary and subject library, and all 21 negative controls |
+| `just audit-libs` | `lake exe zkc-audit --libs-only` in `lean/compiler`: compiler module coverage, library-only kernel replay of the core, vocabulary and subject library, and all 22 negative controls |
 | `just audit` | build `ZkcCoreTests`, `ZkcVocabularyTests` and `zkc-audit`, then run `lake exe zkc-audit`: compiler module coverage and the full audit of the core, vocabulary, subject library, and core and vocabulary tests |
 | `just check` | the checks that need no build: `bash .github/scripts/public-tree-guard.sh`, `python3 scripts/check_docs.py --all`, `python3 lean/compiler/scripts/generate_unicode_tables.py --check`, and `python3 scripts/check_lean_hygiene.py` |
 | `just shake-check` | check that compiler (`Zkc.Core`, `Zkc.Vocabulary`, `Zkc.Subject`, `Zkc.Kernel`, `Zkc.Frontend`) and formal (`ZkcFormal`) library imports stay minimal under `lake shake` (requires built `.olean`s) |
@@ -159,7 +159,7 @@ the core, vocabulary, subject library, and core and vocabulary tests. `just test
 `lake exe zkc-audit --no-test-replay`, which checks coverage, axioms, native attributes and
 loaded test files across all five libraries while replaying the core, vocabulary and subject
 library. `just audit-libs` (`lake exe zkc-audit --libs-only`) runs the same coverage check,
-all 21 negative controls, and kernel replay of the three shipped libraries without requiring
+all 22 negative controls, and kernel replay of the three shipped libraries without requiring
 the test libraries to be built.
 
 - Every logical declaration is replayed through Lean's kernel, including its project import
@@ -171,6 +171,11 @@ the test libraries to be built.
   repository (`Zkc.Tools.Audit.allowedAxioms`): both audits read it, and so do the checks that
   read Lean's report of the axioms of a theorem. Explicit hypotheses of a theorem remain
   hypotheses.
+- No definition of a library that a proof makes the kernel evaluate reaches `Classical.choice`
+  through definitions. The roots are read from the proofs: the proposition and the instance of
+  each decision, and both sides of each equation that a kernel command states
+  (`Zkc.Kernel.evaluated`). The same rule is checked on a generated data module where it is
+  built, which must also have the kernel evaluate the admission.
 - No audited declaration carries `@[extern]`, an unrecognized `@[implemented_by]`, or a counterfeit
   `_unsafe_rec` implementation. Compiler-generated `_unsafe_rec` implementations are verified
   structurally against their `opaque` or safe recursive target. The new constructor-index native
@@ -180,7 +185,7 @@ the test libraries to be built.
   and the subject library may import both. These libraries are independent of the frontend. Root imports cover every library source file, and every
   test source is built and loaded.
 
-The audit accepts a positive fixture of generated helpers, refuses all 21 negative controls
+The audit accepts a positive fixture of generated helpers, refuses all 22 negative controls
 and fails if any expected result changes. Private declarations are loaded from
 `.olean.private`; the controls also check private native attributes. The
 [compiler guide](../lean/compiler/README.md#build-test-and-audit) describes the entry points.

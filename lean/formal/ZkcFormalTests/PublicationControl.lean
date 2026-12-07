@@ -1,13 +1,19 @@
 import Lean
 import ZkcFormal.Written.Publish
 import Zkc.Frontend.Written.Statement
+import Zkc.Tools.Audit
 
 /-!
 Controls of the shape of what the issuer publishes, read from the built modules.
 
 * `#data_module M of S`: the data module `M` with its subject `S` imports the modules of the
   issuer's list (`Statements.dataImports`) and no other, and through them no module of the
-  formal library; each of its declarations is a definition that is no instance, whose type
+  formal library; no definition of the module, of the compiler's library or of the formal
+  library, among what its proofs make the kernel evaluate, reaches `Classical.choice` through
+  definitions (the audit's rule, `Zkc.Tools.Audit.Evaluated`, where a module that the issuer
+  wrote is built: the issuer's own decisions are in no library), and the admission is among
+  what they make it evaluate, so that the rule did not read a module without its proofs; each
+  of its declarations is a definition that is no instance, whose type
   names no `Prop` and is no proposition, or a theorem that the subject reaches and that states a
   lookup in the installed program, or one of the package's listed names; it declares no inductive type; the subject, its tables, each
   row, its fields, its number and each decision are constructors over literals and declarations
@@ -276,6 +282,16 @@ elab "#data_module " m:ident " of " s:ident : command => do
   for imported in env.header.moduleData[index.toNat]!.imports do
     unless listed.contains imported.module do
       throwError "data control: {m.getId} imports {imported.module}, which is none of the issuer's list"
+  -- what the module's proofs make the kernel evaluate
+  let ofLibrary (module : Name) : Bool := module == m.getId || module.getRoot == `ZkcFormal ||
+    ((Zkc.Tools.Audit.compilerParts.find? fun (under, _) => under.isPrefixOf module).any
+      (·.2 == .library))
+  let evaluated := Zkc.Tools.Audit.Evaluated.check env
+    env.header.moduleData[index.toNat]!.constants ofLibrary
+  if let some found := evaluated.found[0]? then
+    throwError "data control: {m.getId} has the kernel evaluate a definition that reaches the choice: {found.line}"
+  unless evaluated.reached.contains ``Zkc.Core.admit do
+    throwError "data control: no proof of {m.getId} has the kernel evaluate the admission ({evaluated.decisions} decisions and {evaluated.equations} equations read)"
   let subject ← liftCoreM <| realizeGlobalConstNoOverloadWithInfo s
   let inModule (name : Name) : Bool := env.getModuleIdxFor? name == some index
   unless inModule subject do throwError "data control: the subject {subject} is no declaration of {m.getId}"
