@@ -17,7 +17,7 @@ it was given, and its entry is the protocol that the declaration names. The reco
 derived scheme starts its transcript on the bytes of the declaration's session
 (`Declaration.resolve_session`), which name the scheme (`Declaration.resolve_session_names`,
 from `resolveSessionBytes_injective`); so the verifiers of two declarations, each on a path
-that arrives at a draw's request, ask with the same operands only where the declarations are
+that arrives at a coin's request, ask with the same operands only where the declarations are
 one (`Declaration.question_names_scheme`). Every record meets
 `Statements.completeOnARun` (`lines_completeOnARun`, by `Lines.complete_on_run`) and
 `Statements.completeOnEveryPath` (`lines_completeOnEveryPath`, by `Lines.complete`).
@@ -235,13 +235,13 @@ theorem Declaration.resolve_session_names (enc : VocabEncoder V) (injective : en
     exact ⟨bytes', session'⟩
   exact (resolveSessionBytes_injective enc injective session session'').2
 
-/-- **A question at a draw names the scheme that asks it.** Two declarations that resolve,
+/-- **The question of a coin names the scheme that asks it.** Two declarations that resolve,
 each against a program, to records of derived schemes; the verifier of each under its own
-lines in the asked world, on a path of replies that arrives at a request at a draw's
-occurrence; the two requests with the same operands. Then the two declarations are one, with
+lines in the asked world, on a path of replies that arrives at its line's request for a
+coin; the two requests with the same operands. Then the two declarations are one, with
 the same definitions reached in the two programs. `Lines.Derived.verifier_asks` at the two
 paths, `Lines.Derived.asksOf_session`, and `Declaration.resolve_session_names`. A request of
-a program's own to the service is at no draw's occurrence, and nothing is said of it. -/
+a program's own to the service is not the line's, and nothing is said of it. -/
 theorem Declaration.question_names_scheme (enc : VocabEncoder V) (injective : enc.Injective)
     {M : Model V} {a a' : Admitted V} {declaration declaration' : Declaration} {L L' : Lines V}
     (resolved : declaration.resolve enc a = .ok (some L))
@@ -250,7 +250,7 @@ theorem Declaration.question_names_scheme (enc : VocabEncoder V) (injective : en
     {service service' : Key} {ins : HList (RV M L.verifier) L.entry.ins}
     {ins' : HList (RV M L'.verifier) L'.entry.ins}
     {steps steps' : List (Process.Step (RSig M))} {asked asked' : Key}
-    {hearers hearers' : List Role} {at' at'' at_ at_' : Occurrence} {n n' : Nat}
+    {hearers hearers' : List Role} {at' at'' at_ at_' : Occurrence}
     {operands : List V.Ty} {payload : HList M.Val operands} {τ' τ'' : V.Ty}
     (path : Process.Path
       (underRoles (L.verifierLines M (.asked service) ins)
@@ -260,8 +260,8 @@ theorem Declaration.question_names_scheme (enc : VocabEncoder V) (injective : en
       (underRoles (L'.verifierLines M (.asked service') ins')
         (roleMeaning M L'.admitted.program L'.callee L'.verifier [] ins'))
       steps' (.asks (.own (.request asked') hearers' at'' operands payload τ'')))
-    (draw : Lines.drawOf Lines.tells at' = some (at_, n))
-    (draw' : Lines.drawOf Lines.tells at'' = some (at_', n')) :
+    (draw : Lines.coinOf Lines.tells at' = some at_)
+    (draw' : Lines.coinOf Lines.tells at'' = some at_') :
     declaration = declaration' ∧
       declaration.reachedDefinitions a = declaration'.reachedDefinitions a' :=
   Declaration.resolve_session_names enc injective resolved resolved' some_ some_'
