@@ -662,15 +662,16 @@ def deploy (scheme : SchemeEntry) : CompileM SchemeOutcome := do
         for (slot, found) in [(Core.LayoutSlot.write, written), (Core.LayoutSlot.read, read)] do
           unless members.layout.any (fun named => named.slot == slot && named.instance_ == found) do
             members := { members with layout := members.layout.push ⟨slot, "leaf", found⟩ }
-    -- the decoders of the coins, and the `squeeze` at the count of each draw
+    -- the decoders of the coins, and the `squeeze` at the reach of each coin
     let challengeUnits ← naturalMember suite "ChallengeUnits" place
     let positionUnits ← naturalMember suite "PositionUnits" place
     let challengeDraws ← naturalMember suite "ChallengeDraws" place
     let positionDraws ← naturalMember suite "PositionDraws" place
-    let mut counts : Array Nat := #[]
+    let mut reaches : Array Nat := #[]
     for (site, _, type) in asked.derived do
       let plan := Core.DrawPlan.of (V := first.bindings.vocabulary) unitTy type
-      counts := counts ++ plan.unitCounts.toArray
+      -- the units that the decoder of a type reads: its count at each draw of its bound
+      let mut reads : List (LinkedType × Nat) := []
       for decoded in plan.decoderTypes do
         let decoder : Option (InstanceId × Nat × Nat) ←
           if decoded == challengeTy then
@@ -690,13 +691,16 @@ def deploy (scheme : SchemeEntry) : CompileM SchemeOutcome := do
             | _ => pure none
         let some (found, count, bound) := decoder
           | throw (.defect s!"scheme `{scheme.name}`: the core asks a decoder at the type {describeType (← get) decoded} at {(describeSite code site).1}, which SC5 did not refuse")
-        counts := counts.push count
+        reads := (decoded, count * bound) :: reads
         unless members.suite.any (fun named => named.slot == Core.SuiteSlot.decode && named.instance_ == found) do
           members := { members with
             suite := members.suite.push ⟨Core.SuiteSlot.decode, "decoder", found⟩,
             bounds := members.bounds.push (found, bound) }
-    for count in counts do
-      match ← member members suite "squeeze" #[.natural count] place with
+      -- a coin asks for its units once, and for none where its draw reads none
+      let reach := plan.reachBy fun decoded _ => (reads.lookup decoded).getD 0
+      unless reach == 0 || reaches.contains reach do reaches := reaches.push reach
+    for reach in reaches do
+      match ← member members suite "squeeze" #[.natural reach] place with
       | .ok (found, next) =>
         members := if next.suite.any (fun named => named.slot == Core.SuiteSlot.squeeze && named.instance_ == found) then next
           else { next with suite := next.suite.push ⟨Core.SuiteSlot.squeeze, "squeeze", found⟩ }

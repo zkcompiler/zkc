@@ -159,41 +159,35 @@ mutual
 end
 
 mutual
-  /-- The counts of the draws whose units a tree takes as they are, in its order. -/
-  def DrawTree.unitCounts {D : V.Ty → Type} {unitTy : V.Ty} :
-      {τ : V.Ty} → DrawTree V D unitTy τ → List Nat
-    | _, .decoded _ => []
-    | _, .unit => [1]
-    | _, .units count => [count]
-    | _, .bool index => index.unitCounts
-    | _, .empty _ => []
-    | _, .each _ _ one => one.unitCounts
-    | _, .tuple _ parts => parts.unitCounts
-  def DrawTrees.unitCounts {D : V.Ty → Type} {unitTy : V.Ty} :
-      {τs : Tys V.TypeKey} → DrawTrees V D unitTy τs → List Nat
-    | _, .nil => []
-    | _, .cons first others => first.unitCounts ++ others.unitCounts
-end
-
-mutual
-  /-- **The most units that a draw reads**: a decoder its count at each of the draws of its
-  bound; a unit one; the units of a draw their count; a Boolean its index's; a collection the
-  count times one element's; a tuple the sum of its parts'. -/
-  def Draw.reach {fns : List (FnHeader V)} {unitTy : V.Ty} :
-      {τ : V.Ty} → Draw V fns unitTy τ → Nat
-    | _, .decoded decoder => decoder.count * decoder.draws
+  /-- **The most units that a tree reads**, where a decoder at a place reads `by_` of them: a
+  unit one; the units of a draw their count; a Boolean its index's; a collection the count
+  times one element's; a tuple the sum of its parts'. -/
+  def DrawTree.reachBy {D : V.Ty → Type} {unitTy : V.Ty} (by_ : (τ : V.Ty) → D τ → Nat) :
+      {τ : V.Ty} → DrawTree V D unitTy τ → Nat
+    | τ, .decoded decoder => by_ τ decoder
     | _, .unit => 1
     | _, .units count => count
-    | _, .bool index => Draw.reach index
+    | _, .bool index => index.reachBy by_
     | _, .empty _ => 0
-    | _, .each _ count one => count * Draw.reach one
-    | _, .tuple _ parts => Draws.reach parts
+    | _, .each _ count one => count * one.reachBy by_
+    | _, .tuple _ parts => parts.reachBy by_
   /-- The sum of the parts' reaches. -/
-  def Draws.reach {fns : List (FnHeader V)} {unitTy : V.Ty} :
-      {τs : Tys V.TypeKey} → Draws V fns unitTy τs → Nat
+  def DrawTrees.reachBy {D : V.Ty → Type} {unitTy : V.Ty} (by_ : (τ : V.Ty) → D τ → Nat) :
+      {τs : Tys V.TypeKey} → DrawTrees V D unitTy τs → Nat
     | _, .nil => 0
-    | _, .cons first others => Draw.reach first + Draws.reach others
+    | _, .cons first others => first.reachBy by_ + others.reachBy by_
 end
+
+/-- **The units that a draw reads**: a decoder its count at each of the draws of its bound
+(`DrawTree.reachBy`). They are what one coin asks for, at once. -/
+abbrev Draw.reach {fns : List (FnHeader V)} {unitTy τ : V.Ty} (draw : Draw V fns unitTy τ) :
+    Nat :=
+  draw.reachBy fun _ decoder => decoder.count * decoder.draws
+
+/-- The sum of the parts' reaches. -/
+abbrev Draws.reach {fns : List (FnHeader V)} {unitTy : V.Ty} {τs : Tys V.TypeKey}
+    (draws : Draws V fns unitTy τs) : Nat :=
+  draws.reachBy fun _ decoder => decoder.count * decoder.draws
 
 end
 
