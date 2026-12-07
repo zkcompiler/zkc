@@ -108,53 +108,49 @@ line's own key. -/
 def Telling.exhaustedAt (own : Key) (at_ : Occurrence) : Stop :=
   .declared .exhausted (at_.under (.line own))
 
-/-- **The source on the protocol**, for the units of a coin's reach, once: nothing at reach 0;
-else the units squeezed, or the verifier's request, which the coin's hearers hear. A squeeze
+/-- **The source on the protocol**, for the units of a coin's reach, once: the units squeezed, or the verifier's request, which the coin's hearers hear. A squeeze
 that fails names both roles: each computes it. -/
 def Telling.Source.onProtocol {unitTy : V.Ty} (source : Telling.Source M σ unitTy)
     (prover verifier : Role) (own : Key) (hearers : List Role) (at_ : Occurrence)
     (s : σ) (reach : Nat) :
     Process (GSig M) (List Role × Stop) (List (M.Val unitTy) × σ) :=
-  if reach = 0 then .done ([], s) else
-    match source with
-    | .squeezed squeeze =>
-        match squeeze s reach with
-        | .ok out => .done out
-        | .error why => .halt ([prover, verifier], why)
-    | .asked service ins question =>
-        .call (.given (.request service) verifier hearers (Telling.askedAt own at_) ins
-          (question s reach).1 (.seq unitTy (some reach))) fun units =>
-        .done (units, (question s reach).2)
+  match source with
+  | .squeezed squeeze =>
+      match squeeze s reach with
+      | .ok out => .done out
+      | .error why => .halt ([prover, verifier], why)
+  | .asked service ins question =>
+      .call (.given (.request service) verifier hearers (Telling.askedAt own at_) ins
+        (question s reach).1 (.seq unitTy (some reach))) fun units =>
+      .done (units, (question s reach).2)
 
 /-- **The prover's part of the source**: the units squeezed, or the hearing of the request. -/
 def Telling.Source.onProver {unitTy : V.Ty} (source : Telling.Source M σ unitTy)
     (verifier : Role) (own : Key) (at_ : Occurrence) (s : σ) (reach : Nat) :
     Process (RSig M) Stop (List (M.Val unitTy) × σ) :=
-  if reach = 0 then .done ([], s) else
-    match source with
-    | .squeezed squeeze =>
-        match squeeze s reach with
-        | .ok out => .done out
-        | .error why => .halt why
-    | .asked service _ question =>
-        .call (.hear (.request service) verifier (Telling.askedAt own at_)
-          (.seq unitTy (some reach))) fun units =>
-        .done (units, (question s reach).2)
+  match source with
+  | .squeezed squeeze =>
+      match squeeze s reach with
+      | .ok out => .done out
+      | .error why => .halt why
+  | .asked service _ question =>
+      .call (.hear (.request service) verifier (Telling.askedAt own at_)
+        (.seq unitTy (some reach))) fun units =>
+      .done (units, (question s reach).2)
 
 /-- **The verifier's part of the source**: the units squeezed, or its request. -/
 def Telling.Source.onVerifier {unitTy : V.Ty} (source : Telling.Source M σ unitTy)
     (own : Key) (hearers : List Role) (at_ : Occurrence) (s : σ) (reach : Nat) :
     Process (RSig M) Stop (List (M.Val unitTy) × σ) :=
-  if reach = 0 then .done ([], s) else
-    match source with
-    | .squeezed squeeze =>
-        match squeeze s reach with
-        | .ok out => .done out
-        | .error why => .halt why
-    | .asked service ins question =>
-        .call (.own (.request service) hearers (Telling.askedAt own at_) ins
-          (question s reach).1 (.seq unitTy (some reach))) fun units =>
-        .done (units, (question s reach).2)
+  match source with
+  | .squeezed squeeze =>
+      match squeeze s reach with
+      | .ok out => .done out
+      | .error why => .halt why
+  | .asked service ins question =>
+      .call (.own (.request service) hearers (Telling.askedAt own at_) ins
+        (question s reach).1 (.seq unitTy (some reach))) fun units =>
+      .done (units, (question s reach).2)
 
 /-- **A coin on the protocol**, of the verifier, that the prover hears: the state takes the
 coin's label, the source gives the units of the plan's reach, the plan reads the value from
@@ -292,17 +288,13 @@ theorem Telling.Source.projects_prover {unitTy : V.Ty} (source : Telling.Source 
       (Marked.ofProtocol M (source.onProtocol prover verifier own hearers at_ s reach))
       (source.onProver verifier own at_ s reach) := by
   unfold Telling.Source.onProtocol Telling.Source.onProver
-  by_cases zero : reach = 0
-  · rw [ite_eq_left zero, ite_eq_left zero]
-    exact .done rfl
-  · rw [ite_eq_right zero, ite_eq_right zero]
-    cases source with
-    | squeezed squeeze =>
-        dsimp only
-        cases squeeze s reach with
-        | error why => exact .stopsHere (by simp)
-        | ok out => exact .done rfl
-    | asked service ins question => exact .heard (Ne.symm apart) mem fun _ => .done rfl
+  cases source with
+  | squeezed squeeze =>
+      dsimp only
+      cases squeeze s reach with
+      | error why => exact .stopsHere (by simp)
+      | ok out => exact .done rfl
+  | asked service ins question => exact .heard (Ne.symm apart) mem fun _ => .done rfl
 
 /-- **And for the verifier.** -/
 theorem Telling.Source.projects_verifier {unitTy : V.Ty} (source : Telling.Source M σ unitTy)
@@ -312,17 +304,13 @@ theorem Telling.Source.projects_verifier {unitTy : V.Ty} (source : Telling.Sourc
       (Marked.ofProtocol M (source.onProtocol prover verifier own hearers at_ s reach))
       (source.onVerifier own hearers at_ s reach) := by
   unfold Telling.Source.onProtocol Telling.Source.onVerifier
-  by_cases zero : reach = 0
-  · rw [ite_eq_left zero, ite_eq_left zero]
-    exact .done rfl
-  · rw [ite_eq_right zero, ite_eq_right zero]
-    cases source with
-    | squeezed squeeze =>
-        dsimp only
-        cases squeeze s reach with
-        | error why => exact .stopsHere (by simp)
-        | ok out => exact .done rfl
-    | asked service ins question => exact .owned fun _ => .done rfl
+  cases source with
+  | squeezed squeeze =>
+      dsimp only
+      cases squeeze s reach with
+      | error why => exact .stopsHere (by simp)
+      | ok out => exact .done rfl
+  | asked service ins question => exact .owned fun _ => .done rfl
 
 /-- **A coin's law for the prover**: its part is a projection of the coin on the protocol,
 with the same value and the same state. -/
@@ -544,15 +532,13 @@ theorem Telling.blames (t : Telling M fns σ) (prover verifier : Role) (tellP te
                 | ok begun =>
                     refine Process.Each.bind (onDone := fun _ => True) ?_ fun got _ => ?_
                     · unfold Telling.Source.onProtocol
-                      split
-                      · exact trivial
-                      · cases t.source with
-                        | squeezed squeeze =>
-                            dsimp only
-                            cases squeeze begun.2 (Draw.reach begun.1) with
-                            | ok out => exact trivial
-                            | error why => exact Telling.blame_both hasP hasV why
-                        | asked service ins question => exact ⟨trivial, fun _ _ => trivial⟩
+                      cases t.source with
+                      | squeezed squeeze =>
+                          dsimp only
+                          cases squeeze begun.2 (Draw.reach begun.1) with
+                          | ok out => exact trivial
+                          | error why => exact Telling.blame_both hasP hasV why
+                      | asked service ins question => exact ⟨trivial, fun _ _ => trivial⟩
                     · cases begun.1.read M t.fnTable (Telling.exhaustedAt own at_) got.1 with
                       | error why => exact Telling.blame_both hasP hasV why
                       | ok value => exact ⟨trivial, fun _ _ => ⟨trivial, fun _ _ => trivial⟩⟩
@@ -630,16 +616,14 @@ theorem Telling.onProtocol_told (t : Telling M fns σ) {prover verifier : Role}
             op = GOp.given kind owner hearers at_ ins payload τ)
           (fun _ => True) (fun _ => True) := by
         unfold Telling.Source.onProtocol
-        split
-        · exact trivial
-        · cases t.source with
-          | squeezed squeeze =>
-              dsimp only
-              cases squeeze begun.2 (Draw.reach begun.1) with
-              | ok out => exact trivial
-              | error why => exact trivial
-          | asked service ins question =>
-              exact ⟨⟨_, _, _, _, _, _, _, rfl⟩, fun _ _ => trivial⟩
+        cases t.source with
+        | squeezed squeeze =>
+            dsimp only
+            cases squeeze begun.2 (Draw.reach begun.1) with
+            | ok out => exact trivial
+            | error why => exact trivial
+        | asked service ins question =>
+            exact ⟨⟨_, _, _, _, _, _, _, rfl⟩, fun _ _ => trivial⟩
       refine Process.Follows.bind (Process.Each.followsAt q given _ asked) fun q' out kept => ?_
       obtain ⟨rfl, _⟩ := kept
       cases begun.1.read M t.fnTable (Telling.exhaustedAt own at_) out.1 with

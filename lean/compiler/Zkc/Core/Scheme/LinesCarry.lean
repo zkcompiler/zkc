@@ -1,6 +1,7 @@
 module
 
 public import Zkc.Core.Scheme.Lines
+public import Zkc.Core.Scheme.LinesCover
 public import Zkc.Core.Scheme.Line.TransportRuns
 
 @[expose] public section
@@ -106,10 +107,8 @@ variable {M L}
 
 /-- The record has a leaf for every leaf type of a type that the proof holds. -/
 theorem leaves_cover {slot : Slot} {τ : V.Ty} (held : (slot, τ) ∈ L.written) :
-    ∀ leaf, leaf ∈ τ.leafTypes → (L.leaves.find leaf).isSome = true := by
-  have covered := L.covered
-  simp only [Lines.Data.covers, Bool.and_eq_true] at covered
-  exact fun leaf at_ => List.all_eq_true.mp (List.all_eq_true.mp covered.1.1.1.2 _ held) leaf at_
+    ∀ leaf, leaf ∈ τ.leafTypes → (L.leaves.find leaf).isSome = true :=
+  L.cover.leaves _ held
 
 /-- **The format of a type that the proof holds reads back every value that crosses**, with
 the layout's law. -/

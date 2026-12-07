@@ -209,10 +209,10 @@ def rows : List Row := [
     -- two challenges at three tries each, and a position at one
     schemes := [("PartsProof", .deployed 2 1 1 1)]
     reaches := [("PartsProof", [304])] },
-  { title := "a coin that takes no unit has no `squeeze`"
+  { title := "a coin that takes no unit asks for none: a `squeeze` at the reach 0"
     source := moduleOf <| oneCoin "Empty" "[Fr; 0]" ++ "scheme EmptyProof = Empty:\n" ++ derived
-    schemes := [("EmptyProof", .deployed 2 1 1 0)]
-    reaches := [("EmptyProof", [])] },
+    schemes := [("EmptyProof", .deployed 2 1 1 1)]
+    reaches := [("EmptyProof", [0])] },
   { title := "a protocol with no coin, the prover written, and the layout written"
     source := moduleOf <|
       "protocol NoCoin roles(P, V)(x: Fr @(P, V)):\n" ++

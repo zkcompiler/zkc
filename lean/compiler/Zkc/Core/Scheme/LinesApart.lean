@@ -9,18 +9,17 @@ No two coins of one run of the verifier ask one question.
 
 Where a scheme's coins are asked of a service, the question of a coin is the session's bytes
 and the transcript of the statement and of what the verifier has seen, with the coin
-(`Scheme/LinesQuestion.lean`). A transcript records, at each coin's entry, the reach that was
-asked of it, where one was. So it records how many coins were asked in all (`Lines.drawsOf`),
-which is what the view has (`Lines.Seen.draws`, by `Lines.Derived.transcriptOf_draws`). Along a
-path that number does not go down (`Lines.seenAlong_draws_le`), and the line's request for a
-coin adds one (`Lines.Seen.draws_afterDraw`). So on one path of the verifier under its own
+(`Scheme/LinesQuestion.lean`). A transcript of a statement has an entry for each input of the
+statement and one for each element of the view, so two views with one transcript have as many
+elements (`Lines.Derived.transcriptOf_length`). Along a path the view does not get shorter
+(`Lines.seenAlong_length_le`), and the line's request for a coin adds the coin
+(`Lines.Seen.length_afterDraw`). So on one path of the verifier under its own
 lines, two of the line's requests for a coin, at two steps, do not have the same operands
 (`Lines.Derived.verifier_questions_apart`), and the operands of those requests, in order,
 have no two the same (`Lines.Derived.verifier_questions_nodup`).
 
-It needs no law of the suite's unit layout and no condition on the values: the reaches are in
-the transcript as they are, beside the units. So it holds where the transcript does not name
-its statement and its view.
+It needs no law of the suite's unit layout and no condition on the values: it counts the
+entries. So it holds where the transcript does not name its statement and its view.
 
 It is of the verifier, in the world that asks a service, of the line's requests for a coin,
 on one path. A request of the program's own with the operands of the line's is not excluded;
@@ -56,63 +55,22 @@ namespace Lines
 section
 variable {V : Vocabulary} (M : Model V)
 
-/-- The coins of a view that were asked: the reaches of its coins, counted. -/
-def Seen.draws : List (Seen M) → Nat
-  | [] => 0
-  | .message _ _ _ :: rest => Seen.draws rest
-  | .coin _ counts :: rest => counts.length + Seen.draws rest
-
-/-- The coins that a transcript records as asked: the reaches of its entries, counted. -/
-def drawsOf {U : Type} : List (List U × (List Nat × Unit)) → Nat
-  | [] => 0
-  | entry :: rest => entry.2.1.length + drawsOf rest
-
 variable {M}
 
-theorem Seen.draws_append :
-    ∀ (first rest : List (Seen M)),
-      Seen.draws M (first ++ rest) = Seen.draws M first + Seen.draws M rest
-  | [], rest => (Nat.zero_add _).symm
-  | .message _ _ _ :: first, rest => Seen.draws_append first rest
-  | .coin _ counts :: first, rest => by
-      show counts.length + Seen.draws M (first ++ rest) = counts.length + Seen.draws M first + _
-      rw [Seen.draws_append first rest, Nat.add_assoc]
-
-theorem drawsOf_append {U : Type} :
-    ∀ (first rest : List (List U × (List Nat × Unit))),
-      drawsOf (first ++ rest) = drawsOf first + drawsOf rest
-  | [], rest => (Nat.zero_add _).symm
-  | entry :: first, rest => by
-      show entry.2.1.length + drawsOf (first ++ rest) = entry.2.1.length + drawsOf first + _
-      rw [drawsOf_append first rest, Nat.add_assoc]
-
-/-- **The line's request for a coin adds one to the coins that the view has as asked.** -/
-theorem Seen.draws_afterDraw (q : List (Seen M) × Bool) (at_ : Occurrence) (reach : Nat) :
-    Seen.draws M (Seen.afterDraw M q at_ reach).1 = Seen.draws M q.1 + 1 := by
-  show Seen.draws M (q.1 ++ [.coin at_.site [reach]]) = _
-  rw [Seen.draws_append]
-  rfl
+/-- **The line's request for a coin adds one element to the view.** -/
+theorem Seen.length_afterDraw (q : List (Seen M)) (at_ : Occurrence) (reach : Nat) :
+    (Seen.afterDraw M q at_ reach).length = q.length + 1 :=
+  List.length_append
 
 end
 
 section
 variable {V : Vocabulary} {M : Model V} {L : Lines V}
 
-/-- The entry of an element of a view records the element's draws. -/
-theorem Derived.entryOf_draws {d : L.DerivedPart} :
-    ∀ {seen : Seen M} {entry : List (M.Val d.unitTy) × (List Nat × Unit)},
-      d.entryOf M L seen = some entry → entry.2.1.length = Seen.draws M [seen]
-  | .message _ _ _, _, made => by
-      obtain ⟨units, _, rfl⟩ := Derived.entryOf_message made
-      rfl
-  | .coin _ counts, _, made => by
-      obtain ⟨units, _, rfl⟩ := Derived.entryOf_coin made
-      exact (Nat.add_zero _).symm
-
-/-- The entries of a view record the view's draws. -/
-theorem Derived.entriesOf_draws {d : L.DerivedPart} :
+/-- The entries of a view are as many as its elements. -/
+theorem Derived.entriesOf_length {d : L.DerivedPart} :
     ∀ (view : List (Seen M)) (entries : List (List (M.Val d.unitTy) × (List Nat × Unit))),
-      d.entriesOf M L view = some entries → drawsOf entries = Seen.draws M view
+      d.entriesOf M L view = some entries → entries.length = view.length
   | [], entries, made => by
       cases made
       rfl
@@ -121,93 +79,71 @@ theorem Derived.entriesOf_draws {d : L.DerivedPart} :
       split at made
       · next entry others one more =>
           cases made
-          have here := Derived.entryOf_draws one
-          have there := Derived.entriesOf_draws rest others more
-          show entry.2.1.length + drawsOf others = Seen.draws M ([seen] ++ rest)
-          rw [Seen.draws_append, here, there]
+          exact congrArg (· + 1) (Derived.entriesOf_length rest others more)
       · cases made
 
-/-- Entries with no draw record none. -/
-theorem drawsOf_undrawn {U : Type} :
-    ∀ (inputs : List (List U)),
-      drawsOf (inputs.map fun units => (units, (([] : List Nat), ()))) = 0
-  | [] => rfl
-  | _ :: rest => by
-      show 0 + drawsOf (rest.map fun units => (units, (([] : List Nat), ()))) = 0
-      rw [drawsOf_undrawn rest]
-
-/-- The transcript before the run records no draw. -/
-theorem Derived.firstAsked_draws {d : L.DerivedPart} {statement : List ((τ : V.Ty) × M.Val τ)}
-    {first : M.Val (transcriptTy d.unitTy)} (began : d.firstAsked M L statement = .ok first) :
-    drawsOf first = 0 := by
-  unfold Derived.firstAsked at began
-  split at began
-  · cases began
-    exact drawsOf_undrawn _
-  · cases began
-
-/-- **A transcript records the draws of its view.** -/
-theorem Derived.transcriptOf_draws {d : L.DerivedPart}
-    {statement : List ((τ : V.Ty) × M.Val τ)} {view : List (Seen M)}
+/-- **Two views with one transcript of one statement have as many elements.** -/
+theorem Derived.transcriptOf_length {d : L.DerivedPart}
+    {statement : List ((τ : V.Ty) × M.Val τ)} {view view' : List (Seen M)}
     {transcript : M.Val (transcriptTy d.unitTy)}
-    (made : d.transcriptOf M L statement view = some transcript) :
-    drawsOf transcript = Seen.draws M view := by
-  unfold Derived.transcriptOf at made
-  split at made
-  · next first entries began listed =>
-      cases made
-      show drawsOf (first ++ entries) = _
-      rw [drawsOf_append, Derived.firstAsked_draws began,
-        Derived.entriesOf_draws view entries listed, Nat.zero_add]
-  · cases made
+    (made : d.transcriptOf M L statement view = some transcript)
+    (made' : d.transcriptOf M L statement view' = some transcript) :
+    view.length = view'.length := by
+  unfold Derived.transcriptOf at made made'
+  cases began : d.firstAsked M L statement with
+  | error why => rw [began] at made; cases made
+  | ok first =>
+      cases listed : d.entriesOf M L view with
+      | none => rw [began, listed] at made; cases made
+      | some entries =>
+          cases listed' : d.entriesOf M L view' with
+          | none => rw [began, listed'] at made'; cases made'
+          | some entries' =>
+              rw [began, listed] at made
+              rw [began, listed'] at made'
+              have one : some (first ++ entries) = some transcript := made
+              have other : some (first ++ entries') = some transcript := made'
+              have same : first ++ entries = first ++ entries' :=
+                (Option.some.inj one).trans (Option.some.inj other).symm
+              rw [← Derived.entriesOf_length view entries listed,
+                ← Derived.entriesOf_length view' entries' listed',
+                List.append_cancel_left same]
 
-/-- An event below the verifier's asking line takes no draw from the view. -/
-theorem seenAfter_draws_le (prover : Role) (tell own : Key) (q : List (Seen M) × Bool) :
+/-- An event below the verifier's asking line takes no element from the view. -/
+theorem seenAfter_length_le (prover : Role) (own : Key) (q : List (Seen M)) :
     ∀ (op : ROp M) (reply : (RSig M).Reply op),
-      Seen.draws M q.1 ≤ Seen.draws M (seenAfter M prover tell own q op reply).1
+      q.length ≤ (seenAfter M prover own q op reply).length
   | .get _ giver at_ τ, x => by
       simp only [seenAfter]
       split
-      · show _ ≤ Seen.draws M (q.1 ++ [.message at_.site τ x])
-        rw [Seen.draws_append]
+      · rw [List.length_append]
         exact Nat.le_add_right _ _
       · exact Nat.le_refl _
   | .own (.request _) _ at' _ _ τ', _ => by
       simp only [seenAfter]
       split
-      · next at_ _ =>
-          rw [Seen.draws_afterDraw]
-          exact Nat.le_add_right _ _
+      · rw [Seen.length_afterDraw]
+        exact Nat.le_add_right _ _
       · exact Nat.le_refl _
-  | .give _ _ at' _ _, _ => by
-      simp only [seenAfter]
-      split
-      · next at_ _ =>
-          split
-          · exact Nat.le_refl _
-          · show _ ≤ Seen.draws M (q.1 ++ [.coin at_.site []])
-            rw [Seen.draws_append]
-            exact Nat.le_add_right _ _
-      · exact Nat.le_refl _
+  | .give _ _ _ _ _, _ => Nat.le_refl _
   | .own (.coin _) _ _ _ _ _, _ => Nat.le_refl _
   | .hear _ _ _ _, _ => Nat.le_refl _
   | .begin _, _ => Nat.le_refl _
   | .settle _, _ => Nat.le_refl _
 
-/-- Along steps the view's draws do not go down. -/
-theorem seenAlong_draws_le (prover : Role) (tell own : Key) :
-    ∀ (steps : List (Process.Step (RSig M))) (q : List (Seen M) × Bool),
-      Seen.draws M q.1 ≤
-        Seen.draws M (Process.stateAlong (seenAfter M prover tell own) q steps).1
+/-- Along steps the view does not get shorter. -/
+theorem seenAlong_length_le (prover : Role) (own : Key) :
+    ∀ (steps : List (Process.Step (RSig M))) (q : List (Seen M)),
+      q.length ≤ (Process.stateAlong (seenAfter M prover own) q steps).length
   | [], _ => Nat.le_refl _
   | step :: rest, q =>
-      Nat.le_trans (seenAfter_draws_le prover tell own q step.1 step.2)
-        (seenAlong_draws_le prover tell own rest _)
+      Nat.le_trans (seenAfter_length_le prover own q step.1 step.2)
+        (seenAlong_length_le prover own rest _)
 
 /-- **No two coins of one run of the verifier ask one question**: on a path of the verifier of
 a derived scheme under its own lines in the asked world, two of the line's requests for a coin,
-at two steps of the path, do not have the same operands. The second's transcript records at
-least one asked coin more than the first's. No hypothesis beyond that the scheme is derived. -/
+at two steps of the path, do not have the same operands. The second's view has at least one
+element more than the first's. No hypothesis beyond that the scheme is derived. -/
 theorem Derived.verifier_questions_apart {d : L.DerivedPart} (some_ : L.derived = some d)
     (service : Key) {ins : HList (RV M L.verifier) L.entry.ins}
     {pre mid post : List (Process.Step (RSig M))} {asked asked' : Key}
@@ -240,48 +176,25 @@ theorem Derived.verifier_questions_apart {d : L.DerivedPart} (some_ : L.derived 
   injection carried with _ _ _ rest
   injection rest with _ _ one _
   subst one
-  have recorded := Derived.transcriptOf_draws made
-  have recorded' := Derived.transcriptOf_draws made'
-  have up := Seen.draws_afterDraw (M := M)
-    (Process.stateAlong (seenAfter M L.prover Lines.tellsVerifier Lines.tells) ([], false) pre)
-    at_ (countOf τ')
-  have after : Process.stateAlong (seenAfter M L.prover Lines.tellsVerifier Lines.tells)
-      ([], false)
+  have same_length : (Seen.afterDraw M (seenAlong M L pre) at_ (countOf τ')).length =
+      (Seen.afterDraw M
+        (seenAlong M L (pre ++ ⟨.own (.request asked) hearers at' operands payload τ', reply⟩ ::
+          mid)) at_' (countOf τ'')).length := Derived.transcriptOf_length made made'
+  have after : seenAlong M L
       (pre ++ ⟨.own (.request asked) hearers at' operands payload τ', reply⟩ :: mid) =
-      Process.stateAlong (seenAfter M L.prover Lines.tellsVerifier Lines.tells)
-        (Seen.afterDraw M
-          (Process.stateAlong (seenAfter M L.prover Lines.tellsVerifier Lines.tells) ([], false)
-            pre) at_ (countOf τ')) mid := by
+      Process.stateAlong (seenAfter M L.prover Lines.tells)
+        (Seen.afterDraw M (seenAlong M L pre) at_ (countOf τ')) mid := by
+    show Process.stateAlong _ [] _ = _
     rw [Process.stateAlong_append]
     show Process.stateAlong _
-      (seenAfter M L.prover Lines.tellsVerifier Lines.tells _
+      (seenAfter M L.prover Lines.tells _
         (.own (.request asked) hearers at' operands payload τ') reply) mid = _
     simp only [seenAfter, draw]
-  have mono := seenAlong_draws_le L.prover Lines.tellsVerifier Lines.tells mid
-    (Seen.afterDraw M
-      (Process.stateAlong (seenAfter M L.prover Lines.tellsVerifier Lines.tells) ([], false)
-        pre) at_ (countOf τ'))
-  have up'' : Seen.draws M (Seen.afterDraw M
-      (Process.stateAlong (seenAfter M L.prover Lines.tellsVerifier Lines.tells) ([], false)
-        (pre ++ ⟨.own (.request asked) hearers at' operands payload τ', reply⟩ :: mid))
-      at_' (countOf τ'')).1 =
-      Seen.draws M (Process.stateAlong (seenAfter M L.prover Lines.tellsVerifier Lines.tells)
-        ([], false)
-        (pre ++ ⟨.own (.request asked) hearers at' operands payload τ', reply⟩ :: mid)).1 + 1 :=
-    Seen.draws_afterDraw _ _ _
-  rw [after] at up''
-  have same_draws : Seen.draws M (Seen.afterDraw M (seenAlong M L pre) at_ (countOf τ')).1 =
-      Seen.draws M (Seen.afterDraw M
-        (seenAlong M L (pre ++ ⟨.own (.request asked) hearers at' operands payload τ', reply⟩ ::
-          mid)) at_' (countOf τ'')).1 := recorded.symm.trans recorded'
-  have same_draws' : Seen.draws M (Seen.afterDraw M
-      (Process.stateAlong (seenAfter M L.prover Lines.tellsVerifier Lines.tells) ([], false) pre)
-      at_ (countOf τ')).1 =
-      Seen.draws M (Seen.afterDraw M
-        (Process.stateAlong (seenAfter M L.prover Lines.tellsVerifier Lines.tells) ([], false)
-          (pre ++ ⟨.own (.request asked) hearers at' operands payload τ', reply⟩ :: mid))
-        at_' (countOf τ'')).1 := same_draws
-  rw [after] at same_draws'
+    rfl
+  have mono := seenAlong_length_le L.prover Lines.tells mid
+    (Seen.afterDraw M (seenAlong M L pre) at_ (countOf τ'))
+  rw [Seen.length_afterDraw, Seen.length_afterDraw, after] at same_length
+  rw [Seen.length_afterDraw] at mono
   omega
 
 variable (M) in

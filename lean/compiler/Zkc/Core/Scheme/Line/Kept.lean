@@ -130,8 +130,7 @@ structure Telling.Kept (t : Telling M fns σ) (prover verifier : Role) (inv : σ
     t.absorbs at_.slot kind τ = true → ∃ s', t.absorb s at_ τ x = .ok s' ∧ inv s'
   begins : ∀ s law hearers at_ ins (payload : HList M.Val ins) τ, inv s →
     here (.given (.coin law) verifier hearers at_ ins payload τ) → prover ∈ hearers →
-    ∃ draw s', t.begin s at_ law τ = .ok (draw, s') ∧ inv s' ∧
-      (Draw.reach draw ≠ 0 → asks (Draw.reach draw))
+    ∃ draw s', t.begin s at_ law τ = .ok (draw, s') ∧ inv s' ∧ asks (Draw.reach draw)
   decodes : ∀ {τ : V.Ty} (decoder : Decoder V fns t.unitTy τ) units,
     Draw.UnitsOf M t.unitTy decoder.count units →
       match decoder.decodeAt M t.fnTable units with
@@ -139,7 +138,7 @@ structure Telling.Kept (t : Telling M fns σ) (prover verifier : Role) (inv : σ
       | .ok none => True
       | .error _ => False
   draws : ∀ (own : Key) (hearers : List Role) (at_ : Occurrence) (state : σ) count,
-    count ≠ 0 → asks count → inv state →
+    asks count → inv state →
       (t.source.onProtocol prover verifier own hearers at_ state count).Each
         (Source.Gives M source) (Telling.Asks source)
         (fun out => Draw.UnitsOf M t.unitTy count out.1 ∧ inv out.2) (fun _ => False)
@@ -223,13 +222,9 @@ theorem Telling.onProtocol_kept (apart : prover ≠ verifier)
                     (Source.Gives M source) (Telling.Asks source)
                     (fun out => Draw.UnitsOf M t.unitTy (Draw.reach draw) out.1 ∧ inv out.2)
                     (Telling.Exhausted own) := by
-                by_cases zero : Draw.reach draw = 0
-                · unfold Telling.Source.onProtocol
-                  rw [ite_eq_left zero]
-                  exact ⟨⟨fun _ inside => (nomatch inside), zero.symm⟩, again⟩
-                · exact Process.Each.mono (fun _ _ ok => ok) (fun _ ok => ok) (fun _ ok => ok)
-                    (fun _ no => False.elim no)
-                    (kept.draws own hearers at_ s' _ zero (asked zero) again)
+                exact Process.Each.mono (fun _ _ ok => ok) (fun _ ok => ok) (fun _ ok => ok)
+                  (fun _ no => False.elim no)
+                  (kept.draws own hearers at_ s' _ asked again)
               refine Process.Follows.bind
                 (Process.Each.followsAt wire
                   (fun op asked' => by
@@ -356,10 +351,8 @@ theorem Telling.onProtocol_letsCoinsThrough (apart : prover ≠ verifier)
               · refine Process.Each.bind (onDone := fun _ => True) ?_ fun _ _ => ?_
                 · unfold Telling.Source.onProtocol
                   split
-                  · trivial
-                  · split
-                    · split <;> trivial
-                    · exact ⟨rfl, fun _ _ => trivial⟩
+                  · split <;> trivial
+                  · exact ⟨rfl, fun _ _ => trivial⟩
                 · split
                   · trivial
                   · exact ⟨rfl, fun _ _ => ⟨rfl, fun _ _ => trivial⟩⟩

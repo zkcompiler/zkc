@@ -251,16 +251,13 @@ session, the bytes of the coin's place, the number of its attempt. -/
 abbrev samplerOperands (prover : Role) (entry : ProtocolHeader V) : List V.Ty :=
   held prover entry.ins ++ [bytesTy, bytesTy, .nat]
 
-/-- **The reaches that a table must hold**: each coin's site with the reach of its draw, for
-the coins whose draw reads a unit. A coin that reads none asks for nothing. -/
+/-- **The reaches of the coins**: each coin's site with the reach of its draw. -/
 def reachesAsked {fns : List (FnHeader V)} {unitTy : V.Ty}
     (coins : List (Site × V.LawKey × V.Ty))
     (draws : SlotTable V fun τ => V.LawKey × Draw V fns unitTy τ) : List (Site × Nat) :=
   coins.filterMap fun coin =>
-    match SlotTable.find (Slot.ofSite coin.1) coin.2.2 draws with
-    | some found =>
-        if Draw.reach found.2 = 0 then none else some (coin.1, Draw.reach found.2)
-    | none => none
+    (SlotTable.find (Slot.ofSite coin.1) coin.2.2 draws).map fun found =>
+      (coin.1, Draw.reach found.2)
 
 /-- The transcript's part of a resolved declaration, which names the suite's members one for
 one: the suite's module, the type of its state and of its units, its start and its absorption,
@@ -269,7 +266,7 @@ statement's inputs and of the messages that are absorbed), the messages that are
 with its kind, the draw of each coin that is derived, with the coin's law, and the suite's
 `squeeze` at the reach of each of those draws; and, where the scheme derives its samples, the
 draw of each coin of the prover that nobody hears, with the declared sampler at the reach of
-each of those draws. A draw that reads no unit has no entry. -/
+each of those draws; a sample whose draw reads no unit has no sampler. -/
 structure Lines.Derived (V : Vocabulary) (fns : List (FnHeader V)) (operands : List V.Ty) where
   suite : ModuleRef
   stateTy : V.Ty
@@ -400,76 +397,83 @@ def events : List (ShapeEvent V × Bool) :=
   | some _ => D.entry.shape.eventsWithAbsorb D.prover D.verifier [] id false
   | none => (D.entry.shape.events [] id).map fun e => (e, false)
 
+/-- **The cover at an event of the shape**: a message of the prover to the verifier is
+recovered where the layout recovers its site, and is written and not recovered elsewhere, and
+is among what is absorbed where the transcript absorbs it; a coin of the verifier that the
+prover hears has its draw, for its law, and is held and compared where the layout carries its
+site, and has no equality elsewhere (what the writer writes of a run is then what the reader
+reads ahead, entry for entry: `Lines.heldOf` against `wire`); a coin of the prover that nobody
+hears has the definition that derives it, where the scheme declares one. Where two coins at
+one slot and one type have different laws, the table's entry is of one of them and the other
+is not covered. -/
+def coversEvent (e : ShapeEvent V × Bool) : Bool :=
+  let slot := Slot.ofSite e.1.site
+  match e.1.cls with
+  | .flow kind giver getters =>
+      if giver = D.prover ∧ D.verifier ∈ getters then
+        (if (D.layout.recover.lookup e.1.site).isSome then
+            (D.recovered.find slot e.1.τ).isSome
+          else decide ((slot, e.1.τ) ∈ D.written) && (D.recovered.find slot e.1.τ).isNone) &&
+        (match D.derived with
+          | some d => !e.2 || (d.absorbed.find slot e.1.τ).any fun found => decide (found = kind)
+          | none => true)
+      else true
+  | .given (.coin law) owner hearers =>
+      if owner = D.verifier ∧ D.prover ∈ hearers then
+        (match D.derived with
+          | some d => (d.derived.find slot e.1.τ).any fun found => decide (found.1 = law)
+          | none => true) &&
+        (if e.1.site ∈ D.layout.carry then
+            decide ((slot, e.1.τ) ∈ D.written) && (D.compared.find slot e.1.τ).isSome
+          else (D.compared.find slot e.1.τ).isNone)
+      else if owner = D.prover ∧ hearers = [] then
+        D.declaration.samples.isEmpty ||
+          (match D.derived with
+            | some d => (d.sampled.find slot e.1.τ).any fun found => decide (found.1 = law)
+            | none => false)
+      else true
+  | .given (.request _) _ _ => true
+
+/-- **The cover of the transcript's part**: the suite's unit layout has a leaf for every leaf
+type of a label, of each input of the statement and of each message that is absorbed; the
+suite has a `squeeze` at the reach of every derived coin, and the definition that derives a
+sample at the reach of every sample that reads a unit; the label of a message at each slot
+that is absorbed, of a draw at each slot that has a plan, and of each input of the statement
+is shorter than `2^64` bytes, which the format of a label asks, so that with those leaves the
+unit layout writes every label that the line computes; two messages that are absorbed at one
+site have one type, since the label of a message names its site alone; two derived coins at
+one site have one type, one law and one reach, since a coin's question names its site and its
+reach. -/
+def coversDerived (d : D.DerivedPart) : Bool :=
+  ((bytesTy :: statementOf D.entry D.prover D.verifier ++ d.absorbed.map (·.2.1)).all
+    fun absorbed => absorbed.leafTypes.all fun leaf => (d.units.find leaf).isSome) &&
+  (d.derived.all fun coin => (d.squeezes.find (Draw.reach coin.2.2.2)).isSome) &&
+  (d.sampled.all fun coin =>
+    Draw.reach coin.2.2.2 = 0 || (d.samplers.find (Draw.reach coin.2.2.2)).isSome) &&
+  (d.absorbed.all fun entry =>
+    decide ((msgLabel entry.1.site).length < Format.naturalBound)) &&
+  (d.derived.all fun entry =>
+    decide ((drawLabel entry.1.site).length < Format.naturalBound)) &&
+  ((List.range (statementOf D.entry D.prover D.verifier).length).all fun i =>
+    decide ((stmtLabel i).length < Format.naturalBound)) &&
+  (d.absorbed.all fun entry => d.absorbed.all fun other =>
+    decide (entry.1.site = other.1.site → entry.2.1 = other.2.1)) &&
+  (d.derived.all fun entry => d.derived.all fun other =>
+    decide (entry.1.site = other.1.site →
+      entry.2.1 = other.2.1 ∧ entry.2.2.1 = other.2.2.1 ∧
+        Draw.reach entry.2.2.2 = Draw.reach other.2.2.2))
+
 /-- **The tables have an entry for every event that a line reads, a recovery at a message
 exactly where the layout recovers it, and an equality at a heard coin exactly where the layout
-carries it**: each message of the prover to the verifier is recovered where the layout
-recovers its site, and is written and not recovered elsewhere, and is among what is absorbed
-where the transcript absorbs it; each coin of the verifier that the prover hears has its draw,
-for its law, and is held and compared where the layout carries its site, and has no equality
-elsewhere (what the writer writes of a run is then what the reader reads ahead, entry for
-entry: `Lines.heldOf` against `wire`); every leaf type of a type that the proof holds has a
-leaf in the table; each coin of the prover that nobody hears has the
-definition that derives it, where the scheme declares one; the suite's unit layout has a leaf
-for every leaf type of a label, of each input of the statement and of each message that is
-absorbed, and the suite a `squeeze` at the reach of every coin that reads a unit; the label of a message at
-each slot that is absorbed, of a draw at each slot that has a plan, and of each input of the
-statement is shorter than `2^64` bytes, which the format of a label asks, so that with those
-leaves the unit layout writes every label that the line computes; two messages that are
-absorbed at one site have one type, since the label of a message names its site alone; two
-derived coins at one site have one type, one law and one reach, since a coin's question names
-its site and its reach;
-`wire` is the shape's order;
-and the proof holds every value that has an equality. Where two coins at one slot and one type
-have different laws, the table's entry is of one of them and the other is not covered. -/
+carries it** (`coversEvent`, at every event); every leaf type of a type that the proof holds
+has a leaf in the table; the transcript's part is covered (`coversDerived`); `wire` is the
+shape's order; and the proof holds every value that has an equality. `Lines.Covered` is the
+same, clause by clause and by name. -/
 def covers : Bool :=
-  (D.events.all fun e =>
-    let slot := Slot.ofSite e.1.site
-    match e.1.cls with
-    | .flow kind giver getters =>
-        if giver = D.prover ∧ D.verifier ∈ getters then
-          (if (D.layout.recover.lookup e.1.site).isSome then
-              (D.recovered.find slot e.1.τ).isSome
-            else decide ((slot, e.1.τ) ∈ D.written) && (D.recovered.find slot e.1.τ).isNone) &&
-          (match D.derived with
-            | some d => !e.2 || (d.absorbed.find slot e.1.τ).any fun found => decide (found = kind)
-            | none => true)
-        else true
-    | .given (.coin law) owner hearers =>
-        if owner = D.verifier ∧ D.prover ∈ hearers then
-          (match D.derived with
-            | some d => (d.derived.find slot e.1.τ).any fun found => decide (found.1 = law)
-            | none => true) &&
-          (if e.1.site ∈ D.layout.carry then
-              decide ((slot, e.1.τ) ∈ D.written) && (D.compared.find slot e.1.τ).isSome
-            else (D.compared.find slot e.1.τ).isNone)
-        else if owner = D.prover ∧ hearers = [] then
-          D.declaration.samples.isEmpty ||
-            (match D.derived with
-              | some d => (d.sampled.find slot e.1.τ).any fun found => decide (found.1 = law)
-              | none => false)
-        else true
-    | .given (.request _) _ _ => true) &&
+  D.events.all D.coversEvent &&
   (D.written.all fun held => held.2.leafTypes.all fun leaf => (D.leaves.find leaf).isSome) &&
   (match D.derived with
-    | some d =>
-        ((bytesTy :: statementOf D.entry D.prover D.verifier ++ d.absorbed.map (·.2.1)).all
-          fun absorbed => absorbed.leafTypes.all fun leaf => (d.units.find leaf).isSome) &&
-        (d.derived.all fun coin =>
-          Draw.reach coin.2.2.2 = 0 || (d.squeezes.find (Draw.reach coin.2.2.2)).isSome) &&
-        (d.sampled.all fun coin =>
-          Draw.reach coin.2.2.2 = 0 || (d.samplers.find (Draw.reach coin.2.2.2)).isSome) &&
-        (d.absorbed.all fun entry =>
-          decide ((msgLabel entry.1.site).length < Format.naturalBound)) &&
-        (d.derived.all fun entry =>
-          decide ((drawLabel entry.1.site).length < Format.naturalBound)) &&
-        ((List.range (statementOf D.entry D.prover D.verifier).length).all fun i =>
-          decide ((stmtLabel i).length < Format.naturalBound)) &&
-        (d.absorbed.all fun entry => d.absorbed.all fun other =>
-          decide (entry.1.site = other.1.site → entry.2.1 = other.2.1)) &&
-        (d.derived.all fun entry => d.derived.all fun other =>
-          decide (entry.1.site = other.1.site →
-            entry.2.1 = other.2.1 ∧ entry.2.2.1 = other.2.2.1 ∧
-              Draw.reach entry.2.2.2 = Draw.reach other.2.2.2))
+    | some d => D.coversDerived d
     | none => true) &&
   decide (D.wire = wireOf D.entry D.prover D.verifier D.layout) &&
   D.compared.all fun entry => decide ((entry.1, entry.2.1) ∈ D.written)
@@ -936,7 +940,7 @@ def resolveDerived (enc : VocabEncoder V) (a : Admitted V) (declaration : Declar
             let samplers ←
               resolveSamplers a declaration.samples (samplerOperands asked.prover entry)
                 suiteUnit declaration.key
-                (reachesAsked asked.sampled sampled) []
+                ((reachesAsked asked.sampled sampled).filter (·.2 ≠ 0)) []
             .ok ⟨suite, stateTy, suiteUnit, start, absorb, session, sessionBytes, units,
               asked.absorbed.map fun message =>
                 (Slot.ofSite message.1, ⟨message.2.1, message.2.2⟩),

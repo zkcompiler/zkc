@@ -198,8 +198,8 @@ the `k` units after those, as many times as its bound; at the bound the prover a
 the verifier both stop `exhausted`, at the coin's occurrence under the line's own
 key. A bound of `1` stops on the first rejection. A suite whose decoder always
 gives a value never stops there. Units of the reach that the reading does not come
-to are not used. A coin whose reach is zero takes no unit and asks the suite for
-nothing; its label is absorbed all the same.
+to are not used. A coin whose reach is zero asks as the others do, for no unit:
+one `squeeze` at the reach `0`, or one request.
 
 So every coin at one site takes the same number of units of the suite, whatever
 values the decoders give, and what the suite is asked for does not depend on a
@@ -222,7 +222,7 @@ In the asked world the suite's `start`, `absorb` and `squeeze` are not applied.
 The unit layout, the labels, the plans, the decoders and their bounds are the same,
 so the two worlds differ in the source alone and the line's law is one argument.
 The verifier asks, and the prover hears the answer: one request of the protocol
-for each coin whose reach is not zero, at an occurrence of the request's own (the
+for each coin, at an occurrence of the request's own (the
 coin's, under the line's key).
 
 The question holds everything that the suite's members are applied to in the
@@ -460,8 +460,7 @@ writer from their first states, returns, after the attempts that abort.
   the service's answers: the question of each coin is the session's bytes with the
   transcript of the statement and of what the verifier has seen up to that coin, in
   order: each message that it has got from the prover, with its site and its value,
-  and each coin that the prover hears, with its site and, where it takes units, its
-  reach. A message that is got after the last question is in no question.
+  and each coin that the prover hears, with its site and its reach. A message that is got after the last question is in no question.
 - **The question determines them**, for values that cross. Where the suite's unit
   layout reads back what it writes (each label of the scheme, and each value that
   crosses of the statement's and the absorbed messages' types): two statements of

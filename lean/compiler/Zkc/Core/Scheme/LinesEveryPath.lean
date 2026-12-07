@@ -323,7 +323,8 @@ theorem protocolAt_kept (values : HList (LVal M) L.entry.ins) (source : Source M
       cases found : L.derived with
       | none => exact absurd found authored
       | some d => exact ⟨d, rfl⟩
-    obtain ⟨leaves, _, _, numbers⟩ := L.derived_covered some_
+    have leaves := (L.derivedCover some_).units
+    have numbers := (L.derivedCover some_).statementLabels
     have types := inputsStatement_types (M := M) L.prover L.verifier values
     have statementSame :
         statementValues M L.prover L.prover L.verifier (hideAll M L.prover values) =
