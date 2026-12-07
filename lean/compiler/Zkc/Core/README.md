@@ -455,7 +455,14 @@ every declaration):
   place (`Term.rebound_eq_none`, `Program/Conditions.lean`); elaboration refuses a name bound a
   second time by the rule `assignment`, at the instruction that binds it again. Linear use is
   defined by its decision, by name (`Term.UsedOnce` is `Term.misuse … = none`,
-  `Program/Linear.lean`), so it has no separate statement to prove;
+  `Program/Linear.lean`), so it has no separate statement to prove; the body of an attempt, which
+  a retry runs again, uses no value of a linear type from around it, as the body of a loop uses
+  none. In a protocol the count by name says that one instruction uses a value and not at which
+  of its holders, so a second decision says that the instruction uses it at all of them
+  (`Term.UsedJointly` is `Term.usedApart … = none`, `Program/Jointly.lean`, refused by the rule
+  `jointly`): each holder of a linear operand acts in the instruction (a computation, a
+  narrowing, a case analysis, the owner of what the world gives, the holders of a callee's port)
+  or holds what a flow gives in its place;
 - the laws of the base relation (`Process.SameWhen`, `Process/Same.lean`): an equivalence, a
   congruence for `bind`, `map`, `mapHalt`, `recover` and bounded iteration, which carries a
   property on every path; between processes without effects it is equality

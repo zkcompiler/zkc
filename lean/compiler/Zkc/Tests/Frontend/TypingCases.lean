@@ -2966,6 +2966,154 @@ def f(a: nat, b: nat) -> nat: a - b
 module t
 def f(xs: [nat; 8], i: index<10>) -> nat: xs[i]
 // says `i` can be as large as 9; `xs` has 8 elements
+
+=== linear-taken-apart-by-all-holders | accept | the holders of a linear value take it apart together (LN2)
+module t
+pub linear struct Ticket:
+    pub value: nat
+pub protocol Open roles(P, V)(t: Ticket @(P, V)) -> y: nat @(P, V):
+    Ticket{value} = t
+    return value
+
+=== linear-taken-apart-by-one-holder | refuse LN2 5 | one holder of a linear value does not take it apart alone (LN2)
+module t
+pub linear struct Ticket:
+    pub value: nat
+pub protocol Lose roles(P, V)(t: Ticket @(P, V)) -> y: nat @P:
+    Ticket{value} @P = t
+    return value
+// says `t` is held by P, V and is used here by P only; a linear value is used at all of its holders
+
+=== linear-returned-at-one-holder | refuse LN2 5 | a linear value is returned at all of its holders (LN2)
+module t
+pub linear struct Ticket:
+    pub value: nat
+pub protocol Lose roles(P, V)(t: Ticket @(P, V)) -> y: Ticket @P:
+    return t
+// says `t` is held by P, V and is used here by P only; a linear value is used at all of its holders
+
+=== linear-made-and-returned | accept | a linear value made by a role is returned at that role (LN2)
+module t
+pub linear struct Ticket:
+    pub value: nat
+pub protocol Make roles(P, V)(x: nat @P) -> y: Ticket @P:
+    t @P = Ticket{value = x}
+    return t
+
+=== linear-collected | accept | linear values made in a loop are collected at their holder (LN2, TY16)
+module t
+pub linear struct Ticket:
+    pub value: nat
+pub protocol Gather roles(P, V)(x: nat @P) -> ts: [Ticket; 2] @P:
+    for i in 0..2 collect (ts = t):
+        t @P = Ticket{value = x + i}
+    return ts
+
+=== linear-sent-and-returned-at-both | accept | a linear value that is sent is held by the sender and the receiver (LN2, EV5)
+module t
+pub linear struct Ticket:
+    pub value: nat
+pub protocol Give roles(P, V)(t: Ticket @P) -> y: Ticket @(P, V):
+    u <- send t to V
+    return u
+
+=== linear-sent-and-returned-at-receiver | refuse LN2 6 | the sender of a linear value still holds it (LN2, EV5)
+module t
+pub linear struct Ticket:
+    pub value: nat
+pub protocol Give roles(P, V)(t: Ticket @P) -> y: Ticket @V:
+    u <- send t to V
+    return u
+// says `u` is held by P, V and is used here by V only; a linear value is used at all of its holders
+
+=== linear-passed-to-port-of-all-holders | accept | a linear value is passed to a port that its holders hold (LN2, RM2)
+module t
+pub linear struct Ticket:
+    pub value: nat
+pub protocol Keep roles(P, V)(t: Ticket @(P, V)) -> y: Ticket @(P, V):
+    return t
+pub protocol Pass roles(P, V)(t: Ticket @(P, V)) -> y: Ticket @(P, V):
+    u <- Keep(t)
+    return u
+
+=== linear-passed-to-port-of-one-holder | refuse LN2 7 | a linear value is not passed to a port that one of its holders does not hold (LN2, RM2)
+module t
+pub linear struct Ticket:
+    pub value: nat
+pub protocol Keep roles(P, V)(t: Ticket @P) -> y: Ticket @P:
+    return t
+pub protocol Pass roles(P, V)(t: Ticket @(P, V)) -> y: Ticket @P:
+    u <- Keep(t)
+    return u
+// says `t` is held by P, V and is used here by P only; a linear value is used at all of its holders
+
+=== linear-used-in-choice-of-one-holder | refuse LN2 7 | a linear value is not used in a choice that one of its holders takes no part in (LN2, CT1)
+module t
+pub linear struct Ticket:
+    pub value: nat
+pub protocol Choose roles(P, V)(t: Ticket @(P, V), c: bool @P) -> y: nat @P:
+    mut value @P = 0
+    if c:
+        Ticket{value = inner} @P = t
+        value := inner
+    else:
+        Ticket{value = other} @P = t
+        value := other
+    return value
+=== linear-in-loop-taken-apart-by-all-holders | accept | the holders of linear values take each apart together in a loop over them (LN2, CT3)
+module t
+pub linear struct Ticket:
+    pub value: nat
+pub protocol Sum roles(P, V)(ts: [Ticket; 2] @(P, V)) -> y: nat @(P, V):
+    mut total = 0
+    for t in ts:
+        Ticket{value} = t
+        total := total + value
+    return total
+=== linear-in-loop-of-one-holder | refuse LN2 7 | linear values that two roles hold are not the source of a loop that one of them takes no part in (LN2, CT3)
+// says `ts` is held by P, V and is used here by P only
+module t
+pub linear struct Ticket:
+    pub value: nat
+pub protocol Sum roles(P, V)(ts: [Ticket; 2] @(P, V)) -> y: nat @P:
+    mut total @P = 0
+    for t in ts:
+        Ticket{value} @P = t
+        total := total + value
+    return total
+=== linear-payload-taken-apart-by-all-holders | accept | the holders of a variant take a linear payload apart together; a case that names an alternative without a payload binds nothing (LN2, TY13)
+module t
+pub linear struct Ticket:
+    pub value: nat
+pub enum Slot:
+    Full(Ticket)
+    Empty
+pub protocol Take roles(P, V)(s: Slot @(P, V)) -> y: nat @(P, V):
+    mut total = 0
+    match s:
+        case Full(t):
+            Ticket{value} = t
+            total := value
+        case Empty:
+            total := 0
+    return total
+=== linear-payload-matched-by-one-holder | refuse LN2 10 | a variant with a linear payload is not matched in a choice that one of its holders takes no part in (LN2, TY13)
+// says `s` is held by P, V and is used here by P only
+module t
+pub linear struct Ticket:
+    pub value: nat
+pub enum Slot:
+    Full(Ticket)
+    Empty
+pub protocol Take roles(P, V)(s: Slot @(P, V)) -> y: nat @P:
+    mut total @P = 0
+    match s:
+        case Full(t):
+            Ticket{value} @P = t
+            total := value
+        case Empty:
+            total := 0
+    return total
 "
 
 end Zkc.Tests.Frontend

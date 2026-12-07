@@ -625,6 +625,16 @@ instruction. Not covered by these conditions: a function that stops with the rea
 which a role may call inside another role's attempt; a scheme with a proof refuses a program
 that has such a function (below).
 
+A typed protocol uses a value of a linear type at all of its holders: each holder acts in the
+instruction that uses the value, or holds what the instruction gives in its place
+(`Term.UsedJointly`, a condition of a protocol's body beside the others; the frontend checks
+the same of a source in its placement of roles and refuses with LN2). Before this, one
+holder of a value that two roles hold could take it apart alone, and the other's copy was
+left. The body of an attempt uses no linear value bound outside it, since a retry runs the
+body again; the core refuses such a body, and the source's rule (LN2) has no checker yet,
+because the frontend emits no `attempt`. What "used once" gives a statement about a run is
+not proved: the conditions are decided on the stored program, and no theorem reads them.
+
 A scheme with a proof is given as its lines (`Zkc/Core/Scheme/Lines.lean`). The
 declaration is resolved against the admitted program into
 data (`Declaration.resolve`, `Zkc/Core/Scheme/Resolve.lean`): the entry, the prover and the

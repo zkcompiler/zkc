@@ -613,16 +613,17 @@ mutual
       let payloadTypes := match covered[0]? with
         | some index => alternatives[index]!.2
         | none => #[]
+      -- a case that binds no payload drops it: a linear value is not dropped (LN1)
+      let dropped : ElabM (Array Typed.Binder × Array Typed.Stmt) := do
+        if !(← getContext).specification &&
+            payloadTypes.any (isLinear (← getThe Compile.State) ·) then
+          refuseHere "LN1" caseSpan
+            "the case binds nothing of a payload that has a linear value; a linear value is used exactly once"
+        return (#[], #[])
       let prepare : ElabM (Array Typed.Binder × Array Typed.Stmt) := do
         match pattern with
         | .alternative _ _ patterns =>
-          if patterns.isEmpty then
-            -- a case that binds no payload drops it: a linear value is not dropped (LN1)
-            if !(← getContext).specification &&
-                payloadTypes.any (isLinear (← getThe Compile.State) ·) then
-              refuseHere "LN1" caseSpan
-                "the case binds nothing of a payload that has a linear value; a linear value is used exactly once"
-            return (#[], #[])
+          if patterns.isEmpty then return ← dropped
           unless patterns.size == payloadTypes.size do
             refuseHere "TY13" caseSpan
               s!"the alternative has {payloadTypes.size} values; the case binds {patterns.size}"
@@ -634,6 +635,8 @@ mutual
             levels := levels ++ nested
           return (binders, levels)
         | .any _ (some name) =>
+          -- a name that is an alternative of the matched variant is that alternative's case
+          unless otherwise == some case do return ← dropped
           -- a case for every other alternative that names the value
           let named ← bindLocal name typed.type
           return (#[], #[.bind (Typed.Mark.derived caseSpan .pattern) named value {}])

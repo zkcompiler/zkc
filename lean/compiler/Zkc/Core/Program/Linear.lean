@@ -70,6 +70,12 @@ def differ (first second : Uses) : Option (Name × Nat) :=
 def used (uses : Uses) : Option (Name × Nat) :=
   uses.find? fun entry => !Nat.beq entry.2 0
 
+/-- A name from around a region that the region uses, with its count: the counts of the region
+without the names that it binds as its inputs. A region that may run more than once (the body of
+a loop, and the body of an attempt, which a retry runs again) uses none. -/
+def fromAround (inRegion : Uses) (inputs : List Name) : Option (Name × Nat) :=
+  (inRegion.drop inputs).used
+
 end Uses
 
 section
@@ -110,11 +116,12 @@ def joinArms (blocks : List (Key × Nat)) (key : Key) : List Uses → Except Mis
 mutual
   /-- How often each value of linear type from around a term is used on every path, by name: an
   operand or a returned value is a use; where the regions of a choice or the arms of a case
-  analysis agree, what any of them uses; the body of an attempt counted once, as the program is
-  written. Or else the first value of linear type that is not used as it must be, with where:
-  one bound by an instruction (as a result, or as an input of one of its regions) and not used
-  once; or one from around a choice, a case analysis or a loop whose regions use it differently,
-  or whose loop body uses it at all. -/
+  analysis agree, what any of them uses. Or else the first value of linear type that is not used
+  as it must be, with where: one bound by an instruction (as a result, or as an input of one of
+  its regions) and not used once; or one from around a choice, a case analysis, a loop or an
+  attempt whose regions use it differently, or whose loop body or attempt body uses it at all.
+  The body of an attempt is run again by a retry, as the body of a loop is by the next iteration:
+  a value from around it that it used would be used once in each run. -/
   def Term.linearUses (blocks : List (Key × Nat)) :
       {Γ : Ctx D.Ty} → {outs : List D.Ty} → Term D Γ outs → Except Misuse Uses
     | _, _, .ret xs => .ok (HList.linearUses linear xs)
@@ -171,7 +178,7 @@ mutual
                 match misuseAmong linear inBody inputs with
                 | some found => .error ⟨blocks, some key, found.1, found.2, false⟩
                 | none =>
-                    match (inBody.drop inputs.toList).used with
+                    match inBody.fromAround inputs.toList with
                     | none =>
                         match misuseAmong linear inner results with
                         | some found => .error ⟨blocks, some key, found.1, found.2, false⟩
@@ -199,9 +206,12 @@ mutual
                 match misuseAmong linear inBody inputs with
                 | some found => .error ⟨blocks, some key, found.1, found.2, false⟩
                 | none =>
-                    match misuseAmong linear inner results with
-                    | some found => .error ⟨blocks, some key, found.1, found.2, false⟩
-                    | none => .ok ((inBody.drop inputs.toList).add (inner.drop results.toList))
+                    match inBody.fromAround inputs.toList with
+                    | none =>
+                        match misuseAmong linear inner results with
+                        | some found => .error ⟨blocks, some key, found.1, found.2, false⟩
+                        | none => .ok (inner.drop results.toList)
+                    | some found => .error ⟨blocks, some key, found.1, found.2, true⟩
   /-- What the arms of the case analysis with the key use of the values around it, each counted
   by name; or the first value of linear type that is not used as it must be, among them the
   payload of an arm that is not used once. -/
@@ -234,7 +244,8 @@ def Term.misuse {ins : List D.Ty} (inputs : Names ins) {Γ : Ctx D.Ty} {outs : L
 
 /-- Every value of a linear type among the inputs of a body is used once, and so is every one
 bound inside it; the regions of a choice and the arms of a case analysis use each value of a
-linear type from around them equally often, and a loop body uses none from around it. -/
+linear type from around them equally often, and the body of a loop or of an attempt uses none
+from around it. -/
 def Term.UsedOnce {ins : List D.Ty} (inputs : Names ins) {Γ : Ctx D.Ty} {outs : List D.Ty}
     (t : Term D Γ outs) : Prop :=
   t.misuse linear inputs = none
