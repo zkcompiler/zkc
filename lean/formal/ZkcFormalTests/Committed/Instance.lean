@@ -130,7 +130,7 @@ def digestOf : (τ : V.Ty) → M.Val τ → Tab
   | .nominal (), d => d
   | _, _ => fun _ => false
 
-noncomputable def I : Tokens S Ins InsW where
+noncomputable def I : S.Tokens Ins InsW where
   config := configOf
   digest := digestOf
   pair := pairTy
@@ -185,22 +185,22 @@ theorem ack_unit : S.ack unitTy = some () := rfl
 theorem first_eq (w : InsW) : I.first w = [(((), w.1), w.2)] := rfl
 theorem forget_eq (w : InsW) : I.forget w = w.1 := rfl
 theorem table_first (d t : Tab) (c : ℕ) (r : Bool) :
-    Kept.table (S := S) [(((), d), t)] (S.names (d, c, r)) = some t := by
-  simp [Kept.table, S]
+    CommitmentTables.Kept.table (S := S.toCommitmentTables) [(((), d), t)] (S.names (d, c, r)) = some t := by
+  simp [CommitmentTables.Kept.table, S]
 theorem agrees_eq (o : Opening) (t : Tab) : S.agrees o t = agreesB o t := rfl
 
-theorem written_eq (w : InsW) : written S I reader w = writtenU w := by
+theorem written_eq (w : InsW) : S.written I reader w = writtenU w := by
   obtain ⟨d, t⟩ := w
-  unfold written writtenU
-  simp only [Channel.run, Process.bind, Process.map, idealService, config_row,
+  unfold CommitmentTables.written writtenU
+  simp only [Channel.run, Process.bind, Process.map, CommitmentTables.idealService, config_row,
     first_eq, forget_eq, opened_check, ack_unit]
   congr 1; funext c; congr 1; funext r
-  simp only [Kept.table, S, List.find?_cons, decide_true, Option.map_some]
+  simp only [CommitmentTables.Kept.table, S, List.find?_cons, decide_true, Option.map_some]
   by_cases ha : agreesB (d, c, r) t = true <;> simp only [ha, ite_true, ite_false,
     Bool.false_eq_true] <;> cases r <;>
     simp [Process.bind, Channel.run, Process.map, ha, guard, wGuard]
 
-theorem written_funext : written S I reader = writtenU := funext written_eq
+theorem written_funext : S.written I reader = writtenU := funext written_eq
 
 /-! ## The relation, the laws, the decoding -/
 
@@ -272,12 +272,12 @@ noncomputable def judgmentU :
   ended w out d := by cases d
 
 noncomputable def judgment :
-    RoundByRound M (written S I reader) draws bad lost (fun _ => 1 / 4) (fun _ => 0) :=
+    RoundByRound M (S.written I reader) draws bad lost (fun _ => 1 / 4) (fun _ => 0) :=
   written_funext ▸ judgmentU
 
 theorem ratio :
     (letI := SampleableType.ofFintype (Fin 4);
-      HeardRatio dec draws (fun _ => 0) (written S I reader)) := by
+      HeardRatio dec draws (fun _ => 0) (S.written I reader)) := by
   rw [written_funext]
   intro w law hearers at_ operands payload τ someone asks
   cases asks with
@@ -291,14 +291,14 @@ theorem ratio :
             simp only [wGuard, guard, ha, ite_true, ite_false, Bool.false_eq_true] at rest <;>
             (try split at rest) <;> cases rest
 
-theorem heardAtMost (w : InsW) : HeardAtMost 1 (written S I reader w) := by
+theorem heardAtMost (w : InsW) : HeardAtMost 1 (S.written I reader w) := by
   rw [written_eq]
   refine .counted 0 _ rfl _ fun c => .other 0 _ rfl _ fun r => ?_
   by_cases ha : agreesB (w.1, c, r) w.2 = true <;>
     simp only [wGuard, guard, ha, ite_true, ite_false, Bool.false_eq_true] <;>
     (try split) <;> first | exact .done .. | exact .halt ..
 
-theorem unheard (w : InsW) : UnheardWithin (fun _ => (0 : ℝ≥0∞)) 0 (written S I reader w) := by
+theorem unheard (w : InsW) : UnheardWithin (fun _ => (0 : ℝ≥0∞)) 0 (S.written I reader w) := by
   rw [written_eq]
   refine .other _ rfl _ fun c => .other _ rfl _ fun r => ?_
   by_cases ha : agreesB (w.1, c, r) w.2 = true <;>
@@ -315,7 +315,7 @@ theorem uniform : UniformLaws draws := by
 /-- **The written hypothesis of `CommitStep`, from the round-by-round judgment**, for every
 table whose key determines its view: `εw Q = (Q + 1) / 4`. -/
 theorem written_sound : ∀ Tw : KeyedTable M InsW dec, Tw.Determines →
-    Sound Tw draws (written S I reader) valid bad lost
+    Sound Tw draws (S.written I reader) valid bad lost
       (fun Q => (Q + 1 : ℕ) * (1 / 4) + 0) :=
   written_of_roundByRound S dec draws I reader valid bad lost (fun _ => 1 / 4) (fun _ => 0)
     (fun _ => 0) (1 / 4) 0 1 judgment ratio (fun _ => by simp) heardAtMost unheard uniform
@@ -382,10 +382,10 @@ theorem no_pair (ins : Ins) : CountedAtMost (isPair I) 0 (reader ins) :=
     cases r <;> first | exact .done .. | exact .halt ..
 
 theorem checks_known (ins : Ins) : ChecksKnown I (I.inputs ins) (reader ins) := by
-  refine .call _ _ _ (fun _ h => by simp [checkOf] at h) fun c => ?_
-  refine .call _ _ _ (fun _ h => by simp [checkOf] at h) fun r => ?_
+  refine .call _ _ _ (fun _ h => by simp [CommitmentTables.checkOf] at h) fun c => ?_
+  refine .call _ _ _ (fun _ h => by simp [CommitmentTables.checkOf] at h) fun r => ?_
   refine .call _ _ _ (fun opening h => ?_) fun _ => ?_
-  · have e : checkOf S (checkOp ins c r) = (some (ins, c, r) : Option S.Opening) := rfl
+  · have e : S.checkOf (checkOp ins c r) = (some (ins, c, r) : Option S.Opening) := rfl
     rw [e] at h
     cases h
     exact List.mem_append_left _ (List.mem_append_left _ (List.mem_singleton.2 rfl))

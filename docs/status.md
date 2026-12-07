@@ -654,7 +654,10 @@ request has one operand and a result that is not linear. These bind programs giv
 core by hand (`Zkc/Tests/Core/Elaboration.lean`): no construct of the source produces a
 sealed type or a request, the package has no form for a sealed type, and no scheme reads
 either yet. That a role holds a sealed value only as an input, a message or a request's
-answer is not stated as a theorem.
+answer is not stated as a theorem. The service that keeps a table beside each token of a role
+that reads oracles, and answers the role's checks, is a definition of the core
+(`Zkc/Core/Service/Ideal.lean`), on which the formal package states its theorem about a
+commitment by a hash; no scheme is deployed with it.
 
 A scheme with a proof is given as its lines (`Zkc/Core/Scheme/Lines.lean`). The
 declaration is resolved against the admitted program into

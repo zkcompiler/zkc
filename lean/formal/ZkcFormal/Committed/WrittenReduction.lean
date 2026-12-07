@@ -22,7 +22,7 @@ section WrittenReduction
 variable {V : Vocabulary} {M : Model V} {Ins InsW Out Code : Type}
   [Fintype Code] [Nonempty Code] {dec : Decoding M Code}
   {T : KeyedTable M Ins dec} {S : Commitment M} {draws : LawDraws M}
-  {I : Tokens S Ins InsW}
+  {I : S.Tokens Ins InsW}
 
 /-- Direct extensionality and `cacheQuery` helpers on `(ofFn R).QueryCache`. -/
 theorem queryCache_ext_fn {D : Type} {R : D → Type}
@@ -65,15 +65,15 @@ theorem countedAtMost_call_inv {counts : ROp M → Bool} {A : Type}
 
 /-! ### 1. View & message pairing / unpairing -/
 
-def viewHasNoPair (I : Tokens S Ins InsW) (view : List (Seen M Code)) : Prop :=
+def viewHasNoPair (I : S.Tokens Ins InsW) (view : List (Seen M Code)) : Prop :=
   ∀ e ∈ messagesOf M view, I.unpair e.2.1 = none
 
-def IsGoodKey (T : KeyedTable M Ins dec) (I : Tokens S Ins InsW) (inputs sent : ℕ)
+def IsGoodKey (T : KeyedTable M Ins dec) (I : S.Tokens Ins InsW) (inputs sent : ℕ)
     (k : T.Key) : Prop :=
   ∃ ins view s, k = T.key ins view s ∧ (tokensOf I ins view).length ≤ inputs + sent ∧
     viewHasNoPair I view
 
-def unpairEntry (I : Tokens S Ins InsW) : Seen M Code → Seen M Code
+def unpairEntry (I : S.Tokens Ins InsW) : Seen M Code → Seen M Code
   | .coin site τ x read => .coin site τ x read
   | .message site σ y =>
       match h : I.unpair σ with
@@ -81,28 +81,28 @@ def unpairEntry (I : Tokens S Ins InsW) : Seen M Code → Seen M Code
       | some τ =>
           .message site τ (I.split τ ((I.unpair_iff σ τ).mp h ▸ y)).2
 
-def unpairView (I : Tokens S Ins InsW) (view : List (Seen M Code)) : List (Seen M Code) :=
+def unpairView (I : S.Tokens Ins InsW) (view : List (Seen M Code)) : List (Seen M Code) :=
   view.map (unpairEntry I)
 
-def pairShape (I : Tokens S Ins InsW) (ext : S.Cfg × S.Digest → S.Table) : Shape M → Shape M
+def pairShape (I : S.Tokens Ins InsW) (ext : S.Cfg × S.Digest → S.Table) : Shape M → Shape M
   | .coin site => .coin site
   | .message site τ x =>
       match I.config τ with
       | none => .message site τ x
       | some cfg => .message site (I.pair τ) (I.mkPair τ (ext (cfg, I.digest τ x)) x)
 
-def pairEntry (I : Tokens S Ins InsW) (ext : S.Cfg × S.Digest → S.Table) : Seen M Code → Seen M Code
+def pairEntry (I : S.Tokens Ins InsW) (ext : S.Cfg × S.Digest → S.Table) : Seen M Code → Seen M Code
   | .coin site τ x read => .coin site τ x read
   | .message site τ x =>
       match I.config τ with
       | none => .message site τ x
       | some cfg => .message site (I.pair τ) (I.mkPair τ (ext (cfg, I.digest τ x)) x)
 
-def pairView (I : Tokens S Ins InsW) (ext : S.Cfg × S.Digest → S.Table)
+def pairView (I : S.Tokens Ins InsW) (ext : S.Cfg × S.Digest → S.Table)
     (view : List (Seen M Code)) : List (Seen M Code) :=
   view.map (pairEntry I ext)
 
-def pairMessages (I : Tokens S Ins InsW) (ext : S.Cfg × S.Digest → S.Table)
+def pairMessages (I : S.Tokens Ins InsW) (ext : S.Cfg × S.Digest → S.Table)
     (msgs : List ((τ : V.Ty) × M.Val τ)) : List ((τ : V.Ty) × M.Val τ) :=
   msgs.map fun ⟨τ, x⟩ =>
     match I.config τ with
@@ -229,7 +229,7 @@ theorem tokensOf_append_coin (ins : Ins) (view : List (Seen M Code))
 
 /-! ### 2. The written table `writtenTable` (`Tw`) -/
 
-noncomputable def writtenTable (T : KeyedTable M Ins dec) (I : Tokens S Ins InsW) :
+noncomputable def writtenTable (T : KeyedTable M Ins dec) (I : S.Tokens Ins InsW) :
     KeyedTable M InsW dec where
   Key := T.Key × InsW × List (Shape M)
   key insW viewW s := (T.key (I.forget insW) (unpairView I viewW) s, insW, viewW.map Seen.shape)
@@ -237,7 +237,7 @@ noncomputable def writtenTable (T : KeyedTable M Ins dec) (I : Tokens S Ins InsW
   site_key insW viewW s := T.site_key (I.forget insW) (unpairView I viewW) s
 
 omit [Fintype Code] [Nonempty Code] in
-theorem writtenTable_determines (T : KeyedTable M Ins dec) (I : Tokens S Ins InsW) :
+theorem writtenTable_determines (T : KeyedTable M Ins dec) (I : S.Tokens Ins InsW) :
     (writtenTable T I).Determines := by
   intro insW insW' viewW viewW' s s' heq
   have hs := congrArg (writtenTable T I).site heq
@@ -246,7 +246,7 @@ theorem writtenTable_determines (T : KeyedTable M Ins dec) (I : Tokens S Ins Ins
 
 /-! ### 3. Deterministic key translation `goodTwKey` -/
 
-noncomputable def goodTwKey (T : KeyedTable M Ins dec) (I : Tokens S Ins InsW) (inputs sent : ℕ)
+noncomputable def goodTwKey (T : KeyedTable M Ins dec) (I : S.Tokens Ins InsW) (inputs sent : ℕ)
     (k : T.Key) (rec : Record S) (h : IsGoodKey T I inputs sent k) :
     (writtenTable T I).Key :=
   let ins := Classical.choose h
@@ -311,7 +311,7 @@ structure WState (T : KeyedTable M Ins dec) (S : Commitment M) where
   record : Record S
 
 noncomputable def advWImpl (T : KeyedTable M Ins dec) (S : Commitment M)
-    (I : Tokens S Ins InsW) (holds : T.Key → List (S.Cfg × S.Digest)) (inputs sent : ℕ) :
+    (I : S.Tokens Ins InsW) (holds : T.Key → List (S.Cfg × S.Digest)) (inputs sent : ℕ) :
     QueryImpl (cspec T S) (StateT (WState T S) (OracleComp (writtenTable T I).spec)) :=
   ⟨fun
     | .inl n => fun st =>
@@ -337,7 +337,7 @@ noncomputable def advWImpl (T : KeyedTable M Ins dec) (S : Commitment M)
                 liftComp ($ᵗ (T.Cell k)) (writtenTable T I).spec⟩
 
 noncomputable def advW (T : KeyedTable M Ins dec) (S : Commitment M)
-    (I : Tokens S Ins InsW) (holds : T.Key → List (S.Cfg × S.Digest)) (inputs sent : ℕ)
+    (I : S.Tokens Ins InsW) (holds : T.Key → List (S.Cfg × S.Digest)) (inputs sent : ℕ)
     (adversary : OracleComp (cspec T S) (Claim M Ins)) :
     OracleComp (writtenTable T I).spec (Claim M InsW) := do
   let res ← (simulateQ (advWImpl T S I holds inputs sent) adversary).run ⟨∅, ∅, ⟨[], []⟩⟩
@@ -382,7 +382,7 @@ theorem isQueryBoundP_advW (holds : T.Key → List (S.Cfg × S.Digest)) (inputs 
 
 /-! ### 5. Exact cache-splitting correspondence across `adversary` -/
 
-def GoodMarked (T : KeyedTable M Ins dec) (S : Commitment M) (I : Tokens S Ins InsW)
+def GoodMarked (T : KeyedTable M Ins dec) (S : Commitment M) (I : S.Tokens Ins InsW)
     (holds : T.Key → List (S.Cfg × S.Digest)) (inputs sent : ℕ)
     (c : (ofFn (CCell T S)).QueryCache) (rec : Record S) : Prop :=
   ∀ k : T.Key, IsGoodKey T I inputs sent k → c (.inl k) ≠ none →
@@ -398,12 +398,12 @@ def splitHCache (c : (ofFn (CCell T S)).QueryCache) :
   .ofFn fun q => c (.inr q)
 
 noncomputable def splitJunkCache (T : KeyedTable M Ins dec) (S : Commitment M)
-    (I : Tokens S Ins InsW) (inputs sent : ℕ) (c : (ofFn (CCell T S)).QueryCache) :
+    (I : S.Tokens Ins InsW) (inputs sent : ℕ) (c : (ofFn (CCell T S)).QueryCache) :
     (ofFn T.Cell).QueryCache :=
   .ofFn fun k => if IsGoodKey T I inputs sent k then none else c (.inl k)
 
 noncomputable def splitTwCache (T : KeyedTable M Ins dec) (S : Commitment M)
-    (I : Tokens S Ins InsW) (inputs sent : ℕ)
+    (I : S.Tokens Ins InsW) (inputs sent : ℕ)
     (c : (ofFn (CCell T S)).QueryCache) (rec : Record S) :
     (ofFn (writtenTable T I).Cell).QueryCache :=
   .ofFn fun twk =>
@@ -411,7 +411,7 @@ noncomputable def splitTwCache (T : KeyedTable M Ins dec) (S : Commitment M)
     then c (.inl twk.1) else none
 
 noncomputable def mapAdvOut (T : KeyedTable M Ins dec) (S : Commitment M)
-    (I : Tokens S Ins InsW) (inputs sent : ℕ) {A : Type} :
+    (I : S.Tokens Ins InsW) (inputs sent : ℕ) {A : Type} :
     (A × Record S) × (ofFn (CCell T S)).QueryCache →
       (A × WState T S) × (ofFn (writtenTable T I).Cell).QueryCache
   | ((a, rec), c) =>
@@ -987,49 +987,49 @@ theorem advW_sim_eq_and_goodMarked (hDet : T.Determines) {inputs sent : ℕ}
 /-! ### 6. Reader induction: `Pr[committed ∧ ¬ disagreed] ≤ Pr[written]` -/
 
 noncomputable def runWrittenFrom (Tw : KeyedTable M InsW dec) (S : Commitment M)
-    (I : Tokens S Ins InsW) (draws : LawDraws M) (insW : InsW)
-    (p : Program M Out) (kept : Kept S) (sW : Feed M Code) :
+    (I : S.Tokens Ins InsW) (draws : LawDraws M) (insW : InsW)
+    (p : Program M Out) (kept : S.Kept) (sW : Feed M Code) :
     OracleComp Tw.spec (Option (Out ⊕ Stop)) :=
   (fun r => r.map (·.1)) <$>
-    runFrom (plainArms Tw draws) insW (((idealService S I).run p kept).map (·.1)) sW
+    runFrom (plainArms Tw draws) insW (((S.idealService I).run p kept).map (·.1)) sW
 
 omit [Fintype Code] [Nonempty Code] in
 theorem runVerifier_written_eq (Tw : KeyedTable M InsW dec) (reader : Ins → Program M Out)
     (insW : InsW) (messagesW : List ((τ : V.Ty) × M.Val τ)) :
-    runVerifier (plainArms Tw draws) (written S I reader) insW messagesW =
+    runVerifier (plainArms Tw draws) (S.written I reader) insW messagesW =
       runWrittenFrom Tw S I draws insW (reader (I.forget insW)) (I.first insW)
         ⟨messagesW, [], 0⟩ := rfl
 
 omit [Fintype Code] [Nonempty Code] in
 theorem runWrittenFrom_done (Tw : KeyedTable M InsW dec) (insW : InsW) (a : Out)
-    (kept : Kept S) (sW : Feed M Code) :
+    (kept : S.Kept) (sW : Feed M Code) :
     runWrittenFrom Tw S I draws insW (.done a) kept sW = pure (some (.inl a)) := by
   simp [runWrittenFrom, Channel.run, Process.map, runFrom, embed]
 
 omit [Fintype Code] [Nonempty Code] in
 theorem runWrittenFrom_halt (Tw : KeyedTable M InsW dec) (insW : InsW) (why : Stop)
-    (kept : Kept S) (sW : Feed M Code) :
+    (kept : S.Kept) (sW : Feed M Code) :
     runWrittenFrom Tw S I draws insW (.halt why : Program M Out) kept sW =
       pure (some (.inr why)) := by
   simp [runWrittenFrom, Channel.run, Process.map, runFrom, embed]
 
 omit [Fintype Code] [Nonempty Code] in
 theorem runWrittenFrom_call_forward (Tw : KeyedTable M InsW dec) (insW : InsW)
-    (op : ROp M) (k : (RSig M).Reply op → Program M Out) (kept : Kept S) (sW : Feed M Code)
-    (hfwd : (idealService S I).clause op kept = .call op fun x => .done (x, kept)) :
+    (op : ROp M) (k : (RSig M).Reply op → Program M Out) (kept : S.Kept) (sW : Feed M Code)
+    (hfwd : (S.idealService I).clause op kept = .call op fun x => .done (x, kept)) :
     runWrittenFrom Tw S I draws insW (.call op k) kept sW =
       step (plainArms Tw draws) insW op sW >>= fun o =>
         o.elim (pure none) fun x => runWrittenFrom Tw S I draws insW (k x.1) kept x.2 := by
-  have hproc : (((idealService S I).run (.call op k) kept).map (·.1)) =
-      .call op fun x => (((idealService S I).run (k x) kept).map (·.1)) := by
+  have hproc : (((S.idealService I).run (.call op k) kept).map (·.1)) =
+      .call op fun x => (((S.idealService I).run (k x) kept).map (·.1)) := by
     simp [Channel.run, hfwd, Process.bind, Process.map]
   unfold runWrittenFrom
   rw [hproc]
   have hrf : runFrom (plainArms Tw draws) insW
-        (.call op fun x => ((idealService S I).run (k x) kept).map (·.1)) sW =
+        (.call op fun x => ((S.idealService I).run (k x) kept).map (·.1)) sW =
       step (plainArms Tw draws) insW op sW >>= fun o =>
         o.elim (pure none) fun x =>
-          runFrom (plainArms Tw draws) insW (((idealService S I).run (k x.1) kept).map (·.1)) x.2 := by
+          runFrom (plainArms Tw draws) insW (((S.idealService I).run (k x.1) kept).map (·.1)) x.2 := by
     show ((answer (plainArms Tw draws) insW op >>= fun r =>
       simulateQ (answer (plainArms Tw draws) insW) (embed _)).run sW).run = _
     simp only [StateT.run_bind, OptionT.run_bind, Option.elimM]
@@ -1043,7 +1043,7 @@ omit [Fintype Code] [Nonempty Code] in
 theorem runWrittenFrom_call_get_token (Tw : KeyedTable M InsW dec) (insW : InsW)
     (kind : FlowKind) (giver : Role) (at_ : Occurrence) (τ : V.Ty) (cfg : S.Cfg)
     (hcfg : I.config τ = some cfg)
-    (k : M.Val τ → Program M Out) (kept : Kept S) (sW : Feed M Code) :
+    (k : M.Val τ → Program M Out) (kept : S.Kept) (sW : Feed M Code) :
     runWrittenFrom Tw S I draws insW (.call (.get kind giver at_ τ) k) kept sW =
       step (plainArms Tw draws) insW (.get kind giver at_ (I.pair τ)) sW >>= fun o =>
         o.elim (pure none) fun x =>
@@ -1055,17 +1055,17 @@ theorem runWrittenFrom_call_get_token (Tw : KeyedTable M InsW dec) (insW : InsW)
               if table = (I.split τ x.1).1 then
                 runWrittenFrom Tw S I draws insW (k (I.split τ x.1).2) kept x.2
               else pure (some (.inr (.declared .reject at_))) := by
-  have hproc : (((idealService S I).run (.call (.get kind giver at_ τ) k) kept).map (·.1)) =
+  have hproc : (((S.idealService I).run (.call (.get kind giver at_ τ) k) kept).map (·.1)) =
       .call (.get kind giver at_ (I.pair τ)) fun x =>
         match kept.table (cfg, I.digest τ (I.split τ x).2) with
         | none =>
-            ((idealService S I).run (k (I.split τ x).2)
+            ((S.idealService I).run (k (I.split τ x).2)
               (((cfg, I.digest τ (I.split τ x).2), (I.split τ x).1) :: kept)).map (·.1)
         | some table =>
             if table = (I.split τ x).1 then
-              ((idealService S I).run (k (I.split τ x).2) kept).map (·.1)
+              ((S.idealService I).run (k (I.split τ x).2) kept).map (·.1)
             else .halt (.declared .reject at_) := by
-    simp only [Channel.run, idealService, hcfg, Process.bind, Process.map]
+    simp only [Channel.run, CommitmentTables.idealService, hcfg, Process.bind, Process.map]
     congr 1; funext x
     cases htab : kept.table (cfg, I.digest τ (I.split τ x).2) with
     | none => simp [Process.bind]
@@ -1078,11 +1078,11 @@ theorem runWrittenFrom_call_get_token (Tw : KeyedTable M InsW dec) (insW : InsW)
   let cont : M.Val (I.pair τ) → Program M Out := fun x =>
     match kept.table (cfg, I.digest τ (I.split τ x).2) with
     | none =>
-        ((idealService S I).run (k (I.split τ x).2)
+        ((S.idealService I).run (k (I.split τ x).2)
           (((cfg, I.digest τ (I.split τ x).2), (I.split τ x).1) :: kept)).map (·.1)
     | some table =>
         if table = (I.split τ x).1 then
-          ((idealService S I).run (k (I.split τ x).2) kept).map (·.1)
+          ((S.idealService I).run (k (I.split τ x).2) kept).map (·.1)
         else .halt (.declared .reject at_)
   have hrf : runFrom (plainArms Tw draws) insW (.call (.get kind giver at_ (I.pair τ)) cont) sW =
       step (plainArms Tw draws) insW (.get kind giver at_ (I.pair τ)) sW >>= fun o =>
@@ -1109,7 +1109,7 @@ theorem runWrittenFrom_call_get_token (Tw : KeyedTable M InsW dec) (insW : InsW)
 
 omit [Fintype Code] [Nonempty Code] in
 theorem runWrittenFrom_call_check_pass (Tw : KeyedTable M InsW dec) (insW : InsW)
-    (kept : Kept S) (service : Key) (hearers : List Role) (at_ : Occurrence)
+    (kept : S.Kept) (service : Key) (hearers : List Role) (at_ : Occurrence)
     (operands : List V.Ty) (payload : HList M.Val operands) (τ : V.Ty)
     (opening : S.Opening) (unit : M.Val τ) (table : S.Table)
     (hopen : S.opened service operands payload = some opening)
@@ -1122,10 +1122,10 @@ theorem runWrittenFrom_call_check_pass (Tw : KeyedTable M InsW dec) (insW : InsW
       runWrittenFrom Tw S I draws insW (k unit) kept sW := by
   unfold runWrittenFrom
   congr 2
-  simp [Channel.run, idealService, hopen, hack, hkept, hagrees, Process.bind]
+  simp [Channel.run, CommitmentTables.idealService, hopen, hack, hkept, hagrees, Process.bind]
 
 /-- Written key tuple directly from `(k, ins, view, ext)` — definitionally same `Cell` as `k`! -/
-def mkTwKey (I : Tokens S Ins InsW) (ext : S.Cfg × S.Digest → S.Table)
+def mkTwKey (I : S.Tokens Ins InsW) (ext : S.Cfg × S.Digest → S.Table)
     (k : T.Key) (ins : Ins) (view : List (Seen M Code)) : (writtenTable T I).Key :=
   (k, I.beside ins ext, (view.map Seen.shape).map (pairShape I ext))
 
@@ -1137,7 +1137,7 @@ theorem mkTwKey_eq_writtenTable_key (ext : S.Cfg × S.Digest → S.Table)
   simp only [mkTwKey, writtenTable, I.forget_beside, unpairView_pairView _ _ hnp, map_shape_pairView]
 
 /-- Cache agreement with definitionally matching cell types `Option (T.Cell (T.key ins view s))`! -/
-def GoodCacheAgree (T : KeyedTable M Ins dec) (S : Commitment M) (I : Tokens S Ins InsW)
+def GoodCacheAgree (T : KeyedTable M Ins dec) (S : Commitment M) (I : S.Tokens Ins InsW)
     (inputs sent : ℕ) (ext : S.Cfg × S.Digest → S.Table)
     (c : (ofFn (CCell T S)).QueryCache) (twc : (ofFn (writtenTable T I).Cell).QueryCache) : Prop :=
   ∀ ins view s, (tokensOf I ins view).length ≤ inputs + sent → viewHasNoPair I view →
@@ -1245,7 +1245,7 @@ private theorem prEvent_runChecked_get_le {inputs sent : ℕ}
     (lost : InsW → Out → Prop) (ext : S.Cfg × S.Digest → S.Table) (ins : Ins)
     (kind : FlowKind) (giver : Role) (at_ : Occurrence) (τ : V.Ty)
     (k : M.Val τ → Program M Out)
-    (ih : ∀ (x : M.Val τ) (s : Feed M Code) (kept : Kept S) (sentRem : ℕ)
+    (ih : ∀ (x : M.Val τ) (s : Feed M Code) (kept : S.Kept) (sentRem : ℕ)
       (known : List (S.Cfg × S.Digest))
       (c : (ofFn (CCell T S)).QueryCache) (twc : (ofFn (writtenTable T I).Cell).QueryCache),
       CountedAtMost (isToken I) sentRem (k x) →
@@ -1263,7 +1263,7 @@ private theorem prEvent_runChecked_get_le {inputs sent : ℕ}
             (runWrittenFrom (writtenTable T I) S I draws (I.beside ins ext) (k x) kept
               ⟨pairMessages I ext s.messages, pairView I ext s.view, s.privates⟩)).run twc}[
           WrittenEv (T := T) (I := I) lost (I.beside ins ext) r])
-    (s : Feed M Code) (kept : Kept S) (sentRem : ℕ) (known : List (S.Cfg × S.Digest))
+    (s : Feed M Code) (kept : S.Kept) (sentRem : ℕ) (known : List (S.Cfg × S.Digest))
     (c : (ofFn (CCell T S)).QueryCache) (twc : (ofFn (writtenTable T I).Cell).QueryCache)
     (hTokPos : isToken I (.get kind giver at_ τ) = true → 1 ≤ sentRem)
     (hTokNext : ∀ x, CountedAtMost (isToken I)
@@ -1294,7 +1294,7 @@ private theorem prEvent_runChecked_get_le {inputs sent : ℕ}
   dsimp only at hLen hNp ⊢
   cases hcfg : I.config τ with
   | none =>
-    rw [runWrittenFrom_call_forward _ _ _ _ _ _ (by simp [idealService, hcfg])]
+    rw [runWrittenFrom_call_forward _ _ _ _ _ _ (by simp [CommitmentTables.idealService, hcfg])]
     cases msgs with
     | nil =>
       simp only [runChecked, step_get_nil, pure_bind, simulateQ_pure, StateT.run_pure]
@@ -1394,23 +1394,23 @@ private theorem prEvent_runChecked_get_le {inputs sent : ℕ}
           cases hkt : kept.table (cfg, I.digest τ' x) with
           | none =>
             have hKMem' : ∀ tok ∈ known ++ [(cfg, I.digest τ' x)],
-                Kept.table (((cfg, I.digest τ' x), ext (cfg, I.digest τ' x)) :: kept) tok =
+                CommitmentTables.Kept.table (((cfg, I.digest τ' x), ext (cfg, I.digest τ' x)) :: kept) tok =
                   some (ext tok) := by
               intro tok htok
               rcases List.mem_append.mp htok with h1 | h2
               · by_cases heq : tok = (cfg, I.digest τ' x)
-                · subst heq; simp [Kept.table]
-                · rw [Kept.table, List.find?_cons]
+                · subst heq; simp [CommitmentTables.Kept.table]
+                · rw [CommitmentTables.Kept.table, List.find?_cons]
                   simp only [Ne.symm heq, decide_false]
                   exact hKMem tok h1
-              · simp at h2; subst h2; simp [Kept.table]
+              · simp at h2; subst h2; simp [CommitmentTables.Kept.table]
             have hKAll' : ∀ tok tbl,
-                Kept.table (((cfg, I.digest τ' x), ext (cfg, I.digest τ' x)) :: kept) tok = some tbl →
+                CommitmentTables.Kept.table (((cfg, I.digest τ' x), ext (cfg, I.digest τ' x)) :: kept) tok = some tbl →
                   tbl = ext tok := by
               intro tok tbl htbl
               by_cases heq : tok = (cfg, I.digest τ' x)
-              · subst heq; simp [Kept.table] at htbl; exact htbl.symm
-              · rw [Kept.table, List.find?_cons] at htbl
+              · subst heq; simp [CommitmentTables.Kept.table] at htbl; exact htbl.symm
+              · rw [CommitmentTables.Kept.table, List.find?_cons] at htbl
                 simp only [Ne.symm heq, decide_false] at htbl
                 exact hKAll tok tbl htbl
             have hgoal := ih x ⟨rest, view ++ [.message at_.site τ' x], priv⟩
@@ -1452,7 +1452,7 @@ private theorem prEvent_runChecked_request_le {inputs sent : ℕ}
     (service : Key) (hearers : List Role) (at_ : Occurrence)
     (operands : List V.Ty) (payload : HList M.Val operands) (τ : V.Ty)
     (k : M.Val τ → Program M Out)
-    (ih : ∀ (x : M.Val τ) (s : Feed M Code) (kept : Kept S) (sentRem : ℕ)
+    (ih : ∀ (x : M.Val τ) (s : Feed M Code) (kept : S.Kept) (sentRem : ℕ)
       (known : List (S.Cfg × S.Digest))
       (c : (ofFn (CCell T S)).QueryCache) (twc : (ofFn (writtenTable T I).Cell).QueryCache),
       CountedAtMost (isToken I) sentRem (k x) →
@@ -1470,11 +1470,11 @@ private theorem prEvent_runChecked_request_le {inputs sent : ℕ}
             (runWrittenFrom (writtenTable T I) S I draws (I.beside ins ext) (k x) kept
               ⟨pairMessages I ext s.messages, pairView I ext s.view, s.privates⟩)).run twc}[
           WrittenEv (T := T) (I := I) lost (I.beside ins ext) r])
-    (s : Feed M Code) (kept : Kept S) (sentRem : ℕ) (known : List (S.Cfg × S.Digest))
+    (s : Feed M Code) (kept : S.Kept) (sentRem : ℕ) (known : List (S.Cfg × S.Digest))
     (c : (ofFn (CCell T S)).QueryCache) (twc : (ofFn (writtenTable T I).Cell).QueryCache)
     (hTokNext : ∀ x, CountedAtMost (isToken I) sentRem (k x))
     (hPairNext : ∀ x, CountedAtMost (isPair I) 0 (k x))
-    (hHere : ∀ tok, checkOf S (.own (.request service) hearers at_ operands payload τ) = some tok →
+    (hHere : ∀ tok, S.checkOf (.own (.request service) hearers at_ operands payload τ) = some tok →
       S.names tok ∈ known)
     (hRest : ∀ x, ChecksKnown I known (k x))
     (hLen : (tokensOf I ins s.view).length + sentRem ≤ inputs + sent)
@@ -1501,7 +1501,7 @@ private theorem prEvent_runChecked_request_le {inputs sent : ℕ}
       simp only [runChecked, hopen, hack, simulateQ_pure, StateT.run_pure]
       rw [prEvent_term1_none]; exact zero_le
     | some unit =>
-      have hmem : S.names opening ∈ known := hHere opening (by simpa [checkOf] using hopen)
+      have hmem : S.names opening ∈ known := hHere opening (by simpa [CommitmentTables.checkOf] using hopen)
       have hkt : kept.table (S.names opening) = some (ext (S.names opening)) := hKMem _ hmem
       cases hag : S.agrees opening (ext (S.names opening)) with
       | false =>
@@ -1552,7 +1552,7 @@ private theorem prEvent_runChecked_coin_le (hDet : T.Determines) {inputs sent : 
     (law : V.LawKey) (hearers : List Role) (at_ : Occurrence)
     (operands : List V.Ty) (payload : HList M.Val operands) (τ : V.Ty)
     (k : M.Val τ → Program M Out)
-    (ih : ∀ (x : M.Val τ) (s : Feed M Code) (kept : Kept S) (sentRem : ℕ)
+    (ih : ∀ (x : M.Val τ) (s : Feed M Code) (kept : S.Kept) (sentRem : ℕ)
       (known : List (S.Cfg × S.Digest))
       (c : (ofFn (CCell T S)).QueryCache) (twc : (ofFn (writtenTable T I).Cell).QueryCache),
       CountedAtMost (isToken I) sentRem (k x) →
@@ -1570,7 +1570,7 @@ private theorem prEvent_runChecked_coin_le (hDet : T.Determines) {inputs sent : 
             (runWrittenFrom (writtenTable T I) S I draws (I.beside ins ext) (k x) kept
               ⟨pairMessages I ext s.messages, pairView I ext s.view, s.privates⟩)).run twc}[
           WrittenEv (T := T) (I := I) lost (I.beside ins ext) r])
-    (s : Feed M Code) (kept : Kept S) (sentRem : ℕ) (known : List (S.Cfg × S.Digest))
+    (s : Feed M Code) (kept : S.Kept) (sentRem : ℕ) (known : List (S.Cfg × S.Digest))
     (c : (ofFn (CCell T S)).QueryCache) (twc : (ofFn (writtenTable T I).Cell).QueryCache)
     (hTokNext : ∀ x, CountedAtMost (isToken I) sentRem (k x))
     (hPairNext : ∀ x, CountedAtMost (isPair I) 0 (k x))
@@ -1805,7 +1805,7 @@ private theorem prEvent_runChecked_coin_le (hDet : T.Determines) {inputs sent : 
 theorem prEvent_runChecked_le_written (hDet : T.Determines) {inputs sent : ℕ}
     (lost : InsW → Out → Prop) (ext : S.Cfg × S.Digest → S.Table) (ins : Ins)
     (p : Program M Out) :
-    ∀ (s : Feed M Code) (kept : Kept S) (sentRem : ℕ) (known : List (S.Cfg × S.Digest))
+    ∀ (s : Feed M Code) (kept : S.Kept) (sentRem : ℕ) (known : List (S.Cfg × S.Digest))
       (c : (ofFn (CCell T S)).QueryCache) (twc : (ofFn (writtenTable T I).Cell).QueryCache),
       CountedAtMost (isToken I) sentRem p →
       CountedAtMost (isPair I) 0 p →
@@ -1905,24 +1905,24 @@ theorem prEvent_runChecked_le_written (hDet : T.Determines) {inputs sent : ℕ}
 
 theorem kept_table_map_mem (f : S.Cfg × S.Digest → S.Table) :
     ∀ (l : List (S.Cfg × S.Digest)) (tok : S.Cfg × S.Digest),
-      tok ∈ l → Kept.table (l.map fun t => (t, f t)) tok = some (f tok)
+      tok ∈ l → CommitmentTables.Kept.table (l.map fun t => (t, f t)) tok = some (f tok)
   | [], _, h => nomatch h
   | hd :: tl, tok, h => by
     by_cases heq : hd = tok
-    · subst heq; simp [Kept.table]
+    · subst heq; simp [CommitmentTables.Kept.table]
     · rcases List.mem_cons.mp h with rfl | htl
       · exact absurd rfl heq
-      · simp only [List.map_cons, Kept.table, List.find?_cons, heq]
+      · simp only [List.map_cons, CommitmentTables.Kept.table, List.find?_cons, heq]
         exact kept_table_map_mem f tl tok htl
 
 theorem kept_table_map_eq (f : S.Cfg × S.Digest → S.Table) :
     ∀ (l : List (S.Cfg × S.Digest)) (tok : S.Cfg × S.Digest) (tbl : S.Table),
-      Kept.table (l.map fun t => (t, f t)) tok = some tbl → tbl = f tok
-  | [], _, _, h => by simp [Kept.table] at h
+      CommitmentTables.Kept.table (l.map fun t => (t, f t)) tok = some tbl → tbl = f tok
+  | [], _, _, h => by simp [CommitmentTables.Kept.table] at h
   | hd :: tl, tok, tbl, h => by
     by_cases heq : hd = tok
-    · subst heq; simp [Kept.table] at h; exact h.symm
-    · simp only [List.map_cons, Kept.table, List.find?_cons, heq] at h
+    · subst heq; simp [CommitmentTables.Kept.table] at h; exact h.symm
+    · simp only [List.map_cons, CommitmentTables.Kept.table, List.find?_cons, heq] at h
       exact kept_table_map_eq f tl tok tbl h
 
 theorem term1_le_written (hDet : T.Determines)
@@ -1937,7 +1937,7 @@ theorem term1_le_written (hDet : T.Determines)
     (hholds : ∀ ins view s, holds (T.key ins view s) =
       if (tokensOf I ins view).length ≤ inputs + sent then tokensOf I ins view else [])
     (hWritten : ∀ Tw : KeyedTable M InsW dec, Tw.Determines →
-      Sound Tw draws (written S I reader) valid rejected lost εw)
+      Sound Tw draws (S.written I reader) valid rejected lost εw)
     (Q : ℕ) (adversary : OracleComp (cspec T S) (Claim M Ins))
     (hQ : IsQueryBoundP adversary (isTableQuery ·) Q) :
     Pr{let r ← (simulateQ (ofFn (CCell T S)).romImpl

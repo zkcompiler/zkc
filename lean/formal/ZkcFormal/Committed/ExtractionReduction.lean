@@ -31,7 +31,7 @@ section ExtractReduction
 variable {V : Vocabulary} {M : Model V} {Ins InsW Out Code : Type}
   [Fintype Code] [Nonempty Code] {dec : Decoding M Code}
   {T : KeyedTable M Ins dec} {S : Commitment M} {draws : LawDraws M}
-  {I : Tokens S Ins InsW}
+  {I : S.Tokens Ins InsW}
 
 @[simp] theorem filterM_nil_eq {m : Type → Type} [Monad m] [LawfulMonad m] {α : Type}
     (p : α → m Bool) : ([] : List α).filterM p = pure [] := by
@@ -48,7 +48,7 @@ variable {V : Vocabulary} {M : Model V} {Ins InsW Out Code : Type}
 /-! ### 1. First `sent` token messages & `nameList` -/
 
 /-- The first `n` token-typed messages of a message stream, in order. -/
-def firstTokenMsgs (I : Tokens S Ins InsW) :
+def firstTokenMsgs (I : S.Tokens Ins InsW) :
     ℕ → List ((τ : V.Ty) × M.Val τ) → List (S.Cfg × S.Digest)
   | 0, _ => []
   | _, [] => []
@@ -57,7 +57,7 @@ def firstTokenMsgs (I : Tokens S Ins InsW) :
       | none => firstTokenMsgs I (n + 1) rest
       | some cfg => (cfg, I.digest τ x) :: firstTokenMsgs I n rest
 
-theorem firstTokenMsgs_length_le (I : Tokens S Ins InsW) (n : ℕ)
+theorem firstTokenMsgs_length_le (I : S.Tokens Ins InsW) (n : ℕ)
     (msgs : List ((τ : V.Ty) × M.Val τ)) :
     (firstTokenMsgs I n msgs).length ≤ n := by
   induction msgs generalizing n with
@@ -74,7 +74,7 @@ theorem firstTokenMsgs_length_le (I : Tokens S Ins InsW) (n : ℕ)
         simp only [List.length_cons]
         exact Nat.succ_le_succ (ih m)
 
-theorem firstTokenMsgs_cons_none (I : Tokens S Ins InsW) (n : ℕ)
+theorem firstTokenMsgs_cons_none (I : S.Tokens Ins InsW) (n : ℕ)
     (τ : V.Ty) (x : M.Val τ) (rest : List ((σ : V.Ty) × M.Val σ))
     (hnone : I.config τ = none) :
     firstTokenMsgs I n (⟨τ, x⟩ :: rest) = firstTokenMsgs I n rest := by
@@ -82,7 +82,7 @@ theorem firstTokenMsgs_cons_none (I : Tokens S Ins InsW) (n : ℕ)
   | zero => simp [firstTokenMsgs]
   | succ m => simp [firstTokenMsgs, hnone]
 
-theorem firstTokenMsgs_cons_some (I : Tokens S Ins InsW) {n : ℕ} (hpos : 1 ≤ n)
+theorem firstTokenMsgs_cons_some (I : S.Tokens Ins InsW) {n : ℕ} (hpos : 1 ≤ n)
     (τ : V.Ty) (x : M.Val τ) (rest : List ((σ : V.Ty) × M.Val σ))
     (cfg : S.Cfg) (hsome : I.config τ = some cfg) :
     firstTokenMsgs I n (⟨τ, x⟩ :: rest) = (cfg, I.digest τ x) :: firstTokenMsgs I (n - 1) rest := by
@@ -222,7 +222,7 @@ noncomputable def simReader (T : KeyedTable M Ins dec) (S : Commitment M)
 
 /-- The full extraction computation fed to `extractionGame S`. -/
 noncomputable def extractComp (T : KeyedTable M Ins dec) (S : Commitment M)
-    (I : Tokens S Ins InsW) (draws : LawDraws M) (holds : T.Key → List (S.Cfg × S.Digest))
+    (I : S.Tokens Ins InsW) (draws : LawDraws M) (holds : T.Key → List (S.Cfg × S.Digest))
     (reader : Ins → Program M Out) (sent : ℕ)
     (adversary : OracleComp (cspec T S) (Claim M Ins)) :
     OracleComp (bspec S) (List S.Opening) := do
@@ -1274,7 +1274,7 @@ theorem prEvent_runChecked_bad_eq_extract (rec₀ : Record S) (ins : Ins) (p : P
               simpa only [simulateQ_bind, StateT.run_bind, bind_assoc] using hEqH
             | false =>
               have hMarked0 : rec₀.marks.any (fun m => decide (m.1 = S.names opening)) = true :=
-                hKMark _ (hHere opening (by simpa [checkOf] using hopen))
+                hKMark _ (hHere opening (by simpa [CommitmentTables.checkOf] using hopen))
               have hMarkedR : rec.marks.any (fun m => decide (m.1 = S.names opening)) = true := by
                 have hfind := hExt (S.names opening) hMarked0
                 cases hf : rec₀.marks.find? (fun m => decide (m.1 = S.names opening)) with
