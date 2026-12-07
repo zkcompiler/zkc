@@ -19,9 +19,9 @@ is a value that the coin's law allows.
 
 `Telling.Kept` is what the line owes at one clause, for an invariant of its state and a
 condition on the protocol's events: an absorbed message leaves a state in the invariant; a
-coin has its plan; the line's source of units gives valid units at each count that a plan
-reads, asking the world only what the source of answers has (nothing, where it computes); a
-decoder gives a valid value or nothing. `Telling.onProtocol_kept` is the clause at one event, and
+coin has its plan; the line's source of units gives valid units at the reach of a plan,
+asking the world only what the source of answers has (nothing, where it computes); a decoder
+gives a valid value or nothing. `Telling.onProtocol_kept` is the clause at one event, and
 `Telling.run_kept` the protocol under the line (`Process.Follows.under`).
 
 The property is an automaton whose state is the wire of the path as the prover has it
@@ -131,18 +131,18 @@ structure Telling.Kept (t : Telling M fns σ) (prover verifier : Role) (inv : σ
   begins : ∀ s law hearers at_ ins (payload : HList M.Val ins) τ, inv s →
     here (.given (.coin law) verifier hearers at_ ins payload τ) → prover ∈ hearers →
     ∃ draw s', t.begin s at_ law τ = .ok (draw, s') ∧ inv s' ∧
-      ∀ count, count ∈ Draw.counts draw → asks count
+      (Draw.reach draw ≠ 0 → asks (Draw.reach draw))
   decodes : ∀ {τ : V.Ty} (decoder : Decoder V fns t.unitTy τ) units,
     Draw.UnitsOf M t.unitTy decoder.count units →
       match decoder.decodeAt M t.fnTable units with
       | .ok (some v) => M.Valid τ v
       | .ok none => True
       | .error _ => False
-  draws : ∀ (own : Key) (hearers : List Role) (at_ : Occurrence) (state : σ × Nat) count,
-    asks count → inv state.1 →
+  draws : ∀ (own : Key) (hearers : List Role) (at_ : Occurrence) (state : σ) count,
+    count ≠ 0 → asks count → inv state →
       (t.source.onProtocol prover verifier own hearers at_ state count).Each
         (Source.Gives M source) (Telling.Asks source)
-        (fun out => Draw.UnitsOf M t.unitTy count out.1 ∧ inv out.2.1) (fun _ => False)
+        (fun out => Draw.UnitsOf M t.unitTy count out.1 ∧ inv out.2) (fun _ => False)
 
 variable (t : Telling M fns σ) {prover verifier : Role} {inv : σ → Prop} {here : GOp M → Prop}
   {asks : Nat → Prop} {permitted : ∀ op, (GSig M).Reply op → Prop}
@@ -217,40 +217,51 @@ theorem Telling.onProtocol_kept (apart : prover ≠ verifier)
                 kept.begins s law hearers at_ ins payload τ holds meets hears
               unfold Telling.coinOnProtocol
               rw [begun]
-              have drawn :
-                  (draw.run M t.fnTable (t.source.onProtocol prover verifier own hearers at_)
-                    (fun why => ([prover, verifier], why))
-                    ([prover, verifier], Telling.exhaustedAt own at_) (s', 0)).Each
+              have units :
+                  (t.source.onProtocol prover verifier own hearers at_ s'
+                    (Draw.reach draw)).Each
                     (Source.Gives M source) (Telling.Asks source)
-                    (fun out => M.Valid τ out.1 ∧ inv out.2.1) (Telling.Exhausted own) := by
-                refine Draw.run_valid (M := M) (inv := fun state : σ × Nat => inv state.1)
-                  (asks := asks)
-                  (fun state count wanted kept' => Process.Each.mono (fun _ _ ok => ok)
-                    (fun _ ok => ok) (fun _ ok => ok) (fun _ no => False.elim no)
-                    (kept.draws own hearers at_ state count wanted kept'))
-                  (fun decoder units ok => ?_) ⟨at_, rfl⟩ draw (s', 0) asked again
-                have given := kept.decodes decoder units ok
-                cases found : decoder.decodeAt M t.fnTable units with
-                | ok value =>
-                    rw [found] at given
-                    cases value with
-                    | some v => exact given
-                    | none => trivial
-                | error stop => rw [found] at given; exact given.elim
+                    (fun out => Draw.UnitsOf M t.unitTy (Draw.reach draw) out.1 ∧ inv out.2)
+                    (Telling.Exhausted own) := by
+                by_cases zero : Draw.reach draw = 0
+                · unfold Telling.Source.onProtocol
+                  rw [ite_eq_left zero]
+                  exact ⟨⟨fun _ inside => (nomatch inside), zero.symm⟩, again⟩
+                · exact Process.Each.mono (fun _ _ ok => ok) (fun _ ok => ok) (fun _ ok => ok)
+                    (fun _ no => False.elim no)
+                    (kept.draws own hearers at_ s' _ zero (asked zero) again)
               refine Process.Follows.bind
                 (Process.Each.followsAt wire
                   (fun op asked' => by
                     cases op with
                     | flow => exact asked'.elim
                     | given => exact ⟨asked', fun v => Telling.wireAfter_given prover verifier wire v⟩)
-                  _ drawn) fun q' out result => ?_
-              obtain ⟨rfl, valid, more⟩ := result
-              obtain ⟨allowed, crosses⟩ := heard law hearers at_ ins payload τ meets hears out.1
-                valid
-              refine ⟨fun _ => crosses, fun _ _ =>
-                ⟨fun same => absurd same.symm apart, fun _ _ => ⟨allowed, ?_, more⟩⟩⟩
-              simp [Telling.wireAfter, Event.ofStep, Transport.wireOf, Telling.wireStep,
-                Occurrence.addedByLine_under, hears, Ne.symm apart]
+                  _ units) fun q' got result => ?_
+              obtain ⟨rfl, ⟨each, len⟩, more⟩ := result
+              cases found : draw.read M t.fnTable (Telling.exhaustedAt own at_) got.1 with
+              | error why =>
+                  exact Draw.read_stops M
+                    (P := fun why => Telling.Exhausted own ([prover, verifier], why))
+                    ⟨at_, rfl⟩
+                    (fun decoder taken why first count failed => by
+                      have given := kept.decodes decoder taken ⟨first, count⟩
+                      rw [failed] at given
+                      exact given.elim)
+                    draw each (fun few => absurd len (Nat.ne_of_lt few)) found
+              | ok value =>
+                  have valid : M.Valid τ value :=
+                    Draw.read_valid M
+                      (fun decoder taken v ok read => by
+                        have given := kept.decodes decoder taken ok
+                        rw [read] at given
+                        exact given)
+                      draw each found
+                  obtain ⟨allowed, crosses⟩ := heard law hearers at_ ins payload τ meets hears value
+                    valid
+                  refine ⟨fun _ => crosses, fun _ _ =>
+                    ⟨fun same => absurd same.symm apart, fun _ _ => ⟨allowed, ?_, more⟩⟩⟩
+                  simp [Telling.wireAfter, Event.ofStep, Transport.wireOf, Telling.wireStep,
+                    Occurrence.addedByLine_under, hears, Ne.symm apart]
           · next untold =>
               obtain ⟨answers, lifts⟩ := others (.coin law) owner hearers at_ ins payload τ
                 meets (fun _ same => by cases same; exact untold)
@@ -342,14 +353,16 @@ theorem Telling.onProtocol_letsCoinsThrough (apart : prover ≠ verifier)
             · unfold Telling.coinOnProtocol
               split
               · trivial
-              · refine Process.Each.bind
-                  (Draw.run_each (M := M) (onHalt := fun _ => True) (fun state count => ?_)
-                    (fun _ _ _ _ => trivial) trivial trivial _ _)
-                  fun _ _ => ⟨rfl, fun _ _ => ⟨rfl, fun _ _ => trivial⟩⟩
-                unfold Telling.Source.onProtocol
-                split
-                · split <;> trivial
-                · exact ⟨rfl, fun _ _ => trivial⟩
+              · refine Process.Each.bind (onDone := fun _ => True) ?_ fun _ _ => ?_
+                · unfold Telling.Source.onProtocol
+                  split
+                  · trivial
+                  · split
+                    · split <;> trivial
+                    · exact ⟨rfl, fun _ _ => trivial⟩
+                · split
+                  · trivial
+                  · exact ⟨rfl, fun _ _ => ⟨rfl, fun _ _ => trivial⟩⟩
             · exact ⟨unmoved, fun _ _ => trivial⟩
 
 end

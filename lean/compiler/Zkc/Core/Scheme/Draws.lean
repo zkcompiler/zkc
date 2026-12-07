@@ -16,13 +16,14 @@ element; a tuple component by component. The type alone gives the tree with noth
 places of its decoders (`DrawPlan.of`): what the type asks of a suite. The resolution fills
 those places with the suite's decoders (`DrawTree.fill`), which gives the draw (`Draw`).
 
-`Draw.run` is the schedule, once: over a source of units that is a process of any signature,
-so a source that computes and a source that asks are two arguments of one definition. A
-decoder is tried on one draw after another, up to its bound (`drawWithin`); at the bound the
-schedule stops with the stop that it is given, which the telling line makes `exhausted` at the
-coin's occurrence. `Draw.run_each` is a condition on the schedule's effects and stops;
-`Draw.run_valid` is what it returns over a source of valid units of the asked counts: a valid
-value of the draw's type.
+A coin's units are asked once: `Draw.reach` is the most units that a draw reads, and
+`Draw.readFrom` reads its value from a list of units, the units of its reach, with what is
+left. A decoder is tried on the units of one draw after another, up to its bound
+(`readWithin`); at the bound the reading stops with the stop that it is given, which the
+telling line makes `exhausted` at the coin's occurrence. A list that runs short stops
+`undefined`, which a list of the reach's units never does (`Draw.readFrom_took`: a reading
+takes at most the reach). `Draw.readFrom_valid` is what a reading gives on valid units: a
+valid value of the draw's type; `Draw.readFrom_stops` is a condition on its stops.
 -/
 
 namespace Zkc.Core
@@ -175,169 +176,246 @@ mutual
 end
 
 mutual
-  /-- The counts of units that the draws of a tree ask a source for. -/
-  def Draw.counts {fns : List (FnHeader V)} {unitTy : V.Ty} :
-      {τ : V.Ty} → Draw V fns unitTy τ → List Nat
-    | _, .decoded decoder => [decoder.count]
-    | _, .unit => [1]
-    | _, .units count => [count]
-    | _, .bool index => Draw.counts index
-    | _, .empty _ => []
-    | _, .each _ _ one => Draw.counts one
-    | _, .tuple _ parts => Draws.counts parts
-  def Draws.counts {fns : List (FnHeader V)} {unitTy : V.Ty} :
-      {τs : Tys V.TypeKey} → Draws V fns unitTy τs → List Nat
-    | _, .nil => []
-    | _, .cons first others => Draw.counts first ++ Draws.counts others
+  /-- **The most units that a draw reads**: a decoder its count at each of the draws of its
+  bound; a unit one; the units of a draw their count; a Boolean its index's; a collection the
+  count times one element's; a tuple the sum of its parts'. -/
+  def Draw.reach {fns : List (FnHeader V)} {unitTy : V.Ty} :
+      {τ : V.Ty} → Draw V fns unitTy τ → Nat
+    | _, .decoded decoder => decoder.count * decoder.draws
+    | _, .unit => 1
+    | _, .units count => count
+    | _, .bool index => Draw.reach index
+    | _, .empty _ => 0
+    | _, .each _ count one => count * Draw.reach one
+    | _, .tuple _ parts => Draws.reach parts
+  /-- The sum of the parts' reaches. -/
+  def Draws.reach {fns : List (FnHeader V)} {unitTy : V.Ty} :
+      {τs : Tys V.TypeKey} → Draws V fns unitTy τs → Nat
+    | _, .nil => 0
+    | _, .cons first others => Draw.reach first + Draws.reach others
 end
 
 end
 
 section
-variable {S : Sig} {H ρ U A : Type}
+variable {U A : Type}
 
-/-- **The loop of draws**: from a source of the units of one draw, a decoder and a bound, the
-first value that the decoder gives and the state after its draw; at the bound, the stop
-`exhausted`. A stop of the source or of the decoder is the loop's. -/
-def drawWithin (source : ρ → Process S H (List U × ρ)) (decode : List U → Except H (Option A))
-    (exhausted : H) : Nat → ρ → Process S H (A × ρ)
-  | 0, _ => .halt exhausted
-  | bound + 1, s =>
-      (source s).bind fun out =>
-        match decode out.1 with
-        | .ok (some a) => .done (a, out.2)
-        | .ok none => drawWithin source decode exhausted bound out.2
-        | .error why => .halt why
+/-- **The units of one draw from a list**: the first `count`, and the rest; `undefined` where
+fewer are left. -/
+def unitsFrom (units : List U) (count : Nat) : Except Stop (List U × List U) :=
+  if count ≤ units.length then .ok (units.take count, units.drop count) else .error .undefined
 
-/-- A number of values, drawn one after another. -/
-def drawEach (one : ρ → Process S H (A × ρ)) : Nat → ρ → Process S H (List A × ρ)
-  | 0, s => .done ([], s)
-  | count + 1, s =>
-      (one s).bind fun first =>
-        (drawEach one count first.2).map fun rest => (first.1 :: rest.1, rest.2)
+/-- **The loop of draws**: a decoder on the units of one draw of a count after another, up to
+a bound: the first value that it gives, and the units left; at the bound, the stop given. -/
+def readWithin (count : Nat) (decode : List U → Except Stop (Option A)) (exhausted : Stop) :
+    Nat → List U → Except Stop (A × List U)
+  | 0, _ => .error exhausted
+  | bound + 1, units =>
+      match unitsFrom units count with
+      | .error why => .error why
+      | .ok out =>
+          match decode out.1 with
+          | .ok (some a) => .ok (a, out.2)
+          | .ok none => readWithin count decode exhausted bound out.2
+          | .error why => .error why
 
-end
+/-- A number of values, read one after another. -/
+def readEach (one : List U → Except Stop (A × List U)) :
+    Nat → List U → Except Stop (List A × List U)
+  | 0, units => .ok ([], units)
+  | count + 1, units =>
+      match one units with
+      | .error why => .error why
+      | .ok first =>
+          match readEach one count first.2 with
+          | .error why => .error why
+          | .ok rest => .ok (first.1 :: rest.1, rest.2)
 
-section
-variable {S : Sig} {H ρ U A : Type} {permitted : ∀ op, S.Reply op → Prop} {here : S.Op → Prop}
-  {onHalt : H → Prop}
+theorem unitsFrom_ok {units : List U} {count : Nat} {out : List U × List U}
+    (took : unitsFrom units count = .ok out) :
+    out.1.length = count ∧ units = out.1 ++ out.2 := by
+  unfold unitsFrom at took
+  split at took
+  · next enough =>
+      cases took
+      exact ⟨List.length_take_of_le enough, (List.take_append_drop _ _).symm⟩
+  · cases took
 
-/-- **What the loop of draws returns**: where the source, from a state in an invariant, gives
-units that meet a condition and a state in the invariant, and the decoder on such units gives
-a value that meets a condition, nothing, or a stop that the condition on stops takes, the
-loop returns such a value and a state in the invariant. -/
-theorem drawWithin_kept {source : ρ → Process S H (List U × ρ)}
-    {decode : List U → Except H (Option A)} {exhausted : H} {inv : ρ → Prop}
-    {units : List U → Prop} {value : A → Prop}
-    (sourced : ∀ s, inv s → (source s).Each permitted here (fun out => units out.1 ∧ inv out.2)
-      onHalt)
-    (decoded : ∀ us, units us →
-      match decode us with
-      | .ok (some a) => value a
-      | .ok none => True
-      | .error why => onHalt why)
-    (ended : onHalt exhausted) :
-    ∀ (bound : Nat) (s : ρ), inv s →
-      (drawWithin source decode exhausted bound s).Each permitted here
-        (fun out => value out.1 ∧ inv out.2) onHalt
-  | 0, _, _ => ended
-  | bound + 1, s, holds => by
-      unfold drawWithin
-      refine Process.Each.bind (sourced s holds) fun out kept => ?_
-      have given := decoded out.1 kept.1
-      split
-      · next a found => rw [found] at given; exact ⟨given, kept.2⟩
-      · exact drawWithin_kept sourced decoded ended bound out.2 kept.2
-      · next why failed => rw [failed] at given; exact given
+theorem unitsFrom_error {units : List U} {count : Nat} {why : Stop}
+    (failed : unitsFrom units count = .error why) : why = .undefined ∧ units.length < count := by
+  unfold unitsFrom at failed
+  split at failed
+  · cases failed
+  · next short =>
+      cases failed
+      exact ⟨rfl, Nat.lt_of_not_le short⟩
 
-/-- And values drawn one after another: each meets the condition, and they are as many as
-were asked. -/
-theorem drawEach_kept {one : ρ → Process S H (A × ρ)} {inv : ρ → Prop} {value : A → Prop}
-    (each : ∀ s, inv s → (one s).Each permitted here (fun out => value out.1 ∧ inv out.2) onHalt) :
-    ∀ (count : Nat) (s : ρ), inv s →
-      (drawEach one count s).Each permitted here
-        (fun out => ((∀ a ∈ out.1, value a) ∧ out.1.length = count) ∧ inv out.2) onHalt
-  | 0, _, holds => ⟨⟨(fun _ inside => nomatch inside), rfl⟩, holds⟩
-  | count + 1, s, holds => by
-      unfold drawEach
-      refine Process.Each.bind (each s holds) fun first kept => ?_
-      refine Process.Each.map _ (Process.Each.mono (fun _ _ ok => ok) (fun _ ok => ok)
-        (fun rest more => ?_) (fun _ stop => stop)
-        (drawEach_kept each count first.2 kept.2))
-      exact ⟨⟨fun a inside => by
-        rcases List.mem_cons.mp inside with rfl | later
-        · exact kept.1
-        · exact more.1.1 a later, congrArg (· + 1) more.1.2⟩, more.2⟩
+variable {valid : U → Prop} {value : A → Prop} {count : Nat}
+  {decode : List U → Except Stop (Option A)} {exhausted : Stop}
 
-/-- **A condition on the effects and the stops of the loop of draws**, from the same of its
-source, of its decoder's stops and of its last stop: `drawWithin_kept` with nothing asked of
-what the source gives. -/
-theorem drawWithin_each {source : ρ → Process S H (List U × ρ)}
-    {decode : List U → Except H (Option A)} {exhausted : H}
-    (sourced : ∀ s, (source s).Each permitted here (fun _ => True) onHalt)
-    (decoded : ∀ units why, decode units = .error why → onHalt why) (ended : onHalt exhausted)
-    (bound : Nat) (s : ρ) :
-    (drawWithin source decode exhausted bound s).Each permitted here (fun _ => True) onHalt :=
-  Process.Each.mono (fun _ _ ok => ok) (fun _ ok => ok) (fun _ _ => trivial) (fun _ stop => stop)
-    (drawWithin_kept (inv := fun _ => True) (units := fun _ => True) (value := fun _ => True)
-      (fun s _ => Process.Each.mono (fun _ _ ok => ok) (fun _ ok => ok)
-        (fun _ _ => ⟨trivial, trivial⟩) (fun _ stop => stop) (sourced s))
-      (fun us _ => by
-        cases found : decode us with
-        | ok value => cases value <;> trivial
-        | error why => exact decoded us why found)
-      ended bound s trivial)
+/-- **What the loop of draws gives**: on units of a kind, where the decoder gives on the units
+of one draw of that kind a value of a kind, a value of that kind, and units of the kind. -/
+theorem readWithin_valid
+    (decoded : ∀ taken a, (∀ u ∈ taken, valid u) → taken.length = count →
+      decode taken = .ok (some a) → value a) :
+    ∀ (bound : Nat) (units : List U) (out : A × List U), (∀ u ∈ units, valid u) →
+      readWithin count decode exhausted bound units = .ok out →
+        value out.1 ∧ ∀ u ∈ out.2, valid u
+  | 0, _, _, _, read => by cases read
+  | bound + 1, units, out, ok, read => by
+      unfold readWithin at read
+      split at read
+      · cases read
+      · next taken took =>
+          obtain ⟨len, whole⟩ := unitsFrom_ok took
+          have first : ∀ u ∈ taken.1, valid u :=
+            fun u inside => ok u (whole ▸ List.mem_append_left _ inside)
+          have rest : ∀ u ∈ taken.2, valid u :=
+            fun u inside => ok u (whole ▸ List.mem_append_right _ inside)
+          split at read
+          · next a found =>
+              cases read
+              exact ⟨decoded taken.1 a first len found, rest⟩
+          · exact readWithin_valid decoded bound taken.2 out rest read
+          · cases read
 
-/-- And of values drawn one after another. -/
-theorem drawEach_each {one : ρ → Process S H (A × ρ)}
-    (each : ∀ s, (one s).Each permitted here (fun _ => True) onHalt) (count : Nat) (s : ρ) :
-    (drawEach one count s).Each permitted here (fun _ => True) onHalt :=
-  Process.Each.mono (fun _ _ ok => ok) (fun _ ok => ok) (fun _ _ => trivial) (fun _ stop => stop)
-    (drawEach_kept (inv := fun _ => True) (value := fun _ => True)
-      (fun s _ => Process.Each.mono (fun _ _ ok => ok) (fun _ ok => ok)
-        (fun _ _ => ⟨trivial, trivial⟩) (fun _ stop => stop) (each s))
-      count s trivial)
+/-- The loop of draws takes units from the front, at most its count at each draw of its
+bound. -/
+theorem readWithin_took :
+    ∀ (bound : Nat) (units : List U) (out : A × List U),
+      readWithin count decode exhausted bound units = .ok out →
+        ∃ taken, units = taken ++ out.2 ∧ taken.length ≤ count * bound
+  | 0, _, _, read => by cases read
+  | bound + 1, units, out, read => by
+      unfold readWithin at read
+      split at read
+      · cases read
+      · next taken took =>
+          obtain ⟨len, whole⟩ := unitsFrom_ok took
+          split at read
+          · cases read
+            exact ⟨taken.1, whole, by rw [len, Nat.mul_succ]; omega⟩
+          · obtain ⟨more, rest, few⟩ := readWithin_took bound taken.2 out read
+            refine ⟨taken.1 ++ more, by rw [whole, rest, List.append_assoc], ?_⟩
+            rw [List.length_append, len, Nat.mul_succ]
+            omega
+          · cases read
 
-end
+/-- **The stops of the loop of draws**: the stop of its bound, a stop of the decoder on the
+units of one draw, or `undefined` where the units are fewer than its count at each draw of its
+bound. -/
+theorem readWithin_stops {P : Stop → Prop} (ended : P exhausted)
+    (decodes : ∀ taken why, (∀ u ∈ taken, valid u) → taken.length = count →
+      decode taken = .error why → P why) :
+    ∀ (bound : Nat) (units : List U) (why : Stop), (∀ u ∈ units, valid u) →
+      (units.length < count * bound → P .undefined) →
+        readWithin count decode exhausted bound units = .error why → P why
+  | 0, _, _, _, _, read => by cases read; exact ended
+  | bound + 1, units, why, ok, short, read => by
+      unfold readWithin at read
+      split at read
+      · next failed =>
+          cases read
+          obtain ⟨rfl, few⟩ := unitsFrom_error failed
+          exact short (by rw [Nat.mul_succ]; omega)
+      · next taken took =>
+          obtain ⟨len, whole⟩ := unitsFrom_ok took
+          have total : units.length = count + taken.2.length := by
+            rw [whole, List.length_append, len]
+          have first : ∀ u ∈ taken.1, valid u :=
+            fun u inside => ok u (whole ▸ List.mem_append_left _ inside)
+          have rest : ∀ u ∈ taken.2, valid u :=
+            fun u inside => ok u (whole ▸ List.mem_append_right _ inside)
+          split at read
+          · cases read
+          · exact readWithin_stops ended decodes bound taken.2 why rest
+              (fun few => short (by rw [Nat.mul_succ]; omega)) read
+          · next failed =>
+              cases read
+              exact decodes taken.1 _ first len failed
 
-section
-variable {S : Sig} {H ρ U A Q : Type} {permitted : ∀ op, S.Reply op → Prop}
-  {allowed : Q → S.Op → Prop} {next : Q → (op : S.Op) → S.Reply op → Q}
-  {onHalt : Q → H → Prop} {R : Q → ρ → Prop}
+variable {one : List U → Except Stop (A × List U)}
 
-/-- **The loop of draws follows an automaton with a state**, where the automaton's state and
-the source's are related and each run of the source keeps the relation: the loop keeps it. The
-case of an automaton with one state is a condition on each effect (`drawWithin_each`). -/
-theorem drawWithin_follows {source : ρ → Process S H (List U × ρ)}
-    {decode : List U → Except H (Option A)} {exhausted : H}
-    (sourced : ∀ q s, R q s →
-      Process.Follows permitted allowed next (fun q' out => R q' out.2) onHalt q (source s))
-    (decoded : ∀ q units why, decode units = .error why → onHalt q why)
-    (ended : ∀ q, onHalt q exhausted) :
-    ∀ (bound : Nat) (q : Q) (s : ρ), R q s →
-      Process.Follows permitted allowed next (fun q' out => R q' out.2) onHalt q
-        (drawWithin source decode exhausted bound s)
-  | 0, q, _, _ => ended q
-  | bound + 1, q, s, holds => by
-      unfold drawWithin
-      refine Process.Follows.bind (sourced q s holds) fun q' out kept => ?_
-      split
-      · exact kept
-      · exact drawWithin_follows sourced decoded ended bound q' out.2 kept
-      · next why failed => exact decoded q' out.1 why failed
+/-- **What a number of readings gives**: values of a kind, as many as were asked, and units
+of the kind. -/
+theorem readEach_valid
+    (each : ∀ units out, (∀ u ∈ units, valid u) → one units = .ok out →
+      value out.1 ∧ ∀ u ∈ out.2, valid u) :
+    ∀ (count : Nat) (units : List U) (out : List A × List U), (∀ u ∈ units, valid u) →
+      readEach one count units = .ok out →
+        (∀ a ∈ out.1, value a) ∧ out.1.length = count ∧ ∀ u ∈ out.2, valid u
+  | 0, units, out, ok, read => by
+      cases read
+      exact ⟨fun _ inside => (nomatch inside), rfl, ok⟩
+  | count + 1, units, out, ok, read => by
+      unfold readEach at read
+      split at read
+      · cases read
+      · next first found =>
+          have head := each units first ok found
+          split at read
+          · cases read
+          · next rest more =>
+              cases read
+              have tail := readEach_valid each count first.2 rest head.2 more
+              refine ⟨fun a inside => ?_, congrArg (· + 1) tail.2.1, tail.2.2⟩
+              rcases List.mem_cons.mp inside with rfl | later
+              · exact head.1
+              · exact tail.1 a later
 
-/-- And values drawn one after another. -/
-theorem drawEach_follows {one : ρ → Process S H (A × ρ)}
-    (each : ∀ q s, R q s →
-      Process.Follows permitted allowed next (fun q' out => R q' out.2) onHalt q (one s)) :
-    ∀ (count : Nat) (q : Q) (s : ρ), R q s →
-      Process.Follows permitted allowed next (fun q' out => R q' out.2) onHalt q
-        (drawEach one count s)
-  | 0, _, _, holds => holds
-  | count + 1, q, s, holds => by
-      unfold drawEach
-      refine Process.Follows.bind (each q s holds) fun q' first kept => ?_
-      exact (Process.Follows.map_iff _ _ _).mpr (drawEach_follows each count q' first.2 kept)
+/-- A number of readings take units from the front, at most as many times what one takes. -/
+theorem readEach_took {reach : Nat}
+    (each : ∀ units out, one units = .ok out →
+      ∃ taken, units = taken ++ out.2 ∧ taken.length ≤ reach) :
+    ∀ (count : Nat) (units : List U) (out : List A × List U),
+      readEach one count units = .ok out →
+        ∃ taken, units = taken ++ out.2 ∧ taken.length ≤ count * reach
+  | 0, units, out, read => by
+      cases read
+      exact ⟨[], rfl, Nat.zero_le _⟩
+  | count + 1, units, out, read => by
+      unfold readEach at read
+      split at read
+      · cases read
+      · next first found =>
+          obtain ⟨head, whole, few⟩ := each units first found
+          split at read
+          · cases read
+          · next rest more =>
+              cases read
+              obtain ⟨tail, later, fewer⟩ := readEach_took each count first.2 rest more
+              refine ⟨head ++ tail, by rw [whole, later, List.append_assoc], ?_⟩
+              rw [List.length_append, Nat.succ_mul]
+              omega
+
+/-- **The stops of a number of readings**: a stop of one, where one's stop for too few units
+is the stop for too few of them all. -/
+theorem readEach_stops {P : Stop → Prop} {reach : Nat}
+    (took : ∀ units out, one units = .ok out →
+      ∃ taken, units = taken ++ out.2 ∧ taken.length ≤ reach)
+    (each : ∀ units why, (∀ u ∈ units, valid u) → (units.length < reach → P .undefined) →
+      one units = .error why → P why) :
+    ∀ (count : Nat) (units : List U) (why : Stop), (∀ u ∈ units, valid u) →
+      (units.length < count * reach → P .undefined) →
+        readEach one count units = .error why → P why
+  | 0, _, _, _, _, read => by cases read
+  | count + 1, units, why, ok, short, read => by
+      unfold readEach at read
+      split at read
+      · next failed =>
+          cases read
+          exact each units _ ok (fun few => short (by rw [Nat.succ_mul]; omega)) failed
+      · next first found =>
+          obtain ⟨head, whole, few⟩ := took units first found
+          have total : units.length = head.length + first.2.length := by
+            rw [whole, List.length_append]
+          split at read
+          · next failed =>
+              cases read
+              exact readEach_stops took each count first.2 _
+                (fun u inside => ok u (whole ▸ List.mem_append_right _ inside))
+                (fun fewer => short (by rw [Nat.succ_mul]; omega)) failed
+          · cases read
 
 end
 
@@ -354,247 +432,302 @@ def Decoder.decodeAt (fnTable : FnTable M fns) {τ : V.Ty} (decoder : Decoder V 
   | .ok (.cons (.inr _) .nil) => .ok none
   | .error why => .error why
 
-variable {S : Sig} {H ρ : Type} (fnTable : FnTable M fns)
-  (source : ρ → Nat → Process S H (List (M.Val unitTy) × ρ)) (blame : Stop → H) (exhausted : H)
+variable (fnTable : FnTable M fns) (exhausted : Stop)
 
 mutual
-  /-- **The schedule of a draw**, at a model, over a source of units by the count of a draw:
-  the value, and the state after its draws. A stop of a decoder's function is given by
-  `blame`, and a decoder that gives nothing at its bound stops `exhausted`. -/
-  def Draw.run : {τ : V.Ty} → Draw V fns unitTy τ → ρ → Process S H (M.Val τ × ρ)
-    | _, .decoded decoder, s =>
-        drawWithin (fun s => source s decoder.count)
-          (fun units => (decoder.decodeAt M fnTable units).mapError blame)
-          exhausted decoder.draws s
-    | _, .unit, s =>
-        (source s 1).bind fun out =>
-          match out.1 with
-          | [u] => .done (u, out.2)
-          | _ => .halt (blame .undefined)
-    | _, .units count, s => source s count
-    | _, .bool index, s => (Draw.run index s).map fun out => (decide (out.1 = 1), out.2)
-    | _, .empty _, s => .done ([], s)
-    | _, .each _ count one, s => drawEach (fun s => Draw.run one s) count s
-    | _, .tuple _ parts, s => Draws.run parts s
-  def Draws.run : {τs : Tys V.TypeKey} → Draws V fns unitTy τs → ρ →
-      Process S H (τs.Val M.toCarriers × ρ)
-    | _, .nil, s => .done ((), s)
-    | _, .cons first others, s =>
-        (Draw.run first s).bind fun head =>
-          (Draws.run others head.2).map fun rest => ((head.1, rest.1), rest.2)
+  /-- **The reading of a draw**, at a model, from a list of units: the value, and the units
+  left. A decoder that gives nothing at its bound stops `exhausted`; a stop of a decoder's
+  function is the stop; a list that runs short stops `undefined`. -/
+  def Draw.readFrom : {τ : V.Ty} → Draw V fns unitTy τ → List (M.Val unitTy) →
+      Except Stop (M.Val τ × List (M.Val unitTy))
+    | _, .decoded decoder, units =>
+        readWithin decoder.count (decoder.decodeAt M fnTable) exhausted decoder.draws units
+    | _, .unit, units =>
+        match units with
+        | u :: rest => .ok (u, rest)
+        | [] => .error .undefined
+    | _, .units count, units => unitsFrom units count
+    | _, .bool index, units =>
+        match Draw.readFrom index units with
+        | .ok out => .ok (decide (out.1 = 1), out.2)
+        | .error why => .error why
+    | _, .empty _, units => .ok ([], units)
+    | _, .each _ count one, units => readEach (fun units => Draw.readFrom one units) count units
+    | _, .tuple _ parts, units => Draws.readFrom parts units
+  def Draws.readFrom : {τs : Tys V.TypeKey} → Draws V fns unitTy τs → List (M.Val unitTy) →
+      Except Stop (τs.Val M.toCarriers × List (M.Val unitTy))
+    | _, .nil, units => .ok ((), units)
+    | _, .cons first others, units =>
+        match Draw.readFrom first units with
+        | .error why => .error why
+        | .ok head =>
+            match Draws.readFrom others head.2 with
+            | .error why => .error why
+            | .ok rest => .ok ((head.1, rest.1), rest.2)
 end
 
-variable {fnTable source blame exhausted}
-  {permitted : ∀ op, S.Reply op → Prop} {here : S.Op → Prop} {onHalt : H → Prop}
+/-- **A draw's value on the units of a coin**, or its stop. -/
+def Draw.read {τ : V.Ty} (draw : Draw V fns unitTy τ) (units : List (M.Val unitTy)) :
+    Except Stop (M.Val τ) :=
+  match draw.readFrom M fnTable exhausted units with
+  | .ok out => .ok out.1
+  | .error why => .error why
 
-section
-variable {Q : Type} {allowed : Q → S.Op → Prop} {next : Q → (op : S.Op) → S.Reply op → Q}
-  {onHalt : Q → H → Prop} {R : Q → ρ → Prop}
-
-mutual
-  /-- **A draw's schedule follows an automaton with a state**, where the automaton's state and
-  the source's are related and each request of the source keeps the relation: the schedule
-  keeps it. What a line's requests say of the state that the line has, at each draw of a coin,
-  is read with this. -/
-  theorem Draw.run_follows
-      (sourced : ∀ q s count, R q s →
-        Process.Follows permitted allowed next (fun q' out => R q' out.2) onHalt q
-          (source s count))
-      (decoded : ∀ q {τ : V.Ty} (decoder : Decoder V fns unitTy τ) units why,
-        decoder.decodeAt M fnTable units = .error why → onHalt q (blame why))
-      (undefined : ∀ q, onHalt q (blame .undefined)) (ended : ∀ q, onHalt q exhausted) :
-      ∀ {τ : V.Ty} (draw : Draw V fns unitTy τ) (q : Q) (s : ρ), R q s →
-        Process.Follows permitted allowed next (fun q' out => R q' out.2) onHalt q
-          (draw.run M fnTable source blame exhausted s)
-    | _, .decoded decoder, q, s, holds => by
-        unfold Draw.run
-        refine drawWithin_follows (fun q s holds => sourced q s decoder.count holds)
-          (fun q units why failed => ?_) ended decoder.draws q s holds
-        cases found : decoder.decodeAt M fnTable units with
-        | ok value => rw [found] at failed; cases failed
-        | error stop =>
-            rw [found] at failed
-            cases failed
-            exact decoded q decoder units stop found
-    | _, .unit, q, s, holds => by
-        unfold Draw.run
-        refine Process.Follows.bind (sourced q s 1 holds) fun q' out kept => ?_
-        split
-        · exact kept
-        · exact undefined q'
-    | _, .units count, q, s, holds => by
-        unfold Draw.run
-        exact sourced q s count holds
-    | _, .bool index, q, s, holds => by
-        unfold Draw.run
-        exact (Process.Follows.map_iff _ _ _).mpr
-          (Draw.run_follows sourced decoded undefined ended index q s holds)
-    | _, .empty _, _, _, holds => holds
-    | _, .each _ count one, q, s, holds => by
-        unfold Draw.run
-        exact drawEach_follows
-          (fun q s holds => Draw.run_follows sourced decoded undefined ended one q s holds)
-          count q s holds
-    | _, .tuple _ parts, q, s, holds => by
-        unfold Draw.run
-        exact Draws.run_follows sourced decoded undefined ended parts q s holds
-  theorem Draws.run_follows
-      (sourced : ∀ q s count, R q s →
-        Process.Follows permitted allowed next (fun q' out => R q' out.2) onHalt q
-          (source s count))
-      (decoded : ∀ q {τ : V.Ty} (decoder : Decoder V fns unitTy τ) units why,
-        decoder.decodeAt M fnTable units = .error why → onHalt q (blame why))
-      (undefined : ∀ q, onHalt q (blame .undefined)) (ended : ∀ q, onHalt q exhausted) :
-      ∀ {τs : Tys V.TypeKey} (draws : Draws V fns unitTy τs) (q : Q) (s : ρ), R q s →
-        Process.Follows permitted allowed next (fun q' out => R q' out.2) onHalt q
-          (draws.run M fnTable source blame exhausted s)
-    | _, .nil, _, _, holds => holds
-    | _, .cons first others, q, s, holds => by
-        unfold Draws.run
-        exact Process.Follows.bind
-          (Draw.run_follows sourced decoded undefined ended first q s holds)
-          fun q' head kept => (Process.Follows.map_iff _ _ _).mpr
-            (Draws.run_follows sourced decoded undefined ended others q' head.2 kept)
-end
-
-end
-
-/-- **A condition on the effects and the stops of a draw's schedule**, from the same of its
-source, of the stops of its decoders' functions, and of its two stops of its own: the case of
-`Draw.run_follows` at an automaton of one state. -/
-theorem Draw.run_each
-    (sourced : ∀ s count, (source s count).Each permitted here (fun _ => True) onHalt)
-    (decoded : ∀ {τ : V.Ty} (decoder : Decoder V fns unitTy τ) units why,
-      decoder.decodeAt M fnTable units = .error why → onHalt (blame why))
-    (undefined : onHalt (blame .undefined)) (ended : onHalt exhausted)
-    {τ : V.Ty} (draw : Draw V fns unitTy τ) (s : ρ) :
-    (draw.run M fnTable source blame exhausted s).Each permitted here (fun _ => True) onHalt :=
-  Draw.run_follows M (Q := Unit) (R := fun _ _ => True) (fun _ s count _ => sourced s count)
-    (fun _ _ decoder units why failed => decoded decoder units why failed) (fun _ => undefined)
-    (fun _ => ended) draw () s trivial
-
-/-- And of the schedules of a tuple's parts. -/
-theorem Draws.run_each
-    (sourced : ∀ s count, (source s count).Each permitted here (fun _ => True) onHalt)
-    (decoded : ∀ {τ : V.Ty} (decoder : Decoder V fns unitTy τ) units why,
-      decoder.decodeAt M fnTable units = .error why → onHalt (blame why))
-    (undefined : onHalt (blame .undefined)) (ended : onHalt exhausted)
-    {τs : Tys V.TypeKey} (draws : Draws V fns unitTy τs) (s : ρ) :
-    (draws.run M fnTable source blame exhausted s).Each permitted here (fun _ => True)
-      onHalt :=
-  Draws.run_follows M (Q := Unit) (R := fun _ _ => True) (fun _ s count _ => sourced s count)
-    (fun _ _ decoder units why failed => decoded decoder units why failed) (fun _ => undefined)
-    (fun _ => ended) draws () s trivial
-
-
-variable {inv : ρ → Prop}
+variable {fnTable exhausted}
 
 /-- The units of one draw of a count: each valid, and as many as were asked. -/
 def Draw.UnitsOf (unitTy : V.Ty) (count : Nat) (units : List (M.Val unitTy)) : Prop :=
   (∀ u ∈ units, M.Valid unitTy u) ∧ units.length = count
 
 mutual
-  /-- **What a draw's schedule returns**: over a source that, at each count that the draw
-  reads and from a state in an invariant, gives the units of one draw of that count and a
-  state in the invariant, with decoders that on such units give a valid value, nothing, or a
-  stop that the condition on stops takes, the schedule returns a valid value of the draw's
-  type and a state in the invariant, where it returns; it may stop as the condition on stops
-  takes. `Draw.run_each` is the condition on its effects and its stops with nothing asked of
-  what the source gives. -/
-  theorem Draw.run_valid {asks : Nat → Prop}
-      (sourced : ∀ s count, asks count → inv s →
-        (source s count).Each permitted here (fun out => Draw.UnitsOf M unitTy count out.1 ∧ inv out.2)
-          onHalt)
-      (decoded : ∀ {τ : V.Ty} (decoder : Decoder V fns unitTy τ) units,
+  /-- **What a reading gives on valid units**: with decoders that on the valid units of one
+  draw give a valid value, a valid value of the draw's type, and valid units left. -/
+  theorem Draw.readFrom_valid
+      (decoded : ∀ {τ : V.Ty} (decoder : Decoder V fns unitTy τ) units v,
         Draw.UnitsOf M unitTy decoder.count units →
-          match decoder.decodeAt M fnTable units with
-          | .ok (some v) => M.Valid τ v
-          | .ok none => True
-          | .error why => onHalt (blame why))
-      (ended : onHalt exhausted) :
-      ∀ {τ : V.Ty} (draw : Draw V fns unitTy τ) (s : ρ),
-        (∀ count ∈ Draw.counts draw, asks count) → inv s →
-        (draw.run M fnTable source blame exhausted s).Each permitted here
-          (fun out => M.Valid τ out.1 ∧ inv out.2) onHalt
-    | _, .decoded decoder, s, asked, holds => by
-        unfold Draw.run
-        have here_ : asks decoder.count := asked decoder.count List.mem_cons_self
-        refine drawWithin_kept (units := Draw.UnitsOf M unitTy decoder.count)
-          (fun s holds => sourced s decoder.count here_ holds) (fun us ok => ?_) ended
-          decoder.draws s holds
-        have given := decoded decoder us ok
-        cases found : decoder.decodeAt M fnTable us with
-        | ok value =>
-            rw [found] at given
-            cases value with
-            | some v => exact given
-            | none => trivial
-        | error stop => rw [found] at given; exact given
-    | _, .unit, s, asked, holds => by
-        unfold Draw.run
-        refine Process.Each.bind (sourced s 1 (asked 1 List.mem_cons_self) holds) fun out kept => ?_
-        obtain ⟨⟨valid, one⟩, again⟩ := kept
-        split
-        · next u same =>
-            rw [same] at valid
-            exact ⟨valid u List.mem_cons_self, again⟩
-        · next other =>
-            exfalso
-            cases shape : out.1 with
-            | nil => rw [shape] at one; cases one
-            | cons u rest =>
-                cases rest with
-                | nil => exact other u shape
-                | cons _ _ => rw [shape] at one; cases one
-    | _, .units count, s, asked, holds => by
-        unfold Draw.run
-        exact Process.Each.mono (fun _ _ ok => ok) (fun _ ok => ok)
-          (fun out kept => ⟨⟨kept.1.1, fun n same => by cases same; exact kept.1.2⟩, kept.2⟩)
-          (fun _ stop => stop) (sourced s count (asked count List.mem_cons_self) holds)
-    | _, .bool index, s, asked, holds => by
-        unfold Draw.run
-        exact Process.Each.map _ (Process.Each.mono (fun _ _ ok => ok) (fun _ ok => ok)
-          (fun _ kept => ⟨trivial, kept.2⟩) (fun _ stop => stop)
-          (Draw.run_valid sourced decoded ended index s asked holds))
-    | _, .empty _, _, _, holds =>
-        ⟨⟨(fun _ inside => nomatch inside), fun _ same => by cases same; rfl⟩, holds⟩
-    | _, .each _ count one, s, asked, holds => by
-        unfold Draw.run
-        exact Process.Each.mono (fun _ _ ok => ok) (fun _ ok => ok)
-          (fun out kept => ⟨⟨kept.1.1, fun n same => by cases same; exact kept.1.2⟩, kept.2⟩)
-          (fun _ stop => stop)
-          (drawEach_kept (fun s holds => Draw.run_valid sourced decoded ended one s asked holds)
-            count s holds)
-    | _, .tuple _ parts, s, asked, holds => by
-        unfold Draw.run
-        exact Draws.run_valid sourced decoded ended parts s asked holds
-  theorem Draws.run_valid {asks : Nat → Prop}
-      (sourced : ∀ s count, asks count → inv s →
-        (source s count).Each permitted here (fun out => Draw.UnitsOf M unitTy count out.1 ∧ inv out.2)
-          onHalt)
-      (decoded : ∀ {τ : V.Ty} (decoder : Decoder V fns unitTy τ) units,
+          decoder.decodeAt M fnTable units = .ok (some v) → M.Valid τ v) :
+      ∀ {τ : V.Ty} (draw : Draw V fns unitTy τ) (units : List (M.Val unitTy))
+        (out : M.Val τ × List (M.Val unitTy)),
+        (∀ u ∈ units, M.Valid unitTy u) → draw.readFrom M fnTable exhausted units = .ok out →
+          M.Valid τ out.1 ∧ ∀ u ∈ out.2, M.Valid unitTy u
+    | _, .decoded decoder, units, out, ok, read => by
+        unfold Draw.readFrom at read
+        exact readWithin_valid
+          (fun taken a first len found => decoded decoder taken a ⟨first, len⟩ found)
+          decoder.draws units out ok read
+    | _, .unit, units, out, ok, read => by
+        unfold Draw.readFrom at read
+        cases units with
+        | nil => cases read
+        | cons u rest =>
+            cases read
+            exact ⟨ok u List.mem_cons_self, fun v inside => ok v (List.mem_cons_of_mem _ inside)⟩
+    | _, .units count, units, out, ok, read => by
+        unfold Draw.readFrom at read
+        obtain ⟨len, whole⟩ := unitsFrom_ok read
+        exact ⟨⟨fun u inside => ok u (whole ▸ List.mem_append_left _ inside),
+          fun n same => by cases same; exact len⟩,
+          fun u inside => ok u (whole ▸ List.mem_append_right _ inside)⟩
+    | _, .bool index, units, out, ok, read => by
+        unfold Draw.readFrom at read
+        split at read
+        · next inner found =>
+            cases read
+            exact ⟨trivial, (Draw.readFrom_valid decoded index units inner ok found).2⟩
+        · cases read
+    | _, .empty _, units, out, ok, read => by
+        unfold Draw.readFrom at read
+        cases read
+        exact ⟨⟨fun _ inside => (nomatch inside), fun _ same => by cases same; rfl⟩, ok⟩
+    | _, .each _ count one, units, out, ok, read => by
+        unfold Draw.readFrom at read
+        obtain ⟨each, len, rest⟩ := readEach_valid
+          (fun units out ok found => Draw.readFrom_valid decoded one units out ok found)
+          count units out ok read
+        exact ⟨⟨each, fun n same => by cases same; exact len⟩, rest⟩
+    | _, .tuple _ parts, units, out, ok, read => by
+        unfold Draw.readFrom at read
+        exact Draws.readFrom_valid decoded parts units out ok read
+  theorem Draws.readFrom_valid
+      (decoded : ∀ {τ : V.Ty} (decoder : Decoder V fns unitTy τ) units v,
         Draw.UnitsOf M unitTy decoder.count units →
-          match decoder.decodeAt M fnTable units with
-          | .ok (some v) => M.Valid τ v
-          | .ok none => True
-          | .error why => onHalt (blame why))
-      (ended : onHalt exhausted) :
-      ∀ {τs : Tys V.TypeKey} (draws : Draws V fns unitTy τs) (s : ρ),
-        (∀ count ∈ Draws.counts draws, asks count) → inv s →
-        (draws.run M fnTable source blame exhausted s).Each permitted here
-          (fun out => Tys.Valid M.toCarriers τs out.1 ∧ inv out.2) onHalt
-    | _, .nil, _, _, holds => ⟨trivial, holds⟩
-    | _, .cons first others, s, asked, holds => by
-        unfold Draws.run
-        refine Process.Each.bind
-          (Draw.run_valid sourced decoded ended first s
-            (fun count inside => asked count (List.mem_append_left _ inside)) holds)
-          fun head kept => ?_
-        exact Process.Each.map _ (Process.Each.mono (fun _ _ ok => ok) (fun _ ok => ok)
-          (fun rest more => ⟨⟨kept.1, more.1⟩, more.2⟩) (fun _ stop => stop)
-          (Draws.run_valid sourced decoded ended others head.2
-            (fun count inside => asked count (List.mem_append_right _ inside)) kept.2))
+          decoder.decodeAt M fnTable units = .ok (some v) → M.Valid τ v) :
+      ∀ {τs : Tys V.TypeKey} (draws : Draws V fns unitTy τs) (units : List (M.Val unitTy))
+        (out : τs.Val M.toCarriers × List (M.Val unitTy)),
+        (∀ u ∈ units, M.Valid unitTy u) → draws.readFrom M fnTable exhausted units = .ok out →
+          Tys.Valid M.toCarriers τs out.1 ∧ ∀ u ∈ out.2, M.Valid unitTy u
+    | _, .nil, units, out, ok, read => by
+        unfold Draws.readFrom at read
+        cases read
+        exact ⟨trivial, ok⟩
+    | _, .cons first others, units, out, ok, read => by
+        unfold Draws.readFrom at read
+        split at read
+        · cases read
+        · next head found =>
+            have here_ := Draw.readFrom_valid decoded first units head ok found
+            split at read
+            · cases read
+            · next rest more =>
+                cases read
+                have later := Draws.readFrom_valid decoded others head.2 rest here_.2 more
+                exact ⟨⟨here_.1, later.1⟩, later.2⟩
 end
+
+mutual
+  /-- **A reading takes units from the front, at most its draw's reach.** -/
+  theorem Draw.readFrom_took :
+      ∀ {τ : V.Ty} (draw : Draw V fns unitTy τ) (units : List (M.Val unitTy))
+        (out : M.Val τ × List (M.Val unitTy)),
+        draw.readFrom M fnTable exhausted units = .ok out →
+          ∃ taken, units = taken ++ out.2 ∧ taken.length ≤ Draw.reach draw
+    | _, .decoded decoder, units, out, read => by
+        unfold Draw.readFrom at read
+        exact readWithin_took decoder.draws units out read
+    | _, .unit, units, out, read => by
+        unfold Draw.readFrom at read
+        cases units with
+        | nil => cases read
+        | cons u rest => cases read; exact ⟨[u], rfl, Nat.le_refl _⟩
+    | _, .units count, units, out, read => by
+        unfold Draw.readFrom at read
+        obtain ⟨len, whole⟩ := unitsFrom_ok read
+        exact ⟨out.1, whole, Nat.le_of_eq len⟩
+    | _, .bool index, units, out, read => by
+        unfold Draw.readFrom at read
+        split at read
+        · next inner found =>
+            cases read
+            exact Draw.readFrom_took index units inner found
+        · cases read
+    | _, .empty _, units, out, read => by
+        unfold Draw.readFrom at read
+        cases read
+        exact ⟨[], rfl, Nat.le_refl _⟩
+    | _, .each _ count one, units, out, read => by
+        unfold Draw.readFrom at read
+        exact readEach_took (fun units out found => Draw.readFrom_took one units out found)
+          count units out read
+    | _, .tuple _ parts, units, out, read => by
+        unfold Draw.readFrom at read
+        exact Draws.readFrom_took parts units out read
+  theorem Draws.readFrom_took :
+      ∀ {τs : Tys V.TypeKey} (draws : Draws V fns unitTy τs) (units : List (M.Val unitTy))
+        (out : τs.Val M.toCarriers × List (M.Val unitTy)),
+        draws.readFrom M fnTable exhausted units = .ok out →
+          ∃ taken, units = taken ++ out.2 ∧ taken.length ≤ Draws.reach draws
+    | _, .nil, units, out, read => by
+        unfold Draws.readFrom at read
+        cases read
+        exact ⟨[], rfl, Nat.le_refl _⟩
+    | _, .cons first others, units, out, read => by
+        unfold Draws.readFrom at read
+        split at read
+        · cases read
+        · next head found =>
+            obtain ⟨front, whole, few⟩ := Draw.readFrom_took first units head found
+            split at read
+            · cases read
+            · next rest more =>
+                cases read
+                obtain ⟨back, later, fewer⟩ := Draws.readFrom_took others head.2 rest more
+                refine ⟨front ++ back, by rw [whole, later, List.append_assoc], ?_⟩
+                show (front ++ back).length ≤ Draw.reach first + Draws.reach others
+                rw [List.length_append]
+                omega
+end
+
+variable {valid : M.Val unitTy → Prop}
+
+mutual
+  /-- **The stops of a reading**, on units of a kind: `exhausted`, a stop of a decoder's
+  function on the units of one draw of that kind, or `undefined` where the units are fewer
+  than the draw's reach. -/
+  theorem Draw.readFrom_stops {P : Stop → Prop} (ended : P exhausted)
+      (decoders : ∀ {τ : V.Ty} (decoder : Decoder V fns unitTy τ) units why,
+        (∀ u ∈ units, valid u) → units.length = decoder.count →
+          decoder.decodeAt M fnTable units = .error why → P why) :
+      ∀ {τ : V.Ty} (draw : Draw V fns unitTy τ) (units : List (M.Val unitTy)) (why : Stop),
+        (∀ u ∈ units, valid u) → (units.length < Draw.reach draw → P .undefined) →
+          draw.readFrom M fnTable exhausted units = .error why → P why
+    | _, .decoded decoder, units, why, ok, short, read => by
+        unfold Draw.readFrom at read
+        exact readWithin_stops ended
+          (fun taken why first len failed => decoders decoder taken why first len failed)
+          decoder.draws units why ok short read
+    | _, .unit, units, why, ok, short, read => by
+        unfold Draw.readFrom at read
+        cases units with
+        | nil => cases read; exact short Nat.zero_lt_one
+        | cons u rest => cases read
+    | _, .units count, units, why, ok, short, read => by
+        unfold Draw.readFrom at read
+        obtain ⟨rfl, few⟩ := unitsFrom_error read
+        exact short few
+    | _, .bool index, units, why, ok, short, read => by
+        unfold Draw.readFrom at read
+        split at read
+        · cases read
+        · next failed =>
+            cases read
+            exact Draw.readFrom_stops ended decoders index units _ ok short failed
+    | _, .empty _, units, why, ok, short, read => by
+        unfold Draw.readFrom at read
+        cases read
+    | _, .each _ count one, units, why, ok, short, read => by
+        unfold Draw.readFrom at read
+        exact readEach_stops
+          (fun units out found => Draw.readFrom_took M one units out found)
+          (fun units why ok few failed =>
+            Draw.readFrom_stops ended decoders one units why ok few failed)
+          count units why ok short read
+    | _, .tuple _ parts, units, why, ok, short, read => by
+        unfold Draw.readFrom at read
+        exact Draws.readFrom_stops ended decoders parts units why ok short read
+  theorem Draws.readFrom_stops {P : Stop → Prop} (ended : P exhausted)
+      (decoders : ∀ {τ : V.Ty} (decoder : Decoder V fns unitTy τ) units why,
+        (∀ u ∈ units, valid u) → units.length = decoder.count →
+          decoder.decodeAt M fnTable units = .error why → P why) :
+      ∀ {τs : Tys V.TypeKey} (draws : Draws V fns unitTy τs) (units : List (M.Val unitTy))
+        (why : Stop), (∀ u ∈ units, valid u) →
+          (units.length < Draws.reach draws → P .undefined) →
+            draws.readFrom M fnTable exhausted units = .error why → P why
+    | _, .nil, units, why, ok, short, read => by
+        unfold Draws.readFrom at read
+        cases read
+    | _, .cons first others, units, why, ok, short, read => by
+        unfold Draws.readFrom at read
+        have reach : Draws.reach (.cons first others) =
+            Draw.reach first + Draws.reach others := rfl
+        split at read
+        · next failed =>
+            cases read
+            exact Draw.readFrom_stops ended decoders first units _ ok
+              (fun few => short (by omega)) failed
+        · next head found =>
+            obtain ⟨front, whole, few⟩ := Draw.readFrom_took M first units head found
+            have total : units.length = front.length + head.2.length := by
+              rw [whole, List.length_append]
+            split at read
+            · next failed =>
+                cases read
+                exact Draws.readFrom_stops ended decoders others head.2 _
+                  (fun u inside => ok u (whole ▸ List.mem_append_right _ inside))
+                  (fun fewer => short (by omega)) failed
+            · cases read
+end
+
+/-- What a draw's value is on valid units. -/
+theorem Draw.read_valid
+    (decoded : ∀ {τ : V.Ty} (decoder : Decoder V fns unitTy τ) units v,
+      Draw.UnitsOf M unitTy decoder.count units →
+        decoder.decodeAt M fnTable units = .ok (some v) → M.Valid τ v)
+    {τ : V.Ty} (draw : Draw V fns unitTy τ) {units : List (M.Val unitTy)} {v : M.Val τ}
+    (ok : ∀ u ∈ units, M.Valid unitTy u) (read : draw.read M fnTable exhausted units = .ok v) :
+    M.Valid τ v := by
+  unfold Draw.read at read
+  split at read
+  · next out found =>
+      cases read
+      exact (Draw.readFrom_valid M decoded draw units out ok found).1
+  · cases read
+
+/-- **The stops of a draw's value**, on units of a kind: `exhausted`, a stop of a decoder's
+function on the units of one draw of that kind, or `undefined` where the units are fewer than
+the draw's reach. -/
+theorem Draw.read_stops {P : Stop → Prop} (ended : P exhausted)
+    (decoders : ∀ {τ : V.Ty} (decoder : Decoder V fns unitTy τ) units why,
+      (∀ u ∈ units, valid u) → units.length = decoder.count →
+        decoder.decodeAt M fnTable units = .error why → P why)
+    {τ : V.Ty} (draw : Draw V fns unitTy τ) {units : List (M.Val unitTy)} {why : Stop}
+    (ok : ∀ u ∈ units, valid u) (short : units.length < Draw.reach draw → P .undefined)
+    (read : draw.read M fnTable exhausted units = .error why) : P why := by
+  unfold Draw.read at read
+  split at read
+  · cases read
+  · next failed =>
+      cases read
+      exact Draw.readFrom_stops M ended decoders draw units _ ok short failed
 
 end
 

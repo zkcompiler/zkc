@@ -109,14 +109,16 @@ variable {fns : List (FnHeader V)} {σ : Type}
 hears a request. -/
 theorem Telling.Source.onProver_asksNoAttempt {unitTy : V.Ty}
     (source : Telling.Source M σ unitTy) (verifier : Role) (own : Key) (at_ : Occurrence)
-    (s : σ × Nat) (count : Nat) :
-    Program.AsksNoAttempt (source.onProver verifier own at_ s count) := by
+    (s : σ) (reach : Nat) :
+    Program.AsksNoAttempt (source.onProver verifier own at_ s reach) := by
   unfold Telling.Source.onProver
-  cases source with
-  | squeezed squeeze =>
-      dsimp only
-      cases squeeze s.1 count <;> trivial
-  | asked service ins question => exact ⟨rfl, fun _ _ => trivial⟩
+  split
+  · trivial
+  · cases source with
+    | squeezed squeeze =>
+        dsimp only
+        cases squeeze s reach <;> trivial
+    | asked service ins question => exact ⟨rfl, fun _ _ => trivial⟩
 
 /-- **The prover's side of a telling line lets attempts through**: it asks the marks and the
 prover's own effects below as they are, and what it adds is a message and the hearing of a
@@ -144,12 +146,13 @@ theorem Telling.onProver_through (t : Telling M fns σ) (verifier : Role) (tell 
               cases t.begin s at_ law τ with
               | error why => trivial
               | ok begun =>
-                  exact Process.Each.bind
-                    (Draw.run_each (M := M) (onHalt := fun _ => True)
-                      (fun s count =>
-                        t.source.onProver_asksNoAttempt verifier own at_ s count)
-                      (fun _ _ _ _ => trivial) trivial trivial begun.1 (begun.2, 0))
-                    fun _ _ => ⟨rfl, fun _ _ => trivial⟩
+                  refine Process.Each.bind
+                    (t.source.onProver_asksNoAttempt verifier own at_ begun.2
+                      (Draw.reach begun.1))
+                    fun got _ => ?_
+                  split
+                  · trivial
+                  · exact ⟨rfl, fun _ _ => trivial⟩
             · exact ⟨rfl, fun _ _ => trivial⟩
         | request service => exact ⟨rfl, fun _ _ => trivial⟩
     | get => exact ⟨rfl, fun _ _ => trivial⟩
@@ -240,19 +243,26 @@ theorem Telling.onProver_stops (t : Telling M fns σ) (verifier : Role) (tell ow
             cases began : t.begin s at_ law τ with
             | error why => exact quiet.begin began
             | ok begun =>
-                refine Process.Each.every (here := fun _ => True) (Process.Each.bind
-                  (Draw.run_each (M := M) (onHalt := outside) (fun s count => ?_)
-                    (fun decoder units why failed => quiet.decoders decoder units why failed)
-                    quiet.undefined (quiet.exhausted own at_) begun.1 (begun.2, 0))
-                  fun _ _ => ⟨trivial, fun _ _ => trivial⟩)
-                unfold Telling.Source.onProver
-                cases source : t.source with
-                | squeezed squeeze =>
-                    dsimp only
-                    cases squeezed : squeeze s.1 count with
-                    | ok out => trivial
-                    | error why => exact quiet.squeezes squeeze source _ _ _ squeezed
-                | asked service ins question => exact ⟨trivial, fun _ _ => trivial⟩
+                refine Process.Each.every (here := fun _ => True)
+                  (Process.Each.bind (onDone := fun _ => True) ?_ fun got _ => ?_)
+                · unfold Telling.Source.onProver
+                  split
+                  · trivial
+                  · cases source : t.source with
+                    | squeezed squeeze =>
+                        dsimp only
+                        cases squeezed : squeeze begun.2 (Draw.reach begun.1) with
+                        | ok out => trivial
+                        | error why => exact quiet.squeezes squeeze source _ _ _ squeezed
+                    | asked service ins question => exact ⟨trivial, fun _ _ => trivial⟩
+                · cases found : begun.1.read M t.fnTable (Telling.exhaustedAt own at_)
+                      got.1 with
+                  | error why =>
+                      exact Draw.read_stops M (valid := fun _ => True) (quiet.exhausted own at_)
+                        (fun decoder units why _ _ failed =>
+                          quiet.decoders decoder units why failed)
+                        begun.1 (fun _ _ => trivial) (fun _ => quiet.undefined) found
+                  | ok value => exact ⟨trivial, fun _ _ => trivial⟩
           · exact fun _ _ => trivial
       | request service => exact fun _ _ => trivial
   | get => exact fun _ _ => trivial
