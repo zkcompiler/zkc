@@ -81,4 +81,27 @@ theorem mapInputs (r : Role) :
     · simp only [inputs, h, ↓reduceDIte] at hp ⊢
       exact mapInputs r rest _ _ (fun xs ↦ f (.cons (nothing M h) xs)) hp
 
+/-- **The inputs of a role that the telescope ranges over**: a valid value at each port that the
+role holds, and nothing at the others. -/
+inductive Given (r : Role) : (ports : List (LTy V)) → HList (RV M r) ports → Prop
+  | nil : Given r [] .nil
+  | held {port : LTy V} {rest : List (LTy V)} {xs : HList (RV M r) rest} (h : r ∈ port.holders)
+      (x : M.Val port.ty) (valid : M.Valid port.ty x) (more : Given r rest xs) :
+      Given r (port :: rest) (.cons (hide M r port x) xs)
+  | apart {port : LTy V} {rest : List (LTy V)} {xs : HList (RV M r) rest} (h : r ∉ port.holders)
+      (more : Given r rest xs) : Given r (port :: rest) (.cons (nothing M h) xs)
+
+/-- The universal telescope is a quantifier over the given inputs. -/
+theorem inputs_given (r : Role) (ports : List (LTy V)) (P : HList (RV M r) ports → Prop)
+    (all : inputs M r false ports P) (xs : HList (RV M r) ports) (given : Given M r ports xs) :
+    P xs := by
+  induction given with
+  | nil => exact all
+  | @held port rest xs h x valid more ih =>
+    simp only [inputs, h, ↓reduceDIte, Bool.false_eq_true, ↓reduceIte] at all
+    exact ih _ (all x valid)
+  | @apart port rest xs h more ih =>
+    simp only [inputs, h, ↓reduceDIte] at all
+    exact ih _ all
+
 end ZkcFormal.Written.Goal.Internal
