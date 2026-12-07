@@ -3,6 +3,7 @@ module
 public meta import Lean.Elab.Command
 public meta import Lean.Compiler.NoncomputableAttr
 public meta import Std.Do.Triple.SpecLemmas
+public import Zkc.Kernel.Evaluated
 import Lean.Exception
 
 public meta section
@@ -160,6 +161,14 @@ def nameComponents (scope : Name) (names : Array Name) (term : Expr) : MetaM Exp
     throwError "kernel_ok: {names.size} names for {next} explicit arguments of data{indentExpr term}"
   return mkAppN term.getAppFn out
 
+/-- The proof of an equation by reflexivity of its left side, under the mark of an equation
+that the kernel finds by evaluation (`Zkc.Kernel.evaluated`). Lean is not asked whether the
+reflexivity proves the equation: the kernel is, where the proof is checked. -/
+def evaluatedRefl (lhs rhs : Expr) : MetaM Expr := do
+  let type ← inferType lhs
+  let level ← getLevel type
+  return mkApp4 (mkConst ``Zkc.Kernel.evaluated [level]) type lhs rhs (← mkEqRefl lhs)
+
 /-- Closes an equation whose two sides the kernel finds definitionally equal, by reflexivity.
 Lean's own reduction is not asked. The kernel compares the sides once, here: the equation
 becomes a theorem of its own, which the kernel checks as the tactic runs, and the proof that
@@ -178,7 +187,7 @@ elab "kernel_rfl" : tactic => Lean.Elab.Tactic.withMainContext do
     -- sides as they stand, and again when the proof is closed
     let same ← ofExceptKernelException (Lean.Kernel.isDefEq (← getEnv) (← getLCtx) lhs rhs)
     unless same do throwError refused
-    goal.assign (← mkEqRefl lhs)
+    goal.assign (← evaluatedRefl lhs rhs)
   else
     let proof ←
       try
@@ -190,7 +199,7 @@ elab "kernel_rfl" : tactic => Lean.Elab.Tactic.withMainContext do
         -- A `let` of the context keeps its value in the theorem: the kernel has it where it
         -- compares the sides in the goal's context, and an equation that holds by it is one
         withKernelCheck do
-          mkAuxTheorem type (← mkEqRefl lhs) (zetaDelta := true) (cache := false)
+          mkAuxTheorem type (← evaluatedRefl lhs rhs) (zetaDelta := true) (cache := false)
       catch failure =>
         -- the kernel's own message shows both sides in full, which for a program is long
         if failure.isRuntime || failure matches .internal .. then throw failure
@@ -211,7 +220,7 @@ elab "kernel_normal " name:ident " : " type:term " := " value:term : command =>
     withKernelCheck do
       addDecl <| .thmDecl {
         name := declName ++ `eq, levelParams := [], type := ← mkEq (mkConst declName) value,
-        value := ← mkEqRefl (mkConst declName) }
+        value := ← evaluatedRefl (mkConst declName) value }
 
 /-- `kernel_ok name with a b c : type := term`, for a `term` of an `Except` type that the kernel
 reduces to `ok`: defines `name` as the kernel's normal form of what it holds, states
@@ -241,7 +250,7 @@ def elabKernelOk (name : Ident) (names : Array Name) (type value : Term) : Comma
     withKernelCheck do
       addDecl <| .thmDecl {
         name := declName ++ `eq, levelParams := [], type := ← mkEq value holds,
-        value := ← mkEqRefl value }
+        value := ← evaluatedRefl value holds }
 
 elab_rules : command
   | `(kernel_ok $name:ident with $parts:ident* : $type := $value) =>

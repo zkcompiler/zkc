@@ -1,5 +1,6 @@
 import Std.Sync.Mutex
 import Zkc.Tools.Audit.Axioms
+import Zkc.Tools.Audit.Evaluated
 import Zkc.Tools.Audit.CompilerHelpers
 
 /-!
@@ -13,8 +14,14 @@ module of a library:
 
 - the axioms it depends on are among the repository's (`allowedAxioms`, one list for every
   package); in particular no proof uses `sorryAx`. The constants that the audited ones use are visited once
-  for the whole run (`dependencies`), and a forbidden axiom is traced back to every audited
-  constant that reaches it;
+  for the whole run (`dependencies` of `Audit/Reach.lean`), and a forbidden axiom is traced
+  back to every audited constant that reaches it;
+- no definition of a library that a proof makes the kernel evaluate reaches
+  `Classical.choice` through definitions (`Audit/Evaluated.lean`). A proof makes the kernel
+  evaluate the proposition and the instance of each decision in it, and both sides of each
+  equation that the kernel commands state by `Zkc.Kernel.evaluated`. The allowed axioms are
+  for what is proved; a choice in what is evaluated is a term that the kernel cannot reduce,
+  and the proof holds only as long as the evaluation never reaches it;
 - it carries no `@[extern]` or arbitrary `@[implemented_by]`. Lean's recursive implementations
   retain their existing exception. Constructor-index native implementations are recognized by
   their complete logical and native bodies (`CompilerHelpers`), not their names alone. The
@@ -231,6 +238,7 @@ inductive Rule where
   | fileNotLoaded
   | moduleMissing
   | layers
+  | evaluated
   deriving BEq, Inhabited
 
 /-- What a rule requires, as a phrase. -/
@@ -246,6 +254,8 @@ def Rule.describe : Rule → String
   | .moduleMissing => "a library has a file"
   | .layers =>
     "a module imports, directly or not, no module that its library keeps it apart from (for any dialect: none about one dialect or about the vocabulary)"
+  | .evaluated =>
+    "no definition of a library that a proof makes the kernel evaluate reaches `Classical.choice` through definitions"
 
 /-- One finding: the constant or the module it is about, its rule, and the line it prints. -/
 structure Finding where
@@ -332,80 +342,6 @@ def importPath (env : Environment) (start : Name) (targets : Array Name) :
       queue := queue.push target
   return none
 
-/-- The constants that a constant uses directly, aligned with `Lean.Kernel.Environment.replay`
-and `Lean.collectAxioms`. -/
-def usedConstants (info : ConstantInfo) : NameSet :=
-  let base := info.getUsedConstantsAsSet
-  let base := match info with
-    | .inductInfo value => value.all.foldl (fun (acc : NameSet) n => acc.insert n) base
-    | _ => base
-  base.erase info.name
-
-/-- Every constant that the given ones reach, each visited once: the axioms among them, and for
-each constant the constants that use it. Walks every module copy of duplicate declarations so
-a later module's clean proof cannot shadow an earlier module's forbidden axiom. -/
-def dependencies (env : Environment) (starts : Array Name) :
-    Array Name × Std.HashMap Name (Array Name) × Nat := Id.run do
-  let mut duplicated : Std.HashSet Name := {}
-  for (data, modIdx) in env.header.moduleData.zipIdx do
-    for name in data.constNames do
-      if (env.getModuleIdxFor? name).map (·.toNat) != some modIdx then
-        duplicated := duplicated.insert name
-  let mut dupInfos : Std.HashMap Name (Array ConstantInfo) := {}
-  unless duplicated.isEmpty do
-    for data in env.header.moduleData do
-      for name in data.constNames, info in data.constants do
-        if duplicated.contains name then
-          dupInfos := dupInfos.alter name fun
-            | some prev => some (prev.push info)
-            | none => some #[info]
-  let mut visited : Std.HashSet Name := {}
-  let mut users : Std.HashMap Name (Array Name) := {}
-  let mut axioms : Array Name := #[]
-  let mut axiomSet : Std.HashSet Name := {}
-  let mut stack : Array Name := Array.mkEmpty starts.size
-  for start in starts do
-    unless visited.contains start do
-      visited := visited.insert start
-      stack := stack.push start
-  while true do
-    let some name := stack.back? | break
-    stack := stack.pop
-    let infos : Array ConstantInfo :=
-      match dupInfos[name]? with
-      | some arr => arr
-      | none => match env.find? name with | some info => #[info] | none => #[]
-    let mut seenUsed : Std.HashSet Name := {}
-    for info in infos do
-      if info matches .axiomInfo _ then
-        unless axiomSet.contains name do
-          axiomSet := axiomSet.insert name
-          axioms := axioms.push name
-      for used in usedConstants info do
-        unless seenUsed.contains used do
-          seenUsed := seenUsed.insert used
-          users := users.alter used fun
-            | some found => some (found.push name)
-            | none => some #[name]
-          unless visited.contains used do
-            visited := visited.insert used
-            stack := stack.push used
-  return (axioms, users, visited.size)
-
-/-- The constants that reach an axiom: the axiom itself and every constant that uses one that
-reaches it. -/
-def reaching (users : Std.HashMap Name (Array Name)) (axiom_ : Name) : Std.HashSet Name := Id.run do
-  let mut found : Std.HashSet Name := ({} : Std.HashSet Name).insert axiom_
-  let mut stack := #[axiom_]
-  while true do
-    let some name := stack.back? | break
-    stack := stack.pop
-    for user in users.getD name #[] do
-      unless found.contains user do
-        found := found.insert user
-        stack := stack.push user
-  return found
-
 /-- The `.lean` files under a directory, each as the name of its module relative to `base`. -/
 partial def leanFiles (base directory : System.FilePath) : IO (Array Name) := do
   let mut found := #[]
@@ -479,7 +415,8 @@ private def declReplayWeight (name : Name) (info : ConstantInfo) (used : NameSet
         | .str _ "eq" => true
         | .str _ s => s.startsWith "_proof_" || s.startsWith "_aux"
         | _ => false
-      if body.isAppOf ``Eq.refl && (isTestMod || isAuxEq) then
+      if body.isAppOf ``Zkc.Kernel.evaluated ||
+          (body.isAppOf ``Eq.refl && (isTestMod || isAuxEq)) then
         50000 + 100 * used.size
       else
         10 + used.size + value.type.approxDepth.toNat + value.value.approxDepth.toNat
@@ -928,6 +865,7 @@ def audit (env : Environment) (libraries : Array Library) (policy : Policy := {}
   -- the constants of the audited modules, and their libraries
   let mut audited : Std.HashSet Name := {}
   let mut constants : Array Name := #[]
+  let mut holders : Array ConstantInfo := #[]
   for library in libraries do
     let mut partials := 0
     let mut recursiveImplementations := 0
@@ -938,6 +876,7 @@ def audit (env : Environment) (libraries : Array Library) (policy : Policy := {}
         let name := info.name
         audited := audited.insert name
         constants := constants.push name
+        holders := holders.push info
         if let some base := Compiler.isUnsafeRecName? name then
           let validUnsafeRec : Option Bool :=
             match info, env.find? base with
@@ -991,6 +930,15 @@ def audit (env : Environment) (libraries : Array Library) (policy : Policy := {}
           s!"{name}: is outside the allowed axioms"
         else s!"{name}: depends on the axiom {axiom_}, which is outside the allowed axioms"
       report := report.add name .axiom_ line
+  -- what the kernel is made to evaluate
+  let ofLibrary (module : Name) : Bool :=
+    (libraries.any fun library => library.kind == .library && library.contains module) ||
+      ((policy.parts.find? fun (under, _) => under.isPrefixOf module).any (·.2 == .library))
+  let evaluated := Evaluated.check env holders ofLibrary
+  for found in evaluated.found do
+    report := report.add found.definition .evaluated found.line
+  let read := s!"{evaluated.decisions} decisions and {evaluated.equations} equations that the kernel finds by evaluation, which reach {evaluated.reached.size} constants through definitions"
+  report := { report with lines := report.lines.push read }
   -- the imports of a library proper
   for library in libraries do
     unless library.kind == .library do continue
@@ -1191,7 +1139,12 @@ def controls (directory : System.FilePath) : Array Control := #[
     rule := .layers
     -- the path of imports goes through the module that the control imports
     isRefusal := fun finding => finding.subject == `Zkc.Tools.Audit.Controls.Layers &&
-      (finding.line.splitOn "Zkc.Core.Program.Located").length > 1 }]
+      (finding.line.splitOn "Zkc.Core.Program.Located").length > 1 },
+  { description := "a definition with a classical instance in a branch that its decision does not take"
+    library := { name := "evaluated", root := `Zkc.Tools.Audit.Controls.Evaluated
+                 imports := some coreImports, withoutReplay := anotherRule }
+    rule := .evaluated
+    isRefusal := fun finding => finding.subject matches .str _ "belowThree" }]
 
 /-- Whether a module is built: the search path has its object. A module root belongs to one
 package of the repository, so Lean finds every module of a workspace by its name. -/
