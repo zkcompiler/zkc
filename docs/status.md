@@ -657,7 +657,10 @@ either yet. That a role holds a sealed value only as an input, a message or a re
 answer is not stated as a theorem. The service that keeps a table beside each token of a role
 that reads oracles, and answers the role's checks, is a definition of the core
 (`Zkc/Core/Service/Ideal.lean`), on which the formal package states its theorem about a
-commitment by a hash; no scheme is deployed with it.
+commitment by a hash; no scheme is deployed with it. A service that answers a role's requests
+in place by a function of what they carry is a line of the core with its law
+(`Zkc/Core/Service/Served.lean`), tested on a service written for the test; no scheme has
+such a line.
 
 A scheme with a proof is given as its lines (`Zkc/Core/Scheme/Lines.lean`). The
 declaration is resolved against the admitted program into
