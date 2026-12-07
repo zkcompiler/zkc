@@ -288,11 +288,17 @@ def isHeard : ROp M → Bool
   | .own (.coin _) (_ :: _) _ _ _ _ => true
   | _ => false
 
-/-- The replies that the game can give and a judgment speaks of: a message that is got is
-valid; a beginning is `0`; any reply of another effect. -/
+/-- The replies that a judgment speaks of at an effect that is no coin: a message that is got
+is valid; a beginning is `0`; at a request and at what the role hears, which the game of the
+statement does not answer, what a world may give (`Permitted`); any reply of another effect.
+A judgment by fees speaks of exactly the permitted replies, so it is a judgment in this sense
+(`roundByRound_of_fees`). -/
 def Replied : (op : ROp M) → (RSig M).Reply op → Prop
   | .get _ _ _ τ, value => M.Valid τ value
   | .begin _, n => n = 0
+  | .own (.request service) hearers at_ operands payload τ, value =>
+      Permitted M (.own (.request service) hearers at_ operands payload τ) value
+  | .hear _ _ _ τ, value => M.Valid τ value
   | _, _ => True
 
 variable (M) {Ins Out : Type}

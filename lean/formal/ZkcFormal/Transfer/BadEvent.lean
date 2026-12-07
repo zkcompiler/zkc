@@ -30,7 +30,7 @@ theorem stepOn_replied (g : CellTable T codes) (ins : Ins) (op : ROp M) (s : Fee
     {r : (RSig M).Reply op} {s' : Feed M Code}
     (stepped : stepOn T codes g ins op s = some (r, s')) : Replied op r := by
   rcases op with ⟨⟩ | ⟨kind, giver, at_, τ⟩ | ⟨⟨law⟩ | ⟨⟩, _ | ⟨⟩⟩ | ⟨⟩ | ⟨⟩ | ⟨⟩ <;>
-    try exact trivial
+    try first | exact trivial | (simp only [stepOn] at stepped; cases stepped; done)
   · simp only [stepOn] at stepped
     cases messages : s.messages with
     | nil => rw [messages] at stepped; cases stepped
