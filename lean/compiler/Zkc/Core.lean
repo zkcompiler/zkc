@@ -18,6 +18,7 @@ public import Zkc.Core.Program.ProtocolRules
 public import Zkc.Core.Program.ProtocolScopes
 public import Zkc.Core.Program.ElaborateLocal
 public import Zkc.Core.Program.Linear
+public import Zkc.Core.Program.Jointly
 public import Zkc.Core.Program.LocalRules
 public import Zkc.Core.Program.Identity
 public import Zkc.Core.Program.OccurrenceLemmas

@@ -12,7 +12,8 @@ set_option autoImplicit false
 A value of a linear type is used exactly once on every path (LN1). Elaboration marks the binders
 of linear values; this pass reads the checked tree of a body in the order of evaluation and counts
 the uses of each: a read of a linear binder is a use. A statement computed by several roles is one
-use, at all of them (LN2).
+use, at all of them (LN2); that the roles of the statement are all the holders of the value is
+checked where the roles are known, by the placement pass.
 
 - A binder used a second time is refused; so is a body that ends, or a region that ends, while a
   binder bound in it still owes its use.

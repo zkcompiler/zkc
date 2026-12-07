@@ -11,7 +11,8 @@ set_option autoImplicit false
 # The placement pass
 
 Who holds each name of a protocol body, who computes each statement, who takes part in each
-choice and loop, and who sends each payload (HO1, HO2, GU2, EV5, CT1, CT2, RM2). The pass reads
+choice and loop, and who sends each payload (HO1, HO2, GU2, EV5, CT1, CT2, RM2), and that a
+linear value is used at all of its holders (LN2). The pass reads
 the numbered tree and what the source writes of roles, and fills the tables of `Typed.Roles`.
 It changes no node. It reports every refusal it finds, in the order of the body, and goes on.
 
@@ -31,6 +32,11 @@ still a name of a value: an expression over it is computed, by each holder. A st
 of a pattern acts for nobody: the binding it takes apart acted. The participants of a choice
 or a loop are the union of `act` over its suites, nested control included; they are computed
 before the suites are placed.
+
+**Linear values.** The roles that compute an expression use the linear names that it reads, and
+each such name is held by no other role (LN2): a holder that took no part would keep a copy that
+nothing uses. The count of the uses is the linear pass's; who uses is known here. A payload that
+is a name alone is given as it is: its holders go on holding it, with the receivers.
 -/
 
 namespace Zkc.Frontend.Passes
@@ -51,6 +57,8 @@ structure PlacementState where
   names : Std.HashMap LocalId String := {}
   /-- The indices of the loops over static ranges: such a name restricts nothing (HO1). -/
   staticIndices : Std.HashSet LocalId := {}
+  /-- The binders of linear values (LN1). -/
+  linear : Std.HashSet LocalId := {}
 
 abbrev PlaceM := ReaderT PlacementContext (StateT PlacementState CompileM)
 
@@ -78,7 +86,8 @@ def holdersOf (binder : LocalId) : PlaceM RoleSet := do
 def hold (binder : Binder) (holders : RoleSet) : PlaceM Unit :=
   modify fun state => { state with
     roles := { state.roles with holders := state.roles.holders.insert binder.id holders }
-    names := state.names.insert binder.id binder.name }
+    names := state.names.insert binder.id binder.name
+    linear := if binder.linear then state.linear.insert binder.id else state.linear }
 
 mutual
   /-- The local names that an expression reads and does not bind, each once, in the order
@@ -198,6 +207,21 @@ def requireHeld (expr : Expr) (needed : RoleSet) (rule : String) (place : Span) 
       | none => refuse rule place s!"{roleText} does not hold `{text}`"
       return
 
+/-- Refuses an expression that reads a linear name with a holder outside the roles that use it
+here (LN2). -/
+def requireJoint (expr : Expr) (users : RoleSet) (place : Span) : PlaceM Unit := do
+  let state ← get
+  for binder in (freeLocals {} #[] expr).2 do
+    unless state.linear.contains binder do continue
+    let some held := state.roles.holders[binder]? | continue
+    unless held.subset users do
+      let name := (state.names[binder]?).getD "?"
+      let acting := held.inter users
+      let by_ ← if acting.isEmpty then pure "none of them" else do pure s!"{← roleNames acting} only"
+      refuse "LN2" place
+        s!"`{name}` is held by {← roleNames held} and is used here by {by_}; a linear value is used at all of its holders"
+      return
+
 /-- The holders of an expression, refused when no role can form it (HO1). -/
 def formers (expr : Expr) (place : Span) : PlaceM RoleSet := do
   let (held, why) ← holdOf expr
@@ -272,7 +296,9 @@ mutual
           pure written
         | none => pure held
       hold binder computing
-      if record then setComputing mark.id (computing.inter active)
+      if record then
+        requireJoint value (computing.inter active) mark.span
+        setComputing mark.id (computing.inter active)
       if mark.derivation != .written then return RoleSet.empty
       if (← closed value) && !value.canStop (← read).calleeStops then return RoleSet.empty
       return computing
@@ -281,18 +307,22 @@ mutual
       let (held, _) ← holdOf value
       for binder in binders do
         if let some binder := binder then hold binder held
-      if record then setComputing mark.id (held.inter active)
+      if record then
+        requireJoint value (held.inter active) mark.span
+        setComputing mark.id (held.inter active)
       return RoleSet.empty
     | .update mark target value _ => do
       let holders ← holdersOf target
       if record then
         requireHeld value holders "HO1" mark.span
+        requireJoint value holders mark.span
         setComputing mark.id holders
       return holders
     | .guard mark condition _ placement => do
       let roles := placement.written.getD RoleSet.empty
       if record then
         requireHeld condition roles "GU2" mark.span
+        requireJoint condition roles mark.span
         setComputing mark.id roles
       return roles
     | .event mark _ what => do
@@ -308,6 +338,7 @@ mutual
         unless onTrue.any Stmt.hasError || onFalse.any Stmt.hasError do
           if participants.isEmpty then refuse "CT1" mark.span "no role acts in this choice"
         requireDecided participants condition "condition" "branch" mark.span
+        requireJoint condition participants mark.span
         modify fun state => { state with roles := { state.roles with
           participants := state.roles.participants.insert mark.id participants } }
         discard <| walk true participants onTrue
@@ -330,6 +361,7 @@ mutual
         unless cases.any fun (.case _ _ _ body) => body.any Stmt.hasError do
           if participants.isEmpty then refuse "CT1" mark.span "no role acts in this choice"
         requireDecided participants scrutinee "matched value" "branch" mark.span
+        requireJoint scrutinee participants mark.span
         modify fun state => { state with roles := { state.roles with
           participants := state.roles.participants.insert mark.id participants } }
         setComputing scrutinee.info.id participants
@@ -403,6 +435,7 @@ mutual
           requireDecided participants stop "bound" "loop" mark.span
         | .collection source _ size =>
           requireDecided participants source "collection" "loop" mark.span
+          requireJoint source participants mark.span
           -- a loop of a protocol body ranges over a range or a sized collection (CT5)
           if size.isNone then
             refuse "CT5" mark.span
@@ -412,7 +445,9 @@ mutual
         for (statements, values) in iterations do
           discard <| walk true participants statements
           for value in values do
-            setComputing value.info.id ((← formers value value.span).inter participants)
+            let computing := (← formers value value.span).inter participants
+            requireJoint value computing value.span
+            setComputing value.info.id computing
       -- a collected name is held by the holders of its expression among the participants
       let mut collectedHolders : Array RoleSet := collected.map fun _ => participants
       for (_, values) in iterations do
@@ -457,6 +492,8 @@ mutual
           refuse "EV5" mark.span s!"{← roleName role} sends to itself: the sender of a send is none of its receivers"
         modify fun state => { state with roles := { state.roles with
           senders := state.roles.senders.insert mark.id role } }
+        -- a name alone is given as it is; anything else the sender computes first
+        unless payload matches .local .. do requireJoint payload (RoleSet.single role) mark.span
         setComputing payload.info.id (RoleSet.single role)
     | .apply _ callee arguments _ roleMap .. => do
       let some signature := (← read).signatureOf callee | return
@@ -464,6 +501,7 @@ mutual
       for (port, argument) in ports.zip arguments do
         let mapped := RoleSet.ofArray (port.holders.toArray.map fun role => roleMap[role]?.getD role)
         requireHeld argument mapped "HO1" argument.span
+        requireJoint argument mapped argument.span
         setComputing argument.info.id mapped
     | .draw _ _ _ receivers => do
       -- a receiver is named once (EV6)
@@ -481,6 +519,7 @@ def body (found : ProtocolBody) : PlaceM Unit := do
   discard <| walk true (← everyone) found.statements
   for result in found.results do
     requireHeld result.value result.holders "HO1" result.value.span
+    requireJoint result.value result.holders result.value.span
     setComputing result.value.info.id result.holders
 
 end Placement

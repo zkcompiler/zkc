@@ -47,7 +47,7 @@ def sampleHeader : ProtocolHeader Shapes.plain := ⟨⟨44⟩, 2, [], [], shapeO
 def sampleTyped : Typed Shapes.plain := ⟨⟨[], [sampleHeader]⟩,
   .protocol sampleHeader (Names.counting 0 _) privateSample
     ⟨by simp [Within, ProtocolOp.Within, privateSample, sampleHeader], by decide,
-    by simp [Enclosed, privateSample], rfl, rfl, rfl, rfl, rfl, by unfold Term.BoundOnce; decide⟩ .nil,
+    by simp [Enclosed, privateSample], rfl, rfl, rfl, rfl, rfl, rfl, by unfold Term.BoundOnce; decide⟩ .nil,
     by decide⟩
 
 /-- Against that source the protocol returns. -/
@@ -71,7 +71,7 @@ def idleHeader : ProtocolHeader Shapes.plain := ⟨⟨45⟩, 1, [], [], shapeOf 
 
 def idleTyped : Typed Shapes.plain := ⟨⟨[], [idleHeader]⟩,
   .protocol idleHeader (Names.counting 0 _) idle ⟨by simp [Within, idle], by decide,
-    by simp [Enclosed, idle], rfl, rfl, rfl, rfl, rfl, by unfold Term.BoundOnce; decide⟩ .nil, by decide⟩
+    by simp [Enclosed, idle], rfl, rfl, rfl, rfl, rfl, rfl, by unfold Term.BoundOnce; decide⟩ .nil, by decide⟩
 
 /-- A scheduler that never takes a step. -/
 def neverSchedule {V : Vocabulary} (c : Functions V) : Functions V :=
@@ -350,14 +350,14 @@ def signingHeader : ProtocolHeader Shapes.plain := ⟨⟨46⟩, 2, [], [], shape
 def signingTyped : Typed Shapes.plain := ⟨⟨[], [signingHeader]⟩,
   .protocol signingHeader (Names.counting 0 _) signing
     ⟨by simp [Within, ProtocolOp.Within, signing, signingHeader], by decide,
-    by simp [Enclosed, signing], rfl, rfl, rfl, rfl, rfl, by unfold Term.BoundOnce; decide⟩ .nil,
+    by simp [Enclosed, signing], rfl, rfl, rfl, rfl, rfl, rfl, by unfold Term.BoundOnce; decide⟩ .nil,
     by decide⟩
 
 /-- The four properties of its definition, stated. -/
 theorem signing_accepted :
     ProtocolConditions signingHeader (inputs := Names.counting 0 _) signing :=
   ⟨by simp [Within, ProtocolOp.Within, signing, signingHeader], by decide,
-    by simp [Enclosed, signing], rfl, rfl, rfl, rfl, rfl, by unfold Term.BoundOnce; decide⟩
+    by simp [Enclosed, signing], rfl, rfl, rfl, rfl, rfl, rfl, by unfold Term.BoundOnce; decide⟩
 
 /-! ## Codecs -/
 

@@ -2494,17 +2494,23 @@ layer A the linear types are the `linear struct`s.
 
 **LN2. Uses.** A use is: passing the value to a parameter or a port, returning it, matching it
 with a record pattern (in the module that sees its fields) or a tuple pattern, placing it in a
-tuple, a collection or a linear record that is itself used once, collecting it (TY16), or, for a
-claim, `open`. A value with several holders is used once by one statement, at all of them. A
+tuple, a collection or a linear record that is itself used once, collecting it (TY16), sending
+it, or, for a claim, `open`. A value with several holders is used once by one statement, at all
+of them: the roles that compute the statement are all of its holders, a port that it is passed
+to and a result that it is returned as are held by all of them, and a choice or a loop that it
+is used in has all of them as participants. A linear value that is sent is held afterwards by
+its holders and the receivers together, under the name that the send binds. A
 `mut` linear name is consumed and assigned in one statement. A linear value has no `==`; no
 field or component of it is read on its own (`.f`, `.0`, `t[i]`); it is not indexed or sliced
 (`xs[i]`, `xs[a..b]`), `length` does not take it, and it is not the `v` of `[v; s]`; and it is
-not used inside a loop that is outside its scope. A specification expression may
+not used inside a loop that is outside its scope, nor, when it was bound before an `attempt`, in
+the region that the attempt starts, which a retry runs again. A specification expression may
 mention a linear value (`holds(c)`, `position(c)`): that is not a use, and it neither discharges
 nor duplicates the value. Both arms of a choice use the same linear names. *Layer D:* `open`
 as a use, and the collecting of a claim.
 **Messages:** "`<x>` (line <n>) is never opened, returned or passed on"; "`<x>` is used twice (it
-was bound at line <n>); a linear value is used exactly once"; "a field or a component of a
+was bound at line <n>); a linear value is used exactly once"; "`<x>` is held by <roles> and is
+used here by <roles> only; a linear value is used at all of its holders"; "a field or a component of a
 linear value is not read on its own: take the value apart with a pattern"; "`<form>` does not
 apply to a linear value".
 

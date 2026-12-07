@@ -2,6 +2,7 @@ module
 
 public import Zkc.Core.Program.Dialects
 public import Zkc.Core.Program.Linear
+public import Zkc.Core.Program.Jointly
 
 @[expose] public section
 
@@ -67,8 +68,8 @@ number in its header (nobody else acts in the body, and its ports and results ar
 other role); nobody but those who perform a choice or a loop acts in its regions; its
 instructions have their own addresses; the shape in its header is the shape of its body;
 inside an attempt only its owner stops with the reason `abort`, and no attempt is inside one
-at its own site; every value of a linear type is used once; its case analyses without an arm
-give nothing; and every name is bound at one place. -/
+at its own site; every value of a linear type is used once, and at all of its holders; its case
+analyses without an arm give nothing; and every name is bound at one place. -/
 structure ProtocolConditions {V : Vocabulary} {hs : Headers V} (hdr : ProtocolHeader V)
     {inputs : Names hdr.ins} (body : Prot V hs hdr inputs) : Prop where
   within : Within (List.range hdr.roles) body
@@ -78,6 +79,7 @@ structure ProtocolConditions {V : Vocabulary} {hs : Headers V} (hdr : ProtocolHe
   shaped : hdr.shape = shapeOf body
   owned : (shapeOf body).attemptsOwned id [] [] = true
   linear : body.UsedOnce (fun a : LTy V => Ty.isLinear V a.ty) inputs
+  jointly : body.UsedJointly
   armed : body.armed = true
   once : body.BoundOnce inputs.toList
 

@@ -938,4 +938,88 @@ example : elaborateProgram (erase (⟨_, Shapes.roundsProgram, by decide⟩ : Ty
     .ok ⟨_, Shapes.roundsProgram, by decide⟩ := elaborateProgram_erase _
 
 
+/-! ## A linear value at all of its holders -/
+
+/-- A linear record with one natural. -/
+def ticket : plain.Ty := .record ⟨6⟩ true (.cons .nat .nil)
+
+/-- A ticket, or a natural. -/
+def ticketOrNat : plain.Ty := .variant ⟨8⟩ (.cons ticket (.cons .nat .nil))
+
+/-- Two roles hold a ticket and take it apart together. -/
+def takenByBoth : NamedProgram plain :=
+  ⟨[.protocol ⟨1⟩ 2 [⟨ticket, [0, 1]⟩] [Shapes.nat [0, 1]]
+    (.mk [0] [.op ⟨2⟩ [1] (.compute [0, 1] (.owned .take [ticket] [])) [0]] [1])]⟩
+
+/-- One of the two takes it apart alone: the other is left with a ticket that nothing uses. -/
+def takenByOne : NamedProgram plain :=
+  ⟨[.protocol ⟨1⟩ 2 [⟨ticket, [0, 1]⟩] [Shapes.nat [0]]
+    (.mk [0] [.op ⟨2⟩ [1] (.compute [0] (.owned .take [ticket] [])) [0]] [1])]⟩
+
+/-- A ticket made by a role, kept at that role by a narrowing, as a producer writes a returned
+value. -/
+def madeThenKept : NamedProgram plain :=
+  ⟨[.protocol ⟨1⟩ 2 [Shapes.nat [0]] [⟨ticket, [0]⟩]
+    (.mk [0] [.op ⟨2⟩ [1] (.compute [0] (.owned .make [ticket] [])) [0],
+              .op ⟨3⟩ [2] (.narrow [0]) [1]] [2])]⟩
+
+/-- A narrowing to one of the two holders. -/
+def narrowedAway : NamedProgram plain :=
+  ⟨[.protocol ⟨1⟩ 2 [⟨ticket, [0, 1]⟩] [⟨ticket, [0]⟩]
+    (.mk [0] [.op ⟨2⟩ [1] (.narrow [0]) [0]] [1])]⟩
+
+/-- A callee takes a ticket at its one role. The caller's ticket is held by `holders`, and the
+caller's role 0 plays the callee's role. -/
+def ticketToPort (holders : List Role) : NamedProgram plain :=
+  ⟨[.protocol ⟨30⟩ 1 [⟨ticket, [0]⟩] [⟨ticket, [0]⟩] (.mk [1] [] [1]),
+    .protocol ⟨31⟩ 2 [⟨ticket, holders⟩] [⟨ticket, [0]⟩]
+      (.mk [1] [.op ⟨4⟩ [2] (.apply ⟨30⟩ [0]) [1]] [2])]⟩
+
+/-- A ticket is given to the other role: giver and getter then hold it, and it is returned at
+the roles given. -/
+def givenThenReturned (at_ : List Role) (narrowing : List (Instruction (ProtocolRaw plain) (List Role)))
+    (exit : Name) : NamedProgram plain :=
+  ⟨[.protocol ⟨1⟩ 2 [⟨ticket, [0]⟩] [⟨ticket, at_⟩]
+    (.mk [0] ([.op ⟨2⟩ [1] (.event (.flow .message 0 [1]) ticket) [0]] ++ narrowing) [exit])]⟩
+
+/-- One of two holders chooses alone on a value that may be a ticket. -/
+def analysedByOne : NamedProgram plain :=
+  ⟨[.protocol ⟨1⟩ 2 [⟨ticketOrNat, [0, 1]⟩] [Shapes.nat [0]]
+    (.mk [0] [.cases ⟨2⟩ [0] 0 [5]
+      [.mk [1] [.op ⟨3⟩ [2] (.compute [0] (.owned .take [ticket] [])) [1]] [2],
+       .mk [3] [] [3]]] [5])]⟩
+
+/-- A ticket from around an attempt, taken apart in its body: a retry runs the body again. -/
+def takenInAttempt : NamedProgram plain :=
+  ⟨[.protocol ⟨1⟩ 1 [⟨ticket, [0]⟩] [Shapes.nat [0]]
+    (.mk [0] [.attempt ⟨2⟩ [0] [3]
+      (.mk [1] [.op ⟨3⟩ [2] (.compute [0] (.owned .take [ticket] [])) [0]] [2])] [3])]⟩
+
+/-- A ticket made and taken apart inside the body of an attempt. -/
+def madeInAttempt : NamedProgram plain :=
+  ⟨[.protocol ⟨1⟩ 1 [Shapes.nat [0]] [Shapes.nat [0]]
+    (.mk [0] [.attempt ⟨2⟩ [0] [5]
+      (.mk [1] [.op ⟨3⟩ [2] (.compute [0] (.owned .make [ticket] [])) [1],
+                .op ⟨4⟩ [3] (.compute [0] (.owned .take [ticket] [])) [2]] [3])] [5])]⟩
+
+example : (elaborateProgram takenByBoth).isOk := by decide +kernel
+example : firstProtocolError takenByOne =
+    some (.protocol ⟨.jointly, at_ 1 2, .type ⟨ticket, [0, 1]⟩⟩) := by decide +kernel
+example : (elaborateProgram madeThenKept).isOk := by decide +kernel
+example : firstProtocolError narrowedAway =
+    some (.protocol ⟨.jointly, at_ 1 2, .type ⟨ticket, [0, 1]⟩⟩) := by decide +kernel
+example : (elaborateProgram (ticketToPort [0])).isOk := by decide +kernel
+example : firstProtocolError (ticketToPort [0, 1]) =
+    some (.protocol ⟨.jointly, at_ 31 4, .type ⟨ticket, [0, 1]⟩⟩) := by decide +kernel
+/-- The value that a flow gives is held by the giver and the getter: returned at both it is
+used at both, and a narrowing to the getter leaves the giver's out. -/
+example : (elaborateProgram (givenThenReturned [0, 1] [] 1)).isOk := by decide +kernel
+example : firstProtocolError (givenThenReturned [1] [.op ⟨3⟩ [2] (.narrow [1]) [1]] 2) =
+    some (.protocol ⟨.jointly, at_ 1 3, .type ⟨ticket, [0, 1]⟩⟩) := by decide +kernel
+example : firstProtocolError analysedByOne =
+    some (.protocol ⟨.jointly, at_ 1 2, .type ⟨ticketOrNat, [0, 1]⟩⟩) := by decide +kernel
+example : firstProtocolError takenInAttempt =
+    some (.protocol ⟨.linear, at_ 1 2, .around 0 1⟩) := by decide +kernel
+example : (elaborateProgram madeInAttempt).isOk := by decide +kernel
+
 end Zkc.Core.Elaboration

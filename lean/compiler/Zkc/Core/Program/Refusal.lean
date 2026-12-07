@@ -61,6 +61,9 @@ inductive Rule where
   | assignment
   /-- Every value of a linear type is used once. -/
   | linear
+  /-- A value of a linear type is used at all of its holders: each of them acts in the
+  instruction that uses it, or holds what the instruction gives in its place. -/
+  | jointly
   /-- The header of a function says whether it can stop with a reason, as its body does. -/
   | stops
   /-- No definition before a definition has its key. -/
@@ -119,7 +122,7 @@ inductive Detail (T Raw : Type) where
   | uses (name : Name) (found : Nat)
   /-- A value from around the place, by its name, with a count of its uses: in the second
   region of a choice, in the first arm of a case analysis that differs from the first, in the
-  body of a loop. -/
+  body of a loop or of an attempt. -/
   | around (name : Name) (found : Nat)
   /-- An application that is not known to be inside its operation's domain: the written
   operation, the requirement that is not known, and what is known of the values that the
