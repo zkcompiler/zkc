@@ -269,9 +269,9 @@ def CommitStep (S : Commitment M) : Prop :=
     (εw : ℕ → ℝ≥0∞) (εS : ℕ → ℕ → ℝ≥0∞) (inputs sent own : ℕ),
     T.Determines →
     (∀ ins, (I.inputs ins).length ≤ inputs) →
-    (∀ ins, CountedAtMost (isToken I) sent (reader ins)) →
-    (∀ ins, CountedAtMost (isPair I) 0 (reader ins)) →
-    (∀ ins, ChecksKnown I (I.inputs ins) (reader ins)) →
+    (∀ ins, CountedAtMost (I.isToken) sent (reader ins)) →
+    (∀ ins, CountedAtMost (I.isPair) 0 (reader ins)) →
+    (∀ ins, I.ChecksKnown (I.inputs ins) (reader ins)) →
     (∀ ins view s, holds (T.key ins view s) =
       if (tokensOf I ins view).length ≤ inputs + sent then tokensOf I ins view else []) →
     (∀ key, (holds key).length ≤ inputs + sent) →

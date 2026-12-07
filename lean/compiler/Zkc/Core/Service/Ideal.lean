@@ -137,14 +137,14 @@ def CommitmentTables.written (S : CommitmentTables M) (I : S.Tokens Ins InsW)
   fun insw => ((S.idealService I).run (reader (I.forget insw)) (I.first insw)).map (·.1)
 
 /-- A message that the reader gets and that is a token. -/
-def isToken {S : CommitmentTables M} (I : S.Tokens Ins InsW) : ROp M → Bool
+def CommitmentTables.Tokens.isToken {S : CommitmentTables M} (I : S.Tokens Ins InsW) : ROp M → Bool
   | .get _ _ _ τ => (I.config τ).isSome
   | _ => false
 
 /-- A message that the reader gets at a type that is a pair. The committed reader gets none:
 a pair is a type of the written stage. Were it to get one, two keys of the committed table
 (a token, and a plain message that is a pair) could be one key of the written table. -/
-def isPair {S : CommitmentTables M} (I : S.Tokens Ins InsW) : ROp M → Bool
+def CommitmentTables.Tokens.isPair {S : CommitmentTables M} (I : S.Tokens Ins InsW) : ROp M → Bool
   | .get _ _ _ τ => (I.unpair τ).isSome
   | _ => false
 
@@ -154,7 +154,7 @@ def CommitmentTables.checkOf (S : CommitmentTables M) : ROp M → Option S.Openi
   | _ => none
 
 /-- The token that a reply brings, where the effect gets a message that is a token. -/
-def gotToken {S : CommitmentTables M} (I : S.Tokens Ins InsW) :
+def CommitmentTables.Tokens.gotToken {S : CommitmentTables M} (I : S.Tokens Ins InsW) :
     (op : ROp M) → (RSig M).Reply op → List (S.Cfg × S.Digest)
   | .get _ _ _ τ, x => ((I.config τ).map fun cfg => (cfg, I.digest τ x)).toList
   | _, _ => []
@@ -163,13 +163,14 @@ def gotToken {S : CommitmentTables M} (I : S.Tokens Ins InsW) :
 token joins when the process gets it. A reader that checks an opening on a token from nowhere
 (a constant) passes at `committed` and is stopped by the ideal service, which keeps no table
 for it; the theorem is false without this. For a produced program it is what sealing gives. -/
-inductive ChecksKnown {S : CommitmentTables M} (I : S.Tokens Ins InsW) {A : Type} :
+inductive CommitmentTables.Tokens.ChecksKnown {S : CommitmentTables M} (I : S.Tokens Ins InsW)
+    {A : Type} :
     List (S.Cfg × S.Digest) → Program M A → Prop
   | done (known : List (S.Cfg × S.Digest)) (a : A) : ChecksKnown I known (.done a)
   | halt (known : List (S.Cfg × S.Digest)) (why : Stop) : ChecksKnown I known (.halt why)
   | call (known : List (S.Cfg × S.Digest)) (op : ROp M) (k : (RSig M).Reply op → Program M A)
       (here : ∀ opening, S.checkOf op = some opening → S.names opening ∈ known)
-      (rest : ∀ reply, ChecksKnown I (known ++ gotToken I op reply) (k reply)) :
+      (rest : ∀ reply, ChecksKnown I (known ++ I.gotToken op reply) (k reply)) :
       ChecksKnown I known (.call op k)
 
 end

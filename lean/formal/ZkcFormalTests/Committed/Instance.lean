@@ -373,15 +373,15 @@ theorem holds_length (key : T.Key) : (holds key).length ≤ 1 + 0 := by
 
 theorem inputs_length (ins : Ins) : (I.inputs ins).length ≤ 1 := by simp [I]
 
-theorem sent_zero (ins : Ins) : CountedAtMost (isToken I) 0 (reader ins) :=
+theorem sent_zero (ins : Ins) : CountedAtMost (I.isToken) 0 (reader ins) :=
   .other 0 _ rfl _ fun c => .other 0 _ rfl _ fun r => .other 0 _ rfl _ fun _ => by
     cases r <;> first | exact .done .. | exact .halt ..
 
-theorem no_pair (ins : Ins) : CountedAtMost (isPair I) 0 (reader ins) :=
+theorem no_pair (ins : Ins) : CountedAtMost (I.isPair) 0 (reader ins) :=
   .other 0 _ rfl _ fun c => .other 0 _ rfl _ fun r => .other 0 _ rfl _ fun _ => by
     cases r <;> first | exact .done .. | exact .halt ..
 
-theorem checks_known (ins : Ins) : ChecksKnown I (I.inputs ins) (reader ins) := by
+theorem checks_known (ins : Ins) : I.ChecksKnown (I.inputs ins) (reader ins) := by
   refine .call _ _ _ (fun _ h => by simp [CommitmentTables.checkOf] at h) fun c => ?_
   refine .call _ _ _ (fun _ h => by simp [CommitmentTables.checkOf] at h) fun r => ?_
   refine .call _ _ _ (fun opening h => ?_) fun _ => ?_

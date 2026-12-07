@@ -1248,9 +1248,9 @@ private theorem prEvent_runChecked_get_le {inputs sent : ℕ}
     (ih : ∀ (x : M.Val τ) (s : Feed M Code) (kept : S.Kept) (sentRem : ℕ)
       (known : List (S.Cfg × S.Digest))
       (c : (ofFn (CCell T S)).QueryCache) (twc : (ofFn (writtenTable T I).Cell).QueryCache),
-      CountedAtMost (isToken I) sentRem (k x) →
-      CountedAtMost (isPair I) 0 (k x) →
-      ChecksKnown I known (k x) →
+      CountedAtMost (I.isToken) sentRem (k x) →
+      CountedAtMost (I.isPair) 0 (k x) →
+      I.ChecksKnown known (k x) →
       (tokensOf I ins s.view).length + sentRem ≤ inputs + sent →
       viewHasNoPair I s.view →
       (∀ tok ∈ known, kept.table tok = some (ext tok)) →
@@ -1265,13 +1265,13 @@ private theorem prEvent_runChecked_get_le {inputs sent : ℕ}
           WrittenEv (T := T) (I := I) lost (I.beside ins ext) r])
     (s : Feed M Code) (kept : S.Kept) (sentRem : ℕ) (known : List (S.Cfg × S.Digest))
     (c : (ofFn (CCell T S)).QueryCache) (twc : (ofFn (writtenTable T I).Cell).QueryCache)
-    (hTokPos : isToken I (.get kind giver at_ τ) = true → 1 ≤ sentRem)
-    (hTokNext : ∀ x, CountedAtMost (isToken I)
-      (if isToken I (.get kind giver at_ τ) then sentRem - 1 else sentRem) (k x))
-    (hPairFalse : isPair I (.get kind giver at_ τ) = false)
-    (hPairNext : ∀ x, CountedAtMost (isPair I)
-      (if isPair I (.get kind giver at_ τ) then 0 - 1 else 0) (k x))
-    (hRest : ∀ x, ChecksKnown I (known ++ gotToken I (.get kind giver at_ τ) x) (k x))
+    (hTokPos : I.isToken (.get kind giver at_ τ) = true → 1 ≤ sentRem)
+    (hTokNext : ∀ x, CountedAtMost (I.isToken)
+      (if I.isToken (.get kind giver at_ τ) then sentRem - 1 else sentRem) (k x))
+    (hPairFalse : I.isPair (.get kind giver at_ τ) = false)
+    (hPairNext : ∀ x, CountedAtMost (I.isPair)
+      (if I.isPair (.get kind giver at_ τ) then 0 - 1 else 0) (k x))
+    (hRest : ∀ x, I.ChecksKnown (known ++ I.gotToken (.get kind giver at_ τ) x) (k x))
     (hLen : (tokensOf I ins s.view).length + sentRem ≤ inputs + sent)
     (hNp : viewHasNoPair I s.view)
     (hKMem : ∀ tok ∈ known, kept.table tok = some (ext tok))
@@ -1286,7 +1286,7 @@ private theorem prEvent_runChecked_get_le {inputs sent : ℕ}
             ⟨pairMessages I ext s.messages, pairView I ext s.view, s.privates⟩)).run twc}[
         WrittenEv (T := T) (I := I) lost (I.beside ins ext) r] := by
   have hUnpair : I.unpair τ = none := by
-    dsimp [isPair] at hPairFalse
+    dsimp [CommitmentTables.Tokens.isPair] at hPairFalse
     cases hu : I.unpair τ with
     | none => rfl
     | some _ => simp [hu] at hPairFalse
@@ -1336,9 +1336,9 @@ private theorem prEvent_runChecked_get_le {inputs sent : ℕ}
               pairView I ext view ++ [.message at_.site τ' x] := by
             simp [pairView, pairEntry, hcfg]
           have hgoal := ih x ⟨rest, view ++ [.message at_.site τ' x], priv⟩ kept sentRem known c twc
-            (by simpa [isToken, hcfg] using hTokNext x)
+            (by simpa [CommitmentTables.Tokens.isToken, hcfg] using hTokNext x)
             (by simpa [hPairFalse] using hPairNext x)
-            (by simpa [gotToken, hcfg] using hRest x)
+            (by simpa [CommitmentTables.Tokens.gotToken, hcfg] using hRest x)
             hlen' hnp' hKMem hKAll hAgree
           rw [hview'] at hgoal
           exact hgoal
@@ -1350,7 +1350,8 @@ private theorem prEvent_runChecked_get_le {inputs sent : ℕ}
         rw [prEvent_term1_none]; exact zero_le
   | some cfg =>
     rw [runWrittenFrom_call_get_token _ _ _ _ _ _ cfg hcfg]
-    have htok_t : isToken I (.get kind giver at_ τ) = true := by simp [isToken, hcfg]
+    have htok_t : I.isToken (.get kind giver at_ τ) = true := by
+      simp [CommitmentTables.Tokens.isToken, hcfg]
     have hpos : 1 ≤ sentRem := hTokPos htok_t
     cases msgs with
     | nil =>
@@ -1418,7 +1419,7 @@ private theorem prEvent_runChecked_get_le {inputs sent : ℕ}
               (sentRem - 1) (known ++ [(cfg, I.digest τ' x)]) c twc
               (by simpa [htok_t] using hTokNext x)
               (by simpa [hPairFalse] using hPairNext x)
-              (by simpa [gotToken, hcfg] using hRest x)
+              (by simpa [CommitmentTables.Tokens.gotToken, hcfg] using hRest x)
               hlen' hnp' hKMem' hKAll' hAgree
             rw [hview'] at hgoal
             exact hgoal
@@ -1435,7 +1436,7 @@ private theorem prEvent_runChecked_get_le {inputs sent : ℕ}
               kept (sentRem - 1) (known ++ [(cfg, I.digest τ' x)]) c twc
               (by simpa [htok_t] using hTokNext x)
               (by simpa [hPairFalse] using hPairNext x)
-              (by simpa [gotToken, hcfg] using hRest x)
+              (by simpa [CommitmentTables.Tokens.gotToken, hcfg] using hRest x)
               hlen' hnp' hKMem' hKAll hAgree
             rw [hview'] at hgoal
             exact hgoal
@@ -1455,9 +1456,9 @@ private theorem prEvent_runChecked_request_le {inputs sent : ℕ}
     (ih : ∀ (x : M.Val τ) (s : Feed M Code) (kept : S.Kept) (sentRem : ℕ)
       (known : List (S.Cfg × S.Digest))
       (c : (ofFn (CCell T S)).QueryCache) (twc : (ofFn (writtenTable T I).Cell).QueryCache),
-      CountedAtMost (isToken I) sentRem (k x) →
-      CountedAtMost (isPair I) 0 (k x) →
-      ChecksKnown I known (k x) →
+      CountedAtMost (I.isToken) sentRem (k x) →
+      CountedAtMost (I.isPair) 0 (k x) →
+      I.ChecksKnown known (k x) →
       (tokensOf I ins s.view).length + sentRem ≤ inputs + sent →
       viewHasNoPair I s.view →
       (∀ tok ∈ known, kept.table tok = some (ext tok)) →
@@ -1472,11 +1473,11 @@ private theorem prEvent_runChecked_request_le {inputs sent : ℕ}
           WrittenEv (T := T) (I := I) lost (I.beside ins ext) r])
     (s : Feed M Code) (kept : S.Kept) (sentRem : ℕ) (known : List (S.Cfg × S.Digest))
     (c : (ofFn (CCell T S)).QueryCache) (twc : (ofFn (writtenTable T I).Cell).QueryCache)
-    (hTokNext : ∀ x, CountedAtMost (isToken I) sentRem (k x))
-    (hPairNext : ∀ x, CountedAtMost (isPair I) 0 (k x))
+    (hTokNext : ∀ x, CountedAtMost (I.isToken) sentRem (k x))
+    (hPairNext : ∀ x, CountedAtMost (I.isPair) 0 (k x))
     (hHere : ∀ tok, S.checkOf (.own (.request service) hearers at_ operands payload τ) = some tok →
       S.names tok ∈ known)
-    (hRest : ∀ x, ChecksKnown I known (k x))
+    (hRest : ∀ x, I.ChecksKnown known (k x))
     (hLen : (tokensOf I ins s.view).length + sentRem ≤ inputs + sent)
     (hNp : viewHasNoPair I s.view)
     (hKMem : ∀ tok ∈ known, kept.table tok = some (ext tok))
@@ -1555,9 +1556,9 @@ private theorem prEvent_runChecked_coin_le (hDet : T.Determines) {inputs sent : 
     (ih : ∀ (x : M.Val τ) (s : Feed M Code) (kept : S.Kept) (sentRem : ℕ)
       (known : List (S.Cfg × S.Digest))
       (c : (ofFn (CCell T S)).QueryCache) (twc : (ofFn (writtenTable T I).Cell).QueryCache),
-      CountedAtMost (isToken I) sentRem (k x) →
-      CountedAtMost (isPair I) 0 (k x) →
-      ChecksKnown I known (k x) →
+      CountedAtMost (I.isToken) sentRem (k x) →
+      CountedAtMost (I.isPair) 0 (k x) →
+      I.ChecksKnown known (k x) →
       (tokensOf I ins s.view).length + sentRem ≤ inputs + sent →
       viewHasNoPair I s.view →
       (∀ tok ∈ known, kept.table tok = some (ext tok)) →
@@ -1572,9 +1573,9 @@ private theorem prEvent_runChecked_coin_le (hDet : T.Determines) {inputs sent : 
           WrittenEv (T := T) (I := I) lost (I.beside ins ext) r])
     (s : Feed M Code) (kept : S.Kept) (sentRem : ℕ) (known : List (S.Cfg × S.Digest))
     (c : (ofFn (CCell T S)).QueryCache) (twc : (ofFn (writtenTable T I).Cell).QueryCache)
-    (hTokNext : ∀ x, CountedAtMost (isToken I) sentRem (k x))
-    (hPairNext : ∀ x, CountedAtMost (isPair I) 0 (k x))
-    (hRest : ∀ x, ChecksKnown I known (k x))
+    (hTokNext : ∀ x, CountedAtMost (I.isToken) sentRem (k x))
+    (hPairNext : ∀ x, CountedAtMost (I.isPair) 0 (k x))
+    (hRest : ∀ x, I.ChecksKnown known (k x))
     (hLen : (tokensOf I ins s.view).length + sentRem ≤ inputs + sent)
     (hNp : viewHasNoPair I s.view)
     (hKMem : ∀ tok ∈ known, kept.table tok = some (ext tok))
@@ -1807,9 +1808,9 @@ theorem prEvent_runChecked_le_written (hDet : T.Determines) {inputs sent : ℕ}
     (p : Program M Out) :
     ∀ (s : Feed M Code) (kept : S.Kept) (sentRem : ℕ) (known : List (S.Cfg × S.Digest))
       (c : (ofFn (CCell T S)).QueryCache) (twc : (ofFn (writtenTable T I).Cell).QueryCache),
-      CountedAtMost (isToken I) sentRem p →
-      CountedAtMost (isPair I) 0 p →
-      ChecksKnown I known p →
+      CountedAtMost (I.isToken) sentRem p →
+      CountedAtMost (I.isPair) 0 p →
+      I.ChecksKnown known p →
       (tokensOf I ins s.view).length + sentRem ≤ inputs + sent →
       viewHasNoPair I s.view →
       (∀ tok ∈ known, kept.table tok = some (ext tok)) →
@@ -1850,8 +1851,8 @@ theorem prEvent_runChecked_le_written (hDet : T.Determines) {inputs sent : ℕ}
   | call op k ih =>
     intro s kept sentRem known c twc hTok hPair hKnown hLen hNp hKMem hKAll hAgree
     obtain ⟨hPairPos, hPairNext⟩ := countedAtMost_call_inv hPair
-    have hPairFalse : isPair I op = false := by
-      cases hp : isPair I op with
+    have hPairFalse : I.isPair op = false := by
+      cases hp : I.isPair op with
       | false => rfl
       | true => have := hPairPos hp; omega
     obtain ⟨hTokPos, hTokNext⟩ := countedAtMost_call_inv hTok
@@ -1862,9 +1863,9 @@ theorem prEvent_runChecked_le_written (hDet : T.Determines) {inputs sent : ℕ}
     · rw [runWrittenFrom_call_forward _ _ _ _ _ _ rfl]
       simp only [runChecked, step, pure_bind, Option.elim]
       exact ih () s kept sentRem known c twc
-        (by simpa [isToken] using hTokNext ())
+        (by simpa [CommitmentTables.Tokens.isToken] using hTokNext ())
         (by simpa [hPairFalse] using hPairNext ())
-        (by simpa [gotToken] using hRest ())
+        (by simpa [CommitmentTables.Tokens.gotToken] using hRest ())
         hLen hNp hKMem hKAll hAgree
     · exact prEvent_runChecked_get_le lost ext ins kind giver at_ τ k ih s kept sentRem known c twc
         hTokPos hTokNext hPairFalse hPairNext hRest hLen hNp hKMem hKAll hAgree
@@ -1872,16 +1873,16 @@ theorem prEvent_runChecked_le_written (hDet : T.Determines) {inputs sent : ℕ}
       | request service =>
         exact prEvent_runChecked_request_le lost ext ins service hearers at_ operands payload τ k ih
           s kept sentRem known c twc
-          (fun x => by simpa [isToken] using hTokNext x)
+          (fun x => by simpa [CommitmentTables.Tokens.isToken] using hTokNext x)
           (fun x => by simpa [hPairFalse] using hPairNext x)
-          hHere (fun x => by simpa [gotToken] using hRest x)
+          hHere (fun x => by simpa [CommitmentTables.Tokens.gotToken] using hRest x)
           hLen hNp hKMem hKAll hAgree
       | coin law =>
         exact prEvent_runChecked_coin_le hDet lost ext ins law hearers at_ operands payload τ k ih
           s kept sentRem known c twc
-          (fun x => by simpa [isToken] using hTokNext x)
+          (fun x => by simpa [CommitmentTables.Tokens.isToken] using hTokNext x)
           (fun x => by simpa [hPairFalse] using hPairNext x)
-          (fun x => by simpa [gotToken] using hRest x)
+          (fun x => by simpa [CommitmentTables.Tokens.gotToken] using hRest x)
           hLen hNp hKMem hKAll hAgree
     · rw [runWrittenFrom_call_forward _ _ _ _ _ _ rfl]
       simp only [runChecked, step, pure_bind, Option.elim, simulateQ_pure, StateT.run_pure]
@@ -1889,16 +1890,16 @@ theorem prEvent_runChecked_le_written (hDet : T.Determines) {inputs sent : ℕ}
     · rw [runWrittenFrom_call_forward _ _ _ _ _ _ rfl]
       simp only [runChecked, step, pure_bind, Option.elim]
       exact ih 0 s kept sentRem known c twc
-        (by simpa [isToken] using hTokNext 0)
+        (by simpa [CommitmentTables.Tokens.isToken] using hTokNext 0)
         (by simpa [hPairFalse] using hPairNext 0)
-        (by simpa [gotToken] using hRest 0)
+        (by simpa [CommitmentTables.Tokens.gotToken] using hRest 0)
         hLen hNp hKMem hKAll hAgree
     · rw [runWrittenFrom_call_forward _ _ _ _ _ _ rfl]
       simp only [runChecked, step, pure_bind, Option.elim]
       exact ih () s kept sentRem known c twc
-        (by simpa [isToken] using hTokNext ())
+        (by simpa [CommitmentTables.Tokens.isToken] using hTokNext ())
         (by simpa [hPairFalse] using hPairNext ())
-        (by simpa [gotToken] using hRest ())
+        (by simpa [CommitmentTables.Tokens.gotToken] using hRest ())
         hLen hNp hKMem hKAll hAgree
 
 /-! ### 7. The first term's bound -/
@@ -1931,9 +1932,9 @@ theorem term1_le_written (hDet : T.Determines)
     {valid rejected : InsW → Prop} {lost : InsW → Out → Prop}
     {εw : ℕ → ℝ≥0∞} {inputs sent : ℕ}
     (hInputs : ∀ ins, (I.inputs ins).length ≤ inputs)
-    (hSent : ∀ ins, CountedAtMost (isToken I) sent (reader ins))
-    (hNoPair : ∀ ins, CountedAtMost (isPair I) 0 (reader ins))
-    (hKnown : ∀ ins, ChecksKnown I (I.inputs ins) (reader ins))
+    (hSent : ∀ ins, CountedAtMost (I.isToken) sent (reader ins))
+    (hNoPair : ∀ ins, CountedAtMost (I.isPair) 0 (reader ins))
+    (hKnown : ∀ ins, I.ChecksKnown (I.inputs ins) (reader ins))
     (hholds : ∀ ins view s, holds (T.key ins view s) =
       if (tokensOf I ins view).length ≤ inputs + sent then tokensOf I ins view else [])
     (hWritten : ∀ Tw : KeyedTable M InsW dec, Tw.Determines →

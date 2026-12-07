@@ -74,4 +74,12 @@ something. -/
 example : doubling.Serves (.own (.request ⟨9⟩) [] here [.nat] (.cons 3 .nil) .nat) :=
   (rfl : (doubling.answer ⟨9⟩ [.nat] (.cons 3 .nil) .nat).isSome = true)
 
+/-- Inside a retry: the role's side lets attempts through, and no stop of it is an abort, so a
+retry around the role takes no rejection of the service for an attempt to repeat. -/
+example : doubling.onRole.LetsAttemptsThrough := doubling.onRole_through
+
+example : RoleLine.StopsOnly (M := plainModel) ⟨Unit, .ok (), doubling.onRole⟩
+    (fun why => why.isAbort = false) :=
+  doubling.roleLine_stops fun _ => rfl
+
 end Zkc.Core.ServedTests

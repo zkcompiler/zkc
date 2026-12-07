@@ -87,9 +87,9 @@ theorem committed_of_roundByRound {V : Vocabulary} {M : Model V} (S : Commitment
     (heard unheard δ : Occurrence → ℝ≥0∞) (error unheardError : ℝ≥0∞) (k : ℕ)
     (determines : T.Determines)
     (inputsLe : ∀ ins, (I.inputs ins).length ≤ inputs)
-    (sentLe : ∀ ins, CountedAtMost (isToken I) sent (reader ins))
-    (noPair : ∀ ins, CountedAtMost (isPair I) 0 (reader ins))
-    (known : ∀ ins, ChecksKnown I (I.inputs ins) (reader ins))
+    (sentLe : ∀ ins, CountedAtMost (I.isToken) sent (reader ins))
+    (noPair : ∀ ins, CountedAtMost (I.isPair) 0 (reader ins))
+    (known : ∀ ins, I.ChecksKnown (I.inputs ins) (reader ins))
     (holdsKey : ∀ ins view s, holds (T.key ins view s) =
       if (tokensOf I ins view).length ≤ inputs + sent then tokensOf I ins view else [])
     (holdsLe : ∀ key, (holds key).length ≤ inputs + sent)

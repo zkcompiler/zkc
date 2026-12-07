@@ -1,6 +1,6 @@
 module
 
-public import Zkc.Core.Scheme.Line
+public import Zkc.Core.Scheme.Line.AboveRetry
 
 @[expose] public section
 
@@ -25,6 +25,11 @@ The two meet the law of a pair of channels for every role that is served
 (`Service.blames`), so they are a line (`Service.line`) and the statements about a list of
 lines hold of a list with it. A role under its channel asks below no request that the service
 answers (`Service.onRole_unserved`).
+
+A retry is around a role under its lines, so the service is inside it. The two properties that
+a statement about the retried role asks of each line hold of a role's side: it lets attempts
+through (`Service.onRole_through`), and its only stop is a rejection (`Service.onRole_stops`,
+`Service.roleLine_stops`).
 -/
 
 namespace Zkc.Core
@@ -173,6 +178,63 @@ def Service.line (service : Service M) (prover verifier : Role) : Line M prover 
   proverLaw := service.projects (by simp)
   verifierLaw := service.projects (by simp)
   blames := service.blames [prover, verifier]
+
+/-- **A role's side lets attempts through**: it asks below everything but a request that it
+answers, and a coin is no request. -/
+theorem Service.onRole_through (service : Service M) : service.onRole.LetsAttemptsThrough where
+  marks := service.onRole_marks
+  coins := fun _ _ _ _ _ _ => rfl
+  others := fun op s is => by
+    cases op with
+    | own kind hearers at_ ins payload τ =>
+        cases kind with
+        | coin law => exact ⟨is, fun _ _ => trivial⟩
+        | request key =>
+            cases hearers with
+            | cons hearer rest => exact ⟨rfl, fun _ _ => trivial⟩
+            | nil =>
+                simp only [Service.onRole]
+                cases service.answer key ins payload τ with
+                | none => exact ⟨rfl, fun _ _ => trivial⟩
+                | some reply => cases reply <;> exact trivial
+    | give kind getters at_ τ x => exact ⟨rfl, fun _ _ => trivial⟩
+    | get kind giver at_ τ => exact ⟨rfl, fun _ _ => trivial⟩
+    | hear kind owner at_ τ => exact ⟨rfl, fun _ _ => trivial⟩
+    | «begin» at_ => exact nomatch is
+    | settle at_ => exact nomatch is
+
+/-- **The only stop of a role's side is a rejection.** -/
+theorem Service.onRole_stops (service : Service M) {outside : Stop → Prop}
+    (rejects : ∀ at_, outside (.declared .reject at_)) :
+    ∀ op s, (service.onRole.clause op s).Stops outside := by
+  intro op s
+  cases op with
+  | own kind hearers at_ ins payload τ =>
+      cases kind with
+      | coin law => exact fun _ _ => trivial
+      | request key =>
+          cases hearers with
+          | cons hearer rest => exact fun _ _ => trivial
+          | nil =>
+              simp only [Service.onRole]
+              cases service.answer key ins payload τ with
+              | none => exact fun _ _ => trivial
+              | some reply =>
+                  cases reply with
+                  | none => exact rejects at_
+                  | some reply => exact trivial
+  | give kind getters at_ τ x => exact fun _ _ => trivial
+  | get kind giver at_ τ => exact fun _ _ => trivial
+  | hear kind owner at_ τ => exact fun _ _ => trivial
+  | «begin» at_ => exact fun _ _ => trivial
+  | settle at_ => exact fun _ _ => trivial
+
+/-- **Every stop of a role's side of the service's line is a rejection**, so the line's stops
+meet every condition that a rejection meets. -/
+theorem Service.roleLine_stops (service : Service M) {outside : Stop → Prop}
+    (rejects : ∀ at_, outside (.declared .reject at_)) :
+    RoleLine.StopsOnly (M := M) ⟨Unit, .ok (), service.onRole⟩ outside :=
+  ⟨nofun, service.onRole_stops rejects⟩
 
 /-- **A role under the service asks below no request that the service answers.** -/
 theorem Service.onRole_unserved (service : Service M) {A : Type} (p : Program M A) :
