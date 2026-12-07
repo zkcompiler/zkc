@@ -495,7 +495,7 @@ end Lines.Data
 each renamed as the events of the shape are. -/
 def abortHolders : (rename : Role → Role) → Shape V → List Role
   | _, .nil => []
-  | rename, .event _ _ _ rest => abortHolders rename rest
+  | rename, .event _ _ _ _ rest => abortHolders rename rest
   | rename, .choice _ _ arms rest => armsAbortHolders rename arms ++ abortHolders rename rest
   | rename, .loop _ _ body rest => abortHolders rename body ++ abortHolders rename rest
   | rename, .apply _ _ roles inner rest =>

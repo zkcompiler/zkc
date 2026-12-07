@@ -214,7 +214,7 @@ mutual
   `rename`. -/
   def Shape.hasHeardDraw (prover verifier : Role) (rename : Role → Role) : Shape V → Bool
     | .nil => false
-    | .event _ cls _ rest =>
+    | .event _ cls _ _ rest =>
         (match cls.rename rename with
          | .given (.coin _) owner hearers => decide (owner = verifier ∧ prover ∈ hearers)
          | _ => false) || Shape.hasHeardDraw prover verifier rename rest
@@ -249,9 +249,9 @@ mutual
   def Shape.eventsWithAbsorbRaw (prover verifier : Role) (through : List Key) (rename : Role → Role)
       (drawAfter : Bool) : Shape V → List (ShapeEvent V × Bool)
     | .nil => []
-    | .event key cls τ rest =>
+    | .event key cls ins τ rest =>
         let need := drawAfter || Shape.hasHeardDraw prover verifier rename rest
-        (⟨⟨through, key⟩, cls.rename rename, τ⟩, need) ::
+        (⟨⟨through, key⟩, cls.rename rename, ins, τ⟩, need) ::
           Shape.eventsWithAbsorbRaw prover verifier through rename drawAfter rest
     | .choice _ _ arms rest =>
         let afterArm := drawAfter || Shape.hasHeardDraw prover verifier rename rest
@@ -320,7 +320,7 @@ mutual
         (Shape.eventsWithAbsorbRaw prover verifier through rename drawAfter s).map (·.1) =
           s.events through rename
     | .nil, _, _, _ => rfl
-    | .event _ _ _ rest, through, rename, drawAfter => by
+    | .event _ _ _ _ rest, through, rename, drawAfter => by
         simp only [Shape.eventsWithAbsorbRaw, Shape.events, List.map_cons,
           Shape.eventsWithAbsorbRaw_events prover verifier rest]
     | .choice _ _ arms rest, through, rename, drawAfter => by

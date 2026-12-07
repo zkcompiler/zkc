@@ -512,7 +512,9 @@ attempt's frame in front of its path (`Occurrence.under`); every occurrence of a
 protocol's meaning as written, from a path of applications and iterations, is one of a program
 (`protocolMeaning_occsOfProgram`), so none of them is under that frame. Three facts of a typed
 protocol hold of its process with the marks, for every reply to a beginning, and so at every
-number of an attempt: every event is an event of the header's shape; no occurrence is asked
+number of an attempt: every event is an event of the header's shape, at its site, its class, its
+type and the types of its operands (so a request's operand type is read from the shape); no
+occurrence is asked
 twice; and where the shape is straight (no choice and no loop) the events are the shape's in
 order (`protocolMarked_matchesShape`, `protocolMarked_occsOnce`,
 `protocolMarked_followsEvents`; `Zkc/Core/Meaning/Occurrences.lean`,

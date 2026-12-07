@@ -21,7 +21,7 @@ mutual
   /-- The sites of the attempts of a shape, through its applications. -/
   def Shape.attemptSites {V : Vocabulary} (through : List Key) : Shape V → List Site
     | .nil => []
-    | .event _ _ _ rest => Shape.attemptSites through rest
+    | .event _ _ _ _ rest => Shape.attemptSites through rest
     | .choice _ _ arms rest => Shapes.attemptSites through arms ++ Shape.attemptSites through rest
     | .loop _ _ body rest => Shape.attemptSites through body ++ Shape.attemptSites through rest
     | .apply key _ _ inner rest =>
@@ -40,7 +40,7 @@ mutual
   loop, not inside itself, and not reached again after it. -/
   def Shape.atMostOnce {V : Vocabulary} (target : Site) (through : List Key) : Shape V → Bool
     | .nil => true
-    | .event _ _ _ rest => Shape.atMostOnce target through rest
+    | .event _ _ _ _ rest => Shape.atMostOnce target through rest
     | .choice _ _ arms rest =>
         Shapes.atMostOnce target through arms && Shape.atMostOnce target through rest &&
           (!decide (target ∈ Shapes.attemptSites through arms) ||
@@ -75,7 +75,7 @@ mutual
   def Shape.ownsAt {V : Vocabulary} (j : Role) (target : Site) (through : List Key) :
       Shape V → Bool
     | .nil => true
-    | .event _ _ _ rest => Shape.ownsAt j target through rest
+    | .event _ _ _ _ rest => Shape.ownsAt j target through rest
     | .choice _ _ arms rest => Shapes.ownsAt j target through arms && Shape.ownsAt j target through rest
     | .loop _ _ body rest => Shape.ownsAt j target through body && Shape.ownsAt j target through rest
     | .apply key _ roles inner rest =>
@@ -98,7 +98,7 @@ mutual
   def Shape.abortsOutside {V : Vocabulary} (through : List Key) (inside : Bool) :
       Shape V → List Site
     | .nil => []
-    | .event _ _ _ rest => Shape.abortsOutside through inside rest
+    | .event _ _ _ _ rest => Shape.abortsOutside through inside rest
     | .choice _ _ arms rest =>
         Shapes.abortsOutside through inside arms ++ Shape.abortsOutside through inside rest
     | .loop _ _ body rest =>
@@ -124,7 +124,7 @@ mutual
   def Shape.abortsOutsideTarget {V : Vocabulary} (target : Site) (through : List Key)
       (inside : Bool) : Shape V → List Site
     | .nil => []
-    | .event _ _ _ rest => Shape.abortsOutsideTarget target through inside rest
+    | .event _ _ _ _ rest => Shape.abortsOutsideTarget target through inside rest
     | .choice _ _ arms rest =>
         Shapes.abortsOutsideTarget target through inside arms ++
           Shape.abortsOutsideTarget target through inside rest

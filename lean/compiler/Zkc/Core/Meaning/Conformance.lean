@@ -42,7 +42,7 @@ mutual
   def Shape.Conforms (fnStop : Stop → Prop) {A : Type} :
       Shape V → Role → (Role → Role) → List Frame → (Program M A → Prop) → Program M A → Prop
     | .nil, _, _, _, K, p => Program.Stopped M fnStop p ∨ K p
-    | .event key (.flow kind giver getters) τ rest, j, ren, path, K, p =>
+    | .event key (.flow kind giver getters) _ τ rest, j, ren, path, K, p =>
         if j = giver then
           Program.Stopped M fnStop p ∨ ∃ x k, p = .call (.give kind (getters.map ren) ⟨path, key⟩ τ x) k ∧
             ∀ u, Shape.Conforms fnStop rest j ren path K (k u)
@@ -50,7 +50,7 @@ mutual
           Program.Stopped M fnStop p ∨ ∃ k, p = .call (.get kind (ren giver) ⟨path, key⟩ τ) k ∧
             ∀ x, Shape.Conforms fnStop rest j ren path K (k x)
         else Shape.Conforms fnStop rest j ren path K p
-    | .event key (.given kind owner hearers) τ rest, j, ren, path, K, p =>
+    | .event key (.given kind owner hearers) _ τ rest, j, ren, path, K, p =>
         if j = owner then
           Program.Stopped M fnStop p ∨ ∃ ins payload k,
             p = .call (.own kind (hearers.map ren) ⟨path, key⟩ ins payload τ) k ∧
@@ -103,14 +103,14 @@ mutual
         (K : Program M A → Prop) (p : Program M A),
         Program.Stopped M fnStop p → Shape.Conforms M fnStop s j ren path K p
     | .nil, _, _, _, _, _, h => by rw [Shape.Conforms]; exact .inl h
-    | .event key (.flow kind giver getters) τ rest, j, ren, path, K, p, h => by
+    | .event key (.flow kind giver getters) _ τ rest, j, ren, path, K, p, h => by
         rw [Shape.Conforms]
         split
         · exact .inl h
         · split
           · exact .inl h
           · exact Shape.Conforms.halts rest j ren path K p h
-    | .event key (.given kind owner hearers) τ rest, j, ren, path, K, p, h => by
+    | .event key (.given kind owner hearers) _ τ rest, j, ren, path, K, p, h => by
         rw [Shape.Conforms]
         split
         · exact .inl h
@@ -182,7 +182,7 @@ mutual
     | .nil, _, _, _, K, K', p, hK, h => by
         rw [Shape.Conforms] at h ⊢
         exact h.imp (Program.Stopped.mapR_bind ρ g) (hK p)
-    | .event key (.flow kind giver getters) τ rest, j, ren, path, K, K', p, hK, h => by
+    | .event key (.flow kind giver getters) _ τ rest, j, ren, path, K, K', p, hK, h => by
         rw [Shape.Conforms] at h ⊢
         split
         · next hg =>
@@ -206,7 +206,7 @@ mutual
             · next hm =>
                 rw [ite_eq_right hm] at h
                 exact Shape.Conforms.mapR_bind ρ rest j ren path K K' p hK h
-    | .event key (.given kind owner hearers) τ rest, j, ren, path, K, K', p, hK, h => by
+    | .event key (.given kind owner hearers) _ τ rest, j, ren, path, K, K', p, hK, h => by
         rw [Shape.Conforms] at h ⊢
         split
         · next ho =>

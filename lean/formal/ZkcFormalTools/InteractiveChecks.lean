@@ -89,7 +89,7 @@ private def checkPrivateProjection (a : Admitted Standard) (root : Key) : Except
   let net := (Statements.projections p M member [] .nil).1
   let .call (.own kind [] at_ _ _ τ) _ := net 1 | throw "remapped owner must request the private coin"
   unless at_.site.through.length == 1 do throw "private coin must belong to the child application"
-  let [⟨site, .given _ 1 [], _⟩] := shape.events [] id | throw "unexpected declared listeners"
+  let [⟨site, .given _ 1 [], _, _⟩] := shape.events [] id | throw "unexpected declared listeners"
   unless site == at_.site do throw "projected owner has a different site"
   -- Every honest continuation is authorized, independently of any candidate replacement.
   have _ := projections_scoped net

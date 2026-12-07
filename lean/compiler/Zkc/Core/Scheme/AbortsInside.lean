@@ -106,7 +106,7 @@ mutual
     | .nil, _, _, _, K, p, _, _, hK, h => by
         rw [Shape.Conforms] at h
         exact h.elim (Program.Stopped.meets site out closed hfn) (hK p)
-    | .event key (.flow kind giver getters) τ rest, j, ren, path, K, p, hs, ha, hK, h => by
+    | .event key (.flow kind giver getters) _ τ rest, j, ren, path, K, p, hs, ha, hK, h => by
         have ih := Shape.Conforms.transparent rest j ren path K
         rw [Shape.Conforms] at h
         split at h
@@ -118,7 +118,7 @@ mutual
             · exact Program.Stopped.meets site out closed hfn h
             · exact closed.call _ _ trivial fun u => ih _ hs ha hK (hk u)
           · exact ih p hs ha hK h
-    | .event key (.given kind owner hearers) τ rest, j, ren, path, K, p, hs, ha, hK, h => by
+    | .event key (.given kind owner hearers) _ τ rest, j, ren, path, K, p, hs, ha, hK, h => by
         have ih := Shape.Conforms.transparent rest j ren path K
         rw [Shape.Conforms] at h
         split at h
@@ -275,7 +275,7 @@ mutual
     | .nil, _, _, _, K, p, _, _, _, hK, h => by
         rw [Shape.Conforms] at h
         exact h.elim (Program.Stopped.beginsOnce site) fun hk => Program.NoBegin.beginsOnce site _ p (hK p hk)
-    | .event key (.flow kind giver getters) τ rest, j, ren, path, K, p, ho, ha, hw, hK, h => by
+    | .event key (.flow kind giver getters) _ τ rest, j, ren, path, K, p, ho, ha, hw, hK, h => by
         have ih := Shape.Conforms.beginsOnce rest j ren path K
         rw [Shape.Conforms] at h
         split at h
@@ -288,7 +288,7 @@ mutual
             · exact (phased_closed site NotAbort .before).call _ _ trivial fun u =>
                 ih _ ho ha hw hK (hk u)
           · exact ih p ho ha hw hK h
-    | .event key (.given kind owner hearers) τ rest, j, ren, path, K, p, ho, ha, hw, hK, h => by
+    | .event key (.given kind owner hearers) _ τ rest, j, ren, path, K, p, ho, ha, hw, hK, h => by
         have ih := Shape.Conforms.beginsOnce rest j ren path K
         rw [Shape.Conforms] at h
         split at h

@@ -223,7 +223,7 @@ theorem nil_refuses_an_effect (op : ROp deployModel)
 gives a message. -/
 theorem an_effect_refuses_a_return (key : Key) (τ : deployVocab.Ty) (v : Unit) :
     ¬ Shape.Conforms deployModel NotAbort
-      (.event key (.flow .message 0 [1]) τ .nil : Shape deployVocab) 0 id []
+      (.event key (.flow .message 0 [1]) [τ] τ .nil : Shape deployVocab) 0 id []
       (fun q => ∃ v, q = .done v) (.done v) := by
   rw [Shape.Conforms, ite_eq_left rfl]
   rintro (⟨_, h, _⟩ | ⟨_, _, h, _⟩) <;> cases h

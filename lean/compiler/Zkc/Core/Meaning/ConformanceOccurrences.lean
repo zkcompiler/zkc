@@ -63,7 +63,7 @@ mutual
         rcases h with ⟨why, rfl, _⟩ | kept
         · trivial
         · exact after _ kept
-    | .event key (.flow kind giver getters) τ rest, j, ren, path, K, p, root, after, h => by
+    | .event key (.flow kind giver getters) _ τ rest, j, ren, path, K, p, root, after, h => by
         rw [Shape.Conforms] at h
         split at h
         · rcases h with ⟨why, rfl, _⟩ | ⟨x, k, rfl, later⟩
@@ -76,7 +76,7 @@ mutual
             · exact ⟨root, fun x _ =>
                 Shape.Conforms.atProgram rest j ren path K (k x) root after (later x)⟩
           · exact Shape.Conforms.atProgram rest j ren path K p root after h
-    | .event key (.given kind owner hearers) τ rest, j, ren, path, K, p, root, after, h => by
+    | .event key (.given kind owner hearers) _ τ rest, j, ren, path, K, p, root, after, h => by
         rw [Shape.Conforms] at h
         split at h
         · rcases h with ⟨why, rfl, _⟩ | ⟨ins, payload, k, rfl, later⟩
