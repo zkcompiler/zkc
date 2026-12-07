@@ -18,6 +18,11 @@ prover   = derived samples ( retry ( writer ( lines over the prover's meaning ) 
 verifier = the proof opened ; reader ( lines over the verifier's meaning ) ; the transport's end
 ```
 
+`lines over a role's meaning` is the scheme's *constructed* role, at a
+[world](#two-worlds): the role as written under the scheme's own lines, with its
+messages as values. The stage `constructed` of a goal speaks about it, and the
+deployed role is the constructed role under the transport.
+
 The prover runs alone and returns its outputs and a proof. The verifier runs alone
 on a proof and accepts by returning. The two never exchange a message: every
 message of the prover to the verifier is in the proof, and every coin of the
@@ -97,9 +102,10 @@ of the right roles, each once. A record that passes holds, as a proposition, tha
 its tables cover every event of the entry's shape that a line reads and, for a
 derived scheme, that each label that the line computes (of a message that is
 absorbed, of a coin that is derived, of an input of the statement) is shorter than
-`2^64` bytes, the bound of the length of what the unit layout writes, and that two
-messages that are absorbed at one site have one type: the label of a message names
-its site alone.
+`2^64` bytes, the bound of the length of what the unit layout writes, that two
+messages that are absorbed at one site have one type (the label of a message names
+its site alone), and that two derived coins at one site have one type, one law and
+one reach (the question of a coin names its site and its reach).
 
 The resolution is two steps. The first reads the entry's shape and the declaration's
 fields and names *what the scheme asks* of its modules, with no member looked up:

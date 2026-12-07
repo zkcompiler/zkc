@@ -84,6 +84,11 @@ noncomputable def schnorrDerived : schnorrLines.DerivedPart :=
 theorem schnorr_some : schnorrLines.derived = some schnorrDerived :=
   (Option.some_get schnorr_derived).symm
 
+/-- **The record's coins have one type, one law and one reach a site**
+(`Lines.derived_oneCoin`): what the cover decides of the table of the derived coins. -/
+theorem schnorr_one_coin : schnorrDerived.OneCoinASite :=
+  schnorrLines.derived_oneCoin schnorr_some
+
 /-- The site of the commitment and the site of the challenge. -/
 def commitmentSite : Site := ⟨[], ⟨12⟩⟩
 def challengeSite : Site := ⟨[], ⟨13⟩⟩
@@ -275,11 +280,8 @@ theorem schnorr_verifier_statement : schnorrStatement = schnorrStatementOf 13 :=
 /-- **The verifier of the record under its own lines, in the asked world**: what
 `Lines.verifies` runs under the transport's reader. -/
 noncomputable def schnorrVerifier :=
-  underRoles
-    (schnorrLines.verifierLines deployModel (.asked idealServiceKey)
-      (hideAll deployModel schnorrLines.verifier schnorrValues))
-    (roleMeaning deployModel schnorrLines.admitted.program schnorrLines.callee
-      schnorrLines.verifier [] (hideAll deployModel schnorrLines.verifier schnorrValues))
+  schnorrLines.constructedVerifier deployModel (.asked idealServiceKey)
+    (hideAll deployModel schnorrLines.verifier schnorrValues)
 
 /-- **The verifier of the Schnorr record asks each draw with the transcript of the statement
 and of everything that it has got from the prover**, on every path of replies. -/
@@ -429,9 +431,7 @@ theorem schnorr_runs_with_one_question
     {steps' : List (Process.Step (RSig deployModel))} {asked' : Key} {hearers' : List Role}
     {at'' at_' : Occurrence} {τ'' : deployVocab.Ty}
     (path' : Process.Path
-      (underRoles (schnorrLines.verifierLines deployModel (.asked idealServiceKey) ins')
-        (roleMeaning deployModel schnorrLines.admitted.program schnorrLines.callee
-          schnorrLines.verifier [] ins'))
+      (schnorrLines.constructedVerifier deployModel (.asked idealServiceKey) ins')
       steps'
       (.asks (.own (.request asked') hearers' at''
         [bytesTy, transcriptTy schnorrDerived.unitTy]
@@ -480,11 +480,8 @@ noncomputable def blocksStatement : List ((τ : deployVocab.Ty) × deployModel.V
 
 /-- The verifier of the two blocks under its own lines, in the asked world. -/
 noncomputable def blocksVerifier :=
-  underRoles
-    (blocksLines.verifierLines deployModel (.asked idealServiceKey)
-      (hideAll deployModel blocksLines.verifier blocksValues))
-    (roleMeaning deployModel blocksLines.admitted.program blocksLines.callee
-      blocksLines.verifier [] (hideAll deployModel blocksLines.verifier blocksValues))
+  blocksLines.constructedVerifier deployModel (.asked idealServiceKey)
+    (hideAll deployModel blocksLines.verifier blocksValues)
 
 /-- **The verifier of the two blocks asks each draw with the transcript of the statement and
 of everything that it has got from the prover**, on every path of replies. -/
@@ -662,9 +659,7 @@ theorem blocks_never_ask_the_schnorr_question
     {steps' : List (Process.Step (RSig deployModel))} {asked' : Key} {hearers' : List Role}
     {at'' at_' : Occurrence} {τ'' : deployVocab.Ty}
     (path' : Process.Path
-      (underRoles (blocksLines.verifierLines deployModel (.asked idealServiceKey) ins')
-        (roleMeaning deployModel blocksLines.admitted.program blocksLines.callee
-          blocksLines.verifier [] ins'))
+      (blocksLines.constructedVerifier deployModel (.asked idealServiceKey) ins')
       steps'
       (.asks (.own (.request asked') hearers' at''
         [bytesTy, transcriptTy schnorrDerived.unitTy]

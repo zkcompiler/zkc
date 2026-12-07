@@ -636,7 +636,7 @@ every declaration):
   coins that a view has asked (`Lines.Seen.draws`) are those that its transcript records
   (`Lines.drawsOf`, `Lines.Derived.transcriptOf_draws`); along a path they do not go down
   (`Lines.seenAlong_draws_le`) and a request adds one (`Lines.Seen.draws_afterDraw`). So on a
-  path of the verifier under its own lines in the asked world two requests of coins, at two
+  path of the constructed verifier in the asked world two requests of coins, at two
   steps, do not carry the same operands
   (`Lines.Derived.verifier_questions_apart`), and the operands of those requests
   (`Lines.drawRequest`, `Lines.requestOperands`) have no two the same
@@ -649,8 +649,9 @@ every declaration):
   its site, type and value; a coin that the prover hears and that takes units, with its site and
   its reach), the transcript of a statement and a view (`Lines.Derived.transcriptOf`, which does
   not call the line's clause), and three theorems. **The invariant**
-  (`Lines.Derived.verifier_asks`): the verifier's meaning under the scheme's own lines of the
-  asked world (`Lines.verifierLines_asked`) follows an automaton over the events below the
+  (`Lines.Derived.verifier_asks`): the constructed verifier of the asked world
+  (`Lines.constructedVerifier`: the verifier's meaning under the scheme's own lines, with the
+  messages as values; the lines are `Lines.verifierLines_asked`) follows an automaton over the events below the
   line whose state is the view (`Lines.seenAfter`; the record's table is not in it), which
   allows a request at the occurrence of a coin's request only of the line's service, for units of the
   suite's unit type, with the view after the request ending with the coin that asked and each of its
@@ -676,7 +677,8 @@ every declaration):
   layout's law at the scheme (`Lines.UnitsLawful`; from the leaves' law by
   `Lines.UnitsLawful.of_leaves`); by the labels' injectivity and distinctness,
   `Format.ReadsBack.cancel` and the cover, which also decides that two absorbed messages at
-  one site have one type (`Lines.derived_oneType`). **The two together**
+  one site have one type (`Lines.derived_oneType`) and that two derived coins at one site have
+  one type, one law and one reach (`Lines.derived_oneCoin`). **The two together**
   (`Lines.Derived.asksOf_injective`): two requests with the same operands, each at the occurrence
   of a coin's request, that the automaton allows from two statements and two views have one statement
   and one view, for statements

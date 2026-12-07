@@ -299,7 +299,9 @@ unit layout at the scheme (`Lines.UnitsLawful`: the format of bytes reads back e
 that the scheme's line computes, and the format of each type of the statement and of each
 absorbed type reads back every value that crosses), which follows where every leaf of the
 unit layout reads back what it writes. The cover decides one thing more for it: two messages
-that are absorbed at one site have one type, since a label names the site alone.
+that are absorbed at one site have one type, since a label names the site alone. It decides
+the same of the derived coins: two at one site have one type, one law and one reach
+(`Lines.derived_oneCoin`), so a coin's reach is a function of its site.
 `Lines.Derived.asksOf_injective` is the two together: two requests with the same operands,
 each at the occurrence of a coin's request, that the automaton allows from two statements and two views have
 one statement and one view, for statements of the entry's types (`Lines.statement_types`) and
@@ -397,8 +399,9 @@ and has no operands to replay from; completeness in the asked world.
 **No two coins of one run of the verifier ask one question**
 (`Zkc/Core/Scheme/LinesApart.lean`). A transcript records, at each entry, the reaches of the
 coins that asked after it, so it records how many coins asked in all
-(`Lines.Derived.transcriptOf_draws`), and each request adds one. On a path of the verifier of a
-derived scheme under its own lines in the asked world, two requests of coins, at
+(`Lines.Derived.transcriptOf_draws`), and each request adds one. On a path of the constructed
+verifier of a derived scheme in the asked world (`Lines.constructedVerifier`: the role as
+written under the scheme's own lines, with the messages as values), two requests of coins, at
 two steps, do not carry the same operands (`Lines.Derived.verifier_questions_apart`), and the
 operands of those requests, in order, have no two the same
 (`Lines.Derived.verifier_questions_nodup`). No hypothesis beyond that the scheme is derived:

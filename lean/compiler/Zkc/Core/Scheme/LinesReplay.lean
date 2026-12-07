@@ -751,11 +751,10 @@ suite. -/
 theorem Derived.verifier_derived_within {d : L.DerivedPart} (some_ : L.derived = some d)
     (service : Key) (ins : HList (RV M L.verifier) L.entry.ins) :
     Process.Within (fun _ _ => True) (d.StopsFirst M L) (fun a b => a = b)
-      (underRoles (L.verifierLines M .derived ins)
-        (roleMeaning M L.admitted.program L.callee L.verifier [] ins))
+      (L.constructedVerifier M .derived ins)
       (((d.served M L service Lines.tells).run
-        (underRoles (L.verifierLines M (.asked service) ins)
-          (roleMeaning M L.admitted.program L.callee L.verifier [] ins)) ()).map (·.1)) := by
+        (L.constructedVerifier M (.asked service) ins) ()).map (·.1)) := by
+  unfold constructedVerifier
   rw [L.verifierLines_derived some_, L.verifierLines_asked some_]
   show Process.Within _ _ _ (RoleLine.under _ _)
     (((d.served M L service Lines.tells).run (RoleLine.under _ _) ()).map _)
@@ -912,12 +911,10 @@ theorem Derived.deployed_returns {d : L.DerivedPart} (some_ : L.derived = some d
     (service : Key) {ins : HList (RV M L.verifier) L.entry.ins}
     {steps : List (Process.Step (RSig M))} {out : HList (RV M L.verifier) L.entry.outs}
     (path : Process.Path
-      (underRoles (L.verifierLines M .derived ins)
-        (roleMeaning M L.admitted.program L.callee L.verifier [] ins))
+      (L.constructedVerifier M .derived ins)
       steps (.returned out)) :
     ∃ upper, Process.Path
-        (underRoles (L.verifierLines M (.asked service) ins)
-          (roleMeaning M L.admitted.program L.callee L.verifier [] ins))
+        (L.constructedVerifier M (.asked service) ins)
         upper (.returned out) ∧
       Channel.Carried (d.served M L service Lines.tells) () upper steps () := by
   obtain ⟨b, path', same⟩ :=
@@ -946,12 +943,10 @@ theorem Derived.deployed_draws {d : L.DerivedPart} (some_ : L.derived = some d) 
     {ins : HList (RV M L.verifier) L.entry.ins} {steps : List (Process.Step (RSig M))}
     {out : HList (RV M L.verifier) L.entry.outs}
     (path : Process.Path
-      (underRoles (L.verifierLines M .derived ins)
-        (roleMeaning M L.admitted.program L.callee L.verifier [] ins))
+      (L.constructedVerifier M .derived ins)
       steps (.returned out)) :
     ∃ upper, Process.Path
-        (underRoles (L.verifierLines M (.asked service) ins)
-          (roleMeaning M L.admitted.program L.callee L.verifier [] ins))
+        (L.constructedVerifier M (.asked service) ins)
         upper (.returned out) ∧
       steps = upper.filter (fun step => !drawRequest M Lines.tells step) ∧
       ((upper.filter (drawRequest M Lines.tells)).map (requestOperands M)).Nodup ∧

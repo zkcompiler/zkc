@@ -415,7 +415,9 @@ absorbed, and the suite a `squeeze` at the reach of every coin that reads a unit
 each slot that is absorbed, of a draw at each slot that has a plan, and of each input of the
 statement is shorter than `2^64` bytes, which the format of a label asks, so that with those
 leaves the unit layout writes every label that the line computes; two messages that are
-absorbed at one site have one type, since the label of a message names its site alone;
+absorbed at one site have one type, since the label of a message names its site alone; two
+derived coins at one site have one type, one law and one reach, since a coin's question names
+its site and its reach;
 `wire` is the shape's order;
 and the proof holds every value that has an equality. Where two coins at one slot and one type
 have different laws, the table's entry is of one of them and the other is not covered. -/
@@ -463,7 +465,11 @@ def covers : Bool :=
         ((List.range (statementOf D.entry D.prover D.verifier).length).all fun i =>
           decide ((stmtLabel i).length < Format.naturalBound)) &&
         (d.absorbed.all fun entry => d.absorbed.all fun other =>
-          decide (entry.1.site = other.1.site → entry.2.1 = other.2.1))
+          decide (entry.1.site = other.1.site → entry.2.1 = other.2.1)) &&
+        (d.derived.all fun entry => d.derived.all fun other =>
+          decide (entry.1.site = other.1.site →
+            entry.2.1 = other.2.1 ∧ entry.2.2.1 = other.2.2.1 ∧
+              Draw.reach entry.2.2.2 = Draw.reach other.2.2.2))
     | none => true) &&
   decide (D.wire = wireOf D.entry D.prover D.verifier D.layout) &&
   D.compared.all fun entry => decide ((entry.1, entry.2.1) ∈ D.written)

@@ -1130,8 +1130,8 @@ theorem Derived.verifier_asks {d : L.DerivedPart} (some_ : L.derived = some d) (
       (d.asksOf M L (statementValues M L.verifier L.prover L.verifier ins) service Lines.tells)
       (seenAfter M L.prover Lines.tellsVerifier Lines.tells) (fun _ _ => True)
       (fun _ _ => True) ([], false)
-      (underRoles (L.verifierLines M (.asked service) ins)
-        (roleMeaning M L.admitted.program L.callee L.verifier [] ins)) := by
+      (L.constructedVerifier M (.asked service) ins) := by
+  unfold constructedVerifier
   rw [L.verifierLines_asked some_]
   show Process.Follows _ _ _ _ _ _ (RoleLine.under _ _)
   unfold RoleLine.under Telling.verifierLine
@@ -1250,12 +1250,10 @@ theorem Derived.verifier_question_names {d : L.DerivedPart} (some_ : L.derived =
     {hearers hearers' : List Role} {at' at'' at_ at_' : Occurrence}
     {operands : List V.Ty} {payload : HList M.Val operands} {τ' τ'' : V.Ty}
     (path : Process.Path
-      (underRoles (L.verifierLines M (.asked service) ins)
-        (roleMeaning M L.admitted.program L.callee L.verifier [] ins))
+      (L.constructedVerifier M (.asked service) ins)
       steps (.asks (.own (.request asked) hearers at' operands payload τ')))
     (path' : Process.Path
-      (underRoles (L.verifierLines M (.asked service) ins')
-        (roleMeaning M L.admitted.program L.callee L.verifier [] ins'))
+      (L.constructedVerifier M (.asked service) ins')
       steps' (.asks (.own (.request asked') hearers' at'' operands payload τ'')))
     (draw : coinOf Lines.tells at' = some at_)
     (draw' : coinOf Lines.tells at'' = some at_')

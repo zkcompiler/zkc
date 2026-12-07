@@ -253,12 +253,10 @@ theorem Declaration.question_names_scheme (enc : VocabEncoder V) (injective : en
     {hearers hearers' : List Role} {at' at'' at_ at_' : Occurrence}
     {operands : List V.Ty} {payload : HList M.Val operands} {τ' τ'' : V.Ty}
     (path : Process.Path
-      (underRoles (L.verifierLines M (.asked service) ins)
-        (roleMeaning M L.admitted.program L.callee L.verifier [] ins))
+      (L.constructedVerifier M (.asked service) ins)
       steps (.asks (.own (.request asked) hearers at' operands payload τ')))
     (path' : Process.Path
-      (underRoles (L'.verifierLines M (.asked service') ins')
-        (roleMeaning M L'.admitted.program L'.callee L'.verifier [] ins'))
+      (L'.constructedVerifier M (.asked service') ins')
       steps' (.asks (.own (.request asked') hearers' at'' operands payload τ'')))
     (draw : Lines.coinOf Lines.tells at' = some at_)
     (draw' : Lines.coinOf Lines.tells at'' = some at_') :

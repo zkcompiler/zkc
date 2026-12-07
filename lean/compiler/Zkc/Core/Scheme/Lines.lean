@@ -649,6 +649,25 @@ def verifies (world : Challenge) (ins : HList (RV M L.verifier) L.entry.ins)
     (proof : List (M.Val L.unitTy)) : Program M (HList (RV M L.verifier) L.entry.outs) :=
   L.verifiesUnder M ins proof (L.verifierLines M world ins)
 
+/-- **The constructed prover of a scheme, at a world**: the prover's role as written under the
+scheme's own lines, with its messages as values. `Lines.proves` is this process under the
+transport's writer, the retry and the sampler. -/
+def constructedProver (world : Challenge) (ins : HList (RV M L.prover) L.entry.ins) :
+    Program M (HList (RV M L.prover) L.entry.outs) :=
+  underRoles (L.proverLines M world ins)
+    (roleMeaning M L.admitted.program L.callee L.prover [] ins)
+
+/-- **The constructed verifier of a scheme, at a world**: the verifier's role as written under
+the scheme's own lines, with the messages as values. In the world that asks, a coin that the
+prover hears is read by its plan from the answer to one request, which carries the coin's
+question; where the coins are derived, from the suite's units. `Lines.verifies` is this
+process under the transport's reader. The theorems of the question, of the requests of one
+run and of the replay are about it. -/
+def constructedVerifier (world : Challenge) (ins : HList (RV M L.verifier) L.entry.ins) :
+    Program M (HList (RV M L.verifier) L.entry.outs) :=
+  underRoles (L.verifierLines M world ins)
+    (roleMeaning M L.admitted.program L.callee L.verifier [] ins)
+
 /-- **The two roles read one statement**: on their parts of one input, the values of the
 statement are the same, so the two begin with one state of the telling line. -/
 theorem statement_same (values : HList (LVal M) L.entry.ins) :
@@ -715,19 +734,18 @@ theorem own_prover_projects (world : Challenge) (values : HList (LVal M) L.entry
     MProj M L.prover (fun out mine => mine = hideAll M L.prover out)
       (underLines (L.lines M world values)
         (protocolMarked M L.admitted.program L.callee [] values))
-      (underRoles (L.proverLines M world (hideAll M L.prover values))
-        (roleMeaning M L.admitted.program L.callee L.prover [] (hideAll M L.prover values))) :=
-  L.lines_prover M world values ▸ L.prover_projects M (L.lines M world values) values
+      (L.constructedProver M world (hideAll M L.prover values)) := by
+  unfold constructedProver
+  exact L.lines_prover M world values ▸ L.prover_projects M (L.lines M world values) values
 
 /-- **And the verifier.** -/
 theorem own_verifier_projects (world : Challenge) (values : HList (LVal M) L.entry.ins) :
     MProj M L.verifier (fun out mine => mine = hideAll M L.verifier out)
       (underLines (L.lines M world values)
         (protocolMarked M L.admitted.program L.callee [] values))
-      (underRoles (L.verifierLines M world (hideAll M L.verifier values))
-        (roleMeaning M L.admitted.program L.callee L.verifier []
-          (hideAll M L.verifier values))) :=
-  L.lines_verifier M world values ▸ L.verifier_projects M (L.lines M world values) values
+      (L.constructedVerifier M world (hideAll M L.verifier values)) := by
+  unfold constructedVerifier
+  exact L.lines_verifier M world values ▸ L.verifier_projects M (L.lines M world values) values
 
 end Lines
 

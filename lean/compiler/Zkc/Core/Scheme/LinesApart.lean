@@ -216,8 +216,7 @@ theorem Derived.verifier_questions_apart {d : L.DerivedPart} (some_ : L.derived 
     {reply : M.Val τ'} {reply' : M.Val τ''}
     {e : PathEnd (RSig M) Stop (HList (RV M L.verifier) L.entry.outs)}
     (path : Process.Path
-      (underRoles (L.verifierLines M (.asked service) ins)
-        (roleMeaning M L.admitted.program L.callee L.verifier [] ins))
+      (L.constructedVerifier M (.asked service) ins)
       (pre ++ ⟨.own (.request asked) hearers at' operands payload τ', reply⟩ ::
         (mid ++ ⟨.own (.request asked') hearers' at'' operands payload τ'', reply'⟩ :: post))
       e)
@@ -227,8 +226,7 @@ theorem Derived.verifier_questions_apart {d : L.DerivedPart} (some_ : L.derived 
   have first := Process.Follows.at_path _ follows (Process.Path.arrives path)
     (fun _ _ => trivial)
   have path₂ : Process.Path
-      (underRoles (L.verifierLines M (.asked service) ins)
-        (roleMeaning M L.admitted.program L.callee L.verifier [] ins))
+      (L.constructedVerifier M (.asked service) ins)
       ((pre ++ ⟨.own (.request asked) hearers at' operands payload τ', reply⟩ :: mid) ++
         ⟨.own (.request asked') hearers' at'' operands payload τ'', reply'⟩ :: post) e := by
     rw [List.append_assoc]
@@ -319,8 +317,7 @@ theorem Derived.verifier_questions_nodup {d : L.DerivedPart} (some_ : L.derived 
     {steps : List (Process.Step (RSig M))}
     {e : PathEnd (RSig M) Stop (HList (RV M L.verifier) L.entry.outs)}
     (path : Process.Path
-      (underRoles (L.verifierLines M (.asked service) ins)
-        (roleMeaning M L.admitted.program L.callee L.verifier [] ins))
+      (L.constructedVerifier M (.asked service) ins)
       steps e) :
     ((steps.filter (drawRequest M Lines.tells)).map (requestOperands M)).Nodup := by
   refine List.Pairwise.map _ (fun a b differ => differ) (List.pairwise_filter_of_apart steps ?_)

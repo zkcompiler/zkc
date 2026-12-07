@@ -269,7 +269,7 @@ theorem derived_covered {d : L.DerivedPart} (some_ : L.derived = some d) :
   have third := covered.1.1.2
   rw [some_] at third
   simp only [Bool.and_eq_true] at third
-  obtain ⟨⟨⟨⟨⟨⟨leaves, counts⟩, _⟩, messages⟩, draws⟩, numbers⟩, _⟩ := third
+  obtain ⟨⟨⟨⟨⟨⟨⟨leaves, counts⟩, _⟩, messages⟩, draws⟩, numbers⟩, _⟩, _⟩ := third
   refine ⟨fun τ inside leaf at_ => ?_, fun coin inside => ⟨fun reads => ?_, ?_⟩,
     fun entry inside => ?_, fun i below => ?_⟩
   · exact List.all_eq_true.mp (List.all_eq_true.mp leaves τ inside) leaf at_
@@ -289,6 +289,25 @@ def Derived.OneTypeASite (d : L.DerivedPart) : Prop :=
 /-- The cover gives one type a site. -/
 theorem derived_oneType {d : L.DerivedPart} (some_ : L.derived = some d) :
     d.OneTypeASite := by
+  have covered := L.covered
+  simp only [Lines.Data.covers, Bool.and_eq_true] at covered
+  have third := covered.1.1.2
+  rw [some_] at third
+  simp only [Bool.and_eq_true] at third
+  intro e inside e' inside'
+  exact of_decide_eq_true
+    (List.all_eq_true.mp (List.all_eq_true.mp third.1.2 e inside) e' inside')
+
+/-- **One coin a site**, of the table of the derived coins: two entries at one site have one
+type, one law and one reach. A coin's question names its site and its reach, so this is what
+makes the reach, and the plan, a function of the site. -/
+def Derived.OneCoinASite (d : L.DerivedPart) : Prop :=
+  ∀ e, e ∈ d.derived → ∀ e', e' ∈ d.derived → e.1.site = e'.1.site →
+    e.2.1 = e'.2.1 ∧ e.2.2.1 = e'.2.2.1 ∧ Draw.reach e.2.2.2 = Draw.reach e'.2.2.2
+
+/-- The cover gives one coin a site. -/
+theorem derived_oneCoin {d : L.DerivedPart} (some_ : L.derived = some d) :
+    d.OneCoinASite := by
   have covered := L.covered
   simp only [Lines.Data.covers, Bool.and_eq_true] at covered
   have third := covered.1.1.2
