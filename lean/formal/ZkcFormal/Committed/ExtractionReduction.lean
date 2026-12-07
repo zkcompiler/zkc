@@ -31,7 +31,7 @@ section ExtractReduction
 variable {V : Vocabulary} {M : Model V} {Ins InsW Out Code : Type}
   [Fintype Code] [Nonempty Code] {dec : Decoding M Code}
   {T : KeyedTable M Ins dec} {S : Commitment M} {draws : LawDraws M}
-  {I : Tokens S Ins InsW}
+  {I : S.Tokens Ins InsW}
 
 @[simp] theorem filterM_nil_eq {m : Type → Type} [Monad m] [LawfulMonad m] {α : Type}
     (p : α → m Bool) : ([] : List α).filterM p = pure [] := by
@@ -48,7 +48,7 @@ variable {V : Vocabulary} {M : Model V} {Ins InsW Out Code : Type}
 /-! ### 1. First `sent` token messages & `nameList` -/
 
 /-- The first `n` token-typed messages of a message stream, in order. -/
-def firstTokenMsgs (I : Tokens S Ins InsW) :
+def firstTokenMsgs (I : S.Tokens Ins InsW) :
     ℕ → List ((τ : V.Ty) × M.Val τ) → List (S.Cfg × S.Digest)
   | 0, _ => []
   | _, [] => []
@@ -57,7 +57,7 @@ def firstTokenMsgs (I : Tokens S Ins InsW) :
       | none => firstTokenMsgs I (n + 1) rest
       | some cfg => (cfg, I.digest τ x) :: firstTokenMsgs I n rest
 
-theorem firstTokenMsgs_length_le (I : Tokens S Ins InsW) (n : ℕ)
+theorem firstTokenMsgs_length_le (I : S.Tokens Ins InsW) (n : ℕ)
     (msgs : List ((τ : V.Ty) × M.Val τ)) :
     (firstTokenMsgs I n msgs).length ≤ n := by
   induction msgs generalizing n with
@@ -74,7 +74,7 @@ theorem firstTokenMsgs_length_le (I : Tokens S Ins InsW) (n : ℕ)
         simp only [List.length_cons]
         exact Nat.succ_le_succ (ih m)
 
-theorem firstTokenMsgs_cons_none (I : Tokens S Ins InsW) (n : ℕ)
+theorem firstTokenMsgs_cons_none (I : S.Tokens Ins InsW) (n : ℕ)
     (τ : V.Ty) (x : M.Val τ) (rest : List ((σ : V.Ty) × M.Val σ))
     (hnone : I.config τ = none) :
     firstTokenMsgs I n (⟨τ, x⟩ :: rest) = firstTokenMsgs I n rest := by
@@ -82,7 +82,7 @@ theorem firstTokenMsgs_cons_none (I : Tokens S Ins InsW) (n : ℕ)
   | zero => simp [firstTokenMsgs]
   | succ m => simp [firstTokenMsgs, hnone]
 
-theorem firstTokenMsgs_cons_some (I : Tokens S Ins InsW) {n : ℕ} (hpos : 1 ≤ n)
+theorem firstTokenMsgs_cons_some (I : S.Tokens Ins InsW) {n : ℕ} (hpos : 1 ≤ n)
     (τ : V.Ty) (x : M.Val τ) (rest : List ((σ : V.Ty) × M.Val σ))
     (cfg : S.Cfg) (hsome : I.config τ = some cfg) :
     firstTokenMsgs I n (⟨τ, x⟩ :: rest) = (cfg, I.digest τ x) :: firstTokenMsgs I (n - 1) rest := by
@@ -222,7 +222,7 @@ noncomputable def simReader (T : KeyedTable M Ins dec) (S : Commitment M)
 
 /-- The full extraction computation fed to `extractionGame S`. -/
 noncomputable def extractComp (T : KeyedTable M Ins dec) (S : Commitment M)
-    (I : Tokens S Ins InsW) (draws : LawDraws M) (holds : T.Key → List (S.Cfg × S.Digest))
+    (I : S.Tokens Ins InsW) (draws : LawDraws M) (holds : T.Key → List (S.Cfg × S.Digest))
     (reader : Ins → Program M Out) (sent : ℕ)
     (adversary : OracleComp (cspec T S) (Claim M Ins)) :
     OracleComp (bspec S) (List S.Opening) := do
@@ -1130,8 +1130,8 @@ theorem prEvent_runChecked_bad_eq_extract (rec₀ : Record S) (ins : Ins) (p : P
     ∀ (s : Feed M Code) (sentRem : ℕ) (known : List (S.Cfg × S.Digest))
       (rec : Record S) (c : (ofFn (CCell T S)).QueryCache)
       (tc : (ofFn T.Cell).QueryCache) (bc : (ofFn (BCell S)).QueryCache),
-      CountedAtMost (isToken I) sentRem p →
-      ChecksKnown I known p →
+      CountedAtMost (I.isToken) sentRem p →
+      I.ChecksKnown known p →
       (∀ tok ∈ known, rec₀.marks.any (fun m => decide (m.1 = tok)) = true) →
       (∀ tok ∈ firstTokenMsgs I sentRem s.messages,
         rec₀.marks.any (fun m => decide (m.1 = tok)) = true) →
@@ -1167,7 +1167,8 @@ theorem prEvent_runChecked_bad_eq_extract (rec₀ : Record S) (ins : Ins) (p : P
     · -- `.give`
       simp only [runChecked, step, pure_bind, simReader]
       exact ih () s sentRem known rec c tc bc
-        (by simpa [isToken] using hTokNext ()) (by simpa [gotToken] using hRest ())
+        (by simpa [CommitmentTables.Tokens.isToken] using hTokNext ())
+        (by simpa [CommitmentTables.Tokens.gotToken] using hRest ())
         hKMark hMMark hExt hAgree
     · -- `.get`
       cases s with | mk msgs view priv =>
@@ -1191,11 +1192,12 @@ theorem prEvent_runChecked_bad_eq_extract (rec₀ : Record S) (ins : Ins) (p : P
                 intro tok htok
                 exact hMMark tok (by rw [firstTokenMsgs_cons_none I sentRem τ' x rest hcfg]; exact htok)
               exact ih x ⟨rest, view ++ [.message at_.site τ' x], priv⟩ sentRem known rec c tc bc
-                (by simpa [isToken, hcfg] using hTokNext x)
-                (by simpa [gotToken, hcfg] using hRest x)
+                (by simpa [CommitmentTables.Tokens.isToken, hcfg] using hTokNext x)
+                (by simpa [CommitmentTables.Tokens.gotToken, hcfg] using hRest x)
                 hKMark hMMark' hExt hAgree
             | some cfg =>
-              have htok_t : isToken I (.get kind giver at_ τ') = true := by simp [isToken, hcfg]
+              have htok_t : I.isToken (.get kind giver at_ τ') = true := by
+                simp [CommitmentTables.Tokens.isToken, hcfg]
               have hpos : 1 ≤ sentRem := hTokPos htok_t
               have hft := firstTokenMsgs_cons_some I hpos τ' x rest cfg hcfg
               have hHeadMark : rec₀.marks.any (fun m => decide (m.1 = (cfg, I.digest τ' x))) = true :=
@@ -1213,7 +1215,7 @@ theorem prEvent_runChecked_bad_eq_extract (rec₀ : Record S) (ins : Ins) (p : P
               exact ih x ⟨rest, view ++ [.message at_.site τ' x], priv⟩
                 (sentRem - 1) (known ++ [(cfg, I.digest τ' x)]) rec c tc bc
                 (by simpa [htok_t] using hTokNext x)
-                (by simpa [gotToken, hcfg] using hRest x)
+                (by simpa [CommitmentTables.Tokens.gotToken, hcfg] using hRest x)
                 hKMark' hMMark' hExt hAgree
           · simp only [runChecked, step_get_cons_invalid _ _ _ _ _ _ _ _ _ _ hval, pure_bind,
               simReader, dite_true, ite_eq_right hval, simulateQ_pure, StateT.run_pure,
@@ -1268,13 +1270,13 @@ theorem prEvent_runChecked_bad_eq_extract (rec₀ : Record S) (ins : Ins) (p : P
                   | true =>
                     simp only [↓reduceIte]
                     exact ih unit s sentRem known rec' c' tc bc'
-                      (by simpa [isToken] using hTokNext unit)
-                      (by simpa [gotToken] using hRest unit)
+                      (by simpa [CommitmentTables.Tokens.isToken] using hTokNext unit)
+                      (by simpa [CommitmentTables.Tokens.gotToken] using hRest unit)
                       hKMark hMMark hEx' hAg') rec c bc hAgree hExt
               simpa only [simulateQ_bind, StateT.run_bind, bind_assoc] using hEqH
             | false =>
               have hMarked0 : rec₀.marks.any (fun m => decide (m.1 = S.names opening)) = true :=
-                hKMark _ (hHere opening (by simpa [checkOf] using hopen))
+                hKMark _ (hHere opening (by simpa [CommitmentTables.checkOf] using hopen))
               have hMarkedR : rec.marks.any (fun m => decide (m.1 = S.names opening)) = true := by
                 have hfind := hExt (S.names opening) hMarked0
                 cases hf : rec₀.marks.find? (fun m => decide (m.1 = S.names opening)) with
@@ -1364,8 +1366,8 @@ theorem prEvent_runChecked_bad_eq_extract (rec₀ : Record S) (ins : Ins) (p : P
             rw [hLiftR, bind_map_left, bind_map_left, map_bind, map_bind]
             refine prEvent_bind_congr_of_support draw _ _ fun v _ => ?_
             have hih := ih v { s with privates := s.privates + 1 } sentRem known rec c tc bc
-              (by simpa [isToken] using hTokNext v)
-              (by simpa [gotToken] using hRest v)
+              (by simpa [CommitmentTables.Tokens.isToken] using hTokNext v)
+              (by simpa [CommitmentTables.Tokens.gotToken] using hRest v)
               hKMark hMMark hExt hAgree
             simpa only [simulateQ_bind, StateT.run_bind, bind_assoc] using hih
         | cons h₀ hs =>
@@ -1380,8 +1382,8 @@ theorem prEvent_runChecked_bad_eq_extract (rec₀ : Record S) (ins : Ins) (p : P
               simp only [pure_bind]
               exact ih v { s with view := s.view ++ [.coin at_.site τ v ((dec.reader at_ law τ).reads [])] }
                 sentRem known rec c tc bc
-                (by simpa [isToken] using hTokNext v)
-                (by simpa [gotToken] using hRest v)
+                (by simpa [CommitmentTables.Tokens.isToken] using hTokNext v)
+                (by simpa [CommitmentTables.Tokens.gotToken] using hRest v)
                 hKMark hMMark hExt hAgree
           · simp only [hreach, ↓reduceIte, bind_map_left, bind_assoc, simulateQ_bind,
               StateT.run_bind]
@@ -1415,8 +1417,8 @@ theorem prEvent_runChecked_bad_eq_extract (rec₀ : Record S) (ins : Ins) (p : P
                 exact prEvent_pure_false_eq none c' bc
               | some v =>
                 exact ih v _ sentRem known rec c' tc' bc
-                  (by simpa [isToken] using hTokNext v)
-                  (by simpa [gotToken] using hRest v)
+                  (by simpa [CommitmentTables.Tokens.isToken] using hTokNext v)
+                  (by simpa [CommitmentTables.Tokens.gotToken] using hRest v)
                   hKMark hMMark hExt hAg'
             cases hck : c (.inl key) with
             | some cell =>
@@ -1494,12 +1496,14 @@ theorem prEvent_runChecked_bad_eq_extract (rec₀ : Record S) (ins : Ins) (p : P
     · -- `.begin`
       simp only [runChecked, step, pure_bind, simReader]
       exact ih 0 s sentRem known rec c tc bc
-        (by simpa [isToken] using hTokNext 0) (by simpa [gotToken] using hRest 0)
+        (by simpa [CommitmentTables.Tokens.isToken] using hTokNext 0)
+        (by simpa [CommitmentTables.Tokens.gotToken] using hRest 0)
         hKMark hMMark hExt hAgree
     · -- `.settle`
       simp only [runChecked, step, pure_bind, simReader]
       exact ih () s sentRem known rec c tc bc
-        (by simpa [isToken] using hTokNext ()) (by simpa [gotToken] using hRest ())
+        (by simpa [CommitmentTables.Tokens.isToken] using hTokNext ())
+        (by simpa [CommitmentTables.Tokens.gotToken] using hRest ())
         hKMark hMMark hExt hAgree
 
 /-! ### 5. The second term's bound -/
@@ -1509,8 +1513,8 @@ theorem term2_le_extract
     {reader : Ins → Program M Out}
     {εS : ℕ → ℕ → ℝ≥0∞} {inputs sent own : ℕ}
     (hInputs : ∀ ins, (I.inputs ins).length ≤ inputs)
-    (hSent : ∀ ins, CountedAtMost (isToken I) sent (reader ins))
-    (hKnown : ∀ ins, ChecksKnown I (I.inputs ins) (reader ins))
+    (hSent : ∀ ins, CountedAtMost (I.isToken) sent (reader ins))
+    (hKnown : ∀ ins, I.ChecksKnown (I.inputs ins) (reader ins))
     (hHoldsLen : ∀ key, (holds key).length ≤ inputs + sent)
     (hOwn : ∀ ins messages,
       IsQueryBoundP (committedRun T S draws reader ins messages) (isHashQuery ·) own)

@@ -194,7 +194,7 @@ section ProofBody
 variable {V : Vocabulary} {M : Model V} {Ins InsW Out Code : Type}
   [Fintype Code] [Nonempty Code] {dec : Decoding M Code}
   {T : KeyedTable M Ins dec} {S : Commitment M} {draws : LawDraws M}
-  {I : Tokens S Ins InsW}
+  {I : S.Tokens Ins InsW}
 
 /-! ### The committed reader with a flag -/
 

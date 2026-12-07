@@ -76,6 +76,8 @@ public import Zkc.Core.Projection.AtAttemptFacts
 public import Zkc.Core.Projection.CoinsThrough
 public import Zkc.Core.Projection.Blames
 public import Zkc.Core.Projection.Channels
+public import Zkc.Core.Service.Ideal
+public import Zkc.Core.Service.Served
 public import Zkc.Core.Evidence.Claim
 public import Zkc.Core.Evidence.BlockReadback
 public import Zkc.Core.Evidence.FunctionEntry

@@ -60,46 +60,46 @@ written stage, for every table whose key determines its view. None of the hypoth
 the table. -/
 theorem written_of_roundByRound {V : Vocabulary} {M : Model V} (S : Commitment M)
     {Ins InsW Out Code : Type} [Fintype Code] [Nonempty Code] (dec : Decoding M Code)
-    (draws : LawDraws M) (I : Tokens S Ins InsW) (reader : Ins → Program M Out)
+    (draws : LawDraws M) (I : S.Tokens Ins InsW) (reader : Ins → Program M Out)
     (valid rejected : InsW → Prop) (lost : InsW → Out → Prop)
     (heard unheard δ : Occurrence → ℝ≥0∞) (error unheardError : ℝ≥0∞) (k : ℕ)
-    (judgment : RoundByRound M (written S I reader) draws rejected lost heard unheard)
-    (ratio : letI := SampleableType.ofFintype Code; HeardRatio dec draws δ (written S I reader))
+    (judgment : RoundByRound M (S.written I reader) draws rejected lost heard unheard)
+    (ratio : letI := SampleableType.ofFintype Code; HeardRatio dec draws δ (S.written I reader))
     (above : ∀ at_, heard at_ * (1 + δ at_) ≤ error)
-    (heardAtMost : ∀ insw, HeardAtMost k (written S I reader insw))
-    (within : ∀ insw, UnheardWithin unheard unheardError (written S I reader insw))
+    (heardAtMost : ∀ insw, HeardAtMost k (S.written I reader insw))
+    (within : ∀ insw, UnheardWithin unheard unheardError (S.written I reader insw))
     (uniform : UniformLaws draws) :
     ∀ Tw : KeyedTable M InsW dec, Tw.Determines →
-      Sound Tw draws (written S I reader) valid rejected lost
+      Sound Tw draws (S.written I reader) valid rejected lost
         (fun Q => (Q + k : ℕ) * error + unheardError) :=
   fun Tw determines =>
-    transferByCoins M (written S I reader) Code dec Tw draws valid rejected lost heard unheard δ
+    transferByCoins M (S.written I reader) Code dec Tw draws valid rejected lost heard unheard δ
       error unheardError k determines judgment ratio above heardAtMost within uniform
 
 /-- **The committed reader's soundness from the written verifier's round-by-round judgment
 and the module's extraction bound.** -/
 theorem committed_of_roundByRound {V : Vocabulary} {M : Model V} (S : Commitment M)
     {Ins InsW Out Code : Type} [Fintype Code] [Nonempty Code] (dec : Decoding M Code)
-    (T : KeyedTable M Ins dec) (draws : LawDraws M) (I : Tokens S Ins InsW)
+    (T : KeyedTable M Ins dec) (draws : LawDraws M) (I : S.Tokens Ins InsW)
     (holds : T.Key → List (S.Cfg × S.Digest)) (reader : Ins → Program M Out)
     (valid rejected : InsW → Prop) (lost : InsW → Out → Prop)
     (εS : ℕ → ℕ → ℝ≥0∞) (inputs sent own : ℕ)
     (heard unheard δ : Occurrence → ℝ≥0∞) (error unheardError : ℝ≥0∞) (k : ℕ)
     (determines : T.Determines)
     (inputsLe : ∀ ins, (I.inputs ins).length ≤ inputs)
-    (sentLe : ∀ ins, CountedAtMost (isToken I) sent (reader ins))
-    (noPair : ∀ ins, CountedAtMost (isPair I) 0 (reader ins))
-    (known : ∀ ins, ChecksKnown I (I.inputs ins) (reader ins))
+    (sentLe : ∀ ins, CountedAtMost (I.isToken) sent (reader ins))
+    (noPair : ∀ ins, CountedAtMost (I.isPair) 0 (reader ins))
+    (known : ∀ ins, I.ChecksKnown (I.inputs ins) (reader ins))
     (holdsKey : ∀ ins view s, holds (T.key ins view s) =
       if (tokensOf I ins view).length ≤ inputs + sent then tokensOf I ins view else [])
     (holdsLe : ∀ key, (holds key).length ≤ inputs + sent)
     (hashLe : ∀ ins messages,
       IsQueryBoundP (committedRun T S draws reader ins messages) (isHashQuery ·) own)
-    (judgment : RoundByRound M (written S I reader) draws rejected lost heard unheard)
-    (ratio : letI := SampleableType.ofFintype Code; HeardRatio dec draws δ (written S I reader))
+    (judgment : RoundByRound M (S.written I reader) draws rejected lost heard unheard)
+    (ratio : letI := SampleableType.ofFintype Code; HeardRatio dec draws δ (S.written I reader))
     (above : ∀ at_, heard at_ * (1 + δ at_) ≤ error)
-    (heardAtMost : ∀ insw, HeardAtMost k (written S I reader insw))
-    (within : ∀ insw, UnheardWithin unheard unheardError (written S I reader insw))
+    (heardAtMost : ∀ insw, HeardAtMost k (S.written I reader insw))
+    (within : ∀ insw, UnheardWithin unheard unheardError (S.written I reader insw))
     (uniform : UniformLaws draws)
     (extracts : S.Extracts εS) :
     CommittedSound T S draws holds I.beside reader valid rejected lost
