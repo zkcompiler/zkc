@@ -136,8 +136,8 @@ theorem Derived.takeUnits_valid (d : L.DerivedPart) (s : M.Val d.stateTy)
       cases rest
       exact ⟨next, by unfold Derived.takeUnits; rw [ran]; rfl, good.1⟩
 
-/-- The suite's `squeeze` at a count that the record has, from a valid state: the units of one
-draw, valid and of that count, and a valid state. -/
+/-- The suite's `squeeze` at a reach that the record has, from a valid state: the units of one
+coin, valid and as many as the reach, and a valid state. -/
 theorem Derived.squeezeAt_valid (d : L.DerivedPart) (s : M.Val d.stateTy) (count : Nat)
     (found : (d.squeezes.find count).isSome = true) (valid : M.Valid d.stateTy s) :
     ∃ units s', d.squeezeAt M L s count = .ok (units, s') ∧ Draw.UnitsOf M d.unitTy count units ∧
@@ -250,15 +250,16 @@ theorem Derived.first_valid (d : L.DerivedPart) (statement : List ((τ : V.Ty) �
 /-! ## From the cover -/
 
 /-- **What the cover gives of a derived scheme's transcript**: the unit table has every leaf
-type of a label, of each input of the statement and of each absorbed type; each count that a
-derived coin's draw reads has its `squeeze`; and the label of a message at each absorbed slot,
+type of a label, of each input of the statement and of each absorbed type; the reach of each
+derived coin's draw that reads a unit has its `squeeze`; and the label of a message at each absorbed slot,
 of a draw at each slot with a plan, and of each input of the statement is shorter than `2^64`
 bytes. -/
 theorem derived_covered {d : L.DerivedPart} (some_ : L.derived = some d) :
     (∀ τ, τ ∈ bytesTy :: statementOf L.entry L.prover L.verifier ++ d.absorbed.map (·.2.1) →
         ∀ leaf, leaf ∈ τ.leafTypes → (d.units.find leaf).isSome = true) ∧
       (∀ coin, coin ∈ d.derived →
-        (∀ count, count ∈ Draw.counts coin.2.2.2 → (d.squeezes.find count).isSome = true) ∧
+        (Draw.reach coin.2.2.2 ≠ 0 →
+            (d.squeezes.find (Draw.reach coin.2.2.2)).isSome = true) ∧
           (drawLabel coin.1.site).length < Format.naturalBound) ∧
       (∀ entry, entry ∈ d.absorbed → (msgLabel entry.1.site).length < Format.naturalBound) ∧
       ∀ i, i < (statementOf L.entry L.prover L.verifier).length →
@@ -269,10 +270,12 @@ theorem derived_covered {d : L.DerivedPart} (some_ : L.derived = some d) :
   rw [some_] at third
   simp only [Bool.and_eq_true] at third
   obtain ⟨⟨⟨⟨⟨⟨leaves, counts⟩, _⟩, messages⟩, draws⟩, numbers⟩, _⟩ := third
-  refine ⟨fun τ inside leaf at_ => ?_, fun coin inside => ⟨fun count at_ => ?_, ?_⟩,
+  refine ⟨fun τ inside leaf at_ => ?_, fun coin inside => ⟨fun reads => ?_, ?_⟩,
     fun entry inside => ?_, fun i below => ?_⟩
   · exact List.all_eq_true.mp (List.all_eq_true.mp leaves τ inside) leaf at_
-  · exact List.all_eq_true.mp (List.all_eq_true.mp counts coin inside) count at_
+  · rcases (Bool.or_eq_true _ _).mp (List.all_eq_true.mp counts coin inside) with none_ | found
+    · exact absurd (of_decide_eq_true none_) reads
+    · exact found
   · exact of_decide_eq_true (List.all_eq_true.mp draws coin inside)
   · exact of_decide_eq_true (List.all_eq_true.mp messages entry inside)
   · exact of_decide_eq_true (List.all_eq_true.mp numbers i (List.mem_range.mpr below))
@@ -296,14 +299,14 @@ theorem derived_oneType {d : L.DerivedPart} (some_ : L.derived = some d) :
     (List.all_eq_true.mp (List.all_eq_true.mp third.2 e inside) e' inside')
 
 /-- **A coin that the line of a derived scheme derives has its plan**, at the coin's slot, for
-its law, with a `squeeze` at each count that the plan reads and a label of its draw shorter
-than `2^64` bytes. -/
+its law, with a `squeeze` at the plan's reach where it reads a unit and a label of its draw
+shorter than `2^64` bytes. -/
 theorem coin_planned {d : L.DerivedPart} (some_ : L.derived = some d) {e : ShapeEvent V}
     (inside : e ∈ L.entry.shape.events [] id) {law : V.LawKey} {owner : Role}
     {hearers : List Role} (ofClass : e.cls = .given (.coin law) owner hearers)
     (told : owner = L.verifier ∧ L.prover ∈ hearers) :
     ∃ draw, Derived.plan L d (Slot.ofSite e.site) law e.τ = some draw ∧
-      (∀ count, count ∈ Draw.counts draw → (d.squeezes.find count).isSome = true) ∧
+      (Draw.reach draw ≠ 0 → (d.squeezes.find (Draw.reach draw)).isSome = true) ∧
         (drawLabel e.site).length < Format.naturalBound := by
   obtain ⟨absorbs, mem⟩ := L.events_covered inside
   have covered := L.covered
@@ -454,12 +457,12 @@ theorem telling_kept {d : L.DerivedPart} (some_ : L.derived = some d) (source : 
     rfl
   decodes := fun decoder units ok => L.decodeAt_valid M decoder units ok
   draws := by
-    intro own hearers at_ state count asked valid
+    intro own hearers at_ state count reads asked valid
     obtain ⟨units, next, gave, ok, more⟩ :=
-      Derived.squeezeAt_valid M L d state.1 count asked valid
+      Derived.squeezeAt_valid M L d state count asked valid
     have squeezed : (d.telling M L).source = .squeezed (d.squeezeAt M L) := rfl
     unfold Telling.Source.onProtocol
-    rw [squeezed]
+    rw [ite_eq_right reads, squeezed]
     dsimp only
     rw [gave]
     exact ⟨ok, more⟩
