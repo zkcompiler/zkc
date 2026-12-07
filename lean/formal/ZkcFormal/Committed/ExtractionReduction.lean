@@ -118,36 +118,21 @@ theorem isQueryBoundP_nameList_hash (toks : List (S.Cfg × S.Digest)) :
 theorem watchNames_preserves_isHashB {A : Type} (oa : OracleComp (bspec S) A)
     (rec : Record S) (n : ℕ) (h : IsQueryBoundP oa (isHashB ·) n) :
     IsQueryBoundP ((simulateQ (watchNames S) oa).run rec) (isHashB ·) n := by
-  induction oa using OracleComp.inductionOn generalizing rec n with
-  | pure a => simp [IsQueryBoundP]
-  | query_bind q next ih =>
-    rw [isQueryBoundP_query_bind_iff] at h
-    obtain ⟨hcan, hnext⟩ := h
-    simp only [simulateQ_bind, simulateQ_query, OracleQuery.input_query, OracleQuery.cont_query,
-      id_map, StateT.run_bind]
-    rcases q with u | hq | tok
-    · have hf : isHashB (S := S) (.inl u) = false := rfl
-      simp only [hf, Bool.false_eq_true, ↓reduceIte] at hnext
-      change IsQueryBoundP (liftM ((bspec S).query (.inl u)) >>= fun v =>
-        (simulateQ (watchNames S) (next v)).run rec) (isHashB ·) n
-      rw [isQueryBoundP_query_bind_iff]
-      exact ⟨Or.inl (by simp [hf]), fun v => ih v rec n (hnext v)⟩
-    · have ht : isHashB (S := S) (.inr (.inl hq)) = true := rfl
-      simp only [ht, ↓reduceIte] at hcan hnext
-      have hpos : 0 < n := hcan.resolve_left (by simp)
-      change IsQueryBoundP (liftM ((bspec S).query (.inr (.inl hq))) >>= fun r : S.Reply =>
-        (simulateQ (watchNames S) (next r)).run { rec with log := rec.log ++ [(hq, r)] })
-        (isHashB ·) n
-      erw [isQueryBoundP_query_bind_iff]
-      exact ⟨Or.inr hpos, fun r =>
-        let r' : S.Reply := r
-        ih r' { rec with log := rec.log ++ [(hq, r')] } (n - 1) (hnext r')⟩
-    · have hf : isHashB (S := S) (.inr (.inr tok)) = false := rfl
-      simp only [hf, Bool.false_eq_true, ↓reduceIte] at hnext
-      change IsQueryBoundP (liftM ((bspec S).query (.inr (.inr tok))) >>= fun u =>
-        (simulateQ (watchNames S) (next u)).run (rec.mark [tok])) (isHashB ·) n
-      rw [isQueryBoundP_query_bind_iff]
-      exact ⟨Or.inl (by simp [hf]), fun u => ih u (rec.mark [tok]) n (hnext u)⟩
+  refine IsQueryBoundP.simulateQ_run_of_step h ?_ ?_ rec
+  · rintro (u | hq | tok) hp s
+    · simp [isHashB] at hp
+    · change IsQueryBoundP ((liftM ((bspec S).query (.inr (.inl hq))) : OracleComp (bspec S) S.Reply) >>=
+        fun r => pure (r, { s with log := s.log ++ [(hq, r)] })) _ 1
+      erw [isQueryBoundP_query_bind_iff]; simp
+    · simp [isHashB] at hp
+  · rintro (u | hq | tok) hp s
+    · change IsQueryBoundP ((liftM ((bspec S).query (.inl u)) : OracleComp (bspec S) _) >>=
+        fun r => pure (r, s)) _ 0
+      erw [isQueryBoundP_query_bind_iff]; simp [isHashB]
+    · simp [isHashB] at hp
+    · change IsQueryBoundP ((liftM ((bspec S).query (.inr (.inr tok))) : OracleComp (bspec S) _) >>=
+        fun r => pure (r, s.mark [tok])) _ 0
+      erw [isQueryBoundP_query_bind_iff]; simp [isHashB]
 
 /-! ### 2. Adversary & Reader simulation inside `bspec S` -/
 
@@ -256,61 +241,31 @@ theorem isQueryBoundP_advBImpl_naming {holds : T.Key → List (S.Cfg × S.Digest
     {A : Type} (oa : OracleComp (cspec T S) A) (Q : ℕ) (st : BState T S)
     (hQ : IsQueryBoundP oa (isTableQuery ·) Q) :
     IsQueryBoundP ((simulateQ (advBImpl T S holds) oa).run st) (isNaming ·) (Q * m) := by
-  induction oa using OracleComp.inductionOn generalizing Q st with
-  | pure a => simp [IsQueryBoundP]
-  | query_bind q next ih =>
-    rw [isQueryBoundP_query_bind_iff] at hQ
-    obtain ⟨hcan, hnext⟩ := hQ
-    simp only [simulateQ_bind, simulateQ_query, OracleQuery.input_query, OracleQuery.cont_query,
-      id_map, StateT.run_bind]
-    rcases q with n | k | hq
-    · have hf : isTableQuery (T := T) (S := S) (.inl n) = false := rfl
-      simp only [hf, Bool.false_eq_true, ↓reduceIte] at hnext
-      change IsQueryBoundP (((fun u => (u, st)) <$> liftM ((bspec S).query (.inl n))) >>=
-        fun p => (simulateQ (advBImpl T S holds) (next p.1)).run p.2) (isNaming ·) (Q * m)
-      rw [bind_map_left, isQueryBoundP_query_bind_iff]
-      exact ⟨Or.inl (by simp [isNaming]), fun u => ih u Q st (hnext u)⟩
-    · have ht : isTableQuery (T := T) (S := S) (.inr (.inl k)) = true := rfl
-      simp only [ht, ↓reduceIte] at hcan hnext
-      have hpos : 0 < Q := hcan.resolve_left (by simp)
-      set st1 : BState T S := { st with record := st.record.mark (holds k) }
-      have hEq : Q * m = m + (Q - 1) * m := by
-        cases Q with | zero => omega | succ q' => simp [Nat.succ_mul, Nat.add_comm]
-      rw [hEq]
-      have hName : IsQueryBoundP (nameList S (holds k)) (isNaming ·) m :=
+  refine IsQueryBoundP.simulateQ_run_of_step_le hQ ?_ ?_ st
+  · rintro (n | k | hq) hp s
+    · simp [isTableQuery] at hp
+    · have hName : IsQueryBoundP (nameList S (holds k)) (isNaming ·) m :=
         (isQueryBoundP_nameList_naming (holds k)).mono (hHoldsLen k)
-      change IsQueryBoundP ((nameList S (holds k) >>= fun _ => _) >>=
-        fun p : (cspec T S).Range (.inr (.inl k)) × BState T S =>
-        (simulateQ (advBImpl T S holds) (next p.1)).run p.2) (isNaming ·) (m + (Q - 1) * m)
-      rw [bind_assoc]
+      have h0 : ∀ {α : Type} (oa : ProbComp α),
+          IsQueryBoundP (liftComp oa (bspec S)) (isNaming ·) 0 := by
+        intro α oa
+        have := isQueryBoundP_liftM_isRight (hs := ofFn (BCell S)) oa
+        rw [isQueryBoundP_iff_isChargeBound] at this ⊢
+        refine this.mono_charge (fun t => ?_)
+        rcases t with _ | _ | _ <;> simp [isNaming]
+      change IsQueryBoundP (nameList S (holds k) >>= fun _ => _) _ (m + 0)
       refine isQueryBoundP_bind hName fun _ _ => ?_
-      cases st1.tCache k with
-      | some u =>
-        rw [pure_bind]
-        exact ih u (Q - 1) st1 (hnext u)
-      | none =>
-        dsimp only
-        erw [bind_map_left]
-        have h0 : IsQueryBoundP (liftComp ($ᵗ (T.Cell k)) (bspec S) :
-            OracleComp (bspec S) (T.Cell k)) (isNaming ·) 0 := by
-          have := isQueryBoundP_liftM_isRight (hs := ofFn (BCell S)) ($ᵗ (T.Cell k))
-          rw [isQueryBoundP_iff_isChargeBound] at this ⊢
-          refine this.mono_charge (fun t => ?_)
-          rcases t with _ | _ | _ <;> simp [isNaming]
-        simpa using isQueryBoundP_bind h0 (fun u _ =>
-          ih u (Q - 1) { st1 with tCache := st1.tCache.cacheQuery k u } (hnext u))
-    · have hf : isTableQuery (T := T) (S := S) (.inr (.inr hq)) = false := rfl
-      simp only [hf, Bool.false_eq_true, ↓reduceIte] at hnext
-      change IsQueryBoundP (((fun r : S.Reply => (r, { st with
-          record := { st.record with log := st.record.log ++ [(hq, r)] } })) <$>
-        liftM ((bspec S).query (.inr (.inl hq)))) >>=
-        fun p => (simulateQ (advBImpl T S holds) (next p.1)).run p.2) (isNaming ·) (Q * m)
-      rw [bind_map_left]
-      erw [isQueryBoundP_query_bind_iff]
-      exact ⟨Or.inl (by simp [isNaming]), fun r =>
-        let r' : S.Reply := r
-        ih r' Q { st with record := { st.record with log := st.record.log ++ [(hq, r')] } }
-          (hnext r')⟩
+      split
+      · simp
+      · simpa using h0 _
+    · simp [isTableQuery] at hp
+  · rintro (n | k | hq) hp s
+    · change IsQueryBoundP ((fun u => (u, s)) <$> (liftM ((bspec S).query (.inl n)) : OracleComp (bspec S) _)) _ 0
+      rw [isQueryBoundP_map_iff, isQueryBoundP_query_iff]; simp [isNaming]
+    · simp [isTableQuery] at hp
+    · change IsQueryBoundP ((fun r : S.Reply => (r, { s with record := { s.record with log := s.record.log ++ [(hq, r)] } })) <$>
+        (liftM ((bspec S).query (.inr (.inl hq))) : OracleComp (bspec S) _)) _ 0
+      erw [isQueryBoundP_map_iff, isQueryBoundP_query_iff]; simp [isNaming]
 
 theorem isQueryBoundP_simReader_naming (ext : S.Cfg × S.Digest → S.Table) (ins : Ins)
     (p : Program M Out) (s : Feed M Code) (tc : (ofFn T.Cell).QueryCache) :
@@ -423,62 +378,24 @@ theorem isQueryBoundP_advBImpl_hash (holds : T.Key → List (S.Cfg × S.Digest))
     {A : Type} (oa : OracleComp (cspec T S) A) (Qh : ℕ) (st : BState T S)
     (hQh : IsQueryBoundP oa (isHashQuery ·) Qh) :
     IsQueryBoundP ((simulateQ (advBImpl T S holds) oa).run st) (isHashB ·) Qh := by
-  induction oa using OracleComp.inductionOn generalizing Qh st with
-  | pure a => simp [IsQueryBoundP]
-  | query_bind q next ih =>
-    rw [isQueryBoundP_query_bind_iff] at hQh
-    obtain ⟨hcan, hnext⟩ := hQh
-    simp only [simulateQ_bind, simulateQ_query, OracleQuery.input_query, OracleQuery.cont_query,
-      id_map, StateT.run_bind]
-    rcases q with n | k | hq
-    · have hf : isHashQuery (T := T) (S := S) (.inl n) = false := rfl
-      simp only [hf, Bool.false_eq_true, ↓reduceIte] at hnext
-      change IsQueryBoundP (((fun u => (u, st)) <$> liftM ((bspec S).query (.inl n))) >>=
-        fun p => (simulateQ (advBImpl T S holds) (next p.1)).run p.2) (isHashB ·) Qh
-      rw [bind_map_left, isQueryBoundP_query_bind_iff]
-      exact ⟨Or.inl (by simp [isHashB]), fun u => ih u Qh st (hnext u)⟩
-    · have hf : isHashQuery (T := T) (S := S) (.inr (.inl k)) = false := rfl
-      simp only [hf, Bool.false_eq_true, ↓reduceIte] at hnext
-      set st1 : BState T S := { st with record := st.record.mark (holds k) }
-      change IsQueryBoundP ((nameList S (holds k) >>= fun _ => _) >>=
-        fun p : (cspec T S).Range (.inr (.inl k)) × BState T S =>
-        (simulateQ (advBImpl T S holds) (next p.1)).run p.2) (isHashB ·) Qh
-      rw [bind_assoc]
-      have hName := isQueryBoundP_nameList_hash (S := S) (holds k)
-      have hCont : ∀ (_ : Unit) (_ : () ∈ support (nameList S (holds k))),
-          IsQueryBoundP ((match st1.tCache k with
-            | some u => pure (u, st1)
-            | none => (fun u => (u, { st1 with tCache := st1.tCache.cacheQuery k u })) <$>
-                liftComp ($ᵗ (T.Cell k)) (bspec S)) >>= fun p =>
-            (simulateQ (advBImpl T S holds) (next p.1)).run p.2) (isHashB ·) Qh := by
-        intro _ _
-        cases st1.tCache k with
-        | some u => rw [pure_bind]; exact ih u Qh st1 (hnext u)
-        | none =>
-          rw [bind_map_left]
-          have h0 : IsQueryBoundP (liftComp ($ᵗ (T.Cell k)) (bspec S) :
-              OracleComp (bspec S) (T.Cell k)) (isHashB ·) 0 := by
-            have := isQueryBoundP_liftM_isRight (hs := ofFn (BCell S)) ($ᵗ (T.Cell k))
-            rw [isQueryBoundP_iff_isChargeBound] at this ⊢
-            refine this.mono_charge (fun t => ?_)
-            rcases t with _ | _ | _ <;> simp [isHashB]
-          simpa using isQueryBoundP_bind h0 fun u _ =>
-            ih u Qh { st1 with tCache := st1.tCache.cacheQuery k u } (hnext u)
-      simpa using isQueryBoundP_bind hName hCont
-    · have ht : isHashQuery (T := T) (S := S) (.inr (.inr hq)) = true := rfl
-      simp only [ht, ↓reduceIte] at hcan hnext
-      have hpos : 0 < Qh := hcan.resolve_left (by simp)
-      change IsQueryBoundP (((fun r : S.Reply => (r, { st with
-          record := { st.record with log := st.record.log ++ [(hq, r)] } })) <$>
-        liftM ((bspec S).query (.inr (.inl hq)))) >>=
-        fun p => (simulateQ (advBImpl T S holds) (next p.1)).run p.2) (isHashB ·) Qh
-      rw [bind_map_left]
-      erw [isQueryBoundP_query_bind_iff]
-      exact ⟨Or.inr hpos, fun r =>
-        let r' : S.Reply := r
-        ih r' (Qh - 1)
-          { st with record := { st.record with log := st.record.log ++ [(hq, r')] } }
-          (hnext r')⟩
+  have liftB0 : ∀ {β : Type} (oa : ProbComp β), IsQueryBoundP (liftComp oa (bspec S)) (isHashB ·) 0 := by
+    intro β oa
+    have := isQueryBoundP_liftM_isRight (hs := ofFn (BCell S)) oa
+    rw [isQueryBoundP_iff_isChargeBound] at this ⊢
+    exact this.mono_charge fun t => by rcases t with _ | _ | _ <;> simp [isHashB]
+  refine hQh.simulateQ_run_StateT_of_step (fun t s => ?_) st
+  rcases t with n | k | hq
+  · change IsQueryBoundP ((fun u => (u, s)) <$> liftM ((bspec S).query (.inl n))) _ _
+    simp [isHashQuery, isHashB]
+  · simp only [isHashQuery]
+    change IsQueryBoundP (nameList S (holds k) >>= fun _ => _) _ _
+    refine (isQueryBoundP_bind (m := 0) (isQueryBoundP_nameList_hash (holds k)) fun _ _ => ?_).mono (by simp)
+    split
+    · simp
+    · exact (isQueryBoundP_map_iff ..).2 (liftB0 _)
+  · simp only [isHashQuery, ite_true]
+    change IsQueryBoundP (_ <$> liftM ((bspec S).query (.inr (.inl hq)))) _ _
+    exact (isQueryBoundP_map_iff ..).2 ((isQueryBoundP_query_iff ..).2 fun _ => Nat.one_pos)
 
 omit [Fintype Code] [Nonempty Code] in
 /-- Helper: transporting a hash query bound from `hashed T S oa >>= cont₁` to

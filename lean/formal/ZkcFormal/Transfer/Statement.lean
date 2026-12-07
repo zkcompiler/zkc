@@ -100,7 +100,6 @@ site; the key names its site, and its cell is the codes of the reach of the coin
 What the key must determine is a separate hypothesis (`KeyedTable.Determines`). -/
 structure KeyedTable (Ins : Type) {Code : Type} (dec : Decoding M Code) where
   Key : Type
-  decEq : DecidableEq Key
   key : Ins → List (Seen M Code) → Site → Key
   site : Key → Site
   site_key : ∀ ins view s, site (key ins view s) = s
@@ -127,7 +126,11 @@ def KeyedTable.DeterminesMessages {Ins Code : Type} {dec : Decoding M Code}
   ∀ ins ins' view view' s s', T.key ins view s = T.key ins' view' s' →
     ins = ins' ∧ messagesOf M view = messagesOf M view' ∧ s = s'
 
-attribute [instance] KeyedTable.decEq
+/-- Keys are compared classically: a table is a parameter of a game's statement, and no game
+is evaluated. -/
+noncomputable instance KeyedTable.decEq {M : Model V} {Ins Code : Type} {dec : Decoding M Code}
+    (T : KeyedTable M Ins dec) : DecidableEq T.Key :=
+  Classical.decEq _
 
 variable {M} {Ins : Type} {Code : Type} [Fintype Code] [Nonempty Code] {dec : Decoding M Code}
 

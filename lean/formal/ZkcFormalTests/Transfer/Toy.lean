@@ -62,7 +62,6 @@ def dec0 : Decoding M0 (Fin 4) where
 /-- The table: a key is the statement, the view's skeleton and the site. -/
 noncomputable def table0 : KeyedTable M0 Unit dec0 where
   Key := Unit × List (Shape M0) × Site
-  decEq := Classical.decEq _
   key ins view s := (ins, view.map Seen.shape, s)
   site key := key.2.2
   site_key _ _ _ := rfl
