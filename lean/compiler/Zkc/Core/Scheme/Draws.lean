@@ -8,8 +8,8 @@ public import Zkc.Core.Process.Each
 /-!
 How a value of a law is drawn from units.
 
-A suite gives a source of units, a draw at a time, and decoders: a decoder reads the units of
-one draw and gives a value, or nothing, which asks for the next draw. A draw of a value is a
+A suite gives a source of units and decoders: a decoder reads the units of one draw and gives
+a value, or nothing, after which it is tried on the units that follow. A draw of a value is a
 tree (`DrawTree`): a decoder; the units as they are, where the type is the suite's unit or a
 sized collection of it; a Boolean as an index below two; a sized collection element by
 element; a tuple component by component. The type alone gives the tree with nothing at the

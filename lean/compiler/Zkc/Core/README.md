@@ -647,8 +647,8 @@ every declaration):
 - what the question of a coin names (`Scheme/LinesQuestion.lean`, `Scheme/AbsorbOrder.lean`).
   Every statement of a line above holds whatever the line absorbs. Here: the view of the
   verifier under its asking line (`Lines.Seen`: a message that it got from the prover with
-  its site, type and value; a coin that the prover hears and that takes units, with its site and
-  its reach), the transcript of a statement and a view (`Lines.Derived.transcriptOf`, which does
+  its site, type and value; a coin that the prover hears, with its site and, where it takes
+  units, its reach), the transcript of a statement and a view (`Lines.Derived.transcriptOf`, which does
   not call the line's clause), and three theorems. **The invariant**
   (`Lines.Derived.verifier_asks`): the constructed verifier of the asked world
   (`Lines.constructedVerifier`: the verifier's meaning under the scheme's own lines, with the
@@ -678,8 +678,9 @@ every declaration):
   layout's law at the scheme (`Lines.UnitsLawful`; from the leaves' law by
   `Lines.UnitsLawful.of_leaves`); by the labels' injectivity and distinctness,
   `Format.ReadsBack.cancel` and the cover, which also decides that two absorbed messages at
-  one site have one type (`Lines.derived_oneType`) and that two derived coins at one site have
-  one type, one law and one reach (`Lines.derived_oneCoin`). **The two together**
+  one site have one type (`Lines.derived_oneType`). The cover decides as well that two entries
+  of the table of derived coins at one site have one type, one law and one reach
+  (`Lines.derived_oneCoin`), which no theorem here uses yet. **The two together**
   (`Lines.Derived.asksOf_injective`): two requests with the same operands, each at the occurrence
   of a coin's request, that the automaton allows from two statements and two views have one statement
   and one view, for statements

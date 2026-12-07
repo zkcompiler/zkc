@@ -281,8 +281,8 @@ the line's key, `Lines.coinOf`) is of the line's service, asks
 units of the suite's unit type, and has as its operands the session's bytes and the
 transcript (`Lines.Derived.transcriptOf`) of the statement and of the view at that coin. The
 view is, in order, each message that the verifier has got from the prover, with its site,
-type and value, and each coin that the prover hears and that takes units, with its site and
-its reach; the record's table of what is absorbed is not in its definition. The view at a
+type and value, and each coin that the prover hears, with its site and, where it takes
+units, its reach; the record's table of what is absorbed is not in its definition. The view at a
 request ends with the coin that asks, and each of its elements is at a place of the record (a message at
 a site and of a type that the table has, a coin at a site with a plan). It has no hypothesis
 beyond that the scheme is derived. It rests on what the line does
@@ -300,8 +300,10 @@ that the scheme's line computes, and the format of each type of the statement an
 absorbed type reads back every value that crosses), which follows where every leaf of the
 unit layout reads back what it writes. The cover decides one thing more for it: two messages
 that are absorbed at one site have one type, since a label names the site alone. It decides
-the same of the derived coins: two at one site have one type, one law and one reach
-(`Lines.derived_oneCoin`), so a coin's reach is a function of its site.
+as well that two entries of the record's table of derived coins at one site have one type,
+one law and one reach (`Lines.derived_oneCoin`). No theorem here uses that yet: the reach in
+a question is the one that the request asks, and nothing proved here says that it is the
+table's at that site.
 `Lines.Derived.asksOf_injective` is the two together: two requests with the same operands,
 each at the occurrence of a coin's request, that the automaton allows from two statements and two views have
 one statement and one view, for statements of the entry's types (`Lines.statement_types`) and

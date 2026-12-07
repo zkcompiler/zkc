@@ -4,7 +4,7 @@ import Zkc.Core.Program.OccurrenceLemmas
 /-!
 Native regression suite for `Declaration.resolve`, preserving the compile-time exhaustiveness
 theorem `every_check_has_a_row_or_a_reason` (proved purely over the static `RefusalSpec` table in
-0ms without admitting or resolving in the kernel) while executing all 80 refusal rows, what
+0ms without admitting or resolving in the kernel) while executing all 82 refusal rows, what
 `Declaration.asks` answers for the 73 of them that are declarations (six are records made by
 hand) and for the fixtures, the plan of a draw, positive
 controls, non-top slot carried/recovered rows, table coverage checks, and line-slot separation
@@ -222,6 +222,12 @@ private def withDerived (D : Lines.Data deployVocab) (change : D.DerivedPart →
   { D with
     derived := D.derived.map change
     parties := by rw [Option.isSome_map]; exact D.parties }
+
+/-- A draw whose decoder, where it is one, is tried no time: its reach is 0. -/
+private def withoutTries {fns : List (FnHeader deployVocab)} {unitTy τ : deployVocab.Ty} :
+    Draw deployVocab fns unitTy τ → Draw deployVocab fns unitTy τ
+  | .decoded decoder => .decoded { decoder with draws := 0 }
+  | other => other
 
 private def specByHand (label : String) (mkData : ResolutionEnv → Option (Lines.Data deployVocab))
     (check : Resolution.Check) : RefusalSpec where
@@ -454,12 +460,21 @@ private def handSpecs : List RefusalSpec := [
     .covered,
   -- a second coin at the first one's site, of another law
   specByHand "hand.coin_two_laws" (fun env =>
-    (env.suite.linesOf schnorrDecl).map fun L =>
-      { L.toData with
-          derived := L.derived.map fun d =>
-            { d with derived := d.derived ++ d.derived.map fun coin =>
-                (coin.1, ⟨coin.2.1, (DeployLaw.pair, coin.2.2.2)⟩) }
-          parties := by rw [Option.isSome_map]; exact L.parties })
+    (env.suite.linesOf schnorrDecl).map fun L => withDerived L.toData fun d =>
+      { d with derived := d.derived ++ d.derived.map fun coin =>
+          (coin.1, ⟨coin.2.1, (DeployLaw.pair, coin.2.2.2)⟩) })
+    .covered,
+  -- a second coin at the first one's site, of another type with the same reach
+  specByHand "hand.coin_two_types" (fun env =>
+    (env.suite.linesOf schnorrDecl).map fun L => withDerived L.toData fun d =>
+      { d with derived := d.derived ++ d.derived.map fun coin =>
+          (coin.1, ⟨.seq d.unitTy (some 1), (coin.2.2.1, .units 1)⟩) })
+    .covered,
+  -- a second coin at the first one's site, of the same type and law with another reach
+  specByHand "hand.coin_two_reaches" (fun env =>
+    (env.suite.linesOf schnorrDecl).map fun L => withDerived L.toData fun d =>
+      { d with derived := d.derived ++ d.derived.map fun coin =>
+          (coin.1, ⟨coin.2.1, (coin.2.2.1, withoutTries coin.2.2.2)⟩) })
     .covered,
   specByHand "hand.online" (fun env =>
     (env.suite.linesOf schnorrDecl).map fun L =>
@@ -491,12 +506,12 @@ private def refusalSpecs : List RefusalSpec :=
 def checksWithoutARow : List Resolution.Check := [.law, .lawType, .lawOperands]
 
 /-- **Compile-time exhaustiveness guarantee**: every check in `Resolution.Check.all` (39 checks)
-either has at least one row in `refusalSpecs` (80 rows across 36 checks) or is listed in
+either has at least one row in `refusalSpecs` (82 rows across 36 checks) or is listed in
 `checksWithoutARow` (3 checks), and never both. Verified statically by `decide` in 0ms. -/
 theorem every_check_has_a_row_or_a_reason :
     Resolution.Check.all.all (fun check =>
       refusalSpecs.any (·.check == check) != checksWithoutARow.contains check) = true ∧
-    Resolution.Check.all.length = 39 ∧ refusalSpecs.length = 80 := by
+    Resolution.Check.all.length = 39 ∧ refusalSpecs.length = 82 := by
   decide
 
 /-! ## What a declaration asks -/
@@ -610,7 +625,7 @@ def runLineResolutionSuite (suite : SuiteEnv) : Nat × Array String := runChecks
   | .ok admittedRefusals, .ok admittedLinear, .ok admittedAborting =>
       let env : ResolutionEnv := { suite, admittedRefusals, admittedLinear, admittedAborting }
 
-      -- Execute all 80 refusal specifications
+      -- Execute all 82 refusal specifications
       for spec in refusalSpecs do
         let row := spec.run env
         expect s!"refusal:{spec.label}" row.holds

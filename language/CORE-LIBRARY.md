@@ -771,11 +771,13 @@ use zkc::option::{Option}
 // challenge may take are one `squeeze`, and a decoder gives a value from its units or `None`,
 // after which it is tried on the units that follow; after `ChallengeDraws` tries of a
 // challenge, or `PositionDraws` of a position, with no value, both roles stop with the reason
-// `exhausted`. A bound of `1` stops on the first `None`. So a challenge takes
-// `ChallengeUnits * ChallengeDraws` units of the suite whatever the decoder gives, and units
-// after the value are not used. A draw of `Units::Unit` or of a sized collection of it is the
-// units as they are; a tuple and a sized collection are read part by part, and a `bool` as a
-// position below two. The signatures are proposed and not validated against a deployed transcript.
+// `exhausted`. A bound of `1` stops on the first `None`. So a draw of one challenge takes
+// `ChallengeUnits * ChallengeDraws` units of the suite whatever the decoder gives, and reads
+// none after its value. A draw of `Units::Unit` or of a sized collection of it is the units
+// as they are. A tuple and a sized collection take the units of all their parts in that one
+// `squeeze` and are read part by part, each part from the unit after the last that the part
+// before it read; a `bool` is read as a position below two. The signatures are proposed and
+// not validated against a deployed transcript.
 pub interface Suite where (1 <= ChallengeDraws, 1 <= PositionDraws):
     // How a value is absorbed.
     module Units: Layout
@@ -798,8 +800,8 @@ pub interface Suite where (1 <= ChallengeDraws, 1 <= PositionDraws):
     spec def position_distance<n: nat>() -> rational where (1 <= n)
 
 // [item] [source] The decoder of `nonzero<S::Challenge>` under any suite: the suite's
-// challenge, and no value where it is zero, which asks for the next draw as a `None` of
-// `challenge` does. Its bound is `S::ChallengeDraws`.
+// challenge, and no value where it is zero, after which it is tried on the units that follow,
+// as after a `None` of `challenge`. Its bound is `S::ChallengeDraws`.
 pub def nonzero_challenge<S: Suite>(
     units: [S::Units::Unit; S::ChallengeUnits]
 ) -> Option<nonzero<S::Challenge>>:
