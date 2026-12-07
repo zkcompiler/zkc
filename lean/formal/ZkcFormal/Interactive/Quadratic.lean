@@ -1,7 +1,6 @@
 module
 
 public import ZkcFormal.Interactive.Reduction
-import ZkcFormal.Interactive.ConstructiveAlgebra
 
 @[expose] public section
 namespace ZkcFormal.Interactive.Sumcheck
@@ -19,37 +18,11 @@ variable {F : Type} [Lean.Grind.Field F]
 def eval (q : Quadratic F) (x : F) : F := q.constant + x*(q.linear + x*q.square)
 def boundary (q : Quadratic F) : F := q.eval 0 + q.eval 1
 
-private theorem eval_difference (q : Quadratic F) (r s : F) :
-    q.eval r - q.eval s = (r-s)*(q.linear + (r+s)*q.square) := by
-  calc
-    q.eval r - q.eval s = (r*q.linear - s*q.linear) + (r*r*q.square - s*s*q.square) := by
-      rw [eval, eval, Algebra.add_sub_add_left, Semiring.left_distrib, Semiring.left_distrib,
-        Algebra.add_sub_add, ← Semiring.mul_assoc, ← Semiring.mul_assoc]
-    _ = (r-s)*q.linear + ((r-s)*(r+s))*q.square := by
-      rw [Algebra.difference_of_squares, Algebra.sub_mul, Algebra.sub_mul]
-    _ = _ := by rw [Semiring.mul_assoc, ← Semiring.left_distrib]
-
-private theorem slope {a b : Quadratic F} {r s : F} (apart : r ≠ s)
-    (first : a.eval r = b.eval r) (second : a.eval s = b.eval s) :
-    a.linear + (r+s)*a.square = b.linear + (r+s)*b.square := by
-  apply Algebra.cancel_left (fun h => apart (AddCommGroup.sub_eq_zero_iff.mp h))
-  rw [← eval_difference, ← eval_difference, first, second]
-
 /-- Three distinct agreements force equality of the two Boolean boundary sums. -/
 theorem boundary_of_three {a b : Quadratic F} {r s u : F} (rs : r ≠ s) (su : s ≠ u) (ru : r ≠ u)
     (hr : a.eval r = b.eval r) (hs : a.eval s = b.eval s) (hu : a.eval u = b.eval u) :
     a.boundary = b.boundary := by
-  have first := slope rs hr hs
-  have second := slope su hs hu
-  have coeff := Algebra.affine_slope_products first second
-  rw [Semiring.add_comm r s, Algebra.add_sub_add_left] at coeff
-  have square := Algebra.cancel_left (fun h => ru (AddCommGroup.sub_eq_zero_iff.mp h)) coeff
-  rw [square] at first
-  have linear := (AddCommGroup.add_left_inj _).mp first
-  unfold eval at hr
-  rw [square, linear] at hr
-  have constant := (AddCommGroup.add_left_inj _).mp hr
-  simp only [boundary, eval, constant, linear, square]
+  grind [boundary, eval]
 
 theorem collisions [DecidableEq F] (a b : Quadratic F) (wrong : a.boundary ≠ b.boundary)
     (points : List F) (distinct : points.Nodup) :
