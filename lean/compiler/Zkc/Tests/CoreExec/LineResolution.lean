@@ -129,8 +129,8 @@ private def abortOnProverProto : Definition deployVocab :=
     (.mk [0, 1] [.attempt ⟨3609⟩ [0] [] (.mk [50]
       (schnorrRound 3610 60 ++ [.op ⟨3600⟩ [] (.apply ⟨326⟩ [1, 0]) []]) [])] [])
 
-/-- Two private coins of the prover before the Schnorr exchange: a pair, whose draw reads one
-byte for each component, and two bytes, whose draw reads two at once. -/
+/-- Two private coins of the prover before the Schnorr exchange: a pair, read from one byte for
+each component, and two bytes. Each coin's reach is two. -/
 private def privateCoinsProto : Definition deployVocab :=
   .protocol ⟨333⟩ 2 [⟨dScalar, [0]⟩, ⟨dPoint, [0, 1]⟩] []
     (.mk [0, 1] ([
@@ -322,7 +322,7 @@ private def suiteSpecs : List RefusalSpec := [
   specDeploy "suite.no_squeeze" suiteA
     { schnorrDecl with construction := .derived noSqueezeOneSuite none } .suiteSqueeze (top 13),
   specDeploy "suite.no_squeeze_of_two" suiteA
-    { compositeDecl with construction := .derived noSqueezeTwoSuite none } .suiteSqueeze (top 14),
+    { compositeDecl with construction := .derived noSqueezeTwoSuite none } .suiteSqueeze (top 13),
   specDeploy "suite.no_decoder" suiteA
     { schnorrDecl with construction := .derived noDecoderSuite none } .lawMember (top 13),
   specDeploy "suite.no_decoder_of_a_part" suiteA
@@ -339,7 +339,7 @@ private def suiteSpecs : List RefusalSpec := [
   specDeploy "suite.sampler_sig" suiteA
     { schnorrDecl with samples := [⟨102⟩] } .samplerSignature (top 10),
   specDeploy "suite.sampler_lacks_a_count" refusalsA
-    { schnorrDecl with entry := ⟨333⟩, samples := [⟨109⟩] } .samplerSignature (top 3331),
+    { schnorrDecl with entry := ⟨333⟩, samples := [⟨109⟩] } .samplerSignature (top 3330),
   specDeploy "suite.sample_without_decoder" refusalsA
     { schnorrDecl with
       entry := ⟨333⟩, construction := .derived noBitDecoderSuite none, samples := [⟨109⟩] }
@@ -521,11 +521,11 @@ private def askedOf (a : Admitted deployVocab) (declaration : Declaration) :
       asked.derived.map fun coin => (coin.1, coin.2.2),
       asked.sampled.map fun coin => (coin.1, coin.2.2))
 
-/-- The decoder types and the counts of raw units that the plan of a type reads, under a unit
-of bytes. -/
-private def planOf (τ : Ty DeployType) : List (Ty DeployType) × List Nat :=
+/-- The decoder types of the plan of a type, and the units that it takes as they are (its
+reach where a decoder reads none), under a unit of bytes. -/
+private def planOf (τ : Ty DeployType) : List (Ty DeployType) × Nat :=
   let plan := DrawPlan.of (V := deployVocab) (.fin 256) τ
-  (plan.decoderTypes, plan.unitCounts)
+  (plan.decoderTypes, plan.reachBy fun _ _ => 0)
 
 /-! ## Non-top-slot declarations and native helpers -/
 
@@ -642,16 +642,16 @@ def runLineResolutionSuite (suite : SuiteEnv) : Nat × Array String := runChecks
           | none => "nothing asked")
 
       -- The plan of a type: where a decoder reads, and the units taken as they are
-      expect "plan_unit" (planOf (.fin 256) == ([], [1]))
-      expect "plan_units" (planOf (.seq (.fin 256) (some 4)) == ([], [4]))
-      expect "plan_bool" (planOf .bool == ([.fin 2], []))
+      expect "plan_unit" (planOf (.fin 256) == ([], 1))
+      expect "plan_units" (planOf (.seq (.fin 256) (some 4)) == ([], 4))
+      expect "plan_bool" (planOf .bool == ([.fin 2], 0))
       expect "plan_tuple" <|
-        planOf (.tuple (.cons dScalar (.cons (.fin 5) .nil))) == ([dScalar, .fin 5], [])
-      expect "plan_each" (planOf (.seq dScalar (some 3)) == ([dScalar], []))
-      expect "plan_empty" (planOf (.seq dScalar (some 0)) == ([], []))
+        planOf (.tuple (.cons dScalar (.cons (.fin 5) .nil))) == ([dScalar, .fin 5], 0)
+      expect "plan_each" (planOf (.seq dScalar (some 3)) == ([dScalar], 0))
+      expect "plan_empty" (planOf (.seq dScalar (some 0)) == ([], 0))
       expect "plan_nested" <|
         planOf (.tuple (.cons (.seq (.fin 256) (some 2)) (.cons (.seq .bool (some 2)) .nil))) ==
-          ([.fin 2], [2])
+          ([.fin 2], 2)
 
       -- Positive controls beside the refused rows
       expect "resolution_accepts_refusal_controls" <|
@@ -724,12 +724,13 @@ def runLineResolutionSuite (suite : SuiteEnv) : Nat × Array String := runChecks
             (d.units.map (·.1), d.absorbed.length, d.derived.length,
               d.squeezes.map (·.1))) ==
           some (some ([.fin Format.naturalBound, .fin 256, dPoint], 1, 1, [1])) &&
-        -- A coin of a pair draws a scalar and an index below two, one byte each, and a coin of
-        -- two bytes draws them at once
+        -- A coin of a pair reads a scalar and an index below two, one byte each, and a coin of
+        -- two bytes reads them as they are: each has the reach `2`, and the record has the
+        -- suite's `squeeze` at that reach alone
         (suite.linesOf compositeDecl).map (fun L =>
           L.derived.map fun d =>
-            (d.derived.map fun coin => coin.2.2.2.counts, d.squeezes.map (·.1))) ==
-          some (some ([[1, 1], [2]], [1, 2]))
+            (d.derived.map fun coin => Draw.reach coin.2.2.2, d.squeezes.map (·.1))) ==
+          some (some ([2, 2], [2]))
 
       expect "resolution_covers_each_table" <|
         (suite.linesOf schnorrCompactDecl).map (fun L =>

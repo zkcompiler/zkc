@@ -39,30 +39,28 @@ private def sampledAt (env : SuiteEnv) (declaration : Declaration) (witness stat
 
 private def sampleOperands (at_ : Occurrence) : List Nat × Nat := (encodePlace at_, at_.attempt)
 
-/-- **The sample of the nonce `⟨[], ⟨10⟩⟩` with the number of the draw that the declared sampler
-is given at each call**: the record's draw for the coin, run over the sampler as its source as
-`Lines.Derived.sample` runs it, with the numbers recorded; and the value. -/
-private def sampleNumbers (env : SuiteEnv) (declaration : Declaration) (witness statement : Nat) :
+/-- **The sample of the nonce `⟨[], ⟨10⟩⟩` with the units that the declared sampler gives it**:
+the sampler applied once, at the reach of the record's draw for the coin
+(`Lines.Derived.samplerAt`), and the value that the sample reads from those units. -/
+private def sampleUnits (env : SuiteEnv) (declaration : Declaration) (witness statement : Nat) :
     Option (List Nat × Nat) :=
   (env.linesOf declaration).bind fun L =>
     match L.derived, schnorrInputs L.entry.ins witness statement with
     | some d, some ins =>
-        let at_ : Occurrence := ⟨[], ⟨10⟩⟩
-        let mine := hideAll deployModel L.prover ins
-        (d.sampled.find at_.slot dScalar).bind fun found =>
-          let source := fun (state : Nat × List Nat) (count : Nat) =>
-            (d.samplerAt deployModel L mine at_ state.1 count).map fun out =>
-              (out.1, (out.2, state.2 ++ [state.1]))
-          match Local.result (found.2.run deployModel (L.fnTable deployModel) source id
-              (.declared .exhausted (at_.under (.line Lines.samples))) (0, [])) with
-          | .ok out =>
-              let sampled : Option Nat := (d.sample deployModel L mine at_ .scalar dScalar).toOption
-              if sampled == some (out.1 : Nat) then some (out.2.2, (out.1 : Nat)) else none
-          | .error _ => none
+        if unit : d.unitTy = .fin 256 then
+          let at_ : Occurrence := ⟨[], ⟨10⟩⟩
+          let mine := hideAll deployModel L.prover ins
+          (d.sampled.find at_.slot dScalar).bind fun found =>
+            match d.samplerAt deployModel L mine at_ (Draw.reach found.2),
+              d.sample deployModel L mine at_ .scalar dScalar with
+            | .ok units, .ok value =>
+                some ((cast (by rw [unit]) units : List Nat), (value : Nat))
+            | _, _ => none
+        else none
     | _, _ => none
 
 /-- The first bytes that the fixtures' sampler gives the nonce `⟨[], ⟨10⟩⟩`, by the schedule
-written out (`sampleByte`), draw after draw. -/
+written out (`sampleByte`), in their order. -/
 private def scheduledSampleBytes (env : SuiteEnv) (declaration : Declaration)
     (witness statement count : Nat) : Option (List Nat) :=
   (env.linesOf declaration).bind fun L =>
@@ -71,7 +69,7 @@ private def scheduledSampleBytes (env : SuiteEnv) (declaration : Declaration)
 
 def runLineSamplesSuite (env : SuiteEnv) : Nat × Array String := runChecks do
   expect "lines_sampled_schnorr" <|
-    sampledRow env schnorrSamplesDecl 7 13 [9, 8]
+    sampledRow env schnorrSamplesDecl 7 13 [13, 6]
   -- By the schedule written out: the nonce is the sampler's first byte modulo `11`, and the
   -- challenge is drawn after the commitment that it gives
   expectEq "lines_sampled_schnorr_by_the_schedule"
@@ -79,7 +77,7 @@ def runLineSamplesSuite (env : SuiteEnv) : Nat × Array String := runChecks do
       (linedProve deployModel 512 schnorrInputs noCoins L 7 13,
         (scheduledNonce L 7 13 ⟨[], ⟨10⟩⟩).bind fun nonce =>
           scheduledProof L ⟨[], ⟨12⟩⟩ ⟨[], ⟨13⟩⟩ nonce 7 13))
-    (some (some [9, 8], some [9, 8]))
+    (some (some [13, 6], some [13, 6]))
   -- The other proofs with derived samples, by the schedule written out: under another
   -- application (another session); two applications, whose sites are under the application's
   -- key, the first response absorbed before the second round; two iterations, at the same sites,
@@ -100,40 +98,44 @@ def runLineSamplesSuite (env : SuiteEnv) : Nat × Array String := runChecks do
         round [] 810 ⟨[.iteration ⟨809⟩ 1], ⟨810⟩⟩],
       ranAndScheduled retrySchnorrDecl
         [(⟨[], ⟨412⟩⟩, ⟨[], ⟨413⟩⟩, ⟨[], ⟨420⟩⟩, ⟨[.attempt ⟨409⟩ 1], ⟨410⟩⟩)]]
-    [some (some [13, 10], some [13, 10]), some (some [13, 7, 18, 3], some [13, 7, 18, 3]),
-      some (some [13, 7, 6, 7], some [13, 7, 6, 7]), some (some [16, 5], some [16, 5])]
+    [some (some [9, 9], some [9, 9]), some (some [4, 7, 6, 1], some [4, 7, 6, 1]),
+      some (some [9, 9, 8, 1], some [9, 9, 8, 1]), some (some [6, 5], some [6, 5])]
   expect "lines_sampled_schnorr_app" <|
-    sampledRow env schnorrSamplesAppDecl 7 13 [13, 10]
+    sampledRow env schnorrSamplesAppDecl 7 13 [9, 9]
   expect "lines_sampled_doubleApply" <|
-    sampledRow env doubleApplySamplesDecl 7 13 [13, 7, 18, 3]
+    sampledRow env doubleApplySamplesDecl 7 13 [4, 7, 6, 1]
   expect "lines_sampled_loopSchnorr" <|
-    sampledRow env loopSchnorrSamplesDecl 7 13 [13, 7, 6, 7]
+    sampledRow env loopSchnorrSamplesDecl 7 13 [9, 9, 8, 1]
   expect "lines_sampled_retrySchnorr" <|
-    sampledRow env retrySchnorrDecl 7 13 [16, 5]
+    sampledRow env retrySchnorrDecl 7 13 [6, 5]
   expect "lines_sampled_fails" <|
-    !sampledRow env schnorrSamplesDecl 7 13 [13, 10] &&
-    !sampledRow env schnorrSamplesAppDecl 7 13 [9, 8]
+    !sampledRow env schnorrSamplesDecl 7 13 [9, 9] &&
+    !sampledRow env schnorrSamplesAppDecl 7 13 [13, 6]
 
-  -- A sample whose first draw the decoder rejects: over the decoder that rejects a byte from
-  -- `88` on, with the bound `4`, at the witness `5` and its statement `9` the sampler gives the
-  -- byte `228` at the draw `0`, which is rejected, and `73` at the draw `1`, the nonce
-  -- `73 mod 11 = 7`; the sampler is called with the numbers `0` and `1`. At the witness `0` it
-  -- is called with `0` to `3`, and the byte `39` of the draw `3` is the nonce `6`.
-  expectEq "lines_sample_first_draw_rejected"
-    (scheduledSampleBytes env rejectingSamplesDecl 5 9 2,
-      sampleNumbers env rejectingSamplesDecl 5 9)
-    (some [228, 73], some ([0, 1], 7))
-  expectEq "lines_sample_three_draws_rejected"
-    (scheduledSampleBytes env rejectingSamplesDecl 0 1 4,
-      sampleNumbers env rejectingSamplesDecl 0 1)
-    (some [248, 93, 194, 39], some ([0, 1, 2, 3], 6))
-  -- The proofs with those nonces: the commitments `g^7 = 13` and `g^6 = 18`, each accepted
-  expectEq "lines_sampled_after_a_rejected_draw"
+  -- A sample over the decoder that rejects a byte from `88` on, with the bound `4`: the sampler
+  -- is applied once and gives the four bytes of the sample's reach, which are the bytes of the
+  -- schedule written out, and the sample is the first of them below `88`, modulo `11`. At the
+  -- witness `0` and its statement `1` the first byte is rejected and the second taken; at the
+  -- witness `1` and its statement `2` three are rejected and the last that the bound allows is
+  -- taken
+  expectEq "lines_sample_units_are_the_schedule"
+    ([(0, 1), (1, 2)].map fun input =>
+      (sampleUnits env rejectingSamplesDecl input.1 input.2).map (·.1))
+    ([(0, 1), (1, 2)].map fun input =>
+      scheduledSampleBytes env rejectingSamplesDecl input.1 input.2 4)
+  expectEq "lines_sample_first_unit_rejected"
+    (sampleUnits env rejectingSamplesDecl 0 1)
+    (some ([182, 27, 128, 229], 5))
+  expectEq "lines_sample_three_units_rejected"
+    (sampleUnits env rejectingSamplesDecl 1 2)
+    (some ([249, 94, 195, 40], 7))
+  -- The proofs with those nonces: the commitments `g^5 = 9` and `g^7 = 13`, each accepted
+  expectEq "lines_sampled_after_a_rejected_unit"
     ((env.linesOf rejectingSamplesDecl).map fun L =>
-      ([(5, 9), (0, 1)].map fun input =>
+      ([(0, 1), (1, 2)].map fun input =>
         (linedProve deployModel 512 schnorrInputs noCoins L input.1 input.2).map fun proof =>
           (proof, linedVerify deployModel 512 schnorrInputs noCoins L input.2 proof)))
-    (some [some ([13, 3], true), some ([18, 6], true)])
+    (some [some ([9, 5], true), some ([13, 9], true)])
   -- The sample is bound to the statement and to the session: at one witness the commitment
   -- differs between two statements, and at one witness and statement between two applications
   expect "lines_sample_bound_to_statement_and_session" <|
@@ -152,13 +154,13 @@ def runLineSamplesSuite (env : SuiteEnv) : Nat × Array String := runChecks do
 
   expect "lines_sampler_answers" <|
     (env.linesOf schnorrSamplesDecl).map
-      (fun L => linedProve deployModel 512 schnorrInputs noCoins L 7 13) == some (some [9, 8]) &&
+      (fun L => linedProve deployModel 512 schnorrInputs noCoins L 7 13) == some (some [13, 6]) &&
     (env.linesOf schnorrDecl).map
       (fun L => linedProve deployModel 512 schnorrInputs noCoins L 7 13) == some none
 
   expect "lines_sample_operands_loop" <|
     sampledAt env loopSchnorrSamplesDecl 7 13 ==
-      some ([⟨[.iteration ⟨809⟩ 0], ⟨810⟩⟩, ⟨[.iteration ⟨809⟩ 1], ⟨810⟩⟩], some [13, 7, 6, 7]) &&
+      some ([⟨[.iteration ⟨809⟩ 0], ⟨810⟩⟩, ⟨[.iteration ⟨809⟩ 1], ⟨810⟩⟩], some [9, 9, 8, 1]) &&
     [(⟨[.iteration ⟨809⟩ 0], ⟨810⟩⟩ : Occurrence), ⟨[.iteration ⟨809⟩ 1], ⟨810⟩⟩].map
         sampleOperands ==
       [(sampleDomainTag ++ [1, 1, 169, 6, 0, 170, 6], 0),
@@ -169,7 +171,7 @@ def runLineSamplesSuite (env : SuiteEnv) : Nat × Array String := runChecks do
   expect "lines_sample_operands_doubleApply" <|
     sampledAt env doubleApplySamplesDecl 7 13 ==
       some ([⟨[.application ⟨740⟩], ⟨710⟩⟩, ⟨[.application ⟨741⟩], ⟨710⟩⟩],
-        some [13, 7, 18, 3]) &&
+        some [4, 7, 6, 1]) &&
     [(⟨[.application ⟨740⟩], ⟨710⟩⟩ : Occurrence), ⟨[.application ⟨741⟩], ⟨710⟩⟩].map
         sampleOperands ==
       [(sampleDomainTag ++ [1, 0, 228, 5, 198, 5], 0),
@@ -177,7 +179,7 @@ def runLineSamplesSuite (env : SuiteEnv) : Nat × Array String := runChecks do
 
   expect "lines_sample_operands_retry" <|
     sampledAt env retrySchnorrDecl 7 13 ==
-      some ([⟨[.attempt ⟨409⟩ 0], ⟨410⟩⟩, ⟨[.attempt ⟨409⟩ 1], ⟨410⟩⟩], some [16, 5]) &&
+      some ([⟨[.attempt ⟨409⟩ 0], ⟨410⟩⟩, ⟨[.attempt ⟨409⟩ 1], ⟨410⟩⟩], some [6, 5]) &&
     [(⟨[.attempt ⟨409⟩ 0], ⟨410⟩⟩ : Occurrence), ⟨[.attempt ⟨409⟩ 1], ⟨410⟩⟩].map
         sampleOperands ==
       [(sampleDomainTag ++ [1, 2, 153, 3, 0, 154, 3], 0),

@@ -156,15 +156,15 @@ theorem schnorr_deployed_draws :
       ∀ (pre post : List (Process.Step (RSig deployModel))) (asked : Key)
         (hearers : List Role) (at' : Occurrence) (operands : List deployVocab.Ty)
         (payload : HList deployModel.Val operands) (τ' : deployVocab.Ty)
-        (reply : deployModel.Val τ') (at_ : Occurrence) (n : Nat),
+        (reply : deployModel.Val τ') (at_ : Occurrence),
         upper = pre ++ ⟨.own (.request asked) hearers at' operands payload τ', reply⟩ :: post →
-        Lines.drawOf Lines.tells at' = some (at_, n) →
+        Lines.coinOf Lines.tells at' = some at_ →
         ∃ (transcript : deployModel.Val (transcriptTy schnorrDerived.unitTy))
           (s : deployModel.Val schnorrDerived.stateTy)
           (units : List (deployModel.Val schnorrDerived.unitTy)),
           schnorrDerived.transcriptOf deployModel schnorrLines schnorrStatement
             (Lines.Seen.afterDraw deployModel (Lines.seenAlong deployModel schnorrLines pre) at_
-              n (Lines.countOf τ')).1 = some transcript ∧
+              (Lines.countOf τ')).1 = some transcript ∧
           schnorrDerived.replayed deployModel schnorrLines
             (labelValue deployModel schnorrDerived.session schnorrDerived.sessionBytes)
             transcript = .ok (s, units) ∧

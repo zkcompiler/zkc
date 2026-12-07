@@ -54,12 +54,13 @@ two records' bytes (`schnorr_and_application_sessions_differ`).
 `blocks_verifier_questions`, which has two requests at a draw's occurrence
 (`blocks_path_draws`, by an evaluation), the operands of those requests have no two the same
 (`blocks_questions_apart`); the two transcripts record one draw and two
-(`blocks_transcripts_draws`). The two questions of that path differ by their messages too: a
-coin that is drawn twice with nothing between, where the counts alone tell the questions
-apart, is in two native rows (`ideal_two_coins_questions_differ`,
+(`blocks_transcripts_draws`). The two questions of that path differ by their messages too: two
+coins with nothing between, whose questions the second coin's label and the first's reach
+tell apart, are in two native rows (`ideal_two_coins_questions_differ`,
 `ideal_replay_questions_differ`), not in an instance here.
 
-A coin with more than one draw and a coin whose plan asks nothing have no instance. The
+A coin whose reach is more than one unit and a coin whose plan reads nothing have no instance
+here. The
 unit layout's law is proved at the Schnorr record only. The last message of a loop's body
 before the next iteration's draw, and the last message inside an application before the draw
 of the next, are native rows over the fixtures of the native suite
@@ -343,7 +344,7 @@ theorem schnorr_verifier_question :
     (Process.walk verifierReplies askedAfter schnorrVerifier 64 []).map (·.1) =
       (schnorrDerived.transcriptOf deployModel schnorrLines (schnorrStatementOf 13)
         (schnorrView 9)).map fun transcript =>
-        [(idealServiceKey, Telling.drawAt Lines.tells ⟨[], ⟨13⟩⟩ 0,
+        [(idealServiceKey, Telling.askedAt Lines.tells ⟨[], ⟨13⟩⟩,
           ⟨[bytesTy, transcriptTy schnorrDerived.unitTy],
             .cons (labelValue deployModel schnorrDerived.session schnorrDerived.sessionBytes)
               (.cons transcript .nil)⟩)] := by
@@ -359,7 +360,7 @@ noncomputable def schnorrTranscript : deployModel.Val (transcriptTy schnorrDeriv
 /-- The request of that path's draw: where the path arrives after the commitment
 (`schnorr_path_arrives`). -/
 noncomputable def schnorrRequest : ROp deployModel :=
-  .own (.request idealServiceKey) [0] (Telling.drawAt Lines.tells ⟨[], ⟨13⟩⟩ 0)
+  .own (.request idealServiceKey) [0] (Telling.askedAt Lines.tells ⟨[], ⟨13⟩⟩)
     [bytesTy, transcriptTy schnorrDerived.unitTy]
     (.cons (labelValue deployModel schnorrDerived.session schnorrDerived.sessionBytes)
       (.cons schnorrTranscript .nil))
@@ -389,11 +390,11 @@ theorem schnorr_path_seen :
 theorem schnorr_request_asked :
     schnorrDerived.asksOf deployModel schnorrLines (schnorrStatementOf 13) idealServiceKey
       Lines.tells ([.message commitmentSite dPoint (9 : Nat)], false) schnorrRequest := by
-  intro at_ n found
-  have found' : some ((⟨[], ⟨13⟩⟩ : Occurrence), 0) = some (at_, n) :=
-    (Lines.drawOf_drawAt Lines.tells ⟨[], ⟨13⟩⟩ 0).symm.trans found
-  obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj found')
-  exact ⟨rfl, rfl, ⟨[.message commitmentSite dPoint (9 : Nat)], [1], rfl, rfl⟩, schnorr_view_placed 9,
+  intro at_ found
+  have found' : some (⟨[], ⟨13⟩⟩ : Occurrence) = some at_ :=
+    (Lines.coinOf_under Lines.tells ⟨[], ⟨13⟩⟩).symm.trans found
+  cases found'
+  exact ⟨rfl, rfl, schnorr_view_placed 9,
     schnorrTranscript, (Option.some_get schnorr_transcript_made).symm, rfl⟩
 
 /-- **That request names the statement `13` and the commitment `9`**: a statement of the
@@ -406,13 +407,13 @@ theorem schnorr_request_names {statement : List ((τ : deployVocab.Ty) × deploy
     {q : List (Lines.Seen deployModel) × Bool}
     (asks : schnorrDerived.asksOf deployModel schnorrLines statement idealServiceKey Lines.tells
       q schnorrRequest)
-    (valid : ∀ seen, seen ∈ (Lines.Seen.afterDraw deployModel q ⟨[], ⟨13⟩⟩ 0 1).1 →
+    (valid : ∀ seen, seen ∈ (Lines.Seen.afterDraw deployModel q ⟨[], ⟨13⟩⟩ 1).1 →
       seen.Crosses deployModel) :
     statement = schnorrStatementOf 13 ∧
-      (Lines.Seen.afterDraw deployModel q ⟨[], ⟨13⟩⟩ 0 1).1 = schnorrView 9 :=
+      (Lines.Seen.afterDraw deployModel q ⟨[], ⟨13⟩⟩ 1).1 = schnorrView 9 :=
   Lines.Derived.asksOf_injective schnorr_some schnorr_units_lawful types
     (schnorr_statement_types 13) crosses (schnorr_statement_crosses 13 (by decide))
-    (Lines.drawOf_drawAt Lines.tells ⟨[], ⟨13⟩⟩ 0) (Lines.drawOf_drawAt Lines.tells ⟨[], ⟨13⟩⟩ 0)
+    (Lines.coinOf_under Lines.tells ⟨[], ⟨13⟩⟩) (Lines.coinOf_under Lines.tells ⟨[], ⟨13⟩⟩)
     asks schnorr_request_asked valid (schnorr_view_crosses 9 (by decide))
 
 /-- **A run of the Schnorr verifier that asks with the operands of that path's question has
@@ -426,7 +427,7 @@ theorem schnorr_runs_with_one_question
         schnorrLines.prover schnorrLines.verifier ins' →
       Ty.Crosses deployModel.toCarriers input.1 input.2)
     {steps' : List (Process.Step (RSig deployModel))} {asked' : Key} {hearers' : List Role}
-    {at'' at_' : Occurrence} {n' : Nat} {τ'' : deployVocab.Ty}
+    {at'' at_' : Occurrence} {τ'' : deployVocab.Ty}
     (path' : Process.Path
       (underRoles (schnorrLines.verifierLines deployModel (.asked idealServiceKey) ins')
         (roleMeaning deployModel schnorrLines.admitted.program schnorrLines.callee
@@ -437,17 +438,17 @@ theorem schnorr_runs_with_one_question
         (.cons (labelValue deployModel schnorrDerived.session schnorrDerived.sessionBytes)
           (.cons schnorrTranscript .nil))
         τ'')))
-    (draw' : Lines.drawOf Lines.tells at'' = some (at_', n'))
+    (draw' : Lines.coinOf Lines.tells at'' = some at_')
     (valid' : ∀ seen, seen ∈ (Lines.Seen.afterDraw deployModel
-        (Lines.seenAlong deployModel schnorrLines steps') at_' n' (Lines.countOf τ'')).1 →
+        (Lines.seenAlong deployModel schnorrLines steps') at_' (Lines.countOf τ'')).1 →
       seen.Crosses deployModel) :
     statementValues deployModel schnorrLines.verifier schnorrLines.prover schnorrLines.verifier
         ins' = schnorrStatementOf 13 ∧
-      (Lines.Seen.afterDraw deployModel (Lines.seenAlong deployModel schnorrLines steps') at_' n'
+      (Lines.Seen.afterDraw deployModel (Lines.seenAlong deployModel schnorrLines steps') at_'
         (Lines.countOf τ'')).1 = schnorrView 9 := by
   have seen : (Lines.Seen.afterDraw deployModel
       (Lines.seenAlong deployModel schnorrLines
-        (Process.pathBy verifierReplies schnorrVerifier 1).1) ⟨[], ⟨13⟩⟩ 0
+        (Process.pathBy verifierReplies schnorrVerifier 1).1) ⟨[], ⟨13⟩⟩
       (Lines.countOf (.seq schnorrDerived.unitTy (some 1)))).1 = schnorrView 9 := by
     rw [schnorr_path_seen]
     rfl
@@ -457,7 +458,7 @@ theorem schnorr_runs_with_one_question
     exact schnorr_statement_crosses 13 (by decide)
   have named := Lines.Derived.verifier_question_names schnorr_some schnorr_units_lawful
     idealServiceKey crosses crosses' schnorr_path path'
-    (Lines.drawOf_drawAt Lines.tells ⟨[], ⟨13⟩⟩ 0)
+    (Lines.coinOf_under Lines.tells ⟨[], ⟨13⟩⟩)
     draw' (by rw [seen]; exact schnorr_view_crosses 9 (by decide)) valid'
   exact ⟨named.1.symm.trans schnorr_verifier_statement, named.2.symm.trans seen⟩
 
@@ -566,11 +567,11 @@ theorem blocks_verifier_questions :
         fun first =>
           (blocksDerived.transcriptOf deployModel blocksLines blocksStatement
             blocksSecondView).map fun second =>
-            [(idealServiceKey, Telling.drawAt Lines.tells (blockChallengeAt 0) 0,
+            [(idealServiceKey, Telling.askedAt Lines.tells (blockChallengeAt 0),
                 ⟨[bytesTy, transcriptTy blocksDerived.unitTy],
                   .cons (labelValue deployModel blocksDerived.session blocksDerived.sessionBytes)
                     (.cons first .nil)⟩),
-              (idealServiceKey, Telling.drawAt Lines.tells (blockChallengeAt 1) 0,
+              (idealServiceKey, Telling.askedAt Lines.tells (blockChallengeAt 1),
                 ⟨[bytesTy, transcriptTy blocksDerived.unitTy],
                   .cons (labelValue deployModel blocksDerived.session blocksDerived.sessionBytes)
                     (.cons second .nil)⟩)] := by
@@ -649,8 +650,8 @@ theorem schnorr_request_is_not_of_the_blocks
       schnorrRequest :=
   fun asks =>
     schnorr_and_blocks_sessions_differ
-      (Lines.Derived.asksOf_session (Lines.drawOf_drawAt Lines.tells ⟨[], ⟨13⟩⟩ 0)
-        (Lines.drawOf_drawAt Lines.tells ⟨[], ⟨13⟩⟩ 0) schnorr_request_asked asks)
+      (Lines.Derived.asksOf_session (Lines.coinOf_under Lines.tells ⟨[], ⟨13⟩⟩)
+        (Lines.coinOf_under Lines.tells ⟨[], ⟨13⟩⟩) schnorr_request_asked asks)
 
 /-- **No run of the verifier of two blocks, in the asked world, arrives at a request at a
 draw's occurrence with the operands of the Schnorr path's question**: at any inputs and on
@@ -659,7 +660,7 @@ any path of replies. Nothing is said of a request at another occurrence.
 theorem blocks_never_ask_the_schnorr_question
     {ins' : HList (RV deployModel blocksLines.verifier) blocksLines.entry.ins}
     {steps' : List (Process.Step (RSig deployModel))} {asked' : Key} {hearers' : List Role}
-    {at'' at_' : Occurrence} {n' : Nat} {τ'' : deployVocab.Ty}
+    {at'' at_' : Occurrence} {τ'' : deployVocab.Ty}
     (path' : Process.Path
       (underRoles (blocksLines.verifierLines deployModel (.asked idealServiceKey) ins')
         (roleMeaning deployModel blocksLines.admitted.program blocksLines.callee
@@ -670,11 +671,11 @@ theorem blocks_never_ask_the_schnorr_question
         (.cons (labelValue deployModel schnorrDerived.session schnorrDerived.sessionBytes)
           (.cons schnorrTranscript .nil))
         τ'')))
-    (draw' : Lines.drawOf Lines.tells at'' = some (at_', n')) : False :=
+    (draw' : Lines.coinOf Lines.tells at'' = some at_') : False :=
   absurd
     (Declaration.question_names_scheme deployEncoder deployEncoder_injective schnorr_resolved
       blocks_resolved schnorr_some blocks_some schnorr_path path'
-      (Lines.drawOf_drawAt Lines.tells ⟨[], ⟨13⟩⟩ 0) draw').1
+      (Lines.coinOf_under Lines.tells ⟨[], ⟨13⟩⟩) draw').1
     (by decide)
 
 /-! ## One entry under two application contexts -/

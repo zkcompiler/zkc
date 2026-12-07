@@ -177,7 +177,7 @@ def runLineShapesSuite (env : SuiteEnv) : Nat × Array String := runChecks do
     [some (some [4, 7], [[4, 7]]), some (some [4, 0], [[4, 0]]), some (some [4, 8], [[4, 8]])]
 
   expect "lines_sampled_recovering" <|
-    sampledRow env schnorrCompactSamplesDecl 7 13 [4, 2]
+    sampledRow env schnorrCompactSamplesDecl 7 13 [2, 4]
   -- By the schedule written out: the sampler's nonce, the challenge drawn after the commitment
   -- that it gives, and the response; the proof holds the challenge and the response
   expectEq "lines_sampled_recovering_by_the_schedule"
@@ -186,7 +186,7 @@ def runLineShapesSuite (env : SuiteEnv) : Nat × Array String := runChecks do
         (scheduledNonce L 7 13 ⟨[], ⟨10⟩⟩).bind fun nonce =>
           (scheduledChallenge L ⟨[], ⟨12⟩⟩ ⟨[], ⟨13⟩⟩ 13 (powMod 2 nonce 23)).map fun c =>
             [c, (nonce + c * 7) % 11]))
-    (some (some [4, 2], some [4, 2]))
+    (some (some [2, 4], some [2, 4]))
 
   expect "place_frames_in_order" <|
     encodePlace ⟨[.application ⟨740⟩, .iteration ⟨809⟩ 1], ⟨710⟩⟩ ==
