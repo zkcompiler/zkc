@@ -465,7 +465,15 @@ every declaration):
   (`Term.UsedJointly` is `Term.usedApart … = none`, `Program/Jointly.lean`, refused by the rule
   `jointly`): each holder of a linear operand acts in the instruction (a computation, a
   narrowing, a case analysis, the owner of what the world gives, the holders of a callee's port)
-  or holds what a flow gives in its place;
+  or holds what a flow gives in its place. A third decision is of sealed types (`Ty.sealed`: the
+  values of a representation under a name, which no literal reads at): no instruction of a
+  protocol makes a value of one (`Term.KeepsSeals` is `Term.unsealedAt … = none`,
+  `Program/Sealed.lean`, refused by the rule `sealed`), because no row and no function that a
+  computation applies has a sealed type in its signature, no coin is drawn at a type that holds
+  one, and a flow whose type holds one is a flow of that sealed type itself; the core's own
+  operations carry a sealed value and give only what their operands held, and a request may
+  give one (its result is any type that is not linear). No theorem about runs is stated from
+  it yet;
 - the laws of the base relation (`Process.SameWhen`, `Process/Same.lean`): an equivalence, a
   congruence for `bind`, `map`, `mapHalt`, `recover` and bounded iteration, which carries a
   property on every path; between processes without effects it is equality

@@ -225,6 +225,7 @@ mutual
     | .record key linear fields => 5 :: encodeKey key ++ encodeBool linear ++ encodeTys fields
     | .variant key alts => 6 :: encodeKey key ++ encodeTys alts
     | .nominal key => 7 :: encodeList encodeNat (enc.typeKey key)
+    | .sealed name representation => 8 :: encodeKey name ++ encodeTy representation
 
   /-- Canonical byte encoding of a `Tys` list. -/
   def encodeTys : Tys V.TypeKey → List Nat
@@ -610,6 +611,12 @@ mutual
         · exact encodeTys_bytes alts b h
     | .nominal key, b, h =>
         mem_cons_lt (by omega) (encodeList_bytes encodeNat encodeNat_bytes (enc.typeKey key)) b h
+    | .sealed name representation, b, h => by
+        simp only [encodeTy, List.mem_cons, List.mem_append, or_assoc] at h
+        rcases h with rfl | h | h
+        · omega
+        · exact encodeKey_bytes name b h
+        · exact encodeTy_bytes representation b h
 
   theorem encodeTys_bytes : ∀ (τs : Tys V.TypeKey) b, b ∈ encodeTys enc τs → b < 256
     | .nil, b, h => by simp [encodeTys] at h; omega
@@ -1265,6 +1272,19 @@ mutual
         obtain ⟨hk, hr⟩ := encodeList_prefixFree encodeNat_prefixFree (enc.typeKey k₁) (enc.typeKey k₂)
           r₁ r₂ (List.cons.inj h).2
         exact ⟨congrArg Ty.nominal (hEnc.1 k₁ k₂ hk), hr⟩
+    | .sealed n₁ t₁, .sealed n₂ t₂, r₁, r₂, h => by
+        simp only [encodeTy, List.cons_append, List.append_assoc] at h
+        obtain ⟨hn, h2⟩ := encodeKey_prefixFree n₁ n₂ _ _ (List.cons.inj h).2
+        obtain ⟨ht, hr⟩ := encodeTy_prefixFree hEnc t₁ t₂ r₁ r₂ h2
+        exact ⟨by rw [hn, ht], hr⟩
+    | .bool, .sealed _ _, _, _, h | .sealed _ _, .bool, _, _, h
+    | .nat, .sealed _ _, _, _, h | .sealed _ _, .nat, _, _, h
+    | .fin _, .sealed _ _, _, _, h | .sealed _ _, .fin _, _, _, h
+    | .seq _ _, .sealed _ _, _, _, h | .sealed _ _, .seq _ _, _, _, h
+    | .tuple _, .sealed _ _, _, _, h | .sealed _ _, .tuple _, _, _, h
+    | .record _ _ _, .sealed _ _, _, _, h | .sealed _ _, .record _ _ _, _, _, h
+    | .variant _ _, .sealed _ _, _, _, h | .sealed _ _, .variant _ _, _, _, h
+    | .nominal _, .sealed _ _, _, _, h | .sealed _ _, .nominal _, _, _, h
     | .bool, .nat, _, _, h | .bool, .fin _, _, _, h | .bool, .seq _ _, _, _, h
     | .bool, .tuple _, _, _, h | .bool, .record _ _ _, _, _, h | .bool, .variant _ _, _, _, h
     | .bool, .nominal _, _, _, h

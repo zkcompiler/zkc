@@ -37,7 +37,7 @@ mutual
     | .tuple ts => do
       let fields := (← closedFields? ts).toArray
       return .tuple fields (fields.map fun _ => none)
-    | .record .. | .variant .. => none
+    | .record .. | .variant .. | .sealed .. => none
     | .nominal (.field f) => some (fieldType f)
     | .nominal (.nonzero f) => some (.nonzero (fieldType f))
     | .nominal (.group g) => some (groupType g)

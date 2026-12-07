@@ -175,10 +175,12 @@ inductive LocalOp (V : Vocabulary) (fns : List (FnHeader V)) : List V.Ty → Lis
 
 /-! ## The protocol dialect -/
 
-/-- The inputs and the result of what the world gives are those of its kind. -/
+/-- The inputs and the result of what the world gives are those of its kind: a coin's are its
+law's; a request has one operand, and its result is not linear (a linear value is made by a
+constructor, never by the world). -/
 def GivenKind.Typed {V : Vocabulary} : GivenKind V → List V.Ty → V.Ty → Prop
   | .coin law, ins, τ => ∃ s, V.law law = some s ∧ s.ins = ins ∧ s.out = τ
-  | .request _, ins, _ => ins.length = 1
+  | .request _, ins, τ => ins.length = 1 ∧ Ty.isLinear V τ = false
 
 /-- Each operand may be used at its port. -/
 def Fits {V : Vocabulary} : List (LTy V) → List (LTy V) → Prop

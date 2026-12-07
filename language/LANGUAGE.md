@@ -2621,8 +2621,9 @@ empty at an instance states the bound that excludes that instance in its `where`
 **OR7. Told and proved.** *Superseded, pending: validity is to be a `reduces` contract of `Open`, not a law of the kind.* A row from a deferred query is an ordinary value: it may be guarded,
 branched on, used as a coefficient. Three statements about its claim are separate.
 *Custody* is typing: a `Pending<K>` is linear (LN1) and sealed, consumed only by `open`, by
-`return`, by a port of an application or by `collect`; so in every run in which the reader
-returns, each claim it formed was opened or returned. *Validity* is a law of the kind: that a
+`return`, by a port of an application or by `collect`. It is a rule on the text of a program,
+which the tool checks; the tool states no theorem about runs from it, and a goal that needs a
+claimed row to be the oracle's is proved only on a path that holds the claim's `open`. *Validity* is a law of the kind: that a
 successful `open` (for a derived kind, its `Open`) establishes the claimed rows, or hands on a
 stated residual obligation (OR10). A goal that needs it stays open until the law is proved.
 *Security* of a commitment scheme is the commit theorem of the tool. Consuming a claim proves

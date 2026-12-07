@@ -93,6 +93,7 @@ mutual
     | .record key lin fields => s!"(record {key.number} {lin} {encTys f fields})"
     | .variant key alts => s!"(variant {key.number} {encTys f alts})"
     | .nominal k => s!"(nom {f k})"
+    | .sealed name representation => s!"(sealed {name.number} {encTy f representation})"
 
   private def encTys {K : Type} (f : K → String) : Tys K → String
     | .nil => "nil"

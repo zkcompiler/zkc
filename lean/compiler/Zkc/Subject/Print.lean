@@ -39,6 +39,7 @@ mutual
     | .record k linear fields => s!"(.record {key k} {linear} {coreTys nominal fields})"
     | .variant k alternatives => s!"(.variant {key k} {coreTys nominal alternatives})"
     | .nominal k => s!"(.nominal {nominal k})"
+    | .sealed name representation => s!"(.sealed {key name} {coreTy nominal representation})"
   def coreTys {K : Type} (nominal : K → String) : Core.Tys K → String
     | .nil => ".nil"
     | .cons head rest => s!"(.cons {coreTy nominal head} {coreTys nominal rest})"

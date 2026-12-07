@@ -135,6 +135,7 @@ partial def describeType (state : Compile.State) : LinkedType → String
   | .tuple _ => "a tuple"
   | .record .. => "a record"
   | .variant .. => "an enumeration"
+  | .sealed _ representation => s!"a sealed {describeType state representation}"
 
 /-- How the source writes a leaf type of the core: by a member of the layout at a value of its
 own static parameter, or by a function of the library over the layout and a type. -/

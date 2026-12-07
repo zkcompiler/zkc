@@ -35,7 +35,8 @@ def Tys.length {K : Type} : Tys K → Nat
 mutual
   /-- **The leaf types that the composition of a type reads**: `fin 2` for a Boolean,
   `fin (2^64)` for a `nat` and for the length of a collection with no size, `fin bound` for an
-  index, `fin k` for the tag of a variant of `k` alternatives, and each nominal type. -/
+  index, `fin k` for the tag of a variant of `k` alternatives, each nominal type, and for a
+  sealed type those of its representation. -/
   def Ty.leafTypes {K : Type} : Ty K → List (Ty K)
     | .bool => [.fin 2]
     | .nat => [.fin Format.naturalBound]
@@ -46,6 +47,7 @@ mutual
     | .record _ _ fields => fields.leafTypes
     | .variant _ alternatives => .fin alternatives.length :: alternatives.leafTypes
     | .nominal key => [.nominal key]
+    | .sealed _ representation => representation.leafTypes
   def Tys.leafTypes {K : Type} : Tys K → List (Ty K)
     | .nil => []
     | .cons head rest => head.leafTypes ++ rest.leafTypes
@@ -65,6 +67,7 @@ mutual
     | .record _ _ fields, vs => fields.Crosses C vs
     | .variant _ alternatives, v => alternatives.CrossesChoice C v
     | .nominal key, v => C.valid key v
+    | .sealed _ representation, v => representation.Crosses C v
   def Tys.Crosses {V : Vocabulary} (C : Carriers V) : (τs : Tys V.TypeKey) → τs.Val C → Prop
     | .nil, _ => True
     | .cons head rest, (v, vs) => head.Crosses C v ∧ rest.Crosses C vs
@@ -115,6 +118,7 @@ mutual
             | .error e => .error e
             | .ok (tag, mid) => Format.readChoice alternatives tag mid }
     | .nominal key => leaves.nominal key
+    | .sealed _ representation => Format.compose representation
 
   /-- The format of the fields of a tuple or a record, in order. -/
   def Format.composeAll : (τs : Tys V.TypeKey) → Format E U (τs.Val C)
@@ -209,6 +213,7 @@ mutual
         · simp only [Format.compose, Format.Leaves.below, List.append_assoc,
             readsTag (payload ++ rest), reads rest]
     | .nominal key, h => h.2 key List.mem_cons_self
+    | .sealed _ representation, h => Format.compose_readsBack representation h
 
   theorem Format.composeAll_readsBack : (τs : Tys V.TypeKey) → leaves.ReadBack τs.leafTypes →
       (Format.composeAll C leaves unfit refuse τs).ReadsBack (Tys.Crosses C τs)
@@ -289,6 +294,7 @@ mutual
             refine ⟨crosses, first ++ payload, ?_, by rw [same, sameRest, List.append_assoc]⟩
             simp only [Format.compose, wrote, Format.Leaves.below, wroteTag]
     | .nominal key, h => h.2 key List.mem_cons_self
+    | .sealed _ representation, h => Format.compose_onlyWritten representation h
 
   theorem Format.composeAll_onlyWritten : (τs : Tys V.TypeKey) →
       leaves.ReadOnlyWritten natural τs.leafTypes →
@@ -380,6 +386,7 @@ mutual
           · exact okTag u inFirst
           · exact okPayload u inRest
     | .nominal key, h => h.2 key List.mem_cons_self
+    | .sealed _ representation, h => Format.compose_writes representation h
 
   theorem Format.composeAll_writes : (τs : Tys V.TypeKey) →
       leaves.Write unitOk τs.leafTypes →
@@ -480,6 +487,7 @@ mutual
               rw [given] at failed
               exact Format.readChoice_refuses alternatives inner number mid e failed
     | .nominal key, h => h.2 key List.mem_cons_self
+    | .sealed _ representation, h => Format.compose_refuses representation h
 
   theorem Format.composeAll_refuses : (τs : Tys V.TypeKey) → leaves.Refuse ok τs.leafTypes →
       (Format.composeAll C leaves unfit refuse τs).Refuses ok
@@ -561,6 +569,7 @@ theorem Ty.Crosses.valid {V : Vocabulary} (C : Carriers V) :
   | record _ _ fields ih => exact ih.1
   | variant _ alternatives ih => exact ih.2
   | nominal key => exact fun _ valid => valid
+  | sealed _ representation ih => exact ih
   | nil => exact ⟨fun _ _ => trivial, fun v => nomatch v⟩
   | cons head rest ihHead ihRest =>
       refine ⟨fun vs crosses => ⟨ihHead vs.1 crosses.1, ihRest.1 vs.2 crosses.2⟩, fun v => ?_⟩

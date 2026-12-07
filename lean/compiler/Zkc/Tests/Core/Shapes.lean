@@ -74,7 +74,7 @@ def relayHeader : ProtocolHeader plain := ⟨⟨10⟩, 3, [nat [0]], [nat [0, 1,
 def relayProgram : Defs plain ⟨[], [relayHeader]⟩ :=
   .protocol relayHeader (Names.counting 0 _) relay
     ⟨by simp [Within, ProtocolOp.Within, relay, relayHeader], by decide,
-    by simp [Enclosed, relay], rfl, rfl, rfl, rfl, rfl, rfl, by unfold Term.BoundOnce; decide⟩ .nil
+    by simp [Enclosed, relay], rfl, rfl, rfl, rfl, rfl, rfl, rfl, by unfold Term.BoundOnce; decide⟩ .nil
 
 /-- The second role's program: it gets the value and gives it on. -/
 example : Term (roleDialect plain none 1) (Ctx.positional [nat [0]]) [nat [0, 1, 2]] :=
@@ -153,11 +153,11 @@ def roundsHeader : ProtocolHeader plain :=
 def roundsProgram : Defs plain ⟨[], [roundsHeader, roundHeader]⟩ :=
   .protocol roundsHeader (Names.counting 0 _) rounds
     ⟨by simp [Within, ProtocolOp.Within, rounds, roundsHeader, roundHeader], by decide,
-    by simp [Enclosed, Within, ProtocolOp.Within, rounds, roundHeader], rfl, rfl, rfl, rfl, rfl, rfl,
+    by simp [Enclosed, Within, ProtocolOp.Within, rounds, roundHeader], rfl, rfl, rfl, rfl, rfl, rfl, rfl,
     by unfold Term.BoundOnce; decide⟩ <|
   .protocol roundHeader (Names.counting 0 _) round
     ⟨by simp [Within, ProtocolOp.Within, round, roundHeader], by decide, by simp [Enclosed, round],
-    rfl, rfl, rfl, rfl, rfl, rfl, by unfold Term.BoundOnce; decide⟩ .nil
+    rfl, rfl, rfl, rfl, rfl, rfl, rfl, by unfold Term.BoundOnce; decide⟩ .nil
 
 /-- The record of a run of the rounds: per iteration, the record of the round, which is the
 natural drawn. -/
@@ -175,7 +175,7 @@ example : (RoleMap.ofRoles [2, 0]).to 0 = 2 ∧ (RoleMap.ofRoles [2, 0]).to 1 = 
 is below the number; a bounded retry runs the body again. The rest gives the answer. -/
 def attempt : Term (protocolDialect plain none) (Ctx.positional []) [nat [0]] :=
   .attempt ⟨1⟩ [0] ⟨0, rfl⟩ (.cons 0 .nil)
-    (.op ⟨2⟩ (.given (.request ⟨9⟩) 0 [] [nat [0]] .nat rfl
+    (.op ⟨2⟩ (.given (.request ⟨9⟩) 0 [] [nat [0]] .nat ⟨rfl, rfl⟩
       (fun a ha => by
         simp only [List.mem_singleton] at ha
         subst ha

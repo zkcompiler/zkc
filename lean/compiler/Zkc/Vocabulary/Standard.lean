@@ -119,6 +119,7 @@ mutual
     | .record .. => false
     | .variant .. => false
     | .nominal .. => true
+    | .sealed .. => false
   /-- Every type is a law. -/
   def allLaws : Tys TypeKey → Bool
     | .nil => true

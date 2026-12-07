@@ -58,6 +58,7 @@ mutual
     | .record _ _ fields, vs, valid => Tys.someNoValue_of_valid fields vs valid
     | .variant _ alternatives, v, valid => Tys.allNoValue_of_valid alternatives v valid
     | .nominal _, _, _ => rfl
+    | .sealed _ representation, v, valid => Ty.noValue_of_valid representation v valid
   /-- Types of which values are valid have none without a value. -/
   theorem Tys.someNoValue_of_valid {C : Carriers V} : ∀ (τs : Tys V.TypeKey) (vs : τs.Val C),
       Tys.Valid C τs vs → Tys.someNoValue τs = false

@@ -17,6 +17,7 @@ mutual
     | .record key linear fields => .record key linear (fields.mapNominal f)
     | .variant key alternatives => .variant key (alternatives.mapNominal f)
     | .nominal key => .nominal (f key)
+    | .sealed name representation => .sealed name (representation.mapNominal f)
   def Tys.mapNominal {A B : Type} (f : A → B) : Tys A → Tys B
     | .nil => .nil
     | .cons head tail => .cons (head.mapNominal f) (tail.mapNominal f)

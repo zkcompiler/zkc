@@ -79,6 +79,7 @@ private def identityProtocol (V : Vocabulary) : Typed V :=
         owned := rfl
         linear := rfl
         jointly := rfl
+        sealed := rfl
         armed := rfl
         once := (Term.rebound_eq_none _ _).mp rfl })
 

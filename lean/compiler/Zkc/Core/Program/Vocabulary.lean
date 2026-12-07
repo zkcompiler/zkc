@@ -38,6 +38,10 @@ mutual
     alternative without a payload has the empty tuple. -/
     | variant (key : Key) (alternatives : Tys K)
     | nominal (key : K)
+    /-- A sealed type: the values of its representation, under a name. No literal reads at
+    it, and in a protocol no row, function or coin gives one (`Term.KeepsSeals`). Two names
+    over one representation are two types. -/
+    | sealed (name : Key) (representation : Ty K)
   inductive Tys (K : Type) where
     | nil
     | cons (head : Ty K) (rest : Tys K)
@@ -98,6 +102,7 @@ mutual
     | .record _ linear fields => linear || Tys.anyLinear V fields
     | .variant _ alternatives => Tys.anyLinear V alternatives
     | .nominal key => V.linear key
+    | .sealed _ representation => Ty.isLinear V representation
   /-- One of the types is linear. -/
   def Tys.anyLinear (V : Vocabulary) : Tys V.TypeKey → Bool
     | .nil => false
@@ -114,6 +119,7 @@ mutual
     | .tuple items => Tys.someNoValue items
     | .record _ _ fields => Tys.someNoValue fields
     | .variant _ alternatives => Tys.allNoValue alternatives
+    | .sealed _ representation => Ty.noValue representation
     | _ => false
   /-- One of the types has no value. -/
   def Tys.someNoValue {K : Type} : Tys K → Bool
@@ -123,6 +129,21 @@ mutual
   def Tys.allNoValue {K : Type} : Tys K → Bool
     | .nil => true
     | .cons head rest => Ty.noValue head && Tys.allNoValue rest
+end
+
+mutual
+  /-- A type holds a sealed type: it is one, or a component of it holds one. -/
+  def Ty.holdsSealed {K : Type} : Ty K → Bool
+    | .seq item _ => Ty.holdsSealed item
+    | .tuple items => Tys.anySealed items
+    | .record _ _ fields => Tys.anySealed fields
+    | .variant _ alternatives => Tys.anySealed alternatives
+    | .sealed _ _ => true
+    | _ => false
+  /-- One of the types holds a sealed type. -/
+  def Tys.anySealed {K : Type} : Tys K → Bool
+    | .nil => false
+    | .cons head rest => Ty.holdsSealed head || Tys.anySealed rest
 end
 
 /-- Reads as often as a count says. -/
@@ -144,6 +165,7 @@ mutual
     | .record _ _ fields, data => Tys.scan V fields data
     | .variant _ alternatives, position :: data => Tys.scanAt V alternatives position data
     | .nominal key, n :: rest => if V.literal key n then some rest else none
+    | .sealed _ _, _ => none
     | _, _ => none
   def Tys.scan (V : Vocabulary) : Tys V.TypeKey → List Nat → Option (List Nat)
     | .nil, data => some data
@@ -179,6 +201,7 @@ mutual
     | .record _ _ fields => fields.Val C
     | .variant _ alternatives => alternatives.Choice C
     | .nominal key => C.Carrier key
+    | .sealed _ representation => representation.Val C
   /-- One value of each type. -/
   @[reducible] def Tys.Val {V : Vocabulary} (C : Carriers V) : Tys V.TypeKey → Type
     | .nil => Unit
@@ -202,6 +225,7 @@ mutual
     | .record _ _ fields, vs => fields.Valid C vs
     | .variant _ alternatives, v => alternatives.ValidChoice C v
     | .nominal key, v => C.valid key v
+    | .sealed _ representation, v => representation.Valid C v
   def Tys.Valid {V : Vocabulary} (C : Carriers V) : (τs : Tys V.TypeKey) → τs.Val C → Prop
     | .nil, _ => True
     | .cons head rest, (v, vs) => head.Valid C v ∧ rest.Valid C vs
