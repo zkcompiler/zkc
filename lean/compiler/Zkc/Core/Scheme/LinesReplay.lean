@@ -10,16 +10,17 @@ The world in which a scheme's coins are derived, against the world in which they
 the verifier that deploys is the asked verifier under a service that replays the suite.
 
 `Scheme/LinesQuestion.lean` says what the verifier of the asked world puts into the question
-of a draw. Here the verifier that deploys, whose line squeezes a coin's units from the
+of a coin. Here the verifier that deploys, whose line squeezes a coin's units from the
 suite's state, is tied to it.
 
 **The replay** (`Lines.Derived.replayed`): the suite's `start` on a session's bytes, then an
-entry of a transcript at a time, `absorb` on its units and `squeeze` at each of its counts in
-order; the suite's state after it and the units of the last draw of its last entry (none,
-where that entry has no count). **The service that replays** (`Lines.Derived.served`) is a
-channel below a role, with no state: a request at a draw's occurrence, of the service, that
+entry of a transcript at a time, `absorb` on its units and `squeeze` at each reach that it
+records, in order (the asked line records at most one an entry); the suite's state after it
+and the units of the last `squeeze` of its last entry (none, where that entry records no
+reach). **The service that replays** (`Lines.Derived.served`) is a
+channel below a role, with no state: the line's request for a coin, of the service, that
 carries bytes and a transcript and asks units of the suite's type, is answered by those units
-of the replay; the count that it asks for is not read, the transcript's last count is. Every
+of the replay; the reach that it asks for is not read, the transcript's last reach is. Every
 other effect, and a request that does not meet all of that, is asked below as it is.
 
 **The verifier** (`Lines.Derived.verifier_derived_within`). The verifier of a derived scheme
@@ -27,7 +28,7 @@ under its own lines where the coins are derived is within (`Process.Within`) its
 they are asked, under the service: on every path of replies, until it stops, it asks the same
 effects in the same order, and where it returns the other returns the same. It may stop where
 the suite's `start` or an `absorb` is not defined, since the asked world's transcript only
-records and the replay computes at the next draw. Where it stops with a stop that `start` or
+records and the replay computes at the next coin's request. Where it stops with a stop that `start` or
 an `absorb` at some state gives (`Lines.Derived.StopsFirst`, a condition on the stop and not
 on the place), nothing is said of the other, which may go on, return, or stop with another
 stop. Where it
@@ -39,12 +40,12 @@ stop first, which is not stated here.
 
 **On a run** (`Lines.Derived.deployed_returns`, `Lines.Derived.deployed_draws`). A returning
 path of the deployed verifier is a returning path of the asked verifier, answered by the
-service: the deployed path's steps are the asked path's without its requests at a draw's
-occurrence (`Lines.Derived.served_carried`), and at each such request the reply is the
+service: the deployed path's steps are the asked path's without its line's requests for a
+coin (`Lines.Derived.served_carried`), and at each such request the reply is the
 replay's last units at the session's bytes and the transcript of the verifier's statement and
-of everything that it has got, with the draw (`Lines.Derived.transcriptOf`, by
+of everything that it has got, with the coin (`Lines.Derived.transcriptOf`, by
 `Lines.Derived.verifier_asks`); and no two of those requests carry the same operands
-(`Lines.Derived.verifier_questions_nodup`), so the replay is run at a transcript once a draw.
+(`Lines.Derived.verifier_questions_nodup`), so the replay is run at a transcript once a coin.
 It is of one run: of two deployed runs that drew the same units nothing follows here, since
 the replay is not said to be injective.
 
@@ -52,21 +53,21 @@ Why it holds. The two telling lines (`Lines.Derived.telling`, `Lines.Derived.ask
 same `absorbs`, `units`, `label` and `plan`; they differ in the state, in `take` and in the
 source of units. The suite's state is kept the replay of the transcript
 (`Lines.Derived.Replays`): an entry more replays to the state after `absorb`
-(`Lines.Derived.replayed_take`), a draw more to the state after `squeeze`, with that draw's
+(`Lines.Derived.replayed_take`), a coin's reach more to the state after `squeeze`, with its
 units last (`Lines.Derived.replayed_drawn`), and the statement's entries to the first state
-(`Lines.Derived.replayedFrom_statement`). A clause at a time (`Lines.Derived.served_clause`),
-with the schedule of a coin's draws over the two sources (`Draw.run_within`: a schedule over
-one source of units is within the schedule over another under a channel, where each draw is).
+(`Lines.Derived.replayedFrom_statement`). A clause at a time (`Lines.Derived.served_clause`):
+at a coin the two sources give the same units, the one by `squeeze` and the other by the
+service's answer to its one request, and one reading of them follows in both.
 
 The replay applies the suite's members by the functions that the derived line applies them by
 (`Lines.Derived.takeUnits`, `Lines.Derived.squeezeAt`) and reads the units and the labels that
 both lines write. And the two lines are two records of one telling line (`Telling`), so its
 clauses are one code for both: how a coin begins (`Telling.begin`), how a message is absorbed
-(`Telling.absorbed`), the verifier's coin (`Telling.coinOnVerifier`) and the schedule of a
-coin's draws (`drawWithin`, `Draw.run`). So a fault inside any of those is in both and stops
+(`Telling.absorbed`), the verifier's coin (`Telling.coinOnVerifier`) and the reading of a
+coin's units (`Draw.read`). So a fault inside any of those is in both and stops
 nothing here; other theorems and the instances are what notice it. What stops here is a
 fault in a field of the derived line's record: what its first state takes, which label it
-writes, what it absorbs, whether a draw's state is kept.
+writes, what it absorbs, whether the state after a coin is kept.
 
 Not here: the prover's line and the protocol's (the prover hears the verifier's request and
 has no operands to replay from, so its statement is of a line with another source, not of a
@@ -77,141 +78,6 @@ members).
 
 namespace Zkc.Core
 
-/-! ## The schedule of a draw, under a channel -/
-
-section
-variable {S T : Sig} {H ρ ρ' σ U A : Type} {permitted : ∀ op, T.Reply op → Prop}
-  {early : H → Prop} {c : Channel S T H σ} {R : ρ → ρ' → σ → Prop}
-
-/-- What two sources of units, or two schedules over them, return alike: the same value, and
-states that are related with the channel's. -/
-abbrev DrawnAlike (R : ρ → ρ' → σ → Prop) {A : Type} (out : A × ρ) (out' : (A × ρ') × σ) :
-    Prop :=
-  out.1 = out'.1.1 ∧ R out.2 out'.1.2 out'.2
-
-/-- The loop of draws over one source is within the loop over another under a channel, where
-the sources are. -/
-theorem drawWithin_within {left : ρ → Process T H (List U × ρ)}
-    {right : ρ' → Process S H (List U × ρ')}
-    (sources : ∀ s s' z, R s s' z →
-      Process.Within permitted early (DrawnAlike R) (left s) (c.run (right s') z))
-    (decode : List U → Except H (Option A)) (exhausted : H) :
-    ∀ (bound : Nat) (s : ρ) (s' : ρ') (z : σ), R s s' z →
-      Process.Within permitted early (DrawnAlike R) (drawWithin left decode exhausted bound s)
-        (c.run (drawWithin right decode exhausted bound s') z)
-  | 0, _, _, _, _ => .halt exhausted
-  | bound + 1, s, s', z, holds => by
-      unfold drawWithin
-      rw [Channel.run_bind]
-      refine Process.Within.bind (sources s s' z holds) fun out out' kept => ?_
-      obtain ⟨⟨units', next'⟩, z'⟩ := out'
-      obtain ⟨units, next⟩ := out
-      obtain ⟨same, kept⟩ := kept
-      cases same
-      dsimp only
-      cases decode units' with
-      | error why => exact .halt why
-      | ok found =>
-          cases found with
-          | some value => exact .done ⟨rfl, kept⟩
-          | none => exact drawWithin_within sources decode exhausted bound next next' z' kept
-
-/-- Values drawn one after another: the same. -/
-theorem drawEach_within {left : ρ → Process T H (A × ρ)} {right : ρ' → Process S H (A × ρ')}
-    (each : ∀ s s' z, R s s' z →
-      Process.Within permitted early (DrawnAlike R) (left s) (c.run (right s') z)) :
-    ∀ (count : Nat) (s : ρ) (s' : ρ') (z : σ), R s s' z →
-      Process.Within permitted early (DrawnAlike R) (drawEach left count s)
-        (c.run (drawEach right count s') z)
-  | 0, _, _, _, holds => .done ⟨rfl, holds⟩
-  | count + 1, s, s', z, holds => by
-      unfold drawEach
-      rw [Channel.run_bind]
-      refine Process.Within.bind (each s s' z holds) fun out out' kept => ?_
-      obtain ⟨same, kept⟩ := kept
-      rw [Channel.run_map]
-      refine Process.Within.map (drawEach_within each count out.2 out'.1.2 out'.2 kept) _ _
-        fun rest rest' alike => ?_
-      exact ⟨by rw [same, alike.1], alike.2⟩
-
-end
-
-section
-variable {V : Vocabulary} {M : Model V} {fns : List (FnHeader V)} {unitTy : V.Ty}
-  {S T : Sig} {H ρ ρ' σ : Type} {permitted : ∀ op, T.Reply op → Prop} {early : H → Prop}
-  {c : Channel S T H σ} {R : ρ → ρ' → σ → Prop} {fnTable : FnTable M fns}
-  {left : ρ → Nat → Process T H (List (M.Val unitTy) × ρ)}
-  {right : ρ' → Nat → Process S H (List (M.Val unitTy) × ρ')} {blame : Stop → H}
-  {exhausted : H}
-
-mutual
-  /-- **The schedule of a draw over one source of units is within the schedule over another
-  under a channel**, with the same value and related states, where each draw of the one source
-  is within the draw of the other under the channel. The decoders, their bounds and the stops
-  of the schedule are the same on the two sides. -/
-  theorem Draw.run_within
-      (sources : ∀ s s' z count, R s s' z →
-        Process.Within permitted early (DrawnAlike R) (left s count)
-          (c.run (right s' count) z)) :
-      ∀ {τ : V.Ty} (draw : Draw V fns unitTy τ) (s : ρ) (s' : ρ') (z : σ), R s s' z →
-        Process.Within permitted early (DrawnAlike R)
-          (draw.run M fnTable left blame exhausted s)
-          (c.run (draw.run M fnTable right blame exhausted s') z)
-    | _, .decoded decoder, s, s', z, holds => by
-        unfold Draw.run
-        exact drawWithin_within (fun s s' z holds => sources s s' z decoder.count holds) _
-          exhausted decoder.draws s s' z holds
-    | _, .unit, s, s', z, holds => by
-        unfold Draw.run
-        rw [Channel.run_bind]
-        refine Process.Within.bind (sources s s' z 1 holds) fun out out' kept => ?_
-        obtain ⟨⟨units', next'⟩, z'⟩ := out'
-        obtain ⟨units, next⟩ := out
-        obtain ⟨same, kept⟩ := kept
-        cases same
-        match units' with
-        | [] => exact .halt _
-        | [_] => exact .done ⟨rfl, kept⟩
-        | _ :: _ :: _ => exact .halt _
-    | _, .units count, s, s', z, holds => by
-        unfold Draw.run
-        exact sources s s' z count holds
-    | _, .bool index, s, s', z, holds => by
-        unfold Draw.run
-        rw [Channel.run_map]
-        exact Process.Within.map (Draw.run_within sources index s s' z holds) _ _
-          fun out out' kept => ⟨by rw [kept.1], kept.2⟩
-    | _, .empty _, _, _, _, holds => .done ⟨rfl, holds⟩
-    | _, .each _ count one, s, s', z, holds => by
-        unfold Draw.run
-        exact drawEach_within
-          (fun s s' z holds => Draw.run_within sources one s s' z holds) count s s' z holds
-    | _, .tuple _ parts, s, s', z, holds => by
-        unfold Draw.run
-        exact Draws.run_within sources parts s s' z holds
-  theorem Draws.run_within
-      (sources : ∀ s s' z count, R s s' z →
-        Process.Within permitted early (DrawnAlike R) (left s count)
-          (c.run (right s' count) z)) :
-      ∀ {τs : Tys V.TypeKey} (draws : Draws V fns unitTy τs) (s : ρ) (s' : ρ') (z : σ),
-        R s s' z →
-        Process.Within permitted early (DrawnAlike R)
-          (draws.run M fnTable left blame exhausted s)
-          (c.run (draws.run M fnTable right blame exhausted s') z)
-    | _, .nil, _, _, _, holds => .done ⟨rfl, holds⟩
-    | _, .cons first others, s, s', z, holds => by
-        unfold Draws.run
-        rw [Channel.run_bind]
-        refine Process.Within.bind (Draw.run_within sources first s s' z holds)
-          fun head head' kept => ?_
-        rw [Channel.run_map]
-        exact Process.Within.map
-          (Draws.run_within sources others head.2 head'.1.2 head'.2 kept.2) _ _
-          fun rest rest' alike => ⟨by rw [kept.1, alike.1], alike.2⟩
-end
-
-end
-
 namespace Lines
 
 section
@@ -219,7 +85,7 @@ variable {V : Vocabulary} (M : Model V) (L : Lines V)
 
 /-! ## The suite's replay of a transcript -/
 
-/-- The suite's state after draws of counts in order, with the units of the last draw. -/
+/-- The suite's state after `squeeze` at reaches in order, with the units of the last. -/
 def Derived.squeezedAll (d : L.DerivedPart) :
     M.Val d.stateTy × List (M.Val d.unitTy) → List Nat →
       Except Stop (M.Val d.stateTy × List (M.Val d.unitTy))
@@ -229,8 +95,8 @@ def Derived.squeezedAll (d : L.DerivedPart) :
       | .ok out => Derived.squeezedAll d (out.2, out.1) rest
       | .error why => .error why
 
-/-- The suite's state after an entry of a transcript: its units absorbed, then a draw at each
-of its counts in order. -/
+/-- The suite's state after an entry of a transcript: its units absorbed, then `squeeze` at
+each reach that it records, in order. -/
 def Derived.replayedEntry (d : L.DerivedPart) (acc : M.Val d.stateTy × List (M.Val d.unitTy))
     (entry : List (M.Val d.unitTy) × (List Nat × Unit)) :
     Except Stop (M.Val d.stateTy × List (M.Val d.unitTy)) :=
@@ -249,9 +115,10 @@ def Derived.replayedFrom (d : L.DerivedPart) :
       | .error why => .error why
 
 /-- **The suite's replay of a session's bytes and a transcript**: `start` on the bytes, then
-an entry at a time, `absorb` on its units and `squeeze` at each of its counts in order. It
-gives the suite's state after the transcript and the units of the last draw of its last entry,
-which are none where that entry has no count or the transcript has no entry; or the stop of
+an entry at a time, `absorb` on its units and `squeeze` at each reach that it records, in
+order. It gives the suite's state after the transcript and the units of the last `squeeze` of
+its last entry, which are none where that entry records no reach or the transcript has no
+entry; or the stop of
 the first member that stops. What a telling line of the derived world computes as it goes
 (`Lines.Derived.telling`), computed from what a request of the asked world carries. -/
 def Derived.replayed (d : L.DerivedPart) (session : M.Val bytesTy)
@@ -263,7 +130,7 @@ def Derived.replayed (d : L.DerivedPart) (session : M.Val bytesTy)
 
 variable {M L}
 
-/-- Draws at counts and then at one more. -/
+/-- `squeeze` at reaches and then at one more. -/
 theorem Derived.squeezedAll_snoc (d : L.DerivedPart) (count : Nat) :
     ∀ (counts : List Nat) (acc acc' : M.Val d.stateTy × List (M.Val d.unitTy)),
       d.squeezedAll M L acc counts = .ok acc' →
@@ -356,9 +223,8 @@ theorem Derived.replayed_take {d : L.DerivedPart} {session : M.Val bytesTy}
   rw [taken]
   rfl
 
-/-- **A transcript with one more draw at its last entry replays to the state after the
-suite's `squeeze` at the draw's count, with that draw's units last**; or stops as the
-`squeeze` does. -/
+/-- **A transcript with one more reach at its last entry replays to the state after the
+suite's `squeeze` at that reach, with its units last**; or stops as the `squeeze` does. -/
 theorem Derived.replayed_drawn {d : L.DerivedPart} {session : M.Val bytesTy}
     {transcript : List (List (M.Val d.unitTy) × (List Nat × Unit))}
     {s : M.Val d.stateTy} {last : List (M.Val d.unitTy)} (some_ : transcript ≠ [])
@@ -443,20 +309,19 @@ def Derived.carried (d : L.DerivedPart) :
   | ⟨[_], _⟩ => none
   | ⟨[], _⟩ => none
 
-/-- **The service that replays the suite**, as a channel below a role: a request at the
-occurrence of a draw of the line (`Lines.drawOf`), of the service, that carries bytes and a
-transcript and asks units of the suite's unit type, is answered by the units of the last draw
-of the suite's replay of those bytes and that transcript, or stops as the replay does. The
-count that the request asks units for is not read: the units are of the transcript's last
-count, which is the request's where the asked line wrote the transcript
-(`Lines.Derived.asksOf`). Every other effect is asked below as it is, and so is a request at a
-draw's occurrence that is of another service, asks units of another type, or carries
-something else. It keeps no state: its answer is a function of what the request carries. -/
+/-- **The service that replays the suite**, as a channel below a role: the line's request for
+a coin (`Lines.coinOf`), of the service, that carries bytes and a transcript and asks units of
+the suite's unit type, is answered by the units of the last `squeeze` of the suite's replay of
+those bytes and that transcript, or stops as the replay does. The reach that the request asks
+units for is not read: the units are of the transcript's last reach, which is the request's
+where the asked line wrote the transcript (`Lines.Derived.asksOf`). Every other effect is
+asked below as it is, and so is a request at such an occurrence that is of another service,
+asks units of another type, or carries something else. It keeps no state: its answer is a function of what the request carries. -/
 def Derived.served (d : L.DerivedPart) (service own : Key) :
     Channel (RSig M) (RSig M) Stop Unit where
   clause
     | .own (.request asked) hearers at' ins payload (.seq unit (some count)), _ =>
-        match drawOf own at', d.carried M L ⟨ins, payload⟩ with
+        match coinOf own at', d.carried M L ⟨ins, payload⟩ with
         | some _, some carried =>
             if same : asked = service ∧ unit = d.unitTy then
               match d.replayed M L carried.1 carried.2 with
@@ -472,10 +337,10 @@ def Derived.served (d : L.DerivedPart) (service own : Key) :
 
 variable {M L}
 
-/-- **The service's answer to a draw's request of the line**: the last units of the replay of
-the bytes and the transcript that it carries. -/
+/-- **The service's answer to the line's request for a coin**: the last units of the replay
+of the bytes and the transcript that it carries. -/
 theorem Derived.served_draw (d : L.DerivedPart) (service own : Key) (hearers : List Role)
-    {at' at_ : Occurrence} {n : Nat} (draw : drawOf own at' = some (at_, n)) (count : Nat)
+    {at' at_ : Occurrence} (draw : coinOf own at' = some at_) (count : Nat)
     (session : M.Val bytesTy)
     (transcript : List (List (M.Val d.unitTy) × (List Nat × Unit))) :
     (d.served M L service own).clause
@@ -493,10 +358,10 @@ theorem Derived.served_draw (d : L.DerivedPart) (service own : Key) (hearers : L
     rw [dite_eq_left ⟨rfl, rfl⟩]
   simp only [Derived.served, draw, carries, and_self, ↓reduceDIte]
 
-/-- A request at an occurrence that is no draw's is asked below as it is. -/
+/-- A request at an occurrence that the line did not add is asked below as it is. -/
 theorem Derived.served_unadded (d : L.DerivedPart) (service own : Key) {asked : Key}
     {hearers : List Role} {at_ : Occurrence} {ins : List V.Ty} {payload : HList M.Val ins}
-    {τ : V.Ty} (unadded : drawOf own at_ = none) :
+    {τ : V.Ty} (unadded : coinOf own at_ = none) :
     (d.served M L service own).clause (.own (.request asked) hearers at_ ins payload τ) () =
       .call (.own (.request asked) hearers at_ ins payload τ) fun v => .done (v, ()) := by
   cases τ <;> first
@@ -607,26 +472,27 @@ theorem Derived.asking_begin {d : L.DerivedPart} {service : Key}
   rw [labelled]
   rfl
 
-/-- The derived world's source of a draw's units, where the suite's `squeeze` gives them. -/
+/-- The derived world's source of a coin's units, where the suite's `squeeze` gives them. -/
 theorem Derived.telling_source_ok {d : L.DerivedPart} (own : Key) (hearers : List Role)
-    (at_ : Occurrence) {sL : M.Val d.stateTy × Nat} {count : Nat}
+    (at_ : Occurrence) {s : M.Val d.stateTy} {reach : Nat} (reads : reach ≠ 0)
     {out : List (M.Val d.unitTy) × M.Val d.stateTy}
-    (squeezed : d.squeezeAt M L sL.1 count = .ok out) :
-    (d.telling M L).source.onVerifier own hearers at_ sL count =
-      .done (out.1, (out.2, sL.2 + 1)) := by
-  show Telling.Source.onVerifier (.squeezed (d.squeezeAt M L)) own hearers at_ sL count = _
+    (squeezed : d.squeezeAt M L s reach = .ok out) :
+    (d.telling M L).source.onVerifier own hearers at_ s reach = .done out := by
+  show Telling.Source.onVerifier (.squeezed (d.squeezeAt M L)) own hearers at_ s reach = _
   unfold Telling.Source.onVerifier
+  rw [ite_eq_right reads]
   dsimp only
   rw [squeezed]
   rfl
 
 /-- And where it stops. -/
 theorem Derived.telling_source_error {d : L.DerivedPart} (own : Key) (hearers : List Role)
-    (at_ : Occurrence) {sL : M.Val d.stateTy × Nat} {count : Nat} {why : Stop}
-    (squeezed : d.squeezeAt M L sL.1 count = .error why) :
-    (d.telling M L).source.onVerifier own hearers at_ sL count = .halt why := by
-  show Telling.Source.onVerifier (.squeezed (d.squeezeAt M L)) own hearers at_ sL count = _
+    (at_ : Occurrence) {s : M.Val d.stateTy} {reach : Nat} (reads : reach ≠ 0) {why : Stop}
+    (squeezed : d.squeezeAt M L s reach = .error why) :
+    (d.telling M L).source.onVerifier own hearers at_ s reach = .halt why := by
+  show Telling.Source.onVerifier (.squeezed (d.squeezeAt M L)) own hearers at_ s reach = _
   unfold Telling.Source.onVerifier
+  rw [ite_eq_right reads]
   dsimp only
   rw [squeezed]
   rfl
@@ -696,8 +562,8 @@ theorem Derived.served_clause (d : L.DerivedPart) (service tell own : Key) (op :
   | own kind hearers at_ ins payload τ =>
       cases kind with
       | request asked =>
-          have unadded : drawOf own at_ = none :=
-            drawOf_unadded own (Occurrence.addedByLine_ofProgram program)
+          have unadded : coinOf own at_ = none :=
+            coinOf_unadded own (Occurrence.addedByLine_ofProgram program)
           have under : (d.served M L service own).run
               (((d.asking M L service).onVerifier L.prover tell own).clause
                 (.own (.request asked) hearers at_ ins payload τ) transcript) () =
@@ -736,54 +602,85 @@ theorem Derived.served_clause (d : L.DerivedPart) (service tell own : Key) (op :
                     cases took : d.takeUnits M L s label with
                     | error why => exact .stops (.inl ⟨s, label, took⟩) _
                     | ok next =>
+                        have opened := Derived.replayed_take at_r took
                         show Process.Within _ _ _
-                          ((draw.run M (L.fnTable M)
-                            ((d.telling M L).source.onVerifier own hearers at_) id
-                            (Telling.exhaustedAt own at_) (next, 0)).bind _)
+                          (((d.telling M L).source.onVerifier own hearers at_ next
+                            (Draw.reach draw)).bind _)
                           ((d.served M L service own).run
-                            ((draw.run M (L.fnTable M)
-                              ((d.asking M L service).source.onVerifier own hearers at_) id
-                              (Telling.exhaustedAt own at_)
-                              (transcript ++ [(label, ([], ()))], 0)).bind _) ())
+                            (((d.asking M L service).source.onVerifier own hearers at_
+                              (transcript ++ [(label, ([], ()))]) (Draw.reach draw)).bind _) ())
                         rw [Channel.run_bind]
                         refine Process.Within.bind
-                          (Draw.run_within
-                            (R := fun (sL : M.Val d.stateTy × Nat)
-                                (sR : List (List (M.Val d.unitTy) × (List Nat × Unit)) × Nat)
-                                (_ : Unit) =>
-                              sL.2 = sR.2 ∧ d.Replays M L sL.1 sR.1 ∧ sR.1 ≠ [])
-                            (fun sL sR z count kept => ?_) draw (next, 0)
-                            (transcript ++ [(label, ([], ()))], 0) ()
-                            ⟨rfl, ⟨[], Derived.replayed_take at_r took⟩, by simp⟩)
-                          fun out out' kept => ?_
-                        · obtain ⟨numbered, ⟨last', at'⟩, some_⟩ := kept
-                          cases z
-                          have drawn := Derived.replayed_drawn some_ at' count
-                          show Process.Within _ _ _ _
-                            (((d.served M L service own).clause
-                              (ROp.own (.request service) hearers (Telling.drawAt own at_ sR.2)
-                                [bytesTy, transcriptTy d.unitTy]
-                                (.cons (labelValue M d.session d.sessionBytes)
-                                  (.cons (Transcript.drawn sR.1 count) .nil))
-                                (.seq d.unitTy (some count))) ()).bind fun out =>
-                              .done ((out.1, (Transcript.drawn sR.1 count, sR.2 + 1)), out.2))
-                          rw [Derived.served_draw d service own hearers
-                            (drawOf_drawAt own at_ sR.2)]
-                          cases squeezed : d.squeezeAt M L sL.1 count with
-                          | error why =>
-                              rw [squeezed] at drawn
-                              rw [Derived.telling_source_error own hearers at_ squeezed, drawn]
-                              exact .halt why
-                          | ok out =>
-                              rw [squeezed] at drawn
-                              rw [Derived.telling_source_ok own hearers at_ squeezed, drawn]
-                              exact .done ⟨rfl, by rw [numbered], ⟨out.1, drawn⟩,
-                                Transcript.drawn_ne_nil _ _⟩
-                        · obtain ⟨⟨value', after'⟩, z'⟩ := out'
-                          obtain ⟨value, after⟩ := out
+                          (R := fun (out : List (M.Val d.unitTy) × M.Val d.stateTy)
+                              (out' : (List (M.Val d.unitTy) ×
+                                List (List (M.Val d.unitTy) × (List Nat × Unit))) × Unit) =>
+                            out.1 = out'.1.1 ∧ d.Replays M L out.2 out'.1.2)
+                          ?_ fun out out' kept => ?_
+                        · by_cases zero : Draw.reach draw = 0
+                          · have left : (d.telling M L).source.onVerifier own hearers at_ next
+                                (Draw.reach draw) = .done ([], next) := by
+                              unfold Telling.Source.onVerifier
+                              rw [ite_eq_left zero]
+                            have right : (d.asking M L service).source.onVerifier own hearers at_
+                                (transcript ++ [(label, ([], ()))]) (Draw.reach draw) =
+                                .done ([], transcript ++ [(label, ([], ()))]) := by
+                              unfold Telling.Source.onVerifier
+                              rw [ite_eq_left zero]
+                            rw [left, right]
+                            exact .done ⟨rfl, [], opened⟩
+                          · have drawn := Derived.replayed_drawn (by simp) opened
+                              (Draw.reach draw)
+                            have right : (d.served M L service own).run
+                                ((d.asking M L service).source.onVerifier own hearers at_
+                                  (transcript ++ [(label, ([], ()))]) (Draw.reach draw)) () =
+                                ((d.served M L service own).clause
+                                  (ROp.own (.request service) hearers (at_.under (.line own))
+                                    [bytesTy, transcriptTy d.unitTy]
+                                    (.cons (labelValue M d.session d.sessionBytes)
+                                      (.cons (Transcript.drawn
+                                        (transcript ++ [(label, ([], ()))]) (Draw.reach draw))
+                                        .nil))
+                                    (.seq d.unitTy (some (Draw.reach draw)))) ()).bind fun out =>
+                                  .done ((out.1, Transcript.drawn
+                                    (transcript ++ [(label, ([], ()))]) (Draw.reach draw)),
+                                    out.2) := by
+                              unfold Telling.Source.onVerifier
+                              rw [ite_eq_right zero]
+                              rfl
+                            rw [right, Derived.served_draw d service own hearers
+                              (coinOf_under own at_)]
+                            cases squeezed : d.squeezeAt M L next (Draw.reach draw) with
+                            | error why =>
+                                rw [squeezed] at drawn
+                                rw [Derived.telling_source_error own hearers at_ zero squeezed,
+                                  drawn]
+                                exact .halt why
+                            | ok out =>
+                                rw [squeezed] at drawn
+                                rw [Derived.telling_source_ok own hearers at_ zero squeezed,
+                                  drawn]
+                                exact .done ⟨rfl, out.1, drawn⟩
+                        · obtain ⟨⟨units', after'⟩, z'⟩ := out'
+                          obtain ⟨units, after⟩ := out
                           obtain ⟨same, kept⟩ := kept
                           cases same
-                          exact .call _ fun u _ => .done ⟨rfl, kept.2.1⟩
+                          show Process.Within _ _ _
+                            (match draw.read M (L.fnTable M) (Telling.exhaustedAt own at_)
+                                units' with
+                              | .error why => .halt why
+                              | .ok value =>
+                                  .call (ROp.give .message [] (at_.under (.line tell)) τ value)
+                                    fun _ => .done (value, after))
+                            ((d.served M L service own).run
+                              (match draw.read M (L.fnTable M) (Telling.exhaustedAt own at_)
+                                  units' with
+                                | .error why => .halt why
+                                | .ok value =>
+                                    .call (ROp.give .message [] (at_.under (.line tell)) τ value)
+                                      fun _ => .done (value, after')) z')
+                          cases draw.read M (L.fnTable M) (Telling.exhaustedAt own at_) units' with
+                          | error why => exact .halt why
+                          | ok value => exact .call _ fun u _ => .done ⟨rfl, kept⟩
           · show Process.Within _ _ _
               (if L.prover ∈ hearers then
                 (d.telling M L).coinOnVerifier tell own s law hearers at_ τ
@@ -924,11 +821,11 @@ theorem Derived.verifier_derived_within {d : L.DerivedPart} (some_ : L.derived =
 
 /-! ## On a run -/
 
-/-- **What the service answered at a draw's request of the line**, on a returning path of its
+/-- **What the service answered at the line's request for a coin**, on a returning path of its
 clause: the last units of the replay of the bytes and the transcript that the request carries,
 with nothing asked below. -/
 theorem Derived.served_answers (d : L.DerivedPart) (service own : Key) {hearers : List Role}
-    {at' at_ : Occurrence} {n : Nat} (draw : drawOf own at' = some (at_, n)) {count : Nat}
+    {at' at_ : Occurrence} (draw : coinOf own at' = some at_) {count : Nat}
     {session : M.Val bytesTy} {transcript : List (List (M.Val d.unitTy) × (List Nat × Unit))}
     {lower : List (Process.Step (RSig M))} {reply : M.Val (.seq d.unitTy (some count))}
     {z : Unit}
@@ -949,7 +846,7 @@ theorem Derived.served_answers (d : L.DerivedPart) (service own : Key) {hearers 
       exact ⟨rfl, out.1, rfl⟩
 
 /-- **What the service carries along a path of the verifier's asked line**: the steps below
-are the steps above without the requests at a draw's occurrence, each of which the service
+are the steps above without the line's requests for a coin, each of which the service
 answered and none of which is asked below. For a process that follows the automaton of
 `Lines.Derived.asksOf`, which the verifier under its asked line does
 (`Lines.Derived.verifier_asks`). -/
@@ -982,15 +879,14 @@ theorem Derived.served_carried {d : L.DerivedPart} (service : Key)
                     cases kind with
                     | coin law => exact Process.Path.of_passed here
                     | request asked =>
-                        cases found : drawOf Lines.tells at' with
+                        cases found : coinOf Lines.tells at' with
                         | none =>
                             rw [Derived.served_unadded d service Lines.tells found] at here
                             rw [Process.Path.of_passed here]
                             simp [drawRequest, found]
-                        | some draw =>
-                            obtain ⟨at_, n⟩ := draw
-                            obtain ⟨sameService, replyTy, _, _, transcript, _, same⟩ :=
-                              follows.1 at_ n found
+                        | some at_ =>
+                            obtain ⟨sameService, replyTy, _, transcript, _, same⟩ :=
+                              follows.1 at_ found
                             cases same
                             subst sameService
                             obtain ⟨count, sized⟩ : ∃ count, τ' = .seq d.unitTy (some count) :=
@@ -1010,8 +906,8 @@ theorem Derived.served_carried {d : L.DerivedPart} (service : Key)
 answered by the service that replays**: for a path of the verifier under its own lines where
 the coins are derived that returns, there is a path of the verifier under its lines where
 they are asked that returns the same, along which the service carried the steps of the first
-(`Channel.Carried`): each step is asked below as it is, or is a draw's request that the
-service answered. -/
+(`Channel.Carried`): each step is asked below as it is, or is the line's request for a coin
+that the service answered. -/
 theorem Derived.deployed_returns {d : L.DerivedPart} (some_ : L.derived = some d)
     (service : Key) {ins : HList (RV M L.verifier) L.entry.ins}
     {steps : List (Process.Step (RSig M))} {out : HList (RV M L.verifier) L.entry.outs}
@@ -1033,15 +929,15 @@ theorem Derived.deployed_returns {d : L.DerivedPart} (some_ : L.derived = some d
   exact (Channel.run_returned _ _).mp path''
 
 /-- **A returning run of the deployed verifier is a run of the asked verifier in which each
-draw is answered by the suite's replay of the session's bytes and of the transcript of the
+coin is answered by the suite's replay of the session's bytes and of the transcript of the
 statement and of everything that the verifier has got.** On a returning path of the verifier
 of a derived scheme under its own lines where the coins are derived, there is a returning
 path of its lines where they are asked, with the same result, such that: the deployed path's
-steps are that path's steps without its requests at a draw's occurrence (`Lines.drawRequest`);
+steps are that path's steps without its line's requests for a coin (`Lines.drawRequest`);
 no two of those requests carry the same operands (`Lines.Derived.verifier_questions_nodup`);
-and at each such request the reply is the units of the last draw of `Lines.Derived.replayed`
+and at each such request the reply is the last units of `Lines.Derived.replayed`
 at the session's bytes and a transcript, which is `Lines.Derived.transcriptOf` of the
-verifier's statement and of what it has seen along the steps before, with the draw. What it
+verifier's statement and of what it has seen along the steps before, with the coin. What it
 has seen is read along the asked path's steps; the messages among them are the deployed
 path's, since only requests are left out.
 `Lines.Derived.deployed_returns`, with `Lines.Derived.verifier_asks` at the steps before the
@@ -1061,13 +957,13 @@ theorem Derived.deployed_draws {d : L.DerivedPart} (some_ : L.derived = some d) 
       ((upper.filter (drawRequest M Lines.tells)).map (requestOperands M)).Nodup ∧
       ∀ (pre post : List (Process.Step (RSig M))) (asked : Key) (hearers : List Role)
         (at' : Occurrence) (operands : List V.Ty) (payload : HList M.Val operands) (τ' : V.Ty)
-        (reply : M.Val τ') (at_ : Occurrence) (n : Nat),
+        (reply : M.Val τ') (at_ : Occurrence),
         upper = pre ++ ⟨.own (.request asked) hearers at' operands payload τ', reply⟩ :: post →
-        drawOf Lines.tells at' = some (at_, n) →
+        coinOf Lines.tells at' = some at_ →
         ∃ (transcript : M.Val (transcriptTy d.unitTy)) (s : M.Val d.stateTy)
           (units : List (M.Val d.unitTy)),
           d.transcriptOf M L (statementValues M L.verifier L.prover L.verifier ins)
-            (Seen.afterDraw M (seenAlong M L pre) at_ n (countOf τ')).1 = some transcript ∧
+            (Seen.afterDraw M (seenAlong M L pre) at_ (countOf τ')).1 = some transcript ∧
           d.replayed M L (labelValue M d.session d.sessionBytes) transcript = .ok (s, units) ∧
           (⟨τ', reply⟩ : (τ : V.Ty) × M.Val τ) =
             ⟨.seq d.unitTy (some (countOf τ')), units⟩ := by
@@ -1075,11 +971,11 @@ theorem Derived.deployed_draws {d : L.DerivedPart} (some_ : L.derived = some d) 
   refine ⟨upper, path',
     Derived.served_carried service _ (Derived.verifier_asks some_ service ins) path' carried,
     Derived.verifier_questions_nodup some_ service path', ?_⟩
-  intro pre post asked hearers at' operands payload τ' reply at_ n split draw
+  intro pre post asked hearers at' operands payload τ' reply at_ split draw
   subst split
   have asks := Process.Follows.at_path _ (Derived.verifier_asks some_ service ins)
     (Process.Path.arrives path') (fun _ _ => trivial)
-  obtain ⟨sameService, replyTy, _, _, transcript, made, same⟩ := asks at_ n draw
+  obtain ⟨sameService, replyTy, _, transcript, made, same⟩ := asks at_ draw
   obtain ⟨s₁, s₂, lower₁, answered⟩ := Channel.Carried.at carried
   cases same
   subst sameService
