@@ -616,8 +616,9 @@ every declaration):
   (`Process.Within.returned`). The suite's replay (`Lines.Derived.replayed`: `start` on a
   session's bytes, then `absorb` and `squeeze` along a transcript's entries) and the service
   that replays (`Lines.Derived.served`, a channel with no state that answers a coin's request
-  by the replay of what it carries). **The verifier that deploys is within the asked verifier
-  under the service** (`Lines.Derived.verifier_derived_within`; no hypothesis beyond that the
+  by the replay of what it carries). **The constructed verifier where the coins are derived is
+  within the constructed verifier of the asked world under the service**
+  (`Lines.Derived.verifier_derived_within`; no hypothesis beyond that the
   scheme is derived), by the invariant that the suite's state is the replay of the transcript
   (`Lines.Derived.Replays`, with `replayed_take`, `replayed_drawn`,
   `replayedFrom_statement`), a clause at a time (`Lines.Derived.served_clause`,

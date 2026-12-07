@@ -358,8 +358,8 @@ plan reads nothing has no instance.
 **The verifier that deploys is the asked verifier under a service that replays the suite**
 (`Zkc/Core/Scheme/LinesReplay.lean`, `Zkc/Core/Process/Within.lean`). The statements above are
 of the world that asks a service; what deploys squeezes a coin's units from the suite's
-state. `Lines.Derived.verifier_derived_within`: the verifier of a derived scheme under its own
-lines where the coins are derived is within its lines where they are asked, under
+state. `Lines.Derived.verifier_derived_within`: the constructed verifier of a derived scheme
+where the coins are derived is within its constructed verifier where they are asked, under
 `Lines.Derived.served`, a channel with no state that answers each request of a coin by the
 last units of the suite's replay (`Lines.Derived.replayed`: `start` on the
 bytes that the request carries, then `absorb` on each entry's units and `squeeze` at each of
