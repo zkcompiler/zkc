@@ -32,9 +32,9 @@ private def proverEnd (L : Lines deployVocab) (witness statement : Nat) :
     | _ => none
 
 /-- **The units that the composite scheme draws**, by the schedule written out: after the
-statement, the commitment at the site `12` and the label of the coin `13`, two draws of one byte
-for the pair (a scalar and an index below two); after the label of the coin `14`, the two bytes
-of one draw of two. -/
+statement, the commitment at the site `12` and the label of the coin `13`, the two bytes of the
+pair's reach (one for a scalar, one for an index below two); after the label of the coin `14`,
+the two bytes of that coin. -/
 private def compositeDraws (session : List Nat) (statement commitment : Nat) :
     List Nat × List Nat :=
   let pair := scheduleDraws (· % 256)
@@ -61,16 +61,17 @@ private def naturalDraws (session : List Nat) (statement commitment : Nat) : Lis
         ⟨[], ⟨12⟩⟩ [commitment]) ⟨[], ⟨13⟩⟩) 1).1
 
 def runLineDrawsSuite (env : SuiteEnv) : Nat × Array String := runChecks do
-  -- A coin whose first draw the decoder rejects and whose second it takes: over the decoder
-  -- that rejects a byte from `88` on, with the bound `4`, at the witness `1` and its statement
-  -- `2` the suite squeezes `188`, rejected, then `3`, the challenge `3`; the prover gives
-  -- `[9, 5 + 3 · 1]` and the verifier, which draws the same two, accepts it
+  -- A coin whose first unit the decoder rejects and whose second it takes: over the decoder
+  -- that rejects a byte from `88` on, with the bound `4`, at the witness `2` and its statement
+  -- `4` the suite's squeeze for the coin begins `137`, rejected, then `37`, the challenge
+  -- `37 mod 11 = 4`; the prover gives `[9, 5 + 4 · 2]` and the verifier, which reads the same
+  -- units, accepts it
   match env.linesOf rejectingBoundDecl with
   | some L =>
       expectEq "draws_first_rejected_second_taken"
-        ((sessionOf L).map fun session => schnorrDraws session 2 9 2, provedAndAccepted L 1 2)
-        (some [188, 3], some ([9, 8], true))
-      expect "draws_first_rejected_row" <| toyRowAt env.admittedSuite rejectingBoundDecl 1 2
+        ((sessionOf L).map fun session => schnorrDraws session 4 9 2, provedAndAccepted L 2 4)
+        (some [137, 37], some ([9, 2], true))
+      expect "draws_first_rejected_row" <| toyRowAt env.admittedSuite rejectingBoundDecl 2 4
   | none => expect "rejecting_bound_resolves" false "rejectingBoundDecl failed to resolve"
 
   -- The bound: with no declared bound the decoder has one draw. At the witness `5` and its
@@ -88,19 +89,21 @@ def runLineDrawsSuite (env : SuiteEnv) : Nat × Array String := runChecks do
         (some (.declared .exhausted ⟨[.line Lines.tells], ⟨13⟩⟩),
           some (.declared .exhausted ⟨[.line Lines.tells], ⟨13⟩⟩))
   | none => expect "rejecting_resolves" false "rejectingDecl failed to resolve"
-  -- The same decoder with the bound `4` declared (the declaration and so the session differ): at
-  -- the same witness the suite squeezes `204`, `139` and `121`, rejected, and `53`, taken at the
-  -- last draw that the bound allows: the challenge `53 mod 11 = 9`, the response `5 + 9 · 5`
+  -- The same decoder with the bound `4` declared: the coin's reach is four units, squeezed by
+  -- one request. At the witness `10` and its statement `12` they are `95`, `186` and `222`,
+  -- rejected, and `2`, taken at the last unit that the bound allows: the challenge `2`, the
+  -- response `5 + 2 · 10`
   match env.linesOf rejectingBoundDecl with
   | some L =>
       expectEq "draws_bound_larger_found"
-        ((sessionOf L).map fun session => schnorrDraws session 9 9 4, provedAndAccepted L 5 9)
-        (some [204, 139, 121, 53], some ([9, 6], true))
+        ((sessionOf L).map fun session => schnorrDraws session 12 9 4, provedAndAccepted L 10 12)
+        (some [95, 186, 222, 2], some ([9, 3], true))
   | none => expect "rejecting_bound_resolves" false "rejectingBoundDecl failed to resolve"
 
-  -- A coin of a composite type and a coin of units, end to end: the pair is drawn as a scalar
-  -- and an index below two, one byte each, and the two bytes at once by the suite's `squeeze` at
-  -- the count `2`; the verifier draws the same and accepts
+  -- A coin of a composite type and a coin of units, end to end: the pair is read as a scalar
+  -- and an index below two, one byte each, and the other coin is two bytes; each coin's reach
+  -- is two, given by one request to the suite's `squeeze` at `2`; the verifier reads the same
+  -- and accepts
   match env.linesOf compositeDecl with
   | some L =>
       expectEq "draws_composite_proof"

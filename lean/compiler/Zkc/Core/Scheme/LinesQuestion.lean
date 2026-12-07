@@ -15,32 +15,31 @@ the question names them.
 
 **The view** of the verifier (`Lines.Seen`) is, in order, each message that it has got from
 the prover, with its site, its type and its value, and each coin that the prover hears, with
-its site and the counts drawn of it so far. It is by site, as the labels are: in a loop the
+its site and the reach that was asked of it (none where its draw reads no unit). It is by site, as the labels are: in a loop the
 entries of the iterations have one label, and their order tells them apart. The record's table
 of what is absorbed is not in its definition.
 
 **The transcript of a statement and a view** (`Lines.Derived.transcriptOf`) is the statement's
 entries, one an input under the label of its number, and then an entry an element of the view:
 a message's units under the label of its site, and the units of a coin's label with its
-counts. It does not call the line's clause.
+reach. It does not call the line's clause.
 
 **The invariant** (`Lines.Derived.verifier_asks`). On every path of replies, the verifier's
 meaning under the scheme's own lines of the asked world (what `Lines.verifies` runs under the
 transport's reader) follows an automaton over the events below the line whose state is the
-view, with whether a draw was asked since the last tell (`Lines.seenAfter`): a message that
-the verifier gets from the prover adds a message; a request at the occurrence of a draw
-(`Telling.drawAt`) adds a coin, or a count to the last coin; the tell adds a coin that asked
-nothing. The automaton allows a request at the occurrence of the draw numbered `n` of a coin
-only where (`Lines.Derived.asksOf`) it is of the line's service and asks units of the suite's
-unit type; the view after the draw ends with that coin, at its site, with `n + 1` counts;
-every element of that view is at a place of the record (`Lines.Derived.Placed`: a message at a
-site and of a type that the table has, a coin at a site with a plan); and its operands are
-the session's bytes and the transcript of the statement and of that view. It has no
-hypothesis beyond that the scheme is derived. A message that is got after the last draw is in
-no question; one that is got before a draw is in that draw's question.
+view, with whether a coin was asked since the last tell (`Lines.seenAfter`): a message that
+the verifier gets from the prover adds a message; the line's request for a coin
+(`Telling.askedAt`) adds the coin with the reach that it asks; the tell adds a coin that asked
+nothing. The automaton allows the line's request for a coin only where
+(`Lines.Derived.asksOf`) it is of the line's service and asks units of the suite's unit type;
+every element of the view with that coin is at a place of the record (`Lines.Derived.Placed`:
+a message at a site and of a type that the table has, a coin at a site with a plan); and its
+operands are the session's bytes and the transcript of the statement and of that view. It has
+no hypothesis beyond that the scheme is derived. A message that is got after the last coin is
+in no question; one that is got before a coin is in that coin's question.
 
 It rests on three facts. What the line does (`Lines.Derived.asking_names`, by
-`Process.Follows.under` and, inside a coin, `Draw.run_follows`): a message that the table
+`Process.Follows.under`): a message that the table
 flags extends the line's transcript, and a coin is asked with the transcript at that point.
 That the table flags enough (`roleMeaning_absorbsFirst`, `Scheme/AbsorbOrder.lean`, with the
 cover's clause `Lines.derived_flagged`): the verifier's meaning asks no coin that the prover
@@ -68,7 +67,7 @@ one: for statements of the entry's types (the verifier's is, `Lines.statement_ty
 values cross, and views whose messages' values cross. So two runs of the verifier, on two
 parts of inputs and two paths of replies that each arrive at a draw's request
 (`Process.Path`), with the same operands, have one statement and have seen the same
-(`Lines.seenAlong`, by `Process.Follows.at_path`). A view has a coin's site and counts, not
+(`Lines.seenAlong`, by `Process.Follows.at_path`). A view has a coin's site and reach, not
 the units that the service answered: where the service is a function, those are fixed by the
 earlier questions, and nothing here supposes that. That the values which the verifier is
 given cross is not proved here: of its inputs it is a condition on who runs it, and of the
@@ -122,7 +121,8 @@ structure UnitsLawful (d : L.DerivedPart) : Prop where
     (d.format M L τ).ReadsBack (Ty.Crosses M.toCarriers τ)
 
 /-- An element of what the verifier has seen under its asking line: a message that it got
-from the prover, or a coin that the prover hears with the counts drawn of it. -/
+from the prover, or a coin that the prover hears with the reach asked of it: one number, or
+none where the coin's draw reads no unit. -/
 inductive Seen where
   | message (site : Site) (τ : V.Ty) (x : M.Val τ)
   | coin (site : Site) (counts : List Nat)
@@ -733,81 +733,38 @@ theorem Derived.transcriptOf_drawn {d : L.DerivedPart}
 
 /-! ## What the verifier's asking line has taken, read off the events below it -/
 
-/-- The coin and the number of a draw, where an occurrence is that of a draw that a line of
-the key made. -/
-def drawOf (own : Key) (at' : Occurrence) : Option (Occurrence × Nat) :=
+/-- The coin of an occurrence that a line added under the key: of the line's request for the
+coin's units (`Telling.askedAt`), and of its tell. -/
+def coinOf (key : Key) (at' : Occurrence) : Option Occurrence :=
   match at'.path with
-  | .line k :: .iteration k' n :: rest =>
-      if k = own ∧ k' = own then some (⟨rest, at'.key⟩, n) else none
+  | .line k :: rest => if k = key then some ⟨rest, at'.key⟩ else none
   | _ => none
 
-/-- The coin of a tell, where an occurrence is one that a line told at under the key. -/
-def toldOf (tell : Key) (at' : Occurrence) : Option Occurrence :=
-  match at'.path with
-  | .line k :: rest => if k = tell then some ⟨rest, at'.key⟩ else none
-  | _ => none
+theorem coinOf_under (key : Key) (at_ : Occurrence) :
+    coinOf key (at_.under (.line key)) = some at_ := by
+  simp [coinOf, Occurrence.under]
 
-theorem drawOf_drawAt (own : Key) (at_ : Occurrence) (n : Nat) :
-    drawOf own (Telling.drawAt own at_ n) = some (at_, n) := by
-  simp [drawOf, Telling.drawAt, Occurrence.under]
-
-theorem toldOf_under (tell : Key) (at_ : Occurrence) :
-    toldOf tell (at_.under (.line tell)) = some at_ := by
-  simp [toldOf, Occurrence.under]
-
-theorem drawOf_unadded (own : Key) {at_ : Occurrence} (clean : at_.addedByLine = false) :
-    drawOf own at_ = none := by
+theorem coinOf_unadded (key : Key) {at_ : Occurrence} (clean : at_.addedByLine = false) :
+    coinOf key at_ = none := by
   obtain ⟨path, key⟩ := at_
   cases path with
   | nil => rfl
   | cons frame rest => cases frame <;> first | rfl | cases clean
 
-theorem toldOf_unadded (tell : Key) {at_ : Occurrence} (clean : at_.addedByLine = false) :
-    toldOf tell at_ = none := by
-  obtain ⟨path, key⟩ := at_
-  cases path with
-  | nil => rfl
-  | cons frame rest => cases frame <;> first | rfl | cases clean
-
-/-- The count of the units that a request of a draw asks: its reply's size. -/
+/-- The reach that a coin's request asks: its reply's size. -/
 def countOf : V.Ty → Nat
   | .seq _ (some count) => count
   | _ => 0
 
 variable (M)
 
-/-- A view whose last coin has one more draw. -/
-def Seen.drawn : List (Seen M) → Nat → List (Seen M)
-  | [], _ => []
-  | [last], count =>
-      match last with
-      | .coin site counts => [.coin site (counts ++ [count])]
-      | other => [other]
-  | first :: second :: rest, count => first :: Seen.drawn (second :: rest) count
-
-variable {M}
-
-theorem Seen.drawn_append (site : Site) (counts : List Nat) (count : Nat) :
-    ∀ (base : List (Seen M)),
-      Seen.drawn M (base ++ [.coin site counts]) count = base ++ [.coin site (counts ++ [count])]
-  | [] => rfl
-  | [one] => by
-      show one :: Seen.drawn M [.coin site counts] count = _
-      rfl
-  | first :: second :: rest => by
-      show first :: Seen.drawn M ((second :: rest) ++ [.coin site counts]) count = _
-      rw [Seen.drawn_append site counts count (second :: rest)]
-      rfl
-
-variable (M)
-
-/-- The view after a draw of a count at a coin: the coin with that count where it is the
-coin's first draw, and one more count at the last coin otherwise; a draw was asked. -/
-def Seen.afterDraw (q : List (Seen M) × Bool) (at_ : Occurrence) (n count : Nat) :
+/-- The view after the line's request for a coin, of a reach: the coin with that reach; a
+coin was asked. -/
+def Seen.afterDraw (q : List (Seen M) × Bool) (at_ : Occurrence) (reach : Nat) :
     List (Seen M) × Bool :=
-  if n = 0 then (q.1 ++ [.coin at_.site [count]], true) else (Seen.drawn M q.1 count, true)
+  (q.1 ++ [.coin at_.site [reach]], true)
 
-/-- **The view after an event below the verifier's asking line**, with whether a draw was
+/-- **The view after an event below the verifier's asking line**, with whether a coin was
 asked since the last tell. A message that the verifier gets from the prover joins the view,
 whatever the record's table says of it. -/
 def seenAfter (prover : Role) (tell own : Key)
@@ -815,11 +772,11 @@ def seenAfter (prover : Role) (tell own : Key)
   | .get _ giver at_ τ, x =>
       if giver = prover then (q.1 ++ [.message at_.site τ x], q.2) else q
   | .own (.request _) _ at' _ _ τ', _ =>
-      match drawOf own at' with
-      | some (at_, n) => Seen.afterDraw M q at_ n (countOf τ')
+      match coinOf own at' with
+      | some at_ => Seen.afterDraw M q at_ (countOf τ')
       | none => q
   | .give _ _ at' _ _, _ =>
-      match toldOf tell at' with
+      match coinOf tell at' with
       | some at_ => if q.2 = true then (q.1, false) else (q.1 ++ [.coin at_.site []], false)
       | none => q
   | .own (.coin _) _ _ _ _ _, _ => q
@@ -829,22 +786,19 @@ def seenAfter (prover : Role) (tell own : Key)
 
 variable (L)
 
-/-- **What the automaton allows below the verifier's asking line**: a request at the
-occurrence of the draw numbered `n` of a coin, which the line makes, is of the line's service
-and asks units of the suite's unit type; the view after the draw ends with that coin, at its
-site, with `n + 1` counts; every element of that view is at a place of the record
-(`Lines.Derived.Placed`); and the request's operands are the session's bytes and the
-transcript of the statement and of that view. Every other event is allowed. -/
+/-- **What the automaton allows below the verifier's asking line**: the line's request for a
+coin is of the line's service and asks units of the suite's unit type; every element of the
+view with that coin is at a place of the record (`Lines.Derived.Placed`); and the request's
+operands are the session's bytes and the transcript of the statement and of that view. Every
+other event is allowed. -/
 def Derived.asksOf (d : L.DerivedPart) (statement : List ((τ : V.Ty) × M.Val τ))
     (service own : Key) (q : List (Seen M) × Bool) : ROp M → Prop
   | .own (.request asked) _ at' ins payload τ' =>
-      ∀ at_ n, drawOf own at' = some (at_, n) →
+      ∀ at_, coinOf own at' = some at_ →
         asked = service ∧ τ' = .seq d.unitTy (some (countOf τ')) ∧
-        (∃ base counts, (Seen.afterDraw M q at_ n (countOf τ')).1 =
-          base ++ [.coin at_.site counts] ∧ counts.length = n + 1) ∧
-        (∀ seen, seen ∈ (Seen.afterDraw M q at_ n (countOf τ')).1 → d.Placed M L seen) ∧
+        (∀ seen, seen ∈ (Seen.afterDraw M q at_ (countOf τ')).1 → d.Placed M L seen) ∧
         ∃ transcript : M.Val (transcriptTy d.unitTy),
-          d.transcriptOf M L statement (Seen.afterDraw M q at_ n (countOf τ')).1 =
+          d.transcriptOf M L statement (Seen.afterDraw M q at_ (countOf τ')).1 =
             some transcript ∧
           (⟨ins, payload⟩ : (ins : List V.Ty) × HList M.Val ins) =
             ⟨[bytesTy, transcriptTy d.unitTy],
@@ -885,7 +839,7 @@ theorem derived_flagged {d : L.DerivedPart} (some_ : L.derived = some d) :
   rw [need] at second
   exact second
 
-/-- **Under the verifier's asking line, each draw asks with the transcript of the statement
+/-- **Under the verifier's asking line, each coin is asked with the transcript of the statement
 and of everything that the verifier has got from the prover.** For a process that asks at
 occurrences of a program and asks no coin that the prover hears after a message of the prover
 that the record's table leaves out (`Program.AbsorbsFirst`, which the verifier's meaning does:
@@ -997,15 +951,15 @@ theorem Derived.asking_names (d : L.DerivedPart) (service tell own : Key)
       have unadded : at_.addedByLine = false := Occurrence.addedByLine_ofProgram ok.2
       cases kind with
       | request service' =>
-          refine ⟨fun at0 n found => ?_, fun v _ => ?_⟩
-          · rw [drawOf_unadded own unadded] at found
+          refine ⟨fun at0 found => ?_, fun v _ => ?_⟩
+          · rw [coinOf_unadded own unadded] at found
             cases found
           · have state : seenAfter M L.prover tell own q'
                 (.own (.request service') hearers at_ ins payload τ) v = q' := by
-              show (match drawOf own at_ with
-                | some (at_, n) => Seen.afterDraw M q' at_ n (countOf τ)
+              show (match coinOf own at_ with
+                | some at_ => Seen.afterDraw M q' at_ (countOf τ)
                 | none => q') = q'
-              rw [drawOf_unadded own unadded]
+              rw [coinOf_unadded own unadded]
             rw [state]
             exact ⟨trivial, fun clear => related (absorbsFirstNext_clear clear)⟩
       | coin law =>
@@ -1062,88 +1016,71 @@ theorem Derived.asking_names (d : L.DerivedPart) (service tell own : Key)
                     exact coinPlaced counts
                 dsimp only
                 refine Process.Follows.bind
-                  (Draw.run_follows M
-                    (R := fun (v : List (Seen M) × Bool)
-                        (ρ : M.Val (transcriptTy d.unitTy) × Nat) =>
-                      ∃ counts : List Nat, counts.length = ρ.2 ∧
-                        d.transcriptOf M L statement (q'.1 ++ [.coin at_.site counts]) =
-                          some ρ.1 ∧
-                        ((ρ.2 = 0 ∧ v = (q'.1, false)) ∨
-                          (0 < ρ.2 ∧ v = (q'.1 ++ [.coin at_.site counts], true))))
-                    (fun v ρ count kept => ?_) (fun _ _ _ _ _ _ => trivial) (fun _ => trivial)
-                    (fun _ => trivial) b.1 q' (b.2, 0)
-                    ⟨[], rfl, by rw [state]; exact opened, .inl ⟨rfl, Prod.ext rfl flag⟩⟩)
-                  fun v out kept => ?_
-                · obtain ⟨counts, length, made, where_⟩ := kept
-                  have after : Seen.afterDraw M v at_ ρ.2 count =
-                      (q'.1 ++ [.coin at_.site (counts ++ [count])], true) := by
-                    rcases where_ with ⟨zero, rfl⟩ | ⟨positive, rfl⟩
-                    · have none_ : counts = [] := List.length_eq_zero_iff.mp (length.trans zero)
-                      subst none_
-                      show (if ρ.2 = 0 then _ else _) = _
-                      rw [ite_eq_left zero]
-                      rfl
-                    · show (if ρ.2 = 0 then _ else _) = _
-                      rw [ite_eq_right (Nat.pos_iff_ne_zero.mp positive)]
-                      show (Seen.drawn M (q'.1 ++ [.coin at_.site counts]) count, true) = _
-                      rw [Seen.drawn_append]
-                  have drawn := Derived.transcriptOf_drawn count made
-                  refine ⟨fun at0 n found => ?_, fun units _ => ?_⟩
-                  · have found' : drawOf own (Telling.drawAt own at_ ρ.2) = some (at0, n) := found
-                    rw [drawOf_drawAt] at found'
-                    obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj found')
-                    refine ⟨rfl, rfl, ⟨q'.1, counts ++ [count], ?_, ?_⟩, ?_,
-                      Transcript.drawn ρ.1 count, ?_, rfl⟩
-                    · show (Seen.afterDraw M v at_ ρ.2 count).1 = _
-                      rw [after]
-                    · rw [List.length_append, length]
-                      rfl
-                    · show ∀ seen, seen ∈ (Seen.afterDraw M v at_ ρ.2 count).1 → _
-                      rw [after]
-                      exact placesWith _
-                    · show d.transcriptOf M L statement (Seen.afterDraw M v at_ ρ.2 count).1 = _
-                      rw [after]
-                      exact drawn
-                  · have next : seenAfter M L.prover tell own v
-                        (.own (.request service) hearers (Telling.drawAt own at_ ρ.2)
+                  (onDone := fun (v : List (Seen M) × Bool)
+                      (out : List (M.Val (d.asking M L service).unitTy) ×
+                        M.Val (transcriptTy d.unitTy)) =>
+                    ∃ counts : List Nat,
+                      d.transcriptOf M L statement (q'.1 ++ [.coin at_.site counts]) =
+                        some out.2 ∧
+                      ((counts = [] ∧ v = (q'.1, false)) ∨
+                        v = (q'.1 ++ [.coin at_.site counts], true)))
+                  ?_ fun v out kept => ?_
+                · unfold Telling.Source.onVerifier
+                  by_cases zero : Draw.reach b.1 = 0
+                  · rw [ite_eq_left zero]
+                    exact ⟨[], by rw [state]; exact opened, .inl ⟨rfl, Prod.ext rfl flag⟩⟩
+                  · rw [ite_eq_right zero]
+                    have opened' : d.transcriptOf M L statement (q'.1 ++ [.coin at_.site []]) =
+                        some b.2 := by rw [state]; exact opened
+                    have drawn := Derived.transcriptOf_drawn (Draw.reach b.1) opened'
+                    have after : Seen.afterDraw M q' at_ (Draw.reach b.1) =
+                        (q'.1 ++ [.coin at_.site [Draw.reach b.1]], true) := rfl
+                    refine ⟨fun at0 found => ?_, fun units _ => ?_⟩
+                    · have found' : coinOf own (at_.under (.line own)) = some at0 := found
+                      rw [coinOf_under] at found'
+                      cases found'
+                      exact ⟨rfl, rfl, placesWith _, Transcript.drawn b.2 (Draw.reach b.1), drawn,
+                        rfl⟩
+                    · have next : seenAfter M L.prover tell own q'
+                          (.own (.request service) hearers (Telling.askedAt own at_)
+                            [bytesTy, transcriptTy d.unitTy]
+                            (.cons (labelValue M d.session d.sessionBytes)
+                              (.cons (Transcript.drawn b.2 (Draw.reach b.1)) .nil))
+                            (.seq d.unitTy (some (Draw.reach b.1)))) units =
+                          (q'.1 ++ [.coin at_.site [Draw.reach b.1]], true) := by
+                        show (match coinOf own (at_.under (.line own)) with
+                          | some at_ => Seen.afterDraw M q' at_ (Draw.reach b.1)
+                          | none => q') = _
+                        rw [coinOf_under]
+                        exact after
+                      show Process.Follows _ _ _ _ _ (seenAfter M L.prover tell own q'
+                        (.own (.request service) hearers (Telling.askedAt own at_)
                           [bytesTy, transcriptTy d.unitTy]
                           (.cons (labelValue M d.session d.sessionBytes)
-                            (.cons (Transcript.drawn ρ.1 count) .nil))
-                          (.seq d.unitTy (some count))) units =
-                        (q'.1 ++ [.coin at_.site (counts ++ [count])], true) := by
-                      show (match drawOf own (Telling.drawAt own at_ ρ.2) with
-                        | some (at_, n) => Seen.afterDraw M v at_ n count
-                        | none => v) = _
-                      rw [drawOf_drawAt]
-                      exact after
-                    show Process.Follows _ _ _ _ _ (seenAfter M L.prover tell own v
-                      (.own (.request service) hearers (Telling.drawAt own at_ ρ.2)
-                        [bytesTy, transcriptTy d.unitTy]
-                        (.cons (labelValue M d.session d.sessionBytes)
-                          (.cons (Transcript.drawn ρ.1 count) .nil))
-                        (.seq d.unitTy (some count))) units)
-                      (.done (units, (Transcript.drawn ρ.1 count, ρ.2 + 1)))
-                    rw [next]
-                    exact ⟨counts ++ [count], by rw [List.length_append, length]; rfl, drawn,
-                      .inr ⟨Nat.succ_pos _, rfl⟩⟩
-                · obtain ⟨counts, length, made, where_⟩ := kept
-                  refine ⟨trivial, fun u _ => ?_⟩
-                  have next : seenAfter M L.prover tell own v
-                      (.give .message [] (at_.under (.line tell)) τ out.1) u =
-                      (q'.1 ++ [.coin at_.site counts], false) := by
-                    show (match toldOf tell (at_.under (.line tell)) with
-                      | some at_ =>
-                          if v.2 = true then (v.1, false)
-                          else (v.1 ++ [Seen.coin at_.site []], false)
-                      | none => v) = _
-                    rw [toldOf_under]
-                    rcases where_ with ⟨zero, rfl⟩ | ⟨positive, rfl⟩
-                    · have none_ : counts = [] := List.length_eq_zero_iff.mp (length.trans zero)
-                      subst none_
-                      rfl
-                    · rfl
-                  rw [next]
-                  exact ⟨trivial, fun _ => ⟨rfl, made, placesWith counts⟩⟩
+                            (.cons (Transcript.drawn b.2 (Draw.reach b.1)) .nil))
+                          (.seq d.unitTy (some (Draw.reach b.1)))) units)
+                        (.done (units, Transcript.drawn b.2 (Draw.reach b.1)))
+                      rw [next]
+                      exact ⟨[Draw.reach b.1], drawn, .inr rfl⟩
+                · obtain ⟨counts, made, where_⟩ := kept
+                  split
+                  · trivial
+                  · next value _ =>
+                      refine ⟨trivial, fun u _ => ?_⟩
+                      have next : seenAfter M L.prover tell own v
+                          (.give .message [] (at_.under (.line tell)) τ value) u =
+                          (q'.1 ++ [.coin at_.site counts], false) := by
+                        show (match coinOf tell (at_.under (.line tell)) with
+                          | some at_ =>
+                              if v.2 = true then (v.1, false)
+                              else (v.1 ++ [Seen.coin at_.site []], false)
+                          | none => v) = _
+                        rw [coinOf_under]
+                        rcases where_ with ⟨rfl, rfl⟩ | rfl
+                        · rfl
+                        · rfl
+                      rw [next]
+                      exact ⟨trivial, fun _ => ⟨rfl, made, placesWith counts⟩⟩
           · show Process.Follows _ _ _ _ _ _
               (if L.prover ∈ hearers then
                 (d.asking M L service).coinOnVerifier tell own s law hearers at_ τ
@@ -1156,10 +1093,10 @@ theorem Derived.asking_names (d : L.DerivedPart) (service tell own : Key)
       refine ⟨trivial, fun u _ => ?_⟩
       have state : seenAfter M L.prover tell own q'
           (.give kind getters at_ τ x) u = q' := by
-        show (match toldOf tell at_ with
+        show (match coinOf tell at_ with
           | some at_ => if q'.2 = true then (q'.1, false) else (q'.1 ++ [.coin at_.site []], false)
           | none => q') = q'
-        rw [toldOf_unadded tell unadded]
+        rw [coinOf_unadded tell unadded]
       rw [state]
       exact ⟨trivial, fun clear => related (absorbsFirstNext_clear clear)⟩
   | hear kind owner at_ τ =>
@@ -1193,8 +1130,8 @@ theorem Derived.verifier_asks {d : L.DerivedPart} (some_ : L.derived = some d) (
       (d.asksOf M L (statementValues M L.verifier L.prover L.verifier ins) service Lines.tells)
       (seenAfter M L.prover Lines.tellsVerifier Lines.tells) (fun _ _ => True)
       (fun _ _ => True) ([], false)
-      (underRoles (L.verifierLines M (.asked service) ins)
-        (roleMeaning M L.admitted.program L.callee L.verifier [] ins)) := by
+      (L.constructedVerifier M (.asked service) ins) := by
+  unfold constructedVerifier
   rw [L.verifierLines_asked some_]
   show Process.Follows _ _ _ _ _ _ (RoleLine.under _ _)
   unfold RoleLine.under Telling.verifierLine
@@ -1216,13 +1153,13 @@ theorem statement_types (ins : HList (RV M L.verifier) L.entry.ins) :
       statementOf L.entry L.prover L.verifier :=
   statementValues_types M (.inr rfl) ins
 
-/-- **The operands of a draw's request name the statement and the view**: where the automaton
-allows two requests with the same operands, each at a draw's occurrence, from two statements
-and two views, the statements are one and the views after the two draws are one. For
+/-- **The operands of a coin's request name the statement and the view**: where the automaton
+allows two requests with the same operands, each the line's for a coin, from two statements
+and two views, the statements are one and the views with the two coins are one. For
 statements of the entry's types whose values cross and views whose messages' values cross,
 under the law of the suite's unit layout at the scheme. The two requests may be at two
 occurrences, of two services, with two types of reply: what a service is asked with is the
-operands. A view has a coin's site and the counts drawn of it, not the units that the service
+operands. A view has a coin's site and the reach asked of it, not the units that the service
 answered. -/
 theorem Derived.asksOf_injective {d : L.DerivedPart} (some_ : L.derived = some d)
     (lawful : L.UnitsLawful M d) {statement statement' : List ((τ : V.Ty) × M.Val τ)}
@@ -1231,20 +1168,20 @@ theorem Derived.asksOf_injective {d : L.DerivedPart} (some_ : L.derived = some d
     (crosses : ∀ input, input ∈ statement → Ty.Crosses M.toCarriers input.1 input.2)
     (crosses' : ∀ input, input ∈ statement' → Ty.Crosses M.toCarriers input.1 input.2)
     {service service' own own' asked asked' : Key} {hearers hearers' : List Role}
-    {at' at'' at_ at_' : Occurrence} {n n' : Nat} {ins : List V.Ty} {payload : HList M.Val ins}
+    {at' at'' at_ at_' : Occurrence} {ins : List V.Ty} {payload : HList M.Val ins}
     {τ' τ'' : V.Ty} {q q' : List (Seen M) × Bool}
-    (draw : drawOf own at' = some (at_, n)) (draw' : drawOf own' at'' = some (at_', n'))
+    (draw : coinOf own at' = some at_) (draw' : coinOf own' at'' = some at_')
     (asks : d.asksOf M L statement service own q
       (.own (.request asked) hearers at' ins payload τ'))
     (asks' : d.asksOf M L statement' service' own' q'
       (.own (.request asked') hearers' at'' ins payload τ''))
-    (valid : ∀ seen, seen ∈ (Seen.afterDraw M q at_ n (countOf τ')).1 → seen.Crosses M)
-    (valid' : ∀ seen, seen ∈ (Seen.afterDraw M q' at_' n' (countOf τ'')).1 → seen.Crosses M) :
+    (valid : ∀ seen, seen ∈ (Seen.afterDraw M q at_ (countOf τ')).1 → seen.Crosses M)
+    (valid' : ∀ seen, seen ∈ (Seen.afterDraw M q' at_' (countOf τ'')).1 → seen.Crosses M) :
     statement = statement' ∧
-      (Seen.afterDraw M q at_ n (countOf τ')).1 =
-        (Seen.afterDraw M q' at_' n' (countOf τ'')).1 := by
-  obtain ⟨_, _, _, placed, transcript, made, same⟩ := asks at_ n draw
-  obtain ⟨_, _, _, placed', transcript', made', same'⟩ := asks' at_' n' draw'
+      (Seen.afterDraw M q at_ (countOf τ')).1 =
+        (Seen.afterDraw M q' at_' (countOf τ'')).1 := by
+  obtain ⟨_, _, placed, transcript, made, same⟩ := asks at_ draw
+  obtain ⟨_, _, placed', transcript', made', same'⟩ := asks' at_' draw'
   have pair := same.symm.trans same'
   have operands := eq_of_heq (Sigma.mk.inj pair).2
   injection operands with _ _ _ rest
@@ -1259,23 +1196,23 @@ def firstBytes : ((ins : List V.Ty) × HList M.Val ins) → Option (M.Val bytesT
   | ⟨τ :: _, .cons x _⟩ => if same : τ = bytesTy then some (same ▸ x) else none
   | ⟨[], _⟩ => none
 
-/-- **The operands of a draw's request name the session**: where the automata of two records
-allow two requests with the same operands, each at a draw's occurrence, the two records start
+/-- **The operands of a coin's request name the session**: where the automata of two records
+allow two requests with the same operands, each the line's for a coin, the two records start
 their transcripts on the same bytes. The bytes of a resolved record's session name its scheme
 (`Declaration.resolve_session_names`). -/
 theorem Derived.asksOf_session {L' : Lines V} {d : L.DerivedPart} {d' : L'.DerivedPart}
     {statement statement' : List ((τ : V.Ty) × M.Val τ)}
     {service service' own own' asked asked' : Key} {hearers hearers' : List Role}
-    {at' at'' at_ at_' : Occurrence} {n n' : Nat} {ins : List V.Ty} {payload : HList M.Val ins}
+    {at' at'' at_ at_' : Occurrence} {ins : List V.Ty} {payload : HList M.Val ins}
     {τ' τ'' : V.Ty} {q q' : List (Seen M) × Bool}
-    (draw : drawOf own at' = some (at_, n)) (draw' : drawOf own' at'' = some (at_', n'))
+    (draw : coinOf own at' = some at_) (draw' : coinOf own' at'' = some at_')
     (asks : d.asksOf M L statement service own q
       (.own (.request asked) hearers at' ins payload τ'))
     (asks' : d'.asksOf M L' statement' service' own' q'
       (.own (.request asked') hearers' at'' ins payload τ'')) :
     d.session = d'.session := by
-  obtain ⟨_, _, _, _, transcript, _, same⟩ := asks at_ n draw
-  obtain ⟨_, _, _, _, transcript', _, same'⟩ := asks' at_' n' draw'
+  obtain ⟨_, _, _, transcript, _, same⟩ := asks at_ draw
+  obtain ⟨_, _, _, transcript', _, same'⟩ := asks' at_' draw'
   have heads := congrArg (firstBytes (M := M)) (same.symm.trans same')
   have value : labelValue M d.session d.sessionBytes =
       labelValue M d'.session d'.sessionBytes := by
@@ -1295,10 +1232,10 @@ variable {M L}
 
 /-- **Two runs of the verifier that ask with the same operands have one statement and have
 seen the same**: the verifier of a derived scheme under its own lines in the asked world, at
-two parts of inputs, on two paths of replies each of which arrives at a request at a draw's
-occurrence, with the same operands. Then the two statements are one, and what the verifier
-has seen along the two paths, with the two draws, is one: the same messages of the prover in
-order, each with its site, type and value, and the same coins with the same counts. Where
+two parts of inputs, on two paths of replies each of which arrives at the line's request for a
+coin, with the same operands. Then the two statements are one, and what the verifier
+has seen along the two paths, with the two coins, is one: the same messages of the prover in
+order, each with its site, type and value, and the same coins with the same reaches. Where
 the statements' values and the messages' values cross, under the law of the suite's unit
 layout at the scheme. `Lines.Derived.verifier_asks` at the two paths
 (`Process.Follows.at_path`), then `Lines.Derived.asksOf_injective`. -/
@@ -1310,26 +1247,24 @@ theorem Derived.verifier_question_names {d : L.DerivedPart} (some_ : L.derived =
     (crosses' : ∀ input, input ∈ statementValues M L.verifier L.prover L.verifier ins' →
       Ty.Crosses M.toCarriers input.1 input.2)
     {steps steps' : List (Process.Step (RSig M))} {asked asked' : Key}
-    {hearers hearers' : List Role} {at' at'' at_ at_' : Occurrence} {n n' : Nat}
+    {hearers hearers' : List Role} {at' at'' at_ at_' : Occurrence}
     {operands : List V.Ty} {payload : HList M.Val operands} {τ' τ'' : V.Ty}
     (path : Process.Path
-      (underRoles (L.verifierLines M (.asked service) ins)
-        (roleMeaning M L.admitted.program L.callee L.verifier [] ins))
+      (L.constructedVerifier M (.asked service) ins)
       steps (.asks (.own (.request asked) hearers at' operands payload τ')))
     (path' : Process.Path
-      (underRoles (L.verifierLines M (.asked service) ins')
-        (roleMeaning M L.admitted.program L.callee L.verifier [] ins'))
+      (L.constructedVerifier M (.asked service) ins')
       steps' (.asks (.own (.request asked') hearers' at'' operands payload τ'')))
-    (draw : drawOf Lines.tells at' = some (at_, n))
-    (draw' : drawOf Lines.tells at'' = some (at_', n'))
-    (valid : ∀ seen, seen ∈ (Seen.afterDraw M (seenAlong M L steps) at_ n (countOf τ')).1 →
+    (draw : coinOf Lines.tells at' = some at_)
+    (draw' : coinOf Lines.tells at'' = some at_')
+    (valid : ∀ seen, seen ∈ (Seen.afterDraw M (seenAlong M L steps) at_ (countOf τ')).1 →
       seen.Crosses M)
-    (valid' : ∀ seen, seen ∈ (Seen.afterDraw M (seenAlong M L steps') at_' n' (countOf τ'')).1 →
+    (valid' : ∀ seen, seen ∈ (Seen.afterDraw M (seenAlong M L steps') at_' (countOf τ'')).1 →
       seen.Crosses M) :
     statementValues M L.verifier L.prover L.verifier ins =
         statementValues M L.verifier L.prover L.verifier ins' ∧
-      (Seen.afterDraw M (seenAlong M L steps) at_ n (countOf τ')).1 =
-        (Seen.afterDraw M (seenAlong M L steps') at_' n' (countOf τ'')).1 :=
+      (Seen.afterDraw M (seenAlong M L steps) at_ (countOf τ')).1 =
+        (Seen.afterDraw M (seenAlong M L steps') at_' (countOf τ'')).1 :=
   Derived.asksOf_injective some_ lawful (L.statement_types ins) (L.statement_types ins') crosses
     crosses' draw draw'
     (Process.Follows.at_path _ (Derived.verifier_asks some_ service ins) path

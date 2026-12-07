@@ -125,6 +125,16 @@ def worldAt (answer : Occurrence → Nat) : Source deployModel := fun at_ τ =>
   | .seq (.fin 256) (some 1) => some [answer at_ % 256]
   | _ => none
 
+/-- A world that answers by units, a function of the occurrence: a request for bytes by the
+units where they are as many as it asks for, each modulo `256`, and a coin of the scalar type by
+the first of them modulo `11`. -/
+def worldOfUnits (answer : Occurrence → List Nat) : Source deployModel := fun at_ τ =>
+  match τ with
+  | .nominal .scalar => (answer at_).head?.map fun first => (first % 11 : Nat)
+  | .seq (.fin 256) (some count) =>
+      if (answer at_).length = count then some ((answer at_).map (· % 256)) else none
+  | _ => none
+
 /-- The world of the Schnorr fixtures in which the service answers the byte `c` at each draw
 of the verifier's coin (the key `13`), which the suite's decoder makes the scalar `c` where
 `c < 11`, and the prover's nonce is `5`. -/

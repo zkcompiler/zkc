@@ -197,7 +197,7 @@ refuses the prover's proof (`Zkc/Tests/Core/Deployment/LineComplete.lean`; the n
 the proofs' units and on changed proofs are in `Zkc/Tests/CoreExec/Lines.lean`).
 
 **Where a scheme's protocol is complete on every path, the scheme is accepted at its first
-attempt that does not abort, or a coin's draws run out there, or every attempt aborts**
+attempt that does not abort, or a coin is exhausted there, or every attempt aborts**
 (`Lines.complete`, `Zkc/Core/Scheme/LinesEveryPath.lean`;
 `Statements.completeOnEveryPath`, which every record meets). The theorem on a run asks things
 of runs; this one asks them of the protocol as written. For a scheme with no samples declared,
@@ -209,21 +209,22 @@ every number before which aborts (`Lines.AbortsAt`: the run of the protocol unde
 lines at that number stops naming the prover with the reason `abort`), the scheme is accepted
 (`Lines.Accepted`: the run at that number returns results that the condition holds of, and on
 it the prover under the scheme's lines, alone, returns its part with a proof and the verifier,
-alone on that proof, returns its part), or the scheme is derived and that run stops with a
-coin's draws run out (`Lines.DrawsRunOut`); or the scheme declares a retry and every number
+alone on that proof, returns its part), or the scheme is derived and on that run a coin is
+exhausted (`Lines.DrawsRunOut`: the reading of a coin stops `exhausted`); or the scheme
+declares a retry and every number
 below its attempts aborts. A scheme with no retry has the one number `0`, so it is accepted or
-a coin's draws run out (`Lines.Outcome.single`). A run against a source at a number is the
+a coin is exhausted (`Lines.Outcome.single`). A run against a source at a number is the
 only one (`GRun.unique`), so the accepted case follows where the runs before a number abort
 and the run at it returns (`Lines.Outcome.accepted`); the other two cases are statements about
-runs. An authored scheme has no coin whose draws run out. Nothing bounds
-how often a coin's draws run out or how many attempts abort, and where every number aborts
+runs. An authored scheme has no coin that is exhausted. Nothing bounds
+how often a coin is exhausted or how many attempts abort, and where every number aborts
 the theorem does not state how the retried prover stops. It holds where the coins are
 derived, and for an authored scheme. The statement is
 beside the specification's sentence on a derived scheme's completeness
 ([meaning](spec/core/meaning.md#runs)) and is no case of it: it fixes what the world gives
 where that sentence ranges over every sampler; it asks that the law of a coin that a role
 hears allows every valid value of the coin's type, and that every such value crosses; and it
-has the outcome that a coin's draws run out where that sentence supposes that no decoder
+has the outcome that a coin is exhausted where that sentence supposes that no decoder
 gives nothing up to its bound.
 `Lines.CompleteFor` is a property, at each number below the scheme's attempts, of every path
 of the protocol as written at that number (`Lines.writtenAt`: with a retry, the retried
@@ -253,7 +254,7 @@ Schnorr read as it comes, Schnorr with its challenge carried and its commitment 
 applies a callee of two blocks (a hundred and twenty-one paths). Accepted at a later number,
 the numbers before it aborting: the retried scheme at the number `1`, and the scheme whose
 abort reads the public coin at the number `2`, whose protocol aborts on one of the eleven
-paths at every number. A coin's draws run out: at the Schnorr scheme over a suite whose
+paths at every number. A coin is exhausted: at the Schnorr scheme over a suite whose
 decoder gives nothing for most bytes, where every hypothesis holds and the scheme is not
 accepted; and at the retried scheme over that suite at the number `1`, after the number `0`
 aborts. Every number aborts: the scheme whose abort reads the public coin, against a source
@@ -268,20 +269,21 @@ prover's; and the protocol whose abort reads the public coin, under a scheme tha
 retry, stops with the prover's abort, which only a declared retry allows
 (`Zkc/Tests/Core/Deployment/LineEveryPath.lean`).
 
-**In the world that asks a service, the question of a draw names the statement and
+**In the world that asks a service, the question of a coin names the statement and
 everything that the verifier has got from the prover** (`Zkc/Core/Scheme/LinesQuestion.lean`,
 `Zkc/Core/Scheme/AbsorbOrder.lean`). The statements before these hold whatever a line absorbs:
 with the statement left out of the derived world's transcript, every one of them holds as it
 is stated (two proof scripts need a repair, and no statement changes).
 `Lines.Derived.verifier_asks`: on every path of the verifier's meaning under the scheme's own
 lines in that world (what `Lines.verifies` runs under the transport's reader), whatever
-replies it is given, each request at the occurrence of a draw is of the line's service, asks
+replies it is given, each request at the occurrence of a coin's request (the coin's under
+the line's key, `Lines.coinOf`) is of the line's service, asks
 units of the suite's unit type, and has as its operands the session's bytes and the
-transcript (`Lines.Derived.transcriptOf`) of the statement and of the view at that draw. The
+transcript (`Lines.Derived.transcriptOf`) of the statement and of the view at that coin. The
 view is, in order, each message that the verifier has got from the prover, with its site,
-type and value, and each coin that the prover hears, with its site and the counts drawn of it
-so far; the record's table of what is absorbed is not in its definition. The view at a draw
-ends with the coin drawn, and each of its elements is at a place of the record (a message at
+type and value, and each coin that the prover hears, with its site and, where it takes
+units, its reach; the record's table of what is absorbed is not in its definition. The view at a
+request ends with the coin that asks, and each of its elements is at a place of the record (a message at
 a site and of a type that the table has, a coin at a site with a plan). It has no hypothesis
 beyond that the scheme is derived. It rests on what the line does
 (`Lines.Derived.asking_names`), on the order (`roleMeaning_absorbsFirst`: the verifier of a
@@ -289,7 +291,7 @@ typed protocol asks no coin that the prover hears after a message of the prover 
 analysis of the shape leaves out, from the role's conformance to the shape, with the cover's
 clause that the table has what the analysis flags, `Lines.derived_flagged`), and on that the
 meaning of a role asks at occurrences of the program (`roleMeaning_atProgram`), which tells a
-draw of the line from a request of the program's own.
+coin's request of the line from a request of the program's own.
 `Lines.Derived.transcriptOf_injective`: two statements of the entry's types whose values
 cross, and two views whose elements are at places of the record and whose messages' values
 cross, with one transcript, are one statement and one view. It asks the law of the suite's
@@ -297,18 +299,22 @@ unit layout at the scheme (`Lines.UnitsLawful`: the format of bytes reads back e
 that the scheme's line computes, and the format of each type of the statement and of each
 absorbed type reads back every value that crosses), which follows where every leaf of the
 unit layout reads back what it writes. The cover decides one thing more for it: two messages
-that are absorbed at one site have one type, since a label names the site alone.
+that are absorbed at one site have one type, since a label names the site alone. It decides
+as well that two entries of the record's table of derived coins at one site have one type,
+one law and one reach (`Lines.derived_oneCoin`). No theorem here uses that yet: the reach in
+a question is the one that the request asks, and nothing proved here says that it is the
+table's at that site.
 `Lines.Derived.asksOf_injective` is the two together: two requests with the same operands,
-each at a draw's occurrence, that the automaton allows from two statements and two views have
+each at the occurrence of a coin's request, that the automaton allows from two statements and two views have
 one statement and one view, for statements of the entry's types (`Lines.statement_types`) and
 values that cross. `Lines.Derived.verifier_question_names` is that of two runs: the verifier
-at two parts of inputs, on two paths of replies (`Process.Path`) that each arrive at a draw's
+at two parts of inputs, on two paths of replies (`Process.Path`) that each arrive at a coin's
 request with the same operands, has one statement and has seen the same along the two paths
 (`Lines.seenAlong`; by `Process.Follows.at_path`, `Zkc/Core/Process/Paths.lean`: what an
 automaton allows on every path it allows where a path arrives). A view has a coin's site and
-counts, not the units that the service answered. Nothing is stated at the end of a run: a
-message that is got after the last draw is in the view and in no transcript. **And the
-scheme**: two requests with the same operands, each at a draw's occurrence, that the automata
+reach, not the units that the service answered. Nothing is stated at the end of a run: a
+message that is got after the last request is in the view and in no transcript. **And the
+scheme**: two requests with the same operands, each at the occurrence of a coin's request, that the automata
 of two records allow are of records that start their transcripts on the same bytes
 (`Lines.Derived.asksOf_session`); the bytes that a resolved
 record of a derived scheme starts its transcript on are those of its declaration's session
@@ -316,7 +322,7 @@ record of a derived scheme starts its transcript on are those of its declaration
 resolved records start on the same bytes are one declaration with the same definitions
 reached (`Declaration.resolve_session_names`, from `resolveSessionBytes_injective`, for an
 injective encoding of the vocabulary); so the verifiers of two resolved declarations, each on
-a path that arrives at a draw's request, ask with the same operands only where the
+a path that arrives at a coin's request, ask with the same operands only where the
 declarations are one (`Declaration.question_names_scheme`). Five faults
 put into the core, one at a time, each leave the rest of the core building and stop one
 theorem: the closure of the flags over sites made false (`closeAbsorbSites_raises`); the flag
@@ -333,13 +339,13 @@ verifier, read off the run, the one question with its service, occurrence and op
 which the response is not; on one path of the verifier of two blocks under an application,
 the two questions, the second with the first block's response in it; a request that names
 its statement and its view, and a run of the Schnorr verifier at any inputs, on any path that
-arrives at a draw's request with that question's operands, which has the statement `13` and
+arrives at a coin's request with that question's operands, which has the statement `13` and
 has seen the commitment `9`; and the Schnorr record's session, which names its declaration, so
 that the record of two blocks allows the Schnorr path's request from no statement and no
-view, and no run of its verifier arrives at a draw's request with those operands. Seven native rows
+view, and no run of its verifier arrives at a coin's request with those operands. Seven native rows
 (`Zkc/Tests/CoreExec/LineIdeal.lean`) ask the same of shapes that the kernel-checked fixtures
 do not have: each request of the verifier's run is of the fixtures' service, at the occurrence
-of its draw, and carries the record's session bytes and the transcript of the statement and of
+of its coin's request, and carries the record's session bytes and the transcript of the statement and of
 the view written by hand, and does not carry the transcript of the view without one message.
 At two rounds in a loop, at two applications and in a loop under an application, that message
 is the first round's response (the last message of the loop's body, and the last inside an
@@ -348,72 +354,71 @@ attempt that a draw follows, and before an application under which the drawing r
 verifier by the application's renaming alone, it is the commitment. Four faults of the
 analysis in the last four cases, which pass every kernel-checked test, each fail the row of
 their case once the proof step that they stop is assumed. A coin
-with more than one draw and a coin whose plan asks nothing have no instance.
+whose reach is more than one unit has native rows only (`ideal_two_coins_*`), and a coin whose
+plan reads nothing has no instance.
 
 **The verifier that deploys is the asked verifier under a service that replays the suite**
 (`Zkc/Core/Scheme/LinesReplay.lean`, `Zkc/Core/Process/Within.lean`). The statements above are
 of the world that asks a service; what deploys squeezes a coin's units from the suite's
-state. `Lines.Derived.verifier_derived_within`: the verifier of a derived scheme under its own
-lines where the coins are derived is within its lines where they are asked, under
-`Lines.Derived.served`, a channel with no state that answers each request at a draw's
-occurrence by the last units of the suite's replay (`Lines.Derived.replayed`: `start` on the
+state. `Lines.Derived.verifier_derived_within`: the constructed verifier of a derived scheme
+where the coins are derived is within its constructed verifier where they are asked, under
+`Lines.Derived.served`, a channel with no state that answers each request of a coin by the
+last units of the suite's replay (`Lines.Derived.replayed`: `start` on the
 bytes that the request carries, then `absorb` on each entry's units and `squeeze` at each of
-its counts) and asks every other effect below as it is; the count that a request asks units
-for is not read, the transcript's last count is. "Within" (`Process.Within`): on every path
+its reaches) and asks every other effect below as it is; the count that a request asks units
+for is not read, the transcript's last reach is. "Within" (`Process.Within`): on every path
 of replies, until the deployed verifier stops, the same effects in the same order, and where
 it returns, the same result. It may stop where the suite's `start` or an `absorb` is not
-defined, the asked world's transcript only recording until its next draw. Where it stops with
+defined, the asked world's transcript only recording until its next coin. Where it stops with
 a stop that `start` or an `absorb` at some state gives (`Lines.Derived.StopsFirst`, a
 condition on the stop and not on the place), nothing is said of the asked verifier, which may
 go on, return or stop with another stop. Where it stops with any other stop, the asked verifier stops there
 with that stop. It has no hypothesis beyond that the scheme is derived. On a run
 (`Lines.Derived.deployed_draws`): on a returning path of the deployed verifier there is a
-returning path of the asked verifier with the same result, whose steps without its requests
-at a draw's occurrence are the deployed path's (`Lines.Derived.served_carried`), on which no
+returning path of the asked verifier with the same result, whose steps without its coins'
+requests are the deployed path's (`Lines.Derived.served_carried`), on which no
 two of those requests carry the same operands, and on which the reply at each such request is
 the replay's last units at the session's bytes and the transcript of the verifier's statement
-and of everything that it has got, with the draw. The replay applies the suite's members by the functions that the derived line
+and of everything that it has got, with the coin. The replay applies the suite's members by the functions that the derived line
 applies them by, and reads the units and the labels that both lines write: a fault inside
 one of those is in both and stops nothing here. Three faults in how the derived line uses
 them each stop this module, once the older proof steps that they stop first are followed or
 assumed: its first state taking no statement (the theorem, at the first state); its label of
-a draw made one constant (`Lines.Derived.telling_begin`); its source dropping the state after
+a coin made one constant (`Lines.Derived.telling_begin`); its source dropping the state after
 a `squeeze` (`Lines.Derived.telling_source_ok`). Instances
 (`Zkc/Tests/Core/Deployment/LineReplay.lean`): at the Schnorr record and at the record of two
 blocks, on the honest proof, the deployed verifier returns and the asked verifier under the
 service takes the same steps to the same end, each run evaluated; at the Schnorr record the
-replay of the transcript at the draw gives the byte that the decoder reads as the proof's
+replay of the transcript at the coin gives the byte that the decoder reads as the proof's
 challenge, and the asked verifier answered with that byte returns, with the deployed run's
-steps and one request more. The native rows of the replay (`ideal_replay_*`) use the core's replay, at coins
-of two and three draws. Not stated: that the two are one process where the statement and the
+steps and one request more. The native rows of the replay (`ideal_replay_*`) use the core's replay, at two
+coins of the reach four. Not stated: that the two are one process where the statement and the
 messages cross (the suite's members are then defined, and the deployed verifier does not stop
 first); anything of two deployed runs that drew the same units (the replay is not said to be
 injective); the prover's line and the protocol's, whose asked form hears the verifier's request
 and has no operands to replay from; completeness in the asked world.
 
-**No two draws of one run of the verifier ask one question**
-(`Zkc/Core/Scheme/LinesApart.lean`). A transcript records, at each entry, the counts of the
-draws made after it, so it records how many draws were made in all
-(`Lines.Derived.transcriptOf_draws`), and each draw adds one. On a path of the verifier of a
-derived scheme under its own lines in the asked world, two requests at a draw's occurrence, at
+**No two coins of one run of the verifier ask one question**
+(`Zkc/Core/Scheme/LinesApart.lean`). A transcript records, at each entry, the reaches of the
+coins that asked after it, so it records how many coins asked in all
+(`Lines.Derived.transcriptOf_draws`), and each request adds one. On a path of the constructed
+verifier of a derived scheme in the asked world (`Lines.constructedVerifier`: the role as
+written under the scheme's own lines, with the messages as values), two requests of coins, at
 two steps, do not carry the same operands (`Lines.Derived.verifier_questions_apart`), and the
 operands of those requests, in order, have no two the same
 (`Lines.Derived.verifier_questions_nodup`). No hypothesis beyond that the scheme is derived:
-no law of the suite's unit layout, and no condition on the values, since the counts are in the
+no law of the suite's unit layout, and no condition on the values, since the reaches are in the
 transcript beside the units. `Lines.Derived.deployed_draws` has it of the asked path that it
-gives for a returning deployed run. It is of the verifier, of one path, of requests at a
-draw's occurrence: a request of the program's own with a draw's operands is not excluded, and
+gives for a returning deployed run. It is of the verifier, of one path, of requests at the
+occurrence of a coin's request: a request of the program's own with a coin's operands is not
+excluded, and
 nothing is said of the prover's line. Instances (`Zkc/Tests/Core/Deployment/LineQuestion.lean`):
 the path of the verifier of two blocks has two such requests, by an evaluation, and no two
-carry the same operands; its two transcripts record one draw and two. Those two questions
-differ by their messages too. Where the counts alone tell two questions apart, at a coin
-drawn twice with no message between, two native rows ask that the questions of a run are all
-different and that without their counts they are two: of the three questions of a run
-answered by its world (`ideal_two_coins_questions_differ`), and of the five of a run answered
-by the replay (`ideal_replay_questions_differ`). With the asked line's draw made to record
-no count, and the two proofs that this stops assumed (`Lines.Derived.asking_names`, at an
-equation that cannot be met, and `Lines.Derived.served_clause`), the first row finds two
-questions where three are asked.
+carry the same operands; its two transcripts record one coin and two. Those two questions
+differ by their messages too. At two coins with no message between, two native rows ask that
+the two questions of a run are different: of a run answered by its world
+(`ideal_two_coins_questions_differ`), and of a run answered by the replay
+(`ideal_replay_questions_differ`).
 
 Not stated of either world: that the values which the verifier is given cross
 (of its inputs a condition on who runs it, of the messages the transport's reader's part, on
@@ -424,7 +429,7 @@ question names.
 
 The core has no theorem yet for: completeness under the sampler (both theorems ask that no
 samples are declared); completeness for every path in the world that asks a service, or for
-every sampler; a bound on how often a coin's draws run out or a retry's attempts abort; that
+every sampler; a bound on how often a coin is exhausted or a retry's attempts abort; that
 the retried prover stops `exhausted` where every attempt aborts (a native row shows it at a
 fixture); a retried attempt that the shape reaches more than once on a path; a coin whose
 law's support is smaller than its type's valid values; that a role under its lines never stops
@@ -641,11 +646,11 @@ data (`Declaration.resolve`, `Zkc/Core/Scheme/Resolve.lean`): the entry, the pro
 verifier, the layout and the type of its units with the layout's leaves, the definition that
 recovers a message, and for a derived scheme the suite's members, named one for one: its
 `start` and `absorb` with the bytes of the session, the leaves of its unit layout (for a
-label, for the statement's inputs and for the messages that are absorbed), the draw of each
-coin of the verifier that the prover hears, the `squeeze` at each count that those draws
-read, and the draw of each coin of the prover that nobody hears with the declared sampler at
-each count. Each is a reference with the signature that was checked, in tables by slot, by
-leaf type or by count, with the order in which a layout that is read whole reads. A slot
+label, for the statement's inputs and for the messages that are absorbed), the plan of each
+coin of the verifier that the prover hears, the `squeeze` at each reach of those coins, and
+the plan of each coin of the prover that nobody hears with the declared sampler at each
+reach of those. Each is a reference with the signature that was checked, in tables by slot, by
+leaf type or by reach, with the order in which a layout that is read whole reads. A slot
 is the keys of the lines that added an event and the site of the program's event that it was
 added at; what a line adds is at no slot of the program, so it is in no table and is not read
 as the program's event at that site. The record carries that every event of the entry has the
@@ -792,16 +797,21 @@ The line is one schedule over a source of units. What is absorbed is made units 
 composition over the leaves of the suite's unit layout, a label as bytes and then the value,
 and the state takes them. A coin has a plan (`Draw`, `Zkc/Core/Scheme/Draws.lean`), which the
 resolution builds from the coin's law and type: the decoder that the suite binds to the law;
-or the suite's unit, or a sized collection of it, as the units of one draw as they are; a
+or the suite's unit, or a sized collection of it, as the units as they are; a
 Boolean as an index below two; a sized collection element by element; a tuple component by
-component; and at any other type the suite's decoder with that result. A decoder reads the
-units of one draw and gives a value or nothing, and is tried on one draw after another up to
+component; and at any other type the suite's decoder with that result. The reach of a plan is
+the most units that reading by it takes (`Draw.reach`: a decoder's count times its bound, the
+number of units read as they are, the sum over parts). The units of a coin's reach are
+obtained once and the value is read from them by a function (`Draw.read`): a decoder reads
+its count of units and gives a value or nothing, and is tried on the units that follow, up to
 its bound, which the declaration gives by the decoder (`1` where it gives none); at the bound
 both roles stop `exhausted` at the coin's occurrence, under the line's own key
-(`drawWithin`, `Telling.exhaustedAt`). The source is the suite's `squeeze` at the draw's
-count, from the suite's state (the transcript of a derived construction), or the answer of a
+(`readWithin`, `Telling.exhaustedAt`). A coin whose reach is zero obtains nothing. The source
+is the suite's `squeeze` at the coin's
+reach, from the suite's state (the transcript of a derived construction), or the answer of a
 service of the world to a question (the ideal transcript); the line's law is proved once for
-both, by one induction over the plan (`Draw.run_projects`, `Telling.projects_prover`,
+both, the clause of a coin being one request and one reading (`Telling.coin_projects_prover`,
+`Telling.coin_projects_verifier`, `Telling.projects_prover`,
 `Telling.projects_verifier`, `Telling.blames`). Which of the two a role runs is the world, an
 argument that every use names (`Challenge`). The sides of a scheme's own lines are what each
 role makes from its part of the input, and the two begin with one state
@@ -830,40 +840,41 @@ opening (the kind of an absorbed message), a suite with no unit leaf for the las
 the two laws' decoders exchanged (`Zkc/Tests/CoreExec/LineShapes.lean`); the retried prover asks its private coin once in each
 attempt, under the attempt's frame. The proofs that the rows pin are computed a second time by
 the schedule written out in the fixtures (a label as its length and its bytes, the state's
-start and its taking of units, a draw, a decoder), and the two are compared. The schedule of a
-draw has rows of its own (`Zkc/Tests/CoreExec/LineDraws.lean`): a decoder that gives nothing
-on a first draw and a value on the second, with the proof accepted; a decoder that gives
+start and its taking of units, a squeeze, a decoder), and the two are compared. The reading of
+a coin has rows of its own (`Zkc/Tests/CoreExec/LineDraws.lean`): a decoder that gives nothing
+on a coin's first unit and a value on the second, with the proof accepted; a decoder that gives
 nothing at a bound of one, where the prover and the verifier stop with one stop, `exhausted`
 at the coin's occurrence under the line's key; the same decoder under a declared bound of
-four, where the fourth draw gives the value; a coin of a pair of a scalar and a Boolean and a
-coin of two units as they are drawn; and a suite whose unit is a natural.
+four, where the fourth unit of the coin's reach gives the value; a coin of a pair of a scalar
+and a Boolean and a coin of two units as they are, each of the reach two; and a suite whose
+unit is a natural.
 
 The samples are the prover's lowest line, with no state (`Samples.onRole`,
-`Lines.Derived.sample`): a coin of the prover that nobody hears is drawn by the record's plan
-for its slot and law, the same kind as a public coin's and with the suite's decoders, over the declared
-sampler as the source: the sampler at the draw's count gives the units of one draw from the
-prover's inputs, the session, the bytes of the coin's place, the number of its attempt and
-the number of the draw, counted from `0` for each coin. The declaration names the sampler at
-each count; a decoder that gives nothing at its bound stops the prover `exhausted` at the
-coin, under the sampler's own key.
+`Lines.Derived.sample`): a coin of the prover that nobody hears is read by the record's plan
+for its slot and law, the same kind as a public coin's and with the suite's decoders, from
+the units of the declared sampler: the sampler at the coin's reach is applied once
+(`Lines.Derived.samplerAt`) to the prover's inputs, the session, the bytes of the coin's
+place and the number of its attempt, and gives the units of the reach. The declaration names
+the sampler at each reach; a decoder that gives nothing at its bound stops the prover
+`exhausted` at the coin, under the sampler's own key.
 The place is a tag of its own (`zkc.core.sample/0`), the frames of the coin's path in order,
 each under a tag, then its key (`encodePlace`); its bytes name the occurrence, the attempt of
 a retried coin included (`encodePlace_injective`). On five fixtures, in a world that gives
 no coin, the prover gives the bytes written in the row, the verifier accepts them and refuses
 eight changes of them; the proof of one application is refused under another; and the
 occurrences at which the sampler is asked in a loop, under an application made twice and in a
-retried attempt are written out with their operands; and under a decoder that rejects, the
-sampler is given the numbers of the draws in order (`0, 1` where the second is taken;
-`0, 1, 2, 3` where the fourth is)
+retried attempt are written out with their operands; and under a decoder that rejects, with
+the bound four, the sampler's four units and the value read from them are written out, where
+the second is taken and where the fourth is
 (`Zkc/Tests/CoreExec/LineSamples.lean`).
 
 In the world that asks a service (`Challenge.asked`, `Lines.Derived.asking`) the telling line
 is the same schedule with another state and another source. The state is the transcript: what
-was absorbed, as units, and the counts of the draws made after each absorption, in order
-(`transcriptTy`); it starts with the statement. The
-units of a draw are the service's answer to the bytes of the session and the transcript with
-that draw, the verifier's request, at an occurrence of the draw's own (the coin's under a frame of the draw's number
-and the line's key, `Telling.drawAt`), which the prover hears; the decoders are the suite's,
+was absorbed, as units, and the reaches of the coins that took units after each absorption, in
+order (`transcriptTy`); it starts with the statement. The
+units of a coin are the service's answer to the bytes of the session and the transcript with
+that coin, the verifier's one request for the coin, at an occurrence of the request's own (the
+coin's under the line's key, `Telling.askedAt`), which the prover hears; the decoders are the suite's,
 and neither `start`, `absorb` nor `squeeze` is called. The coin that is drawn is told to the
 lines below as a derived coin is, so a layout that carries the coin carries it. The question
 holds what the suite's members are applied to where the coins are derived; that the squeezing
@@ -871,7 +882,8 @@ line is the asking one answered by the service that replays the question on the 
 members is not proved. A prover that runs alone hears an answer at the occurrence, since a hearer sends no
 question. On
 the Schnorr fixtures the proof is accepted in the world that gave its challenge and in no
-other; for a scheme of two coins whose first needs two draws, the occurrence of each request
+other; for a scheme of two coins of the reach four whose first is read from its second
+unit, the occurrence of each request
 and the session and transcript that it carries are written out; and with the service that
 replays the question on the suite's members the verifier accepts the derived world's proof,
 and the prover that is given that service's answers gives that proof

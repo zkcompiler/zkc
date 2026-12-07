@@ -439,6 +439,10 @@ def fnSqueezeOne : Definition deployVocab := mixSqueeze .mix ⟨104⟩ 1
 /-- `SuiteSlot.squeeze` at the count `2`: `[nat] → [(nat, [byte; 2])]`. -/
 def fnSqueezeTwo : Definition deployVocab := mixSqueeze .mix ⟨121⟩ 2
 
+/-- `SuiteSlot.squeeze` at the count `4`: `[nat] → [(nat, [byte; 4])]`, the reach of a scalar
+over the rejecting decoder with the bound `4`. -/
+def fnSqueezeFour : Definition deployVocab := mixSqueeze .mix ⟨151⟩ 4
+
 /-- `SuiteSlot.unitWrite` and `SuiteSlot.unitRead` for `fin (2^64)`, the length of a label. -/
 def fnWriteLength : Definition deployVocab := wordLeafWriter ⟨115⟩
 def fnReadLength : Definition deployVocab := wordLeafReader ⟨116⟩
@@ -565,31 +569,39 @@ statement's point, which is the commitment only on a run whose nonce is the witn
 def fnRecoverOther : Definition deployVocab :=
   .fn ⟨140⟩ [dPoint, dScalar, dScalar] [dPoint] false Summary.empty (.mk [0, 1, 2] [] [0])
 
-/-- Deterministic sample derivation, bound to the witness, the statement, the session, the
-place, the attempt and the number of the draw: `[w : scalar, Y : point, sess : bytes,
-place : bytes, att : nat, draw : nat] → [[byte; 1]]`, the byte of
-`mix(mix(w, sess) + Y, place) + 17 · att + 101 · draw` modulo `256` (`sampleByte`). -/
-def fnSamples : Definition deployVocab :=
-  .fn ⟨109⟩ [dScalar, dPoint, dBytes, dBytes, .nat, .nat] [.seq dByte (some 1)] false
+/-- **Deterministic sample derivation at a count**, bound to the witness, the statement, the
+session, the place and the attempt: `[w : scalar, Y : point, sess : bytes, place : bytes,
+att : nat] → [[byte; count]]`, whose byte numbered `i` is that of
+`mix(mix(w, sess) + Y, place) + 17 · att + 101 · i` modulo `256` (`sampleByte`). -/
+def sampleFn (key : Key) (count : Nat) : Definition deployVocab :=
+  .fn key [dScalar, dPoint, dBytes, dBytes, .nat] [.seq dByte (some count)] false
     Summary.empty
-    (.mk [0, 1, 2, 3, 4, 5] [
-      .op ⟨1⟩ [6] (.row .scalarToByte) [0],
-      .op ⟨2⟩ [7] (.row .pointToByte) [1],
-      .op ⟨3⟩ [8] (.owned .finToNat [dByte] []) [6],
-      .op ⟨4⟩ [9] (.owned .finToNat [dByte] []) [7],
-      .op ⟨5⟩ [10] (.row .mix) [8, 2],
-      .op ⟨6⟩ [11] (.owned .natAdd [] []) [10, 9],
-      .op ⟨7⟩ [12] (.row .mix) [11, 3],
-      .op ⟨8⟩ [13] (.literal .nat [17]) [],
-      .op ⟨9⟩ [14] (.owned .natMul [] []) [4, 13],
-      .op ⟨10⟩ [15] (.owned .natAdd [] []) [12, 14],
-      .op ⟨11⟩ [21] (.literal .nat [101]) [],
-      .op ⟨12⟩ [22] (.owned .natMul [] []) [5, 21],
-      .op ⟨13⟩ [16] (.owned .natAdd [] []) [15, 22],
-      .op ⟨14⟩ [17] (.literal .nat [256]) [],
-      .op ⟨15⟩ [18] (.owned .natRem [] []) [16, 17],
-      .op ⟨16⟩ [19] (.owned .natBelow [dByte] []) [18],
-      .op ⟨17⟩ [20] (.owned .seqFill [.seq dByte (some 1)] []) [19]] [20])
+    (.mk [0, 1, 2, 3, 4] (
+      [.op ⟨1⟩ [6] (.row .scalarToByte) [0],
+       .op ⟨2⟩ [7] (.row .pointToByte) [1],
+       .op ⟨3⟩ [8] (.owned .finToNat [dByte] []) [6],
+       .op ⟨4⟩ [9] (.owned .finToNat [dByte] []) [7],
+       .op ⟨5⟩ [10] (.row .mix) [8, 2],
+       .op ⟨6⟩ [11] (.owned .natAdd [] []) [10, 9],
+       .op ⟨7⟩ [12] (.row .mix) [11, 3],
+       .op ⟨8⟩ [13] (.literal .nat [17]) [],
+       .op ⟨9⟩ [14] (.owned .natMul [] []) [4, 13],
+       .op ⟨10⟩ [15] (.owned .natAdd [] []) [12, 14],
+       .op ⟨11⟩ [17] (.literal .nat [256]) []] ++
+      (List.range count).flatMap (fun i => [
+        .op ⟨20 + 4 * i⟩ [100 + i] (.literal .nat [101 * i]) [],
+        .op ⟨21 + 4 * i⟩ [200 + i] (.owned .natAdd [] []) [15, 100 + i],
+        .op ⟨22 + 4 * i⟩ [300 + i] (.owned .natRem [] []) [200 + i, 17],
+        .op ⟨23 + 4 * i⟩ [400 + i] (.owned .natBelow [dByte] []) [300 + i]]) ++
+      [.op ⟨500⟩ [500] (.owned .make [.seq dByte (some count)] [])
+        ((List.range count).map fun i => 400 + i)]) [500])
+
+/-- The fixtures' sampler at the reach `1`, of a sample that one byte decides. -/
+def fnSamples : Definition deployVocab := sampleFn ⟨109⟩ 1
+
+/-- The fixtures' sampler at the reach `4`, of a sample over the rejecting decoder with the
+bound `4`. -/
+def fnSamplesFour : Definition deployVocab := sampleFn ⟨150⟩ 4
 
 /-- The leaves of the fixtures' suite's unit layout: the length and the bytes of a label, a
 scalar and a point. -/
@@ -612,6 +624,11 @@ def rejectingSuite : ModuleRef where
   members := toySuite.members.map fun member =>
     if member = (SuiteSlot.decode, ⟨119⟩) then (SuiteSlot.decode, ⟨122⟩) else member
 
+/-- That suite with `squeeze` at the count `4` too: the reach of a scalar where the rejecting
+decoder's bound is `4`. -/
+def rejectingBoundSuite : ModuleRef where
+  members := rejectingSuite.members ++ [(SuiteSlot.squeeze, ⟨151⟩)]
+
 def toyLayoutModule : ModuleRef where
   members := [
     (LayoutSlot.write, ⟨102⟩),
@@ -626,8 +643,9 @@ def pairLayoutModule : ModuleRef where
   members := toyLayoutModule.members ++ [(LayoutSlot.write, ⟨110⟩), (LayoutSlot.read, ⟨111⟩)]
 
 def suiteAndLayoutDefs : List (Definition deployVocab) :=
-  [fnStart, fnAbsorb, fnEncodeScalar, fnEncodePoint, fnSqueezeOne, fnSqueezeTwo,
-   fnReadScalar, fnReadPoint, fnEqScalar, fnRecoverCommit, fnSamples, fnWriteBit, fnReadBit,
+  [fnStart, fnAbsorb, fnEncodeScalar, fnEncodePoint, fnSqueezeOne, fnSqueezeTwo, fnSqueezeFour,
+   fnReadScalar, fnReadPoint, fnEqScalar, fnRecoverCommit, fnSamples, fnSamplesFour, fnWriteBit,
+   fnReadBit,
    fnWriteLength, fnReadLength, fnWriteByte, fnReadByte, fnDecodeScalar, fnDecodeBit,
    fnDecodeScalarBelow]
 
@@ -1033,10 +1051,10 @@ def schnorrDrawsAt (message coin : Site) (session : List Nat) (statement commitm
 def schnorrDraws : List Nat → Nat → Nat → Nat → List Nat := schnorrDrawsAt ⟨[], ⟨12⟩⟩ ⟨[], ⟨13⟩⟩
 
 /-- **The byte that the fixtures' sampler gives** (`fnSamples`), at the witness and the statement
-(each below `256`), the session, the bytes of the place, the number of the attempt and the number
-of the draw. -/
-def sampleByte (witness statement : Nat) (session place : List Nat) (attempt draw : Nat) : Nat :=
-  (mixBytes (mixBytes witness session + statement) place + 17 * attempt + 101 * draw) % 256
+(each below `256`), the session, the bytes of the place and the number of the attempt: the byte
+numbered `index` of its units. -/
+def sampleByte (witness statement : Nat) (session place : List Nat) (attempt index : Nat) : Nat :=
+  (mixBytes (mixBytes witness session + statement) place + 17 * attempt + 101 * index) % 256
 
 /-- The Schnorr proof `[A, z]` of the witness `w` with the nonce `r` and the challenge `c`:
 `A = g^r`, `z = r + c·w`. -/

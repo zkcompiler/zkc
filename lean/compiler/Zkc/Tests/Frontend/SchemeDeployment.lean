@@ -18,7 +18,7 @@ What the frontend makes of a `scheme`, through the whole pipeline (the phase `sc
   (`Written.sourceState`), it answers what the phase reports.
 - A draw of every kind that a suite decodes (its challenge field and `nonzero` of it, an index,
   a Boolean, the suite's unit and a sized collection of it, a tuple and a sized collection of
-  them) deploys, with a `squeeze` at each count of units.
+  them) deploys, with a `squeeze` at each coin's reach.
 - A scheme that breaks a rule of the language is refused by that rule, in the source's words,
   before the core is asked: a draw that no suite decodes (SC5), an input of the verifier alone
   (SC4), each case of the roles from the flows (SC3), a line that a construction does not
@@ -177,6 +177,8 @@ structure Row where
   schemes : List (String × Expected)
   refusals : List (String × String) := []
   anywhere : Option (String × String) := none
+  /-- For a scheme that deploys: the reaches that its record has a `squeeze` at. -/
+  reaches : List (String × List Nat) := []
 
 def rows : List Row := [
   { title := "the kinds of draw that a suite decodes"
@@ -192,8 +194,25 @@ def rows : List Row := [
       "    z <- send x to V\n" ++
       "    guard @V z == a\n\n" ++
       "scheme DrawsProof = Draws:\n" ++ derived
-    -- the counts of units: a challenge, a position, four units, one unit
-    schemes := [("DrawsProof", .deployed 2 1 6 4)] },
+    -- the reaches: a position (16, the index and the `bool`), four units, one unit, a challenge
+    -- and a position (64, the pair), three challenges (144, the collection)
+    schemes := [("DrawsProof", .deployed 2 1 6 5)]
+    reaches := [("DrawsProof", [1, 4, 16, 64, 144])] },
+  { title := "a decoder that is tried three times: a coin takes the units of every try"
+    source := moduleOf <| suiteWith "Thrice" plainAbsorb "3" ++ oneCoin "Plain" "Fr" ++
+      "scheme ThriceProof = Plain:\n    construction derived(Thrice)\n"
+    schemes := [("ThriceProof", .deployed 2 1 1 1)]
+    reaches := [("ThriceProof", [144])] },
+  { title := "a coin of parts under that suite: the sum of the parts' units"
+    source := moduleOf <| suiteWith "Thrice" plainAbsorb "3" ++ oneCoin "Parts" "(Fr, Fr, index<4>)" ++
+      "scheme PartsProof = Parts:\n    construction derived(Thrice)\n"
+    -- two challenges at three tries each, and a position at one
+    schemes := [("PartsProof", .deployed 2 1 1 1)]
+    reaches := [("PartsProof", [304])] },
+  { title := "a coin that takes no unit has no `squeeze`"
+    source := moduleOf <| oneCoin "Empty" "[Fr; 0]" ++ "scheme EmptyProof = Empty:\n" ++ derived
+    schemes := [("EmptyProof", .deployed 2 1 1 0)]
+    reaches := [("EmptyProof", [])] },
   { title := "a protocol with no coin, the prover written, and the layout written"
     source := moduleOf <|
       "protocol NoCoin roles(P, V)(x: Fr @(P, V)):\n" ++
@@ -297,7 +316,7 @@ def rows : List Row := [
     schemes := [("Offline", .waiting "its `offline` line"), ("Ideal", .waiting "its `ideal` line")] },
   { title := "the lines of a later part wait"
     source := moduleOf <| oneCoin "Plain" "Fr" ++
-      "def noise(x: Fr, session: [byte], place: [byte], tries: nat, redraw: nat) -> [byte; 64] = primitive(\"rows.noise\")\n\n" ++
+      "def noise(x: Fr, session: [byte], place: [byte], tries: nat) -> [byte; 64] = primitive(\"rows.noise\")\n\n" ++
       "scheme WithContext = Plain:\n    context message: [byte]\n" ++ derived ++
       "scheme WithGrind = Plain:\n" ++ derived ++ "    grind 16 bits at sites.c\n" ++
       "scheme WithCarry = Plain:\n" ++ derived ++ "    layout canonical:\n        carry sites.c\n" ++
@@ -366,7 +385,7 @@ def rows : List Row := [
       ("SC5", "`ideal P`: the role is named twice")] },
   { title := "a rule is refused whatever the scheme waits for (SC5)"
     source := moduleOf <| oneCoin "Plain" "Fr" ++
-      "def noise(x: Fr, session: [byte], place: [byte], tries: nat, redraw: nat) -> [byte; 64] = primitive(\"rows.noise\")\n\n" ++
+      "def noise(x: Fr, session: [byte], place: [byte], tries: nat) -> [byte; 64] = primitive(\"rows.noise\")\n\n" ++
       "scheme NotSuite = Plain:\n    context message: [byte]\n    construction derived(canonical)\n" ++
       "scheme AuthoredSamples = Plain:\n    construction authored\n    samples derived by noise\n" ++
       "scheme AuthoredGrind = Plain:\n    construction authored\n    grind 16 bits at sites.c\n"
@@ -593,6 +612,16 @@ def suite (project : System.FilePath) : TestM Unit := do
     for (rule, text) in row.refusals do
       expectTrue (refusals.any fun (found, message) => found == rule && has message text)
         s!"{row.title}: no refusal by {rule} with `{text}` among {refusals}"
+    for (name, reaches) in row.reaches do
+      let found := session.state.results.schemeReports.toList.filterMap fun report =>
+        if report.name == name then
+          match report.outcome with
+          | .deployed _ _ lines _ => lines.derived.map fun transcript =>
+              (transcript.squeezes.map (·.1)).mergeSort
+          | _ => none
+        else none
+      expectTrue (found == [reaches])
+        s!"{row.title}: scheme `{name}` has a `squeeze` at the reaches {found}, expected {reaches}"
     if row.title == "two schemes of one protocol" then
       let identities := session.state.results.schemeReports.toList.filterMap fun report =>
         identityOf report.outcome

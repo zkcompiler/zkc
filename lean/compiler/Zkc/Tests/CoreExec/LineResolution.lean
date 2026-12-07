@@ -4,7 +4,7 @@ import Zkc.Core.Program.OccurrenceLemmas
 /-!
 Native regression suite for `Declaration.resolve`, preserving the compile-time exhaustiveness
 theorem `every_check_has_a_row_or_a_reason` (proved purely over the static `RefusalSpec` table in
-0ms without admitting or resolving in the kernel) while executing all 79 refusal rows, what
+0ms without admitting or resolving in the kernel) while executing all 82 refusal rows, what
 `Declaration.asks` answers for the 73 of them that are declarations (six are records made by
 hand) and for the fixtures, the plan of a draw, positive
 controls, non-top slot carried/recovered rows, table coverage checks, and line-slot separation
@@ -129,8 +129,8 @@ private def abortOnProverProto : Definition deployVocab :=
     (.mk [0, 1] [.attempt ⟨3609⟩ [0] [] (.mk [50]
       (schnorrRound 3610 60 ++ [.op ⟨3600⟩ [] (.apply ⟨326⟩ [1, 0]) []]) [])] [])
 
-/-- Two private coins of the prover before the Schnorr exchange: a pair, whose draw reads one
-byte for each component, and two bytes, whose draw reads two at once. -/
+/-- Two private coins of the prover before the Schnorr exchange: a pair, read from one byte for
+each component, and two bytes. Each coin's reach is two. -/
 private def privateCoinsProto : Definition deployVocab :=
   .protocol ⟨333⟩ 2 [⟨dScalar, [0]⟩, ⟨dPoint, [0, 1]⟩] []
     (.mk [0, 1] ([
@@ -222,6 +222,12 @@ private def withDerived (D : Lines.Data deployVocab) (change : D.DerivedPart →
   { D with
     derived := D.derived.map change
     parties := by rw [Option.isSome_map]; exact D.parties }
+
+/-- A draw whose decoder, where it is one, is tried no time: its reach is 0. -/
+private def withoutTries {fns : List (FnHeader deployVocab)} {unitTy τ : deployVocab.Ty} :
+    Draw deployVocab fns unitTy τ → Draw deployVocab fns unitTy τ
+  | .decoded decoder => .decoded { decoder with draws := 0 }
+  | other => other
 
 private def specByHand (label : String) (mkData : ResolutionEnv → Option (Lines.Data deployVocab))
     (check : Resolution.Check) : RefusalSpec where
@@ -322,7 +328,7 @@ private def suiteSpecs : List RefusalSpec := [
   specDeploy "suite.no_squeeze" suiteA
     { schnorrDecl with construction := .derived noSqueezeOneSuite none } .suiteSqueeze (top 13),
   specDeploy "suite.no_squeeze_of_two" suiteA
-    { compositeDecl with construction := .derived noSqueezeTwoSuite none } .suiteSqueeze (top 14),
+    { compositeDecl with construction := .derived noSqueezeTwoSuite none } .suiteSqueeze (top 13),
   specDeploy "suite.no_decoder" suiteA
     { schnorrDecl with construction := .derived noDecoderSuite none } .lawMember (top 13),
   specDeploy "suite.no_decoder_of_a_part" suiteA
@@ -339,7 +345,7 @@ private def suiteSpecs : List RefusalSpec := [
   specDeploy "suite.sampler_sig" suiteA
     { schnorrDecl with samples := [⟨102⟩] } .samplerSignature (top 10),
   specDeploy "suite.sampler_lacks_a_count" refusalsA
-    { schnorrDecl with entry := ⟨333⟩, samples := [⟨109⟩] } .samplerSignature (top 3331),
+    { schnorrDecl with entry := ⟨333⟩, samples := [⟨109⟩] } .samplerSignature (top 3330),
   specDeploy "suite.sample_without_decoder" refusalsA
     { schnorrDecl with
       entry := ⟨333⟩, construction := .derived noBitDecoderSuite none, samples := [⟨109⟩] }
@@ -452,6 +458,24 @@ private def handSpecs : List RefusalSpec := [
   specByHand "hand.covered" (fun env =>
     (env.suite.linesOf schnorrCompactDecl).map fun L => { L.toData with written := L.written.drop 1 })
     .covered,
+  -- a second coin at the first one's site, of another law
+  specByHand "hand.coin_two_laws" (fun env =>
+    (env.suite.linesOf schnorrDecl).map fun L => withDerived L.toData fun d =>
+      { d with derived := d.derived ++ d.derived.map fun coin =>
+          (coin.1, ⟨coin.2.1, (DeployLaw.pair, coin.2.2.2)⟩) })
+    .covered,
+  -- a second coin at the first one's site, of another type with the same reach
+  specByHand "hand.coin_two_types" (fun env =>
+    (env.suite.linesOf schnorrDecl).map fun L => withDerived L.toData fun d =>
+      { d with derived := d.derived ++ d.derived.map fun coin =>
+          (coin.1, ⟨.seq d.unitTy (some 1), (coin.2.2.1, .units 1)⟩) })
+    .covered,
+  -- a second coin at the first one's site, of the same type and law with another reach
+  specByHand "hand.coin_two_reaches" (fun env =>
+    (env.suite.linesOf schnorrDecl).map fun L => withDerived L.toData fun d =>
+      { d with derived := d.derived ++ d.derived.map fun coin =>
+          (coin.1, ⟨coin.2.1, (coin.2.2.1, withoutTries coin.2.2.2)⟩) })
+    .covered,
   specByHand "hand.online" (fun env =>
     (env.suite.linesOf schnorrDecl).map fun L =>
       { L.toData with declaration := { L.declaration with kinds := [.online, .offline] } })
@@ -482,12 +506,12 @@ private def refusalSpecs : List RefusalSpec :=
 def checksWithoutARow : List Resolution.Check := [.law, .lawType, .lawOperands]
 
 /-- **Compile-time exhaustiveness guarantee**: every check in `Resolution.Check.all` (39 checks)
-either has at least one row in `refusalSpecs` (79 rows across 36 checks) or is listed in
+either has at least one row in `refusalSpecs` (82 rows across 36 checks) or is listed in
 `checksWithoutARow` (3 checks), and never both. Verified statically by `decide` in 0ms. -/
 theorem every_check_has_a_row_or_a_reason :
     Resolution.Check.all.all (fun check =>
       refusalSpecs.any (·.check == check) != checksWithoutARow.contains check) = true ∧
-    Resolution.Check.all.length = 39 ∧ refusalSpecs.length = 79 := by
+    Resolution.Check.all.length = 39 ∧ refusalSpecs.length = 82 := by
   decide
 
 /-! ## What a declaration asks -/
@@ -521,11 +545,11 @@ private def askedOf (a : Admitted deployVocab) (declaration : Declaration) :
       asked.derived.map fun coin => (coin.1, coin.2.2),
       asked.sampled.map fun coin => (coin.1, coin.2.2))
 
-/-- The decoder types and the counts of raw units that the plan of a type reads, under a unit
-of bytes. -/
-private def planOf (τ : Ty DeployType) : List (Ty DeployType) × List Nat :=
+/-- The decoder types of the plan of a type, and the units that it takes as they are (its
+reach where a decoder reads none), under a unit of bytes. -/
+private def planOf (τ : Ty DeployType) : List (Ty DeployType) × Nat :=
   let plan := DrawPlan.of (V := deployVocab) (.fin 256) τ
-  (plan.decoderTypes, plan.unitCounts)
+  (plan.decoderTypes, plan.reachBy fun _ _ => 0)
 
 /-! ## Non-top-slot declarations and native helpers -/
 
@@ -601,7 +625,7 @@ def runLineResolutionSuite (suite : SuiteEnv) : Nat × Array String := runChecks
   | .ok admittedRefusals, .ok admittedLinear, .ok admittedAborting =>
       let env : ResolutionEnv := { suite, admittedRefusals, admittedLinear, admittedAborting }
 
-      -- Execute all 79 refusal specifications
+      -- Execute all 82 refusal specifications
       for spec in refusalSpecs do
         let row := spec.run env
         expect s!"refusal:{spec.label}" row.holds
@@ -642,16 +666,16 @@ def runLineResolutionSuite (suite : SuiteEnv) : Nat × Array String := runChecks
           | none => "nothing asked")
 
       -- The plan of a type: where a decoder reads, and the units taken as they are
-      expect "plan_unit" (planOf (.fin 256) == ([], [1]))
-      expect "plan_units" (planOf (.seq (.fin 256) (some 4)) == ([], [4]))
-      expect "plan_bool" (planOf .bool == ([.fin 2], []))
+      expect "plan_unit" (planOf (.fin 256) == ([], 1))
+      expect "plan_units" (planOf (.seq (.fin 256) (some 4)) == ([], 4))
+      expect "plan_bool" (planOf .bool == ([.fin 2], 0))
       expect "plan_tuple" <|
-        planOf (.tuple (.cons dScalar (.cons (.fin 5) .nil))) == ([dScalar, .fin 5], [])
-      expect "plan_each" (planOf (.seq dScalar (some 3)) == ([dScalar], []))
-      expect "plan_empty" (planOf (.seq dScalar (some 0)) == ([], []))
+        planOf (.tuple (.cons dScalar (.cons (.fin 5) .nil))) == ([dScalar, .fin 5], 0)
+      expect "plan_each" (planOf (.seq dScalar (some 3)) == ([dScalar], 0))
+      expect "plan_empty" (planOf (.seq dScalar (some 0)) == ([], 0))
       expect "plan_nested" <|
         planOf (.tuple (.cons (.seq (.fin 256) (some 2)) (.cons (.seq .bool (some 2)) .nil))) ==
-          ([.fin 2], [2])
+          ([.fin 2], 2)
 
       -- Positive controls beside the refused rows
       expect "resolution_accepts_refusal_controls" <|
@@ -724,12 +748,13 @@ def runLineResolutionSuite (suite : SuiteEnv) : Nat × Array String := runChecks
             (d.units.map (·.1), d.absorbed.length, d.derived.length,
               d.squeezes.map (·.1))) ==
           some (some ([.fin Format.naturalBound, .fin 256, dPoint], 1, 1, [1])) &&
-        -- A coin of a pair draws a scalar and an index below two, one byte each, and a coin of
-        -- two bytes draws them at once
+        -- A coin of a pair reads a scalar and an index below two, one byte each, and a coin of
+        -- two bytes reads them as they are: each has the reach `2`, and the record has the
+        -- suite's `squeeze` at that reach alone
         (suite.linesOf compositeDecl).map (fun L =>
           L.derived.map fun d =>
-            (d.derived.map fun coin => coin.2.2.2.counts, d.squeezes.map (·.1))) ==
-          some (some ([[1, 1], [2]], [1, 2]))
+            (d.derived.map fun coin => Draw.reach coin.2.2.2, d.squeezes.map (·.1))) ==
+          some (some ([2, 2], [2]))
 
       expect "resolution_covers_each_table" <|
         (suite.linesOf schnorrCompactDecl).map (fun L =>

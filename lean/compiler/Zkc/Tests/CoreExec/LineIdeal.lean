@@ -67,15 +67,15 @@ private def loopChallenged (first second : Nat) : Source deployModel :=
       (if at_.path.getLast? = some (.iteration ⟨809⟩ 0) then first else second)
     else 5
 
-/-- The occurrence of the draw of a number of a coin at an occurrence: what the verifier asks the
-service at, and the prover hears at. -/
-private def drawOf (at_ : Occurrence) (number : Nat := 0) : Occurrence :=
-  Telling.drawAt Lines.tells at_ number
+/-- The occurrence of the line's request for a coin at an occurrence: what the verifier asks the
+service at, once a coin, and the prover hears at. -/
+private def askedOf (at_ : Occurrence) : Occurrence :=
+  Telling.askedAt Lines.tells at_
 
 /-! ## Served: a service that answers from what a request carries -/
 
 /-- What a request of the asked world carries, as numbers: the bytes of the session and the
-transcript, each entry its units with the counts of the draws made after them. -/
+transcript, each entry its units with the reach of the coin asked after them, where one was. -/
 private abbrev Carried : Type := List Nat × List (List Nat × List Nat)
 
 /-- The payload of a request, as numbers, where it is the session and a transcript of bytes. -/
@@ -113,8 +113,8 @@ private def runServed {B : Type} (service : Occurrence → Carried → Option (L
 
 /-- **The service that replays a transcript on the suite's members**: the core's
 `Lines.Derived.replayed` at what a request carried, as numbers. The suite's `start` on the
-bytes of the session, its `absorb` on each entry's units, its `squeeze` at each count of the
-draws after them; the answer is the units of the last draw. -/
+bytes of the session, its `absorb` on each entry's units, its `squeeze` at the reach that the
+entry records; the answer is the units of the last `squeeze`. -/
 private def replayOnMembers (L : Lines deployVocab) (d : L.DerivedPart)
     (unit : d.unitTy = .fin 256) (carried : Carried) : Option (List Nat) :=
   let toUnits := fun (xs : List Nat) => (cast (by rw [unit]) xs : List (deployModel.Val d.unitTy))
@@ -168,7 +168,7 @@ private def transcriptNumbers (L : Lines deployVocab) (d : L.DerivedPart)
 
 /-- **Whether the verifier's questions on a proof are the given ones, a request each, in
 order**, where the verifier returns: each request of the run is of the fixtures' service
-(`runServed`), at the occurrence of the first draw of the given coin, and carries the record's
+(`runServed`), at the occurrence of the line's request for the given coin, and carries the record's
 session bytes and `Lines.Derived.transcriptOf` of the statement and of the given view, which is
 what the verifier is to have got by then. The run is of the scheme's own verifier under its
 lines; the coins' occurrences and the views are written by hand. -/
@@ -186,7 +186,7 @@ private def questionsAre (env : SuiteEnv) (declaration : Declaration)
             servedEnd run == some none &&
               (run.2.map fun asked => (asked.1, asked.2.1.1, some asked.2.1.2)) ==
                 expected.map fun coin =>
-                  (drawOf coin.1, d.session, transcriptNumbers L d unit stated coin.2)
+                  (askedOf coin.1, d.session, transcriptNumbers L d unit stated coin.2)
           else false
       | _, _, _ => false
   | none => false
@@ -266,13 +266,13 @@ def runLineIdealSuite (env : SuiteEnv) : Nat × Array String := runChecks do
       some (some (.declared .reject
         ⟨[.line Lines.transports, .line Lines.tellsVerifier], ⟨13⟩⟩))
 
-  -- The verifier asks the service for the units of each draw, at the coin's occurrence under the
-  -- frame of the draw's number and the telling line's key, and the prover hears it there
+  -- The verifier asks the service for the units of each coin, once, at the coin's occurrence
+  -- under the telling line's key, and the prover hears it there
   expect "ideal_asks_the_service" <|
     verifierAsked env schnorrDecl (challenged 3) 13 [9, 4] ==
-      some [(some idealServiceKey, drawOf ⟨[], ⟨13⟩⟩)] &&
+      some [(some idealServiceKey, askedOf ⟨[], ⟨13⟩⟩)] &&
     proverAsked env schnorrDecl (challenged 3) 7 13 ==
-      some ([(none, ⟨[], ⟨10⟩⟩), (some idealServiceKey, drawOf ⟨[], ⟨13⟩⟩)], some [9, 4]) &&
+      some ([(none, ⟨[], ⟨10⟩⟩), (some idealServiceKey, askedOf ⟨[], ⟨13⟩⟩)], some [9, 4]) &&
     (env.linesOf schnorrDecl).bind (fun L =>
       (schnorrInputs L.entry.ins 0 13).bind fun ins =>
         (asUnits deployModel L [9, 4]).map fun units =>
@@ -330,9 +330,9 @@ def runLineIdealSuite (env : SuiteEnv) : Nat × Array String := runChecks do
   expect "ideal_in_a_loop" <|
     proverAsked env loopSchnorrDecl (loopChallenged 3 4) 7 13 ==
       some ([(none, ⟨[.iteration ⟨809⟩ 0], ⟨810⟩⟩),
-          (some idealServiceKey, drawOf ⟨[.iteration ⟨809⟩ 0], ⟨813⟩⟩),
+          (some idealServiceKey, askedOf ⟨[.iteration ⟨809⟩ 0], ⟨813⟩⟩),
           (none, ⟨[.iteration ⟨809⟩ 1], ⟨810⟩⟩),
-          (some idealServiceKey, drawOf ⟨[.iteration ⟨809⟩ 1], ⟨813⟩⟩)], some [9, 4, 9, 0]) &&
+          (some idealServiceKey, askedOf ⟨[.iteration ⟨809⟩ 1], ⟨813⟩⟩)], some [9, 4, 9, 0]) &&
     idealEnd env loopSchnorrDecl (loopChallenged 3 4) 13 [9, 4, 9, 0] == some none &&
     idealEnd env loopSchnorrDecl (loopChallenged 3 5) 13 [9, 4, 9, 0] ==
       some (some (.declared .reject ⟨[.iteration ⟨809⟩ 1], ⟨821⟩⟩)) &&
@@ -341,21 +341,21 @@ def runLineIdealSuite (env : SuiteEnv) : Nat × Array String := runChecks do
     proverAsked env multiDrawDecl
         (worldAt fun at_ => if at_.key = ⟨313⟩ then 3 else if at_.key = ⟨314⟩ then 4 else 5)
         7 13 ==
-      some ([(none, ⟨[], ⟨310⟩⟩), (some idealServiceKey, drawOf ⟨[], ⟨313⟩⟩),
-        (some idealServiceKey, drawOf ⟨[], ⟨314⟩⟩)], some [9, 10])
+      some ([(none, ⟨[], ⟨310⟩⟩), (some idealServiceKey, askedOf ⟨[], ⟨313⟩⟩),
+        (some idealServiceKey, askedOf ⟨[], ⟨314⟩⟩)], some [9, 10])
 
   expect "ideal_retried" <|
     proverAsked env retryPlainDecl (worldAt fun at_ => if at_.key = ⟨413⟩ then 3 else 5) 7 13 ==
-      some ([(none, ⟨[.attempt ⟨409⟩ 0], ⟨410⟩⟩), (some idealServiceKey, drawOf ⟨[], ⟨413⟩⟩),
-          (none, ⟨[.attempt ⟨409⟩ 1], ⟨410⟩⟩), (some idealServiceKey, drawOf ⟨[], ⟨413⟩⟩)],
+      some ([(none, ⟨[.attempt ⟨409⟩ 0], ⟨410⟩⟩), (some idealServiceKey, askedOf ⟨[], ⟨413⟩⟩),
+          (none, ⟨[.attempt ⟨409⟩ 1], ⟨410⟩⟩), (some idealServiceKey, askedOf ⟨[], ⟨413⟩⟩)],
         some [9, 4]) &&
-    -- With derived samples the nonce of the attempt `1` is `4` (the commitment `g^4 = 16` of
-    -- `lines_sampled_retrySchnorr`), and the response under the challenge `3` is `4 + 3 · 7`
+    -- With derived samples the nonce of the attempt `1` is `9` (the commitment `g^9 = 6` of
+    -- `lines_sampled_retrySchnorr`), and the response under the challenge `3` is `9 + 3 · 7`
     proverAsked env retrySchnorrDecl (worldAt fun at_ => if at_.key = ⟨413⟩ then 3 else 5) 7 13 ==
-      some ([(some idealServiceKey, drawOf ⟨[], ⟨413⟩⟩),
-        (some idealServiceKey, drawOf ⟨[], ⟨413⟩⟩)], some [16, 3]) &&
+      some ([(some idealServiceKey, askedOf ⟨[], ⟨413⟩⟩),
+        (some idealServiceKey, askedOf ⟨[], ⟨413⟩⟩)], some [6, 8]) &&
     idealEnd env retrySchnorrDecl (worldAt fun at_ => if at_.key = ⟨413⟩ then 3 else 5) 13
-      [16, 3] == some none
+      [6, 8] == some none
 
   expect "ideal_not_applied" <|
     (env.linesOf authoredDecl).map (fun L =>
@@ -368,27 +368,24 @@ def runLineIdealSuite (env : SuiteEnv) : Nat × Array String := runChecks do
     -- `255` and the commitment in and takes the result modulo `11`: the challenge `3`
     (mixBytes (mixBytes (mixBytes 1 [13]) [9]) [255, 9] % 11, (5 + 3 * 7) % 11) == (3, 4)
 
-  -- Two coins, of which the first needs two draws, over the decoder that rejects a byte from
-  -- `88` on: the world answers the byte `200` at the first coin's draw `0`, `3` at its draw `1`,
-  -- and `4` at the second coin's draw `0`
-  let firstOf313 : Occurrence → Option (List Nat) := fun at_ =>
-    if at_ = drawOf ⟨[], ⟨313⟩⟩ 0 then some [200]
-    else if at_ = drawOf ⟨[], ⟨313⟩⟩ 1 then some [3]
-    else if at_ = drawOf ⟨[], ⟨314⟩⟩ 0 then some [4]
+  -- Two coins over the decoder that rejects a byte from `88` on, with the bound `4`: each coin
+  -- asks the service once, for the four bytes of its reach. The world answers `200, 3, 0, 0` at
+  -- the first coin, whose first byte the decoder rejects and whose second is the challenge `3`,
+  -- and `4, 0, 0, 0` at the second, whose first byte is the challenge `4`
+  let unitsOfCoins : Occurrence → Option (List Nat) := fun at_ =>
+    if at_ = askedOf ⟨[], ⟨313⟩⟩ then some [200, 3, 0, 0]
+    else if at_ = askedOf ⟨[], ⟨314⟩⟩ then some [4, 0, 0, 0]
     else none
-  let twoDraws : Source deployModel :=
-    worldAt fun at_ => ((firstOf313 at_).bind List.head?).getD 5
-  -- The prover hears the three answers at the three occurrences, and gives the proof of the
+  let twoCoins : Source deployModel := worldOfUnits fun at_ => (unitsOfCoins at_).getD [5]
+  -- The prover hears the two answers at the two occurrences, and gives the proof of the
   -- challenges `3` and `4`: the response `5 + (3 + 4) · 7 = 10`
   expectEq "ideal_two_coins_asked"
-    (proverAsked env rejectingMultiDrawDecl twoDraws 7 13)
-    (some ([(none, ⟨[], ⟨310⟩⟩), (some idealServiceKey, drawOf ⟨[], ⟨313⟩⟩ 0),
-      (some idealServiceKey, drawOf ⟨[], ⟨313⟩⟩ 1), (some idealServiceKey, drawOf ⟨[], ⟨314⟩⟩ 0)],
-      some [9, 10]))
+    (proverAsked env rejectingMultiDrawDecl twoCoins 7 13)
+    (some ([(none, ⟨[], ⟨310⟩⟩), (some idealServiceKey, askedOf ⟨[], ⟨313⟩⟩),
+      (some idealServiceKey, askedOf ⟨[], ⟨314⟩⟩)], some [9, 10]))
   -- What each of the verifier's requests carries: the bytes of the session and the transcript,
   -- whose entries are the statement under its label, the commitment under the label of its
-  -- site, and the label of each coin, each with the counts of the draws made after it; a draw
-  -- adds its count to the last entry, and a coin's label is a new entry
+  -- site, and the label of each coin, each coin's with the reach that was asked of it
   match env.linesOf rejectingMultiDrawDecl with
   | some L =>
       let statement := (labelBytes (stmtLabel 0) ++ [13], ([] : List Nat))
@@ -396,67 +393,67 @@ def runLineIdealSuite (env : SuiteEnv) : Nat × Array String := runChecks do
       let firstLabel := labelBytes (drawLabel ⟨[], ⟨313⟩⟩)
       let secondLabel := labelBytes (drawLabel ⟨[], ⟨314⟩⟩)
       let session := (sessionOf L).getD []
-      let recorded := recordedVerifier env rejectingMultiDrawDecl firstOf313 13 [9, 10]
+      let recorded := recordedVerifier env rejectingMultiDrawDecl unitsOfCoins 13 [9, 10]
       expectEq "ideal_two_coins_questions"
         (recorded.map (·.2) : Option (List (Occurrence × Carried × List Nat))) (some [
-          (drawOf ⟨[], ⟨313⟩⟩ 0, (session, [statement, commitment, (firstLabel, [1])]), [200]),
-          (drawOf ⟨[], ⟨313⟩⟩ 1, (session, [statement, commitment, (firstLabel, [1, 1])]), [3]),
-          (drawOf ⟨[], ⟨314⟩⟩ 0,
-            (session, [statement, commitment, (firstLabel, [1, 1]), (secondLabel, [1])]), [4])])
+          (askedOf ⟨[], ⟨313⟩⟩, (session, [statement, commitment, (firstLabel, [4])]),
+            [200, 3, 0, 0]),
+          (askedOf ⟨[], ⟨314⟩⟩,
+            (session, [statement, commitment, (firstLabel, [4]), (secondLabel, [4])]),
+            [4, 0, 0, 0])])
       expectEq "ideal_two_coins_accepted_in_its_world"
         (recorded.bind servedEnd) (some none)
-      -- The three questions of that run have no two the same; without the counts of their
-      -- draws, which is all that tells the two draws of the first coin apart, they are two
+      -- The two questions of that run are not the same
       expectEq "ideal_two_coins_questions_differ"
         (recorded.map fun run =>
           let questions := run.2.map (·.2.1)
-          (questions.length, questions.eraseDups.length,
-            (questions.map fun carried =>
-              (carried.1, carried.2.map (·.1))).eraseDups.length))
-        (some (3, 3, 2))
+          (questions.length, questions.eraseDups.length))
+        (some (2, 2))
   | none => expect "rejecting_multi_draw_resolves" false "rejectingMultiDrawDecl failed to resolve"
-  -- Refused in a world that answers `5` at the first coin's first draw, which the decoder takes
+  -- Refused in a world whose first byte at the first coin is `5`, which the decoder takes
   expectEq "ideal_two_coins_refused_in_another_world"
     (idealEnd env rejectingMultiDrawDecl
-      (worldAt fun at_ =>
-        if at_ = drawOf ⟨[], ⟨313⟩⟩ 0 then 5
-        else ((firstOf313 at_).bind List.head?).getD 5) 13 [9, 10])
+      (worldOfUnits fun at_ =>
+        if at_ = askedOf ⟨[], ⟨313⟩⟩ then [5, 3, 0, 0] else (unitsOfCoins at_).getD [5])
+      13 [9, 10])
     (some (some (.declared .reject ⟨[], ⟨323⟩⟩)))
+  -- A world that answers fewer bytes than the coin's reach has no answer to the request
+  expectEq "ideal_two_coins_short_answer"
+    (idealEnd env rejectingMultiDrawDecl
+      (worldOfUnits fun at_ =>
+        if at_ = askedOf ⟨[], ⟨313⟩⟩ then [200, 3] else (unitsOfCoins at_).getD [5])
+      13 [9, 10])
+    none
 
   -- The service that replays each transcript on the suite's members gives the units that the
-  -- derived world squeezes: at the witness `6` and its statement `18` the first coin's first
-  -- draw is rejected there too (the bytes `232`, then `42`, which the schedule written out
-  -- draws), and the second coin's first two (`214`, `244`, then `66`); the verifier served by
-  -- the replay accepts the derived world's proof, and the prover that hears the replay's
-  -- answers gives it
+  -- derived world squeezes, the four bytes of each coin's reach at once: the bytes that the
+  -- schedule written out draws, four after the first coin's label and four after the second's
+  -- (the state after a coin is the state after its whole reach, whatever the decoder took);
+  -- the verifier served by the replay accepts the derived world's proof, and the prover that
+  -- hears the replay's answers gives it
   match env.linesOf rejectingMultiDrawDecl with
   | some L =>
       let derived := linedProve deployModel 512 schnorrInputs (fixedNonceSource 5) L 6 18
       let served := derived.bind fun proof => servedVerifier env rejectingMultiDrawDecl 18 proof
+      let scheduled := (sessionOf L).map fun session =>
+        let first := scheduleDraws (· % 256)
+          (scheduleCoin labelBytes
+            (scheduleMessage labelBytes (scheduleStart labelBytes session [[18]]) ⟨[], ⟨312⟩⟩
+              [9]) ⟨[], ⟨313⟩⟩) 4
+        (first.1, (scheduleDraws (· % 256) (scheduleCoin labelBytes first.2 ⟨[], ⟨314⟩⟩) 4).1)
       expectEq "ideal_replay_draws"
-        ((sessionOf L).map fun session =>
-          let first := scheduleDraws (· % 256)
-            (scheduleCoin labelBytes
-              (scheduleMessage labelBytes (scheduleStart labelBytes session [[18]]) ⟨[], ⟨312⟩⟩
-                [9]) ⟨[], ⟨313⟩⟩) 2
-          first.1 ++ (scheduleDraws (· % 256) (scheduleCoin labelBytes first.2 ⟨[], ⟨314⟩⟩) 3).1,
-          served.map fun run => run.2.map fun request => (request.1, request.2.2))
-        (some [232, 42, 214, 244, 66],
-          some [(drawOf ⟨[], ⟨313⟩⟩ 0, [232]), (drawOf ⟨[], ⟨313⟩⟩ 1, [42]),
-          (drawOf ⟨[], ⟨314⟩⟩ 0, [214]), (drawOf ⟨[], ⟨314⟩⟩ 1, [244]),
-          (drawOf ⟨[], ⟨314⟩⟩ 2, [66])])
+        (served.map fun run => run.2.map fun request => (request.1, request.2.2))
+        (scheduled.map fun units =>
+          [(askedOf ⟨[], ⟨313⟩⟩, units.1), (askedOf ⟨[], ⟨314⟩⟩, units.2)])
       expectEq "ideal_replay_accepts_the_derived_proof"
         (served.bind servedEnd) (some none)
-      -- The five questions of that run, of two draws of one coin and three of the next with no
-      -- message between, have no two the same; without the counts of the draws, which is all
-      -- that tells two draws of one coin apart, they are two
+      -- The two questions of that run, of two coins with no message between, are not the same:
+      -- the second has the first coin's label and reach before its own
       expectEq "ideal_replay_questions_differ"
         (served.map fun run =>
           let questions := run.2.map (·.2.1)
-          (questions.length, questions.eraseDups.length,
-            (questions.map fun carried =>
-              (carried.1, carried.2.map (·.1))).eraseDups.length))
-        (some (5, 5, 2))
+          (questions.length, questions.eraseDups.length))
+        (some (2, 2))
       expectEq "ideal_replay_gives_the_derived_proof"
         (served.bind fun run =>
           linedProve deployModel 512 schnorrInputs (answered run.2) L 6 18

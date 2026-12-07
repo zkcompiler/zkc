@@ -593,16 +593,16 @@ def rejectingDecl : Declaration :=
 
 /-- The same scheme with the bound `4` declared for that decoder. -/
 def rejectingBoundDecl : Declaration :=
-  { schnorrDecl with key := ⟨48⟩, construction := .derived rejectingSuite none [(⟨122⟩, 4)] }
+  { schnorrDecl with key := ⟨48⟩, construction := .derived rejectingBoundSuite none [(⟨122⟩, 4)] }
 
 /-- The scheme of two challenges over the rejecting decoder with the bound `4`. -/
 def rejectingMultiDrawDecl : Declaration :=
-  { multiDrawDecl with key := ⟨49⟩, construction := .derived rejectingSuite none [(⟨122⟩, 4)] }
+  { multiDrawDecl with key := ⟨49⟩, construction := .derived rejectingBoundSuite none [(⟨122⟩, 4)] }
 
 /-- The Schnorr scheme with derived samples over the rejecting decoder with the bound `4`: the
 nonce is decoded by it too. -/
 def rejectingSamplesDecl : Declaration :=
-  { rejectingBoundDecl with key := ⟨50⟩, samples := [⟨109⟩] }
+  { rejectingBoundDecl with key := ⟨50⟩, samples := [⟨150⟩] }
 
 /-! ## Distribution-aware two-law vocabulary (`uniform` vs `nonzero` on `.fin 11`) -/
 

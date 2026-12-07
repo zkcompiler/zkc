@@ -34,8 +34,8 @@ structure ModuleRef where
 deriving DecidableEq, Repr
 
 /- The slots of a `Suite` module reference: the members of the source's `Suite`, one for one.
-A slot with several members (the leaves of the suite's unit layout, `squeeze` at each count,
-the decoders) is told apart by the headers of the admitted functions; a decoder may also be
+A slot with several members (the leaves of the suite's unit layout, `squeeze` at each reach
+of a coin, the decoders) is told apart by the headers of the admitted functions; a decoder may also be
 bound to a sampling law by `ModuleRef.lawMembers`. -/
 namespace SuiteSlot
   /-- `[.seq (.fin 256) none] → [stateTy]`: the state from the bytes of the session. -/
@@ -48,8 +48,8 @@ namespace SuiteSlot
   /-- `[.seq unitTy none] → [Option (τ, nat)]`: the reader of that leaf (as
   `LayoutSlot.read`). -/
   def unitRead : Key := ⟨3⟩
-  /-- `[stateTy] → [(stateTy, .seq unitTy (some count))]`: the state after a draw and the
-  units of the draw, one for each count that a draw reads. -/
+  /-- `[stateTy] → [(stateTy, .seq unitTy (some count))]`: the state after a coin and the
+  units of the coin, one for each reach that a coin has. -/
   def squeeze : Key := ⟨4⟩
   /-- `[.seq unitTy (some count)] → [Option τ]`: a decoder of the units of one draw, a value
   or nothing. -/
@@ -112,8 +112,8 @@ deriving DecidableEq, Repr
 
 /-- The declaration of a scheme: the entry, the kind of each role, the construction (one), the
 prover when it is written, the layout, the retry (its bound and the site of its attempt), the
-definitions that derive the samples (the declared sampler at each count of units that a draw
-of a sample reads; none where the scheme derives no sample), and the grinds, commitments and
+definitions that derive the samples (the declared sampler at each reach of a sampled coin;
+none where the scheme derives no sample), and the grinds, commitments and
 pins. A scheme's context is no field: it is inputs of the entry, which both roles hold. A role
 that an ideal service plays is a role of that kind. -/
 structure Declaration where

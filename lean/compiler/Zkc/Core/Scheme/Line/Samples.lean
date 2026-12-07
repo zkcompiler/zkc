@@ -12,9 +12,9 @@ nobody hears is answered by a function of its occurrence, and nothing is asked b
 channel has no state, so a retry above it or below it changes nothing of it; it sees the
 frame of an attempt on a coin's occurrence only below the retry, which is where a scheme puts
 it (`Lines.proves`). What the function is, for a declaration, is `Lines.Derived.sample`: the
-coin's draw over the declared definition, which gives the units of one draw at the role's
-inputs, the session, the bytes of the coin's place (`encodePlace`), the number of its attempt
-and the number of the draw.
+coin's plan read from the units of the declared definition, which is applied once and gives
+the units of the coin's reach at the role's inputs, the session, the bytes of the coin's place
+(`encodePlace`) and the number of its attempt.
 
 On the protocol the samples are answers of the world: a run of the role under this channel
 against a source is a run of the role against the source with the samples laid over it. No

@@ -53,11 +53,8 @@ def endReturns {S : Sig} {H A : Type} : PathEnd S H A → Bool
 /-- The verifier of the Schnorr record under its own lines, where the coins are derived: what
 deploys. -/
 noncomputable def schnorrDeployed :=
-  underRoles
-    (schnorrLines.verifierLines deployModel .derived
-      (hideAll deployModel schnorrLines.verifier schnorrValues))
-    (roleMeaning deployModel schnorrLines.admitted.program schnorrLines.callee
-      schnorrLines.verifier [] (hideAll deployModel schnorrLines.verifier schnorrValues))
+  schnorrLines.constructedVerifier deployModel .derived
+    (hideAll deployModel schnorrLines.verifier schnorrValues)
 
 /-- The verifier of the asked world, under the service that replays. -/
 noncomputable def schnorrServed :=
@@ -156,15 +153,15 @@ theorem schnorr_deployed_draws :
       ∀ (pre post : List (Process.Step (RSig deployModel))) (asked : Key)
         (hearers : List Role) (at' : Occurrence) (operands : List deployVocab.Ty)
         (payload : HList deployModel.Val operands) (τ' : deployVocab.Ty)
-        (reply : deployModel.Val τ') (at_ : Occurrence) (n : Nat),
+        (reply : deployModel.Val τ') (at_ : Occurrence),
         upper = pre ++ ⟨.own (.request asked) hearers at' operands payload τ', reply⟩ :: post →
-        Lines.drawOf Lines.tells at' = some (at_, n) →
+        Lines.coinOf Lines.tells at' = some at_ →
         ∃ (transcript : deployModel.Val (transcriptTy schnorrDerived.unitTy))
           (s : deployModel.Val schnorrDerived.stateTy)
           (units : List (deployModel.Val schnorrDerived.unitTy)),
           schnorrDerived.transcriptOf deployModel schnorrLines schnorrStatement
             (Lines.Seen.afterDraw deployModel (Lines.seenAlong deployModel schnorrLines pre) at_
-              n (Lines.countOf τ')).1 = some transcript ∧
+              (Lines.countOf τ')).1 = some transcript ∧
           schnorrDerived.replayed deployModel schnorrLines
             (labelValue deployModel schnorrDerived.session schnorrDerived.sessionBytes)
             transcript = .ok (s, units) ∧
@@ -183,11 +180,8 @@ theorem schnorr_deployed_draws :
 
 /-- The verifier of the two blocks under its own lines, where the coins are derived. -/
 noncomputable def blocksDeployed :=
-  underRoles
-    (blocksLines.verifierLines deployModel .derived
-      (hideAll deployModel blocksLines.verifier blocksValues))
-    (roleMeaning deployModel blocksLines.admitted.program blocksLines.callee
-      blocksLines.verifier [] (hideAll deployModel blocksLines.verifier blocksValues))
+  blocksLines.constructedVerifier deployModel .derived
+    (hideAll deployModel blocksLines.verifier blocksValues)
 
 /-- The verifier of the asked world, under the service that replays. -/
 noncomputable def blocksServed :=

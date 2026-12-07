@@ -883,9 +883,7 @@ theorem protocolAt_verifier (world : Challenge) (values : HList (LVal M) L.entry
     (k : Nat) :
     Proj M L.verifier (fun out mine => mine = hideAll M L.verifier out)
       (L.protocolAt M world values k)
-      (underRoles (L.verifierLines M world (hideAll M L.verifier values))
-        (roleMeaning M L.admitted.program L.callee L.verifier []
-          (hideAll M L.verifier values))) := by
+      (L.constructedVerifier M world (hideAll M L.verifier values)) := by
   unfold protocolAt
   split
   · exact MProj.plain M (L.own_verifier_projects M world values)
@@ -981,9 +979,7 @@ theorem complete_on_run (world : Challenge) (values : HList (LVal M) L.entry.ins
       have projects : ∀ j, Proj M L.prover (fun out mine => mine = hideAll M L.prover out)
           (L.protocolAt M world values j)
           (Program.atAttempts M site (fun _ => j)
-            (underRoles (L.proverLines M world (hideAll M L.prover values))
-              (roleMeaning M L.admitted.program L.callee L.prover []
-                (hideAll M L.prover values)))) := fun j => by
+            (L.constructedProver M world (hideAll M L.prover values))) := fun j => by
         unfold protocolAt
         rw [declared]
         exact MProj.atAttempts site _ (L.own_prover_projects M world values)
@@ -991,12 +987,10 @@ theorem complete_on_run (world : Challenge) (values : HList (LVal M) L.entry.ins
           ((L.transport M (statementValues M L.prover L.prover L.verifier
             (hideAll M L.prover values))).writer L.verifier).run
               (Program.atAttempts M site (fun _ => j)
-                (underRoles (L.proverLines M world (hideAll M L.prover values))
-                  (roleMeaning M L.admitted.program L.callee L.prover []
-                    (hideAll M L.prover values)))) [] =
+                (L.constructedProver M world (hideAll M L.prover values))) [] =
             L.provesAt M (hideAll M L.prover values)
               (L.proverLines M world (hideAll M L.prover values)) site j := fun j => by
-        unfold provesAt
+        unfold provesAt constructedProver
         rw [underRoles_atAttempts site _ _ (L.proverLines_through M world _)]
       obtain ⟨mine, record, rfl, alone⟩ :=
         (L.transport M (statementValues M L.prover L.prover L.verifier
