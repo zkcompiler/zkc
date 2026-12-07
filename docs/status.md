@@ -644,6 +644,18 @@ body again; the core refuses such a body, and the source's rule (LN2) has no che
 because the frontend emits no `attempt`. What "used once" gives a statement about a run is
 not proved: the conditions are decided on the stored program, and no theorem reads them.
 
+The core has a sealed type: the values of a representation under a name, as a type of its
+own (`Ty.sealed`). A typed protocol makes no value of one (`Term.KeepsSeals`, a condition of a
+protocol's body beside the others, refused by the rule `sealed` at the instruction): no
+literal reads at one, no row and no function that a role applies has one in its signature, no
+coin is drawn at a type that holds one, and a flow whose type holds one is a flow of that
+sealed type itself. Its format on a wire and in a transcript is its representation's. A
+request has one operand and a result that is not linear. These bind programs given to the
+core by hand (`Zkc/Tests/Core/Elaboration.lean`): no construct of the source produces a
+sealed type or a request, the package has no form for a sealed type, and no scheme reads
+either yet. That a role holds a sealed value only as an input, a message or a request's
+answer is not stated as a theorem.
+
 A scheme with a proof is given as its lines (`Zkc/Core/Scheme/Lines.lean`). The
 declaration is resolved against the admitted program into
 data (`Declaration.resolve`, `Zkc/Core/Scheme/Resolve.lean`): the entry, the prover and the

@@ -64,6 +64,9 @@ inductive Rule where
   /-- A value of a linear type is used at all of its holders: each of them acts in the
   instruction that uses it, or holds what the instruction gives in its place. -/
   | jointly
+  /-- No instruction makes a value of a sealed type: no row, function or coin gives one, and
+  one flows as itself. -/
+  | sealed
   /-- The header of a function says whether it can stop with a reason, as its body does. -/
   | stops
   /-- No definition before a definition has its key. -/

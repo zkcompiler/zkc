@@ -133,7 +133,7 @@ mutual
     | .nominal (.inl (.field .bls12381Fr)) | .nominal (.inl (.nonzero .bls12381Fr))
       | .nominal (.inl (.group .g1)) => none
     | .nominal k => some k
-    | .seq t _ => missingSort t
+    | .seq t _ | .sealed _ t => missingSort t
     | .tuple ts | .record _ _ ts | .variant _ ts => missingSorts ts
     | .bool | .nat | .fin _ => none
   def missingSorts : Tys Nominal → Option Nominal

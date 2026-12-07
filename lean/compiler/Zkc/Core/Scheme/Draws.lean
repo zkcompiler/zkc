@@ -114,6 +114,7 @@ mutual
     | .record key linear fields => DrawTree.orUnit (.record key linear fields) (.decoded ())
     | .variant key alternatives => DrawTree.orUnit (.variant key alternatives) (.decoded ())
     | .nominal key => DrawTree.orUnit (.nominal key) (.decoded ())
+    | .sealed name representation => DrawTree.orUnit (.sealed name representation) (.decoded ())
   def DrawPlans.of (unitTy : V.Ty) : (τs : Tys V.TypeKey) → DrawPlans V unitTy τs
     | .nil => .nil
     | .cons head rest => .cons (DrawPlan.of unitTy head) (DrawPlans.of unitTy rest)

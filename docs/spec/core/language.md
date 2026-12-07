@@ -16,9 +16,27 @@ variants, and a small structural grammar.
 | `tuple [T₁, …, Tₖ]` | one value of each component, by position. The empty tuple `tuple []` is the unit type, with one value |
 | `record d u [T₁, …, Tₖ]` | one value of each field of record declaration `d`, by position |
 | `variant d [T₁, …, Tₖ]` | the payload of one alternative of variant declaration `d`, tagged by position |
+| `sealed n T` | the values of `T`, as a type of its own under the name `n` |
 
 A nominal type has no structure in the core. Its algebra is fixed by the catalogue
 operations over it and by the laws a model satisfies.
+
+A sealed type has the values of its representation `T`, and is a different type from
+`T` and from a sealed type of another name. It is linear when `T` is, and its units on
+a wire and in a transcript are those of `T`. A protocol makes no value of one:
+
+- no literal has a sealed type;
+- no catalogue operation and no function that a role performs in a protocol has a
+  sealed type among its inputs or results;
+- no coin is drawn at a type that holds one;
+- a message whose type holds a sealed type is a value of that sealed type itself.
+
+The operations that the core owns carry a sealed value into and out of tuples,
+records, sequences and variants, and give only what their operands held. So a role of
+a protocol holds a sealed value only as an input, as a message that it got, or as the
+answer to a request. A protocol with an instruction that breaks one of these rules is
+refused at that instruction. The package has no form for a sealed type yet
+([package](package.md#types)).
 
 A record type and a variant type name a declaration of the package by its number and
 carry the declaration's shape: the field types of a record, with its use, and the
@@ -223,7 +241,8 @@ A literal is a value written in the program.
 | the numbers that a model reads as a value of nominal row `n` | `nominal n` |
 | bytes, each below 256 | `seq (fin 256) (some k)`, with `k` the number of bytes |
 
-A label and a proof identity are literals of nominal types.
+A label and a proof identity are literals of nominal types. No literal has a sealed
+type, whatever its representation.
 
 ## The check of facts
 

@@ -1022,4 +1022,100 @@ example : firstProtocolError takenInAttempt =
     some (.protocol ⟨.linear, at_ 1 2, .around 0 1⟩) := by decide +kernel
 example : (elaborateProgram madeInAttempt).isOk := by decide +kernel
 
+
+/-! ## A sealed type: nothing in a protocol makes one -/
+
+/-- A vocabulary with a row that gives a sealed value from a natural, and two laws: one of a
+natural and one of a sealed value. -/
+def sealing : Vocabulary where
+  TypeKey := Empty
+  RowKey := Unit
+  LawKey := Bool
+  row _ := some ⟨[.nat], [.sealed ⟨40⟩ .nat], .pure⟩
+  law atSealed := some ⟨[], if atSealed then .sealed ⟨40⟩ .nat else .nat⟩
+  literal r _ := nomatch r
+  decided _ _ _ found kind := by cases found; cases kind
+
+/-- A sealed type over the naturals, by its name. -/
+def sealedNat (name : Nat) : sealing.Ty := .sealed ⟨name⟩ .nat
+
+/-- A tuple that holds a sealed value. -/
+def sealAndNat : sealing.Ty := .tuple (.cons (sealedNat 40) (.cons .nat .nil))
+
+/-- Two sealed values of two names. -/
+def twoSeals : sealing.Ty := .tuple (.cons (sealedNat 20) (.cons (sealedNat 19) .nil))
+
+private def sealingError (p : NamedProgram sealing) : Option (DefinitionRefusal sealing) :=
+  match elaborateProgram p with
+  | .ok _ => none
+  | .error failures => failures.head?
+
+/-- A sealed value that a role holds is given to the other as a message of its own. -/
+def sealGiven : NamedProgram sealing :=
+  ⟨[.protocol ⟨1⟩ 2 [⟨sealedNat 40, [0]⟩] [⟨sealedNat 40, [0, 1]⟩]
+    (.mk [0] [.op ⟨2⟩ [1] (.event (.flow .message 0 [1]) (sealedNat 40)) [0]] [1])]⟩
+
+/-- A request gives a sealed value; the core's own operations put it in a tuple and take it out
+again. -/
+def sealCarried : NamedProgram sealing :=
+  ⟨[.protocol ⟨1⟩ 1 [⟨.nat, [0]⟩] [⟨sealedNat 40, [0]⟩]
+    (.mk [0] [.op ⟨2⟩ [1] (.event (.given (.request ⟨9⟩) 0 []) (sealedNat 40)) [0],
+              .op ⟨3⟩ [2] (.compute [0] (.owned .make [sealAndNat] [])) [1, 0],
+              .op ⟨4⟩ [3] (.compute [0] (.owned .get [sealAndNat] [0])) [2]] [3])]⟩
+
+/-- Two rounds written out as blocks. In each the first role asks one service for a sealed value
+of that round's name and gives it to the second; both collect the two, and the second asks
+another service about the later one. One key asks at two types: a request has no signature of
+its own. -/
+def sealsByRound : NamedProgram sealing :=
+  ⟨[.protocol ⟨1⟩ 2 [⟨.nat, [0]⟩] [⟨twoSeals, [0, 1]⟩]
+    (.mk [0]
+      [.block ⟨2⟩ 0 [1] (.mk []
+        [.op ⟨3⟩ [10] (.event (.given (.request ⟨9⟩) 0 []) (sealedNat 20)) [0],
+         .op ⟨4⟩ [11] (.event (.flow .message 0 [1]) (sealedNat 20)) [10]] [11]),
+       .block ⟨2⟩ 1 [2] (.mk []
+        [.op ⟨3⟩ [12] (.event (.given (.request ⟨9⟩) 0 []) (sealedNat 19)) [0],
+         .op ⟨4⟩ [13] (.event (.flow .message 0 [1]) (sealedNat 19)) [12]] [13]),
+       .op ⟨5⟩ [3] (.compute [0, 1] (.owned .make [twoSeals] [])) [1, 2],
+       .op ⟨6⟩ [4] (.compute [1] (.owned .get [twoSeals] [1])) [3],
+       .op ⟨7⟩ [5] (.event (.given (.request ⟨8⟩) 1 []) (.tuple .nil)) [4]] [3])]⟩
+
+example : (elaborateProgram sealGiven).isOk := by decide +kernel
+example : (elaborateProgram sealCarried).isOk := by decide +kernel
+example : (elaborateProgram sealsByRound).isOk := by decide +kernel
+
+/-- A coin drawn at a sealed type. -/
+example : sealingError ⟨[.protocol ⟨1⟩ 1 [] [⟨sealedNat 40, [0]⟩]
+    (.mk [] [.op ⟨2⟩ [0] (.event (.given (.coin true) 0 []) (sealedNat 40)) []] [0])]⟩ =
+    some (.protocol ⟨.sealed, at_ 1 2, .nothing⟩) := by decide +kernel
+
+/-- A row with a sealed type in its signature, applied by a role. -/
+example : sealingError ⟨[.protocol ⟨1⟩ 1 [⟨.nat, [0]⟩] [⟨sealedNat 40, [0]⟩]
+    (.mk [0] [.op ⟨2⟩ [1] (.compute [0] (.row ())) [0]] [1])]⟩ =
+    some (.protocol ⟨.sealed, at_ 1 2, .nothing⟩) := by decide +kernel
+
+/-- A function with a sealed type in its signature is a function like any other, and a role
+does not apply it: here it only takes one. -/
+example : sealingError
+    ⟨[.fn ⟨5⟩ [sealedNat 40] [.nat] false Summary.empty (.mk [0] [.op ⟨1⟩ [1] (.literal .nat [7]) []] [1]),
+      .protocol ⟨1⟩ 1 [⟨sealedNat 40, [0]⟩] [⟨.nat, [0]⟩]
+        (.mk [0] [.op ⟨2⟩ [1] (.compute [0] (.call ⟨5⟩)) [0]] [1])]⟩ =
+    some (.protocol ⟨.sealed, at_ 1 2, .nothing⟩) := by decide +kernel
+
+/-- A message that holds a sealed value inside another value. -/
+example : sealingError ⟨[.protocol ⟨1⟩ 2 [⟨sealAndNat, [0]⟩] []
+    (.mk [0] [.op ⟨2⟩ [1] (.event (.flow .message 0 [1]) sealAndNat) [0]] [])]⟩ =
+    some (.protocol ⟨.sealed, at_ 1 2, .nothing⟩) := by decide +kernel
+
+/-- No literal reads at a sealed type, whatever its representation reads. -/
+example : literalOf (.sealed ⟨40⟩ .nat) [3] = literalRefused (.sealed ⟨40⟩ .nat) [3] ∧
+    literalOf .nat [3] = none := by
+  decide +kernel
+
+/-- A request whose result is linear: a linear value is made by a constructor. -/
+example : firstProtocolError ⟨[.protocol ⟨1⟩ 1 [Shapes.nat [0]] [⟨ticket, [0]⟩]
+    (.mk [0] [.op ⟨2⟩ [1] (.event (.given (.request ⟨9⟩) 0 []) ticket) [0]] [1])]⟩ =
+    some (.protocol ⟨.operands, at_ 1 2, .operation (.event (.given (.request ⟨9⟩) 0 []) ticket)⟩) := by
+  decide +kernel
+
 end Zkc.Core.Elaboration

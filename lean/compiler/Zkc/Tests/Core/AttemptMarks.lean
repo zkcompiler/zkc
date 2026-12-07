@@ -60,6 +60,7 @@ def defs : Defs plain ⟨[], [header]⟩ :=
      by decide +kernel,
      by unfold Term.UsedOnce; decide +kernel,
      by unfold Term.UsedJointly; decide +kernel,
+     by unfold Term.KeepsSeals; decide +kernel,
      by decide +kernel,
      (Term.rebound_eq_none _ _).mp (by decide +kernel)⟩
     .nil
@@ -229,6 +230,7 @@ def loopDefs : Defs plain ⟨[], [loopHeader]⟩ :=
      by decide +kernel,
      by unfold Term.UsedOnce; decide +kernel,
      by unfold Term.UsedJointly; decide +kernel,
+     by unfold Term.KeepsSeals; decide +kernel,
      by decide +kernel,
      (Term.rebound_eq_none _ _).mp (by decide +kernel)⟩
     .nil
@@ -418,6 +420,7 @@ def aroundDefs : Defs plain ⟨[], [aroundHeader]⟩ :=
      by decide +kernel,
      by unfold Term.UsedOnce; decide +kernel,
      by unfold Term.UsedJointly; decide +kernel,
+     by unfold Term.KeepsSeals; decide +kernel,
      by decide +kernel,
      (Term.rebound_eq_none _ _).mp (by decide +kernel)⟩
     .nil

@@ -29,7 +29,7 @@ abbrev projectRow : Zkc.Vocabulary.Project.PrimitiveName :=
     .cons (.type (.opaqueMember 14 "member") .nil) .nil⟩
 
 /-- Every form of a type over the keys of the standard vocabulary and a project type, with every
-kind of nominal type, every field and every group. -/
+kind of nominal type, every field and every group, and a sealed type. -/
 abbrev everyLinkedType : List Zkc.Vocabulary.Project.LinkedType :=
   [.bool, .nat, .fin 5, .seq (.nominal (.inl (.field .bls12381Fr))) (some 2),
     .seq (.nominal (.inr projectType)) none,
@@ -37,7 +37,7 @@ abbrev everyLinkedType : List Zkc.Vocabulary.Project.LinkedType :=
     .record ⟨31⟩ true (.cons .bool .nil), .record ⟨33⟩ false .nil,
     .variant ⟨32⟩ (.cons .nat (.cons (.tuple .nil) .nil)),
     .nominal (.inl (.nonzero .koalaBear)), .nominal (.inl (.group .g1)),
-    .nominal (.inl (.group .g2)), .nominal (.inl (.group .gt))]
+    .nominal (.inl (.group .g2)), .nominal (.inl (.group .gt)), .sealed ⟨34⟩ (.fin 5)]
 
 abbrev bindings : Zkc.Vocabulary.Project.Bindings :=
   ⟨[(projectRow, ⟨everyLinkedType, [.nominal (.inr projectType)]⟩)], by decide⟩

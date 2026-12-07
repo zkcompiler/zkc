@@ -62,6 +62,10 @@ def elabProtocol (hs : Headers V) (key : Key) (roles : Nat) (ins outs : List (LT
                           | some (blocks, address, found) =>
                               .error (refuseAt key blocks address .jointly (.type found))
                           | none =>
+                           match unsealed : Term.unsealedAt [] body with
+                           | some (blocks, address) =>
+                               .error (refuseAt key blocks address .sealed .nothing)
+                           | none =>
                             letI := decideWithin (List.range roles) body
                             letI := decideEnclosed body
                             if located : ∀ a ∈ ins ++ outs, ∀ r ∈ a.holders, r < roles then
@@ -70,7 +74,7 @@ def elabProtocol (hs : Headers V) (key : Key) (roles : Nat) (ins outs : List (LT
                                   if owned : (shapeOf body).attemptsOwned id [] [] = true then
                                     .ok ⟨bound, body, participants, located, enclosed,
                                       (Term.repeatedAddress_eq_none body).mp repeated, rfl, owned,
-                                      misused, apart, armed,
+                                      misused, apart, unsealed, armed,
                                       (Term.rebound_eq_none bound.toList body).mp rebound⟩
                                   else .error (refuseWhole key .attempt .nothing)
                                 else .error (refuseWhole key .enclosed .nothing)
@@ -94,9 +98,10 @@ theorem elabProtocol_erase {hs : Headers V} (distinct : hs.keys.Nodup) {hdr : Pr
   have names := (Term.rebound_eq_none inputs.toList body).mpr ok.once
   have linear := ok.linear
   have jointly : Term.usedApart [] body = none := ok.jointly
-  obtain ⟨inside, located, enclosed, _, _, owned, _, _, armed, _⟩ := ok
+  have sealed : Term.unsealedAt [] body = none := ok.sealed
+  obtain ⟨inside, located, enclosed, _, _, owned, _, _, _, armed, _⟩ := ok
   refine ⟨⟨inputs, body, inside, located, enclosed, (Term.repeatedAddress_eq_none body).mp unique,
-    rfl, owned, linear, jointly, armed, (Term.rebound_eq_none inputs.toList body).mp names⟩, ?_,
+    rfl, owned, linear, jointly, sealed, armed, (Term.rebound_eq_none inputs.toList body).mp names⟩, ?_,
     rfl, HEq.rfl⟩
   simp only [eraseProtocol, elabProtocol, Names.ofList_toList]
   split
@@ -111,8 +116,10 @@ theorem elabProtocol_erase {hs : Headers V} (distinct : hs.keys.Nodup) {hdr : Pr
         · rename_i _ misuse; rw [linear] at misuse; cases misuse
         · split
           · rename_i _ _ _ _ apart; rw [jointly] at apart; cases apart
-          · rw [dite_eq_left located, dite_eq_left inside, dite_eq_left enclosed,
-              dite_eq_left owned]
+          · split
+            · rename_i _ _ _ unsealed; rw [sealed] at unsealed; cases unsealed
+            · rw [dite_eq_left located, dite_eq_left inside, dite_eq_left enclosed,
+                dite_eq_left owned]
 
 /-- Every successfully read body prints as the complete named region supplied by the caller. -/
 theorem eraseProtocol_elab {hs : Headers V} {key : Key} {roles : Nat} {ins outs : List (LTy V)}

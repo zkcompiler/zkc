@@ -35,7 +35,8 @@ def decideFits : (actual expected : List (LTy V)) → Decidable (Fits actual exp
 def decideGiven (kind : GivenKind V) (ins : List V.Ty) (out : V.Ty) :
     Decidable (kind.Typed ins out) := by
   cases kind with
-  | request key => exact inferInstanceAs (Decidable (ins.length = 1))
+  | request key =>
+      exact inferInstanceAs (Decidable (ins.length = 1 ∧ Ty.isLinear V out = false))
   | coin law =>
       unfold GivenKind.Typed
       cases h : V.law law with
