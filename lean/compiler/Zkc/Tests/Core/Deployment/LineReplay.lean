@@ -161,7 +161,7 @@ theorem schnorr_deployed_draws :
           (units : List (deployModel.Val schnorrDerived.unitTy)),
           schnorrDerived.transcriptOf deployModel schnorrLines schnorrStatement
             (Lines.Seen.afterDraw deployModel (Lines.seenAlong deployModel schnorrLines pre) at_
-              (Lines.countOf τ')).1 = some transcript ∧
+              (Lines.countOf τ')) = some transcript ∧
           schnorrDerived.replayed deployModel schnorrLines
             (labelValue deployModel schnorrDerived.session schnorrDerived.sessionBytes)
             transcript = .ok (s, units) ∧

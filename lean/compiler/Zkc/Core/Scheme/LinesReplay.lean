@@ -474,25 +474,23 @@ theorem Derived.asking_begin {d : L.DerivedPart} {service : Key}
 
 /-- The derived world's source of a coin's units, where the suite's `squeeze` gives them. -/
 theorem Derived.telling_source_ok {d : L.DerivedPart} (own : Key) (hearers : List Role)
-    (at_ : Occurrence) {s : M.Val d.stateTy} {reach : Nat} (reads : reach ≠ 0)
+    (at_ : Occurrence) {s : M.Val d.stateTy} {reach : Nat}
     {out : List (M.Val d.unitTy) × M.Val d.stateTy}
     (squeezed : d.squeezeAt M L s reach = .ok out) :
     (d.telling M L).source.onVerifier own hearers at_ s reach = .done out := by
   show Telling.Source.onVerifier (.squeezed (d.squeezeAt M L)) own hearers at_ s reach = _
   unfold Telling.Source.onVerifier
-  rw [ite_eq_right reads]
   dsimp only
   rw [squeezed]
   rfl
 
 /-- And where it stops. -/
 theorem Derived.telling_source_error {d : L.DerivedPart} (own : Key) (hearers : List Role)
-    (at_ : Occurrence) {s : M.Val d.stateTy} {reach : Nat} (reads : reach ≠ 0) {why : Stop}
+    (at_ : Occurrence) {s : M.Val d.stateTy} {reach : Nat} {why : Stop}
     (squeezed : d.squeezeAt M L s reach = .error why) :
     (d.telling M L).source.onVerifier own hearers at_ s reach = .halt why := by
   show Telling.Source.onVerifier (.squeezed (d.squeezeAt M L)) own hearers at_ s reach = _
   unfold Telling.Source.onVerifier
-  rw [ite_eq_right reads]
   dsimp only
   rw [squeezed]
   rfl
@@ -616,50 +614,35 @@ theorem Derived.served_clause (d : L.DerivedPart) (service tell own : Key) (op :
                                 List (List (M.Val d.unitTy) × (List Nat × Unit))) × Unit) =>
                             out.1 = out'.1.1 ∧ d.Replays M L out.2 out'.1.2)
                           ?_ fun out out' kept => ?_
-                        · by_cases zero : Draw.reach draw = 0
-                          · have left : (d.telling M L).source.onVerifier own hearers at_ next
-                                (Draw.reach draw) = .done ([], next) := by
-                              unfold Telling.Source.onVerifier
-                              rw [ite_eq_left zero]
-                            have right : (d.asking M L service).source.onVerifier own hearers at_
-                                (transcript ++ [(label, ([], ()))]) (Draw.reach draw) =
-                                .done ([], transcript ++ [(label, ([], ()))]) := by
-                              unfold Telling.Source.onVerifier
-                              rw [ite_eq_left zero]
-                            rw [left, right]
-                            exact .done ⟨rfl, [], opened⟩
-                          · have drawn := Derived.replayed_drawn (by simp) opened
-                              (Draw.reach draw)
-                            have right : (d.served M L service own).run
-                                ((d.asking M L service).source.onVerifier own hearers at_
-                                  (transcript ++ [(label, ([], ()))]) (Draw.reach draw)) () =
-                                ((d.served M L service own).clause
-                                  (ROp.own (.request service) hearers (at_.under (.line own))
-                                    [bytesTy, transcriptTy d.unitTy]
-                                    (.cons (labelValue M d.session d.sessionBytes)
-                                      (.cons (Transcript.drawn
-                                        (transcript ++ [(label, ([], ()))]) (Draw.reach draw))
-                                        .nil))
-                                    (.seq d.unitTy (some (Draw.reach draw)))) ()).bind fun out =>
-                                  .done ((out.1, Transcript.drawn
-                                    (transcript ++ [(label, ([], ()))]) (Draw.reach draw)),
-                                    out.2) := by
-                              unfold Telling.Source.onVerifier
-                              rw [ite_eq_right zero]
-                              rfl
-                            rw [right, Derived.served_draw d service own hearers
-                              (coinOf_under own at_)]
-                            cases squeezed : d.squeezeAt M L next (Draw.reach draw) with
-                            | error why =>
-                                rw [squeezed] at drawn
-                                rw [Derived.telling_source_error own hearers at_ zero squeezed,
-                                  drawn]
-                                exact .halt why
-                            | ok out =>
-                                rw [squeezed] at drawn
-                                rw [Derived.telling_source_ok own hearers at_ zero squeezed,
-                                  drawn]
-                                exact .done ⟨rfl, out.1, drawn⟩
+                        · have drawn := Derived.replayed_drawn (by simp) opened
+                            (Draw.reach draw)
+                          have right : (d.served M L service own).run
+                              ((d.asking M L service).source.onVerifier own hearers at_
+                                (transcript ++ [(label, ([], ()))]) (Draw.reach draw)) () =
+                              ((d.served M L service own).clause
+                                (ROp.own (.request service) hearers (at_.under (.line own))
+                                  [bytesTy, transcriptTy d.unitTy]
+                                  (.cons (labelValue M d.session d.sessionBytes)
+                                    (.cons (Transcript.drawn
+                                      (transcript ++ [(label, ([], ()))]) (Draw.reach draw))
+                                      .nil))
+                                  (.seq d.unitTy (some (Draw.reach draw)))) ()).bind fun out =>
+                                .done ((out.1, Transcript.drawn
+                                  (transcript ++ [(label, ([], ()))]) (Draw.reach draw)),
+                                  out.2) := by
+                            unfold Telling.Source.onVerifier
+                            rfl
+                          rw [right, Derived.served_draw d service own hearers
+                            (coinOf_under own at_)]
+                          cases squeezed : d.squeezeAt M L next (Draw.reach draw) with
+                          | error why =>
+                              rw [squeezed] at drawn
+                              rw [Derived.telling_source_error own hearers at_ squeezed, drawn]
+                              exact .halt why
+                          | ok out =>
+                              rw [squeezed] at drawn
+                              rw [Derived.telling_source_ok own hearers at_ squeezed, drawn]
+                              exact .done ⟨rfl, out.1, drawn⟩
                         · obtain ⟨⟨units', after'⟩, z'⟩ := out'
                           obtain ⟨units, after⟩ := out
                           obtain ⟨same, kept⟩ := kept
@@ -851,10 +834,10 @@ answered and none of which is asked below. For a process that follows the automa
 (`Lines.Derived.verifier_asks`). -/
 theorem Derived.served_carried {d : L.DerivedPart} (service : Key)
     (statement : List ((τ : V.Ty) × M.Val τ)) {A : Type} :
-    ∀ {upper : List (Process.Step (RSig M))} {p : Program M A} {q : List (Seen M) × Bool}
+    ∀ {upper : List (Process.Step (RSig M))} {p : Program M A} {q : List (Seen M)}
       {e : PathEnd (RSig M) Stop A} {lower : List (Process.Step (RSig M))},
       Process.Follows (fun _ _ => True) (d.asksOf M L statement service Lines.tells)
-        (seenAfter M L.prover Lines.tellsVerifier Lines.tells) (fun _ _ => True)
+        (seenAfter M L.prover Lines.tells) (fun _ _ => True)
         (fun _ _ => True) q p →
       Process.Path p upper e →
       Channel.Carried (d.served M L service Lines.tells) () upper lower () →
@@ -958,7 +941,7 @@ theorem Derived.deployed_draws {d : L.DerivedPart} (some_ : L.derived = some d) 
         ∃ (transcript : M.Val (transcriptTy d.unitTy)) (s : M.Val d.stateTy)
           (units : List (M.Val d.unitTy)),
           d.transcriptOf M L (statementValues M L.verifier L.prover L.verifier ins)
-            (Seen.afterDraw M (seenAlong M L pre) at_ (countOf τ')).1 = some transcript ∧
+            (Seen.afterDraw M (seenAlong M L pre) at_ (countOf τ')) = some transcript ∧
           d.replayed M L (labelValue M d.session d.sessionBytes) transcript = .ok (s, units) ∧
           (⟨τ', reply⟩ : (τ : V.Ty) × M.Val τ) =
             ⟨.seq d.unitTy (some (countOf τ')), units⟩ := by

@@ -19,7 +19,7 @@ a statement and a view of it (`schnorr_transcript_made`); two statements have tw
 not off the theorem, by `Process.walk` on one path of the verifier in the asked world:
 
 - At the Schnorr record (the commitment `9`, the service's unit `3`, the response `4`): what
-  the verifier has got at the end is the commitment, the challenge's coin with one draw and
+  the verifier has got at the end is the commitment, the challenge's coin with its reach and
   the response (`schnorr_verifier_view`), and it asks once, the fixtures' service, at the
   occurrence of the challenge's first draw, with the session's bytes and the transcript of
   the statement and of the commitment and the coin (`schnorr_verifier_question`): the
@@ -53,13 +53,13 @@ two records' bytes (`schnorr_and_application_sessions_differ`).
 `Lines.Derived.verifier_questions_nodup` at the record of two blocks: on the path of
 `blocks_verifier_questions`, which has two requests at a draw's occurrence
 (`blocks_path_draws`, by an evaluation), the operands of those requests have no two the same
-(`blocks_questions_apart`); the two transcripts record one draw and two
-(`blocks_transcripts_draws`). The two questions of that path differ by their messages too: two
+(`blocks_questions_apart`); the two transcripts have two entries after the statement's and five
+(`blocks_transcripts_lengths`). The two questions of that path differ by their messages too: two
 coins with nothing between, whose questions the second coin's label and the first's reach
 tell apart, are in two native rows (`ideal_two_coins_questions_differ`,
 `ideal_replay_questions_differ`), not in an instance here.
 
-A coin whose reach is more than one unit and a coin whose plan reads nothing have no instance
+A coin whose reach is more than one unit and a coin whose plan reads no unit have no instance
 here. The
 unit layout's law is proved at the Schnorr record only. The last message of a loop's body
 before the next iteration's draw, and the last message inside an application before the draw
@@ -85,9 +85,10 @@ theorem schnorr_some : schnorrLines.derived = some schnorrDerived :=
   (Option.some_get schnorr_derived).symm
 
 /-- **The record's coins have one type, one law and one reach a site**
-(`Lines.derived_oneCoin`): what the cover decides of the table of the derived coins. -/
+(`Lines.Derived.Covered.oneCoin`): what the cover decides of the table of the derived
+coins. -/
 theorem schnorr_one_coin : schnorrDerived.OneCoinASite :=
-  schnorrLines.derived_oneCoin schnorr_some
+  (schnorrLines.derivedCover schnorr_some).oneCoin
 
 /-- The site of the commitment and the site of the challenge. -/
 def commitmentSite : Site := ⟨[], ⟨12⟩⟩
@@ -148,7 +149,7 @@ theorem schnorr_units_lawful : schnorrLines.UnitsLawful deployModel schnorrDeriv
   labels := schnorr_labels_read
   values := by
     intro τ inside
-    obtain ⟨leaves, _, _, _⟩ := schnorrLines.derived_covered schnorr_some
+    have leaves := (schnorrLines.derivedCover schnorr_some).units
     have covered := leaves τ (List.mem_cons_of_mem _ inside)
     rw [schnorr_types] at inside
     have isPoint : τ = dPoint := by
@@ -168,9 +169,9 @@ theorem schnorr_units_lawful : schnorrLines.UnitsLawful deployModel schnorrDeriv
 /-! ## The transcript names the statement and the view -/
 
 /-- A view of a run of the scheme: the commitment at its site, and the challenge's coin with
-one draw of one unit. -/
+its reach of one unit. -/
 def schnorrView (commitment : Nat) : List (Lines.Seen deployModel) :=
-  [.message commitmentSite dPoint commitment, .coin challengeSite [1]]
+  [.message commitmentSite dPoint commitment, .coin challengeSite 1]
 
 /-- A statement of the scheme: one point. -/
 def schnorrStatementOf (x : Nat) : List ((τ : deployVocab.Ty) × deployModel.Val τ) :=
@@ -189,7 +190,8 @@ theorem schnorr_statement_crosses (x : Nat) (valid : x < 23) :
   exact valid
 
 /-- Each element of the view is at a place of the record: the commitment at a site and of a
-type that the table of what is absorbed has, the challenge's coin at a site with a plan. -/
+type that the table of what is absorbed has, the challenge's coin at a site and with the reach
+of a plan. -/
 theorem schnorr_view_placed (commitment : Nat) :
     ∀ seen, seen ∈ schnorrView commitment →
       schnorrDerived.Placed deployModel schnorrLines seen := by
@@ -199,9 +201,19 @@ theorem schnorr_view_placed (commitment : Nat) :
     kernel_rfl
   · cases List.mem_singleton.mp later
     have planned : (schnorrDerived.derived.any fun entry =>
-        decide (entry.1.site = challengeSite)) = true := by kernel_rfl
+        decide (entry.1.site = challengeSite) && decide (Draw.reach entry.2.2.2 = 1)) = true := by
+      kernel_rfl
     obtain ⟨entry, at_, decided⟩ := List.any_eq_true.mp planned
-    exact ⟨entry, at_, of_decide_eq_true decided⟩
+    obtain ⟨site, reach⟩ := (Bool.and_eq_true _ _).mp decided
+    exact ⟨entry, at_, of_decide_eq_true site, of_decide_eq_true reach⟩
+
+/-- **A coin of a view at the challenge's site, at a place of the record, has the reach `1`**:
+the reach in a question is the record's. `Lines.Derived.placed_reach` at the record. -/
+theorem schnorr_challenge_reach {reach : Nat}
+    (placed : schnorrDerived.Placed deployModel schnorrLines (.coin challengeSite reach)) :
+    reach = 1 :=
+  Lines.Derived.placed_reach schnorr_some placed
+    (schnorr_view_placed 0 _ (List.mem_cons_of_mem _ (List.mem_singleton.mpr rfl)))
 
 theorem schnorr_view_crosses (commitment : Nat) (valid : commitment < 23) :
     ∀ seen, seen ∈ schnorrView commitment → seen.Crosses deployModel := by
@@ -289,8 +301,8 @@ theorem schnorr_verifier_asks :
     Process.Follows (fun _ _ => True)
       (schnorrDerived.asksOf deployModel schnorrLines schnorrStatement idealServiceKey
         Lines.tells)
-      (Lines.seenAfter deployModel schnorrLines.prover Lines.tellsVerifier Lines.tells)
-      (fun _ _ => True) (fun _ _ => True) ([], false) schnorrVerifier :=
+      (Lines.seenAfter deployModel schnorrLines.prover Lines.tells)
+      (fun _ _ => True) (fun _ _ => True) [] schnorrVerifier :=
   Lines.Derived.verifier_asks schnorr_some idealServiceKey _
 
 /-- The replies along one path of the verifier in the asked world: the commitment `9`, the
@@ -315,13 +327,13 @@ def verifierReplies : (op : ROp deployModel) → Option ((RSig deployModel).Repl
 def responseSite : Site := ⟨[], ⟨16⟩⟩
 
 /-- **On that path the verifier returns, and what it has got is the commitment, the
-challenge's coin with one draw, and the response**: the unit `3` is the challenge `3`, and
+challenge's coin with its reach, and the response**: the unit `3` is the challenge `3`, and
 `2^4 = 9 · 13^3`. The response comes after the draw and is in the view at the end only. -/
 theorem schnorr_verifier_view :
     (Process.walk verifierReplies
-      (Lines.seenAfter deployModel schnorrLines.prover Lines.tellsVerifier Lines.tells)
-      schnorrVerifier 64 ([], false)).map (fun out => (out.1, out.2.toBool)) =
-        some ((schnorrView 9 ++ [.message responseSite dScalar (4 : Nat)], false), true) := by
+      (Lines.seenAfter deployModel schnorrLines.prover Lines.tells)
+      schnorrVerifier 64 []).map (fun out => (out.1, out.2.toBool)) =
+        some (schnorrView 9 ++ [.message responseSite dScalar (4 : Nat)], true) := by
   kernel_rfl
 
 /-- What a role asks on a path: its requests in order, each with its service, its occurrence
@@ -385,13 +397,13 @@ theorem schnorr_path :
 /-- What the verifier has seen along that path: the commitment. -/
 theorem schnorr_path_seen :
     Lines.seenAlong deployModel schnorrLines (Process.pathBy verifierReplies schnorrVerifier 1).1 =
-      ([.message commitmentSite dPoint (9 : Nat)], false) := by
+      [.message commitmentSite dPoint (9 : Nat)] := by
   kernel_rfl
 
 /-- The automaton allows that request after the commitment `9`, at the statement `13`. -/
 theorem schnorr_request_asked :
     schnorrDerived.asksOf deployModel schnorrLines (schnorrStatementOf 13) idealServiceKey
-      Lines.tells ([.message commitmentSite dPoint (9 : Nat)], false) schnorrRequest := by
+      Lines.tells [.message commitmentSite dPoint (9 : Nat)] schnorrRequest := by
   intro at_ found
   have found' : some (⟨[], ⟨13⟩⟩ : Occurrence) = some at_ :=
     (Lines.coinOf_under Lines.tells ⟨[], ⟨13⟩⟩).symm.trans found
@@ -406,13 +418,13 @@ theorem schnorr_request_names {statement : List ((τ : deployVocab.Ty) × deploy
     (types : statement.map (·.1) =
       statementOf schnorrLines.entry schnorrLines.prover schnorrLines.verifier)
     (crosses : ∀ input, input ∈ statement → Ty.Crosses deployModel.toCarriers input.1 input.2)
-    {q : List (Lines.Seen deployModel) × Bool}
+    {q : List (Lines.Seen deployModel)}
     (asks : schnorrDerived.asksOf deployModel schnorrLines statement idealServiceKey Lines.tells
       q schnorrRequest)
-    (valid : ∀ seen, seen ∈ (Lines.Seen.afterDraw deployModel q ⟨[], ⟨13⟩⟩ 1).1 →
+    (valid : ∀ seen, seen ∈ Lines.Seen.afterDraw deployModel q ⟨[], ⟨13⟩⟩ 1 →
       seen.Crosses deployModel) :
     statement = schnorrStatementOf 13 ∧
-      (Lines.Seen.afterDraw deployModel q ⟨[], ⟨13⟩⟩ 1).1 = schnorrView 9 :=
+      Lines.Seen.afterDraw deployModel q ⟨[], ⟨13⟩⟩ 1 = schnorrView 9 :=
   Lines.Derived.asksOf_injective schnorr_some schnorr_units_lawful types
     (schnorr_statement_types 13) crosses (schnorr_statement_crosses 13 (by decide))
     (Lines.coinOf_under Lines.tells ⟨[], ⟨13⟩⟩) (Lines.coinOf_under Lines.tells ⟨[], ⟨13⟩⟩)
@@ -439,17 +451,17 @@ theorem schnorr_runs_with_one_question
           (.cons schnorrTranscript .nil))
         τ'')))
     (draw' : Lines.coinOf Lines.tells at'' = some at_')
-    (valid' : ∀ seen, seen ∈ (Lines.Seen.afterDraw deployModel
-        (Lines.seenAlong deployModel schnorrLines steps') at_' (Lines.countOf τ'')).1 →
+    (valid' : ∀ seen, seen ∈ Lines.Seen.afterDraw deployModel
+        (Lines.seenAlong deployModel schnorrLines steps') at_' (Lines.countOf τ'') →
       seen.Crosses deployModel) :
     statementValues deployModel schnorrLines.verifier schnorrLines.prover schnorrLines.verifier
         ins' = schnorrStatementOf 13 ∧
-      (Lines.Seen.afterDraw deployModel (Lines.seenAlong deployModel schnorrLines steps') at_'
-        (Lines.countOf τ'')).1 = schnorrView 9 := by
-  have seen : (Lines.Seen.afterDraw deployModel
+      Lines.Seen.afterDraw deployModel (Lines.seenAlong deployModel schnorrLines steps') at_'
+        (Lines.countOf τ'') = schnorrView 9 := by
+  have seen : Lines.Seen.afterDraw deployModel
       (Lines.seenAlong deployModel schnorrLines
         (Process.pathBy verifierReplies schnorrVerifier 1).1) ⟨[], ⟨13⟩⟩
-      (Lines.countOf (.seq schnorrDerived.unitTy (some 1)))).1 = schnorrView 9 := by
+      (Lines.countOf (.seq schnorrDerived.unitTy (some 1))) = schnorrView 9 := by
     rw [schnorr_path_seen]
     rfl
   have crosses : ∀ input, input ∈ schnorrStatement →
@@ -488,8 +500,8 @@ of everything that it has got from the prover**, on every path of replies. -/
 theorem blocks_verifier_asks :
     Process.Follows (fun _ _ => True)
       (blocksDerived.asksOf deployModel blocksLines blocksStatement idealServiceKey Lines.tells)
-      (Lines.seenAfter deployModel blocksLines.prover Lines.tellsVerifier Lines.tells)
-      (fun _ _ => True) (fun _ _ => True) ([], false) blocksVerifier :=
+      (Lines.seenAfter deployModel blocksLines.prover Lines.tells)
+      (fun _ _ => True) (fun _ _ => True) [] blocksVerifier :=
   Lines.Derived.verifier_asks blocks_some idealServiceKey _
 
 /-- Whether a path is in the second block. -/
@@ -527,19 +539,19 @@ def blockResponse : Site := ⟨[⟨2730⟩], ⟨2716⟩⟩
 /-- What the verifier has got at the first draw, and at the second: the second has the first
 block's response. -/
 def blocksFirstView : List (Lines.Seen deployModel) :=
-  [.message blockCommitment dPoint (12 : Nat), .coin blockChallenge [1]]
+  [.message blockCommitment dPoint (12 : Nat), .coin blockChallenge 1]
 def blocksSecondView : List (Lines.Seen deployModel) :=
-  [.message blockCommitment dPoint (12 : Nat), .coin blockChallenge [1],
+  [.message blockCommitment dPoint (12 : Nat), .coin blockChallenge 1,
     .message blockResponse dScalar (2 : Nat), .message blockCommitment dPoint (18 : Nat),
-    .coin blockChallenge [1]]
+    .coin blockChallenge 1]
 
 /-- **On that path the verifier returns, and what it has got is both blocks in order**: one
 site more than once, told apart by the order. -/
 theorem blocks_verifier_view :
     (Process.walk blocksReplies
-      (Lines.seenAfter deployModel blocksLines.prover Lines.tellsVerifier Lines.tells)
-      blocksVerifier 64 ([], false)).map (fun out => (out.1, out.2.toBool)) =
-        some ((blocksSecondView ++ [.message blockResponse dScalar (5 : Nat)], false), true) := by
+      (Lines.seenAfter deployModel blocksLines.prover Lines.tells)
+      blocksVerifier 64 []).map (fun out => (out.1, out.2.toBool)) =
+        some (blocksSecondView ++ [.message blockResponse dScalar (5 : Nat)], true) := by
   kernel_rfl
 
 /-- The transcripts of the statement and of the two views are defined. -/
@@ -589,13 +601,16 @@ theorem blocks_questions_apart :
   have path := Process.pathBy_path blocksReplies blocksVerifier 64
   exact Lines.Derived.verifier_questions_nodup blocks_some idealServiceKey path
 
-/-- The draws that the two transcripts record: one, and two. What the theorem tells two
-questions of one path apart by. -/
-theorem blocks_transcripts_draws :
+/-- The entries of the two transcripts: two after the statement's, and five. What the theorem
+tells two questions of one path apart by. -/
+theorem blocks_transcripts_lengths :
     ((blocksDerived.transcriptOf deployModel blocksLines blocksStatement blocksFirstView).map
-        Lines.drawsOf,
+        List.length,
       (blocksDerived.transcriptOf deployModel blocksLines blocksStatement blocksSecondView).map
-        Lines.drawsOf) = (some 1, some 2) := by
+        List.length) =
+      ((blocksDerived.transcriptOf deployModel blocksLines blocksStatement []).map (·.length + 2),
+        (blocksDerived.transcriptOf deployModel blocksLines blocksStatement []).map
+          (·.length + 5)) := by
   kernel_rfl
 
 /-! ## The question names the scheme -/
@@ -642,7 +657,7 @@ automaton allows that request from no statement and no view. `Lines.Derived.asks
 at the two records. -/
 theorem schnorr_request_is_not_of_the_blocks
     (statement : List ((τ : deployVocab.Ty) × deployModel.Val τ))
-    (q : List (Lines.Seen deployModel) × Bool) :
+    (q : List (Lines.Seen deployModel)) :
     ¬ blocksDerived.asksOf deployModel blocksLines statement idealServiceKey Lines.tells q
       schnorrRequest :=
   fun asks =>

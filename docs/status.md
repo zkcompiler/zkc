@@ -281,10 +281,11 @@ the line's key, `Lines.coinOf`) is of the line's service, asks
 units of the suite's unit type, and has as its operands the session's bytes and the
 transcript (`Lines.Derived.transcriptOf`) of the statement and of the view at that coin. The
 view is, in order, each message that the verifier has got from the prover, with its site,
-type and value, and each coin that the prover hears, with its site and, where it takes
-units, its reach; the record's table of what is absorbed is not in its definition. The view at a
+type and value, and each coin that the prover hears, with its site and its reach; the
+record's table of what is absorbed is not in its definition. The view at a
 request ends with the coin that asks, and each of its elements is at a place of the record (a message at
-a site and of a type that the table has, a coin at a site with a plan). It has no hypothesis
+a site and of a type that the table has, a coin at a site and with the reach of a plan of the
+record). It has no hypothesis
 beyond that the scheme is derived. It rests on what the line does
 (`Lines.Derived.asking_names`), on the order (`roleMeaning_absorbsFirst`: the verifier of a
 typed protocol asks no coin that the prover hears after a message of the prover that the
@@ -301,9 +302,11 @@ absorbed type reads back every value that crosses), which follows where every le
 unit layout reads back what it writes. The cover decides one thing more for it: two messages
 that are absorbed at one site have one type, since a label names the site alone. It decides
 as well that two entries of the record's table of derived coins at one site have one type,
-one law and one reach (`Lines.derived_oneCoin`). No theorem here uses that yet: the reach in
-a question is the one that the request asks, and nothing proved here says that it is the
-table's at that site.
+one law and one reach (`Lines.Derived.Covered.oneCoin`). With it the reach in a question is the
+record's and not only the one that the request asks: two coins of a view at one site, each at
+a place of the record, have one reach (`Lines.Derived.placed_reach`). The cover is read by
+name (`Lines.cover`, `Lines.Covered`, `Lines.Derived.Covered`): one theorem reads the decided
+proposition by the order of its clauses, and every other names the clause that it uses.
 `Lines.Derived.asksOf_injective` is the two together: two requests with the same operands,
 each at the occurrence of a coin's request, that the automaton allows from two statements and two views have
 one statement and one view, for statements of the entry's types (`Lines.statement_types`) and
@@ -355,7 +358,8 @@ verifier by the application's renaming alone, it is the commitment. Four faults 
 analysis in the last four cases, which pass every kernel-checked test, each fail the row of
 their case once the proof step that they stop is assumed. A coin
 whose reach is more than one unit has native rows only (`ideal_two_coins_*`), and a coin whose
-plan reads nothing has no instance.
+plan reads nothing has a row of the frontend's deployment only (one `squeeze` at the reach
+`0`).
 
 **The verifier that deploys is the asked verifier under a service that replays the suite**
 (`Zkc/Core/Scheme/LinesReplay.lean`, `Zkc/Core/Process/Within.lean`). The statements above are
@@ -399,16 +403,16 @@ injective); the prover's line and the protocol's, whose asked form hears the ver
 and has no operands to replay from; completeness in the asked world.
 
 **No two coins of one run of the verifier ask one question**
-(`Zkc/Core/Scheme/LinesApart.lean`). A transcript records, at each entry, the reaches of the
-coins that asked after it, so it records how many coins asked in all
-(`Lines.Derived.transcriptOf_draws`), and each request adds one. On a path of the constructed
+(`Zkc/Core/Scheme/LinesApart.lean`). A transcript has an entry for each input of the statement
+and for each element of the view, so two views with one transcript have as many elements
+(`Lines.Derived.transcriptOf_length`), and each request adds the coin that asks. On a path of the constructed
 verifier of a derived scheme in the asked world (`Lines.constructedVerifier`: the role as
 written under the scheme's own lines, with the messages as values), two requests of coins, at
 two steps, do not carry the same operands (`Lines.Derived.verifier_questions_apart`), and the
 operands of those requests, in order, have no two the same
 (`Lines.Derived.verifier_questions_nodup`). No hypothesis beyond that the scheme is derived:
-no law of the suite's unit layout, and no condition on the values, since the reaches are in the
-transcript beside the units. `Lines.Derived.deployed_draws` has it of the asked path that it
+no law of the suite's unit layout, and no condition on the values, since it counts the
+transcript's entries. `Lines.Derived.deployed_draws` has it of the asked path that it
 gives for a returning deployed run. It is of the verifier, of one path, of requests at the
 occurrence of a coin's request: a request of the program's own with a coin's operands is not
 excluded, and
@@ -806,7 +810,8 @@ obtained once and the value is read from them by a function (`Draw.read`): a dec
 its count of units and gives a value or nothing, and is tried on the units that follow, up to
 its bound, which the declaration gives by the decoder (`1` where it gives none); at the bound
 both roles stop `exhausted` at the coin's occurrence, under the line's own key
-(`readWithin`, `Telling.exhaustedAt`). A coin whose reach is zero obtains nothing. The source
+(`readWithin`, `Telling.exhaustedAt`). A coin whose reach is zero asks as the others do, for
+no unit. The source
 is the suite's `squeeze` at the coin's
 reach, from the suite's state (the transcript of a derived construction), or the answer of a
 service of the world to a question (the ideal transcript); the line's law is proved once for

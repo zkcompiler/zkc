@@ -201,9 +201,9 @@ private def twoRounds (first second : Occurrence) (commitment challenge response
     List (Occurrence × List (Lines.Seen deployModel)) ×
       List (Occurrence × List (Lines.Seen deployModel)) :=
   let one : List (Lines.Seen deployModel) :=
-    [.message commitment dPoint (9 : Nat), .coin challenge [1]]
+    [.message commitment dPoint (9 : Nat), .coin challenge 1]
   let two : List (Lines.Seen deployModel) :=
-    [.message commitment' dPoint (18 : Nat), .coin challenge' [1]]
+    [.message commitment' dPoint (18 : Nat), .coin challenge' 1]
   ([(first, one), (second, one ++ [.message response dScalar (4 : Nat)] ++ two)],
     [(first, one), (second, one ++ two)])
 
@@ -212,8 +212,8 @@ coin's occurrence and the two sites: the commitment is in it. And the same witho
 private def oneRound (coin : Occurrence) (commitment challenge : Site) :
     List (Occurrence × List (Lines.Seen deployModel)) ×
       List (Occurrence × List (Lines.Seen deployModel)) :=
-  ([(coin, [.message commitment dPoint (9 : Nat), .coin challenge [1]])],
-    [(coin, [.coin challenge [1]])])
+  ([(coin, [.message commitment dPoint (9 : Nat), .coin challenge 1])],
+    [(coin, [.coin challenge 1])])
 
 /-- A world that answers the prover's hearing of a request at an occurrence by the answer that
 the service gave the verifier there, and the prover's nonce by `5`. -/

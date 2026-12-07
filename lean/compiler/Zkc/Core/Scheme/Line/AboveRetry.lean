@@ -112,13 +112,11 @@ theorem Telling.Source.onProver_asksNoAttempt {unitTy : V.Ty}
     (s : σ) (reach : Nat) :
     Program.AsksNoAttempt (source.onProver verifier own at_ s reach) := by
   unfold Telling.Source.onProver
-  split
-  · trivial
-  · cases source with
-    | squeezed squeeze =>
-        dsimp only
-        cases squeeze s reach <;> trivial
-    | asked service ins question => exact ⟨rfl, fun _ _ => trivial⟩
+  cases source with
+  | squeezed squeeze =>
+      dsimp only
+      cases squeeze s reach <;> trivial
+  | asked service ins question => exact ⟨rfl, fun _ _ => trivial⟩
 
 /-- **The prover's side of a telling line lets attempts through**: it asks the marks and the
 prover's own effects below as they are, and what it adds is a message and the hearing of a
@@ -246,15 +244,13 @@ theorem Telling.onProver_stops (t : Telling M fns σ) (verifier : Role) (tell ow
                 refine Process.Each.every (here := fun _ => True)
                   (Process.Each.bind (onDone := fun _ => True) ?_ fun got _ => ?_)
                 · unfold Telling.Source.onProver
-                  split
-                  · trivial
-                  · cases source : t.source with
-                    | squeezed squeeze =>
-                        dsimp only
-                        cases squeezed : squeeze begun.2 (Draw.reach begun.1) with
-                        | ok out => trivial
-                        | error why => exact quiet.squeezes squeeze source _ _ _ squeezed
-                    | asked service ins question => exact ⟨trivial, fun _ _ => trivial⟩
+                  cases source : t.source with
+                  | squeezed squeeze =>
+                      dsimp only
+                      cases squeezed : squeeze begun.2 (Draw.reach begun.1) with
+                      | ok out => trivial
+                      | error why => exact quiet.squeezes squeeze source _ _ _ squeezed
+                  | asked service ins question => exact ⟨trivial, fun _ _ => trivial⟩
                 · cases found : begun.1.read M t.fnTable (Telling.exhaustedAt own at_)
                       got.1 with
                   | error why =>

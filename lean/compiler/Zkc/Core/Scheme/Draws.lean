@@ -178,16 +178,21 @@ mutual
     | _, .cons first others => first.reachBy by_ + others.reachBy by_
 end
 
+/-- **The units that a decoder may read**: its count at each of the draws of its bound, which
+is what the loop of draws takes at most (`readWithin_took`). The one statement of that number:
+a draw's reach is by it, and so is the reach at which a frontend asks the suite's `squeeze`. -/
+abbrev reachWithin (count bound : Nat) : Nat := count * bound
+
 /-- **The units that a draw reads**: a decoder its count at each of the draws of its bound
-(`DrawTree.reachBy`). They are what one coin asks for, at once. -/
+(`reachWithin`, by `DrawTree.reachBy`). They are what one coin asks for, at once. -/
 abbrev Draw.reach {fns : List (FnHeader V)} {unitTy τ : V.Ty} (draw : Draw V fns unitTy τ) :
     Nat :=
-  draw.reachBy fun _ decoder => decoder.count * decoder.draws
+  draw.reachBy fun _ decoder => reachWithin decoder.count decoder.draws
 
 /-- The sum of the parts' reaches. -/
 abbrev Draws.reach {fns : List (FnHeader V)} {unitTy : V.Ty} {τs : Tys V.TypeKey}
     (draws : Draws V fns unitTy τs) : Nat :=
-  draws.reachBy fun _ decoder => decoder.count * decoder.draws
+  draws.reachBy fun _ decoder => reachWithin decoder.count decoder.draws
 
 end
 
@@ -195,9 +200,11 @@ section
 variable {U A : Type}
 
 /-- **The units of one draw from a list**: the first `count`, and the rest; `undefined` where
-fewer are left. -/
+fewer are left. It looks at the units that it takes and not at the rest, so a draw costs its
+count whatever is left. -/
 def unitsFrom (units : List U) (count : Nat) : Except Stop (List U × List U) :=
-  if count ≤ units.length then .ok (units.take count, units.drop count) else .error .undefined
+  let taken := units.take count
+  if taken.length = count then .ok (taken, units.drop count) else .error .undefined
 
 /-- **The loop of draws**: a decoder on the units of one draw of a count after another, up to
 a bound: the first value that it gives, and the units left; at the bound, the stop given. -/
@@ -229,20 +236,23 @@ theorem unitsFrom_ok {units : List U} {count : Nat} {out : List U × List U}
     (took : unitsFrom units count = .ok out) :
     out.1.length = count ∧ units = out.1 ++ out.2 := by
   unfold unitsFrom at took
+  dsimp only at took
   split at took
   · next enough =>
       cases took
-      exact ⟨List.length_take_of_le enough, (List.take_append_drop _ _).symm⟩
+      exact ⟨enough, (List.take_append_drop _ _).symm⟩
   · cases took
 
 theorem unitsFrom_error {units : List U} {count : Nat} {why : Stop}
     (failed : unitsFrom units count = .error why) : why = .undefined ∧ units.length < count := by
   unfold unitsFrom at failed
+  dsimp only at failed
   split at failed
   · cases failed
   · next short =>
       cases failed
-      exact ⟨rfl, Nat.lt_of_not_le short⟩
+      rw [List.length_take] at short
+      exact ⟨rfl, by omega⟩
 
 variable {valid : U → Prop} {value : A → Prop} {count : Nat}
   {decode : List U → Except Stop (Option A)} {exhausted : Stop}
@@ -273,61 +283,29 @@ theorem readWithin_valid
           · exact readWithin_valid decoded bound taken.2 out rest read
           · cases read
 
-/-- The loop of draws takes units from the front, at most its count at each draw of its
-bound. -/
-theorem readWithin_took :
-    ∀ (bound : Nat) (units : List U) (out : A × List U),
-      readWithin count decode exhausted bound units = .ok out →
-        ∃ taken, units = taken ++ out.2 ∧ taken.length ≤ count * bound
-  | 0, _, _, read => by cases read
-  | bound + 1, units, out, read => by
-      unfold readWithin at read
-      split at read
-      · cases read
-      · next taken took =>
-          obtain ⟨len, whole⟩ := unitsFrom_ok took
-          split at read
-          · cases read
-            exact ⟨taken.1, whole, by rw [len, Nat.mul_succ]; omega⟩
-          · obtain ⟨more, rest, few⟩ := readWithin_took bound taken.2 out read
-            refine ⟨taken.1 ++ more, by rw [whole, rest, List.append_assoc], ?_⟩
-            rw [List.length_append, len, Nat.mul_succ]
-            omega
-          · cases read
+/-- The loop of draws leaves an end of its units, and takes at most its count at each draw of
+its bound. -/
+theorem readWithin_took (bound : Nat) (units : List U) (out : A × List U)
+    (read : readWithin count decode exhausted bound units = .ok out) :
+    out.2 <:+ units ∧ units.length ≤ out.2.length + count * bound := by
+  fun_induction readWithin count decode exhausted bound units generalizing out <;>
+    grind [→ unitsFrom_ok, Nat.mul_add_one, List.IsSuffix.trans, List.suffix_append]
 
 /-- **The stops of the loop of draws**: the stop of its bound, a stop of the decoder on the
 units of one draw, or `undefined` where the units are fewer than its count at each draw of its
 bound. -/
 theorem readWithin_stops {P : Stop → Prop} (ended : P exhausted)
     (decodes : ∀ taken why, (∀ u ∈ taken, valid u) → taken.length = count →
-      decode taken = .error why → P why) :
-    ∀ (bound : Nat) (units : List U) (why : Stop), (∀ u ∈ units, valid u) →
-      (units.length < count * bound → P .undefined) →
-        readWithin count decode exhausted bound units = .error why → P why
-  | 0, _, _, _, _, read => by cases read; exact ended
-  | bound + 1, units, why, ok, short, read => by
-      unfold readWithin at read
-      split at read
-      · next failed =>
-          cases read
-          obtain ⟨rfl, few⟩ := unitsFrom_error failed
-          exact short (by rw [Nat.mul_succ]; omega)
-      · next taken took =>
-          obtain ⟨len, whole⟩ := unitsFrom_ok took
-          have total : units.length = count + taken.2.length := by
-            rw [whole, List.length_append, len]
-          have first : ∀ u ∈ taken.1, valid u :=
-            fun u inside => ok u (whole ▸ List.mem_append_left _ inside)
-          have rest : ∀ u ∈ taken.2, valid u :=
-            fun u inside => ok u (whole ▸ List.mem_append_right _ inside)
-          split at read
-          · cases read
-          · exact readWithin_stops ended decodes bound taken.2 why rest
-              (fun few => short (by rw [Nat.mul_succ]; omega)) read
-          · next failed =>
-              cases read
-              exact decodes taken.1 _ first len failed
+      decode taken = .error why → P why) (bound : Nat) (units : List U) (why : Stop)
+    (ok : ∀ u ∈ units, valid u) (short : units.length < count * bound → P .undefined)
+    (read : readWithin count decode exhausted bound units = .error why) : P why := by
+  fun_induction readWithin count decode exhausted bound units <;>
+    grind [→ unitsFrom_ok, → unitsFrom_error, Nat.mul_add_one]
 
+end
+
+section
+variable {U A : Type} {valid : U → Prop} {value : A → Prop}
 variable {one : List U → Except Stop (A × List U)}
 
 /-- **What a number of readings gives**: values of a kind, as many as were asked, and units
@@ -357,36 +335,21 @@ theorem readEach_valid
               · exact head.1
               · exact tail.1 a later
 
-/-- A number of readings take units from the front, at most as many times what one takes. -/
+/-- A number of readings leave an end of their units, and take at most as many times what one
+takes. -/
 theorem readEach_took {reach : Nat}
     (each : ∀ units out, one units = .ok out →
-      ∃ taken, units = taken ++ out.2 ∧ taken.length ≤ reach) :
-    ∀ (count : Nat) (units : List U) (out : List A × List U),
-      readEach one count units = .ok out →
-        ∃ taken, units = taken ++ out.2 ∧ taken.length ≤ count * reach
-  | 0, units, out, read => by
-      cases read
-      exact ⟨[], rfl, Nat.zero_le _⟩
-  | count + 1, units, out, read => by
-      unfold readEach at read
-      split at read
-      · cases read
-      · next first found =>
-          obtain ⟨head, whole, few⟩ := each units first found
-          split at read
-          · cases read
-          · next rest more =>
-              cases read
-              obtain ⟨tail, later, fewer⟩ := readEach_took each count first.2 rest more
-              refine ⟨head ++ tail, by rw [whole, later, List.append_assoc], ?_⟩
-              rw [List.length_append, Nat.succ_mul]
-              omega
+      out.2 <:+ units ∧ units.length ≤ out.2.length + reach) (count : Nat) (units : List U)
+    (out : List A × List U) (read : readEach one count units = .ok out) :
+    out.2 <:+ units ∧ units.length ≤ out.2.length + count * reach := by
+  fun_induction readEach one count units generalizing out <;>
+    grind [Nat.succ_mul, List.IsSuffix.trans, List.suffix_refl]
 
 /-- **The stops of a number of readings**: a stop of one, where one's stop for too few units
 is the stop for too few of them all. -/
 theorem readEach_stops {P : Stop → Prop} {reach : Nat}
     (took : ∀ units out, one units = .ok out →
-      ∃ taken, units = taken ++ out.2 ∧ taken.length ≤ reach)
+      out.2 <:+ units ∧ units.length ≤ out.2.length + reach)
     (each : ∀ units why, (∀ u ∈ units, valid u) → (units.length < reach → P .undefined) →
       one units = .error why → P why) :
     ∀ (count : Nat) (units : List U) (why : Stop), (∀ u ∈ units, valid u) →
@@ -400,14 +363,12 @@ theorem readEach_stops {P : Stop → Prop} {reach : Nat}
           cases read
           exact each units _ ok (fun few => short (by rw [Nat.succ_mul]; omega)) failed
       · next first found =>
-          obtain ⟨head, whole, few⟩ := took units first found
-          have total : units.length = head.length + first.2.length := by
-            rw [whole, List.length_append]
+          obtain ⟨left, few⟩ := took units first found
           split at read
           · next failed =>
               cases read
               exact readEach_stops took each count first.2 _
-                (fun u inside => ok u (whole ▸ List.mem_append_right _ inside))
+                (fun u inside => ok u (left.subset inside))
                 (fun fewer => short (by rw [Nat.succ_mul]; omega)) failed
           · cases read
 
@@ -549,12 +510,12 @@ mutual
 end
 
 mutual
-  /-- **A reading takes units from the front, at most its draw's reach.** -/
+  /-- **A reading leaves an end of its units, and takes at most its draw's reach.** -/
   theorem Draw.readFrom_took :
       ∀ {τ : V.Ty} (draw : Draw V fns unitTy τ) (units : List (M.Val unitTy))
         (out : M.Val τ × List (M.Val unitTy)),
         draw.readFrom M fnTable exhausted units = .ok out →
-          ∃ taken, units = taken ++ out.2 ∧ taken.length ≤ Draw.reach draw
+          out.2 <:+ units ∧ units.length ≤ out.2.length + Draw.reach draw
     | _, .decoded decoder, units, out, read => by
         unfold Draw.readFrom at read
         exact readWithin_took decoder.draws units out read
@@ -562,11 +523,16 @@ mutual
         unfold Draw.readFrom at read
         cases units with
         | nil => cases read
-        | cons u rest => cases read; exact ⟨[u], rfl, Nat.le_refl _⟩
+        | cons u rest => cases read; exact ⟨List.suffix_cons u rest, Nat.le_refl _⟩
     | _, .units count, units, out, read => by
         unfold Draw.readFrom at read
         obtain ⟨len, whole⟩ := unitsFrom_ok read
-        exact ⟨out.1, whole, Nat.le_of_eq len⟩
+        refine ⟨?_, ?_⟩
+        · rw [whole]
+          exact List.suffix_append _ _
+        · show units.length ≤ out.2.length + count
+          rw [whole, List.length_append]
+          omega
     | _, .bool index, units, out, read => by
         unfold Draw.readFrom at read
         split at read
@@ -577,7 +543,7 @@ mutual
     | _, .empty _, units, out, read => by
         unfold Draw.readFrom at read
         cases read
-        exact ⟨[], rfl, Nat.le_refl _⟩
+        exact ⟨List.suffix_refl _, Nat.le_refl _⟩
     | _, .each _ count one, units, out, read => by
         unfold Draw.readFrom at read
         exact readEach_took (fun units out found => Draw.readFrom_took one units out found)
@@ -589,25 +555,24 @@ mutual
       ∀ {τs : Tys V.TypeKey} (draws : Draws V fns unitTy τs) (units : List (M.Val unitTy))
         (out : τs.Val M.toCarriers × List (M.Val unitTy)),
         draws.readFrom M fnTable exhausted units = .ok out →
-          ∃ taken, units = taken ++ out.2 ∧ taken.length ≤ Draws.reach draws
+          out.2 <:+ units ∧ units.length ≤ out.2.length + Draws.reach draws
     | _, .nil, units, out, read => by
         unfold Draws.readFrom at read
         cases read
-        exact ⟨[], rfl, Nat.le_refl _⟩
+        exact ⟨List.suffix_refl _, Nat.le_refl _⟩
     | _, .cons first others, units, out, read => by
         unfold Draws.readFrom at read
         split at read
         · cases read
         · next head found =>
-            obtain ⟨front, whole, few⟩ := Draw.readFrom_took first units head found
+            obtain ⟨front, few⟩ := Draw.readFrom_took first units head found
             split at read
             · cases read
             · next rest more =>
                 cases read
-                obtain ⟨back, later, fewer⟩ := Draws.readFrom_took others head.2 rest more
-                refine ⟨front ++ back, by rw [whole, later, List.append_assoc], ?_⟩
-                show (front ++ back).length ≤ Draw.reach first + Draws.reach others
-                rw [List.length_append]
+                obtain ⟨back, fewer⟩ := Draws.readFrom_took others head.2 rest more
+                refine ⟨back.trans front, ?_⟩
+                show units.length ≤ rest.2.length + (Draw.reach first + Draws.reach others)
                 omega
 end
 
@@ -679,14 +644,12 @@ mutual
             exact Draw.readFrom_stops ended decoders first units _ ok
               (fun few => short (by omega)) failed
         · next head found =>
-            obtain ⟨front, whole, few⟩ := Draw.readFrom_took M first units head found
-            have total : units.length = front.length + head.2.length := by
-              rw [whole, List.length_append]
+            obtain ⟨left, few⟩ := Draw.readFrom_took M first units head found
             split at read
             · next failed =>
                 cases read
                 exact Draws.readFrom_stops ended decoders others head.2 _
-                  (fun u inside => ok u (whole ▸ List.mem_append_right _ inside))
+                  (fun u inside => ok u (left.subset inside))
                   (fun fewer => short (by omega)) failed
             · cases read
 end

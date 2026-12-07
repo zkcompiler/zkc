@@ -51,7 +51,7 @@ reach, applied once. Asked (`Lines.Derived.asking`): the state is the transcript
 was absorbed and the reaches of the coins drawn after each absorption, in order, and the units
 of a coin are the answer of the service to the bytes of the session and the transcript with
 that coin, the verifier's one request for the coin, which the prover hears. A coin whose draw
-reads no unit asks for nothing in either world. So the question holds what the suite's members
+reads no unit asks as the others do, for no unit. So the question holds what the suite's members
 are applied to where the coins are derived, and the asked world calls neither `start` nor
 `absorb` nor `squeeze`. The resolution does not know the world and asks every derived
 scheme for those members, so a declaration whose suite lacks one has no lines in either world.

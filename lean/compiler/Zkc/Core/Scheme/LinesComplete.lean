@@ -472,9 +472,8 @@ theorem message_covered {e : ShapeEvent V} (inside : e ∈ L.entry.shape.events 
       ((L.recovered.find (Slot.ofSite e.site) e.τ).isSome = false →
         (Slot.ofSite e.site, e.τ) ∈ L.written) := by
   obtain ⟨absorbs, mem⟩ := L.events_covered inside
-  have covered := L.covered
-  simp only [Lines.Data.covers, Bool.and_eq_true] at covered
-  have here := List.all_eq_true.mp covered.1.1.1.1 (e, absorbs) mem
+  have here := L.cover.events (e, absorbs) mem
+  unfold Lines.Data.coversEvent at here
   dsimp only at here
   rw [ofClass] at here
   dsimp only at here
@@ -501,9 +500,8 @@ theorem coin_covered {e : ShapeEvent V} (inside : e ∈ L.entry.shape.events [] 
     (told : owner = L.verifier ∧ L.prover ∈ hearers) :
     (L.compared.find (Slot.ofSite e.site) e.τ).isSome = decide (e.site ∈ L.layout.carry) := by
   obtain ⟨absorbs, mem⟩ := L.events_covered inside
-  have covered := L.covered
-  simp only [Lines.Data.covers, Bool.and_eq_true] at covered
-  have here := List.all_eq_true.mp covered.1.1.1.1 (e, absorbs) mem
+  have here := L.cover.events (e, absorbs) mem
+  unfold Lines.Data.coversEvent at here
   dsimp only at here
   rw [ofClass] at here
   dsimp only at here
@@ -522,10 +520,7 @@ theorem coin_covered {e : ShapeEvent V} (inside : e ∈ L.entry.shape.events [] 
 theorem compared_written {slot : Slot} {τ : V.Ty}
     {equal : TypedFnRef V L.admitted.program.headers.fns [τ, τ] [.bool]}
     (found : L.compared.find slot τ = some equal) : (slot, τ) ∈ L.written := by
-  have covered := L.covered
-  simp only [Lines.Data.covers, Bool.and_eq_true] at covered
-  exact of_decide_eq_true
-    (List.all_eq_true.mp covered.2 _ (SlotTable.mem_of_find L.compared slot τ equal found))
+  exact L.cover.compared _ (SlotTable.mem_of_find L.compared slot τ equal found)
 
 /-- **`wire` is what the entry's events hold, by the record's tables**: the messages that are
 not recovered and the coins that have an equality, in the shape's order. -/
@@ -533,9 +528,7 @@ theorem wire_held :
     L.wire = (L.entry.shape.events [] id).filterMap
       (Held.ofEvent L.prover L.verifier (fun slot τ => (L.recovered.find slot τ).isSome)
         (fun slot τ => (L.compared.find slot τ).isSome)) := by
-  have covered := L.covered
-  simp only [Lines.Data.covers, Bool.and_eq_true] at covered
-  refine (of_decide_eq_true covered.1.2).trans ?_
+  refine L.cover.wire.trans ?_
   unfold wireOf
   apply filterMap_agree
   intro e inside

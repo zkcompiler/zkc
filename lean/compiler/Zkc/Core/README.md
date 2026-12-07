@@ -200,7 +200,8 @@ every declaration):
   roles) and the proposition that the tables cover the shape's events, have a recovery at the
   slot and the type of a message of the prover to the verifier exactly where the layout
   recovers its site, and have an equality at the slot and the type of a coin of the verifier
-  that the prover hears exactly where the layout carries its site (`Lines.covered`; another
+  that the prover hears exactly where the layout carries its site (`Lines.covered`, read clause
+  by clause and by name by `Lines.cover`, `Scheme/LinesCover.lean`; another
   entry of those two tables is not refused for being there, and no run of the scheme reads
   it; every equality must be at a slot and a type that the proof holds), and, for a derived
   scheme, that each label that the line computes (a message's at an absorbed slot, a coin's at
@@ -393,7 +394,7 @@ every declaration):
   value that crosses (`Format.Writes`, `Format.compose_writes`), a label of fewer than `2^64`
   bytes crosses, the reading of a coin gives a valid value where it gives one
   (`Draw.read_valid`), and the cover gives the unit leaves, a coin's plan with a `squeeze` at
-  its reach, and the lengths of the labels that the line computes (`Lines.derived_covered`,
+  its reach, and the lengths of the labels that the line computes (`Lines.Derived.Covered`,
   `Lines.coin_planned`); at each number a run is read off the automaton (`GRun.of_follows`),
   its wire's values cross, where it returns and where it stops
   (`Process.Follows.invariant`), so it returns, aborts or stops with a coin exhausted
@@ -634,9 +635,10 @@ every declaration):
   cross; anything of two deployed runs that drew the same units; the prover's line and the
   protocol's.
 - no two coins of one run of the verifier ask one question (`Scheme/LinesApart.lean`). The
-  coins that a view has asked (`Lines.Seen.draws`) are those that its transcript records
-  (`Lines.drawsOf`, `Lines.Derived.transcriptOf_draws`); along a path they do not go down
-  (`Lines.seenAlong_draws_le`) and a request adds one (`Lines.Seen.draws_afterDraw`). So on a
+  transcript has an entry for each element of its view, so two views with one transcript have
+  as many elements (`Lines.Derived.transcriptOf_length`); along a path the view does not get
+  shorter (`Lines.seenAlong_length_le`) and a request adds its coin
+  (`Lines.Seen.length_afterDraw`). So on a
   path of the constructed verifier in the asked world two requests of coins, at two
   steps, do not carry the same operands
   (`Lines.Derived.verifier_questions_apart`), and the operands of those requests
@@ -647,8 +649,7 @@ every declaration):
 - what the question of a coin names (`Scheme/LinesQuestion.lean`, `Scheme/AbsorbOrder.lean`).
   Every statement of a line above holds whatever the line absorbs. Here: the view of the
   verifier under its asking line (`Lines.Seen`: a message that it got from the prover with
-  its site, type and value; a coin that the prover hears, with its site and, where it takes
-  units, its reach), the transcript of a statement and a view (`Lines.Derived.transcriptOf`, which does
+  its site, type and value; a coin that the prover hears, with its site and its reach), the transcript of a statement and a view (`Lines.Derived.transcriptOf`, which does
   not call the line's clause), and three theorems. **The invariant**
   (`Lines.Derived.verifier_asks`): the constructed verifier of the asked world
   (`Lines.constructedVerifier`: the verifier's meaning under the scheme's own lines, with the
@@ -678,9 +679,11 @@ every declaration):
   layout's law at the scheme (`Lines.UnitsLawful`; from the leaves' law by
   `Lines.UnitsLawful.of_leaves`); by the labels' injectivity and distinctness,
   `Format.ReadsBack.cancel` and the cover, which also decides that two absorbed messages at
-  one site have one type (`Lines.derived_oneType`). The cover decides as well that two entries
-  of the table of derived coins at one site have one type, one law and one reach
-  (`Lines.derived_oneCoin`), which no theorem here uses yet. **The two together**
+  one site have one type (`Lines.Derived.Covered.oneType`). The cover decides as well that two
+  entries of the table of derived coins at one site have one type, one law and one reach
+  (`Lines.Derived.Covered.oneCoin`); a coin of a view is at a place of the record with its
+  reach, so two coins of a view at one site have one reach (`Lines.Derived.placed_reach`): the
+  reach in a question is the record's. **The two together**
   (`Lines.Derived.asksOf_injective`): two requests with the same operands, each at the occurrence
   of a coin's request, that the automaton allows from two statements and two views have one statement
   and one view, for statements

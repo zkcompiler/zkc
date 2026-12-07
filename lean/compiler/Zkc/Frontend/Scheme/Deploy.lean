@@ -691,14 +691,14 @@ def deploy (scheme : SchemeEntry) : CompileM SchemeOutcome := do
             | _ => pure none
         let some (found, count, bound) := decoder
           | throw (.defect s!"scheme `{scheme.name}`: the core asks a decoder at the type {describeType (← get) decoded} at {(describeSite code site).1}, which SC5 did not refuse")
-        reads := (decoded, count * bound) :: reads
+        reads := (decoded, Core.reachWithin count bound) :: reads
         unless members.suite.any (fun named => named.slot == Core.SuiteSlot.decode && named.instance_ == found) do
           members := { members with
             suite := members.suite.push ⟨Core.SuiteSlot.decode, "decoder", found⟩,
             bounds := members.bounds.push (found, bound) }
-      -- a coin asks for its units once, and for none where its draw reads none
+      -- a coin asks for its units once
       let reach := plan.reachBy fun decoded _ => (reads.lookup decoded).getD 0
-      unless reach == 0 || reaches.contains reach do reaches := reaches.push reach
+      unless reaches.contains reach do reaches := reaches.push reach
     for reach in reaches do
       match ← member members suite "squeeze" #[.natural reach] place with
       | .ok (found, next) =>
