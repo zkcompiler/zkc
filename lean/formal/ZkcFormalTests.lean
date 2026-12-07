@@ -6,3 +6,5 @@ import ZkcFormalTests.Reuse.Controls
 import ZkcFormalTests.SourceHonestSumcheck
 import ZkcFormalTests.ModelComparison
 import ZkcFormalTests.ChargedProbability
+import ZkcFormalTests.Transfer.Instances
+import ZkcFormalTests.Transfer.Controls
