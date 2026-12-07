@@ -18,7 +18,7 @@ What the frontend makes of a `scheme`, through the whole pipeline (the phase `sc
   (`Written.sourceState`), it answers what the phase reports.
 - A draw of every kind that a suite decodes (its challenge field and `nonzero` of it, an index,
   a Boolean, the suite's unit and a sized collection of it, a tuple and a sized collection of
-  them) deploys, with a `squeeze` at each count of units.
+  them) deploys, with a `squeeze` at each coin's reach.
 - A scheme that breaks a rule of the language is refused by that rule, in the source's words,
   before the core is asked: a draw that no suite decodes (SC5), an input of the verifier alone
   (SC4), each case of the roles from the flows (SC3), a line that a construction does not
@@ -297,7 +297,7 @@ def rows : List Row := [
     schemes := [("Offline", .waiting "its `offline` line"), ("Ideal", .waiting "its `ideal` line")] },
   { title := "the lines of a later part wait"
     source := moduleOf <| oneCoin "Plain" "Fr" ++
-      "def noise(x: Fr, session: [byte], place: [byte], tries: nat, redraw: nat) -> [byte; 64] = primitive(\"rows.noise\")\n\n" ++
+      "def noise(x: Fr, session: [byte], place: [byte], tries: nat) -> [byte; 64] = primitive(\"rows.noise\")\n\n" ++
       "scheme WithContext = Plain:\n    context message: [byte]\n" ++ derived ++
       "scheme WithGrind = Plain:\n" ++ derived ++ "    grind 16 bits at sites.c\n" ++
       "scheme WithCarry = Plain:\n" ++ derived ++ "    layout canonical:\n        carry sites.c\n" ++
@@ -366,7 +366,7 @@ def rows : List Row := [
       ("SC5", "`ideal P`: the role is named twice")] },
   { title := "a rule is refused whatever the scheme waits for (SC5)"
     source := moduleOf <| oneCoin "Plain" "Fr" ++
-      "def noise(x: Fr, session: [byte], place: [byte], tries: nat, redraw: nat) -> [byte; 64] = primitive(\"rows.noise\")\n\n" ++
+      "def noise(x: Fr, session: [byte], place: [byte], tries: nat) -> [byte; 64] = primitive(\"rows.noise\")\n\n" ++
       "scheme NotSuite = Plain:\n    context message: [byte]\n    construction derived(canonical)\n" ++
       "scheme AuthoredSamples = Plain:\n    construction authored\n    samples derived by noise\n" ++
       "scheme AuthoredGrind = Plain:\n    construction authored\n    grind 16 bits at sites.c\n"

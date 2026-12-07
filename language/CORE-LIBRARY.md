@@ -767,13 +767,15 @@ use zkc::option::{Option}
 // [item] How a `derived` construction turns the transcript into challenges. The Fiat–Shamir
 // step applies the members by one schedule. It starts from the bytes of the proof identity.
 // It absorbs a value as units of `Units`: a label, as bytes, and then the value, in one call of
-// `absorb`. It draws a challenge after the label of its site: the units of one draw are one
-// `squeeze`, and a decoder gives a value from them or `None`, which asks for the next draw;
-// after `ChallengeDraws` draws of a challenge, or `PositionDraws` of a position, with no
-// value, both roles stop with the reason `exhausted`. A bound of `1` stops on the first
-// `None`. A draw of `Units::Unit` or of a sized collection of it is the units of one draw as
-// they are; a tuple and a sized collection are drawn part by part, and a `bool` as a position
-// below two. The signatures are proposed and not validated against a deployed transcript.
+// `absorb`. It draws a challenge after the label of its site: all the units that reading the
+// challenge may take are one `squeeze`, and a decoder gives a value from its units or `None`,
+// after which it is tried on the units that follow; after `ChallengeDraws` tries of a
+// challenge, or `PositionDraws` of a position, with no value, both roles stop with the reason
+// `exhausted`. A bound of `1` stops on the first `None`. So a challenge takes
+// `ChallengeUnits * ChallengeDraws` units of the suite whatever the decoder gives, and units
+// after the value are not used. A draw of `Units::Unit` or of a sized collection of it is the
+// units as they are; a tuple and a sized collection are read part by part, and a `bool` as a
+// position below two. The signatures are proposed and not validated against a deployed transcript.
 pub interface Suite where (1 <= ChallengeDraws, 1 <= PositionDraws):
     // How a value is absorbed.
     module Units: Layout
@@ -781,7 +783,7 @@ pub interface Suite where (1 <= ChallengeDraws, 1 <= PositionDraws):
     type Challenge: Field
     nat ChallengeUnits
     nat PositionUnits
-    // The bound on the draws of one value, for each decoder.
+    // The bound on the tries of one value, for each decoder.
     nat ChallengeDraws
     nat PositionDraws
     def start(identity: [byte]) -> State

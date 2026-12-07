@@ -47,10 +47,10 @@ pub spec def abort_bound<K: Parameters>() -> rational = external("Zkc.MlDsa.abor
 
 pub module Suite: construction::Suite = primitive("suite.ml-dsa")
 // The sampler of the signature scheme: the inputs that the prover holds, then the bytes of the
-// session, the place of the sample, the number of the attempt and the number of the draw.
+// session, the place of the sample and the number of the attempt.
 pub def expand_mask<K: Parameters>(
     key: PublicKey<K>, secret: SecretKey<K>, message: [byte], domain: [byte],
-    session: [byte], place: [byte], tries: nat, redraw: nat
+    session: [byte], place: [byte], tries: nat
 ) -> [byte; 64] = primitive("ml-dsa.derive_mask")
 // The recovery of the commitment: the statement, in order, then what the proof holds, in order.
 pub def recover_commitment<K: Parameters>(

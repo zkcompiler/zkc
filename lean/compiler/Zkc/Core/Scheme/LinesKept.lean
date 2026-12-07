@@ -14,12 +14,12 @@ record's cover gives. A leaf of a table of an admitted program writes every vali
 valid units (`LeafRef.format_writes`, `Scheme/Leaves.lean`), so the format of a type under the suite's unit layout
 writes every value that crosses (`Lines.Derived.format_writes`, from `Format.compose_writes`),
 where the unit table has the type's leaves. A label of fewer than `2^64` bytes crosses
-(`labelValue_crosses`). The suite's `absorb` and its `squeeze` at a count that the record has
+(`labelValue_crosses`). The suite's `absorb` and its `squeeze` at a reach that the record has
 keep a valid state (`Lines.Derived.takeUnits_valid`, `Lines.Derived.squeezeAt_valid`).
 
 The cover gives the rest: the unit table's leaves for a label, the statement's inputs and
-each absorbed type; the plan of a coin that the line derives, with a `squeeze` at each count
-that it reads; and the lengths of the labels that the line computes (`Lines.derived_covered`,
+each absorbed type; the plan of a coin that the line derives, with a `squeeze` at its reach;
+and the lengths of the labels that the line computes (`Lines.derived_covered`,
 `Lines.coin_planned`).
 
 So the line of a derived scheme keeps the invariant "the suite's state is valid" at each
@@ -393,7 +393,7 @@ theorem meets_others (source : Source M) {kind : GivenKind V} {owner : Role}
 
 /-- **The telling line of a derived scheme keeps the invariant "the suite's state is
 valid"**, at each event of the entry's shape that meets what completeness asks, with a
-`squeeze` of the record at each count that a plan reads, whatever the source of the world's
+`squeeze` of the record at each reach of a plan, whatever the source of the world's
 answers: the line's own source computes and asks nothing. -/
 theorem telling_kept {d : L.DerivedPart} (some_ : L.derived = some d) (source : Source M) :
     (d.telling M L).Kept L.prover L.verifier (fun s => M.Valid d.stateTy s)

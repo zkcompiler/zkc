@@ -74,8 +74,8 @@ as a back end that writes a verifier, looks nothing up again.
 | the slots and types that the proof holds, in the order of the protocol | the transport |
 | the equality of a carried coin's type, and the definition that recovers a message | the transport of a layout that carries or recovers |
 | the suite's `start` and `absorb`, the bytes of the session, the leaves of the suite's unit layout | the telling line |
-| which messages are absorbed, and the plan of each coin's draw, with the suite's `squeeze` at each count that a draw reads | the telling line |
-| the plan of each sample's draw, and the declared definition that derives the samples, at each count | the derived samples |
+| which messages are absorbed, and the plan of each coin, with the suite's `squeeze` at each coin's reach | the telling line |
+| the plan of each sample, and the declared definition that derives the samples, at each sample's reach | the derived samples |
 | the bound and the site of the retried attempt | the retry |
 
 A slot is the keys of the lines that added an event and the site of the program's
@@ -90,13 +90,13 @@ verifier, and a coin that a role hears is the verifier's, heard by the prover; a
 guard of the reason `abort` is the prover's alone and is inside the retried
 attempt, and no function has one; no input of a derived scheme is the verifier's
 alone; the layout has a leaf for every leaf type that the proof needs, and the
-suite's unit layout for every leaf type that is absorbed; every coin has a draw
+suite's unit layout for every leaf type that is absorbed; every coin has a plan
 under the suite, every decoder a bound above zero, and the suite a `squeeze` at
-every count; the sites that the layout carries and recovers are coins and messages
+every coin's reach; the sites that the layout carries and recovers are coins and messages
 of the right roles, each once. A record that passes holds, as a proposition, that
 its tables cover every event of the entry's shape that a line reads and, for a
 derived scheme, that each label that the line computes (of a message that is
-absorbed, of a draw that is derived, of an input of the statement) is shorter than
+absorbed, of a coin that is derived, of an input of the statement) is shorter than
 `2^64` bytes, the bound of the length of what the unit layout writes, and that two
 messages that are absorbed at one site have one type: the label of a message names
 its site alone.
@@ -106,8 +106,8 @@ fields and names *what the scheme asks* of its modules, with no member looked up
 who proves and who verifies; what the proof holds, by site and type; the statement's
 types and the messages that the transcript absorbs; the coins that are derived and
 sampled, each with its law and its type. A leaf is asked at each leaf type of what
-is held and of what is absorbed, and the draw of a coin by the *plan* of its type:
-the tree of [the schedule](#the-schedule) with a place where each decoder reads. The
+is held and of what is absorbed, and a coin by the *plan* of its type: the tree
+that [reads its value](#the-plan-of-a-coin), with a place where each decoder reads. The
 second step looks each asked member up in the declaration's modules. The first step
 is available by itself, with every check of the resolution that looks no member up:
 a producer that has a protocol and has yet no declaration asks it which members a
@@ -130,9 +130,9 @@ the record names them one for one.
 | `Units` | a layout | how what is absorbed is made units |
 | `start` | bytes → `State` | the state of the proof's identity and session |
 | `absorb` | `State`, units → `State` | the state after units |
-| `squeeze` at a count `k` | `State` → `State`, `k` units | the units of one draw, and the state after it |
-| a decoder | `k` units → a value, or nothing | a value of a law from the units of one draw |
-| a bound for each decoder | a natural, at least one | how many draws one value may take |
+| `squeeze` at a count `k` | `State` → `State`, `k` units | the units of one coin, and the state after them |
+| a decoder | `k` units → a value, or nothing | a value of a law from `k` units |
+| a bound for each decoder | a natural, at least one | how many times the decoder may be tried for one value |
 
 ### The schedule
 
@@ -152,9 +152,10 @@ beyond the order of its events.
    reach it). A message that no coin follows is not absorbed (Chiesa and Orrù
    (2025), Construction 4.3), consistently through applications.
 4. **A coin** of the verifier that the prover hears: the label of its site is
-   absorbed (`zkc.core.draw/0` and the site), the value is drawn by the coin's plan,
-   and each of the two roles tells the value to the lines below, at the coin's
-   occurrence under the role's key of the line.
+   absorbed (`zkc.core.draw/0` and the site), the units of the coin's reach are
+   taken by one `squeeze`, the value is read from them by the coin's plan, and each
+   of the two roles tells the value to the lines below, at the coin's occurrence
+   under the role's key of the line.
 
 *Absorbing* a value under a label is one call of `absorb` on units: the label, as
 bytes, by the [format](#the-format-of-a-type) of a collection of bytes under the
@@ -166,47 +167,57 @@ write, and the suite sees units only. A value that does not cross stops both rol
 Iteration numbers are not absorbed: the messages and the coins before an event
 already separate two iterations.
 
-### The plan of a draw
+### The plan of a coin
 
 The plan of a coin is decided by the resolution, from the coin's law and type, by
-the first of these that applies.
+the first of these that applies. Its *reach* is the most units that reading a value
+by it takes.
 
-| The coin | Its plan |
-|---|---|
-| a law that the suite binds to a decoder | that decoder |
-| the suite's unit, or a sized collection of it | the units of one draw, as they are |
-| a Boolean | an index below two, by its plan |
-| a sized collection | element by element; of no element, nothing |
-| a tuple | component by component |
-| any other type | the suite's decoder with that result |
+| The coin | Its plan | Its reach |
+|---|---|---|
+| a law that the suite binds to a decoder | that decoder | the decoder's count times its bound |
+| the suite's unit, or a sized collection of it | the units, as they are | their number |
+| a Boolean | an index below two, by its plan | that plan's |
+| a sized collection | element by element; of no element, nothing | the number of elements times the element's |
+| a tuple | component by component | the sum of the components' |
+| any other type | the suite's decoder with that result | the decoder's count times its bound |
 
 A coin with no plan refuses the declaration.
 
-A decoder is applied to the units of one draw. When it gives a value, that is the
-value. When it gives nothing, the next draw is tried, up to the decoder's bound;
-at the bound the prover and the verifier both stop `exhausted`, at the coin's
-occurrence under the line's own key. A bound of `1` stops on the first rejection. A
-suite whose decoder always gives a value never stops there.
+The units of a coin's reach are obtained at once, by one `squeeze` at the reach,
+and the value is read from them in order. A decoder of the count `k` is applied to
+the next `k` units. When it gives a value, that is the value, and what follows in
+the plan reads on from the unit after them. When it gives nothing, it is applied to
+the `k` units after those, as many times as its bound; at the bound the prover and
+the verifier both stop `exhausted`, at the coin's occurrence under the line's own
+key. A bound of `1` stops on the first rejection. A suite whose decoder always
+gives a value never stops there. Units of the reach that the reading does not come
+to are not used. A coin whose reach is zero takes no unit and asks the suite for
+nothing; its label is absorbed all the same.
+
+So every coin at one site takes the same number of units of the suite, whatever
+values the decoders give, and what the suite is asked for does not depend on a
+value that was read.
 
 What a decoder's distribution is, and how far from the coin's law, is no part of
 the line: the suite states it, and a statement of soundness uses it.
 
 ### Two worlds
 
-The source of the units of a draw is the one thing that a world decides. Every
+The source of the units of a coin is the one thing that a world decides. Every
 statement about a scheme names its world.
 
-| | The state | Absorbing units | The units of a draw of `k` |
+| | The state | Absorbing units | The units of a coin of the reach `k` |
 |---|---|---|---|
 | Derived | the suite's `State` | `absorb` | `squeeze` at `k` |
-| Asked | the transcript: each absorption's units, with the counts of the draws made after it, in order | the transcript with one more entry | the answer of a service to the bytes of the session and the transcript with that draw |
+| Asked | the transcript: each absorption's units, with the reaches of the coins that took units after it, in order | the transcript with one more entry | the answer of a service to the bytes of the session and the transcript with that coin |
 
 In the asked world the suite's `start`, `absorb` and `squeeze` are not applied.
 The unit layout, the labels, the plans, the decoders and their bounds are the same,
 so the two worlds differ in the source alone and the line's law is one argument.
 The verifier asks, and the prover hears the answer: one request of the protocol
-for each draw, at an occurrence of the draw's own (the coin's, under the number of
-the draw and the line's key).
+for each coin whose reach is not zero, at an occurrence of the request's own (the
+coin's, under the line's key).
 
 The question holds everything that the suite's members are applied to in the
 derived world. So the derived line is the asked line answered by the service that
@@ -361,9 +372,9 @@ a value of a type with no value included, is waiting, and is not at the limit.
 ## The derived samples
 
 A scheme may derive the prover's private coins. A coin of the prover that nobody
-hears is then no request to the world: it is drawn by a plan of the same kind as a
-public coin's, with the suite's decoders and their bounds, over a declared
-definition as the source of units. (The *sampler* of [a run](meaning.md#runs) is
+hears is then no request to the world: it is read by a plan of the same kind as a
+public coin's, with the suite's decoders and their bounds, from the units that a
+declared definition gives. (The *sampler* of [a run](meaning.md#runs) is
 another thing: what answers the draws and the samples that a process asks of the
 world. A scheme that derives its samples asks it for no private coin.)
 
@@ -373,9 +384,11 @@ world. A scheme that derives its samples asks it for no private coin.)
 | the session | the bytes that the telling line starts on |
 | the place | the versioned tag `zkc.core.sample/0`, then the path that reaches the coin (each application, each iteration and each attempt, in order), then the coin's key, as canonical bytes |
 | the attempt | the number of the retried attempt that the coin is in |
-| the draw | the number of the draw, from zero for each coin |
 
-The definition gives the units of one draw, at the count that the plan reads. The
+The definition is applied once for a coin and gives the units of the coin's reach,
+from which the value is read as a public coin's is. A coin whose reach is zero
+applies no definition. The declaration names a definition for each reach that a
+sampled coin has. The
 bytes of two places are equal only for one occurrence, so a coin asked in another
 iteration, under another application or in another attempt is sampled from other
 bytes. A decoder that gives nothing at its bound stops the prover `exhausted` at
@@ -414,7 +427,7 @@ writer from their first states, returns, after the attempts that abort.
   retry, the shape reaches the retried attempt at most once on a path. The
   statement is of one run and asks nothing of another value of a public coin, so it
   holds of a protocol whose abort reads its challenge.
-- **Accepted, a coin's draws run out, or every attempt aborts.** Take a scheme that
+- **Accepted, a coin is exhausted, or every attempt aborts.** Take a scheme that
   declares no samples, whose coins are derived or which is authored, at inputs whose
   statement crosses, and what the world gives beside the coins that a role hears: the
   other coins, and the answers to requests. With a retry, the shape reaches the
@@ -431,52 +444,51 @@ writer from their first states, returns, after the attempts that abort.
   law, one of three holds. At some number, before which the protocol under the
   scheme's lines aborts at every number, the prover under its lines, alone, returns a
   proof on which the verifier under its lines, alone, returns its part of outputs
-  that the condition holds of. Or at such a number the scheme is derived and a coin's draws
-  run out. Or the scheme declares a retry and the protocol under its lines aborts at
+  that the condition holds of. Or at such a number the scheme is derived and the
+  reading of a coin stops `exhausted`. Or the scheme declares a retry and the protocol under its lines aborts at
   every number below the bound. Nothing is supposed of a run of the scheme.
 
-- **The question of a draw names the statement and everything that the verifier has
+- **The question of a coin names the statement and everything that the verifier has
   got from the prover.** In the world that asks a service, on every run of the
   verifier under its line, whatever it is given for the prover's messages and for
-  the service's answers: the question of each draw is the session's bytes with the
-  transcript of the statement and of what the verifier has seen up to that draw, in
+  the service's answers: the question of each coin is the session's bytes with the
+  transcript of the statement and of what the verifier has seen up to that coin, in
   order: each message that it has got from the prover, with its site and its value,
-  and each coin that the prover hears, with its site and the counts drawn of it. A
-  message that is got after the last draw is in no question.
+  and each coin that the prover hears, with its site and, where it takes units, its
+  reach. A message that is got after the last question is in no question.
 - **The question determines them**, for values that cross. Where the suite's unit
   layout reads back what it writes (each label of the scheme, and each value that
   crosses of the statement's and the absorbed messages' types): two statements of
   the entry's types whose values cross and two such sequences whose messages' values
-  cross, with one question at a draw, are the same statements and the same
-  sequences. So two runs of a verifier that ask one question, each at a draw, have
-  one statement and have got, up to those draws, the same messages in the same
-  order, with the same coins drawn the same number of times; the answers that the
+  cross, with one question at a coin, are the same statements and the same
+  sequences. So two runs of a verifier that ask one question, each at a coin, have
+  one statement and have got, up to those coins, the same messages in the same
+  order, with the same coins of the same reaches; the answers that the
   service gave to earlier questions are not in a question. That the values which a verifier is
   given cross is a condition of this statement and is not stated of the transport.
 - **The question names the scheme.** The session's bytes that a resolved record of a
   derived scheme asks with are those of its declaration's session, which are
   different for two declarations and for one declaration over two sets of
   definitions that it reaches, where the vocabulary's encoding is injective. So the
-  verifiers of two schemes ask no question in common at a draw. A request that a
-  program makes of the same service by itself is not a draw, and nothing is stated
-  of it.
+  verifiers of two schemes ask no question in common at a coin. A request that a
+  program makes of the same service by itself is not a coin's, and nothing is
+  stated of it.
 - **What a deployed verifier draws is the suite's replay of its question.** The
   verifier of a derived scheme where the coins are derived does what its line of
-  the asked world does under a service that answers each draw's question by the
+  the asked world does under a service that answers each coin's question by the
   suite's own members: `start` on the session's bytes, then `absorb` on each entry
-  of the transcript and `squeeze` at each of its counts, in order. Every run of
+  of the transcript and `squeeze` at each of its reaches, in order. Every run of
   the deployed verifier that returns is a run of the asked one with the same
-  messages, in which the units of each draw of a coin that the prover hears are
-  that replay of the session, the statement, every message got and the draws made
-  before. The deployed verifier may stop with a stop of the suite's `start` or
+  messages, in which the units of each coin that the prover hears are that replay
+  of the session, the statement, every message got and the coins asked before. The deployed verifier may stop with a stop of the suite's `start` or
   `absorb`, and nothing is stated of the asked one then; where it returns, the
   two return the same.
-- **No two draws of one run ask one question.** A transcript has, beside each
-  entry's units, the counts of the draws made after it, so each draw of a run asks
-  with a transcript that records one draw more than any before it. The questions
-  of one run of the verifier at its draws are all different, whatever the values
-  and whatever the suite's unit layout; and so are the questions that the draws of
-  a deployed verifier's returning run replay.
+- **No two coins of one run ask one question.** A transcript has, beside each
+  entry's units, the reaches of the coins that asked after it, so each coin of a run
+  asks with a transcript that records one coin more than any before it. The
+  questions of one run of the verifier at its coins are all different, whatever the
+  values and whatever the suite's unit layout; and so are the questions that the
+  coins of a deployed verifier's returning run replay.
 
 When a protocol is complete for a condition on its outputs is in
 [the chapter on meaning](meaning.md#runs). Nothing is stated here of soundness,

@@ -33,17 +33,17 @@ program: it gives the scheme its [lines](lines.md).
 | Key | the declaration's own key |
 | Entry | the protocol, by its key |
 | Kinds | for each role of the entry, whether it is online (it runs when a proof is made or checked), offline (its messages were published before) or ideal (a service plays it) |
-| Construction | how the public coins are obtained: *interactive*, the roles run as they are; *derived*, with a suite, an optional tag of the session and, for a decoder of the suite, the bound on the draws of one value; or *authored*, the protocol states its own challenges |
+| Construction | how the public coins are obtained: *interactive*, the roles run as they are; *derived*, with a suite, an optional tag of the session and, for a decoder of the suite, the bound on how many times it may be tried for one value; or *authored*, the protocol states its own challenges |
 | Prover | the role that proves, where the events of the protocol do not determine it |
 | Layout | a module, the sites of the coins that the proof carries, and for each message that the proof omits the definition that recovers it |
 | Retry | a bound and the site of the attempt that is retried |
-| Samples | the definition that derives the prover's private coins, at each count of units that a draw of a sample reads; none where those coins are the world's |
+| Samples | the definition that derives the prover's private coins, at each reach of a sampled coin (the most units that its reading takes); none where those coins are the world's |
 | Grinds, commitments, pins | the bits of a grind at its sites; the scheme of a commitment for a kind, with the sites of its keys; the hash and the digest of a value pinned at a site |
 | Application | bytes of the application, bound into the proof identity |
 
 A suite and a layout are *modules*: for each member, the slot that it fills and the
 key of the definition of the program that fills it. A slot with several members (a
-leaf at each leaf type, a `squeeze` at each count, the decoders) is told apart by
+leaf at each leaf type, a `squeeze` at each reach of a coin, the decoders) is told apart by
 the signatures of the definitions, and a decoder may be bound to a law by the law's
 canonical key. The slots of a suite and of a layout are those of
 [the telling line](lines.md#the-line-that-tells-the-public-coins) and of
