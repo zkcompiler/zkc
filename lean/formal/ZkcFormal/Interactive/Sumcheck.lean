@@ -2,7 +2,6 @@ module
 
 public import ZkcFormal.Interactive.Uniform
 public import ZkcFormal.Interactive.Experiment
-import ZkcFormal.Interactive.ConstructiveAlgebra
 
 @[expose] public section
 
@@ -61,29 +60,12 @@ open Lean.Grind
 
 theorem line_normalForm {F : Type} [CommRing F] (m : F × F) (r : F) :
     line m r = m.1 + r * (m.2 - m.1) := by
-  rw [line, Algebra.sub_mul, Semiring.one_mul, Algebra.mul_sub, Ring.sub_eq_add_neg,
-    Ring.sub_eq_add_neg, Semiring.add_assoc, Semiring.add_comm (-(r * m.1))]
+  grind [line]
 
 theorem line_unique_collision {F : Type} [Field F] (a b : F × F) (r s : F)
     (wrong : a.1 + a.2 ≠ b.1 + b.2) (hr : line a r = line b r) (hs : line a s = line b s) :
     r = s := by
-  rw [line_normalForm, line_normalForm] at hr hs
-  -- At a shared point, equal slopes would force both endpoints to agree.
-  have apart : (a.2 - a.1) - (b.2 - b.1) ≠ 0 := by
-    intro zero
-    have slopes := AddCommGroup.sub_eq_zero_iff.mp zero
-    rw [slopes] at hr
-    have first : a.1 = b.1 := (AddCommGroup.add_left_inj _).mp hr
-    rw [first] at slopes
-    have second := congrArg (· + b.1) slopes
-    simp only [AddCommGroup.sub_add_cancel] at second
-    exact wrong (by rw [first, second])
-  have diff := Algebra.affine_slope_products hr hs
-  have zero : (r-s)*((a.2-a.1)-(b.2-b.1)) = 0 := by
-    rw [Algebra.mul_sub, diff, AddCommGroup.sub_self]
-  apply AddCommGroup.sub_eq_zero_iff.mp
-  apply Algebra.cancel_left apart
-  rw [CommSemiring.mul_comm _ (r-s), zero, Semiring.mul_zero]
+  grind [line]
 
 theorem count_unique {α : Type} (xs : List α) (distinct : xs.Nodup) (p : α → Bool)
     (unique : ∀ x y, p x → p y → x = y) : xs.countP p ≤ 1 := by

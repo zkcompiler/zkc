@@ -59,11 +59,16 @@ choices on the final compiler, not an intermediate release description.
   the latter path constructs the operands used by the current analysis. Consequently the
   value table keeps its structural comparison. Introduce this fast path only with an actual
   consumer that preserves sharing and evidence for its complete workload.
-- **Arithmetic automation:** `Sym.Arith` and the new opt-in `grind` normalizer can produce
-  ordinary checked laws in mathematical adapters. They do not belong in the minimal core's
-  imports. A field identity does not by itself preserve an operation's domain, failure behavior,
-  effects or protocol observations. Inspect the resulting proof's dependencies before placing
-  it in a library; stronger automation does not widen the allowed axioms.
+- **Arithmetic automation:** close an identity or an implication of a commutative ring or a
+  field with `grind`, naming the definitions that it unfolds (`grind [line]`), instead of
+  rewriting through the algebra's laws by hand; `ZkcFormal.Interactive.Quadratic` and
+  `ZkcFormal.Interactive.Sumcheck` do. Use it at a leaf: what it closes is a statement of
+  arithmetic, and the steps about a process, an effect or what a protocol observes stay
+  written out. A field identity does not by itself preserve an operation's domain, failure
+  behavior, effects or protocol observations. `grind` does not belong in the minimal core's
+  imports. A proof by it may rest on `Classical.choice`; the audits allow `propext`,
+  `Quot.sound` and `Classical.choice` and nothing else, so stronger automation does not widen
+  the allowed axioms.
 - **Program logic:** `Std.WP` interprets any program type as a predicate transformer with a
   postcondition for exceptions, and `vcgen` walks a program with the specifications it is given.
   The core's "on every path" of a process is such a transformer and a claim about a definition
