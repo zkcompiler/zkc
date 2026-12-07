@@ -42,7 +42,6 @@ def decZ : Decoding M0 (Fin 4) where
 
 noncomputable def tableZ : KeyedTable M0 Unit decZ where
   Key := Unit × List (Shape M0) × Site
-  decEq := Classical.decEq _
   key ins view s := (ins, view.map Seen.shape, s)
   site key := key.2.2
   site_key _ _ _ := rfl
@@ -186,7 +185,6 @@ noncomputable def judgmentT :
 /-- **A weaker table**: the key is the statement, the view's messages and the site. -/
 noncomputable def tableW : KeyedTable M0 Unit dec0 where
   Key := Unit × List (Site × (τ : Standard.Ty) × M0.Val τ) × Site
-  decEq := Classical.decEq _
   key ins view s := (ins, messagesOf M0 view, s)
   site key := key.2.2
   site_key _ _ _ := rfl

@@ -65,10 +65,15 @@ choices on the final compiler, not an intermediate release description.
   `ZkcFormal.Interactive.Sumcheck` do. Use it at a leaf: what it closes is a statement of
   arithmetic, and the steps about a process, an effect or what a protocol observes stay
   written out. A field identity does not by itself preserve an operation's domain, failure
-  behavior, effects or protocol observations. `grind` does not belong in the minimal core's
-  imports. A proof by it may rest on `Classical.choice`; the audits allow `propext`,
-  `Quot.sound` and `Classical.choice` and nothing else, so stronger automation does not widen
-  the allowed axioms.
+  behavior, effects or protocol observations. It closes identities of fields, linear
+  arithmetic over the naturals and the rationals, and equalities of constructors; it does not
+  close a nonlinear fact over the naturals, a truncated subtraction over the nonnegative
+  rationals, or a goal over the extended nonnegative reals, which stay written out. `grind` is
+  part of `Init`, so the minimal core uses it at such a leaf without a new import. A proof by
+  it may rest on `Classical.choice`; the audits allow `propext`, `Quot.sound` and
+  `Classical.choice` and nothing else, and a theorem uses all three freely. What takes no
+  classical instance is a definition that the kernel evaluates (an admission, a resolution, a
+  count, a budget): a decision by `Classical` does not reduce there.
 - **Program logic:** `Std.WP` interprets any program type as a predicate transformer with a
   postcondition for exceptions, and `vcgen` walks a program with the specifications it is given.
   The core's "on every path" of a process is such a transformer and a claim about a definition
@@ -90,7 +95,9 @@ choices on the final compiler, not an intermediate release description.
   theorems do not depend on it. WP is not a replacement for protocol processes, adversarial
   interaction or probabilistic security statements: what a bound on a probability means is the
   value of a process (`ZkcFormal.Value`), and the judgment by fees bounds it.
-- **Evaluation in proofs:** tests decide with `decide +kernel`, which depends on no axiom. The
+- **Evaluation in proofs:** tests decide with `decide +kernel`. Over the core's own types the
+  proof depends on no axiom; over a type whose order or arithmetic is proved classically (the
+  nonnegative rationals of a budget) it rests on the three allowed ones. The
   `cbv` tactic is an alternative where kernel evaluation of a decision is too slow; its proofs
   depend on `propext` only, which is among the allowed axioms.
 - **Deriving:** `deriving DecidableEq` still does not apply to mutual nested types, so the

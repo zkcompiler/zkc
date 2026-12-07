@@ -331,7 +331,6 @@ open scoped ENNReal
 
 noncomputable def T : KeyedTable M Ins dec where
   Key := Ins × List (Shape M) × Site
-  decEq := Classical.decEq _
   key ins view s := (ins, view.map Seen.shape, s)
   site key := key.2.2
   site_key _ _ _ := rfl

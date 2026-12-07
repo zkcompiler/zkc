@@ -232,7 +232,6 @@ theorem tokensOf_append_coin (ins : Ins) (view : List (Seen M Code))
 noncomputable def writtenTable (T : KeyedTable M Ins dec) (I : Tokens S Ins InsW) :
     KeyedTable M InsW dec where
   Key := T.Key × InsW × List (Shape M)
-  decEq := Classical.decEq _
   key insW viewW s := (T.key (I.forget insW) (unpairView I viewW) s, insW, viewW.map Seen.shape)
   site p := T.site p.1
   site_key insW viewW s := T.site_key (I.forget insW) (unpairView I viewW) s
@@ -348,79 +347,23 @@ theorem isQueryBoundP_advWImpl (holds : T.Key → List (S.Cfg × S.Digest)) (inp
     {A : Type} (oa : OracleComp (cspec T S) A) (Q : ℕ) (st : WState T S)
     (hQ : IsQueryBoundP oa (isTableQuery ·) Q) :
     IsQueryBoundP ((simulateQ (advWImpl T S I holds inputs sent) oa).run st) (·.isRight) Q := by
-  induction oa using OracleComp.inductionOn generalizing Q st with
-  | pure a => simp [IsQueryBoundP]
-  | query_bind q next ih =>
-    rw [isQueryBoundP_query_bind_iff] at hQ
-    obtain ⟨hcan, hnext⟩ := hQ
-    simp only [simulateQ_bind, simulateQ_query, OracleQuery.input_query, OracleQuery.cont_query,
-      id_map, StateT.run_bind]
-    rcases q with n | k | hq
-    · have hn : isTableQuery (T := T) (S := S) (.inl n) = false := rfl
-      simp only [hn, Bool.false_eq_true, ↓reduceIte] at hnext
-      change IsQueryBoundP (((fun u => (u, st)) <$>
-        liftM ((writtenTable T I).spec.query (.inl n))) >>=
-        fun p => (simulateQ (advWImpl T S I holds inputs sent) (next p.1)).run p.2) (·.isRight) Q
-      rw [bind_map_left, isQueryBoundP_query_bind_iff]
-      exact ⟨Or.inl (by simp), fun u => ih u Q st (hnext u)⟩
-    · have hk : isTableQuery (T := T) (S := S) (.inr (.inl k)) = true := rfl
-      simp only [hk, ↓reduceIte] at hcan hnext
-      have hpos : 0 < Q := hcan.resolve_left (by simp)
-      set st1 : WState T S := { st with record := st.record.mark (holds k) }
-      by_cases hgood : IsGoodKey T I inputs sent k
-      · change IsQueryBoundP ((if hk' : IsGoodKey T I inputs sent k then
-            (fun u => (u, st1)) <$>
-              liftM ((writtenTable T I).spec.query (.inr (goodTwKey T I inputs sent k st1.record hk')))
-          else _) >>= fun p => (simulateQ (advWImpl T S I holds inputs sent) (next p.1)).run p.2)
-          (·.isRight) Q
-        simp only [hgood, ↓reduceDIte, bind_map_left]
-        erw [isQueryBoundP_query_bind_iff]
-        exact ⟨Or.inr hpos, fun u => ih u (Q - 1) st1 (hnext u)⟩
-      · change IsQueryBoundP ((if hk' : IsGoodKey T I inputs sent k then _ else
-            match st1.junkCache k with
-            | some u => pure (u, st1)
-            | none => (fun u => (u, { st1 with junkCache := st1.junkCache.cacheQuery k u })) <$>
-                liftComp ($ᵗ (T.Cell k)) (writtenTable T I).spec) >>=
-          fun p => (simulateQ (advWImpl T S I holds inputs sent) (next p.1)).run p.2) (·.isRight) Q
-        simp only [hgood, ↓reduceDIte]
-        cases st1.junkCache k with
-        | some u =>
-          rw [pure_bind]
-          exact (ih u (Q - 1) st1 (hnext u)).mono (Nat.sub_le Q 1)
-        | none =>
-          rw [bind_map_left]
-          have h0 : IsQueryBoundP
-              (liftComp ($ᵗ (T.Cell k)) (writtenTable T I).spec :
-                OracleComp (writtenTable T I).spec (T.Cell k)) (·.isRight) 0 :=
-            isQueryBoundP_liftM_isRight ($ᵗ (T.Cell k))
-          have h1 := isQueryBoundP_bind h0 (fun u _ =>
-            (ih u (Q - 1) { st1 with junkCache := st1.junkCache.cacheQuery k u } (hnext u)).mono
-              (Nat.sub_le Q 1))
-          simpa using h1
-    · have hh : isTableQuery (T := T) (S := S) (.inr (.inr hq)) = false := rfl
-      simp only [hh, Bool.false_eq_true, ↓reduceIte] at hnext
-      change IsQueryBoundP ((match st.hCache hq with
-          | some r => pure (r, { st with record := { st.record with log := st.record.log ++ [(hq, (r : S.Reply))] } })
-          | none => (fun r : S.Reply => (r, { st with
-              hCache := st.hCache.cacheQuery hq r
-              record := { st.record with log := st.record.log ++ [(hq, r)] } })) <$>
-              liftComp ($ᵗ S.Reply) (writtenTable T I).spec) >>=
-        fun p => (simulateQ (advWImpl T S I holds inputs sent) (next p.1)).run p.2) (·.isRight) Q
-      cases st.hCache hq with
-      | some r =>
-        rw [pure_bind]
-        exact ih r Q { st with record := { st.record with log := st.record.log ++ [(hq, (r : S.Reply))] } } (hnext r)
-      | none =>
-        rw [bind_map_left]
-        have h0 : IsQueryBoundP
-            (liftComp ($ᵗ S.Reply) (writtenTable T I).spec :
-              OracleComp (writtenTable T I).spec S.Reply) (·.isRight) 0 :=
-          isQueryBoundP_liftM_isRight ($ᵗ S.Reply)
-        have h1 := isQueryBoundP_bind h0 (fun r _ =>
-          ih r Q { st with
-            hCache := st.hCache.cacheQuery hq r
-            record := { st.record with log := st.record.log ++ [(hq, r)] } } (hnext r))
-        simpa using h1
+  refine hQ.simulateQ_run_StateT_of_step (fun t s => ?_) st
+  rcases t with n | k | hq
+  · change IsQueryBoundP ((fun u => (u, s)) <$> liftM ((writtenTable T I).spec.query (.inl n))) _ _
+    simp [isTableQuery]
+  · simp only [isTableQuery, ite_true]
+    change IsQueryBoundP ((if hk' : IsGoodKey T I inputs sent k then _ else _)) _ _
+    split
+    · simp only [isQueryBoundP_map_iff]
+      exact (isQueryBoundP_query_iff ..).2 fun _ => Nat.one_pos
+    · split
+      · simp
+      · exact (isQueryBoundP_map_iff ..).2 ((isQueryBoundP_liftM_isRight _).mono (by omega))
+  · simp only [isTableQuery]
+    change IsQueryBoundP (match s.hCache hq with | some r => _ | none => _) _ _
+    split
+    · simp
+    · exact (isQueryBoundP_map_iff ..).2 (isQueryBoundP_liftM_isRight _)
 
 theorem isQueryBoundP_advW (holds : T.Key → List (S.Cfg × S.Digest)) (inputs sent : ℕ)
     (adversary : OracleComp (cspec T S) (Claim M Ins)) (Q : ℕ)
