@@ -139,7 +139,11 @@ at a port has its digest in the statement. The trees of `zkc::merkle` are in sou
 functions of nodes and paths: `FieldTree`, whose leaf is the bytes of an element of a prime
 field as large as a digest, deploys; `Tree`, which hashes a row of any type, waits for the
 generated `write`. `examples/fri_example.zkc` deploys FRI over the scalar field of BLS12-381
-(2^20 rows, 14 layers, 40 queries) under the hash chain and `FieldTree`. A scheme waits where
+(2^20 rows, 14 layers, 40 queries) under the hash chain and `FieldTree`: the frontend admits
+its package of 396 definitions and the core resolves its lines. Lean has not read that package
+printed as a module: at these sizes the printed protocol passes the elaborator's default limits,
+and with the limits raised the run passed 64 GB of memory; no check of printed packages has
+it. A scheme waits where
 its commitment scheme has a key, hides, or has a member that waits. The hand-written rows of the core
 (`Zkc/Tests/CoreExec/LineOracles.lean`) put the same stored form through the lines of a scheme.
 

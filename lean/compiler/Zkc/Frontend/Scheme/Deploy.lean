@@ -55,7 +55,8 @@ for, with two limits. The rule on draws reads the suite's unit, which a suite bo
 vocabulary does not have written: under such a suite the scheme waits and the rule is not
 checked. And the rules of a line that the deployment does not construct (`pin`, `carry`,
 `recover`, `samples`, `retry`, the flows of an offline role) are that line's: they are not
-checked while the line waits.
+checked while the line waits. So is the rule on the site of a key of a `commit` line (a send of
+an offline role, of the key's type): a commitment scheme with a key is not constructed.
 -/
 
 namespace Zkc.Frontend.Scheme
