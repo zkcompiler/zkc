@@ -709,8 +709,10 @@ with it, and the reading that pairs a token with its table (`CommitmentTables.To
 the bridge's from `committed` to `written`, and are not built; the published
 statements of a scheme are about the roles under its own lines. The formal package has the
 commitment module of a hash tree with an extraction bound from VCVio's bound for sequential
-commitments (`ZkcFormal.Tree.treeCommitment_extracts`); its leaves are values of the hash's
-range, and no deployed commitment is an instance of it.
+commitments (`ZkcFormal.Tree.treeCommitment_extracts`), and a reader written by hand as a core
+program is an instance of the theorem of `committed` with it
+(`ZkcFormalTests/Tree/Instance.lean`). Its leaves are values of the hash's range, and no
+deployed commitment is an instance of it.
 
 A scheme with a proof is given as its lines (`Zkc/Core/Scheme/Lines.lean`). The
 declaration is resolved against the admitted program into

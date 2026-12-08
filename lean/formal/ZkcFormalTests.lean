@@ -9,5 +9,4 @@ import ZkcFormalTests.ChargedProbability
 import ZkcFormalTests.Transfer.Instances
 import ZkcFormalTests.Transfer.FromFees
 import ZkcFormalTests.Transfer.Controls
-import ZkcFormalTests.Committed.Instance
 import ZkcFormalTests.Tree.Instance

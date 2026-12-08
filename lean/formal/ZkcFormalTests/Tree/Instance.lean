@@ -14,8 +14,15 @@ as `0`.
 
 The written verifier's soundness comes from its round-by-round judgment through the transfer,
 and the module's extraction bound from the library's bound for sequential commitments
-(`ZkcFormal.Tree.treeCommitment_extracts`), so the bound of `sound` is
-`(Q + 1) / 4` and the library's numerator over `2 ^ 128`.
+(`ZkcFormal.Tree.treeCommitment_extracts`), so the bound of `sound` is `(Q + 1) / 4` and the
+library's numerator at `Q + 1` checkpoints of seven nodes and `Qh + 2` hash queries, over
+`2 ^ 128`. The leaf and the labels of a path are no tokens: they have a type of their own, so
+the reader gets no token and the checkpoints are the input's.
+
+The conclusion is not empty: the committed reader returns on a statement (`committed_returns`),
+the event holds there at the record of an adversary who hashed a tree with the leaf `1` at one
+position (`wins_on_return`), and the bound is below one for an adversary of two table queries
+and `2 ^ 60` hash queries (`bound_below_one`).
 -/
 
 namespace ZkcFormalTests.Tree
@@ -514,5 +521,142 @@ theorem sound :
     (fun _ => 1 / 4) (fun _ => 0) (fun _ => 0) (1 / 4) 0 1 T_determines inputs_length sent_zero
     no_pair checks_known holds_key holds_length hash_bound judgment ratio (fun _ => by simp)
     heardAtMost unheard uniform extracts
+
+/-! ## The conclusion is not empty -/
+
+/-- The root of the statement. -/
+def one : Digest := 3
+
+/-- The hash queries of an adversary that hashes the leaves `1` and `0` to `2`, then `2` and
+`0` to the root. The label `0` of the other half is hashed from nothing. -/
+def hashedTree : List (Query × Digest) := [((1, 0), 2), ((2, 0), one)]
+
+/-- The record of that adversary: the root is marked after its two queries. -/
+def record : Record S := ⟨hashedTree, [(((), one), hashedTree)]⟩
+
+/-- The check of the first leaf's opening: two hash queries along the path. -/
+theorem check_first (root leaf lower upper : Digest) :
+    S.check (openingAt root 0 leaf lower upper) =
+      (liftM ((Query →ₒ Digest).query (leaf, lower)) >>= fun inner =>
+        liftM ((Query →ₒ Digest).query (inner, upper)) >>= fun top => pure (top == root)) := by
+  rfl
+
+/-- **The extraction at that record**: the leaf `1` at the first position, and `0` elsewhere,
+the two leaves of the other half being filled. -/
+theorem extraction_record : record.extraction ((), one) = [1, 0, 0, 0] := by
+  decide
+
+/-- The prover's message: the first leaf `1`, with the labels `0` and `0` of its path. -/
+def firstPath : M.Val pathTy := ((1 : Digest), (0 : Digest), (0 : Digest), ())
+
+theorem support_call {ι : Type} {spec : OracleSpec ι}
+    (h : QueryImpl (specOf (RSig M)) (GameM spec M (Fin 4))) {α : Type} (op : ROp M)
+    (k : (RSig M).Reply op → Program M α) (s : Feed M (Fin 4)) (reply : (RSig M).Reply op)
+    (s' : Feed M (Fin 4)) (hmem : some (reply, s') ∈ support (((h op).run s).run))
+    (y : Option ((α ⊕ Stop) × Feed M (Fin 4)))
+    (hy : y ∈ support (((simulateQ h (embed (k reply))).run s').run)) :
+    y ∈ support (((simulateQ h (embed (.call op k))).run s).run) := by
+  have step : simulateQ h (OracleComp.queryBind (spec := specOf (RSig M)) op
+      fun reply => embed (k reply)) = h op >>= fun reply => simulateQ h (embed (k reply)) := rfl
+  rw [embed, step, StateT.run_bind, OptionT.run_bind]
+  simp only [Option.elimM, mem_support_bind_iff]
+  exact ⟨some (reply, s'), hmem, by simpa using hy⟩
+
+/-- The committed game's handler for the statement `one`. -/
+noncomputable def H : QueryImpl (specOf (RSig M)) (GameM (cspec T S) M (Fin 4)) :=
+  ⟨fun op s => OptionT.mk (committedStep T S draws one op s)⟩
+
+/-- The step of the check at the first position: the module's check over the hash. -/
+theorem step_check (s : Feed M (Fin 4)) :
+    committedStep T S draws one (checkOp one 0 firstPath) s =
+      hashed T S (S.check (openingAt one 0 1 0 0)) >>= fun ok =>
+        pure (if ok then some ((), s) else none) :=
+  rfl
+
+theorem hashed_check_first :
+    hashed T S (S.check (openingAt one 0 1 0 0)) =
+      (liftM ((cspec T S).query (.inr (.inr ((1 : Digest), (0 : Digest))))) >>=
+        fun (inner : Digest) =>
+          liftM ((cspec T S).query (.inr (.inr (inner, (0 : Digest))))) >>=
+            fun (top : Digest) => pure (top == one) : OracleComp (cspec T S) Bool) := by
+  rw [check_first]
+  simp [hashed]
+
+/-- **The committed reader returns** on the statement `one`, at the coin `0` and the first
+leaf `1`, where the hash answers the two queries of the path with `2` and the root. -/
+theorem committed_returns :
+    some (Sum.inl ()) ∈ support (committedRun T S draws reader one [⟨pathTy, firstPath⟩]) := by
+  show some (Sum.inl ()) ∈ support ((fun r => r.map (·.1)) <$>
+    ((simulateQ H (embed (reader one))).run ⟨[⟨pathTy, firstPath⟩], [], 0⟩).run)
+  rw [support_map]
+  refine ⟨some (Sum.inl (), ⟨[], [.coin at1.site coinTy (0 : ℕ) [(0 : Fin 4)],
+    .message at2.site pathTy firstPath], 0⟩), ?_, rfl⟩
+  refine support_call H coinOp _ _ (0 : ℕ) ⟨[⟨pathTy, firstPath⟩],
+    [.coin at1.site coinTy (0 : ℕ) [(0 : Fin 4)]], 0⟩ ?_ _ ?_
+  · show _ ∈ support (committedStep T S draws one coinOp _)
+    simp only [committedStep, step, codesAt, committedArms]
+    rw [mem_support_bind_iff]
+    refine ⟨[(0 : Fin 4)], ?_, ?_⟩
+    · split_ifs with h0
+      · exact absurd h0 Nat.one_ne_zero
+      · rw [support_map]
+        exact ⟨fun _ => (0 : Fin 4), mem_support_query (spec := cspec T S) _ _, rfl⟩
+    · exact (mem_support_pure_iff _ _).2 rfl
+  refine support_call H pathOp _ _ firstPath ⟨[], [.coin at1.site coinTy (0 : ℕ) [(0 : Fin 4)],
+    .message at2.site pathTy firstPath], 0⟩ ?_ _ ?_
+  · have e : (StateT.run (H pathOp) ⟨[⟨pathTy, firstPath⟩],
+        [.coin at1.site coinTy (0 : ℕ) [(0 : Fin 4)]], 0⟩).run =
+          committedStep T S draws one pathOp ⟨[⟨pathTy, firstPath⟩],
+            [.coin at1.site coinTy (0 : ℕ) [(0 : Fin 4)]], 0⟩ := rfl
+    rw [e]
+    simp only [committedStep, step]
+    rw [dite_eq_left trivial, ite_eq_left (show M.Valid pathTy firstPath from
+      ⟨trivial, trivial, trivial, trivial⟩)]
+    exact (mem_support_pure_iff _ _).2 rfl
+  refine support_call H (checkOp one 0 firstPath) _ _ () ⟨[],
+    [.coin at1.site coinTy (0 : ℕ) [(0 : Fin 4)], .message at2.site pathTy firstPath], 0⟩ ?_ _ ?_
+  · show _ ∈ support (committedStep T S draws one (checkOp one 0 firstPath) _)
+    rw [step_check, mem_support_bind_iff]
+    refine ⟨true, ?_, (mem_support_pure_iff _ _).2 rfl⟩
+    rw [hashed_check_first]
+    refine (mem_support_bind_iff ..).2
+      ⟨(2 : Digest), mem_support_query (spec := cspec T S) _ _, ?_⟩
+    exact (mem_support_bind_iff ..).2 ⟨one, mem_support_query (spec := cspec T S) _ _,
+      (mem_support_pure_iff _ _).2 (by simp)⟩
+  · exact (mem_support_pure_iff _ _).2 rfl
+
+/-- **The event of the committed game holds** on the statement `one` where the reader returns
+(above) and the record is that of an adversary who hashed a tree with the leaf `1` at the first
+position only: the extraction is that tree's leaves, and the relation rejects them. -/
+theorem wins_on_return :
+    CommittedWins I.beside valid bad lost (one, record.extraction, some (Sum.inl ())) := by
+  refine ⟨trivial, ⟨0, fun i hit => ?_⟩, (), rfl, id⟩
+  have table : (I.beside one record.extraction).2 = [1, 0, 0, 0] := extraction_record
+  rw [table] at hit
+  revert hit
+  fin_cases i <;> decide
+
+/-- **The bound is below one** for an adversary that asks the table at most twice and the hash
+at most `2 ^ 60` times. -/
+theorem bound_below_one (Qh : ℕ) (few : Qh ≤ 2 ^ 60) :
+    ((2 + 1 : ℕ) * (1 / 4 : ℝ≥0∞) + 0) +
+      (multiCheckpointROMErrorNumerator ((2 + 1) * (1 + 0) * 7) ((2 + 1) * (1 + 0)) (Qh + 2)
+        (Qh + 2) : ℝ≥0∞) * (Nat.card Digest : ℝ≥0∞)⁻¹ < 1 := by
+  have numerator : multiCheckpointROMErrorNumerator ((2 + 1) * (1 + 0) * 7) ((2 + 1) * (1 + 0))
+      (Qh + 2) (Qh + 2) ≤ 2 ^ 123 := by
+    refine (multiCheckpointROMErrorNumerator_le_quadratic _ _ _ _).trans ?_
+    have small : Qh + 2 ≤ 2 ^ 61 := by omega
+    have square := Nat.mul_le_mul small small
+    omega
+  have card : (Nat.card Digest : ℝ≥0∞) = 2 ^ 128 := by simp; norm_num
+  have cast : (multiCheckpointROMErrorNumerator ((2 + 1) * (1 + 0) * 7) ((2 + 1) * (1 + 0))
+      (Qh + 2) (Qh + 2) : ℝ≥0∞) ≤ 2 ^ 123 := by exact_mod_cast numerator
+  rw [card]
+  refine lt_of_le_of_lt (add_le_add_right (mul_le_mul_left cast _) _) ?_
+  have finite : (((2 + 1 : ℕ) : ℝ≥0∞) * (1 / 4) + 0 + 2 ^ 123 * (2 ^ 128)⁻¹) ≠ ⊤ := by
+    simp [ENNReal.mul_eq_top]
+  rw [← ENNReal.toReal_lt_toReal finite ENNReal.one_ne_top]
+  simp [ENNReal.toReal_add, ENNReal.toReal_mul, ENNReal.mul_eq_top]
+  norm_num
 
 end ZkcFormalTests.Tree
