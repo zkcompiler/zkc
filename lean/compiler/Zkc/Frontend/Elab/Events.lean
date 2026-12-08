@@ -336,7 +336,17 @@ def elabEvent (span : Span) (event : EventId) (binder : Option Lowered.Binder)
       | none => type
     let bound ← eventBinder binder <|
       if deferred then .tuple #[many row, many (.claim kind)] #[none, none] else many row
-    return #[.event span event (.query bound handle opener typedPositions count deferred)]
+    -- the row at one position, as the opener computes it: the kind's `answer` on the data
+    -- and the position
+    let dataName ← freshBinder "%data" span (← kindMember kind "Data" handle.span) .operand
+    let positionName ← freshBinder "%position" span position .operand
+    let named (binder : Typed.Binder) : Arg :=
+      .typed (.local (info span binder.type) binder.id) span (.span span)
+    let rowOf ← callModuleMember kind "answer" #[named dataName, named positionName] (some row)
+      span none
+    let rowOf ← convertTo rowOf row span (.span span)
+    return #[.event span event
+      (.query bound handle opener typedPositions count deferred dataName positionName rowOf)]
   | .openClaims claims =>
     let mut typed : Array Typed.OpenClaim := #[]
     for claim in claims do

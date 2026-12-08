@@ -121,9 +121,10 @@ mutual
           pure (Event.apply results callee arguments specification roleMap order proofArguments)
         | .oracleSend binder payload kind sender reader => do
           pure (Event.oracleSend binder (← expr payload) kind sender reader)
-        | .query binder handle opener positions count deferred => do
+        | .query binder handle opener positions count deferred data position row => do
           let handle ← expr handle
-          pure (Event.query binder handle opener (← expr positions) count deferred)
+          let positions ← expr positions
+          pure (Event.query binder handle opener positions count deferred data position (← expr row))
         | .open claims => do
           pure (Event.open (← claims.mapM fun
             | .held value => do return OpenClaim.held (← expr value)

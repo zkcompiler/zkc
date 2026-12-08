@@ -228,6 +228,10 @@ mutual
     | .scope _ body => inSuite (stmts body)
     | .event mark _ what => do
       if (← read).function then violate mark.span "an event in local code"
+      -- the names of a query's row stand for the data and for one position
+      if let .query _ _ _ _ _ _ data position _ := what then
+        bind data
+        bind position
       what.reads.forM expr
       what.binders.forM bind
     | .error _ binders => binders.forM bind

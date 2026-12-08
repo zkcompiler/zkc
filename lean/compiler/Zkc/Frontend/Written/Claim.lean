@@ -350,6 +350,9 @@ private def collectClaims (c : AdmittedRoot) (goals : List (String × ExportM De
     let package := emission.package ⟨[],[],[],[],[]⟩
     let some (.protocol _ _ inputs _ _) := package.named.definitions.find? (·.key.number == c.id)
       | throw "WK-CORE: the package of the claims does not have the root"
+    -- a port with a handle or a claim of an oracle in it is one input a part
+    if body.deployedPorts.any (·.binder.type.placed) then
+      throw "WK-CORE: claims about a protocol that takes a handle or a claim of an oracle wait"
     unless inputs.map (·.holders) == body.deployedPorts.toList.map (·.holders.toArray.toList) do
       throw "WK-CORE: the inputs of the deployed header are not the deployed ports of the protocol"
     -- the counts of each goal's table are those of the program that the module prints

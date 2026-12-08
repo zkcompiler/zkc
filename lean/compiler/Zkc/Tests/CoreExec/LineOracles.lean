@@ -18,6 +18,11 @@ the proof and a `check` request.
   returns to it: a claim at a port.
 - `spotProto` commits its witness, draws two positions and asks the rows without deferring:
   one opening and one check at two rows, with no claim made.
+- `askTwoProto`, `settleTwoProto` and `twoProto` do the same at two positions: the claims
+  are a linear sequence that a block returns, that crosses two applications and that is opened
+  as one block of two on one token. The core admits that form. The frontend writes one block
+  only for the claims that one deferred query bound, and opens claims that reach an `open`
+  through a port one by one: nothing at a port says that two claims are on one token.
 - `leaveProto` is `useProto` without the opening: the claim that it holds at its end refuses
   it at admission.
 
@@ -158,8 +163,75 @@ def spotProto : Definition deployVocab :=
       .op ⟨4021⟩ [32] (.compute [1] (.row .same)) [31, 1],
       .guard ⟨4022⟩ [1] 32 .reject] [])
 
+/-- The opener's side of two claims, and the reader's two claims: sized sequences, the
+second linear. -/
+abbrev oOwedTwo : Ty DeployType := .seq oOwed (some 2)
+abbrev oClaimTwo : Ty DeployType := .seq oClaim (some 2)
+
+/-- A handle and two positions in, the two told rows and a claim on each out (`key = 356`).
+The reader makes its claims inside a block, which returns them as one linear sequence. -/
+def askTwoProto : Definition deployVocab :=
+  .protocol ⟨356⟩ 2 [⟨oToken, [0, 1]⟩, ⟨oHeld, [0]⟩, ⟨oSeq 2, [0, 1]⟩]
+    [⟨oSeq 2, [0, 1]⟩, ⟨oOwedTwo, [0]⟩, ⟨oClaimTwo, [1]⟩]
+    (.mk [0, 1, 2] [
+      .op ⟨4400⟩ [10] (.compute [0] (.owned .get [oHeld] [1])) [1],
+      .op ⟨4401⟩ [11] (.compute [0] (.owned .get [oHeld] [0])) [1],
+      .op ⟨4402⟩ [12, 13] (.compute [0, 1] (.owned .take [oSeq 2] [])) [2],
+      .op ⟨4403⟩ [14] (.compute [0] (.row .add)) [10, 12],
+      .op ⟨4404⟩ [15] (.compute [0] (.row .add)) [10, 13],
+      .op ⟨4405⟩ [16] (.compute [0] (.owned .make [oSeq 2] [])) [14, 15],
+      .op ⟨4406⟩ [17] (.event (.flow .message 0 [1]) (oSeq 2)) [16],
+      .op ⟨4407⟩ [18] (.compute [0] (.owned .make [oOwed] [])) [11, 12],
+      .op ⟨4408⟩ [19] (.compute [0] (.owned .make [oOwed] [])) [11, 13],
+      .op ⟨4409⟩ [20] (.compute [0] (.owned .make [oOwedTwo] [])) [18, 19],
+      .block ⟨4410⟩ 0 [30] (.mk [] [
+        .op ⟨4411⟩ [21, 22] (.compute [1] (.owned .take [oSeq 2] [])) [17],
+        .op ⟨4412⟩ [23] (.compute [1] (.owned .make [oClaim] [])) [0, 12, 21],
+        .op ⟨4413⟩ [24] (.compute [1] (.owned .make [oClaim] [])) [0, 13, 22],
+        .op ⟨4414⟩ [25] (.compute [1] (.owned .make [oClaimTwo] [])) [23, 24]] [25])]
+      [17, 20, 30])
+
+/-- Two claims on one token in, opened as one block: one opening and one check at two rows
+(`key = 357`). -/
+def settleTwoProto : Definition deployVocab :=
+  .protocol ⟨357⟩ 2 [⟨oOwedTwo, [0]⟩, ⟨oClaimTwo, [1]⟩] []
+    (.mk [0, 1] [
+      .op ⟨4500⟩ [10, 11] (.compute [0] (.owned .take [oOwedTwo] [])) [0],
+      .op ⟨4501⟩ [12] (.compute [0] (.owned .get [oOwed] [0])) [10],
+      .op ⟨4502⟩ [13] (.compute [0] (.owned .get [oOwed] [1])) [10],
+      .op ⟨4503⟩ [14] (.compute [0] (.owned .get [oOwed] [1])) [11],
+      .op ⟨4504⟩ [15] (.compute [0] (.owned .make [oSeq 2] [])) [13, 14],
+      .op ⟨4505⟩ [16] (.compute [0] (.owned .make [dUnit] [])) [],
+      .op ⟨4506⟩ [17] (.compute [0] (.owned .make [oOpeningOperand 2] [])) [16, 12, 15],
+      .op ⟨4507⟩ [18] (.event (.given (.request oOpeningKey) 0 []) dUnit) [17],
+      .op ⟨4508⟩ [19] (.event (.flow .message 0 [1]) dUnit) [18],
+      .op ⟨4509⟩ [20, 21] (.compute [1] (.owned .take [oClaimTwo] [])) [1],
+      .op ⟨4510⟩ [22, 23, 24] (.compute [1] (.owned .take [oClaim] [])) [20],
+      .op ⟨4511⟩ [25, 26, 27] (.compute [1] (.owned .take [oClaim] [])) [21],
+      .op ⟨4512⟩ [28] (.compute [1] (.owned .make [oSeq 2] [])) [23, 26],
+      .op ⟨4513⟩ [29] (.compute [1] (.owned .make [oSeq 2] [])) [24, 27],
+      .op ⟨4514⟩ [30] (.compute [1] (.owned .make [dUnit] [])) [],
+      .op ⟨4515⟩ [31] (.compute [1] (.owned .make [oCheckOperand 2] [])) [30, 22, 28, 29, 19],
+      .op ⟨4516⟩ [32] (.event (.given (.request oCheckKey) 1 []) dUnit) [31]] [])
+
+/-- A handle in: two positions are drawn, `askTwoProto` tells the rows and returns the two
+claims, and `settleTwoProto` opens them together (`key = 358`). -/
+def twoProto : Definition deployVocab :=
+  .protocol ⟨358⟩ 2 [⟨oToken, [0, 1]⟩, ⟨oHeld, [0]⟩, ⟨dPoint, [0, 1]⟩] []
+    (.mk [0, 1, 2] [
+      .op ⟨4600⟩ [10] (.event (.given (.coin .scalar) 1 [0]) dScalar) [],
+      .op ⟨4601⟩ [11] (.event (.given (.coin .scalar) 1 [0]) dScalar) [],
+      .op ⟨4602⟩ [12] (.compute [0, 1] (.owned .make [oSeq 2] [])) [10, 11],
+      .op ⟨4603⟩ [13, 14, 15] (.apply ⟨356⟩ [0, 1]) [0, 1, 12],
+      .op ⟨4604⟩ [] (.apply ⟨357⟩ [0, 1]) [14, 15],
+      .op ⟨4605⟩ [16, 17] (.compute [1] (.owned .take [oSeq 2] [])) [13],
+      .op ⟨4606⟩ [18] (.compute [1] (.row .base)) [16],
+      .op ⟨4607⟩ [19] (.compute [1] (.row .same)) [18, 2],
+      .guard ⟨4608⟩ [1] 19 .reject] [])
+
 def oracleProgram : NamedProgram deployVocab where
-  definitions := suiteAndLayoutDefs ++ [askProto, useProto, settleProto, passProto, spotProto]
+  definitions := suiteAndLayoutDefs ++
+    [askProto, useProto, settleProto, passProto, spotProto, askTwoProto, settleTwoProto, twoProto]
 
 /-- The program with the protocol that leaves its claim unopened. -/
 def oracleLeaveProgram : NamedProgram deployVocab where
@@ -173,6 +245,9 @@ def oraclePassDecl : Declaration := { schnorrDecl with key := ⟨88⟩, entry :=
 
 /-- The derived scheme of `spotProto`, with no commit line. -/
 def oracleSpotDecl : Declaration := { schnorrDecl with key := ⟨87⟩, entry := ⟨352⟩ }
+
+/-- The derived scheme of `twoProto`, with no commit line. -/
+def oracleTwoDecl : Declaration := { schnorrDecl with key := ⟨89⟩, entry := ⟨358⟩ }
 
 /-- What a resolution gives: the number of requests that a line serves, or the check that
 refused the declaration with the site of its refusal. -/
@@ -199,5 +274,6 @@ def runLineOraclesSuite (_ : SuiteEnv) : Nat × Array String := runChecks do
       expectEq "oracle_use_resolves" (resolved admitted oracleUseDecl) (some (some 0), none)
       expectEq "oracle_pass_resolves" (resolved admitted oraclePassDecl) (some (some 0), none)
       expectEq "oracle_spot_resolves" (resolved admitted oracleSpotDecl) (some (some 0), none)
+      expectEq "oracle_two_resolves" (resolved admitted oracleTwoDecl) (some (some 0), none)
 
 end Zkc.Core.Tests.CoreExec

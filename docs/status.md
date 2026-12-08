@@ -111,14 +111,34 @@ oracle `send`, a `query` at one handle with one position or a sized collection o
 `deferred`, `open` with held claims and claims in place, the functions of the oracle library on a
 handle and a claim, and `+`, `-` and `*` on handles of a kind that implements `Linear`. A claim
 is linear, and the placement pass gives each event its committing holder, its opener and its
-reader. A protocol with such an event is typed and then waits for the stored form of the events
-of an oracle; the test of the frontend records what each block of the oracles' conformance file
-gives. The core admits that stored form as it is, written by hand under no commit line
-(`Zkc/Tests/CoreExec/LineOracles.lean`): a handle is a token of a sealed type at its holders and
-its reader, a claim is a linear record at the reader, and an `open` is a request for an opening,
-a flow of the proof and a request for a check. Not done: the producer of that stored form, an
-`oracle def` and derived kinds, a `mut` name of handles that starts empty, and the scaling of a
-point whose type is a type member of a module parameter, which waits in the opaque typing.
+reader.
+
+The frontend emits such a protocol as a stored program, under no commitment scheme. A value with
+a handle or a claim in it is three parts, each at the roles that hold it: the token of a sealed
+type at the holders and the reader, what the commitment keeps with the data or the position at
+the holders, and the linear record of a claim at the reader; a port, a result and an argument of
+such a type are one operand a part. An oracle send is the holder's `commit` request and the
+flow of the token. A query is the rows that the opener computes by the kind's `answer` and their
+flow; a deferred query leaves its claims. An `open` is an `opening` request for each block of
+claims on one token, one flow of the proofs, and a `check` request for each block: the claims
+that one deferred query bound are one block, and any other claim is a block of its own. Handles and claims are
+collected by a loop in sequence. The keys of the requests, the sealed name of the token and the
+key of the claims are functions of the kind's module instance.
+
+A scheme with `construction interactive` over such a protocol runs its roles as they are, and
+its requests are the world's. A scheme with `construction derived` or `authored` whose protocol
+sends an oracle or takes a handle of a primitive kind is refused by SC5 unless it has a `commit`
+line, and one with a `commit` line waits: the commitment scheme of a line is not constructed
+from the source. The hand-written rows of the core
+(`Zkc/Tests/CoreExec/LineOracles.lean`) put the same stored form through the lines of a scheme.
+
+Not done: the `commit` line of the source and the types that a commitment scheme gives the
+token, the proof and the keys; `+`, `-` and `*` on handles in a stored program; a send whose
+data several roles hold; a loop of one typing that collects handles or claims, and a loop over
+a collection of them; a `match` on such a value; an update of a `mut` name of handles; a claim
+taken out of a collection by its place; an `oracle def` and derived kinds; the generated fields
+of a run for an event in a loop; and the scaling of a point whose type is a type member of a
+module parameter, which waits in the opaque typing.
 
 A specification function, relation or instantiated law can wait for the checked form of a
 specification. The rational sum in `bound` and the quotient in `fragments::birthday` wait
@@ -1003,7 +1023,8 @@ The earlier receipt suite is preserved with its original Core API in the [histor
 | Proofs | statements and proofs over the meaning of the core: the completeness of the Schnorr scheme of `examples/schnorr_example.zkc` in the model that runs, under named hypotheses about the curve; an invariant of ten rounds of `Sumcheck<Fr, 10>` in the model of any arithmetic (when the claims are the sum of the table, the verifier's ten checks pass). No statement of soundness, knowledge or zero knowledge |
 | Native execution | not supported |
 | WASM and EVM targets | not supported |
-| Oracles and commitments, STARK, constraint systems and the other forms beyond the frozen layer | not supported; being rebuilt on this structure |
+| Oracles of primitive kinds | typed, placed and emitted under no commitment scheme; a scheme over them is interactive |
+| Commitment schemes of the source, derived kinds, STARK, constraint systems and the other forms beyond the frozen layer | not supported; being rebuilt on this structure |
 
 The earlier implementation, a C++ compiler with a Rust runtime, is at the tag
 `old-route-2026-11-14`.

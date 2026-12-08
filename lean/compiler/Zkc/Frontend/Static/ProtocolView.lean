@@ -76,7 +76,7 @@ def eventFields (view : ProtocolView) (role : Option Nat) (sources : Array Sourc
       | .attempt .. => throw (pending "coins of an attempt")
       | .apply .. => throw (pending "protocol application")
       | .oracleSend _ data .. => pure data.type
-      | .query binder _ _ _ _ deferred =>
+      | .query binder _ _ _ _ deferred .. =>
         let bound : Option ClosedType := binder.map (·.type)
         match bound, deferred with
         | some (ClosedType.tuple #[rows, _] _), true => pure rows

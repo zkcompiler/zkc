@@ -644,6 +644,9 @@ mutual
         requireHeld argument mapped "HO1" argument.span
         requireJoint argument mapped argument.span
         setComputing argument.info.id mapped
+        if let some reader := readers.toArray[0]? then
+          modify fun state => { state with roles := { state.roles with
+            argumentReaders := state.roles.argumentReaders.insert argument.info.id reader } }
     | .draw _ _ _ receivers => do
       -- a receiver is named once (EV6)
       for index in [0:receivers.size] do

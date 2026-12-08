@@ -248,6 +248,31 @@ protocol X roles(P, V)(f: Oracle<poly<Fr, 8>> @P -> V):
 scheme S = X:
     construction derived(Merlin3Bls12381)
     commit poly<_, _> with Kzg<Bls12381>
+=== N-SC5b | refuse SC5 | under `derived`, a primitive kind that the protocol sends has a `commit` line
+module t
+use zkc::curves::bls12_381::{Fr}
+use zkc::hash::{Keccak256}
+use zkc::oracle::{table}
+use zkc::suites::{HashChain}
+protocol Spot roles(P, V)(values: [Fr; 8] @P, expected: Fr @(P, V)):
+    h <- send values to V as oracle<table<Fr, 8>>
+    i <- draw index<8> from V to P
+    row <- query h at i
+    guard @V row == expected
+scheme Sent = Spot:
+    construction derived(HashChain<Keccak256, Fr>)
+=== N-SC5c | accept | under `interactive` a kind needs no `commit` line: its commitment is the world's
+module t
+use zkc::curves::bls12_381::{Fr}
+use zkc::oracle::{table}
+protocol Spot roles(P, V)(values: [Fr; 8] @P, expected: Fr @(P, V)):
+    h <- send values to V as oracle<table<Fr, 8>>
+    i <- draw index<8> from V to P
+    row <- query h at i
+    guard @V row == expected
+scheme Run = Spot:
+    prover P
+    construction interactive
 === R-SC5h | refuse SC5 | a scheme without a key takes none
 module t
 use zkc::curves::bls12_381::{Fr}

@@ -46,7 +46,7 @@ def subjects : List Subject := [
   ⟨"MixedRounds", "mixed_rounds.zkc", [], 1, 0⟩,
   ⟨"Gkr", "gkr_example.zkc", [], 1, 0⟩,
   ⟨"InnerProduct", "inner_product.zkc", [], 2, 0⟩,
-  ⟨"Variants", "variants_example.zkc", [], 1, 1⟩,
+  ⟨"Variants", "variants_example.zkc", [], 2, 0⟩,
   ⟨"Fragments", "fragments.zkc", [], 7, 5⟩]
 
 /-- The association that the packages of this check are printed with: none of a scheme. -/

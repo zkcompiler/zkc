@@ -63,39 +63,40 @@ private def checkConformanceBlocks (blocks : Array ParsedBlock) (load : Loader) 
     expectTrue (checked.contains id) s!"{id}: the contract error must be found before instantiation"
   note s!"Through name resolution: {accepted} positive cases, {early} early refusals, {later} negative cases left to later phases"
   note s!"Through body typing: {clean} positive cases without an error and {refused} refused; {listed} negative cases refused by a listed rule, {other} by another rule, {silent} without an error"
-  expectTrue ((clean, refused, listed, other, silent) == (179, 0, 213, 0, 132))
+  expectTrue ((clean, refused, listed, other, silent) == (180, 0, 213, 0, 133))
     "the outcomes of the reference cases through body typing differ from the recorded counts"
 
 /-- What body typing makes of each block of the oracles' file: the rules of its refusals, or
 what its bodies wait for, or nothing. A block that waits is typed as far as its bodies go and
-is not emitted: the stored form of an oracle's events, a commitment line, an `oracle def` and
-the generated member `write` are not built. V-C2 waits in the library module of KZG, where a
-point of a type member is scaled. -/
+is not emitted: the arithmetic of handles, a send whose data several roles hold, an
+`oracle def` and the generated members of a run are not built. V-C2 waits in the library
+module of KZG, where a point of a type member is scaled. -/
 private def oracleBlocks : List (String × String) := [
-  ("T-O1", "refused OR8"), ("T-O1b", "waits: the stored form of the events of an oracle (layer D)"),
+  ("T-O1", "refused OR8"), ("T-O1b", "waits: handles combined with `+`, `-` and `*` (a kind that is `Linear`)"),
   ("T-O2", "refused LN2"), ("T-O3", "refused LN2"), ("T-O4", "refused OR2"),
   ("T-O5", "waits: a call of an oracle function"),
-  ("T-O6", "waits: the stored form of the events of an oracle (layer D)"),
-  ("T-O7", "waits: the stored form of the events of an oracle (layer D)"),
-  ("S-O2", "refused OR4"), ("S-O2b", "waits: the stored form of the events of an oracle (layer D)"),
+  ("T-O6", "typed"),
+  ("T-O7", "typed"),
+  ("S-O2", "refused OR4"), ("S-O2b", "waits: a send of an oracle whose data several roles hold"),
   ("S-O2c", "refused OR3"), ("S-O4a", "refused LN3"), ("S-O4b", "refused LN2"),
-  ("I-8b", "refused TY5"), ("I-6", "waits: the stored form of the events of an oracle (layer D)"),
-  ("R-OR1a", "waits: the stored form of the events of an oracle (layer D)"),
+  ("I-8b", "refused TY5"), ("I-6", "typed"),
+  ("R-OR1a", "typed"),
   ("R-OR3a", "refused OR3"), ("R-OR3b", "refused OR3"), ("R-OR4a", "refused OR4"),
   ("R-OR8a", "refused OR8"),
-  ("R-SX9a", "waits: the stored form of the events of an oracle (layer D)"),
+  ("R-SX9a", "typed"),
   ("R-SX9g", "waits: the generated member `write` (§8)"),
-  ("R-TY16a", "waits: the stored form of the events of an oracle (layer D)"),
-  ("R-SC5e", "waits: the stored form of the events of an oracle (layer D)"),
-  ("R-SC5f", "waits: the stored form of the events of an oracle (layer D)"),
-  ("R-SC5g", "waits: the stored form of the events of an oracle (layer D)"),
-  ("R-SC5h", "waits: the stored form of the events of an oracle (layer D)"),
-  ("V-S9", "waits: the stored form of the events of an oracle (layer D)"),
-  ("V-S10", "waits: the stored form of the events of an oracle (layer D)"),
-  ("V-C1", "waits: the stored form of the events of an oracle (layer D)"),
+  ("R-TY16a", "typed"),
+  ("R-SC5e", "typed"),
+  ("R-SC5f", "typed"),
+  ("R-SC5g", "typed"),
+  ("R-SC5h", "typed"),
+  ("V-S9", "typed"),
+  ("V-S10", "typed"),
+  ("V-C1", "typed"),
   ("V-C2", "waits: a member of a sort of a type member of a module parameter, in the opaque typing (SP12)"),
   ("V-P1", "typed"),
-  ("N-SX9a", "waits: the stored form of the events of an oracle (layer D)"),
+  ("N-SX9a", "waits: generated Run field layer at 8:9-8:66: choice or loop"),
+  ("N-SC5b", "typed"), ("N-SC5c", "typed"),
   ("N-SP8c", "refused SP8")]
 
 /-- Every block of the oracles' file, by its name, against `oracleBlocks`. -/

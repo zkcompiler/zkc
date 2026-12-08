@@ -44,7 +44,7 @@ open Zkc.Vocabulary.Project
 
 open Syntax
 open Static
-open Typing (EmitM EmitFailure toTy)
+open Typing (EmitM EmitFailure toTy View hasView)
 abbrev ValueName := Core.Name
 abbrev Tag := Typed.NodeId
 abbrev LocalRegion (b : Bindings) := Core.Region (Core.LocalRaw b.vocabulary) Unit
@@ -57,6 +57,13 @@ inductive Bound where
   /-- A static natural without a value: a static name, or the index of an iteration emitted on
   its own. A read of it is a literal. -/
   | static (value : Nat)
+  /-- A value with a handle or a claim of an oracle in it: the name of each part that its type
+  has (`Typing.View`). `block` says that the claims are those of one deferred query: they are on
+  one handle, and one opening proves them together. -/
+  | placed (shared holders reader : Option ValueName) (block : Bool := false)
+  /-- A tuple that is kept by its components and is no value until it is read as one: what a
+  deferred query binds, the rows and the claims. -/
+  | tuple (parts : Array Bound)
   deriving Inhabited
 
 /-- What the emission of a body asks of the package it is emitted into. -/
@@ -120,6 +127,11 @@ def builtin (tag : Tag) (op : Core.OwnedName) (types : List LinkedType) (numbers
     (args : List ValueName) : NamedM b ValueName := operation tag (.owned op types numbers) args
 
 def ty (type : ClosedType) : NamedM b LinkedType := liftM (toTy type)
+
+/-- The type of a part of a value with a handle or a claim in it. -/
+def viewTy (view : View) (type : ClosedType) : NamedM b LinkedType := liftM (Typing.viewTy view type)
+
+def unitValue (tag : Tag) : NamedM b ValueName := builtin tag .make [Typing.unitTy] [] []
 
 def tupleTy (types : Array ClosedType) : NamedM b LinkedType := ty (.tuple types #[])
 
@@ -200,7 +212,7 @@ partial def staticOf? (expr : Typed.Expr) : NamedM b (Option Nat) := do
     match (← get).names[binder]? with
     | some (.static value) => return some value
     | some (.value _ static) => return static
-    | none => return none
+    | _ => return none
   | .convert _ .indexToNat inner _ => staticOf? inner
   | .apply _ (.operation operation) #[x, y] =>
     let some a ← staticOf? x | return none
@@ -287,6 +299,9 @@ mutual
       match (← get).names[binder]? with
       | some (.value name _) => return name
       | some (.static value) => literal info.id .nat (.nat value)
+      | some (.placed ..) | some (.tuple _) =>
+        throw (EmitFailure.waiting
+          "a handle or a claim of an oracle read where the stored program has no form for it yet")
       | none => defect s!"the local name {binder} is read where it is not bound"
     | .construct info .tuple parts =>
       let values ← parts.toList.mapM emitExpr
@@ -327,6 +342,14 @@ mutual
       let operands ← arguments.toList.mapM emitExpr
       operation info.id (← ((← read).apply inst (arguments.map (·.type)) info.type : EmitM _)) operands
     | .apply info (.row row) arguments =>
+      -- the data of a handle, at a holder: the second component of the holders' part
+      if row.name == "oracle.data" then
+        let #[handle] := arguments | defect "`data` takes one handle"
+        let held ← emitView .holders handle
+        return ← builtin info.id .get [← viewTy .holders handle.type] [1] [held]
+      if row.name.startsWith "oracle." then
+        throw (EmitFailure.waiting
+          s!"the function `{row.name}` of the oracle library where the stored program has no form for it yet")
       let operands ← arguments.toList.mapM emitExpr
       applyRow info.id row.request operands
     | .apply info (.boundRow row) arguments =>
@@ -417,6 +440,81 @@ mutual
     let whenTrue ← arm onTrue
     let whenFalse ← arm onFalse
     emit1 info.id (fun k rs => .choose k () test rs whenTrue whenFalse)
+
+  /-- One part of a value with a handle or a claim in it (`Typing.View`), by the roles that
+  hold that part: the name of a value has the names of its parts, a tuple and a collection that
+  is written out have the tuple and the collection of the parts, and a claim written
+  `pending(h, p, v)` has the holder's pair and the reader's record. A part that the type does
+  not have is the unit. The roles that compute are the caller's to say. -/
+  partial def emitView (view : View) (expr : Typed.Expr) : NamedM b ValueName := do
+    unless expr.type.placed do
+      return ← if view == .shared then emitExpr expr else unitValue expr.info.id
+    unless hasView view expr.type do return ← unitValue expr.info.id
+    match expr with
+    | .local info binder =>
+      let some bound := (← get).names[binder]?
+        | defect s!"the local name {binder} is read where it is not bound"
+      boundView info.id view info.type bound
+    | .construct info .tuple parts =>
+      let values ← parts.toList.mapM (emitView view)
+      builtin info.id .make [← viewTy view info.type] [] values
+    | .construct info .sequence parts =>
+      let .seq element _ := info.type | defect "a collection whose type is no collection"
+      let values ← parts.toList.mapM (emitView view)
+      builtin info.id .make [.seq (← viewTy view element) (some parts.size)] [] values
+    | .project info target position _ =>
+      -- a part of a tuple by its place: the same part of each part of the tuple. A tuple with
+      -- a claim in it is linear at the reader and is taken apart by a pattern.
+      if view == .reader then
+        throw (EmitFailure.waiting "a part of a tuple with a claim in it, taken by its place")
+      let whole ← emitView view target
+      builtin info.id .get [← viewTy view target.type] [position] [whole]
+    | .apply info (.operation .seqAt) #[source, index] =>
+      if view == .reader then
+        throw (EmitFailure.waiting "a claim of a collection of claims, taken by its place")
+      let .seq element size := source.type | defect "an element of a value that is no collection"
+      let whole ← emitView view source
+      let position ← naturalOf info.id (← emitExpr index) index.type
+      builtin info.id .seqAt [.seq (← viewTy view element) size] [] [whole, position]
+    | .apply info (.row row) #[handle, position, row'] =>
+      unless row.name == "oracle.pending" do
+        throw (EmitFailure.waiting
+          s!"the function `{row.name}` of the oracle library where the stored program has no form for it yet")
+      match view with
+      | .holders =>
+        let held ← emitView .holders handle
+        let kept ← builtin info.id .get [← viewTy .holders handle.type] [0] [held]
+        builtin info.id .make [← viewTy .holders info.type] [] [kept, ← emitExpr position]
+      | _ =>
+        let token ← emitView .shared handle
+        builtin info.id .make [← viewTy .reader info.type] []
+          [token, ← emitExpr position, ← emitExpr row']
+    | .apply _ (.row row) _ =>
+      throw (EmitFailure.waiting <|
+        if ["oracle.add", "oracle.sub", "oracle.scale"].contains row.name then
+          "handles combined with `+`, `-` and `*` (a kind that is `Linear`)"
+        else s!"the function `{row.name}` of the oracle library where the stored program has no form for it yet")
+    | _ =>
+      throw (EmitFailure.waiting
+        "a value with a handle or a claim that is no name, no tuple, no collection written out, no part of one and no `pending`")
+
+  /-- A part of what a name of a value with a handle or a claim in it is bound to. -/
+  partial def boundView (tag : Tag) (view : View) (type : ClosedType) : Bound → NamedM b ValueName
+    | .value name _ => if view == .shared then pure name else unitValue tag
+    | .static value => if view == .shared then literal tag .nat (.nat value) else unitValue tag
+    | .placed shared holders reader _ =>
+      let part := match view with
+        | .shared => shared
+        | .holders => holders
+        | .reader => reader
+      match part with
+      | some name => pure name
+      | none => unitValue tag
+    | .tuple parts => do
+      let .tuple components _ := type | defect "a tuple kept by its components at a type that is no tuple"
+      let values ← (parts.zip components).toList.mapM fun (part, component) =>
+        if hasView view component then boundView tag view component part else unitValue tag
+      builtin tag .make [← viewTy view type] [] values
 
   partial def emitStmts (statements : Array Typed.Stmt) : NamedM b Unit := do
     for statement in statements do emitStmt statement
