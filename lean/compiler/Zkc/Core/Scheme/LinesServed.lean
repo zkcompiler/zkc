@@ -70,8 +70,8 @@ theorem requests_nil (plain : L.declaration.commits = []) : L.requests = [] := b
   have served := L.served
   unfold Lines.Data.serves at served
   simp only [Bool.and_eq_true, decide_eq_true_eq] at served
-  have lines : L.commits = [] := List.map_eq_nil_iff.mp (served.1.1.1.trans plain)
-  have each := served.1.2
+  obtain ⟨⟨⟨⟨⟨_, ofDeclaration⟩, _⟩, each⟩, _⟩, _⟩ := served
+  have lines : L.commits = [] := List.map_eq_nil_iff.mp (ofDeclaration.trans plain)
   rw [lines] at each
   cases found : L.requests with
   | nil => rfl

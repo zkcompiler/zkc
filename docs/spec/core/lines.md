@@ -82,6 +82,7 @@ as a back end that writes a verifier, looks nothing up again.
 | which messages are absorbed, and the plan of each coin, with the suite's `squeeze` at each coin's reach | the telling line |
 | the plan of each sample, and the declared definition that derives the samples, at each sample's reach | the derived samples |
 | the bound and the site of the retried attempt | the retry |
+| each commit line with the `answer` of its kind, and the member of a line's module for each request of the entry that the line serves | the service of the [commit lines](#the-commit-lines) |
 
 A slot is the keys of the lines that added an event and the site of the program's
 event that it was added at. Every entry of the record is at a slot of the program;
@@ -98,7 +99,8 @@ alone; the layout has a leaf for every leaf type that the proof needs, and the
 suite's unit layout for every leaf type that is absorbed; every coin has a plan
 under the suite, every decoder a bound above zero, and the suite a `squeeze` at
 every coin's reach; the sites that the layout carries and recovers are coins and messages
-of the right roles, each once. A record that passes holds, as a proposition, that
+of the right roles, each once; and the checks of the [commit lines](#the-commit-lines). A
+record that passes holds, as a proposition, that
 its tables cover every event of the entry's shape that a line reads and, for a
 derived scheme, that each label that the line computes (of a message that is
 absorbed, of a coin that is derived, of an input of the statement) is shorter than
@@ -111,7 +113,8 @@ The resolution is two steps. The first reads the entry's shape and the declarati
 fields and names *what the scheme asks* of its modules, with no member looked up:
 who proves and who verifies; what the proof holds, by site and type; the statement's
 types and the messages that the transcript absorbs; the coins that are derived and
-sampled, each with its law and its type. A leaf is asked at each leaf type of what
+sampled, each with its law and its type; the requests of the commit lines, each with its
+line and its form. A leaf is asked at each leaf type of what
 is held and of what is absorbed, and a coin by the *plan* of its type: the tree
 that [reads its value](#the-plan-of-a-coin), with a place where each decoder reads. The
 second step looks each asked member up in the declaration's modules. The first step
@@ -434,10 +437,14 @@ program's side and at its representation on the member's:
 A member that is generic in the number of rows is one definition for each number,
 found at the request's number by its signature. The kind's `answer` is a function
 from a data and a position to a row, and each request of a line is at its types.
+The requests of one line are at one instance of its module: one type of the
+digest, of the kept part and of the blinding, and one type of the proof at each
+number of rows.
 
 In a scheme with a commit line every request of the entry is a line's: nobody
 hears it, it has the key and the types of one line's request, and the verifier
-asks no `commit` and no `opening`. Any other request refuses the scheme. So the
+asks no `commit` and no `opening`. Any other request refuses the scheme. The record
+holds these as a proposition, with that the lines are apart. So the
 verifier obtains a token only as an input or as a message, never from a service,
 and a `check` gives it nothing to read. A scheme with no commit line is as
 before: its requests are asked of the world.

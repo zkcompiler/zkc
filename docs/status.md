@@ -654,8 +654,8 @@ coin is drawn at a type that holds one, and a flow whose type holds one is a flo
 sealed type itself. Its format on a wire and in a transcript is its representation's. A
 request has one operand and a result that is not linear. These bind programs given to the
 core by hand (`Zkc/Tests/Core/Elaboration.lean`): no construct of the source produces a
-sealed type or a request, the package has no form for a sealed type, and no scheme reads
-either yet. That a role holds a sealed value only as an input, a message or a request's
+sealed type or a request, and the package has no form for a sealed type; a scheme of the core
+reads both where it has a commit line (below). That a role holds a sealed value only as an input, a message or a request's
 answer is not stated as a theorem. The service that keeps a table beside each token of a role
 that reads oracles, and answers the role's checks, is a definition of the core
 (`Zkc/Core/Service/Ideal.lean`), on which the formal package states its theorem about a
@@ -670,7 +670,9 @@ oracle's kind. The resolution reads each request of the entry from the types tha
 has for it (`CommitForm.ofRequest`: the operand is the tuple of what the module's member
 takes, with the digest at the line's sealed type) and finds the member at those types, one
 definition for each number of rows; it refuses a scheme with a commit line in which a request
-is no line's, is heard, or is a `commit` or an `opening` of the verifier, in which the kind's
+is no line's, is heard, or is a `commit` or an `opening` of the verifier, in which the requests
+of one line are not at one instance of its module (one type of the digest, of the kept part
+and of the blinding, one type of the proof at each number of rows), in which the kind's
 `answer` is no function from a data and a position to a row at the requests' types, or whose
 module lacks a member (`Resolution.Check`: `commitLines`, `commitRequest`, `commitOwner`,
 `commitAnswer`, `commitMember`, `served`). The service of the lines (`Lines.service`) answers
@@ -679,8 +681,8 @@ at the request's occurrence where the member gives `false`; the roles with it un
 `Lines.provesServed` and `Lines.verifiesServed`, which are the roles under the scheme's own
 lines where the scheme has no commit line (`Lines.provesServed_plain`,
 `Lines.verifiesServed_plain`). Native rows (`Zkc/Tests/CoreExec/LineCommits.lean`) deploy a
-protocol written by hand under one line and under a line for each of two rounds, with a toy
-commitment module: the served prover asks the world nothing, the served verifier accepts the
+protocol written by hand under one line and, with oracles of two types in two rounds, under a
+line for each round (its own module and its own `answer`), with toy commitment modules: the served prover asks the world nothing, the served verifier accepts the
 proof and stops at its `check` on a changed one; the refusals have rows in
 `Zkc/Tests/CoreExec/LineResolution.lean`. Not done: the frontend constructs no commit line (a
 `commit` line of the source is refused); a line names no site of a key, so a member's key is
@@ -719,7 +721,7 @@ scheme with a proof among them (`Lines.closed`: every role online, a guard of th
 verifier's alone), so that a record made by hand does not skip them; that a role under its
 lines then finds every member is not proved. The resolution alone gives a scheme its lines.
 A refusal of the resolution names its check
-(`Resolution.Check`, 39 checks, each made at one place; `Resolution.Refusal`) and, for a check
+(`Resolution.Check`, 45 checks, each made at one place; `Resolution.Refusal`) and, for a check
 of one event, the site of the first event in the shape's order that fails it. The order of
 the checks is the resolution's own. Five things the resolution refuses, each something that no
 role of the scheme would run or bind: a role that is not online (so a scheme with a proof has its two roles and no third);
@@ -732,11 +734,12 @@ type with no decoder). A declared bound on draws that names no decoder of the su
 one twice or is zero is refused by a check of its own. The third is about what is written and about the
 whole program: a function with such a guard refuses every scheme with a proof over the
 program, also where no role calls it, so an author cannot yet write a helper that aborts in
-the prover's attempt. Of the 39 checks, 36 have a row that holds the check and the site
-(`Zkc/Tests/CoreExec/LineResolution.lean`, 79 rows), which is a compile-time theorem about the static row table
-(`every_check_has_a_row_or_a_reason`): 34 by a declaration that is refused for the check, and
-two (that the tables cover the events, and that the transport's tables hold members of the
-declared layout) by a record altered by hand, since no declaration of the tests reaches them
+the prover's attempt. Of the 45 checks, 42 have a row that holds the check and the site
+(`Zkc/Tests/CoreExec/LineResolution.lean`, 95 rows), which is a compile-time theorem about the static row table
+(`every_check_has_a_row_or_a_reason`): 39 by a declaration that is refused for the check, and
+three (that the tables cover the events, that the transport's tables hold members of the
+declared layout, and that the requests' table serves the requests of the commit lines) by a
+record altered by hand, since no declaration of the tests reaches them
 (that none can is not proved). The three without a row are named with
 why: that a coin's law has a signature and that its output is the coin's type are expected
 of every admitted program by the coin's typing, which a shape does not carry (argued, not

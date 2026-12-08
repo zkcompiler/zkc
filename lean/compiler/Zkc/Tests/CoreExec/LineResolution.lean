@@ -4,8 +4,8 @@ import Zkc.Core.Program.OccurrenceLemmas
 /-!
 Native regression suite for `Declaration.resolve`, preserving the compile-time exhaustiveness
 theorem `every_check_has_a_row_or_a_reason` (proved purely over the static `RefusalSpec` table in
-0ms without admitting or resolving in the kernel) while executing all 92 refusal rows, what
-`Declaration.asks` answers for the 83 of them that are declarations (nine are records made by
+0ms without admitting or resolving in the kernel) while executing all 95 refusal rows, what
+`Declaration.asks` answers for the 85 of them that are declarations (ten are records made by
 hand) and for the fixtures, the plan of a draw, positive
 controls, non-top slot carried/recovered rows, table coverage checks, and line-slot separation
 checks natively.
@@ -492,9 +492,11 @@ private def handSpecs : List RefusalSpec := [
     .members]
 
 /-- The refusals of a scheme with a commit line: a `check` with a reply that the verifier
-reads, another request beside the lines', a verifier that commits, a kind's `answer` that is
-no function or is at other types than a request, a module with no member at a request's
-types; an interactive scheme with a commit line; and a record whose table lacks a request. -/
+reads, another request beside the lines', a line whose requests are of two instances of its module,
+a verifier that commits, a kind's `answer` that is no function or is at other types than a
+request (in one line, and with the `answer`s of two lines exchanged), a module with no member
+at a request's types; an interactive scheme with a commit line; and a record whose table lacks
+a request or holds an entry under another line. -/
 private def commitSpecs : List RefusalSpec := [
   specDeploy "commit.interactive" suiteA
     { interactiveDecl with commits := [oracleLine] } .interactiveFields,
@@ -504,18 +506,29 @@ private def commitSpecs : List RefusalSpec := [
     { oracleDecl with entry := ⟨343⟩ } .commitRequest (top 3450),
   specDeploy "commit.other_line_name" commitsA
     { oracleDecl with commits := [oracleLineAt 61 81] } .commitRequest (top 3002),
+  specDeploy "commit.two_instances" commitsA
+    { oracleDecl with entry := ⟨345⟩ } .commitRequest (top 3602),
   specDeploy "commit.reader_commits" commitsA
     { oracleDecl with entry := ⟨344⟩ } .commitOwner (top 3502),
   specDeploy "commit.answer_no_function" commitsA
     { oracleDecl with commits := [{ oracleLine with answer := ⟨999⟩ }] } .commitAnswer,
   specDeploy "commit.answer_other_types" commitsA
     { oracleDecl with commits := [{ oracleLine with answer := ⟨107⟩ }] } .commitAnswer (top 3009),
+  specDeploy "commit.answers_exchanged" commitsA
+    { oracleRoundsDecl with commits :=
+        [{ oracleLine with answer := ⟨169⟩ }, { pointLine with answer := ⟨163⟩ }] }
+    .commitAnswer (top 3102),
   specDeploy "commit.no_member" commitsA
     { oracleDecl with commits := [{ oracleLine with scheme := oracleModuleNoOpening }] }
     .commitMember (top 3009),
   specByHand "hand.served" (fun env =>
     ((oracleDecl.resolve deployEncoder env.admittedCommits).toOption.join).map fun L =>
       { L.toData with requests := L.requests.drop 1 })
+    .served,
+  -- an entry under another line of the declaration than its key and its member are of
+  specByHand "hand.served_other_line" (fun env =>
+    ((oracleRoundsDecl.resolve deployEncoder env.admittedCommits).toOption.join).map fun L =>
+      { L.toData with requests := L.requests.map fun r => { r with line := pointLine } })
     .served]
 
 private def refusalSpecs : List RefusalSpec :=
@@ -527,12 +540,12 @@ private def refusalSpecs : List RefusalSpec :=
 def checksWithoutARow : List Resolution.Check := [.law, .lawType, .lawOperands]
 
 /-- **Compile-time exhaustiveness guarantee**: every check in `Resolution.Check.all` (45 checks)
-either has at least one row in `refusalSpecs` (92 rows across 42 checks) or is listed in
+either has at least one row in `refusalSpecs` (95 rows across 42 checks) or is listed in
 `checksWithoutARow` (3 checks), and never both. Verified statically by `decide` in 0ms. -/
 theorem every_check_has_a_row_or_a_reason :
     Resolution.Check.all.all (fun check =>
       refusalSpecs.any (·.check == check) != checksWithoutARow.contains check) = true ∧
-    Resolution.Check.all.length = 45 ∧ refusalSpecs.length = 92 := by
+    Resolution.Check.all.length = 45 ∧ refusalSpecs.length = 95 := by
   decide
 
 /-! ## What a declaration asks -/
@@ -648,7 +661,7 @@ def runLineResolutionSuite (suite : SuiteEnv) : Nat × Array String := runChecks
       let env : ResolutionEnv :=
         { suite, admittedRefusals, admittedLinear, admittedAborting, admittedCommits }
 
-      -- Execute all 92 refusal specifications
+      -- Execute all 95 refusal specifications
       for spec in refusalSpecs do
         let row := spec.run env
         expect s!"refusal:{spec.label}" row.holds

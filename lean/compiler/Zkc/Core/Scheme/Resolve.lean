@@ -51,8 +51,10 @@ line with the function that its `answer` names (`Lines.Data.commits`) and, for e
 the entry, the member of the line's module at the request's form (`Lines.Data.requests`,
 `CommitForm.ofRequest`, `findCommitMember`). In a scheme with a commit line every request of
 the entry is a line's: nobody hears it, it has the key and the types of one line's request,
-and it is not the verifier's unless it is a `check` (`requestedAt`, decided again on the
-record by `Lines.Data.serves`). A scheme with no commit line has no entry in that table, and
+and it is not the verifier's unless it is a `check` (`requestedAt`); and the requests of one
+line are at one instance of its module (`CommitForm.agrees`). `Lines.Data.serves` decides
+these again on the record, with that the lines are apart (`checkCommitLines`), so a record
+holds them whoever made it. A scheme with no commit line has no entry in that table, and
 its requests are asked below as before.
 
 **A refusal names its check.** The checks are an enumeration (`Resolution.Check`), each made at
@@ -116,8 +118,9 @@ inductive Resolution.Check where
   | coin
   /-- A request that the prover or the verifier hears is its own. -/
   | request
-  /-- In a scheme with a commit line every request is a line's: nobody hears it, and it has
-  the key of one line's request and the types of that request (`CommitForm.ofRequest`). -/
+  /-- In a scheme with a commit line every request is a line's: nobody hears it, it has the
+  key of one line's request and the types of that request (`CommitForm.ofRequest`), and the
+  requests of one line are at one instance of its module (`CommitForm.agrees`). -/
   | commitRequest
   /-- The verifier asks no `commit` and no `opening`. -/
   | commitOwner
@@ -366,9 +369,10 @@ structure Lines.Commit (V : Vocabulary) (fns : List (FnHeader V)) where
   row : V.Ty
   answer : SafeFnRef V fns [data, position] [row]
 
-/-- **A request that a commit line serves**: the request's key, its form, and the member of
-the line's module at the form's signature. -/
+/-- **A request that a commit line serves**: the line, the request's key, its form, and the
+member of the line's module at the form's signature. -/
 structure Lines.Request (V : Vocabulary) (fns : List (FnHeader V)) where
+  line : Commitment
   key : Key
   form : CommitForm V
   member : SafeFnRef V fns form.ins [form.out]
@@ -535,20 +539,24 @@ def ofLayout : Bool :=
     decide ((LayoutSlot.equal, entry.2.2.hdr.key) ∈ D.layout.module.members)
 
 /-- **The requests' table serves the requests of the commit lines, and nothing else**: the
-lines are the declaration's, each with the function that its `answer` names; every entry is a
-request of one of them (its key is the line's for the entry's form, its sealed name the
-line's), at the types of the line's `answer`, with a member that the line's module names at
-the form's slot; and, where the declaration has a commit line, every request of the entry's
-shape has no hearer and has an entry at its key, the types of its operands and its type, and
-is not the verifier's unless it is a `check`. A declaration with no commit line has no entry:
-its requests are asked below. -/
+declaration's lines are apart (`checkCommitLines`); the lines are the declaration's, each with
+the function that its `answer` names; every entry is a request of its line (its key is the
+line's for the entry's form, its sealed name the line's), at the types of the line's `answer`,
+with a member that the line's module names at the form's slot; two entries of one line are at
+one instance of its module (`CommitForm.agrees`); and, where the declaration has a commit
+line, every request of the entry's shape has no hearer and has an entry at its key, the types
+of its operands and its type, and is not the verifier's unless it is a `check`. A declaration
+with no commit line has no entry: its requests are asked below. -/
 def serves : Bool :=
+  checkCommitLines D.declaration &&
   decide (D.commits.map (·.line) = D.declaration.commits) &&
   (D.commits.all fun c => decide (c.answer.hdr.key = c.line.answer)) &&
-  (D.requests.all fun r => D.commits.any fun c =>
-    decide (r.key = r.form.keyOf c.line) && r.form.ofLine c.line &&
-      decide ((r.form.slot, r.member.hdr.key) ∈ c.line.scheme.members) &&
-      r.form.fits c.data c.position c.row) &&
+  (D.requests.all fun r =>
+    decide (r.key = r.form.keyOf r.line) && r.form.ofLine r.line &&
+      decide ((r.form.slot, r.member.hdr.key) ∈ r.line.scheme.members) &&
+      D.commits.any fun c => decide (c.line = r.line) && r.form.fits c.data c.position c.row) &&
+  (D.requests.all fun r => D.requests.all fun other =>
+    decide (r.line = other.line → r.form.agrees other.form = true)) &&
   (D.declaration.commits.isEmpty ||
     (D.entry.shape.events [] id).all fun e =>
       match e.cls with
@@ -603,8 +611,9 @@ entry's events, and the checks that it passed: the scope of the retry and of the
 the reason `abort`, the sites that the layout carries and recovers, and what a scheme with a
 proof runs and binds (`runsAndBinds`: the two roles are all the roles, only the prover aborts
 and no function does, and a derived scheme has no input of the verifier alone), and that the
-transport's tables hold members of the declared layout (`Lines.Data.ofLayout`). A record made
-by hand does not skip them. -/
+transport's tables hold members of the declared layout (`Lines.Data.ofLayout`), and that the
+requests' table serves the requests of the declaration's commit lines and nothing else
+(`Lines.Data.serves`). A record made by hand does not skip them. -/
 structure Lines (V : Vocabulary) extends Lines.Data V where
   covered : toData.covers = true
   inScope : checkNonInteractiveScope entry prover declaration = true
@@ -781,9 +790,18 @@ def requestedAt (declaration : Declaration) (verifier : Role) (e : ShapeEvent V)
             else .error .commitOwner
   | _ => .ok none
 
+/-- The requests of the commit lines among events, each by its site, its line and its form. -/
+def requestsOf (declaration : Declaration) (verifier : Role) (events : List (ShapeEvent V)) :
+    List (Site × Commitment × CommitForm V) :=
+  events.filterMap fun e =>
+    match requestedAt declaration verifier e with
+    | .ok (some (line, _, form)) => some (e.site, line, form)
+    | _ => none
+
 /-- **What a scheme with a proof asks**, derived where `derived` holds: who proves and who
 verifies, who takes part in each event, that each request is a commit line's where the scheme has one
-(`requestedAt`), that it has a layout, and then the lists of `Asks`. The refusals are the
+(`requestedAt`) and that the requests of one line are at one instance of its module
+(`CommitForm.agrees`), that it has a layout, and then the lists of `Asks`. The refusals are the
 first of the resolution of such a scheme, in its order. -/
 def asksProved (entry : ProtocolHeader V) (declaration : Declaration) (derived : Bool) :
     Except Resolution.Refusal (Asks V) :=
@@ -801,16 +819,19 @@ def asksProved (entry : ProtocolHeader V) (declaration : Declaration) (derived :
               | .ok _ => none with
           | some (check, site) => Resolution.refuse declaration.key check site
           | none =>
+          match (requestsOf declaration verifier events).findSome? fun asked =>
+              if (requestsOf declaration verifier events).any fun other =>
+                  decide (asked.2.1 = other.2.1) && !asked.2.2.agrees other.2.2 then
+                some asked.1
+              else none with
+          | some site => Resolution.refuse declaration.key .commitRequest site
+          | none =>
           match declaration.layout with
           | none => Resolution.refuse declaration.key .layout
           | some layout =>
               .ok
                 { prover, verifier, apart := proverAndVerifier_apart roles, layout,
-                  requested :=
-                    events.filterMap fun e =>
-                      match requestedAt declaration verifier e with
-                      | .ok (some (line, _, form)) => some (e.site, line, form)
-                      | _ => none,
+                  requested := requestsOf declaration verifier events,
                   held := events.filterMap (heldAt layout prover verifier),
                   statement := statementOf entry prover verifier,
                   absorbed :=
@@ -849,7 +870,9 @@ theorem asksProved_participants {entry : ProtocolHeader V} {declaration : Declar
         dsimp only at ok
         split at ok
         · cases ok
-        · cases layout : declaration.layout with
+        · split at ok
+          · cases ok
+          · cases layout : declaration.layout with
           | none => rw [layout] at ok; cases ok
           | some given =>
             rw [layout] at ok
@@ -933,7 +956,7 @@ def resolveRequest (a : Admitted V) (declaration : Declaration) (verifier : Role
   | .ok (some (line, key, form)) =>
       if commits.any fun c => decide (c.line = line) && form.fits c.data c.position c.row then
         match findCommitMember a line.scheme form with
-        | some member => .ok (some ⟨key, form, member⟩)
+        | some member => .ok (some ⟨line, key, form, member⟩)
         | none => Resolution.refuse declaration.key .commitMember e.site
       else Resolution.refuse declaration.key .commitAnswer e.site
 

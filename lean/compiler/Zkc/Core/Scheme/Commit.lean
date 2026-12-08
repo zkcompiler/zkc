@@ -13,7 +13,10 @@ A commit line of a scheme names three requests (`commit`, `opening`, `check`) an
 module. A request of the entry is one of a line's where it has the line's key and the form of
 that request (`CommitForm.ofRequest`): its operand is the tuple of what the module's member
 takes, and its result is what the member gives, with the digest at the line's sealed type on
-the program's side and at its representation on the member's.
+the program's side and at its representation on the member's. The types are read from the
+shape, request by request; the requests of one line are at one instance of its module
+(`CommitForm.agrees`): one type of the digest, of the kept part and of the blinding, and one
+type of the proof at each number of rows.
 
 | request | operand | result | member of the module |
 |---|---|---|---|
@@ -121,6 +124,26 @@ def fits (data position row : V.Ty) : CommitForm V → Bool
   | .commit _ data' _ _ _ => decide (data' = data)
   | .opening _ position' _ _ => decide (position' = position)
   | .check _ _ position' row' _ _ => decide (position' = position ∧ row' = row)
+
+/-- **Whether two requests of one line are at one instance of its module**: they have one
+type of the digest (a `commit` and a `check`), of the kept part (a `commit` and an `opening`)
+and of the blinding, and one type of the proof at one number of rows (an `opening` and a
+`check`). -/
+def agrees : CommitForm V → CommitForm V → Bool
+  | .commit _ _ blinding digest state, .commit _ _ blinding' digest' state' =>
+      decide (blinding = blinding' ∧ digest = digest' ∧ state = state')
+  | .commit _ _ _ _ state, .opening state' _ _ _ => decide (state = state')
+  | .opening state _ _ _, .commit _ _ _ _ state' => decide (state = state')
+  | .commit _ _ _ digest _, .check _ digest' _ _ _ _ => decide (digest = digest')
+  | .check _ digest _ _ _ _, .commit _ _ _ digest' _ => decide (digest = digest')
+  | .opening state _ count proof, .opening state' _ count' proof' =>
+      decide (state = state' ∧ (count = count' → proof = proof'))
+  | .opening _ _ count proof, .check _ _ _ _ count' proof' =>
+      decide (count = count' → proof = proof')
+  | .check _ _ _ _ count proof, .opening _ _ count' proof' =>
+      decide (count = count' → proof = proof')
+  | .check _ digest _ _ count proof, .check _ digest' _ _ count' proof' =>
+      decide (digest = digest' ∧ (count = count' → proof = proof'))
 
 /-- Whether a form is a request of a line: its sealed name is the line's. -/
 def ofLine (line : Commitment) : CommitForm V → Bool
