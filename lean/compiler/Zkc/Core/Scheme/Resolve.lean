@@ -58,7 +58,9 @@ holds them whoever made it. A scheme with no commit line has no entry in that ta
 its requests are asked below as before.
 
 **A refusal names its check.** The checks are an enumeration (`Resolution.Check`), each made at
-one place of the resolution, and a refusal (`Resolution.Refusal`) holds the declaration, the
+one place of the resolution but for the two of the commit lines (a line's `answer` is checked
+with the lines and again at each `check` request; a request is checked where it is read and
+where the requests of one line are compared), and a refusal (`Resolution.Refusal`) holds the declaration, the
 check that failed and, for a check of one event, the event's site: the first event in the
 shape's order that fails it.
 
@@ -88,7 +90,7 @@ namespace Zkc.Core
 /-! ## What refuses -/
 
 /-- **The checks of the resolution**: what a declaration with its entry must meet, each
-checked at one place. -/
+checked at one place but for `commitAnswer` and `commitRequest`, which have two each. -/
 inductive Resolution.Check where
   /-- The declaration's entry is a protocol of the program. -/
   | entry
@@ -819,8 +821,9 @@ def asksProved (entry : ProtocolHeader V) (declaration : Declaration) (derived :
               | .ok _ => none with
           | some (check, site) => Resolution.refuse declaration.key check site
           | none =>
-          match (requestsOf declaration verifier events).findSome? fun asked =>
-              if (requestsOf declaration verifier events).any fun other =>
+          let requested := requestsOf declaration verifier events
+          match requested.findSome? fun asked =>
+              if requested.any fun other =>
                   decide (asked.2.1 = other.2.1) && !asked.2.2.agrees other.2.2 then
                 some asked.1
               else none with
@@ -831,7 +834,7 @@ def asksProved (entry : ProtocolHeader V) (declaration : Declaration) (derived :
           | some layout =>
               .ok
                 { prover, verifier, apart := proverAndVerifier_apart roles, layout,
-                  requested := requestsOf declaration verifier events,
+                  requested,
                   held := events.filterMap (heldAt layout prover verifier),
                   statement := statementOf entry prover verifier,
                   absorbed :=

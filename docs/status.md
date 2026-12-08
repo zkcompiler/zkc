@@ -745,7 +745,8 @@ scheme with a proof among them (`Lines.closed`: every role online, a guard of th
 verifier's alone), so that a record made by hand does not skip them; that a role under its
 lines then finds every member is not proved. The resolution alone gives a scheme its lines.
 A refusal of the resolution names its check
-(`Resolution.Check`, 45 checks, each made at one place; `Resolution.Refusal`) and, for a check
+(`Resolution.Check`, 45 checks, each made at one place but for the two of the commit lines,
+which are made at two each; `Resolution.Refusal`) and, for a check
 of one event, the site of the first event in the shape's order that fails it. The order of
 the checks is the resolution's own. Five things the resolution refuses, each something that no
 role of the scheme would run or bind: a role that is not online (so a scheme with a proof has its two roles and no third);

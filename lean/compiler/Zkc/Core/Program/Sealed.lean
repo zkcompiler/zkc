@@ -15,8 +15,9 @@ held. What is left is decided here, of each instruction of a protocol's body:
 - a row or a function that a computation applies has no sealed type in its signature, so what
   it gives holds none;
 - a coin is not drawn at a type that holds one;
-- a flow of a type that holds a sealed type is a flow of that sealed type itself, so that a
-  role gets a sealed value as a message of its own or not at all.
+- a flow of a type that holds a sealed type is a flow of that sealed type itself, whose
+  representation holds none, so that a role gets a sealed value as a message of its own or not
+  at all.
 
 A request may give one. Who may own such a request is a rule of the scheme that deploys the
 program, where the service that answers it is known.
@@ -34,9 +35,9 @@ variable {V : Vocabulary}
 def anyHoldsSealed (types : List V.Ty) : Bool :=
   types.any Ty.holdsSealed
 
-/-- The type holds no sealed type, or is one. -/
+/-- The type holds no sealed type, or is one whose representation holds none. -/
 def Ty.sealedWhole {K : Type} : Ty K → Bool
-  | .sealed _ _ => true
+  | .sealed _ representation => !representation.holdsSealed
   | τ => !τ.holdsSealed
 
 /-- The operation has a signature of its own with a sealed type in it: a row's, a function's. -/
