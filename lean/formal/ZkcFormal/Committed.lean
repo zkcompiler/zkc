@@ -2,6 +2,7 @@ module
 
 public import ZkcFormal.Committed.WrittenReduction
 public import ZkcFormal.Committed.ExtractionReduction
+public import ZkcFormal.Committed.HashOnly
 public import ZkcFormal.Transfer
 
 @[expose] public section
@@ -22,6 +23,12 @@ extraction bound.
 - `committed_of_roundByRound` is the two composed: from a round-by-round judgment of the
   written verifier and the module's extraction bound to the committed bound
   `(Q + k) · error + unheardError + εS ((Q + 1) · (inputs + sent)) (Qh + own)`.
+- A module's extraction bound need only be shown of a game over the hash alone, for a
+  computation with the hash and the naming of tokens: the adversary's uniform choices are fixed
+  (`Commitment.extracts_of_fixed`, `ZkcFormal/Committed/FixedChoices.lean`), and the lazy oracle
+  and the cache over a uniform hash give one distribution (`Commitment.extracts_of_hashGame`,
+  `ZkcFormal/Committed/CacheOverlay.lean` and `HashOnly.lean`). `ZkcFormal/Tree.lean` has the
+  module of a hash tree, whose bound is shown so.
 -/
 
 namespace ZkcFormal.Committed

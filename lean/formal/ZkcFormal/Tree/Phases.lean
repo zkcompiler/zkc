@@ -16,10 +16,10 @@ phase gives a fixed token; the opening phase runs the rest and gives each openin
 the first checkpoint recorded for its token (`toClaim`), the list being cut where the checks
 would pass the verifier's bound (`cut`).
 
-Our game over the hash alone is then the library's program at this adversary, its private state
-kept, with the result read off (`hashGame_eq`): one program over the hash, so no probability is
-argued for it. What is read off is true only where the library's event holds
-(`anyDisagreement_of_won`).
+The library's program at this adversary, with the tokens named kept beside its transcript, is
+`game`; its equations at a computation's first step are the lemmas `game_hash`,
+`game_name_old`, `game_name_new`, `game_pure_succ` and `game_pure_zero`. That our game over the
+hash alone is this program with the result read off is in `ZkcFormal/Tree/Extracts.lean`.
 -/
 
 namespace ZkcFormal.Tree
