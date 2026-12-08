@@ -446,8 +446,9 @@ hears it, it has the key and the types of one line's request, and the verifier
 asks no `commit` and no `opening`. Any other request refuses the scheme. The record
 holds these as a proposition, with that the lines are apart. So the
 verifier obtains a token only as an input or as a message, never from a service,
-and a `check` gives it nothing to read. A scheme with no commit line is as
-before: its requests are asked of the world.
+and a `check` gives it nothing to read: every request of the verifier is a
+`check`, and every `check` of it is on a token that it was given or got. A scheme
+with no commit line is as before: its requests are asked of the world.
 
 The service of the lines answers each of those requests in place by the module's
 member: it gives the member the request's operand, and replies with what the

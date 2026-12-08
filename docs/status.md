@@ -655,8 +655,12 @@ sealed type itself. Its format on a wire and in a transcript is its representati
 request has one operand and a result that is not linear. These bind programs given to the
 core by hand (`Zkc/Tests/Core/Elaboration.lean`): no construct of the source produces a
 sealed type or a request, and the package has no form for a sealed type; a scheme of the core
-reads both where it has a commit line (below). That a role holds a sealed value only as an input, a message or a request's
-answer is not stated as a theorem. The service that keeps a table beside each token of a role
+reads both where it has a commit line (below). A role of a typed program holds a sealed value
+only as an input, a message or a request's answer (`roleMeaning_keepsSealed`,
+`Zkc/Core/Meaning/SealedValues.lean`): whatever holds of every sealed value of its inputs and of
+the replies holds of every sealed value that it sends and returns. It is one case of a theorem
+for any condition on values by type that the structural operations keep (`Defs.rTable_keeps`,
+`Zkc/Core/Meaning/RoleKeeps.lean`); that a role gives valid values is another. The service that keeps a table beside each token of a role
 that reads oracles, and answers the role's checks, is a definition of the core
 (`Zkc/Core/Service/Ideal.lean`), on which the formal package states its theorem about a
 commitment by a hash; no scheme is deployed with it. A service that answers a role's requests
@@ -687,7 +691,17 @@ proof and stops at its `check` on a changed one; the refusals have rows in
 `Zkc/Tests/CoreExec/LineResolution.lean`. Not done: the frontend constructs no commit line (a
 `commit` line of the source is refused); a line names no site of a key, so a member's key is
 the unit; no statement relates a run of a served role to a run of the role with its requests
-answered below, and none relates a `check` that returns to the kind's `answer`; the published
+answered below, and none relates a `check` that returns to the kind's `answer`. Of the
+verifier as the program has it, in a scheme with a commit line
+(`Zkc/Core/Scheme/LinesTokens.lean`): every request of it is a `check` that the lines open
+and it hears none (`Lines.verifier_onlyChecks`), and it checks only tokens that it was given or
+got (`Lines.verifier_checksKnown`, the hypothesis `ChecksKnown` of the formal package's
+theorem of `committed`), for any tables of a commitment whose openings are on sealed values of
+their payloads; a native row reads the opening of each check of the fixtures' verifier and
+finds the token that the proof gave it. Not done there: the tables of a commitment's ideal
+service for a scheme and the reading of tokens in the verifier's messages
+(`CommitmentTables`, `CommitmentTables.Tokens`) are not built, so the theorem is applied to
+none; the published
 statements of a scheme are about the roles under its own lines.
 
 A scheme with a proof is given as its lines (`Zkc/Core/Scheme/Lines.lean`). The

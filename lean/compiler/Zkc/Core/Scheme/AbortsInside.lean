@@ -122,7 +122,7 @@ mutual
         have ih := Shape.Conforms.transparent rest j ren path K
         rw [Shape.Conforms] at h
         split at h
-        · rcases h with h | ⟨ins, payload, k, rfl, hk⟩
+        · rcases h with h | ⟨payload, k, rfl, hk⟩
           · exact Program.Stopped.meets site out closed hfn h
           · exact closed.call _ _ trivial fun u => ih _ hs ha hK (hk u)
         · split at h
@@ -292,7 +292,7 @@ mutual
         have ih := Shape.Conforms.beginsOnce rest j ren path K
         rw [Shape.Conforms] at h
         split at h
-        · rcases h with h | ⟨ins, payload, k, rfl, hk⟩
+        · rcases h with h | ⟨payload, k, rfl, hk⟩
           · exact Program.Stopped.beginsOnce site h
           · exact (phased_closed site NotAbort .before).call _ _ trivial fun u => ih _ ho ha hw hK (hk u)
         · split at h
