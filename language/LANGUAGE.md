@@ -3544,7 +3544,7 @@ among them, at a collection whose element is a group, a field or a sized collect
 and a row at an element that is itself a collection is one row at that type. `seq.inner` on
 points and scalars is the multi-scalar multiplication; its kernel is the fast algorithm. Besides
 them the frontend applies the function members of the sorts, which `zkc::algebra` declares
-without a body (`group.generator`, `field.from_nat`, `field.to_nat`, `field.components`,
+without a body (`group.generator`, `field.from_nat`, `field.to_nat`, `field.to_bytes`, `field.components`,
 `field.from_components`, `field.embed`, `field.coefficients`, `field.from_coefficients`,
 `field.root`), and the rows that a declaration of the core library binds: the eight rows of
 `zkc::oracle`, the hashes and the extendable-output functions of `zkc::hash`, `group.to_bytes`

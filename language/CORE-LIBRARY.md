@@ -142,7 +142,7 @@ the original padding or SHA3-256.
 (§1.4), as another declaration names a row.
 
 The function members of the sorts are rows too, applied where a program writes `T::m(…)`:
-`group.generator` (`generator`), `field.from_nat` (`from_nat`), `field.components` (`components`), `field.from_components` (`from_components`), `field.to_nat` (`to_nat`), `field.embed` (`embed`), `field.coefficients` (`coefficients`), `field.from_coefficients` (`from_coefficients`), `field.root` (`root`), `pairing.pair` (`pair`).
+`group.generator` (`generator`), `field.from_nat` (`from_nat`), `field.components` (`components`), `field.from_components` (`from_components`), `field.to_nat` (`to_nat`), `field.to_bytes` (`to_bytes`), `field.embed` (`embed`), `field.coefficients` (`coefficients`), `field.from_coefficients` (`from_coefficients`), `field.root` (`root`), `pairing.pair` (`pair`).
 
 ### 1.4 Rows and operations that the frontend applies without a declaration
 
@@ -262,7 +262,7 @@ pub enum Option<T>:
 | `Ring` | interface | **item**, sort: only the vocabulary implements it | natural `Characteristic`, `from_nat` (row `field.from_nat`) |
 | `PrimeOrderGroup` | interface | **item**, sort: only the vocabulary implements it | `generator` (row `group.generator`) |
 | `Field` | interface | **item**, sort: only the vocabulary implements it | type `Prime`, natural `Dimension`, `components` (row `field.components`), `from_components` (row `field.from_components`) |
-| `PrimeField` | interface | **item**, sort: only the vocabulary implements it | natural `Bytes`, `to_nat` (row `field.to_nat`) |
+| `PrimeField` | interface | **item**, sort: only the vocabulary implements it | natural `Bytes`, `to_nat` (row `field.to_nat`), `to_bytes` (row `field.to_bytes`) |
 | `ExtensionField` | interface | **item**, sort: only the vocabulary implements it | type `Base`, natural `Degree`, `embed` (row `field.embed`), `coefficients` (row `field.coefficients`), `from_coefficients` (row `field.from_coefficients`) |
 | `TwoAdicField` | interface | **item**, sort: only the vocabulary implements it | natural `TwoAdicity`, `root` (row `field.root`) |
 | `Pairing` | interface | source | type `Scalar`, type `G1`, type `G2`, type `Target`, `pair` (row `pairing.pair`), law `left`, law `right`, law `nondegenerate` |
@@ -290,6 +290,7 @@ sort. What a program writes:
 | the identity of a group | `0` |
 | a uniform group element | `sample G`, `draw G …` (not derived by a suite: SC5) |
 | the representative of an element of a prime field | `F::to_nat(x)`, an `index<F::Order>` |
+| the bytes of that representative, least significant first | `F::to_bytes(x)`, a `[byte; F::Bytes]`: for a field whose representative is wider than a target's count type |
 | the coordinates of a field element over its prime field | `F::components(x)`, a `[F::Prime; F::Dimension]` |
 | a vector over a ring | a `[R; n]`: it has `+`, `-`, `* scalar` and `⟪ ⟫` |
 
@@ -353,10 +354,14 @@ pub interface Field where (Self: Ring):
 pub interface PrimeField where (
     Self: Field, Self::Order == Self::Characteristic, Self::Prime == Self, Self::Dimension == 1
 ):
-    // The length of the canonical byte encoding.
+    // The length of the canonical byte encoding: `Order <= 256^Bytes`.
     nat Bytes
     // [row field.to_nat] The representative below the order.
     def to_nat(x: Self) -> index<Self::Order>
+    // [row field.to_bytes] The bytes of the representative, least significant first:
+    // `to_bytes(x)[i]` is `to_nat(x) / 256^i % 256`. An element of a field whose representative
+    // the count type of a target does not hold is written through this member.
+    def to_bytes(x: Self) -> [byte; Self::Bytes]
 
 // [item] A finite extension, one step of a tower: an element is `Degree` coefficients over `Base`.
 pub interface ExtensionField where (Self: Field, Base::Characteristic == Self::Characteristic):
@@ -700,17 +705,19 @@ pub module canonical: Layout:
                 result := Some((value, bytes(s)))
         return result
 
-    def write_field(x): [(F::to_nat(x) / 256^i) % 256 for i in 0..F::Bytes]
+    def write_field(x): F::to_bytes(x)
 
-    // Refuses an encoding that is not below the order: the encoding is canonical.
+    // Refuses an encoding that is not below the order: the encoding is canonical. The bytes
+    // are accumulated in the field and compared with the bytes of the element they give, so
+    // no natural of the field's width is computed.
     def read_field(units):
         mut result: Option<(F, nat)> = None
         if F::Bytes <= length(units):
-            mut value = 0
+            mut value: F = 0
             for i in 0..F::Bytes:
-                value := value * 256 + units[F::Bytes - 1 - i]
-            if value < F::Order:
-                result := Some((F::from_nat(value), F::Bytes))
+                value := value * 256 + F::from_nat(units[F::Bytes - 1 - i])
+            if F::to_bytes(value) == units[0..F::Bytes]:
+                result := Some((value, F::Bytes))
         return result
 
     // [rows group.to_bytes, group.from_bytes]
@@ -860,6 +867,7 @@ are whole words: an abbreviation would have to be learned as well.
 | a law for a uniform group element | a type of sort `Group` is a law (TY15) | table |
 | a natural or an index as a field element | `F::from_nat(n)`, a member of `Ring` | row of a sort |
 | the natural of an element of a prime field | `F::to_nat(x)`, a member of `PrimeField` | row of a sort |
+| the bytes of an element of a prime field | `F::to_bytes(x)`, a member of `PrimeField` | row of a sort |
 | a ring that is not a field; vectors over it | the sort `Ring`; a sized collection of ring elements is a `Group` over the ring | table |
 | SHAKE | `zkc::hash::{Shake128, Shake256}`, modules that implement `ExtendableOutput` | core, rows |
 | `zip`, `enumerate`, a count | `zkc::sequence` | standard library, source |

@@ -49,17 +49,19 @@ pub module canonical: Layout:
                 result := Some((value, bytes(s)))
         return result
 
-    def write_field(x): [(F::to_nat(x) / 256^i) % 256 for i in 0..F::Bytes]
+    def write_field(x): F::to_bytes(x)
 
-    // Refuses an encoding that is not below the order: the encoding is canonical.
+    // Refuses an encoding that is not below the order: the encoding is canonical. The bytes
+    // are accumulated in the field and compared with the bytes of the element they give, so
+    // no natural of the field's width is computed.
     def read_field(units):
         mut result: Option<(F, nat)> = None
         if F::Bytes <= length(units):
-            mut value = 0
+            mut value: F = 0
             for i in 0..F::Bytes:
-                value := value * 256 + units[F::Bytes - 1 - i]
-            if value < F::Order:
-                result := Some((F::from_nat(value), F::Bytes))
+                value := value * 256 + F::from_nat(units[F::Bytes - 1 - i])
+            if F::to_bytes(value) == units[0..F::Bytes]:
+                result := Some((value, F::Bytes))
         return result
 
     // [rows group.to_bytes, group.from_bytes]

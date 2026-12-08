@@ -110,6 +110,12 @@ example : row (.field .toNat .koalaBear .all) =
     pureSignature [koalaBear] [.fin 2130706433] := rfl
 example : row (.field .toNat .bls12381Fr .all) = pureSignature [fr]
     [.fin 52435875175126190479447740508185965837690552500527637822603658699938581184513] := rfl
+-- `field.to_bytes`, at a prime field: `F → [byte; Bytes]`
+example : row (.field .toBytes .koalaBear .all) = pureSignature [koalaBear] [sizedBytes 4] := rfl
+example : row (.field .toBytes .bls12381Fr .all) = pureSignature [fr] [sizedBytes 32] := rfl
+-- the bytes of an element reach every representative: `Order <= 256^Bytes`, and no fewer do
+example : ∀ field ∈ [Field.koalaBear, .bls12381Fr],
+    field.order ≤ 256 ^ field.bytes ∧ 256 ^ (field.bytes - 1) < field.order := by decide
 -- `field.components`, `field.from_components`: `F → [Prime; Dimension]` and back
 example : row (.field .components .koalaBear .all) =
     pureSignature [koalaBear] [.seq koalaBear (some 1)] := rfl
@@ -220,6 +226,7 @@ example : row .pair = pureSignature [g1, g2] [gt] := rfl
 -- `field.to_nat` is a member of `PrimeField`; the coefficient rows and `embed` of
 -- `ExtensionField`
 example : row (.field .toNat .koalaBear4 .all) = none := rfl
+example : row (.field .toBytes .koalaBear4 .all) = none := rfl
 example : row (.field .coefficients .koalaBear .all) = none := rfl
 example : row (.field .fromCoefficients .bls12381Fr .all) = none := rfl
 example : row (.field .embed .koalaBear .all) = none := rfl

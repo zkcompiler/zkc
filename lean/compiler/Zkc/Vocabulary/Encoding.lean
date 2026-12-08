@@ -80,6 +80,7 @@ def FieldRow.tag : FieldRow → Nat
   | .coefficients => 15
   | .fromCoefficients => 16
   | .root => 17
+  | .toBytes => 18
 
 theorem FieldRow.tag_injective : ∀ a b : FieldRow, a.tag = b.tag → a = b := by
   intro a b; cases a <;> cases b <;> decide

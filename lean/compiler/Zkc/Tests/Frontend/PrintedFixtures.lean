@@ -63,7 +63,7 @@ def ownedNames : List OwnedName :=
 /-- Rows of the standard vocabulary with every constructor of a key of a row. -/
 def standardRows : List Zkc.Vocabulary.RowKey :=
   ([.add, .sub, .mul, .neg, .inverse, .pow, .equal, .isNonzero, .nonzero, .fromNonzero, .fromNat,
-      .toNat, .components, .fromComponents, .embed, .coefficients, .fromCoefficients, .root].map
+      .toNat, .toBytes, .components, .fromComponents, .embed, .coefficients, .fromCoefficients, .root].map
     fun row => .field row .koalaBear .all) ++
   [.field .inverse .koalaBear4 .nonzero] ++
   ([.zero, .add, .sub, .neg, .scale, .equal, .generator].map fun row => .group row (.field .koalaBear)) ++

@@ -14,10 +14,10 @@ canonical layout, resolved by the core), and the prover and the verifier run und
 (`Lines.proves`, `Lines.verifies`, `runProcess`). The prover's proof is accepted; the proof at
 another claim, with a unit changed, with a unit appended and cut short is rejected.
 
-The model is the formal library's standard model at the field of eleven elements, with three
+The model is the formal library's standard model at the field of eleven elements, with four
 rows that the standard interpretation does not have yet and that a suite in source and the
-canonical layout apply: `field.to_nat`, `field.from_nat` and the hash, here a function of the
-run's own. The record of that model is `StandardModel.model`'s with those rows; it goes when
+canonical layout apply: `field.to_nat`, `field.to_bytes` (the bytes of what `field.to_nat`
+gives), `field.from_nat` and the hash, here a function of the run's own. The record of that model is `StandardModel.model`'s with those rows; it goes when
 the interpretation has them.
 
 A scheme whose package links a row of a project (the group leaf of `canonical` is one) is not
@@ -69,6 +69,19 @@ def armWithRows (k : Standard.RowKey) : Option (Row data k) :=
       cases known; cases args; rename_i x tail; cases tail
       change Fin 11 at x
       exact ⟨.cons x.val .nil, fun _ => ⟨Nat.lt_of_lt_of_le x.isLt (by decide), trivial⟩⟩)
+  | .inl (.field .toBytes .bls12381Fr .all) => some (by
+      intro sig known args permitted
+      cases known; cases args; rename_i x tail; cases tail
+      change Fin 11 at x
+      -- the bytes of the representative, least significant first: `toNat` in base 256
+      refine ⟨.cons ((List.range 32).map fun i => x.val / 256 ^ i % 256) .nil, fun _ => ?_⟩
+      refine ⟨⟨fun v h => ?_, fun n eq => ?_⟩, trivial⟩
+      · simp only [List.mem_map, List.mem_range] at h
+        obtain ⟨i, _, rfl⟩ := h
+        exact Nat.mod_lt _ (by decide)
+      · cases eq
+        simp only [List.length_map, List.length_range]
+        decide)
   | .inl (.field .fromNat .bls12381Fr .all) => some (by
       intro sig known args permitted
       cases known; cases args; rename_i n tail; cases tail
