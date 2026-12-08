@@ -492,8 +492,9 @@ private def handSpecs : List RefusalSpec := [
     .members]
 
 /-- The refusals of a scheme with a commit line: a `check` with a reply that the verifier
-reads, another request beside the lines', a line whose requests are of two instances of its module,
-a verifier that commits, a kind's `answer` that is no function or is at other types than a
+reads, another request beside the lines', a request of a line that a third role hears, a line
+whose requests are of two instances of its module (refused at the first request that is not
+within the instance that the requests before it give), a verifier that commits, a kind's `answer` that is no function or is at other types than a
 request (in one line, and with the `answer`s of two lines exchanged), a module with no member
 at a request's types; an interactive scheme with a commit line; and a record whose table lacks
 a request or holds an entry under another line. -/
@@ -507,7 +508,9 @@ private def commitSpecs : List RefusalSpec := [
   specDeploy "commit.other_line_name" commitsA
     { oracleDecl with commits := [oracleLineAt 61 81] } .commitRequest (top 3002),
   specDeploy "commit.two_instances" commitsA
-    { oracleDecl with entry := ⟨345⟩ } .commitRequest (top 3602),
+    { oracleDecl with entry := ⟨345⟩ } .commitRequest (top 3609),
+  specDeploy "commit.heard_by_third" commitsA
+    { oracleDecl with entry := ⟨346⟩, kinds := thirdOffline } .commitRequest (top 3709),
   specDeploy "commit.reader_commits" commitsA
     { oracleDecl with entry := ⟨344⟩ } .commitOwner (top 3502),
   specDeploy "commit.answer_no_function" commitsA
@@ -525,7 +528,7 @@ private def commitSpecs : List RefusalSpec := [
     ((oracleDecl.resolve deployEncoder env.admittedCommits).toOption.join).map fun L =>
       { L.toData with requests := L.requests.drop 1 })
     .served,
-  -- an entry under another line of the declaration than its key and its member are of
+  -- an entry under another line of the declaration than the event's and its member's
   specByHand "hand.served_other_line" (fun env =>
     ((oracleRoundsDecl.resolve deployEncoder env.admittedCommits).toOption.join).map fun L =>
       { L.toData with requests := L.requests.map fun r => { r with line := pointLine } })
@@ -540,12 +543,12 @@ private def refusalSpecs : List RefusalSpec :=
 def checksWithoutARow : List Resolution.Check := [.law, .lawType, .lawOperands]
 
 /-- **Compile-time exhaustiveness guarantee**: every check in `Resolution.Check.all` (45 checks)
-either has at least one row in `refusalSpecs` (95 rows across 42 checks) or is listed in
+either has at least one row in `refusalSpecs` (96 rows across 42 checks) or is listed in
 `checksWithoutARow` (3 checks), and never both. Verified statically by `decide` in 0ms. -/
 theorem every_check_has_a_row_or_a_reason :
     Resolution.Check.all.all (fun check =>
       refusalSpecs.any (·.check == check) != checksWithoutARow.contains check) = true ∧
-    Resolution.Check.all.length = 45 ∧ refusalSpecs.length = 95 := by
+    Resolution.Check.all.length = 45 ∧ refusalSpecs.length = 96 := by
   decide
 
 /-! ## What a declaration asks -/

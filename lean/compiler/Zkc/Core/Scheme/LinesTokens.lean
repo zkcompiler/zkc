@@ -108,10 +108,6 @@ theorem CommitForm.result_of_check {form : CommitForm V} (isCheck : form.isCheck
   | opening => cases isCheck
   | check => rfl
 
-/-- The one value of a list of one type. -/
-def HList.only : {ins : List V.Ty} → {τ : V.Ty} → ins = [τ] → HList M.Val ins → M.Val τ
-  | _, _, rfl, .cons v .nil => v
-
 namespace Lines
 
 variable (L : Lines V)
@@ -122,7 +118,8 @@ def opened (service : Key) (ins : List V.Ty) (payload : HList M.Val ins) :
     Option (Lines.Opening M) :=
   L.requests.findSome? fun r =>
     if at_ : r.key = service ∧ ins = [r.form.operand] then
-      r.form.asOpening M (HList.only M at_.2 payload)
+      match at_.2 ▸ payload with
+      | .cons operand .nil => r.form.asOpening M operand
     else none
 
 /-- **What the ideal service reads of a scheme's commit lines, but for its tables.** A
@@ -170,24 +167,42 @@ structure Serves : Prop where
       hearers = [] ∧ ∃ r ∈ L.requests, r.key = key ∧ e.ins = [r.form.operand] ∧
         e.τ = r.form.result ∧ (r.form.isCheck = true ∨ owner ≠ L.verifier)
 
-/-- The clauses of the resolution's check of the requests. -/
+/-- The clauses of the resolution's check of the requests: with a commit line the table is
+the requests that the rule finds at the entry's events (`requestedAt`), and what the rule
+finds is a request of a line (`requestedAt_some`). -/
 theorem serve : L.Serves := by
   have served := L.served
   unfold Lines.Data.serves at served
   simp only [Bool.and_eq_true, Bool.or_eq_true, List.all_eq_true, List.any_eq_true,
     decide_eq_true_eq, List.isEmpty_iff] at served
-  obtain ⟨⟨⟨_, each⟩, _⟩, events⟩ := served
+  obtain ⟨⟨_, each⟩, events⟩ := served
   refine ⟨fun r member => ?_, fun lines e member key owner hearers cls => ?_⟩
-  · obtain ⟨⟨⟨_, ofLine⟩, _⟩, c, found, same, _⟩ := each r member
-    exact ⟨ofLine, c, found, same⟩
-  · rcases events with none | events
+  · by_cases plain : L.declaration.commits = []
+    · rw [L.requests_nil plain] at member
+      cases member
+    · rcases events with none | ⟨_, table⟩
+      · exact absurd none plain
+      · have here : (r.line, r.form) ∈
+            (requestsOf L.declaration L.verifier (L.entry.shape.events [] id)).map (·.2) :=
+          table ▸ List.mem_map.mpr ⟨r, member, rfl⟩
+        obtain ⟨⟨site, line, form⟩, asked, same⟩ := List.mem_map.mp here
+        obtain ⟨e, _, _, rule⟩ := mem_requestsOf.mp asked
+        obtain ⟨_, ofLine, _⟩ := requestedAt_some rule
+        obtain ⟨⟨_, c, found, sameLine, _⟩, _⟩ := each r member
+        obtain ⟨rfl, rfl⟩ := Prod.mk.inj same
+        exact ⟨ofLine, c, found, sameLine⟩
+  · rcases events with none | ⟨oks, table⟩
     · exact absurd none lines
-    · have here := events e member
-      rw [cls] at here
-      simp only [Bool.and_eq_true, Bool.or_eq_true, List.any_eq_true, decide_eq_true_eq,
-        List.isEmpty_iff] at here
-      obtain ⟨none, r, found, ⟨key, shape, typed⟩, check⟩ := here
-      exact ⟨none, r, found, key, shape, typed, check⟩
+    · obtain ⟨line, form, rule⟩ := requestedAt_request lines cls (oks e member)
+      obtain ⟨_, _, owner', cls', shape, typed, owned⟩ := requestedAt_some rule
+      rw [cls] at cls'
+      cases cls'
+      have asked : (line, form) ∈ L.requests.map fun r => (r.line, r.form) := by
+        rw [table]
+        exact List.mem_map.mpr ⟨(e.site, line, form), mem_requestsOf.mpr ⟨e, member, rfl, rule⟩, rfl⟩
+      obtain ⟨r, found, same⟩ := List.mem_map.mp asked
+      obtain ⟨rfl, rfl⟩ := Prod.mk.inj same
+      exact ⟨rfl, r, found, rfl, shape, typed, owned⟩
 
 variable {M} {L}
 
@@ -258,11 +273,13 @@ theorem verifier_request (lines : L.declaration.commits ≠ []) (op : ROp M)
             rw [← result, typed, CommitForm.result_of_check isCheck]
           refine ⟨by rw [unit]; rfl, ?_⟩
           rw [operands] at shape
-          show (L.opened M service ins payload).isSome = true
+          subst shape
+          obtain ⟨operand, rfl⟩ := HList.one payload
+          show (L.opened M service _ (.cons operand .nil)).isSome = true
           rw [opened, List.findSome?_isSome_iff]
           exact ⟨r, found, by
-            rw [dite_eq_left ⟨key, shape⟩]
-            exact CommitForm.asOpening_isSome isCheck _⟩
+            rw [dite_eq_left ⟨key, rfl⟩]
+            exact CommitForm.asOpening_isSome isCheck operand⟩
   | hear kind owner at_ τ =>
       cases kind with
       | coin law => exact ⟨trivial, trivial⟩

@@ -133,11 +133,11 @@ def pointLine : Commitment :=
 the value named `data` of the type `item`, gives the token, asks for an opening at `count`
 positions of the part that the `commit` gave it to keep, gives the row and the opening; the
 verifier asks the line's `check` of them. The key of the `commit` is `k + 2`, of the `opening`
-`k + 9`, of the `check` `k + 17`. `checked` is the type that the `check` is asked at, and
-`kept` the type of the kept part that the `commit` is asked at, for the programs that the
-scheme's rule refuses. -/
+`k + 9`, of the `check` `k + 17`. `checked` is the type that the `check` is asked at, `kept`
+the type of the kept part that the `commit` is asked at, and `heard` the roles that hear the
+`opening`, for the programs that the scheme's rule refuses. -/
 def oracleRound (k v : Nat) (line : Commitment) (item : Ty DeployType) (data count : Nat)
-    (checked : Ty DeployType := dUnit) (kept : Ty DeployType := item) :
+    (checked : Ty DeployType := dUnit) (kept : Ty DeployType := item) (heard : List Role := []) :
     List (Instruction (ProtocolRaw deployVocab) (List Role)) := [
   .op ⟨k⟩ [v] (.compute [0] (.owned .make [dUnit] [])) [],
   .op ⟨k + 1⟩ [v + 1] (.compute [0] (.owned .make [commitOperand item] [])) [v, data, v],
@@ -152,7 +152,7 @@ def oracleRound (k v : Nat) (line : Commitment) (item : Ty DeployType) (data cou
   .op ⟨k + 7⟩ [v + 7] (.compute [0] (.owned .seqFill [dPositions count] [])) [v + 6],
   .op ⟨k + 8⟩ [v + 8] (.compute [0] (.owned .make [openingOperand item count] []))
     [v, if kept = item then v + 4 else data, v + 7],
-  .op ⟨k + 9⟩ [v + 9] (.event (.given (.request line.opening) 0 []) item) [v + 8],
+  .op ⟨k + 9⟩ [v + 9] (.event (.given (.request line.opening) 0 heard) item) [v + 8],
   .op ⟨k + 10⟩ [v + 10] (.event (.flow .message 0 [1]) item) [data],
   .op ⟨k + 11⟩ [v + 11] (.event (.flow .message 0 [1]) item) [v + 9],
   .op ⟨k + 12⟩ [v + 12] (.compute [1] (.owned .make [dUnit] [])) [],
@@ -202,12 +202,18 @@ def oracleTwoInstancesProto : Definition deployVocab :=
   .protocol ⟨345⟩ 2 [⟨dScalar, [0]⟩, ⟨dPoint, [0, 1]⟩] []
     (.mk [0, 1] (oracleRound 3600 10 oracleLine dScalar 0 1 dUnit dPoint) [])
 
+/-- A third role hears the prover's `opening` (`key = 346`). -/
+def oracleHeardProto : Definition deployVocab :=
+  .protocol ⟨346⟩ 3 [⟨dScalar, [0]⟩, ⟨dPoint, [0, 1, 2]⟩] []
+    (.mk [0, 1] (oracleRound 3700 10 oracleLine dScalar 0 1 (heard := [2])) [])
+
 def commitProgram : NamedProgram deployVocab where
   definitions := suiteAndLayoutDefs ++ [fnOracleCommit, fnOracleOpening 161 dScalar 1,
     fnOracleCheck 162 1, fnOracleAnswer 163 dScalar, fnPointCommit, fnOracleOpening 167 dPoint 2,
     fnPointCheck 168 2, fnOracleAnswer 169 dPoint, fnOracleOpening 170 dPoint 1,
     fnPointCheck 171 1, oracleProto, oracleRoundsProto, oracleRepliedProto,
-    oracleOtherRequestProto, oracleReaderCommitsProto, oracleTwoInstancesProto]
+    oracleOtherRequestProto, oracleReaderCommitsProto, oracleTwoInstancesProto,
+    oracleHeardProto]
 
 /-! ## Declarations -/
 
