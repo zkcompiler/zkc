@@ -121,19 +121,34 @@ such a type are one operand a part. An oracle send is the holder's `commit` requ
 flow of the token. A query is the rows that the opener computes by the kind's `answer` and their
 flow; a deferred query leaves its claims. An `open` is an `opening` request for each block of
 claims on one token, one flow of the proofs, and a `check` request for each block: the claims
-that one deferred query bound are one block, and any other claim is a block of its own. Handles and claims are
+that one deferred query bound are one block, also where a loop in sequence collects them, and any other claim is a block of its own. Handles and claims are
 collected by a loop in sequence. The keys of the requests, the sealed name of the token and the
 key of the claims are functions of the kind's module instance.
 
 A scheme with `construction interactive` over such a protocol runs its roles as they are, and
-its requests are the world's. A scheme with `construction derived` or `authored` whose protocol
-sends an oracle or takes a handle of a primitive kind is refused by SC5 unless it has a `commit`
-line, and one with a `commit` line waits: the commitment scheme of a line is not constructed
-from the source. The hand-written rows of the core
+its requests are the world's; with a `commit` line it waits. A scheme with `construction derived`
+or `authored` whose protocol sends an oracle or takes a handle of a primitive kind has one
+`commit` line a kind (SC5): no line, two lines that match one kind, a module that does not
+realize the kind, a key written where the module has none and a key not written where it has
+one are refused. Under `derived` the frontend constructs the line. The kind's token is the
+commitment scheme's digest, what the committer keeps is its state and the proof of a block of
+`n` rows is its `Proof<n>`; the line of the core names the members `commit`, `opening<n>` and
+`check<n>` that the protocol's requests are at, and the kind's `answer`. The numbers `n` are
+read from the core's reading of the protocol emitted under no commitment scheme. A kind taken
+at a port has its digest in the statement. The trees of `zkc::merkle` are in source over shared
+functions of nodes and paths: `FieldTree`, whose leaf is the bytes of an element of a prime
+field as large as a digest, deploys; `Tree`, which hashes a row of any type, waits for the
+generated `write`. `examples/fri_example.zkc` deploys FRI over the scalar field of BLS12-381
+(2^20 rows, 14 layers, 40 queries) under the hash chain and `FieldTree`: the frontend admits
+its package of 396 definitions and the core resolves its lines. Lean has not read that package
+printed as a module: at these sizes the printed protocol passes the elaborator's default limits,
+and with the limits raised the run passed 64 GB of memory; no check of printed packages has
+it. A scheme waits where
+its commitment scheme has a key, hides, or has a member that waits. The hand-written rows of the core
 (`Zkc/Tests/CoreExec/LineOracles.lean`) put the same stored form through the lines of a scheme.
 
-Not done: the `commit` line of the source and the types that a commitment scheme gives the
-token, the proof and the keys; `+`, `-` and `*` on handles in a stored program; a send whose
+Not done: a commitment scheme with a key or a blinding; a block of claims that stays one
+block across an application or a rebinding; `+`, `-` and `*` on handles in a stored program; a send whose
 data several roles hold; a loop of one typing that collects handles or claims, and a loop over
 a collection of them; a `match` on such a value; an update of a `mut` name of handles; a claim
 taken out of a collection by its place; an `oracle def` and derived kinds; the generated fields
@@ -724,8 +739,8 @@ lines where the scheme has no commit line (`Lines.provesServed_plain`,
 protocol written by hand under one line and, with oracles of two types in two rounds, under a
 line for each round (its own module and its own `answer`), with toy commitment modules: the served prover asks the world nothing, the served verifier accepts the
 proof and stops at its `check` on a changed one; the refusals have rows in
-`Zkc/Tests/CoreExec/LineResolution.lean`. Not done: the frontend constructs no commit line (a scheme
-with a `commit` line of the source waits); a line names no site of a key, so a member's key is
+`Zkc/Tests/CoreExec/LineResolution.lean`. The frontend constructs the commit line of a scheme
+under `derived`. Not done: a line names no site of a key, so a member's key is
 the unit; no statement relates a run of a served role to a run of the role with its requests
 answered below, and none relates a `check` that returns to the kind's `answer`. Of the
 verifier as the program has it, in a scheme with a commit line
@@ -1023,8 +1038,8 @@ The earlier receipt suite is preserved with its original Core API in the [histor
 | Proofs | statements and proofs over the meaning of the core: the completeness of the Schnorr scheme of `examples/schnorr_example.zkc` in the model that runs, under named hypotheses about the curve; an invariant of ten rounds of `Sumcheck<Fr, 10>` in the model of any arithmetic (when the claims are the sum of the table, the verifier's ten checks pass). No statement of soundness, knowledge or zero knowledge |
 | Native execution | not supported |
 | WASM and EVM targets | not supported |
-| Oracles of primitive kinds | typed, placed and emitted under no commitment scheme; a scheme over them is interactive |
-| Commitment schemes of the source, derived kinds, STARK, constraint systems and the other forms beyond the frozen layer | not supported; being rebuilt on this structure |
+| Oracles of primitive kinds | typed, placed and emitted; a scheme over them is interactive, or derived under a commitment scheme of the source with no key and no blinding |
+| Commitment schemes with a key or a blinding, derived kinds, STARK, constraint systems and the other forms beyond the frozen layer | not supported; being rebuilt on this structure |
 
 The earlier implementation, a C++ compiler with a Rust runtime, is at the tag
 `old-route-2026-11-14`.

@@ -714,8 +714,7 @@ def parseSchemeLine : ParseM SchemeLine := do
       pure (.context (← spanFrom start) name type)
     | "commit" =>
       discard advance
-      let subject ← if (← peekKind) == .kwSites then CommitSubject.site <$> parseSiteRef
-        else CommitSubject.term <$> parseStaticTerm
+      let subject ← parseStaticTerm
       discard (expectWord "with")
       let scheme ← parsePath
       let keys ← if ← accept .leftParen then

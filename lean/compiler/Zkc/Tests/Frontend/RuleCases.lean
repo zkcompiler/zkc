@@ -256,7 +256,7 @@ scheme S = Ideal<F>:
     offline D
     ideal Q, R
     context label: [byte; 4]
-    commit sites.trace with Kzg(prover_key = sites.setup, verifier_key = sites.setup.vk)
+    commit table<_, _> with Kzg(prover_key = sites.setup, verifier_key = sites.setup.vk)
     commit F with Kzg
     pin sites.setup = zkc::hash::Sha256: hex"00ff"
     grind 16 bits at sites.challenge, sites.other

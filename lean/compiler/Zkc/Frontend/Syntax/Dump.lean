@@ -810,9 +810,7 @@ def schemeLine (depth : Nat) (fieldKey : String) : SchemeLine → DumpM Unit
     typeExpr (depth + 1) "type" type
   | .commit span subject scheme keys => do
     node depth fieldKey "SchemeLine.commit" span
-    match subject with
-    | .term term => expr (depth + 1) "subject" term
-    | .site site => siteRef (depth + 1) "subject" site
+    expr (depth + 1) "subject" subject
     path (depth + 1) "with" scheme
     optional (depth + 1) "keys" (fun d k xs => array d k key xs) keys
   | .pin span site hash digest => do

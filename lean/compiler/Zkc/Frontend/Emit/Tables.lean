@@ -25,7 +25,20 @@ inductive EmitFailure where
   | exhausted (exhaustion : Exhaustion)
   deriving Inhabited, Repr
 
-abbrev EmitM := ReaderT Compile.State (Except EmitFailure)
+/-- **The types of a commitment scheme at a kind of oracle**: its digest, what the committer
+keeps, and its proof at each number of rows that the protocol opens. -/
+structure KindCommitment where
+  digest : LinkedType
+  kept : LinkedType
+  proofs : List (Nat × LinkedType)
+
+/-- What emission reads: the state of the compilation, and the commitment of each kind of oracle
+under the scheme whose package is emitted, by the kind's module instance. A kind without one is
+under no commitment scheme: a protocol stored on its own, and an interactive scheme. -/
+structure EmitInput extends Compile.State where
+  commitments : Std.HashMap InstanceId KindCommitment := {}
+
+abbrev EmitM := ReaderT EmitInput (Except EmitFailure)
 
 def defect {α : Type} (message : String) : EmitM α := throw (.defect message)
 
@@ -72,9 +85,10 @@ A tuple and a collection have the tuple and the collection of each part. A part 
 it is the unit, and a value whose type has no such part at all has no name for it.
 
 The names of a kind are functions of its module instance: the sealed name of its token and the
-key of its claims are the instance, and the keys of its three requests follow it. Under no
-commitment scheme the token is a number that the world gives, and what the commitment keeps, the
-proof of an opening, the keys and the blinding are the unit.
+key of its claims are the instance, and the keys of its three requests follow it. Under a
+commitment scheme (`EmitInput.commitments`) the token is the scheme's digest, and what the
+commitment keeps and the proof of an opening are the scheme's; under none the token is a number
+that the world gives, and they are the unit. The keys and the blinding are the unit.
 -/
 
 /-- A part of a value with a handle or a claim in it. -/
@@ -116,13 +130,25 @@ def OracleRequest.key (kind : InstanceId) : OracleRequest → Core.Key
   | .opening => ⟨3 * kind + 1⟩
   | .check => ⟨3 * kind + 2⟩
 
-/-- The token of the kind: a number under the sealed name of the kind. -/
-def tokenTy (kind : InstanceId) : LinkedType := .sealed ⟨kind⟩ .nat
+/-- The token of the kind, under the sealed name of the kind: the digest of its commitment
+scheme, and under none a number. -/
+def tokenTy (kind : InstanceId) : EmitM LinkedType := do
+  return .sealed ⟨kind⟩ (((← read).commitments[kind]?).elim .nat (·.digest))
 
-/-- What a commitment keeps at the holder, the proof of an opening, a key and a blinding: the
-unit, under no commitment scheme. -/
-def keptTy : LinkedType := unitTy
-def proofTy : LinkedType := unitTy
+/-- What the commitment of the kind keeps at the holder: its scheme's, and under none the
+unit. -/
+def keptTy (kind : InstanceId) : EmitM LinkedType := do
+  return ((← read).commitments[kind]?).elim unitTy (·.kept)
+
+/-- The proof of an opening of the kind at a number of rows: its scheme's, and under none the
+unit. -/
+def proofTy (kind : InstanceId) (rows : Nat) : EmitM LinkedType := do
+  match (← read).commitments[kind]? with
+  | none => return unitTy
+  | some commitment =>
+    match commitment.proofs.lookup rows with
+    | some proof => return proof
+    | none => defect s!"an opening of {rows} rows of a kind whose commitment has no proof at that number"
 
 /-- The types of a kind: its data, its positions and its rows. -/
 structure KindTypes where
@@ -145,8 +171,8 @@ def kindOf (type : ClosedType) : EmitM InstanceId := do
 
 /-- The type of the claims of a kind at their reader: the linear record of the token, the
 position and the row, under the key of the kind. -/
-def claimTy (kind : InstanceId) (types : KindTypes) : LinkedType :=
-  .record ⟨kind⟩ true (.cons (tokenTy kind) (.cons types.position (.cons types.row .nil)))
+def claimTy (kind : InstanceId) (types : KindTypes) : EmitM LinkedType := do
+  return .record ⟨kind⟩ true (.cons (← tokenTy kind) (.cons types.position (.cons types.row .nil)))
 
 /-- The type of a part of a value with a handle or a claim in it. -/
 partial def viewTy (view : View) (type : ClosedType) : EmitM LinkedType := do
@@ -156,14 +182,14 @@ partial def viewTy (view : View) (type : ClosedType) : EmitM LinkedType := do
   | .nominal "oracle.handle" _ =>
     let kind ← kindOf type
     match view with
-    | .shared => return tokenTy kind
-    | _ => return .tuple (.cons keptTy (.cons (← kindTypes kind).data .nil))
+    | .shared => tokenTy kind
+    | _ => return .tuple (.cons (← keptTy kind) (.cons (← kindTypes kind).data .nil))
   | .nominal "oracle.claim" _ =>
     let kind ← kindOf type
     let types ← kindTypes kind
     match view with
-    | .holders => return .tuple (.cons keptTy (.cons types.position .nil))
-    | _ => return claimTy kind types
+    | .holders => return .tuple (.cons (← keptTy kind) (.cons types.position .nil))
+    | _ => claimTy kind types
   | .seq element size => return .seq (← viewTy view element) size
   | .tuple components _ =>
     return .tuple ((← components.toList.mapM (viewTy view)).foldr Core.Tys.cons .nil)

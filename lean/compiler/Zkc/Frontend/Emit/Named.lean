@@ -58,9 +58,11 @@ inductive Bound where
   its own. A read of it is a literal. -/
   | static (value : Nat)
   /-- A value with a handle or a claim of an oracle in it: the name of each part that its type
-  has (`Typing.View`). `block` says that the claims are those of one deferred query: they are on
-  one handle, and one opening proves them together. -/
-  | placed (shared holders reader : Option ValueName) (block : Bool := false)
+  has (`Typing.View`). `blocks` are the sizes of the blocks that the claims of the value are
+  in, in the order of the value: the claims that one deferred query bound are one block (they
+  are on one handle, and one opening proves them together). A claim that the sizes do not reach
+  is a block of its own. -/
+  | placed (shared holders reader : Option ValueName) (blocks : List Nat := [])
   /-- A tuple that is kept by its components and is no value until it is read as one: what a
   deferred query binds, the rows and the claims. -/
   | tuple (parts : Array Bound)
@@ -531,7 +533,7 @@ mutual
       (type : ClosedType) : NamedM b Unit := do
     let (value, aggregate, direct) ← match type with
       | .variant inst =>
-        let some (.variant #[(_, payload)]) := (← readThe Compile.State).table.content? inst
+        let some (.variant #[(_, payload)]) := (← readThe Typing.EmitInput).table.content? inst
           | defect "expected a single-alternative variant pattern"
         let input ← fresh
         let (_, arm) ← inRegion [input] do return ((), [input])
@@ -578,7 +580,7 @@ mutual
       -- the matched value is bound where the `match` stands, and read by its binder
       let value ← emitExpr scrutinee
       if let some binder := binder then bind binder.id (.value value)
-      let alternatives ← match (← readThe Compile.State).table.content? inst with
+      let alternatives ← match (← readThe Typing.EmitInput).table.content? inst with
         | some (.«variant» alternatives) => pure alternatives
         | _ => defect "a match on a variant whose alternatives are not evaluated"
       let mut regions := #[]

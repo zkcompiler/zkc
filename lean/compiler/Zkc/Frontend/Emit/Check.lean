@@ -68,7 +68,7 @@ def checkFunction (state : Compile.State) (inst : InstanceId) (body : Typed.Func
   | .ok _ => return []
   | .error errors => errors.mapM fun
     | .definition (.fn failure) => pure (localFinding nodes failure)
-    | _ => Typing.defect "non-function refusal during function checking" : EmitM _).run state
+    | _ => Typing.defect "non-function refusal during function checking" : EmitM _).run { toState := state }
 
 structure ProtocolChecked where
   origin : DefinitionOrigin

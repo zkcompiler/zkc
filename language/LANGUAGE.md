@@ -1017,7 +1017,7 @@ SchemeLine   ::= "construction" ( "derived" "(" Path ")" | "interactive" | "auth
                | "offline" Role { "," Role } NEWLINE
                | "ideal" Role { "," Role } NEWLINE
                | "context" Name ":" Type NEWLINE
-               | "commit" ( StaticTerm | SiteRef ) "with" Path [ "(" Key { "," Key } ")" ] NEWLINE
+               | "commit" StaticTerm "with" Path [ "(" Key { "," Key } ")" ] NEWLINE
                | "pin" SiteRef "=" Path ":" ByteString NEWLINE
                | "grind" Size "bits" "at" SiteRef { "," SiteRef } NEWLINE
                | "retry" Size "from" SiteRef NEWLINE
@@ -3140,7 +3140,6 @@ under `construction derived` such an input is `private`".
 | `context n: T` | `n` is not a port; the host supplies the value once; the protocol does not compute with it | no context |
 | `commit K with S` | `K` is a kind pattern: a primitive kind with `_` for any argument; under `construction derived` and `construction authored`, every primitive kind that the closed protocol sends or takes at a port, as a handle or as a claim, matches exactly one such line; under `construction interactive` a kind needs no line, and its commitment is the world's. `S` is a path to a module that implements `zkc::commitment::Commitment<K′>`; it may go through a member of a configuration module (`C::Commitment`). The configuration of `S` is its static arguments. Those that the line does not write are found, for each kind `K″` that the line covers, by matching `K′` against `K″` (SP6): `commit table<_, _> with Tree<Keccak256>` covers tables of every row type and size, and a kind that `S` cannot realize is refused there | refused when the protocol sends an oracle, except under `interactive`, where the oracle stays ideal |
 | `commit K with S(prover_key = sites.x, verifier_key = sites.y)` | the same; each key is a site of a send of an offline role. A key is written exactly when its type, `S::ProverKey` or `S::VerifierKey`, is not `()`, and the site has exactly that type. A scheme whose one key serves several shapes takes the maximum as a static argument of its own (`Kzg<E, MaxDegree>`), so that the type of its key does not depend on the shape | — |
-| `commit sites.x with S(…)` | `sites.x` is an oracle send; replaces the kind line for that send | the kind line applies |
 | `pin sites.x = H:d` | `sites.x` is a send of an offline role; `H` is a path to a module that implements `zkc::hash::Hash`; `d` has `H::Size` bytes and is the digest of the value in the canonical layout of its type | supplied by the proposal file; refused when neither has it |
 | `grind b bits at sites.x, …` | each site is a `draw` from the verifier to the prover; `b` is static | no grinding |
 | `retry N from sites.k` | `sites.k` is an `attempt` of the prover; `N` is static; every guard with reason `abort` is in the region that the attempt starts | one attempt |
@@ -3684,7 +3683,7 @@ The earlier lowering of the forms that are not built:
 | `F(h…, c…)` | per role that forms it, a `local.make` of the tuple of the parent handles and the captures |
 | `h₁ + h₂ * c` | `core.oracle_combine`, per holder |
 | `lower(h)` | a pure row in a `core.at` region; for an instance of an `oracle def`, the generated tabulation |
-| `commit K with S(…)`, `commit sites.x with S(…)` | the commitment schemes of `core.declaration`: per kind and per site, the instance of `S` with every static argument resolved (the functions `commit`, `opening` and `check` that the commit step applies) and the sites of its keys |
+| `commit K with S(…)` | the commitment schemes of `core.declaration`: per kind, the instance of `S` with every static argument resolved (the functions `commit`, `opening` and `check` that the commit step applies) and the sites of its keys |
 
 ### 7.7 Specification and requests
 
@@ -3716,7 +3715,7 @@ derived below it.
 | statement | SC4, in order, with the commitment of every input handle; private inputs listed apart |
 | construction, suite | the `construction` line; the suite is an instance of a module, and the field refers to the functions of its deployed members |
 | stages | `written`; `committed` when a kind is realized; `constructed`, `serialized` under `derived` and `authored` |
-| commitment schemes and keys | the `commit` lines: per kind and per site, the instance of the scheme's module with every static argument resolved; a key is a site |
+| commitment schemes and keys | the `commit` lines: per kind, the instance of the scheme's module with every static argument resolved; a key is a site |
 | pins | the `pin` lines, or the proposal file |
 | search | `grind`, `retry`, `samples derived by` |
 | layout | the instance of the layout module, with the `carry` and `recover` entries; `zkc::layout::canonical` when absent |

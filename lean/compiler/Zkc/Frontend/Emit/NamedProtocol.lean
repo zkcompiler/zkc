@@ -30,8 +30,9 @@ oracle are requests of the kind to its commitment and flows:
 - an `open` is the opener's `opening` request of each block of claims on one token, at the
   positions; one flow of the proofs; and the reader's `check` request of each block, at the
   token, the positions, the rows and its proof. The claims that one deferred query bound are
-  one block; any other claim is a block of its own, since nothing says that two such claims are
-  on one token.
+  one block, and stay one where a loop in sequence collects them, an iteration after another;
+  any other claim is a block of its own, since nothing says that two such claims are on one
+  token.
 -/
 
 namespace Zkc.Frontend.Emit.Named
@@ -233,8 +234,9 @@ def emitOracleSend (context : ProtocolContext) (mark : Typed.Mark) (binder : Opt
     throw (EmitFailure.waiting "a send of an oracle whose data several roles hold")
   let types ← (Typing.kindTypes kind : EmitM _)
   let tag := payload.info.id
-  let token := Typing.tokenTy kind
-  let result := tupleOf [token, Typing.keptTy]
+  let token ← (Typing.tokenTy kind : EmitM _)
+  let keptTy ← (Typing.keptTy kind : EmitM _)
+  let result := tupleOf [token, keptTy]
   let (data, operand) ← computeAt [sender] do
     let data ← emitExpr payload
     let unit ← unitValue tag
@@ -246,7 +248,7 @@ def emitOracleSend (context : ProtocolContext) (mark : Typed.Mark) (binder : Opt
     return (← builtin tag .get [result] [0] [committed], ← builtin tag .get [result] [1] [committed])
   let sent ← protocolOp mark.id (.event (.flow .message sender [reader]) token) [made]
   let held ← computeAt [sender]
-    (builtin tag .make [tupleOf [Typing.keptTy, types.data]] [] [kept, data])
+    (builtin tag .make [tupleOf [keptTy, types.data]] [] [kept, data])
   if let some binder := binder then bind binder.id (.placed (some sent) (some held) none)
 
 /-- A block of claims on one token, as an opening reads it: what the commitment keeps and the
@@ -270,17 +272,21 @@ def emitOpenings (site tag : Tag) (opener reader : Nat) (blocks : List OpenedBlo
     NamedM b Unit := do
   if blocks.isEmpty then return
   let mut proofs := []
+  let mut proofTys := []
   for block in blocks do
+    let keptTy ← (Typing.keptTy block.kind : EmitM _)
+    let proofTy ← (Typing.proofTy block.kind block.size : EmitM _)
     let operand ← computeAt [opener] do
       let unit ← unitValue tag
       builtin tag .make
-        [tupleOf [Typing.unitTy, Typing.keptTy, .seq block.types.position (some block.size)]] []
+        [tupleOf [Typing.unitTy, keptTy, .seq block.types.position (some block.size)]] []
         [unit, block.kept, block.openerPositions]
-    proofs := proofs ++ [← oracleRequest tag block.kind .opening opener Typing.proofTy operand]
-  let (told, toldTy) ← match proofs with
-    | [only] => pure (only, Typing.proofTy)
-    | several =>
-      let type := tupleOf (several.map fun _ => Typing.proofTy)
+    proofs := proofs ++ [← oracleRequest tag block.kind .opening opener proofTy operand]
+    proofTys := proofTys ++ [proofTy]
+  let (told, toldTy) ← match proofs, proofTys with
+    | [only], [proofTy] => pure (only, proofTy)
+    | several, _ =>
+      let type := tupleOf proofTys
       pure (← computeAt [opener] (builtin tag .make [type] [] several), type)
   let sent ← protocolOp site (.event (.flow .message opener [reader]) toldTy) [told]
   let received ← match proofs with
@@ -288,13 +294,14 @@ def emitOpenings (site tag : Tag) (opener reader : Nat) (blocks : List OpenedBlo
     | several =>
       computeAt [reader]
         (emit tag (fun k rs => .op k rs (.owned .take [toldTy] []) [sent]) several.length)
-  for (block, proof) in blocks.zip received do
+  for ((block, proof), proofTy) in (blocks.zip received).zip proofTys do
+    let tokenTy ← (Typing.tokenTy block.kind : EmitM _)
     let operand ← computeAt [reader] do
       let unit ← unitValue tag
       builtin tag .make
-        [tupleOf [Typing.unitTy, Typing.tokenTy block.kind,
+        [tupleOf [Typing.unitTy, tokenTy,
           .seq block.types.position (some block.size), .seq block.types.row (some block.size),
-          Typing.proofTy]] []
+          proofTy]] []
         [unit, block.token, block.readerPositions, block.rows, proof]
     discard <| oracleRequest tag block.kind .check reader Typing.unitTy operand
 
@@ -339,8 +346,8 @@ def emitQuery (context : ProtocolContext) (mark : Typed.Mark) (binder : Option T
     (.event (.flow .message opener [reader]) (if count.isSome then rowsTy else types.row)) [told]
   if deferred then
     -- a claim a position: the opener's pair, and the reader's record
-    let owedTy := tupleOf [Typing.keptTy, types.position]
-    let claimTy := Typing.claimTy kind types
+    let owedTy := tupleOf [← (Typing.keptTy kind : EmitM _), types.position]
+    let claimTy ← (Typing.claimTy kind types : EmitM _)
     let owed ← computeAt [opener] do
       let all ← each.mapM fun one => builtin tag .make [owedTy] [] [kept, one]
       match count, all with
@@ -357,7 +364,7 @@ def emitQuery (context : ProtocolContext) (mark : Typed.Mark) (binder : Option T
       | none, [only] => pure only
       | _, _ => builtin tag .make [.seq claimTy (some size)] [] all
     if let some binder := binder then
-      bind binder.id (.tuple #[.value sent, .placed none (some owed) (some claims) (block := true)])
+      bind binder.id (.tuple #[.value sent, .placed none (some owed) (some claims) (blocks := [size])])
   else
     let (token, rows) ← computeAt [reader] do
       let token ← emitView .shared handle
@@ -395,6 +402,23 @@ partial def claimLeaves (tag : Tag) (view : View) (type : ClosedType) (value : V
       claimLeaves tag view component part).flatten
   | _ => throw (EmitFailure.waiting "an `open` of claims in a collection whose size is not static")
 
+/-- The number of single claims in a value of a type, in which every collection with a claim
+has a static size. -/
+partial def claimCount : ClosedType → Option Nat
+  | .nominal "oracle.claim" _ => some 1
+  | .seq element (some count) => (claimCount element).map (count * ·)
+  | .seq element none => if claimCount element == some 0 then some 0 else none
+  | .tuple components _ => components.foldlM (fun total component => (total + ·) <$> claimCount component) 0
+  | _ => some 0
+
+/-- The sizes of the blocks that the claims of a value are in, in the order of the value: those
+of the name that the value reads. -/
+def blocksOf (value : Typed.Expr) : NamedM b (List Nat) := do
+  let .local _ source := value | return []
+  match (← get).names[source]? with
+  | some (.placed _ _ _ blocks) => return blocks
+  | _ => return []
+
 /-- `open c₁, …, cₙ`: the blocks of the claims in the order written, each opened. -/
 def emitOpen (context : ProtocolContext) (mark : Typed.Mark) (claims : Array Typed.OpenClaim) :
     NamedM b Unit := do
@@ -406,29 +430,32 @@ def emitOpen (context : ProtocolContext) (mark : Typed.Mark) (claims : Array Typ
     match claim with
     | .held value =>
       let tag := value.info.id
-      let names := (← get).names
-      let together := match value with
-        | .local _ source => (names[source]? matches some (.placed _ _ _ true))
-        | _ => false
+      let sizes ← blocksOf value
       let owed ← computeAt [opener] do
         let leaves ← claimLeaves tag .holders value.type (← emitView .holders value)
         leaves.mapM fun (kind, pair) => do
           let types ← (Typing.kindTypes kind : EmitM _)
-          let owedTy := tupleOf [Typing.keptTy, types.position]
+          let owedTy := tupleOf [← (Typing.keptTy kind : EmitM _), types.position]
           return (← builtin tag .get [owedTy] [0] [pair], ← builtin tag .get [owedTy] [1] [pair])
       let records ← computeAt [reader] do
         let leaves ← claimLeaves tag .reader value.type (← emitView .reader value)
         leaves.mapM fun (kind, record) => do
           let types ← (Typing.kindTypes kind : EmitM _)
+          let claimTy ← (Typing.claimTy kind types : EmitM _)
           let [token, place, row] ← emit tag
-              (fun k rs => .op k rs (.owned .take [Typing.claimTy kind types] []) [record]) 3
+              (fun k rs => .op k rs (.owned .take [claimTy] []) [record]) 3
             | defect "a claim has a token, a position and a row"
           return (kind, token, place, row)
       let opened : List OpenedClaim := (owed.zip records).map
         fun ((kept, openerPosition), (kind, token, readerPosition, row)) =>
           { kind, kept, openerPosition, token, readerPosition, row }
-      if together then blocks := blocks.push (tag, opened)
-      else for one in opened do blocks := blocks.push (tag, [one])
+      -- the blocks of the value in order, and every claim after them alone
+      let mut rest := opened
+      for size in sizes do
+        unless size ≤ rest.length do defect "a block of more claims than its value has"
+        blocks := blocks.push (tag, rest.take size)
+        rest := rest.drop size
+      for one in rest do blocks := blocks.push (tag, [one])
     | .inPlace _ handle position row =>
       let tag := handle.info.id
       let some kind := handle.type.handleKind? | defect "a claim in place on a value that is no handle"
@@ -496,7 +523,7 @@ mutual
       let participants := context.participants mark.id
       let subject ← computeAt participants (emitExpr scrutinee)
       if let some binder := binder then bind binder.id (.value subject)
-      let alternatives ← match (← readThe Compile.State).table.content? inst with
+      let alternatives ← match (← readThe Typing.EmitInput).table.content? inst with
         | some (.«variant» alternatives) => pure alternatives
         | _ => defect "a match on a variant whose alternatives are not evaluated"
       let mut regions := #[]
@@ -578,6 +605,9 @@ mutual
     -- of each collected name, an iteration at a time: the name of each part of its value
     -- (`partsOf` the name's type), and the type of the value
     let mut gathered : Array (Array (List ValueName × ClosedType)) := collected.map fun _ => #[]
+    -- of each collected name: the blocks of its claims, an iteration after another, while
+    -- every iteration's number of claims is known
+    let mut marks : Array (Option (List Nat)) := collected.map fun _ => some []
     for (.iteration k statements values) in iterations do
       -- the `mut` names from outside that this iteration updates
       let inner := Typed.updatedIn statements
@@ -593,13 +623,19 @@ mutual
         bindLoopItem tag prepared domain index position (some k)
       emitProtocolStmts context statements
       let mut values' : Array (List ValueName × ClosedType) := #[]
-      for (value, binder) in values.zip collected do
+      for ((value, binder), place) in (values.zip collected).zipIdx do
         let computing := context.computing value.info.id
         if binder.type.placed then
           let some reader := context.roles.readers[binder.id]?
             | defect "a collected name of handles or of claims without its reader"
           let parts ← (partsOf binder.type).mapM fun view => locatedView view computing reader value
           values' := values'.push (parts, value.type)
+          -- the blocks of the iteration's value, and each claim after them alone
+          let sizes ← blocksOf value
+          marks := marks.modify place fun mark => do
+            let count ← claimCount value.type
+            guard (sizes.sum ≤ count)
+            return (← mark) ++ sizes ++ List.replicate (count - sizes.sum) 1
         else
           values' := values'.push ([← locatedExpr computing value], value.type)
       let finals ← exitUpdates context tag updated
@@ -617,7 +653,7 @@ mutual
         next := next.push (all.push (rest.take parts.length, type))
         rest := rest.drop parts.length
       gathered := next
-    for (binder, values) in collected.zip gathered do
+    for ((binder, values), mark) in (collected.zip gathered).zip marks do
       if binder.type.placed then
         -- each part of the collected name: the collection or the tuple of that part of the
         -- value of each iteration, made by the roles that hold the part
@@ -638,7 +674,7 @@ mutual
                 names
           made := made.push (view, value)
         let part (view : View) : Option ValueName := (made.find? (·.1 == view)).map (·.2)
-        bind binder.id (.placed (part .shared) (part .holders) (part .reader))
+        bind binder.id (.placed (part .shared) (part .holders) (part .reader) (mark.getD []))
       else
         let names := values.toList.filterMap (·.1.head?)
         let value ← computeAt (context.holders binder.id) do
@@ -681,7 +717,7 @@ mutual
         else
           operands := operands.set! position [← computeAt roles (emitExpr argument)]
       -- one result a part of each result of the callee
-      let declared ← match (← readThe Compile.State).table.content? callee with
+      let declared ← match (← readThe Typing.EmitInput).table.content? callee with
         | some (.protocol _ declared) => pure (declared.map (·.2))
         | _ => pure #[]
       let types : Array ClosedType := results.zipIdx.map fun (binder, index) =>

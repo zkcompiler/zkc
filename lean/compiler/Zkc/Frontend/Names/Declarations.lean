@@ -459,7 +459,7 @@ def resolveScheme (env : Env) (node : Scheme) : ResolveM (Array Lowered.Expr) :=
     | .construction _ _ | .prover _ _ | .offline _ _ | .ideal _ _ => pure ()
     | .context _ _ type => names := names.push (.type (← resolveType env type))
     | .commit _ subject scheme _ =>
-      if let .term term := subject then names := names.push (← resolveExprAt env .plain term)
+      names := names.push (← resolveExprAt env .plain subject)
       names := names.push (← pathTerm env scheme)
     | .pin _ _ hash _ => names := names.push (← pathTerm env hash)
     | .grind _ bits _ => names := names.push (← resolveExprAt env .plain bits)

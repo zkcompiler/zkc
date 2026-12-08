@@ -520,16 +520,23 @@ pub module HashChain<H: Hash, F: PrimeField>: Suite where (1 <= H::Size):
 
 | Declaration | Kind | Mark | Members |
 |---|---|---|---|
-| `Tree<H, T, k>` | module | source | `ProverKey`, `VerifierKey`, `Blinding`, `Digest`, `State`, `Proof`, `sibling`, `root_of`, `paired`, `commit` (kernel `merkle.commit`), `opening`, `check` (kernel `merkle.check`) |
+| `Nodes<H, k>` | type | source |  |
+| `node<H, k>` | function | source |  |
+| `levels<H, k>` | function | source |  |
+| `sibling<H, k, j>` | function | source |  |
+| `paths<H, k, n>` | function | source |  |
+| `root_from<H, k>` | function | source |  |
+| `Tree<H, T, k>` | module | source | `ProverKey`, `VerifierKey`, `Blinding`, `Digest`, `State`, `Proof`, `paired`, `label`, `commit`, `opening`, `check` |
+| `FieldTree<H, F, k>` | module | source | `ProverKey`, `VerifierKey`, `Blinding`, `Digest`, `State`, `Proof`, `paired`, `commit`, `opening`, `check` |
 
 `libraries/zkc/merkle.zkc`
 
 ```zkc
 // Layer D, carried and not frozen. To change: `Tree` takes its layout as a static argument;
-// what it relies on in `Commitment`.
+// what the two schemes rely on in `Commitment`.
 module zkc::merkle
 
-// Standard library, layer 4. A Merkle tree over a byte hash, as a commitment scheme for a table.
+// Standard library, layer 4. Merkle trees over a byte hash, as commitment schemes for a table.
 
 use zkc::commitment::{Commitment}
 use zkc::domains::{TreeLeaf, TreeNode}
@@ -537,54 +544,96 @@ use zkc::hash::{Hash}
 use zkc::layout::{canonical}
 use zkc::oracle::{table}
 
-// A binary tree over the 2^k rows of a table. A row is hashed in the canonical layout, after
-// the tag of a leaf; two children are hashed after the tag of a node (`zkc::domains`). The
-// scheme has no key and does not hide. `commit table<_, _> with Tree<Keccak256>` leaves `T`
-// and `k` to be found from the kind.
-pub module Tree<H: Hash, T, k: nat>: Commitment<table<T, 2^k>>:
-    type ProverKey = ()
-    type VerifierKey = ()
-    type Blinding = ()
-    type Digest = [byte; H::Size]
-    // Every level, the leaves first; the root is the last node.
-    type State = [[byte; H::Size]; 2^(k + 1) - 1]
-    // One path per position: the sibling at each level, from the leaves up.
-    type Proof<n: nat> = [[[byte; H::Size]; k]; n]
+// The binary tree over 2^k labels, each of the size of a digest: what the schemes below share.
+// Two children are hashed after the tag of a node (`zkc::domains`). A label is not hashed again:
+// a tree of one label has that label as its root.
+section <H: Hash, k: nat>:
+    // Every level, the labels first; the root is the last node.
+    pub type Nodes = [[byte; H::Size]; 2^(k + 1) - 1]
 
-    spec def paired(prover_key, verifier_key): true
+    pub def node(left: [byte; H::Size], right: [byte; H::Size]) -> [byte; H::Size]:
+        H::hash([TreeNode] ++ left ++ right)
 
-    #[kernel("merkle.commit")]
-    def commit(key, data, blinding):
-        mut level = [H::hash([TreeLeaf] ++ canonical::write<T>(row)) for row in data]
+    pub def levels(labels: [[byte; H::Size]; 2^k]) -> ([byte; H::Size], Nodes):
+        mut level = labels
         mut nodes = level
         for j in 0..k:
-            level := [H::hash([TreeNode] ++ level[2 * i] ++ level[2 * i + 1]) for i in 0..2^(k - j - 1)]
+            level := [node(level[2 * i], level[2 * i + 1]) for i in 0..2^(k - j - 1)]
             nodes := nodes ++ level
         return (level[0], nodes)
 
     // The sibling, at level j, of the node above a position: level j starts at
     // 2^(k + 1) - 2^(k - j + 1) and has 2^(k - j) nodes.
-    def sibling<j: nat>(state: State, position: index<2^k>) -> Digest where (j + 1 <= k):
-        state[
+    pub def sibling<j: nat>(nodes: Nodes, position: index<2^k>) -> [byte; H::Size] where (j + 1 <= k):
+        nodes[
             2^(k + 1) - 2^(k - j + 1) + 2 * (position / 2^(j + 1)) + (1 - (position / 2^j) % 2)
         ]
 
-    def opening(key, state, positions):
-        [[sibling<j>(state, positions[q]) for j in 0..k] for q in 0..n]
+    // One path per position: the sibling at each level, from the labels up.
+    pub def paths<n: nat>(nodes: Nodes, positions: [index<2^k>; n]) -> [[[byte; H::Size]; k]; n]:
+        [[sibling<j>(nodes, positions[q]) for j in 0..k] for q in 0..n]
 
-    // The root that a row, its position and a path give.
-    def root_of(row: T, position: index<2^k>, path: [Digest; k]) -> Digest:
-        mut node = H::hash([TreeLeaf] ++ canonical::write<T>(row))
+    // The root that a label, its position and a path give.
+    pub def root_from(
+        label: [byte; H::Size], position: index<2^k>, path: [[byte; H::Size]; k]
+    ) -> [byte; H::Size]:
+        mut current = label
         for j in 0..k:
-            node := (
-                if (position / 2^j) % 2 == 0 then H::hash([TreeNode] ++ node ++ path[j])
-                else H::hash([TreeNode] ++ path[j] ++ node)
+            current := (
+                if (position / 2^j) % 2 == 0 then node(current, path[j])
+                else node(path[j], current)
             )
-        return node
+        return current
 
-    #[kernel("merkle.check")]
+// A tree over the 2^k rows of a table of any row type: the label of a row is its hash in the
+// canonical layout, after the tag of a leaf. The scheme has no key and does not hide.
+// `commit table<_, _> with Tree<Keccak256>` leaves `T` and `k` to be found from the kind.
+pub module Tree<H: Hash, T, k: nat>: Commitment<table<T, 2^k>>:
+    type ProverKey = ()
+    type VerifierKey = ()
+    type Blinding = ()
+    type Digest = [byte; H::Size]
+    type State = Nodes<H, k>
+    type Proof<n: nat> = [[[byte; H::Size]; k]; n]
+
+    spec def paired(prover_key, verifier_key): true
+
+    def label(row: T) -> Digest:
+        H::hash([TreeLeaf] ++ canonical::write<T>(row))
+
+    def commit(key, data, blinding):
+        levels<H, k>([label(row) for row in data])
+
+    def opening(key, state, positions):
+        paths<H, k, n>(state, positions)
+
     def check(key, digest, positions, rows, proof):
-        ∀ q ∈ 0..n, root_of(rows[q], positions[q], proof[q]) == digest
+        ∀ q ∈ 0..n, root_from<H, k>(label(rows[q]), positions[q], proof[q]) == digest
+
+// A tree over the 2^k rows of a table of elements of a prime field whose element has as many
+// bytes as a digest: the label of a row is its bytes, as they are, and no row is hashed. The
+// scheme has no key and does not hide. `commit table<_, _> with FieldTree<Keccak256>` leaves
+// `F` and `k` to be found from the kind.
+pub module FieldTree<H: Hash, F: PrimeField, k: nat>: Commitment<table<F, 2^k>> where (
+    F::Bytes == H::Size
+):
+    type ProverKey = ()
+    type VerifierKey = ()
+    type Blinding = ()
+    type Digest = [byte; H::Size]
+    type State = Nodes<H, k>
+    type Proof<n: nat> = [[[byte; H::Size]; k]; n]
+
+    spec def paired(prover_key, verifier_key): true
+
+    def commit(key, data, blinding):
+        levels<H, k>([F::to_bytes(row) for row in data])
+
+    def opening(key, state, positions):
+        paths<H, k, n>(state, positions)
+
+    def check(key, digest, positions, rows, proof):
+        ∀ q ∈ 0..n, root_from<H, k>(F::to_bytes(rows[q]), positions[q], proof[q]) == digest
 ```
 
 ### 5.9 `zkc::kzg` (layer 4)
@@ -705,9 +754,11 @@ pub nat TreeNode = 5
 **Notes.** `zkc::sequence::fold` is the one function that folds points and scalars. `bit_reverse`
 reduces its index modulo `2^k`: the reduction states a bound that the range arithmetic of TY8
 does not derive from a sum of bits. `zkc::coset::interpolate` and `extend` are written as their
-definitions (a sum over the domain); their kernels are the fast transforms. `zkc::merkle::Tree` is
-a tree over a byte hash: a row is hashed in the canonical layout through the generated writer
-`canonical::write<T>`; a tree over a field-native hash needs the permutation row and the sponge of
+definitions (a sum over the domain); their kernels are the fast transforms. `zkc::merkle` has two
+trees over a byte hash, on the same functions of nodes and paths: in `Tree` a row is hashed in
+the canonical layout through the generated writer `canonical::write<T>`; in `FieldTree` a row is
+an element of a prime field whose bytes are a digest's size, and the row's bytes are the leaf
+with no hash. A tree over a field-native hash needs the permutation row and the sponge of
 layer 3, which are not written. `zkc::kzg::Kzg` states `paired` with pairings and has the two keys
 as types. `zkc::suites::HashChain` is one suite in source; it was not compared with a deployed
 transcript. Every input that the chain or the tree gives its hash begins with a tag of
