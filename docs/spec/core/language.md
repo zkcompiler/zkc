@@ -29,7 +29,8 @@ a wire and in a transcript are those of `T`. A protocol makes no value of one:
 - no catalogue operation and no function that a role performs in a protocol has a
   sealed type among its inputs or results;
 - no coin is drawn at a type that holds one;
-- a message whose type holds a sealed type is a value of that sealed type itself.
+- a message whose type holds a sealed type is a value of that sealed type itself, and the
+  representation of that type holds no sealed type.
 
 The operations that the core owns carry a sealed value into and out of tuples,
 records, sequences and variants, and give only what their operands held. So a role of

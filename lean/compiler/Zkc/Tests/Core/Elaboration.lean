@@ -1107,6 +1107,12 @@ example : sealingError ⟨[.protocol ⟨1⟩ 2 [⟨sealAndNat, [0]⟩] []
     (.mk [0] [.op ⟨2⟩ [1] (.event (.flow .message 0 [1]) sealAndNat) [0]] [])]⟩ =
     some (.protocol ⟨.sealed, at_ 1 2, .nothing⟩) := by decide +kernel
 
+/-- A message of a sealed type whose representation holds a sealed type: the inner value would
+reach a role inside another value. -/
+example : sealingError ⟨[.protocol ⟨1⟩ 2 [⟨.sealed ⟨41⟩ (sealedNat 40), [0]⟩] []
+    (.mk [0] [.op ⟨2⟩ [1] (.event (.flow .message 0 [1]) (.sealed ⟨41⟩ (sealedNat 40))) [0]] [])]⟩ =
+    some (.protocol ⟨.sealed, at_ 1 2, .nothing⟩) := by decide +kernel
+
 /-- No literal reads at a sealed type, whatever its representation reads. -/
 example : literalOf (.sealed ⟨40⟩ .nat) [3] = literalRefused (.sealed ⟨40⟩ .nat) [3] ∧
     literalOf .nat [3] = none := by
