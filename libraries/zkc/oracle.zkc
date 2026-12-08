@@ -31,7 +31,7 @@ pub interface Derived where (Self: Kind):
     spec def settled(residual: Residual) -> bool
     protocol Send roles(H, R)(data: Data @H) -> lower: Lower @H -> R
     protocol Open<n: nat> roles(H, R)(
-        claims: [Pending<Self>; n] @(H, R)
+        claims: [Pending<Self>; n] @H -> R
     ) -> residual: Residual @(H, R)
     law opened<n: nat>(claims: [Pending<Self>; n], residual: Residual):
         settled(residual) == ∀ c ∈ claims, holds(c)

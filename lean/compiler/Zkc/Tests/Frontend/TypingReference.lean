@@ -46,7 +46,8 @@ def expectedTypingRefusals : Array (String × String × Nat) := #[
   ("L-COS2", "TY5", 44), ("L-COS3", "TY5", 52), ("R-TY8b", "TY8", 2), ("V-E3", "SX2", 3),
   ("T-F2", "FN3", 5), ("M-FRA8", "TY8", 79), ("N-SP10f", "SP10", 3), ("M-SUM8", "SP9", 41),
   ("M-SUM12", "NL6", 30), ("N-NL6b", "NL6", 10), ("N-SP12a", "SP12", 8), ("N-SP12c", "SP12", 8),
-  ("N-SP12g", "SP12", 8), ("N-TY6g", "TY6", 8), ("X-SP12a", "SP12", 15), ("M-FRA21", "SP12", 176),
+  ("N-SP12g", "SP12", 8), ("N-TY6g", "TY6", 8), ("N-TY6k", "TY8", 3), ("X-SP12a", "SP12", 15),
+  ("M-FRA21", "SP12", 176),
   ("M-FRA22", "NL6", 176), ("N-SP10b", "TY7", 4),
   -- protocol bodies
   ("T-X1", "SX2", 4), ("T-X2", "SX4", 5), ("M-SUM3", "SX4", 82), ("T-P7", "EV1", 4),

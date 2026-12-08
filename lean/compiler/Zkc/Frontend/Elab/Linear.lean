@@ -203,6 +203,15 @@ mutual
           if let some argument := arguments[position]? then expr argument
         for binder in results do
           if let some binder := binder then bind binder
+      | .oracleSend binder payload .. => do
+        expr payload
+        if let some binder := binder then bind binder
+      | .query binder handle _ positions .. => do
+        expr handle
+        expr positions
+        if let some binder := binder then bind binder
+      -- an `open` is the use of the claims that it takes
+      | .open claims => claims.forM fun claim => claim.parts.forM expr
     | .error _ binders => binders.forM bind
 end
 

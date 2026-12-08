@@ -263,6 +263,8 @@ mutual
     | .draw binder law owner receivers => emitCoin mark.id binder law owner receivers.toList
     | .sample binder law owner => emitCoin mark.id binder law owner []
     | .attempt .. => throw (EmitFailure.waiting "an `attempt` (a later layer)")
+    | .oracleSend .. | .query .. | .open _ =>
+      throw (EmitFailure.waiting "the stored form of the events of an oracle (layer D)")
     | .apply results callee arguments specification roleMap order proofArguments => do
       -- each argument at the mapped holders of its port, in the order written
       let mut operands : Array ValueName := arguments.map fun _ => 0

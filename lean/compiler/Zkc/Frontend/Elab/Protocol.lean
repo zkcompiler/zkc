@@ -39,7 +39,10 @@ def elabProtocolBody (name : String) (signature : Typed.ProtocolSignature)
     else if port.holders.isEmpty then
       refuseHere "HO5" port.binder.span
         s!"port `{port.binder.name}` has no holders: write `{port.binder.name}: T @P`, or `spec {port.binder.name}: T`"
-    ports := ports.push { binder, holders := port.holders, specification := port.specification }
+    let reader ← if port.specification then pure none else
+      placementReader port.binder.name port.binder.span closed.type port.holders port.readers
+    ports := ports.push { binder, holders := port.holders, reader
+                          specification := port.specification }
   let statements ← elabStmts statements
   -- the results: one value per result of the head, the components of a returned tuple when the
   -- head has several
@@ -58,8 +61,9 @@ def elabProtocolBody (name : String) (signature : Typed.ProtocolSignature)
     | none, _ => refuseHere "FN4" default s!"`{name}` returns its results with `return`"
   let mut results : Array Typed.BodyResult := #[]
   for (result, component) in declared.zip components do
+    let reader ← placementReader result.name component.span result.type result.holders result.readers
     let value ← recovered component.span result.type (elabAt component result.type)
-    results := results.push { name := result.name, value, holders := result.holders }
+    results := results.push { name := result.name, value, holders := result.holders, reader }
   return { roster := signature.roster, ports, statements, results }
 
 end Zkc.Frontend.Elab

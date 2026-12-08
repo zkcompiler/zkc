@@ -54,7 +54,7 @@ protocol X roles(P, V)(h: Oracle<table<index<8>, 8>> @P -> V):
 module t
 use zkc::polynomial::{poly}
 type F = primitive("bls12-381.fr")
-protocol Settle roles(P, V)(owed: Pending<poly<F, 8>> @(P, V)):
+protocol Settle roles(P, V)(owed: Pending<poly<F, 8>> @P -> V):
     open owed
 protocol X roles(P, V)(f: Oracle<poly<F, 8>> @P -> V):
     z <- draw F from V to P
@@ -130,7 +130,7 @@ module t
 use zkc::polynomial::{poly}
 use zkc::security::{completeness}
 type F = primitive("bls12-381.fr")
-protocol Ask roles(P, V)(f: Oracle<poly<F, 8>> @P -> V) -> (row: F @(P, V), owed: Pending<poly<F, 8>> @(P, V)):
+protocol Ask roles(P, V)(f: Oracle<poly<F, 8>> @P -> V) -> (row: F @(P, V), owed: Pending<poly<F, 8>> @P -> V):
     z <- draw F from V to P
     (a, c) <- query f at z deferred
     return (a, c)
@@ -390,6 +390,6 @@ pub module probe<F: Field, size: nat>: Kind + Derived:
     protocol Send roles(A, B)(stuff: bool @B):
         x <- send true + 1 to A
     protocol Open<n: nat> roles(H, R)(
-        claims: [Pending<Self>; n] @(H, R)
+        claims: [Pending<Self>; n] @H -> R
     ) -> residual: Residual @(H, R):
         return ()

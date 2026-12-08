@@ -42,10 +42,10 @@ def mayHaveField (view : ProtocolView) (role : Option Nat) : EventAudience → B
 /-- Classify an event for the requested view before asking for its shape. A local
 choice, loop or private sample imposes no field on an uninvolved role. -/
 def eventFields (view : ProtocolView) (role : Option Nat) (sources : Array SourceEvent)
-    (events : Array Typed.CheckedEvent) : CompileM (Array Typed.ViewField) := do
+    (events : Array Typed.CheckedEvent) (roles : Typed.Roles) : CompileM (Array Typed.ViewField) := do
   let mut fields := #[]
   for occurrence in events do
-    let .event _ id event _ nested _ := occurrence | do
+    let .event node id event _ nested _ := occurrence | do
       if let .untypedLoop span := occurrence then
         if let some site := sources.find? (fun s => span.startByte <= s.span.startByte &&
             s.span.startByte < span.stopByte && mayHaveField view role s.audience) then
@@ -59,6 +59,13 @@ def eventFields (view : ProtocolView) (role : Option Nat) (sources : Array Sourc
       | .draw _ _ owner to => .transfer to (some owner)
       | .sample _ _ owner | .attempt _ owner => .privateCoins (some (.single owner))
       | .apply .. => .unresolved
+      -- the data of an oracle is a field of a run and is not received; the rows of a query are
+      -- received by its reader (§8)
+      | .oracleSend .. => .transfer #[] none
+      | .query .. => .transfer ((roles.openings[node]?).elim #[] fun (_, reader) => #[reader]) none
+      -- an `open` has no field
+      | .open _ => .privateCoins (some RoleSet.empty)
+    if event matches .open _ then continue
     unless mayHaveField view role audience do continue
     if let .apply _ _ _ _ participants .. := event then
       unless role.all participants.contains do continue
@@ -68,6 +75,14 @@ def eventFields (view : ProtocolView) (role : Option Nat) (sources : Array Sourc
       | .draw _ law .. | .sample _ law .. => drawType law
       | .attempt .. => throw (pending "coins of an attempt")
       | .apply .. => throw (pending "protocol application")
+      | .oracleSend _ data .. => pure data.type
+      | .query binder _ _ _ _ deferred =>
+        let bound : Option ClosedType := binder.map (·.type)
+        match bound, deferred with
+        | some (ClosedType.tuple #[rows, _] _), true => pure rows
+        | some rows, false => pure rows
+        | _, _ => throw (pending "the rows of a query that binds no name")
+      | .open _ => throw (pending "an `open`")
     fields := fields.push ⟨.event id, name, type⟩
   return fields
 
@@ -95,7 +110,7 @@ def deriveViewFields (inst : InstanceId) (view : ProtocolView) (place : Span) :
     return fields
   discard <| checkedViewProtocol inst place
   let some checked := (← getResults).checked? inst | throw (.defect "missing checked protocol")
-  let fields ← eventFields view role head.events checked.events
+  let fields ← eventFields view role head.events checked.events checked.roles
   let mut names : Std.HashSet String := {}
   for f in fields do
     if names.contains f.name then refuse "SX9" place s!"ambiguous generated view selector `{f.name}`"

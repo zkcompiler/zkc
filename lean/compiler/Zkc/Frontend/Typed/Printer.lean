@@ -225,6 +225,26 @@ mutual
         let specification ← specification.mapM fun (port, value) => do
           return s!"spec {port} = {← expr value}"
         line depth s!"({joined (← results.mapM optionalBinder)}) <- apply {(← read).renderer.instance applied}({joined ((← arguments.mapM expr) ++ specification)}) @({joined (← roleMap.mapM roleText)}) [event {number}]"
+      | .oracleSend bound payload kind sender reader =>
+        let sender ← match sender with
+          | some role => pure s!" from {← roleText role}"
+          | none => pure ""
+        line depth s!"{← optionalBinder bound} <- send {← expr payload}{sender} to {← roleText reader} as oracle<{(← read).renderer.instance kind}> [event {number}]"
+      | .query bound handle opener positions count deferred =>
+        let opener ← match opener with
+          | some role => pure s!" from {← roleText role}"
+          | none => pure ""
+        let count := match count with
+          | some count => s!" ({count} positions)"
+          | none => ""
+        let deferred := if deferred then " deferred" else ""
+        line depth s!"{← optionalBinder bound} <- query {← expr handle}{opener} at {← expr positions}{count}{deferred} [event {number}]"
+      | .open claims =>
+        let claims ← claims.mapM fun
+          | .held value => expr value
+          | .inPlace _ handle position row => do
+            return s!"{← expr handle} at {← expr position} == {← expr row}"
+        line depth s!"open {joined claims} [event {number}]"
     | .error _ binders => do
       line depth s!"error ({joined (← binders.mapM binder)})"
 end

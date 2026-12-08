@@ -80,6 +80,10 @@ end Zkc.Frontend.SignatureTable
 
 namespace Zkc.Frontend.Static
 
+/-- A member of a sort of a fresh type is not read in the opaque typing yet. -/
+def memberOfFreshType :=
+  "a member of a sort of a type member of a module parameter, in the opaque typing (SP12)"
+
 open Syntax
 open Names (segmentsOf segmentArgs segmentName)
 

@@ -77,6 +77,52 @@ mutual
 end
 
 instance : BEq ClosedType := ⟨ClosedType.beq⟩
+
+namespace ClosedType
+
+/-- The type `Oracle<K>` of the handles of a kind. -/
+def handle (kind : InstanceId) : ClosedType := .nominal "oracle.handle" #[.module kind]
+
+/-- The type `Pending<K>` of the claims of a kind. -/
+def claim (kind : InstanceId) : ClosedType := .nominal "oracle.claim" #[.module kind]
+
+/-- The kind of a handle type `Oracle<K>`. -/
+def handleKind? : ClosedType → Option InstanceId
+  | .nominal "oracle.handle" #[.module kind] => some kind
+  | _ => none
+
+/-- Whether a value of the type has a handle of an oracle in it. -/
+partial def holdsHandle : ClosedType → Bool
+  | .nominal "oracle.handle" _ => true
+  | .seq element _ => element.holdsHandle
+  | .tuple components _ => components.any holdsHandle
+  | _ => false
+
+/-- Whether a value of the type has a claim in it. -/
+partial def holdsClaim : ClosedType → Bool
+  | .nominal "oracle.claim" _ => true
+  | .seq element _ => element.holdsClaim
+  | .tuple components _ => components.any holdsClaim
+  | _ => false
+
+/-- Whether a value of the type has a handle or a claim in it: such a value is placed
+`@H -> R`, with one reader (OR2). -/
+def placed (type : ClosedType) : Bool := type.holdsHandle || type.holdsClaim
+
+/-- Whether a value of the type is claims and nothing else: a `Pending<K>`, or a tuple or a
+collection of such (OR6). -/
+partial def claimsOnly : ClosedType → Bool
+  | .nominal "oracle.claim" _ => true
+  | .seq element _ => element.claimsOnly
+  | .tuple components _ => !components.isEmpty && components.all claimsOnly
+  | _ => false
+
+/-- The levels of collection of a type: `[[T; m]; n]` has two. -/
+partial def levels : ClosedType → Nat
+  | .seq element _ => element.levels + 1
+  | _ => 0
+
+end ClosedType
 instance : BEq StaticValue := ⟨StaticValue.beq⟩
 
 /-- The hash of a natural, over all of it. The hash that Lean gives a natural reads its low 64

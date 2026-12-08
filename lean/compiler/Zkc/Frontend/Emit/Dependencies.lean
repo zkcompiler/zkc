@@ -44,9 +44,9 @@ mutual
     | .scope _ body => body.foldl calledInStmt found
     | .event _ _ what =>
       match what with
-      | .send _ payload _ _ => calledInExpr found payload
+      -- a specification argument of an application is no deployed code
       | .apply _ _ arguments .. => arguments.foldl calledInExpr found
-      | .draw .. | .sample .. | .attempt .. => found
+      | other => other.reads.foldl calledInExpr found
     | .error .. => found
 end
 

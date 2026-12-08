@@ -62,13 +62,7 @@ mutual
       | .stepped iterations => iterations.findSome? fun (Iteration.iteration _ statements values) =>
           (statements.findSome? (Stmt.find? id)).orElse fun _ => values.findSome? (Expr.find? id)
     | .scope _ body => body.findSome? (Stmt.find? id)
-    | .event _ _ what =>
-      match what with
-      | .send _ payload _ _ => payload.find? id
-      | .apply _ _ arguments specification .. =>
-        (arguments.findSome? (Expr.find? id)).orElse fun _ =>
-          specification.findSome? fun (_, value) => value.find? id
-      | .draw .. | .sample .. | .attempt .. => none
+    | .event _ _ what => what.reads.findSome? (Expr.find? id)
     | .error .. => none
 end
 
@@ -107,13 +101,56 @@ mutual
           (statements.findSome? Stmt.firstError?).orElse fun _ => values.findSome? Expr.firstError?
       | .empty .. => none
     | .scope _ body => body.findSome? Stmt.firstError?
-    | .event _ _ what =>
-      match what with
-      | .send _ payload _ _ => payload.firstError?
-      | .apply _ _ arguments specification .. =>
-        (arguments.findSome? Expr.firstError?).orElse fun _ =>
-          specification.findSome? fun (_, value) => value.firstError?
-      | .draw .. | .sample .. | .attempt .. => none
+    | .event _ _ what => what.reads.findSome? Expr.firstError?
+end
+
+mutual
+  /-- The values that `pick` gives on the nodes of an expression, its statements included, in
+  the order of the tree. A node that `pick` takes is not entered. -/
+  partial def Expr.collect {α : Type} (pick : Expr → Option α) (found : Array α := #[]) :
+      Expr → Array α
+    | expr =>
+      match pick expr with
+      | some value => found.push value
+      | none =>
+        match expr with
+        | .literal .. | .staticValue .. | .local .. => found
+        | .apply _ _ arguments => arguments.foldl (fun found part => part.collect pick found) found
+        | .construct _ _ parts => parts.foldl (fun found part => part.collect pick found) found
+        | .project _ target _ _ => target.collect pick found
+        | .convert _ _ value _ => value.collect pick found
+        | .conditional _ _ condition onTrue onFalse =>
+          onFalse.collect pick (onTrue.collect pick (condition.collect pick found))
+        | .block _ statements result =>
+          result.collect pick (statements.foldl (fun found statement => statement.collect pick found) found)
+        | .error _ evaluated => evaluated.foldl (fun found part => part.collect pick found) found
+
+  partial def Stmt.collect {α : Type} (pick : Expr → Option α) (found : Array α := #[]) :
+      Stmt → Array α
+    | .bind _ _ value _ | .unpack _ _ value _ | .update _ _ value _ => value.collect pick found
+    | .guard _ condition _ _ => condition.collect pick found
+    | .if _ condition onTrue onFalse _ =>
+      let found := condition.collect pick found
+      let found := onTrue.foldl (fun found statement => statement.collect pick found) found
+      onFalse.foldl (fun found statement => statement.collect pick found) found
+    | .match _ scrutinee _ _ cases _ =>
+      cases.foldl (init := scrutinee.collect pick found) fun found (.case _ _ _ body) =>
+        body.foldl (fun found statement => statement.collect pick found) found
+    | .for _ (.loop _ domain _ body) _ =>
+      let found := match domain with
+        | .range start stop _ => stop.collect pick (start.collect pick found)
+        | .collection source _ _ => source.collect pick found
+      let suite (found : Array α) (statements : Array Stmt) (values : Array Expr) : Array α :=
+        values.foldl (fun found value => value.collect pick found)
+          (statements.foldl (fun found statement => statement.collect pick found) found)
+      match body with
+      | .uniform statements values => suite found statements values
+      | .stepped iterations => iterations.foldl (init := found) fun found
+          (Iteration.iteration _ statements values) => suite found statements values
+      | .empty .. => found
+    | .scope _ body => body.foldl (fun found statement => statement.collect pick found) found
+    | .event _ _ what => what.reads.foldl (fun found part => part.collect pick found) found
+    | .error .. => found
 end
 
 namespace FunctionBody

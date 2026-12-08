@@ -63,8 +63,73 @@ private def checkConformanceBlocks (blocks : Array ParsedBlock) (load : Loader) 
     expectTrue (checked.contains id) s!"{id}: the contract error must be found before instantiation"
   note s!"Through name resolution: {accepted} positive cases, {early} early refusals, {later} negative cases left to later phases"
   note s!"Through body typing: {clean} positive cases without an error and {refused} refused; {listed} negative cases refused by a listed rule, {other} by another rule, {silent} without an error"
-  expectTrue ((clean, refused, listed, other, silent) == (177, 0, 200, 2, 142))
+  expectTrue ((clean, refused, listed, other, silent) == (179, 0, 213, 0, 132))
     "the outcomes of the reference cases through body typing differ from the recorded counts"
+
+/-- What body typing makes of each block of the oracles' file: the rules of its refusals, or
+what its bodies wait for, or nothing. A block that waits is typed as far as its bodies go and
+is not emitted: the stored form of an oracle's events, a commitment line, an `oracle def` and
+the generated member `write` are not built. V-C2 waits in the library module of KZG, where a
+point of a type member is scaled. -/
+private def oracleBlocks : List (String × String) := [
+  ("T-O1", "refused OR8"), ("T-O1b", "waits: the stored form of the events of an oracle (layer D)"),
+  ("T-O2", "refused LN2"), ("T-O3", "refused LN2"), ("T-O4", "refused OR2"),
+  ("T-O5", "waits: a call of an oracle function"),
+  ("T-O6", "waits: the stored form of the events of an oracle (layer D)"),
+  ("T-O7", "waits: the stored form of the events of an oracle (layer D)"),
+  ("S-O2", "refused OR4"), ("S-O2b", "waits: the stored form of the events of an oracle (layer D)"),
+  ("S-O2c", "refused OR3"), ("S-O4a", "refused LN3"), ("S-O4b", "refused LN2"),
+  ("I-8b", "refused TY5"), ("I-6", "waits: the stored form of the events of an oracle (layer D)"),
+  ("R-OR1a", "waits: the stored form of the events of an oracle (layer D)"),
+  ("R-OR3a", "refused OR3"), ("R-OR3b", "refused OR3"), ("R-OR4a", "refused OR4"),
+  ("R-OR8a", "refused OR8"),
+  ("R-SX9a", "waits: the stored form of the events of an oracle (layer D)"),
+  ("R-SX9g", "waits: the generated member `write` (§8)"),
+  ("R-TY16a", "waits: the stored form of the events of an oracle (layer D)"),
+  ("R-SC5e", "waits: the stored form of the events of an oracle (layer D)"),
+  ("R-SC5f", "waits: the stored form of the events of an oracle (layer D)"),
+  ("R-SC5g", "waits: the stored form of the events of an oracle (layer D)"),
+  ("R-SC5h", "waits: the stored form of the events of an oracle (layer D)"),
+  ("V-S9", "waits: the stored form of the events of an oracle (layer D)"),
+  ("V-S10", "waits: the stored form of the events of an oracle (layer D)"),
+  ("V-C1", "waits: the stored form of the events of an oracle (layer D)"),
+  ("V-C2", "waits: a member of a sort of a type member of a module parameter, in the opaque typing (SP12)"),
+  ("V-P1", "typed"),
+  ("N-SX9a", "waits: the stored form of the events of an oracle (layer D)"),
+  ("N-SP8c", "refused SP8")]
+
+/-- Every block of the oracles' file, by its name, against `oracleBlocks`. -/
+private def checkOracleBlocks (blocks : Array ParsedBlock) (load : Loader) : TestM Unit := do
+  let context := Typing.withProtocolBodies {vocabulary}
+  let mut seen := 0
+  for pb in blocks do
+    unless pb.fileName == "layer-d.txt" do continue
+    if pb.block.expect.startsWith "skip" then continue
+    seen := seen + 1
+    let assembly ← assemble pb.inputs load
+    let mut state : Compile.State := {}
+    for phase in Driver.sourcePhases assembly do state := (phase.runIn context state).2
+    for phase in #[Driver.types, Driver.defaults, Driver.defaultBodies] do
+      state := (phase.runIn context state).2
+    let rules := ((state.log.entries.filter (·.isError)).map (·.rule)).foldl
+      (fun found rule => if found.contains rule then found else found.push rule) #[]
+    let waits := state.results.roots.foldl (init := #[]) fun found (id, _) =>
+      match state.results.body? id with
+      | some (.waiting reason) =>
+        -- a root whose signature waits for a body names the body's reason
+        let reason := reason.replace "a type of the signature that is not evaluated here: " ""
+        if found.contains reason then found else found.push reason
+      | _ => found
+    let outcome :=
+      if !rules.isEmpty then s!"refused {" ".intercalate rules.toList}"
+      else if !waits.isEmpty then s!"waits: {"; ".intercalate waits.toList}"
+      else "typed"
+    match oracleBlocks.lookup pb.block.id with
+    | some expected =>
+      expectTrue (outcome == expected) s!"{pb.block.id}: expected `{expected}`, got `{outcome}`"
+    | none => failure s!"{pb.block.id}: a block of the oracles' file without a recorded outcome: `{outcome}`"
+  expectTrue (seen == oracleBlocks.length)
+    s!"the oracles' file has {seen} blocks that are run and {oracleBlocks.length} recorded outcomes"
 
 /-- SC1 and SP11 distinguish a scheme's deployment arguments from the goal's spec values. -/
 private def checkSchemeArguments (blocks : Array ParsedBlock) : TestM Unit := do
@@ -253,6 +318,7 @@ def suite (repository : Repository) (fixtures? : Option SharedFixtures := none) 
       "    m <- send a to V", "protocol Caller roles(P, V)(a: bool @P):",
       "    " ++ call, ""]) rule
   checkConformanceBlocks blocks load
+  checkOracleBlocks blocks load
   checkSchemeArguments blocks
 
 end Zkc.Tests.Frontend.SourceConformance

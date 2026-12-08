@@ -159,7 +159,7 @@ def conformanceNamesSuite (repository : Repository) (fixtures? : Option SharedFi
   for entry in waiting do note s!"waiting for typing: {entry}"
   for (id, rule, _) in expectedNameRefusals do
     unless seen.contains id do failure s!"{id}: expected to be refused by {rule}; not found"
-  expectTrue (total == 328) s!"expected the 328 tests of layer A, found {total}"
+  expectTrue (total == 331) s!"expected the 331 tests of layer A, found {total}"
 
 /-- Every module of `libraries/` as a root resolves, with every module it reaches. -/
 def libraryNamesSuite (repository : Repository) (fixtures? : Option SharedFixtures := none) :

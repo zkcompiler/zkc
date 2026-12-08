@@ -105,6 +105,21 @@ The contract of a protocol generic over a module parameter is typed in both typi
 The frontend driver checks locations in the reference tables, compares emitted programs across
 formatting, and runs independent conformance cases.
 
+The frontend types and places the oracles of primitive kinds: the types `Oracle<K>` and
+`Pending<K>`, the placement `@H -> R` of a handle and of a claim at a port and a result, an
+oracle `send`, a `query` at one handle with one position or a sized collection of positions,
+`deferred`, `open` with held claims and claims in place, the functions of the oracle library on a
+handle and a claim, and `+`, `-` and `*` on handles of a kind that implements `Linear`. A claim
+is linear, and the placement pass gives each event its committing holder, its opener and its
+reader. A protocol with such an event is typed and then waits for the stored form of the events
+of an oracle; the test of the frontend records what each block of the oracles' conformance file
+gives. The core admits that stored form as it is, written by hand under no commit line
+(`Zkc/Tests/CoreExec/LineOracles.lean`): a handle is a token of a sealed type at its holders and
+its reader, a claim is a linear record at the reader, and an `open` is a request for an opening,
+a flow of the proof and a request for a check. Not done: the producer of that stored form, an
+`oracle def` and derived kinds, a `mut` name of handles that starts empty, and the scaling of a
+point whose type is a type member of a module parameter, which waits in the opaque typing.
+
 A specification function, relation or instantiated law can wait for the checked form of a
 specification. The rational sum in `bound` and the quotient in `fragments::birthday` wait
 because the frontend cannot decide body facts across these operations. A reachable signature
@@ -689,8 +704,8 @@ lines where the scheme has no commit line (`Lines.provesServed_plain`,
 protocol written by hand under one line and, with oracles of two types in two rounds, under a
 line for each round (its own module and its own `answer`), with toy commitment modules: the served prover asks the world nothing, the served verifier accepts the
 proof and stops at its `check` on a changed one; the refusals have rows in
-`Zkc/Tests/CoreExec/LineResolution.lean`. Not done: the frontend constructs no commit line (a
-`commit` line of the source is refused); a line names no site of a key, so a member's key is
+`Zkc/Tests/CoreExec/LineResolution.lean`. Not done: the frontend constructs no commit line (a scheme
+with a `commit` line of the source waits); a line names no site of a key, so a member's key is
 the unit; no statement relates a run of a served role to a run of the role with its requests
 answered below, and none relates a `check` that returns to the kind's `answer`. Of the
 verifier as the program has it, in a scheme with a commit line

@@ -153,9 +153,10 @@ def lowerSteps (env : Env) (steps : Array (DeclarationId × Option StaticArgs)) 
     return (id, ← args.mapM (Names.Written.staticArguments env.file)))
 
 
-/-- Whether a type is linear: a linear record, or a collection, a tuple or a variant with a
-linear component (LN1). -/
+/-- Whether a type is linear: a linear record, a claim `Pending<K>`, or a collection, a tuple or
+a variant with a linear component (LN1). -/
 partial def isLinear (state : Compile.State) : ClosedType → Bool
+  | .nominal "oracle.claim" _ => true
   | .record id => match state.table.content? id with
     | some (.record linear fields) => linear || fields.any (isLinear state ·.2)
     | _ => false
@@ -327,10 +328,6 @@ mutual
     | .specification inst => (nameOfInstance state family .specification inst).getD whole
     | _ => whole
 end
-
-/-- A member of a sort of a fresh type is not read in the opaque typing yet. -/
-def memberOfFreshType :=
-  "a member of a sort of a type member of a module parameter, in the opaque typing (SP12)"
 
 /-- A second application of an interface that has a member, at arguments that the reading does
 not find to be those of the first: the application that the text writes is not dropped, and

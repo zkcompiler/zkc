@@ -1566,7 +1566,10 @@ declares for it:
 Every other operation of the general tables is absent on it: `==` and `!=` (TY12) unless `I`
 declares `equal`, the order, `match`, literals, and the operators and forms whose function `I`
 does not declare. An operator that is absent on it is absent on every tuple, record, variant
-and collection that contains it (TY12). What does not observe a value stays: it may be bound,
+and collection that contains it (TY12). In a specification `==` and `!=` stay where `I`
+declares no `equal`: a specification states that two values are equal and computes nothing,
+and the values of every type are equal or not; the instance typing reads the equality at the
+type of the instance (TY12). What does not observe a value stays: it may be bound,
 passed, returned, sent,
 placed in a tuple, a record or a collection, and taken out again by position. The opaque typing
 resolves every operator, mathematical form and dot call on a value of the fresh type to a member
@@ -1873,7 +1876,10 @@ checked as a whole: every number in it checks against the one type, and its oper
 of that type. It takes the type from the first of these that applies:
 
 1. the expected type, where the context gives one: a type annotation, a parameter, a port, a
-   field, a result type, the element type of a collection whose type is expected. The update
+   field, a result type, the element type of a collection whose type is expected. Where a
+   collection type is expected of `x ++ y`, its element type is expected of the elements of
+   each operand that is written as a collection (a sequence literal, `[v; s]`, a
+   comprehension, or a `++` of such); the sizes are the operands' own. The update
    of a `mut` name declared without a type gives none (TY10);
 2. its sibling, typed first, on whichever side the sibling stands: the other arm of an
    `if … then … else`; the other operand of `+`, `-`, `*`, `/`, `%`, `==`, `!=`, `<`, `<=`, `>`
@@ -2079,12 +2085,13 @@ evaluated in the order of the domain and the first stop is the stop of the form.
 element of the `Scalar` of the elements, a ring.
 
 **TY12. Equality and order.** `==` and `!=` apply to every data type, structurally, unless the
-home module of the type declares `equal` (NL6); an opaque type member has them only where its interface declares `equal` or gives it a
-sort (SP12); the two sides have a join; collections of
+home module of the type declares `equal` (NL6); an opaque type member has them in deployed
+code only where its interface declares `equal` or gives it a sort, and in a specification
+always (SP12); the two sides have a join; collections of
 different static sizes are a type error. They do not apply to linear values and handles. An
 operator applies to a composite (a tuple, a record, a variant, a collection) only when it
-applies to every component: `==` on a composite that contains an opaque type member without
-`equal` is refused in the opaque typing, with the message of SP12, so that equality does not
+applies to every component: `==` in deployed code on a composite that contains an opaque type
+member without `equal` is refused in the opaque typing, with the message of SP12, so that equality does not
 pass opacity through a container. `<`,
 `<=`, `>`, `>=` apply to naturals (and to `rational` in specifications). **Message:** "field
 elements are not ordered; compare `<F>::to_nat(<x>)`", where `to_nat` is a member of the sort
@@ -2520,9 +2527,9 @@ value: open it, return it or pass it on".
 
 ### 6.10 Oracles
 
-*State: layer D, carried; not frozen. A redesign is pending, and its
-direction is settled: a claim is one handle, one position and one row, and a
-deferred query at `m` positions yields `m` claims; `open` consumes the claims and applies the
+*State: layer D, carried; not frozen. A claim is one handle, one position and one row, and a
+deferred query at `m` positions yields `m` claims (OR4, OR5). The redesign of derived kinds is
+pending, and its direction is settled: `open` consumes the claims and applies the
 kind's `Open` to what they hold (the lower handles, the positions, the rows), so that `Open`
 neither reads nor consumes a `Pending<Self>`; `Residual` takes the size of the block; an
 `oracle def` may take a sized collection of handles of one kind as one parent; the soundness of
@@ -2530,8 +2537,7 @@ neither reads nor consumes a `Pending<Self>`; `Residual` takes the size of the b
 the law `opened`; the commitment of an input handle of a derived kind is its `Send`, run by the
 host of the prover; `Commitment` is completed with a combination for a `Linear` kind, coins for
 an opening, and hiding, binding and extractability as properties that a goal names. Until that
-redesign is written, OR4, OR5, OR7, OR9 and OR10 stand as below and are marked superseded,
-pending.*
+redesign is written, OR7, OR9 and OR10 stand as below and are marked superseded, pending.*
 
 **OR1. Kinds.** A kind is a module that implements the interface `Kind` of `zkc::oracle`: types
 `Data` (what a holder has), `Position` and `Row`, and a function `answer(data, position)`, which
@@ -2558,7 +2564,10 @@ expressible (§10.2).
 **OR2. Handles.** `h: Oracle<K> @H -> R`: the data is at the roles of `H`, the right to ask at the
 one role of `R`; `H` and `R` are disjoint. As an operand a handle is held by `H ∪ R` (HO1).
 `data(h): K::Data` is formed by the roles of `H`; it is a value of a sized type, which a
-specification reads by position. Tuples and collections of handles have one placement. A handle
+specification reads by position. A claim is placed in the same way, `c: Pending<K> @O -> R`,
+with its one opener `O` in the place of the holders: a port and a result whose type has a
+handle or a claim in it write `@H -> R`, and no other port does. Tuples and collections of
+handles and of claims have one placement. A handle
 is passed only to `data`, `lower` (inside the module of its kind), an instance of an `oracle def`,
 a port of an application, the handle operators and `collect`; it is not sent and is not a field
 of a declared record. A `mut` collection of handles that starts empty writes its placement
@@ -2583,21 +2592,22 @@ commitment and one site. **Messages:** "an oracle is sent to one reader"; "`<val
 `<[F; 4]>`; the data of `<table<F, 8>>` is a `<[F; 8]>`"; "the shape of an oracle is in the
 static arguments of its kind: write `as oracle<table<T, n>>`".
 
-**OR4. Query.** *Superseded, pending: a deferred query at `m` positions is to yield `m` claims.*
+**OR4. Query.**
 
 ```text
-           h placed @H -> {r}     o the role written after `from`, or H = {o}
-           hold(ps) ⊇ {o, r}     ps zipped against h
+           h : Oracle<K> placed @H -> {r}     o the role written after `from`, or H = {o}
+           hold(ps) ⊇ {o, r}
 (O-Query) ─────────────────────────────────────────────────────────────────
            Γ ⊢ rows <- query h [from o] at ps ⊣ Γ, rows : rows of K @ {o, r}          act = {o, r}
-           Γ ⊢ (rows, c) <- query h [from o] at ps deferred ⊣ Γ, rows : …, c : Pending<K> @ {o, r}
+           Γ ⊢ (rows, c) <- query h [from o] at ps deferred ⊣ Γ, rows : …, c : claims of K @ {o} -> {r}
 ```
 
-A query has one opener `o`; it is written when the data has several holders. `h` may be a tuple
-or a collection of handles with one placement; `ps` is zipped against it: a tuple against a
-tuple, a collection against a collection of the same size; at one handle, one position gives
-`K::Row` and a collection of `n` positions gives `[K::Row; n]`. The claim `c` has the structure
-of `h`. A position has the type `K::Position`; nothing is tested at run time, and a position that
+A query has one opener `o`; it is written when the data has several holders. A query is at one
+handle: several handles are several queries, and one `open` opens their claims together (OR6).
+`ps` is one position or a sized collection of positions, and which of the two is read from its
+type: a collection of positions has one more level of collection than `K::Position`. One
+position gives `K::Row` and, with `deferred`, one claim `Pending<K>`; `n` positions give
+`[K::Row; n]` and `[Pending<K>; n]`, one claim a position. A position has the type `K::Position`; nothing is tested at run time, and a position that
 a role received was decoded at that type (TY14). One query is one block and one site: an exchange
 of the rows `K::answer(data(h), p)` from the opener to the reader (part `rows`) and, without
 `deferred`, the opening of its claims (part `opening`). Without `deferred` every row is proved;
@@ -2605,8 +2615,9 @@ with it nothing is proved and the claim `c` is owed. **Messages:** "the data of 
 <S, P>: write `query <h> from <S> at …`"; "`query <h> at <ps>`: <P> does not hold `<ps>`; draw it
 `to <P>` or send it"; "a position of `<table<F, 8>>` is a `index<8>`; `<z>` gives a `index<9>`".
 
-**OR5. Claims.** *Superseded, pending: a claim is to be one handle, one position and one row.* `pending(h, p, v)` and, inside `open`, `h at p == v` form a `Pending<K>` held by
-the opener and the reader of `h`, with `p: K::Position` and `v: K::Row` held by both. Forming a
+**OR5. Claims.** A claim is one handle, one position and one row. `pending(h, p, v)` and,
+inside `open`, `h at p == v` form a `Pending<K>` held by
+the opener and the reader of `h`, placed `@o -> r`, with `p: K::Position` and `v: K::Row` held by both. Forming a
 claim is an expression: no site, nothing moves. A claim in place is written on a handle whose
 data has one holder.
 
@@ -2655,7 +2666,7 @@ shape line and no premise; its body is the line `at i: e`".
 `type Lower` (the handles that a handle of the kind stands for), `type Residual` (the claims on
 lower kinds that an opening leaves), the protocol
 `Send roles(H, R)(data: Data @H) -> lower: Lower @H -> R`, the protocol
-`Open<n: nat> roles(H, R)(claims: [Pending<Self>; n] @(H, R)) -> residual: Residual @(H, R)`,
+`Open<n: nat> roles(H, R)(claims: [Pending<Self>; n] @H -> R) -> residual: Residual @(H, R)`,
 the specification function `settled(residual)`, and the law
 `opened: settled(residual) == ∀ c ∈ claims, holds(c)`. `Open` takes an ordered block; the law is
 what a goal about the kind rests on (OR7). A derived kind is chosen by a static argument. A send,
@@ -3618,9 +3629,12 @@ operation.
 
 ### 7.6 Oracles
 
-*State: layer D, carried; superseded, pending the redesign of derived kinds (the claims of a deferred
-query, the expansion of `open` on a derived kind, the commitment of an input handle of a derived
-kind).*
+*State: layer D, carried; superseded. The core has no form of an oracle: a handle is a token of
+a sealed type at its holders and its reader, a claim is a linear record at the reader, and an
+oracle send, a query and an `open` are requests to a commitment service and flows between
+roles. The table below is the earlier lowering; it is rewritten with the producer of that stored
+form, and the rows of derived kinds with their redesign (the expansion of `open` on a derived
+kind, the commitment of an input handle of a derived kind).*
 
 Nothing is tested at an oracle send or at a query: the shape is in the types.
 
@@ -3917,6 +3931,8 @@ smallest choice that keeps the document set consistent.
 | 23 | A kernel may stand on a member definition; a function that can stop has none | FN5 |
 | 24 | The forms without a production have their own messages, and their words are not reserved | GR6 |
 | 25 | Carried: a loop writes no maximum and no type for its state; `for … collect`; arithmetic on naturals never stops; `nat` is a run-time type; numerals among natural arguments are written by name; a brace import binds the listed names; a local name is bound once; `@D` on `reduces` and `proves`; `Self`; the argument `claims` of a goal; a type is not bound to an asset; an oracle without a `commit` line stays ideal under `interactive`; the formatter keeps `prover P` and type annotations; a `def` without `->` returns `()`; a closed expression that can stop acts; `query h from o at ps`; a loop of zero iterations types nothing; `==` is `equal` when declared; form (A) for stepped loops; a list may end with `,` | — |
+| 26 | Added after the freeze, and adding only: in a specification `==` and `!=` apply to a type member whose interface declares no `equal`; deployed code needs the declaration. It admits specifications that SP12 refused and changes what no accepted program means | SP12, TY12 |
+| 27 | The element type of an expected collection is expected of the operands of `++` that are written as collections, where TY6 was silent | TY6 |
 
 ### 10.2 Left open
 

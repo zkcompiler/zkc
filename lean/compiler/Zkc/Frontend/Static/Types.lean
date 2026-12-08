@@ -101,11 +101,16 @@ def naturalMember? (type : ClosedType) (member : String) : CompileM (Option Nat)
       (entry.naturalMembers.find? (·.1 == member)).map (·.2)
   | _ => return none
 
-/-- The `Scalar` of a group, or of the elements of a sized collection of group elements. -/
+/-- The `Scalar` of a group, or of the elements of a sized collection of group elements. That
+of a fresh type whose sort is a group and no ring is a member of its sort, which the opaque
+typing does not read yet: whatever scales such a point waits. -/
 def scalarOf (type : ClosedType) : CompileM (Option ClosedType) := do
-  match type with
-  | .seq element (some _) => typeMember? element "Scalar"
-  | other => typeMember? other "Scalar"
+  let base := match type with
+    | .seq element (some _) => element
+    | other => other
+  if let .«opaque» _ _ _ sorts := base then
+    if sorts.contains "Group" && !sorts.contains "Ring" then throw (.waiting memberOfFreshType)
+  typeMember? base "Scalar"
 
 /-- A closed type with every occurrence of one type replaced by another. -/
 partial def replaceType (type : ClosedType) (old new : ClosedType) : ClosedType :=

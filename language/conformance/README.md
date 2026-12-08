@@ -1,7 +1,7 @@
 # Conformance tests
 
-These are the tests that an implementation of `../LANGUAGE.md` must pass: 522 programs, each
-with the outcome that the rules require. The 328 tests of layer A are frozen with that layer.
+These are the tests that an implementation of `../LANGUAGE.md` must pass: 525 programs, each
+with the outcome that the rules require. The 331 tests of layer A are frozen with that layer.
 The tests of the later layers (91 for layer B, 62 for C, 35 for D, 6 for E) are not frozen:
 their layers are carried, and an outcome that rests on a pending change says so in its note.
 
@@ -84,13 +84,13 @@ By file:
 | `layer-a-functions-specification.txt` | 15 | 3 | 12 | 0 |
 | `layer-a-interaction.txt` | 46 | 16 | 30 | 0 |
 | `layer-a-lexical-grammar.txt` | 26 | 12 | 14 | 0 |
-| `layer-a-names-static.txt` | 92 | 32 | 60 | 0 |
-| `layer-a-types-facts.txt` | 149 | 67 | 82 | 0 |
+| `layer-a-names-static.txt` | 93 | 33 | 60 | 0 |
+| `layer-a-types-facts.txt` | 151 | 68 | 83 | 0 |
 | `layer-b.txt` | 91 | 17 | 74 | 0 |
 | `layer-c.txt` | 62 | 17 | 45 | 0 |
 | `layer-d.txt` | 35 | 11 | 23 | 1 |
 | `layer-e.txt` | 6 | 2 | 4 | 0 |
-| total | 522 | 177 | 344 | 1 |
+| total | 525 | 179 | 345 | 1 |
 
 By prefix and layer:
 
@@ -102,7 +102,7 @@ By prefix and layer:
 | `V-` | 31 | 5 | 12 | 5 | 0 | 53 |
 | `M-` | 48 | 32 | 13 | 0 | 0 | 93 |
 | `L-` | 18 | 0 | 0 | 0 | 0 | 18 |
-| `N-`, `X-` | 98 | 33 | 1 | 2 | 6 | 140 |
+| `N-`, `X-` | 101 | 33 | 1 | 2 | 6 | 143 |
 
 Layer A, by the family of the rule that a test is about (for a refusal, the rule that refuses;
 for an acceptance, the rule that its note names):
@@ -113,8 +113,8 @@ for an acceptance, the rule that its note names):
 | GR | 13 |
 | FM | 2 |
 | NL | 28 |
-| SP | 64 |
-| TY | 149 |
+| SP | 65 |
+| TY | 151 |
 | HO | 16 |
 | EV | 14 |
 | GU | 5 |
@@ -197,7 +197,7 @@ By the rule that refuses:
 | TY5 | 8 | 11 |
 | TY6 | 5 | 7 |
 | TY7 | 36 | 37 |
-| TY8 | 17 | 19 |
+| TY8 | 18 | 20 |
 | TY10 | 1 | 1 |
 | TY13 | 6 | 9 |
 | TY15 | 1 | 2 |
