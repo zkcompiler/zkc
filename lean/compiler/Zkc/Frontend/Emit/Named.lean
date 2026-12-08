@@ -58,9 +58,11 @@ inductive Bound where
   its own. A read of it is a literal. -/
   | static (value : Nat)
   /-- A value with a handle or a claim of an oracle in it: the name of each part that its type
-  has (`Typing.View`). `block` says that the claims are those of one deferred query: they are on
-  one handle, and one opening proves them together. -/
-  | placed (shared holders reader : Option ValueName) (block : Bool := false)
+  has (`Typing.View`). `blocks` are the sizes of the blocks that the claims of the value are
+  in, in the order of the value: the claims that one deferred query bound are one block (they
+  are on one handle, and one opening proves them together). A claim that the sizes do not reach
+  is a block of its own. -/
+  | placed (shared holders reader : Option ValueName) (blocks : List Nat := [])
   /-- A tuple that is kept by its components and is no value until it is read as one: what a
   deferred query binds, the rows and the claims. -/
   | tuple (parts : Array Bound)

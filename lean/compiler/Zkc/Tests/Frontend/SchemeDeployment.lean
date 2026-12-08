@@ -527,6 +527,24 @@ def rows : List Row := [
       "scheme Run = Layers:\n    prover P\n    construction interactive\n"
     schemes := [("Run", .interactive)]
     requests := [("Run", 3, 3, 3)] },
+  { title := "the claims of a deferred query stay one block where a loop in sequence collects them"
+    source := moduleOf <| commitments ++ oracles ++
+      "protocol Layers roles(P, V)(xs: [Fr; 8] @P):\n" ++
+      "    mut current = xs\n" ++
+      "    for i in 0..2 collect (layers = layer):\n" ++
+      "        current := current[0..2^(2 - i)] + current[2^(2 - i)..2^(3 - i)]\n" ++
+      "        layer <- send current to V as oracle<table<Fr, 2^(2 - i)>>\n" ++
+      "    a <- draw index<2> from V to P\n" ++
+      "    for j in 0..2 collect (rows = row, owed = claim):\n" ++
+      "        (row, claim) <- query layers[j] at [a, 0] deferred\n" ++
+      "    open owed\n" ++
+      "    guard @V rows[0][0] == rows[0][1]\n\n" ++
+      "scheme Run = Layers:\n    prover P\n    construction interactive\n" ++
+      "scheme Proof = Layers:\n" ++ derived ++ "    commit table<_, _> with FieldTree<Keccak256>\n"
+    -- two tables, each opened once at its two rows: the proof holds two digests, the rows of
+    -- two queries and the two proofs
+    schemes := [("Run", .interactive), ("Proof", .deployed 5 2 1 1)]
+    requests := [("Run", 2, 2, 2), ("Proof", 2, 2, 2)] },
   { title := "a kind that the protocol sends or takes has a `commit` line under `derived` (SC5)"
     source := moduleOf <| oracles ++
       "protocol Spot roles(P, V)(values: [Fr; 8] @P, expected: Fr @(P, V)):\n" ++
