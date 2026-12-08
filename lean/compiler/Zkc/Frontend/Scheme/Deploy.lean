@@ -299,7 +299,7 @@ partial def flowsOf (state : Compile.State) (inst : InstanceId) (rename : Nat �
   let mut draws := #[]
   for flow in code.flows do
     match flow with
-    | .exchange sender receiver _ site =>
+    | .exchange sender receiver _ site | .oracle sender receiver _ site =>
       sends := sends.push { role := rename sender, others := #[rename receiver], text := name site }
     | .draw owner receivers law site =>
       draws := draws.push
@@ -310,6 +310,50 @@ partial def flowsOf (state : Compile.State) (inst : InstanceId) (rename : Nat �
       sends := sends ++ inner
       draws := draws ++ innerDraws
   return (sends, draws)
+
+/-- **The oracles that a protocol instance sends**, through its applications: the kind of each,
+and how the source names the send (SC5). -/
+partial def sentOracles (state : Compile.State) (inst : InstanceId) : Array (InstanceId × String) :=
+  Id.run do
+    let some (.protocol code) := state.results.body? inst | return #[]
+    let mut found := #[]
+    for flow in code.flows do
+      match flow with
+      | .oracle _ _ kind site =>
+        let text := match code.sites[site]? with
+          | some entry =>
+            (entry.name.map (s!"`sites.{·}`")).getD s!"a send (line {entry.place.start.line})"
+          | none => "a send"
+        found := found.push (kind, text)
+      | .apply callee _ => found := found ++ sentOracles state callee
+      | _ => pure ()
+    return found
+
+/-- The kinds of the handles and of the claims in a type. -/
+partial def kindsIn : ClosedType → Array InstanceId
+  | .nominal "oracle.handle" #[.«module» kind] | .nominal "oracle.claim" #[.«module» kind] => #[kind]
+  | .seq element _ => kindsIn element
+  | .tuple components _ => components.flatMap kindsIn
+  | _ => #[]
+
+/-- **Every primitive kind that the closed protocol sends or takes at a port matches a `commit`
+line** (SC5), under a construction with a proof. A scheme with a `commit` line waits for its
+lines; a scheme with none has no line for the first such kind, and is refused. An interactive
+scheme runs its roles as they are, and its oracles are the world's. -/
+def requireCommitLines (scheme : SchemeEntry) (place : Span) : CompileM Unit := do
+  if scheme.lines.any (fun | .commit .. => true | _ => false) then return
+  let state ← get
+  let primitive (kind : InstanceId) : Bool := !implements state kind "zkc::oracle::Derived"
+  for (kind, sent) in sentOracles state scheme.protocol do
+    if primitive kind then
+      refuse "SC5" place
+        s!"scheme `{scheme.name}`: no `commit` line matches `{renderInstance state kind}` sent at {sent}"
+  let some (.protocol ports _) := state.results.content? scheme.protocol | return
+  for (name, type) in ports do
+    for kind in (type.map kindsIn).getD #[] do
+      if primitive kind then
+        refuse "SC5" place
+          s!"scheme `{scheme.name}`: no `commit` line matches `{renderInstance state kind}` taken at the port `{name}`"
 
 /-- **The prover and the verifier of a scheme with a proof** (SC3, step 3), by their places
 in the roster: exactly two roles are online; at most one online role sends to the other, at
@@ -560,6 +604,7 @@ def deploy (scheme : SchemeEntry) : CompileM SchemeOutcome := do
           (flowsOf state scheme.protocol id)
         if let some (name, false) := aloneInput state scheme code.roles verifier then
           refuse "SC4" place s!"scheme `{scheme.name}`: `{name}` is held by {code.roles[verifier]?.getD "the verifier"} alone; under `construction authored` such an input is `private`"
+        requireCommitLines scheme place
         return .waiting "its construction is `authored`: an authored scheme is not constructed yet"
     | some found => pure found
   let some layout := layout | throw (.defect "a derived scheme without a layout")
@@ -569,6 +614,8 @@ def deploy (scheme : SchemeEntry) : CompileM SchemeOutcome := do
   let alone := aloneInput state scheme code.roles verifier
   if let some (name, false) := alone then
     refuse "SC4" place s!"scheme `{scheme.name}`: `{name}` is held by {code.roles[verifier]?.getD "the verifier"} alone; under `construction derived` such an input is `private`"
+  -- a kind of oracle that the protocol sends or takes has a `commit` line (SC5)
+  requireCommitLines scheme place
   -- the units of the suite and of the layout are no linear types (SC5)
   let unitOf (inst : InstanceId) (what : String) : CompileM (Option LinkedType) := do
     let some (.type unit) ← lookupModuleMember inst "Unit" place | return none

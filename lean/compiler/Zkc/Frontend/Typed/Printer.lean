@@ -230,7 +230,7 @@ mutual
           | some role => pure s!" from {← roleText role}"
           | none => pure ""
         line depth s!"{← optionalBinder bound} <- send {← expr payload}{sender} to {← roleText reader} as oracle<{(← read).renderer.instance kind}> [event {number}]"
-      | .query bound handle opener positions count deferred =>
+      | .query bound handle opener positions count deferred _ _ _ =>
         let opener ← match opener with
           | some role => pure s!" from {← roleText role}"
           | none => pure ""

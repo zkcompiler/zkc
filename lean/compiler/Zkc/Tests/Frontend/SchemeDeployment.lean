@@ -112,12 +112,12 @@ def examples : List (String × List (String × Expected)) := [
     ("InnerProductOnce8", .deployed 8 6 3 1)]),
   ("variants_example.zkc", [
     ("OrProof", .deployed 2 1 1 1),
-    ("Lookup", .waiting "its protocol, which waits for")]),
+    ("Lookup", .waiting "its `commit` line")]),
   ("gkr_example.zkc", [
     ("Proof", .waiting "the statement, which holds a value of the type `Circuit<Fr, 4, 2>`, a type of the project: no layout has a leaf")]),
   ("mixed_rounds.zkc", [("Checked", .interactive)]),
   ("fragments.zkc", [("Dealt", .interactive)]),
-  ("fri_example.zkc", [("FriTest", .waiting "its protocol, which waits for")]),
+  ("fri_example.zkc", [("FriTest", .waiting "its `commit` line")]),
   ("product_check_example.zkc", [("Opening", .waiting "its protocol, which waits for")])]
 
 /-- A source of one module with the protocols and schemes of a row. -/
@@ -179,6 +179,33 @@ structure Row where
   anywhere : Option (String × String) := none
   /-- For a scheme that deploys: the reaches that its record has a `squeeze` at. -/
   reaches : List (String × List Nat) := []
+  /-- For an interactive scheme: the `commit`, `opening` and `check` requests that the protocols
+  of its package have, counted as they are written. -/
+  requests : List (String × Nat × Nat × Nat) := []
+
+/-- The requests under an instruction of a protocol body, each by the place of its key among
+the three of a kind of oracle: `commit`, `opening`, `check`. -/
+private partial def requestsOf {V : Core.Vocabulary} :
+    Core.Instruction (Core.ProtocolRaw V) (List Core.Role) → List Nat
+  | .op _ _ (.event (.given (.request key) _ _) _) _ => [key.number % 3]
+  | .op .. | .guard .. => []
+  | .choose _ _ _ _ (.mk _ yes _) (.mk _ no _) => (yes ++ no).flatMap requestsOf
+  | .cases _ _ _ _ arms => arms.flatMap fun (.mk _ body _) => body.flatMap requestsOf
+  | .loop _ _ _ _ _ (.mk _ body _) | .block _ _ _ (.mk _ body _)
+  | .attempt _ _ _ (.mk _ body _) => body.flatMap requestsOf
+
+/-- The counts of the three requests in the protocols of the package of an interactive scheme. -/
+def requestCounts : SchemeOutcome → Option (Nat × Nat × Nat)
+  | .interactive package _ =>
+    let found := package.named.definitions.flatMap fun
+      | .protocol _ _ _ _ (.mk _ body _) => body.flatMap requestsOf
+      | _ => []
+    some (found.count 0, found.count 1, found.count 2)
+  | _ => none
+
+private def oracles : String := "use zkc::oracle::{Oracle, Pending, table}
+
+"
 
 def rows : List Row := [
   { title := "the kinds of draw that a suite decodes"
@@ -282,6 +309,78 @@ def rows : List Row := [
       "scheme NeverProof = Plain:\n    construction derived(Never)\n"
     schemes := [("NeverProof", .refused)]
     anywhere := some ("SP4", "ChallengeDraws") },
+  { title := "an oracle that is queried at once, under no commitment"
+    source := moduleOf <| oracles ++
+      "protocol Spot roles(P, V)(values: [Fr; 8] @P, expected: Fr @(P, V)):\n" ++
+      "    h <- send values to V as oracle<table<Fr, 8>>\n" ++
+      "    i <- draw index<8> from V to P\n" ++
+      "    j <- draw index<8> from V to P\n" ++
+      "    rows <- query h at [i, j]\n" ++
+      "    guard @V rows[0] == expected\n\n" ++
+      "scheme Run = Spot:\n    prover P\n    construction interactive\n"
+    schemes := [("Run", .interactive)]
+    -- one commitment, and one opening and one check at the two rows
+    requests := [("Run", 1, 1, 1)] },
+  { title := "claims that cross an application and are opened by the caller"
+    source := moduleOf <| oracles ++
+      "protocol Ask roles(P, V)(\n" ++
+      "    f: Oracle<table<Fr, 8>> @P -> V, places: [index<8>; 2] @(P, V)\n" ++
+      ") -> (rows: [Fr; 2] @(P, V), owed: [Pending<table<Fr, 8>>; 2] @P -> V):\n" ++
+      "    (rows, owed) <- query f at places deferred\n" ++
+      "    return (rows, owed)\n\n" ++
+      "protocol Use roles(P, V)(values: [Fr; 8] @P, expected: Fr @(P, V)):\n" ++
+      "    h <- send values to V as oracle<table<Fr, 8>>\n" ++
+      "    i <- draw index<8> from V to P\n" ++
+      "    j <- draw index<8> from V to P\n" ++
+      "    (rows, owed) <- Ask(h, [i, j])\n" ++
+      "    open owed\n" ++
+      "    guard @V rows[0] == expected\n\n" ++
+      "scheme Run = Use:\n    prover P\n    construction interactive\n"
+    schemes := [("Run", .interactive)]
+    -- the claims come through a result, so nothing says that they are on one token: each is
+    -- opened on its own
+    requests := [("Run", 1, 2, 2)] },
+  { title := "the claims of one deferred query are one block; a claim in place is another"
+    source := moduleOf <| oracles ++
+      "protocol Later roles(P, V)(values: [Fr; 8] @P, expected: Fr @(P, V)):\n" ++
+      "    h <- send values to V as oracle<table<Fr, 8>>\n" ++
+      "    i <- draw index<8> from V to P\n" ++
+      "    j <- draw index<8> from V to P\n" ++
+      "    (rows, owed) <- query h at [i, j] deferred\n" ++
+      "    open owed, h at 3 == expected\n\n" ++
+      "scheme Run = Later:\n    prover P\n    construction interactive\n"
+    schemes := [("Run", .interactive)]
+    requests := [("Run", 1, 2, 2)] },
+  { title := "handles collected by a loop in sequence, each queried"
+    source := moduleOf <| oracles ++
+      "protocol Layers roles(P, V)(xs: [Fr; 8] @P):\n" ++
+      "    mut current = xs\n" ++
+      "    for i in 0..3 collect (layers = layer):\n" ++
+      "        current := current[0..2^(2 - i)] + current[2^(2 - i)..2^(3 - i)]\n" ++
+      "        layer <- send current to V as oracle<table<Fr, 2^(2 - i)>>\n" ++
+      "    for j in 0..3 collect (rows = row):\n" ++
+      "        row <- query layers[j] at 0\n" ++
+      "    guard @V rows[0] == rows[1]\n\n" ++
+      "scheme Run = Layers:\n    prover P\n    construction interactive\n"
+    schemes := [("Run", .interactive)]
+    requests := [("Run", 3, 3, 3)] },
+  { title := "a kind that the protocol sends or takes has a `commit` line under `derived` (SC5)"
+    source := moduleOf <| oracles ++
+      "protocol Spot roles(P, V)(values: [Fr; 8] @P, expected: Fr @(P, V)):\n" ++
+      "    h <- send values to V as oracle<table<Fr, 8>>\n" ++
+      "    i <- draw index<8> from V to P\n" ++
+      "    row <- query h at i\n" ++
+      "    guard @V row == expected\n\n" ++
+      "protocol Taken roles(P, V)(f: Oracle<table<Fr, 8>> @P -> V, expected: Fr @(P, V)):\n" ++
+      "    i <- draw index<8> from V to P\n" ++
+      "    row <- query f at i\n" ++
+      "    guard @V row == expected\n\n" ++
+      "scheme Sent = Spot:\n" ++ derived ++
+      "scheme Port = Taken:\n" ++ derived
+    schemes := [("Sent", .refused), ("Port", .refused)]
+    refusals := [
+      ("SC5", "no `commit` line matches `table<Fr, 8>` sent at `sites.h`"),
+      ("SC5", "no `commit` line matches `table<Fr, 8>` taken at the port `f`")] },
   { title := "`construction interactive` with a layout (SC5)"
     source := moduleOf <| oneCoin "Plain" "Fr" ++
       "scheme Run = Plain:\n    prover P\n    construction interactive\n    layout canonical\n"
@@ -511,9 +610,9 @@ def conformanceWaits : List (String × String) := [
   ("M-SUMX3", "its suite `Poseidon2KoalaBear`"), ("M-SCHX7", "its suite `Merlin3Bls12381`"),
   ("R-SC5i", "its `pin` line"), ("V-E1", "its `layout` line with `carry` or `recover`"),
   ("V-E1b", "its `layout` line with `carry` or `recover`"), ("V-E2", "its `samples derived by` line"),
-  ("N-SC5a", "its protocol, which waits for"), ("R-SC5e", "its protocol, which waits for"),
-  ("R-SC5f", "its protocol, which waits for"), ("R-SC5g", "its protocol, which waits for"),
-  ("R-SC5h", "its protocol, which waits for")]
+  ("N-SC5a", "its protocol, which waits for"), ("R-SC5e", "its `commit` line"),
+  ("R-SC5f", "its `commit` line"), ("R-SC5g", "its `commit` line"),
+  ("R-SC5h", "its `commit` line")]
 
 /-- **The phase of schemes against the language's conformance tables**, which state for each
 block what a checker answers and were written apart from this checker. For every block with a
@@ -622,6 +721,11 @@ def suite (project : System.FilePath) : TestM Unit := do
         else none
       expectTrue (found == [reaches])
         s!"{row.title}: scheme `{name}` has a `squeeze` at the reaches {found}, expected {reaches}"
+    for (name, expected) in row.requests do
+      let found := (session.state.results.schemeReports.find? (·.name == name)).bind fun report =>
+        requestCounts report.outcome
+      expectTrue (found == some expected)
+        s!"{row.title}: the package of `{name}` has the (commit, opening, check) requests {found}, expected {expected}"
     if row.title == "two schemes of one protocol" then
       let identities := session.state.results.schemeReports.toList.filterMap fun report =>
         identityOf report.outcome

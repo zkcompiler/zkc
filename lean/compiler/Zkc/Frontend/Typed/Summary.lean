@@ -140,6 +140,8 @@ application, whose flows are those of its callee under the role map. The constru
 scheme reads the flows of its protocol (SC3 to SC5). -/
 inductive FlowEntry where
   | exchange (sender receiver : Nat) (type : ClosedType) (site : Nat)
+  /-- The send of an oracle of the kind `kind`: the holder commits and tells the reader. -/
+  | oracle (holder reader : Nat) (kind : InstanceId) (site : Nat)
   | draw (owner : Nat) (receivers : Array Nat) (law : RowId) (site : Nat)
   | apply (callee : InstanceId) (roleMap : Array Nat)
   deriving Inhabited

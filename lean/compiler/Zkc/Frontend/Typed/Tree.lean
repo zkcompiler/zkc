@@ -182,9 +182,11 @@ mutual
     /-- A query at one handle (OR4). `positions` is one position of the kind, or, with `count`,
     a collection of that many. The binder has the rows, and with `deferred` the pair of the rows
     and the claims: one row and one claim at one position, a collection of each at several.
-    `opener` is the role written after `from`. -/
+    `opener` is the role written after `from`. `row` is the row of the kind at one position,
+    `K::answer(data, position)`, over the names `data` and `position`, which stand for the
+    oracle's data and for one of the positions: the opener computes it at each position. -/
     | query (binder : Option Binder) (handle : Expr) (opener : Option Nat) (positions : Expr)
-        (count : Option Nat) (deferred : Bool)
+        (count : Option Nat) (deferred : Bool) (data position : Binder) (row : Expr)
     /-- `open c₁, …, cₙ` (OR6): the claims in the order written. It binds nothing. -/
     | «open» (claims : Array OpenClaim)
 
@@ -213,7 +215,7 @@ def reads : Event → Array Expr
   | .send _ payload .. | .oracleSend _ payload .. => #[payload]
   | .draw .. | .sample .. | .attempt .. => #[]
   | .apply _ _ arguments specification .. => arguments ++ specification.map (·.2)
-  | .query _ handle _ positions .. => #[handle, positions]
+  | .query _ handle _ positions _ _ _ _ row => #[handle, positions, row]
   | .open claims => claims.flatMap OpenClaim.parts
 
 /-- The binders of an event. -/

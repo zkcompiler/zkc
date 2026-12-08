@@ -43,6 +43,9 @@ structure Roles where
   /-- The opener and the reader of a `query` and of an `open`, by the number of the statement
   (OR4, OR6). -/
   openings : Std.HashMap NodeId (Nat × Nat) := {}
+  /-- The reader of an argument of an application at a port placed `@H -> R` (OR2), by the
+  number of the argument: its computing roles are the holders of the port with that reader. -/
+  argumentReaders : Std.HashMap NodeId Nat := {}
   deriving Inhabited
 
 /-- Source-ordered events for emission and generated views. An empty loop has no Core
