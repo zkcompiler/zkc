@@ -68,7 +68,7 @@ private def definitions (b : Zkc.Vocabulary.Project.Bindings) (s : Compile.State
   trees.mapM fun (name, id, out, tree) => do
     if (Typed.Body.function tree).hasError then throw (IO.userError s!"error node in {name}")
     let .function numbered := (Typed.Body.function tree).numbered.1 | throw (IO.userError s!"expected a function for {name}")
-    match (Emit.Named.functionDefinition context ⟨id⟩ out numbered).run s with
+    match (Emit.Named.functionDefinition context ⟨id⟩ out numbered).run { toState := s } with
     | .error failure => throw (IO.userError s!"emitting {name}: {repr failure}")
     | .ok (definition, _) => pure definition
 
