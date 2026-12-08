@@ -218,6 +218,178 @@ theorem Tracks.name {r : Record 𝒮} {named : List (Cfg × Y)}
       exact firstAt_record_of_fresh fresh new pre
     · exact firstAt_record_of_some (tracks.first tag root log there) _ _ _
 
+/-- **An opening counts in our game exactly when its claim counts in the library's**, at any
+acceptance. -/
+theorem wonAt_toClaim {r : Record 𝒮} {named : List (Cfg × Y)}
+    {ext : ExtractorState Cfg Query Address Y config}
+    {pre : MerkleTreeExtractor.QueryLog Query Y} (tracks : 𝒯 r named ext pre)
+    (o : TreeOpening Y config) (b : Bool) :
+    wonAt model config fill opened ack named ext
+        ⟨(toClaim ext o).tag,
+          { checkpoint := (toClaim ext o).checkpoint
+            opening := (toClaim ext o).opening
+            accepted := b }⟩ =
+      (b && (r.marks.any (fun m => decide (m.1 = (o.tag, o.root))) &&
+        !(𝒮).agrees o (r.extraction (o.tag, o.root)))) := by
+  cases found : r.marks.find? (fun m => decide (m.1 = (o.tag, o.root))) with
+  | none =>
+    have unmarked : r.marks.any (fun m => decide (m.1 = (o.tag, o.root))) = false := by
+      rw [List.any_eq_false]
+      exact List.find?_eq_none.mp found
+    have new : (o.tag, o.root) ∉ named := by
+      rw [← tracks.marks]
+      intro mem
+      obtain ⟨m, mem, same⟩ := List.mem_map.mp mem
+      exact List.find?_eq_none.mp found m mem (decide_eq_true same)
+    simp [wonAt, toClaim, unmarked, new]
+  | some m =>
+    have mem := List.mem_of_find?_eq_some found
+    have same : m.1 = (o.tag, o.root) := of_decide_eq_true
+      (List.find?_eq_some_iff_append.mp found).1
+    have marked : r.marks.any (fun m => decide (m.1 = (o.tag, o.root))) = true :=
+      List.any_eq_true.mpr ⟨m, mem, decide_eq_true same⟩
+    have old : (o.tag, o.root) ∈ named := tracks.marks ▸ List.mem_map.mpr ⟨m, mem, same⟩
+    have first := tracks.first o.tag o.root m.2 (by rw [← same]; exact mem)
+    have log : logOf ext o.tag o.root = asLog m.2 := by simp [logOf, first]
+    have recorded : (⟨o.tag, { root := o.root, cumulativeLog := asLog m.2 }⟩ :
+        AnyCheckpoint Cfg Query Address Y config) ∈ ext.checkpoints :=
+      List.mem_of_find?_eq_some first
+    have extraction : r.extraction (o.tag, o.root) = (𝒮).extract m.2 o.tag o.root := by
+      simp [Record.extraction, found]
+    simp [wonAt, toClaim, log, recorded, old, marked, extraction, unLog_asLog]
+
+/-- **The end of our game is the library's checks with the result read off.** -/
+theorem hashEnd_eq_verify {r : Record 𝒮} {named : List (Cfg × Y)}
+    {ext : ExtractorState Cfg Query Address Y config}
+    {pre : MerkleTreeExtractor.QueryLog Query Y} (tracks : 𝒯 r named ext pre)
+    (openings : List (TreeOpening Y config)) :
+    hashEnd 𝒮 (openings, r) =
+      (fun attempts => attempts.any (wonAt model config fill opened ack named ext)) <$>
+        verifyOpeningClaims model (openings.map (toClaim ext)) := by
+  simp only [hashEnd]
+  induction openings with
+  | nil => simp [filterM_nil_eq, verifyOpeningClaims]
+  | cons o openings ih =>
+    simp only [List.map_cons, verifyOpeningClaims, filterM_cons_eq, bind_assoc, pure_bind,
+      map_bind, map_pure, List.any_cons]
+    refine bind_congr fun b => ?_
+    have rest := congrArg (fun x => (fun v => (b && ((r.marks.any fun m =>
+      decide (m.1 = (o.tag, o.root))) && !(𝒮).agrees o (r.extraction (o.tag, o.root)))) || v) <$> x)
+      ih
+    simp only [map_eq_pure_bind, bind_assoc, pure_bind] at rest
+    rw [wonAt_toClaim tracks o b]
+    refine Eq.trans ?_ rest
+    refine bind_congr fun kept => ?_
+    cases b <;> simp
+
+theorem asks_filterM (openings : List (TreeOpening Y config)) :
+    Asks (openings.filterM fun o => (𝒮).check o)
+      (openings.map fun o => o.batch.proof.queryCount).sum := by
+  induction openings with
+  | nil =>
+    rw [filterM_nil_eq]
+    exact Asks.pure []
+  | cons o openings ih =>
+    rw [filterM_cons_eq]
+    have step := (asks_check model config fill opened ack o).bind fun b =>
+      ih.bind fun rest => Asks.pure (if b then o :: rest else rest)
+    rw [List.map_cons, List.sum_cons]
+    convert step using 1
+    omega
+
+/-- A bound on the end of our game bounds the count of the openings' claims. -/
+theorem claims_le_of_bound (openings : List (TreeOpening Y config)) (r : Record 𝒮)
+    (ext : ExtractorState Cfg Query Address Y config) (b : ℕ)
+    (total : IsTotalQueryBound (hashEnd 𝒮 (openings, r)) b) :
+    claimsQueryCount (openings.map (toClaim ext)) ≤ b := by
+  have asks : Asks (hashEnd 𝒮 (openings, r))
+      (0 + (openings.map fun o => o.batch.proof.queryCount).sum) :=
+    (asks_filterM openings).bind fun _ => Asks.pure _
+  have : ∀ t : (Query →ₒ Y).Domain, Nonempty ((Query →ₒ Y).Range t) := fun _ => ⟨fill⟩
+  have le := asks.le_of_isTotalQueryBound b total
+  have count : claimsQueryCount (openings.map (toClaim ext)) =
+      (openings.map fun o => o.batch.proof.queryCount).sum := by
+    simp [claimsQueryCount, OpeningClaim.queryCount, toClaim, Function.comp_def]
+  omega
+
+variable [Inhabited Cfg]
+
+local notation "𝒞" => OracleComp (ofFn (BCell 𝒮)) (List (TreeOpening Y config))
+
+/-- **Our game for a computation that has ended is the library's**, each phase left giving the
+fixed token. -/
+theorem hashGame_pure_eq (Qh : ℕ) (openings : List (TreeOpening Y config))
+    (named : List (Cfg × Y)) :
+    ∀ (rounds : ℕ) (ext : ExtractorState Cfg Query Address Y config)
+      (pre : MerkleTreeExtractor.QueryLog Query Y) (r : Record 𝒮) (b : ℕ),
+      𝒯 r named ext pre → b ≤ Qh → IsTotalQueryBound (hashGame 𝒮 (pure openings) r) b →
+        hashGame 𝒮 (pure openings) r =
+          won model config fill opened ack <$>
+            game model config fill opened ack Qh rounds (pure openings) named ext pre := by
+  intro rounds
+  induction rounds with
+  | zero =>
+    intro ext pre r b tracks le total
+    have ends : hashGame 𝒮 (pure openings) r = hashEnd 𝒮 (openings, r) := by simp [hashGame]
+    rw [ends] at total ⊢
+    have within := (claims_le_of_bound openings r ext b total).trans le
+    rw [game_pure_zero, cut_eq_self _ _ within, hashEnd_eq_verify tracks, map_bind]
+    simp only [map_eq_pure_bind, pure_bind, won]
+  | succ rounds ih =>
+    intro ext pre r b tracks le total
+    rw [game_pure_succ]
+    exact ih _ _ r b (tracks.record default fill) le total
+
+/-- **Our game over the hash alone is the library's program at the computation's adversary**,
+with the result read off: for a computation that names at most as many tokens as there are
+phases left, from a record and a state of the library that keep step. -/
+theorem hashGame_eq (Qh : ℕ) (d : 𝒞) :
+    ∀ (rounds b : ℕ) (named : List (Cfg × Y))
+      (ext : ExtractorState Cfg Query Address Y config)
+      (pre : MerkleTreeExtractor.QueryLog Query Y) (r : Record 𝒮),
+      𝒯 r named ext pre → Fresh named ext → b ≤ Qh →
+      IsQueryBoundP (liftComp d (bspec 𝒮)) (isNaming ·) rounds →
+      IsTotalQueryBound (hashGame 𝒮 d r) b →
+        hashGame 𝒮 d r =
+          won model config fill opened ack <$>
+            game model config fill opened ack Qh rounds d named ext pre := by
+  induction d using OracleComp.inductionOn with
+  | pure openings =>
+    intro rounds b named ext pre r tracks _ le _ total
+    exact hashGame_pure_eq Qh openings named rounds ext pre r b tracks le total
+  | query_bind t k ih =>
+    intro rounds b named ext pre r tracks fresh le names total
+    rcases t with q | token
+    · have run : hashGame 𝒮 (liftM ((ofFn (BCell 𝒮)).query (.inl q)) >>= k) r =
+          liftM ((Query →ₒ Y).query q) >>= fun reply =>
+            hashGame 𝒮 (k reply) (Record.next 𝒮 (.inl q) reply r) := by
+        simp only [hashGame]
+        rw [watchHash_hash_bind, bind_assoc]
+      rw [run] at total ⊢
+      rw [game_hash model config fill opened ack Qh rounds q k named ext pre, map_bind]
+      rw [isTotalQueryBound_query_bind_iff] at total
+      rw [liftComp_ask_bind, isQueryBoundP_query_bind_iff] at names
+      refine bind_congr fun reply => ?_
+      exact ih reply rounds (b - 1) named ext _ _ (tracks.hash q reply) fresh (by omega)
+        (names.2 reply) (total.2 reply)
+    · have run : hashGame 𝒮 (liftM ((ofFn (BCell 𝒮)).query (.inr token)) >>= k) r =
+          hashGame 𝒮 (k ()) (r.mark [token]) := by
+        simp only [hashGame]
+        rw [watchHash_name_bind]
+      rw [run] at total ⊢
+      rw [liftComp_ask_bind, isQueryBoundP_query_bind_iff] at names
+      obtain ⟨positive, rest⟩ := names
+      have positive : 0 < rounds := positive.resolve_left fun no => no rfl
+      obtain ⟨rounds, rfl⟩ := Nat.exists_eq_succ_of_ne_zero positive.ne'
+      by_cases old : token ∈ named
+      · rw [game_name_old model config fill opened ack Qh rounds token k named ext pre old]
+        rw [mark_of_named tracks token old] at total ⊢
+        exact ih () (rounds + 1) b named ext pre r tracks fresh le
+          ((rest ()).mono (Nat.le_succ _)) total
+      · rw [game_name_new model config fill opened ack Qh rounds token k named ext pre old]
+        exact ih () rounds b (token :: named) _ [] _ (tracks.name fresh token old)
+          (fresh.name token pre) le (rest ()) total
+
 end Won
 
 end ZkcFormal.Tree
