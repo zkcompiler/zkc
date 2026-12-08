@@ -1,11 +1,11 @@
-import Zkc.Tests.CoreExec.LineHelpers
+import Zkc.Tests.CoreExec.LineCommits
 import Zkc.Core.Program.OccurrenceLemmas
 
 /-!
 Native regression suite for `Declaration.resolve`, preserving the compile-time exhaustiveness
 theorem `every_check_has_a_row_or_a_reason` (proved purely over the static `RefusalSpec` table in
-0ms without admitting or resolving in the kernel) while executing all 81 refusal rows, what
-`Declaration.asks` answers for the 73 of them that are declarations (six are records made by
+0ms without admitting or resolving in the kernel) while executing all 92 refusal rows, what
+`Declaration.asks` answers for the 83 of them that are declarations (nine are records made by
 hand) and for the fixtures, the plan of a draw, positive
 controls, non-top slot carried/recovered rows, table coverage checks, and line-slot separation
 checks natively.
@@ -175,6 +175,7 @@ private structure ResolutionEnv where
   admittedRefusals : Admitted deployVocab
   admittedLinear : Admitted deployVocab
   admittedAborting : Admitted deployVocab
+  admittedCommits : Admitted deployVocab
 
 private def refusalOf {α : Type} :
     Except Resolution.Refusal α → Option (Resolution.Check × Option Site)
@@ -277,6 +278,7 @@ private def suiteA (env : ResolutionEnv) : Admitted deployVocab := env.suite.adm
 private def refusalsA (env : ResolutionEnv) : Admitted deployVocab := env.admittedRefusals
 private def linearA (env : ResolutionEnv) : Admitted deployVocab := env.admittedLinear
 private def abortingA (env : ResolutionEnv) : Admitted deployVocab := env.admittedAborting
+private def commitsA (env : ResolutionEnv) : Admitted deployVocab := env.admittedCommits
 
 private def declarationSpecs : List RefusalSpec := [
   specDeploy "decl.entry" suiteA { schnorrDecl with entry := ⟨999⟩ } .entry,
@@ -401,8 +403,12 @@ private def eventSpecs : List RefusalSpec := [
 private def scopeAndSiteSpecs : List RefusalSpec := [
   specDeploy "scope.kinds_short" suiteA { schnorrDecl with kinds := [.online] } .fields,
   specDeploy "scope.grinds" suiteA { schnorrDecl with grinds := [⟨8, []⟩] } .fields,
-  specDeploy "scope.commits" suiteA
-    { schnorrDecl with commits := [⟨⟨1⟩, ⟨[], []⟩, none, none⟩] } .fields,
+  specDeploy "scope.commit_key_site" suiteA
+    { schnorrDecl with commits := [{ oracleLine with verifierKey := some ⟨[], ⟨1⟩⟩ }] } .commitLines,
+  specDeploy "scope.commit_same_name" suiteA
+    { schnorrDecl with commits := [oracleLine, oracleLineAt 60 84] } .commitLines,
+  specDeploy "scope.commit_same_key" suiteA
+    { schnorrDecl with commits := [oracleLine, oracleLineAt 61 83] } .commitLines,
   specDeploy "scope.pins" suiteA
     { schnorrDecl with pins := [⟨⟨[], ⟨12⟩⟩, ⟨1⟩, [0]⟩] } .fields,
   specDeploy "scope.interactive_samples" suiteA
@@ -485,32 +491,60 @@ private def handSpecs : List RefusalSpec := [
       { L.toData with layout := ⟨noEqualLayout, L.layout.carry, []⟩ })
     .members]
 
+/-- The refusals of a scheme with a commit line: a `check` with a reply that the verifier
+reads, another request beside the lines', a verifier that commits, a kind's `answer` that is
+no function or is at other types than a request, a module with no member at a request's
+types; an interactive scheme with a commit line; and a record whose table lacks a request. -/
+private def commitSpecs : List RefusalSpec := [
+  specDeploy "commit.interactive" suiteA
+    { interactiveDecl with commits := [oracleLine] } .interactiveFields,
+  specDeploy "commit.check_replies" commitsA
+    { oracleDecl with entry := ⟨342⟩ } .commitRequest (top 3317),
+  specDeploy "commit.other_request" commitsA
+    { oracleDecl with entry := ⟨343⟩ } .commitRequest (top 3450),
+  specDeploy "commit.other_line_name" commitsA
+    { oracleDecl with commits := [oracleLineAt 61 81] } .commitRequest (top 3002),
+  specDeploy "commit.reader_commits" commitsA
+    { oracleDecl with entry := ⟨344⟩ } .commitOwner (top 3502),
+  specDeploy "commit.answer_no_function" commitsA
+    { oracleDecl with commits := [{ oracleLine with answer := ⟨999⟩ }] } .commitAnswer,
+  specDeploy "commit.answer_other_types" commitsA
+    { oracleDecl with commits := [{ oracleLine with answer := ⟨107⟩ }] } .commitAnswer (top 3009),
+  specDeploy "commit.no_member" commitsA
+    { oracleDecl with commits := [{ oracleLine with scheme := oracleModuleNoOpening }] }
+    .commitMember (top 3009),
+  specByHand "hand.served" (fun env =>
+    ((oracleDecl.resolve deployEncoder env.admittedCommits).toOption.join).map fun L =>
+      { L.toData with requests := L.requests.drop 1 })
+    .served]
+
 private def refusalSpecs : List RefusalSpec :=
   declarationSpecs ++ roleSpecs ++ suiteSpecs ++ layoutSpecs ++ eventSpecs ++
-    scopeAndSiteSpecs ++ closedSpecs ++ handSpecs
+    scopeAndSiteSpecs ++ closedSpecs ++ handSpecs ++ commitSpecs
 
 /-- The checks that have no row: `.law` and `.lawType` (expected from coin typing) and
 `.lawOperands` (no test vocabulary has a law with operands). -/
 def checksWithoutARow : List Resolution.Check := [.law, .lawType, .lawOperands]
 
-/-- **Compile-time exhaustiveness guarantee**: every check in `Resolution.Check.all` (39 checks)
-either has at least one row in `refusalSpecs` (81 rows across 36 checks) or is listed in
+/-- **Compile-time exhaustiveness guarantee**: every check in `Resolution.Check.all` (45 checks)
+either has at least one row in `refusalSpecs` (92 rows across 42 checks) or is listed in
 `checksWithoutARow` (3 checks), and never both. Verified statically by `decide` in 0ms. -/
 theorem every_check_has_a_row_or_a_reason :
     Resolution.Check.all.all (fun check =>
       refusalSpecs.any (·.check == check) != checksWithoutARow.contains check) = true ∧
-    Resolution.Check.all.length = 39 ∧ refusalSpecs.length = 81 := by
+    Resolution.Check.all.length = 45 ∧ refusalSpecs.length = 92 := by
   decide
 
 /-! ## What a declaration asks -/
 
 /-- The checks of the resolution that look no member up in a declaration's modules: those of
-`Declaration.made`, of `asksProved` and of `closing`, the session's tag, the linear inputs of
+`Declaration.made`, of `asksProved` (with the form and the owner of a commit line's request)
+and of `closing`, the session's tag, the linear inputs of
 a recovery and of a sampler, and the law of a derived coin. `Declaration.asks` refuses by
 these and by no other. -/
 def checksThatReadNoMember : List Resolution.Check :=
-  [.entry, .fields, .interactiveFields, .interactiveScope, .authoredSampler, .roles, .message,
-    .coin, .request, .layout, .sessionTag, .sessionBytes, .recoveryInputs, .samplerInputs, .law,
+  [.entry, .fields, .commitLines, .interactiveFields, .interactiveScope, .authoredSampler,
+    .roles, .message, .coin, .request, .commitRequest, .commitOwner, .layout, .sessionTag, .sessionBytes, .recoveryInputs, .samplerInputs, .law,
     .lawType, .lawOperands, .scope, .layoutSites, .online, .abortOwner, .functions, .bound]
 
 /-- A declaration with no member named in its suite and in its layout. -/
@@ -609,11 +643,12 @@ def runLineResolutionSuite (suite : SuiteEnv) : Nat × Array String := runChecks
       expect "admit_ownershipProgram" false "ownershipProgram failed to admit"
 
   match admit refusalProgram noAssociation, admit linearProgram noAssociation,
-      admit abortingProgram noAssociation with
-  | .ok admittedRefusals, .ok admittedLinear, .ok admittedAborting =>
-      let env : ResolutionEnv := { suite, admittedRefusals, admittedLinear, admittedAborting }
+      admit abortingProgram noAssociation, admit commitProgram noAssociation with
+  | .ok admittedRefusals, .ok admittedLinear, .ok admittedAborting, .ok admittedCommits =>
+      let env : ResolutionEnv :=
+        { suite, admittedRefusals, admittedLinear, admittedAborting, admittedCommits }
 
-      -- Execute all 81 refusal specifications
+      -- Execute all 92 refusal specifications
       for spec in refusalSpecs do
         let row := spec.run env
         expect s!"refusal:{spec.label}" row.holds
@@ -793,7 +828,7 @@ def runLineResolutionSuite (suite : SuiteEnv) : Nat × Array String := runChecks
           (runsAndBinds admittedRefusals.program found.1 schnorrDecl 0 1 true,
             runsAndBinds admittedRefusals.program found.1 schnorrDecl 0 1 false)) ==
           some (some .bound, none)
-  | _, _, _ =>
+  | _, _, _, _ =>
       expect "admit_resolution_programs" false "failed to admit refusal/linear/aborting program"
 
 end Zkc.Core.Tests.CoreExec

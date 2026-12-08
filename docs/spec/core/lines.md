@@ -412,6 +412,55 @@ of a line is never an abort, so no line is the reason for another attempt.
 The retried prover returns what its attempt that returns, under the lines and the
 writer from their first states, returns, after the attempts that abort.
 
+## The commit lines
+
+A scheme may have commit lines. A commit line names the sealed type of its token,
+three requests (`commit`, `opening`, `check`), a commitment module, and the
+`answer` of the oracle's kind. The requests of the lines have distinct keys and
+the lines distinct sealed names, and no line names a site of a key: the type of a
+commitment's key is the unit.
+
+A request of the entry is a line's where it has the line's key and the types of
+that request. The operand is the tuple of what the module's member takes, and the
+result is what the member gives, with the digest at the line's sealed type on the
+program's side and at its representation on the member's:
+
+| request | operand | result | member of the module |
+|---|---|---|---|
+| `commit` | `(key, data, blinding)` | `(sealed digest, state)` | `[key, data, blinding] → [(digest, state)]` |
+| `opening` | `(key, state, [position; n])` | `proof` | `[key, state, [position; n]] → [proof]` |
+| `check` | `(key, sealed digest, [position; n], [row; n], proof)` | the unit | `[key, digest, [position; n], [row; n], proof] → [bool]` |
+
+A member that is generic in the number of rows is one definition for each number,
+found at the request's number by its signature. The kind's `answer` is a function
+from a data and a position to a row, and each request of a line is at its types.
+
+In a scheme with a commit line every request of the entry is a line's: nobody
+hears it, it has the key and the types of one line's request, and the verifier
+asks no `commit` and no `opening`. Any other request refuses the scheme. So the
+verifier obtains a token only as an input or as a message, never from a service,
+and a `check` gives it nothing to read. A scheme with no commit line is as
+before: its requests are asked of the world.
+
+The service of the lines answers each of those requests in place by the module's
+member: it gives the member the request's operand, and replies with what the
+member gives. For a `check` it replies with the unit where the member gives
+`true`, and stops the role with the reason `reject` at the request's occurrence
+where it gives `false`. A stop of the member is the role's stop. The service is
+under the deployed role, outside the scheme's own lines, its transport, its retry
+and its sampler:
+
+```text
+served prover   = service ( the deployed prover )
+served verifier = service ( the deployed verifier )
+```
+
+For a scheme with no commit line the service answers nothing and the served roles
+are the deployed roles. Not stated: that a run of a served role is a run of the
+deployed role with its requests answered below by a world that computes the same
+members; and nothing yet relates a `check` that returns to the `answer` of the
+kind, which is what the ideal stage of a commitment is to say.
+
 ## What is stated of every scheme
 
 - **The lines.** For every admitted program and every list of lines, each role

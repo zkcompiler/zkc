@@ -27,10 +27,11 @@ The two meet the law of a pair of channels for every role that is served
 lines hold of a list with it. A role under its channel asks below no request that the service
 answers (`Service.onRole_unserved`).
 
-A retry is around a role under its lines, so the service is inside it. The two properties that
-a statement about the retried role asks of each line hold of a role's side: it lets attempts
-through (`Service.onRole_through`), and its stops are the service's (`Service.onRole_stops`,
-`Service.roleLine_stops`).
+The two properties that a statement about a retried role asks of each line inside the retry
+hold of a role's side: it lets attempts through (`Service.onRole_through`), and its stops are
+the service's (`Service.onRole_stops`, `Service.roleLine_stops`). The service of a scheme's
+commit lines (`Lines.service`) is under the deployed role, outside the retry, and does not use
+them.
 -/
 
 namespace Zkc.Core

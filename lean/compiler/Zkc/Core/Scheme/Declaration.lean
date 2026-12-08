@@ -155,7 +155,8 @@ def ModuleRef.definitions (m : ModuleRef) : List Key :=
   m.members.map (·.2) ++ m.lawMembers.map (·.2.2)
 
 /-- The definitions that a declaration names: those of its suite, of its layout and of its
-commitments, those that recover values, and those that derive the samples. -/
+commitments with the `answer` of each one's kind, those that recover values, and those that
+derive the samples. -/
 def Declaration.definitions (declaration : Declaration) : List Key :=
   (match declaration.construction with
     | .interactive => []
@@ -164,6 +165,7 @@ def Declaration.definitions (declaration : Declaration) : List Key :=
   (match declaration.layout with
     | none => []
     | some layout => layout.module.definitions ++ layout.recover.map (·.2)) ++
-  declaration.samples ++ declaration.commits.flatMap (·.scheme.definitions)
+  declaration.samples ++
+  declaration.commits.flatMap fun line => line.answer :: line.scheme.definitions
 
 end Zkc.Core

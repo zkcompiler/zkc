@@ -1,4 +1,5 @@
 import Zkc.Tests.CoreExec.Fixtures
+import Zkc.Core.Scheme.LinesServed
 
 /-!
 Computable helpers for the rows of a scheme as its lines: the prover's proof and the verifier's
@@ -24,7 +25,7 @@ in which the scheme derives its coins. -/
 def linedProve (source : Source M) (L : Lines V) (witness statement : Nat)
     (world : Challenge := .derived) : Option (List Nat) :=
   (inputs L.entry.ins witness statement).bind fun ins =>
-    match (runProcess M source L.prover (L.proves M world (hideAll M L.prover ins)) limit).1 with
+    match (runProcess M source L.prover (L.provesServed M world (hideAll M L.prover ins)) limit).1 with
     | .ended (.returned out) => unitsOf M L out.2
     | _ => none
 
@@ -33,7 +34,7 @@ stop `exhausted` at the occurrence of a retried attempt is the retry's, every at
 aborted; one at a coin under a line's frame is a coin's draws run out. -/
 def proverStop (source : Source M) (L : Lines V) (witness statement : Nat) : Option Stop :=
   (inputs L.entry.ins witness statement).bind fun ins =>
-    match (runProcess M source L.prover (L.proves M .derived (hideAll M L.prover ins)) limit).1 with
+    match (runProcess M source L.prover (L.provesServed M .derived (hideAll M L.prover ins)) limit).1 with
     | .ended (.stopped why) => some why
     | _ => none
 
@@ -44,7 +45,7 @@ def linedEnd (source : Source M) (L : Lines V) (statement : Nat) (proof : List N
   match inputs L.entry.ins 0 statement, asUnits M L proof with
   | some ins, some units =>
       match (runProcess M source L.verifier
-          (L.verifies M world (hideAll M L.verifier ins) units) limit).1 with
+          (L.verifiesServed M world (hideAll M L.verifier ins) units) limit).1 with
       | .ended (.returned _) => some none
       | .ended (.stopped why) => some (some why)
       | _ => none

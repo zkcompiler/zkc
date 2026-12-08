@@ -4,6 +4,7 @@ public import Zkc.Core.Scheme.Refs
 public import Zkc.Core.Scheme.Leaves
 public import Zkc.Core.Scheme.Draws
 public import Zkc.Core.Scheme.Identity
+public import Zkc.Core.Scheme.Commit
 
 @[expose] public section
 
@@ -53,6 +54,26 @@ def findLawSlotMember {α : Type} (m : ModuleRef) (slot : Key) (lawBytes : List 
     (pick : Key → Option α) : Option α :=
   m.lawMembers.findSome? fun (s, lb, defKey) =>
     if s = slot ∧ lb = lawBytes then pick defKey else none
+
+/-- **The member of a commitment module for a request of a form**: a definition that the module
+names at the form's slot, a function with no requirement from what the form's member takes to
+what it gives. A member that is generic in the number of rows is one definition for each
+number, and this finds the one at the form's number by its signature. -/
+def findCommitMember (a : Admitted V) (scheme : ModuleRef) (form : CommitForm V) :
+    Option (SafeFnRef V a.program.headers.fns form.ins [form.out]) :=
+  findSlotMember scheme form.slot fun defKey => findSafeFnRef a defKey form.ins [form.out]
+
+/-- **The `answer` of a commit line's kind**, by its key: a function with no requirement from
+a data and a position to a row, with those three types as its header has them. -/
+def findCommitAnswer (a : Admitted V) (key : Key) :
+    Option ((data : V.Ty) × (position : V.Ty) × (row : V.Ty) ×
+      SafeFnRef V a.program.headers.fns [data, position] [row]) := do
+  let .fn (hdr := hdr) member ← a.program.find key | none
+  match hIn : hdr.ins, hOut : hdr.outs with
+  | [data, position], [row] =>
+      let ⟨hUncond⟩ ← guardEq hdr.summary.requires []
+      pure ⟨data, position, row, ⟨hdr, member, hIn, hOut, hUncond⟩⟩
+  | _, _ => none
 
 /-- Resolve `SuiteSlot.start : [bytesTy] → [stateTy]`. -/
 def findSuiteStart (a : Admitted V) (suite : ModuleRef) :

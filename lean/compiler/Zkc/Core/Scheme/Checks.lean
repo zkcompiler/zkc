@@ -95,14 +95,14 @@ def checkDrawBounds (suite : ModuleRef) (bounds : List (Key × Nat)) : Bool :=
           decide (member.1 = SuiteSlot.decode ∧ member.2.2 = entry.1)))
 
 /-- Fail-closed validation of `declaration`: rejects unsupported declaration fields (`grinds`,
-`commits`, `pins`) and mismatched role-kind counts instead of silently ignoring them. -/
+`pins`) and mismatched role-kind counts instead of silently ignoring them. -/
 def checkDeclarationSupported (hdr : ProtocolHeader V) (declaration : Declaration) : Bool :=
   decide (declaration.kinds.length = hdr.roles) &&
   declaration.grinds.isEmpty &&
-  declaration.commits.isEmpty &&
   declaration.pins.isEmpty
 
 /-- Fail-closed validation of interactive-scheme declaration fields: rejects `layout`, `samples`,
+`commits`,
 fewer than two online roles, or an out-of-range / non-online declared `prover`. -/
 def checkInteractive (declaration : Declaration) : Bool :=
   let onlineCount :=
@@ -110,6 +110,7 @@ def checkInteractive (declaration : Declaration) : Bool :=
       (fun i => declaration.kinds[i]? == some .online)).length
   declaration.layout.isNone &&
   declaration.samples.isEmpty &&
+  declaration.commits.isEmpty &&
   decide (2 ≤ onlineCount) &&
   declaration.prover.all (fun p => declaration.kinds[p]? == some .online)
 

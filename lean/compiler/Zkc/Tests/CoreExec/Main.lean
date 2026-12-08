@@ -11,6 +11,7 @@ import Zkc.Tests.CoreExec.WhoActs
 import Zkc.Tests.CoreExec.LineCarriesExec
 import Zkc.Tests.CoreExec.LineLeaves
 import Zkc.Tests.CoreExec.LineDraws
+import Zkc.Tests.CoreExec.LineCommits
 
 /-!
 Native test driver (`zkc-core-tests`) for Core finite-model execution regressions.
@@ -40,7 +41,8 @@ private def allSuites : Array SuiteEntry := #[
   { name := "who-acts", moduleStem := "WhoActs", run := runWhoActsSuite },
   { name := "line-carries-exec", moduleStem := "LineCarriesExec", run := runLineCarriesExecSuite },
   { name := "line-leaves", moduleStem := "LineLeaves", run := runLineLeavesSuite },
-  { name := "line-draws", moduleStem := "LineDraws", run := runLineDrawsSuite }
+  { name := "line-draws", moduleStem := "LineDraws", run := runLineDrawsSuite },
+  { name := "line-commits", moduleStem := "LineCommits", run := runLineCommitsSuite }
 ]
 
 private def supportStems : Array String := #["Fixtures", "LineHelpers", "Main"]

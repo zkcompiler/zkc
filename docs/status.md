@@ -660,9 +660,33 @@ answer is not stated as a theorem. The service that keeps a table beside each to
 that reads oracles, and answers the role's checks, is a definition of the core
 (`Zkc/Core/Service/Ideal.lean`), on which the formal package states its theorem about a
 commitment by a hash; no scheme is deployed with it. A service that answers a role's requests
-in place by a function of what they carry is a line of the core with its law
-(`Zkc/Core/Service/Served.lean`), tested on a service written for the test; no scheme has
-such a line.
+in place by a function of what they carry is a pair of channels of the core with its law
+(`Zkc/Core/Service/Served.lean`).
+
+A scheme of the core may have commit lines (`Zkc/Core/Scheme/Commit.lean`,
+`Zkc/Core/Scheme/LinesServed.lean`). A line names the sealed type of its token, the keys of
+its three requests (`commit`, `opening`, `check`), a commitment module and the `answer` of the
+oracle's kind. The resolution reads each request of the entry from the types that the shape
+has for it (`CommitForm.ofRequest`: the operand is the tuple of what the module's member
+takes, with the digest at the line's sealed type) and finds the member at those types, one
+definition for each number of rows; it refuses a scheme with a commit line in which a request
+is no line's, is heard, or is a `commit` or an `opening` of the verifier, in which the kind's
+`answer` is no function from a data and a position to a row at the requests' types, or whose
+module lacks a member (`Resolution.Check`: `commitLines`, `commitRequest`, `commitOwner`,
+`commitAnswer`, `commitMember`, `served`). The service of the lines (`Lines.service`) answers
+each request in place by the member, and for a `check` stops the role with the reason `reject`
+at the request's occurrence where the member gives `false`; the roles with it under them are
+`Lines.provesServed` and `Lines.verifiesServed`, which are the roles under the scheme's own
+lines where the scheme has no commit line (`Lines.provesServed_plain`,
+`Lines.verifiesServed_plain`). Native rows (`Zkc/Tests/CoreExec/LineCommits.lean`) deploy a
+protocol written by hand under one line and under a line for each of two rounds, with a toy
+commitment module: the served prover asks the world nothing, the served verifier accepts the
+proof and stops at its `check` on a changed one; the refusals have rows in
+`Zkc/Tests/CoreExec/LineResolution.lean`. Not done: the frontend constructs no commit line (a
+`commit` line of the source is refused); a line names no site of a key, so a member's key is
+the unit; no statement relates a run of a served role to a run of the role with its requests
+answered below, and none relates a `check` that returns to the kind's `answer`; the published
+statements of a scheme are about the roles under its own lines.
 
 A scheme with a proof is given as its lines (`Zkc/Core/Scheme/Lines.lean`). The
 declaration is resolved against the admitted program into

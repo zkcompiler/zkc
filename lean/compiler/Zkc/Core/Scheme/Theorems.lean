@@ -43,7 +43,9 @@ theorem Lines.Data.checked_toData {D : Lines.Data V} {L : Lines V}
   · simp [Resolution.refuse] at checked
   · split at checked
     · split at checked
-      · cases checked; rfl
+      · split at checked
+        · cases checked; rfl
+        · simp [Resolution.refuse] at checked
       · simp [Resolution.refuse] at checked
     · simp [Resolution.refuse] at checked
 
@@ -76,15 +78,17 @@ theorem Declaration.made_proved_key {a : Admitted V} {declaration : Declaration}
     split at made
     · simp [Resolution.refuse] at made
     · split at made
+      · simp [Resolution.refuse] at made
       · split at made
-        · simp [Resolution.refuse] at made
         · split at made
           · simp [Resolution.refuse] at made
-          · cases made
-      · split at made
-        · simp [Resolution.refuse] at made
+          · split at made
+            · simp [Resolution.refuse] at made
+            · cases made
+        · split at made
+          · simp [Resolution.refuse] at made
+          · cases made; exact key
         · cases made; exact key
-      · cases made; exact key
 
 /-- The session that the resolution names is the one that `resolveSessionBytes` gives. -/
 theorem resolveSession_bytes {enc : VocabEncoder V} {a : Admitted V} {declaration : Declaration}
@@ -162,17 +166,19 @@ theorem Declaration.made_derived {a : Admitted V} {declaration : Declaration}
   · split at made
     · simp [Resolution.refuse] at made
     · split at made
+      · simp [Resolution.refuse] at made
       · split at made
-        · simp [Resolution.refuse] at made
+        · split at made
+          · simp [Resolution.refuse] at made
+          · split at made
+            · simp [Resolution.refuse] at made
+            · cases made
         · split at made
           · simp [Resolution.refuse] at made
           · cases made
-      · split at made
-        · simp [Resolution.refuse] at made
-        · cases made
-      · next construction =>
-        cases made
-        exact construction
+        · next construction =>
+          cases made
+          exact construction
 
 /-- **The record of a declaration starts its transcript on the declaration's session**: where
 the resolution gives a record of a derived scheme, the bytes that its transcript starts on are
