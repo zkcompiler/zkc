@@ -111,7 +111,7 @@ later layer carries its layer. A parser of layer A reads all of them.
 | §6.7 Control and participants | CT1 to CT6 | A | frozen |
 | §6.8 Role maps | RM1 to RM4 | A | frozen |
 | §6.9 Linearity | LN1 to LN3 | A | frozen; `Pending<K>` and `open` as a use in LN1 and LN2 are layer D |
-| §6.10 Oracles | OR1 to OR11 | D | carried; OR4, OR5, OR7, OR9 and OR10 are superseded, pending the redesign of claims and derived kinds |
+| §6.10 Oracles | OR1 to OR11 | D | carried; OR7, OR9 and OR10 are superseded, pending the redesign of claims and derived kinds |
 | §6.11 Functions | FN1 to FN7 | A | frozen |
 | §6.12 Specification | SX1, SX2, SX4, SX10 | A | frozen: what is specification, what is deployed, specification ports, the three judgments |
 | §6.12 | SX3, SX5 to SX9 | B | carried |
@@ -119,7 +119,7 @@ later layer carries its layer. A parser of layer A reads all of them.
 | §6.14 Goals | GL1 to GL5 | B | carried |
 | §6.15 Entries | EN1 to EN3 | C | carried |
 | §7.0 to §7.5 Elaboration | — | A | frozen for the forms of layer A, and stated for the core as it is: a stepped loop is its iterations in sequence, and each occurrence of a site is a site of the core (§7.5) |
-| §7.6 Oracles | — | D | carried; superseded, pending the redesign of claims and derived kinds |
+| §7.6 Oracles | — | D | carried; primitive kinds as emitted under no commitment scheme; the other rows superseded, pending the `commit` lines and the redesign of derived kinds |
 | §7.7 Specification and requests | — | B | carried |
 | §7.8, §7.9 Schemes, entries | — | C | carried |
 | §7.10 What the frontend keeps | — | A | frozen as a contract of the elaboration towards the later layers; events are kept with their sites, parts and iterations in the table of sites (§7.5); the members that name the views of later stages are not designed |
@@ -3134,7 +3134,7 @@ under `construction derived` such an input is `private`".
 | `prover P` | SC3 | computed, or required |
 | `offline R, …`, `ideal R, …` | roles of the roster, each named once | every role is online |
 | `context n: T` | `n` is not a port; the host supplies the value once; the protocol does not compute with it | no context |
-| `commit K with S` | `K` is a kind pattern: a primitive kind with `_` for any argument; every primitive kind that the closed protocol sends or takes as an input handle matches exactly one such line. `S` is a path to a module that implements `zkc::commitment::Commitment<K′>`; it may go through a member of a configuration module (`C::Commitment`). The configuration of `S` is its static arguments. Those that the line does not write are found, for each kind `K″` that the line covers, by matching `K′` against `K″` (SP6): `commit table<_, _> with Tree<Keccak256>` covers tables of every row type and size, and a kind that `S` cannot realize is refused there | refused when the protocol sends an oracle, except under `interactive`, where the oracle stays ideal |
+| `commit K with S` | `K` is a kind pattern: a primitive kind with `_` for any argument; under `construction derived` and `construction authored`, every primitive kind that the closed protocol sends or takes at a port, as a handle or as a claim, matches exactly one such line; under `construction interactive` a kind needs no line, and its commitment is the world's. `S` is a path to a module that implements `zkc::commitment::Commitment<K′>`; it may go through a member of a configuration module (`C::Commitment`). The configuration of `S` is its static arguments. Those that the line does not write are found, for each kind `K″` that the line covers, by matching `K′` against `K″` (SP6): `commit table<_, _> with Tree<Keccak256>` covers tables of every row type and size, and a kind that `S` cannot realize is refused there | refused when the protocol sends an oracle, except under `interactive`, where the oracle stays ideal |
 | `commit K with S(prover_key = sites.x, verifier_key = sites.y)` | the same; each key is a site of a send of an offline role. A key is written exactly when its type, `S::ProverKey` or `S::VerifierKey`, is not `()`, and the site has exactly that type. A scheme whose one key serves several shapes takes the maximum as a static argument of its own (`Kzg<E, MaxDegree>`), so that the type of its key does not depend on the shape | — |
 | `commit sites.x with S(…)` | `sites.x` is an oracle send; replaces the kind line for that send | the kind line applies |
 | `pin sites.x = H:d` | `sites.x` is a send of an offline role; `H` is a path to a module that implements `zkc::hash::Hash`; `d` has `H::Size` bytes and is the digest of the value in the canonical layout of its type | supplied by the proposal file; refused when neither has it |
@@ -3150,8 +3150,9 @@ commitment, suite, layout and kind modules that a scheme names, are deployed cod
 specification function; `recover … by` names a function that the verifier runs".
 
 **Messages:** "`sites.<x>` is a send of <P>, which is online; only sends of offline roles are
-pinned"; "no `commit` line matches `<kind>` sent at `sites.<x>`"; "`construction interactive`
-admits no `<grind>` line"; "the suite of `derived` is a path to a module that implements
+pinned"; "no `commit` line matches `<kind>` sent at `sites.<x>`"; "no `commit` line matches
+`<kind>` taken at the port `<x>`"; "`construction interactive` admits no `<grind>` line";
+"the suite of `derived` is a path to a module that implements
 `zkc::construction::Suite`; a catalogue suite is a module of `zkc::suites`"; "`<c>` draws a
 `<G>`; the suite `<S>` decodes its challenge field `<F>`, `nonzero` of it, `bool`, `index<n>`,
 and tuples and sized collections of them. Draw units and apply a function"; "`<Tree>` does not
@@ -3629,29 +3630,57 @@ operation.
 
 ### 7.6 Oracles
 
-*State: layer D, carried; superseded. The core has no form of an oracle: a handle is a token of
-a sealed type at its holders and its reader, a claim is a linear record at the reader, and an
-oracle send, a query and an `open` are requests to a commitment service and flows between
-roles. The table below is the earlier lowering; it is rewritten with the producer of that stored
-form, and the rows of derived kinds with their redesign (the expansion of `open` on a derived
-kind, the commitment of an input handle of a derived kind).*
+*State: layer D, carried. The core has no form of an oracle. The first table is what the
+frontend emits for primitive kinds, under no commitment scheme: the token is a number that the
+world gives, and what a commitment keeps, the proof of an opening, the keys and the blinding are
+the unit. The types that a `commit` line gives them come with the commitment schemes of the
+source. The second table is the earlier lowering of the forms that are not emitted; its rows
+are rewritten with those forms, and the rows of derived kinds with their redesign (the
+expansion of `open` on a derived kind, the commitment of an input handle of a derived kind).*
 
 Nothing is tested at an oracle send or at a query: the shape is in the types.
 
+A value with a handle or a claim in it is no one value of a stored program. It has three
+parts, each at the roles that the placement `@H -> R` gives it, and a tuple or a collection has
+the tuple or the collection of each part; a part with nothing in it is not made.
+
+| Part | At | Of `Oracle<K>` | Of `Pending<K>` | Of any other leaf |
+|---|---|---|---|---|
+| shared | the roles of `H`, and `R` | the token: a `nat` under the sealed name of `K` | — | the value |
+| holders' | the roles of `H` | the pair of what the commitment keeps and the data | the pair of what the commitment keeps and the position | — |
+| reader's | `R` | — | the linear record of the token, the position and the row, under the key of `K` | — |
+
+The sealed name of the token and the key of the record are the module instance of `K`; the keys
+of its requests `commit`, `opening` and `check` are three numbers that follow from it.
+
 | Source | Core |
 |---|---|
-| `h <- send e to r as oracle<K>`, `K` primitive | a `core.at` region of the sender for `e`; `core.oracle_send`: the data, the sender, the reader, the holders (the roles of `C`), the `core.oracle` row of `K`, one site |
-| the same, `K` derived | `core.apply` of `K::Send`; the handle is the record of what it returns, and the holders keep the data |
-| `(rows, c) <- query h from o at ps deferred`, `K` primitive | a `core.at` region of `o` that applies `K::answer` to the data and every position; one `core.exchange` of the rows for the whole block from `o` to the reader (part `rows`); a `local.make` of the claim at each of the two |
-| `rows <- query h at ps` | the same, then `core.oracle_open` of the claim (part `opening`), under the same site |
-| `pending(h, p, v)`, `h at p == v` | a `local.make` of the claim at the opener and at the reader |
-| `open c₁, …, cₙ` | for each claim of a derived kind, in the order written, `core.apply` of the kind's `Open` on the block of its claims (part `reduce k`); its residual claims take the place of the claim in the block; then exactly one `core.oracle_open` over the primitive claims of the block, in order (part `opening`). The commit step of the tool splits it by commitment scheme and names the parts |
+| a port, a result, an argument of an application with a handle or a claim in it | one port, one result, one operand a part, in the order shared, holders', reader's |
+| `h <- send e to r as oracle<K>` | the holder computes `e`; a request `commit` of the holder at `((), e, ())`, which gives the token and what the commitment keeps; a flow of the token to `r` (the instruction of the site); the holder's pair |
+| `rows <- query h from o at ps` | `o` applies `K::answer` to the data and each position; one flow of the rows from `o` to the reader (the instruction of the site); then the opening of the block of these positions, as an `open` |
+| `(rows, c) <- query h from o at ps deferred` | the same rows and flow; then, a position, the pair of `o` and the record of the reader |
+| `pending(h, p, v)`, `h at p == v` | the pair at the opener and the record at the reader |
+| `open c₁, …, cₙ` | for each block, in the order written: a request `opening` of the opener at `((), kept, positions)`; a flow of its proof to the reader (the instructions of the site, one a block); a request `check` of the reader at `((), token, positions, rows, proof)`. The claims that one deferred query bound are one block; any other claim is a block of its own |
+| `data(h)` | the second component of the holders' pair |
+| a loop in sequence that collects handles or claims | each block returns the parts of the value; after the loop each part is the tuple or the collection of that part |
+
+Not emitted, as the frontend says where it waits: `h₁ + h₂ * c`; a send whose data several
+roles hold; a loop of one typing that collects handles or claims, and a loop over a collection
+of them; a `match` on such a value; an update of a `mut` name of handles; a claim taken out of
+a collection by its place.
+
+The earlier lowering of the forms that are not built:
+
+| Source | Core |
+|---|---|
+| `h <- send e to r as oracle<K>`, `K` derived | `core.apply` of `K::Send`; the handle is the record of what it returns, and the holders keep the data |
+| `open c₁, …, cₙ`, with a claim of a derived kind | for each claim of a derived kind, in the order written, `core.apply` of the kind's `Open` on the block of its claims (part `reduce k`); its residual claims take the place of the claim in the block |
 | `query v at ps`, `v` an instance of an `oracle def` | one block over the tuple of its parents: the positions of all occurrences of each parent in the row expression, in the order of first occurrence; one exchange of the parents' rows; both roles compute the rows of `v` by a generated function. A deferred query yields the tuple of the parents' claims. No row of `v` is sent |
 | `open v at p == x`, `v` an instance | that query, and a `local.guard` of `row == x` performed by the reader, with reason `reject` |
 | `F(h…, c…)` | per role that forms it, a `local.make` of the tuple of the parent handles and the captures |
 | `h₁ + h₂ * c` | `core.oracle_combine`, per holder |
-| `data(h)`, `lower(h)` | pure rows in a `core.at` region; for an instance of an `oracle def`, the generated tabulation |
-| `commit K with S(…)`, `commit sites.x with S(…)` | the commitment schemes of `core.declaration`: per `core.oracle` row and per site, the instance of `S` with every static argument resolved (the functions `commit`, `opening` and `check` that the commit step applies) and the sites of its keys |
+| `lower(h)` | a pure row in a `core.at` region; for an instance of an `oracle def`, the generated tabulation |
+| `commit K with S(…)`, `commit sites.x with S(…)` | the commitment schemes of `core.declaration`: per kind and per site, the instance of `S` with every static argument resolved (the functions `commit`, `opening` and `check` that the commit step applies) and the sites of its keys |
 
 ### 7.7 Specification and requests
 

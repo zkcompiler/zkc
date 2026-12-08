@@ -177,10 +177,12 @@ types at every round before transposing records into a collection per field. Emp
 heterogeneous specializations and two calls to the same callee need distinct controls.
 `Run`, `Received` and `Coins` describe a returning run. A failed attempt may already have
 sent a commitment. A game exposing it must name a prefix including the stop and preceding
-observations. The language's OR4, OR5, OR7, OR9, OR10 and §7.6 are marked superseded. Redesign
-those rules with a service request, fixed handle identity and an explicit opening flow. Require
-a test with two tables and a failed opening before extending the declaration of support.
-[Core shapes](../lean/compiler/Zkc/Core/Program/Shape.lean) · [Source oracle boundary](../lean/compiler/Zkc/Frontend/Elab/Events.lean)
+observations. The events of an oracle of a primitive kind are emitted as requests of the kind
+to its commitment and flows, with a handle and a claim as parts at the roles that hold them
+(§7.6 of the language). The language's OR7, OR9 and OR10 and the rows of §7.6 for derived kinds
+are marked superseded. Require a test with two tables and a failed opening before extending the
+declaration of support.
+[Core shapes](../lean/compiler/Zkc/Core/Program/Shape.lean) · [Source oracle boundary](../lean/compiler/Zkc/Frontend/Elab/Events.lean) · [Emission of oracle events](../lean/compiler/Zkc/Frontend/Emit/NamedProtocol.lean)
 
 **Schemes.** Name resolution of a scheme or a successful construction-line check does not run
 a deployment. Rebuild stage execution around the admitted header, Core's selection of online
