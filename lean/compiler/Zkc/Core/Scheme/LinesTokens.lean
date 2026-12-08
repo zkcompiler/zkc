@@ -7,15 +7,24 @@ public import Zkc.Core.Meaning.ConformanceOccurrences
 @[expose] public section
 
 /-!
-The openings of a scheme's commit lines, and the checks of its verifier.
+The openings and the tokens of a scheme's commit lines, and the checks of its verifier.
 
 An opening is what a `check` of a commit line holds: the line's sealed name, the token, and
 the rows told at positions (`Lines.Opening`, read from the check's operand by
 `CommitForm.asOpening`). A request is an opening where it has the key and the operand type of
 a `check` that the resolution found (`Lines.opened`). The opening's token is a sealed value of
-the request's payload, at the sealed name of a line of the scheme (`Lines.opened_held`): this
-is what makes the openings of a commitment's ideal service that reads the lines' openings be
-on tokens that their payloads hold (`CommitmentTables.Tokens.OpensHeld`).
+the request's payload, at the sealed name of a line of the scheme (`Lines.opened_held`).
+
+`Lines.tables` is what the ideal service of a commitment reads of a scheme's commit lines
+(`CommitmentTables`), but for its tables. A configuration is a line's sealed name; a digest is
+a token with its type; an opening is on the token that it holds; a request is an opening where
+the lines open it; a check that passes is acknowledged at the unit type. Equality of the
+model's values is an argument: a model has none, and the service compares tokens. What a table
+is, and whether an opening agrees with one, are arguments too: a table must be a value that
+the written reader's pair can hold (`CommitmentTables.Tokens.pair`), and that is decided with
+the bridge from `committed` to `written`, which builds the reading of tokens in the reader's
+messages. A reading that takes a line's sealed type as its token (`Lines.ReadsTokens`) has
+openings on tokens that their payloads hold (`Lines.opensHeld`).
 
 `Lines.serve` reads the resolution's check of the requests (`Lines.Data.serves`) once into its
 clauses.
@@ -28,7 +37,7 @@ it:
 - on inputs whose sealed values are among a list of tokens, it checks only tokens that it was
   given or got (`Lines.verifier_checksKnown`: `CommitmentTables.Tokens.ChecksKnown` from that
   list), for any commitment's tables and reading of tokens whose openings are on tokens that
-  their payloads hold.
+  their payloads hold; those of `Lines.tables` under `Lines.ReadsTokens` are.
 
 Three facts give them. A role of a typed program holds no sealed value but those that it was
 given or got (`roleMeaning_keepsSealed`). Every effect of the role is an event of the entry's
@@ -36,11 +45,6 @@ shape, a request with the event's operand types and result type (`roleMeaning_of
 the resolution refused a scheme in which a request has a hearer, is not a request of a line,
 or is the verifier's and no `check`: so the verifier hears no request, and a request of it is
 a `check`, whose result is the unit.
-
-Not here: the tables of a commitment's ideal service for a scheme (`CommitmentTables`) and the
-reading of tokens in the reader's messages (`CommitmentTables.Tokens`). What a table is must
-be a value that the written reader's pair can hold, and that is decided with the bridge from
-`committed` to `written`, which builds both.
 -/
 
 namespace Zkc.Core
@@ -49,7 +53,8 @@ section
 variable {V : Vocabulary} (M : Model V)
 
 /-- **An opening of a scheme's commit lines**: the sealed name of the line, the token, and the
-rows told at positions. -/
+rows told at positions. The name and the token say which token the opening is on; the rows and
+their positions are what a table is compared with (the `agrees` of `Lines.tables`). -/
 structure Lines.Opening where
   name : Key
   digest : V.Ty
@@ -120,6 +125,38 @@ def opened (service : Key) (ins : List V.Ty) (payload : HList M.Val ins) :
       r.form.asOpening M (HList.only M at_.2 payload)
     else none
 
+/-- **What the ideal service reads of a scheme's commit lines, but for its tables.** A
+configuration is a line's sealed name; a digest is a token with its type; an opening is on the
+token that it holds; a request is an opening where the lines open it, acknowledged at the unit
+type. Equality of the model's values, what a table is, and whether an opening agrees with one
+are arguments. -/
+def tables [equal : ∀ τ : V.Ty, DecidableEq (M.Val τ)] (Table : Type) [DecidableEq Table]
+    (agrees : Lines.Opening M → Table → Bool) : CommitmentTables M where
+  Cfg := Key
+  Digest := (τ : V.Ty) × M.Val τ
+  decCfg := inferInstance
+  decDigest := inferInstance
+  Table := Table
+  decTable := inferInstance
+  Opening := Lines.Opening M
+  names o := (o.name, ⟨.sealed o.name o.digest, o.token⟩)
+  agrees := agrees
+  opened := L.opened M
+  ack τ := if unit : τ = .tuple .nil then some (cast (congrArg M.Val unit.symm) ()) else none
+
+/-- The configuration of a type that is a token of the lines: the sealed name of a line. -/
+def tokenConfig : V.Ty → Option Key
+  | .sealed name _ => if name ∈ L.commits.map (·.line.name) then some name else none
+  | _ => none
+
+/-- **A reading of tokens that is the lines'**: a type has a configuration where it is a
+line's sealed type, and a token's digest is the token with its type. -/
+structure ReadsTokens [equal : ∀ τ : V.Ty, DecidableEq (M.Val τ)] {Table : Type}
+    [DecidableEq Table] {agrees : Lines.Opening M → Table → Bool} {Ins InsW : Type}
+    (I : (L.tables M Table agrees).Tokens Ins InsW) : Prop where
+  config : ∀ τ, I.config τ = L.tokenConfig τ
+  digest : ∀ τ (x : M.Val τ), I.digest τ x = ⟨τ, x⟩
+
 /-- **What the resolution's check of the requests says** (`Lines.Data.serves`), in the clauses
 that are read here. -/
 structure Serves : Prop where
@@ -179,6 +216,21 @@ theorem opened_held {service : Key} {ins : List V.Ty} {payload : HList M.Val ins
               rw [named r.line ofLine, ← same]
               exact List.mem_map_of_mem line
   · cases found
+
+/-- **The openings of the lines' tables are on tokens that their payloads hold**, for a
+reading of tokens that is the lines'. -/
+theorem opensHeld [equal : ∀ τ : V.Ty, DecidableEq (M.Val τ)] {Table : Type}
+    [DecidableEq Table] {agrees : Lines.Opening M → Table → Bool} {Ins InsW : Type}
+    {I : (L.tables M Table agrees).Tokens Ins InsW} (reads : L.ReadsTokens M I) :
+    I.OpensHeld := by
+  intro service ins payload opening isOpening K held
+  obtain ⟨among, isLine⟩ := opened_held (L := L) isOpening _ held
+  have config := among opening.name (by
+    rw [reads.config]
+    simp only [tokenConfig, isLine, ite_true]
+    rfl)
+  rw [reads.digest] at config
+  exact config
 
 variable (M L) in
 /-- **The role's requests are checks of the lines**: a request that it owns is one that the

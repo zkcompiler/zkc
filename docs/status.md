@@ -697,11 +697,16 @@ verifier as the program has it, in a scheme with a commit line
 and it hears none (`Lines.verifier_onlyChecks`), and it checks only tokens that it was given or
 got (`Lines.verifier_checksKnown`, the hypothesis `ChecksKnown` of the formal package's
 theorem of `committed`), for any tables of a commitment whose openings are on sealed values of
-their payloads; a native row reads the opening of each check of the fixtures' verifier and
-finds the token that the proof gave it. Not done there: the tables of a commitment's ideal
-service for a scheme and the reading of tokens in the verifier's messages
-(`CommitmentTables`, `CommitmentTables.Tokens`) are not built, so the theorem is applied to
-none; the published
+their payloads. What the ideal service reads of the lines is built but for its tables
+(`Lines.tables`: a configuration is a line's sealed name, a digest a token with its type, a
+request an opening where the lines open it; equality of the model's values, what a table is
+and whether an opening agrees with one are arguments), and a reading that takes a line's
+sealed type as its token has such openings (`Lines.opensHeld`). The theorem is applied at a
+reading that pairs a token with nothing (`Zkc/Tests/Core/LineTokens.lean`), and a native row
+reads the opening of each check of the fixtures' verifier and finds the token that the proof
+gave it. Not done there: what a table of a deployed commitment is, whether an opening agrees
+with it, and the reading that pairs a token with its table (`CommitmentTables.Tokens`) are
+the bridge's from `committed` to `written`, and are not built; the published
 statements of a scheme are about the roles under its own lines.
 
 A scheme with a proof is given as its lines (`Zkc/Core/Scheme/Lines.lean`). The

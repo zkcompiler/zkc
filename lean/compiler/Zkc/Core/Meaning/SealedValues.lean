@@ -140,6 +140,15 @@ theorem HList.everySealed_of_plain : ∀ {types : List V.Ty} (vs : HList M.Val t
       simp only [anyHoldsSealed, List.any_cons, Bool.or_eq_false_iff] at plain
       exact ⟨Ty.everySealed_of_plain τ v plain.1, HList.everySealed_of_plain vs plain.2⟩
 
+/-- What a role holds of values whose types hold no sealed type holds no sealed value. -/
+theorem RV.all_everySealed_of_plain {r : Role} :
+    ∀ {items : List (LTy V)} (vs : HList (RV M r) items),
+      (∀ a ∈ items, a.ty.holdsSealed = false) → vs.All (RV.All M (M.EverySealed Q) r)
+  | [], .nil, _ => trivial
+  | a :: _, .cons _ vs, plain =>
+      ⟨fun _ => Ty.everySealed_of_plain _ _ (plain a List.mem_cons_self),
+        RV.all_everySealed_of_plain vs fun b found => plain b (List.mem_cons_of_mem _ found)⟩
+
 /-! ## Parts of data -/
 
 theorem Tys.ofHList_everySealed : ∀ (fields : Tys V.TypeKey) (vs : HList M.Val fields.toList),
