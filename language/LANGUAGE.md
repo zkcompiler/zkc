@@ -677,6 +677,7 @@ the core. None has a rule of its own beyond the section cited.
 | `e.m(a)` | `H::m(e, a)`, `H` the home module of the type of `e` |
 | `C(args)` on its own line | `_ <- C(args)`: an application without results needs no binder (EV1) |
 | `x = e` with `e` a static term; `nat N = e` in a module or a section | a static name: it stands for the number `e` evaluates to (TY2) |
+| `+ - * / % ^` on naturals whose numbers are known where the body is lowered: numerals, static names, the index of an iteration that is lowered on its own | the number, written as a literal; no operation of naturals stands for it |
 | a `law` of a module | a specification-only function without a caller, and one obligation record of the module (SP10) |
 | `entry def` | a host entry: a function over the generated members of schemes (§7.9) |
 

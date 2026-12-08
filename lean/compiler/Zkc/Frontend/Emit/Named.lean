@@ -200,9 +200,10 @@ index of an iteration emitted on its own, and the arithmetic of sizes over them 
 product or a power that costs more than `staticLimit` is not computed, and the expression is
 not read as static: it is emitted as the operation that it writes, as it is where no static
 number is asked of it. The limit is on each operation, so the time is linear in what is
-written and a product or a power is at most 2^30 bits. What emission reads here only chooses between two
-emitted forms of a range's start and of the index of its iterations; it admits and refuses
-nothing. -/
+written and a product or a power is at most 2^30 bits. What emission reads here chooses between
+emitted forms: of a range's start, of the index of its iterations, and of arithmetic of
+naturals, which is the number written where it is known and the operation otherwise. It
+admits and refuses nothing. -/
 partial def staticOf? (expr : Typed.Expr) : NamedM b (Option Nat) := do
   if let some result := operandBlock? expr then return ← staticOf? result
   match expr with
@@ -336,6 +337,10 @@ mutual
     | .conditional info .ifThenElse condition onTrue onFalse => emitIf info condition onTrue onFalse
     | .apply info (.operation .seqSlice) arguments => emitSlice info arguments
     | .apply info (.operation operation) arguments =>
+      -- arithmetic of naturals whose number is known here is that number in the stored
+      -- program: the stored program computes nothing that emission has computed
+      if operation matches .natAdd | .natSub | .natMul | .natDiv | .natRem | .natPow then
+        if let some value ← staticOf? expr then return ← literal info.id .nat (.nat value)
       let operands ← arguments.toList.mapM emitExpr
       emitOperation info operation (operands.zip (arguments.toList.map (·.type)))
     | .apply info (.instance inst) arguments =>
