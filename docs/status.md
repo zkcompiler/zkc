@@ -707,7 +707,10 @@ reads the opening of each check of the fixtures' verifier and finds the token th
 gave it. Not done there: what a table of a deployed commitment is, whether an opening agrees
 with it, and the reading that pairs a token with its table (`CommitmentTables.Tokens`) are
 the bridge's from `committed` to `written`, and are not built; the published
-statements of a scheme are about the roles under its own lines.
+statements of a scheme are about the roles under its own lines. The formal package has the
+commitment module of a hash tree with an extraction bound from VCVio's bound for sequential
+commitments (`ZkcFormal.Tree.treeCommitment_extracts`); its leaves are values of the hash's
+range, and no deployed commitment is an instance of it.
 
 A scheme with a proof is given as its lines (`Zkc/Core/Scheme/Lines.lean`). The
 declaration is resolved against the admitted program into

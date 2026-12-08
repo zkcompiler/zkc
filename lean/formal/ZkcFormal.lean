@@ -19,6 +19,7 @@ public import ZkcFormal.OracleProcess
 public import ZkcFormal.Transfer
 public import ZkcFormal.Transfer.FromFees
 public import ZkcFormal.Committed
+public import ZkcFormal.Tree.Extracts
 public import ZkcFormal.ReturnExperiment
 public import ZkcFormal.RoleRules
 public import ZkcFormal.Application

@@ -454,6 +454,8 @@ theorem adversary_prefixBound (Qh rounds : ℕ) (oa : 𝒞)
     exact opening
   exact isTotalQueryBound_bind_mono_right padded fun _ _ _ => trivial
 
+variable (model config fill opened ack)
+
 /-- **The tree module extracts.** For a computation that names at most `C` tokens and whose game
 asks the hash at most `Qh` times, the bound is the library's for `C` checkpoints of at most
 `perCheckpoint` nodes each, `Qh` queries of the adversary and `Qh` of the verifier, over a
