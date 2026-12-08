@@ -592,13 +592,14 @@ entry's shape is a request of a line or no request by the rule of `requestedAt`,
 table is the requests that the rule finds, each by its line and its form, in the events'
 order. A declaration with no commit line has no entry: its requests are asked below. -/
 def serves : Bool :=
+  let instances := D.instances
   checkCommitLines D.declaration &&
   decide (D.commits.map (·.line) = D.declaration.commits) &&
   (D.commits.all fun c => decide (c.answer.hdr.key = c.line.answer)) &&
   (D.requests.all fun r =>
     decide ((r.form.slot, r.member.hdr.key) ∈ r.line.scheme.members) &&
       (D.commits.any fun c => decide (c.line = r.line) && r.form.fits c.data c.position c.row) &&
-      r.form.withinLine D.instances r.line) &&
+      r.form.withinLine instances r.line) &&
   (D.declaration.commits.isEmpty ||
     ((D.entry.shape.events [] id).all fun e =>
         (requestedAt D.declaration D.verifier e).isOk) &&

@@ -528,7 +528,7 @@ private def commitSpecs : List RefusalSpec := [
     ((oracleDecl.resolve deployEncoder env.admittedCommits).toOption.join).map fun L =>
       { L.toData with requests := L.requests.drop 1 })
     .served,
-  -- an entry under another line of the declaration than its key and its member are of
+  -- an entry under another line of the declaration than the event's and its member's
   specByHand "hand.served_other_line" (fun env =>
     ((oracleRoundsDecl.resolve deployEncoder env.admittedCommits).toOption.join).map fun L =>
       { L.toData with requests := L.requests.map fun r => { r with line := pointLine } })

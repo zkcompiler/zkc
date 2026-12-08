@@ -23,6 +23,14 @@ about the roles under the scheme's own lines is about the roles that these two a
 For a scheme with no commit line the service has no entry and the two are `Lines.proves` and
 `Lines.verifies` (`Lines.provesServed_plain`, `Lines.verifiesServed_plain`).
 
+The rule of a line's request is `requestedAt`, and the record's check is that its table is
+what the rule finds. Here is what the rule says, for the theorems that read the table: a
+request with a line's key and types has the key and the types of its form
+(`CommitForm.ofRequest_some`); what the rule finds at an event is a request of a line of the
+declaration that nobody hears, and not the verifier's unless it is a `check`
+(`requestedAt_some`); with a commit line the rule finds a request at every request that it
+does not refuse (`requestedAt_request`).
+
 Not stated here: that a run of the served roles is a run of the roles with their requests
 answered below by a world that computes the same members.
 -/
