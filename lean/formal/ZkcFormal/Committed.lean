@@ -3,6 +3,7 @@ module
 public import ZkcFormal.Committed.WrittenReduction
 public import ZkcFormal.Committed.ExtractionReduction
 public import ZkcFormal.Committed.HashOnly
+public import ZkcFormal.Committed.HashCount
 public import ZkcFormal.Transfer
 
 @[expose] public section
@@ -29,6 +30,9 @@ extraction bound.
   and the cache over a uniform hash give one distribution (`Commitment.extracts_of_hashGame`,
   `ZkcFormal/Committed/CacheOverlay.lean` and `HashOnly.lean`). `ZkcFormal/Tree.lean` has the
   module of a hash tree, whose bound is shown so.
+- The hypothesis on the reader's hash queries follows from a count of its requests and a bound
+  on the checks that its requests can be (`committedRun_hashBound`,
+  `ZkcFormal/Committed/HashCount.lean`).
 -/
 
 namespace ZkcFormal.Committed
