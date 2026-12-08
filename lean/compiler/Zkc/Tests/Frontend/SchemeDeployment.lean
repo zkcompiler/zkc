@@ -204,12 +204,14 @@ def examples : List (String × List (String × Expected)) := [
     ("InnerProductOnce8", .deployed 8 6 3 1)]),
   ("variants_example.zkc", [
     ("OrProof", .deployed 2 1 1 1),
-    ("Lookup", .waiting "its `commit` line")]),
+    ("Lookup", .waiting "its suite `Merlin3Bls12381`")]),
   ("gkr_example.zkc", [
     ("Proof", .waiting "the statement, which holds a value of the type `Circuit<Fr, 4, 2>`, a type of the project: no layout has a leaf")]),
   ("mixed_rounds.zkc", [("Checked", .interactive)]),
   ("fragments.zkc", [("Dealt", .interactive)]),
-  ("fri_example.zkc", [("FriTest", .waiting "its `commit` line")]),
+  ("fri_example.zkc", [
+    ("FriTest", .waiting "its `grind` line"),
+    ("FriScalar", .deployed 31 15 16 2)]),
   ("product_check_example.zkc", [("Opening", .waiting "its protocol, which waits for")])]
 
 /-- A source of one module with the protocols and schemes of a row. -/
@@ -271,8 +273,8 @@ structure Row where
   anywhere : Option (String × String) := none
   /-- For a scheme that deploys: the reaches that its record has a `squeeze` at. -/
   reaches : List (String × List Nat) := []
-  /-- For an interactive scheme: the `commit`, `opening` and `check` requests that the protocols
-  of its package have, counted as they are written. -/
+  /-- For a scheme with a package: the `commit`, `opening` and `check` requests that the
+  protocols of its package have, counted as they are written. -/
   requests : List (String × Nat × Nat × Nat) := []
 
 /-- The requests under an instruction of a protocol body, each by the place of its key among
@@ -286,14 +288,42 @@ private partial def requestsOf {V : Core.Vocabulary} :
   | .loop _ _ _ _ _ (.mk _ body _) | .block _ _ _ (.mk _ body _)
   | .attempt _ _ _ (.mk _ body _) => body.flatMap requestsOf
 
-/-- The counts of the three requests in the protocols of the package of an interactive scheme. -/
+/-- The counts of the three requests in the protocols of the package of a scheme. -/
 def requestCounts : SchemeOutcome → Option (Nat × Nat × Nat)
-  | .interactive package _ =>
+  | .interactive package _ | .deployed package .. =>
     let found := package.named.definitions.flatMap fun
       | .protocol _ _ _ _ (.mk _ body _) => body.flatMap requestsOf
       | _ => []
     some (found.count 0, found.count 1, found.count 2)
   | _ => none
+
+/-- The uses of a row with a commitment scheme. -/
+private def commitments : String :=
+  "use zkc::commitment::{Commitment}\nuse zkc::hash::{Sha256}\nuse zkc::merkle::{FieldTree, Tree}\n"
+
+/-- A table of eight rows sent as an oracle and queried at two rows that the verifier draws. -/
+private def spot : String :=
+  "protocol Spot roles(P, V)(values: [Fr; 8] @P, expected: Fr @(P, V)):\n" ++
+  "    h <- send values to V as oracle<table<Fr, 8>>\n" ++
+  "    i <- draw index<8> from V to P\n" ++
+  "    j <- draw index<8> from V to P\n" ++
+  "    rows <- query h at [i, j]\n" ++
+  "    guard @V rows[0] == expected\n"
+
+/-- A commitment scheme in source whose digest is the table itself, with a type of its keys
+and a type of its blinding. -/
+private def wholeTable (name key blinding : String) : String :=
+  s!"module {name}: Commitment<table<Fr, 8>>:\n" ++
+  s!"    type ProverKey = {key}\n" ++
+  s!"    type VerifierKey = {key}\n" ++
+  s!"    type Blinding = {blinding}\n" ++
+  "    type Digest = [Fr; 8]\n" ++
+  "    type State = ()\n" ++
+  "    type Proof<n: nat> = ()\n" ++
+  "    spec def paired(prover_key, verifier_key): true\n" ++
+  "    def commit(key, data, blinding): (data, ())\n" ++
+  "    def opening(key, state, positions): ()\n" ++
+  "    def check(key, digest, positions, rows, proof): ∀ q ∈ 0..n, digest[positions[q]] == rows[q]\n"
 
 private def oracles : String := "use zkc::oracle::{Oracle, Pending, table}
 
@@ -514,6 +544,61 @@ def rows : List Row := [
     refusals := [
       ("SC5", "no `commit` line matches `table<Fr, 8>` sent at `sites.h`"),
       ("SC5", "no `commit` line matches `table<Fr, 8>` taken at the port `f`")] },
+  { title := "a kind under a commitment scheme: a tree over the bytes of its rows, and a scheme in source"
+    source := moduleOf <| commitments ++ oracles ++ spot ++
+      "protocol Taken roles(P, V)(f: Oracle<table<Fr, 8>> @P -> V, expected: Fr @(P, V)):\n" ++
+      "    i <- draw index<8> from V to P\n" ++
+      "    row <- query f at i\n" ++
+      "    guard @V row == expected\n" ++
+      wholeTable "Whole" "()" "()" ++
+      "scheme ByTree = Spot:\n" ++ derived ++ "    commit table<_, _> with FieldTree<Keccak256>\n" ++
+      "scheme ByWhole = Spot:\n" ++ derived ++ "    commit table<Fr, 8> with Whole\n" ++
+      "scheme Port = Taken:\n" ++ derived ++ "    commit table<_, _> with FieldTree<Keccak256>\n"
+    -- the proof holds the digest, the two rows and the proof of their block; a kind taken at a
+    -- port has its digest in the statement
+    schemes := [("ByTree", .deployed 3 1 2 1), ("ByWhole", .deployed 3 1 2 1), ("Port", .deployed 2 0 1 1)]
+    requests := [("ByTree", 1, 1, 1), ("ByWhole", 1, 1, 1), ("Port", 0, 1, 1)] },
+  { title := "the commitment scheme of a kind realizes it, once, with the keys that it has (SC5)"
+    source := moduleOf <| commitments ++ oracles ++ spot ++
+      "protocol Six roles(P, V)(values: [Fr; 6] @P, expected: Fr @(P, V)):\n" ++
+      "    h <- send values to V as oracle<table<Fr, 6>>\n" ++
+      "    i <- draw index<6> from V to P\n" ++
+      "    row <- query h at i\n" ++
+      "    guard @V row == expected\n" ++
+      "protocol Keyed roles(S, P, V)(values: [Fr; 8] @P, expected: Fr @(P, V)):\n" ++
+      "    key @S <- sample Fr\n" ++
+      "    k <- send key to P, V\n" ++
+      "    h <- send values to V as oracle<table<Fr, 8>>\n" ++
+      "    i <- draw index<8> from V to P\n" ++
+      "    row <- query h at i\n" ++
+      "    guard @V row == expected\n" ++
+      wholeTable "Whole" "()" "()" ++ wholeTable "WithKey" "Fr" "()" ++
+      "scheme TwoLines = Spot:\n" ++ derived ++
+      "    commit table<_, _> with FieldTree<Keccak256>\n    commit table<Fr, 8> with Whole\n" ++
+      "scheme NotPower = Six:\n" ++ derived ++ "    commit table<_, _> with FieldTree<Keccak256>\n" ++
+      "scheme OtherSize = Spot:\n" ++ derived ++ "    commit table<_, _> with FieldTree<Sha256, Fr, 2>\n" ++
+      "scheme NoKey = Keyed:\n    offline S\n" ++ derived ++ "    commit table<_, _> with WithKey\n" ++
+      "scheme KeyOfNone = Keyed:\n    offline S\n" ++ derived ++
+      "    commit table<_, _> with Whole(prover_key = sites.k)\n"
+    schemes := [("TwoLines", .refused), ("NotPower", .refused), ("OtherSize", .refused),
+      ("NoKey", .refused), ("KeyOfNone", .refused)]
+    refusals := [
+      ("SC5", "two `commit` lines match `table<Fr, 8>`; a kind has one commitment scheme"),
+      ("SC5", "`FieldTree<Keccak256>` does not realize `table<Fr, 6>`: its argument `k` is not determined by `Commitment<table<F, 2^k>>`"),
+      ("SC5", "`FieldTree<Sha256, Fr, 2>` does not realize `table<Fr, 8>`"),
+      ("SC5", "`WithKey` has a prover key of type `Fr`: write `prover_key = sites.x`, a pinned send of an offline role"),
+      ("SC5", "`Whole` has no key of a prover: its `ProverKey` is `()`, and the line writes no `prover_key`")] },
+  { title := "a commitment scheme that is not constructed waits"
+    source := moduleOf <| commitments ++ oracles ++ spot ++
+      wholeTable "Hiding" "()" "Fr" ++
+      "scheme Hashed = Spot:\n" ++ derived ++ "    commit table<_, _> with Tree<Keccak256>\n" ++
+      "scheme Hides = Spot:\n" ++ derived ++ "    commit table<_, _> with Hiding\n" ++
+      "scheme Runs = Spot:\n    prover P\n    construction interactive\n" ++
+      "    commit table<_, _> with FieldTree<Keccak256>\n"
+    schemes := [
+      ("Hashed", .waiting "its `commit` line, whose commitment scheme waits for `Tree<Keccak256, Fr, 3>::commit`, which waits for the generated member `write`"),
+      ("Hides", .waiting "its commitment scheme `Hiding`, which hides"),
+      ("Runs", .waiting "its `commit` line under `construction interactive`")] },
   { title := "`construction interactive` with a layout (SC5)"
     source := moduleOf <| oneCoin "Plain" "Fr" ++
       "scheme Run = Plain:\n    prover P\n    construction interactive\n    layout canonical\n"
@@ -743,9 +828,7 @@ def conformanceWaits : List (String × String) := [
   ("M-SUMX3", "its suite `Poseidon2KoalaBear`"), ("M-SCHX7", "its suite `Merlin3Bls12381`"),
   ("R-SC5i", "its `pin` line"), ("V-E1", "its `layout` line with `carry` or `recover`"),
   ("V-E1b", "its `layout` line with `carry` or `recover`"), ("V-E2", "its `samples derived by` line"),
-  ("N-SC5a", "its protocol, which waits for"), ("R-SC5e", "its `commit` line"),
-  ("R-SC5f", "its `commit` line"), ("R-SC5g", "its `commit` line"),
-  ("R-SC5h", "its `commit` line")]
+  ("N-SC5a", "its protocol, which waits for")]
 
 /-- **The phase of schemes against the language's conformance tables**, which state for each
 block what a checker answers and were written apart from this checker. For every block with a

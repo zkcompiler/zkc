@@ -13,7 +13,8 @@ set_option autoImplicit false
 /-!
 # A scheme of the source, deployed as a declaration of the core
 
-A `scheme` names a protocol and, in its lines, the modules that deploy it: a suite, a layout.
+A `scheme` names a protocol and, in its lines, the modules that deploy it: a suite, a layout,
+the commitment scheme of each kind of oracle.
 The core deploys a scheme from a declaration (`Core.Declaration`), which names, for each
 member of those modules that a line applies, a definition of the admitted program. This is
 where the frontend writes that declaration.
@@ -22,7 +23,9 @@ The rules of the language that a scheme can break are checked here, on the sourc
 before the core is asked anything: which role proves and which verifies (SC3), from the flows
 of the protocol; the inputs that the verifier holds alone (SC4); the lines that a construction
 admits, the roles that `offline` and `ideal` name, the suite and the layout as modules of
-their interfaces, and the draws that the suite decodes (SC5). A refusal of the core after
+their interfaces, the draws that the suite decodes, and the commitment scheme of each kind of
+oracle that the closed protocol sends or takes: one `commit` line a kind, a module that
+realizes the kind, the keys written exactly where the module has them (SC5). A refusal of the core after
 these is a defect of the frontend, and is reported as one: no table gives a check of the core
 a rule of the language.
 
@@ -36,14 +39,23 @@ with the protocol, has the core admit the package, and asks for the resolution o
 declaration. Nothing of the scheme's schedule is decided here: the core's resolution is the
 judge.
 
+A kind of oracle under a commitment scheme has the scheme's types in the stored program: its
+token is the digest, what the committer keeps is the scheme's state, and the proof of a block of
+`n` rows is the scheme's `Proof<n>`. The numbers `n` are read from the core: the protocol is
+emitted once under no commitment scheme, and the core says which requests it has, an opening
+with its number of rows among them. It is then emitted with the types, and the line of the core
+names the members `commit`, `opening<n>` and `check<n>` that the requests are at, made as the
+suite's and the layout's are. A scheme of roles that run as they are waits where it writes a
+`commit` line, and so does one whose commitment scheme has a key or hides.
+
 A scheme *waits* where a line, its suite, a guard or a type that it writes belongs to a part
 that is not built: it logs nothing, and its report holds the reason. The rules above are
 checked before a wait is answered, so a scheme that breaks one is refused whatever it waits
 for, with two limits. The rule on draws reads the suite's unit, which a suite bound to the
 vocabulary does not have written: under such a suite the scheme waits and the rule is not
-checked. And the rules of a line that the deployment does not construct (`commit`, `pin`,
-`carry`, `recover`, `samples`, `retry`, the flows of an offline role) are that line's: they
-are not checked while the line waits.
+checked. And the rules of a line that the deployment does not construct (`pin`, `carry`,
+`recover`, `samples`, `retry`, the flows of an offline role) are that line's: they are not
+checked while the line waits.
 -/
 
 namespace Zkc.Frontend.Scheme
@@ -51,12 +63,13 @@ namespace Zkc.Frontend.Scheme
 open Syntax Static
 open Zkc.Vocabulary.Project (LinkedType)
 
-/-- A `commit` line as written: its place, the pattern of the kinds that it covers and the
-path of their commitment scheme. -/
+/-- A `commit` line as written: its place, the pattern of the kinds that it covers, the path of
+their commitment scheme, and the keys that it writes. -/
 structure CommitLine where
   span : Span
   subject : Expr
   scheme : Path
+  keys : Array Syntax.Key := #[]
   deriving Inhabited
 
 /-- The lines of a scheme, read: its construction, the prover and the layout where they are
@@ -98,12 +111,8 @@ def readLines (scheme : SchemeEntry) : CompileM WrittenLines := do
       if adjustments.isSome then
         lines := later lines "its `layout` line with `carry` or `recover`: carried and recovered sites are not constructed yet"
     | .context .. => lines := later lines "its `context` line: a context in the statement is not constructed yet"
-    | .commit span (.term subject) path none =>
-      lines := { lines with commits := lines.commits.push ⟨span, subject, path⟩ }
-    | .commit _ (.term _) _ (some _) =>
-      lines := later lines "its `commit` line with a key: a commitment scheme with a key is not constructed yet"
-    | .commit _ (.site _) .. =>
-      lines := later lines "its `commit` line at a site: a commitment scheme of one send is not constructed yet"
+    | .commit span subject path keys =>
+      lines := { lines with commits := lines.commits.push ⟨span, subject, path, keys.getD #[]⟩ }
     | .pin .. => lines := later lines "its `pin` line: a pinned send is not constructed yet"
     | .grind .. => lines := later lines "its `grind` line: grinding is not constructed yet"
     | .retry .. => lines := later lines "its `retry` line: attempts are not constructed yet"
@@ -434,7 +443,7 @@ kind, with the line's module at the kind. A kind that no line covers is refused,
 that two lines cover. An interactive scheme runs its roles as they are, and its oracles are the
 world's. -/
 def commitmentsOf (scheme : SchemeEntry) (env : Env) (lines : WrittenLines) (place : Span) :
-    CompileM (Array (InstanceId × InstanceId)) := do
+    CompileM (Array (InstanceId × InstanceId × CommitLine)) := do
   let state ← get
   let primitive (kind : InstanceId) : Bool := !implements state kind "zkc::oracle::Derived"
   let mut asked : Array (InstanceId × String) := #[]
@@ -444,7 +453,7 @@ def commitmentsOf (scheme : SchemeEntry) (env : Env) (lines : WrittenLines) (pla
     for (name, type) in ports do
       for kind in (type.map kindsIn).getD #[] do
         if primitive kind then asked := asked.push (kind, s!"taken at the port `{name}`")
-  let mut found : Array (InstanceId × InstanceId) := #[]
+  let mut found : Array (InstanceId × InstanceId × CommitLine) := #[]
   for (kind, how) in asked do
     if found.any (·.1 == kind) then continue
     let covering ← lines.commits.filterM (·.covers env kind)
@@ -452,7 +461,7 @@ def commitmentsOf (scheme : SchemeEntry) (env : Env) (lines : WrittenLines) (pla
     | #[] =>
       refuse "SC5" place
         s!"scheme `{scheme.name}`: no `commit` line matches `{renderInstance state kind}` {how}"
-    | #[line] => found := found.push (kind, ← line.moduleAt env kind)
+    | #[line] => found := found.push (kind, ← line.moduleAt env kind, line)
     | _ =>
       refuse "SC5" (covering[1]?.map (·.span)).get!
         s!"scheme `{scheme.name}`: two `commit` lines match `{renderInstance state kind}`; a kind has one commitment scheme"
@@ -626,6 +635,56 @@ structure KindScheme where
   digest : LinkedType
   kept : LinkedType
 
+/-- **The commitment scheme of each kind of the closed protocol, with the types of its digest
+and of what the committer keeps** (SC5). A key is written exactly where the scheme has one: a
+scheme whose key's type is not `()` and whose line does not write the key is refused, and so is
+a line that writes a key of a scheme that has none. The scheme waits where a commitment
+scheme waits, has a key, or hides: none of these is constructed. -/
+def kindSchemes (scheme : SchemeEntry) (env : Env) (lines : WrittenLines) (place : Span) :
+    CompileM (Except Waits (Array (InstanceId × InstanceId × LinkedType × LinkedType))) :=
+  recoverWith (waits := true) (fallback := fun
+    | .waiting why =>
+      pure (Except.error s!"its `commit` line, whose commitment scheme waits for {why}")
+    | interrupt => throw interrupt) do
+  let found ← commitmentsOf scheme env lines place
+  let mut result := #[]
+  let mut later : Option Waits := none
+  for (kind, module, line) in found do
+    let typeOf (name : String) : CompileM (ClosedType × LinkedType) := do
+      let some (.type type) ← lookupModuleMember module name place
+        | throw (.defect s!"a commitment scheme without its type member `{name}`")
+      return (type, ← coreType type)
+    let text := renderInstance (← get) module
+    for (name, which, word, article) in [("ProverKey", KeyKind.proverKey, "prover_key", "a prover"),
+        ("VerifierKey", KeyKind.verifierKey, "verifier_key", "a verifier")] do
+      let (type, core) ← typeOf name
+      let written := line.keys.find? (·.kind == which)
+      match core == Typing.unitTy, written with
+      | true, some key =>
+        refuse "SC5" key.span
+          s!"`{text}` has no key of {article}: its `{name}` is `()`, and the line writes no `{word}`"
+      | false, none =>
+        refuse "SC5" line.span
+          s!"`{text}` has {article} key of type `{renderType (← get) type}`: write `{word} = sites.x`, a pinned send of an offline role"
+      | false, some _ =>
+        later := later <|> some "its `commit` line with a key: a commitment scheme with a key is not constructed yet"
+      | true, none => pure ()
+    unless (← typeOf "Blinding").2 == Typing.unitTy do
+      later := later <|> some s!"its commitment scheme `{text}`, which hides: a blinding is not constructed yet"
+    result := result.push (kind, module, (← typeOf "Digest").2, (← typeOf "State").2)
+  if let some why := later then return .error why
+  return .ok result
+
+/-- A member of the commitment scheme of a line, typed. A wait of the member, in its typing or
+in forming its instance, is the line's. -/
+def commitMember (members : Members) (module : InstanceId) (name : String)
+    (own : Array StaticValue) (place : Span) : CompileM (Except Waits (InstanceId × Members)) := do
+  let waits (why : Waits) : Waits := s!"its `commit` line, whose commitment scheme waits for {why}"
+  let found ← recoverWith (waits := true) (member members module name own place) fun
+    | .waiting why => pure (Except.error why)
+    | interrupt => throw interrupt
+  return found.mapError waits
+
 /-- **Deploy a scheme**: write its declaration of the core and have the core resolve it.
 
 The answer is the scheme deployed with its lines, interactive, or waiting with the reason. A
@@ -720,8 +779,10 @@ def deploy (scheme : SchemeEntry) : CompileM SchemeOutcome := do
           (flowsOf state scheme.protocol id)
         if let some (name, false) := aloneInput state scheme code.roles verifier then
           refuse "SC4" place s!"scheme `{scheme.name}`: `{name}` is held by {code.roles[verifier]?.getD "the verifier"} alone; under `construction authored` such an input is `private`"
-        discard <| commitmentsOf scheme env lines place
-        return .waiting "its construction is `authored`: an authored scheme is not constructed yet"
+        match ← kindSchemes scheme env lines place with
+        | .error why => return .waiting why
+        | .ok _ =>
+          return .waiting "its construction is `authored`: an authored scheme is not constructed yet"
     | some found => pure found
   let some layout := layout | throw (.defect "a derived scheme without a layout")
   -- who proves and who verifies, from the flows (SC3); the verifier's own inputs (SC4)
@@ -730,8 +791,9 @@ def deploy (scheme : SchemeEntry) : CompileM SchemeOutcome := do
   let alone := aloneInput state scheme code.roles verifier
   if let some (name, false) := alone then
     refuse "SC4" place s!"scheme `{scheme.name}`: `{name}` is held by {code.roles[verifier]?.getD "the verifier"} alone; under `construction derived` such an input is `private`"
-  -- a kind of oracle that the protocol sends or takes has one `commit` line (SC5)
-  let schemes ← commitmentsOf scheme env lines place
+  -- a kind of oracle that the protocol sends or takes has one `commit` line, and its scheme's
+  -- keys are written exactly where it has them (SC5)
+  let schemes ← kindSchemes scheme env lines place
   -- the units of the suite and of the layout are no linear types (SC5)
   let unitOf (inst : InstanceId) (what : String) : CompileM (Option LinkedType) := do
     let some (.type unit) ← lookupModuleMember inst "Unit" place | return none
@@ -774,25 +836,18 @@ def deploy (scheme : SchemeEntry) : CompileM SchemeOutcome := do
     return .waiting "its `ideal` line: an ideal role is not constructed yet"
   if let some (name, true) := alone then
     return .waiting s!"its input `{name}`, which is private to the verifier: a private input of the verifier under `derived` is not constructed yet"
-  -- the commitment scheme of each kind: it has no key and does not hide, and the kind's `answer`
-  -- is a member in source
+  -- the commitment scheme of each kind, and the kind's `answer` as a member in source
+  let schemes ← match schemes with
+    | .ok schemes => pure schemes
+    | .error why => return .waiting why
   let mut members : Members := {}
   let mut kinds : Array KindScheme := #[]
-  for (kind, module) in schemes do
-    for name in ["ProverKey", "VerifierKey", "Blinding"] do
-      let some (.type type) ← lookupModuleMember module name place
-        | throw (.defect s!"a commitment scheme without its type member `{name}`")
-      unless (← coreType type) == Typing.unitTy do
-        return .waiting s!"its commitment scheme `{renderInstance (← get) module}`, whose `{name}` is not `()`: a commitment scheme with a key or a blinding is not constructed yet"
-    let typeOf (name : String) : CompileM LinkedType := do
-      let some (.type type) ← lookupModuleMember module name place
-        | throw (.defect s!"a commitment scheme without its type member `{name}`")
-      coreType type
+  for (kind, module, digest, kept) in schemes do
     match ← member members kind "answer" #[] place with
     | .error why => return .waiting why
     | .ok (answer, next) =>
       members := next
-      kinds := kinds.push { kind, module, answer, digest := ← typeOf "Digest", kept := ← typeOf "State" }
+      kinds := kinds.push { kind, module, answer, digest, kept }
   -- the lines of the core, with the members that are named so far
   let commitLines (members : Members) : List Core.Commitment :=
     kinds.toList.map fun entry =>
@@ -825,7 +880,7 @@ def deploy (scheme : SchemeEntry) : CompileM SchemeOutcome := do
       for (_, line, form) in opened do
         let .opening _ _ count _ := form | continue
         unless line.name == ⟨entry.kind⟩ && (proofs.lookup count).isNone do continue
-        match ← member members entry.module "opening" #[.natural count] place with
+        match ← commitMember members entry.module "opening" #[.natural count] place with
         | .error why => return .waiting why
         | .ok (found, next) =>
           members := next
@@ -858,7 +913,7 @@ def deploy (scheme : SchemeEntry) : CompileM SchemeOutcome := do
         | .commit .. => (Core.CommitSlot.commit, "commit", #[])
         | .opening _ _ count _ => (Core.CommitSlot.opening, "opening", #[.natural count])
         | .check _ _ _ _ count _ => (Core.CommitSlot.check, "check", #[.natural count])
-      match ← member members entry.module name own place with
+      match ← commitMember members entry.module name own place with
       | .error why => return .waiting why
       | .ok (found, next) =>
         members := next
@@ -974,12 +1029,14 @@ where
 /-- **The report of a scheme**: what `deploy` answers, once the modules that the deployment
 read are checked as the reads of an item are (a suite one of whose members is refused is no
 suite of a deployed scheme); with an abandoned item as a refusal and a wait of something that
-it read as a wait of the scheme. A defect of the frontend is logged as one. -/
+it read as a wait of the scheme. A scheme that waits already keeps its own reason, which names
+the line. A defect of the frontend is logged as one. -/
 def report (scheme : SchemeEntry) : CompileM SchemeReport := do
   let checked : CompileM SchemeOutcome := do
     let (outcome, reads) ← captureModuleReads (deploy scheme)
-    Typing.checkModuleReads reads
-    return outcome
+    recoverWith (waits := true) (do Typing.checkModuleReads reads; return outcome) fun
+      | .waiting why => if outcome matches .waiting _ then pure outcome else throw (.waiting why)
+      | interrupt => throw interrupt
   let outcome ← tryCatchThe Interrupt checked fun interrupt =>
     match interrupt with
     | .abandoned | .skipped => pure .refused

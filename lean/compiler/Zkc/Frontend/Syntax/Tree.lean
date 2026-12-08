@@ -792,12 +792,6 @@ inductive Construction where
   | authored (span : Span)
   deriving Inhabited
 
-/-- `StaticTerm | SiteRef` after `commit`. -/
-inductive CommitSubject where
-  | term (term : Expr)
-  | site (site : SiteRef)
-  deriving Inhabited
-
 inductive KeyKind where
   | proverKey
   | verifierKey
@@ -828,7 +822,7 @@ inductive SchemeLine where
   /-- `"context" Name ":" Type NEWLINE` -/
   | context (span : Span) (name : Name) (type : TypeExpr)
   /-- `"commit" ( StaticTerm | SiteRef ) "with" Path [ "(" Key { "," Key } ")" ] NEWLINE` -/
-  | commit (span : Span) (subject : CommitSubject) (scheme : Path) (keys : Option (Array Key))
+  | commit (span : Span) (subject : Expr) (scheme : Path) (keys : Option (Array Key))
   /-- `"pin" SiteRef "=" Path ":" ByteString NEWLINE` -/
   | pin (span : Span) (site : SiteRef) (hash : Path) (digest : ByteString)
   /-- `"grind" Size "bits" "at" SiteRef { "," SiteRef } NEWLINE` -/

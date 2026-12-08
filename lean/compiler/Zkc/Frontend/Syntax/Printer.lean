@@ -677,11 +677,7 @@ def schemeLine (indent : Nat) (policy : Blank) (value : SchemeLine) : PrintM Uni
     | .ideal _ roles => do t "ideal "; joinedText ", " roles name
     | .context _ contextName type => do t "context "; name contextName; t ": "; typeExpr type
     | .commit _ subject scheme keys => do
-      t "commit "
-      match subject with
-      | .term term => expr term
-      | .site site => siteRef site
-      t " with "; path scheme
+      t "commit "; expr subject; t " with "; path scheme
       if let some ks := keys then
         group "(" ")" ks fun key => do
           t (match key.kind with | .proverKey => "prover_key" | .verifierKey => "verifier_key")
