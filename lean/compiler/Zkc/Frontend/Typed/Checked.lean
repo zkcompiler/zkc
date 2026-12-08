@@ -33,8 +33,16 @@ structure Roles where
   computing : Std.HashMap NodeId RoleSet := {}
   /-- The participants of an `if`, a `match` and a `for`, by the number of the statement. -/
   participants : Std.HashMap NodeId RoleSet := {}
-  /-- The sender of a `send`, by the number of the statement. -/
+  /-- The sender of a `send`, by the number of the statement; of an oracle send, the holder
+  that commits. -/
   senders : Std.HashMap NodeId Nat := {}
+  /-- The reader of a name whose type has a handle or a claim in it (OR2): the name is placed
+  `@H -> R`, its holders are the roles of `H` and the reader, and `H` holds the data of a handle
+  and is the one opener of a claim. -/
+  readers : Std.HashMap LocalId Nat := {}
+  /-- The opener and the reader of a `query` and of an `open`, by the number of the statement
+  (OR4, OR6). -/
+  openings : Std.HashMap NodeId (Nat × Nat) := {}
   deriving Inhabited
 
 /-- Source-ordered events for emission and generated views. An empty loop has no Core

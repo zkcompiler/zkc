@@ -1,6 +1,7 @@
 module
 
 public import Zkc.Frontend.Passes.Stops
+public import Zkc.Frontend.Typed.Find
 public import Zkc.Frontend.Static.Basic
 
 public section
@@ -11,8 +12,9 @@ set_option autoImplicit false
 # The placement pass
 
 Who holds each name of a protocol body, who computes each statement, who takes part in each
-choice and loop, and who sends each payload (HO1, HO2, GU2, EV5, CT1, CT2, RM2), and that a
-linear value is used at all of its holders (LN2). The pass reads
+choice and loop, and who sends each payload (HO1, HO2, GU2, EV5, CT1, CT2, RM2), that a
+linear value is used at all of its holders (LN2), and the placement of handles and claims: who
+holds the data, who reads, who opens (OR2 to OR6). The pass reads
 the numbered tree and what the source writes of roles, and fills the tables of `Typed.Roles`.
 It changes no node. It reports every refusal it finds, in the order of the body, and goes on.
 
@@ -32,6 +34,14 @@ still a name of a value: an expression over it is computed, by each holder. A st
 of a pattern acts for nobody: the binding it takes apart acted. The participants of a choice
 or a loop are the union of `act` over its suites, nested control included; they are computed
 before the suites are placed.
+
+**Handles and claims.** A name whose type has a handle or a claim in it is placed `@H -> R`:
+its holders are the roles of `H` and its one reader, which the table `readers` keeps. A port
+and a result have the placement that the head writes; an oracle send gives its handle the
+holders of the payload and the reader that it names; a deferred query gives its claims the
+opener and the reader of the handle; any other name has the reader of the names of such
+values that its expression reads, which have one placement. `data(h)` is held by the holders of
+`h` that are not its reader. A claim has one opener.
 
 **Linear values.** The roles that compute an expression use the linear names that it reads, and
 each such name is held by no other role (LN2): a holder that took no part would keep a copy that
@@ -82,12 +92,18 @@ def holdersOf (binder : LocalId) : PlaceM RoleSet := do
   | some holders => return holders
   | none => everyone
 
-/-- Gives a binder its holders. -/
-def hold (binder : Binder) (holders : RoleSet) : PlaceM Unit :=
-  modify fun state => { state with
-    roles := { state.roles with holders := state.roles.holders.insert binder.id holders }
-    names := state.names.insert binder.id binder.name
-    linear := if binder.linear then state.linear.insert binder.id else state.linear }
+/-- Gives a binder its holders, and its reader when its type has a handle or a claim in it. -/
+def hold (binder : Binder) (holders : RoleSet) (reader : Option Nat := none) : PlaceM Unit :=
+  modify fun state =>
+    let readers := match reader with
+      | some reader =>
+        if binder.type.placed then state.roles.readers.insert binder.id reader
+        else state.roles.readers
+      | none => state.roles.readers
+    { state with
+      roles := { state.roles with holders := state.roles.holders.insert binder.id holders, readers }
+      names := state.names.insert binder.id binder.name
+      linear := if binder.linear then state.linear.insert binder.id else state.linear }
 
 mutual
   /-- The local names that an expression reads and does not bind, each once, in the order
@@ -172,8 +188,19 @@ mutual
       | .event .. | .error .. => (bound, found)
 end
 
+/-- Whether an expression is `data(h)`, and then `h`. -/
+def dataOf? : Expr → Option Expr
+  | .apply _ callee #[handle] =>
+    let row : Option String := match callee with
+      | .row row => some row.name
+      | .boundRow row => some row.key.name
+      | _ => none
+    if row == some "oracle.data" then some handle else none
+  | _ => none
+
 /-- The holders of an expression (HO1), with what restricted them: each name read and its
-holders. -/
+holders. The data of a handle is held by its holders that are not its reader (OR2): such a
+restriction is written `data(h)`. -/
 def holdOf (expr : Expr) : PlaceM (RoleSet × Array (String × RoleSet)) := do
   let state ← get
   let mut holders ← everyone
@@ -182,7 +209,43 @@ def holdOf (expr : Expr) : PlaceM (RoleSet × Array (String × RoleSet)) := do
     let some held := state.roles.holders[binder]? | continue
     holders := holders.inter held
     why := why.push ((state.names[binder]?).getD "?", held)
+  for handle in expr.collect dataOf? do
+    for binder in (freeLocals {} #[] handle).2 do
+      let some reader := state.roles.readers[binder]? | continue
+      let some held := state.roles.holders[binder]? | continue
+      holders := holders.erase reader
+      why := why.push (s!"data({(state.names[binder]?).getD "?"})", held.erase reader)
   return (holders, why)
+
+/-- The reader of a value with a handle or a claim in it: that of the names of such values
+that the expression reads, which have one placement (OR2). -/
+def readerOf (record : Bool) (expr : Expr) : PlaceM (Option Nat) := do
+  unless expr.type.placed do return none
+  let state ← get
+  let mut found : Option (String × Nat) := none
+  for binder in (freeLocals {} #[] expr).2 do
+    let some reader := state.roles.readers[binder]? | continue
+    let name := (state.names[binder]?).getD "?"
+    match found with
+    | none => found := some (name, reader)
+    | some (first, earlier) =>
+      if record && earlier != reader then
+        refuse "OR2" expr.span
+          s!"`{first}` is read by {← roleName earlier} and `{name}` by {← roleName reader}: the handles and the claims of one value have one placement"
+  return found.map (·.2)
+
+/-- A name of handles or claims is placed (OR2), and a claim has one opener (OR5). -/
+def requirePlaced (binder : Binder) (holders : RoleSet) (reader : Option Nat) (place : Span) :
+    PlaceM Unit := do
+  unless binder.type.placed do return
+  match reader with
+  | none =>
+    refuse "OR2" place
+      s!"`{binder.name}` holds handles or claims and reads none: its placement `@H -> R` is not known"
+  | some reader =>
+    if binder.type.holdsClaim && (holders.erase reader).toArray.size != 1 then
+      refuse "OR5" place
+        s!"a claim is held by its one opener and its reader; `{binder.name}` is held by {← roleNames holders}"
 
 /-- Whether an expression is closed (HO1): it reads no name of a value. A static name and the
 index of a loop over a static range are none; a name that the expression itself binds is not
@@ -200,7 +263,11 @@ def requireHeld (expr : Expr) (needed : RoleSet) (rule : String) (place : Span) 
       let text ← textOf expr.span
       match why.find? fun (_, holders) => !holders.contains role with
       | some (name, holders) =>
-        if name == text then
+        if name.startsWith "data(" then
+          let handle := (name.replace "data(" "").replace ")" ""
+          refuse "OR2" place
+            s!"{← roleNames holders} holds `{handle}` but {roleText} is its reader: {roleText} cannot use `{name}`"
+        else if name == text then
           refuse rule place s!"{roleText} does not hold `{name}`, which is held by {← roleNames holders}"
         else
           refuse rule place s!"{roleText} does not hold `{text}`: `{name}` is held by {← roleNames holders}"
@@ -260,6 +327,32 @@ def eventRoles (what : Event) : PlaceM RoleSet := do
   | .draw _ _ owner receivers => return (RoleSet.ofArray receivers).insert owner
   | .sample _ _ role | .attempt _ role => return RoleSet.single role
   | .apply _ _ _ _ roleMap .. => return RoleSet.ofArray roleMap
+  -- the holders of the payload and the reader (OR3)
+  | .oracleSend _ payload _ _ reader => return (← holdOf payload).1.insert reader
+  | .query _ handle opener .. =>
+    match ← openingOf handle opener with
+    | (some opener, some reader) => return (RoleSet.single opener).insert reader
+    | (none, some reader) => return RoleSet.single reader
+    | _ => return RoleSet.empty
+  | .open claims => do
+    let mut roles := RoleSet.empty
+    for claim in claims do
+      match claim with
+      | .held value => roles := roles.union (← holdOf value).1
+      | .inPlace _ handle .. =>
+        if let (some opener, some reader) ← openingOf handle none then
+          roles := (roles.insert opener).insert reader
+    return roles
+where
+  /-- The opener and the reader of a handle (OR4): the reader of the handle, and the role
+  written after `from` or the one holder of the data. -/
+  openingOf (handle : Expr) (opener : Option Nat) : PlaceM (Option Nat × Option Nat) := do
+    let some reader ← readerOf false handle | return (opener, none)
+    let data := (← holdOf handle).1.erase reader
+    match opener, data.toArray with
+    | some opener, _ => return (some opener, some reader)
+    | none, #[only] => return (some only, some reader)
+    | none, _ => return (none, some reader)
 
 /-- The holders of a name bound by an event. -/
 def bindEvent (what : Event) (roles : RoleSet) : PlaceM Unit := do
@@ -268,12 +361,22 @@ def bindEvent (what : Event) (roles : RoleSet) : PlaceM Unit := do
     if let some binder := binder then hold binder roles
   | .apply results callee _ _ roleMap .. =>
     let signature := (← read).signatureOf callee
+    let mapped (roles : RoleSet) : RoleSet :=
+      RoleSet.ofArray (roles.toArray.map fun role => roleMap[role]?.getD role)
     for index in [0:results.size] do
       let some binder := results[index]! | continue
-      let holders := match (signature.bind (·.results[index]?)).map (·.holders) with
-        | some holders => RoleSet.ofArray (holders.toArray.map fun role => roleMap[role]?.getD role)
-        | none => roles
-      hold binder holders
+      match signature.bind (·.results[index]?) with
+      | some result =>
+        let readers := mapped (result.readers.getD RoleSet.empty)
+        hold binder ((mapped result.holders).union readers) readers.toArray[0]?
+      | none => hold binder roles
+  -- the handle: the holders of the payload and its reader (OR3)
+  | .oracleSend binder _ _ _ reader =>
+    if let some binder := binder then hold binder roles (some reader)
+  -- the rows, and the claims of a deferred query: the opener and the reader (OR4)
+  | .query binder handle .. =>
+    if let some binder := binder then hold binder roles (← readerOf false handle)
+  | .open _ => pure ()
 
 mutual
   /-- Walks statements in order and returns the roles that act in them. With `record` it also
@@ -291,12 +394,19 @@ mutual
       let computing ← match placement.written with
         | some written =>
           if record && !written.subset held then
-            refuse "HO2" mark.span
-              s!"`@{← roleNames written}` is not within the holders of `{← textOf value.span}`, which are {← roleNames held}"
+            -- the reader of a handle does not hold its data (OR2)
+            let (_, why) ← holdOf value
+            if why.any fun (name, holders) => name.startsWith "data(" && !written.subset holders then
+              requireHeld value written "OR2" mark.span
+            else
+              refuse "HO2" mark.span
+                s!"`@{← roleNames written}` is not within the holders of `{← textOf value.span}`, which are {← roleNames held}"
           pure written
         | none => pure held
-      hold binder computing
+      let reader ← readerOf record value
+      hold binder computing reader
       if record then
+        requirePlaced binder computing reader mark.span
         requireJoint value (computing.inter active) mark.span
         setComputing mark.id (computing.inter active)
       if mark.derivation != .written then return RoleSet.empty
@@ -305,8 +415,9 @@ mutual
     | .unpack mark binders value _ => do
       -- a level of a pattern: the roles that hold the value it takes apart
       let (held, _) ← holdOf value
+      let reader ← readerOf record value
       for binder in binders do
-        if let some binder := binder then hold binder held
+        if let some binder := binder then hold binder held reader
       if record then
         requireJoint value (held.inter active) mark.span
         setComputing mark.id (held.inter active)
@@ -314,6 +425,12 @@ mutual
     | .update mark target value _ => do
       let holders ← holdersOf target
       if record then
+        -- a name of handles or claims keeps its placement (OR2)
+        if let some reader := (← get).roles.readers[target]? then
+          if let some given ← readerOf record value then
+            unless given == reader do
+              refuse "OR2" mark.span
+                s!"`{← textOf value.span}` is read by {← roleName given}; the name that it updates is read by {← roleName reader}"
         requireHeld value holders "HO1" mark.span
         requireJoint value holders mark.span
         setComputing mark.id holders
@@ -391,7 +508,7 @@ mutual
           | .range start stop _ => do pure ((← holdOf start).1.inter (← holdOf stop).1)
           | .collection source _ _ => do pure (← holdOf source).1
         hold index itemHolders
-        if let .collection _ item _ := domain then hold item itemHolders
+        if let .collection source item _ := domain then hold item itemHolders (← readerOf false source)
         -- as at an instance with iterations, a collected name is held by the holders of its
         -- value among the roles that would take part
         let mut participants ← walk false active statements
@@ -402,7 +519,10 @@ mutual
           let holders ← match values[position]? with
             | some value => do pure ((← holdOf value).1.inter participants)
             | none => everyone
-          hold collected[position]! holders
+          let reader ← match values[position]? with
+            | some value => readerOf false value
+            | none => pure none
+          hold collected[position]! holders reader
         return ← evaluating
       -- the item is held by the roles that hold the bounds, or the collection (CT3)
       let itemHolders ← match domain with
@@ -411,7 +531,7 @@ mutual
       let bindItem : PlaceM Unit := do
         hold index itemHolders
         match domain with
-        | .collection _ item _ => hold item itemHolders
+        | .collection source item _ => hold item itemHolders (← readerOf false source)
         | .range _ _ (some _) =>
           modify fun state => { state with staticIndices := state.staticIndices.insert index.id }
         | .range _ _ none => pure ()
@@ -450,11 +570,24 @@ mutual
             setComputing value.info.id computing
       -- a collected name is held by the holders of its expression among the participants
       let mut collectedHolders : Array RoleSet := collected.map fun _ => participants
+      let mut collectedReaders : Array (Option Nat) := collected.map fun _ => none
       for (_, values) in iterations do
         for position in [0:values.size] do
           let held := (← holdOf values[position]!).1.inter participants
           collectedHolders := collectedHolders.modify position (·.inter held)
-      for (binder, holders) in collected.zip collectedHolders do hold binder holders
+          -- the values that a name collects have one placement (OR2)
+          if let some reader ← readerOf false values[position]! then
+            if let some (some earlier) := collectedReaders[position]? then
+              if record && earlier != reader then
+                refuse "OR2" values[position]!.span
+                  s!"`{← textOf values[position]!.span}` is read by {← roleName reader} here and by {← roleName earlier} in an earlier iteration: the handles and the claims of one value have one placement"
+            collectedReaders := collectedReaders.set! position (some reader)
+      for position in [0:collected.size] do
+        let binder := collected[position]!
+        let holders := collectedHolders[position]!
+        let reader := collectedReaders[position]!
+        hold binder holders reader
+        if record then requirePlaced binder holders reader binder.span
       return participants
     | .scope _ body => walk record active body
     | .error _ binders => do
@@ -499,7 +632,15 @@ mutual
       let some signature := (← read).signatureOf callee | return
       let ports := signature.ports.filter (!·.specification)
       for (port, argument) in ports.zip arguments do
-        let mapped := RoleSet.ofArray (port.holders.toArray.map fun role => roleMap[role]?.getD role)
+        -- a port placed `@H -> R` takes a value of that placement (OR2)
+        let readers := RoleSet.ofArray
+          ((port.readers.getD RoleSet.empty).toArray.map fun role => roleMap[role]?.getD role)
+        let mapped := (RoleSet.ofArray
+          (port.holders.toArray.map fun role => roleMap[role]?.getD role)).union readers
+        if let (some expected, some given) := (readers.toArray[0]?, ← readerOf true argument) then
+          unless expected == given do
+            refuse "OR2" argument.span
+              s!"`{← textOf argument.span}` is read by {← roleName given}; the port `{port.name}` is read by {← roleName expected}"
         requireHeld argument mapped "HO1" argument.span
         requireJoint argument mapped argument.span
         setComputing argument.info.id mapped
@@ -509,18 +650,123 @@ mutual
         if (receivers.extract 0 index).contains receivers[index]! then
           refuse "EV6" mark.span s!"{← roleName receivers[index]!} is named twice among the receivers of this draw"
     | .sample .. | .attempt .. => pure ()
+    | .oracleSend _ payload _ sender reader => do
+      -- whoever holds the payload holds the data; the reader is none of them (OR3)
+      let held ← formers payload mark.span
+      let data := held.erase reader
+      if data.isEmpty then
+        unless held.isEmpty do
+          refuse "OR3" mark.span
+            s!"no role other than the reader {← roleName reader} holds `{← textOf payload.span}`: the data of an oracle is at its holders"
+        return
+      let found ← match sender with
+        | some role =>
+          if role == reader then
+            refuse "OR3" mark.span s!"{← roleName role} sends to itself: the sender of an oracle is not its reader"
+          else unless data.contains role do
+            requireHeld payload (RoleSet.single role) "OR3" mark.span
+          pure role
+        | none =>
+          match data.toArray.toList with
+          | [only] => pure only
+          | first :: _ =>
+            refuse "OR3" mark.span
+              s!"`{← textOf payload.span}` is held by {← roleNames data}: write `send … from {← roleName first} to {← roleName reader} as oracle<…>`"
+            pure first
+          | [] => return
+      modify fun state => { state with roles := { state.roles with
+        senders := state.roles.senders.insert mark.id found } }
+      setComputing payload.info.id data
+    | .query _ handle opener positions .. => do
+      let some reader ← readerOf true handle | return
+      let data := (← formers handle mark.span).erase reader
+      let handleText ← textOf handle.span
+      let found ← match opener with
+        | some role =>
+          unless data.contains role do
+            refuse "OR4" mark.span
+              s!"{← roleName role} does not hold the data of `{handleText}`, which is held by {← roleNames data}"
+          pure role
+        | none =>
+          match data.toArray.toList with
+          | [only] => pure only
+          | first :: _ =>
+            refuse "OR4" mark.span
+              s!"the data of `{handleText}` is held by {← roleNames data}: write `query {handleText} from {← roleName first} at …`"
+            pure first
+          | [] => return
+      -- the opener and the reader hold the positions (OR4)
+      let (held, _) ← holdOf positions
+      for role in #[found, reader] do
+        unless held.contains role do
+          let positionsText ← textOf positions.span
+          refuse "OR4" mark.span
+            s!"`query {handleText} at {positionsText}`: {← roleName role} does not hold `{positionsText}`; draw it `to {← roleName role}` or send it"
+      modify fun state => { state with roles := { state.roles with
+        openings := state.roles.openings.insert mark.id (found, reader) } }
+      setComputing positions.info.id ((RoleSet.single found).insert reader)
+    | .open claims => do
+      -- the claims of one `open` have one opener and one reader (OR6)
+      let mut opening : Option (Nat × Nat) := none
+      for claim in claims do
+        let found : Option (Nat × Nat) ← match claim with
+          | .held value => do
+            let some reader ← readerOf true value | pure none
+            let held := (← holdOf value).1
+            match (held.erase reader).toArray with
+            | #[opener] =>
+              requireJoint value held value.span
+              setComputing value.info.id held
+              pure (some (opener, reader))
+            | _ => pure none
+          | .inPlace span handle position row => do
+            let some reader ← readerOf true handle | pure none
+            let data := (← formers handle span).erase reader
+            match data.toArray with
+            | #[opener] =>
+              -- the position and the row are held by both (OR5)
+              let both := (RoleSet.single opener).insert reader
+              requireHeld position both "OR5" span
+              requireHeld row both "OR5" span
+              setComputing position.info.id both
+              setComputing row.info.id both
+              pure (some (opener, reader))
+            | _ =>
+              refuse "OR5" span
+                s!"a claim in place is written on a handle whose data has one holder; the data of `{← textOf handle.span}` is held by {← roleNames data}"
+              pure none
+        match opening, found with
+        | none, some found => opening := some found
+        | some earlier, some found =>
+          unless earlier == found do
+            refuse "OR6" mark.span "the claims of one `open` have one opener and one reader"
+        | _, none => pure ()
+      if let some found := opening then
+        modify fun state => { state with roles := { state.roles with
+          openings := state.roles.openings.insert mark.id found } }
 end
 
 /-- The roles of a protocol body: its ports held as the head says, its statements placed, and
 each result computed by the holders that the head gives it. -/
 def body (found : ProtocolBody) : PlaceM Unit := do
   for port in found.ports do
-    unless port.specification do hold port.binder port.holders
+    unless port.specification do
+      match port.reader with
+      | some reader => hold port.binder (port.holders.insert reader) (some reader)
+      | none => hold port.binder port.holders
   discard <| walk true (← everyone) found.statements
   for result in found.results do
-    requireHeld result.value result.holders "HO1" result.value.span
-    requireJoint result.value result.holders result.value.span
-    setComputing result.value.info.id result.holders
+    let holders := match result.reader with
+      | some reader => result.holders.insert reader
+      | none => result.holders
+    -- a result placed `@H -> R` is a value of that placement (OR2)
+    if let (some expected, some given) := (result.reader, ← readerOf true result.value) then
+      unless expected == given do
+        refuse "OR2" result.value.span
+          s!"`{← textOf result.value.span}` is read by {← roleName given}; the result `{result.name}` is read by {← roleName expected}"
+    requireHeld result.value holders "HO1" result.value.span
+    requireJoint result.value holders result.value.span
+    setComputing result.value.info.id holders
 
 end Placement
 

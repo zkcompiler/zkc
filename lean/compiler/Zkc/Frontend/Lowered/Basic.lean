@@ -120,6 +120,9 @@ def inter (first second : RoleSet) : RoleSet := ⟨first.mask &&& second.mask⟩
 
 def isEmpty (roles : RoleSet) : Bool := roles.mask == 0
 
+def erase (roles : RoleSet) (role : Nat) : RoleSet :=
+  if roles.contains role then ⟨roles.mask - (1 <<< role)⟩ else roles
+
 def subset (inner outer : RoleSet) : Bool := inner.mask &&& outer.mask == inner.mask
 
 def ofArray (roles : Array Nat) : RoleSet := roles.foldl insert empty

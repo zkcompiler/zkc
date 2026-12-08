@@ -312,6 +312,16 @@ module Naturals: Carrier:
 pub def ends<X: Carrier, n: nat>(xs: [X::T; n + 1]) -> (X::T, X::T):
     pair = (xs[0], xs[n])
     return (pair.0 + pair.1, pair.1)
+=== N-SP12k | accept | in a specification `==` on a type member states that two values are equal, in a composite too (SP12, TY12)
+module t
+interface Carrier:
+    type T
+    def unit() -> T
+module Naturals: Carrier:
+    type T = nat
+    def unit(): 0
+pub spec def is_unit<X: Carrier>(x: X::T) -> bool: x == X::unit()
+pub spec def differ<X: Carrier>(x: (X::T, nat), y: (X::T, nat)) -> bool: x != y
 === N-SP10a | accept | a law with a `where` is typed only where the `where` holds: the default instance `n = 0` is skipped for it (SP10, SP7)
 module t
 interface Halver:

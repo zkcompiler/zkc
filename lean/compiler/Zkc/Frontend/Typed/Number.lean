@@ -119,7 +119,19 @@ mutual
           let arguments ← arguments.mapM expr
           let specification ← specification.mapM fun (port, value) => do return (port, ← expr value)
           pure (Event.apply results callee arguments specification roleMap order proofArguments)
-        | other => pure other
+        | .oracleSend binder payload kind sender reader => do
+          pure (Event.oracleSend binder (← expr payload) kind sender reader)
+        | .query binder handle opener positions count deferred => do
+          let handle ← expr handle
+          pure (Event.query binder handle opener (← expr positions) count deferred)
+        | .open claims => do
+          pure (Event.open (← claims.mapM fun
+            | .held value => do return OpenClaim.held (← expr value)
+            | .inPlace span handle position row => do
+              let handle ← expr handle
+              let position ← expr position
+              return OpenClaim.inPlace span handle position (← expr row)))
+        | other@(.draw ..) | other@(.sample ..) | other@(.attempt ..) => pure other
       return .event found number what
     | .error found binders => do return .error (← mark found) binders
 end

@@ -6,7 +6,7 @@ import Zkc.Tests.Frontend.SyntaxHarness
 /-!
 # Shared thread-safe frontend test fixtures
 
-Eliminates redundant parsing and checking of the 50,000-line generated program, the 522
+Eliminates redundant parsing and checking of the 50,000-line generated program, the 525
 conformance blocks, and `libraries/` + `examples/` sources across concurrent frontend suites.
 All fixtures are computed lazily on first demand so filtered (`--filter`) and `--list` runs pay
 zero setup overhead for unused artifacts.

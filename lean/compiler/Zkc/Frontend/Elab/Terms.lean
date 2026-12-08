@@ -271,6 +271,39 @@ def convertTo (expr : Typed.Expr) (target : ClosedType) (place : Span) (quote : 
   | none => return expr
   | some conversion => return .convert (info place target) conversion expr quote
 
+/-- An operator on handles (OR8): `h₁ + h₂`, `h₁ - h₂` and `h * c` on handles of one kind that
+implements `Linear` of `zkc::oracle`, with `c` a row of the kind. The result is a handle of the
+kind, with the placement of its operands; nothing is tested at run time. -/
+def handleArithmetic (span : Span) (symbol : String) (x y : Typed.Expr) : ElabM Typed.Expr := do
+  let xText ← renderTypeE x.type
+  let yText ← renderTypeE y.type
+  let some kind := x.type.handleKind?
+    | refuseHere "OR8" span
+        s!"`{symbol}` is not defined for `{xText}` and `{yText}`: handles of one kind combine, and a handle is scaled on its right"
+  if symbol != "+" && symbol != "-" && symbol != "*" then
+    refuseHere "OR8" span s!"`{symbol}` is not defined for `{xText}`: handles combine with `+`, `-` and `* scalar`"
+  let state ← getThe Compile.State
+  let program := state.program
+  let linear : Option DeclarationId := do
+    let oracle ← program.modules["zkc::oracle"]?
+    let inner ← (program.declarations[oracle]?).bind (·.inner)
+    match (program.namespaces[inner]?).bind (·.names["Linear"]?) with
+    | some (.declaration id) => some id
+    | _ => none
+  let isLinear : Bool := match state.table.content? kind with
+    | some (.«module» interfaces _) => interfaces.applications.any fun (id, _) => some id == linear
+    | _ => false
+  unless isLinear do
+    refuseHere "OR8" span s!"handles of `{xText}` do not combine: the kind is not `Linear`"
+  if symbol == "*" then
+    let scalar ← liftM (typeMemberAt kind "Row" #[] span : CompileM ClosedType)
+    let y ← convertTo y scalar y.span (.span y.span)
+    return .apply (info span x.type) (.row { name := "oracle.scale" }) #[x, y]
+  unless y.type == x.type do
+    refuseHere "OR8" span s!"`{symbol}` on a handle of `{xText}` and a `{yText}`"
+  return .apply (info span x.type) (.row { name := if symbol == "+" then "oracle.add" else "oracle.sub" })
+    #[x, y]
+
 /-! ## Expressions -/
 
 /-- The attributes of a control statement that elaboration makes around one name it updates:
@@ -870,6 +903,14 @@ mutual
     | .repetition span element count => elabRepetition span element count (some target)
     | other => elabExpr other (some target)
 
+  /-- Whether an expression is written as a collection whose elements are typed at the element
+  type of the expected type, whatever its size: a sequence literal, a repetition, a
+  comprehension, and a `++` of such. -/
+  partial def writtenCollection : Lowered.Expr → Bool
+    | .list .. | .repetition .. | .comprehension .. => true
+    | .operator _ .concatenate #[a, b] => writtenCollection a || writtenCollection b
+    | _ => false
+
   /-- The two operands of an operator, and whether the second was typed first: a literal
   expression is typed after its sibling, at the type that `leftOf` or `rightOf` gives from the
   sibling's type (TY6). -/
@@ -897,6 +938,15 @@ mutual
 
   partial def elabSum (span : Span) (operator : Operator) (a b : Lowered.Expr)
       (expected : Option ClosedType) : ElabM Typed.Expr := do
+    -- where a collection is expected of `x ++ y`, its element type is expected of the elements
+    -- of each operand that is written as a collection (TY6): the sizes are the operands' own
+    if operator == .concatenate then
+      if let some (.seq element _) := expected then
+        let operand (written : Lowered.Expr) : ElabM Typed.Expr :=
+          elabExpr written (if writtenCollection written then some (.seq element none) else none)
+        let x ← operand a
+        let y ← operand b
+        return ← applySum span operator x y
     let (x, y) ← operands a b expected sameSibling sameSibling
     applySum span operator x y
 
@@ -908,6 +958,7 @@ mutual
     let undefined {α : Type} : ElabM α := do
       refuseHere "NL6" span
         s!"`{symbol}` is not defined for `{← renderTypeE x.type}` and `{← renderTypeE y.type}`"
+    if x.type.holdsHandle || y.type.holdsHandle then return ← handleArithmetic span symbol x y
     -- a `spec type` has no operator (NL6)
     if x.type matches .specification _ || y.type matches .specification _ then undefined
     -- a member of the interface of a module parameter (NL6, SP12)
@@ -969,6 +1020,7 @@ mutual
     let undefined {α : Type} : ElabM α := do
       refuseHere "NL6" span
         s!"`{symbol}` is not defined for `{← renderTypeE x.type}` and `{← renderTypeE y.type}`"
+    if x.type.holdsHandle || y.type.holdsHandle then return ← handleArithmetic span symbol x y
     -- a `spec type` has no operator (NL6)
     if x.type matches .specification _ || y.type matches .specification _ then undefined
     -- a member of the interface of a module parameter (NL6, SP12)
@@ -1018,7 +1070,12 @@ mutual
       return applyRowNode span type (Typing.Rows.ringMul type) #[x, right]
     | .group | .points .. =>
       unless operator == .multiply do undefined
-      let some scalar ← liftM (scalarOf type : CompileM _) | undefined
+      let some scalar ← liftM (scalarOf type : CompileM _)
+        | do
+          -- the `Scalar` of a fresh type is a member of its sort, which the opaque typing does
+          -- not read yet
+          if type matches .«opaque» .. | .seq (.«opaque» ..) _ then waitFor memberOfFreshType
+          undefined
       unless join y.type scalar == some scalar do undefined
       let right ← convertTo y scalar span (.span y.span)
       let some row := sort.scaleRow? type | undefined
@@ -1251,9 +1308,14 @@ mutual
           | none => operationNode span .bool .boolAnd #[same, use]
         return .block (info span .bool) statements value
     | other =>
-      let some row := (← family other).equalRow? other
-        | refuseHere "TY12" span s!"`==` is not defined for `{← renderTypeE other}`"
-      return applyRowNode span .bool row #[x, y]
+      if let some row := (← family other).equalRow? other then
+        return applyRowNode span .bool row #[x, y]
+      -- two values of an opaque type member without a sort, in a specification: equal as
+      -- values (SP12)
+      if (other matches .«opaque» ..) && (← getContext).specification then
+        return .apply (info span .bool)
+          (.specification "the equality of values of an opaque type member") #[x, y]
+      refuseHere "TY12" span s!"`==` is not defined for `{← renderTypeE other}`"
 
   /-- What a callee path names, step by step. -/
   partial def calleeOf (callee : Lowered.Reference) : ElabM CalleeOf := do
@@ -1403,6 +1465,23 @@ mutual
         else waitFor (← liftM (signatureWait inst : CompileM String))
       | _ => waitFor (← liftM (signatureWait inst : CompileM String))
     let typed ← finishArguments args states parameterTypes
+    -- a function of an oracle (`data`, `pending`, the functions on a claim) is a form of the
+    -- language: no row of the vocabulary and no body (OR1)
+    let oracleForm : Option String := match found.node with
+      | .«def» node => match node.binding with
+        | .primitive primitive =>
+          if primitive.row.content.startsWith "oracle." then some primitive.row.content else none
+        | _ => none
+      | _ => none
+    if let some form := oracleForm then
+      return ← applyAfterArguments typed (targetsOf args parameterTypes) fun operands =>
+        pure (.apply (info place resultType) (.row { name := form }) operands)
+    -- a handle and a claim are values of a protocol body: no other function takes one (OR2)
+    unless (← getContext).specification do
+      for (type, arg) in parameterTypes.zip args do
+        if type.placed then
+          refuseHere "OR2" arg.span
+            s!"`{name}` is a function, and a function runs inside one role: a handle and a claim are passed to `data`, to `pending`, to a port of an application and to `open`"
     let node ← applyAfterArguments typed (targetsOf args parameterTypes) fun operands =>
       pure (.apply (info place resultType) (.instance inst) operands)
     reachCallee inst place
@@ -1559,6 +1638,10 @@ to the end makes the caller wait or not checked; a refused body abandons the cal
         ((interfaces.applications[0]?).map fun (entry : DeclarationId × Array StaticValue) => entry.1)).elim
         "?" program.nameOf
     let typeText ← renderTypeE type
+    -- in a specification `==` states that two values are equal, which every type has: where
+    -- the interface declares no `equal`, the place is no member, and the typing of the
+    -- instance reads the equality at the type of the instance (TY12)
+    if function == "equal" && declaring.isNone && context.specification then return ← noMember
     unless context.freshMembers do
       -- the type came in as a static argument: the opaque typing of this instance, which is
       -- that of the instance it stands for, did not resolve this place to a member

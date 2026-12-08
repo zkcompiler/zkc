@@ -228,17 +228,8 @@ mutual
     | .scope _ body => inSuite (stmts body)
     | .event mark _ what => do
       if (← read).function then violate mark.span "an event in local code"
-      match what with
-      | .send binder payload _ _ => do
-        expr payload
-        if let some binder := binder then bind binder
-      | .draw binder .. | .sample binder .. | .attempt binder .. =>
-        if let some binder := binder then bind binder
-      | .apply results _ arguments specification .. => do
-        arguments.forM expr
-        specification.forM fun (_, value) => expr value
-        for binder in results do
-          if let some binder := binder then bind binder
+      what.reads.forM expr
+      what.binders.forM bind
     | .error _ binders => binders.forM bind
 
   /-- A control statement lists exactly the `mut` names declared before it that its suites

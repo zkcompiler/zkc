@@ -153,9 +153,10 @@ def lowerSteps (env : Env) (steps : Array (DeclarationId × Option StaticArgs)) 
     return (id, ← args.mapM (Names.Written.staticArguments env.file)))
 
 
-/-- Whether a type is linear: a linear record, or a collection, a tuple or a variant with a
-linear component (LN1). -/
+/-- Whether a type is linear: a linear record, a claim `Pending<K>`, or a collection, a tuple or
+a variant with a linear component (LN1). -/
 partial def isLinear (state : Compile.State) : ClosedType → Bool
+  | .nominal "oracle.claim" _ => true
   | .record id => match state.table.content? id with
     | some (.record linear fields) => linear || fields.any (isLinear state ·.2)
     | _ => false

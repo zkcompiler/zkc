@@ -10,8 +10,9 @@ set_option autoImplicit false
 /-!
 # The elaboration of events
 
-The events of a protocol body (EV1 to EV8): `send`, `draw`, `sample`, `attempt` and the
-application of a protocol. Each is typed once. What depends on roles beyond what the source
+The events of a protocol body (EV1 to EV8, OR3 to OR6): `send`, `draw`, `sample`, `attempt`,
+the application of a protocol, and the events of an oracle: its send, a `query` and an `open`.
+Each is typed once. What depends on roles beyond what the source
 writes is not decided here: who sends a payload that names no sender, whether the roles that an
 event names hold what it reads, and who computes an argument, are the placement pass's (HO1,
 HO2, EV5).
@@ -64,16 +65,15 @@ def protocolSignatureIn (head : Lowered.ProtocolHead) (env : Env) :
     CompileM Typed.ProtocolSignature := do
   let mut ports : Array Typed.Port := #[]
   for port in head.ports do
-    if port.readers.isSome then throw (.waiting "a handle port `@H -> R` (layer D)")
     let type ← evalType env port.type
     ports := ports.push { name := port.binder.name, span := port.binder.span, type
-                          holders := port.holders, isPrivate := port.isPrivate
-                          specification := port.specification }
+                          holders := port.holders, readers := port.readers
+                          isPrivate := port.isPrivate, specification := port.specification }
   let mut results : Array Typed.ResultPort := #[]
   for result in head.results do
-    if result.readers.isSome then throw (.waiting "a handle result `@H -> R` (layer D)")
     let type ← evalType env result.type
-    results := results.push { name := result.name.text, type, holders := result.holders }
+    results := results.push { name := result.name.text, type, holders := result.holders
+                              readers := result.readers }
   return { roster := head.roster, ports, results, events := head.events
            specification := head.specification }
 
@@ -233,6 +233,52 @@ def elabApplication (span : Span) (event : EventId) (binder : Option Lowered.Bin
       modify fun state => { state with results := state.results.insert binder.id bound }
       return #[apply (bound.map fun (_, made) => some made)]
 
+/-- The placement of a port or a result (OR2): a value whose type has a handle or a claim in
+it is placed `@H -> R`, with one reader that is no holder, and a claim has one opener; no
+other value is. The reader, when the placement has one. -/
+def placementReader (name : String) (span : Span) (type : ClosedType) (holders : RoleSet)
+    (readers : Option RoleSet) : ElabM (Option Nat) := do
+  match readers with
+  | none =>
+    if type.placed then
+      let what := if type.holdsHandle then "a handle" else "a claim"
+      refuseHere "OR2" span
+        s!"`{name}` is a `{← renderTypeE type}`: {what} is placed `@H -> R`, the roles that hold the data and the one reader"
+    return none
+  | some readers =>
+    unless type.placed do
+      refuseHere "OR2" span
+        s!"`@H -> R` places a handle or a claim; `{name}` is a `{← renderTypeE type}`"
+    let #[reader] := readers.toArray | refuseHere "OR2" span s!"the handle `{name}` has one reader"
+    if holders.contains reader then
+      refuseHere "OR2" span
+        s!"{← roleName reader} is the reader of `{name}`: the roles that hold the data are none of them its reader"
+    if type.holdsClaim && holders.toArray.size != 1 then
+      refuseHere "OR5" span s!"the claims of `{name}` have one opener: write `@O -> R` with one role `O`"
+    return some reader
+
+/-- The module of a kind and a member type of it. -/
+def kindMember (kind : InstanceId) (member : String) (place : Span) : ElabM ClosedType :=
+  liftM (typeMemberAt kind member #[] place : CompileM ClosedType)
+
+/-- A handle of an event: an expression of a type `Oracle<K>`, with its kind. -/
+def elabHandle (handle : Lowered.Expr) (rule what : String) : ElabM (Typed.Expr × InstanceId) := do
+  let typed ← elabExpr handle none
+  let some kind := typed.type.handleKind?
+    | refuseHere rule handle.span
+        s!"{what} one handle; `{← textOf handle.span}` is a `{← renderTypeE typed.type}`"
+  return (typed, kind)
+
+/-- A position of a kind where one is expected (OR4): a position that is an index of another
+bound is refused here, with the kind. -/
+def positionAt (typed : Typed.Expr) (kind : InstanceId) (position : ClosedType) (place : Span) :
+    ElabM Typed.Expr := do
+  if let (.index given, .index bound) := (typed.type, position) then
+    if bound < given then
+      refuseHere "OR4" place
+        s!"a position of `{← renderTypeE (.handle kind)}` is a `{← renderTypeE position}`; `{← textOf place}` gives a `{← renderTypeE typed.type}`"
+  convertTo typed position place (.span place)
+
 /-- An event of a protocol body. -/
 def elabEvent (span : Span) (event : EventId) (binder : Option Lowered.Binder)
     (type : Option Lowered.TypeTerm) (roles : Option RoleSet) (what : Lowered.Event) :
@@ -240,9 +286,73 @@ def elabEvent (span : Span) (event : EventId) (binder : Option Lowered.Binder)
   if (← getContext).roster.isNone then
     refuseHere "FN1" span "an event stands only in a protocol body; a `def` runs inside one role"
   match what with
-  | .oracleSend .. => waitFor "an oracle send (layer D)"
-  | .query .. => waitFor "a `query` (layer D)"
-  | .openClaims .. => waitFor "an `open` (layer D)"
+  | .oracleSend payload sender receivers kind =>
+    if roles.isSome then
+      refuseHere "HO5" span "the binder of a `send` takes no `@`: the event determines its holders"
+    let #[reader] := receivers | refuseHere "OR3" span "an oracle is sent to one reader"
+    let .module kindInstance ← liftM (evalAny (← staticEnv) kind : CompileM StaticValue)
+      | refuseHere "OR3" kind.span
+          s!"`{← textOf kind.span}` is no kind: write `as oracle<K>` with a module `K` that implements `Kind`"
+    -- the payload has the type `K::Data`: that the data fits the shape is typing (OR3)
+    let data ← kindMember kindInstance "Data" kind.span
+    let typed ← elabExpr payload (some data)
+    if let (.seq _ (some given), .seq _ (some size)) := (typed.type, data) then
+      if given != size then
+        refuseHere "OR3" payload.span
+          s!"`{← textOf payload.span}` is a `{← renderTypeE typed.type}`; the data of `{← textOf kind.span}` is a `{← renderTypeE data}`"
+    let typed ← convertTo typed data payload.span (.span payload.span)
+    let bound ← eventBinder binder (.handle kindInstance)
+    return #[.event span event (.oracleSend bound typed kindInstance sender reader)]
+  | .query handle opener positions deferred =>
+    if roles.isSome then
+      refuseHere "HO5" span "the binder of a `query` takes no `@`: the event determines its holders"
+    let (handle, kind) ← elabHandle handle "OR4" "a `query` asks"
+    let position ← kindMember kind "Position" handle.span
+    let row ← kindMember kind "Row" handle.span
+    -- one position, or a collection of positions: a collection of positions has one more level
+    -- of collection than a position of the kind (OR4)
+    let hint : Option ClosedType := match positions with
+      | .list .. | .repetition .. | .comprehension .. =>
+        if position.levels == 0 then some (.seq position none) else none
+      | _ => some position
+    let given ← elabExpr positions hint
+    let (typedPositions, count) ← match given.type with
+      | .seq element (some count) =>
+        if given.type.levels == position.levels + 1 then do
+          let converted ← if element == position then pure given else do
+            let .construct info .sequence parts := given
+              | pure (← convertTo given (.seq position (some count)) positions.span (.span positions.span))
+            let parts ← parts.mapM fun part => positionAt part kind position part.span
+            pure (.construct { info with type := .seq position (some count) } .sequence parts)
+          if let (.index bound', .index bound) := (element, position) then
+            if bound < bound' then
+              refuseHere "OR4" positions.span
+                s!"a position of `{← renderTypeE (.handle kind)}` is a `{← renderTypeE position}`; `{← textOf positions.span}` gives a `{← renderTypeE given.type}`"
+          pure (converted, some count)
+        else do pure (← positionAt given kind position positions.span, none)
+      | _ => do pure (← positionAt given kind position positions.span, none)
+    let many (type : ClosedType) : ClosedType := match count with
+      | some count => .seq type (some count)
+      | none => type
+    let bound ← eventBinder binder <|
+      if deferred then .tuple #[many row, many (.claim kind)] #[none, none] else many row
+    return #[.event span event (.query bound handle opener typedPositions count deferred)]
+  | .openClaims claims =>
+    let mut typed : Array Typed.OpenClaim := #[]
+    for claim in claims do
+      match claim with
+      | .pending claimSpan value =>
+        let value ← elabExpr value none
+        unless value.type.claimsOnly do
+          refuseHere "OR6" claimSpan
+            s!"`open` takes claims; `{← textOf claimSpan}` is a `{← renderTypeE value.type}`"
+        typed := typed.push (.held value)
+      | .opening claimSpan handle position value =>
+        let (handle, kind) ← elabHandle handle "OR5" "a claim in place is on"
+        let position ← elabAt position (← kindMember kind "Position" claimSpan)
+        let value ← elabAt value (← kindMember kind "Row" claimSpan)
+        typed := typed.push (.inPlace claimSpan handle position value)
+    return #[.event span event (.open typed)]
   | .send payload sender receivers =>
     if roles.isSome then
       refuseHere "HO5" span "the binder of a `send` takes no `@`: the event determines its holders"
@@ -251,6 +361,10 @@ def elabEvent (span : Span) (event : EventId) (binder : Option Lowered.Binder)
     let typed ← match type with
       | some written => elabAt payload (← liftM (evalType (← staticEnv) written : CompileM ClosedType))
       | none => elabExpr payload none
+    -- a handle and a claim are not sent (OR2, OR7)
+    if typed.type.placed then
+      refuseHere "OR2" payload.span
+        s!"`{← textOf payload.span}` is a `{← renderTypeE typed.type}`: a handle and a claim are not sent; a port of an application takes them"
     let bound ← eventBinder binder typed.type
     return #[.event span event (.send bound typed sender receivers)]
   | .draw law owner receivers =>

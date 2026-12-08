@@ -174,7 +174,56 @@ mutual
     | apply (results : Array (Option Binder)) (callee : InstanceId) (arguments : Array Expr)
         (specification : Array (String × Expr)) (roleMap : Array Nat) (order : Array Nat)
         (proofArguments : Option Static.SpecificationClosure := none)
+    /-- `h <- send e [from p] to r as oracle<K>` (OR3): the payload at the type `K::Data`, the
+    module of the kind, the sender written after `from`, and the one reader. The binder is the
+    handle. -/
+    | oracleSend (binder : Option Binder) (payload : Expr) (kind : InstanceId)
+        (sender : Option Nat) (reader : Nat)
+    /-- A query at one handle (OR4). `positions` is one position of the kind, or, with `count`,
+    a collection of that many. The binder has the rows, and with `deferred` the pair of the rows
+    and the claims: one row and one claim at one position, a collection of each at several.
+    `opener` is the role written after `from`. -/
+    | query (binder : Option Binder) (handle : Expr) (opener : Option Nat) (positions : Expr)
+        (count : Option Nat) (deferred : Bool)
+    /-- `open c₁, …, cₙ` (OR6): the claims in the order written. It binds nothing. -/
+    | «open» (claims : Array OpenClaim)
+
+  /-- A claim of an `open`. -/
+  inductive OpenClaim where
+    /-- A value of claims: a `Pending<K>`, or a tuple or a collection of them. -/
+    | held (value : Expr)
+    /-- `h at p == v`: a claim in place, on the handle `h` (OR5). -/
+    | inPlace (span : Span) (handle position row : Expr)
 end
+
+namespace OpenClaim
+
+/-- The expressions of a claim, in the order written. -/
+def parts : OpenClaim → Array Expr
+  | .held value => #[value]
+  | .inPlace _ handle position row => #[handle, position, row]
+
+end OpenClaim
+
+namespace Event
+
+/-- The expressions that an event reads, in the order written; the arguments of an application
+are in the order of its ports. -/
+def reads : Event → Array Expr
+  | .send _ payload .. | .oracleSend _ payload .. => #[payload]
+  | .draw .. | .sample .. | .attempt .. => #[]
+  | .apply _ _ arguments specification .. => arguments ++ specification.map (·.2)
+  | .query _ handle _ positions .. => #[handle, positions]
+  | .open claims => claims.flatMap OpenClaim.parts
+
+/-- The binders of an event. -/
+def binders : Event → Array Binder
+  | .send binder .. | .draw binder .. | .sample binder .. | .attempt binder ..
+  | .oracleSend binder .. | .query binder .. => binder.toArray
+  | .apply results .. => results.filterMap id
+  | .open _ => #[]
+
+end Event
 
 instance : Inhabited Expr := ⟨.error default #[]⟩
 instance : Inhabited Stmt := ⟨.scope default #[]⟩
@@ -227,12 +276,7 @@ mutual
     | .error .. => true
     | .for _ loop _ => loop.hasError
     | .scope _ body => body.any Stmt.hasError
-    | .event _ _ what =>
-      match what with
-      | .send _ payload _ _ => payload.hasError
-      | .apply _ _ arguments specification .. =>
-        arguments.any Expr.hasError || specification.any (·.2.hasError)
-      | .draw .. | .sample .. | .attempt .. => false
+    | .event _ _ what => what.reads.any Expr.hasError
 end
 
 /-- The names that statements update, their nested suites included, each once in the order of
@@ -265,6 +309,8 @@ port has no holder and is no operand of deployed code. -/
 structure BodyPort where
   binder : Binder
   holders : RoleSet
+  /-- For a port placed `@H -> R` (OR2), the one reader; `holders` is then `H`. -/
+  reader : Option Nat := none
   specification : Bool := false
   deriving Inhabited
 
@@ -274,6 +320,8 @@ structure BodyResult where
   name : String
   value : Expr
   holders : RoleSet
+  /-- For a result placed `@H -> R` (OR2), the one reader; `holders` is then `H`. -/
+  reader : Option Nat := none
   deriving Inhabited
 
 /-- The body of a protocol instance. -/

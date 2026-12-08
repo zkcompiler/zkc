@@ -197,6 +197,8 @@ def protocolSummary (description : String) (head : Lowered.ProtocolHead) (checke
           specificationArguments := specificationArguments.push
             {site := n, port, text := ← textAt expr.span, type := ← renderTypeM expr.type, place := expr.span}
     | .sample .. | .attempt .. => sites := sites.push (site "value")
+    | .oracleSend .. | .query .. | .open _ =>
+      throw (.waiting "the stored form of the events of an oracle (layer D)")
   return { name := description, roles := body.roster, inputs, inputPorts, outputs, agreements
            sites, flows, nestedDraw, specificationArguments, resolved
            waiting, specificationOnly := head.specification }

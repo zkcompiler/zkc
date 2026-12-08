@@ -641,6 +641,14 @@ def empty() -> [index<0>; 0]: []
 module t
 type F = primitive("bls12-381.fr")
 def f(x: F) -> F: x * (2 + 1) - 2^3
+=== N-TY6j | accept | the element type of an expected collection is expected of the operands of `++` (TY6, TY8)
+module t
+pub def fibres(spots: [index<4>; 3]) -> [index<8>; 6]:
+    [s % 4 for s in spots] ++ [s % 4 + 4 for s in spots]
+=== N-TY6k | refuse TY8 | each element of an operand of `++` is checked against the expected element type (TY6, TY8)
+module t
+pub def fibres(spots: [index<4>; 3]) -> [index<8>; 6]:
+    [s % 4 for s in spots] ++ [s % 4 + 5 for s in spots]
 === N-TY13a | refuse TY13 | a second case of one alternative in a `match` is refused (TY13)
 module t
 enum Side:
