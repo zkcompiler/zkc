@@ -66,6 +66,9 @@ public import Zkc.Core.Meaning.Protocol
 public import Zkc.Core.Meaning.Role
 public import Zkc.Core.Meaning.ValidValues
 public import Zkc.Core.Meaning.Validity
+public import Zkc.Core.Meaning.EveryOp
+public import Zkc.Core.Meaning.RoleKeeps
+public import Zkc.Core.Meaning.SealedValues
 public import Zkc.Core.Meaning.Tables
 public import Zkc.Core.Projection.Proj
 public import Zkc.Core.Projection.Marked
@@ -77,6 +80,7 @@ public import Zkc.Core.Projection.CoinsThrough
 public import Zkc.Core.Projection.Blames
 public import Zkc.Core.Projection.Channels
 public import Zkc.Core.Service.Ideal
+public import Zkc.Core.Service.ChecksKnown
 public import Zkc.Core.Service.Served
 public import Zkc.Core.Evidence.Claim
 public import Zkc.Core.Evidence.BlockReadback
@@ -135,6 +139,7 @@ public import Zkc.Core.Scheme.Leaves
 public import Zkc.Core.Scheme.Draws
 public import Zkc.Core.Scheme.Lines
 public import Zkc.Core.Scheme.LinesServed
+public import Zkc.Core.Scheme.LinesTokens
 public import Zkc.Core.Scheme.LinesCover
 public import Zkc.Core.Scheme.LinesCarry
 public import Zkc.Core.Scheme.FunctionStops

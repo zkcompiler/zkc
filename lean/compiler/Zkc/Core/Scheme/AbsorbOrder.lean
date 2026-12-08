@@ -153,7 +153,7 @@ mutual
         rw [Shape.hasHeardDraw, Bool.or_eq_false_iff] at none_
         split at h
         · next mine =>
-          rcases h with ⟨why, rfl, _⟩ | ⟨ins, payload, k, rfl, later⟩
+          rcases h with ⟨why, rfl, _⟩ | ⟨payload, k, rfl, later⟩
           · trivial
           · refine ⟨?_, fun x _ =>
               Shape.Conforms.quiet rest j ren path K (k x) role none_.2 after (later x)⟩
@@ -328,7 +328,7 @@ mutual
         rw [Shape.Conforms] at h
         simp only [Shape.eventsWithAbsorbRaw] at flagged
         split at h
-        · rcases h with ⟨why, rfl, _⟩ | ⟨ins, payload, k, rfl, later⟩
+        · rcases h with ⟨why, rfl, _⟩ | ⟨payload, k, rfl, later⟩
           · trivial
           · exact ⟨fun late => Bool.noConfusion late, fun x _ =>
               Shape.Conforms.absorbsFirst rest j ren path drawAfter K (k x) role root

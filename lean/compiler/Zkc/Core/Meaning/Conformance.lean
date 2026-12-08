@@ -50,9 +50,9 @@ mutual
           Program.Stopped M fnStop p ∨ ∃ k, p = .call (.get kind (ren giver) ⟨path, key⟩ τ) k ∧
             ∀ x, Shape.Conforms fnStop rest j ren path K (k x)
         else Shape.Conforms fnStop rest j ren path K p
-    | .event key (.given kind owner hearers) _ τ rest, j, ren, path, K, p =>
+    | .event key (.given kind owner hearers) ins τ rest, j, ren, path, K, p =>
         if j = owner then
-          Program.Stopped M fnStop p ∨ ∃ ins payload k,
+          Program.Stopped M fnStop p ∨ ∃ payload k,
             p = .call (.own kind (hearers.map ren) ⟨path, key⟩ ins payload τ) k ∧
             ∀ x, Shape.Conforms fnStop rest j ren path K (k x)
         else if j ∈ hearers then
@@ -211,9 +211,9 @@ mutual
         split
         · next ho =>
             rw [ite_eq_left ho] at h
-            rcases h with h | ⟨ins, payload, k, rfl, hk⟩
+            rcases h with h | ⟨payload, k, rfl, hk⟩
             · exact .inl (Program.Stopped.mapR_bind ρ g h)
-            · refine .inr ⟨ins, payload, fun u => (mapR M ρ (k u)).bind g, ?_,
+            · refine .inr ⟨payload, fun u => (mapR M ρ (k u)).bind g, ?_,
                 fun u => Shape.Conforms.mapR_bind ρ rest j ren path K K' (k u) hK (hk u)⟩
               simp only [mapR, Process.bind]
               congr 2

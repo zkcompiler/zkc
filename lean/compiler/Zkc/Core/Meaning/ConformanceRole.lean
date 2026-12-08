@@ -120,7 +120,7 @@ mutual
               simp only [project, ProtocolOp.project, dite_true, Term.denote_op,
                 Process.bind_assoc, shapeOf, ProtocolOp.shape]
               rw [Shape.Conforms, ite_eq_left rfl, List.map_id]
-              exact .inr ⟨_, _, _, rfl, fun _ => hRest _⟩
+              exact .inr ⟨_, _, rfl, fun _ => hRest _⟩
             · by_cases hh : j ∈ hearers
               · simp only [project, ProtocolOp.project, dite_eq_right ho, dite_eq_left hh,
                   Term.denote_op, Process.bind_assoc, shapeOf, ProtocolOp.shape]

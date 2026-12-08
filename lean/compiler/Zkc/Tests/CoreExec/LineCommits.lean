@@ -1,4 +1,5 @@
 import Zkc.Tests.CoreExec.LineHelpers
+import Zkc.Core.Scheme.LinesTokens
 
 /-!
 Native rows for a scheme with a commit line: two toy commitment modules, a protocol that
@@ -261,6 +262,32 @@ private def rejectedAt (L : Lines deployVocab) (statement : Nat) (proof : List N
   | some (some (.declared .reject at_)) => some (at_.key, at_.path.isEmpty)
   | _ => none
 
+/-- The sealed name and the token of an opening whose token is a point. -/
+private def openingToken : Lines.Opening deployModel → Option (Key × Nat)
+  | ⟨name, .nominal .point, token, _, _, _⟩ => some (name, (token : Nat))
+  | _ => none
+
+/-- The openings that the requests of a process are (`Lines.opened`), in order, each request
+acknowledged by the unit: `none` for a request that the lines do not open. The walk ends at
+any other effect, and at a request that the unit does not answer. -/
+private def openingsOf (L : Lines deployVocab) {A : Type} :
+    Program deployModel A → Nat → List (Option (Key × Nat))
+  | .call (.own (.request service) _ _ ins payload τ) k, limit + 1 =>
+      ((L.opened deployModel service ins payload).bind openingToken) ::
+        match τ, k with
+        | .tuple .nil, k => openingsOf L (k ()) limit
+        | _, _ => []
+  | _, _ => []
+
+/-- The openings of the checks of the verifier under the scheme's own lines, on a proof. -/
+private def verifierOpenings (L : Lines deployVocab) (statement : Nat) (proof : List Nat) :
+    Option (List (Option (Key × Nat))) :=
+  match schnorrInputs L.entry.ins 0 statement, asUnits deployModel L proof with
+  | some ins, some units =>
+      some (openingsOf L
+        (L.verifies deployModel .derived (hideAll deployModel L.verifier ins) units) 64)
+  | _, _ => none
+
 def runLineCommitsSuite (_ : SuiteEnv) : Nat × Array String := runChecks do
   match admit commitProgram noAssociation with
   | .error _ => expect "admit_commitProgram" false "commitProgram failed to admit"
@@ -281,6 +308,11 @@ def runLineCommitsSuite (_ : SuiteEnv) : Nat × Array String := runChecks do
           expectEq "commit_line_check_rejects"
             ([[14, 7, 7], [13, 8, 7], [13, 7, 8], [13, 8, 8]].map (rejectedAt L 13))
             (List.replicate 4 (some (⟨3017⟩, true)))
+          -- Each request of the verifier is a check that the lines open, and its opening
+          -- is on the token that the verifier got: the proof's first unit
+          expectEq "commit_line_verifier_opens_got_token"
+            ([[13, 7, 7], [14, 7, 7]].map (verifierOpenings L 13))
+            [some [some (⟨60⟩, 13)], some [some (⟨60⟩, 14)]]
           -- The role under the scheme's own lines alone asks its two requests below: the
           -- world answers them, and the proof holds the world's token and opening
           expectEq "commit_line_unserved_prover_asks_below"
@@ -308,6 +340,9 @@ def runLineCommitsSuite (_ : SuiteEnv) : Nat × Array String := runChecks do
             (some ([], some [13, 7, 7, 13, 13, 13]))
           expect "commit_rounds_served_verifier_accepts" <|
             linedVerify deployModel 512 schnorrInputs noCoins L 13 [13, 7, 7, 13, 13, 13]
+          expectEq "commit_rounds_verifier_opens_got_tokens"
+            (verifierOpenings L 13 [13, 7, 7, 14, 13, 13])
+            (some [some (⟨60⟩, 13), some (⟨61⟩, 14)])
           expectEq "commit_rounds_each_check_rejects"
             ([[13, 7, 8, 13, 13, 13], [13, 7, 7, 13, 13, 14], [13, 7, 7, 14, 13, 13]].map
               (rejectedAt L 13))
