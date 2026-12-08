@@ -83,8 +83,9 @@ def extractLeaves (model : MerkleTreeExtractability.NodeQueryModel Query Address
     (asLog log) root).toLeafData.map (·.getD fill)
 
 /-- **The commitment module of a hash tree.** `opened` and `ack` say which requests of a reader
-are its checks, and are the instance's. -/
-noncomputable def treeCommitment
+are its checks, and are the instance's. Its fields are the library's objects and are read
+through the definition. -/
+@[reducible] noncomputable def treeCommitment
     (model : MerkleTreeExtractability.NodeQueryModel Query Address Y)
     (config : Configuration Cfg Address) (fill : Y)
     (opened : (service : Key) → (ins : List V.Ty) → HList M.Val ins →

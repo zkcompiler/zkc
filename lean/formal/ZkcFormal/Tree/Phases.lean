@@ -266,11 +266,13 @@ theorem game_hash (Qh rounds : ℕ) (q : Query) (k : Y → 𝒞) (named : List (
         game model config fill opened ack Qh rounds (k reply) named ext (pre ++ [⟨q, reply⟩]) := by
   cases rounds with
   | zero =>
-    simp only [game, openingPhase, finish_hash, map_bind, withQueryLog_query_bind, bind_assoc,
-      bind_map_left, List.append_assoc, List.singleton_append]
+    simp only [game, openingPhase]
+    rw [finish_hash, map_bind, withQueryLog_query_bind]
+    simp only [bind_assoc, bind_map_left, List.append_assoc, List.singleton_append]
   | succ rounds =>
-    simp only [game, advance_hash, withQueryLog_query_bind, bind_assoc, bind_map_left,
-      List.append_assoc, List.singleton_append]
+    simp only [game]
+    rw [advance_hash, withQueryLog_query_bind]
+    simp only [bind_assoc, bind_map_left, List.append_assoc, List.singleton_append]
 
 theorem game_name_old (Qh rounds : ℕ) (token : Cfg × Y) (k : Unit → 𝒞) (named : List (Cfg × Y))
     (ext : ExtractorState Cfg Query Address Y config)
@@ -278,7 +280,9 @@ theorem game_name_old (Qh rounds : ℕ) (token : Cfg × Y) (k : Unit → 𝒞) (
     game model config fill opened ack Qh (rounds + 1)
         (liftM ((ofFn (BCell 𝒮)).query (.inr token)) >>= k) named ext pre =
       game model config fill opened ack Qh (rounds + 1) (k ()) named ext pre := by
-  simp only [game, advance_name, old, ↓reduceIte]
+  simp only [game]
+  rw [advance_name]
+  simp only [old, ↓reduceIte]
 
 theorem game_name_new (Qh rounds : ℕ) (token : Cfg × Y) (k : Unit → 𝒞) (named : List (Cfg × Y))
     (ext : ExtractorState Cfg Query Address Y config)
@@ -287,7 +291,9 @@ theorem game_name_new (Qh rounds : ℕ) (token : Cfg × Y) (k : Unit → 𝒞) (
         (liftM ((ofFn (BCell 𝒮)).query (.inr token)) >>= k) named ext pre =
       game model config fill opened ack Qh rounds (k ()) (token :: named)
         (ext.record token.1 pre token.2) [] := by
-  simp only [game, advance_name, new, ↓reduceIte, withQueryLog_pure, pure_bind, List.append_nil]
+  simp only [game]
+  rw [advance_name]
+  simp only [new, ↓reduceIte, withQueryLog_pure, pure_bind, List.append_nil]
 
 theorem game_pure_succ (Qh rounds : ℕ) (openings : List (TreeOpening Y config))
     (named : List (Cfg × Y)) (ext : ExtractorState Cfg Query Address Y config)

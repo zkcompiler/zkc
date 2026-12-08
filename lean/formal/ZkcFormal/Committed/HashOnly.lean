@@ -36,6 +36,10 @@ theorem filterAuxM_eq_append {m : Type → Type} [Monad m] [LawfulMonad m] {α :
     rw [ih (cond b (a :: acc) acc), ih (cond b [a] [])]
     cases b <;> simp
 
+theorem filterM_nil_eq {m : Type → Type} [Monad m] [LawfulMonad m] {α : Type}
+    (p : α → m Bool) : ([] : List α).filterM p = pure [] := by
+  simp [List.filterM, List.filterAuxM]
+
 theorem filterM_cons_eq {m : Type → Type} [Monad m] [LawfulMonad m] {α : Type}
     (p : α → m Bool) (a : α) (as : List α) :
     (a :: as).filterM p =
