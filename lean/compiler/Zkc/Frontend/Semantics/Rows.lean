@@ -58,6 +58,7 @@ def fieldOp : String → Option FieldRow
   | "field.from_nonzero" => some .fromNonzero
   | "field.from_nat" => some .fromNat
   | "field.to_nat" => some .toNat
+  | "field.to_bytes" => some .toBytes
   | "field.components" => some .components
   | "field.from_components" => some .fromComponents
   | "field.embed" => some .embed
@@ -287,7 +288,7 @@ end Rows
 def sortMemberRow (member : String) : Option String :=
   match member with
   | "generator" => some "group.generator"
-  | "from_nat" | "to_nat" | "components" | "from_components" | "embed" | "coefficients"
+  | "from_nat" | "to_nat" | "to_bytes" | "components" | "from_components" | "embed" | "coefficients"
   | "from_coefficients" | "root" => some s!"field.{member}"
   | _ => none
 

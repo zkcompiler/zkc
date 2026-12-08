@@ -51,10 +51,14 @@ pub interface Field where (Self: Ring):
 pub interface PrimeField where (
     Self: Field, Self::Order == Self::Characteristic, Self::Prime == Self, Self::Dimension == 1
 ):
-    // The length of the canonical byte encoding.
+    // The length of the canonical byte encoding: `Order <= 256^Bytes`.
     nat Bytes
     // [row field.to_nat] The representative below the order.
     def to_nat(x: Self) -> index<Self::Order>
+    // [row field.to_bytes] The bytes of the representative, least significant first:
+    // `to_bytes(x)[i]` is `to_nat(x) / 256^i % 256`. An element of a field whose representative
+    // the count type of a target does not hold is written through this member.
+    def to_bytes(x: Self) -> [byte; Self::Bytes]
 
 // [item] A finite extension, one step of a tower: an element is `Degree` coefficients over `Base`.
 pub interface ExtensionField where (Self: Field, Base::Characteristic == Self::Characteristic):

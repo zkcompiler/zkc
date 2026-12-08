@@ -36,6 +36,10 @@ def fieldRow (field : Field) : FieldRow → Among → Option (RowSignature TypeK
       match field.over with
       | none => pure [field.ty] [.fin field.order]
       | some _ => none
+  | .toBytes, .all =>
+      match field.over with
+      | none => pure [field.ty] [.seq byte (some field.bytes)]
+      | some _ => none
   | .components, .all => pure [field.ty] [.seq field.prime.ty (some field.dimension)]
   | .fromComponents, .all => pure [.seq field.prime.ty (some field.dimension)] [field.ty]
   | .embed, among =>

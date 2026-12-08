@@ -66,6 +66,10 @@ def dimension : Field → Nat
 /-- The number of elements. -/
 def order (field : Field) : Nat := field.characteristic ^ field.dimension
 
+/-- The length of the canonical byte encoding of an element of the prime field: the least
+number of bytes whose numbers reach the characteristic. -/
+def bytes (field : Field) : Nat := (field.characteristic.log2 + 8) / 8
+
 /-- The largest `k` with a root of unity of order `2^k`. -/
 def twoAdicity : Field → Nat
   | .koalaBear => 24
@@ -152,6 +156,9 @@ inductive FieldRow where
   /-- An element that is not zero, as an element. -/
   | fromNonzero
   | fromNat | toNat | components | fromComponents
+  /-- The bytes of the representative below the order of a prime field, least significant
+  first: `toNat` in base 256, for a field whose representative no count holds. -/
+  | toBytes
   | embed | coefficients | fromCoefficients
   | root
 deriving DecidableEq, Repr

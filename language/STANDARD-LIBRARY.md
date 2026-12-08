@@ -26,7 +26,7 @@ beyond the rows and the operations that the frontend applies without a declarati
 | 0 | the language and its tables | — | — | `LANGUAGE.md` |
 | 1 core | `prelude`, `option`, `algebra`, `oracle`, `commitment`, `hash`, `layout`, `construction`, `security` | the members of the sorts; `hash.sha256`, `hash.keccak256`, `hash.shake128`, `hash.shake256`; the eight `oracle.*` rows; two group encodings | — | all (`CORE-LIBRARY.md`) |
 | 2 mathematics | `sequence`, `polynomial`, `multilinear`, `coset`, `fields`, `curves`; to come: `bits`, `matrix`, `pairing` | one row per field, group and pairing of the vocabulary | optional on every function | `sequence`, `polynomial`, `multilinear`, `coset`, `fields`, `curves::bls12_381` |
-| 3 encoding and hashing | `suites`; to come: `encoding`, `sponge`, `hash::poseidon2` | one permutation per hash; the suites of the catalogue until they are written in source | optional | `suites`, with one suite in source |
+| 3 encoding and hashing | `suites`, `domains`; to come: `encoding`, `sponge`, `hash::poseidon2` | one permutation per hash; the suites of the catalogue until they are written in source | optional | `suites`, with one suite in source; `domains` |
 | 4 commitments | `merkle`, `kzg`, `proximity` | none | optional | all three |
 | 5 protocol libraries | `sigma`, `sumcheck`, `gkr`, `fri`, `air`, `stark`, `inner_product` | none | — | as worked programs (`examples/`) |
 | 6 deployments | `ethereum::eip4844`, `monero::bulletproofs_plus`, `spongefish` | none | — | — |
@@ -444,7 +444,7 @@ pub module Bls12381: Pairing = primitive("bls12-381")
 |---|---|---|---|
 | `Merlin3Bls12381` | module | row `suite.merlin3.bls12-381.fr64be/0` |  |
 | `Poseidon2KoalaBear` | module | row `suite.poseidon2-duplex.koala-bear/0` |  |
-| `HashChain<H, F>` | module | source | `State`, `Challenge`, `block`, `Units`, `ChallengeUnits`, `PositionUnits`, `ChallengeDraws`, `PositionDraws`, `start`, `absorb`, `squeeze`, `challenge`, `position`, `challenge_distance`, `position_distance` |
+| `HashChain<H, F>` | module | source | `State`, `Challenge`, `framed`, `block`, `Units`, `ChallengeUnits`, `PositionUnits`, `ChallengeDraws`, `PositionDraws`, `start`, `absorb`, `squeeze`, `challenge`, `position`, `challenge_distance`, `position_distance` |
 
 `libraries/zkc/suites.zkc`
 
@@ -457,6 +457,7 @@ module zkc::suites
 // suite in source.
 
 use zkc::construction::{Suite}
+use zkc::domains::{ChainAbsorb, ChainBlock, ChainNext, ChainStart}
 use zkc::hash::{Hash}
 use zkc::layout::{canonical}
 use zkc::option::{Option}
@@ -466,8 +467,12 @@ pub module Merlin3Bls12381: Suite = primitive("suite.merlin3.bls12-381.fr64be/0"
 pub module Poseidon2KoalaBear: Suite = primitive("suite.poseidon2-duplex.koala-bear/0")
 
 // [source] A hash chain over a byte hash, with challenges in a prime field. The state is one
-// digest. A challenge is `F::Bytes + 16` squeezed bytes reduced modulo the order; a position
-// is 16 bytes reduced modulo the bound. Not validated against a deployed transcript.
+// digest. Every input of the hash begins with the tag of the member that makes it
+// (`zkc::domains`), and what a member absorbs stands after its length, so no input of the
+// chain is the beginning of another. A challenge is `F::Bytes + 16` squeezed bytes reduced
+// modulo the order; a position is 16 bytes reduced modulo the bound. Both decoders
+// accumulate in their result's type, from the most significant byte. Not validated against a
+// deployed transcript.
 pub module HashChain<H: Hash, F: PrimeField>: Suite where (1 <= H::Size):
     module Units = canonical
     type State = [byte; H::Size]
@@ -478,20 +483,33 @@ pub module HashChain<H: Hash, F: PrimeField>: Suite where (1 <= H::Size):
     nat ChallengeDraws = 1
     nat PositionDraws = 1
 
-    def start(identity): H::hash(identity)
+    // Bytes after their length, as the layout writes a `[byte]`: the length as a natural
+    // below 2^64, in eight bytes.
+    def framed(units: [byte]) -> [byte]:
+        [(length(units) / 256^i) % 256 for i in 0..8] ++ units
 
-    def absorb(state, units): H::hash(state ++ [0] ++ units)
+    def start(identity): H::hash([ChainStart] ++ framed(identity))
+
+    def absorb(state, units): H::hash([ChainAbsorb] ++ state ++ framed(units))
 
     // The block of squeezed bytes with a counter.
     def block(state: State, counter: index<2^64>) -> State:
-        H::hash(state ++ [1] ++ canonical::write_natural(counter))
+        H::hash([ChainBlock] ++ state ++ canonical::write_natural(counter))
 
     def squeeze(state):
-        (H::hash(state ++ [2]), [block(state, i / H::Size)[i % H::Size] for i in 0..n])
+        (H::hash([ChainNext] ++ state), [block(state, i / H::Size)[i % H::Size] for i in 0..n])
 
-    def challenge(units): Some(F::from_nat(∑ i ∈ 0..F::Bytes + 16, units[i] * 256^i))
+    def challenge(units):
+        mut value: F = 0
+        for i in 0..F::Bytes + 16:
+            value := value * 256 + F::from_nat(units[F::Bytes + 15 - i])
+        return Some(value)
 
-    def position(units): Some((∑ i ∈ 0..16, units[i] * 256^i) % n)
+    def position(units):
+        mut value: index<n> = 0
+        for i in 0..16:
+            value := (value * 256 + units[15 - i]) % n
+        return Some(value)
 
     spec def challenge_distance(): F::Order / 2^(8 * (F::Bytes + 16))
 
@@ -514,11 +532,13 @@ module zkc::merkle
 // Standard library, layer 4. A Merkle tree over a byte hash, as a commitment scheme for a table.
 
 use zkc::commitment::{Commitment}
+use zkc::domains::{TreeLeaf, TreeNode}
 use zkc::hash::{Hash}
 use zkc::layout::{canonical}
 use zkc::oracle::{table}
 
-// A binary tree over the 2^k rows of a table. A row is hashed in the canonical layout. The
+// A binary tree over the 2^k rows of a table. A row is hashed in the canonical layout, after
+// the tag of a leaf; two children are hashed after the tag of a node (`zkc::domains`). The
 // scheme has no key and does not hide. `commit table<_, _> with Tree<Keccak256>` leaves `T`
 // and `k` to be found from the kind.
 pub module Tree<H: Hash, T, k: nat>: Commitment<table<T, 2^k>>:
@@ -535,10 +555,10 @@ pub module Tree<H: Hash, T, k: nat>: Commitment<table<T, 2^k>>:
 
     #[kernel("merkle.commit")]
     def commit(key, data, blinding):
-        mut level = [H::hash(canonical::write<T>(row)) for row in data]
+        mut level = [H::hash([TreeLeaf] ++ canonical::write<T>(row)) for row in data]
         mut nodes = level
         for j in 0..k:
-            level := [H::hash(level[2 * i] ++ level[2 * i + 1]) for i in 0..2^(k - j - 1)]
+            level := [H::hash([TreeNode] ++ level[2 * i] ++ level[2 * i + 1]) for i in 0..2^(k - j - 1)]
             nodes := nodes ++ level
         return (level[0], nodes)
 
@@ -554,11 +574,11 @@ pub module Tree<H: Hash, T, k: nat>: Commitment<table<T, 2^k>>:
 
     // The root that a row, its position and a path give.
     def root_of(row: T, position: index<2^k>, path: [Digest; k]) -> Digest:
-        mut node = H::hash(canonical::write<T>(row))
+        mut node = H::hash([TreeLeaf] ++ canonical::write<T>(row))
         for j in 0..k:
             node := (
-                if (position / 2^j) % 2 == 0 then H::hash(node ++ path[j])
-                else H::hash(path[j] ++ node)
+                if (position / 2^j) % 2 == 0 then H::hash([TreeNode] ++ node ++ path[j])
+                else H::hash([TreeNode] ++ path[j] ++ node)
             )
         return node
 
@@ -651,6 +671,37 @@ pub spec def query_error<F: Field>(
 ) -> rational = external("Zkc.Proximity.queryError")
 ```
 
+### 5.11 `zkc::domains` (layer 3)
+
+| Declaration | Kind | Mark | Members |
+|---|---|---|---|
+| `ChainStart`, `ChainAbsorb`, `ChainBlock`, `ChainNext` | static names | source | the tags of the members of `zkc::suites::HashChain` |
+| `TreeLeaf`, `TreeNode` | static names | source | the tags of a leaf and of a node of `zkc::merkle::Tree` |
+
+`libraries/zkc/domains.zkc`
+
+```zkc
+// Layer C, carried and not frozen. To change: the list, when a member of the standard library
+// gives a byte hash an input of a new kind.
+module zkc::domains
+
+// Standard library, layer 3. The first byte of every input that the standard library gives a
+// byte hash, by what makes the input: a member of a transcript chain, a leaf or a node of a
+// tree. The tags differ, so an input of one kind is not an input of another, whatever follows
+// the tag.
+
+// `zkc::suites::HashChain`: the start of a chain, an absorbed entry, a block of squeezed
+// bytes, the state after a squeeze.
+pub nat ChainStart = 0
+pub nat ChainAbsorb = 1
+pub nat ChainBlock = 2
+pub nat ChainNext = 3
+
+// `zkc::merkle::Tree`: the hash of a row, the hash of two children.
+pub nat TreeLeaf = 4
+pub nat TreeNode = 5
+```
+
 **Notes.** `zkc::sequence::fold` is the one function that folds points and scalars. `bit_reverse`
 reduces its index modulo `2^k`: the reduction states a bound that the range arithmetic of TY8
 does not derive from a sum of bits. `zkc::coset::interpolate` and `extend` are written as their
@@ -659,5 +710,9 @@ a tree over a byte hash: a row is hashed in the canonical layout through the gen
 `canonical::write<T>`; a tree over a field-native hash needs the permutation row and the sponge of
 layer 3, which are not written. `zkc::kzg::Kzg` states `paired` with pairings and has the two keys
 as types. `zkc::suites::HashChain` is one suite in source; it was not compared with a deployed
-transcript. The suites of the catalogue are modules bound once to a row, until they are written
+transcript. Every input that the chain or the tree gives its hash begins with a tag of
+`zkc::domains`, and the chain writes the length of what it absorbs before it: no input of one
+member is an input of another, and none is the beginning of another. Its decoders accumulate in
+the field and in `index<n>`, so no natural wider than `256 * n` is computed; the layout's field
+leaf is written through `F::to_bytes` for the same reason. The suites of the catalogue are modules bound once to a row, until they are written
 in source.

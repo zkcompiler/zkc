@@ -40,7 +40,7 @@ def fieldEntry (f : Field) : VocabularyType := Id.run do
     ("TwoAdicity", f.twoAdicity)]
   match f.over with
   | none => return ⟨fieldName f, baseSorts ++ #["PrimeField", "TwoAdicField"], members,
-      numbers.push ("Bytes", (f.characteristic.log2 + 8) / 8)⟩
+      numbers.push ("Bytes", f.bytes)⟩
   | some (base, degree) => return ⟨fieldName f, baseSorts ++ #["ExtensionField", "TwoAdicField"],
       members.push ("Base", fieldType base), numbers.push ("Degree", degree)⟩
 

@@ -1,0 +1,19 @@
+// Layer C, carried and not frozen. To change: the list, when a member of the standard library
+// gives a byte hash an input of a new kind.
+module zkc::domains
+
+// Standard library, layer 3. The first byte of every input that the standard library gives a
+// byte hash, by what makes the input: a member of a transcript chain, a leaf or a node of a
+// tree. The tags differ, so an input of one kind is not an input of another, whatever follows
+// the tag.
+
+// `zkc::suites::HashChain`: the start of a chain, an absorbed entry, a block of squeezed
+// bytes, the state after a squeeze.
+pub nat ChainStart = 0
+pub nat ChainAbsorb = 1
+pub nat ChainBlock = 2
+pub nat ChainNext = 3
+
+// `zkc::merkle::Tree`: the hash of a row, the hash of two children.
+pub nat TreeLeaf = 4
+pub nat TreeNode = 5

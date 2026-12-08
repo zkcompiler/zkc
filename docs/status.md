@@ -525,8 +525,8 @@ by `zkc-interactive-checks` (`ZkcFormalTests/DeployedScheme.lean` of the formal 
 the prover and the verifier under its lines in the formal library's standard model at the
 field of eleven elements; the prover's proof is accepted, and the proof at another claim,
 with a unit changed, with a unit appended and cut short is rejected. The model there carries
-three rows that the standard interpretation does not have (`field.to_nat`, `field.from_nat`
-and a hash, which is a function of the run's own and no standard hash), in a copy of the
+four rows that the standard interpretation does not have (`field.to_nat`, `field.to_bytes`,
+`field.from_nat` and a hash, which is a function of the run's own and no standard hash), in a copy of the
 standard model's record. Not built: a run of a scheme whose package links a row of a project
 (the group leaf of `canonical`: Schnorr's, Chaum–Pedersen's), since no model interprets one;
 a model of the standard vocabulary in the compiler package; the declaration in a printed

@@ -17,6 +17,10 @@ What the frontend makes of a `scheme`, through the whole pipeline (the phase `sc
 - The stored program of every scheme that is deployed or interactive, of the examples and of
   the rows, has no arithmetic of naturals on written numbers: a static sum, product or power
   is a number in it.
+- The stored program of each scheme of the examples that is deployed or interactive has the
+  size recorded here, in operations, blocks and loops.
+- The tags that begin the inputs of a hash in the standard library (`zkc::domains`) differ: a
+  member of the hash chain, a leaf of a tree and a node of a tree.
 - The operation is one: asked of a state that ran no phase after the instances
   (`Written.sourceState`), it answers what the phase reports.
 - A draw of every kind that a suite decodes (its challenge field and `nonzero` of it, an index,
@@ -120,6 +124,42 @@ def staticArithmetic (package : CheckedPackage) : Nat :=
       | .protocol _ _ _ _ (.mk _ body _) =>
         writtenArithmetic (fun | .compute _ operation => shapeOf operation | _ => .other) body
     count + (found.run ({}, 0)).2.2
+
+/-- The operations, the blocks and the loops under the instructions of a body. -/
+private partial def sizeOf {Op Who : Type} : List (Core.Instruction Op Who) → Nat × Nat × Nat
+  | [] => (0, 0, 0)
+  | instruction :: rest =>
+    let add (a b : Nat × Nat × Nat) : Nat × Nat × Nat := (a.1 + b.1, a.2.1 + b.2.1, a.2.2 + b.2.2)
+    let here : Nat × Nat × Nat := match instruction with
+      | .op .. => (1, 0, 0)
+      | .guard .. => (0, 0, 0)
+      | .choose _ _ _ _ (.mk _ yes _) (.mk _ no _) => add (sizeOf yes) (sizeOf no)
+      | .cases _ _ _ _ arms => arms.foldl (fun found (.mk _ body _) => add found (sizeOf body)) (0, 0, 0)
+      | .loop _ _ _ _ _ (.mk _ body _) => add (0, 0, 1) (sizeOf body)
+      | .block _ _ _ (.mk _ body _) => add (0, 1, 0) (sizeOf body)
+      | .attempt _ _ _ (.mk _ body _) => sizeOf body
+    add here (sizeOf rest)
+
+/-- The size of the stored program of a package: its operations, its blocks and its loops, over
+all its definitions. -/
+def storedSize (package : CheckedPackage) : Nat × Nat × Nat :=
+  package.named.definitions.foldl (init := (0, 0, 0)) fun (operations, blocks, loops) definition =>
+    let (a, b, c) := match definition with
+      | .fn _ _ _ _ _ (.mk _ body _) _ => sizeOf body
+      | .protocol _ _ _ _ (.mk _ body _) => sizeOf body
+    (operations + a, blocks + b, loops + c)
+
+/-- The sizes of the stored programs of the examples' schemes: operations, blocks, loops. A
+change of the emitter or of a library that a scheme links changes them, and is seen here. -/
+def sizes : List (String × String × (Nat × Nat × Nat)) := [
+  ("chaum_pedersen.zkc", "SameLogProof", (159, 0, 9)),
+  ("schnorr_example.zkc", "Proof", (152, 0, 9)),
+  ("sumcheck_example.zkc", "Proof", (520, 20, 9)),
+  ("inner_product.zkc", "InnerProduct8", (374, 3, 9)),
+  ("inner_product.zkc", "InnerProductOnce8", (393, 3, 19)),
+  ("variants_example.zkc", "OrProof", (193, 0, 9)),
+  ("mixed_rounds.zkc", "Checked", (145, 6, 0)),
+  ("fragments.zkc", "Dealt", (16, 0, 1))]
 
 /-- A source through the whole pipeline, with the modules that it uses from the examples and
 the libraries of a project. -/
@@ -259,7 +299,31 @@ private def oracles : String := "use zkc::oracle::{Oracle, Pending, table}
 
 "
 
+/-- A function whose bounds hold when the tags of `zkc::domains` are in the order `order` and
+below 256: no two of them are equal. -/
+private def tagsApart (order : List String) : String :=
+  "module tags_apart
+
+" ++
+  "use zkc::domains::{ChainAbsorb, ChainBlock, ChainNext, ChainStart, TreeLeaf, TreeNode}
+
+" ++
+  "pub def apart() -> nat where (
+    " ++
+  ", ".intercalate ((order.zip (order.drop 1 ++ ["256"])).map fun (low, high) => s!"{low} + 1 <= {high}") ++
+  "
+):
+    0
+"
+
 def rows : List Row := [
+  { title := "the tags of the hash's inputs differ: the chain's members, a tree's leaf and its node"
+    source := tagsApart ["ChainStart", "ChainAbsorb", "ChainBlock", "ChainNext", "TreeLeaf", "TreeNode"]
+    schemes := [] },
+  { title := "the same bounds on two tags exchanged are refused, as a control"
+    source := tagsApart ["ChainStart", "ChainAbsorb", "ChainBlock", "ChainNext", "TreeNode", "TreeLeaf"]
+    schemes := []
+    anywhere := some ("SP4", "does not hold") },
   { title := "the kinds of draw that a suite decodes"
     source := moduleOf <|
       "protocol Draws roles(P, V)(x: Fr @(P, V)):\n" ++
@@ -769,6 +833,13 @@ def suite (project : System.FilePath) : TestM Unit := do
     let text ← IO.FS.readFile path
     let session ← compile project ⟨path.toString, Syntax.parseString path.toString text⟩
     expectSchemes file session expected
+    for (_, name, size) in sizes.filter (·.1 == file) do
+      let found := (session.state.results.schemeReports.find? (·.name == name)).bind fun report =>
+        match report.outcome with
+        | .deployed package .. | .interactive package _ => some (storedSize package)
+        | _ => none
+      expectTrue (found == some size)
+        s!"{file}: the stored program of `{name}` has (operations, blocks, loops) = {found}, recorded {size}"
     let refusals := schemeRefusals session
     expectTrue refusals.isEmpty s!"{file}: the phase of schemes refuses {refusals}"
   for row in rows do
