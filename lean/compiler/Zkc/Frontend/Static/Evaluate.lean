@@ -329,10 +329,6 @@ mutual
     | _ => whole
 end
 
-/-- A member of a sort of a fresh type is not read in the opaque typing yet. -/
-def memberOfFreshType :=
-  "a member of a sort of a type member of a module parameter, in the opaque typing (SP12)"
-
 /-- A second application of an interface that has a member, at arguments that the reading does
 not find to be those of the first: the application that the text writes is not dropped, and
 the item waits. -/

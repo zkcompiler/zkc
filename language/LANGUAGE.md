@@ -3629,9 +3629,12 @@ operation.
 
 ### 7.6 Oracles
 
-*State: layer D, carried; superseded, pending the redesign of derived kinds (the claims of a deferred
-query, the expansion of `open` on a derived kind, the commitment of an input handle of a derived
-kind).*
+*State: layer D, carried; superseded. The core has no form of an oracle: a handle is a token of
+a sealed type at its holders and its reader, a claim is a linear record at the reader, and an
+oracle send, a query and an `open` are requests to a commitment service and flows between
+roles. The table below is the earlier lowering; it is rewritten with the producer of that stored
+form, and the rows of derived kinds with their redesign (the expansion of `open` on a derived
+kind, the commitment of an input handle of a derived kind).*
 
 Nothing is tested at an oracle send or at a query: the shape is in the types.
 
@@ -3928,6 +3931,8 @@ smallest choice that keeps the document set consistent.
 | 23 | A kernel may stand on a member definition; a function that can stop has none | FN5 |
 | 24 | The forms without a production have their own messages, and their words are not reserved | GR6 |
 | 25 | Carried: a loop writes no maximum and no type for its state; `for … collect`; arithmetic on naturals never stops; `nat` is a run-time type; numerals among natural arguments are written by name; a brace import binds the listed names; a local name is bound once; `@D` on `reduces` and `proves`; `Self`; the argument `claims` of a goal; a type is not bound to an asset; an oracle without a `commit` line stays ideal under `interactive`; the formatter keeps `prover P` and type annotations; a `def` without `->` returns `()`; a closed expression that can stop acts; `query h from o at ps`; a loop of zero iterations types nothing; `==` is `equal` when declared; form (A) for stepped loops; a list may end with `,` | — |
+| 26 | Added after the freeze, and adding only: in a specification `==` and `!=` apply to a type member whose interface declares no `equal`; deployed code needs the declaration. It admits specifications that SP12 refused and changes what no accepted program means | SP12, TY12 |
+| 27 | The element type of an expected collection is expected of the operands of `++` that are written as collections, where TY6 was silent | TY6 |
 
 ### 10.2 Left open
 

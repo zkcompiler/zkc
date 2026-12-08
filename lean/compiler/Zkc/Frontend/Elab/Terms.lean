@@ -1070,12 +1070,7 @@ mutual
       return applyRowNode span type (Typing.Rows.ringMul type) #[x, right]
     | .group | .points .. =>
       unless operator == .multiply do undefined
-      let some scalar ← liftM (scalarOf type : CompileM _)
-        | do
-          -- the `Scalar` of a fresh type is a member of its sort, which the opaque typing does
-          -- not read yet
-          if type matches .«opaque» .. | .seq (.«opaque» ..) _ then waitFor memberOfFreshType
-          undefined
+      let some scalar ← liftM (scalarOf type : CompileM _) | undefined
       unless join y.type scalar == some scalar do undefined
       let right ← convertTo y scalar span (.span y.span)
       let some row := sort.scaleRow? type | undefined
