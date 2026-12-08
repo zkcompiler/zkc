@@ -21,12 +21,12 @@ open ZkcFormal.Committed
 open scoped ENNReal
 
 section Bounds
-variable {ι : Type} {spec : OracleSpec.{0, 0} ι} {A B : Type}
+variable {ι : Type} {spec : OracleSpec.{0, 0} ι} {A B C : Type}
 
 /-- A bound on a computation and what follows holds with what follows replaced by what asks no
 more. -/
-theorem isTotalQueryBound_bind_mono_right {oa : OracleComp spec A} {f g : A → OracleComp spec B}
-    {n : ℕ} (bound : IsTotalQueryBound (oa >>= f) n)
+theorem isTotalQueryBound_bind_mono_right {oa : OracleComp spec A} {f : A → OracleComp spec B}
+    {g : A → OracleComp spec C} {n : ℕ} (bound : IsTotalQueryBound (oa >>= f) n)
     (less : ∀ a m, IsTotalQueryBound (f a) m → IsTotalQueryBound (g a) m) :
     IsTotalQueryBound (oa >>= g) n := by
   induction oa using OracleComp.inductionOn generalizing n with
@@ -389,6 +389,97 @@ theorem hashGame_eq (Qh : ℕ) (d : 𝒞) :
       · rw [game_name_new model config fill opened ack Qh rounds token k named ext pre old]
         exact ih () rounds b (token :: named) _ [] _ (tracks.name fresh token old)
           (fresh.name token pre) le (rest ()) total
+
+/-- The library's phases at the adversary and what follows them are the game, the tokens named
+dropped. -/
+theorem runCommitments_bind_eq_game (Qh : ℕ) (oa : 𝒞) :
+    ∀ (rounds first : ℕ) (state : 𝒞 × List (Cfg × Y))
+      (ext : ExtractorState Cfg Query Address Y config),
+      ((committer model config fill opened ack oa).runCommitments rounds first state ext >>=
+        fun x => (openingPhase model config fill opened ack Qh x.1 x.2).withQueryLog >>=
+          fun out => verifyOpeningClaims model out.1 >>= fun attempts =>
+            pure ({ extractorState := x.2, attempts, terminalSuffix := out.2 } :
+              Transcript Cfg Query Address Y config)) =
+        Prod.snd <$> game model config fill opened ack Qh rounds state.1 state.2 ext [] := by
+  intro rounds
+  induction rounds with
+  | zero =>
+    intro first state ext
+    simp [SequentialCommitter.runCommitments, game]
+  | succ rounds ih =>
+    intro first state ext
+    simp only [SequentialCommitter.runCommitments, game, bind_assoc, map_bind, List.nil_append]
+    refine bind_congr fun out => ?_
+    exact ih (first + 1) out.1.2.2 _
+
+/-- **The library's program at the adversary is the game**, the tokens named dropped. -/
+theorem inner_eq_game (Qh rounds : ℕ) (oa : 𝒞) :
+    extractabilityInner model config rounds (adversary model config fill opened ack Qh oa) =
+      Prod.snd <$>
+        game model config fill opened ack Qh rounds oa [] ExtractorState.empty [] :=
+  runCommitments_bind_eq_game Qh oa rounds 0 (oa, []) ExtractorState.empty
+
+/-- The adversary's claims stay within the verifier's bound: the list is cut there. -/
+theorem adversary_verifierBound (Qh : ℕ) (oa : 𝒞) :
+    (adversary model config fill opened ack Qh oa).HasVerifierQueryBound Qh := by
+  intro state ext claims mem
+  simp only [adversary, openingPhase, support_map, Set.mem_image] at mem
+  obtain ⟨openings, -, rfl⟩ := mem
+  exact claimsQueryCount_cut_le Qh _
+
+/-- A bound on the game bounds the adversary's own queries: the phases and the opening
+phase. -/
+theorem adversary_prefixBound (Qh rounds : ℕ) (oa : 𝒞)
+    (bound : IsTotalQueryBound
+      (game model config fill opened ack Qh rounds oa [] ExtractorState.empty []) Qh) :
+    (adversary model config fill opened ack Qh oa).IsAdversaryPrefixQueryBound rounds Qh := by
+  have inner : IsTotalQueryBound
+      ((committer model config fill opened ack oa).runCommitments rounds 0 (oa, [])
+          ExtractorState.empty >>=
+        fun x => (openingPhase model config fill opened ack Qh x.1 x.2).withQueryLog >>=
+          fun out => verifyOpeningClaims model out.1 >>= fun attempts =>
+            pure ({ extractorState := x.2, attempts, terminalSuffix := out.2 } :
+              Transcript Cfg Query Address Y config)) Qh := by
+    rw [runCommitments_bind_eq_game Qh oa rounds 0 (oa, []) ExtractorState.empty]
+    exact (isQueryBound_map_iff _ _ _ _ _).mpr bound
+  change IsTotalQueryBound
+    ((committer model config fill opened ack oa).runCommitments rounds 0 (oa, [])
+        ExtractorState.empty >>=
+      fun x => openingPhase model config fill opened ack Qh x.1 x.2 >>= fun _ => pure ()) Qh
+  refine isTotalQueryBound_bind_mono_right inner fun x m more => ?_
+  have opening := (isTotalQueryBound_withQueryLog_iff _ _).mp more.of_bind_left
+  have padded : IsTotalQueryBound
+      (openingPhase model config fill opened ack Qh x.1 x.2 >>= pure) m := by
+    rw [bind_pure]
+    exact opening
+  exact isTotalQueryBound_bind_mono_right padded fun _ _ _ => trivial
+
+/-- **The tree module extracts.** For a computation that names at most `C` tokens and whose game
+asks the hash at most `Qh` times, the bound is the library's for `C` checkpoints of at most
+`perCheckpoint` nodes each, `Qh` queries of the adversary and `Qh` of the verifier, over a
+hash with uniform answers. -/
+theorem treeCommitment_extracts [Finite Y] [UniformAnswerMeasure (Query →ₒ Y)]
+    (perCheckpoint : ℕ) (nodes : ∀ tag, config.nodeBudget tag ≤ perCheckpoint) :
+    (𝒮).Extracts fun C Qh =>
+      (multiCheckpointROMErrorNumerator (C * perCheckpoint) C Qh Qh : ℝ≥0∞) *
+        (Nat.card Y : ℝ≥0∞)⁻¹ := by
+  refine Commitment.extracts_of_hashGame 𝒮 _ fun C Qh oa names total => ?_
+  have start : 𝒯 (⟨[], []⟩ : Record 𝒮) [] ExtractorState.empty [] :=
+    ⟨rfl, rfl, fun _ _ _ mem => absurd mem List.not_mem_nil⟩
+  have eq := hashGame_eq Qh oa C Qh [] ExtractorState.empty [] ⟨[], []⟩ start
+    (fun _ mem => absurd mem List.not_mem_nil) le_rfl names total
+  have gameBound : IsTotalQueryBound
+      (game model config fill opened ack Qh C oa [] ExtractorState.empty []) Qh := by
+    rw [eq] at total
+    exact (isQueryBound_map_iff _ _ _ _ _).mp total
+  have bound := anyCheckpointDisagreement_rom_bound_of_prefixQueryBound model config C
+    (adversary model config fill opened ack Qh oa) Qh (C * perCheckpoint) C Qh perCheckpoint
+    (adversary_prefixBound Qh C oa gameBound) (adversary_verifierBound Qh oa) nodes le_rfl le_rfl
+  refine le_trans ?_ bound
+  rw [eq, extractabilityExperiment, inner_eq_game, withCacheOverlay_map, withCacheOverlay_map,
+    prEvent_map, prEvent_map]
+  exact prEvent_mono_of_support _ _ _ fun x _ holds =>
+    anyDisagreement_of_won model config fill opened ack x holds
 
 end Won
 
