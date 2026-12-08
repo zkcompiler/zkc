@@ -292,8 +292,10 @@ end
 def ProtocolOp.shape {V : Vocabulary} {hs : Headers V} {ins outs : List (LTy V)} (key : Key) :
     ProtocolOp V hs ins outs → Shape V → Shape V
   | .compute _ _ _ _ _ _, rest => rest
-  | .flow (τ := τ) kind giver getters _ _, rest => .event key (.flow kind giver getters) τ rest
-  | .given kind owner hearers _ τ _ _ _, rest => .event key (.given kind owner hearers) τ rest
+  | .flow (τ := τ) kind giver getters _ _, rest =>
+      .event key (.flow kind giver getters) [τ] τ rest
+  | .given kind owner hearers operands τ _ _ _, rest =>
+      .event key (.given kind owner hearers) (operands.map (·.ty)) τ rest
   | .narrow _ _, rest => rest
   | .apply (hdr := hdr) _ roles _ _ _ _, rest => .apply key hdr.key roles hdr.shape rest
 

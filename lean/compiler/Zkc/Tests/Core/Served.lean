@@ -16,14 +16,15 @@ below (`protocol_other_owner`). The service is a line for two roles (`doublingLi
 namespace Zkc.Core.ServedTests
 open Zkc.Core Zkc.Core.Shapes
 
-/-- Twice a natural below ten; no reply at ten or more. -/
-def doubling : Service plainModel where
-  answer key ins payload τ :=
-    if key = ⟨9⟩ then
-      match ins, payload, τ with
-      | [.nat], .cons n .nil, .nat => if n < 10 then some (some (2 * n)) else some none
-      | _, _, _ => none
-    else none
+/-- The service's one entry: at key `9`, from a natural to a natural, twice a natural below
+ten and a rejection at the request at ten or more. -/
+def doublingEntry : Service.Entry plainModel where
+  key := ⟨9⟩
+  operand := .nat
+  result := .nat
+  run n at_ := if n < 10 then .ok (2 * n) else .error (.declared .reject at_)
+
+def doubling : Service plainModel := Service.ofEntries [doublingEntry]
 
 def here : Occurrence := ⟨[], ⟨2⟩⟩
 
@@ -72,7 +73,7 @@ example : (doubling.onRole.run (asks ⟨9⟩ [] 3) ()).Each (fun _ _ => True)
 /-- The request of the test is one that the service answers, so the statement above is about
 something. -/
 example : doubling.Serves (.own (.request ⟨9⟩) [] here [.nat] (.cons 3 .nil) .nat) :=
-  (rfl : (doubling.answer ⟨9⟩ [.nat] (.cons 3 .nil) .nat).isSome = true)
+  (rfl : (doubling.answer ⟨9⟩ [.nat] (.cons 3 .nil) .nat here).isSome = true)
 
 /-- Inside a retry: the role's side lets attempts through, and no stop of it is an abort, so a
 retry around the role takes no rejection of the service for an attempt to repeat. -/
@@ -80,6 +81,17 @@ example : doubling.onRole.LetsAttemptsThrough := doubling.onRole_through
 
 example : RoleLine.StopsOnly (M := plainModel) ⟨Unit, .ok (), doubling.onRole⟩
     (fun why => why.isAbort = false) :=
-  doubling.roleLine_stops fun _ => rfl
+  doubling.roleLine_stops <| Service.ofEntries_stops _ fun e inside n at_ why stops => by
+    obtain rfl := List.mem_singleton.mp inside
+    unfold doublingEntry at stops
+    simp only at stops
+    split at stops
+    · cases stops
+    · cases stops; rfl
+
+/-- A service with no entry leaves a role as it is. -/
+example : (Service.ofEntries (M := plainModel) []).onRole.run (asks ⟨9⟩ [] 3) () =
+    (asks ⟨9⟩ [] 3).map (·, ()) :=
+  Service.ofEntries_nil_run _
 
 end Zkc.Core.ServedTests

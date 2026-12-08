@@ -1,5 +1,6 @@
 import Zkc.Core.Functions
 import Zkc.Core.Program.Positional
+import Zkc.Core.Meaning.ShapeEvents
 
 /-!
 The shapes of protocols that differ, as typed terms.
@@ -193,6 +194,20 @@ def attempt : Term (protocolDialect plain none) (Ctx.positional []) [nat [0]] :=
 /-- Its record has the service's answer; the number of the attempt has no field. -/
 example : (shapeOf attempt).fields = .cons (.key ⟨2⟩) (.val .nat) .nil := rfl
 
+/-- Its events: the request, with the type of its operand beside the type of its answer. A
+request has no declaration, so this is where a scheme reads what a request is asked on. -/
+example : (shapeOf attempt).events [] id =
+    [⟨⟨[], ⟨2⟩⟩, .given (.request ⟨9⟩) 0 [], [.nat], .nat⟩] := rfl
+
+/-- The same request on an operand of another type is not the shape's event: an effect is
+compared with an event by its operand types too. -/
+example (at_ : Occurrence) (payload : HList plainModel.Val [.bool]) :
+    ¬ GOp.MatchesShape plainModel ((shapeOf attempt).events [] id)
+      (.given (.request ⟨9⟩) 0 [] at_ [.bool] payload .nat) := by
+  rintro ⟨e, inside, _, _, operands, _⟩
+  obtain rfl := List.mem_singleton.mp inside
+  cases operands
+
 /-! ## A loop written out as blocks, whose carried type changes -/
 
 /-- The first iteration: the first role turns its natural into a truth value. -/
@@ -212,6 +227,10 @@ def secondStep :
       [⟨.bool, [0, 1]⟩] :=
   .op ⟨2⟩ (.flow .message 0 [1] (by decide) (by decide)) (.cons (var 2) .nil) (.cons 3 .nil) <|
   .ret (.cons (var 3) .nil)
+
+/-- A message's operand is the message: the event has its type as the operand's and as its own. -/
+example : (shapeOf secondStep).events [] id =
+    [⟨⟨[], ⟨2⟩⟩, .flow .message 0 [1], [.bool], .bool⟩] := rfl
 
 /-- Two iterations of the loop `5`, written out: what the first gives, the second takes. -/
 def stepped : Term (protocolDialect plain none) (Ctx.positional [nat [0]]) [⟨.bool, [0, 1]⟩] :=

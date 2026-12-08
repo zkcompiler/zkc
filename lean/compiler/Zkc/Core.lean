@@ -134,6 +134,7 @@ public import Zkc.Core.Scheme.Line.Samples
 public import Zkc.Core.Scheme.Leaves
 public import Zkc.Core.Scheme.Draws
 public import Zkc.Core.Scheme.Lines
+public import Zkc.Core.Scheme.LinesServed
 public import Zkc.Core.Scheme.LinesCover
 public import Zkc.Core.Scheme.LinesCarry
 public import Zkc.Core.Scheme.FunctionStops

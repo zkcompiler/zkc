@@ -142,7 +142,8 @@ def encodeGrind (g : Grind) : List Nat :=
 
 /-- Encode a `Commitment`. -/
 def encodeCommitment (c : Commitment) : List Nat :=
-  encodeKey c.kind ++ encodeModuleRef c.scheme ++
+  encodeKey c.name ++ encodeKey c.commit ++ encodeKey c.opening ++ encodeKey c.check ++
+    encodeKey c.answer ++ encodeModuleRef c.scheme ++
     encodeOption encodeSite c.proverKey ++ encodeOption encodeSite c.verifierKey
 
 /-- Encode a `Pin`. -/
@@ -535,8 +536,12 @@ theorem encodeGrind_bytes (g : Grind) : ∀ b, b ∈ encodeGrind g → b < 256 :
 theorem encodeCommitment_bytes (c : Commitment) : ∀ b, b ∈ encodeCommitment c → b < 256 := by
   intro b h
   simp only [encodeCommitment, List.mem_append, or_assoc] at h
-  rcases h with h | h | h | h
-  · exact encodeKey_bytes c.kind b h
+  rcases h with h | h | h | h | h | h | h | h
+  · exact encodeKey_bytes c.name b h
+  · exact encodeKey_bytes c.commit b h
+  · exact encodeKey_bytes c.opening b h
+  · exact encodeKey_bytes c.check b h
+  · exact encodeKey_bytes c.answer b h
   · exact encodeModuleRef_bytes c.scheme b h
   · exact encodeOption_bytes encodeSite encodeSite_bytes c.proverKey b h
   · exact encodeOption_bytes encodeSite encodeSite_bytes c.verifierKey b h
@@ -1163,13 +1168,17 @@ theorem encodeGrind_prefixFree : PrefixFree encodeGrind := by
   exact ⟨by rw [hb, hs], hr⟩
 
 theorem encodeCommitment_prefixFree : PrefixFree encodeCommitment := by
-  intro ⟨k₁, s₁, p₁, v₁⟩ ⟨k₂, s₂, p₂, v₂⟩ r₁ r₂ h
+  intro ⟨n₁, c₁, o₁, k₁, a₁, s₁, p₁, v₁⟩ ⟨n₂, c₂, o₂, k₂, a₂, s₂, p₂, v₂⟩ r₁ r₂ h
   simp only [encodeCommitment, List.append_assoc] at h
-  obtain ⟨hk, h1⟩ := encodeKey_prefixFree k₁ k₂ _ _ h
+  obtain ⟨hn, h⟩ := encodeKey_prefixFree n₁ n₂ _ _ h
+  obtain ⟨hc, h⟩ := encodeKey_prefixFree c₁ c₂ _ _ h
+  obtain ⟨ho, h⟩ := encodeKey_prefixFree o₁ o₂ _ _ h
+  obtain ⟨hk, h⟩ := encodeKey_prefixFree k₁ k₂ _ _ h
+  obtain ⟨ha, h1⟩ := encodeKey_prefixFree a₁ a₂ _ _ h
   obtain ⟨hs, h2⟩ := encodeModuleRef_prefixFree s₁ s₂ _ _ h1
   obtain ⟨hp, h3⟩ := encodeOption_prefixFree encodeSite_prefixFree p₁ p₂ _ _ h2
   obtain ⟨hv, hr⟩ := encodeOption_prefixFree encodeSite_prefixFree v₁ v₂ r₁ r₂ h3
-  exact ⟨by rw [hk, hs, hp, hv], hr⟩
+  exact ⟨by rw [hn, hc, ho, hk, ha, hs, hp, hv], hr⟩
 
 theorem encodePin_prefixFree : PrefixFree encodePin := by
   intro ⟨s₁, h₁, d₁⟩ ⟨s₂, h₂, d₂⟩ r₁ r₂ h

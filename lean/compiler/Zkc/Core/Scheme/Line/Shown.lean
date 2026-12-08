@@ -115,14 +115,16 @@ theorem Marked.inOrder {A : Type} :
       exact ⟨trivial, fun u _ => Marked.inOrder (k u) events order (more u)⟩
   | .call (.event (.flow kind giver getters at_ τ x)) k, e :: rest, order, ⟨occurs, more⟩ => by
       unfold Marked.FollowsEvents at order
-      obtain ⟨atSite, ofType, ofClass, later⟩ := order
-      exact ⟨⟨occurs _ rfl, e, rest, rfl, e, List.mem_singleton_self e, atSite, ofType, ofClass⟩,
+      obtain ⟨atSite, ofType, ofOperands, ofClass, later⟩ := order
+      exact ⟨⟨occurs _ rfl, e, rest, rfl, e, List.mem_singleton_self e, atSite, ofType, ofOperands,
+          ofClass⟩,
         fun u _ => Marked.inOrder (k u) rest later (more u)⟩
   | .call (.event (.given kind owner hearers at_ ins payload τ)) k, e :: rest, order,
       ⟨occurs, more⟩ => by
       unfold Marked.FollowsEvents at order
-      obtain ⟨atSite, ofType, ofClass, later⟩ := order
-      exact ⟨⟨occurs _ rfl, e, rest, rfl, e, List.mem_singleton_self e, atSite, ofType, ofClass⟩,
+      obtain ⟨atSite, ofType, ofOperands, ofClass, later⟩ := order
+      exact ⟨⟨occurs _ rfl, e, rest, rfl, e, List.mem_singleton_self e, atSite, ofType, ofOperands,
+          ofClass⟩,
         fun v _ => Marked.inOrder (k v) rest (later v) (more v)⟩
   | .call (.event (.flow ..)) _, [], order, _ => by
       unfold Marked.FollowsEvents at order
@@ -393,7 +395,9 @@ theorem Marked.shows_written {events : List (ShapeEvent V)} {A : Type} (p : Mark
   Marked.follows_of_events (fun _ _ => True)
     (fun _ _ op _ ok =>
       match op, ok with
-      | .flow .., ok => ⟨.inl ⟨ok.1, ok.2⟩, fun _ => trivial⟩
+      | .flow .., ok =>
+          let ⟨e, inside, atSite, ofType, _, ofClass⟩ := ok.2
+          ⟨.inl ⟨ok.1, e, inside, atSite, ofType, ofClass⟩, fun _ => trivial⟩
       | .given .., _ => ⟨trivial, fun _ => trivial⟩)
     (fun _ _ _ _ _ => trivial) (fun _ _ _ _ stop => stop) p () () trivial written
 
@@ -441,7 +445,7 @@ theorem Marked.orders_written (prover verifier : Role) (skips carries : Slot →
       obtain ⟨rfl, quiet⟩ := kept
       cases op with
       | flow kind giver getters at_ τ x =>
-          obtain ⟨program, e, rest, rfl, e', inside, atSite, ofType, ofClass⟩ := ok
+          obtain ⟨program, e, rest, rfl, e', inside, atSite, ofType, _, ofClass⟩ := ok
           obtain rfl := List.mem_singleton.mp inside
           rw [Held.filterMap_cons]
           have here := Held.flow_written (prover := prover) (verifier := verifier)
@@ -449,7 +453,7 @@ theorem Marked.orders_written (prover verifier : Role) (skips carries : Slot →
             (rest.filterMap (Held.ofEvent prover verifier skips carries))
           exact ⟨here.1, fun _ => ⟨here.2, fun e inside => quiet e (List.mem_cons_of_mem _ inside)⟩⟩
       | given kind owner hearers at_ ins payload τ =>
-          obtain ⟨program, e, rest, rfl, e', inside, atSite, ofType, ofClass⟩ := ok
+          obtain ⟨program, e, rest, rfl, e', inside, atSite, ofType, _, ofClass⟩ := ok
           obtain rfl := List.mem_singleton.mp inside
           have nothing := Held.ofEvent_untold (prover := prover) (verifier := verifier)
             (skips := skips) (carries := carries) ofClass
@@ -485,8 +489,9 @@ theorem Telling.shows (t : Telling M fns σ) (prover verifier : Role) (tellP tel
       trivial written)
   cases op with
   | flow kind giver getters at_ τ x =>
-      exact t.onProtocol_flow prover verifier tellP tellV own s q' (.inl ⟨ok.1, ok.2⟩)
-        fun _ => trivial
+      obtain ⟨e, inside, atSite, ofType, _, ofClass⟩ := ok.2
+      exact t.onProtocol_flow prover verifier tellP tellV own s q'
+        (.inl ⟨ok.1, e, inside, atSite, ofType, ofClass⟩) fun _ => trivial
   | given kind owner hearers at_ ins payload τ =>
       cases kind with
       | request service =>
@@ -571,7 +576,7 @@ theorem Telling.orders (t : Telling M fns σ) {prover verifier : Role}
   have neq : verifier ≠ prover := fun same => apart same.symm
   cases op with
   | flow kind giver getters at_ τ x =>
-      obtain ⟨program, e, rest, rfl, e', inside, atSite, ofType, ofClass⟩ := ok
+      obtain ⟨program, e, rest, rfl, e', inside, atSite, ofType, _, ofClass⟩ := ok
       obtain rfl := List.mem_singleton.mp inside
       rw [Held.filterMap_cons]
       have here := Held.flow_written (prover := prover) (verifier := verifier)
@@ -579,7 +584,7 @@ theorem Telling.orders (t : Telling M fns σ) {prover verifier : Role}
         (rest.filterMap (Held.ofEvent prover verifier skips carries))
       exact t.onProtocol_flow prover verifier tellP tellV own s _ here.1 fun _ => here.2
   | given kind owner hearers at_ ins payload τ =>
-      obtain ⟨program, e, rest, rfl, e', inside, atSite, ofType, ofClass⟩ := ok
+      obtain ⟨program, e, rest, rfl, e', inside, atSite, ofType, _, ofClass⟩ := ok
       obtain rfl := List.mem_singleton.mp inside
       have slot : at_.slot = Slot.ofSite e'.site :=
         (Occurrence.slot_ofProgram program).trans (congrArg Slot.ofSite atSite.symm)

@@ -4,6 +4,7 @@ public import Zkc.Core.Scheme.Refs
 public import Zkc.Core.Scheme.Leaves
 public import Zkc.Core.Scheme.Draws
 public import Zkc.Core.Scheme.Identity
+public import Zkc.Core.Scheme.Commit
 
 @[expose] public section
 
@@ -53,6 +54,26 @@ def findLawSlotMember {α : Type} (m : ModuleRef) (slot : Key) (lawBytes : List 
     (pick : Key → Option α) : Option α :=
   m.lawMembers.findSome? fun (s, lb, defKey) =>
     if s = slot ∧ lb = lawBytes then pick defKey else none
+
+/-- **The member of a commitment module for a request of a form**: a definition that the module
+names at the form's slot, a function with no requirement from what the form's member takes to
+what it gives. A member that is generic in the number of rows is one definition for each
+number, and this finds the one at the form's number by its signature. -/
+def findCommitMember (a : Admitted V) (scheme : ModuleRef) (form : CommitForm V) :
+    Option (SafeFnRef V a.program.headers.fns form.ins [form.out]) :=
+  findSlotMember scheme form.slot fun defKey => findSafeFnRef a defKey form.ins [form.out]
+
+/-- **The `answer` of a commit line's kind**, by its key: a function with no requirement from
+a data and a position to a row, with those three types as its header has them. -/
+def findCommitAnswer (a : Admitted V) (key : Key) :
+    Option ((data : V.Ty) × (position : V.Ty) × (row : V.Ty) ×
+      SafeFnRef V a.program.headers.fns [data, position] [row]) := do
+  let .fn (hdr := hdr) member ← a.program.find key | none
+  match hIn : hdr.ins, hOut : hdr.outs with
+  | [data, position], [row] =>
+      let ⟨hUncond⟩ ← guardEq hdr.summary.requires []
+      pure ⟨data, position, row, ⟨hdr, member, hIn, hOut, hUncond⟩⟩
+  | _, _ => none
 
 /-- Resolve `SuiteSlot.start : [bytesTy] → [stateTy]`. -/
 def findSuiteStart (a : Admitted V) (suite : ModuleRef) :
@@ -214,7 +235,7 @@ mutual
   `rename`. -/
   def Shape.hasHeardDraw (prover verifier : Role) (rename : Role → Role) : Shape V → Bool
     | .nil => false
-    | .event _ cls _ rest =>
+    | .event _ cls _ _ rest =>
         (match cls.rename rename with
          | .given (.coin _) owner hearers => decide (owner = verifier ∧ prover ∈ hearers)
          | _ => false) || Shape.hasHeardDraw prover verifier rename rest
@@ -249,9 +270,9 @@ mutual
   def Shape.eventsWithAbsorbRaw (prover verifier : Role) (through : List Key) (rename : Role → Role)
       (drawAfter : Bool) : Shape V → List (ShapeEvent V × Bool)
     | .nil => []
-    | .event key cls τ rest =>
+    | .event key cls ins τ rest =>
         let need := drawAfter || Shape.hasHeardDraw prover verifier rename rest
-        (⟨⟨through, key⟩, cls.rename rename, τ⟩, need) ::
+        (⟨⟨through, key⟩, cls.rename rename, ins, τ⟩, need) ::
           Shape.eventsWithAbsorbRaw prover verifier through rename drawAfter rest
     | .choice _ _ arms rest =>
         let afterArm := drawAfter || Shape.hasHeardDraw prover verifier rename rest
@@ -320,7 +341,7 @@ mutual
         (Shape.eventsWithAbsorbRaw prover verifier through rename drawAfter s).map (·.1) =
           s.events through rename
     | .nil, _, _, _ => rfl
-    | .event _ _ _ rest, through, rename, drawAfter => by
+    | .event _ _ _ _ rest, through, rename, drawAfter => by
         simp only [Shape.eventsWithAbsorbRaw, Shape.events, List.map_cons,
           Shape.eventsWithAbsorbRaw_events prover verifier rest]
     | .choice _ _ arms rest, through, rename, drawAfter => by

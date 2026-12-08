@@ -278,7 +278,7 @@ theorem authored_kept (authored : L.derived = none) (source : Source M) {A : Typ
       have other : ∀ law, kind = .coin law → ¬(owner = L.verifier ∧ L.prover ∈ hearers) := by
         intro law same
         subst same
-        obtain ⟨e, inside, _, _, ofClass⟩ := meets.2.2
+        obtain ⟨e, inside, _, _, _, ofClass⟩ := meets.2.2
         exact L.unheard authored e inside law owner hearers ofClass
       obtain ⟨answers, lifts⟩ := L.meets_others M source meets other
       exact ⟨answers, fun v given => ⟨lifts v given,

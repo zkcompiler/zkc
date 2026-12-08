@@ -40,9 +40,9 @@ mutual
       ∀ (s : Shape V),
         s.events through rename =
           (s.events [] id).map fun e =>
-            ⟨⟨through ++ e.site.through, e.site.key⟩, e.cls.rename rename, e.τ⟩
+            ⟨⟨through ++ e.site.through, e.site.key⟩, e.cls.rename rename, e.ins, e.τ⟩
     | .nil => rfl
-    | .event key cls τ rest => by
+    | .event key cls ins τ rest => by
         simp only [Shape.events, List.map_cons, List.append_nil, eventClass_rename_id,
           shape_events_map through rename rest]
     | .choice _ _ arms rest => by
@@ -70,7 +70,7 @@ mutual
       ∀ (ss : Shapes V),
         ss.events through rename =
           (ss.events [] id).map fun e =>
-            ⟨⟨through ++ e.site.through, e.site.key⟩, e.cls.rename rename, e.τ⟩
+            ⟨⟨through ++ e.site.through, e.site.key⟩, e.cls.rename rename, e.ins, e.τ⟩
     | .nil => rfl
     | .cons arm rest => by
         simp only [Shapes.events, List.map_append, shape_events_map through rename arm,
@@ -179,9 +179,9 @@ where
 /-- A single protocol-level effect matches a `ShapeEvent`. -/
 def GOp.MatchesShape (events : List (ShapeEvent V)) : GOp M → Prop
   | .flow kind giver getters at_ τ _ =>
-      ∃ e ∈ events, e.site = at_.site ∧ e.τ = τ ∧ e.cls = .flow kind giver getters
-  | .given kind owner hearers at_ _ _ τ =>
-      ∃ e ∈ events, e.site = at_.site ∧ e.τ = τ ∧ e.cls = .given kind owner hearers
+      ∃ e ∈ events, e.site = at_.site ∧ e.τ = τ ∧ e.ins = [τ] ∧ e.cls = .flow kind giver getters
+  | .given kind owner hearers at_ ins _ τ =>
+      ∃ e ∈ events, e.site = at_.site ∧ e.τ = τ ∧ e.ins = ins ∧ e.cls = .given kind owner hearers
 
 /-- Every effect emitted along a protocol process matches an event in `events`. -/
 def Protocol.MatchesShape {A : Type} (events : List (ShapeEvent V)) : Protocol M A → Prop
@@ -243,17 +243,17 @@ theorem Marked.plain_matchesShape {A : Type} {events : List (ShapeEvent V)} :
 
 private theorem mapMarked_matchesShape {A : Type} (ρ : Role → Role)
     {ev₁ ev₂ : List (ShapeEvent V)}
-    (mapped : ∀ e ∈ ev₁, ⟨e.site, e.cls.rename ρ, e.τ⟩ ∈ ev₂) :
+    (mapped : ∀ e ∈ ev₁, ⟨e.site, e.cls.rename ρ, e.ins, e.τ⟩ ∈ ev₂) :
     ∀ (p : Marked M A), Marked.MatchesShape M ev₁ p →
       Marked.MatchesShape M ev₂ (mapMarked M ρ p)
   | .done _, _ => trivial
   | .halt (_, _), _ => trivial
-  | .call (.event (.flow ..)) k, ⟨⟨e, inside, atSite, ofType, ofClass⟩, later⟩ =>
-      ⟨⟨⟨e.site, e.cls.rename ρ, e.τ⟩, mapped e inside, atSite, ofType,
+  | .call (.event (.flow ..)) k, ⟨⟨e, inside, atSite, ofType, ofOperands, ofClass⟩, later⟩ =>
+      ⟨⟨⟨e.site, e.cls.rename ρ, e.ins, e.τ⟩, mapped e inside, atSite, ofType, ofOperands,
           by simp [ofClass, EventClass.rename]⟩,
         fun v _ => mapMarked_matchesShape ρ mapped (k v) (later v trivial)⟩
-  | .call (.event (.given ..)) k, ⟨⟨e, inside, atSite, ofType, ofClass⟩, later⟩ =>
-      ⟨⟨⟨e.site, e.cls.rename ρ, e.τ⟩, mapped e inside, atSite, ofType,
+  | .call (.event (.given ..)) k, ⟨⟨e, inside, atSite, ofType, ofOperands, ofClass⟩, later⟩ =>
+      ⟨⟨⟨e.site, e.cls.rename ρ, e.ins, e.τ⟩, mapped e inside, atSite, ofType, ofOperands,
           by simp [ofClass, EventClass.rename]⟩,
         fun v _ => mapMarked_matchesShape ρ mapped (k v) (later v trivial)⟩
   | .call (.begin ..) k, ⟨_, later⟩ =>
@@ -311,15 +311,15 @@ private theorem term_marked_matchesShape {hs : Headers V}
           obtain ⟨x, rfl⟩ := HList.one args
           simp only [shapeOf, ProtocolOp.shape, Shape.events]
           refine ⟨⟨⟨⟨Frame.applications path, key⟩,
-              (EventClass.flow kind giver getters).rename id, _⟩,
-            List.mem_cons_self, rfl, rfl, eventClass_rename_id (.flow kind giver getters)⟩,
+              (EventClass.flow kind giver getters).rename id, _, _⟩,
+            List.mem_cons_self, rfl, rfl, rfl, eventClass_rename_id (.flow kind giver getters)⟩,
             fun _ _ => ?_⟩
           exact Marked.MatchesShape.mono M (fun e he => List.mem_cons_of_mem _ he) (hRest _)
       | given kind owner hearers operands τ typed held unique =>
           simp only [shapeOf, ProtocolOp.shape, Shape.events]
           refine ⟨⟨⟨⟨Frame.applications path, key⟩,
-              (EventClass.given kind owner hearers).rename id, τ⟩,
-            List.mem_cons_self, rfl, rfl, eventClass_rename_id (.given kind owner hearers)⟩,
+              (EventClass.given kind owner hearers).rename id, _, τ⟩,
+            List.mem_cons_self, rfl, rfl, rfl, eventClass_rename_id (.given kind owner hearers)⟩,
             fun _ _ => ?_⟩
           exact Marked.MatchesShape.mono M (fun e he => List.mem_cons_of_mem _ he) (hRest _)
       | @apply hdr callee peers distinct covers operands fits =>
@@ -331,7 +331,7 @@ private theorem term_marked_matchesShape {hs : Headers V}
             (unmapAll M ρ.to (fitAll M fits (env.all args)))
           rw [hApp] at hCall
           have hMap : ∀ e ∈ hdr.shape.events (Frame.applications path ++ [key]) id,
-              ⟨e.site, e.cls.rename ρ.to, e.τ⟩ ∈
+              ⟨e.site, e.cls.rename ρ.to, e.ins, e.τ⟩ ∈
                 ((shapeOf (.op key (.apply callee peers distinct covers _ fits) args results
                   rest)).events (Frame.applications path) id) := by
             intro e he
@@ -497,10 +497,10 @@ def Protocol.FollowsEvents {A : Type} : List (ShapeEvent V) → Protocol M A →
   | [], .done _ => True
   | _, .halt _ => True
   | e :: rest, .call (.flow kind giver getters at_ τ _) k =>
-      e.site = at_.site ∧ e.τ = τ ∧ e.cls = .flow kind giver getters ∧
+      e.site = at_.site ∧ e.τ = τ ∧ e.ins = [τ] ∧ e.cls = .flow kind giver getters ∧
       Protocol.FollowsEvents rest (k ())
-  | e :: rest, .call (.given kind owner hearers at_ _ _ τ) k =>
-      e.site = at_.site ∧ e.τ = τ ∧ e.cls = .given kind owner hearers ∧
+  | e :: rest, .call (.given kind owner hearers at_ ins _ τ) k =>
+      e.site = at_.site ∧ e.τ = τ ∧ e.ins = ins ∧ e.cls = .given kind owner hearers ∧
       ∀ v, Protocol.FollowsEvents rest (k v)
   | _, _ => False
 
@@ -513,10 +513,10 @@ theorem Protocol.followsEvents_of_map {A B : Type} (g : A → B) :
   | _ :: _, .halt _, _ => trivial
   | [], .call (.flow ..) _, h => nomatch h
   | [], .call (.given ..) _, h => nomatch h
-  | _ :: _, .call (.flow ..) k, ⟨h1, h2, h3, hk⟩ =>
-      ⟨h1, h2, h3, Protocol.followsEvents_of_map g (k ()) hk⟩
-  | _ :: _, .call (.given ..) k, ⟨h1, h2, h3, hk⟩ =>
-      ⟨h1, h2, h3, fun v => Protocol.followsEvents_of_map g (k v) (hk v)⟩
+  | _ :: _, .call (.flow ..) k, ⟨h1, h2, h2', h3, hk⟩ =>
+      ⟨h1, h2, h2', h3, Protocol.followsEvents_of_map g (k ()) hk⟩
+  | _ :: _, .call (.given ..) k, ⟨h1, h2, h2', h3, hk⟩ =>
+      ⟨h1, h2, h2', h3, fun v => Protocol.followsEvents_of_map g (k v) (hk v)⟩
 
 /-- A process with marks has the events of a list, in order, on every path that does not stop,
 whatever a beginning is answered with; a mark of an attempt is no event. -/
@@ -528,10 +528,10 @@ def Marked.FollowsEvents {A : Type} (es : List (ShapeEvent V)) (p : Marked M A) 
   | .call (.begin _ _) k, es => ∀ n, Marked.FollowsEvents es (k n)
   | .call (.settle _ _) k, es => Marked.FollowsEvents es (k ())
   | .call (.event (.flow kind giver getters at_ τ _)) k, e :: rest =>
-      e.site = at_.site ∧ e.τ = τ ∧ e.cls = .flow kind giver getters ∧
+      e.site = at_.site ∧ e.τ = τ ∧ e.ins = [τ] ∧ e.cls = .flow kind giver getters ∧
       Marked.FollowsEvents rest (k ())
-  | .call (.event (.given kind owner hearers at_ _ _ τ)) k, e :: rest =>
-      e.site = at_.site ∧ e.τ = τ ∧ e.cls = .given kind owner hearers ∧
+  | .call (.event (.given kind owner hearers at_ ins _ τ)) k, e :: rest =>
+      e.site = at_.site ∧ e.τ = τ ∧ e.ins = ins ∧ e.cls = .given kind owner hearers ∧
       ∀ v, Marked.FollowsEvents rest (k v)
   | .call (.event _) _, [] => False
 
@@ -546,10 +546,10 @@ theorem Marked.FollowsEvents.bind {A B : Type} :
       Marked.FollowsEvents.bind (k n) es₁ es₂ f (h n) after
   | .call (.settle ..) k, es₁, es₂, f, h, after =>
       Marked.FollowsEvents.bind (k ()) es₁ es₂ f h after
-  | .call (.event (.flow ..)) k, _ :: rest, es₂, f, ⟨h1, h2, h3, later⟩, after =>
-      ⟨h1, h2, h3, Marked.FollowsEvents.bind (k ()) rest es₂ f later after⟩
-  | .call (.event (.given ..)) k, _ :: rest, es₂, f, ⟨h1, h2, h3, later⟩, after =>
-      ⟨h1, h2, h3, fun v => Marked.FollowsEvents.bind (k v) rest es₂ f (later v) after⟩
+  | .call (.event (.flow ..)) k, _ :: rest, es₂, f, ⟨h1, h2, h2', h3, later⟩, after =>
+      ⟨h1, h2, h2', h3, Marked.FollowsEvents.bind (k ()) rest es₂ f later after⟩
+  | .call (.event (.given ..)) k, _ :: rest, es₂, f, ⟨h1, h2, h2', h3, later⟩, after =>
+      ⟨h1, h2, h2', h3, fun v => Marked.FollowsEvents.bind (k v) rest es₂ f (later v) after⟩
   | .call (.event (.flow ..)) _, [], _, _, h, _ => nomatch h
   | .call (.event (.given ..)) _, [], _, _, h, _ => nomatch h
 
@@ -561,10 +561,10 @@ theorem Marked.FollowsEvents.map {A B : Type} (g : A → B) :
   | .halt _, _, _ => trivial
   | .call (.begin ..) k, es, h => fun n => Marked.FollowsEvents.map g (k n) es (h n)
   | .call (.settle ..) k, es, h => Marked.FollowsEvents.map g (k ()) es h
-  | .call (.event (.flow ..)) k, _ :: rest, ⟨h1, h2, h3, later⟩ =>
-      ⟨h1, h2, h3, Marked.FollowsEvents.map g (k ()) rest later⟩
-  | .call (.event (.given ..)) k, _ :: rest, ⟨h1, h2, h3, later⟩ =>
-      ⟨h1, h2, h3, fun v => Marked.FollowsEvents.map g (k v) rest (later v)⟩
+  | .call (.event (.flow ..)) k, _ :: rest, ⟨h1, h2, h2', h3, later⟩ =>
+      ⟨h1, h2, h2', h3, Marked.FollowsEvents.map g (k ()) rest later⟩
+  | .call (.event (.given ..)) k, _ :: rest, ⟨h1, h2, h2', h3, later⟩ =>
+      ⟨h1, h2, h2', h3, fun v => Marked.FollowsEvents.map g (k v) rest (later v)⟩
   | .call (.event (.flow ..)) _, [], h => nomatch h
   | .call (.event (.given ..)) _, [], h => nomatch h
 
@@ -578,26 +578,26 @@ theorem Marked.plain_followsEvents {A : Type} :
   | .halt _, _ :: _, _ => trivial
   | .call (.begin ..) k, es, h => Marked.plain_followsEvents (k 0) es (h 0)
   | .call (.settle ..) k, es, h => Marked.plain_followsEvents (k ()) es h
-  | .call (.event (.flow ..)) k, _ :: rest, ⟨h1, h2, h3, later⟩ =>
-      ⟨h1, h2, h3, Marked.plain_followsEvents (k ()) rest later⟩
-  | .call (.event (.given ..)) k, _ :: rest, ⟨h1, h2, h3, later⟩ =>
-      ⟨h1, h2, h3, fun v => Marked.plain_followsEvents (k v) rest (later v)⟩
+  | .call (.event (.flow ..)) k, _ :: rest, ⟨h1, h2, h2', h3, later⟩ =>
+      ⟨h1, h2, h2', h3, Marked.plain_followsEvents (k ()) rest later⟩
+  | .call (.event (.given ..)) k, _ :: rest, ⟨h1, h2, h2', h3, later⟩ =>
+      ⟨h1, h2, h2', h3, fun v => Marked.plain_followsEvents (k v) rest (later v)⟩
   | .call (.event (.flow ..)) _, [], h => nomatch h
   | .call (.event (.given ..)) _, [], h => nomatch h
 
 private theorem mapMarked_followsEvents {A : Type} (ρ : Role → Role) :
     ∀ (p : Marked M A) (es : List (ShapeEvent V)),
       Marked.FollowsEvents M es p →
-      Marked.FollowsEvents M (es.map fun e => ⟨e.site, e.cls.rename ρ, e.τ⟩) (mapMarked M ρ p)
+      Marked.FollowsEvents M (es.map fun e => ⟨e.site, e.cls.rename ρ, e.ins, e.τ⟩) (mapMarked M ρ p)
   | .done _, [], _ => trivial
   | .done _, _ :: _, h => nomatch h
   | .halt (_, _), _, _ => trivial
   | .call (.begin ..) k, es, h => fun n => mapMarked_followsEvents ρ (k n) es (h n)
   | .call (.settle ..) k, es, h => mapMarked_followsEvents ρ (k ()) es h
-  | .call (.event (.flow ..)) k, _ :: rest, ⟨h1, h2, h3, later⟩ =>
-      ⟨h1, h2, by simp [h3, EventClass.rename], mapMarked_followsEvents ρ (k ()) rest later⟩
-  | .call (.event (.given ..)) k, _ :: rest, ⟨h1, h2, h3, later⟩ =>
-      ⟨h1, h2, by simp [h3, EventClass.rename],
+  | .call (.event (.flow ..)) k, _ :: rest, ⟨h1, h2, h2', h3, later⟩ =>
+      ⟨h1, h2, h2', by simp [h3, EventClass.rename], mapMarked_followsEvents ρ (k ()) rest later⟩
+  | .call (.event (.given ..)) k, _ :: rest, ⟨h1, h2, h2', h3, later⟩ =>
+      ⟨h1, h2, h2', by simp [h3, EventClass.rename],
         fun v => mapMarked_followsEvents ρ (k v) rest (later v)⟩
   | .call (.event (.flow ..)) _, [], h => nomatch h
   | .call (.event (.given ..)) _, [], h => nomatch h
@@ -616,7 +616,7 @@ theorem markEnd_followsEvents (w : Holders) (at_ : Occurrence) :
 
 /-- The events of a shape, renamed, are its events at the renaming. -/
 private theorem shape_events_rename_eq (shape : Shape V) (f : Role → Role) (through : List Key) :
-    (shape.events through id).map (fun e => ⟨e.site, e.cls.rename f, e.τ⟩) =
+    (shape.events through id).map (fun e => ⟨e.site, e.cls.rename f, e.ins, e.τ⟩) =
       shape.events through f := by
   rw [shape_events_map, shape_events_map (through := through) (rename := f), List.map_map]
   apply List.map_congr_left
@@ -665,11 +665,11 @@ private theorem term_marked_followsEvents {hs : Headers V}
           obtain ⟨x, rfl⟩ := HList.one args
           simp only [shapeOf, ProtocolOp.shape, Shape.isStraightLine] at hSL
           simp only [shapeOf, ProtocolOp.shape, Shape.events]
-          exact ⟨rfl, rfl, eventClass_rename_id (.flow kind giver getters), hRest _ hSL⟩
+          exact ⟨rfl, rfl, rfl, eventClass_rename_id (.flow kind giver getters), hRest _ hSL⟩
       | given kind owner hearers operands τ typed held unique =>
           simp only [shapeOf, ProtocolOp.shape, Shape.isStraightLine] at hSL
           simp only [shapeOf, ProtocolOp.shape, Shape.events]
-          exact ⟨rfl, rfl, eventClass_rename_id (.given kind owner hearers),
+          exact ⟨rfl, rfl, rfl, eventClass_rename_id (.given kind owner hearers),
             fun v => hRest _ hSL⟩
       | @apply hdr callee peers distinct covers operands fits =>
           simp only [shapeOf, ProtocolOp.shape, Shape.isStraightLine, Bool.and_eq_true] at hSL

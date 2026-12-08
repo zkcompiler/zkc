@@ -64,7 +64,7 @@ mutual
   applications and blocks are kept. It is computed once, from the term. -/
   inductive Shape (V : Vocabulary) where
     | nil
-    | event (key : Key) (cls : EventClass V) (τ : V.Ty) (rest : Shape V)
+    | event (key : Key) (cls : EventClass V) (ins : List V.Ty) (τ : V.Ty) (rest : Shape V)
     | choice (key : Key) (participants : Holders) (arms : Shapes V) (rest : Shape V)
     | loop (key : Key) (participants : Holders) (body : Shape V) (rest : Shape V)
     | apply (key : Key) (callee : Key) (roles : List Role) (inner : Shape V) (rest : Shape V)
@@ -90,7 +90,7 @@ mutual
   block. -/
   def Shape.fields {V : Vocabulary} : Shape V → Fields V
     | .nil => .nil
-    | .event key cls τ rest =>
+    | .event key cls _ τ rest =>
         if cls.recorded then .cons (.key key) (.val τ) rest.fields else rest.fields
     | .choice _ _ arms rest => arms.fields.append rest.fields
     | .loop _ _ body rest => (body.fields.map .many).append rest.fields
@@ -103,10 +103,11 @@ mutual
     | .cons arm rest => (arm.fields.map .opt).append rest.fields
 end
 
-/-- An event of a shape: its site, its class and its type. -/
+/-- An event of a shape: its site, its class, the types of its operands and its type. -/
 structure ShapeEvent (V : Vocabulary) where
   site : Site
   cls : EventClass V
+  ins : List V.Ty
   τ : V.Ty
 
 /-- The class of an event, with every role that takes part renamed. -/
@@ -122,8 +123,8 @@ mutual
   def Shape.events {V : Vocabulary} (through : List Key) (rename : Role → Role) :
       Shape V → List (ShapeEvent V)
     | .nil => []
-    | .event key cls τ rest =>
-        ⟨⟨through, key⟩, cls.rename rename, τ⟩ :: Shape.events through rename rest
+    | .event key cls ins τ rest =>
+        ⟨⟨through, key⟩, cls.rename rename, ins, τ⟩ :: Shape.events through rename rest
     | .choice _ _ arms rest => Shapes.events through rename arms ++ Shape.events through rename rest
     | .loop _ _ body rest => Shape.events through rename body ++ Shape.events through rename rest
     | .apply key _ roles inner rest =>
@@ -155,7 +156,7 @@ mutual
   def Shape.attemptsOwned {V : Vocabulary} (rename : Role → Role) (through : List Key)
       (around : List (Site × Holders)) : Shape V → Bool
     | .nil => true
-    | .event _ _ _ rest => Shape.attemptsOwned rename through around rest
+    | .event _ _ _ _ rest => Shape.attemptsOwned rename through around rest
     | .choice _ _ arms rest =>
         Shapes.attemptsOwned rename through around arms &&
           Shape.attemptsOwned rename through around rest
@@ -190,7 +191,7 @@ end
 one order, each at most once in a run. -/
 def Shape.isStraightLine {V : Vocabulary} : Shape V → Bool
   | .nil => true
-  | .event _ _ _ rest => rest.isStraightLine
+  | .event _ _ _ _ rest => rest.isStraightLine
   | .choice _ _ _ _ => false
   | .loop _ _ _ _ => false
   | .apply _ _ _ inner rest => inner.isStraightLine && rest.isStraightLine

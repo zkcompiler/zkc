@@ -144,9 +144,9 @@ theorem Marked.atAttemptsFrom_matchesShape {events : List (ShapeEvent V)} :
       rw [Marked.atAttemptsFrom_flow]
       exact ⟨here, fun u => Marked.atAttemptsFrom_matchesShape (k u) inside (later u trivial)⟩
   | .call (.event (.given kind o hearers at_ ins payload τ)) k, inside,
-      ⟨⟨e, among, atSite, ofType, ofClass⟩, later⟩ => by
+      ⟨⟨e, among, atSite, ofType, ofOperands, ofClass⟩, later⟩ => by
       rw [Marked.atAttemptsFrom_given]
-      refine ⟨⟨e, among, ?_, ofType, ofClass⟩,
+      refine ⟨⟨e, among, ?_, ofType, ofOperands, ofClass⟩,
         fun v => Marked.atAttemptsFrom_matchesShape (k v) inside (later v trivial)⟩
       split
       · rw [Numbering.occurrence_site]; exact atSite
@@ -179,13 +179,13 @@ theorem Marked.atAttemptsFrom_followsEvents :
   | .done _, _ :: _, _, h => nomatch h
   | .halt _, [], _, _ => trivial
   | .halt _, _ :: _, _, _ => trivial
-  | .call (.event (.flow ..)) k, _ :: rest, inside, ⟨h1, h2, h3, later⟩ => by
+  | .call (.event (.flow ..)) k, _ :: rest, inside, ⟨h1, h2, h2', h3, later⟩ => by
       rw [Marked.atAttemptsFrom_flow]
-      exact ⟨h1, h2, h3, Marked.atAttemptsFrom_followsEvents (k ()) rest inside later⟩
+      exact ⟨h1, h2, h2', h3, Marked.atAttemptsFrom_followsEvents (k ()) rest inside later⟩
   | .call (.event (.given kind o hearers at_ ins payload τ)) k, _ :: rest, inside,
-      ⟨h1, h2, h3, later⟩ => by
+      ⟨h1, h2, h2', h3, later⟩ => by
       rw [Marked.atAttemptsFrom_given]
-      refine ⟨?_, h2, h3,
+      refine ⟨?_, h2, h2', h3,
         fun v => Marked.atAttemptsFrom_followsEvents (k v) rest inside (later v)⟩
       split
       · rw [Numbering.occurrence_site]; exact h1

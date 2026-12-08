@@ -134,7 +134,7 @@ mutual
         rcases h with ⟨why, rfl, _⟩ | kept
         · trivial
         · exact after _ kept
-    | .event key (.flow kind giver getters) τ rest, j, ren, path, K, p, role, none_, after, h => by
+    | .event key (.flow kind giver getters) _ τ rest, j, ren, path, K, p, role, none_, after, h => by
         rw [Shape.Conforms] at h
         rw [Shape.hasHeardDraw, Bool.or_eq_false_iff] at none_
         split at h
@@ -148,7 +148,7 @@ mutual
             · exact ⟨rfl, fun x _ =>
                 Shape.Conforms.quiet rest j ren path K (k x) role none_.2 after (later x)⟩
           · exact Shape.Conforms.quiet rest j ren path K p role none_.2 after h
-    | .event key (.given kind owner hearers) τ rest, j, ren, path, K, p, role, none_, after, h => by
+    | .event key (.given kind owner hearers) _ τ rest, j, ren, path, K, p, role, none_, after, h => by
         rw [Shape.Conforms] at h
         rw [Shape.hasHeardDraw, Bool.or_eq_false_iff] at none_
         split at h
@@ -278,7 +278,7 @@ mutual
         rcases h with ⟨why, rfl, _⟩ | kept
         · trivial
         · exact after _ kept
-    | .event key (.flow kind giver getters) τ rest, j, ren, path, drawAfter, K, p, role, root,
+    | .event key (.flow kind giver getters) _ τ rest, j, ren, path, drawAfter, K, p, role, root,
         flagged, after, calm, h => by
         rw [Shape.Conforms] at h
         simp only [Shape.eventsWithAbsorbRaw] at flagged
@@ -323,7 +323,7 @@ mutual
                     (later x)).absorbsFirst true
           · exact Shape.Conforms.absorbsFirst rest j ren path drawAfter K p role root
               flagged.tail after calm h
-    | .event key (.given kind owner hearers) τ rest, j, ren, path, drawAfter, K, p, role, root,
+    | .event key (.given kind owner hearers) _ τ rest, j, ren, path, drawAfter, K, p, role, root,
         flagged, after, calm, h => by
         rw [Shape.Conforms] at h
         simp only [Shape.eventsWithAbsorbRaw] at flagged

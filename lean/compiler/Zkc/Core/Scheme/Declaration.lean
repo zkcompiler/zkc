@@ -94,10 +94,28 @@ structure Grind where
   sites : List Site
 deriving DecidableEq, Repr
 
-/-- A commitment: its kind, its scheme, and the sites of the keys of the prover and of the
-verifier when they are values of the run. -/
+/- The member slots of a commitment module. `opening` and `check` are generic in the number
+of rows: a module has one definition of each for each number, found by its signature. -/
+namespace CommitSlot
+  /-- `[proverKey, data, blinding] → [(digest, state)]` -/
+  def commit : Key := ⟨0⟩
+  /-- `[proverKey, state, [position; n]] → [proof]`, one for each `n` -/
+  def opening : Key := ⟨1⟩
+  /-- `[verifierKey, digest, [position; n], [row; n], proof] → [bool]`, one for each `n` -/
+  def check : Key := ⟨2⟩
+end CommitSlot
+
+/-- A commitment of a scheme, which is one instance of a service: the name of the sealed type
+of its token; the keys of its three requests in the protocol (`commit`, `opening`, `check`);
+the definition of its kind's `answer`, from data and a position to a row; its module, whose
+members answer the requests; and the sites of the keys of the prover and of the verifier when
+they are values of the run. -/
 structure Commitment where
-  kind : Key
+  name : Key
+  commit : Key
+  opening : Key
+  check : Key
+  answer : Key
   scheme : ModuleRef
   proverKey : Option Site
   verifierKey : Option Site
@@ -137,7 +155,8 @@ def ModuleRef.definitions (m : ModuleRef) : List Key :=
   m.members.map (·.2) ++ m.lawMembers.map (·.2.2)
 
 /-- The definitions that a declaration names: those of its suite, of its layout and of its
-commitments, those that recover values, and those that derive the samples. -/
+commitments with the `answer` of each one's kind, those that recover values, and those that
+derive the samples. -/
 def Declaration.definitions (declaration : Declaration) : List Key :=
   (match declaration.construction with
     | .interactive => []
@@ -146,6 +165,7 @@ def Declaration.definitions (declaration : Declaration) : List Key :=
   (match declaration.layout with
     | none => []
     | some layout => layout.module.definitions ++ layout.recover.map (·.2)) ++
-  declaration.samples ++ declaration.commits.flatMap (·.scheme.definitions)
+  declaration.samples ++
+  declaration.commits.flatMap fun line => line.answer :: line.scheme.definitions
 
 end Zkc.Core

@@ -334,7 +334,7 @@ theorem meets_others (source : Source M) {kind : GivenKind V} {owner : Role}
       cases hearers with
       | nil => exact ⟨meets.1, fun _ given => given⟩
       | cons first rest =>
-          obtain ⟨e, inside, _, _, ofClass⟩ := meets.2.2
+          obtain ⟨e, inside, _, _, _, ofClass⟩ := meets.2.2
           rcases participants_coin ofClass (L.parties e inside) with nobody | heard
           · cases nobody
           · exact absurd ⟨heard.2.1, heard.2.2⟩ (other law rfl)
@@ -383,7 +383,7 @@ theorem telling_kept {d : L.DerivedPart} (some_ : L.derived = some d) (source : 
   begins := by
     intro s law hearers at_ ins payload τ valid meets hears
     have leaves := (L.derivedCover some_).units
-    obtain ⟨unlined, e, inside, atSite, rfl, ofClass⟩ := meets.2
+    obtain ⟨unlined, e, inside, atSite, rfl, _, ofClass⟩ := meets.2
     obtain ⟨draw, planned, counts, label⟩ := L.coin_planned some_ inside ofClass ⟨rfl, hears⟩
     have slot : at_.slot = Slot.ofSite e.site :=
       unlined.slot.trans (congrArg Slot.ofSite atSite.symm)
