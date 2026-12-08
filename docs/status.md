@@ -676,7 +676,8 @@ takes, with the digest at the line's sealed type) and finds the member at those 
 definition for each number of rows; it refuses a scheme with a commit line in which a request
 is no line's, is heard, or is a `commit` or an `opening` of the verifier, in which the requests
 of one line are not at one instance of its module (one type of the digest, of the kept part
-and of the blinding, one type of the proof at each number of rows), in which the kind's
+and of the blinding, one type of the proof at each number of rows; the instance is read from
+the line's requests, the first that names a type giving it, `CommitInstance.of`), in which the kind's
 `answer` is no function from a data and a position to a row at the requests' types, or whose
 module lacks a member (`Resolution.Check`: `commitLines`, `commitRequest`, `commitOwner`,
 `commitAnswer`, `commitMember`, `served`). The service of the lines (`Lines.service`) answers
@@ -760,7 +761,7 @@ one twice or is zero is refused by a check of its own. The third is about what i
 whole program: a function with such a guard refuses every scheme with a proof over the
 program, also where no role calls it, so an author cannot yet write a helper that aborts in
 the prover's attempt. Of the 45 checks, 42 have a row that holds the check and the site
-(`Zkc/Tests/CoreExec/LineResolution.lean`, 95 rows), which is a compile-time theorem about the static row table
+(`Zkc/Tests/CoreExec/LineResolution.lean`, 96 rows), which is a compile-time theorem about the static row table
 (`every_check_has_a_row_or_a_reason`): 39 by a declaration that is refused for the check, and
 three (that the tables cover the events, that the transport's tables hold members of the
 declared layout, and that the requests' table serves the requests of the commit lines) by a

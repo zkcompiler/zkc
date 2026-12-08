@@ -439,12 +439,17 @@ found at the request's number by its signature. The kind's `answer` is a functio
 from a data and a position to a row, and each request of a line is at its types.
 The requests of one line are at one instance of its module: one type of the
 digest, of the kept part and of the blinding, and one type of the proof at each
-number of rows.
+number of rows. The instance is read from the line's requests, in the order of the
+entry's events: the first request that names a type gives it, and a request that
+names another refuses the scheme at its site. It is not read from the module,
+which has a member for each number of rows.
 
 In a scheme with a commit line every request of the entry is a line's: nobody
 hears it, it has the key and the types of one line's request, and the verifier
-asks no `commit` and no `opening`. Any other request refuses the scheme. The record
-holds these as a proposition, with that the lines are apart. So the
+asks no `commit` and no `opening`. Any other request refuses the scheme. This rule
+at an event is written once: the resolution refuses by it, and the record's check
+is that its table of requests is what the rule finds at the entry's events, in
+their order, with that the lines are apart. So the
 verifier obtains a token only as an input or as a message, never from a service,
 and a `check` gives it nothing to read: every request of the verifier is a
 `check`, and every `check` of it is on a token that it was given or got. A scheme

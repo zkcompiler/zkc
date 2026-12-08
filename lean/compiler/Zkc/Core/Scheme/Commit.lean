@@ -14,9 +14,12 @@ module. A request of the entry is one of a line's where it has the line's key an
 that request (`CommitForm.ofRequest`): its operand is the tuple of what the module's member
 takes, and its result is what the member gives, with the digest at the line's sealed type on
 the program's side and at its representation on the member's. The types are read from the
-shape, request by request; the requests of one line are at one instance of its module
-(`CommitForm.agrees`): one type of the digest, of the kept part and of the blinding, and one
-type of the proof at each number of rows.
+shape, request by request; the requests of one line are at one instance of its module: one
+type of the digest, of the kept part and of the blinding, and one type of the proof at each
+number of rows. The instance of a line is read from its requests (`CommitInstance.of`: the
+first request that names a type gives it), and each request of the line is within it
+(`CommitForm.within`). It is read from the requests and not from the module, which has a
+member for each number of rows and so no one header that gives it.
 
 | request | operand | result | member of the module |
 |---|---|---|---|
@@ -48,6 +51,16 @@ inductive CommitForm (V : Vocabulary) where
   | commit (name : Key) (data blinding digest state : V.Ty)
   | opening (state position : V.Ty) (count : Nat) (proof : V.Ty)
   | check (name : Key) (digest position row : V.Ty) (count : Nat) (proof : V.Ty)
+deriving DecidableEq
+
+/-- **The instance of a commitment module that the requests of a line are at**: the types of
+the digest, of the kept part and of the blinding, each where a request names it, and the type
+of the proof at each number of rows that a request names. -/
+structure CommitInstance (V : Vocabulary) where
+  digest : Option V.Ty
+  state : Option V.Ty
+  blinding : Option V.Ty
+  proofs : List (Nat × V.Ty)
 
 namespace CommitForm
 
@@ -125,25 +138,16 @@ def fits (data position row : V.Ty) : CommitForm V → Bool
   | .opening _ position' _ _ => decide (position' = position)
   | .check _ _ position' row' _ _ => decide (position' = position ∧ row' = row)
 
-/-- **Whether two requests of one line are at one instance of its module**: they have one
-type of the digest (a `commit` and a `check`), of the kept part (a `commit` and an `opening`)
-and of the blinding, and one type of the proof at one number of rows (an `opening` and a
-`check`). -/
-def agrees : CommitForm V → CommitForm V → Bool
-  | .commit _ _ blinding digest state, .commit _ _ blinding' digest' state' =>
-      decide (blinding = blinding' ∧ digest = digest' ∧ state = state')
-  | .commit _ _ _ _ state, .opening state' _ _ _ => decide (state = state')
-  | .opening state _ _ _, .commit _ _ _ _ state' => decide (state = state')
-  | .commit _ _ _ digest _, .check _ digest' _ _ _ _ => decide (digest = digest')
-  | .check _ digest _ _ _ _, .commit _ _ _ digest' _ => decide (digest = digest')
-  | .opening state _ count proof, .opening state' _ count' proof' =>
-      decide (state = state' ∧ (count = count' → proof = proof'))
-  | .opening _ _ count proof, .check _ _ _ _ count' proof' =>
-      decide (count = count' → proof = proof')
-  | .check _ _ _ _ count proof, .opening _ _ count' proof' =>
-      decide (count = count' → proof = proof')
-  | .check _ digest _ _ count proof, .check _ digest' _ _ count' proof' =>
-      decide (digest = digest' ∧ (count = count' → proof = proof'))
+/-- **Whether a request is within an instance of its line's module**: each type that it names
+of the digest, of the kept part and of the blinding is the instance's, and its proof's type is
+the instance's at its number of rows. -/
+def within (inst : CommitInstance V) : CommitForm V → Bool
+  | .commit _ _ blinding digest state =>
+      decide (inst.blinding = some blinding ∧ inst.digest = some digest ∧ inst.state = some state)
+  | .opening state _ count proof =>
+      decide (inst.state = some state ∧ inst.proofs.lookup count = some proof)
+  | .check _ digest _ _ count proof =>
+      decide (inst.digest = some digest ∧ inst.proofs.lookup count = some proof)
 
 /-- Whether a form is a request of a line: its sealed name is the line's. -/
 def ofLine (line : Commitment) : CommitForm V → Bool
@@ -156,6 +160,31 @@ def keyOf (line : Commitment) : CommitForm V → Key
   | .commit .. => line.commit
   | .opening .. => line.opening
   | .check .. => line.check
+
+/-- **The instance that requests are at**: the first request that names a type gives it. -/
+def _root_.Zkc.Core.CommitInstance.of : List (CommitForm V) → CommitInstance V
+  | [] => ⟨none, none, none, []⟩
+  | .commit _ _ blinding digest state :: rest =>
+      { CommitInstance.of rest with
+        digest := some digest, state := some state, blinding := some blinding }
+  | .opening state _ count proof :: rest =>
+      let more := CommitInstance.of rest
+      { more with state := some state, proofs := (count, proof) :: more.proofs }
+  | .check _ digest _ _ count proof :: rest =>
+      let more := CommitInstance.of rest
+      { more with digest := some digest, proofs := (count, proof) :: more.proofs }
+
+/-- **The instance of each line among requests**, each request with its line. -/
+def _root_.Zkc.Core.CommitInstance.ofLines (lines : List Commitment)
+    (requested : List (Commitment × CommitForm V)) : List (Commitment × CommitInstance V) :=
+  lines.map fun line =>
+    (line, CommitInstance.of ((requested.filter fun asked => decide (asked.1 = line)).map (·.2)))
+
+/-- **Whether a request of a line is within the line's instance**, among the instances of
+lines: false where the line has none. -/
+def withinLine (instances : List (Commitment × CommitInstance V)) (line : Commitment)
+    (form : CommitForm V) : Bool :=
+  instances.any fun entry => decide (entry.1 = line) && form.within entry.2
 
 variable (M : Model V)
 
