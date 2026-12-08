@@ -15,24 +15,16 @@ local macro "varAt " n:term:max : term => `(⟨$n, rfl⟩)
 def lowBody (k : Key) (n : Nat) (fns : List (FnHeader V)) :
     Fn V fns (header t k n) (.cons 0 .nil) :=
   .op ⟨0⟩ (.literal .nat [0] rfl) .nil (.cons 1 .nil) <|
-  .op ⟨1⟩ (.literal .nat [2] rfl) .nil (.cons 2 .nil) <|
-  .op ⟨2⟩ (.literal .nat [n] rfl) .nil (.cons 3 .nil) <|
-  .op ⟨3⟩ (.owned .natPow) (.cons (varAt 2) (.cons (varAt 3) .nil)) (.cons 4 .nil) <|
-  .op ⟨4⟩ (.owned (.seqSlice t (some (2^(n+1))) (some (2^n)) free)) (.cons (varAt 0) (.cons (varAt 1) (.cons (varAt 4) .nil))) (.cons 5 .nil) <|
-  .ret (.cons (varAt 5) .nil)
+  .op ⟨1⟩ (.literal .nat [2^n] rfl) .nil (.cons 2 .nil) <|
+  .op ⟨2⟩ (.owned (.seqSlice t (some (2^(n+1))) (some (2^n)) free)) (.cons (varAt 0) (.cons (varAt 1) (.cons (varAt 2) .nil))) (.cons 3 .nil) <|
+  .ret (.cons (varAt 3) .nil)
 
 def highBody (k : Key) (n : Nat) (fns : List (FnHeader V)) :
     Fn V fns (header t k n) (.cons 0 .nil) :=
-  .op ⟨0⟩ (.literal .nat [2] rfl) .nil (.cons 1 .nil) <|
-  .op ⟨1⟩ (.literal .nat [n] rfl) .nil (.cons 2 .nil) <|
-  .op ⟨2⟩ (.owned .natPow) (.cons (varAt 1) (.cons (varAt 2) .nil)) (.cons 3 .nil) <|
-  .op ⟨3⟩ (.literal .nat [2] rfl) .nil (.cons 4 .nil) <|
-  .op ⟨4⟩ (.literal .nat [n] rfl) .nil (.cons 5 .nil) <|
-  .op ⟨5⟩ (.literal .nat [1] rfl) .nil (.cons 6 .nil) <|
-  .op ⟨6⟩ (.owned .natAdd) (.cons (varAt 5) (.cons (varAt 6) .nil)) (.cons 7 .nil) <|
-  .op ⟨7⟩ (.owned .natPow) (.cons (varAt 4) (.cons (varAt 7) .nil)) (.cons 8 .nil) <|
-  .op ⟨8⟩ (.owned (.seqSlice t (some (2^(n+1))) (some (2^n)) free)) (.cons (varAt 0) (.cons (varAt 3) (.cons (varAt 8) .nil))) (.cons 9 .nil) <|
-  .ret (.cons (varAt 9) .nil)
+  .op ⟨0⟩ (.literal .nat [2^n] rfl) .nil (.cons 1 .nil) <|
+  .op ⟨1⟩ (.literal .nat [2^(n+1)] rfl) .nil (.cons 2 .nil) <|
+  .op ⟨2⟩ (.owned (.seqSlice t (some (2^(n+1))) (some (2^n)) free)) (.cons (varAt 0) (.cons (varAt 1) (.cons (varAt 2) .nil))) (.cons 3 .nil) <|
+  .ret (.cons (varAt 3) .nil)
 
 def Law (upper : Bool) (k : Key) (n : Nat) (run : FunctionMeaning (header t k n)) : Prop :=
   ∀ (M : Model V) (lo hi : Cube (M.Val t) n), run M (.cons (Cube.flatten n lo ++ Cube.flatten n hi) .nil) =

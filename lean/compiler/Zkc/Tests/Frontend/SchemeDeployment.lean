@@ -14,6 +14,9 @@ What the frontend makes of a `scheme`, through the whole pipeline (the phase `sc
   as the core's resolution of the frontend's declaration gives them; interactive; or waiting,
   with its reason. The phase refuses nothing in the examples.
 - The declaration of one scheme names exactly the members stated here, each under its slot.
+- The stored program of every scheme that is deployed or interactive, of the examples and of
+  the rows, has no arithmetic of naturals on written numbers: a static sum, product or power
+  is a number in it.
 - The operation is one: asked of a state that ran no phase after the instances
   (`Written.sourceState`), it answers what the phase reports.
 - A draw of every kind that a suite decodes (its challenge field and `nonzero` of it, an index,
@@ -74,6 +77,50 @@ def Expected.meets (expected : Expected) (outcome : SchemeOutcome) : Except Stri
   | .refused, .refused => .ok ()
   | _, found => .error s!"is `{found.describe}`"
 
+/-- What an operation of a function is to the count of arithmetic on written numbers. -/
+private inductive Shape where
+  | number | arithmetic | other
+
+private def shapeOf {V : Core.Vocabulary} : Core.LocalRaw V → Shape
+  | .literal .. => .number
+  | .owned name _ _ =>
+    if name matches .natAdd | .natSub | .natMul | .natDiv | .natRem | .natPow then .arithmetic else .other
+  | _ => .other
+
+/-- The arithmetic of naturals under the instructions of a body whose operands are all numbers
+written in the stored program, or the results of such arithmetic: the names that stand for a
+written number so far, and the count. -/
+private partial def writtenArithmetic {Op Who : Type} (shape : Op → Shape) :
+    List (Core.Instruction Op Who) → StateM (Std.HashSet Core.Name × Nat) Unit
+  | [] => pure ()
+  | instruction :: rest => do
+    match instruction with
+    | .op _ [result] operation operands =>
+      match shape operation with
+      | .number => modify fun (known, count) => (known.insert result, count)
+      | .arithmetic =>
+        modify fun (known, count) =>
+          if operands.all known.contains then (known.insert result, count + 1) else (known, count)
+      | .other => pure ()
+    | .op .. | .guard .. => pure ()
+    | .choose _ _ _ _ (.mk _ yes _) (.mk _ no _) =>
+      writtenArithmetic shape yes
+      writtenArithmetic shape no
+    | .cases _ _ _ _ arms => for (.mk _ body _) in arms do writtenArithmetic shape body
+    | .loop _ _ _ _ _ (.mk _ body _) | .block _ _ _ (.mk _ body _)
+    | .attempt _ _ _ (.mk _ body _) => writtenArithmetic shape body
+    writtenArithmetic shape rest
+
+/-- The count of arithmetic on written numbers in the definitions of a package: a static sum,
+product or power is a number in the stored program, so the count is zero. -/
+def staticArithmetic (package : CheckedPackage) : Nat :=
+  package.named.definitions.foldl (init := 0) fun count definition =>
+    let found : StateM (Std.HashSet Core.Name × Nat) Unit := match definition with
+      | .fn _ _ _ _ _ (.mk _ body _) _ => writtenArithmetic shapeOf body
+      | .protocol _ _ _ _ (.mk _ body _) =>
+        writtenArithmetic (fun | .compute _ operation => shapeOf operation | _ => .other) body
+    count + (found.run ({}, 0)).2.2
+
 /-- A source through the whole pipeline, with the modules that it uses from the examples and
 the libraries of a project. -/
 def compile (project : System.FilePath) (entry : SourceInput) : IO Driver.Session := do
@@ -98,6 +145,11 @@ def expectSchemes (title : String) (session : Driver.Session)
       match outcome.meets report.outcome with
       | .ok () => pass
       | .error why => failure s!"{title}: scheme `{name}` {why}"
+      match report.outcome with
+      | .deployed package .. | .interactive package _ =>
+        expectTrue (staticArithmetic package == 0)
+          s!"{title}: the stored program of scheme `{name}` has {staticArithmetic package} operations of arithmetic on written numbers"
+      | _ => pass
 
 /-- The schemes of the examples, by file. A file that the names or the instances already
 refuse for another reason is not here. -/

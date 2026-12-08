@@ -28,23 +28,15 @@ def sums (k : Key) (fns : List (FnHeader V)) :
   let t := rows.scalarTy
   let slice := OwnedOp.seqSlice t (some (2^(n+1))) (some (2^n)) rows.free
   .op ⟨0⟩ (.literal .nat [0] rfl) .nil (.cons 1 .nil) <|
-  .op ⟨1⟩ (.literal .nat [2] rfl) .nil (.cons 2 .nil) <|
-  .op ⟨2⟩ (.literal .nat [n] rfl) .nil (.cons 3 .nil) <|
-  .op ⟨3⟩ (.owned .natPow) (.cons (vAt 2) (.cons (vAt 3) .nil)) (.cons 4 .nil) <|
-  .op ⟨4⟩ (.owned slice) (.cons (vAt 0) (.cons (vAt 1) (.cons (vAt 4) .nil))) (.cons 5 .nil) <|
-  .op ⟨5⟩ (.row sr.key _ sr.typed) (.cons (vAt 5) .nil) (.cons 6 .nil) <|
-  .op ⟨6⟩ (.literal .nat [2] rfl) .nil (.cons 7 .nil) <|
-  .op ⟨7⟩ (.literal .nat [n] rfl) .nil (.cons 8 .nil) <|
-  .op ⟨8⟩ (.owned .natPow) (.cons (vAt 7) (.cons (vAt 8) .nil)) (.cons 9 .nil) <|
-  .op ⟨9⟩ (.literal .nat [2] rfl) .nil (.cons 10 .nil) <|
-  .op ⟨10⟩ (.literal .nat [n] rfl) .nil (.cons 11 .nil) <|
-  .op ⟨11⟩ (.literal .nat [1] rfl) .nil (.cons 12 .nil) <|
-  .op ⟨12⟩ (.owned .natAdd) (.cons (vAt 11) (.cons (vAt 12) .nil)) (.cons 13 .nil) <|
-  .op ⟨13⟩ (.owned .natPow) (.cons (vAt 10) (.cons (vAt 13) .nil)) (.cons 14 .nil) <|
-  .op ⟨14⟩ (.owned slice) (.cons (vAt 0) (.cons (vAt 9) (.cons (vAt 14) .nil))) (.cons 15 .nil) <|
-  .op ⟨15⟩ (.row sr.key _ sr.typed) (.cons (vAt 15) .nil) (.cons 16 .nil) <|
-  .op ⟨16⟩ (.owned (.makeTuple rows.fields)) (.cons (vAt 6) (.cons (vAt 16) .nil)) (.cons 17 .nil) <|
-  .ret (.cons (vAt 17) .nil)
+  .op ⟨1⟩ (.literal .nat [2^n] rfl) .nil (.cons 2 .nil) <|
+  .op ⟨2⟩ (.owned slice) (.cons (vAt 0) (.cons (vAt 1) (.cons (vAt 2) .nil))) (.cons 3 .nil) <|
+  .op ⟨3⟩ (.row sr.key _ sr.typed) (.cons (vAt 3) .nil) (.cons 4 .nil) <|
+  .op ⟨4⟩ (.literal .nat [2^n] rfl) .nil (.cons 5 .nil) <|
+  .op ⟨5⟩ (.literal .nat [2^(n+1)] rfl) .nil (.cons 6 .nil) <|
+  .op ⟨6⟩ (.owned slice) (.cons (vAt 0) (.cons (vAt 5) (.cons (vAt 6) .nil))) (.cons 7 .nil) <|
+  .op ⟨7⟩ (.row sr.key _ sr.typed) (.cons (vAt 7) .nil) (.cons 8 .nil) <|
+  .op ⟨8⟩ (.owned (.makeTuple rows.fields)) (.cons (vAt 4) (.cons (vAt 8) .nil)) (.cons 9 .nil) <|
+  .ret (.cons (vAt 9) .nil)
 
 def MessageLaw (k : Key) (run : FunctionMeaning (messageHeader rows k n)) : Prop :=
   ∀ (M : Model V) [Lean.Grind.Field (rows.F M)], sr.Arithmetic rows M → ∀ x : Cube (rows.F M) (n+1),
