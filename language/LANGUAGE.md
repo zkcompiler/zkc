@@ -2335,8 +2335,7 @@ one site of the source with one occurrence per iteration. An explicit `#[site(na
 preceding line names the site. Otherwise a single event binder supplies the site name. A
 site without a name is not referred to; its field in a generated record is `site<n>` (§8). Two
 events of one definition do not share a name. A site of an arm that a static condition does not
-take (TY9) has its number and no occurrence at that instance. *Layer D, not implemented in stage
-1:* the parts of `query` and `open`. *Layer C:* a label that a line of a scheme gives a site for
+take (TY9) has its number and no occurrence at that instance. *Layer D:* the parts of `query` and `open`. *Layer C:* a label that a line of a scheme gives a site for
 a suite. The core operations that one event elaborates into are its *parts*. Below the
 surface each part, and each occurrence of it in a loop whose iterations are emitted in
 sequence, is a site of its own, a number; the table of sites gives its site of the source, its
@@ -2624,8 +2623,12 @@ data has one holder.
 **OR6. Open.** `open c₁, …, cₙ` takes an ordered block of claims: each `cᵢ` is a `Pending<Kᵢ>`,
 a tuple or a collection of them, or a claim in place, all with one opener and one reader. It
 consumes them and binds nothing. The reader stops with `reject` when a claim is false. One `open`
-is one site and one opening operation of the core, whatever the kinds and the commitment schemes
-of its claims; opening one claim is the block of one. A block is not empty: a protocol whose block could be
+is one site, whatever the kinds and the commitment schemes of its claims: the opener sends the
+proofs in one message. The claims are opened in blocks, each on one handle: the claims that one
+deferred query bound, read by the name that it bound them to, are one block, and any other claim
+is a block of one. *Open: claims on one handle that reach an `open` through a port, a result or
+a collection are opened one by one; a block across them needs the type of the claims to say that
+they are on one handle.* A block is not empty: a protocol whose block could be
 empty at an instance states the bound that excludes that instance in its `where`. `act` is the opener and the reader.
 **Message:** "the claims of one `open` have one opener and one reader".
 
@@ -3657,10 +3660,10 @@ of its requests `commit`, `opening` and `check` are three numbers that follow fr
 |---|---|
 | a port, a result, an argument of an application with a handle or a claim in it | one port, one result, one operand a part, in the order shared, holders', reader's |
 | `h <- send e to r as oracle<K>` | the holder computes `e`; a request `commit` of the holder at `((), e, ())`, which gives the token and what the commitment keeps; a flow of the token to `r` (the instruction of the site); the holder's pair |
-| `rows <- query h from o at ps` | `o` applies `K::answer` to the data and each position; one flow of the rows from `o` to the reader (the instruction of the site); then the opening of the block of these positions, as an `open` |
-| `(rows, c) <- query h from o at ps deferred` | the same rows and flow; then, a position, the pair of `o` and the record of the reader |
+| `rows <- query h from o at ps` | `o` applies `K::answer` to the data and each position; one flow of the rows from `o` to the reader (part `rows`); then the opening of the block of these positions, as an `open` (part `opening`) |
+| `(rows, c) <- query h from o at ps deferred` | the same rows and flow (part `rows`); then, a position, the pair of `o` and the record of the reader |
 | `pending(h, p, v)`, `h at p == v` | the pair at the opener and the record at the reader |
-| `open c₁, …, cₙ` | for each block, in the order written: a request `opening` of the opener at `((), kept, positions)`; a flow of its proof to the reader (the instructions of the site, one a block); a request `check` of the reader at `((), token, positions, rows, proof)`. The claims that one deferred query bound are one block; any other claim is a block of its own |
+| `open c₁, …, cₙ` | for each block, in the order written, a request `opening` of the opener at `((), kept, positions)`; one flow to the reader of the proof of one block, or of the tuple of the proofs of several (the instruction of the site, part `opening`); for each block a request `check` of the reader at `((), token, positions, rows, proof)`. The blocks are those of OR6 |
 | `data(h)` | the second component of the holders' pair |
 | a loop in sequence that collects handles or claims | each block returns the parts of the value; after the loop each part is the tuple or the collection of that part |
 

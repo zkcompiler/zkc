@@ -27,11 +27,11 @@ oracle are requests of the kind to its commitment and flows:
   their flow to the reader; one that is not deferred is opened at once, and a deferred one
   leaves a claim a position: the pair of what the commitment keeps and the position at the
   opener, the linear record of the token, the position and the row at the reader;
-- an `open` is, for each block of claims on one token, the opener's `opening` request at the
-  positions, the flow of its proof, and the reader's `check` request at the token, the
-  positions, the rows and the proof. The claims that one deferred query bound are one block;
-  any other claim is a block of its own, since nothing says that two such claims are on one
-  token.
+- an `open` is the opener's `opening` request of each block of claims on one token, at the
+  positions; one flow of the proofs; and the reader's `check` request of each block, at the
+  token, the positions, the rows and its proof. The claims that one deferred query bound are
+  one block; any other claim is a block of its own, since nothing says that two such claims are
+  on one token.
 -/
 
 namespace Zkc.Frontend.Emit.Named
@@ -132,7 +132,11 @@ def holders (context : ProtocolContext) (binder : LocalId) : List Nat :=
 end ProtocolContext
 
 def exitUpdates (context : ProtocolContext) (tag : Tag) (updates : Array LocalId) : NamedM b (List ValueName) :=
-  updates.toList.mapM fun id => do protocolOp tag (.narrow (context.holders id)) [← currentOf id]
+  updates.toList.mapM fun id => do
+    if let some bound := (← get).names[id]? then
+      if bound matches .placed .. | .tuple _ then
+        throw (EmitFailure.waiting "an update of a name of handles or of claims")
+    protocolOp tag (.narrow (context.holders id)) [← currentOf id]
 
 /-! ## Handles and claims -/
 
@@ -245,26 +249,54 @@ def emitOracleSend (context : ProtocolContext) (mark : Typed.Mark) (binder : Opt
     (builtin tag .make [tupleOf [Typing.keptTy, types.data]] [] [kept, data])
   if let some binder := binder then bind binder.id (.placed (some sent) (some held) none)
 
-/-- The opening of a block of claims on one token: the opener's `opening` request at what the
-commitment keeps and the positions, the flow of its proof, tagged `flow`, and the reader's
-`check` request at the token, the positions, the rows and the proof. -/
-def emitOpening (flow tag : Tag) (kind : InstanceId) (types : Typing.KindTypes)
-    (opener reader : Nat) (size : Nat) (kept openerPositions token readerPositions rows : ValueName) :
+/-- A block of claims on one token, as an opening reads it: what the commitment keeps and the
+positions at the opener; the token, the positions and the rows at the reader. -/
+structure OpenedBlock where
+  kind : InstanceId
+  types : Typing.KindTypes
+  size : Nat
+  kept : ValueName
+  openerPositions : ValueName
+  token : ValueName
+  readerPositions : ValueName
+  rows : ValueName
+
+/-- The opening of blocks of claims, in order: the opener's `opening` request of each block at
+what the commitment keeps and the positions; one flow of the proofs, the instruction of the
+site, tagged `site`; and the reader's `check` request of each block at the token, the
+positions, the rows and the proof. The flow carries the proof of one block, and the tuple of
+the proofs of several. Of no block nothing is emitted. -/
+def emitOpenings (site tag : Tag) (opener reader : Nat) (blocks : List OpenedBlock) :
     NamedM b Unit := do
-  let positionsTy : LinkedType := .seq types.position (some size)
-  let rowsTy : LinkedType := .seq types.row (some size)
-  let operand ← computeAt [opener] do
-    let unit ← unitValue tag
-    builtin tag .make [tupleOf [Typing.unitTy, Typing.keptTy, positionsTy]] []
-      [unit, kept, openerPositions]
-  let proof ← oracleRequest tag kind .opening opener Typing.proofTy operand
-  let sent ← protocolOp flow (.event (.flow .message opener [reader]) Typing.proofTy) [proof]
-  let operand ← computeAt [reader] do
-    let unit ← unitValue tag
-    builtin tag .make
-      [tupleOf [Typing.unitTy, Typing.tokenTy kind, positionsTy, rowsTy, Typing.proofTy]] []
-      [unit, token, readerPositions, rows, sent]
-  discard <| oracleRequest tag kind .check reader Typing.unitTy operand
+  if blocks.isEmpty then return
+  let mut proofs := []
+  for block in blocks do
+    let operand ← computeAt [opener] do
+      let unit ← unitValue tag
+      builtin tag .make
+        [tupleOf [Typing.unitTy, Typing.keptTy, .seq block.types.position (some block.size)]] []
+        [unit, block.kept, block.openerPositions]
+    proofs := proofs ++ [← oracleRequest tag block.kind .opening opener Typing.proofTy operand]
+  let (told, toldTy) ← match proofs with
+    | [only] => pure (only, Typing.proofTy)
+    | several =>
+      let type := tupleOf (several.map fun _ => Typing.proofTy)
+      pure (← computeAt [opener] (builtin tag .make [type] [] several), type)
+  let sent ← protocolOp site (.event (.flow .message opener [reader]) toldTy) [told]
+  let received ← match proofs with
+    | [_] => pure [sent]
+    | several =>
+      computeAt [reader]
+        (emit tag (fun k rs => .op k rs (.owned .take [toldTy] []) [sent]) several.length)
+  for (block, proof) in blocks.zip received do
+    let operand ← computeAt [reader] do
+      let unit ← unitValue tag
+      builtin tag .make
+        [tupleOf [Typing.unitTy, Typing.tokenTy block.kind,
+          .seq block.types.position (some block.size), .seq block.types.row (some block.size),
+          Typing.proofTy]] []
+        [unit, block.token, block.readerPositions, block.rows, proof]
+    discard <| oracleRequest tag block.kind .check reader Typing.unitTy operand
 
 /-- A query at one handle: the rows that the opener computes and tells, then their opening at
 once, or a claim a position. -/
@@ -332,7 +364,9 @@ def emitQuery (context : ProtocolContext) (mark : Typed.Mark) (binder : Option T
       match count with
       | some _ => return (token, sent)
       | none => return (token, ← builtin tag .make [rowsTy] [] [sent])
-    emitOpening tag tag kind types opener reader size kept asked token asked rows
+    -- the opening is the second instruction of the site, after the rows
+    emitOpenings mark.id tag opener reader
+      [{ kind, types, size, kept, openerPositions := asked, token, readerPositions := asked, rows }]
     if let some binder := binder then bind binder.id (.value sent)
 
 /-- One claim of an `open`, as its opener and its reader have it. -/
@@ -406,6 +440,8 @@ def emitOpen (context : ProtocolContext) (mark : Typed.Mark) (claims : Array Typ
         return (← emitView .shared handle, ← emitExpr position, ← emitExpr row)
       blocks := blocks.push
         (tag, [{ kind, kept, openerPosition, token, readerPosition, row := told }])
+  -- the blocks that have a claim, each with its positions and its rows as collections
+  let mut opened : List OpenedBlock := []
   for (tag, block) in blocks do
     let some first := block.head? | continue
     let types ← (Typing.kindTypes first.kind : EmitM _)
@@ -415,8 +451,10 @@ def emitOpen (context : ProtocolContext) (mark : Typed.Mark) (claims : Array Typ
     let (readerPositions, rows) ← computeAt [reader] do
       return (← builtin tag .make [.seq types.position (some size)] [] (block.map (·.readerPosition)),
         ← builtin tag .make [.seq types.row (some size)] [] (block.map (·.row)))
-    emitOpening mark.id tag first.kind types opener reader size first.kept openerPositions
-      first.token readerPositions rows
+    opened := opened ++ [{ kind := first.kind, types, size, kept := first.kept, openerPositions,
+                           token := first.token, readerPositions, rows }]
+  let some (tag, _) := blocks[0]? | return
+  emitOpenings mark.id tag opener reader opened
 
 mutual
   partial def emitProtocolStmts (context : ProtocolContext)

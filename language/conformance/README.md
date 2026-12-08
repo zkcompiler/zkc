@@ -1,8 +1,8 @@
 # Conformance tests
 
-These are the tests that an implementation of `../LANGUAGE.md` must pass: 525 programs, each
+These are the tests that an implementation of `../LANGUAGE.md` must pass: 527 programs, each
 with the outcome that the rules require. The 331 tests of layer A are frozen with that layer.
-The tests of the later layers (91 for layer B, 62 for C, 35 for D, 6 for E) are not frozen:
+The tests of the later layers (91 for layer B, 62 for C, 37 for D, 6 for E) are not frozen:
 their layers are carried, and an outcome that rests on a pending change says so in its note.
 
 ## How the files are read
@@ -88,9 +88,9 @@ By file:
 | `layer-a-types-facts.txt` | 151 | 68 | 83 | 0 |
 | `layer-b.txt` | 91 | 17 | 74 | 0 |
 | `layer-c.txt` | 62 | 17 | 45 | 0 |
-| `layer-d.txt` | 35 | 11 | 23 | 1 |
+| `layer-d.txt` | 37 | 12 | 24 | 1 |
 | `layer-e.txt` | 6 | 2 | 4 | 0 |
-| total | 525 | 179 | 345 | 1 |
+| total | 527 | 180 | 346 | 1 |
 
 By prefix and layer:
 

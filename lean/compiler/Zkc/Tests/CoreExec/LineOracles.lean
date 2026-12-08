@@ -20,7 +20,9 @@ the proof and a `check` request.
   one opening and one check at two rows, with no claim made.
 - `askTwoProto`, `settleTwoProto` and `twoProto` do the same at two positions: the claims
   are a linear sequence that a block returns, that crosses two applications and that is opened
-  as one block of two on one token.
+  as one block of two on one token. The core admits that form. The frontend writes one block
+  only for the claims that one deferred query bound, and opens claims that reach an `open`
+  through a port one by one: nothing at a port says that two claims are on one token.
 - `leaveProto` is `useProto` without the opening: the claim that it holds at its end refuses
   it at admission.
 

@@ -338,7 +338,7 @@ def rows : List Row := [
       "scheme Run = Use:\n    prover P\n    construction interactive\n"
     schemes := [("Run", .interactive)]
     -- the claims come through a result, so nothing says that they are on one token: each is
-    -- opened on its own
+    -- a block of its own, with its request and its check, and the `open` is one flow
     requests := [("Run", 1, 2, 2)] },
   { title := "the claims of one deferred query are one block; a claim in place is another"
     source := moduleOf <| oracles ++
@@ -349,6 +349,23 @@ def rows : List Row := [
       "    (rows, owed) <- query h at [i, j] deferred\n" ++
       "    open owed, h at 3 == expected\n\n" ++
       "scheme Run = Later:\n    prover P\n    construction interactive\n"
+    schemes := [("Run", .interactive)]
+    requests := [("Run", 1, 2, 2)] },
+  { title := "a handle that an application returns, its data at the holder, and a claim that is made"
+    source := moduleOf <| "use zkc::oracle::{Oracle, Pending, data, pending, table}\n\n" ++
+      "protocol Give roles(P, V)(values: [Fr; 8] @P) -> h: Oracle<table<Fr, 8>> @P -> V:\n" ++
+      "    h <- send values to V as oracle<table<Fr, 8>>\n" ++
+      "    return h\n\n" ++
+      "protocol Paths roles(P, V)(values: [Fr; 8] @P, expected: Fr @(P, V)):\n" ++
+      "    h <- Give(values)\n" ++
+      "    i <- draw index<8> from V to P\n" ++
+      "    row <- query h at i\n" ++
+      "    first @P = data(h)[0]\n" ++
+      "    told <- send first to V\n" ++
+      "    c = pending(h, 0, told)\n" ++
+      "    open c\n" ++
+      "    guard @V row == expected\n\n" ++
+      "scheme Run = Paths:\n    prover P\n    construction interactive\n"
     schemes := [("Run", .interactive)]
     requests := [("Run", 1, 2, 2)] },
   { title := "handles collected by a loop in sequence, each queried"

@@ -172,15 +172,30 @@ def protocolSummary (description : String) (head : Lowered.ProtocolHead) (checke
     let siteAt (instruction : Nat) (part : String) : SiteEntry :=
       { event := id, part, name := event.bind (·.name)
         place := (event.map (·.span)).getD default, iteration := iteration, instruction }
-    -- an `open` is the flow of one proof a block of its claims, and nothing of no claim
-    if what matches .open _ then
+    -- the parts of a query and of an `open` (EV3): the rows of a query, then the opening of
+    -- one that is not deferred; the opening of an `open`, and nothing of an `open` of no claim
+    let proof : ClosedType := .tuple #[] #[]
+    match what with
+    | .open _ =>
       if instructions.isEmpty then continue
       let some (opener, reader) := checked.roles.openings[node]? | throw (.defect "unplaced `open`")
-      for (instruction, block) in instructions.zipIdx do
-        flows := flows.push (.exchange opener reader (.tuple #[] #[]) sites.size)
-        sites := sites.push
-          (siteAt instruction (if instructions.size ≤ 1 then "value" else s!"block {block}"))
+      let #[opening] := instructions | throw (.defect "expected one flow of the proofs of an `open`")
+      flows := flows.push (.exchange opener reader proof sites.size)
+      sites := sites.push (siteAt opening "opening")
       continue
+    | .query _ _ _ _ count deferred _ _ row =>
+      let some (opener, reader) := checked.roles.openings[node]? | throw (.defect "unplaced query")
+      let rows := match count with
+        | some size => ClosedType.seq row.type (some size)
+        | none => row.type
+      let parts := if deferred then #[("rows", rows)] else #[("rows", rows), ("opening", proof)]
+      unless instructions.size == parts.size do
+        throw (.defect "expected one flow a part of a query")
+      for (instruction, (part, type)) in instructions.zip parts do
+        flows := flows.push (.exchange opener reader type sites.size)
+        sites := sites.push (siteAt instruction part)
+      continue
+    | _ => pure ()
     let #[instruction] := instructions
       | throw (.defect "expected one emitted instruction for the source event")
     let site := siteAt instruction
@@ -213,14 +228,7 @@ def protocolSummary (description : String) (head : Lowered.ProtocolHead) (checke
       let some holder := checked.roles.senders[node]? | throw (.defect "unplaced oracle send")
       flows := flows.push (.oracle holder reader kind sites.size)
       sites := sites.push (site "value")
-    | .query _ _ _ _ count _ _ _ row =>
-      let some (opener, reader) := checked.roles.openings[node]? | throw (.defect "unplaced query")
-      let rows := match count with
-        | some size => ClosedType.seq row.type (some size)
-        | none => row.type
-      flows := flows.push (.exchange opener reader rows sites.size)
-      sites := sites.push (site "value")
-    | .open _ => pure ()
+    | .query .. | .open _ => pure ()
   return { name := description, roles := body.roster, inputs, inputPorts, outputs, agreements
            sites, flows, nestedDraw, specificationArguments, resolved
            waiting, specificationOnly := head.specification }

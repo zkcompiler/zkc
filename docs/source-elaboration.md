@@ -43,7 +43,7 @@ after specialization.
 
 | Boundary inspected | Finding and consequence |
 |---|---|
-| Parser and printer | Parsing the 525 reference programs distinguishes grammar errors from later refusals. The corpus also exercises canonical printing, tree equality and comment retention. It cannot establish the static or security rules of a program that parses. |
+| Parser and printer | Parsing the 527 reference programs distinguishes grammar errors from later refusals. The corpus also exercises canonical printing, tree equality and comment retention. It cannot establish the static or security rules of a program that parses. |
 | Scope and declarations | Whether a resolved declaration is a relation or an executable algorithm, its statement/witness split and the existence of a named loop can be checked before a goal is selected. Performing these checks in ordinary elaboration also catches malformed siblings of a selected clause. An unresolved module member needs an instance. |
 | Closed instance | A relation and its extractor must agree on instantiated operand types, result tuple, role and run shape. Cost closure and simulator permissions have their own conditions. General checking of those requirements is incomplete. A successful name check gives a later phase work to do. |
 | Written exporter | The resolver retains clause and goal structure, with declaration identities, binder numbers, branch boundaries and source locations. The property selects these fields directly. The ordinary FN6 binder supplies statement operands in parameter order, including named public ports. The written group consumer checks its narrower signature, view and theorem requirements at the chosen instance. |
@@ -67,9 +67,9 @@ can have no diagnostic at this prefix while an instance is waiting or a scheme o
 has yet to be checked. The independent corpus, default-instance pass, construction and
 goal discharge are outside this measurement.
 
-All 179 positive programs had no error through body typing.
-Of the 345 negative programs, 213 produced a listed rule, none produced a different rule
-and 132 produced no error at this prefix. One further reference case is marked skipped.
+All 180 positive programs had no error through body typing.
+Of the 346 negative programs, 213 produced a listed rule, none produced a different rule
+and 133 produced no error at this prefix. One further reference case is marked skipped.
 `just test-frontend` runs this inventory and fixes the five counts. The counts are those with oracles typed and with the three cases of `==` in a specification and of the expected type under `++`. The four cases of interface applications add two accepted programs and two SP8 refusals. In the earlier comparison with the 504-row inventory, only the three role cases below changed, and the two cases added since (`N-SX3c`, `N-GL2d`: the `where` of a relation where a clause applies it) are one more listed rule and one more case without an error at this prefix, whose rule refuses where a goal gives the value. On the
 separate 134-entry independent corpus all 69 positive cases had no error through this
 prefix. Of 53 negative cases, 50 produced a listed rule, two produced another rule and one

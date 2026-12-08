@@ -63,7 +63,7 @@ private def checkConformanceBlocks (blocks : Array ParsedBlock) (load : Loader) 
     expectTrue (checked.contains id) s!"{id}: the contract error must be found before instantiation"
   note s!"Through name resolution: {accepted} positive cases, {early} early refusals, {later} negative cases left to later phases"
   note s!"Through body typing: {clean} positive cases without an error and {refused} refused; {listed} negative cases refused by a listed rule, {other} by another rule, {silent} without an error"
-  expectTrue ((clean, refused, listed, other, silent) == (179, 0, 213, 0, 132))
+  expectTrue ((clean, refused, listed, other, silent) == (180, 0, 213, 0, 133))
     "the outcomes of the reference cases through body typing differ from the recorded counts"
 
 /-- What body typing makes of each block of the oracles' file: the rules of its refusals, or
@@ -96,6 +96,7 @@ private def oracleBlocks : List (String × String) := [
   ("V-C2", "waits: a member of a sort of a type member of a module parameter, in the opaque typing (SP12)"),
   ("V-P1", "typed"),
   ("N-SX9a", "waits: generated Run field layer at 8:9-8:66: choice or loop"),
+  ("N-SC5b", "typed"), ("N-SC5c", "typed"),
   ("N-SP8c", "refused SP8")]
 
 /-- Every block of the oracles' file, by its name, against `oracleBlocks`. -/

@@ -119,9 +119,9 @@ type at the holders and the reader, what the commitment keeps with the data or t
 the holders, and the linear record of a claim at the reader; a port, a result and an argument of
 such a type are one operand a part. An oracle send is the holder's `commit` request and the
 flow of the token. A query is the rows that the opener computes by the kind's `answer` and their
-flow; a deferred query leaves its claims. An `open` is, for each block of claims on one token,
-an `opening` request, the flow of its proof and a `check` request: the claims that one deferred
-query bound are one block, and any other claim is a block of its own. Handles and claims are
+flow; a deferred query leaves its claims. An `open` is an `opening` request for each block of
+claims on one token, one flow of the proofs, and a `check` request for each block: the claims
+that one deferred query bound are one block, and any other claim is a block of its own. Handles and claims are
 collected by a loop in sequence. The keys of the requests, the sealed name of the token and the
 key of the claims are functions of the kind's module instance.
 
