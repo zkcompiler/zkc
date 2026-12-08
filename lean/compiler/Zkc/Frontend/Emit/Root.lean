@@ -152,17 +152,19 @@ end Zkc.Frontend.Emit
 namespace Zkc.Frontend.Typing
 
 def emitRoot (state : Compile.State) (root : InstanceId) : Except EmitFailure Emit.RootEmission :=
-  (Emit.emitReachable root).run state
+  (Emit.emitReachable root).run { toState := state }
 
 /-- The package of several roots of one state (`Emit.emitReachableFrom`). -/
 def emitRoots (state : Compile.State) (roots : List InstanceId) :
     Except EmitFailure Emit.RootEmission :=
-  (Emit.emitReachableFrom roots).run state
+  (Emit.emitReachableFrom roots).run { toState := state }
 
 /-- The package of the definitions that a declaration names, with what they reach: a named
-function that is bound to a row is a definition that applies the row. -/
-def emitNamed (state : Compile.State) (roots : List InstanceId) :
+function that is bound to a row is a definition that applies the row. `commitments` is the
+commitment of each kind of oracle under the scheme that the declaration is of. -/
+def emitNamed (state : Compile.State) (roots : List InstanceId)
+    (commitments : Std.HashMap InstanceId KindCommitment := {}) :
     Except EmitFailure Emit.RootEmission :=
-  (Emit.emitReachableFrom roots (named := true)).run state
+  (Emit.emitReachableFrom roots (named := true)).run { toState := state, commitments }
 
 end Zkc.Frontend.Typing

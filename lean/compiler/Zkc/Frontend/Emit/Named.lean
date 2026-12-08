@@ -531,7 +531,7 @@ mutual
       (type : ClosedType) : NamedM b Unit := do
     let (value, aggregate, direct) ← match type with
       | .variant inst =>
-        let some (.variant #[(_, payload)]) := (← readThe Compile.State).table.content? inst
+        let some (.variant #[(_, payload)]) := (← readThe Typing.EmitInput).table.content? inst
           | defect "expected a single-alternative variant pattern"
         let input ← fresh
         let (_, arm) ← inRegion [input] do return ((), [input])
@@ -578,7 +578,7 @@ mutual
       -- the matched value is bound where the `match` stands, and read by its binder
       let value ← emitExpr scrutinee
       if let some binder := binder then bind binder.id (.value value)
-      let alternatives ← match (← readThe Compile.State).table.content? inst with
+      let alternatives ← match (← readThe Typing.EmitInput).table.content? inst with
         | some (.«variant» alternatives) => pure alternatives
         | _ => defect "a match on a variant whose alternatives are not evaluated"
       let mut regions := #[]

@@ -33,7 +33,7 @@ private def emitAt (name : String) (earlier : Std.HashMap InstanceId Typed.Proto
   let roles ← Passes.placeRoles {roster := body.roster, calleeStops := fun _ => false, signatureOf := (earlier[·]?)} body
   let b : Zkc.Vocabulary.Project.Bindings := {}
   let ctx : Emit.Named.Context b := {callees := default, apply := fun _ _ _ => Typing.defect "unexpected call"}
-  match (Emit.Named.emitProtocol ctx ⟨roles,body.roster⟩ ⟨inst⟩ body).run (← get) with
+  match (Emit.Named.emitProtocol ctx ⟨roles,body.roster⟩ ⟨inst⟩ body).run { toState := ← get } with
   | .ok code => return (inst, signature, code, body)
   | .error e => throw (.defect s!"{repr e}")
 

@@ -233,8 +233,9 @@ def emitOracleSend (context : ProtocolContext) (mark : Typed.Mark) (binder : Opt
     throw (EmitFailure.waiting "a send of an oracle whose data several roles hold")
   let types ← (Typing.kindTypes kind : EmitM _)
   let tag := payload.info.id
-  let token := Typing.tokenTy kind
-  let result := tupleOf [token, Typing.keptTy]
+  let token ← (Typing.tokenTy kind : EmitM _)
+  let keptTy ← (Typing.keptTy kind : EmitM _)
+  let result := tupleOf [token, keptTy]
   let (data, operand) ← computeAt [sender] do
     let data ← emitExpr payload
     let unit ← unitValue tag
@@ -246,7 +247,7 @@ def emitOracleSend (context : ProtocolContext) (mark : Typed.Mark) (binder : Opt
     return (← builtin tag .get [result] [0] [committed], ← builtin tag .get [result] [1] [committed])
   let sent ← protocolOp mark.id (.event (.flow .message sender [reader]) token) [made]
   let held ← computeAt [sender]
-    (builtin tag .make [tupleOf [Typing.keptTy, types.data]] [] [kept, data])
+    (builtin tag .make [tupleOf [keptTy, types.data]] [] [kept, data])
   if let some binder := binder then bind binder.id (.placed (some sent) (some held) none)
 
 /-- A block of claims on one token, as an opening reads it: what the commitment keeps and the
@@ -270,17 +271,21 @@ def emitOpenings (site tag : Tag) (opener reader : Nat) (blocks : List OpenedBlo
     NamedM b Unit := do
   if blocks.isEmpty then return
   let mut proofs := []
+  let mut proofTys := []
   for block in blocks do
+    let keptTy ← (Typing.keptTy block.kind : EmitM _)
+    let proofTy ← (Typing.proofTy block.kind block.size : EmitM _)
     let operand ← computeAt [opener] do
       let unit ← unitValue tag
       builtin tag .make
-        [tupleOf [Typing.unitTy, Typing.keptTy, .seq block.types.position (some block.size)]] []
+        [tupleOf [Typing.unitTy, keptTy, .seq block.types.position (some block.size)]] []
         [unit, block.kept, block.openerPositions]
-    proofs := proofs ++ [← oracleRequest tag block.kind .opening opener Typing.proofTy operand]
-  let (told, toldTy) ← match proofs with
-    | [only] => pure (only, Typing.proofTy)
-    | several =>
-      let type := tupleOf (several.map fun _ => Typing.proofTy)
+    proofs := proofs ++ [← oracleRequest tag block.kind .opening opener proofTy operand]
+    proofTys := proofTys ++ [proofTy]
+  let (told, toldTy) ← match proofs, proofTys with
+    | [only], [proofTy] => pure (only, proofTy)
+    | several, _ =>
+      let type := tupleOf proofTys
       pure (← computeAt [opener] (builtin tag .make [type] [] several), type)
   let sent ← protocolOp site (.event (.flow .message opener [reader]) toldTy) [told]
   let received ← match proofs with
@@ -288,13 +293,14 @@ def emitOpenings (site tag : Tag) (opener reader : Nat) (blocks : List OpenedBlo
     | several =>
       computeAt [reader]
         (emit tag (fun k rs => .op k rs (.owned .take [toldTy] []) [sent]) several.length)
-  for (block, proof) in blocks.zip received do
+  for ((block, proof), proofTy) in (blocks.zip received).zip proofTys do
+    let tokenTy ← (Typing.tokenTy block.kind : EmitM _)
     let operand ← computeAt [reader] do
       let unit ← unitValue tag
       builtin tag .make
-        [tupleOf [Typing.unitTy, Typing.tokenTy block.kind,
+        [tupleOf [Typing.unitTy, tokenTy,
           .seq block.types.position (some block.size), .seq block.types.row (some block.size),
-          Typing.proofTy]] []
+          proofTy]] []
         [unit, block.token, block.readerPositions, block.rows, proof]
     discard <| oracleRequest tag block.kind .check reader Typing.unitTy operand
 
@@ -339,8 +345,8 @@ def emitQuery (context : ProtocolContext) (mark : Typed.Mark) (binder : Option T
     (.event (.flow .message opener [reader]) (if count.isSome then rowsTy else types.row)) [told]
   if deferred then
     -- a claim a position: the opener's pair, and the reader's record
-    let owedTy := tupleOf [Typing.keptTy, types.position]
-    let claimTy := Typing.claimTy kind types
+    let owedTy := tupleOf [← (Typing.keptTy kind : EmitM _), types.position]
+    let claimTy ← (Typing.claimTy kind types : EmitM _)
     let owed ← computeAt [opener] do
       let all ← each.mapM fun one => builtin tag .make [owedTy] [] [kept, one]
       match count, all with
@@ -414,14 +420,15 @@ def emitOpen (context : ProtocolContext) (mark : Typed.Mark) (claims : Array Typ
         let leaves ← claimLeaves tag .holders value.type (← emitView .holders value)
         leaves.mapM fun (kind, pair) => do
           let types ← (Typing.kindTypes kind : EmitM _)
-          let owedTy := tupleOf [Typing.keptTy, types.position]
+          let owedTy := tupleOf [← (Typing.keptTy kind : EmitM _), types.position]
           return (← builtin tag .get [owedTy] [0] [pair], ← builtin tag .get [owedTy] [1] [pair])
       let records ← computeAt [reader] do
         let leaves ← claimLeaves tag .reader value.type (← emitView .reader value)
         leaves.mapM fun (kind, record) => do
           let types ← (Typing.kindTypes kind : EmitM _)
+          let claimTy ← (Typing.claimTy kind types : EmitM _)
           let [token, place, row] ← emit tag
-              (fun k rs => .op k rs (.owned .take [Typing.claimTy kind types] []) [record]) 3
+              (fun k rs => .op k rs (.owned .take [claimTy] []) [record]) 3
             | defect "a claim has a token, a position and a row"
           return (kind, token, place, row)
       let opened : List OpenedClaim := (owed.zip records).map
@@ -496,7 +503,7 @@ mutual
       let participants := context.participants mark.id
       let subject ← computeAt participants (emitExpr scrutinee)
       if let some binder := binder then bind binder.id (.value subject)
-      let alternatives ← match (← readThe Compile.State).table.content? inst with
+      let alternatives ← match (← readThe Typing.EmitInput).table.content? inst with
         | some (.«variant» alternatives) => pure alternatives
         | _ => defect "a match on a variant whose alternatives are not evaluated"
       let mut regions := #[]
@@ -681,7 +688,7 @@ mutual
         else
           operands := operands.set! position [← computeAt roles (emitExpr argument)]
       -- one result a part of each result of the callee
-      let declared ← match (← readThe Compile.State).table.content? callee with
+      let declared ← match (← readThe Typing.EmitInput).table.content? callee with
         | some (.protocol _ declared) => pure (declared.map (·.2))
         | _ => pure #[]
       let types : Array ClosedType := results.zipIdx.map fun (binder, index) =>
