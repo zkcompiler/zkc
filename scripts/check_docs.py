@@ -1,20 +1,19 @@
 #!/usr/bin/env python3
 """Check the local links, heading fragments and reachability of this repository's Markdown.
 
-Every inline link to a local path must name a file or directory of the public tree (synchronised
-with `.github/scripts/public-tree-guard.sh`), and a fragment into a Markdown page must name one
-of its headings. Every checked page other than the top-level root pages must be reachable from
-README.md or docs/README.md by following local links. External links are not fetched.
-
-Without --all the check covers the top-level root pages and docs/. With --all it dynamically
-discovers all public Markdown guides under .github/, language/, libraries/, examples/, and lean/
-(plus LICENSE.md), pruning build caches and non-public paths.
+The checked pages are the Markdown files that git tracks or would track (those it does not
+ignore), wherever they are. Every inline link to a local path must name a file or directory of
+the public tree (synchronised with `.github/scripts/public-tree-guard.sh`), and a fragment into
+a Markdown page must name one of its headings. Every checked page other than the top-level root
+pages must be reachable from README.md or docs/README.md by following local links. External
+links are not fetched.
 """
 
 import argparse
 import collections
 import os
 import re
+import subprocess
 import sys
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
@@ -24,9 +23,7 @@ ROOT = Path(__file__).resolve().parents[1]
 GUARD_SCRIPT = ROOT / ".github" / "scripts" / "public-tree-guard.sh"
 
 ROOT_PAGES = ["README.md", "AGENTS.md", "CLAUDE.md"]
-EXTRA_ROOT_PAGES = ["LICENSE.md"]
 START_PAGES = ["README.md", "docs/README.md"]
-GUIDE_FOLDERS = [".github", "language", "libraries", "examples", "lean"]
 
 # Local ignored files/directories that may exist in developer checkouts but are outside the
 # published tree.
@@ -38,7 +35,6 @@ LOCAL_IGNORED = (
     ".claude",
     ".codex",
 )
-PRUNE_DIR_NAMES = {".git", ".lake", "__pycache__", ".pytest_cache", ".agents", ".claude", ".codex"}
 
 LINK = re.compile(r'(?<!!)\[[^]]*\]\(([^)\s]+)(?:\s+"[^"]*")?\)')
 HEADING = re.compile(r"^#{1,6}\s+(.*?)\s*#*$", re.M)
@@ -98,44 +94,25 @@ def public(path):
     return not any(target == excl or target.is_relative_to(excl) for excl in EXCLUDED_PATHS)
 
 
-def walk_markdown(folder):
-    """Walk `folder` for public Markdown files, pruning build caches and non-public subtrees."""
-    results = []
-    if not folder.is_dir():
-        return results
-    for dirpath, dirnames, filenames in os.walk(folder):
-        base = Path(dirpath)
-        dirnames[:] = sorted(
-            d for d in dirnames
-            if d not in PRUNE_DIR_NAMES and public(base / d)
-        )
-        for name in sorted(filenames):
-            if name.endswith(".md"):
-                candidate = base / name
-                if public(candidate):
-                    results.append(candidate)
-    return results
+def listed_markdown():
+    """The Markdown files that git tracks or would track: ignored files are not pages."""
+    listing = subprocess.run(
+        ["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", "*.md"],
+        cwd=ROOT, check=True, capture_output=True).stdout
+    return [ROOT / os.fsdecode(name) for name in listing.split(b"\0") if name]
 
 
-def pages(include_guides):
-    """The checked pages, and an error for each listed page that does not exist."""
+def pages():
+    """The checked pages, and an error for each root page that does not exist."""
     listed = [ROOT / name for name in ROOT_PAGES]
-    found = list(listed)
-    found += walk_markdown(ROOT / "docs")
-    if include_guides:
-        for name in EXTRA_ROOT_PAGES:
-            p = ROOT / name
-            if p.is_file():
-                found.append(p)
-        for folder in GUIDE_FOLDERS:
-            found += walk_markdown(ROOT / folder)
+    found = listed + [page for page in listed_markdown() if public(page)]
     errors = [[str(p.relative_to(ROOT)), "-", "listed page missing"]
               for p in listed if not p.is_file()]
     return sorted({p.resolve() for p in found if p.is_file()}), errors
 
 
-def check(include_guides):
-    checked, errors = pages(include_guides)
+def check():
+    checked, errors = pages()
     links = fragments = 0
     outgoing = collections.defaultdict(set)
     for page in checked:
@@ -177,10 +154,8 @@ def check(include_guides):
 def main():
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--all", action="store_true",
-                        help="also check the guides beside the sources")
-    args = parser.parse_args()
-    count, links, fragments, errors = check(args.all)
+    parser.parse_args()
+    count, links, fragments, errors = check()
     for page, target, reason in errors:
         print(f"{page}: {target}: {reason}")
     status = "fail" if errors else "pass"

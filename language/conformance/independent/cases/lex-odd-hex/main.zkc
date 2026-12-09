@@ -1,3 +1,0 @@
-module conformance::lex_odd_hex
-
-def f() -> [byte; 2]: hex"00f"

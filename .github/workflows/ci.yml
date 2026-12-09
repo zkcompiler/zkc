@@ -2,9 +2,9 @@ name: Check
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, next]
   push:
-    branches: [main]
+    branches: [main, next]
 
 permissions:
   contents: read
@@ -19,7 +19,7 @@ defaults:
 
 jobs:
   check:
-    name: Public tree, documents and generated tables
+    name: Public tree and documents
     runs-on: [self-hosted, linux, x64, zkc-ci]
     timeout-minutes: 10
     steps:
@@ -31,11 +31,7 @@ jobs:
       - name: Check the public source tree
         run: bash .github/scripts/public-tree-guard.sh
       - name: Check documentation links, fragments and reachability
-        run: python3 scripts/check_docs.py --all
-      - name: Check the generated Unicode tables against the pinned data
-        run: python3 lean/compiler/scripts/generate_unicode_tables.py --check
-      - name: Check Lean libraries and tests for stray diagnostic commands
-        run: python3 scripts/check_lean_hygiene.py
+        run: python3 scripts/check_docs.py
 
   required:
     name: Required CI

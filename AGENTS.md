@@ -1,11 +1,11 @@
-# Working on zkc
+# Working on Quod
 
 Read `AGENTS.local.md` if present.
 
 ## Project context
 
-- Follow [the contribution guide](.github/CONTRIBUTING.md) for repository changes.
-- Use [the documentation index](docs/README.md) to find relevant documents. `language/` defines the source language; `docs/spec/core/` defines the core language. `docs/status.md` records implementation support. The guides of the Lean packages describe the implementation. Research notes provide context, not specification. Read what the task needs.
+- Follow [the contribution guide](.github/CONTRIBUTING.md) for repository changes. A pull request for this branch names `next` as its base.
+- Use [the documentation index](docs/README.md) to find relevant documents. Read what the task needs.
 
 ## Code navigation
 
@@ -21,5 +21,5 @@ Read `AGENTS.local.md` if present.
 ## Validation
 
 - Use [the development guide](docs/development.md) for the layout and the commands.
-- `just check` needs no build and is what CI runs. Choose the validation scope to suit the change: `just test` is quick, `just test-formal` and `just test-all` are expensive.
+- `just check` needs no build and is what CI runs.
 - For Lean development, start with focused checks and incremental builds. Reuse valid results and avoid redundant checks; run expensive integration checks after changes stabilize, and repeat validation when relevant changes, failures, or unresolved concerns justify it.
