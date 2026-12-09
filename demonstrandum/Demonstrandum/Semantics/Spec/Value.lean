@@ -66,11 +66,11 @@ end
 
 set_option warn.sorry false in
 /-- The universal form of a typed value. -/
-def encode (carrier : Carriers) (type : GroundTy) : El carrier type → Val carrier := sorry
+@[no_expose] def encode (carrier : Carriers) (type : GroundTy) : El carrier type → Val carrier := sorry
 
 set_option warn.sorry false in
 /-- The typed form of a value, where it has the shape of the type. -/
-def decode (carrier : Carriers) (type : GroundTy) : Val carrier → Option (El carrier type) := sorry
+@[no_expose] def decode (carrier : Carriers) (type : GroundTy) : Val carrier → Option (El carrier type) := sorry
 
 end
 

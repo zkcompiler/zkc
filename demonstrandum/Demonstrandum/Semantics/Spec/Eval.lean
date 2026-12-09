@@ -43,12 +43,12 @@ structure Environment (I : Interpretation) where
 
 set_option warn.sorry false in
 /-- The meaning of a definition. -/
-def eval (I : Interpretation) (environment : Environment I) (definition : Def) : Meaning I :=
+@[no_expose] def eval (I : Interpretation) (environment : Environment I) (definition : Def) : Meaning I :=
   sorry
 
 set_option warn.sorry false in
 /-- The meaning of a package. -/
-def evalPackage (I : Interpretation) (environment : Environment I) (package : Package) :
+@[no_expose] def evalPackage (I : Interpretation) (environment : Environment I) (package : Package) :
     PackageMeaning I :=
   sorry
 
@@ -82,7 +82,7 @@ set_option warn.sorry false in
 /-- The cost of code in hand at naturals and values: the most primitive calls and operations
 that a run makes. It is a function of the code. It cannot be one of the meaning: two
 definitions with one meaning may differ in the work they do without an operation. -/
-def cost (I : Interpretation) (code : Resolved) : List Nat → List (Val I.carrier) → Nat :=
+@[no_expose] def cost (I : Interpretation) (code : Resolved) : List Nat → List (Val I.carrier) → Nat :=
   sorry
 
 end

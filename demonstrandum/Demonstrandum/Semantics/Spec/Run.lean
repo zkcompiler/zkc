@@ -27,7 +27,7 @@ results of the programs, in order.
 Owed, not stated until `project` is real: the run of the programs of the roles of a description
 is the program of all its roles, where each program gets the claim and its own witness and
 the joint one gets the claim and all witnesses. -/
-def interact (I : Interpretation) (programs : List (Process I (Val I.carrier))) :
+@[no_expose] def interact (I : Interpretation) (programs : List (Process I (Val I.carrier))) :
     Process I (List (Val I.carrier)) :=
   sorry
 

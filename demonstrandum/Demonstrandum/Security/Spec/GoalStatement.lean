@@ -34,7 +34,7 @@ structure RegistryEntry where
 set_option warn.sorry false in
 /-- The proposition that `goal` claims of `scheme`, in the world `world`, with the error
 `bound` at the adversary's budget. -/
-def GoalStatement (I : Interpretation) {handled : Operation I → Prop} (world : World I handled)
+@[no_expose] def GoalStatement (I : Interpretation) {handled : Operation I → Prop} (world : World I handled)
     (scheme : Scheme Resolved) (goal : Goal Resolved) (bound : Budget → ENNReal) : Prop :=
   sorry
 
