@@ -43,7 +43,7 @@ inductive NatExpr where
   /-- Division; zero when the divisor is zero. -/
   | div (left right : NatExpr)
   | pow (base exponent : NatExpr)
-  deriving BEq
+  deriving DecidableEq
 
 /-- The value of a static expression at the natural parameters `naturals` and the public
 naturals `indices`. -/
@@ -131,32 +131,170 @@ def Ty.family (naturals : List Nat) (families : List (List Nat → GroundTy)) (i
     (body : Ty) : List Nat → GroundTy :=
   fun arguments => body.eval naturals families (arguments.reverse ++ indices)
 
+/-! ## A type with its environment
+
+The types of an operation's argument and reply are part of the operation, as data: a written
+type with the values of the naturals, of the families and of the public naturals in scope. Its
+ground type is computed from it. -/
+
+/-- A written type with the values of its environment. A family of the environment is such a
+closure, whose arguments are still to come as its innermost public naturals. -/
+inductive Closure where
+  | mk (type : Ty) (naturals : List Nat) (families : List Closure) (indices : List Nat)
+
+mutual
+
+/-- The ground type of a closure at further innermost public naturals. -/
+def Closure.groundAt : Closure → List Nat → GroundTy
+  | .mk type naturals families indices, further =>
+    type.eval naturals (Closure.groundAll families) (further ++ indices)
+termination_by structural closure => closure
+
+/-- The families of an environment as functions of their arguments, the first outermost. -/
+def Closure.groundAll : List Closure → List (List Nat → GroundTy)
+  | [] => []
+  | family :: rest =>
+    (fun arguments => family.groundAt arguments.reverse) :: Closure.groundAll rest
+termination_by structural families => families
+
+end
+
+/-- The ground type of a closure. -/
+def Closure.ground (closure : Closure) : GroundTy :=
+  closure.groundAt []
+
 /-! ## Instantiation
 
 A declared signature is written over its own static parameters. At a use it is read at the
-static arguments of the use, which are written in the scope of the use. -/
+static arguments of the use, which are written in the scope of the use. Instantiation is on
+written types, so that two types are compared as data; that it agrees with evaluation in the
+environment is a theorem of the formal side. -/
 
-/-- The expression with each natural parameter replaced by the argument at its position. -/
-def NatExpr.instantiate (naturals : List NatExpr) : NatExpr → NatExpr
+/-- The expression with each public natural at or beyond `cutoff` moved `amount` further out. -/
+def NatExpr.lift (amount cutoff : Nat) : NatExpr → NatExpr
   | .literal value => .literal value
-  | .parameter position => naturals.getD position (.literal 0)
-  | .index depth => .index depth
-  | .add left right => .add (left.instantiate naturals) (right.instantiate naturals)
-  | .sub left right => .sub (left.instantiate naturals) (right.instantiate naturals)
-  | .mul left right => .mul (left.instantiate naturals) (right.instantiate naturals)
-  | .div left right => .div (left.instantiate naturals) (right.instantiate naturals)
-  | .pow base exponent => .pow (base.instantiate naturals) (exponent.instantiate naturals)
+  | .parameter position => .parameter position
+  | .index depth => .index (if depth < cutoff then depth else depth + amount)
+  | .add left right => .add (left.lift amount cutoff) (right.lift amount cutoff)
+  | .sub left right => .sub (left.lift amount cutoff) (right.lift amount cutoff)
+  | .mul left right => .mul (left.lift amount cutoff) (right.lift amount cutoff)
+  | .div left right => .div (left.lift amount cutoff) (right.lift amount cutoff)
+  | .pow base exponent => .pow (base.lift amount cutoff) (exponent.lift amount cutoff)
 
-set_option warn.sorry false in
-/-- The type with each natural parameter replaced by the argument at its position and each
-family parameter by the written type at its position, read at the family's arguments.
-HOLE(datum.ty.instantiate): the body; no type computes through it. -/
-def Ty.instantiate (naturals : List NatExpr) (families : List Ty) : Ty → Ty := sorry
+/-- The expression, which stands under `depth` binders of its own, with each natural parameter
+and each public natural beyond those binders replaced. -/
+def NatExpr.replace (parameter index : Nat → NatExpr) (depth : Nat) : NatExpr → NatExpr
+  | .literal value => .literal value
+  | .parameter position => (parameter position).lift depth 0
+  | .index position =>
+    if position < depth then .index position else (index (position - depth)).lift depth 0
+  | .add left right => .add (left.replace parameter index depth) (right.replace parameter index depth)
+  | .sub left right => .sub (left.replace parameter index depth) (right.replace parameter index depth)
+  | .mul left right => .mul (left.replace parameter index depth) (right.replace parameter index depth)
+  | .div left right => .div (left.replace parameter index depth) (right.replace parameter index depth)
+  | .pow base exponent =>
+    .pow (base.replace parameter index depth) (exponent.replace parameter index depth)
 
-set_option warn.sorry false in
-/-- The type with the innermost public natural replaced by `replacement`.
-HOLE(datum.ty.atIndex): the body; no type computes through it. -/
-def Ty.atIndex (replacement : NatExpr) : Ty → Ty := sorry
+mutual
+
+/-- The type with each public natural at or beyond `cutoff` moved `amount` further out. -/
+def Ty.lift (amount cutoff : Nat) : Ty → Ty
+  | .bool => .bool
+  | .nat => .nat
+  | .bounded bound => .bounded (bound.lift amount cutoff)
+  | .bytes => .bytes
+  | .primitive key => .primitive key
+  | .sequence item length => .sequence (item.lift amount (cutoff + 1)) (length.lift amount cutoff)
+  | .tuple items => .tuple (Ty.liftAll amount cutoff items)
+  | .variant cases => .variant (Ty.liftAll amount cutoff cases)
+  | .handle kind => .handle kind
+  | .parameter position arguments => .parameter position (arguments.map (·.lift amount cutoff))
+termination_by structural type => type
+
+/-- The types of a list, lifted. -/
+def Ty.liftAll (amount cutoff : Nat) : List Ty → List Ty
+  | [] => []
+  | type :: rest => type.lift amount cutoff :: Ty.liftAll amount cutoff rest
+termination_by structural types => types
+
+end
+
+mutual
+
+/-- The type, under `depth` binders of its own, with each natural parameter and each public
+natural beyond those binders replaced. Family parameters stay. -/
+def Ty.replace (parameter index : Nat → NatExpr) (depth : Nat) : Ty → Ty
+  | .bool => .bool
+  | .nat => .nat
+  | .bounded bound => .bounded (bound.replace parameter index depth)
+  | .bytes => .bytes
+  | .primitive key => .primitive key
+  | .sequence item length =>
+    .sequence (item.replace parameter index (depth + 1)) (length.replace parameter index depth)
+  | .tuple items => .tuple (Ty.replaceAll parameter index depth items)
+  | .variant cases => .variant (Ty.replaceAll parameter index depth cases)
+  | .handle kind => .handle kind
+  | .parameter position arguments =>
+    .parameter position (arguments.map (·.replace parameter index depth))
+termination_by structural type => type
+
+/-- The types of a list, with naturals replaced. -/
+def Ty.replaceAll (parameter index : Nat → NatExpr) (depth : Nat) : List Ty → List Ty
+  | [] => []
+  | type :: rest => type.replace parameter index depth :: Ty.replaceAll parameter index depth rest
+termination_by structural types => types
+
+end
+
+/-- The type with its innermost public natural replaced by `replacement` and the others moved
+one inward: the item type of a sequence at a position, the state of a loop at a round. -/
+def Ty.atIndex (replacement : NatExpr) (type : Ty) : Ty :=
+  type.replace .parameter (fun | 0 => replacement | position + 1 => .index position) 0
+
+/-- The body of a family at arguments: its innermost public naturals are its arguments, the
+first outermost. -/
+def Ty.atArguments (arguments : List NatExpr) (body : Ty) : Ty :=
+  body.replace .parameter
+    (fun position =>
+      (arguments.reverse[position]?).getD (.index (position - arguments.length))) 0
+
+mutual
+
+/-- The type, under `depth` binders of its own, with each natural parameter replaced and each
+family parameter that `family` gives a body replaced by that body at the arguments. -/
+def Ty.substitute (parameter : Nat → NatExpr) (family : Nat → Option Ty) (depth : Nat) : Ty → Ty
+  | .bool => .bool
+  | .nat => .nat
+  | .bounded bound => .bounded (bound.replace parameter .index depth)
+  | .bytes => .bytes
+  | .primitive key => .primitive key
+  | .sequence item length =>
+    .sequence (item.substitute parameter family (depth + 1)) (length.replace parameter .index depth)
+  | .tuple items => .tuple (Ty.substituteAll parameter family depth items)
+  | .variant cases => .variant (Ty.substituteAll parameter family depth cases)
+  | .handle kind => .handle kind
+  | .parameter position arguments =>
+    let arguments := arguments.map (·.replace parameter .index depth)
+    match family position with
+    | none => .parameter position arguments
+    | some body => (body.lift depth arguments.length).atArguments arguments
+termination_by structural type => type
+
+/-- The types of a list, substituted. -/
+def Ty.substituteAll (parameter : Nat → NatExpr) (family : Nat → Option Ty) (depth : Nat) :
+    List Ty → List Ty
+  | [] => []
+  | type :: rest =>
+    type.substitute parameter family depth :: Ty.substituteAll parameter family depth rest
+termination_by structural types => types
+
+end
+
+/-- The type with each natural parameter replaced by the argument at its position, and each
+family parameter that has one by the family at its position. A family is a written type in
+which the family's arguments are the innermost public naturals. -/
+def Ty.instantiate (naturals : List NatExpr) (families : List Ty) (type : Ty) : Ty :=
+  type.substitute (fun position => naturals.getD position (.literal 0)) (families[·]?) 0
 
 end
 

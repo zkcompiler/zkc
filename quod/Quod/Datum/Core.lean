@@ -49,9 +49,6 @@ def getCoin : OperationDecl := ⟨⟨"getCoin"⟩, one, [], T, false⟩
 /-- A role samples a private value. -/
 def sample : OperationDecl := ⟨⟨"sample"⟩, one, [], T, false⟩
 
-/-- A check is told: it is run after the interaction. -/
-def tell : OperationDecl := ⟨⟨"tell"⟩, one, [T], unit, false⟩
-
 /-- The operations that a kind of oracle message gives: the prover sends a payload and every
 role gets a handle; a check queries a handle at an index. -/
 def ofKind (kind : KindDecl) : List OperationDecl :=

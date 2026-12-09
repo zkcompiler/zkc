@@ -10,7 +10,7 @@ one: every step binds one value there, and a value is named by its distance from
 in a definition. A role holds some of those values: its own, and the public ones.
 
 SKELETON: the data is real. Owed: canonical bytes (HOLE(datum.protocol.bytes)); a loop whose
-bound a set of roles holds; the declared witness of each general role.
+bound a set of roles holds.
 -/
 
 namespace Quod.Datum
@@ -37,7 +37,8 @@ inductive Step where
   | sendOracle (sender : Nat) (kind : Key) (payload : Nat)
   /-- A coin of the public verifier; public. -/
   | coin (type : Ty)
-  /-- A check is told: a slot of the description, at naturals and public values. -/
+  /-- A check is told: a slot of the description, at naturals and public values. It is not
+  run in place: the decision program runs it on the transcript. Binds the empty tuple. -/
   | tell (check : Nat) (naturals : List NatExpr) (arguments : List Nat)
   /-- A branch among `roles`, each of which holds the subject. Every step of an arm has all its
   participants among `roles`. -/
@@ -64,6 +65,9 @@ structure DescriptionSignature where
   witnesses : List Ty
   /-- The output claim. -/
   output : Ty
+  /-- What each role ends with of its own (the empty tuple for none): a prover's output
+  witness. -/
+  results : List Ty
 
 /-- A description. Its checks are among its slots: a check is a definition over the queries
 of the kinds, with the public values it reads as parameters. -/
@@ -71,7 +75,10 @@ structure Description extends Header where
   signature : DescriptionSignature
   /-- The descriptions it calls; bound at linking. -/
   protocols : List DescriptionSignature
+  /-- The steps; the position after them is the output claim's. -/
   body : Protocol
+  /-- The position, after the steps, of each role's own result. -/
+  results : List Nat
 
 end
 

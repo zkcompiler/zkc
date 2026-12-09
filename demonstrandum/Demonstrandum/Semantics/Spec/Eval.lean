@@ -33,7 +33,8 @@ abbrev PackageMeaning (I : Interpretation) :=
 
 /-- What linking binds. -/
 structure Environment (I : Interpretation) where
-  families : List (List Nat → GroundTy)
+  /-- The families, as data: closed written types whose arguments are still to come. -/
+  families : List Closure
   slots : List (Meaning I)
   packages : List (PackageMeaning I)
 

@@ -95,6 +95,48 @@ meta def nested : Nat → Ty
 -- A family is a type with its arguments as the innermost public naturals, the first argument
 -- outermost; it sees the natural parameters and the public naturals where it is written.
 
+/-! ## Instantiation -/
+
+-- The item of a sequence at a position: the innermost public natural is replaced, also under
+-- a binder, and an outer one moves inward.
+example : Ty.atIndex (.literal 3) (.sequence (.bounded (.index 1)) (.index 0)) =
+    .sequence (.bounded (.literal 3)) (.literal 3) := rfl
+example : Ty.atIndex (.literal 3) (.bounded (.index 1)) = .bounded (.index 0) := rfl
+
+-- A family at an argument that is the position in a sequence.
+example :
+    Ty.instantiate [.literal 5] [.sequence .bool (.index 0)]
+        (.sequence (.parameter 0 [.index 0]) (.parameter 0)) =
+      .sequence (.sequence .bool (.index 0)) (.literal 5) := rfl
+
+-- A family whose body mentions the scope of the use: beyond its argument, the public natural
+-- of the use; under a binder of the instantiated type that natural is one further out.
+example :
+    Ty.instantiate [] [.sequence .bool (.add (.index 0) (.index 1))] (.parameter 0 [.literal 2]) =
+      .sequence .bool (.add (.literal 2) (.index 0)) := rfl
+example :
+    Ty.instantiate [] [.sequence .bool (.add (.index 0) (.index 1))]
+        (.sequence (.parameter 0 [.index 0]) (.literal 4)) =
+      .sequence (.sequence .bool (.add (.index 0) (.index 1))) (.literal 4) := rfl
+
+-- A family parameter with no family given stays, with its arguments instantiated.
+example :
+    Ty.instantiate [.literal 7] [] (.parameter 0 [.parameter 0]) = .parameter 0 [.literal 7] := rfl
+
+-- Instantiating and then evaluating is evaluating at the evaluated arguments.
+example (n i : Nat) :
+    (Ty.instantiate [.div (.parameter 0) (.pow (.literal 2) (.parameter 1))] []
+        (.tuple [.sequence .nat (.div (.parameter 0) (.literal 2)), .bounded (.parameter 0)])).eval
+      [n, i] [] [] =
+    (Ty.tuple [.sequence .nat (.div (.parameter 0) (.literal 2)), .bounded (.parameter 0)]).eval
+      [n / 2 ^ i] [] [] := rfl
+
+-- A closure's ground type is the evaluation in its environment.
+example (n r : Nat) :
+    (Closure.mk (.sequence (.parameter 0 [.index 0]) (.parameter 1)) [n, r]
+        [.mk (.sequence .bool (.div (.parameter 0) (.pow (.literal 2) (.index 0)))) [n] [] []] []).ground =
+      .sequence (fun i => .sequence (fun _ => .bool) (n / 2 ^ i)) r := rfl
+
 /-! At symbolic parameters the kernel evaluates a written type to its ground type. -/
 
 example (n i : Nat) :
