@@ -89,6 +89,24 @@ def Interpretation.function (I : Interpretation) (declaration : FunctionDecl) (s
     Option (Result I.carrier statics declaration.result) :=
   FunctionEntry.lookup I.functions declaration statics arguments
 
+/-- A declared function on universal values, which is how the interpreter calls it: the
+arguments are read at the declared types and the result is written back. -/
+def Interpretation.apply (I : Interpretation) (declaration : FunctionDecl) (statics : Statics)
+    (arguments : List (Val I.carrier)) : Option (Val I.carrier) :=
+  (decodeAll I.carrier _ arguments).bind fun typed =>
+    (I.function declaration statics typed).map (encode I.carrier _)
+
+/-- On arguments that were written from typed values, a declared function is its typed
+meaning: the reading goes away. This is the one fact that an equation between the interpreter
+and a readable definition needs of a primitive. -/
+@[simp] theorem Interpretation.apply_encodeAll (I : Interpretation) (declaration : FunctionDecl)
+    (statics : Statics) (arguments : Arguments I.carrier statics declaration.parameters) :
+    I.apply declaration statics (encodeAll I.carrier _ arguments) =
+      (I.function declaration statics arguments).map (encode I.carrier _) := by
+  unfold Interpretation.apply
+  rw [decodeAll_encodeAll]
+  rfl
+
 /-! ## The one signature -/
 
 /-- An operation: a node of a process. -/

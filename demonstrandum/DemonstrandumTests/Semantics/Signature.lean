@@ -56,6 +56,24 @@ example (F G : Type) [Inhabited F] [Inhabited G] [Mul G] (power : G → F → G)
     (interpretation F G power).function { mul with key := key% "group.other" } ⟨[], []⟩
       (left, right, ()) = none := rfl
 
+/-- The interpreter calls a declared function on universal values. On values written from
+typed ones it is the typed meaning, by evaluation here and by the theorem at any arguments. -/
+example (F G : Type) [Inhabited F] [Inhabited G] [Mul G] (power : G → F → G) (base : G) (exponent : F) :
+    (interpretation F G power).apply exp ⟨[], []⟩
+        [.primitive key% "group" base, .primitive key% "field" exponent] =
+      some (.primitive key% "group" (power base exponent)) := rfl
+
+example (F G : Type) [Inhabited F] [Inhabited G] [Mul G] (power : G → F → G)
+    (arguments : Arguments (interpretation F G power).carrier ⟨[], []⟩ mul.parameters) :
+    (interpretation F G power).apply mul ⟨[], []⟩ (encodeAll _ _ arguments) =
+      ((interpretation F G power).function mul ⟨[], []⟩ arguments).map (encode _ _) :=
+  (interpretation F G power).apply_encodeAll mul ⟨[], []⟩ arguments
+
+-- A value of another shape is no argument.
+example (F G : Type) [Inhabited F] [Inhabited G] [Mul G] (power : G → F → G) (base : G) :
+    (interpretation F G power).apply exp ⟨[], []⟩ [.primitive key% "group" base, .nat 3] = none :=
+  rfl
+
 /-! ## Nodes -/
 
 /-- The reply of a coin at a type is a value of the type. -/

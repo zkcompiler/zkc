@@ -44,4 +44,35 @@ example (F G : Type) (n i : Nat) :
         [.primitive key% "field"]).eval [n] [] [i]) = Handle key% "vector" [n / 2 ^ i] :=
   rfl
 
+/-! ## The two forms -/
+
+-- A typed value in the universal form, by evaluation.
+example (F G : Type) (element : G) (count : Fin 5) :
+    encode (carrier F G) (.tuple [.primitive key% "group", .bounded 5]) (element, count, ()) =
+      .tuple [.primitive key% "group" element, .nat count.val] := rfl
+
+example (F G : Type) (scalar : F) :
+    encode (carrier F G) (.variant [.tuple [], .primitive key% "field"]) (.inr (.inl scalar)) =
+      .inject 1 (.primitive key% "field" scalar) := rfl
+
+-- A value reads at the type whose shape it has, and at no other.
+example (F G : Type) (element : G) :
+    decode (carrier F G) (.primitive key% "group") (.primitive key% "group" element) =
+      some element := rfl
+example (F G : Type) (element : G) :
+    decode (carrier F G) (.primitive key% "field") (.primitive key% "group" element) = none := rfl
+example (F G : Type) :
+    decode (carrier F G) (.bounded 5) (.nat 5) = none := rfl
+example (F G : Type) (items : List (Val (carrier F G))) :
+    decode (carrier F G) (.tuple [.bool]) (.sequence items) = none := rfl
+example (F G : Type) (name : Nat) :
+    decode (carrier F G) (.handle key% "vector" [8]) (.handle name) = some ⟨name⟩ := rfl
+
+-- At a symbolic length nothing evaluates, and the theorem gives the round trip: a table of
+-- `n / 2 ^ i` field elements for each of `r` layers, written and read back.
+example (F G : Type) (n r : Nat) (table : (i : Fin r) → Fin (n / 2 ^ i.val) → F) :
+    decode (carrier F G) (layers.eval [n, r] [] [])
+      (encode (carrier F G) (layers.eval [n, r] [] []) table) = some table :=
+  decode_encode (carrier F G) (layers.eval [n, r] [] []) table
+
 end DemonstrandumTests.Semantics.Value
