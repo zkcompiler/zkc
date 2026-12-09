@@ -61,8 +61,11 @@ def profiled : StaticSignature := ⟨1, [⟨0, false⟩]⟩
 /-- A value as bytes, in the format of its type at a profile. -/
 def formatWrite : FunctionDecl := ⟨key% "format.write", profiled, [T], .bytes, false, false⟩
 
-/-- The value that the bytes are the format of. Guarded: other bytes are not read. -/
-def formatRead : FunctionDecl := ⟨key% "format.read", profiled, [.bytes], T, true, false⟩
+/-- The value that a prefix of the bytes is the format of, with the bytes after it: the second
+case. The first case, where no prefix is the format of a value. It has no domain condition: a
+verifier that reads a proof branches on the case and rejects, so no bytes stop it. -/
+def formatRead : FunctionDecl :=
+  ⟨key% "format.read", profiled, [.bytes], .variant [unit, .tuple [T, .bytes]], false, false⟩
 
 /-- A coin of a coin type from bytes: what a transcript line does with the output of a hash.
 Guarded: the bytes are too few. Its bias is a fact of the formal side about the type. -/

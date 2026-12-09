@@ -12,7 +12,7 @@ definition with its fillers, is that function along the tree of fillers. A call 
 operation is a node; running a body under a package is the fold of the package's handler.
 
 SKELETON: the types and the meaning of code in hand are real. HOLE(semantics.eval),
-HOLE(semantics.cost): the bodies. The interpreter is the first thing filled, with `derive`,
+HOLE(semantics.evalPackage), HOLE(semantics.cost): the bodies. The interpreter is the first thing filled, with `derive`,
 since an equation unfolds it.
 -/
 
@@ -28,11 +28,20 @@ abbrev Meaning (I : Interpretation) :=
   List Nat → List (Val I.carrier) → Process I (Val I.carrier)
 
 /-- The meaning of a package with its families and slots bound: at naturals and values, a
-handler of the operations it provides that threads the package's state and passes every other
-operation through. -/
+handler of the operations that threads the package's state. It answers the operations that
+the package provides and passes every other one through. It is no handler of an exit: a
+package cannot answer one, so a rejection or a stop under a package ends the run. -/
 abbrev PackageMeaning (I : Interpretation) :=
   List Nat → List (Val I.carrier) →
-    QueryImpl (signature I) (StateT (Val I.carrier) (Process I))
+    QueryImpl (operations I) (StateT (Val I.carrier) (Process I))
+
+/-- A handler of the operations on the whole signature: an exit passes through. -/
+def underPackage (I : Interpretation)
+    (handler : QueryImpl (operations I) (StateT (Val I.carrier) (Process I))) :
+    QueryImpl (signature I) (StateT (Val I.carrier) (Process I)) :=
+  let exits : QueryImpl control (StateT (Val I.carrier) (Process I)) :=
+    ⟨fun exit => liftM (liftM ((signature I).query (.inr exit)) : Process I (control.Range exit))⟩
+  handler + exits
 
 /-- What linking binds. -/
 structure Environment (I : Interpretation) where
@@ -78,11 +87,19 @@ def packageMeanings (I : Interpretation) : List ResolvedPackage → List (Packag
 
 end
 
+/-- What a cost counts: an operation, or a call of a primitive function. -/
+inductive Counted where
+  | operation (key : OperationKey)
+  | function (key : Key)
+
 set_option warn.sorry false in
-/-- The cost of code in hand at naturals and values: the most primitive calls and operations
-that a run makes. It is a function of the code. It cannot be one of the meaning: two
-definitions with one meaning may differ in the work they do without an operation. -/
-@[no_expose] def cost (I : Interpretation) (code : Resolved) : List Nat → List (Val I.carrier) → Nat :=
+/-- The cost of code in hand at naturals: for each thing counted, the most of it on any path
+through the code. It is a bound read off the code, with no interpretation and no value: a
+loop counts its bound and a branch its largest arm. It cannot be a function of the meaning:
+two definitions with one meaning may differ in the work they do without an operation.
+
+HOLE(semantics.cost): the body. -/
+@[no_expose] def cost (code : Resolved) (naturals : List Nat) : Counted → Nat :=
   sorry
 
 end

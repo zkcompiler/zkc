@@ -364,9 +364,42 @@ end
 
 /-- The type with each natural parameter replaced by the argument at its position, and each
 family parameter that has one by the family at its position. A family is a written type in
-which the family's arguments are the innermost public naturals. -/
+which the family's arguments are the innermost public naturals.
+
+The type is one that mentions no public natural of its own place: a parameter's or a result's
+type of a declaration, written over the declaration's static parameters only. Its instance
+may mention the public naturals of the place of use, through the arguments. A type under a
+binder of its own (the state of a loop at a round) is first taken at the round (`atIndex`). -/
 def Ty.instantiate (naturals : List NatExpr) (families : List Ty) (type : Ty) : Ty :=
   type.substitute (fun position => naturals.getD position (.literal 0)) (families[·]?) 0
+
+/-! ## Shape -/
+
+mutual
+
+/-- Whether two types differ in static expressions only: the same forms, keys and family
+parameters, with any lengths, bounds and arguments. A value is given another type (`recast`)
+between two such types only, and fits there on a condition between numbers: a sequence of
+`n / 2 / 2` items is one of `n / 4` items; a Boolean is never a handle. -/
+def Ty.sameShape : Ty → Ty → Bool
+  | .bool, .bool | .nat, .nat | .bytes, .bytes | .bounded _, .bounded _ => true
+  | .primitive key, .primitive other => key == other
+  | .sequence item _, .sequence other _ => item.sameShape other
+  | .tuple items, .tuple others => Ty.sameShapeAll items others
+  | .variant cases, .variant others => Ty.sameShapeAll cases others
+  | .handle kind _ types, .handle other _ others => kind == other && Ty.sameShapeAll types others
+  | .parameter position _, .parameter other _ => position == other
+  | _, _ => false
+termination_by structural type => type
+
+/-- Whether the types of two lists have the same shapes, one by one. -/
+def Ty.sameShapeAll : List Ty → List Ty → Bool
+  | [], [] => true
+  | type :: rest, other :: others => type.sameShape other && Ty.sameShapeAll rest others
+  | _, _ => false
+termination_by structural types => types
+
+end
 
 /-! ## The check of scope -/
 

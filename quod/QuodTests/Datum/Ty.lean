@@ -183,6 +183,20 @@ example (n i : Nat) :
     GroundTy.sequence (n / 2 ^ (i + 1)) (fun _ => .bool)
   rw [Nat.div_div_eq_div_mul, Nat.pow_succ]
 
+/-! ## Shape -/
+
+-- Two sequences of the same items have one shape whatever their lengths; a value is recast
+-- between them on a condition between numbers.
+example : (Ty.sequence .bool (.div (.div (.parameter 0) (.literal 2)) (.literal 2))).sameShape
+    (.sequence .bool (.div (.parameter 0) (.literal 4))) = true := by decide
+example : (Ty.handle key% "vector" [.parameter 0] [.bool]).sameShape
+    (.handle key% "vector" [.literal 8] [.bool]) = true := by decide
+-- A value is never recast between two forms: a natural is no handle, a tuple no sequence.
+example : Ty.nat.sameShape (.handle key% "vector" [] []) = false := by decide
+example : (Ty.tuple [.bool, .bool]).sameShape (.sequence .bool (.literal 2)) = false := by decide
+example : (Ty.handle key% "vector" [] []).sameShape (.handle key% "codeword" [] []) = false := by
+  decide
+
 /-! ## Scope -/
 
 #guard round.wellScoped 1 [] 1

@@ -39,6 +39,9 @@ structure Goal (Code : Type) where
   construction : Option (Code × Key)
   /-- For unforgeability: the definition that generates the keys. -/
   keys : Option Code
+  /-- For a claim under computational assumptions: for each, the code part of the reduction
+  and the key of the problem that it solves. A reduction is code, as an extractor is. -/
+  reductions : List (Code × Key) := []
 
 /-- A scheme. -/
 structure Scheme (Code : Type) where
