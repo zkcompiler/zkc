@@ -1,6 +1,7 @@
 module
 
 public import Demonstrandum.Semantics.Spec.Signature
+public import Quod.Datum.Link
 
 /-!
 # The interpreter
@@ -9,8 +10,9 @@ One interpreter gives code its meaning. The meaning of a definition is a functio
 meanings of what fills its slots: nothing is looked up. A call is the meaning of its slot; an
 operation is a node; running a body under a package is the fold of the package's handler.
 
-SKELETON: the types are real. HOLE(semantics.eval): the bodies. The interpreter is the first
-thing filled, with `derive`, since an equation unfolds it.
+SKELETON: the types are real. HOLE(semantics.eval), HOLE(semantics.eval.linked),
+HOLE(semantics.cost): the bodies. The interpreter is the first thing filled, with `derive`,
+since an equation unfolds it.
 -/
 
 namespace Demonstrandum
@@ -47,6 +49,21 @@ set_option warn.sorry false in
 /-- The meaning of a package. -/
 def evalPackage (I : Interpretation) (environment : Environment I) (package : Package) :
     PackageMeaning I :=
+  sorry
+
+set_option warn.sorry false in
+/-- The meaning of a linked definition that a digest names among the items of a store: the
+meaning of its definition in the environment of the meanings of what fills its slots. None if
+the digest names no linked definition there, or one that reaches an item that is missing. -/
+def evalLinked (I : Interpretation) (store : Store) (entry : Digest) : Option (Meaning I) :=
+  sorry
+
+set_option warn.sorry false in
+/-- The cost of a linked definition at naturals and values: the most primitive calls and
+operations that a run makes. It is a function of the code. It cannot be one of the meaning:
+two definitions with one meaning may differ in the work they do without an operation. -/
+def costLinked (I : Interpretation) (store : Store) (entry : Digest) :
+    Option (List Nat → List (Val I.carrier) → Nat) :=
   sorry
 
 end

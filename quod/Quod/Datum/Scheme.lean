@@ -49,13 +49,20 @@ set_option warn.sorry false in
 /-- The tag: the digest of what `verify` reaches and of the scheme's static arguments. -/
 def Scheme.tag (store : Store) (scheme : Scheme) : Digest := sorry
 
+/-- A goal of a release with what closes it, by name: the declaration that states it, the
+theorem of that statement, and the registry entries that the theorem leaves open. -/
+structure Closed where
+  goal : Goal
+  claim : String
+  proof : String
+  hypotheses : List String
+
 /-- What a release says of itself. -/
 structure Manifest where
   tag : Digest
   /-- The digest of what `prove` reaches. -/
   prover : Digest
-  /-- Each goal with the name of its theorem and the registry entries the theorem uses. -/
-  goals : List (Goal × String × List String)
+  goals : List Closed
 
 end
 

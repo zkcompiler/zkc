@@ -18,7 +18,7 @@ filler has the slot's type at the families (HOLE(datum.link.check)); `reach`
 
 namespace Quod.Datum
 
-public section
+@[expose] public section
 
 /-- An item with its families and slots bound. -/
 structure Linked where
