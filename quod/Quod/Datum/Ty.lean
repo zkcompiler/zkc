@@ -1,0 +1,257 @@
+module
+
+public import Quod.Datum.Key
+
+/-!
+# Written types
+
+A written type is data. Its lengths and bounds are static expressions: they may mention the
+natural parameters of the definition and the public naturals in scope (the index of an
+enclosing loop, an argument of a family), so the type of what a round sends may change by
+round.
+
+A definition has two kinds of static parameters that a type can mention, each counted on its
+own: naturals, and families of types with an arity (a type parameter is a family of arity
+zero). Variables are positions, the innermost first; names are not part of a type.
+
+`Ty.eval` gives the ground type of a written type at values of the parameters. Evaluation is
+total: a position out of range is zero or the empty tuple, a subtraction stops at zero, and a
+division by zero is zero. `Ty.wellScoped` is the check that no position is out of range.
+
+Records and variants are structural here. The names of fields and of cases are names, so they
+are outside the bytes; that two declared records with equal fields are different types is a
+rule of the source language.
+-/
+
+namespace Quod.Datum
+
+@[expose] public section
+
+/-! ## Static expressions -/
+
+/-- A natural that is known when the static parameters are: a length, a bound, an argument. -/
+inductive NatExpr where
+  | literal (value : Nat)
+  /-- A natural parameter of the definition, by its position among them. -/
+  | parameter (position : Nat)
+  /-- A public natural in scope, the innermost first. -/
+  | index (depth : Nat)
+  | add (left right : NatExpr)
+  /-- Subtraction that stops at zero. -/
+  | sub (left right : NatExpr)
+  | mul (left right : NatExpr)
+  /-- Division; zero when the divisor is zero. -/
+  | div (left right : NatExpr)
+  | pow (base exponent : NatExpr)
+  deriving BEq
+
+/-- The value of a static expression at the natural parameters `naturals` and the public
+naturals `indices`. -/
+def NatExpr.eval (naturals indices : List Nat) : NatExpr → Nat
+  | .literal value => value
+  | .parameter position => naturals.getD position 0
+  | .index depth => indices.getD depth 0
+  | .add left right => left.eval naturals indices + right.eval naturals indices
+  | .sub left right => left.eval naturals indices - right.eval naturals indices
+  | .mul left right => left.eval naturals indices * right.eval naturals indices
+  | .div left right => left.eval naturals indices / right.eval naturals indices
+  | .pow base exponent => base.eval naturals indices ^ exponent.eval naturals indices
+
+/-! ## Types -/
+
+/-- A written type. -/
+inductive Ty where
+  | bool
+  | nat
+  /-- The naturals below `bound`. -/
+  | bounded (bound : NatExpr)
+  /-- A sequence of bytes of any length. -/
+  | bytes
+  /-- A primitive type of the vocabulary. -/
+  | primitive (key : Key)
+  /-- A sequence of `length` items. -/
+  | sequence (item : Ty) (length : NatExpr)
+  | tuple (items : List Ty)
+  /-- One of the cases, by position. -/
+  | variant (cases : List Ty)
+  /-- A family parameter of the definition, by its position among them, at arguments. -/
+  | parameter (position : Nat) (arguments : List NatExpr)
+  deriving BEq
+
+/-- A written type at values of the static parameters: lengths and bounds are numbers. -/
+inductive GroundTy where
+  | bool
+  | nat
+  | bounded (bound : Nat)
+  | bytes
+  | primitive (key : Key)
+  | sequence (item : GroundTy) (length : Nat)
+  | tuple (items : List GroundTy)
+  | variant (cases : List GroundTy)
+  deriving BEq
+
+mutual
+
+/-- The ground type of a written type at the natural parameters `naturals`, the family
+parameters `families` and the public naturals `indices`. -/
+def Ty.eval (naturals : List Nat) (families : List (List Nat → GroundTy)) (indices : List Nat) :
+    Ty → GroundTy
+  | .bool => .bool
+  | .nat => .nat
+  | .bounded bound => .bounded (bound.eval naturals indices)
+  | .bytes => .bytes
+  | .primitive key => .primitive key
+  | .sequence item length =>
+    .sequence (item.eval naturals families indices) (length.eval naturals indices)
+  | .tuple items => .tuple (Ty.evalAll naturals families indices items)
+  | .variant cases => .variant (Ty.evalAll naturals families indices cases)
+  | .parameter position arguments =>
+    (families.getD position fun _ => .tuple []) (arguments.map (·.eval naturals indices))
+termination_by structural type => type
+
+/-- The ground types of a list of written types. -/
+def Ty.evalAll (naturals : List Nat) (families : List (List Nat → GroundTy))
+    (indices : List Nat) : List Ty → List GroundTy
+  | [] => []
+  | type :: rest =>
+    type.eval naturals families indices :: Ty.evalAll naturals families indices rest
+termination_by structural types => types
+
+end
+
+/-- The value of a family that is written as the type `body` with its `arity` arguments as the
+innermost public naturals, the first argument outermost. -/
+def Ty.family (naturals : List Nat) (families : List (List Nat → GroundTy)) (indices : List Nat)
+    (body : Ty) : List Nat → GroundTy :=
+  fun arguments => body.eval naturals families (arguments.reverse ++ indices)
+
+end
+
+public section
+
+/-! ## The check of scope -/
+
+/-- Whether every position in the expression is in range: among `naturals` natural parameters
+and `indices` public naturals. -/
+def NatExpr.wellScoped (naturals indices : Nat) : NatExpr → Bool
+  | .literal _ => true
+  | .parameter position => position < naturals
+  | .index depth => depth < indices
+  | .add left right | .sub left right | .mul left right | .div left right | .pow left right =>
+    left.wellScoped naturals indices && right.wellScoped naturals indices
+
+mutual
+
+/-- Whether every position in the type is in range and every family has as many arguments as
+its arity: among `naturals` natural parameters, the families of arities `families` and
+`indices` public naturals. -/
+def Ty.wellScoped (naturals : Nat) (families : List Nat) (indices : Nat) : Ty → Bool
+  | .bool | .nat | .bytes | .primitive _ => true
+  | .bounded bound => bound.wellScoped naturals indices
+  | .sequence item length =>
+    item.wellScoped naturals families indices && length.wellScoped naturals indices
+  | .tuple items => Ty.wellScopedAll naturals families indices items
+  | .variant cases => Ty.wellScopedAll naturals families indices cases
+  | .parameter position arguments =>
+    families[position]? == some arguments.length
+      && arguments.all (·.wellScoped naturals indices)
+termination_by structural type => type
+
+/-- Whether every type of the list is well scoped. -/
+def Ty.wellScopedAll (naturals : Nat) (families : List Nat) (indices : Nat) : List Ty → Bool
+  | [] => true
+  | type :: rest =>
+    type.wellScoped naturals families indices && Ty.wellScopedAll naturals families indices rest
+termination_by structural types => types
+
+end
+
+/-! ## Canonical bytes
+
+A constructor is written as its tag, then its fields in order. The tags are fixed: a
+constructor that is added takes a new tag, and no tag is given a second meaning. -/
+
+/-- A static expression after `out`. -/
+def NatExpr.write (out : ByteArray) : NatExpr → ByteArray
+  | .literal value => Bytes.writeNat (Bytes.writeNat out 0) value
+  | .parameter position => Bytes.writeNat (Bytes.writeNat out 1) position
+  | .index depth => Bytes.writeNat (Bytes.writeNat out 2) depth
+  | .add left right => right.write (left.write (Bytes.writeNat out 3))
+  | .sub left right => right.write (left.write (Bytes.writeNat out 4))
+  | .mul left right => right.write (left.write (Bytes.writeNat out 5))
+  | .div left right => right.write (left.write (Bytes.writeNat out 6))
+  | .pow base exponent => exponent.write (base.write (Bytes.writeNat out 7))
+
+/-- A static expression that is nested at most `depth` deep. -/
+private def NatExpr.readWithin : (depth : Nat) → Bytes.Reader NatExpr
+  | 0 => throw .truncated
+  | depth + 1 => do
+    let both (make : NatExpr → NatExpr → NatExpr) : Bytes.Reader NatExpr := do
+      let left ← NatExpr.readWithin depth
+      return make left (← NatExpr.readWithin depth)
+    match ← Bytes.readNat with
+    | 0 => .literal <$> Bytes.readNat
+    | 1 => .parameter <$> Bytes.readNat
+    | 2 => .index <$> Bytes.readNat
+    | 3 => both .add
+    | 4 => both .sub
+    | 5 => both .mul
+    | 6 => both .div
+    | 7 => both .pow
+    | tag => throw (.unknownTag "static expression" tag)
+
+/-- A static expression. An expression is nested less deep than it has bytes. -/
+def NatExpr.read : Bytes.Reader NatExpr := do
+  NatExpr.readWithin (← ReaderT.read).size
+
+mutual
+
+/-- A written type after `out`. -/
+def Ty.write (out : ByteArray) : Ty → ByteArray
+  | .bool => Bytes.writeNat out 0
+  | .nat => Bytes.writeNat out 1
+  | .bounded bound => bound.write (Bytes.writeNat out 2)
+  | .bytes => Bytes.writeNat out 3
+  | .primitive key => key.write (Bytes.writeNat out 4)
+  | .sequence item length => length.write (item.write (Bytes.writeNat out 5))
+  | .tuple items => Ty.writeAll (Bytes.writeNat (Bytes.writeNat out 6) items.length) items
+  | .variant cases => Ty.writeAll (Bytes.writeNat (Bytes.writeNat out 7) cases.length) cases
+  | .parameter position arguments =>
+    Bytes.writeList NatExpr.write (Bytes.writeNat (Bytes.writeNat out 8) position) arguments
+termination_by structural type => type
+
+/-- The types of a list after `out`, one after another, without their count. -/
+def Ty.writeAll (out : ByteArray) : List Ty → ByteArray
+  | [] => out
+  | type :: rest => Ty.writeAll (type.write out) rest
+termination_by structural types => types
+
+end
+
+/-- A written type that is nested at most `depth` deep. -/
+private def Ty.readWithin : (depth : Nat) → Bytes.Reader Ty
+  | 0 => throw .truncated
+  | depth + 1 => do
+    match ← Bytes.readNat with
+    | 0 => return .bool
+    | 1 => return .nat
+    | 2 => .bounded <$> NatExpr.read
+    | 3 => return .bytes
+    | 4 => .primitive <$> Key.read
+    | 5 => do
+      let item ← Ty.readWithin depth
+      return .sequence item (← NatExpr.read)
+    | 6 => .tuple <$> Bytes.readList (Ty.readWithin depth)
+    | 7 => .variant <$> Bytes.readList (Ty.readWithin depth)
+    | 8 => do
+      let position ← Bytes.readNat
+      return .parameter position (← Bytes.readList NatExpr.read)
+    | tag => throw (.unknownTag "type" tag)
+
+/-- A written type. A type is nested less deep than it has bytes. -/
+def Ty.read : Bytes.Reader Ty := do
+  Ty.readWithin (← ReaderT.read).size
+
+end
+
+end Quod.Datum
