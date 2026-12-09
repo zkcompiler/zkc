@@ -15,8 +15,10 @@ The project has three parts, each a build unit of its own:
 
 ## Status
 
-The branch `next` rebuilds the project from an empty tree. It holds the repository's checks and
-guides, and no part above yet. The implementation that builds today is on the
+The branch `next` rebuilds the project from an empty tree. Of the parts above it holds the
+beginning of Quod: the form in which compiled code is written as bytes and identified by a
+digest. There is no language and no compiler yet; the [development guide](docs/development.md)
+lists what exists. The implementation that builds today is on the
 [`main` branch](https://github.com/zkcompiler/zkc/tree/main).
 
 ## Read more
