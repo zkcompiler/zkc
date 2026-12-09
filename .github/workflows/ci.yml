@@ -19,7 +19,7 @@ defaults:
 
 jobs:
   check:
-    name: Public tree and documents
+    name: Public tree, documents and Lean sources
     runs-on: [self-hosted, linux, x64, zkc-ci]
     timeout-minutes: 10
     steps:
@@ -32,6 +32,8 @@ jobs:
         run: bash .github/scripts/public-tree-guard.sh
       - name: Check documentation links, fragments and reachability
         run: python3 scripts/check_docs.py
+      - name: Check Lean sources for stray diagnostic commands and length
+        run: python3 scripts/check_lean_hygiene.py
 
   required:
     name: Required CI

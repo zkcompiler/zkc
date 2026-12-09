@@ -44,8 +44,8 @@ short and topical — `feat/…`, `fix/…`, `docs/…`, `test/…`.
 1. Run the checks that the change needs, as the
    [development guide](../docs/development.md) describes. Every change runs
    `just check`, which is also what CI runs; CI builds nothing. A change to
-   code also builds and tests what it touches, locally. State what you ran
-   and its result in the pull request.
+   a Lean package also runs `just test`, or the part of it that the change
+   affects, locally. State what you ran and its result in the pull request.
 2. Open the pull request and write its title and body as described below.
    The [pull request template](PULL_REQUEST_TEMPLATE.md) gives the sections.
 3. Respond to review on the branch. What review confirms is fixed in the
