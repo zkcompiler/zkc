@@ -13,8 +13,17 @@ build:
 test:
     cd quod && lake build --iofail Quod QuodTests
 
-# Run the checks that need no build: the public tree, the documents and Lean source hygiene.
+# Build the package `demonstrandum`. The first build fetches and builds its dependencies.
+build-demonstrandum:
+    cd demonstrandum && lake build --iofail
+
+# Build `demonstrandum` and its tests.
+test-demonstrandum:
+    cd demonstrandum && lake build --iofail Demonstrandum DemonstrandumTests
+
+# Run the checks that need no build: the public tree, the documents, Lean source hygiene and the holes.
 check:
     bash .github/scripts/public-tree-guard.sh
     python3 scripts/check_docs.py
     python3 scripts/check_lean_hygiene.py
+    python3 scripts/check_holes.py

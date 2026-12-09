@@ -1,0 +1,279 @@
+#!/usr/bin/env python3
+"""Check that `sorry` appears only at a marked hole, and that the holes are the listed ones.
+
+A hole is a declaration whose body is still open. Its form in a source is exact:
+
+    set_option warn.sorry false in
+    /-- What the declaration is.
+
+    HOLE(<name>): what is owed. -/
+    def <declaration> ... := sorry
+
+The option covers that declaration alone, the marker is in its documentation comment, and
+the declaration starts in the first column. This check reads every Lean source that git
+tracks or would track and refuses:
+
+- a `sorry` outside a hole, and `sorryAx` or `admit` anywhere;
+- the option `warn.sorry` set otherwise than `false in` before a marked declaration, and set
+  in a Lake file;
+- a hole with no `sorry` in it (a filled hole drops its option and its marker);
+- a marker `HOLE(` outside the documentation comment of a hole;
+- an `axiom`, and the option `debug.skipKernelTC`;
+- a difference between the holes of the sources and the rows of `docs/holes.md`.
+
+It builds nothing. Before it reads the tree it runs its own cases, so a rule that stopped
+refusing fails the check.
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+import re
+import subprocess
+import sys
+
+from check_lean_hygiene import ROOT, Token, lean_sources, tokenize
+
+LIST = ROOT / "docs" / "holes.md"
+
+DECLARATIONS = frozenset({"def", "theorem", "lemma", "abbrev", "instance", "opaque"})
+MODIFIERS = frozenset({"private", "protected", "public", "noncomputable", "partial", "meta"})
+MARKER_RE = re.compile(r"HOLE\(([A-Za-z0-9.]*)\)")
+ROW_RE = re.compile(r"^\| `([^`]+)` \| `([^`]+)` \| `([^`]+)` \|")
+
+Hole = tuple[str, str, str]  # marker name, declaration, path
+
+
+def _is(tok: Token, kind: str, text: str) -> bool:
+    return tok.kind == kind and tok.text == text
+
+
+def _option_at(tokens: list[Token], idx: int, head: str, tail: str) -> bool:
+    """Whether the tokens from `idx` spell the option name `head.tail`."""
+    return (
+        idx + 2 < len(tokens)
+        and _is(tokens[idx], "IDENT", head)
+        and _is(tokens[idx + 1], "PUNCT", ".")
+        and _is(tokens[idx + 2], "IDENT", tail)
+    )
+
+
+def check_text(text: str, label: str) -> tuple[list[Hole], list[str]]:
+    """The holes of one source and what is refused in it."""
+    tokens = tokenize(text)
+    lines = text.splitlines()
+    holes: list[Hole] = []
+    findings: list[str] = []
+    allowed: set[int] = set()  # indices of `sorry` tokens inside a hole, or in the option name
+    marker_lines: set[int] = set()
+    n = len(tokens)
+
+    for idx, tok in enumerate(tokens):
+        if not (_is(tok, "IDENT", "set_option") and _option_at(tokens, idx + 1, "warn", "sorry")):
+            continue
+        allowed.add(idx + 3)
+        where = f"{label}:{tok.line}"
+        if not (
+            idx + 5 < n
+            and _is(tokens[idx + 4], "IDENT", "false")
+            and _is(tokens[idx + 5], "IDENT", "in")
+            and tok.col == 0
+        ):
+            findings.append(f"{where}: `warn.sorry` is set only as `false in`, before a hole")
+            continue
+        start = idx + 6
+        cursor = start
+        # Attributes `@[...]` and modifiers before the keyword.
+        while cursor < n:
+            if _is(tokens[cursor], "PUNCT", "@"):
+                while cursor < n and not _is(tokens[cursor], "PUNCT", "]"):
+                    cursor += 1
+                cursor += 1
+            elif tokens[cursor].kind == "IDENT" and tokens[cursor].text in MODIFIERS:
+                cursor += 1
+            else:
+                break
+        if not (
+            cursor < n
+            and tokens[cursor].kind == "IDENT"
+            and tokens[cursor].text in DECLARATIONS
+            and tokens[start].col == 0
+        ):
+            findings.append(f"{where}: `warn.sorry` is not followed by a declaration")
+            continue
+        keyword = cursor
+        parts: list[str] = []
+        cursor += 1
+        while cursor < n and tokens[cursor].kind == "IDENT":
+            parts.append(tokens[cursor].text)
+            if cursor + 2 < n and _is(tokens[cursor + 1], "PUNCT", ".") and (
+                tokens[cursor + 2].kind == "IDENT"
+            ):
+                cursor += 2
+            else:
+                break
+        name = ".".join(parts)
+        if not name:
+            findings.append(f"{where}: a hole is a named declaration")
+            continue
+        # The declaration ends where the next command starts: the next token in the first
+        # column on a later line.
+        end = keyword + 1
+        while end < n and not (tokens[end].col == 0 and tokens[end].line > tokens[keyword].line):
+            end += 1
+        inside = [
+            position for position in range(start, end)
+            if _is(tokens[position], "IDENT", "sorry")
+            and not (position >= 2 and _option_at(tokens, position - 2, "warn", "sorry"))
+        ]
+        if not inside:
+            findings.append(f"{where}: the hole `{name}` holds no `sorry`; drop its option and marker")
+        allowed.update(inside)
+        # The documentation comment lies between the option and the declaration.
+        comment = lines[tok.line : tokens[start].line - 1]
+        markers = [
+            (tok.line + 1 + offset, found.group(1))
+            for offset, line in enumerate(comment)
+            for found in MARKER_RE.finditer(line)
+        ]
+        if len(markers) != 1 or not markers[0][1]:
+            findings.append(
+                f"{where}: the hole `{name}` has exactly one marker `HOLE(<name>)` in its comment"
+            )
+            continue
+        marker_lines.add(markers[0][0])
+        holes.append((markers[0][1], name, label))
+
+    for idx, tok in enumerate(tokens):
+        if tok.kind != "IDENT":
+            continue
+        after_dot = idx > 0 and _is(tokens[idx - 1], "PUNCT", ".")
+        where = f"{label}:{tok.line}"
+        if tok.text == "sorry" and idx not in allowed:
+            findings.append(f"{where}: `sorry` outside a marked hole")
+        elif tok.text in ("sorryAx", "admit"):
+            findings.append(f"{where}: `{tok.text}`")
+        elif tok.text == "axiom" and not after_dot:
+            findings.append(f"{where}: an `axiom`")
+        elif _option_at(tokens, idx, "debug", "skipKernelTC"):
+            findings.append(f"{where}: the option `debug.skipKernelTC`")
+
+    for number, line in enumerate(lines, start=1):
+        if "HOLE(" in line and number not in marker_lines:
+            findings.append(f"{label}:{number}: a marker `HOLE(` outside the comment of a hole")
+
+    return holes, findings
+
+
+def lake_files() -> list[Path]:
+    listing = subprocess.run(
+        ["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--",
+         "*lakefile.toml", "*lakefile.lean"],
+        cwd=ROOT, check=True, capture_output=True).stdout
+    paths = [ROOT / name.decode() for name in listing.split(b"\0") if name]
+    return sorted(path for path in paths if path.is_file())
+
+
+def listed() -> tuple[list[Hole], list[str]]:
+    """The rows of the list of holes."""
+    if not LIST.is_file():
+        return [], [f"{LIST.relative_to(ROOT)}: the list of holes is missing"]
+    rows = [
+        (found.group(1), found.group(2), found.group(3))
+        for line in LIST.read_text(encoding="utf-8").splitlines()
+        if (found := ROW_RE.match(line))
+    ]
+    return rows, []
+
+
+HOLE_CASE = """set_option warn.sorry false in
+/-- What it is.
+
+HOLE(part.name): the body. -/
+@[no_expose] def Thing.value (n : Nat) :
+    Nat :=
+  sorry
+
+def other : Nat := 1
+"""
+
+# Each case: a source, the holes it has, and a word of each finding it must give.
+CASES: list[tuple[str, list[Hole], list[str]]] = [
+    (HOLE_CASE, [("part.name", "Thing.value", "case")], []),
+    ("def bare : Nat := sorry\n", [], ["outside a marked hole"]),
+    ("theorem t : True := by\n  sorry\n", [], ["outside a marked hole"]),
+    ("set_option warn.sorry false\n\ndef bare : Nat := sorry\n", [],
+     ["only as `false in`", "outside a marked hole"]),
+    ("set_option warn.sorry false in\n/-- No marker. -/\ndef bare : Nat := sorry\n", [],
+     ["exactly one marker"]),
+    ("set_option warn.sorry false in\n/-- Filled.\n\nHOLE(a.b): done. -/\ndef full : Nat := 1\n",
+     [("a.b", "full", "case")], ["holds no `sorry`"]),
+    (HOLE_CASE + "\ndef second : Nat := sorry\n", [("part.name", "Thing.value", "case")],
+     ["outside a marked hole"]),
+    ("/-! HOLE(a.b): owed. -/\n\ndef fine : Nat := 1\n", [], ["outside the comment of a hole"]),
+    ("axiom choice : False\n", [], ["an `axiom`"]),
+    ("theorem t : True := by\n  admit\n", [], ["`admit`"]),
+    ("def t : Nat := sorryAx Nat\n", [], ["`sorryAx`"]),
+    ("set_option debug.skipKernelTC true in\ndef t : Nat := 1\n", [], ["debug.skipKernelTC"]),
+    ("-- sorry in a comment\ndef text : String := \"sorry\"\n", [], []),
+]
+
+
+def self_test() -> list[str]:
+    failures: list[str] = []
+    for number, (source, holes, words) in enumerate(CASES, start=1):
+        found, findings = check_text(source, "case")
+        if found != holes:
+            failures.append(f"own case {number}: holes {found}, expected {holes}")
+        if len(findings) != len(words) or any(
+            word not in finding for word, finding in zip(words, findings)
+        ):
+            failures.append(f"own case {number}: findings {findings}, expected {words}")
+    return failures
+
+
+def main() -> int:
+    failures = self_test()
+    if failures:
+        for line in failures:
+            print(line, file=sys.stderr)
+        return 1
+
+    holes: list[Hole] = []
+    findings: list[str] = []
+    for path in lean_sources():
+        rel = str(path.relative_to(ROOT))
+        found, refused = check_text(path.read_text(encoding="utf-8"), rel)
+        holes.extend(found)
+        findings.extend(refused)
+    for path in lake_files():
+        text = path.read_text(encoding="utf-8")
+        for option in ("warn.sorry", "skipKernelTC"):
+            if option in text:
+                findings.append(f"{path.relative_to(ROOT)}: a Lake file sets `{option}`")
+
+    names = [name for name, _, _ in holes]
+    for name in sorted({name for name in names if names.count(name) > 1}):
+        findings.append(f"the marker `HOLE({name})` is on more than one declaration")
+
+    rows, missing = listed()
+    findings.extend(missing)
+    list_label = str(LIST.relative_to(ROOT))
+    for hole in sorted(set(holes) - set(rows)):
+        findings.append(f"{list_label}: no row for the hole `{hole[0]}` (`{hole[1]}` in {hole[2]})")
+    for row in sorted(set(rows) - set(holes)):
+        findings.append(f"{list_label}: the row `{row[0]}` (`{row[1]}` in {row[2]}) is no hole of the sources")
+    if len(rows) != len(set(rows)):
+        findings.append(f"{list_label}: a row is repeated")
+
+    if findings:
+        for line in findings:
+            print(line, file=sys.stderr)
+        print(f"holes: {len(findings)} finding(s)", file=sys.stderr)
+        return 1
+    print(f"holes: {len(holes)} marked, as listed")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

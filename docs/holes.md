@@ -1,0 +1,63 @@
+# Holes
+
+The branch `next` is built top-down: the data types, the signatures that cross a part and the
+statements that other parts use come first, and compile together, before the bodies behind
+them are written. A body that is still open is a *hole*: a declaration whose body is `sorry`.
+This page lists every hole. It is empty when the rebuild is complete.
+
+## The form of a hole
+
+```lean
+set_option warn.sorry false in
+/-- What the declaration is.
+
+HOLE(<name>): what is owed. -/
+def <declaration> ... := sorry
+```
+
+The option covers that one declaration, the marker is in its documentation comment, and the
+declaration starts in the first column. A definition that is a hole is not exposed
+(`@[no_expose]`) where another module could otherwise unfold it, since any two uses of an
+open body would then be equal by definition.
+
+## What is checked
+
+`just check` runs `scripts/check_holes.py`, which builds nothing and refuses:
+
+- a `sorry` outside a hole, and `sorryAx` or `admit` anywhere;
+- the option `warn.sorry` set in any other way, or in a Lake file;
+- a hole that holds no `sorry`, and a marker outside the comment of a hole;
+- an `axiom`, and the option `debug.skipKernelTC`;
+- a difference between the holes of the sources and the table below.
+
+So a new hole is a new row in a pull request, and a pull request that fills a hole removes
+its row, its option and its marker.
+
+## What a hole means for a theorem
+
+A theorem that reaches a hole is not a result: Lean reports the axiom `sorryAx` among the
+axioms of that theorem. A statement about code is published only when its axioms are the
+three of the [contribution guide](../.github/CONTRIBUTING.md#change-requirements), so a hole
+blocks exactly the statements that depend on it.
+
+## The holes
+
+| Marker | Declaration | Source | What is owed |
+|---|---|---|---|
+| `datum.check.vocabulary` | `Vocabulary.check` | `quod/Quod/Datum/Check.lean` | the rules of a unit's vocabulary |
+| `datum.check.definition` | `Def.check` | `quod/Quod/Datum/Check.lean` | the rules of a definition that the printer prints |
+| `datum.check.package` | `Package.check` | `quod/Quod/Datum/Check.lean` | the rules of a package |
+| `datum.check.description` | `Description.check` | `quod/Quod/Datum/Check.lean` | the rules of a description of an interaction |
+| `datum.link.reach` | `Store.reach` | `quod/Quod/Datum/Link.lean` | everything that a linked item reaches |
+| `datum.scheme.tag` | `Scheme.tag` | `quod/Quod/Datum/Scheme.lean` | the tag of a scheme |
+| `semantics.core` | `coreFunction` | `demonstrandum/Demonstrandum/Semantics/Spec/Signature.lean` | the meaning of the core functions |
+| `semantics.eval` | `eval` | `demonstrandum/Demonstrandum/Semantics/Spec/Eval.lean` | the interpreter of a definition |
+| `semantics.evalPackage` | `evalPackage` | `demonstrandum/Demonstrandum/Semantics/Spec/Eval.lean` | the interpreter of a package |
+| `semantics.cost` | `cost` | `demonstrandum/Demonstrandum/Semantics/Spec/Eval.lean` | the cost of code |
+| `semantics.instantiate` | `eval_instantiate` | `demonstrandum/Demonstrandum/Semantics/Instantiate.lean` | the proof of the law of instantiation |
+| `security.games` | `property` | `demonstrandum/Demonstrandum/Security/Spec/GoalStatement.lean` | the game of each property |
+| `security.reduction` | `solver` | `demonstrandum/Demonstrandum/Security/Spec/GoalStatement.lean` | the player that a reduction builds |
+
+Parts that have no declaration yet are not holes and are not listed: the canonical bytes of
+definitions, descriptions, linked items and schemes; the derivation of readable definitions;
+the gate of a release; the printer; the frontend.

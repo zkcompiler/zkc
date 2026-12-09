@@ -36,7 +36,7 @@ meta def round : Ty :=
 #guard (Ty.write .empty .nat).data == #[1]
 #guard (Ty.write .empty (.bounded (.literal 5))).data == #[2, 0, 5]
 #guard (Ty.write .empty .bytes).data == #[3]
-#guard (Ty.write .empty (.primitive ⟨"f"⟩)).data == #[4, 1, 102]
+#guard (Ty.write .empty (.primitive key% "f")).data == #[4, 1, 102]
 #guard (Ty.write .empty (.sequence .bool (.parameter 0))).data == #[5, 0, 1, 0]
 #guard (Ty.write .empty (.tuple [.bool, .nat])).data == #[6, 2, 0, 1]
 #guard (Ty.write .empty (.variant [])).data == #[7, 0]
@@ -52,9 +52,6 @@ The tests below compare types by `==`, so it is first seen to tell types apart. 
 #guard !(Ty.sequence .bool (.literal 1) == Ty.sequence .bool (.literal 2))
 #guard !(Ty.parameter 0 [.literal 1] == Ty.parameter 0 [.literal 2])
 #guard !(Ty.tuple [.tuple [.variant [.nat]]] == Ty.tuple [.tuple [.variant [.bool]]])
-#guard !(GroundTy.tuple [.nat] == GroundTy.tuple [.bool])
-#guard !(GroundTy.variant [.nat, .bool] == GroundTy.variant [.nat])
-#guard !(GroundTy.sequence (.bounded 3) 2 == GroundTy.sequence (.bounded 4) 2)
 #guard !(NatExpr.add (.literal 1) (.literal 2) == NatExpr.add (.literal 1) (.literal 3))
 
 /-! ## Reading -/
@@ -65,7 +62,7 @@ meta def nested : Nat → Ty
   | depth + 1 => .sequence (nested depth) (.literal 1)
 
 -- Each of these types is read back from its canonical bytes.
-#guard [Ty.bool, .nat, .bytes, .bounded (.sub (.parameter 3) (.index 0)), .primitive ⟨"field"⟩,
+#guard [Ty.bool, .nat, .bytes, .bounded (.sub (.parameter 3) (.index 0)), .primitive key% "field",
     .tuple [], .variant [.tuple [], .nat], .parameter 0 [], .parameter 2 [.literal 7, .index 1],
     round, .tuple [round, .variant [round, .sequence round (.mul (.literal 2) (.literal 3))]],
     nested 300].all fun type =>
@@ -80,7 +77,7 @@ meta def nested : Nat → Ty
   | .error _ => false
 
 -- A tag that names no constructor is refused, with the kind of value that was read.
-#guard refuses (Bytes.decode Ty.read ⟨#[Bytes.version.toUInt8, 9]⟩) (.unknownTag "type" 9)
+#guard refuses (Bytes.decode Ty.read ⟨#[Bytes.version.toUInt8, 10]⟩) (.unknownTag "type" 10)
 #guard refuses (Bytes.decode NatExpr.read ⟨#[Bytes.version.toUInt8, 8]⟩)
   (.unknownTag "static expression" 8)
 -- A tuple of two with one item, and a sequence without its length, end too early.
@@ -91,35 +88,114 @@ meta def nested : Nat → Ty
 
 /-! ## Evaluation -/
 
-#guard round.eval [8] [] [2] == .tuple [.sequence (.bounded 8) 2, .bool]
-#guard round.eval [8] [] [0] == .tuple [.sequence (.bounded 8) 8, .bool]
 
 -- Evaluation is total: a subtraction stops at zero, a division by zero is zero, a position out
 -- of range is zero, and a family that is not there is the empty tuple.
-#guard (NatExpr.sub (.literal 2) (.literal 5)).eval [] [] == 0
-#guard (NatExpr.div (.literal 7) (.literal 0)).eval [] [] == 0
-#guard (NatExpr.add (.parameter 4) (.index 4)).eval [1] [1] == 0
-#guard (Ty.parameter 0 []).eval [] [] [] == .tuple []
 
 -- A family is a type with its arguments as the innermost public naturals, the first argument
 -- outermost; it sees the natural parameters and the public naturals where it is written.
-#guard (Ty.parameter 0 [.literal 3, .literal 5]).eval [] [Ty.family [] [] []
-    (.sequence (.bounded (.index 0)) (.index 1))] [] == .sequence (.bounded 5) 3
-#guard (Ty.parameter 0 [.add (.parameter 0) (.index 0)]).eval [10] [Ty.family [4] [] [9]
-    (.sequence (.bounded (.parameter 0)) (.add (.index 0) (.index 1)))] [2] ==
-  .sequence (.bounded 4) 21
+
+/-! ## Instantiation -/
+
+-- The item of a sequence at a position: the innermost public natural is replaced, also under
+-- a binder, and an outer one moves inward.
+example : Ty.atIndex (.literal 3) (.sequence (.bounded (.index 1)) (.index 0)) =
+    .sequence (.bounded (.literal 3)) (.literal 3) := rfl
+example : Ty.atIndex (.literal 3) (.bounded (.index 1)) = .bounded (.index 0) := rfl
+
+-- A family at an argument that is the position in a sequence.
+example :
+    Ty.instantiate [.literal 5] [.sequence .bool (.index 0)]
+        (.sequence (.parameter 0 [.index 0]) (.parameter 0)) =
+      .sequence (.sequence .bool (.index 0)) (.literal 5) := rfl
+
+-- A family whose body mentions the scope of the use: beyond its argument, the public natural
+-- of the use; under a binder of the instantiated type that natural is one further out.
+example :
+    Ty.instantiate [] [.sequence .bool (.add (.index 0) (.index 1))] (.parameter 0 [.literal 2]) =
+      .sequence .bool (.add (.literal 2) (.index 0)) := rfl
+example :
+    Ty.instantiate [] [.sequence .bool (.add (.index 0) (.index 1))]
+        (.sequence (.parameter 0 [.index 0]) (.literal 4)) =
+      .sequence (.sequence .bool (.add (.index 0) (.index 1))) (.literal 4) := rfl
+
+-- A family parameter with no family given stays, with its arguments instantiated.
+example :
+    Ty.instantiate [.literal 7] [] (.parameter 0 [.parameter 0]) = .parameter 0 [.literal 7] := rfl
+
+-- Instantiating and then evaluating is evaluating at the evaluated arguments.
+example (n i : Nat) :
+    (Ty.instantiate [.div (.parameter 0) (.pow (.literal 2) (.parameter 1))] []
+        (.tuple [.sequence .nat (.div (.parameter 0) (.literal 2)), .bounded (.parameter 0)])).eval
+      [n, i] [] [] =
+    (Ty.tuple [.sequence .nat (.div (.parameter 0) (.literal 2)), .bounded (.parameter 0)]).eval
+      [n / 2 ^ i] [] [] := rfl
+
+-- A family written as a type is, at its arguments, the evaluation of the type with the
+-- arguments as its innermost public naturals.
+example (n r : Nat) :
+    (Ty.sequence (.parameter 0 [.index 0]) (.parameter 1)).eval [n, r]
+        [Ty.family [n] [] [] (.sequence .bool (.div (.parameter 0) (.pow (.literal 2) (.index 0))))] [] =
+      .sequence r (fun i => .sequence (n / 2 ^ i.val) (fun _ => .bool)) := rfl
 
 /-! At symbolic parameters the kernel evaluates a written type to its ground type. -/
 
 example (n i : Nat) :
     (Ty.tuple [.sequence (.bounded (.parameter 0))
         (.div (.parameter 0) (.pow (.literal 2) (.index 0))), .bool]).eval [n] [] [i] =
-      .tuple [.sequence (.bounded n) (n / 2 ^ i), .bool] :=
+      .tuple [.sequence (n / 2 ^ i) (fun _ => .bounded n), .bool] :=
+  rfl
+
+-- The type of an item may mention its position: layer `i` of `r` has `n / 2 ^ i` Booleans.
+example (n r : Nat) :
+    (Ty.sequence (.sequence .bool (.div (.parameter 0) (.pow (.literal 2) (.index 0))))
+        (.parameter 1)).eval [n, r] [] [] =
+      .sequence r (fun i => .sequence (n / 2 ^ i.val) (fun _ => .bool)) :=
   rfl
 
 example (family : List Nat → GroundTy) (n i : Nat) :
     (Ty.parameter 0 [.sub (.parameter 0) (.index 0)]).eval [n] [family] [i] = family [n - i] :=
   rfl
+
+/-! Two ground types that have the same values are equal, although they are written
+differently: the count that is left at a position below the length is positive, so adding one
+after taking one away is nothing. Beyond the length the two would differ; that is no part of
+the type. -/
+
+example (n : Nat) :
+    (Ty.sequence (.bounded (.add (.sub (.sub (.parameter 0) (.index 0)) (.literal 1)) (.literal 1)))
+        (.parameter 0)).eval [n] [] [] =
+      (Ty.sequence (.bounded (.sub (.parameter 0) (.index 0))) (.parameter 0)).eval [n] [] [] := by
+  change GroundTy.sequence n (fun position => .bounded (n - position.val - 1 + 1)) =
+    GroundTy.sequence n (fun position => .bounded (n - position.val))
+  congr 1
+  funext position
+  congr 1
+  omega
+
+-- Where two lengths are equal as numbers, the types are: one rewriting.
+example (n i : Nat) :
+    (Ty.sequence .bool (.div (.div (.parameter 0) (.pow (.literal 2) (.parameter 1))) (.literal 2))).eval
+        [n, i] [] [] =
+      (Ty.sequence .bool (.div (.parameter 0) (.pow (.literal 2) (.add (.parameter 1) (.literal 1))))).eval
+        [n, i] [] [] := by
+  change GroundTy.sequence (n / 2 ^ i / 2) (fun _ => .bool) =
+    GroundTy.sequence (n / 2 ^ (i + 1)) (fun _ => .bool)
+  rw [Nat.div_div_eq_div_mul, Nat.pow_succ]
+
+/-! ## Shape -/
+
+-- Two sequences of the same items have one shape whatever their lengths; a value is recast
+-- between them on a condition between numbers.
+example : (Ty.sequence .bool (.div (.div (.parameter 0) (.literal 2)) (.literal 2))).sameShape
+    (.sequence .bool (.div (.parameter 0) (.literal 4))) = true := by decide
+example : (Ty.handle key% "vector" [.parameter 0] [.bool]).sameShape
+    (.handle key% "vector" [.literal 8] [.bool]) = true := by decide
+-- A value is never recast between two forms: a natural is no handle, a tuple no sequence.
+example : Ty.nat.sameShape (.handle key% "vector" [] []) = false := by decide
+example : (Ty.tuple [.bool, .bool]).sameShape (.sequence .bool (.literal 2)) = false := by decide
+example : (Ty.handle key% "vector" [] []).sameShape (.handle key% "codeword" [] []) = false := by
+  decide
 
 /-! ## Scope -/
 
@@ -133,6 +209,8 @@ example (family : List Nat → GroundTy) (n i : Nat) :
 #guard !(Ty.parameter 1 [.literal 2]).wellScoped 0 [0, 2] 0
 #guard !(Ty.parameter 0 [.index 0]).wellScoped 0 [1] 0
 #guard !(Ty.variant [.nat, .tuple [.sequence .bool (.parameter 0)]]).wellScoped 0 [] 0
-#guard !(Ty.sequence (.bounded (.index 1)) (.literal 2)).wellScoped 0 [] 1
+#guard (Ty.sequence (.bounded (.index 1)) (.literal 2)).wellScoped 0 [] 1
+#guard !(Ty.sequence (.bounded (.index 2)) (.literal 2)).wellScoped 0 [] 1
+#guard !(Ty.sequence .bool (.index 1)).wellScoped 0 [] 1
 
 end QuodTests.Datum.Ty

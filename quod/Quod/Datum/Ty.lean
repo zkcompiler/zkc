@@ -43,7 +43,7 @@ inductive NatExpr where
   /-- Division; zero when the divisor is zero. -/
   | div (left right : NatExpr)
   | pow (base exponent : NatExpr)
-  deriving BEq
+  deriving DecidableEq
 
 /-- The value of a static expression at the natural parameters `naturals` and the public
 naturals `indices`. -/
@@ -69,26 +69,123 @@ inductive Ty where
   | bytes
   /-- A primitive type of the vocabulary. -/
   | primitive (key : Key)
-  /-- A sequence of `length` items. -/
+  /-- A sequence of `length` items. In `item` the position of the item is the innermost public
+  natural, so the type of an item may change with its position. -/
   | sequence (item : Ty) (length : NatExpr)
   | tuple (items : List Ty)
   /-- One of the cases, by position. -/
   | variant (cases : List Ty)
+  /-- A handle of an oracle message of a declared kind, at the kind's static arguments: its
+  naturals, and its types (a kind's families take no argument). -/
+  | handle (kind : Key) (naturals : List NatExpr) (types : List Ty)
   /-- A family parameter of the definition, by its position among them, at arguments. -/
   | parameter (position : Nat) (arguments : List NatExpr)
-  deriving BEq
 
-/-- A written type at values of the static parameters: lengths and bounds are numbers. -/
+/-! ## Equality
+
+Whether two written types are equal as data is decided by structure, so that it reduces by
+evaluation, also in the kernel. -/
+
+mutual
+
+/-- Whether two written types are equal as data. -/
+def Ty.decEq : (first second : Ty) → Decidable (first = second)
+  | .bool, .bool => isTrue rfl
+  | .nat, .nat => isTrue rfl
+  | .bounded bound, .bounded bound' =>
+    match (inferInstance : Decidable (bound = bound')) with
+    | isTrue same0 => isTrue (by rw [same0])
+    | isFalse differ => isFalse (by intro equal; cases equal; exact differ rfl)
+  | .bytes, .bytes => isTrue rfl
+  | .primitive key, .primitive key' =>
+    match (inferInstance : Decidable (key = key')) with
+    | isTrue same0 => isTrue (by rw [same0])
+    | isFalse differ => isFalse (by intro equal; cases equal; exact differ rfl)
+  | .sequence item length, .sequence item' length' =>
+    match Ty.decEq item item', (inferInstance : Decidable (length = length')) with
+    | isTrue same0, isTrue same1 => isTrue (by rw [same0, same1])
+    | isFalse differ, _ => isFalse (by intro equal; cases equal; exact differ rfl)
+    | _, isFalse differ => isFalse (by intro equal; cases equal; exact differ rfl)
+  | .tuple items, .tuple items' =>
+    match Ty.decEqAll items items' with
+    | isTrue same0 => isTrue (by rw [same0])
+    | isFalse differ => isFalse (by intro equal; cases equal; exact differ rfl)
+  | .variant cases, .variant cases' =>
+    match Ty.decEqAll cases cases' with
+    | isTrue same0 => isTrue (by rw [same0])
+    | isFalse differ => isFalse (by intro equal; cases equal; exact differ rfl)
+  | .handle kind naturals types, .handle kind' naturals' types' =>
+    match (inferInstance : Decidable (kind = kind')), (inferInstance : Decidable (naturals = naturals')), Ty.decEqAll types types' with
+    | isTrue same0, isTrue same1, isTrue same2 => isTrue (by rw [same0, same1, same2])
+    | isFalse differ, _, _ => isFalse (by intro equal; cases equal; exact differ rfl)
+    | _, isFalse differ, _ => isFalse (by intro equal; cases equal; exact differ rfl)
+    | _, _, isFalse differ => isFalse (by intro equal; cases equal; exact differ rfl)
+  | .parameter position arguments, .parameter position' arguments' =>
+    match (inferInstance : Decidable (position = position')), (inferInstance : Decidable (arguments = arguments')) with
+    | isTrue same0, isTrue same1 => isTrue (by rw [same0, same1])
+    | isFalse differ, _ => isFalse (by intro equal; cases equal; exact differ rfl)
+    | _, isFalse differ => isFalse (by intro equal; cases equal; exact differ rfl)
+  | .bool, .nat | .bool, .bounded _ | .bool, .bytes | .bool, .primitive _ |
+    .bool, .sequence _ _ | .bool, .tuple _ | .bool, .variant _ | .bool, .handle _ _ _ |
+    .bool, .parameter _ _ | .nat, .bool | .nat, .bounded _ | .nat, .bytes | .nat, .primitive _ |
+    .nat, .sequence _ _ | .nat, .tuple _ | .nat, .variant _ | .nat, .handle _ _ _ |
+    .nat, .parameter _ _ | .bounded _, .bool | .bounded _, .nat | .bounded _, .bytes |
+    .bounded _, .primitive _ | .bounded _, .sequence _ _ | .bounded _, .tuple _ |
+    .bounded _, .variant _ | .bounded _, .handle _ _ _ | .bounded _, .parameter _ _ |
+    .bytes, .bool | .bytes, .nat | .bytes, .bounded _ | .bytes, .primitive _ |
+    .bytes, .sequence _ _ | .bytes, .tuple _ | .bytes, .variant _ | .bytes, .handle _ _ _ |
+    .bytes, .parameter _ _ | .primitive _, .bool | .primitive _, .nat |
+    .primitive _, .bounded _ | .primitive _, .bytes | .primitive _, .sequence _ _ |
+    .primitive _, .tuple _ | .primitive _, .variant _ | .primitive _, .handle _ _ _ |
+    .primitive _, .parameter _ _ | .sequence _ _, .bool | .sequence _ _, .nat |
+    .sequence _ _, .bounded _ | .sequence _ _, .bytes | .sequence _ _, .primitive _ |
+    .sequence _ _, .tuple _ | .sequence _ _, .variant _ | .sequence _ _, .handle _ _ _ |
+    .sequence _ _, .parameter _ _ | .tuple _, .bool | .tuple _, .nat | .tuple _, .bounded _ |
+    .tuple _, .bytes | .tuple _, .primitive _ | .tuple _, .sequence _ _ | .tuple _, .variant _ |
+    .tuple _, .handle _ _ _ | .tuple _, .parameter _ _ | .variant _, .bool | .variant _, .nat |
+    .variant _, .bounded _ | .variant _, .bytes | .variant _, .primitive _ |
+    .variant _, .sequence _ _ | .variant _, .tuple _ | .variant _, .handle _ _ _ |
+    .variant _, .parameter _ _ | .handle _ _ _, .bool | .handle _ _ _, .nat |
+    .handle _ _ _, .bounded _ | .handle _ _ _, .bytes | .handle _ _ _, .primitive _ |
+    .handle _ _ _, .sequence _ _ | .handle _ _ _, .tuple _ | .handle _ _ _, .variant _ |
+    .handle _ _ _, .parameter _ _ | .parameter _ _, .bool | .parameter _ _, .nat |
+    .parameter _ _, .bounded _ | .parameter _ _, .bytes | .parameter _ _, .primitive _ |
+    .parameter _ _, .sequence _ _ | .parameter _ _, .tuple _ | .parameter _ _, .variant _ |
+    .parameter _ _, .handle _ _ _ =>
+    isFalse (by intro equal; cases equal)
+termination_by structural first => first
+
+/-- Whether two lists of written types are equal as data. -/
+def Ty.decEqAll : (first second : List Ty) → Decidable (first = second)
+  | [], [] => isTrue rfl
+  | type :: rest, type' :: rest' =>
+    match Ty.decEq type type', Ty.decEqAll rest rest' with
+    | isTrue same, isTrue sameRest => isTrue (by rw [same, sameRest])
+    | isFalse differ, _ => isFalse (by intro equal; cases equal; exact differ rfl)
+    | _, isFalse differ => isFalse (by intro equal; cases equal; exact differ rfl)
+  | [], _ :: _ | _ :: _, [] => isFalse (by intro equal; cases equal)
+termination_by structural first => first
+
+end
+
+instance : DecidableEq Ty := Ty.decEq
+
+/-- A written type at values of the static parameters: lengths and bounds are numbers, and a
+sequence holds the type of the item at each position below its length. Two ground types are
+equal when they have the same values: what a sequence's item would be beyond its length is no
+part of the type. -/
 inductive GroundTy where
   | bool
   | nat
   | bounded (bound : Nat)
   | bytes
   | primitive (key : Key)
-  | sequence (item : GroundTy) (length : Nat)
+  | sequence (length : Nat) (item : Fin length → GroundTy)
   | tuple (items : List GroundTy)
   | variant (cases : List GroundTy)
-  deriving BEq
+  /-- A handle of a kind at its naturals. The kind's types are not part of the ground type: a
+  handle is a name, whatever is behind it. -/
+  | handle (kind : Key) (naturals : List Nat)
 
 mutual
 
@@ -102,9 +199,11 @@ def Ty.eval (naturals : List Nat) (families : List (List Nat → GroundTy)) (ind
   | .bytes => .bytes
   | .primitive key => .primitive key
   | .sequence item length =>
-    .sequence (item.eval naturals families indices) (length.eval naturals indices)
+    .sequence (length.eval naturals indices)
+      (fun position => item.eval naturals families (position.val :: indices))
   | .tuple items => .tuple (Ty.evalAll naturals families indices items)
   | .variant cases => .variant (Ty.evalAll naturals families indices cases)
+  | .handle kind sizes _ => .handle kind (sizes.map (·.eval naturals indices))
   | .parameter position arguments =>
     (families.getD position fun _ => .tuple []) (arguments.map (·.eval naturals indices))
 termination_by structural type => type
@@ -125,9 +224,182 @@ def Ty.family (naturals : List Nat) (families : List (List Nat → GroundTy)) (i
     (body : Ty) : List Nat → GroundTy :=
   fun arguments => body.eval naturals families (arguments.reverse ++ indices)
 
+/-! ## Instantiation
+
+A declared signature is written over its own static parameters. At a use it is read at the
+static arguments of the use, which are written in the scope of the use. Instantiation is on
+written types, so that two types are compared as data; that it agrees with evaluation in the
+environment is a theorem of the formal side. -/
+
+/-- The expression with each public natural at or beyond `cutoff` moved `amount` further out. -/
+def NatExpr.lift (amount cutoff : Nat) : NatExpr → NatExpr
+  | .literal value => .literal value
+  | .parameter position => .parameter position
+  | .index depth => .index (if depth < cutoff then depth else depth + amount)
+  | .add left right => .add (left.lift amount cutoff) (right.lift amount cutoff)
+  | .sub left right => .sub (left.lift amount cutoff) (right.lift amount cutoff)
+  | .mul left right => .mul (left.lift amount cutoff) (right.lift amount cutoff)
+  | .div left right => .div (left.lift amount cutoff) (right.lift amount cutoff)
+  | .pow base exponent => .pow (base.lift amount cutoff) (exponent.lift amount cutoff)
+
+/-- The expression, which stands under `depth` binders of its own, with each natural parameter
+and each public natural beyond those binders replaced. -/
+def NatExpr.replace (parameter index : Nat → NatExpr) (depth : Nat) : NatExpr → NatExpr
+  | .literal value => .literal value
+  | .parameter position => (parameter position).lift depth 0
+  | .index position =>
+    if position < depth then .index position else (index (position - depth)).lift depth 0
+  | .add left right => .add (left.replace parameter index depth) (right.replace parameter index depth)
+  | .sub left right => .sub (left.replace parameter index depth) (right.replace parameter index depth)
+  | .mul left right => .mul (left.replace parameter index depth) (right.replace parameter index depth)
+  | .div left right => .div (left.replace parameter index depth) (right.replace parameter index depth)
+  | .pow base exponent =>
+    .pow (base.replace parameter index depth) (exponent.replace parameter index depth)
+
+mutual
+
+/-- The type with each public natural at or beyond `cutoff` moved `amount` further out. -/
+def Ty.lift (amount cutoff : Nat) : Ty → Ty
+  | .bool => .bool
+  | .nat => .nat
+  | .bounded bound => .bounded (bound.lift amount cutoff)
+  | .bytes => .bytes
+  | .primitive key => .primitive key
+  | .sequence item length => .sequence (item.lift amount (cutoff + 1)) (length.lift amount cutoff)
+  | .tuple items => .tuple (Ty.liftAll amount cutoff items)
+  | .variant cases => .variant (Ty.liftAll amount cutoff cases)
+  | .handle kind sizes types =>
+    .handle kind (sizes.map (·.lift amount cutoff)) (Ty.liftAll amount cutoff types)
+  | .parameter position arguments => .parameter position (arguments.map (·.lift amount cutoff))
+termination_by structural type => type
+
+/-- The types of a list, lifted. -/
+def Ty.liftAll (amount cutoff : Nat) : List Ty → List Ty
+  | [] => []
+  | type :: rest => type.lift amount cutoff :: Ty.liftAll amount cutoff rest
+termination_by structural types => types
+
 end
 
-public section
+mutual
+
+/-- The type, under `depth` binders of its own, with each natural parameter and each public
+natural beyond those binders replaced. Family parameters stay. -/
+def Ty.replace (parameter index : Nat → NatExpr) (depth : Nat) : Ty → Ty
+  | .bool => .bool
+  | .nat => .nat
+  | .bounded bound => .bounded (bound.replace parameter index depth)
+  | .bytes => .bytes
+  | .primitive key => .primitive key
+  | .sequence item length =>
+    .sequence (item.replace parameter index (depth + 1)) (length.replace parameter index depth)
+  | .tuple items => .tuple (Ty.replaceAll parameter index depth items)
+  | .variant cases => .variant (Ty.replaceAll parameter index depth cases)
+  | .handle kind sizes types =>
+    .handle kind (sizes.map (·.replace parameter index depth))
+      (Ty.replaceAll parameter index depth types)
+  | .parameter position arguments =>
+    .parameter position (arguments.map (·.replace parameter index depth))
+termination_by structural type => type
+
+/-- The types of a list, with naturals replaced. -/
+def Ty.replaceAll (parameter index : Nat → NatExpr) (depth : Nat) : List Ty → List Ty
+  | [] => []
+  | type :: rest => type.replace parameter index depth :: Ty.replaceAll parameter index depth rest
+termination_by structural types => types
+
+end
+
+/-- The type with its innermost public natural replaced by `replacement` and the others moved
+one inward: the item type of a sequence at a position, the state of a loop at a round. -/
+def Ty.atIndex (replacement : NatExpr) (type : Ty) : Ty :=
+  type.replace .parameter (fun | 0 => replacement | position + 1 => .index position) 0
+
+/-- The type with its innermost public natural replaced by its successor: the state of a loop
+at the next round, written at the round. -/
+def Ty.atNext (type : Ty) : Ty :=
+  type.replace .parameter
+    (fun | 0 => .add (.index 0) (.literal 1) | position + 1 => .index (position + 1)) 0
+
+/-- The body of a family at arguments: its innermost public naturals are its arguments, the
+first outermost. -/
+def Ty.atArguments (arguments : List NatExpr) (body : Ty) : Ty :=
+  body.replace .parameter
+    (fun position =>
+      (arguments.reverse[position]?).getD (.index (position - arguments.length))) 0
+
+mutual
+
+/-- The type, under `depth` binders of its own, with each natural parameter replaced and each
+family parameter that `family` gives a body replaced by that body at the arguments. -/
+def Ty.substitute (parameter : Nat → NatExpr) (family : Nat → Option Ty) (depth : Nat) : Ty → Ty
+  | .bool => .bool
+  | .nat => .nat
+  | .bounded bound => .bounded (bound.replace parameter .index depth)
+  | .bytes => .bytes
+  | .primitive key => .primitive key
+  | .sequence item length =>
+    .sequence (item.substitute parameter family (depth + 1)) (length.replace parameter .index depth)
+  | .tuple items => .tuple (Ty.substituteAll parameter family depth items)
+  | .variant cases => .variant (Ty.substituteAll parameter family depth cases)
+  | .handle kind sizes types =>
+    .handle kind (sizes.map (·.replace parameter .index depth))
+      (Ty.substituteAll parameter family depth types)
+  | .parameter position arguments =>
+    let arguments := arguments.map (·.replace parameter .index depth)
+    match family position with
+    | none => .parameter position arguments
+    | some body => (body.lift depth arguments.length).atArguments arguments
+termination_by structural type => type
+
+/-- The types of a list, substituted. -/
+def Ty.substituteAll (parameter : Nat → NatExpr) (family : Nat → Option Ty) (depth : Nat) :
+    List Ty → List Ty
+  | [] => []
+  | type :: rest =>
+    type.substitute parameter family depth :: Ty.substituteAll parameter family depth rest
+termination_by structural types => types
+
+end
+
+/-- The type with each natural parameter replaced by the argument at its position, and each
+family parameter that has one by the family at its position. A family is a written type in
+which the family's arguments are the innermost public naturals.
+
+The type is one that mentions no public natural of its own place: a parameter's or a result's
+type of a declaration, written over the declaration's static parameters only. Its instance
+may mention the public naturals of the place of use, through the arguments. A type under a
+binder of its own (the state of a loop at a round) is first taken at the round (`atIndex`). -/
+def Ty.instantiate (naturals : List NatExpr) (families : List Ty) (type : Ty) : Ty :=
+  type.substitute (fun position => naturals.getD position (.literal 0)) (families[·]?) 0
+
+/-! ## Shape -/
+
+mutual
+
+/-- Whether two types differ in static expressions only: the same forms, keys and family
+parameters, with any lengths, bounds and arguments. A value is given another type (`recast`)
+between two such types only, and fits there on a condition between numbers: a sequence of
+`n / 2 / 2` items is one of `n / 4` items; a Boolean is never a handle. -/
+def Ty.sameShape : Ty → Ty → Bool
+  | .bool, .bool | .nat, .nat | .bytes, .bytes | .bounded _, .bounded _ => true
+  | .primitive key, .primitive other => key == other
+  | .sequence item _, .sequence other _ => item.sameShape other
+  | .tuple items, .tuple others => Ty.sameShapeAll items others
+  | .variant cases, .variant others => Ty.sameShapeAll cases others
+  | .handle kind _ types, .handle other _ others => kind == other && Ty.sameShapeAll types others
+  | .parameter position _, .parameter other _ => position == other
+  | _, _ => false
+termination_by structural type => type
+
+/-- Whether the types of two lists have the same shapes, one by one. -/
+def Ty.sameShapeAll : List Ty → List Ty → Bool
+  | [], [] => true
+  | type :: rest, other :: others => type.sameShape other && Ty.sameShapeAll rest others
+  | _, _ => false
+termination_by structural types => types
+
+end
 
 /-! ## The check of scope -/
 
@@ -147,9 +419,11 @@ its arity: among `naturals` natural parameters, the families of arities `familie
 `indices` public naturals. -/
 def Ty.wellScoped (naturals : Nat) (families : List Nat) (indices : Nat) : Ty → Bool
   | .bool | .nat | .bytes | .primitive _ => true
+  | .handle _ sizes types =>
+    sizes.all (·.wellScoped naturals indices) && Ty.wellScopedAll naturals families indices types
   | .bounded bound => bound.wellScoped naturals indices
   | .sequence item length =>
-    item.wellScoped naturals families indices && length.wellScoped naturals indices
+    item.wellScoped naturals families (indices + 1) && length.wellScoped naturals indices
   | .tuple items => Ty.wellScopedAll naturals families indices items
   | .variant cases => Ty.wellScopedAll naturals families indices cases
   | .parameter position arguments =>
@@ -165,6 +439,10 @@ def Ty.wellScopedAll (naturals : Nat) (families : List Nat) (indices : Nat) : Li
 termination_by structural types => types
 
 end
+
+end
+
+public section
 
 /-! ## Canonical bytes
 
@@ -218,6 +496,11 @@ def Ty.write (out : ByteArray) : Ty → ByteArray
   | .variant cases => Ty.writeAll (Bytes.writeNat (Bytes.writeNat out 7) cases.length) cases
   | .parameter position arguments =>
     Bytes.writeList NatExpr.write (Bytes.writeNat (Bytes.writeNat out 8) position) arguments
+  | .handle kind sizes types =>
+    Ty.writeAll
+      (Bytes.writeNat (Bytes.writeList NatExpr.write (kind.write (Bytes.writeNat out 9)) sizes)
+        types.length)
+      types
 termination_by structural type => type
 
 /-- The types of a list after `out`, one after another, without their count. -/
@@ -246,6 +529,10 @@ private def Ty.readWithin : (depth : Nat) → Bytes.Reader Ty
     | 8 => do
       let position ← Bytes.readNat
       return .parameter position (← Bytes.readList NatExpr.read)
+    | 9 => do
+      let kind ← Key.read
+      let sizes ← Bytes.readList NatExpr.read
+      return .handle kind sizes (← Bytes.readList (Ty.readWithin depth))
     | tag => throw (.unknownTag "type" tag)
 
 /-- A written type. A type is nested less deep than it has bytes. -/

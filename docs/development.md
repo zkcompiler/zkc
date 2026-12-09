@@ -3,7 +3,7 @@
 ## Prerequisites
 
 - [elan](https://github.com/leanprover/elan), which installs the Lean toolchain that
-  `quod/lean-toolchain` names.
+  `quod/lean-toolchain` and `demonstrandum/lean-toolchain` name; the two files are equal.
 - [just](https://github.com/casey/just), which runs the commands below.
 - Python 3 and git for the checks. The scripts use the standard library.
 
@@ -12,8 +12,9 @@
 | Path | Content |
 |---|---|
 | `quod/` | the Lake package `quod`, with no dependency: the library (`Quod`) and its tests (`QuodTests`) |
-| `docs/` | the documentation index and this guide |
-| `scripts/` | the document checker and the Lean source check |
+| `demonstrandum/` | the Lake package `demonstrandum`, which requires `quod` by path, mathlib and the probability library VCVio at pinned revisions: the library (`Demonstrandum`) and its tests (`DemonstrandumTests`) |
+| `docs/` | the documentation index, this guide and the list of holes |
+| `scripts/` | the document checker, the Lean source check and the check of holes |
 | `.github/` | the contribution guide, the pull request template and CI |
 
 A directory is added with its first content, and this table with it.
@@ -29,9 +30,42 @@ system. Lake writes the outputs of a package to its `.lake/` directory, which gi
 | `Quod.Datum.Bytes` | the canonical bytes: the one form in which a datum is written, read and hashed |
 | `Quod.Datum.Digest` | the digest of canonical bytes (SHA-256) |
 | `Quod.Datum.Key` | the key of a declaration of the vocabulary |
-| `Quod.Datum.Ty` | static expressions and written types, their ground types at values of the static parameters, the check of scope, and their canonical bytes |
+| `Quod.Datum.Ty` | static expressions and written types, their ground types at values of the static parameters, instantiation, shape, equality, the check of scope, and their canonical bytes |
+| `Quod.Datum.Vocabulary` | the declarations of a unit: primitive types, functions, operations and kinds of oracle message |
+| `Quod.Datum.Core` | the declarations that every unit has: the operations of an interaction and the core functions |
+| `Quod.Datum.Def` | definitions and packages: expressions, statements, bodies, signatures, slots |
+| `Quod.Datum.Protocol` | descriptions of an interaction: roles and steps |
+| `Quod.Datum.Project` | what a description gives: the type of its public transcript, the program and the interface of a set of roles, the decision |
+| `Quod.Datum.Link` | linked items, the store and the names |
+| `Quod.Datum.Resolved` | a linked definition with what fills its slots in hand |
+| `Quod.Datum.Scheme` | schemes and their goals, as data |
+| `Quod.Datum.Check` | what the printer relies on in a vocabulary, a definition, a package and a description |
 
 `Quod.Datum` holds data and functions on data, and no proof.
+
+### The package `demonstrandum`
+
+| Module | Content |
+|---|---|
+| `Demonstrandum.Substrate` | re-exports what the meaning of code needs of the probability library: computations with oracles, and handlers with a state |
+| `Demonstrandum.Probability` | re-exports distributions and the relational logic |
+| `Demonstrandum.Semantics.Spec.Value` | the values of code, in a universal form and typed, with the round trip between the two |
+| `Demonstrandum.Semantics.Spec.Signature` | the interpretation of a vocabulary; an operation at its static values as a query; the signature of an interface |
+| `Demonstrandum.Semantics.Spec.Eval` | the meaning of a definition and of a package, and the cost of code |
+| `Demonstrandum.Semantics.Spec.Exits` | the run of a computation with the two exits, and how its outcome is read |
+| `Demonstrandum.Semantics.Spec.Run` | the run of two sides of an interaction |
+| `Demonstrandum.Semantics.Exits` | the equations of a run with exits |
+| `Demonstrandum.Semantics.Instantiate` | the law that relates instantiation of a written type to its evaluation |
+| `Demonstrandum.Security.Spec.World` | what answers the operations that a game leaves open, and an adversary |
+| `Demonstrandum.Security.Spec.Model` | a game, and a model of a vocabulary |
+| `Demonstrandum.Security.Spec.GoalStatement` | the statement of a goal of a scheme |
+
+A module under a `Spec` directory holds definitions that a statement is read against; the
+modules beside the directory hold what is proved about them. The modules under `Semantics`
+do not import `Demonstrandum.Probability`.
+
+Some declarations of both packages are holes: their bodies are still open. [The list of
+holes](holes.md) names each one and gives the form and the check.
 
 ## Commands
 
@@ -42,12 +76,15 @@ Run every command from the root of the repository.
 | `just` | lists the recipes |
 | `just build` | builds `quod`; a module that logs fails the build |
 | `just test` | builds `quod` and its tests |
-| `just check` | checks that the tree carries no path reserved for non-public material; the local links, heading fragments and reachability of every Markdown page; and that no Lean source that git tracks or would track holds one of the listed commands that log outside `#guard_msgs`, or more than 1,000 lines |
+| `just build-demonstrandum` | builds `demonstrandum`; the first build fetches its dependencies and builds them, which takes long |
+| `just test-demonstrandum` | builds `demonstrandum` and its tests |
+| `just check` | checks that the tree carries no path reserved for non-public material; the local links, heading fragments and reachability of every Markdown page; that no Lean source that git tracks or would track holds one of the listed commands that log outside `#guard_msgs`, or more than 1,000 lines; and that `sorry` appears only at a hole of [the list](holes.md) |
 
 ## Tests
 
-A test is a `#guard` in a module of `QuodTests`: it runs when the module is built, says
-nothing when it holds and fails the build when it does not. A test module names what it runs
+A test is a `#guard` in a module of `QuodTests` or `DemonstrandumTests`, or an `example`
+that the kernel checks: it runs when the module is built, says nothing when it holds and
+fails the build when it does not. A test module names what it runs
 by `meta import`, because the code runs while the module is elaborated; a test that the kernel
 checks (an `example` closed by `rfl`) needs the plain `import` beside it. To run one module's
 tests: `cd quod && lake build QuodTests.Datum.Bytes`.
@@ -55,4 +92,5 @@ tests: `cd quod && lake build QuodTests.Datum.Bytes`.
 ## CI
 
 The workflow `Check` runs the steps of `just check` on a self-hosted runner, for a pull
-request into `main` or `next` and for a push to either. It builds nothing.
+request into `main` or `next` and for a push to either. It builds nothing: a change to a Lean
+package is built locally, and the pull request says what was built.

@@ -1,0 +1,40 @@
+name = "demonstrandum"
+version = "0.0.0"
+restoreAllArtifacts = true
+defaultTargets = ["Demonstrandum"]
+# `lake test` builds the tests: each is a check that runs at the build and fails it.
+testDriver = "DemonstrandumTests"
+
+[leanOptions]
+autoImplicit = false
+warningAsError = true
+
+[[require]]
+name = "quod"
+path = "../quod"
+
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+git = "https://github.com/leanprover-community/mathlib4"
+rev = "fc4f59e577feb1a4956671bc04ac18aaaf8cd842"
+
+# VCVio last: a later requirement shadows an earlier one, so where it and mathlib share a
+# dependency, VCVio's pin is the one taken.
+[[require]]
+name = "VCVio"
+git = "https://github.com/Verified-zkEVM/VCVio.git"
+rev = "64dc3e8270f22d13643700fe067bedfe04c57404"
+
+# The core. Its modules are listed by part: the libraries of units and of schemes are
+# libraries of their own under the same root.
+[[lean_lib]]
+name = "Demonstrandum"
+globs = ["Demonstrandum.Substrate", "Demonstrandum.Probability", "Demonstrandum.Semantics.+",
+  "Demonstrandum.Security.+"]
+requiresModuleSystem = true
+
+[[lean_lib]]
+name = "DemonstrandumTests"
+globs = ["DemonstrandumTests.+"]
+requiresModuleSystem = true

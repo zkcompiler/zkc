@@ -1,0 +1,162 @@
+module
+
+public import Quod.Datum.Ty
+
+/-!
+# Declarations
+
+A library declares primitive types, primitive functions, operations and kinds of oracle
+message by key. A declaration is data. A definition holds the declarations of what it
+mentions, so that it is read, checked and given a meaning with nothing beside it.
+
+What a library declares is named by key; what a definition binds is named by position.
+
+SKELETON: the data is real; canonical bytes are owed.
+-/
+
+namespace Quod.Datum
+
+@[expose] public section
+
+/-- A family of types among the static parameters of a declaration. -/
+structure FamilySignature where
+  /-- How many naturals the family takes. -/
+  arity : Nat
+  /-- Whether its types must be coin types: types whose values can be drawn uniformly. An
+  operation that a world answers by drawing (a coin, a sample) has such a family. -/
+  coin : Bool
+  deriving DecidableEq
+
+/-- The static parameters of a declaration: how many naturals, and each family of types. -/
+structure StaticSignature where
+  naturals : Nat
+  families : List FamilySignature
+  deriving DecidableEq
+
+/-- What a type parameter of an operation must be: any type, or a coin type, a type whose
+values can be drawn uniformly. An operation that is answered by drawing (a coin, a sample)
+has such a parameter. -/
+inductive TypeClass where
+  | any
+  | coin
+  deriving DecidableEq
+
+/-- The static parameters of an operation or of a kind of oracle message: how many naturals,
+and its type parameters. An operation has no family that takes arguments, so a node of a
+process is first order: a name, naturals, types and values. A function may have such
+families; a function is computed in place and is no node. -/
+structure OperationStatics where
+  naturals : Nat
+  types : List TypeClass
+  deriving DecidableEq
+
+/-- The static parameters of an operation as those of a declaration in general: a type
+parameter is a family that takes no argument. -/
+def OperationStatics.signature (statics : OperationStatics) : StaticSignature :=
+  ⟨statics.naturals, statics.types.map fun kind => ⟨0, kind == .coin⟩⟩
+
+/-- Static arguments at a use, written in the scope of the use. A family is a written type in
+which the family's arguments are the innermost public naturals. -/
+structure StaticArgs where
+  naturals : List NatExpr
+  families : List Ty
+  deriving DecidableEq
+
+/-- A primitive type. `coin` says that its values can be drawn uniformly. Owed with their
+stages: its decoding from bytes, its formats by profile. -/
+structure TypeDecl where
+  key : Key
+  coin : Bool
+  deriving DecidableEq
+
+/-- A primitive function. Its parameter and result types are written over its own static
+parameters. `guarded` says that it has a domain condition: outside it the run stops. `statementOnly` says that nothing implements it: it may be used in a relation or in
+another definition that only a statement reads, and never in code that runs or in the code
+part of a constructed algorithm. -/
+structure FunctionDecl where
+  key : Key
+  statics : StaticSignature
+  parameters : List Ty
+  result : Ty
+  guarded : Bool
+  statementOnly : Bool := false
+  deriving DecidableEq
+
+/-- The three operations that a kind of oracle message gives. -/
+inductive KindOperation where
+  /-- The sender gives the payload and gets the handle. -/
+  | send
+  /-- Another role gets the handle. -/
+  | receive
+  /-- A check asks at an index. -/
+  | query
+  deriving DecidableEq
+
+/-- The name of an operation: a declared one, or one of the three of a declared kind. The two
+cannot meet, whatever the keys are. -/
+inductive OperationKey where
+  | declared (key : Key)
+  | ofKind (kind : Key) (operation : KindOperation)
+  deriving DecidableEq
+
+instance : Coe Key OperationKey := ⟨.declared⟩
+
+/-- An operation. Its parameter and reply types are written over its own static parameters. A
+node of a process holds the declaration, its naturals and its types as ground types, and the
+types of what it carries and of its reply are computed from them. -/
+structure OperationDecl where
+  key : OperationKey
+  statics : OperationStatics
+  parameters : List Ty
+  reply : Ty
+  deriving DecidableEq
+
+/-- A kind of oracle message: what is sent, what a query asks, what it answers, each written
+over the kind's static parameters (a length that changes with the round is one). -/
+structure KindDecl where
+  key : Key
+  statics : OperationStatics
+  payload : Ty
+  index : Ty
+  answer : Ty
+  deriving DecidableEq
+
+/-- Declarations, each list in increasing order of keys. A vocabulary is an item of a store:
+one per unit of a library. A key is declared by one vocabulary of a store; the definitions
+that use it name that vocabulary. -/
+structure Vocabulary where
+  types : List TypeDecl
+  functions : List FunctionDecl
+  operations : List OperationDecl
+  kinds : List KindDecl
+  deriving DecidableEq
+
+/-- The static arguments that give a kind's operations the kind's own types: each parameter
+of the kind, as itself. -/
+def KindDecl.own (kind : KindDecl) : StaticArgs :=
+  ⟨(List.range kind.statics.naturals).map .parameter,
+   (List.range kind.statics.types.length).map (.parameter · [])⟩
+
+/-- The type of a handle of the kind, written over the kind's static parameters. -/
+def KindDecl.handle (kind : KindDecl) : Ty :=
+  .handle kind.key kind.own.naturals kind.own.families
+
+/-- The declaration of one of the three operations of a kind. Its static parameters are the
+kind's. -/
+def KindDecl.operation (kind : KindDecl) : KindOperation → OperationDecl
+  | .send => ⟨.ofKind kind.key .send, kind.statics, [kind.payload], kind.handle⟩
+  | .receive => ⟨.ofKind kind.key .receive, kind.statics, [], kind.handle⟩
+  | .query => ⟨.ofKind kind.key .query, kind.statics, [kind.handle, kind.index], kind.answer⟩
+
+/-- The declaration of an operation of the vocabulary. -/
+def Vocabulary.operation? (vocabulary : Vocabulary) : OperationKey → Option OperationDecl
+  | .declared key => vocabulary.operations.find? (·.key = .declared key)
+  | .ofKind kind operation => (vocabulary.kinds.find? (·.key = kind)).map (·.operation operation)
+
+/-- The declaration of a function of the vocabulary. -/
+def Vocabulary.function? (vocabulary : Vocabulary) (key : Key) : Option FunctionDecl :=
+  vocabulary.functions.find? (·.key = key)
+
+end
+
+end Quod.Datum
