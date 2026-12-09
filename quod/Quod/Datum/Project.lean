@@ -111,22 +111,52 @@ end
 
 /-! ## Signatures of the programs -/
 
-/-- The operations that the program of the roles `members` leaves unbound. -/
-def DescriptionSignature.interface (signature : DescriptionSignature) (members : List Nat) :
+/-- A set of roles of a description, and whether a role outside the set hears what is said
+in public. -/
+structure RoleSet where
+  count : Nat
+  /-- In increasing order. -/
+  members : List Nat
+  /-- A role outside the set hears what is said in public. It is so wherever the set is not all
+  the roles, and for all the roles of a description that is called where someone else hears. -/
+  observed : Bool
+
+/-- The roles of `roles` among `count`, in increasing order. `heard` says that a role outside
+the description hears what is said in public: the caller's set is observed. -/
+def RoleSet.of (count : Nat) (roles : List Nat) (heard : Bool := false) : RoleSet :=
+  let members := (List.range count).filter (roles.contains ·)
+  ⟨count, members, heard || members.length != count⟩
+
+def RoleSet.has (set : RoleSet) (role : Nat) : Bool :=
+  set.members.contains role
+
+/-- The operations that the program of a set of roles leaves unbound: the observer's, for no
+role; else those of its members, without the operations of exchange where nobody else hears.
+It is an upper bound: a member's operation of exchange with another member is not performed. -/
+def DescriptionSignature.interface (signature : DescriptionSignature) (set : RoleSet) :
     List OperationKey :=
-  match members with
+  match set.members with
   | [] => signature.observerInterface
   | _ :: _ =>
-    (members.flatMap fun role => ((signature.roles[role]?).map (·.interface)).getD []).eraseDups
+    let members :=
+      (set.members.flatMap fun role =>
+        ((signature.roles[role]?).map (·.interface)).getD []).eraseDups
+    if set.observed then members else members.filter (!Core.exchange.contains ·)
 
-/-- The signature of the program of the roles `members`, in increasing order. -/
-def DescriptionSignature.program (signature : DescriptionSignature) (members : List Nat) :
+/-- The signature of the program of a set of roles. -/
+def DescriptionSignature.program (signature : DescriptionSignature) (set : RoleSet) :
     Signature where
   naturals := signature.naturals
-  parameters := signature.claim :: members.map signature.witness
+  parameters := signature.claim :: set.members.map signature.witness
   result := .tuple [signature.transcript, signature.output,
-    .tuple (members.map signature.result)]
-  interface := signature.interface members
+    .tuple (set.members.map signature.result)]
+  interface := signature.interface set
+
+/-- The set of the roles of a called description that the caller's set plays: the roles whose
+player is in the set. What the caller's set leaves heard, the called one does. -/
+def RoleSet.called (set : RoleSet) (players : List Nat) : RoleSet :=
+  RoleSet.of players.length
+    ((List.range players.length).filter fun role => set.has (players.getD role 0)) set.observed
 
 /-- The signature of the decision. -/
 def DescriptionSignature.decision (signature : DescriptionSignature) : Signature where
@@ -136,23 +166,6 @@ def DescriptionSignature.decision (signature : DescriptionSignature) : Signature
   interface := signature.decisionInterface
 
 /-! ## Scopes -/
-
-/-- A set of roles of a description. -/
-structure RoleSet where
-  count : Nat
-  /-- In increasing order. -/
-  members : List Nat
-
-/-- The roles of `roles` among `count`, in increasing order. -/
-def RoleSet.of (count : Nat) (roles : List Nat) : RoleSet :=
-  ⟨count, (List.range count).filter (roles.contains ·)⟩
-
-def RoleSet.has (set : RoleSet) (role : Nat) : Bool :=
-  set.members.contains role
-
-/-- Whether the set is all the roles. -/
-def RoleSet.all (set : RoleSet) : Bool :=
-  set.members.length == set.count
 
 /-- Whether a role of the set holds the value. -/
 def Holders.among (holders : Holders) (set : RoleSet) : Bool :=
@@ -235,7 +248,7 @@ def Step.program (set : RoleSet) (base : Nat) : Step → Scope → List Statemen
   | .send sender receivers type value, scope =>
     let isPublic := receivers.isEmpty
     if set.has sender then
-      let outside := if isPublic then !set.all else receivers.any (!set.has ·)
+      let outside := if isPublic then set.observed else receivers.any (!set.has ·)
       let level := (scope.context[value]?).join
       let sent := if outside then scope.extra else scope
       let bound := sent.bindAt level
@@ -355,10 +368,12 @@ def Scope.start (set : RoleSet) : Scope :=
     (fun scope role => if set.has role then scope.bind else scope.skip)
     { context := [some 0], depth := 1 }
 
-/-- The definition that the roles of `roles` run during the interaction. -/
-def project (description : Description) (roles : List Nat) : Def :=
+/-- The definition that the roles of `roles` run during the interaction. `heard` says that a
+role outside the description hears what is said in public: it is the case of a description
+that is called by a set of roles that someone else hears. -/
+def project (description : Description) (roles : List Nat) (heard : Bool := false) : Def :=
   let signature := description.signature
-  let set := RoleSet.of signature.roles.length roles
+  let set := RoleSet.of signature.roles.length roles heard
   match description.body with
   | .mk steps positions =>
     let (statements, last) :=
@@ -368,10 +383,9 @@ def project (description : Description) (roles : List Nat) : Def :=
     { vocabulary := description.vocabulary
       families := description.families
       slots := description.slots ++ description.body.calls.map (fun (protocol, players) =>
-        ((description.protocols[protocol]?).getD signature).program
-          ((List.range players.length).filter (fun role => set.has (players.getD role 0))))
+        ((description.protocols[protocol]?).getD signature).program (set.called players))
       packages := description.packages
-      signature := signature.program set.members
+      signature := signature.program set
       body := .mk (statements ++
         [.compute (.tuple (Step.wires steps)) (.tuple last.wirePositions),
          .compute own (.tuple (last.extra.held marks positions.tail)),

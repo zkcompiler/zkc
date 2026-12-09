@@ -29,7 +29,7 @@ def vocabulary : Vocabulary where
   functions := [function "field.add" [field, field] field, function "field.mul" [field, field] field,
     function "group.eq" [group, group] .bool, function "group.exp" [group, field] group,
     function "group.generator" [] group, function "group.mul" [group, group] group]
-  operations := [Core.coin, Core.getCoin, Core.receive, Core.sample, Core.send]
+  operations := []
   kinds := []
 
 /-! ## A three-move protocol -/
@@ -231,9 +231,9 @@ def roundsTranscript : Ty := .tuple [.sequence pair (.parameter 1)]
 
 def rounds : Description where
   vocabulary := ⟨[⟨⟨"field"⟩, true⟩],
-    [function "field.mul" [field, field] field, Core.sequenceGet,
+    [function "field.mul" [field, field] field,
       ⟨⟨"round.message"⟩, ⟨1, []⟩, [.sequence field (.parameter 0)], field, false, false⟩],
-    [Core.coin, Core.getCoin, Core.receive, Core.send], []⟩
+    [], []⟩
   families := []
   slots := [⟨0, [field, field], .bool, []⟩, halve.signature]
   packages := []
@@ -378,9 +378,72 @@ example : outer.body.transcript = outer.signature.transcript := rfl
 
 /-- A program's slots are the description's and then one for each call: here the called
 description's program for the same roles, and for the decision its decision. -/
-example : (project outer [0]).slots = [schnorr.signature.program [0]] := rfl
+example : (project outer [0]).slots = [schnorr.signature.program (RoleSet.of 2 [0])] := rfl
 example : (project outer [0]).slots = [(project schnorr [0]).signature] := rfl
 example : (decision outer).slots = [(decision schnorr).signature] := rfl
+
+/-! ## The declarations in scope
+
+A core declaration is in scope of every unit; the unit's vocabulary lists its own only. -/
+
+example : vocabulary.operationInScope? Core.send.key = some Core.send := by decide
+example : vocabulary.operation? Core.send.key = none := by decide
+example : vocabulary.functionInScope? ⟨"group.exp"⟩ = some (function "group.exp" [group, field] group) := by
+  decide
+example : vocabulary.functionInScope? Core.sequenceGet.key = some Core.sequenceGet := by decide
+
+/-! ## Who hears what is said in public
+
+The program of all the roles performs no operation of exchange: what one says the other has.
+Where someone else hears, it sends what is said in public. -/
+
+/-- The statements of a body that are operations, by key. -/
+def operationsOf : Body → List OperationKey
+  | .mk statements _ => statements.filterMap fun
+    | .op _ key _ _ => some key
+    | _ => none
+
+-- All the roles, nobody else: the sample and the coin, and an interface without exchange.
+example : operationsOf (project schnorr [0, 1]).body = [Core.sample.key, Core.coin.key] := by
+  decide
+example : (project schnorr [0, 1]).signature.interface = [Core.sample.key, Core.coin.key] := by
+  decide
+
+-- All the roles, and someone else hears: the two public messages are sent.
+example : operationsOf (project schnorr [0, 1] true).body =
+    [Core.sample.key, Core.send.key, Core.coin.key, Core.send.key] := by decide
+
+/-- A third role only listens while roles 0 and 1 run the three-move protocol. -/
+def watched : Description where
+  vocabulary := vocabulary
+  families := []
+  slots := []
+  packages := []
+  protocols := [schnorr.signature]
+  signature := {
+    naturals := 0
+    roles := [⟨false, field, unit, [Core.getCoin.key, Core.sample.key, Core.send.key]⟩,
+      ⟨true, unit, unit, [Core.coin.key, Core.receive.key]⟩,
+      ⟨false, unit, unit, [Core.getCoin.key, Core.receive.key]⟩]
+    claim := group
+    output := unit
+    transcript := .tuple [transcript]
+    observerInterface := [Core.getCoin.key, Core.receive.key]
+    decisionInterface := [] }
+  body := .mk [.call 0 [] [0, 1] 3 [2, 1] unit [unit, unit] transcript] [1]
+
+-- Roles 0 and 1 together are all the roles of the called description, and the third role
+-- hears: the slot is the called program that sends what is said in public.
+example : (project watched [0, 1]).slots = [(project schnorr [0, 1] true).signature] := rfl
+example : ((project watched [0, 1]).slots.map (·.interface)) =
+    [[Core.getCoin.key, Core.sample.key, Core.send.key, Core.coin.key, Core.receive.key]] := by
+  decide
+
+-- The third role's slot is the observer's program of the called description.
+example : (project watched [2]).slots = [(project schnorr []).signature] := rfl
+
+-- All three roles, nobody else: the called program performs no exchange.
+example : (project watched [0, 1, 2]).slots = [(project schnorr [0, 1]).signature] := rfl
 
 /-- The decision calls the called description's decision on its part of the transcript, and
 at the branch opens the transcript's case in the arm that the coin selects; the other case is

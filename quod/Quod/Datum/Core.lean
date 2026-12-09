@@ -68,6 +68,10 @@ def formatRead : FunctionDecl := ⟨⟨"format.read"⟩, profiled, [.bytes], T, 
 Guarded: the bytes are too few. Its bias is a fact of the formal side about the type. -/
 def coinDecode : FunctionDecl := ⟨⟨"coin.decode"⟩, oneCoin, [.bytes], T, true, false⟩
 
+/-- The operations by which the roles of an interaction exchange what is said: a set of roles
+that nobody else hears performs none of them. -/
+def exchange : List OperationKey := [send.key, receive.key, getCoin.key]
+
 /-- The core vocabulary: one item, the same for every store. -/
 def vocabulary : Vocabulary where
   types := []
@@ -78,3 +82,25 @@ def vocabulary : Vocabulary where
 end
 
 end Quod.Datum.Core
+
+namespace Quod.Datum
+
+@[expose] public section
+
+/-! ## The declarations in scope of a unit
+
+The core declarations are in scope of every unit: a unit's vocabulary does not list them, and
+declares none of their keys (a rule of the check of a vocabulary). -/
+
+/-- The declaration of an operation in scope of a unit with this vocabulary. -/
+def Vocabulary.operationInScope? (vocabulary : Vocabulary) (key : OperationKey) :
+    Option OperationDecl :=
+  (Core.vocabulary.operation? key).or (vocabulary.operation? key)
+
+/-- The declaration of a function in scope of a unit with this vocabulary. -/
+def Vocabulary.functionInScope? (vocabulary : Vocabulary) (key : Key) : Option FunctionDecl :=
+  (Core.vocabulary.function? key).or (vocabulary.function? key)
+
+end
+
+end Quod.Datum
