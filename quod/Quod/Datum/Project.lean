@@ -13,12 +13,16 @@ A description gives three things, each by one structural function from data to d
   for a loop the sequence of the rounds' transcripts, whose item type may mention the round;
   for a branch among everyone the variant of the arms' transcripts.
 - `project description roles`: the definition that the roles of the list run during the
-  interaction. A step of a role in the list stays. A send from inside to outside is `send`,
-  from outside to inside `receive`; a coin is `coin` or `getCoin`; a step of a role outside is
-  dropped, and a told check is dropped. A value is renumbered: a position of the program
-  counts only what the roles hold. Its parameters are the claim and the witnesses of the roles;
-  its result is the transcript, the output claim and the roles' own results. At all roles
-  nothing is dropped and a send is a binding: that program is the joint one.
+  interaction. A step of a role in the list stays. What a role of the list says in public is
+  `send`, a coin `coin`; what a role outside says is `receive`, `getCoin`. A private send from
+  inside to outside is `sendTo` on the channel of the two roles, from outside to inside
+  `receiveFrom`, and inside it is a binding. A step of a role outside is dropped, and a told
+  check is dropped. A value is renumbered: a position of the program counts only what the
+  roles hold. Its naturals are the description's and then the address of each role, by which
+  a channel is named; a description that is called gets the addresses of the roles that play
+  its own. Its parameters are the claim and the witnesses of the roles; its result is the
+  transcript, the output claim and the roles' own results. At all roles nothing is dropped:
+  that program is the joint one, and what is said in public is still its operations.
 - `decision description`: the definition that decides after the interaction, from the claim
   and the transcript: it reads the public values off the transcript, computes the shared
   values again, calls each told check and rejects where one is false, and returns the output
@@ -111,52 +115,58 @@ end
 
 /-! ## Signatures of the programs -/
 
-/-- A set of roles of a description, and whether a role outside the set hears what is said
-in public. -/
+/-- A set of roles of a description. -/
 structure RoleSet where
   count : Nat
   /-- In increasing order. -/
   members : List Nat
-  /-- A role outside the set hears what is said in public. It is so wherever the set is not all
-  the roles, and for all the roles of a description that is called where someone else hears. -/
-  observed : Bool
+  /-- The natural parameter of the program that is the address of role 0; the addresses of
+  the roles follow in order. -/
+  addresses : Nat
 
-/-- The roles of `roles` among `count`, in increasing order. `heard` says that a role outside
-the description hears what is said in public: the caller's set is observed. -/
-def RoleSet.of (count : Nat) (roles : List Nat) (heard : Bool := false) : RoleSet :=
-  let members := (List.range count).filter (roles.contains ·)
-  ⟨count, members, heard || members.length != count⟩
+/-- The roles of `roles` among those of a signature, in increasing order. -/
+def RoleSet.of (signature : DescriptionSignature) (roles : List Nat) : RoleSet :=
+  ⟨signature.roles.length, (List.range signature.roles.length).filter (roles.contains ·),
+    signature.naturals⟩
 
 def RoleSet.has (set : RoleSet) (role : Nat) : Bool :=
   set.members.contains role
 
-/-- The operations that the program of a set of roles leaves unbound: the observer's, for no
-role; else those of its members, without the operations of exchange where nobody else hears.
-It is an upper bound: a member's operation of exchange with another member is not performed. -/
+/-- The address of a role: a natural parameter of the program. -/
+def RoleSet.address (set : RoleSet) (role : Nat) : NatExpr :=
+  .parameter (set.addresses + role)
+
+/-- The operations that the program of a set of roles leaves unbound, computed from the
+records of the roles: the own operations of its members; what its members say in public; the
+other end of what the roles outside say in public; `sendTo` where a member sends in private
+to a role outside, and `receiveFrom` where a role outside sends to a member. The check of a
+description compares the records with the body, so this is what the program performs. -/
 def DescriptionSignature.interface (signature : DescriptionSignature) (set : RoleSet) :
     List OperationKey :=
-  match set.members with
-  | [] => signature.observerInterface
-  | _ :: _ =>
-    let members :=
-      (set.members.flatMap fun role =>
-        ((signature.roles[role]?).map (·.interface)).getD []).eraseDups
-    if set.observed then members else members.filter (!Core.exchange.contains ·)
+  let roles := (List.range set.count).filterMap fun role =>
+    (signature.roles[role]?).map fun record => (set.has role, record)
+  let inside := (roles.filter (·.1)).map (·.2)
+  let outside := (roles.filter (!·.1)).map (·.2)
+  (inside.flatMap (·.own) ++ inside.flatMap (·.says) ++
+    (outside.flatMap (·.says)).filterMap Core.heard ++
+    (if inside.any (·.tells.any (!set.has ·)) then [Core.sendTo.key] else []) ++
+    (if outside.any (·.tells.any set.has) then [Core.receiveFrom.key] else [])).eraseDups
 
-/-- The signature of the program of a set of roles. -/
+/-- The signature of the program of a set of roles. Its naturals are the description's and
+then the address of each role. -/
 def DescriptionSignature.program (signature : DescriptionSignature) (set : RoleSet) :
     Signature where
-  naturals := signature.naturals
+  naturals := signature.naturals + signature.roles.length
   parameters := signature.claim :: set.members.map signature.witness
   result := .tuple [signature.transcript, signature.output,
     .tuple (set.members.map signature.result)]
   interface := signature.interface set
 
 /-- The set of the roles of a called description that the caller's set plays: the roles whose
-player is in the set. What the caller's set leaves heard, the called one does. -/
-def RoleSet.called (set : RoleSet) (players : List Nat) : RoleSet :=
-  RoleSet.of players.length
-    ((List.range players.length).filter fun role => set.has (players.getD role 0)) set.observed
+player is in the set. -/
+def RoleSet.called (set : RoleSet) (callee : DescriptionSignature) (players : List Nat) :
+    RoleSet :=
+  RoleSet.of callee ((List.range players.length).filter fun role => set.has (players.getD role 0))
 
 /-- The signature of the decision. -/
 def DescriptionSignature.decision (signature : DescriptionSignature) : Signature where
@@ -246,20 +256,31 @@ def Step.program (set : RoleSet) (base : Nat) : Step → Scope → List Statemen
     if set.has role then ([statement.rename scope.position 0], scope.bind) else ([], scope.skip)
   | .shared statement, scope => ([statement.rename scope.position 0], scope.bind)
   | .send sender receivers type value, scope =>
-    let isPublic := receivers.isEmpty
-    if set.has sender then
-      let outside := if isPublic then set.observed else receivers.any (!set.has ·)
-      let level := (scope.context[value]?).join
-      let sent := if outside then scope.extra else scope
-      let bound := sent.bindAt level
-      (if outside then
-          [.op Core.unit Core.send.key ⟨[], [type]⟩ [scope.position value]]
-        else [],
-        if isPublic then bound.onWire (level.getD 0) else bound)
-    else if isPublic || receivers.any set.has then
-      ([.op type Core.receive.key ⟨[], [type]⟩ []],
-        if isPublic then scope.bind.onWire scope.depth else scope.bind)
-    else ([], scope.skip)
+    let level := (scope.context[value]?).join
+    match receivers with
+    | [] =>
+      if set.has sender then
+        ([.op Core.unit Core.send.key ⟨[], [type]⟩ [scope.position value]],
+          (scope.extra.bindAt level).onWire (level.getD 0))
+      else ([.op type Core.receive.key ⟨[], [type]⟩ []], scope.bind.onWire scope.depth)
+    | _ :: _ =>
+      if set.has sender then
+        let outside := receivers.filter (!set.has ·)
+        let (statements, sent) := outside.foldl
+          (fun (done : List Statement × Scope) receiver =>
+            (done.1 ++ [.op Core.unit Core.sendTo.key
+              ⟨[set.address sender, set.address receiver], [type]⟩ [done.2.position value]],
+              done.2.extra))
+          (([] : List Statement), scope)
+        (statements, sent.bindAt level)
+      else
+        match receivers.filter set.has with
+        | [] => ([], scope.skip)
+        | first :: others =>
+          (.op type Core.receiveFrom.key ⟨[set.address sender, set.address first], [type]⟩ [] ::
+            others.map fun receiver =>
+              .op type Core.receiveFrom.key ⟨[set.address sender, set.address receiver], [type]⟩ [],
+            others.foldl (fun scope _ => scope.extra) scope.bind)
   | .sendOracle sender kind statics payload, scope =>
     (if set.has sender then
         [.op (.handle kind statics.naturals statics.families) (.ofKind kind .send) statics
@@ -321,7 +342,8 @@ def Step.program (set : RoleSet) (base : Nat) : Step → Scope → List Statemen
     let (rest, after) :=
       Scope.unpack (called.depth + 2) 0 (marks.zip results)
         (called.extra.onWire called.depth).bind.extra
-    (.call (.tuple [transcript, output, own]) (base + scope.calls) naturals
+    (.call (.tuple [transcript, output, own]) (base + scope.calls)
+        (naturals ++ roles.map set.address)
         (scope.position claim :: scope.held marks witnesses) ::
       .compute transcript (.project 0 0) ::
       .compute output (.project 1 1) ::
@@ -368,12 +390,10 @@ def Scope.start (set : RoleSet) : Scope :=
     (fun scope role => if set.has role then scope.bind else scope.skip)
     { context := [some 0], depth := 1 }
 
-/-- The definition that the roles of `roles` run during the interaction. `heard` says that a
-role outside the description hears what is said in public: it is the case of a description
-that is called by a set of roles that someone else hears. -/
-def project (description : Description) (roles : List Nat) (heard : Bool := false) : Def :=
+/-- The definition that the roles of `roles` run during the interaction. -/
+def project (description : Description) (roles : List Nat) : Def :=
   let signature := description.signature
-  let set := RoleSet.of signature.roles.length roles heard
+  let set := RoleSet.of signature roles
   match description.body with
   | .mk steps positions =>
     let (statements, last) :=
@@ -383,7 +403,8 @@ def project (description : Description) (roles : List Nat) (heard : Bool := fals
     { vocabulary := description.vocabulary
       families := description.families
       slots := description.slots ++ description.body.calls.map (fun (protocol, players) =>
-        ((description.protocols[protocol]?).getD signature).program (set.called players))
+        let callee := (description.protocols[protocol]?).getD signature
+        callee.program (set.called callee players))
       packages := description.packages
       signature := signature.program set
       body := .mk (statements ++

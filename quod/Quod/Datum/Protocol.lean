@@ -15,8 +15,7 @@ public, and what each role keeps of its own.
 
 SKELETON: the data is real. Owed: canonical bytes (HOLE(datum.protocol.bytes)); the check of a
 description (who holds what a step reads; that the declared types are the computed ones); a
-loop whose number of rounds is known only at run time; an address for a private send among
-more than two roles.
+loop whose number of rounds is known only at run time.
 -/
 
 namespace Quod.Datum
@@ -31,8 +30,12 @@ structure Role where
   witness : Ty
   /-- What the role ends with of its own (the empty tuple for none). -/
   result : Ty
-  /-- The operations that the role's program leaves unbound. -/
-  interface : List OperationKey
+  /-- The operations of the role's own statements. -/
+  own : List OperationKey
+  /-- What the role says in public: `send`, `coin`, the send of a kind of oracle message. -/
+  says : List OperationKey
+  /-- The roles that it sends to in private. -/
+  tells : List Nat
 
 /-- Who holds a value of the joint environment. -/
 inductive Holders where
@@ -107,8 +110,6 @@ structure DescriptionSignature where
   output : Ty
   /-- The public transcript: what is on the wire for everyone, in order. -/
   transcript : Ty
-  /-- The operations that the program of no role leaves unbound: it only observes. -/
-  observerInterface : List OperationKey
   /-- The operations that the decision leaves unbound. -/
   decisionInterface : List OperationKey
 

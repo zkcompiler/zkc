@@ -33,6 +33,28 @@ structure StaticSignature where
   families : List FamilySignature
   deriving DecidableEq
 
+/-- What a type parameter of an operation must be: any type, or a coin type, a type whose
+values can be drawn uniformly. An operation that is answered by drawing (a coin, a sample)
+has such a parameter. -/
+inductive TypeClass where
+  | any
+  | coin
+  deriving DecidableEq
+
+/-- The static parameters of an operation or of a kind of oracle message: how many naturals,
+and its type parameters. An operation has no family that takes arguments, so a node of a
+process is first order: a name, naturals, types and values. A function may have such
+families; a function is computed in place and is no node. -/
+structure OperationStatics where
+  naturals : Nat
+  types : List TypeClass
+  deriving DecidableEq
+
+/-- The static parameters of an operation as those of a declaration in general: a type
+parameter is a family that takes no argument. -/
+def OperationStatics.signature (statics : OperationStatics) : StaticSignature :=
+  ⟨statics.naturals, statics.types.map fun kind => ⟨0, kind == .coin⟩⟩
+
 /-- Static arguments at a use, written in the scope of the use. A family is a written type in
 which the family's arguments are the innermost public naturals. -/
 structure StaticArgs where
@@ -80,21 +102,20 @@ inductive OperationKey where
 instance : Coe Key OperationKey := ⟨.declared⟩
 
 /-- An operation. Its parameter and reply types are written over its own static parameters. A
-node of a process holds the declaration and the static arguments, and the types of what it
-carries and of its reply are computed from them. -/
+node of a process holds the declaration, its naturals and its types as ground types, and the
+types of what it carries and of its reply are computed from them. -/
 structure OperationDecl where
   key : OperationKey
-  statics : StaticSignature
+  statics : OperationStatics
   parameters : List Ty
   reply : Ty
   deriving DecidableEq
 
 /-- A kind of oracle message: what is sent, what a query asks, what it answers, each written
-over the kind's static parameters (a length that changes with the round is one). A kind's
-families take no argument. -/
+over the kind's static parameters (a length that changes with the round is one). -/
 structure KindDecl where
   key : Key
-  statics : StaticSignature
+  statics : OperationStatics
   payload : Ty
   index : Ty
   answer : Ty
@@ -114,7 +135,7 @@ structure Vocabulary where
 of the kind, as itself. -/
 def KindDecl.own (kind : KindDecl) : StaticArgs :=
   ⟨(List.range kind.statics.naturals).map .parameter,
-   (List.range kind.statics.families.length).map (.parameter · [])⟩
+   (List.range kind.statics.types.length).map (.parameter · [])⟩
 
 /-- The type of a handle of the kind, written over the kind's static parameters. -/
 def KindDecl.handle (kind : KindDecl) : Ty :=
