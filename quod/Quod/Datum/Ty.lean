@@ -171,14 +171,16 @@ end
 instance : DecidableEq Ty := Ty.decEq
 
 /-- A written type at values of the static parameters: lengths and bounds are numbers, and a
-sequence holds the type of the item at each position. -/
+sequence holds the type of the item at each position below its length. Two ground types are
+equal when they have the same values: what a sequence's item would be beyond its length is no
+part of the type. -/
 inductive GroundTy where
   | bool
   | nat
   | bounded (bound : Nat)
   | bytes
   | primitive (key : Key)
-  | sequence (item : Nat → GroundTy) (length : Nat)
+  | sequence (length : Nat) (item : Fin length → GroundTy)
   | tuple (items : List GroundTy)
   | variant (cases : List GroundTy)
   /-- A handle of a kind at its naturals. The kind's types are not part of the ground type: a
@@ -197,8 +199,8 @@ def Ty.eval (naturals : List Nat) (families : List (List Nat → GroundTy)) (ind
   | .bytes => .bytes
   | .primitive key => .primitive key
   | .sequence item length =>
-    .sequence (fun position => item.eval naturals families (position :: indices))
-      (length.eval naturals indices)
+    .sequence (length.eval naturals indices)
+      (fun position => item.eval naturals families (position.val :: indices))
   | .tuple items => .tuple (Ty.evalAll naturals families indices items)
   | .variant cases => .variant (Ty.evalAll naturals families indices cases)
   | .handle kind sizes _ => .handle kind (sizes.map (·.eval naturals indices))

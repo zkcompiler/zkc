@@ -123,7 +123,8 @@ def isCoin (coin : Key → Bool) : GroundTy → Bool
   | .bool => true
   | .bounded bound => decide (0 < bound)
   | .primitive key => coin key
-  | .sequence item length => (List.range length).all fun position => isCoin coin (item position)
+  | .sequence length item =>
+    (List.finRange length).all fun position => isCoin coin (item position)
   | .tuple items => isCoinAll coin items
   | .nat | .bytes | .variant _ | .handle _ _ => false
 termination_by structural type => type

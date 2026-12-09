@@ -136,26 +136,52 @@ example (n i : Nat) :
 example (n r : Nat) :
     (Ty.sequence (.parameter 0 [.index 0]) (.parameter 1)).eval [n, r]
         [Ty.family [n] [] [] (.sequence .bool (.div (.parameter 0) (.pow (.literal 2) (.index 0))))] [] =
-      .sequence (fun i => .sequence (fun _ => .bool) (n / 2 ^ i)) r := rfl
+      .sequence r (fun i => .sequence (n / 2 ^ i.val) (fun _ => .bool)) := rfl
 
 /-! At symbolic parameters the kernel evaluates a written type to its ground type. -/
 
 example (n i : Nat) :
     (Ty.tuple [.sequence (.bounded (.parameter 0))
         (.div (.parameter 0) (.pow (.literal 2) (.index 0))), .bool]).eval [n] [] [i] =
-      .tuple [.sequence (fun _ => .bounded n) (n / 2 ^ i), .bool] :=
+      .tuple [.sequence (n / 2 ^ i) (fun _ => .bounded n), .bool] :=
   rfl
 
 -- The type of an item may mention its position: layer `i` of `r` has `n / 2 ^ i` Booleans.
 example (n r : Nat) :
     (Ty.sequence (.sequence .bool (.div (.parameter 0) (.pow (.literal 2) (.index 0))))
         (.parameter 1)).eval [n, r] [] [] =
-      .sequence (fun i => .sequence (fun _ => .bool) (n / 2 ^ i)) r :=
+      .sequence r (fun i => .sequence (n / 2 ^ i.val) (fun _ => .bool)) :=
   rfl
 
 example (family : List Nat → GroundTy) (n i : Nat) :
     (Ty.parameter 0 [.sub (.parameter 0) (.index 0)]).eval [n] [family] [i] = family [n - i] :=
   rfl
+
+/-! Two ground types that have the same values are equal, although they are written
+differently: the count that is left at a position below the length is positive, so adding one
+after taking one away is nothing. Beyond the length the two would differ; that is no part of
+the type. -/
+
+example (n : Nat) :
+    (Ty.sequence (.bounded (.add (.sub (.sub (.parameter 0) (.index 0)) (.literal 1)) (.literal 1)))
+        (.parameter 0)).eval [n] [] [] =
+      (Ty.sequence (.bounded (.sub (.parameter 0) (.index 0))) (.parameter 0)).eval [n] [] [] := by
+  change GroundTy.sequence n (fun position => .bounded (n - position.val - 1 + 1)) =
+    GroundTy.sequence n (fun position => .bounded (n - position.val))
+  congr 1
+  funext position
+  congr 1
+  omega
+
+-- Where two lengths are equal as numbers, the types are: one rewriting.
+example (n i : Nat) :
+    (Ty.sequence .bool (.div (.div (.parameter 0) (.pow (.literal 2) (.parameter 1))) (.literal 2))).eval
+        [n, i] [] [] =
+      (Ty.sequence .bool (.div (.parameter 0) (.pow (.literal 2) (.add (.parameter 1) (.literal 1))))).eval
+        [n, i] [] [] := by
+  change GroundTy.sequence (n / 2 ^ i / 2) (fun _ => .bool) =
+    GroundTy.sequence (n / 2 ^ (i + 1)) (fun _ => .bool)
+  rw [Nat.div_div_eq_div_mul, Nat.pow_succ]
 
 /-! ## Scope -/
 

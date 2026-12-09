@@ -45,7 +45,7 @@ def El (carrier : Carriers) : GroundTy → Type
   | .bounded bound => Fin bound
   | .bytes => ByteArray
   | .primitive key => carrier key
-  | .sequence item length => (position : Fin length) → El carrier (item position)
+  | .sequence length item => (position : Fin length) → El carrier (item position)
   | .tuple items => ElAll carrier items
   | .variant cases => ElAny carrier cases
   | .handle kind naturals => Handle kind naturals
