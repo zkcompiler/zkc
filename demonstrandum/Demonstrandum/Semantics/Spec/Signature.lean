@@ -227,8 +227,10 @@ end
 /-! ## The signature of an interface -/
 
 /-- The static values of an operation meet its declaration: as many naturals and families as
-declared, each family that is declared a coin family is a coin type at all arguments, and the
-reply type has a value. A family that is not there is read as `Ty.eval` reads it.
+declared, each family that is declared a coin family is a coin type at all arguments of its
+arity, and the reply type has a value. A family that is not there is read as `Ty.eval` reads
+it. A family is asked at lists of its arity only: a family of a written type under a binder
+holds the binder's value behind its arguments, and a longer list would be read in its place.
 
 What answers an operation has no way to fail, so an operation whose reply type has no value
 is no operation of an interface: the interpreter stops before it. -/
@@ -237,7 +239,7 @@ structure Operation.Meets {I : Interpretation} (operation : Operation I) : Prop 
   families : operation.statics.families.length = operation.declaration.statics.families.length
   coins : ∀ position signature,
     operation.declaration.statics.families[position]? = some signature → signature.coin = true →
-      ∀ arguments,
+      ∀ arguments, arguments.length = signature.arity →
         isCoin I.coin ((operation.statics.families.getD position fun _ => .tuple []) arguments) =
           true
   reply : hasValue (operation.statics.ground operation.declaration.reply) = true

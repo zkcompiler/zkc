@@ -118,7 +118,7 @@ def Sampling.coins {I : Interpretation} (sampling : Sampling I) : World I (Draws
   handler := ⟨fun
     | ⟨⟨_, statics, _⟩, ⟨rfl, meets⟩⟩ =>
       liftM (sampling.draw ((statics.families.getD 0 fun _ => .tuple []) [])
-        (meets.coins 0 ⟨0, true⟩ rfl rfl []))⟩
+        (meets.coins 0 ⟨0, true⟩ rfl rfl [] rfl))⟩
 
 /-- The world of a role's private samples. -/
 def Sampling.samples {I : Interpretation} (sampling : Sampling I) :
@@ -128,7 +128,7 @@ def Sampling.samples {I : Interpretation} (sampling : Sampling I) :
   handler := ⟨fun
     | ⟨⟨_, statics, _⟩, ⟨rfl, meets⟩⟩ =>
       liftM (sampling.draw ((statics.families.getD 0 fun _ => .tuple []) [])
-        (meets.coins 0 ⟨0, true⟩ rfl rfl []))⟩
+        (meets.coins 0 ⟨0, true⟩ rfl rfl [] rfl))⟩
 
 /-! ## Idealized operations -/
 

@@ -116,20 +116,35 @@ example (F G : Type) [Inhabited F] [Inhabited G] [Mul G] (power : G → F → G)
     (⟨Core.coin, ⟨[], [fun _ => .primitive key% "field"]⟩, ()⟩ :
       Operation (interpretation F G power)).Meets :=
   ⟨rfl, rfl, fun
-    | 0, _, declared, _, _ => by
+    | 0, _, declared, _, _, _ => by
       cases declared
       simp [isCoin, interpretation]
-    | _ + 1, _, declared, _, _ => by simp [Core.coin, Core.oneCoin] at declared, rfl⟩
+    | _ + 1, _, declared, _, _, _ => by simp [Core.coin, Core.oneCoin] at declared, rfl⟩
+
+/-- A coin whose type depends on the round: at round `i` of two, a number below `2 - i`. The
+family is the written type read under the binder of the round; it takes no argument of its
+own, and it is asked at no argument. The coin of the second round meets its declaration. -/
+example (F G : Type) [Inhabited F] [Inhabited G] [Mul G] (power : G → F → G) :
+    (⟨Core.coin,
+        ⟨[], [Ty.family [] [] [1] (.bounded (.sub (.literal 2) (.index 0)))]⟩, ()⟩ :
+      Operation (interpretation F G power)).Meets :=
+  ⟨rfl, rfl, fun
+    | 0, _, declared, _, arguments, arity => by
+      cases declared
+      cases arguments with
+      | nil => rfl
+      | cons _ _ => simp at arity
+    | _ + 1, _, declared, _, _, _ => by simp [Core.coin, Core.oneCoin] at declared, rfl⟩
 
 example (F G : Type) [Inhabited F] [Inhabited G] [Mul G] (power : G → F → G) :
     ¬ (⟨Core.coin, ⟨[], [fun _ => .variant []]⟩, ()⟩ :
       Operation (interpretation F G power)).Meets :=
-  fun meets => by simpa [isCoin] using meets.coins 0 ⟨0, true⟩ rfl rfl []
+  fun meets => by simpa [isCoin] using meets.coins 0 ⟨0, true⟩ rfl rfl [] rfl
 
 example (F G : Type) [Inhabited F] [Inhabited G] [Mul G] (power : G → F → G) :
     ¬ (⟨Core.coin, ⟨[], [fun _ => .bounded 0]⟩, ()⟩ :
       Operation (interpretation F G power)).Meets :=
-  fun meets => by simpa [isCoin] using meets.coins 0 ⟨0, true⟩ rfl rfl []
+  fun meets => by simpa [isCoin] using meets.coins 0 ⟨0, true⟩ rfl rfl [] rfl
 
 /-- A query of a codeword whose items have no value is no operation of an interface: nothing
 could answer it. -/
