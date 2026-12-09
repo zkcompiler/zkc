@@ -69,26 +69,30 @@ inductive Ty where
   | bytes
   /-- A primitive type of the vocabulary. -/
   | primitive (key : Key)
-  /-- A sequence of `length` items. -/
+  /-- A sequence of `length` items. In `item` the position of the item is the innermost public
+  natural, so the type of an item may change with its position. -/
   | sequence (item : Ty) (length : NatExpr)
   | tuple (items : List Ty)
   /-- One of the cases, by position. -/
   | variant (cases : List Ty)
+  /-- A handle of an oracle message of a declared kind. -/
+  | handle (kind : Key)
   /-- A family parameter of the definition, by its position among them, at arguments. -/
   | parameter (position : Nat) (arguments : List NatExpr)
   deriving BEq
 
-/-- A written type at values of the static parameters: lengths and bounds are numbers. -/
+/-- A written type at values of the static parameters: lengths and bounds are numbers, and a
+sequence holds the type of the item at each position. -/
 inductive GroundTy where
   | bool
   | nat
   | bounded (bound : Nat)
   | bytes
   | primitive (key : Key)
-  | sequence (item : GroundTy) (length : Nat)
+  | sequence (item : Nat → GroundTy) (length : Nat)
   | tuple (items : List GroundTy)
   | variant (cases : List GroundTy)
-  deriving BEq
+  | handle (kind : Key)
 
 mutual
 
@@ -102,9 +106,11 @@ def Ty.eval (naturals : List Nat) (families : List (List Nat → GroundTy)) (ind
   | .bytes => .bytes
   | .primitive key => .primitive key
   | .sequence item length =>
-    .sequence (item.eval naturals families indices) (length.eval naturals indices)
+    .sequence (fun position => item.eval naturals families (position :: indices))
+      (length.eval naturals indices)
   | .tuple items => .tuple (Ty.evalAll naturals families indices items)
   | .variant cases => .variant (Ty.evalAll naturals families indices cases)
+  | .handle kind => .handle kind
   | .parameter position arguments =>
     (families.getD position fun _ => .tuple []) (arguments.map (·.eval naturals indices))
 termination_by structural type => type
@@ -124,6 +130,33 @@ innermost public naturals, the first argument outermost. -/
 def Ty.family (naturals : List Nat) (families : List (List Nat → GroundTy)) (indices : List Nat)
     (body : Ty) : List Nat → GroundTy :=
   fun arguments => body.eval naturals families (arguments.reverse ++ indices)
+
+/-! ## Instantiation
+
+A declared signature is written over its own static parameters. At a use it is read at the
+static arguments of the use, which are written in the scope of the use. -/
+
+/-- The expression with each natural parameter replaced by the argument at its position. -/
+def NatExpr.instantiate (naturals : List NatExpr) : NatExpr → NatExpr
+  | .literal value => .literal value
+  | .parameter position => naturals.getD position (.literal 0)
+  | .index depth => .index depth
+  | .add left right => .add (left.instantiate naturals) (right.instantiate naturals)
+  | .sub left right => .sub (left.instantiate naturals) (right.instantiate naturals)
+  | .mul left right => .mul (left.instantiate naturals) (right.instantiate naturals)
+  | .div left right => .div (left.instantiate naturals) (right.instantiate naturals)
+  | .pow base exponent => .pow (base.instantiate naturals) (exponent.instantiate naturals)
+
+set_option warn.sorry false in
+/-- The type with each natural parameter replaced by the argument at its position and each
+family parameter by the written type at its position, read at the family's arguments.
+HOLE(datum.ty.instantiate): the body; no type computes through it. -/
+def Ty.instantiate (naturals : List NatExpr) (families : List Ty) : Ty → Ty := sorry
+
+set_option warn.sorry false in
+/-- The type with the innermost public natural replaced by `replacement`.
+HOLE(datum.ty.atIndex): the body; no type computes through it. -/
+def Ty.atIndex (replacement : NatExpr) : Ty → Ty := sorry
 
 end
 
@@ -146,10 +179,10 @@ mutual
 its arity: among `naturals` natural parameters, the families of arities `families` and
 `indices` public naturals. -/
 def Ty.wellScoped (naturals : Nat) (families : List Nat) (indices : Nat) : Ty → Bool
-  | .bool | .nat | .bytes | .primitive _ => true
+  | .bool | .nat | .bytes | .primitive _ | .handle _ => true
   | .bounded bound => bound.wellScoped naturals indices
   | .sequence item length =>
-    item.wellScoped naturals families indices && length.wellScoped naturals indices
+    item.wellScoped naturals families (indices + 1) && length.wellScoped naturals indices
   | .tuple items => Ty.wellScopedAll naturals families indices items
   | .variant cases => Ty.wellScopedAll naturals families indices cases
   | .parameter position arguments =>
@@ -218,6 +251,7 @@ def Ty.write (out : ByteArray) : Ty → ByteArray
   | .variant cases => Ty.writeAll (Bytes.writeNat (Bytes.writeNat out 7) cases.length) cases
   | .parameter position arguments =>
     Bytes.writeList NatExpr.write (Bytes.writeNat (Bytes.writeNat out 8) position) arguments
+  | .handle kind => kind.write (Bytes.writeNat out 9)
 termination_by structural type => type
 
 /-- The types of a list after `out`, one after another, without their count. -/
@@ -246,6 +280,7 @@ private def Ty.readWithin : (depth : Nat) → Bytes.Reader Ty
     | 8 => do
       let position ← Bytes.readNat
       return .parameter position (← Bytes.readList NatExpr.read)
+    | 9 => .handle <$> Key.read
     | tag => throw (.unknownTag "type" tag)
 
 /-- A written type. A type is nested less deep than it has bytes. -/

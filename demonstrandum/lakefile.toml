@@ -1,0 +1,34 @@
+name = "demonstrandum"
+version = "0.0.0"
+restoreAllArtifacts = true
+defaultTargets = ["Demonstrandum"]
+
+[leanOptions]
+autoImplicit = false
+warningAsError = true
+
+# VCVio first: where it and mathlib share a dependency, its pin is the one taken.
+[[require]]
+name = "VCVio"
+git = "https://github.com/Verified-zkEVM/VCVio.git"
+rev = "64dc3e8270f22d13643700fe067bedfe04c57404"
+
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+git = "https://github.com/leanprover-community/mathlib4"
+rev = "fc4f59e577feb1a4956671bc04ac18aaaf8cd842"
+
+[[require]]
+name = "quod"
+path = "../quod"
+
+[[lean_lib]]
+name = "Demonstrandum"
+globs = ["Demonstrandum.+"]
+requiresModuleSystem = true
+
+[[lean_lib]]
+name = "DemonstrandumTests"
+globs = ["DemonstrandumTests.+"]
+requiresModuleSystem = true

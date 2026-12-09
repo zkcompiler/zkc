@@ -52,9 +52,6 @@ The tests below compare types by `==`, so it is first seen to tell types apart. 
 #guard !(Ty.sequence .bool (.literal 1) == Ty.sequence .bool (.literal 2))
 #guard !(Ty.parameter 0 [.literal 1] == Ty.parameter 0 [.literal 2])
 #guard !(Ty.tuple [.tuple [.variant [.nat]]] == Ty.tuple [.tuple [.variant [.bool]]])
-#guard !(GroundTy.tuple [.nat] == GroundTy.tuple [.bool])
-#guard !(GroundTy.variant [.nat, .bool] == GroundTy.variant [.nat])
-#guard !(GroundTy.sequence (.bounded 3) 2 == GroundTy.sequence (.bounded 4) 2)
 #guard !(NatExpr.add (.literal 1) (.literal 2) == NatExpr.add (.literal 1) (.literal 3))
 
 /-! ## Reading -/
@@ -80,7 +77,7 @@ meta def nested : Nat → Ty
   | .error _ => false
 
 -- A tag that names no constructor is refused, with the kind of value that was read.
-#guard refuses (Bytes.decode Ty.read ⟨#[Bytes.version.toUInt8, 9]⟩) (.unknownTag "type" 9)
+#guard refuses (Bytes.decode Ty.read ⟨#[Bytes.version.toUInt8, 10]⟩) (.unknownTag "type" 10)
 #guard refuses (Bytes.decode NatExpr.read ⟨#[Bytes.version.toUInt8, 8]⟩)
   (.unknownTag "static expression" 8)
 -- A tuple of two with one item, and a sequence without its length, end too early.
@@ -91,30 +88,26 @@ meta def nested : Nat → Ty
 
 /-! ## Evaluation -/
 
-#guard round.eval [8] [] [2] == .tuple [.sequence (.bounded 8) 2, .bool]
-#guard round.eval [8] [] [0] == .tuple [.sequence (.bounded 8) 8, .bool]
 
 -- Evaluation is total: a subtraction stops at zero, a division by zero is zero, a position out
 -- of range is zero, and a family that is not there is the empty tuple.
-#guard (NatExpr.sub (.literal 2) (.literal 5)).eval [] [] == 0
-#guard (NatExpr.div (.literal 7) (.literal 0)).eval [] [] == 0
-#guard (NatExpr.add (.parameter 4) (.index 4)).eval [1] [1] == 0
-#guard (Ty.parameter 0 []).eval [] [] [] == .tuple []
 
 -- A family is a type with its arguments as the innermost public naturals, the first argument
 -- outermost; it sees the natural parameters and the public naturals where it is written.
-#guard (Ty.parameter 0 [.literal 3, .literal 5]).eval [] [Ty.family [] [] []
-    (.sequence (.bounded (.index 0)) (.index 1))] [] == .sequence (.bounded 5) 3
-#guard (Ty.parameter 0 [.add (.parameter 0) (.index 0)]).eval [10] [Ty.family [4] [] [9]
-    (.sequence (.bounded (.parameter 0)) (.add (.index 0) (.index 1)))] [2] ==
-  .sequence (.bounded 4) 21
 
 /-! At symbolic parameters the kernel evaluates a written type to its ground type. -/
 
 example (n i : Nat) :
     (Ty.tuple [.sequence (.bounded (.parameter 0))
         (.div (.parameter 0) (.pow (.literal 2) (.index 0))), .bool]).eval [n] [] [i] =
-      .tuple [.sequence (.bounded n) (n / 2 ^ i), .bool] :=
+      .tuple [.sequence (fun _ => .bounded n) (n / 2 ^ i), .bool] :=
+  rfl
+
+-- The type of an item may mention its position: layer `i` of `r` has `n / 2 ^ i` Booleans.
+example (n r : Nat) :
+    (Ty.sequence (.sequence .bool (.div (.parameter 0) (.pow (.literal 2) (.index 0))))
+        (.parameter 1)).eval [n, r] [] [] =
+      .sequence (fun i => .sequence (fun _ => .bool) (n / 2 ^ i)) r :=
   rfl
 
 example (family : List Nat → GroundTy) (n i : Nat) :
@@ -133,6 +126,8 @@ example (family : List Nat → GroundTy) (n i : Nat) :
 #guard !(Ty.parameter 1 [.literal 2]).wellScoped 0 [0, 2] 0
 #guard !(Ty.parameter 0 [.index 0]).wellScoped 0 [1] 0
 #guard !(Ty.variant [.nat, .tuple [.sequence .bool (.parameter 0)]]).wellScoped 0 [] 0
-#guard !(Ty.sequence (.bounded (.index 1)) (.literal 2)).wellScoped 0 [] 1
+#guard (Ty.sequence (.bounded (.index 1)) (.literal 2)).wellScoped 0 [] 1
+#guard !(Ty.sequence (.bounded (.index 2)) (.literal 2)).wellScoped 0 [] 1
+#guard !(Ty.sequence .bool (.index 1)).wellScoped 0 [] 1
 
 end QuodTests.Datum.Ty

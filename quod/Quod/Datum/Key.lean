@@ -11,14 +11,20 @@ an interpretation and an implementation are bound to it. The name of a definitio
 parameter or of a field is not a key and is not in the bytes.
 -/
 
-public section
-
 namespace Quod.Datum
 
-/-- The key of a declaration of the vocabulary. -/
+@[expose] public section
+
+/-- The key of a declaration of the vocabulary. Whether two keys are equal is decided by
+evaluation, also in the kernel and also from another module: an interpretation is a function
+of the key. -/
 structure Key where
   name : String
-  deriving BEq
+  deriving DecidableEq
+
+end
+
+public section
 
 namespace Key
 
@@ -31,5 +37,7 @@ def read : Bytes.Reader Key :=
   Key.mk <$> Bytes.readText
 
 end Key
+
+end
 
 end Quod.Datum
