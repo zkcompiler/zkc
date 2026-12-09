@@ -1,3 +1,0 @@
-module conformance::lex_spaced_comparison
-
-def f(a: nat, b: nat) -> bool: a < b

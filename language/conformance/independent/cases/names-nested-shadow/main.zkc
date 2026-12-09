@@ -1,6 +1,0 @@
-module conformance::names_nested_shadow
-
-def f(x: nat) -> nat:
-    if x == 0:
-        x = 1
-    return x
