@@ -50,7 +50,7 @@ example (I : Interpretation vocabulary) (sampling : Sampling I) (code : Resolved
 /-- A coin of a Boolean is a uniform Boolean. -/
 example (I : Interpretation vocabulary) (sampling : Sampling I) :
     sampling.coins.handler ⟨⟨Core.coin, [], [.bool], rfl, ()⟩, rfl⟩ =
-      liftM (liftM ($ᵗ Bool : ProbComp Bool) : OracleComp chance Bool) := rfl
+      liftM ($ᵗ Bool : ProbComp Bool) := rfl
 
 /-! ## An idealized operation, through its typed signature -/
 
@@ -66,17 +66,17 @@ def hashLens (I : Interpretation vocabulary) : Lens I [hash.key] where
 
 /-- The library's lazily sampled random oracle is the world of the hash. -/
 noncomputable def randomOracleWorld (I : Interpretation vocabulary) : World I [hash.key] :=
-  (hashLens I).world ∅ (drawing (ByteArray →ₒ Fin 256).randomOracle)
+  (hashLens I).world ∅ (ByteArray →ₒ Fin 256).randomOracle
 
 /-- Coins and the random oracle together. -/
 noncomputable def model (I : Interpretation vocabulary) (sampling : Sampling I) :
     World I [Core.coin.key, hash.key] :=
   sampling.coins.or (randomOracleWorld I)
 
-/-- An adversary over the interface, under the model: a computation over draws alone. -/
+/-- An adversary over the interface, under the model: a closed computation. -/
 noncomputable example (I : Interpretation vocabulary) (sampling : Sampling I)
     (adversary : Adversary I (within [Core.coin.key, hash.key])) (inputs : List (Val I.carrier)) :
-    OracleComp chance (Val I.carrier × (model I sampling).State) :=
+    ProbComp (Val I.carrier × (model I sampling).State) :=
   (simulateQ (model I sampling).handler (adversary.run inputs)).run (model I sampling).initial
 
 end DemonstrandumTests.Security.Worlds

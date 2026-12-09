@@ -14,9 +14,10 @@ other operations, the probability library's `QueryImpl.Stateful`. The meaning of
 ideal implementation, a role as the peer of another and a challenger are such handlers, and
 they are put together by the library's composition: one after another, side by side, and side
 by side along a route. A world is such a handler that provides an interface, as a package
-does, and performs uniform draws and the exits: the ideal implementation of an oracle message
-rejects a query at a handle that it did not give. The route between two worlds is computed
-from their interfaces.
+does, and performs uniform draws only. It has no exit: what answers an operation cannot fail,
+so the library's rules for two handlers apply to two worlds as they are. The route between
+two worlds is computed from their interfaces. Holding a claim to the handles that a world
+gave is the game's, as holding a player to a budget is.
 
 An operation that a world answers by drawing is answered at every coin type. An idealized
 operation has a typed signature of its own, in which the constructions of the probability
@@ -35,14 +36,11 @@ open Quod.Datum OracleSpec OracleComp
 
 variable {vocabulary : Vocabulary}
 
-/-- What a world performs itself: uniform draws, and the exits. -/
-abbrev chance := unifSpec + control
-
 /-- What answers the operations of an interface. -/
 structure World (I : Interpretation vocabulary) (provides : List OperationKey) where
   State : Type
   initial : State
-  handler : QueryImpl.Stateful chance (restrict I (within provides)) State
+  handler : QueryImpl.Stateful unifSpec (restrict I (within provides)) State
 
 /-- The world of no operation. -/
 def World.none (I : Interpretation vocabulary) : World I [] where
@@ -81,21 +79,12 @@ def World.or {I : Interpretation vocabulary} {first second : List OperationKey}
   initial := (left.initial, right.initial)
   handler := QueryImpl.Stateful.parRoute (route first second) left.handler right.handler
 
-/-- An implementation over uniform draws as one that a world takes: it performs no exit. -/
-def drawing {ι : Type} {spec : OracleSpec ι} {State : Type}
-    (implementation : QueryImpl spec (StateT State ProbComp)) :
-    QueryImpl.Stateful chance spec State :=
-  ⟨fun asked => StateT.mk fun state =>
-    (liftM ((implementation asked).run state) : OracleComp chance _)⟩
-
 /-- The run of a process over an interface under a world of it: a closed computation of its
-outcome. An exit of the code and an exit of the world both end the run. -/
+outcome. -/
 def World.run {I : Interpretation vocabulary} {provides : List OperationKey}
     (world : World I provides) {α : Type} (process : ProcessOver I provides α) :
-    ProbComp (Except Exit α) := do
-  let outcome ← (simulateQ (withExits (QueryImpl.id' unifSpec))
-    ((simulateQ (withExits world.handler) process).run.run' world.initial)).run
-  pure (outcome >>= id)
+    ProbComp (Except Exit α) :=
+  (simulateQ (withExits world.handler) process).run.run' world.initial
 
 /-! ## Drawing -/
 
@@ -185,8 +174,8 @@ def Sampling.coins {I : Interpretation vocabulary} (sampling : Sampling I) :
     obtain ⟨⟨declaration, naturals, types, admitted, _⟩, inside⟩ := operation
     have same := declaration_of_key Core.coin declaration naturals types admitted rfl inside
     subst same
-    exact liftM (liftM (sampling.draw (coinOf types)
-      (isCoin_coinOf Core.coin naturals types rfl admitted)) : OracleComp chance _)⟩
+    exact liftM (sampling.draw (coinOf types)
+      (isCoin_coinOf Core.coin naturals types rfl admitted))⟩
 
 /-- The world of a role's private samples. -/
 def Sampling.samples {I : Interpretation vocabulary} (sampling : Sampling I) :
@@ -197,8 +186,8 @@ def Sampling.samples {I : Interpretation vocabulary} (sampling : Sampling I) :
     obtain ⟨⟨declaration, naturals, types, admitted, _⟩, inside⟩ := operation
     have same := declaration_of_key Core.sample declaration naturals types admitted rfl inside
     subst same
-    exact liftM (liftM (sampling.draw (coinOf types)
-      (isCoin_coinOf Core.sample naturals types rfl admitted)) : OracleComp chance _)⟩
+    exact liftM (sampling.draw (coinOf types)
+      (isCoin_coinOf Core.sample naturals types rfl admitted))⟩
 
 /-! ## Idealized operations -/
 
@@ -213,7 +202,7 @@ structure Lens (I : Interpretation vocabulary) (provides : List OperationKey) wh
 /-- The world that answers through a lens by an implementation of the typed signature. -/
 def Lens.world {I : Interpretation vocabulary} {provides : List OperationKey}
     (lens : Lens I provides) {State : Type} (initial : State)
-    (implementation : QueryImpl.Stateful chance lens.typed State) : World I provides where
+    (implementation : QueryImpl.Stateful unifSpec lens.typed State) : World I provides where
   State := State
   initial := initial
   handler := ⟨fun operation => simulateQ implementation (lens.ask operation)⟩

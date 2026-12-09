@@ -97,7 +97,31 @@ example (arguments : Arguments (carrier F G) ⟨[], []⟩ mul.parameters) :
         (encodeAll _ _ arguments) =
       some (encode (carrier F G) (.primitive key% "group")
         (product (G := G) arguments.1 arguments.2.1)) :=
-  (interpretation F G power inverse).apply_encodeAll key% "group.mul" mul _ rfl ⟨[], []⟩ arguments
+  (interpretation F G power inverse).apply_encodeAll key% "group.mul" mul _ rfl rfl ⟨[], []⟩
+    arguments
+
+/-! ## Two units together -/
+
+/-- A second unit: one more function on the group. -/
+def twice : FunctionDecl := ⟨key% "group.twice", ⟨0, []⟩, [group], group, false, false⟩
+
+def extension : Vocabulary := ⟨[], [twice], [], []⟩
+
+/-- The two units over one assignment of carriers: each gives the meanings of its own
+functions, and a key of either is called. -/
+def both : Interpretation (together vocabulary extension) :=
+  Interpretation.together (carrier F G) (interpretation F G power inverse).inhabited
+    (interpretation F G power inverse).functions
+    ((fun _ (value, ()) => product (G := G) value value : FunctionMeaning (carrier F G) twice), ())
+
+example (base : G) (exponent : F) :
+    (both F G power inverse).apply key% "group.exp" ⟨[], []⟩
+        [.primitive key% "group" base, .primitive key% "field" exponent] =
+      some (.primitive key% "group" (power base exponent)) := rfl
+
+example (value : G) :
+    (both F G power inverse).apply key% "group.twice" ⟨[], []⟩ [.primitive key% "group" value] =
+      some (.primitive key% "group" (value * value)) := rfl
 
 /-! ## Nodes -/
 

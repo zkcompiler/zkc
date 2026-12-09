@@ -49,15 +49,6 @@ def exit (which : Exit) {α : Type} : Process I α :=
   (liftM ((signature I).query (.inr which)) : Process I Empty) >>= fun impossible =>
     nomatch impossible
 
-/-- Nothing comes after an exit. -/
-@[simp] theorem exit_bind (which : Exit) {α β : Type} (next : α → Process I β) :
-    (exit which : Process I α) >>= next = exit which := by
-  unfold exit
-  rw [bind_assoc]
-  congr 1
-  funext impossible
-  exact nomatch impossible
-
 /-- A universal value read at a type; a rejection where there is none or it does not read. -/
 def readAt (type : GroundTy) (value : Option (Val I.carrier)) : Process I (El I.carrier type) :=
   match value.bind (decode I.carrier type) with

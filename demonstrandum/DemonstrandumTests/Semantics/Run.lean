@@ -1,6 +1,7 @@
 module
 
 import Demonstrandum.Semantics.Spec.Run
+import Demonstrandum.Semantics.Spec.Exits
 
 /-! The run of two sides, on processes written by hand over the core operations. What is said
 in public stays an operation of the run; a private send is performed on its channel or not at
@@ -128,5 +129,25 @@ example : (meet [0] [1] (say I true) (draw I)).isNone = true := rfl
 
 -- A send on another channel does not meet a node that waits on this one.
 example : (meet [0] [1] (tell I 0 1 true) (told I 2 1)).isNone = true := rfl
+
+/-- A side that says something where the other side says something: the outcome of the run
+is a rejection. -/
+example :
+    (simulateQ (exits I) (link [0] [1] (perform (say I true)) (perform (draw I)))).run =
+      pure (.error .reject) := rfl
+
+/-! ## A stop of the side that answers
+
+A verifier that stops of its own before it hears. Where it asks, the run stops at once and
+nothing is sampled; asked by the prover, it stops after the prover's sample. -/
+
+def stopping : Process I Bool := exit .stop
+
+example : (simulateQ (exits I) (link [1] [0] (stopping I) (shortProver I))).run =
+    pure (.error .stop) := rfl
+
+example : (simulateQ (exits I) (link [0] [1] (shortProver I) (stopping I))).run = (do
+    let _ : Bool ← liftM ((operations I).query (sample I))
+    pure (.error .stop)) := rfl
 
 end DemonstrandumTests.Semantics.Run

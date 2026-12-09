@@ -23,8 +23,12 @@ or on a loop index, and what answers an operation reads it by its key.
 
 The signature of an interface is the one signature at the keys of the interface.
 
-SKELETON: real. Owed: the meaning of the core functions (the formats, a coin from bytes, the
-item of a sequence), which no unit gives: HOLE(semantics.core); that the meaning of checked
+The units of a library are put together over one assignment of carriers: the vocabularies
+one after the other, and the meanings with them. The core functions (the formats, a coin from
+bytes, the item of a sequence) mean the same in every model: no interpretation gives them and
+none can replace them.
+
+SKELETON: real. HOLE(semantics.core): the core functions. Owed: that the meaning of checked
 code has no operation outside its interface (with `eval`).
 -/
 
@@ -162,29 +166,63 @@ def Interpretation.function? {vocabulary : Vocabulary} (I : Interpretation vocab
     (key : Key) : Option ((declaration : FunctionDecl) × FunctionMeaning I.carrier declaration) :=
   FunctionMeanings.find vocabulary.functions I.functions key
 
-/-- A function on universal values, which is how the interpreter calls it: the arguments are
-read at the declared types and the result is written back. None where the key has no
-function, an argument does not read, or the function has none. -/
+/-- The meanings of the functions of two lists, one after the other. -/
+def FunctionMeanings.append {carrier : Carriers} : (first second : List FunctionDecl) →
+    FunctionMeanings carrier first → FunctionMeanings carrier second →
+      FunctionMeanings carrier (first ++ second)
+  | [], _, _, right => right
+  | _ :: rest, second, (meaning, others), right =>
+    (meaning, FunctionMeanings.append rest second others right)
+
+/-- The declarations of two units together. -/
+def together (first second : Vocabulary) : Vocabulary :=
+  ⟨first.types ++ second.types, first.functions ++ second.functions,
+    first.operations ++ second.operations, first.kinds ++ second.kinds⟩
+
+/-- The interpretation of two units together, over one assignment of carriers: each unit gives
+the meanings of its own functions. -/
+def Interpretation.together {first second : Vocabulary} (carrier : Carriers)
+    (inhabited : ∀ key, Nonempty (carrier key))
+    (left : FunctionMeanings carrier first.functions)
+    (right : FunctionMeanings carrier second.functions) :
+    Interpretation (together first second) :=
+  ⟨carrier, inhabited, FunctionMeanings.append _ _ left right⟩
+
+set_option warn.sorry false in
+/-- A core function on universal values: the item of a sequence, a format read or written, a
+coin from bytes.
+
+HOLE(semantics.core): the body. -/
+@[no_expose] def coreFunction (carrier : Carriers) (key : Key) (statics : Statics)
+    (arguments : List (Val carrier)) : Option (Val carrier) :=
+  sorry
+
+/-- A function on universal values, which is how the interpreter calls it. A key of the core
+is the core function, whatever the interpretation holds. Any other key is the function of the
+vocabulary: the arguments are read at the declared types and the result is written back. None
+where the key has no function, an argument does not read, or the function has none. -/
 def Interpretation.apply {vocabulary : Vocabulary} (I : Interpretation vocabulary) (key : Key)
     (statics : Statics) (arguments : List (Val I.carrier)) : Option (Val I.carrier) :=
-  match I.function? key with
-  | none => none
-  | some ⟨_, meaning⟩ =>
-    (decodeAll I.carrier _ arguments).bind fun typed =>
-      (meaning statics typed).toOption.map (encode I.carrier _)
+  if (Core.vocabulary.function? key).isSome then coreFunction I.carrier key statics arguments
+  else
+    match I.function? key with
+    | none => none
+    | some ⟨_, meaning⟩ =>
+      (decodeAll I.carrier _ arguments).bind fun typed =>
+        (meaning statics typed).toOption.map (encode I.carrier _)
 
 /-- On arguments that were written from typed values, a function is its typed meaning: the
 reading goes away. This is the one fact that an equation between the interpreter and a
 readable definition needs of a primitive. -/
 theorem Interpretation.apply_encodeAll {vocabulary : Vocabulary} (I : Interpretation vocabulary)
     (key : Key) (declaration : FunctionDecl) (meaning : FunctionMeaning I.carrier declaration)
+    (outside : (Core.vocabulary.function? key).isSome = false)
     (found : I.function? key = some ⟨declaration, meaning⟩) (statics : Statics)
     (arguments : Arguments I.carrier statics declaration.parameters) :
     I.apply key statics (encodeAll I.carrier _ arguments) =
       (meaning statics arguments).toOption.map (encode I.carrier _) := by
   unfold Interpretation.apply
-  rw [found]
-  change (decodeAll I.carrier _ (encodeAll I.carrier _ arguments)).bind _ = _
+  simp only [outside, Bool.false_eq_true, ↓reduceIte, found]
   rw [decodeAll_encodeAll]
   rfl
 

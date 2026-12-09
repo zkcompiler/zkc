@@ -52,12 +52,18 @@ structure Environment {vocabulary : Vocabulary} (I : Interpretation vocabulary) 
   packages : List (PackageMeaning I)
 
 set_option warn.sorry false in
-/-- The meaning of a definition. -/
+/-- The meaning of a definition. A function and an operation are taken by key from the
+vocabulary of the interpretation. The definition's own copy of a declaration is what it
+assumes of the key: where it is not the vocabulary's declaration, the run stops.
+
+HOLE(semantics.eval): the body. -/
 @[no_expose] def eval {vocabulary : Vocabulary} (I : Interpretation vocabulary) (environment : Environment I) (definition : Def) : Meaning I :=
   sorry
 
 set_option warn.sorry false in
-/-- The meaning of a package. -/
+/-- The meaning of a package.
+
+HOLE(semantics.evalPackage): the body. -/
 @[no_expose] def evalPackage {vocabulary : Vocabulary} (I : Interpretation vocabulary) (environment : Environment I) (package : Package) :
     PackageMeaning I :=
   sorry
