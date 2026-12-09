@@ -1,16 +1,17 @@
 module
 
 public import Demonstrandum.Semantics.Spec.Signature
-public import Quod.Datum.Link
+public import Quod.Datum.Resolved
 
 /-!
 # The interpreter
 
 One interpreter gives code its meaning. The meaning of a definition is a function of the
-meanings of what fills its slots: nothing is looked up. A call is the meaning of its slot; an
+meanings of what fills its slots: nothing is looked up. The meaning of code in hand, a
+definition with its fillers, is that function along the tree of fillers. A call is the meaning of its slot; an
 operation is a node; running a body under a package is the fold of the package's handler.
 
-SKELETON: the types are real. HOLE(semantics.eval), HOLE(semantics.eval.linked),
+SKELETON: the types and the meaning of code in hand are real. HOLE(semantics.eval),
 HOLE(semantics.cost): the bodies. The interpreter is the first thing filled, with `derive`,
 since an equation unfolds it.
 -/
@@ -51,19 +52,37 @@ def evalPackage (I : Interpretation) (environment : Environment I) (package : Pa
     PackageMeaning I :=
   sorry
 
-set_option warn.sorry false in
-/-- The meaning of a linked definition that a digest names among the items of a store: the
-meaning of its definition in the environment of the meanings of what fills its slots. None if
-the digest names no linked definition there, or one that reaches an item that is missing. -/
-def evalLinked (I : Interpretation) (store : Store) (entry : Digest) : Option (Meaning I) :=
-  sorry
+mutual
+
+/-- The meaning of code in hand: the meaning of the definition in the environment of the
+meanings of what fills its slots and packages. -/
+def meaning (I : Interpretation) : Resolved → Meaning I
+  | .mk code families slots packages =>
+    eval I ⟨families.map (⟨·, [], [], []⟩), meanings I slots, packageMeanings I packages⟩ code
+
+/-- The meaning of a package in hand. -/
+def packageMeaning (I : Interpretation) : ResolvedPackage → PackageMeaning I
+  | .mk code families slots packages =>
+    evalPackage I ⟨families.map (⟨·, [], [], []⟩), meanings I slots, packageMeanings I packages⟩
+      code
+
+/-- The meanings of what fills the slots. -/
+def meanings (I : Interpretation) : List Resolved → List (Meaning I)
+  | [] => []
+  | first :: rest => meaning I first :: meanings I rest
+
+/-- The meanings of what fills the packages. -/
+def packageMeanings (I : Interpretation) : List ResolvedPackage → List (PackageMeaning I)
+  | [] => []
+  | first :: rest => packageMeaning I first :: packageMeanings I rest
+
+end
 
 set_option warn.sorry false in
-/-- The cost of a linked definition at naturals and values: the most primitive calls and
-operations that a run makes. It is a function of the code. It cannot be one of the meaning:
-two definitions with one meaning may differ in the work they do without an operation. -/
-def costLinked (I : Interpretation) (store : Store) (entry : Digest) :
-    Option (List Nat → List (Val I.carrier) → Nat) :=
+/-- The cost of code in hand at naturals and values: the most primitive calls and operations
+that a run makes. It is a function of the code. It cannot be one of the meaning: two
+definitions with one meaning may differ in the work they do without an operation. -/
+def cost (I : Interpretation) (code : Resolved) : List Nat → List (Val I.carrier) → Nat :=
   sorry
 
 end
