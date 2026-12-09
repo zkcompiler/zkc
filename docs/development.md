@@ -28,6 +28,8 @@ system. Lake writes the outputs of a package to its `.lake/` directory, which gi
 |---|---|
 | `Quod.Datum.Bytes` | the canonical bytes: the one form in which a datum is written, read and hashed |
 | `Quod.Datum.Digest` | the digest of canonical bytes (SHA-256) |
+| `Quod.Datum.Key` | the key of a declaration of the vocabulary |
+| `Quod.Datum.Ty` | static expressions and written types, their ground types at values of the static parameters, the check of scope, and their canonical bytes |
 
 `Quod.Datum` holds data and functions on data, and no proof.
 
@@ -46,7 +48,8 @@ Run every command from the root of the repository.
 
 A test is a `#guard` in a module of `QuodTests`: it runs when the module is built, says
 nothing when it holds and fails the build when it does not. A test module names what it runs
-by `meta import`, because the code runs while the module is elaborated. To run one module's
+by `meta import`, because the code runs while the module is elaborated; a test that the kernel
+checks (an `example` closed by `rfl`) needs the plain `import` beside it. To run one module's
 tests: `cd quod && lake build QuodTests.Datum.Bytes`.
 
 ## CI

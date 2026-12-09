@@ -1,6 +1,7 @@
 module
 
 meta import Quod.Datum.Bytes
+import QuodTests.Datum.Expect
 
 /-!
 # Tests of the canonical bytes
@@ -11,23 +12,11 @@ produce is refused with the error that names why.
 
 namespace QuodTests.Datum.Bytes
 
-open Quod.Datum.Bytes
+open Quod.Datum.Bytes QuodTests.Datum
 
 /-- The result of reading a whole value by `reader` from the bytes `bytes`, without the version. -/
 meta def readAll {α : Type} (reader : Reader α) (bytes : List UInt8) : Except ReadError α :=
   (·.1) <$> (reader.run ⟨bytes.toArray⟩).run 0
-
-/-- Whether `result` is the value `expected`. -/
-meta def gives {α : Type} [BEq α] (result : Except ReadError α) (expected : α) : Bool :=
-  match result with
-  | .ok value => value == expected
-  | .error _ => false
-
-/-- Whether `result` is the error `expected`. -/
-meta def refuses {α : Type} (result : Except ReadError α) (expected : ReadError) : Bool :=
-  match result with
-  | .ok _ => false
-  | .error error => error == expected
 
 /-! ## Naturals -/
 
