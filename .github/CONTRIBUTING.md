@@ -102,7 +102,13 @@ belongs in the pull request body, which is what survives the squash.
   implementation.
 - **Proofs.** A theorem is accepted by Lean's kernel and uses neither `sorry`
   nor an axiom beyond `propext`, `Quot.sound` and `Classical.choice`, the one
-  list of the repository. A build leaves no message: a module logs nothing
+  list of the repository. The one exception is a hole: `next` is built
+  top-down, so a declaration whose body is still open may be `sorry` in the
+  exact form that [the list of holes](../docs/holes.md) gives, with a row in
+  that list. `just check` refuses a `sorry` anywhere else and a list that
+  differs from the sources. A change that adds a hole adds its row and says
+  why the body waits; a change that fills one removes the row. A theorem that
+  reaches a hole is not a result. A build leaves no message: a module logs nothing
   when it is built, and a check that runs at the build fails with an error
   and says nothing when it passes.
 - **Formats and identities.** Version persisted or exchanged formats and

@@ -10,7 +10,7 @@ implements once: the two exits, the operations of an interaction, the operations
 of oracle message gives, and the formats.
 
 SKELETON: the keys and the operations of an interaction are real. Owed:
-the data primitives (arithmetic, sequences, bytes), HOLE(datum.core.data).
+the data primitives (arithmetic, sequences, bytes).
 -/
 
 namespace Quod.Datum.Core

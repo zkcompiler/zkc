@@ -28,7 +28,7 @@ The rules, by what is checked:
   the claim and the results have the declared types; a call at the called description's
   signature.
 
-SKELETON: the signatures are real. HOLE(datum.check): the bodies.
+SKELETON: the signatures are real; the four bodies are holes.
 -/
 
 namespace Quod.Datum
@@ -45,19 +45,27 @@ inductive CheckError where
   | role (what : String)
 
 set_option warn.sorry false in
-/-- Whether a vocabulary is one of a unit. -/
+/-- Whether a vocabulary is one of a unit.
+
+HOLE(datum.check.vocabulary): the body. -/
 def Vocabulary.check (vocabulary : Vocabulary) : Except CheckError Unit := sorry
 
 set_option warn.sorry false in
-/-- Whether a definition is one that the printer prints. -/
+/-- Whether a definition is one that the printer prints.
+
+HOLE(datum.check.definition): the body. -/
 def Def.check (definition : Def) : Except CheckError Unit := sorry
 
 set_option warn.sorry false in
-/-- Whether a package is one that the printer prints. -/
+/-- Whether a package is one that the printer prints.
+
+HOLE(datum.check.package): the body. -/
 def Package.check (package : Package) : Except CheckError Unit := sorry
 
 set_option warn.sorry false in
-/-- Whether a description is one whose programs and decision are checked definitions. -/
+/-- Whether a description is one whose programs and decision are checked definitions.
+
+HOLE(datum.check.description): the body. -/
 def Description.check (description : Description) : Except CheckError Unit := sorry
 
 end

@@ -13,7 +13,7 @@ holds; the public ones are held by everyone.
 A block of steps yields several values, with different holders: the output claim, which is
 public, and what each role keeps of its own.
 
-SKELETON: the data is real. Owed: canonical bytes (HOLE(datum.protocol.bytes)); the check of a
+SKELETON: the data is real. Owed: canonical bytes; the check of a
 description (who holds what a step reads; that the declared types are the computed ones); a
 loop whose number of rounds is known only at run time.
 -/

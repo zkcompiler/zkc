@@ -12,9 +12,8 @@ A linked item is a datum of its own: an item by its digest, the families it is r
 for each slot the digest of the linked item that fills it. So an item's digest does not change
 when what it calls changes, and nothing is numbered.
 
-SKELETON: the data and `resolve` are real. Owed: canonical bytes (HOLE(datum.link.bytes)); the
-check that a filler has the slot's type at the families (HOLE(datum.link.check)); `reach`
-(HOLE(datum.link.reach)).
+SKELETON: the data and `resolve` are real. Owed: canonical bytes; the check that a filler
+has the slot's type at the families; `reach`, a hole.
 -/
 
 namespace Quod.Datum
@@ -89,7 +88,9 @@ def Store.resolve (store : Store) (digest : Digest) : Option Resolved :=
   store.resolveWithin store.items.length digest
 
 set_option warn.sorry false in
-/-- The digests of everything that a linked item reaches, itself first. -/
+/-- The digests of everything that a linked item reaches, itself first.
+
+HOLE(datum.link.reach): the body. -/
 def Store.reach (store : Store) (entry : Digest) : List Digest := sorry
 
 end

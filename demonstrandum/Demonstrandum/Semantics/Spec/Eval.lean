@@ -11,9 +11,9 @@ meanings of what fills its slots: nothing is looked up. The meaning of code in h
 definition with its fillers, is that function along the tree of fillers. A call is the meaning of its slot; an
 operation is a node; running a body under a package is the fold of the package's handler.
 
-SKELETON: the types and the meaning of code in hand are real. HOLE(semantics.eval),
-HOLE(semantics.evalPackage), HOLE(semantics.cost): the bodies. The interpreter is the first thing filled, with `derive`,
-since an equation unfolds it.
+SKELETON: the types and the meaning of code in hand are real. The interpreter, the
+interpreter of a package and the cost are holes. The interpreter is the first thing filled,
+with `derive`, since an equation unfolds it.
 -/
 
 namespace Demonstrandum

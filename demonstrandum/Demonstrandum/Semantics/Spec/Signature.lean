@@ -28,8 +28,8 @@ one after the other, and the meanings with them. The core functions (the formats
 bytes, the item of a sequence) mean the same in every model: no interpretation gives them and
 none can replace them.
 
-SKELETON: real. HOLE(semantics.core): the core functions. Owed: that the meaning of checked
-code has no operation outside its interface (with `eval`).
+SKELETON: real, except the core functions, a hole. Owed: that the meaning of checked code
+has no operation outside its interface (with `eval`).
 -/
 
 namespace Demonstrandum

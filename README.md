@@ -15,10 +15,13 @@ The project has three parts, each a build unit of its own:
 
 ## Status
 
-The branch `next` rebuilds the project from an empty tree. Of the parts above it holds the
-beginning of Quod: the form in which compiled code is written as bytes and identified by a
-digest. There is no language and no compiler yet; the [development guide](docs/development.md)
-lists what exists. The implementation that builds today is on the
+The branch `next` rebuilds the project from an empty tree, top-down. It holds the skeleton of
+two parts: for Quod, the data of compiled code (types, declarations, definitions, descriptions
+of an interaction and schemes) with its canonical bytes and digest begun; for Demonstrandum,
+the meaning of that data and the statement of a goal. The boundaries compile together and are
+tested on small examples, while some bodies are still open: [the list of holes](docs/holes.md)
+names each one. There is no language and no compiler yet; the
+[development guide](docs/development.md) lists what exists. The implementation that builds today is on the
 [`main` branch](https://github.com/zkcompiler/zkc/tree/main).
 
 ## Read more

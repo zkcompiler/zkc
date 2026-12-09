@@ -32,8 +32,8 @@ interaction is that of the side that the game runs as the honest one, and then t
 on the transcript: a rejection by a role that the adversary plays does not exist, since an
 adversary has no exit.
 
-SKELETON: the statement is real over two holes. HOLE(security.games): the games of the
-properties. HOLE(security.reduction): the player that a reduction builds.
+SKELETON: the statement is real over two holes: the games of the properties, and the player
+that a reduction builds.
 -/
 
 namespace Demonstrandum

@@ -15,7 +15,7 @@ its values are bound at each call.
 A body is a list of statements and the position of its result. Each statement binds one value
 with its written type. A value is named by its distance from the use: 0 is the latest.
 
-SKELETON: the data is real; canonical bytes are owed (HOLE(datum.def.bytes)).
+SKELETON: the data is real; canonical bytes are owed.
 -/
 
 namespace Quod.Datum

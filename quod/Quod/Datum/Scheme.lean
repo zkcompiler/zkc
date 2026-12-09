@@ -17,9 +17,8 @@ change of the datum. The error of a claim is data too: an expression over the sc
 naturals, the adversary's budget and the advantages against the problems that the goal's
 reductions solve. A claim cannot hide an assumption in its error.
 
-SKELETON: the data is real. Owed: canonical bytes (HOLE(datum.scheme.bytes)); the tag
-(HOLE(datum.scheme.tag)); the check of a goal against what its property takes; a root in an
-error (a bound by rewinding).
+SKELETON: the data is real. Owed: canonical bytes; the tag, a hole; the check of a goal
+against what its property takes; a root in an error (a bound by rewinding).
 -/
 
 namespace Quod.Datum

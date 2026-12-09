@@ -13,7 +13,7 @@ the type that the code at the use was checked at.
 It holds for a type that mentions no public natural of its own place; the tests hold the
 cases outside it, where it fails.
 
-SKELETON: the statement is real. HOLE(semantics.instantiate): the proof.
+SKELETON: the statement is real; its proof is a hole.
 -/
 
 namespace Demonstrandum
@@ -24,7 +24,9 @@ public section
 
 set_option warn.sorry false in
 /-- The instance of a declaration's type, at the place of use, is the declaration's type at
-the values of the arguments there. `arities` are the arities of the declaration's families. -/
+the values of the arguments there. `arities` are the arities of the declaration's families.
+
+HOLE(semantics.instantiate): the proof. -/
 theorem eval_instantiate (type : Ty) (naturals : List NatExpr) (families : List Ty)
     (arities : List Nat)
     (closed : type.wellScoped naturals.length arities 0 = true)
