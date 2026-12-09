@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Check Lean library, tool, and test modules for stray diagnostic commands.
+"""Check every Lean source for stray diagnostic commands and for its length.
 
 With Lake's artifact cache enabled, a module that logs an informational message
-(such as `#print axioms`, `#check`, `#reduce`, `dbg_trace`, `set_option trace.*`,
-or a library `#eval`) could produce a cached `.olean` whose synthetic fetch trace
-omits that log on later builds. This fast static check discovers the Lake packages
-at the top level of the repository and their targets from each `lakefile.toml`, and
-tokenizes every Lean source file so `--iofail` stays airtight.
+(such as `#print axioms`, `#check`, `#reduce`, `#synth`, `dbg_trace`,
+`set_option trace.*`, or an `#eval`) could produce a cached `.olean` whose synthetic
+fetch trace omits that log on later builds. This fast static check tokenizes every
+Lean source file that git tracks or would track, so `--iofail` stays airtight and no
+file is left out because no target selects it.
 
 It also refuses a source file of more than `MAX_LINES` lines.
 """
@@ -16,18 +16,18 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import Path
 import re
+import subprocess
 import sys
-import tomllib
 
 ROOT = Path(__file__).resolve().parent.parent
 
-# A Lake package is a directory at the top level that holds a `lakefile.toml`.
-PACKAGES = sorted(lakefile.parent for lakefile in ROOT.glob("*/lakefile.toml"))
-
 MAX_LINES = 1000
 
-STRICT_CMDS = frozenset({"#print", "#check", "#reduce", "#eval"})
-TEST_CMDS = frozenset({"#print", "#check", "#reduce"})
+# Commands that log when they are elaborated. Each is refused unless `#guard_msgs` consumes
+# what it logs.
+LOGGING_CMDS = frozenset({
+    "#print", "#check", "#check_failure", "#reduce", "#eval", "#eval!", "#synth", "#where",
+})
 
 # Lean built-in message interpolation macros whose immediate string argument
 # uses `{...}` interpolation without an explicit `m!` prefix.
@@ -295,77 +295,18 @@ def tokenize(text: str) -> list[Token]:
     return tokens
 
 
-def is_test_module(mod: str) -> bool:
-    """A test module is under a root whose name ends in `Tests` (`QuodTests.Datum.Bytes`)."""
-    return mod.split(".")[0].removesuffix(".+").endswith("Tests")
+def lean_sources() -> list[Path]:
+    """The Lean files that git tracks or would track: ignored files are not sources."""
+    listing = subprocess.run(
+        ["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", "*.lean"],
+        cwd=ROOT, check=True, capture_output=True).stdout
+    paths = [ROOT / name.decode() for name in listing.split(b"\0") if name]
+    return sorted(path for path in paths if path.is_file())
 
 
-def expand_glob(src_root: Path, glob: str) -> list[Path]:
-    """Expand a Lake module glob (`Mod`, `Mod.+`, or `Mod.*`) into existing `.lean` paths."""
-    found: list[Path] = []
-    if glob.endswith(".*"):
-        mod = glob[:-2]
-        mod_file = src_root.joinpath(*mod.split(".")).with_suffix(".lean")
-        mod_dir = src_root.joinpath(*mod.split("."))
-        if mod_file.is_file():
-            found.append(mod_file)
-        if mod_dir.is_dir():
-            found.extend(sorted(mod_dir.rglob("*.lean")))
-    elif glob.endswith(".+"):
-        mod = glob[:-2]
-        mod_dir = src_root.joinpath(*mod.split("."))
-        if mod_dir.is_dir():
-            found.extend(sorted(mod_dir.rglob("*.lean")))
-    else:
-        mod_file = src_root.joinpath(*glob.split(".")).with_suffix(".lean")
-        if mod_file.is_file():
-            found.append(mod_file)
-    return found
-
-
-def discover_targets() -> list[tuple[Path, bool]]:
-    """Discover `(path, is_test)` for every Lean source selected by `lakefile.toml`."""
-    # Map path -> is_test (Strict takes precedence over Test if a file ever appeared in both).
-    discovered: dict[Path, bool] = {}
-
-    def record(path: Path, is_test: bool) -> None:
-        resolved = path.resolve()
-        if resolved in discovered:
-            discovered[resolved] = discovered[resolved] and is_test
-        else:
-            discovered[resolved] = is_test
-
-    for pkg_dir in PACKAGES:
-        lakefile = pkg_dir / "lakefile.toml"
-        data = tomllib.loads(lakefile.read_text(encoding="utf-8"))
-        pkg_src_dir = data.get("srcDir", ".")
-
-        for lib in data.get("lean_lib", []):
-            src_root = pkg_dir / lib.get("srcDir", pkg_src_dir)
-            roots = lib.get("roots") or [lib["name"]]
-            globs = lib.get("globs") or roots
-            is_test = all(is_test_module(r) for r in roots)
-            for root in roots:
-                for p in expand_glob(src_root, root):
-                    record(p, is_test)
-            for glob in globs:
-                for p in expand_glob(src_root, glob):
-                    record(p, is_test)
-
-        for exe in data.get("lean_exe", []):
-            src_root = pkg_dir / exe.get("srcDir", pkg_src_dir)
-            root = exe.get("root") or exe["name"]
-            is_test = is_test_module(root)
-            for p in expand_glob(src_root, root):
-                record(p, is_test)
-
-    return sorted(discovered.items(), key=lambda item: str(item[0]))
-
-
-def check_text(text: str, rel_label: str, *, is_test: bool) -> list[str]:
+def check_text(text: str, rel_label: str) -> list[str]:
     """Check tokenized Lean source text and return formatted findings."""
     tokens = tokenize(text)
-    forbidden_cmds = TEST_CMDS if is_test else STRICT_CMDS
     findings: list[str] = []
 
     # First-token column on each line (used to bound `run_cmd` / `run_meta` blocks).
@@ -449,9 +390,9 @@ def check_text(text: str, rel_label: str, *, is_test: bool) -> list[str]:
             if guard_state is not None:
                 continue
 
-        # Check diagnostic `#` commands (`#print`, `#check`, `#reduce`, and `#eval` in strict tier)
+        # Check the `#` commands that log
         if tok.kind == "CMD":
-            if tok.text in forbidden_cmds:
+            if tok.text in LOGGING_CMDS:
                 if guard_state == "GUARDED_CMD":
                     guard_state = None
                 else:
@@ -530,40 +471,31 @@ def check_text(text: str, rel_label: str, *, is_test: bool) -> list[str]:
     return findings
 
 
-def check_file(path: Path, *, is_test: bool) -> list[str]:
-    rel = str(path.relative_to(ROOT)) if path.is_relative_to(ROOT) else str(path)
+def check_file(path: Path) -> list[str]:
+    rel = str(path.relative_to(ROOT))
     text = path.read_text(encoding="utf-8")
-    findings = check_text(text, rel, is_test=is_test)
-    lines = text.count("\n")
+    findings = check_text(text, rel)
+    lines = len(text.splitlines())
     if lines > MAX_LINES:
         findings.append(f"{rel}: {lines} lines; a source file has at most {MAX_LINES}")
     return findings
 
 
 def main() -> int:
-    targets = discover_targets()
-    if not targets:
-        print("lean hygiene: no Lean files discovered from lakefile.toml", file=sys.stderr)
+    sources = lean_sources()
+    if not sources:
+        print("lean hygiene: no Lean source found", file=sys.stderr)
         return 1
     findings: list[str] = []
-    strict_count = 0
-    test_count = 0
-    for path, is_test in targets:
-        if is_test:
-            test_count += 1
-        else:
-            strict_count += 1
-        findings.extend(check_file(path, is_test=is_test))
+    for path in sources:
+        findings.extend(check_file(path))
     if findings:
         for line in findings:
             print(line, file=sys.stderr)
-        print(
-            f"lean hygiene: {len(findings)} finding(s) across {len(targets)} files "
-            f"({strict_count} strict, {test_count} test)",
-            file=sys.stderr,
-        )
+        print(f"lean hygiene: {len(findings)} finding(s) across {len(sources)} files",
+              file=sys.stderr)
         return 1
-    print(f"lean hygiene: {len(targets)} files clean ({strict_count} strict, {test_count} test)")
+    print(f"lean hygiene: {len(sources)} files clean")
     return 0
 
 

@@ -18,6 +18,10 @@ The pieces:
 
 Whole values are written by `encode`, which puts the version of this form first, and read by
 `decode`, which checks it and that nothing is left.
+
+The reader is for bytes that this package's writer produced and it bounds its work by them: a
+length or a count above the bytes that are left is refused before anything is read. One cost
+is not linear: a natural of `n` bytes is read, and written, in time proportional to `n ^ 2`.
 -/
 
 public section
@@ -100,22 +104,25 @@ private def readDigits : (fuel : Nat) → (weight sum : Nat) → Reader Nat
 def readNat : Reader Nat := do
   readDigits ((← read).size + 1) 1 0
 
-/-- A sequence of bytes. -/
-def readBytes : Reader ByteArray := do
-  let size ← readNat
+/-- The next `count` bytes. -/
+def readExactly (count : Nat) : Reader ByteArray := do
   let bytes ← read
   let position ← get
-  if position + size ≤ bytes.size then
-    set (position + size)
-    return bytes.extract position (position + size)
+  if position + count ≤ bytes.size then
+    set (position + count)
+    return bytes.extract position (position + count)
   else
     throw .truncated
 
-/-- Text. -/
+/-- A sequence of bytes. -/
+def readBytes : Reader ByteArray := do
+  readExactly (← readNat)
+
+/-- Text. A string is its UTF-8, so the string that some bytes decode to is written as those
+bytes again. -/
 def readText : Reader String := do
-  let bytes ← readBytes
-  match String.fromUTF8? bytes with
-  | some text => if text.toUTF8 = bytes then return text else throw .notText
+  match String.fromUTF8? (← readBytes) with
+  | some text => return text
   | none => throw .notText
 
 /-- `count` items, each read by `item`, after the items of `done` (which is in reverse). -/
@@ -123,9 +130,11 @@ private def readItems {α : Type} (item : Reader α) : (count : Nat) → (done :
   | 0, done => return done.reverse
   | count + 1, done => do readItems item count ((← item) :: done)
 
-/-- A list, each item read by `item`. -/
+/-- A list, each item read by `item`, which must take at least one byte: a count above the
+bytes that are left is refused, so the work is bounded by the bytes. -/
 def readList {α : Type} (item : Reader α) : Reader (List α) := do
-  readItems item (← readNat) []
+  let count ← readNat
+  if count ≤ (← read).size - (← get) then readItems item count [] else throw .truncated
 
 /-- The value whose canonical bytes are `bytes`, read by `reader`. -/
 def decode {α : Type} (reader : Reader α) (bytes : ByteArray) : Except ReadError α := do
