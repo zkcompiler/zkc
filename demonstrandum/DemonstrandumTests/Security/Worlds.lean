@@ -14,7 +14,7 @@ open Demonstrandum Quod.Datum OracleSpec OracleComp
 /-! ## No operation of an interface asks for a value that does not exist -/
 
 /-- An operation whose reply is a natural below its static parameter. -/
-def challenge : OperationDecl := ⟨.declared ⟨"challenge"⟩, ⟨1, []⟩, [], .bounded (.parameter 0)⟩
+def challenge : OperationDecl := ⟨.declared key% "challenge", ⟨1, []⟩, [], .bounded (.parameter 0)⟩
 
 /-- With the static parameter zero the reply would have no value; that node is no operation of
 the interface. -/
@@ -57,7 +57,7 @@ example {I : Interpretation} (sampling : Sampling I)
 /-! ## An idealized operation, through its typed signature -/
 
 /-- A hash: bytes to a natural below 256. -/
-def hash : OperationDecl := ⟨.declared ⟨"hash"⟩, ⟨0, []⟩, [.bytes], .bounded (.literal 256)⟩
+def hash : OperationDecl := ⟨.declared key% "hash", ⟨0, []⟩, [.bytes], .bounded (.literal 256)⟩
 
 /-- The typed signature of the hash, and the lens: a node is one typed query. -/
 def hashLens (I : Interpretation) : Lens I (fun operation => operation.declaration = hash) where

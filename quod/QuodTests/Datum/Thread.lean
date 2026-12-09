@@ -17,18 +17,18 @@ open Quod.Datum
 
 @[expose] public section
 
-def field : Ty := .primitive ⟨"field"⟩
-def group : Ty := .primitive ⟨"group"⟩
+def field : Ty := .primitive key% "field"
+def group : Ty := .primitive key% "group"
 def noStatics : StaticArgs := ⟨[], []⟩
 
-def function (name : String) (parameters : List Ty) (result : Ty) : FunctionDecl :=
-  ⟨⟨name⟩, ⟨0, []⟩, parameters, result, false, false⟩
+def function (key : Key) (parameters : List Ty) (result : Ty) : FunctionDecl :=
+  ⟨key, ⟨0, []⟩, parameters, result, false, false⟩
 
 def vocabulary : Vocabulary where
-  types := [⟨⟨"field"⟩, true⟩, ⟨⟨"group"⟩, false⟩]
-  functions := [function "field.add" [field, field] field, function "field.mul" [field, field] field,
-    function "group.eq" [group, group] .bool, function "group.exp" [group, field] group,
-    function "group.generator" [] group, function "group.mul" [group, group] group]
+  types := [⟨key% "field", true⟩, ⟨key% "group", false⟩]
+  functions := [function key% "field.add" [field, field] field, function key% "field.mul" [field, field] field,
+    function key% "group.eq" [group, group] .bool, function key% "group.exp" [group, field] group,
+    function key% "group.generator" [] group, function key% "group.mul" [group, group] group]
   operations := []
   kinds := []
 
@@ -43,11 +43,11 @@ def check : Def where
   packages := []
   signature := ⟨0, [group, group, field, field], .bool, []⟩
   body := .mk [
-    .compute group (.function ⟨"group.generator"⟩ noStatics []),
-    .compute group (.function ⟨"group.exp"⟩ noStatics [0, 1]),
-    .compute group (.function ⟨"group.exp"⟩ noStatics [5, 3]),
-    .compute group (.function ⟨"group.mul"⟩ noStatics [5, 0]),
-    .compute .bool (.function ⟨"group.eq"⟩ noStatics [2, 0])] 0
+    .compute group (.function key% "group.generator" noStatics []),
+    .compute group (.function key% "group.exp" noStatics [0, 1]),
+    .compute group (.function key% "group.exp" noStatics [5, 3]),
+    .compute group (.function key% "group.mul" noStatics [5, 0]),
+    .compute .bool (.function key% "group.eq" noStatics [2, 0])] 0
 
 def unit : Ty := .tuple []
 
@@ -74,12 +74,12 @@ def schnorr : Description where
     decisionInterface := [] }
   body := .mk [
     .own 0 (.op field Core.sample.key ⟨[], [field]⟩ []),
-    .own 0 (.compute group (.function ⟨"group.generator"⟩ noStatics [])),
-    .own 0 (.compute group (.function ⟨"group.exp"⟩ noStatics [0, 1])),
+    .own 0 (.compute group (.function key% "group.generator" noStatics [])),
+    .own 0 (.compute group (.function key% "group.exp" noStatics [0, 1])),
     .send 0 [] group 0,
     .coin 1 field,
-    .own 0 (.compute field (.function ⟨"field.mul"⟩ noStatics [0, 6])),
-    .own 0 (.compute field (.function ⟨"field.add"⟩ noStatics [5, 0])),
+    .own 0 (.compute field (.function key% "field.mul" noStatics [0, 6])),
+    .own 0 (.compute field (.function key% "field.add" noStatics [5, 0])),
     .send 0 [] field 0,
     .tell 0 [] [10, 4, 3, 0],
     .shared (.compute unit (.tuple []))] [0, 0, 0]
@@ -101,12 +101,12 @@ def proverProgram : Def where
   signature := ⟨0, [group, field], result, [Core.getCoin.key, Core.sample.key, Core.send.key]⟩
   body := .mk [
     .op field Core.sample.key ⟨[], [field]⟩ [],
-    .compute group (.function ⟨"group.generator"⟩ noStatics []),
-    .compute group (.function ⟨"group.exp"⟩ noStatics [0, 1]),
+    .compute group (.function key% "group.generator" noStatics []),
+    .compute group (.function key% "group.exp" noStatics [0, 1]),
     .op unit Core.send.key ⟨[], [group]⟩ [0],
     .op field Core.getCoin.key ⟨[], [field]⟩ [],
-    .compute field (.function ⟨"field.mul"⟩ noStatics [0, 5]),
-    .compute field (.function ⟨"field.add"⟩ noStatics [5, 0]),
+    .compute field (.function key% "field.mul" noStatics [0, 5]),
+    .compute field (.function key% "field.add" noStatics [5, 0]),
     .op unit Core.send.key ⟨[], [field]⟩ [0],
     .compute unit (.tuple []),
     .compute transcript (.tuple [6, 4, 2]),
@@ -184,8 +184,8 @@ def table (size step : NatExpr) : Ty := .sequence field (.div size (.pow (.liter
 /-- A step that halves a table. The primitive gives `(n / 2 ^ i) / 2` items; the result's type
 says `n / 2 ^ (i + 1)`, so the value is recast. -/
 def halve : Def where
-  vocabulary := ⟨[⟨⟨"field"⟩, true⟩],
-    [⟨⟨"table.fold"⟩, ⟨1, []⟩, [.sequence field (.parameter 0)],
+  vocabulary := ⟨[⟨key% "field", true⟩],
+    [⟨key% "table.fold", ⟨1, []⟩, [.sequence field (.parameter 0)],
       .sequence field (.div (.parameter 0) (.literal 2)), false, false⟩], [], []⟩
   families := []
   slots := []
@@ -194,7 +194,7 @@ def halve : Def where
     table (.parameter 0) (.add (.parameter 1) (.literal 1)), []⟩
   body := .mk [
     .compute (.sequence field (.div (.div (.parameter 0) (.pow (.literal 2) (.parameter 1))) (.literal 2)))
-      (.function ⟨"table.fold"⟩ ⟨[.div (.parameter 0) (.pow (.literal 2) (.parameter 1))], []⟩ [0]),
+      (.function key% "table.fold" ⟨[.div (.parameter 0) (.pow (.literal 2) (.parameter 1))], []⟩ [0]),
     .compute (table (.parameter 0) (.add (.parameter 1) (.literal 1))) (.recast 0)] 0
 
 /-- The family that the generic loop is linked at: its arguments are the innermost public
@@ -230,9 +230,9 @@ def pair : Ty := .tuple [field, field]
 def roundsTranscript : Ty := .tuple [.sequence pair (.parameter 1)]
 
 def rounds : Description where
-  vocabulary := ⟨[⟨⟨"field"⟩, true⟩],
-    [function "field.mul" [field, field] field,
-      ⟨⟨"round.message"⟩, ⟨1, []⟩, [.sequence field (.parameter 0)], field, false, false⟩],
+  vocabulary := ⟨[⟨key% "field", true⟩],
+    [function key% "field.mul" [field, field] field,
+      ⟨key% "round.message", ⟨1, []⟩, [.sequence field (.parameter 0)], field, false, false⟩],
     [], []⟩
   families := []
   slots := [⟨0, [field, field], .bool, []⟩, halve.signature]
@@ -253,12 +253,12 @@ def rounds : Description where
     .loop (.parameter 1)
       [⟨.everyone, field, 2⟩, ⟨.roles [0], table (.parameter 0) (.index 0), 1⟩]
       (.mk [
-        .own 0 (.compute field (.function ⟨"round.message"⟩
+        .own 0 (.compute field (.function key% "round.message"
           ⟨[.div (.parameter 0) (.pow (.literal 2) (.index 0))], []⟩ [0])),
         .send 0 [] field 0,
         .coin 1 field,
         .tell 0 [] [4, 1],
-        .shared (.compute field (.function ⟨"field.mul"⟩ noStatics [1, 0])),
+        .shared (.compute field (.function key% "field.mul" noStatics [1, 0])),
         .own 0 (.call (table (.parameter 0) (.add (.index 0) (.literal 1))) 1
           [.parameter 0, .index 0] [4])] [1, 0]),
     .shared (.compute unit (.tuple []))] [3, 2, 0]
@@ -282,7 +282,7 @@ def roundsVerifier : Def where
         .compute field (.project 0 0),
         .op field Core.receive.key ⟨[], [field]⟩ [],
         .op field Core.coin.key ⟨[], [field]⟩ [],
-        .compute field (.function ⟨"field.mul"⟩ noStatics [1, 0]),
+        .compute field (.function key% "field.mul" noStatics [1, 0]),
         .compute pair (.tuple [2, 1]),
         .compute (.tuple [field]) (.tuple [1]),
         .compute (.tuple [.tuple [field], pair]) (.tuple [0, 1])] 0),
@@ -311,14 +311,14 @@ def roundsDecision : Def where
       (.tuple [field]) 0 unit
       (.mk [
         .compute field (.project 0 0),
-        .compute pair (.function ⟨"sequence.get"⟩ ⟨[.parameter 1, .index 0], [pair]⟩ [3]),
+        .compute pair (.function key% "sequence.get" ⟨[.parameter 1, .index 0], [pair]⟩ [3]),
         .compute field (.project 0 0),
         .compute field (.project 1 1),
         .call .bool 0 [] [3, 1],
         .branch unit .boolean 0 [
           ending .reject Core.unit,
           .mk [.compute unit (.tuple [])] 0],
-        .compute field (.function ⟨"field.mul"⟩ noStatics [3, 2]),
+        .compute field (.function key% "field.mul" noStatics [3, 2]),
         .compute (.tuple [field]) (.tuple [0]),
         .compute unit (.tuple []),
         .compute (.tuple [.tuple [field], unit]) (.tuple [1, 0])] 0),
@@ -388,7 +388,7 @@ A core declaration is in scope of every unit; the unit's vocabulary lists its ow
 
 example : vocabulary.operationInScope? Core.send.key = some Core.send := by decide
 example : vocabulary.operation? Core.send.key = none := by decide
-example : vocabulary.functionInScope? ⟨"group.exp"⟩ = some (function "group.exp" [group, field] group) := by
+example : vocabulary.functionInScope? key% "group.exp" = some (function key% "group.exp" [group, field] group) := by
   decide
 example : vocabulary.functionInScope? Core.sequenceGet.key = some Core.sequenceGet := by decide
 
@@ -477,7 +477,7 @@ A codeword is an oracle message: its length is a natural of the kind and the typ
 a family. In a round of a loop its length is written over the round. -/
 
 def codeword : KindDecl where
-  key := ⟨"codeword"⟩
+  key := key% "codeword"
   statics := ⟨1, [⟨0, false⟩]⟩
   payload := .sequence (.parameter 0 []) (.parameter 0)
   index := .bounded (.parameter 0)
@@ -494,28 +494,28 @@ example :
       [.sequence field lengthAt] := rfl
 example :
     Ty.instantiate [lengthAt] [field] (codeword.operation .send).reply =
-      .handle ⟨"codeword"⟩ [lengthAt] [field] := rfl
+      .handle key% "codeword" [lengthAt] [field] := rfl
 example :
     ((codeword.operation .query).parameters.map (Ty.instantiate [lengthAt] [field]),
         Ty.instantiate [lengthAt] [field] (codeword.operation .query).reply) =
-      ([.handle ⟨"codeword"⟩ [lengthAt] [field], .bounded lengthAt], field) := rfl
+      ([.handle key% "codeword" [lengthAt] [field], .bounded lengthAt], field) := rfl
 
 /-- A handle at the round, moved under one more binder and with the size given: every function
 on written types goes into a handle's arguments. -/
 example :
-    (Ty.handle ⟨"codeword"⟩ [lengthAt] [field]).atIndex (.literal 3) =
-      .handle ⟨"codeword"⟩ [.div (.parameter 0) (.pow (.literal 2) (.literal 3))] [field] := rfl
-example : (Ty.handle ⟨"codeword"⟩ [lengthAt] [field]).wellScoped 1 [] 1 = true := rfl
-example : (Ty.handle ⟨"codeword"⟩ [lengthAt] [field]).wellScoped 1 [] 0 = false := rfl
+    (Ty.handle key% "codeword" [lengthAt] [field]).atIndex (.literal 3) =
+      .handle key% "codeword" [.div (.parameter 0) (.pow (.literal 2) (.literal 3))] [field] := rfl
+example : (Ty.handle key% "codeword" [lengthAt] [field]).wellScoped 1 [] 1 = true := rfl
+example : (Ty.handle key% "codeword" [lengthAt] [field]).wellScoped 1 [] 0 = false := rfl
 
 /-- Two handles of one kind at different lengths are different types, and the comparison of
 written types is decided by evaluation. -/
 example :
-    Ty.handle ⟨"codeword"⟩ [.literal 8] [field] ≠ Ty.handle ⟨"codeword"⟩ [.literal 4] [field] := by
+    Ty.handle key% "codeword" [.literal 8] [field] ≠ Ty.handle key% "codeword" [.literal 4] [field] := by
   decide
 
 /-- The three operations of a kind and a declared operation never share a name. -/
-example : (codeword.operation .query).key ≠ OperationKey.declared ⟨"codeword"⟩ := by decide
+example : (codeword.operation .query).key ≠ OperationKey.declared key% "codeword" := by decide
 
 /-- The linked loop: the generic definition at the family of tables, its step filled. -/
 def linked (iterateDigest halveLinked : Digest) : Linked :=

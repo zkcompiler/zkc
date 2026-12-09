@@ -36,7 +36,7 @@ meta def round : Ty :=
 #guard (Ty.write .empty .nat).data == #[1]
 #guard (Ty.write .empty (.bounded (.literal 5))).data == #[2, 0, 5]
 #guard (Ty.write .empty .bytes).data == #[3]
-#guard (Ty.write .empty (.primitive ⟨"f"⟩)).data == #[4, 1, 102]
+#guard (Ty.write .empty (.primitive key% "f")).data == #[4, 1, 102]
 #guard (Ty.write .empty (.sequence .bool (.parameter 0))).data == #[5, 0, 1, 0]
 #guard (Ty.write .empty (.tuple [.bool, .nat])).data == #[6, 2, 0, 1]
 #guard (Ty.write .empty (.variant [])).data == #[7, 0]
@@ -62,7 +62,7 @@ meta def nested : Nat → Ty
   | depth + 1 => .sequence (nested depth) (.literal 1)
 
 -- Each of these types is read back from its canonical bytes.
-#guard [Ty.bool, .nat, .bytes, .bounded (.sub (.parameter 3) (.index 0)), .primitive ⟨"field"⟩,
+#guard [Ty.bool, .nat, .bytes, .bounded (.sub (.parameter 3) (.index 0)), .primitive key% "field",
     .tuple [], .variant [.tuple [], .nat], .parameter 0 [], .parameter 2 [.literal 7, .index 1],
     round, .tuple [round, .variant [round, .sequence round (.mul (.literal 2) (.literal 3))]],
     nested 300].all fun type =>

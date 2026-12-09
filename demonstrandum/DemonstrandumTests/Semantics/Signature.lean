@@ -9,15 +9,15 @@ namespace DemonstrandumTests.Semantics.Signature
 
 open Demonstrandum Quod.Datum
 
-def field : Ty := .primitive ⟨"field"⟩
-def group : Ty := .primitive ⟨"group"⟩
+def field : Ty := .primitive key% "field"
+def group : Ty := .primitive key% "group"
 
 /-- An interpretation's carriers, by key. -/
 def carrier (F G : Type) : Carriers := fun key =>
-  if key = ⟨"field"⟩ then F else if key = ⟨"group"⟩ then G else Unit
+  if key = key% "field" then F else if key = key% "group" then G else Unit
 
-def exp : FunctionDecl := ⟨⟨"group.exp"⟩, ⟨0, []⟩, [group, field], group, false, false⟩
-def mul : FunctionDecl := ⟨⟨"group.mul"⟩, ⟨0, []⟩, [group, group], group, false, false⟩
+def exp : FunctionDecl := ⟨key% "group.exp", ⟨0, []⟩, [group, field], group, false, false⟩
+def mul : FunctionDecl := ⟨key% "group.mul", ⟨0, []⟩, [group, group], group, false, false⟩
 
 /-- The product, as a function at the reader's type. -/
 def product {G : Type} [Mul G] : G → G → G := (· * ·)
@@ -36,7 +36,7 @@ def interpretation (F G : Type) [Inhabited F] [Inhabited G] [Mul G] (power : G �
     · split
       · exact ⟨(default : G)⟩
       · exact ⟨()⟩
-  coin := fun key => key = ⟨"field"⟩
+  coin := fun key => key = key% "field"
   functions := [
     ⟨exp, fun _ (base, exponent, ()) => some (power base exponent)⟩,
     ⟨mul, fun _ (left, right, ()) => some (product (G := G) left right)⟩]
@@ -53,7 +53,7 @@ example (F G : Type) [Inhabited F] [Inhabited G] [Mul G] (power : G → F → G)
 
 /-- A declaration with no entry has no value. -/
 example (F G : Type) [Inhabited F] [Inhabited G] [Mul G] (power : G → F → G) (left right : G) :
-    (interpretation F G power).function { mul with key := ⟨"group.other"⟩ } ⟨[], []⟩
+    (interpretation F G power).function { mul with key := key% "group.other" } ⟨[], []⟩
       (left, right, ()) = none := rfl
 
 /-! ## Nodes -/
@@ -61,16 +61,16 @@ example (F G : Type) [Inhabited F] [Inhabited G] [Mul G] (power : G → F → G)
 /-- The reply of a coin at a type is a value of the type. -/
 example (F G : Type) [Inhabited F] [Inhabited G] [Mul G] (power : G → F → G) :
     (operations (interpretation F G power)).Range
-        ⟨Core.coin, ⟨[], [fun _ => .primitive ⟨"field"⟩]⟩, ()⟩ = F := rfl
+        ⟨Core.coin, ⟨[], [fun _ => .primitive key% "field"]⟩, ()⟩ = F := rfl
 
 /-- A send carries a value of its type and replies with the empty tuple. -/
 example (F G : Type) [Inhabited F] [Inhabited G] [Mul G] (power : G → F → G) (sent : G) :
     (operations (interpretation F G power)).Range
-        ⟨Core.send, ⟨[], [fun _ => .primitive ⟨"group"⟩]⟩, (sent, ())⟩ = Unit := rfl
+        ⟨Core.send, ⟨[], [fun _ => .primitive key% "group"]⟩, (sent, ())⟩ = Unit := rfl
 
 /-- A kind of oracle message whose length is a static parameter. -/
 def codeword : KindDecl where
-  key := ⟨"codeword"⟩
+  key := key% "codeword"
   statics := ⟨1, [⟨0, false⟩]⟩
   payload := .sequence (.parameter 0 []) (.parameter 0)
   index := .bounded (.parameter 0)
@@ -79,23 +79,23 @@ def codeword : KindDecl where
 /-- A query of a codeword of field elements at a round: it carries a handle at the round's
 length and a position below that length, and replies with a field element. -/
 example (F G : Type) [Inhabited F] [Inhabited G] [Mul G] (power : G → F → G) (n i : Nat)
-    (handle : Handle ⟨"codeword"⟩ [n / 2 ^ i]) (position : Fin (n / 2 ^ i)) :
+    (handle : Handle key% "codeword" [n / 2 ^ i]) (position : Fin (n / 2 ^ i)) :
     (operations (interpretation F G power)).Range
-        ⟨codeword.operation .query, ⟨[n / 2 ^ i], [fun _ => .primitive ⟨"field"⟩]⟩,
+        ⟨codeword.operation .query, ⟨[n / 2 ^ i], [fun _ => .primitive key% "field"]⟩,
           (handle, position, ())⟩ = F := rfl
 
 /-- The sender gives the whole codeword and gets the handle. -/
 example (F G : Type) [Inhabited F] [Inhabited G] [Mul G] (power : G → F → G) (n i : Nat) (word : Fin (n / 2 ^ i) → F) :
     (operations (interpretation F G power)).Range
-        ⟨codeword.operation .send, ⟨[n / 2 ^ i], [fun _ => .primitive ⟨"field"⟩]⟩, (word, ())⟩ =
-      Handle ⟨"codeword"⟩ [n / 2 ^ i] := rfl
+        ⟨codeword.operation .send, ⟨[n / 2 ^ i], [fun _ => .primitive key% "field"]⟩, (word, ())⟩ =
+      Handle key% "codeword" [n / 2 ^ i] := rfl
 
 /-! ## Static values that meet a declaration -/
 
 /-- A coin of field elements meets its declaration; a coin of the type with no value does not,
 so no node of an interface asks a world for a value that does not exist. -/
 example (F G : Type) [Inhabited F] [Inhabited G] [Mul G] (power : G → F → G) :
-    (⟨Core.coin, ⟨[], [fun _ => .primitive ⟨"field"⟩]⟩, ()⟩ :
+    (⟨Core.coin, ⟨[], [fun _ => .primitive key% "field"]⟩, ()⟩ :
       Operation (interpretation F G power)).Meets :=
   ⟨rfl, rfl, fun
     | 0, _, declared, _, _ => by
@@ -116,7 +116,7 @@ example (F G : Type) [Inhabited F] [Inhabited G] [Mul G] (power : G → F → G)
 /-- A query of a codeword whose items have no value is no operation of an interface: nothing
 could answer it. -/
 example (F G : Type) [Inhabited F] [Inhabited G] [Mul G] (power : G → F → G) (n : Nat)
-    (handle : Handle ⟨"codeword"⟩ [n]) (position : Fin n) :
+    (handle : Handle key% "codeword" [n]) (position : Fin n) :
     ¬ (⟨codeword.operation .query, ⟨[n], [fun _ => .variant []]⟩, (handle, position, ())⟩ :
       Operation (interpretation F G power)).Meets :=
   fun meets => Bool.noConfusion (show false = true from meets.reply)

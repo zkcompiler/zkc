@@ -30,19 +30,19 @@ def one : StaticSignature := ⟨0, [⟨0, false⟩]⟩
 def oneCoin : StaticSignature := ⟨0, [⟨0, true⟩]⟩
 
 /-- A role sends a value. -/
-def send : OperationDecl := ⟨.declared ⟨"send"⟩, one, [T], unit⟩
+def send : OperationDecl := ⟨.declared key% "send", one, [T], unit⟩
 
 /-- A role receives a value. -/
-def receive : OperationDecl := ⟨.declared ⟨"receive"⟩, one, [], T⟩
+def receive : OperationDecl := ⟨.declared key% "receive", one, [], T⟩
 
 /-- The public verifier draws a coin, which is sent. -/
-def coin : OperationDecl := ⟨.declared ⟨"coin"⟩, oneCoin, [], T⟩
+def coin : OperationDecl := ⟨.declared key% "coin", oneCoin, [], T⟩
 
 /-- A role gets the verifier's coin. -/
-def getCoin : OperationDecl := ⟨.declared ⟨"getCoin"⟩, oneCoin, [], T⟩
+def getCoin : OperationDecl := ⟨.declared key% "getCoin", oneCoin, [], T⟩
 
 /-- A role samples a private value. -/
-def sample : OperationDecl := ⟨.declared ⟨"sample"⟩, oneCoin, [], T⟩
+def sample : OperationDecl := ⟨.declared key% "sample", oneCoin, [], T⟩
 
 /-- The operations of an interaction. A statement of one role in a description uses none of
 them: an interaction is written as steps. -/
@@ -51,7 +51,7 @@ def interaction : List OperationDecl := [send, receive, coin, getCoin]
 /-- The item of a sequence at a position. Its naturals are the length and the position; its
 family is the item's type by position. Guarded: the position is below the length. -/
 def sequenceGet : FunctionDecl :=
-  ⟨⟨"sequence.get"⟩, ⟨2, [⟨1, false⟩]⟩, [.sequence (.parameter 0 [.index 0]) (.parameter 0)],
+  ⟨key% "sequence.get", ⟨2, [⟨1, false⟩]⟩, [.sequence (.parameter 0 [.index 0]) (.parameter 0)],
     .parameter 0 [.parameter 1], true, false⟩
 
 /-- A family of arity zero and one natural, the profile: which format of each primitive type
@@ -59,14 +59,14 @@ is meant. A deployment chooses the profile; a description's types do not fix it.
 def profiled : StaticSignature := ⟨1, [⟨0, false⟩]⟩
 
 /-- A value as bytes, in the format of its type at a profile. -/
-def formatWrite : FunctionDecl := ⟨⟨"format.write"⟩, profiled, [T], .bytes, false, false⟩
+def formatWrite : FunctionDecl := ⟨key% "format.write", profiled, [T], .bytes, false, false⟩
 
 /-- The value that the bytes are the format of. Guarded: other bytes are not read. -/
-def formatRead : FunctionDecl := ⟨⟨"format.read"⟩, profiled, [.bytes], T, true, false⟩
+def formatRead : FunctionDecl := ⟨key% "format.read", profiled, [.bytes], T, true, false⟩
 
 /-- A coin of a coin type from bytes: what a transcript line does with the output of a hash.
 Guarded: the bytes are too few. Its bias is a fact of the formal side about the type. -/
-def coinDecode : FunctionDecl := ⟨⟨"coin.decode"⟩, oneCoin, [.bytes], T, true, false⟩
+def coinDecode : FunctionDecl := ⟨key% "coin.decode", oneCoin, [.bytes], T, true, false⟩
 
 /-- The operations by which the roles of an interaction exchange what is said: a set of roles
 that nobody else hears performs none of them. -/
