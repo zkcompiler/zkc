@@ -2,8 +2,8 @@ module
 
 public import VCVio.OracleComp.SimSemantics.StateT.Basic
 public import VCVio.OracleComp.SimSemantics.Append
-public import Quod.Datum.Scheme
-public import Quod.Datum.Project
+public import Quod.Datum.Core
+public import Quod.Datum.Def
 
 /-!
 # The substrate

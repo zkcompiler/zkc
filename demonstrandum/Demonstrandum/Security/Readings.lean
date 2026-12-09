@@ -14,6 +14,7 @@ what a computation over the world's state returns, from every state.
 namespace Demonstrandum
 
 open OracleSpec OracleComp
+open Quod.Datum (Exit)
 
 @[expose] public section
 

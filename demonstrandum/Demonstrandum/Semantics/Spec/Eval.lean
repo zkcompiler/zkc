@@ -36,8 +36,8 @@ abbrev PackageMeaning (I : Interpretation) :=
 
 /-- What linking binds. -/
 structure Environment (I : Interpretation) where
-  /-- The families, as data: closed written types whose arguments are still to come. -/
-  families : List Closure
+  /-- The families: the ground type at each list of arguments. -/
+  families : List (List Nat → GroundTy)
   slots : List (Meaning I)
   packages : List (PackageMeaning I)
 
@@ -58,13 +58,13 @@ mutual
 meanings of what fills its slots and packages. -/
 def meaning (I : Interpretation) : Resolved → Meaning I
   | .mk code families slots packages =>
-    eval I ⟨families.map (⟨·, [], [], []⟩), meanings I slots, packageMeanings I packages⟩ code
+    eval I ⟨families.map (Ty.family [] [] []), meanings I slots, packageMeanings I packages⟩ code
 
 /-- The meaning of a package in hand. -/
 def packageMeaning (I : Interpretation) : ResolvedPackage → PackageMeaning I
   | .mk code families slots packages =>
-    evalPackage I ⟨families.map (⟨·, [], [], []⟩), meanings I slots, packageMeanings I packages⟩
-      code
+    evalPackage I
+      ⟨families.map (Ty.family [] [] []), meanings I slots, packageMeanings I packages⟩ code
 
 /-- The meanings of what fills the slots. -/
 def meanings (I : Interpretation) : List Resolved → List (Meaning I)

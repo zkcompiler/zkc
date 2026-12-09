@@ -23,6 +23,7 @@ SKELETON: real. The law that relates the two readings is `Demonstrandum.Semantic
 namespace Demonstrandum
 
 open OracleSpec OracleComp
+open Quod.Datum (Exit)
 
 @[expose] public section
 

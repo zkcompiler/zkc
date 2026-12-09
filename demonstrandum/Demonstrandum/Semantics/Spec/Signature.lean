@@ -5,13 +5,23 @@ public import Demonstrandum.Semantics.Spec.Value
 /-!
 # The interpretation and the one signature
 
-There is one signature for all code: the operations, and the two exits. An operation is a key
-at naturals, with the types of its argument and of its reply as part of it, as data (a written
-type with the values of its environment). So the type of a process does not depend on a static
-parameter or on a loop index, and whether two operations are the same is decided on data. The
-signature of an interface is the restriction of the one signature to the keys of the interface.
+There is one signature for all code: the operations, and the two exits. A node of a process
+that is an operation holds the operation's declaration, the values of its static parameters
+and a value of each declared parameter. The types of what it carries and of its reply are
+computed from the declaration at those values. So the type of a process does not depend on a
+static parameter or on a loop index, an operation has one reply type, and a world answers an
+operation by its declaration.
 
-SKELETON: real.
+An interpretation gives each declared function a typed meaning: a function of the values of
+its declared parameters, at each value of its static parameters.
+
+The signature of an interface is the restriction of the one signature to the declarations of
+the interface, at static values that meet them: as many as declared, and a coin type where the
+declaration asks for one.
+
+SKELETON: real. Owed: that an interpretation has an entry for each function of a vocabulary
+and draws from each type the vocabulary declares a coin type; that the meaning of checked code
+has no operation outside its interface (with `eval`).
 -/
 
 namespace Demonstrandum
@@ -20,31 +30,74 @@ open Quod.Datum
 
 @[expose] public section
 
+/-! ## Static values -/
+
+/-- The values of the static parameters of a declaration at a use: its naturals, and each
+family as the ground type at each list of arguments. -/
+structure Statics where
+  naturals : List Nat
+  families : List (List Nat → GroundTy)
+
+/-- The ground type of a type written over the static parameters of a declaration. -/
+abbrev Statics.ground (statics : Statics) (type : Ty) : GroundTy :=
+  type.eval statics.naturals statics.families []
+
+/-- The values of the declared parameters at static values: a tuple. -/
+abbrev Arguments (carrier : Carriers) (statics : Statics) (parameters : List Ty) : Type :=
+  ElAll carrier (Ty.evalAll statics.naturals statics.families [] parameters)
+
+/-- The values of a declared result or reply at static values. -/
+abbrev Result (carrier : Carriers) (statics : Statics) (result : Ty) : Type :=
+  El carrier (statics.ground result)
+
+/-! ## The interpretation -/
+
+/-- The meaning of a declared function: at static values, from the values of its parameters
+to the value of its result, or none outside its domain. -/
+structure FunctionEntry (carrier : Carriers) where
+  declaration : FunctionDecl
+  apply : (statics : Statics) → Arguments carrier statics declaration.parameters →
+    Option (Result carrier statics declaration.result)
+
+/-- The meaning that a list of entries gives a declaration: that of the first entry of the
+declaration; none where there is no entry. -/
+def FunctionEntry.lookup {carrier : Carriers} :
+    List (FunctionEntry carrier) → (declaration : FunctionDecl) → (statics : Statics) →
+      Arguments carrier statics declaration.parameters →
+      Option (Result carrier statics declaration.result)
+  | [], _, _, _ => none
+  | entry :: rest, declaration, statics, arguments =>
+    if same : entry.declaration = declaration then
+      (same ▸ entry.apply : (statics : Statics) →
+        Arguments carrier statics declaration.parameters →
+        Option (Result carrier statics declaration.result)) statics arguments
+    else FunctionEntry.lookup rest declaration statics arguments
+
 /-- What gives the primitives of a vocabulary their meaning. -/
 structure Interpretation where
   carrier : Carriers
-  /-- A primitive function at static arguments, on values. -/
-  function : Key → List Nat → List Closure → List (Val carrier) → Val carrier
-  /-- The domain condition of a guarded function. -/
-  domain : Key → List Nat → List Closure → List (Val carrier) → Bool
+  /-- The primitive types whose values can be drawn uniformly. -/
+  coin : Key → Bool
+  /-- The declared functions, each with its typed meaning. -/
+  functions : List (FunctionEntry carrier)
+
+/-- A declared function at static values, on the values of its parameters. -/
+def Interpretation.function (I : Interpretation) (declaration : FunctionDecl) (statics : Statics)
+    (arguments : Arguments I.carrier statics declaration.parameters) :
+    Option (Result I.carrier statics declaration.result) :=
+  FunctionEntry.lookup I.functions declaration statics arguments
+
+/-! ## The one signature -/
 
 /-- An operation: a node of a process. -/
 structure Operation (I : Interpretation) where
-  key : Key
-  naturals : List Nat
-  argument : Closure
-  reply : Closure
-  value : El I.carrier argument.ground
+  declaration : OperationDecl
+  statics : Statics
+  value : Arguments I.carrier statics declaration.parameters
 
 /-- The operations, each with the type of its reply. -/
 def operations (I : Interpretation) : OracleSpec (Operation I) :=
-  fun operation => El I.carrier operation.reply.ground
-
-/-- The two exits: a domain condition failed; the verifier rejects. -/
-inductive Exit where
-  | stop
-  | reject
-  deriving DecidableEq
+  fun operation => Result I.carrier operation.statics operation.declaration.reply
 
 /-- The exits as operations. `stop` has no reply: a run ends there in every reading, and the
 code after it needs no value from it, whatever its type. `reject` has a reply, because the
@@ -56,20 +109,85 @@ def control : OracleSpec Exit
 /-- The one signature. -/
 abbrev signature (I : Interpretation) := operations I + control
 
-/-- The operations that `allowed` holds of. -/
-def restrict (I : Interpretation) (allowed : Operation I → Prop) :
-    OracleSpec { operation : Operation I // allowed operation } :=
-  fun operation => El I.carrier operation.val.reply.ground
-
-/-- The signature of an interface: the operations of its keys, and the exits. -/
-abbrev precise (I : Interpretation) (interface : List Key) :=
-  restrict I (·.key ∈ interface) + control
-
 /-- A process: a term of the free monad on the one signature. -/
 abbrev Process (I : Interpretation) := OracleComp (signature I)
 
+/-! ## Coin types -/
+
+mutual
+
+/-- Whether the values of a ground type can be drawn uniformly, given which primitive types
+can: a Boolean, a natural below a positive bound, a declared coin type, and sequences and
+tuples of such. -/
+def isCoin (coin : Key → Bool) : GroundTy → Bool
+  | .bool => true
+  | .bounded bound => decide (0 < bound)
+  | .primitive key => coin key
+  | .sequence item length => (List.range length).all fun position => isCoin coin (item position)
+  | .tuple items => isCoinAll coin items
+  | .nat | .bytes | .variant _ | .handle _ _ => false
+termination_by structural type => type
+
+/-- Whether every ground type of a list is a coin type. -/
+def isCoinAll (coin : Key → Bool) : List GroundTy → Bool
+  | [] => true
+  | type :: rest => isCoin coin type && isCoinAll coin rest
+termination_by structural types => types
+
+end
+
+/-! ## The signature of an interface -/
+
+/-- The static values of an operation meet its declaration: as many naturals and families as
+declared, and each family that is declared a coin family is a coin type at all arguments. A
+family that is not there is read as `Ty.eval` reads it. -/
+structure Operation.Meets {I : Interpretation} (operation : Operation I) : Prop where
+  naturals : operation.statics.naturals.length = operation.declaration.statics.naturals
+  families : operation.statics.families.length = operation.declaration.statics.families.length
+  coins : ∀ position signature,
+    operation.declaration.statics.families[position]? = some signature → signature.coin = true →
+      ∀ arguments,
+        isCoin I.coin ((operation.statics.families.getD position fun _ => .tuple []) arguments) =
+          true
+
+/-- The operations of an interface: those of its declarations, at static values that meet
+them. -/
+def within {I : Interpretation} (interface : List OperationDecl) (operation : Operation I) :
+    Prop :=
+  operation.declaration ∈ interface ∧ operation.Meets
+
+/-- The operations that `allowed` holds of. -/
+def restrict (I : Interpretation) (allowed : Operation I → Prop) :
+    OracleSpec { operation : Operation I // allowed operation } :=
+  fun operation => Result I.carrier operation.val.statics operation.val.declaration.reply
+
+/-- The signature of an interface: its operations, and the exits. -/
+abbrev precise (I : Interpretation) (interface : List OperationDecl) :=
+  restrict I (within interface) + control
+
 /-- A process over an interface. -/
-abbrev ProcessOver (I : Interpretation) (interface : List Key) := OracleComp (precise I interface)
+abbrev ProcessOver (I : Interpretation) (interface : List OperationDecl) :=
+  OracleComp (precise I interface)
+
+open Classical in
+/-- The handler that keeps a process to the operations that `allowed` holds of: any other
+operation is a stop. -/
+noncomputable def confineTo (I : Interpretation) (allowed : Operation I → Prop) :
+    QueryImpl (signature I) (OracleComp (restrict I allowed + control)) :=
+  ⟨fun
+    | .inl operation =>
+      if inside : allowed operation then
+        liftM ((restrict I allowed + control).query (.inl ⟨operation, inside⟩))
+      else
+        (liftM ((restrict I allowed + control).query (.inr Exit.stop)) :
+          OracleComp (restrict I allowed + control) Empty) >>= fun impossible => nomatch impossible
+    | .inr exit => liftM ((restrict I allowed + control).query (.inr exit))⟩
+
+/-- A process kept to an interface. The meaning of checked code at its own interface has no
+operation outside it, and is kept as it is. -/
+noncomputable def confine (I : Interpretation) (interface : List OperationDecl) {α : Type}
+    (process : Process I α) : ProcessOver I interface α :=
+  simulateQ (confineTo I (within interface)) process
 
 end
 

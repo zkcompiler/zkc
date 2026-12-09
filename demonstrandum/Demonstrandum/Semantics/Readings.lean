@@ -16,6 +16,7 @@ monads of games, in distribution, are `Demonstrandum.Security.Readings`.
 namespace Demonstrandum
 
 open OracleSpec OracleComp
+open Quod.Datum (Exit)
 
 @[expose] public section
 

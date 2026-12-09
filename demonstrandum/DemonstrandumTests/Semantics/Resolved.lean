@@ -13,7 +13,7 @@ open Demonstrandum Quod.Datum
 -- the meanings of what fills its slots: by structure, with no digest and no lookup.
 example (I : Interpretation) (outer first second : Def) (family : Ty) :
     meaning I (.mk outer [family] [.mk first [] [] [], .mk second [] [] []] []) =
-      eval I ⟨[⟨family, [], [], []⟩],
+      eval I ⟨[Ty.family [] [] [] family],
         [eval I ⟨[], [], []⟩ first, eval I ⟨[], [], []⟩ second], []⟩ outer :=
   rfl
 

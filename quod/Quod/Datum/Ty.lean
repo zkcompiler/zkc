@@ -222,38 +222,6 @@ def Ty.family (naturals : List Nat) (families : List (List Nat → GroundTy)) (i
     (body : Ty) : List Nat → GroundTy :=
   fun arguments => body.eval naturals families (arguments.reverse ++ indices)
 
-/-! ## A type with its environment
-
-The types of an operation's argument and reply are part of the operation, as data: a written
-type with the values of the naturals, of the families and of the public naturals in scope. Its
-ground type is computed from it. -/
-
-/-- A written type with the values of its environment. A family of the environment is such a
-closure, whose arguments are still to come as its innermost public naturals. -/
-inductive Closure where
-  | mk (type : Ty) (naturals : List Nat) (families : List Closure) (indices : List Nat)
-
-mutual
-
-/-- The ground type of a closure at further innermost public naturals. -/
-def Closure.groundAt : Closure → List Nat → GroundTy
-  | .mk type naturals families indices, further =>
-    type.eval naturals (Closure.groundAll families) (further ++ indices)
-termination_by structural closure => closure
-
-/-- The families of an environment as functions of their arguments, the first outermost. -/
-def Closure.groundAll : List Closure → List (List Nat → GroundTy)
-  | [] => []
-  | family :: rest =>
-    (fun arguments => family.groundAt arguments.reverse) :: Closure.groundAll rest
-termination_by structural families => families
-
-end
-
-/-- The ground type of a closure. -/
-def Closure.ground (closure : Closure) : GroundTy :=
-  closure.groundAt []
-
 /-! ## Instantiation
 
 A declared signature is written over its own static parameters. At a use it is read at the

@@ -8,6 +8,7 @@ coins. -/
 namespace DemonstrandumTests.Security.Readings
 
 open Demonstrandum OracleSpec OracleComp
+open Quod.Datum (Exit)
 
 /-- The other operations: uniform naturals, passed through. -/
 abbrev pass := QueryImpl.id' unifSpec

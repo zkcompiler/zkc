@@ -1,6 +1,7 @@
 module
 
 public import Demonstrandum.Security.Spec.World
+public import Quod.Datum.Scheme
 
 /-!
 # The statement of a goal
@@ -25,11 +26,6 @@ namespace Demonstrandum
 open Quod.Datum
 
 @[expose] public section
-
-/-- A hypothesis that a theorem may leave open: an entry of the registry. -/
-structure RegistryEntry where
-  name : String
-  statement : Prop
 
 set_option warn.sorry false in
 /-- The proposition that `goal` claims of `scheme`, in the world `world`, with the error

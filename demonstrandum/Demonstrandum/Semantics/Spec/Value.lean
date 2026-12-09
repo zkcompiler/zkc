@@ -31,8 +31,9 @@ inductive Val (carrier : Carriers) where
   | tuple (items : List (Val carrier))
   | inject (position : Nat) (payload : Val carrier)
 
-/-- A handle of an oracle message of a kind: the name of the message in the run. -/
-structure Handle (kind : Key) where
+/-- A handle of an oracle message of a kind at its naturals: the name of the message in the
+run. The kind and the naturals are in the type, so a query through a handle is typed at them. -/
+structure Handle (kind : Key) (naturals : List Nat) where
   name : Nat
 
 mutual
@@ -47,7 +48,7 @@ def El (carrier : Carriers) : GroundTy → Type
   | .sequence item length => (position : Fin length) → El carrier (item position)
   | .tuple items => ElAll carrier items
   | .variant cases => ElAny carrier cases
-  | .handle kind => Handle kind
+  | .handle kind naturals => Handle kind naturals
 termination_by structural type => type
 
 /-- The values of a tuple of ground types. -/

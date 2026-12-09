@@ -131,10 +131,11 @@ example (n i : Nat) :
     (Ty.tuple [.sequence .nat (.div (.parameter 0) (.literal 2)), .bounded (.parameter 0)]).eval
       [n / 2 ^ i] [] [] := rfl
 
--- A closure's ground type is the evaluation in its environment.
+-- A family written as a type is, at its arguments, the evaluation of the type with the
+-- arguments as its innermost public naturals.
 example (n r : Nat) :
-    (Closure.mk (.sequence (.parameter 0 [.index 0]) (.parameter 1)) [n, r]
-        [.mk (.sequence .bool (.div (.parameter 0) (.pow (.literal 2) (.index 0)))) [n] [] []] []).ground =
+    (Ty.sequence (.parameter 0 [.index 0]) (.parameter 1)).eval [n, r]
+        [Ty.family [n] [] [] (.sequence .bool (.div (.parameter 0) (.pow (.literal 2) (.index 0))))] [] =
       .sequence (fun i => .sequence (fun _ => .bool) (n / 2 ^ i)) r := rfl
 
 /-! At symbolic parameters the kernel evaluates a written type to its ground type. -/

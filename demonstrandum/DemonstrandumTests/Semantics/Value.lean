@@ -32,8 +32,16 @@ example (F G : Type) (message : List Nat → GroundTy) (r : Nat) :
   rfl
 
 example (F G : Type) :
-    El (carrier F G) ((Ty.tuple [.primitive ⟨"group"⟩, .bounded (.literal 5), .handle ⟨"vector"⟩]).eval [] [] []) =
-      (G × Fin 5 × Handle ⟨"vector"⟩ × Unit) :=
+    El (carrier F G) ((Ty.tuple [.primitive ⟨"group"⟩, .bounded (.literal 5),
+        .handle ⟨"vector"⟩ [.literal 8] [.primitive ⟨"field"⟩]]).eval [] [] []) =
+      (G × Fin 5 × Handle ⟨"vector"⟩ [8] × Unit) :=
+  rfl
+
+/-- A handle of a kind whose length is written over a round is, at a round, a handle at the
+length's value there. -/
+example (F G : Type) (n i : Nat) :
+    El (carrier F G) ((Ty.handle ⟨"vector"⟩ [.div (.parameter 0) (.pow (.literal 2) (.index 0))]
+        [.primitive ⟨"field"⟩]).eval [n] [] [i]) = Handle ⟨"vector"⟩ [n / 2 ^ i] :=
   rfl
 
 end DemonstrandumTests.Semantics.Value
