@@ -11,7 +11,7 @@ open Demonstrandum Quod.Datum
 
 -- The meaning of code in hand is the interpreter's on the definition, in the environment of
 -- the meanings of what fills its slots: by structure, with no digest and no lookup.
-example (I : Interpretation) (outer first second : Def) (family : Ty) :
+example {vocabulary : Vocabulary} (I : Interpretation vocabulary) (outer first second : Def) (family : Ty) :
     meaning I (.mk outer [family] [.mk first [] [] [], .mk second [] [] []] []) =
       eval I ⟨[Ty.family [] [] [] family],
         [eval I ⟨[], [], []⟩ first, eval I ⟨[], [], []⟩ second], []⟩ outer :=
@@ -19,7 +19,7 @@ example (I : Interpretation) (outer first second : Def) (family : Ty) :
 
 -- With the fillers in the other order the equation is refused.
 set_option linter.unusedVariables false in
-example (I : Interpretation) (outer first second : Def) : True := by
+example {vocabulary : Vocabulary} (I : Interpretation vocabulary) (outer first second : Def) : True := by
   fail_if_success
     exact (rfl :
       meaning I (.mk outer [] [.mk first [] [] [], .mk second [] [] []] []) =

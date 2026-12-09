@@ -148,7 +148,7 @@ def DescriptionSignature.interface (signature : DescriptionSignature) (set : Rol
   let inside := (roles.filter (·.1)).map (·.2)
   let outside := (roles.filter (!·.1)).map (·.2)
   (inside.flatMap (·.own) ++ inside.flatMap (·.says) ++
-    (outside.flatMap (·.says)).filterMap Core.heard ++
+    (outside.flatMap (·.says)).filterMap Core.hearing ++
     (if inside.any (·.tells.any (!set.has ·)) then [Core.sendTo.key] else []) ++
     (if outside.any (·.tells.any set.has) then [Core.receiveFrom.key] else [])).eraseDups
 

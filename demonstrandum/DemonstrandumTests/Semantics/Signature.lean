@@ -2,8 +2,9 @@ module
 
 import Demonstrandum.Semantics.Spec.Signature
 
-/-! A node of a process is typed by its declaration at its static values, and a declared
-function has a typed meaning that is stated at the types a reader writes. -/
+/-! An interpretation gives each function of its vocabulary a typed meaning, stated at the
+types a reader writes. A node of a process is a declaration of the vocabulary at static
+values that it admits. -/
 
 namespace DemonstrandumTests.Semantics.Signature
 
@@ -12,22 +13,39 @@ open Demonstrandum Quod.Datum
 def field : Ty := .primitive key% "field"
 def group : Ty := .primitive key% "group"
 
-/-- An interpretation's carriers, by key. -/
-def carrier (F G : Type) : Carriers := fun key =>
-  if key = key% "field" then F else if key = key% "group" then G else Unit
-
 def exp : FunctionDecl := ⟨key% "group.exp", ⟨0, []⟩, [group, field], group, false, false⟩
 def mul : FunctionDecl := ⟨key% "group.mul", ⟨0, []⟩, [group, group], group, false, false⟩
+
+/-- The inverse of a field element: none at zero. -/
+def inv : FunctionDecl := ⟨key% "field.inv", ⟨0, []⟩, [field], field, true, false⟩
+
+/-- A kind of oracle message whose length is a static parameter. -/
+def codeword : KindDecl where
+  key := key% "codeword"
+  statics := ⟨1, [.any]⟩
+  payload := .sequence (.parameter 0 []) (.parameter 0)
+  index := .bounded (.parameter 0)
+  answer := .parameter 0 []
+
+/-- The vocabulary of a unit: field elements can be drawn, group elements cannot. -/
+def vocabulary : Vocabulary where
+  types := [⟨key% "field", true⟩, ⟨key% "group", false⟩]
+  functions := [exp, mul, inv]
+  operations := []
+  kinds := [codeword]
+
+/-- The carriers, by key. -/
+def carrier (F G : Type) : Carriers := fun key =>
+  if key = key% "field" then F else if key = key% "group" then G else Unit
 
 /-- The product, as a function at the reader's type. -/
 def product {G : Type} [Mul G] : G → G → G := (· * ·)
 
-/-- An interpretation with two typed functions. Each entry applies a function that is stated at
-the types of the reader: the entry's type, computed from the declaration, is those types by
-evaluation. An instance is not found on the computed type (`left * right` in the entry is
-refused), which is why a meaning is a function stated at the reader's types. -/
-def interpretation (F G : Type) [Inhabited F] [Inhabited G] [Mul G] (power : G → F → G) :
-    Interpretation where
+/-- The interpretation of the vocabulary: a meaning for each of its functions, in its order.
+There is no other list of declarations, and a function that is declared without a domain
+condition has a total meaning: `exp` and `mul` return a value, `inv` perhaps none. -/
+def interpretation (F G : Type) [Inhabited F] [Inhabited G] [Mul G] (power : G → F → G)
+    (inverse : F → Option F) : Interpretation vocabulary where
   carrier := carrier F G
   inhabited := fun key => by
     unfold carrier
@@ -36,122 +54,114 @@ def interpretation (F G : Type) [Inhabited F] [Inhabited G] [Mul G] (power : G �
     · split
       · exact ⟨(default : G)⟩
       · exact ⟨()⟩
-  coin := fun key => key = key% "field"
-  functions := [
-    ⟨exp, fun _ (base, exponent, ()) => some (power base exponent)⟩,
-    ⟨mul, fun _ (left, right, ()) => some (product (G := G) left right)⟩]
+  functions :=
+    ((fun _ (base, exponent, ()) => power base exponent : FunctionMeaning (carrier F G) exp),
+     (fun _ (left, right, ()) => product (G := G) left right : FunctionMeaning (carrier F G) mul),
+     (fun _ (value, ()) => inverse value : FunctionMeaning (carrier F G) inv), ())
 
-/-- The meaning of a declared function, stated at the reader's types: the arguments are a `G`
-and an `F`, the instance is found on `G`, and the equation holds by evaluation. -/
-example (F G : Type) [Inhabited F] [Inhabited G] [Mul G] (power : G → F → G) (base : G) (exponent : F) :
-    (interpretation F G power).function exp ⟨[], []⟩ (base, exponent, ()) =
-      some (power base exponent) := rfl
+section
 
-example (F G : Type) [Inhabited F] [Inhabited G] [Mul G] (power : G → F → G) (left right : G) :
-    (interpretation F G power).function mul ⟨[], []⟩ (left, right, ()) = some (left * right) :=
-  rfl
+variable (F G : Type) [Inhabited F] [Inhabited G] [Mul G] (power : G → F → G)
+  (inverse : F → Option F)
 
-/-- A declaration with no entry has no value. -/
-example (F G : Type) [Inhabited F] [Inhabited G] [Mul G] (power : G → F → G) (left right : G) :
-    (interpretation F G power).function { mul with key := key% "group.other" } ⟨[], []⟩
-      (left, right, ()) = none := rfl
-
-/-- The interpreter calls a declared function on universal values. On values written from
-typed ones it is the typed meaning, by evaluation here and by the theorem at any arguments. -/
-example (F G : Type) [Inhabited F] [Inhabited G] [Mul G] (power : G → F → G) (base : G) (exponent : F) :
-    (interpretation F G power).apply exp ⟨[], []⟩
+/-- The interpreter calls a function by its key on universal values. The result is the typed
+meaning at the reader's types, by evaluation. -/
+example (base : G) (exponent : F) :
+    (interpretation F G power inverse).apply key% "group.exp" ⟨[], []⟩
         [.primitive key% "group" base, .primitive key% "field" exponent] =
       some (.primitive key% "group" (power base exponent)) := rfl
 
-example (F G : Type) [Inhabited F] [Inhabited G] [Mul G] (power : G → F → G)
-    (arguments : Arguments (interpretation F G power).carrier ⟨[], []⟩ mul.parameters) :
-    (interpretation F G power).apply mul ⟨[], []⟩ (encodeAll _ _ arguments) =
-      ((interpretation F G power).function mul ⟨[], []⟩ arguments).map (encode _ _) :=
-  (interpretation F G power).apply_encodeAll mul ⟨[], []⟩ arguments
+example (left right : G) :
+    (interpretation F G power inverse).apply key% "group.mul" ⟨[], []⟩
+        [.primitive key% "group" left, .primitive key% "group" right] =
+      some (.primitive key% "group" (left * right)) := rfl
+
+/-- A function with a domain condition has no value outside it. -/
+example (value : F) :
+    (interpretation F G power inverse).apply key% "field.inv" ⟨[], []⟩
+        [.primitive key% "field" value] =
+      (inverse value).map fun found => (.primitive key% "field" found : Val (carrier F G)) :=
+  rfl
+
+/-- A key that the vocabulary does not declare has no function. -/
+example : ((interpretation F G power inverse).function? key% "group.other").isNone = true := rfl
 
 -- A value of another shape is no argument.
-example (F G : Type) [Inhabited F] [Inhabited G] [Mul G] (power : G → F → G) (base : G) :
-    (interpretation F G power).apply exp ⟨[], []⟩ [.primitive key% "group" base, .nat 3] = none :=
-  rfl
+example (base : G) :
+    (interpretation F G power inverse).apply key% "group.exp" ⟨[], []⟩
+        [.primitive key% "group" base, .nat 3] = none := rfl
+
+/-- On arguments written from typed values the call is the typed meaning, at any arguments. -/
+example (arguments : Arguments (carrier F G) ⟨[], []⟩ mul.parameters) :
+    (interpretation F G power inverse).apply key% "group.mul" ⟨[], []⟩
+        (encodeAll _ _ arguments) =
+      some (encode (carrier F G) (.primitive key% "group")
+        (product (G := G) arguments.1 arguments.2.1)) :=
+  (interpretation F G power inverse).apply_encodeAll key% "group.mul" mul _ rfl ⟨[], []⟩ arguments
 
 /-! ## Nodes -/
 
 /-- The reply of a coin at a type is a value of the type. -/
-example (F G : Type) [Inhabited F] [Inhabited G] [Mul G] (power : G → F → G) :
-    (operations (interpretation F G power)).Range
-        ⟨Core.coin, ⟨[], [fun _ => .primitive key% "field"]⟩, ()⟩ = F := rfl
+example :
+    (operations (interpretation F G power inverse)).Range
+        ⟨Core.coin, [], [.primitive key% "field"], rfl, ()⟩ = F := rfl
 
 /-- A send carries a value of its type and replies with the empty tuple. -/
-example (F G : Type) [Inhabited F] [Inhabited G] [Mul G] (power : G → F → G) (sent : G) :
-    (operations (interpretation F G power)).Range
-        ⟨Core.send, ⟨[], [fun _ => .primitive key% "group"]⟩, (sent, ())⟩ = Unit := rfl
-
-/-- A kind of oracle message whose length is a static parameter. -/
-def codeword : KindDecl where
-  key := key% "codeword"
-  statics := ⟨1, [⟨0, false⟩]⟩
-  payload := .sequence (.parameter 0 []) (.parameter 0)
-  index := .bounded (.parameter 0)
-  answer := .parameter 0 []
+example (sent : G) :
+    (operations (interpretation F G power inverse)).Range
+        ⟨Core.send, [], [.primitive key% "group"], rfl, (sent, ())⟩ = Unit := rfl
 
 /-- A query of a codeword of field elements at a round: it carries a handle at the round's
 length and a position below that length, and replies with a field element. -/
-example (F G : Type) [Inhabited F] [Inhabited G] [Mul G] (power : G → F → G) (n i : Nat)
-    (handle : Handle key% "codeword" [n / 2 ^ i]) (position : Fin (n / 2 ^ i)) :
-    (operations (interpretation F G power)).Range
-        ⟨codeword.operation .query, ⟨[n / 2 ^ i], [fun _ => .primitive key% "field"]⟩,
+example (n i : Nat) (handle : Handle key% "codeword" [n / 2 ^ i]) (position : Fin (n / 2 ^ i)) :
+    (operations (interpretation F G power inverse)).Range
+        ⟨codeword.operation .query, [n / 2 ^ i], [.primitive key% "field"], rfl,
           (handle, position, ())⟩ = F := rfl
 
 /-- The sender gives the whole codeword and gets the handle. -/
-example (F G : Type) [Inhabited F] [Inhabited G] [Mul G] (power : G → F → G) (n i : Nat) (word : Fin (n / 2 ^ i) → F) :
-    (operations (interpretation F G power)).Range
-        ⟨codeword.operation .send, ⟨[n / 2 ^ i], [fun _ => .primitive key% "field"]⟩, (word, ())⟩ =
+example (n i : Nat) (word : Fin (n / 2 ^ i) → F) :
+    (operations (interpretation F G power inverse)).Range
+        ⟨codeword.operation .send, [n / 2 ^ i], [.primitive key% "field"], rfl, (word, ())⟩ =
       Handle key% "codeword" [n / 2 ^ i] := rfl
 
-/-! ## Static values that meet a declaration -/
+/-- The interpreter builds a node from a key and universal values, or has none. -/
+example (sent : G) :
+    ((Operation.ofValues? (interpretation F G power inverse) Core.send.key []
+        [.primitive key% "group"] [.primitive key% "group" sent]).map (·.declaration)) =
+      some Core.send := rfl
 
-/-- A coin of field elements meets its declaration; a coin of the type with no value does not,
-so no node of an interface asks a world for a value that does not exist. -/
-example (F G : Type) [Inhabited F] [Inhabited G] [Mul G] (power : G → F → G) :
-    (⟨Core.coin, ⟨[], [fun _ => .primitive key% "field"]⟩, ()⟩ :
-      Operation (interpretation F G power)).Meets :=
-  ⟨rfl, rfl, fun
-    | 0, _, declared, _, _, _ => by
-      cases declared
-      simp [isCoin, interpretation]
-    | _ + 1, _, declared, _, _, _ => by simp [Core.coin, Core.oneCoin] at declared, rfl⟩
+example :
+    (Operation.ofValues? (interpretation F G power inverse) Core.send.key []
+        [.primitive key% "group"] [.nat 3]).isNone = true := rfl
 
-/-- A coin whose type depends on the round: at round `i` of two, a number below `2 - i`. The
-family is the written type read under the binder of the round; it takes no argument of its
-own, and it is asked at no argument. The coin of the second round meets its declaration. -/
-example (F G : Type) [Inhabited F] [Inhabited G] [Mul G] (power : G → F → G) :
-    (⟨Core.coin,
-        ⟨[], [Ty.family [] [] [1] (.bounded (.sub (.literal 2) (.index 0)))]⟩, ()⟩ :
-      Operation (interpretation F G power)).Meets :=
-  ⟨rfl, rfl, fun
-    | 0, _, declared, _, arguments, arity => by
-      cases declared
-      cases arguments with
-      | nil => rfl
-      | cons _ _ => simp at arity
-    | _ + 1, _, declared, _, _, _ => by simp [Core.coin, Core.oneCoin] at declared, rfl⟩
+end
 
-example (F G : Type) [Inhabited F] [Inhabited G] [Mul G] (power : G → F → G) :
-    ¬ (⟨Core.coin, ⟨[], [fun _ => .variant []]⟩, ()⟩ :
-      Operation (interpretation F G power)).Meets :=
-  fun meets => by simpa [isCoin] using meets.coins 0 ⟨0, true⟩ rfl rfl [] rfl
+/-! ## What is a node
 
-example (F G : Type) [Inhabited F] [Inhabited G] [Mul G] (power : G → F → G) :
-    ¬ (⟨Core.coin, ⟨[], [fun _ => .bounded 0]⟩, ()⟩ :
-      Operation (interpretation F G power)).Meets :=
-  fun meets => by simpa [isCoin] using meets.coins 0 ⟨0, true⟩ rfl rfl [] rfl
+One decidable fact says whether a declaration at static values is a node. -/
 
-/-- A query of a codeword whose items have no value is no operation of an interface: nothing
-could answer it. -/
-example (F G : Type) [Inhabited F] [Inhabited G] [Mul G] (power : G → F → G) (n : Nat)
-    (handle : Handle key% "codeword" [n]) (position : Fin n) :
-    ¬ (⟨codeword.operation .query, ⟨[n], [fun _ => .variant []]⟩, (handle, position, ())⟩ :
-      Operation (interpretation F G power)).Meets :=
-  fun meets => Bool.noConfusion (show false = true from meets.reply)
+-- A coin of a coin type is a node; of a type that cannot be drawn, it is none.
+example : admits vocabulary Core.coin [] [.primitive key% "field"] = true := rfl
+example : admits vocabulary Core.coin [] [.primitive key% "group"] = false := rfl
+example : admits vocabulary Core.coin [] [.variant []] = false := rfl
+example : admits vocabulary Core.coin [] [.bounded 0] = false := rfl
+
+-- A coin whose type depends on the round is, at each round, a coin at a ground type: at
+-- round 1 of 2, a number below 2 - 1.
+example : admits vocabulary Core.coin [] [.bounded (2 - 1)] = true := rfl
+example : admits vocabulary Core.coin [] [.bounded (2 - 2)] = false := rfl
+
+-- Static values of another number are no node.
+example : admits vocabulary Core.coin [] [] = false := rfl
+example : admits vocabulary Core.coin [3] [.bool] = false := rfl
+
+-- A query of a codeword whose items have no value is no node: nothing could answer it.
+example (n : Nat) : admits vocabulary (codeword.operation .query) [n] [.variant []] = false := rfl
+
+-- A declaration that is not the vocabulary's own for its key is no node: a copy with another
+-- reply, and a declaration of a key that nothing declares.
+example : admits vocabulary { Core.send with reply := .bool } [] [.bool] = false := rfl
+example :
+    admits vocabulary ⟨.declared key% "other", ⟨0, []⟩, [], .bool⟩ [] [] = false := rfl
 
 end DemonstrandumTests.Semantics.Signature

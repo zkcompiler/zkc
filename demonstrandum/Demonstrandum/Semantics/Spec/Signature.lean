@@ -1,27 +1,31 @@
 module
 
 public import Demonstrandum.Semantics.Spec.Value
+public import Quod.Datum.Core
 
 /-!
-# The interpretation and the one signature
+# The interpretation of a vocabulary and the one signature
 
-There is one signature for all code: the operations, and the two exits. A node of a process
-that is an operation holds the operation's declaration, the values of its static parameters
-and a value of each declared parameter. The types of what it carries and of its reply are
-computed from the declaration at those values. So the type of a process does not depend on a
-static parameter or on a loop index, an operation has one reply type, and a world answers an
-operation by its declaration.
+A library unit declares a vocabulary. Its interpretation gives each primitive type of the
+vocabulary a carrier and each function a typed meaning, in the order of the vocabulary's own
+list: there is a meaning for every declared function and no second copy of a declaration. A
+function that is declared without a domain condition has a total meaning. Whether a primitive
+type is a coin type is read from the vocabulary.
 
-An interpretation gives each declared function a typed meaning: a function of the values of
-its declared parameters, at each value of its static parameters.
+There is one signature for all code: the operations, and the two exits. An operation is first
+order. A node of a process that is an operation holds the operation's declaration, its
+naturals, its types as ground types, and a value of each declared parameter, with one
+decidable fact: the node is admitted. The declaration is the one in scope of the vocabulary
+for its key; the static values are as many as declared, with a coin type where the
+declaration asks for one; the reply type has a value. So a key names one declaration in every
+node, every node has an answer, the type of a process does not depend on a static parameter
+or on a loop index, and what answers an operation reads it by its key.
 
-The signature of an interface is the restriction of the one signature to the declarations of
-the interface, at static values that meet them: as many as declared, and a coin type where the
-declaration asks for one.
+The signature of an interface is the one signature at the keys of the interface.
 
-SKELETON: real. Owed: that an interpretation has an entry for each function of a vocabulary
-and draws from each type the vocabulary declares a coin type; that the meaning of checked code
-has no operation outside its interface (with `eval`).
+SKELETON: real. Owed: the meaning of the core functions (the formats, a coin from bytes, the
+item of a sequence), which no unit gives: HOLE(semantics.core); that the meaning of checked
+code has no operation outside its interface (with `eval`).
 -/
 
 namespace Demonstrandum
@@ -38,6 +42,11 @@ structure Statics where
   naturals : List Nat
   families : List (List Nat → GroundTy)
 
+/-- The static values of an operation: naturals and types. A type is a family that takes no
+argument. -/
+def Statics.ofTypes (naturals : List Nat) (types : List GroundTy) : Statics :=
+  ⟨naturals, types.map fun type _ => type⟩
+
 /-- The ground type of a type written over the static parameters of a declaration. -/
 abbrev Statics.ground (statics : Statics) (type : Ty) : GroundTy :=
   type.eval statics.naturals statics.families []
@@ -49,85 +58,6 @@ abbrev Arguments (carrier : Carriers) (statics : Statics) (parameters : List Ty)
 /-- The values of a declared result or reply at static values. -/
 abbrev Result (carrier : Carriers) (statics : Statics) (result : Ty) : Type :=
   El carrier (statics.ground result)
-
-/-! ## The interpretation -/
-
-/-- The meaning of a declared function: at static values, from the values of its parameters
-to the value of its result, or none outside its domain. -/
-structure FunctionEntry (carrier : Carriers) where
-  declaration : FunctionDecl
-  apply : (statics : Statics) → Arguments carrier statics declaration.parameters →
-    Option (Result carrier statics declaration.result)
-
-/-- The meaning that a list of entries gives a declaration: that of the first entry of the
-declaration; none where there is no entry. -/
-def FunctionEntry.lookup {carrier : Carriers} :
-    List (FunctionEntry carrier) → (declaration : FunctionDecl) → (statics : Statics) →
-      Arguments carrier statics declaration.parameters →
-      Option (Result carrier statics declaration.result)
-  | [], _, _, _ => none
-  | entry :: rest, declaration, statics, arguments =>
-    if same : entry.declaration = declaration then
-      (same ▸ entry.apply : (statics : Statics) →
-        Arguments carrier statics declaration.parameters →
-        Option (Result carrier statics declaration.result)) statics arguments
-    else FunctionEntry.lookup rest declaration statics arguments
-
-/-- What gives the primitives of a vocabulary their meaning. -/
-structure Interpretation where
-  carrier : Carriers
-  /-- Each primitive type has a value. -/
-  inhabited : ∀ key, Nonempty (carrier key)
-  /-- The primitive types whose values can be drawn uniformly. -/
-  coin : Key → Bool
-  /-- The declared functions, each with its typed meaning. -/
-  functions : List (FunctionEntry carrier)
-
-/-- A declared function at static values, on the values of its parameters. -/
-def Interpretation.function (I : Interpretation) (declaration : FunctionDecl) (statics : Statics)
-    (arguments : Arguments I.carrier statics declaration.parameters) :
-    Option (Result I.carrier statics declaration.result) :=
-  FunctionEntry.lookup I.functions declaration statics arguments
-
-/-- A declared function on universal values, which is how the interpreter calls it: the
-arguments are read at the declared types and the result is written back. -/
-def Interpretation.apply (I : Interpretation) (declaration : FunctionDecl) (statics : Statics)
-    (arguments : List (Val I.carrier)) : Option (Val I.carrier) :=
-  (decodeAll I.carrier _ arguments).bind fun typed =>
-    (I.function declaration statics typed).map (encode I.carrier _)
-
-/-- On arguments that were written from typed values, a declared function is its typed
-meaning: the reading goes away. This is the one fact that an equation between the interpreter
-and a readable definition needs of a primitive. -/
-@[simp] theorem Interpretation.apply_encodeAll (I : Interpretation) (declaration : FunctionDecl)
-    (statics : Statics) (arguments : Arguments I.carrier statics declaration.parameters) :
-    I.apply declaration statics (encodeAll I.carrier _ arguments) =
-      (I.function declaration statics arguments).map (encode I.carrier _) := by
-  unfold Interpretation.apply
-  rw [decodeAll_encodeAll]
-  rfl
-
-/-! ## The one signature -/
-
-/-- An operation: a node of a process. -/
-structure Operation (I : Interpretation) where
-  declaration : OperationDecl
-  statics : Statics
-  value : Arguments I.carrier statics declaration.parameters
-
-/-- The operations, each with the type of its reply. -/
-def operations (I : Interpretation) : OracleSpec (Operation I) :=
-  fun operation => Result I.carrier operation.statics operation.declaration.reply
-
-/-- The exits as operations. Neither has a reply: a run ends at an exit, and the code after it
-needs no value from it, whatever its type. -/
-def control : OracleSpec Exit := fun _ => Empty
-
-/-- The one signature. -/
-abbrev signature (I : Interpretation) := operations I + control
-
-/-- A process: a term of the free monad on the one signature. -/
-abbrev Process (I : Interpretation) := OracleComp (signature I)
 
 /-! ## Coin types -/
 
@@ -183,10 +113,85 @@ termination_by structural types => types
 
 end
 
+/-! ## The interpretation of a vocabulary -/
+
+/-- What a function gives: a value; where it has a domain condition, perhaps none. -/
+def Outcome : Bool → Type → Type
+  | true, α => Option α
+  | false, α => α
+
+/-- An outcome as a value that may be none. -/
+def Outcome.toOption : {guarded : Bool} → {α : Type} → Outcome guarded α → Option α
+  | true, _, outcome => outcome
+  | false, _, outcome => some outcome
+
+/-- The typed meaning of a declared function: at static values, from the values of its
+parameters to its result. -/
+abbrev FunctionMeaning (carrier : Carriers) (declaration : FunctionDecl) : Type :=
+  (statics : Statics) → Arguments carrier statics declaration.parameters →
+    Outcome declaration.guarded (Result carrier statics declaration.result)
+
+/-- A meaning for each declaration of a list, in order. -/
+def FunctionMeanings (carrier : Carriers) : List FunctionDecl → Type
+  | [] => Unit
+  | declaration :: rest => FunctionMeaning carrier declaration × FunctionMeanings carrier rest
+
+/-- The declaration of a key in a list, with its meaning. -/
+def FunctionMeanings.find {carrier : Carriers} :
+    (declarations : List FunctionDecl) → FunctionMeanings carrier declarations → Key →
+      Option ((declaration : FunctionDecl) × FunctionMeaning carrier declaration)
+  | [], _, _ => none
+  | declaration :: rest, (meaning, others), key =>
+    if declaration.key = key then some ⟨declaration, meaning⟩
+    else FunctionMeanings.find rest others key
+
+/-- What gives the primitives of a vocabulary their meaning. -/
+structure Interpretation (vocabulary : Vocabulary) where
+  carrier : Carriers
+  /-- Each primitive type has a value. -/
+  inhabited : ∀ key, Nonempty (carrier key)
+  /-- The meaning of each function of the vocabulary, in the vocabulary's order. -/
+  functions : FunctionMeanings carrier vocabulary.functions
+
+/-- Whether a primitive type of a vocabulary is a coin type. -/
+def coinType (vocabulary : Vocabulary) (key : Key) : Bool :=
+  vocabulary.types.any fun declaration => declaration.key == key && declaration.coin
+
+/-- The function of a key: its declaration in the vocabulary, with its meaning. -/
+def Interpretation.function? {vocabulary : Vocabulary} (I : Interpretation vocabulary)
+    (key : Key) : Option ((declaration : FunctionDecl) × FunctionMeaning I.carrier declaration) :=
+  FunctionMeanings.find vocabulary.functions I.functions key
+
+/-- A function on universal values, which is how the interpreter calls it: the arguments are
+read at the declared types and the result is written back. None where the key has no
+function, an argument does not read, or the function has none. -/
+def Interpretation.apply {vocabulary : Vocabulary} (I : Interpretation vocabulary) (key : Key)
+    (statics : Statics) (arguments : List (Val I.carrier)) : Option (Val I.carrier) :=
+  match I.function? key with
+  | none => none
+  | some ⟨_, meaning⟩ =>
+    (decodeAll I.carrier _ arguments).bind fun typed =>
+      (meaning statics typed).toOption.map (encode I.carrier _)
+
+/-- On arguments that were written from typed values, a function is its typed meaning: the
+reading goes away. This is the one fact that an equation between the interpreter and a
+readable definition needs of a primitive. -/
+theorem Interpretation.apply_encodeAll {vocabulary : Vocabulary} (I : Interpretation vocabulary)
+    (key : Key) (declaration : FunctionDecl) (meaning : FunctionMeaning I.carrier declaration)
+    (found : I.function? key = some ⟨declaration, meaning⟩) (statics : Statics)
+    (arguments : Arguments I.carrier statics declaration.parameters) :
+    I.apply key statics (encodeAll I.carrier _ arguments) =
+      (meaning statics arguments).toOption.map (encode I.carrier _) := by
+  unfold Interpretation.apply
+  rw [found]
+  change (decodeAll I.carrier _ (encodeAll I.carrier _ arguments)).bind _ = _
+  rw [decodeAll_encodeAll]
+  rfl
+
 mutual
 
 /-- A ground type that has a value has one at every interpretation. -/
-theorem nonempty_of_hasValue (I : Interpretation) :
+theorem nonempty_of_hasValue {vocabulary : Vocabulary} (I : Interpretation vocabulary) :
     (type : GroundTy) → hasValue type = true → Nonempty (El I.carrier type)
   | .bool, _ => ⟨true⟩
   | .nat, _ => ⟨(0 : Nat)⟩
@@ -203,7 +208,7 @@ theorem nonempty_of_hasValue (I : Interpretation) :
   | .variant cases, any => nonempty_of_hasValueAny I cases (by simpa [hasValue] using any)
 termination_by structural type => type
 
-theorem nonempty_of_hasValueAll (I : Interpretation) :
+theorem nonempty_of_hasValueAll {vocabulary : Vocabulary} (I : Interpretation vocabulary) :
     (types : List GroundTy) → hasValueAll types = true → Nonempty (ElAll I.carrier types)
   | [], _ => ⟨()⟩
   | type :: rest, all =>
@@ -213,7 +218,7 @@ theorem nonempty_of_hasValueAll (I : Interpretation) :
     ⟨(first, others)⟩
 termination_by structural types => types
 
-theorem nonempty_of_hasValueAny (I : Interpretation) :
+theorem nonempty_of_hasValueAny {vocabulary : Vocabulary} (I : Interpretation vocabulary) :
     (types : List GroundTy) → hasValueAny types = true → Nonempty (ElAny I.carrier types)
   | [], any => absurd any (by simp [hasValueAny])
   | type :: rest, any =>
@@ -224,53 +229,106 @@ termination_by structural types => types
 
 end
 
+/-! ## The one signature -/
+
+/-- Whether ground types are admitted as the type parameters of an operation: as many as
+declared, and a coin type where one is asked for. -/
+def admitsTypes (coin : Key → Bool) : List TypeClass → List GroundTy → Bool
+  | [], [] => true
+  | kind :: kinds, type :: types =>
+    (kind != .coin || isCoin coin type) && admitsTypes coin kinds types
+  | _, _ => false
+
+/-- Whether a declaration at static values is a node over a vocabulary: the declaration is
+the one in scope for its key, the naturals are as many as declared, the types are admitted,
+and the reply type has a value. What answers an operation has no way to fail, so a
+declaration at static values where its reply has no value is no operation. -/
+def admits (vocabulary : Vocabulary) (declaration : OperationDecl) (naturals : List Nat)
+    (types : List GroundTy) : Bool :=
+  vocabulary.operationInScope? declaration.key == some declaration &&
+    naturals.length == declaration.statics.naturals &&
+    admitsTypes (coinType vocabulary) declaration.statics.types types &&
+    hasValue ((Statics.ofTypes naturals types).ground declaration.reply)
+
+variable {vocabulary : Vocabulary}
+
+/-- An operation: a node of a process. -/
+structure Operation (I : Interpretation vocabulary) where
+  declaration : OperationDecl
+  naturals : List Nat
+  types : List GroundTy
+  admitted : admits vocabulary declaration naturals types = true
+  arguments : Arguments I.carrier (Statics.ofTypes naturals types) declaration.parameters
+
+/-- The static values of an operation. -/
+abbrev Operation.statics {I : Interpretation vocabulary} (operation : Operation I) : Statics :=
+  Statics.ofTypes operation.naturals operation.types
+
+/-- The ground type of the reply of an operation. -/
+abbrev Operation.reply {I : Interpretation vocabulary} (operation : Operation I) : GroundTy :=
+  operation.statics.ground operation.declaration.reply
+
+/-- The reply type of an operation has a value. -/
+theorem Operation.hasReply {I : Interpretation vocabulary} (operation : Operation I) :
+    hasValue operation.reply = true :=
+  (Bool.and_eq_true_iff.mp operation.admitted).2
+
+/-- The node of a key at static values and universal values, which is how the interpreter
+builds one; none where the key is not in scope, the static values are not admitted, or a
+value does not read at its declared type. The interpreter stops there. -/
+def Operation.ofValues? (I : Interpretation vocabulary) (key : OperationKey)
+    (naturals : List Nat) (types : List GroundTy) (values : List (Val I.carrier)) :
+    Option (Operation I) :=
+  match vocabulary.operationInScope? key with
+  | none => none
+  | some declaration =>
+    if admitted : admits vocabulary declaration naturals types = true then
+      (decodeAll I.carrier _ values).map fun arguments =>
+        ⟨declaration, naturals, types, admitted, arguments⟩
+    else none
+
+/-- The operations, each with the type of its reply. -/
+def operations (I : Interpretation vocabulary) : OracleSpec (Operation I) :=
+  fun operation => El I.carrier operation.reply
+
+/-- The exits as operations. Neither has a reply: a run ends at an exit, and the code after it
+needs no value from it, whatever its type. -/
+def control : OracleSpec Exit := fun _ => Empty
+
+/-- The one signature. -/
+abbrev signature (I : Interpretation vocabulary) := operations I + control
+
+/-- A process: a term of the free monad on the one signature. -/
+abbrev Process (I : Interpretation vocabulary) := OracleComp (signature I)
+
 /-! ## The signature of an interface -/
 
-/-- The static values of an operation meet its declaration: as many naturals and families as
-declared, each family that is declared a coin family is a coin type at all arguments of its
-arity, and the reply type has a value. A family that is not there is read as `Ty.eval` reads
-it. A family is asked at lists of its arity only: a family of a written type under a binder
-holds the binder's value behind its arguments, and a longer list would be read in its place.
-
-What answers an operation has no way to fail, so an operation whose reply type has no value
-is no operation of an interface: the interpreter stops before it. -/
-structure Operation.Meets {I : Interpretation} (operation : Operation I) : Prop where
-  naturals : operation.statics.naturals.length = operation.declaration.statics.naturals
-  families : operation.statics.families.length = operation.declaration.statics.families.length
-  coins : ∀ position signature,
-    operation.declaration.statics.families[position]? = some signature → signature.coin = true →
-      ∀ arguments, arguments.length = signature.arity →
-        isCoin I.coin ((operation.statics.families.getD position fun _ => .tuple []) arguments) =
-          true
-  reply : hasValue (operation.statics.ground operation.declaration.reply) = true
-
-/-- The operations of an interface: those of its declarations, at static values that meet
-them. -/
-def within {I : Interpretation} (interface : List OperationDecl) (operation : Operation I) :
-    Prop :=
-  operation.declaration ∈ interface ∧ operation.Meets
+/-- Whether an operation is of an interface. An interface is keys, as it crosses from the
+frontend; the declaration of a key is the vocabulary's. -/
+def within {I : Interpretation vocabulary} (interface : List OperationKey)
+    (operation : Operation I) : Bool :=
+  interface.contains operation.declaration.key
 
 /-- The operations that `allowed` holds of. -/
-def restrict (I : Interpretation) (allowed : Operation I → Prop) :
-    OracleSpec { operation : Operation I // allowed operation } :=
-  fun operation => Result I.carrier operation.val.statics operation.val.declaration.reply
+def restrict (I : Interpretation vocabulary) (allowed : Operation I → Bool) :
+    OracleSpec { operation : Operation I // allowed operation = true } :=
+  fun operation => operations I operation.val
 
 /-- The signature of an interface: its operations, and the exits. -/
-abbrev precise (I : Interpretation) (interface : List OperationDecl) :=
+abbrev precise (I : Interpretation vocabulary) (interface : List OperationKey) :=
   restrict I (within interface) + control
 
 /-- A process over an interface. -/
-abbrev ProcessOver (I : Interpretation) (interface : List OperationDecl) :=
+abbrev ProcessOver (I : Interpretation vocabulary) (interface : List OperationKey) :=
   OracleComp (precise I interface)
 
-open Classical in
 /-- The handler that keeps a process to the operations that `allowed` holds of: any other
 operation is a stop. -/
-noncomputable def confineTo (I : Interpretation) (allowed : Operation I → Prop) :
+def confineTo (I : Interpretation vocabulary) (allowed : Operation I → Bool) :
     QueryImpl (signature I) (OracleComp (restrict I allowed + control)) :=
   ⟨fun
     | .inl operation =>
-      if inside : allowed operation then
+      if inside : allowed operation = true then
         liftM ((restrict I allowed + control).query (.inl ⟨operation, inside⟩))
       else
         (liftM ((restrict I allowed + control).query (.inr Exit.stop)) :
@@ -279,7 +337,7 @@ noncomputable def confineTo (I : Interpretation) (allowed : Operation I → Prop
 
 /-- A process kept to an interface. The meaning of checked code at its own interface has no
 operation outside it, and is kept as it is. -/
-noncomputable def confine (I : Interpretation) (interface : List OperationDecl) {α : Type}
+def confine (I : Interpretation vocabulary) (interface : List OperationKey) {α : Type}
     (process : Process I α) : ProcessOver I interface α :=
   simulateQ (confineTo I (within interface)) process
 

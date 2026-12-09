@@ -47,7 +47,7 @@ def withExits : QueryImpl (base + control) (ExceptT Exit n) :=
 end Handlers
 
 /-- The run of code: every operation is passed through, and an exit ends the run. -/
-def exits (I : Interpretation) :
+def exits {vocabulary : Quod.Datum.Vocabulary} (I : Interpretation vocabulary) :
     QueryImpl (signature I) (ExceptT Exit (OracleComp (operations I))) :=
   withExits (QueryImpl.id' (operations I))
 
@@ -57,6 +57,18 @@ def verdict {α : Type} : Except Exit α → Option Bool
   | .ok _ => some true
   | .error .reject => some false
   | .error .stop => none
+
+/-- Whether an outcome is an acceptance. A game that asks the honest code to accept reads an
+outcome so: a stop is a failure. -/
+def accepts {α : Type} (outcome : Except Exit α) : Bool :=
+  verdict outcome == some true
+
+/-- Whether an outcome is no rejection: an acceptance, or a stop. A game that an adversary
+wins by an acceptance reads an outcome so: a stop counts for the adversary. The interpreter
+may stop where the printed code goes on (a value outside a domain, an operation outside an
+interface); with this reading the two need agree only up to the interpreter's first stop. -/
+def notRejected {α : Type} (outcome : Except Exit α) : Bool :=
+  verdict outcome != some false
 
 end
 

@@ -24,27 +24,28 @@ open Quod.Datum
 
 /-- The meaning of a definition with its families and slots bound: naturals and values to a
 process of a value. -/
-abbrev Meaning (I : Interpretation) :=
+abbrev Meaning {vocabulary : Vocabulary} (I : Interpretation vocabulary) :=
   List Nat → List (Val I.carrier) → Process I (Val I.carrier)
 
 /-- The meaning of a package with its families and slots bound: at naturals and values, a
-handler of the operations that threads the package's state. It answers the operations that
-the package provides and passes every other one through. It is no handler of an exit: a
-package cannot answer one, so a rejection or a stop under a package ends the run. -/
-abbrev PackageMeaning (I : Interpretation) :=
+handler of the operations with the package's state, which performs operations itself. It
+answers the operations that the package provides and passes every other one through. It is no
+handler of an exit: a package cannot answer one, so a rejection or a stop under a package
+ends the run. It is the library's handler with a state, as a world and a peer are. -/
+abbrev PackageMeaning {vocabulary : Vocabulary} (I : Interpretation vocabulary) :=
   List Nat → List (Val I.carrier) →
-    QueryImpl (operations I) (StateT (Val I.carrier) (Process I))
+    QueryImpl.Stateful (signature I) (operations I) (Val I.carrier)
 
 /-- A handler of the operations on the whole signature: an exit passes through. -/
-def underPackage (I : Interpretation)
-    (handler : QueryImpl (operations I) (StateT (Val I.carrier) (Process I))) :
-    QueryImpl (signature I) (StateT (Val I.carrier) (Process I)) :=
+def underPackage {vocabulary : Vocabulary} (I : Interpretation vocabulary)
+    (handler : QueryImpl.Stateful (signature I) (operations I) (Val I.carrier)) :
+    QueryImpl.Stateful (signature I) (signature I) (Val I.carrier) :=
   let exits : QueryImpl control (StateT (Val I.carrier) (Process I)) :=
     ⟨fun exit => liftM (liftM ((signature I).query (.inr exit)) : Process I (control.Range exit))⟩
   handler + exits
 
 /-- What linking binds. -/
-structure Environment (I : Interpretation) where
+structure Environment {vocabulary : Vocabulary} (I : Interpretation vocabulary) where
   /-- The families: the ground type at each list of arguments. -/
   families : List (List Nat → GroundTy)
   slots : List (Meaning I)
@@ -52,12 +53,12 @@ structure Environment (I : Interpretation) where
 
 set_option warn.sorry false in
 /-- The meaning of a definition. -/
-@[no_expose] def eval (I : Interpretation) (environment : Environment I) (definition : Def) : Meaning I :=
+@[no_expose] def eval {vocabulary : Vocabulary} (I : Interpretation vocabulary) (environment : Environment I) (definition : Def) : Meaning I :=
   sorry
 
 set_option warn.sorry false in
 /-- The meaning of a package. -/
-@[no_expose] def evalPackage (I : Interpretation) (environment : Environment I) (package : Package) :
+@[no_expose] def evalPackage {vocabulary : Vocabulary} (I : Interpretation vocabulary) (environment : Environment I) (package : Package) :
     PackageMeaning I :=
   sorry
 
@@ -65,23 +66,23 @@ mutual
 
 /-- The meaning of code in hand: the meaning of the definition in the environment of the
 meanings of what fills its slots and packages. -/
-def meaning (I : Interpretation) : Resolved → Meaning I
+def meaning {vocabulary : Vocabulary} (I : Interpretation vocabulary) : Resolved → Meaning I
   | .mk code families slots packages =>
     eval I ⟨families.map (Ty.family [] [] []), meanings I slots, packageMeanings I packages⟩ code
 
 /-- The meaning of a package in hand. -/
-def packageMeaning (I : Interpretation) : ResolvedPackage → PackageMeaning I
+def packageMeaning {vocabulary : Vocabulary} (I : Interpretation vocabulary) : ResolvedPackage → PackageMeaning I
   | .mk code families slots packages =>
     evalPackage I
       ⟨families.map (Ty.family [] [] []), meanings I slots, packageMeanings I packages⟩ code
 
 /-- The meanings of what fills the slots. -/
-def meanings (I : Interpretation) : List Resolved → List (Meaning I)
+def meanings {vocabulary : Vocabulary} (I : Interpretation vocabulary) : List Resolved → List (Meaning I)
   | [] => []
   | first :: rest => meaning I first :: meanings I rest
 
 /-- The meanings of what fills the packages. -/
-def packageMeanings (I : Interpretation) : List ResolvedPackage → List (PackageMeaning I)
+def packageMeanings {vocabulary : Vocabulary} (I : Interpretation vocabulary) : List ResolvedPackage → List (PackageMeaning I)
   | [] => []
   | first :: rest => packageMeaning I first :: packageMeanings I rest
 

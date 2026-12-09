@@ -60,16 +60,37 @@ def sample : OperationDecl := ⟨.declared key% "sample", oneCoin, [], T⟩
 them: an interaction is written as steps. -/
 def interaction : List OperationDecl := [send, receive, coin, getCoin, sendTo, receiveFrom]
 
-/-- What the roles outside perform where a role says something in public: the other end of
-the exchange. A role's `send` is their `receive`, its `coin` their `getCoin`, its send of an
-oracle message their receive of the handle. -/
-def heard : OperationKey → Option OperationKey
+/-- What the roles outside hear of what a role says in public: the value that it gives, or
+the reply of its operation (the coin drawn; the handle of an oracle message). -/
+inductive Said where
+  | given
+  | reply
+
+/-- How an operation takes part in what is said in public. -/
+inductive Public where
+  /-- A role says something, and the roles outside hear it by the operation `hearing`. -/
+  | says (hearing : OperationKey) (said : Said)
+  /-- A role hears what a role outside says. -/
+  | hears
+
+/-- The part of an operation in what is said in public; none for every other operation. A
+role's `send` is the others' `receive`, its `coin` their `getCoin`, its send of an oracle
+message their receive of the handle. -/
+def publicPart : OperationKey → Option Public
   | .declared key =>
-    if key = key% "send" then some receive.key
-    else if key = key% "coin" then some getCoin.key
+    if key = key% "send" then some (.says receive.key .given)
+    else if key = key% "coin" then some (.says getCoin.key .reply)
+    else if key = key% "receive" || key = key% "getCoin" then some .hears
     else none
-  | .ofKind kind .send => some (.ofKind kind .receive)
-  | .ofKind _ _ => none
+  | .ofKind kind .send => some (.says (.ofKind kind .receive) .reply)
+  | .ofKind _ .receive => some .hears
+  | .ofKind _ .query => none
+
+/-- The operation by which the roles outside hear what a role says by this one. -/
+def hearing (key : OperationKey) : Option OperationKey :=
+  match publicPart key with
+  | some (.says hearing _) => some hearing
+  | _ => none
 
 /-- The item of a sequence at a position. Its naturals are the length and the position; its
 family is the item's type by position. Guarded: the position is below the length. -/
@@ -119,13 +140,6 @@ declares none of their keys (a rule of the check of a vocabulary). -/
 def Vocabulary.operationInScope? (vocabulary : Vocabulary) (key : OperationKey) :
     Option OperationDecl :=
   (Core.vocabulary.operation? key).or (vocabulary.operation? key)
-
-/-- The declarations of the operations of an interface, in scope of a unit with this
-vocabulary; none where a key is not declared. An interface crosses as keys; what reads it as
-declarations reads it through this function. -/
-def Vocabulary.interface? (vocabulary : Vocabulary) (keys : List OperationKey) :
-    Option (List OperationDecl) :=
-  keys.mapM vocabulary.operationInScope?
 
 /-- The declaration of a function in scope of a unit with this vocabulary. -/
 def Vocabulary.functionInScope? (vocabulary : Vocabulary) (key : Key) : Option FunctionDecl :=

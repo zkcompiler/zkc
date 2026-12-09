@@ -484,7 +484,7 @@ def delivery (swapped : Bool) : Description where
     .own 0 (.compute .bool (.boolean true)),
     .send 0 [if swapped then 2 else 1] .bool 1,
     .send 0 [if swapped then 1 else 2] .bool 1]
-    ([7, 7] ++ (if swapped then [0, 1] else [1, 0]))
+    ([7, 6] ++ (if swapped then [0, 1] else [1, 0]))
 
 /-- The operations of a body with their naturals. -/
 def channelsOf : Body → List (OperationKey × List NatExpr)
@@ -512,6 +512,38 @@ example : channelsOf (project (delivery false) [0, 1, 2]).body = [] := by decide
 example : [[], [0], [1], [2], [0, 1], [1, 2], [0, 1, 2]].all (fun roles =>
     sameKeys (project (delivery false) roles).signature.interface
       (operationsOf (project (delivery false) roles).body)) = true := by decide
+
+/-! Two roles each send a bit to a third. Which of them sends first is in the third role's
+program: it gets on the channel of the first sender, then on that of the second. So the two
+orders give the receiver two programs. -/
+
+def gathering (zeroFirst : Bool) : Description where
+  vocabulary := ⟨[], [], [], []⟩
+  families := []
+  slots := []
+  packages := []
+  protocols := []
+  signature := {
+    naturals := 0
+    roles := [⟨false, unit, unit, [], [], [1]⟩,
+      ⟨false, unit, .bool, [], [], []⟩,
+      ⟨false, unit, unit, [], [], [1]⟩]
+    claim := unit
+    output := unit
+    transcript := unit
+    decisionInterface := [] }
+  body := .mk [
+    .own 0 (.compute .bool (.boolean false)),
+    .own 2 (.compute .bool (.boolean true)),
+    (if zeroFirst then .send 0 [1] .bool 1 else .send 2 [1] .bool 0),
+    (if zeroFirst then .send 2 [1] .bool 1 else .send 0 [1] .bool 2)] [7, 6, 1, 4]
+
+example : channelsOf (project (gathering true) [1]).body =
+    [(Core.receiveFrom.key, [.parameter 0, .parameter 1]),
+     (Core.receiveFrom.key, [.parameter 2, .parameter 1])] := by decide
+example : channelsOf (project (gathering false) [1]).body =
+    [(Core.receiveFrom.key, [.parameter 2, .parameter 1]),
+     (Core.receiveFrom.key, [.parameter 0, .parameter 1])] := by decide
 
 /-- The decision calls the called description's decision on its part of the transcript, and
 at the branch opens the transcript's case in the arm that the coin selects; the other case is
