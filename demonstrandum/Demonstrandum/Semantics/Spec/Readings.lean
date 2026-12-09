@@ -12,12 +12,12 @@ handler `pass` of every other operation.
 - The total reading gives the verdict as a value: `reject` sets it false and the run goes on.
   It still ends at `stop`: a failed domain condition has no value to go on with.
 
-The handlers are stated for any signature `base` beside the exits; the code's signature is the
-case `base := operations I`, and `pass := QueryImpl.id' base` passes every other operation
+The handlers are stated for any signature `base` beside the exits and any monad that answers
+it: a world of a game answers in a monad of states over distributions; the code's signature is
+the case `base := operations I`, and `pass := QueryImpl.id' base` passes every other operation
 through unchanged.
 
-SKELETON: real. The law that relates the two readings needs distributions; it is
-`Demonstrandum.Security.Readings`.
+SKELETON: real. The law that relates the two readings is `Demonstrandum.Semantics.Readings`.
 -/
 
 namespace Demonstrandum
@@ -28,33 +28,32 @@ open OracleSpec OracleComp
 
 section Handlers
 
-variable {ι : Type} {base : OracleSpec.{0, 0} ι} {κ : Type} {out : OracleSpec.{0, 0} κ}
-  (pass : QueryImpl base (OracleComp out))
+variable {ι : Type} {base : OracleSpec.{0, 0} ι} {n : Type → Type} [Monad n]
+  (pass : QueryImpl base n)
 
-/-- The other operations, passed on into a monad over `OracleComp out`. -/
-def passThrough (m : Type → Type) [MonadLiftT (OracleComp out) m] : QueryImpl base m :=
+/-- The other operations, passed on into a monad over the monad that answers them. -/
+def passThrough (m : Type → Type) [MonadLiftT n m] : QueryImpl base m :=
   ⟨fun operation => liftM (pass operation)⟩
 
 /-- The strict reading of the exits: each ends the run, as its outcome. -/
-def strictControl {κ : Type} {out : OracleSpec.{0, 0} κ} :
-    QueryImpl control (ExceptT Exit (OracleComp out)) :=
+def strictControl (n : Type → Type) [Monad n] : QueryImpl control (ExceptT Exit n) :=
   ⟨fun exit => throw exit⟩
 
 /-- The total reading of the exits: `stop` ends the run; `reject` sets the verdict false. -/
-def totalControl {κ : Type} {out : OracleSpec.{0, 0} κ} :
-    QueryImpl control (StateT Bool (ExceptT Unit (OracleComp out))) :=
+def totalControl (n : Type → Type) [Monad n] :
+    QueryImpl control (StateT Bool (ExceptT Unit n)) :=
   ⟨fun exit =>
     match exit with
     | .stop => throw ()
     | .reject => set false⟩
 
 /-- The strict reading over `pass`. -/
-def strictWith : QueryImpl (base + control) (ExceptT Exit (OracleComp out)) :=
-  passThrough pass (ExceptT Exit (OracleComp out)) + strictControl (out := out)
+def strictWith : QueryImpl (base + control) (ExceptT Exit n) :=
+  passThrough pass (ExceptT Exit n) + strictControl n
 
 /-- The total reading over `pass`; the state is the verdict. -/
-def totalWith : QueryImpl (base + control) (StateT Bool (ExceptT Unit (OracleComp out))) :=
-  passThrough pass (StateT Bool (ExceptT Unit (OracleComp out))) + totalControl (out := out)
+def totalWith : QueryImpl (base + control) (StateT Bool (ExceptT Unit n)) :=
+  passThrough pass (StateT Bool (ExceptT Unit n)) + totalControl n
 
 end Handlers
 
