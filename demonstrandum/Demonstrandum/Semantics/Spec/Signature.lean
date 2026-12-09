@@ -46,8 +46,12 @@ inductive Exit where
   | reject
   deriving DecidableEq
 
-/-- The exits as operations with no argument and no reply. -/
-abbrev control : OracleSpec Exit := fun _ => Unit
+/-- The exits as operations. `stop` has no reply: a run ends there in every reading, and the
+code after it needs no value from it, whatever its type. `reject` has a reply, because the
+total reading goes on after it. -/
+def control : OracleSpec Exit
+  | .stop => Empty
+  | .reject => Unit
 
 /-- The one signature. -/
 abbrev signature (I : Interpretation) := operations I + control

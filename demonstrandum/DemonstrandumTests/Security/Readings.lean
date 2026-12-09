@@ -12,31 +12,32 @@ open Demonstrandum OracleSpec OracleComp
 /-- The other operations: uniform naturals, passed through. -/
 abbrev pass := QueryImpl.id' unifSpec
 
-/-- An exit as a step of a body. -/
-def exit (which : Exit) : OracleComp (unifSpec + control) Unit :=
-  liftM ((unifSpec + control).query (.inr which))
+/-- The verifier rejects, and the body goes on to return a value. -/
+def rejects : OracleComp (unifSpec + control) Nat := do
+  liftM ((unifSpec + control).query (.inr .reject))
+  pure 1
 
-/-- A body that stops and then would reject. -/
-def stops : OracleComp (unifSpec + control) Nat := do exit .stop; exit .reject; pure 7
+/-- A domain condition fails: nothing follows, whatever the type of the body. -/
+def stops : OracleComp (unifSpec + control) (Fin 0) := do
+  let nothing ← liftM ((unifSpec + control).query (.inr .stop))
+  nomatch nothing
 
-/-- A body that rejects. -/
-def rejects : OracleComp (unifSpec + control) Nat := do exit .reject; pure 1
+-- The strict run ends at an exit, with the exit as its outcome.
+example : (simulateQ (strictWith pass) rejects).run = pure (.error .reject) :=
+  strict_exit_bind pass .reject _
+example : (simulateQ (strictWith pass) stops).run = pure (.error .stop) :=
+  strict_exit_bind pass .stop _
 
--- The strict run ends at the first exit; the total run goes on, and its verdict is false.
-example : (simulateQ (strictWith pass) stops).run = pure (.error .stop) := by
-  simp [stops, exit, strictWith, strictControl]
-example : (simulateQ (totalWith pass) stops).run true = pure (7, false) := by
-  simp [stops, exit, totalWith, totalControl]
-example : (simulateQ (strictWith pass) rejects).run = pure (.error .reject) := by
-  simp [rejects, exit, strictWith, strictControl]
-example : (simulateQ (totalWith pass) rejects).run true = pure (1, false) := by
-  simp [rejects, exit, totalWith, totalControl]
+-- The total run goes on after a rejection, with the verdict false, and ends at a stop.
+example : ((simulateQ (totalWith pass) rejects).run true).run = pure (.ok (1, false)) :=
+  (total_reject_bind pass _ true).trans (by simp)
+example : ((simulateQ (totalWith pass) stops).run true).run = pure (.error ()) :=
+  total_stop_bind pass _ true
 
--- The law at a body with neither exit: the strict run returns a value exactly when the
--- instrumented total run returns it with the verdict true and no exit.
-example (body : OracleComp (unifSpec + control) Nat) (value : Nat) :
-    Except.ok value ∈ support (simulateQ (strictWith pass) body).run ↔
-      (value, true, none) ∈ support ((simulateQ (instrumentedWith pass) body).run (true, none)) :=
-  strict_ok_mem_support_iff pass body value
+-- The law at any body: the two readings accept alike.
+example (body : OracleComp (unifSpec + control) Nat) :
+    Except.toOption <$> (simulateQ (strictWith pass) body).run =ᵈ
+      accepted <$> ((simulateQ (totalWith pass) body).run true).run :=
+  strict_accepts_as_total pass body
 
 end DemonstrandumTests.Security.Readings
