@@ -6,8 +6,8 @@ import QuodTests.Datum.Expect
 /-!
 # Tests of the canonical bytes
 
-Each piece is written in its stated form and read back; every sequence that the writer does not
-produce is refused with the error that names why.
+Each piece is written in its stated form and read back. Chosen sequences that the writer does not
+produce are refused, each with the error that names why.
 -/
 
 namespace QuodTests.Datum.Bytes
@@ -44,15 +44,23 @@ meta def readAll {α : Type} (reader : Reader α) (bytes : List UInt8) : Except 
 
 #guard (writeBytes .empty ⟨#[9, 8, 7]⟩).data == #[3, 9, 8, 7]
 #guard gives (ByteArray.data <$> readAll readBytes [3, 9, 8, 7]) #[9, 8, 7]
+-- A reader takes the bytes of its value and no more.
+#guard gives ((readBytes *> readNat).run ⟨#[1, 9, 5, 7]⟩ |>.run 0) (5, 3)
 #guard refuses (readAll readBytes [3, 9, 8]) .truncated
 
 #guard (writeText .empty "aé").data == #[3, 97, 195, 169]
 #guard ["", "quod", "aé", "∀ x, 証明"].all fun text =>
   gives (readAll readText (writeText .empty text).data.toList) text
--- Not UTF-8: a lone continuation byte, a byte that no encoding has, a longer form of a character.
+-- Not UTF-8: a lone continuation byte, a byte that no encoding has, a longer form of a character
+-- in two and in three bytes, a surrogate, a code point above the last one, and a character cut
+-- off by the length.
 #guard refuses (readAll readText [1, 128]) .notText
 #guard refuses (readAll readText [1, 255]) .notText
 #guard refuses (readAll readText [2, 192, 128]) .notText
+#guard refuses (readAll readText [3, 224, 128, 128]) .notText
+#guard refuses (readAll readText [3, 237, 160, 128]) .notText
+#guard refuses (readAll readText [4, 244, 144, 128, 128]) .notText
+#guard refuses (readAll readText [1, 195, 169]) .notText
 
 /-! ## Lists -/
 
@@ -64,6 +72,9 @@ meta def readAll {α : Type} (reader : Reader α) (bytes : List UInt8) : Except 
   [["a", "b"], [], ["c"]]
 -- A count above the items there are is refused.
 #guard refuses (readAll (readList readNat) [3, 1, 2]) .truncated
+-- A count above the bytes that are left is refused before any item is read: here the count is
+-- 2 ^ 35 and the reader of an item, against its contract, takes no byte.
+#guard refuses (readAll (readList (pure ())) [128, 128, 128, 128, 128, 1]) .truncated
 
 /-! ## Whole values -/
 

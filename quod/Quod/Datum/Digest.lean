@@ -7,9 +7,14 @@ public import Quod.Datum.Bytes
 
 A definition is identified by the digest of its canonical bytes. The digest is SHA-256
 (FIPS 180-4). It is computed by compiled code and never by the kernel.
+
+The words of the state, of the schedule and of the constants are in vectors of a fixed size and
+every index is shown to be in range, so no access can fail.
 -/
 
 namespace Quod.Datum
+
+public section
 
 /-! ## SHA-256 -/
 
@@ -17,7 +22,7 @@ namespace Sha256
 
 /-- The round constants: the first 32 bits of the fractional parts of the cube roots of the
 first 64 primes. -/
-private def roundConstants : Array UInt32 := #[
+private def roundConstants : Vector UInt32 64 := #v[
   0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
   0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
   0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
@@ -29,7 +34,7 @@ private def roundConstants : Array UInt32 := #[
 
 /-- The initial state: the first 32 bits of the fractional parts of the square roots of the
 first 8 primes. -/
-private def initialState : Array UInt32 := #[
+private def initialState : Vector UInt32 8 := #v[
   0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19]
 
 private def rotateRight (word : UInt32) (count : UInt32) : UInt32 :=
@@ -46,36 +51,40 @@ private def pad (message : ByteArray) : ByteArray := Id.run do
     out := out.push (bits >>> (8 * (7 - i))).toUInt8
   return out
 
-/-- The 64 words of the schedule of the block that starts at `offset`. -/
-private def schedule (padded : ByteArray) (offset : Nat) : Array UInt32 := Id.run do
-  let mut words : Array UInt32 := Array.emptyWithCapacity 64
-  for i in [0 : 16] do
-    let byte (j : Nat) : UInt32 := (padded.get! (offset + 4 * i + j)).toUInt32
-    words := words.push ((byte 0 <<< 24) ||| (byte 1 <<< 16) ||| (byte 2 <<< 8) ||| byte 3)
-  for i in [16 : 64] do
-    let w15 := words[i - 15]!
-    let w2 := words[i - 2]!
+/-- The 64 words of the schedule of a block, which is given by its 64 bytes. -/
+private def schedule (block : Fin 64 → UInt8) : Vector UInt32 64 := Id.run do
+  let mut words : Vector UInt32 64 := Vector.replicate 64 0
+  for inRange : i in [0 : 16] do
+    have : i < 16 := inRange.upper
+    let byte (j : Fin 4) : UInt32 := (block ⟨4 * i + j, by omega⟩).toUInt32
+    words := words.set i ((byte 0 <<< 24) ||| (byte 1 <<< 16) ||| (byte 2 <<< 8) ||| byte 3)
+  for inRange : i in [16 : 64] do
+    have : 16 ≤ i := inRange.lower
+    have : i < 64 := inRange.upper
+    let w15 := words[i - 15]
+    let w2 := words[i - 2]
     let s0 := rotateRight w15 7 ^^^ rotateRight w15 18 ^^^ (w15 >>> 3)
     let s1 := rotateRight w2 17 ^^^ rotateRight w2 19 ^^^ (w2 >>> 10)
-    words := words.push (words[i - 16]! + s0 + words[i - 7]! + s1)
+    words := words.set i (words[i - 16] + s0 + words[i - 7] + s1)
   return words
 
-/-- The state after the block that starts at `offset`. -/
-private def compress (state : Array UInt32) (padded : ByteArray) (offset : Nat) : Array UInt32 :=
+/-- The state after a block. -/
+private def compress (state : Vector UInt32 8) (block : Fin 64 → UInt8) : Vector UInt32 8 :=
   Id.run do
-  let words := schedule padded offset
-  let mut a := state[0]!
-  let mut b := state[1]!
-  let mut c := state[2]!
-  let mut d := state[3]!
-  let mut e := state[4]!
-  let mut f := state[5]!
-  let mut g := state[6]!
-  let mut h := state[7]!
-  for i in [0 : 64] do
+  let words := schedule block
+  let mut a := state[0]
+  let mut b := state[1]
+  let mut c := state[2]
+  let mut d := state[3]
+  let mut e := state[4]
+  let mut f := state[5]
+  let mut g := state[6]
+  let mut h := state[7]
+  for inRange : i in [0 : 64] do
+    have : i < 64 := inRange.upper
     let s1 := rotateRight e 6 ^^^ rotateRight e 11 ^^^ rotateRight e 25
     let choice := (e &&& f) ^^^ (~~~e &&& g)
-    let t1 := h + s1 + choice + roundConstants[i]! + words[i]!
+    let t1 := h + s1 + choice + roundConstants[i] + words[i]
     let s0 := rotateRight a 2 ^^^ rotateRight a 13 ^^^ rotateRight a 22
     let majority := (a &&& b) ^^^ (a &&& c) ^^^ (b &&& c)
     let t2 := s0 + majority
@@ -87,15 +96,16 @@ private def compress (state : Array UInt32) (padded : ByteArray) (offset : Nat) 
     c := b
     b := a
     a := t1 + t2
-  return #[state[0]! + a, state[1]! + b, state[2]! + c, state[3]! + d,
-    state[4]! + e, state[5]! + f, state[6]! + g, state[7]! + h]
+  return #v[state[0] + a, state[1] + b, state[2] + c, state[3] + d,
+    state[4] + e, state[5] + f, state[6] + g, state[7] + h]
 
 /-- The SHA-256 of a message: 32 bytes. -/
-public def hash (message : ByteArray) : ByteArray := Id.run do
+def hash (message : ByteArray) : ByteArray := Id.run do
   let padded := pad message
   let mut state := initialState
-  for block in [0 : padded.size / 64] do
-    state := compress state padded (64 * block)
+  for inRange : block in [0 : padded.size / 64] do
+    have : block < padded.size / 64 := inRange.upper
+    state := compress state fun j => padded[64 * block + j.val]'(by omega)
   let mut out := ByteArray.emptyWithCapacity 32
   for word in state do
     for i in [0 : 4] do
@@ -106,10 +116,9 @@ end Sha256
 
 /-! ## Digests -/
 
-public section
-
-/-- The digest of some canonical bytes: 32 bytes. -/
-structure Digest where
+/-- The digest of some canonical bytes: 32 bytes. A digest is made by `Digest.of` or read by
+`Digest.read`, so it always has that size. -/
+structure Digest where private mk ::
   bytes : ByteArray
   deriving BEq
 
@@ -121,23 +130,16 @@ def of (canonical : ByteArray) : Digest :=
 
 /-- The digest in hexadecimal, 64 digits in lower case. -/
 def hex (digest : Digest) : String :=
-  let digit (n : UInt8) : Char := "0123456789abcdef".toList.getD n.toNat '0'
   String.ofList (digest.bytes.data.toList.flatMap fun (byte : UInt8) =>
-    [digit (byte >>> 4), digit (byte &&& 15)])
+    [Nat.digitChar (byte >>> 4).toNat, Nat.digitChar (byte &&& 15).toNat])
 
 /-- A digest after `out`: its 32 bytes, with no length. -/
 def write (out : ByteArray) (digest : Digest) : ByteArray :=
   out ++ digest.bytes
 
 /-- A digest: the next 32 bytes. -/
-def read : Bytes.Reader Digest := do
-  let bytes ← ReaderT.read
-  let position ← get
-  if position + 32 ≤ bytes.size then
-    set (position + 32)
-    return ⟨bytes.extract position (position + 32)⟩
-  else
-    throw .truncated
+def read : Bytes.Reader Digest :=
+  Digest.mk <$> Bytes.readExactly 32
 
 end Digest
 

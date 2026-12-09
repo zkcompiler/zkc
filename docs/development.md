@@ -18,7 +18,7 @@
 
 A directory is added with its first content, and this table with it.
 
-A Lake package has one source root, so the path of a module is the path of its file:
+A Lake package here has one source root, so the path of a module is the path of its file:
 `quod/Quod/Datum/Bytes.lean` is `Quod.Datum.Bytes`. Every file is a module of Lean's module
 system. Lake writes the outputs of a package to its `.lake/` directory, which git ignores.
 
@@ -42,7 +42,7 @@ Run every command from the root of the repository.
 | `just` | lists the recipes |
 | `just build` | builds `quod`; a module that logs fails the build |
 | `just test` | builds `quod` and its tests |
-| `just check` | checks that the tree carries no path reserved for non-public material; the local links, heading fragments and reachability of every Markdown page; and that no Lean source holds a stray diagnostic command or more than 1,000 lines |
+| `just check` | checks that the tree carries no path reserved for non-public material; the local links, heading fragments and reachability of every Markdown page; and that no Lean source that git tracks or would track holds one of the listed commands that log outside `#guard_msgs`, or more than 1,000 lines |
 
 ## Tests
 

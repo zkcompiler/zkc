@@ -6,8 +6,9 @@ meta import Quod.Datum.Digest
 # Tests of the digest
 
 SHA-256 against the standard's examples and against another implementation (Python's `hashlib`)
-at the lengths where the padding changes shape: one byte below, at and above the place of the
-length (55, 56 bytes; 119, 120), and around a whole block (63, 64, 65).
+at the lengths where the padding changes shape: the last length whose padding fits the block
+and the first that needs another (55 and 56 bytes; 119 and 120), around a whole block (63, 64,
+65), and a message of 8,192 bytes, whose length in bits does not fit two bytes.
 -/
 
 namespace QuodTests.Datum.Digest
@@ -53,6 +54,9 @@ meta def pattern (size : Nat) : ByteArray :=
 
 #guard (Digest.of (pattern 200)).hex =
   "2c7e18c942ef065b526a2d4e5546283749cd3ddfb51d8fc71f42717363685f46"
+
+#guard (Digest.of (pattern 8192)).hex =
+  "79a68194a5a1dc354264d70a556ff0a6acf1478d589a98cbb22bbb81fe55b5e5"
 
 /-! A digest is written as its 32 bytes and read back; fewer bytes are refused. -/
 

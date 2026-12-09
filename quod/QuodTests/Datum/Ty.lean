@@ -42,6 +42,21 @@ meta def round : Ty :=
 #guard (Ty.write .empty (.variant [])).data == #[7, 0]
 #guard (Ty.write .empty (.parameter 1 [.index 0])).data == #[8, 1, 1, 2, 0]
 
+/-! ## Equality
+
+The tests below compare types by `==`, so it is first seen to tell types apart. -/
+
+#guard !(Ty.tuple [.nat] == Ty.tuple [.bool])
+#guard !(Ty.tuple [.nat] == Ty.tuple [.nat, .nat])
+#guard !(Ty.tuple [.nat] == Ty.variant [.nat])
+#guard !(Ty.sequence .bool (.literal 1) == Ty.sequence .bool (.literal 2))
+#guard !(Ty.parameter 0 [.literal 1] == Ty.parameter 0 [.literal 2])
+#guard !(Ty.tuple [.tuple [.variant [.nat]]] == Ty.tuple [.tuple [.variant [.bool]]])
+#guard !(GroundTy.tuple [.nat] == GroundTy.tuple [.bool])
+#guard !(GroundTy.variant [.nat, .bool] == GroundTy.variant [.nat])
+#guard !(GroundTy.sequence (.bounded 3) 2 == GroundTy.sequence (.bounded 4) 2)
+#guard !(NatExpr.add (.literal 1) (.literal 2) == NatExpr.add (.literal 1) (.literal 3))
+
 /-! ## Reading -/
 
 /-- `depth` sequences around a Boolean. -/
@@ -55,6 +70,14 @@ meta def nested : Nat → Ty
     round, .tuple [round, .variant [round, .sequence round (.mul (.literal 2) (.literal 3))]],
     nested 300].all fun type =>
   gives (Bytes.decode Ty.read (Bytes.encode Ty.write type)) type
+
+-- The same on bytes, which does not go through `==` of types: what was read is written as the
+-- bytes it was read from.
+#guard [round, .tuple [.nat, .variant [.bytes, .sequence .bool (.index 0)]], .parameter 2 [.literal 7],
+    nested 50].all fun type =>
+  match Bytes.decode Ty.read (Bytes.encode Ty.write type) with
+  | .ok read => (Bytes.encode Ty.write read).data == (Bytes.encode Ty.write type).data
+  | .error _ => false
 
 -- A tag that names no constructor is refused, with the kind of value that was read.
 #guard refuses (Bytes.decode Ty.read ⟨#[Bytes.version.toUInt8, 9]⟩) (.unknownTag "type" 9)
