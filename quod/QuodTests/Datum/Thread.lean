@@ -4,9 +4,11 @@ public import Quod.Datum.Scheme
 public import Quod.Datum.Project
 
 /-!
-Examples that go through every boundary of the datum: a three-move protocol with its check;
-a generic loop whose slot's type mentions a family of the definition, with a concrete
-definition that fills it at a family whose items halve.
+Examples that go through every boundary of the datum: a three-move protocol with its check,
+and the programs that projection gives for it; a generic loop whose slot's type mentions a
+family of the definition, with a concrete definition that fills it at a family whose items
+halve; a description with a loop that carries a public claim and a private table; a
+description that calls another and branches among everyone.
 -/
 
 namespace QuodTests.Datum.Thread
@@ -47,44 +49,56 @@ def check : Def where
     .compute group (.function ⟨"group.mul"⟩ noStatics [5, 0]),
     .compute .bool (.function ⟨"group.eq"⟩ noStatics [2, 0])] 0
 
+def unit : Ty := .tuple []
+
+/-- The public transcript: the commitment, the coin, the response. -/
+def transcript : Ty := .tuple [group, field, field]
+
 /-- The prover (role 0) knows `x` with `h = g ^ x`; the public verifier is role 1. At the
 start the values in scope are the claim `h`, the prover's witness `x` and the verifier's
-empty witness. -/
+empty witness. The output claim and both results are the empty tuple. -/
 def schnorr : Description where
   vocabulary := vocabulary
   families := []
   slots := [check.signature]
   packages := []
   protocols := []
-  signature := ⟨0, [⟨false⟩, ⟨true⟩], group, [field, .tuple []], .tuple [], [.tuple [], .tuple []]⟩
+  signature := {
+    naturals := 0
+    roles := [⟨false⟩, ⟨true⟩]
+    claim := group
+    witnesses := [field, unit]
+    output := unit
+    results := [unit, unit]
+    transcript := transcript
+    roleInterfaces := [[⟨"getCoin"⟩, ⟨"sample"⟩, ⟨"send"⟩], [⟨"coin"⟩, ⟨"receive"⟩]]
+    observerInterface := [⟨"getCoin"⟩, ⟨"receive"⟩]
+    decisionInterface := [⟨"reject"⟩] }
   body := .mk [
     .own 0 (.op field ⟨"sample"⟩ ⟨[], [field]⟩ []),
     .own 0 (.compute group (.function ⟨"group.generator"⟩ noStatics [])),
     .own 0 (.compute group (.function ⟨"group.exp"⟩ noStatics [0, 1])),
     .send 0 [] group 0,
-    .coin field,
+    .coin 1 field,
     .own 0 (.compute field (.function ⟨"field.mul"⟩ noStatics [0, 6])),
     .own 0 (.compute field (.function ⟨"field.add"⟩ noStatics [5, 0])),
     .send 0 [] field 0,
-    .tell 0 [] [10, 4, 3, 0]] 0
-  results := [0, 0]
+    .tell 0 [] [10, 4, 3, 0],
+    .shared (.compute unit (.tuple []))] [0, 0, 0]
 
-/-! What the three functions of `Quod.Datum.Project` must return for this description. Until
-they are real, these are written by hand and nothing compares them. -/
+/-! What the three functions of `Quod.Datum.Project` give for this description. -/
 
-def unit : Ty := .tuple []
+example : schnorr.body.transcript = schnorr.signature.transcript := rfl
 
-/-- The public transcript: the commitment, the coin, the response. -/
-def transcript : Ty := .tuple [group, field, field]
+/-- The result of a role's program: the transcript, the output claim, the role's own result. -/
+def result : Ty := .tuple [transcript, unit, .tuple [unit]]
 
-/-- The result of a role's program: the transcript and the role's own result. -/
-def result : Ty := .tuple [transcript, .tuple [unit]]
-
-/-- The prover's program, of the claim `h` and the witness `x`. -/
+/-- The prover's program, of the claim `h` and the witness `x`. A send is the operation and
+the value sent stays the prover's own. -/
 def proverProgram : Def where
   vocabulary := vocabulary
   families := []
-  slots := []
+  slots := [check.signature]
   packages := []
   signature := ⟨0, [group, field], result, [⟨"getCoin"⟩, ⟨"sample"⟩, ⟨"send"⟩]⟩
   body := .mk [
@@ -96,35 +110,39 @@ def proverProgram : Def where
     .compute field (.function ⟨"field.mul"⟩ noStatics [0, 5]),
     .compute field (.function ⟨"field.add"⟩ noStatics [5, 0]),
     .op unit ⟨"send"⟩ ⟨[], [field]⟩ [0],
-    .compute transcript (.tuple [5, 3, 1]),
     .compute unit (.tuple []),
-    .compute (.tuple [unit]) (.tuple [0]),
-    .compute result (.tuple [2, 0])] 0
+    .compute transcript (.tuple [6, 4, 2]),
+    .compute (.tuple [unit]) (.tuple [1]),
+    .compute result (.tuple [1, 2, 0])] 0
+
+example : project schnorr [0] = proverProgram := rfl
 
 /-- The verifier's program, of the claim `h` and its empty witness. -/
 def verifierProgram : Def where
   vocabulary := vocabulary
   families := []
-  slots := []
+  slots := [check.signature]
   packages := []
   signature := ⟨0, [group, unit], result, [⟨"coin"⟩, ⟨"receive"⟩]⟩
   body := .mk [
     .op group ⟨"receive"⟩ ⟨[], [group]⟩ [],
     .op field ⟨"coin"⟩ ⟨[], [field]⟩ [],
     .op field ⟨"receive"⟩ ⟨[], [field]⟩ [],
-    .compute transcript (.tuple [2, 1, 0]),
     .compute unit (.tuple []),
-    .compute (.tuple [unit]) (.tuple [0]),
-    .compute result (.tuple [2, 0])] 0
+    .compute transcript (.tuple [3, 2, 1]),
+    .compute (.tuple [unit]) (.tuple [1]),
+    .compute result (.tuple [1, 2, 0])] 0
 
-/-- The decision, of the claim `h` and the transcript: the check is called on the transcript's
-parts, and a false result is a rejection. The result is the output claim. -/
-def decision : Def where
+example : project schnorr [1] = verifierProgram := rfl
+
+/-- The decision, of the claim `h` and the transcript: the public values are read off the
+transcript, the check is called on them, and a false result is a rejection. -/
+def schnorrDecision : Def where
   vocabulary := vocabulary
   families := []
   slots := [check.signature]
   packages := []
-  signature := ⟨0, [group, transcript], unit, []⟩
+  signature := ⟨0, [group, transcript], unit, [⟨"reject"⟩]⟩
   body := .mk [
     .compute group (.project 0 0),
     .compute field (.project 1 1),
@@ -132,7 +150,10 @@ def decision : Def where
     .call .bool 0 [] [4, 2, 1, 0],
     .branch unit .boolean 0 [
       .mk [.op unit ⟨"reject"⟩ noStatics []] 0,
-      .mk [.compute unit (.tuple [])] 0]] 0
+      .mk [.compute unit (.tuple [])] 0],
+    .compute unit (.tuple [])] 0
+
+example : decision schnorr = schnorrDecision := rfl
 
 /-! ## A slot whose type mentions a family -/
 
@@ -198,6 +219,198 @@ example :
         (.sequence field (.div (.parameter 0) (.literal 2))) =
       .sequence field (.div (.div (.parameter 0) (.pow (.literal 2) (.parameter 1))) (.literal 2)) :=
   rfl
+
+/-! ## Rounds: a loop of a description
+
+Rounds of a sum check, at the boundaries. The naturals are the size `n` and the number of
+rounds `r`. The claim is carried publicly; the prover's table, whose size halves, is carried
+by the prover alone. Each round the prover sends a message, the verifier a coin, a check is
+told, and everyone computes the next claim. -/
+
+def pair : Ty := .tuple [field, field]
+
+def roundsTranscript : Ty := .tuple [.sequence pair (.parameter 1)]
+
+def rounds : Description where
+  vocabulary := ⟨[⟨⟨"field"⟩⟩],
+    [function "field.mul" [field, field] field, Core.sequenceGet,
+      ⟨⟨"round.message"⟩, ⟨1, []⟩, [.sequence field (.parameter 0)], field, false⟩],
+    [Core.coin, Core.getCoin, Core.receive, Core.reject, Core.send], []⟩
+  families := []
+  slots := [⟨0, [field, field], .bool, []⟩, halve.signature]
+  packages := []
+  protocols := []
+  signature := {
+    naturals := 2
+    roles := [⟨false⟩, ⟨true⟩]
+    claim := field
+    witnesses := [table (.parameter 0) (.literal 0), unit]
+    output := field
+    results := [table (.parameter 0) (.parameter 1), unit]
+    transcript := roundsTranscript
+    roleInterfaces := [[⟨"getCoin"⟩, ⟨"send"⟩], [⟨"coin"⟩, ⟨"receive"⟩]]
+    observerInterface := [⟨"getCoin"⟩, ⟨"receive"⟩]
+    decisionInterface := [⟨"reject"⟩] }
+  body := .mk [
+    .loop (.parameter 1)
+      [⟨.everyone, field, 2⟩, ⟨.roles [0], table (.parameter 0) (.index 0), 1⟩]
+      (.mk [
+        .own 0 (.compute field (.function ⟨"round.message"⟩
+          ⟨[.div (.parameter 0) (.pow (.literal 2) (.index 0))], []⟩ [0])),
+        .send 0 [] field 0,
+        .coin 1 field,
+        .tell 0 [] [4, 1],
+        .shared (.compute field (.function ⟨"field.mul"⟩ noStatics [1, 0])),
+        .own 0 (.call (table (.parameter 0) (.add (.index 0) (.literal 1))) 1
+          [.parameter 0, .index 0] [4])] [1, 0]),
+    .shared (.compute unit (.tuple []))] [3, 2, 0]
+
+example : rounds.body.transcript = rounds.signature.transcript := rfl
+
+/-- The verifier's program: its loop carries the claim and not the table, and gives the
+round's transcript as the item. -/
+def roundsVerifier : Def where
+  vocabulary := rounds.vocabulary
+  families := []
+  slots := rounds.slots
+  packages := []
+  signature := ⟨2, [field, unit], .tuple [roundsTranscript, field, .tuple [unit]],
+    [⟨"coin"⟩, ⟨"receive"⟩]⟩
+  body := .mk [
+    .compute (.tuple [field]) (.tuple [1]),
+    .loop (.tuple [.tuple [field], .sequence pair (.parameter 1)]) (.parameter 1)
+      (.tuple [field]) 0 pair
+      (.mk [
+        .compute field (.project 0 0),
+        .op field ⟨"receive"⟩ ⟨[], [field]⟩ [],
+        .op field ⟨"coin"⟩ ⟨[], [field]⟩ [],
+        .compute field (.function ⟨"field.mul"⟩ noStatics [1, 0]),
+        .compute pair (.tuple [2, 1]),
+        .compute (.tuple [field]) (.tuple [1]),
+        .compute (.tuple [.tuple [field], pair]) (.tuple [0, 1])] 0),
+    .compute (.tuple [field]) (.project 0 0),
+    .compute field (.project 0 0),
+    .compute (.sequence pair (.parameter 1)) (.project 2 1),
+    .compute unit (.tuple []),
+    .compute roundsTranscript (.tuple [1]),
+    .compute (.tuple [unit]) (.tuple [1]),
+    .compute (.tuple [roundsTranscript, field, .tuple [unit]]) (.tuple [1, 4, 0])] 0
+
+example : project rounds [1] = roundsVerifier := rfl
+
+/-- The decision: it reads the sequence of the rounds' transcripts, and in each round the
+round's transcript by position, calls the check and computes the next claim. -/
+def roundsDecision : Def where
+  vocabulary := rounds.vocabulary
+  families := []
+  slots := rounds.slots
+  packages := []
+  signature := ⟨2, [field, roundsTranscript], field, [⟨"reject"⟩]⟩
+  body := .mk [
+    .compute (.sequence pair (.parameter 1)) (.project 0 0),
+    .compute (.tuple [field]) (.tuple [2]),
+    .loop (.tuple [.tuple [field], .sequence unit (.parameter 1)]) (.parameter 1)
+      (.tuple [field]) 0 unit
+      (.mk [
+        .compute field (.project 0 0),
+        .compute pair (.function ⟨"sequence.get"⟩ ⟨[.parameter 1, .index 0], [pair]⟩ [3]),
+        .compute field (.project 0 0),
+        .compute field (.project 1 1),
+        .call .bool 0 [] [3, 1],
+        .branch unit .boolean 0 [
+          .mk [.op unit ⟨"reject"⟩ noStatics []] 0,
+          .mk [.compute unit (.tuple [])] 0],
+        .compute field (.function ⟨"field.mul"⟩ noStatics [3, 2]),
+        .compute (.tuple [field]) (.tuple [0]),
+        .compute unit (.tuple []),
+        .compute (.tuple [.tuple [field], unit]) (.tuple [1, 0])] 0),
+    .compute (.tuple [field]) (.project 0 0),
+    .compute field (.project 0 0),
+    .compute unit (.tuple [])] 1
+
+example : decision rounds = roundsDecision := rfl
+
+/-- The prover's loop carries the claim and the table, whose type mentions the round. -/
+example :
+    (project rounds [0]).signature =
+      ⟨2, [field, table (.parameter 0) (.literal 0)],
+        .tuple [roundsTranscript, field, .tuple [table (.parameter 0) (.parameter 1)]],
+        [⟨"getCoin"⟩, ⟨"send"⟩]⟩ := rfl
+
+/-- The item of a sequence, as the decision uses it in a round: the declared types at the
+statics of the use are the sequence's type as the round sees it and the round's transcript. -/
+example :
+    Core.sequenceGet.parameters.map
+        (Ty.instantiate [.parameter 1, .index 0] [.tuple [field, .bounded (.index 0)]]) =
+      [.sequence (.tuple [field, .bounded (.index 0)]) (.parameter 1)] := rfl
+example :
+    Ty.instantiate [.parameter 1, .index 0] [.tuple [field, .bounded (.index 0)]]
+        Core.sequenceGet.result = .tuple [field, .bounded (.index 0)] := rfl
+
+/-! ## A call and a branch among everyone
+
+The three-move protocol is called; then, by a public coin, the protocol ends or the prover
+sends one more value. -/
+
+def outerTranscript : Ty := .tuple [transcript, .bool, .variant [.tuple [], .tuple [field]]]
+
+def outer : Description where
+  vocabulary := vocabulary
+  families := []
+  slots := []
+  packages := []
+  protocols := [schnorr.signature]
+  signature := {
+    naturals := 0
+    roles := [⟨false⟩, ⟨true⟩]
+    claim := group
+    witnesses := [field, unit]
+    output := .bool
+    results := [field, unit]
+    transcript := outerTranscript
+    roleInterfaces := [[⟨"getCoin"⟩, ⟨"sample"⟩, ⟨"send"⟩], [⟨"coin"⟩, ⟨"receive"⟩]]
+    observerInterface := [⟨"getCoin"⟩, ⟨"receive"⟩]
+    decisionInterface := [⟨"reject"⟩, ⟨"stop"⟩] }
+  body := .mk [
+    .call 0 [] [0, 1] 2 [1, 0] unit [unit, unit] transcript,
+    .coin 1 .bool,
+    .branch .everyone .boolean 0 [⟨.everyone, .bool⟩, ⟨.roles [0], field⟩] [
+      .mk [.shared (.compute .bool (.boolean false))] [0, 6],
+      .mk [.send 0 [] field 5, .shared (.compute .bool (.boolean true))] [0, 1]]] [1, 0, 5]
+
+example : outer.body.transcript = outer.signature.transcript := rfl
+
+/-- A program's slots are the description's and then one for each call: here the called
+description's program for the same roles, and for the decision its decision. -/
+example : (project outer [0]).slots = [schnorr.signature.program [0]] := rfl
+example : (project outer [0]).slots = [(project schnorr [0]).signature] := rfl
+example : (decision outer).slots = [(decision schnorr).signature] := rfl
+
+/-- The decision calls the called description's decision on its part of the transcript, and
+at the branch opens the transcript's case in the arm that the coin selects; the other case is
+impossible. -/
+def outerDecision : Def where
+  vocabulary := vocabulary
+  families := []
+  slots := [schnorr.signature.decision]
+  packages := []
+  signature := ⟨0, [group, outerTranscript], .bool, [⟨"reject"⟩, ⟨"stop"⟩]⟩
+  body := .mk [
+    .compute transcript (.project 0 0),
+    .call unit 0 [] [2, 0],
+    .compute .bool (.project 2 1),
+    .compute (.variant [.tuple [], .tuple [field]]) (.project 3 2),
+    .branch (.tuple [.bool]) .boolean 1 [
+      .mk [.branch (.tuple [.bool]) .variant 0 [
+        .mk [.compute .bool (.boolean false), .compute (.tuple [.bool]) (.tuple [0])] 0,
+        impossible (.tuple [.bool])]] 0,
+      .mk [.branch (.tuple [.bool]) .variant 0 [
+        impossible (.tuple [.bool]),
+        .mk [.compute field (.project 0 0), .compute .bool (.boolean true),
+          .compute (.tuple [.bool]) (.tuple [0])] 0]] 0],
+    .compute .bool (.project 0 0)] 0
+
+example : decision outer = outerDecision := rfl
 
 /-- The linked loop: the generic definition at the family of tables, its step filled. -/
 def linked (iterateDigest halveLinked : Digest) : Linked :=

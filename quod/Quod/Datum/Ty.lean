@@ -251,6 +251,12 @@ one inward: the item type of a sequence at a position, the state of a loop at a 
 def Ty.atIndex (replacement : NatExpr) (type : Ty) : Ty :=
   type.replace .parameter (fun | 0 => replacement | position + 1 => .index position) 0
 
+/-- The type with its innermost public natural replaced by its successor: the state of a loop
+at the next round, written at the round. -/
+def Ty.atNext (type : Ty) : Ty :=
+  type.replace .parameter
+    (fun | 0 => .add (.index 0) (.literal 1) | position + 1 => .index (position + 1)) 0
+
 /-- The body of a family at arguments: its innermost public naturals are its arguments, the
 first outermost. -/
 def Ty.atArguments (arguments : List NatExpr) (body : Ty) : Ty :=

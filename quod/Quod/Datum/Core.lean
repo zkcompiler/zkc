@@ -26,9 +26,9 @@ def unit : Ty := .tuple []
 /-- One family of arity zero: a type. -/
 def one : StaticSignature := ⟨0, [0]⟩
 
-/-- A domain condition failed. The strict reading stops with an error; the total reading
-goes on. -/
-def stop : OperationDecl := ⟨⟨"stop"⟩, ⟨0, []⟩, [], unit, true⟩
+/-- A domain condition failed: the run ends, in every reading. It has no reply, so its type
+of replies is the variant of no case, and code after it needs no value from it. -/
+def stop : OperationDecl := ⟨⟨"stop"⟩, ⟨0, []⟩, [], .variant [], true⟩
 
 /-- The verifier rejects. The strict reading ends with the verdict false; the total reading
 sets the verdict false and goes on. -/
@@ -49,12 +49,27 @@ def getCoin : OperationDecl := ⟨⟨"getCoin"⟩, one, [], T, false⟩
 /-- A role samples a private value. -/
 def sample : OperationDecl := ⟨⟨"sample"⟩, one, [], T, false⟩
 
+/-- The key of the operation by which a role sends an oracle message of a kind. -/
+def kindSend (kind : Key) : Key := ⟨kind.name ++ ".send"⟩
+
+/-- The key of the operation by which a role gets the handle of an oracle message. -/
+def kindReceive (kind : Key) : Key := ⟨kind.name ++ ".receive"⟩
+
+/-- The key of the operation by which a check queries a handle. -/
+def kindQuery (kind : Key) : Key := ⟨kind.name ++ ".query"⟩
+
 /-- The operations that a kind of oracle message gives: the prover sends a payload and every
 role gets a handle; a check queries a handle at an index. -/
 def ofKind (kind : KindDecl) : List OperationDecl :=
-  [⟨⟨kind.key.name ++ ".send"⟩, ⟨0, []⟩, [kind.payload], .handle kind.key, false⟩,
-   ⟨⟨kind.key.name ++ ".receive"⟩, ⟨0, []⟩, [], .handle kind.key, false⟩,
-   ⟨⟨kind.key.name ++ ".query"⟩, ⟨0, []⟩, [.handle kind.key, kind.index], kind.answer, false⟩]
+  [⟨kindSend kind.key, ⟨0, []⟩, [kind.payload], .handle kind.key, false⟩,
+   ⟨kindReceive kind.key, ⟨0, []⟩, [], .handle kind.key, false⟩,
+   ⟨kindQuery kind.key, ⟨0, []⟩, [.handle kind.key, kind.index], kind.answer, false⟩]
+
+/-- The item of a sequence at a position. Its naturals are the length and the position; its
+family is the item's type by position. Guarded: the position is below the length. -/
+def sequenceGet : FunctionDecl :=
+  ⟨⟨"sequence.get"⟩, ⟨2, [1]⟩, [.sequence (.parameter 0 [.index 0]) (.parameter 0)],
+    .parameter 0 [.parameter 1], true⟩
 
 /-- A value as bytes, in the format of its type. -/
 def formatWrite : FunctionDecl := ⟨⟨"format.write"⟩, one, [T], .bytes, false⟩

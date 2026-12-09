@@ -28,7 +28,7 @@ structure Signature where
   naturals : Nat
   parameters : List Ty
   result : Ty
-  /-- The operations it leaves unbound, in increasing order. -/
+  /-- The operations it leaves unbound, each once. -/
   interface : List Key
 
 /-- The type of a package, and of a slot for one. -/
@@ -85,6 +85,85 @@ inductive Statement where
 /-- Statements, and the position of the result after them. -/
 inductive Body where
   | mk (statements : List Statement) (result : Nat)
+
+end
+
+/-- The type of the value that a statement binds. -/
+def Statement.type : Statement → Ty
+  | .compute type _ => type
+  | .call type _ _ _ => type
+  | .op type _ _ _ => type
+  | .branch type _ _ _ => type
+  | .loop type _ _ _ _ _ => type
+  | .run type _ _ _ _ _ => type
+
+/-- The values that an arm of a branch has in scope beyond the branch's: the payload of a
+variant. -/
+def BranchForm.binds : BranchForm → Nat
+  | .variant => 1
+  | _ => 0
+
+/-! ## Renumbering
+
+Code that is moved into another scope names the values of the scope it came from by other
+positions. Under `depth` binders of its own, a position below `depth` is its own and stays. -/
+
+/-- A position under `depth` binders, with the positions beyond them sent through `rename`. -/
+def renamePosition (rename : Nat → Nat) (depth position : Nat) : Nat :=
+  if position < depth then position else rename (position - depth) + depth
+
+/-- An expression with its positions renamed. -/
+def Expr.rename (rename : Nat → Nat) (depth : Nat) : Expr → Expr
+  | .function key statics arguments =>
+    .function key statics (arguments.map (renamePosition rename depth))
+  | .natural value => .natural value
+  | .boolean value => .boolean value
+  | .bytes value => .bytes value
+  | .tuple items => .tuple (items.map (renamePosition rename depth))
+  | .project source position => .project (renamePosition rename depth source) position
+  | .inject position payload => .inject position (renamePosition rename depth payload)
+  | .sequence items => .sequence (items.map (renamePosition rename depth))
+  | .recast value => .recast (renamePosition rename depth value)
+
+mutual
+
+/-- A statement with its positions renamed. -/
+def Statement.rename (rename : Nat → Nat) (depth : Nat) : Statement → Statement
+  | .compute type value => .compute type (value.rename rename depth)
+  | .call type slot naturals arguments =>
+    .call type slot naturals (arguments.map (renamePosition rename depth))
+  | .op type key statics arguments =>
+    .op type key statics (arguments.map (renamePosition rename depth))
+  | .branch type form subject arms =>
+    .branch type form (renamePosition rename depth subject)
+      (Body.renameAll rename (depth + form.binds) arms)
+  | .loop type bound state initial item body =>
+    .loop type bound state (renamePosition rename depth initial) item
+      (body.rename rename (depth + 1))
+  | .run type body package naturals arguments state =>
+    .run type (body.rename rename depth) package naturals
+      (arguments.map (renamePosition rename depth)) (renamePosition rename depth state)
+termination_by structural statement => statement
+
+/-- Statements in sequence, each under the binders of the ones before it. -/
+def Statement.renameAll (rename : Nat → Nat) (depth : Nat) : List Statement → List Statement
+  | [] => []
+  | statement :: rest =>
+    statement.rename rename depth :: Statement.renameAll rename (depth + 1) rest
+termination_by structural statements => statements
+
+/-- A body with its positions renamed. -/
+def Body.rename (rename : Nat → Nat) (depth : Nat) : Body → Body
+  | .mk statements result =>
+    .mk (Statement.renameAll rename depth statements)
+      (renamePosition rename (depth + statements.length) result)
+termination_by structural body => body
+
+/-- The arms of a branch, renamed. -/
+def Body.renameAll (rename : Nat → Nat) (depth : Nat) : List Body → List Body
+  | [] => []
+  | body :: rest => body.rename rename depth :: Body.renameAll rename depth rest
+termination_by structural bodies => bodies
 
 end
 
