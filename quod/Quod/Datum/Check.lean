@@ -7,9 +7,26 @@ public import Quod.Datum.Core
 # What the printer relies on
 
 A checked definition has every position in scope, every binder's type equal as data to the
-type that its statement gives at the types of its arguments, and every key declared in its own
-vocabulary. Nothing here is about security: the rules that a route's premise needs hold by the
-type of the readable definition on the formal side.
+type that its statement gives at the types of its arguments, and every key declared in scope.
+Nothing here is about security: the rules that a route's premise needs hold by the type of the
+readable definition on the formal side.
+
+The rules, by what is checked:
+
+- A vocabulary: each list in increasing order of keys, and no key of the core declarations.
+- A definition: every position in scope; every type in scope of the static parameters and of
+  the public naturals of its place; each binder's type equal to the type of its statement; a
+  function, an operation and a kind in scope (the core's, then the vocabulary's), at static
+  arguments of the declared number and arities; an operation in the definition's interface; a
+  recast between two types of one shape (`Ty.sameShape`); a call at the slot's signature; no
+  call of a function that only a statement may read (`statementOnly`).
+- A package: the same of each operation's body, and each provided operation declared.
+- A description: the same of each statement of a step; a statement of a step is no operation
+  of an interaction, which is written as steps; each role, holder, sender and receiver is a
+  role of the description; a value is used by a role that holds it; in a branch that not
+  everyone takes there is no public send, no coin, no told check and no call; the transcript,
+  the claim and the results have the declared types; a call at the called description's
+  signature.
 
 SKELETON: the signatures are real. HOLE(datum.check): the bodies.
 -/
@@ -24,6 +41,12 @@ inductive CheckError where
   | type (what : String)
   | undeclared (key : Key)
   | order (what : String)
+  /-- A role may not do this here. -/
+  | role (what : String)
+
+set_option warn.sorry false in
+/-- Whether a vocabulary is one of a unit. -/
+def Vocabulary.check (vocabulary : Vocabulary) : Except CheckError Unit := sorry
 
 set_option warn.sorry false in
 /-- Whether a definition is one that the printer prints. -/
@@ -32,6 +55,10 @@ def Def.check (definition : Def) : Except CheckError Unit := sorry
 set_option warn.sorry false in
 /-- Whether a package is one that the printer prints. -/
 def Package.check (package : Package) : Except CheckError Unit := sorry
+
+set_option warn.sorry false in
+/-- Whether a description is one whose programs and decision are checked definitions. -/
+def Description.check (description : Description) : Except CheckError Unit := sorry
 
 end
 
