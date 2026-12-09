@@ -23,9 +23,16 @@ namespace Quod.Datum
 
 @[expose] public section
 
-/-- A role. A public verifier sends only coins and samples only coins. -/
+/-- A role of a description. -/
 structure Role where
+  /-- A public verifier sends only coins and samples only coins. -/
   publicVerifier : Bool
+  /-- The witness that the role starts with (the empty tuple for none). -/
+  witness : Ty
+  /-- What the role ends with of its own (the empty tuple for none). -/
+  result : Ty
+  /-- The operations that the role's program leaves unbound. -/
+  interface : List OperationKey
 
 /-- Who holds a value of the joint environment. -/
 inductive Holders where
@@ -60,8 +67,9 @@ inductive Step where
   /-- A role sends a value it holds. `receivers` is empty for a public send. Binds the value
   as the sender and the receivers hold it. -/
   | send (sender : Nat) (receivers : List Nat) (type : Ty) (value : Nat)
-  /-- A role sends an oracle message of a kind. Binds its handle, which is public. -/
-  | sendOracle (sender : Nat) (kind : Key) (payload : Nat)
+  /-- A role sends an oracle message of a kind at the kind's static arguments (the length at
+  this round is one). Binds its handle, which is public. -/
+  | sendOracle (sender : Nat) (kind : Key) (statics : StaticArgs) (payload : Nat)
   /-- A coin of a public verifier; public. -/
   | coin (verifier : Nat) (type : Ty)
   /-- A check is told: a slot of the description, at naturals and public values. It is not
@@ -95,20 +103,14 @@ structure DescriptionSignature where
   roles : List Role
   /-- The input claim, which is public. -/
   claim : Ty
-  /-- The witness that each role starts with (the empty tuple for none). -/
-  witnesses : List Ty
   /-- The output claim, which is public. -/
   output : Ty
-  /-- What each role ends with of its own (the empty tuple for none). -/
-  results : List Ty
   /-- The public transcript: what is on the wire for everyone, in order. -/
   transcript : Ty
-  /-- For each role, the operations that its program leaves unbound. -/
-  roleInterfaces : List (List Key)
   /-- The operations that the program of no role leaves unbound: it only observes. -/
-  observerInterface : List Key
+  observerInterface : List OperationKey
   /-- The operations that the decision leaves unbound. -/
-  decisionInterface : List Key
+  decisionInterface : List OperationKey
 
 /-- A description. Its checks are among its slots: a check is a definition over the queries
 of the kinds, with the public values it reads as parameters. At the start of `body` the values
@@ -119,6 +121,14 @@ structure Description extends Header where
   /-- The descriptions it calls; bound at linking. -/
   protocols : List DescriptionSignature
   body : Protocol
+
+/-- The witness of a role, by its position. -/
+def DescriptionSignature.witness (signature : DescriptionSignature) (role : Nat) : Ty :=
+  ((signature.roles[role]?).map (·.witness)).getD (.tuple [])
+
+/-- The own result of a role, by its position. -/
+def DescriptionSignature.result (signature : DescriptionSignature) (role : Nat) : Ty :=
+  ((signature.roles[role]?).map (·.result)).getD (.tuple [])
 
 end
 

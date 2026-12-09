@@ -29,18 +29,18 @@ structure Signature where
   parameters : List Ty
   result : Ty
   /-- The operations it leaves unbound, each once. -/
-  interface : List Key
+  interface : List OperationKey
 
 /-- The type of a package, and of a slot for one. -/
 structure PackageSignature where
   naturals : Nat
   parameters : List Ty
   state : Ty
-  provides : List Key
-  uses : List Key
+  provides : List OperationKey
+  uses : List OperationKey
 
 /-- A value computed with no operation. The type is the binder's. -/
-inductive Expr where
+inductive Expression where
   /-- A primitive function at static arguments. -/
   | function (key : Key) (statics : StaticArgs) (arguments : List Nat)
   | natural (value : NatExpr)
@@ -54,6 +54,17 @@ inductive Expr where
   /-- The same value at the binder's type. Where it does not fit, the strict reading stops. -/
   | recast (value : Nat)
 
+/-- The two exits of a run. Neither is an operation: no package provides one, and a reading
+is what gives each its meaning. -/
+inductive Exit where
+  /-- A domain condition failed: the run ends, in every reading. It binds a value of the
+  variant of no case, so the code after it needs no value from it, whatever its type. -/
+  | stop
+  /-- The verifier rejects. The strict reading ends with the verdict false; the total reading
+  sets the verdict false and goes on. It binds the empty tuple. -/
+  | reject
+  deriving DecidableEq
+
 /-- How a branch reads its subject: a Boolean (two arms, false first), a natural (an arm for
 each of 0, 1, …, and the last arm for the rest), a variant (an arm for each case, in which
 value 0 is the payload). -/
@@ -66,11 +77,13 @@ mutual
 
 /-- A statement. Each binds one value of type `type`. -/
 inductive Statement where
-  | compute (type : Ty) (value : Expr)
+  | compute (type : Ty) (value : Expression)
   /-- A call of a slot at naturals and values. -/
   | call (type : Ty) (slot : Nat) (naturals : List NatExpr) (arguments : List Nat)
   /-- An operation that the definition leaves unbound. -/
-  | op (type : Ty) (key : Key) (statics : StaticArgs) (arguments : List Nat)
+  | op (type : Ty) (key : OperationKey) (statics : StaticArgs) (arguments : List Nat)
+  /-- An exit. -/
+  | exit (which : Exit)
   | branch (type : Ty) (form : BranchForm) (subject : Nat) (arms : List Body)
   /-- `bound` rounds. In `body` the round is the innermost public natural and value 0 is the
   carried state, of type `state` at the round. The body gives the pair of the state at the next
@@ -93,6 +106,8 @@ def Statement.type : Statement → Ty
   | .compute type _ => type
   | .call type _ _ _ => type
   | .op type _ _ _ => type
+  | .exit .stop => .variant []
+  | .exit .reject => .tuple []
   | .branch type _ _ _ => type
   | .loop type _ _ _ _ _ => type
   | .run type _ _ _ _ _ => type
@@ -113,7 +128,7 @@ def renamePosition (rename : Nat → Nat) (depth position : Nat) : Nat :=
   if position < depth then position else rename (position - depth) + depth
 
 /-- An expression with its positions renamed. -/
-def Expr.rename (rename : Nat → Nat) (depth : Nat) : Expr → Expr
+def Expression.rename (rename : Nat → Nat) (depth : Nat) : Expression → Expression
   | .function key statics arguments =>
     .function key statics (arguments.map (renamePosition rename depth))
   | .natural value => .natural value
@@ -134,6 +149,7 @@ def Statement.rename (rename : Nat → Nat) (depth : Nat) : Statement → Statem
     .call type slot naturals (arguments.map (renamePosition rename depth))
   | .op type key statics arguments =>
     .op type key statics (arguments.map (renamePosition rename depth))
+  | .exit which => .exit which
   | .branch type form subject arms =>
     .branch type form (renamePosition rename depth subject)
       (Body.renameAll rename (depth + form.binds) arms)
@@ -171,8 +187,8 @@ end
 structure Header where
   /-- The declarations of the primitives, operations and kinds it mentions. -/
   vocabulary : Vocabulary
-  /-- The arity of each family of types; bound at linking. -/
-  families : List Nat
+  /-- Each family of types; bound at linking. -/
+  families : List FamilySignature
   /-- The definitions it calls; bound at linking. -/
   slots : List Signature
   /-- The packages it runs bodies under; bound at linking. -/
@@ -185,9 +201,11 @@ structure Def extends Header where
   body : Body
 
 /-- A package: a state and, for each operation it provides, a body. In the body of an
-operation the naturals are the package's and then the operation's; the values in scope are
-the package's parameters, the state, and the operation's arguments; the result is the pair
-of the new state and the reply. -/
+operation the naturals are the package's and then the operation's, and the families are the
+package's and then the operation's: an operation with a family is provided at every type,
+and its body names that type (a line that absorbs what is sent writes it in the format of its
+type). The values in scope are the package's parameters, the state, and the operation's
+arguments; the result is the pair of the new state and the reply. -/
 structure Package extends Header where
   signature : PackageSignature
   operations : List Body

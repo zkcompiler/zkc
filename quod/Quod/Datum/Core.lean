@@ -24,58 +24,56 @@ def T : Ty := .parameter 0 []
 def unit : Ty := .tuple []
 
 /-- One family of arity zero: a type. -/
-def one : StaticSignature := ⟨0, [0]⟩
+def one : StaticSignature := ⟨0, [⟨0, false⟩]⟩
 
-/-- A domain condition failed: the run ends, in every reading. It has no reply, so its type
-of replies is the variant of no case, and code after it needs no value from it. -/
-def stop : OperationDecl := ⟨⟨"stop"⟩, ⟨0, []⟩, [], .variant [], true⟩
-
-/-- The verifier rejects. The strict reading ends with the verdict false; the total reading
-sets the verdict false and goes on. -/
-def reject : OperationDecl := ⟨⟨"reject"⟩, ⟨0, []⟩, [], unit, true⟩
+/-- One family of arity zero that must be a coin type. -/
+def oneCoin : StaticSignature := ⟨0, [⟨0, true⟩]⟩
 
 /-- A role sends a value. -/
-def send : OperationDecl := ⟨⟨"send"⟩, one, [T], unit, false⟩
+def send : OperationDecl := ⟨.declared ⟨"send"⟩, one, [T], unit⟩
 
 /-- A role receives a value. -/
-def receive : OperationDecl := ⟨⟨"receive"⟩, one, [], T, false⟩
+def receive : OperationDecl := ⟨.declared ⟨"receive"⟩, one, [], T⟩
 
 /-- The public verifier draws a coin, which is sent. -/
-def coin : OperationDecl := ⟨⟨"coin"⟩, one, [], T, false⟩
+def coin : OperationDecl := ⟨.declared ⟨"coin"⟩, oneCoin, [], T⟩
 
 /-- A role gets the verifier's coin. -/
-def getCoin : OperationDecl := ⟨⟨"getCoin"⟩, one, [], T, false⟩
+def getCoin : OperationDecl := ⟨.declared ⟨"getCoin"⟩, oneCoin, [], T⟩
 
 /-- A role samples a private value. -/
-def sample : OperationDecl := ⟨⟨"sample"⟩, one, [], T, false⟩
+def sample : OperationDecl := ⟨.declared ⟨"sample"⟩, oneCoin, [], T⟩
 
-/-- The key of the operation by which a role sends an oracle message of a kind. -/
-def kindSend (kind : Key) : Key := ⟨kind.name ++ ".send"⟩
-
-/-- The key of the operation by which a role gets the handle of an oracle message. -/
-def kindReceive (kind : Key) : Key := ⟨kind.name ++ ".receive"⟩
-
-/-- The key of the operation by which a check queries a handle. -/
-def kindQuery (kind : Key) : Key := ⟨kind.name ++ ".query"⟩
-
-/-- The operations that a kind of oracle message gives: the prover sends a payload and every
-role gets a handle; a check queries a handle at an index. -/
-def ofKind (kind : KindDecl) : List OperationDecl :=
-  [⟨kindSend kind.key, ⟨0, []⟩, [kind.payload], .handle kind.key, false⟩,
-   ⟨kindReceive kind.key, ⟨0, []⟩, [], .handle kind.key, false⟩,
-   ⟨kindQuery kind.key, ⟨0, []⟩, [.handle kind.key, kind.index], kind.answer, false⟩]
+/-- The operations of an interaction. A statement of one role in a description uses none of
+them: an interaction is written as steps. -/
+def interaction : List OperationDecl := [send, receive, coin, getCoin]
 
 /-- The item of a sequence at a position. Its naturals are the length and the position; its
 family is the item's type by position. Guarded: the position is below the length. -/
 def sequenceGet : FunctionDecl :=
-  ⟨⟨"sequence.get"⟩, ⟨2, [1]⟩, [.sequence (.parameter 0 [.index 0]) (.parameter 0)],
-    .parameter 0 [.parameter 1], true⟩
+  ⟨⟨"sequence.get"⟩, ⟨2, [⟨1, false⟩]⟩, [.sequence (.parameter 0 [.index 0]) (.parameter 0)],
+    .parameter 0 [.parameter 1], true, false⟩
 
-/-- A value as bytes, in the format of its type. -/
-def formatWrite : FunctionDecl := ⟨⟨"format.write"⟩, one, [T], .bytes, false⟩
+/-- A family of arity zero and one natural, the profile: which format of each primitive type
+is meant. A deployment chooses the profile; a description's types do not fix it. -/
+def profiled : StaticSignature := ⟨1, [⟨0, false⟩]⟩
+
+/-- A value as bytes, in the format of its type at a profile. -/
+def formatWrite : FunctionDecl := ⟨⟨"format.write"⟩, profiled, [T], .bytes, false, false⟩
 
 /-- The value that the bytes are the format of. Guarded: other bytes are not read. -/
-def formatRead : FunctionDecl := ⟨⟨"format.read"⟩, one, [.bytes], T, true⟩
+def formatRead : FunctionDecl := ⟨⟨"format.read"⟩, profiled, [.bytes], T, true, false⟩
+
+/-- A coin of a coin type from bytes: what a transcript line does with the output of a hash.
+Guarded: the bytes are too few. Its bias is a fact of the formal side about the type. -/
+def coinDecode : FunctionDecl := ⟨⟨"coin.decode"⟩, oneCoin, [.bytes], T, true, false⟩
+
+/-- The core vocabulary: one item, the same for every store. -/
+def vocabulary : Vocabulary where
+  types := []
+  functions := [coinDecode, formatRead, formatWrite, sequenceGet]
+  operations := [coin, getCoin, receive, sample, send]
+  kinds := []
 
 end
 

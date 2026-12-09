@@ -11,69 +11,131 @@ mentions, so that it is read, checked and given a meaning with nothing beside it
 
 What a library declares is named by key; what a definition binds is named by position.
 
-SKELETON: the data is real; canonical bytes are owed (HOLE(datum.vocabulary.bytes)).
+SKELETON: the data is real; canonical bytes are owed.
 -/
 
 namespace Quod.Datum
 
 @[expose] public section
 
-/-- The static parameters of a declaration: how many naturals, and the arity of each family
-of types. -/
+/-- A family of types among the static parameters of a declaration. -/
+structure FamilySignature where
+  /-- How many naturals the family takes. -/
+  arity : Nat
+  /-- Whether its types must be coin types: types whose values can be drawn uniformly. An
+  operation that a world answers by drawing (a coin, a sample) has such a family. -/
+  coin : Bool
+  deriving DecidableEq
+
+/-- The static parameters of a declaration: how many naturals, and each family of types. -/
 structure StaticSignature where
   naturals : Nat
-  families : List Nat
+  families : List FamilySignature
+  deriving DecidableEq
 
 /-- Static arguments at a use, written in the scope of the use. A family is a written type in
 which the family's arguments are the innermost public naturals. -/
 structure StaticArgs where
   naturals : List NatExpr
   families : List Ty
+  deriving DecidableEq
 
-/-- A primitive type. Owed with their stages: its sampler, its decoding from bytes. -/
+/-- A primitive type. `coin` says that its values can be drawn uniformly. Owed with their
+stages: its decoding from bytes, its formats by profile. -/
 structure TypeDecl where
   key : Key
+  coin : Bool
+  deriving DecidableEq
 
 /-- A primitive function. Its parameter and result types are written over its own static
 parameters. `guarded` says that it has a domain condition: outside it the strict reading
-stops. -/
+stops. `statementOnly` says that nothing implements it: it may be used in a relation or in
+another definition that only a statement reads, and never in code that runs or in the code
+part of a constructed algorithm. -/
 structure FunctionDecl where
   key : Key
   statics : StaticSignature
   parameters : List Ty
   result : Ty
   guarded : Bool
+  statementOnly : Bool := false
+  deriving DecidableEq
 
-/-- An operation. `shared` says that every layer may use it: a package that uses it does not
-hide it from the body it runs (an idealized operation, `stop`, `reject`). -/
+/-- The three operations that a kind of oracle message gives. -/
+inductive KindOperation where
+  /-- The sender gives the payload and gets the handle. -/
+  | send
+  /-- Another role gets the handle. -/
+  | receive
+  /-- A check asks at an index. -/
+  | query
+  deriving DecidableEq
+
+/-- The name of an operation: a declared one, or one of the three of a declared kind. The two
+cannot meet, whatever the keys are. -/
+inductive OperationKey where
+  | declared (key : Key)
+  | ofKind (kind : Key) (operation : KindOperation)
+  deriving DecidableEq
+
+instance : Coe Key OperationKey := ⟨.declared⟩
+
+/-- An operation. Its parameter and reply types are written over its own static parameters. A
+node of a process holds the declaration and the static arguments, and the types of what it
+carries and of its reply are computed from them. -/
 structure OperationDecl where
-  key : Key
+  key : OperationKey
   statics : StaticSignature
   parameters : List Ty
   reply : Ty
-  shared : Bool
+  deriving DecidableEq
 
-/-- A kind of oracle message: what is sent, what a query asks, what it answers. -/
+/-- A kind of oracle message: what is sent, what a query asks, what it answers, each written
+over the kind's static parameters (a length that changes with the round is one). A kind's
+families take no argument. -/
 structure KindDecl where
   key : Key
+  statics : StaticSignature
   payload : Ty
   index : Ty
   answer : Ty
+  deriving DecidableEq
 
-/-- Declarations, each list in increasing order of keys. -/
+/-- Declarations, each list in increasing order of keys. A vocabulary is an item of a store:
+one per unit of a library. A key is declared by one vocabulary of a store; the definitions
+that use it name that vocabulary. -/
 structure Vocabulary where
   types : List TypeDecl
   functions : List FunctionDecl
   operations : List OperationDecl
   kinds : List KindDecl
+  deriving DecidableEq
+
+/-- The static arguments that give a kind's operations the kind's own types: each parameter
+of the kind, as itself. -/
+def KindDecl.own (kind : KindDecl) : StaticArgs :=
+  ⟨(List.range kind.statics.naturals).map .parameter,
+   (List.range kind.statics.families.length).map (.parameter · [])⟩
+
+/-- The type of a handle of the kind, written over the kind's static parameters. -/
+def KindDecl.handle (kind : KindDecl) : Ty :=
+  .handle kind.key kind.own.naturals kind.own.families
+
+/-- The declaration of one of the three operations of a kind. Its static parameters are the
+kind's. -/
+def KindDecl.operation (kind : KindDecl) : KindOperation → OperationDecl
+  | .send => ⟨.ofKind kind.key .send, kind.statics, [kind.payload], kind.handle⟩
+  | .receive => ⟨.ofKind kind.key .receive, kind.statics, [], kind.handle⟩
+  | .query => ⟨.ofKind kind.key .query, kind.statics, [kind.handle, kind.index], kind.answer⟩
 
 /-- The declaration of an operation of the vocabulary. -/
-def Vocabulary.operation? (vocabulary : Vocabulary) (key : Key) : Option OperationDecl :=
-  vocabulary.operations.find? (·.key == key)
+def Vocabulary.operation? (vocabulary : Vocabulary) : OperationKey → Option OperationDecl
+  | .declared key => vocabulary.operations.find? (·.key = .declared key)
+  | .ofKind kind operation => (vocabulary.kinds.find? (·.key = kind)).map (·.operation operation)
 
 /-- The declaration of a function of the vocabulary. -/
 def Vocabulary.function? (vocabulary : Vocabulary) (key : Key) : Option FunctionDecl :=
-  vocabulary.functions.find? (·.key == key)
+  vocabulary.functions.find? (·.key = key)
 
 end
 

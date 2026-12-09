@@ -22,14 +22,14 @@ def group : Ty := .primitive ⟨"group"⟩
 def noStatics : StaticArgs := ⟨[], []⟩
 
 def function (name : String) (parameters : List Ty) (result : Ty) : FunctionDecl :=
-  ⟨⟨name⟩, ⟨0, []⟩, parameters, result, false⟩
+  ⟨⟨name⟩, ⟨0, []⟩, parameters, result, false, false⟩
 
 def vocabulary : Vocabulary where
-  types := [⟨⟨"field"⟩⟩, ⟨⟨"group"⟩⟩]
+  types := [⟨⟨"field"⟩, true⟩, ⟨⟨"group"⟩, false⟩]
   functions := [function "field.add" [field, field] field, function "field.mul" [field, field] field,
     function "group.eq" [group, group] .bool, function "group.exp" [group, field] group,
     function "group.generator" [] group, function "group.mul" [group, group] group]
-  operations := [Core.coin, Core.getCoin, Core.receive, Core.reject, Core.sample, Core.send]
+  operations := [Core.coin, Core.getCoin, Core.receive, Core.sample, Core.send]
   kinds := []
 
 /-! ## A three-move protocol -/
@@ -65,17 +65,15 @@ def schnorr : Description where
   protocols := []
   signature := {
     naturals := 0
-    roles := [⟨false⟩, ⟨true⟩]
+    roles := [⟨false, field, unit, [Core.getCoin.key, Core.sample.key, Core.send.key]⟩,
+      ⟨true, unit, unit, [Core.coin.key, Core.receive.key]⟩]
     claim := group
-    witnesses := [field, unit]
     output := unit
-    results := [unit, unit]
     transcript := transcript
-    roleInterfaces := [[⟨"getCoin"⟩, ⟨"sample"⟩, ⟨"send"⟩], [⟨"coin"⟩, ⟨"receive"⟩]]
-    observerInterface := [⟨"getCoin"⟩, ⟨"receive"⟩]
-    decisionInterface := [⟨"reject"⟩] }
+    observerInterface := [Core.getCoin.key, Core.receive.key]
+    decisionInterface := [] }
   body := .mk [
-    .own 0 (.op field ⟨"sample"⟩ ⟨[], [field]⟩ []),
+    .own 0 (.op field Core.sample.key ⟨[], [field]⟩ []),
     .own 0 (.compute group (.function ⟨"group.generator"⟩ noStatics [])),
     .own 0 (.compute group (.function ⟨"group.exp"⟩ noStatics [0, 1])),
     .send 0 [] group 0,
@@ -100,16 +98,16 @@ def proverProgram : Def where
   families := []
   slots := [check.signature]
   packages := []
-  signature := ⟨0, [group, field], result, [⟨"getCoin"⟩, ⟨"sample"⟩, ⟨"send"⟩]⟩
+  signature := ⟨0, [group, field], result, [Core.getCoin.key, Core.sample.key, Core.send.key]⟩
   body := .mk [
-    .op field ⟨"sample"⟩ ⟨[], [field]⟩ [],
+    .op field Core.sample.key ⟨[], [field]⟩ [],
     .compute group (.function ⟨"group.generator"⟩ noStatics []),
     .compute group (.function ⟨"group.exp"⟩ noStatics [0, 1]),
-    .op unit ⟨"send"⟩ ⟨[], [group]⟩ [0],
-    .op field ⟨"getCoin"⟩ ⟨[], [field]⟩ [],
+    .op unit Core.send.key ⟨[], [group]⟩ [0],
+    .op field Core.getCoin.key ⟨[], [field]⟩ [],
     .compute field (.function ⟨"field.mul"⟩ noStatics [0, 5]),
     .compute field (.function ⟨"field.add"⟩ noStatics [5, 0]),
-    .op unit ⟨"send"⟩ ⟨[], [field]⟩ [0],
+    .op unit Core.send.key ⟨[], [field]⟩ [0],
     .compute unit (.tuple []),
     .compute transcript (.tuple [6, 4, 2]),
     .compute (.tuple [unit]) (.tuple [1]),
@@ -123,11 +121,11 @@ def verifierProgram : Def where
   families := []
   slots := [check.signature]
   packages := []
-  signature := ⟨0, [group, unit], result, [⟨"coin"⟩, ⟨"receive"⟩]⟩
+  signature := ⟨0, [group, unit], result, [Core.coin.key, Core.receive.key]⟩
   body := .mk [
-    .op group ⟨"receive"⟩ ⟨[], [group]⟩ [],
-    .op field ⟨"coin"⟩ ⟨[], [field]⟩ [],
-    .op field ⟨"receive"⟩ ⟨[], [field]⟩ [],
+    .op group Core.receive.key ⟨[], [group]⟩ [],
+    .op field Core.coin.key ⟨[], [field]⟩ [],
+    .op field Core.receive.key ⟨[], [field]⟩ [],
     .compute unit (.tuple []),
     .compute transcript (.tuple [3, 2, 1]),
     .compute (.tuple [unit]) (.tuple [1]),
@@ -142,14 +140,14 @@ def schnorrDecision : Def where
   families := []
   slots := [check.signature]
   packages := []
-  signature := ⟨0, [group, transcript], unit, [⟨"reject"⟩]⟩
+  signature := ⟨0, [group, transcript], unit, []⟩
   body := .mk [
     .compute group (.project 0 0),
     .compute field (.project 1 1),
     .compute field (.project 2 2),
     .call .bool 0 [] [4, 2, 1, 0],
     .branch unit .boolean 0 [
-      .mk [.op unit ⟨"reject"⟩ noStatics []] 0,
+      .mk [.exit .reject] 0,
       .mk [.compute unit (.tuple [])] 0],
     .compute unit (.tuple [])] 0
 
@@ -164,7 +162,7 @@ def stateAt (size step : NatExpr) : Ty := .parameter 0 [size, step]
 Naturals: the size and the number of rounds. The step's naturals: the size and the round. -/
 def iterate : Def where
   vocabulary := ⟨[], [], [], []⟩
-  families := [2]
+  families := [⟨2, false⟩]
   slots := [⟨2, [stateAt (.parameter 0) (.parameter 1)],
     stateAt (.parameter 0) (.add (.parameter 1) (.literal 1)), []⟩]
   packages := []
@@ -186,9 +184,9 @@ def table (size step : NatExpr) : Ty := .sequence field (.div size (.pow (.liter
 /-- A step that halves a table. The primitive gives `(n / 2 ^ i) / 2` items; the result's type
 says `n / 2 ^ (i + 1)`, so the value is recast. -/
 def halve : Def where
-  vocabulary := ⟨[⟨⟨"field"⟩⟩],
+  vocabulary := ⟨[⟨⟨"field"⟩, true⟩],
     [⟨⟨"table.fold"⟩, ⟨1, []⟩, [.sequence field (.parameter 0)],
-      .sequence field (.div (.parameter 0) (.literal 2)), false⟩], [], []⟩
+      .sequence field (.div (.parameter 0) (.literal 2)), false, false⟩], [], []⟩
   families := []
   slots := []
   packages := []
@@ -232,25 +230,25 @@ def pair : Ty := .tuple [field, field]
 def roundsTranscript : Ty := .tuple [.sequence pair (.parameter 1)]
 
 def rounds : Description where
-  vocabulary := ⟨[⟨⟨"field"⟩⟩],
+  vocabulary := ⟨[⟨⟨"field"⟩, true⟩],
     [function "field.mul" [field, field] field, Core.sequenceGet,
-      ⟨⟨"round.message"⟩, ⟨1, []⟩, [.sequence field (.parameter 0)], field, false⟩],
-    [Core.coin, Core.getCoin, Core.receive, Core.reject, Core.send], []⟩
+      ⟨⟨"round.message"⟩, ⟨1, []⟩, [.sequence field (.parameter 0)], field, false, false⟩],
+    [Core.coin, Core.getCoin, Core.receive, Core.send], []⟩
   families := []
   slots := [⟨0, [field, field], .bool, []⟩, halve.signature]
   packages := []
   protocols := []
   signature := {
     naturals := 2
-    roles := [⟨false⟩, ⟨true⟩]
+    roles := [
+      ⟨false, table (.parameter 0) (.literal 0), table (.parameter 0) (.parameter 1),
+        [Core.getCoin.key, Core.send.key]⟩,
+      ⟨true, unit, unit, [Core.coin.key, Core.receive.key]⟩]
     claim := field
-    witnesses := [table (.parameter 0) (.literal 0), unit]
     output := field
-    results := [table (.parameter 0) (.parameter 1), unit]
     transcript := roundsTranscript
-    roleInterfaces := [[⟨"getCoin"⟩, ⟨"send"⟩], [⟨"coin"⟩, ⟨"receive"⟩]]
-    observerInterface := [⟨"getCoin"⟩, ⟨"receive"⟩]
-    decisionInterface := [⟨"reject"⟩] }
+    observerInterface := [Core.getCoin.key, Core.receive.key]
+    decisionInterface := [] }
   body := .mk [
     .loop (.parameter 1)
       [⟨.everyone, field, 2⟩, ⟨.roles [0], table (.parameter 0) (.index 0), 1⟩]
@@ -275,15 +273,15 @@ def roundsVerifier : Def where
   slots := rounds.slots
   packages := []
   signature := ⟨2, [field, unit], .tuple [roundsTranscript, field, .tuple [unit]],
-    [⟨"coin"⟩, ⟨"receive"⟩]⟩
+    [Core.coin.key, Core.receive.key]⟩
   body := .mk [
     .compute (.tuple [field]) (.tuple [1]),
     .loop (.tuple [.tuple [field], .sequence pair (.parameter 1)]) (.parameter 1)
       (.tuple [field]) 0 pair
       (.mk [
         .compute field (.project 0 0),
-        .op field ⟨"receive"⟩ ⟨[], [field]⟩ [],
-        .op field ⟨"coin"⟩ ⟨[], [field]⟩ [],
+        .op field Core.receive.key ⟨[], [field]⟩ [],
+        .op field Core.coin.key ⟨[], [field]⟩ [],
         .compute field (.function ⟨"field.mul"⟩ noStatics [1, 0]),
         .compute pair (.tuple [2, 1]),
         .compute (.tuple [field]) (.tuple [1]),
@@ -305,7 +303,7 @@ def roundsDecision : Def where
   families := []
   slots := rounds.slots
   packages := []
-  signature := ⟨2, [field, roundsTranscript], field, [⟨"reject"⟩]⟩
+  signature := ⟨2, [field, roundsTranscript], field, []⟩
   body := .mk [
     .compute (.sequence pair (.parameter 1)) (.project 0 0),
     .compute (.tuple [field]) (.tuple [2]),
@@ -318,7 +316,7 @@ def roundsDecision : Def where
         .compute field (.project 1 1),
         .call .bool 0 [] [3, 1],
         .branch unit .boolean 0 [
-          .mk [.op unit ⟨"reject"⟩ noStatics []] 0,
+          .mk [.exit .reject] 0,
           .mk [.compute unit (.tuple [])] 0],
         .compute field (.function ⟨"field.mul"⟩ noStatics [3, 2]),
         .compute (.tuple [field]) (.tuple [0]),
@@ -335,7 +333,7 @@ example :
     (project rounds [0]).signature =
       ⟨2, [field, table (.parameter 0) (.literal 0)],
         .tuple [roundsTranscript, field, .tuple [table (.parameter 0) (.parameter 1)]],
-        [⟨"getCoin"⟩, ⟨"send"⟩]⟩ := rfl
+        [Core.getCoin.key, Core.send.key]⟩ := rfl
 
 /-- The item of a sequence, as the decision uses it in a round: the declared types at the
 statics of the use are the sequence's type as the round sees it and the round's transcript. -/
@@ -362,15 +360,13 @@ def outer : Description where
   protocols := [schnorr.signature]
   signature := {
     naturals := 0
-    roles := [⟨false⟩, ⟨true⟩]
+    roles := [⟨false, field, field, [Core.getCoin.key, Core.sample.key, Core.send.key]⟩,
+      ⟨true, unit, unit, [Core.coin.key, Core.receive.key]⟩]
     claim := group
-    witnesses := [field, unit]
     output := .bool
-    results := [field, unit]
     transcript := outerTranscript
-    roleInterfaces := [[⟨"getCoin"⟩, ⟨"sample"⟩, ⟨"send"⟩], [⟨"coin"⟩, ⟨"receive"⟩]]
-    observerInterface := [⟨"getCoin"⟩, ⟨"receive"⟩]
-    decisionInterface := [⟨"reject"⟩, ⟨"stop"⟩] }
+    observerInterface := [Core.getCoin.key, Core.receive.key]
+    decisionInterface := [] }
   body := .mk [
     .call 0 [] [0, 1] 2 [1, 0] unit [unit, unit] transcript,
     .coin 1 .bool,
@@ -394,7 +390,7 @@ def outerDecision : Def where
   families := []
   slots := [schnorr.signature.decision]
   packages := []
-  signature := ⟨0, [group, outerTranscript], .bool, [⟨"reject"⟩, ⟨"stop"⟩]⟩
+  signature := ⟨0, [group, outerTranscript], .bool, []⟩
   body := .mk [
     .compute transcript (.project 0 0),
     .call unit 0 [] [2, 0],
@@ -411,6 +407,52 @@ def outerDecision : Def where
     .compute .bool (.project 0 0)] 0
 
 example : decision outer = outerDecision := rfl
+
+/-! ## A kind whose length changes with the round
+
+A codeword is an oracle message: its length is a natural of the kind and the type of its items
+a family. In a round of a loop its length is written over the round. -/
+
+def codeword : KindDecl where
+  key := ⟨"codeword"⟩
+  statics := ⟨1, [⟨0, false⟩]⟩
+  payload := .sequence (.parameter 0 []) (.parameter 0)
+  index := .bounded (.parameter 0)
+  answer := .parameter 0 []
+
+/-- The length at a round: the size halved once for each round before it. -/
+def lengthAt : NatExpr := .div (.parameter 0) (.pow (.literal 2) (.index 0))
+
+/-- What is sent at the round and the handle that the send binds: the kind's declared types at
+the static arguments of the use. The handle keeps the arguments, so a query through it is
+typed at the round's length. -/
+example :
+    (codeword.operation .send).parameters.map (Ty.instantiate [lengthAt] [field]) =
+      [.sequence field lengthAt] := rfl
+example :
+    Ty.instantiate [lengthAt] [field] (codeword.operation .send).reply =
+      .handle ⟨"codeword"⟩ [lengthAt] [field] := rfl
+example :
+    ((codeword.operation .query).parameters.map (Ty.instantiate [lengthAt] [field]),
+        Ty.instantiate [lengthAt] [field] (codeword.operation .query).reply) =
+      ([.handle ⟨"codeword"⟩ [lengthAt] [field], .bounded lengthAt], field) := rfl
+
+/-- A handle at the round, moved under one more binder and with the size given: every function
+on written types goes into a handle's arguments. -/
+example :
+    (Ty.handle ⟨"codeword"⟩ [lengthAt] [field]).atIndex (.literal 3) =
+      .handle ⟨"codeword"⟩ [.div (.parameter 0) (.pow (.literal 2) (.literal 3))] [field] := rfl
+example : (Ty.handle ⟨"codeword"⟩ [lengthAt] [field]).wellScoped 1 [] 1 = true := rfl
+example : (Ty.handle ⟨"codeword"⟩ [lengthAt] [field]).wellScoped 1 [] 0 = false := rfl
+
+/-- Two handles of one kind at different lengths are different types, and the comparison of
+written types is decided by evaluation. -/
+example :
+    Ty.handle ⟨"codeword"⟩ [.literal 8] [field] ≠ Ty.handle ⟨"codeword"⟩ [.literal 4] [field] := by
+  decide
+
+/-- The three operations of a kind and a declared operation never share a name. -/
+example : (codeword.operation .query).key ≠ OperationKey.declared ⟨"codeword"⟩ := by decide
 
 /-- The linked loop: the generic definition at the family of tables, its step filled. -/
 def linked (iterateDigest halveLinked : Digest) : Linked :=

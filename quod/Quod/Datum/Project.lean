@@ -48,7 +48,7 @@ def Step.wire : Step → List Ty
     match receivers with
     | [] => [type]
     | _ :: _ => []
-  | .sendOracle _ kind _ => [.handle kind]
+  | .sendOracle _ kind statics _ => [.handle kind statics.naturals statics.families]
   | .coin _ type => [type]
   | .tell _ _ _ => []
   | .branch roles _ _ _ arms =>
@@ -113,18 +113,19 @@ end
 
 /-- The operations that the program of the roles `members` leaves unbound. -/
 def DescriptionSignature.interface (signature : DescriptionSignature) (members : List Nat) :
-    List Key :=
+    List OperationKey :=
   match members with
   | [] => signature.observerInterface
-  | _ :: _ => (members.flatMap (signature.roleInterfaces.getD · [])).eraseDups
+  | _ :: _ =>
+    (members.flatMap fun role => ((signature.roles[role]?).map (·.interface)).getD []).eraseDups
 
 /-- The signature of the program of the roles `members`, in increasing order. -/
 def DescriptionSignature.program (signature : DescriptionSignature) (members : List Nat) :
     Signature where
   naturals := signature.naturals
-  parameters := signature.claim :: members.map (signature.witnesses.getD · Core.unit)
+  parameters := signature.claim :: members.map signature.witness
   result := .tuple [signature.transcript, signature.output,
-    .tuple (members.map (signature.results.getD · Core.unit))]
+    .tuple (members.map signature.result)]
   interface := signature.interface members
 
 /-- The signature of the decision. -/
@@ -246,10 +247,11 @@ def Step.program (set : RoleSet) (base : Nat) : Step → Scope → List Statemen
       ([.op type Core.receive.key ⟨[], [type]⟩ []],
         if isPublic then scope.bind.onWire scope.depth else scope.bind)
     else ([], scope.skip)
-  | .sendOracle sender kind payload, scope =>
+  | .sendOracle sender kind statics payload, scope =>
     (if set.has sender then
-        [.op (.handle kind) (Core.kindSend kind) ⟨[], []⟩ [scope.position payload]]
-      else [.op (.handle kind) (Core.kindReceive kind) ⟨[], []⟩ []],
+        [.op (.handle kind statics.naturals statics.families) (.ofKind kind .send) statics
+          [scope.position payload]]
+      else [.op (.handle kind statics.naturals statics.families) (.ofKind kind .receive) statics []],
       scope.bind.onWire scope.depth)
   | .coin verifier type, scope =>
     ([.op type (if set.has verifier then Core.coin.key else Core.getCoin.key) ⟨[], [type]⟩ []],
@@ -362,7 +364,7 @@ def project (description : Description) (roles : List Nat) : Def :=
     let (statements, last) :=
       Step.programs set description.slots.length steps (Scope.start set)
     let marks := (List.range set.count).map set.has
-    let own : Ty := .tuple (set.members.map (signature.results.getD · Core.unit))
+    let own : Ty := .tuple (set.members.map signature.result)
     { vocabulary := description.vocabulary
       families := description.families
       slots := description.slots ++ description.body.calls.map (fun (protocol, players) =>
@@ -385,7 +387,7 @@ def Scope.read (scope : Scope) (type : Ty) : Statement :=
 /-- What a decision does where a transcript cannot have come from the interaction: it stops,
 and from the value that `stop` does not return it gives the value of type `type`. -/
 def impossible (type : Ty) : Body :=
-  .mk [.op (.variant []) Core.stop.key ⟨[], []⟩ [], .branch type .variant 0 []] 0
+  .mk [.exit .stop, .branch type .variant 0 []] 0
 
 mutual
 
@@ -397,13 +399,14 @@ def Step.decision (base : Nat) : Step → Scope → List Statement × Scope
     match receivers with
     | [] => ([scope.read type], { scope.bind with entry := scope.entry + 1 })
     | _ :: _ => ([], scope.skip)
-  | .sendOracle _ kind _, scope =>
-    ([scope.read (.handle kind)], { scope.bind with entry := scope.entry + 1 })
+  | .sendOracle _ kind statics _, scope =>
+    ([scope.read (.handle kind statics.naturals statics.families)],
+      { scope.bind with entry := scope.entry + 1 })
   | .coin _ type, scope => ([scope.read type], { scope.bind with entry := scope.entry + 1 })
   | .tell check naturals arguments, scope =>
     ([.call .bool check naturals (arguments.map scope.position),
       .branch Core.unit .boolean 0
-        [.mk [.op Core.unit Core.reject.key ⟨[], []⟩ []] 0,
+        [.mk [.exit .reject] 0,
          .mk [.compute Core.unit (.tuple [])] 0]],
       scope.extra.extra)
   | .branch roles form subject results arms, scope =>
