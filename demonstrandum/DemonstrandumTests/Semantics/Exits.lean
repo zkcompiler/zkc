@@ -62,4 +62,33 @@ example : Prod.snd <$> (simulateQ (withExits counting) asksThenRejects).run.run 
   rw [asksThenRejects_run]
   simp [counting]
 
+/-- The verifier draws a coin and rejects where it is zero. -/
+def rejectsOnZero : OracleComp (unifSpec + control) Nat := do
+  let coin : Fin 2 ← liftM ((unifSpec + control).query (.inl 1))
+  if coin = 0 then
+    let nothing : Empty ← liftM ((unifSpec + Demonstrandum.control).query (.inr .reject))
+    nomatch nothing
+  else pure coin.val
+
+theorem rejectsOnZero_run :
+    (simulateQ (withExits counting) rejectsOnZero).run =
+      counting 1 >>= fun (coin : Fin 2) =>
+        pure (if coin = 0 then .error .reject else .ok coin.val) := by
+  unfold rejectsOnZero
+  rw [withExits_operation_bind]
+  congr 1
+  funext coin
+  split
+  · exact withExits_exit_bind counting .reject _
+  · simp
+
+-- A statement of probability about a run with exits, under a world with a state: from every
+-- state of the world, the run rejects exactly as often as the coin is zero.
+example (count : Nat) :
+    Pr{let outcome ← (simulateQ (withExits counting) rejectsOnZero).run.run count}[
+        outcome.1 = .error .reject] =
+      Pr{let coin ← (liftM (unifSpec.query 1) : ProbComp (Fin 2))}[coin = 0] := by
+  rw [rejectsOnZero_run]
+  simp [counting]
+
 end DemonstrandumTests.Semantics.Exits

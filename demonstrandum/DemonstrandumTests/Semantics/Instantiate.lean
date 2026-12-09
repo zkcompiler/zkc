@@ -25,6 +25,20 @@ example (n q i : Nat) :
         (·.eval [n, q] [i])) ([].map (Ty.family [n, q] [] [i])) [] :=
   eval_instantiate table _ [] [] rfl rfl [n, q] [] [i]
 
+-- With a family: the declaration's type is its family at its natural; the family given at
+-- the use mentions the round of the use, and the instance is the family there.
+example (n i : Nat) :
+    (Ty.instantiate [.parameter 0]
+        [.sequence .bool (.div (.index 0) (.pow (.literal 2) (.index 1)))]
+        (.parameter 0 [.parameter 0])).eval [n] [] [i] =
+      .sequence (n / 2 ^ i) (fun _ => .bool) := rfl
+
+example (n i : Nat) :
+    (Ty.parameter 0 [.parameter 0]).eval ([NatExpr.parameter 0].map (·.eval [n] [i]))
+        ([Ty.sequence .bool (.div (.index 0) (.pow (.literal 2) (.index 1)))].map
+          (Ty.family [n] [] [i])) [] =
+      .sequence (n / 2 ^ i) (fun _ => .bool) := rfl
+
 -- Outside the law: a type that mentions a public natural of its own place, such as the state
 -- of a loop at a round. Its round is taken for a public natural of the place of use.
 example :
