@@ -1,0 +1,65 @@
+module
+
+import Demonstrandum.Probability
+import Demonstrandum.Semantics.Exits
+
+/-! A run ends at an exit with the exit as its outcome, and what answered the operations before
+it stays as it is. -/
+
+namespace DemonstrandumTests.Semantics.Exits
+
+open Demonstrandum OracleSpec OracleComp
+open Quod.Datum (Exit)
+
+/-- The other operations: uniform naturals, passed through. -/
+abbrev pass := QueryImpl.id' unifSpec
+
+/-- The verifier rejects: nothing follows, whatever the type of the body. -/
+def rejects : OracleComp (unifSpec + control) Nat := do
+  let nothing ← liftM ((unifSpec + control).query (.inr .reject))
+  nomatch nothing
+
+/-- A domain condition fails. -/
+def stops : OracleComp (unifSpec + control) (Fin 0) := do
+  let nothing ← liftM ((unifSpec + control).query (.inr .stop))
+  nomatch nothing
+
+-- The run ends at an exit, with the exit as its outcome.
+example : (simulateQ (withExits pass) rejects).run = pure (.error .reject) :=
+  withExits_exit_bind pass .reject _
+example : (simulateQ (withExits pass) stops).run = pure (.error .stop) :=
+  withExits_exit_bind pass .stop _
+
+-- A rejection is the verdict false, a value is an acceptance, and a stop is no verdict.
+example : verdict (.error .reject : Except Exit Nat) = some false := rfl
+example : verdict (.ok 1 : Except Exit Nat) = some true := rfl
+example : verdict (.error .stop : Except Exit Nat) = none := rfl
+
+/-- A world with a state: it answers a coin and counts the coins that it answered. -/
+def counting : QueryImpl unifSpec (StateT Nat ProbComp) :=
+  ⟨fun bound => do
+    modify (· + 1)
+    liftM (unifSpec.query bound)⟩
+
+/-- The verifier asks for a coin and rejects. -/
+def asksThenRejects : OracleComp (unifSpec + control) Nat := do
+  let _ ← liftM ((unifSpec + control).query (.inl 1))
+  let nothing ← liftM ((unifSpec + control).query (.inr .reject))
+  nomatch nothing
+
+-- The run asks the world for the coin and ends by the rejection.
+theorem asksThenRejects_run :
+    (simulateQ (withExits counting) asksThenRejects).run =
+      counting 1 >>= fun _ => pure (.error .reject) := by
+  unfold asksThenRejects
+  rw [withExits_operation_bind]
+  congr 1
+
+-- The world's state at the rejection is its state after the one coin: an outcome of a game
+-- that ends by a rejection still has the state of the world.
+example : Prod.snd <$> (simulateQ (withExits counting) asksThenRejects).run.run 0 =
+    (fun _ => 1) <$> (liftM (unifSpec.query 1) : ProbComp (Fin 2)) := by
+  rw [asksThenRejects_run]
+  simp [counting]
+
+end DemonstrandumTests.Semantics.Exits

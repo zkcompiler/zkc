@@ -101,12 +101,9 @@ structure Operation (I : Interpretation) where
 def operations (I : Interpretation) : OracleSpec (Operation I) :=
   fun operation => Result I.carrier operation.statics operation.declaration.reply
 
-/-- The exits as operations. `stop` has no reply: a run ends there in every reading, and the
-code after it needs no value from it, whatever its type. `reject` has a reply, because the
-total reading goes on after it. -/
-def control : OracleSpec Exit
-  | .stop => Empty
-  | .reject => Unit
+/-- The exits as operations. Neither has a reply: a run ends at an exit, and the code after it
+needs no value from it, whatever its type. -/
+def control : OracleSpec Exit := fun _ => Empty
 
 /-- The one signature. -/
 abbrev signature (I : Interpretation) := operations I + control

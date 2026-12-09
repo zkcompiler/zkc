@@ -147,7 +147,7 @@ def schnorrDecision : Def where
     .compute field (.project 2 2),
     .call .bool 0 [] [4, 2, 1, 0],
     .branch unit .boolean 0 [
-      .mk [.exit .reject] 0,
+      ending .reject Core.unit,
       .mk [.compute unit (.tuple [])] 0],
     .compute unit (.tuple [])] 0
 
@@ -316,7 +316,7 @@ def roundsDecision : Def where
         .compute field (.project 1 1),
         .call .bool 0 [] [3, 1],
         .branch unit .boolean 0 [
-          .mk [.exit .reject] 0,
+          ending .reject Core.unit,
           .mk [.compute unit (.tuple [])] 0],
         .compute field (.function ⟨"field.mul"⟩ noStatics [3, 2]),
         .compute (.tuple [field]) (.tuple [0]),

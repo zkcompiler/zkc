@@ -41,11 +41,11 @@ noncomputable def drawWorld {I : Interpretation} (sampling : Sampling I) :
     · exact .inl ⟨isCoin, inside.2⟩
     · exact .inr ⟨List.mem_singleton.mp isSample, inside.2⟩
 
-/-- Code in hand, at its interface, under the world: the strict run, with the world's state. -/
+/-- Code in hand, at its interface, under the world: its run, over the world's state. -/
 noncomputable example {I : Interpretation} (sampling : Sampling I) (code : Resolved)
     (naturals : List Nat) (inputs : List (Val I.carrier)) :
     ExceptT Exit (StateT Unit ProbComp) (Val I.carrier) :=
-  simulateQ (strictWith (coinWorld sampling).handler)
+  simulateQ (withExits (coinWorld sampling).handler)
     (confine I [Core.coin] (meaning I code naturals inputs))
 
 /-- A coin of a Boolean is a uniform Boolean. -/

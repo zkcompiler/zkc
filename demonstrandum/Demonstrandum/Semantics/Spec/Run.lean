@@ -1,7 +1,7 @@
 module
 
 public import Demonstrandum.Semantics.Spec.Eval
-public import Demonstrandum.Semantics.Spec.Readings
+public import Demonstrandum.Semantics.Spec.Exits
 
 /-!
 # The run of an interaction

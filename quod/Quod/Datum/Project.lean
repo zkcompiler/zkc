@@ -384,10 +384,13 @@ def project (description : Description) (roles : List Nat) : Def :=
 def Scope.read (scope : Scope) (type : Ty) : Statement :=
   .compute type (.project (scope.at scope.source) scope.entry)
 
-/-- What a decision does where a transcript cannot have come from the interaction: it stops,
-and from the value that `stop` does not return it gives the value of type `type`. -/
-def impossible (type : Ty) : Body :=
-  .mk [.exit .stop, .branch type .variant 0 []] 0
+/-- A body that ends the run by an exit: from the value that the exit does not bind it gives
+the value of type `type`. -/
+def ending (which : Exit) (type : Ty) : Body :=
+  .mk [.exit which, .branch type .variant 0 []] 0
+
+/-- What a decision does where a transcript cannot have come from the interaction: it stops. -/
+abbrev impossible (type : Ty) : Body := ending .stop type
 
 mutual
 
@@ -406,7 +409,7 @@ def Step.decision (base : Nat) : Step → Scope → List Statement × Scope
   | .tell check naturals arguments, scope =>
     ([.call .bool check naturals (arguments.map scope.position),
       .branch Core.unit .boolean 0
-        [.mk [.exit .reject] 0,
+        [ending .reject Core.unit,
          .mk [.compute Core.unit (.tuple [])] 0]],
       scope.extra.extra)
   | .branch roles form subject results arms, scope =>

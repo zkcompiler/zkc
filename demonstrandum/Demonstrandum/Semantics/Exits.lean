@@ -1,0 +1,39 @@
+module
+
+public import Demonstrandum.Semantics.Spec.Exits
+
+/-!
+# The equations of a run with exits
+
+An operation is answered and the run goes on; at an exit the run ends, whatever follows.
+-/
+
+namespace Demonstrandum
+
+open OracleSpec OracleComp
+open Quod.Datum (Exit)
+
+public section
+
+variable {ι : Type} {base : OracleSpec.{0, 0} ι} {n : Type → Type} [Monad n] [LawfulMonad n]
+  (pass : QueryImpl base n)
+
+/-- An operation is answered by `pass`, and the run goes on with the reply. -/
+lemma withExits_operation_bind {α : Type} (operation : ι)
+    (rest : base.Range operation → OracleComp (base + control) α) :
+    (simulateQ (withExits pass) (liftM ((base + control).query (.inl operation)) >>= rest)).run =
+      pass operation >>= fun reply => (simulateQ (withExits pass) (rest reply)).run := by
+  rw [simulateQ_query_bind]
+  simp [withExits, passThrough, ExceptT.run_bind]
+
+/-- At an exit the run ends with that exit, whatever follows. -/
+lemma withExits_exit_bind {α : Type} (exit : Exit)
+    (rest : control.Range exit → OracleComp (base + control) α) :
+    (simulateQ (withExits pass) (liftM ((base + control).query (.inr exit)) >>= rest)).run =
+      pure (.error exit) := by
+  rw [simulateQ_query_bind]
+  simp [withExits, exitControl]
+
+end
+
+end Demonstrandum

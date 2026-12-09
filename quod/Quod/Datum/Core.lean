@@ -9,7 +9,7 @@ The operations and primitives whose meaning the formal side fixes once and the r
 implements once: the two exits, the operations of an interaction, the operations that a kind
 of oracle message gives, and the formats.
 
-SKELETON: the keys and the operations of the readings and of an interaction are real. Owed:
+SKELETON: the keys and the operations of an interaction are real. Owed:
 the data primitives (arithmetic, sequences, bytes), HOLE(datum.core.data).
 -/
 

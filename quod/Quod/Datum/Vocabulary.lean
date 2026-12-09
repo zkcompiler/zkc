@@ -48,8 +48,7 @@ structure TypeDecl where
   deriving DecidableEq
 
 /-- A primitive function. Its parameter and result types are written over its own static
-parameters. `guarded` says that it has a domain condition: outside it the strict reading
-stops. `statementOnly` says that nothing implements it: it may be used in a relation or in
+parameters. `guarded` says that it has a domain condition: outside it the run stops. `statementOnly` says that nothing implements it: it may be used in a relation or in
 another definition that only a statement reads, and never in code that runs or in the code
 part of a constructed algorithm. -/
 structure FunctionDecl where

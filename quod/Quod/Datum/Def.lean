@@ -51,17 +51,16 @@ inductive Expression where
   /-- A value of a variant: the case by position, and its payload. -/
   | inject (position : Nat) (payload : Nat)
   | sequence (items : List Nat)
-  /-- The same value at the binder's type. Where it does not fit, the strict reading stops. -/
+  /-- The same value at the binder's type. Where it does not fit, the run stops. -/
   | recast (value : Nat)
 
-/-- The two exits of a run. Neither is an operation: no package provides one, and a reading
-is what gives each its meaning. -/
+/-- The two exits of a run. Neither is an operation: no package provides one, and nothing is
+answered to one. A run ends at an exit, with the exit as its outcome. An exit binds a value of
+the variant of no case, so the code after it needs no value from it, whatever its type. -/
 inductive Exit where
-  /-- A domain condition failed: the run ends, in every reading. It binds a value of the
-  variant of no case, so the code after it needs no value from it, whatever its type. -/
+  /-- A domain condition failed. The outcome is an error. -/
   | stop
-  /-- The verifier rejects. The strict reading ends with the verdict false; the total reading
-  sets the verdict false and goes on. It binds the empty tuple. -/
+  /-- The verifier rejects. The outcome is a result: the verdict false. -/
   | reject
   deriving DecidableEq
 
@@ -106,8 +105,7 @@ def Statement.type : Statement → Ty
   | .compute type _ => type
   | .call type _ _ _ => type
   | .op type _ _ _ => type
-  | .exit .stop => .variant []
-  | .exit .reject => .tuple []
+  | .exit _ => .variant []
   | .branch type _ _ _ => type
   | .loop type _ _ _ _ _ => type
   | .run type _ _ _ _ _ => type
