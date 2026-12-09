@@ -76,6 +76,8 @@ def FunctionEntry.lookup {carrier : Carriers} :
 /-- What gives the primitives of a vocabulary their meaning. -/
 structure Interpretation where
   carrier : Carriers
+  /-- Each primitive type has a value. -/
+  inhabited : ∀ key, Nonempty (carrier key)
   /-- The primitive types whose values can be drawn uniformly. -/
   coin : Key → Bool
   /-- The declared functions, each with its typed meaning. -/
@@ -137,11 +139,84 @@ termination_by structural types => types
 
 end
 
+/-! ## Types with a value -/
+
+mutual
+
+/-- Whether a ground type has a value: a natural below zero has none, a variant has one where
+a case has, and a sequence or a tuple where each part has. -/
+def hasValue : GroundTy → Bool
+  | .bool | .nat | .bytes | .primitive _ | .handle _ _ => true
+  | .bounded bound => decide (0 < bound)
+  | .sequence length item =>
+    (List.finRange length).all fun position => hasValue (item position)
+  | .tuple items => hasValueAll items
+  | .variant cases => hasValueAny cases
+termination_by structural type => type
+
+/-- Whether every ground type of a list has a value. -/
+def hasValueAll : List GroundTy → Bool
+  | [] => true
+  | type :: rest => hasValue type && hasValueAll rest
+termination_by structural types => types
+
+/-- Whether a ground type of a list has a value. -/
+def hasValueAny : List GroundTy → Bool
+  | [] => false
+  | type :: rest => hasValue type || hasValueAny rest
+termination_by structural types => types
+
+end
+
+mutual
+
+/-- A ground type that has a value has one at every interpretation. -/
+theorem nonempty_of_hasValue (I : Interpretation) :
+    (type : GroundTy) → hasValue type = true → Nonempty (El I.carrier type)
+  | .bool, _ => ⟨true⟩
+  | .nat, _ => ⟨(0 : Nat)⟩
+  | .bytes, _ => ⟨ByteArray.empty⟩
+  | .primitive key, _ => I.inhabited key
+  | .handle _ _, _ => ⟨⟨0⟩⟩
+  | .bounded bound, positive =>
+    ⟨(⟨0, of_decide_eq_true (by simpa [hasValue] using positive)⟩ : Fin bound)⟩
+  | .sequence length item, all =>
+    Classical.nonempty_pi.mpr fun position =>
+      nonempty_of_hasValue I (item position)
+        (List.all_eq_true.mp (by simpa [hasValue] using all) position (List.mem_finRange position))
+  | .tuple items, all => nonempty_of_hasValueAll I items (by simpa [hasValue] using all)
+  | .variant cases, any => nonempty_of_hasValueAny I cases (by simpa [hasValue] using any)
+termination_by structural type => type
+
+theorem nonempty_of_hasValueAll (I : Interpretation) :
+    (types : List GroundTy) → hasValueAll types = true → Nonempty (ElAll I.carrier types)
+  | [], _ => ⟨()⟩
+  | type :: rest, all =>
+    have both := Bool.and_eq_true_iff.mp (by simpa [hasValueAll] using all)
+    let ⟨first⟩ := nonempty_of_hasValue I type both.1
+    let ⟨others⟩ := nonempty_of_hasValueAll I rest both.2
+    ⟨(first, others)⟩
+termination_by structural types => types
+
+theorem nonempty_of_hasValueAny (I : Interpretation) :
+    (types : List GroundTy) → hasValueAny types = true → Nonempty (ElAny I.carrier types)
+  | [], any => absurd any (by simp [hasValueAny])
+  | type :: rest, any =>
+    match Bool.or_eq_true_iff.mp (by simpa [hasValueAny] using any) with
+    | .inl first => let ⟨value⟩ := nonempty_of_hasValue I type first; ⟨.inl value⟩
+    | .inr other => let ⟨value⟩ := nonempty_of_hasValueAny I rest other; ⟨.inr value⟩
+termination_by structural types => types
+
+end
+
 /-! ## The signature of an interface -/
 
 /-- The static values of an operation meet its declaration: as many naturals and families as
-declared, and each family that is declared a coin family is a coin type at all arguments. A
-family that is not there is read as `Ty.eval` reads it. -/
+declared, each family that is declared a coin family is a coin type at all arguments, and the
+reply type has a value. A family that is not there is read as `Ty.eval` reads it.
+
+What answers an operation has no way to fail, so an operation whose reply type has no value
+is no operation of an interface: the interpreter stops before it. -/
 structure Operation.Meets {I : Interpretation} (operation : Operation I) : Prop where
   naturals : operation.statics.naturals.length = operation.declaration.statics.naturals
   families : operation.statics.families.length = operation.declaration.statics.families.length
@@ -150,6 +225,7 @@ structure Operation.Meets {I : Interpretation} (operation : Operation I) : Prop 
       ∀ arguments,
         isCoin I.coin ((operation.statics.families.getD position fun _ => .tuple []) arguments) =
           true
+  reply : hasValue (operation.statics.ground operation.declaration.reply) = true
 
 /-- The operations of an interface: those of its declarations, at static values that meet
 them. -/

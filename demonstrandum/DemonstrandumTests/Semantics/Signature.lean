@@ -26,8 +26,16 @@ def product {G : Type} [Mul G] : G → G → G := (· * ·)
 the types of the reader: the entry's type, computed from the declaration, is those types by
 evaluation. An instance is not found on the computed type (`left * right` in the entry is
 refused), which is why a meaning is a function stated at the reader's types. -/
-def interpretation (F G : Type) [Mul G] (power : G → F → G) : Interpretation where
+def interpretation (F G : Type) [Inhabited F] [Inhabited G] [Mul G] (power : G → F → G) :
+    Interpretation where
   carrier := carrier F G
+  inhabited := fun key => by
+    unfold carrier
+    split
+    · exact ⟨(default : F)⟩
+    · split
+      · exact ⟨(default : G)⟩
+      · exact ⟨()⟩
   coin := fun key => key = ⟨"field"⟩
   functions := [
     ⟨exp, fun _ (base, exponent, ()) => some (power base exponent)⟩,
@@ -35,28 +43,28 @@ def interpretation (F G : Type) [Mul G] (power : G → F → G) : Interpretation
 
 /-- The meaning of a declared function, stated at the reader's types: the arguments are a `G`
 and an `F`, the instance is found on `G`, and the equation holds by evaluation. -/
-example (F G : Type) [Mul G] (power : G → F → G) (base : G) (exponent : F) :
+example (F G : Type) [Inhabited F] [Inhabited G] [Mul G] (power : G → F → G) (base : G) (exponent : F) :
     (interpretation F G power).function exp ⟨[], []⟩ (base, exponent, ()) =
       some (power base exponent) := rfl
 
-example (F G : Type) [Mul G] (power : G → F → G) (left right : G) :
+example (F G : Type) [Inhabited F] [Inhabited G] [Mul G] (power : G → F → G) (left right : G) :
     (interpretation F G power).function mul ⟨[], []⟩ (left, right, ()) = some (left * right) :=
   rfl
 
 /-- A declaration with no entry has no value. -/
-example (F G : Type) [Mul G] (power : G → F → G) (left right : G) :
+example (F G : Type) [Inhabited F] [Inhabited G] [Mul G] (power : G → F → G) (left right : G) :
     (interpretation F G power).function { mul with key := ⟨"group.other"⟩ } ⟨[], []⟩
       (left, right, ()) = none := rfl
 
 /-! ## Nodes -/
 
 /-- The reply of a coin at a type is a value of the type. -/
-example (F G : Type) [Mul G] (power : G → F → G) :
+example (F G : Type) [Inhabited F] [Inhabited G] [Mul G] (power : G → F → G) :
     (operations (interpretation F G power)).Range
         ⟨Core.coin, ⟨[], [fun _ => .primitive ⟨"field"⟩]⟩, ()⟩ = F := rfl
 
 /-- A send carries a value of its type and replies with the empty tuple. -/
-example (F G : Type) [Mul G] (power : G → F → G) (sent : G) :
+example (F G : Type) [Inhabited F] [Inhabited G] [Mul G] (power : G → F → G) (sent : G) :
     (operations (interpretation F G power)).Range
         ⟨Core.send, ⟨[], [fun _ => .primitive ⟨"group"⟩]⟩, (sent, ())⟩ = Unit := rfl
 
@@ -70,14 +78,14 @@ def codeword : KindDecl where
 
 /-- A query of a codeword of field elements at a round: it carries a handle at the round's
 length and a position below that length, and replies with a field element. -/
-example (F G : Type) [Mul G] (power : G → F → G) (n i : Nat)
+example (F G : Type) [Inhabited F] [Inhabited G] [Mul G] (power : G → F → G) (n i : Nat)
     (handle : Handle ⟨"codeword"⟩ [n / 2 ^ i]) (position : Fin (n / 2 ^ i)) :
     (operations (interpretation F G power)).Range
         ⟨codeword.operation .query, ⟨[n / 2 ^ i], [fun _ => .primitive ⟨"field"⟩]⟩,
           (handle, position, ())⟩ = F := rfl
 
 /-- The sender gives the whole codeword and gets the handle. -/
-example (F G : Type) [Mul G] (power : G → F → G) (n i : Nat) (word : Fin (n / 2 ^ i) → F) :
+example (F G : Type) [Inhabited F] [Inhabited G] [Mul G] (power : G → F → G) (n i : Nat) (word : Fin (n / 2 ^ i) → F) :
     (operations (interpretation F G power)).Range
         ⟨codeword.operation .send, ⟨[n / 2 ^ i], [fun _ => .primitive ⟨"field"⟩]⟩, (word, ())⟩ =
       Handle ⟨"codeword"⟩ [n / 2 ^ i] := rfl
@@ -86,23 +94,31 @@ example (F G : Type) [Mul G] (power : G → F → G) (n i : Nat) (word : Fin (n 
 
 /-- A coin of field elements meets its declaration; a coin of the type with no value does not,
 so no node of an interface asks a world for a value that does not exist. -/
-example (F G : Type) [Mul G] (power : G → F → G) :
+example (F G : Type) [Inhabited F] [Inhabited G] [Mul G] (power : G → F → G) :
     (⟨Core.coin, ⟨[], [fun _ => .primitive ⟨"field"⟩]⟩, ()⟩ :
       Operation (interpretation F G power)).Meets :=
   ⟨rfl, rfl, fun
     | 0, _, declared, _, _ => by
       cases declared
       simp [isCoin, interpretation]
-    | _ + 1, _, declared, _, _ => by simp [Core.coin, Core.oneCoin] at declared⟩
+    | _ + 1, _, declared, _, _ => by simp [Core.coin, Core.oneCoin] at declared, rfl⟩
 
-example (F G : Type) [Mul G] (power : G → F → G) :
+example (F G : Type) [Inhabited F] [Inhabited G] [Mul G] (power : G → F → G) :
     ¬ (⟨Core.coin, ⟨[], [fun _ => .variant []]⟩, ()⟩ :
       Operation (interpretation F G power)).Meets :=
   fun meets => by simpa [isCoin] using meets.coins 0 ⟨0, true⟩ rfl rfl []
 
-example (F G : Type) [Mul G] (power : G → F → G) :
+example (F G : Type) [Inhabited F] [Inhabited G] [Mul G] (power : G → F → G) :
     ¬ (⟨Core.coin, ⟨[], [fun _ => .bounded 0]⟩, ()⟩ :
       Operation (interpretation F G power)).Meets :=
   fun meets => by simpa [isCoin] using meets.coins 0 ⟨0, true⟩ rfl rfl []
+
+/-- A query of a codeword whose items have no value is no operation of an interface: nothing
+could answer it. -/
+example (F G : Type) [Inhabited F] [Inhabited G] [Mul G] (power : G → F → G) (n : Nat)
+    (handle : Handle ⟨"codeword"⟩ [n]) (position : Fin n) :
+    ¬ (⟨codeword.operation .query, ⟨[n], [fun _ => .variant []]⟩, (handle, position, ())⟩ :
+      Operation (interpretation F G power)).Meets :=
+  fun meets => Bool.noConfusion (show false = true from meets.reply)
 
 end DemonstrandumTests.Semantics.Signature
