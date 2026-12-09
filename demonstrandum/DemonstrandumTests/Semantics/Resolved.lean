@@ -18,6 +18,7 @@ example (I : Interpretation) (outer first second : Def) (family : Ty) :
   rfl
 
 -- With the fillers in the other order the equation is refused.
+set_option linter.unusedVariables false in
 example (I : Interpretation) (outer first second : Def) : True := by
   fail_if_success
     exact (rfl :
