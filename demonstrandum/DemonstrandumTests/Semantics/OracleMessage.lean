@@ -28,28 +28,28 @@ def sends (payload : Fin 2 → Bool) : Operation I :=
 
 def gets (length : Nat) : Operation I := ⟨word.operation .receive, [length], [], rfl, ()⟩
 
-def asks (length : Nat) (handle : Handle key% "word" [length]) (index : Fin length) :
+def asks (length : Nat) (handle : Handle key% "word" [length] []) (index : Fin length) :
     Operation I :=
   ⟨word.operation .query, [length], [], rfl, (handle, index, ())⟩
 
 def sender (payload : Fin 2 → Bool) : Process I Unit := do
-  let _ : Handle key% "word" [2] ← perform (sends I payload)
+  let _ : Handle key% "word" [2] [] ← perform (sends I payload)
   pure ()
 
 def asker : Process I Bool := do
-  let handle : Handle key% "word" [2] ← perform (gets I 2)
+  let handle : Handle key% "word" [2] [] ← perform (gets I 2)
   perform (asks I 2 handle 1)
 
 -- The send is one operation of the run, with the payload in it; the handle that it replies
 -- is what the other side gets, and that side's query is an operation of the run.
 example (payload : Fin 2 → Bool) : link [0] [1] (sender I payload) (asker I) = (do
-    let handle : Handle key% "word" [2] ← perform (sends I payload)
+    let handle : Handle key% "word" [2] [] ← perform (sends I payload)
     let answer : Bool ← perform (asks I 2 handle 1)
     pure ((), answer)) := rfl
 
 /-- A side that gets the handle at another length than it was sent at. -/
 def askerAtThree : Process I Bool := do
-  let handle : Handle key% "word" [3] ← perform (gets I 3)
+  let handle : Handle key% "word" [3] [] ← perform (gets I 3)
   perform (asks I 3 handle 2)
 
 -- A handle value holds the kind and the naturals that it was sent at, and it reads at them
@@ -59,6 +59,60 @@ def askerAtThree : Process I Bool := do
 example (payload : Fin 2 → Bool) :
     (simulateQ (exits I) (link [0] [1] (sender I payload) (askerAtThree I))).run = (do
     let _ ← liftM ((operations I).query (sends I payload))
+    pure (.error .reject)) := rfl
+
+/-! ## A kind with a type of its items -/
+
+/-- A kind of oracle message with a type parameter: items of that type, as many as its
+natural says. -/
+def table : KindDecl where
+  key := key% "table"
+  statics := ⟨1, [.any]⟩
+  payload := .sequence (.parameter 0 []) (.parameter 0)
+  index := .bounded (.parameter 0)
+  answer := .parameter 0 []
+
+abbrev withTable : Vocabulary := ⟨[], [], [], [table]⟩
+
+variable (J : Interpretation withTable)
+
+def sendsBooleans (payload : Fin 2 → Bool) : Operation J :=
+  ⟨table.operation .send, [2], [.bool], rfl, (payload, ())⟩
+
+def getsAt (type : GroundTy) (admitted : admits withTable (table.operation .receive) [2] [type] = true) :
+    Operation J :=
+  ⟨table.operation .receive, [2], [type], admitted, ()⟩
+
+def asksAt (type : GroundTy) (admitted : admits withTable (table.operation .query) [2] [type] = true)
+    (handle : Handle key% "table" [2] [type]) (index : Fin 2) : Operation J :=
+  ⟨table.operation .query, [2], [type], admitted, (handle, index, ())⟩
+
+def senderOfBooleans (payload : Fin 2 → Bool) : Process J Unit := do
+  let _ : Handle key% "table" [2] [.bool] ← perform (sendsBooleans J payload)
+  pure ()
+
+/-- A side that gets the handle at the type of items that it was sent at, and asks it. -/
+def askerOfBooleans : Process J Bool := do
+  let handle : Handle key% "table" [2] [.bool] ← perform (getsAt J .bool rfl)
+  perform (asksAt J .bool rfl handle 1)
+
+/-- A side that gets the handle as a table of naturals, and asks it. -/
+def askerOfNaturals : Process J Nat := do
+  let handle : Handle key% "table" [2] [.nat] ← perform (getsAt J .nat rfl)
+  perform (asksAt J .nat rfl handle 1)
+
+example (payload : Fin 2 → Bool) :
+    link [0] [1] (senderOfBooleans J payload) (askerOfBooleans J) = (do
+      let handle : Handle key% "table" [2] [.bool] ← perform (sendsBooleans J payload)
+      let answer : Bool ← perform (asksAt J .bool rfl handle 1)
+      pure ((), answer)) := rfl
+
+-- A handle value holds the types that it was sent at. A table of Booleans that a side gets
+-- as a table of naturals is a rejection where it is heard: no query asks a Boolean message
+-- for a natural, which no world could answer honestly.
+example (payload : Fin 2 → Bool) :
+    (simulateQ (exits J) (link [0] [1] (senderOfBooleans J payload) (askerOfNaturals J))).run = (do
+    let _ ← liftM ((operations J).query (sendsBooleans J payload))
     pure (.error .reject)) := rfl
 
 end DemonstrandumTests.Semantics.OracleMessage

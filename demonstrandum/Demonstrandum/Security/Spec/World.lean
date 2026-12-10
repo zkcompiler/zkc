@@ -106,7 +106,7 @@ def Sampling.draw {I : Interpretation vocabulary} (sampling : Sampling I) :
     collect length fun position =>
       sampling.draw (item position) (everyPosition_eq_true.mp all position)
   | .tuple items, all => sampling.drawAll items all
-  | .nat, coin | .bytes, coin | .variant _, coin | .handle _ _, coin =>
+  | .nat, coin | .bytes, coin | .variant _, coin | .handle _ _ _, coin =>
     absurd coin (by simp [isCoin])
 termination_by structural type => type
 

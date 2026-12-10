@@ -22,8 +22,8 @@ make.
 
 So a step of a path of a program is a universal value that was heard, or a coin with its
 ground type, and a path compares no node with another: following a program along a path
-reads each heard value at the program's node. The types of coins are compared, which a
-statement does classically; no game evaluates that comparison.
+reads each heard value at the program's node. The types of coins are compared, as ground
+types, which is computed.
 
 SKELETON: real. Owed: the interaction of a description, with its decision, once the
 interpreter gives the meaning of the two programs; a uniform draw of every coin type as an

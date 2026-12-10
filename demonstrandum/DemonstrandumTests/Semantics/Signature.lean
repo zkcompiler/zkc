@@ -203,7 +203,8 @@ example (sent : G) :
 
 /-- A query of a codeword of field elements at a round: it carries a handle at the round's
 length and a position below that length, and replies with a field element. -/
-example (n i : Nat) (handle : Handle key% "codeword" [n / 2 ^ i]) (position : Fin (n / 2 ^ i)) :
+example (n i : Nat) (handle : Handle key% "codeword" [n / 2 ^ i] [.primitive key% "field"])
+    (position : Fin (n / 2 ^ i)) :
     (operations (interpretation F G power inverse)).Range
         ⟨codeword.operation .query, [n / 2 ^ i], [.primitive key% "field"], rfl,
           (handle, position, ())⟩ = F := rfl
@@ -212,7 +213,7 @@ example (n i : Nat) (handle : Handle key% "codeword" [n / 2 ^ i]) (position : Fi
 example (n i : Nat) (word : Fin (n / 2 ^ i) → F) :
     (operations (interpretation F G power inverse)).Range
         ⟨codeword.operation .send, [n / 2 ^ i], [.primitive key% "field"], rfl, (word, ())⟩ =
-      Handle key% "codeword" [n / 2 ^ i] := rfl
+      Handle key% "codeword" [n / 2 ^ i] [.primitive key% "field"] := rfl
 
 /-- The interpreter builds a node from a key and universal values, or has none. -/
 example (sent : G) :
