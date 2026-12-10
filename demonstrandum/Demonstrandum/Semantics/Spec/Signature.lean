@@ -36,7 +36,10 @@ SKELETON: real, except the core functions, a hole. Owed: that the meaning of che
 has no operation outside its interface (with `eval`); that a kind of data as it is written
 holds, is asked at and answers data at every ground instance whose types are of its classes;
 the class of a function's family, which is declared and which nothing reads yet (a format is
-of data, and no check of a use says so).
+of data, and no check of a use says so); the laws of the formats of the primitive types (a
+read of what was written gives the value and the bytes after it, and two values are not
+written as the same bytes), which a statement about a transcript line assumes of an
+interpretation and which nothing states yet.
 -/
 
 namespace Demonstrandum
@@ -248,11 +251,6 @@ structure Formats (carrier : Carriers) where
   read : (profile : Nat) → (key : Key) → ByteArray → Option (carrier key × ByteArray)
   coin : (key : Key) → ByteArray → Option (carrier key)
 
-/-- The formats of primitive types that are not written: a value is no bytes, and a read and
-a coin give nothing. For an interpretation under which no format is read. -/
-def Formats.unwritten (carrier : Carriers) : Formats carrier :=
-  ⟨fun _ _ _ => .empty, fun _ _ _ => none, fun _ _ => none⟩
-
 /-- What gives the primitives of a vocabulary their meaning. The vocabulary is a checked one:
 what the check of a vocabulary decides is decided there and nowhere at a node. -/
 structure Interpretation (vocabulary : Vocabulary) where
@@ -414,6 +412,12 @@ def admits (vocabulary : Vocabulary) (declaration : OperationDecl) (naturals : L
     hasValue ((Statics.ofTypes naturals types).ground declaration.reply)
 
 variable {vocabulary : Vocabulary}
+
+/-- A kind of oracle message of an interpretation's vocabulary is of data: the vocabulary is
+a checked one. -/
+theorem Interpretation.kind_isData (I : Interpretation vocabulary) {key : Key} {kind : KindDecl}
+    (found : vocabulary.kind? key = some kind) : kind.isData = true :=
+  Vocabulary.isData_of_check I.checked found
 
 /-- An operation: a node of a process. -/
 structure Operation (I : Interpretation vocabulary) where

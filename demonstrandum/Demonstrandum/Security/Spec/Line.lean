@@ -17,7 +17,10 @@ heard values is at their line. A player asks the hash at any string. The route t
 restoration has one target and no loss: its built player asks the cell of what a string
 reads as, and answers a string that reads as nothing from a table of its own.
 
-SKELETON: real.
+SKELETON: real for a line that is one random oracle on whole lines. Owed: a line that
+absorbs piece by piece (a chain of hashes, a sponge), whose bound is by the structure of the
+chain and not by one table; that the line's table and the hash of a commitment package are
+apart, which is by a domain of each and is stated nowhere yet.
 -/
 
 namespace Demonstrandum

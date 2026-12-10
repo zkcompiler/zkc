@@ -105,6 +105,10 @@ because a variable stands in the term, a test of `DemonstrandumTests` closes it 
 `kernel_rfl`, which leaves the comparison to the kernel. To run one module's
 tests: `cd quod && lake build QuodTests.Datum.Bytes`.
 
+`DemonstrandumTests.Axioms` asks the kernel what every theorem of the two libraries rests
+on, and lists the ones that rest on a [hole](holes.md): a pull request that fills a hole, or
+that states a theorem over one, changes that list.
+
 ## CI
 
 The workflow `Check` runs the steps of `just check` on a self-hosted runner, for a pull

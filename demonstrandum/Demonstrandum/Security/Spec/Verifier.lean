@@ -52,7 +52,8 @@ SKELETON: real. Owed: a uniform draw of every coin type as an instance, from the
 sampling; the law that the decision of checked code is never ended by the reading of a
 position or of an answer, which here ends it with no output; the handles of a claim, with
 the messages behind them as part of what a game is played at; the interaction of a
-description of the store, whose program and decision are here given as meanings; the check
+description of the store, whose start, program, decision and addresses are here given apart,
+with nothing that says they are of one description; the check
 of a description that its claim and the witnesses of its public verifier are of data; and,
 of the games of the properties, that each reads an end with no result by the reading that
 is named for it. What is said in
