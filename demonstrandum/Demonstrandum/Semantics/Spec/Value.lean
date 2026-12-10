@@ -26,8 +26,7 @@ A loop has one of two shapes. To its bound, it gives an item of every round, and
 sequence: it is `collect` where the computation of a round also passes a state on (`rounds`).
 Up to its bound, it ends at the first round that gives a result, and it gives no sequence
 (`search`): the number of its rounds is known only when it has run, and a sequence has a
-length that the naturals fix. A search does the rounds that it needs and no more, so its
-bound may be one that nobody runs to.
+length that the naturals fix. A search does the rounds that it needs and no more.
 
 This module needs the datum only: it imports nothing of the probability library.
 

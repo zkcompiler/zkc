@@ -20,10 +20,11 @@ step names is a value of the joint environment.
 
 A loop of a description has the number of rounds that the naturals fix: its rounds are among
 all roles, and their transcripts are a sequence. What one role repeats until it succeeds is
-not such a loop. Nothing of an attempt that failed is public, so the attempts are a search in
-a definition that the role calls; where the attempt says something and gets a coin, as a
-signer does whose response may be to give up, the role runs the attempt under the package of
-a deployment with no interaction, which keeps what is said until an attempt succeeds.
+not such a loop, since nothing of an attempt that failed is public. A signer whose response
+may be to give up is such a role: its description is of one attempt, with the response a
+case, and the attempts are a search around the role's program, outside the description, in
+code that runs that program under what keeps the things it says until an attempt succeeds.
+No such code is in the tree yet.
 
 SKELETON: the data is real. Owed: canonical bytes; the check of a description (that the
 declared types are the computed ones).

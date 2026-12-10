@@ -20,8 +20,8 @@ its rounds' items. A search runs up to its bound and ends at the first round tha
 result: a retry of a signer whose response may be to give up, a search for a nonce, a draw
 that is repeated until it falls in a range. It is a statement of its own and not a loop over
 a state that may have ended, though the two give one value: the code that is printed from a
-definition does the rounds that the definition says, and a bound of a search is often one
-that nobody runs to.
+definition does the rounds that the definition says, and a search that succeeds at its third
+round does three.
 
 SKELETON: the data is real; canonical bytes are owed.
 -/
