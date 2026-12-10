@@ -111,16 +111,30 @@ verifier that reads a proof branches on the case and rejects, so no bytes stop i
 def formatRead : FunctionDecl :=
   ⟨key% "format.read", profiled, [.bytes], .variant [unit, .tuple [T, .bytes]], false, false⟩
 
-/-- A coin of a coin type from bytes: what a transcript line does with the output of a hash.
-Guarded: the bytes are too few. Its bias is a fact of the formal side about the type. -/
+/-- A coin of a coin type from bytes, which is what a transcript line does with the output of
+a hash: the second case. The first case, where the bytes give no coin: they are too few, or
+the type has no value for them. It has no domain condition: the bytes come from what the
+other side said, so a verifier branches on the case and rejects, and no bytes stop it. Its
+bias is a fact of the formal side about the type. -/
 def coinDecode : FunctionDecl :=
-  ⟨key% "coin.decode", oneCoin.signature, [.bytes], T, true, false⟩
+  ⟨key% "coin.decode", oneCoin.signature, [.bytes], .variant [unit, T], false, false⟩
 
-/-- The core vocabulary: one item, the same for every store. -/
+/-- The item of a sequence at a position that is a value of the run. Its natural is the
+length and its type is the item's, the same at every position; the position is a natural
+below the length, so there is an item for every position and no domain condition.
+`sequenceGet` is for a position that is known statically, where the item's type may depend on
+it. -/
+def sequenceItem : FunctionDecl :=
+  ⟨key% "sequence.item", ⟨1, [⟨0, false⟩]⟩,
+    [.sequence T (.parameter 0), .bounded (.parameter 0)], T, false, false⟩
+
+/-- The core vocabulary: one item, the same for every store. Each list is in increasing order
+of keys, as every vocabulary's is; a key is the number of its name's bytes, so a shorter name
+comes first. -/
 def vocabulary : Vocabulary where
   types := []
-  functions := [coinDecode, formatRead, formatWrite, sequenceGet]
-  operations := [coin, getCoin, receive, receiveFrom, sample, send, sendTo]
+  functions := [coinDecode, formatRead, formatWrite, sequenceGet, sequenceItem]
+  operations := [coin, send, sample, sendTo, getCoin, receive, receiveFrom]
   kinds := []
 
 end

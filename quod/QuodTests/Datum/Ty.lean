@@ -213,4 +213,17 @@ example : (Ty.handle key% "vector" [] []).sameShape (.handle key% "codeword" [] 
 #guard !(Ty.sequence (.bounded (.index 2)) (.literal 2)).wellScoped 0 [] 1
 #guard !(Ty.sequence .bool (.index 1)).wellScoped 0 [] 1
 
+-- Strict evaluation gives the value of total evaluation where no default is taken, and none
+-- where one would be: a subtraction below zero, a divisor that is zero, a position out of
+-- range, also inside a larger expression.
+#guard (NatExpr.div (.parameter 0) (.pow (.literal 2) (.index 0))).eval? [16] [2] == some 4
+#guard (NatExpr.sub (.literal 3) (.literal 5)).eval [] [] == 0
+#guard (NatExpr.sub (.literal 3) (.literal 5)).eval? [] [] == none
+#guard (NatExpr.sub (.literal 5) (.literal 5)).eval? [] [] == some 0
+#guard (NatExpr.div (.literal 3) (.literal 0)).eval [] [] == 0
+#guard (NatExpr.div (.literal 3) (.literal 0)).eval? [] [] == none
+#guard (NatExpr.parameter 1).eval? [7] [] == none
+#guard (NatExpr.index 0).eval? [7] [] == none
+#guard (NatExpr.mul (.literal 2) (.add (.literal 1) (.sub (.literal 2) (.literal 3)))).eval? [] [] == none
+
 end QuodTests.Datum.Ty

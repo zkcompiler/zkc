@@ -32,12 +32,13 @@ rejection, though all three are honest. So `link` is not the run of roles that a
 apart from each other, which is not defined here.
 
 The order of the run: between two nodes that concern the other side, the asker's own nodes
-come first. The run of the programs of two sets of roles of a description is the program of
-their union where the description orders the own steps of the two sets so; where it does not,
-the two differ in the order of own operations.
+come first. So the run of the programs of two sets of roles of a description and the program
+of their union may differ in the order of the two sides' own operations, and are not equal as
+processes.
 
-SKELETON: real. Owed, with the interpreter: the law that relates the run of the two programs
-to the program of the union. The two agree up to the order of the two sides' own operations.
+SKELETON: real. Owed, with the interpreter: the law that relates the two. It is an equality
+of outcomes: under every world whose answers to the own operations of the two sides commute,
+the run of the two programs and the program of the union have the same outcome.
 -/
 
 namespace Demonstrandum

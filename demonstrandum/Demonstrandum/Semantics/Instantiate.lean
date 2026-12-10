@@ -13,7 +13,12 @@ the type that the code at the use was checked at.
 It holds for a type that mentions no public natural of its own place; the tests hold the
 cases outside it, where it fails.
 
-SKELETON: the statement is real; its proof is a hole.
+The strict evaluation of a static expression, where it has a value, gives the value of the
+total one: so a bound that is evaluated strictly is the bound that the expression denotes,
+and is none where the total evaluation would have taken a default.
+
+SKELETON: the statement of the law of instantiation is real; its proof is a hole. The law of
+strict evaluation is proved.
 -/
 
 namespace Demonstrandum
@@ -36,6 +41,56 @@ theorem eval_instantiate (type : Ty) (naturals : List NatExpr) (families : List 
       type.eval (naturals.map (·.eval useNaturals useIndices))
         (families.map (Ty.family useNaturals useFamilies useIndices)) [] :=
   sorry
+
+/-- Where the strict evaluation of a static expression has a value, it is the value of the
+total evaluation. -/
+theorem _root_.Quod.Datum.NatExpr.eval_of_eval? (naturals indices : List Nat)
+    (expression : NatExpr) :
+    ∀ value, expression.eval? naturals indices = some value →
+      expression.eval naturals indices = value := by
+  induction expression with
+  | literal constant =>
+    intro value strict
+    simpa [NatExpr.eval?, NatExpr.eval] using strict
+  | parameter position =>
+    intro value strict
+    simp only [NatExpr.eval?] at strict
+    simp [NatExpr.eval, List.getD_eq_getElem?_getD, strict]
+  | index depth =>
+    intro value strict
+    simp only [NatExpr.eval?] at strict
+    simp [NatExpr.eval, List.getD_eq_getElem?_getD, strict]
+  | add left right leftLaw rightLaw =>
+    intro value strict
+    simp only [NatExpr.eval?, Option.bind_eq_some_iff, Option.map_eq_some_iff] at strict
+    obtain ⟨first, firstIs, second, secondIs, total⟩ := strict
+    simp [NatExpr.eval, leftLaw first firstIs, rightLaw second secondIs, total]
+  | sub left right leftLaw rightLaw =>
+    intro value strict
+    simp only [NatExpr.eval?, Option.bind_eq_some_iff] at strict
+    obtain ⟨first, firstIs, second, secondIs, total⟩ := strict
+    split at total
+    · simp only [Option.some.injEq] at total
+      simp [NatExpr.eval, leftLaw first firstIs, rightLaw second secondIs, total]
+    · cases total
+  | mul left right leftLaw rightLaw =>
+    intro value strict
+    simp only [NatExpr.eval?, Option.bind_eq_some_iff, Option.map_eq_some_iff] at strict
+    obtain ⟨first, firstIs, second, secondIs, total⟩ := strict
+    simp [NatExpr.eval, leftLaw first firstIs, rightLaw second secondIs, total]
+  | div left right leftLaw rightLaw =>
+    intro value strict
+    simp only [NatExpr.eval?, Option.bind_eq_some_iff] at strict
+    obtain ⟨first, firstIs, second, secondIs, total⟩ := strict
+    split at total
+    · cases total
+    · simp only [Option.some.injEq] at total
+      simp [NatExpr.eval, leftLaw first firstIs, rightLaw second secondIs, total]
+  | pow base exponent baseLaw exponentLaw =>
+    intro value strict
+    simp only [NatExpr.eval?, Option.bind_eq_some_iff, Option.map_eq_some_iff] at strict
+    obtain ⟨first, firstIs, second, secondIs, total⟩ := strict
+    simp [NatExpr.eval, baseLaw first firstIs, exponentLaw second secondIs, total]
 
 end
 

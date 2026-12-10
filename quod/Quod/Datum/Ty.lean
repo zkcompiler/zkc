@@ -16,7 +16,11 @@ zero). Variables are positions, the innermost first; names are not part of a typ
 
 `Ty.eval` gives the ground type of a written type at values of the parameters. Evaluation is
 total: a position out of range is zero or the empty tuple, a subtraction stops at zero, and a
-division by zero is zero. `Ty.wellScoped` is the check that no position is out of range.
+division by zero is zero. `Ty.wellScoped` is the check that no position is out of range. A
+typed value computes through this evaluation at parameters that are variables, which is why
+it is total. A natural that is not the size of a type has the strict evaluation,
+`NatExpr.eval?`: it has a value only where no position is out of range, no subtraction goes
+below zero and no divisor is zero.
 
 Records and variants are structural here. The names of fields and of cases are names, so they
 are outside the bytes; that two declared records with equal fields are different types is a
@@ -56,6 +60,32 @@ def NatExpr.eval (naturals indices : List Nat) : NatExpr → Nat
   | .mul left right => left.eval naturals indices * right.eval naturals indices
   | .div left right => left.eval naturals indices / right.eval naturals indices
   | .pow base exponent => base.eval naturals indices ^ exponent.eval naturals indices
+
+/-- The value of a static expression where it has one: a position out of range, a subtraction
+below zero and a division by zero have none. Where it has one, it is the value that `eval`
+gives. A bound of a claim is evaluated so: a term that total evaluation would make zero could
+make the claim say more, or nothing. -/
+def NatExpr.eval? (naturals indices : List Nat) : NatExpr → Option Nat
+  | .literal value => some value
+  | .parameter position => naturals[position]?
+  | .index depth => indices[depth]?
+  | .add left right =>
+    (left.eval? naturals indices).bind fun first =>
+      (right.eval? naturals indices).map fun second => first + second
+  | .sub left right =>
+    (left.eval? naturals indices).bind fun first =>
+      (right.eval? naturals indices).bind fun second =>
+        if second ≤ first then some (first - second) else none
+  | .mul left right =>
+    (left.eval? naturals indices).bind fun first =>
+      (right.eval? naturals indices).map fun second => first * second
+  | .div left right =>
+    (left.eval? naturals indices).bind fun first =>
+      (right.eval? naturals indices).bind fun second =>
+        if second = 0 then none else some (first / second)
+  | .pow base exponent =>
+    (base.eval? naturals indices).bind fun first =>
+      (exponent.eval? naturals indices).map fun second => first ^ second
 
 /-! ## Types -/
 
