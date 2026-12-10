@@ -36,8 +36,8 @@ system. Lake writes the outputs of a package to its `.lake/` directory, which gi
 | `Quod.Datum.Def` | definitions and packages: expressions, statements, bodies, signatures, slots |
 | `Quod.Datum.Protocol` | descriptions of an interaction: roles and steps |
 | `Quod.Datum.Project` | what a description gives: the type of its public transcript, the program and the interface of a set of roles, the decision; the shape of a description (the roles and holders of each block, how many values it yields), which does not depend on the set of roles; where a description has no program or no decision, the error that says why |
-| `Quod.Datum.Link` | linked items, the store and the names |
-| `Quod.Datum.Resolved` | a linked definition with what fills its slots in hand |
+| `Quod.Datum.Link` | linked items, which are instances of their items with naturals of their own, the store and the names |
+| `Quod.Datum.Resolved` | a linked definition with what fills its slots in hand, the type of an instance, and the check of an instance |
 | `Quod.Datum.Scheme` | schemes and their goals, as data |
 | `Quod.Datum.Check` | what the printer relies on in a vocabulary, a definition, a package and a description |
 

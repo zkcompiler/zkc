@@ -70,27 +70,42 @@ HOLE(semantics.evalPackage): the body. -/
 
 mutual
 
-/-- The meaning of code in hand: the meaning of the definition in the environment of the
-meanings of what fills its slots and packages. -/
+/-- The meaning of code in hand, an instance: the naturals that it is given are the
+instance's own and then the definition's. The meaning is the definition's at its own
+naturals, in the environment of the instance's families at the instance's naturals and of
+the meanings of what fills its slots and packages, each at its leading naturals there. -/
 def meaning {vocabulary : Vocabulary} (I : Interpretation vocabulary) : Resolved → Meaning I
-  | .mk code families slots packages =>
-    eval I ⟨families.map (Ty.family [] [] []), meanings I slots, packageMeanings I packages⟩ code
+  | .mk code naturals families slots packages => fun given =>
+    eval I
+      ⟨families.map (Ty.family (given.take naturals) [] []),
+        meanings I (given.take naturals) slots,
+        packageMeanings I (given.take naturals) packages⟩
+      code (given.drop naturals)
 
 /-- The meaning of a package in hand. -/
 def packageMeaning {vocabulary : Vocabulary} (I : Interpretation vocabulary) : ResolvedPackage → PackageMeaning I
-  | .mk code families slots packages =>
+  | .mk code naturals families slots packages => fun given =>
     evalPackage I
-      ⟨families.map (Ty.family [] [] []), meanings I slots, packageMeanings I packages⟩ code
+      ⟨families.map (Ty.family (given.take naturals) [] []),
+        meanings I (given.take naturals) slots,
+        packageMeanings I (given.take naturals) packages⟩
+      code (given.drop naturals)
 
-/-- The meanings of what fills the slots. -/
-def meanings {vocabulary : Vocabulary} (I : Interpretation vocabulary) : List Resolved → List (Meaning I)
+/-- The meanings of what fills the slots of an instance at the naturals `own`: each filler's
+meaning with its leading naturals, at `own`, before the naturals of the call. -/
+def meanings {vocabulary : Vocabulary} (I : Interpretation vocabulary) (own : List Nat) :
+    List (Resolved × List NatExpr) → List (Meaning I)
   | [] => []
-  | first :: rest => meaning I first :: meanings I rest
+  | (filler, leading) :: rest =>
+    (fun given => meaning I filler (leading.map (·.eval own []) ++ given)) :: meanings I own rest
 
 /-- The meanings of what fills the packages. -/
-def packageMeanings {vocabulary : Vocabulary} (I : Interpretation vocabulary) : List ResolvedPackage → List (PackageMeaning I)
+def packageMeanings {vocabulary : Vocabulary} (I : Interpretation vocabulary) (own : List Nat) :
+    List (ResolvedPackage × List NatExpr) → List (PackageMeaning I)
   | [] => []
-  | first :: rest => packageMeaning I first :: packageMeanings I rest
+  | (filler, leading) :: rest =>
+    (fun given => packageMeaning I filler (leading.map (·.eval own []) ++ given)) ::
+      packageMeanings I own rest
 
 end
 
