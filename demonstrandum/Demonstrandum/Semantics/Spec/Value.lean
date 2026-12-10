@@ -44,8 +44,9 @@ abbrev Carriers := Key → Type
 
 /-- A value of any type. A bounded natural is a natural. A sequence, a tuple and a handle are
 each a form of their own, so a value has the shape of one kind of type only. A handle holds
-the kind and the naturals of its message beside the name, as a primitive value holds its key:
-it reads at the type of that kind at those naturals and at no other. -/
+the kind, the naturals and the types of its message beside the name, as a primitive value
+holds its key: it reads at the type of that kind at those naturals and types and at no
+other. -/
 inductive Val (carrier : Carriers) where
   | bool (value : Bool)
   | nat (value : Nat)
@@ -54,11 +55,12 @@ inductive Val (carrier : Carriers) where
   | sequence (items : Array (Val carrier))
   | tuple (items : List (Val carrier))
   | inject (position : Nat) (payload : Val carrier)
-  | handle (kind : Key) (naturals : List Nat) (name : Nat)
+  | handle (kind : Key) (naturals : List Nat) (types : List GroundTy) (name : Nat)
 
-/-- A handle of an oracle message of a kind at its naturals: the name of the message in the
-run. The kind and the naturals are in the type, so a query through a handle is typed at them. -/
-structure Handle (kind : Key) (naturals : List Nat) where
+/-- A handle of an oracle message of a kind at its naturals and types: the name of the
+message in the run. The kind and what it is at are in the type, so a query through a handle
+is typed at them, and so is what is behind it. -/
+structure Handle (kind : Key) (naturals : List Nat) (types : List GroundTy) where
   name : Nat
 
 mutual
@@ -73,7 +75,7 @@ def El (carrier : Carriers) : GroundTy → Type
   | .sequence length item => (position : Fin length) → El carrier (item position)
   | .tuple items => ElAll carrier items
   | .variant cases => ElAny carrier cases
-  | .handle kind naturals => Handle kind naturals
+  | .handle kind naturals types => Handle kind naturals types
 termination_by structural type => type
 
 /-- The values of a tuple of ground types. -/
@@ -161,54 +163,6 @@ theorem collect_pure {m : Type → Type} [Monad m] [LawfulMonad m] {length : Nat
     collect (m := m) length (fun position => pure (value position)) = pure value :=
   collectFrom_pure value length _ _ _ _ (fun index below => by simp at below)
 
-/-! ## A fact at every position -/
-
-/-- Whether a fact holds at each of the first `count` positions, read from the last of them;
-it ends at the first position where it does not hold. -/
-def everyPositionBelow {length : Nat} (holds : Fin length → Bool) :
-    (count : Nat) → count ≤ length → Bool
-  | 0, _ => true
-  | count + 1, within =>
-    match holds ⟨count, within⟩ with
-    | true => everyPositionBelow holds count (Nat.le_of_succ_le within)
-    | false => false
-
-/-- Whether a fact holds at every position below a length. Nothing is built to be gone
-through: the positions are read by recursion on their number. -/
-def everyPosition (length : Nat) (holds : Fin length → Bool) : Bool :=
-  everyPositionBelow holds length (Nat.le_refl length)
-
-theorem everyPositionBelow_eq_true {length : Nat} (holds : Fin length → Bool) :
-    (count : Nat) → (within : count ≤ length) →
-      (everyPositionBelow holds count within = true ↔
-        ∀ position : Fin length, position.val < count → holds position = true)
-  | 0, _ => by simp [everyPositionBelow]
-  | count + 1, within => by
-    have rest := everyPositionBelow_eq_true holds count (Nat.le_of_succ_le within)
-    unfold everyPositionBelow
-    cases last : holds ⟨count, within⟩ with
-    | false =>
-      simp only [Bool.false_eq_true, false_iff]
-      intro all
-      exact absurd (all ⟨count, within⟩ (Nat.lt_succ_self count)) (by simp [last])
-    | true =>
-      simp only [rest]
-      constructor
-      · intro all position below
-        rcases Nat.lt_succ_iff_lt_or_eq.mp below with before | here
-        · exact all position before
-        · have same : position = ⟨count, within⟩ := Fin.ext here
-          rw [same, last]
-      · intro all position below
-        exact all position (Nat.lt_succ_of_lt below)
-
-/-- The fact holds at every position exactly when it holds at each. -/
-theorem everyPosition_eq_true {length : Nat} {holds : Fin length → Bool} :
-    everyPosition length holds = true ↔ ∀ position, holds position = true := by
-  unfold everyPosition
-  rw [everyPositionBelow_eq_true]
-  exact ⟨fun all position => all position position.isLt, fun all position _ => all position⟩
-
 /-! ## The rounds of a loop -/
 
 /-- A loop to its bound: the state through the rounds in order, and the item of each round.
@@ -251,7 +205,7 @@ def encode (carrier : Carriers) : (type : GroundTy) → El carrier type → Val 
   | .tuple items, value => .tuple (encodeAll carrier items value)
   | .variant cases, value =>
     .inject (encodeAny carrier cases value).1 (encodeAny carrier cases value).2
-  | .handle kind naturals, value => .handle kind naturals value.name
+  | .handle kind naturals types, value => .handle kind naturals types value.name
 termination_by structural type => type
 
 /-- The universal forms of the values of a tuple. -/
@@ -287,8 +241,9 @@ def decode (carrier : Carriers) : (type : GroundTy) → Val carrier → Option (
     else none
   | .tuple types, .tuple items => decodeAll carrier types items
   | .variant cases, .inject position payload => decodeAny carrier cases position payload
-  | .handle kind naturals, .handle found sizes name =>
-    if found = kind ∧ sizes = naturals then some ⟨name⟩ else none
+  | .handle kind naturals types, .handle found sizes held name =>
+    if found = kind ∧ sizes = naturals ∧ GroundTy.sameAll held types = true then some ⟨name⟩
+    else none
   | _, _ => none
 termination_by structural type => type
 
@@ -336,7 +291,7 @@ mutual
     exact decode_encode carrier (item position) (value position)
   | .tuple items, value => decodeAll_encodeAll carrier items value
   | .variant cases, value => decodeAny_encodeAny carrier cases value
-  | .handle _ _, _ => ite_eq_left ⟨rfl, rfl⟩
+  | .handle _ _ types, _ => ite_eq_left ⟨rfl, rfl, GroundTy.sameAll_self types⟩
 termination_by structural type => type
 
 @[simp] theorem decodeAll_encodeAll (carrier : Carriers) :

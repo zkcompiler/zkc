@@ -34,14 +34,15 @@ example (F G : Type) (message : List Nat → GroundTy) (r : Nat) :
 example (F G : Type) :
     El (carrier F G) ((Ty.tuple [.primitive key% "group", .bounded (.literal 5),
         .handle key% "vector" [.literal 8] [.primitive key% "field"]]).eval [] [] []) =
-      (G × Fin 5 × Handle key% "vector" [8] × Unit) :=
+      (G × Fin 5 × Handle key% "vector" [8] [.primitive key% "field"] × Unit) :=
   rfl
 
 /-- A handle of a kind whose length is written over a round is, at a round, a handle at the
 length's value there. -/
 example (F G : Type) (n i : Nat) :
     El (carrier F G) ((Ty.handle key% "vector" [.div (.parameter 0) (.pow (.literal 2) (.index 0))]
-        [.primitive key% "field"]).eval [n] [] [i]) = Handle key% "vector" [n / 2 ^ i] :=
+        [.primitive key% "field"]).eval [n] [] [i]) =
+      Handle key% "vector" [n / 2 ^ i] [.primitive key% "field"] :=
   rfl
 
 /-! ## The two forms -/
@@ -66,14 +67,35 @@ example (F G : Type) :
 example (F G : Type) (items : Array (Val (carrier F G))) :
     decode (carrier F G) (.tuple [.bool]) (.sequence items) = none := rfl
 example (F G : Type) (name : Nat) :
-    decode (carrier F G) (.handle key% "vector" [8]) (.handle key% "vector" [8] name) =
-      some ⟨name⟩ := rfl
--- A handle reads at its own kind and naturals only: a message of one length is not heard as
--- one of another, nor as one of another kind.
+    decode (carrier F G) (.handle key% "vector" [8] [.primitive key% "field"])
+      (.handle key% "vector" [8] [.primitive key% "field"] name) = some ⟨name⟩ := rfl
+-- A handle reads at its own kind, naturals and types only: a message of one length is not
+-- heard as one of another, nor as one of another kind, nor as one of another type of item.
 example (F G : Type) (name : Nat) :
-    decode (carrier F G) (.handle key% "vector" [8]) (.handle key% "vector" [4] name) = none := rfl
+    decode (carrier F G) (.handle key% "vector" [8] [.primitive key% "field"])
+      (.handle key% "vector" [4] [.primitive key% "field"] name) = none := rfl
 example (F G : Type) (name : Nat) :
-    decode (carrier F G) (.handle key% "vector" [8]) (.handle key% "table" [8] name) = none := rfl
+    decode (carrier F G) (.handle key% "vector" [8] [.primitive key% "field"])
+      (.handle key% "table" [8] [.primitive key% "field"] name) = none := rfl
+example (F G : Type) (name : Nat) :
+    decode (carrier F G) (.handle key% "vector" [8] [.primitive key% "field"])
+      (.handle key% "vector" [8] [.primitive key% "group"] name) = none := rfl
+-- The types of a kind are compared as ground types: a sequence of items at each position.
+example (F G : Type) (name : Nat) :
+    decode (carrier F G) (.handle key% "vector" [8] [.sequence 3 fun _ => .bounded 4])
+      (.handle key% "vector" [8] [.sequence 3 fun position => .bounded (position.val / 3 + 4)]
+        name) = some ⟨name⟩ := rfl
+example (F G : Type) (name : Nat) :
+    decode (carrier F G) (.handle key% "vector" [8] [.sequence 3 fun _ => .bounded 4])
+      (.handle key% "vector" [8] [.sequence 3 fun position => .bounded (position.val + 4)]
+        name) = none := rfl
+
+-- Ground types have decidable equality, by the comparison.
+example : (GroundTy.sequence 2 fun _ => .tuple [.bool, .nat]) =
+    .sequence 2 fun position => .tuple [.bool, if position.val < 5 then .nat else .bytes] := by
+  decide
+example : GroundTy.handle key% "vector" [8] [.bool] ≠ .handle key% "vector" [8] [.nat] := by
+  decide
 
 -- At a symbolic length nothing evaluates, and the theorem gives the round trip: a table of
 -- `n / 2 ^ i` field elements for each of `r` layers, written and read back.

@@ -80,7 +80,7 @@ def isCoin (coin : Key → Bool) : GroundTy → Bool
   | .sequence length item =>
     everyPosition length fun position => isCoin coin (item position)
   | .tuple items => isCoinAll coin items
-  | .nat | .bytes | .variant _ | .handle _ _ => false
+  | .nat | .bytes | .variant _ | .handle _ _ _ => false
 termination_by structural type => type
 
 /-- Whether every ground type of a list is a coin type. -/
@@ -98,7 +98,7 @@ mutual
 /-- Whether a ground type has a value: a natural below zero has none, a variant has one where
 a case has, and a sequence or a tuple where each part has. -/
 def hasValue : GroundTy → Bool
-  | .bool | .nat | .bytes | .primitive _ | .handle _ _ => true
+  | .bool | .nat | .bytes | .primitive _ | .handle _ _ _ => true
   | .bounded bound => decide (0 < bound)
   | .sequence length item =>
     everyPosition length fun position => hasValue (item position)
@@ -252,7 +252,7 @@ theorem nonempty_of_hasValue {vocabulary : Vocabulary} (I : Interpretation vocab
   | .nat, _ => ⟨(0 : Nat)⟩
   | .bytes, _ => ⟨ByteArray.empty⟩
   | .primitive key, _ => I.inhabited key
-  | .handle _ _, _ => ⟨⟨0⟩⟩
+  | .handle _ _ _, _ => ⟨⟨0⟩⟩
   | .bounded bound, positive =>
     ⟨(⟨0, of_decide_eq_true (by simpa [hasValue] using positive)⟩ : Fin bound)⟩
   | .sequence length item, all =>

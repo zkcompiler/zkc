@@ -58,6 +58,16 @@ example : stands I (hearingOf I (verifier I)) [.inl (.bool true), .inr false, .i
 -- A heard value that does not read at the node's type is a rejection.
 example : stands I (hearingOf I (verifier I)) [.inl (.nat 3)] = .rejects := rfl
 
+-- A program is followed along a path by comparing the types of its coins, which is computed:
+-- a path with a coin of the node's type is a path of the program, and one with a coin of
+-- another type is not.
+example : ((hearingOf I (verifier I)).advance
+      [.heard (.bool true), .coin ⟨.bool, rfl⟩ false, .heard (.bool true)]).map (stands I · []) =
+    some (.done (some (true, false, true))) := rfl
+
+example : ((hearingOf I (verifier I)).advance
+      [.heard (.bool true), .coin ⟨.bounded 2, rfl⟩ (0 : Fin 2)]).isSome = false := rfl
+
 /-- A verifier that samples of its own before it hears. -/
 def sampling : Process I (Bool × Bool × Bool) := do
   let own : Bool ← perform (sample I)
