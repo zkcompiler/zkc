@@ -485,6 +485,27 @@ example : ofProgram watched [0, 1] (·.slots.map (·.interface)) =
 -- The third role's slot is the called description's program of no role.
 example : (project watched [2]).map (·.slots) = (project schnorr []).map ([·.signature]) := rfl
 
+/-- One role plays both roles of the called description: role 0 proves to itself, with an
+empty witness of its own for the verifier that it plays. -/
+def alone : Description :=
+  { watched with
+    signature := { watched.signature with
+      roles := [⟨false, field, unit, [Core.sample.key], [Core.send.key, Core.coin.key], []⟩,
+        ⟨false, unit, unit, [], [], []⟩,
+        ⟨false, unit, unit, [], [], []⟩] }
+    body := .mk [
+      .own 0 (.compute unit (.tuple [])),
+      .call 0 [] [0, 0] 4 [3, 0] unit [unit, unit] transcript] [2, 1, 5, 4] }
+
+-- Every set of roles has a program. Role 0 calls the called description's program of both
+-- its roles; a role that plays none calls its program of no role.
+example : [[], [0], [1], [2], [0, 1], [0, 1, 2]].all
+    (fun roles => (project alone roles).toOption.isSome) = true := by decide
+example : (project alone [0]).map (·.slots) = (project schnorr [0, 1]).map ([·.signature]) := rfl
+example : (project alone [1]).map (·.slots) = (project schnorr []).map ([·.signature]) := rfl
+example : ofProgram alone [0] (·.signature.interface) =
+    some [Core.sample.key, Core.send.key, Core.coin.key] := by decide
+
 /-- The naturals of the calls of a body. -/
 def callNaturals : Body → List (List NatExpr)
   | .mk statements _ => statements.filterMap fun
@@ -494,6 +515,8 @@ def callNaturals : Body → List (List NatExpr)
 -- The called program gets the addresses of the roles that play its own.
 example : ofProgram watched [0, 1] (callNaturals ·.body) =
     some [[.parameter 0, .parameter 1]] := by decide
+example : ofProgram alone [0] (callNaturals ·.body) =
+    some [[.parameter 0, .parameter 0]] := by decide
 
 /-! ## A private send names its channel
 

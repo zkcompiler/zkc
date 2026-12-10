@@ -95,6 +95,57 @@ example : project (over [] []) [0] = .error .results := rfl
 example : decision (over [] []) = .error .results := rfl
 example : hasProgram (over [] [2, 1, 0]) [0] = true := rfl
 
+/-! ## What a description must be does not depend on the set of roles
+
+Who holds what a block yields, and how many values a block yields, are of the description. So
+every set of roles and the decision give the same error. -/
+
+/-- Whether no set of roles has a program and there is no decision, each for this reason. -/
+def nowhere (description : Description) (expected : ProjectError) : Bool :=
+  [[], [0], [1], [0, 1]].all (fun roles => isError (project description roles) expected) &&
+    isError (decision description) expected
+
+/-- The prover branches on a value of its own, and the branch yields a value. -/
+def yielding (holders : Holders) (first second : List Nat) : Description :=
+  over [
+    .own 0 (.compute .bool (.boolean true)),
+    .branch (.roles [0]) .boolean 0 [⟨holders, .bool⟩] [.mk [] first, .mk [] second]] [4, 3, 2]
+
+-- What the prover's branch yields is the prover's.
+example : [[], [0], [1], [0, 1]].all (hasProgram (yielding (.roles [0]) [0] [0])) = true := by
+  decide
+-- A value that a branch yields is held by roles that take the branch: the verifier's program
+-- leaves the branch out, so it has no such value.
+example : nowhere (yielding (.roles [1]) [0] [0]) .outsideBranch = true := by decide
+example : nowhere (yielding (.roles [0, 1]) [0] [0]) .outsideBranch = true := by decide
+example : nowhere (yielding .everyone [0] [0]) .outsideBranch = true := by decide
+-- Each arm yields a value for each result of its branch.
+example : nowhere (yielding (.roles [0]) [] [0, 0]) .results = true := by decide
+
+-- A branch is among roles, and a value is held by a role: at least one.
+example : nowhere (over [.branch (.roles []) .boolean 9 [] [.mk [] [], .mk [] []]] [2, 1, 0])
+    .noHolder = true := by decide
+example : nowhere (yielding (.roles []) [0] [0]) .noHolder = true := by decide
+example : nowhere (over [.loop (.literal 2) [⟨.roles [], .bool, 9⟩] (.mk [] [0])] [4, 3, 2])
+    .noHolder = true := by decide
+-- The body of a loop yields the next value of each value it carries.
+example : nowhere (over [.loop (.literal 2) [⟨.roles [0], field, 1⟩] (.mk [] [])] [4, 3, 2])
+    .results = true := by decide
+
+-- The body of a description yields the output claim and a result for each role; the decision
+-- reads the first only, and is refused with the programs.
+example : nowhere (over [] [2]) .results = true := by decide
+example : nowhere (over [] [2, 1, 0, 0]) .results = true := by decide
+
+/-! ## A program has no package
+
+A step holds no statement, so no program of a description runs a body under a package. -/
+
+example :
+    ((project { schnorr with packages := [⟨0, [], unit, [], []⟩] } [0]).map (·.packages.length),
+      (decision { schnorr with packages := [⟨0, [], unit, [], []⟩] }).map (·.packages.length)) =
+      (.ok 0, .ok 0) := rfl
+
 /-! ## A call is of a description that is called, with a player for each of its roles -/
 
 example : project { watched with protocols := [] } [0] = .error (.call 0) := rfl

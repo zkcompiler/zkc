@@ -35,7 +35,7 @@ system. Lake writes the outputs of a package to its `.lake/` directory, which gi
 | `Quod.Datum.Core` | the declarations that every unit has: the operations of an interaction and the core functions |
 | `Quod.Datum.Def` | definitions and packages: expressions, statements, bodies, signatures, slots |
 | `Quod.Datum.Protocol` | descriptions of an interaction: roles and steps |
-| `Quod.Datum.Project` | what a description gives: the type of its public transcript, the program and the interface of a set of roles, the decision; where a description has no program or no decision, the error that says why |
+| `Quod.Datum.Project` | what a description gives: the type of its public transcript, the program and the interface of a set of roles, the decision; the shape of a description (the roles and holders of each block, how many values it yields), which does not depend on the set of roles; where a description has no program or no decision, the error that says why |
 | `Quod.Datum.Link` | linked items, the store and the names |
 | `Quod.Datum.Resolved` | a linked definition with what fills its slots in hand |
 | `Quod.Datum.Scheme` | schemes and their goals, as data |

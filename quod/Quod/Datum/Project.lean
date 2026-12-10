@@ -38,14 +38,16 @@ does not give.
   rejects.
 
 A program of a description that calls another calls that one's program by a slot; its slots
-are the description's and then one for each call, in order.
+are the description's and then one for each call, in order. It runs no body under a package:
+a step holds no statement, so a program and a decision have no package in their headers.
 
-The description has the program of a set of roles where every role that a step names is a
-role of it, every step of a branch that not everyone takes is of the branch's roles alone
-(another role's program leaves such a branch out, so a step in it that concerned that role
-would be lost), and every value that a step of a role of the set uses is in scope and held by
-a role of the set. A role holds what it uses exactly when the program of that role alone
-exists.
+The description has the program of a set of roles where its shape holds, which does not
+depend on the set (the roles and holders of each block, and how many values each block
+yields: `Protocol.shape`), and every value that a step of a role of the set uses is in scope
+and held by a role of the set. A step of a branch that not everyone takes is of the branch's
+roles alone, and so is what the branch yields: another role's program leaves such a branch
+out, so a step in it that concerned that role, or a value of it that the role held, would be
+lost. A role holds what it uses exactly when the program of that role alone exists.
 
 SKELETON: real.
 -/
@@ -129,10 +131,23 @@ end
 /-! ## What a description must be
 
 A description has programs where three things hold of it, and no function below gives a value
-where one fails: it gives the error. Every role that a step names is a role of the
-description. A step of a branch that not everyone takes is of the branch's roles alone. A
-step uses only values that are in scope and that a role of the program holds; this last one
-depends on the set of roles, so it is found while the program is made. -/
+where one fails: it gives the error. The first two are of the description alone, whatever the
+set of roles, and are found by one function, `Protocol.shape`:
+
+- *Roles and holders.* Every role that a step names is a role of the description. A block is
+  among roles: the body of a description and the body of a loop among everyone, an arm of a
+  branch among the roles of the branch. A step of a block is of roles of the block; a step in
+  which every role has a part (a computation of every role, what is said in public, a coin, a
+  told check, a loop, a call of a description, a branch among everyone) is of a block among
+  everyone. What a block yields is held by roles of the block, and by at least one: a value
+  that no role holds is no value of the joint environment, and a branch among no role is run
+  by no program.
+- *Places.* A block yields as many values as its place takes: an arm, the results of its
+  branch; the body of a loop, the values it carries; the body of a description, the output
+  claim and a result for each role. A call gives a witness and a result for each player.
+
+The third depends on the set of roles, so it is found while the program is made: a step uses
+only values that are in scope and that a role of the program holds. -/
 
 /-- Why a description has no program for a set of roles, or no decision. -/
 inductive ProjectError where
@@ -141,8 +156,11 @@ inductive ProjectError where
   | notHeld (value : Nat)
   /-- A step names a role that the description does not have. -/
   | noRole (role : Nat)
-  /-- A step of a branch that not everyone takes is not of the branch's roles alone. -/
+  /-- A step of a branch that not everyone takes is not of the branch's roles alone, or a
+  value that the branch yields is held by a role outside them. -/
   | outsideBranch
+  /-- A branch is among no role, or a value that a block yields is held by none. -/
+  | noHolder
   /-- A call names no description among those called, or gives another number of players,
   witnesses or results than the called description has roles. -/
   | call (protocol : Nat)
@@ -154,102 +172,94 @@ inductive ProjectError where
 def roleBelow (count role : Nat) : Except ProjectError Unit :=
   if role < count then pure () else throw (.noRole role)
 
-/-- The holders of a value are roles of a description of `count` roles. -/
-def Holders.below (count : Nat) : Holders → Except ProjectError Unit
-  | .everyone => pure ()
-  | .roles members => members.forM (roleBelow count)
-
-mutual
-
-/-- Whether a step is of the roles of `holders` alone: a role outside has no part in it, so
-its program loses nothing by leaving the step out. A step in which every role has a part is
-not: a computation of every role, what is said in public, a coin, a told check, a loop, a
-call of a description, a branch among everyone. -/
-def Step.among (holders : List Nat) : Step → Bool
-  | .own role _ => holders.contains role
-  | .perform role _ _ _ _ => holders.contains role
-  | .sendTo sender receiver _ _ => holders.contains sender && holders.contains receiver
-  | .branch roles _ _ _ arms =>
-    match roles with
-    | .everyone => false
-    | .roles inner => inner.all holders.contains && Protocol.amongAll inner arms
-  | .shared _ | .send _ _ _ | .sendOracle _ _ _ _ | .coin _ _ | .tell _ _ _ | .loop _ _ _
-  | .call _ _ _ _ _ _ _ _ => false
-termination_by structural step => step
-
-/-- Whether each step is of the roles of `holders` alone. -/
-def Step.amongs (holders : List Nat) : List Step → Bool
-  | [] => true
-  | step :: rest => step.among holders && Step.amongs holders rest
-termination_by structural steps => steps
-
-/-- Whether a block is of the roles of `holders` alone. -/
-def Protocol.among (holders : List Nat) : Protocol → Bool
-  | .mk steps _ => Step.amongs holders steps
-termination_by structural protocol => protocol
-
-/-- Whether each arm is of the roles of `holders` alone. -/
-def Protocol.amongAll (holders : List Nat) : List Protocol → Bool
-  | [] => true
-  | protocol :: rest => protocol.among holders && Protocol.amongAll holders rest
-termination_by structural protocols => protocols
-
-end
-
-mutual
-
-/-- A step names only roles of a description of `count` roles, a branch that not everyone
-takes holds only steps of its roles, and a call gives a witness and a result for each
-player. -/
-def Step.shape (count : Nat) : Step → Except ProjectError Unit
-  | .own role _ => roleBelow count role
-  | .perform role _ _ _ _ => roleBelow count role
-  | .shared _ => pure ()
-  | .send sender _ _ => roleBelow count sender
-  | .sendTo sender receiver _ _ => do
-    roleBelow count sender
-    roleBelow count receiver
-  | .sendOracle sender _ _ _ => roleBelow count sender
-  | .coin verifier _ => roleBelow count verifier
-  | .tell _ _ _ => pure ()
-  | .branch roles _ _ results arms => do
-    roles.below count
-    results.forM (·.holders.below count)
-    match roles with
+/-- The holders are roles of a description of `count` roles, at least one, and all of them
+are among `allowed`, the roles of the block. -/
+def Holders.within (holders : Holders) (count : Nat) (allowed : Holders) :
+    Except ProjectError Unit :=
+  match holders with
+  | .everyone => if allowed.isEveryone then pure () else throw .outsideBranch
+  | .roles [] => throw .noHolder
+  | .roles members => do
+    members.forM (roleBelow count)
+    match allowed with
     | .everyone => pure ()
-    | .roles members => if Protocol.amongAll members arms then pure () else throw .outsideBranch
-    Protocol.shapes count arms
+    | .roles outer => if members.all outer.contains then pure () else throw .outsideBranch
+
+/-- Every role has a part in the step, so its block is among everyone. -/
+abbrev amongEveryone (count : Nat) (allowed : Holders) : Except ProjectError Unit :=
+  Holders.everyone.within count allowed
+
+/-- The step is of these roles, which are roles of its block. -/
+abbrev amongRoles (count : Nat) (allowed : Holders) (roles : List Nat) :
+    Except ProjectError Unit :=
+  (Holders.roles roles).within count allowed
+
+mutual
+
+/-- The roles and the places of a step of a block among `allowed`, in a description of
+`count` roles. -/
+def Step.shape (count : Nat) (allowed : Holders) : Step → Except ProjectError Unit
+  | .own role _ => amongRoles count allowed [role]
+  | .perform role _ _ _ _ => amongRoles count allowed [role]
+  | .shared _ => amongEveryone count allowed
+  | .send sender _ _ => do
+    roleBelow count sender
+    amongEveryone count allowed
+  | .sendTo sender receiver _ _ => amongRoles count allowed [sender, receiver]
+  | .sendOracle sender _ _ _ => do
+    roleBelow count sender
+    amongEveryone count allowed
+  | .coin verifier _ => do
+    roleBelow count verifier
+    amongEveryone count allowed
+  | .tell _ _ _ => amongEveryone count allowed
+  | .branch roles _ _ results arms => do
+    roles.within count allowed
+    results.forM (·.holders.within count roles)
+    Protocol.shapes count roles results.length arms
   | .loop _ carried body => do
-    carried.forM (·.holders.below count)
-    body.shape count
+    amongEveryone count allowed
+    carried.forM (·.holders.within count .everyone)
+    body.shape count .everyone carried.length
   | .call protocol _ roles _ witnesses _ results _ => do
+    amongEveryone count allowed
     roles.forM (roleBelow count)
     if witnesses.length = roles.length ∧ results.length = roles.length then pure ()
     else throw (.call protocol)
 termination_by structural step => step
 
 /-- The shape of each step. -/
-def Step.shapes (count : Nat) : List Step → Except ProjectError Unit
+def Step.shapes (count : Nat) (allowed : Holders) : List Step → Except ProjectError Unit
   | [] => pure ()
   | step :: rest => do
-    step.shape count
-    Step.shapes count rest
+    step.shape count allowed
+    Step.shapes count allowed rest
 termination_by structural steps => steps
 
-/-- The shape of a block. -/
-def Protocol.shape (count : Nat) : Protocol → Except ProjectError Unit
-  | .mk steps _ => Step.shapes count steps
+/-- The shape of a block among `allowed` that yields `places` values. -/
+def Protocol.shape (count : Nat) (allowed : Holders) (places : Nat) :
+    Protocol → Except ProjectError Unit
+  | .mk steps results => do
+    Step.shapes count allowed steps
+    if results.length = places then pure () else throw .results
 termination_by structural protocol => protocol
 
 /-- The shape of each arm. -/
-def Protocol.shapes (count : Nat) : List Protocol → Except ProjectError Unit
+def Protocol.shapes (count : Nat) (allowed : Holders) (places : Nat) :
+    List Protocol → Except ProjectError Unit
   | [] => pure ()
   | protocol :: rest => do
-    protocol.shape count
-    Protocol.shapes count rest
+    protocol.shape count allowed places
+    Protocol.shapes count allowed places rest
 termination_by structural protocols => protocols
 
 end
+
+/-- The shape of a description: its body is among everyone, and yields the output claim and
+a result for each role. -/
+def Description.shape (description : Description) : Except ProjectError Unit :=
+  description.body.shape description.signature.roles.length .everyone
+    (1 + description.signature.roles.length)
 
 /-- The called description of each call of a description, in order, with the roles that play
 its own: as many as it has. -/
@@ -571,7 +581,7 @@ def Scope.start (set : RoleSet) : Scope :=
 description has none for them. -/
 def project (description : Description) (roles : List Nat) : Except ProjectError Def := do
   let signature := description.signature
-  description.body.shape signature.roles.length
+  description.shape
   roles.forM (roleBelow signature.roles.length)
   let callees ← description.callees
   let set := RoleSet.of signature roles
@@ -591,7 +601,7 @@ def project (description : Description) (roles : List Nat) : Except ProjectError
           families := description.families
           slots := description.slots ++ callees.map fun (callee, players) =>
             callee.program (set.called callee players)
-          packages := description.packages
+          packages := []
           signature := signature.program set
           body := .mk (statements ++
             [.compute (.tuple (Step.wires steps)) (.tuple last.wirePositions),
@@ -729,7 +739,7 @@ end
 description has none. -/
 def decision (description : Description) : Except ProjectError Def := do
   let signature := description.signature
-  description.body.shape signature.roles.length
+  description.shape
   let callees ← description.callees
   match description.body with
   | .mk steps positions =>
@@ -745,7 +755,7 @@ def decision (description : Description) : Except ProjectError Def := do
         { vocabulary := description.vocabulary
           families := description.families
           slots := description.slots ++ callees.map fun (callee, _) => callee.decision
-          packages := description.packages
+          packages := []
           signature := signature.decision
           body := .mk statements result }
 
