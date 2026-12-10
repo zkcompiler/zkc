@@ -27,8 +27,9 @@ A description gives three things, each by one structural function from data to d
   and the transcript: it reads the public values off the transcript, computes the shared
   values again, calls each told check and rejects where one is false, and returns the output
   claim. Every side runs this same program, under the package that answers its queries on that
-  side. A transcript whose case is not the arm that the subject selects cannot come from the
-  interaction; there the decision stops.
+  side. A transcript whose case is not the arm that the subject selects does not come from
+  the interaction, but whoever gives the transcript can give such a one; there the decision
+  rejects.
 
 A program of a description that calls another calls that one's program by a slot; its slots
 are the description's and then one for each call, in order.
@@ -424,8 +425,11 @@ the value of type `type`. -/
 def ending (which : Exit) (type : Ty) : Body :=
   .mk [.exit which, .branch type .variant 0 []] 0
 
-/-- What a decision does where a transcript cannot have come from the interaction: it stops. -/
-abbrev impossible (type : Ty) : Body := ending .stop type
+/-- What a decision does where the transcript's case is of another arm than the subject
+selects: it rejects. The transcript is given to the decision, so this is a case that the giver
+can reach, and a stop is no verdict on what was given: only a rejection says that the
+transcript is not accepted. -/
+abbrev otherArm (type : Ty) : Body := ending .reject type
 
 mutual
 
@@ -510,7 +514,7 @@ termination_by structural steps => steps
 
 /-- The arms of a branch among everyone in the decision, and the number of calls passed. The
 arm that the subject selects opens the transcript's case; in its own case it decides the
-arm, and the other cases are impossible. The transcript's case is the scope's latest value. -/
+arm, and the other cases are rejected. The transcript's case is the scope's latest value. -/
 def Protocol.decisions (base : Nat) (payload : Nat) (count : Nat) (type : Ty)
     (marks : List Bool) : Nat → List Protocol → Scope → List Body × Nat
   | _, [], scope => ([], scope.calls)
@@ -524,8 +528,8 @@ def Protocol.decisions (base : Nat) (payload : Nat) (count : Nat) (type : Ty)
       Protocol.decisions base payload count type marks (index + 1) rest
         { scope with calls := last.calls }
     (.mk [.branch type .variant (arm.at (scope.depth - 1))
-        (List.replicate index (impossible type) ++ own ::
-          List.replicate (count - index - 1) (impossible type))] 0 :: bodies, calls)
+        (List.replicate index (otherArm type) ++ own ::
+          List.replicate (count - index - 1) (otherArm type))] 0 :: bodies, calls)
 termination_by structural _ protocols => protocols
 
 end

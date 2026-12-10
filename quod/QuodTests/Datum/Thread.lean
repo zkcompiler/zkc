@@ -546,8 +546,9 @@ example : channelsOf (project (gathering false) [1]).body =
      (Core.receiveFrom.key, [.parameter 0, .parameter 1])] := by decide
 
 /-- The decision calls the called description's decision on its part of the transcript, and
-at the branch opens the transcript's case in the arm that the coin selects; the other case is
-impossible. -/
+at the branch opens the transcript's case in the arm that the coin selects. A transcript
+whose case is of the other arm is rejected: whoever gives the transcript can give such a
+one. -/
 def outerDecision : Def where
   vocabulary := vocabulary
   families := []
@@ -562,9 +563,9 @@ def outerDecision : Def where
     .branch (.tuple [.bool]) .boolean 1 [
       .mk [.branch (.tuple [.bool]) .variant 0 [
         .mk [.compute .bool (.boolean false), .compute (.tuple [.bool]) (.tuple [0])] 0,
-        impossible (.tuple [.bool])]] 0,
+        ending .reject (.tuple [.bool])]] 0,
       .mk [.branch (.tuple [.bool]) .variant 0 [
-        impossible (.tuple [.bool]),
+        ending .reject (.tuple [.bool]),
         .mk [.compute field (.project 0 0), .compute .bool (.boolean true),
           .compute (.tuple [.bool]) (.tuple [0])] 0]] 0],
     .compute .bool (.project 0 0)] 0

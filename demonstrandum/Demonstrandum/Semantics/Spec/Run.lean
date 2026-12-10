@@ -16,20 +16,28 @@ state. Asked at a node that concerns it, it runs its process up to the next node
 concerns the asker, and the two nodes meet: what is said in public is performed once, as the
 operation of the one who says it, and both go on; a private send gives its value to the one
 who gets it and performs nothing. Two nodes that do not meet end the run by a rejection: a
-side that is asked out of turn rejects.
+side that is asked out of turn rejects. What a side hears is read at the type of its own
+node, whatever type the other side said it at: a value that does not read there ends the run
+by a rejection.
 
 So an honest prover with an honest verifier, an adversary with an honest verifier and an
-honest prover with an adversary are one shape, `link`, and the run of more than two sides is
-`link` again: what the two sides say in public is still a node of their run, and so is a
-private send to a third.
+honest prover with an adversary are one shape, `link`. What the two sides say in public is
+still a node of their run, and so is a private send to a role outside both.
+
+A run is of two sides, and a side is a set of roles with one program. Three programs that are
+run by `link` twice have no one run: the result depends on which two are put together first.
+Two roles that say nothing to each other, put together, come in one order, the nodes of the
+one that asks first; where the third takes their nodes in another order the run is a
+rejection, though all three are honest. So `link` is not the run of roles that are deployed
+apart from each other, which is not defined here.
 
 The order of the run: between two nodes that concern the other side, the asker's own nodes
 come first. The run of the programs of two sets of roles of a description is the program of
 their union where the description orders the own steps of the two sets so; where it does not,
 the two differ in the order of own operations.
 
-SKELETON: real. Owed, with the interpreter: the law that the run of the two programs is the
-program of the union, under the decidable condition on the description and the two sets.
+SKELETON: real. Owed, with the interpreter: the law that relates the run of the two programs
+to the program of the union. The two agree up to the order of the two sides' own operations.
 -/
 
 namespace Demonstrandum
@@ -97,7 +105,9 @@ def crossing (own other : List Nat) (operation : Operation I) : Option Crossing 
 
 /-- Two nodes meet, one of each side: what the run performs, and the reply of each. None
 where they do not meet. What is said in public is performed as the node of the one who says
-it; what both hear is performed once; a private send performs nothing. -/
+it; what both hear is performed once; a private send performs nothing. Whether two nodes
+meet is decided by their keys and, for a private send, its channel; the value that crosses
+is then read at the type of the node that hears it. -/
 def meet (own other : List Nat) (asked standing : Operation I) :
     Option (Process I (El I.carrier asked.reply × El I.carrier standing.reply)) :=
   match crossing own other asked, crossing other own standing with
