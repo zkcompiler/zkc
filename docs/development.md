@@ -61,7 +61,7 @@ system. Lake writes the outputs of a package to its `.lake/` directory, which gi
 | `Demonstrandum.Security.Spec.Model` | a game in the probability library's shape, its two makers (a game that a player wins or loses; a game of two worlds), a budget as a hypothesis on a player; a model of a vocabulary |
 | `Demonstrandum.Security.Spec.GoalStatement` | the statement of a goal of a scheme |
 | `Demonstrandum.Security.Spec.Interaction` | a public-coin interaction as a hearing process over any heard values and coin types, a path, the drawing of a block's coins from one seed with its ratio, and the round-by-round notion with the backward maps of knowledge |
-| `Demonstrandum.Security.Spec.Verifier` | the hearing process of a verifier's program |
+| `Demonstrandum.Security.Spec.Verifier` | the hearing process of a verifier's program; the label of an oracle message; the interaction at names of a verifier's program and its decision, and of the code of a description |
 | `Demonstrandum.Security.Spec.Route` | a construction of players with its counts, and a route from a game to a list of target games with a monotone bound; a target is discharged by a bound of it |
 | `Demonstrandum.Security.Spec.StateRestoration` | a table of seeds, the replay of heard values from it, and the one maker of the games over a table, of which state restoration is the one whose keys are the claim and the heard values |
 | `Demonstrandum.Security.Spec.Oracle` | what is heard where a message may be an oracle message, the queries of a decision, an interaction whose decision asks, and the interaction at any representation of handles from the one at names; the ideal interaction at payloads |

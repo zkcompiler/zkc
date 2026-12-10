@@ -2,6 +2,7 @@ module
 
 import Demonstrandum.Semantics.Spec.Run
 import Demonstrandum.Semantics.Spec.Exits
+import Demonstrandum.Security.Spec.Verifier
 import DemonstrandumTests.KernelRfl
 import QuodTests.Datum.Thread
 
@@ -16,7 +17,8 @@ reflexivity for a meaning and by the kernel's for the run. -/
 namespace DemonstrandumTests.Semantics.Thread
 
 open Demonstrandum Quod.Datum
-open QuodTests.Datum.Thread (vocabulary function field group schnorr check iterate halve tables)
+open QuodTests.Datum.Thread (vocabulary function field group schnorr check iterate halve tables
+  verifierProgram schnorrDecision)
 
 /-- A field and a group as a reader gives them: types and functions, with no law. -/
 structure Setting where
@@ -163,6 +165,46 @@ example (S : Setting) (claim commitment : S.G) (coin response : S.F) :
 example (S : Setting) (claim commitment : S.G) (coin response : S.F) :
     (decisionOf { S with same := fun _ _ => false } claim commitment coin response).map exitAt =
       .ok (some .reject) := rfl
+
+/-! ## The protocol as the theory's subject
+
+The interaction at names of the verifier's program and the decision: what the theory's
+routes start from. The protocol has no oracle message, so everything is heard in plain. -/
+
+/-- The interaction of the protocol, with the prover at the address 0 and the verifier at 1,
+and the verifier's empty witness. -/
+def protocol :=
+  interactionOf I (meaning I (linked verifierProgram)) (meaning I (linked schnorrDecision))
+    [] [0, 1] (.tuple [])
+
+-- Along a path of a commitment heard, a coin of the field said and a response heard, the
+-- hearing ends with what the verifier's program gives.
+example (claim commitment : S.G) (coin response : S.F) :
+    ((protocol S).hearing (ofGroup S claim)).advance
+        [.heard (.plain (ofGroup S commitment)), .coin ⟨fieldTy, rfl⟩ coin,
+          .heard (.plain (ofField S response))] =
+      some (.done (some (outcome S commitment coin response))) := by kernel_rfl
+
+-- The decision of that view asks nothing. Where the check is true its output is the empty
+-- output claim; where it is false it rejects.
+example (S : Setting) (claim commitment : S.G) (coin response : S.F) :
+    ((protocol { S with same := fun _ _ => true }).decision (.primitive key% "group" claim)
+      (some (.tuple [.tuple [.primitive key% "group" commitment, .primitive key% "field" coin,
+        .primitive key% "field" response], .tuple [], .tuple [.tuple []]]))).run =
+      pure (some (some (.tuple []))) := by kernel_rfl
+
+example (S : Setting) (claim commitment : S.G) (coin response : S.F) :
+    ((protocol { S with same := fun _ _ => false }).decision (.primitive key% "group" claim)
+      (some (.tuple [.tuple [.primitive key% "group" commitment, .primitive key% "field" coin,
+        .primitive key% "field" response], .tuple [], .tuple [.tuple []]]))).run =
+      pure none := by kernel_rfl
+
+-- A claim that holds a handle: the hearing ends with no view, and the decision of any view
+-- has no output. A handle that comes with a claim is not carried.
+example : (protocol S).hearing (.handle key% "word" [] [] 0) = .done none := rfl
+example (view : Val (I).carrier) :
+    ((protocol S).decision (.tuple [.handle key% "word" [] [] 0]) (some view)).run =
+      pure (some none) := rfl
 
 /-! ## A generic loop, linked
 

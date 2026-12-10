@@ -94,6 +94,18 @@ def map (change : Transcript → Later) :
   | .hear next => .hear fun message => (next message).map change
   | .coin type next => .coin type fun value => (next value).map change
 
+/-- A hearing process that hears other values, each read as a value that this one hears: a
+value that does not read is a rejection. -/
+def reading {Other : Type} (read : Other → Option Message) :
+    Hearing Message CoinType Coin Transcript → Hearing Other CoinType Coin Transcript
+  | .done transcript => .done transcript
+  | .reject => .reject
+  | .hear next => .hear fun other =>
+    match read other with
+    | some message => (next message).reading read
+    | none => .reject
+  | .coin type next => .coin type fun value => (next value).reading read
+
 /-- A hearing process, and then another from its transcript. -/
 def bind : Hearing Message CoinType Coin Transcript →
     (Transcript → Hearing Message CoinType Coin Later) → Hearing Message CoinType Coin Later
