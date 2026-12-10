@@ -22,6 +22,13 @@ the array. Reading a sequence is this function where a computation may have no v
 drawing one is this function where a computation draws. The kernel evaluates it, and compiled
 it is linear in the length, with a read of a position in constant time.
 
+A loop has one of two shapes. To its bound, it gives an item of every round, and so a
+sequence: it is `collect` where the computation of a round also passes a state on (`rounds`).
+Up to its bound, it ends at the first round that gives a result, and it gives no sequence
+(`search`): the number of its rounds is known only when it has run, and a sequence has a
+length that the naturals fix. A search does the rounds that it needs and no more, so its
+bound may be one that nobody runs to.
+
 This module needs the datum only: it imports nothing of the probability library.
 
 SKELETON: real.
@@ -152,6 +159,34 @@ theorem collect_pure {m : Type → Type} [Monad m] [LawfulMonad m] {length : Nat
     {β : Fin length → Type} (value : (position : Fin length) → β position) :
     collect (m := m) length (fun position => pure (value position)) = pure value :=
   collectFrom_pure value length _ _ _ _ (fun index below => by simp at below)
+
+/-! ## The rounds of a loop -/
+
+/-- A loop to its bound: the state through the rounds in order, and the item of each round.
+It is `collect` where the computation of a round passes the state on. -/
+def rounds {m : Type → Type} [Monad m] {σ : Type} (bound : Nat) {ι : Fin bound → Type}
+    (body : (round : Fin bound) → σ → m (σ × ι round)) (initial : σ) :
+    m (σ × ((round : Fin bound) → ι round)) :=
+  Prod.swap <$> (collect (m := StateT σ m) bound fun round =>
+    StateT.mk fun state => Prod.swap <$> body round state).run initial
+
+/-- The rounds from `round` on of a loop up to its bound, `remaining` of them at most: the
+state through the rounds until one gives a result. -/
+def searchFrom {m : Type → Type} [Monad m] {σ ρ : Type} (body : Nat → σ → m (σ ⊕ ρ)) :
+    (remaining round : Nat) → σ → m (σ ⊕ ρ)
+  | 0, _, state => pure (.inl state)
+  | remaining + 1, round, state =>
+    body round state >>= fun
+      | .inl next => searchFrom body remaining (round + 1) next
+      | .inr result => pure (.inr result)
+
+/-- A loop up to its bound: it ends at the first round that gives a result, with that
+result; where no round does, with the state after the last round. -/
+def search {m : Type → Type} [Monad m] {σ ρ : Type} (bound : Nat)
+    (body : Nat → σ → m (σ ⊕ ρ)) (initial : σ) : m (σ ⊕ ρ) :=
+  searchFrom body bound 0 initial
+
+/-! ## The universal form of a typed value, and back -/
 
 mutual
 

@@ -15,6 +15,14 @@ its values are bound at each call.
 A body is a list of statements and the position of its result. Each statement binds one value
 with its written type. A value is named by its distance from the use: 0 is the latest.
 
+Rounds are repeated in one of two ways. A loop runs to its bound and gives the sequence of
+its rounds' items. A search runs up to its bound and ends at the first round that gives a
+result: a retry of a signer whose response may be to give up, a search for a nonce, a draw
+that is repeated until it falls in a range. It is a statement of its own and not a loop over
+a state that may have ended, though the two give one value: the code that is printed from a
+definition does the rounds that the definition says, and a bound of a search is often one
+that nobody runs to.
+
 SKELETON: the data is real; canonical bytes are owed.
 -/
 
@@ -89,6 +97,13 @@ inductive Statement where
   round and an item of type `item` at the round. The statement's value is the pair of the last
   state and the sequence of the items. -/
   | loop (type : Ty) (bound : NatExpr) (state : Ty) (initial : Nat) (item : Ty) (body : Body)
+  /-- At most `bound` rounds, with the round and the carried state in `body` as in a loop. The
+  body gives a value of the variant of the state at the next round and of `result`: the rounds
+  go on with the first and end with the second. The statement's value is of the variant of
+  the state after the last round, where no round ended, and of `result`. It gives no sequence
+  of items: the number of its rounds is not known from the naturals. -/
+  | search (type : Ty) (bound : NatExpr) (state : Ty) (initial : Nat) (result : Ty)
+      (body : Body)
   /-- `body` with the operations that the package provides bound to it, from the state
   `state`. The value is the pair of the body's result and the package's last state. -/
   | run (type : Ty) (body : Body) (package : Nat) (naturals : List NatExpr)
@@ -108,6 +123,7 @@ def Statement.type : Statement → Ty
   | .exit _ => .variant []
   | .branch type _ _ _ => type
   | .loop type _ _ _ _ _ => type
+  | .search type _ _ _ _ _ => type
   | .run type _ _ _ _ _ => type
 
 /-- The values that an arm of a branch has in scope beyond the branch's: the payload of a
