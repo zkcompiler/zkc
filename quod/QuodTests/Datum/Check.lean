@@ -5,8 +5,8 @@ public import QuodTests.Datum.Instance
 
 /-!
 The check of a vocabulary: the order of its keys, no key of the core declarations, each
-declaration written over its own static parameters, each kind of data, and no function that
-returns a handle.
+declaration written over its own static parameters, each kind of data, and no function and
+no declared operation that could return a handle.
 -/
 
 namespace QuodTests.Datum.Check
@@ -35,9 +35,25 @@ example : (⟨[], [function key% "pick" [.bounded (.parameter 0)] .bool], [], []
 -- A function that returns a handle names a message that nothing sent.
 example : (⟨[], [function key% "mint" [.nat] (.handle key% "word" [] [])], [], []⟩ : Vocabulary).check = .error (.type "function") := rfl
 
--- A function may return a value of a type parameter: the item of a sequence of handles is a
--- handle that the caller held.
-example : (⟨[], [⟨key% "first", ⟨0, [⟨0, .any⟩]⟩, [.tuple [.parameter 0 [], .bool]], .parameter 0 [], false, false⟩], [], []⟩ : Vocabulary).check = .ok () := rfl
+-- A function of a unit whose result is at a type parameter of any type could name a message
+-- that nothing sent: its meaning is what an interpretation gives, type by type, and nothing
+-- says that it returns a handle that it was given. At a parameter of data it returns none.
+example : (⟨[], [⟨key% "mint", ⟨0, [⟨0, .any⟩]⟩, [], .parameter 0 [], false, false⟩], [], []⟩ : Vocabulary).check = .error (.type "function") := rfl
+example : (⟨[], [⟨key% "first", ⟨0, [⟨0, .any⟩]⟩, [.tuple [.parameter 0 [], .bool]], .parameter 0 [], false, false⟩], [], []⟩ : Vocabulary).check = .error (.type "function") := rfl
+example : (⟨[], [⟨key% "first", ⟨0, [⟨0, .data⟩]⟩, [.tuple [.parameter 0 [], .bool]], .parameter 0 [], false, false⟩], [], []⟩ : Vocabulary).check = .ok () := rfl
+
+-- The core functions on sequences return an item at any type. Their meaning is fixed by the
+-- formal side and is the item that was given, so they are no function of a unit and pass.
+example : Core.vocabulary.functions.any (fun declaration =>
+    !declaration.result.isData fun position =>
+      (declaration.statics.families[position]?.map (·.bound.isData)).getD false) = true := rfl
+
+-- A declared operation whose reply is a handle, or at a type parameter of any type: a world
+-- that answers it would name a message that nothing sent. A handle is the reply of the
+-- send and of the receipt of a kind alone.
+example : (⟨[], [], [⟨.declared key% "mint", ⟨0, []⟩, [], .handle key% "word" [] []⟩], []⟩ : Vocabulary).check = .error (.type "operation") := rfl
+example : (⟨[], [], [⟨.declared key% "mint", ⟨0, [.any]⟩, [], .parameter 0 []⟩], []⟩ : Vocabulary).check = .error (.type "operation") := rfl
+example : (⟨[], [], [⟨.declared key% "draw", ⟨0, [.coin]⟩, [], .parameter 0 []⟩], []⟩ : Vocabulary).check = .ok () := rfl
 
 -- A kind whose payload holds a handle hides an oracle inside an oracle.
 example : (⟨[], [], [], [⟨key% "nested", ⟨0, []⟩, .handle key% "word" [] [], .nat, .bool⟩]⟩ : Vocabulary).check = .error (.type "kind") := rfl

@@ -92,7 +92,12 @@ theorem holds_of_firstRefused :
 
 /-- The rules of a vocabulary whatever its keys: each list in increasing order of keys, each
 declaration's types written over its own static parameters, no function's result written
-with a handle, and each kind of data. The core vocabulary passes them. -/
+with a handle, each operation's reply of data at the classes of its type parameters, and
+each kind of data. The core vocabulary passes them.
+
+A handle is the reply of the send and of the receipt of a kind, which are no declarations of
+a vocabulary, and of nothing else: a world that answered a declared operation with a handle
+would name a message that nothing sent. -/
 def Vocabulary.formRules (vocabulary : Vocabulary) : List (Bool × CheckError) :=
   [(increasing (vocabulary.types.map (·.key)), .order "types"),
    (increasing (vocabulary.functions.map (·.key)), .order "functions"),
@@ -110,6 +115,8 @@ def Vocabulary.formRules (vocabulary : Vocabulary) : List (Bool × CheckError) :
       (declaration.reply :: declaration.parameters).all
         (·.wellScoped declaration.statics.naturals (declaration.statics.types.map fun _ => 0) 0),
      .scope "operation"),
+   (vocabulary.operations.all fun declaration => declaration.reply.isData fun position =>
+      (declaration.statics.types[position]?.map (·.isData)).getD false, .type "operation"),
    (vocabulary.kinds.all fun kind =>
       [kind.payload, kind.index, kind.answer].all
         (·.wellScoped kind.statics.naturals (kind.statics.types.map fun _ => 0) 0),
@@ -132,10 +139,21 @@ def Vocabulary.coreRules (vocabulary : Vocabulary) : List (Bool × CheckError) :
 def Vocabulary.wellFormed (vocabulary : Vocabulary) : Except CheckError Unit :=
   firstRefused vocabulary.formRules
 
-/-- Whether a vocabulary is one of a unit: well formed, and with no key of the core
-declarations. -/
+/-- The rule of the functions of a unit: the result of each is of data at the classes of its
+families. The meaning of a unit's function is what an interpretation gives, type by type, and
+nothing says that at a type with a handle it returns a handle that it was given; so a unit's
+function returns no handle, and one over handles is written as a definition. The core
+functions on sequences return an item at any type: their meaning is fixed by the formal side,
+and they are under no rule of a unit. -/
+def Vocabulary.dataRules (vocabulary : Vocabulary) : List (Bool × CheckError) :=
+  [(vocabulary.functions.all fun declaration => declaration.result.isData fun position =>
+      (declaration.statics.families[position]?.map (·.bound.isData)).getD false,
+     .type "function")]
+
+/-- Whether a vocabulary is one of a unit: well formed, with no function that could return a
+handle, and with no key of the core declarations. -/
 def Vocabulary.check (vocabulary : Vocabulary) : Except CheckError Unit :=
-  firstRefused (vocabulary.formRules ++ vocabulary.coreRules)
+  firstRefused (vocabulary.formRules ++ (vocabulary.dataRules ++ vocabulary.coreRules))
 
 /-- A kind of oracle message of a checked vocabulary is of data. -/
 theorem Vocabulary.isData_of_check {vocabulary : Vocabulary} (checked : vocabulary.check = .ok ())
