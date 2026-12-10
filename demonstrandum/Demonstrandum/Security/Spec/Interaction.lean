@@ -1,0 +1,254 @@
+module
+
+public import Demonstrandum.Probability
+
+/-!
+# Public-coin interactions
+
+The subject of the theory. A verifier of a public-coin interaction hears values and says
+coins, and decides once, at the end. Its part of the interaction is a tree, the hearing
+process: at a node a value is heard or a coin of some type is said, and a branch ends with a
+transcript or with a rejection. A coin may select what follows, a later coin's type
+included. The type of what is heard, the types of coins and their values are parameters: the
+theory reads no value. An oracle message, a commitment and a plain value are what is heard at
+different instances.
+
+A path is a list of steps, each a heard value or a coin with its type. No type depends on a
+prefix. A partial transcript, the argument of a proof's state predicate and what a replay
+returns are paths.
+
+A block is the coins between two heard values. The coins of a block are drawn from one seed,
+one after another, by the drawing of a model; a draw may give nothing, which is a rejection
+by the verifier. The ratio of a drawing bounds every event of the coins of a block, under a
+uniform seed, by that multiple of its probability under independent uniform coins. A lemma
+about a protocol is stated over uniform coins and does not know the model; the ratio enters
+once, in the route to state restoration.
+
+The round-by-round notion is one notion for soundness and knowledge of a reduction of
+claims with witnesses. Its statement is the type of a record: the two relations, the
+backward maps and the error of each block are parameters, so a lemma that is still a hole
+states what it claims and a game reads none of it from a proof. The record holds the
+predicate on a claim, a path and a candidate witness, and its laws: from a path that the
+verifier accepts with an output in the relation the predicate holds; a heard value keeps it,
+going back by the map of that step; at the empty path it gives a witness of the claim; and
+over the uniform coins of a block, the chance that it holds after the block for some
+candidate and not before it at the candidate taken back is at most the error of the block.
+The backward maps may give nothing, so that the candidates of two reductions in sequence are
+a sum with no default. The extractor is the maps folded along a path, a named term.
+Soundness is the instance whose witness is a unit.
+
+SKELETON: real. The law that carries a record along a map of heard values is owed.
+-/
+
+namespace Demonstrandum
+
+open OracleSpec OracleComp
+
+@[expose] public section
+
+/-- A step of a path: a value that is heard, or a coin with its type. -/
+inductive Step (Message CoinType : Type) (Coin : CoinType → Type) : Type where
+  | heard (message : Message)
+  | coin (type : CoinType) (value : Coin type)
+
+/-- A path of an interaction. -/
+abbrev Path (Message CoinType : Type) (Coin : CoinType → Type) : Type :=
+  List (Step Message CoinType Coin)
+
+/-- The values heard along a path, in order. -/
+def Path.messages {Message CoinType : Type} {Coin : CoinType → Type} :
+    Path Message CoinType Coin → List Message
+  | [] => []
+  | .heard message :: rest => message :: Path.messages rest
+  | .coin _ _ :: rest => Path.messages rest
+
+/-- The hearing process of a verifier: it hears a value, says a coin of a type, ends with a
+transcript, or rejects. -/
+inductive Hearing (Message CoinType : Type) (Coin : CoinType → Type) (Transcript : Type) :
+    Type where
+  | done (transcript : Transcript)
+  | reject
+  | hear (next : Message → Hearing Message CoinType Coin Transcript)
+  | coin (type : CoinType) (next : Coin type → Hearing Message CoinType Coin Transcript)
+
+namespace Hearing
+
+variable {Message CoinType : Type} {Coin : CoinType → Type} {Transcript Later : Type}
+
+/-- Whether a hearing process stands at a coin. -/
+def atCoin : Hearing Message CoinType Coin Transcript → Bool
+  | .coin _ _ => true
+  | _ => false
+
+/-- A hearing process with its transcript through a function. -/
+def map (change : Transcript → Later) :
+    Hearing Message CoinType Coin Transcript → Hearing Message CoinType Coin Later
+  | .done transcript => .done (change transcript)
+  | .reject => .reject
+  | .hear next => .hear fun message => (next message).map change
+  | .coin type next => .coin type fun value => (next value).map change
+
+/-- A hearing process, and then another from its transcript. -/
+def bind : Hearing Message CoinType Coin Transcript →
+    (Transcript → Hearing Message CoinType Coin Later) → Hearing Message CoinType Coin Later
+  | .done transcript, after => after transcript
+  | .reject, _ => .reject
+  | .hear next, after => .hear fun message => (next message).bind after
+  | .coin type next, after => .coin type fun value => (next value).bind after
+
+/-- The hearing process after a path; none where the path is not one of it. -/
+def advance [DecidableEq CoinType] (hearing : Hearing Message CoinType Coin Transcript) :
+    Path Message CoinType Coin → Option (Hearing Message CoinType Coin Transcript)
+  | [] => some hearing
+  | step :: rest =>
+    match hearing, step with
+    | .hear next, .heard message => advance (next message) rest
+    | .coin type next, .coin said value =>
+      if same : said = type then advance (next (same ▸ value)) rest else none
+    | _, _ => none
+
+/-- The coins of the block at which a hearing process stands, each drawn uniformly, with the
+hearing process after the block. -/
+def block [∀ type, SampleableType (Coin type)] :
+    Hearing Message CoinType Coin Transcript →
+      ProbComp (Path Message CoinType Coin × Hearing Message CoinType Coin Transcript)
+  | .coin type next => do
+    let value ← $ᵗ (Coin type)
+    let (rest, after) ← block (next value)
+    pure (.coin type value :: rest, after)
+  | hearing => pure ([], hearing)
+
+/-- The coins of the block at which a hearing process stands, each drawn from one seed, with
+the hearing process after the block; none where a draw gives nothing. `index` is the
+position of the next coin in the block. -/
+def blockFrom {Seed : Type} (draw : Nat → (type : CoinType) → Seed → Option (Coin type))
+    (index : Nat) : Hearing Message CoinType Coin Transcript → Seed →
+      Option (Path Message CoinType Coin × Hearing Message CoinType Coin Transcript)
+  | .coin type next, seed =>
+    match draw index type seed with
+    | none => none
+    | some value =>
+      match blockFrom draw (index + 1) (next value) seed with
+      | none => none
+      | some (rest, after) => some (.coin type value :: rest, after)
+  | hearing, _ => some ([], hearing)
+
+mutual
+
+/-- No branch of a hearing process has more than a number of blocks. -/
+def blocksAtMost : Hearing Message CoinType Coin Transcript → Nat → Prop
+  | .done _, _ => True
+  | .reject, _ => True
+  | .hear next, blocks => ∀ message, (next message).blocksAtMost blocks
+  | .coin _ _, 0 => False
+  | .coin _ next, blocks + 1 => ∀ value, (next value).blocksInside blocks
+
+/-- The same for a hearing process inside a block that is counted already: the coins that
+follow are of that block. -/
+def blocksInside : Hearing Message CoinType Coin Transcript → Nat → Prop
+  | .done _, _ => True
+  | .reject, _ => True
+  | .hear next, blocks => ∀ message, (next message).blocksAtMost blocks
+  | .coin _ next, blocks => ∀ value, (next value).blocksInside blocks
+
+end
+
+end Hearing
+
+/-- A draw is within a ratio at a hearing process: every event of the coins of its block has,
+under a uniform seed, at most the ratio times its probability under uniform coins. A seed
+that gives no coin adds nothing to the left side. -/
+def DrawWithin {Message CoinType : Type} {Coin : CoinType → Type} {Transcript Seed : Type}
+    [∀ type, SampleableType (Coin type)] [SampleableType Seed]
+    (draw : Nat → (type : CoinType) → Seed → Option (Coin type)) (ratio : ENNReal)
+    (hearing : Hearing Message CoinType Coin Transcript) : Prop :=
+  ∀ event : Path Message CoinType Coin → Prop,
+    Pr{let seed ← $ᵗ Seed}[
+      ∃ coins after, Hearing.blockFrom draw 0 hearing seed = some (coins, after) ∧ event coins] ≤
+      ratio * Pr{let drawn ← Hearing.block hearing}[event drawn.1]
+
+/-- The drawing of a model: the seed of a cell, the draw of each coin of a block from it, and
+the ratio, held where a block starts. -/
+structure Drawing (Message CoinType : Type) (Coin : CoinType → Type)
+    [∀ type, SampleableType (Coin type)] where
+  Seed : Type
+  [sampleable : SampleableType Seed]
+  draw : Nat → (type : CoinType) → Seed → Option (Coin type)
+  ratio : ENNReal
+  within : ∀ {Transcript : Type} (hearing : Hearing Message CoinType Coin Transcript),
+    hearing.atCoin = true → DrawWithin draw ratio hearing
+
+attribute [instance] Drawing.sampleable
+
+/-- A public-coin interaction: the hearing process of a claim, and which outputs the
+decision accepts a transcript with. The decision reads no world: an interaction whose
+decision asks one is a game's matter. -/
+structure Interaction (Message CoinType : Type) (Coin : CoinType → Type)
+    (Claim Transcript Output : Type) where
+  hearing : Claim → Hearing Message CoinType Coin Transcript
+  accepts : Claim → Transcript → Output → Prop
+
+/-- The backward maps of a reduction of claims: a candidate witness after a step gives one
+before it; a candidate at the empty path gives a witness of the claim; a witness of an
+accepted output gives a candidate at the end. Each may give nothing. -/
+structure Backward (Message CoinType : Type) (Coin : CoinType → Type)
+    (Claim Output Witness OutputWitness Candidate : Type) where
+  step : Claim → Path Message CoinType Coin → Step Message CoinType Coin → Candidate →
+    Option Candidate
+  first : Claim → Candidate → Option Witness
+  last : Claim → Path Message CoinType Coin → Output → OutputWitness → Option Candidate
+
+namespace Backward
+
+variable {Message CoinType : Type} {Coin : CoinType → Type}
+  {Claim Output Witness OutputWitness Candidate : Type}
+
+/-- A candidate after a segment of a path taken back to the path before the segment. -/
+def along (back : Backward Message CoinType Coin Claim Output Witness OutputWitness Candidate)
+    (claim : Claim) : (before segment : Path Message CoinType Coin) → Candidate →
+      Option Candidate
+  | _, [], candidate => some candidate
+  | before, step :: rest, candidate =>
+    (along back claim (before ++ [step]) rest candidate).bind (back.step claim before step)
+
+/-- The extractor of the maps: from a witness of the output of a path, the witness of the
+claim that the maps give along the path. -/
+def extract (back : Backward Message CoinType Coin Claim Output Witness OutputWitness Candidate)
+    (claim : Claim) (path : Path Message CoinType Coin) (output : Output)
+    (witness : OutputWitness) : Option Witness :=
+  (back.last claim path output witness).bind fun candidate =>
+    (back.along claim [] path candidate).bind (back.first claim)
+
+end Backward
+
+/-- The round-by-round notion of an interaction, for two relations, backward maps and an
+error of each block. -/
+structure RoundByRound {Message CoinType : Type} {Coin : CoinType → Type}
+    [DecidableEq CoinType] [∀ type, SampleableType (Coin type)]
+    {Claim Transcript Output Witness OutputWitness Candidate : Type}
+    (interaction : Interaction Message CoinType Coin Claim Transcript Output)
+    (relationIn : Claim → Witness → Prop) (relationOut : Output → OutputWitness → Prop)
+    (back : Backward Message CoinType Coin Claim Output Witness OutputWitness Candidate)
+    (error : Claim → Path Message CoinType Coin → ENNReal) where
+  /-- The predicate on a claim, a path and a candidate witness. -/
+  holds : Claim → Path Message CoinType Coin → Candidate → Prop
+  start : ∀ claim candidate, holds claim [] candidate →
+    ∃ witness, back.first claim candidate = some witness ∧ relationIn claim witness
+  heard : ∀ claim path message candidate, holds claim (path ++ [.heard message]) candidate →
+    ∃ before, back.step claim path (.heard message) candidate = some before ∧
+      holds claim path before
+  finish : ∀ claim path transcript output witness,
+    (interaction.hearing claim).advance path = some (.done transcript) →
+    interaction.accepts claim transcript output → relationOut output witness →
+    ∃ candidate, back.last claim path output witness = some candidate ∧
+      holds claim path candidate
+  bound : ∀ claim path hearing,
+    (interaction.hearing claim).advance path = some hearing → hearing.atCoin = true →
+    Pr{let drawn ← hearing.block}[
+      ∃ candidate, holds claim (path ++ drawn.1) candidate ∧
+        ¬ ∃ before, back.along claim path drawn.1 candidate = some before ∧
+          holds claim path before] ≤ error claim path
+
+end
+
+end Demonstrandum
