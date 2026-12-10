@@ -23,7 +23,7 @@ def word : KindDecl where
 /-- A kind with a type parameter: items of that type, as many as its natural says. -/
 def table : KindDecl where
   key := key% "table"
-  statics := ⟨1, [.any]⟩
+  statics := ⟨1, [.data]⟩
   payload := .sequence (.parameter 0 []) (.parameter 0)
   index := .bounded (.parameter 0)
   answer := .parameter 0 []

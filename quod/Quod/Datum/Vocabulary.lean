@@ -18,27 +18,43 @@ namespace Quod.Datum
 
 @[expose] public section
 
+/-- What a type parameter must be. *Data* is a type that holds no handle of an oracle
+message: what is said in plain or sent in private, what a format reads and writes, and what
+a kind of oracle message holds, is asked at and answers are data. So a handle is opaque: it
+enters a run by the send of an oracle message or in a claim, and nothing that is said can
+hold one. A *coin* type is data whose values can be drawn uniformly: an operation that is
+answered by drawing (a coin, a sample) has such a parameter. The functions on sequences and
+tuples are at any type, so a sequence of handles is indexed. -/
+inductive TypeClass where
+  | any
+  | data
+  | coin
+  deriving DecidableEq
+
+/-- Whether every type of a class is data. -/
+def TypeClass.isData : TypeClass → Bool
+  | .any => false
+  | .data | .coin => true
+
+/-- Whether a closed written type is of a class, as far as its writing says: data holds no
+handle, and a coin type has the form of one. -/
+def TypeClass.admitsWritten : TypeClass → Ty → Bool
+  | .any, _ => true
+  | .data, type => type.isData fun _ => false
+  | .coin, type => type.coinForm
+
 /-- A family of types among the static parameters of a declaration. -/
 structure FamilySignature where
   /-- How many naturals the family takes. -/
   arity : Nat
-  /-- Whether its types must be coin types: types whose values can be drawn uniformly. An
-  operation that a world answers by drawing (a coin, a sample) has such a family. -/
-  coin : Bool
+  /-- What each of its types must be. -/
+  bound : TypeClass
   deriving DecidableEq
 
 /-- The static parameters of a declaration: how many naturals, and each family of types. -/
 structure StaticSignature where
   naturals : Nat
   families : List FamilySignature
-  deriving DecidableEq
-
-/-- What a type parameter of an operation must be: any type, or a coin type, a type whose
-values can be drawn uniformly. An operation that is answered by drawing (a coin, a sample)
-has such a parameter. -/
-inductive TypeClass where
-  | any
-  | coin
   deriving DecidableEq
 
 /-- The static parameters of an operation or of a kind of oracle message: how many naturals,
@@ -53,7 +69,7 @@ structure OperationStatics where
 /-- The static parameters of an operation as those of a declaration in general: a type
 parameter is a family that takes no argument. -/
 def OperationStatics.signature (statics : OperationStatics) : StaticSignature :=
-  ⟨statics.naturals, statics.types.map fun kind => ⟨0, kind == .coin⟩⟩
+  ⟨statics.naturals, statics.types.map fun bound => ⟨0, bound⟩⟩
 
 /-- Static arguments at a use, written in the scope of the use. A family is a written type in
 which the family's arguments are the innermost public naturals. -/
@@ -134,6 +150,15 @@ structure Vocabulary where
   operations : List OperationDecl
   kinds : List KindDecl
   deriving DecidableEq
+
+/-- Whether what a kind holds, is asked at and answers are data, at every type parameter of
+its classes: each is written with no handle, over type parameters that are data. A message
+whose payload held a handle would hide an oracle inside an oracle, and what is behind a
+handle would then not be what was committed. -/
+def KindDecl.isData (kind : KindDecl) : Bool :=
+  let parameters := fun position => (kind.statics.types[position]?.map (·.isData)).getD false
+  kind.payload.isData parameters && kind.index.isData parameters &&
+    kind.answer.isData parameters
 
 /-- The static arguments that give a kind's operations the kind's own types: each parameter
 of the kind, as itself. -/

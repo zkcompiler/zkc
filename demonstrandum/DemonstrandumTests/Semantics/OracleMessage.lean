@@ -67,7 +67,7 @@ example (payload : Fin 2 → Bool) :
 natural says. -/
 def table : KindDecl where
   key := key% "table"
-  statics := ⟨1, [.any]⟩
+  statics := ⟨1, [.data]⟩
   payload := .sequence (.parameter 0 []) (.parameter 0)
   index := .bounded (.parameter 0)
   answer := .parameter 0 []

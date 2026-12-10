@@ -133,12 +133,12 @@ theorem isCoin_coinOf (declaration : OperationDecl) (naturals : List Nat) (types
     (admitted : admits vocabulary declaration naturals types = true) :
     isCoin (coinType vocabulary) (coinOf types) = true := by
   simp only [admits, Bool.and_eq_true, one] at admitted
-  have coin := admitted.1.2
+  have coin := admitted.1.1.2
   cases types with
   | nil => simp [admitsTypes] at coin
   | cons type rest =>
     cases rest with
-    | nil => simpa [admitsTypes, coinOf] using coin
+    | nil => simpa [admitsTypes, ofClass, coinOf] using coin
     | cons _ _ => simp [admitsTypes] at coin
 
 /-- A node whose key is that of a declaration in scope is of that declaration: a key names
@@ -148,7 +148,7 @@ theorem declaration_of_key (target declaration : OperationDecl) (naturals : List
     (found : vocabulary.operationInScope? target.key = some target)
     (same : [target.key].contains declaration.key = true) : declaration = target := by
   simp only [admits, Bool.and_eq_true, beq_iff_eq] at admitted
-  have inScope := admitted.1.1.1
+  have inScope := admitted.1.1.1.1
   have key : declaration.key = target.key := by simpa using same
   rw [key, found] at inScope
   exact (Option.some.inj inScope).symm

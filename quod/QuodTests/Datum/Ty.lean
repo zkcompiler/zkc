@@ -276,4 +276,22 @@ example (families : List (List Nat → GroundTy)) :
 #guard (NatExpr.index 0).eval? [7] [] == none
 #guard (NatExpr.mul (.literal 2) (.add (.literal 1) (.sub (.literal 2) (.literal 3)))).eval? [] [] == none
 
+
+/-! ## Data and the form of a coin type -/
+
+-- A written type is data where it holds no handle; a family parameter is data where its
+-- class says so.
+example : (Ty.tuple [.bool, .sequence (.primitive key% "field") (.parameter 0)]).isData
+    (fun _ => false) = true := rfl
+example : (Ty.variant [.tuple [], .handle key% "word" [.literal 2] []]).isData
+    (fun _ => true) = false := rfl
+example : (Ty.sequence (.parameter 0 []) (.literal 4)).isData (fun _ => false) = false := rfl
+example : (Ty.sequence (.parameter 0 []) (.literal 4)).isData (· == 0) = true := rfl
+
+-- The form of a coin type: no natural without a bound, no bytes, no case, no handle.
+example : (Ty.tuple [.bool, .bounded (.literal 7), .sequence (.primitive key% "field")
+    (.parameter 0)]).coinForm = true := rfl
+example : [Ty.nat, .bytes, .variant [.bool], .handle key% "word" [] [], .parameter 0 []].map
+    (·.coinForm) = [false, false, false, false, false] := rfl
+
 end QuodTests.Datum.Ty

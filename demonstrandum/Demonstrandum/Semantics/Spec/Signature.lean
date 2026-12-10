@@ -32,7 +32,10 @@ bytes, the item of a sequence) mean the same in every model: no interpretation g
 none can replace them.
 
 SKELETON: real, except the core functions, a hole. Owed: that the meaning of checked code
-has no operation outside its interface (with `eval`).
+has no operation outside its interface (with `eval`); that a kind of data as it is written
+holds, is asked at and answers data at every ground instance whose types are of its classes;
+the class of a function's family, which is declared and which nothing reads yet (a format is
+of data, and no check of a use says so).
 -/
 
 namespace Demonstrandum
@@ -87,6 +90,24 @@ termination_by structural type => type
 def isCoinAll (coin : Key → Bool) : List GroundTy → Bool
   | [] => true
   | type :: rest => isCoin coin type && isCoinAll coin rest
+termination_by structural types => types
+
+end
+
+mutual
+
+/-- Whether a ground type is data: it holds no handle of an oracle message. -/
+def isData : GroundTy → Bool
+  | .bool | .nat | .bytes | .bounded _ | .primitive _ => true
+  | .sequence length item => everyPosition length fun position => isData (item position)
+  | .tuple items | .variant items => isDataAll items
+  | .handle _ _ _ => false
+termination_by structural type => type
+
+/-- Whether every ground type of a list is data. -/
+def isDataAll : List GroundTy → Bool
+  | [] => true
+  | type :: rest => isData type && isDataAll rest
 termination_by structural types => types
 
 end
@@ -286,23 +307,40 @@ end
 
 /-! ## The one signature -/
 
+/-- Whether a ground type is of a class. -/
+def ofClass (coin : Key → Bool) : TypeClass → GroundTy → Bool
+  | .any, _ => true
+  | .data, type => isData type
+  | .coin, type => isCoin coin type
+
 /-- Whether ground types are admitted as the type parameters of an operation: as many as
-declared, and a coin type where one is asked for. -/
+declared, each of the class that is asked for. -/
 def admitsTypes (coin : Key → Bool) : List TypeClass → List GroundTy → Bool
   | [], [] => true
-  | kind :: kinds, type :: types =>
-    (kind != .coin || isCoin coin type) && admitsTypes coin kinds types
+  | bound :: bounds, type :: types => ofClass coin bound type && admitsTypes coin bounds types
   | _, _ => false
+
+/-- Whether the kind of an operation's key is one of data, as its declaration is written;
+true of a key that is of no kind. It is a fact of the declaration and not of the node, so it
+is decided at any naturals. -/
+def kindIsData (vocabulary : Vocabulary) : OperationKey → Bool
+  | .declared _ => true
+  | .ofKind kind _ =>
+    match vocabulary.kind? kind with
+    | some declaration => declaration.isData
+    | none => true
 
 /-- Whether a declaration at static values is a node over a vocabulary: the declaration is
 the one in scope for its key, the naturals are as many as declared, the types are admitted,
-and the reply type has a value. What answers an operation has no way to fail, so a
-declaration at static values where its reply has no value is no operation. -/
+what a kind holds is data, and the reply type has a value. What answers an operation has no
+way to fail, so a declaration at static values where its reply has no value is no
+operation. -/
 def admits (vocabulary : Vocabulary) (declaration : OperationDecl) (naturals : List Nat)
     (types : List GroundTy) : Bool :=
   vocabulary.operationInScope? declaration.key == some declaration &&
     naturals.length == declaration.statics.naturals &&
     admitsTypes (coinType vocabulary) declaration.statics.types types &&
+    kindIsData vocabulary declaration.key &&
     hasValue ((Statics.ofTypes naturals types).ground declaration.reply)
 
 variable {vocabulary : Vocabulary}
