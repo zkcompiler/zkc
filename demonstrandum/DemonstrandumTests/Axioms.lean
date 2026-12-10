@@ -71,8 +71,7 @@ info: [Demonstrandum.GoalStatement, Demonstrandum.coreFunction, Demonstrandum.co
   Demonstrandum.Interpretation.apply_read,
   Demonstrandum.Line.nonInteractive_le, Demonstrandum.Line.route,
   Demonstrandum.Package.committed_le, Demonstrandum.Package.directRoute,
-  Demonstrandum.Package.route, Demonstrandum.RoundByRound.salted,
-  Demonstrandum.RoundByRound.stateRestoration,
+  Demonstrandum.Package.route, Demonstrandum.RoundByRound.stateRestoration,
   Demonstrandum.RoundByRound.stateRestoration_of_errors, Quod.Datum.Def.check,
   Quod.Datum.Description.check, Quod.Datum.Package.check, Quod.Datum.Scheme.tag,
   Quod.Datum.Store.reach]
