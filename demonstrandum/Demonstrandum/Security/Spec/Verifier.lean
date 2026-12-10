@@ -10,9 +10,15 @@ The theory speaks of a hearing process and reads no value. A protocol enters it 
 function: the program of the public verifier roles, a process, is read as a hearing process.
 Where the program hears what a role outside says, a universal value is heard and read at the
 type of the program's own node, and a value that does not read there is a rejection, as in a
-run. Where it draws a coin and says it, a coin of the node's type is said. Any other node is
-a rejection, and so is an exit: a verifier that takes part in a public-coin interaction does
-nothing else before its decision.
+run. Where it draws a coin and says it, a coin of the node's type is said. The program's
+rejection is a rejection.
+
+The process ends with the program's result, or with none. It has none where the program
+stops, and where the program does what a public-coin verifier does not: any other operation
+before its decision. A game reads an end with no result as it reads a stop: for the
+adversary where the adversary wins by an acceptance, and as a failure where the honest code
+must accept. So no statement about a program holds by a rejection that the program did not
+make.
 
 So a step of a path of a program is a universal value that was heard, or a coin with its
 ground type, and a path compares no node with another: following a program along a path
@@ -50,8 +56,8 @@ def hearsValue : OperationKey → Bool
 each reply. -/
 def hearingAt (I : Interpretation vocabulary) {α : Type} (operation : Operation I)
     (after : El I.carrier operation.reply →
-      Hearing (Val I.carrier) (CoinTypeOf vocabulary) (CoinOf I) α) :
-    Hearing (Val I.carrier) (CoinTypeOf vocabulary) (CoinOf I) α :=
+      Hearing (Val I.carrier) (CoinTypeOf vocabulary) (CoinOf I) (Option α)) :
+    Hearing (Val I.carrier) (CoinTypeOf vocabulary) (CoinOf I) (Option α) :=
   if hearsValue operation.declaration.key then
     .hear fun message =>
       match decode I.carrier operation.reply message with
@@ -62,18 +68,20 @@ def hearingAt (I : Interpretation vocabulary) {α : Type} (operation : Operation
     have same := declaration_of_key Core.coin declaration naturals types admitted rfl coin
     subst same
     exact .coin ⟨coinOf types, isCoin_coinOf Core.coin naturals types rfl admitted⟩ after
-  else .reject
+  else .done none
 
-/-- The hearing process of a verifier's program. -/
+/-- The hearing process of a verifier's program: it ends with the program's result, or with
+none where the program stops or is no public-coin verifier. -/
 def hearingOf (I : Interpretation vocabulary) {α : Type} :
-    Process I α → Hearing (Val I.carrier) (CoinTypeOf vocabulary) (CoinOf I) α :=
+    Process I α → Hearing (Val I.carrier) (CoinTypeOf vocabulary) (CoinOf I) (Option α) :=
   OracleComp.construct
-    (C := fun _ => Hearing (Val I.carrier) (CoinTypeOf vocabulary) (CoinOf I) α)
-    Hearing.done
+    (C := fun _ => Hearing (Val I.carrier) (CoinTypeOf vocabulary) (CoinOf I) (Option α))
+    (fun result => .done (some result))
     fun asked _ after =>
       match asked, after with
       | .inl operation, after => hearingAt I operation after
-      | .inr _, _ => .reject
+      | .inr .reject, _ => .reject
+      | .inr .stop, _ => .done none
 
 end
 
