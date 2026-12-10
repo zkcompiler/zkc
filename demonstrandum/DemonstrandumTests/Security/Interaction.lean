@@ -41,6 +41,14 @@ example : hearing.blocksAtMost 1 := by
   intro first bit
   by_cases one : bit = 1 <;> simp [one, Hearing.blocksInside, Hearing.blocksAtMost]
 
+/-- The errors of the blocks of a path sum to the error of its one block, which starts after
+the first value: a bound of the error at each first value is a bound of every path. -/
+example (keyed : List Nat → ENNReal) (bound : ENNReal) (below : ∀ first, keyed [first] ≤ bound) :
+    hearing.errorsAtMost keyed [] bound := by
+  intro first
+  refine ⟨0, by simpa using below first, fun bit => ?_⟩
+  by_cases one : bit = 1 <;> simp [one, Hearing.errorsInside, Hearing.errorsAtMost]
+
 /-! ## The coins of a block from one seed -/
 
 /-- A seed holds a bit and a coin up to three; a coin of any other type has no draw. -/

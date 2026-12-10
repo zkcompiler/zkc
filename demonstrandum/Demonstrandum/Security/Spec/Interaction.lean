@@ -167,6 +167,31 @@ def blocksInside : Hearing Message CoinType Coin Transcript → Nat → Prop
 
 end
 
+mutual
+
+/-- The errors of the blocks of every branch of a hearing process sum to at most a bound.
+`keyed` is the error of a block that starts after heard values, and `heard` the values heard
+so far. -/
+def errorsAtMost (keyed : List Message → ENNReal) :
+    Hearing Message CoinType Coin Transcript → List Message → ENNReal → Prop
+  | .done _, _, _ => True
+  | .reject, _, _ => True
+  | .hear next, heard, bound =>
+    ∀ message, (next message).errorsAtMost keyed (heard ++ [message]) bound
+  | .coin _ next, heard, bound =>
+    ∃ rest, keyed heard + rest ≤ bound ∧ ∀ value, (next value).errorsInside keyed heard rest
+
+/-- The same for a hearing process inside a block whose error is counted already. -/
+def errorsInside (keyed : List Message → ENNReal) :
+    Hearing Message CoinType Coin Transcript → List Message → ENNReal → Prop
+  | .done _, _, _ => True
+  | .reject, _, _ => True
+  | .hear next, heard, bound =>
+    ∀ message, (next message).errorsAtMost keyed (heard ++ [message]) bound
+  | .coin _ next, heard, bound => ∀ value, (next value).errorsInside keyed heard bound
+
+end
+
 end Hearing
 
 /-- A draw is within a ratio at a hearing process: every event of the coins of its block has,
