@@ -142,8 +142,8 @@ example : nowhere (over [] [2, 1, 0, 0]) .results = true := by decide
 A step holds no statement, so no program of a description runs a body under a package. -/
 
 example :
-    ((project { schnorr with packages := [⟨0, [], unit, [], []⟩] } [0]).map (·.packages.length),
-      (decision { schnorr with packages := [⟨0, [], unit, [], []⟩] }).map (·.packages.length)) =
+    ((project { schnorr with packages := [⟨0, [], unit, [], ⟨[], []⟩⟩] } [0]).map (·.packages.length),
+      (decision { schnorr with packages := [⟨0, [], unit, [], ⟨[], []⟩⟩] }).map (·.packages.length)) =
       (.ok 0, .ok 0) := rfl
 
 /-! ## A call is of a description that is called, with a player for each of its roles -/

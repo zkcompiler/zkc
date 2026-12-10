@@ -73,9 +73,11 @@ mutual
 /-- The meaning of code in hand, an instance: the naturals that it is given are the
 instance's own and then the definition's. The meaning is the definition's at its own
 naturals, in the environment of the instance's families at the instance's naturals and of
-the meanings of what fills its slots and packages, each at its leading naturals there. -/
+the meanings of what fills its slots and packages, each at its leading naturals there. What
+the instance binds its interfaces' parameters to is no part of a meaning: an interface says
+which operations a process may hold, and a process holds its operations itself. -/
 def meaning {vocabulary : Vocabulary} (I : Interpretation vocabulary) : Resolved → Meaning I
-  | .mk code naturals families slots packages => fun given =>
+  | .mk code naturals families _ slots packages => fun given =>
     eval I
       ⟨families.map (Ty.family (given.take naturals) [] []),
         meanings I (given.take naturals) slots,
@@ -84,7 +86,7 @@ def meaning {vocabulary : Vocabulary} (I : Interpretation vocabulary) : Resolved
 
 /-- The meaning of a package in hand. -/
 def packageMeaning {vocabulary : Vocabulary} (I : Interpretation vocabulary) : ResolvedPackage → PackageMeaning I
-  | .mk code naturals families slots packages => fun given =>
+  | .mk code naturals families _ slots packages => fun given =>
     evalPackage I
       ⟨families.map (Ty.family (given.take naturals) [] []),
         meanings I (given.take naturals) slots,

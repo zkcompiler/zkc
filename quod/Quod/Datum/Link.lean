@@ -17,7 +17,7 @@ A linked item is an instance of its item, with naturals of its own that lead the
 linked item at leading naturals.
 
 SKELETON: the data and `resolve` are real, and the check of an instance in hand is
-`Resolved.fits`. Owed: canonical bytes; the check of a linked description, whose called
+`Resolved.fits`, of a whole tree of fillers `Resolved.linked`. Owed: canonical bytes; the check of a linked description, whose called
 descriptions have no form in hand; `reach`, a hole.
 -/
 
@@ -39,6 +39,8 @@ structure Linked where
   /-- Written types over the instance's naturals, with a family's own arguments as the
   innermost public naturals. -/
   families : List Ty
+  /-- What each parameter of the item's interfaces is bound to. -/
+  interfaces : List (List OperationKey)
   slots : List Filler
   packages : List Filler
   protocols : List Filler
@@ -77,7 +79,7 @@ def Store.resolveWithin (store : Store) : (depth : Nat) → Digest → Option Re
           (·, filler.leading) <$> store.resolveWithin depth filler.item
         let packages ← linked.packages.mapM fun filler =>
           (·, filler.leading) <$> store.resolvePackageWithin depth filler.item
-        pure (.mk code linked.naturals linked.families slots packages)
+        pure (.mk code linked.naturals linked.families linked.interfaces slots packages)
       | _ => none
     | _ => none
 
@@ -93,7 +95,7 @@ def Store.resolvePackageWithin (store : Store) : (depth : Nat) → Digest → Op
           (·, filler.leading) <$> store.resolveWithin depth filler.item
         let packages ← linked.packages.mapM fun filler =>
           (·, filler.leading) <$> store.resolvePackageWithin depth filler.item
-        pure (.mk code linked.naturals linked.families slots packages)
+        pure (.mk code linked.naturals linked.families linked.interfaces slots packages)
       | _ => none
     | _ => none
 

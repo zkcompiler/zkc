@@ -19,14 +19,15 @@ meta def named (name : String) : Digest := .of name.toUTF8
 the check with `m` of its own and its slot filled by the query at `m`. -/
 meta def store : Store :=
   ⟨[(named "check", .definition check), (named "query", .definition batchQuery),
-    (named "query linked", .linked ⟨named "query", 0, [], [], [], []⟩),
+    (named "query linked", .linked ⟨named "query", 0, [], [], [], [], []⟩),
     (named "check linked",
-      .linked ⟨named "check", 1, [batchOracle], [⟨named "query linked", [.parameter 0]⟩], [], []⟩)]⟩
+      .linked ⟨named "check", 1, [batchOracle], [[queryCodeword]],
+        [⟨named "query linked", [.parameter 0]⟩], [], []⟩)]⟩
 
 -- The linked check in hand is an instance that fits, with the two naturals that a caller
 -- sees: its own and the check's.
 #guard ((store.resolve (named "check linked")).map fun code =>
-  (code.fits, code.signature.naturals)) == some (true, 2)
+  (code.linked, code.signature.naturals)) == some (true, 2)
 
 -- A definition is no linked item, and a linked item whose filler the store lacks has no
 -- code in hand.
