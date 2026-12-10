@@ -68,15 +68,6 @@ open Quod.Datum
 
 variable {vocabulary : Vocabulary} {I : Interpretation vocabulary}
 
-/-- An operation, performed. -/
-def perform (operation : Operation I) : Process I (El I.carrier operation.reply) :=
-  liftM ((signature I).query (.inl operation))
-
-/-- An exit: the run ends here, at any type. -/
-def exit (which : Exit) {α : Type} : Process I α :=
-  (liftM ((signature I).query (.inr which)) : Process I Empty) >>= fun impossible =>
-    nomatch impossible
-
 /-- A universal value read at a type; a rejection where there is none or it does not read. -/
 def readAt (type : GroundTy) (value : Option (Val I.carrier)) : Process I (El I.carrier type) :=
   match value.bind (decode I.carrier type) with

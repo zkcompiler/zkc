@@ -51,8 +51,6 @@ blocks exactly the statements that depend on it.
 | `datum.link.reach` | `Store.reach` | `quod/Quod/Datum/Link.lean` | everything that a linked item reaches |
 | `datum.scheme.tag` | `Scheme.tag` | `quod/Quod/Datum/Scheme.lean` | the tag of a scheme |
 | `semantics.core` | `coreFunction` | `demonstrandum/Demonstrandum/Semantics/Spec/Signature.lean` | the meaning of the core functions |
-| `semantics.eval` | `eval` | `demonstrandum/Demonstrandum/Semantics/Spec/Eval.lean` | the interpreter of a definition |
-| `semantics.evalPackage` | `evalPackage` | `demonstrandum/Demonstrandum/Semantics/Spec/Eval.lean` | the interpreter of a package |
 | `semantics.cost` | `cost` | `demonstrandum/Demonstrandum/Semantics/Spec/Eval.lean` | the cost of code |
 | `semantics.instantiate` | `eval_instantiate` | `demonstrandum/Demonstrandum/Semantics/Instantiate.lean` | the proof of the law of instantiation |
 | `security.games` | `property` | `demonstrandum/Demonstrandum/Security/Spec/GoalStatement.lean` | the game of each property |

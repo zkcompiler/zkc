@@ -108,8 +108,10 @@ inductive Expression where
   /-- A value of a variant: the case by position, and its payload. -/
   | inject (position : Nat) (payload : Nat)
   | sequence (items : List Nat)
-  /-- The same value at the binder's type. Where it does not fit, the run stops. -/
-  | recast (value : Nat)
+  /-- A value of type `source` at the binder's type: the same value, where the two types are
+  one type at the run (`Ty.sameAt`). Where they are not, the run stops. The value is not
+  read: a natural below one bound that is given another bound is a function's work. -/
+  | recast (source : Ty) (value : Nat)
 
 /-- The two exits of a run. Neither is an operation: no package provides one, and nothing is
 answered to one. A run ends at an exit, with the exit as its outcome. An exit binds a value of
@@ -198,7 +200,7 @@ def Expression.rename {m : Type → Type} [Monad m] (rename : Nat → m Nat) :
   | .project source position => (.project · position) <$> rename source
   | .inject position payload => .inject position <$> rename payload
   | .sequence items => .sequence <$> items.mapM rename
-  | .recast value => .recast <$> rename value
+  | .recast source value => .recast source <$> rename value
 
 /-- What a definition, a package and a description share. -/
 structure Header where

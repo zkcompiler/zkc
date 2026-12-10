@@ -1,0 +1,224 @@
+module
+
+import Demonstrandum.Semantics.Spec.Run
+import Demonstrandum.Semantics.Spec.Exits
+import DemonstrandumTests.KernelRfl
+
+/-! The interpreter on small definitions over the core operations, one kind of statement at a
+time. Each meaning is computed: the equations are by evaluation, and where a stop is followed
+by more code, by the law that an exit ends a process. Code that its check would refuse
+stops. -/
+
+namespace DemonstrandumTests.Semantics.Eval
+
+open Demonstrandum Quod.Datum
+
+abbrev vocabulary : Vocabulary := ⟨[], [], [], []⟩
+
+variable (I : Interpretation vocabulary)
+
+/-- A definition of a body: nothing else of it is read by the interpreter. -/
+def code (body : Body) : Def where
+  vocabulary := vocabulary
+  families := []
+  interfaces := []
+  slots := []
+  packages := []
+  signature := ⟨0, [], .bool, ⟨[], []⟩⟩
+  body := body
+
+/-- The meaning of a body with nothing linked, at naturals and values. -/
+abbrev run (body : Body) (naturals : List Nat) (values : List (Val I.carrier)) :
+    Process I (Val I.carrier) :=
+  eval I ⟨[], [], []⟩ (code body) naturals values
+
+def one : Statement := .compute .nat (.natural (.literal 1))
+def two : Statement := .compute .nat (.natural (.literal 2))
+
+/-! ## Expressions -/
+
+-- The parameters are in scope, the last one nearest; a tuple, a projection, a case, a
+-- sequence.
+example (first second : Val I.carrier) :
+    run I (.mk [.compute (.tuple [.bool, .bool]) (.tuple [1, 0])] 0) [] [first, second] =
+      pure (.tuple [first, second]) := rfl
+
+example (first second : Val I.carrier) :
+    run I (.mk [.compute (.tuple [.bool, .bool]) (.tuple [1, 0]),
+      .compute .bool (.project 0 1)] 0) [] [first, second] = pure second := rfl
+
+example (value : Val I.carrier) :
+    run I (.mk [.compute (.variant [.bool, .bool]) (.inject 1 0)] 0) [] [value] =
+      pure (.inject 1 value) := rfl
+
+example (first second : Val I.carrier) :
+    run I (.mk [.compute (.sequence .bool (.literal 2)) (.sequence [1, 0])] 0) [] [first, second] =
+      pure (.sequence #[first, second]) := rfl
+
+-- A natural is a static expression at the definition's naturals, evaluated strictly: a
+-- subtraction below zero has no value, and the run stops.
+example : run I (.mk [.compute .nat (.natural (.sub (.parameter 0) (.literal 2)))] 0) [5] [] =
+    pure (.nat 3) := rfl
+example : run I (.mk [.compute .nat (.natural (.sub (.parameter 0) (.literal 2)))] 0) [1] [] =
+    exit .stop := exit_bind .stop _
+
+-- A position out of scope, and a projection of what is no tuple: a stop.
+example : run I (.mk [.compute .bool (.tuple [3])] 0) [] [] = exit .stop := exit_bind .stop _
+example : run I (.mk [one, .compute .bool (.project 0 0)] 0) [] [] = exit .stop := exit_bind .stop _
+example : run I (.mk [one] 4) [] [] = exit .stop := rfl
+
+-- A recast between two ways to write one type at the run is the value; where they are two
+-- types there, a stop.
+def quarter : Ty := .sequence .bool (.div (.parameter 0) (.literal 4))
+def halfOfHalf : Ty := .sequence .bool (.div (.div (.parameter 0) (.literal 2)) (.literal 2))
+def third : Ty := .sequence .bool (.div (.parameter 0) (.literal 3))
+
+example (value : Val I.carrier) :
+    run I (.mk [.compute quarter (.recast halfOfHalf 0)] 0) [12] [value] = pure value := rfl
+example (value : Val I.carrier) :
+    run I (.mk [.compute quarter (.recast third 0)] 0) [12] [value] = exit .stop := exit_bind .stop _
+
+/-! ## Branches -/
+
+/-- The arms give their position. -/
+def arms : List Body := [.mk [.compute .nat (.natural (.literal 0))] 0, .mk [one] 0, .mk [two] 0]
+
+-- A Boolean takes the first arm where it is false; a natural its arm, and the last arm for
+-- the rest; a variant its case's arm, in which the payload is the latest value.
+example : run I (.mk [.compute .bool (.boolean true), .branch .nat .boolean 0 arms] 0) [] [] =
+    pure (.nat 1) := rfl
+example : run I (.mk [.compute .bool (.boolean false), .branch .nat .boolean 0 arms] 0) [] [] =
+    pure (.nat 0) := rfl
+example : run I (.mk [one, .branch .nat .natural 0 arms] 0) [] [] = pure (.nat 1) := rfl
+example : run I (.mk [.compute .nat (.natural (.literal 7)), .branch .nat .natural 0 arms] 0)
+    [] [] = pure (.nat 2) := rfl
+example (payload : Val I.carrier) :
+    run I (.mk [.compute (.variant [.bool, .bool]) (.inject 1 0),
+      .branch .bool .variant 0 [.mk [one] 0, .mk [] 0]] 0) [] [payload] = pure payload := rfl
+
+-- A subject of another form than the branch reads, and a case with no arm: a stop.
+example : run I (.mk [one, .branch .nat .boolean 0 arms] 0) [] [] = exit .stop := exit_bind .stop _
+example (payload : Val I.carrier) :
+    run I (.mk [.compute (.variant [.bool, .bool]) (.inject 5 0),
+      .branch .bool .variant 0 [.mk [one] 0, .mk [] 0]] 0) [] [payload] = exit .stop := exit_bind .stop _
+
+/-! ## Operations and exits -/
+
+def draw : Operation I := ⟨Core.coin, [], [.bool], rfl, ()⟩
+def say (value : Bool) : Operation I := ⟨Core.send, [], [.bool], rfl, (value, ())⟩
+
+def coin : Statement := .op .bool Core.coin.key ⟨[], [.bool]⟩ []
+
+-- An operation is a node at its static arguments and values, and its reply is bound.
+example : run I (.mk [coin, .op (.tuple []) Core.send.key ⟨[], [.bool]⟩ [0]] 1) [] [] = (do
+    let value : Bool ← perform (draw I)
+    let _ : Unit ← perform (say I value)
+    pure (.bool value)) := rfl
+
+-- No node: a coin at a type whose values cannot be drawn, a value that does not read at the
+-- declared type, a key that no declaration has. Each is a stop.
+example : run I (.mk [.op .nat Core.coin.key ⟨[], [.nat]⟩ []] 0) [] [] = exit .stop := exit_bind .stop _
+example : run I (.mk [one, .op (.tuple []) Core.send.key ⟨[], [.bool]⟩ [0]] 0) [] [] =
+    exit .stop := exit_bind .stop _
+example : run I (.mk [.op .nat (.declared key% "absent") ⟨[], []⟩ []] 0) [] [] = exit .stop :=
+  exit_bind .stop _
+
+-- An exit ends the run where it stands: whatever code follows it is no part of the meaning.
+example (rest : List Statement) (result : Nat) :
+    run I (.mk (.exit .reject :: rest) result) [] [] = exit .reject := exit_bind .reject _
+
+/-! ## Loops -/
+
+-- To the bound: the state through the rounds, and the item of each round. Here the state is
+-- the last coin, and the item of a round the state before it.
+example (start : Val I.carrier) :
+    run I (.mk [.loop (.tuple [.bool, .sequence .bool (.literal 2)]) (.parameter 0) .bool 0 .bool
+      (.mk [coin, .compute (.tuple [.bool, .bool]) (.tuple [0, 1])] 0)] 0) [2] [start] = (do
+    let first : Bool ← perform (draw I)
+    let second : Bool ← perform (draw I)
+    pure (.tuple [.bool second, .sequence #[start, .bool first]])) := by kernel_rfl
+
+-- The round is the innermost public natural of the body.
+example (start : Val I.carrier) :
+    run I (.mk [.loop (.tuple [.bool, .sequence .nat (.literal 3)]) (.literal 3) .bool 0 .nat
+      (.mk [.compute .nat (.natural (.index 0)),
+        .compute (.tuple [.bool, .nat]) (.tuple [1, 0])] 0)] 0) [] [start] =
+      pure (.tuple [start, .sequence #[.nat 0, .nat 1, .nat 2]]) := rfl
+
+/-- A round of a search over a Boolean state. The first round draws the state anew and goes
+on; every later round ends with the state as the result. -/
+def attempt : Body := .mk [
+  .compute .nat (.natural (.index 0)),
+  .branch (.variant [.bool, .bool]) .natural 0 [
+    .mk [coin, .compute (.variant [.bool, .bool]) (.inject 0 0)] 0,
+    .mk [.compute (.variant [.bool, .bool]) (.inject 1 1)] 0]] 0
+
+def searching (bound : Nat) : Body :=
+  .mk [.search (.variant [.bool, .bool]) (.literal bound) .bool 0 .bool attempt] 0
+
+-- Up to the bound: the rounds go on until one gives a result, and no round is done after
+-- it; where none does, the state after the last round.
+example (start : Val I.carrier) : run I (searching 5) [] [start] = (do
+    let first : Bool ← perform (draw I)
+    pure (.inject 1 (.bool first))) := by kernel_rfl
+example (start : Val I.carrier) : run I (searching 1) [] [start] = (do
+    let first : Bool ← perform (draw I)
+    pure (.inject 0 (.bool first))) := by kernel_rfl
+example (start : Val I.carrier) : run I (searching 0) [] [start] = pure (.inject 0 start) := rfl
+
+/-! ## A call -/
+
+-- A call is the meaning of its slot at the naturals and the values of the call.
+example (callee : Meaning I) (value : Val I.carrier) :
+    eval I ⟨[], [callee], []⟩
+      (code (.mk [.call .bool 0 [.add (.parameter 0) (.literal 1)] [0]] 0)) [4] [value] =
+      callee [5] [value] >>= pure := rfl
+
+-- A slot that the environment lacks: a stop.
+example (value : Val I.carrier) :
+    run I (.mk [.call .bool 0 [] [0]] 0) [] [value] = exit .stop := exit_bind .stop _
+
+/-! ## A body under a package -/
+
+/-- A package with a Boolean state that answers a role's hearing of a coin with its state,
+and turns the state over. In the body of its operation the state is the latest value. -/
+def turning : Package where
+  vocabulary := vocabulary
+  families := []
+  interfaces := []
+  slots := []
+  packages := []
+  signature := ⟨0, [], .bool, [Core.getCoin.key], ⟨[], []⟩⟩
+  operations := [.mk [
+    .branch .bool .boolean 0 [.mk [.compute .bool (.boolean true)] 0,
+      .mk [.compute .bool (.boolean false)] 0],
+    .compute (.tuple [.bool, .bool]) (.tuple [0, 1])] 0]
+
+def getCoin : Statement := .op .bool Core.getCoin.key ⟨[], [.bool]⟩ []
+
+-- The body's operations that the package provides are answered by the package from its
+-- state, and are no node of the meaning; every other operation is still one. The value is
+-- the body's result and the package's last state.
+example : eval I ⟨[], [], [evalPackage I ⟨[], [], []⟩ turning]⟩
+    (code (.mk [.compute .bool (.boolean false),
+      .run (.tuple [.tuple [.bool, .bool, .bool], .bool])
+        (.mk [getCoin, getCoin, coin, .compute (.tuple [.bool, .bool, .bool]) (.tuple [2, 1, 0])] 0)
+        0 [] [] 0] 0)) [] [] = (do
+    let own : Bool ← perform (draw I)
+    pure (.tuple [.tuple [.bool false, .bool true, .bool own], .bool false])) := rfl
+
+-- An exit under a package ends the run: a package answers no exit.
+example : eval I ⟨[], [], [evalPackage I ⟨[], [], []⟩ turning]⟩
+    (code (.mk [.compute .bool (.boolean false),
+      .run (.tuple [.bool, .bool]) (.mk [getCoin, .exit .reject] 0) 0 [] [] 0] 0)) [] [] =
+    exit .reject := eq_exit_of_exitAt rfl
+
+/-! ## What a definition assumes -/
+
+-- A definition whose vocabulary the interpretation's does not hold stops: its copy of a
+-- declaration is what it was checked against.
+example : eval I ⟨[], [], []⟩
+    { code (.mk [one] 0) with vocabulary := ⟨[⟨key% "field", true⟩], [], [], []⟩ } [] [] =
+    exit .stop := rfl
+
+end DemonstrandumTests.Semantics.Eval

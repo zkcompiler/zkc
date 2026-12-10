@@ -201,7 +201,9 @@ def halve : Def where
   body := .mk [
     .compute (.sequence field (.div (.div (.parameter 0) (.pow (.literal 2) (.parameter 1))) (.literal 2)))
       (.function key% "table.fold" ⟨[.div (.parameter 0) (.pow (.literal 2) (.parameter 1))], []⟩ [0]),
-    .compute (table (.parameter 0) (.add (.parameter 1) (.literal 1))) (.recast 0)] 0
+    .compute (table (.parameter 0) (.add (.parameter 1) (.literal 1)))
+      (.recast (.sequence field
+        (.div (.div (.parameter 0) (.pow (.literal 2) (.parameter 1))) (.literal 2))) 0)] 0
 
 /-- The family that the generic loop is linked at: its arguments are the innermost public
 naturals, the first outermost. -/

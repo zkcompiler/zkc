@@ -30,7 +30,8 @@ system. Lake writes the outputs of a package to its `.lake/` directory, which gi
 | `Quod.Datum.Bytes` | the canonical bytes: the one form in which a datum is written, read and hashed |
 | `Quod.Datum.Digest` | the digest of canonical bytes (SHA-256) |
 | `Quod.Datum.Key` | the key of a declaration of the vocabulary |
-| `Quod.Datum.Ty` | static expressions and written types, their ground types at values of the static parameters, a fact at every position, the equality of ground types as a comparison, instantiation, shape, equality, the check of scope, and their canonical bytes |
+| `Quod.Datum.Ty` | static expressions and written types, instantiation, shape, equality, the check of scope, and their canonical bytes |
+| `Quod.Datum.Ground` | the ground types of written types at values of the static parameters, a fact at every position, the equality of ground types as a comparison, and whether two written types are one type at a run |
 | `Quod.Datum.Vocabulary` | the declarations of a unit: primitive types, functions, operations and kinds of oracle message; whether one vocabulary holds the declarations of another, which is how what a unit gives is stated at the vocabulary of code of several units |
 | `Quod.Datum.Core` | the declarations that every unit has: the operations of an interaction and the core functions |
 | `Quod.Datum.Def` | definitions and packages: expressions, statements, bodies, interfaces with parameters, signatures, slots |
@@ -50,8 +51,8 @@ system. Lake writes the outputs of a package to its `.lake/` directory, which gi
 | `Demonstrandum.Substrate` | re-exports what the meaning of code needs of the probability library: computations with oracles, and handlers with a state |
 | `Demonstrandum.Probability` | re-exports distributions and the relational logic |
 | `Demonstrandum.Semantics.Spec.Value` | the values of code, in a universal form and typed, with the round trip between the two, the function that builds a sequence from a computation at each position, and the two shapes of a loop over it: to its bound with an item of each round, and up to its bound until a round gives a result; it imports the datum only |
-| `Demonstrandum.Semantics.Spec.Signature` | the interpretation of a vocabulary, and the meanings of its functions found among what the units give; an operation at its static values as a query; the signature of an interface |
-| `Demonstrandum.Semantics.Spec.Eval` | the meaning of a definition and of a package, and the cost of code |
+| `Demonstrandum.Semantics.Spec.Signature` | the interpretation of a vocabulary, and the meanings of its functions found among what the units give; an operation at its static values as a query; a process, an operation performed and an exit, with the law that a process at an exit is that exit; the signature of an interface |
+| `Demonstrandum.Semantics.Spec.Eval` | the interpreter: the meaning of a definition and of a package by recursion on the code, the meaning of code in hand, and the cost of code |
 | `Demonstrandum.Semantics.Spec.Exits` | the run of a computation with the two exits, and how its outcome is read |
 | `Demonstrandum.Semantics.Spec.Run` | the run of an interaction: one side that asks and the sides that answer it, each a set of roles with its program; the run of two sides is the run with one side that answers |
 | `Demonstrandum.Semantics.Exits` | the equations of a run with exits |
@@ -98,7 +99,10 @@ A test is a `#guard` in a module of `QuodTests` or `DemonstrandumTests`, or an `
 that the kernel checks: it runs when the module is built, says nothing when it holds and
 fails the build when it does not. A test module names what it runs
 by `meta import`, because the code runs while the module is elaborated; a test that the kernel
-checks (an `example` closed by `rfl`) needs the plain `import` beside it. To run one module's
+checks (an `example` closed by `rfl`) needs the plain `import` beside it. Where the two sides
+of an equation are computed but the elaborator's own comparison is slow, or does no arithmetic
+because a variable stands in the term, a test of `DemonstrandumTests` closes it by
+`kernel_rfl`, which leaves the comparison to the kernel. To run one module's
 tests: `cd quod && lake build QuodTests.Datum.Bytes`.
 
 ## CI
