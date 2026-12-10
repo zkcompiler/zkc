@@ -13,9 +13,14 @@ holds; the public ones are held by everyone.
 A block of steps yields several values, with different holders: the output claim, which is
 public, and what each role keeps of its own.
 
-SKELETON: the data is real. Owed: canonical bytes; the check of a
-description (who holds what a step reads; that the declared types are the computed ones); a
-loop whose number of rounds is known only at run time.
+A step of one role does one thing: it computes, it calls a definition, or it performs an
+operation of its own. What a role does with a loop, a branch or a package of its own is a
+definition that it calls. So a step holds no statement inside it, and every position that a
+step names is a value of the joint environment.
+
+SKELETON: the data is real. Owed: canonical bytes; the check of a description (that the
+declared types are the computed ones); a loop whose number of rounds is known only at run
+time.
 -/
 
 namespace Quod.Datum
@@ -59,17 +64,28 @@ structure Carried where
   type : Ty
   initial : Nat
 
+/-- What a step computes with no operation: a value, or a call of a slot at naturals and
+values. It binds one value of type `type`. -/
+inductive Action where
+  | compute (type : Ty) (value : Expression)
+  | call (type : Ty) (slot : Nat) (naturals : List NatExpr) (arguments : List Nat)
+
 mutual
 
 /-- A step of a description. -/
 inductive Step where
-  /-- A statement of one role; only that role holds its value. -/
-  | own (role : Nat) (statement : Statement)
-  /-- A statement that every role runs on public values, with no operation; public. -/
-  | shared (statement : Statement)
-  /-- A role sends a value it holds. `receivers` is empty for a public send. Binds the value
-  as the sender and the receivers hold it. -/
-  | send (sender : Nat) (receivers : List Nat) (type : Ty) (value : Nat)
+  /-- One role computes; only that role holds the value. -/
+  | own (role : Nat) (action : Action)
+  /-- One role performs an operation of its own; only that role holds the reply. -/
+  | perform (role : Nat) (type : Ty) (key : OperationKey) (statics : StaticArgs)
+      (arguments : List Nat)
+  /-- Every role computes, on public values; public. -/
+  | shared (action : Action)
+  /-- A role says a value it holds in public. Binds the value, which is public. -/
+  | send (sender : Nat) (type : Ty) (value : Nat)
+  /-- A role sends a value it holds to one role in private. Binds the value as the two hold
+  it. -/
+  | sendTo (sender receiver : Nat) (type : Ty) (value : Nat)
   /-- A role sends an oracle message of a kind at the kind's static arguments (the length at
   this round is one). Binds its handle, which is public. -/
   | sendOracle (sender : Nat) (kind : Key) (statics : StaticArgs) (payload : Nat)
@@ -122,14 +138,6 @@ structure Description extends Header where
   /-- The descriptions it calls; bound at linking. -/
   protocols : List DescriptionSignature
   body : Protocol
-
-/-- The witness of a role, by its position. -/
-def DescriptionSignature.witness (signature : DescriptionSignature) (role : Nat) : Ty :=
-  ((signature.roles[role]?).map (·.witness)).getD (.tuple [])
-
-/-- The own result of a role, by its position. -/
-def DescriptionSignature.result (signature : DescriptionSignature) (role : Nat) : Ty :=
-  ((signature.roles[role]?).map (·.result)).getD (.tuple [])
 
 end
 

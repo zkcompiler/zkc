@@ -118,68 +118,22 @@ def BranchForm.binds : BranchForm → Nat
 
 /-! ## Renumbering
 
-Code that is moved into another scope names the values of the scope it came from by other
-positions. Under `depth` binders of its own, a position below `depth` is its own and stays. -/
+A computation that is moved into another scope names the values of the scope it came from by
+other positions. The new position of a value may not exist: the scope it is moved into may
+not hold the value. -/
 
-/-- A position under `depth` binders, with the positions beyond them sent through `rename`. -/
-def renamePosition (rename : Nat → Nat) (depth position : Nat) : Nat :=
-  if position < depth then position else rename (position - depth) + depth
-
-/-- An expression with its positions renamed. -/
-def Expression.rename (rename : Nat → Nat) (depth : Nat) : Expression → Expression
-  | .function key statics arguments =>
-    .function key statics (arguments.map (renamePosition rename depth))
-  | .natural value => .natural value
-  | .boolean value => .boolean value
-  | .bytes value => .bytes value
-  | .tuple items => .tuple (items.map (renamePosition rename depth))
-  | .project source position => .project (renamePosition rename depth source) position
-  | .inject position payload => .inject position (renamePosition rename depth payload)
-  | .sequence items => .sequence (items.map (renamePosition rename depth))
-  | .recast value => .recast (renamePosition rename depth value)
-
-mutual
-
-/-- A statement with its positions renamed. -/
-def Statement.rename (rename : Nat → Nat) (depth : Nat) : Statement → Statement
-  | .compute type value => .compute type (value.rename rename depth)
-  | .call type slot naturals arguments =>
-    .call type slot naturals (arguments.map (renamePosition rename depth))
-  | .op type key statics arguments =>
-    .op type key statics (arguments.map (renamePosition rename depth))
-  | .exit which => .exit which
-  | .branch type form subject arms =>
-    .branch type form (renamePosition rename depth subject)
-      (Body.renameAll rename (depth + form.binds) arms)
-  | .loop type bound state initial item body =>
-    .loop type bound state (renamePosition rename depth initial) item
-      (body.rename rename (depth + 1))
-  | .run type body package naturals arguments state =>
-    .run type (body.rename rename depth) package naturals
-      (arguments.map (renamePosition rename depth)) (renamePosition rename depth state)
-termination_by structural statement => statement
-
-/-- Statements in sequence, each under the binders of the ones before it. -/
-def Statement.renameAll (rename : Nat → Nat) (depth : Nat) : List Statement → List Statement
-  | [] => []
-  | statement :: rest =>
-    statement.rename rename depth :: Statement.renameAll rename (depth + 1) rest
-termination_by structural statements => statements
-
-/-- A body with its positions renamed. -/
-def Body.rename (rename : Nat → Nat) (depth : Nat) : Body → Body
-  | .mk statements result =>
-    .mk (Statement.renameAll rename depth statements)
-      (renamePosition rename (depth + statements.length) result)
-termination_by structural body => body
-
-/-- The arms of a branch, renamed. -/
-def Body.renameAll (rename : Nat → Nat) (depth : Nat) : List Body → List Body
-  | [] => []
-  | body :: rest => body.rename rename depth :: Body.renameAll rename depth rest
-termination_by structural bodies => bodies
-
-end
+/-- An expression with each position sent through `rename`. -/
+def Expression.rename {m : Type → Type} [Monad m] (rename : Nat → m Nat) :
+    Expression → m Expression
+  | .function key statics arguments => .function key statics <$> arguments.mapM rename
+  | .natural value => pure (.natural value)
+  | .boolean value => pure (.boolean value)
+  | .bytes value => pure (.bytes value)
+  | .tuple items => .tuple <$> items.mapM rename
+  | .project source position => (.project · position) <$> rename source
+  | .inject position payload => .inject position <$> rename payload
+  | .sequence items => .sequence <$> items.mapM rename
+  | .recast value => .recast <$> rename value
 
 /-- What a definition, a package and a description share. -/
 structure Header where

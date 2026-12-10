@@ -21,12 +21,14 @@ The rules, by what is checked:
   recast between two types of one shape (`Ty.sameShape`); a call at the slot's signature; no
   call of a function that only a statement may read (`statementOnly`).
 - A package: the same of each operation's body, and each provided operation declared.
-- A description: the same of each statement of a step; a statement of a step is no operation
-  of an interaction, which is written as steps; each role, holder, sender and receiver is a
-  role of the description; a value is used by a role that holds it; in a branch that not
-  everyone takes there is no public send, no coin, no told check and no call; the transcript,
-  the claim and the results have the declared types; a call at the called description's
-  signature.
+- A description: the program of each role alone and the decision exist (`project`,
+  `decision`), which is that every role named is a role of the description, that a value is
+  used by a role that holds it, and that a branch that not everyone takes holds only steps of
+  its own roles; those rules are the projection's, and are not stated a second time here.
+  Beyond them: the same of each action of a step as of a statement of a definition; an
+  operation of a step is no operation of an interaction, which is written as steps; each
+  role's record lists what its steps perform, say and tell; the transcript, the claim and the
+  results have the declared types; a call at the called description's signature.
 
 SKELETON: the signatures are real; the four bodies are holes.
 -/
