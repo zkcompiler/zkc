@@ -27,7 +27,7 @@ An interaction whose decision asks is the common form: the decision is a process
 oracles, and what answers them is a game's matter.
 
 SKELETON: real. Owed: a claim that holds handles; the hearing process of a program with the
-label of each handle; that a round-by-round record does not depend on the salt.
+label of each handle.
 -/
 
 namespace Demonstrandum
@@ -152,6 +152,12 @@ def NamedInteraction.over [DecidableEq Label]
 /-- A payload with a salt, as a representation of handles. -/
 abbrev Salted (Salt Payload : Label → Type) : Label → Type := fun label =>
   Salt label × Payload label
+
+/-- What is heard at salted payloads, with no salt. -/
+def Heard.unsalted {Salt Payload : Label → Type} :
+    Heard Plain Label (Salted Salt Payload) → Heard Plain Label (Salted (fun _ => Unit) Payload)
+  | .plain value => .plain value
+  | .oracle label handle => .oracle label ((), handle.2)
 
 /-- Queries of salted payloads answered by reading the payload. -/
 def reads {Salt Payload : Label → Type}

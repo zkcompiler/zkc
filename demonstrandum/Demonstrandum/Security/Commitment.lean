@@ -1,6 +1,7 @@
 module
 
 public import Demonstrandum.Security.Spec.Commitment
+public import Demonstrandum.Security.Line
 
 /-!
 # The commitment route
@@ -88,6 +89,31 @@ noncomputable def Package.route
     monotone := fun _ _ _ related => List.Forall₂.sum_le_sum related
     bound := fun budget player held => by
       simpa [Constructions.advantages] using law.2.2 budget player held }
+
+/-- The route of a package from the non-interactive game: the route of the line and then
+the commitment route. -/
+noncomputable def Package.directRoute {Bytes : Type} [DecidableEq Bytes]
+    (package : Package hash Plain Label Position Reply Com Payload Opening)
+    (names : NamedInteraction Plain Label CoinType Coin Position Reply Claim View Output)
+    (line : Line Claim (Heard Plain Label Com) Bytes)
+    (drawing : Drawing CoinType Coin) (messages : Nat)
+    (atMost : ∀ claim, ((package.compile names).hearing claim).heardAtMost messages)
+    (read : (label : Label) → Payload label → Position label → Reply label)
+    (world : QueryImpl hash (StateT τ ProbComp)) (start : τ) (classes : List (Key × (ι → Bool)))
+    (relationIn : Claim → Witness → Prop) (relationOut : Output → OutputWitness → Prop)
+    (extract : Claim → Path (Heard Plain Label (Salted Com Payload)) CoinType Coin → Output →
+      OutputWitness → Option Witness) :
+    Route
+      (package.nonInteractive names line drawing messages world start classes relationIn
+        relationOut extract)
+      [package.ideal names drawing read relationIn relationOut extract,
+        package.extraction read world start classes] :=
+  (line.route drawing (package.compile names).hearing hash (drawsAnd (Package.logged world))
+    (start, [], []) (Package.beside classes)
+    (package.verdict names messages world relationIn relationOut extract)
+    (Package.notes messages)).substitute
+    (package.route names drawing messages atMost read world start classes relationIn relationOut
+      extract)
 
 end
 

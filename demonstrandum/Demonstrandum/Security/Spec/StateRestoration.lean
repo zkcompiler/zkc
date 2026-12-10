@@ -36,8 +36,13 @@ open Quod.Datum OracleSpec OracleComp
 
 variable {Message CoinType : Type} {Coin : CoinType → Type} {Claim Transcript : Type}
 
-/-- The table of seeds: a cell for a claim and the values heard so far. -/
-abbrev Cells (Claim Message Seed : Type) : OracleSpec (Claim × List Message) := fun _ => Seed
+/-- A table of seeds by key. -/
+abbrev Table (K Seed : Type) : OracleSpec K := fun _ => Seed
+
+/-- The table of seeds of state restoration: a cell for a claim and the values heard so
+far. -/
+abbrev Cells (Claim Message Seed : Type) : OracleSpec (Claim × List Message) :=
+  Table (Claim × List Message) Seed
 
 /-- Where a hearing process stands at a block, the coins of the block, drawn from the seed
 that `cell` gives at the values heard so far, with the process after them; none where a draw
@@ -72,30 +77,58 @@ def replay {m : Type → Type} [Monad m] {Seed : Type}
 /-- The world of a game with a table: the game's other oracles over their state, and the
 table, whose cells are drawn when first asked. The other oracles' state takes note of each
 key asked, by `noted`. -/
-def tableWorld {κ σ Seed : Type} [SampleableType Seed] [DecidableEq Claim] [DecidableEq Message]
+def tableWorld {κ σ K Seed : Type} [SampleableType Seed] [DecidableEq K]
     {others : OracleSpec.{0, 0} κ} (world : QueryImpl others (StateT σ ProbComp))
-    (noted : Claim × List Message → σ → σ) :
-    QueryImpl.Stateful unifSpec (others + Cells Claim Message Seed)
-      (σ × (Cells Claim Message Seed).QueryCache) :=
+    (noted : K → σ → σ) :
+    QueryImpl.Stateful unifSpec (others + Table K Seed) (σ × (Table K Seed).QueryCache) :=
   ⟨fun
     | .inl asked => StateT.mk fun (state, table) => do
       let (reply, state) ← (world asked).run state
       pure (reply, (state, table))
     | .inr key => StateT.mk fun (state, table) => do
-      let (seed, table) ← ((Cells Claim Message Seed).randomOracle key).run table
+      let (seed, table) ← ((Table K Seed).randomOracle key).run table
       pure (seed, (noted key state, table))⟩
 
 /-- The class of the cells of a table. -/
 def cells : Key := key% "cells"
 
-/-- State restoration over a table of seeds. A player asks the other oracles and cells, and
-gives a claim, heard values and an answer. The referee replays the heard values from the
-table and says by `won` whether the player won: at the state of the other oracles as the
-player left it, the claim, the path, the transcript and the answer, in the world of the
-other oracles. `classes` are the counted classes of the other oracles. The state of the
-other oracles takes note, by `noted`, of each key that the player asks: a game whose verdict
-reads what the player had asked of the other oracles when it first asked a cell keeps it
-there. -/
+/-- A game over a table of seeds whose cell for a claim and the values heard so far is at
+`key` of them. A player asks the other oracles and cells, and gives a claim, heard values
+and an answer. The referee replays the heard values from the table and says by `won` whether
+the player won: at the state of the other oracles as the player left it, the claim, the
+path, the transcript and the answer, in the world of the other oracles. `classes` are the
+counted classes of the other oracles. The state of the other oracles takes note, by `noted`,
+of each key that the player asks: a game whose verdict reads what the player had asked of
+the other oracles when it first asked a cell keeps it there. -/
+noncomputable def stateRestorationAt [∀ type, SampleableType (Coin type)]
+    {K : Type} [DecidableEq K] (key : Claim × List Message → K)
+    (drawing : Drawing CoinType Coin)
+    (hearing : Claim → Hearing Message CoinType Coin Transcript)
+    {κ σ Answer : Type} (others : OracleSpec.{0, 0} κ)
+    (world : QueryImpl others (StateT σ ProbComp)) (initial : σ)
+    (classes : List (Key × (κ → Bool)))
+    (won : σ → Claim → Path Message CoinType Coin → Transcript → Answer → StateT σ ProbComp Bool)
+    (noted : K → σ → σ := fun _ state => state) :
+    Game :=
+  Game.search (others + Table K drawing.Seed) (tableWorld world noted) (initial, ∅)
+    (setup := pure ((), ()))
+    (referee := fun _ (given : Claim × List Message × Answer) => do
+      let (left, _) ← get
+      let replayed ← replay drawing.draw
+        (fun before => tableWorld (K := K) world (fun _ state => state)
+          (.inr (key (given.1, before))))
+        (hearing given.1) [] given.2.1
+      match replayed with
+      | none => pure false
+      | some (path, transcript) => StateT.mk fun (state, table) => do
+        let (verdict, state) ← (won left given.1 path transcript given.2.2).run state
+        pure (verdict, (state, table)))
+    (baseline := 0)
+    (classes := (cells, Sum.isRight) ::
+      classes.map fun entry => (entry.1, Sum.elim entry.2 fun _ => false))
+
+/-- State restoration: the game over the table whose keys are the claim and the values heard
+so far themselves. -/
 noncomputable def stateRestoration [∀ type, SampleableType (Coin type)]
     [DecidableEq Claim] [DecidableEq Message]
     (drawing : Drawing CoinType Coin)
@@ -106,22 +139,7 @@ noncomputable def stateRestoration [∀ type, SampleableType (Coin type)]
     (won : σ → Claim → Path Message CoinType Coin → Transcript → Answer → StateT σ ProbComp Bool)
     (noted : Claim × List Message → σ → σ := fun _ state => state) :
     Game :=
-  Game.search (others + Cells Claim Message drawing.Seed) (tableWorld world noted) (initial, ∅)
-    (setup := pure ((), ()))
-    (referee := fun _ (given : Claim × List Message × Answer) => do
-      let (left, _) ← get
-      let replayed ← replay drawing.draw
-        (fun before => tableWorld (Claim := Claim) world (fun _ state => state)
-          (.inr (given.1, before)))
-        (hearing given.1) [] given.2.1
-      match replayed with
-      | none => pure false
-      | some (path, transcript) => StateT.mk fun (state, table) => do
-        let (verdict, state) ← (won left given.1 path transcript given.2.2).run state
-        pure (verdict, (state, table)))
-    (baseline := 0)
-    (classes := (cells, Sum.isRight) ::
-      classes.map fun entry => (entry.1, Sum.elim entry.2 fun _ => false))
+  stateRestorationAt id drawing hearing others world initial classes won noted
 
 /-- A player's own draws, as the other oracles of a game with nothing else beside the
 table. -/

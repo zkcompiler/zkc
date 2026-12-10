@@ -1,8 +1,7 @@
 module
 
 public import Demonstrandum.Security.Spec.Oracle
-public import Demonstrandum.Security.Spec.StateRestoration
-public import Demonstrandum.Security.Spec.Route
+public import Demonstrandum.Security.Spec.Line
 public import VCVio.OracleComp.QueryTracking.Structures
 
 /-!
@@ -163,7 +162,37 @@ variable [DecidableEq Label] [DecidableEq Plain] [DecidableEq Claim]
   [∀ label, DecidableEq (Com label)] [∀ label, DecidableEq (Payload label)]
   [∀ type, SampleableType (Coin type)]
 
+/-- The note that the hash's state takes of a key: the commitments among its first
+`messages` values, at what has been asked so far. -/
+def notes (messages : Nat) (key : Claim × List (Heard Plain Label Com))
+    (state : Trace τ hash Label Com) : Trace τ hash Label Com :=
+  (state.1, state.2.1, state.2.2.note state.2.1 (Heard.handles (key.2.take messages)))
+
 open Classical in
+/-- The verdict of a game of the compiled interaction: the decision accepts with the output,
+the output's witness is in the relation, and the extractor gives no witness of the claim
+along the path at the payloads behind the commitments. `left` is the state of the hash as
+the player left it. -/
+noncomputable def verdict
+    (names : NamedInteraction Plain Label CoinType Coin Position Reply Claim View Output)
+    (messages : Nat) (world : QueryImpl hash (StateT τ ProbComp))
+    (relationIn : Claim → Witness → Prop) (relationOut : Output → OutputWitness → Prop)
+    (extract : Claim → Path (Heard Plain Label (Salted Com Payload)) CoinType Coin → Output →
+      OutputWitness → Option Witness)
+    (left : Trace τ hash Label Com) (claim : Claim) (path : Path (Heard Plain Label Com) CoinType Coin)
+    (transcript : (View × Handles Label Com) × Plain) (answer : Output × OutputWitness) :
+    StateT (Trace τ hash Label Com) ProbComp Bool := do
+  let decided ← simulateQ (logged world) ((package.compile names).decision claim transcript).run
+  let seen := left.2.2.note left.2.1 (Heard.handles ((Path.messages path).take messages))
+  pure (decide (decided = some answer.1 ∧ relationOut answer.1 answer.2 ∧
+    ¬ ∃ witness,
+      extract claim (package.resolvePath messages seen 0 path.dropLast) answer.1 answer.2 =
+        some witness ∧ relationIn claim witness))
+
+/-- The classes of the hash beside a player's own draws. -/
+def beside (classes : List (Key × (ι → Bool))) : List (Key × (ℕ ⊕ ι → Bool)) :=
+  classes.map fun entry => (entry.1, Sum.elim (fun _ => false) entry.2)
+
 /-- The committed game: state restoration of the compiled interaction beside the hash, with
 the verdict of the ideal game at the payloads behind the commitments. `classes` are the
 counted classes of the hash. -/
@@ -175,17 +204,22 @@ noncomputable def committed
     (extract : Claim → Path (Heard Plain Label (Salted Com Payload)) CoinType Coin → Output →
       OutputWitness → Option Witness) : Game :=
   stateRestoration drawing (package.compile names).hearing (unifSpec + hash)
-    (drawsAnd (logged world)) (start, [], [])
-    (classes.map fun entry => (entry.1, Sum.elim (fun _ => false) entry.2))
-    (fun left claim path transcript (answer : Output × OutputWitness) => do
-      let decided ← simulateQ (logged world) ((package.compile names).decision claim transcript).run
-      let seen := left.2.2.note left.2.1 (Heard.handles ((Path.messages path).take messages))
-      pure (decide (decided = some answer.1 ∧ relationOut answer.1 answer.2 ∧
-        ¬ ∃ witness,
-          extract claim (package.resolvePath messages seen 0 path.dropLast) answer.1 answer.2 =
-            some witness ∧ relationIn claim witness)))
-    (fun key state =>
-      (state.1, state.2.1, state.2.2.note state.2.1 (Heard.handles (key.2.take messages))))
+    (drawsAnd (logged world)) (start, [], []) (beside classes)
+    (package.verdict names messages world relationIn relationOut extract) (notes messages)
+
+/-- The non-interactive game of a package and a line: the compiled interaction with the
+coins of a block from the hash of the line, beside the package's hash. -/
+noncomputable def nonInteractive {Bytes : Type} [DecidableEq Bytes]
+    (names : NamedInteraction Plain Label CoinType Coin Position Reply Claim View Output)
+    (line : Line Claim (Heard Plain Label Com) Bytes)
+    (drawing : Drawing CoinType Coin) (messages : Nat)
+    (world : QueryImpl hash (StateT τ ProbComp)) (start : τ) (classes : List (Key × (ι → Bool)))
+    (relationIn : Claim → Witness → Prop) (relationOut : Output → OutputWitness → Prop)
+    (extract : Claim → Path (Heard Plain Label (Salted Com Payload)) CoinType Coin → Output →
+      OutputWitness → Option Witness) : Game :=
+  Demonstrandum.nonInteractive line drawing (package.compile names).hearing (unifSpec + hash)
+    (drawsAnd (logged world)) (start, [], []) (beside classes)
+    (package.verdict names messages world relationIn relationOut extract) (notes messages)
 
 /-- The ideal game of a package's commitments: state restoration of the ideal interaction,
 with the commitment as the salt of a payload. -/
