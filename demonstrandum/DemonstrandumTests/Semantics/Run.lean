@@ -5,7 +5,8 @@ import Demonstrandum.Semantics.Spec.Exits
 
 /-! The run of two sides, on processes written by hand over the core operations. What is said
 in public stays an operation of the run; a private send is performed on its channel or not at
-all; the asker's own operations come first. -/
+all; the asker's own operations come first; what is heard is read at the hearer's type; three
+programs have no one run. -/
 
 namespace DemonstrandumTests.Semantics.Run
 
@@ -135,6 +136,72 @@ is a rejection. -/
 example :
     (simulateQ (exits I) (link [0] [1] (perform (say I true)) (perform (draw I)))).run =
       pure (.error .reject) := rfl
+
+/-! ## What is heard is read at the hearer's type
+
+One side says a natural below 200 and the other hears a natural below 100. The two nodes
+meet. A value that is below 100 is heard, at the hearer's type; one that is not ends the run
+by a rejection, after the send. So a side holds a value of the type of its own node, whatever
+the other side does. -/
+
+def sayBelow200 (value : Fin 200) : Operation I :=
+  ⟨Core.send, [], [.bounded 200], rfl, (value, ())⟩
+def hearBelow100 : Operation I := ⟨Core.receive, [], [.bounded 100], rfl, ()⟩
+
+example : link [0] [1] (perform (sayBelow200 I 57)) (perform (hearBelow100 I)) = (do
+    let said ← perform (sayBelow200 I 57)
+    pure (said, (57 : Fin 100))) := rfl
+
+example :
+    (simulateQ (exits I)
+      (link [0] [1] (perform (sayBelow200 I 150)) (perform (hearBelow100 I)))).run = (do
+    let _ ← liftM ((operations I).query (sayBelow200 I 150))
+    pure (.error .reject)) := rfl
+
+/-! ## Three programs have no one run
+
+Three roles. In order: the third tells the first, the second tells the third, the first tells
+the third. The first and the second say nothing to each other. Put together with the third
+first, either of them runs to the end with the one left. Put together with each other first,
+their nodes come in the order of the one that asks, and the third takes them in the other
+order: the run of three honest programs is a rejection, from either side and in either
+order. -/
+
+def first : Process I Bool := do
+  let got : Bool ← perform (told I 2 0)
+  let _ : Unit ← perform (tell I 0 2 got)
+  pure got
+
+def second : Process I Unit := do
+  let _ : Unit ← perform (tell I 1 2 true)
+  pure ()
+
+def third : Process I (Bool × Bool) := do
+  let _ : Unit ← perform (tell I 2 0 false)
+  let fromSecond : Bool ← perform (told I 1 2)
+  let fromFirst : Bool ← perform (told I 0 2)
+  pure (fromSecond, fromFirst)
+
+example : link [0, 2] [1] (link [0] [2] (first I) (third I)) (second I) =
+    pure ((false, (true, false)), ()) := rfl
+
+example : link [1, 2] [0] (link [1] [2] (second I) (third I)) (first I) =
+    pure (((), (true, false)), false) := rfl
+
+example :
+    (simulateQ (exits I)
+      (link [0, 1] [2] (link [0] [1] (first I) (second I)) (third I))).run =
+    pure (.error .reject) := rfl
+
+example :
+    (simulateQ (exits I)
+      (link [0, 1] [2] (link [1] [0] (second I) (first I)) (third I))).run =
+    pure (.error .reject) := rfl
+
+example :
+    (simulateQ (exits I)
+      (link [2] [0, 1] (third I) (link [0] [1] (first I) (second I)))).run =
+    pure (.error .reject) := rfl
 
 /-! ## A stop of the side that answers
 

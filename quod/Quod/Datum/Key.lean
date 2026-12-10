@@ -52,10 +52,6 @@ def digits : (fuel : Nat) → (code : Nat) → (done : List UInt8) → List UInt
 def bytes (key : Key) : ByteArray :=
   ⟨(digits (key.code.log2 / 8 + 1) key.code []).toArray⟩
 
-/-- The name, if the bytes of the key are text. -/
-def name? (key : Key) : Option String :=
-  String.fromUTF8? key.bytes
-
 end Key
 
 end
@@ -68,9 +64,17 @@ macro_rules
     let code := name.getString.toUTF8.foldl (fun code byte => code * 256 + byte.toNat + 1) 0
     `(Quod.Datum.Key.mk $(Lean.Syntax.mkNumLit (toString code)))
 
+/-! What follows is run as compiled code and is not exposed: how a key is shown, written and
+read. Nothing that the kernel evaluates goes through it. -/
+
 public section
 
 namespace Key
+
+/-- The name, if the bytes of the key are text. For showing a key: whether bytes are text is
+not a question that the kernel evaluates. -/
+def name? (key : Key) : Option String :=
+  String.fromUTF8? key.bytes
 
 instance : Repr Key where
   reprPrec key _ :=

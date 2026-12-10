@@ -23,9 +23,11 @@ against what its property takes; a root in an error (a bound by rewinding).
 
 namespace Quod.Datum
 
-public section
+/-! The keys of the properties that the theory gives a game from the start. They are exposed:
+the statement of a goal is a function of the key, so a module that imports this one finds
+which property a key is by evaluation. -/
 
-/-! The keys of the properties that the theory gives a game from the start. -/
+@[expose] public section
 
 namespace Property
 
@@ -38,6 +40,10 @@ def unforgeability : Key := key% "unforgeability"
 def strongUnforgeability : Key := key% "strongUnforgeability"
 
 end Property
+
+end
+
+public section
 
 /-- The error of a claim. -/
 inductive Error where
