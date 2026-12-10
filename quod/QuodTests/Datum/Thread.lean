@@ -659,6 +659,7 @@ def codeword : KindDecl where
   payload := .sequence (.parameter 0 []) (.parameter 0)
   index := .bounded (.parameter 0)
   answer := .parameter 0 []
+  read := Core.sequenceItem.key
 
 /-- The length at a round: the size halved once for each round before it. -/
 def lengthAt : NatExpr := .div (.parameter 0) (.pow (.literal 2) (.index 0))

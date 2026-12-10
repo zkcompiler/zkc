@@ -135,14 +135,28 @@ structure OperationDecl where
   deriving DecidableEq
 
 /-- A kind of oracle message: what is sent, what a query asks, what it answers, each written
-over the kind's static parameters (a length that changes with the round is one). -/
+over the kind's static parameters (a length that changes with the round is one), and how an
+answer is read from what was sent. `read` is the key of a function in scope, written over
+the kind's own static parameters, from the payload and the index to the answer, with no
+domain condition (a rule of the check of a vocabulary). It is the one holder of what a query
+answers: the ideal store of the kind answers by it, a statement about a query is made
+against it, and code that computes an answer calls it. -/
 structure KindDecl where
   key : Key
   statics : OperationStatics
   payload : Ty
   index : Ty
   answer : Ty
+  read : Key
   deriving DecidableEq
+
+/-- Whether a function is the read of a kind: from the kind's payload and index to its
+answer, as the kind writes them, with no domain condition. The types are compared as they
+are written, so the function is written over the kind's own static parameters, in their
+order. -/
+def FunctionDecl.readsAs (declaration : FunctionDecl) (kind : KindDecl) : Bool :=
+  declaration.parameters == [kind.payload, kind.index] && declaration.result == kind.answer &&
+    !declaration.guarded
 
 /-- Declarations, each list in increasing order of keys. A vocabulary is an item of a store:
 one per unit of a library. A key is declared by one vocabulary of a store; the definitions

@@ -27,6 +27,7 @@ def codeword : KindDecl where
   payload := .sequence (.parameter 0 []) (.parameter 0)
   index := .bounded (.parameter 0)
   answer := .parameter 0 []
+  read := Core.sequenceItem.key
 
 /-- The vocabulary of a unit: field elements can be drawn, group elements cannot. -/
 def vocabulary : Vocabulary where
@@ -107,7 +108,7 @@ example (arguments : Arguments (carrier F G) ⟨[], []⟩ mul.parameters) :
         (encodeAll _ _ arguments) =
       .ok (encode (carrier F G) (.primitive key% "group")
         (product (G := G) arguments.1 arguments.2.1)) :=
-  (interpretation F G power inverse).apply_encodeAll key% "group.mul" mul _ rfl rfl ⟨[], []⟩
+  (interpretation F G power inverse).apply_encodeAll key% "group.mul" mul _ rfl ⟨[], []⟩
     arguments
 
 /-! ## Two units at one vocabulary
@@ -293,7 +294,8 @@ example : admits vocabulary (codeword.operation .receive) [4] [.bool] = true := 
 
 /-- A kind whose payload is a handle: an oracle inside an oracle. -/
 def nested : KindDecl :=
-  ⟨key% "nested", ⟨0, []⟩, .handle key% "codeword" [.literal 4] [.bool], .bool, .bool⟩
+  ⟨key% "nested", ⟨0, []⟩, .handle key% "codeword" [.literal 4] [.bool], .bool, .bool,
+    key% "nested.at"⟩
 
 -- A vocabulary with a kind that is not of data is not a checked one, so it has no
 -- interpretation and no process is over it: no node decides it again.

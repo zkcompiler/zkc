@@ -4,6 +4,7 @@ public import Quod.Datum.Protocol
 public import Demonstrandum.Security.Spec.Oracle
 public import Demonstrandum.Security.Spec.World
 public import Demonstrandum.Semantics.Spec.Eval
+public import Demonstrandum.Semantics.Spec.Kind
 
 /-!
 # The hearing process of a verifier's program
@@ -116,35 +117,6 @@ def hearingOf (I : Interpretation vocabulary) {α : Type} :
       | .inr .stop, _ | .inr .fault, _ => .done none
 
 /-! ## At names -/
-
-/-- The label of an oracle message: its kind, and the naturals and the types that it is at.
-A label decides the types of a payload, a position and an answer. -/
-structure OracleLabel where
-  kind : Key
-  naturals : List Nat
-  types : List GroundTy
-  deriving DecidableEq
-
-/-- The ground type of a position of a message with a label: the index of its kind at the
-label's static values. A label of no kind of the vocabulary has no position. -/
-def OracleLabel.index (vocabulary : Vocabulary) (label : OracleLabel) : GroundTy :=
-  match vocabulary.kind? label.kind with
-  | some kind => (Statics.ofTypes label.naturals label.types).ground kind.index
-  | none => .variant []
-
-/-- The ground type of an answer of a message with a label. -/
-def OracleLabel.answer (vocabulary : Vocabulary) (label : OracleLabel) : GroundTy :=
-  match vocabulary.kind? label.kind with
-  | some kind => (Statics.ofTypes label.naturals label.types).ground kind.answer
-  | none => .tuple []
-
-/-- The positions of a message with a label. -/
-abbrev PositionOf (I : Interpretation vocabulary) (label : OracleLabel) : Type :=
-  El I.carrier (label.index vocabulary)
-
-/-- The answers of a message with a label. -/
-abbrev AnswerOf (I : Interpretation vocabulary) (label : OracleLabel) : Type :=
-  El I.carrier (label.answer vocabulary)
 
 /-- What a decision asks: a position of the message of a label and a name. -/
 abbrev Asks (I : Interpretation vocabulary) :=

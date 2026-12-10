@@ -15,8 +15,9 @@ The rules, by what is checked:
 
 - A vocabulary: each list in increasing order of keys, and no key of the core declarations;
   the types of each declaration written over the declaration's own static parameters; what a
-  kind of oracle message holds, is asked at and answers is data; no function's result is
-  written with a handle. A function is computed in place, with no world: a handle that it
+  kind of oracle message holds, is asked at and answers is data; the read of a kind is a
+  function in scope, from the kind's payload and index to its answer as the kind writes
+  them, with no domain condition; no function's result is written with a handle. A function is computed in place, with no world: a handle that it
   returned would name a message that nothing sent. A function may return a value of a type
   parameter, which is a handle where the caller's argument held one.
 - A definition: every position in scope; every type in scope of the static parameters and of
@@ -92,8 +93,8 @@ theorem holds_of_firstRefused :
 
 /-- The rules of a vocabulary whatever its keys: each list in increasing order of keys, each
 declaration's types written over its own static parameters, no function's result written
-with a handle, each operation's reply of data at the classes of its type parameters, and
-each kind of data. The core vocabulary passes them.
+with a handle, each operation's reply of data at the classes of its type parameters, each
+kind of data, and each kind read by a function in scope. The core vocabulary passes them.
 
 A handle is the reply of the send and of the receipt of a kind, which are no declarations of
 a vocabulary, and of nothing else: a world that answered a declared operation with a handle
@@ -121,7 +122,8 @@ def Vocabulary.formRules (vocabulary : Vocabulary) : List (Bool × CheckError) :
       [kind.payload, kind.index, kind.answer].all
         (·.wellScoped kind.statics.naturals (kind.statics.types.map fun _ => 0) 0),
      .scope "kind"),
-   (vocabulary.kinds.all (·.isData), .type "kind")]
+   (vocabulary.kinds.all (·.isData), .type "kind"),
+   (vocabulary.kinds.all vocabulary.reads, .type "read")]
 
 /-- The rule that a vocabulary declares no key of the core declarations: one rule for each of
 its declarations. -/
@@ -154,6 +156,15 @@ def Vocabulary.dataRules (vocabulary : Vocabulary) : List (Bool × CheckError) :
 handle, and with no key of the core declarations. -/
 def Vocabulary.check (vocabulary : Vocabulary) : Except CheckError Unit :=
   firstRefused (vocabulary.formRules ++ (vocabulary.dataRules ++ vocabulary.coreRules))
+
+/-- The read of a kind of a checked vocabulary is a function in scope that reads as the kind
+says. -/
+theorem Vocabulary.reads_of_check {vocabulary : Vocabulary} (checked : vocabulary.check = .ok ())
+    {key : Key} {kind : KindDecl} (found : vocabulary.kind? key = some kind) :
+    vocabulary.reads kind = true := by
+  have rule := holds_of_firstRefused _ checked (vocabulary.kinds.all vocabulary.reads, .type "read")
+    (by simp [Vocabulary.formRules])
+  exact List.all_eq_true.mp rule kind (List.mem_of_find?_eq_some found)
 
 /-- A kind of oracle message of a checked vocabulary is of data. -/
 theorem Vocabulary.isData_of_check {vocabulary : Vocabulary} (checked : vocabulary.check = .ok ())

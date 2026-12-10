@@ -59,7 +59,7 @@ that fills a hole changes that list.
 | `datum.check.description` | `Description.check` | `quod/Quod/Datum/Check.lean` | the rules of a description of an interaction |
 | `datum.link.reach` | `Store.reach` | `quod/Quod/Datum/Link.lean` | everything that a linked item reaches |
 | `datum.scheme.tag` | `Scheme.tag` | `quod/Quod/Datum/Scheme.lean` | the tag of a scheme |
-| `semantics.core` | `coreFunction` | `demonstrandum/Demonstrandum/Semantics/Spec/Signature.lean` | the meaning of the core functions |
+| `semantics.core` | `coreFunction` | `demonstrandum/Demonstrandum/Semantics/Spec/Signature.lean` | the meaning of the core functions of the formats and of a coin from bytes (the two of a sequence are real) |
 | `semantics.cost` | `cost` | `demonstrandum/Demonstrandum/Semantics/Spec/Eval.lean` | the cost of code |
 | `semantics.instantiate` | `eval_instantiate` | `demonstrandum/Demonstrandum/Semantics/Instantiate.lean` | the proof of the law of instantiation |
 | `security.games` | `property` | `demonstrandum/Demonstrandum/Security/Spec/GoalStatement.lean` | the game of each property |
