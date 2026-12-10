@@ -18,7 +18,8 @@ The rules, by what is checked:
   the public naturals of its place; each binder's type equal to the type of its statement; a
   function, an operation and a kind in scope (the core's, then the vocabulary's), at static
   arguments of the declared number and arities; an operation in the definition's interface; a
-  recast between two types of one shape (`Ty.sameShape`); a call at the slot's signature; no
+  recast from the type of the value that it names, between two types of one shape
+  (`Ty.sameShape`); a call at the slot's signature; no
   call of a function that only a statement may read (`statementOnly`).
 - A package: the same of each operation's body, and each provided operation declared.
 - A description: the program of each role alone and the decision exist (`project`,

@@ -1,7 +1,7 @@
 module
 
-import Quod.Datum.Ty
-meta import Quod.Datum.Ty
+import Quod.Datum.Ground
+meta import Quod.Datum.Ground
 import QuodTests.Datum.Expect
 
 /-!
@@ -196,6 +196,56 @@ example : Ty.nat.sameShape (.handle key% "vector" [] []) = false := by decide
 example : (Ty.tuple [.bool, .bool]).sameShape (.sequence .bool (.literal 2)) = false := by decide
 example : (Ty.handle key% "vector" [] []).sameShape (.handle key% "codeword" [] []) = false := by
   decide
+
+/-! ## One type at a run -/
+
+-- The two ways to write a quarter of `n` items are one type at every `n` that is tried, and
+-- the comparison does not go through the items: at a length of 2 ^ 40 it is two divisions.
+example : (Ty.sequence .bool (.div (.div (.parameter 0) (.literal 2)) (.literal 2))).sameAt [12]
+    (.sequence .bool (.div (.parameter 0) (.literal 4))) [] = true := by decide
+example : (Ty.sequence .bool (.div (.div (.parameter 0) (.literal 2)) (.literal 2))).sameAt
+    [2 ^ 42] (.sequence .bool (.div (.parameter 0) (.literal 4))) [] = true := by decide
+-- A third and a quarter are not, where they differ: at twelve, and not at one.
+example : (Ty.sequence .bool (.div (.parameter 0) (.literal 3))).sameAt [12]
+    (.sequence .bool (.div (.parameter 0) (.literal 4))) [] = false := by decide
+example : (Ty.sequence .bool (.div (.parameter 0) (.literal 3))).sameAt [1]
+    (.sequence .bool (.div (.parameter 0) (.literal 4))) [] = true := by decide
+
+/-- A triangle of naturals: the item at position `i` is below a bound over `i`. -/
+def triangle (bound : NatExpr) : Ty := .sequence (.bounded bound) (.literal 5)
+
+-- Items that mention their position and are written in two ways: compared at each position.
+-- `(i + 1) * 2` and `i * 2 + 2` agree at every position; `i * 2 + 2` and `i * 3 + 2` agree at
+-- the first position only.
+example : (triangle (.mul (.add (.index 0) (.literal 1)) (.literal 2))).sameAt []
+    (triangle (.add (.mul (.index 0) (.literal 2)) (.literal 2))) [] = true := by decide
+example : (triangle (.add (.mul (.index 0) (.literal 2)) (.literal 2))).sameAt []
+    (triangle (.add (.mul (.index 0) (.literal 3)) (.literal 2))) [] = false := by decide
+-- Under a loop, the round is a public natural of the run: a table at the round after `i`
+-- and one at `i + 1`.
+example : (Ty.sequence .bool (.div (.div (.parameter 0) (.pow (.literal 2) (.index 0))) (.literal 2))).sameAt
+    [64] (.sequence .bool (.div (.parameter 0) (.pow (.literal 2) (.add (.index 0) (.literal 1))))) [3]
+    = true := by decide
+-- A family parameter at arguments of the same values; another family is another type.
+example : (Ty.parameter 0 [.add (.parameter 0) (.literal 1)]).sameAt [4]
+    (.parameter 0 [.literal 5]) [] = true := by decide
+example : (Ty.parameter 0 [.literal 5]).sameAt [] (.parameter 1 [.literal 5]) [] = false := by
+  decide
+-- A handle at the same naturals and types, and no other.
+example : (Ty.handle key% "vector" [.parameter 0] [.bool]).sameAt [8]
+    (.handle key% "vector" [.literal 8] [.bool]) [] = true := by decide
+example : (Ty.handle key% "vector" [.parameter 0] [.bool]).sameAt [4]
+    (.handle key% "vector" [.literal 8] [.bool]) [] = false := by decide
+example : (Ty.handle key% "vector" [.literal 8] [.bool]).sameAt []
+    (.handle key% "vector" [.literal 8] [.nat]) [] = false := by decide
+
+-- Types that are one type at a run have one ground type there.
+example (families : List (List Nat → GroundTy)) :
+    (Ty.sequence (.parameter 0 [.index 0])
+        (.div (.div (.parameter 0) (.literal 2)) (.literal 2))).eval [12] families [] =
+      (Ty.sequence (.parameter 0 [.index 0]) (.div (.parameter 0) (.literal 4))).eval [12]
+        families [] :=
+  Ty.eval_eq_of_sameAt [12] families _ _ [] (by decide)
 
 /-! ## Scope -/
 

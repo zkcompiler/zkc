@@ -1,6 +1,6 @@
 module
 
-public import Quod.Datum.Ty
+public import Quod.Datum.Ground
 
 /-!
 # Laws of written types

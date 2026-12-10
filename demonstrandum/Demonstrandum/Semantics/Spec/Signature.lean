@@ -356,6 +356,45 @@ abbrev signature (I : Interpretation vocabulary) := operations I + control
 /-- A process: a term of the free monad on the one signature. -/
 abbrev Process (I : Interpretation vocabulary) := OracleComp (signature I)
 
+/-- An operation, performed. -/
+def perform {I : Interpretation vocabulary} (operation : Operation I) :
+    Process I (El I.carrier operation.reply) :=
+  liftM ((signature I).query (.inl operation))
+
+/-- An exit: the run ends here, at any type. -/
+def exit {I : Interpretation vocabulary} (which : Exit) {α : Type} : Process I α :=
+  (liftM ((signature I).query (.inr which)) : Process I Empty) >>= fun impossible =>
+    nomatch impossible
+
+/-- At an exit a process ends, whatever follows. Nothing is to be said of what follows: no
+value of the empty type reaches it. -/
+@[simp] theorem exit_bind {I : Interpretation vocabulary} (which : Exit) {α β : Type}
+    (rest : α → Process I β) : (exit which : Process I α) >>= rest = exit which := by
+  simp only [exit, bind_assoc]
+  exact congrArg _ (funext fun impossible => nomatch impossible)
+
+/-- The exit at which a process stands: the one that is its first node, if an exit is. -/
+def exitAt {I : Interpretation vocabulary} {α : Type} (process : Process I α) : Option Exit :=
+  OracleComp.construct (C := fun _ => Option Exit) (fun _ => none)
+    (fun node _ _ =>
+      match node with
+      | .inl _ => none
+      | .inr which => some which) process
+
+/-- A process that stands at an exit is that exit: what its node says would follow is of no
+value of the empty type. -/
+theorem eq_exit_of_exitAt {I : Interpretation vocabulary} {α : Type} {process : Process I α}
+    {which : Exit} (stands : exitAt process = some which) : process = exit which := by
+  induction process using OracleComp.inductionOn with
+  | pure value => simp [exitAt] at stands
+  | query_bind node rest _ =>
+    cases node with
+    | inl operation => simp [exitAt] at stands
+    | inr found =>
+      simp only [exitAt, OracleComp.construct_query_bind, Option.some.injEq] at stands
+      subst stands
+      exact congrArg _ (funext fun impossible => nomatch (impossible : Empty))
+
 /-! ## The signature of an interface -/
 
 /-- Whether an operation is of an interface. An interface is keys, as it crosses from the
