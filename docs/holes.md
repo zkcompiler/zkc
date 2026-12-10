@@ -58,6 +58,7 @@ blocks exactly the statements that depend on it.
 | `security.games` | `property` | `demonstrandum/Demonstrandum/Security/Spec/GoalStatement.lean` | the game of each property |
 | `security.reduction` | `solver` | `demonstrandum/Demonstrandum/Security/Spec/GoalStatement.lean` | the player that a reduction builds |
 | `security.stateRestoration` | `RoundByRound.stateRestoration` | `demonstrandum/Demonstrandum/Security/StateRestoration.lean` | the proof of the route from round by round to state restoration |
+| `security.commitment` | `Package.committed_le` | `demonstrandum/Demonstrandum/Security/Commitment.lean` | the proof of the law of the commitment route |
 
 Parts that have no declaration yet are not holes and are not listed: the canonical bytes of
 definitions, descriptions, linked items and schemes; the derivation of readable definitions;

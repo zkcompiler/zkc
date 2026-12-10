@@ -113,7 +113,7 @@ noncomputable def sound :
 
 /-- A drawing whose seed gives no coin: every run rejects, so it is within the ratio zero.
 The law is asked only where a block starts. -/
-noncomputable def refuses : Drawing Nat Nat Draw where
+noncomputable def refuses : Drawing Nat Draw where
   Seed := Bool
   draw := fun _ _ _ => none
   ratio := 0
