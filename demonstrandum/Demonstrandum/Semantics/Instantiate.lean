@@ -3,7 +3,10 @@ module
 public import Quod.Datum.Ty
 
 /-!
-# The law of instantiation
+# Laws of written types
+
+The datum holds definitions and no theorem; a law about one of its functions is stated on
+this side. Two laws are here.
 
 A declaration's type, instantiated at the static arguments of a use, evaluates at the place of
 use to what the declaration's type evaluates to at the values of those arguments. It is what
