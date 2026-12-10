@@ -192,6 +192,58 @@ example : (builtRun fun _ =>
     pure (9, [.oracle 2 3, .oracle 2 4, .oracle 2 5, .plain [7, 9]], ())).1 = ([⟨2, 3⟩], none) := by
   decide
 
+/-! ## Who wins the game of the package
+
+Under a hash that is drawn as it is asked, a player that hashes its items, gives the hash as
+a commitment and the items as its opening has not won, whether it declares the commitment
+after the hash or never: the payload behind a commitment that is only given is extracted
+from all that the player asked. A player that declares a commitment before anything was
+asked and opens it wins where the hash lets it: under a hash that answers 3 to everything. -/
+
+/-- The hash drawn as it is asked. -/
+noncomputable def drawn : QueryImpl toyHash (StateT toyHash.QueryCache ProbComp) :=
+  toyHash.randomOracle
+
+abbrev Declaring : OracleSpec (ℕ ⊕ (List Nat ⊕ ((label : Nat) × Byte label))) :=
+  unifSpec + (toyHash + Package.Declares Nat Byte)
+
+/-- It hashes the items, gives the hash as a commitment and the items as the opening, and
+declares nothing. -/
+def givesOnly : Unit → OracleComp Declaring (Handles Nat Byte × Option (List Nat)) := fun _ => do
+  let commitment ← liftM (Declaring.query (Sum.inr (Sum.inl [7, 9])))
+  pure ([⟨2, commitment⟩], some [7, 9])
+
+/-- The same, declaring the commitment after the hash. -/
+def declaresAfter : Unit → OracleComp Declaring (Handles Nat Byte × Option (List Nat)) :=
+  fun _ => do
+    let commitment ← liftM (Declaring.query (Sum.inr (Sum.inl [7, 9])))
+    let _ ← liftM (Declaring.query (Sum.inr (Sum.inr ⟨2, commitment⟩)))
+    pure ([⟨2, commitment⟩], some [7, 9])
+
+/-- It declares the commitment 3 before anything is asked, and opens it. -/
+def declaresFirst : Unit → OracleComp Declaring (Handles Nat Byte × Option (List Nat)) :=
+  fun _ => do
+    let _ ← liftM (Declaring.query (Sum.inr (Sum.inr ⟨2, (3 : Fin 256)⟩)))
+    pure ([⟨2, 3⟩], some [7, 9])
+
+/-- A hash that answers 3 to everything, over the state of the drawn one. -/
+def constant : QueryImpl toyHash (StateT toyHash.QueryCache ProbComp) := ⟨fun _ => pure 3⟩
+
+example : (package.extraction 2 read drawn ∅ []).advantage givesOnly = 0 := by
+  simp only [Package.extraction, Game.search, play, givesOnly, tsub_zero]
+  simp [StateT.run'_eq, StateT.run_bind, drawn, Package.logged, package,
+    Seen.logOf, Seen.note, read, simulateQ_bind, QueryCache.cacheQuery]
+
+example : (package.extraction 2 read drawn ∅ []).advantage declaresAfter = 0 := by
+  simp only [Package.extraction, Game.search, play, declaresAfter, tsub_zero]
+  simp [StateT.run'_eq, StateT.run_bind, drawn, Package.logged, package,
+    Seen.logOf, Seen.note, read, simulateQ_bind, QueryCache.cacheQuery]
+
+example : (package.extraction 2 read constant ∅ []).advantage declaresFirst = 1 := by
+  simp only [Package.extraction, Game.search, play, declaresFirst, tsub_zero]
+  simp [StateT.run'_eq, StateT.run_bind, constant, Package.logged, package,
+    Seen.logOf, Seen.note, read, simulateQ_bind]
+
 /-! ## The route at the interaction and the package above -/
 
 /-- A drawing whose seed gives no coin. -/

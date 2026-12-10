@@ -75,6 +75,34 @@ noncomputable def advantages :
   | target :: _, (first, rest), player =>
     target.advantage (first.build player) :: advantages rest player
 
+/-- The players built from a player, each with its target, in the order of the targets. -/
+def solved : {targets : List Game} → Constructions source targets → source.Player → List Solver
+  | [], _, _ => []
+  | target :: _, (first, rest), player => ⟨target, first.build player⟩ :: solved rest player
+
+/-- What the built players may ask at a budget of the source's player, in the order of the
+targets. -/
+def counts : {targets : List Game} → Constructions source targets → Budget → List Budget
+  | [], _, _ => []
+  | _ :: _, (first, rest), budget => first.counts budget :: counts rest budget
+
+theorem advantages_eq_solved :
+    {targets : List Game} → (built : Constructions source targets) → (player : source.Player) →
+      built.advantages player =
+        (built.solved player).map fun entry => entry.problem.advantage entry.player
+  | [], _, _ => rfl
+  | _ :: _, (_, rest), player => congrArg (_ :: ·) (advantages_eq_solved rest player)
+
+/-- Each built player is within its construction's counts. -/
+theorem solved_within :
+    {targets : List Game} → (built : Constructions source targets) → (budget : Budget) →
+      (player : source.Player) → source.within budget player →
+      List.Forall₂ (fun (entry : Solver) (allowed : Budget) =>
+        entry.problem.within allowed entry.player) (built.solved player) (built.counts budget)
+  | [], _, _, _, _ => .nil
+  | _ :: _, (first, rest), budget, player, held =>
+    .cons (first.within budget player held) (solved_within rest budget player held)
+
 theorem advantages_length :
     {targets : List Game} → (built : Constructions source targets) → (player : source.Player) →
       (built.advantages player).length = targets.length

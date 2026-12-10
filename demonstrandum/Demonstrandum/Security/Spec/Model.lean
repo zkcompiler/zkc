@@ -61,6 +61,11 @@ abbrev Game.Player (game : Game) := game.Input → OracleComp game.oracles game.
 /-- A number for each named class of queries. -/
 abbrev Budget := Key → Nat
 
+/-- A game with a player of it: what a reduction builds. -/
+structure Solver where
+  problem : Game
+  player : problem.Player
+
 /-- A player within a budget: at every input and for each named class of the game, it makes
 at most the budget's number of queries of the class. -/
 def Game.within (game : Game) (budget : Budget) (player : game.Player) : Prop :=
@@ -109,6 +114,11 @@ noncomputable def Game.distinguish {Index : Type} (oracles : OracleSpec.{0, 0} I
   Output := Bool
   classes := classes
   advantage := fun player => left.advantage leftInitial right rightInitial (player ())
+
+/-- A player within a budget is within every budget that is not below it. -/
+theorem Game.within_mono (game : Game) {small large : Budget} (below : ∀ counted, small counted ≤ large counted)
+    {player : game.Player} (held : game.within small player) : game.within large player :=
+  fun input entry member => (held input entry member).mono (below entry.1)
 
 variable {vocabulary : Vocabulary}
 

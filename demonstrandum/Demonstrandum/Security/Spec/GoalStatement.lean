@@ -20,7 +20,9 @@ reductions build from the player, each against the game that the model holds for
 problem. An error that has no value (a divisor that is zero, a subtraction below zero, a
 natural or a reduction that the scheme does not have) bounds nothing: the claim of such a
 goal is false, so it cannot be proved by a bound that came out of a default. A reduction is code and a map of players, so it cannot choose a solution that no
-algorithm finds, and the error cannot hide an assumption.
+algorithm finds, and the error cannot hide an assumption. The claim holds each solver to the
+counts that its reduction states, at the budget: an advantage against a problem says nothing
+of a solver that may ask the problem's oracles without a bound.
 
 A claim is a declaration, in a module of a scheme that holds its statements and no proof: the
 proposition as this function at the registered model, at the code that the loader declared for
@@ -35,8 +37,10 @@ on the transcript: a rejection by a role that the adversary plays does not exist
 adversary has no exit.
 
 SKELETON: the statement is real over two holes: the games of the properties, and the player
-that a reduction builds. Owed: the counts of the players that reductions build, as part of
-the claim.
+that a reduction builds. Owed: the local work of a solver, which no count of queries holds
+(a reduction that searches the problem's space with functions alone asks nothing): the
+claim will hold the cost of each reduction's code, by the hole `cost`, to a bound that the
+goal states; until then a reader of a release reads the reduction's code for it.
 -/
 
 namespace Demonstrandum
@@ -66,6 +70,26 @@ noncomputable def errorAt (naturals : List Nat) (budget : Budget) (advantages : 
     (errorAt naturals budget advantages left).bind fun first =>
       (errorAt naturals budget advantages right).map fun second => first * second
 
+/-- The value of a count at the scheme's naturals and a budget; none where a natural does not
+evaluate strictly. -/
+def countAt (naturals : List Nat) (budget : Budget) : Count → Option Nat
+  | .natural value => value.eval? naturals []
+  | .queries counted => some (budget counted)
+  | .add left right =>
+    (countAt naturals budget left).bind fun first =>
+      (countAt naturals budget right).map fun second => first + second
+  | .mul left right =>
+    (countAt naturals budget left).bind fun first =>
+      (countAt naturals budget right).map fun second => first * second
+
+/-- The budget that the counts of a reduction are at the scheme's naturals and a budget of the
+goal's player: the value of each listed class, and nothing of a class that is not listed;
+none where a count has no value. -/
+def countsAt (naturals : List Nat) (budget : Budget) (counts : List (Key × Count)) :
+    Option Budget :=
+  (counts.mapM fun entry => (countAt naturals budget entry.2).map fun value => (entry.1, value)).map
+    fun valued counted => (valued.lookup counted).getD 0
+
 /-- The game of a property: at a scheme and a goal of it; none where the goal does not give
 what the property takes. -/
 abbrev PropertyGame := Scheme Resolved → Goal Resolved → Option Game
@@ -87,34 +111,42 @@ HOLE(security.games): the body. -/
 set_option warn.sorry false in
 /-- The player of a problem's game that the code part of a reduction is, around a player of
 the goal's game: the meaning of the reduction with the player in the place of its callee,
-kept to what the problem gives.
+kept to what the problem gives; none where the code is no player of that problem (its
+parameters and result are not the problem's input and output, or it performs what the
+problem does not give).
 
 HOLE(security.reduction): the body. -/
 @[no_expose] def solver (model : Model vocabulary) (reduction : Resolved) (problem game : Game)
-    (player : game.Player) : problem.Player :=
+    (player : game.Player) : Option problem.Player :=
   sorry
 
-/-- The advantages of the solvers that reductions build from a player, in order; none where
-the model has no game for a problem. -/
-noncomputable def advantages (model : Model vocabulary) (reductions : List (Resolved × Key))
-    (game : Game) (player : game.Player) : Option (List ENNReal) :=
+/-- The solvers that reductions build from a player, in order; none where the model has no
+game for a problem, or a reduction's code is no player of its problem. -/
+def solvers (model : Model vocabulary) (reductions : List (Reduction Resolved))
+    (game : Game) (player : game.Player) : Option (List Solver) :=
   reductions.mapM fun reduction =>
-    (model.problem reduction.2).map fun problem =>
-      problem.advantage (solver model reduction.1 problem game player)
+    (model.problem reduction.problem).bind fun problem =>
+      (solver model reduction.code problem game player).map fun built => ⟨problem, built⟩
 
 /-- The proposition that the goal at `position` claims of `scheme` in `model`: the theory has
 the game of the goal's property at the scheme and the goal, and at every budget, for every
-player of the game within the budget, the goal's error has a value at the budget and at the
-advantages of the solvers that the goal's reductions build from the player, and the player's
-advantage is not above it. -/
+player of the game within the budget, the goal's reductions build solvers from the player,
+each within the counts that its reduction states at the budget, the goal's error has a value
+at the budget and at the advantages of those solvers, and the player's advantage is not
+above it. -/
 def GoalStatement (model : Model vocabulary) (scheme : Scheme Resolved)
     (position : Fin scheme.goals.length) : Prop :=
   let goal := scheme.goals[position]
   ∃ game, property model goal.property = some game ∧
     ∃ played, game scheme goal = some played ∧
       ∀ budget : Budget, ∀ player : played.Player, played.within budget player →
-        ∃ solved, advantages model goal.reductions played player = some solved ∧
-          ∃ bound, errorAt scheme.naturals budget solved goal.error = some bound ∧
+        ∃ solved, solvers model goal.reductions played player = some solved ∧
+          List.Forall₂ (fun (reduction : Reduction Resolved) (built : Solver) =>
+            ∃ counts, countsAt scheme.naturals budget reduction.counts = some counts ∧
+              built.problem.within counts built.player) goal.reductions solved ∧
+          ∃ bound, errorAt scheme.naturals budget
+              (solved.map fun built => built.problem.advantage built.player) goal.error =
+                some bound ∧
             played.advantage player ≤ bound
 
 end

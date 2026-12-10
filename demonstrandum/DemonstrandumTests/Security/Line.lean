@@ -66,6 +66,45 @@ example {vocabulary : Vocabulary} (model : Model vocabulary) (scheme : Scheme Re
         route.error budget [] ≤ bound) :
     GoalStatement model scheme position :=
   goalStatement_of_route model scheme position found plays route
-    (fun _ => by rw [direct]; rfl) fun budget _ _ => valued budget
+    (fun _ => by rw [direct]; rfl) (fun _ => by rw [direct]; exact .nil)
+    fun budget _ _ => valued budget
+
+/-! ## What a reduction's solver may ask -/
+
+/-- A budget of four queries of the class `hashed` and of nothing else. -/
+def four : Budget := fun counted => if counted = key% "hashed" then 4 else 0
+
+-- The counts of a reduction are a budget of the problem's classes: over the scheme's
+-- naturals and the budget of the goal's player; nothing of a class that is not listed.
+example : ((countsAt [3] four [(key% "asked", .add (.queries key% "hashed") (.natural (.parameter 0)))]).map
+    fun counts => [counts key% "asked", counts key% "other"]) = some [7, 0] := by decide
+example : ((countsAt [3] four [(key% "asked", .mul (.queries key% "hashed") (.queries key% "hashed"))]).map
+    (· key% "asked")) = some 16 := by decide
+-- A count that has no value gives no budget: nothing is within it.
+example : (countsAt [0] four
+    [(key% "asked", .natural (.sub (.parameter 0) (.literal 1)))]).isNone = true := by decide
+
+-- A goal with one reduction: its statement from a route to the problem's game, where the
+-- reduction's code builds the route's player and states counts that are not below the
+-- route's. The route's own fact that the built player is within its counts is what holds
+-- the solver to the stated ones.
+example {vocabulary : Vocabulary} (model : Model vocabulary) (scheme : Scheme Resolved)
+    (position : Fin scheme.goals.length) (reduction : Reduction Resolved)
+    (one : scheme.goals[position].reductions = [reduction])
+    {game : PropertyGame} (found : property model scheme.goals[position].property = some game)
+    {played problem : Game} (plays : game scheme scheme.goals[position] = some played)
+    (route : Route played [problem])
+    (built : ∀ player, solvers model [reduction] played player =
+      some [⟨problem, route.constructions.1.build player⟩])
+    (stated : ∀ budget, ∃ counts, countsAt scheme.naturals budget reduction.counts = some counts ∧
+      ∀ counted, route.constructions.1.counts budget counted ≤ counts counted)
+    (valued : ∀ budget player, played.within budget player → ∃ bound,
+      errorAt scheme.naturals budget (route.constructions.advantages player)
+          scheme.goals[position].error = some bound ∧
+        route.error budget (route.constructions.advantages player) ≤ bound) :
+    GoalStatement model scheme position :=
+  goalStatement_of_route model scheme position found plays route
+    (fun player => by rw [one]; exact built player)
+    (fun budget => by rw [one]; exact .cons (stated budget) .nil) valued
 
 end DemonstrandumTests.Security.Line
