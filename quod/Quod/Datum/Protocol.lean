@@ -27,7 +27,10 @@ code that runs that program under what keeps the things it says until an attempt
 No such code is in the tree yet.
 
 SKELETON: the data is real. Owed: canonical bytes; the check of a description (that the
-declared types are the computed ones).
+declared types are the computed ones); an answer of an oracle message as a public value of
+the transcript, for a verifier that says what it read before the next round; a value that
+the verifier computes in place of a message (a first message that it recovers from the
+response), which a decision can compute and no step of a description says.
 -/
 
 namespace Quod.Datum

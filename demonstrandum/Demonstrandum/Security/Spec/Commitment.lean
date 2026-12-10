@@ -34,7 +34,10 @@ under an assumption leaves its game as a target.
 
 SKELETON: real. Owed: a package with no extraction, which only binds: it is not on this
 route, and its construction runs a player ahead to find a payload; an opening of more than
-one message.
+one message; the honest side of a package (the commitment and the opening as a prover makes
+them) and a simulator of its openings, without which completeness and zero knowledge of a
+compiled interaction are not stated; a relation that itself asks an idealized operation (a
+claim about a hash), where the relations here are over values alone.
 -/
 
 namespace Demonstrandum

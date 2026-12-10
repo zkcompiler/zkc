@@ -1,5 +1,6 @@
 module
 
+import DemonstrandumTests.Unwritten
 import Demonstrandum.Semantics.Spec.Signature
 
 /-! An interpretation gives each function of its vocabulary a typed meaning, stated at the
@@ -47,7 +48,7 @@ condition has a total meaning: `exp` and `mul` return a value, `inv` perhaps non
 def interpretation (F G : Type) [Inhabited F] [Inhabited G] [Mul G] (power : G → F → G)
     (inverse : F → Option F) : Interpretation vocabulary where
   checked := rfl
-  formats := .unwritten _
+  formats := DemonstrandumTests.unwritten _
   carrier := carrier F G
   inhabited := fun key => by
     unfold carrier
@@ -172,7 +173,7 @@ def callAtWhole (units : List (Meanings (carrier F G))) (key : Key)
     (arguments : List (Val (carrier F G))) : Option (Option (Val (carrier F G))) :=
   (FunctionMeanings.ofUnits units whole.functions).map fun functions =>
     Interpretation.apply (vocabulary := whole)
-      ⟨rfl, carrier F G, (interpretation F G power inverse).inhabited, functions, .unwritten _⟩
+      ⟨rfl, carrier F G, (interpretation F G power inverse).inhabited, functions, DemonstrandumTests.unwritten _⟩
       key ⟨[], []⟩ arguments
 
 example (base : G) (exponent : F) :
@@ -286,6 +287,10 @@ example : vocabulary.check = .ok () := rfl
 
 -- The kind of data, at a ground instance of data, holds data.
 example : codeword.isData = true := rfl
+-- An interpretation holds that its vocabulary was checked, so the same fact is read off any
+-- interpretation, with nothing computed.
+example (I : Interpretation vocabulary) : codeword.isData = true :=
+  I.kind_isData (key := key% "codeword") rfl
 example : isData ((Statics.ofTypes [4] [.bool]).ground codeword.payload) = true := rfl
 
 -- Static values of another number are no node.

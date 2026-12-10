@@ -22,7 +22,9 @@ beside what the solver spends.
 
 SKELETON: the data is real. Owed: canonical bytes; the tag, a hole; the check of a goal
 against what its property takes; a root in an error (a bound by rewinding); the local work
-of a reduction's solver beside its queries (with the cost of code).
+of a reduction's solver beside its queries (with the cost of code); a scheme with a role
+beside the prover and the verifier, or with entries for the sides of a game of its own (a
+signer, a combiner of aggregates): the entries are `prove`, `verify` and `keys` alone.
 -/
 
 namespace Quod.Datum

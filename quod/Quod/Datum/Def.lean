@@ -31,7 +31,13 @@ a state that may have ended, though the two give one value: the code that is pri
 definition does the rounds that the definition says, and a search that succeeds at its third
 round does three.
 
-SKELETON: the data is real; canonical bytes are owed.
+SKELETON: the data is real. Owed: canonical bytes; the code that provides a kind of oracle
+message. A package may list the operations of a kind, but a handle is opaque to code, so no
+body can make the handle that the send of a kind returns: how a kind is committed is no
+code that a scheme reaches, and two commitments of one kind are not told apart by what
+`verify` reaches. The provider's own expressions (a handle from a name and back) belong to
+the body of a package that provides the kind and to no other code, and the interpreter has
+to refuse them elsewhere.
 -/
 
 namespace Quod.Datum

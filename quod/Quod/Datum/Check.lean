@@ -70,45 +70,80 @@ def OperationKey.listed? : OperationKey → Option Key
   | .declared key => some key
   | .ofKind _ _ => none
 
-/-- Whether the declarations of a vocabulary are well formed, whatever their keys: each list
-in increasing order of keys, each declaration's types written over its own static
-parameters, each kind of data, and no function's result written with a handle. The core
-vocabulary is well formed. -/
-def Vocabulary.wellFormed (vocabulary : Vocabulary) : Except CheckError Unit := do
-  unless increasing (vocabulary.types.map (·.key)) do throw (.order "types")
-  unless increasing (vocabulary.functions.map (·.key)) do throw (.order "functions")
-  match vocabulary.operations.mapM (·.key.listed?) with
-  | some keys => unless increasing keys do throw (.order "operations")
-  | none => throw (.order "operations")
-  unless increasing (vocabulary.kinds.map (·.key)) do throw (.order "kinds")
-  vocabulary.functions.forM fun declaration => do
-    unless (declaration.result :: declaration.parameters).all
-        (·.wellScoped declaration.statics.naturals (declaration.statics.families.map (·.arity)) 0) do
-      throw (.scope "function")
-    unless declaration.result.isData fun _ => true do throw (.type "function")
-  vocabulary.operations.forM fun declaration =>
-    unless (declaration.reply :: declaration.parameters).all
-        (·.wellScoped declaration.statics.naturals (declaration.statics.types.map fun _ => 0) 0) do
-      throw (.scope "operation")
-  vocabulary.kinds.forM fun kind => do
-    unless [kind.payload, kind.index, kind.answer].all
-        (·.wellScoped kind.statics.naturals (kind.statics.types.map fun _ => 0) 0) do
-      throw (.scope "kind")
-    unless kind.isData do throw (.type "kind")
+/-- The first refusal among rules that are to hold, in order. A check is its rules as data,
+so that a rule of a checked datum is read off the check with no proof about its order. -/
+def firstRefused : List (Bool × CheckError) → Except CheckError Unit
+  | [] => .ok ()
+  | (holds, refusal) :: rest => if holds then firstRefused rest else .error refusal
+
+/-- Every rule of a check that passed holds. -/
+theorem holds_of_firstRefused :
+    (rules : List (Bool × CheckError)) → firstRefused rules = .ok () →
+      ∀ rule ∈ rules, rule.1 = true
+  | [], _, _, member => nomatch member
+  | (holds, _) :: rest, passed, rule, member => by
+    cases holds with
+    | false => simp [firstRefused] at passed
+    | true =>
+      cases member with
+      | head => rfl
+      | tail _ inside =>
+        exact holds_of_firstRefused rest (by simpa [firstRefused] using passed) rule inside
+
+/-- The rules of a vocabulary whatever its keys: each list in increasing order of keys, each
+declaration's types written over its own static parameters, no function's result written
+with a handle, and each kind of data. The core vocabulary passes them. -/
+def Vocabulary.formRules (vocabulary : Vocabulary) : List (Bool × CheckError) :=
+  [(increasing (vocabulary.types.map (·.key)), .order "types"),
+   (increasing (vocabulary.functions.map (·.key)), .order "functions"),
+   (((vocabulary.operations.mapM fun (declaration : OperationDecl) =>
+      declaration.key.listed?).map increasing).getD false,
+     .order "operations"),
+   (increasing (vocabulary.kinds.map (·.key)), .order "kinds"),
+   (vocabulary.functions.all fun declaration =>
+      (declaration.result :: declaration.parameters).all
+        (·.wellScoped declaration.statics.naturals
+          (declaration.statics.families.map (·.arity)) 0), .scope "function"),
+   (vocabulary.functions.all fun declaration => declaration.result.isData fun _ => true,
+     .type "function"),
+   (vocabulary.operations.all fun declaration =>
+      (declaration.reply :: declaration.parameters).all
+        (·.wellScoped declaration.statics.naturals (declaration.statics.types.map fun _ => 0) 0),
+     .scope "operation"),
+   (vocabulary.kinds.all fun kind =>
+      [kind.payload, kind.index, kind.answer].all
+        (·.wellScoped kind.statics.naturals (kind.statics.types.map fun _ => 0) 0),
+     .scope "kind"),
+   (vocabulary.kinds.all (·.isData), .type "kind")]
+
+/-- The rule that a vocabulary declares no key of the core declarations: one rule for each of
+its declarations. -/
+def Vocabulary.coreRules (vocabulary : Vocabulary) : List (Bool × CheckError) :=
+  vocabulary.types.map (fun declaration =>
+    ((Core.vocabulary.type? declaration.key).isNone, .core declaration.key)) ++
+  vocabulary.functions.map (fun declaration =>
+    ((Core.vocabulary.function? declaration.key).isNone, .core declaration.key)) ++
+  vocabulary.operations.map (fun declaration =>
+    ((Core.vocabulary.operation? declaration.key).isNone,
+      .core (declaration.key.listed?.getD ⟨0⟩))) ++
+  vocabulary.kinds.map fun kind => ((Core.vocabulary.kind? kind.key).isNone, .core kind.key)
+
+/-- Whether the declarations of a vocabulary are well formed, whatever their keys. -/
+def Vocabulary.wellFormed (vocabulary : Vocabulary) : Except CheckError Unit :=
+  firstRefused vocabulary.formRules
 
 /-- Whether a vocabulary is one of a unit: well formed, and with no key of the core
 declarations. -/
-def Vocabulary.check (vocabulary : Vocabulary) : Except CheckError Unit := do
-  vocabulary.wellFormed
-  vocabulary.types.forM fun declaration =>
-    unless (Core.vocabulary.type? declaration.key).isNone do throw (.core declaration.key)
-  vocabulary.functions.forM fun declaration =>
-    unless (Core.vocabulary.function? declaration.key).isNone do throw (.core declaration.key)
-  vocabulary.operations.forM fun declaration =>
-    unless (Core.vocabulary.operation? declaration.key).isNone do
-      throw (.core (declaration.key.listed?.getD ⟨0⟩))
-  vocabulary.kinds.forM fun kind =>
-    unless (Core.vocabulary.kind? kind.key).isNone do throw (.core kind.key)
+def Vocabulary.check (vocabulary : Vocabulary) : Except CheckError Unit :=
+  firstRefused (vocabulary.formRules ++ vocabulary.coreRules)
+
+/-- A kind of oracle message of a checked vocabulary is of data. -/
+theorem Vocabulary.isData_of_check {vocabulary : Vocabulary} (checked : vocabulary.check = .ok ())
+    {key : Key} {kind : KindDecl} (found : vocabulary.kind? key = some kind) :
+    kind.isData = true := by
+  have rule := holds_of_firstRefused _ checked (vocabulary.kinds.all (·.isData), .type "kind")
+    (by simp [Vocabulary.formRules])
+  exact List.all_eq_true.mp rule kind (List.mem_of_find?_eq_some found)
 
 set_option warn.sorry false in
 /-- Whether a definition is one that the printer prints.

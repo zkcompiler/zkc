@@ -1,5 +1,6 @@
 module
 
+import DemonstrandumTests.Unwritten
 import Demonstrandum.Semantics.Spec.Run
 import Demonstrandum.Semantics.Spec.Exits
 import Demonstrandum.Security.Spec.Verifier
@@ -41,7 +42,7 @@ def carrier (F G : Type) : Carriers := fun key =>
 functions, in its order. -/
 def interpretation (S : Setting) : Interpretation vocabulary where
   checked := rfl
-  formats := .unwritten _
+  formats := DemonstrandumTests.unwritten _
   carrier := carrier S.F S.G
   inhabited := fun key => by
     unfold carrier
@@ -276,7 +277,7 @@ def fold : FunctionDecl :=
 pairs. -/
 def folding (S : Setting) : Interpretation halve.vocabulary where
   checked := rfl
-  formats := .unwritten _
+  formats := DemonstrandumTests.unwritten _
   carrier := carrier S.F S.G
   inhabited := (interpretation S).inhabited
   functions :=
