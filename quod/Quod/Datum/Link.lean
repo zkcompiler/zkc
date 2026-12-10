@@ -12,22 +12,36 @@ A linked item is a datum of its own: an item by its digest, the families it is r
 for each slot the digest of the linked item that fills it. So an item's digest does not change
 when what it calls changes, and nothing is numbered.
 
-SKELETON: the data and `resolve` are real. Owed: canonical bytes; the check that a filler
-has the slot's type at the families; `reach`, a hole.
+A linked item is an instance of its item, with naturals of its own that lead the item's
+(`Quod.Datum.Resolved` says why). Its families are written over them, and a filler is a
+linked item at leading naturals.
+
+SKELETON: the data and `resolve` are real, and the check of an instance in hand is
+`Resolved.fits`. Owed: canonical bytes; the check of a linked description, whose called
+descriptions have no form in hand; `reach`, a hole.
 -/
 
 namespace Quod.Datum
 
 public section
 
-/-- An item with its families and slots bound. -/
+/-- What fills a slot: a linked item, at leading naturals that are written over the naturals
+of the instance that holds the slot. -/
+structure Filler where
+  item : Digest
+  leading : List NatExpr
+
+/-- An item with its families and slots bound: an instance of the item. -/
 structure Linked where
   item : Digest
-  /-- Closed written types: only a family's own arguments are in scope. -/
+  /-- The naturals of the instance itself, which lead the item's. -/
+  naturals : Nat
+  /-- Written types over the instance's naturals, with a family's own arguments as the
+  innermost public naturals. -/
   families : List Ty
-  slots : List Digest
-  packages : List Digest
-  protocols : List Digest
+  slots : List Filler
+  packages : List Filler
+  protocols : List Filler
 
 /-- What a store holds under a digest. -/
 inductive Item where
@@ -59,9 +73,11 @@ def Store.resolveWithin (store : Store) : (depth : Nat) → Digest → Option Re
     | some (.linked linked) =>
       match store.find linked.item with
       | some (.definition code) => do
-        let slots ← linked.slots.mapM (store.resolveWithin depth)
-        let packages ← linked.packages.mapM (store.resolvePackageWithin depth)
-        pure (.mk code linked.families slots packages)
+        let slots ← linked.slots.mapM fun filler =>
+          (·, filler.leading) <$> store.resolveWithin depth filler.item
+        let packages ← linked.packages.mapM fun filler =>
+          (·, filler.leading) <$> store.resolvePackageWithin depth filler.item
+        pure (.mk code linked.naturals linked.families slots packages)
       | _ => none
     | _ => none
 
@@ -73,9 +89,11 @@ def Store.resolvePackageWithin (store : Store) : (depth : Nat) → Digest → Op
     | some (.linked linked) =>
       match store.find linked.item with
       | some (.package code) => do
-        let slots ← linked.slots.mapM (store.resolveWithin depth)
-        let packages ← linked.packages.mapM (store.resolvePackageWithin depth)
-        pure (.mk code linked.families slots packages)
+        let slots ← linked.slots.mapM fun filler =>
+          (·, filler.leading) <$> store.resolveWithin depth filler.item
+        let packages ← linked.packages.mapM fun filler =>
+          (·, filler.leading) <$> store.resolvePackageWithin depth filler.item
+        pure (.mk code linked.naturals linked.families slots packages)
       | _ => none
     | _ => none
 

@@ -678,7 +678,7 @@ example : (codeword.operation .query).key ≠ OperationKey.declared key% "codewo
 
 /-- The linked loop: the generic definition at the family of tables, its step filled. -/
 def linked (iterateDigest halveLinked : Digest) : Linked :=
-  ⟨iterateDigest, [tables], [halveLinked], [], []⟩
+  ⟨iterateDigest, 0, [tables], [⟨halveLinked, []⟩], [], []⟩
 
 end
 
