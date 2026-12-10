@@ -39,7 +39,7 @@ length; one parameter of its interfaces, which may be bound to queries; one slot
 the first oracle at an index. It declares no kind. -/
 def check : Def where
   vocabulary := fieldOnly
-  families := [⟨1, false⟩]
+  families := [⟨1, .any⟩]
   interfaces := [.queries]
   slots := [⟨1, [.parameter 0 [.parameter 0], .bounded (.parameter 0)], field, firstOracle⟩]
   packages := []
@@ -69,6 +69,35 @@ def checkUnderBatch : Resolved :=
   .mk check 1 [batchOracle] [[queryCodeword]] [(.mk batchQuery 0 [] [] [] [], [.parameter 0])] []
 
 example : checkUnderBatch.fits = true := by decide
+
+-- A family of data: an instance binds it to a type that holds no handle. The batch's first
+-- oracle holds handles, so the check's family is of any type: the same instance with the
+-- family of data does not fit.
+example : (Resolved.mk { check with families := [⟨1, .data⟩] } 1 [batchOracle] [[queryCodeword]]
+    [(.mk batchQuery 0 [] [] [] [], [.parameter 0])] []).fits = false := by decide
+example : (Header.mk withCodeword [⟨0, .data⟩] [] [] []).fits 0 [.tuple [.bool, field]] [] [] [] = true := by
+  decide
+example : (Header.mk withCodeword [⟨0, .data⟩] [] [] []).fits 0
+    [.sequence (.handle key% "codeword" [.literal 2] []) (.literal 3)] [] [] [] = false := by decide
+example : (Header.mk withCodeword [⟨0, .any⟩] [] [] []).fits 0
+    [.sequence (.handle key% "codeword" [.literal 2] []) (.literal 3)] [] [] [] = true := by decide
+-- A kind is one of data where what it holds, is asked at and answers are written with no
+-- handle, over type parameters of a class of data.
+example : (KindDecl.mk key% "word" ⟨1, [.data]⟩ (.sequence (.parameter 0 []) (.parameter 0))
+    (.bounded (.parameter 0)) (.parameter 0 [])).isData = true := rfl
+example : (KindDecl.mk key% "word" ⟨1, [.coin]⟩ (.sequence (.parameter 0 []) (.parameter 0))
+    (.bounded (.parameter 0)) (.parameter 0 [])).isData = true := rfl
+example : (KindDecl.mk key% "word" ⟨1, [.any]⟩ (.sequence (.parameter 0 []) (.parameter 0))
+    (.bounded (.parameter 0)) (.parameter 0 [])).isData = false := rfl
+example : (KindDecl.mk key% "nest" ⟨0, []⟩ (.handle key% "word" [.literal 2] []) .bool
+    .bool).isData = false := rfl
+example : (KindDecl.mk key% "nest" ⟨0, []⟩ .bool .bool
+    (.handle key% "word" [.literal 2] [])).isData = false := rfl
+
+-- A family of coin types is bound to a type of a coin type's form.
+example : (Header.mk withCodeword [⟨0, .coin⟩] [] [] []).fits 0 [.tuple [.bool, field]] [] [] [] = true := by
+  decide
+example : (Header.mk withCodeword [⟨0, .coin⟩] [] [] []).fits 0 [.bytes] [] [] [] = false := by decide
 
 -- What a caller sees: two naturals, `m` and then `n`, the first oracle's type at them, and
 -- keys alone in the interface.
@@ -137,7 +166,7 @@ example : (Resolved.mk check 0 [codewordAt (.index 0)] [[queryCodeword]]
 parameter of its own for what its check asks; a slot, the check. -/
 def caller : Def where
   vocabulary := fieldOnly
-  families := [⟨1, false⟩]
+  families := [⟨1, .any⟩]
   interfaces := [.queries]
   slots := [⟨1, [.parameter 0 [.parameter 0], .bounded (.parameter 0)], .bool, firstOracle⟩]
   packages := []
@@ -188,7 +217,7 @@ def steps : Protocol := .mk [
 
 def test : Description where
   vocabulary := fieldOnly
-  families := [⟨1, false⟩]
+  families := [⟨1, .any⟩]
   interfaces := [.queries]
   slots := [check.signature]
   packages := []

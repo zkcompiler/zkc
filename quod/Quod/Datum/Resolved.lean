@@ -141,7 +141,8 @@ def leadingInScope (outer has : Nat) (leading : List NatExpr) : Bool :=
   leading.length ≤ has && leading.all (·.wellScoped outer 0)
 
 /-- Whether an instance of a header fits: as many families as the header has, each written
-over the instance's naturals and the family's own arguments; each parameter of an interface
+over the instance's naturals and the family's own arguments, and of the family's class as
+far as its writing says; each parameter of an interface
 bound to keys within its bound; and each filler, at leading naturals in scope, with the type
 of its slot as the instance reads it. Each filler is an instance, and is checked as one on
 its own. -/
@@ -150,7 +151,8 @@ def Header.fits (header : Header) (naturals : Nat) (families : List Ty)
     (packages : List (ResolvedPackage × List NatExpr)) : Bool :=
   families.length == header.families.length &&
   (header.families.zip families).all
-    (fun entry => entry.2.wellScoped naturals [] entry.1.arity) &&
+    (fun entry => entry.2.wellScoped naturals [] entry.1.arity &&
+      entry.1.bound.admitsWritten entry.2) &&
   interfaces.length == header.interfaces.length &&
   (header.interfaces.zip interfaces).all (fun entry => entry.2.all entry.1.admits) &&
   slots.length == header.slots.length &&

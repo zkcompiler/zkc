@@ -30,9 +30,9 @@ system. Lake writes the outputs of a package to its `.lake/` directory, which gi
 | `Quod.Datum.Bytes` | the canonical bytes: the one form in which a datum is written, read and hashed |
 | `Quod.Datum.Digest` | the digest of canonical bytes (SHA-256) |
 | `Quod.Datum.Key` | the key of a declaration of the vocabulary |
-| `Quod.Datum.Ty` | static expressions and written types, instantiation, shape, equality, the check of scope, and their canonical bytes |
+| `Quod.Datum.Ty` | static expressions and written types, instantiation, shape, whether a written type is data and whether it has the form of a coin type, equality, the check of scope, and their canonical bytes |
 | `Quod.Datum.Ground` | the ground types of written types at values of the static parameters, a fact at every position, the equality of ground types as a comparison, and whether two written types are one type at a run |
-| `Quod.Datum.Vocabulary` | the declarations of a unit: primitive types, functions, operations and kinds of oracle message; whether one vocabulary holds the declarations of another, which is how what a unit gives is stated at the vocabulary of code of several units |
+| `Quod.Datum.Vocabulary` | the declarations of a unit: primitive types, functions, operations and kinds of oracle message; the class of a type parameter (any type, data, a coin type) and whether a kind is one of data; whether one vocabulary holds the declarations of another, which is how what a unit gives is stated at the vocabulary of code of several units |
 | `Quod.Datum.Core` | the declarations that every unit has: the operations of an interaction and the core functions |
 | `Quod.Datum.Def` | definitions and packages: expressions, statements, bodies, interfaces with parameters, signatures, slots |
 | `Quod.Datum.Protocol` | descriptions of an interaction: roles and steps |

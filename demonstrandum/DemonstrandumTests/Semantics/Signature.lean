@@ -22,7 +22,7 @@ def inv : FunctionDecl := ⟨key% "field.inv", ⟨0, []⟩, [field], field, true
 /-- A kind of oracle message whose length is a static parameter. -/
 def codeword : KindDecl where
   key := key% "codeword"
-  statics := ⟨1, [.any]⟩
+  statics := ⟨1, [.data]⟩
   payload := .sequence (.parameter 0 []) (.parameter 0)
   index := .bounded (.parameter 0)
   answer := .parameter 0 []
@@ -246,6 +246,36 @@ example : admits vocabulary Core.coin [] [.bounded (2 - 2)] = false := rfl
 -- three is a number below zero, and then a number below one.
 example : [0, 1].map (fun more => admits vocabulary Core.coin []
     [.sequence 3 fun position => .bounded (2 - position.val + more)]) = [false, true] := rfl
+
+-- What is said in plain is data: a send, a receive or a private message of a type that holds
+-- a handle is no node, at any depth. A handle is opaque: it comes by the send of an oracle
+-- message, and nothing that is said holds one.
+example : admits vocabulary Core.send [] [.tuple [.bool, .primitive key% "group"]] = true := rfl
+example : admits vocabulary Core.send [] [.handle key% "codeword" [4] [.bool]] = false := rfl
+example : admits vocabulary Core.receive [] [.tuple [.bool, .handle key% "codeword" [4] [.bool]]] =
+    false := rfl
+example : admits vocabulary Core.receive []
+    [.sequence 2 fun _ => .variant [.tuple [], .handle key% "codeword" [4] [.bool]]] = false := rfl
+example : admits vocabulary Core.sendTo [0, 1] [.handle key% "codeword" [4] [.bool]] = false := rfl
+example : isData (.sequence 3 fun position => .bounded position.val) = true := rfl
+example : ofClass (coinType vocabulary) .any (.handle key% "codeword" [4] [.bool]) = true := rfl
+
+-- What an oracle message holds is data: a codeword of handles is no node, for any of the
+-- kind's three operations.
+example : [KindOperation.send, .receive, .query].map (fun operation =>
+    admits vocabulary (codeword.operation operation) [4] [.handle key% "codeword" [4] [.bool]]) =
+    [false, false, false] := rfl
+example : admits vocabulary (codeword.operation .receive) [4] [.bool] = true := rfl
+
+/-- A kind whose payload is a handle: an oracle inside an oracle. -/
+def nested : KindDecl := ⟨key% "nested", ⟨0, []⟩, codeword.handle, .bool, .bool⟩
+
+-- A kind that is not of data has no node, whatever it is at.
+example : admits { vocabulary with kinds := [codeword, nested] } (nested.operation .receive)
+    [] [] = false := rfl
+example : admits { vocabulary with kinds := [codeword, { codeword with statics := ⟨1, [.any]⟩ }] }
+    (({ codeword with statics := ⟨1, [.any]⟩ } : KindDecl).operation .receive) [4] [.bool] =
+    false := rfl
 
 -- Static values of another number are no node.
 example : admits vocabulary Core.coin [] [] = false := rfl

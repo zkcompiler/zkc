@@ -377,6 +377,49 @@ termination_by structural types => types
 
 end
 
+/-! ## A written type that is data -/
+
+mutual
+
+/-- Whether a written type is data, given which of its family parameters are: it holds no
+handle of an oracle message, and no family parameter whose types may hold one. -/
+def Ty.isData (parameters : Nat → Bool) : Ty → Bool
+  | .bool | .nat | .bytes | .bounded _ | .primitive _ => true
+  | .sequence item _ => item.isData parameters
+  | .tuple items | .variant items => Ty.isDataAll parameters items
+  | .handle _ _ _ => false
+  | .parameter position _ => parameters position
+termination_by structural type => type
+
+/-- Whether every type of a list is data. -/
+def Ty.isDataAll (parameters : Nat → Bool) : List Ty → Bool
+  | [] => true
+  | type :: rest => type.isData parameters && Ty.isDataAll parameters rest
+termination_by structural types => types
+
+end
+
+mutual
+
+/-- Whether a written type has the form of a coin type: Booleans, bounded naturals, primitive
+types, and sequences and tuples of such. Whether a primitive type is a coin type is said by
+the vocabulary that declares it, and whether a bound is positive by the run: both are
+decided at a node. -/
+def Ty.coinForm : Ty → Bool
+  | .bool | .bounded _ | .primitive _ => true
+  | .sequence item _ => item.coinForm
+  | .tuple items => Ty.coinFormAll items
+  | .nat | .bytes | .variant _ | .handle _ _ _ | .parameter _ _ => false
+termination_by structural type => type
+
+/-- Whether every type of a list has the form of a coin type. -/
+def Ty.coinFormAll : List Ty → Bool
+  | [] => true
+  | type :: rest => type.coinForm && Ty.coinFormAll rest
+termination_by structural types => types
+
+end
+
 /-! ## The check of scope -/
 
 /-- Whether every position in the expression is in range: among `naturals` natural parameters

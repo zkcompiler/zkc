@@ -23,14 +23,14 @@ def T : Ty := .parameter 0 []
 /-- The empty tuple. -/
 def unit : Ty := .tuple []
 
-/-- One type parameter. -/
-def one : OperationStatics := ⟨0, [.any]⟩
+/-- One type parameter, of data: what is said holds no handle. -/
+def one : OperationStatics := ⟨0, [.data]⟩
 
 /-- One type parameter that must be a coin type. -/
 def oneCoin : OperationStatics := ⟨0, [.coin]⟩
 
 /-- One type parameter and two naturals: the role that sends and the role that receives. -/
-def channel : OperationStatics := ⟨2, [.any]⟩
+def channel : OperationStatics := ⟨2, [.data]⟩
 
 /-- A role says a value in public: every other role hears it, and it is on the public
 transcript. It is an operation of every program that holds the role, the program of all roles
@@ -99,12 +99,13 @@ def hearing (key : OperationKey) : Option OperationKey :=
 /-- The item of a sequence at a position. Its naturals are the length and the position; its
 family is the item's type by position. Guarded: the position is below the length. -/
 def sequenceGet : FunctionDecl :=
-  ⟨key% "sequence.get", ⟨2, [⟨1, false⟩]⟩, [.sequence (.parameter 0 [.index 0]) (.parameter 0)],
+  ⟨key% "sequence.get", ⟨2, [⟨1, .any⟩]⟩, [.sequence (.parameter 0 [.index 0]) (.parameter 0)],
     .parameter 0 [.parameter 1], true, false⟩
 
-/-- A family of arity zero and one natural, the profile: which format of each primitive type
-is meant. A deployment chooses the profile; a description's types do not fix it. -/
-def profiled : StaticSignature := ⟨1, [⟨0, false⟩]⟩
+/-- A family of arity zero, of data, and one natural, the profile: which format of each
+primitive type is meant. A deployment chooses the profile; a description's types do not fix
+it. A handle has no format. -/
+def profiled : StaticSignature := ⟨1, [⟨0, .data⟩]⟩
 
 /-- A value as bytes, in the format of its type at a profile. -/
 def formatWrite : FunctionDecl := ⟨key% "format.write", profiled, [T], .bytes, false, false⟩
@@ -129,7 +130,7 @@ below the length, so there is an item for every position and no domain condition
 `sequenceGet` is for a position that is known statically, where the item's type may depend on
 it. -/
 def sequenceItem : FunctionDecl :=
-  ⟨key% "sequence.item", ⟨1, [⟨0, false⟩]⟩,
+  ⟨key% "sequence.item", ⟨1, [⟨0, .any⟩]⟩,
     [.sequence T (.parameter 0), .bounded (.parameter 0)], T, false, false⟩
 
 /-- The core vocabulary: one item, the same for every store. Each list is in increasing order

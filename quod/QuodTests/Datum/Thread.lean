@@ -166,7 +166,7 @@ def stateAt (size step : NatExpr) : Ty := .parameter 0 [size, step]
 Naturals: the size and the number of rounds. The step's naturals: the size and the round. -/
 def iterate : Def where
   vocabulary := ⟨[], [], [], []⟩
-  families := [⟨2, false⟩]
+  families := [⟨2, .any⟩]
   interfaces := []
   slots := [⟨2, [stateAt (.parameter 0) (.parameter 1)],
     stateAt (.parameter 0) (.add (.parameter 1) (.literal 1)), ⟨[], []⟩⟩]
@@ -654,7 +654,7 @@ a family. In a round of a loop its length is written over the round. -/
 
 def codeword : KindDecl where
   key := key% "codeword"
-  statics := ⟨1, [.any]⟩
+  statics := ⟨1, [.data]⟩
   payload := .sequence (.parameter 0 []) (.parameter 0)
   index := .bounded (.parameter 0)
   answer := .parameter 0 []
