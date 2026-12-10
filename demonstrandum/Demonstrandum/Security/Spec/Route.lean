@@ -13,9 +13,10 @@ The function is monotone in each of them, so a bound on a target can be put in i
 A target that has a bound of its own is discharged: its place in the function takes the
 bound. A target that has none stays, and is an assumption of the statement in the only form
 that an assumption has there: the advantage of a player that an algorithm builds from the
-given one. So a commitment that a hash makes and one that only binds under an assumption are
-on one route, with the second target discharged for the first and left for the second. A
-loss that is added, the root of a fork and a second experiment are instances of the function.
+given one. So a commitment whose extraction a hash gives and one whose extraction holds
+under an assumption are on one route, with the second target discharged for the first and
+left for the second. A loss that is added, the root of a fork and a second experiment are
+instances of the function.
 
 A construction is a map of players with its counts: what the built player asks, by class, as
 a function of what the given one may ask, and the proof that it keeps to it. Counts compose

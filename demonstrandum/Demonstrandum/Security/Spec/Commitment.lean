@@ -30,11 +30,12 @@ one, answers the hash by a world of its own and asks each cell at the key with t
 The second is the package's own game, which no interaction is part of: a player declares
 commitments while it asks the hash, and wins by an opening whose table answers a position of
 a commitment otherwise than the payload extracted when the commitment was declared. A
-package whose game has a bound, a hash's, has it discharged; a package that only binds
-leaves its game as a target.
+package whose game has a bound, a hash's, has it discharged; one whose extraction holds
+under an assumption leaves its game as a target.
 
-SKELETON: real. Owed: the construction for a package with no extraction, where a player is
-run ahead to find a payload; an opening of more than one message.
+SKELETON: real. Owed: a package with no extraction, which only binds: it is not on this
+route, and its construction runs a player ahead to find a payload; an opening of more than
+one message.
 -/
 
 namespace Demonstrandum

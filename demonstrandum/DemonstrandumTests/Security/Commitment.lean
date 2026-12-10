@@ -6,8 +6,10 @@ import Demonstrandum.Security.StateRestoration
 /-! Oracle messages and a commitment package, on an interaction that hears one oracle
 message of two items, says a bit and asks the item at the bit: the interaction at payloads
 from the one at names, the compiled interaction, the payload of a commitment by the log at
-which it was first seen, the keys that the built player of the ideal game asks, and the
-chain from a round-by-round record to a bound of the committed game, as one term. -/
+which it was first seen, the keys that the built player of the ideal game asks, what the
+built player of the game of the package declares and gives, the route at this interaction
+and package, and the chain from a round-by-round record to a bound of the committed game, as
+one term. -/
 
 namespace DemonstrandumTests.Security.Commitment
 
@@ -151,6 +153,96 @@ example : keysAsked (do
     let _ ← cell [.oracle 2 3, .plain [1], .oracle 2 3]
     pure ()) = [(9, [.oracle 2 (3, [7, 9]), .plain [1], .oracle 2 (3, [])])] := by decide
 
+/-! ## What the built player of the game of the package asks and gives -/
+
+/-- What a player of the game of a package did, in order. -/
+inductive Event where
+  | hashed (items : List Nat)
+  | declared (label : Nat) (commitment : Fin 256)
+  deriving DecidableEq
+
+/-- A game of the package for a test: it keeps what was asked and declared, in order. -/
+def records : QueryImpl (unifSpec + (toyHash + Package.Declares Nat Byte)) (StateM (List Event)) :=
+  ⟨fun
+    | .inl (bound : Nat) => (pure (0 : Fin (bound + 1)) : StateM (List Event) _)
+    | .inr (.inl items) => modifyGet fun events => ((3 : Fin 256), events ++ [.hashed items])
+    | .inr (.inr entry) => modifyGet fun events => ((), events ++ [.declared entry.1 entry.2])⟩
+
+/-- What the built player gives, and what it asked and declared, for a player. -/
+def builtRun (player : Unit → OracleComp Committed (Nat × List (Heard (List Nat) Nat Byte) × Unit)) :
+    (Handles Nat Byte × Option (List Nat)) × List Event :=
+  (simulateQ records (Package.toExtraction 2 player ())).run []
+
+-- A commitment of a key is declared when the key is asked, before the hash is asked
+-- afterwards; the hash is passed on; the output is the commitments heard and the opening.
+example : builtRun (fun _ => do
+    let _ ← cell [.oracle 2 3]
+    let _ ← hashes [7, 9]
+    pure (9, [.oracle 2 3, .plain [7, 9]], ())) =
+      (([⟨2, 3⟩], some [7, 9]), [.declared 2 3, .hashed [7, 9], .declared 2 3]) := by decide
+
+-- Heard values that do not end with a plain value have no opening.
+example : (builtRun fun _ => pure (9, [.oracle 2 3], ())).1 = ([], none) := by decide
+
+/-! ## The route at the interaction and the package above -/
+
+/-- A drawing whose seed gives no coin. -/
+noncomputable def refuses : Drawing Unit fun _ => Bool where
+  Seed := Bool
+  draw := fun _ _ _ => none
+  ratio := 0
+  within := fun block starts event => by
+    cases block with
+    | coin type next =>
+      refine le_of_eq_of_le (prEvent_eq_zero_of_forall_mem_support _ _ fun seed _ drawn => ?_)
+        (by simp)
+      obtain ⟨coins, after, found, _⟩ := drawn
+      simp [Hearing.blockFrom] at found
+    | done _ | reject | hear _ => simp [Hearing.atCoin] at starts
+
+/-- No path of the compiled interaction hears more than two values. -/
+theorem heardTwo (claim : Nat) : ((package.compile names).hearing claim).heardAtMost 2 := by
+  intro message
+  cases message with
+  | plain value => simp [Heard.named, Hearing.positioned, Hearing.bind, Hearing.heardAtMost]
+  | oracle label handle =>
+    by_cases two : label = 2
+    · simp [Heard.named, Hearing.positioned, Hearing.bind, Hearing.heardAtMost, two]
+      constructor <;> intro opening <;> cases opening <;> simp [Hearing.heardAtMost]
+    · simp [Heard.named, Hearing.positioned, Hearing.bind, Hearing.heardAtMost, two]
+
+/-- No path of the ideal interaction has more than one block. -/
+theorem oneBlock (claim : Nat) : ((names.ideal Byte read).hearing claim).blocksAtMost 1 := by
+  intro message
+  cases message with
+  | plain value => simp [Heard.named, Hearing.positioned, Hearing.blocksAtMost]
+  | oracle label handle =>
+    by_cases two : label = 2 <;>
+      simp [Heard.named, Hearing.positioned, Hearing.blocksAtMost, Hearing.blocksInside, two]
+
+/-- Soundness: the witness is a unit, and no claim has one. -/
+def never : Nat → Unit → Prop := fun _ _ => False
+
+-- The route of the package at the interaction, with its two targets.
+noncomputable example :
+    Route (package.committed names refuses 2 answersThree () [] never (fun _ (_ : Unit) => True)
+      fun _ _ _ _ => none)
+      [package.ideal names refuses read never (fun _ (_ : Unit) => True) fun _ _ _ _ => none,
+        package.extraction read answersThree () []] :=
+  package.route names refuses 2 heardTwo read answersThree () [] _ _ _
+
+-- With a round-by-round record of the ideal interaction, which is the one hypothesis left
+-- here, the ideal game is discharged and the game of the package stays.
+noncomputable example
+    (back : Backward (Heard (List Nat) Nat (Salted Byte Items)) Unit (fun _ => Bool) Nat Unit Unit
+      Unit Unit)
+    (sound : RoundByRound (names.ideal Byte read) never (fun _ (_ : Unit) => True) back
+      fun _ _ => 1 / 2) :
+    Route (package.committed names refuses 2 answersThree () [] never (fun _ (_ : Unit) => True)
+      back.extract) [package.extraction read answersThree () []] :=
+  (package.route names refuses 2 heardTwo read answersThree () [] _ _ _).discharge
+    (sound.stateRestoration refuses 1 oneBlock (1 / 2) fun _ _ => le_rfl)
+
 /-! ## The chain, as one term -/
 
 section Chain
@@ -184,7 +276,8 @@ noncomputable example (package : Package hash Plain Label Position Reply Com Pay
     back.extract).discharge
       (sound.stateRestoration drawing blocks blocksAtMost largest below)).discharge binds
 
-/-- The same where the game of the package has no bound: it stays as the one target. -/
+/-- The same where no bound of the game of the package is given: it stays as the one target,
+an assumption of the statement. -/
 noncomputable example (package : Package hash Plain Label Position Reply Com Payload Opening)
     (names : NamedInteraction Plain Label CoinType Coin Position Reply Claim View Output)
     (drawing : Drawing CoinType Coin) (messages : Nat)
