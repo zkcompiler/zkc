@@ -57,7 +57,7 @@ system. Lake writes the outputs of a package to its `.lake/` directory, which gi
 | `Demonstrandum.Semantics.Exits` | the equations of a run with exits |
 | `Demonstrandum.Semantics.Instantiate` | the laws of written types: instantiation of a type against its evaluation, and the strict evaluation of a static expression against the total one; it imports the datum only |
 | `Demonstrandum.Security.Spec.World` | what answers the operations that a game leaves open, and an adversary |
-| `Demonstrandum.Security.Spec.Model` | a game, and a model of a vocabulary |
+| `Demonstrandum.Security.Spec.Model` | a game in the probability library's shape, its two makers (a game that a player wins or loses; a game of two worlds), a budget as a hypothesis on a player; a model of a vocabulary |
 | `Demonstrandum.Security.Spec.GoalStatement` | the statement of a goal of a scheme |
 
 A module under a `Spec` directory holds definitions that a statement is read against; the

@@ -23,8 +23,7 @@ An operation that a world answers by drawing is answered at every coin type. An 
 operation has a typed signature of its own, in which the constructions of the probability
 library are stated, and a lens from its nodes into that signature.
 
-SKELETON: real. Owed: budgets as a predicate on a process, with the library's bound on
-queries; that a drawn value is uniform; the lens of a declaration read back from its typed
+SKELETON: real. Owed: that a drawn value is uniform; the lens of a declaration read back from its typed
 signature; the law between the cost of code and the queries of its meaning.
 -/
 
@@ -208,15 +207,12 @@ the adversary sends. -/
 structure Adversary (I : Interpretation vocabulary) (allowed : Operation I → Bool) where
   run : List (Val I.carrier) → OracleComp (restrict I allowed) (Val I.carrier)
 
-/-- An adversary as a process, to be run with a peer and under worlds. -/
+/-- An adversary as a process, to be run with the sides that answer it and under worlds. -/
 def Adversary.process {I : Interpretation vocabulary} {allowed : Operation I → Bool}
     (adversary : Adversary I allowed) (inputs : List (Val I.carrier)) :
     Process I (Val I.carrier) :=
   simulateQ (⟨fun operation => perform operation.val⟩ :
     QueryImpl (restrict I allowed) (Process I)) (adversary.run inputs)
-
-/-- How many operations of each name a process may make. -/
-abbrev Budget := OperationKey → Nat
 
 end
 

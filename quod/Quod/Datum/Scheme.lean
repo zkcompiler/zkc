@@ -49,8 +49,9 @@ public section
 inductive Error where
   /-- A constant: the ratio of two naturals written over the scheme's naturals. -/
   | ratio (numerator denominator : NatExpr)
-  /-- How many operations of a name the adversary may make. -/
-  | count (operation : OperationKey)
+  /-- How many queries of a named class the player may make. The game of the goal's property
+  names its classes: operations of the model, and oracles of the game's own. -/
+  | count (queries : Key)
   /-- The advantage of the solver that the goal's reduction at a position builds. -/
   | advantage (reduction : Nat)
   | add (left right : Error)

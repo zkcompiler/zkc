@@ -12,8 +12,10 @@ namespace DemonstrandumTests.Security.Errors
 
 open Demonstrandum Quod.Datum
 
-/-- No operation is allowed. -/
+/-- No query of any class is allowed. -/
 def none : Budget := fun _ => 0
+
+def coins : Key := key% "coins"
 
 /-- One over the scheme's first natural. -/
 def inverse : Error := .ratio (.literal 1) (.parameter 0)
@@ -37,10 +39,10 @@ example : errorAt [3] none [] (.ratio (.literal 1) (.sub (.parameter 0) (.litera
 
 -- The advantage of a reduction that the goal does not have, also inside a sum.
 example : errorAt [] none [] (.advantage 0) = Option.none := by simp [errorAt]
-example : errorAt [] none [] (.add (.count Core.coin.key) (.advantage 0)) = Option.none := by
+example : errorAt [] none [] (.add (.count coins) (.advantage 0)) = Option.none := by
   simp [errorAt]
 example (advantage : ENNReal) :
-    errorAt [] none [advantage] (.add (.count Core.coin.key) (.advantage 0)) =
+    errorAt [] none [advantage] (.add (.count coins) (.advantage 0)) =
       some (0 + advantage) := by
   simp [errorAt, none]
 
