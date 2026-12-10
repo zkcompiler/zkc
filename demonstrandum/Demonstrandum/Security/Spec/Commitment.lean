@@ -240,11 +240,13 @@ abbrev Declares (Label : Type) (Com : Label → Type) : OracleSpec ((label : Lab
 def declared : Key := key% "declared"
 
 open Classical in
-/-- The game of a package. A player asks the hash and declares commitments, and gives
-commitments and an opening as it is heard. It has won where the check gives a table that
-answers a position of one of the commitments otherwise than the payload extracted from what
-had been asked when the commitment was declared. -/
-noncomputable def extraction
+/-- The game of a package. A player asks the hash and declares commitments, and gives at most
+`messages` commitments and an opening as it is heard. It has won where the check gives a
+table that answers a position of one of the commitments otherwise than the payload extracted
+from what had been asked when the commitment was declared. The referee runs the check, which
+asks the hash for the player; with the number of commitments bounded, what it asks is bounded
+by the package alone, so the game can have a bound in the player's budget. -/
+noncomputable def extraction (messages : Nat)
     (read : (label : Label) → Payload label → Position label → Reply label)
     (world : QueryImpl hash (StateT τ ProbComp)) (start : τ)
     (classes : List (Key × (ι → Bool))) : Game :=
@@ -262,10 +264,11 @@ noncomputable def extraction
       | none => pure false
       | some opening => do
         let table ← simulateQ (logged world) (package.check given.1 opening).run
-        pure (decide (∃ answers, table = some answers ∧ ∃ entry ∈ given.1, ∃ position reply,
-          answers entry.1 entry.2 position = some reply ∧
-            reply ≠ read entry.1 (package.extract entry.1 entry.2 (left.2.2.logOf entry))
-              position)))
+        pure (decide (given.1.length ≤ messages ∧
+          ∃ answers, table = some answers ∧ ∃ entry ∈ given.1, ∃ position reply,
+            answers entry.1 entry.2 position = some reply ∧
+              reply ≠ read entry.1 (package.extract entry.1 entry.2 (left.2.2.logOf entry))
+                position)))
     0
     ((declared, fun
       | .inr (.inr _) => true
@@ -329,7 +332,9 @@ def toIdeal (messages : Nat) (world : QueryImpl hash (StateT τ ProbComp)) (star
     pure (given.1, package.resolve messages seen 0 given.2.1.dropLast, given.2.2)
 
 /-- The constructed player of the game of the package: the given player under the handler;
-it declares the commitments of its heard values and gives them with the opening. -/
+it declares the commitments among the first `messages` of its heard values and gives them
+with the opening, the last of those values. A path of the interaction hears no more, so
+values beyond them are no part of a path. -/
 def toExtraction (messages : Nat) {Seed Answer : Type} [SampleableType Seed]
     (player : Unit → OracleComp ((unifSpec + hash) + Cells Claim (Heard Plain Label Com) Seed)
       (Claim × List (Heard Plain Label Com) × Answer)) :
@@ -337,10 +342,11 @@ def toExtraction (messages : Nat) {Seed Answer : Type} [SampleableType Seed]
       (Handles Label Com × Option Plain) :=
   fun input => do
     let (given, _) ← (simulateQ (extractionHandler messages) (player input)).run ∅
-    (Heard.handles (given.2.1.take messages)).forM fun entry =>
+    let heard := given.2.1.take messages
+    (Heard.handles heard).forM fun entry =>
       liftM ((unifSpec + (hash + Declares Label Com)).query (.inr (.inr entry)))
-    pure (Heard.handles given.2.1.dropLast,
-      match given.2.1.getLast? with
+    pure (Heard.handles heard.dropLast,
+      match heard.getLast? with
       | some (.plain last) => some last
       | _ => none)
 

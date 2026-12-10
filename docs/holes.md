@@ -57,7 +57,7 @@ blocks exactly the statements that depend on it.
 | `semantics.instantiate` | `eval_instantiate` | `demonstrandum/Demonstrandum/Semantics/Instantiate.lean` | the proof of the law of instantiation |
 | `security.games` | `property` | `demonstrandum/Demonstrandum/Security/Spec/GoalStatement.lean` | the game of each property |
 | `security.reduction` | `solver` | `demonstrandum/Demonstrandum/Security/Spec/GoalStatement.lean` | the player that a reduction builds |
-| `security.stateRestoration` | `RoundByRound.stateRestoration` | `demonstrandum/Demonstrandum/Security/StateRestoration.lean` | the proof of the route from round by round to state restoration |
+| `security.stateRestoration` | `RoundByRound.stateRestoration_of_errors` | `demonstrandum/Demonstrandum/Security/StateRestoration.lean` | the proof of the route from round by round to state restoration |
 | `security.commitment` | `Package.committed_le` | `demonstrandum/Demonstrandum/Security/Commitment.lean` | the proof of the law of the commitment route |
 | `security.line` | `Line.nonInteractive_le` | `demonstrandum/Demonstrandum/Security/Line.lean` | the proof of the law of the route of a line |
 | `security.salt` | `RoundByRound.salted` | `demonstrandum/Demonstrandum/Security/Oracle.lean` | the round-by-round record at every salt from the one with no salt |

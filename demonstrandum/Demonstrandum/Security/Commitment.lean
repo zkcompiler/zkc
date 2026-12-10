@@ -48,7 +48,7 @@ theorem Package.committed_le
     let committed :=
       package.committed names drawing messages world start classes relationIn relationOut extract
     let ideal := package.ideal names drawing read relationIn relationOut extract
-    let extraction := package.extraction read world start classes
+    let extraction := package.extraction messages read world start classes
     (∀ budget player, committed.within budget player →
       ideal.within budget (package.toIdeal messages world start player)) ∧
     (∀ budget player, committed.within budget player →
@@ -79,7 +79,7 @@ noncomputable def Package.route
     Route
       (package.committed names drawing messages world start classes relationIn relationOut extract)
       [package.ideal names drawing read relationIn relationOut extract,
-        package.extraction read world start classes] :=
+        package.extraction messages read world start classes] :=
   have law := package.committed_le names drawing messages atMost read world start classes
     relationIn relationOut extract
   { constructions :=
@@ -107,7 +107,7 @@ noncomputable def Package.directRoute {Bytes : Type} [DecidableEq Bytes]
       (package.nonInteractive names line drawing messages world start classes relationIn
         relationOut extract)
       [package.ideal names drawing read relationIn relationOut extract,
-        package.extraction read world start classes] :=
+        package.extraction messages read world start classes] :=
   (line.route drawing (package.compile names).hearing hash (drawsAnd (Package.logged world))
     (start, [], []) (Package.beside classes)
     (package.verdict names messages world relationIn relationOut extract)

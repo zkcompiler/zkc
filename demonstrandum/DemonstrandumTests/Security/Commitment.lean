@@ -185,6 +185,13 @@ example : builtRun (fun _ => do
 -- Heard values that do not end with a plain value have no opening.
 example : (builtRun fun _ => pure (9, [.oracle 2 3], ())).1 = ([], none) := by decide
 
+-- Heard values beyond the first two, the number that every path of the interaction hears, are
+-- no part of what the built player gives: it gives no more commitments than that number,
+-- whatever the player gives.
+example : (builtRun fun _ =>
+    pure (9, [.oracle 2 3, .oracle 2 4, .oracle 2 5, .plain [7, 9]], ())).1 = ([⟨2, 3⟩], none) := by
+  decide
+
 /-! ## The route at the interaction and the package above -/
 
 /-- A drawing whose seed gives no coin. -/
@@ -237,7 +244,7 @@ noncomputable example :
     Route (package.nonInteractive names asItIs refuses 2 answersThree () [] never
       (fun _ (_ : Unit) => True) fun _ _ _ _ => none)
       [package.ideal names refuses read never (fun _ (_ : Unit) => True) fun _ _ _ _ => none,
-        package.extraction read answersThree () []] :=
+        package.extraction 2 read answersThree () []] :=
   package.directRoute names asItIs refuses 2 heardTwo read answersThree () [] _ _ _
 
 -- With a round-by-round record of the ideal interaction with no salt, which is the one
@@ -249,7 +256,7 @@ noncomputable example
       fun _ _ => 1 / 2) :
     Route (package.nonInteractive names asItIs refuses 2 answersThree () [] never
       (fun _ (_ : Unit) => True) (back.comap Heard.unsalted).extract)
-      [package.extraction read answersThree () []] :=
+      [package.extraction 2 read answersThree () []] :=
   (package.directRoute names asItIs refuses 2 heardTwo read answersThree () [] _ _ _).discharge
     ((sound.salted Byte).stateRestoration refuses 1 oneBlock (1 / 2) fun _ _ => le_rfl)
 
@@ -282,7 +289,7 @@ noncomputable example (package : Package hash Plain Label Position Reply Com Pay
     (sound : RoundByRound (names.ideal (fun _ => Unit) read) relationIn relationOut back error)
     (blocks : Nat) (blocksAtMost : ∀ claim, ((names.ideal Com read).hearing claim).blocksAtMost blocks)
     (largest : ENNReal) (below : ∀ claim path, error claim path ≤ largest)
-    (loss : Budget → ENNReal) (binds : (package.extraction read world start classes).bounded loss) :
+    (loss : Budget → ENNReal) (binds : (package.extraction messages read world start classes).bounded loss) :
     Route (package.nonInteractive names line drawing messages world start classes relationIn
       relationOut (back.comap Heard.unsalted).extract) [] :=
   ((package.directRoute names line drawing messages atMost read world start classes relationIn
@@ -309,7 +316,7 @@ noncomputable example (package : Package hash Plain Label Position Reply Com Pay
     (largest : ENNReal) (below : ∀ claim path, error claim path ≤ largest) :
     Route (package.nonInteractive names line drawing messages world start classes relationIn
       relationOut (back.comap Heard.unsalted).extract)
-      [package.extraction read world start classes] :=
+      [package.extraction messages read world start classes] :=
   (package.directRoute names line drawing messages atMost read world start classes relationIn
     relationOut _).discharge
       ((sound.salted Com).stateRestoration drawing blocks blocksAtMost largest
