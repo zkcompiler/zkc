@@ -192,9 +192,6 @@ noncomputable def verdict
       extract claim (package.resolvePath messages seen 0 path.dropLast) answer.1 answer.2 =
         some witness ∧ relationIn claim witness))
 
-/-- The classes of the hash beside a player's own draws. -/
-def beside (classes : List (Key × (ι → Bool))) : List (Key × (ℕ ⊕ ι → Bool)) :=
-  classes.map fun entry => (entry.1, Sum.elim (fun _ => false) entry.2)
 
 /-- The committed game: state restoration of the compiled interaction beside the hash, with
 the verdict of the ideal game at the payloads behind the commitments. `classes` are the
