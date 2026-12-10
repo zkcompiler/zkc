@@ -16,7 +16,7 @@ run. Where it draws a coin and says it, a coin of the node's type is said. The p
 rejection is a rejection.
 
 The process ends with the program's result, or with none. It has none where the program
-stops, and where the program does what a public-coin verifier does not: any other operation
+ends with a stop or a fault, and where the program does what a public-coin verifier does not: any other operation
 before its decision. A statement reads an end with no result by one of two named readings
 of its output relation: for the adversary where the adversary wins by an acceptance
 (`noneForAdversary`), and as a failure where the honest code must accept (`noneAsFailure`).
@@ -103,7 +103,7 @@ def hearingAt (I : Interpretation vocabulary) {α : Type} (operation : Operation
   else .done none
 
 /-- The hearing process of a verifier's program: it ends with the program's result, or with
-none where the program stops or is no public-coin verifier. -/
+none where the program ends with a stop or a fault, or is no public-coin verifier. -/
 def hearingOf (I : Interpretation vocabulary) {α : Type} :
     Process I α → Hearing (Val I.carrier) (CoinTypeOf vocabulary) (CoinOf I) (Option α) :=
   OracleComp.construct
@@ -113,7 +113,7 @@ def hearingOf (I : Interpretation vocabulary) {α : Type} :
       match asked, after with
       | .inl operation, after => hearingAt I operation after
       | .inr .reject, _ => .reject
-      | .inr .stop, _ => .done none
+      | .inr .stop, _ | .inr .fault, _ => .done none
 
 /-! ## At names -/
 
@@ -187,7 +187,7 @@ def decidingOf (I : Interpretation vocabulary) {α : Type} :
       match asked, after with
       | .inl operation, after => decidingAt I operation after
       | .inr .reject, _ => failure
-      | .inr .stop, _ => pure none
+      | .inr .stop, _ | .inr .fault, _ => pure none
 
 /-- The interaction at names of a verifier's program and its decision of the program's
 result. -/
@@ -249,7 +249,7 @@ def interactionOf (I : Interpretation vocabulary) (start : Start) (verifier deci
       match result with
       | .tuple (transcript :: _) =>
         decision naturals [encode I.carrier start.claim claim, transcript]
-      | _ => exit .stop
+      | _ => exit .fault
 
 end
 

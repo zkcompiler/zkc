@@ -13,11 +13,21 @@ operation is a node; running a body under a package is the fold of the package's
 
 A body runs at naturals, public naturals and values. A statement's
 meaning is a process of the value that it binds, on universal values. Where code is not what
-its check would accept (a position out of scope, a value of another form, an operation that
-is no node, a slot that the environment lacks) the interpreter stops: a stop is an outcome,
-and no statement about code holds by it. A loop is the one function of the rounds of a loop,
-a search the one of a search, and a body under a package the library's fold of the package's
-handler.
+its check would accept (a position out of scope, a value of another form, a key with no
+declaration, a slot that the environment lacks, a count of naturals or of values that is not
+the declared one) the run ends with a *fault*. Where a domain condition of the run fails (a
+guarded function outside its domain, a natural with no strict value over what is in scope, a
+recast between types that are not one type here, a reply type with no value) it ends with a
+*stop*, as it does where code asks for one. Both are outcomes, and no statement about code
+holds by either. Each refusal is classed where it is made: a fault is what a check of the
+written code and its instance is to exclude, and a refusal of which that is not known is a
+stop. A loop is the one function of the rounds of a loop, a search the one of a search, and a
+body under a package the library's fold of the package's handler.
+
+A package is installed where a body is run under it: at naturals that have no value, at a
+count that is not its own, or where the interpretation's vocabulary does not hold the
+package's, there is no handler and the run ends there, whether or not the body performs an
+operation. What fills a slot is used at its call, and ends the run there.
 
 The interpreter is by structural recursion on the code, so it unfolds by evaluation: the
 meaning of a closed program at an interpretation is a process that the kernel computes.
@@ -25,7 +35,8 @@ meaning of a closed program at an interpretation is a process that the kernel co
 SKELETON: real, except the cost, a hole. Owed: the decision of a node's fact on the written
 types of a statement, for a node whose reply is a long sequence (a node is built here by
 deciding the fact on its ground types, which goes through a sequence); the law that the
-meaning of checked code never stops by the interpreter's own conditions.
+meaning of checked code never ends with a fault, which waits on the check of a definition
+and on the core functions, both holes.
 -/
 
 namespace Demonstrandum
@@ -40,13 +51,14 @@ abbrev Meaning {vocabulary : Vocabulary} (I : Interpretation vocabulary) :=
   List Nat → List (Val I.carrier) → Process I (Val I.carrier)
 
 /-- The meaning of a package with its families and slots bound: at naturals and values, a
-handler of the operations with the package's state, which performs operations itself. It
-answers the operations that the package provides and passes every other one through. It is no
-handler of an exit: a package cannot answer one, so a rejection or a stop under a package
-ends the run. It is the library's handler with a state, as a world and a peer are. -/
+handler of the operations with the package's state, which performs operations itself; or the
+end of the run where the package cannot be installed there. The handler answers the
+operations that the package provides and passes every other one through. It is no handler of
+an end: a package cannot answer one, so a rejection, a stop or a fault under a package ends
+the run. It is the library's handler with a state, as a world and a peer are. -/
 abbrev PackageMeaning {vocabulary : Vocabulary} (I : Interpretation vocabulary) :=
   List Nat → List (Val I.carrier) →
-    QueryImpl.Stateful (signature I) (operations I) (Val I.carrier)
+    Except Ending (QueryImpl.Stateful (signature I) (operations I) (Val I.carrier))
 
 /-- A handler of the operations on the whole signature: an exit passes through. -/
 def underPackage {vocabulary : Vocabulary} (I : Interpretation vocabulary)
@@ -78,49 +90,63 @@ def valuesAt {α : Type} (values : List α) : List Nat → Option (List α)
     | some value, some others => some (value :: others)
     | _, _ => none
 
-/-- A value, or a stop where there is none. -/
-def orStop {vocabulary : Vocabulary} {I : Interpretation vocabulary} {α : Type} :
-    Option α → Process I α
-  | some value => pure value
-  | none => exit .stop
+/-- A value, or the end of the run where there is none. -/
+def orEnd {vocabulary : Vocabulary} {I : Interpretation vocabulary} {α : Type} :
+    Except Ending α → Process I α
+  | .ok value => pure value
+  | .error which => exit which
 
-/-- The value of an expression that is bound at `type`; none where a position is out of
-scope, a value has not the form that the expression reads, a function has no value, a natural
-has no strict value, or a recast is between types that are not one type here. -/
+/-- The strict value of a natural that code gives. Where it has none, the end is a fault if a
+position of the expression is out of scope, which is read off the code, and a stop otherwise:
+a subtraction below zero or a division by zero, at the naturals of this run. -/
+def strict (naturals indices : List Nat) (value : NatExpr) : Except Ending Nat :=
+  match value.eval? naturals indices with
+  | some size => .ok size
+  | none => .error (if value.wellScoped naturals.length indices.length then .stop else .fault)
+
+/-- The value of an expression that is bound at `type`. A fault where a position is out of
+scope, a value has not the form that the expression reads, or a function has no declaration
+or is given what does not read; a stop where a guarded function has no value, a natural has
+no strict value over what is in scope, or a recast is between types that are not one type
+here. -/
 def evalExpression {vocabulary : Vocabulary} (I : Interpretation vocabulary)
     (environment : Environment I) (naturals indices : List Nat) (values : List (Val I.carrier))
-    (type : Ty) : Expression → Option (Val I.carrier)
-  | .function key statics arguments =>
-    (statics.naturals.mapM (NatExpr.eval? naturals indices)).bind fun sizes =>
-      (valuesAt values arguments).bind
-        (I.apply key ⟨sizes, statics.families.map (Ty.family naturals environment.families indices)⟩)
-  | .natural value => (value.eval? naturals indices).map .nat
-  | .boolean value => some (.bool value)
-  | .bytes value => some (.bytes value)
-  | .tuple items => (valuesAt values items).map .tuple
+    (type : Ty) : Expression → Except Ending (Val I.carrier)
+  | .function key statics arguments => do
+    let sizes ← statics.naturals.mapM (strict naturals indices)
+    let found ← inScope (valuesAt values arguments)
+    I.apply key ⟨sizes, statics.families.map (Ty.family naturals environment.families indices)⟩
+      found
+  | .natural value => .nat <$> strict naturals indices value
+  | .boolean value => .ok (.bool value)
+  | .bytes value => .ok (.bytes value)
+  | .tuple items => .tuple <$> inScope (valuesAt values items)
   | .project tuple position =>
     match values[tuple]? with
-    | some (.tuple items) => items[position]?
-    | _ => none
-  | .inject position payload => values[payload]?.map (.inject position)
-  | .sequence items => (valuesAt values items).map fun found => .sequence found.toArray
-  | .recast source value => if source.sameAt naturals type indices then values[value]? else none
+    | some (.tuple items) => inScope items[position]?
+    | _ => .error .fault
+  | .inject position payload => .inject position <$> inScope values[payload]?
+  | .sequence items => (fun found => .sequence found.toArray) <$> inScope (valuesAt values items)
+  | .recast source value =>
+    if source.sameAt naturals type indices then inScope values[value]? else .error .stop
 
 /-- The node of an operation of the code at static arguments and values, performed, with its
-reply in the universal form; a stop where there is no such node. A natural among the static
-arguments is evaluated strictly, as every natural is that code gives: to an operation, a
-function, a call, a package or the bound of a loop. A natural with no value is a stop and not
-a zero. Total evaluation is of what is written inside a type alone. -/
+reply in the universal form; the end of the run where there is no such node. A natural among
+the static arguments is evaluated strictly, as every natural is that code gives: to an
+operation, a function, a call, a package or the bound of a loop. A natural with no value is
+an end and not a zero. Total evaluation is of what is written inside a type alone. -/
 def evalOperation {vocabulary : Vocabulary} (I : Interpretation vocabulary)
     (environment : Environment I) (naturals indices : List Nat) (values : List (Val I.carrier))
     (key : OperationKey) (statics : StaticArgs) (arguments : List Nat) :
     Process I (Val I.carrier) :=
-  match (statics.naturals.mapM (NatExpr.eval? naturals indices)).bind fun sizes =>
-      (valuesAt values arguments).bind
-        (Operation.ofValues? I key sizes
-          (statics.families.map (·.eval naturals environment.families indices))) with
-  | some operation => encode I.carrier _ <$> perform operation
-  | none => exit .stop
+  match (do
+      let sizes ← statics.naturals.mapM (strict naturals indices)
+      let found ← inScope (valuesAt values arguments)
+      Operation.ofValues I key sizes
+        (statics.families.map (·.eval naturals environment.families indices)) found :
+      Except Ending (Operation I)) with
+  | .ok operation => encode I.carrier _ <$> perform operation
+  | .error which => exit which
 
 mutual
 
@@ -129,15 +155,18 @@ def evalStatement {vocabulary : Vocabulary} (I : Interpretation vocabulary)
     (environment : Environment I) (naturals : List Nat) :
     Statement → List Nat → List (Val I.carrier) → Process I (Val I.carrier)
   | .compute type value, indices, values =>
-    orStop (evalExpression I environment naturals indices values type value)
+    orEnd (evalExpression I environment naturals indices values type value)
   | .call _ slot given arguments, indices, values =>
-    match environment.slots[slot]?, given.mapM (NatExpr.eval? naturals indices),
-        valuesAt values arguments with
-    | some callee, some sizes, some found => callee sizes found
-    | _, _, _ => exit .stop
+    match (do
+        let callee ← inScope environment.slots[slot]?
+        let sizes ← given.mapM (strict naturals indices)
+        let found ← inScope (valuesAt values arguments)
+        pure (callee, sizes, found) : Except Ending _) with
+    | .ok (callee, sizes, found) => callee sizes found
+    | .error which => exit which
   | .op _ key statics arguments, indices, values =>
     evalOperation I environment naturals indices values key statics arguments
-  | .exit which, _, _ => exit which
+  | .exit which, _, _ => exit (.ofExit which)
   | .branch _ form subject arms, indices, values =>
     match form, values[subject]? with
     | .boolean, some (.bool false) => evalArm I environment naturals arms 0 indices values
@@ -146,19 +175,25 @@ def evalStatement {vocabulary : Vocabulary} (I : Interpretation vocabulary)
       evalArm I environment naturals arms (min chosen (arms.length - 1)) indices values
     | .variant, some (.inject position payload) =>
       evalArm I environment naturals arms position indices (payload :: values)
-    | _, _ => exit .stop
+    | _, _ => exit .fault
   | .loop _ bound _ initial _ body, indices, values =>
-    match values[initial]?, bound.eval? naturals indices with
-    | some start, some count =>
+    match (do
+        let start ← inScope values[initial]?
+        let count ← strict naturals indices bound
+        pure (start, count) : Except Ending _) with
+    | .ok (start, count) =>
       (fun result => Val.tuple [result.1, .sequence (Array.ofFn result.2)]) <$>
         rounds count (fun index carried =>
           evalBody I environment naturals body (index.val :: indices) (carried :: values) >>= fun
             | .tuple [next, item] => pure (next, item)
-            | _ => exit .stop) start
-    | _, _ => exit .stop
+            | _ => exit .fault) start
+    | .error which => exit which
   | .search _ bound _ initial _ body, indices, values =>
-    match values[initial]?, bound.eval? naturals indices with
-    | some start, some count =>
+    match (do
+        let start ← inScope values[initial]?
+        let count ← strict naturals indices bound
+        pure (start, count) : Except Ending _) with
+    | .ok (start, count) =>
       (fun
         | .inl last => Val.inject 0 last
         | .inr result => Val.inject 1 result) <$>
@@ -166,16 +201,21 @@ def evalStatement {vocabulary : Vocabulary} (I : Interpretation vocabulary)
           evalBody I environment naturals body (index :: indices) (carried :: values) >>= fun
             | .inject 0 next => pure (.inl next)
             | .inject 1 result => pure (.inr result)
-            | _ => exit .stop) start
-    | _, _ => exit .stop
+            | _ => exit .fault) start
+    | .error which => exit which
   | .run _ body package given arguments state, indices, values =>
-    match environment.packages[package]?, given.mapM (NatExpr.eval? naturals indices),
-        valuesAt values arguments, values[state]? with
-    | some handler, some sizes, some found, some start =>
+    match (do
+        let install ← inScope environment.packages[package]?
+        let sizes ← given.mapM (strict naturals indices)
+        let found ← inScope (valuesAt values arguments)
+        let start ← inScope values[state]?
+        let handler ← install sizes found
+        pure (handler, start) : Except Ending _) with
+    | .ok (handler, start) =>
       (fun result => Val.tuple [result.1, result.2]) <$>
-        (simulateQ (underPackage I (handler sizes found))
+        (simulateQ (underPackage I handler)
           (evalBody I environment naturals body indices values)).run start
-    | _, _, _, _ => exit .stop
+    | .error which => exit which
 termination_by structural statement => statement
 
 /-- The meaning of a body where it stands: its statements in order, each value bound for the
@@ -191,17 +231,17 @@ termination_by structural body => body
 def evalStatements {vocabulary : Vocabulary} (I : Interpretation vocabulary)
     (environment : Environment I) (naturals : List Nat) :
     List Statement → Nat → List Nat → List (Val I.carrier) → Process I (Val I.carrier)
-  | [], result, _, values => orStop values[result]?
+  | [], result, _, values => orEnd (inScope values[result]?)
   | statement :: rest, result, indices, values =>
     evalStatement I environment naturals statement indices values >>= fun value =>
       evalStatements I environment naturals rest result indices (value :: values)
 termination_by structural statements => statements
 
-/-- The meaning of the arm at a position; a stop where there is no such arm. -/
+/-- The meaning of the arm at a position; a fault where there is no such arm. -/
 def evalArm {vocabulary : Vocabulary} (I : Interpretation vocabulary)
     (environment : Environment I) (naturals : List Nat) :
     List Body → Nat → List Nat → List (Val I.carrier) → Process I (Val I.carrier)
-  | [], _, _, _ => exit .stop
+  | [], _, _, _ => exit .fault
   | arm :: _, 0, indices, values => evalBody I environment naturals arm indices values
   | _ :: rest, position + 1, indices, values =>
     evalArm I environment naturals rest position indices values
@@ -212,61 +252,72 @@ end
 /-- The meaning of a definition: its body at its naturals and its parameters, the last one
 nearest. A function and an operation are taken by key from the vocabulary of the
 interpretation. The definition's own vocabulary is what it assumes of the keys: where the
-vocabulary of the interpretation does not hold it, the definition stops. -/
+vocabulary of the interpretation does not hold it, the run ends with a fault, as it does
+where the naturals or the values are not as many as the definition declares. -/
 def eval {vocabulary : Vocabulary} (I : Interpretation vocabulary) (environment : Environment I)
     (definition : Def) : Meaning I :=
   fun naturals values =>
-    if vocabulary.holds definition.vocabulary then
+    if vocabulary.holds definition.vocabulary &&
+        naturals.length == definition.signature.naturals &&
+        values.length == definition.signature.parameters.length then
       evalBody I environment naturals definition.body [] values.reverse
-    else exit .stop
+    else exit .fault
 
 /-- The meaning of a package: a handler with the package's state. An operation that the
 package provides is answered by the body of that operation: its naturals are the package's
 and then the operation's, its families the package's and then the operation's types, and its
 values the package's parameters, the state and the operation's arguments. The body gives the
-new state and the reply; a reply that does not read at the operation's reply type is a stop.
-Every other operation is passed on. -/
+new state and the reply; a reply that does not read at the operation's reply type is a fault.
+Every other operation is passed on. There is no handler, and a fault, where the vocabulary
+of the interpretation does not hold the package's, or the naturals or the values are not as
+many as the package declares. -/
 def evalPackage {vocabulary : Vocabulary} (I : Interpretation vocabulary)
     (environment : Environment I) (package : Package) : PackageMeaning I :=
   fun naturals values =>
-    ⟨fun operation => StateT.mk fun state =>
-      match package.body? operation.declaration.key with
-      | none => (·, state) <$> perform operation
-      | some body =>
-        if vocabulary.holds package.vocabulary then
+    if vocabulary.holds package.vocabulary && naturals.length == package.naturals &&
+        values.length == package.parameters.length then
+      .ok ⟨fun operation => StateT.mk fun state =>
+        match package.body? operation.declaration.key with
+        | none => (·, state) <$> perform operation
+        | some body =>
           evalBody I { environment with
               families := environment.families ++ operation.statics.families }
             (naturals ++ operation.naturals) body []
             (values ++ state :: encodeAll I.carrier _ operation.arguments).reverse >>= fun
             | .tuple [next, reply] =>
-              (·, next) <$> orStop (decode I.carrier operation.reply reply)
-            | _ => exit .stop
-        else exit .stop⟩
+              (·, next) <$> orEnd (inScope (decode I.carrier operation.reply reply))
+            | _ => exit .fault⟩
+    else .error .fault
 
 mutual
 
 /-- The meaning of code in hand, an instance: the naturals that it is given are the
-instance's own and then the definition's. The meaning is the definition's at its own
-naturals, in the environment of the instance's families at the instance's naturals and of
-the meanings of what fills its slots and packages, each at its leading naturals there. What
-the instance binds its interfaces' parameters to is no part of a meaning: an interface says
-which operations a process may hold, and a process holds its operations itself. -/
+instance's own and then the definition's; fewer than the instance's own is a fault. The
+meaning is the definition's at its own naturals, in the environment of the instance's
+families at the instance's naturals and of the meanings of what fills its slots and
+packages, each at its leading naturals there. What the instance binds its interfaces'
+parameters to is no part of a meaning: an interface says which operations a process may
+hold, and a process holds its operations itself. -/
 def meaning {vocabulary : Vocabulary} (I : Interpretation vocabulary) : Resolved → Meaning I
-  | .mk code naturals families _ slots packages => fun given =>
-    eval I
-      ⟨families.map (Ty.family (given.take naturals) [] []),
-        meanings I (given.take naturals) slots,
-        packageMeanings I (given.take naturals) packages⟩
-      code (given.drop naturals)
+  | .mk code naturals families _ slots packages => fun given values =>
+    if naturals ≤ given.length then
+      eval I
+        ⟨families.map (Ty.family (given.take naturals) [] []),
+          meanings I (given.take naturals) slots,
+          packageMeanings I (given.take naturals) packages⟩
+        code (given.drop naturals) values
+    else exit .fault
 
 /-- The meaning of a package in hand. -/
 def packageMeaning {vocabulary : Vocabulary} (I : Interpretation vocabulary) : ResolvedPackage → PackageMeaning I
-  | .mk code naturals families _ slots packages => fun given =>
-    evalPackage I
-      ⟨families.map (Ty.family (given.take naturals) [] []),
-        meanings I (given.take naturals) slots,
-        packageMeanings I (given.take naturals) packages⟩
-      code (given.drop naturals)
+  | .mk code naturals families _ slots packages => fun given values =>
+    if naturals ≤ given.length then
+      evalPackage I
+        ⟨families.map (Ty.family (given.take naturals) [] []),
+          meanings I (given.take naturals) slots,
+          packageMeanings I (given.take naturals) packages⟩
+        code (given.drop naturals) values
+    else .error .fault
 
 /-- The meanings of what fills the slots of an instance at the naturals `own`: each filler's
 meaning with its leading naturals, at `own`, before the naturals of the call. -/
@@ -275,19 +326,19 @@ def meanings {vocabulary : Vocabulary} (I : Interpretation vocabulary) (own : Li
   | [] => []
   | (filler, leading) :: rest =>
     (fun given values =>
-      match leading.mapM (NatExpr.eval? own []) with
-      | some sizes => meaning I filler (sizes ++ given) values
-      | none => exit .stop) :: meanings I own rest
+      match leading.mapM (strict own []) with
+      | .ok sizes => meaning I filler (sizes ++ given) values
+      | .error which => exit which) :: meanings I own rest
 
-/-- The meanings of what fills the packages. -/
+/-- The meanings of what fills the packages: each package's meaning with its leading
+naturals, at `own`; where a leading natural has no value there is no handler. -/
 def packageMeanings {vocabulary : Vocabulary} (I : Interpretation vocabulary) (own : List Nat) :
     List (ResolvedPackage × List NatExpr) → List (PackageMeaning I)
   | [] => []
   | (filler, leading) :: rest =>
     (fun given values =>
-      match leading.mapM (NatExpr.eval? own []) with
-      | some sizes => packageMeaning I filler (sizes ++ given) values
-      | none => ⟨fun _ => liftM (exit .stop : Process I _)⟩) ::
+      (leading.mapM (strict own [])).bind fun sizes =>
+        packageMeaning I filler (sizes ++ given) values) ::
       packageMeanings I own rest
 
 end

@@ -301,10 +301,11 @@ example (a b c d : S.F) :
   kernel_rfl
 
 -- A table that has not the size that the loop is run at is no value of the step's parameter
--- type: the step's function has no value, and the run stops.
+-- type: the step's function is given what does not read at its type, and the run ends with
+-- a fault. The run was given a value that is not of the definition's parameter type.
 example (a b : S.F) :
     exitAt (meaning (folding S) halving [4, 2]
-      [.sequence #[.primitive key% "field" a, .primitive key% "field" b]]) = some .stop := by
+      [.sequence #[.primitive key% "field" a, .primitive key% "field" b]]) = some .fault := by
   kernel_rfl
 
 /-! ## A run closed by the world of a model
@@ -373,12 +374,13 @@ example (commitment : S.G) (response : S.F) :
       pure ())) = pure [ofGroup S commitment, ofField S response] := by
   kernel_rfl
 
--- Without the wire, the same run is a stop at the first thing said.
+-- Without the wire, the same run ends with a fault at the first thing said: the code
+-- performs an operation outside the interface that it is kept to.
 example (witness : Bool) :
     ((sampling bits).coins.or (sampling bits).samples).run
       (confine (interpretation bits) [Core.coin.key, Core.sample.key] (joint bits witness)) = (do
         let _ ← $ᵗ Bool
-        pure (Except.error Exit.stop)) := by
+        pure (Except.error Ending.fault)) := by
   kernel_rfl
 
 end Closed

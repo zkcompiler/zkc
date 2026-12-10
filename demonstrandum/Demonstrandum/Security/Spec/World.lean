@@ -82,7 +82,7 @@ def World.or {I : Interpretation vocabulary} {first second : List OperationKey}
 outcome. -/
 def World.run {I : Interpretation vocabulary} {provides : List OperationKey}
     (world : World I provides) {α : Type} (process : ProcessOver I provides α) :
-    ProbComp (Except Exit α) :=
+    ProbComp (Except Ending α) :=
   (simulateQ (withExits world.handler) process).run.run' world.initial
 
 /-! ## Drawing -/

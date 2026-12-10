@@ -45,7 +45,7 @@ example (F : Type) [Inhabited F] (folded : (n : Nat) → (Fin n → F) → F →
     (interpretation F folded).apply key% "table.fold" ⟨[n], []⟩
         [encode (carrier F) (.sequence n fun _ => .primitive key% "field") table,
          encode (carrier F) (.primitive key% "field") challenge] =
-      some (encode (carrier F) (.sequence (n / 2) fun _ => .primitive key% "field")
+      .ok (encode (carrier F) (.sequence (n / 2) fun _ => .primitive key% "field")
         (folded n table challenge)) :=
   (interpretation F folded).apply_encodeAll key% "table.fold" fold _ rfl rfl ⟨[n], []⟩
     (table, challenge, ())

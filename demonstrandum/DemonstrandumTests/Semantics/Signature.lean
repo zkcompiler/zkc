@@ -73,33 +73,39 @@ meaning at the reader's types, by evaluation. -/
 example (base : G) (exponent : F) :
     (interpretation F G power inverse).apply key% "group.exp" ⟨[], []⟩
         [.primitive key% "group" base, .primitive key% "field" exponent] =
-      some (.primitive key% "group" (power base exponent)) := rfl
+      .ok (.primitive key% "group" (power base exponent)) := rfl
 
 example (left right : G) :
     (interpretation F G power inverse).apply key% "group.mul" ⟨[], []⟩
         [.primitive key% "group" left, .primitive key% "group" right] =
-      some (.primitive key% "group" (left * right)) := rfl
+      .ok (.primitive key% "group" (left * right)) := rfl
 
-/-- A function with a domain condition has no value outside it. -/
+/-- A function with a domain condition has no value outside it: a stop, which is the end of
+a run at values outside a domain. -/
 example (value : F) :
     (interpretation F G power inverse).apply key% "field.inv" ⟨[], []⟩
         [.primitive key% "field" value] =
-      (inverse value).map fun found => (.primitive key% "field" found : Val (carrier F G)) :=
+      (inDomain (inverse value)).map fun found =>
+        (.primitive key% "field" found : Val (carrier F G)) :=
   rfl
 
 /-- A key that the vocabulary does not declare has no function. -/
 example : ((interpretation F G power inverse).function? key% "group.other").isNone = true := rfl
 
--- A value of another shape is no argument.
+-- A value of another shape is no argument, and a key with no declaration is no function:
+-- each is a fault, which is read off the code and is no stop of a run.
 example (base : G) :
     (interpretation F G power inverse).apply key% "group.exp" ⟨[], []⟩
-        [.primitive key% "group" base, .nat 3] = none := rfl
+        [.primitive key% "group" base, .nat 3] = .error .fault := rfl
+example (base : G) :
+    (interpretation F G power inverse).apply key% "group.other" ⟨[], []⟩
+        [.primitive key% "group" base] = .error .fault := rfl
 
 /-- On arguments written from typed values the call is the typed meaning, at any arguments. -/
 example (arguments : Arguments (carrier F G) ⟨[], []⟩ mul.parameters) :
     (interpretation F G power inverse).apply key% "group.mul" ⟨[], []⟩
         (encodeAll _ _ arguments) =
-      some (encode (carrier F G) (.primitive key% "group")
+      .ok (encode (carrier F G) (.primitive key% "group")
         (product (G := G) arguments.1 arguments.2.1)) :=
   (interpretation F G power inverse).apply_encodeAll key% "group.mul" mul _ rfl rfl ⟨[], []⟩
     arguments
@@ -170,7 +176,7 @@ def secondUnit : Meanings (carrier F G) :=
 
 /-- A call at the vocabulary of the statement, with the meanings found among the units. -/
 def callAtWhole (units : List (Meanings (carrier F G))) (key : Key)
-    (arguments : List (Val (carrier F G))) : Option (Option (Val (carrier F G))) :=
+    (arguments : List (Val (carrier F G))) : Option (Except Ending (Val (carrier F G))) :=
   (FunctionMeanings.ofUnits units whole.functions).map fun functions =>
     Interpretation.apply (vocabulary := whole)
       ⟨rfl, carrier F G, (interpretation F G power inverse).inhabited, functions, DemonstrandumTests.unwritten _⟩
@@ -179,12 +185,12 @@ def callAtWhole (units : List (Meanings (carrier F G))) (key : Key)
 example (base : G) (exponent : F) :
     callAtWhole F G power inverse [firstUnit F G power inverse, secondUnit F G] key% "group.exp"
         [.primitive key% "group" base, .primitive key% "field" exponent] =
-      some (some (.primitive key% "group" (power base exponent))) := rfl
+      some (.ok (.primitive key% "group" (power base exponent))) := rfl
 
 example (value : G) :
     callAtWhole F G power inverse [firstUnit F G power inverse, secondUnit F G] key% "group.twice"
         [.primitive key% "group" value] =
-      some (some (.primitive key% "group" (value * value))) := rfl
+      some (.ok (.primitive key% "group" (value * value))) := rfl
 
 -- With a unit missing, and with a key given twice, the vocabulary has no interpretation
 -- from the units.
@@ -221,15 +227,27 @@ example (n i : Nat) (word : Fin (n / 2 ^ i) → F) :
         ⟨codeword.operation .send, [n / 2 ^ i], [.primitive key% "field"], rfl, (word, ())⟩ =
       Handle key% "codeword" [n / 2 ^ i] [.primitive key% "field"] := rfl
 
-/-- The interpreter builds a node from a key and universal values, or has none. -/
+/-- The interpreter builds a node from a key and universal values, or has the end of the run:
+a fault where the code is not a node's (a value of another type, a type of another class, a
+key with no declaration), and a stop where the form is a node's and a coin type has no
+value at these naturals. -/
 example (sent : G) :
-    ((Operation.ofValues? (interpretation F G power inverse) Core.send.key []
+    ((Operation.ofValues (interpretation F G power inverse) Core.send.key []
         [.primitive key% "group"] [.primitive key% "group" sent]).map (·.declaration)) =
-      some Core.send := rfl
+      .ok Core.send := rfl
 
 example :
-    (Operation.ofValues? (interpretation F G power inverse) Core.send.key []
-        [.primitive key% "group"] [.nat 3]).isNone = true := rfl
+    (Operation.ofValues (interpretation F G power inverse) Core.send.key []
+        [.primitive key% "group"] [.nat 3]).map (·.declaration) = .error .fault := rfl
+example :
+    (Operation.ofValues (interpretation F G power inverse) Core.coin.key []
+        [.nat] []).map (·.declaration) = .error .fault := rfl
+example :
+    (Operation.ofValues (interpretation F G power inverse) Core.coin.key []
+        [.bounded 0] []).map (·.declaration) = .error .stop := rfl
+example :
+    (Operation.ofValues (interpretation F G power inverse) Core.coin.key []
+        [.bounded 2] []).map (·.declaration) = .ok Core.coin := rfl
 
 end
 

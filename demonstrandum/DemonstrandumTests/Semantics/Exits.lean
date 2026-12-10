@@ -30,10 +30,17 @@ example : (simulateQ (withExits pass) rejects).run = pure (.error .reject) :=
 example : (simulateQ (withExits pass) stops).run = pure (.error .stop) :=
   withExits_exit_bind pass .stop _
 
--- A rejection is the verdict false, a value is an acceptance, and a stop is no verdict.
-example : verdict (.error .reject : Except Exit Nat) = some false := rfl
-example : verdict (.ok 1 : Except Exit Nat) = some true := rfl
-example : verdict (.error .stop : Except Exit Nat) = none := rfl
+-- A rejection is the verdict false, a value is an acceptance, and a stop or a fault is no
+-- verdict: neither is a failure of the adversary, and neither is an acceptance.
+example : verdict (.error .reject : Except Ending Nat) = some false := rfl
+example : verdict (.ok 1 : Except Ending Nat) = some true := rfl
+example : verdict (.error .stop : Except Ending Nat) = none := rfl
+example : verdict (.error .fault : Except Ending Nat) = none := rfl
+example : notRejected (.error .fault : Except Ending Nat) = true := rfl
+example : accepts (.error .fault : Except Ending Nat) = false := rfl
+
+-- An exit of the datum is the end of its name; no exit is a fault.
+example : Ending.ofExit .stop = .stop ∧ Ending.ofExit .reject = .reject := ⟨rfl, rfl⟩
 
 /-- A world with a state: it answers a coin and counts the coins that it answered. -/
 def counting : QueryImpl unifSpec (StateT Nat ProbComp) :=

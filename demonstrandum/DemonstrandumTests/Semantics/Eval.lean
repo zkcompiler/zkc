@@ -17,20 +17,21 @@ abbrev vocabulary : Vocabulary := ⟨[], [], [], []⟩
 
 variable (I : Interpretation vocabulary)
 
-/-- A definition of a body: nothing else of it is read by the interpreter. -/
-def code (body : Body) : Def where
+/-- A definition of a body, of so many naturals and so many parameters: the interpreter
+reads the two counts and the vocabulary beside the body, and no type. -/
+def code (body : Body) (naturals parameters : Nat := 0) : Def where
   vocabulary := vocabulary
   families := []
   interfaces := []
   slots := []
   packages := []
-  signature := ⟨0, [], .bool, ⟨[], []⟩⟩
+  signature := ⟨naturals, List.replicate parameters .bool, .bool, ⟨[], []⟩⟩
   body := body
 
 /-- The meaning of a body with nothing linked, at naturals and values. -/
 abbrev run (body : Body) (naturals : List Nat) (values : List (Val I.carrier)) :
     Process I (Val I.carrier) :=
-  eval I ⟨[], [], []⟩ (code body) naturals values
+  eval I ⟨[], [], []⟩ (code body naturals.length values.length) naturals values
 
 def one : Statement := .compute .nat (.natural (.literal 1))
 def two : Statement := .compute .nat (.natural (.literal 2))
@@ -62,10 +63,16 @@ example : run I (.mk [.compute .nat (.natural (.sub (.parameter 0) (.literal 2))
 example : run I (.mk [.compute .nat (.natural (.sub (.parameter 0) (.literal 2)))] 0) [1] [] =
     exit .stop := exit_bind .stop _
 
--- A position out of scope, and a projection of what is no tuple: a stop.
-example : run I (.mk [.compute .bool (.tuple [3])] 0) [] [] = exit .stop := exit_bind .stop _
-example : run I (.mk [one, .compute .bool (.project 0 0)] 0) [] [] = exit .stop := exit_bind .stop _
-example : run I (.mk [one] 4) [] [] = exit .stop := rfl
+-- A position out of scope, and a projection of what is no tuple: a fault, which is the end of
+-- code that no check accepts and is no stop of the run.
+example : run I (.mk [.compute .bool (.tuple [3])] 0) [] [] = exit .fault := exit_bind .fault _
+example : run I (.mk [one, .compute .bool (.project 0 0)] 0) [] [] = exit .fault := exit_bind .fault _
+example : run I (.mk [one] 4) [] [] = exit .fault := rfl
+
+-- A natural at a position that is out of scope is a fault as well; a subtraction below zero
+-- over what is in scope is a stop.
+example : run I (.mk [.compute .nat (.natural (.sub (.parameter 3) (.literal 2)))] 0) [1] [] =
+    exit .fault := exit_bind .fault _
 
 -- A recast between two ways to write one type at the run is the value; where they are two
 -- types there, a stop.
@@ -96,11 +103,11 @@ example (payload : Val I.carrier) :
     run I (.mk [.compute (.variant [.bool, .bool]) (.inject 1 0),
       .branch .bool .variant 0 [.mk [one] 0, .mk [] 0]] 0) [] [payload] = pure payload := rfl
 
--- A subject of another form than the branch reads, and a case with no arm: a stop.
-example : run I (.mk [one, .branch .nat .boolean 0 arms] 0) [] [] = exit .stop := exit_bind .stop _
+-- A subject of another form than the branch reads, and a case with no arm: a fault.
+example : run I (.mk [one, .branch .nat .boolean 0 arms] 0) [] [] = exit .fault := exit_bind .fault _
 example (payload : Val I.carrier) :
     run I (.mk [.compute (.variant [.bool, .bool]) (.inject 5 0),
-      .branch .bool .variant 0 [.mk [one] 0, .mk [] 0]] 0) [] [payload] = exit .stop := exit_bind .stop _
+      .branch .bool .variant 0 [.mk [one] 0, .mk [] 0]] 0) [] [payload] = exit .fault := exit_bind .fault _
 
 /-! ## Operations and exits -/
 
@@ -115,13 +122,19 @@ example : run I (.mk [coin, .op (.tuple []) Core.send.key ⟨[], [.bool]⟩ [0]]
     let _ : Unit ← perform (say I value)
     pure (.bool value)) := rfl
 
--- No node: a coin at a type whose values cannot be drawn, a value that does not read at the
--- declared type, a key that no declaration has. Each is a stop.
-example : run I (.mk [.op .nat Core.coin.key ⟨[], [.nat]⟩ []] 0) [] [] = exit .stop := exit_bind .stop _
+-- No node: a coin at a type that is no coin type, a value that does not read at the declared
+-- type, a key that no declaration has. Each is read off the code, and is a fault.
+example : run I (.mk [.op .nat Core.coin.key ⟨[], [.nat]⟩ []] 0) [] [] = exit .fault := exit_bind .fault _
 example : run I (.mk [one, .op (.tuple []) Core.send.key ⟨[], [.bool]⟩ [0]] 0) [] [] =
-    exit .stop := exit_bind .stop _
-example : run I (.mk [.op .nat (.declared key% "absent") ⟨[], []⟩ []] 0) [] [] = exit .stop :=
-  exit_bind .stop _
+    exit .fault := exit_bind .fault _
+example : run I (.mk [.op .nat (.declared key% "absent") ⟨[], []⟩ []] 0) [] [] = exit .fault :=
+  exit_bind .fault _
+
+-- A coin of a coin type that has no value at the naturals of this run, a natural below a
+-- bound of zero: the form is a node's, and whether the bound is positive is a fact of the
+-- run. A stop.
+example : run I (.mk [.op (.bounded (.parameter 0)) Core.coin.key ⟨[], [.bounded (.parameter 0)]⟩ []] 0)
+    [0] [] = exit .stop := eq_exit_of_exitAt rfl
 
 -- An exit ends the run where it stands: whatever code follows it is no part of the meaning.
 example (rest : List Statement) (result : Nat) :
@@ -171,12 +184,18 @@ example (start : Val I.carrier) : run I (searching 0) [] [start] = pure (.inject
 -- A call is the meaning of its slot at the naturals and the values of the call.
 example (callee : Meaning I) (value : Val I.carrier) :
     eval I ⟨[], [callee], []⟩
-      (code (.mk [.call .bool 0 [.add (.parameter 0) (.literal 1)] [0]] 0)) [4] [value] =
+      (code (.mk [.call .bool 0 [.add (.parameter 0) (.literal 1)] [0]] 0) 1 1) [4] [value] =
       callee [5] [value] >>= pure := rfl
 
--- A slot that the environment lacks: a stop.
+-- A slot that the environment lacks: a fault.
 example (value : Val I.carrier) :
-    run I (.mk [.call .bool 0 [] [0]] 0) [] [value] = exit .stop := exit_bind .stop _
+    run I (.mk [.call .bool 0 [] [0]] 0) [] [value] = exit .fault := exit_bind .fault _
+
+-- A definition at naturals or values that are not as many as it declares: a fault, and no
+-- run at positions that have moved.
+example (value : Val I.carrier) :
+    eval I ⟨[], [], []⟩ (code (.mk [] 0) 1 1) [] [value] = exit .fault := rfl
+example : eval I ⟨[], [], []⟩ (code (.mk [one] 0) 0 1) [] [] = exit .fault := rfl
 
 /-! ## A body under a package -/
 
@@ -251,7 +270,7 @@ example (parameter start : Val I.carrier) :
       (code (.mk [.compute .bool (.boolean true),
         .run (.tuple [])
           (.mk [.op (.tuple []) Core.sendTo.key ⟨[.literal 3, .literal 4], [.bool]⟩ [0]] 0)
-          0 [.literal 7] [2] 1] 0)) [] [parameter, start] = (do
+          0 [.literal 7] [2] 1] 0) 0 2) [] [parameter, start] = (do
     let own : Bool ← perform (draw I)
     pure (.tuple [.tuple [],
       .tuple [parameter, start, .bool true, .nat 7, .nat 3, .nat 4, .bool own]])) := by
@@ -260,9 +279,9 @@ example (parameter start : Val I.carrier) :
 /-! ## A natural that code gives
 
 A natural that code gives to a loop, a call, an operation or a function is evaluated
-strictly, as a natural that it computes is: where a subtraction goes below zero, a division
-is by zero or a position is out of scope, it has no value and the run stops. Total
-evaluation is of the lengths and bounds inside a written type alone. -/
+strictly, as a natural that it computes is: where a subtraction goes below zero or a division
+is by zero, it has no value and the run stops; where a position is out of scope the run ends
+with a fault. Total evaluation is of the lengths and bounds inside a written type alone. -/
 
 -- A bound of a loop below zero is no bound of zero rounds.
 example (start : Val I.carrier) :
@@ -278,30 +297,80 @@ example (start : Val I.carrier) :
 -- A call at a natural with no value does not call its slot at zero.
 example (callee : Meaning I) (value : Val I.carrier) :
     eval I ⟨[], [callee], []⟩
-      (code (.mk [.call .bool 0 [.sub (.parameter 0) (.literal 5)] [0]] 0)) [4] [value] =
+      (code (.mk [.call .bool 0 [.sub (.parameter 0) (.literal 5)] [0]] 0) 1 1) [4] [value] =
       exit .stop := eq_exit_of_exitAt rfl
 
--- An operation at a natural with no value is no node, and a package is not run at one.
+-- An operation at a natural with no value is no node: a stop where the natural is a
+-- subtraction below zero, a fault where it is at a position out of scope.
+example (value : Val I.carrier) :
+    run I (.mk [.op (.tuple []) Core.sendTo.key
+      ⟨[.sub (.parameter 0) (.literal 2), .literal 4], [.bool]⟩ [0]] 0) [1] [value] =
+      exit .stop := eq_exit_of_exitAt rfl
 example (value : Val I.carrier) :
     run I (.mk [.op (.tuple []) Core.sendTo.key ⟨[.parameter 3, .literal 4], [.bool]⟩ [0]] 0) [1]
-      [value] = exit .stop := eq_exit_of_exitAt rfl
-example (parameter start : Val I.carrier) :
-    eval I ⟨[], [], [evalPackage I ⟨[], [], []⟩ recording]⟩
-      (code (.mk [.run (.tuple []) (.mk [] 0) 0 [.sub (.literal 1) (.literal 2)] [1] 0] 0)) []
-      [parameter, start] = exit .stop := eq_exit_of_exitAt rfl
+      [value] = exit .fault := eq_exit_of_exitAt rfl
 
 -- What fills a slot at a leading natural with no value is called at none.
 example (value : Val I.carrier) :
-    meaning I (.mk (code (.mk [.call .bool 0 [] [0]] 0)) 0 [] []
-      [(.mk (code (.mk [] 0)) 0 [] [] [] [], [.sub (.literal 0) (.literal 1)])] []) [] [value] =
+    meaning I (.mk (code (.mk [.call .bool 0 [] [0]] 0) 0 1) 0 [] []
+      [(.mk (code (.mk [] 0) 0 1) 0 [] [] [] [], [.sub (.literal 0) (.literal 1)])] []) [] [value] =
+    exit .stop := eq_exit_of_exitAt rfl
+
+-- Code in hand at fewer naturals than the instance's own: a fault, and no run of the
+-- definition at naturals that have moved.
+example (value : Val I.carrier) :
+    meaning I (.mk (code (.mk [] 0) 0 1) 2 [] [] [] []) [7] [value] = exit .fault := rfl
+
+/-! ## Where a package is installed
+
+A package is installed where a body is run under it. Where it cannot be, the run ends there,
+whether or not the body performs an operation that the package provides: the body below
+performs none. -/
+
+/-- A body under the package at position 0 that performs nothing. -/
+def idle (sizes : List NatExpr) (arguments : List Nat) : Body :=
+  .mk [.run (.tuple []) (.mk [.compute (.tuple []) (.tuple [])] 0) 0 sizes arguments 0] 0
+
+-- Installed: the value is the body's result and the state.
+example (parameter start : Val I.carrier) :
+    eval I ⟨[], [], [evalPackage I ⟨[], [], []⟩ recording]⟩
+      (code (idle [.literal 7] [1]) 0 2) [] [parameter, start] =
+      pure (.tuple [.tuple [], start]) := rfl
+
+-- At a natural with no value: a stop.
+example (parameter start : Val I.carrier) :
+    eval I ⟨[], [], [evalPackage I ⟨[], [], []⟩ recording]⟩
+      (code (idle [.sub (.literal 1) (.literal 2)] [1]) 0 2) [] [parameter, start] =
+      exit .stop := eq_exit_of_exitAt rfl
+
+-- At naturals or values that are not as many as the package declares: a fault.
+example (parameter start : Val I.carrier) :
+    eval I ⟨[], [], [evalPackage I ⟨[], [], []⟩ recording]⟩
+      (code (idle [] [1]) 0 2) [] [parameter, start] = exit .fault := eq_exit_of_exitAt rfl
+example (parameter start : Val I.carrier) :
+    eval I ⟨[], [], [evalPackage I ⟨[], [], []⟩ recording]⟩
+      (code (idle [.literal 7] []) 0 2) [] [parameter, start] = exit .fault :=
+  eq_exit_of_exitAt rfl
+
+-- A package whose vocabulary the interpretation's does not hold: a fault.
+example (parameter start : Val I.carrier) :
+    eval I ⟨[], [], [evalPackage I ⟨[], [], []⟩
+        { recording with vocabulary := ⟨[⟨key% "field", true⟩], [], [], []⟩ }]⟩
+      (code (idle [.literal 7] [1]) 0 2) [] [parameter, start] = exit .fault :=
+  eq_exit_of_exitAt rfl
+
+-- A package in hand at a leading natural with no value: a stop.
+example (start : Val I.carrier) :
+    meaning I (.mk (code (idle [] []) 0 1) 0 [] [] []
+      [(.mk turning 0 [] [] [] [], [.sub (.literal 0) (.literal 1)])]) [] [start] =
     exit .stop := eq_exit_of_exitAt rfl
 
 /-! ## What a definition assumes -/
 
--- A definition whose vocabulary the interpretation's does not hold stops: its copy of a
--- declaration is what it was checked against.
+-- A definition whose vocabulary the interpretation's does not hold ends with a fault: its
+-- copy of a declaration is what it was checked against.
 example : eval I ⟨[], [], []⟩
     { code (.mk [one] 0) with vocabulary := ⟨[⟨key% "field", true⟩], [], [], []⟩ } [] [] =
-    exit .stop := rfl
+    exit .fault := rfl
 
 end DemonstrandumTests.Semantics.Eval
