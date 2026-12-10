@@ -43,27 +43,36 @@ import DemonstrandumTests.RestsOn
 /-!
 What the two libraries rest on, by the kernel's own account and not read off the sources.
 This module imports every module of the two libraries (`just check` refuses a module that
-is not imported here). Every theorem under the two namespaces that a module publishes is
-asked, and every definition whose body is not exposed: one that rests on an axiom other than
-the three of the library is refused, and the ones that rest on a hole are listed here. A
-private theorem is not seen, and a definition whose body is exposed is not listed: it is
-unfolded where a theorem uses it, and that theorem is then listed. The list is the holes themselves and what is
-stated over them: the statement of a goal from a route reads the games of the properties and
-the player that a reduction builds; the law of a function applied to written arguments reads
-the core functions; the bound of state restoration with one error is from the bound with
-the errors of the blocks. When a hole is filled the list changes, and a theorem that should
+is not imported here). Every theorem and every definition that a module of a library
+publishes is asked, whatever its namespace: one that rests on an axiom other than the three
+of the library is refused, and the ones that rest on a hole are listed here. A private
+declaration is not seen.
+
+The list is the holes themselves and what is over them. The interpreter computes through the
+core functions, so the meaning of code rests on that hole until it is filled, and so does
+the law of a function applied to written arguments. The statement of a goal reads the games
+of the properties and the player that a reduction builds, and the theorem from a route to it
+with it. The routes of a commitment package and of a line are records that hold their laws,
+which are holes; the bound of state restoration with one error is from the bound with the
+errors of the blocks. When a hole is filled the list changes, and a declaration that should
 not rest on a hole and does is seen here.
 -/
 
 /--
-info: [Demonstrandum.coreFunction, Demonstrandum.cost, Demonstrandum.eval_instantiate,
-  Demonstrandum.goalStatement_of_route, Demonstrandum.property, Demonstrandum.solver,
-  Demonstrandum.Interpretation.apply_encodeAll, Demonstrandum.Line.nonInteractive_le,
-  Demonstrandum.Package.committed_le, Demonstrandum.RoundByRound.salted,
+info: [Demonstrandum.GoalStatement, Demonstrandum.coreFunction, Demonstrandum.cost, Demonstrandum.eval,
+  Demonstrandum.evalArm, Demonstrandum.evalBody, Demonstrandum.evalExpression,
+  Demonstrandum.evalPackage, Demonstrandum.evalStatement, Demonstrandum.evalStatements,
+  Demonstrandum.eval_instantiate, Demonstrandum.goalStatement_of_route, Demonstrandum.meaning,
+  Demonstrandum.meanings, Demonstrandum.packageMeaning, Demonstrandum.packageMeanings,
+  Demonstrandum.property, Demonstrandum.solver, Demonstrandum.solvers,
+  Demonstrandum.Interpretation.apply, Demonstrandum.Interpretation.apply_encodeAll,
+  Demonstrandum.Line.nonInteractive_le, Demonstrandum.Line.route,
+  Demonstrandum.Package.committed_le, Demonstrandum.Package.directRoute,
+  Demonstrandum.Package.route, Demonstrandum.RoundByRound.salted,
   Demonstrandum.RoundByRound.stateRestoration,
   Demonstrandum.RoundByRound.stateRestoration_of_errors, Quod.Datum.Def.check,
   Quod.Datum.Description.check, Quod.Datum.Package.check, Quod.Datum.Scheme.tag,
   Quod.Datum.Store.reach]
 -/
 #guard_msgs (whitespace := lax) in
-#theorems_on_holes Demonstrandum Quod
+#rests_on_holes Demonstrandum Quod

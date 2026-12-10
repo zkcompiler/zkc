@@ -251,8 +251,9 @@ never declared is declared by its giving: its payload is extracted from all that
 asked. So a player that commits and opens as the package means and declares nothing has not
 won, as it has not where it declares at the end; to win, a commitment is declared before
 the payload that it is opened to was asked. The referee runs the check, which
-asks the hash for the player; with the number of commitments bounded, what it asks is bounded
-by the package alone, so the game can have a bound in the player's budget. -/
+asks the hash for the player, only where the commitments are at most `messages`: what it
+asks is then bounded by the package alone, so the game can have a bound in the player's
+budget. -/
 noncomputable def extraction (messages : Nat)
     (read : (label : Label) → Payload label → Position label → Reply label)
     (world : QueryImpl hash (StateT τ ProbComp)) (start : τ)
@@ -269,14 +270,15 @@ noncomputable def extraction (messages : Nat)
       let left ← get
       match given.2.bind package.opening with
       | none => pure false
-      | some opening => do
-        let table ← simulateQ (logged world) (package.check given.1 opening).run
-        let seen := left.2.2.note left.2.1 given.1
-        pure (decide (given.1.length ≤ messages ∧
-          ∃ answers, table = some answers ∧ ∃ entry ∈ given.1, ∃ position reply,
+      | some opening =>
+        if given.1.length ≤ messages then do
+          let table ← simulateQ (logged world) (package.check given.1 opening).run
+          let seen := left.2.2.note left.2.1 given.1
+          pure (decide (∃ answers, table = some answers ∧ ∃ entry ∈ given.1, ∃ position reply,
             answers entry.1 entry.2 position = some reply ∧
               reply ≠ read entry.1 (package.extract entry.1 entry.2 (seen.logOf entry))
-                position)))
+                position))
+        else pure false)
     0
     ((declared, fun
       | .inr (.inr _) => true
@@ -339,10 +341,12 @@ def toIdeal (messages : Nat) (world : QueryImpl hash (StateT τ ProbComp)) (star
     let seen := trace.2.2.note trace.2.1 (Heard.handles (given.2.1.take messages))
     pure (given.1, package.resolve messages seen 0 given.2.1.dropLast, given.2.2)
 
-/-- The constructed player of the game of the package: the given player under the handler;
-it declares the commitments among the first `messages` of its heard values and gives them
-with the opening, the last of those values. A path of the interaction hears no more, so
-values beyond them are no part of a path. -/
+/-- The constructed player of the game of the package: the given player under the handler,
+which declares the commitments of each key as it is asked; it gives the commitments among
+the first `messages` of its heard values with the opening, the last of those values. It
+declares nothing at the end: a commitment that it gives and no key held is declared by its
+giving, at all that was asked. A path of the interaction hears no more than `messages`
+values, so values beyond them are no part of a path. -/
 def toExtraction (messages : Nat) {Seed Answer : Type} [SampleableType Seed]
     (player : Unit → OracleComp ((unifSpec + hash) + Cells Claim (Heard Plain Label Com) Seed)
       (Claim × List (Heard Plain Label Com) × Answer)) :
@@ -351,17 +355,15 @@ def toExtraction (messages : Nat) {Seed Answer : Type} [SampleableType Seed]
   fun input => do
     let (given, _) ← (simulateQ (extractionHandler messages) (player input)).run ∅
     let heard := given.2.1.take messages
-    (Heard.handles heard).forM fun entry =>
-      liftM ((unifSpec + (hash + Declares Label Com)).query (.inr (.inr entry)))
     pure (Heard.handles heard.dropLast,
       match heard.getLast? with
       | some (.plain last) => some last
       | _ => none)
 
 /-- What the constructed player of the game of the package asks: the hash as the given
-player does, and the commitments among the first values of each key and of its output. -/
+player does, and the commitments among the first values of each key. -/
 def extractionCounts (messages : Nat) (budget : Budget) : Budget := fun counted =>
-  budget counted + if counted = declared then (budget cells + 1) * messages else 0
+  budget counted + if counted = declared then budget cells * messages else 0
 
 end Games
 

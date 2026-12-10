@@ -180,7 +180,14 @@ example : builtRun (fun _ => do
     let _ ← cell [.oracle 2 3]
     let _ ← hashes [7, 9]
     pure (9, [.oracle 2 3, .plain [7, 9]], ())) =
-      (([⟨2, 3⟩], some [7, 9]), [.declared 2 3, .hashed [7, 9], .declared 2 3]) := by decide
+      (([⟨2, 3⟩], some [7, 9]), [.declared 2 3, .hashed [7, 9]]) := by decide
+
+-- A commitment that no key held is not declared by the built player: the referee of the
+-- game notes it at its giving.
+example : builtRun (fun _ => do
+    let _ ← hashes [7, 9]
+    pure (9, [.oracle 2 3, .plain [7, 9]], ())) =
+      (([⟨2, 3⟩], some [7, 9]), [.hashed [7, 9]]) := by decide
 
 -- Heard values that do not end with a plain value have no opening.
 example : (builtRun fun _ => pure (9, [.oracle 2 3], ())).1 = ([], none) := by decide
