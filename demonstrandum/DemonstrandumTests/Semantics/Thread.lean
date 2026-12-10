@@ -199,6 +199,13 @@ example (S : Setting) (claim commitment : S.G) (coin response : S.F) :
         .primitive key% "field" response], .tuple [], .tuple [.tuple []]]))).run =
       pure none := by kernel_rfl
 
+-- A claim that holds a handle: the hearing ends with no view, and the decision of any view
+-- has no output. A handle that comes with a claim is not carried.
+example : (protocol S).hearing (.handle key% "word" [] [] 0) = .done none := rfl
+example (view : Val (I).carrier) :
+    ((protocol S).decision (.tuple [.handle key% "word" [] [] 0]) (some view)).run =
+      pure (some none) := rfl
+
 /-! ## A generic loop, linked
 
 The loop that is written once, with its step a slot, linked at the step that halves a table.

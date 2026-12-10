@@ -30,10 +30,15 @@ The interaction at names is what the theory starts from, and it is made here fro
 verifier's program and its decision. What is heard at names is a plain value or the handle
 of an oracle message with its label: the kind, and the naturals and types that the message is
 at. The program hears the plain value, or the handle value of that label and name. A plain
-value that holds a handle is a rejection, so a handle enters a hearing as an oracle message
-and in no other way, and the handles that the theory counts are the ones that the program
-holds. The decision is a process that asks: a query of a kind through a handle is a query at
+value that holds a handle is a rejection, so a handle is heard as an oracle message and in
+no other way, and the handles that the theory counts are the ones that the program has
+heard. The decision is a process that asks: a query of a kind through a handle is a query at
 the handle's label and name, at a position of the label's type.
+
+A handle in the claim or in the verifier's own witness is not carried. A name is a place
+among the oracle messages heard, so a handle that came with the claim would be answered by
+a message that was heard, or by a rejection that the program did not make. The interaction
+of code therefore ends with no view at a claim or a witness that holds a handle.
 
 A program or a decision that ends with no result gives none as the view or as the output,
 and a decision of no view gives no output. Nothing here turns that into a rejection: a game
@@ -41,7 +46,11 @@ reads an output of none as it reads a stop.
 
 SKELETON: real. Owed: a uniform draw of every coin type as an instance, from the model's
 sampling; the law that the decision of checked code is never ended by the reading of a
-position or of an answer, which here ends it with no output.
+position or of an answer, which here ends it with no output; the handles of a claim, with
+the messages behind them as part of what a game is played at; and, of the games of the
+properties, that a view or an output of none counts for the adversary. Until a type that is
+said in plain is one that holds no handle, a run still lets a program hear in plain a value
+that holds a handle, which the hearing at names refuses.
 -/
 
 namespace Demonstrandum
@@ -186,17 +195,21 @@ def namedInteraction (I : Interpretation vocabulary) {Claim α β : Type}
 /-- The interaction at names of the code of a description: the program of its public
 verifier, at the description's naturals and then the addresses of the roles, of a claim and
 the verifier's own witness; and its decision, at the description's naturals, of the claim
-and the transcript, which is the first part of what the program gives. -/
+and the transcript, which is the first part of what the program gives. At a claim or a
+witness that holds a handle it ends with no view and no output. -/
 def interactionOf (I : Interpretation vocabulary) (verifier decision : Meaning I)
     (naturals addresses : List Nat) (witness : Val I.carrier) :
     NamedInteraction (Val I.carrier) OracleLabel (CoinTypeOf vocabulary) (CoinOf I)
       (PositionOf I) (AnswerOf I) (Val I.carrier) (Option (Val I.carrier))
       (Option (Val I.carrier)) :=
-  namedInteraction I (fun claim => verifier (naturals ++ addresses) [claim, witness])
+  namedInteraction I
+    (fun claim =>
+      if claim.holdsHandle || witness.holdsHandle then exit .stop
+      else verifier (naturals ++ addresses) [claim, witness])
     fun claim result =>
-      match result with
-      | .tuple (transcript :: _) => decision naturals [claim, transcript]
-      | _ => exit .stop
+      match claim.holdsHandle || witness.holdsHandle, result with
+      | false, .tuple (transcript :: _) => decision naturals [claim, transcript]
+      | _, _ => exit .stop
 
 end
 

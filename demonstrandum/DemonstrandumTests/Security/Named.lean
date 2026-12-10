@@ -20,7 +20,15 @@ def word : KindDecl where
   index := .bounded (.parameter 0)
   answer := .bool
 
-abbrev vocabulary : Vocabulary := ⟨[], [], [], [word]⟩
+/-- A kind with a type parameter: items of that type, as many as its natural says. -/
+def table : KindDecl where
+  key := key% "table"
+  statics := ⟨1, [.any]⟩
+  payload := .sequence (.parameter 0 []) (.parameter 0)
+  index := .bounded (.parameter 0)
+  answer := .parameter 0 []
+
+abbrev vocabulary : Vocabulary := ⟨[], [], [], [table, word]⟩
 
 variable (I : Interpretation vocabulary)
 
@@ -38,6 +46,10 @@ def two : OracleLabel := ⟨key% "word", [2], []⟩
 -- The label decides the types of a position and of an answer.
 example : two.index vocabulary = .bounded 2 := rfl
 example : two.answer vocabulary = .bool := rfl
+-- At a kind with a type parameter the label's type decides the answer's.
+example : (OracleLabel.mk key% "table" [3] [.nat]).index vocabulary = .bounded 3 := rfl
+example : (OracleLabel.mk key% "table" [3] [.nat]).answer vocabulary = .nat := rfl
+example : (OracleLabel.mk key% "table" [3] [.bool]).answer vocabulary = .bool := rfl
 -- A label of a kind that the vocabulary has not has no position.
 example : (OracleLabel.mk key% "absent" [] []).index vocabulary = .variant [] := rfl
 
@@ -122,6 +134,16 @@ example : ((namedInteraction I (fun (_ : Unit) => verifier I) fun _ view => reje
     () (some (⟨7⟩, true, false))).run = (do
     let _ ← second I 7
     pure none) := rfl
+
+/-- A query of a table of three naturals. -/
+def asksTable (handle : Handle key% "table" [3] [.nat]) (index : Fin 3) : Operation I :=
+  ⟨table.operation .query, [3], [.nat], rfl, (handle, index, ())⟩
+
+-- A query through a handle of a kind with a type parameter is at the label with that type,
+-- and its answer is of the label's answer type.
+example : (decidingOf I (perform (asksTable I ⟨4⟩ 2))).run = (do
+    let answer : Nat ← liftM ((Asks I).query ⟨⟨key% "table", [3], [.nat]⟩, 4, (2 : Fin 3)⟩)
+    pure (some (some answer))) := rfl
 
 -- A program that ended with no view has a decision of no output, which is no rejection.
 example : ((interaction I).decision () none).run = pure (some none) := rfl
