@@ -73,8 +73,11 @@ abbrev PropertyGame (model : Model vocabulary) :=
 set_option warn.sorry false in
 /-- The games of the properties of the theory, by key: completeness, soundness, knowledge
 soundness, the two forms of zero knowledge, the two forms of unforgeability. Each closes the
-code by the model's world, runs an interaction by `link` with the adversary in the place of
-the roles it plays, and holds its players to the budget.
+code by the model's world, runs an interaction by `run` with the adversary in the place of
+the roles it plays and the honest roles in the sides that the game names, and holds its
+players to the budget. Which honest roles are one side is part of a game: against roles that
+are deployed apart a player may do what the one program of those roles refuses as out of
+turn.
 
 HOLE(security.games): the body. -/
 @[no_expose] def property (model : Model vocabulary) : Key → Option (PropertyGame model) :=
