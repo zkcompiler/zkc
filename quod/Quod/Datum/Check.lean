@@ -22,13 +22,15 @@ The rules, by what is checked:
   call of a function that only a statement may read (`statementOnly`).
 - A package: the same of each operation's body, and each provided operation declared.
 - A description: the program of each role alone and the decision exist (`project`,
-  `decision`), which is that every role named is a role of the description, that a value is
-  used by a role that holds it, and that a branch that not everyone takes holds only steps of
-  its own roles; those rules are the projection's, and are not stated a second time here.
+  `decision`), which is the shape of the description (the roles and holders of each block,
+  and how many values each block yields) and that a value is used by a role that holds it;
+  those rules are the projection's, and are not stated a second time here.
   Beyond them: the same of each action of a step as of a statement of a definition; an
-  operation of a step is no operation of an interaction, which is written as steps; each
-  role's record lists what its steps perform, say and tell; the transcript, the claim and the
-  results have the declared types; a call at the called description's signature.
+  operation of a step is no operation of an interaction (`Core.isInteraction`), which is
+  written as steps; a computation of every role that calls a slot calls one with an empty
+  interface, since each role and the decision compute it again and it has to be one value;
+  each role's record lists what its steps perform, say and tell; the transcript, the claim
+  and the results have the declared types; a call at the called description's signature.
 
 SKELETON: the signatures are real; the four bodies are holes.
 -/

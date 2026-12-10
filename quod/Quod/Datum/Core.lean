@@ -56,9 +56,6 @@ def receiveFrom : OperationDecl := ⟨.declared key% "receiveFrom", channel, [],
 /-- A role samples a private value. -/
 def sample : OperationDecl := ⟨.declared key% "sample", oneCoin, [], T⟩
 
-/-- The operations of an interaction. A statement of one role in a description uses none of
-them: an interaction is written as steps. -/
-def interaction : List OperationDecl := [send, receive, coin, getCoin, sendTo, receiveFrom]
 
 /-- What the roles outside hear of what a role says in public: the value that it gives, or
 the reply of its operation (the coin drawn; the handle of an oracle message). -/
@@ -85,6 +82,13 @@ def publicPart : OperationKey → Option Public
   | .ofKind kind .send => some (.says (.ofKind kind .receive) .reply)
   | .ofKind _ .receive => some .hears
   | .ofKind _ .query => none
+
+/-- Whether a key is of an operation of an interaction: what is said or heard in public, the
+send and the receipt of a kind of oracle message among them, and the two ends of a private
+send. A statement of one role in a description performs none of them: an interaction is
+written as steps. -/
+def isInteraction (key : OperationKey) : Bool :=
+  (publicPart key).isSome || key == sendTo.key || key == receiveFrom.key
 
 /-- The operation by which the roles outside hear what a role says by this one. -/
 def hearing (key : OperationKey) : Option OperationKey :=
