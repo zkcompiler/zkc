@@ -15,10 +15,14 @@ A goal names its property by key: a game of the theory. So a further game (stron
 unforgeability, a game for another class of adversary) is an entry of the theory and no
 change of the datum. The error of a claim is data too: an expression over the scheme's
 naturals, the adversary's budget and the advantages against the problems that the goal's
-reductions solve. A claim cannot hide an assumption in its error.
+reductions solve. A claim cannot hide an assumption in its error. A reduction says, as data
+too, how many queries of each class of its problem its solver makes at most, over the
+scheme's naturals and the adversary's budget: an advantage against a problem is a claim only
+beside what the solver spends.
 
 SKELETON: the data is real. Owed: canonical bytes; the tag, a hole; the check of a goal
-against what its property takes; a root in an error (a bound by rewinding).
+against what its property takes; a root in an error (a bound by rewinding); the local work
+of a reduction's solver beside its queries (with the cost of code).
 -/
 
 namespace Quod.Datum
@@ -57,6 +61,22 @@ inductive Error where
   | add (left right : Error)
   | mul (left right : Error)
 
+/-- A number of queries: over the scheme's naturals and the budget of the goal's player. -/
+inductive Count where
+  | natural (value : NatExpr)
+  /-- What the goal's player may ask of a named class of the goal's game. -/
+  | queries (counted : Key)
+  | add (left right : Count)
+  | mul (left right : Count)
+
+/-- A reduction of a goal: the code part of the solver, the key of the problem that it
+solves, and what the solver asks at most of each named class of the problem's game; of a
+class that is not listed, nothing. A reduction is code, as an extractor is. -/
+structure Reduction (Code : Type) where
+  code : Code
+  problem : Key
+  counts : List (Key × Count) := []
+
 /-- A goal. `Code` is how the goal holds code: by digest, in a manifest and in bytes; in hand
 (`Resolved`), in the statement that the formal side gives of it. -/
 structure Goal (Code : Type) where
@@ -68,9 +88,8 @@ structure Goal (Code : Type) where
   /-- For a property with a constructed algorithm: its code part, and the key of the theory's
   general construction. -/
   construction : Option (Code × Key)
-  /-- For a claim under computational assumptions: for each, the code part of the reduction
-  and the key of the problem that it solves. A reduction is code, as an extractor is. -/
-  reductions : List (Code × Key) := []
+  /-- For a claim under computational assumptions: its reductions. -/
+  reductions : List (Reduction Code) := []
   /-- What the claim bounds the adversary's advantage by. -/
   error : Error
 

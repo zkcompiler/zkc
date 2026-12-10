@@ -243,7 +243,11 @@ open Classical in
 /-- The game of a package. A player asks the hash and declares commitments, and gives at most
 `messages` commitments and an opening as it is heard. It has won where the check gives a
 table that answers a position of one of the commitments otherwise than the payload extracted
-from what had been asked when the commitment was declared. The referee runs the check, which
+from what had been asked when the commitment was declared. A commitment that it gives and
+never declared is declared by its giving: its payload is extracted from all that the player
+asked. So a player that commits and opens as the package means and declares nothing has not
+won, as it has not where it declares at the end; to win, a commitment is declared before
+the payload that it is opened to was asked. The referee runs the check, which
 asks the hash for the player; with the number of commitments bounded, what it asks is bounded
 by the package alone, so the game can have a bound in the player's budget. -/
 noncomputable def extraction (messages : Nat)
@@ -264,10 +268,11 @@ noncomputable def extraction (messages : Nat)
       | none => pure false
       | some opening => do
         let table ← simulateQ (logged world) (package.check given.1 opening).run
+        let seen := left.2.2.note left.2.1 given.1
         pure (decide (given.1.length ≤ messages ∧
           ∃ answers, table = some answers ∧ ∃ entry ∈ given.1, ∃ position reply,
             answers entry.1 entry.2 position = some reply ∧
-              reply ≠ read entry.1 (package.extract entry.1 entry.2 (left.2.2.logOf entry))
+              reply ≠ read entry.1 (package.extract entry.1 entry.2 (seen.logOf entry))
                 position)))
     0
     ((declared, fun
