@@ -173,6 +173,16 @@ def namedInteraction (I : Interpretation vocabulary) {Claim α β : Type}
     | some result => decidingOf I (decision claim result)
     | none => pure none
 
+/-- The ideal interaction of a verifier's program and its decision: a handle is the payload
+of its label with a salt, and a query of the decision is answered by the read of the kind
+(`Interpretation.read`). It is the read by which the store of the oracle messages answers
+in a run, so the ideal of the theory and the ideal of a run have one holder of what a query
+answers. -/
+def idealInteraction (I : Interpretation vocabulary) {Claim α β : Type}
+    (Salt : OracleLabel → Type) (program : Claim → Process I α)
+    (decision : Claim → α → Process I β) :=
+  (namedInteraction I program decision).ideal Salt I.read
+
 /-- What the public verifier of a description starts from at naturals: the type of the claim
 and the type of the witness of each of its roles, all of data. -/
 structure Start where

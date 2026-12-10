@@ -1,6 +1,7 @@
 module
 
 public import Demonstrandum.Probability
+public import Demonstrandum.Semantics.Spec.Kind
 
 /-!
 # Worlds and adversaries
@@ -23,7 +24,9 @@ An operation that a world answers by drawing is answered at every coin type. An 
 operation has a typed signature of its own, in which the constructions of the probability
 library are stated, and a lens from its nodes into that signature.
 
-SKELETON: real. Owed: that a drawn value is uniform; the lens of a declaration read back from its typed
+SKELETON: real. Owed: that a drawn value is uniform; that code checked at a role's program
+asks the store only through a handle that a send of the run replied, so that the store's
+answer by choice is never reached; the lens of a declaration read back from its typed
 signature; the law between the cost of code and the queries of its meaning.
 -/
 
@@ -196,6 +199,69 @@ def World.wire (I : Interpretation vocabulary) : World I [Core.send.key] where
     subst same
     exact StateT.mk fun said =>
       pure ((), said ++ (encodeAll I.carrier _ arguments).head?.toList)⟩
+
+/-! ## The store of the oracle messages
+
+An oracle message is sent once and asked through its handle. The store is the ideal
+implementation of every kind of a vocabulary: it holds what was sent, a send answers a handle
+that names the message by its place among the messages sent, and a query answers by the read
+of the kind (`Interpretation.read`), which is the one holder of what a query answers. So the
+store is no choice of a model: it is built from the interpretation.
+
+A handle is typed by its label, and the store reads a message at the label of the handle
+that asks. A query whose handle names no message of its label has no answer to be read: the
+handle was not the reply of a send in this run. Code has no such handle (a handle is the
+reply of a send or of a receipt of a kind and of nothing else), but a process written by hand
+may, and a world answers every node; the store then answers some value of the reply type,
+which is not computed. -/
+
+/-- The operations that the store answers: the send and the query of each kind. The receipt
+of a kind is no node of a run of all the roles: the side that hears gets the reply of the
+send. -/
+def storeKeys (vocabulary : Vocabulary) : List OperationKey :=
+  vocabulary.kinds.flatMap fun kind => [.ofKind kind.key .send, .ofKind kind.key .query]
+
+/-- A message that was sent: its label and its payload. -/
+abbrev Sent (I : Interpretation vocabulary) : Type := (label : OracleLabel) × PayloadOf I label
+
+/-- What a send adds to the messages sent, and the handle value that it replies: the name is
+the place of the message. None where the payload does not read at the label. -/
+def Sent.add (I : Interpretation vocabulary) (sent : List (Sent I)) (label : OracleLabel)
+    (payload : Val I.carrier) : Option (Val I.carrier × List (Sent I)) :=
+  (decode I.carrier (label.payload vocabulary) payload).map fun typed =>
+    (.handle label.kind label.naturals label.types sent.length, sent ++ [⟨label, typed⟩])
+
+/-- The answer to a query at a label and a name, by the read of the kind. None where the
+name is of no message of the label, or the position does not read at the label. -/
+def Sent.answer (I : Interpretation vocabulary) (sent : List (Sent I)) (label : OracleLabel)
+    (name : Nat) (position : Val I.carrier) : Option (Val I.carrier) :=
+  match sent[name]?, decode I.carrier (label.index vocabulary) position with
+  | some ⟨held, payload⟩, some index =>
+    if same : held = label then
+      some (encode I.carrier _ (I.read label (same ▸ payload) index))
+    else none
+  | _, _ => none
+
+/-- What the store does at a node, on universal values: the reply and the messages sent
+after it. None where the node is no send and no query of a kind, or has no answer to be
+read. -/
+def Sent.step (I : Interpretation vocabulary) (sent : List (Sent I)) (operation : Operation I) :
+    Option (Val I.carrier × List (Sent I)) :=
+  match operation.declaration.key, encodeAll I.carrier _ operation.arguments with
+  | .ofKind kind .send, [payload] =>
+    Sent.add I sent ⟨kind, operation.naturals, operation.types⟩ payload
+  | .ofKind _ .query, [.handle kind naturals types name, position] =>
+    (Sent.answer I sent ⟨kind, naturals, types⟩ name position).map (·, sent)
+  | _, _ => none
+
+/-- The store: the world of the sends and the queries of every kind of the vocabulary. -/
+noncomputable def World.store (I : Interpretation vocabulary) : World I (storeKeys vocabulary) where
+  State := List (Sent I)
+  initial := []
+  handler := ⟨fun operation => StateT.mk fun sent =>
+    pure (((Sent.step I sent operation.val).bind fun step =>
+        (decode I.carrier operation.val.reply step.1).map (·, step.2)).getD
+      (Classical.choice (nonempty_of_hasValue I _ operation.val.hasReply), sent))⟩
 
 /-! ## Idealized operations -/
 
