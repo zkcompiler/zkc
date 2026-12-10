@@ -164,6 +164,13 @@ def Vocabulary.operationInScope? (vocabulary : Vocabulary) (key : OperationKey) 
 def Vocabulary.functionInScope? (vocabulary : Vocabulary) (key : Key) : Option FunctionDecl :=
   (Core.vocabulary.function? key).or (vocabulary.function? key)
 
+/-- Whether the read of a kind is a function in scope of a unit with this vocabulary that
+reads as the kind says. -/
+def Vocabulary.reads (vocabulary : Vocabulary) (kind : KindDecl) : Bool :=
+  match vocabulary.functionInScope? kind.read with
+  | some declaration => declaration.readsAs kind
+  | none => false
+
 /-- An operation in scope of the part is the same operation in scope of the whole. -/
 theorem Vocabulary.operationInScope?_of_holds {whole part : Vocabulary}
     (held : whole.holds part = true) {key : OperationKey} {declaration : OperationDecl}

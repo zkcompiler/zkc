@@ -19,6 +19,7 @@ def word : KindDecl where
   payload := .sequence .bool (.parameter 0)
   index := .bounded (.parameter 0)
   answer := .bool
+  read := key% "word.at"
 
 /-- A kind with a type parameter: items of that type, as many as its natural says. -/
 def table : KindDecl where
@@ -27,8 +28,19 @@ def table : KindDecl where
   payload := .sequence (.parameter 0 []) (.parameter 0)
   index := .bounded (.parameter 0)
   answer := .parameter 0 []
+  read := Core.sequenceItem.key
 
-abbrev vocabulary : Vocabulary := ⟨[], [], [], [table, word]⟩
+/-- The read of a word: its Boolean at a position. A word has no type parameter, so its read
+is a function of its own unit, written over the word's one natural. -/
+def wordAt : FunctionDecl :=
+  ⟨key% "word.at", ⟨1, []⟩, [.sequence .bool (.parameter 0), .bounded (.parameter 0)], .bool,
+    false, false⟩
+
+abbrev vocabulary : Vocabulary := ⟨[], [wordAt], [], [word, table]⟩
+
+-- The vocabulary is one of a unit, so it has an interpretation: each kind is read by a
+-- function in scope.
+example : vocabulary.check = .ok () := rfl
 
 variable (I : Interpretation vocabulary)
 

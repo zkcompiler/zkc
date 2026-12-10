@@ -30,9 +30,10 @@ meanings of the vocabulary's functions are found among them (`FunctionMeanings.o
 here joins two vocabularies: a vocabulary is data, and that it holds a unit's declarations is
 a fact computed on it (`Vocabulary.holds`). The core functions (the formats, a coin from
 bytes, the item of a sequence) mean the same in every model: no interpretation gives them and
-none can replace them.
+none can replace them. The two of a sequence have typed meanings here, as a unit's functions
+have, and a call finds a typed meaning in one way (`Interpretation.typed?`).
 
-SKELETON: real, except the core functions, a hole. Owed: that the meaning of checked code
+SKELETON: real, except the core functions of the formats and of a coin from bytes, a hole. Owed: that the meaning of checked code
 has no operation outside its interface (with `eval`); that a kind of data as it is written
 holds, is asked at and answers data at every ground instance whose types are of its classes;
 the class of a function's family, which is declared and which nothing reads yet (a format is
@@ -358,44 +359,85 @@ def FunctionMeanings.ofUnits {carrier : Carriers} (units : List (Meanings carrie
     | some meaning, some others => some (meaning, others)
     | _, _ => none
 
+/-- What a list of typed meanings finds is what the list of declarations finds. -/
+theorem FunctionMeanings.find_declaration {carrier : Carriers} :
+    (declarations : List FunctionDecl) → (meanings : FunctionMeanings carrier declarations) →
+    (key : Key) →
+      (FunctionMeanings.find declarations meanings key).map (·.1) =
+        declarations.find? (·.key = key)
+  | [], _, _ => rfl
+  | declaration :: rest, (_, others), key => by
+    by_cases same : declaration.key = key
+    · simp [FunctionMeanings.find, same]
+    · simp [FunctionMeanings.find, same, FunctionMeanings.find_declaration rest others key]
+
+/-! ## The core functions of a sequence
+
+The same at every interpretation, and typed as a unit's functions are. -/
+
+/-- The item of a sequence at a position that is a value of the run. -/
+def sequenceItem (carrier : Carriers) : FunctionMeaning carrier Core.sequenceItem :=
+  fun _ arguments => arguments.1 arguments.2.1
+
+/-- The item of a sequence at a position that is known statically, where the item's type may
+depend on the position; none where the position is not below the length. -/
+def sequenceGet (carrier : Carriers) : FunctionMeaning carrier Core.sequenceGet :=
+  fun statics arguments =>
+    if below : (NatExpr.parameter 1).eval statics.naturals [] <
+        (NatExpr.parameter 0).eval statics.naturals [] then
+      some (arguments.1 ⟨(NatExpr.parameter 1).eval statics.naturals [], below⟩)
+    else none
+
+/-- The core functions that have a typed meaning. -/
+abbrev typedCore : List FunctionDecl := [Core.sequenceGet, Core.sequenceItem]
+
+/-- Their meanings. -/
+def typedCoreMeanings (carrier : Carriers) : FunctionMeanings carrier typedCore :=
+  (sequenceGet carrier, sequenceItem carrier, ())
+
+/-- The function of a key with a typed meaning: a core function that has one, or the function
+of the vocabulary. A vocabulary declares no key of the core, so the order decides nothing. -/
+def Interpretation.typed? {vocabulary : Vocabulary} (I : Interpretation vocabulary)
+    (key : Key) : Option ((declaration : FunctionDecl) × FunctionMeaning I.carrier declaration) :=
+  (FunctionMeanings.find typedCore (typedCoreMeanings I.carrier) key).or (I.function? key)
+
 set_option warn.sorry false in
-/-- A core function on universal values: the item of a sequence, a format read or written, a
-coin from bytes. A format and a coin are the interpretation's at the primitive types, and
-are made from those at every other type. It ends with a fault where an argument does not
-read at its type, and with a stop where a guarded one is outside its domain.
+/-- A core function that has no typed meaning yet, on universal values: a format read or
+written, a coin from bytes. A format and a coin are the interpretation's at the primitive
+types, and are made from those at every other type. It ends with a fault where an argument
+does not read at its type.
 
 HOLE(semantics.core): the body. -/
 @[no_expose] def coreFunction {vocabulary : Vocabulary} (I : Interpretation vocabulary) (key : Key)
     (statics : Statics) (arguments : List (Val I.carrier)) : Except Ending (Val I.carrier) :=
   sorry
 
-/-- A function on universal values, which is how the interpreter calls it. A key of the core
-is the core function, whatever the interpretation holds. Any other key is the function of the
-vocabulary: the arguments are read at the declared types and the result is written back. A
-fault where the key has no function or an argument does not read; a stop where a guarded
-function has no value there. -/
+/-- A function on universal values, which is how the interpreter calls it. A function with a
+typed meaning is that meaning: the arguments are read at the declared types and the result
+is written back. A key of the core that has none yet is the core function, whatever the
+interpretation holds. A fault where the key has no function or an argument does not read; a
+stop where a guarded function has no value there. -/
 def Interpretation.apply {vocabulary : Vocabulary} (I : Interpretation vocabulary) (key : Key)
     (statics : Statics) (arguments : List (Val I.carrier)) : Except Ending (Val I.carrier) :=
-  if (Core.vocabulary.function? key).isSome then coreFunction I key statics arguments
-  else
-    match I.function? key with
-    | none => .error .fault
-    | some ⟨_, meaning⟩ =>
-      (inScope (decodeAll I.carrier _ arguments)).bind fun typed =>
-        (inDomain (meaning statics typed).toOption).map (encode I.carrier _)
+  match I.typed? key with
+  | some ⟨_, meaning⟩ =>
+    (inScope (decodeAll I.carrier _ arguments)).bind fun typed =>
+      (inDomain (meaning statics typed).toOption).map (encode I.carrier _)
+  | none =>
+    if (Core.vocabulary.function? key).isSome then coreFunction I key statics arguments
+    else .error .fault
 
 /-- On arguments that were written from typed values, a function is its typed meaning: the
 reading goes away. This is the one fact that an equation between the interpreter and a
 readable definition needs of a primitive. -/
 theorem Interpretation.apply_encodeAll {vocabulary : Vocabulary} (I : Interpretation vocabulary)
     (key : Key) (declaration : FunctionDecl) (meaning : FunctionMeaning I.carrier declaration)
-    (outside : (Core.vocabulary.function? key).isSome = false)
-    (found : I.function? key = some ⟨declaration, meaning⟩) (statics : Statics)
+    (found : I.typed? key = some ⟨declaration, meaning⟩) (statics : Statics)
     (arguments : Arguments I.carrier statics declaration.parameters) :
     I.apply key statics (encodeAll I.carrier _ arguments) =
       (inDomain (meaning statics arguments).toOption).map (encode I.carrier _) := by
   unfold Interpretation.apply
-  simp only [outside, Bool.false_eq_true, ↓reduceIte, found]
+  simp only [found]
   rw [decodeAll_encodeAll]
   rfl
 

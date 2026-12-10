@@ -20,6 +20,7 @@ import Demonstrandum.Semantics.Exits
 import Demonstrandum.Semantics.Instantiate
 import Demonstrandum.Semantics.Spec.Eval
 import Demonstrandum.Semantics.Spec.Exits
+import Demonstrandum.Semantics.Spec.Kind
 import Demonstrandum.Semantics.Spec.Run
 import Demonstrandum.Semantics.Spec.Signature
 import Demonstrandum.Semantics.Spec.Value
@@ -49,8 +50,9 @@ of the library is refused, and the ones that rest on a hole are listed here. A p
 declaration is not seen.
 
 The list is the holes themselves and what is over them. The interpreter computes through the
-core functions, so the meaning of code rests on that hole until it is filled, and so does
-the law of a function applied to written arguments. The statement of a goal reads the games
+core functions, so the meaning of code rests on that hole until it is filled, and so do
+the law of a function applied to written arguments and the law that a call of a kind's read
+is the read. The read of a kind itself rests on no hole. The statement of a goal reads the games
 of the properties and the player that a reduction builds, and the theorem from a route to it
 with it. The routes of a commitment package and of a line are records that hold their laws,
 which are holes; the bound of state restoration with one error is from the bound with the
@@ -66,6 +68,7 @@ info: [Demonstrandum.GoalStatement, Demonstrandum.coreFunction, Demonstrandum.co
   Demonstrandum.meanings, Demonstrandum.packageMeaning, Demonstrandum.packageMeanings,
   Demonstrandum.property, Demonstrandum.solver, Demonstrandum.solvers,
   Demonstrandum.Interpretation.apply, Demonstrandum.Interpretation.apply_encodeAll,
+  Demonstrandum.Interpretation.apply_read,
   Demonstrandum.Line.nonInteractive_le, Demonstrandum.Line.route,
   Demonstrandum.Package.committed_le, Demonstrandum.Package.directRoute,
   Demonstrandum.Package.route, Demonstrandum.RoundByRound.salted,

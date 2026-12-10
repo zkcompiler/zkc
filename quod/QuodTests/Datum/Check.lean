@@ -5,8 +5,8 @@ public import QuodTests.Datum.Instance
 
 /-!
 The check of a vocabulary: the order of its keys, no key of the core declarations, each
-declaration written over its own static parameters, each kind of data, and no function and
-no declared operation that could return a handle.
+declaration written over its own static parameters, each kind of data and read by a function
+in scope, and no function and no declared operation that could return a handle.
 -/
 
 namespace QuodTests.Datum.Check
@@ -56,6 +56,53 @@ example : (⟨[], [], [⟨.declared key% "mint", ⟨0, [.any]⟩, [], .parameter
 example : (⟨[], [], [⟨.declared key% "draw", ⟨0, [.coin]⟩, [], .parameter 0 []⟩], []⟩ : Vocabulary).check = .ok () := rfl
 
 -- A kind whose payload holds a handle hides an oracle inside an oracle.
-example : (⟨[], [], [], [⟨key% "nested", ⟨0, []⟩, .handle key% "word" [] [], .nat, .bool⟩]⟩ : Vocabulary).check = .error (.type "kind") := rfl
+example : (⟨[], [], [], [⟨key% "nested", ⟨0, []⟩, .handle key% "word" [] [], .nat, .bool, key% "nested.at"⟩]⟩ : Vocabulary).check = .error (.type "kind") := rfl
+
+/-! ## The read of a kind
+
+A kind names the function by which an answer is read from what was sent: a function in
+scope, from the kind's payload and index to its answer as the kind writes them, with no
+domain condition. -/
+
+/-- Items of a type, as many as a natural says, asked one at a time. -/
+def table (read : Key) : KindDecl :=
+  ⟨key% "table", ⟨1, [.data]⟩, .sequence (.parameter 0 []) (.parameter 0),
+    .bounded (.parameter 0), .parameter 0 [], read⟩
+
+/-- Booleans, as many as a natural says: a kind with no type parameter. -/
+def word (read : Key) : KindDecl :=
+  ⟨key% "word", ⟨1, []⟩, .sequence .bool (.parameter 0), .bounded (.parameter 0), .bool, read⟩
+
+/-- The item of a word at a position, written over the word's one natural. -/
+def wordAt (guarded : Bool := false) (result : Ty := .bool) : FunctionDecl :=
+  ⟨key% "word.at", ⟨1, []⟩, [.sequence .bool (.parameter 0), .bounded (.parameter 0)], result,
+    guarded, false⟩
+
+-- The core function of an item of a sequence is written as a table is, so it is a table's
+-- read; a function of the unit itself is a read as well.
+example : (⟨[], [], [], [table Core.sequenceItem.key]⟩ : Vocabulary).check = .ok () := rfl
+example : (⟨[], [wordAt], [], [word key% "word.at"]⟩ : Vocabulary).check = .ok () := rfl
+
+-- A key that no function in scope has.
+example : (⟨[], [], [], [word key% "word.at"]⟩ : Vocabulary).check = .error (.type "read") := rfl
+
+-- A function of other types than the kind's as they are written: a word has no type
+-- parameter, so the core function, which is written over one, is not its read.
+example : (⟨[], [], [], [word Core.sequenceItem.key]⟩ : Vocabulary).check =
+    .error (.type "read") := rfl
+example : (⟨[], [], [], [table Core.sequenceGet.key]⟩ : Vocabulary).check =
+    .error (.type "read") := rfl
+example : (⟨[], [wordAt false .nat], [], [word key% "word.at"]⟩ : Vocabulary).check =
+    .error (.type "read") := rfl
+
+-- A function with a domain condition answers no query outside it, and a query has an answer
+-- at every index.
+example : (⟨[], [wordAt true], [], [word key% "word.at"]⟩ : Vocabulary).check =
+    .error (.type "read") := rfl
+
+-- The rule is read off a check that passed.
+example : (⟨[], [wordAt], [], [word key% "word.at"]⟩ : Vocabulary).reads (word key% "word.at") =
+    true :=
+  Vocabulary.reads_of_check (key := key% "word") rfl rfl
 
 end QuodTests.Datum.Check

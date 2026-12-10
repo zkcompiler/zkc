@@ -84,15 +84,15 @@ example : (Header.mk withCodeword [⟨0, .any⟩] [] [] []).fits 0
 -- A kind is one of data where what it holds, is asked at and answers are written with no
 -- handle, over type parameters of a class of data.
 example : (KindDecl.mk key% "word" ⟨1, [.data]⟩ (.sequence (.parameter 0 []) (.parameter 0))
-    (.bounded (.parameter 0)) (.parameter 0 [])).isData = true := rfl
+    (.bounded (.parameter 0)) (.parameter 0 []) Core.sequenceItem.key).isData = true := rfl
 example : (KindDecl.mk key% "word" ⟨1, [.coin]⟩ (.sequence (.parameter 0 []) (.parameter 0))
-    (.bounded (.parameter 0)) (.parameter 0 [])).isData = true := rfl
+    (.bounded (.parameter 0)) (.parameter 0 []) Core.sequenceItem.key).isData = true := rfl
 example : (KindDecl.mk key% "word" ⟨1, [.any]⟩ (.sequence (.parameter 0 []) (.parameter 0))
-    (.bounded (.parameter 0)) (.parameter 0 [])).isData = false := rfl
+    (.bounded (.parameter 0)) (.parameter 0 []) Core.sequenceItem.key).isData = false := rfl
 example : (KindDecl.mk key% "nest" ⟨0, []⟩ (.handle key% "word" [.literal 2] []) .bool
-    .bool).isData = false := rfl
+    .bool Core.sequenceItem.key).isData = false := rfl
 example : (KindDecl.mk key% "nest" ⟨0, []⟩ .bool .bool
-    (.handle key% "word" [.literal 2] [])).isData = false := rfl
+    (.handle key% "word" [.literal 2] []) Core.sequenceItem.key).isData = false := rfl
 
 -- A family of coin types is bound to a coin type: a primitive type is one where the
 -- header's vocabulary declares it so, whatever another vocabulary says of the key.
