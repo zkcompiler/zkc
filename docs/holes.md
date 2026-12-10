@@ -45,8 +45,8 @@ three of the [contribution guide](../.github/CONTRIBUTING.md#change-requirements
 blocks exactly the statements that depend on it.
 
 The test `DemonstrandumTests.Axioms` imports every module of the two libraries and computes
-this for every theorem that a module publishes and every definition whose body is not
-exposed: one that rests on an axiom other than the
+this for every theorem and every definition that a module publishes, whatever its
+namespace: one that rests on an axiom other than the
 three is refused, and the ones that rest on a hole are listed in the test. A pull request
 that fills a hole changes that list.
 

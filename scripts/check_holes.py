@@ -22,10 +22,10 @@ tracks or would track and refuses:
 - what the kernel does not check or what has no body: `opaque`, `partial`, `unsafe`,
   `implemented_by`, `extern`, `native_decide`;
 - a hole that is a definition with its body exposed: inside an exposed section such a hole
-  carries `@[no_expose]`, so no proof computes with the open body;
+  carries `@[no_expose]`, and nowhere `@[expose]`, so no proof computes with the open body;
 - a difference between the holes of the sources and the rows of `docs/holes.md`;
 - a module of a library that the test of what the libraries rest on does not import: that
-  test asks the kernel about every theorem it sees, so it has to see every module.
+  test asks the kernel about every declaration it sees, so it has to see every module.
 
 It builds nothing. Before it reads the tree it runs its own cases, so a rule that stopped
 refusing fails the check.
@@ -84,7 +84,8 @@ def check_text(text: str, label: str) -> tuple[list[Hole], list[str]]:
     pending = False
     for idx, tok in enumerate(tokens):
         exposed.append(any(scopes))
-        if tok.kind != "IDENT":
+        if tok.kind != "IDENT" or (idx > 0 and _is(tokens[idx - 1], "PUNCT", ".")):
+            # A field named as a keyword is (`range.end`) opens and closes nothing.
             continue
         if tok.text == "expose" and idx >= 2 and _is(tokens[idx - 1], "PUNCT", "["):
             pending = True
@@ -139,6 +140,10 @@ def check_text(text: str, label: str) -> tuple[list[Hole], list[str]]:
             and not any(_is(tokens[position], "IDENT", "no_expose") for position in range(start, keyword))
         ):
             findings.append(f"{where}: a hole that is a definition is `@[no_expose]` in an exposed section")
+        if tokens[keyword].text not in PROOFS and any(
+            _is(tokens[position], "IDENT", "expose") for position in range(start, keyword)
+        ):
+            findings.append(f"{where}: a hole that is a definition is not `@[expose]`")
         parts: list[str] = []
         cursor += 1
         while cursor < n and tokens[cursor].kind == "IDENT":
@@ -274,6 +279,11 @@ CASES: list[tuple[str, list[Hole], list[str]]] = [
     (HOLE_CASE.replace("@[no_expose] ", ""), [("part.name", "Thing.value", "case")], []),
     ("@[expose] def a : Nat := 1\n\npublic section\n\n" + HOLE_CASE.replace("@[no_expose] ", ""),
      [("part.name", "Thing.value", "case")], []),
+    (HOLE_CASE.replace("@[no_expose] ", "@[expose] "),
+     [("part.name", "Thing.value", "case")], ["a hole that is a definition is not `@[expose]`"]),
+    ("@[expose] public section\n\ndef a (r : Range) : Nat := r.end\n\n"
+     + HOLE_CASE.replace("@[no_expose] ", ""),
+     [("part.name", "Thing.value", "case")], ["`@[no_expose]` in an exposed section"]),
 ]
 
 
