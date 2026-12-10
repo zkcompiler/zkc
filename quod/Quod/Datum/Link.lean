@@ -108,10 +108,11 @@ def Store.resolve (store : Store) (digest : Digest) : Option Resolved :=
   store.resolveWithin store.items.length digest
 
 set_option warn.sorry false in
-/-- The digests of everything that a linked item reaches, itself first.
+/-- The digests of everything that a linked item reaches, itself first; none where the store
+lacks an item that is reached.
 
 HOLE(datum.link.reach): the body. -/
-def Store.reach (store : Store) (entry : Digest) : List Digest := sorry
+def Store.reach (store : Store) (entry : Digest) : Option (List Digest) := sorry
 
 end
 

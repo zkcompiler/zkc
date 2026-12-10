@@ -19,6 +19,10 @@ tracks or would track and refuses:
 - a hole with no `sorry` in it (a filled hole drops its option and its marker);
 - a marker `HOLE(` outside the documentation comment of a hole;
 - an `axiom`, and the option `debug.skipKernelTC`;
+- what the kernel does not check or what has no body: `opaque`, `partial`, `unsafe`,
+  `implemented_by`, `extern`, `native_decide`;
+- a hole that is a definition with its body exposed: inside an exposed section such a hole
+  carries `@[no_expose]`, so no proof computes with the open body;
 - a difference between the holes of the sources and the rows of `docs/holes.md`.
 
 It builds nothing. Before it reads the tree it runs its own cases, so a rule that stopped
@@ -36,8 +40,10 @@ from check_lean_hygiene import ROOT, Token, lean_sources, tokenize
 
 LIST = ROOT / "docs" / "holes.md"
 
-DECLARATIONS = frozenset({"def", "theorem", "lemma", "abbrev", "instance", "opaque"})
-MODIFIERS = frozenset({"private", "protected", "public", "noncomputable", "partial", "meta"})
+DECLARATIONS = frozenset({"def", "theorem", "lemma", "abbrev", "instance"})
+PROOFS = frozenset({"theorem", "lemma"})
+MODIFIERS = frozenset({"private", "protected", "public", "noncomputable", "meta"})
+UNCHECKED = frozenset({"opaque", "partial", "unsafe", "implemented_by", "extern", "native_decide"})
 MARKER_RE = re.compile(r"HOLE\(([A-Za-z0-9.]*)\)")
 ROW_RE = re.compile(r"^\| `([^`]+)` \| `([^`]+)` \| `([^`]+)` \|")
 
@@ -67,6 +73,24 @@ def check_text(text: str, label: str) -> tuple[list[Hole], list[str]]:
     allowed: set[int] = set()  # indices of `sorry` tokens inside a hole, or in the option name
     marker_lines: set[int] = set()
     n = len(tokens)
+    # Whether each token is inside an exposed section. A section, a namespace and a mutual
+    # block are each closed by an `end`; a section is exposed where `@[expose]` is before it.
+    exposed: list[bool] = []
+    scopes: list[bool] = []
+    pending = False
+    for idx, tok in enumerate(tokens):
+        exposed.append(any(scopes))
+        if tok.kind != "IDENT":
+            continue
+        if tok.text == "expose" and idx >= 2 and _is(tokens[idx - 1], "PUNCT", "["):
+            pending = True
+        elif tok.text == "section":
+            scopes.append(pending)
+            pending = False
+        elif tok.text in ("namespace", "mutual"):
+            scopes.append(False)
+        elif tok.text == "end" and scopes:
+            scopes.pop()
 
     for idx, tok in enumerate(tokens):
         if not (_is(tok, "IDENT", "set_option") and _option_at(tokens, idx + 1, "warn", "sorry")):
@@ -102,6 +126,12 @@ def check_text(text: str, label: str) -> tuple[list[Hole], list[str]]:
             findings.append(f"{where}: `warn.sorry` is not followed by a declaration")
             continue
         keyword = cursor
+        if (
+            exposed[keyword]
+            and tokens[keyword].text not in PROOFS
+            and not any(_is(tokens[position], "IDENT", "no_expose") for position in range(start, keyword))
+        ):
+            findings.append(f"{where}: a hole that is a definition is `@[no_expose]` in an exposed section")
         parts: list[str] = []
         cursor += 1
         while cursor < n and tokens[cursor].kind == "IDENT":
@@ -155,6 +185,8 @@ def check_text(text: str, label: str) -> tuple[list[Hole], list[str]]:
             findings.append(f"{where}: `{tok.text}`")
         elif tok.text == "axiom" and not after_dot:
             findings.append(f"{where}: an `axiom`")
+        elif tok.text in UNCHECKED and not after_dot:
+            findings.append(f"{where}: `{tok.text}`")
         elif _option_at(tokens, idx, "debug", "skipKernelTC"):
             findings.append(f"{where}: the option `debug.skipKernelTC`")
 
@@ -216,6 +248,23 @@ CASES: list[tuple[str, list[Hole], list[str]]] = [
     ("def t : Nat := sorryAx Nat\n", [], ["`sorryAx`"]),
     ("set_option debug.skipKernelTC true in\ndef t : Nat := 1\n", [], ["debug.skipKernelTC"]),
     ("-- sorry in a comment\ndef text : String := \"sorry\"\n", [], []),
+    ("opaque Thing.value : Nat -> Nat\n", [], ["`opaque`"]),
+    ("partial def spin (n : Nat) : Nat := spin n\n", [], ["`partial`"]),
+    ("unsafe def cast (n : Nat) : Nat := n\n", [], ["`unsafe`"]),
+    ("@[implemented_by id] def g : Nat -> Nat := id\n", [], ["`implemented_by`"]),
+    ("@[extern \"c_g\"] def g : Nat -> Nat := id\n", [], ["`extern`"]),
+    ("theorem t : (2 : Nat) ^ 10 = 1024 := by native_decide\n", [], ["`native_decide`"]),
+    ("@[expose] public section\n\n" + HOLE_CASE, [("part.name", "Thing.value", "case")], []),
+    ("@[expose] public section\n\n" + HOLE_CASE.replace("@[no_expose] ", ""),
+     [("part.name", "Thing.value", "case")], ["`@[no_expose]` in an exposed section"]),
+    ("@[expose] public section\n\ndef a : Nat := 1\n\nend\n\npublic section\n\n"
+     + HOLE_CASE.replace("@[no_expose] ", ""), [("part.name", "Thing.value", "case")], []),
+    ("@[expose] public section\n\nnamespace A\n\nmutual\n\ndef a : Nat := 1\n\nend\n\n"
+     + HOLE_CASE.replace("@[no_expose] ", ""),
+     [("part.name", "Thing.value", "case")], ["`@[no_expose]` in an exposed section"]),
+    ("@[expose] public section\n\n" + HOLE_CASE.replace("@[no_expose] def", "theorem"),
+     [("part.name", "Thing.value", "case")], []),
+    (HOLE_CASE.replace("@[no_expose] ", ""), [("part.name", "Thing.value", "case")], []),
 ]
 
 

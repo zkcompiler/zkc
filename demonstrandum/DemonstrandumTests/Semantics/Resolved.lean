@@ -2,8 +2,8 @@ module
 
 import Demonstrandum.Semantics.Spec.Eval
 
-/-! The meaning of code in hand, checked. The interpreter is not exposed, so an equation here
-holds only if both sides are the interpreter at the same environment and definition. -/
+/-! The meaning of code in hand. The definitions here are variables, so an equation holds
+only where both sides are the interpreter at the same environment and definition. -/
 
 namespace DemonstrandumTests.Semantics.Resolved
 
