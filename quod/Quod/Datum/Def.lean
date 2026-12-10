@@ -228,8 +228,22 @@ and its body names that type (a line that absorbs what is sent writes it in the 
 type). The values in scope are the package's parameters, the state, and the operation's
 arguments; the result is the pair of the new state and the reply. -/
 structure Package extends Header where
-  signature : PackageSignature
-  operations : List Body
+  naturals : Nat
+  parameters : List Ty
+  state : Ty
+  uses : Interface
+  /-- Each operation that it provides, with its body. What a package provides is read off
+  this list, so no operation is provided without a body. -/
+  operations : List (OperationKey × Body)
+
+/-- The type of a package: it provides the keys of its operations. -/
+def Package.signature (package : Package) : PackageSignature :=
+  ⟨package.naturals, package.parameters, package.state, package.operations.map (·.1),
+    package.uses⟩
+
+/-- The body of an operation that a package provides. -/
+def Package.body? (package : Package) (key : OperationKey) : Option Body :=
+  (package.operations.find? (·.1 = key)).map (·.2)
 
 end
 

@@ -26,9 +26,10 @@ def function (key : Key) (parameters : List Ty) (result : Ty) : FunctionDecl :=
 
 def vocabulary : Vocabulary where
   types := [⟨key% "field", true⟩, ⟨key% "group", false⟩]
-  functions := [function key% "field.add" [field, field] field, function key% "field.mul" [field, field] field,
-    function key% "group.eq" [group, group] .bool, function key% "group.exp" [group, field] group,
-    function key% "group.generator" [] group, function key% "group.mul" [group, group] group]
+  functions := [function key% "group.eq" [group, group] .bool,
+    function key% "field.add" [field, field] field, function key% "field.mul" [field, field] field,
+    function key% "group.exp" [group, field] group, function key% "group.mul" [group, group] group,
+    function key% "group.generator" [] group]
   operations := []
   kinds := []
 

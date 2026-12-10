@@ -188,11 +188,17 @@ def turning : Package where
   interfaces := []
   slots := []
   packages := []
-  signature := ⟨0, [], .bool, [Core.getCoin.key], ⟨[], []⟩⟩
-  operations := [.mk [
+  naturals := 0
+  parameters := []
+  state := .bool
+  uses := ⟨[], []⟩
+  operations := [(Core.getCoin.key, .mk [
     .branch .bool .boolean 0 [.mk [.compute .bool (.boolean true)] 0,
       .mk [.compute .bool (.boolean false)] 0],
-    .compute (.tuple [.bool, .bool]) (.tuple [0, 1])] 0]
+    .compute (.tuple [.bool, .bool]) (.tuple [0, 1])] 0)]
+
+-- What a package provides is the keys of its operations.
+example : turning.signature.provides = [Core.getCoin.key] := rfl
 
 def getCoin : Statement := .op .bool Core.getCoin.key ⟨[], [.bool]⟩ []
 
@@ -223,15 +229,18 @@ def recording : Package where
   interfaces := []
   slots := []
   packages := []
-  signature := ⟨1, [.bool], .bool, [Core.sendTo.key], [Core.coin.key]⟩
-  operations := [.mk [
+  naturals := 1
+  parameters := [.bool]
+  state := .bool
+  uses := [Core.coin.key]
+  operations := [(Core.sendTo.key, .mk [
     .compute .nat (.natural (.parameter 0)),
     .compute .nat (.natural (.parameter 1)),
     .compute .nat (.natural (.parameter 2)),
     .op (.parameter 0 []) Core.coin.key ⟨[], [.parameter 0 []]⟩ [],
     .compute (.tuple []) (.tuple [6, 5, 4, 3, 2, 1, 0]),
     .compute (.tuple []) (.tuple []),
-    .compute (.tuple []) (.tuple [1, 0])] 0]
+    .compute (.tuple []) (.tuple [1, 0])] 0)]
 
 -- In the body of an operation the naturals are the package's and then the operation's, the
 -- families the package's and then the operation's, and the values the package's parameters,
@@ -247,6 +256,45 @@ example (parameter start : Val I.carrier) :
     pure (.tuple [.tuple [],
       .tuple [parameter, start, .bool true, .nat 7, .nat 3, .nat 4, .bool own]])) := by
   kernel_rfl
+
+/-! ## A natural that code gives
+
+A natural that code gives to a loop, a call, an operation or a function is evaluated
+strictly, as a natural that it computes is: where a subtraction goes below zero, a division
+is by zero or a position is out of scope, it has no value and the run stops. Total
+evaluation is of the lengths and bounds inside a written type alone. -/
+
+-- A bound of a loop below zero is no bound of zero rounds.
+example (start : Val I.carrier) :
+    run I (.mk [.loop (.tuple [.bool, .sequence .nat (.literal 0)])
+      (.sub (.parameter 0) (.literal 2)) .bool 0 .nat
+      (.mk [.compute .nat (.natural (.index 0)),
+        .compute (.tuple [.bool, .nat]) (.tuple [1, 0])] 0)] 0) [1] [start] = exit .stop :=
+  eq_exit_of_exitAt rfl
+example (start : Val I.carrier) :
+    run I (.mk [.search (.variant [.bool, .bool]) (.div (.literal 4) (.parameter 0)) .bool 0
+      .bool attempt] 0) [0] [start] = exit .stop := eq_exit_of_exitAt rfl
+
+-- A call at a natural with no value does not call its slot at zero.
+example (callee : Meaning I) (value : Val I.carrier) :
+    eval I ⟨[], [callee], []⟩
+      (code (.mk [.call .bool 0 [.sub (.parameter 0) (.literal 5)] [0]] 0)) [4] [value] =
+      exit .stop := eq_exit_of_exitAt rfl
+
+-- An operation at a natural with no value is no node, and a package is not run at one.
+example (value : Val I.carrier) :
+    run I (.mk [.op (.tuple []) Core.sendTo.key ⟨[.parameter 3, .literal 4], [.bool]⟩ [0]] 0) [1]
+      [value] = exit .stop := eq_exit_of_exitAt rfl
+example (parameter start : Val I.carrier) :
+    eval I ⟨[], [], [evalPackage I ⟨[], [], []⟩ recording]⟩
+      (code (.mk [.run (.tuple []) (.mk [] 0) 0 [.sub (.literal 1) (.literal 2)] [1] 0] 0)) []
+      [parameter, start] = exit .stop := eq_exit_of_exitAt rfl
+
+-- What fills a slot at a leading natural with no value is called at none.
+example (value : Val I.carrier) :
+    meaning I (.mk (code (.mk [.call .bool 0 [] [0]] 0)) 0 [] []
+      [(.mk (code (.mk [] 0)) 0 [] [] [] [], [.sub (.literal 0) (.literal 1)])] []) [] [value] =
+    exit .stop := eq_exit_of_exitAt rfl
 
 /-! ## What a definition assumes -/
 

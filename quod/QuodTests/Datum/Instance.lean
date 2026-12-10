@@ -94,10 +94,15 @@ example : (KindDecl.mk key% "nest" ⟨0, []⟩ (.handle key% "word" [.literal 2]
 example : (KindDecl.mk key% "nest" ⟨0, []⟩ .bool .bool
     (.handle key% "word" [.literal 2] [])).isData = false := rfl
 
--- A family of coin types is bound to a type of a coin type's form.
+-- A family of coin types is bound to a coin type: a primitive type is one where the
+-- header's vocabulary declares it so, whatever another vocabulary says of the key.
 example : (Header.mk withCodeword [⟨0, .coin⟩] [] [] []).fits 0 [.tuple [.bool, field]] [] [] [] = true := by
   decide
 example : (Header.mk withCodeword [⟨0, .coin⟩] [] [] []).fits 0 [.bytes] [] [] [] = false := by decide
+example : (Header.mk { withCodeword with types := [⟨key% "field", false⟩] } [⟨0, .coin⟩] [] []
+    []).fits 0 [.tuple [.bool, field]] [] [] [] = false := by decide
+example : (Header.mk withCodeword [⟨0, .coin⟩] [] [] []).fits 0 [.primitive key% "group"] [] []
+    [] = false := by decide
 
 -- What a caller sees: two naturals, `m` and then `n`, the first oracle's type at them, and
 -- keys alone in the interface.

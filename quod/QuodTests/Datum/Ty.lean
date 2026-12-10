@@ -288,10 +288,17 @@ example : (Ty.variant [.tuple [], .handle key% "word" [.literal 2] []]).isData
 example : (Ty.sequence (.parameter 0 []) (.literal 4)).isData (fun _ => false) = false := rfl
 example : (Ty.sequence (.parameter 0 []) (.literal 4)).isData (· == 0) = true := rfl
 
--- The form of a coin type: no natural without a bound, no bytes, no case, no handle.
+-- A coin type: no natural without a bound, no bytes, no case, no handle; a primitive type
+-- where the vocabulary says so, and a family parameter where its class is of coins.
 example : (Ty.tuple [.bool, .bounded (.literal 7), .sequence (.primitive key% "field")
-    (.parameter 0)]).coinForm = true := rfl
+    (.parameter 0)]).coinForm (· == key% "field") (fun _ => false) = true := rfl
+example : (Ty.sequence (.primitive key% "group") (.parameter 0)).coinForm (· == key% "field")
+    (fun _ => false) = false := rfl
 example : [Ty.nat, .bytes, .variant [.bool], .handle key% "word" [] [], .parameter 0 []].map
-    (·.coinForm) = [false, false, false, false, false] := rfl
+    (·.coinForm (fun _ => true) (fun _ => false)) = [false, false, false, false, false] := rfl
+example : (Ty.tuple [.parameter 0 [], .parameter 1 []]).coinForm (fun _ => false) (· == 0) =
+    false := rfl
+example : (Ty.sequence (.parameter 0 []) (.literal 4)).coinForm (fun _ => false) (· == 0) =
+    true := rfl
 
 end QuodTests.Datum.Ty

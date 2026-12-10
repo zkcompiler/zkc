@@ -44,7 +44,6 @@ blocks exactly the statements that depend on it.
 
 | Marker | Declaration | Source | What is owed |
 |---|---|---|---|
-| `datum.check.vocabulary` | `Vocabulary.check` | `quod/Quod/Datum/Check.lean` | the rules of a unit's vocabulary |
 | `datum.check.definition` | `Def.check` | `quod/Quod/Datum/Check.lean` | the rules of a definition that the printer prints |
 | `datum.check.package` | `Package.check` | `quod/Quod/Datum/Check.lean` | the rules of a package |
 | `datum.check.description` | `Description.check` | `quod/Quod/Datum/Check.lean` | the rules of a description of an interaction |

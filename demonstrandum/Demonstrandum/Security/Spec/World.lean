@@ -89,13 +89,13 @@ def World.run {I : Interpretation vocabulary} {provides : List OperationKey}
 
 /-- Uniform draws from the primitive coin types of a vocabulary. -/
 structure Sampling (I : Interpretation vocabulary) where
-  primitive : (key : Key) → coinType vocabulary key = true → SampleableType (I.carrier key)
+  primitive : (key : Key) → vocabulary.coinType key = true → SampleableType (I.carrier key)
 
 mutual
 
 /-- A value of a coin type, drawn. -/
 def Sampling.draw {I : Interpretation vocabulary} (sampling : Sampling I) :
-    (type : GroundTy) → isCoin (coinType vocabulary) type = true → ProbComp (El I.carrier type)
+    (type : GroundTy) → isCoin vocabulary.coinType type = true → ProbComp (El I.carrier type)
   | .bool, _ => ($ᵗ Bool : ProbComp Bool)
   | .bounded 0, positive => absurd positive (by simp [isCoin])
   | .bounded (bound + 1), _ => ($[0..bound] : ProbComp (Fin (bound + 1)))
@@ -112,7 +112,7 @@ termination_by structural type => type
 
 /-- A value of each coin type of a list, drawn. -/
 def Sampling.drawAll {I : Interpretation vocabulary} (sampling : Sampling I) :
-    (types : List GroundTy) → isCoinAll (coinType vocabulary) types = true →
+    (types : List GroundTy) → isCoinAll vocabulary.coinType types = true →
       ProbComp (ElAll I.carrier types)
   | [], _ => pure ()
   | type :: rest, all => do
@@ -131,9 +131,9 @@ abbrev coinOf (types : List GroundTy) : GroundTy :=
 theorem isCoin_coinOf (declaration : OperationDecl) (naturals : List Nat) (types : List GroundTy)
     (one : declaration.statics.types = [.coin])
     (admitted : admits vocabulary declaration naturals types = true) :
-    isCoin (coinType vocabulary) (coinOf types) = true := by
+    isCoin vocabulary.coinType (coinOf types) = true := by
   simp only [admits, Bool.and_eq_true, one] at admitted
-  have coin := admitted.1.1.2
+  have coin := admitted.1.2
   cases types with
   | nil => simp [admitsTypes] at coin
   | cons type rest =>
@@ -148,7 +148,7 @@ theorem declaration_of_key (target declaration : OperationDecl) (naturals : List
     (found : vocabulary.operationInScope? target.key = some target)
     (same : [target.key].contains declaration.key = true) : declaration = target := by
   simp only [admits, Bool.and_eq_true, beq_iff_eq] at admitted
-  have inScope := admitted.1.1.1.1
+  have inScope := admitted.1.1.1
   have key : declaration.key = target.key := by simpa using same
   rw [key, found] at inScope
   exact (Option.some.inj inScope).symm
