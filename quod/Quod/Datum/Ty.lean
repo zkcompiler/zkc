@@ -401,21 +401,23 @@ end
 
 mutual
 
-/-- Whether a written type has the form of a coin type: Booleans, bounded naturals, primitive
-types, and sequences and tuples of such. Whether a primitive type is a coin type is said by
-the vocabulary that declares it, and whether a bound is positive by the run: both are
-decided at a node. -/
-def Ty.coinForm : Ty → Bool
-  | .bool | .bounded _ | .primitive _ => true
-  | .sequence item _ => item.coinForm
-  | .tuple items => Ty.coinFormAll items
-  | .nat | .bytes | .variant _ | .handle _ _ _ | .parameter _ _ => false
+/-- Whether a written type is a coin type: Booleans, bounded naturals, the primitive types
+that `coin` says are coin types (what the vocabulary declares), the family parameters that
+`parameters` says are of the class of coins, and sequences and tuples of such. Whether a
+bound is positive is a fact of the naturals of a run, and is decided at a node. -/
+def Ty.coinForm (coin : Key → Bool) (parameters : Nat → Bool) : Ty → Bool
+  | .bool | .bounded _ => true
+  | .primitive key => coin key
+  | .sequence item _ => item.coinForm coin parameters
+  | .tuple items => Ty.coinFormAll coin parameters items
+  | .parameter position _ => parameters position
+  | .nat | .bytes | .variant _ | .handle _ _ _ => false
 termination_by structural type => type
 
-/-- Whether every type of a list has the form of a coin type. -/
-def Ty.coinFormAll : List Ty → Bool
+/-- Whether every type of a list is a coin type. -/
+def Ty.coinFormAll (coin : Key → Bool) (parameters : Nat → Bool) : List Ty → Bool
   | [] => true
-  | type :: rest => type.coinForm && Ty.coinFormAll rest
+  | type :: rest => type.coinForm coin parameters && Ty.coinFormAll coin parameters rest
 termination_by structural types => types
 
 end

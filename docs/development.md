@@ -30,7 +30,7 @@ system. Lake writes the outputs of a package to its `.lake/` directory, which gi
 | `Quod.Datum.Bytes` | the canonical bytes: the one form in which a datum is written, read and hashed |
 | `Quod.Datum.Digest` | the digest of canonical bytes (SHA-256) |
 | `Quod.Datum.Key` | the key of a declaration of the vocabulary |
-| `Quod.Datum.Ty` | static expressions and written types, instantiation, shape, whether a written type is data and whether it has the form of a coin type, equality, the check of scope, and their canonical bytes |
+| `Quod.Datum.Ty` | static expressions and written types, instantiation, shape, whether a written type is data and whether it is a coin type, equality, the check of scope, and their canonical bytes |
 | `Quod.Datum.Ground` | the ground types of written types at values of the static parameters, a fact at every position, the equality of ground types as a comparison, and whether two written types are one type at a run |
 | `Quod.Datum.Vocabulary` | the declarations of a unit: primitive types, functions, operations and kinds of oracle message; the class of a type parameter (any type, data, a coin type) and whether a kind is one of data; whether one vocabulary holds the declarations of another, which is how what a unit gives is stated at the vocabulary of code of several units |
 | `Quod.Datum.Core` | the declarations that every unit has: the operations of an interaction and the core functions |
@@ -40,7 +40,7 @@ system. Lake writes the outputs of a package to its `.lake/` directory, which gi
 | `Quod.Datum.Link` | linked items, which are instances of their items with naturals of their own, the store and the names |
 | `Quod.Datum.Resolved` | a linked definition with what fills its slots in hand, the type of an instance, and the check of an instance and of a whole tree of fillers |
 | `Quod.Datum.Scheme` | schemes and their goals, as data |
-| `Quod.Datum.Check` | what the printer relies on in a vocabulary, a definition, a package and a description |
+| `Quod.Datum.Check` | the check of a vocabulary; what the printer relies on in a definition, a package and a description |
 
 `Quod.Datum` holds data and functions on data, and no proof.
 
@@ -51,7 +51,7 @@ system. Lake writes the outputs of a package to its `.lake/` directory, which gi
 | `Demonstrandum.Substrate` | re-exports what the meaning of code needs of the probability library: computations with oracles, and handlers with a state |
 | `Demonstrandum.Probability` | re-exports distributions and the relational logic |
 | `Demonstrandum.Semantics.Spec.Value` | the values of code, in a universal form and typed, with the round trip between the two, the function that builds a sequence from a computation at each position, and the two shapes of a loop over it: to its bound with an item of each round, and up to its bound until a round gives a result; it imports the datum only |
-| `Demonstrandum.Semantics.Spec.Signature` | the interpretation of a vocabulary, and the meanings of its functions found among what the units give; an operation at its static values as a query; a process, an operation performed and an exit, with the law that a process at an exit is that exit; the signature of an interface |
+| `Demonstrandum.Semantics.Spec.Signature` | the interpretation of a checked vocabulary, with the formats of its primitive types, and the meanings of its functions found among what the units give; an operation at its static values as a query; a process, an operation performed and an exit, with the law that a process at an exit is that exit; the signature of an interface |
 | `Demonstrandum.Semantics.Spec.Eval` | the interpreter: the meaning of a definition and of a package by recursion on the code, the meaning of code in hand, and the cost of code |
 | `Demonstrandum.Semantics.Spec.Exits` | the run of a computation with the two exits, and how its outcome is read |
 | `Demonstrandum.Semantics.Spec.Run` | the run of an interaction: one side that asks and the sides that answer it, each a set of roles with its program; the run of two sides is the run with one side that answers |

@@ -71,7 +71,7 @@ variable {vocabulary : Vocabulary}
 
 /-- A coin type of a vocabulary. -/
 abbrev CoinTypeOf (vocabulary : Vocabulary) :=
-  { type : GroundTy // isCoin (coinType vocabulary) type = true }
+  { type : GroundTy // isCoin vocabulary.coinType type = true }
 
 /-- The values of a coin type. -/
 abbrev CoinOf (I : Interpretation vocabulary) (type : CoinTypeOf vocabulary) : Type :=

@@ -36,12 +36,15 @@ def TypeClass.isData : TypeClass → Bool
   | .any => false
   | .data | .coin => true
 
-/-- Whether a closed written type is of a class, as far as its writing says: data holds no
-handle, and a coin type has the form of one. -/
-def TypeClass.admitsWritten : TypeClass → Ty → Bool
+/-- Whether a written type is of a class: data holds no handle, and a coin type is one.
+`coin` says which primitive types are coin types, and `parameters` the class of each family
+parameter in scope of the writing. A parameter is data where its class is data or coin, and
+a coin type where its class is coin. -/
+def TypeClass.admitsWritten (coin : Key → Bool) (parameters : Nat → Option TypeClass) :
+    TypeClass → Ty → Bool
   | .any, _ => true
-  | .data, type => type.isData fun _ => false
-  | .coin, type => type.coinForm
+  | .data, type => type.isData fun position => ((parameters position).map (·.isData)).getD false
+  | .coin, type => type.coinForm coin fun position => parameters position == some .coin
 
 /-- A family of types among the static parameters of a declaration. -/
 structure FamilySignature where
@@ -180,6 +183,12 @@ def KindDecl.operation (kind : KindDecl) : KindOperation → OperationDecl
 /-- The declaration of a primitive type of the vocabulary. -/
 def Vocabulary.type? (vocabulary : Vocabulary) (key : Key) : Option TypeDecl :=
   vocabulary.types.find? (·.key = key)
+
+/-- Whether a primitive type of the vocabulary is a coin type: what its declaration says. -/
+def Vocabulary.coinType (vocabulary : Vocabulary) (key : Key) : Bool :=
+  match vocabulary.type? key with
+  | some declaration => declaration.coin
+  | none => false
 
 /-- The declaration of a kind of oracle message of the vocabulary. -/
 def Vocabulary.kind? (vocabulary : Vocabulary) (key : Key) : Option KindDecl :=

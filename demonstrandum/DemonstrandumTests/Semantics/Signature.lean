@@ -30,7 +30,7 @@ def codeword : KindDecl where
 /-- The vocabulary of a unit: field elements can be drawn, group elements cannot. -/
 def vocabulary : Vocabulary where
   types := [⟨key% "field", true⟩, ⟨key% "group", false⟩]
-  functions := [exp, mul, inv]
+  functions := [inv, exp, mul]
   operations := []
   kinds := [codeword]
 
@@ -46,6 +46,8 @@ There is no other list of declarations, and a function that is declared without 
 condition has a total meaning: `exp` and `mul` return a value, `inv` perhaps none. -/
 def interpretation (F G : Type) [Inhabited F] [Inhabited G] [Mul G] (power : G → F → G)
     (inverse : F → Option F) : Interpretation vocabulary where
+  checked := rfl
+  formats := .unwritten _
   carrier := carrier F G
   inhabited := fun key => by
     unfold carrier
@@ -55,9 +57,10 @@ def interpretation (F G : Type) [Inhabited F] [Inhabited G] [Mul G] (power : G �
       · exact ⟨(default : G)⟩
       · exact ⟨()⟩
   functions :=
-    ((fun _ (base, exponent, ()) => power base exponent : FunctionMeaning (carrier F G) exp),
+    ((fun _ (value, ()) => inverse value : FunctionMeaning (carrier F G) inv),
+     (fun _ (base, exponent, ()) => power base exponent : FunctionMeaning (carrier F G) exp),
      (fun _ (left, right, ()) => product (G := G) left right : FunctionMeaning (carrier F G) mul),
-     (fun _ (value, ()) => inverse value : FunctionMeaning (carrier F G) inv), ())
+     ())
 
 section
 
@@ -111,10 +114,11 @@ def twice : FunctionDecl := ⟨key% "group.twice", ⟨0, []⟩, [group], group, 
 
 def extension : Vocabulary := ⟨[⟨key% "group", false⟩], [twice], [], []⟩
 
-/-- The vocabulary of the statement: the declarations of both units, in an order of its own. -/
+/-- The vocabulary of the statement: the declarations of both units, in the order of their
+keys. -/
 def whole : Vocabulary where
   types := [⟨key% "field", true⟩, ⟨key% "group", false⟩]
-  functions := [inv, twice, exp, mul]
+  functions := [inv, exp, mul, twice]
   operations := []
   kinds := [codeword]
 
@@ -146,13 +150,13 @@ example (any : Vocabulary) (held : any.holds vocabulary = true) :
 
 -- So a coin type of a unit is a coin type of every vocabulary that holds the unit.
 example (any : Vocabulary) (held : any.holds vocabulary = true) :
-    coinType any key% "field" = true := by
-  simp [coinType, Vocabulary.type?_of_holds held (key := key% "field")
+    any.coinType key% "field" = true := by
+  simp [Vocabulary.coinType, Vocabulary.type?_of_holds held (key := key% "field")
     (declaration := ⟨key% "field", true⟩) rfl]
 
 -- Whether a type is a coin type is what its one declaration says.
-example : (coinType whole key% "field", coinType whole key% "group",
-    coinType whole key% "other") = (true, false, false) := by decide
+example : (whole.coinType key% "field", whole.coinType key% "group",
+    whole.coinType key% "other") = (true, false, false) := by decide
 
 /-- What the first unit gives. -/
 def firstUnit : Meanings (carrier F G) :=
@@ -168,7 +172,8 @@ def callAtWhole (units : List (Meanings (carrier F G))) (key : Key)
     (arguments : List (Val (carrier F G))) : Option (Option (Val (carrier F G))) :=
   (FunctionMeanings.ofUnits units whole.functions).map fun functions =>
     Interpretation.apply (vocabulary := whole)
-      ⟨carrier F G, (interpretation F G power inverse).inhabited, functions⟩ key ⟨[], []⟩ arguments
+      ⟨rfl, carrier F G, (interpretation F G power inverse).inhabited, functions, .unwritten _⟩
+      key ⟨[], []⟩ arguments
 
 example (base : G) (exponent : F) :
     callAtWhole F G power inverse [firstUnit F G power inverse, secondUnit F G] key% "group.exp"
@@ -258,7 +263,7 @@ example : admits vocabulary Core.receive []
     [.sequence 2 fun _ => .variant [.tuple [], .handle key% "codeword" [4] [.bool]]] = false := rfl
 example : admits vocabulary Core.sendTo [0, 1] [.handle key% "codeword" [4] [.bool]] = false := rfl
 example : isData (.sequence 3 fun position => .bounded position.val) = true := rfl
-example : ofClass (coinType vocabulary) .any (.handle key% "codeword" [4] [.bool]) = true := rfl
+example : ofClass vocabulary.coinType .any (.handle key% "codeword" [4] [.bool]) = true := rfl
 
 -- What an oracle message holds is data: a codeword of handles is no node, for any of the
 -- kind's three operations.
@@ -268,14 +273,16 @@ example : [KindOperation.send, .receive, .query].map (fun operation =>
 example : admits vocabulary (codeword.operation .receive) [4] [.bool] = true := rfl
 
 /-- A kind whose payload is a handle: an oracle inside an oracle. -/
-def nested : KindDecl := ⟨key% "nested", ⟨0, []⟩, codeword.handle, .bool, .bool⟩
+def nested : KindDecl :=
+  ⟨key% "nested", ⟨0, []⟩, .handle key% "codeword" [.literal 4] [.bool], .bool, .bool⟩
 
--- A kind that is not of data has no node, whatever it is at.
-example : admits { vocabulary with kinds := [codeword, nested] } (nested.operation .receive)
-    [] [] = false := rfl
-example : admits { vocabulary with kinds := [{ codeword with statics := ⟨1, [.any]⟩ }] }
-    (({ codeword with statics := ⟨1, [.any]⟩ } : KindDecl).operation .receive) [4] [.bool] =
-    false := rfl
+-- A vocabulary with a kind that is not of data is not a checked one, so it has no
+-- interpretation and no process is over it: no node decides it again.
+example : ({ vocabulary with kinds := [nested, codeword] } : Vocabulary).check =
+    .error (.type "kind") := rfl
+example : ({ vocabulary with kinds := [{ codeword with statics := ⟨1, [.any]⟩ }] } :
+    Vocabulary).check = .error (.type "kind") := rfl
+example : vocabulary.check = .ok () := rfl
 
 -- The kind of data, at a ground instance of data, holds data.
 example : codeword.isData = true := rfl

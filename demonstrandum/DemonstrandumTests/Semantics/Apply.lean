@@ -22,6 +22,8 @@ def vocabulary : Vocabulary := ⟨[⟨key% "field", false⟩], [fold], [], []⟩
 /-- The library writes the fold at the reader's types, for every length. -/
 def interpretation (F : Type) [Inhabited F]
     (folded : (n : Nat) → (Fin n → F) → F → (Fin (n / 2) → F)) : Interpretation vocabulary where
+  checked := rfl
+  formats := .unwritten _
   carrier := carrier F
   inhabited := fun key => by
     unfold carrier

@@ -91,9 +91,9 @@ def evalExpression {vocabulary : Vocabulary} (I : Interpretation vocabulary)
     (environment : Environment I) (naturals indices : List Nat) (values : List (Val I.carrier))
     (type : Ty) : Expression → Option (Val I.carrier)
   | .function key statics arguments =>
-    (valuesAt values arguments).bind
-      (I.apply key ⟨statics.naturals.map (·.eval naturals indices),
-        statics.families.map (Ty.family naturals environment.families indices)⟩)
+    (statics.naturals.mapM (NatExpr.eval? naturals indices)).bind fun sizes =>
+      (valuesAt values arguments).bind
+        (I.apply key ⟨sizes, statics.families.map (Ty.family naturals environment.families indices)⟩)
   | .natural value => (value.eval? naturals indices).map .nat
   | .boolean value => some (.bool value)
   | .bytes value => some (.bytes value)
@@ -107,14 +107,18 @@ def evalExpression {vocabulary : Vocabulary} (I : Interpretation vocabulary)
   | .recast source value => if source.sameAt naturals type indices then values[value]? else none
 
 /-- The node of an operation of the code at static arguments and values, performed, with its
-reply in the universal form; a stop where there is no such node. -/
+reply in the universal form; a stop where there is no such node. A natural among the static
+arguments is evaluated strictly, as every natural is that code gives: to an operation, a
+function, a call, a package or the bound of a loop. A natural with no value is a stop and not
+a zero. Total evaluation is of what is written inside a type alone. -/
 def evalOperation {vocabulary : Vocabulary} (I : Interpretation vocabulary)
     (environment : Environment I) (naturals indices : List Nat) (values : List (Val I.carrier))
     (key : OperationKey) (statics : StaticArgs) (arguments : List Nat) :
     Process I (Val I.carrier) :=
-  match (valuesAt values arguments).bind
-      (Operation.ofValues? I key (statics.naturals.map (·.eval naturals indices))
-        (statics.families.map (·.eval naturals environment.families indices))) with
+  match (statics.naturals.mapM (NatExpr.eval? naturals indices)).bind fun sizes =>
+      (valuesAt values arguments).bind
+        (Operation.ofValues? I key sizes
+          (statics.families.map (·.eval naturals environment.families indices))) with
   | some operation => encode I.carrier _ <$> perform operation
   | none => exit .stop
 
@@ -127,9 +131,10 @@ def evalStatement {vocabulary : Vocabulary} (I : Interpretation vocabulary)
   | .compute type value, indices, values =>
     orStop (evalExpression I environment naturals indices values type value)
   | .call _ slot given arguments, indices, values =>
-    match environment.slots[slot]?, valuesAt values arguments with
-    | some callee, some found => callee (given.map (·.eval naturals indices)) found
-    | _, _ => exit .stop
+    match environment.slots[slot]?, given.mapM (NatExpr.eval? naturals indices),
+        valuesAt values arguments with
+    | some callee, some sizes, some found => callee sizes found
+    | _, _, _ => exit .stop
   | .op _ key statics arguments, indices, values =>
     evalOperation I environment naturals indices values key statics arguments
   | .exit which, _, _ => exit which
@@ -143,33 +148,34 @@ def evalStatement {vocabulary : Vocabulary} (I : Interpretation vocabulary)
       evalArm I environment naturals arms position indices (payload :: values)
     | _, _ => exit .stop
   | .loop _ bound _ initial _ body, indices, values =>
-    match values[initial]? with
-    | none => exit .stop
-    | some start =>
+    match values[initial]?, bound.eval? naturals indices with
+    | some start, some count =>
       (fun result => Val.tuple [result.1, .sequence (Array.ofFn result.2)]) <$>
-        rounds (bound.eval naturals indices) (fun index carried =>
+        rounds count (fun index carried =>
           evalBody I environment naturals body (index.val :: indices) (carried :: values) >>= fun
             | .tuple [next, item] => pure (next, item)
             | _ => exit .stop) start
+    | _, _ => exit .stop
   | .search _ bound _ initial _ body, indices, values =>
-    match values[initial]? with
-    | none => exit .stop
-    | some start =>
+    match values[initial]?, bound.eval? naturals indices with
+    | some start, some count =>
       (fun
         | .inl last => Val.inject 0 last
         | .inr result => Val.inject 1 result) <$>
-        search (bound.eval naturals indices) (fun index carried =>
+        search count (fun index carried =>
           evalBody I environment naturals body (index :: indices) (carried :: values) >>= fun
             | .inject 0 next => pure (.inl next)
             | .inject 1 result => pure (.inr result)
             | _ => exit .stop) start
+    | _, _ => exit .stop
   | .run _ body package given arguments state, indices, values =>
-    match environment.packages[package]?, valuesAt values arguments, values[state]? with
-    | some handler, some found, some start =>
+    match environment.packages[package]?, given.mapM (NatExpr.eval? naturals indices),
+        valuesAt values arguments, values[state]? with
+    | some handler, some sizes, some found, some start =>
       (fun result => Val.tuple [result.1, result.2]) <$>
-        (simulateQ (underPackage I (handler (given.map (·.eval naturals indices)) found))
+        (simulateQ (underPackage I (handler sizes found))
           (evalBody I environment naturals body indices values)).run start
-    | _, _, _ => exit .stop
+    | _, _, _, _ => exit .stop
 termination_by structural statement => statement
 
 /-- The meaning of a body where it stands: its statements in order, each value bound for the
@@ -214,11 +220,6 @@ def eval {vocabulary : Vocabulary} (I : Interpretation vocabulary) (environment 
       evalBody I environment naturals definition.body [] values.reverse
     else exit .stop
 
-/-- The position of an operation among the ones that a package provides. -/
-def providedAt (provides : List OperationKey) (key : OperationKey) : Option Nat :=
-  let position := provides.idxOf key
-  if position < provides.length then some position else none
-
 /-- The meaning of a package: a handler with the package's state. An operation that the
 package provides is answered by the body of that operation: its naturals are the package's
 and then the operation's, its families the package's and then the operation's types, and its
@@ -229,8 +230,7 @@ def evalPackage {vocabulary : Vocabulary} (I : Interpretation vocabulary)
     (environment : Environment I) (package : Package) : PackageMeaning I :=
   fun naturals values =>
     ⟨fun operation => StateT.mk fun state =>
-      match (providedAt package.signature.provides operation.declaration.key).bind
-          (package.operations[·]?) with
+      match package.body? operation.declaration.key with
       | none => (·, state) <$> perform operation
       | some body =>
         if vocabulary.holds package.vocabulary then
@@ -274,14 +274,20 @@ def meanings {vocabulary : Vocabulary} (I : Interpretation vocabulary) (own : Li
     List (Resolved × List NatExpr) → List (Meaning I)
   | [] => []
   | (filler, leading) :: rest =>
-    (fun given => meaning I filler (leading.map (·.eval own []) ++ given)) :: meanings I own rest
+    (fun given values =>
+      match leading.mapM (NatExpr.eval? own []) with
+      | some sizes => meaning I filler (sizes ++ given) values
+      | none => exit .stop) :: meanings I own rest
 
 /-- The meanings of what fills the packages. -/
 def packageMeanings {vocabulary : Vocabulary} (I : Interpretation vocabulary) (own : List Nat) :
     List (ResolvedPackage × List NatExpr) → List (PackageMeaning I)
   | [] => []
   | (filler, leading) :: rest =>
-    (fun given => packageMeaning I filler (leading.map (·.eval own []) ++ given)) ::
+    (fun given values =>
+      match leading.mapM (NatExpr.eval? own []) with
+      | some sizes => packageMeaning I filler (sizes ++ given) values
+      | none => ⟨fun _ => liftM (exit .stop : Process I _)⟩) ::
       packageMeanings I own rest
 
 end

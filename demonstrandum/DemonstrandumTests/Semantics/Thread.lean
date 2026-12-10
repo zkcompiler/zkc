@@ -40,6 +40,8 @@ def carrier (F G : Type) : Carriers := fun key =>
 /-- The interpretation of the thread's vocabulary in a setting: a meaning for each of its
 functions, in its order. -/
 def interpretation (S : Setting) : Interpretation vocabulary where
+  checked := rfl
+  formats := .unwritten _
   carrier := carrier S.F S.G
   inhabited := fun key => by
     unfold carrier
@@ -49,18 +51,18 @@ def interpretation (S : Setting) : Interpretation vocabulary where
       · exact ⟨S.generator⟩
       · exact ⟨()⟩
   functions :=
-    ((fun _ (left, right, ()) => S.add left right :
+    ((fun _ (left, right, ()) => S.same left right :
+        FunctionMeaning (carrier S.F S.G) (function key% "group.eq" [group, group] .bool)),
+     (fun _ (left, right, ()) => S.add left right :
         FunctionMeaning (carrier S.F S.G) (function key% "field.add" [field, field] field)),
      (fun _ (left, right, ()) => S.mul left right :
         FunctionMeaning (carrier S.F S.G) (function key% "field.mul" [field, field] field)),
-     (fun _ (left, right, ()) => S.same left right :
-        FunctionMeaning (carrier S.F S.G) (function key% "group.eq" [group, group] .bool)),
      (fun _ (base, exponent, ()) => S.power base exponent :
         FunctionMeaning (carrier S.F S.G) (function key% "group.exp" [group, field] group)),
-     (fun _ () => S.generator :
-        FunctionMeaning (carrier S.F S.G) (function key% "group.generator" [] group)),
      (fun _ (left, right, ()) => S.product left right :
-        FunctionMeaning (carrier S.F S.G) (function key% "group.mul" [group, group] group)), ())
+        FunctionMeaning (carrier S.F S.G) (function key% "group.mul" [group, group] group)),
+     (fun _ () => S.generator :
+        FunctionMeaning (carrier S.F S.G) (function key% "group.generator" [] group)), ())
 
 variable (S : Setting)
 
@@ -273,6 +275,8 @@ def fold : FunctionDecl :=
 /-- The interpretation of the step's vocabulary: a table is folded by adding its items in
 pairs. -/
 def folding (S : Setting) : Interpretation halve.vocabulary where
+  checked := rfl
+  formats := .unwritten _
   carrier := carrier S.F S.G
   inhabited := (interpretation S).inhabited
   functions :=
@@ -324,7 +328,7 @@ def sampling : Sampling (interpretation S) where
       subst group
       exact absurd isCoin (by decide)
     else absurd isCoin (by
-      simp [coinType, Vocabulary.type?, vocabulary, List.find?,
+      simp [Vocabulary.coinType, Vocabulary.type?, vocabulary, List.find?,
         Ne.symm field, Ne.symm group])
 
 /-- The model of the setting, with no ideal implementation and no problem. -/

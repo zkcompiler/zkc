@@ -2,6 +2,7 @@ module
 
 public import Demonstrandum.Substrate
 public import Demonstrandum.Semantics.Spec.Value
+public import Quod.Datum.Check
 
 /-!
 # The interpretation of a vocabulary and the one signature
@@ -237,19 +238,33 @@ def FunctionMeanings.find {carrier : Carriers} :
     if declaration.key = key then some ⟨declaration, meaning⟩
     else FunctionMeanings.find rest others key
 
-/-- What gives the primitives of a vocabulary their meaning. -/
+/-- How the values of the primitive types are bytes. A deployment chooses a profile, and the
+core functions of formats and of coins are these at the primitive types: the bytes of a
+value at a profile; the value that a prefix of bytes is the format of, with the bytes after
+it; and the coin of a primitive coin type that bytes give. A read or a coin may give
+nothing, which is the first case of the core function. -/
+structure Formats (carrier : Carriers) where
+  write : (profile : Nat) → (key : Key) → carrier key → ByteArray
+  read : (profile : Nat) → (key : Key) → ByteArray → Option (carrier key × ByteArray)
+  coin : (key : Key) → ByteArray → Option (carrier key)
+
+/-- The formats of primitive types that are not written: a value is no bytes, and a read and
+a coin give nothing. For an interpretation under which no format is read. -/
+def Formats.unwritten (carrier : Carriers) : Formats carrier :=
+  ⟨fun _ _ _ => .empty, fun _ _ _ => none, fun _ _ => none⟩
+
+/-- What gives the primitives of a vocabulary their meaning. The vocabulary is a checked one:
+what the check of a vocabulary decides is decided there and nowhere at a node. -/
 structure Interpretation (vocabulary : Vocabulary) where
+  /-- The vocabulary is one of a unit. -/
+  checked : vocabulary.check = .ok ()
   carrier : Carriers
   /-- Each primitive type has a value. -/
   inhabited : ∀ key, Nonempty (carrier key)
   /-- The meaning of each function of the vocabulary, in the vocabulary's order. -/
   functions : FunctionMeanings carrier vocabulary.functions
-
-/-- Whether a primitive type of a vocabulary is a coin type: what its declaration says. -/
-def coinType (vocabulary : Vocabulary) (key : Key) : Bool :=
-  match vocabulary.type? key with
-  | some declaration => declaration.coin
-  | none => false
+  /-- The primitive types as bytes. -/
+  formats : Formats carrier
 
 /-- The function of a key: its declaration in the vocabulary, with its meaning. -/
 def Interpretation.function? {vocabulary : Vocabulary} (I : Interpretation vocabulary)
@@ -292,11 +307,12 @@ def FunctionMeanings.ofUnits {carrier : Carriers} (units : List (Meanings carrie
 
 set_option warn.sorry false in
 /-- A core function on universal values: the item of a sequence, a format read or written, a
-coin from bytes.
+coin from bytes. A format and a coin are the interpretation's at the primitive types, and
+are made from those at every other type.
 
 HOLE(semantics.core): the body. -/
-@[no_expose] def coreFunction (carrier : Carriers) (key : Key) (statics : Statics)
-    (arguments : List (Val carrier)) : Option (Val carrier) :=
+@[no_expose] def coreFunction {vocabulary : Vocabulary} (I : Interpretation vocabulary) (key : Key)
+    (statics : Statics) (arguments : List (Val I.carrier)) : Option (Val I.carrier) :=
   sorry
 
 /-- A function on universal values, which is how the interpreter calls it. A key of the core
@@ -305,7 +321,7 @@ vocabulary: the arguments are read at the declared types and the result is writt
 where the key has no function, an argument does not read, or the function has none. -/
 def Interpretation.apply {vocabulary : Vocabulary} (I : Interpretation vocabulary) (key : Key)
     (statics : Statics) (arguments : List (Val I.carrier)) : Option (Val I.carrier) :=
-  if (Core.vocabulary.function? key).isSome then coreFunction I.carrier key statics arguments
+  if (Core.vocabulary.function? key).isSome then coreFunction I key statics arguments
   else
     match I.function? key with
     | none => none
@@ -384,27 +400,17 @@ def admitsTypes (coin : Key → Bool) : List TypeClass → List GroundTy → Boo
   | bound :: bounds, type :: types => ofClass coin bound type && admitsTypes coin bounds types
   | _, _ => false
 
-/-- Whether the kind of an operation's key is one of data, as its declaration is written;
-true of a key that is of no kind. It is a fact of the declaration and not of the node, so it
-is decided at any naturals. -/
-def kindIsData (vocabulary : Vocabulary) : OperationKey → Bool
-  | .declared _ => true
-  | .ofKind kind _ =>
-    match vocabulary.kind? kind with
-    | some declaration => declaration.isData
-    | none => true
-
 /-- Whether a declaration at static values is a node over a vocabulary: the declaration is
 the one in scope for its key, the naturals are as many as declared, the types are admitted,
-what a kind holds is data, and the reply type has a value. What answers an operation has no
-way to fail, so a declaration at static values where its reply has no value is no
-operation. -/
+and the reply type has a value. What answers an operation has no way to fail, so a
+declaration at static values where its reply has no value is no operation. That what a kind
+holds is data is no fact of a node: the check of the vocabulary decides it, and an
+interpretation is of a checked vocabulary. -/
 def admits (vocabulary : Vocabulary) (declaration : OperationDecl) (naturals : List Nat)
     (types : List GroundTy) : Bool :=
   vocabulary.operationInScope? declaration.key == some declaration &&
     naturals.length == declaration.statics.naturals &&
-    admitsTypes (coinType vocabulary) declaration.statics.types types &&
-    kindIsData vocabulary declaration.key &&
+    admitsTypes vocabulary.coinType declaration.statics.types types &&
     hasValue ((Statics.ofTypes naturals types).ground declaration.reply)
 
 variable {vocabulary : Vocabulary}
