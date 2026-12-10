@@ -319,6 +319,16 @@ noncomputable example
   (package.directRoute names asItIs refuses 2 heardTwo read answersThree () [] _ _ _).discharge
     ((sound.salted Byte).stateRestoration refuses 1 oneBlock (1 / 2) fun _ _ => le_rfl)
 
+-- At a salt, the predicate of the record reads the path with the salts left out.
+example
+    (back : Backward (Heard (List Nat) Nat (Salted (fun _ => Unit) Items)) Unit (fun _ => Bool) Nat
+      Unit Unit Unit Unit)
+    (sound : RoundByRound (names.ideal (fun _ => Unit) read) never (fun _ (_ : Unit) => True) back
+      fun _ _ => 1 / 2) :
+    (sound.salted Byte).holds 9 [.heard (.oracle 2 (3, [7, 9])), .coin () true] () ↔
+      sound.holds 9 [.heard (.oracle 2 ((), [7, 9])), .coin () true] () :=
+  Iff.rfl
+
 /-! ## The chain, as one term -/
 
 section Chain
