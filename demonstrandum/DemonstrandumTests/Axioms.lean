@@ -1,10 +1,12 @@
 module
 
 import Demonstrandum.Probability
+import Demonstrandum.Security.BadCells
 import Demonstrandum.Security.Commitment
 import Demonstrandum.Security.GoalStatement
 import Demonstrandum.Security.Line
 import Demonstrandum.Security.Oracle
+import Demonstrandum.Security.Replay
 import Demonstrandum.Security.Spec.Commitment
 import Demonstrandum.Security.Spec.GoalStatement
 import Demonstrandum.Security.Spec.Interaction
@@ -16,6 +18,7 @@ import Demonstrandum.Security.Spec.StateRestoration
 import Demonstrandum.Security.Spec.Verifier
 import Demonstrandum.Security.Spec.World
 import Demonstrandum.Security.StateRestoration
+import Demonstrandum.Security.TableRuns
 import Demonstrandum.Semantics.Exits
 import Demonstrandum.Semantics.Instantiate
 import Demonstrandum.Semantics.Spec.Eval
@@ -55,8 +58,7 @@ the law of a function applied to written arguments and the law that a call of a 
 is the read. The read of a kind itself rests on no hole. The statement of a goal reads the games
 of the properties and the player that a reduction builds, and the theorem from a route to it
 with it. The routes of a commitment package and of a line are records that hold their laws,
-which are holes; the bound of state restoration with one error is from the bound with the
-errors of the blocks. When a hole is filled the list changes, and a declaration that should
+which are holes. The bound of state restoration rests on no hole. When a hole is filled the list changes, and a declaration that should
 not rest on a hole and does is seen here.
 -/
 
@@ -71,8 +73,7 @@ info: [Demonstrandum.GoalStatement, Demonstrandum.coreFunction, Demonstrandum.co
   Demonstrandum.Interpretation.apply_read,
   Demonstrandum.Line.nonInteractive_le, Demonstrandum.Line.route,
   Demonstrandum.Package.committed_le, Demonstrandum.Package.directRoute,
-  Demonstrandum.Package.route, Demonstrandum.RoundByRound.stateRestoration,
-  Demonstrandum.RoundByRound.stateRestoration_of_errors, Quod.Datum.Def.check,
+  Demonstrandum.Package.route, Quod.Datum.Def.check,
   Quod.Datum.Description.check, Quod.Datum.Package.check, Quod.Datum.Scheme.tag,
   Quod.Datum.Store.reach]
 -/
