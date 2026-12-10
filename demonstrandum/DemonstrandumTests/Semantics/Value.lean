@@ -66,7 +66,14 @@ example (F G : Type) :
 example (F G : Type) (items : Array (Val (carrier F G))) :
     decode (carrier F G) (.tuple [.bool]) (.sequence items) = none := rfl
 example (F G : Type) (name : Nat) :
-    decode (carrier F G) (.handle key% "vector" [8]) (.handle name) = some ⟨name⟩ := rfl
+    decode (carrier F G) (.handle key% "vector" [8]) (.handle key% "vector" [8] name) =
+      some ⟨name⟩ := rfl
+-- A handle reads at its own kind and naturals only: a message of one length is not heard as
+-- one of another, nor as one of another kind.
+example (F G : Type) (name : Nat) :
+    decode (carrier F G) (.handle key% "vector" [8]) (.handle key% "vector" [4] name) = none := rfl
+example (F G : Type) (name : Nat) :
+    decode (carrier F G) (.handle key% "vector" [8]) (.handle key% "table" [8] name) = none := rfl
 
 -- At a symbolic length nothing evaluates, and the theorem gives the round trip: a table of
 -- `n / 2 ^ i` field elements for each of `r` layers, written and read back.
