@@ -1,7 +1,8 @@
 module
 
-public import Demonstrandum.Security.Spec.Interaction
+public import Demonstrandum.Security.Spec.Oracle
 public import Demonstrandum.Security.Spec.World
+public import Demonstrandum.Semantics.Spec.Eval
 
 /-!
 # The hearing process of a verifier's program
@@ -25,9 +26,22 @@ ground type, and a path compares no node with another: following a program along
 reads each heard value at the program's node. The types of coins are compared, as ground
 types, which is computed.
 
-SKELETON: real. Owed: the interaction of a description, with its decision, once the
-interpreter gives the meaning of the two programs; a uniform draw of every coin type as an
-instance, from the model's sampling.
+The interaction at names is what the theory starts from, and it is made here from a
+verifier's program and its decision. What is heard at names is a plain value or the handle
+of an oracle message with its label: the kind, and the naturals and types that the message is
+at. The program hears the plain value, or the handle value of that label and name. A plain
+value that holds a handle is a rejection, so a handle enters a hearing as an oracle message
+and in no other way, and the handles that the theory counts are the ones that the program
+holds. The decision is a process that asks: a query of a kind through a handle is a query at
+the handle's label and name, at a position of the label's type.
+
+A program or a decision that ends with no result gives none as the view or as the output,
+and a decision of no view gives no output. Nothing here turns that into a rejection: a game
+reads an output of none as it reads a stop.
+
+SKELETON: real. Owed: a uniform draw of every coin type as an instance, from the model's
+sampling; the law that the decision of checked code is never ended by the reading of a
+position or of an answer, which here ends it with no output.
 -/
 
 namespace Demonstrandum
@@ -82,6 +96,107 @@ def hearingOf (I : Interpretation vocabulary) {α : Type} :
       | .inl operation, after => hearingAt I operation after
       | .inr .reject, _ => .reject
       | .inr .stop, _ => .done none
+
+/-! ## At names -/
+
+/-- The label of an oracle message: its kind, and the naturals and the types that it is at.
+A label decides the types of a payload, a position and an answer. -/
+structure OracleLabel where
+  kind : Key
+  naturals : List Nat
+  types : List GroundTy
+  deriving DecidableEq
+
+/-- The ground type of a position of a message with a label: the index of its kind at the
+label's static values. A label of no kind of the vocabulary has no position. -/
+def OracleLabel.index (vocabulary : Vocabulary) (label : OracleLabel) : GroundTy :=
+  match vocabulary.kind? label.kind with
+  | some kind => (Statics.ofTypes label.naturals label.types).ground kind.index
+  | none => .variant []
+
+/-- The ground type of an answer of a message with a label. -/
+def OracleLabel.answer (vocabulary : Vocabulary) (label : OracleLabel) : GroundTy :=
+  match vocabulary.kind? label.kind with
+  | some kind => (Statics.ofTypes label.naturals label.types).ground kind.answer
+  | none => .tuple []
+
+/-- The positions of a message with a label. -/
+abbrev PositionOf (I : Interpretation vocabulary) (label : OracleLabel) : Type :=
+  El I.carrier (label.index vocabulary)
+
+/-- The answers of a message with a label. -/
+abbrev AnswerOf (I : Interpretation vocabulary) (label : OracleLabel) : Type :=
+  El I.carrier (label.answer vocabulary)
+
+/-- What a decision asks: a position of the message of a label and a name. -/
+abbrev Asks (I : Interpretation vocabulary) :=
+  Queries OracleLabel (Name OracleLabel) (PositionOf I) (AnswerOf I)
+
+/-- What is heard at names, as the value that a program hears: a plain value that holds no
+handle, or the handle value of a label and a name. -/
+def heardValue (I : Interpretation vocabulary) :
+    Heard (Val I.carrier) OracleLabel (Name OracleLabel) → Option (Val I.carrier)
+  | .plain value => if value.holdsHandle then none else some value
+  | .oracle label name => some (.handle label.kind label.naturals label.types name)
+
+/-- The decision at one node, given the decision after each reply. A query of a kind asks
+the position at the label and the name of its handle; any other operation ends the decision
+with no output. -/
+def decidingAt (I : Interpretation vocabulary) {α : Type} (operation : Operation I)
+    (after : El I.carrier operation.reply → OptionT (OracleComp (Asks I)) (Option α)) :
+    OptionT (OracleComp (Asks I)) (Option α) :=
+  match operation.declaration.key, encodeAll I.carrier _ operation.arguments with
+  | .ofKind _ .query, [.handle kind naturals types name, position] =>
+    match decode I.carrier (OracleLabel.index vocabulary ⟨kind, naturals, types⟩) position with
+    | none => pure none
+    | some index =>
+      (OptionT.lift (liftM ((Asks I).query ⟨⟨kind, naturals, types⟩, name, index⟩))) >>=
+        fun answer =>
+          match decode I.carrier operation.reply (encode I.carrier _ answer) with
+          | some value => after value
+          | none => pure none
+  | _, _ => pure none
+
+/-- The decision of a process: it asks through handles, rejects where the process rejects,
+and gives the result of the process, or none where the process stops or does anything
+else. -/
+def decidingOf (I : Interpretation vocabulary) {α : Type} :
+    Process I α → OptionT (OracleComp (Asks I)) (Option α) :=
+  OracleComp.construct
+    (C := fun _ => OptionT (OracleComp (Asks I)) (Option α))
+    (fun result => pure (some result))
+    fun asked _ after =>
+      match asked, after with
+      | .inl operation, after => decidingAt I operation after
+      | .inr .reject, _ => failure
+      | .inr .stop, _ => pure none
+
+/-- The interaction at names of a verifier's program and its decision of the program's
+result. -/
+def namedInteraction (I : Interpretation vocabulary) {Claim α β : Type}
+    (program : Claim → Process I α) (decision : Claim → α → Process I β) :
+    NamedInteraction (Val I.carrier) OracleLabel (CoinTypeOf vocabulary) (CoinOf I)
+      (PositionOf I) (AnswerOf I) Claim (Option α) (Option β) where
+  hearing := fun claim => (hearingOf I (program claim)).reading (heardValue I)
+  decision := fun claim view =>
+    match view with
+    | some result => decidingOf I (decision claim result)
+    | none => pure none
+
+/-- The interaction at names of the code of a description: the program of its public
+verifier, at the description's naturals and then the addresses of the roles, of a claim and
+the verifier's own witness; and its decision, at the description's naturals, of the claim
+and the transcript, which is the first part of what the program gives. -/
+def interactionOf (I : Interpretation vocabulary) (verifier decision : Meaning I)
+    (naturals addresses : List Nat) (witness : Val I.carrier) :
+    NamedInteraction (Val I.carrier) OracleLabel (CoinTypeOf vocabulary) (CoinOf I)
+      (PositionOf I) (AnswerOf I) (Val I.carrier) (Option (Val I.carrier))
+      (Option (Val I.carrier)) :=
+  namedInteraction I (fun claim => verifier (naturals ++ addresses) [claim, witness])
+    fun claim result =>
+      match result with
+      | .tuple (transcript :: _) => decision naturals [claim, transcript]
+      | _ => exit .stop
 
 end
 

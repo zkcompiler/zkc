@@ -57,6 +57,25 @@ inductive Val (carrier : Carriers) where
   | inject (position : Nat) (payload : Val carrier)
   | handle (kind : Key) (naturals : List Nat) (types : List GroundTy) (name : Nat)
 
+mutual
+
+/-- Whether a universal value holds a handle, at any depth. -/
+def Val.holdsHandle {carrier : Carriers} : Val carrier → Bool
+  | .bool _ | .nat _ | .bytes _ | .primitive _ _ => false
+  | .sequence ⟨items⟩ => Val.anyHoldsHandle items
+  | .tuple items => Val.anyHoldsHandle items
+  | .inject _ payload => payload.holdsHandle
+  | .handle _ _ _ _ => true
+termination_by structural value => value
+
+/-- Whether a value of a list holds a handle. -/
+def Val.anyHoldsHandle {carrier : Carriers} : List (Val carrier) → Bool
+  | [] => false
+  | value :: rest => value.holdsHandle || Val.anyHoldsHandle rest
+termination_by structural values => values
+
+end
+
 /-- A handle of an oracle message of a kind at its naturals and types: the name of the
 message in the run. The kind and what it is at are in the type, so a query through a handle
 is typed at them, and so is what is behind it. -/
