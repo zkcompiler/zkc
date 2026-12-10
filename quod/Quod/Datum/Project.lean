@@ -6,7 +6,11 @@ public import Quod.Datum.Core
 /-!
 # The programs of a description
 
-A description gives three things, each by one structural function from data to data.
+A description gives four things, each by one structural function from data to data: the
+type of its public transcript, the program of a set of roles, the interface of a set of roles
+and the decision. The program and the decision are given where the description has them, and
+an error otherwise: no function here puts a value in the place of one that the description
+does not give.
 
 - `Protocol.transcript`: the type of what is public on the wire, in order: a value sent
   publicly, the handle of an oracle message, a coin; the transcript of a called description;
@@ -23,6 +27,8 @@ A description gives three things, each by one structural function from data to d
   its own. Its parameters are the claim and the witnesses of the roles; its result is the
   transcript, the output claim and the roles' own results. At all roles nothing is dropped:
   that program is the joint one, and what is said in public is still its operations.
+- `DescriptionSignature.interface`: the operations that the program of a set of roles leaves
+  unbound, from the records of the roles.
 - `decision description`: the definition that decides after the interaction, from the claim
   and the transcript: it reads the public values off the transcript, computes the shared
   values again, calls each told check and rejects where one is false, and returns the output
@@ -33,6 +39,13 @@ A description gives three things, each by one structural function from data to d
 
 A program of a description that calls another calls that one's program by a slot; its slots
 are the description's and then one for each call, in order.
+
+The description has the program of a set of roles where every role that a step names is a
+role of it, every step of a branch that not everyone takes is of the branch's roles alone
+(another role's program leaves such a branch out, so a step in it that concerned that role
+would be lost), and every value that a step of a role of the set uses is in scope and held by
+a role of the set. A role holds what it uses exactly when the program of that role alone
+exists.
 
 SKELETON: real.
 -/
@@ -48,11 +61,10 @@ mutual
 /-- What a step puts on the public wire. -/
 def Step.wire : Step → List Ty
   | .own _ _ => []
+  | .perform _ _ _ _ _ => []
   | .shared _ => []
-  | .send _ receivers type _ =>
-    match receivers with
-    | [] => [type]
-    | _ :: _ => []
+  | .send _ type _ => [type]
+  | .sendTo _ _ _ _ => []
   | .sendOracle _ kind statics _ => [.handle kind statics.naturals statics.families]
   | .coin _ type => [type]
   | .tell _ _ _ => []
@@ -114,6 +126,142 @@ termination_by structural protocols => protocols
 
 end
 
+/-! ## What a description must be
+
+A description has programs where three things hold of it, and no function below gives a value
+where one fails: it gives the error. Every role that a step names is a role of the
+description. A step of a branch that not everyone takes is of the branch's roles alone. A
+step uses only values that are in scope and that a role of the program holds; this last one
+depends on the set of roles, so it is found while the program is made. -/
+
+/-- Why a description has no program for a set of roles, or no decision. -/
+inductive ProjectError where
+  /-- A step uses a value of the joint environment that the program does not hold: it is not
+  in scope, or no role of the program holds it. -/
+  | notHeld (value : Nat)
+  /-- A step names a role that the description does not have. -/
+  | noRole (role : Nat)
+  /-- A step of a branch that not everyone takes is not of the branch's roles alone. -/
+  | outsideBranch
+  /-- A call names no description among those called, or gives another number of players,
+  witnesses or results than the called description has roles. -/
+  | call (protocol : Nat)
+  /-- A block yields another number of values than its place takes. -/
+  | results
+  deriving DecidableEq
+
+/-- A role of a description of `count` roles. -/
+def roleBelow (count role : Nat) : Except ProjectError Unit :=
+  if role < count then pure () else throw (.noRole role)
+
+/-- The holders of a value are roles of a description of `count` roles. -/
+def Holders.below (count : Nat) : Holders → Except ProjectError Unit
+  | .everyone => pure ()
+  | .roles members => members.forM (roleBelow count)
+
+mutual
+
+/-- Whether a step is of the roles of `holders` alone: a role outside has no part in it, so
+its program loses nothing by leaving the step out. A step in which every role has a part is
+not: a computation of every role, what is said in public, a coin, a told check, a loop, a
+call of a description, a branch among everyone. -/
+def Step.among (holders : List Nat) : Step → Bool
+  | .own role _ => holders.contains role
+  | .perform role _ _ _ _ => holders.contains role
+  | .sendTo sender receiver _ _ => holders.contains sender && holders.contains receiver
+  | .branch roles _ _ _ arms =>
+    match roles with
+    | .everyone => false
+    | .roles inner => inner.all holders.contains && Protocol.amongAll inner arms
+  | .shared _ | .send _ _ _ | .sendOracle _ _ _ _ | .coin _ _ | .tell _ _ _ | .loop _ _ _
+  | .call _ _ _ _ _ _ _ _ => false
+termination_by structural step => step
+
+/-- Whether each step is of the roles of `holders` alone. -/
+def Step.amongs (holders : List Nat) : List Step → Bool
+  | [] => true
+  | step :: rest => step.among holders && Step.amongs holders rest
+termination_by structural steps => steps
+
+/-- Whether a block is of the roles of `holders` alone. -/
+def Protocol.among (holders : List Nat) : Protocol → Bool
+  | .mk steps _ => Step.amongs holders steps
+termination_by structural protocol => protocol
+
+/-- Whether each arm is of the roles of `holders` alone. -/
+def Protocol.amongAll (holders : List Nat) : List Protocol → Bool
+  | [] => true
+  | protocol :: rest => protocol.among holders && Protocol.amongAll holders rest
+termination_by structural protocols => protocols
+
+end
+
+mutual
+
+/-- A step names only roles of a description of `count` roles, a branch that not everyone
+takes holds only steps of its roles, and a call gives a witness and a result for each
+player. -/
+def Step.shape (count : Nat) : Step → Except ProjectError Unit
+  | .own role _ => roleBelow count role
+  | .perform role _ _ _ _ => roleBelow count role
+  | .shared _ => pure ()
+  | .send sender _ _ => roleBelow count sender
+  | .sendTo sender receiver _ _ => do
+    roleBelow count sender
+    roleBelow count receiver
+  | .sendOracle sender _ _ _ => roleBelow count sender
+  | .coin verifier _ => roleBelow count verifier
+  | .tell _ _ _ => pure ()
+  | .branch roles _ _ results arms => do
+    roles.below count
+    results.forM (·.holders.below count)
+    match roles with
+    | .everyone => pure ()
+    | .roles members => if Protocol.amongAll members arms then pure () else throw .outsideBranch
+    Protocol.shapes count arms
+  | .loop _ carried body => do
+    carried.forM (·.holders.below count)
+    body.shape count
+  | .call protocol _ roles _ witnesses _ results _ => do
+    roles.forM (roleBelow count)
+    if witnesses.length = roles.length ∧ results.length = roles.length then pure ()
+    else throw (.call protocol)
+termination_by structural step => step
+
+/-- The shape of each step. -/
+def Step.shapes (count : Nat) : List Step → Except ProjectError Unit
+  | [] => pure ()
+  | step :: rest => do
+    step.shape count
+    Step.shapes count rest
+termination_by structural steps => steps
+
+/-- The shape of a block. -/
+def Protocol.shape (count : Nat) : Protocol → Except ProjectError Unit
+  | .mk steps _ => Step.shapes count steps
+termination_by structural protocol => protocol
+
+/-- The shape of each arm. -/
+def Protocol.shapes (count : Nat) : List Protocol → Except ProjectError Unit
+  | [] => pure ()
+  | protocol :: rest => do
+    protocol.shape count
+    Protocol.shapes count rest
+termination_by structural protocols => protocols
+
+end
+
+/-- The called description of each call of a description, in order, with the roles that play
+its own: as many as it has. -/
+def Description.callees (description : Description) :
+    Except ProjectError (List (DescriptionSignature × List Nat)) :=
+  description.body.calls.mapM fun (protocol, players) =>
+    match description.protocols[protocol]? with
+    | some callee =>
+      if players.length = callee.roles.length then pure (callee, players)
+      else throw (.call protocol)
+    | none => throw (.call protocol)
+
 /-! ## Signatures of the programs -/
 
 /-- A set of roles of a description. -/
@@ -137,6 +285,14 @@ def RoleSet.has (set : RoleSet) (role : Nat) : Bool :=
 def RoleSet.address (set : RoleSet) (role : Nat) : NatExpr :=
   .parameter (set.addresses + role)
 
+/-- The record of each role of a signature, with whether the set has the role. -/
+def RoleSet.records (set : RoleSet) (signature : DescriptionSignature) : List (Bool × Role) :=
+  signature.roles.zipIdx.map fun (record, role) => (set.has role, record)
+
+/-- The records of the roles of the set, in order. -/
+def RoleSet.inside (set : RoleSet) (signature : DescriptionSignature) : List Role :=
+  ((set.records signature).filter (·.1)).map (·.2)
+
 /-- The operations that the program of a set of roles leaves unbound, computed from the
 records of the roles: the own operations of its members; what its members say in public; the
 other end of what the roles outside say in public; `sendTo` where a member sends in private
@@ -144,10 +300,8 @@ to a role outside, and `receiveFrom` where a role outside sends to a member. The
 description compares the records with the body, so this is what the program performs. -/
 def DescriptionSignature.interface (signature : DescriptionSignature) (set : RoleSet) :
     List OperationKey :=
-  let roles := (List.range set.count).filterMap fun role =>
-    (signature.roles[role]?).map fun record => (set.has role, record)
-  let inside := (roles.filter (·.1)).map (·.2)
-  let outside := (roles.filter (!·.1)).map (·.2)
+  let inside := set.inside signature
+  let outside := ((set.records signature).filter (!·.1)).map (·.2)
   (inside.flatMap (·.own) ++ inside.flatMap (·.says) ++
     (outside.flatMap (·.says)).filterMap Core.hearing ++
     (if inside.any (·.tells.any (!set.has ·)) then [Core.sendTo.key] else []) ++
@@ -158,16 +312,16 @@ then the address of each role. -/
 def DescriptionSignature.program (signature : DescriptionSignature) (set : RoleSet) :
     Signature where
   naturals := signature.naturals + signature.roles.length
-  parameters := signature.claim :: set.members.map signature.witness
+  parameters := signature.claim :: (set.inside signature).map (·.witness)
   result := .tuple [signature.transcript, signature.output,
-    .tuple (set.members.map signature.result)]
+    .tuple ((set.inside signature).map (·.result))]
   interface := signature.interface set
 
 /-- The set of the roles of a called description that the caller's set plays: the roles whose
 player is in the set. -/
 def RoleSet.called (set : RoleSet) (callee : DescriptionSignature) (players : List Nat) :
     RoleSet :=
-  RoleSet.of callee ((List.range players.length).filter fun role => set.has (players.getD role 0))
+  RoleSet.of callee ((players.zipIdx.filter fun (player, _) => set.has player).map (·.2))
 
 /-- The signature of the decision. -/
 def DescriptionSignature.decision (signature : DescriptionSignature) : Signature where
@@ -204,11 +358,16 @@ structure Scope where
 def Scope.at (scope : Scope) (level : Nat) : Nat :=
   scope.depth - 1 - level
 
-/-- The position in the program of a value of the joint environment. -/
-def Scope.position (scope : Scope) (joint : Nat) : Nat :=
+/-- The level in the program of a value of the joint environment. There is none where the
+value is not in scope or the program does not hold it. -/
+def Scope.level (scope : Scope) (joint : Nat) : Except ProjectError Nat :=
   match scope.context[joint]? with
-  | some (some level) => scope.at level
-  | _ => 0
+  | some (some level) => pure level
+  | _ => throw (.notHeld joint)
+
+/-- The position in the program of a value of the joint environment. -/
+def Scope.position (scope : Scope) (joint : Nat) : Except ProjectError Nat :=
+  scope.at <$> scope.level joint
 
 /-- After a statement of the program that binds a value of the joint environment. -/
 def Scope.bind (scope : Scope) : Scope :=
@@ -223,8 +382,8 @@ def Scope.skip (scope : Scope) : Scope :=
   { scope with context := none :: scope.context }
 
 /-- After a step whose value is the program's value at a level. -/
-def Scope.bindAt (scope : Scope) (level : Option Nat) : Scope :=
-  { scope with context := level :: scope.context }
+def Scope.bindAt (scope : Scope) (level : Nat) : Scope :=
+  { scope with context := some level :: scope.context }
 
 /-- The program's value at a level is on the wire. -/
 def Scope.onWire (scope : Scope) (level : Nat) : Scope :=
@@ -243,77 +402,88 @@ def Scope.unpack (level : Nat) : Nat → List (Bool × Ty) → Scope → List St
     (.compute type (.project (scope.at level) part) :: statements, after)
   | part, (false, _) :: rest, scope => Scope.unpack level part rest scope.skip
 
-/-- The positions of the values among `positions` whose mark is true. -/
-def Scope.held (scope : Scope) (marks : List Bool) (positions : List Nat) : List Nat :=
-  ((marks.zip positions).filter (·.1)).map (scope.position ·.2)
+/-- The positions of the values whose mark is true: a mark for each value. -/
+def Scope.held (scope : Scope) : List Bool → List Nat → Except ProjectError (List Nat)
+  | [], [] => pure []
+  | true :: marks, joint :: rest => do
+    let first ← scope.position joint
+    let others ← scope.held marks rest
+    pure (first :: others)
+  | false :: marks, _ :: rest => scope.held marks rest
+  | _, _ => throw .results
+
+/-- The statement of an action in a scope. -/
+def Action.statement (scope : Scope) : Action → Except ProjectError Statement
+  | .compute type value => .compute type <$> value.rename scope.position
+  | .call type slot naturals arguments =>
+    .call type slot naturals <$> arguments.mapM scope.position
 
 /-! ## The program of a set of roles -/
 
 mutual
 
 /-- The statements of a step in the program of `set`. `base` is the slot of the first call. -/
-def Step.program (set : RoleSet) (base : Nat) : Step → Scope → List Statement × Scope
-  | .own role statement, scope =>
-    if set.has role then ([statement.rename scope.position 0], scope.bind) else ([], scope.skip)
-  | .shared statement, scope => ([statement.rename scope.position 0], scope.bind)
-  | .send sender receivers type value, scope =>
-    let level := (scope.context[value]?).join
-    match receivers with
-    | [] =>
-      if set.has sender then
-        ([.op Core.unit Core.send.key ⟨[], [type]⟩ [scope.position value]],
-          (scope.extra.bindAt level).onWire (level.getD 0))
-      else ([.op type Core.receive.key ⟨[], [type]⟩ []], scope.bind.onWire scope.depth)
-    | _ :: _ =>
-      if set.has sender then
-        let outside := receivers.filter (!set.has ·)
-        let (statements, sent) := outside.foldl
-          (fun (done : List Statement × Scope) receiver =>
-            (done.1 ++ [.op Core.unit Core.sendTo.key
-              ⟨[set.address sender, set.address receiver], [type]⟩ [done.2.position value]],
-              done.2.extra))
-          (([] : List Statement), scope)
-        (statements, sent.bindAt level)
-      else
-        match receivers.filter set.has with
-        | [] => ([], scope.skip)
-        | first :: others =>
-          (.op type Core.receiveFrom.key ⟨[set.address sender, set.address first], [type]⟩ [] ::
-            others.map fun receiver =>
-              .op type Core.receiveFrom.key ⟨[set.address sender, set.address receiver], [type]⟩ [],
-            others.foldl (fun scope _ => scope.extra) scope.bind)
+def Step.program (set : RoleSet) (base : Nat) :
+    Step → Scope → Except ProjectError (List Statement × Scope)
+  | .own role action, scope =>
+    if set.has role then do
+      let statement ← action.statement scope
+      pure ([statement], scope.bind)
+    else pure ([], scope.skip)
+  | .perform role type key statics arguments, scope =>
+    if set.has role then do
+      let positions ← arguments.mapM scope.position
+      pure ([.op type key statics positions], scope.bind)
+    else pure ([], scope.skip)
+  | .shared action, scope => do
+    let statement ← action.statement scope
+    pure ([statement], scope.bind)
+  | .send sender type value, scope =>
+    if set.has sender then do
+      let level ← scope.level value
+      pure ([.op Core.unit Core.send.key ⟨[], [type]⟩ [scope.at level]],
+        (scope.extra.bindAt level).onWire level)
+    else pure ([.op type Core.receive.key ⟨[], [type]⟩ []], scope.bind.onWire scope.depth)
+  | .sendTo sender receiver type value, scope =>
+    let channel : StaticArgs := ⟨[set.address sender, set.address receiver], [type]⟩
+    match set.has sender, set.has receiver with
+    | true, true => do
+      let level ← scope.level value
+      pure ([], scope.bindAt level)
+    | true, false => do
+      let level ← scope.level value
+      pure ([.op Core.unit Core.sendTo.key channel [scope.at level]], scope.extra.bindAt level)
+    | false, true => pure ([.op type Core.receiveFrom.key channel []], scope.bind)
+    | false, false => pure ([], scope.skip)
   | .sendOracle sender kind statics payload, scope =>
-    (if set.has sender then
-        [.op (.handle kind statics.naturals statics.families) (.ofKind kind .send) statics
-          [scope.position payload]]
-      else [.op (.handle kind statics.naturals statics.families) (.ofKind kind .receive) statics []],
-      scope.bind.onWire scope.depth)
+    let handle : Ty := .handle kind statics.naturals statics.families
+    if set.has sender then do
+      let position ← scope.position payload
+      pure ([.op handle (.ofKind kind .send) statics [position]], scope.bind.onWire scope.depth)
+    else pure ([.op handle (.ofKind kind .receive) statics []], scope.bind.onWire scope.depth)
   | .coin verifier type, scope =>
-    ([.op type (if set.has verifier then Core.coin.key else Core.getCoin.key) ⟨[], [type]⟩ []],
+    pure ([.op type (if set.has verifier then Core.coin.key else Core.getCoin.key) ⟨[], [type]⟩ []],
       scope.bind.onWire scope.depth)
-  | .tell _ _ _, scope => ([], scope)
+  | .tell _ _ _, scope => pure ([], scope)
   | .branch roles form subject results arms, scope =>
-    if roles.among set then
+    if roles.among set then do
       let marks := results.map (·.holders.among set)
-      let wire : List Ty :=
-        if roles.isEveryone then [.variant (Protocol.transcripts arms)] else []
-      let type : Ty := .tuple (wire ++ ((results.filter (·.holders.among set)).map (·.type)))
-      let (bodies, calls) :=
-        Protocol.arms set base roles.isEveryone form.binds (wire.headD Core.unit) type marks 0
-          arms scope
+      let cases : Option Ty :=
+        if roles.isEveryone then some (.variant (Protocol.transcripts arms)) else none
+      let type : Ty :=
+        .tuple (cases.toList ++ ((results.filter (·.holders.among set)).map (·.type)))
+      let selected ← scope.position subject
+      let (bodies, calls) ← Protocol.arms set base cases form.binds type marks 0 arms scope
       let branched := { scope.extra with calls := calls }
       let (first, opened) : List Statement × Scope :=
-        if roles.isEveryone then
-          ([.compute (wire.headD Core.unit) (.project 0 0)],
-            branched.extra.onWire branched.depth)
-        else ([], branched)
+        match cases with
+        | some wire => ([.compute wire (.project 0 0)], branched.extra.onWire branched.depth)
+        | none => ([], branched)
       let (rest, after) :=
-        Scope.unpack scope.depth wire.length (marks.zip (results.map (·.type))) opened
-      (.branch type form (scope.position subject) bodies :: first ++ rest, after)
-    else
-      ([], { results.foldl (fun scope _ => scope.skip) scope with
-        calls := scope.calls + (Protocol.callsAll arms).length })
-  | .loop bound carried (.mk steps positions), scope =>
+        Scope.unpack scope.depth cases.toList.length (marks.zip (results.map (·.type))) opened
+      pure (.branch type form selected bodies :: first ++ rest, after)
+    else pure ([], results.foldl (fun scope _ => scope.skip) scope)
+  | .loop bound carried (.mk steps positions), scope => do
     let marks := carried.map (·.holders.among set)
     let held := carried.filter (·.holders.among set)
     let state : Ty := .tuple (held.map (·.type))
@@ -322,30 +492,33 @@ def Step.program (set : RoleSet) (base : Nat) : Step → Scope → List Statemen
     let (opening, inner) :=
       Scope.unpack started.depth 0 (marks.zip (carried.map (·.type)))
         { started.extra with wire := [] }
-    let (statements, last) := Step.programs set base steps inner
+    let (statements, last) ← Step.programs set base steps inner
+    let next ← last.extra.held marks positions
+    let initial ← held.mapM (scope.position ·.initial)
     let closing : List Statement :=
       [.compute round (.tuple last.wirePositions),
-       .compute state.atNext (.tuple (last.extra.held marks positions)),
+       .compute state.atNext (.tuple next),
        .compute (.tuple [state.atNext, round]) (.tuple [0, 1])]
     let looped := { started.extra with calls := last.calls }
     let (finals, after) :=
       Scope.unpack looped.depth 0 (marks.zip (carried.map (·.type.atIndex bound))) looped.extra
-    ([.compute (state.atIndex (.literal 0)) (.tuple (held.map (scope.position ·.initial))),
+    pure ([.compute (state.atIndex (.literal 0)) (.tuple initial),
       .loop (.tuple [state.atIndex bound, .sequence round bound]) bound state 0 round
         (.mk (opening ++ statements ++ closing) 0),
       .compute (state.atIndex bound) (.project 0 0)] ++ finals ++
       [.compute (.sequence round bound) (.project (after.at started.depth) 1)],
       after.bind.onWire after.depth)
-  | .call _ naturals roles claim witnesses output results transcript, scope =>
+  | .call _ naturals roles claim witnesses output results transcript, scope => do
     let marks := roles.map set.has
     let own : Ty := .tuple (((marks.zip results).filter (·.1)).map (·.2))
     let called := scope.extra
     let (rest, after) :=
       Scope.unpack (called.depth + 2) 0 (marks.zip results)
         (called.extra.onWire called.depth).bind.extra
-    (.call (.tuple [transcript, output, own]) (base + scope.calls)
-        (naturals ++ roles.map set.address)
-        (scope.position claim :: scope.held marks witnesses) ::
+    let claimed ← scope.position claim
+    let given ← scope.held marks witnesses
+    pure (.call (.tuple [transcript, output, own]) (base + scope.calls)
+        (naturals ++ roles.map set.address) (claimed :: given) ::
       .compute transcript (.project 0 0) ::
       .compute output (.project 1 1) ::
       .compute own (.project 2 2) :: rest,
@@ -353,33 +526,36 @@ def Step.program (set : RoleSet) (base : Nat) : Step → Scope → List Statemen
 termination_by structural step => step
 
 /-- The statements of steps in the program of `set`. -/
-def Step.programs (set : RoleSet) (base : Nat) : List Step → Scope → List Statement × Scope
-  | [], scope => ([], scope)
-  | step :: rest, scope =>
-    let (first, middle) := step.program set base scope
-    let (others, after) := Step.programs set base rest middle
-    (first ++ others, after)
+def Step.programs (set : RoleSet) (base : Nat) :
+    List Step → Scope → Except ProjectError (List Statement × Scope)
+  | [], scope => pure ([], scope)
+  | step :: rest, scope => do
+    let (first, middle) ← step.program set base scope
+    let (others, after) ← Step.programs set base rest middle
+    pure (first ++ others, after)
 termination_by structural steps => steps
 
 /-- The arms of a branch in the program of `set`, and the number of calls passed. An arm
-yields the tuple of its transcript's case, if the branch is among everyone, and of the results
-that the set holds. -/
-def Protocol.arms (set : RoleSet) (base : Nat) (isPublic : Bool) (payload : Nat) (wire : Ty)
-    (type : Ty) (marks : List Bool) : Nat → List Protocol → Scope → List Body × Nat
-  | _, [], scope => ([], scope.calls)
-  | index, .mk steps positions :: rest, scope =>
+yields the tuple of its transcript's case, if the branch is among everyone (`cases` is then
+the variant of the arms' transcripts), and of the results that the set holds. -/
+def Protocol.arms (set : RoleSet) (base : Nat) (cases : Option Ty) (payload : Nat) (type : Ty)
+    (marks : List Bool) : Nat → List Protocol → Scope → Except ProjectError (List Body × Nat)
+  | _, [], scope => pure ([], scope.calls)
+  | index, .mk steps positions :: rest, scope => do
     let inner := { (if payload == 0 then scope else scope.bind) with wire := [] }
-    let (statements, last) := Step.programs set base steps inner
+    let (statements, last) ← Step.programs set base steps inner
     let (closing, closed) : List Statement × Scope :=
-      if isPublic then
+      match cases with
+      | some wire =>
         ([.compute (.tuple (Step.wires steps)) (.tuple last.wirePositions),
           .compute wire (.inject index 0)], last.extra.extra)
-      else ([], last)
-    let items := (if isPublic then [0] else []) ++ closed.held marks positions
-    let (bodies, calls) :=
-      Protocol.arms set base isPublic payload wire type marks (index + 1) rest
+      | none => ([], last)
+    let held ← closed.held marks positions
+    let items := (if cases.isSome then [0] else []) ++ held
+    let (bodies, calls) ←
+      Protocol.arms set base cases payload type marks (index + 1) rest
         { scope with calls := last.calls }
-    (.mk (statements ++ closing ++ [.compute type (.tuple items)]) 0 :: bodies, calls)
+    pure (.mk (statements ++ closing ++ [.compute type (.tuple items)]) 0 :: bodies, calls)
 termination_by structural _ protocols => protocols
 
 end
@@ -391,28 +567,37 @@ def Scope.start (set : RoleSet) : Scope :=
     (fun scope role => if set.has role then scope.bind else scope.skip)
     { context := [some 0], depth := 1 }
 
-/-- The definition that the roles of `roles` run during the interaction. -/
-def project (description : Description) (roles : List Nat) : Def :=
+/-- The definition that the roles of `roles` run during the interaction; the error where the
+description has none for them. -/
+def project (description : Description) (roles : List Nat) : Except ProjectError Def := do
   let signature := description.signature
+  description.body.shape signature.roles.length
+  roles.forM (roleBelow signature.roles.length)
+  let callees ← description.callees
   let set := RoleSet.of signature roles
   match description.body with
   | .mk steps positions =>
-    let (statements, last) :=
+    let (statements, last) ←
       Step.programs set description.slots.length steps (Scope.start set)
-    let marks := (List.range set.count).map set.has
-    let own : Ty := .tuple (set.members.map signature.result)
-    { vocabulary := description.vocabulary
-      families := description.families
-      slots := description.slots ++ description.body.calls.map (fun (protocol, players) =>
-        let callee := (description.protocols[protocol]?).getD signature
-        callee.program (set.called callee players))
-      packages := description.packages
-      signature := signature.program set
-      body := .mk (statements ++
-        [.compute (.tuple (Step.wires steps)) (.tuple last.wirePositions),
-         .compute own (.tuple (last.extra.held marks positions.tail)),
-         .compute (.tuple [.tuple (Step.wires steps), signature.output, own])
-           (.tuple [1, last.extra.extra.position (positions.headD 0), 0])]) 0 }
+    match positions with
+    | [] => throw .results
+    | claim :: results =>
+      let marks := (List.range set.count).map set.has
+      let own : Ty := .tuple ((set.inside signature).map (·.result))
+      let kept ← last.extra.held marks results
+      let output ← last.extra.extra.position claim
+      pure
+        { vocabulary := description.vocabulary
+          families := description.families
+          slots := description.slots ++ callees.map fun (callee, players) =>
+            callee.program (set.called callee players)
+          packages := description.packages
+          signature := signature.program set
+          body := .mk (statements ++
+            [.compute (.tuple (Step.wires steps)) (.tuple last.wirePositions),
+             .compute own (.tuple kept),
+             .compute (.tuple [.tuple (Step.wires steps), signature.output, own])
+               (.tuple [1, output, 0])]) 0 }
 
 /-! ## The decision -/
 
@@ -434,41 +619,43 @@ abbrev otherArm (type : Ty) : Body := ending .reject type
 mutual
 
 /-- The statements of a step in the decision. -/
-def Step.decision (base : Nat) : Step → Scope → List Statement × Scope
-  | .own _ _, scope => ([], scope.skip)
-  | .shared statement, scope => ([statement.rename scope.position 0], scope.bind)
-  | .send _ receivers type _, scope =>
-    match receivers with
-    | [] => ([scope.read type], { scope.bind with entry := scope.entry + 1 })
-    | _ :: _ => ([], scope.skip)
+def Step.decision (base : Nat) : Step → Scope → Except ProjectError (List Statement × Scope)
+  | .own _ _, scope => pure ([], scope.skip)
+  | .perform _ _ _ _ _, scope => pure ([], scope.skip)
+  | .shared action, scope => do
+    let statement ← action.statement scope
+    pure ([statement], scope.bind)
+  | .send _ type _, scope =>
+    pure ([scope.read type], { scope.bind with entry := scope.entry + 1 })
+  | .sendTo _ _ _ _, scope => pure ([], scope.skip)
   | .sendOracle _ kind statics _, scope =>
-    ([scope.read (.handle kind statics.naturals statics.families)],
+    pure ([scope.read (.handle kind statics.naturals statics.families)],
       { scope.bind with entry := scope.entry + 1 })
-  | .coin _ type, scope => ([scope.read type], { scope.bind with entry := scope.entry + 1 })
-  | .tell check naturals arguments, scope =>
-    ([.call .bool check naturals (arguments.map scope.position),
+  | .coin _ type, scope =>
+    pure ([scope.read type], { scope.bind with entry := scope.entry + 1 })
+  | .tell check naturals arguments, scope => do
+    let positions ← arguments.mapM scope.position
+    pure ([.call .bool check naturals positions,
       .branch Core.unit .boolean 0
         [ending .reject Core.unit,
          .mk [.compute Core.unit (.tuple [])] 0]],
       scope.extra.extra)
   | .branch roles form subject results arms, scope =>
     match roles with
-    | .roles _ =>
-      ([], { results.foldl (fun scope _ => scope.skip) scope with
-        calls := scope.calls + (Protocol.callsAll arms).length })
-    | .everyone =>
+    | .roles _ => pure ([], results.foldl (fun scope _ => scope.skip) scope)
+    | .everyone => do
       let marks := results.map (·.holders.isEveryone)
       let cases := Protocol.transcripts arms
       let type : Ty := .tuple ((results.filter (·.holders.isEveryone)).map (·.type))
       let taken := { scope.extra with entry := scope.entry + 1 }
-      let (bodies, calls) :=
+      let selected ← taken.position subject
+      let (bodies, calls) ←
         Protocol.decisions base form.binds cases.length type marks 0 arms taken
       let (rest, after) :=
         Scope.unpack taken.depth 0 (marks.zip (results.map (·.type)))
           { taken.extra with calls := calls }
-      (scope.read (.variant cases) :: .branch type form (taken.position subject) bodies :: rest,
-        after)
-  | .loop bound carried (.mk steps positions), scope =>
+      pure (scope.read (.variant cases) :: .branch type form selected bodies :: rest, after)
+  | .loop bound carried (.mk steps positions), scope => do
     let marks := carried.map (·.holders.isEveryone)
     let held := carried.filter (·.holders.isEveryone)
     let state : Ty := .tuple (held.map (·.type))
@@ -478,78 +665,89 @@ def Step.decision (base : Nat) : Step → Scope → List Statement × Scope
     let (opening, inner) :=
       Scope.unpack started.depth 0 (marks.zip (carried.map (·.type))) started.extra
     let reading := { inner.extra with source := inner.depth, entry := 0 }
-    let (statements, last) := Step.decisions base steps reading
+    let (statements, last) ← Step.decisions base steps reading
+    let next ← last.held marks positions
+    let initial ← held.mapM (taken.position ·.initial)
     let closing : List Statement :=
-      [.compute state.atNext (.tuple (last.held marks positions)),
+      [.compute state.atNext (.tuple next),
        .compute Core.unit (.tuple []),
        .compute (.tuple [state.atNext, Core.unit]) (.tuple [1, 0])]
     let looped :=
       { started.extra with calls := last.calls, source := scope.source, entry := taken.entry }
     let (finals, after) :=
       Scope.unpack looped.depth 0 (marks.zip (carried.map (·.type.atIndex bound))) looped.extra
-    ([scope.read (.sequence round bound),
-      .compute (state.atIndex (.literal 0)) (.tuple (held.map (taken.position ·.initial))),
+    pure ([scope.read (.sequence round bound),
+      .compute (state.atIndex (.literal 0)) (.tuple initial),
       .loop (.tuple [state.atIndex bound, .sequence Core.unit bound]) bound state 0 Core.unit
         (.mk (opening ++
           .compute round (.function Core.sequenceGet.key
             ⟨[bound.lift 1 0, .index 0], [round.lift 1 1]⟩ [inner.at scope.depth]) ::
           statements ++ closing) 0),
       .compute (state.atIndex bound) (.project 0 0)] ++ finals,
-      after.bindAt (some scope.depth))
-  | .call _ naturals _ claim _ output results transcript, scope =>
+      after.bindAt scope.depth)
+  | .call _ naturals _ claim _ output results transcript, scope => do
     let taken := { scope.extra with entry := scope.entry + 1 }
-    ([scope.read transcript,
-      .call output (base + scope.calls) naturals [taken.position claim, 0]],
+    let claimed ← taken.position claim
+    pure ([scope.read transcript,
+      .call output (base + scope.calls) naturals [claimed, 0]],
       { results.foldl (fun scope _ => scope.skip) taken.bind with calls := scope.calls + 1 })
 termination_by structural step => step
 
 /-- The statements of steps in the decision. -/
-def Step.decisions (base : Nat) : List Step → Scope → List Statement × Scope
-  | [], scope => ([], scope)
-  | step :: rest, scope =>
-    let (first, middle) := step.decision base scope
-    let (others, after) := Step.decisions base rest middle
-    (first ++ others, after)
+def Step.decisions (base : Nat) :
+    List Step → Scope → Except ProjectError (List Statement × Scope)
+  | [], scope => pure ([], scope)
+  | step :: rest, scope => do
+    let (first, middle) ← step.decision base scope
+    let (others, after) ← Step.decisions base rest middle
+    pure (first ++ others, after)
 termination_by structural steps => steps
 
 /-- The arms of a branch among everyone in the decision, and the number of calls passed. The
 arm that the subject selects opens the transcript's case; in its own case it decides the
 arm, and the other cases are rejected. The transcript's case is the scope's latest value. -/
 def Protocol.decisions (base : Nat) (payload : Nat) (count : Nat) (type : Ty)
-    (marks : List Bool) : Nat → List Protocol → Scope → List Body × Nat
-  | _, [], scope => ([], scope.calls)
-  | index, .mk steps positions :: rest, scope =>
+    (marks : List Bool) : Nat → List Protocol → Scope → Except ProjectError (List Body × Nat)
+  | _, [], scope => pure ([], scope.calls)
+  | index, .mk steps positions :: rest, scope => do
     let arm := if payload == 0 then scope else scope.bind
     let reading := { arm.extra with source := arm.depth, entry := 0 }
-    let (statements, last) := Step.decisions base steps reading
-    let own : Body :=
-      .mk (statements ++ [.compute type (.tuple (last.held marks positions))]) 0
-    let (bodies, calls) :=
+    let (statements, last) ← Step.decisions base steps reading
+    let held ← last.held marks positions
+    let own : Body := .mk (statements ++ [.compute type (.tuple held)]) 0
+    let (bodies, calls) ←
       Protocol.decisions base payload count type marks (index + 1) rest
         { scope with calls := last.calls }
-    (.mk [.branch type .variant (arm.at (scope.depth - 1))
+    pure (.mk [.branch type .variant (arm.at (scope.depth - 1))
         (List.replicate index (otherArm type) ++ own ::
           List.replicate (count - index - 1) (otherArm type))] 0 :: bodies, calls)
 termination_by structural _ protocols => protocols
 
 end
 
-/-- The definition that decides from the claim and the transcript. -/
-def decision (description : Description) : Def :=
+/-- The definition that decides from the claim and the transcript; the error where the
+description has none. -/
+def decision (description : Description) : Except ProjectError Def := do
   let signature := description.signature
+  description.body.shape signature.roles.length
+  let callees ← description.callees
   match description.body with
   | .mk steps positions =>
-    let (statements, last) :=
+    let (statements, last) ←
       Step.decisions description.slots.length steps
         { context := List.replicate signature.roles.length none ++ [some 0], depth := 2,
           source := 1 }
-    { vocabulary := description.vocabulary
-      families := description.families
-      slots := description.slots ++ description.body.calls.map (fun (protocol, _) =>
-        ((description.protocols[protocol]?).getD signature).decision)
-      packages := description.packages
-      signature := signature.decision
-      body := .mk statements (last.position (positions.headD 0)) }
+    match positions with
+    | [] => throw .results
+    | claim :: _ =>
+      let result ← last.position claim
+      pure
+        { vocabulary := description.vocabulary
+          families := description.families
+          slots := description.slots ++ callees.map fun (callee, _) => callee.decision
+          packages := description.packages
+          signature := signature.decision
+          body := .mk statements result }
 
 end
 

@@ -72,14 +72,14 @@ def schnorr : Description where
     transcript := transcript
     decisionInterface := [] }
   body := .mk [
-    .own 0 (.op field Core.sample.key ⟨[], [field]⟩ []),
+    .perform 0 field Core.sample.key ⟨[], [field]⟩ [],
     .own 0 (.compute group (.function key% "group.generator" noStatics [])),
     .own 0 (.compute group (.function key% "group.exp" noStatics [0, 1])),
-    .send 0 [] group 0,
+    .send 0 group 0,
     .coin 1 field,
     .own 0 (.compute field (.function key% "field.mul" noStatics [0, 6])),
     .own 0 (.compute field (.function key% "field.add" noStatics [5, 0])),
-    .send 0 [] field 0,
+    .send 0 field 0,
     .tell 0 [] [10, 4, 3, 0],
     .shared (.compute unit (.tuple []))] [0, 0, 0]
 
@@ -112,7 +112,7 @@ def proverProgram : Def where
     .compute (.tuple [unit]) (.tuple [1]),
     .compute result (.tuple [1, 2, 0])] 0
 
-example : project schnorr [0] = proverProgram := rfl
+example : project schnorr [0] = .ok proverProgram := rfl
 
 /-- The verifier's program, of the claim `h` and its empty witness. -/
 def verifierProgram : Def where
@@ -130,7 +130,7 @@ def verifierProgram : Def where
     .compute (.tuple [unit]) (.tuple [1]),
     .compute result (.tuple [1, 2, 0])] 0
 
-example : project schnorr [1] = verifierProgram := rfl
+example : project schnorr [1] = .ok verifierProgram := rfl
 
 /-- The decision, of the claim `h` and the transcript: the public values are read off the
 transcript, the check is called on them, and a false result is a rejection. -/
@@ -150,7 +150,7 @@ def schnorrDecision : Def where
       .mk [.compute unit (.tuple [])] 0],
     .compute unit (.tuple [])] 0
 
-example : decision schnorr = schnorrDecision := rfl
+example : decision schnorr = .ok schnorrDecision := rfl
 
 /-! ## A slot whose type mentions a family -/
 
@@ -253,7 +253,7 @@ def rounds : Description where
       (.mk [
         .own 0 (.compute field (.function key% "round.message"
           ⟨[.div (.parameter 0) (.pow (.literal 2) (.index 0))], []⟩ [0])),
-        .send 0 [] field 0,
+        .send 0 field 0,
         .coin 1 field,
         .tell 0 [] [4, 1],
         .shared (.compute field (.function key% "field.mul" noStatics [1, 0])),
@@ -292,7 +292,7 @@ def roundsVerifier : Def where
     .compute (.tuple [unit]) (.tuple [1]),
     .compute (.tuple [roundsTranscript, field, .tuple [unit]]) (.tuple [1, 4, 0])] 0
 
-example : project rounds [1] = roundsVerifier := rfl
+example : project rounds [1] = .ok roundsVerifier := rfl
 
 /-- The decision: it reads the sequence of the rounds' transcripts, and in each round the
 round's transcript by position, calls the check and computes the next claim. -/
@@ -324,12 +324,12 @@ def roundsDecision : Def where
     .compute field (.project 0 0),
     .compute unit (.tuple [])] 1
 
-example : decision rounds = roundsDecision := rfl
+example : decision rounds = .ok roundsDecision := rfl
 
 /-- The prover's loop carries the claim and the table, whose type mentions the round. -/
 example :
-    (project rounds [0]).signature =
-      ⟨4, [field, table (.parameter 0) (.literal 0)],
+    (project rounds [0]).map (·.signature) =
+      .ok ⟨4, [field, table (.parameter 0) (.literal 0)],
         .tuple [roundsTranscript, field, .tuple [table (.parameter 0) (.parameter 1)]],
         [Core.send.key, Core.getCoin.key]⟩ := rfl
 
@@ -369,15 +369,16 @@ def outer : Description where
     .coin 1 .bool,
     .branch .everyone .boolean 0 [⟨.everyone, .bool⟩, ⟨.roles [0], field⟩] [
       .mk [.shared (.compute .bool (.boolean false))] [0, 6],
-      .mk [.send 0 [] field 5, .shared (.compute .bool (.boolean true))] [0, 1]]] [1, 0, 5]
+      .mk [.send 0 field 5, .shared (.compute .bool (.boolean true))] [0, 1]]] [1, 0, 5]
 
 example : outer.body.transcript = outer.signature.transcript := rfl
 
 /-- A program's slots are the description's and then one for each call: here the called
 description's program for the same roles, and for the decision its decision. -/
-example : (project outer [0]).slots = [schnorr.signature.program (RoleSet.of schnorr.signature [0])] := rfl
-example : (project outer [0]).slots = [(project schnorr [0]).signature] := rfl
-example : (decision outer).slots = [(decision schnorr).signature] := rfl
+example : (project outer [0]).map (·.slots) =
+    .ok [schnorr.signature.program (RoleSet.of schnorr.signature [0])] := rfl
+example : (project outer [0]).map (·.slots) = (project schnorr [0]).map ([·.signature]) := rfl
+example : (decision outer).map (·.slots) = (decision schnorr).map ([·.signature]) := rfl
 
 /-! ## The declarations in scope
 
@@ -405,21 +406,30 @@ def operationsOf : Body → List OperationKey
 def sameKeys (left right : List OperationKey) : Bool :=
   left.all right.contains && right.all left.contains
 
+/-- A reading of the program of a set of roles, where the description has one. -/
+def ofProgram {α : Type} (description : Description) (roles : List Nat) (read : Def → α) :
+    Option α :=
+  (project description roles).toOption.map read
+
+/-- The interface of the program of a set of roles is what its body performs: no exchange is
+declared that the program does not perform. -/
+def interfaceIsPerformed (description : Description) (roles : List Nat) : Bool :=
+  ofProgram description roles (fun program =>
+    sameKeys program.signature.interface (operationsOf program.body)) == some true
+
 -- All the roles: the sample, and what is said in public, the coin among it.
-example : operationsOf (project schnorr [0, 1]).body =
-    [Core.sample.key, Core.send.key, Core.coin.key, Core.send.key] := by decide
-example : (project schnorr [0, 1]).signature.interface =
-    [Core.sample.key, Core.send.key, Core.coin.key] := by decide
+example : ofProgram schnorr [0, 1] (operationsOf ·.body) =
+    some [Core.sample.key, Core.send.key, Core.coin.key, Core.send.key] := by decide
+example : ofProgram schnorr [0, 1] (·.signature.interface) =
+    some [Core.sample.key, Core.send.key, Core.coin.key] := by decide
 
 -- For every set of roles, the interface is what the body performs: no exchange is declared
 -- that the program does not perform.
-example : [[], [0], [1], [0, 1]].all (fun roles =>
-    sameKeys (project schnorr roles).signature.interface
-      (operationsOf (project schnorr roles).body)) = true := by decide
+example : [[], [0], [1], [0, 1]].all (interfaceIsPerformed schnorr) = true := by decide
 
 -- No role: the program only hears.
-example : (project schnorr []).signature.interface = [Core.receive.key, Core.getCoin.key] := by
-  decide
+example : ofProgram schnorr [] (·.signature.interface) =
+    some [Core.receive.key, Core.getCoin.key] := by decide
 
 /-- A third role only listens while roles 0 and 1 run the three-move protocol. -/
 def watched : Description where
@@ -437,17 +447,19 @@ def watched : Description where
     output := unit
     transcript := .tuple [transcript]
     decisionInterface := [] }
-  body := .mk [.call 0 [] [0, 1] 3 [2, 1] unit [unit, unit] transcript] [1]
+  body := .mk [.call 0 [] [0, 1] 3 [2, 1] unit [unit, unit] transcript] [2, 1, 0, 3]
 
 -- Roles 0 and 1 are all the roles of the called description. Whether a third role listens
 -- or not, they call the same program of it.
-example : (project watched [0, 1]).slots = [(project schnorr [0, 1]).signature] := rfl
-example : (project watched [0, 1, 2]).slots = [(project schnorr [0, 1]).signature] := rfl
-example : ((project watched [0, 1]).slots.map (·.interface)) =
-    [[Core.sample.key, Core.send.key, Core.coin.key]] := by decide
+example : (project watched [0, 1]).map (·.slots) =
+    (project schnorr [0, 1]).map ([·.signature]) := rfl
+example : (project watched [0, 1, 2]).map (·.slots) =
+    (project schnorr [0, 1]).map ([·.signature]) := rfl
+example : ofProgram watched [0, 1] (·.slots.map (·.interface)) =
+    some [[Core.sample.key, Core.send.key, Core.coin.key]] := by decide
 
 -- The third role's slot is the called description's program of no role.
-example : (project watched [2]).slots = [(project schnorr []).signature] := rfl
+example : (project watched [2]).map (·.slots) = (project schnorr []).map ([·.signature]) := rfl
 
 /-- The naturals of the calls of a body. -/
 def callNaturals : Body → List (List NatExpr)
@@ -456,8 +468,8 @@ def callNaturals : Body → List (List NatExpr)
     | _ => none
 
 -- The called program gets the addresses of the roles that play its own.
-example : callNaturals (project watched [0, 1]).body = [[.parameter 0, .parameter 1]] := by
-  decide
+example : ofProgram watched [0, 1] (callNaturals ·.body) =
+    some [[.parameter 0, .parameter 1]] := by decide
 
 /-! ## A private send names its channel
 
@@ -482,8 +494,8 @@ def delivery (swapped : Bool) : Description where
   body := .mk [
     .own 0 (.compute .bool (.boolean false)),
     .own 0 (.compute .bool (.boolean true)),
-    .send 0 [if swapped then 2 else 1] .bool 1,
-    .send 0 [if swapped then 1 else 2] .bool 1]
+    .sendTo 0 (if swapped then 2 else 1) .bool 1,
+    .sendTo 0 (if swapped then 1 else 2) .bool 1]
     ([7, 6] ++ (if swapped then [0, 1] else [1, 0]))
 
 /-- The operations of a body with their naturals. -/
@@ -492,26 +504,25 @@ def channelsOf : Body → List (OperationKey × List NatExpr)
     | .op _ key statics _ => some (key, statics.naturals)
     | _ => none
 
-example : channelsOf (project (delivery false) [0]).body =
-    [(Core.sendTo.key, [.parameter 0, .parameter 1]),
+example : ofProgram (delivery false) [0] (channelsOf ·.body) =
+    some [(Core.sendTo.key, [.parameter 0, .parameter 1]),
      (Core.sendTo.key, [.parameter 0, .parameter 2])] := by decide
-example : channelsOf (project (delivery true) [0]).body =
-    [(Core.sendTo.key, [.parameter 0, .parameter 2]),
+example : ofProgram (delivery true) [0] (channelsOf ·.body) =
+    some [(Core.sendTo.key, [.parameter 0, .parameter 2]),
      (Core.sendTo.key, [.parameter 0, .parameter 1])] := by decide
-example : channelsOf (project (delivery false) [1]).body =
-    [(Core.receiveFrom.key, [.parameter 0, .parameter 1])] := by decide
+example : ofProgram (delivery false) [1] (channelsOf ·.body) =
+    some [(Core.receiveFrom.key, [.parameter 0, .parameter 1])] := by decide
 
 -- The dealer and the first receiver together: the send between them is a binding, the other
 -- stays on its channel.
-example : channelsOf (project (delivery false) [0, 1]).body =
-    [(Core.sendTo.key, [.parameter 0, .parameter 2])] := by decide
+example : ofProgram (delivery false) [0, 1] (channelsOf ·.body) =
+    some [(Core.sendTo.key, [.parameter 0, .parameter 2])] := by decide
 
 -- All three: no operation is left.
-example : channelsOf (project (delivery false) [0, 1, 2]).body = [] := by decide
+example : ofProgram (delivery false) [0, 1, 2] (channelsOf ·.body) = some [] := by decide
 
-example : [[], [0], [1], [2], [0, 1], [1, 2], [0, 1, 2]].all (fun roles =>
-    sameKeys (project (delivery false) roles).signature.interface
-      (operationsOf (project (delivery false) roles).body)) = true := by decide
+example : [[], [0], [1], [2], [0, 1], [1, 2], [0, 1, 2]].all
+    (interfaceIsPerformed (delivery false)) = true := by decide
 
 /-! Two roles each send a bit to a third. Which of them sends first is in the third role's
 program: it gets on the channel of the first sender, then on that of the second. So the two
@@ -535,14 +546,14 @@ def gathering (zeroFirst : Bool) : Description where
   body := .mk [
     .own 0 (.compute .bool (.boolean false)),
     .own 2 (.compute .bool (.boolean true)),
-    (if zeroFirst then .send 0 [1] .bool 1 else .send 2 [1] .bool 0),
-    (if zeroFirst then .send 2 [1] .bool 1 else .send 0 [1] .bool 2)] [7, 6, 1, 4]
+    (if zeroFirst then .sendTo 0 1 .bool 1 else .sendTo 2 1 .bool 0),
+    (if zeroFirst then .sendTo 2 1 .bool 1 else .sendTo 0 1 .bool 2)] [7, 6, 1, 4]
 
-example : channelsOf (project (gathering true) [1]).body =
-    [(Core.receiveFrom.key, [.parameter 0, .parameter 1]),
+example : ofProgram (gathering true) [1] (channelsOf ·.body) =
+    some [(Core.receiveFrom.key, [.parameter 0, .parameter 1]),
      (Core.receiveFrom.key, [.parameter 2, .parameter 1])] := by decide
-example : channelsOf (project (gathering false) [1]).body =
-    [(Core.receiveFrom.key, [.parameter 2, .parameter 1]),
+example : ofProgram (gathering false) [1] (channelsOf ·.body) =
+    some [(Core.receiveFrom.key, [.parameter 2, .parameter 1]),
      (Core.receiveFrom.key, [.parameter 0, .parameter 1])] := by decide
 
 /-- The decision calls the called description's decision on its part of the transcript, and
@@ -570,7 +581,7 @@ def outerDecision : Def where
           .compute (.tuple [.bool]) (.tuple [0])] 0]] 0],
     .compute .bool (.project 0 0)] 0
 
-example : decision outer = outerDecision := rfl
+example : decision outer = .ok outerDecision := rfl
 
 /-! ## A kind whose length changes with the round
 
