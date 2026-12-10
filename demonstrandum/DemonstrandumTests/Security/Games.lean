@@ -69,6 +69,12 @@ example (answer : Bool) (player : (twoConstants answer answer).Player) :
 /-- The player that asks once and says the answer. -/
 def asksOnce : Unit → OracleComp oneBit Bool := fun _ => liftM (oneBit.query ())
 
+/-- It tells the two constants apart always: the advantage is one, and not a half as in a
+guess of which world it is in. -/
+example : (twoConstants false true).advantage asksOnce = 1 := by
+  simp [twoConstants, Game.distinguish, QueryImpl.Stateful.advantage, asksOnce, constant,
+    MeasureTheory.Measure.boolDist, QueryImpl.Stateful.run, ENNReal.absDiff]
+
 /-- It is within a budget of one query, and of no budget of none. -/
 example : (twoConstants false true).within (fun _ => 1) asksOnce := by
   intro input entry member

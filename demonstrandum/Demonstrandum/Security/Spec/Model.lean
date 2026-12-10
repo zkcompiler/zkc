@@ -13,7 +13,7 @@ a computation over the game's oracles. The oracles are operations of the model t
 allows and oracles of the game's own (an entry of a scheme to be asked, a cell of a table);
 no code performs the latter, so they are no operations of a vocabulary.
 
-A game is made in one of two ways. In a game that a player wins or loses, a world answers
+Two makers of a game are here. In a game that a player wins or loses, a world answers
 the oracles, the game draws what it hides and what it shows, the player runs, and a referee
 that reads the world's state says whether the player won; the advantage is the probability
 of that above a baseline. In a game of two worlds of one interface, the player says a bit,

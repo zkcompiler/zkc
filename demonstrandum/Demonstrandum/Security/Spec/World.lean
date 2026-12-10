@@ -17,7 +17,7 @@ by side along a route. A world is such a handler that provides an interface, as 
 does, and performs uniform draws only. It has no exit: what answers an operation cannot fail,
 so the library's rules for two handlers apply to two worlds as they are. The route between
 two worlds is computed from their interfaces. Holding a claim to the handles that a world
-gave is the game's, as holding a player to a budget is.
+gave is the game's; a world holds nobody to a budget, which is a hypothesis on a player.
 
 An operation that a world answers by drawing is answered at every coin type. An idealized
 operation has a typed signature of its own, in which the constructions of the probability
