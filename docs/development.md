@@ -59,6 +59,11 @@ system. Lake writes the outputs of a package to its `.lake/` directory, which gi
 | `Demonstrandum.Security.Spec.World` | what answers the operations that a game leaves open, and an adversary |
 | `Demonstrandum.Security.Spec.Model` | a game in the probability library's shape, its two makers (a game that a player wins or loses; a game of two worlds), a budget as a hypothesis on a player; a model of a vocabulary |
 | `Demonstrandum.Security.Spec.GoalStatement` | the statement of a goal of a scheme |
+| `Demonstrandum.Security.Spec.Interaction` | a public-coin interaction as a hearing process over any heard values and coin types, a path, the drawing of a block's coins from one seed with its ratio, and the round-by-round notion with the backward maps of knowledge |
+| `Demonstrandum.Security.Spec.Verifier` | the hearing process of a verifier's program |
+| `Demonstrandum.Security.Spec.Route` | a construction of players with its counts, and a route from a game to a list of target games with a monotone bound; a target is discharged by a bound of it |
+| `Demonstrandum.Security.Spec.StateRestoration` | the table of seeds, the replay of heard values from it, and the one maker of the games of state restoration |
+| `Demonstrandum.Security.StateRestoration` | the route from round by round to state restoration |
 
 A module under a `Spec` directory holds definitions that a statement is read against; the
 modules beside the directory hold what is proved about them. The modules under `Semantics`
