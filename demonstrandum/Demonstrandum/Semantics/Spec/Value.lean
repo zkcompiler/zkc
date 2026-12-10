@@ -1,6 +1,6 @@
 module
 
-public import Demonstrandum.Substrate
+public import Quod.Datum.Ty
 
 /-!
 # Values
@@ -14,6 +14,15 @@ function that is stated at the reader's types acts on universal values by readin
 and writing its result, and where the arguments were written from typed values the reading
 goes away: the interpreter computes on one form of value, and an equation about a typed
 function is stated at its types.
+
+A sequence is an array in the universal form and a function of the position in the typed
+one. One function goes from a computation for each position to a computation of the whole
+(`collect`): it runs the positions in order into an array, and the function it returns reads
+the array. Reading a sequence is this function where a computation may have no value, and
+drawing one is this function where a computation draws. The kernel evaluates it, and compiled
+it is linear in the length, with a read of a position in constant time.
+
+This module needs the datum only: it imports nothing of the probability library.
 
 SKELETON: real.
 -/
@@ -34,7 +43,7 @@ inductive Val (carrier : Carriers) where
   | nat (value : Nat)
   | bytes (value : ByteArray)
   | primitive (key : Key) (value : carrier key)
-  | sequence (items : List (Val carrier))
+  | sequence (items : Array (Val carrier))
   | tuple (items : List (Val carrier))
   | inject (position : Nat) (payload : Val carrier)
   | handle (name : Nat)
@@ -75,22 +84,74 @@ end
 
 /-! ## Between the two forms -/
 
-/-- A value at each position, where each position has one. -/
-def allSome : (length : Nat) → {β : Fin length → Type} →
-    ((position : Fin length) → Option (β position)) → Option ((position : Fin length) → β position)
-  | 0, _, _ => some fun position => position.elim0
-  | length + 1, _, each =>
-    match each 0, allSome length fun position => each position.succ with
-    | some first, some others => some (Fin.cases first others)
-    | _, _ => none
+/-- The positions from `length - remaining` on, each by its computation in order, after the
+values in `collected` of the positions before them; the function that it returns reads the
+array. -/
+def collectFrom {m : Type → Type} [Monad m] {length : Nat} {β : Fin length → Type}
+    (each : (position : Fin length) → m (β position))
+    (collected : Array ((position : Fin length) × β position)) :
+    (remaining : Nat) → (within : remaining ≤ length) →
+    (size : collected.size = length - remaining) →
+    (inOrder : ∀ (index : Nat) (below : index < collected.size),
+      (collected[index]'below).1.val = index) →
+    m ((position : Fin length) → β position)
+  | 0, _, size, inOrder =>
+    pure fun position =>
+      have below : position.val < collected.size := by omega
+      Fin.ext (inOrder position.val below) ▸ (collected[position.val]'below).2
+  | remaining + 1, within, size, inOrder =>
+    let next : Fin length := ⟨length - (remaining + 1), by omega⟩
+    each next >>= fun value =>
+      collectFrom each (collected.push ⟨next, value⟩) remaining (by omega)
+        (by simp [size]; omega)
+        (fun index below => by
+          rw [Array.getElem_push]
+          split
+          · exact inOrder index _
+          · simp [next] at below ⊢; omega)
 
-theorem allSome_some : (length : Nat) → {β : Fin length → Type} →
-    (value : (position : Fin length) → β position) →
-      allSome length (fun position => some (value position)) = some value
-  | 0, _, value => congrArg some (funext fun position => position.elim0)
-  | length + 1, _, value => by
-    rw [allSome, allSome_some length fun position => value position.succ]
-    exact congrArg some (funext fun position => by cases position using Fin.cases <;> rfl)
+/-- A value at each position from a computation at each position, in the order of the
+positions. -/
+def collect {m : Type → Type} [Monad m] (length : Nat) {β : Fin length → Type}
+    (each : (position : Fin length) → m (β position)) : m ((position : Fin length) → β position) :=
+  collectFrom each (Array.mkEmpty length) length (Nat.le_refl _) (by simp)
+    (fun index below => by simp at below)
+
+/-- The second part of a pair whose parts are known. -/
+theorem second_of_eq {length : Nat} {β : Fin length → Type}
+    (pair : (position : Fin length) × β position) (position : Fin length) (value : β position)
+    (known : pair = ⟨position, value⟩) (first : pair.1 = position) : first ▸ pair.2 = value := by
+  subst known; rfl
+
+theorem collectFrom_pure {m : Type → Type} [Monad m] [LawfulMonad m] {length : Nat}
+    {β : Fin length → Type} (value : (position : Fin length) → β position) :
+    (remaining : Nat) → (collected : Array ((position : Fin length) × β position)) →
+    (within : remaining ≤ length) → (size : collected.size = length - remaining) →
+    (inOrder : ∀ (index : Nat) (below : index < collected.size),
+      (collected[index]'below).1.val = index) →
+    (held : ∀ (index : Nat) (below : index < collected.size) (inside : index < length),
+      collected[index]'below = ⟨⟨index, inside⟩, value ⟨index, inside⟩⟩) →
+    collectFrom (m := m) (fun position => pure (value position)) collected remaining within
+      size inOrder = pure value
+  | 0, collected, within, size, inOrder, held => by
+    simp only [collectFrom]
+    congr 1; funext position
+    exact second_of_eq _ position (value position) (held position.val (by omega) position.isLt) _
+  | remaining + 1, collected, within, size, inOrder, held => by
+    simp only [collectFrom, pure_bind]
+    apply collectFrom_pure value remaining
+    intro index below inside
+    rw [Array.getElem_push]
+    split
+    · exact held index _ inside
+    · have last : index = length - (remaining + 1) := by simp at below; omega
+      subst last; rfl
+
+/-- Where each position's computation only returns a value, the whole returns those values. -/
+theorem collect_pure {m : Type → Type} [Monad m] [LawfulMonad m] {length : Nat}
+    {β : Fin length → Type} (value : (position : Fin length) → β position) :
+    collect (m := m) length (fun position => pure (value position)) = pure value :=
+  collectFrom_pure value length _ _ _ _ (fun index below => by simp at below)
 
 mutual
 
@@ -102,7 +163,7 @@ def encode (carrier : Carriers) : (type : GroundTy) → El carrier type → Val 
   | .bytes, value => .bytes value
   | .primitive key, value => .primitive key value
   | .sequence _ item, value =>
-    .sequence (List.ofFn fun position => encode carrier (item position) (value position))
+    .sequence (Array.ofFn fun position => encode carrier (item position) (value position))
   | .tuple items, value => .tuple (encodeAll carrier items value)
   | .variant cases, value =>
     .inject (encodeAny carrier cases value).1 (encodeAny carrier cases value).2
@@ -136,8 +197,8 @@ def decode (carrier : Carriers) : (type : GroundTy) → Val carrier → Option (
   | .primitive key, .primitive found value =>
     if same : found = key then some (same ▸ value) else none
   | .sequence length item, .sequence items =>
-    if size : items.length = length then
-      allSome length fun position =>
+    if size : items.size = length then
+      collect length fun position =>
         decode carrier (item position) (items[position.val]'(Nat.lt_of_lt_of_eq position.isLt size.symm))
     else none
   | .tuple types, .tuple items => decodeAll carrier types items
@@ -177,16 +238,16 @@ mutual
   | .bytes, _ => rfl
   | .primitive _, _ => dite_eq_left rfl
   | .sequence length item, value => by
-    change (if size : (List.ofFn fun position =>
-        encode carrier (item position) (value position)).length = length then
-          allSome length fun position => decode carrier (item position)
-            ((List.ofFn fun position => encode carrier (item position) (value position))[
+    change (if size : (Array.ofFn fun position =>
+        encode carrier (item position) (value position)).size = length then
+          collect length fun position => decode carrier (item position)
+            ((Array.ofFn fun position => encode carrier (item position) (value position))[
               position.val]'(Nat.lt_of_lt_of_eq position.isLt size.symm))
         else none) = some value
-    rw [dite_eq_left List.length_ofFn]
-    refine (congrArg (allSome length) (funext fun position => ?_)).trans
-      (allSome_some length value)
-    rw [List.getElem_ofFn]
+    rw [dite_eq_left Array.size_ofFn]
+    refine (congrArg (collect length) (funext fun position => ?_)).trans
+      (collect_pure (m := Option) value)
+    rw [Array.getElem_ofFn]
     exact decode_encode carrier (item position) (value position)
   | .tuple items, value => decodeAll_encodeAll carrier items value
   | .variant cases, value => decodeAny_encodeAny carrier cases value

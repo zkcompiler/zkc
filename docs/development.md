@@ -49,13 +49,13 @@ system. Lake writes the outputs of a package to its `.lake/` directory, which gi
 |---|---|
 | `Demonstrandum.Substrate` | re-exports what the meaning of code needs of the probability library: computations with oracles, and handlers with a state |
 | `Demonstrandum.Probability` | re-exports distributions and the relational logic |
-| `Demonstrandum.Semantics.Spec.Value` | the values of code, in a universal form and typed, with the round trip between the two |
+| `Demonstrandum.Semantics.Spec.Value` | the values of code, in a universal form and typed, with the round trip between the two, and the function that builds a sequence from a computation at each position; it imports the datum only |
 | `Demonstrandum.Semantics.Spec.Signature` | the interpretation of a vocabulary; an operation at its static values as a query; the signature of an interface |
 | `Demonstrandum.Semantics.Spec.Eval` | the meaning of a definition and of a package, and the cost of code |
 | `Demonstrandum.Semantics.Spec.Exits` | the run of a computation with the two exits, and how its outcome is read |
 | `Demonstrandum.Semantics.Spec.Run` | the run of two sides of an interaction |
 | `Demonstrandum.Semantics.Exits` | the equations of a run with exits |
-| `Demonstrandum.Semantics.Instantiate` | the law that relates instantiation of a written type to its evaluation |
+| `Demonstrandum.Semantics.Instantiate` | the law that relates instantiation of a written type to its evaluation; it imports the datum only |
 | `Demonstrandum.Security.Spec.World` | what answers the operations that a game leaves open, and an adversary |
 | `Demonstrandum.Security.Spec.Model` | a game, and a model of a vocabulary |
 | `Demonstrandum.Security.Spec.GoalStatement` | the statement of a goal of a scheme |

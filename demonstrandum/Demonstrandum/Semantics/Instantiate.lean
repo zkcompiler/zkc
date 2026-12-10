@@ -1,6 +1,6 @@
 module
 
-public import Demonstrandum.Substrate
+public import Quod.Datum.Ty
 
 /-!
 # The law of instantiation

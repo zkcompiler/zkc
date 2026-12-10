@@ -63,7 +63,7 @@ example (F G : Type) (element : G) :
     decode (carrier F G) (.primitive key% "field") (.primitive key% "group" element) = none := rfl
 example (F G : Type) :
     decode (carrier F G) (.bounded 5) (.nat 5) = none := rfl
-example (F G : Type) (items : List (Val (carrier F G))) :
+example (F G : Type) (items : Array (Val (carrier F G))) :
     decode (carrier F G) (.tuple [.bool]) (.sequence items) = none := rfl
 example (F G : Type) (name : Nat) :
     decode (carrier F G) (.handle key% "vector" [8]) (.handle name) = some ⟨name⟩ := rfl
@@ -74,5 +74,43 @@ example (F G : Type) (n r : Nat) (table : (i : Fin r) → Fin (n / 2 ^ i.val) �
     decode (carrier F G) (layers.eval [n, r] [] [])
       (encode (carrier F G) (layers.eval [n, r] [] []) table) = some table :=
   decode_encode (carrier F G) (layers.eval [n, r] [] []) table
+
+/-! ## Sequences
+
+A sequence is an array of values, read at a type whose items may differ by position. Each
+example is evaluated by the kernel. -/
+
+/-- Three naturals, the one at position `i` below `i + 5`. -/
+def rising : GroundTy := .sequence 3 fun position => .bounded (position.val + 5)
+
+-- It reads where every position reads, and a position of the result is the item there.
+example (F G : Type) :
+    (decode (carrier F G) rising (.sequence #[.nat 1, .nat 2, .nat 4])).map
+      (fun typed => (typed ⟨1, by decide⟩).val) = some 2 := rfl
+example (F G : Type) :
+    (decode (carrier F G) rising (.sequence #[.nat 4, .nat 5, .nat 6])).map
+      (fun typed => (typed ⟨2, by decide⟩).val) = some 6 := rfl
+
+-- One item out of its own bound, and the whole does not read: 5 is below 6 and not below 5.
+example (F G : Type) :
+    (decode (carrier F G) rising (.sequence #[.nat 5, .nat 1, .nat 1])).isNone = true := rfl
+example (F G : Type) :
+    (decode (carrier F G) rising (.sequence #[.nat 1, .nat 5, .nat 1])).isSome = true := rfl
+
+-- Nor does an array of another length.
+example (F G : Type) :
+    (decode (carrier F G) rising (.sequence #[.nat 1, .nat 2])).isNone = true := rfl
+
+-- A typed sequence is written as the array of its items in order.
+example (F G : Type) :
+    encode (carrier F G) (.sequence 3 fun _ => .nat) (fun position => position.val + 7) =
+      .sequence #[.nat 7, .nat 8, .nat 9] := rfl
+
+/-- A computation at each position gives the positions in order: with a state that counts,
+position `i` holds `i`. -/
+example : ((collect (m := StateM Nat) 4 (β := fun _ => Nat)
+    fun _ => modifyGet fun count => (count, count + 1)).run 0).1 ⟨3, by decide⟩ = 3 := rfl
+example : ((collect (m := StateM Nat) 4 (β := fun _ => Nat)
+    fun _ => modifyGet fun count => (count, count + 1)).run 0).2 = 4 := rfl
 
 end DemonstrandumTests.Semantics.Value
