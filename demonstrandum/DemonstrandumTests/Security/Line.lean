@@ -51,6 +51,15 @@ example : cellsAsked (fun _ => do
     let _ ← hashes [9, 1, 2]
     pure ()) = [(9, [1, 2]), (9, [1, 2])] := by decide
 
+-- A string that is no line is answered from a table of the built player's own, which it
+-- fills by a draw of its own: the built player of a player that asks the empty string makes
+-- one draw and asks no cell. So the law of the route is of games whose classes count no draw
+-- and whose world answers a draw as a draw.
+example : line.toStateRestoration (rest := noOracle) (fun _ => (fun _ => ()) <$> hashes []) () =
+    (fun _ => ()) <$>
+      (liftM (((unifSpec + noOracle) + Cells Nat Nat Bool).query (.inl (.inl 1))) :
+        OracleComp ((unifSpec + noOracle) + Cells Nat Nat Bool) (Fin 2)) := rfl
+
 /-! ## The last step -/
 
 -- A goal with no reduction, whose property's game has a route with no target: the goal's
