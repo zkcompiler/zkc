@@ -23,7 +23,9 @@ tracks or would track and refuses:
   `implemented_by`, `extern`, `native_decide`;
 - a hole that is a definition with its body exposed: inside an exposed section such a hole
   carries `@[no_expose]`, so no proof computes with the open body;
-- a difference between the holes of the sources and the rows of `docs/holes.md`.
+- a difference between the holes of the sources and the rows of `docs/holes.md`;
+- a module of a library that the test of what the libraries rest on does not import: that
+  test asks the kernel about every theorem it sees, so it has to see every module.
 
 It builds nothing. Before it reads the tree it runs its own cases, so a rule that stopped
 refusing fails the check.
@@ -39,6 +41,8 @@ import sys
 from check_lean_hygiene import ROOT, Token, lean_sources, tokenize
 
 LIST = ROOT / "docs" / "holes.md"
+AXIOMS = ROOT / "demonstrandum" / "DemonstrandumTests" / "Axioms.lean"
+LIBRARIES = (("quod", "Quod"), ("demonstrandum", "Demonstrandum"))
 
 DECLARATIONS = frozenset({"def", "theorem", "lemma", "abbrev", "instance"})
 PROOFS = frozenset({"theorem", "lemma"})
@@ -86,6 +90,9 @@ def check_text(text: str, label: str) -> tuple[list[Hole], list[str]]:
             pending = True
         elif tok.text == "section":
             scopes.append(pending)
+            pending = False
+        elif tok.text in DECLARATIONS:
+            # The attribute was on a declaration, and exposes no section after it.
             pending = False
         elif tok.text in ("namespace", "mutual"):
             scopes.append(False)
@@ -265,6 +272,8 @@ CASES: list[tuple[str, list[Hole], list[str]]] = [
     ("@[expose] public section\n\n" + HOLE_CASE.replace("@[no_expose] def", "theorem"),
      [("part.name", "Thing.value", "case")], []),
     (HOLE_CASE.replace("@[no_expose] ", ""), [("part.name", "Thing.value", "case")], []),
+    ("@[expose] def a : Nat := 1\n\npublic section\n\n" + HOLE_CASE.replace("@[no_expose] ", ""),
+     [("part.name", "Thing.value", "case")], []),
 ]
 
 
@@ -314,6 +323,13 @@ def main() -> int:
         findings.append(f"{list_label}: the row `{row[0]}` (`{row[1]}` in {row[2]}) is no hole of the sources")
     if len(rows) != len(set(rows)):
         findings.append(f"{list_label}: a row is repeated")
+
+    imported = set(re.findall(r"^import (\S+)$", AXIOMS.read_text(encoding="utf-8"), re.M))
+    axioms_label = str(AXIOMS.relative_to(ROOT))
+    for path in lean_sources():
+        parts = path.relative_to(ROOT).with_suffix("").parts
+        if parts[:2] in LIBRARIES and ".".join(parts[1:]) not in imported:
+            findings.append(f"{axioms_label}: does not import the module `{'.'.join(parts[1:])}`")
 
     if findings:
         for line in findings:
