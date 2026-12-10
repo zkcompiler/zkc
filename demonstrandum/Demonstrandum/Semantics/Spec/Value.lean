@@ -159,6 +159,54 @@ theorem collect_pure {m : Type → Type} [Monad m] [LawfulMonad m] {length : Nat
     collect (m := m) length (fun position => pure (value position)) = pure value :=
   collectFrom_pure value length _ _ _ _ (fun index below => by simp at below)
 
+/-! ## A fact at every position -/
+
+/-- Whether a fact holds at each of the first `count` positions, read from the last of them;
+it ends at the first position where it does not hold. -/
+def everyPositionBelow {length : Nat} (holds : Fin length → Bool) :
+    (count : Nat) → count ≤ length → Bool
+  | 0, _ => true
+  | count + 1, within =>
+    match holds ⟨count, within⟩ with
+    | true => everyPositionBelow holds count (Nat.le_of_succ_le within)
+    | false => false
+
+/-- Whether a fact holds at every position below a length. Nothing is built to be gone
+through: the positions are read by recursion on their number. -/
+def everyPosition (length : Nat) (holds : Fin length → Bool) : Bool :=
+  everyPositionBelow holds length (Nat.le_refl length)
+
+theorem everyPositionBelow_eq_true {length : Nat} (holds : Fin length → Bool) :
+    (count : Nat) → (within : count ≤ length) →
+      (everyPositionBelow holds count within = true ↔
+        ∀ position : Fin length, position.val < count → holds position = true)
+  | 0, _ => by simp [everyPositionBelow]
+  | count + 1, within => by
+    have rest := everyPositionBelow_eq_true holds count (Nat.le_of_succ_le within)
+    unfold everyPositionBelow
+    cases last : holds ⟨count, within⟩ with
+    | false =>
+      simp only [Bool.false_eq_true, false_iff]
+      intro all
+      exact absurd (all ⟨count, within⟩ (Nat.lt_succ_self count)) (by simp [last])
+    | true =>
+      simp only [rest]
+      constructor
+      · intro all position below
+        rcases Nat.lt_succ_iff_lt_or_eq.mp below with before | here
+        · exact all position before
+        · have same : position = ⟨count, within⟩ := Fin.ext here
+          rw [same, last]
+      · intro all position below
+        exact all position (Nat.lt_succ_of_lt below)
+
+/-- The fact holds at every position exactly when it holds at each. -/
+theorem everyPosition_eq_true {length : Nat} {holds : Fin length → Bool} :
+    everyPosition length holds = true ↔ ∀ position, holds position = true := by
+  unfold everyPosition
+  rw [everyPositionBelow_eq_true]
+  exact ⟨fun all position => all position position.isLt, fun all position _ => all position⟩
+
 /-! ## The rounds of a loop -/
 
 /-- A loop to its bound: the state through the rounds in order, and the item of each round.

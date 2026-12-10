@@ -104,7 +104,7 @@ def Sampling.draw {I : Interpretation vocabulary} (sampling : Sampling I) :
     ($ᵗ I.carrier key : ProbComp (I.carrier key))
   | .sequence length item, all =>
     collect length fun position =>
-      sampling.draw (item position) (List.all_eq_true.mp all position (List.mem_finRange position))
+      sampling.draw (item position) (everyPosition_eq_true.mp all position)
   | .tuple items, all => sampling.drawAll items all
   | .nat, coin | .bytes, coin | .variant _, coin | .handle _ _, coin =>
     absurd coin (by simp [isCoin])
