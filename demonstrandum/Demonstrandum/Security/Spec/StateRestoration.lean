@@ -154,6 +154,10 @@ def drawsAnd {κ σ : Type} {others : OracleSpec.{0, 0} κ}
     | .inl asked => liftM (unifSpec.query asked)
     | .inr asked => world asked⟩
 
+/-- Classes of oracles, beside a player's own draws: no class counts a draw. -/
+def beside {κ : Type} (classes : List (Key × (κ → Bool))) : List (Key × (ℕ ⊕ κ → Bool)) :=
+  classes.map fun entry => (entry.1, Sum.elim (fun _ => false) entry.2)
+
 open Classical in
 /-- State restoration of an interaction whose decision reads no world, for two relations and
 an extractor. A player gives a claim, heard values, an output and a witness of it, and has

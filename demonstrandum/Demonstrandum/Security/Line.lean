@@ -10,6 +10,12 @@ from it wins state restoration, and the built player asks no more cells than the
 asks strings. The table of strings at the lines of keys is the table of cells, since two
 keys have two lines; a string that is no line is never asked by the referee.
 
+The built player answers a string that is no line from a table of its own, which it fills by
+draws of its own. So the law is of games whose other oracles are a world beside a player's
+own draws, with classes that count no draw: a world that answers a draw otherwise, or takes
+note of one, tells the built player from the given one, and a class that counts draws counts
+the built player's.
+
 SKELETON: the statement is real; its proof is a hole.
 -/
 
@@ -30,14 +36,14 @@ and the advantage in the non-interactive game is at most its advantage in state 
 HOLE(security.line): the proof. -/
 theorem Line.nonInteractive_le (line : Line Claim Message Bytes) (drawing : Drawing CoinType Coin)
     (hearing : Claim → Hearing Message CoinType Coin Transcript) (rest : OracleSpec.{0, 0} κ)
-    (world : QueryImpl (unifSpec + rest) (StateT σ ProbComp)) (initial : σ)
-    (classes : List (Key × (ℕ ⊕ κ → Bool)))
+    (world : QueryImpl rest (StateT σ ProbComp)) (initial : σ)
+    (classes : List (Key × (κ → Bool)))
     (won : σ → Claim → Path Message CoinType Coin → Transcript → Answer → StateT σ ProbComp Bool)
     (noted : Claim × List Message → σ → σ) :
-    let direct :=
-      nonInteractive line drawing hearing (unifSpec + rest) world initial classes won noted
-    let restored :=
-      stateRestoration drawing hearing (unifSpec + rest) world initial classes won noted
+    let direct := nonInteractive line drawing hearing (unifSpec + rest) (drawsAnd world) initial
+      (beside classes) won noted
+    let restored := stateRestoration drawing hearing (unifSpec + rest) (drawsAnd world) initial
+      (beside classes) won noted
     (∀ budget player, direct.within budget player →
       restored.within budget (line.toStateRestoration player)) ∧
     ∀ budget player, direct.within budget player →
@@ -52,12 +58,14 @@ end
 loss. -/
 noncomputable def Line.route (line : Line Claim Message Bytes) (drawing : Drawing CoinType Coin)
     (hearing : Claim → Hearing Message CoinType Coin Transcript) (rest : OracleSpec.{0, 0} κ)
-    (world : QueryImpl (unifSpec + rest) (StateT σ ProbComp)) (initial : σ)
-    (classes : List (Key × (ℕ ⊕ κ → Bool)))
+    (world : QueryImpl rest (StateT σ ProbComp)) (initial : σ)
+    (classes : List (Key × (κ → Bool)))
     (won : σ → Claim → Path Message CoinType Coin → Transcript → Answer → StateT σ ProbComp Bool)
     (noted : Claim × List Message → σ → σ) :
-    Route (nonInteractive line drawing hearing (unifSpec + rest) world initial classes won noted)
-      [stateRestoration drawing hearing (unifSpec + rest) world initial classes won noted] :=
+    Route (nonInteractive line drawing hearing (unifSpec + rest) (drawsAnd world) initial
+        (beside classes) won noted)
+      [stateRestoration drawing hearing (unifSpec + rest) (drawsAnd world) initial
+        (beside classes) won noted] :=
   { constructions :=
       (⟨line.toStateRestoration, fun budget => budget,
         (line.nonInteractive_le drawing hearing rest world initial classes won noted).1⟩, ())

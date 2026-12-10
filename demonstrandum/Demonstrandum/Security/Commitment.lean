@@ -108,8 +108,8 @@ noncomputable def Package.directRoute {Bytes : Type} [DecidableEq Bytes]
         relationOut extract)
       [package.ideal names drawing read relationIn relationOut extract,
         package.extraction messages read world start classes] :=
-  (line.route drawing (package.compile names).hearing hash (drawsAnd (Package.logged world))
-    (start, [], []) (Package.beside classes)
+  (line.route drawing (package.compile names).hearing hash (Package.logged world)
+    (start, [], []) classes
     (package.verdict names messages world relationIn relationOut extract)
     (Package.notes messages)).substitute
     (package.route names drawing messages atMost read world start classes relationIn relationOut
