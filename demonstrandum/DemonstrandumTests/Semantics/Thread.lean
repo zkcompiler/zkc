@@ -3,6 +3,7 @@ module
 import Demonstrandum.Semantics.Spec.Run
 import Demonstrandum.Semantics.Spec.Exits
 import Demonstrandum.Security.Spec.Verifier
+import Demonstrandum.Security.Spec.Model
 import DemonstrandumTests.KernelRfl
 import QuodTests.Datum.Thread
 
@@ -171,16 +172,31 @@ example (S : Setting) (claim commitment : S.G) (coin response : S.F) :
 The interaction at names of the verifier's program and the decision: what the theory's
 routes start from. The protocol has no oracle message, so everything is heard in plain. -/
 
+-- The public verifier of the description is its role 1, and its program is the program of
+-- that role.
+example : schnorr.signature.verifiers = [1] := rfl
+example : project schnorr schnorr.signature.verifiers = .ok verifierProgram := rfl
+
+/-- What the verifier starts from: a claim that is a group element, and its empty witness. -/
+def start : Start := ⟨groupTy, [.tuple []], rfl⟩
+
+example : startOf schnorr.signature [] [] = some start := rfl
+
+-- A description whose claim is an oracle message has no start: its interaction is among
+-- messages that were sent before it.
+example : (startOf { schnorr.signature with claim := .handle key% "word" [] [] } [] []).isNone =
+    true := rfl
+
 /-- The interaction of the protocol, with the prover at the address 0 and the verifier at 1,
-and the verifier's empty witness. -/
+and the verifier's empty witness. Its claims are the group elements. -/
 def protocol :=
-  interactionOf I (meaning I (linked verifierProgram)) (meaning I (linked schnorrDecision))
-    [] [0, 1] (.tuple [])
+  interactionOf I start (meaning I (linked verifierProgram)) (meaning I (linked schnorrDecision))
+    [] [0, 1] ((), ())
 
 -- Along a path of a commitment heard, a coin of the field said and a response heard, the
 -- hearing ends with what the verifier's program gives.
 example (claim commitment : S.G) (coin response : S.F) :
-    ((protocol S).hearing (ofGroup S claim)).advance
+    ((protocol S).hearing claim).advance
         [.heard (.plain (ofGroup S commitment)), .coin ⟨fieldTy, rfl⟩ coin,
           .heard (.plain (ofField S response))] =
       some (.done (some (outcome S commitment coin response))) := by kernel_rfl
@@ -188,23 +204,60 @@ example (claim commitment : S.G) (coin response : S.F) :
 -- The decision of that view asks nothing. Where the check is true its output is the empty
 -- output claim; where it is false it rejects.
 example (S : Setting) (claim commitment : S.G) (coin response : S.F) :
-    ((protocol { S with same := fun _ _ => true }).decision (.primitive key% "group" claim)
+    ((protocol { S with same := fun _ _ => true }).decision claim
       (some (.tuple [.tuple [.primitive key% "group" commitment, .primitive key% "field" coin,
         .primitive key% "field" response], .tuple [], .tuple [.tuple []]]))).run =
       pure (some (some (.tuple []))) := by kernel_rfl
 
 example (S : Setting) (claim commitment : S.G) (coin response : S.F) :
-    ((protocol { S with same := fun _ _ => false }).decision (.primitive key% "group" claim)
+    ((protocol { S with same := fun _ _ => false }).decision claim
       (some (.tuple [.tuple [.primitive key% "group" commitment, .primitive key% "field" coin,
         .primitive key% "field" response], .tuple [], .tuple [.tuple []]]))).run =
       pure none := by kernel_rfl
 
--- A claim that holds a handle: the hearing ends with no view, and the decision of any view
--- has no output. A handle that comes with a claim is not carried.
-example : (protocol S).hearing (.handle key% "word" [] [] 0) = .done none := rfl
-example (view : Val (I).carrier) :
-    ((protocol S).decision (.tuple [.handle key% "word" [] [] 0]) (some view)).run =
-      pure (some none) := rfl
+/-! ## A verifier that stops
+
+A program that stops ends with no result, and a statement reads that end by a named reading.
+Read for the adversary, the stop is in every output relation, so a verifier that stops has
+no round-by-round record at a claim outside the input relation: it is not sound by a
+rejection that it did not make. -/
+
+section Stops
+
+open OracleSpec OracleComp
+
+/-- The interaction of a verifier that stops at once, over payloads that are their own
+answers. -/
+def stopped :=
+  (interactionOf I start (fun _ _ => exit .stop) (meaning I (linked schnorrDecision)) [] [0, 1]
+    ((), ())).ideal (fun _ => Unit) (Payload := fun label => PositionOf I label → AnswerOf I label)
+      fun _ payload position => payload position
+
+-- It ends at once with no view, and the decision of no view accepts with no output.
+example (claim : S.G) : ((stopped S).hearing claim).advance [] = some (.done (none, [])) := rfl
+example (claim : S.G) : (stopped S).accepts claim (none, []) none := rfl
+
+-- So, read for the adversary, a record of it puts every claim in the input relation.
+example [∀ type : CoinTypeOf vocabulary, SampleableType (CoinOf I type)]
+    {Witness OutputWitness Candidate : Type}
+    {relationIn : S.G → Witness → Prop} {relationOut : Val (I).carrier → OutputWitness → Prop}
+    {back : Backward _ (CoinTypeOf vocabulary) (CoinOf I) S.G (Option (Val (I).carrier)) Witness
+      OutputWitness Candidate}
+    {error : S.G → Path _ (CoinTypeOf vocabulary) (CoinOf I) → ENNReal}
+    (record : RoundByRound (stopped S) relationIn (noneForAdversary relationOut) back error)
+    (claim : S.G) (outputWitness : OutputWitness) : ∃ found, relationIn claim found := by
+  obtain ⟨candidate, _, held⟩ :=
+    record.finish claim [] (none, []) none outputWitness rfl rfl trivial
+  obtain ⟨found, _, related⟩ := record.start claim candidate held
+  exact ⟨found, related⟩
+
+-- Read as a failure, the same end is in no output relation: the honest verifier has not
+-- accepted where it stopped.
+example {OutputWitness : Type} (relationOut : Val (I).carrier → OutputWitness → Prop)
+    (outputWitness : OutputWitness) : ¬ noneAsFailure relationOut none outputWitness :=
+  id
+
+end Stops
 
 /-! ## A generic loop, linked
 
@@ -248,5 +301,81 @@ example (a b : S.F) :
     exitAt (meaning (folding S) halving [4, 2]
       [.sequence #[.primitive key% "field" a, .primitive key% "field" b]]) = some .stop := by
   kernel_rfl
+
+/-! ## A run closed by the world of a model
+
+The run of all the roles of an interaction still performs what they say in public, the
+verifier's coins and each role's samples. The model's world answers all three, so the run of
+the protocol is a closed computation of its outcome. -/
+
+section Closed
+
+open OracleSpec OracleComp
+
+variable [SampleableType S.F]
+
+/-- The draws of the setting: field elements are the one primitive coin type. -/
+def sampling : Sampling (interpretation S) where
+  primitive := fun key isCoin =>
+    if field : key = key% "field" then by
+      subst field
+      exact (inferInstance : SampleableType S.F)
+    else if group : key = key% "group" then by
+      subst group
+      exact absurd isCoin (by decide)
+    else absurd isCoin (by
+      simp [coinType, Vocabulary.type?, vocabulary, List.find?,
+        Ne.symm field, Ne.symm group])
+
+/-- The model of the setting, with no ideal implementation and no problem. -/
+def model : Model vocabulary :=
+  ⟨interpretation S, sampling S, [], fun _ => none⟩
+
+-- What the model answers: what is said in public, the coins and the samples.
+example : (model S).provides = [Core.send.key, Core.coin.key, Core.sample.key] := rfl
+
+-- A field element is drawn by the setting's own draw.
+example : (sampling S).draw fieldTy rfl = ($ᵗ S.F : ProbComp S.F) := by kernel_rfl
+
+/-- A setting of bits, where every draw computes: the field and the group are the Booleans. -/
+def bits : Setting := ⟨Bool, Bool, false, true, xor, and, and, xor, (· == ·)⟩
+
+instance : SampleableType bits.F := inferInstanceAs (SampleableType Bool)
+
+-- The run of the prover and the verifier, closed by the model's world: the nonce and the
+-- coin are drawn, and the run ends with what each side gives. It is not a stop: every node
+-- of the run has its answer.
+example (witness : Bool) :
+    (model bits).world.run (confine (interpretation bits) (model bits).provides
+      (joint bits witness)) = (do
+      let nonce ← $ᵗ Bool
+      let coin ← $ᵗ Bool
+      pure (Except.ok (outcome bits (true && nonce) coin (xor nonce (coin && witness)),
+        outcome bits (true && nonce) coin (xor nonce (coin && witness))))) := by
+  kernel_rfl
+
+/-- What the wire holds after a run: the state of the world of the wire. -/
+def said {α : Type} (process : ProcessOver (interpretation S) [Core.send.key] α) :
+    ProbComp (List (Val (interpretation S).carrier)) :=
+  (fun ended => ended.2) <$>
+    ((simulateQ (withExits (World.wire (interpretation S)).handler) process).run.run [])
+
+-- The wire holds what was said, in order.
+example (commitment : S.G) (response : S.F) :
+    said S (confine (interpretation S) [Core.send.key] (do
+      let _ : Unit ← perform (sayGroup S commitment)
+      let _ : Unit ← perform (sayField S response)
+      pure ())) = pure [ofGroup S commitment, ofField S response] := by
+  kernel_rfl
+
+-- Without the wire, the same run is a stop at the first thing said.
+example (witness : Bool) :
+    ((sampling bits).coins.or (sampling bits).samples).run
+      (confine (interpretation bits) [Core.coin.key, Core.sample.key] (joint bits witness)) = (do
+        let _ ← $ᵗ Bool
+        pure (Except.error Exit.stop)) := by
+  kernel_rfl
+
+end Closed
 
 end DemonstrandumTests.Semantics.Thread
