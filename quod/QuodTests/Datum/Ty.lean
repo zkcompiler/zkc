@@ -91,7 +91,10 @@ meta def nested : Nat → Ty
 
 
 -- Evaluation is total: a subtraction stops at zero, a division by zero is zero, a position out
--- of range is zero, and a family that is not there is the empty tuple.
+-- of range is zero, and a family that is not there is the empty tuple. This is what total
+-- evaluation gives where a type is not written over what is in scope; the check that a
+-- definition's types are in scope, which makes these cases unreachable for checked code, is
+-- owed with the check of a definition.
 example : (Ty.bounded (.sub (.parameter 0) (.literal 5))).eval [3] [] [] = .bounded 0 := rfl
 example : (Ty.bounded (.div (.parameter 0) (.literal 0))).eval [3] [] [] = .bounded 0 := rfl
 example : (Ty.bounded (.parameter 4)).eval [3] [] [] = .bounded 0 := rfl

@@ -43,9 +43,10 @@ axioms of that theorem. A statement about code is published only when its axioms
 three of the [contribution guide](../.github/CONTRIBUTING.md#change-requirements), so a hole
 blocks exactly the statements that depend on it.
 
-The test `DemonstrandumTests.Axioms` computes this for the theorems of the library: each
-proved theorem with its axioms, and each theorem that is a hole or is stated over one, which
-names `sorryAx`. A pull request that fills a hole changes the lines of what rested on it.
+The test `DemonstrandumTests.Axioms` computes this for every theorem of the two libraries
+and every definition whose body is not exposed: one that rests on an axiom other than the
+three is refused, and the ones that rest on a hole are listed in the test. A pull request
+that fills a hole changes that list.
 
 ## The holes
 
