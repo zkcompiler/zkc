@@ -62,11 +62,15 @@ system. Lake writes the outputs of a package to its `.lake/` directory, which gi
 | `Demonstrandum.Security.Spec.Interaction` | a public-coin interaction as a hearing process over any heard values and coin types, a path, the drawing of a block's coins from one seed with its ratio, and the round-by-round notion with the backward maps of knowledge |
 | `Demonstrandum.Security.Spec.Verifier` | the hearing process of a verifier's program |
 | `Demonstrandum.Security.Spec.Route` | a construction of players with its counts, and a route from a game to a list of target games with a monotone bound; a target is discharged by a bound of it |
-| `Demonstrandum.Security.Spec.StateRestoration` | the table of seeds, the replay of heard values from it, and the one maker of the games of state restoration |
+| `Demonstrandum.Security.Spec.StateRestoration` | a table of seeds, the replay of heard values from it, and the one maker of the games over a table, of which state restoration is the one whose keys are the claim and the heard values |
 | `Demonstrandum.Security.Spec.Oracle` | what is heard where a message may be an oracle message, the queries of a decision, an interaction whose decision asks, and the interaction at any representation of handles from the one at names; the ideal interaction at payloads |
 | `Demonstrandum.Security.Spec.Commitment` | a commitment package, the compiled interaction, the committed game, the ideal game, the game of the package, and the two built players of the commitment route |
+| `Demonstrandum.Security.Spec.Line` | the line of a transcript, the non-interactive game of a line, and the built player of its route to state restoration |
 | `Demonstrandum.Security.StateRestoration` | the route from round by round to state restoration |
-| `Demonstrandum.Security.Commitment` | the commitment route, from the committed game to the ideal game and the game of the package |
+| `Demonstrandum.Security.Line` | the route of a line, from the non-interactive game to state restoration |
+| `Demonstrandum.Security.Oracle` | the round-by-round record of an ideal interaction at every salt |
+| `Demonstrandum.Security.GoalStatement` | the statement of a goal from a route of the game of its property |
+| `Demonstrandum.Security.Commitment` | the commitment route, from the committed game to the ideal game and the game of the package, and the route of a package from its non-interactive game |
 
 A module under a `Spec` directory holds definitions that a statement is read against; the
 modules beside the directory hold what is proved about them. The modules under `Semantics`

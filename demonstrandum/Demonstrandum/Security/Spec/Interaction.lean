@@ -37,7 +37,7 @@ The backward maps may give nothing, so that the candidates of two reductions in 
 a sum with no default. The extractor is the maps folded along a path, a named term.
 Soundness is the instance whose witness is a unit.
 
-SKELETON: real. The law that carries a record along a map of heard values is owed.
+SKELETON: real.
 -/
 
 namespace Demonstrandum
@@ -50,6 +50,12 @@ open OracleSpec OracleComp
 inductive Step (Message CoinType : Type) (Coin : CoinType → Type) : Type where
   | heard (message : Message)
   | coin (type : CoinType) (value : Coin type)
+
+/-- A step with what is heard through a function. -/
+def Step.map {Message Other CoinType : Type} {Coin : CoinType → Type} (change : Message → Other) :
+    Step Message CoinType Coin → Step Other CoinType Coin
+  | .heard message => .heard (change message)
+  | .coin type value => .coin type value
 
 /-- A path of an interaction. -/
 abbrev Path (Message CoinType : Type) (Coin : CoinType → Type) : Type :=
@@ -210,6 +216,15 @@ namespace Backward
 
 variable {Message CoinType : Type} {Coin : CoinType → Type}
   {Claim Output Witness OutputWitness Candidate : Type}
+
+/-- The backward maps at other heard values, through a function to these. -/
+def comap {Other : Type} (change : Other → Message)
+    (back : Backward Message CoinType Coin Claim Output Witness OutputWitness Candidate) :
+    Backward Other CoinType Coin Claim Output Witness OutputWitness Candidate where
+  step := fun claim path step =>
+    back.step claim (path.map (Step.map change)) (step.map change)
+  first := back.first
+  last := fun claim path => back.last claim (path.map (Step.map change))
 
 /-- A candidate after a segment of a path taken back to the path before the segment. -/
 def along (back : Backward Message CoinType Coin Claim Output Witness OutputWitness Candidate)

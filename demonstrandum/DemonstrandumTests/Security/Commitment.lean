@@ -1,6 +1,7 @@
 module
 
 import Demonstrandum.Security.Commitment
+import Demonstrandum.Security.Oracle
 import Demonstrandum.Security.StateRestoration
 
 /-! Oracle messages and a commitment package, on an interaction that hears one oracle
@@ -8,8 +9,8 @@ message of two items, says a bit and asks the item at the bit: the interaction a
 from the one at names, the compiled interaction, the payload of a commitment by the log at
 which it was first seen, the keys that the built player of the ideal game asks, what the
 built player of the game of the package declares and gives, the route at this interaction
-and package, and the chain from a round-by-round record to a bound of the committed game, as
-one term. -/
+and package, and the chain from a round-by-round record at payloads with no salt to a bound
+of the non-interactive game, as one term. -/
 
 namespace DemonstrandumTests.Security.Commitment
 
@@ -223,78 +224,96 @@ theorem oneBlock (claim : Nat) : ((names.ideal Byte read).hearing claim).blocksA
 /-- Soundness: the witness is a unit, and no claim has one. -/
 def never : Nat → Unit → Prop := fun _ _ => False
 
--- The route of the package at the interaction, with its two targets.
+/-- A line that writes a claim and heard values as they are. -/
+def asItIs : Line Nat (Heard (List Nat) Nat Byte) (Nat × List (Heard (List Nat) Nat Byte)) where
+  write := id
+  read := some
+  read_write := fun _ => rfl
+  write_read := fun _ _ read => (Option.some.inj read).symm
+
+-- The route of the package from the non-interactive game of the interaction, with its two
+-- targets.
 noncomputable example :
-    Route (package.committed names refuses 2 answersThree () [] never (fun _ (_ : Unit) => True)
-      fun _ _ _ _ => none)
+    Route (package.nonInteractive names asItIs refuses 2 answersThree () [] never
+      (fun _ (_ : Unit) => True) fun _ _ _ _ => none)
       [package.ideal names refuses read never (fun _ (_ : Unit) => True) fun _ _ _ _ => none,
         package.extraction read answersThree () []] :=
-  package.route names refuses 2 heardTwo read answersThree () [] _ _ _
+  package.directRoute names asItIs refuses 2 heardTwo read answersThree () [] _ _ _
 
--- With a round-by-round record of the ideal interaction, which is the one hypothesis left
--- here, the ideal game is discharged and the game of the package stays.
+-- With a round-by-round record of the ideal interaction with no salt, which is the one
+-- hypothesis left here, the ideal game is discharged and the game of the package stays.
 noncomputable example
-    (back : Backward (Heard (List Nat) Nat (Salted Byte Items)) Unit (fun _ => Bool) Nat Unit Unit
-      Unit Unit)
-    (sound : RoundByRound (names.ideal Byte read) never (fun _ (_ : Unit) => True) back
+    (back : Backward (Heard (List Nat) Nat (Salted (fun _ => Unit) Items)) Unit (fun _ => Bool) Nat
+      Unit Unit Unit Unit)
+    (sound : RoundByRound (names.ideal (fun _ => Unit) read) never (fun _ (_ : Unit) => True) back
       fun _ _ => 1 / 2) :
-    Route (package.committed names refuses 2 answersThree () [] never (fun _ (_ : Unit) => True)
-      back.extract) [package.extraction read answersThree () []] :=
-  (package.route names refuses 2 heardTwo read answersThree () [] _ _ _).discharge
-    (sound.stateRestoration refuses 1 oneBlock (1 / 2) fun _ _ => le_rfl)
+    Route (package.nonInteractive names asItIs refuses 2 answersThree () [] never
+      (fun _ (_ : Unit) => True) (back.comap Heard.unsalted).extract)
+      [package.extraction read answersThree () []] :=
+  (package.directRoute names asItIs refuses 2 heardTwo read answersThree () [] _ _ _).discharge
+    ((sound.salted Byte).stateRestoration refuses 1 oneBlock (1 / 2) fun _ _ => le_rfl)
 
 /-! ## The chain, as one term -/
 
 section Chain
 
-variable {ι τ Plain Label CoinType : Type} {hash : OracleSpec.{0, 0} ι} {Coin : CoinType → Type}
-  {Position Reply Com Payload : Label → Type}
+variable {ι τ Plain Label CoinType Bytes : Type} {hash : OracleSpec.{0, 0} ι}
+  {Coin : CoinType → Type} {Position Reply Com Payload : Label → Type}
   {Opening Claim View Output Witness OutputWitness Candidate : Type}
   [DecidableEq Label] [DecidableEq Plain] [DecidableEq Claim] [DecidableEq CoinType]
-  [∀ label, DecidableEq (Com label)] [∀ label, DecidableEq (Payload label)]
+  [DecidableEq Bytes] [∀ label, DecidableEq (Com label)] [∀ label, DecidableEq (Payload label)]
   [∀ type, SampleableType (Coin type)]
 
-/-- From the lemma of a protocol, at payloads, to a bound of the committed game, where the
-game of the package has a bound: no target is left. -/
+/-- From the lemma of a protocol, at payloads with no salt, to a bound of the non-interactive
+game of a package and a line, where the game of the package has a bound: no target is
+left. -/
 noncomputable example (package : Package hash Plain Label Position Reply Com Payload Opening)
     (names : NamedInteraction Plain Label CoinType Coin Position Reply Claim View Output)
+    (line : Line Claim (Heard Plain Label Com) Bytes)
     (drawing : Drawing CoinType Coin) (messages : Nat)
     (atMost : ∀ claim, ((package.compile names).hearing claim).heardAtMost messages)
     (read : (label : Label) → Payload label → Position label → Reply label)
     (world : QueryImpl hash (StateT τ ProbComp)) (start : τ) (classes : List (Key × (ι → Bool)))
     (relationIn : Claim → Witness → Prop) (relationOut : Output → OutputWitness → Prop)
-    (back : Backward (Heard Plain Label (Salted Com Payload)) CoinType Coin Claim Output Witness
-      OutputWitness Candidate)
-    (error : Claim → Path (Heard Plain Label (Salted Com Payload)) CoinType Coin → ENNReal)
-    (sound : RoundByRound (names.ideal Com read) relationIn relationOut back error)
+    (back : Backward (Heard Plain Label (Salted (fun _ => Unit) Payload)) CoinType Coin Claim
+      Output Witness OutputWitness Candidate)
+    (error : Claim → Path (Heard Plain Label (Salted (fun _ => Unit) Payload)) CoinType Coin →
+      ENNReal)
+    (sound : RoundByRound (names.ideal (fun _ => Unit) read) relationIn relationOut back error)
     (blocks : Nat) (blocksAtMost : ∀ claim, ((names.ideal Com read).hearing claim).blocksAtMost blocks)
     (largest : ENNReal) (below : ∀ claim path, error claim path ≤ largest)
     (loss : Budget → ENNReal) (binds : (package.extraction read world start classes).bounded loss) :
-    Route (package.committed names drawing messages world start classes relationIn relationOut
-      back.extract) [] :=
-  ((package.route names drawing messages atMost read world start classes relationIn relationOut
-    back.extract).discharge
-      (sound.stateRestoration drawing blocks blocksAtMost largest below)).discharge binds
+    Route (package.nonInteractive names line drawing messages world start classes relationIn
+      relationOut (back.comap Heard.unsalted).extract) [] :=
+  ((package.directRoute names line drawing messages atMost read world start classes relationIn
+    relationOut _).discharge
+      ((sound.salted Com).stateRestoration drawing blocks blocksAtMost largest
+        fun claim _ => below claim _)).discharge binds
 
 /-- The same where no bound of the game of the package is given: it stays as the one target,
 an assumption of the statement. -/
 noncomputable example (package : Package hash Plain Label Position Reply Com Payload Opening)
     (names : NamedInteraction Plain Label CoinType Coin Position Reply Claim View Output)
+    (line : Line Claim (Heard Plain Label Com) Bytes)
     (drawing : Drawing CoinType Coin) (messages : Nat)
     (atMost : ∀ claim, ((package.compile names).hearing claim).heardAtMost messages)
     (read : (label : Label) → Payload label → Position label → Reply label)
     (world : QueryImpl hash (StateT τ ProbComp)) (start : τ) (classes : List (Key × (ι → Bool)))
     (relationIn : Claim → Witness → Prop) (relationOut : Output → OutputWitness → Prop)
-    (back : Backward (Heard Plain Label (Salted Com Payload)) CoinType Coin Claim Output Witness
-      OutputWitness Candidate)
-    (error : Claim → Path (Heard Plain Label (Salted Com Payload)) CoinType Coin → ENNReal)
-    (sound : RoundByRound (names.ideal Com read) relationIn relationOut back error)
+    (back : Backward (Heard Plain Label (Salted (fun _ => Unit) Payload)) CoinType Coin Claim
+      Output Witness OutputWitness Candidate)
+    (error : Claim → Path (Heard Plain Label (Salted (fun _ => Unit) Payload)) CoinType Coin →
+      ENNReal)
+    (sound : RoundByRound (names.ideal (fun _ => Unit) read) relationIn relationOut back error)
     (blocks : Nat) (blocksAtMost : ∀ claim, ((names.ideal Com read).hearing claim).blocksAtMost blocks)
     (largest : ENNReal) (below : ∀ claim path, error claim path ≤ largest) :
-    Route (package.committed names drawing messages world start classes relationIn relationOut
-      back.extract) [package.extraction read world start classes] :=
-  (package.route names drawing messages atMost read world start classes relationIn relationOut
-    back.extract).discharge (sound.stateRestoration drawing blocks blocksAtMost largest below)
+    Route (package.nonInteractive names line drawing messages world start classes relationIn
+      relationOut (back.comap Heard.unsalted).extract)
+      [package.extraction read world start classes] :=
+  (package.directRoute names line drawing messages atMost read world start classes relationIn
+    relationOut _).discharge
+      ((sound.salted Com).stateRestoration drawing blocks blocksAtMost largest
+        fun claim _ => below claim _)
 
 end Chain
 
