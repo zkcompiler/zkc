@@ -17,8 +17,8 @@ condition, is a rule of the check of a vocabulary; an interpretation holds the c
 result, so the read is total at every interpretation. The rule compares the types as they
 are written: the function is written over the kind's own static parameters.
 
-So what a query answers has one holder. The ideal store of a kind answers by the read, the
-theory's ideal interaction reads by it, and code that calls the same key on a payload and a
+So what a query answers has one holder. The store of the oracle messages answers by the read
+(`World.store`), the theory's ideal interaction reads by it (`idealInteraction`), and code that calls the same key on a payload and a
 position computes it (`Interpretation.apply_read`).
 
 A label is a kind with the naturals and the types that a message is at. It decides the types

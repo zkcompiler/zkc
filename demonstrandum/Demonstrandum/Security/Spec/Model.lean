@@ -34,9 +34,14 @@ implementations by name, and the games of the problems by key. A statement takes
 it has no other argument that a claim chooses. Which model a claim may name is a rule of the
 gate: the one registered for the units of the scheme.
 
-SKELETON: real. Owed: the store of a kind of oracle message as an ideal implementation,
-built from the kind's declaration: until then the model's world closes a run of all the
-roles of an interaction that sends no oracle message, and a run that sends one stops at it.
+The store of the oracle messages is no entry of a model: it is the one world that the
+interpretation gives for every kind of the vocabulary (`World.store`), and the model's world
+holds it. So a run of all the roles of an interaction is closed by the model's world,
+whether or not it sends an oracle message.
+
+SKELETON: real. Owed: that the run of a verifier's program and its decision under the store
+is the ideal interaction of the theory, which names a message by its place among the handles
+heard where the store names it by its place among the messages sent.
 -/
 
 namespace Demonstrandum
@@ -124,8 +129,8 @@ theorem Game.within_mono (game : Game) {small large : Budget} (below : ∀ count
 
 variable {vocabulary : Vocabulary}
 
-/-- An ideal implementation of a model, by name: a random oracle, a setup, the store of a kind
-of oracle message. A construction of the theory (an extractor that reads the queries, a
+/-- An ideal implementation of a model, by name: a random oracle, a setup. The store of the
+oracle messages is none of them: the interpretation gives it. A construction of the theory (an extractor that reads the queries, a
 simulator that programs the answers) finds it by its name and reads its state. -/
 structure Ideal (I : Interpretation vocabulary) where
   name : Key
@@ -146,18 +151,21 @@ structure Model (vocabulary : Vocabulary) where
   /-- The games of the problems that a claim may be reduced to, by key. -/
   problem : Key → Option Game
 
-/-- What a model answers: what is said in public, the verifier's coins, a role's samples, and
-the operations of its ideal implementations. The store of a kind of oracle message is one of
-those implementations, so the send and the query of a kind are answered where the model
-holds its store. -/
+/-- What a model answers: what is said in public, the verifier's coins, a role's samples, the
+send and the query of each kind of oracle message, and the operations of its ideal
+implementations. -/
 def Model.provides (model : Model vocabulary) : List OperationKey :=
-  [Core.send.key] ++ ([Core.coin.key] ++ ([Core.sample.key] ++ model.ideals.flatMap (·.provides)))
+  [Core.send.key] ++ ([Core.coin.key] ++ ([Core.sample.key] ++
+    (storeKeys vocabulary ++ model.ideals.flatMap (·.provides))))
 
 /-- The world of a model: what closes a process in a game. A run of all the roles of an
-interaction whose kinds have their stores among the ideals is closed by it. -/
-def Model.world (model : Model vocabulary) : World model.interpretation model.provides :=
+interaction is closed by it: the wire, the draws, the store of the oracle messages, and the
+model's ideal implementations. -/
+noncomputable def Model.world (model : Model vocabulary) :
+    World model.interpretation model.provides :=
   (World.wire model.interpretation).or
-    (model.sampling.coins.or (model.sampling.samples.or (Ideal.together model.ideals)))
+    (model.sampling.coins.or (model.sampling.samples.or
+      ((World.store model.interpretation).or (Ideal.together model.ideals))))
 
 end
 
