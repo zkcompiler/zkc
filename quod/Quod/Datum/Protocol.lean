@@ -18,9 +18,15 @@ operation of its own. What a role does with a loop, a branch or a package of its
 definition that it calls. So a step holds no statement inside it, and every position that a
 step names is a value of the joint environment.
 
+A loop of a description has the number of rounds that the naturals fix: its rounds are among
+all roles, and their transcripts are a sequence. What one role repeats until it succeeds is
+not such a loop. Nothing of an attempt that failed is public, so the attempts are a search in
+a definition that the role calls; where the attempt says something and gets a coin, as a
+signer does whose response may be to give up, the role runs the attempt under the package of
+a deployment with no interaction, which keeps what is said until an attempt succeeds.
+
 SKELETON: the data is real. Owed: canonical bytes; the check of a description (that the
-declared types are the computed ones); a loop whose number of rounds is known only at run
-time.
+declared types are the computed ones).
 -/
 
 namespace Quod.Datum
