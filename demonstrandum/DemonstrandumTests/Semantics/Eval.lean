@@ -213,6 +213,41 @@ example : eval I ⟨[], [], [evalPackage I ⟨[], [], []⟩ turning]⟩
       .run (.tuple [.bool, .bool]) (.mk [getCoin, .exit .reject] 0) 0 [] [] 0] 0)) [] [] =
     exit .reject := eq_exit_of_exitAt rfl
 
+/-- A package of one natural and one parameter that provides a private send at every type.
+The new state is everything in the scope of the operation's body: the package's parameter,
+the state before, what is sent, the package's natural and then the operation's two, and a
+coin of the operation's type, which the package does not provide. -/
+def recording : Package where
+  vocabulary := vocabulary
+  families := []
+  interfaces := []
+  slots := []
+  packages := []
+  signature := ⟨1, [.bool], .bool, [Core.sendTo.key], [Core.coin.key]⟩
+  operations := [.mk [
+    .compute .nat (.natural (.parameter 0)),
+    .compute .nat (.natural (.parameter 1)),
+    .compute .nat (.natural (.parameter 2)),
+    .op (.parameter 0 []) Core.coin.key ⟨[], [.parameter 0 []]⟩ [],
+    .compute (.tuple []) (.tuple [6, 5, 4, 3, 2, 1, 0]),
+    .compute (.tuple []) (.tuple []),
+    .compute (.tuple []) (.tuple [1, 0])] 0]
+
+-- In the body of an operation the naturals are the package's and then the operation's, the
+-- families the package's and then the operation's, and the values the package's parameters,
+-- the state and the operation's arguments, the last nearest. An operation of the body that
+-- the package does not provide is a node of the meaning.
+example (parameter start : Val I.carrier) :
+    eval I ⟨[], [], [evalPackage I ⟨[], [], []⟩ recording]⟩
+      (code (.mk [.compute .bool (.boolean true),
+        .run (.tuple [])
+          (.mk [.op (.tuple []) Core.sendTo.key ⟨[.literal 3, .literal 4], [.bool]⟩ [0]] 0)
+          0 [.literal 7] [2] 1] 0)) [] [parameter, start] = (do
+    let own : Bool ← perform (draw I)
+    pure (.tuple [.tuple [],
+      .tuple [parameter, start, .bool true, .nat 7, .nat 3, .nat 4, .bool own]])) := by
+  kernel_rfl
+
 /-! ## What a definition assumes -/
 
 -- A definition whose vocabulary the interpretation's does not hold stops: its copy of a

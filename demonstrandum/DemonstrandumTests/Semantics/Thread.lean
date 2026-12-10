@@ -10,12 +10,13 @@ of a three-move protocol a program for each role and a decision. The meaning of 
 interpretation of the vocabulary over any field and any group, is the process that a reader
 would write by hand over the same operations; and the run of the two programs is the one
 process of both roles, in which the verifier has heard what the prover said. Nothing here is
-proved by a tactic that reasons about the protocol: each equation is computed. -/
+proved by reasoning about the protocol: each equation is computed, by the elaborator's
+reflexivity for a meaning and by the kernel's for the run. -/
 
 namespace DemonstrandumTests.Semantics.Thread
 
 open Demonstrandum Quod.Datum
-open QuodTests.Datum.Thread (vocabulary function field group schnorr check)
+open QuodTests.Datum.Thread (vocabulary function field group schnorr check iterate halve tables)
 
 /-- A field and a group as a reader gives them: types and functions, with no law. -/
 structure Setting where
@@ -127,12 +128,11 @@ def programOf (roles : List Nat) (values : List (Val (I).carrier)) :
 
 -- The prover's program, of the claim and the witness, is the prover.
 example (claim : S.G) (witness : S.F) :
-    programOf S [0] [ofGroup S claim, ofField S witness] = .ok (prover S witness) := by
-  kernel_rfl
+    programOf S [0] [ofGroup S claim, ofField S witness] = .ok (prover S witness) := rfl
 
 -- The verifier's program, of the claim and its empty witness, is the verifier.
 example (claim : S.G) :
-    programOf S [1] [ofGroup S claim, .tuple []] = .ok (verifier S) := by kernel_rfl
+    programOf S [1] [ofGroup S claim, .tuple []] = .ok (verifier S) := rfl
 
 -- The run of the two programs, the prover's asking, is the joint process.
 example (claim : S.G) (witness : S.F) :
@@ -158,10 +158,53 @@ def decisionOf (claim commitment : S.G) (coin response : S.F) :
 -- decision ends with no value to give, and where it is false with a rejection.
 example (S : Setting) (claim commitment : S.G) (coin response : S.F) :
     decisionOf { S with same := fun _ _ => true } claim commitment coin response =
-      .ok (pure (.tuple [])) := by kernel_rfl
+      .ok (pure (.tuple [])) := rfl
 
 example (S : Setting) (claim commitment : S.G) (coin response : S.F) :
     (decisionOf { S with same := fun _ _ => false } claim commitment coin response).map exitAt =
-      .ok (some .reject) := by kernel_rfl
+      .ok (some .reject) := rfl
+
+/-! ## A generic loop, linked
+
+The loop that is written once, with its step a slot, linked at the step that halves a table.
+The step's vocabulary has one function, at a static natural: the size of the table that it
+folds. -/
+
+/-- The fold of a table, as the step's vocabulary declares it. -/
+def fold : FunctionDecl :=
+  ⟨key% "table.fold", ⟨1, []⟩, [.sequence field (.parameter 0)],
+    .sequence field (.div (.parameter 0) (.literal 2)), false, false⟩
+
+/-- The interpretation of the step's vocabulary: a table is folded by adding its items in
+pairs. -/
+def folding (S : Setting) : Interpretation halve.vocabulary where
+  carrier := carrier S.F S.G
+  inhabited := (interpretation S).inhabited
+  functions :=
+    ((fun statics (table, ()) => fun position =>
+        have below : position.val < statics.naturals.getD 0 0 / 2 := position.isLt
+        S.add (table ⟨2 * position.val, show _ < statics.naturals.getD 0 0 by omega⟩)
+          (table ⟨2 * position.val + 1, show _ < statics.naturals.getD 0 0 by omega⟩) :
+        FunctionMeaning (carrier S.F S.G) fold), ())
+
+/-- The generic loop in hand: its family is the tables, and its step halves one. The step is
+given the loop's naturals: the size, and the round. -/
+def halving : Resolved := .mk iterate 0 [tables] [] [(.mk halve 0 [] [] [] [], [])] []
+
+-- Two rounds from a table of four: the step is called at the size and at each round, folds
+-- at the size of the table of that round, and its result is recast to the type of the next.
+example (a b c d : S.F) :
+    meaning (folding S) halving [4, 2]
+        [.sequence #[.primitive key% "field" a, .primitive key% "field" b,
+          .primitive key% "field" c, .primitive key% "field" d]] =
+      pure (.sequence #[.primitive key% "field" (S.add (S.add a b) (S.add c d))]) := by
+  kernel_rfl
+
+-- A table that has not the size that the loop is run at is no value of the step's parameter
+-- type: the step's function has no value, and the run stops.
+example (a b : S.F) :
+    exitAt (meaning (folding S) halving [4, 2]
+      [.sequence #[.primitive key% "field" a, .primitive key% "field" b]]) = some .stop := by
+  kernel_rfl
 
 end DemonstrandumTests.Semantics.Thread
