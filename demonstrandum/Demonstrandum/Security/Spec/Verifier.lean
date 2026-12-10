@@ -1,5 +1,6 @@
 module
 
+public import Quod.Datum.Protocol
 public import Demonstrandum.Security.Spec.Oracle
 public import Demonstrandum.Security.Spec.World
 public import Demonstrandum.Semantics.Spec.Eval
@@ -16,10 +17,10 @@ rejection is a rejection.
 
 The process ends with the program's result, or with none. It has none where the program
 stops, and where the program does what a public-coin verifier does not: any other operation
-before its decision. A game reads an end with no result as it reads a stop: for the
-adversary where the adversary wins by an acceptance, and as a failure where the honest code
-must accept. So no statement about a program holds by a rejection that the program did not
-make.
+before its decision. A statement reads an end with no result by one of two named readings
+of its output relation: for the adversary where the adversary wins by an acceptance
+(`noneForAdversary`), and as a failure where the honest code must accept (`noneAsFailure`).
+So no statement about a program holds by a rejection that the program did not make.
 
 So a step of a path of a program is a universal value that was heard, or a coin with its
 ground type, and a path compares no node with another: following a program along a path
@@ -35,20 +36,26 @@ no other way, and the handles that the theory counts are the ones that the progr
 heard. The decision is a process that asks: a query of a kind through a handle is a query at
 the handle's label and name, at a position of the label's type.
 
-A handle in the claim or in the verifier's own witness is not carried. A name is a place
-among the oracle messages heard, so a handle that came with the claim would be answered by
-a message that was heard, or by a rejection that the program did not make. The interaction
-of code therefore ends with no view at a claim or a witness that holds a handle.
+The claim of the interaction of code is a typed value: a value of the type of the
+description's claim at the naturals, and the witnesses of the public verifier's roles are
+values of their types. Both are types of data (`Start`), so what the program is given holds
+no handle. A name is a place among the oracle messages heard, so a handle that came with the
+claim would be answered by a message that was heard: a claim that holds oracle messages is
+the claim of an interaction that starts among messages already sent, which is not stated
+here. A value that is no claim of the description is no claim of its interaction, so no
+statement holds or fails at one.
 
 A program or a decision that ends with no result gives none as the view or as the output,
-and a decision of no view gives no output. Nothing here turns that into a rejection: a game
-reads an output of none as it reads a stop.
+and a decision of no view gives no output. Nothing here turns that into a rejection.
 
 SKELETON: real. Owed: a uniform draw of every coin type as an instance, from the model's
 sampling; the law that the decision of checked code is never ended by the reading of a
 position or of an answer, which here ends it with no output; the handles of a claim, with
-the messages behind them as part of what a game is played at; and, of the games of the
-properties, that a view or an output of none counts for the adversary. What is said in
+the messages behind them as part of what a game is played at; the interaction of a
+description of the store, whose program and decision are here given as meanings; the check
+of a description that its claim and the witnesses of its public verifier are of data; and,
+of the games of the properties, that each reads an end with no result by the reading that
+is named for it. What is said in
 plain is data by the node's admission, so no plain receive of a program is at a type that
 holds a handle. The refusal here of a plain value that holds a handle is what keeps the
 receive of a kind from reading, as its oracle message, a handle that was said in plain.
@@ -193,24 +200,55 @@ def namedInteraction (I : Interpretation vocabulary) {Claim α β : Type}
     | some result => decidingOf I (decision claim result)
     | none => pure none
 
+/-- What the public verifier of a description starts from at naturals: the type of the claim
+and the type of the witness of each of its roles, all of data. -/
+structure Start where
+  claim : GroundTy
+  witnesses : List GroundTy
+  data : (isData claim && isDataAll witnesses) = true
+
+/-- The start of the public verifier of a description, at naturals and at the families of
+what holds the description; none where the claim or a witness is not of data. -/
+def startOf (signature : DescriptionSignature) (naturals : List Nat)
+    (families : List (List Nat → GroundTy)) : Option Start :=
+  let claim := signature.claim.eval naturals families []
+  let witnesses := signature.verifiers.filterMap fun role =>
+    signature.roles[role]?.map fun played => played.witness.eval naturals families []
+  if data : (isData claim && isDataAll witnesses) = true then some ⟨claim, witnesses, data⟩
+  else none
+
+/-- What the program of the public verifier is given: the claim and then the witnesses of its
+roles, in the universal form. -/
+def Start.given (I : Interpretation vocabulary) (start : Start)
+    (claim : El I.carrier start.claim) (own : ElAll I.carrier start.witnesses) :
+    List (Val I.carrier) :=
+  encode I.carrier start.claim claim :: encodeAll I.carrier start.witnesses own
+
+/-- What the program of the public verifier is given holds no handle. -/
+theorem Start.given_holdsNoHandle (I : Interpretation vocabulary) (start : Start)
+    (claim : El I.carrier start.claim) (own : ElAll I.carrier start.witnesses) :
+    Val.anyHoldsHandle (start.given I claim own) = false := by
+  have data := Bool.and_eq_true_iff.mp start.data
+  rw [Start.given, Val.anyHoldsHandle, holdsHandle_encode I.carrier start.claim data.1 claim,
+    anyHoldsHandle_encodeAll I.carrier start.witnesses data.2 own]
+  rfl
+
 /-- The interaction at names of the code of a description: the program of its public
 verifier, at the description's naturals and then the addresses of the roles, of a claim and
-the verifier's own witness; and its decision, at the description's naturals, of the claim
-and the transcript, which is the first part of what the program gives. At a claim or a
-witness that holds a handle it ends with no view and no output. -/
-def interactionOf (I : Interpretation vocabulary) (verifier decision : Meaning I)
-    (naturals addresses : List Nat) (witness : Val I.carrier) :
+the witnesses of the verifier's roles; and its decision, at the description's naturals, of
+the claim and the transcript, which is the first part of what the program gives. -/
+def interactionOf (I : Interpretation vocabulary) (start : Start) (verifier decision : Meaning I)
+    (naturals addresses : List Nat) (own : ElAll I.carrier start.witnesses) :
     NamedInteraction (Val I.carrier) OracleLabel (CoinTypeOf vocabulary) (CoinOf I)
-      (PositionOf I) (AnswerOf I) (Val I.carrier) (Option (Val I.carrier))
+      (PositionOf I) (AnswerOf I) (El I.carrier start.claim) (Option (Val I.carrier))
       (Option (Val I.carrier)) :=
   namedInteraction I
-    (fun claim =>
-      if claim.holdsHandle || witness.holdsHandle then exit .stop
-      else verifier (naturals ++ addresses) [claim, witness])
+    (fun claim => verifier (naturals ++ addresses) (start.given I claim own))
     fun claim result =>
-      match claim.holdsHandle || witness.holdsHandle, result with
-      | false, .tuple (transcript :: _) => decision naturals [claim, transcript]
-      | _, _ => exit .stop
+      match result with
+      | .tuple (transcript :: _) =>
+        decision naturals [encode I.carrier start.claim claim, transcript]
+      | _ => exit .stop
 
 end
 

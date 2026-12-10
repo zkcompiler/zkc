@@ -137,6 +137,12 @@ structure DescriptionSignature where
   /-- The operations that the decision leaves unbound: what its checks do. -/
   decisionInterface : Interface
 
+/-- The public verifier of a description: its roles that are marked so, in order. The program
+of these roles together is the verifier that a statement about the description reads. -/
+def DescriptionSignature.verifiers (signature : DescriptionSignature) : List Nat :=
+  (List.range signature.roles.length).filter fun role =>
+    (signature.roles[role]?.map (·.publicVerifier)).getD false
+
 /-- A description. Its checks are among its slots: a check is a definition over the queries
 of the kinds, with the public values it reads as parameters. At the start of `body` the values
 in scope are the claim and then each role's witness, the last role's nearest. The body yields

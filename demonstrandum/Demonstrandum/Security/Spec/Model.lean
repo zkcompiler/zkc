@@ -34,7 +34,9 @@ implementations by name, and the games of the problems by key. A statement takes
 it has no other argument that a claim chooses. Which model a claim may name is a rule of the
 gate: the one registered for the units of the scheme.
 
-SKELETON: real.
+SKELETON: real. Owed: the store of a kind of oracle message as an ideal implementation,
+built from the kind's declaration: until then the model's world closes a run of all the
+roles of an interaction that sends no oracle message, and a run that sends one stops at it.
 -/
 
 namespace Demonstrandum
@@ -144,14 +146,18 @@ structure Model (vocabulary : Vocabulary) where
   /-- The games of the problems that a claim may be reduced to, by key. -/
   problem : Key → Option Game
 
-/-- What a model answers: the verifier's coins, a role's samples, and the operations of its
-ideal implementations. -/
+/-- What a model answers: what is said in public, the verifier's coins, a role's samples, and
+the operations of its ideal implementations. The store of a kind of oracle message is one of
+those implementations, so the send and the query of a kind are answered where the model
+holds its store. -/
 def Model.provides (model : Model vocabulary) : List OperationKey :=
-  [Core.coin.key] ++ ([Core.sample.key] ++ model.ideals.flatMap (·.provides))
+  [Core.send.key] ++ ([Core.coin.key] ++ ([Core.sample.key] ++ model.ideals.flatMap (·.provides)))
 
-/-- The world of a model: what closes a process in a game. -/
+/-- The world of a model: what closes a process in a game. A run of all the roles of an
+interaction whose kinds have their stores among the ideals is closed by it. -/
 def Model.world (model : Model vocabulary) : World model.interpretation model.provides :=
-  model.sampling.coins.or (model.sampling.samples.or (Ideal.together model.ideals))
+  (World.wire model.interpretation).or
+    (model.sampling.coins.or (model.sampling.samples.or (Ideal.together model.ideals)))
 
 end
 

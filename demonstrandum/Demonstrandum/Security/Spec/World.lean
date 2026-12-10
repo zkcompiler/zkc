@@ -180,6 +180,23 @@ def Sampling.samples {I : Interpretation vocabulary} (sampling : Sampling I) :
     World I [Core.sample.key] :=
   sampling.drawn Core.sample rfl rfl rfl
 
+/-! ## The wire -/
+
+/-- The world of the wire: what a role says in public is on the public transcript, and its
+operation has no other answer. The state is what was said, in order, in the universal form.
+A run of all the roles of an interaction still performs what they say in public, once each;
+this world is what closes those nodes. A coin is the verifier's draw and an oracle message
+is its store's: they are other worlds. -/
+def World.wire (I : Interpretation vocabulary) : World I [Core.send.key] where
+  State := List (Val I.carrier)
+  initial := []
+  handler := ⟨fun operation => by
+    obtain ⟨⟨actual, naturals, types, admitted, arguments⟩, inside⟩ := operation
+    have same := declaration_of_key Core.send actual naturals types admitted rfl inside
+    subst same
+    exact StateT.mk fun said =>
+      pure ((), said ++ (encodeAll I.carrier _ arguments).head?.toList)⟩
+
 /-! ## Idealized operations -/
 
 /-- A typed signature for the operations of an interface: each node is one query of the typed

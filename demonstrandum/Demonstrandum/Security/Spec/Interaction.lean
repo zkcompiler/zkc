@@ -239,6 +239,24 @@ structure Interaction (Message CoinType : Type) (Coin : CoinType → Type)
   hearing : Claim → Hearing Message CoinType Coin Transcript
   accepts : Claim → Transcript → Output → Prop
 
+/-- An output relation read at an end that may have no result, where an end with no result
+counts for the adversary: it is in the relation at every witness. A statement that an
+acceptance wins (soundness, knowledge) reads the outputs of code so. Then it holds of no
+program by an end that the program did not decide: a verifier that stops is not sound. -/
+def noneForAdversary {Output OutputWitness : Type} (relation : Output → OutputWitness → Prop) :
+    Option Output → OutputWitness → Prop
+  | some output, witness => relation output witness
+  | none, _ => True
+
+/-- An output relation read at an end that may have no result, where an end with no result
+is a failure: it is in the relation at no witness. A statement of what the honest code
+reaches (completeness) reads the outputs of code so: a verifier that stops has not
+accepted. -/
+def noneAsFailure {Output OutputWitness : Type} (relation : Output → OutputWitness → Prop) :
+    Option Output → OutputWitness → Prop
+  | some output, witness => relation output witness
+  | none, _ => False
+
 /-- The backward maps of a reduction of claims: a candidate witness after a step gives one
 before it; a candidate at the empty path gives a witness of the claim; a witness of an
 accepted output gives a candidate at the end. Each may give nothing. -/
