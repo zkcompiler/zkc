@@ -4,7 +4,8 @@ import Demonstrandum.Security.Spec.Verifier
 
 /-! The hearing process of a verifier's program, on programs written by hand over the core
 operations: a value is heard and read at the type of the program's node, a coin is said at
-the node's type, and any other node is a rejection. -/
+the node's type, a rejection is a rejection, and a stop or any other node ends the process
+with no result. -/
 
 namespace DemonstrandumTests.Security.Verifier
 
@@ -28,14 +29,15 @@ def verifier : Process I (Bool × Bool × Bool) := do
 
 /-- How a hearing process stands. -/
 inductive Stands where
-  | done (view : Bool × Bool × Bool)
+  | done (view : Option (Bool × Bool × Bool))
   | rejects
   | hears
   | says (type : GroundTy)
 
 /-- How a hearing process stands after the values heard and the bits said as coins, in
 order; a rejection where they are no steps of it. -/
-def stands : Hearing (Val I.carrier) (CoinTypeOf vocabulary) (CoinOf I) (Bool × Bool × Bool) →
+def stands : Hearing (Val I.carrier) (CoinTypeOf vocabulary) (CoinOf I)
+    (Option (Bool × Bool × Bool)) →
     List (Val I.carrier ⊕ Bool) → Stands
   | .done view, [] => .done view
   | .reject, [] => .rejects
@@ -51,7 +53,7 @@ example : stands I (hearingOf I (verifier I)) [] = .hears := rfl
 example : stands I (hearingOf I (verifier I)) [.inl (.bool true)] = .says .bool := rfl
 
 example : stands I (hearingOf I (verifier I)) [.inl (.bool true), .inr false, .inl (.bool true)] =
-    .done (true, false, true) := rfl
+    .done (some (true, false, true)) := rfl
 
 -- A heard value that does not read at the node's type is a rejection.
 example : stands I (hearingOf I (verifier I)) [.inl (.nat 3)] = .rejects := rfl
@@ -62,7 +64,15 @@ def sampling : Process I (Bool × Bool × Bool) := do
   let first : Bool ← perform (hear I)
   pure (own, first, first)
 
--- A node that neither hears nor says a coin is a rejection.
-example : stands I (hearingOf I (sampling I)) [] = .rejects := rfl
+-- A node that neither hears nor says a coin ends the process with no result, and so does a
+-- stop; neither is a rejection.
+example : stands I (hearingOf I (sampling I)) [] = .done none := rfl
+
+example : stands I (hearingOf I (exit .stop : Process I (Bool × Bool × Bool))) [] = .done none :=
+  rfl
+
+-- The program's rejection is a rejection.
+example : stands I (hearingOf I (exit .reject : Process I (Bool × Bool × Bool))) [] = .rejects :=
+  rfl
 
 end DemonstrandumTests.Security.Verifier
