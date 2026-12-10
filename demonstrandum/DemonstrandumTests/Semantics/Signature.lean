@@ -132,6 +132,24 @@ example : ({ whole with functions := [inv, { twice with guarded := true }, exp, 
 example : ({ whole with types := [⟨key% "field", true⟩, ⟨key% "group", true⟩] }).holds
     extension = false := by decide
 
+-- A declaration found in a unit is found, the same, in every vocabulary that holds the unit:
+-- a type, a function, and an operation of a kind of oracle message.
+example (any : Vocabulary) (held : any.holds extension = true) :
+    any.type? key% "group" = some ⟨key% "group", false⟩ :=
+  Vocabulary.type?_of_holds held rfl
+example (any : Vocabulary) (held : any.holds extension = true) :
+    any.function? key% "group.twice" = some twice :=
+  Vocabulary.function?_of_holds held rfl
+example (any : Vocabulary) (held : any.holds vocabulary = true) :
+    any.operation? (codeword.operation .query).key = some (codeword.operation .query) :=
+  Vocabulary.operation?_of_holds held rfl
+
+-- So a coin type of a unit is a coin type of every vocabulary that holds the unit.
+example (any : Vocabulary) (held : any.holds vocabulary = true) :
+    coinType any key% "field" = true := by
+  simp [coinType, Vocabulary.type?_of_holds held (key := key% "field")
+    (declaration := ⟨key% "field", true⟩) rfl]
+
 -- Whether a type is a coin type is what its one declaration says.
 example : (coinType whole key% "field", coinType whole key% "group",
     coinType whole key% "other") = (true, false, false) := by decide
