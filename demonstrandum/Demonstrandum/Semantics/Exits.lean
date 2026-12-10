@@ -14,7 +14,6 @@ through this.
 namespace Demonstrandum
 
 open OracleSpec OracleComp
-open Quod.Datum (Exit)
 
 public section
 
@@ -30,7 +29,7 @@ lemma withExits_operation_bind {α : Type} (operation : ι)
   simp [withExits, passThrough, ExceptT.run_bind]
 
 /-- At an exit the run ends with that exit, whatever follows. -/
-lemma withExits_exit_bind {α : Type} (exit : Exit)
+lemma withExits_exit_bind {α : Type} (exit : Ending)
     (rest : control.Range exit → OracleComp (base + control) α) :
     (simulateQ (withExits pass) (liftM ((base + control).query (.inr exit)) >>= rest)).run =
       pure (.error exit) := by

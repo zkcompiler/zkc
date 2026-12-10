@@ -100,6 +100,28 @@ end
 
 mutual
 
+/-- Whether a ground type has the form of a coin type: a coin type but for its bounds, which
+may be zero. The form is what a written type has at every natural (`Ty.coinForm`); whether a
+bound is positive is a fact of the naturals of a run. -/
+def isCoinForm (coin : Key → Bool) : GroundTy → Bool
+  | .bool | .bounded _ => true
+  | .primitive key => coin key
+  | .sequence length item =>
+    everyPosition length fun position => isCoinForm coin (item position)
+  | .tuple items => isCoinFormAll coin items
+  | .nat | .bytes | .variant _ | .handle _ _ _ => false
+termination_by structural type => type
+
+/-- Whether every ground type of a list has the form of a coin type. -/
+def isCoinFormAll (coin : Key → Bool) : List GroundTy → Bool
+  | [] => true
+  | type :: rest => isCoinForm coin type && isCoinFormAll coin rest
+termination_by structural types => types
+
+end
+
+mutual
+
 /-- Whether a ground type is data: it holds no handle of an oracle message. -/
 def isData : GroundTy → Bool
   | .bool | .nat | .bytes | .bounded _ | .primitive _ => true
@@ -209,6 +231,39 @@ termination_by structural types => types
 
 end
 
+/-! ## How a run ends with no value -/
+
+/-- The three ends of a run that has no value. Code asks for two of them, the exits of the
+datum: a rejection, which is the verdict false, and a stop, where a domain condition of the
+run failed (a guarded function outside its domain, a subtraction below zero, a recast between
+types that are not one type at these naturals, a coin type with no value). The third is the
+interpreter's own: a *fault*, where the code or what it was given is not what a check of the
+written code and of its instance accepts (a position out of scope, a value of another form, a
+key with no declaration, an operation outside the interface, a count of naturals or of values
+that is not the declared one). No code asks for a fault, and a fault is what a check is to
+exclude at every natural and every typed value: where it is not known that a check can, the
+end is a stop. Both are no verdict. -/
+inductive Ending where
+  | reject
+  | stop
+  | fault
+  deriving DecidableEq
+
+/-- The end that an exit of the datum asks for. -/
+def Ending.ofExit : Exit → Ending
+  | .reject => .reject
+  | .stop => .stop
+
+/-- What is in scope, or a fault. -/
+def inScope {α : Type} : Option α → Except Ending α
+  | some value => .ok value
+  | none => .error .fault
+
+/-- What is in a domain, or a stop. -/
+def inDomain {α : Type} : Option α → Except Ending α
+  | some value => .ok value
+  | none => .error .stop
+
 /-! ## The interpretation of a vocabulary -/
 
 /-- What a function gives: a value; where it has a domain condition, perhaps none. -/
@@ -306,26 +361,28 @@ def FunctionMeanings.ofUnits {carrier : Carriers} (units : List (Meanings carrie
 set_option warn.sorry false in
 /-- A core function on universal values: the item of a sequence, a format read or written, a
 coin from bytes. A format and a coin are the interpretation's at the primitive types, and
-are made from those at every other type.
+are made from those at every other type. It ends with a fault where an argument does not
+read at its type, and with a stop where a guarded one is outside its domain.
 
 HOLE(semantics.core): the body. -/
 @[no_expose] def coreFunction {vocabulary : Vocabulary} (I : Interpretation vocabulary) (key : Key)
-    (statics : Statics) (arguments : List (Val I.carrier)) : Option (Val I.carrier) :=
+    (statics : Statics) (arguments : List (Val I.carrier)) : Except Ending (Val I.carrier) :=
   sorry
 
 /-- A function on universal values, which is how the interpreter calls it. A key of the core
 is the core function, whatever the interpretation holds. Any other key is the function of the
-vocabulary: the arguments are read at the declared types and the result is written back. None
-where the key has no function, an argument does not read, or the function has none. -/
+vocabulary: the arguments are read at the declared types and the result is written back. A
+fault where the key has no function or an argument does not read; a stop where a guarded
+function has no value there. -/
 def Interpretation.apply {vocabulary : Vocabulary} (I : Interpretation vocabulary) (key : Key)
-    (statics : Statics) (arguments : List (Val I.carrier)) : Option (Val I.carrier) :=
+    (statics : Statics) (arguments : List (Val I.carrier)) : Except Ending (Val I.carrier) :=
   if (Core.vocabulary.function? key).isSome then coreFunction I key statics arguments
   else
     match I.function? key with
-    | none => none
+    | none => .error .fault
     | some ⟨_, meaning⟩ =>
-      (decodeAll I.carrier _ arguments).bind fun typed =>
-        (meaning statics typed).toOption.map (encode I.carrier _)
+      (inScope (decodeAll I.carrier _ arguments)).bind fun typed =>
+        (inDomain (meaning statics typed).toOption).map (encode I.carrier _)
 
 /-- On arguments that were written from typed values, a function is its typed meaning: the
 reading goes away. This is the one fact that an equation between the interpreter and a
@@ -336,7 +393,7 @@ theorem Interpretation.apply_encodeAll {vocabulary : Vocabulary} (I : Interpreta
     (found : I.function? key = some ⟨declaration, meaning⟩) (statics : Statics)
     (arguments : Arguments I.carrier statics declaration.parameters) :
     I.apply key statics (encodeAll I.carrier _ arguments) =
-      (meaning statics arguments).toOption.map (encode I.carrier _) := by
+      (inDomain (meaning statics arguments).toOption).map (encode I.carrier _) := by
   unfold Interpretation.apply
   simp only [outside, Bool.false_eq_true, ↓reduceIte, found]
   rw [decodeAll_encodeAll]
@@ -398,6 +455,25 @@ def admitsTypes (coin : Key → Bool) : List TypeClass → List GroundTy → Boo
   | bound :: bounds, type :: types => ofClass coin bound type && admitsTypes coin bounds types
   | _, _ => false
 
+/-- Whether ground types have the form of the type parameters of an operation: as many as
+declared, each of the class that is asked for but for the bounds of a coin type. -/
+def admitsTypesForm (coin : Key → Bool) : List TypeClass → List GroundTy → Bool
+  | [], [] => true
+  | .coin :: bounds, type :: types => isCoinForm coin type && admitsTypesForm coin bounds types
+  | bound :: bounds, type :: types => ofClass coin bound type && admitsTypesForm coin bounds types
+  | _, _ => false
+
+/-- Whether a declaration at static values has the form of a node over a vocabulary: the
+declaration is the one in scope for its key, the naturals are as many as declared, and the
+types are of their classes but for the bounds of a coin type. These are facts of the written
+code and its instance. That a coin type's bounds are positive and that the reply type has a
+value are facts of the naturals of a run as well. -/
+def admitsForm (vocabulary : Vocabulary) (declaration : OperationDecl) (naturals : List Nat)
+    (types : List GroundTy) : Bool :=
+  vocabulary.operationInScope? declaration.key == some declaration &&
+    naturals.length == declaration.statics.naturals &&
+    admitsTypesForm vocabulary.coinType declaration.statics.types types
+
 /-- Whether a declaration at static values is a node over a vocabulary: the declaration is
 the one in scope for its key, the naturals are as many as declared, the types are admitted,
 and the reply type has a value. What answers an operation has no way to fail, so a
@@ -441,26 +517,29 @@ theorem Operation.hasReply {I : Interpretation vocabulary} (operation : Operatio
   (Bool.and_eq_true_iff.mp operation.admitted).2
 
 /-- The node of a key at static values and universal values, which is how the interpreter
-builds one; none where the key is not in scope, the static values are not admitted, or a
-value does not read at its declared type. The interpreter stops there. -/
-def Operation.ofValues? (I : Interpretation vocabulary) (key : OperationKey)
+builds one. A fault where the key is not in scope, the static values have not the form of a
+node, or a value does not read at its declared type; a stop where the form is a node's and
+a coin type's bound is zero or the reply type has no value at these naturals. -/
+def Operation.ofValues (I : Interpretation vocabulary) (key : OperationKey)
     (naturals : List Nat) (types : List GroundTy) (values : List (Val I.carrier)) :
-    Option (Operation I) :=
+    Except Ending (Operation I) :=
   match vocabulary.operationInScope? key with
-  | none => none
+  | none => .error .fault
   | some declaration =>
     if admitted : admits vocabulary declaration naturals types = true then
-      (decodeAll I.carrier _ values).map fun arguments =>
-        ⟨declaration, naturals, types, admitted, arguments⟩
-    else none
+      match decodeAll I.carrier _ values with
+      | some arguments => .ok ⟨declaration, naturals, types, admitted, arguments⟩
+      | none => .error .fault
+    else if admitsForm vocabulary declaration naturals types then .error .stop
+    else .error .fault
 
 /-- The operations, each with the type of its reply. -/
 def operations (I : Interpretation vocabulary) : OracleSpec (Operation I) :=
   fun operation => El I.carrier operation.reply
 
-/-- The exits as operations. Neither has a reply: a run ends at an exit, and the code after it
-needs no value from it, whatever its type. -/
-def control : OracleSpec Exit := fun _ => Empty
+/-- The ends of a run as operations. None has a reply: a run ends there, and the code after
+it needs no value from it, whatever its type. -/
+def control : OracleSpec Ending := fun _ => Empty
 
 /-- The one signature. -/
 abbrev signature (I : Interpretation vocabulary) := operations I + control
@@ -473,21 +552,21 @@ def perform {I : Interpretation vocabulary} (operation : Operation I) :
     Process I (El I.carrier operation.reply) :=
   liftM ((signature I).query (.inl operation))
 
-/-- An exit: the run ends here, at any type. -/
-def exit {I : Interpretation vocabulary} (which : Exit) {α : Type} : Process I α :=
+/-- An end with no value: the run ends here, at any type. -/
+def exit {I : Interpretation vocabulary} (which : Ending) {α : Type} : Process I α :=
   (liftM ((signature I).query (.inr which)) : Process I Empty) >>= fun impossible =>
     nomatch impossible
 
 /-- At an exit a process ends, whatever follows. Nothing is to be said of what follows: no
 value of the empty type reaches it. -/
-@[simp] theorem exit_bind {I : Interpretation vocabulary} (which : Exit) {α β : Type}
+@[simp] theorem exit_bind {I : Interpretation vocabulary} (which : Ending) {α β : Type}
     (rest : α → Process I β) : (exit which : Process I α) >>= rest = exit which := by
   simp only [exit, bind_assoc]
   exact congrArg _ (funext fun impossible => nomatch impossible)
 
 /-- The exit at which a process stands: the one that is its first node, if an exit is. -/
-def exitAt {I : Interpretation vocabulary} {α : Type} (process : Process I α) : Option Exit :=
-  OracleComp.construct (C := fun _ => Option Exit) (fun _ => none)
+def exitAt {I : Interpretation vocabulary} {α : Type} (process : Process I α) : Option Ending :=
+  OracleComp.construct (C := fun _ => Option Ending) (fun _ => none)
     (fun node _ _ =>
       match node with
       | .inl _ => none
@@ -496,7 +575,7 @@ def exitAt {I : Interpretation vocabulary} {α : Type} (process : Process I α) 
 /-- A process that stands at an exit is that exit: what its node says would follow is of no
 value of the empty type. -/
 theorem eq_exit_of_exitAt {I : Interpretation vocabulary} {α : Type} {process : Process I α}
-    {which : Exit} (stands : exitAt process = some which) : process = exit which := by
+    {which : Ending} (stands : exitAt process = some which) : process = exit which := by
   induction process using OracleComp.inductionOn with
   | pure value => simp [exitAt] at stands
   | query_bind node rest _ =>
@@ -529,7 +608,7 @@ abbrev ProcessOver (I : Interpretation vocabulary) (interface : List OperationKe
   OracleComp (precise I interface)
 
 /-- The handler that keeps a process to the operations that `allowed` holds of: any other
-operation is a stop. -/
+operation is a fault, since which operations code performs is read off the code. -/
 def confineTo (I : Interpretation vocabulary) (allowed : Operation I → Bool) :
     QueryImpl (signature I) (OracleComp (restrict I allowed + control)) :=
   ⟨fun
@@ -537,7 +616,7 @@ def confineTo (I : Interpretation vocabulary) (allowed : Operation I → Bool) :
       if inside : allowed operation = true then
         liftM ((restrict I allowed + control).query (.inl ⟨operation, inside⟩))
       else
-        (liftM ((restrict I allowed + control).query (.inr Exit.stop)) :
+        (liftM ((restrict I allowed + control).query (.inr Ending.fault)) :
           OracleComp (restrict I allowed + control) Empty) >>= fun impossible => nomatch impossible
     | .inr exit => liftM ((restrict I allowed + control).query (.inr exit))⟩
 

@@ -30,8 +30,8 @@ the scheme's digests, and at a position. The gate checks that the declaration is
 at those and compares the type of the goal's theorem with it; a reader of a release reads that
 module, this function, the model and the games that it names, and nothing of a proof.
 
-How a game reads an outcome: where the honest code must accept, a stop is a failure; where an
-adversary wins by an acceptance, a stop counts for the adversary. The verdict of an
+How a game reads an outcome: where the honest code must accept, a stop or a fault is a
+failure; where an adversary wins by an acceptance, either counts for the adversary. The verdict of an
 interaction is that of the side that the game runs as the honest one, and then the decision
 on the transcript: a rejection by a role that the adversary plays does not exist, since an
 adversary has no exit.

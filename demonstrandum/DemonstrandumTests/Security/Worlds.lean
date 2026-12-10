@@ -43,7 +43,7 @@ def drawWorld (I : Interpretation vocabulary) (sampling : Sampling I) :
 outcome. -/
 example (I : Interpretation vocabulary) (sampling : Sampling I) (code : Resolved)
     (naturals : List Nat) (inputs : List (Val I.carrier)) :
-    ProbComp (Except Exit (Val I.carrier)) :=
+    ProbComp (Except Ending (Val I.carrier)) :=
   (drawWorld I sampling).run
     (confine I [Core.coin.key, Core.sample.key] (meaning I code naturals inputs))
 
