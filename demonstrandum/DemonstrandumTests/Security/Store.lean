@@ -1,6 +1,7 @@
 module
 
 import Demonstrandum.Security.Spec.Model
+import Demonstrandum.Semantics.Spec.Run
 import Demonstrandum.Security.Spec.Verifier
 import DemonstrandumTests.Unwritten
 import DemonstrandumTests.KernelRfl
@@ -121,6 +122,34 @@ example (bits : Fin 3 → Bool) (items : Fin 2 → Nat) :
 -- A position that is not one of the label has no answer either.
 example (bits : Fin 3 → Bool) (items : Fin 2 → Nat) :
     Sent.answer interpretation (sent bits items) ⟨key% "word", [3], []⟩ 0 (.nat 3) = none := by
+  kernel_rfl
+
+/-! ## A run of two sides
+
+One side sends a word and the other gets it and asks it. In the run of both, the receipt is
+no node: the side that hears gets the reply of the send. So the model's world closes the run
+with the send and the query alone. -/
+
+/-- The side that sends. -/
+def sender (bits : Fin 3 → Bool) : Process interpretation Unit := do
+  let _ : Handle key% "word" [3] [] ← perform (sendWord bits)
+  pure ()
+
+/-- The side that gets the word and asks its first position. -/
+def asker : Process interpretation Bool := do
+  let handle : Handle key% "word" [3] [] ←
+    perform (⟨word.operation .receive, [3], [], rfl, ()⟩ : Operation interpretation)
+  perform (askWord handle 0)
+
+example (bits : Fin 3 → Bool) :
+    model.world.run (confine interpretation model.provides (link [0] [1] (sender bits) asker)) =
+      pure (.ok ((), bits 2)) := by
+  kernel_rfl
+
+-- A side alone, whose receipt nothing replies, is not closed: the receipt of a kind is no
+-- operation of the model's world.
+example : model.world.run (confine interpretation model.provides asker) =
+    pure (.error .fault) := by
   kernel_rfl
 
 /-! ## The ideal interaction of the theory

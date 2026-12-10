@@ -41,7 +41,10 @@ whether or not it sends an oracle message.
 
 SKELETON: real. Owed: that the run of a verifier's program and its decision under the store
 is the ideal interaction of the theory, which names a message by its place among the handles
-heard where the store names it by its place among the messages sent.
+heard where the store names it by its place among the messages sent; and the store's state
+as something that a construction of the theory reads (a referee that resolves a handle to
+its payload), which an ideal implementation gives by its name and the store, inside the
+model's world, does not yet.
 -/
 
 namespace Demonstrandum
