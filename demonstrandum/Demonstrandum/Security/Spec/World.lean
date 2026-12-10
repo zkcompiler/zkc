@@ -11,7 +11,7 @@ operations that it is allowed, in the place of a set of roles; it has no exit.
 
 What answers operations is one kind of thing: a handler with a state of its own that performs
 other operations, the probability library's `QueryImpl.Stateful`. The meaning of a package, an
-ideal implementation, a role as the peer of another and a challenger are such handlers, and
+ideal implementation, the sides that answer a side of a run and a challenger are such handlers, and
 they are put together by the library's composition: one after another, side by side, and side
 by side along a route. A world is such a handler that provides an interface, as a package
 does, and performs uniform draws only. It has no exit: what answers an operation cannot fail,

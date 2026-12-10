@@ -53,7 +53,7 @@ system. Lake writes the outputs of a package to its `.lake/` directory, which gi
 | `Demonstrandum.Semantics.Spec.Signature` | the interpretation of a vocabulary; an operation at its static values as a query; the signature of an interface |
 | `Demonstrandum.Semantics.Spec.Eval` | the meaning of a definition and of a package, and the cost of code |
 | `Demonstrandum.Semantics.Spec.Exits` | the run of a computation with the two exits, and how its outcome is read |
-| `Demonstrandum.Semantics.Spec.Run` | the run of two sides of an interaction |
+| `Demonstrandum.Semantics.Spec.Run` | the run of an interaction: one side that asks and the sides that answer it, each a set of roles with its program; the run of two sides is the run with one side that answers |
 | `Demonstrandum.Semantics.Exits` | the equations of a run with exits |
 | `Demonstrandum.Semantics.Instantiate` | the laws of written types: instantiation of a type against its evaluation, and the strict evaluation of a static expression against the total one; it imports the datum only |
 | `Demonstrandum.Security.Spec.World` | what answers the operations that a game leaves open, and an adversary |

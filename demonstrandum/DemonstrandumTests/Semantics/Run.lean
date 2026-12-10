@@ -3,10 +3,11 @@ module
 import Demonstrandum.Semantics.Spec.Run
 import Demonstrandum.Semantics.Spec.Exits
 
-/-! The run of two sides, on processes written by hand over the core operations. What is said
-in public stays an operation of the run; a private send is performed on its channel or not at
-all; the asker's own operations come first; what is heard is read at the hearer's type; three
-programs have no one run. -/
+/-! The run, on processes written by hand over the core operations. What is said in public
+stays an operation of the run; a private send is performed on its channel or not at all; the
+asker's own operations come first; what is heard is read at the hearer's type; three programs
+that are deployed apart have one run, whoever asks; which roles are one side changes what a
+player can do. -/
 
 namespace DemonstrandumTests.Semantics.Run
 
@@ -125,11 +126,11 @@ example (toFirst toSecond : Bool) :
 
 /-! ## Out of turn -/
 
--- Two nodes that both say something do not meet; a peer that is asked so rejects.
-example : (meet [0] [1] (say I true) (draw I)).isNone = true := rfl
-
--- A send on another channel does not meet a node that waits on this one.
-example : (meet [0] [1] (tell I 0 1 true) (told I 2 1)).isNone = true := rfl
+-- A send on another channel is not handed over to a node that waits on this one, and two
+-- sends are not handed over to each other.
+example : (handOver (tell I 0 1 true) (told I 2 1)).isNone = true := rfl
+example : (handOver (tell I 0 1 true) (tell I 0 1 true)).isNone = true := rfl
+example : (handOver (tell I 0 1 true) (told I 0 1)).isSome = true := rfl
 
 /-- A side that says something where the other side says something: the outcome of the run
 is a rejection. -/
@@ -158,49 +159,185 @@ example :
     let _ ← liftM ((operations I).query (sayBelow200 I 150))
     pure (.error .reject)) := rfl
 
-/-! ## Three programs have no one run
+/-! ## Three programs apart
 
 Three roles. In order: the third tells the first, the second tells the third, the first tells
-the third. The first and the second say nothing to each other. Put together with the third
-first, either of them runs to the end with the one left. Put together with each other first,
-their nodes come in the order of the one that asks, and the third takes them in the other
-order: the run of three honest programs is a rejection, from either side and in either
-order. -/
+the third. The first and the second say nothing to each other. Each is a side of its own:
+the run ends with every send given, whichever of them asks and in whichever order the other
+two stand. -/
 
-def first : Process I Bool := do
+def first : Process I (List Bool) := do
   let got : Bool ← perform (told I 2 0)
   let _ : Unit ← perform (tell I 0 2 got)
-  pure got
+  pure [got]
 
-def second : Process I Unit := do
+def second : Process I (List Bool) := do
   let _ : Unit ← perform (tell I 1 2 true)
-  pure ()
+  pure []
 
-def third : Process I (Bool × Bool) := do
+def third : Process I (List Bool) := do
   let _ : Unit ← perform (tell I 2 0 false)
   let fromSecond : Bool ← perform (told I 1 2)
   let fromFirst : Bool ← perform (told I 0 2)
-  pure (fromSecond, fromFirst)
+  pure [fromSecond, fromFirst]
 
-example : link [0, 2] [1] (link [0] [2] (first I) (third I)) (second I) =
-    pure ((false, (true, false)), ()) := rfl
+example : run [0] (first I) [([1], second I), ([2], third I)] =
+    pure ([false], [[], [true, false]]) := rfl
+example : run [0] (first I) [([2], third I), ([1], second I)] =
+    pure ([false], [[true, false], []]) := rfl
+example : run [1] (second I) [([0], first I), ([2], third I)] =
+    pure ([], [[false], [true, false]]) := rfl
+example : run [1] (second I) [([2], third I), ([0], first I)] =
+    pure ([], [[true, false], [false]]) := rfl
+example : run [2] (third I) [([0], first I), ([1], second I)] =
+    pure ([true, false], [[false], []]) := rfl
+example : run [2] (third I) [([1], second I), ([0], first I)] =
+    pure ([true, false], [[], [false]]) := rfl
 
-example : link [1, 2] [0] (link [1] [2] (second I) (third I)) (first I) =
-    pure (((), (true, false)), false) := rfl
-
+/-- The run of two of them is one process, with the nodes of the two in one order: those of
+the one that asked first. As one side against the third it is out of turn, though all three
+are honest. So the sides of a run are kept apart, and the run of a run is not the run of
+three. -/
 example :
     (simulateQ (exits I)
       (link [0, 1] [2] (link [0] [1] (first I) (second I)) (third I))).run =
     pure (.error .reject) := rfl
 
-example :
-    (simulateQ (exits I)
-      (link [0, 1] [2] (link [1] [0] (second I) (first I)) (third I))).run =
-    pure (.error .reject) := rfl
+/-- A side that is asked asks another in turn and waits meanwhile; the chain is as long as
+the sides allow. With no side left to ask in turn, the third, which needs the second before
+it gets from the first, is not answered. -/
+example : (simulateQ (exits I) ((simulateQ
+    (⟨fun
+      | .inr which => liftM (exit which : Process I Empty)
+      | .inl asked => answer [0] 0 [0] asked⟩ :
+        QueryImpl.Stateful (signature I) (signature I) (Sides I (List Bool)))
+    (first I)).run [([1], some (second I)), ([2], some (third I))])).run =
+      pure (.error .reject) := rfl
 
-example :
-    (simulateQ (exits I)
-      (link [2] [0, 1] (third I) (link [0] [1] (first I) (second I)))).run =
+/-! ## Said in public among three
+
+Performed once, as the operation of the one who says it, and heard by both others; whoever
+says it. -/
+
+def hearsOnce : Process I (List Bool) := do
+  let heard : Bool ← perform (hear I)
+  pure [heard]
+
+def saysOnce (value : Bool) : Process I (List Bool) := do
+  let _ : Unit ← perform (say I value)
+  pure []
+
+def drawsOnce : Process I (List Bool) := do
+  let coin : Bool ← perform (draw I)
+  pure [coin]
+
+def getsCoin : Process I (List Bool) := do
+  let coin : Bool ← perform (getCoin I)
+  pure [coin]
+
+example : run [0] (saysOnce I true) [([1], hearsOnce I), ([2], hearsOnce I)] = (do
+    let _ : Unit ← perform (say I true)
+    pure ([], [[true], [true]])) := rfl
+
+example : run [0] (hearsOnce I) [([1], hearsOnce I), ([2], saysOnce I false)] = (do
+    let _ : Unit ← perform (say I false)
+    pure ([false], [[false], []])) := rfl
+
+example : run [0] (getsCoin I) [([1], drawsOnce I), ([2], getsCoin I)] = (do
+    let coin : Bool ← perform (draw I)
+    pure ([coin], [[coin], [coin]])) := rfl
+
+-- No side of the run says it: all three hear a role outside, once.
+example : run [0] (hearsOnce I) [([1], hearsOnce I), ([2], hearsOnce I)] = (do
+    let heard : Bool ← perform (hear I)
+    pure ([heard], [[heard], [heard]])) := rfl
+
+-- Two say at once: a rejection, and nothing is performed.
+example : (simulateQ (exits I)
+    (run [0] (hearsOnce I) [([1], saysOnce I true), ([2], saysOnce I true)])).run =
+      pure (.error .reject) := rfl
+
+-- A side that has ended when something is said in public: a rejection, and nothing is
+-- performed.
+example : (simulateQ (exits I)
+    (run [0] (saysOnce I true) [([1], hearsOnce I), ([2], pure [])])).run =
+      pure (.error .reject) := rfl
+
+/-! ## After the side that asks has ended
+
+The sides that answer still give to each other, in either order of the two. -/
+
+def starts : Process I (List Bool) := do
+  let _ : Unit ← perform (tell I 0 1 true)
+  pure []
+
+def passesOn : Process I (List Bool) := do
+  let got : Bool ← perform (told I 0 1)
+  let _ : Unit ← perform (tell I 1 2 got)
+  pure [got]
+
+def lastOne : Process I (List Bool) := do
+  let got : Bool ← perform (told I 1 2)
+  pure [got]
+
+example : run [0] (starts I) [([1], passesOn I), ([2], lastOne I)] =
+    pure ([], [[true], [true]]) := rfl
+example : run [0] (starts I) [([2], lastOne I), ([1], passesOn I)] =
+    pure ([], [[true], [true]]) := rfl
+
+/-! ## A sender that the side does not hold
+
+A side that names a sender of another side sends nothing: the node is an operation of its
+own, and the side that waits for the send is never given it. -/
+
+example : (simulateQ (exits I)
+    (run [0] (perform (tell I 1 2 true)) [([1], (pure [] : Process I (List Bool))),
+      ([2], lastOne I)])).run = (do
+    let _ ← liftM ((operations I).query (tell I 1 2 true))
+    pure (.error .reject)) := rfl
+
+/-! ## Which roles are one side
+
+A description: 0 sends to 1, 0 sends to 2, 1 answers 0, 2 answers 0. The honest program of 0
+runs to the same results against the programs of 1 and 2 apart and against the one program of
+both. A player in the place of 0 that sends to 2 first, and makes what it sends to 1 from the
+answer of 2, is answered by the two apart and is out of turn against the one program. -/
+
+def answers (own : Nat) : Process I (List Bool) := do
+  let got : Bool ← perform (told I 0 own)
+  let _ : Unit ← perform (tell I own 0 (!got))
+  pure [got]
+
+/-- The one program of the roles 1 and 2, in the order of the description. -/
+def bothAnswer : Process I (List Bool) := do
+  let first : Bool ← perform (told I 0 1)
+  let second : Bool ← perform (told I 0 2)
+  let _ : Unit ← perform (tell I 1 0 (!first))
+  let _ : Unit ← perform (tell I 2 0 (!second))
+  pure [first, second]
+
+def inOrder : Process I (List Bool) := do
+  let _ : Unit ← perform (tell I 0 1 true)
+  let _ : Unit ← perform (tell I 0 2 true)
+  let first : Bool ← perform (told I 1 0)
+  let second : Bool ← perform (told I 2 0)
+  pure [first, second]
+
+def secondFirst : Process I (List Bool) := do
+  let _ : Unit ← perform (tell I 0 2 true)
+  let second : Bool ← perform (told I 2 0)
+  let _ : Unit ← perform (tell I 0 1 second)
+  let first : Bool ← perform (told I 1 0)
+  pure [first, second]
+
+example : run [0] (inOrder I) [([1], answers I 1), ([2], answers I 2)] =
+    pure ([false, false], [[true], [true]]) := rfl
+example : run [0] (inOrder I) [([1, 2], bothAnswer I)] =
+    pure ([false, false], [[true, true]]) := rfl
+
+example : run [0] (secondFirst I) [([1], answers I 1), ([2], answers I 2)] =
+    pure ([true, false], [[false], [true]]) := rfl
+example : (simulateQ (exits I) (run [0] (secondFirst I) [([1, 2], bothAnswer I)])).run =
     pure (.error .reject) := rfl
 
 /-! ## A stop of the side that answers

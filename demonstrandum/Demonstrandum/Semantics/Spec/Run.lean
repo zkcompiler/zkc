@@ -6,39 +6,51 @@ public import Demonstrandum.Semantics.Spec.Exits
 /-!
 # The run of an interaction
 
-The program of a set of roles is a process. Some of its nodes concern the roles outside: it
+The program of a set of roles is a process. Some of its nodes concern roles outside it: it
 says something in public or hears it, and it sends to a role outside in private or gets what
 one sent. Every other node is its own.
 
-The run of two sides is one construction. A process of one side becomes what answers the
-other: a handler whose state is what is left of the process, the library's handler with a
-state. Asked at a node that concerns it, it runs its process up to the next node that
-concerns the asker, and the two nodes meet: what is said in public is performed once, as the
-operation of the one who says it, and both go on; a private send gives its value to the one
-who gets it and performs nothing. Two nodes that do not meet end the run by a rejection: a
-side that is asked out of turn rejects. What a side hears is read at the type of its own
-node, whatever type the other side said it at: a value that does not read there ends the run
-by a rejection.
+A side is a set of roles with the one program of the set. A run is of one side that asks and
+of the sides that answer it. The side that asks is folded by the library's fold; the sides
+that answer are the state of one handler, the library's handler with a state. Asked at a node
+that concerns a side, the handler runs that side up to its next node that concerns a side
+that waits, and the two nodes meet:
+
+- what is said in public is performed once, as the operation of the one who says it, when
+  every other side stands at the node that hears it, and each goes on with it;
+- a private send gives its value to the side that gets it and performs nothing.
+
+A side that is asked may need another side first: it sends to it, or gets from it. Then it
+asks that side in turn and waits meanwhile, and a side that waits is not asked. A chain of
+sides that wait holds each side once, so the number of sides bounds it. Nothing here orders
+the sides by a schedule: what happens next is what the side that asks needs.
+
+Two nodes that do not meet end the run by a rejection, and so does a node toward a side that
+has ended: a side that is asked out of turn rejects. What a side hears is read at the type of
+its own node, whatever type the other side said it at: a value that does not read there ends
+the run by a rejection. A private send is of the side that holds its sender: a side that
+names a sender of another side sends nothing.
 
 So an honest prover with an honest verifier, an adversary with an honest verifier and an
-honest prover with an adversary are one shape, `link`. What the two sides say in public is
-still a node of their run, and so is a private send to a role outside both.
+honest prover with an adversary are one shape, `link`: the run with one side that answers.
+What the sides say in public is still a node of their run, and so is a private send to a role
+outside all of them.
 
-A run is of two sides, and a side is a set of roles with one program. Three programs that are
-run by `link` twice have no one run: the result depends on which two are put together first.
-Two roles that say nothing to each other, put together, come in one order, the nodes of the
-one that asks first; where the third takes their nodes in another order the run is a
-rejection, though all three are honest. So `link` is not the run of roles that are deployed
-apart from each other, which is not defined here.
+Which roles are one side is a choice with a meaning. The one program of two roles takes their
+steps in the order of the description. Two sides apart are each asked when the one that asks
+needs them: a player against two honest roles that are deployed apart may have the answer of
+the second before it sends to the first, which the one program of both refuses as out of
+turn. A game says which honest roles are one side.
 
-The order of the run: between two nodes that concern the other side, the asker's own nodes
-come first. So the run of the programs of two sets of roles of a description and the program
-of their union may differ in the order of the two sides' own operations, and are not equal as
-processes.
+The order of the run: between two nodes that concern another side, the own nodes of the side
+that asks come first. So the run of the programs of several sets of roles of a description
+and the program of their union may differ in the order of the sides' own operations, and are
+not equal as processes.
 
-SKELETON: real. Owed, with the interpreter: the law that relates the two. It is an equality
-of outcomes: under every world whose answers to the own operations of the two sides commute,
-the run of the two programs and the program of the union have the same outcome.
+SKELETON: real. Owed, with the interpreter: the law that relates the two, for programs of
+one description. It is an equality of outcomes: under every world whose answers to the own
+operations of the sides commute, the run of the programs and the program of the union have
+the same outcome.
 -/
 
 namespace Demonstrandum
@@ -74,126 +86,301 @@ def Operation.said (operation : Operation I) (reply : El I.carrier operation.rep
   | .given => operation.given
   | .reply => some (encode I.carrier _ reply)
 
-/-! ## The nodes that concern the other side -/
+/-! ## Whom a node concerns -/
 
-/-- How a node of one side concerns the other. -/
-inductive Crossing where
-  /-- It says something in public, which the other hears by the operation `hearing`. -/
-  | says (hearing : OperationKey) (said : Core.Said)
-  /-- It hears what a role outside it says in public. -/
-  | hears
-  /-- It sends to a role of the other side in private. -/
-  | tells
-  /-- It gets what a role of the other side sent to it in private. -/
-  | told
+/-- Whom a node of a side concerns. -/
+inductive Concern where
+  /-- Nobody else: it is the side's own. -/
+  | own
+  /-- Every side: something is said in public. -/
+  | everyone (part : Core.Public)
+  /-- The role at the other end of its channel: a private send by a role of the side, or the
+  getting of one by a role of the side. -/
+  | role (address : Nat)
 
-/-- How a node of the side that plays the roles at the addresses `own` concerns the side that
-plays those at `other`; none for a node of its own. A private send concerns the other side
-where its channel runs between the two. -/
-def crossing (own other : List Nat) (operation : Operation I) : Option Crossing :=
+/-- Whom a node of the side that plays the roles at the addresses `own` concerns. A private
+send whose sender the side does not hold, and the getting of one whose receiver it does not
+hold, are its own operations: nothing is given by them. -/
+def concern (own : List Nat) (operation : Operation I) : Concern :=
   match Core.publicPart operation.declaration.key with
-  | some (.says hearing said) => some (.says hearing said)
-  | some .hears => some .hears
+  | some part => .everyone part
   | none =>
     match operation.naturals with
     | [sender, receiver] =>
-      if operation.declaration.key = Core.sendTo.key && own.contains sender &&
-          other.contains receiver then some .tells
-      else if operation.declaration.key = Core.receiveFrom.key && other.contains sender &&
-          own.contains receiver then some .told
-      else none
-    | _ => none
+      if operation.declaration.key = Core.sendTo.key && own.contains sender then .role receiver
+      else if operation.declaration.key = Core.receiveFrom.key && own.contains receiver then
+        .role sender
+      else .own
+    | _ => .own
 
-/-- Two nodes meet, one of each side: what the run performs, and the reply of each. None
-where they do not meet. What is said in public is performed as the node of the one who says
-it; what both hear is performed once; a private send performs nothing. Whether two nodes
-meet is decided by their keys and, for a private send, its channel; the value that crosses
-is then read at the type of the node that hears it. -/
-def meet (own other : List Nat) (asked standing : Operation I) :
+/-- A private send and the node that gets it, on one channel: the reply of each. None where
+the two are not a send and its getting on one channel. Nothing is performed; the value is
+read at the type of the node that gets it. -/
+def handOver (asked standing : Operation I) :
     Option (Process I (El I.carrier asked.reply × El I.carrier standing.reply)) :=
-  match crossing own other asked, crossing other own standing with
-  | some (.says hearing said), some .hears =>
-    if standing.declaration.key = hearing then some do
-      let reply ← perform asked
-      let heard ← readAt standing.reply (asked.said reply said)
-      pure (reply, heard)
-    else none
-  | some .hears, some (.says hearing said) =>
-    if asked.declaration.key = hearing then some do
-      let reply ← perform standing
-      let heard ← readAt asked.reply (standing.said reply said)
-      pure (heard, reply)
-    else none
-  | some .hears, some .hears =>
-    if asked.declaration.key = standing.declaration.key then some do
-      let reply ← perform asked
-      let same ← readAt standing.reply (some (encode I.carrier _ reply))
-      pure (reply, same)
-    else none
-  | some .tells, some .told =>
-    if asked.naturals = standing.naturals then some do
+  if asked.naturals = standing.naturals then
+    if asked.declaration.key = Core.sendTo.key &&
+        standing.declaration.key = Core.receiveFrom.key then some do
       let nothing ← readAt asked.reply (some (.tuple []))
       let given ← readAt standing.reply asked.given
       pure (nothing, given)
-    else none
-  | some .told, some .tells =>
-    if asked.naturals = standing.naturals then some do
+    else if asked.declaration.key = Core.receiveFrom.key &&
+        standing.declaration.key = Core.sendTo.key then some do
       let given ← readAt asked.reply standing.given
       let nothing ← readAt standing.reply (some (.tuple []))
       pure (given, nothing)
     else none
-  | _, _ => none
+  else none
 
-/-! ## A process as what answers the other side -/
+/-! ## The sides that answer -/
 
-/-- Where a process stands: at its result, or at a node that concerns the other side. -/
+/-- The sides that answer: the addresses of the roles of each, and what is left of its
+process; none while the side waits for an answer of its own. -/
+abbrev Sides (I : Interpretation vocabulary) (β : Type) :=
+  List (List Nat × Option (Process I β))
+
+variable {β : Type}
+
+/-- The place of the side that holds an address. -/
+def Sides.holder : Sides I β → Nat → Option Nat
+  | [], _ => none
+  | (own, _) :: rest, address =>
+    if own.contains address then some 0 else (Sides.holder rest address).map (· + 1)
+
+/-- The side at a place that does not wait: its addresses and its process, and the sides with
+that side waiting. -/
+def Sides.take : Sides I β → Nat → Option (List Nat × Process I β × Sides I β)
+  | [], _ => none
+  | (own, slot) :: rest, 0 => slot.map fun process => (own, process, (own, none) :: rest)
+  | side :: rest, index + 1 =>
+    (Sides.take rest index).map fun (own, process, others) => (own, process, side :: others)
+
+/-- The sides with the side at a place going on as a process. -/
+def Sides.put : Sides I β → Nat → Process I β → Sides I β
+  | [], _, _ => []
+  | (own, _) :: rest, 0, process => (own, some process) :: rest
+  | side :: rest, index + 1, process => side :: Sides.put rest index process
+
+/-- A computation of what answers: over the sides, performing operations. -/
+abbrev Answering (I : Interpretation vocabulary) (β : Type) := StateT (Sides I β) (Process I)
+
+/-- The run ends by a rejection. -/
+def refuse {α : Type} : Answering I β α := liftM (exit .reject : Process I α)
+
+/-- What answers a node, given the addresses of the side that asks it. -/
+abbrev Answer (I : Interpretation vocabulary) (β : Type) :=
+  (asker : List Nat) → (asked : Operation I) → Answering I β (El I.carrier asked.reply)
+
+/-- Where a process stands: at its result, or at a node that concerns a side that waits. -/
 inductive Standing (I : Interpretation vocabulary) (α : Type) where
   | done (result : α)
   | asks (operation : Operation I) (next : El I.carrier operation.reply → Process I α)
 
-/-- A process run up to its next node that concerns the other side: its own nodes are
-performed, and an exit ends the run. -/
-def advance (own other : List Nat) {α : Type} : Process I α → Process I (Standing I α) :=
-  OracleComp.construct (C := fun _ => Process I (Standing I α))
+/-- A side run up to where it stands. Its own nodes are performed, and so is a private send to
+a role that no side holds; an exit ends the run. A node toward a side that does not wait is
+asked of it by `inner`, and the side goes on with the answer. It stands at a node that
+concerns everyone, at one toward a side that waits, and at one toward the side at `outer`,
+which asks first and waits throughout. -/
+def advance (outer own : List Nat) (inner : Answer I β) :
+    Process I β → Answering I β (Standing I β) :=
+  OracleComp.construct (C := fun _ => Answering I β (Standing I β))
     (fun result => pure (.done result))
     (fun asked next rest =>
       match asked with
       | .inl operation =>
-        match crossing own other operation with
-        | some _ => pure (.asks operation next)
-        | none => perform operation >>= rest
-      | .inr which => exit which)
+        match concern own operation with
+        | .own => liftM (perform operation) >>= rest
+        | .everyone _ => pure (.asks operation next)
+        | .role address => StateT.mk fun sides =>
+          match sides.holder address with
+          | none =>
+            if outer.contains address then pure (.asks operation next, sides)
+            else (liftM (perform operation) >>= rest).run sides
+          | some index =>
+            match sides.take index with
+            | none => pure (.asks operation next, sides)
+            | some _ => (inner own operation >>= rest).run sides
+      | .inr which => liftM (exit which : Process I (Standing I β)))
 
-/-- A process of the side at `own` as what answers the side at `other`: its state is what is
-left of the process. A node of the asker that does not concern this side passes through. At
-one that does, the process runs up to its own next such node and the two meet; where they do
-not, or the process has ended, the run ends by a rejection. -/
-def peer (own other : List Nat) {β : Type} :
-    QueryImpl.Stateful (signature I) (signature I) (Process I β) :=
+/-! ## What is said in public -/
+
+/-- A side where it stands, with its place and its addresses. -/
+abbrev Stood (I : Interpretation vocabulary) (β : Type) := Nat × List Nat × Standing I β
+
+/-- Every side that does not wait, from a place on, each run up to where it stands. Each
+waits from then on, until what is said is given to it. -/
+def standFrom (run : List Nat → Process I β → Answering I β (Standing I β)) :
+    (remaining index : Nat) → Answering I β (List (Stood I β))
+  | 0, _ => pure []
+  | remaining + 1, index => StateT.mk fun sides =>
+    match sides.take index with
+    | none => (standFrom run remaining (index + 1)).run sides
+    | some (own, process, others) => (do
+        let standing ← run own process
+        let rest ← standFrom run remaining (index + 1)
+        pure ((index, own, standing) :: rest)).run others
+
+/-- A side that stands at the node that hears by the operation `key`: its place, and how it
+goes on with what it hears, read at the type of its own node. None for a side that stands
+elsewhere or has ended. -/
+def hearer (key : OperationKey) :
+    Stood I β → Option (Nat × (Option (Val I.carrier) → Process I (Process I β)))
+  | (index, own, .asks standing next) =>
+    match concern own standing with
+    | .everyone .hears =>
+      if standing.declaration.key = key then
+        some (index, fun value => next <$> readAt standing.reply value)
+      else none
+    | _ => none
+  | (_, _, .done _) => none
+
+/-- Each side that hears goes on with the value. -/
+def giveAll (value : Option (Val I.carrier)) :
+    List (Nat × (Option (Val I.carrier) → Process I (Process I β))) → Answering I β Unit
+  | [] => pure ()
+  | (index, goOn) :: rest => do
+    let process ← liftM (goOn value)
+    modify (Sides.put · index process)
+    giveAll value rest
+
+/-- Whether a side stands at a node that says something in public. -/
+def isSayer : Stood I β → Bool
+  | (_, own, .asks standing _) =>
+    match concern own standing with
+    | .everyone (.says _ _) => true
+    | _ => false
+  | _ => false
+
+/-- What is said in public, among the side that asks and every side that answers, each where
+it stands. One says and every other hears by the operation of what is said: the node of the
+one that says is performed, once. Or none of them says and all hear a role outside by one
+operation: that operation is performed, once. Anything else is a rejection, and then nothing
+is performed. -/
+def broadcast (asked : Operation I) (part : Core.Public) (stood : List (Stood I β)) :
+    Answering I β (El I.carrier asked.reply) :=
+  match part with
+  | .says hearing said =>
+    match stood.mapM (hearer hearing) with
+    | none => refuse
+    | some hearers => do
+      let reply ← liftM (perform asked)
+      giveAll (asked.said reply said) hearers
+      pure reply
+  | .hears =>
+    match stood.partition isSayer with
+    | ([], all) =>
+      match all.mapM (hearer asked.declaration.key) with
+      | none => refuse
+      | some hearers => do
+        let reply ← liftM (perform asked)
+        giveAll (some (encode I.carrier _ reply)) hearers
+        pure reply
+    | ([(index, own, .asks standing next)], others) =>
+      match concern own standing with
+      | .everyone (.says hearing said) =>
+        if asked.declaration.key = hearing then
+          match others.mapM (hearer hearing) with
+          | none => refuse
+          | some hearers => do
+            let reply ← liftM (perform standing)
+            let heard ← liftM (readAt asked.reply (standing.said reply said))
+            modify (Sides.put · index (next reply))
+            giveAll (standing.said reply said) hearers
+            pure heard
+        else refuse
+      | _ => refuse
+    | _ => refuse
+
+/-! ## The handler -/
+
+/-- The sides answer a node. A node of the asker's own is performed, and so is a private send
+to a role that no side holds. What is said in public is among all of them. A private send is
+between the asker and the side that holds the other end of its channel: that side is run up
+to where it stands, asking the others by `inner` on its way, and the two nodes hand over. -/
+def answerWith (outer : List Nat) (inner : Answer I β) : Answer I β :=
+  fun asker asked =>
+    match concern asker asked with
+    | .own => liftM (perform asked)
+    | .everyone part => StateT.mk fun sides => (do
+        let stood ← standFrom (fun own => advance outer own inner) sides.length 0
+        broadcast asked part stood).run sides
+    | .role address => StateT.mk fun sides =>
+      match sides.holder address with
+      | none => (liftM (perform asked) : Answering I β _).run sides
+      | some index =>
+        match sides.take index with
+        | none => (refuse : Answering I β _).run sides
+        | some (own, process, others) => (do
+            match ← advance outer own inner process with
+            | .done _ => refuse
+            | .asks standing next =>
+              match concern own standing with
+              | .role back =>
+                if asker.contains back then
+                  match handOver asked standing with
+                  | none => refuse
+                  | some exchange => do
+                    let (toAsked, toStanding) ← liftM exchange
+                    modify (Sides.put · index (next toStanding))
+                    pure toAsked
+                else refuse
+              | _ => refuse).run others
+
+/-- The sides answer, where a side that is asked may ask in turn through a chain of `depth`
+more sides. With none left to ask in turn, a side that needs another is not answered. -/
+def answer (outer : List Nat) : (depth : Nat) → Answer I β
+  | 0 => answerWith outer fun _ _ => refuse
+  | depth + 1 => answerWith outer (answer outer depth)
+
+/-- The sides as what answers the side at the addresses `outer`: the library's handler with a
+state, whose state is the sides. -/
+def peers (outer : List Nat) (depth : Nat) :
+    QueryImpl.Stateful (signature I) (signature I) (Sides I β) :=
   ⟨fun
     | .inr which => liftM (exit which : Process I Empty)
-    | .inl asked =>
-      match crossing other own asked with
-      | none => liftM (perform asked)
-      | some _ => StateT.mk fun partner => do
-        match ← advance own other partner with
-        | .done _ => exit .reject
-        | .asks standing next =>
-          match meet other own asked standing with
-          | none => exit .reject
-          | some exchange => do
-            let (toAsked, toStanding) ← exchange
-            pure (toAsked, next toStanding)⟩
+    | .inl asked => answer outer depth outer asked⟩
 
-/-- The run of two sides: the first, which plays the roles at the addresses `left`, asks; the
-second, at `right`, answers as its peer. The result is the results of both. After the first
-ends, the second runs to its end; a node of it that still concerns the first is a rejection. -/
-def link (left right : List Nat) {α β : Type} (first : Process I α) (second : Process I β) :
+/-- A side run to its end, after the side that asked has ended: the others answer it. A
+rejection where it stands at a node that nobody answers any more. -/
+def finishAt (outer : List Nat) (depth index : Nat) : Answering I β β :=
+  StateT.mk fun sides =>
+    match sides.take index with
+    | none => (refuse : Answering I β _).run sides
+    | some (own, process, others) => (do
+        match ← advance outer own (answer outer depth) process with
+        | .done result =>
+          modify (Sides.put · index (pure result))
+          pure result
+        | .asks _ _ => refuse).run others
+
+/-- The sides from a place on, each run to its end, in order. -/
+def finishFrom (outer : List Nat) (depth : Nat) :
+    (remaining index : Nat) → Answering I β (List β)
+  | 0, _ => pure []
+  | remaining + 1, index => do
+    let result ← finishAt outer depth index
+    let rest ← finishFrom outer depth remaining (index + 1)
+    pure (result :: rest)
+
+/-! ## The run -/
+
+/-- The run of the side that plays the roles at the addresses `outer` with the sides that
+answer it, each with its addresses. The result is the result of the first and those of the
+sides, in their order. After the first ends, each side runs to its end. -/
+def run {α : Type} (outer : List Nat) (first : Process I α)
+    (sides : List (List Nat × Process I β)) : Process I (α × List β) := do
+  let (result, rest) ← (peers outer sides.length).runState
+    (sides.map fun side => (side.1, some side.2)) first
+  let (results, _) ← (finishFrom outer sides.length sides.length 0).run rest
+  pure (result, results)
+
+/-- The run of two sides: the run with one side that answers. The first, at the addresses
+`left`, asks; the second, at `right`, answers. The result is the results of both. -/
+def link (left right : List Nat) {α : Type} (first : Process I α) (second : Process I β) :
     Process I (α × β) := do
-  let (result, rest) ← (peer right left).runState second first
-  match ← advance right left rest with
-  | .done other => pure (result, other)
-  | .asks _ _ => exit .reject
+  let (result, rest) ← (peers left 1).runState [(right, some second)] first
+  let (other, _) ← (finishAt left 1 0).run rest
+  pure (result, other)
 
 end
 
