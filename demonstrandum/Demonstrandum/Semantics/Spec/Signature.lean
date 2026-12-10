@@ -32,7 +32,10 @@ bytes, the item of a sequence) mean the same in every model: no interpretation g
 none can replace them.
 
 SKELETON: real, except the core functions, a hole. Owed: that the meaning of checked code
-has no operation outside its interface (with `eval`).
+has no operation outside its interface (with `eval`); that a kind of data as it is written
+holds, is asked at and answers data at every ground instance whose types are of its classes;
+the class of a function's family, which is declared and which nothing reads yet (a format is
+of data, and no check of a use says so).
 -/
 
 namespace Demonstrandum

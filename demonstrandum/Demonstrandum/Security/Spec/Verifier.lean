@@ -49,8 +49,9 @@ sampling; the law that the decision of checked code is never ended by the readin
 position or of an answer, which here ends it with no output; the handles of a claim, with
 the messages behind them as part of what a game is played at; and, of the games of the
 properties, that a view or an output of none counts for the adversary. What is said in
-plain is data by the node's admission, so no node of a program hears in plain a value that
-holds a handle: the refusal of such a value here is of a value that no node could read.
+plain is data by the node's admission, so no plain receive of a program is at a type that
+holds a handle. The refusal here of a plain value that holds a handle is what keeps the
+receive of a kind from reading, as its oracle message, a handle that was said in plain.
 -/
 
 namespace Demonstrandum

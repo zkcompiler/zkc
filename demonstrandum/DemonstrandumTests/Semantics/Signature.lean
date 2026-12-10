@@ -273,9 +273,13 @@ def nested : KindDecl := ⟨key% "nested", ⟨0, []⟩, codeword.handle, .bool, 
 -- A kind that is not of data has no node, whatever it is at.
 example : admits { vocabulary with kinds := [codeword, nested] } (nested.operation .receive)
     [] [] = false := rfl
-example : admits { vocabulary with kinds := [codeword, { codeword with statics := ⟨1, [.any]⟩ }] }
+example : admits { vocabulary with kinds := [{ codeword with statics := ⟨1, [.any]⟩ }] }
     (({ codeword with statics := ⟨1, [.any]⟩ } : KindDecl).operation .receive) [4] [.bool] =
     false := rfl
+
+-- The kind of data, at a ground instance of data, holds data.
+example : codeword.isData = true := rfl
+example : isData ((Statics.ofTypes [4] [.bool]).ground codeword.payload) = true := rfl
 
 -- Static values of another number are no node.
 example : admits vocabulary Core.coin [] [] = false := rfl
