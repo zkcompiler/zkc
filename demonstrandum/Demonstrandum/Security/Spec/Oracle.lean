@@ -159,6 +159,11 @@ def Heard.unsalted {Salt Payload : Label → Type} :
   | .plain value => .plain value
   | .oracle label handle => .oracle label ((), handle.2)
 
+/-- Handles at salted payloads, with no salt. -/
+def Handles.unsalted {Salt Payload : Label → Type} (table : Handles Label (Salted Salt Payload)) :
+    Handles Label (Salted (fun _ => Unit) Payload) :=
+  table.map fun entry => ⟨entry.1, ((), entry.2.2)⟩
+
 /-- Queries of salted payloads answered by reading the payload. -/
 def reads {Salt Payload : Label → Type}
     (read : (label : Label) → Payload label → Position label → Reply label) :

@@ -67,7 +67,6 @@ that fills a hole changes that list.
 | `security.stateRestoration` | `RoundByRound.stateRestoration_of_errors` | `demonstrandum/Demonstrandum/Security/StateRestoration.lean` | the proof of the route from round by round to state restoration |
 | `security.commitment` | `Package.committed_le` | `demonstrandum/Demonstrandum/Security/Commitment.lean` | the proof of the law of the commitment route |
 | `security.line` | `Line.nonInteractive_le` | `demonstrandum/Demonstrandum/Security/Line.lean` | the proof of the law of the route of a line |
-| `security.salt` | `RoundByRound.salted` | `demonstrandum/Demonstrandum/Security/Oracle.lean` | the round-by-round record at every salt from the one with no salt |
 
 Parts that have no declaration yet are not holes and are not listed: the canonical bytes of
 definitions, descriptions, linked items and schemes; the derivation of readable definitions;

@@ -75,11 +75,6 @@ section Unsalted
 variable {Plain Label CoinType : Type} {Coin : CoinType → Type} {Position Reply : Label → Type}
   {View : Type} {Salt Payload : Label → Type}
 
-/-- Handles at salted payloads, with no salt. -/
-def Handles.unsalted (table : Handles Label (Salted Salt Payload)) :
-    Handles Label (Salted (fun _ => Unit) Payload) :=
-  table.map fun entry => ⟨entry.1, ((), entry.2.2)⟩
-
 /-- Leaving the salts out of handles in sequence leaves them out of each part. -/
 theorem Handles.unsalted_append (table more : Handles Label (Salted Salt Payload)) :
     Handles.unsalted (table ++ more) = Handles.unsalted table ++ Handles.unsalted more :=

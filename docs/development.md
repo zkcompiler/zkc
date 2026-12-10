@@ -70,7 +70,7 @@ system. Lake writes the outputs of a package to its `.lake/` directory, which gi
 | `Demonstrandum.Security.Spec.Line` | the line of a transcript, the non-interactive game of a line, and the built player of its route to state restoration |
 | `Demonstrandum.Security.StateRestoration` | the route from round by round to state restoration |
 | `Demonstrandum.Security.Line` | the route of a line, from the non-interactive game to state restoration |
-| `Demonstrandum.Security.Oracle` | the round-by-round record of an ideal interaction at every salt |
+| `Demonstrandum.Security.Oracle` | the round-by-round record of an ideal interaction at every salt, with the lemmas that neither the hearing process nor the decision reads a salt |
 | `Demonstrandum.Security.GoalStatement` | the statement of a goal from a route of the game of its property |
 | `Demonstrandum.Security.Commitment` | the commitment route, from the committed game to the ideal game and the game of the package, and the route of a package from its non-interactive game |
 
