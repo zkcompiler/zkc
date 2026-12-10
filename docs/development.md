@@ -68,7 +68,10 @@ system. Lake writes the outputs of a package to its `.lake/` directory, which gi
 | `Demonstrandum.Security.Spec.Oracle` | what is heard where a message may be an oracle message, the queries of a decision, an interaction whose decision asks, and the interaction at any representation of handles from the one at names; the ideal interaction at payloads |
 | `Demonstrandum.Security.Spec.Commitment` | a commitment package, the compiled interaction, the committed game, the ideal game, the game of the package, and the two built players of the commitment route |
 | `Demonstrandum.Security.Spec.Line` | the line of a transcript, the non-interactive game of a line, and the built player of its route to state restoration |
-| `Demonstrandum.Security.StateRestoration` | the route from round by round to state restoration |
+| `Demonstrandum.Security.Replay` | the replay of heard values at a table given at once: its walk to the last block, and the laws of the replay under a morphism of monads |
+| `Demonstrandum.Security.TableRuns` | a game over a table as one run against the probability library's random oracle, runs against a table given at once, and the costs of a player within its budget and of the replay |
+| `Demonstrandum.Security.BadCells` | the cells at which a round-by-round predicate does not go back: a winning run asks one, and a cell is one with at most the ratio times its error |
+| `Demonstrandum.Security.StateRestoration` | the route from round by round to state restoration, proved |
 | `Demonstrandum.Security.Line` | the route of a line, from the non-interactive game to state restoration |
 | `Demonstrandum.Security.Oracle` | the round-by-round record of an ideal interaction at every salt, with the lemmas that neither the hearing process nor the decision reads a salt |
 | `Demonstrandum.Security.GoalStatement` | the statement of a goal from a route of the game of its property |

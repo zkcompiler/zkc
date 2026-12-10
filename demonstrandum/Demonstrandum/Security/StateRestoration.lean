@@ -2,6 +2,7 @@ module
 
 public import Demonstrandum.Security.Spec.StateRestoration
 public import Demonstrandum.Security.Spec.Route
+import Demonstrandum.Security.BadCells
 
 /-!
 # From round by round to state restoration
@@ -21,8 +22,21 @@ this is the sum of the errors of its rounds. The uniform statement follows: wher
 has more than a number of blocks and one number bounds the error of every block, the bound
 is that number times the ratio, for each cell asked and each block of a path.
 
-SKELETON: the statements are real; the proof of the first is a hole, and the uniform one is
-proved from it.
+The proof reads the game as one computation, the player and then the referee's replay, run
+against the probability library's random oracle, which draws a cell when it is first asked.
+The library bounds an event of such a run, over keys of any type, by the expected cost of the
+distinct keys asked, where every run against a table given at once that has the event asks a
+key bad for that table, and a key is bad with at most its cost when its own cell is drawn
+again with the others fixed (`prEvent_randomOracle_le_of_worstCaseCostBound`). A run is
+finite, so the library restricts it to its finitely many possible keys and compares the cells
+drawn as asked with a table drawn at once there. Here a cell is bad where the replay of its
+values from the table reaches a block across which the predicate does not go back; the replay
+to that block reads only cells of shorter values, so drawing the cell's own seed again leaves
+it in place, and the record bounds the block over uniform coins. A cell costs the ratio times
+the error of its values, so the player costs at most its number of cells times the largest
+error, and the referee's replay at most the errors of one path.
+
+SKELETON: real.
 -/
 
 namespace Demonstrandum
@@ -34,15 +48,12 @@ public section
 variable {Message CoinType : Type} {Coin : CoinType → Type}
   {Claim Transcript Output Witness OutputWitness Candidate : Type}
 
-set_option warn.sorry false in
 /-- The route from round by round to state restoration, for knowledge and so for soundness.
 The error of a block is bounded by an error of the values heard before it, whatever the coins
 before it were: a cell is asked at heard values, and a player may ask it before the cells of
 the blocks before it. No player that asks a number of cells wins the game of the interaction
 with the extractor of the backward maps with more than the ratio of the drawing times that
-number of largest errors and the errors of the blocks of one path.
-
-HOLE(security.stateRestoration): the proof. -/
+number of largest errors and the errors of the blocks of one path. -/
 theorem RoundByRound.stateRestoration_of_errors [DecidableEq CoinType]
     [∀ type, SampleableType (Coin type)] [DecidableEq Claim] [DecidableEq Message]
     {interaction : Interaction Message CoinType Coin Claim Transcript Output}
@@ -57,8 +68,24 @@ theorem RoundByRound.stateRestoration_of_errors [DecidableEq CoinType]
     (along : ENNReal)
     (sums : ∀ claim, (interaction.hearing claim).errorsAtMost (keyed claim) [] along) :
     (interaction.stateRestoration drawing relationIn relationOut back.extract).bounded
-      fun budget => drawing.ratio * ((budget cells : ENNReal) * largest + along) :=
-  sorry
+      fun budget => drawing.ratio * ((budget cells : ENNReal) * largest + along) := by
+  intro budget player within
+  have bounded := within () (cells, Sum.isRight) List.mem_cons_self
+  rw [Interaction.stateRestoration_advantage]
+  refine (OracleComp.prEvent_randomOracle_le_of_worstCaseCostBound _ (· = true)
+    (sound.badCell drawing.draw) (fun key => drawing.ratio * keyed key.1 key.2)
+    ((budget cells : ENNReal) * (drawing.ratio * largest) + drawing.ratio * along) ?cost ?trace
+    (sound.badCell_resampled drawing keyed below)).trans (le_of_eq ?arithmetic)
+  case arithmetic => show _ = drawing.ratio * _; rw [mul_add, mul_left_comm]
+  case cost =>
+    unfold restorationExperiment
+    refine WorstCaseCostBound.bind (worstCaseCostBound_of_isQueryBoundP (player ()) (budget cells)
+      bounded _ _ fun key => mul_le_mul_right (atMost key.1 key.2) _) fun given => ?_
+    exact (WorstCaseCostBound.bind (B := 0) (worstCaseCostBound_replay drawing.draw given.1 keyed
+      drawing.ratio given.2.1 (interaction.hearing given.1) [] along (sums given.1))
+      fun _ => by simp).mono (by simp)
+  case trace =>
+    exact fun table run found won => sound.badCell_of_wins drawing player table found won
 
 mutual
 
