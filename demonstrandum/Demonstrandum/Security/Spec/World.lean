@@ -88,17 +88,6 @@ def World.run {I : Interpretation vocabulary} {provides : List OperationKey}
 
 /-! ## Drawing -/
 
-/-- A sequence drawn item by item. -/
-def drawSequence {carrier : Carriers} : (length : Nat) → (item : Fin length → GroundTy) →
-    ((position : Fin length) → ProbComp (El carrier (item position))) →
-      ProbComp ((position : Fin length) → El carrier (item position))
-  | 0, _, _ => pure fun position => position.elim0
-  | length + 1, item, each => do
-    let first ← each 0
-    let others ← drawSequence length (fun position => item position.succ)
-      fun position => each position.succ
-    return Fin.cases first others
-
 /-- Uniform draws from the primitive coin types of a vocabulary. -/
 structure Sampling (I : Interpretation vocabulary) where
   primitive : (key : Key) → coinType vocabulary key = true → SampleableType (I.carrier key)
@@ -115,7 +104,7 @@ def Sampling.draw {I : Interpretation vocabulary} (sampling : Sampling I) :
     letI := sampling.primitive key declared
     ($ᵗ I.carrier key : ProbComp (I.carrier key))
   | .sequence length item, all =>
-    drawSequence length item fun position =>
+    collect length fun position =>
       sampling.draw (item position) (List.all_eq_true.mp all position (List.mem_finRange position))
   | .tuple items, all => sampling.drawAll items all
   | .nat, coin | .bytes, coin | .variant _, coin | .handle _ _, coin =>
