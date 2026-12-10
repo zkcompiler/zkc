@@ -39,9 +39,10 @@ def vocabulary : Vocabulary where
 def check : Def where
   vocabulary := vocabulary
   families := []
+  interfaces := []
   slots := []
   packages := []
-  signature := ⟨0, [group, group, field, field], .bool, []⟩
+  signature := ⟨0, [group, group, field, field], .bool, ⟨[], []⟩⟩
   body := .mk [
     .compute group (.function key% "group.generator" noStatics []),
     .compute group (.function key% "group.exp" noStatics [0, 1]),
@@ -60,17 +61,18 @@ empty witness. The output claim and both results are the empty tuple. -/
 def schnorr : Description where
   vocabulary := vocabulary
   families := []
+  interfaces := []
   slots := [check.signature]
   packages := []
   protocols := []
   signature := {
     naturals := 0
     roles := [⟨false, field, unit, [Core.sample.key], [Core.send.key], []⟩,
-      ⟨true, unit, unit, [], [Core.coin.key], []⟩]
+      ⟨true, unit, unit, ⟨[], []⟩, [Core.coin.key], []⟩]
     claim := group
     output := unit
     transcript := transcript
-    decisionInterface := [] }
+    decisionInterface := ⟨[], []⟩ }
   body := .mk [
     .perform 0 field Core.sample.key ⟨[], [field]⟩ [],
     .own 0 (.compute group (.function key% "group.generator" noStatics [])),
@@ -95,6 +97,7 @@ the value sent stays the prover's own. -/
 def proverProgram : Def where
   vocabulary := vocabulary
   families := []
+  interfaces := []
   slots := [check.signature]
   packages := []
   signature := ⟨2, [group, field], result, [Core.sample.key, Core.send.key, Core.getCoin.key]⟩
@@ -118,6 +121,7 @@ example : project schnorr [0] = .ok proverProgram := rfl
 def verifierProgram : Def where
   vocabulary := vocabulary
   families := []
+  interfaces := []
   slots := [check.signature]
   packages := []
   signature := ⟨2, [group, unit], result, [Core.coin.key, Core.receive.key]⟩
@@ -137,9 +141,10 @@ transcript, the check is called on them, and a false result is a rejection. -/
 def schnorrDecision : Def where
   vocabulary := vocabulary
   families := []
+  interfaces := []
   slots := [check.signature]
   packages := []
-  signature := ⟨0, [group, transcript], unit, []⟩
+  signature := ⟨0, [group, transcript], unit, ⟨[], []⟩⟩
   body := .mk [
     .compute group (.project 0 0),
     .compute field (.project 1 1),
@@ -162,10 +167,11 @@ Naturals: the size and the number of rounds. The step's naturals: the size and t
 def iterate : Def where
   vocabulary := ⟨[], [], [], []⟩
   families := [⟨2, false⟩]
+  interfaces := []
   slots := [⟨2, [stateAt (.parameter 0) (.parameter 1)],
-    stateAt (.parameter 0) (.add (.parameter 1) (.literal 1)), []⟩]
+    stateAt (.parameter 0) (.add (.parameter 1) (.literal 1)), ⟨[], []⟩⟩]
   packages := []
-  signature := ⟨2, [stateAt (.parameter 0) (.literal 0)], stateAt (.parameter 0) (.parameter 1), []⟩
+  signature := ⟨2, [stateAt (.parameter 0) (.literal 0)], stateAt (.parameter 0) (.parameter 1), ⟨[], []⟩⟩
   body := .mk [
     .loop (.tuple [stateAt (.parameter 0) (.parameter 1), .sequence (.tuple []) (.parameter 1)])
       (.parameter 1) (stateAt (.parameter 0) (.index 0)) 0 (.tuple [])
@@ -187,10 +193,11 @@ def halve : Def where
     [⟨key% "table.fold", ⟨1, []⟩, [.sequence field (.parameter 0)],
       .sequence field (.div (.parameter 0) (.literal 2)), false, false⟩], [], []⟩
   families := []
+  interfaces := []
   slots := []
   packages := []
   signature := ⟨2, [table (.parameter 0) (.parameter 1)],
-    table (.parameter 0) (.add (.parameter 1) (.literal 1)), []⟩
+    table (.parameter 0) (.add (.parameter 1) (.literal 1)), ⟨[], []⟩⟩
   body := .mk [
     .compute (.sequence field (.div (.div (.parameter 0) (.pow (.literal 2) (.parameter 1))) (.literal 2)))
       (.function key% "table.fold" ⟨[.div (.parameter 0) (.pow (.literal 2) (.parameter 1))], []⟩ [0]),
@@ -234,19 +241,20 @@ def rounds : Description where
       ⟨key% "round.message", ⟨1, []⟩, [.sequence field (.parameter 0)], field, false, false⟩],
     [], []⟩
   families := []
-  slots := [⟨0, [field, field], .bool, []⟩, halve.signature]
+  interfaces := []
+  slots := [⟨0, [field, field], .bool, ⟨[], []⟩⟩, halve.signature]
   packages := []
   protocols := []
   signature := {
     naturals := 2
     roles := [
       ⟨false, table (.parameter 0) (.literal 0), table (.parameter 0) (.parameter 1),
-        [], [Core.send.key], []⟩,
-      ⟨true, unit, unit, [], [Core.coin.key], []⟩]
+        ⟨[], []⟩, [Core.send.key], []⟩,
+      ⟨true, unit, unit, ⟨[], []⟩, [Core.coin.key], []⟩]
     claim := field
     output := field
     transcript := roundsTranscript
-    decisionInterface := [] }
+    decisionInterface := ⟨[], []⟩ }
   body := .mk [
     .loop (.parameter 1)
       [⟨.everyone, field, 2⟩, ⟨.roles [0], table (.parameter 0) (.index 0), 1⟩]
@@ -268,6 +276,7 @@ round's transcript as the item. -/
 def roundsVerifier : Def where
   vocabulary := rounds.vocabulary
   families := []
+  interfaces := []
   slots := rounds.slots
   packages := []
   signature := ⟨4, [field, unit], .tuple [roundsTranscript, field, .tuple [unit]],
@@ -299,9 +308,10 @@ round's transcript by position, calls the check and computes the next claim. -/
 def roundsDecision : Def where
   vocabulary := rounds.vocabulary
   families := []
+  interfaces := []
   slots := rounds.slots
   packages := []
-  signature := ⟨2, [field, roundsTranscript], field, []⟩
+  signature := ⟨2, [field, roundsTranscript], field, ⟨[], []⟩⟩
   body := .mk [
     .compute (.sequence pair (.parameter 1)) (.project 0 0),
     .compute (.tuple [field]) (.tuple [2]),
@@ -353,17 +363,18 @@ def outerTranscript : Ty := .tuple [transcript, .bool, .variant [.tuple [], .tup
 def outer : Description where
   vocabulary := vocabulary
   families := []
+  interfaces := []
   slots := []
   packages := []
   protocols := [schnorr.signature]
   signature := {
     naturals := 0
     roles := [⟨false, field, field, [Core.sample.key], [Core.send.key], []⟩,
-      ⟨true, unit, unit, [], [Core.coin.key], []⟩]
+      ⟨true, unit, unit, ⟨[], []⟩, [Core.coin.key], []⟩]
     claim := group
     output := .bool
     transcript := outerTranscript
-    decisionInterface := [] }
+    decisionInterface := ⟨[], []⟩ }
   body := .mk [
     .call 0 [] [0, 1] 2 [1, 0] unit [unit, unit] transcript,
     .coin 1 .bool,
@@ -439,7 +450,7 @@ def ofProgram {α : Type} (description : Description) (roles : List Nat) (read :
 declared that the program does not perform. -/
 def interfaceIsPerformed (description : Description) (roles : List Nat) : Bool :=
   ofProgram description roles (fun program =>
-    sameKeys program.signature.interface (operationsOf program.body)) == some true
+    sameKeys program.signature.interface.keys (operationsOf program.body)) == some true
 
 -- All the roles: the sample, and what is said in public, the coin among it.
 example : ofProgram schnorr [0, 1] (operationsOf ·.body) =
@@ -459,18 +470,19 @@ example : ofProgram schnorr [] (·.signature.interface) =
 def watched : Description where
   vocabulary := vocabulary
   families := []
+  interfaces := []
   slots := []
   packages := []
   protocols := [schnorr.signature]
   signature := {
     naturals := 0
     roles := [⟨false, field, unit, [Core.sample.key], [Core.send.key], []⟩,
-      ⟨true, unit, unit, [], [Core.coin.key], []⟩,
-      ⟨false, unit, unit, [], [], []⟩]
+      ⟨true, unit, unit, ⟨[], []⟩, [Core.coin.key], []⟩,
+      ⟨false, unit, unit, ⟨[], []⟩, [], []⟩]
     claim := group
     output := unit
     transcript := .tuple [transcript]
-    decisionInterface := [] }
+    decisionInterface := ⟨[], []⟩ }
   body := .mk [.call 0 [] [0, 1] 3 [2, 1] unit [unit, unit] transcript] [2, 1, 0, 3]
 
 -- Roles 0 and 1 are all the roles of the called description. Whether a third role listens
@@ -480,7 +492,7 @@ example : (project watched [0, 1]).map (·.slots) =
 example : (project watched [0, 1, 2]).map (·.slots) =
     (project schnorr [0, 1]).map ([·.signature]) := rfl
 example : ofProgram watched [0, 1] (·.slots.map (·.interface)) =
-    some [[Core.sample.key, Core.send.key, Core.coin.key]] := by decide
+    some [⟨[Core.sample.key, Core.send.key, Core.coin.key], []⟩] := by decide
 
 -- The third role's slot is the called description's program of no role.
 example : (project watched [2]).map (·.slots) = (project schnorr []).map ([·.signature]) := rfl
@@ -491,8 +503,8 @@ def alone : Description :=
   { watched with
     signature := { watched.signature with
       roles := [⟨false, field, unit, [Core.sample.key], [Core.send.key, Core.coin.key], []⟩,
-        ⟨false, unit, unit, [], [], []⟩,
-        ⟨false, unit, unit, [], [], []⟩] }
+        ⟨false, unit, unit, ⟨[], []⟩, [], []⟩,
+        ⟨false, unit, unit, ⟨[], []⟩, [], []⟩] }
     body := .mk [
       .own 0 (.compute unit (.tuple [])),
       .call 0 [] [0, 0] 4 [3, 0] unit [unit, unit] transcript] [2, 1, 5, 4] }
@@ -526,18 +538,19 @@ is another program: the channel of each send is in it. -/
 def delivery (swapped : Bool) : Description where
   vocabulary := ⟨[], [], [], []⟩
   families := []
+  interfaces := []
   slots := []
   packages := []
   protocols := []
   signature := {
     naturals := 0
-    roles := [⟨false, unit, unit, [], [], [1, 2]⟩,
-      ⟨false, unit, .bool, [], [], []⟩,
-      ⟨false, unit, .bool, [], [], []⟩]
+    roles := [⟨false, unit, unit, ⟨[], []⟩, [], [1, 2]⟩,
+      ⟨false, unit, .bool, ⟨[], []⟩, [], []⟩,
+      ⟨false, unit, .bool, ⟨[], []⟩, [], []⟩]
     claim := unit
     output := unit
     transcript := unit
-    decisionInterface := [] }
+    decisionInterface := ⟨[], []⟩ }
   body := .mk [
     .own 0 (.compute .bool (.boolean false)),
     .own 0 (.compute .bool (.boolean true)),
@@ -578,18 +591,19 @@ orders give the receiver two programs. -/
 def gathering (zeroFirst : Bool) : Description where
   vocabulary := ⟨[], [], [], []⟩
   families := []
+  interfaces := []
   slots := []
   packages := []
   protocols := []
   signature := {
     naturals := 0
-    roles := [⟨false, unit, unit, [], [], [1]⟩,
-      ⟨false, unit, .bool, [], [], []⟩,
-      ⟨false, unit, unit, [], [], [1]⟩]
+    roles := [⟨false, unit, unit, ⟨[], []⟩, [], [1]⟩,
+      ⟨false, unit, .bool, ⟨[], []⟩, [], []⟩,
+      ⟨false, unit, unit, ⟨[], []⟩, [], [1]⟩]
     claim := unit
     output := unit
     transcript := unit
-    decisionInterface := [] }
+    decisionInterface := ⟨[], []⟩ }
   body := .mk [
     .own 0 (.compute .bool (.boolean false)),
     .own 2 (.compute .bool (.boolean true)),
@@ -610,9 +624,10 @@ one. -/
 def outerDecision : Def where
   vocabulary := vocabulary
   families := []
+  interfaces := []
   slots := [schnorr.signature.decision]
   packages := []
-  signature := ⟨0, [group, outerTranscript], .bool, []⟩
+  signature := ⟨0, [group, outerTranscript], .bool, ⟨[], []⟩⟩
   body := .mk [
     .compute transcript (.project 0 0),
     .call unit 0 [] [2, 0],
@@ -678,7 +693,7 @@ example : (codeword.operation .query).key ≠ OperationKey.declared key% "codewo
 
 /-- The linked loop: the generic definition at the family of tables, its step filled. -/
 def linked (iterateDigest halveLinked : Digest) : Linked :=
-  ⟨iterateDigest, 0, [tables], [⟨halveLinked, []⟩], [], []⟩
+  ⟨iterateDigest, 0, [tables], [], [⟨halveLinked, []⟩], [], []⟩
 
 end
 

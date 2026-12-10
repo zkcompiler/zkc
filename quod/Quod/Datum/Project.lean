@@ -309,13 +309,14 @@ other end of what the roles outside say in public; `sendTo` where a member sends
 to a role outside, and `receiveFrom` where a role outside sends to a member. The check of a
 description compares the records with the body, so this is what the program performs. -/
 def DescriptionSignature.interface (signature : DescriptionSignature) (set : RoleSet) :
-    List OperationKey :=
+    Interface :=
   let inside := set.inside signature
   let outside := ((set.records signature).filter (!·.1)).map (·.2)
-  (inside.flatMap (·.own) ++ inside.flatMap (·.says) ++
+  ⟨(inside.flatMap (·.own.keys) ++ inside.flatMap (·.says) ++
     (outside.flatMap (·.says)).filterMap Core.hearing ++
     (if inside.any (·.tells.any (!set.has ·)) then [Core.sendTo.key] else []) ++
-    (if outside.any (·.tells.any set.has) then [Core.receiveFrom.key] else [])).eraseDups
+    (if outside.any (·.tells.any set.has) then [Core.receiveFrom.key] else [])).eraseDups,
+   (inside.flatMap (·.own.parameters)).eraseDups⟩
 
 /-- The signature of the program of a set of roles. Its naturals are the description's and
 then the address of each role. -/
@@ -599,6 +600,7 @@ def project (description : Description) (roles : List Nat) : Except ProjectError
       pure
         { vocabulary := description.vocabulary
           families := description.families
+          interfaces := description.interfaces
           slots := description.slots ++ callees.map fun (callee, players) =>
             callee.program (set.called callee players)
           packages := []
@@ -754,6 +756,7 @@ def decision (description : Description) : Except ProjectError Def := do
       pure
         { vocabulary := description.vocabulary
           families := description.families
+          interfaces := description.interfaces
           slots := description.slots ++ callees.map fun (callee, _) => callee.decision
           packages := []
           signature := signature.decision

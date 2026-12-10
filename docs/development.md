@@ -33,11 +33,11 @@ system. Lake writes the outputs of a package to its `.lake/` directory, which gi
 | `Quod.Datum.Ty` | static expressions and written types, their ground types at values of the static parameters, instantiation, shape, equality, the check of scope, and their canonical bytes |
 | `Quod.Datum.Vocabulary` | the declarations of a unit: primitive types, functions, operations and kinds of oracle message; whether one vocabulary holds the declarations of another, which is how what a unit gives is stated at the vocabulary of code of several units |
 | `Quod.Datum.Core` | the declarations that every unit has: the operations of an interaction and the core functions |
-| `Quod.Datum.Def` | definitions and packages: expressions, statements, bodies, signatures, slots |
+| `Quod.Datum.Def` | definitions and packages: expressions, statements, bodies, interfaces with parameters, signatures, slots |
 | `Quod.Datum.Protocol` | descriptions of an interaction: roles and steps |
 | `Quod.Datum.Project` | what a description gives: the type of its public transcript, the program and the interface of a set of roles, the decision; the shape of a description (the roles and holders of each block, how many values it yields), which does not depend on the set of roles; where a description has no program or no decision, the error that says why |
 | `Quod.Datum.Link` | linked items, which are instances of their items with naturals of their own, the store and the names |
-| `Quod.Datum.Resolved` | a linked definition with what fills its slots in hand, the type of an instance, and the check of an instance |
+| `Quod.Datum.Resolved` | a linked definition with what fills its slots in hand, the type of an instance, and the check of an instance and of a whole tree of fillers |
 | `Quod.Datum.Scheme` | schemes and their goals, as data |
 | `Quod.Datum.Check` | what the printer relies on in a vocabulary, a definition, a package and a description |
 

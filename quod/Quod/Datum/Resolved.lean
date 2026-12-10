@@ -24,9 +24,16 @@ A linked item (`Quod.Datum.Link`) is the same binding with the fillers named by 
 form that has canonical bytes and that a store holds. `Store.resolve` gives the one from the
 other.
 
-`Resolved.fits` is the check of an instance in hand: its families are in scope, and each
-filler at its leading naturals has the type of its slot as the instance reads it. A filler
-may leave unbound less than its slot says: an interface is read as a set.
+An instance binds each parameter of its item's interfaces to keys. So an instance has an
+interface of keys alone, whatever its item leaves open, and a chain of items that are each
+written once needs no interface that is open at an instance: each item's slot names the
+item's own parameter, and each instance binds its own.
+
+`Resolved.fits` is the check of an instance in hand: its families are in scope, each
+parameter of an interface is bound within its bound, and each filler at its leading naturals
+has the type of its slot as the instance reads it. A filler may leave unbound less than its
+slot says: an interface is read as a set. `Resolved.linked` is that check of an instance and
+of every filler under it.
 -/
 
 namespace Quod.Datum
@@ -38,13 +45,14 @@ mutual
 /-- A definition with its families and slots bound: an instance with `naturals` of its own.
 A filler is an instance and the leading naturals that it is at. -/
 inductive Resolved where
-  | mk (code : Def) (naturals : Nat) (families : List Ty)
+  | mk (code : Def) (naturals : Nat) (families : List Ty) (interfaces : List (List OperationKey))
       (slots : List (Resolved × List NatExpr))
       (packages : List (ResolvedPackage × List NatExpr))
 
 /-- A package with its families and slots bound. -/
 inductive ResolvedPackage where
   | mk (code : Package) (naturals : Nat) (families : List Ty)
+      (interfaces : List (List OperationKey))
       (slots : List (Resolved × List NatExpr))
       (packages : List (ResolvedPackage × List NatExpr))
 
@@ -64,13 +72,13 @@ def Ty.atLeading (outer : Nat) (leading : List NatExpr) (type : Ty) : Ty :=
     (fun position => leading.getD position (.parameter (position - leading.length + outer)))
     (fun _ => none) 0
 
-/-- A signature of an item, read at an instance. -/
-def Signature.atInstance (naturals : Nat) (families : List Ty) (signature : Signature) :
-    Signature where
+/-- A signature of an item, read at an instance: its interface is keys alone. -/
+def Signature.atInstance (naturals : Nat) (families : List Ty)
+    (interfaces : List (List OperationKey)) (signature : Signature) : Signature where
   naturals := naturals + signature.naturals
   parameters := signature.parameters.map (Ty.atInstance naturals families)
   result := (signature.result.atInstance naturals families)
-  interface := signature.interface
+  interface := signature.interface.at interfaces
 
 /-- A signature at leading naturals, in a place of `outer` naturals. -/
 def Signature.atLeading (outer : Nat) (leading : List NatExpr) (signature : Signature) :
@@ -84,16 +92,17 @@ def Signature.atLeading (outer : Nat) (leading : List NatExpr) (signature : Sign
 operation left unbound that the slot does not list. -/
 def Signature.fills (filler slot : Signature) : Bool :=
   filler.naturals == slot.naturals && decide (filler.parameters = slot.parameters) &&
-    decide (filler.result = slot.result) && filler.interface.all slot.interface.contains
+    decide (filler.result = slot.result) && filler.interface.within slot.interface
 
 /-- A signature of a package of an item, read at an instance. -/
 def PackageSignature.atInstance (naturals : Nat) (families : List Ty)
-    (signature : PackageSignature) : PackageSignature where
+    (interfaces : List (List OperationKey)) (signature : PackageSignature) :
+    PackageSignature where
   naturals := naturals + signature.naturals
   parameters := signature.parameters.map (Ty.atInstance naturals families)
   state := signature.state.atInstance naturals families
   provides := signature.provides
-  uses := signature.uses
+  uses := signature.uses.at interfaces
 
 /-- A signature of a package at leading naturals, in a place of `outer` naturals. -/
 def PackageSignature.atLeading (outer : Nat) (leading : List NatExpr)
@@ -112,15 +121,17 @@ def PackageSignature.fills (filler slot : PackageSignature) : Bool :=
   filler.naturals == slot.naturals && decide (filler.parameters = slot.parameters) &&
     decide (filler.state = slot.state) &&
     filler.provides.all slot.provides.contains && slot.provides.all filler.provides.contains &&
-    filler.uses.all slot.uses.contains
+    filler.uses.within slot.uses
 
 /-- The signature of a definition in hand: its item's, read at the instance. -/
 def Resolved.signature : Resolved → Signature
-  | .mk code naturals families _ _ => code.signature.atInstance naturals families
+  | .mk code naturals families interfaces _ _ =>
+    code.signature.atInstance naturals families interfaces
 
 /-- The signature of a package in hand. -/
 def ResolvedPackage.signature : ResolvedPackage → PackageSignature
-  | .mk code naturals families _ _ => code.signature.atInstance naturals families
+  | .mk code naturals families interfaces _ _ =>
+    code.signature.atInstance naturals families interfaces
 
 /-! ## The check of an instance -/
 
@@ -130,35 +141,64 @@ def leadingInScope (outer has : Nat) (leading : List NatExpr) : Bool :=
   leading.length ≤ has && leading.all (·.wellScoped outer 0)
 
 /-- Whether an instance of a header fits: as many families as the header has, each written
-over the instance's naturals and the family's own arguments; and each filler, at leading
-naturals in scope, with the type of its slot as the instance reads it. Each filler is an
-instance, and is checked as one on its own. -/
+over the instance's naturals and the family's own arguments; each parameter of an interface
+bound to keys within its bound; and each filler, at leading naturals in scope, with the type
+of its slot as the instance reads it. Each filler is an instance, and is checked as one on
+its own. -/
 def Header.fits (header : Header) (naturals : Nat) (families : List Ty)
-    (slots : List (Resolved × List NatExpr))
+    (interfaces : List (List OperationKey)) (slots : List (Resolved × List NatExpr))
     (packages : List (ResolvedPackage × List NatExpr)) : Bool :=
   families.length == header.families.length &&
   (header.families.zip families).all
     (fun entry => entry.2.wellScoped naturals [] entry.1.arity) &&
+  interfaces.length == header.interfaces.length &&
+  (header.interfaces.zip interfaces).all (fun entry => entry.2.all entry.1.admits) &&
   slots.length == header.slots.length &&
   (header.slots.zip slots).all (fun entry =>
     leadingInScope naturals entry.2.1.signature.naturals entry.2.2 &&
     (entry.2.1.signature.atLeading naturals entry.2.2).fills
-      (entry.1.atInstance naturals families)) &&
+      (entry.1.atInstance naturals families interfaces)) &&
   packages.length == header.packages.length &&
   (header.packages.zip packages).all fun entry =>
     leadingInScope naturals entry.2.1.signature.naturals entry.2.2 &&
     (entry.2.1.signature.atLeading naturals entry.2.2).fills
-      (entry.1.atInstance naturals families)
+      (entry.1.atInstance naturals families interfaces)
 
 /-- Whether a definition in hand is an instance of its item. -/
 def Resolved.fits : Resolved → Bool
-  | .mk code naturals families slots packages =>
-    code.toHeader.fits naturals families slots packages
+  | .mk code naturals families interfaces slots packages =>
+    code.toHeader.fits naturals families interfaces slots packages
 
 /-- Whether a package in hand is an instance of its item. -/
 def ResolvedPackage.fits : ResolvedPackage → Bool
-  | .mk code naturals families slots packages =>
-    code.toHeader.fits naturals families slots packages
+  | .mk code naturals families interfaces slots packages =>
+    code.toHeader.fits naturals families interfaces slots packages
+
+mutual
+
+/-- Whether a definition in hand and every filler under it is an instance of its item. -/
+def Resolved.linked : Resolved → Bool
+  | .mk code naturals families interfaces slots packages =>
+    code.toHeader.fits naturals families interfaces slots packages &&
+      linkedAll slots && linkedPackages packages
+
+/-- Whether a package in hand and every filler under it is an instance of its item. -/
+def ResolvedPackage.linked : ResolvedPackage → Bool
+  | .mk code naturals families interfaces slots packages =>
+    code.toHeader.fits naturals families interfaces slots packages &&
+      linkedAll slots && linkedPackages packages
+
+/-- Whether every filler of a list of slots is linked. -/
+def linkedAll : List (Resolved × List NatExpr) → Bool
+  | [] => true
+  | (filler, _) :: rest => filler.linked && linkedAll rest
+
+/-- Whether every filler of a list of packages is linked. -/
+def linkedPackages : List (ResolvedPackage × List NatExpr) → Bool
+  | [] => true
+  | (filler, _) :: rest => filler.linked && linkedPackages rest
+
+end
 
 end
 

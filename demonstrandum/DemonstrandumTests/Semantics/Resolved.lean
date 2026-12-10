@@ -13,7 +13,7 @@ open Demonstrandum Quod.Datum
 -- the meanings of what fills its slots: by structure, with no digest and no lookup.
 example {vocabulary : Vocabulary} (I : Interpretation vocabulary) (outer first second : Def) (family : Ty)
     (naturals : List Nat) :
-    meaning I (.mk outer 0 [family] [(.mk first 0 [] [] [], []), (.mk second 0 [] [] [], [])] [])
+    meaning I (.mk outer 0 [family] [] [(.mk first 0 [] [] [] [], []), (.mk second 0 [] [] [] [], [])] [])
         naturals =
       eval I ⟨[Ty.family [] [] [] family],
         [eval I ⟨[], [], []⟩ first, eval I ⟨[], [], []⟩ second], []⟩ outer naturals :=
@@ -24,7 +24,7 @@ set_option linter.unusedVariables false in
 example {vocabulary : Vocabulary} (I : Interpretation vocabulary) (outer first second : Def) : True := by
   fail_if_success
     exact (rfl :
-      meaning I (.mk outer 0 [] [(.mk first 0 [] [] [], []), (.mk second 0 [] [] [], [])] []) [] =
+      meaning I (.mk outer 0 [] [] [(.mk first 0 [] [] [] [], []), (.mk second 0 [] [] [] [], [])] []) [] =
         eval I ⟨[], [eval I ⟨[], [], []⟩ second, eval I ⟨[], [], []⟩ first], []⟩ outer [])
   trivial
 
@@ -33,8 +33,8 @@ example {vocabulary : Vocabulary} (I : Interpretation vocabulary) (outer first s
 -- and then whatever the definition calls it at.
 example {vocabulary : Vocabulary} (I : Interpretation vocabulary) (outer callee : Def) (family : Ty)
     (m n : Nat) :
-    meaning I (.mk outer 1 [family]
-        [(.mk callee 0 [] [] [], [.mul (.literal 2) (.parameter 0)])] []) [m, n] =
+    meaning I (.mk outer 1 [family] []
+        [(.mk callee 0 [] [] [] [], [.mul (.literal 2) (.parameter 0)])] []) [m, n] =
       eval I ⟨[Ty.family [m] [] [] family],
         [fun naturals => eval I ⟨[], [], []⟩ callee (2 * m :: naturals)], []⟩ outer [n] :=
   rfl

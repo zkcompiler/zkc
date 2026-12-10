@@ -12,6 +12,14 @@ The parameters of a definition are bound at two times. Its families of types and
 bound when it is linked; the types of its slots may mention its families. Its naturals and
 its values are bound at each call.
 
+An interface is the operations that code leaves unbound: keys, and parameters of the item
+that holds it. A definition that is written once does not know every operation that its
+callers' code performs: a check that asks its first oracle through a slot leaves unbound
+whatever that slot's filler asks, and under a caller that batches codewords of a kind that
+only the caller knows, that is a query of the caller's kind. So the slot's interface names a
+parameter, the check's own interface names the same one, and linking binds it to keys. A
+parameter has a bound: what a decision runs may only query.
+
 A body is a list of statements and the position of its result. Each statement binds one value
 with its written type. A value is named by its distance from the use: 0 is the latest.
 
@@ -30,22 +38,63 @@ namespace Quod.Datum
 
 @[expose] public section
 
+/-- What a parameter of an interface may be bound to. -/
+inductive InterfaceBound where
+  /-- Queries of kinds of oracle message, and nothing else. -/
+  | queries
+  | any
+  deriving DecidableEq
+
+/-- Whether a key is within a bound. -/
+def InterfaceBound.admits : InterfaceBound → OperationKey → Bool
+  | .any, _ => true
+  | .queries, .ofKind _ .query => true
+  | .queries, _ => false
+
+/-- An interface: keys, and parameters of the item that holds it, by position. It is read as
+a set: the order of its keys and a key that is there twice say nothing. -/
+structure Interface where
+  keys : List OperationKey
+  parameters : List Nat
+  deriving DecidableEq
+
+/-- Keys alone are an interface. -/
+instance : Coe (List OperationKey) Interface := ⟨fun keys => ⟨keys, []⟩⟩
+
+/-- An interface at what its item's parameters are bound to: keys alone, each once. -/
+def Interface.at (bindings : List (List OperationKey)) (interface : Interface) : Interface :=
+  ⟨(interface.keys ++
+    (interface.parameters.map fun position => bindings.getD position []).flatten).eraseDups, []⟩
+
+/-- Whether an interface of keys alone leaves unbound no more than another. -/
+def Interface.within (inner outer : Interface) : Bool :=
+  inner.parameters.isEmpty && inner.keys.all outer.keys.contains
+
+/-- The two interfaces together, each key and each parameter once. -/
+def Interface.union (first second : Interface) : Interface :=
+  ⟨(first.keys ++ second.keys).eraseDups, (first.parameters ++ second.parameters).eraseDups⟩
+
+/-- Whether every parameter of the interface is one of `count` parameters. -/
+def Interface.wellScoped (count : Nat) (interface : Interface) : Bool :=
+  interface.parameters.all (· < count)
+
 /-- The type of a definition, and of a slot for one. Its types are written over the families
 of the definition that holds it and over its own naturals. -/
 structure Signature where
   naturals : Nat
   parameters : List Ty
   result : Ty
-  /-- The operations it leaves unbound, each once. -/
-  interface : List OperationKey
+  /-- The operations it leaves unbound. -/
+  interface : Interface
 
-/-- The type of a package, and of a slot for one. -/
+/-- The type of a package, and of a slot for one. A package provides keys: which operations
+a body under it has bound is known where the body is written. -/
 structure PackageSignature where
   naturals : Nat
   parameters : List Ty
   state : Ty
   provides : List OperationKey
-  uses : List OperationKey
+  uses : Interface
 
 /-- A value computed with no operation. The type is the binder's. -/
 inductive Expression where
@@ -157,6 +206,8 @@ structure Header where
   vocabulary : Vocabulary
   /-- Each family of types; bound at linking. -/
   families : List FamilySignature
+  /-- Each parameter of its interfaces, with its bound; bound at linking, to keys. -/
+  interfaces : List InterfaceBound
   /-- The definitions it calls; bound at linking. -/
   slots : List Signature
   /-- The packages it runs bodies under; bound at linking. -/

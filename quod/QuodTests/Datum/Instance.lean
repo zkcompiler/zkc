@@ -5,10 +5,12 @@ public import QuodTests.Datum.Thread
 
 /-!
 An item written once under a caller whose types mention a natural that the item does not
-have. The check of a proximity test asks its first oracle at an index, by a slot; it has one
-natural, the length. Under a caller that batches `m` codewords, the first oracle is the
-codewords and a coin, and a query of it is the caller's code. The check's instance has `m`
-of its own.
+have, and whose code performs an operation that the item does not know. The check of a
+proximity test asks its first oracle at an index, by a slot; it has one natural, the length,
+and one parameter of its interfaces, what a query of the first oracle asks. Under a caller
+that batches `m` codewords, the first oracle is the codewords and a coin, and a query of it
+is the caller's code, which asks the caller's kind. The check's instance has `m` of its own,
+and binds the parameter to the query of that kind.
 
 Linking reads headers and signatures, so the bodies here are the smallest of their type.
 -/
@@ -26,14 +28,22 @@ def queryCodeword : OperationKey := .ofKind key% "codeword" .query
 def withCodeword : Vocabulary :=
   ⟨[⟨key% "field", true⟩], [function key% "field.zero" [] field], [], [codeword]⟩
 
+/-- No kind: what an item that is written once for every caller declares. -/
+def fieldOnly : Vocabulary := ⟨[⟨key% "field", true⟩], [], [], []⟩
+
+/-- What a query of the first oracle asks: a parameter, bound at linking. -/
+def firstOracle : Interface := ⟨[], [0]⟩
+
 /-- The check, written once: one natural, the length; one family, its first oracle at a
-length; one slot, a query of the first oracle at an index. -/
+length; one parameter of its interfaces, which may be bound to queries; one slot, a query of
+the first oracle at an index. It declares no kind. -/
 def check : Def where
-  vocabulary := withCodeword
+  vocabulary := fieldOnly
   families := [⟨1, false⟩]
-  slots := [⟨1, [.parameter 0 [.parameter 0], .bounded (.parameter 0)], field, [queryCodeword]⟩]
+  interfaces := [.queries]
+  slots := [⟨1, [.parameter 0 [.parameter 0], .bounded (.parameter 0)], field, firstOracle⟩]
   packages := []
-  signature := ⟨1, [.parameter 0 [.parameter 0], .bounded (.parameter 0)], .bool, [queryCodeword]⟩
+  signature := ⟨1, [.parameter 0 [.parameter 0], .bounded (.parameter 0)], .bool, firstOracle⟩
   body := .mk [.call field 0 [.parameter 0] [1, 0], .compute .bool (.boolean true)] 0
 
 /-- The first oracle of a batch of `m` codewords of length `n`: the codewords and the coin.
@@ -45,6 +55,7 @@ def batchOracle : Ty := .tuple [.sequence (codewordAt (.index 1)) (.parameter 0)
 def batchQuery : Def where
   vocabulary := withCodeword
   families := []
+  interfaces := []
   slots := []
   packages := []
   signature :=
@@ -52,39 +63,49 @@ def batchQuery : Def where
       .bounded (.parameter 1)], field, [queryCodeword]⟩
   body := .mk [.compute field (.project 1 1)] 0
 
-/-- The check under the batch: one natural of its own, `m`, and its slot filled by the
-batch's query at `m`. -/
+/-- The check under the batch: one natural of its own, `m`; its parameter bound to the query
+of a codeword; its slot filled by the batch's query at `m`. -/
 def checkUnderBatch : Resolved :=
-  .mk check 1 [batchOracle] [(.mk batchQuery 0 [] [] [], [.parameter 0])] []
+  .mk check 1 [batchOracle] [[queryCodeword]] [(.mk batchQuery 0 [] [] [] [], [.parameter 0])] []
 
 example : checkUnderBatch.fits = true := by decide
 
--- What a caller sees: two naturals, `m` and then `n`, and the first oracle's type at them.
+-- What a caller sees: two naturals, `m` and then `n`, the first oracle's type at them, and
+-- keys alone in the interface.
 example : checkUnderBatch.signature =
     ⟨2, [.tuple [.sequence (codewordAt (.parameter 1)) (.parameter 0), field],
       .bounded (.parameter 1)], .bool, [queryCodeword]⟩ := rfl
 
 -- The filler at another natural than the instance's: the batch would have another length.
-example : (Resolved.mk check 1 [batchOracle] [(.mk batchQuery 0 [] [] [], [.literal 2])] []).fits
-    = false := by decide
+example : (Resolved.mk check 1 [batchOracle] [[queryCodeword]]
+    [(.mk batchQuery 0 [] [] [] [], [.literal 2])] []).fits = false := by decide
 
 -- More leading naturals than the filler has, and a leading natural that is no natural of
 -- the instance.
-example : (Resolved.mk check 1 [batchOracle]
-    [(.mk batchQuery 0 [] [] [], [.parameter 0, .parameter 0, .parameter 0])] []).fits = false := by
+example : (Resolved.mk check 1 [batchOracle] [[queryCodeword]]
+    [(.mk batchQuery 0 [] [] [] [], [.parameter 0, .parameter 0, .parameter 0])] []).fits = false := by
   decide
-example : (Resolved.mk check 1 [batchOracle] [(.mk batchQuery 0 [] [] [], [.parameter 1])] []).fits
-    = false := by decide
+example : (Resolved.mk check 1 [batchOracle] [[queryCodeword]]
+    [(.mk batchQuery 0 [] [] [] [], [.parameter 1])] []).fits = false := by decide
 
--- A family that mentions a natural which the instance does not have. This is the batch's
--- first oracle as a closed family, which is all that a linked item could hold before.
-example : (Resolved.mk check 0 [batchOracle] [(.mk batchQuery 0 [] [] [], [])] []).fits = false := by
-  decide
+-- A family that mentions a natural which the instance does not have.
+example : (Resolved.mk check 0 [batchOracle] [[queryCodeword]]
+    [(.mk batchQuery 0 [] [] [] [], [])] []).fits = false := by decide
+
+-- The parameter bound to what is no query, and not bound: the filler asks a codeword, which
+-- the slot then does not list.
+example : (Resolved.mk check 1 [batchOracle] [[Core.sample.key]]
+    [(.mk batchQuery 0 [] [] [] [], [.parameter 0])] []).fits = false := by decide
+example : (Resolved.mk check 1 [batchOracle] [[]]
+    [(.mk batchQuery 0 [] [] [] [], [.parameter 0])] []).fits = false := by decide
+example : (Resolved.mk check 1 [batchOracle] []
+    [(.mk batchQuery 0 [] [] [] [], [.parameter 0])] []).fits = false := by decide
 
 /-- A query of a first oracle that is one codeword: with the interface and the body given. -/
 def ofOne (interface : List OperationKey) (body : Body) : Def where
   vocabulary := withCodeword
   families := []
+  interfaces := []
   slots := []
   packages := []
   signature := ⟨1, [codewordAt (.parameter 0), .bounded (.parameter 0)], field, interface⟩
@@ -97,40 +118,109 @@ def asks : Body := .mk [.op field queryCodeword ⟨[.parameter 0], [field]⟩ [1
 def constant : Body := .mk [.compute field (.function key% "field.zero" ⟨[], []⟩ [])] 0
 
 -- The same check under one codeword, with no natural of its own: the item is not changed.
-example : (Resolved.mk check 0 [codewordAt (.index 0)]
-    [(.mk (ofOne [queryCodeword] asks) 0 [] [] [], [])] []).fits = true := by decide
+example : (Resolved.mk check 0 [codewordAt (.index 0)] [[queryCodeword]]
+    [(.mk (ofOne [queryCodeword] asks) 0 [] [] [] [], [])] []).fits = true := by decide
 
--- A filler may leave unbound less than its slot lists, and no more.
-example : (Resolved.mk check 0 [codewordAt (.index 0)]
-    [(.mk (ofOne [] constant) 0 [] [] [], [])] []).fits = true := by decide
-example : (Resolved.mk check 0 [codewordAt (.index 0)]
-    [(.mk (ofOne [queryCodeword, Core.sample.key] asks) 0 [] [] [], [])] []).fits = false := by
+-- A filler may leave unbound less than its slot lists, and no more. One that asks nothing
+-- fills the slot whatever the parameter is bound to.
+example : (Resolved.mk check 0 [codewordAt (.index 0)] [[queryCodeword]]
+    [(.mk (ofOne [] constant) 0 [] [] [] [], [])] []).fits = true := by decide
+example : (Resolved.mk check 0 [codewordAt (.index 0)] [[]]
+    [(.mk (ofOne [] constant) 0 [] [] [] [], [])] []).fits = true := by decide
+example : (Resolved.mk check 0 [codewordAt (.index 0)] [[queryCodeword]]
+    [(.mk (ofOne [queryCodeword, Core.sample.key] asks) 0 [] [] [] [], [])] []).fits = false := by
   decide
 
 /-! ## Two levels -/
 
-/-- A caller written once: one natural, the length; a family, what its check reads; a slot,
-the check. -/
+/-- A caller written once: one natural, the length; a family, what its check reads; a
+parameter of its own for what its check asks; a slot, the check. -/
 def caller : Def where
-  vocabulary := withCodeword
+  vocabulary := fieldOnly
   families := [⟨1, false⟩]
-  slots := [⟨1, [.parameter 0 [.parameter 0], .bounded (.parameter 0)], .bool, [queryCodeword]⟩]
+  interfaces := [.queries]
+  slots := [⟨1, [.parameter 0 [.parameter 0], .bounded (.parameter 0)], .bool, firstOracle⟩]
   packages := []
-  signature := ⟨1, [.parameter 0 [.parameter 0], .bounded (.parameter 0)], .bool, [queryCodeword]⟩
+  signature := ⟨1, [.parameter 0 [.parameter 0], .bounded (.parameter 0)], .bool, firstOracle⟩
   body := .mk [.call .bool 0 [.parameter 0] [1, 0]] 0
 
+/-- What the check reads under `j` pairs of codewords. -/
+def pairsOracle : Ty :=
+  .tuple [.sequence (codewordAt (.index 1)) (.mul (.literal 2) (.parameter 0)), field]
+
 /-- The caller under `j` pairs of codewords: one natural of its own, `j`, and the check's
-instance at twice `j`. Both levels have leading naturals. -/
+instance at twice `j`. Both levels have leading naturals, and each binds its own parameter
+to keys: no instance is open in its interface. -/
 def callerUnderPairs : Resolved :=
-  .mk caller 1 [.tuple [.sequence (codewordAt (.index 1)) (.mul (.literal 2) (.parameter 0)), field]]
+  .mk caller 1 [pairsOracle] [[queryCodeword]]
     [(checkUnderBatch, [.mul (.literal 2) (.parameter 0)])] []
 
 example : callerUnderPairs.fits = true := by decide
+example : callerUnderPairs.linked = true := by decide
 
 -- The check's instance at `j` and not at twice `j`: refused.
-example : (Resolved.mk caller 1
-    [.tuple [.sequence (codewordAt (.index 1)) (.mul (.literal 2) (.parameter 0)), field]]
+example : (Resolved.mk caller 1 [pairsOracle] [[queryCodeword]]
     [(checkUnderBatch, [.parameter 0])] []).fits = false := by decide
+
+-- A filler that does not fit under one that does: the check's own filler is at a literal
+-- and not at the check's natural. The check's signature does not show it, so the caller's
+-- instance fits; the whole tree is not linked.
+def unlinked : Resolved :=
+  .mk caller 1 [pairsOracle] [[queryCodeword]]
+    [(.mk check 1 [batchOracle] [[queryCodeword]] [(.mk batchQuery 0 [] [] [] [], [.literal 2])] [],
+      [.mul (.literal 2) (.parameter 0)])] []
+
+example : (unlinked.fits, unlinked.linked) = (true, false) := by decide
+
+/-! ## A description written once
+
+The test as a description: the claim is the first oracle, the verifier draws an index, and
+the check is told. Its decision leaves unbound what the check does, which is the parameter;
+the verifier's program, which calls no check, leaves unbound the coin alone. -/
+
+def unit : Ty := .tuple []
+
+/-- At the start the values in scope are the claim and the two empty witnesses. -/
+def steps : Protocol := .mk [
+  .coin 1 (.bounded (.parameter 0)),
+  .tell 0 [.parameter 0] [3, 0],
+  .shared (.compute unit (.tuple []))] [0, 0, 0]
+
+def test : Description where
+  vocabulary := fieldOnly
+  families := [⟨1, false⟩]
+  interfaces := [.queries]
+  slots := [check.signature]
+  packages := []
+  protocols := []
+  signature := {
+    naturals := 1
+    roles := [⟨false, unit, unit, ⟨[], []⟩, [], []⟩,
+      ⟨true, unit, unit, ⟨[], []⟩, [Core.coin.key], []⟩]
+    claim := .parameter 0 [.parameter 0]
+    output := unit
+    transcript := steps.transcript
+    decisionInterface := firstOracle }
+  body := steps
+
+example : (project test [1]).toOption.map (·.signature.interface) =
+    some ⟨[Core.coin.key], []⟩ := by decide
+
+example : (decision test).toOption.map (fun code => (code.interfaces, code.signature.interface)) =
+    some ([.queries], firstOracle) := by decide
+
+-- The decision under the batch: its parameter is bound as its check's is, and its slot is
+-- filled by the check's instance at the decision's own natural. What is left unbound is the
+-- query of a codeword.
+example : (decision test).toOption.map (fun code =>
+    let under : Resolved :=
+      .mk code 1 [batchOracle] [[queryCodeword]] [(checkUnderBatch, [.parameter 0])] []
+    (under.linked, under.signature.interface)) = some (true, ⟨[queryCodeword], []⟩) := by decide
+
+-- Bound to nothing, the decision's slot does not list what the check's instance asks.
+example : (decision test).toOption.map (fun code =>
+    (Resolved.mk code 1 [batchOracle] [[]] [(checkUnderBatch, [.parameter 0])] []).fits) =
+    some false := by decide
 
 end
 

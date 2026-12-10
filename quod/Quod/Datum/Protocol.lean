@@ -42,8 +42,9 @@ structure Role where
   witness : Ty
   /-- What the role ends with of its own (the empty tuple for none). -/
   result : Ty
-  /-- The operations of the role's own statements. -/
-  own : List OperationKey
+  /-- The operations of the role's own statements, and what the slots that it calls leave
+  unbound. -/
+  own : Interface
   /-- What the role says in public: `send`, `coin`, the send of a kind of oracle message. -/
   says : List OperationKey
   /-- The roles that it sends to in private. -/
@@ -133,8 +134,8 @@ structure DescriptionSignature where
   output : Ty
   /-- The public transcript: what is on the wire for everyone, in order. -/
   transcript : Ty
-  /-- The operations that the decision leaves unbound. -/
-  decisionInterface : List OperationKey
+  /-- The operations that the decision leaves unbound: what its checks do. -/
+  decisionInterface : Interface
 
 /-- A description. Its checks are among its slots: a check is a definition over the queries
 of the kinds, with the public values it reads as parameters. At the start of `body` the values
