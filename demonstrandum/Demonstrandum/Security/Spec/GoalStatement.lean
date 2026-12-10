@@ -17,7 +17,9 @@ game of that key at the scheme, the goal and a budget. The claim is that no play
 game has an advantage above the goal's error. The error is data of the goal: an expression
 over the scheme's naturals, the budget and the advantages of the solvers that the goal's
 reductions build from the player, each against the game that the model holds for its
-problem. A reduction is code and a map of players, so it cannot choose a solution that no
+problem. An error that has no value (a divisor that is zero, a subtraction below zero, a
+natural or a reduction that the scheme does not have) bounds nothing: the claim of such a
+goal is false, so it cannot be proved by a bound that came out of a default. A reduction is code and a map of players, so it cannot choose a solution that no
 algorithm finds, and the error cannot hide an assumption.
 
 A claim is a declaration, in a module of a scheme that holds its statements and no proof: the
@@ -45,18 +47,23 @@ open Quod.Datum
 variable {vocabulary : Vocabulary}
 
 /-- The value of an error at the scheme's naturals, a budget and the advantages of the
-reductions' solvers, in the order of the goal's reductions. A ratio with no denominator and an
-advantage that the goal has no reduction for are nothing: an error is never made large by
-what is missing. -/
+reductions' solvers, in the order of the goal's reductions; none where a part of it has no
+value: a natural that does not evaluate strictly, a ratio whose denominator is zero, an
+advantage that the goal has no reduction for. -/
 noncomputable def errorAt (naturals : List Nat) (budget : Budget) (advantages : List ENNReal) :
-    Error → ENNReal
+    Error → Option ENNReal
   | .ratio numerator denominator =>
-    if denominator.eval naturals [] = 0 then 0
-    else (numerator.eval naturals [] : ENNReal) / (denominator.eval naturals [] : ENNReal)
-  | .count operation => (budget operation : ENNReal)
-  | .advantage reduction => advantages.getD reduction 0
-  | .add left right => errorAt naturals budget advantages left + errorAt naturals budget advantages right
-  | .mul left right => errorAt naturals budget advantages left * errorAt naturals budget advantages right
+    (numerator.eval? naturals []).bind fun top =>
+      (denominator.eval? naturals []).bind fun bottom =>
+        if bottom = 0 then none else some ((top : ENNReal) / (bottom : ENNReal))
+  | .count operation => some (budget operation : ENNReal)
+  | .advantage reduction => advantages[reduction]?
+  | .add left right =>
+    (errorAt naturals budget advantages left).bind fun first =>
+      (errorAt naturals budget advantages right).map fun second => first + second
+  | .mul left right =>
+    (errorAt naturals budget advantages left).bind fun first =>
+      (errorAt naturals budget advantages right).map fun second => first * second
 
 /-- The game of a property: at a scheme, a goal of it and a budget; none where the goal does
 not give what the property takes. -/
@@ -95,9 +102,9 @@ noncomputable def advantages (model : Model vocabulary) (reductions : List (Reso
       problem.advantage (solver model reduction.1 problem player)
 
 /-- The proposition that the goal at `position` claims of `scheme` in `model`: the theory has
-the game of the goal's property, and at every budget no player of it has an advantage above
-the goal's error at that budget and at the advantages of the solvers that the goal's
-reductions build from the player. -/
+the game of the goal's property, and at every budget the goal's error has a value at that
+budget and at the advantages of the solvers that the goal's reductions build from the player,
+and no player of the game has an advantage above it. -/
 def GoalStatement (model : Model vocabulary) (scheme : Scheme Resolved)
     (position : Fin scheme.goals.length) : Prop :=
   let goal := scheme.goals[position]
@@ -105,7 +112,8 @@ def GoalStatement (model : Model vocabulary) (scheme : Scheme Resolved)
     ∀ budget : Budget, ∃ played, game scheme goal budget = some played ∧
       ∀ player : Adversary model.interpretation played.allowed,
         ∃ solved, advantages model goal.reductions player = some solved ∧
-          played.advantage player ≤ errorAt scheme.naturals budget solved goal.error
+          ∃ bound, errorAt scheme.naturals budget solved goal.error = some bound ∧
+            played.advantage player ≤ bound
 
 end
 

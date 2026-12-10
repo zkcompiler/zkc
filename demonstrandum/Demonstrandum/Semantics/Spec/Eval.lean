@@ -12,8 +12,8 @@ definition with its fillers, is that function along the tree of fillers. A call 
 operation is a node; running a body under a package is the fold of the package's handler.
 
 SKELETON: the types and the meaning of code in hand are real. The interpreter, the
-interpreter of a package and the cost are holes. The interpreter is the first thing filled,
-with `derive`, since an equation unfolds it.
+interpreter of a package and the cost are holes. The interpreter is filled before `derive`,
+which unfolds it in every equation.
 -/
 
 namespace Demonstrandum

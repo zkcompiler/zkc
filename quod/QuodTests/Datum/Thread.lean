@@ -390,6 +390,30 @@ example : vocabulary.functionInScope? key% "group.exp" = some (function key% "gr
   decide
 example : vocabulary.functionInScope? Core.sequenceGet.key = some Core.sequenceGet := by decide
 
+/-- The item of a sequence at a position of the run: a sequence of field elements of the
+length, and a natural below the length; the item's type does not depend on the position. -/
+example :
+    (Core.sequenceItem.parameters.map (Ty.instantiate [.parameter 0] [field]),
+        Ty.instantiate [.parameter 0] [field] Core.sequenceItem.result) =
+      ([.sequence field (.parameter 0), .bounded (.parameter 0)], field) := rfl
+
+/-- A coin from bytes is a case: no coin, or the coin. -/
+example : Ty.instantiate [] [field] Core.coinDecode.result = .variant [unit, field] := rfl
+example : Core.coinDecode.guarded = false := rfl
+
+/-! ## The core's lists are in the order of their keys -/
+
+/-- Whether naturals increase. -/
+def increasing : List Nat → Bool
+  | first :: second :: rest => decide (first < second) && increasing (second :: rest)
+  | _ => true
+
+example : increasing (Core.vocabulary.functions.map (·.key.code)) = true := by decide
+example : increasing (Core.vocabulary.operations.filterMap fun declaration =>
+    match declaration.key with
+    | .declared key => some key.code
+    | .ofKind _ _ => none) = true := by decide
+
 /-! ## What a program performs, and its interface
 
 What a role says in public is an operation of every program that holds the role, the program

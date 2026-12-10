@@ -154,29 +154,32 @@ theorem declaration_of_key (target declaration : OperationDecl) (naturals : List
   rw [key, found] at inScope
   exact (Option.some.inj inScope).symm
 
-/-- The world of the verifier's coins: each is drawn from its type. -/
-def Sampling.coins {I : Interpretation vocabulary} (sampling : Sampling I) :
-    World I [Core.coin.key] where
+/-- The world of an operation that is answered by a draw from its one type, a coin type. -/
+def Sampling.drawn {I : Interpretation vocabulary} (sampling : Sampling I)
+    (declaration : OperationDecl) (one : declaration.statics.types = [.coin])
+    (reply : declaration.reply = Core.T)
+    (found : vocabulary.operationInScope? declaration.key = some declaration) :
+    World I [declaration.key] where
   State := Unit
   initial := ()
   handler := ⟨fun operation => by
-    obtain ⟨⟨declaration, naturals, types, admitted, _⟩, inside⟩ := operation
-    have same := declaration_of_key Core.coin declaration naturals types admitted rfl inside
+    obtain ⟨⟨actual, naturals, types, admitted, _⟩, inside⟩ := operation
+    have same := declaration_of_key declaration actual naturals types admitted found inside
     subst same
-    exact liftM (sampling.draw (coinOf types)
-      (isCoin_coinOf Core.coin naturals types rfl admitted))⟩
+    show StateT Unit ProbComp
+      (El I.carrier ((Statics.ofTypes naturals types).ground actual.reply))
+    rw [reply]
+    exact liftM (sampling.draw (coinOf types) (isCoin_coinOf actual naturals types one admitted))⟩
+
+/-- The world of the verifier's coins: each is drawn from its type. -/
+def Sampling.coins {I : Interpretation vocabulary} (sampling : Sampling I) :
+    World I [Core.coin.key] :=
+  sampling.drawn Core.coin rfl rfl rfl
 
 /-- The world of a role's private samples. -/
 def Sampling.samples {I : Interpretation vocabulary} (sampling : Sampling I) :
-    World I [Core.sample.key] where
-  State := Unit
-  initial := ()
-  handler := ⟨fun operation => by
-    obtain ⟨⟨declaration, naturals, types, admitted, _⟩, inside⟩ := operation
-    have same := declaration_of_key Core.sample declaration naturals types admitted rfl inside
-    subst same
-    exact liftM (sampling.draw (coinOf types)
-      (isCoin_coinOf Core.sample naturals types rfl admitted))⟩
+    World I [Core.sample.key] :=
+  sampling.drawn Core.sample rfl rfl rfl
 
 /-! ## Idealized operations -/
 
