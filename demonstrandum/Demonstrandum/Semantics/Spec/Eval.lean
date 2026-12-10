@@ -102,7 +102,9 @@ inductive Counted where
 set_option warn.sorry false in
 /-- The cost of code in hand at naturals: for each thing counted, the most of it on any path
 through the code. It is a bound read off the code, with no interpretation and no value: a
-loop counts its bound and a branch its largest arm. It cannot be a function of the meaning:
+loop and a search count their bound and a branch its largest arm. So the cost of a search is
+that of every round it may make; how many it makes is a fact about its meaning. It cannot be
+a function of the meaning:
 two definitions with one meaning may differ in the work they do without an operation.
 
 HOLE(semantics.cost): the body. -/
