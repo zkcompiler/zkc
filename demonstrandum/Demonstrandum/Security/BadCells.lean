@@ -1,6 +1,6 @@
 module
 
-public import Demonstrandum.Security.Replay
+public import Demonstrandum.Security.TableRuns
 
 /-!
 # The cells at which a round-by-round predicate does not go back
@@ -17,7 +17,10 @@ replay reaches is bad (`RoundByRound.goesBack_or_badCell`): a heard value keeps 
 and a block that is not bad keeps it too. And a cell is bad, its own seed drawn uniformly and
 every other cell fixed, with at most the ratio of the drawing times the error of the values
 heard before its block (`RoundByRound.badCell_resampled`), since the replay to the block does
-not move with that seed and the record bounds the block over uniform coins.
+not move with that seed and the record bounds the block over uniform coins. A run of the game
+against a table given at once that the player wins asks a bad cell
+(`RoundByRound.badCell_of_wins`): the replay of the referee asks every cell that it reaches at a
+block.
 
 SKELETON: real.
 -/
@@ -193,6 +196,77 @@ theorem RoundByRound.badCell_resampled [DecidableEq Claim] [DecidableEq Message]
         obtain ⟨_, rfl⟩ := Prod.mk.inj (Option.some.inj same)
         exact coin atCoin]
       exact zero_le
+
+/-- A run of the game of an interaction against a table given at once that the player wins
+asks a cell that is bad for a round-by-round record: along the replay, the predicate holds at
+the accepted end, and it would go back to a witness of the claim if no cell that the replay
+reaches were bad. -/
+theorem RoundByRound.badCell_of_wins [DecidableEq Claim] [DecidableEq Message]
+    (sound : RoundByRound interaction relationIn relationOut back error)
+    (drawing : Drawing CoinType Coin)
+    (player : Unit → OracleComp (unifSpec + Cells Claim Message drawing.Seed)
+      (Claim × List Message × (Output × OutputWitness)))
+    (table : Claim × List Message → drawing.Seed)
+    {run : (Bool × QueryLog (Cells Claim Message drawing.Seed)) ×
+      (Cells Claim Message drawing.Seed).QueryCache}
+    (found : run ∈ support (fixedTableLoggedRun (restorationExperiment drawing
+      interaction.hearing (interaction.wins relationIn relationOut back.extract) player) table))
+    (won : run.1.1 = true) :
+    ∃ key ∈ freshKeysOfLog run.1.2, sound.badCell drawing.draw key table := by
+  unfold restorationExperiment at found
+  rw [fixedTableLoggedRun_bind] at found
+  obtain ⟨playerRun, playerFound, rest⟩ := (mem_support_bind_iff _ _ _).mp found
+  rw [support_map] at rest
+  obtain ⟨refereeRun, refereeFound, rfl⟩ := rest
+  have agrees : CacheAgrees table playerRun.2 :=
+    CacheAgrees.of_mem_support_fixedTableLoggedRun _ table (fun _ _ empty => by simp at empty)
+      playerFound
+  obtain ⟨⟨⟨claim, heard, output, outputWitness⟩, playerLog⟩, playerCache⟩ := playerRun
+  obtain ⟨replayRun, replayFound, rfl⟩ :=
+    mem_support_fixedTableLoggedRun_bind_pure _ _ table _ refereeFound
+  obtain ⟨replayed, asked⟩ := mem_support_fixedTableLoggedRun_replay drawing.draw table claim
+    (interaction.hearing claim) [] heard agrees replayFound
+  simp only at won
+  rw [replayed, replay_id] at won
+  show ∃ key ∈ freshKeysOfLog (playerLog ++ replayRun.1.2), sound.badCell drawing.draw key table
+  cases reachedAt : Hearing.reach drawing.draw (fun heard => table (claim, heard))
+      (interaction.hearing claim) [] heard with
+  | none => simp [reachedAt] at won
+  | some value =>
+    obtain ⟨path, reached⟩ := value
+    simp only [reachedAt, Option.bind_some, List.nil_append] at won
+    cases settled : (settle (m := Id) drawing.draw (fun heard => table (claim, heard)) reached
+        heard).run with
+    | none => simp [settled] at won
+    | some value =>
+      obtain ⟨coins, after⟩ := value
+      cases after with
+      | done transcript =>
+        simp only [settled, Interaction.wins, decide_eq_true_eq] at won
+        obtain ⟨accepted, inRelation, noWitness⟩ := won
+        obtain ⟨advanced, _⟩ := Hearing.reach_spec _ _ _ _ _ reachedAt
+        obtain ⟨settledAdvance, _, _⟩ := settle_id_spec _ _ settled
+        have whole : (interaction.hearing claim).advance (path ++ coins) =
+            some (.done transcript) := by
+          rw [Hearing.advance_append, advanced]
+          exact settledAdvance
+        obtain ⟨candidate, lastIs, holdsEnd⟩ :=
+          sound.finish claim (path ++ coins) transcript output outputWitness whole accepted
+            inRelation
+        rcases sound.goesBack_or_badCell drawing.draw table claim heard reachedAt settled candidate
+            holdsEnd with ⟨first, goesBack, holdsFirst⟩ | ⟨heardFirst, isPrefix, bad⟩
+        · obtain ⟨witness, firstIs, witnessIn⟩ := sound.start claim first holdsFirst
+          exact absurd ⟨witness, by simp [Backward.extract, lastIs, goesBack, firstIs], witnessIn⟩
+            noWitness
+        · refine ⟨(claim, heardFirst), ?_, bad⟩
+          obtain ⟨pathFirst, reachedFirst, _, _, reachedFirstAt, coin, _⟩ := bad
+          have taken := List.prefix_iff_eq_take.mp isPrefix
+          have member := asked heardFirst.length pathFirst reachedFirst
+            (by rw [← taken]; exact reachedFirstAt) coin
+          rw [← taken, List.nil_append] at member
+          rw [freshKeysOfLog_append]
+          exact Finset.mem_union_right _ member
+      | reject | hear _ | coin _ _ => simp [settled] at won
 
 end
 

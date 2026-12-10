@@ -2,8 +2,7 @@ module
 
 public import Demonstrandum.Security.Spec.StateRestoration
 public import Demonstrandum.Security.Spec.Route
-public import Demonstrandum.Security.BadCells
-public import Demonstrandum.Security.TableRuns
+import Demonstrandum.Security.BadCells
 
 /-!
 # From round by round to state restoration
@@ -42,88 +41,12 @@ SKELETON: real.
 
 namespace Demonstrandum
 
-open Quod.Datum OracleSpec OracleComp
+open Quod.Datum
 
 public section
 
 variable {Message CoinType : Type} {Coin : CoinType → Type}
   {Claim Transcript Output Witness OutputWitness Candidate : Type}
-
-/-- A run of the game of an interaction against a table given at once that the player wins
-asks a cell that is bad for a round-by-round record: along the replay, the predicate holds at
-the accepted end, and it would go back to a witness of the claim if no cell that the replay
-reaches were bad. -/
-theorem RoundByRound.badCell_of_wins [DecidableEq CoinType]
-    [∀ type, SampleableType (Coin type)] [DecidableEq Claim] [DecidableEq Message]
-    {interaction : Interaction Message CoinType Coin Claim Transcript Output}
-    {relationIn : Claim → Witness → Prop} {relationOut : Output → OutputWitness → Prop}
-    {back : Backward Message CoinType Coin Claim Output Witness OutputWitness Candidate}
-    {error : Claim → Path Message CoinType Coin → ENNReal}
-    (sound : RoundByRound interaction relationIn relationOut back error)
-    (drawing : Drawing CoinType Coin)
-    (player : Unit → OracleComp (unifSpec + Cells Claim Message drawing.Seed)
-      (Claim × List Message × (Output × OutputWitness)))
-    (table : Claim × List Message → drawing.Seed)
-    {run : (Bool × QueryLog (Cells Claim Message drawing.Seed)) ×
-      (Cells Claim Message drawing.Seed).QueryCache}
-    (found : run ∈ support (fixedTableLoggedRun (restorationExperiment drawing
-      interaction.hearing (interaction.wins relationIn relationOut back.extract) player) table))
-    (won : run.1.1 = true) :
-    ∃ key ∈ freshKeysOfLog run.1.2, sound.badCell drawing.draw key table := by
-  unfold restorationExperiment at found
-  rw [fixedTableLoggedRun_bind] at found
-  obtain ⟨playerRun, playerFound, rest⟩ := (mem_support_bind_iff _ _ _).mp found
-  rw [support_map] at rest
-  obtain ⟨refereeRun, refereeFound, rfl⟩ := rest
-  have agrees : CacheAgrees table playerRun.2 :=
-    CacheAgrees.of_mem_support_fixedTableLoggedRun _ table (fun _ _ empty => by simp at empty)
-      playerFound
-  obtain ⟨⟨⟨claim, heard, output, outputWitness⟩, playerLog⟩, playerCache⟩ := playerRun
-  obtain ⟨replayRun, replayFound, rfl⟩ :=
-    mem_support_fixedTableLoggedRun_bind_pure _ _ table _ refereeFound
-  obtain ⟨replayed, asked⟩ := mem_support_fixedTableLoggedRun_replay drawing.draw table claim
-    (interaction.hearing claim) [] heard agrees replayFound
-  simp only at won
-  rw [replayed, replay_id] at won
-  show ∃ key ∈ freshKeysOfLog (playerLog ++ replayRun.1.2), sound.badCell drawing.draw key table
-  cases reachedAt : Hearing.reach drawing.draw (fun heard => table (claim, heard))
-      (interaction.hearing claim) [] heard with
-  | none => simp [reachedAt] at won
-  | some value =>
-    obtain ⟨path, reached⟩ := value
-    simp only [reachedAt, Option.bind_some, List.nil_append] at won
-    cases settled : (settle (m := Id) drawing.draw (fun heard => table (claim, heard)) reached
-        heard).run with
-    | none => simp [settled] at won
-    | some value =>
-      obtain ⟨coins, after⟩ := value
-      cases after with
-      | done transcript =>
-        simp only [settled, Interaction.wins, decide_eq_true_eq] at won
-        obtain ⟨accepted, inRelation, noWitness⟩ := won
-        obtain ⟨advanced, _⟩ := Hearing.reach_spec _ _ _ _ _ reachedAt
-        obtain ⟨settledAdvance, _, _⟩ := settle_id_spec _ _ settled
-        have whole : (interaction.hearing claim).advance (path ++ coins) =
-            some (.done transcript) := by
-          rw [Hearing.advance_append, advanced]
-          exact settledAdvance
-        obtain ⟨candidate, lastIs, holdsEnd⟩ :=
-          sound.finish claim (path ++ coins) transcript output outputWitness whole accepted
-            inRelation
-        rcases sound.goesBack_or_badCell drawing.draw table claim heard reachedAt settled candidate
-            holdsEnd with ⟨first, goesBack, holdsFirst⟩ | ⟨heardFirst, isPrefix, bad⟩
-        · obtain ⟨witness, firstIs, witnessIn⟩ := sound.start claim first holdsFirst
-          exact absurd ⟨witness, by simp [Backward.extract, lastIs, goesBack, firstIs], witnessIn⟩
-            noWitness
-        · refine ⟨(claim, heardFirst), ?_, bad⟩
-          obtain ⟨pathFirst, reachedFirst, _, _, reachedFirstAt, coin, _⟩ := bad
-          have taken := List.prefix_iff_eq_take.mp isPrefix
-          have member := asked heardFirst.length pathFirst reachedFirst
-            (by rw [← taken]; exact reachedFirstAt) coin
-          rw [← taken, List.nil_append] at member
-          rw [freshKeysOfLog_append]
-          exact Finset.mem_union_right _ member
-      | reject | hear _ | coin _ _ => simp [settled] at won
 
 /-- The route from round by round to state restoration, for knowledge and so for soundness.
 The error of a block is bounded by an error of the values heard before it, whatever the coins
@@ -149,7 +72,7 @@ theorem RoundByRound.stateRestoration_of_errors [DecidableEq CoinType]
   intro budget player within
   have bounded := within () (cells, Sum.isRight) List.mem_cons_self
   rw [Interaction.stateRestoration_advantage]
-  refine (prEvent_randomOracle_le_of_worstCaseCostBound _ (· = true)
+  refine (OracleComp.prEvent_randomOracle_le_of_worstCaseCostBound _ (· = true)
     (sound.badCell drawing.draw) (fun key => drawing.ratio * keyed key.1 key.2)
     ((budget cells : ENNReal) * (drawing.ratio * largest) + drawing.ratio * along) ?cost ?trace
     (sound.badCell_resampled drawing keyed below)).trans (le_of_eq ?arithmetic)
