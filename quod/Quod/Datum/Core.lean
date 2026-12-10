@@ -163,6 +163,18 @@ def Vocabulary.operationInScope? (vocabulary : Vocabulary) (key : OperationKey) 
 def Vocabulary.functionInScope? (vocabulary : Vocabulary) (key : Key) : Option FunctionDecl :=
   (Core.vocabulary.function? key).or (vocabulary.function? key)
 
+/-- An operation in scope of the part is the same operation in scope of the whole. -/
+theorem Vocabulary.operationInScope?_of_holds {whole part : Vocabulary}
+    (held : whole.holds part = true) {key : OperationKey} {declaration : OperationDecl}
+    (found : part.operationInScope? key = some declaration) :
+    whole.operationInScope? key = some declaration := by
+  unfold Vocabulary.operationInScope? at found ⊢
+  match core : Core.vocabulary.operation? key with
+  | some first => rw [core] at found; exact found
+  | none =>
+    rw [core, Option.none_or] at found
+    exact Vocabulary.operation?_of_holds held found
+
 end
 
 end Quod.Datum

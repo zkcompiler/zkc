@@ -113,4 +113,13 @@ example : ((collect (m := StateM Nat) 4 (β := fun _ => Nat)
 example : ((collect (m := StateM Nat) 4 (β := fun _ => Nat)
     fun _ => modifyGet fun count => (count, count + 1)).run 0).2 = 4 := rfl
 
+/-! ## A fact at every position
+
+The positions are read by recursion on their number. -/
+
+example : everyPosition 0 (fun _ => false) = true := rfl
+example : everyPosition 4 (fun position => decide (position.val < 4)) = true := rfl
+example : [0, 1, 2, 3].map (fun missing => everyPosition 4 (fun position =>
+    decide (position.val ≠ missing))) = [false, false, false, false] := rfl
+
 end DemonstrandumTests.Semantics.Value

@@ -23,8 +23,11 @@ or on a loop index, and what answers an operation reads it by its key.
 
 The signature of an interface is the one signature at the keys of the interface.
 
-The units of a library are put together over one assignment of carriers: the vocabularies
-one after the other, and the meanings with them. The core functions (the formats, a coin from
+The vocabulary of a statement holds declarations of several units of a library. Each unit
+gives the meanings of its own functions over one assignment of carriers, and the
+meanings of the vocabulary's functions are found among them (`FunctionMeanings.ofUnits`). No function
+here joins two vocabularies: a vocabulary is data, and that it holds a unit's declarations is
+a fact computed on it (`Vocabulary.holds`). The core functions (the formats, a coin from
 bytes, the item of a sequence) mean the same in every model: no interpretation gives them and
 none can replace them.
 
@@ -75,7 +78,7 @@ def isCoin (coin : Key → Bool) : GroundTy → Bool
   | .bounded bound => decide (0 < bound)
   | .primitive key => coin key
   | .sequence length item =>
-    (List.finRange length).all fun position => isCoin coin (item position)
+    everyPosition length fun position => isCoin coin (item position)
   | .tuple items => isCoinAll coin items
   | .nat | .bytes | .variant _ | .handle _ _ => false
 termination_by structural type => type
@@ -98,7 +101,7 @@ def hasValue : GroundTy → Bool
   | .bool | .nat | .bytes | .primitive _ | .handle _ _ => true
   | .bounded bound => decide (0 < bound)
   | .sequence length item =>
-    (List.finRange length).all fun position => hasValue (item position)
+    everyPosition length fun position => hasValue (item position)
   | .tuple items => hasValueAll items
   | .variant cases => hasValueAny cases
 termination_by structural type => type
@@ -157,36 +160,50 @@ structure Interpretation (vocabulary : Vocabulary) where
   /-- The meaning of each function of the vocabulary, in the vocabulary's order. -/
   functions : FunctionMeanings carrier vocabulary.functions
 
-/-- Whether a primitive type of a vocabulary is a coin type. -/
+/-- Whether a primitive type of a vocabulary is a coin type: what its declaration says. -/
 def coinType (vocabulary : Vocabulary) (key : Key) : Bool :=
-  vocabulary.types.any fun declaration => declaration.key == key && declaration.coin
+  match vocabulary.type? key with
+  | some declaration => declaration.coin
+  | none => false
 
 /-- The function of a key: its declaration in the vocabulary, with its meaning. -/
 def Interpretation.function? {vocabulary : Vocabulary} (I : Interpretation vocabulary)
     (key : Key) : Option ((declaration : FunctionDecl) × FunctionMeaning I.carrier declaration) :=
   FunctionMeanings.find vocabulary.functions I.functions key
 
-/-- The meanings of the functions of two lists, one after the other. -/
-def FunctionMeanings.append {carrier : Carriers} : (first second : List FunctionDecl) →
-    FunctionMeanings carrier first → FunctionMeanings carrier second →
-      FunctionMeanings carrier (first ++ second)
-  | [], _, _, right => right
-  | _ :: rest, second, (meaning, others), right =>
-    (meaning, FunctionMeanings.append rest second others right)
+/-! ## The interpretation of a vocabulary from what the units give
 
-/-- The declarations of two units together. -/
-def together (first second : Vocabulary) : Vocabulary :=
-  ⟨first.types ++ second.types, first.functions ++ second.functions,
-    first.operations ++ second.operations, first.kinds ++ second.kinds⟩
+The vocabulary of a statement holds declarations of several units. Each unit gives the
+meanings of its own functions, over the one assignment of carriers. The meanings of the
+vocabulary's functions are found among them, declaration by declaration: nothing joins two
+vocabularies, and a declaration has a meaning only from the one unit that declares its key,
+as that declaration. -/
 
-/-- The interpretation of two units together, over one assignment of carriers: each unit gives
-the meanings of its own functions. -/
-def Interpretation.together {first second : Vocabulary} (carrier : Carriers)
-    (inhabited : ∀ key, Nonempty (carrier key))
-    (left : FunctionMeanings carrier first.functions)
-    (right : FunctionMeanings carrier second.functions) :
-    Interpretation (together first second) :=
-  ⟨carrier, inhabited, FunctionMeanings.append _ _ left right⟩
+/-- What a unit gives its functions: its declarations, and a meaning of each. -/
+structure Meanings (carrier : Carriers) where
+  declarations : List FunctionDecl
+  meanings : FunctionMeanings carrier declarations
+
+/-- The meaning that units give a declaration: that of the one unit that declares its key,
+where that unit declares it as this declaration. None where no unit declares the key, where
+two do, or where the one declares it otherwise. -/
+def Meanings.provide {carrier : Carriers} (units : List (Meanings carrier))
+    (declaration : FunctionDecl) : Option (FunctionMeaning carrier declaration) :=
+  match units.filterMap fun unit =>
+      FunctionMeanings.find unit.declarations unit.meanings declaration.key with
+  | [⟨found, meaning⟩] =>
+    if same : found = declaration then some (same ▸ meaning) else none
+  | _ => none
+
+/-- A meaning for each declaration of a list, from what the units give; none where a
+declaration has none. -/
+def FunctionMeanings.ofUnits {carrier : Carriers} (units : List (Meanings carrier)) :
+    (declarations : List FunctionDecl) → Option (FunctionMeanings carrier declarations)
+  | [] => some ()
+  | declaration :: rest =>
+    match Meanings.provide units declaration, FunctionMeanings.ofUnits units rest with
+    | some meaning, some others => some (meaning, others)
+    | _, _ => none
 
 set_option warn.sorry false in
 /-- A core function on universal values: the item of a sequence, a format read or written, a
@@ -241,7 +258,7 @@ theorem nonempty_of_hasValue {vocabulary : Vocabulary} (I : Interpretation vocab
   | .sequence length item, all =>
     Classical.nonempty_pi.mpr fun position =>
       nonempty_of_hasValue I (item position)
-        (List.all_eq_true.mp (by simpa [hasValue] using all) position (List.mem_finRange position))
+        (everyPosition_eq_true.mp (by simpa [hasValue] using all) position)
   | .tuple items, all => nonempty_of_hasValueAll I items (by simpa [hasValue] using all)
   | .variant cases, any => nonempty_of_hasValueAny I cases (by simpa [hasValue] using any)
 termination_by structural type => type

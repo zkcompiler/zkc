@@ -152,14 +152,89 @@ def KindDecl.operation (kind : KindDecl) : KindOperation → OperationDecl
   | .receive => ⟨.ofKind kind.key .receive, kind.statics, [], kind.handle⟩
   | .query => ⟨.ofKind kind.key .query, kind.statics, [kind.handle, kind.index], kind.answer⟩
 
+/-- The declaration of a primitive type of the vocabulary. -/
+def Vocabulary.type? (vocabulary : Vocabulary) (key : Key) : Option TypeDecl :=
+  vocabulary.types.find? (·.key = key)
+
+/-- The declaration of a kind of oracle message of the vocabulary. -/
+def Vocabulary.kind? (vocabulary : Vocabulary) (key : Key) : Option KindDecl :=
+  vocabulary.kinds.find? (·.key = key)
+
 /-- The declaration of an operation of the vocabulary. -/
 def Vocabulary.operation? (vocabulary : Vocabulary) : OperationKey → Option OperationDecl
   | .declared key => vocabulary.operations.find? (·.key = .declared key)
-  | .ofKind kind operation => (vocabulary.kinds.find? (·.key = kind)).map (·.operation operation)
+  | .ofKind kind operation => (vocabulary.kind? kind).map (·.operation operation)
 
 /-- The declaration of a function of the vocabulary. -/
 def Vocabulary.function? (vocabulary : Vocabulary) (key : Key) : Option FunctionDecl :=
   vocabulary.functions.find? (·.key = key)
+
+/-! ## One vocabulary holds another
+
+The code of a scheme mentions declarations of several units, and each of its definitions
+holds the declarations that it mentions. A statement about the code is made at one
+vocabulary. What a unit gives (a meaning of its functions, a world of its operations, a
+lemma) and what a definition means are stated once, at every vocabulary that holds the
+unit's or the definition's own: that is one fact, and it is computed. Nothing joins two
+vocabularies into a third: the one vocabulary of a statement is data, as every vocabulary
+is, and this fact is checked of it. -/
+
+/-- Whether `whole` holds the declarations of `part`: each declaration of `part` is the
+declaration of its key in `whole`. It is false where `whole` declares a key of `part`
+otherwise, or not at all. -/
+def Vocabulary.holds (whole part : Vocabulary) : Bool :=
+  part.types.all (fun declaration => whole.type? declaration.key == some declaration) &&
+    part.functions.all (fun declaration =>
+      whole.function? declaration.key == some declaration) &&
+    part.operations.all (fun declaration =>
+      whole.operations.find? (·.key = declaration.key) == some declaration) &&
+    part.kinds.all (fun declaration => whole.kind? declaration.key == some declaration)
+
+/-- A declaration that is found in a list by its key is in the list, under that key. -/
+theorem find?_key {α κ : Type} [DecidableEq κ] (key : α → κ) (items : List α) (wanted : κ)
+    (item : α) (found : items.find? (key · = wanted) = some item) :
+    item ∈ items ∧ key item = wanted :=
+  ⟨List.mem_of_find?_eq_some found, by simpa using List.find?_some found⟩
+
+/-- A primitive type of the part is the same primitive type of the whole. -/
+theorem Vocabulary.type?_of_holds {whole part : Vocabulary} (held : whole.holds part = true)
+    {key : Key} {declaration : TypeDecl} (found : part.type? key = some declaration) :
+    whole.type? key = some declaration := by
+  obtain ⟨member, same⟩ := find?_key TypeDecl.key part.types key declaration found
+  simp only [Vocabulary.holds, Bool.and_eq_true, List.all_eq_true, beq_iff_eq] at held
+  rw [← same]
+  exact held.1.1.1 declaration member
+
+/-- A function of the part is the same function of the whole. -/
+theorem Vocabulary.function?_of_holds {whole part : Vocabulary}
+    (held : whole.holds part = true) {key : Key} {declaration : FunctionDecl}
+    (found : part.function? key = some declaration) :
+    whole.function? key = some declaration := by
+  obtain ⟨member, same⟩ := find?_key FunctionDecl.key part.functions key declaration found
+  simp only [Vocabulary.holds, Bool.and_eq_true, List.all_eq_true, beq_iff_eq] at held
+  rw [← same]
+  exact held.1.1.2 declaration member
+
+/-- An operation of the part, declared or of a kind, is the same operation of the whole. -/
+theorem Vocabulary.operation?_of_holds {whole part : Vocabulary}
+    (held : whole.holds part = true) {key : OperationKey} {declaration : OperationDecl}
+    (found : part.operation? key = some declaration) :
+    whole.operation? key = some declaration := by
+  simp only [Vocabulary.holds, Bool.and_eq_true, List.all_eq_true, beq_iff_eq] at held
+  cases key with
+  | declared key =>
+    obtain ⟨member, same⟩ :=
+      find?_key OperationDecl.key part.operations (.declared key) declaration found
+    show whole.operations.find? (·.key = .declared key) = some declaration
+    rw [← same]
+    exact held.1.2 declaration member
+  | ofKind kind operation =>
+    simp only [Vocabulary.operation?, Option.map_eq_some_iff] at found ⊢
+    obtain ⟨declared, inPart, rfl⟩ := found
+    obtain ⟨member, same⟩ := find?_key KindDecl.key part.kinds kind declared inPart
+    refine ⟨declared, ?_, rfl⟩
+    rw [← same]
+    exact held.2 declared member
 
 end
 

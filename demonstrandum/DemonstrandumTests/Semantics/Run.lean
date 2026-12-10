@@ -354,4 +354,29 @@ example : (simulateQ (exits I) (link [0] [1] (shortProver I) (stopping I))).run 
     let _ : Bool ← liftM ((operations I).query (sample I))
     pure (.error .stop)) := rfl
 
+/-! ## A private send between two roles of one side
+
+A side that holds both ends of a channel gives nothing to another side by a send on it: the
+node is the side's own, in the place of the side that asks and in the place of a side that
+answers alike. -/
+
+/-- A side of the roles 1 and 2 that sends from one to the other and then says a bit. -/
+def inward : Process I Bool := do
+  let _ : Unit ← perform (tell I 1 2 true)
+  let _ : Unit ← perform (say I true)
+  pure true
+
+/-- The side of role 0 hears the bit. -/
+def hearsBit : Process I Bool := perform (hear I)
+
+example : link [1, 2] [0] (inward I) (hearsBit I) = (do
+    let _ : Unit ← perform (tell I 1 2 true)
+    let _ : Unit ← perform (say I true)
+    pure (true, true)) := rfl
+
+example : link [0] [1, 2] (hearsBit I) (inward I) = (do
+    let _ : Unit ← perform (tell I 1 2 true)
+    let _ : Unit ← perform (say I true)
+    pure (true, true)) := rfl
+
 end DemonstrandumTests.Semantics.Run

@@ -100,28 +100,76 @@ example (arguments : Arguments (carrier F G) ⟨[], []⟩ mul.parameters) :
   (interpretation F G power inverse).apply_encodeAll key% "group.mul" mul _ rfl rfl ⟨[], []⟩
     arguments
 
-/-! ## Two units together -/
+/-! ## Two units at one vocabulary
+
+A statement about code of two units is made at a vocabulary that holds the declarations of
+both. Each unit gives the meanings of its own functions, and the meanings of the vocabulary's
+functions are found among them. -/
 
 /-- A second unit: one more function on the group. -/
 def twice : FunctionDecl := ⟨key% "group.twice", ⟨0, []⟩, [group], group, false, false⟩
 
-def extension : Vocabulary := ⟨[], [twice], [], []⟩
+def extension : Vocabulary := ⟨[⟨key% "group", false⟩], [twice], [], []⟩
 
-/-- The two units over one assignment of carriers: each gives the meanings of its own
-functions, and a key of either is called. -/
-def both : Interpretation (together vocabulary extension) :=
-  Interpretation.together (carrier F G) (interpretation F G power inverse).inhabited
-    (interpretation F G power inverse).functions
-    ((fun _ (value, ()) => product (G := G) value value : FunctionMeaning (carrier F G) twice), ())
+/-- The vocabulary of the statement: the declarations of both units, in an order of its own. -/
+def whole : Vocabulary where
+  types := [⟨key% "field", true⟩, ⟨key% "group", false⟩]
+  functions := [inv, twice, exp, mul]
+  operations := []
+  kinds := [codeword]
+
+-- It holds each unit, and neither unit holds the other.
+example : whole.holds vocabulary = true := by decide
+example : whole.holds extension = true := by decide
+example : vocabulary.holds extension = false := by decide
+example : extension.holds vocabulary = false := by decide
+
+-- A vocabulary that declares a key of a unit otherwise does not hold the unit: a function
+-- with a domain condition where the unit has none, a type that can be drawn where the unit's
+-- cannot.
+example : ({ whole with functions := [inv, { twice with guarded := true }, exp, mul] }).holds
+    extension = false := by decide
+example : ({ whole with types := [⟨key% "field", true⟩, ⟨key% "group", true⟩] }).holds
+    extension = false := by decide
+
+-- Whether a type is a coin type is what its one declaration says.
+example : (coinType whole key% "field", coinType whole key% "group",
+    coinType whole key% "other") = (true, false, false) := by decide
+
+/-- What the first unit gives. -/
+def firstUnit : Meanings (carrier F G) :=
+  ⟨vocabulary.functions, (interpretation F G power inverse).functions⟩
+
+/-- What the second unit gives, over the same carriers. -/
+def secondUnit : Meanings (carrier F G) :=
+  ⟨[twice], ((fun _ (value, ()) => product (G := G) value value :
+    FunctionMeaning (carrier F G) twice), ())⟩
+
+/-- A call at the vocabulary of the statement, with the meanings found among the units. -/
+def callAtWhole (units : List (Meanings (carrier F G))) (key : Key)
+    (arguments : List (Val (carrier F G))) : Option (Option (Val (carrier F G))) :=
+  (FunctionMeanings.ofUnits units whole.functions).map fun functions =>
+    Interpretation.apply (vocabulary := whole)
+      ⟨carrier F G, (interpretation F G power inverse).inhabited, functions⟩ key ⟨[], []⟩ arguments
 
 example (base : G) (exponent : F) :
-    (both F G power inverse).apply key% "group.exp" ⟨[], []⟩
+    callAtWhole F G power inverse [firstUnit F G power inverse, secondUnit F G] key% "group.exp"
         [.primitive key% "group" base, .primitive key% "field" exponent] =
-      some (.primitive key% "group" (power base exponent)) := rfl
+      some (some (.primitive key% "group" (power base exponent))) := rfl
 
 example (value : G) :
-    (both F G power inverse).apply key% "group.twice" ⟨[], []⟩ [.primitive key% "group" value] =
-      some (.primitive key% "group" (value * value)) := rfl
+    callAtWhole F G power inverse [firstUnit F G power inverse, secondUnit F G] key% "group.twice"
+        [.primitive key% "group" value] =
+      some (some (.primitive key% "group" (value * value))) := rfl
+
+-- With a unit missing, and with a key given twice, the vocabulary has no interpretation
+-- from the units.
+example (value : G) :
+    callAtWhole F G power inverse [firstUnit F G power inverse] key% "group.twice"
+        [.primitive key% "group" value] = none := rfl
+example (value : G) :
+    callAtWhole F G power inverse [firstUnit F G power inverse, secondUnit F G, secondUnit F G]
+        key% "group.twice" [.primitive key% "group" value] = none := rfl
 
 /-! ## Nodes -/
 
@@ -174,6 +222,11 @@ example : admits vocabulary Core.coin [] [.bounded 0] = false := rfl
 -- round 1 of 2, a number below 2 - 1.
 example : admits vocabulary Core.coin [] [.bounded (2 - 1)] = true := rfl
 example : admits vocabulary Core.coin [] [.bounded (2 - 2)] = false := rfl
+
+-- A coin of a sequence is a node where every position can be drawn: the last position of
+-- three is a number below zero, and then a number below one.
+example : [0, 1].map (fun more => admits vocabulary Core.coin []
+    [.sequence 3 fun position => .bounded (2 - position.val + more)]) = [false, true] := rfl
 
 -- Static values of another number are no node.
 example : admits vocabulary Core.coin [] [] = false := rfl

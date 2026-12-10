@@ -52,31 +52,54 @@ example (I : Interpretation vocabulary) (sampling : Sampling I) :
     sampling.coins.handler ⟨⟨Core.coin, [], [.bool], rfl, ()⟩, rfl⟩ =
       liftM ($ᵗ Bool : ProbComp Bool) := rfl
 
-/-! ## An idealized operation, through its typed signature -/
+/-! ## An idealized operation, through its typed signature
+
+The world of a unit's operation is stated once, at every vocabulary that holds the unit's
+declarations: a statement about code of several units uses it at its own vocabulary. -/
 
 /-- The typed signature of the hash, and the lens: a node is one typed query. -/
-def hashLens (I : Interpretation vocabulary) : Lens I [hash.key] where
+def hashLens {whole : Vocabulary} (held : whole.holds vocabulary = true)
+    (I : Interpretation whole) : Lens I [hash.key] where
   Index := ByteArray
   typed := ByteArray →ₒ Fin 256
   ask := ⟨fun operation => by
     obtain ⟨⟨declaration, naturals, types, admitted, value⟩, inside⟩ := operation
-    have same := declaration_of_key hash declaration naturals types admitted rfl inside
+    have same := declaration_of_key hash declaration naturals types admitted
+      (Vocabulary.operationInScope?_of_holds held rfl) inside
     subst same
     exact liftM ((ByteArray →ₒ Fin 256).query (show ByteArray × Unit from value).1)⟩
 
 /-- The library's lazily sampled random oracle is the world of the hash. -/
-noncomputable def randomOracleWorld (I : Interpretation vocabulary) : World I [hash.key] :=
-  (hashLens I).world ∅ (ByteArray →ₒ Fin 256).randomOracle
+noncomputable def randomOracleWorld {whole : Vocabulary} (held : whole.holds vocabulary = true)
+    (I : Interpretation whole) : World I [hash.key] :=
+  (hashLens held I).world ∅ (ByteArray →ₒ Fin 256).randomOracle
 
 /-- Coins and the random oracle together. -/
-noncomputable def model (I : Interpretation vocabulary) (sampling : Sampling I) :
-    World I [Core.coin.key, hash.key] :=
-  sampling.coins.or (randomOracleWorld I)
+noncomputable def model {whole : Vocabulary} (held : whole.holds vocabulary = true)
+    (I : Interpretation whole) (sampling : Sampling I) : World I [Core.coin.key, hash.key] :=
+  sampling.coins.or (randomOracleWorld held I)
 
 /-- An adversary over the interface, under the model: a closed computation. -/
 noncomputable example (I : Interpretation vocabulary) (sampling : Sampling I)
     (adversary : Adversary I (within [Core.coin.key, hash.key])) (inputs : List (Val I.carrier)) :
-    ProbComp (Val I.carrier × (model I sampling).State) :=
-  (simulateQ (model I sampling).handler (adversary.run inputs)).run (model I sampling).initial
+    ProbComp (Val I.carrier × (model (by decide) I sampling).State) :=
+  (simulateQ (model (by decide) I sampling).handler (adversary.run inputs)).run
+    (model (by decide) I sampling).initial
+
+/-- A vocabulary of a statement about code of two units: the hash, and a unit with a type
+and an operation of its own. -/
+def wider : Vocabulary :=
+  ⟨[⟨key% "field", true⟩], [], [⟨.declared key% "open", ⟨0, []⟩, [.bytes], .bool⟩, challenge, hash],
+    []⟩
+
+/-- The same world of the hash, at the wider vocabulary. -/
+noncomputable example (I : Interpretation wider) (sampling : Sampling I) :
+    World I [Core.coin.key, hash.key] :=
+  model (by decide) I sampling
+
+-- A vocabulary that declares the hash with another reply does not hold the unit, so the
+-- unit's world is not stated at it.
+example : ({ wider with operations := [challenge, { hash with reply := .bool }] }).holds
+    vocabulary = false := by decide
 
 end DemonstrandumTests.Security.Worlds

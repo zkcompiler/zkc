@@ -25,6 +25,13 @@ asks that side in turn and waits meanwhile, and a side that waits is not asked. 
 sides that wait holds each side once, so the number of sides bounds it. Nothing here orders
 the sides by a schedule: what happens next is what the side that asks needs.
 
+A send and its getting are one event, and so is what is said in public with its hearing by
+every other side: no value waits on a channel. So a side that sends before the other side is
+at the node that gets it is out of turn. A run in which values wait is not modelled. Nothing
+is lost for the programs of one description, which take their steps in one order; and a
+player gains nothing by a send that waits, since the side that gets it reads it only when it
+is at that node.
+
 Two nodes that do not meet end the run by a rejection, and so does a node toward a side that
 has ended: a side that is asked out of turn rejects. What a side hears is read at the type of
 its own node, whatever type the other side said it at: a value that does not read there ends
@@ -99,17 +106,21 @@ inductive Concern where
   | role (address : Nat)
 
 /-- Whom a node of the side that plays the roles at the addresses `own` concerns. A private
-send whose sender the side does not hold, and the getting of one whose receiver it does not
-hold, are its own operations: nothing is given by them. -/
+send concerns another side where the side holds its sender and not its receiver, and the
+getting of one where it holds the receiver and not the sender. Any other node on a channel is
+the side's own, and nothing is given by it: one whose end the side does not hold, and one
+between two roles that it holds both, which the program of a set of roles never has (there
+such a send is a binding). -/
 def concern (own : List Nat) (operation : Operation I) : Concern :=
   match Core.publicPart operation.declaration.key with
   | some part => .everyone part
   | none =>
     match operation.naturals with
     | [sender, receiver] =>
-      if operation.declaration.key = Core.sendTo.key && own.contains sender then .role receiver
-      else if operation.declaration.key = Core.receiveFrom.key && own.contains receiver then
-        .role sender
+      if operation.declaration.key = Core.sendTo.key && own.contains sender &&
+          !own.contains receiver then .role receiver
+      else if operation.declaration.key = Core.receiveFrom.key && own.contains receiver &&
+          !own.contains sender then .role sender
       else .own
     | _ => .own
 
