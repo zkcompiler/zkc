@@ -63,7 +63,10 @@ system. Lake writes the outputs of a package to its `.lake/` directory, which gi
 | `Demonstrandum.Security.Spec.Verifier` | the hearing process of a verifier's program |
 | `Demonstrandum.Security.Spec.Route` | a construction of players with its counts, and a route from a game to a list of target games with a monotone bound; a target is discharged by a bound of it |
 | `Demonstrandum.Security.Spec.StateRestoration` | the table of seeds, the replay of heard values from it, and the one maker of the games of state restoration |
+| `Demonstrandum.Security.Spec.Oracle` | what is heard where a message may be an oracle message, the queries of a decision, an interaction whose decision asks, and the interaction at any representation of handles from the one at names; the ideal interaction at payloads |
+| `Demonstrandum.Security.Spec.Commitment` | a commitment package, the compiled interaction, the committed game, the ideal game, the game of the package, and the two built players of the commitment route |
 | `Demonstrandum.Security.StateRestoration` | the route from round by round to state restoration |
+| `Demonstrandum.Security.Commitment` | the commitment route, from the committed game to the ideal game and the game of the package |
 
 A module under a `Spec` directory holds definitions that a statement is read against; the
 modules beside the directory hold what is proved about them. The modules under `Semantics`

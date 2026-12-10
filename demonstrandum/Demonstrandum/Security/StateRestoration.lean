@@ -44,7 +44,7 @@ theorem RoundByRound.stateRestoration [DecidableEq CoinType] [∀ type, Sampleab
     {back : Backward Message CoinType Coin Claim Output Witness OutputWitness Candidate}
     {error : Claim → Path Message CoinType Coin → ENNReal}
     (sound : RoundByRound interaction relationIn relationOut back error)
-    (drawing : Drawing Message CoinType Coin)
+    (drawing : Drawing CoinType Coin)
     (blocks : Nat) (atMost : ∀ claim, (interaction.hearing claim).blocksAtMost blocks)
     (largest : ENNReal) (below : ∀ claim path, error claim path ≤ largest) :
     (interaction.stateRestoration drawing relationIn relationOut back.extract).bounded

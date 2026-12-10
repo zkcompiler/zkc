@@ -133,6 +133,14 @@ def blockFrom {Seed : Type} (draw : Nat → (type : CoinType) → Seed → Optio
       | some (rest, after) => some (.coin type value :: rest, after)
   | hearing, _ => some ([], hearing)
 
+/-- No branch of a hearing process hears more than a number of values. -/
+def heardAtMost : Hearing Message CoinType Coin Transcript → Nat → Prop
+  | .done _, _ => True
+  | .reject, _ => True
+  | .hear _, 0 => False
+  | .hear next, count + 1 => ∀ message, (next message).heardAtMost count
+  | .coin _ next, count => ∀ value, (next value).heardAtMost count
+
 mutual
 
 /-- No branch of a hearing process has more than a number of blocks. -/
@@ -168,14 +176,14 @@ def DrawWithin {Message CoinType : Type} {Coin : CoinType → Type} {Transcript 
       ratio * Pr{let drawn ← Hearing.block hearing}[event drawn.1]
 
 /-- The drawing of a model: the seed of a cell, the draw of each coin of a block from it, and
-the ratio, held where a block starts. -/
-structure Drawing (Message CoinType : Type) (Coin : CoinType → Type)
+the ratio, held where a block starts, whatever is heard. -/
+structure Drawing (CoinType : Type) (Coin : CoinType → Type)
     [∀ type, SampleableType (Coin type)] where
   Seed : Type
   [sampleable : SampleableType Seed]
   draw : Nat → (type : CoinType) → Seed → Option (Coin type)
   ratio : ENNReal
-  within : ∀ {Transcript : Type} (hearing : Hearing Message CoinType Coin Transcript),
+  within : ∀ {Message Transcript : Type} (hearing : Hearing Message CoinType Coin Transcript),
     hearing.atCoin = true → DrawWithin draw ratio hearing
 
 attribute [instance] Drawing.sampleable

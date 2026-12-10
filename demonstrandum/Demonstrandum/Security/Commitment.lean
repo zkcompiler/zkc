@@ -1,0 +1,94 @@
+module
+
+public import Demonstrandum.Security.Spec.Commitment
+
+/-!
+# The commitment route
+
+A player of the committed game wins no more often than the player built from it wins the
+ideal game, and the player built from it wins the game of the package, together. The two
+built players ask what the counts say. Where the table of the opening answers every position
+as the payload noted for its commitment does, the compiled decision and the ideal decision
+are one run on one path, and the two verdicts agree; where it does not, the built player of
+the game of the package has won. Every path of the interaction hears at most the number of
+values of a key that the committed game takes note of.
+
+SKELETON: the statement is real; its proof is a hole.
+-/
+
+namespace Demonstrandum
+
+open Quod.Datum OracleSpec OracleComp
+
+variable {ι τ : Type} {hash : OracleSpec.{0, 0} ι} {Plain Label CoinType : Type}
+  {Coin : CoinType → Type} {Position Reply Com Payload : Label → Type}
+  {Opening Claim View Output Witness OutputWitness : Type}
+  [DecidableEq Label] [DecidableEq Plain] [DecidableEq Claim]
+  [∀ label, DecidableEq (Com label)] [∀ label, DecidableEq (Payload label)]
+  [∀ type, SampleableType (Coin type)]
+
+public section
+
+set_option warn.sorry false in
+/-- The law of the commitment route: the two built players keep to their counts, and the
+advantage in the committed game is at most the sum of theirs.
+
+HOLE(security.commitment): the proof. -/
+theorem Package.committed_le
+    (package : Package hash Plain Label Position Reply Com Payload Opening)
+    (names : NamedInteraction Plain Label CoinType Coin Position Reply Claim View Output)
+    (drawing : Drawing CoinType Coin) (messages : Nat)
+    (atMost : ∀ claim, ((package.compile names).hearing claim).heardAtMost messages)
+    (read : (label : Label) → Payload label → Position label → Reply label)
+    (world : QueryImpl hash (StateT τ ProbComp)) (start : τ) (classes : List (Key × (ι → Bool)))
+    (relationIn : Claim → Witness → Prop) (relationOut : Output → OutputWitness → Prop)
+    (extract : Claim → Path (Heard Plain Label (Salted Com Payload)) CoinType Coin → Output →
+      OutputWitness → Option Witness) :
+    let committed :=
+      package.committed names drawing messages world start classes relationIn relationOut extract
+    let ideal := package.ideal names drawing read relationIn relationOut extract
+    let extraction := package.extraction read world start classes
+    (∀ budget player, committed.within budget player →
+      ideal.within budget (package.toIdeal messages world start player)) ∧
+    (∀ budget player, committed.within budget player →
+      extraction.within (Package.extractionCounts messages budget)
+        (Package.toExtraction messages player)) ∧
+    ∀ budget player, committed.within budget player →
+      committed.advantage player ≤
+        ideal.advantage (package.toIdeal messages world start player) +
+          extraction.advantage (Package.toExtraction messages player) :=
+  sorry
+
+end
+
+@[expose] public section
+
+/-- The commitment route: from the committed game to the ideal game and the game of the
+package, with the sum of the two advantages as its bound. -/
+noncomputable def Package.route
+    (package : Package hash Plain Label Position Reply Com Payload Opening)
+    (names : NamedInteraction Plain Label CoinType Coin Position Reply Claim View Output)
+    (drawing : Drawing CoinType Coin) (messages : Nat)
+    (atMost : ∀ claim, ((package.compile names).hearing claim).heardAtMost messages)
+    (read : (label : Label) → Payload label → Position label → Reply label)
+    (world : QueryImpl hash (StateT τ ProbComp)) (start : τ) (classes : List (Key × (ι → Bool)))
+    (relationIn : Claim → Witness → Prop) (relationOut : Output → OutputWitness → Prop)
+    (extract : Claim → Path (Heard Plain Label (Salted Com Payload)) CoinType Coin → Output →
+      OutputWitness → Option Witness) :
+    Route
+      (package.committed names drawing messages world start classes relationIn relationOut extract)
+      [package.ideal names drawing read relationIn relationOut extract,
+        package.extraction read world start classes] :=
+  have law := package.committed_le names drawing messages atMost read world start classes
+    relationIn relationOut extract
+  { constructions :=
+      (⟨package.toIdeal messages world start, fun budget => budget, law.1⟩,
+        ⟨Package.toExtraction messages, Package.extractionCounts messages, law.2.1⟩, ())
+    error := fun _ advantages => advantages.sum
+    monotone := fun _ _ _ related => List.Forall₂.sum_le_sum related
+    bound := fun budget player held => by
+      simpa [Constructions.advantages] using law.2.2 budget player held }
+
+end
+
+end Demonstrandum

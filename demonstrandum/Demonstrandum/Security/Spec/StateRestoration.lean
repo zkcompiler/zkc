@@ -70,9 +70,11 @@ def replay {m : Type → Type} [Monad m] {Seed : Type}
     | _ => pure none
 
 /-- The world of a game with a table: the game's other oracles over their state, and the
-table, whose cells are drawn when first asked. -/
+table, whose cells are drawn when first asked. The other oracles' state takes note of each
+key asked, by `noted`. -/
 def tableWorld {κ σ Seed : Type} [SampleableType Seed] [DecidableEq Claim] [DecidableEq Message]
-    {others : OracleSpec.{0, 0} κ} (world : QueryImpl others (StateT σ ProbComp)) :
+    {others : OracleSpec.{0, 0} κ} (world : QueryImpl others (StateT σ ProbComp))
+    (noted : Claim × List Message → σ → σ) :
     QueryImpl.Stateful unifSpec (others + Cells Claim Message Seed)
       (σ × (Cells Claim Message Seed).QueryCache) :=
   ⟨fun
@@ -81,7 +83,7 @@ def tableWorld {κ σ Seed : Type} [SampleableType Seed] [DecidableEq Claim] [De
       pure (reply, (state, table))
     | .inr key => StateT.mk fun (state, table) => do
       let (seed, table) ← ((Cells Claim Message Seed).randomOracle key).run table
-      pure (seed, (state, table))⟩
+      pure (seed, (noted key state, table))⟩
 
 /-- The class of the cells of a table. -/
 def cells : Key := key% "cells"
@@ -90,22 +92,27 @@ def cells : Key := key% "cells"
 gives a claim, heard values and an answer. The referee replays the heard values from the
 table and says by `won` whether the player won: at the state of the other oracles as the
 player left it, the claim, the path, the transcript and the answer, in the world of the
-other oracles. `classes` are the counted classes of the other oracles. -/
+other oracles. `classes` are the counted classes of the other oracles. The state of the
+other oracles takes note, by `noted`, of each key that the player asks: a game whose verdict
+reads what the player had asked of the other oracles when it first asked a cell keeps it
+there. -/
 noncomputable def stateRestoration [∀ type, SampleableType (Coin type)]
     [DecidableEq Claim] [DecidableEq Message]
-    (drawing : Drawing Message CoinType Coin)
+    (drawing : Drawing CoinType Coin)
     (hearing : Claim → Hearing Message CoinType Coin Transcript)
     {κ σ Answer : Type} (others : OracleSpec.{0, 0} κ)
     (world : QueryImpl others (StateT σ ProbComp)) (initial : σ)
     (classes : List (Key × (κ → Bool)))
-    (won : σ → Claim → Path Message CoinType Coin → Transcript → Answer → StateT σ ProbComp Bool) :
+    (won : σ → Claim → Path Message CoinType Coin → Transcript → Answer → StateT σ ProbComp Bool)
+    (noted : Claim × List Message → σ → σ := fun _ state => state) :
     Game :=
-  Game.search (others + Cells Claim Message drawing.Seed) (tableWorld world) (initial, ∅)
+  Game.search (others + Cells Claim Message drawing.Seed) (tableWorld world noted) (initial, ∅)
     (setup := pure ((), ()))
     (referee := fun _ (given : Claim × List Message × Answer) => do
       let (left, _) ← get
       let replayed ← replay drawing.draw
-        (fun before => tableWorld (Claim := Claim) world (.inr (given.1, before)))
+        (fun before => tableWorld (Claim := Claim) world (fun _ state => state)
+          (.inr (given.1, before)))
         (hearing given.1) [] given.2.1
       match replayed with
       | none => pure false
@@ -121,6 +128,14 @@ table. -/
 def ownDraws : QueryImpl unifSpec (StateT Unit ProbComp) :=
   ⟨fun asked => liftM (unifSpec.query asked)⟩
 
+/-- A world beside a player's own draws. -/
+def drawsAnd {κ σ : Type} {others : OracleSpec.{0, 0} κ}
+    (world : QueryImpl others (StateT σ ProbComp)) :
+    QueryImpl (unifSpec + others) (StateT σ ProbComp) :=
+  ⟨fun
+    | .inl asked => liftM (unifSpec.query asked)
+    | .inr asked => world asked⟩
+
 open Classical in
 /-- State restoration of an interaction whose decision reads no world, for two relations and
 an extractor. A player gives a claim, heard values, an output and a witness of it, and has
@@ -130,7 +145,7 @@ path. -/
 noncomputable def Interaction.stateRestoration [∀ type, SampleableType (Coin type)]
     [DecidableEq Claim] [DecidableEq Message] {Output Witness OutputWitness : Type}
     (interaction : Interaction Message CoinType Coin Claim Transcript Output)
-    (drawing : Drawing Message CoinType Coin)
+    (drawing : Drawing CoinType Coin)
     (relationIn : Claim → Witness → Prop) (relationOut : Output → OutputWitness → Prop)
     (extract : Claim → Path Message CoinType Coin → Output → OutputWitness → Option Witness) :
     Game :=
