@@ -1,15 +1,32 @@
 module
 
 public import Demonstrandum.Security.Spec.World
+public import VCVio.StateSeparating.Advantage.Measure
+public import VCVio.OracleComp.QueryTracking.QueryBound.Basic
 
 /-!
 # Games and the model
 
-A game is who may play it, a play that ends in a bit, and the probability that a player
-without skill has: nothing for a search, a half for a guess. The game keeps what it draws; a
-player sees what the play gives it. A problem that a claim is reduced to and the game of a
-property are both games, and a player of either is an adversary over the operations that the
-game allows. So a reduction is a map of players.
+A game has the probability library's shape. It gives a player oracles, an input and a type of
+output, and it has the advantage of each player. A player is typed by its game: at an input,
+a computation over the game's oracles. The oracles are operations of the model that the game
+allows and oracles of the game's own (an entry of a scheme to be asked, a cell of a table);
+no code performs the latter, so they are no operations of a vocabulary.
+
+Two makers of a game are here. In a game that a player wins or loses, a world answers
+the oracles, the game draws what it hides and what it shows, the player runs, and a referee
+that reads the world's state says whether the player won; the advantage is the probability
+of that above a baseline. In a game of two worlds of one interface, the player says a bit,
+and the advantage is the library's advantage of the two handlers, so the library's rules
+for two handlers apply to it as they are. The advantage is the field, and not a play with a
+baseline: a game of two worlds written as the guess of a hidden bit has half the advantage,
+and a problem's game has to be the library's number for the library's theorems to be used.
+
+A budget is a number for each named class of queries, and a hypothesis on a player: the
+library's bound on its queries of each class of the game. It is no counter in a world.
+
+A problem that a claim is reduced to and the game of a property are both games. So a
+reduction is a map of players.
 
 A model is what a statement reads beside the code, as one record for the units that the code
 reaches: the interpretation of their vocabulary, the draws from its coin types, the ideal
@@ -22,26 +39,78 @@ SKELETON: real.
 
 namespace Demonstrandum
 
-open Quod.Datum
+open Quod.Datum OracleSpec OracleComp
 
 @[expose] public section
 
-variable {vocabulary : Vocabulary}
-
 /-- A game. -/
-structure Game (I : Interpretation vocabulary) where
-  /-- The operations that a player may perform. -/
-  allowed : Operation I → Bool
-  /-- The play of a player: the game draws what it hides, runs the player and says whether the
-  player won. -/
-  play : Adversary I allowed → ProbComp Bool
-  /-- The probability that a player without skill wins. -/
-  baseline : ENNReal
+structure Game where
+  Index : Type
+  /-- What a player may ask. -/
+  oracles : OracleSpec.{0, 0} Index
+  Input : Type
+  Output : Type
+  /-- The named classes of the queries that are counted. -/
+  classes : List (Key × (Index → Bool))
+  /-- The advantage of a player. -/
+  advantage : (Input → OracleComp oracles Output) → ENNReal
 
-/-- The advantage of a player: how far above the baseline it wins. -/
-noncomputable def Game.advantage {I : Interpretation vocabulary} (game : Game I)
-    (player : Adversary I game.allowed) : ENNReal :=
-  Pr{let won ← game.play player}[won = true] - game.baseline
+/-- A player of a game: at an input, a computation over the game's oracles. -/
+abbrev Game.Player (game : Game) := game.Input → OracleComp game.oracles game.Output
+
+/-- A number for each named class of queries. -/
+abbrev Budget := Key → Nat
+
+/-- A player within a budget: at every input and for each named class of the game, it makes
+at most the budget's number of queries of the class. -/
+def Game.within (game : Game) (budget : Budget) (player : game.Player) : Prop :=
+  ∀ input, ∀ entry ∈ game.classes,
+    (player input).IsQueryBoundP (fun index => entry.2 index = true) (budget entry.1)
+
+/-- A play that a player wins or loses. The world answers the oracles; `setup` draws what is
+hidden and what is shown; the player runs at what is shown; the referee, which reads the
+world's state and may draw, says whether the player won. -/
+def play {Index : Type} {oracles : OracleSpec.{0, 0} Index} {State Hidden Input Output : Type}
+    (world : QueryImpl.Stateful unifSpec oracles State) (initial : State)
+    (setup : StateT State ProbComp (Hidden × Input))
+    (referee : Hidden → Output → StateT State ProbComp Bool)
+    (player : Input → OracleComp oracles Output) : ProbComp Bool :=
+  (do
+    let (secret, input) ← setup
+    let output ← simulateQ world (player input)
+    referee secret output).run' initial
+
+/-- A game that a player wins or loses: the advantage is the probability that the player wins
+a play, above the baseline (nothing for a search, a half for a guess). -/
+noncomputable def Game.search {Index : Type} (oracles : OracleSpec.{0, 0} Index)
+    {State Hidden Input Output : Type}
+    (world : QueryImpl.Stateful unifSpec oracles State) (initial : State)
+    (setup : StateT State ProbComp (Hidden × Input))
+    (referee : Hidden → Output → StateT State ProbComp Bool)
+    (baseline : ENNReal) (classes : List (Key × (Index → Bool))) : Game where
+  Index := Index
+  oracles := oracles
+  Input := Input
+  Output := Output
+  classes := classes
+  advantage := fun player =>
+    Pr{let won ← play world initial setup referee player}[won = true] - baseline
+
+/-- A game of two worlds of one interface. The player says a bit, and the advantage is the
+library's advantage of the two handlers under the player. -/
+noncomputable def Game.distinguish {Index : Type} (oracles : OracleSpec.{0, 0} Index)
+    {Left Right : Type}
+    (left : QueryImpl.Stateful unifSpec oracles Left) (leftInitial : Left)
+    (right : QueryImpl.Stateful unifSpec oracles Right) (rightInitial : Right)
+    (classes : List (Key × (Index → Bool))) : Game where
+  Index := Index
+  oracles := oracles
+  Input := Unit
+  Output := Bool
+  classes := classes
+  advantage := fun player => left.advantage leftInitial right rightInitial (player ())
+
+variable {vocabulary : Vocabulary}
 
 /-- An ideal implementation of a model, by name: a random oracle, a setup, the store of a kind
 of oracle message. A construction of the theory (an extractor that reads the queries, a
@@ -63,7 +132,7 @@ structure Model (vocabulary : Vocabulary) where
   sampling : Sampling interpretation
   ideals : List (Ideal interpretation)
   /-- The games of the problems that a claim may be reduced to, by key. -/
-  problem : Key → Option (Game interpretation)
+  problem : Key → Option Game
 
 /-- What a model answers: the verifier's coins, a role's samples, and the operations of its
 ideal implementations. -/
