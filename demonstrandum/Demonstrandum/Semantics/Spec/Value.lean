@@ -43,7 +43,9 @@ open Quod.Datum
 abbrev Carriers := Key → Type
 
 /-- A value of any type. A bounded natural is a natural. A sequence, a tuple and a handle are
-each a form of their own, so a value has the shape of one kind of type only. -/
+each a form of their own, so a value has the shape of one kind of type only. A handle holds
+the kind and the naturals of its message beside the name, as a primitive value holds its key:
+it reads at the type of that kind at those naturals and at no other. -/
 inductive Val (carrier : Carriers) where
   | bool (value : Bool)
   | nat (value : Nat)
@@ -52,7 +54,7 @@ inductive Val (carrier : Carriers) where
   | sequence (items : Array (Val carrier))
   | tuple (items : List (Val carrier))
   | inject (position : Nat) (payload : Val carrier)
-  | handle (name : Nat)
+  | handle (kind : Key) (naturals : List Nat) (name : Nat)
 
 /-- A handle of an oracle message of a kind at its naturals: the name of the message in the
 run. The kind and the naturals are in the type, so a query through a handle is typed at them. -/
@@ -249,7 +251,7 @@ def encode (carrier : Carriers) : (type : GroundTy) → El carrier type → Val 
   | .tuple items, value => .tuple (encodeAll carrier items value)
   | .variant cases, value =>
     .inject (encodeAny carrier cases value).1 (encodeAny carrier cases value).2
-  | .handle _ _, value => .handle value.name
+  | .handle kind naturals, value => .handle kind naturals value.name
 termination_by structural type => type
 
 /-- The universal forms of the values of a tuple. -/
@@ -285,7 +287,8 @@ def decode (carrier : Carriers) : (type : GroundTy) → Val carrier → Option (
     else none
   | .tuple types, .tuple items => decodeAll carrier types items
   | .variant cases, .inject position payload => decodeAny carrier cases position payload
-  | .handle _ _, .handle name => some ⟨name⟩
+  | .handle kind naturals, .handle found sizes name =>
+    if found = kind ∧ sizes = naturals then some ⟨name⟩ else none
   | _, _ => none
 termination_by structural type => type
 
@@ -333,7 +336,7 @@ mutual
     exact decode_encode carrier (item position) (value position)
   | .tuple items, value => decodeAll_encodeAll carrier items value
   | .variant cases, value => decodeAny_encodeAny carrier cases value
-  | .handle _ _, _ => rfl
+  | .handle _ _, _ => ite_eq_left ⟨rfl, rfl⟩
 termination_by structural type => type
 
 @[simp] theorem decodeAll_encodeAll (carrier : Carriers) :

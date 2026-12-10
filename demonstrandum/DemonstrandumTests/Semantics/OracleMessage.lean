@@ -52,11 +52,13 @@ def askerAtThree : Process I Bool := do
   let handle : Handle key% "word" [3] ← perform (gets I 3)
   perform (asks I 3 handle 2)
 
--- The run compares no instances: a handle is a name, and it reads at the length of the side
--- that gets it. What the query at that length is answered is held by what answers it.
-example (payload : Fin 2 → Bool) : link [0] [1] (sender I payload) (askerAtThree I) = (do
-    let handle : Handle key% "word" [2] ← perform (sends I payload)
-    let answer : Bool ← perform (asks I 3 ⟨handle.name⟩ 2)
-    pure ((), answer)) := rfl
+-- A handle value holds the kind and the naturals that it was sent at, and it reads at them
+-- only: a side that gets it at another length rejects, as for any value that does not read
+-- at the type of the node that hears it. So no query asks a message at another length than
+-- its own.
+example (payload : Fin 2 → Bool) :
+    (simulateQ (exits I) (link [0] [1] (sender I payload) (askerAtThree I))).run = (do
+    let _ ← liftM ((operations I).query (sends I payload))
+    pure (.error .reject)) := rfl
 
 end DemonstrandumTests.Semantics.OracleMessage
