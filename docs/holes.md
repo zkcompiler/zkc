@@ -28,6 +28,9 @@ open body would then be equal by definition.
 - the option `warn.sorry` set in any other way, or in a Lake file;
 - a hole that holds no `sorry`, and a marker outside the comment of a hole;
 - an `axiom`, and the option `debug.skipKernelTC`;
+- what the kernel does not check, or what has no body: `opaque`, `partial`, `unsafe`,
+  `implemented_by`, `extern` and `native_decide`;
+- a hole that is a definition inside an exposed section without `@[no_expose]`;
 - a difference between the holes of the sources and the table below.
 
 So a new hole is a new row in a pull request, and a pull request that fills a hole removes
@@ -39,6 +42,11 @@ A theorem that reaches a hole is not a result: Lean reports the axiom `sorryAx` 
 axioms of that theorem. A statement about code is published only when its axioms are the
 three of the [contribution guide](../.github/CONTRIBUTING.md#change-requirements), so a hole
 blocks exactly the statements that depend on it.
+
+The test `DemonstrandumTests.Axioms` computes this for every theorem of the two libraries
+and every definition whose body is not exposed: one that rests on an axiom other than the
+three is refused, and the ones that rest on a hole are listed in the test. A pull request
+that fills a hole changes that list.
 
 ## The holes
 

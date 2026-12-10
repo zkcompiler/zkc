@@ -109,10 +109,11 @@ set_option warn.sorry false in
 /-- The tag: the digest of what `verify` reaches and of the scheme's naturals. Both entry
 definitions take it as their first parameter, as bytes; it is not among the scheme's
 naturals, which it digests. A verifier's key is not in the tag: the transcript line absorbs
-it.
+it. None where the store lacks an item that `verify` reaches: a scheme with an item missing
+has no tag.
 
 HOLE(datum.scheme.tag): the body. -/
-def Scheme.tag (store : Store) (scheme : Scheme Digest) : Digest := sorry
+def Scheme.tag (store : Store) (scheme : Scheme Digest) : Option Digest := sorry
 
 /-- A goal of a release with what closes it, by name: the declaration that states it, the
 theorem of that statement, and the registry entries that the theorem leaves open. -/

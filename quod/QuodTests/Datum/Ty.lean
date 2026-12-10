@@ -41,6 +41,7 @@ meta def round : Ty :=
 #guard (Ty.write .empty (.tuple [.bool, .nat])).data == #[6, 2, 0, 1]
 #guard (Ty.write .empty (.variant [])).data == #[7, 0]
 #guard (Ty.write .empty (.parameter 1 [.index 0])).data == #[8, 1, 1, 2, 0]
+#guard (Ty.write .empty (.handle key% "f" [.literal 1] [.bool])).data == #[9, 1, 102, 1, 0, 1, 1, 0]
 
 /-! ## Equality
 
@@ -90,10 +91,20 @@ meta def nested : Nat → Ty
 
 
 -- Evaluation is total: a subtraction stops at zero, a division by zero is zero, a position out
--- of range is zero, and a family that is not there is the empty tuple.
+-- of range is zero, and a family that is not there is the empty tuple. This is what total
+-- evaluation gives where a type is not written over what is in scope; the check that a
+-- definition's types are in scope, which makes these cases unreachable for checked code, is
+-- owed with the check of a definition.
+example : (Ty.bounded (.sub (.parameter 0) (.literal 5))).eval [3] [] [] = .bounded 0 := rfl
+example : (Ty.bounded (.div (.parameter 0) (.literal 0))).eval [3] [] [] = .bounded 0 := rfl
+example : (Ty.bounded (.parameter 4)).eval [3] [] [] = .bounded 0 := rfl
+example : (Ty.parameter 2 []).eval [] [] [] = .tuple [] := rfl
 
--- A family is a type with its arguments as the innermost public naturals, the first argument
--- outermost; it sees the natural parameters and the public naturals where it is written.
+-- A family is applied to the values of its arguments, which are read where it is written:
+-- at the natural parameters and the public naturals there.
+example : (Ty.parameter 0 [.literal 7, .parameter 0, .index 0]).eval [3]
+    [fun arguments => .tuple (arguments.map .bounded)] [5] =
+    .tuple [.bounded 7, .bounded 3, .bounded 5] := rfl
 
 /-! ## Instantiation -/
 
