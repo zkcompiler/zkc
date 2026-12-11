@@ -18,9 +18,12 @@ tracks or would track and refuses:
   in a Lake file;
 - a hole with no `sorry` in it (a filled hole drops its option and its marker);
 - a marker `HOLE(` outside the documentation comment of a hole;
-- an `axiom`, and the option `debug.skipKernelTC`;
+- an `axiom`, and any option of the group `debug` (one of them turns the kernel's check
+  off);
+- a name between `«` and `»`: a word that this script refuses is not seen inside one, and no
+  source of a library needs one;
 - what the kernel does not check or what has no body: `opaque`, `partial`, `unsafe`,
-  `implemented_by`, `extern`, `native_decide`;
+  `implemented_by`, `extern`, `native_decide`, `+native`, `addDeclWithoutChecking`;
 - a hole that is a definition with its body exposed: inside an exposed section such a hole
   carries `@[no_expose]`, and nowhere `@[expose]`, so no proof computes with the open body;
 - a difference between the holes of the sources and the rows of `docs/holes.md`;
@@ -56,6 +59,20 @@ Hole = tuple[str, str, str]  # marker name, declaration, path
 
 def _is(tok: Token, kind: str, text: str) -> bool:
     return tok.kind == kind and tok.text == text
+
+
+def _debug_option_at(tokens: list[Token], idx: int) -> bool:
+    """Whether the tokens from `idx` spell an option of the group `debug`, whatever its name:
+    one of them turns the kernel's check off, and no source of a library sets any."""
+    return (
+        idx + 2 < len(tokens)
+        and _is(tokens[idx], "IDENT", "debug")
+        and _is(tokens[idx + 1], "PUNCT", ".")
+        and tokens[idx + 2].kind == "IDENT"
+        and idx > 0
+        and tokens[idx - 1].kind == "IDENT"
+        and tokens[idx - 1].text == "set_option"
+    )
 
 
 def _option_at(tokens: list[Token], idx: int, head: str, tail: str) -> bool:
@@ -199,8 +216,14 @@ def check_text(text: str, label: str) -> tuple[list[Hole], list[str]]:
             findings.append(f"{where}: an `axiom`")
         elif tok.text in UNCHECKED and not after_dot:
             findings.append(f"{where}: `{tok.text}`")
-        elif _option_at(tokens, idx, "debug", "skipKernelTC"):
-            findings.append(f"{where}: the option `debug.skipKernelTC`")
+        elif tok.text.startswith("«"):
+            findings.append(f"{where}: a name between `«` and `»`, which no rule here reads")
+        elif tok.text == "addDeclWithoutChecking":
+            findings.append(f"{where}: `addDeclWithoutChecking`")
+        elif tok.text == "native" and idx > 0 and _is(tokens[idx - 1], "PUNCT", "+"):
+            findings.append(f"{where}: `+native`")
+        elif _debug_option_at(tokens, idx):
+            findings.append(f"{where}: the option `debug.{tokens[idx + 2].text}`")
 
     for number, line in enumerate(lines, start=1):
         if "HOLE(" in line and number not in marker_lines:
@@ -259,6 +282,13 @@ CASES: list[tuple[str, list[Hole], list[str]]] = [
     ("theorem t : True := by\n  admit\n", [], ["`admit`"]),
     ("def t : Nat := sorryAx Nat\n", [], ["`sorryAx`"]),
     ("set_option debug.skipKernelTC true in\ndef t : Nat := 1\n", [], ["debug.skipKernelTC"]),
+    ("set_option debug.«skipKernelTC» true in\ndef t : Nat := 1\n", [],
+     ["the option `debug.", "between `«` and `»`"]),
+    ("set_option debug.byAsSorry true in\ndef t : Nat := 1\n", [], ["debug.byAsSorry"]),
+    ("def t : Nat := «sorryAx» Nat\n", [], ["between `«` and `»`"]),
+    ("theorem t : (2 : Nat) ^ 10 = 1024 := by decide +native\n", [], ["`+native`"]),
+    ("def t : Nat := 1\nrun_meta Lean.addDeclWithoutChecking d\n", [],
+     ["`addDeclWithoutChecking`"]),
     ("-- sorry in a comment\ndef text : String := \"sorry\"\n", [], []),
     ("opaque Thing.value : Nat -> Nat\n", [], ["`opaque`"]),
     ("partial def spin (n : Nat) : Nat := spin n\n", [], ["`partial`"]),
@@ -316,7 +346,7 @@ def main() -> int:
         findings.extend(refused)
     for path in lake_files():
         text = path.read_text(encoding="utf-8")
-        for option in ("warn.sorry", "skipKernelTC"):
+        for option in ("warn.sorry", "skipKernelTC", "debug."):
             if option in text:
                 findings.append(f"{path.relative_to(ROOT)}: a Lake file sets `{option}`")
 
