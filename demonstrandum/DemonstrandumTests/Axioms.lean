@@ -73,14 +73,12 @@ properties, which run the meaning of a scheme's code, the statement of a goal, w
 them, and the theorem from a route to it. No statement of the theory is over a hole: the
 route of a commitment package, the route of a package behind a line, the route of a line and
 the bound of state restoration are proved. The checks of the datum are real. What is left is
-the tag of a scheme, what a linked item reaches, the cost of code and the law of
-instantiation. When a hole is filled
+the tag of a scheme, what a linked item reaches and the cost of code. When a hole is filled
 the list changes, and a declaration that should not rest on a hole and does is seen here.
 -/
 
 /--
-info: [Demonstrandum.cost, Demonstrandum.eval_instantiate, Quod.Datum.Scheme.tag,
-  Quod.Datum.Store.reach]
+info: [Demonstrandum.cost, Quod.Datum.Scheme.tag, Quod.Datum.Store.reach]
 -/
 #guard_msgs (whitespace := lax) in
 #rests_on_holes Demonstrandum Quod

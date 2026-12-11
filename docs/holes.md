@@ -57,7 +57,6 @@ that fills a hole changes that list.
 | `datum.link.reach` | `Store.reach` | `quod/Quod/Datum/Link.lean` | everything that a linked item reaches |
 | `datum.scheme.tag` | `Scheme.tag` | `quod/Quod/Datum/Scheme.lean` | the tag of a scheme |
 | `semantics.cost` | `cost` | `demonstrandum/Demonstrandum/Semantics/Spec/Eval.lean` | the cost of code |
-| `semantics.instantiate` | `eval_instantiate` | `demonstrandum/Demonstrandum/Semantics/Instantiate.lean` | the proof of the law of instantiation |
 
 Parts that have no declaration yet are not holes and are not listed: the canonical bytes of
 definitions, descriptions, linked items and schemes; the derivation of readable definitions;
