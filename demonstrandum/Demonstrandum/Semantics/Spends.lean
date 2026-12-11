@@ -302,33 +302,6 @@ theorem within_rounds {σ : Type} {performing : Performing} {bound : Nat}
 
 /-! ## What the interpreter reads off the code, as the cost reads it -/
 
-/-- An operation of a vocabulary is declared under the key that it is found by. -/
-private theorem key_of_operation? {vocabulary : Vocabulary} {key : OperationKey}
-    {declaration : OperationDecl} (found : vocabulary.operation? key = some declaration) :
-    declaration.key = key := by
-  cases key with
-  | declared key =>
-    exact (find?_key OperationDecl.key vocabulary.operations (.declared key) declaration found).2
-  | ofKind kind operation =>
-    simp only [Vocabulary.operation?, Option.map_eq_some_iff] at found
-    obtain ⟨declared, inKinds, rfl⟩ := found
-    have same := (find?_key KindDecl.key vocabulary.kinds kind declared inKinds).2
-    cases operation <;> simp [KindDecl.operation, same]
-
-/-- An operation in scope is declared under the key that it is found by. -/
-private theorem key_of_operationInScope? {vocabulary : Vocabulary} {key : OperationKey}
-    {declaration : OperationDecl} (found : vocabulary.operationInScope? key = some declaration) :
-    declaration.key = key := by
-  unfold Vocabulary.operationInScope? at found
-  cases core : Core.vocabulary.operation? key with
-  | some first =>
-    rw [core] at found
-    cases found
-    exact key_of_operation? core
-  | none =>
-    rw [core, Option.none_or] at found
-    exact key_of_operation? found
-
 /-- The node that the interpreter builds for an operation is at the key and the naturals that
 the code gives. -/
 private theorem key_of_ofValues {key : OperationKey} {naturals : List Nat}
@@ -342,7 +315,7 @@ private theorem key_of_ofValues {key : OperationKey} {naturals : List Nat}
     split at built
     · split at built
       · cases built
-        exact ⟨key_of_operationInScope? found, rfl⟩
+        exact ⟨Vocabulary.operationInScope?_key found, rfl⟩
       · cases built
     · split at built <;> cases built
 

@@ -90,6 +90,19 @@ theorem safe_mono {α : Type} {allowed wider : Operation I → Prop} {good bette
       exact ⟨more operation safe.1, fun reply => after reply (safe.2 reply)⟩
     | inr which => exact safe
 
+/-- A handler that answers some keys within some operations answers, within a wider
+allowance, the keys of any list that holds the same ones. -/
+theorem Answers.mono {allowed wider : Operation I → Prop} {provides same : List OperationKey}
+    {goodState : Val I.carrier → Prop}
+    {handler : QueryImpl.Stateful (signature I) (operations I) (Val I.carrier)}
+    (answers : Answers I allowed provides goodState handler)
+    (more : ∀ operation, allowed operation → wider operation)
+    (keys : ∀ key, key ∈ same ↔ key ∈ provides) :
+    Answers I wider same goodState handler := fun operation =>
+  ⟨fun member state good =>
+    safe_mono I ((answers operation).1 ((keys _).mp member) state good) more fun _ held => held,
+   fun absent => (answers operation).2 fun member => absent ((keys _).mpr member)⟩
+
 /-- A value or an end is safe where the end is no fault and the value is good. -/
 theorem safe_orEnd {α : Type} {allowed : Operation I → Prop} {good : α → Prop}
     {outcome : Except Ending α}
