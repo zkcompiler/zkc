@@ -17,11 +17,15 @@ state of the first game's world. Under it three things hold: the setups agree; e
 the first game, translated and run in the second world, is carried onto the same query run in
 the first world; and the two referees give the same verdict. Then a play of the first game is
 the play of the second game by the translated player, as one computation, and the two
-winning probabilities are equal.
+winning probabilities are equal. Where the two games' players give outputs of different types,
+a map of outputs carries what a player of the first gives onto what a player of the second
+gives, and the second referee reads the map.
 
 The translated player keeps a budget where each class of the second game has a class of the
-first of the same name such that a translated query asks at most one counted query of the
-second class, and none where the query it translates is not counted in the first class.
+first such that a translated query asks at most one counted query of the second class, and
+none where the query it translates is not counted in the first class; the second class's
+budget is at least the first's. With the same budget and classes of the same name, this is
+the case that names agree.
 
 SKELETON: real.
 -/
@@ -31,7 +35,7 @@ namespace Demonstrandum
 open Quod.Datum OracleSpec OracleComp
 
 variable {Index Index' : Type} {oracles : OracleSpec.{0, 0} Index}
-  {oracles' : OracleSpec.{0, 0} Index'} {Own State State' Hidden Input Output : Type}
+  {oracles' : OracleSpec.{0, 0} Index'} {Own State State' Hidden Input Output Output' : Type}
 
 @[expose] public section
 
@@ -150,6 +154,113 @@ theorem advantage_translated (handler : QueryImpl oracles (StateT Own (OracleCom
   rw [play_translated handler start world initial setup referee world' initial' setup' referee'
     carry setups queries referees player]
 
+/-- A play whose referee reads a map of what the player gives is the play of the player whose
+output is mapped. -/
+theorem play_map (world : QueryImpl.Stateful unifSpec oracles State) (initial : State)
+    (setup : StateT State ProbComp (Hidden × Input))
+    (referee : Hidden → Output' → StateT State ProbComp Bool) (map : Output → Output')
+    (player : Input → OracleComp oracles Output) :
+    play world initial setup referee (fun input => map <$> player input) =
+      play world initial setup (fun hidden output => referee hidden (map output)) player := by
+  simp [play, simulateQ_map]
+
+/-- **A play carried onto another of another output.** The play of the first game by a player
+is the play of the second game by the translated player whose output is mapped, where the
+referee of the first game at what the player gives agrees with the referee of the second at
+its map, and the setups and the queries agree as in `play_translated`. -/
+theorem play_translated_map (handler : QueryImpl oracles (StateT Own (OracleComp oracles')))
+    (start : Own)
+    (world : QueryImpl.Stateful unifSpec oracles State) (initial : State)
+    (setup : StateT State ProbComp (Hidden × Input))
+    (referee : Hidden → Output → StateT State ProbComp Bool)
+    (world' : QueryImpl.Stateful unifSpec oracles' State') (initial' : State')
+    (setup' : StateT State' ProbComp (Hidden × Input))
+    (referee' : Hidden → Output' → StateT State' ProbComp Bool) (map : Output → Output')
+    (carry : Own × State' → State)
+    (setups : Prod.map id (fun state => carry (start, state)) <$> setup'.run initial' =
+      setup.run initial)
+    (queries : ∀ asked own state,
+      (fun result => (result.1.1, carry (result.1.2, result.2))) <$>
+          (simulateQ world' ((handler asked).run own)).run state =
+        (world asked).run (carry (own, state)))
+    (referees : ∀ hidden output own state,
+      Prod.fst <$> (referee hidden output).run (carry (own, state)) =
+        Prod.fst <$> (referee' hidden (map output)).run state)
+    (player : Input → OracleComp oracles Output) :
+    play world initial setup referee player =
+      play world' initial' setup' referee'
+        (fun input => map <$> translated handler start player input) := by
+  rw [play_map]
+  exact play_translated handler start world initial setup referee world' initial' setup'
+    (fun hidden output => referee' hidden (map output)) carry setups queries referees player
+
+/-- The advantage of a player in a game carried onto another of another output is the
+advantage of the translated player whose output is mapped, under the hypotheses of
+`play_translated_map` and with one baseline. -/
+theorem advantage_translated_map
+    (handler : QueryImpl oracles (StateT Own (OracleComp oracles'))) (start : Own)
+    (world : QueryImpl.Stateful unifSpec oracles State) (initial : State)
+    (setup : StateT State ProbComp (Hidden × Input))
+    (referee : Hidden → Output → StateT State ProbComp Bool)
+    (world' : QueryImpl.Stateful unifSpec oracles' State') (initial' : State')
+    (setup' : StateT State' ProbComp (Hidden × Input))
+    (referee' : Hidden → Output' → StateT State' ProbComp Bool) (map : Output → Output')
+    (baseline : ENNReal) (classes : List (Key × (Index → Bool)))
+    (classes' : List (Key × (Index' → Bool)))
+    (carry : Own × State' → State)
+    (setups : Prod.map id (fun state => carry (start, state)) <$> setup'.run initial' =
+      setup.run initial)
+    (queries : ∀ asked own state,
+      (fun result => (result.1.1, carry (result.1.2, result.2))) <$>
+          (simulateQ world' ((handler asked).run own)).run state =
+        (world asked).run (carry (own, state)))
+    (referees : ∀ hidden output own state,
+      Prod.fst <$> (referee hidden output).run (carry (own, state)) =
+        Prod.fst <$> (referee' hidden (map output)).run state)
+    (player : Input → OracleComp oracles Output) :
+    (Game.search oracles world initial setup referee baseline classes).advantage player =
+      (Game.search oracles' world' initial' setup' referee' baseline classes').advantage
+        (fun input => map <$> translated handler start player input) := by
+  change Pr{let won ← play world initial setup referee player}[won = true] - baseline =
+    Pr{let won ← (play world' initial' setup' referee'
+      (fun input => map <$> translated handler start player input))}[won = true] - baseline
+  rw [play_translated_map handler start world initial setup referee world' initial' setup'
+    referee' map carry setups queries referees player]
+
+/-- **The budget of a translated player, against another budget.** Each class of the second
+game has a class of the first whose budget is at most its own, such that each translated query
+asks at most one query counted in the second class where the query it translates is counted in
+the first class, and none where it is not. Then a player within a budget of the first game
+translates, with its output mapped, to a player within the other budget of the second. -/
+theorem within_translated_map
+    (handler : QueryImpl oracles (StateT Own (OracleComp oracles'))) (start : Own)
+    (world : QueryImpl.Stateful unifSpec oracles State) (initial : State)
+    (setup : StateT State ProbComp (Hidden × Input))
+    (referee : Hidden → Output → StateT State ProbComp Bool)
+    (world' : QueryImpl.Stateful unifSpec oracles' State') (initial' : State')
+    (setup' : StateT State' ProbComp (Hidden × Input))
+    (referee' : Hidden → Output' → StateT State' ProbComp Bool)
+    (baseline baseline' : ENNReal) (classes : List (Key × (Index → Bool)))
+    (classes' : List (Key × (Index' → Bool))) (budget budget' : Budget)
+    (matching : ∀ entry ∈ classes', ∃ counted ∈ classes, budget counted.1 ≤ budget' entry.1 ∧
+      ∀ asked own, ((handler asked).run own).IsQueryBoundP (fun index => entry.2 index = true)
+        (if counted.2 asked then 1 else 0))
+    (map : Output → Output') (player : Input → OracleComp oracles Output)
+    (held : (Game.search oracles world initial setup referee baseline classes).within budget
+      player) :
+    (Game.search oracles' world' initial' setup' referee' baseline' classes').within budget'
+      (fun input => map <$> translated handler start player input) := by
+  intro (input : Input) (entry : Key × (Index' → Bool)) member
+  obtain ⟨counted, countedMember, below, steps⟩ := matching entry member
+  change (map <$> (simulateQ handler (player input)).run' start).IsQueryBoundP
+    (fun index : Index' => entry.2 index = true) (budget' entry.1)
+  rw [isQueryBoundP_map_iff, StateT.run'_eq, isQueryBoundP_map_iff]
+  have counts : (player input).IsQueryBoundP (fun index : Index => counted.2 index = true)
+      (budget counted.1) := held input counted countedMember
+  exact (counts.simulateQ_run_of_step
+    (fun asked countedHere own => by simpa [countedHere] using steps asked own)
+    (fun asked notCounted own => by simpa [notCounted] using steps asked own) start).mono below
+
 /-- **The budget of a translated player.** Each class of the second game has a class of the
 first of the same name, such that each translated query asks at most one query counted in the
 second class where the query it translates is counted in the first class, and none where it
@@ -173,16 +284,15 @@ theorem within_translated (handler : QueryImpl oracles (StateT Own (OracleComp o
       player) :
     (Game.search oracles' world' initial' setup' referee' baseline' classes').within budget
       (translated handler start player) := by
-  intro (input : Input) (entry : Key × (Index' → Bool)) member
-  obtain ⟨counted, countedMember, named, steps⟩ := matching entry member
-  change ((simulateQ handler (player input)).run' start).IsQueryBoundP
-    (fun index : Index' => entry.2 index = true) (budget entry.1)
-  rw [← named, StateT.run'_eq, isQueryBoundP_map_iff]
-  have counts : (player input).IsQueryBoundP (fun index : Index => counted.2 index = true)
-      (budget counted.1) := held input counted countedMember
-  exact counts.simulateQ_run_of_step
-    (fun asked countedHere own => by simpa [countedHere] using steps asked own)
-    (fun asked notCounted own => by simpa [notCounted] using steps asked own) start
+  have mapped := within_translated_map handler start world initial setup referee world' initial'
+    setup' referee' baseline baseline' classes classes' budget budget
+    (fun entry member => by
+      obtain ⟨counted, countedMember, named, steps⟩ := matching entry member
+      exact ⟨counted, countedMember, named ▸ le_rfl, steps⟩) id player held
+  have same : (fun input => id <$> translated handler start player input) =
+      translated handler start player := funext fun input => id_map _
+  exact (congrArg ((Game.search oracles' world' initial' setup' referee' baseline'
+    classes').within budget) same).mp mapped
 
 end
 
