@@ -33,8 +33,9 @@ def version : Nat := 0
 
 /-! ## Writing -/
 
-/-- A natural after `out`. -/
-def writeNat (out : ByteArray) (n : Nat) : ByteArray :=
+/-- A natural after `out`. Its body is exposed: a statement about the bytes of a natural
+outside this package is about this function. -/
+@[expose] def writeNat (out : ByteArray) (n : Nat) : ByteArray :=
   if n < 128 then out.push n.toUInt8
   else writeNat (out.push (n % 128 + 128).toUInt8) (n / 128)
 decreasing_by omega

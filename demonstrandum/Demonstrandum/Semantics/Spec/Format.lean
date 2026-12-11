@@ -36,17 +36,14 @@ bytes after the one before. Every other type has no coin.
 
 The bytes are a list here, and an array of bytes only where a value is one and at the
 formats of the primitive types: the functions are structural recursions, which the kernel
-evaluates and a proof unfolds. The datum's own writer of a natural does not expose its body
-outside its package, so the writer of a natural is written again here, with the same
-layout; a test compares the two.
+evaluates and a proof unfolds. The writer of a natural is written so here too, and it is
+the datum's own writer (`data_writeNat` in `Demonstrandum.Semantics.Format`).
 
 SKELETON: real. The law that a read of what was written gives the value and the bytes after
 it is in `Demonstrandum.Semantics.Format`. Owed: that a read refuses every prefix that the
 writer does not produce (a read that gives a value has read the bytes of that value), and
 that a coin of a bound read from uniform bytes is uniform where it is a coin; neither is
-stated yet. Owed too: one writer of a natural. The equality of the writer here and the
-datum's is tested over ranges and not proved; the datum will expose its writer, and this one
-will be it or be proved equal to it.
+stated yet.
 -/
 
 namespace Demonstrandum

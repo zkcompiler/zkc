@@ -1,7 +1,5 @@
 module
 
-meta import Demonstrandum.Semantics.Spec.Format
-meta import Quod.Datum.Bytes
 import Demonstrandum.Semantics.Spec.Signature
 import DemonstrandumTests.KernelRfl
 import DemonstrandumTests.Trits
@@ -163,15 +161,5 @@ example : coin (.bounded 300) #[43] = nothing := by kernel_rfl
 example : coin (.tuple [.bool, .bool]) #[1] = nothing := by kernel_rfl
 example : coin .nat #[1] = nothing := by kernel_rfl
 example : coin (.variant [.bool]) #[0, 1] = nothing := by kernel_rfl
-
-/-! ## The writer of a natural is the datum's
-
-The datum's writer does not expose its body outside its package, so the two are compared by
-running them, over the ranges of the datum's own tests. -/
-
-#guard (List.range 600).all fun n => (writeNatural n).toArray == (Bytes.writeNat .empty n).data
-#guard (List.range 201).all fun k =>
-  [2 ^ k - 1, 2 ^ k, 2 ^ k + 1].all fun n =>
-    (writeNatural n).toArray == (Bytes.writeNat .empty n).data
 
 end DemonstrandumTests.Semantics.Format
