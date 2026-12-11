@@ -1,25 +1,26 @@
-# Development commands. The Lean toolchain comes from quod/lean-toolchain through elan.
+# Development commands. The Lean toolchain comes from lean-toolchain through elan. The
+# repository is one Lake package; each recipe builds libraries of it from the root.
 set shell := ["bash", "--noprofile", "--norc", "-euo", "pipefail", "-c"]
 
 # List the recipes.
 default:
     @just --list --unsorted
 
-# Build the package `quod`. A module that logs fails the build.
+# Build the library `Quod`. A module that logs fails the build.
 build:
-    cd quod && lake build --iofail
+    lake build --iofail Quod
 
-# Build `quod` and its tests. A test is a check that runs at the build and fails it.
+# Build `Quod` and its tests. A test is a check that runs at the build and fails it.
 test:
-    cd quod && lake build --iofail Quod QuodTests
+    lake build --iofail Quod QuodTests
 
-# Build the package `demonstrandum`. The first build fetches and builds its dependencies.
+# Build the library `Demonstrandum`. The first build also builds what it imports of the requirements.
 build-demonstrandum:
-    cd demonstrandum && lake build --iofail
+    lake build --iofail Demonstrandum
 
-# Build `demonstrandum` and its tests.
+# Build `Demonstrandum` and its tests.
 test-demonstrandum:
-    cd demonstrandum && lake build --iofail Demonstrandum DemonstrandumTests
+    lake build --iofail Demonstrandum DemonstrandumTests
 
 # Run the checks that need no build: the public tree, the documents, Lean source hygiene and the holes.
 check:

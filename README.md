@@ -5,7 +5,7 @@ describes the roles of a protocol, the values each role holds, the messages they
 the checks that decide acceptance. A scheme applies a protocol to concrete primitives and
 states the security goals it claims.
 
-The project has three parts, each a build unit of its own:
+The project has three parts:
 
 | Part | What it is |
 |---|---|
