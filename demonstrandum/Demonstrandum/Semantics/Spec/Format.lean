@@ -40,11 +40,10 @@ formats of the primitive types: the functions are structural recursions, which t
 evaluates and a proof unfolds. A natural is written and read by the one writer and reader of
 a natural (`Quod.Bytes.Natural`), which the canonical bytes of the datum use too.
 
-SKELETON: real. The law that a read of what was written gives the value and the bytes after
-it is in `Demonstrandum.Semantics.Format`. Owed: that a read refuses every prefix that the
-writer does not produce (a read that gives a value has read the bytes of that value), and
-that a coin of a bound read from uniform bytes is uniform where it is a coin; neither is
-stated yet.
+SKELETON: real. The laws that a read of what was written gives the value and the bytes after
+it, and that a read which gives a value has read the bytes of that value and no other, are in
+`Demonstrandum.Semantics.Format`. Owed: that a coin of a bound read from uniform bytes is
+uniform where it is a coin; it is not stated yet.
 -/
 
 namespace Demonstrandum
@@ -70,6 +69,16 @@ are not written as the same bytes, and a value is written as no prefix of anothe
 def Formats.readsBack {carrier : Carriers} (formats : Formats carrier) (profile : Nat) : Prop :=
   ∀ (key : Key) (value : carrier key) (rest : ByteArray),
     formats.read profile key (formats.write profile key value ++ rest) = some (value, rest)
+
+/-- The formats at a profile accept nothing but what they write: where the read at a key of
+bytes gives a value and the bytes after it, the bytes are the bytes of that value followed by
+those bytes. So a value of a primitive type has one sequence of bytes, and a read refuses
+every other. -/
+def Formats.canonical {carrier : Carriers} (formats : Formats carrier) (profile : Nat) :
+    Prop :=
+  ∀ (key : Key) (bytes : ByteArray) (value : carrier key) (rest : ByteArray),
+    formats.read profile key bytes = some (value, rest) →
+      bytes = formats.write profile key value ++ rest
 
 /-- A read from the front of bytes: the value and the bytes after it, or nothing. -/
 abbrev Reading := StateT (List UInt8) Option
