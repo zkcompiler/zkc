@@ -34,7 +34,7 @@ namespace Demonstrandum
 
 open Quod.Datum OracleSpec OracleComp
 
-@[expose] public section
+public section
 
 section Plays
 
@@ -126,7 +126,7 @@ variable {ι τ : Type} {hash : OracleSpec.{0, 0} ι} {Plain Label : Type}
 open Classical in
 /-- The verdict of the game of the package on what a player gives, at the state of the hash
 as the player left it. -/
-noncomputable def Package.extractionVerdict (offered : Handles Label Com × Option Plain)
+@[expose] noncomputable def Package.extractionVerdict (offered : Handles Label Com × Option Plain)
     (trace : Package.Trace τ hash Label Com) : ProbComp Bool :=
   (offered.2.bind package.opening).elim (pure false) fun opening =>
     if offered.1.length ≤ messages then
