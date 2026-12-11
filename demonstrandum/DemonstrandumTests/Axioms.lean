@@ -60,11 +60,12 @@ core functions, so the meaning of code rests on that hole until it is filled, an
 the law of a function applied to written arguments and the law that a call of a kind's read
 is the read. The read of a kind itself rests on no hole. The games of the
 properties run the meaning of a scheme's code, so they rest on the same hole and on no other.
-The statement of a goal reads them and the player that a reduction builds, which is a hole,
-and the theorem from a route to it with it. The route of a commitment package is a record that holds its law, which is a hole, and the
-route of a package behind a line is over it. The route of a line and the bound of state
-restoration rest on no hole. When a hole is filled the list changes, and a declaration that should
-not rest on a hole and does is seen here.
+The statement of a goal reads them, and the theorem from a route to it with it; the player
+that a reduction builds is none and rests on nothing. The route of a commitment package is
+a record that holds its law, which is a hole, and the route of a package behind a line is
+over it. The route of a line and the bound of state restoration rest on no hole. When a hole
+is filled the list changes, and a declaration that should not rest on a hole and does is
+seen here.
 -/
 
 /--
@@ -74,8 +75,7 @@ info: [Demonstrandum.GoalStatement, Demonstrandum.completeness, Demonstrandum.co
   Demonstrandum.evalStatement_branch_boolean, Demonstrandum.evalStatements,
   Demonstrandum.eval_instantiate, Demonstrandum.goalStatement_of_route, Demonstrandum.meaning,
   Demonstrandum.meanings, Demonstrandum.packageMeaning, Demonstrandum.packageMeanings,
-  Demonstrandum.property, Demonstrandum.relates, Demonstrandum.solver, Demonstrandum.solvers,
-  Demonstrandum.soundness, Demonstrandum.Interpretation.apply,
+  Demonstrandum.property, Demonstrandum.relates, Demonstrandum.soundness, Demonstrandum.Interpretation.apply,
   Demonstrandum.Interpretation.apply_encodeAll, Demonstrandum.Interpretation.apply_read,
   Demonstrandum.Model.runs, Demonstrandum.Package.committed_le, Demonstrandum.Package.directRoute,
   Demonstrandum.Package.route, Demonstrandum.evalStatement.eq_def, Quod.Datum.Def.check,

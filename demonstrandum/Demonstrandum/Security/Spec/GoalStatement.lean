@@ -36,10 +36,11 @@ on the transcript: a rejection by a role that the adversary plays does not exist
 adversary has no exit.
 
 SKELETON: the statement is real over the games of the properties, which are in
-`Spec/Games`, and over one hole: the player that a reduction builds. A reduction's solver is
-a composition of the theory's constructions (the built players of its routes), which code
-around the player is not; naming them needs the deployment of the scheme, which the datum
-does not hold yet. Owed: the local work of a solver, which no count of queries holds
+`Spec/Games`. Owed: the player that a reduction builds. The theory builds none, so the
+statement of a goal with a reduction is false, and only a goal with no reduction can be
+proved. A reduction's solver is a composition of the theory's constructions (the built
+players of its routes), which code around the player is not; naming them needs the
+deployment of the scheme, which the datum does not hold yet. Owed with it: the local work of a solver, which no count of queries holds
 (a reduction that searches the problem's space with functions alone asks nothing): the
 claim will hold the cost of each reduction's code, by the hole `cost`, to a bound that the
 goal states; until then a reader of a release reads the reduction's code for it.
@@ -92,17 +93,15 @@ def countsAt (naturals : List Nat) (budget : Budget) (counts : List (Key × Coun
   (counts.mapM fun entry => (countAt naturals budget entry.2).map fun value => (entry.1, value)).map
     fun valued counted => (valued.lookup counted).getD 0
 
-set_option warn.sorry false in
 /-- The player of a problem's game that a reduction of a goal builds from a player of the
-goal's game; none where the reduction builds no player of that problem. What builds it is
-not settled. The solver that a route gives is a composition of the theory's constructions,
-and the code part of a reduction is a part of such a solver and not the whole of it: the
-meaning of that code around the player is not this function.
-
-HOLE(security.reduction): the body. -/
-@[no_expose] def solver (model : Model vocabulary) (reduction : Resolved) (problem game : Game)
-    (player : game.Player) : Option problem.Player :=
-  sorry
+goal's game. The theory builds none yet, so a goal with a reduction claims what is false, as
+a goal of a property that has no game does. What will build it is not settled: the solver
+that a route gives is a composition of the theory's constructions, and the code part of a
+reduction is a part of such a solver and not the whole of it, so the meaning of that code
+around the player is not this function. -/
+def solver : Model vocabulary → Resolved → (problem game : Game) → game.Player →
+    Option problem.Player :=
+  fun _ _ _ _ _ => none
 
 /-- The solvers that reductions build from a player, in order; none where the model has no
 game for a problem, or a reduction's code is no player of its problem. -/
