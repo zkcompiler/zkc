@@ -1,8 +1,8 @@
 module
 
-import Demonstrandum.Security.Commitment
-import Demonstrandum.Security.Oracle
-import Demonstrandum.Security.StateRestoration
+public import Demonstrandum.Security.Commitment
+public import Demonstrandum.Security.Oracle
+public import Demonstrandum.Security.StateRestoration
 
 /-! Oracle messages and a commitment package, on an interaction that hears one oracle
 message of two items, says a bit and asks the item at the bit: the interaction at payloads
@@ -15,6 +15,8 @@ of the non-interactive game, as one term. -/
 namespace DemonstrandumTests.Security.Commitment
 
 open Demonstrandum Quod.Datum OracleSpec OracleComp
+
+@[expose] public section
 
 /-! ## The interaction at names, and at payloads -/
 
@@ -392,5 +394,7 @@ noncomputable example (package : Package hash Plain Label Position Reply Com Pay
         fun claim _ => below claim _)
 
 end Chain
+
+end
 
 end DemonstrandumTests.Security.Commitment

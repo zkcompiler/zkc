@@ -29,20 +29,7 @@ open Quod.Datum OracleSpec OracleComp
 
 @[expose] public section
 
-
 section Plays
-
-/-- A search with nothing set up and no baseline: its advantage is the probability that the
-referee says yes after the player's play under the world. -/
-theorem Game.search_advantage {Index : Type} (oracles : OracleSpec.{0, 0} Index)
-    {State Output : Type} (world : QueryImpl.Stateful unifSpec oracles State) (initial : State)
-    (referee : Unit → Output → StateT State ProbComp Bool) (classes : List (Key × (Index → Bool)))
-    (player : Unit → OracleComp oracles Output) :
-    (Game.search oracles world initial (pure ((), ())) referee 0 classes).advantage player =
-      Pr{let won ← (simulateQ world (player ())).run initial >>= fun played =>
-        (referee () played.1).run' played.2}[won = true] := by
-  simp only [Game.search, play, tsub_zero, StateT.run'_eq, StateT.run_bind, StateT.run_pure,
-    pure_bind, map_bind]
 
 /-- A computation over a table, run beside another state that it keeps. -/
 def besideState {σ C α : Type} (computation : StateT C ProbComp α) : StateT (σ × C) ProbComp α :=
