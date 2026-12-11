@@ -21,8 +21,12 @@ program has the address of each role as a natural beside them; a step of one rol
 operation of an interaction (`Core.isInteraction`), which is written as a step of its own; a
 computation of every role that calls a slot calls one that leaves no operation unbound, since
 each role and the decision compute it again and it has to be one value; a role sends in
-private to a role that its record lists; a public verifier's record says nothing but coins
-and tells nothing.
+private to a role that its record lists; a public verifier's record says nothing but coins,
+tells nothing, and lists no operation of its own; and the decision leaves nothing unbound
+but queries of kinds. A reading of a description as an interaction hears what a public
+verifier receives and the coins that it draws, and its decision asks the messages heard: a
+verifier that samples in private or asks before the decision, and a decision that draws or
+says, have no such reading.
 
 The program of another set of roles is not checked here: a statement that reads one checks
 it.
@@ -82,10 +86,18 @@ def Description.admits (description : Description) : Step → Bool
     (description.signature.roles[sender]?.map (·.tells.contains receiver)).getD false
   | _ => true
 
+/-- Whether an interface holds queries of kinds and nothing else: each of its keys is one, and
+each of its parameters is bound to queries. -/
+def Interface.queriesOnly (bounds : List InterfaceBound) (interface : Interface) : Bool :=
+  interface.keys.all InterfaceBound.queries.admits &&
+    interface.parameters.all fun parameter => bounds[parameter]? == some .queries
+
 /-- Whether the record of a role that is a public verifier is one: it says nothing in public
-but coins, and tells nothing in private. -/
+but coins, tells nothing in private, and performs nothing of its own. It hears and it draws
+coins; a private sample and a query before the decision are operations of its own. -/
 def Role.admitted (role : Role) : Bool :=
-  !role.publicVerifier || (role.says.all (· == Core.coin.key) && role.tells.isEmpty)
+  !role.publicVerifier ||
+    (role.says.all (· == Core.coin.key) && role.tells.isEmpty && role.own == ⟨[], []⟩)
 
 /-- Whether a signature of a description is written over its own naturals and the families
 of what holds it. A program's naturals are the description's and then the address of each
@@ -130,6 +142,8 @@ def Description.check (description : Description) : Except CheckError Unit := do
      (description.protocols.all (·.scoped arities description.interfaces.length),
        .scope "called description"),
      (description.signature.roles.all (·.admitted), .role "public verifier"),
+     (description.signature.decisionInterface.queriesOnly description.interfaces,
+       .role "decision"),
      (description.body.every description.admits, .role "step")]
   description.checkedSets.forM fun roles => checkGiven (project description roles)
   checkGiven (decision description)
