@@ -39,7 +39,10 @@ namespace Quod.Datum
 
 /-- A role of a description. -/
 structure Role where
-  /-- A public verifier sends only coins and samples only coins. -/
+  /-- Whether the role is of the public verifier: the program of the roles so marked together
+  is what a statement about the description reads. The mark says who the verifier is, not
+  what it does: whether it hears and draws coins alone is decided of the description
+  (`Description.publicCoin`). -/
   publicVerifier : Bool
   /-- The witness that the role starts with (the empty tuple for none). -/
   witness : Ty

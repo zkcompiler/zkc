@@ -20,20 +20,21 @@ holds are written in scope of its own naturals, which a program does not decide,
 program has the address of each role as a natural beside them; a step of one role performs no
 operation of an interaction (`Core.isInteraction`), which is written as a step of its own; a
 computation of every role that calls a slot calls one that leaves no operation unbound, since
-each role and the decision compute it again and it has to be one value; a role sends in
-private to a role that its record lists; a public verifier's record says nothing but coins,
-tells nothing, and lists no operation of its own; and the decision leaves nothing unbound
-but queries of kinds. A reading of a description as an interaction hears what a public
-verifier receives and the coins that it draws, and its decision asks the messages heard: a
-verifier that samples in private or asks before the decision, and a decision that draws or
-says, have no such reading.
+each role and the decision compute it again and it has to be one value; and a role sends in
+private to a role that its record lists.
 
-Owed: these rules do not make every checked description one that has that reading. A public
-verifier's program also gets a coin that another role draws in public and receives what a
-role sends to it in private, and neither is refused here; a reading of such a program ends
-with no result. Whether a description has the reading is a fact of the computed interface of
-its public verifier's program and of its decision, and it is to be one predicate that the
-statements about an interaction take, in place of rules restated here.
+The check says that a description is well formed. It does not say that the description is a
+public-coin interaction, which is a class of descriptions and not a condition on all of them:
+a setup that tells a key in private, a role that samples, a verifier that sends are well
+formed. `Description.publicCoin` decides the class, on what is computed from the records:
+the program of the public verifiers together leaves unbound nothing but hearing and coins
+(`Core.heardOrDrawn`), and the decision nothing but queries of kinds. The formal library
+proves, node by node, that its reading of a program as an interaction ends with no result at
+every other operation.
+
+Owed: no statement about an interaction takes the predicate as a hypothesis yet; and the
+theorem that the program of a public-coin description performs those operations alone, which
+follows from the law of checked code once a description is linked as a whole.
 
 The program of another set of roles is not checked here: a statement that reads one checks
 it.
@@ -99,12 +100,19 @@ def Interface.queriesOnly (bounds : List InterfaceBound) (interface : Interface)
   interface.keys.all InterfaceBound.queries.admits &&
     interface.parameters.all fun parameter => bounds[parameter]? == some .queries
 
-/-- Whether the record of a role that is a public verifier is one: it says nothing in public
-but coins, tells nothing in private, and performs nothing of its own. It hears and it draws
-coins; a private sample and a query before the decision are operations of its own. -/
-def Role.admitted (role : Role) : Bool :=
-  !role.publicVerifier ||
-    (role.says.all (· == Core.coin.key) && role.tells.isEmpty && role.own == ⟨[], []⟩)
+/-- Whether a description is a public-coin interaction: it has a public verifier; the program
+of its public verifiers together leaves unbound nothing but what hears a role outside and
+coins, with no parameter of an interface; and its decision leaves unbound nothing but
+queries of kinds. The interface of the program is computed from the records of all the
+roles, so this refuses, with a verifier that samples in private, sends a plain message or
+asks before the decision, also one that gets a coin which another role draws and one that
+receives in private. -/
+def Description.publicCoin (description : Description) : Bool :=
+  let signature := description.signature
+  let heard := signature.interface (RoleSet.of signature signature.verifiers)
+  !signature.verifiers.isEmpty &&
+    heard.keys.all Core.heardOrDrawn && heard.parameters.isEmpty &&
+    signature.decisionInterface.queriesOnly description.interfaces
 
 /-- Whether a signature of a description is written over its own naturals and the families
 of what holds it. A program's naturals are the description's and then the address of each
@@ -148,9 +156,6 @@ def Description.check (description : Description) : Except CheckError Unit := do
     [(description.signature.scoped arities description.interfaces.length, .scope "signature"),
      (description.protocols.all (·.scoped arities description.interfaces.length),
        .scope "called description"),
-     (description.signature.roles.all (·.admitted), .role "public verifier"),
-     (description.signature.decisionInterface.queriesOnly description.interfaces,
-       .role "decision"),
      (description.body.every description.admits, .role "step")]
   description.checkedSets.forM fun roles => checkGiven (project description roles)
   checkGiven (decision description)

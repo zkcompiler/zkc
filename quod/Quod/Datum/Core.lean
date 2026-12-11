@@ -96,6 +96,18 @@ def hearing (key : OperationKey) : Option OperationKey :=
   | some (.says hearing _) => some hearing
   | _ => none
 
+/-- Whether an operation hears what a role outside says in public: a value, or the handle of
+an oracle message. -/
+def hearsValue : OperationKey → Bool
+  | .ofKind _ .receive => true
+  | key => key == receive.key
+
+/-- Whether an operation is one that the verifier of a public-coin interaction performs
+before it decides: it hears what a role outside says, or it says a coin. The reading of a
+program as an interaction reads these two and no other operation. -/
+def heardOrDrawn (key : OperationKey) : Bool :=
+  hearsValue key || key == coin.key
+
 /-- The item of a sequence at a position. Its naturals are the length and the position; its
 family is the item's type by position. Guarded: the position is below the length. -/
 def sequenceGet : FunctionDecl :=
