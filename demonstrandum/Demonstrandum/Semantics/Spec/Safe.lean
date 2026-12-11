@@ -27,10 +27,12 @@ each package's meaning a handler that answers what the package provides safely a
 every other operation on. An instance in hand, with what fills it, owes exactly this, by the
 check of the instance and the law of each filler.
 
-SKELETON: the terms are real. Owed: the law itself, that the meaning of checked code in hand
+SKELETON: real. The law itself, that the meaning of checked code in hand
 (`Resolved.checked`) is safe within the interface of its signature and gives a value that
-reads at the result of its signature; and, under it, the law of a definition and of a
-package in an environment that fits.
+reads at the result of its signature, is `Demonstrandum.meaning_safe` and
+`Demonstrandum.packageMeaning_safe` (`Demonstrandum.Semantics.Checked`); under it are the
+law of a definition and of a package in an environment that fits (`eval_safe`,
+`evalPackage_safe`).
 -/
 
 namespace Demonstrandum

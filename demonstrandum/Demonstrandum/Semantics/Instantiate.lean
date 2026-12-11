@@ -936,6 +936,24 @@ theorem evalAll_instantiate (types : List Ty) (naturals : List NatExpr) (familie
     eval_instantiate type naturals families arities (closed type member) count useNaturals
       useFamilies useIndices
 
+/-- A type written over its own naturals and some families, with its naturals instantiated at
+naturals of a use and its families kept, is, read where the use runs, the type at the values
+of those naturals and at the families. -/
+theorem eval_instantiate_naturals (type : Ty) (sizes : List NatExpr) (naturalCount : Nat)
+    (arities : List Nat) (closed : type.wellScoped naturalCount arities 0 = true)
+    (naturals : List Nat) (families : List (List Nat → GroundTy)) (indices : List Nat) :
+    (Ty.instantiate sizes [] type).eval naturals families indices =
+      type.eval (sizes.map (·.eval naturals indices)) families [] := by
+  have substituted := Ty.eval_substitute_bodies (fun position => sizes.getD position (.literal 0))
+    [] naturals families indices (sizes.map (·.eval naturals indices))
+    (fun position => by
+      simp only [List.getD_eq_getElem?_getD, List.getElem?_map]
+      cases sizes[position]? <;> rfl)
+    type []
+  simp only [List.nil_append, List.map_nil, List.length_nil, List.drop_zero] at substituted
+  exact substituted.trans (Ty.eval_append_indices naturalCount arities _ families [] indices type
+    closed)
+
 end
 
 end Demonstrandum

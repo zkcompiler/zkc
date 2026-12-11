@@ -31,33 +31,6 @@ variable {vocabulary : Vocabulary} (I : Interpretation vocabulary)
 
 /-! ## The declaration of an operation in scope -/
 
-/-- An operation that a vocabulary declares, or one of a kind that it declares, is declared
-under the key that finds it. -/
-theorem operation?_key {vocabulary : Vocabulary} {key : OperationKey}
-    {declaration : OperationDecl} (found : vocabulary.operation? key = some declaration) :
-    declaration.key = key := by
-  cases key with
-  | declared key => exact (find?_key OperationDecl.key _ _ _ found).2
-  | ofKind kind operation =>
-    simp only [Vocabulary.operation?, Option.map_eq_some_iff] at found
-    obtain ⟨declared, inVocabulary, rfl⟩ := found
-    have keyIs := (find?_key KindDecl.key _ _ _ inVocabulary).2
-    cases operation <;> simp only [KindDecl.operation, keyIs]
-
-/-- An operation in scope of a unit is declared under the key that finds it. -/
-theorem operationInScope?_key {vocabulary : Vocabulary} {key : OperationKey}
-    {declaration : OperationDecl} (found : vocabulary.operationInScope? key = some declaration) :
-    declaration.key = key := by
-  unfold Vocabulary.operationInScope? at found
-  cases core : Core.vocabulary.operation? key with
-  | some first =>
-    rw [core, Option.some_or] at found
-    cases found
-    exact operation?_key core
-  | none =>
-    rw [core, Option.none_or] at found
-    exact operation?_key found
-
 /-- The handle of a kind is written over the kind's own static parameters. -/
 theorem handle_wellScoped (kind : KindDecl) :
     kind.handle.wellScoped kind.statics.naturals (kind.statics.types.map fun _ => 0) 0 = true := by
@@ -241,23 +214,6 @@ theorem groundAll_instantiate_node (types : List Ty) (statics : StaticArgs)
   exact List.map_congr_left fun type member =>
     eval_instantiate_node type statics bounds (closed type member) count naturals families indices
 
-/-- A slot's type, with its naturals instantiated at the naturals of a call and read where the
-call runs, is the slot's type at the values of those naturals and the holder's families. -/
-theorem eval_instantiate_naturals (type : Ty) (sizes : List NatExpr) (naturalCount : Nat)
-    (arities : List Nat) (closed : type.wellScoped naturalCount arities 0 = true)
-    (naturals : List Nat) (families : List (List Nat → GroundTy)) (indices : List Nat) :
-    (Ty.instantiate sizes [] type).eval naturals families indices =
-      type.eval (sizes.map (·.eval naturals indices)) families [] := by
-  have substituted := Ty.eval_substitute_bodies (fun position => sizes.getD position (.literal 0))
-    [] naturals families indices (sizes.map (·.eval naturals indices))
-    (fun position => by
-      simp only [List.getD_eq_getElem?_getD, List.getElem?_map]
-      cases sizes[position]? <;> rfl)
-    type []
-  simp only [List.nil_append, List.map_nil, List.length_nil, List.drop_zero] at substituted
-  exact substituted.trans (Ty.eval_append_indices naturalCount arities _ families [] indices type
-    closed)
-
 /-! ## A node from values -/
 
 /-- The node of a key in scope, at static values of the form of a node and at values that read
@@ -347,7 +303,7 @@ theorem operation_safe (place : Place) (bindings : List (List OperationKey))
     replyRule⟩ := rules
   subst replyRule
   have whole := Vocabulary.operationInScope?_of_holds fits.holds lookup
-  have keyIs := operationInScope?_key whole
+  have keyIs := Vocabulary.operationInScope?_key whole
   have declared := operationInScope?_wellScoped I.checked whole
   rw [← naturalCount, List.all_cons, Bool.and_eq_true] at declared
   rw [← fits.naturals] at staticsScoped

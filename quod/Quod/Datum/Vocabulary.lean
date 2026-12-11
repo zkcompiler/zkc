@@ -284,6 +284,19 @@ theorem Vocabulary.operation?_of_holds {whole part : Vocabulary}
     rw [← same]
     exact held.2 declared member
 
+/-- An operation of a vocabulary, declared or of a kind, is declared under the key that
+finds it. -/
+theorem Vocabulary.operation?_key {vocabulary : Vocabulary} {key : OperationKey}
+    {declaration : OperationDecl} (found : vocabulary.operation? key = some declaration) :
+    declaration.key = key := by
+  cases key with
+  | declared key => exact (find?_key OperationDecl.key _ _ _ found).2
+  | ofKind kind operation =>
+    simp only [Vocabulary.operation?, Option.map_eq_some_iff] at found
+    obtain ⟨declared, inVocabulary, rfl⟩ := found
+    have keyIs := (find?_key KindDecl.key _ _ _ inVocabulary).2
+    cases operation <;> simp only [KindDecl.operation, keyIs]
+
 end
 
 end Quod.Datum

@@ -3,6 +3,7 @@ module
 import Demonstrandum.Semantics.Spec.Run
 import Demonstrandum.Semantics.Spec.Exits
 import Quod.Datum.CheckCode
+import Demonstrandum.Semantics.Checked
 import DemonstrandumTests.KernelRfl
 
 /-! The interpreter on small definitions over the core operations, one kind of statement at a
@@ -513,5 +514,15 @@ example (state : Bool) : meaning I linkedUnderAnswering [] [.bool state] = (do
     let _ : Unit ← perform (sayPair I second)
     pure (.tuple [.tuple [.bool first, .tuple [.bool second.1, .bool second.2.1]], .bool state])) := by
   kernel_rfl
+
+-- The law of checked code on it: at every state of the package the run never ends with a
+-- fault, performs the two operations that the package uses and no other, and gives the pair
+-- of what the body gives and the state.
+example (state : Bool) :
+    Safe I (keyed I [Core.sample.key, Core.send.key])
+      (Reads I (.tuple [.tuple [.bool, .tuple [.bool, .bool]], .bool]))
+      (meaning I linkedUnderAnswering [] [.bool state]) :=
+  meaning_safe I false linkedUnderAnswering (by decide +kernel) (by decide +kernel) []
+    [.bool state] rfl rfl
 
 end DemonstrandumTests.Semantics.Eval
