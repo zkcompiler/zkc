@@ -1,6 +1,5 @@
 module
 
-public import Quod.Datum.Protocol
 public import Quod.Datum.Core
 
 /-!
