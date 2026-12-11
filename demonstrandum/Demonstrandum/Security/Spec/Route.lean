@@ -1,6 +1,6 @@
 module
 
-public import Demonstrandum.Security.Spec.Model
+public import Demonstrandum.Game
 
 /-!
 # Routes

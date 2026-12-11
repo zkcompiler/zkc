@@ -1,7 +1,7 @@
 module
 
 public import Demonstrandum.Security.Spec.Interaction
-public import Demonstrandum.Security.Spec.Model
+public import Demonstrandum.Game
 public import VCVio.OracleComp.QueryTracking.RandomOracle.Basic
 
 /-!

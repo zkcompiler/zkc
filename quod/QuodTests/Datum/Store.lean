@@ -1,5 +1,6 @@
 module
 
+meta import Quod.Store.Tag
 meta import Quod.Datum.Scheme
 meta import QuodTests.Datum.Instance
 

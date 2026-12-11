@@ -32,7 +32,9 @@ root of the repository, which git ignores.
 | `Quod.Datum.Bytes` | the canonical bytes: the one form in which a datum is written, read and hashed |
 | `Quod.Datum.Digest` | the digest of canonical bytes (SHA-256) |
 | `Quod.Datum.Key` | the key of a declaration of the vocabulary |
-| `Quod.Datum.Ty` | static expressions and written types, instantiation, shape, whether a written type is data and whether it is a coin type, equality, the check of scope, and their canonical bytes |
+| `Quod.Datum.Ty` | static expressions and written types, instantiation, shape, whether a written type is data and whether it is a coin type, equality, and the check of scope |
+| `Quod.Codec.Key` | the canonical bytes of a key |
+| `Quod.Codec.Ty` | the canonical bytes of a static expression and of a written type |
 | `Quod.Datum.Ground` | the ground types of written types at values of the static parameters, a fact at every position, the equality of ground types as a comparison, and whether two written types are one type at a run |
 | `Quod.Datum.Vocabulary` | the declarations of a unit: primitive types, functions, operations and kinds of oracle message, each kind with the key of the function that reads an answer from what was sent; the class of a type parameter (any type, data, a coin type) and whether a kind is one of data; whether one vocabulary holds the declarations of another, which is how what a unit gives is stated at the vocabulary of code of several units |
 | `Quod.Datum.Core` | the declarations that every unit has: the operations of an interaction and the core functions |
@@ -41,9 +43,11 @@ root of the repository, which git ignores.
 | `Quod.Datum.Project` | what a description gives: the type of its public transcript, the program and the interface of a set of roles, the decision; the shape of a description (the roles and holders of each block, how many values it yields), which does not depend on the set of roles; where a description has no program or no decision, the error that says why |
 | `Quod.Datum.Link` | linked items, which are instances of their items with naturals of their own, the store and the names; what an item of a store reaches |
 | `Quod.Datum.Resolved` | a linked definition with what fills its slots in hand, the type of an instance, and the check of an instance and of a whole tree of fillers |
-| `Quod.Datum.Scheme` | schemes and their goals, as data; the tag of a scheme |
+| `Quod.Datum.Scheme` | schemes and their goals, as data |
+| `Quod.Store.Tag` | the tag of a scheme: the digest of what its verifier reaches in a store, with its naturals |
+| `Quod.Store.Manifest` | a goal of a release with what closes it, and the manifest of a release |
 | `Quod.Datum.Check` | why a datum is refused, a check as its rules in order, and the check of a vocabulary |
-| `Quod.Datum.CheckCode` | the check of a definition and of a package, which is the typing of their code, and whether code in hand is checked with every filler under it |
+| `Quod.Datum.CheckCode` | the check of a definition and of a package, which is the typing of their code, whether code in hand is checked with every filler under it, and whether a vocabulary holds that of every item of a tree |
 | `Quod.Datum.CheckDescription` | the check of a description: its programs and its decision are checked definitions, and the rules of a step on its own; and whether a description is a public-coin interaction, a predicate apart from the check |
 
 `Quod.Datum` holds data, functions on data, and the lemmas about those functions that the
@@ -55,6 +59,7 @@ formal library reads.
 |---|---|
 | `Demonstrandum.Substrate` | re-exports what the meaning of code needs of the probability library: computations with oracles, and handlers with a state |
 | `Demonstrandum.Probability` | re-exports distributions and the relational logic |
+| `Demonstrandum.Game` | a game in the probability library's shape, its two makers (a game that a player wins or loses; a game of two worlds), a budget as a hypothesis on a player; it knows a key and nothing else of code |
 | `Demonstrandum.Semantics.Spec.Value` | the values of code, in a universal form and typed, with the round trip between the two, the function that builds a sequence from a computation at each position, and the two shapes of a loop over it: to its bound with an item of each round, and up to its bound until a round gives a result; it imports the datum only |
 | `Demonstrandum.Semantics.Spec.Format` | the formats of the primitive types that an interpretation gives, and the proposition that they read back what they write; the format of every ground type made from them (its write, and its read from the front of bytes, which refuses what the writer does not produce), and a coin of a coin type from the front of bytes; it imports the datum only |
 | `Demonstrandum.Semantics.Spec.Signature` | the interpretation of a checked vocabulary, with the formats of its primitive types, and the meanings of its functions found among what the units give; the typed meanings of the core functions (the formats and a coin from bytes, from the interpretation's formats, and the two of a sequence), and a call that finds a typed meaning in one way, where a key with none is a fault; an operation at its static values as a query; a process, an operation performed and the three ends of a run (a rejection, a stop, and a fault, which is the interpreter's own refusal), with the law that a process at an end is that end; the signature of an interface |
@@ -79,7 +84,7 @@ formal library reads.
 | `Demonstrandum.Semantics.Checked.Package` | a checked package, in an environment that fits its place: installed or no fault, and a handler that answers each operation that the package provides safely, within what it uses, from a state that reads at its state, and passes every other operation on |
 | `Demonstrandum.Semantics.Checked` | the law of checked code: the meaning of checked code in hand and of a checked package in hand, under an interpretation whose vocabulary holds that of every item, never ends with a fault, stays within the interface of its signature and gives a value that reads at its result; by induction on the tree |
 | `Demonstrandum.Security.Spec.World` | what answers the operations that a game leaves open: the wire, the draws, the store of the oracle messages (built from the interpretation, answering a query by the read of the kind), idealized operations; and an adversary |
-| `Demonstrandum.Security.Spec.Model` | a game in the probability library's shape, its two makers (a game that a player wins or loses; a game of two worlds), a budget as a hypothesis on a player; a model of a vocabulary, whose world closes a run of all the roles, with the oracle messages that it sends |
+| `Demonstrandum.Security.Spec.Model` | a model of a vocabulary, whose world closes a run of all the roles, with the oracle messages that it sends |
 | `Demonstrandum.Security.Spec.Games` | the games of the properties over the code that a scheme holds: soundness and completeness, with what a player asks and how an end with no verdict is read |
 | `Demonstrandum.Security.Spec.GoalStatement` | the statement of a goal of a scheme |
 | `Demonstrandum.Security.Spec.Interaction` | a public-coin interaction as a hearing process over any heard values and coin types, a path, the drawing of a block's coins from one seed with its ratio, the two readings of an end with no result, and the round-by-round notion with the backward maps of knowledge |

@@ -1,0 +1,121 @@
+module
+
+public import Quod.Datum.Key
+public import VCVio.StateSeparating.Advantage.Measure
+public import VCVio.OracleComp.QueryTracking.QueryBound.Basic
+
+/-!
+# Games
+
+A game has the probability library's shape. It gives a player oracles, an input and a type of
+output, and it has the advantage of each player. A player is typed by its game: at an input,
+a computation over the game's oracles. The oracles are operations of the model that the game
+allows and oracles of the game's own (an entry of a scheme to be asked, a cell of a table);
+no code performs the latter, so they are no operations of a vocabulary.
+
+Two makers of a game are here. In a game that a player wins or loses, a world answers
+the oracles, the game draws what it hides and what it shows, the player runs, and a referee
+that reads the world's state says whether the player won; the advantage is the probability
+of that above a baseline. In a game of two worlds of one interface, the player says a bit,
+and the advantage is the library's advantage of the two handlers, so the library's rules
+for two handlers apply to it as they are. The advantage is the field, and not a play with a
+baseline: a game of two worlds written as the guess of a hidden bit has half the advantage,
+and a problem's game has to be the library's number for the library's theorems to be used.
+
+A budget is a number for each named class of queries, and a hypothesis on a player: the
+library's bound on its queries of each class of the game. It is no counter in a world.
+
+A problem that a claim is reduced to and the game of a property are both games. So a
+reduction is a map of players.
+
+A game knows a key, which names a class of queries, and nothing else of code: the theory of
+interactions is stated over games and imports this module, and the model of code is stated
+over it too.
+-/
+
+namespace Demonstrandum
+
+open Quod.Datum OracleSpec OracleComp
+
+@[expose] public section
+
+/-- A game. -/
+structure Game where
+  Index : Type
+  /-- What a player may ask. -/
+  oracles : OracleSpec.{0, 0} Index
+  Input : Type
+  Output : Type
+  /-- The named classes of the queries that are counted. -/
+  classes : List (Key × (Index → Bool))
+  /-- The advantage of a player. -/
+  advantage : (Input → OracleComp oracles Output) → ENNReal
+
+/-- A player of a game: at an input, a computation over the game's oracles. -/
+abbrev Game.Player (game : Game) := game.Input → OracleComp game.oracles game.Output
+
+/-- A number for each named class of queries. -/
+abbrev Budget := Key → Nat
+
+/-- A game with a player of it: what a reduction builds. -/
+structure Solver where
+  problem : Game
+  player : problem.Player
+
+/-- A player within a budget: at every input and for each named class of the game, it makes
+at most the budget's number of queries of the class. -/
+def Game.within (game : Game) (budget : Budget) (player : game.Player) : Prop :=
+  ∀ input, ∀ entry ∈ game.classes,
+    (player input).IsQueryBoundP (fun index => entry.2 index = true) (budget entry.1)
+
+/-- A play that a player wins or loses. The world answers the oracles; `setup` draws what is
+hidden and what is shown; the player runs at what is shown; the referee, which reads the
+world's state and may draw, says whether the player won. -/
+def play {Index : Type} {oracles : OracleSpec.{0, 0} Index} {State Hidden Input Output : Type}
+    (world : QueryImpl.Stateful unifSpec oracles State) (initial : State)
+    (setup : StateT State ProbComp (Hidden × Input))
+    (referee : Hidden → Output → StateT State ProbComp Bool)
+    (player : Input → OracleComp oracles Output) : ProbComp Bool :=
+  (do
+    let (secret, input) ← setup
+    let output ← simulateQ world (player input)
+    referee secret output).run' initial
+
+/-- A game that a player wins or loses: the advantage is the probability that the player wins
+a play, above the baseline (nothing for a search, a half for a guess). -/
+noncomputable def Game.search {Index : Type} (oracles : OracleSpec.{0, 0} Index)
+    {State Hidden Input Output : Type}
+    (world : QueryImpl.Stateful unifSpec oracles State) (initial : State)
+    (setup : StateT State ProbComp (Hidden × Input))
+    (referee : Hidden → Output → StateT State ProbComp Bool)
+    (baseline : ENNReal) (classes : List (Key × (Index → Bool))) : Game where
+  Index := Index
+  oracles := oracles
+  Input := Input
+  Output := Output
+  classes := classes
+  advantage := fun player =>
+    Pr{let won ← play world initial setup referee player}[won = true] - baseline
+
+/-- A game of two worlds of one interface. The player says a bit, and the advantage is the
+library's advantage of the two handlers under the player. -/
+noncomputable def Game.distinguish {Index : Type} (oracles : OracleSpec.{0, 0} Index)
+    {Left Right : Type}
+    (left : QueryImpl.Stateful unifSpec oracles Left) (leftInitial : Left)
+    (right : QueryImpl.Stateful unifSpec oracles Right) (rightInitial : Right)
+    (classes : List (Key × (Index → Bool))) : Game where
+  Index := Index
+  oracles := oracles
+  Input := Unit
+  Output := Bool
+  classes := classes
+  advantage := fun player => left.advantage leftInitial right rightInitial (player ())
+
+/-- A player within a budget is within every budget that is not below it. -/
+theorem Game.within_mono (game : Game) {small large : Budget} (below : ∀ counted, small counted ≤ large counted)
+    {player : game.Player} (held : game.within small player) : game.within large player :=
+  fun input entry member => (held input entry member).mono (below entry.1)
+
+end
+
+end Demonstrandum
