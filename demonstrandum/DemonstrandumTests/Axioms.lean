@@ -27,6 +27,7 @@ import Demonstrandum.Semantics.Format
 import Demonstrandum.Semantics.Instantiate
 import Demonstrandum.Semantics.Spec.Eval
 import Demonstrandum.Semantics.Spec.Exits
+import Demonstrandum.Semantics.Spec.Format
 import Demonstrandum.Semantics.Spec.Kind
 import Demonstrandum.Semantics.Spec.Run
 import Demonstrandum.Semantics.Spec.Signature
@@ -56,30 +57,18 @@ publishes is asked, whatever its namespace: one that rests on an axiom other tha
 of the library is refused, and the ones that rest on a hole are listed here. A private
 declaration is not seen.
 
-The list is the holes themselves and what is over them. The interpreter computes through the
-core functions, so the meaning of code rests on that hole until it is filled, and so do
-the law of a function applied to written arguments and the law that a call of a kind's read
-is the read. The read of a kind itself rests on no hole. The games of the
-properties run the meaning of a scheme's code, so they rest on the same hole and on no other.
-The statement of a goal reads them, and the theorem from a route to it with it; the player
-that a reduction builds is none and rests on nothing. The route of a commitment package is
-a record that holds its law, which is a hole, and the route of a package behind a line is
-over it. The route of a line and the bound of state restoration rest on no hole. When a hole
-is filled the list changes, and a declaration that should not rest on a hole and does is
-seen here.
+The list is the holes themselves and what is over them. The meaning of code rests on no
+hole: the interpreter and the core functions are real, and so are the games of the
+properties, which run the meaning of a scheme's code, the statement of a goal, which reads
+them, and the theorem from a route to it. The route of a commitment package is a record that
+holds its law, which is a hole, and the route of a package behind a line is over it. The
+route of a line and the bound of state restoration rest on no hole. When a hole is filled
+the list changes, and a declaration that should not rest on a hole and does is seen here.
 -/
 
 /--
-info: [Demonstrandum.GoalStatement, Demonstrandum.completeness, Demonstrandum.coreFunction,
-  Demonstrandum.cost, Demonstrandum.eval, Demonstrandum.evalArm, Demonstrandum.evalBody,
-  Demonstrandum.evalExpression, Demonstrandum.evalPackage, Demonstrandum.evalStatement,
-  Demonstrandum.evalStatement_branch_boolean, Demonstrandum.evalStatements,
-  Demonstrandum.eval_instantiate, Demonstrandum.goalStatement_of_route, Demonstrandum.meaning,
-  Demonstrandum.meanings, Demonstrandum.packageMeaning, Demonstrandum.packageMeanings,
-  Demonstrandum.property, Demonstrandum.relates, Demonstrandum.soundness, Demonstrandum.Interpretation.apply,
-  Demonstrandum.Interpretation.apply_encodeAll, Demonstrandum.Interpretation.apply_read,
-  Demonstrandum.Model.runs, Demonstrandum.Package.committed_le, Demonstrandum.Package.directRoute,
-  Demonstrandum.Package.route, Demonstrandum.evalStatement.eq_def, Quod.Datum.Def.check,
+info: [Demonstrandum.cost, Demonstrandum.eval_instantiate, Demonstrandum.Package.committed_le,
+  Demonstrandum.Package.directRoute, Demonstrandum.Package.route, Quod.Datum.Def.check,
   Quod.Datum.Description.check, Quod.Datum.Package.check, Quod.Datum.Scheme.tag,
   Quod.Datum.Store.reach]
 -/

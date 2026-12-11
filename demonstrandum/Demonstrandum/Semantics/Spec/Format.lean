@@ -44,7 +44,9 @@ SKELETON: real. The law that a read of what was written gives the value and the 
 it is in `Demonstrandum.Semantics.Format`. Owed: that a read refuses every prefix that the
 writer does not produce (a read that gives a value has read the bytes of that value), and
 that a coin of a bound read from uniform bytes is uniform where it is a coin; neither is
-stated yet.
+stated yet. Owed too: one writer of a natural. The equality of the writer here and the
+datum's is tested over ranges and not proved; the datum will expose its writer, and this one
+will be it or be proved equal to it.
 -/
 
 namespace Demonstrandum
