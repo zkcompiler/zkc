@@ -94,6 +94,21 @@ theorem simulateQ_tableWorld_liftComp {rest : OracleSpec.{0, 0} κ}
   rw [simulateQ_spec_query, tableWorld_run_inl]
   simp [drawsAnd, map_eq_bind_pure_comp]
 
+/-- A player's own draws, lifted to the oracles of a game with a table whose other oracles are
+those draws alone, are the draws themselves: the state is left as it was. -/
+theorem simulateQ_tableWorld_ownDraws_liftComp (noted : K → Unit → Unit) {α : Type}
+    (draws : ProbComp α) (state : Unit × (Table K Seed).QueryCache) :
+    (simulateQ (tableWorld ownDraws noted) (liftComp draws (unifSpec + Table K Seed))).run state =
+      (fun value => (value, state)) <$> draws := by
+  refine QueryImpl.Stateful.simulateQ_liftComp_run_of_query _ (fun asked state => ?_) draws state
+  obtain ⟨state, table⟩ := state
+  rw [liftComp_query]
+  simp only [OracleQuery.cont_query, OracleQuery.input_query, id_map]
+  change (simulateQ (tableWorld ownDraws noted)
+    (liftM ((unifSpec + Table K Seed).query (.inl asked)))).run (state, table) = _
+  rw [simulateQ_spec_query, tableWorld_run_inl]
+  simp [ownDraws, map_eq_bind_pure_comp]
+
 end Tables
 
 section Replay
