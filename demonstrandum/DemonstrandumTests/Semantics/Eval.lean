@@ -445,4 +445,73 @@ example : eval I ⟨[], [], [evalPackage I ⟨[], [], []⟩ turning]⟩
         (.mk [.op (.bounded (.literal 2)) Core.getCoin.key ⟨[], [.bounded (.literal 2)]⟩ []] 0)
         0 [] [] 0] 0)) [] [] = exit .fault := eq_exit_of_exitAt rfl
 
+/-! ## A checked package, run
+
+A package whose operations are of every type is checked once for every type, and its meaning
+answers an operation at each: the body of the operation runs at the package's naturals and
+then the operation's, and at the package's families and then the operation's types. -/
+
+/-- A package that answers a role's hearing of a coin by a sample of the coin's type, and a
+private send by a public one of the type that is sent. Its state is passed on. -/
+def answering : Package where
+  vocabulary := vocabulary
+  families := []
+  interfaces := []
+  slots := []
+  packages := []
+  naturals := 0
+  parameters := []
+  state := .bool
+  uses := [Core.sample.key, Core.send.key]
+  operations := [
+    (Core.getCoin.key, .mk [
+      .op (.parameter 0 []) Core.sample.key ⟨[], [.parameter 0 []]⟩ [],
+      .compute (.tuple [.bool, .parameter 0 []]) (.tuple [1, 0])] 0),
+    (Core.sendTo.key, .mk [
+      .op (.tuple []) Core.send.key ⟨[], [.parameter 0 []]⟩ [0],
+      .compute (.tuple [.bool, .tuple []]) (.tuple [2, 0])] 0)]
+
+example : answering.check = .ok () := rfl
+
+def pair : Ty := .tuple [.bool, .bool]
+
+/-- Two coins heard, a Boolean and a pair of Booleans, and the pair sent to the role 1, under
+the package. -/
+def underAnswering : Def where
+  vocabulary := vocabulary
+  families := []
+  interfaces := []
+  slots := []
+  packages := [answering.signature]
+  signature := ⟨0, [.bool], .tuple [.tuple [.bool, pair], .bool], [Core.sample.key, Core.send.key]⟩
+  body := .mk [
+    .run (.tuple [.tuple [.bool, pair], .bool])
+      (.mk [
+        .op .bool Core.getCoin.key ⟨[], [.bool]⟩ [],
+        .op pair Core.getCoin.key ⟨[], [pair]⟩ [],
+        .op (.tuple []) Core.sendTo.key ⟨[.literal 0, .literal 1], [pair]⟩ [0],
+        .compute (.tuple [.bool, pair]) (.tuple [2, 1])] 0)
+      0 [] [] 0] 0
+
+def linkedUnderAnswering : Resolved :=
+  .mk underAnswering 0 [] [] [] [(.mk answering 0 [] [] [] [], [])]
+
+example : linkedUnderAnswering.checked = true := by decide +kernel
+
+def sampleBool : Operation I := ⟨Core.sample, [], [.bool], rfl, ()⟩
+def samplePair : Operation I := ⟨Core.sample, [], [.tuple [.bool, .bool]], rfl, ()⟩
+def sayPair (value : Bool × Bool × Unit) : Operation I :=
+  ⟨Core.send, [], [.tuple [.bool, .bool]], rfl, (value, ())⟩
+
+-- The package answers the hearing of a coin of each type by a sample of that type, and the
+-- private send by a public one of what was sent: the meaning has the nodes of the package's
+-- bodies and none of the body's own. The reply of a body is read at the reply type of the
+-- operation; the types here are ones at which that reading is a computation on a variable.
+example (state : Bool) : meaning I linkedUnderAnswering [] [.bool state] = (do
+    let first : Bool ← perform (sampleBool I)
+    let second : Bool × Bool × Unit ← perform (samplePair I)
+    let _ : Unit ← perform (sayPair I second)
+    pure (.tuple [.tuple [.bool first, .tuple [.bool second.1, .bool second.2.1]], .bool state])) := by
+  kernel_rfl
+
 end DemonstrandumTests.Semantics.Eval

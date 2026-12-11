@@ -29,6 +29,7 @@ import Demonstrandum.Security.Worlds
 import Demonstrandum.Semantics.Branch
 import Demonstrandum.Semantics.Exits
 import Demonstrandum.Semantics.Spec.Cost
+import Demonstrandum.Semantics.Spec.Safe
 import Demonstrandum.Semantics.Format
 import Demonstrandum.Semantics.Instantiate
 import Demonstrandum.Semantics.Spec.Eval

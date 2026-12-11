@@ -35,7 +35,8 @@ meaning of a closed program at an interpretation is a process that the kernel co
 SKELETON: real. Owed: the decision of a node's fact on the written
 types of a statement, for a node whose reply is a long sequence (a node is built here by
 deciding the fact on its ground types, which goes through a sequence); the law that the
-meaning of checked code in hand (`Resolved.checked`) never ends with a fault.
+meaning of checked code in hand (`Resolved.checked`) never ends with a fault, the terms of
+which are in `Demonstrandum.Semantics.Spec.Safe`.
 -/
 
 namespace Demonstrandum
