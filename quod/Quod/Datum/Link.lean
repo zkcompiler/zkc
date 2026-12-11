@@ -18,7 +18,8 @@ linked item at leading naturals.
 
 SKELETON: the data and `resolve` are real, and the check of an instance in hand is
 `Resolved.fits`, of a whole tree of fillers `Resolved.linked`. Owed: canonical bytes; the check of a linked description, whose called
-descriptions have no form in hand; `reach`, a hole.
+descriptions have no form in hand; that the walk of `reach` never runs out of steps, which
+is argued where it is defined and proved nowhere.
 -/
 
 namespace Quod.Datum
@@ -107,12 +108,43 @@ is no longer than the store. -/
 def Store.resolve (store : Store) (digest : Digest) : Option Resolved :=
   store.resolveWithin store.items.length digest
 
-set_option warn.sorry false in
-/-- The digests of everything that a linked item reaches, itself first; none where the store
-lacks an item that is reached.
+/-- The digests that an item names: of a linked item, its item and what fills its slots, its
+packages and its called descriptions, in that order; of any other item, none. -/
+def Item.names : Item → List Digest
+  | .linked value =>
+    value.item :: (value.slots ++ value.packages ++ value.protocols).map (·.item)
+  | _ => []
 
-HOLE(datum.link.reach): the body. -/
-def Store.reach (store : Store) (entry : Digest) : Option (List Digest) := sorry
+/-- How many steps a walk of the store takes at most: one for its entry, and one for each
+digest that an item of the store names. -/
+def Store.steps (store : Store) : Nat :=
+  store.items.foldl (fun steps entry => steps + entry.2.names.length) 1
+
+/-- The walk from the digests that are still to be visited, the first one next, with the
+ones that were reached, the latest first. A digest is reached once, and what its item names
+is visited before what was to be visited after it. None where a digest names no item of the
+store. -/
+def Store.reachFrom (store : Store) : (steps : Nat) → (pending reached : List Digest) →
+    Option (List Digest)
+  | _, [], reached => some reached.reverse
+  | 0, _ :: _, _ => none
+  | steps + 1, next :: pending, reached =>
+    if reached.contains next then store.reachFrom steps pending reached
+    else
+      match store.find next with
+      | none => none
+      | some item => store.reachFrom steps (item.names ++ pending) (next :: reached)
+
+/-- The digests of everything that an item reaches, itself first and each once; none where
+the store lacks an item that is reached. The order is that of a walk which visits what an
+item names before what follows the item: it is decided by the items that are reached, and
+not by the order in which the store lists them.
+
+The walk is given `Store.steps` steps. A step takes one digest from the ones to be visited,
+and a digest is put there once as the entry or once for each time that a reached item names
+it, and an item is reached once: so the steps do not run out before the walk ends. -/
+def Store.reach (store : Store) (entry : Digest) : Option (List Digest) :=
+  store.reachFrom store.steps [entry] []
 
 end
 
