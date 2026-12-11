@@ -2,7 +2,7 @@ module
 
 public import Demonstrandum.Theory.Commitment
 public import Demonstrandum.Theory.Line.Route
-public import Demonstrandum.Theory.Commitment.Referee
+import Demonstrandum.Theory.Commitment.Referee
 
 /-!
 # The commitment route

@@ -3,7 +3,6 @@ module
 public import Demonstrandum.Substrate
 public import Demonstrandum.Semantics.Spec.Format
 public import Quod.Datum.Check.Vocabulary
-public import Quod.Datum.Core
 public import Quod.Datum.Def
 
 /-!

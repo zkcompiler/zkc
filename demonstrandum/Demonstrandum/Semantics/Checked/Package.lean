@@ -1,6 +1,11 @@
 module
 
-public import Demonstrandum.Semantics.Checked.Body
+import Demonstrandum.Semantics.Checked.Body
+import Demonstrandum.Semantics.Instantiate
+import Demonstrandum.Semantics.Checked.Class
+import Demonstrandum.Semantics.Checked.SafeLaws
+import Demonstrandum.Semantics.Checked.Reads
+public import Demonstrandum.Semantics.Checked.Safe
 
 /-!
 # A checked package

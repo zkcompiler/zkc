@@ -4,7 +4,6 @@ public import Quod.Description.Description
 public import Demonstrandum.Theory.Oracle
 public import Demonstrandum.Statement.World
 public import Demonstrandum.Semantics.Spec.Eval
-public import Demonstrandum.Semantics.Spec.Kind
 
 /-!
 # The hearing process of a verifier's program

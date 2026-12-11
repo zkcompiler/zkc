@@ -1,6 +1,6 @@
 module
 
-public import Quod.Datum.Resolved
+public import Quod.Datum.Ty
 
 /-!
 # Schemes and goals
