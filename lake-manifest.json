@@ -27,16 +27,6 @@
    "configFile": "lakefile.lean"
   },
   {
-   "type": "path",
-   "scope": "",
-   "name": "quod",
-   "manifestFile": "lake-manifest.json",
-   "inherited": false,
-   "dir": "../quod",
-   "copy": false,
-   "configFile": "lakefile.toml"
-  },
-  {
    "url": "https://github.com/lean-crypto-foundations/QuantumFoundations",
    "type": "git",
    "subDir": null,
@@ -169,7 +159,7 @@
    "configFile": "lakefile.toml"
   }
  ],
- "name": "demonstrandum",
+ "name": "quod",
  "lakeDir": ".lake",
  "fixedToolchain": false
 }

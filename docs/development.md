@@ -3,7 +3,7 @@
 ## Prerequisites
 
 - [elan](https://github.com/leanprover/elan), which installs the Lean toolchain that
-  `quod/lean-toolchain` and `demonstrandum/lean-toolchain` name; the two files are equal.
+  `lean-toolchain` names.
 - [just](https://github.com/casey/just), which runs the commands below.
 - Python 3 and git for the checks. The scripts use the standard library.
 
@@ -11,19 +11,21 @@
 
 | Path | Content |
 |---|---|
-| `quod/` | the Lake package `quod`, with no dependency: the library (`Quod`) and its tests (`QuodTests`) |
-| `demonstrandum/` | the Lake package `demonstrandum`, which requires `quod` by path, mathlib and the probability library VCVio at pinned revisions: the library (`Demonstrandum`) and its tests (`DemonstrandumTests`) |
+| `lakefile.toml`, `lake-manifest.json`, `lean-toolchain` | the one Lake package of the repository: its libraries, its two requirements (mathlib and the probability library VCVio, at pinned revisions) and the toolchain |
+| `quod/` | the source folder of the library `Quod` and of its tests (`QuodTests`); they import nothing of the requirements |
+| `demonstrandum/` | the source folder of the library `Demonstrandum`, which imports `Quod` and the requirements, and of its tests (`DemonstrandumTests`) |
 | `docs/` | the documentation index, this guide and the list of holes |
 | `scripts/` | the document checker, the Lean source check and the check of holes |
 | `.github/` | the contribution guide, the pull request template and CI |
 
 A directory is added with its first content, and this table with it.
 
-A Lake package here has one source root, so the path of a module is the path of its file:
-`quod/Quod/Datum/Bytes.lean` is `Quod.Datum.Bytes`. Every file is a module of Lean's module
-system. Lake writes the outputs of a package to its `.lake/` directory, which git ignores.
+A library takes every module under its root in its source folder, so the path of a module is
+the path of its file under that folder: `quod/Quod/Datum/Bytes.lean` is `Quod.Datum.Bytes`.
+Every file is a module of Lean's module system. Lake writes its outputs to `.lake/` at the
+root of the repository, which git ignores.
 
-### The package `quod`
+### The library `Quod`
 
 | Module | Content |
 |---|---|
@@ -47,7 +49,7 @@ system. Lake writes the outputs of a package to its `.lake/` directory, which gi
 `Quod.Datum` holds data, functions on data, and the lemmas about those functions that the
 formal library reads.
 
-### The package `demonstrandum`
+### The library `Demonstrandum`
 
 | Module | Content |
 |---|---|
@@ -106,20 +108,22 @@ A module under a `Spec` directory holds definitions that a statement is read aga
 modules beside the directory hold what is proved about them. The modules under `Semantics`
 do not import `Demonstrandum.Probability`.
 
-A declaration of either package may be a hole: its body is still open. [The list of
+A declaration of either library may be a hole: its body is still open. [The list of
 holes](holes.md) names each one and gives the form and the check. It names none now.
 
 ## Commands
 
-Run every command from the root of the repository.
+Run every command from the root of the repository. The first build of any library fetches
+the two requirements at the revisions that the manifest pins; `Quod` and its tests build no
+module of them.
 
 | Command | What it does |
 |---|---|
 | `just` | lists the recipes |
-| `just build` | builds `quod`; a module that logs fails the build |
-| `just test` | builds `quod` and its tests |
-| `just build-demonstrandum` | builds `demonstrandum`; the first build fetches its dependencies and builds them, which takes long |
-| `just test-demonstrandum` | builds `demonstrandum` and its tests |
+| `just build` | builds `Quod`; a module that logs fails the build |
+| `just test` | builds `Quod` and its tests |
+| `just build-demonstrandum` | builds `Demonstrandum`; the first build also builds what it imports of the requirements, which takes long |
+| `just test-demonstrandum` | builds `Demonstrandum` and its tests |
 | `just check` | checks that the tree carries no path reserved for non-public material; the local links, heading fragments and reachability of every Markdown page; that no Lean source that git tracks or would track holds one of the listed commands that log outside `#guard_msgs`, or more than 1,000 lines; and that `sorry` appears only at a hole of [the list](holes.md) |
 
 ## Tests
@@ -132,7 +136,7 @@ checks (an `example` closed by `rfl`) needs the plain `import` beside it. Where 
 of an equation are computed but the elaborator's own comparison is slow, or does no arithmetic
 because a variable stands in the term, a test of `DemonstrandumTests` closes it by
 `kernel_rfl`, which leaves the comparison to the kernel. To run one module's
-tests: `cd quod && lake build QuodTests.Datum.Bytes`.
+tests: `lake build QuodTests.Datum.Bytes`.
 
 `DemonstrandumTests.Axioms` asks the kernel what every theorem and definition of the two
 libraries rests on, and lists the ones that rest on a [hole](holes.md): a pull request that fills a hole, or
@@ -142,4 +146,4 @@ that states a theorem over one, changes that list.
 
 The workflow `Check` runs the steps of `just check` on a self-hosted runner, for a pull
 request into `main` or `next` and for a push to either. It builds nothing: a change to a Lean
-package is built locally, and the pull request says what was built.
+library is built locally, and the pull request says what was built.
