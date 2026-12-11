@@ -1,7 +1,7 @@
 module
 
 public import Demonstrandum.Substrate
-public import Demonstrandum.Semantics.Spec.Value
+public import Demonstrandum.Semantics.Spec.Format
 public import Quod.Datum.Check
 
 /-!
@@ -30,17 +30,20 @@ meanings of the vocabulary's functions are found among them (`FunctionMeanings.o
 here joins two vocabularies: a vocabulary is data, and that it holds a unit's declarations is
 a fact computed on it (`Vocabulary.holds`). The core functions (the formats, a coin from
 bytes, the item of a sequence) mean the same in every model: no interpretation gives them and
-none can replace them. The two of a sequence have typed meanings here, as a unit's functions
-have, and a call finds a typed meaning in one way (`Interpretation.typed?`).
+none can replace them. Each has a typed meaning here, as a unit's functions have: those of
+the formats and of a coin are made from the interpretation's formats of its primitive types
+(`Demonstrandum.Semantics.Spec.Format`), and a coin of a primitive type is read only where the
+vocabulary declares a coin type. A call finds a typed meaning in one way
+(`Interpretation.typed?`), and a key with none is a fault. Where the formats of the primitive
+types at a profile read back what they write (`Formats.readsBack`, a hypothesis that an
+interpretation does not carry), so does the format of every type of data
+(`Demonstrandum.Semantics.Format`).
 
-SKELETON: real, except the core functions of the formats and of a coin from bytes, a hole. Owed: that the meaning of checked code
-has no operation outside its interface (with `eval`); that a kind of data as it is written
-holds, is asked at and answers data at every ground instance whose types are of its classes;
-the class of a function's family, which is declared and which nothing reads yet (a format is
-of data, and no check of a use says so); the laws of the formats of the primitive types (a
-read of what was written gives the value and the bytes after it, and two values are not
-written as the same bytes), which a statement about a transcript line assumes of an
-interpretation and which nothing states yet.
+SKELETON: real. Owed: that the meaning of checked code has no operation outside its interface
+(with `eval`); that a kind of data as it is written holds, is asked at and answers data at
+every ground instance whose types are of its classes; the class of a function's family, which
+is declared and which nothing reads yet (a format is of data, and no check of a use says so:
+at a type that holds a handle a format writes nothing for the handle and reads nothing).
 -/
 
 namespace Demonstrandum
@@ -297,16 +300,6 @@ def FunctionMeanings.find {carrier : Carriers} :
     if declaration.key = key then some ⟨declaration, meaning⟩
     else FunctionMeanings.find rest others key
 
-/-- How the values of the primitive types are bytes. A deployment chooses a profile, and the
-core functions of formats and of coins are these at the primitive types: the bytes of a
-value at a profile; the value that a prefix of bytes is the format of, with the bytes after
-it; and the coin of a primitive coin type that bytes give. A read or a coin may give
-nothing, which is the first case of the core function. -/
-structure Formats (carrier : Carriers) where
-  write : (profile : Nat) → (key : Key) → carrier key → ByteArray
-  read : (profile : Nat) → (key : Key) → ByteArray → Option (carrier key × ByteArray)
-  coin : (key : Key) → ByteArray → Option (carrier key)
-
 /-- What gives the primitives of a vocabulary their meaning. The vocabulary is a checked one:
 what the check of a vocabulary decides is decided there and nowhere at a node. -/
 structure Interpretation (vocabulary : Vocabulary) where
@@ -371,9 +364,10 @@ theorem FunctionMeanings.find_declaration {carrier : Carriers} :
     · simp [FunctionMeanings.find, same]
     · simp [FunctionMeanings.find, same, FunctionMeanings.find_declaration rest others key]
 
-/-! ## The core functions of a sequence
+/-! ## The core functions
 
-The same at every interpretation, and typed as a unit's functions are. -/
+The same at every interpretation, and typed as a unit's functions are: those of the formats
+and of a coin from the interpretation's formats of the primitive types. -/
 
 /-- The item of a sequence at a position that is a value of the run. -/
 def sequenceItem (carrier : Carriers) : FunctionMeaning carrier Core.sequenceItem :=
@@ -388,34 +382,61 @@ def sequenceGet (carrier : Carriers) : FunctionMeaning carrier Core.sequenceGet 
       some (arguments.1 ⟨(NatExpr.parameter 1).eval statics.naturals [], below⟩)
     else none
 
-/-- The core functions that have a typed meaning. -/
-abbrev typedCore : List FunctionDecl := [Core.sequenceGet, Core.sequenceItem]
+/-- The profile of a use of a format: its one natural, which says which format of each
+primitive type is meant. -/
+def Statics.profile (statics : Statics) : Nat :=
+  (NatExpr.parameter 0).eval statics.naturals []
 
-/-- Their meanings. -/
-def typedCoreMeanings (carrier : Carriers) : FunctionMeanings carrier typedCore :=
-  (sequenceGet carrier, sequenceItem carrier, ())
+/-- A value as bytes, in the format of its type at the profile. A handle is written as
+nothing. -/
+def formatWrite (carrier : Carriers) (formats : Formats carrier) :
+    FunctionMeaning carrier Core.formatWrite :=
+  fun statics arguments => ⟨(writeValue formats statics.profile _ arguments.1).toArray⟩
 
-/-- The function of a key with a typed meaning: a core function that has one, or the function
-of the vocabulary. A vocabulary declares no key of the core, so the order decides nothing. -/
+/-- The value that a prefix of the bytes is the format of, with the bytes after it: the second
+case. The first case where no prefix of the bytes is the format of a value. -/
+def formatRead (carrier : Carriers) (formats : Formats carrier) :
+    FunctionMeaning carrier Core.formatRead :=
+  fun statics arguments =>
+    match readValue formats statics.profile _ arguments.1.data.toList with
+    | some (value, after) => .inr (.inl (value, ⟨after.toArray⟩, ()))
+    | _ => .inl ()
+
+/-- A coin of a coin type from the front of the bytes, given which primitive types are coin
+types: the second case. The first case where the bytes are too few or give no value. The
+bytes after the coin are not given. -/
+def coinDecode (carrier : Carriers) (formats : Formats carrier) (coin : Key → Bool) :
+    FunctionMeaning carrier Core.coinDecode :=
+  fun _ arguments =>
+    match readCoin formats coin _ arguments.1.data.toList with
+    | some (value, _) => .inr (.inl value)
+    | _ => .inl ()
+
+/-- The core functions, each with a typed meaning: all of them, in the order of the core
+vocabulary. -/
+abbrev typedCore : List FunctionDecl :=
+  [Core.coinDecode, Core.formatRead, Core.formatWrite, Core.sequenceGet, Core.sequenceItem]
+
+/-- Every core function has a typed meaning. -/
+theorem typedCore_eq_core : typedCore = Core.vocabulary.functions := rfl
+
+/-- Their meanings, from the formats of the primitive types and which of them are coin
+types. -/
+def typedCoreMeanings (carrier : Carriers) (formats : Formats carrier) (coin : Key → Bool) :
+    FunctionMeanings carrier typedCore :=
+  (coinDecode carrier formats coin, formatRead carrier formats, formatWrite carrier formats,
+    sequenceGet carrier, sequenceItem carrier, ())
+
+/-- The function of a key with a typed meaning: a core function, or the function of the
+vocabulary. A vocabulary declares no key of the core, so the order decides nothing. -/
 def Interpretation.typed? {vocabulary : Vocabulary} (I : Interpretation vocabulary)
     (key : Key) : Option ((declaration : FunctionDecl) × FunctionMeaning I.carrier declaration) :=
-  (FunctionMeanings.find typedCore (typedCoreMeanings I.carrier) key).or (I.function? key)
-
-set_option warn.sorry false in
-/-- A core function that has no typed meaning yet, on universal values: a format read or
-written, a coin from bytes. A format and a coin are the interpretation's at the primitive
-types, and are made from those at every other type. It ends with a fault where an argument
-does not read at its type.
-
-HOLE(semantics.core): the body. -/
-@[no_expose] def coreFunction {vocabulary : Vocabulary} (I : Interpretation vocabulary) (key : Key)
-    (statics : Statics) (arguments : List (Val I.carrier)) : Except Ending (Val I.carrier) :=
-  sorry
+  (FunctionMeanings.find typedCore (typedCoreMeanings I.carrier I.formats vocabulary.coinType)
+    key).or (I.function? key)
 
 /-- A function on universal values, which is how the interpreter calls it. A function with a
 typed meaning is that meaning: the arguments are read at the declared types and the result
-is written back. A key of the core that has none yet is the core function, whatever the
-interpretation holds. A fault where the key has no function or an argument does not read; a
+is written back. A fault where the key has no typed meaning or an argument does not read; a
 stop where a guarded function has no value there. -/
 def Interpretation.apply {vocabulary : Vocabulary} (I : Interpretation vocabulary) (key : Key)
     (statics : Statics) (arguments : List (Val I.carrier)) : Except Ending (Val I.carrier) :=
@@ -423,9 +444,7 @@ def Interpretation.apply {vocabulary : Vocabulary} (I : Interpretation vocabular
   | some ⟨_, meaning⟩ =>
     (inScope (decodeAll I.carrier _ arguments)).bind fun typed =>
       (inDomain (meaning statics typed).toOption).map (encode I.carrier _)
-  | none =>
-    if (Core.vocabulary.function? key).isSome then coreFunction I key statics arguments
-    else .error .fault
+  | none => .error .fault
 
 /-- On arguments that were written from typed values, a function is its typed meaning: the
 reading goes away. This is the one fact that an equation between the interpreter and a

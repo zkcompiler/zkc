@@ -25,10 +25,8 @@ A label is a kind with the naturals and the types that a message is at. It decid
 of a payload, a position and an answer; a label of no kind of the vocabulary has no position,
 so nothing is read at it.
 
-SKELETON: real. The law of a call is stated through `Interpretation.apply`, whose body names
-the core functions that have no typed meaning yet, a hole; the read itself rests on none.
-Owed: a read at other static arguments than the kind's own, which waits on the law of
-instantiating a written type.
+SKELETON: real. Owed: a read at other static arguments than the kind's own, which waits on
+the law of instantiating a written type.
 -/
 
 namespace Demonstrandum
@@ -141,17 +139,14 @@ theorem Interpretation.typed_of_reads (I : Interpretation vocabulary) {kind : Ki
     | none => rw [own] at reads; exact absurd reads (by simp)
     | some declaration =>
       rw [own] at reads
-      have typed : FunctionMeanings.find typedCore (typedCoreMeanings I.carrier) kind.read =
-          none := by
-        have declared :=
-          FunctionMeanings.find_declaration typedCore (typedCoreMeanings I.carrier) kind.read
+      have typed : FunctionMeanings.find typedCore
+          (typedCoreMeanings I.carrier I.formats vocabulary.coinType) kind.read = none := by
+        have declared := FunctionMeanings.find_declaration typedCore
+          (typedCoreMeanings I.carrier I.formats vocabulary.coinType) kind.read
         have absent : typedCore.find? (·.key = kind.read) = none := by
           rw [List.find?_eq_none]
           intro other member
-          have inCore : other ∈ Core.vocabulary.functions := by
-            simp only [typedCore, List.mem_cons, List.not_mem_nil, or_false] at member
-            rcases member with rfl | rfl <;> simp [Core.vocabulary]
-          exact List.find?_eq_none.mp core other inCore
+          exact List.find?_eq_none.mp core other member
         rw [absent] at declared
         simpa using declared
       have declared := FunctionMeanings.find_declaration vocabulary.functions I.functions kind.read

@@ -35,8 +35,8 @@ meaning of a closed program at an interpretation is a process that the kernel co
 SKELETON: real, except the cost, a hole. Owed: the decision of a node's fact on the written
 types of a statement, for a node whose reply is a long sequence (a node is built here by
 deciding the fact on its ground types, which goes through a sequence); the law that the
-meaning of checked code never ends with a fault, which waits on the check of a definition
-and on the core functions, both holes.
+meaning of checked code never ends with a fault, which waits on the check of a definition,
+a hole.
 -/
 
 namespace Demonstrandum
