@@ -73,15 +73,10 @@ noncomputable def model : Model vocabulary where
 
 /-! ## The game of soundness at the scheme -/
 
-open Classical in
-/-- The game of soundness of the scheme in the model, written out. -/
+/-- The game of soundness of the scheme's verifier and the goal's relation in the model. -/
 noncomputable def game (size : Nat) : Game :=
-  (model F).search fun (given : ElAll (I).carrier [.bytes, claimG, proofG]) => do
-    let outcome ← (model F).runs (scheme size).verify (scheme size).naturals
-      (encodeAll (I).carrier [.bytes, claimG, proofG] given)
-    pure (notRejected outcome && decide (¬ ∃ witnessed,
-      relates I (goal size).relation (scheme size).naturals
-        [encode (I).carrier claimG given.2.1, encode (I).carrier fieldG witnessed]))
+  (model F).sound (scheme size).verify (goal size).relation (scheme size).naturals claimG proofG
+    fieldG
 
 omit [Fintype F] in
 /-- The theory's game of soundness at the scheme and its goal is that game. -/
@@ -593,8 +588,8 @@ theorem bounded (size : Nat) :
 /-! ## The statement of the goal -/
 
 /-- **The scheme is sound**: the statement of its goal, in the model. -/
-theorem sound : GoalStatement (model F) (scheme (Fintype.card F)) ⟨0, Nat.zero_lt_one⟩ :=
-  goalStatement_of_route (model F) (scheme (Fintype.card F)) ⟨0, Nat.zero_lt_one⟩
+theorem sound : GoalStatement (model F) (scheme (Fintype.card F)) ⟨0, Nat.zero_lt_two⟩ :=
+  goalStatement_of_route (model F) (scheme (Fintype.card F)) ⟨0, Nat.zero_lt_two⟩
     (game := soundness (model F))
     (by simp [scheme, goal, property, Property.soundness, Property.completeness])
     (plays F _) (Route.ofBounded (bounded F _)) (fun _ => rfl) (fun _ => .nil)
