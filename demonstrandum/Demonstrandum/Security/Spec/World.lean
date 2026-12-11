@@ -1,6 +1,7 @@
 module
 
 public import Demonstrandum.Probability
+public import Demonstrandum.Semantics.Spec.Run
 public import Demonstrandum.Semantics.Spec.Kind
 
 /-!
