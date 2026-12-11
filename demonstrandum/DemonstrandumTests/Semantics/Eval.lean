@@ -2,6 +2,7 @@ module
 
 import Demonstrandum.Semantics.Spec.Run
 import Demonstrandum.Semantics.Spec.Exits
+import Quod.Datum.CheckCode
 import DemonstrandumTests.KernelRfl
 
 /-! The interpreter on small definitions over the core operations, one kind of statement at a
@@ -372,5 +373,64 @@ example (start : Val I.carrier) :
 example : eval I ⟨[], [], []⟩
     { code (.mk [one] 0) with vocabulary := ⟨[⟨key% "field", true⟩], [], [], []⟩ } [] [] =
     exit .fault := rfl
+
+/-! ## What the check of code refuses, and what the interpreter then does
+
+Three rules of the check are of a value that an expression makes, where the interpreter makes
+the value whatever its type says: a natural bound at a type of naturals below a bound, a
+written sequence shorter than its type, a value of a variant at a case that the type has
+not. Each is refused by the check, and the code that reads the value at its type ends with a
+fault. So does a body under a package whose reply is of one type where its operation is of
+every coin type. -/
+
+/-- A definition over no declaration but the core's. -/
+def typed (parameters : List Ty) (statements : List Statement)
+    (packages : List PackageSignature := []) : Def where
+  vocabulary := vocabulary
+  families := []
+  interfaces := []
+  slots := []
+  packages := packages
+  signature := ⟨0, parameters, .bool, ⟨[], []⟩⟩
+  body := .mk statements 0
+
+def itemAt (table index : Nat) : Statement :=
+  .compute .bool (.function Core.sequenceItem.key ⟨[.literal 2], [.bool]⟩ [table, index])
+
+/-- The item of a sequence of two at a natural that is bound below two and is five. -/
+def beyond : Def :=
+  typed [.sequence .bool (.literal 2)]
+    [.compute (.bounded (.literal 2)) (.natural (.literal 5)), itemAt 1 0]
+example : beyond.check = .error (.type "natural") := rfl
+example (first second : Bool) :
+    eval I ⟨[], [], []⟩ beyond [] [.sequence #[.bool first, .bool second]] = exit .fault :=
+  eq_exit_of_exitAt (by kernel_rfl)
+
+/-- The item of a sequence that is written with one item at a type of two. -/
+def short : Def :=
+  typed [.bool, .bounded (.literal 2)]
+    [.compute (.sequence .bool (.literal 2)) (.sequence [1]), itemAt 0 1]
+example : short.check = .error (.type "length") := rfl
+example (value : Bool) (index : Nat) :
+    eval I ⟨[], [], []⟩ short [] [.bool value, .nat index] = exit .fault :=
+  eq_exit_of_exitAt (by kernel_rfl)
+
+/-- A branch on a value of the fourth case of a variant of one. -/
+def fourth : Def :=
+  typed [.bool]
+    [.compute (.variant [.bool]) (.inject 3 0), .branch .bool .variant 0 [.mk [] 0]]
+example : fourth.check = .error (.type "case") := rfl
+example (value : Val I.carrier) :
+    eval I ⟨[], [], []⟩ fourth [] [value] = exit .fault := eq_exit_of_exitAt (by kernel_rfl)
+
+-- The package that answers the hearing of a coin with its Boolean state, whatever the type
+-- of the coin: its check refuses it, and a body that hears a coin of another type under it
+-- ends with a fault.
+example : turning.check = .error (.type "reply") := rfl
+example : eval I ⟨[], [], [evalPackage I ⟨[], [], []⟩ turning]⟩
+    (code (.mk [.compute .bool (.boolean false),
+      .run (.tuple [.bounded (.literal 2), .bool])
+        (.mk [.op (.bounded (.literal 2)) Core.getCoin.key ⟨[], [.bounded (.literal 2)]⟩ []] 0)
+        0 [] [] 0] 0)) [] [] = exit .fault := eq_exit_of_exitAt rfl
 
 end DemonstrandumTests.Semantics.Eval

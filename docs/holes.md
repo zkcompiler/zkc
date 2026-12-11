@@ -54,9 +54,6 @@ that fills a hole changes that list.
 
 | Marker | Declaration | Source | What is owed |
 |---|---|---|---|
-| `datum.check.definition` | `Def.check` | `quod/Quod/Datum/Check.lean` | the rules of a definition that the printer prints |
-| `datum.check.package` | `Package.check` | `quod/Quod/Datum/Check.lean` | the rules of a package |
-| `datum.check.description` | `Description.check` | `quod/Quod/Datum/Check.lean` | the rules of a description of an interaction |
 | `datum.link.reach` | `Store.reach` | `quod/Quod/Datum/Link.lean` | everything that a linked item reaches |
 | `datum.scheme.tag` | `Scheme.tag` | `quod/Quod/Datum/Scheme.lean` | the tag of a scheme |
 | `semantics.cost` | `cost` | `demonstrandum/Demonstrandum/Semantics/Spec/Eval.lean` | the cost of code |
