@@ -2,40 +2,17 @@ module
 
 meta import Demonstrandum.Semantics.Spec.Format
 meta import Quod.Datum.Bytes
-import Demonstrandum.Semantics.Format
+import Demonstrandum.Semantics.Spec.Signature
 import DemonstrandumTests.KernelRfl
+import DemonstrandumTests.Trits
 
 /-! The core functions of the formats and of a coin from bytes, called as the interpreter calls
-them: by their keys, on written values. The formats of the primitive types are real ones: a
-value of the one carrier is one byte, which depends on the profile, and the formats read back
-what they write, so the law of the formats holds at a type that holds them. -/
+them: by their keys, on written values. The formats of the primitive types are real ones, the
+formats of trits: a value of the one carrier is one byte, which depends on the profile. -/
 
 namespace DemonstrandumTests.Semantics.Format
 
 open Demonstrandum Quod.Datum
-
-/-- A trit as a byte at a profile: itself at profile zero, three more at every other. -/
-def tritByte (profile : Nat) (value : Fin 3) : UInt8 :=
-  (value.val + if profile = 0 then 0 else 3).toUInt8
-
-/-- The trit that a byte is at a profile, if it is one. -/
-def tritOfByte (profile : Nat) (byte : UInt8) : Option (Fin 3) :=
-  let shift := if profile = 0 then 0 else 3
-  if inside : shift ≤ byte.toNat ∧ byte.toNat - shift < 3 then some ⟨byte.toNat - shift, inside.2⟩
-  else none
-
-/-- The formats of trits: one byte, read only where it is a trit at the profile. A coin of a
-trit is a byte below three. -/
-def formats : Formats (fun _ => Fin 3) where
-  write profile _ value := ⟨#[tritByte profile value]⟩
-  read profile _ bytes :=
-    match bytes.data.toList with
-    | byte :: rest => (tritOfByte profile byte).map fun value => (value, ⟨rest.toArray⟩)
-    | [] => none
-  coin _ bytes :=
-    match bytes.data.toList with
-    | byte :: rest => (tritOfByte 0 byte).map fun value => (value, ⟨rest.toArray⟩)
-    | [] => none
 
 /-- Two primitive types: trits, which can be drawn, and words, which cannot. -/
 def vocabulary : Vocabulary := ⟨[⟨key% "trit", true⟩, ⟨key% "word", false⟩], [], [], []⟩
@@ -46,7 +23,7 @@ def interpretation : Interpretation vocabulary where
   carrier := fun _ => Fin 3
   inhabited := fun _ => ⟨0⟩
   functions := ()
-  formats := formats
+  formats := trits
 
 /-- A write at a profile and a type. -/
 def write (profile : Nat) (type : GroundTy) (value : Val interpretation.carrier) :
@@ -186,47 +163,6 @@ example : coin (.bounded 300) #[43] = nothing := by kernel_rfl
 example : coin (.tuple [.bool, .bool]) #[1] = nothing := by kernel_rfl
 example : coin .nat #[1] = nothing := by kernel_rfl
 example : coin (.variant [.bool]) #[0, 1] = nothing := by kernel_rfl
-
-/-! ## The law of the formats
-
-The formats of trits read back what they write at every profile, so a value of a type of data
-that holds trits is read back from its bytes, followed by any bytes, and two values with the
-same bytes are the same value. -/
-
-/-- A trit is read back from its byte at every profile. -/
-theorem tritOfByte_tritByte (profile : Nat) (value : Fin 3) :
-    tritOfByte profile (tritByte profile value) = some value := by
-  unfold tritOfByte tritByte
-  by_cases zero : profile = 0 <;> fin_cases value <;> simp [zero]
-
-/-- The formats of trits read back what they write, at every profile. -/
-theorem formats_readsBack (profile : Nat) : formats.readsBack profile := by
-  intro key value rest
-  simp [formats, ByteArray.data_append, tritOfByte_tritByte]
-
-/-- A type of data with every form of data in it, trits among them. -/
-def mixed : GroundTy :=
-  .tuple [.bool, .nat, .bounded 5, .bytes, .primitive key% "trit",
-    .sequence 2 (fun _ => .primitive key% "word"), .variant [.bool, .primitive key% "trit"]]
-
-/-- The static values of a format of the mixed type at profile 1. -/
-def mixedStatics : Statics := ⟨[1], [fun _ => mixed]⟩
-
-example : isData mixed = true := rfl
-
--- What is written is read back, with any bytes after it.
-example (value : El (fun _ => Fin 3) mixed) (rest : ByteArray) :
-    let written : ByteArray := formatWrite _ formats mixedStatics (value, ())
-    formatRead _ formats mixedStatics (written ++ rest, ()) =
-      (Sum.inr (Sum.inl (value, rest, ())) :
-        Result (fun _ => Fin 3) mixedStatics Core.formatRead.result) :=
-  formatRead_formatWrite formats mixedStatics (formats_readsBack 1) rfl value rest
-
--- Two values with the same bytes are the same value.
-example (first second : El (fun _ => Fin 3) mixed)
-    (same : formatWrite _ formats mixedStatics (first, ()) =
-      formatWrite _ formats mixedStatics (second, ())) : first = second :=
-  formatWrite_injective formats mixedStatics (formats_readsBack 1) rfl first second same
 
 /-! ## The writer of a natural is the datum's
 
