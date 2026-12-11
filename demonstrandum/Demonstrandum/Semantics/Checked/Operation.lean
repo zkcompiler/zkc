@@ -5,6 +5,7 @@ import Demonstrandum.Semantics.Checked.SafeLaws
 import Demonstrandum.Semantics.Checked.Class
 import Demonstrandum.Semantics.Instantiate
 import Demonstrandum.Semantics.Checked.Strict
+import Demonstrandum.Semantics.Steps
 public import Demonstrandum.Semantics.Checked.Safe
 
 /-!
@@ -375,7 +376,8 @@ theorem call_safe (place : Place) (bindings : List (List OperationKey))
   obtain ⟨stops, gives⟩ := mapM_strict_of_wellScoped _ _ sizes sizesScoped
   obtain ⟨found, located, foundReads⟩ := typed.valuesAt I arguments _ argumentRule
   obtain ⟨callee, filled, calleeSafe⟩ := forall₂_getElem? fits.slots present
-  simp only [evalStatement, filled, located, inScope, bind, Except.bind]
+  rw [evalStatement_call]
+  simp only [callMeaning, filled, located, inScope, bind, Except.bind]
   cases sized : sizes.mapM (strict naturals indices) with
   | error which => exact safe_exit I (by rw [stops which sized]; decide)
   | ok given =>

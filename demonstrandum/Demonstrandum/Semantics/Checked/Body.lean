@@ -6,6 +6,7 @@ import Demonstrandum.Semantics.Checked.Strict
 import Demonstrandum.Semantics.Instantiate
 import Demonstrandum.Semantics.Checked.SafeLaws
 import Demonstrandum.Semantics.Checked.Reads
+import Demonstrandum.Semantics.Steps
 public import Demonstrandum.Semantics.Checked.Safe
 
 /-!
@@ -117,7 +118,8 @@ theorem loop_safe (place : Place) (bindings : List (List OperationKey))
   have boundWritten' : bound.wellScoped naturals.length indices.length = true := by
     rw [fits.naturals]; exact boundWritten
   obtain ⟨stops, gives⟩ := strict_of_wellScoped naturals indices bound boundWritten'
-  simp only [evalStatement]
+  rw [evalStatement_loop]
+  simp only [loopMeaning]
   split
   next start' count block =>
     cases counted : strict naturals indices bound with
@@ -202,7 +204,8 @@ theorem search_safe (place : Place) (bindings : List (List OperationKey))
   have boundWritten' : bound.wellScoped naturals.length indices.length = true := by
     rw [fits.naturals]; exact boundWritten
   obtain ⟨stops, gives⟩ := strict_of_wellScoped naturals indices bound boundWritten'
-  simp only [evalStatement]
+  rw [evalStatement_search]
+  simp only [searchMeaning]
   split
   next start' count block =>
     cases counted : strict naturals indices bound with
@@ -275,7 +278,8 @@ theorem branch_safe (place : Place) (bindings : List (List OperationKey))
     obtain ⟨subjectType, subjectAt, formed⟩ := Option.bind_eq_some_iff.mp formed
     obtain ⟨subjectValue, valueAt, valueReads⟩ := typed.at I subject
       (subjectType.eval naturals environment.families indices) (by simp [groundAll, subjectAt])
-    simp only [evalStatement, valueAt]
+    rw [evalStatement_branch]
+    simp only [branchMeaning, valueAt]
     cases form <;> cases subjectType <;> simp only [BranchForm.payloads, reduceCtorEq] at formed
       <;> split_ifs at formed with holds <;> cases formed <;> simp only [Ty.eval] at valueReads
     · obtain ⟨bit, rfl⟩ := (reads_bool I).mp valueReads
@@ -352,13 +356,15 @@ theorem run_safe (place : Place) (bindings : List (List OperationKey))
     obtain ⟨stops, gives⟩ := mapM_strict_of_wellScoped naturals indices sizes sizesWritten'
     cases counted : sizes.mapM (strict naturals indices) with
     | error which =>
-      simp only [evalStatement, installAt, counted, inScope, bind, Except.bind]
+      rw [evalStatement_run]
+      simp only [runMeaning, installAt, counted, inScope, bind, Except.bind]
       exact safe_exit I (by rw [stops which counted]; decide)
     | ok given =>
       have givenAre := gives given counted
       subst givenAre
       obtain ⟨noFault, answers⟩ := installSafe _ found (by simp [count]) parametersRead
-      simp only [evalStatement, installAt, counted, foundAt, startAt, inScope, bind, Except.bind,
+      rw [evalStatement_run]
+      simp only [runMeaning, installAt, counted, foundAt, startAt, inScope, bind, Except.bind,
         pure, Except.pure]
       cases installed : install (sizes.map (·.eval naturals indices)) found with
       | error which =>
@@ -396,7 +402,7 @@ theorem checkStatement_safe (place : Place) (bindings : List (List OperationKey)
       (Reads I (statement.type.eval naturals environment.families indices))
       (evalStatement I environment naturals statement indices values)
   | .compute type value, _, indices, context, values, checked, typed => by
-    simp only [evalStatement]
+    rw [evalStatement_compute]
     have reads := checkExpression_safe I place bindings environment naturals fits indices context
       values type value checked typed
     exact safe_orEnd I reads.1 reads.2
@@ -407,7 +413,7 @@ theorem checkStatement_safe (place : Place) (bindings : List (List OperationKey)
     operation_safe I place bindings environment naturals fits allowed indices context values type
       key statics arguments checked typed
   | .exit which, _, _, _, _, _, _ => by
-    simp only [evalStatement]
+    rw [evalStatement_exit]
     exact safe_exit I (by cases which <;> simp [Ending.ofExit])
   | .branch type form subject arms, allowed, indices, context, values, checked, typed =>
     branch_safe I place bindings environment naturals allowed indices context values type form
@@ -447,7 +453,7 @@ theorem checkBody_safe (place : Place) (bindings : List (List OperationKey))
       (Reads I (found.eval naturals environment.families indices))
       (evalBody I environment naturals body indices values)
   | .mk statements result, allowed, indices, context, values, found, checked, typed => by
-    simp only [evalBody]
+    rw [evalBody_mk]
     exact checkStatements_safe place bindings environment naturals fits statements result allowed
       indices context values found (by simpa [Place.checkBody] using checked) typed
 termination_by structural body => body
@@ -474,7 +480,8 @@ theorem checkStatements_safe (place : Place) (bindings : List (List OperationKey
       next => cases checked
     obtain ⟨value, valueAt, valueReads⟩ := typed.at I result
       (found.eval naturals environment.families indices) (by simp [groundAll, typeAt])
-    simp only [evalStatements, valueAt, inScope]
+    rw [evalStatements_nil]
+    simp only [valueAt, inScope]
     exact safe_pure I valueReads
   | statement :: rest, result, allowed, indices, context, values, found, checked, typed => by
     have first := fun held =>
@@ -486,7 +493,7 @@ theorem checkStatements_safe (place : Place) (bindings : List (List OperationKey
     simp only [Place.checkStatements] at checked
     obtain ⟨⟨⟩, -, checked⟩ := ok_of_bind checked
     obtain ⟨⟨⟩, statementChecked, restChecked⟩ := ok_of_bind checked
-    simp only [evalStatements]
+    rw [evalStatements_cons]
     exact safe_bind I (first statementChecked) fun value reads =>
       others value restChecked ((readsAll_cons I).mpr ⟨reads, typed⟩)
 termination_by structural statements => statements
@@ -531,10 +538,10 @@ theorem checkArms_safe (place : Place) (bindings : List (List OperationKey))
       | zero =>
         simp only [List.getElem?_cons_zero, Option.some.injEq] at present
         subst present armRule
-        simp only [evalArm]
+        rw [evalArm_zero]
         exact here _ bodyChecked
       | succ position =>
-        simp only [evalArm]
+        rw [evalArm_succ]
         exact later others position restChecked (by simpa using present)
 termination_by structural arms => arms
 

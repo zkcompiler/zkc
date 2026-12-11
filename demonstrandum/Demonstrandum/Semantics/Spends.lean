@@ -2,6 +2,7 @@ module
 
 public import Demonstrandum.Semantics.Spec.Cost
 public import Demonstrandum.Semantics.Spec.Eval
+import Demonstrandum.Semantics.Steps
 
 /-!
 # What a meaning performs, against the cost of the code
@@ -368,7 +369,7 @@ theorem within_evalStatement (environment : Environment I) (slots : List SlotCos
         (costStatement slots packages naturals statement performing indices)
   | .compute _ _, performing, _, _ => within_orEnd performing _ _
   | .call _ slot given arguments, performing, indices, values => by
-    rw [evalStatement, costStatement]
+    rw [evalStatement_call, callMeaning, costStatement]
     cases found : environment.slots[slot]? with
     | none => exact within_exit performing _ _
     | some callee =>
@@ -382,7 +383,7 @@ theorem within_evalStatement (environment : Environment I) (slots : List SlotCos
           rw [costFound, sizesAt_of_mapM_strict given sizes sized]
           exact calleeWithin performing sizes found
   | .op _ key statics arguments, performing, indices, values => by
-    rw [evalStatement, evalOperation, costStatement]
+    rw [evalStatement_op, evalOperation, costStatement]
     cases sized : statics.naturals.mapM (strict naturals indices) with
     | error which => exact within_exit performing _ _
     | ok sizes =>
@@ -400,13 +401,14 @@ theorem within_evalStatement (environment : Environment I) (slots : List SlotCos
           exact within_map _ (within_perform performing operation)
   | .exit _, performing, _, _ => within_exit performing _ _
   | .branch _ form subject arms, performing, indices, values => by
-    dsimp only [evalStatement, costStatement]
+    rw [evalStatement_branch]
+    dsimp only [branchMeaning, costStatement]
     split <;> first
       | exact within_evalArm environment slots packages slotsWithin packagesWithin naturals arms
           _ performing indices _
       | exact within_exit performing _ _
   | .loop _ bound _ initial _ body, performing, indices, values => by
-    rw [evalStatement, costStatement]
+    rw [evalStatement_loop, loopMeaning, costStatement]
     cases values[initial]? with
     | none => exact within_exit performing _ _
     | some start =>
@@ -421,7 +423,7 @@ theorem within_evalStatement (environment : Environment I) (slots : List SlotCos
             split <;> first | exact within_pure performing _ _ | exact within_exit performing _ _)
           start)
   | .search _ bound _ initial _ body, performing, indices, values => by
-    rw [evalStatement, costStatement]
+    rw [evalStatement_search, searchMeaning, costStatement]
     cases values[initial]? with
     | none => exact within_exit performing _ _
     | some start =>
@@ -436,7 +438,7 @@ theorem within_evalStatement (environment : Environment I) (slots : List SlotCos
             split <;> first | exact within_pure performing _ _ | exact within_exit performing _ _)
           start)
   | .run _ body package given arguments state, performing, indices, values => by
-    rw [evalStatement, costStatement]
+    rw [evalStatement_run, runMeaning, costStatement]
     cases found : environment.packages[package]? with
     | none => exact within_exit performing _ _
     | some install =>
@@ -525,7 +527,8 @@ theorem within_meaning : (code : Resolved) → (performing : Performing) → (gi
     (values : List (Val I.carrier)) →
       Within I performing (meaning I code given values) (costIn code performing given)
   | .mk code naturals _ _ slots packages, performing, given, values => by
-    dsimp only [meaning, costIn]
+    rw [meaning_mk]
+    dsimp only [costIn]
     split
     · unfold eval
       split
@@ -546,7 +549,7 @@ theorem answers_packageMeaning : (code : ResolvedPackage) → (performing : Perf
         (fun key own => (packageCostIn code performing given key own).getD (performing key own))
         handler
   | .mk code naturals _ _ slots packages, performing, given, values, handler, installed => by
-    dsimp only [packageMeaning] at installed
+    rw [packageMeaning_mk] at installed
     split at installed
     · unfold evalPackage at installed
       split at installed
