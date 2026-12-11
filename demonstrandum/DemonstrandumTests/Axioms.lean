@@ -55,6 +55,7 @@ import Quod.Datum.Vocabulary
 import DemonstrandumTests.RestsOn
 import DemonstrandumTests.Security.EqualRatioComplete
 import DemonstrandumTests.Security.EqualRatioSound
+import DemonstrandumTests.Security.SameNumberSound
 
 /-!
 What the two libraries rest on, by the kernel's own account and not read off the sources.
@@ -92,3 +93,11 @@ modules rests on a hole, so the statements and their proofs rest on the three ax
 /-- info: [] -/
 #guard_msgs in
 #rests_on_holes DemonstrandumTests.Security.EqualRatioComplete
+
+/-! The bound of the non-interactive game of a protocol with an oracle message, through a
+commitment package and a line, with no assumption left: its modules rest on no hole. -/
+
+/-- info: [] -/
+#guard_msgs in
+#rests_on_holes DemonstrandumTests.Security.SameNumberSound DemonstrandumTests.Security.Binding
+  DemonstrandumTests.Security.SameNumber

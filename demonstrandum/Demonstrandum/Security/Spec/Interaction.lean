@@ -26,8 +26,8 @@ once, in the route to state restoration.
 
 The round-by-round notion is one notion for soundness and knowledge of a reduction of
 claims with witnesses. Its statement is the type of a record: the two relations, the
-backward maps and the error of each block are parameters, so a lemma that is still a hole
-states what it claims and a game reads none of it from a proof. The record holds the
+backward maps and the error of each block are parameters, so a lemma of a protocol states
+what it claims before it is proved and a game reads none of it from a proof. The record holds the
 predicate on a claim, a path and a candidate witness, and its laws: from a path that the
 verifier accepts with an output in the relation the predicate holds; a heard value keeps it,
 going back by the map of that step; at the empty path it gives a witness of the claim; and
@@ -47,8 +47,9 @@ SKELETON: real. Owed:
 - A notion that uses the readings of an end with no result. The record takes any output
   relation, so the reading is the choice of whoever states a lemma, and nothing refuses a
   record that is vacuous at a verifier that stops.
-- A record over code. The records of the tests are of interactions written by hand, one of
-  them with an error above zero.
+- A record over code. The records of the tests are of interactions written by hand, two of
+  them with an error above zero; one of the two is tied to a verifier in code by a theorem
+  about that verifier's run.
 -/
 
 namespace Demonstrandum

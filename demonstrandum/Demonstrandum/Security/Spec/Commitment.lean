@@ -239,6 +239,17 @@ abbrev Declares (Label : Type) (Com : Label → Type) : OracleSpec ((label : Lab
 /-- The class of the declarations of commitments. -/
 def declared : Key := key% "declared"
 
+/-- The world of the game of a package: a draw is passed on, the hash is asked of the world
+and logged, and a declaration takes note of a commitment at what has been asked. -/
+def extractionWorld (world : QueryImpl hash (StateT τ ProbComp)) :
+    QueryImpl.Stateful unifSpec (unifSpec + (hash + Declares Label Com))
+      (Trace τ hash Label Com) :=
+  ⟨fun
+    | .inl asked => liftM (unifSpec.query asked)
+    | .inr (.inl asked) => logged world asked
+    | .inr (.inr entry) => modify fun state =>
+      (state.1, state.2.1, state.2.2.note state.2.1 [entry])⟩
+
 open Classical in
 /-- The game of a package. A player asks the hash and declares commitments, and gives at most
 `messages` commitments and an opening as it is heard. It has won where the check gives a
@@ -255,13 +266,7 @@ noncomputable def extraction (messages : Nat)
     (read : (label : Label) → Payload label → Position label → Reply label)
     (world : QueryImpl hash (StateT τ ProbComp)) (start : τ)
     (classes : List (Key × (ι → Bool))) : Game :=
-  Game.search (unifSpec + (hash + Declares Label Com))
-    (⟨fun
-      | .inl asked => liftM (unifSpec.query asked)
-      | .inr (.inl asked) => logged world asked
-      | .inr (.inr entry) => modify fun state =>
-        (state.1, state.2.1, state.2.2.note state.2.1 [entry])⟩ :
-      QueryImpl.Stateful unifSpec (unifSpec + (hash + Declares Label Com)) (Trace τ hash Label Com))
+  Game.search (unifSpec + (hash + Declares Label Com)) (extractionWorld world)
     (start, [], []) (pure ((), ()))
     (fun _ (given : Handles Label Com × Option Plain) => do
       let left ← get
