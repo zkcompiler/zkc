@@ -130,19 +130,22 @@ def Vocabulary.coreRules (vocabulary : Vocabulary) : List (Bool × CheckError) :
 def Vocabulary.wellFormed (vocabulary : Vocabulary) : Except CheckError Unit :=
   firstRefused vocabulary.formRules
 
-/-- The rule of the functions of a unit: the result of each is of data at the classes of its
-families. The meaning of a unit's function is what an interpretation gives, type by type, and
-nothing says that at a type with a handle it returns a handle that it was given; so a unit's
-function returns no handle, and one over handles is written as a definition. The core
-functions on sequences return an item at any type: their meaning is fixed by the formal side,
-and they are under no rule of a unit. -/
+/-- The rule of the functions of a unit: the result and every parameter of each are of data at
+the classes of its families. The meaning of a unit's function is what an interpretation gives,
+type by type, and nothing says that at a type with a handle it treats a handle as a name: it
+could return a handle that it was not given, tell two handles apart, or give a name as a
+number. So a unit's function returns no handle and takes none, and one over handles is
+written as a definition. The core functions on sequences take and return an item at any
+type: their meaning is fixed by the formal side, and they are under no rule of a unit. -/
 def Vocabulary.dataRules (vocabulary : Vocabulary) : List (Bool × CheckError) :=
-  [(vocabulary.functions.all fun declaration => declaration.result.isData fun position =>
-      (declaration.statics.families[position]?.map (·.bound.isData)).getD false,
+  [(vocabulary.functions.all fun declaration =>
+      Ty.isDataAll (fun position =>
+        (declaration.statics.families[position]?.map (·.bound.isData)).getD false)
+        (declaration.result :: declaration.parameters),
      .type "function")]
 
-/-- Whether a vocabulary is one of a unit: well formed, with no function that could return a
-handle, and with no key of the core declarations. -/
+/-- Whether a vocabulary is one of a unit: well formed, with no function that could return or
+read a handle, and with no key of the core declarations. -/
 def Vocabulary.check (vocabulary : Vocabulary) : Except CheckError Unit :=
   firstRefused (vocabulary.formRules ++ (vocabulary.dataRules ++ vocabulary.coreRules))
 

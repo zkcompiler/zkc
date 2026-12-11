@@ -42,6 +42,14 @@ example : (⟨[], [⟨key% "mint", ⟨0, [⟨0, .any⟩]⟩, [], .parameter 0 []
 example : (⟨[], [⟨key% "first", ⟨0, [⟨0, .any⟩]⟩, [.tuple [.parameter 0 [], .bool]], .parameter 0 [], false, false⟩], [], []⟩ : Vocabulary).check = .error (.type "function") := rfl
 example : (⟨[], [⟨key% "first", ⟨0, [⟨0, .data⟩]⟩, [.tuple [.parameter 0 [], .bool]], .parameter 0 [], false, false⟩], [], []⟩ : Vocabulary).check = .ok () := rfl
 
+-- A function of a unit that takes a handle could tell two handles apart by their names, or
+-- give a name as a number: its meaning is what an interpretation gives, type by type, and
+-- nothing says that it treats a handle as a name. So a unit's function takes no handle
+-- either, at a written handle or at a type parameter of any type.
+example : (⟨[], [function key% "leak" [.handle key% "word" [] []] .nat], [], []⟩ : Vocabulary).check = .error (.type "function") := rfl
+example : (⟨[], [⟨key% "leak", ⟨0, [⟨0, .any⟩]⟩, [.tuple [.parameter 0 [], .bool]], .nat, false, false⟩], [], []⟩ : Vocabulary).check = .error (.type "function") := rfl
+example : (⟨[], [⟨key% "size", ⟨0, [⟨0, .data⟩]⟩, [.tuple [.parameter 0 [], .bool]], .nat, false, false⟩], [], []⟩ : Vocabulary).check = .ok () := rfl
+
 -- The core functions on sequences return an item at any type. Their meaning is fixed by the
 -- formal side and is the item that was given, so they are no function of a unit and pass.
 example : Core.vocabulary.functions.any (fun declaration =>
