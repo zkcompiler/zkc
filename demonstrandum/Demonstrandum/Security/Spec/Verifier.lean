@@ -79,11 +79,6 @@ abbrev CoinTypeOf (vocabulary : Vocabulary) :=
 abbrev CoinOf (I : Interpretation vocabulary) (type : CoinTypeOf vocabulary) : Type :=
   El I.carrier type.val
 
-/-- Whether an operation hears what a role outside says in public: a value, or the handle of
-an oracle message. -/
-def hearsValue : OperationKey → Bool
-  | .ofKind _ .receive => true
-  | key => key == Core.receive.key
 
 /-- The hearing process at one node of a verifier's program, given the hearing process after
 each reply. -/
@@ -91,7 +86,7 @@ def hearingAt (I : Interpretation vocabulary) {α : Type} (operation : Operation
     (after : El I.carrier operation.reply →
       Hearing (Val I.carrier) (CoinTypeOf vocabulary) (CoinOf I) (Option α)) :
     Hearing (Val I.carrier) (CoinTypeOf vocabulary) (CoinOf I) (Option α) :=
-  if hearsValue operation.declaration.key then
+  if Core.hearsValue operation.declaration.key then
     .hear fun message =>
       match decode I.carrier operation.reply message with
       | some value => after value
@@ -102,6 +97,20 @@ def hearingAt (I : Interpretation vocabulary) {α : Type} (operation : Operation
     subst same
     exact .coin ⟨coinOf types, isCoin_coinOf Core.coin naturals types rfl admitted⟩ after
   else .done none
+
+/-- At an operation that neither hears a role outside nor draws a coin, the hearing process
+ends with no result. So the operations that the reading reads are the ones that the datum's
+predicate of a public-coin description allows the verifier's program
+(`Core.heardOrDrawn`). -/
+theorem hearingAt_of_not_heardOrDrawn (I : Interpretation vocabulary) {α : Type}
+    (operation : Operation I)
+    (after : El I.carrier operation.reply →
+      Hearing (Val I.carrier) (CoinTypeOf vocabulary) (CoinOf I) (Option α))
+    (other : Core.heardOrDrawn operation.declaration.key = false) :
+    hearingAt I operation after = .done none := by
+  simp only [Core.heardOrDrawn, Bool.or_eq_false_iff, beq_eq_false_iff_ne] at other
+  unfold hearingAt
+  rw [ite_eq_right_of_eq_false _ _ (by simp [other.1]), dite_eq_right_of_eq_false (by simp [other.2])]
 
 /-- The hearing process of a verifier's program: it ends with the program's result, or with
 none where the program ends with a stop or a fault, or is no public-coin verifier. -/
@@ -146,6 +155,20 @@ def decidingAt (I : Interpretation vocabulary) {α : Type} (operation : Operatio
           | some value => after value
           | none => pure none
   | _, _ => pure none
+
+/-- At an operation that is no query of a kind, the decision ends with no output. So the
+operations that the decision reads are the ones that the datum's predicate of a public-coin
+description allows a decision (`InterfaceBound.queries`). -/
+theorem decidingAt_of_not_query (I : Interpretation vocabulary) {α : Type}
+    (operation : Operation I)
+    (after : El I.carrier operation.reply → OptionT (OracleComp (Asks I)) (Option α))
+    (other : InterfaceBound.queries.admits operation.declaration.key = false) :
+    decidingAt I operation after = pure none := by
+  unfold decidingAt
+  split
+  · rename_i isQuery _
+    simp [InterfaceBound.admits, isQuery] at other
+  · rfl
 
 /-- The decision of a process: it asks through handles, rejects where the process rejects,
 and gives the result of the process, or none where the process stops or does anything

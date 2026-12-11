@@ -42,7 +42,7 @@ system. Lake writes the outputs of a package to its `.lake/` directory, which gi
 | `Quod.Datum.Scheme` | schemes and their goals, as data; the tag of a scheme |
 | `Quod.Datum.Check` | why a datum is refused, a check as its rules in order, and the check of a vocabulary |
 | `Quod.Datum.CheckCode` | the check of a definition and of a package, which is the typing of their code, and whether code in hand is checked with every filler under it |
-| `Quod.Datum.CheckDescription` | the check of a description: its programs and its decision are checked definitions, and the rules of a step and of a record on their own |
+| `Quod.Datum.CheckDescription` | the check of a description: its programs and its decision are checked definitions, and the rules of a step on its own; and whether a description is a public-coin interaction, a predicate apart from the check |
 
 `Quod.Datum` holds data, functions on data, and the lemmas about those functions that the
 formal library reads.
