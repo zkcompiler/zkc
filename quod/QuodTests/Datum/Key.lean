@@ -35,7 +35,10 @@ example : key% "a" = ⟨98⟩ := rfl
 #guard (Key.write .empty (key% "aé")).data == (Bytes.writeText .empty "aé").data
 #guard ["", "send", "group.exp", "∀ x, 証明"].all fun name =>
   gives ((·.1) <$> (Key.read.run (Key.write .empty (Key.ofName name))).run 0) (Key.ofName name)
--- A key whose bytes are not text is not read.
-#guard refuses ((·.1) <$> (Key.read.run (Key.write .empty (Key.ofBytes ⟨#[255]⟩))).run 0) .notText
+-- A key whose bytes are not text is read back as well: the reader is the writer's inverse on
+-- every key, and two sequences of bytes are never read as one key.
+#guard [⟨#[255]⟩, ⟨#[0]⟩, ⟨#[0, 0]⟩, ⟨#[255, 0, 128]⟩].all fun (bytes : ByteArray) =>
+  gives ((·.1) <$> (Key.read.run (Key.write .empty (Key.ofBytes bytes))).run 0) (Key.ofBytes bytes)
+#guard Key.ofBytes ⟨#[0]⟩ != Key.ofBytes ⟨#[0, 0]⟩ && Key.ofBytes ⟨#[]⟩ != Key.ofBytes ⟨#[0]⟩
 
 end QuodTests.Datum.Key

@@ -20,49 +20,58 @@ meta def pattern (size : Nat) : ByteArray :=
   ⟨(Array.range size).map fun i => (7 * i + 3).toUInt8⟩
 
 -- The empty message.
-#guard (Digest.of "".toUTF8).hex =
+#guard Bytes.hex (Sha256.hash "".toUTF8) =
   "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
 
 -- `abc`.
-#guard (Digest.of "abc".toUTF8).hex =
+#guard Bytes.hex (Sha256.hash "abc".toUTF8) =
   "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
 
 -- A message of two blocks after padding (FIPS 180-4, 448 bits).
-#guard (Digest.of "abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq".toUTF8).hex =
+#guard Bytes.hex (Sha256.hash "abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq".toUTF8) =
   "248d6a61d20638b8e5c026930c3e6039a33ce45964ff2167f6ecedd419db06c1"
 
-#guard (Digest.of (pattern 55)).hex =
+#guard Bytes.hex (Sha256.hash (pattern 55)) =
   "e7313d333c272e639f790978283f9eb392e843d0f29b7016828bb1daa4aac70b"
 
-#guard (Digest.of (pattern 56)).hex =
+#guard Bytes.hex (Sha256.hash (pattern 56)) =
   "4324d65f3c103567f5589c710bc08f8523f929a9272e3af36fc968e52abc6c27"
 
-#guard (Digest.of (pattern 63)).hex =
+#guard Bytes.hex (Sha256.hash (pattern 63)) =
   "81c80242132f230c3bd41b3e63bbcff16107339549214a99614ff26664625055"
 
-#guard (Digest.of (pattern 64)).hex =
+#guard Bytes.hex (Sha256.hash (pattern 64)) =
   "39e3d7b6b5d075d37d053ad89b24b41bef4f3c29760c84447cab3f3be1882241"
 
-#guard (Digest.of (pattern 65)).hex =
+#guard Bytes.hex (Sha256.hash (pattern 65)) =
   "aacca6ff74fdbb296d165a45cecfa04e5127bc008770fbbdd48006f2d2fae95e"
 
-#guard (Digest.of (pattern 119)).hex =
+#guard Bytes.hex (Sha256.hash (pattern 119)) =
   "9ce7368e4daf32341631b492e80359dc9f594b48453cd0dd5bf0b19279cc177e"
 
-#guard (Digest.of (pattern 120)).hex =
+#guard Bytes.hex (Sha256.hash (pattern 120)) =
   "7836b787757e95e58b3ca5aec90b1b004e8deba1e50e9675af9cabf1a13a04b5"
 
-#guard (Digest.of (pattern 200)).hex =
+#guard Bytes.hex (Sha256.hash (pattern 200)) =
   "2c7e18c942ef065b526a2d4e5546283749cd3ddfb51d8fc71f42717363685f46"
 
-#guard (Digest.of (pattern 8192)).hex =
+#guard Bytes.hex (Sha256.hash (pattern 8192)) =
   "79a68194a5a1dc354264d70a556ff0a6acf1478d589a98cbb22bbb81fe55b5e5"
+
+/-! A digest is of a domain and bytes: the SHA-256 of the domain's name as text and then the
+bytes. The same bytes in two domains have two digests, and a byte cannot move between the name
+and the bytes. -/
+
+#guard (Digest.of "a" "bc".toUTF8).hex = Bytes.hex (Sha256.hash ⟨#[1, 97, 98, 99]⟩)
+#guard Digest.of "a" "bc".toUTF8 != Digest.of "b" "bc".toUTF8
+#guard Digest.of "a" "bc".toUTF8 != Digest.of "ab" "c".toUTF8
+#guard Digest.of "" "abc".toUTF8 != Digest.of "a" "bc".toUTF8
 
 /-! A digest is written as its 32 bytes and read back; fewer bytes are refused. -/
 
 #guard
-  match (Digest.read.run (Digest.write ByteArray.empty (Digest.of "abc".toUTF8))).run 0 with
-  | .ok (digest, position) => digest == Digest.of "abc".toUTF8 && position == 32
+  match (Digest.read.run (Digest.write ByteArray.empty (Digest.of "test" "abc".toUTF8))).run 0 with
+  | .ok (digest, position) => digest == Digest.of "test" "abc".toUTF8 && position == 32
   | .error _ => false
 
 #guard
