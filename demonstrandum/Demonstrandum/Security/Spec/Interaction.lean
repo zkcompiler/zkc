@@ -47,8 +47,8 @@ SKELETON: real. Owed:
 - A notion that uses the readings of an end with no result. The record takes any output
   relation, so the reading is the choice of whoever states a lemma, and nothing refuses a
   record that is vacuous at a verifier that stops.
-- A record with an error above zero over code. The records of the tests are of verifiers
-  that never err.
+- A record over code. The records of the tests are of interactions written by hand, one of
+  them with an error above zero.
 -/
 
 namespace Demonstrandum
