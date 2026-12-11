@@ -81,12 +81,20 @@ def World.or {I : Interpretation vocabulary} {first second : List OperationKey}
   initial := (left.initial, right.initial)
   handler := QueryImpl.Stateful.parRoute (route first second) left.handler right.handler
 
+/-- The run of a process over an interface under a world of it, from a state of the world:
+its outcome, and the state that it leaves. A game whose referee runs code after a player runs
+it so, from the state that the player left. -/
+def World.runIn {I : Interpretation vocabulary} {provides : List OperationKey}
+    (world : World I provides) {α : Type} (process : ProcessOver I provides α) :
+    StateT world.State ProbComp (Except Ending α) :=
+  (simulateQ (withExits world.handler) process).run
+
 /-- The run of a process over an interface under a world of it: a closed computation of its
 outcome. -/
 def World.run {I : Interpretation vocabulary} {provides : List OperationKey}
     (world : World I provides) {α : Type} (process : ProcessOver I provides α) :
     ProbComp (Except Ending α) :=
-  (simulateQ (withExits world.handler) process).run.run' world.initial
+  (world.runIn process).run' world.initial
 
 /-! ## Drawing -/
 

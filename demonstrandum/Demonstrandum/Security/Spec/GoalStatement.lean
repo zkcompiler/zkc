@@ -1,7 +1,6 @@
 module
 
-public import Demonstrandum.Security.Spec.Model
-public import Quod.Datum.Scheme
+public import Demonstrandum.Security.Spec.Games
 
 /-!
 # The statement of a goal
@@ -36,8 +35,11 @@ interaction is that of the side that the game runs as the honest one, and then t
 on the transcript: a rejection by a role that the adversary plays does not exist, since an
 adversary has no exit.
 
-SKELETON: the statement is real over two holes: the games of the properties, and the player
-that a reduction builds. Owed: the local work of a solver, which no count of queries holds
+SKELETON: the statement is real over the games of the properties, which are in
+`Spec/Games`, and over one hole: the player that a reduction builds. A reduction's solver is
+a composition of the theory's constructions (the built players of its routes), which code
+around the player is not; naming them needs the deployment of the scheme, which the datum
+does not hold yet. Owed: the local work of a solver, which no count of queries holds
 (a reduction that searches the problem's space with functions alone asks nothing): the
 claim will hold the cost of each reduction's code, by the hole `cost`, to a bound that the
 goal states; until then a reader of a release reads the reduction's code for it.
@@ -90,30 +92,12 @@ def countsAt (naturals : List Nat) (budget : Budget) (counts : List (Key × Coun
   (counts.mapM fun entry => (countAt naturals budget entry.2).map fun value => (entry.1, value)).map
     fun valued counted => (valued.lookup counted).getD 0
 
-/-- The game of a property: at a scheme and a goal of it; none where the goal does not give
-what the property takes. -/
-abbrev PropertyGame := Scheme Resolved → Goal Resolved → Option Game
-
 set_option warn.sorry false in
-/-- The games of the properties of the theory, by key: completeness, soundness, knowledge
-soundness, the two forms of zero knowledge, the two forms of unforgeability. Each closes the
-code by the model's world, runs an interaction by `run` with the adversary in the place of
-the roles it plays and the honest roles in the sides that the game is made with. Which
-honest roles are one side is part of what makes the game: against roles that are deployed
-apart a player may do what the one program of those roles refuses as out of turn. A game
-names the classes of its queries that a budget counts; the statement holds a player to the
-budget, and a game does not.
-
-HOLE(security.games): the body. -/
-@[no_expose] def property (model : Model vocabulary) : Key → Option PropertyGame :=
-  sorry
-
-set_option warn.sorry false in
-/-- The player of a problem's game that the code part of a reduction is, around a player of
-the goal's game: the meaning of the reduction with the player in the place of its callee,
-kept to what the problem gives; none where the code is no player of that problem (its
-parameters and result are not the problem's input and output, or it performs what the
-problem does not give).
+/-- The player of a problem's game that a reduction of a goal builds from a player of the
+goal's game; none where the reduction builds no player of that problem. What builds it is
+not settled. The solver that a route gives is a composition of the theory's constructions,
+and the code part of a reduction is a part of such a solver and not the whole of it: the
+meaning of that code around the player is not this function.
 
 HOLE(security.reduction): the body. -/
 @[no_expose] def solver (model : Model vocabulary) (reduction : Resolved) (problem game : Game)

@@ -9,6 +9,7 @@ import Demonstrandum.Security.Line
 import Demonstrandum.Security.Oracle
 import Demonstrandum.Security.Replay
 import Demonstrandum.Security.Spec.Commitment
+import Demonstrandum.Security.Spec.Games
 import Demonstrandum.Security.Spec.GoalStatement
 import Demonstrandum.Security.Spec.Interaction
 import Demonstrandum.Security.Spec.Line
@@ -20,6 +21,7 @@ import Demonstrandum.Security.Spec.Verifier
 import Demonstrandum.Security.Spec.World
 import Demonstrandum.Security.StateRestoration
 import Demonstrandum.Security.TableRuns
+import Demonstrandum.Semantics.Branch
 import Demonstrandum.Semantics.Exits
 import Demonstrandum.Semantics.Instantiate
 import Demonstrandum.Semantics.Spec.Eval
@@ -56,25 +58,27 @@ declaration is not seen.
 The list is the holes themselves and what is over them. The interpreter computes through the
 core functions, so the meaning of code rests on that hole until it is filled, and so do
 the law of a function applied to written arguments and the law that a call of a kind's read
-is the read. The read of a kind itself rests on no hole. The statement of a goal reads the games
-of the properties and the player that a reduction builds, and the theorem from a route to it
-with it. The route of a commitment package is a record that holds its law, which is a hole, and the
+is the read. The read of a kind itself rests on no hole. The games of the
+properties run the meaning of a scheme's code, so they rest on the same hole and on no other.
+The statement of a goal reads them and the player that a reduction builds, which is a hole,
+and the theorem from a route to it with it. The route of a commitment package is a record that holds its law, which is a hole, and the
 route of a package behind a line is over it. The route of a line and the bound of state
 restoration rest on no hole. When a hole is filled the list changes, and a declaration that should
 not rest on a hole and does is seen here.
 -/
 
 /--
-info: [Demonstrandum.GoalStatement, Demonstrandum.coreFunction, Demonstrandum.cost, Demonstrandum.eval,
-  Demonstrandum.evalArm, Demonstrandum.evalBody, Demonstrandum.evalExpression,
-  Demonstrandum.evalPackage, Demonstrandum.evalStatement, Demonstrandum.evalStatements,
+info: [Demonstrandum.GoalStatement, Demonstrandum.completeness, Demonstrandum.coreFunction,
+  Demonstrandum.cost, Demonstrandum.eval, Demonstrandum.evalArm, Demonstrandum.evalBody,
+  Demonstrandum.evalExpression, Demonstrandum.evalPackage, Demonstrandum.evalStatement,
+  Demonstrandum.evalStatement_branch_boolean, Demonstrandum.evalStatements,
   Demonstrandum.eval_instantiate, Demonstrandum.goalStatement_of_route, Demonstrandum.meaning,
   Demonstrandum.meanings, Demonstrandum.packageMeaning, Demonstrandum.packageMeanings,
-  Demonstrandum.property, Demonstrandum.solver, Demonstrandum.solvers,
-  Demonstrandum.Interpretation.apply, Demonstrandum.Interpretation.apply_encodeAll,
-  Demonstrandum.Interpretation.apply_read,
-  Demonstrandum.Package.committed_le, Demonstrandum.Package.directRoute,
-  Demonstrandum.Package.route, Quod.Datum.Def.check,
+  Demonstrandum.property, Demonstrandum.relates, Demonstrandum.solver, Demonstrandum.solvers,
+  Demonstrandum.soundness, Demonstrandum.Interpretation.apply,
+  Demonstrandum.Interpretation.apply_encodeAll, Demonstrandum.Interpretation.apply_read,
+  Demonstrandum.Model.runs, Demonstrandum.Package.committed_le, Demonstrandum.Package.directRoute,
+  Demonstrandum.Package.route, Demonstrandum.evalStatement.eq_def, Quod.Datum.Def.check,
   Quod.Datum.Description.check, Quod.Datum.Package.check, Quod.Datum.Scheme.tag,
   Quod.Datum.Store.reach]
 -/
