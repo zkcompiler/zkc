@@ -154,15 +154,12 @@ mutual
 /-- Whether a statement is one where it stands. -/
 def Place.checkStatement (place : Place) (allowed : Interface) (indices : Nat)
     (context : List Ty) : Statement → Except CheckError Unit
-  | .compute type value => do
-    firstRefused [(place.scopes indices type, .scope "type")]
-    place.checkExpression indices context type value
+  | .compute type value => place.checkExpression indices context type value
   | .call type slot sizes arguments =>
     match place.slots[slot]? with
     | none => .error (.scope "slot")
     | some signature =>
-      firstRefused ([(place.scopes indices type, .scope "type")] ++
-        place.naturalRules indices signature.naturals sizes ++
+      firstRefused (place.naturalRules indices signature.naturals sizes ++
         [(typesAt context arguments ==
             some (signature.parameters.map (Ty.instantiate sizes [])), .type "arguments"),
          (type == Ty.instantiate sizes [] signature.result, .type "result"),
@@ -171,8 +168,7 @@ def Place.checkStatement (place : Place) (allowed : Interface) (indices : Nat)
     match place.vocabulary.operationInScope? key with
     | none => .error (.undeclared (match key with | .declared key => key | .ofKind kind _ => kind))
     | some declaration =>
-      firstRefused ([(place.scopes indices type, .scope "type"),
-          (allowed.keys.contains key, .role "operation")] ++
+      firstRefused ([(allowed.keys.contains key, .role "operation")] ++
         place.staticRules indices declaration.statics.signature statics ++
         [(typesAt context arguments == some (declaration.parameters.map
             (Ty.instantiate statics.naturals statics.families)), .type "arguments"),
@@ -182,12 +178,9 @@ def Place.checkStatement (place : Place) (allowed : Interface) (indices : Nat)
   | .branch type form subject arms =>
     match (context[subject]?).bind (form.payloads · arms.length) with
     | none => .error (.type "branch")
-    | some payloads => do
-      firstRefused [(place.scopes indices type, .scope "type")]
-      place.checkArms allowed indices context type arms payloads
+    | some payloads => place.checkArms allowed indices context type arms payloads
   | .loop type bound state initial item body => do
-    firstRefused [(place.scopes indices type, .scope "type"),
-      (bound.wellScoped place.naturals indices, .scope "bound"),
+    firstRefused [(bound.wellScoped place.naturals indices, .scope "bound"),
       (place.scopes (indices + 1) state, .scope "state"),
       (place.scopes (indices + 1) item, .scope "item"),
       (context[initial]? == some (state.atIndex (.literal 0)), .type "initial"),
@@ -195,8 +188,7 @@ def Place.checkStatement (place : Place) (allowed : Interface) (indices : Nat)
     let found ← place.checkBody allowed (indices + 1) (state :: context.map (·.lift 1 0)) body
     firstRefused [(found == .tuple [state.atNext, item], .type "round")]
   | .search type bound state initial result body => do
-    firstRefused [(place.scopes indices type, .scope "type"),
-      (bound.wellScoped place.naturals indices, .scope "bound"),
+    firstRefused [(bound.wellScoped place.naturals indices, .scope "bound"),
       (place.scopes (indices + 1) state, .scope "state"),
       (place.scopes indices result, .scope "result"),
       (context[initial]? == some (state.atIndex (.literal 0)), .type "initial"),
@@ -207,8 +199,7 @@ def Place.checkStatement (place : Place) (allowed : Interface) (indices : Nat)
     match place.packages[package]? with
     | none => .error (.scope "package")
     | some signature => do
-      firstRefused ([(place.scopes indices type, .scope "type")] ++
-        place.naturalRules indices signature.naturals sizes ++
+      firstRefused (place.naturalRules indices signature.naturals sizes ++
         [(typesAt context arguments ==
             some (signature.parameters.map (Ty.instantiate sizes [])), .type "arguments"),
          (context[state]? == some (Ty.instantiate sizes [] signature.state), .type "state"),
@@ -225,8 +216,9 @@ def Place.checkBody (place : Place) (allowed : Interface) (indices : Nat) (conte
   | .mk statements result => place.checkStatements allowed indices context statements result
 termination_by structural body => body
 
-/-- Whether statements are ones in order, each value in scope of the ones after it; the type
-of the value at the position of the result. -/
+/-- Whether statements are ones in order, each with its binder's type written in scope and
+its value in scope of the ones after it; the type of the value at the position of the
+result. -/
 def Place.checkStatements (place : Place) (allowed : Interface) (indices : Nat)
     (context : List Ty) : List Statement → Nat → Except CheckError Ty
   | [], result =>
@@ -234,6 +226,7 @@ def Place.checkStatements (place : Place) (allowed : Interface) (indices : Nat)
     | some type => .ok type
     | none => .error (.scope "result")
   | statement :: rest, result => do
+    firstRefused [(place.scopes indices statement.type, .scope "type")]
     place.checkStatement allowed indices context statement
     place.checkStatements allowed indices (statement.type :: context) rest result
 termination_by structural statements => statements
@@ -301,35 +294,35 @@ def Ty.inOperation (naturals families : Nat) (type : Ty) : Ty :=
 
 /-- The place of the body of an operation that a package provides: the operation's naturals
 follow the package's, and its type parameters the package's families, each with its class. -/
-def Package.place (package : Package) (declaration : OperationDecl) : Place :=
+def Package.place (package : Package) (declaration : OperationDecl) (statement : Bool) : Place :=
   ⟨package.vocabulary, package.naturals + declaration.statics.naturals,
     package.families ++ declaration.statics.signature.families, package.slots, package.packages,
-    false⟩
+    statement⟩
 
 /-- Whether the body of an operation that a package provides is one: at the package's
 parameters, its state and the operation's arguments, it gives the pair of the state and the
 operation's reply. -/
-def Package.checkOperation (package : Package) (entry : OperationKey × Body) :
-    Except CheckError Unit :=
+def Package.checkOperation (package : Package) (statement : Bool)
+    (entry : OperationKey × Body) : Except CheckError Unit :=
   match package.vocabulary.operationInScope? entry.1 with
   | none =>
     .error (.undeclared (match entry.1 with | .declared key => key | .ofKind kind _ => kind))
   | some declaration => do
     let read := Ty.inOperation package.naturals package.families.length
-    let result ← (package.place declaration).checkBody package.uses 0
+    let result ← (package.place declaration statement).checkBody package.uses 0
       (package.parameters ++ package.state :: declaration.parameters.map read).reverse entry.2
     firstRefused [(result == .tuple [package.state, read declaration.reply], .type "reply")]
 
 /-- Whether a package is one that the printer prints: its vocabulary is one of a unit, the
 signatures that it holds and its own are in scope, each operation is provided once, and the
 body of each is one. -/
-def Package.check (package : Package) : Except CheckError Unit := do
+def Package.check (package : Package) (statement : Bool := false) : Except CheckError Unit := do
   package.vocabulary.check
   firstRefused (package.toHeader.rules ++
     [(package.signature.scoped (package.families.map (·.arity)) package.interfaces.length,
        .scope "signature"),
      ((package.operations.map (·.1)).Nodup, .order "operations")])
-  package.operations.forM package.checkOperation
+  package.operations.forM (package.checkOperation statement)
 
 /-! ## Code in hand -/
 
@@ -341,27 +334,30 @@ def passed : Except CheckError Unit → Bool
 mutual
 
 /-- Whether a definition in hand is checked code: an instance of its item, with the item and
-every filler under it checked. -/
-def Resolved.checked : Resolved → Bool
+every filler under it checked. `statement` says that only a statement reads the code, and so
+everything under it. -/
+def Resolved.checked (statement : Bool := false) : Resolved → Bool
   | .mk code naturals families interfaces slots packages =>
-    passed code.check && code.toHeader.fits naturals families interfaces slots packages &&
-      checkedAll slots && checkedPackages packages
+    passed (code.check statement) &&
+      code.toHeader.fits naturals families interfaces slots packages &&
+      checkedAll statement slots && checkedPackages statement packages
 
 /-- Whether a package in hand is checked code. -/
-def ResolvedPackage.checked : ResolvedPackage → Bool
+def ResolvedPackage.checked (statement : Bool := false) : ResolvedPackage → Bool
   | .mk code naturals families interfaces slots packages =>
-    passed code.check && code.toHeader.fits naturals families interfaces slots packages &&
-      checkedAll slots && checkedPackages packages
+    passed (code.check statement) &&
+      code.toHeader.fits naturals families interfaces slots packages &&
+      checkedAll statement slots && checkedPackages statement packages
 
 /-- Whether every filler of a list of slots is checked code. -/
-def checkedAll : List (Resolved × List NatExpr) → Bool
+def checkedAll (statement : Bool) : List (Resolved × List NatExpr) → Bool
   | [] => true
-  | (filler, _) :: rest => filler.checked && checkedAll rest
+  | (filler, _) :: rest => filler.checked statement && checkedAll statement rest
 
 /-- Whether every filler of a list of packages is checked code. -/
-def checkedPackages : List (ResolvedPackage × List NatExpr) → Bool
+def checkedPackages (statement : Bool) : List (ResolvedPackage × List NatExpr) → Bool
   | [] => true
-  | (filler, _) :: rest => filler.checked && checkedPackages rest
+  | (filler, _) :: rest => filler.checked statement && checkedPackages statement rest
 
 end
 

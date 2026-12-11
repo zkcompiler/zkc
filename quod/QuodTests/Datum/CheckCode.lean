@@ -109,11 +109,11 @@ example : (over [.sequence (.bounded (.index 0)) (.literal 2)] (.bounded (.liter
 -- A function that only a statement may read is called by code that only a statement reads.
 def secret : Vocabulary :=
   ⟨[⟨key% "field", true⟩], [⟨key% "field.log", ⟨0, []⟩, [field], field, false, true⟩], [], []⟩
-def logarithm (statement : Bool) : Except CheckError Unit :=
-  ({ over [field] field [.compute field (.function key% "field.log" noStatics [0])] with
-    vocabulary := secret } : Def).check statement
-example : logarithm true = .ok () := rfl
-example : logarithm false = .error (.role "statement only") := rfl
+def logarithm : Def :=
+  { over [field] field [.compute field (.function key% "field.log" noStatics [0])] with
+    vocabulary := secret }
+example : logarithm.check true = .ok () := rfl
+example : logarithm.check = .error (.role "statement only") := rfl
 
 /-! ### The result of a body, and the definition's own signature -/
 
@@ -339,6 +339,10 @@ example : (searching [start, .search found (.parameter 0) counter 0 field
       .error (.type "round") := rfl
 example : (searching [start, .search found (.parameter 0) counter 0 (.bounded (.index 0))
     attempt]).check = .error (.scope "result") := rfl
+example : (searching [start, .search found (.parameter 4) counter 0 field attempt]).check =
+    .error (.scope "bound") := rfl
+example : (searching [start, .search found (.parameter 0) (.bounded (.index 1)) 0 field
+    attempt]).check = .error (.scope "state") := rfl
 
 /-! ### A call -/
 
@@ -447,6 +451,10 @@ example : (providing [(.declared key% "draw", .mk [] 0)]).check =
     .error (.undeclared key% "draw") := rfl
 example : ({ providing [] with state := .bounded (.parameter 1) } : Package).check =
     .error (.scope "signature") := rfl
+example : ({ providing [] with slots := [⟨0, [.bounded (.parameter 0)], field, ⟨[], []⟩⟩] } :
+    Package).check = .error (.scope "slot") := rfl
+example : ({ providing [] with vocabulary := ⟨[], [], [Core.send], []⟩ } : Package).check =
+    .error (.core key% "send") := rfl
 
 /-! ## Code in hand
 
@@ -466,6 +474,9 @@ example : (Resolved.mk calling 0 [] [] [(.mk unchecked 0 [] [] [] [], [])] []).c
   decide
 -- No filler for the slot.
 example : (Resolved.mk calling 0 [] [] [] []).checked = false := by decide
+-- Code that only a statement reads is checked so with everything under it.
+example : (Resolved.mk logarithm 0 [] [] [] []).checked true = true := by decide
+example : (Resolved.mk logarithm 0 [] [] [] []).checked = false := by decide
 example : checkUnderBatch.checked = true := by decide +kernel
 example : callerUnderPairs.checked = true := by decide +kernel
 

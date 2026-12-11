@@ -381,7 +381,8 @@ the value whatever its type says: a natural bound at a type of naturals below a 
 written sequence shorter than its type, a value of a variant at a case that the type has
 not. Each is refused by the check, and the code that reads the value at its type ends with a
 fault. So does a body under a package whose reply is of one type where its operation is of
-every coin type. -/
+every coin type. The bodies above this section are written with no types, for the interpreter
+alone, and are not checked code. -/
 
 /-- A definition over no declaration but the core's. -/
 def typed (parameters : List Ty) (statements : List Statement)
@@ -423,10 +424,21 @@ example : fourth.check = .error (.type "case") := rfl
 example (value : Val I.carrier) :
     eval I ⟨[], [], []⟩ fourth [] [value] = exit .fault := eq_exit_of_exitAt (by kernel_rfl)
 
+-- A branch on a natural below a bound is one on a natural: its value is a natural.
+example : (typed [.bounded (.literal 3)]
+    [.branch .bool .natural 0 [.mk [.compute .bool (.boolean false)] 0,
+      .mk [.compute .bool (.boolean true)] 0]]).check = .ok () := rfl
+example : eval I ⟨[], [], []⟩ (typed [.bounded (.literal 3)]
+    [.branch .bool .natural 0 [.mk [.compute .bool (.boolean false)] 0,
+      .mk [.compute .bool (.boolean true)] 0]]) [] [.nat 2] = pure (.bool true) := rfl
+
 -- The package that answers the hearing of a coin with its Boolean state, whatever the type
 -- of the coin: its check refuses it, and a body that hears a coin of another type under it
 -- ends with a fault.
 example : turning.check = .error (.type "reply") := rfl
+-- The package that records what is in scope draws a coin of the type of what is sent, which
+-- is of data and need be no coin type: its check refuses it too.
+example : recording.check = .error (.type "static family") := rfl
 example : eval I ⟨[], [], [evalPackage I ⟨[], [], []⟩ turning]⟩
     (code (.mk [.compute .bool (.boolean false),
       .run (.tuple [.bounded (.literal 2), .bool])
