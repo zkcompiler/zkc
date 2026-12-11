@@ -1,7 +1,6 @@
 module
 
 public import Demonstrandum.Security.GoalStatement
-import Demonstrandum.Security.Commitment.Referee
 import Demonstrandum.Security.Worlds
 public import DemonstrandumTests.Security.EqualRatioSound
 

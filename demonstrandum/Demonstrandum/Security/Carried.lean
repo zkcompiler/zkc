@@ -27,6 +27,9 @@ none where the query it translates is not counted in the first class; the second
 budget is at least the first's. With the same budget and classes of the same name, this is
 the case that names agree.
 
+The advantage of a search game with nothing set up and no baseline is the chance that the
+referee says yes after the player's play under the world (`Game.search_advantage`).
+
 SKELETON: real.
 -/
 
@@ -57,6 +60,18 @@ def underWorld (handler : QueryImpl oracles (StateT Own (OracleComp oracles')))
 end
 
 public section
+
+/-- A search with nothing set up and no baseline: its advantage is the probability that the
+referee says yes after the player's play under the world. -/
+theorem Game.search_advantage {Index : Type} (oracles : OracleSpec.{0, 0} Index)
+    {State Output : Type} (world : QueryImpl.Stateful unifSpec oracles State) (initial : State)
+    (referee : Unit → Output → StateT State ProbComp Bool) (classes : List (Key × (Index → Bool)))
+    (player : Unit → OracleComp oracles Output) :
+    (Game.search oracles world initial (pure ((), ())) referee 0 classes).advantage player =
+      Pr{let won ← (simulateQ world (player ())).run initial >>= fun played =>
+        (referee () played.1).run' played.2}[won = true] := by
+  simp only [Game.search, play, tsub_zero, StateT.run'_eq, StateT.run_bind, StateT.run_pure,
+    pure_bind, map_bind]
 
 /-- A query of the handler under the world: the translated query run in the world. -/
 theorem underWorld_run (handler : QueryImpl oracles (StateT Own (OracleComp oracles')))

@@ -232,8 +232,9 @@ noncomputable def sound :
 /-- The drawing of a model whose blocks have one coin: the seed of a cell is the first coin of
 a block, and a later coin of the same block has no draw. Within the ratio one at every hearing
 process that stands at a coin: a block of one coin is drawn as a uniform coin, and a block of
-more coins is a rejection, which adds nothing. -/
-noncomputable def oneCoin : Drawing Unit (fun _ => F) where
+more coins is a rejection, which adds nothing. It is a drawing of any type of coin that can
+be sampled. -/
+noncomputable def oneCoin (F : Type) [SampleableType F] : Drawing Unit (fun _ => F) where
   Seed := F
   draw := fun index _ seed => if index = 0 then some seed else none
   ratio := 1
