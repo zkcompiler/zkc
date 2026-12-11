@@ -130,6 +130,30 @@ example : ({ schnorr with
     signature := { schnorr.signature with decisionInterface := ⟨[], [0]⟩ } } :
     Description).check = .error (.role "decision") := by decide +kernel
 
+-- The two rules reach a called description through the caller's records. A called
+-- description whose public verifier samples in private: the caller's verifier plays that
+-- role, and its record either does not list the sample or is no public verifier's.
+def sampling : Role := ⟨true, unit, unit, ⟨[Core.sample.key], []⟩, [Core.coin.key], []⟩
+
+def callingSampling : Description :=
+  { watched with protocols := [{ schnorr.signature with roles := [prover, sampling] }] }
+
+example : callingSampling.check = .error (.role "interface") := by decide +kernel
+example : ({ callingSampling with signature := { watched.signature with
+    roles := watched.signature.roles.set 1 sampling } } : Description).check =
+      .error (.role "public verifier") := by decide +kernel
+
+-- A called description whose decision draws: the caller's decision either does not list the
+-- draw or is no decision over queries.
+def callingDrawing : Description :=
+  { watched with protocols := [{ schnorr.signature with
+      decisionInterface := ⟨[Core.sample.key], []⟩ }] }
+
+example : callingDrawing.check = .error (.role "interface") := by decide +kernel
+example : ({ callingDrawing with signature := { watched.signature with
+    decisionInterface := ⟨[Core.sample.key], []⟩ } } : Description).check =
+      .error (.role "decision") := by decide +kernel
+
 /-! ## What a description holds is in scope
 
 A program has the address of each role as a natural, after the description's own. A type of

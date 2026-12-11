@@ -39,12 +39,15 @@ interpretation gives for every kind of the vocabulary (`World.store`), and the m
 holds it. So a run of all the roles of an interaction is closed by the model's world,
 whether or not it sends an oracle message.
 
-SKELETON: real. Owed: that the run of a verifier's program and its decision under the store
-is the ideal interaction of the theory, which names a message by its place among the handles
-heard where the store names it by its place among the messages sent; and the store's state
-as something that a construction of the theory reads (a referee that resolves a handle to
-its payload), which an ideal implementation gives by its name and the store, inside the
-model's world, does not yet.
+SKELETON: real. The run under the store is not the ideal interaction of the theory at
+every process: the store answers a handle that no send replied by choice where the ideal
+interaction rejects, and it names a message by its place among the messages sent where the
+theory names it by its place among the handles heard. Owed: that every output of the run of
+a checked description's public verifier against a prover, with its decision, under the
+store from a state that holds nothing, is an output that the ideal interaction accepts on
+some path; and the store's state as something that a construction of the theory reads (a
+referee that resolves a handle to its payload), which an ideal implementation gives by its
+name and the store, inside the model's world, does not yet.
 -/
 
 namespace Demonstrandum
