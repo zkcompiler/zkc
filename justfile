@@ -33,6 +33,6 @@ check:
 check-layers:
     python3 scripts/check_layers.py
 
-# Build the two libraries in the toolchain's sandbox and replay them through the kernel. It takes minutes.
+# Build the libraries and their tests in the toolchain's sandbox and replay them through the kernel. It takes minutes.
 check-sandbox:
     lake check

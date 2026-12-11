@@ -1,6 +1,7 @@
 module
 
 public import Demonstrandum.Theory.Commitment.Players
+import Demonstrandum.Theory.Interaction.Paths
 public import Demonstrandum.Theory.Commitment.Replay
 
 /-!

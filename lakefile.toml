@@ -2,7 +2,7 @@ name = "quod"
 version = "0.0.0"
 restoreAllArtifacts = true
 # What the toolchain's check of a project builds and replays through the kernel.
-defaultTargets = ["Quod", "Demonstrandum"]
+defaultTargets = ["Quod", "QuodTests", "Demonstrandum", "DemonstrandumTests"]
 
 [leanOptions]
 autoImplicit = false

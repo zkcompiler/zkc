@@ -29,9 +29,16 @@ LOGGING_CMDS = frozenset({
     "#print", "#check", "#check_failure", "#reduce", "#eval", "#eval!", "#synth", "#where",
 })
 
-# Lean built-in message interpolation macros whose immediate string argument
-# uses `{...}` interpolation without an explicit `m!` prefix.
-INTERP_MESSAGE_MACROS = frozenset({"throwError", "logInfo", "logWarning", "logError"})
+# The prefixes of an interpolated string, and the macros of the toolchain whose string
+# argument is interpolated without a prefix. A string after any other word is plain: read as
+# interpolated, a brace in it would open an expression that the source does not have, and the
+# rest of the file would be read out of step.
+INTERP_PREFIXES = frozenset({"s!", "m!", "f!"})
+INTERP_MESSAGE_MACROS = frozenset({
+    "throwError", "println!", "reportIssue!", "reportDbgIssue!", "reportEMatchIssue!"})
+# The macros with a class in brackets or a term between the word and the string.
+INTERP_BRACKET_MACROS = frozenset({"trace", "trace_goal"})
+INTERP_AT_MACROS = frozenset({"throwErrorAt"})
 
 # Modifiers that may sit between `#guard_msgs ... in` and the guarded command.
 GUARD_MODIFIERS = frozenset({"open", "set_option", "attribute", "local", "scoped", "universe"})
@@ -59,6 +66,22 @@ def _is_ident_start(ch: str) -> bool:
 
 def _is_ident_continue(ch: str) -> bool:
     return ch in "_'?!" or ch.isalnum()
+
+
+def _interpolated_after(tokens: list[Token]) -> bool:
+    """Whether a string that follows these tokens is interpolated without a prefix."""
+    if not tokens:
+        return False
+    last = tokens[-1]
+    if last.kind == "IDENT" and last.text in INTERP_MESSAGE_MACROS:
+        return True
+    if last.kind == "IDENT" and len(tokens) >= 2 and tokens[-2].text in INTERP_AT_MACROS:
+        return True
+    if last.text == "]":
+        for back in range(2, min(len(tokens), 12) + 1):
+            if tokens[-back].text == "[":
+                return back < len(tokens) and tokens[-back - 1].text in INTERP_BRACKET_MACROS
+    return False
 
 
 def tokenize(text: str) -> list[Token]:
@@ -221,7 +244,7 @@ def tokenize(text: str) -> list[Token]:
             advance(1)
             continue
 
-        # Raw strings `r#*"..."#*`, interpolated strings `<ident>!"..."`, or plain identifiers.
+        # Raw strings `r#*"..."#*`, interpolated strings `s!"..."`, or plain identifiers.
         # Identifiers are consumed whole before char-literal matching so `x'` and `a'b` never
         # trigger `'...'` matching.
         if _is_ident_start(ch):
@@ -238,20 +261,16 @@ def tokenize(text: str) -> list[Token]:
             while i < n and _is_ident_continue(text[i]):
                 advance(1)
             ident = text[start_i:i]
-            if ident.endswith("!") and i < n and text[i] == '"':
+            if ident in INTERP_PREFIXES and i < n and text[i] == '"':
                 advance(1)  # opening `"`
                 scan_interp_string(start_line, start_col, emit_lit=True)
                 continue
             tokens.append(Token("IDENT", ident, start_line, start_col))
             continue
 
-        # Plain string literal `"..."` (or bare interpolated string after `throwError`/`logInfo`/...)
+        # Plain string literal `"..."` (or bare interpolated string after `throwError` and its like)
         if ch == '"':
-            if (
-                tokens
-                and tokens[-1].kind == "IDENT"
-                and tokens[-1].text in INTERP_MESSAGE_MACROS
-            ):
+            if _interpolated_after(tokens):
                 start_line, start_col = line, col
                 advance(1)
                 scan_interp_string(start_line, start_col, emit_lit=True)

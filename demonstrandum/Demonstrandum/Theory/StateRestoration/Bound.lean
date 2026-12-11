@@ -3,6 +3,7 @@ module
 public import Demonstrandum.Theory.StateRestoration
 public import Demonstrandum.Theory.Route
 import Demonstrandum.Theory.StateRestoration.BadCells
+import VCVio.OracleComp.QueryTracking.RandomOracle.ExpectedFreshQueryInfinite
 
 /-!
 # From round by round to state restoration

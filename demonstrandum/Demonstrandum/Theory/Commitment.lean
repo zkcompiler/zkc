@@ -2,7 +2,6 @@ module
 
 public import Demonstrandum.Theory.Oracle
 public import Demonstrandum.Theory.Line
-public import VCVio.OracleComp.QueryTracking.Structures
 
 /-!
 # Commitment packages

@@ -2,6 +2,7 @@ module
 
 public import Demonstrandum.Theory.Oracle
 public import Demonstrandum.Theory.StateRestoration
+import Demonstrandum.Theory.Interaction.Paths
 
 /-!
 # Replays of a compiled interaction
@@ -292,16 +293,6 @@ theorem evalDistEq_pure {α : Type} {first second : α} (same : first = second) 
 theorem evalDistEq_of_eq {α : Type} {first second : ProbComp α} (same : first = second) :
     first =ᵈ second :=
   same ▸ EvalDistEq.rfl
-
-/-- The values heard along two paths, one after the other. -/
-theorem Path.messages_append {Message CoinType : Type} {Coin : CoinType → Type} :
-    ∀ first second : Path Message CoinType Coin,
-      Path.messages (first ++ second) = Path.messages first ++ Path.messages second
-  | [], _ => rfl
-  | .heard message :: rest, second => by
-    simp only [List.cons_append, Path.messages, Path.messages_append rest second]
-  | .coin _ _ :: rest, second => by
-    simp only [List.cons_append, Path.messages, Path.messages_append rest second]
 
 section Replayed
 

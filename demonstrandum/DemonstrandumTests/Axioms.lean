@@ -17,6 +17,7 @@ import Demonstrandum.Theory.Commitment
 import Demonstrandum.Statement.Games
 import Demonstrandum.Statement.GoalStatement
 import Demonstrandum.Theory.Interaction
+import Demonstrandum.Theory.Interaction.Paths
 import Demonstrandum.Theory.Line
 import Demonstrandum.Statement.Model
 import Demonstrandum.Theory.Oracle
@@ -84,8 +85,10 @@ What the two libraries rest on, by the kernel's own account and not read off the
 This module imports every module of the two libraries (`just check` refuses a module that
 is not imported here). Every theorem and every definition that a module of a library
 publishes is asked, whatever its namespace: one that rests on an axiom other than the three
-of the library is refused, and the ones that rest on a hole are listed here. A private
-declaration is not seen.
+of the library is refused, and the ones that rest on a hole are listed here. A part that
+Lean generated for a declaration is asked as the rest. A private declaration is not seen from
+here; every declaration over it is, with its axioms among theirs, and the sandboxed check
+replays it.
 
 The list is the holes themselves and what is over them. The meaning of code rests on no
 hole: the interpreter and the core functions are real, and so are the games of the
@@ -136,3 +139,9 @@ definition, a package, each construct's meaning) unfold as any definition does. 
 #derives_equations_of Demonstrandum.evalStatement Demonstrandum.evalBody
   Demonstrandum.evalStatements Demonstrandum.evalArm Demonstrandum.meaning
   Demonstrandum.packageMeaning Demonstrandum.meanings Demonstrandum.packageMeanings
+
+/-! No name is declared by two modules of the libraries. -/
+
+/-- info: [] -/
+#guard_msgs in
+#declared_twice Demonstrandum Quod

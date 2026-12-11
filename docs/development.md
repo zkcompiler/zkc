@@ -27,9 +27,11 @@ root of the repository, which git ignores.
 
 A module imports publicly (`public import`) what its statements name, and privately (`import`)
 what only its proofs use: a change of a module then rebuilds the proofs of the modules that
-import it privately and not what stands on them. The two modules through which the formal
-library reaches its requirements (`Demonstrandum.Substrate`, `Demonstrandum.Probability`) are
-imported publicly wherever they are used.
+import it privately and not what stands on them. This is the rule of a library's modules; a
+test module is imported by tests alone. The meaning of code and the statements reach the
+requirements through two modules that define nothing (`Demonstrandum.Substrate`,
+`Demonstrandum.Probability`), which are imported publicly wherever they are used; the games
+and the theory also import the modules of the probability library that they name.
 
 The body of a definition is published (`@[expose]`) where a statement, a later module or a
 test computes with it: the modules that a statement of a goal reads, the interpreter and the
@@ -162,9 +164,9 @@ module of them.
 | `just test` | builds `Quod` and its tests |
 | `just build-demonstrandum` | builds `Demonstrandum`; the first build also builds what it imports of the requirements, which takes long |
 | `just test-demonstrandum` | builds `Demonstrandum` and its tests |
-| `just check` | checks that the tree carries no path reserved for non-public material; the local links, heading fragments and reachability of every Markdown page; that no Lean source that git tracks or would track holds one of the listed commands that log outside `#guard_msgs`, or more than 1,000 lines; and that `sorry` appears only at a hole of [the list](holes.md) |
-| `just check-layers` | checks, with no build, which module imports which: each folder above is a layer that imports the layers its table names and no other, no module opens another privately, the statement of a goal reaches only what a person reads to trust a release, and every Lean source is a module of a library |
-| `just check-sandbox` | builds the two libraries inside the toolchain's sandbox and replays every declaration through the kernel (`lake check`), which says what axioms they rest on; it takes minutes and needs `bwrap` |
+| `just check` | checks that the tree carries no path reserved for non-public material; the local links, heading fragments and reachability of every Markdown page; that no Lean source that git tracks or would track holds one of the listed commands that log outside `#guard_msgs`, or more than 1,000 lines; that `sorry` appears only at a hole of [the list](holes.md); and that no source of a library holds code that runs when the module is compiled, outside the listed ones. It reads text: it is the first check, and the kernel is the proof |
+| `just check-layers` | checks, with no build, which module imports which: each folder above is a layer that imports the layers its table names and no other, a layer that knows one module of another reaches no other through any import, no module opens the private part of another (`import all`), the statement of a goal reaches only what a person reads to trust a release, every Lean source is a module of a library of the package file, and every library is a default target |
+| `just check-sandbox` | builds the default targets, which are the two libraries and their tests, inside the toolchain's sandbox and replays every declaration through the kernel (`lake check`), which says what axioms they rest on. A declaration that was added without the kernel's check is refused here and nowhere else; so is any hole, so it passes only while no hole is open. It takes minutes and needs `bwrap` |
 
 ## Tests
 
@@ -181,9 +183,12 @@ tests: `lake build QuodTests.Bytes.Frame`.
 `DemonstrandumTests.Axioms` asks the kernel what every theorem and definition of the two
 libraries rests on, and lists the ones that rest on a [hole](holes.md): a pull request that fills a hole, or
 that states a theorem over one, changes that list.
-It also checks that no module derives an equation
+It asks every declaration that a module of the
+libraries gives its importers, a part that Lean generated among them; a private declaration is
+known through what is over it, and by the sandboxed check. It also checks that no module derives an equation
 of the interpreter's recursion: a proof rewrites by one step of it
-(`Demonstrandum.Semantics.Steps`) and does not unfold it.
+(`Demonstrandum.Semantics.Steps`) and does not unfold it; and that no name is declared by two
+modules of the libraries.
 
 ## CI
 
@@ -191,5 +196,6 @@ The workflow `Check` runs the steps of `just check` on a self-hosted runner, for
 request into `main` or `next` and for a push to either. It builds nothing: a change to a Lean
 library is built locally, and the pull request says what was built. It runs neither
 `just check-layers` nor `just check-sandbox`: they are run locally too, the first with a
-change of an import or a new module, the second when what the libraries rest on is to be
-shown.
+change of an import or a new module, the second when what the libraries and their tests rest
+on is to be shown. Until a run of the second, a closed goal in a test module is known by the
+build and by the axioms that the elaborator recorded.

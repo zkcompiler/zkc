@@ -1,6 +1,7 @@
 module
 
 public import Demonstrandum.Theory.StateRestoration
+public import Demonstrandum.Theory.Interaction.Paths
 
 /-!
 # The replay of heard values
@@ -47,22 +48,6 @@ end
 public section
 
 /-! ## Paths and the hearing process after them -/
-
-@[simp] theorem Path.messages_nil : Path.messages ([] : Path Message CoinType Coin) = [] := rfl
-
-@[simp] theorem Path.messages_heard (message : Message) (path : Path Message CoinType Coin) :
-    Path.messages (.heard message :: path) = message :: Path.messages path := rfl
-
-@[simp] theorem Path.messages_coin (type : CoinType) (value : Coin type)
-    (path : Path Message CoinType Coin) :
-    Path.messages (.coin type value :: path) = Path.messages path := rfl
-
-/-- The values heard along two paths in sequence. -/
-@[simp] theorem Path.messages_append (first second : Path Message CoinType Coin) :
-    Path.messages (first ++ second) = Path.messages first ++ Path.messages second := by
-  induction first with
-  | nil => rfl
-  | cons step rest holds => cases step <;> simp [holds]
 
 /-- The hearing process after two paths in sequence. -/
 theorem Hearing.advance_append [DecidableEq CoinType]
