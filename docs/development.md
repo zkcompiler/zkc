@@ -40,7 +40,9 @@ system. Lake writes the outputs of a package to its `.lake/` directory, which gi
 | `Quod.Datum.Link` | linked items, which are instances of their items with naturals of their own, the store and the names |
 | `Quod.Datum.Resolved` | a linked definition with what fills its slots in hand, the type of an instance, and the check of an instance and of a whole tree of fillers |
 | `Quod.Datum.Scheme` | schemes and their goals, as data |
-| `Quod.Datum.Check` | the check of a vocabulary; what the printer relies on in a definition, a package and a description |
+| `Quod.Datum.Check` | why a datum is refused, a check as its rules in order, and the check of a vocabulary |
+| `Quod.Datum.CheckCode` | the check of a definition and of a package, which is the typing of their code, and whether code in hand is checked with every filler under it |
+| `Quod.Datum.CheckDescription` | the check of a description: its programs and its decision are checked definitions, and the rules of a step and of a record on their own |
 
 `Quod.Datum` holds data and functions on data, and no proof.
 

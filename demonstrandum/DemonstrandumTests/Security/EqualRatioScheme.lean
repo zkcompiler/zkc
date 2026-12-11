@@ -2,6 +2,7 @@ module
 
 public import Demonstrandum.Security.Spec.GoalStatement
 public import Demonstrandum.Semantics.Branch
+public import Quod.Datum.CheckCode
 public import DemonstrandumTests.Unwritten
 public import Mathlib.Algebra.Field.Basic
 
@@ -150,6 +151,9 @@ def linkedCheck : Resolved := .mk check 0 [] [] [] []
 def linkedVerify : Resolved := .mk verify 0 [] [] [(linkedCheck, [])] []
 def linkedProve : Resolved := .mk prove 0 [] [] [] []
 def linkedRelation : Resolved := .mk relation 0 [] [] [] []
+
+-- The code of the scheme is checked code.
+example : [linkedVerify, linkedProve, linkedRelation].all (·.checked) = true := by decide +kernel
 
 /-! ## The interpretation over a field -/
 

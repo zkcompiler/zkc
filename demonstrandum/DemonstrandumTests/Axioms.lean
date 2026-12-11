@@ -40,6 +40,8 @@ import Demonstrandum.Semantics.Spec.Value
 import Demonstrandum.Substrate
 import Quod.Datum.Bytes
 import Quod.Datum.Check
+import Quod.Datum.CheckCode
+import Quod.Datum.CheckDescription
 import Quod.Datum.Core
 import Quod.Datum.Def
 import Quod.Datum.Digest
@@ -70,14 +72,14 @@ hole: the interpreter and the core functions are real, and so are the games of t
 properties, which run the meaning of a scheme's code, the statement of a goal, which reads
 them, and the theorem from a route to it. No statement of the theory is over a hole: the
 route of a commitment package, the route of a package behind a line, the route of a line and
-the bound of state restoration are proved. What is left is the checks of the datum, the tag
-of a scheme, what a linked item reaches, the cost of code and the law of instantiation. When a hole is filled
+the bound of state restoration are proved. The checks of the datum are real. What is left is
+the tag of a scheme, what a linked item reaches, the cost of code and the law of
+instantiation. When a hole is filled
 the list changes, and a declaration that should not rest on a hole and does is seen here.
 -/
 
 /--
-info: [Demonstrandum.cost, Demonstrandum.eval_instantiate, Quod.Datum.Def.check,
-  Quod.Datum.Description.check, Quod.Datum.Package.check, Quod.Datum.Scheme.tag,
+info: [Demonstrandum.cost, Demonstrandum.eval_instantiate, Quod.Datum.Scheme.tag,
   Quod.Datum.Store.reach]
 -/
 #guard_msgs (whitespace := lax) in

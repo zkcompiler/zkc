@@ -7,6 +7,7 @@ import Demonstrandum.Security.Spec.Verifier
 import Demonstrandum.Security.Spec.Model
 import DemonstrandumTests.KernelRfl
 import QuodTests.Datum.Thread
+import Quod.Datum.CheckCode
 
 /-! The smallest protocol from its description to its run. Projection gives the description
 of a three-move protocol a program for each role and a decision. The meaning of each, at an
@@ -125,6 +126,11 @@ def linkedCheck : Resolved := .mk check 0 [] [] [] []
 
 /-- A program or a decision of the description in hand: its one slot is the check. -/
 def linked (code : Def) : Resolved := .mk code 0 [] [] [(linkedCheck, [])] []
+
+-- What is run here is checked code.
+example : [QuodTests.Datum.Thread.proverProgram, verifierProgram, schnorrDecision].all
+    (linked · |>.checked) = true := by
+  decide +kernel
 
 /-- The meaning of the program that projection gives a set of roles, with the prover at the
 address 0 and the verifier at 1. -/
@@ -290,6 +296,8 @@ def folding (S : Setting) : Interpretation halve.vocabulary where
 /-- The generic loop in hand: its family is the tables, and its step halves one. The step is
 given the loop's naturals: the size, and the round. -/
 def halving : Resolved := .mk iterate 0 [tables] [] [(.mk halve 0 [] [] [] [], [])] []
+
+example : halving.checked = true := by decide +kernel
 
 -- Two rounds from a table of four: the step is called at the size and at each round, folds
 -- at the size of the table of that round, and its result is recast to the type of the next.
