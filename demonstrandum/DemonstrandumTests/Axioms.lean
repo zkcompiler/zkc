@@ -36,6 +36,7 @@ import Demonstrandum.Semantics.Checked.Expression
 import Demonstrandum.Semantics.Checked.Operation
 import Demonstrandum.Semantics.Reads
 import Demonstrandum.Semantics.Safe
+import Demonstrandum.Semantics.Spends
 import Demonstrandum.Semantics.Format
 import Demonstrandum.Semantics.Instantiate
 import Demonstrandum.Semantics.Spec.Eval
@@ -81,8 +82,9 @@ properties, which run the meaning of a scheme's code, the statement of a goal, w
 them, and the theorem from a route to it. No statement of the theory is over a hole: the
 route of a commitment package, the route of a package behind a line, the route of a line and
 the bound of state restoration are proved. The checks of the datum, what an item of a store
-reaches, the tag of a scheme and the cost of code are real. No hole is open, and the list is
-empty: a hole that is added, and every declaration over it, is seen here.
+reaches, the tag of a scheme and the cost of code are real, and the law that the meaning of
+code performs within its cost is proved. No hole is open, and the list is empty: a hole that
+is added, and every declaration over it, is seen here.
 -/
 
 /--

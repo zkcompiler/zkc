@@ -62,6 +62,5 @@ No hole is open now.
 Parts that have no declaration yet are not holes and are not listed: the canonical bytes of
 definitions, descriptions, linked items and schemes; the derivation of readable definitions;
 the gate of a release; the printer; the frontend. Neither is a law that is owed and not yet
-stated, as the law that the meaning of checked code never ends with a fault, or the law
-between the cost of code and what its meaning performs: the documentation of a module says
-what the module owes, in its paragraph `SKELETON`.
+stated, as the law that the meaning of checked code never ends with a fault: the
+documentation of a module says what the module owes, in its paragraph `SKELETON`.
