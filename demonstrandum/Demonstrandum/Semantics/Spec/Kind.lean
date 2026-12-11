@@ -25,10 +25,8 @@ A label is a kind with the naturals and the types that a message is at. It decid
 of a payload, a position and an answer; a label of no kind of the vocabulary has no position,
 so nothing is read at it.
 
-SKELETON: real. The law of a call is stated through `Interpretation.apply`, whose body names
-the core functions that have no typed meaning yet, a hole; the read itself rests on none.
-Owed: a read at other static arguments than the kind's own, which waits on the law of
-instantiating a written type.
+SKELETON: real. Owed: a read at other static arguments than the kind's own, which waits on
+the law of instantiating a written type.
 -/
 
 namespace Demonstrandum

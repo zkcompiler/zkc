@@ -21,17 +21,16 @@ other ground type is made from them here, by recursion on the type:
 * a handle has no format: it is written as nothing, and nothing is read as one.
 
 A read takes a value from the front of the bytes and gives the bytes after it, or nothing
-where no prefix of the bytes is the format of a value. It refuses what the writer does not
-produce: a Boolean byte other than 0 and 1, a natural that is not written in its shortest
-form, a natural that is not below its bound, a position that is no case, bytes that end
-inside a value. A read stops at nothing and never fails otherwise: it is a function of the
-bytes.
+where no prefix of the bytes is the format of a value. It refuses a Boolean byte other than 0
+and 1, a natural that is not written in its shortest form, a natural that is not below its
+bound, a position that is no case, and bytes that end inside a value. A read stops at nothing
+and never fails otherwise: it is a function of the bytes.
 
 A coin of a coin type is read from the front of the bytes, which is what a transcript line
 does with the output of a hash: a Boolean is the lowest bit of a byte; a natural below a
 positive bound is as many bytes as the bits of the largest value need, the low byte first,
 kept to those bits, and is no coin where it is not below the bound (a rejection, not a
-reduction modulo the bound, so it has no bias); a coin of a declared coin type is the
+reduction modulo the bound); a coin of a declared coin type is the
 interpretation's; a sequence or a tuple of coin types is its items in order, each from the
 bytes after the one before. Every other type has no coin.
 
@@ -42,7 +41,10 @@ outside its package, so the writer of a natural is written again here, with the 
 layout; a test compares the two.
 
 SKELETON: real. The law that a read of what was written gives the value and the bytes after
-it is in `Demonstrandum.Semantics.Format`.
+it is in `Demonstrandum.Semantics.Format`. Owed: that a read refuses every prefix that the
+writer does not produce (a read that gives a value has read the bytes of that value), and
+that a coin of a bound read from uniform bytes is uniform where it is a coin; neither is
+stated yet.
 -/
 
 namespace Demonstrandum
@@ -220,8 +222,7 @@ def readLittleEndian : (count : Nat) → List UInt8 → Option (Nat × List UInt
 /-- A natural below a bound from the front of bytes: as many bytes as the bits of the largest
 value below the bound need, the low byte first, kept to those bits. Nothing where the bytes
 are too few or the value is not below the bound: a value that is not below it is rejected,
-not reduced, so every value below the bound comes from as many bytes. At the bound zero no
-value is below it. -/
+not reduced. At the bound zero no value is below it. -/
 def readBelow (bound : Nat) (bytes : List UInt8) : Option (Fin bound × List UInt8) :=
   let bits := bitLength (bound - 1)
   match readLittleEndian ((bits + 7) / 8) bytes with
