@@ -289,8 +289,18 @@ def goal (size : Nat) : Goal Resolved where
   error := .mul (.add (.count key% "oracle") (.ratio (.literal 1) (.literal 1)))
     (.ratio (.literal 1) (.literal size))
 
-/-- The scheme. -/
-def scheme (size : Nat) : Scheme Resolved := ⟨linkedVerify, linkedProve, none, [], [goal size]⟩
+/-- The goal of completeness, with the error zero: the honest prover's proof of a related
+claim is always accepted. -/
+def complete : Goal Resolved where
+  property := Property.completeness
+  relation := linkedRelation
+  construction := none
+  reductions := []
+  error := .ratio (.literal 0) (.literal 1)
+
+/-- The scheme, with its two goals. -/
+def scheme (size : Nat) : Scheme Resolved :=
+  ⟨linkedVerify, linkedProve, none, [], [goal size, complete]⟩
 
 variable (model : Model vocabulary) (size : Nat)
 

@@ -35,6 +35,10 @@ a claim and a witness and has won where they are in the relation and `prove` and
 `verify` do not end with an acceptance: a stop or a fault of either is a failure of the
 honest code.
 
+The two games have names apart from a scheme (`Model.sound`, `Model.complete`, with the
+honest run `Model.honest`): `soundness` and `completeness` only match the parameters of a
+scheme's entries and give them. A proof about a scheme states its game by the name.
+
 SKELETON: soundness and completeness are real. Owed: knowledge soundness and the two forms
 of zero knowledge, whose extractor and simulator are the theory's general constructions
 around a code part and read the deployment of the scheme (the programs of its description,
@@ -114,46 +118,64 @@ noncomputable def Model.search (model : Model vocabulary) {Output : Type}
     (pure ((), ())) (fun _ => referee) 0 model.classes
 
 open Classical in
-/-- The soundness game. A player gives a tag, a claim and a proof. It has won where `verify`
-of them does not end with a rejection and no witness is in the relation with the claim. -/
+/-- The game of soundness of a verifier and a relation at the types of a claim, a proof and
+a witness. A player gives a tag, a claim and a proof. It has won where `verify` of them does
+not end with a rejection and no witness is in the relation with the claim. -/
+noncomputable def Model.sound (model : Model vocabulary) (verify relation : Resolved)
+    (naturals : List Nat) (claim proof witness : GroundTy) : Game :=
+  model.search fun (given : ElAll model.interpretation.carrier [.bytes, claim, proof]) => do
+    let outcome ← model.runs verify naturals (encodeAll model.interpretation.carrier _ given)
+    pure (notRejected outcome &&
+      decide (¬ ∃ witnessed : El model.interpretation.carrier witness,
+        relates model.interpretation relation naturals
+          [encode model.interpretation.carrier claim given.2.1,
+            encode model.interpretation.carrier witness witnessed]))
+
+/-- The verdict of the honest run at a tag, a claim and a witness as values: whether `prove`
+of them gives a proof that `verify` accepts. A stop or a fault of either is no acceptance. -/
+noncomputable def Model.honest (model : Model vocabulary) (verify prove : Resolved)
+    (naturals : List Nat) (tag stated known : Val model.interpretation.carrier) :
+    StateT model.world.State ProbComp Bool := do
+  match ← model.runs prove naturals [tag, stated, known] with
+  | .ok made => accepts <$> model.runs verify naturals [tag, stated, made]
+  | .error _ => pure false
+
+open Classical in
+/-- The game of completeness of a prover, a verifier and a relation at the types of a claim
+and a witness. A player gives a tag, a claim and a witness. It has won where the witness is
+in the relation with the claim and the honest run of them is no acceptance. -/
+noncomputable def Model.complete (model : Model vocabulary) (verify prove relation : Resolved)
+    (naturals : List Nat) (claim witness : GroundTy) : Game :=
+  model.search fun (given : ElAll model.interpretation.carrier [.bytes, claim, witness]) => do
+    let tag := encode model.interpretation.carrier .bytes given.1
+    let stated := encode model.interpretation.carrier claim given.2.1
+    let known := encode model.interpretation.carrier witness given.2.2.1
+    let accepted ← model.honest verify prove naturals tag stated known
+    pure (decide (relates model.interpretation relation naturals [stated, known]) && !accepted)
+
+/-- The soundness game of a scheme and a goal: the game of soundness of the scheme's
+verifier and the goal's relation, where the verifier takes a tag, a claim and a proof, the
+relation takes that claim and a witness, and all three are data. -/
 noncomputable def soundness (model : Model vocabulary) : PropertyGame := fun scheme goal =>
   match parametersAt scheme.verify scheme.naturals,
       parametersAt goal.relation scheme.naturals with
   | [.bytes, claim, proof], [related, witness] =>
     if claim = related ∧ isDataAll [claim, proof, witness] = true then
-      some (model.search
-        fun (given : ElAll model.interpretation.carrier [.bytes, claim, proof]) => do
-          let outcome ← model.runs scheme.verify scheme.naturals
-            (encodeAll model.interpretation.carrier _ given)
-          pure (notRejected outcome &&
-            decide (¬ ∃ witnessed : El model.interpretation.carrier witness,
-              relates model.interpretation goal.relation scheme.naturals
-                [encode model.interpretation.carrier claim given.2.1,
-                  encode model.interpretation.carrier witness witnessed])))
+      some (model.sound scheme.verify goal.relation scheme.naturals claim proof witness)
     else none
   | _, _ => none
 
-open Classical in
-/-- The completeness game. A player gives a tag, a claim and a witness. It has won where the
-witness is in the relation with the claim and the run of `prove` of them, and then of
-`verify` of the tag, the claim and what `prove` gave, does not end with an acceptance. -/
+/-- The completeness game of a scheme and a goal: the game of completeness of the scheme's
+prover and verifier and the goal's relation, where the two entries take a tag and one type
+of claim, the prover takes the relation's witness, and the three types are data. -/
 noncomputable def completeness (model : Model vocabulary) : PropertyGame := fun scheme goal =>
   match parametersAt scheme.verify scheme.naturals, parametersAt scheme.prove scheme.naturals,
       parametersAt goal.relation scheme.naturals with
   | [.bytes, claim, proof], [.bytes, claimed, witness], [related, witnessed] =>
     if claim = claimed ∧ claim = related ∧ witness = witnessed ∧
         isDataAll [claim, proof, witness] = true then
-      some (model.search
-        fun (given : ElAll model.interpretation.carrier [.bytes, claim, witness]) => do
-          let tag := encode model.interpretation.carrier .bytes given.1
-          let stated := encode model.interpretation.carrier claim given.2.1
-          let known := encode model.interpretation.carrier witness given.2.2.1
-          let made ← model.runs scheme.prove scheme.naturals [tag, stated, known]
-          let accepted ← match made with
-            | .ok made => accepts <$> model.runs scheme.verify scheme.naturals [tag, stated, made]
-            | .error _ => pure false
-          pure (decide (relates model.interpretation goal.relation scheme.naturals
-            [stated, known]) && !accepted))
+      some (model.complete scheme.verify scheme.prove goal.relation scheme.naturals claim
+        witness)
     else none
   | _, _, _ => none
 
