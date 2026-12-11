@@ -23,7 +23,9 @@ tracks or would track and refuses:
 - a name between `«` and `»`: a word that this script refuses is not seen inside one, and no
   source of a library needs one;
 - what the kernel does not check or what has no body: `opaque`, `partial`, `unsafe`,
-  `implemented_by`, `extern`, `native_decide`, `+native`, `addDeclWithoutChecking`;
+  `implemented_by`, `extern`, `native_decide`, `+native`, `addDeclWithoutChecking`, the
+  tactics `bv_decide` and `bv_check`, which rest on compiled code, and the tactic
+  `impossible`, which admits its goal;
 - a hole that is a definition with its body exposed: inside an exposed section such a hole
   carries `@[no_expose]`, and nowhere `@[expose]`, so no proof computes with the open body;
 - a difference between the holes of the sources and the rows of `docs/holes.md`;
@@ -50,7 +52,10 @@ LIBRARIES = (("quod", "Quod"), ("demonstrandum", "Demonstrandum"))
 DECLARATIONS = frozenset({"def", "theorem", "lemma", "abbrev", "instance"})
 PROOFS = frozenset({"theorem", "lemma"})
 MODIFIERS = frozenset({"private", "protected", "public", "noncomputable", "meta"})
-UNCHECKED = frozenset({"opaque", "partial", "unsafe", "implemented_by", "extern", "native_decide"})
+UNCHECKED = frozenset({
+    "opaque", "partial", "unsafe", "implemented_by", "extern", "native_decide", "bv_decide",
+    "bv_check",
+})
 MARKER_RE = re.compile(r"HOLE\(([A-Za-z0-9.]*)\)")
 ROW_RE = re.compile(r"^\| `([^`]+)` \| `([^`]+)` \| `([^`]+)` \|")
 
@@ -59,6 +64,26 @@ Hole = tuple[str, str, str]  # marker name, declaration, path
 
 def _is(tok: Token, kind: str, text: str) -> bool:
     return tok.kind == kind and tok.text == text
+
+
+def _impossible_at(tokens: list[Token], idx: int) -> bool:
+    """Whether the word at `idx` is the tactic: `impossible`, its options, and then `by`. The
+    word is also a name that a proof gives a hypothesis, which nothing follows by `by`."""
+    idx += 1
+    while idx < len(tokens):
+        tok = tokens[idx]
+        if tok.text in ("+", "-") and idx + 1 < len(tokens) and tokens[idx + 1].kind == "IDENT":
+            idx += 2
+        elif tok.text == "(":
+            depth = 0
+            while idx < len(tokens):
+                depth += {"(": 1, ")": -1}.get(tokens[idx].text, 0)
+                idx += 1
+                if depth == 0:
+                    break
+        else:
+            return tok.text == "by"
+    return False
 
 
 def _debug_option_at(tokens: list[Token], idx: int) -> bool:
@@ -218,6 +243,8 @@ def check_text(text: str, label: str) -> tuple[list[Hole], list[str]]:
             findings.append(f"{where}: `{tok.text}`")
         elif tok.text.startswith("«"):
             findings.append(f"{where}: a name between `«` and `»`, which no rule here reads")
+        elif tok.text == "impossible" and not after_dot and _impossible_at(tokens, idx):
+            findings.append(f"{where}: the tactic `impossible`")
         elif tok.text == "addDeclWithoutChecking":
             findings.append(f"{where}: `addDeclWithoutChecking`")
         elif tok.text == "native" and idx > 0 and _is(tokens[idx - 1], "PUNCT", "+"):
@@ -296,6 +323,14 @@ CASES: list[tuple[str, list[Hole], list[str]]] = [
     ("@[implemented_by id] def g : Nat -> Nat := id\n", [], ["`implemented_by`"]),
     ("@[extern \"c_g\"] def g : Nat -> Nat := id\n", [], ["`extern`"]),
     ("theorem t : (2 : Nat) ^ 10 = 1024 := by native_decide\n", [], ["`native_decide`"]),
+    ("theorem t (x : BitVec 8) : x &&& x = x := by bv_decide\n", [], ["`bv_decide`"]),
+    ("theorem t (x : BitVec 8) : x &&& x = x := by\n  bv_check \"t.lrat\"\n", [], ["`bv_check`"]),
+    ("theorem t (n : Nat) (h : n < 0) : False := by\n  impossible by omega\n", [],
+     ["the tactic `impossible`"]),
+    ("theorem t (n : Nat) (h : n < 0) : False := by impossible +safe (depth := 2) by omega\n",
+     [], ["the tactic `impossible`"]),
+    ("theorem t (n : Nat) (impossible : n < 0) : False :=\n  absurd impossible (by omega)\n", [], []),
+    ("def t : Empty → Nat := fun impossible => nomatch impossible\n", [], []),
     ("@[expose] public section\n\n" + HOLE_CASE, [("part.name", "Thing.value", "case")], []),
     ("@[expose] public section\n\n" + HOLE_CASE.replace("@[no_expose] ", ""),
      [("part.name", "Thing.value", "case")], ["`@[no_expose]` in an exposed section"]),
