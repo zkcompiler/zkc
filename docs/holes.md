@@ -39,6 +39,13 @@ open body would then be equal by definition.
 So a new hole is a new row in a pull request, and a pull request that fills a hole removes
 its row, its option and its marker.
 
+The script reads the text of the sources. It does not see a name that is written between
+`«` and `»`, so it is a first layer and not a guarantee: what the kernel accepted is known
+only from a build, and the test `DemonstrandumTests.Axioms` reports the axioms that the
+elaborator recorded, which a declaration added with the kernel's check turned off does not
+have. The continuous integration runs `just check` and builds no Lean, so a build and that
+test are run by whoever changes the libraries.
+
 ## What a hole means for a theorem
 
 A theorem that reaches a hole is not a result: Lean reports the axiom `sorryAx` among the
@@ -58,6 +65,16 @@ No hole is open now.
 
 | Marker | Declaration | Source | What is owed |
 |---|---|---|---|
+
+## Bodies that stand in
+
+A definition whose body is a value that stands for a part not yet built is not a hole by the
+form above, and the table does not list it. Two such bodies make statements false, not open:
+
+| Declaration | Source | What stands in | What it makes false |
+|---|---|---|---|
+| `Demonstrandum.property` | `Demonstrandum/Security/Spec/Games.lean` | no game for the keys of knowledge, of the two zero-knowledge properties and of unforgeability | the statement of a goal with one of those properties |
+| `Demonstrandum.solver` | `Demonstrandum/Security/Spec/GoalStatement.lean` | no player is built for a reduction | the statement of a goal that has a reduction |
 
 Parts that have no declaration yet are not holes and are not listed: the canonical bytes of
 definitions, descriptions, linked items and schemes; the derivation of readable definitions;

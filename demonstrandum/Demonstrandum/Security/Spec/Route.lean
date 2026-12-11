@@ -25,7 +25,12 @@ by composition, so a chain of routes has the counts of every built player at the
 The order of a route's targets is the order of the advantages in its bound, as the order of
 a goal's reductions is the order of the advantages in its error.
 
-SKELETON: real.
+SKELETON: real. Owed: the map of a construction is any function of Lean, and nothing holds
+it to what an algorithm computes. So a route as it is typed here proves nothing about a
+problem by itself: for any game there is a route whose built player wins the problem by a
+choice that no algorithm makes. A route is a tool of a proof. What a statement of a goal may
+name as a built player is a construction of a list that the theory states, each given with
+its counts and with the work of its own; that list does not exist yet.
 -/
 
 namespace Demonstrandum

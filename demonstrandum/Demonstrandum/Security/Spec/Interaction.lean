@@ -47,6 +47,10 @@ SKELETON: real. Owed:
 - A notion that uses the readings of an end with no result. The record takes any output
   relation, so the reading is the choice of whoever states a lemma, and nothing refuses a
   record that is vacuous at a verifier that stops.
+- Knowledge as a statement. The backward maps are any functions of Lean, so a record with a
+  witness follows from the record of soundness by a choice of the maps, and the record does
+  not rewind. It is the form of a protocol's lemma, which a route uses; the statement of
+  knowledge is a game with an extractor that is code, which does not exist yet.
 - A record over code. The records of the tests are of interactions written by hand, two of
   them with an error above zero; one of the two is tied to a verifier in code by a theorem
   about that verifier's run.
