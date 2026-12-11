@@ -1,6 +1,7 @@
 module
 
 public import Demonstrandum.Security.Commitment.Notes
+public import Demonstrandum.Security.Line
 
 /-!
 # The two built players of the commitment route
@@ -27,34 +28,9 @@ open Quod.Datum OracleSpec OracleComp
 
 @[expose] public section
 
-
 section Under
 
 variable {ι κ : Type} {spec : OracleSpec.{0, 0} ι} {inner : OracleSpec.{0, 0} κ} {σ ρ : Type}
-
-/-- A handler into computations that a world then answers, as one handler over the two
-states. -/
-def underWorld (handler : QueryImpl spec (StateT σ (OracleComp inner)))
-    (world : QueryImpl inner (StateT ρ ProbComp)) : QueryImpl spec (StateT (σ × ρ) ProbComp) :=
-  ⟨fun asked => StateT.mk fun state =>
-    (fun result => (result.1.1, (result.1.2, result.2))) <$>
-      (simulateQ world ((handler asked).run state.1)).run state.2⟩
-
-/-- A computation under a handler and then a world is the computation under the two as one
-handler. -/
-theorem run_simulateQ_under (handler : QueryImpl spec (StateT σ (OracleComp inner)))
-    (world : QueryImpl inner (StateT ρ ProbComp)) {α : Type} (computation : OracleComp spec α)
-    (state : σ) (other : ρ) :
-    (simulateQ world ((simulateQ handler computation).run state)).run other =
-      (fun result => ((result.1, result.2.1), result.2.2)) <$>
-        (simulateQ (underWorld handler world) computation).run (state, other) := by
-  induction computation using OracleComp.inductionOn generalizing state other with
-  | pure value => simp
-  | query_bind asked continuation same =>
-    simp only [simulateQ_bind, simulateQ_spec_query, StateT.run_bind, underWorld,
-      StateT.run_mk, bind_map_left, map_bind]
-    refine bind_congr fun result => ?_
-    exact same result.1.1 result.1.2 result.2
 
 /-- Draws lifted beside other oracles, under a world that passes draws on, are the draws and
 keep the world's state. -/
@@ -277,15 +253,6 @@ theorem cellsSeen_query
       subst member
       exact fun other present entry member => noted entry (held other present entry member)
 
-/-- The ideal table of a world of draws passes draws on. -/
-theorem tableWorld_ownDraws_draw (asked : ℕ)
-    (state : Unit × (Cells Claim (Heard Plain Label (Salted Com Payload)) Seed).QueryCache) :
-    ((tableWorld ownDraws fun (_ : Claim × List (Heard Plain Label (Salted Com Payload)))
-        (state : Unit) => state) (.inl asked)).run state =
-      (fun value => (value, state)) <$>
-        (liftM (unifSpec.query asked) : ProbComp (Fin (asked + 1))) := by
-  simp [tableWorld, ownDraws]
-
 /-- A query of the committed game, with its state taken to the constructed player's and the
 ideal table, is the query under the constructed player's handler and the ideal game's
 world, where every key of the table is seen. -/
@@ -303,7 +270,7 @@ theorem idealHandler_query
   rcases asked with (asked | asked) | key
   · simp [tableWorld, drawsAnd, underWorld, Package.idealHandler, ownDraws]
   · simp only [underWorld, Package.idealHandler, StateT.run_mk, simulateQ_bind, simulateQ_pure,
-      StateT.run_bind, run_simulateQ_liftComp _ tableWorld_ownDraws_draw]
+      StateT.run_bind, simulateQ_tableWorld_ownDraws_liftComp]
     simp [tableWorld, drawsAnd, Package.logged]
   · simp only [tableWorld, underWorld, Package.idealHandler, StateT.run_mk, simulateQ_bind,
       simulateQ_spec_query, simulateQ_pure, StateT.run_bind, StateT.run_pure, map_bind]
