@@ -11,7 +11,19 @@ public import DemonstrandumTests.Security.EqualRatioScheme
 /-!
 The statement of a goal of a scheme in code, closed: the scheme whose claim is that one value
 is the same multiple of two bases, in a model whose `challenge` is a random oracle, is sound
-with the error that its goal states.
+with the error that its goal states (`sound`). The statement and its proof rest on no hole.
+
+The chain: the theory's game of soundness at the scheme runs the verifier's code under the
+model's world (`plays`); that game is carried onto state restoration of the protocol, where a
+challenge is the cell at its claim after its commitment and a sample is a draw of the
+player's own (`advantage_eq`, `within_restored`); the round-by-round record of the protocol
+bounds state restoration; and the bound is the value of the error that the goal states.
+
+What this is and is not. The joint is evidence for this verifier: the equation of its
+referee is proved from the meaning of its code, and the equations of the world follow the
+layout of a model's world as it is written. A statement of it for every verifier of a
+description waits on the deployment of a scheme. The challenge is asked at typed values, so
+no transcript line and no format is in the chain.
 -/
 
 namespace DemonstrandumTests.Security.EqualRatioSound

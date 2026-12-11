@@ -21,6 +21,7 @@ import Demonstrandum.Security.Spec.Verifier
 import Demonstrandum.Security.Spec.World
 import Demonstrandum.Security.StateRestoration
 import Demonstrandum.Security.TableRuns
+import Demonstrandum.Security.Worlds
 import Demonstrandum.Semantics.Branch
 import Demonstrandum.Semantics.Exits
 import Demonstrandum.Semantics.Format
@@ -48,6 +49,7 @@ import Quod.Datum.Scheme
 import Quod.Datum.Ty
 import Quod.Datum.Vocabulary
 import DemonstrandumTests.RestsOn
+import DemonstrandumTests.Security.EqualRatioSound
 
 /-!
 What the two libraries rest on, by the kernel's own account and not read off the sources.
@@ -74,3 +76,10 @@ info: [Demonstrandum.cost, Demonstrandum.eval_instantiate, Demonstrandum.Package
 -/
 #guard_msgs (whitespace := lax) in
 #rests_on_holes Demonstrandum Quod
+
+/-! The statement of a goal that is closed, of a scheme in code: nothing in its module rests
+on a hole, so the statement and its proof rest on the three axioms. -/
+
+/-- info: [] -/
+#guard_msgs in
+#rests_on_holes DemonstrandumTests.Security.EqualRatioSound
