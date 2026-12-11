@@ -18,19 +18,28 @@ Three more rules are checked here because they are rules on imports:
 - a module opens another privately (`import all`) only where the list below says so;
 - what the statement of a goal reaches lies in the layers that a person reads to trust a
   release, with the writer of a natural as the only module of bytes;
-- every Lean source lies under the root of a library in that library's source folder, with a
-  name below the root: a library takes the modules under its root, so a file elsewhere would
-  be built by nothing and checked by nothing.
+- every Lean source lies under the root of a library of the package file, in that library's
+  source folder, with a name below the root: a library takes the modules under its root, so a
+  file elsewhere would be built by nothing and checked by nothing;
+- the package file gives each library every module under its root and names every library as
+  a default target, since the sandboxed check replays the default targets and no other.
 
-It builds nothing. Before it reads the tree it runs its own cases, so a rule that stopped
-refusing fails the check.
+A rule that one layer knows one module of another (the theory knows a key; the meaning knows
+the bytes of a natural) is a rule on what a module reaches, through any number of imports, and
+is checked so.
+
+It reads the header of each source as text and builds nothing: it sees the imports that are
+written, and a source with `prelude` in its header is refused because its imports would not be
+read. "The meaning imports none of the requirements" is the rule on what the meaning writes:
+through the substrate it loads the free monad of the probability library. Before it reads the
+tree it runs its own cases, so a rule that stopped refusing fails the check.
 """
 
 from __future__ import annotations
 
 from pathlib import Path
-import re
 import sys
+import tomllib
 
 from check_lean_hygiene import ROOT, lean_sources, tokenize
 
@@ -45,33 +54,33 @@ SOURCE_FOLDERS = {
 # The roots of the modules that the toolchain ships. Any module may import them.
 TOOLCHAIN = ("Init", "Std", "Lean", "Lake")
 
-# A layer by the prefix of a module's name; the first that fits. A module of the theory is
-# one of its definitions where it sits directly under `Theory` or is a builder, and one of its
-# proofs otherwise.
+# A layer by the module that its modules lie at or below; the first that fits. A module of the
+# theory is one of its definitions where it sits directly under `Theory` or is a builder, and
+# one of its proofs otherwise.
 PREFIXES = (
-    ("Quod.Bytes.", "bytes"),
-    ("Quod.Datum.", "datum"),
-    ("Quod.Description.", "description"),
-    ("Quod.Codec.", "codec"),
-    ("Quod.Store.", "store"),
-    ("Quod.Frontend.", "frontend"),
-    ("Quod.Printer.", "printer"),
-    ("Quod.Cli.", "command line"),
-    ("QuodTests.", "tests of the compiler"),
+    ("Quod.Bytes", "bytes"),
+    ("Quod.Datum", "datum"),
+    ("Quod.Description", "description"),
+    ("Quod.Codec", "codec"),
+    ("Quod.Store", "store"),
+    ("Quod.Frontend", "frontend"),
+    ("Quod.Printer", "printer"),
+    ("Quod.Cli", "command line"),
+    ("QuodTests", "tests of the compiler"),
     ("Demonstrandum.Substrate", "substrate"),
     ("Demonstrandum.Probability", "probability"),
     ("Demonstrandum.Game", "games"),
-    ("Demonstrandum.Semantics.Spec.", "meaning, read"),
-    ("Demonstrandum.Semantics.", "meaning, laws"),
-    ("Demonstrandum.Statement.", "statements"),
-    ("Demonstrandum.Theory.", "theory"),
-    ("Demonstrandum.Construction.", "constructions"),
-    ("Demonstrandum.Bridge.", "bridges"),
-    ("Demonstrandum.Derive.", "metaprogram"),
-    ("Demonstrandum.Gate.", "gate"),
-    ("DemonstrandumTests.", "tests of the formal library"),
-    ("QuodLibraryTests.", "tests of the units"),
-    ("QuodSchemesTests.", "tests of the schemes"),
+    ("Demonstrandum.Semantics.Spec", "meaning, read"),
+    ("Demonstrandum.Semantics", "meaning, laws"),
+    ("Demonstrandum.Statement", "statements"),
+    ("Demonstrandum.Theory", "theory"),
+    ("Demonstrandum.Construction", "constructions"),
+    ("Demonstrandum.Bridge", "bridges"),
+    ("Demonstrandum.Derive", "metaprogram"),
+    ("Demonstrandum.Gate", "gate"),
+    ("DemonstrandumTests", "tests of the formal library"),
+    ("QuodLibraryTests", "tests of the units"),
+    ("QuodSchemesTests", "tests of the schemes"),
 )
 
 COMPILER = frozenset({"bytes", "datum", "description", "codec", "store"})
@@ -93,9 +102,9 @@ ALLOWED: dict[str, frozenset[str]] = {
     "printer": COMPILER | {"printer"},
     "command line": COMPILER | {"frontend", "printer", "command line"},
     "tests of the compiler": COMPILER | {"frontend", "printer", "command line", "tests of the compiler"},
-    "substrate": frozenset({"requirement"}),
-    "probability": frozenset({"substrate", "requirement"}),
-    "games": frozenset({"datum", "substrate", "probability", "requirement"}),
+    "substrate": frozenset({"substrate", "requirement"}),
+    "probability": frozenset({"substrate", "probability", "requirement"}),
+    "games": frozenset({"datum", "substrate", "probability", "games", "requirement"}),
     "meaning, read": frozenset({"datum", "bytes", "substrate", "meaning, read"}),
     "meaning, laws": frozenset({
         "datum", "description", "bytes", "substrate", "meaning, read", "meaning, laws"}),
@@ -107,8 +116,8 @@ ALLOWED: dict[str, frozenset[str]] = {
         "datum", "meaning, read", "statements", "theory, definitions", "constructions",
         "requirement"}) | BASE,
     "bridges": FORMAL,
-    "metaprogram": frozenset({
-        "datum", "description", "substrate", "meaning, read", "meaning, laws", "metaprogram"}),
+    "metaprogram": COMPILER | frozenset({
+        "substrate", "meaning, read", "meaning, laws", "metaprogram"}),
     "gate": COMPILER | BASE | {"meaning, read", "statements", "gate"},
     "tests of the formal library": FORMAL | {
         "codec", "store", "metaprogram", "gate", "tests of the compiler",
@@ -132,14 +141,19 @@ ALLOWED: dict[str, frozenset[str]] = {
         "scheme", "tests of the formal library", "tests of the units", "tests of the schemes"},
 }
 
-# Of a layer, the one module that the layers named beside it import: the games and the theory
-# know a key and no code; the meaning that is read, and a challenge, know one writer of bytes.
-ONLY: dict[tuple[str, str], str] = {
-    ("games", "datum"): "Quod.Datum.Key",
-    ("theory, definitions", "datum"): "Quod.Datum.Key",
-    ("theory, proofs", "datum"): "Quod.Datum.Key",
-    ("meaning, read", "bytes"): "Quod.Bytes.Natural",
-    ("challenge", "bytes"): "Quod.Bytes.Natural",
+# Of a layer, the modules that a module of the layer named beside it reaches, through any
+# number of imports: the games and the theory know a key and no code; the meaning that is read,
+# and a challenge, know one writer of bytes; the laws of the meaning and the bridges know it
+# with its laws.
+NATURAL = "Quod.Bytes.Natural"
+ONLY: dict[tuple[str, str], frozenset[str]] = {
+    ("games", "datum"): frozenset({"Quod.Datum.Key"}),
+    ("theory, definitions", "datum"): frozenset({"Quod.Datum.Key"}),
+    ("theory, proofs", "datum"): frozenset({"Quod.Datum.Key"}),
+    ("meaning, read", "bytes"): frozenset({NATURAL}),
+    ("challenge", "bytes"): frozenset({NATURAL}),
+    ("meaning, laws", "bytes"): frozenset({NATURAL, NATURAL + ".Laws"}),
+    ("bridges", "bytes"): frozenset({NATURAL, NATURAL + ".Laws"}),
 }
 
 # The modules that open another privately, each with what it opens.
@@ -174,12 +188,20 @@ def layer(module: str) -> str:
                 return challenge
             return rest
     for prefix, name in PREFIXES:
-        if module == prefix or module.startswith(prefix):
+        if module == prefix or module.startswith(prefix + "."):
             if name == "theory":
                 definition = len(parts) == 3 or parts[-1] == "Build"
                 return "theory, definitions" if definition else "theory, proofs"
             return name
     return "requirement"
+
+
+def is_prelude(text: str) -> bool:
+    """Whether a source's header says `prelude`. Such a source takes nothing it does not
+    import, and its imports follow the word; no source of the libraries is one."""
+    tokens = tokenize(text)
+    idx = 1 if tokens and tokens[0].text == "module" else 0
+    return idx < len(tokens) and tokens[idx].text == "prelude"
 
 
 def imports_of(text: str) -> list[Import]:
@@ -188,6 +210,8 @@ def imports_of(text: str) -> list[Import]:
     found: list[Import] = []
     idx = 0
     if idx < len(tokens) and tokens[idx].text == "module":
+        idx += 1
+    if idx < len(tokens) and tokens[idx].text == "prelude":
         idx += 1
     while idx < len(tokens):
         start = idx
@@ -234,12 +258,15 @@ def check_imports(modules: dict[str, list[Import]]) -> list[str]:
             if other not in allowed:
                 findings.append(
                     f"{module} ({own}) imports {target} ({other}), which its layer does not")
-                continue
-            only = ONLY.get((own, other))
-            if only is not None and target != only:
+        rules = {other: only for (layer_, other), only in ONLY.items() if layer_ == own}
+        if not rules:
+            continue
+        for target in sorted(reached(modules, module) - {module}):
+            only = rules.get(layer(target))
+            if only is not None and target not in only:
                 findings.append(
-                    f"{module} ({own}) imports {target}; of the layer '{other}' it imports "
-                    f"{only} alone")
+                    f"{module} ({own}) reaches {target}; of the layer '{layer(target)}' it "
+                    f"reaches {' and '.join(sorted(only))} alone")
     return findings
 
 
@@ -264,18 +291,19 @@ def check_statement(modules: dict[str, list[Import]]) -> list[str]:
         own = layer(module)
         if own in ("toolchain", "requirement") or own in READ:
             continue
-        if module == ONLY[("meaning, read", "bytes")]:
+        if module == NATURAL:
             continue
         findings.append(f"the statement of a goal reaches {module} ({own}), which is not read")
     return findings
 
 
-def module_of(path: Path) -> tuple[str | None, str]:
-    """The module of a source by its path, or why it is none."""
+def module_of(path: Path, libraries: dict[str, str]) -> tuple[str | None, str]:
+    """The module of a source by its path, or why it is none. `libraries` gives each library
+    of the package file its source folder."""
     rel = path.relative_to(ROOT) if path.is_absolute() else path
     parts = rel.with_suffix("").parts
-    roots = SOURCE_FOLDERS.get(parts[0]) if parts else None
-    if roots is None:
+    roots = sorted(name for name, folder in libraries.items() if parts and folder == parts[0])
+    if not roots:
         return None, f"{rel}: a Lean source outside the source folder of a library"
     if len(parts) < 3 or parts[1] not in roots:
         return None, (
@@ -284,27 +312,32 @@ def module_of(path: Path) -> tuple[str | None, str]:
     return ".".join(parts[1:]), ""
 
 
-LIBRARY_RE = re.compile(
-    r'^\[\[lean_lib\]\]\s*\nname\s*=\s*"([^"]+)"\s*\nsrcDir\s*=\s*"([^"]+)"\s*\nglobs\s*=\s*'
-    r'\[([^\]]*)\]', re.M)
-
-
-def check_package(text: str) -> list[str]:
-    """Whether the package file gives each library every module under its root."""
-    declared = {
-        name: (folder, [glob.strip().strip('"') for glob in globs.split(",") if glob.strip()])
-        for name, folder, globs in LIBRARY_RE.findall(text)
-    }
+def check_package(text: str) -> tuple[dict[str, str], list[str]]:
+    """The libraries of the package file with their source folders, and what is refused: a
+    library that is not one of the listed ones, one that does not take every module under its
+    root, and one that is not a default target."""
+    try:
+        package = tomllib.loads(text)
+    except tomllib.TOMLDecodeError as error:
+        return {}, [f"lakefile.toml: not read: {error}"]
+    libraries: dict[str, str] = {}
     findings: list[str] = []
-    for name, (folder, globs) in sorted(declared.items()):
+    for library in package.get("lean_lib", []):
+        name, folder = library.get("name"), library.get("srcDir")
         if name not in SOURCE_FOLDERS.get(folder, ()):
             findings.append(f"lakefile.toml: the library {name} in {folder}/ is not listed here")
-        elif globs != [f"{name}.+"]:
+            continue
+        libraries[name] = folder
+        if library.get("globs") != [f"{name}.+"]:
             findings.append(
                 f"lakefile.toml: the library {name} does not take every module under its root")
-    if not declared:
+    if not libraries:
         findings.append("lakefile.toml: no library found")
-    return findings
+    if sorted(package.get("defaultTargets", [])) != sorted(libraries):
+        findings.append(
+            "lakefile.toml: the default targets are every library, "
+            "since the sandboxed check replays the default targets and no other")
+    return libraries, findings
 
 
 CASES: tuple[tuple[str, dict[str, list[Import]], str], ...] = (
@@ -313,6 +346,23 @@ CASES: tuple[tuple[str, dict[str, list[Import]], str], ...] = (
     ("the meaning that is read imports a module of bytes that is not the writer of a natural",
      {"Demonstrandum.Semantics.Spec.Format": [("Quod.Bytes.Frame", False)]},
      "Quod.Bytes.Natural alone"),
+    ("the meaning that is read reaches the frame through a module of the datum",
+     {"Demonstrandum.Semantics.Spec.Format": [("Quod.Datum.Key", False)],
+      "Quod.Datum.Key": [("Quod.Bytes.Frame", False)]},
+     "Demonstrandum.Semantics.Spec.Format (meaning, read) reaches Quod.Bytes.Frame"),
+    ("the theory reaches code through the key",
+     {"Demonstrandum.Theory.Route": [("Quod.Datum.Key", False)],
+      "Quod.Datum.Key": [("Quod.Datum.Def", False)]},
+     "Demonstrandum.Theory.Route (theory, definitions) reaches Quod.Datum.Def"),
+    ("a law of the meaning imports the frame",
+     {"Demonstrandum.Semantics.Format": [("Quod.Bytes.Frame", False)]},
+     "Quod.Bytes.Natural and Quod.Bytes.Natural.Laws alone"),
+    ("a bridge imports the digest",
+     {"Demonstrandum.Bridge.Goal": [("Quod.Bytes.Digest", False)]},
+     "Quod.Bytes.Natural and Quod.Bytes.Natural.Laws alone"),
+    ("a module beside the games takes their layer by the start of its name",
+     {"Demonstrandum.Gameplay": [("Quod.Datum.Key", False)]},
+     "no layer of the table has a module of this name"),
     ("the meaning imports a requirement",
      {"Demonstrandum.Semantics.Spec.Eval": [("Mathlib.Data.Nat.Basic", False)]},
      "which its layer does not"),
@@ -352,6 +402,9 @@ CASES: tuple[tuple[str, dict[str, list[Import]], str], ...] = (
 ACCEPTED: dict[str, list[Import]] = {
     "Quod.Codec.Key": [("Quod.Datum.Key", False), ("Quod.Bytes.Frame", False)],
     "Demonstrandum.Game": [("Quod.Datum.Key", False), ("VCVio.OracleComp.OracleComp", False)],
+    "Demonstrandum.Game.Laws": [("Demonstrandum.Game", False)],
+    "Demonstrandum.Semantics.Format": [("Quod.Bytes.Natural.Laws", False)],
+    "Demonstrandum.Derive.Load": [("Quod.Codec.Key", False), ("Quod.Store.Link", False)],
     "Demonstrandum.Semantics.Spec.Format": [
         ("Quod.Bytes.Natural", False), ("Quod.Datum.Ground", False), ("Lean", False)],
     "Demonstrandum.Theory.Line.Route": [
@@ -382,6 +435,9 @@ def self_test() -> list[str]:
         ("Quod.Datum.Core", True)]
     if imports_of(header) != expected_header:
         failures.append(f"self-test: the imports of a header are read as {imports_of(header)}")
+    hidden = "module\n\nprelude\npublic import Init\nimport Quod.Datum.Def\n"
+    if not is_prelude(hidden) or is_prelude(header) or len(imports_of(hidden)) != 2:
+        failures.append("self-test: a header with `prelude` is read wrongly")
     graph: dict[str, list[Import]] = {
         STATEMENT: [("Demonstrandum.Semantics.Spec.Format", False)],
         "Demonstrandum.Semantics.Spec.Format": [
@@ -393,17 +449,33 @@ def self_test() -> list[str]:
     reaches = check_statement(graph)
     if len(reaches) != 2 or not all("which is not read" in finding for finding in reaches):
         failures.append(f"self-test: the reach of the statement is read as {reaches}")
+    libraries = {"Quod": "quod", "DemonstrandumTests": "demonstrandum"}
     for path, refused in (
         ("quod/Quod/Datum/Key.lean", False), ("quod/Quod.lean", True),
         ("quod/Other/Key.lean", True), ("scripts/Probe.lean", True),
         ("demonstrandum/DemonstrandumTests/Axioms.lean", False),
+        # A folder that this script lists and no library of the package file builds.
+        ("library/QuodLibrary/Hash/Spec.lean", True),
     ):
-        if (module_of(Path(path))[0] is None) != refused:
+        if (module_of(Path(path), libraries)[0] is None) != refused:
             failures.append(f"self-test: the source {path} is read wrongly")
-    good = '[[lean_lib]]\nname = "Quod"\nsrcDir = "quod"\nglobs = ["Quod.+"]\n'
-    listed = '[[lean_lib]]\nname = "Quod"\nsrcDir = "quod"\nglobs = ["Quod.Datum.+"]\n'
-    if check_package(good) or not check_package(listed) or not check_package(""):
-        failures.append("self-test: the package file is read wrongly")
+    good = (
+        'defaultTargets = ["Quod"]\n\n[[lean_lib]]\nname = "Quod"\nsrcDir = "quod"\n'
+        'globs = ["Quod.+"]\n')
+    # The keys of a library in another order, with a narrower glob.
+    narrowed = (
+        'defaultTargets = ["Quod"]\n\n[[lean_lib]]\nname = "Quod"\nglobs = ["Quod.Datum.+"]\n'
+        'srcDir = "quod"\n')
+    unreplayed = good.replace('defaultTargets = ["Quod"]', "defaultTargets = []")
+    if check_package(good) != ({"Quod": "quod"}, []):
+        failures.append(f"self-test: a package file is refused: {check_package(good)[1]}")
+    for label, text in (
+        ("a library that takes a part of its root", narrowed),
+        ("a library that is no default target", unreplayed), ("no library", ""),
+        ("a file that is not TOML", "[[lean_lib"),
+    ):
+        if not check_package(text)[1]:
+            failures.append(f"self-test: not refused in the package file: {label}")
     return failures
 
 
@@ -412,17 +484,19 @@ def main() -> int:
     if failures:
         print("\n".join(failures), file=sys.stderr)
         return 1
-    findings: list[str] = []
+    libraries, findings = check_package((ROOT / "lakefile.toml").read_text(encoding="utf-8"))
     modules: dict[str, list[Import]] = {}
     for path in lean_sources():
-        module, refusal = module_of(path)
+        module, refusal = module_of(path, libraries)
         if module is None:
             findings.append(refusal)
             continue
-        modules[module] = imports_of(path.read_text(encoding="utf-8"))
+        text = path.read_text(encoding="utf-8")
+        if is_prelude(text):
+            findings.append(f"{module}: `prelude` in its header; no source of a library has it")
+        modules[module] = imports_of(text)
     findings += check_imports(modules)
     findings += check_statement(modules)
-    findings += check_package((ROOT / "lakefile.toml").read_text(encoding="utf-8"))
     if findings:
         print("\n".join(f"error: {finding}" for finding in findings), file=sys.stderr)
         return 1

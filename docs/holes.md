@@ -30,10 +30,14 @@ open body would then be equal by definition.
 - the option `warn.sorry` set in any other way, or in a Lake file;
 - a hole that holds no `sorry`, and a marker outside the comment of a hole;
 - an `axiom`, and any option of the group `debug`, one of which turns the kernel's check
-  off;
+  off, set as an option or written as a name;
 - a name written between `«` and `»`, inside which a refused word would not be seen;
 - what the kernel does not check, or what has no body: `opaque`, `partial`, `unsafe`,
-  `implemented_by`, `extern`, `native_decide`, `+native` and `addDeclWithoutChecking`;
+  `implemented_by`, `extern`, `native_decide`, `+native`, `native := ` and
+  `addDeclWithoutChecking`;
+- in a source of a library, code that runs when the module is compiled (a macro, an
+  elaborator, a notation, anything `meta`), outside the sources that the script lists;
+- a second declaration, or `#guard_msgs`, inside a hole;
 - a hole that is a definition inside an exposed section without `@[no_expose]`;
 - a difference between the holes of the sources and the table below;
 - a module of a library that the test `DemonstrandumTests.Axioms` does not import.
@@ -45,8 +49,11 @@ The script reads the text of the sources, so it is a first layer and not a guara
 way around the kernel that it does not name passes it. What the kernel accepted is known
 only from a build, and the test `DemonstrandumTests.Axioms` reports the axioms that the
 elaborator recorded, which a declaration added with the kernel's check turned off does not
-have. The continuous integration runs `just check` and builds no Lean, so a build and that
-test are run by whoever changes the libraries.
+have. Such a declaration is refused by `just check-sandbox`, which replays every declaration
+of the libraries and of their tests through the kernel; that check also refuses a hole, so it
+passes only while the table below is empty. The continuous integration runs `just check` and
+builds no Lean, so a build, that test and the sandboxed check are run by whoever changes the
+libraries.
 
 ## What a hole means for a theorem
 
@@ -56,8 +63,8 @@ three of the [contribution guide](../.github/CONTRIBUTING.md#change-requirements
 blocks exactly the statements that depend on it.
 
 The test `DemonstrandumTests.Axioms` imports every module of the two libraries and computes
-this for every theorem and every definition that a module publishes, whatever its
-namespace: one that rests on an axiom other than the
+this for every theorem and every definition that a module gives its importers, whatever its
+namespace and its name: one that rests on an axiom other than the
 three is refused, and the ones that rest on a hole are listed in the test. A pull request
 that fills a hole changes that list.
 

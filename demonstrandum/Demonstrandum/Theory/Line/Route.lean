@@ -2,7 +2,6 @@ module
 
 public import Demonstrandum.Theory.Line
 import Demonstrandum.Theory.Route.Carried
-import VCVio.OracleComp.QueryTracking.QueryBound.Simulation
 public import Demonstrandum.Theory.Route
 
 /-!

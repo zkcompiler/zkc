@@ -19,21 +19,30 @@ tracks or would track and refuses:
 - a hole with no `sorry` in it (a filled hole drops its option and its marker);
 - a marker `HOLE(` outside the documentation comment of a hole;
 - an `axiom`, and any option of the group `debug` (one of them turns the kernel's check
-  off);
+  off), set as an option or written as a name;
 - a name between `«` and `»`: a word that this script refuses is not seen inside one, and no
   source of a library needs one;
 - what the kernel does not check or what has no body: `opaque`, `partial`, `unsafe`,
-  `implemented_by`, `extern`, `native_decide`, `+native`, `addDeclWithoutChecking`, the
-  tactics `bv_decide` and `bv_check`, which rest on compiled code, and the tactic
-  `impossible`, which admits its goal;
+  `implemented_by`, `extern`, `native_decide`, `+native`, `native := `,
+  `addDeclWithoutChecking`, the tactics `bv_decide` and `bv_check`, which rest on compiled
+  code, and the tactic `impossible`, which admits its goal;
+- in a source of a library, code that runs when the module is compiled (a macro, an
+  elaborator, a notation, an initializer, anything `meta`), outside the sources listed here:
+  such code can add a declaration that the kernel never checked and can spell any word that
+  this script refuses;
+- a second declaration, or `#guard_msgs`, inside a hole;
 - a hole that is a definition with its body exposed: inside an exposed section such a hole
   carries `@[no_expose]`, and nowhere `@[expose]`, so no proof computes with the open body;
 - a difference between the holes of the sources and the rows of `docs/holes.md`;
 - a module of a library that the test of what the libraries rest on does not import: that
   test asks the kernel about every declaration it sees, so it has to see every module.
 
-It builds nothing. Before it reads the tree it runs its own cases, so a rule that stopped
-refusing fails the check.
+It reads text and builds nothing, so it is a first check and not the proof: a source can
+spell a refused word in a way that no reading of text sees. What says that the libraries and
+their tests rest on the three axioms is the kernel: the test of what the libraries rest on,
+for every declaration of the libraries, and the sandboxed check, which replays every default
+target. Before it reads the tree it runs its own cases, so a rule that stopped refusing fails
+the check.
 """
 
 from __future__ import annotations
@@ -43,6 +52,7 @@ import re
 import subprocess
 import sys
 
+from check_layers import imports_of
 from check_lean_hygiene import ROOT, Token, lean_sources, tokenize
 
 LIST = ROOT / "docs" / "holes.md"
@@ -56,6 +66,14 @@ UNCHECKED = frozenset({
     "opaque", "partial", "unsafe", "implemented_by", "extern", "native_decide", "bv_decide",
     "bv_check",
 })
+# Code that runs when a module is compiled, and the sources of the libraries that hold some:
+# the literal of a key, which is a numeral.
+COMPILE_TIME = frozenset({
+    "meta", "run_cmd", "run_meta", "run_elab", "elab", "elab_rules", "macro", "macro_rules",
+    "syntax", "declare_syntax_cat", "initialize", "builtin_initialize", "notation", "infix",
+    "infixl", "infixr", "prefix", "postfix", "binder_predicate", "register_option",
+})
+COMPILE_TIME_IN = frozenset({"quod/Quod/Datum/Key.lean"})
 MARKER_RE = re.compile(r"HOLE\(([A-Za-z0-9.]*)\)")
 ROW_RE = re.compile(r"^\| `([^`]+)` \| `([^`]+)` \| `([^`]+)` \|")
 
@@ -110,8 +128,9 @@ def _option_at(tokens: list[Token], idx: int, head: str, tail: str) -> bool:
     )
 
 
-def check_text(text: str, label: str) -> tuple[list[Hole], list[str]]:
-    """The holes of one source and what is refused in it."""
+def check_text(text: str, label: str, library: bool = False) -> tuple[list[Hole], list[str]]:
+    """The holes of one source and what is refused in it. `library` says that the source is a
+    module of a library and not of its tests."""
     tokens = tokenize(text)
     lines = text.splitlines()
     holes: list[Hole] = []
@@ -212,6 +231,14 @@ def check_text(text: str, label: str) -> tuple[list[Hole], list[str]]:
         ]
         if not inside:
             findings.append(f"{where}: the hole `{name}` holds no `sorry`; drop its option and marker")
+        if any(
+            tokens[position].text == "#guard_msgs" or (
+                tokens[position].kind == "IDENT"
+                and tokens[position].text in DECLARATIONS | {"example"}
+                and not _is(tokens[position - 1], "PUNCT", "."))
+            for position in range(keyword + 1, end)
+        ):
+            findings.append(f"{where}: the hole `{name}` holds a second declaration or `#guard_msgs`")
         allowed.update(inside)
         # The documentation comment lies between the option and the declaration.
         comment = lines[tok.line : tokens[start].line - 1]
@@ -229,10 +256,20 @@ def check_text(text: str, label: str) -> tuple[list[Hole], list[str]]:
         holes.append((markers[0][1], name, label))
 
     for idx, tok in enumerate(tokens):
+        where = f"{label}:{tok.line}"
+        if tok.kind == "NAME_LIT" and any(
+            word in tok.text for word in ("debug.", "skipKernelTC", "warn.sorry")
+        ):
+            findings.append(f"{where}: the option `{tok.text.lstrip('`')}`, written as a name")
         if tok.kind != "IDENT":
             continue
         after_dot = idx > 0 and _is(tokens[idx - 1], "PUNCT", ".")
-        where = f"{label}:{tok.line}"
+        if (
+            library and label not in COMPILE_TIME_IN and tok.text in COMPILE_TIME
+            and not after_dot
+        ):
+            findings.append(
+                f"{where}: `{tok.text}`: code that runs when the module is compiled, in a library")
         if tok.text == "sorry" and idx not in allowed:
             findings.append(f"{where}: `sorry` outside a marked hole")
         elif tok.text in ("sorryAx", "admit"):
@@ -249,6 +286,10 @@ def check_text(text: str, label: str) -> tuple[list[Hole], list[str]]:
             findings.append(f"{where}: `addDeclWithoutChecking`")
         elif tok.text == "native" and idx > 0 and _is(tokens[idx - 1], "PUNCT", "+"):
             findings.append(f"{where}: `+native`")
+        elif tok.text == "native" and not after_dot and "".join(
+            later.text for later in tokens[idx + 1 : idx + 3]
+        ).startswith(":="):
+            findings.append(f"{where}: `native := `")
         elif _debug_option_at(tokens, idx):
             findings.append(f"{where}: the option `debug.{tokens[idx + 2].text}`")
 
@@ -317,6 +358,20 @@ CASES: list[tuple[str, list[Hole], list[str]]] = [
     ("def t : Nat := 1\nrun_meta Lean.addDeclWithoutChecking d\n", [],
      ["`addDeclWithoutChecking`"]),
     ("-- sorry in a comment\ndef text : String := \"sorry\"\n", [], []),
+    ("theorem t : (2 : Nat) ^ 10 = 1024 := by decide (config := { native := true })\n", [],
+     ["`native := `"]),
+    ("run_meta withOptions (fun o => o.setBool `debug.skipKernelTC true) <| pure ()\n", [],
+     ["the option `debug.skipKernelTC`, written as a name"]),
+    # A plain string with a brace after a word that takes no interpolated string: what
+    # follows it is read in step.
+    ("def note : CoreM Unit := logInfo \"{\"\ntheorem fast : 2 ^ 10 = 1024 := by native_decide\n"
+     "def tail : String := \"x\"\n", [], ["`native_decide`"]),
+    ("def note : CoreM Unit := throwError \"{1} and {\"{\"}\"\ndef bare : Nat := sorry\n", [],
+     ["outside a marked hole"]),
+    ("def note : CoreM Unit := do trace[Meta.debug] \"{1}\"\ndef bare : Nat := sorry\n", [],
+     ["outside a marked hole"]),
+    (HOLE_CASE.replace("  sorry\n", "  sorry\n  #guard_msgs in\n  theorem smuggled : 1 = 2 := sorry\n"),
+     [("part.name", "Thing.value", "case")], ["holds a second declaration or `#guard_msgs`"]),
     ("opaque Thing.value : Nat -> Nat\n", [], ["`opaque`"]),
     ("partial def spin (n : Nat) : Nat := spin n\n", [], ["`partial`"]),
     ("unsafe def cast (n : Nat) : Nat := n\n", [], ["`unsafe`"]),
@@ -352,8 +407,31 @@ CASES: list[tuple[str, list[Hole], list[str]]] = [
 ]
 
 
+# Each case of a library's source: a source, its label, and a word of each finding.
+LIBRARY_CASES: list[tuple[str, str, list[str]]] = [
+    ("macro \"fast\" : tactic => `(tactic| decide)\n", "quod/Quod/Datum/Def.lean",
+     ["code that runs when the module is compiled"]),
+    ("elab \"fast\" : tactic => pure ()\n", "demonstrandum/Demonstrandum/Game.lean",
+     ["code that runs when the module is compiled"]),
+    ("public meta import Lean.Elab.Command\nrun_meta pure ()\n", "quod/Quod/Datum/Def.lean",
+     ["`meta`", "`run_meta`"]),
+    ("notation \"⟪\" x \"⟫\" => id x\n", "quod/Quod/Datum/Def.lean",
+     ["code that runs when the module is compiled"]),
+    ("syntax \"key% \" str : term\n", "quod/Quod/Datum/Key.lean", []),
+    ("def find (text : String) : Bool := text.prefix.isEmpty\n", "quod/Quod/Datum/Def.lean", []),
+]
+
+
 def self_test() -> list[str]:
     failures: list[str] = []
+    for number, (source, label, words) in enumerate(LIBRARY_CASES, start=1):
+        _, findings = check_text(source, label, library=True)
+        if len(findings) != len(words) or any(
+            word not in finding for word, finding in zip(words, findings)
+        ):
+            failures.append(f"own case of a library {number}: findings {findings}, expected {words}")
+        if words and check_text(source, "quod/QuodTests/Case.lean")[1]:
+            failures.append(f"own case of a library {number}: refused in a test")
     for number, (source, holes, words) in enumerate(CASES, start=1):
         found, findings = check_text(source, "case")
         if found != holes:
@@ -376,7 +454,8 @@ def main() -> int:
     findings: list[str] = []
     for path in lean_sources():
         rel = str(path.relative_to(ROOT))
-        found, refused = check_text(path.read_text(encoding="utf-8"), rel)
+        library = path.relative_to(ROOT).parts[:2] in LIBRARIES
+        found, refused = check_text(path.read_text(encoding="utf-8"), rel, library)
         holes.extend(found)
         findings.extend(refused)
     for path in lake_files():
@@ -399,7 +478,7 @@ def main() -> int:
     if len(rows) != len(set(rows)):
         findings.append(f"{list_label}: a row is repeated")
 
-    imported = set(re.findall(r"^import (\S+)$", AXIOMS.read_text(encoding="utf-8"), re.M))
+    imported = {module for module, _ in imports_of(AXIOMS.read_text(encoding="utf-8"))}
     axioms_label = str(AXIOMS.relative_to(ROOT))
     for path in lean_sources():
         parts = path.relative_to(ROOT).with_suffix("").parts

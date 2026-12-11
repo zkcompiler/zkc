@@ -1,7 +1,7 @@
 module
 
 public import Demonstrandum.Theory.StateRestoration.Replay
-public import VCVio.OracleComp.QueryTracking.RandomOracle.ExpectedFreshQueryInfinite
+public import VCVio.OracleComp.QueryTracking.RandomOracle.LoggedRun
 
 /-!
 # Runs over a table of seeds
