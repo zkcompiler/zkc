@@ -1,7 +1,7 @@
 module
 
 import Demonstrandum.Semantics.Format
-import DemonstrandumTests.Trits
+import DemonstrandumTests.Support.Trits
 
 /-! The law of the formats at real formats of the primitive types: the formats of trits read
 back what they write at every profile, so a value of a type of data that holds trits is read

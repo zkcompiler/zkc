@@ -4,7 +4,7 @@ public import Demonstrandum.Statement.GoalStatement
 public import Demonstrandum.Semantics.Branch
 import Demonstrandum.Semantics.Steps
 public import Quod.Datum.Check.Code
-public import DemonstrandumTests.Unwritten
+public import DemonstrandumTests.Support.Unwritten
 public import Mathlib.Algebra.Field.Basic
 import Demonstrandum.Semantics.Signature
 

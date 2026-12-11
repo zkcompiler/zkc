@@ -1,7 +1,7 @@
 module
 
 import Demonstrandum.Semantics.Spec.Kind
-import DemonstrandumTests.Unwritten
+import DemonstrandumTests.Support.Unwritten
 import Demonstrandum.Semantics.Kind
 
 /-! The read of a kind of oracle message: the typed meaning of the function that the kind

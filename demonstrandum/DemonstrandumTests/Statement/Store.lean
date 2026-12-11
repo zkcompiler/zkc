@@ -3,8 +3,8 @@ module
 import Demonstrandum.Statement.Model
 import Demonstrandum.Semantics.Run
 import Demonstrandum.Bridge.Reading
-import DemonstrandumTests.Unwritten
-import DemonstrandumTests.KernelRfl
+import DemonstrandumTests.Support.Unwritten
+import DemonstrandumTests.Support.KernelRfl
 
 /-! The store of the oracle messages: the world of a model answers the send and the query of
 each kind of its vocabulary, so a run that sends an oracle message is closed by the model. -/

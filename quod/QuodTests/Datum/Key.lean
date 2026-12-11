@@ -3,7 +3,7 @@ module
 meta import Quod.Codec.Key
 meta import Quod.Datum.Key
 import Quod.Datum.Key
-import QuodTests.Expect
+import QuodTests.Support.Expect
 
 /-!
 # Tests of keys

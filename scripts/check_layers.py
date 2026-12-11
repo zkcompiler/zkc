@@ -22,7 +22,10 @@ Three more rules are checked here because they are rules on imports:
   source folder, with a name below the root: a library takes the modules under its root, so a
   file elsewhere would be built by nothing and checked by nothing;
 - the package file gives each library every module under its root and names every library as
-  a default target, since the sandboxed check replays the default targets and no other.
+  a default target, since the sandboxed check replays the default targets and no other;
+- a test module says by its place what it is of: it lies under the name of a folder or a
+  module of the library that it tests, or under `Support`, which holds what tests share and
+  is no test, or it is the test of what the libraries rest on.
 
 A rule that one layer knows one module of another (the theory knows a key; the meaning knows
 the bytes of a natural) is a rule on what a module reaches, through any number of imports, and
@@ -37,6 +40,7 @@ tree it runs its own cases, so a rule that stopped refusing fails the check.
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from pathlib import Path
 import sys
 import tomllib
@@ -282,6 +286,28 @@ def reached(modules: dict[str, list[Import]], start: str) -> set[str]:
     return seen
 
 
+# The library that each library of tests is of, and what a test module lies under besides a
+# folder or a module of that library.
+TESTED = {"QuodTests": "Quod", "DemonstrandumTests": "Demonstrandum"}
+TEST_PLACES = frozenset({"Support", "Axioms"})
+
+
+def check_tests(modules: Iterable[str]) -> list[str]:
+    """A test module lies under the name of a folder or a module of the library that it
+    tests, or at one of the places that are of no one module."""
+    names = sorted(modules)
+    findings: list[str] = []
+    for tests, library in TESTED.items():
+        places = {name.split(".")[1] for name in names if name.startswith(library + ".")}
+        for name in names:
+            parts = name.split(".")
+            if parts[0] == tests and parts[1] not in places | TEST_PLACES:
+                findings.append(
+                    f"{name}: a test lies under the name of a folder or a module of {library}, "
+                    f"or under Support; `{parts[1]}` is neither")
+    return findings
+
+
 def check_statement(modules: dict[str, list[Import]]) -> list[str]:
     """What the statement of a goal reaches outside what is read."""
     if STATEMENT not in modules:
@@ -384,7 +410,7 @@ CASES: tuple[tuple[str, dict[str, list[Import]], str], ...] = (
      {"Demonstrandum.Theory.Line": [("Demonstrandum.Theory.Line.Route", False)]},
      "which its layer does not"),
     ("a library imports its tests",
-     {"Quod.Store.Link": [("QuodTests.Expect", False)]}, "which its layer does not"),
+     {"Quod.Store.Link": [("QuodTests.Support.Expect", False)]}, "which its layer does not"),
     ("the formal library imports a unit",
      {"Demonstrandum.Bridge.Goal": [("QuodLibrary.Hash.Spec", False)]},
      "which its layer does not"),
@@ -450,6 +476,13 @@ def self_test() -> list[str]:
     if len(reaches) != 2 or not all("which is not read" in finding for finding in reaches):
         failures.append(f"self-test: the reach of the statement is read as {reaches}")
     libraries = {"Quod": "quod", "DemonstrandumTests": "demonstrandum"}
+    placed = [
+        "Quod.Datum.Key", "Quod.Store.Link", "QuodTests.Datum.Instance", "QuodTests.Store.Link",
+        "QuodTests.Support.Expect", "Demonstrandum.Game", "DemonstrandumTests.Game.Laws",
+        "DemonstrandumTests.Axioms"]
+    misplaced = ["QuodTests.Expect", "DemonstrandumTests.Store.Link"]
+    if check_tests(placed) or len(check_tests(placed + misplaced)) != 2:
+        failures.append("self-test: the place of a test module is read wrongly")
     for path, refused in (
         ("quod/Quod/Datum/Key.lean", False), ("quod/Quod.lean", True),
         ("quod/Other/Key.lean", True), ("scripts/Probe.lean", True),
@@ -497,6 +530,7 @@ def main() -> int:
         modules[module] = imports_of(text)
     findings += check_imports(modules)
     findings += check_statement(modules)
+    findings += check_tests(modules)
     if findings:
         print("\n".join(f"error: {finding}" for finding in findings), file=sys.stderr)
         return 1

@@ -1,7 +1,7 @@
 module
 
 import Demonstrandum.Bridge.Reading
-import DemonstrandumTests.KernelRfl
+import DemonstrandumTests.Support.KernelRfl
 
 /-! The interaction at names of a verifier's program and its decision, on processes written
 by hand over a kind of oracle message. The program hears a handle only as an oracle message

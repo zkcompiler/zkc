@@ -79,7 +79,7 @@ import Quod.Datum.Ty
 import Quod.Datum.Vocabulary
 import Quod.Store.Manifest
 import Quod.Store.Tag
-import DemonstrandumTests.RestsOn
+import DemonstrandumTests.Support.RestsOn
 import DemonstrandumTests.Bridge.EqualRatioComplete
 import DemonstrandumTests.Bridge.EqualRatioSound
 import DemonstrandumTests.Theory.SameNumberSound
