@@ -38,11 +38,11 @@ def hashed : Key := key% "hash"
 /-- Every query of the hash is counted. -/
 def classes : List (Key × (List Nat → Bool)) := [(hashed, fun _ => true)]
 
-/-- The loss of the package: every draw of the hash, the player's and the one of the check,
-is a new answer that is an earlier answer or a commitment declared or given with at most
-their number over the size of the range. -/
+/-- The loss of the package. A draw of the hash by the player gives a new answer that is an
+earlier answer or a commitment already declared with at most their number over the size of
+the range, and the one draw of the check gives the commitment given with one over it. -/
 noncomputable def loss (budget : Budget) : ENNReal :=
-  (((budget hashed + 1) * (budget hashed + budget Package.declared + 2) : Nat) : ENNReal) / 256
+  ((budget hashed * (budget hashed + budget Package.declared) + 1 : Nat) : ENNReal) / 256
 
 /-- The state of the hash in the game of the package. -/
 abbrev State : Type := Package.Trace toyHash.QueryCache toyHash Nat Byte
@@ -276,9 +276,8 @@ theorem binds : (package.extraction 2 read drawn ∅ classes).bounded loss := by
     have noted := Package.length_seen_le drawn (fun _ => rfl) declares _ after member
     simp only [List.length_nil, zero_add] at asked noted
     have arith : after.2.2.1.length * (after.2.2.1.length + after.2.2.2.length) + 1 ≤
-        (budget hashed + 1) * (budget hashed + budget Package.declared + 2) := by
-      have := Nat.mul_le_mul asked (Nat.add_le_add asked noted)
-      nlinarith
+        budget hashed * (budget hashed + budget Package.declared) + 1 :=
+      Nat.add_le_add_right (Nat.mul_le_mul asked (Nat.add_le_add asked noted)) 1
     rw [potential, loss, ENNReal.div_add_div_same, ← Nat.cast_add_one]
     exact ENNReal.div_le_div_right (Nat.cast_le.mpr arith) _
   have bound := prEvent_bind_and_le_of_potential charged

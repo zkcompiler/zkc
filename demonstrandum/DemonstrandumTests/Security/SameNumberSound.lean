@@ -65,11 +65,11 @@ theorem bounded :
       Package.route, Line.route, Constructions.after, Constructions.append, Construction.andThen,
       EqualRatio.oneCoin, div_eq_mul_inv]))
 
--- A player that asks nothing: one over the size of the field, and the two draws that the
--- loss of the package counts for the check.
+-- A player that asks nothing: one over the size of the field for the one coin, and one over
+-- the size of the range of the hash for the one draw of the check.
 example :
     ((0 + 1 : Nat) : ENNReal) / Fintype.card F + loss (Package.extractionCounts 2 fun _ => 0) =
-      1 / Fintype.card F + 2 / 256 := by
+      1 / Fintype.card F + 1 / 256 := by
   simp [loss, Package.extractionCounts]
 
 end
