@@ -27,7 +27,8 @@ library are stated, and a lens from its nodes into that signature.
 SKELETON: real. Owed: that a drawn value is uniform; that code checked at a role's program
 asks the store only through a handle that a send of the run replied, so that the store's
 answer by choice is never reached; the lens of a declaration read back from its typed
-signature; the law between the cost of code and the queries of its meaning.
+signature; the counts of a world's classes read from the cost of code (that a meaning
+performs within its cost is `Demonstrandum.meaning_within_cost`).
 -/
 
 namespace Demonstrandum
