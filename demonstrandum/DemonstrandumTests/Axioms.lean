@@ -23,6 +23,7 @@ import Demonstrandum.Security.StateRestoration
 import Demonstrandum.Security.TableRuns
 import Demonstrandum.Semantics.Branch
 import Demonstrandum.Semantics.Exits
+import Demonstrandum.Semantics.Format
 import Demonstrandum.Semantics.Instantiate
 import Demonstrandum.Semantics.Spec.Eval
 import Demonstrandum.Semantics.Spec.Exits

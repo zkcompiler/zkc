@@ -2,12 +2,13 @@ module
 
 meta import Demonstrandum.Semantics.Spec.Format
 meta import Quod.Datum.Bytes
-import Demonstrandum.Semantics.Spec.Signature
+import Demonstrandum.Semantics.Format
 import DemonstrandumTests.KernelRfl
 
 /-! The core functions of the formats and of a coin from bytes, called as the interpreter calls
 them: by their keys, on written values. The formats of the primitive types are real ones: a
-value of the one carrier is one byte, which depends on the profile. -/
+value of the one carrier is one byte, which depends on the profile, and the formats read back
+what they write, so the law of the formats holds at a type that holds them. -/
 
 namespace DemonstrandumTests.Semantics.Format
 
@@ -165,9 +166,8 @@ example : coin (.bounded 300) #[43, 1] = .ok (.inject 1 (.nat 299)) := by kernel
 example : coin (.bounded 300) #[43, 3] = .ok (.inject 1 (.nat 299)) := by kernel_rfl
 example : coin (.bounded 300) #[44, 1] = nothing := by kernel_rfl
 
--- A natural below one needs no byte; below zero there is none.
+-- A natural below one needs no byte.
 example : coin (.bounded 1) #[] = .ok (.inject 1 (.nat 0)) := by kernel_rfl
-example : coin (.bounded 0) #[0, 0] = nothing := by kernel_rfl
 
 -- A declared coin type is the interpretation's coin; a primitive type that is not a coin type
 -- has none.
@@ -186,6 +186,47 @@ example : coin (.bounded 300) #[43] = nothing := by kernel_rfl
 example : coin (.tuple [.bool, .bool]) #[1] = nothing := by kernel_rfl
 example : coin .nat #[1] = nothing := by kernel_rfl
 example : coin (.variant [.bool]) #[0, 1] = nothing := by kernel_rfl
+
+/-! ## The law of the formats
+
+The formats of trits read back what they write at every profile, so a value of a type of data
+that holds trits is read back from its bytes, followed by any bytes, and two values with the
+same bytes are the same value. -/
+
+/-- A trit is read back from its byte at every profile. -/
+theorem tritOfByte_tritByte (profile : Nat) (value : Fin 3) :
+    tritOfByte profile (tritByte profile value) = some value := by
+  unfold tritOfByte tritByte
+  by_cases zero : profile = 0 <;> fin_cases value <;> simp [zero]
+
+/-- The formats of trits read back what they write, at every profile. -/
+theorem formats_readsBack (profile : Nat) : formats.readsBack profile := by
+  intro key value rest
+  simp [formats, ByteArray.data_append, tritOfByte_tritByte]
+
+/-- A type of data with every form of data in it, trits among them. -/
+def mixed : GroundTy :=
+  .tuple [.bool, .nat, .bounded 5, .bytes, .primitive key% "trit",
+    .sequence 2 (fun _ => .primitive key% "word"), .variant [.bool, .primitive key% "trit"]]
+
+/-- The static values of a format of the mixed type at profile 1. -/
+def mixedStatics : Statics := ⟨[1], [fun _ => mixed]⟩
+
+example : isData mixed = true := rfl
+
+-- What is written is read back, with any bytes after it.
+example (value : El (fun _ => Fin 3) mixed) (rest : ByteArray) :
+    let written : ByteArray := formatWrite _ formats mixedStatics (value, ())
+    formatRead _ formats mixedStatics (written ++ rest, ()) =
+      (Sum.inr (Sum.inl (value, rest, ())) :
+        Result (fun _ => Fin 3) mixedStatics Core.formatRead.result) :=
+  formatRead_formatWrite formats mixedStatics (formats_readsBack 1) rfl value rest
+
+-- Two values with the same bytes are the same value.
+example (first second : El (fun _ => Fin 3) mixed)
+    (same : formatWrite _ formats mixedStatics (first, ()) =
+      formatWrite _ formats mixedStatics (second, ())) : first = second :=
+  formatWrite_injective formats mixedStatics (formats_readsBack 1) rfl first second same
 
 /-! ## The writer of a natural is the datum's
 

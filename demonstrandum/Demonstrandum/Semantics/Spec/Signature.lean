@@ -34,7 +34,10 @@ none can replace them. Each has a typed meaning here, as a unit's functions have
 the formats and of a coin are made from the interpretation's formats of its primitive types
 (`Demonstrandum.Semantics.Spec.Format`), and a coin of a primitive type is read only where the
 vocabulary declares a coin type. A call finds a typed meaning in one way
-(`Interpretation.typed?`), and a key with none is a fault.
+(`Interpretation.typed?`), and a key with none is a fault. Where the formats of the primitive
+types at a profile read back what they write (`Formats.readsBack`, a hypothesis that an
+interpretation does not carry), so does the format of every type of data
+(`Demonstrandum.Semantics.Format`).
 
 SKELETON: real. Owed: that the meaning of checked code has no operation outside its interface
 (with `eval`); that a kind of data as it is written holds, is asked at and answers data at
@@ -413,6 +416,9 @@ def coinDecode (carrier : Carriers) (formats : Formats carrier) (coin : Key → 
 vocabulary. -/
 abbrev typedCore : List FunctionDecl :=
   [Core.coinDecode, Core.formatRead, Core.formatWrite, Core.sequenceGet, Core.sequenceItem]
+
+/-- Every core function has a typed meaning. -/
+theorem typedCore_eq_core : typedCore = Core.vocabulary.functions := rfl
 
 /-- Their meanings, from the formats of the primitive types and which of them are coin
 types. -/
