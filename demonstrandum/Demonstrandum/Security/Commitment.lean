@@ -2,6 +2,7 @@ module
 
 public import Demonstrandum.Security.Spec.Commitment
 public import Demonstrandum.Security.Line
+public import Demonstrandum.Security.Commitment.Referee
 
 /-!
 # The commitment route
@@ -14,7 +15,7 @@ are one run on one path, and the two verdicts agree; where it does not, the buil
 the game of the package has won. Every path of the interaction hears at most the number of
 values of a key that the committed game takes note of.
 
-SKELETON: the statement is real; its proof is a hole.
+SKELETON: real.
 -/
 
 namespace Demonstrandum
@@ -30,11 +31,8 @@ variable {ι τ : Type} {hash : OracleSpec.{0, 0} ι} {Plain Label CoinType : Ty
 
 public section
 
-set_option warn.sorry false in
 /-- The law of the commitment route: the two built players keep to their counts, and the
-advantage in the committed game is at most the sum of theirs.
-
-HOLE(security.commitment): the proof. -/
+advantage in the committed game is at most the sum of theirs. -/
 theorem Package.committed_le
     (package : Package hash Plain Label Position Reply Com Payload Opening)
     (names : NamedInteraction Plain Label CoinType Coin Position Reply Claim View Output)
@@ -57,8 +55,25 @@ theorem Package.committed_le
     ∀ budget player, committed.within budget player →
       committed.advantage player ≤
         ideal.advantage (package.toIdeal messages world start player) +
-          extraction.advantage (Package.toExtraction messages player) :=
-  sorry
+          extraction.advantage (Package.toExtraction messages player) := by
+  refine ⟨fun budget player held => package.toIdeal_within names drawing messages read world
+      start classes relationIn relationOut extract budget player held,
+    fun budget player held => package.toExtraction_within names drawing messages read world
+      start classes relationIn relationOut extract budget player held,
+    fun budget player _ => ?_⟩
+  rw [package.ideal_advantage_toIdeal names drawing messages read world start relationIn
+      relationOut extract player,
+    package.extraction_advantage_toExtraction messages read world start classes player]
+  refine le_of_eq_of_le (stateRestoration_advantage drawing (package.compile names).hearing
+    (unifSpec + hash) (drawsAnd (Package.logged world)) (start, [], []) (beside classes)
+    (package.verdict names messages world relationIn relationOut extract) (Package.notes messages)
+    player) ?_
+  refine prEvent_bind_le_add_of_forall_le_of_support _ _ _ _ _ _ _ fun played member => ?_
+  exact package.referee_le names messages world relationIn relationOut extract drawing atMost read
+    played.1.1 played.1.2.1 played.1.2.2 played.2.1 played.2.2
+    (simulateQ_run_preserves_inv_of_query _ (cellsSeen messages)
+      (fun asked state held => cellsSeen_query messages world asked state held) (player ())
+      ((start, [], []), ∅) (cellsSeen_empty messages _) played member)
 
 end
 

@@ -82,6 +82,10 @@ system. Lake writes the outputs of a package to its `.lake/` directory, which gi
 | `Demonstrandum.Security.Oracle` | the round-by-round record of an ideal interaction at every salt, with the lemmas that neither the hearing process nor the decision reads a salt |
 | `Demonstrandum.Security.GoalStatement` | the statement of a goal from a route of the game of its property |
 | `Demonstrandum.Security.Commitment` | the commitment route, from the committed game to the ideal game and the game of the package, and the route of a package from its non-interactive game |
+| `Demonstrandum.Security.Commitment.Replay` | replays of a compiled interaction: from tables that hold one seed at a key and at the key with its payloads, the compiled replay is the ideal replay with the opening heard last |
+| `Demonstrandum.Security.Commitment.Notes` | what the state of the hash notes: a commitment seen keeps its log, resolving within the bound is attaching the payload extracted, and the decision at a table that answers as the payloads read |
+| `Demonstrandum.Security.Commitment.Players` | the two built players of the commitment route under the worlds of their games, as the committed game's world, and their counts |
+| `Demonstrandum.Security.Commitment.Referee` | the verdicts of the three games after one play: the committed referee is at most the ideal referee and the referee of the game of the package |
 
 A module under a `Spec` directory holds definitions that a statement is read against; the
 modules beside the directory hold what is proved about them. The modules under `Semantics`

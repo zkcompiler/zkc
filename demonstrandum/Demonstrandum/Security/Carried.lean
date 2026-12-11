@@ -66,6 +66,22 @@ theorem underWorld_run (handler : QueryImpl oracles (StateT Own (OracleComp orac
       (fun result => (result.1.1, (result.1.2, result.2))) <$>
         (simulateQ world' ((handler asked).run own)).run state := rfl
 
+/-- A computation under the handler and then the world, from a state of each, is the
+computation under the two as one handler. -/
+theorem run_simulateQ_under (handler : QueryImpl oracles (StateT Own (OracleComp oracles')))
+    (world' : QueryImpl.Stateful unifSpec oracles' State') {α : Type}
+    (computation : OracleComp oracles α) (own : Own) (state : State') :
+    (simulateQ world' ((simulateQ handler computation).run own)).run state =
+      (fun result => ((result.1, result.2.1), result.2.2)) <$>
+        (simulateQ (underWorld handler world') computation).run (own, state) := by
+  induction computation using OracleComp.inductionOn generalizing own state with
+  | pure value => simp
+  | query_bind asked continuation same =>
+    simp only [simulateQ_bind, simulateQ_spec_query, StateT.run_bind, underWorld,
+      StateT.run_mk, bind_map_left, map_bind]
+    refine bind_congr fun result => ?_
+    exact same result.1.1 result.1.2 result.2
+
 /-- A computation under the handler, run in the world, is the computation under the handler
 under the world, which keeps the handler's own state beside the world's. -/
 theorem run_simulateQ_simulateQ_run'

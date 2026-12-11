@@ -4,6 +4,10 @@ import Demonstrandum.Probability
 import Demonstrandum.Security.BadCells
 import Demonstrandum.Security.Carried
 import Demonstrandum.Security.Commitment
+import Demonstrandum.Security.Commitment.Notes
+import Demonstrandum.Security.Commitment.Players
+import Demonstrandum.Security.Commitment.Referee
+import Demonstrandum.Security.Commitment.Replay
 import Demonstrandum.Security.GoalStatement
 import Demonstrandum.Security.Line
 import Demonstrandum.Security.Oracle
@@ -62,15 +66,15 @@ declaration is not seen.
 The list is the holes themselves and what is over them. The meaning of code rests on no
 hole: the interpreter and the core functions are real, and so are the games of the
 properties, which run the meaning of a scheme's code, the statement of a goal, which reads
-them, and the theorem from a route to it. The route of a commitment package is a record that
-holds its law, which is a hole, and the route of a package behind a line is over it. The
-route of a line and the bound of state restoration rest on no hole. When a hole is filled
+them, and the theorem from a route to it. No statement of the theory is over a hole: the
+route of a commitment package, the route of a package behind a line, the route of a line and
+the bound of state restoration are proved. What is left is the checks of the datum, the tag
+of a scheme, what a linked item reaches, the cost of code and the law of instantiation. When a hole is filled
 the list changes, and a declaration that should not rest on a hole and does is seen here.
 -/
 
 /--
-info: [Demonstrandum.cost, Demonstrandum.eval_instantiate, Demonstrandum.Package.committed_le,
-  Demonstrandum.Package.directRoute, Demonstrandum.Package.route, Quod.Datum.Def.check,
+info: [Demonstrandum.cost, Demonstrandum.eval_instantiate, Quod.Datum.Def.check,
   Quod.Datum.Description.check, Quod.Datum.Package.check, Quod.Datum.Scheme.tag,
   Quod.Datum.Store.reach]
 -/
