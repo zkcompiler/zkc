@@ -42,7 +42,7 @@ proved. A reduction's solver is a composition of the theory's constructions (the
 players of its routes), which code around the player is not; naming them needs the
 deployment of the scheme, which the datum does not hold yet. Owed with it: the local work of a solver, which no count of queries holds
 (a reduction that searches the problem's space with functions alone asks nothing): the
-claim will hold the cost of each reduction's code, by the hole `cost`, to a bound that the
+claim will hold the cost of each reduction's code (`cost`) to a bound that the
 goal states; until then a reader of a release reads the reduction's code for it.
 -/
 
