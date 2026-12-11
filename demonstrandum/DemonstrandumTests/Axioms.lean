@@ -53,6 +53,7 @@ import Quod.Datum.Scheme
 import Quod.Datum.Ty
 import Quod.Datum.Vocabulary
 import DemonstrandumTests.RestsOn
+import DemonstrandumTests.Security.EqualRatioComplete
 import DemonstrandumTests.Security.EqualRatioSound
 
 /-!
@@ -81,9 +82,13 @@ info: [Demonstrandum.cost, Demonstrandum.eval_instantiate, Quod.Datum.Def.check,
 #guard_msgs (whitespace := lax) in
 #rests_on_holes Demonstrandum Quod
 
-/-! The statement of a goal that is closed, of a scheme in code: nothing in its module rests
-on a hole, so the statement and its proof rest on the three axioms. -/
+/-! The statements of the two goals that are closed, of a scheme in code: nothing in their
+modules rests on a hole, so the statements and their proofs rest on the three axioms. -/
 
 /-- info: [] -/
 #guard_msgs in
 #rests_on_holes DemonstrandumTests.Security.EqualRatioSound
+
+/-- info: [] -/
+#guard_msgs in
+#rests_on_holes DemonstrandumTests.Security.EqualRatioComplete

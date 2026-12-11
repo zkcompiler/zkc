@@ -35,6 +35,10 @@ a claim and a witness and has won where they are in the relation and `prove` and
 `verify` do not end with an acceptance: a stop or a fault of either is a failure of the
 honest code.
 
+The two games have names apart from a scheme (`Model.sound`, `Model.complete`, with the
+honest run `Model.honest`): `soundness` and `completeness` only match the parameters of a
+scheme's entries and give them. A proof about a scheme states its game by the name.
+
 SKELETON: soundness and completeness are real. Owed: knowledge soundness and the two forms
 of zero knowledge, whose extractor and simulator are the theory's general constructions
 around a code part and read the deployment of the scheme (the programs of its description,
