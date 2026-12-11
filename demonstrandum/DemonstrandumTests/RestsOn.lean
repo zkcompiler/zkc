@@ -5,8 +5,9 @@ public meta import Lean.Elab.Command
 public meta import Lean.Util.CollectAxioms
 
 /-!
-A command for the test of what the libraries rest on: it asks the kernel's own account of
-every theorem and every definition of the modules of a library, and reads no source.
+Commands for the test of what the libraries rest on. They ask the environment after a build
+and read no source: the kernel's own account of every theorem and every definition of the
+modules of a library, and which modules publish an equation that Lean derived for them.
 -/
 
 open Lean Elab Command
@@ -38,3 +39,23 @@ elab "#rests_on_holes " roots:ident+ : command => do
     if axioms.contains ``sorryAx then onHoles := onHoles.push name
   unless found do throwError "no declaration in a module under these roots"
   logInfo m!"{onHoles.qsort Name.lt}"
+
+/-- Lists the modules, other than the one that declares it, whose published part holds a
+declaration below the name of one of the given functions: an equation of the function that
+Lean derived in that module, or a part of one. A proof that unfolds a recursive function makes
+Lean derive the equations of the whole recursion there. -/
+elab "#derives_equations_of " functions:ident+ : command => do
+  let environment ← getEnv
+  let functions := functions.map (·.getId)
+  for function in functions do
+    unless environment.contains function do throwError "no declaration {function}"
+  let mut modules : Array Name := #[]
+  for (name, _) in environment.constants.toList do
+    let some index := environment.getModuleIdxFor? name | continue
+    let bare := (privateToUserName? name).getD name
+    for function in functions do
+      if function.isPrefixOf bare && function != bare
+          && environment.getModuleIdxFor? function != some index then
+        let module := environment.header.moduleNames[index.toNat]!
+        unless modules.contains module do modules := modules.push module
+  logInfo m!"{modules.qsort Name.lt}"

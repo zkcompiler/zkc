@@ -1,6 +1,6 @@
 module
 
-public import Demonstrandum.Semantics.Spec.Eval
+public import Demonstrandum.Semantics.Steps
 
 /-!
 # A branch on a value that is not known
@@ -26,8 +26,7 @@ theorem evalStatement_branch_boolean {vocabulary : Vocabulary} (I : Interpretati
     (found : values[subject]? = some (.bool chosen)) :
     evalStatement I environment naturals (.branch type .boolean subject arms) indices values =
       evalArm I environment naturals arms (if chosen then 1 else 0) indices values := by
-  unfold evalStatement
-  rw [found]
+  rw [evalStatement_branch, found]
   cases chosen <;> rfl
 
 end

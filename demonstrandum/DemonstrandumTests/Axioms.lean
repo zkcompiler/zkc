@@ -41,6 +41,7 @@ import Demonstrandum.Semantics.Checked.Law
 import Demonstrandum.Semantics.Checked.Reads
 import Demonstrandum.Semantics.Checked.SafeLaws
 import Demonstrandum.Semantics.Spends
+import Demonstrandum.Semantics.Steps
 import Demonstrandum.Semantics.Format
 import Demonstrandum.Semantics.Instantiate
 import Demonstrandum.Semantics.Spec.Eval
@@ -120,3 +121,19 @@ commitment package and a line, with no assumption left: its modules rest on no h
 #guard_msgs in
 #rests_on_holes DemonstrandumTests.Theory.SameNumberSound DemonstrandumTests.Theory.Binding
   DemonstrandumTests.Theory.SameNumber
+
+/-! The modules that publish an equation of the interpreter that Lean derived for them: a
+proof there unfolds the interpreter, where it could rewrite by one step of it
+(`Demonstrandum.Semantics.Steps`). The list only gets shorter: a module is taken off it when
+its proofs are rewritten, and none is added. -/
+
+/--
+info: [Demonstrandum.Semantics.Spends, Demonstrandum.Semantics.Checked.Body,
+  Demonstrandum.Semantics.Checked.Expression, Demonstrandum.Semantics.Checked.Law,
+  Demonstrandum.Semantics.Checked.Operation, Demonstrandum.Semantics.Checked.Package]
+-/
+#guard_msgs (whitespace := lax) in
+#derives_equations_of Demonstrandum.evalStatement Demonstrandum.evalBody
+  Demonstrandum.evalStatements Demonstrandum.evalArm Demonstrandum.evalExpression
+  Demonstrandum.evalOperation Demonstrandum.eval Demonstrandum.evalPackage Demonstrandum.meaning
+  Demonstrandum.packageMeaning Demonstrandum.meanings Demonstrandum.packageMeanings
