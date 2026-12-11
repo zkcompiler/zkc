@@ -1,6 +1,7 @@
 module
 
 public import Demonstrandum.Semantics.Spec.Value
+public import Quod.Bytes.Natural
 
 /-!
 # The formats of values, and a coin from bytes
@@ -36,8 +37,8 @@ bytes after the one before. Every other type has no coin.
 
 The bytes are a list here, and an array of bytes only where a value is one and at the
 formats of the primitive types: the functions are structural recursions, which the kernel
-evaluates and a proof unfolds. The writer of a natural is written so here too, and it is
-the datum's own writer (`data_writeNat` in `Demonstrandum.Semantics.Format`).
+evaluates and a proof unfolds. A natural is written and read by the one writer and reader of
+a natural (`Quod.Bytes.Natural`), which the canonical bytes of the datum use too.
 
 SKELETON: real. The law that a read of what was written gives the value and the bytes after
 it is in `Demonstrandum.Semantics.Format`. Owed: that a read refuses every prefix that the
@@ -49,6 +50,7 @@ stated yet.
 namespace Demonstrandum
 
 open Quod.Datum
+open Quod.Datum.Bytes (writeNaturalWithin writeNatural readNatural)
 
 @[expose] public section
 
@@ -71,34 +73,6 @@ def Formats.readsBack {carrier : Carriers} (formats : Formats carrier) (profile 
 
 /-- A read from the front of bytes: the value and the bytes after it, or nothing. -/
 abbrev Reading := StateT (List UInt8) Option
-
-/-! ## Naturals -/
-
-/-- The digits of a natural, base 128, the low digit first, every digit but the last with its
-high bit set; `fuel` bounds the digits, and a natural below it has all of its digits. -/
-def writeNaturalWithin : (fuel : Nat) → Nat → List UInt8
-  | 0, _ => []
-  | fuel + 1, value =>
-    if value < 128 then [value.toUInt8]
-    else (value % 128 + 128).toUInt8 :: writeNaturalWithin fuel (value / 128)
-
-/-- A natural as the datum writes one: base 128, the low digit first, every digit but the
-last with its high bit set. -/
-def writeNatural (value : Nat) : List UInt8 :=
-  writeNaturalWithin (value + 1) value
-
-/-- A natural from the front of bytes. A digit with its high bit set is followed by the rest
-of the natural, which is not zero: a last digit of zero after other digits is a longer form of
-a smaller natural, and is refused. -/
-def readNatural : List UInt8 → Option (Nat × List UInt8)
-  | [] => none
-  | byte :: rest =>
-    if byte.toNat < 128 then some (byte.toNat, rest)
-    else
-      match readNatural rest with
-      | some (high, after) =>
-        if high = 0 then none else some (byte.toNat - 128 + 128 * high, after)
-      | none => none
 
 /-! ## The format of a value -/
 

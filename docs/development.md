@@ -29,6 +29,7 @@ root of the repository, which git ignores.
 
 | Module | Content |
 |---|---|
+| `Quod.Bytes.Natural` | the bytes of a natural: the one writer of a natural, and the reader of a list of bytes; the formats of values import it and nothing else of the bytes |
 | `Quod.Bytes.Frame` | the canonical bytes: the one form in which a datum is written, read and hashed |
 | `Quod.Bytes.Digest` | the digest of canonical bytes (SHA-256) |
 | `Quod.Datum.Key` | the key of a declaration of the vocabulary |
@@ -54,7 +55,7 @@ The folders of `Quod`, each importing only the ones above it:
 
 | Folder | Content |
 |---|---|
-| `Bytes` | the frame of canonical bytes and the digest; they know nothing of a datum |
+| `Bytes` | the bytes of a natural, the frame of canonical bytes and the digest; they know nothing of a datum |
 | `Datum` | the data that a statement is read against (keys, written types, vocabularies, definitions, code in hand, schemes), functions on it and the lemmas about those functions that the formal library reads, and under `Check` the checks of a vocabulary and of code; it imports no bytes |
 | `Description` | the description of an interaction, what it gives for each role, and its check |
 | `Codec` | the canonical bytes of the data |

@@ -54,6 +54,7 @@ import Demonstrandum.Substrate
 import Quod.Codec.Key
 import Quod.Codec.Ty
 import Quod.Bytes.Frame
+import Quod.Bytes.Natural
 import Quod.Datum.Check.Vocabulary
 import Quod.Datum.Check.Code
 import Quod.Description.Check
