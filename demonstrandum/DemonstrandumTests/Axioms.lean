@@ -31,6 +31,9 @@ import Demonstrandum.Semantics.Exits
 import Demonstrandum.Semantics.Spec.Cost
 import Demonstrandum.Semantics.Spec.Safe
 import Demonstrandum.Semantics.Checked.Class
+import Demonstrandum.Semantics.Checked.Strict
+import Demonstrandum.Semantics.Checked.Expression
+import Demonstrandum.Semantics.Checked.Operation
 import Demonstrandum.Semantics.Reads
 import Demonstrandum.Semantics.Safe
 import Demonstrandum.Semantics.Format

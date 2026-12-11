@@ -183,6 +183,19 @@ theorem Vocabulary.operationInScope?_of_holds {whole part : Vocabulary}
     rw [core, Option.none_or] at found
     exact Vocabulary.operation?_of_holds held found
 
+/-- A function in scope of the part is the same function in scope of the whole. -/
+theorem Vocabulary.functionInScope?_of_holds {whole part : Vocabulary}
+    (held : whole.holds part = true) {key : Key} {declaration : FunctionDecl}
+    (found : part.functionInScope? key = some declaration) :
+    whole.functionInScope? key = some declaration := by
+  unfold Vocabulary.functionInScope? at found ⊢
+  cases core : Core.vocabulary.function? key with
+  | some first => rw [core] at found; exact found
+  | none =>
+    rw [core, Option.none_or] at found
+    rw [Option.none_or]
+    exact Vocabulary.function?_of_holds held found
+
 end
 
 end Quod.Datum

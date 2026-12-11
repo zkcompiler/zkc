@@ -114,8 +114,9 @@ def PackageSafe (I : Interpretation vocabulary) (bindings : List (List Operation
 
 /-- What an environment owes the place of a body, at naturals: the interpretation's
 vocabulary holds the place's; the naturals and the families are as many as the place has;
-each family is of its class, in form, at every list of arguments of its arity; and what
-fills each slot and each package is safe at its signature. -/
+each family is of its class, in form, at every list of arguments; the signatures of the
+place's slots and packages are written over their own naturals and the place's families;
+and what fills each slot and each package is safe at its signature. -/
 structure Fits (I : Interpretation vocabulary) (place : Place)
     (bindings : List (List OperationKey)) (environment : Environment I) (naturals : List Nat) :
     Prop where
@@ -123,12 +124,44 @@ structure Fits (I : Interpretation vocabulary) (place : Place)
   naturals : naturals.length = place.naturals
   count : environment.families.length = place.families.length
   classes : ∀ position signature, place.families[position]? = some signature →
-    ∀ arguments : List Nat, arguments.length = signature.arity →
+    ∀ arguments : List Nat,
       ofClassForm vocabulary.coinType signature.bound
         (environment.families.getD position (fun _ => .tuple []) arguments) = true
+  slotsScoped : ∀ signature ∈ place.slots,
+    (signature.result :: signature.parameters).all
+      (·.wellScoped signature.naturals place.arities 0) = true
+  packagesScoped : ∀ signature ∈ place.packages,
+    (signature.state :: signature.parameters).all
+      (·.wellScoped signature.naturals place.arities 0) = true
   slots : List.Forall₂ (SlotSafe I bindings environment.families) place.slots environment.slots
   packages : List.Forall₂ (PackageSafe I bindings environment.families) place.packages
     environment.packages
+
+mutual
+
+/-- Whether a vocabulary holds that of every item of a definition in hand. -/
+def holdsTree (vocabulary : Vocabulary) : Resolved → Bool
+  | .mk code _ _ _ slots packages =>
+    vocabulary.holds code.vocabulary && holdsSlots vocabulary slots &&
+      holdsPackages vocabulary packages
+
+/-- Whether a vocabulary holds that of every item of a package in hand. -/
+def holdsPackageTree (vocabulary : Vocabulary) : ResolvedPackage → Bool
+  | .mk code _ _ _ slots packages =>
+    vocabulary.holds code.vocabulary && holdsSlots vocabulary slots &&
+      holdsPackages vocabulary packages
+
+/-- Whether a vocabulary holds that of every item under a list of slots. -/
+def holdsSlots (vocabulary : Vocabulary) : List (Resolved × List NatExpr) → Bool
+  | [] => true
+  | (filler, _) :: rest => holdsTree vocabulary filler && holdsSlots vocabulary rest
+
+/-- Whether a vocabulary holds that of every item under a list of packages. -/
+def holdsPackages (vocabulary : Vocabulary) : List (ResolvedPackage × List NatExpr) → Bool
+  | [] => true
+  | (filler, _) :: rest => holdsPackageTree vocabulary filler && holdsPackages vocabulary rest
+
+end
 
 end
 
