@@ -239,17 +239,17 @@ def declaresFirst : Unit → OracleComp Declaring (Handles Nat Byte × Option (L
 def constant : QueryImpl toyHash (StateT toyHash.QueryCache ProbComp) := ⟨fun _ => pure 3⟩
 
 example : (package.extraction 2 read drawn ∅ []).advantage givesOnly = 0 := by
-  simp only [Package.extraction, Game.search, play, givesOnly, tsub_zero]
+  simp only [Package.extraction, Package.extractionWorld, Game.search, play, givesOnly, tsub_zero]
   simp [StateT.run'_eq, StateT.run_bind, drawn, Package.logged, package,
     Seen.logOf, Seen.note, read, simulateQ_bind, QueryCache.cacheQuery]
 
 example : (package.extraction 2 read drawn ∅ []).advantage declaresAfter = 0 := by
-  simp only [Package.extraction, Game.search, play, declaresAfter, tsub_zero]
+  simp only [Package.extraction, Package.extractionWorld, Game.search, play, declaresAfter, tsub_zero]
   simp [StateT.run'_eq, StateT.run_bind, drawn, Package.logged, package,
     Seen.logOf, Seen.note, read, simulateQ_bind, QueryCache.cacheQuery]
 
 example : (package.extraction 2 read constant ∅ []).advantage declaresFirst = 1 := by
-  simp only [Package.extraction, Game.search, play, declaresFirst, tsub_zero]
+  simp only [Package.extraction, Package.extractionWorld, Game.search, play, declaresFirst, tsub_zero]
   simp [StateT.run'_eq, StateT.run_bind, constant, Package.logged, package,
     Seen.logOf, Seen.note, read, simulateQ_bind]
 

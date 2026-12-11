@@ -7,9 +7,11 @@ public import Demonstrandum.Security.Spec.Commitment
 
 A commitment taken note of keeps the log at which it was first seen: taking note of more
 commitments changes the log of none that was seen, and taking note of commitments that were
-all seen changes nothing. Among the first `messages` values a commitment's payload is the
-one extracted from its log, so resolving heard values puts each commitment beside that
-payload, and leaving the payloads out gives the values back.
+all seen changes nothing. Taking note of commitments removes no entry and adds at most one
+for each of them, beside the log of the note; a commitment just taken note of has the log
+of the note or the one it was seen with before. Among the first `messages` values a
+commitment's payload is the one extracted from its log, so resolving heard values puts each
+commitment beside that payload, and leaving the payloads out gives the values back.
 
 The compiled decision runs the check and then the old decision, answered from the table that
 the check gives. The answers of a table ask nothing of the hash. Where the table answers each
@@ -79,6 +81,67 @@ theorem Seen.logOf_note_of_isSome (log : QueryLog hash) {entry : (label : Label)
     (seen : Seen hash Label Com) (more : Handles Label Com) (found : (seen.lookup entry).isSome) :
     (seen.note log more).logOf entry = seen.logOf entry := by
   simp only [Seen.logOf, Seen.lookup_note_of_isSome log seen more found]
+
+/-- What is noted after taking note of more commitments was noted before, or is one of them
+beside the log of the note. -/
+theorem Seen.mem_note (log : QueryLog hash) :
+    ∀ (seen : Seen hash Label Com) (more : Handles Label Com) {noted},
+      noted ∈ seen.note log more → noted ∈ seen ∨ (noted.1 ∈ more ∧ noted.2 = log)
+  | _, [], _, member => Or.inl member
+  | seen, entry :: rest, noted, member => by
+    simp only [Seen.note] at member
+    rcases Seen.mem_note log _ rest member with member | ⟨within, same⟩
+    · split at member
+      · exact Or.inl member
+      · rcases List.mem_append.mp member with member | member
+        · exact Or.inl member
+        · rcases List.mem_singleton.mp member with rfl
+          exact Or.inr ⟨List.mem_cons_self, rfl⟩
+    · exact Or.inr ⟨List.mem_cons_of_mem _ within, same⟩
+
+/-- Taking note of commitments adds at most one entry for each of them. -/
+theorem Seen.length_note_le (log : QueryLog hash) :
+    ∀ (seen : Seen hash Label Com) (more : Handles Label Com),
+      (seen.note log more).length ≤ seen.length + more.length
+  | _, [] => by simp [Seen.note]
+  | seen, entry :: rest => by
+    simp only [Seen.note]
+    refine (Seen.length_note_le log _ rest).trans ?_
+    split
+    · simp only [List.length_cons]
+      omega
+    · simp only [List.length_append, List.length_cons, List.length_nil]
+      omega
+
+/-- Taking note of commitments removes none. -/
+theorem Seen.length_le_note (log : QueryLog hash) :
+    ∀ (seen : Seen hash Label Com) (more : Handles Label Com),
+      seen.length ≤ (seen.note log more).length
+  | _, [] => le_rfl
+  | seen, entry :: rest => by
+    simp only [Seen.note]
+    refine le_trans ?_ (Seen.length_le_note log _ rest)
+    split <;> simp
+
+/-- The log of a commitment just taken note of is the log of the note, or the one it was
+seen with before. -/
+theorem Seen.logOf_note_singleton (log : QueryLog hash) (seen : Seen hash Label Com)
+    (entry : (label : Label) × Com label) :
+    (seen.note log [entry]).logOf entry = log ∨
+      (entry, (seen.note log [entry]).logOf entry) ∈ seen := by
+  simp only [Seen.note, Seen.logOf]
+  split
+  · next found =>
+    right
+    obtain ⟨earlier, lookup⟩ := Option.isSome_iff_exists.mp found
+    rw [lookup, Option.getD_some]
+    obtain ⟨before, after, split, _⟩ := List.lookup_eq_some_iff.mp lookup
+    rw [split]
+    exact List.mem_append_right _ List.mem_cons_self
+  · next missing =>
+    left
+    rw [List.lookup_append]
+    simp [Option.not_isSome_iff_eq_none.mp missing]
 
 end Seen
 
