@@ -2,6 +2,7 @@ module
 
 public import Demonstrandum.Semantics.Spec.Signature
 import Quod.Bytes.Natural.Laws
+import Demonstrandum.Semantics.Value
 
 /-!
 # The laws of the formats

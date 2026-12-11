@@ -2,6 +2,7 @@ module
 
 public import Demonstrandum.Statement.GoalStatement
 public import Demonstrandum.Theory.Route
+import Demonstrandum.Game.Laws
 
 /-!
 # From a route to the statement of a goal

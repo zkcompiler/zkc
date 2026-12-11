@@ -2,6 +2,7 @@ module
 
 import Demonstrandum.Semantics.Spec.Kind
 import DemonstrandumTests.Unwritten
+import Demonstrandum.Semantics.Kind
 
 /-! The read of a kind of oracle message: the typed meaning of the function that the kind
 names, total at every label, and what a call of the same key computes. -/

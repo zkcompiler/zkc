@@ -5,6 +5,7 @@ import Demonstrandum.Semantics.Spec.Exits
 import Quod.Datum.Check.Code
 import Demonstrandum.Semantics.Checked.Law
 import DemonstrandumTests.KernelRfl
+import Demonstrandum.Semantics.Signature
 
 /-! The interpreter on small definitions over the core operations, one kind of statement at a
 time. Each meaning is computed: the equations are by evaluation, and where a stop is followed

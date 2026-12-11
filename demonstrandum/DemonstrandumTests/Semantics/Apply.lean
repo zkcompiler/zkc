@@ -2,6 +2,7 @@ module
 
 import DemonstrandumTests.Unwritten
 import Demonstrandum.Semantics.Spec.Signature
+import Demonstrandum.Semantics.Signature
 
 /-! A typed function at a symbolic length, called as the interpreter calls it: by its key, on
 a list of written values. -/

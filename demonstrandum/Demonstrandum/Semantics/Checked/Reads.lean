@@ -1,6 +1,7 @@
 module
 
 public import Demonstrandum.Semantics.Checked.Safe
+import Demonstrandum.Semantics.Value
 
 /-!
 # Values that read at types, by position
