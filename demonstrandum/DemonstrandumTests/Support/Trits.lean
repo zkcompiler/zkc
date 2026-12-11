@@ -4,8 +4,9 @@ public import Demonstrandum.Semantics.Spec.Format
 
 /-!
 Real formats of a small carrier for the tests: a trit is one byte, which depends on the
-profile. They read back what they write at every profile, so a law that assumes it of the
-formats of the primitive types has an instance.
+profile. They read back what they write at every profile, and they accept nothing but what
+they write, so a law that assumes either of the formats of the primitive types has an
+instance.
 -/
 
 open Demonstrandum
@@ -49,6 +50,40 @@ theorem tritOfByte_tritByte (profile : Nat) (value : Fin 3) :
 theorem trits_readsBack (profile : Nat) : trits.readsBack profile := by
   intro key value rest
   simp [trits, ByteArray.data_append, tritOfByte_tritByte]
+
+/-- A byte that is a trit at a profile is the byte of that trit. -/
+theorem tritByte_of_tritOfByte (profile : Nat) (byte : UInt8) (value : Fin 3)
+    (read : tritOfByte profile byte = some value) : tritByte profile value = byte := by
+  unfold tritOfByte at read
+  unfold tritByte
+  have bound := byte.toNat_lt
+  by_cases zero : profile = 0
+  all_goals
+    simp only [zero, ↓reduceIte] at read ⊢
+    split at read
+    · obtain rfl := Option.some.inj read
+      apply UInt8.toNat_inj.mp
+      simp only [Nat.toUInt8, UInt8.toNat_ofNat']
+      omega
+    · cases read
+
+/-- The formats of trits accept nothing but what they write, at every profile: bytes from
+which a trit is read are its byte, followed by the bytes that are left. -/
+theorem trits_canonical (profile : Nat) : trits.canonical profile := by
+  intro key bytes value rest read
+  simp only [trits] at read
+  split at read
+  · rename_i byte after whole
+    cases reads : tritOfByte profile byte with
+    | none => simp [reads] at read
+    | some found =>
+      simp only [reads, Option.map_some, Option.some.injEq] at read
+      obtain ⟨sameValue, sameRest⟩ := Prod.mk.inj read
+      subst value rest
+      apply ByteArray.ext
+      rw [ByteArray.data_append, ← Array.toList_inj]
+      simp [whole, trits, tritByte_of_tritOfByte profile byte found reads]
+  · cases read
 
 end DemonstrandumTests
 

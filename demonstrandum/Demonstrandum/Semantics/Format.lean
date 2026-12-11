@@ -14,11 +14,20 @@ bytes of a value, followed by any bytes, is the value and those bytes
 (`formatRead_formatWrite`), and two values with the same bytes are the same value
 (`formatWrite_injective`).
 
+The converse holds at every ground type, data or not. Where the formats of the primitive
+types at a profile accept nothing but what they write (`Formats.canonical`), so does the read
+of every ground type: bytes from which a value is read are the bytes of that value, followed
+by the bytes that are left (`readValue_canonical`). So a value has one sequence of bytes
+(`readValue_injective`), and with both laws the read of a type of data is the inverse of its
+write (`readValue_eq_some_iff`).
+
 A natural is read back as it is written, by the one writer and reader of a natural, which
 the canonical bytes of the datum use too; that law is a law of bytes
 (`Quod.Bytes.Natural.Laws`). A read of a
 sequence, which goes through its positions in order, takes every item where each item is
-read from the bytes that the one before it leaves (`collect_reads`).
+read from the bytes that the one before it leaves (`collect_reads`), and where each item's
+read takes only the bytes of its item, a read of the whole has read the bytes of its items
+(`collect_canonical`).
 
 SKELETON: real.
 -/
@@ -26,7 +35,8 @@ SKELETON: real.
 namespace Demonstrandum
 
 open Quod.Datum
-open Quod.Datum.Bytes (writeNaturalWithin writeNatural readNatural readNatural_writeNatural)
+open Quod.Datum.Bytes (writeNaturalWithin writeNatural readNatural readNatural_writeNatural
+  readNatural_canonical)
 
 public section
 
@@ -84,6 +94,82 @@ theorem collect_reads {σ : Type} {length : Nat} {β : Fin length → Type}
     (fun index below => by simp at below)
   have start : state (length - length) = state 0 := by rw [Nat.sub_self]
   rw [start] at whole
+  exact whole
+
+/-- The positions from `length - remaining` on, read in order from `start`, where each
+position's read takes the bytes of the value it gives and nothing else: where the whole gives
+values and leaves `final`, the values agree with those collected before, and `start` is the
+bytes of the values from `length - remaining` on, followed by `final`. -/
+theorem collectFrom_canonical {α : Type} {length : Nat} {β : Fin length → Type}
+    (each : (position : Fin length) → StateT (List α) Option (β position))
+    (written : (position : Fin length) → β position → List α)
+    (canonical : ∀ (position : Fin length) (before : List α) (value : β position)
+      (after : List α), each position before = some (value, after) →
+        before = written position value ++ after) :
+    (remaining : Nat) → (collected : Array ((position : Fin length) × β position)) →
+    (within : remaining ≤ length) → (size : collected.size = length - remaining) →
+    (inOrder : ∀ (index : Nat) (below : index < collected.size),
+      (collected[index]'below).1.val = index) →
+    (start : List α) → (value : (position : Fin length) → β position) → (final : List α) →
+    collectFrom each collected remaining within size inOrder start = some (value, final) →
+    (∀ (index : Nat) (below : index < collected.size),
+      value (collected[index]'below).1 = (collected[index]'below).2) ∧
+    start = ((List.ofFn fun position => written position (value position)).drop
+      (length - remaining)).flatten ++ final
+  | 0, collected, _, _, inOrder, start, value, final, read => by
+    simp only [collectFrom] at read
+    change some (_, start) = some (value, final) at read
+    obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj read)
+    refine ⟨fun index below => ?_, ?_⟩
+    · have same : collected[(collected[index]'below).1.val]'(by
+          rw [inOrder index below]; exact below) = collected[index]'below := by
+        simp only [inOrder index below]
+      exact second_of_eq _ _ _ same _
+    · rw [List.drop_eq_nil_of_le (by simp), List.flatten_nil, List.nil_append]
+  | remaining + 1, collected, within, _, _, start, value, final, read => by
+    simp only [collectFrom] at read
+    change (each _ start).bind _ = _ at read
+    cases first : each ⟨length - (remaining + 1), by omega⟩ start with
+    | none => rw [first] at read; cases read
+    | some pair =>
+      obtain ⟨item, after⟩ := pair
+      rw [first, Option.bind_some] at read
+      obtain ⟨agrees, rest⟩ := collectFrom_canonical each written canonical remaining _ _ _ _
+        after value final read
+      have last := agrees collected.size (by simp)
+      rw [Array.getElem_push_eq] at last
+      change value ⟨length - (remaining + 1), _⟩ = item at last
+      refine ⟨fun index below => ?_, ?_⟩
+      · have kept := agrees index (by simp; omega)
+        rw [Array.getElem_push_lt below] at kept
+        exact kept
+      · rw [canonical _ start item after first, ← last, rest]
+        have split : (List.ofFn fun position => written position (value position)).drop
+            (length - (remaining + 1)) =
+            written ⟨length - (remaining + 1), by omega⟩
+                (value ⟨length - (remaining + 1), by omega⟩) ::
+              (List.ofFn fun position => written position (value position)).drop
+                (length - remaining) := by
+          rw [List.drop_eq_getElem_cons (by simp; omega)]
+          simp only [List.getElem_ofFn]
+          congr 2
+          omega
+        rw [split, List.flatten_cons, List.append_assoc]
+
+/-- Where each position's read takes the bytes of the value it gives and nothing else, a read
+of the whole sequence that gives values has read the bytes of those values, in order. -/
+theorem collect_canonical {α : Type} {length : Nat} {β : Fin length → Type}
+    (each : (position : Fin length) → StateT (List α) Option (β position))
+    (written : (position : Fin length) → β position → List α)
+    (canonical : ∀ (position : Fin length) (before : List α) (value : β position)
+      (after : List α), each position before = some (value, after) →
+        before = written position value ++ after)
+    (start : List α) (value : (position : Fin length) → β position) (final : List α)
+    (read : collect (m := StateT (List α) Option) length each start = some (value, final)) :
+    start = (List.ofFn fun position => written position (value position)).flatten ++ final := by
+  have whole := (collectFrom_canonical each written canonical length (Array.mkEmpty length)
+    (Nat.le_refl _) (by simp) (fun index below => by simp at below) start value final read).2
+  rw [Nat.sub_self, List.drop_zero] at whole
   exact whole
 
 /-! ## The format of a value -/
@@ -179,7 +265,8 @@ theorem readAny_writeAny (formats : Formats carrier) (profile : Nat)
   | [], _, value, _ => nomatch value
   | type :: _, data, .inl value, rest => by
     rw [isDataAll, Bool.and_eq_true] at data
-    simp only [writeAny, readAny, readValue_writeValue formats profile lawful type data.1 value rest]
+    simp only [writeAny, readAny,
+      readValue_writeValue formats profile lawful type data.1 value rest]
     rfl
   | _ :: others, data, .inr value, rest => by
     rw [isDataAll, Bool.and_eq_true] at data
@@ -188,6 +275,170 @@ theorem readAny_writeAny (formats : Formats carrier) (profile : Nat)
 termination_by structural types => types
 
 end
+
+/-! ## What a read accepts -/
+
+mutual
+
+/-- Where the formats of the primitive types at a profile accept nothing but what they write,
+so does the read of a value of every ground type: bytes from which a value is read are the
+bytes of that value, followed by the bytes that are left. A handle is never read, so the law
+holds at every type, data or not. -/
+theorem readValue_canonical (formats : Formats carrier) (profile : Nat)
+    (canonical : formats.canonical profile) :
+    (type : GroundTy) → (bytes : List UInt8) → (value : El carrier type) → (rest : List UInt8) →
+      readValue formats profile type bytes = some (value, rest) →
+        bytes = writeValue formats profile type value ++ rest
+  | .bool, _, _, _, read => by
+    simp only [readValue] at read
+    split at read
+    · obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj read)
+      rfl
+    · obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj read)
+      rfl
+    · cases read
+  | .nat, bytes, value, rest, read => readNatural_canonical bytes value rest read
+  | .bounded _, bytes, _, _, read => by
+    simp only [readValue] at read
+    split at read
+    · rename_i natural after reads
+      split at read
+      · obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj read)
+        exact readNatural_canonical bytes natural after reads
+      · cases read
+    · cases read
+  | .bytes, bytes, _, _, read => by
+    simp only [readValue] at read
+    split at read
+    · rename_i length after reads
+      split at read
+      · rename_i enough
+        obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj read)
+        have size : (⟨(after.take length).toArray⟩ : ByteArray).size = length := by
+          simp [ByteArray.size, enough]
+        rw [readNatural_canonical bytes length after reads]
+        simp only [writeValue, size, List.append_assoc]
+        simp
+      · cases read
+    · cases read
+  | .primitive key, bytes, value, rest, read => by
+    simp only [readValue] at read
+    cases reads : formats.read profile key ⟨bytes.toArray⟩ with
+    | none => rw [reads] at read; cases read
+    | some pair =>
+      obtain ⟨found, after⟩ := pair
+      simp only [reads, Option.map_some, Option.some.injEq] at read
+      obtain ⟨sameValue, sameRest⟩ := Prod.mk.inj read
+      subst value rest
+      have whole := congrArg (fun array : ByteArray => array.data.toList)
+        (canonical key _ found after reads)
+      simp only [ByteArray.data_append, Array.toList_append] at whole
+      exact whole
+  | .sequence _ item, bytes, value, rest, read => by
+    rw [writeValue]
+    exact collect_canonical (fun position => readValue formats profile (item position))
+      (fun position => writeValue formats profile (item position))
+      (fun position => readValue_canonical formats profile canonical (item position))
+      bytes value rest read
+  | .tuple items, bytes, values, rest, read =>
+    readAll_canonical formats profile canonical items bytes values rest read
+  | .variant cases, bytes, value, rest, read => by
+    simp only [readValue] at read
+    split at read
+    · rename_i position after reads
+      obtain ⟨same, payload⟩ :=
+        readAny_canonical formats profile canonical cases position after value rest read
+      rw [readNatural_canonical bytes position after reads, payload, same, writeValue,
+        List.append_assoc]
+    · cases read
+  | .handle _ _ _, _, _, _, read => nomatch read
+termination_by structural type => type
+
+/-- Bytes from which the values of a tuple are read are the bytes of those values, followed by
+the bytes that are left. -/
+theorem readAll_canonical (formats : Formats carrier) (profile : Nat)
+    (canonical : formats.canonical profile) :
+    (types : List GroundTy) → (bytes : List UInt8) → (values : ElAll carrier types) →
+    (rest : List UInt8) → readAll formats profile types bytes = some (values, rest) →
+      bytes = writeAll formats profile types values ++ rest
+  | [], bytes, _, _, read => by
+    change some ((), bytes) = some _ at read
+    obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj read)
+    rfl
+  | type :: others, bytes, _, _, read => by
+    simp only [readAll] at read
+    split at read
+    · rename_i first after reads
+      split at read
+      · rename_i remaining left readsRest
+        obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj read)
+        rw [readValue_canonical formats profile canonical type bytes first after reads,
+          readAll_canonical formats profile canonical others after remaining left readsRest,
+          writeAll, List.append_assoc]
+      · cases read
+    · cases read
+termination_by structural types => types
+
+/-- Bytes from which a value of a variant is read at a position are the bytes of its payload,
+followed by the bytes that are left, and the position is the position of its case. -/
+theorem readAny_canonical (formats : Formats carrier) (profile : Nat)
+    (canonical : formats.canonical profile) :
+    (types : List GroundTy) → (position : Nat) → (bytes : List UInt8) →
+    (value : ElAny carrier types) → (rest : List UInt8) →
+    readAny formats profile types position bytes = some (value, rest) →
+      position = (writeAny formats profile types value).1 ∧
+        bytes = (writeAny formats profile types value).2 ++ rest
+  | [], _, _, _, _, read => nomatch read
+  | type :: _, 0, bytes, value, rest, read => by
+    rw [readAny] at read
+    cases reads : readValue formats profile type bytes with
+    | none => rw [reads] at read; cases read
+    | some pair =>
+      obtain ⟨found, after⟩ := pair
+      simp only [reads, Option.map_some, Option.some.injEq] at read
+      obtain ⟨sameValue, sameRest⟩ := Prod.mk.inj read
+      subst value rest
+      exact ⟨rfl, readValue_canonical formats profile canonical type bytes found after reads⟩
+  | _ :: others, position + 1, bytes, value, rest, read => by
+    rw [readAny] at read
+    cases reads : readAny formats profile others position bytes with
+    | none => rw [reads] at read; cases read
+    | some pair =>
+      obtain ⟨found, after⟩ := pair
+      simp only [reads, Option.map_some, Option.some.injEq] at read
+      obtain ⟨sameValue, sameRest⟩ := Prod.mk.inj read
+      subst value rest
+      obtain ⟨same, payload⟩ :=
+        readAny_canonical formats profile canonical others position bytes found after reads
+      exact ⟨congrArg (· + 1) same, payload⟩
+termination_by structural types => types
+
+end
+
+/-- Where the formats of the primitive types at a profile accept nothing but what they write,
+a value has one sequence of bytes: two byte strings from which the same value is read, with
+the same bytes after it, are the same. -/
+theorem readValue_injective (formats : Formats carrier) (profile : Nat)
+    (canonical : formats.canonical profile) (type : GroundTy) (first second : List UInt8)
+    (value : El carrier type) (rest : List UInt8)
+    (readFirst : readValue formats profile type first = some (value, rest))
+    (readSecond : readValue formats profile type second = some (value, rest)) :
+    first = second :=
+  (readValue_canonical formats profile canonical type first value rest readFirst).trans
+    (readValue_canonical formats profile canonical type second value rest readSecond).symm
+
+/-- Where the formats of the primitive types at a profile read back what they write and accept
+nothing else, the read of a value of a type of data is the inverse of its write: it gives a
+value and the bytes after it exactly where the bytes are the bytes of that value followed by
+those bytes. -/
+theorem readValue_eq_some_iff (formats : Formats carrier) (profile : Nat)
+    (lawful : formats.readsBack profile) (canonical : formats.canonical profile)
+    (type : GroundTy) (data : isData type = true) (bytes : List UInt8)
+    (value : El carrier type) (rest : List UInt8) :
+    readValue formats profile type bytes = some (value, rest) ↔
+      bytes = writeValue formats profile type value ++ rest :=
+  ⟨readValue_canonical formats profile canonical type bytes value rest, fun written =>
+    written ▸ readValue_writeValue formats profile lawful type data value rest⟩
 
 /-! ## The core functions of the formats -/
 
