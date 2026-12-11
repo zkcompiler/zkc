@@ -164,7 +164,7 @@ theorem Hearing.errorsInside_blockFrom (draw : Nat → (type : CoinType) → See
 /-- A candidate after one step taken back across it. -/
 @[simp] theorem Backward.along_singleton {Claim Output Witness OutputWitness Candidate : Type}
     (back : Backward Message CoinType Coin Claim Output Witness OutputWitness Candidate)
-    (claim : Claim) (before : Path Message CoinType Coin) (step : Step Message CoinType Coin)
+    (claim : Claim) (before : Path Message CoinType Coin) (step : Path.Step Message CoinType Coin)
     (candidate : Candidate) :
     back.along claim before [step] candidate = back.step claim before step candidate := rfl
 

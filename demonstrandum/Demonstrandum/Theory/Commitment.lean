@@ -50,7 +50,7 @@ variable {ι τ : Type} {hash : OracleSpec.{0, 0} ι} {Plain Label CoinType : Ty
   {Opening Claim View Output Witness OutputWitness : Type}
 
 /-- A commitment package for oracle messages, with an opening of one message. -/
-structure Package {ι : Type} (hash : OracleSpec.{0, 0} ι) (Plain Label : Type)
+structure CommitmentPackage {ι : Type} (hash : OracleSpec.{0, 0} ι) (Plain Label : Type)
     (Position Reply Com Payload : Label → Type) (Opening : Type) where
   /-- The opening as a value that is heard. -/
   opening : Plain → Option Opening
@@ -90,9 +90,9 @@ def Seen.logOf (seen : Seen hash Label Com) (entry : (label : Label) × Com labe
 
 end Seen
 
-namespace Package
+namespace CommitmentPackage
 
-variable (package : Package hash Plain Label Position Reply Com Payload Opening)
+variable (package : CommitmentPackage hash Plain Label Position Reply Com Payload Opening)
 
 /-- The compiled interaction of a package. -/
 def compile [DecidableEq Label]
@@ -222,7 +222,8 @@ noncomputable def nonInteractive {Bytes : Type} [DecidableEq Bytes]
 
 /-- The ideal game of a package's commitments: state restoration of the ideal interaction,
 with the commitment as the salt of a payload. -/
-noncomputable def ideal (_package : Package hash Plain Label Position Reply Com Payload Opening)
+noncomputable def ideal (_package : CommitmentPackage hash Plain Label Position Reply Com Payload
+    Opening)
     (names : NamedInteraction Plain Label CoinType Coin Position Reply Claim View Output)
     (drawing : Drawing CoinType Coin)
     (read : (label : Label) → Payload label → Position label → Reply label)
@@ -368,7 +369,7 @@ def extractionCounts (messages : Nat) (budget : Budget) : Budget := fun counted 
 
 end Games
 
-end Package
+end CommitmentPackage
 
 end
 

@@ -150,11 +150,11 @@ section Attach
 variable {ι : Type} {hash : OracleSpec.{0, 0} ι} {Plain Label : Type}
   {Position Reply Com Payload : Label → Type} {Opening : Type}
   [DecidableEq Label] [∀ label, DecidableEq (Com label)]
-  (package : Package hash Plain Label Position Reply Com Payload Opening)
+  (package : CommitmentPackage hash Plain Label Position Reply Com Payload Opening)
 
 /-- A heard value with its commitment beside the payload extracted from the log at which the
 commitment was seen. -/
-def Package.attach (seen : Seen hash Label Com) :
+def CommitmentPackage.attach (seen : Seen hash Label Com) :
     Heard Plain Label Com → Heard Plain Label (Salted Com Payload)
   | .plain value => .plain value
   | .oracle label commitment =>
@@ -162,7 +162,8 @@ def Package.attach (seen : Seen hash Label Com) :
 
 /-- A commitment with its label beside the payload extracted from the log at which it was
 seen. -/
-def Package.attachHandle (seen : Seen hash Label Com) (entry : (label : Label) × Com label) :
+def CommitmentPackage.attachHandle (seen : Seen hash Label Com) (entry : (label : Label) × Com
+    label) :
     (label : Label) × Salted Com Payload label :=
   ⟨entry.1, (entry.2, package.extract entry.1 entry.2 (seen.logOf entry))⟩
 
@@ -174,88 +175,94 @@ def Heard.withoutPayload : Heard Plain Label (Salted Com Payload) → Heard Plai
 
 /-- Heard values among the first `messages` have their commitments beside the payloads of their
 logs. -/
-theorem Package.resolve_eq_map (messages : Nat) (seen : Seen hash Label Com) :
+theorem CommitmentPackage.resolve_eq_map (messages : Nat) (seen : Seen hash Label Com) :
     ∀ (index : Nat) (heard : List (Heard Plain Label Com)), index + heard.length ≤ messages →
       package.resolve messages seen index heard = heard.map (package.attach seen)
   | _, [], _ => rfl
   | index, .plain value :: rest, short => by
-    simp only [Package.resolve, List.map_cons, Package.attach]
-    rw [Package.resolve_eq_map messages seen (index + 1) rest (by simp at short; omega)]
+    simp only [CommitmentPackage.resolve, List.map_cons, CommitmentPackage.attach]
+    rw [CommitmentPackage.resolve_eq_map messages seen (index + 1) rest (by simp at short; omega)]
   | index, .oracle label commitment :: rest, short => by
     have within : index < messages := by simp at short; omega
-    simp only [Package.resolve, List.map_cons, Package.attach, Package.payloadAt, within,
+    simp only [CommitmentPackage.resolve, List.map_cons, CommitmentPackage.attach,
+        CommitmentPackage.payloadAt, within,
       ↓reduceIte]
-    rw [Package.resolve_eq_map messages seen (index + 1) rest (by simp at short; omega)]
+    rw [CommitmentPackage.resolve_eq_map messages seen (index + 1) rest (by simp at short; omega)]
 
 /-- A path among the first `messages` heard values has its commitments beside the payloads of
 their logs. -/
-theorem Package.resolvePath_eq_map {CoinType : Type} {Coin : CoinType → Type} (messages : Nat)
+theorem CommitmentPackage.resolvePath_eq_map {CoinType : Type} {Coin : CoinType → Type} (messages :
+    Nat)
     (seen : Seen hash Label Com) :
     ∀ (index : Nat) (path : Path (Heard Plain Label Com) CoinType Coin),
       index + (Path.messages path).length ≤ messages →
-      package.resolvePath messages seen index path = path.map (Step.map (package.attach seen))
+      package.resolvePath messages seen index path = path.map (Path.Step.map (package.attach seen))
   | _, [], _ => rfl
   | index, .coin type value :: rest, short => by
-    simp only [Package.resolvePath, List.map_cons, Step.map]
-    rw [Package.resolvePath_eq_map messages seen index rest (by simpa [Path.messages] using short)]
+    simp only [CommitmentPackage.resolvePath, List.map_cons, Path.Step.map]
+    rw [CommitmentPackage.resolvePath_eq_map messages seen index rest (by simpa [Path.messages]
+        using short)]
   | index, .heard (.plain value) :: rest, short => by
-    simp only [Package.resolvePath, List.map_cons, Step.map, Package.attach]
-    rw [Package.resolvePath_eq_map messages seen (index + 1) rest
+    simp only [CommitmentPackage.resolvePath, List.map_cons, Path.Step.map,
+        CommitmentPackage.attach]
+    rw [CommitmentPackage.resolvePath_eq_map messages seen (index + 1) rest
       (by simp [Path.messages] at short; omega)]
   | index, .heard (.oracle label commitment) :: rest, short => by
     have within : index < messages := by simp [Path.messages] at short; omega
-    simp only [Package.resolvePath, List.map_cons, Step.map, Package.attach, Package.payloadAt,
+    simp only [CommitmentPackage.resolvePath, List.map_cons, Path.Step.map,
+        CommitmentPackage.attach, CommitmentPackage.payloadAt,
       within, ↓reduceIte]
-    rw [Package.resolvePath_eq_map messages seen (index + 1) rest
+    rw [CommitmentPackage.resolvePath_eq_map messages seen (index + 1) rest
       (by simp [Path.messages] at short; omega)]
 
 /-- The handles of heard values with payloads are their handles with payloads. -/
-theorem Package.handles_map_attach (seen : Seen hash Label Com) :
+theorem CommitmentPackage.handles_map_attach (seen : Seen hash Label Com) :
     ∀ heard : List (Heard Plain Label Com),
       Heard.handles (heard.map (package.attach seen)) =
         (Heard.handles heard).map (package.attachHandle seen)
   | [] => rfl
   | .plain _ :: rest => by
-    simp only [List.map_cons, Package.attach, Heard.handles]
-    exact Package.handles_map_attach seen rest
+    simp only [List.map_cons, CommitmentPackage.attach, Heard.handles]
+    exact CommitmentPackage.handles_map_attach seen rest
   | .oracle _ _ :: rest => by
-    simp only [List.map_cons, Package.attach, Heard.handles, Package.attachHandle]
-    rw [Package.handles_map_attach seen rest]
+    simp only [List.map_cons, CommitmentPackage.attach, Heard.handles,
+        CommitmentPackage.attachHandle]
+    rw [CommitmentPackage.handles_map_attach seen rest]
 
 /-- A heard value with its payload has the name it has without. -/
-theorem Package.named_attach (seen : Seen hash Label Com) (name : Nat) :
+theorem CommitmentPackage.named_attach (seen : Seen hash Label Com) (name : Nat) :
     (heard : Heard Plain Label Com) → (package.attach seen heard).named name = heard.named name
   | .plain _ => rfl
   | .oracle _ _ => rfl
 
 /-- Leaving the payload out undoes putting it beside the commitment. -/
-theorem Package.withoutPayload_attach (seen : Seen hash Label Com) :
+theorem CommitmentPackage.withoutPayload_attach (seen : Seen hash Label Com) :
     (heard : Heard Plain Label Com) → Heard.withoutPayload (package.attach seen heard) = heard
   | .plain _ => rfl
   | .oracle _ _ => rfl
 
 /-- Leaving the payloads out undoes resolving heard values. -/
-theorem Package.map_withoutPayload_resolve (messages : Nat) (seen : Seen hash Label Com) :
+theorem CommitmentPackage.map_withoutPayload_resolve (messages : Nat) (seen : Seen hash Label Com) :
     ∀ (index : Nat) (heard : List (Heard Plain Label Com)),
       (package.resolve messages seen index heard).map Heard.withoutPayload = heard
   | _, [] => rfl
   | index, .plain _ :: rest => by
-    simp only [Package.resolve, List.map_cons, Heard.withoutPayload]
-    rw [Package.map_withoutPayload_resolve messages seen (index + 1) rest]
+    simp only [CommitmentPackage.resolve, List.map_cons, Heard.withoutPayload]
+    rw [CommitmentPackage.map_withoutPayload_resolve messages seen (index + 1) rest]
   | index, .oracle _ _ :: rest => by
-    simp only [Package.resolve, List.map_cons, Heard.withoutPayload]
-    rw [Package.map_withoutPayload_resolve messages seen (index + 1) rest]
+    simp only [CommitmentPackage.resolve, List.map_cons, Heard.withoutPayload]
+    rw [CommitmentPackage.map_withoutPayload_resolve messages seen (index + 1) rest]
 
 /-- Resolving reads the logs only of the commitments among the first `messages` values. -/
-theorem Package.resolve_congr (messages : Nat) (seen other : Seen hash Label Com) :
+theorem CommitmentPackage.resolve_congr (messages : Nat) (seen other : Seen hash Label Com) :
     ∀ (index : Nat) (heard : List (Heard Plain Label Com)),
       (∀ entry ∈ Heard.handles (heard.take (messages - index)),
         seen.logOf entry = other.logOf entry) →
       package.resolve messages seen index heard = package.resolve messages other index heard
   | _, [], _ => rfl
   | index, .plain value :: rest, same => by
-    simp only [Package.resolve]
-    rw [Package.resolve_congr messages seen other (index + 1) rest fun entry member =>
+    simp only [CommitmentPackage.resolve]
+    rw [CommitmentPackage.resolve_congr messages seen other (index + 1) rest fun entry member =>
       same entry ?_]
     rcases Nat.lt_or_ge index messages with within | beyond
     · rw [show messages - index = (messages - (index + 1)) + 1 by omega, List.take_succ_cons]
@@ -263,16 +270,17 @@ theorem Package.resolve_congr (messages : Nat) (seen other : Seen hash Label Com
     · rw [show messages - (index + 1) = 0 by omega] at member
       simp [Heard.handles] at member
   | index, .oracle label commitment :: rest, same => by
-    simp only [Package.resolve, Package.payloadAt]
+    simp only [CommitmentPackage.resolve, CommitmentPackage.payloadAt]
     rcases Nat.lt_or_ge index messages with within | beyond
     · have split : messages - index = (messages - (index + 1)) + 1 := by omega
       rw [split, List.take_succ_cons] at same
       simp only [within, ↓reduceIte, same ⟨label, commitment⟩ List.mem_cons_self]
-      rw [Package.resolve_congr messages seen other (index + 1) rest fun entry member =>
+      rw [CommitmentPackage.resolve_congr messages seen other (index + 1) rest fun entry member =>
         same entry (List.mem_cons_of_mem _ member)]
     · have outside : ¬ index < messages := by omega
       simp only [outside, ↓reduceIte]
-      rw [Package.resolve_congr messages seen other (index + 1) rest fun entry member => by
+      rw [CommitmentPackage.resolve_congr messages seen other (index + 1) rest fun entry member =>
+          by
         rw [show messages - (index + 1) = 0 by omega] at member
         simp [Heard.handles] at member]
 
@@ -386,8 +394,8 @@ variable {ι τ : Type} {hash : OracleSpec.{0, 0} ι} {Plain Label CoinType : Ty
 
 /-- The compiled decision under a world of the hash: the check against the commitments heard,
 and then, at the table that it gives, the old decision answered from the table. -/
-theorem Package.run_simulateQ_decision
-    (package : Package hash Plain Label Position Reply Com Payload Opening)
+theorem CommitmentPackage.run_simulateQ_decision
+    (package : CommitmentPackage hash Plain Label Position Reply Com Payload Opening)
     (names : NamedInteraction Plain Label CoinType Coin Position Reply Claim View Output)
     {σ : Type} (world : QueryImpl hash (StateT σ ProbComp)) (claim : Claim) (view : View)
     (handles : Handles Label Com) (last : Plain) (state : σ) :
@@ -400,7 +408,7 @@ theorem Package.run_simulateQ_decision
             (simulateQ (tableAnswers table)
               (decideWith (byPosition handles) (names.decision claim view)).run).join, found.2)) <$>
           (simulateQ world (package.check handles opening).run).run state := by
-  simp only [Package.compile]
+  simp only [CommitmentPackage.compile]
   cases package.opening last with
   | none => rfl
   | some opening =>

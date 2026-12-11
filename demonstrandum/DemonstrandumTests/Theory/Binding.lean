@@ -43,10 +43,10 @@ def classes : List (Key × (List Nat → Bool)) := [(hashed, fun _ => true)]
 earlier answer or a commitment already declared with at most their number over the size of
 the range, and the one draw of the check gives the commitment given with one over it. -/
 noncomputable def loss (budget : Budget) : ENNReal :=
-  ((budget hashed * (budget hashed + budget Package.declared) + 1 : Nat) : ENNReal) / 256
+  ((budget hashed * (budget hashed + budget CommitmentPackage.declared) + 1 : Nat) : ENNReal) / 256
 
 /-- The state of the hash in the game of the package. -/
-abbrev State : Type := Package.Trace toyHash.QueryCache toyHash Nat Byte
+abbrev State : Type := CommitmentPackage.Trace toyHash.QueryCache toyHash Nat Byte
 
 /-- What the state of the hash keeps while no draw of the hash has given an answer of an
 earlier draw or a commitment noted. -/
@@ -175,8 +175,8 @@ theorem verdict_single (label : Nat) (commitment : Fin 256) (opening : List Nat)
           opening.getD position 0 ≠ read label (package.extract label commitment
             ((state.2.2.note state.2.1 [⟨label, commitment⟩]).logOf ⟨label, commitment⟩))
               position)) <$>
-        (Package.logged (Label := Nat) (Com := Byte) drawn opening).run state := by
-  simp only [Package.extractionVerdict, package, Option.bind_some, Option.elim_some]
+        (CommitmentPackage.logged (Label := Nat) (Com := Byte) drawn opening).run state := by
+  simp only [CommitmentPackage.extractionVerdict, package, Option.bind_some, Option.elim_some]
   simp [simulateQ_bind, OptionT.run_bind, OptionT.run_lift]
   rw [map_eq_bind_pure_comp]
   apply bind_congr
@@ -192,19 +192,19 @@ theorem verdict_le (offered : Handles Nat Byte × Option (List Nat)) (state : St
     (kept : Kept state) :
     Pr{let won ← package.extractionVerdict 2 read drawn offered state}[won = true] ≤ 1 / 256 := by
   obtain ⟨handles, _ | opening⟩ := offered
-  · simp [Package.extractionVerdict]
+  · simp [CommitmentPackage.extractionVerdict]
   rcases handles with _ | ⟨⟨label, commitment⟩, _ | ⟨other, rest⟩⟩
-  · simp [Package.extractionVerdict, package]
+  · simp [CommitmentPackage.extractionVerdict, package]
   · rw [verdict_single]
     obtain ⟨cache, log, seen⟩ := state
     rw [drawn]
     rcases found : cache opening with _ | reply
-    · rw [Package.logged_randomOracle_of_none found, prEvent_map, prEvent_map]
+    · rw [CommitmentPackage.logged_randomOracle_of_none found, prEvent_map, prEvent_map]
       refine (prEvent_mono _ _ (fun reply => reply = commitment)
         fun reply won => (decide_eq_true_eq.mp won).1).trans ?_
       rw [SampleableType.prEvent_uniformSample_eq_singleton, one_div]
       simp
-    · rw [Package.logged_randomOracle_of_some found]
+    · rw [CommitmentPackage.logged_randomOracle_of_some found]
       have present := kept.logged opening reply found
       have lost : ¬ (reply = commitment ∧ ∃ position : Fin label,
           opening.getD position 0 ≠ read label (package.extract label commitment
@@ -213,7 +213,7 @@ theorem verdict_le (offered : Handles Nat Byte × Option (List Nat)) (state : St
         exact differs (by rw [extract_opened kept present]; rfl)
       rw [map_pure, decide_eq_false lost]
       exact prEvent_pure_false_le _
-  · simp [Package.extractionVerdict, package]
+  · simp [CommitmentPackage.extractionVerdict, package]
 
 /-- The potential of a state of the hash: what has been asked, times what has been asked and
 noted, over the size of the range. A fresh draw of the hash pays the number of answers and
@@ -224,25 +224,27 @@ noncomputable def potential (state : State) : ENNReal :=
 /-- A new draw of the hash breaks what the state keeps with at most the number of answers
 logged and commitments noted over the size of the range, and the potential pays it; every
 other step keeps it. -/
-theorem charged : IsPotentialStep (Package.extractionWorld (Label := Nat) (Com := Byte) drawn)
+theorem charged : IsPotentialStep (CommitmentPackage.extractionWorld (Label := Nat) (Com := Byte)
+    drawn)
     (fun state => ¬ Kept state) potential where
   mono := by
     intro asked state after member
-    obtain ⟨asked, noted⟩ := Package.extractionWorld_lengths drawn asked state after member
+    obtain ⟨asked, noted⟩ := CommitmentPackage.extractionWorld_lengths drawn asked state after
+        member
     unfold potential
     gcongr
   step := by
     rintro (asked | items | entry) ⟨cache, log, seen⟩ broken
     · have kept : Kept (cache, log, seen) := not_not.mp broken
-      obtain ⟨sample, run⟩ := Package.extractionWorld_draw drawn asked (cache, log, seen)
+      obtain ⟨sample, run⟩ := CommitmentPackage.extractionWorld_draw drawn asked (cache, log, seen)
       exact Or.inr ⟨sample, fun _ => (cache, log, seen), 0, run, by simp [kept], fun _ => by simp⟩
     · have kept : Kept (cache, log, seen) := not_not.mp broken
-      rw [Package.extractionWorld_hash, drawn]
+      rw [CommitmentPackage.extractionWorld_hash, drawn]
       rcases found : cache items with _ | reply
       · refine Or.inr ⟨_,
           fun reply => (cache.cacheQuery items reply, log ++ [⟨items, reply⟩], seen),
           ((log.length + seen.length : Nat) : ENNReal) / 256,
-          Package.logged_randomOracle_of_none found log seen, ?_, fun reply => ?_⟩
+          CommitmentPackage.logged_randomOracle_of_none found log seen, ?_, fun reply => ?_⟩
         · refine (prEvent_mono _ _ (fun reply =>
             reply ∈ log.map (fun entry => (entry.2 : Fin 256)) ++
               seen.map (fun noted => (noted.1.2 : Fin 256))) fun reply broken => ?_).trans ?_
@@ -256,9 +258,10 @@ theorem charged : IsPotentialStep (Package.extractionWorld (Label := Nat) (Com :
           refine ENNReal.div_le_div_right (Nat.cast_le.mpr ?_) _
           nlinarith
       · exact Or.inl ⟨reply, (cache, log ++ [⟨items, reply⟩], seen),
-          Package.logged_randomOracle_of_some found log seen, not_not.mpr (kept_cached kept found)⟩
+          CommitmentPackage.logged_randomOracle_of_some found log seen,
+              not_not.mpr (kept_cached kept found)⟩
     · have kept : Kept (cache, log, seen) := not_not.mp broken
-      exact Or.inl ⟨(), _, Package.extractionWorld_declare drawn entry (cache, log, seen),
+      exact Or.inl ⟨(), _, CommitmentPackage.extractionWorld_declare drawn entry (cache, log, seen),
         not_not.mpr (kept_note kept entry)⟩
 
 /-- **The package binds** under a hash that is drawn as it is asked: no player of the game of
@@ -268,16 +271,17 @@ theorem binds : (package.extraction 2 read drawn ∅ classes).bounded loss := by
   intro budget player held
   have hashes := held () _ (List.mem_cons_of_mem _ List.mem_cons_self)
   have declares := held () _ List.mem_cons_self
-  rw [Package.extraction_advantage package 2 read drawn ∅ classes player]
+  rw [CommitmentPackage.extraction_advantage package 2 read drawn ∅ classes player]
   have finite : loss budget ≠ ⊤ := ENNReal.div_ne_top (ENNReal.natCast_ne_top _) (by norm_num)
-  have room : ∀ after ∈ support ((simulateQ (Package.extractionWorld drawn) (player ())).run
+  have room : ∀ after ∈ support ((simulateQ (CommitmentPackage.extractionWorld drawn) (player
+      ())).run
       ((∅ : toyHash.QueryCache), [], [])), potential after.2 + 1 / 256 ≤ loss budget := by
     intro after member
-    have asked := Package.length_log_le drawn (fun _ => rfl) hashes _ after member
-    have noted := Package.length_seen_le drawn (fun _ => rfl) declares _ after member
+    have asked := CommitmentPackage.length_log_le drawn (fun _ => rfl) hashes _ after member
+    have noted := CommitmentPackage.length_seen_le drawn (fun _ => rfl) declares _ after member
     simp only [List.length_nil, zero_add] at asked noted
     have arith : after.2.2.1.length * (after.2.2.1.length + after.2.2.2.length) + 1 ≤
-        budget hashed * (budget hashed + budget Package.declared) + 1 :=
+        budget hashed * (budget hashed + budget CommitmentPackage.declared) + 1 :=
       Nat.add_le_add_right (Nat.mul_le_mul asked (Nat.add_le_add asked noted)) 1
     rw [potential, loss, ENNReal.div_add_div_same, ← Nat.cast_add_one]
     exact ENNReal.div_le_div_right (Nat.cast_le.mpr arith) _

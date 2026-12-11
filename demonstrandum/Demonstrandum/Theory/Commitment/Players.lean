@@ -60,20 +60,21 @@ variable {ι τ : Type} {hash : OracleSpec.{0, 0} ι} {Plain Label : Type}
   [DecidableEq Label] [DecidableEq Plain] [DecidableEq Claim]
   [∀ label, DecidableEq (Com label)] [SampleableType Seed]
   (world : QueryImpl hash (StateT τ ProbComp))
-  (declaring : QueryImpl (unifSpec + (hash + Package.Declares Label Com))
-    (StateT (Package.Trace τ hash Label Com) ProbComp))
+  (declaring : QueryImpl (unifSpec + (hash + CommitmentPackage.Declares Label Com))
+    (StateT (CommitmentPackage.Trace τ hash Label Com) ProbComp))
 
 omit [DecidableEq Plain] [DecidableEq Claim] [SampleableType Seed] in
 /-- Declarations of commitments, each taken note of at what has been asked, take note of all
 of them. -/
 theorem run_simulateQ_forM_declares
-    (declares : ∀ entry (trace : Package.Trace τ hash Label Com),
+    (declares : ∀ entry (trace : CommitmentPackage.Trace τ hash Label Com),
       (declaring (.inr (.inr entry))).run trace =
         pure ((), (trace.1, trace.2.1, trace.2.2.note trace.2.1 [entry]))) :
-    ∀ (entries : Handles Label Com) (trace : Package.Trace τ hash Label Com),
+    ∀ (entries : Handles Label Com) (trace : CommitmentPackage.Trace τ hash Label Com),
       (simulateQ declaring (forM entries fun entry =>
-        (liftM ((unifSpec + (hash + Package.Declares Label Com)).query (.inr (.inr entry))) :
-          OracleComp (unifSpec + (hash + Package.Declares Label Com)) PUnit))).run trace =
+        (liftM ((unifSpec + (hash + CommitmentPackage.Declares Label Com)).query (.inr (.inr
+            entry))) :
+          OracleComp (unifSpec + (hash + CommitmentPackage.Declares Label Com)) PUnit))).run trace =
         pure ((), (trace.1, trace.2.1, trace.2.2.note trace.2.1 entries))
   | [], trace => by simp [Seen.note]
   | entry :: rest, (state, log, seen) => by
@@ -85,38 +86,40 @@ theorem run_simulateQ_forM_declares
 /-- The constructed player of the game of the package and the world of that game are, as one
 handler, the world of the committed game with its two states swapped. -/
 theorem run_simulateQ_extractionHandler (messages : Nat)
-    (draws : ∀ (asked : ℕ) (trace : Package.Trace τ hash Label Com),
+    (draws : ∀ (asked : ℕ) (trace : CommitmentPackage.Trace τ hash Label Com),
       (declaring (.inl asked)).run trace =
         (fun value => (value, trace)) <$>
           (liftM (unifSpec.query asked) : ProbComp (Fin (asked + 1))))
-    (hashes : ∀ asked (trace : Package.Trace τ hash Label Com),
-      (declaring (.inr (.inl asked))).run trace = (Package.logged world asked).run trace)
-    (declares : ∀ entry (trace : Package.Trace τ hash Label Com),
+    (hashes : ∀ asked (trace : CommitmentPackage.Trace τ hash Label Com),
+      (declaring (.inr (.inl asked))).run trace = (CommitmentPackage.logged world asked).run trace)
+    (declares : ∀ entry (trace : CommitmentPackage.Trace τ hash Label Com),
       (declaring (.inr (.inr entry))).run trace =
         pure ((), (trace.1, trace.2.1, trace.2.2.note trace.2.1 [entry])))
     {α : Type}
     (computation : OracleComp ((unifSpec + hash) + Cells Claim (Heard Plain Label Com) Seed) α)
-    (trace : Package.Trace τ hash Label Com)
+    (trace : CommitmentPackage.Trace τ hash Label Com)
     (cells : (Cells Claim (Heard Plain Label Com) Seed).QueryCache) :
-    (simulateQ declaring ((simulateQ (Package.extractionHandler messages) computation).run
+    (simulateQ declaring ((simulateQ (CommitmentPackage.extractionHandler messages) computation).run
         cells)).run trace =
       (fun result => ((result.1, result.2.2), result.2.1)) <$>
-        (simulateQ (tableWorld (drawsAnd (Package.logged world)) (Package.notes messages))
+        (simulateQ (tableWorld (drawsAnd (CommitmentPackage.logged world)) (CommitmentPackage.notes
+            messages))
           computation).run (trace, cells) := by
   have swapped := map_run_simulateQ_eq_of_query_map_eq
-    (tableWorld (drawsAnd (Package.logged world)) (Package.notes messages))
-    (underWorld (Package.extractionHandler messages) declaring) Prod.swap ?_ computation
+    (tableWorld (drawsAnd (CommitmentPackage.logged world)) (CommitmentPackage.notes messages))
+    (underWorld (CommitmentPackage.extractionHandler messages) declaring) Prod.swap ?_ computation
     (trace, cells)
   · rw [Prod.swap_prod_mk] at swapped
     rw [run_simulateQ_under, ← swapped, Functor.map_map]
     rfl
   rintro ((asked | asked) | key) ⟨trace, cells⟩
-  · simp [tableWorld, drawsAnd, underWorld, Package.extractionHandler, draws]
-  · simp [tableWorld, drawsAnd, underWorld, Package.extractionHandler, hashes]
-  · simp only [tableWorld, underWorld, Package.extractionHandler, StateT.run_mk, simulateQ_bind,
+  · simp [tableWorld, drawsAnd, underWorld, CommitmentPackage.extractionHandler, draws]
+  · simp [tableWorld, drawsAnd, underWorld, CommitmentPackage.extractionHandler, hashes]
+  · simp only [tableWorld, underWorld, CommitmentPackage.extractionHandler, StateT.run_mk,
+      simulateQ_bind,
       StateT.run_bind, List.forM_eq_forM, run_simulateQ_forM_declares declaring declares, pure_bind,
       run_simulateQ_liftComp declaring draws, Prod.swap_prod_mk]
-    simp [Package.notes]
+    simp [CommitmentPackage.notes]
 
 end Extraction
 
@@ -126,12 +129,12 @@ variable {ι τ : Type} {hash : OracleSpec.{0, 0} ι} {Plain Label : Type}
   {Position Reply Com Payload : Label → Type} {Opening Claim Seed : Type}
   [DecidableEq Label] [DecidableEq Plain] [DecidableEq Claim]
   [∀ label, DecidableEq (Com label)] [∀ label, DecidableEq (Payload label)] [SampleableType Seed]
-  (package : Package hash Plain Label Position Reply Com Payload Opening) (messages : Nat)
+  (package : CommitmentPackage hash Plain Label Position Reply Com Payload Opening) (messages : Nat)
 
 /-- The table of the ideal game that a table of the committed game is, at the commitments
 seen: a key with payloads holds the seed of the key with commitments where the payloads are
 the ones that the commitments resolve to, and nothing elsewhere. -/
-def Package.idealCells (seen : Seen hash Label Com)
+def CommitmentPackage.idealCells (seen : Seen hash Label Com)
     (cells : (Cells Claim (Heard Plain Label Com) Seed).QueryCache) :
     (Cells Claim (Heard Plain Label (Salted Com Payload)) Seed).QueryCache :=
   QueryCache.ofFn fun key =>
@@ -141,28 +144,28 @@ def Package.idealCells (seen : Seen hash Label Com)
 
 omit [DecidableEq Claim] [SampleableType Seed] in
 /-- The ideal table of an empty table is empty. -/
-theorem Package.idealCells_empty (seen : Seen hash Label Com) :
+theorem CommitmentPackage.idealCells_empty (seen : Seen hash Label Com) :
     package.idealCells messages seen (∅ : (Cells Claim (Heard Plain Label Com) Seed).QueryCache) =
       ∅ := by
   ext key
-  simp [Package.idealCells]
+  simp [CommitmentPackage.idealCells]
 
 omit [DecidableEq Claim] [SampleableType Seed] in
 /-- The ideal table holds at a key resolved what the table holds at the key. -/
-theorem Package.idealCells_resolve (seen : Seen hash Label Com)
+theorem CommitmentPackage.idealCells_resolve (seen : Seen hash Label Com)
     (cells : (Cells Claim (Heard Plain Label Com) Seed).QueryCache) (claim : Claim)
     (heard : List (Heard Plain Label Com)) :
     package.idealCells messages seen cells (claim, package.resolve messages seen 0 heard) =
       cells (claim, heard) := by
-  simp only [Package.idealCells, QueryCache.ofFn_apply]
-  rw [Package.map_withoutPayload_resolve]
+  simp only [CommitmentPackage.idealCells, QueryCache.ofFn_apply]
+  rw [CommitmentPackage.map_withoutPayload_resolve]
   simp
 
 omit [DecidableEq Plain] [∀ label, DecidableEq (Payload label)] [DecidableEq Claim]
   [SampleableType Seed] in
 /-- Resolving heard values at commitments that were all seen is resolving them at the
 commitments taken note of at a later log. -/
-theorem Package.resolve_note_of_seen (seen : Seen hash Label Com) (log : QueryLog hash)
+theorem CommitmentPackage.resolve_note_of_seen (seen : Seen hash Label Com) (log : QueryLog hash)
     (more : Handles Label Com) (heard : List (Heard Plain Label Com))
     (held : ∀ entry ∈ Heard.handles (heard.take messages), (seen.lookup entry).isSome) :
     package.resolve messages (seen.note log more) 0 heard = package.resolve messages seen 0 heard :=
@@ -172,7 +175,7 @@ theorem Package.resolve_note_of_seen (seen : Seen hash Label Com) (log : QueryLo
 omit [SampleableType Seed] in
 /-- A seed drawn for a key that the table did not hold: the ideal table, at the commitments
 taken note of, holds it at the key resolved. -/
-theorem Package.idealCells_cacheQuery (seen : Seen hash Label Com) (log : QueryLog hash)
+theorem CommitmentPackage.idealCells_cacheQuery (seen : Seen hash Label Com) (log : QueryLog hash)
     (cells : (Cells Claim (Heard Plain Label Com) Seed).QueryCache)
     (key : Claim × List (Heard Plain Label Com)) (seed : Seed)
     (held : ∀ other, (cells other).isSome →
@@ -186,9 +189,10 @@ theorem Package.idealCells_cacheQuery (seen : Seen hash Label Com) (log : QueryL
   refine QueryCache.ext fun ⟨claim, heard⟩ => ?_
   by_cases same : (claim, heard) = (key.1, package.resolve messages
       (seen.note log (Heard.handles (key.2.take messages))) 0 key.2)
-  · rw [same, QueryCache.cacheQuery_self, Package.idealCells_resolve, QueryCache.cacheQuery_self]
+  · rw [same, QueryCache.cacheQuery_self, CommitmentPackage.idealCells_resolve,
+      QueryCache.cacheQuery_self]
   · rw [QueryCache.cacheQuery_of_ne _ _ same]
-    simp only [Package.idealCells, QueryCache.ofFn_apply]
+    simp only [CommitmentPackage.idealCells, QueryCache.ofFn_apply]
     by_cases atKey : (claim, heard.map Heard.withoutPayload) = key
     · subst atKey
       have differs : package.resolve messages (seen.note log (Heard.handles
@@ -203,7 +207,7 @@ theorem Package.idealCells_cacheQuery (seen : Seen hash Label Com) (log : QueryL
 
 /-- Every key that a table of the committed game holds has the commitments among its first
 `messages` values seen. -/
-def cellsSeen (state : Package.Trace τ hash Label Com ×
+def cellsSeen (state : CommitmentPackage.Trace τ hash Label Com ×
     (Cells Claim (Heard Plain Label Com) Seed).QueryCache) : Prop :=
   ∀ key, (state.2 key).isSome → ∀ entry ∈ Heard.handles (key.2.take messages),
     (state.1.2.2.lookup entry).isSome
@@ -214,9 +218,11 @@ omit [∀ label, DecidableEq (Payload label)] in
 /-- A query of the committed game keeps every key of its table seen. -/
 theorem cellsSeen_query
     (asked : (unifSpec + hash) + Cells Claim (Heard Plain Label Com) Seed |>.Domain)
-    (state : Package.Trace τ hash Label Com × (Cells Claim (Heard Plain Label Com) Seed).QueryCache)
+    (state : CommitmentPackage.Trace τ hash Label Com × (Cells Claim (Heard Plain Label Com)
+        Seed).QueryCache)
     (held : cellsSeen messages state) :
-    ∀ result ∈ support ((tableWorld (drawsAnd (Package.logged world)) (Package.notes messages)
+    ∀ result ∈ support ((tableWorld (drawsAnd (CommitmentPackage.logged world))
+        (CommitmentPackage.notes messages)
       asked).run state), cellsSeen messages result.2 := by
   obtain ⟨⟨stateOfWorld, log, seen⟩, cells⟩ := state
   rcases asked with (asked | asked) | key
@@ -225,7 +231,7 @@ theorem cellsSeen_query
     simp at member
     obtain ⟨_, rfl⟩ := member
     exact held
-  · simp only [tableWorld, drawsAnd, Package.logged, StateT.run_mk]
+  · simp only [tableWorld, drawsAnd, CommitmentPackage.logged, StateT.run_mk]
     intro result member
     simp at member
     obtain ⟨_, _, _, rfl⟩ := member
@@ -234,9 +240,10 @@ theorem cellsSeen_query
     intro result member
     rw [randomOracle.run_eq] at member
     have noted : ∀ entry, (seen.lookup entry).isSome →
-        ((Package.notes messages key (stateOfWorld, log, seen)).2.2.lookup entry).isSome :=
+        ((CommitmentPackage.notes messages key (stateOfWorld, log,
+            seen)).2.2.lookup entry).isSome :=
       fun entry found => by
-        simp only [Package.notes]
+        simp only [CommitmentPackage.notes]
         rw [Seen.lookup_note_of_isSome log seen _ found]
         exact found
     rcases found : cells.toFn key with _ | seed
@@ -259,47 +266,51 @@ ideal table, is the query under the constructed player's handler and the ideal g
 world, where every key of the table is seen. -/
 theorem idealHandler_query
     (asked : (unifSpec + hash) + Cells Claim (Heard Plain Label Com) Seed |>.Domain)
-    (state : Package.Trace τ hash Label Com × (Cells Claim (Heard Plain Label Com) Seed).QueryCache)
+    (state : CommitmentPackage.Trace τ hash Label Com × (Cells Claim (Heard Plain Label Com)
+        Seed).QueryCache)
     (held : cellsSeen messages state) :
     Prod.map id (fun state => (state.1, ((), package.idealCells messages state.1.2.2 state.2))) <$>
-        (tableWorld (drawsAnd (Package.logged world)) (Package.notes messages) asked).run state =
+        (tableWorld (drawsAnd (CommitmentPackage.logged world)) (CommitmentPackage.notes messages)
+            asked).run state =
       (underWorld (package.idealHandler messages world)
         (tableWorld ownDraws fun (_ : Claim × List (Heard Plain Label (Salted Com Payload)))
           (state : Unit) => state) asked).run
         (state.1, ((), package.idealCells messages state.1.2.2 state.2)) := by
   obtain ⟨⟨stateOfWorld, log, seen⟩, cells⟩ := state
   rcases asked with (asked | asked) | key
-  · simp [tableWorld, drawsAnd, underWorld, Package.idealHandler, ownDraws]
-  · simp only [underWorld, Package.idealHandler, StateT.run_mk, simulateQ_bind, simulateQ_pure,
+  · simp [tableWorld, drawsAnd, underWorld, CommitmentPackage.idealHandler, ownDraws]
+  · simp only [underWorld, CommitmentPackage.idealHandler, StateT.run_mk, simulateQ_bind,
+      simulateQ_pure,
       StateT.run_bind, simulateQ_tableWorld_ownDraws_liftComp]
-    simp [tableWorld, drawsAnd, Package.logged]
-  · simp only [tableWorld, underWorld, Package.idealHandler, StateT.run_mk, simulateQ_bind,
+    simp [tableWorld, drawsAnd, CommitmentPackage.logged]
+  · simp only [tableWorld, underWorld, CommitmentPackage.idealHandler, StateT.run_mk,
+      simulateQ_bind,
       simulateQ_spec_query, simulateQ_pure, StateT.run_bind, StateT.run_pure, map_bind]
     rw [randomOracle.run_eq, randomOracle.run_eq]
     rcases found : cells.toFn key with _ | seed
     · have absentIdeal : (package.idealCells messages seen cells).toFn (key.1, package.resolve
           messages (seen.note log (Heard.handles (key.2.take messages))) 0 key.2) = none := by
-        simp only [Package.idealCells, QueryCache.ofFn_apply]
-        rw [Package.map_withoutPayload_resolve]
+        simp only [CommitmentPackage.idealCells, QueryCache.ofFn_apply]
+        rw [CommitmentPackage.map_withoutPayload_resolve]
         simp [found]
       simp only [absentIdeal]
-      simp [Package.notes, package.idealCells_cacheQuery messages seen log cells key _
+      simp [CommitmentPackage.notes, package.idealCells_cacheQuery messages seen log cells key _
         (fun other present => held other present) found]
     · have seenSame : seen.note log (Heard.handles (key.2.take messages)) = seen :=
         Seen.note_of_forall_isSome log seen _ (held key (by simp [found]))
       have presentIdeal : (package.idealCells messages seen cells).toFn (key.1, package.resolve
           messages (seen.note log (Heard.handles (key.2.take messages))) 0 key.2) = some seed := by
-        rw [seenSame, Package.idealCells_resolve]
+        rw [seenSame, CommitmentPackage.idealCells_resolve]
         exact found
       simp only [presentIdeal]
-      simp [seenSame, Package.notes]
+      simp [seenSame, CommitmentPackage.notes]
 
 /-- The constructed player of the ideal game under that game's world is the committed game's
 world, with the trace kept and the table taken to the ideal one, where every key of the table
 is seen. -/
 theorem run_simulateQ_idealHandler {α : Type}
     (computation : OracleComp ((unifSpec + hash) + Cells Claim (Heard Plain Label Com) Seed) α)
-    (trace : Package.Trace τ hash Label Com)
+    (trace : CommitmentPackage.Trace τ hash Label Com)
     (cells : (Cells Claim (Heard Plain Label Com) Seed).QueryCache)
     (held : cellsSeen messages (trace, cells)) :
     (simulateQ (tableWorld ownDraws fun (_ : Claim × List (Heard Plain Label (Salted Com Payload)))
@@ -308,10 +319,11 @@ theorem run_simulateQ_idealHandler {α : Type}
         ((), package.idealCells messages trace.2.2 cells) =
       (fun result => ((result.1, result.2.1),
           ((), package.idealCells messages result.2.1.2.2 result.2.2))) <$>
-        (simulateQ (tableWorld (drawsAnd (Package.logged world)) (Package.notes messages))
+        (simulateQ (tableWorld (drawsAnd (CommitmentPackage.logged world)) (CommitmentPackage.notes
+            messages))
           computation).run (trace, cells) := by
   have projected := map_run_simulateQ_eq_of_query_map_eq_inv'
-    (tableWorld (drawsAnd (Package.logged world)) (Package.notes messages))
+    (tableWorld (drawsAnd (CommitmentPackage.logged world)) (CommitmentPackage.notes messages))
     (underWorld (package.idealHandler messages world)
       (tableWorld ownDraws fun (_ : Claim × List (Heard Plain Label (Salted Com Payload)))
         (state : Unit) => state))
@@ -350,22 +362,23 @@ theorem isQueryBoundP_liftComp_left {κ : Type} {others : OracleSpec.{0, 0} κ} 
 
 omit [DecidableEq Plain] [DecidableEq Claim] [∀ label, DecidableEq (Payload label)] in
 /-- The built player of the ideal game asks no more cells than the given player. -/
-theorem toIdeal_cells (package : Package hash Plain Label Position Reply Com Payload Opening)
+theorem toIdeal_cells (package : CommitmentPackage hash Plain Label Position Reply Com Payload
+    Opening)
     (messages : Nat) (world : QueryImpl hash (StateT τ ProbComp)) (start : τ) {Seed Answer : Type}
     (player : Unit → OracleComp ((unifSpec + hash) + Cells Claim (Heard Plain Label Com) Seed)
       (Claim × List (Heard Plain Label Com) × Answer)) (count : Nat)
     (held : (player ()).IsQueryBoundP (fun index => index.isRight = true) count) :
     (package.toIdeal messages world start player ()).IsQueryBoundP
       (fun index => index.isRight = true) count := by
-  simp only [Package.toIdeal, bind_pure_comp]
+  simp only [CommitmentPackage.toIdeal, bind_pure_comp]
   refine (isQueryBoundP_map_iff _ _ _).2 (held.simulateQ_run_StateT_of_step ?_ _)
   rintro ((n | asked) | key) ⟨state, log, seen⟩
-  · simp [Package.idealHandler]
-  · simp only [Package.idealHandler, StateT.run_mk, Sum.isRight_inl, Bool.false_eq_true,
+  · simp [CommitmentPackage.idealHandler]
+  · simp only [CommitmentPackage.idealHandler, StateT.run_mk, Sum.isRight_inl, Bool.false_eq_true,
       ↓reduceIte]
     exact isQueryBoundP_bind_zero _ _ (isQueryBoundP_liftComp_left _ (by simp) _)
       fun _ => by simp
-  · simp [Package.idealHandler]
+  · simp [CommitmentPackage.idealHandler]
 
 /-- Steps over a list, each of which asks a class at most a number of times, ask it at most
 that number for each item. -/
@@ -393,21 +406,21 @@ theorem toExtraction_declared (messages : Nat) {Seed Answer : Type} [SampleableT
     (player : Unit → OracleComp ((unifSpec + hash) + Cells Claim (Heard Plain Label Com) Seed)
       (Claim × List (Heard Plain Label Com) × Answer)) (count : Nat)
     (held : (player ()).IsQueryBoundP (fun index => index.isRight = true) count) :
-    (Package.toExtraction messages player ()).IsQueryBoundP
+    (CommitmentPackage.toExtraction messages player ()).IsQueryBoundP
       (fun index : ℕ ⊕ (ι ⊕ (label : Label) × Com label) =>
         (match index with | .inr (.inr _) => true | _ => false) = true) (count * messages) := by
-  simp only [Package.toExtraction, bind_pure_comp]
+  simp only [CommitmentPackage.toExtraction, bind_pure_comp]
   refine (isQueryBoundP_map_iff _ _ _).2 (held.simulateQ_run_of_step_le ?_ ?_ _)
   · rintro ((n | asked) | key) cell table
     · simp at cell
     · simp at cell
-    · simp only [Package.extractionHandler, StateT.run_mk]
+    · simp only [CommitmentPackage.extractionHandler, StateT.run_mk]
       refine isQueryBoundP_bind_le (isQueryBoundP_forM _ _ 1 (fun entry => by simp) _)
         (fun _ _ => isQueryBoundP_liftComp_left _ (by simp) _) ?_
       simpa using (Heard.length_handles _).trans (List.length_take_le _ _)
   · rintro ((n | asked) | key) cell table
-    · simp [Package.extractionHandler]
-    · simp [Package.extractionHandler]
+    · simp [CommitmentPackage.extractionHandler]
+    · simp [CommitmentPackage.extractionHandler]
     · simp at cell
 
 /-- The built player of the game of the package asks a class of the hash no more often than
@@ -418,19 +431,20 @@ theorem toExtraction_hash (messages : Nat) {Seed Answer : Type} [SampleableType 
     (held : (player ()).IsQueryBoundP
       (fun index => Sum.elim (Sum.elim (fun _ => false) counted) (fun _ => false) index = true)
       count) :
-    (Package.toExtraction messages player ()).IsQueryBoundP
+    (CommitmentPackage.toExtraction messages player ()).IsQueryBoundP
       (fun index : ℕ ⊕ (ι ⊕ (label : Label) × Com label) =>
         (match index with | .inr (.inl asked) => counted asked | _ => false) = true) count := by
-  simp only [Package.toExtraction, bind_pure_comp]
+  simp only [CommitmentPackage.toExtraction, bind_pure_comp]
   refine (isQueryBoundP_map_iff _ _ _).2 (held.simulateQ_run_StateT_of_step ?_ _)
   rintro ((n | asked) | key) table
-  · simp [Package.extractionHandler]
-  · by_cases hit : counted asked <;> simp [Package.extractionHandler, hit]
-  · simp only [Package.extractionHandler, StateT.run_mk]
+  · simp [CommitmentPackage.extractionHandler]
+  · by_cases hit : counted asked <;> simp [CommitmentPackage.extractionHandler, hit]
+  · simp only [CommitmentPackage.extractionHandler, StateT.run_mk]
     refine isQueryBoundP_bind_zero _ _ ?_ (fun _ => isQueryBoundP_liftComp_left _ (by simp) _)
-    have bound := isQueryBoundP_forM (spec := unifSpec + (hash + Package.Declares Label Com))
+    have bound := isQueryBoundP_forM (spec := unifSpec + (hash + CommitmentPackage.Declares Label
+        Com))
       (fun index => (match index with | .inr (.inl asked) => counted asked | _ => false) = true)
-      (fun entry => (liftM ((unifSpec + (hash + Package.Declares Label Com)).query
+      (fun entry => (liftM ((unifSpec + (hash + CommitmentPackage.Declares Label Com)).query
         (.inr (.inr entry))) : OracleComp _ Unit)) 0 (fun entry => by simp)
       (Heard.handles (key.2.take messages))
     rw [Nat.mul_zero] at bound
@@ -438,8 +452,8 @@ theorem toExtraction_hash (messages : Nat) {Seed Answer : Type} [SampleableType 
 
 /-- The built player of the ideal game keeps to the budget of a player of the committed
 game. -/
-theorem Package.toIdeal_within
-    (package : Package hash Plain Label Position Reply Com Payload Opening)
+theorem CommitmentPackage.toIdeal_within
+    (package : CommitmentPackage hash Plain Label Position Reply Com Payload Opening)
     (names : NamedInteraction Plain Label CoinType Coin Position Reply Claim View Output)
     (drawing : Drawing CoinType Coin) (messages : Nat)
     (read : (label : Label) → Payload label → Position label → Reply label)
@@ -452,7 +466,8 @@ theorem Package.toIdeal_within
     (package.ideal names drawing read relationIn relationOut extract).within budget
       (package.toIdeal messages world start player) := by
   intro input entry member
-  simp only [Package.ideal, Interaction.stateRestoration, stateRestoration, stateRestorationAt,
+  simp only [CommitmentPackage.ideal, Interaction.stateRestoration, stateRestoration,
+      stateRestorationAt,
     Game.search, List.map_nil] at member
   obtain rfl := List.mem_singleton.mp member
   exact toIdeal_cells package messages world start player _ (held () _ List.mem_cons_self)
@@ -460,8 +475,8 @@ theorem Package.toIdeal_within
 omit [∀ label, DecidableEq (Payload label)] in
 /-- The built player of the game of the package keeps to the counts of the budget of a player
 of the committed game. -/
-theorem Package.toExtraction_within
-    (package : Package hash Plain Label Position Reply Com Payload Opening)
+theorem CommitmentPackage.toExtraction_within
+    (package : CommitmentPackage hash Plain Label Position Reply Com Payload Opening)
     (names : NamedInteraction Plain Label CoinType Coin Position Reply Claim View Output)
     (drawing : Drawing CoinType Coin) (messages : Nat)
     (read : (label : Label) → Payload label → Position label → Reply label)
@@ -472,18 +487,20 @@ theorem Package.toExtraction_within
     (held : (package.committed names drawing messages world start classes relationIn relationOut
       extract).within budget player) :
     (package.extraction messages read world start classes).within
-      (Package.extractionCounts messages budget) (Package.toExtraction messages player) := by
+      (CommitmentPackage.extractionCounts messages budget) (CommitmentPackage.toExtraction messages
+          player) := by
   intro input entry member
-  simp only [Package.extraction, Game.search] at member
+  simp only [CommitmentPackage.extraction, Game.search] at member
   rcases List.mem_cons.mp member with rfl | member
   · refine (toExtraction_declared messages player _ (held () _ List.mem_cons_self)).mono ?_
-    simp [Package.extractionCounts]
+    simp [CommitmentPackage.extractionCounts]
   · obtain ⟨original, inClasses, rfl⟩ := List.mem_map.mp member
     refine (toExtraction_hash messages player _ original.2 (held () (original.1, _) ?_)).mono ?_
-    · simp only [Package.committed, stateRestoration, stateRestorationAt, Game.search, beside,
+    · simp only [CommitmentPackage.committed, stateRestoration, stateRestorationAt, Game.search,
+        beside,
         List.map_map, Function.comp_def]
       exact List.mem_cons_of_mem _ (List.mem_map.mpr ⟨original, inClasses, rfl⟩)
-    · simp [Package.extractionCounts]
+    · simp [CommitmentPackage.extractionCounts]
 
 end Counts
 

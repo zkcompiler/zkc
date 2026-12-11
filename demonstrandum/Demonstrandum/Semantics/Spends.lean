@@ -3,6 +3,7 @@ module
 public import Demonstrandum.Semantics.Spec.Cost
 public import Demonstrandum.Semantics.Spec.Eval
 import Demonstrandum.Semantics.Steps
+import Demonstrandum.Semantics.Cost
 
 /-!
 # What a meaning performs, against the cost of the code
@@ -369,7 +370,7 @@ theorem within_evalStatement (environment : Environment I) (slots : List SlotCos
         (costStatement slots packages naturals statement performing indices)
   | .compute _ _, performing, _, _ => within_orEnd performing _ _
   | .call _ slot given arguments, performing, indices, values => by
-    rw [evalStatement_call, callMeaning, costStatement]
+    rw [evalStatement_call, callMeaning, costStatement_call]
     cases found : environment.slots[slot]? with
     | none => exact within_exit performing _ _
     | some callee =>
@@ -383,7 +384,7 @@ theorem within_evalStatement (environment : Environment I) (slots : List SlotCos
           rw [costFound, sizesAt_of_mapM_strict given sizes sized]
           exact calleeWithin performing sizes found
   | .op _ key statics arguments, performing, indices, values => by
-    rw [evalStatement_op, evalOperation, costStatement]
+    rw [evalStatement_op, evalOperation, costStatement_op]
     cases sized : statics.naturals.mapM (strict naturals indices) with
     | error which => exact within_exit performing _ _
     | ok sizes =>
@@ -401,14 +402,14 @@ theorem within_evalStatement (environment : Environment I) (slots : List SlotCos
           exact within_map _ (within_perform performing operation)
   | .exit _, performing, _, _ => within_exit performing _ _
   | .branch _ form subject arms, performing, indices, values => by
-    rw [evalStatement_branch]
-    dsimp only [branchMeaning, costStatement]
+    rw [evalStatement_branch, costStatement_branch]
+    dsimp only [branchMeaning]
     split <;> first
       | exact within_evalArm environment slots packages slotsWithin packagesWithin naturals arms
           _ performing indices _
       | exact within_exit performing _ _
   | .loop _ bound _ initial _ body, performing, indices, values => by
-    rw [evalStatement_loop, loopMeaning, costStatement]
+    rw [evalStatement_loop, loopMeaning, costStatement_loop]
     cases values[initial]? with
     | none => exact within_exit performing _ _
     | some start =>
@@ -423,7 +424,7 @@ theorem within_evalStatement (environment : Environment I) (slots : List SlotCos
             split <;> first | exact within_pure performing _ _ | exact within_exit performing _ _)
           start)
   | .search _ bound _ initial _ body, performing, indices, values => by
-    rw [evalStatement_search, searchMeaning, costStatement]
+    rw [evalStatement_search, searchMeaning, costStatement_search]
     cases values[initial]? with
     | none => exact within_exit performing _ _
     | some start =>
@@ -438,7 +439,7 @@ theorem within_evalStatement (environment : Environment I) (slots : List SlotCos
             split <;> first | exact within_pure performing _ _ | exact within_exit performing _ _)
           start)
   | .run _ body package given arguments state, performing, indices, values => by
-    rw [evalStatement_run, runMeaning, costStatement]
+    rw [evalStatement_run, runMeaning, costStatement_run]
     cases found : environment.packages[package]? with
     | none => exact within_exit performing _ _
     | some install =>
@@ -527,8 +528,7 @@ theorem within_meaning : (code : Resolved) → (performing : Performing) → (gi
     (values : List (Val I.carrier)) →
       Within I performing (meaning I code given values) (costIn code performing given)
   | .mk code naturals _ _ slots packages, performing, given, values => by
-    rw [meaning_mk]
-    dsimp only [costIn]
+    rw [meaning_mk, costIn_mk]
     split
     · unfold eval
       split
@@ -555,7 +555,8 @@ theorem answers_packageMeaning : (code : ResolvedPackage) → (performing : Perf
       split at installed
       · cases installed
         intro operation state
-        dsimp only [StateT.run, StateT.mk, packageCostIn]
+        dsimp only [StateT.run, StateT.mk]
+        rw [packageCostIn_mk]
         cases code.body? operation.declaration.key with
         | none => exact within_map _ (within_perform performing operation)
         | some body =>
