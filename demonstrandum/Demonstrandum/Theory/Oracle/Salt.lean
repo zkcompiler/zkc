@@ -22,7 +22,7 @@ namespace Demonstrandum
 
 open OracleSpec OracleComp
 
-@[expose] public section
+public section
 
 section Comap
 
@@ -228,7 +228,7 @@ variable {Plain Label CoinType : Type} {Coin : CoinType → Type} {Position Repl
 /-- A round-by-round record of the ideal interaction with no salt is one at every salt, with
 the backward maps and the error at the path without its salts. Its predicate is the one of
 the record at the path without its salts. -/
-def RoundByRound.salted
+@[expose] def RoundByRound.salted
     {names : NamedInteraction Plain Label CoinType Coin Position Reply Claim View Output}
     {read : (label : Label) → Payload label → Position label → Reply label}
     {relationIn : Claim → Witness → Prop} {relationOut : Output → OutputWitness → Prop}

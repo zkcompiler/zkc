@@ -31,6 +31,11 @@ import it privately and not what stands on them. The two modules through which t
 library reaches its requirements (`Demonstrandum.Substrate`, `Demonstrandum.Probability`) are
 imported publicly wherever they are used.
 
+The body of a definition is published (`@[expose]`) where a statement, a later module or a
+test computes with it: the modules that a statement of a goal reads, the interpreter and the
+cost publish every body. A module of laws publishes the bodies that a later proof unfolds
+and no other; a proof is never published.
+
 ### The library `Quod`
 
 | Module | Content |

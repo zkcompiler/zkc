@@ -25,7 +25,7 @@ namespace Demonstrandum
 open Quod.Datum
 open Quod.Datum.Bytes (writeNaturalWithin writeNatural readNatural)
 
-@[expose] public section
+public section
 
 /-! ## Naturals -/
 
