@@ -98,6 +98,7 @@ The folders of `Quod`, each importing only the ones above it:
 | `Demonstrandum.Semantics.Value` | the laws of values: whether a universal value holds a handle, that a sequence of returned values is those values, and that a typed value written in the universal form reads back as itself |
 | `Demonstrandum.Semantics.Signature` | the laws of the signature of code: a value of a type of data holds no handle, a function on arguments written from typed values is its typed meaning, a kind of a checked vocabulary is of data, and a process at an end is that end |
 | `Demonstrandum.Semantics.Kind` | the law of the read of a kind: a call of the kind's key, on a payload and a position as they are written, is the read written |
+| `Demonstrandum.Semantics.Cost` | one step of the cost of code at each form of the code, by `rfl`; a proof about the cost rewrites by these and does not unfold its recursion |
 | `Demonstrandum.Semantics.Format` | the laws of the formats: where the formats of the primitive types at a profile read back what they write, a value of every type of data is read back from its bytes followed by any bytes, by the typed meanings of the core functions too, and two values with the same bytes are the same value. That a read accepts nothing but what the writer writes is shown for a natural and not yet for a value |
 | `Demonstrandum.Semantics.Instantiate` | the laws of written types against their evaluation: lifting, replacing naturals and substituting families, each under the type's own binders; that a well-scoped type depends on its naturals, families and public naturals within its scope only; instantiation of a type, and of its naturals alone, a type of an item at an instance, and a type at leading naturals; and the strict evaluation of a static expression against the total one; it imports the datum only |
 | `Demonstrandum.Semantics.Checked.Reads` | values that read at types: by position, as code names them; and the form of a value that reads at each form of type |
@@ -197,8 +198,9 @@ It asks every declaration that a module of the
 libraries gives its importers, a part that Lean generated among them; a private declaration is
 known through what is over it, and by the sandboxed check. It also checks that no module derives an equation
 of the interpreter's recursion: a proof rewrites by one step of it
-(`Demonstrandum.Semantics.Steps`) and does not unfold it; and that no name is declared by two
-modules of the libraries.
+(`Demonstrandum.Semantics.Steps`) and does not unfold it, and the same of the cost of code
+(`Demonstrandum.Semantics.Cost`); and that no name is declared by two modules of the
+libraries.
 
 ## CI
 

@@ -77,7 +77,8 @@ abbrev Byte : Nat → Type := fun _ => Fin 256
 
 /-- A commitment is the hash of the items, opened by the items. The payload of a commitment
 is what was asked with it as the reply. -/
-def package : Package toyHash (List Nat) Nat Fin (fun _ => Nat) Byte Items (List Nat) where
+def package : CommitmentPackage toyHash (List Nat) Nat Fin (fun _ => Nat) Byte Items (List Nat)
+    where
   opening := some
   check := fun commitments opening =>
     match commitments with
@@ -165,7 +166,8 @@ inductive Event where
   deriving DecidableEq
 
 /-- A game of the package for a test: it keeps what was asked and declared, in order. -/
-def records : QueryImpl (unifSpec + (toyHash + Package.Declares Nat Byte)) (StateM (List Event)) :=
+def records : QueryImpl (unifSpec + (toyHash + CommitmentPackage.Declares Nat Byte)) (StateM (List
+    Event)) :=
   ⟨fun
     | .inl (bound : Nat) => (pure (0 : Fin (bound + 1)) : StateM (List Event) _)
     | .inr (.inl items) => modifyGet fun events => ((3 : Fin 256), events ++ [.hashed items])
@@ -174,7 +176,7 @@ def records : QueryImpl (unifSpec + (toyHash + Package.Declares Nat Byte)) (Stat
 /-- What the built player gives, and what it asked and declared, for a player. -/
 def builtRun (player : Unit → OracleComp Committed (Nat × List (Heard (List Nat) Nat Byte) × Unit)) :
     (Handles Nat Byte × Option (List Nat)) × List Event :=
-  (simulateQ records (Package.toExtraction 2 player ())).run []
+  (simulateQ records (CommitmentPackage.toExtraction 2 player ())).run []
 
 -- A commitment of a key is declared when the key is asked, before the hash is asked
 -- afterwards; the hash is passed on; the output is the commitments heard and the opening.
@@ -214,7 +216,7 @@ noncomputable def drawn : QueryImpl toyHash (StateT toyHash.QueryCache ProbComp)
   toyHash.randomOracle
 
 abbrev Declaring : OracleSpec (ℕ ⊕ (List Nat ⊕ ((label : Nat) × Byte label))) :=
-  unifSpec + (toyHash + Package.Declares Nat Byte)
+  unifSpec + (toyHash + CommitmentPackage.Declares Nat Byte)
 
 /-- It hashes the items, gives the hash as a commitment and the items as the opening, and
 declares nothing. -/
@@ -239,18 +241,19 @@ def declaresFirst : Unit → OracleComp Declaring (Handles Nat Byte × Option (L
 def constant : QueryImpl toyHash (StateT toyHash.QueryCache ProbComp) := ⟨fun _ => pure 3⟩
 
 example : (package.extraction 2 read drawn ∅ []).advantage givesOnly = 0 := by
-  simp only [Package.extraction, Package.extractionWorld, Game.search, play, givesOnly, tsub_zero]
-  simp [StateT.run'_eq, StateT.run_bind, drawn, Package.logged, package,
+  simp only [CommitmentPackage.extraction, CommitmentPackage.extractionWorld, Game.search, play,
+      givesOnly, tsub_zero]
+  simp [StateT.run'_eq, StateT.run_bind, drawn, CommitmentPackage.logged, package,
     Seen.logOf, Seen.note, read, simulateQ_bind, QueryCache.cacheQuery]
 
 example : (package.extraction 2 read drawn ∅ []).advantage declaresAfter = 0 := by
-  simp only [Package.extraction, Package.extractionWorld, Game.search, play, declaresAfter, tsub_zero]
-  simp [StateT.run'_eq, StateT.run_bind, drawn, Package.logged, package,
+  simp only [CommitmentPackage.extraction, CommitmentPackage.extractionWorld, Game.search, play, declaresAfter, tsub_zero]
+  simp [StateT.run'_eq, StateT.run_bind, drawn, CommitmentPackage.logged, package,
     Seen.logOf, Seen.note, read, simulateQ_bind, QueryCache.cacheQuery]
 
 example : (package.extraction 2 read constant ∅ []).advantage declaresFirst = 1 := by
-  simp only [Package.extraction, Package.extractionWorld, Game.search, play, declaresFirst, tsub_zero]
-  simp [StateT.run'_eq, StateT.run_bind, constant, Package.logged, package,
+  simp only [CommitmentPackage.extraction, CommitmentPackage.extractionWorld, Game.search, play, declaresFirst, tsub_zero]
+  simp [StateT.run'_eq, StateT.run_bind, constant, CommitmentPackage.logged, package,
     Seen.logOf, Seen.note, read, simulateQ_bind]
 
 /-! ## The route at the interaction and the package above -/
@@ -345,7 +348,8 @@ variable {ι τ Plain Label CoinType Bytes : Type} {hash : OracleSpec.{0, 0} ι}
 /-- From the lemma of a protocol, at payloads with no salt, to a bound of the non-interactive
 game of a package and a line, where the game of the package has a bound: no target is
 left. -/
-noncomputable example (package : Package hash Plain Label Position Reply Com Payload Opening)
+noncomputable example (package : CommitmentPackage hash Plain Label Position Reply Com Payload
+    Opening)
     (names : NamedInteraction Plain Label CoinType Coin Position Reply Claim View Output)
     (line : Line Claim (Heard Plain Label Com) Bytes)
     (drawing : Drawing CoinType Coin) (messages : Nat)
@@ -370,7 +374,8 @@ noncomputable example (package : Package hash Plain Label Position Reply Com Pay
 
 /-- The same where no bound of the game of the package is given: it stays as the one target,
 an assumption of the statement. -/
-noncomputable example (package : Package hash Plain Label Position Reply Com Payload Opening)
+noncomputable example (package : CommitmentPackage hash Plain Label Position Reply Com Payload
+    Opening)
     (names : NamedInteraction Plain Label CoinType Coin Position Reply Claim View Output)
     (line : Line Claim (Heard Plain Label Com) Bytes)
     (drawing : Drawing CoinType Coin) (messages : Nat)

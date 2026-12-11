@@ -44,6 +44,7 @@ import Demonstrandum.Semantics.Checked.Reads
 import Demonstrandum.Semantics.Checked.SafeLaws
 import Demonstrandum.Semantics.Spends
 import Demonstrandum.Semantics.Steps
+import Demonstrandum.Semantics.Cost
 import Demonstrandum.Semantics.Format
 import Demonstrandum.Semantics.Kind
 import Demonstrandum.Semantics.Signature
@@ -143,6 +144,15 @@ definition, a package, each construct's meaning) unfold as any definition does. 
 #derives_equations_of Demonstrandum.evalStatement Demonstrandum.evalBody
   Demonstrandum.evalStatements Demonstrandum.evalArm Demonstrandum.meaning
   Demonstrandum.packageMeaning Demonstrandum.meanings Demonstrandum.packageMeanings
+
+/-! Nor of the recursion of the cost of code, which has the interpreter's shape: a proof
+rewrites by one step of it (`Demonstrandum.Semantics.Cost`). -/
+
+/-- info: [] -/
+#guard_msgs in
+#derives_equations_of Demonstrandum.costStatement Demonstrandum.costBody
+  Demonstrandum.costStatements Demonstrandum.costArms Demonstrandum.costIn
+  Demonstrandum.packageCostIn Demonstrandum.costsOf Demonstrandum.packageCostsOf
 
 /-! No name is declared by two modules of the libraries. -/
 

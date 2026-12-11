@@ -59,18 +59,20 @@ theorem bounded :
     (package.nonInteractive (names F) (written F) (EqualRatio.oneCoin F) 2 drawn ∅ classes
       (same F) (fun _ (_ : Unit) => True) ((keeps F).comap Heard.unsalted).extract).bounded
       fun budget => ((budget cells + 1 : Nat) : ENNReal) / Fintype.card F +
-        loss (Package.extractionCounts 2 budget) :=
+        loss (CommitmentPackage.extractionCounts 2 budget) :=
   fun budget player held => ((route F).bounded budget player held).trans (le_of_eq (by
-    simp [route, Route.discharge, Route.substitute, Route.ofBounded, Package.directRoute,
-      Package.route, Line.route, Constructions.after, Constructions.append, Construction.andThen,
+    simp [route, Route.discharge, Route.substitute, Route.ofBounded, CommitmentPackage.directRoute,
+      CommitmentPackage.route, Line.route, Constructions.after, Constructions.append,
+          Construction.andThen,
       EqualRatio.oneCoin, div_eq_mul_inv]))
 
 -- A player that asks nothing: one over the size of the field for the one coin, and one over
 -- the size of the range of the hash for the one draw of the check.
 example :
-    ((0 + 1 : Nat) : ENNReal) / Fintype.card F + loss (Package.extractionCounts 2 fun _ => 0) =
+    ((0 + 1 : Nat) : ENNReal) / Fintype.card F + loss (CommitmentPackage.extractionCounts 2 fun _
+        => 0) =
       1 / Fintype.card F + 1 / 256 := by
-  simp [loss, Package.extractionCounts]
+  simp [loss, CommitmentPackage.extractionCounts]
 
 end
 

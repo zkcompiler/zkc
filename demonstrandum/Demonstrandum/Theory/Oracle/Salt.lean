@@ -35,7 +35,7 @@ theorem Backward.along_comap (change : Other → Message)
     (back : Backward Message CoinType Coin Claim Output Witness OutputWitness Candidate)
     (claim : Claim) (before segment : Path Other CoinType Coin) (candidate : Candidate) :
     (back.comap change).along claim before segment candidate =
-      back.along claim (before.map (Step.map change)) (segment.map (Step.map change))
+      back.along claim (before.map (Path.Step.map change)) (segment.map (Path.Step.map change))
         candidate := by
   induction segment generalizing before with
   | nil => rfl
@@ -108,7 +108,7 @@ theorem Hearing.advance_positioned_unsalted [DecidableEq CoinType] :
     ∃ (inner : Hearing (Heard Plain Label (Name Label)) CoinType Coin View)
       (later : Handles Label (Salted Salt Payload)), after = inner.positioned later ∧
       (hearing.positioned (Handles.unsalted table)).advance
-        (path.map (Step.map Heard.unsalted)) = some (inner.positioned (Handles.unsalted later))
+        (path.map (Path.Step.map Heard.unsalted)) = some (inner.positioned (Handles.unsalted later))
   | [], table, hearing, after, advanced => by
     simp only [Hearing.advance, Option.some.injEq] at advanced
     exact ⟨hearing, table, advanced.symm, by simp [Hearing.advance]⟩
@@ -119,7 +119,7 @@ theorem Hearing.advance_positioned_unsalted [DecidableEq CoinType] :
     refine ⟨inner, later, equal, ?_⟩
     show (Hearing.positioned (Handles.unsalted table ++ Heard.handles [Heard.unsalted message])
       (next ((Heard.unsalted message).named (Handles.unsalted table).length))).advance
-        (rest.map (Step.map Heard.unsalted)) = _
+        (rest.map (Path.Step.map Heard.unsalted)) = _
     rwa [Heard.handles_unsalted, Heard.named_unsalted, Handles.length_unsalted,
       ← Handles.unsalted_append]
   | .coin said value :: rest, table, .coin type next, after, advanced => by
@@ -129,7 +129,7 @@ theorem Hearing.advance_positioned_unsalted [DecidableEq CoinType] :
         Hearing.advance_positioned_unsalted rest table (next value) after
           (by simpa [Hearing.positioned, Hearing.advance] using advanced)
       exact ⟨inner, later, equal,
-        by simpa [Hearing.positioned, Hearing.advance, Step.map] using unsalted⟩
+        by simpa [Hearing.positioned, Hearing.advance, Path.Step.map] using unsalted⟩
     · simp [Hearing.positioned, Hearing.advance, same] at advanced
   | .heard _ :: _, _, .done _, _, advanced => by cases advanced
   | .heard _ :: _, _, .reject, _, advanced => by cases advanced
@@ -145,16 +145,16 @@ theorem Hearing.block_positioned_unsalted [∀ type, SampleableType (Coin type)]
     (table : Handles Label (Salted Salt Payload)) :
     (hearing : Hearing (Heard Plain Label (Name Label)) CoinType Coin View) →
     Prod.fst <$> (hearing.positioned (Handles.unsalted table)).block =
-      (fun drawn => drawn.1.map (Step.map Heard.unsalted)) <$> (hearing.positioned table).block
+      (fun drawn => drawn.1.map (Path.Step.map Heard.unsalted)) <$> (hearing.positioned table).block
   | .done _ => by simp [Hearing.positioned, Hearing.block]
   | .reject => by simp [Hearing.positioned, Hearing.block]
   | .hear _ => by simp [Hearing.positioned, Hearing.block]
   | .coin type next => by
     simp only [Hearing.positioned, Hearing.block, map_bind]
     refine bind_congr fun value => ?_
-    have inner := congrArg ((fun rest => Step.coin type value :: rest) <$> ·)
+    have inner := congrArg ((fun rest => Path.Step.coin type value :: rest) <$> ·)
       (Hearing.block_positioned_unsalted table (next value))
-    simpa [Step.map, Functor.map_map, bind_pure_comp] using inner
+    simpa [Path.Step.map, Functor.map_map, bind_pure_comp] using inner
 
 /-- An event of the coins of a block, read with the salts left out, has the chance at the
 salted handles that it has at the handles with no salt. -/
@@ -163,7 +163,7 @@ theorem Hearing.prEvent_block_positioned_unsalted [∀ type, SampleableType (Coi
     (hearing : Hearing (Heard Plain Label (Name Label)) CoinType Coin View)
     (event : Path (Heard Plain Label (Salted (fun _ => Unit) Payload)) CoinType Coin → Prop) :
     Pr{let drawn ← (hearing.positioned table).block}[
-        event (drawn.1.map (Step.map Heard.unsalted))] =
+        event (drawn.1.map (Path.Step.map Heard.unsalted))] =
       Pr{let drawn ← (hearing.positioned (Handles.unsalted table)).block}[event drawn.1] := by
   have mapped := congrArg (event <$> ·) (Hearing.block_positioned_unsalted table hearing)
   simp only [Functor.map_map] at mapped
@@ -239,9 +239,9 @@ the record at the path without its salts. -/
     (sound : RoundByRound (names.ideal (fun _ => Unit) read) relationIn relationOut back error)
     (Salt : Label → Type) :
     RoundByRound (names.ideal Salt read) relationIn relationOut (back.comap Heard.unsalted)
-      fun claim path => error claim (path.map (Step.map Heard.unsalted)) where
+      fun claim path => error claim (path.map (Path.Step.map Heard.unsalted)) where
   holds := fun claim path candidate =>
-    sound.holds claim (path.map (Step.map Heard.unsalted)) candidate
+    sound.holds claim (path.map (Path.Step.map Heard.unsalted)) candidate
   start := sound.start
   heard := fun claim path message candidate held => by
     rw [List.map_append] at held
@@ -260,9 +260,9 @@ the record at the path without its salts. -/
     have bounded := sound.bound claim _ _ unsalted (by rwa [Hearing.atCoin_positioned])
     simp only [List.map_append, Backward.along_comap]
     rw [Hearing.prEvent_block_positioned_unsalted later inner fun drawn =>
-      ∃ candidate, sound.holds claim (path.map (Step.map Heard.unsalted) ++ drawn) candidate ∧
-        ¬ ∃ before, back.along claim (path.map (Step.map Heard.unsalted)) drawn candidate =
-          some before ∧ sound.holds claim (path.map (Step.map Heard.unsalted)) before]
+      ∃ candidate, sound.holds claim (path.map (Path.Step.map Heard.unsalted) ++ drawn) candidate ∧
+        ¬ ∃ before, back.along claim (path.map (Path.Step.map Heard.unsalted)) drawn candidate =
+          some before ∧ sound.holds claim (path.map (Path.Step.map Heard.unsalted)) before]
     exact bounded
 
 end

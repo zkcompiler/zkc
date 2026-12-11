@@ -97,11 +97,11 @@ theorem Path.messages_coins : ∀ path : Path Message CoinType Coin,
 /-- The coins of a path through a map of heard values are its coins. -/
 theorem Path.map_coins {Third : Type} (change : Other → Third) :
     ∀ path : Path Message CoinType Coin,
-      (Path.coins path : Path Other CoinType Coin).map (Step.map change) = Path.coins path
+      (Path.coins path : Path Other CoinType Coin).map (Path.Step.map change) = Path.coins path
   | [] => rfl
   | .heard _ :: rest => Path.map_coins change rest
   | .coin _ _ :: rest => by
-    simp only [Path.coins, List.map_cons, Step.map]
+    simp only [Path.coins, List.map_cons, Path.Step.map]
     rw [Path.map_coins change rest]
 
 /-- A block of a hearing process followed by one that never stands at a coin is the block of the
@@ -332,14 +332,14 @@ theorem replay_positioned_filter :
         (do
           let tail ← replay draw cell ((next (Heard.named table.length message)).positioned
             (table ++ Heard.handles [message])) (before ++ [message]) rest
-          pure (Option.map (fun x => (coins ++ Step.heard message :: x.1, x.2)) tail) :
+          pure (Option.map (fun x => (coins ++ Path.Step.heard message :: x.1, x.2)) tail) :
             m (Option (Path (Heard Plain Label Handle) CoinType Coin ×
               (View × Handles Label Handle)))) =
         Option.filter (fun found => decide (Path.messages found.1 = message :: rest ∧
           found.2.2 = table ++ Heard.handles (message :: rest))) <$> (do
           let tail ← replay draw cell ((next (Heard.named table.length message)).positioned
             (table ++ Heard.handles [message])) (before ++ [message]) rest
-          pure (Option.map (fun x => (coins ++ Step.heard message :: x.1, x.2)) tail)) := by
+          pure (Option.map (fun x => (coins ++ Path.Step.heard message :: x.1, x.2)) tail)) := by
       intro coins next noHeard
       rw [replay_positioned_filter rest]
       simp only [map_bind, bind_map_left, map_pure]
@@ -535,7 +535,7 @@ view, the handles heard and the opening. -/
 def committedSummary
     (found : Path (Heard Plain Label Com) CoinType Coin × ((View × Handles Label Com) × Plain)) :
     Path (Heard Plain Label Salted) CoinType Coin × View × Handles Label Salted × Plain :=
-  (found.1.map (Step.map attach), found.2.1.1, found.2.1.2.map attachHandle, found.2.2)
+  (found.1.map (Path.Step.map attach), found.2.1.1, found.2.1.2.map attachHandle, found.2.2)
 
 omit [DecidableEq Label] [∀ label, DecidableEq (Com label)] [DecidableEq Plain] in
 /-- The opening that heard values end with: their last value, where it is plain. -/
@@ -600,7 +600,8 @@ theorem replay_coupled (injective : Function.Injective attach)
             simp only [Option.map_some, Hearing.positioned, Hearing.bind, hearsOpening,
               replay_done_nil, StateT.run'_eq, StateT.run_pure, pure_bind, map_pure]
             refine evalDistEq_pure ?_
-            simp [committedSummary, withOpening, openingOf, Path.map_coins, plainAttach, Step.map]
+            simp [committedSummary, withOpening, openingOf, Path.map_coins, plainAttach,
+                Path.Step.map]
           | oracle label handle =>
             simp only [Option.map_some, Hearing.positioned, Hearing.bind, hearsOpening,
               replay_reject, StateT.run'_eq, StateT.run_pure, pure_bind, map_pure]
@@ -619,7 +620,8 @@ theorem replay_coupled (injective : Function.Injective attach)
             (next (Heard.named table.length message)) (table ++ Heard.handles [message])
             (before ++ [message]) c).map fun tail =>
               Option.map (committedSummary attach attachHandle)
-                (Option.map (fun x => (Path.coins coins ++ Step.heard message :: x.1, x.2)) tail)
+                (Option.map (fun x => (Path.coins coins ++ Path.Step.heard message :: x.1,
+                    x.2)) tail)
           rw [StateT.run'_eq, Functor.map_map, map_pure] at nothing
           refine EvalDistEq.trans ?_ (nothing.trans (evalDistEq_pure (by simp [withOpening])))
           rw [map_eq_bind_pure_comp]
@@ -664,14 +666,14 @@ theorem replay_coupled (injective : Function.Injective attach)
             (before ++ [message]) c i (by simp at short ⊢; omega) rel).map
               (Option.map fun found : Path (Heard Plain Label Salted) CoinType Coin × View ×
                 Handles Label Salted × Plain =>
-                (Path.coins coins ++ Step.heard (attach message) :: found.1, found.2))
+                (Path.coins coins ++ Path.Step.heard (attach message) :: found.1, found.2))
           simp only [StateT.run'_eq, Functor.map_map] at step
           rw [map_eq_bind_pure_comp, map_eq_bind_pure_comp] at step
           refine EvalDistEq.trans ?_ (step.trans ?_)
           · refine evalDistEq_of_eq (bind_congr fun found => ?_)
             rcases found with ⟨_ | found, _⟩
             · rfl
-            · simp [committedSummary, Path.map_coins, Step.map]
+            · simp [committedSummary, Path.map_coins, Path.Step.map]
           · refine evalDistEq_of_eq (bind_congr fun found => ?_)
             rcases found with ⟨_ | found, _⟩
             · simp [withOpening]

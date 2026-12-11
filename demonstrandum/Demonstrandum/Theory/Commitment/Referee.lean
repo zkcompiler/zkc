@@ -120,41 +120,45 @@ variable {ι τ : Type} {hash : OracleSpec.{0, 0} ι} {Plain Label : Type}
   {Position Reply Com Payload : Label → Type} {Opening Claim : Type}
   [DecidableEq Label] [DecidableEq Plain] [DecidableEq Claim]
   [∀ label, DecidableEq (Com label)]
-  (package : Package hash Plain Label Position Reply Com Payload Opening) (messages : Nat)
+  (package : CommitmentPackage hash Plain Label Position Reply Com Payload Opening) (messages : Nat)
   (read : (label : Label) → Payload label → Position label → Reply label)
   (world : QueryImpl hash (StateT τ ProbComp))
 
 open Classical in
 /-- The verdict of the game of the package on what a player gives, at the state of the hash
 as the player left it. -/
-@[expose] noncomputable def Package.extractionVerdict (offered : Handles Label Com × Option Plain)
-    (trace : Package.Trace τ hash Label Com) : ProbComp Bool :=
+@[expose] noncomputable def CommitmentPackage.extractionVerdict (offered : Handles Label Com ×
+    Option Plain)
+    (trace : CommitmentPackage.Trace τ hash Label Com) : ProbComp Bool :=
   (offered.2.bind package.opening).elim (pure false) fun opening =>
     if offered.1.length ≤ messages then
       (fun table => decide (∃ answers, table = some answers ∧ ∃ entry ∈ offered.1,
         ∃ position reply, answers entry.1 entry.2 position = some reply ∧
           reply ≠ read entry.1 (package.extract entry.1 entry.2
             ((trace.2.2.note trace.2.1 offered.1).logOf entry)) position)) <$>
-        (simulateQ (Package.logged world) (package.check offered.1 opening).run).run' trace
+        (simulateQ (CommitmentPackage.logged world) (package.check offered.1 opening).run).run'
+            trace
     else pure false
 
 /-- The advantage of the built player in the game of the package: after the given player's
 play in the committed game's world, the verdict of the game of the package on the commitments
 among the first `messages` values and the opening. -/
-theorem Package.extraction_advantage_toExtraction (start : τ) (classes : List (Key × (ι → Bool)))
+theorem CommitmentPackage.extraction_advantage_toExtraction (start : τ) (classes : List (Key × (ι →
+    Bool)))
     {Seed Answer : Type} [SampleableType Seed]
     (player : Unit → OracleComp ((unifSpec + hash) + Cells Claim (Heard Plain Label Com) Seed)
       (Claim × List (Heard Plain Label Com) × Answer)) :
     (package.extraction messages read world start classes).advantage
-        (Package.toExtraction messages player) =
-      Pr{let outcome ← (simulateQ (tableWorld (drawsAnd (Package.logged world))
-          (Package.notes messages)) (player ())).run ((start, [], []), ∅) >>= fun played =>
+        (CommitmentPackage.toExtraction messages player) =
+      Pr{let outcome ← (simulateQ (tableWorld (drawsAnd (CommitmentPackage.logged world))
+          (CommitmentPackage.notes messages)) (player ())).run ((start, [], []),
+              ∅) >>= fun played =>
         package.extractionVerdict messages read world
           (Heard.handles (played.1.2.1.take messages).dropLast,
             openingOf (played.1.2.1.take messages)) played.2.1}[outcome = true] := by
-  simp only [Package.extraction]
+  simp only [CommitmentPackage.extraction]
   rw [Game.search_advantage]
-  simp only [Package.toExtraction, simulateQ_bind, StateT.run_bind]
+  simp only [CommitmentPackage.toExtraction, simulateQ_bind, StateT.run_bind]
   rw [run_simulateQ_extractionHandler world _ messages ?draws ?hashes ?declares]
   case draws => intro asked trace; rfl
   case hashes => intro asked trace; rfl
@@ -162,7 +166,8 @@ theorem Package.extraction_advantage_toExtraction (start : τ) (classes : List (
   simp only [bind_map_left, simulateQ_pure, StateT.run_pure, bind_assoc, pure_bind]
   congr 2
   refine bind_congr fun played => ?_
-  simp only [Package.extractionVerdict, StateT.run'_eq, StateT.run_bind, StateT.run_get, pure_bind]
+  simp only [CommitmentPackage.extractionVerdict, StateT.run'_eq, StateT.run_bind, StateT.run_get,
+      pure_bind]
   split
   · next found =>
     have nothing : (openingOf (List.take messages played.1.2.1)).bind package.opening = none :=
@@ -185,13 +190,13 @@ variable {ι τ : Type} {hash : OracleSpec.{0, 0} ι} {Plain Label CoinType : Ty
   [DecidableEq Label] [DecidableEq Plain] [DecidableEq Claim]
   [∀ label, DecidableEq (Com label)] [∀ label, DecidableEq (Payload label)]
   [∀ type, SampleableType (Coin type)]
-  (package : Package hash Plain Label Position Reply Com Payload Opening)
+  (package : CommitmentPackage hash Plain Label Position Reply Com Payload Opening)
   (names : NamedInteraction Plain Label CoinType Coin Position Reply Claim View Output)
   (drawing : Drawing CoinType Coin) (messages : Nat)
 
 omit [DecidableEq Plain] [DecidableEq Claim] in
 /-- The empty table holds no key. -/
-theorem cellsSeen_empty {Seed : Type} (trace : Package.Trace τ hash Label Com) :
+theorem cellsSeen_empty {Seed : Type} (trace : CommitmentPackage.Trace τ hash Label Com) :
     cellsSeen messages (trace, (∅ : (Cells Claim (Heard Plain Label Com) Seed).QueryCache)) :=
   fun key present => by simp at present
 
@@ -199,7 +204,7 @@ open Classical in
 /-- The advantage of the built player in the ideal game: after the given player's play in the
 committed game's world, the replay of its heard values without the last, each commitment beside
 its payload, over the ideal table of the table that the play left. -/
-theorem Package.ideal_advantage_toIdeal
+theorem CommitmentPackage.ideal_advantage_toIdeal
     (read : (label : Label) → Payload label → Position label → Reply label)
     (world : QueryImpl hash (StateT τ ProbComp)) (start : τ)
     (relationIn : Claim → Witness → Prop) (relationOut : Output → OutputWitness → Prop)
@@ -209,8 +214,9 @@ theorem Package.ideal_advantage_toIdeal
       drawing.Seed) (Claim × List (Heard Plain Label Com) × (Output × OutputWitness))) :
     (package.ideal names drawing read relationIn relationOut extract).advantage
         (package.toIdeal messages world start player) =
-      Pr{let outcome ← (simulateQ (tableWorld (drawsAnd (Package.logged world))
-          (Package.notes messages)) (player ())).run ((start, [], []), ∅) >>= fun played =>
+      Pr{let outcome ← (simulateQ (tableWorld (drawsAnd (CommitmentPackage.logged world))
+          (CommitmentPackage.notes messages)) (player ())).run ((start, [], []),
+              ∅) >>= fun played =>
         (replay drawing.draw (fun before =>
             (Cells Claim (Heard Plain Label (Salted Com Payload)) drawing.Seed).randomOracle
               (played.1.1, before))
@@ -223,13 +229,13 @@ theorem Package.ideal_advantage_toIdeal
             relationOut played.1.2.2.1 played.1.2.2.2 ∧
             ¬ ∃ witness, extract played.1.1 found.1 played.1.2.2.1 played.1.2.2.2 = some witness ∧
               relationIn played.1.1 witness))}[outcome = true] := by
-  simp only [Package.ideal, Interaction.stateRestoration]
+  simp only [CommitmentPackage.ideal, Interaction.stateRestoration]
   rw [stateRestoration_advantage]
-  simp only [Package.toIdeal, simulateQ_bind, StateT.run_bind]
+  simp only [CommitmentPackage.toIdeal, simulateQ_bind, StateT.run_bind]
   rw [show ((), (∅ : (Cells Claim (Heard Plain Label (Salted Com Payload))
       drawing.Seed).QueryCache)) =
     ((), package.idealCells messages ([] : Seen hash Label Com) ∅) by
-      rw [Package.idealCells_empty]]
+      rw [CommitmentPackage.idealCells_empty]]
   rw [run_simulateQ_idealHandler package messages world (player ()) (start, [], []) ∅
     (cellsSeen_empty messages _)]
   simp only [bind_map_left, simulateQ_pure, StateT.run_pure, bind_assoc, pure_bind,
@@ -313,17 +319,18 @@ variable {Message Other Third CoinType : Type} {Coin : CoinType → Type}
 /-- The values heard along a path through a function are the values through the function. -/
 theorem Path.messages_map (change : Message → Other) :
     ∀ path : Path Message CoinType Coin,
-      Path.messages (path.map (Step.map change)) = (Path.messages path).map change
+      Path.messages (path.map (Path.Step.map change)) = (Path.messages path).map change
   | [] => rfl
   | .heard message :: rest => by
-    simp only [List.map_cons, Step.map, Path.messages, Path.messages_map change rest]
+    simp only [List.map_cons, Path.Step.map, Path.messages, Path.messages_map change rest]
   | .coin _ _ :: rest => by
-    simp only [List.map_cons, Step.map, Path.messages, Path.messages_map change rest]
+    simp only [List.map_cons, Path.Step.map, Path.messages, Path.messages_map change rest]
 
 /-- A path through two functions is the path through the one after the other. -/
 theorem Path.map_map_step (first : Message → Other) (second : Other → Third)
     (path : Path Message CoinType Coin) :
-    (path.map (Step.map first)).map (Step.map second) = path.map (Step.map (second ∘ first)) := by
+    (path.map (Path.Step.map first)).map (Path.Step.map second) = path.map (Path.Step.map (second ∘
+        first)) := by
   rw [List.map_map]
   refine List.map_congr_left fun step _ => ?_
   cases step <;> rfl
@@ -332,14 +339,14 @@ theorem Path.map_map_step (first : Message → Other) (second : Other → Third)
 theorem Path.map_eq_self (change : Message → Message) :
     ∀ path : Path Message CoinType Coin,
       (∀ message ∈ Path.messages path, change message = message) →
-      path.map (Step.map change) = path
+      path.map (Path.Step.map change) = path
   | [], _ => rfl
   | .heard message :: rest, kept => by
     simp only [Path.messages, List.mem_cons, forall_eq_or_imp] at kept
-    simp only [List.map_cons, Step.map, kept.1, Path.map_eq_self change rest kept.2]
+    simp only [List.map_cons, Path.Step.map, kept.1, Path.map_eq_self change rest kept.2]
   | .coin _ _ :: rest, kept => by
     simp only [Path.messages] at kept
-    simp only [List.map_cons, Step.map, Path.map_eq_self change rest kept]
+    simp only [List.map_cons, Path.Step.map, Path.map_eq_self change rest kept]
 
 /-- The handles among values heard one after the other. -/
 theorem Heard.handles_append {Plain Label : Type} {Handle : Label → Type} :
@@ -361,7 +368,7 @@ variable {ι τ : Type} {hash : OracleSpec.{0, 0} ι} {Plain Label CoinType : Ty
   [DecidableEq Label] [DecidableEq Plain] [DecidableEq Claim]
   [∀ label, DecidableEq (Com label)] [∀ label, DecidableEq (Payload label)]
   [∀ type, SampleableType (Coin type)]
-  (package : Package hash Plain Label Position Reply Com Payload Opening)
+  (package : CommitmentPackage hash Plain Label Position Reply Com Payload Opening)
   (names : NamedInteraction Plain Label CoinType Coin Position Reply Claim View Output)
   (messages : Nat) (world : QueryImpl hash (StateT τ ProbComp))
   (relationIn : Claim → Witness → Prop) (relationOut : Output → OutputWitness → Prop)
@@ -374,22 +381,24 @@ open Classical in
 /-- The verdict of the committed game at the state of the hash that it reads: nothing where
 the opening is none, and otherwise the check against the handles heard, with the old decision
 answered from the table that it gives. -/
-theorem Package.run'_verdict (trace : Package.Trace τ hash Label Com) (claim : Claim)
+theorem CommitmentPackage.run'_verdict (trace : CommitmentPackage.Trace τ hash Label Com) (claim :
+    Claim)
     (path : Path (Heard Plain Label Com) CoinType Coin) (view : View)
     (handles : Handles Label Com) (last : Plain) (answer : Output × OutputWitness) :
     (package.verdict names messages world relationIn relationOut extract trace claim path
         ((view, handles), last) answer).run' trace =
       (package.opening last).elim (pure false) fun opening =>
-        (fun found : Option _ × Package.Trace τ hash Label Com => decide
+        (fun found : Option _ × CommitmentPackage.Trace τ hash Label Com => decide
           ((found.1.bind fun table => (simulateQ (tableAnswers table)
               (decideWith (byPosition handles) (names.decision claim view)).run).join) =
               some answer.1 ∧ relationOut answer.1 answer.2 ∧
             ¬ ∃ witness, extract claim (package.resolvePath messages
               (trace.2.2.note trace.2.1 (Heard.handles ((Path.messages path).take messages))) 0
               path.dropLast) answer.1 answer.2 = some witness ∧ relationIn claim witness)) <$>
-          (simulateQ (Package.logged world) (package.check handles opening).run).run trace := by
-  simp only [Package.verdict, StateT.run'_eq, StateT.run_bind,
-    Package.run_simulateQ_decision package names]
+          (simulateQ (CommitmentPackage.logged world) (package.check handles opening).run).run
+              trace := by
+  simp only [CommitmentPackage.verdict, StateT.run'_eq, StateT.run_bind,
+    CommitmentPackage.run_simulateQ_decision package names]
   cases package.opening last with
   | none => simp
   | some opening => simp
@@ -402,15 +411,17 @@ says yes no more often than the ideal verdict and the verdict of the game of the
 together: where the table of the check answers every position of every commitment heard as the
 payload noted for it is read, the compiled decision is the ideal one; where it does not, the
 player of the game of the package has won. -/
-theorem Package.opened_le (read : (label : Label) → Payload label → Position label → Reply label)
+theorem CommitmentPackage.opened_le (read : (label : Label) → Payload label → Position label →
+    Reply label)
     (claim : Claim) (before : List (Heard Plain Label Com)) (last : Plain)
-    (short : before.length + 1 ≤ messages) (trace : Package.Trace τ hash Label Com)
+    (short : before.length + 1 ≤ messages) (trace : CommitmentPackage.Trace τ hash Label Com)
     (path : Path (Heard Plain Label (Salted Com Payload)) CoinType Coin) (view : View)
     (heardAlong : Path.messages path =
       before.map (package.attach (trace.2.2.note trace.2.1 (Heard.handles before))))
     (answer : Output × OutputWitness) :
     Pr{let outcome ← (package.verdict names messages world relationIn relationOut extract trace
-        claim ((path ++ [Step.heard (Heard.plain last)]).map (Step.map Heard.withoutPayload))
+        claim ((path ++ [Path.Step.heard (Heard.plain last)]).map (Path.Step.map
+            Heard.withoutPayload))
         ((view, Heard.handles before), last) answer).run' trace}[outcome = true] ≤
       Pr{let outcome ← (pure (decide ((names.ideal Com read).accepts claim
           (view, Heard.handles (before.map (package.attach
@@ -421,30 +432,32 @@ theorem Package.opened_le (read : (label : Label) → Payload label → Position
       Pr{let outcome ← package.extractionVerdict messages read world
           (Heard.handles before, some last) trace}[outcome = true] := by
   set seen := trace.2.2.note trace.2.1 (Heard.handles before) with seenDef
-  rw [Package.run'_verdict]
-  have heardCommitted : Path.messages ((path ++ [Step.heard (Heard.plain last)]).map
-      (Step.map Heard.withoutPayload)) = before ++ [Heard.plain last] := by
+  rw [CommitmentPackage.run'_verdict]
+  have heardCommitted : Path.messages ((path ++ [Path.Step.heard (Heard.plain last)]).map
+      (Path.Step.map Heard.withoutPayload)) = before ++ [Heard.plain last] := by
     rw [Path.messages_map, Path.messages_append, heardAlong, List.map_append, List.map_map]
-    simp only [Function.comp_def, Package.withoutPayload_attach, List.map_id']
+    simp only [Function.comp_def, CommitmentPackage.withoutPayload_attach, List.map_id']
     rfl
   have dropped :
-      ((path ++ [Step.heard (Heard.plain last)]).map (Step.map Heard.withoutPayload)).dropLast =
-      path.map (Step.map Heard.withoutPayload) := by
+      ((path ++ [Path.Step.heard (Heard.plain last)]).map (Path.Step.map
+          Heard.withoutPayload)).dropLast =
+      path.map (Path.Step.map Heard.withoutPayload) := by
     rw [List.map_append, List.map_singleton, List.dropLast_concat]
   have seenCommitted : trace.2.2.note trace.2.1
       (Heard.handles ((before ++ [Heard.plain last]).take messages)) = seen := by
     rw [List.take_of_length_le (by simp; omega), Heard.handles_append]
     simp [Heard.handles, seenDef]
   have resolved : package.resolvePath messages seen 0
-      (path.map (Step.map Heard.withoutPayload)) = path := by
-    rw [Package.resolvePath_eq_map _ _ _ 0 _ (by rw [Path.messages_map, heardAlong]; simp; omega),
+      (path.map (Path.Step.map Heard.withoutPayload)) = path := by
+    rw [CommitmentPackage.resolvePath_eq_map _ _ _ 0 _
+        (by rw [Path.messages_map, heardAlong]; simp; omega),
       Path.map_map_step]
     refine Path.map_eq_self _ path fun message member => ?_
     rw [heardAlong] at member
     obtain ⟨original, _, rfl⟩ := List.mem_map.mp member
-    simp [Package.withoutPayload_attach]
+    simp [CommitmentPackage.withoutPayload_attach]
   rw [heardCommitted, dropped, seenCommitted, resolved]
-  simp only [Package.extractionVerdict, Option.bind_some]
+  simp only [CommitmentPackage.extractionVerdict, Option.bind_some]
   cases opened : package.opening last with
   | none => exact prEvent_pure_false_le _
   | some opening =>
@@ -462,7 +475,7 @@ theorem Package.opened_le (read : (label : Label) → Payload label → Position
           table entry.1 entry.2 position = some reply →
             reply = read entry.1 (package.extract entry.1 entry.2 (seen.logOf entry)) position
       · refine Or.inl ⟨?_, related, unextracted⟩
-        rw [Package.handles_map_attach]
+        rw [CommitmentPackage.handles_map_attach]
         exact simulateQ_tableAnswers_byPosition read table
           (fun label commitment =>
             package.extract label commitment (seen.logOf ⟨label, commitment⟩))
@@ -479,13 +492,13 @@ def uncommittedSummary
     (found : Path (Heard Plain Label (Salted Com Payload)) CoinType Coin × View ×
       Handles Label (Salted Com Payload) × Plain) :
     Path (Heard Plain Label Com) CoinType Coin × ((View × Handles Label Com) × Plain) :=
-  (found.1.map (Step.map Heard.withoutPayload),
+  (found.1.map (Path.Step.map Heard.withoutPayload),
     ((found.2.1, found.2.2.1.map fun entry => ⟨entry.1, entry.2.1⟩), found.2.2.2))
 
 omit [DecidableEq Plain] [DecidableEq Claim] [∀ label, DecidableEq (Payload label)]
   [∀ type, SampleableType (Coin type)] in
 /-- Leaving the payloads out undoes putting them beside the commitments. -/
-theorem Package.uncommittedSummary_committedSummary (seen : Seen hash Label Com)
+theorem CommitmentPackage.uncommittedSummary_committedSummary (seen : Seen hash Label Com)
     (found : Path (Heard Plain Label Com) CoinType Coin × ((View × Handles Label Com) × Plain)) :
     uncommittedSummary (committedSummary (package.attach seen) (package.attachHandle seen) found) =
       found := by
@@ -493,35 +506,35 @@ theorem Package.uncommittedSummary_committedSummary (seen : Seen hash Label Com)
   simp only [uncommittedSummary, committedSummary]
   rw [Path.map_map_step, Path.map_eq_self (Heard.withoutPayload ∘ package.attach seen) path
     fun message _ => package.withoutPayload_attach seen message]
-  simp [List.map_map, Function.comp_def, Package.attachHandle]
+  simp [List.map_map, Function.comp_def, CommitmentPackage.attachHandle]
 
 omit [DecidableEq Claim] [∀ type, SampleableType (Coin type)] in
 /-- Where every key of the table has its commitments seen, the table and its ideal table are
 related through the payloads of the commitments taken note of at a later log. -/
-theorem Package.cellsRelated_idealCells {Seed : Type} (claim : Claim)
-    (trace : Package.Trace τ hash Label Com) (more : Handles Label Com)
+theorem CommitmentPackage.cellsRelated_idealCells {Seed : Type} (claim : Claim)
+    (trace : CommitmentPackage.Trace τ hash Label Com) (more : Handles Label Com)
     (cells : (Cells Claim (Heard Plain Label Com) Seed).QueryCache)
     (held : cellsSeen messages (trace, cells)) :
     CellsRelated (package.attach (trace.2.2.note trace.2.1 more)) messages claim cells
       (package.idealCells messages trace.2.2 cells) := by
   intro before short
-  rw [← Package.resolve_eq_map _ _ _ 0 _ (by simpa using short)]
+  rw [← CommitmentPackage.resolve_eq_map _ _ _ 0 _ (by simpa using short)]
   rcases found : cells (claim, before) with _ | seed
-  · simp only [Package.idealCells, QueryCache.ofFn_apply]
-    rw [Package.map_withoutPayload_resolve, found]
+  · simp only [CommitmentPackage.idealCells, QueryCache.ofFn_apply]
+    rw [CommitmentPackage.map_withoutPayload_resolve, found]
     simp
   · rw [package.resolve_note_of_seen messages trace.2.2 trace.2.1 more before
-      (held (claim, before) (by simp [found])), Package.idealCells_resolve, found]
+      (held (claim, before) (by simp [found])), CommitmentPackage.idealCells_resolve, found]
 
 open Classical in
 /-- At one play of the committed game, whose table has every key's commitments seen: the
 committed referee says yes no more often than the ideal referee at the built player's play and
 the referee of the game of the package at the other built player's play together. -/
-theorem Package.referee_le (drawing : Drawing CoinType Coin)
+theorem CommitmentPackage.referee_le (drawing : Drawing CoinType Coin)
     (atMost : ∀ claim, ((package.compile names).hearing claim).heardAtMost messages)
     (read : (label : Label) → Payload label → Position label → Reply label)
     (claim : Claim) (heard : List (Heard Plain Label Com)) (answer : Output × OutputWitness)
-    (trace : Package.Trace τ hash Label Com)
+    (trace : CommitmentPackage.Trace τ hash Label Com)
     (cells : (Cells Claim (Heard Plain Label Com) drawing.Seed).QueryCache)
     (held : cellsSeen messages (trace, cells)) :
     Pr{let outcome ← (replay drawing.draw
@@ -554,7 +567,7 @@ theorem Package.referee_le (drawing : Drawing CoinType Coin)
     simp
   · rw [List.take_of_length_le short]
     set seen := trace.2.2.note trace.2.1 (Heard.handles heard) with seenDef
-    rw [Package.resolve_eq_map _ _ _ 0 _ (by simp; omega)]
+    rw [CommitmentPackage.resolve_eq_map _ _ _ 0 _ (by simp; omega)]
     have hearingCompiled : (package.compile names).hearing claim =
         ((names.hearing claim).positioned []).bind hearsOpening := rfl
     have hearingIdeal : (names.ideal Com read).hearing claim =
@@ -604,8 +617,8 @@ theorem Package.referee_le (drawing : Drawing CoinType Coin)
     have unattached : (Heard.handles (heard.dropLast.map (package.attach seen))).map
         (fun entry => (⟨entry.1, entry.2.1⟩ : (label : Label) × Com label)) =
           Heard.handles heard.dropLast := by
-      rw [Package.handles_map_attach, List.map_map]
-      simp [Function.comp_def, Package.attachHandle]
+      rw [CommitmentPackage.handles_map_attach, List.map_map]
+      simp [Function.comp_def, CommitmentPackage.attachHandle]
     have fewer : heard.dropLast.length + 1 ≤ messages := by
       rw [← split] at short
       simpa using short
@@ -625,136 +638,143 @@ variable {ι τ : Type} {hash : OracleSpec.{0, 0} ι} {Plain Label : Type}
 
 /-- The advantage in the game of a package: after the player's play in the game's world, the
 verdict on what it gives at the state of the hash as it left it. -/
-theorem Package.extraction_advantage
-    (package : Package hash Plain Label Position Reply Com Payload Opening) (messages : Nat)
+theorem CommitmentPackage.extraction_advantage
+    (package : CommitmentPackage hash Plain Label Position Reply Com Payload Opening) (messages :
+        Nat)
     (read : (label : Label) → Payload label → Position label → Reply label)
     (world : QueryImpl hash (StateT τ ProbComp)) (start : τ)
     (classes : List (Key × (ι → Bool)))
-    (player : Unit → OracleComp (unifSpec + (hash + Package.Declares Label Com))
+    (player : Unit → OracleComp (unifSpec + (hash + CommitmentPackage.Declares Label Com))
       (Handles Label Com × Option Plain)) :
     (package.extraction messages read world start classes).advantage player =
-      Pr{let won ← (simulateQ (Package.extractionWorld world) (player ())).run (start, [], []) >>=
+      Pr{let won ← (simulateQ (CommitmentPackage.extractionWorld world) (player ())).run (start,
+          [], []) >>=
         fun played => package.extractionVerdict messages read world played.1 played.2}[
           won = true] := by
-  simp only [Package.extraction]
+  simp only [CommitmentPackage.extraction]
   rw [Game.search_advantage]
   congr 2
   refine bind_congr fun played => ?_
-  simp only [Package.extractionVerdict, StateT.run'_eq, StateT.run_bind, StateT.run_get, pure_bind]
+  simp only [CommitmentPackage.extractionVerdict, StateT.run'_eq, StateT.run_bind, StateT.run_get,
+      pure_bind]
   split
   · next found => rw [found]; simp
   · next opening found => rw [found]; split <;> simp
 
 /-- A draw in the game of a package is a sample that leaves the state as it was. -/
-theorem Package.extractionWorld_draw (world : QueryImpl hash (StateT τ ProbComp)) (asked : ℕ)
-    (state : Package.Trace τ hash Label Com) :
+theorem CommitmentPackage.extractionWorld_draw (world : QueryImpl hash (StateT τ ProbComp)) (asked
+    : ℕ)
+    (state : CommitmentPackage.Trace τ hash Label Com) :
     ∃ sample : ProbComp (Fin (asked + 1)),
-      ((Package.extractionWorld world) (.inl asked)).run state =
+      ((CommitmentPackage.extractionWorld world) (.inl asked)).run state =
         (fun drawn => (drawn, state)) <$> sample :=
-  ⟨liftM (unifSpec.query asked), by simp [Package.extractionWorld]⟩
+  ⟨liftM (unifSpec.query asked), by simp [CommitmentPackage.extractionWorld]⟩
 
 /-- A query of the hash in the game of a package is the logged world's. -/
-theorem Package.extractionWorld_hash (world : QueryImpl hash (StateT τ ProbComp)) (asked : ι)
-    (state : Package.Trace τ hash Label Com) :
-    ((Package.extractionWorld world) (.inr (.inl asked))).run state =
-      (Package.logged world asked).run state := rfl
+theorem CommitmentPackage.extractionWorld_hash (world : QueryImpl hash (StateT τ ProbComp)) (asked
+    : ι)
+    (state : CommitmentPackage.Trace τ hash Label Com) :
+    ((CommitmentPackage.extractionWorld world) (.inr (.inl asked))).run state =
+      (CommitmentPackage.logged world asked).run state := rfl
 
 /-- A declaration in the game of a package takes note of the commitment at what has been
 asked, and draws nothing. -/
-theorem Package.extractionWorld_declare (world : QueryImpl hash (StateT τ ProbComp))
-    (entry : (label : Label) × Com label) (state : Package.Trace τ hash Label Com) :
-    ((Package.extractionWorld world) (.inr (.inr entry))).run state =
+theorem CommitmentPackage.extractionWorld_declare (world : QueryImpl hash (StateT τ ProbComp))
+    (entry : (label : Label) × Com label) (state : CommitmentPackage.Trace τ hash Label Com) :
+    ((CommitmentPackage.extractionWorld world) (.inr (.inr entry))).run state =
       pure ((), (state.1, state.2.1, state.2.2.note state.2.1 [entry])) := rfl
 
 omit [DecidableEq Label] [∀ label, DecidableEq (Com label)] in
 /-- The logged hash drawn as it is asked, at an input already drawn: the answer of the cache,
 logged again. -/
-theorem Package.logged_randomOracle_of_some [DecidableEq ι] [∀ t, SampleableType (hash.Range t)]
+theorem CommitmentPackage.logged_randomOracle_of_some [DecidableEq ι] [∀ t,
+    SampleableType (hash.Range t)]
     {asked : ι} {cache : hash.QueryCache} {reply : hash.Range asked}
     (cached : cache asked = some reply) (log : QueryLog hash) (seen : Seen hash Label Com) :
-    ((Package.logged hash.randomOracle) asked).run (cache, log, seen) =
+    ((CommitmentPackage.logged hash.randomOracle) asked).run (cache, log, seen) =
       pure (reply, (cache, log ++ [⟨asked, reply⟩], seen)) := by
-  simp only [Package.logged, StateT.run_mk]
+  simp only [CommitmentPackage.logged, StateT.run_mk]
   rw [QueryImpl.withCaching_run_some _ cached, pure_bind]
 
 omit [DecidableEq Label] [∀ label, DecidableEq (Com label)] in
 /-- The logged hash drawn as it is asked, at a new input: a uniform answer, cached and
 logged. -/
-theorem Package.logged_randomOracle_of_none [DecidableEq ι] [∀ t, SampleableType (hash.Range t)]
+theorem CommitmentPackage.logged_randomOracle_of_none [DecidableEq ι] [∀ t,
+    SampleableType (hash.Range t)]
     {asked : ι} {cache : hash.QueryCache} (fresh : cache asked = none) (log : QueryLog hash)
     (seen : Seen hash Label Com) :
-    ((Package.logged hash.randomOracle) asked).run (cache, log, seen) =
+    ((CommitmentPackage.logged hash.randomOracle) asked).run (cache, log, seen) =
       (fun reply => (reply, (cache.cacheQuery asked reply, log ++ [⟨asked, reply⟩], seen))) <$>
         ($ᵗ hash.Range asked) := by
-  simp only [Package.logged, StateT.run_mk]
+  simp only [CommitmentPackage.logged, StateT.run_mk]
   rw [QueryImpl.withCaching_run_none _ fresh, bind_map_left, uniformSampleImpl_apply]
   simp only [bind_pure_comp]
 
 /-- No step of the game of a package shortens what has been asked or what has been noted. -/
-theorem Package.extractionWorld_lengths (world : QueryImpl hash (StateT τ ProbComp))
-    (asked : (unifSpec + (hash + Package.Declares Label Com)).Domain)
-    (state : Package.Trace τ hash Label Com) :
-    ∀ after ∈ support (((Package.extractionWorld world) asked).run state),
+theorem CommitmentPackage.extractionWorld_lengths (world : QueryImpl hash (StateT τ ProbComp))
+    (asked : (unifSpec + (hash + CommitmentPackage.Declares Label Com)).Domain)
+    (state : CommitmentPackage.Trace τ hash Label Com) :
+    ∀ after ∈ support (((CommitmentPackage.extractionWorld world) asked).run state),
       state.2.1.length ≤ after.2.2.1.length ∧ state.2.2.length ≤ after.2.2.2.length := by
   rcases asked with asked | asked | entry
-  · obtain ⟨sample, run⟩ := Package.extractionWorld_draw world asked state
+  · obtain ⟨sample, run⟩ := CommitmentPackage.extractionWorld_draw world asked state
     intro after member
     rw [run, support_map] at member
     obtain ⟨_, _, rfl⟩ := member
     exact ⟨le_rfl, le_rfl⟩
   · intro after member
-    rw [Package.extractionWorld_hash] at member
-    simp only [Package.logged, StateT.run_mk, mem_support_bind_iff, support_pure,
+    rw [CommitmentPackage.extractionWorld_hash] at member
+    simp only [CommitmentPackage.logged, StateT.run_mk, mem_support_bind_iff, support_pure,
       Set.mem_singleton_iff] at member
     obtain ⟨_, _, rfl⟩ := member
     simp
   · intro after member
-    rw [Package.extractionWorld_declare, support_pure, Set.mem_singleton_iff] at member
+    rw [CommitmentPackage.extractionWorld_declare, support_pure, Set.mem_singleton_iff] at member
     subst member
     exact ⟨le_rfl, Seen.length_le_note _ _ _⟩
 
 /-- What one step of the game of a package adds to what has been asked and to what has been
 noted: an entry of the log for a query of the hash, and a commitment noted for a declaration,
 and nothing else. -/
-theorem Package.extractionWorld_grows (world : QueryImpl hash (StateT τ ProbComp))
-    (asked : (unifSpec + (hash + Package.Declares Label Com)).Domain)
-    (state : Package.Trace τ hash Label Com) :
-    ∀ after ∈ support (((Package.extractionWorld world) asked).run state),
+theorem CommitmentPackage.extractionWorld_grows (world : QueryImpl hash (StateT τ ProbComp))
+    (asked : (unifSpec + (hash + CommitmentPackage.Declares Label Com)).Domain)
+    (state : CommitmentPackage.Trace τ hash Label Com) :
+    ∀ after ∈ support (((CommitmentPackage.extractionWorld world) asked).run state),
       after.2.2.1.length ≤ state.2.1.length + (match asked with | .inr (.inl _) => 1 | _ => 0) ∧
       after.2.2.2.length ≤ state.2.2.length + (match asked with | .inr (.inr _) => 1 | _ => 0) := by
   rcases asked with asked | asked | entry
-  · obtain ⟨sample, run⟩ := Package.extractionWorld_draw world asked state
+  · obtain ⟨sample, run⟩ := CommitmentPackage.extractionWorld_draw world asked state
     intro after member
     rw [run, support_map] at member
     obtain ⟨_, _, rfl⟩ := member
     simp
   · intro after member
-    rw [Package.extractionWorld_hash] at member
-    simp only [Package.logged, StateT.run_mk, mem_support_bind_iff, support_pure,
+    rw [CommitmentPackage.extractionWorld_hash] at member
+    simp only [CommitmentPackage.logged, StateT.run_mk, mem_support_bind_iff, support_pure,
       Set.mem_singleton_iff] at member
     obtain ⟨_, _, rfl⟩ := member
     simp
   · intro after member
-    rw [Package.extractionWorld_declare, support_pure, Set.mem_singleton_iff] at member
+    rw [CommitmentPackage.extractionWorld_declare, support_pure, Set.mem_singleton_iff] at member
     subst member
     simpa using Seen.length_note_le state.2.1 state.2.2 [entry]
 
 /-- In the game of a package, a player that asks the hash at most `count` times, in a class
 that counts every query of the hash, adds at most `count` entries to the log. -/
-theorem Package.length_log_le (world : QueryImpl hash (StateT τ ProbComp)) {α : Type}
-    {counted : (unifSpec + (hash + Package.Declares Label Com)).Domain → Bool}
+theorem CommitmentPackage.length_log_le (world : QueryImpl hash (StateT τ ProbComp)) {α : Type}
+    {counted : (unifSpec + (hash + CommitmentPackage.Declares Label Com)).Domain → Bool}
     (hashes : ∀ asked, counted (.inr (.inl asked)) = true)
-    {player : OracleComp (unifSpec + (hash + Package.Declares Label Com)) α} {count : ℕ}
+    {player : OracleComp (unifSpec + (hash + CommitmentPackage.Declares Label Com)) α} {count : ℕ}
     (bounded : player.IsQueryBoundP (fun index => counted index = true) count)
-    (state : Package.Trace τ hash Label Com) :
-    ∀ after ∈ support ((simulateQ (Package.extractionWorld world) player).run state),
+    (state : CommitmentPackage.Trace τ hash Label Com) :
+    ∀ after ∈ support ((simulateQ (CommitmentPackage.extractionWorld world) player).run state),
       after.2.2.1.length ≤ state.2.1.length + count :=
   bounded.cost_le_of_mem_support_run_simulateQ (fun state => state.2.1.length)
     (fun asked _ state after member => by
-      have grows := (Package.extractionWorld_grows world asked state after member).1
+      have grows := (CommitmentPackage.extractionWorld_grows world asked state after member).1
       rcases asked with _ | _ | _ <;> simp at grows <;> omega)
     (fun asked uncounted state after member => by
-      have grows := (Package.extractionWorld_grows world asked state after member).1
+      have grows := (CommitmentPackage.extractionWorld_grows world asked state after member).1
       rcases asked with _ | asked | _
       · simpa using grows
       · exact absurd (hashes asked) uncounted
@@ -763,20 +783,20 @@ theorem Package.length_log_le (world : QueryImpl hash (StateT τ ProbComp)) {α 
 
 /-- In the game of a package, a player that declares at most `count` commitments, in a class
 that counts every declaration, adds at most `count` commitments to those noted. -/
-theorem Package.length_seen_le (world : QueryImpl hash (StateT τ ProbComp)) {α : Type}
-    {counted : (unifSpec + (hash + Package.Declares Label Com)).Domain → Bool}
+theorem CommitmentPackage.length_seen_le (world : QueryImpl hash (StateT τ ProbComp)) {α : Type}
+    {counted : (unifSpec + (hash + CommitmentPackage.Declares Label Com)).Domain → Bool}
     (declares : ∀ entry, counted (.inr (.inr entry)) = true)
-    {player : OracleComp (unifSpec + (hash + Package.Declares Label Com)) α} {count : ℕ}
+    {player : OracleComp (unifSpec + (hash + CommitmentPackage.Declares Label Com)) α} {count : ℕ}
     (bounded : player.IsQueryBoundP (fun index => counted index = true) count)
-    (state : Package.Trace τ hash Label Com) :
-    ∀ after ∈ support ((simulateQ (Package.extractionWorld world) player).run state),
+    (state : CommitmentPackage.Trace τ hash Label Com) :
+    ∀ after ∈ support ((simulateQ (CommitmentPackage.extractionWorld world) player).run state),
       after.2.2.2.length ≤ state.2.2.length + count :=
   bounded.cost_le_of_mem_support_run_simulateQ (fun state => state.2.2.length)
     (fun asked _ state after member => by
-      have grows := (Package.extractionWorld_grows world asked state after member).2
+      have grows := (CommitmentPackage.extractionWorld_grows world asked state after member).2
       rcases asked with _ | _ | _ <;> simp at grows <;> omega)
     (fun asked uncounted state after member => by
-      have grows := (Package.extractionWorld_grows world asked state after member).2
+      have grows := (CommitmentPackage.extractionWorld_grows world asked state after member).2
       rcases asked with _ | _ | entry
       · simpa using grows
       · simpa using grows

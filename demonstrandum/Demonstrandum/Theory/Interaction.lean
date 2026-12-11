@@ -63,19 +63,20 @@ open OracleSpec OracleComp
 @[expose] public section
 
 /-- A step of a path: a value that is heard, or a coin with its type. -/
-inductive Step (Message CoinType : Type) (Coin : CoinType → Type) : Type where
+inductive Path.Step (Message CoinType : Type) (Coin : CoinType → Type) : Type where
   | heard (message : Message)
   | coin (type : CoinType) (value : Coin type)
 
 /-- A step with what is heard through a function. -/
-def Step.map {Message Other CoinType : Type} {Coin : CoinType → Type} (change : Message → Other) :
-    Step Message CoinType Coin → Step Other CoinType Coin
+def Path.Step.map {Message Other CoinType : Type} {Coin : CoinType → Type} (change : Message →
+    Other) :
+    Path.Step Message CoinType Coin → Path.Step Other CoinType Coin
   | .heard message => .heard (change message)
   | .coin type value => .coin type value
 
 /-- A path of an interaction. -/
 abbrev Path (Message CoinType : Type) (Coin : CoinType → Type) : Type :=
-  List (Step Message CoinType Coin)
+  List (Path.Step Message CoinType Coin)
 
 /-- The values heard along a path, in order. -/
 def Path.messages {Message CoinType : Type} {Coin : CoinType → Type} :
@@ -278,7 +279,7 @@ before it; a candidate at the empty path gives a witness of the claim; a witness
 accepted output gives a candidate at the end. Each may give nothing. -/
 structure Backward (Message CoinType : Type) (Coin : CoinType → Type)
     (Claim Output Witness OutputWitness Candidate : Type) where
-  step : Claim → Path Message CoinType Coin → Step Message CoinType Coin → Candidate →
+  step : Claim → Path Message CoinType Coin → Path.Step Message CoinType Coin → Candidate →
     Option Candidate
   first : Claim → Candidate → Option Witness
   last : Claim → Path Message CoinType Coin → Output → OutputWitness → Option Candidate
@@ -293,9 +294,9 @@ def comap {Other : Type} (change : Other → Message)
     (back : Backward Message CoinType Coin Claim Output Witness OutputWitness Candidate) :
     Backward Other CoinType Coin Claim Output Witness OutputWitness Candidate where
   step := fun claim path step =>
-    back.step claim (path.map (Step.map change)) (step.map change)
+    back.step claim (path.map (Path.Step.map change)) (step.map change)
   first := back.first
-  last := fun claim path => back.last claim (path.map (Step.map change))
+  last := fun claim path => back.last claim (path.map (Path.Step.map change))
 
 /-- A candidate after a segment of a path taken back to the path before the segment. -/
 def along (back : Backward Message CoinType Coin Claim Output Witness OutputWitness Candidate)

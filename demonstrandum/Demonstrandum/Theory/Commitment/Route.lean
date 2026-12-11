@@ -33,8 +33,8 @@ public section
 
 /-- The law of the commitment route: the two built players keep to their counts, and the
 advantage in the committed game is at most the sum of theirs. -/
-theorem Package.committed_le
-    (package : Package hash Plain Label Position Reply Com Payload Opening)
+theorem CommitmentPackage.committed_le
+    (package : CommitmentPackage hash Plain Label Position Reply Com Payload Opening)
     (names : NamedInteraction Plain Label CoinType Coin Position Reply Claim View Output)
     (drawing : Drawing CoinType Coin) (messages : Nat)
     (atMost : ∀ claim, ((package.compile names).hearing claim).heardAtMost messages)
@@ -50,12 +50,12 @@ theorem Package.committed_le
     (∀ budget player, committed.within budget player →
       ideal.within budget (package.toIdeal messages world start player)) ∧
     (∀ budget player, committed.within budget player →
-      extraction.within (Package.extractionCounts messages budget)
-        (Package.toExtraction messages player)) ∧
+      extraction.within (CommitmentPackage.extractionCounts messages budget)
+        (CommitmentPackage.toExtraction messages player)) ∧
     ∀ budget player, committed.within budget player →
       committed.advantage player ≤
         ideal.advantage (package.toIdeal messages world start player) +
-          extraction.advantage (Package.toExtraction messages player) := by
+          extraction.advantage (CommitmentPackage.toExtraction messages player) := by
   refine ⟨fun budget player held => package.toIdeal_within names drawing messages read world
       start classes relationIn relationOut extract budget player held,
     fun budget player held => package.toExtraction_within names drawing messages read world
@@ -65,8 +65,9 @@ theorem Package.committed_le
       relationOut extract player,
     package.extraction_advantage_toExtraction messages read world start classes player]
   refine le_of_eq_of_le (stateRestoration_advantage drawing (package.compile names).hearing
-    (unifSpec + hash) (drawsAnd (Package.logged world)) (start, [], []) (beside classes)
-    (package.verdict names messages world relationIn relationOut extract) (Package.notes messages)
+    (unifSpec + hash) (drawsAnd (CommitmentPackage.logged world)) (start, [], []) (beside classes)
+    (package.verdict names messages world relationIn relationOut extract) (CommitmentPackage.notes
+        messages)
     player) ?_
   refine prEvent_bind_le_add_of_forall_le_of_support _ _ _ _ _ _ _ fun played member => ?_
   exact package.referee_le names messages world relationIn relationOut extract drawing atMost read
@@ -81,8 +82,8 @@ end
 
 /-- The commitment route: from the committed game to the ideal game and the game of the
 package, with the sum of the two advantages as its bound. -/
-noncomputable def Package.route
-    (package : Package hash Plain Label Position Reply Com Payload Opening)
+noncomputable def CommitmentPackage.route
+    (package : CommitmentPackage hash Plain Label Position Reply Com Payload Opening)
     (names : NamedInteraction Plain Label CoinType Coin Position Reply Claim View Output)
     (drawing : Drawing CoinType Coin) (messages : Nat)
     (atMost : ∀ claim, ((package.compile names).hearing claim).heardAtMost messages)
@@ -99,7 +100,8 @@ noncomputable def Package.route
     relationIn relationOut extract
   { constructions :=
       (⟨package.toIdeal messages world start, fun budget => budget, law.1⟩,
-        ⟨Package.toExtraction messages, Package.extractionCounts messages, law.2.1⟩, ())
+        ⟨CommitmentPackage.toExtraction messages, CommitmentPackage.extractionCounts messages,
+            law.2.1⟩, ())
     error := fun _ advantages => advantages.sum
     monotone := fun _ _ _ related => List.Forall₂.sum_le_sum related
     bound := fun budget player held => by
@@ -107,8 +109,8 @@ noncomputable def Package.route
 
 /-- The route of a package from the non-interactive game: the route of the line and then
 the commitment route. -/
-noncomputable def Package.directRoute {Bytes : Type} [DecidableEq Bytes]
-    (package : Package hash Plain Label Position Reply Com Payload Opening)
+noncomputable def CommitmentPackage.directRoute {Bytes : Type} [DecidableEq Bytes]
+    (package : CommitmentPackage hash Plain Label Position Reply Com Payload Opening)
     (names : NamedInteraction Plain Label CoinType Coin Position Reply Claim View Output)
     (line : Line Claim (Heard Plain Label Com) Bytes)
     (drawing : Drawing CoinType Coin) (messages : Nat)
@@ -123,10 +125,10 @@ noncomputable def Package.directRoute {Bytes : Type} [DecidableEq Bytes]
         relationOut extract)
       [package.ideal names drawing read relationIn relationOut extract,
         package.extraction messages read world start classes] :=
-  (line.route drawing (package.compile names).hearing hash (Package.logged world)
+  (line.route drawing (package.compile names).hearing hash (CommitmentPackage.logged world)
     (start, [], []) classes
     (package.verdict names messages world relationIn relationOut extract)
-    (Package.notes messages)).substitute
+    (CommitmentPackage.notes messages)).substitute
     (package.route names drawing messages atMost read world start classes relationIn relationOut
       extract)
 
