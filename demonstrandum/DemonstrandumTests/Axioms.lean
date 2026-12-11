@@ -1,6 +1,7 @@
 module
 
 import Demonstrandum.Game
+import Demonstrandum.Game.Laws
 import Demonstrandum.Probability
 import Demonstrandum.Theory.StateRestoration.BadCells
 import Demonstrandum.Theory.Route.Carried
@@ -44,6 +45,9 @@ import Demonstrandum.Semantics.Checked.SafeLaws
 import Demonstrandum.Semantics.Spends
 import Demonstrandum.Semantics.Steps
 import Demonstrandum.Semantics.Format
+import Demonstrandum.Semantics.Kind
+import Demonstrandum.Semantics.Signature
+import Demonstrandum.Semantics.Value
 import Demonstrandum.Semantics.Instantiate
 import Demonstrandum.Semantics.Spec.Eval
 import Demonstrandum.Semantics.Spec.Exits

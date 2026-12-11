@@ -1,6 +1,7 @@
 module
 
 import Demonstrandum.Semantics.Spec.Value
+import Demonstrandum.Semantics.Value
 
 /-! The typed image of a written type, at symbolic static parameters and at an interpretation
 given by keys, is the Lean type that a reader expects, by evaluation in the kernel. -/

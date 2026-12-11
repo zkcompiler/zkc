@@ -2,6 +2,7 @@ module
 
 import DemonstrandumTests.Unwritten
 import Demonstrandum.Semantics.Spec.Signature
+import Demonstrandum.Semantics.Signature
 
 /-! An interpretation gives each function of its vocabulary a typed meaning, stated at the
 types a reader writes. A node of a process is a declaration of the vocabulary at static

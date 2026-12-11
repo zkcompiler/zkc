@@ -6,6 +6,7 @@ import Demonstrandum.Semantics.Steps
 public import Quod.Datum.Check.Code
 public import DemonstrandumTests.Unwritten
 public import Mathlib.Algebra.Field.Basic
+import Demonstrandum.Semantics.Signature
 
 /-!
 A scheme in code whose claim is that one value is the same multiple of two bases, over a

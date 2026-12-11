@@ -111,11 +111,6 @@ noncomputable def Game.distinguish {Index : Type} (oracles : OracleSpec.{0, 0} I
   classes := classes
   advantage := fun player => left.advantage leftInitial right rightInitial (player ())
 
-/-- A player within a budget is within every budget that is not below it. -/
-theorem Game.within_mono (game : Game) {small large : Budget} (below : ∀ counted, small counted ≤ large counted)
-    {player : game.Player} (held : game.within small player) : game.within large player :=
-  fun input entry member => (held input entry member).mono (below entry.1)
-
 end
 
 end Demonstrandum
