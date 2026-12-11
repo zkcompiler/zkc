@@ -3,7 +3,9 @@
 The branch `next` is built top-down: the data types, the signatures that cross a part and the
 statements that other parts use come first, and compile together, before the bodies behind
 them are written. A body that is still open is a *hole*: a declaration whose body is `sorry`.
-This page lists every hole. It is empty when the rebuild is complete.
+This page lists every hole. A list with no row says that no declared body is open. It does
+not say that the rebuild is complete: a part with no declaration yet is not a hole, and a law
+that is owed and not yet stated is named in the documentation of its module.
 
 ## The form of a hole
 
@@ -52,10 +54,14 @@ that fills a hole changes that list.
 
 ## The holes
 
+No hole is open now.
+
 | Marker | Declaration | Source | What is owed |
 |---|---|---|---|
-| `semantics.cost` | `cost` | `demonstrandum/Demonstrandum/Semantics/Spec/Eval.lean` | the cost of code |
 
 Parts that have no declaration yet are not holes and are not listed: the canonical bytes of
 definitions, descriptions, linked items and schemes; the derivation of readable definitions;
-the gate of a release; the printer; the frontend.
+the gate of a release; the printer; the frontend. Neither is a law that is owed and not yet
+stated, as the law that the meaning of checked code never ends with a fault, or the law
+between the cost of code and what its meaning performs: the documentation of a module says
+what the module owes, in its paragraph `SKELETON`.

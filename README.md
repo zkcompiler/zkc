@@ -19,8 +19,9 @@ The branch `next` rebuilds the project from an empty tree, top-down. It holds th
 two parts: for Quod, the data of compiled code (types, declarations, definitions, descriptions
 of an interaction and schemes) with its canonical bytes and digest begun; for Demonstrandum,
 the meaning of that data and the statement of a goal. The boundaries compile together and are
-tested on small examples, while some bodies are still open: [the list of holes](docs/holes.md)
-names each one. There is no language and no compiler yet; the
+tested on small examples. No declared body is open now ([the list of holes](docs/holes.md)
+has no row), but parts are missing and laws are owed: the documentation of each module says
+what it owes. There is no language and no compiler yet; the
 [development guide](docs/development.md) lists what exists. The implementation that builds today is on the
 [`main` branch](https://github.com/zkcompiler/zkc/tree/main).
 

@@ -55,7 +55,8 @@ system. Lake writes the outputs of a package to its `.lake/` directory, which gi
 | `Demonstrandum.Semantics.Spec.Value` | the values of code, in a universal form and typed, with the round trip between the two, the function that builds a sequence from a computation at each position, and the two shapes of a loop over it: to its bound with an item of each round, and up to its bound until a round gives a result; it imports the datum only |
 | `Demonstrandum.Semantics.Spec.Format` | the formats of the primitive types that an interpretation gives, and the proposition that they read back what they write; the format of every ground type made from them (its write, and its read from the front of bytes, which refuses what the writer does not produce), and a coin of a coin type from the front of bytes; it imports the datum only |
 | `Demonstrandum.Semantics.Spec.Signature` | the interpretation of a checked vocabulary, with the formats of its primitive types, and the meanings of its functions found among what the units give; the typed meanings of the core functions (the formats and a coin from bytes, from the interpretation's formats, and the two of a sequence), and a call that finds a typed meaning in one way, where a key with none is a fault; an operation at its static values as a query; a process, an operation performed and the three ends of a run (a rejection, a stop, and a fault, which is the interpreter's own refusal), with the law that a process at an end is that end; the signature of an interface |
-| `Demonstrandum.Semantics.Spec.Eval` | the interpreter: the meaning of a definition and of a package by recursion on the code, the meaning of code in hand, and the cost of code |
+| `Demonstrandum.Semantics.Spec.Eval` | the interpreter: the meaning of a definition and of a package by recursion on the code, and the meaning of code in hand |
+| `Demonstrandum.Semantics.Spec.Cost` | the cost of code in hand: for each operation and each function, the most of it on any path, read off the code at naturals, with an operation under a package counted by what answers it |
 | `Demonstrandum.Semantics.Spec.Kind` | the label of an oracle message and the types that it decides; the read of a kind at an interpretation, typed and total, from the function that the kind names, and the law that a call of that key is the read |
 | `Demonstrandum.Semantics.Spec.Exits` | the run of a computation with the three ends of a run (a rejection, a stop, and a fault, which is the interpreter's refusal of code that no check accepts), and how its outcome is read |
 | `Demonstrandum.Semantics.Spec.Run` | the run of an interaction: one side that asks and the sides that answer it, each a set of roles with its program; the run of two sides is the run with one side that answers |
@@ -93,8 +94,8 @@ A module under a `Spec` directory holds definitions that a statement is read aga
 modules beside the directory hold what is proved about them. The modules under `Semantics`
 do not import `Demonstrandum.Probability`.
 
-Some declarations of both packages are holes: their bodies are still open. [The list of
-holes](holes.md) names each one and gives the form and the check.
+A declaration of either package may be a hole: its body is still open. [The list of
+holes](holes.md) names each one and gives the form and the check. It names none now.
 
 ## Commands
 

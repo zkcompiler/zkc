@@ -32,7 +32,7 @@ operation. What fills a slot is used at its call, and ends the run there.
 The interpreter is by structural recursion on the code, so it unfolds by evaluation: the
 meaning of a closed program at an interpretation is a process that the kernel computes.
 
-SKELETON: real, except the cost, a hole. Owed: the decision of a node's fact on the written
+SKELETON: real. Owed: the decision of a node's fact on the written
 types of a statement, for a node whose reply is a long sequence (a node is built here by
 deciding the fact on its ground types, which goes through a sequence); the law that the
 meaning of checked code in hand (`Resolved.checked`) never ends with a fault.
@@ -341,23 +341,6 @@ def packageMeanings {vocabulary : Vocabulary} (I : Interpretation vocabulary) (o
       packageMeanings I own rest
 
 end
-
-/-- What a cost counts: an operation, or a call of a primitive function. -/
-inductive Counted where
-  | operation (key : OperationKey)
-  | function (key : Key)
-
-set_option warn.sorry false in
-/-- The cost of code in hand at naturals: for each thing counted, the most of it on any path
-through the code. It is a bound read off the code, with no interpretation and no value: a
-loop and a search count their bound and a branch its largest arm. So the cost of a search is
-that of every round it may make; how many it makes is a fact about its meaning. It cannot be
-a function of the meaning:
-two definitions with one meaning may differ in the work they do without an operation.
-
-HOLE(semantics.cost): the body. -/
-@[no_expose] def cost (code : Resolved) (naturals : List Nat) : Counted → Nat :=
-  sorry
 
 end
 
