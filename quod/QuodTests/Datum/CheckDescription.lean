@@ -90,6 +90,46 @@ example : (recorded prover { verifier with says := [Core.coin.key, Core.send.key
 example : (recorded prover { verifier with tells := [0] }).check =
     .error (.role "public verifier") := by decide +kernel
 
+-- A public verifier's record lists an operation of its own: a private sample.
+example : (recorded prover { verifier with own := ⟨[Core.sample.key], []⟩ }).check =
+    .error (.role "public verifier") := by decide +kernel
+-- A public verifier that asks an oracle message as a step of its own, before the decision:
+-- the prover sends a codeword of length two, the verifier draws an index and asks there.
+example : ({
+    vocabulary := Instance.withCodeword, families := [], interfaces := [], slots := [],
+    packages := [], protocols := []
+    signature := {
+      naturals := 0
+      roles := [⟨false, unit, unit, ⟨[], []⟩, [.ofKind key% "codeword" .send], []⟩,
+        ⟨true, unit, unit, ⟨[Instance.queryCodeword], []⟩, [Core.coin.key], []⟩]
+      claim := unit
+      output := unit
+      transcript := .tuple [Instance.codewordAt (.literal 2), .bounded (.literal 2)]
+      decisionInterface := ⟨[], []⟩ }
+    body := .mk [
+      .own 0 (.compute field (.function key% "field.zero" noStatics [])),
+      .own 0 (.compute (.sequence field (.literal 2)) (.sequence [0, 0])),
+      .sendOracle 0 key% "codeword" ⟨[.literal 2], [field]⟩ 0,
+      .coin 1 (.bounded (.literal 2)),
+      .perform 1 field Instance.queryCodeword ⟨[.literal 2], [field]⟩ [1, 0],
+      .shared (.compute unit (.tuple []))] [0, 0, 0] } : Description).check =
+    .error (.role "public verifier") := by decide +kernel
+-- A decision that leaves unbound what is no query of a kind: its told check draws in private,
+-- or sends in public.
+example : ({ schnorr with
+    slots := [{ check.signature with interface := ⟨[Core.sample.key], []⟩ }]
+    signature := { schnorr.signature with decisionInterface := ⟨[Core.sample.key], []⟩ } } :
+    Description).check = .error (.role "decision") := by decide +kernel
+example : ({ schnorr with
+    slots := [{ check.signature with interface := ⟨[Core.send.key], []⟩ }]
+    signature := { schnorr.signature with decisionInterface := ⟨[Core.send.key], []⟩ } } :
+    Description).check = .error (.role "decision") := by decide +kernel
+-- A decision over an interface parameter that is bound to any operation.
+example : ({ schnorr with
+    interfaces := [.any]
+    signature := { schnorr.signature with decisionInterface := ⟨[], [0]⟩ } } :
+    Description).check = .error (.role "decision") := by decide +kernel
+
 /-! ## What a description holds is in scope
 
 A program has the address of each role as a natural, after the description's own. A type of
