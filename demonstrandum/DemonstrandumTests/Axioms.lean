@@ -1,5 +1,6 @@
 module
 
+import Demonstrandum.Game
 import Demonstrandum.Probability
 import Demonstrandum.Security.BadCells
 import Demonstrandum.Security.Carried
@@ -50,6 +51,8 @@ import Demonstrandum.Semantics.Spec.Run
 import Demonstrandum.Semantics.Spec.Signature
 import Demonstrandum.Semantics.Spec.Value
 import Demonstrandum.Substrate
+import Quod.Codec.Key
+import Quod.Codec.Ty
 import Quod.Datum.Bytes
 import Quod.Datum.Check
 import Quod.Datum.CheckCode
@@ -66,6 +69,8 @@ import Quod.Datum.Resolved
 import Quod.Datum.Scheme
 import Quod.Datum.Ty
 import Quod.Datum.Vocabulary
+import Quod.Store.Manifest
+import Quod.Store.Tag
 import DemonstrandumTests.RestsOn
 import DemonstrandumTests.Security.EqualRatioComplete
 import DemonstrandumTests.Security.EqualRatioSound

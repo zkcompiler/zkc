@@ -139,32 +139,6 @@ structure Fits (I : Interpretation vocabulary) (place : Place)
   packages : List.Forall₂ (PackageSafe I bindings environment.families) place.packages
     environment.packages
 
-mutual
-
-/-- Whether a vocabulary holds that of every item of a definition in hand. -/
-def holdsTree (vocabulary : Vocabulary) : Resolved → Bool
-  | .mk code _ _ _ slots packages =>
-    vocabulary.holds code.vocabulary && holdsSlots vocabulary slots &&
-      holdsPackages vocabulary packages
-
-/-- Whether a vocabulary holds that of every item of a package in hand. -/
-def holdsPackageTree (vocabulary : Vocabulary) : ResolvedPackage → Bool
-  | .mk code _ _ _ slots packages =>
-    vocabulary.holds code.vocabulary && holdsSlots vocabulary slots &&
-      holdsPackages vocabulary packages
-
-/-- Whether a vocabulary holds that of every item under a list of slots. -/
-def holdsSlots (vocabulary : Vocabulary) : List (Resolved × List NatExpr) → Bool
-  | [] => true
-  | (filler, _) :: rest => holdsTree vocabulary filler && holdsSlots vocabulary rest
-
-/-- Whether a vocabulary holds that of every item under a list of packages. -/
-def holdsPackages (vocabulary : Vocabulary) : List (ResolvedPackage × List NatExpr) → Bool
-  | [] => true
-  | (filler, _) :: rest => holdsPackageTree vocabulary filler && holdsPackages vocabulary rest
-
-end
-
 end
 
 end Demonstrandum

@@ -1,9 +1,9 @@
 module
 
-public import Quod.Datum.Link
+public import Quod.Datum.Resolved
 
 /-!
-# Schemes, goals, manifests
+# Schemes and goals
 
 A scheme is two linked entry definitions, `prove` and `verify`, at static arguments, with the
 definition that generates its keys where it has keys, and with the goals it claims. A goal is
@@ -20,7 +20,8 @@ too, how many queries of each class of its problem its solver makes at most, ove
 scheme's naturals and the adversary's budget: an advantage against a problem is a claim only
 beside what the solver spends.
 
-SKELETON: the data and the tag are real. Owed: canonical bytes; the check of a goal
+SKELETON: the data is real; the tag of a scheme is in `Quod.Store.Tag` and the manifest of a
+release in `Quod.Store.Manifest`. Owed: canonical bytes; the check of a goal
 against what its property takes; a root in an error (a bound by rewinding); the local work
 of a reduction's solver beside its queries (with the cost of code); a scheme with a role
 beside the prover and the verifier, or with entries for the sides of a game of its own (a
@@ -106,35 +107,6 @@ structure Scheme (Code : Type) where
   /-- The scheme's naturals: the static arguments of both entry definitions. -/
   naturals : List Nat
   goals : List (Goal Code)
-
-/-- The tag: the digest of what `verify` reaches and of the scheme's naturals. Both entry
-definitions take it as their first parameter, as bytes; it is not among the scheme's
-naturals, which it digests. A verifier's key is not in the tag: the transcript line absorbs
-it. None where the store lacks an item that `verify` reaches: a scheme with an item missing
-has no tag.
-
-What is digested is the digests that are reached, in the order of the walk, and then the
-naturals, each list with its length. -/
-def Scheme.tag (store : Store) (scheme : Scheme Digest) : Option Digest :=
-  (store.reach scheme.verify).map fun reached =>
-    .of (Bytes.encode
-      (fun out => Bytes.writeList Bytes.writeNat (Bytes.writeList Digest.write out reached))
-      scheme.naturals)
-
-/-- A goal of a release with what closes it, by name: the declaration that states it, the
-theorem of that statement, and the registry entries that the theorem leaves open. -/
-structure ClosedGoal where
-  goal : Goal Digest
-  claim : String
-  proof : String
-  hypotheses : List String
-
-/-- What a release says of itself. -/
-structure Manifest where
-  tag : Digest
-  /-- The digest of what `prove` reaches. -/
-  prover : Digest
-  goals : List ClosedGoal
 
 end
 

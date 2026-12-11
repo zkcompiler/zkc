@@ -1,7 +1,5 @@
 module
 
-public import Quod.Datum.Bytes
-
 /-!
 # Keys
 
@@ -13,8 +11,7 @@ parameter or of a field is not a key and is not in the bytes.
 A key is a number: the bytes of its name, read as digits. Two keys are compared as two
 numbers, which the kernel does in one step however long the names are; a comparison of two
 strings there goes character by character. Every number is the key of exactly one sequence of
-bytes, so the canonical bytes of a key are those bytes, and a reader accepts the ones that are
-text.
+bytes, so the canonical bytes of a key are those bytes (`Quod.Codec.Key`).
 -/
 
 namespace Quod.Datum
@@ -81,14 +78,6 @@ instance : Repr Key where
     match key.name? with
     | some name => "key% " ++ repr name
     | none => "Key.mk " ++ repr key.code
-
-/-- A key after `out`: its bytes. -/
-def write (out : ByteArray) (key : Key) : ByteArray :=
-  Bytes.writeBytes out key.bytes
-
-/-- A key: bytes that are text. -/
-def read : Bytes.Reader Key :=
-  ofName <$> Bytes.readText
 
 end Key
 

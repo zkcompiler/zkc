@@ -1,5 +1,6 @@
 module
 
+meta import Quod.Codec.Key
 meta import Quod.Datum.Key
 import Quod.Datum.Key
 import QuodTests.Datum.Expect

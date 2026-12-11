@@ -33,6 +33,9 @@ number of items as its length, and a value of a variant names a case that the ty
 
 The check of a definition and of a package is exposed: the formal side proves the law of
 checked code by going through the same cases.
+
+Beside the check of code in hand is the test that a vocabulary holds that of every item of a
+tree (`holdsTree`): the law of checked code is under it, and it reads the data alone.
 -/
 
 namespace Quod.Datum
@@ -358,6 +361,32 @@ def checkedAll (statement : Bool) : List (Resolved × List NatExpr) → Bool
 def checkedPackages (statement : Bool) : List (ResolvedPackage × List NatExpr) → Bool
   | [] => true
   | (filler, _) :: rest => filler.checked statement && checkedPackages statement rest
+
+end
+
+mutual
+
+/-- Whether a vocabulary holds that of every item of a definition in hand. -/
+def holdsTree (vocabulary : Vocabulary) : Resolved → Bool
+  | .mk code _ _ _ slots packages =>
+    vocabulary.holds code.vocabulary && holdsSlots vocabulary slots &&
+      holdsPackages vocabulary packages
+
+/-- Whether a vocabulary holds that of every item of a package in hand. -/
+def holdsPackageTree (vocabulary : Vocabulary) : ResolvedPackage → Bool
+  | .mk code _ _ _ slots packages =>
+    vocabulary.holds code.vocabulary && holdsSlots vocabulary slots &&
+      holdsPackages vocabulary packages
+
+/-- Whether a vocabulary holds that of every item under a list of slots. -/
+def holdsSlots (vocabulary : Vocabulary) : List (Resolved × List NatExpr) → Bool
+  | [] => true
+  | (filler, _) :: rest => holdsTree vocabulary filler && holdsSlots vocabulary rest
+
+/-- Whether a vocabulary holds that of every item under a list of packages. -/
+def holdsPackages (vocabulary : Vocabulary) : List (ResolvedPackage × List NatExpr) → Bool
+  | [] => true
+  | (filler, _) :: rest => holdsPackageTree vocabulary filler && holdsPackages vocabulary rest
 
 end
 
