@@ -29,9 +29,11 @@ open body would then be equal by definition.
 - a `sorry` outside a hole, and `sorryAx` or `admit` anywhere;
 - the option `warn.sorry` set in any other way, or in a Lake file;
 - a hole that holds no `sorry`, and a marker outside the comment of a hole;
-- an `axiom`, and the option `debug.skipKernelTC`;
+- an `axiom`, and any option of the group `debug`, one of which turns the kernel's check
+  off;
+- a name written between `«` and `»`, inside which a refused word would not be seen;
 - what the kernel does not check, or what has no body: `opaque`, `partial`, `unsafe`,
-  `implemented_by`, `extern` and `native_decide`;
+  `implemented_by`, `extern`, `native_decide`, `+native` and `addDeclWithoutChecking`;
 - a hole that is a definition inside an exposed section without `@[no_expose]`;
 - a difference between the holes of the sources and the table below;
 - a module of a library that the test `DemonstrandumTests.Axioms` does not import.
@@ -39,8 +41,8 @@ open body would then be equal by definition.
 So a new hole is a new row in a pull request, and a pull request that fills a hole removes
 its row, its option and its marker.
 
-The script reads the text of the sources. It does not see a name that is written between
-`«` and `»`, so it is a first layer and not a guarantee: what the kernel accepted is known
+The script reads the text of the sources, so it is a first layer and not a guarantee: a
+way around the kernel that it does not name passes it. What the kernel accepted is known
 only from a build, and the test `DemonstrandumTests.Axioms` reports the axioms that the
 elaborator recorded, which a declaration added with the kernel's check turned off does not
 have. The continuous integration runs `just check` and builds no Lean, so a build and that
