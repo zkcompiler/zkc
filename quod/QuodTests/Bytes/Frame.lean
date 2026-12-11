@@ -1,7 +1,7 @@
 module
 
 meta import Quod.Bytes.Frame
-import QuodTests.Expect
+import QuodTests.Support.Expect
 
 /-!
 # Tests of the canonical bytes

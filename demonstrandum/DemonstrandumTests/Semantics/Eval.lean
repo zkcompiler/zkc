@@ -4,7 +4,7 @@ import Demonstrandum.Semantics.Run
 import Demonstrandum.Semantics.Spec.Exits
 import Quod.Datum.Check.Code
 import Demonstrandum.Semantics.Checked.Law
-import DemonstrandumTests.KernelRfl
+import DemonstrandumTests.Support.KernelRfl
 import Demonstrandum.Semantics.Signature
 
 /-! The interpreter on small definitions over the core operations, one kind of statement at a

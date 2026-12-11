@@ -1,8 +1,8 @@
 module
 
 import Demonstrandum.Semantics.Spec.Signature
-import DemonstrandumTests.KernelRfl
-import DemonstrandumTests.Trits
+import DemonstrandumTests.Support.KernelRfl
+import DemonstrandumTests.Support.Trits
 
 /-! The core functions of the formats and of a coin from bytes, called as the interpreter calls
 them: by their keys, on written values. The formats of the primitive types are real ones, the

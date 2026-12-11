@@ -1,11 +1,11 @@
 module
 
-import DemonstrandumTests.Unwritten
+import DemonstrandumTests.Support.Unwritten
 import Demonstrandum.Semantics.Run
 import Demonstrandum.Semantics.Spec.Exits
 import Demonstrandum.Bridge.Reading
 import Demonstrandum.Statement.Model
-import DemonstrandumTests.KernelRfl
+import DemonstrandumTests.Support.KernelRfl
 import QuodTests.Description.Thread
 import Quod.Datum.Check.Code
 

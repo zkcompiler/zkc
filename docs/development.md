@@ -184,6 +184,11 @@ of an equation are computed but the elaborator's own comparison is slow, or does
 because a variable stands in the term, a test of `DemonstrandumTests` closes it by
 `kernel_rfl`, which leaves the comparison to the kernel. To run one module's
 tests: `lake build QuodTests.Bytes.Frame`.
+A test module lies under the name of the folder or the module of the library that it tests
+(`QuodTests.Bytes.Frame`, `DemonstrandumTests.Theory.Binding`). What tests share and is no
+test lies under `Support`: what a test expects of a reading, the tactic of a computed
+meaning, the commands of the test of axioms, and formats for the tests. `just check-layers`
+refuses a test module anywhere else.
 
 `DemonstrandumTests.Axioms` asks the kernel what every theorem and definition of the two
 libraries rests on, and lists the ones that rest on a [hole](holes.md): a pull request that fills a hole, or
