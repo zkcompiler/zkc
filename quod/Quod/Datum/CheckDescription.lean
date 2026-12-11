@@ -28,6 +28,13 @@ verifier receives and the coins that it draws, and its decision asks the message
 verifier that samples in private or asks before the decision, and a decision that draws or
 says, have no such reading.
 
+Owed: these rules do not make every checked description one that has that reading. A public
+verifier's program also gets a coin that another role draws in public and receives what a
+role sends to it in private, and neither is refused here; a reading of such a program ends
+with no result. Whether a description has the reading is a fact of the computed interface of
+its public verifier's program and of its decision, and it is to be one predicate that the
+statements about an interaction take, in place of rules restated here.
+
 The program of another set of roles is not checked here: a statement that reads one checks
 it.
 -/

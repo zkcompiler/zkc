@@ -18,8 +18,8 @@ over the scheme's naturals, the budget and the advantages of the solvers that th
 reductions build from the player, each against the game that the model holds for its
 problem. An error that has no value (a divisor that is zero, a subtraction below zero, a
 natural or a reduction that the scheme does not have) bounds nothing: the claim of such a
-goal is false, so it cannot be proved by a bound that came out of a default. A reduction is code and a map of players, so it cannot choose a solution that no
-algorithm finds, and the error cannot hide an assumption. The claim holds each solver to the
+goal is false, so it cannot be proved by a bound that came out of a default. A reduction is to be code and a map of players that the theory states, so that it cannot choose a solution that no
+algorithm finds and the error cannot hide an assumption; no such player is built yet (below). The claim holds each solver to the
 counts that its reduction states, at the budget: an advantage against a problem says nothing
 of a solver that may ask the problem's oracles without a bound.
 
@@ -44,6 +44,13 @@ deployment of the scheme, which the datum does not hold yet. Owed with it: the l
 (a reduction that searches the problem's space with functions alone asks nothing): the
 claim will hold the cost of each reduction's code (`cost`) to a bound that the
 goal states; until then a reader of a release reads the reduction's code for it.
+
+Owed too, and read by no statement today: the construction that a goal names, the keys of a
+scheme, the code of a reduction and the tag of a scheme. A statement is relative to its
+model, and a model is any record: the meanings of the functions and which operations are
+ideal are chosen where the model is written, so the same code has a true goal in one model
+and a false one in another. What a model may choose is to be the carriers and the meanings of
+each unit's functions, with the ideal operations taken from a list that the theory states.
 -/
 
 namespace Demonstrandum
