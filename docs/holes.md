@@ -62,7 +62,6 @@ that fills a hole changes that list.
 | `semantics.core` | `coreFunction` | `demonstrandum/Demonstrandum/Semantics/Spec/Signature.lean` | the meaning of the core functions of the formats and of a coin from bytes (the two of a sequence are real) |
 | `semantics.cost` | `cost` | `demonstrandum/Demonstrandum/Semantics/Spec/Eval.lean` | the cost of code |
 | `semantics.instantiate` | `eval_instantiate` | `demonstrandum/Demonstrandum/Semantics/Instantiate.lean` | the proof of the law of instantiation |
-| `security.reduction` | `solver` | `demonstrandum/Demonstrandum/Security/Spec/GoalStatement.lean` | the player that a reduction builds |
 | `security.commitment` | `Package.committed_le` | `demonstrandum/Demonstrandum/Security/Commitment.lean` | the proof of the law of the commitment route |
 
 Parts that have no declaration yet are not holes and are not listed: the canonical bytes of

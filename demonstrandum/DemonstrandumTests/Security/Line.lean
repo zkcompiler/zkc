@@ -93,27 +93,14 @@ example : ((countsAt [3] four [(key% "asked", .mul (.queries key% "hashed") (.qu
 example : (countsAt [0] four
     [(key% "asked", .natural (.sub (.parameter 0) (.literal 1)))]).isNone = true := by decide
 
--- A goal with one reduction: its statement from a route to the problem's game, where the
--- reduction's code builds the route's player and states counts that are not below the
--- route's. The route's own fact that the built player is within its counts is what holds
--- the solver to the stated ones.
-example {vocabulary : Vocabulary} (model : Model vocabulary) (scheme : Scheme Resolved)
-    (position : Fin scheme.goals.length) (reduction : Reduction Resolved)
-    (one : scheme.goals[position].reductions = [reduction])
-    {game : PropertyGame} (found : property model scheme.goals[position].property = some game)
-    {played problem : Game} (plays : game scheme scheme.goals[position] = some played)
-    (route : Route played [problem])
-    (built : ∀ player, solvers model [reduction] played player =
-      some [⟨problem, route.constructions.1.build player⟩])
-    (stated : ∀ budget, ∃ counts, countsAt scheme.naturals budget reduction.counts = some counts ∧
-      ∀ counted, route.constructions.1.counts budget counted ≤ counts counted)
-    (valued : ∀ budget player, played.within budget player → ∃ bound,
-      errorAt scheme.naturals budget (route.constructions.advantages player)
-          scheme.goals[position].error = some bound ∧
-        route.error budget (route.constructions.advantages player) ≤ bound) :
-    GoalStatement model scheme position :=
-  goalStatement_of_route model scheme position found plays route
-    (fun player => by rw [one]; exact built player)
-    (fun budget => by rw [one]; exact .cons (stated budget) .nil) valued
+-- The theory builds no player of a reduction yet: a goal with no reduction has its solvers,
+-- none, and a goal with a reduction has no solvers, so its statement is false.
+example {vocabulary : Vocabulary} (model : Model vocabulary) (played : Game)
+    (player : played.Player) : solvers model [] played player = some [] := rfl
+
+example {vocabulary : Vocabulary} (model : Model vocabulary) (reduction : Reduction Resolved)
+    (played : Game) (player : played.Player) :
+    solvers model [reduction] played player = none := by
+  simp [solvers, solver]
 
 end DemonstrandumTests.Security.Line
