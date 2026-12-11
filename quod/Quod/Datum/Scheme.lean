@@ -20,7 +20,7 @@ too, how many queries of each class of its problem its solver makes at most, ove
 scheme's naturals and the adversary's budget: an advantage against a problem is a claim only
 beside what the solver spends.
 
-SKELETON: the data is real. Owed: canonical bytes; the tag, a hole; the check of a goal
+SKELETON: the data and the tag are real. Owed: canonical bytes; the check of a goal
 against what its property takes; a root in an error (a bound by rewinding); the local work
 of a reduction's solver beside its queries (with the cost of code); a scheme with a role
 beside the prover and the verifier, or with entries for the sides of a game of its own (a
@@ -107,15 +107,19 @@ structure Scheme (Code : Type) where
   naturals : List Nat
   goals : List (Goal Code)
 
-set_option warn.sorry false in
 /-- The tag: the digest of what `verify` reaches and of the scheme's naturals. Both entry
 definitions take it as their first parameter, as bytes; it is not among the scheme's
 naturals, which it digests. A verifier's key is not in the tag: the transcript line absorbs
 it. None where the store lacks an item that `verify` reaches: a scheme with an item missing
 has no tag.
 
-HOLE(datum.scheme.tag): the body. -/
-def Scheme.tag (store : Store) (scheme : Scheme Digest) : Option Digest := sorry
+What is digested is the digests that are reached, in the order of the walk, and then the
+naturals, each list with its length. -/
+def Scheme.tag (store : Store) (scheme : Scheme Digest) : Option Digest :=
+  (store.reach scheme.verify).map fun reached =>
+    .of (Bytes.encode
+      (fun out => Bytes.writeList Bytes.writeNat (Bytes.writeList Digest.write out reached))
+      scheme.naturals)
 
 /-- A goal of a release with what closes it, by name: the declaration that states it, the
 theorem of that statement, and the registry entries that the theorem leaves open. -/
