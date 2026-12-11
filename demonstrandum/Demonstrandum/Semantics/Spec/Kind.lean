@@ -141,17 +141,14 @@ theorem Interpretation.typed_of_reads (I : Interpretation vocabulary) {kind : Ki
     | none => rw [own] at reads; exact absurd reads (by simp)
     | some declaration =>
       rw [own] at reads
-      have typed : FunctionMeanings.find typedCore (typedCoreMeanings I.carrier) kind.read =
-          none := by
-        have declared :=
-          FunctionMeanings.find_declaration typedCore (typedCoreMeanings I.carrier) kind.read
+      have typed : FunctionMeanings.find typedCore
+          (typedCoreMeanings I.carrier I.formats vocabulary.coinType) kind.read = none := by
+        have declared := FunctionMeanings.find_declaration typedCore
+          (typedCoreMeanings I.carrier I.formats vocabulary.coinType) kind.read
         have absent : typedCore.find? (·.key = kind.read) = none := by
           rw [List.find?_eq_none]
           intro other member
-          have inCore : other ∈ Core.vocabulary.functions := by
-            simp only [typedCore, List.mem_cons, List.not_mem_nil, or_false] at member
-            rcases member with rfl | rfl <;> simp [Core.vocabulary]
-          exact List.find?_eq_none.mp core other inCore
+          exact List.find?_eq_none.mp core other member
         rw [absent] at declared
         simpa using declared
       have declared := FunctionMeanings.find_declaration vocabulary.functions I.functions kind.read
