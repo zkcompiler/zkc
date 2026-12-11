@@ -28,3 +28,11 @@ check:
     python3 scripts/check_docs.py
     python3 scripts/check_lean_hygiene.py
     python3 scripts/check_holes.py
+
+# Check which module imports which, with no build: the layers, private openings, what a goal's statement reaches.
+check-layers:
+    python3 scripts/check_layers.py
+
+# Build the two libraries in the toolchain's sandbox and replay them through the kernel. It takes minutes.
+check-sandbox:
+    lake check

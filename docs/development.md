@@ -15,7 +15,7 @@
 | `quod/` | the source folder of the library `Quod` and of its tests (`QuodTests`); they import nothing of the requirements |
 | `demonstrandum/` | the source folder of the library `Demonstrandum`, which imports `Quod` and the requirements, and of its tests (`DemonstrandumTests`) |
 | `docs/` | the documentation index, this guide and the list of holes |
-| `scripts/` | the document checker, the Lean source check and the check of holes |
+| `scripts/` | the document checker, the Lean source check, the check of holes and the check of layers |
 | `.github/` | the contribution guide, the pull request template and CI |
 
 A directory is added with its first content, and this table with it.
@@ -128,7 +128,9 @@ The folders of `Demonstrandum`:
 | `Bridge` | what joins code to the theory: the hearing process of a verifier's program, the equations of an operation through a world, and the statement of a goal from a route |
 
 The modules under `Semantics` do not import `Demonstrandum.Probability`, and no module under
-`Theory` imports one under `Semantics`, `Statement` or `Bridge`.
+`Theory` imports one under `Semantics`, `Statement` or `Bridge`. The table of what each folder
+imports is in `scripts/check_layers.py`, which `just check-layers` runs: a module that is added
+takes the layer of its folder, and an import that the table does not have is refused.
 
 A declaration of either library may be a hole: its body is still open. [The list of
 holes](holes.md) names each one and gives the form and the check. It names none now.
@@ -147,6 +149,8 @@ module of them.
 | `just build-demonstrandum` | builds `Demonstrandum`; the first build also builds what it imports of the requirements, which takes long |
 | `just test-demonstrandum` | builds `Demonstrandum` and its tests |
 | `just check` | checks that the tree carries no path reserved for non-public material; the local links, heading fragments and reachability of every Markdown page; that no Lean source that git tracks or would track holds one of the listed commands that log outside `#guard_msgs`, or more than 1,000 lines; and that `sorry` appears only at a hole of [the list](holes.md) |
+| `just check-layers` | checks, with no build, which module imports which: each folder above is a layer that imports the layers its table names and no other, no module opens another privately, the statement of a goal reaches only what a person reads to trust a release, and every Lean source is a module of a library |
+| `just check-sandbox` | builds the two libraries inside the toolchain's sandbox and replays every declaration through the kernel (`lake check`), which says what axioms they rest on; it takes minutes and needs `bwrap` |
 
 ## Tests
 
@@ -168,4 +172,7 @@ that states a theorem over one, changes that list.
 
 The workflow `Check` runs the steps of `just check` on a self-hosted runner, for a pull
 request into `main` or `next` and for a push to either. It builds nothing: a change to a Lean
-library is built locally, and the pull request says what was built.
+library is built locally, and the pull request says what was built. It runs neither
+`just check-layers` nor `just check-sandbox`: they are run locally too, the first with a
+change of an import or a new module, the second when what the libraries rest on is to be
+shown.
