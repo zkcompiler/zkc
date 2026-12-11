@@ -82,14 +82,14 @@ The folders of `Quod`, each importing only the ones above it:
 | `Demonstrandum.Semantics.Spec.Value` | the values of code, in a universal form and typed, with the round trip between the two, the function that builds a sequence from a computation at each position, and the two shapes of a loop over it: to its bound with an item of each round, and up to its bound until a round gives a result; it imports the datum only |
 | `Demonstrandum.Semantics.Spec.Format` | the formats of the primitive types that an interpretation gives, and the proposition that they read back what they write; the format of every ground type made from them (its write, and its read from the front of bytes, which refuses what the writer does not produce), and a coin of a coin type from the front of bytes; it imports the datum only |
 | `Demonstrandum.Semantics.Spec.Signature` | the interpretation of a checked vocabulary, with the formats of its primitive types, and the meanings of its functions found among what the units give; the typed meanings of the core functions (the formats and a coin from bytes, from the interpretation's formats, and the two of a sequence), and a call that finds a typed meaning in one way, where a key with none is a fault; an operation at its static values as a query; a process, an operation performed and the three ends of a run (a rejection, a stop, and a fault, which is the interpreter's own refusal), with the law that a process at an end is that end; the signature of an interface |
-| `Demonstrandum.Semantics.Spec.Eval` | the interpreter: the meaning of a definition and of a package by recursion on the code, and the meaning of code in hand |
+| `Demonstrandum.Semantics.Spec.Eval` | the interpreter: the meaning of each construct as a function of the meanings of the code that it holds, the meaning of a definition and of a package by recursion on the code, and the meaning of code in hand |
 | `Demonstrandum.Semantics.Checked.Safe` | the terms of the law of checked code: a process that never ends with a fault and stays within allowed operations, a value that reads at a type, and what an environment owes the signatures that a definition is checked against |
 | `Demonstrandum.Semantics.Spec.Cost` | the cost of code in hand: for each operation and each function, the most of it on any path, read off the code at naturals, with an operation under a package counted by what answers it |
 | `Demonstrandum.Semantics.Spec.Kind` | the label of an oracle message and the types that it decides; the read of a kind at an interpretation, typed and total, from the function that the kind names, and the law that a call of that key is the read |
 | `Demonstrandum.Semantics.Spec.Exits` | the run of a computation with the three ends of a run (a rejection, a stop, and a fault, which is the interpreter's refusal of code that no check accepts), and how its outcome is read |
 | `Demonstrandum.Semantics.Run` | the run of an interaction: one side that asks and the sides that answer it, each a set of roles with its program; the run of two sides is the run with one side that answers |
 | `Demonstrandum.Semantics.Exits` | the equations of a run with exits |
-| `Demonstrandum.Semantics.Steps` | one step of the interpreter at each construct, by `rfl`: what a proof about the meaning of code rewrites by, where it would otherwise unfold the interpreter |
+| `Demonstrandum.Semantics.Steps` | one step of each recursion of the interpreter at each form of the code, by `rfl`: what a proof about the meaning of code rewrites by, where it would otherwise unfold the recursion |
 | `Demonstrandum.Semantics.Branch` | the law of a branch on a Boolean that is not known: the arm of the Boolean |
 | `Demonstrandum.Semantics.Format` | the laws of the formats: where the formats of the primitive types at a profile read back what they write, a value of every type of data is read back from its bytes followed by any bytes, by the typed meanings of the core functions too, and two values with the same bytes are the same value |
 | `Demonstrandum.Semantics.Instantiate` | the laws of written types against their evaluation: lifting, replacing naturals and substituting families, each under the type's own binders; that a well-scoped type depends on its naturals, families and public naturals within its scope only; instantiation of a type, and of its naturals alone, a type of an item at an instance, and a type at leading naturals; and the strict evaluation of a static expression against the total one; it imports the datum only |
@@ -180,9 +180,9 @@ tests: `lake build QuodTests.Bytes.Frame`.
 `DemonstrandumTests.Axioms` asks the kernel what every theorem and definition of the two
 libraries rests on, and lists the ones that rest on a [hole](holes.md): a pull request that fills a hole, or
 that states a theorem over one, changes that list.
-It also lists the modules that publish an equation of
-the interpreter that Lean derived for them, because a proof there unfolds the interpreter; that
-list only gets shorter.
+It also checks that no module derives an equation
+of the interpreter's recursion: a proof rewrites by one step of it
+(`Demonstrandum.Semantics.Steps`) and does not unfold it.
 
 ## CI
 

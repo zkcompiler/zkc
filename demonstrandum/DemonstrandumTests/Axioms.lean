@@ -122,18 +122,16 @@ commitment package and a line, with no assumption left: its modules rest on no h
 #rests_on_holes DemonstrandumTests.Theory.SameNumberSound DemonstrandumTests.Theory.Binding
   DemonstrandumTests.Theory.SameNumber
 
-/-! The modules that publish an equation of the interpreter that Lean derived for them: a
-proof there unfolds the interpreter, where it could rewrite by one step of it
-(`Demonstrandum.Semantics.Steps`). The list only gets shorter: a module is taken off it when
-its proofs are rewritten, and none is added. -/
+/-! No module derives an equation of the interpreter's recursion. The interpreter is two
+recursions on the code (a statement, a body, statements and an arm; code in hand, a package in
+hand and what fills them). A proof that unfolds one of them (`unfold`, `rw` or `simp` with its
+name) makes Lean derive the equations of the whole recursion in the module of the proof, and
+publish them there; a proof rewrites by one step instead (`Demonstrandum.Semantics.Steps`).
+The functions of the interpreter that are no recursion (an expression, an operation, a
+definition, a package, each construct's meaning) unfold as any definition does. -/
 
-/--
-info: [Demonstrandum.Semantics.Spends, Demonstrandum.Semantics.Checked.Body,
-  Demonstrandum.Semantics.Checked.Expression, Demonstrandum.Semantics.Checked.Law,
-  Demonstrandum.Semantics.Checked.Operation, Demonstrandum.Semantics.Checked.Package]
--/
-#guard_msgs (whitespace := lax) in
+/-- info: [] -/
+#guard_msgs in
 #derives_equations_of Demonstrandum.evalStatement Demonstrandum.evalBody
-  Demonstrandum.evalStatements Demonstrandum.evalArm Demonstrandum.evalExpression
-  Demonstrandum.evalOperation Demonstrandum.eval Demonstrandum.evalPackage Demonstrandum.meaning
+  Demonstrandum.evalStatements Demonstrandum.evalArm Demonstrandum.meaning
   Demonstrandum.packageMeaning Demonstrandum.meanings Demonstrandum.packageMeanings

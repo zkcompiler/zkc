@@ -10,6 +10,8 @@ One interpreter gives code its meaning. The meaning of a definition is a functio
 meanings of what fills its slots: nothing is looked up. The meaning of code in hand, a
 definition with its fillers, is that function along the tree of fillers. A call is the meaning of its slot; an
 operation is a node; running a body under a package is the fold of the package's handler.
+What each construct that holds code does is one function of the meanings of that code, and
+the recursion on the code hands each construct those meanings and does nothing else.
 
 A body runs at naturals, public naturals and values. A statement's
 meaning is a process of the value that it binds, on universal values. Where code is not what
@@ -149,6 +151,104 @@ def evalOperation {vocabulary : Vocabulary} (I : Interpretation vocabulary)
   | .ok operation => encode I.carrier _ <$> perform operation
   | .error which => exit which
 
+/-! ## The meaning of a construct, of the meanings of its parts
+
+Each construct that holds code has its meaning as a function of the meanings of the code that
+it holds: a call of the callee's, a branch of its arms', a loop and a search of one round's, a
+body under a package of the body's. The interpreter below is the recursion that hands each
+of them the meanings of the parts; what a construct does is said here once, and a law of a
+construct is a law of its function, whatever the parts are. -/
+
+/-- The meaning of a call: the meaning that fills the slot, at the naturals and the values
+that the call gives. -/
+def callMeaning {vocabulary : Vocabulary} {I : Interpretation vocabulary}
+    (environment : Environment I) (naturals indices : List Nat) (values : List (Val I.carrier))
+    (position : Nat) (static : List NatExpr) (arguments : List Nat) :
+    Process I (Val I.carrier) :=
+  match (do
+      let callee ← inScope environment.slots[position]?
+      let sizes ← static.mapM (strict naturals indices)
+      let found ← inScope (valuesAt values arguments)
+      pure (callee, sizes, found) : Except Ending _) with
+  | .ok (callee, sizes, found) => callee sizes found
+  | .error which => exit which
+
+/-- The meaning of a branch, of the meaning of the arm at each position: a boolean takes the
+first arm when false and the second when true; a natural takes its arm, and the last of
+`count` arms beyond them; a variant takes the arm of its case, with the payload bound. -/
+def branchMeaning {vocabulary : Vocabulary} {I : Interpretation vocabulary}
+    (form : BranchForm) (subject : Option (Val I.carrier)) (count : Nat)
+    (values : List (Val I.carrier))
+    (arm : Nat → List (Val I.carrier) → Process I (Val I.carrier)) : Process I (Val I.carrier) :=
+  match form, subject with
+  | .boolean, some (.bool false) => arm 0 values
+  | .boolean, some (.bool true) => arm 1 values
+  | .natural, some (.nat chosen) => arm (min chosen (count - 1)) values
+  | .variant, some (.inject position payload) => arm position (payload :: values)
+  | _, _ => exit .fault
+
+/-- The meaning of a loop, of the meaning of one round at an index and a carried value: the
+rounds in order from the initial value, each giving the next carried value and an item; the
+last carried value and the items. -/
+def loopMeaning {vocabulary : Vocabulary} {I : Interpretation vocabulary}
+    (naturals indices : List Nat) (values : List (Val I.carrier)) (bound : NatExpr)
+    (initial : Nat) (round : Nat → Val I.carrier → Process I (Val I.carrier)) :
+    Process I (Val I.carrier) :=
+  match (do
+      let start ← inScope values[initial]?
+      let count ← strict naturals indices bound
+      pure (start, count) : Except Ending _) with
+  | .ok (start, count) =>
+    (fun result => Val.tuple [result.1, .sequence (Array.ofFn result.2)]) <$>
+      rounds count (fun index carried =>
+        round index.val carried >>= fun
+          | .tuple [next, item] => pure (next, item)
+          | _ => exit .fault) start
+  | .error which => exit which
+
+/-- The meaning of a search, of the meaning of one round at an index and a carried value: the
+rounds in order until one gives a result; the result, or the last carried value where none
+does. -/
+def searchMeaning {vocabulary : Vocabulary} {I : Interpretation vocabulary}
+    (naturals indices : List Nat) (values : List (Val I.carrier)) (bound : NatExpr)
+    (initial : Nat) (round : Nat → Val I.carrier → Process I (Val I.carrier)) :
+    Process I (Val I.carrier) :=
+  match (do
+      let start ← inScope values[initial]?
+      let count ← strict naturals indices bound
+      pure (start, count) : Except Ending _) with
+  | .ok (start, count) =>
+    (fun
+      | .inl last => Val.inject 0 last
+      | .inr result => Val.inject 1 result) <$>
+      search count (fun index carried =>
+        round index carried >>= fun
+          | .inject 0 next => pure (.inl next)
+          | .inject 1 result => pure (.inr result)
+          | _ => exit .fault) start
+  | .error which => exit which
+
+/-- The meaning of a body under a package, of the meaning of the body: the package installed
+at the naturals and the values that the statement gives, the body's operations answered by
+its handler from the initial state; the last state and the body's value. -/
+def runMeaning {vocabulary : Vocabulary} {I : Interpretation vocabulary}
+    (environment : Environment I) (naturals indices : List Nat) (values : List (Val I.carrier))
+    (position : Nat) (static : List NatExpr) (arguments : List Nat) (state : Nat)
+    (body : Process I (Val I.carrier)) : Process I (Val I.carrier) :=
+  match (do
+      let install ← inScope environment.packages[position]?
+      let sizes ← static.mapM (strict naturals indices)
+      let found ← inScope (valuesAt values arguments)
+      let start ← inScope values[state]?
+      let handler ← install sizes found
+      pure (handler, start) : Except Ending _) with
+  | .ok (handler, start) =>
+    (fun result => Val.tuple [result.1, result.2]) <$>
+      (simulateQ (underPackage I handler) body).run start
+  | .error which => exit which
+
+/-! ## The interpreter -/
+
 mutual
 
 /-- The meaning of a statement where it stands: a process of the value that it binds. -/
@@ -158,65 +258,22 @@ def evalStatement {vocabulary : Vocabulary} (I : Interpretation vocabulary)
   | .compute type value, indices, values =>
     orEnd (evalExpression I environment naturals indices values type value)
   | .call _ slot given arguments, indices, values =>
-    match (do
-        let callee ← inScope environment.slots[slot]?
-        let sizes ← given.mapM (strict naturals indices)
-        let found ← inScope (valuesAt values arguments)
-        pure (callee, sizes, found) : Except Ending _) with
-    | .ok (callee, sizes, found) => callee sizes found
-    | .error which => exit which
+    callMeaning environment naturals indices values slot given arguments
   | .op _ key statics arguments, indices, values =>
     evalOperation I environment naturals indices values key statics arguments
   | .exit which, _, _ => exit (.ofExit which)
   | .branch _ form subject arms, indices, values =>
-    match form, values[subject]? with
-    | .boolean, some (.bool false) => evalArm I environment naturals arms 0 indices values
-    | .boolean, some (.bool true) => evalArm I environment naturals arms 1 indices values
-    | .natural, some (.nat chosen) =>
-      evalArm I environment naturals arms (min chosen (arms.length - 1)) indices values
-    | .variant, some (.inject position payload) =>
-      evalArm I environment naturals arms position indices (payload :: values)
-    | _, _ => exit .fault
+    branchMeaning form values[subject]? arms.length values fun position values =>
+      evalArm I environment naturals arms position indices values
   | .loop _ bound _ initial _ body, indices, values =>
-    match (do
-        let start ← inScope values[initial]?
-        let count ← strict naturals indices bound
-        pure (start, count) : Except Ending _) with
-    | .ok (start, count) =>
-      (fun result => Val.tuple [result.1, .sequence (Array.ofFn result.2)]) <$>
-        rounds count (fun index carried =>
-          evalBody I environment naturals body (index.val :: indices) (carried :: values) >>= fun
-            | .tuple [next, item] => pure (next, item)
-            | _ => exit .fault) start
-    | .error which => exit which
+    loopMeaning naturals indices values bound initial fun index carried =>
+      evalBody I environment naturals body (index :: indices) (carried :: values)
   | .search _ bound _ initial _ body, indices, values =>
-    match (do
-        let start ← inScope values[initial]?
-        let count ← strict naturals indices bound
-        pure (start, count) : Except Ending _) with
-    | .ok (start, count) =>
-      (fun
-        | .inl last => Val.inject 0 last
-        | .inr result => Val.inject 1 result) <$>
-        search count (fun index carried =>
-          evalBody I environment naturals body (index :: indices) (carried :: values) >>= fun
-            | .inject 0 next => pure (.inl next)
-            | .inject 1 result => pure (.inr result)
-            | _ => exit .fault) start
-    | .error which => exit which
+    searchMeaning naturals indices values bound initial fun index carried =>
+      evalBody I environment naturals body (index :: indices) (carried :: values)
   | .run _ body package given arguments state, indices, values =>
-    match (do
-        let install ← inScope environment.packages[package]?
-        let sizes ← given.mapM (strict naturals indices)
-        let found ← inScope (valuesAt values arguments)
-        let start ← inScope values[state]?
-        let handler ← install sizes found
-        pure (handler, start) : Except Ending _) with
-    | .ok (handler, start) =>
-      (fun result => Val.tuple [result.1, result.2]) <$>
-        (simulateQ (underPackage I handler)
-          (evalBody I environment naturals body indices values)).run start
-    | .error which => exit which
+    runMeaning environment naturals indices values package given arguments state
+      (evalBody I environment naturals body indices values)
 termination_by structural statement => statement
 
 /-- The meaning of a body where it stands: its statements in order, each value bound for the

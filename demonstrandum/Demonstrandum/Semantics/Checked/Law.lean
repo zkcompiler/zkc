@@ -7,6 +7,7 @@ import Demonstrandum.Semantics.Checked.Strict
 import Demonstrandum.Semantics.Instantiate
 import Demonstrandum.Semantics.Checked.Class
 import Demonstrandum.Semantics.Checked.SafeLaws
+import Demonstrandum.Semantics.Steps
 public import Demonstrandum.Semantics.Checked.Safe
 
 /-!
@@ -162,7 +163,7 @@ private theorem slots_safe (own : List Nat) (families : List Ty) (arities : List
   | slot :: signatures, (filler, leading) :: rest, typesScoped, counted, fitted, laws => by
     simp only [List.zip_cons_cons, List.all_cons, Bool.and_eq_true] at fitted
     obtain ⟨⟨inScope, fills⟩, others⟩ := fitted
-    simp only [meanings]
+    rw [meanings_cons]
     refine .cons ?_ (slots_safe own families arities count familiesScoped interfaces signatures
       rest (fun signature member => typesScoped signature (.tail _ member))
       (by simpa using counted) others (fun entry member => laws entry (.tail _ member)))
@@ -215,7 +216,7 @@ private theorem packages_safe (own : List Nat) (families : List Ty) (arities : L
   | slot :: signatures, (filler, leading) :: rest, typesScoped, counted, fitted, laws => by
     simp only [List.zip_cons_cons, List.all_cons, Bool.and_eq_true] at fitted
     obtain ⟨⟨inScope, fills⟩, others⟩ := fitted
-    simp only [packageMeanings]
+    rw [packageMeanings_cons]
     refine .cons ?_ (packages_safe own families arities count familiesScoped interfaces
       signatures rest (fun signature member => typesScoped signature (.tail _ member))
       (by simpa using counted) others (fun entry member => laws entry (.tail _ member)))
@@ -343,7 +344,8 @@ private theorem meaning_safe_of_fillers (statement : Bool) (definition : Def) (c
   simp only [code, Resolved.signature, Signature.atInstance] at length reads ⊢
   have within : count ≤ given.length := by omega
   have ownCount : (given.take count).length = count := List.length_take_of_le within
-  simp only [meaning, within, ↓reduceIte]
+  rw [meaning_mk]
+  simp only [within, ↓reduceIte]
   have fits := fits_instance I definition.toHeader definition.signature.naturals statement rules
     holds families interfaces slots packages (given.take count) (by rw [ownCount]; exact fitted)
     slotLaws packageLaws (given.drop count) (by simp only [List.length_drop]; omega)
@@ -383,7 +385,8 @@ private theorem packageMeaning_safe_of_fillers (statement : Bool) (package : Pac
     at length reads ⊢
   have within : count ≤ given.length := by omega
   have ownCount : (given.take count).length = count := List.length_take_of_le within
-  simp only [packageMeaning, within, ↓reduceIte]
+  rw [packageMeaning_mk]
+  simp only [within, ↓reduceIte]
   have law := evalPackage_safe I package statement checked interfaces _ fun naturals counted =>
     fits_instance I package.toHeader package.naturals statement rules holds families
       interfaces slots packages (given.take count) (by rw [ownCount]; exact fitted) slotLaws

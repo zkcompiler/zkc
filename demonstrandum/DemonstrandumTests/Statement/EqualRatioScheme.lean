@@ -2,6 +2,7 @@ module
 
 public import Demonstrandum.Statement.GoalStatement
 public import Demonstrandum.Semantics.Branch
+import Demonstrandum.Semantics.Steps
 public import Quod.Datum.Check.Code
 public import DemonstrandumTests.Unwritten
 public import Mathlib.Algebra.Field.Basic
@@ -268,7 +269,7 @@ theorem decides_eq (tag : ByteArray) (g h u v a b z coin : F) :
     decides F tag g h u v a b z coin =
       if passes F g h u v a b coin z then pure (.tuple []) else exit .reject := by
   unfold decides
-  rw [evalStatements, evalStatement_branch_boolean I _ _ _ _ _ _ _ (passes F g h u v a b coin z) rfl]
+  rw [evalStatements_cons, evalStatement_branch_boolean I _ _ _ _ _ _ _ (passes F g h u v a b coin z) rfl]
   cases passes F g h u v a b coin z
   · show ((exit .reject : Process I _) >>= _) >>= _ = _
     simp
