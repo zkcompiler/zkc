@@ -36,11 +36,4 @@ example (first second : El (fun _ => Fin 3) mixed)
       formatWrite _ trits mixedStatics (second, ())) : first = second :=
   formatWrite_injective trits mixedStatics (trits_readsBack 1) rfl first second same
 
-/-! ## The writer of a natural is the datum's -/
-
--- The digits of 300 are what the datum writes after no bytes.
-example : (Quod.Datum.Bytes.writeNat .empty 300).data.toList = [172, 2] := by
-  rw [Demonstrandum.data_writeNat]
-  rfl
-
 end DemonstrandumTests.Semantics.FormatLaw

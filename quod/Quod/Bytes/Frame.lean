@@ -1,5 +1,7 @@
 module
 
+public import Quod.Bytes.Natural
+
 /-!
 # Canonical bytes
 
@@ -11,7 +13,7 @@ bytes left over).
 The pieces:
 
 * a natural: base 128, least significant digit first, every digit but the last with its high
-  bit set;
+  bit set (`Quod.Bytes.Natural`, the one writer of a natural);
 * a sequence of bytes: its length, then the bytes;
 * text: its UTF-8 as a sequence of bytes;
 * a list: its length, then the items.
@@ -33,12 +35,9 @@ def version : Nat := 0
 
 /-! ## Writing -/
 
-/-- A natural after `out`. Its body is exposed: a statement about the bytes of a natural
-outside this package is about this function. -/
+/-- A natural after `out`: the bytes of the natural, pushed in order. -/
 @[expose] def writeNat (out : ByteArray) (n : Nat) : ByteArray :=
-  if n < 128 then out.push n.toUInt8
-  else writeNat (out.push (n % 128 + 128).toUInt8) (n / 128)
-decreasing_by omega
+  (writeNatural n).foldl ByteArray.push out
 
 /-- A sequence of bytes after `out`. -/
 def writeBytes (out : ByteArray) (bytes : ByteArray) : ByteArray :=

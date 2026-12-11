@@ -1,7 +1,6 @@
 module
 
 public import Demonstrandum.Semantics.Spec.Signature
-public import Quod.Bytes.Frame
 
 /-!
 # The laws of the formats
@@ -13,9 +12,8 @@ bytes of a value, followed by any bytes, is the value and those bytes
 (`formatRead_formatWrite`), and two values with the same bytes are the same value
 (`formatWrite_injective`).
 
-The writer of a natural is the datum's (`data_writeNat`): the layout is written here as a
-structural recursion on a list, which a proof unfolds, and it is the same function of the
-natural. A natural is read back as it is written (`readNatural_writeNatural`), and a read of a
+A natural is read back as it is written (`readNatural_writeNatural`), by the one writer and
+reader of a natural, which the canonical bytes of the datum use too. A read of a
 sequence, which goes through its positions in order, takes every item where each item is
 read from the bytes that the one before it leaves (`collect_reads`).
 
@@ -25,38 +23,11 @@ SKELETON: real.
 namespace Demonstrandum
 
 open Quod.Datum
+open Quod.Datum.Bytes (writeNaturalWithin writeNatural readNatural)
 
 @[expose] public section
 
 /-! ## Naturals -/
-
-/-- A natural below the fuel has all of its digits: the fuel does not matter. -/
-theorem writeNaturalWithin_eq (fuel other value : Nat) (below : value < fuel)
-    (belowOther : value < other) :
-    writeNaturalWithin fuel value = writeNaturalWithin other value := by
-  induction fuel generalizing other value with
-  | zero => omega
-  | succ fuel step =>
-    cases other with
-    | zero => omega
-    | succ other =>
-      unfold writeNaturalWithin
-      split
-      · rfl
-      · rw [step other (value / 128) (by omega) (by omega)]
-
-/-- The datum's writer of a natural writes the digits of the natural after what it was given:
-the writer of a natural here is the datum's. -/
-theorem data_writeNat (out : ByteArray) (value : Nat) :
-    (Bytes.writeNat out value).data.toList = out.data.toList ++ writeNatural value := by
-  induction value using Nat.strong_induction_on generalizing out with
-  | _ value step =>
-    rw [Bytes.writeNat, writeNatural, writeNaturalWithin]
-    split
-    · simp [ByteArray.push]
-    · rw [step (value / 128) (by omega), writeNatural,
-        writeNaturalWithin_eq (value / 128 + 1) value (value / 128) (by omega) (by omega)]
-      simp [ByteArray.push]
 
 /-- A natural below the fuel is read back from its digits, followed by any bytes. -/
 theorem readNatural_writeNaturalWithin :
