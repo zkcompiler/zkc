@@ -1,7 +1,8 @@
 module
 
 public import Demonstrandum.Theory.Commitment.Notes
-public import Demonstrandum.Theory.Line.Route
+import Demonstrandum.Theory.Line.Route
+public import Demonstrandum.Theory.Route.Carried
 
 /-!
 # The two built players of the commitment route

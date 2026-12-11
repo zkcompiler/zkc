@@ -1,6 +1,7 @@
 module
 
-public import Demonstrandum.Semantics.Steps
+import Demonstrandum.Semantics.Steps
+public import Demonstrandum.Semantics.Spec.Eval
 
 /-!
 # A branch on a value that is not known

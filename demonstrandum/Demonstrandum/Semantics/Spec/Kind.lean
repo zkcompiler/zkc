@@ -1,7 +1,6 @@
 module
 
 public import Demonstrandum.Semantics.Spec.Signature
-public import Quod.Datum.Check.Vocabulary
 
 /-!
 # The read of a kind of oracle message

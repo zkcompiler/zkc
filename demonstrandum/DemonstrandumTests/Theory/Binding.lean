@@ -1,6 +1,7 @@
 module
 
 public import Demonstrandum.Theory.Commitment.Route
+public import Demonstrandum.Theory.Commitment.Referee
 public import DemonstrandumTests.Theory.Commitment
 public import VCVio.OracleComp.QueryTracking.RandomOracle.FreshAnswer
 

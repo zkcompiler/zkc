@@ -1,7 +1,7 @@
 module
 
 public import Demonstrandum.Semantics.Spec.Eval
-public import Demonstrandum.Semantics.Instantiate
+import Demonstrandum.Semantics.Instantiate
 
 /-!
 # A natural that code gives, written in scope

@@ -25,6 +25,12 @@ the path of its file under that folder: `quod/Quod/Bytes/Frame.lean` is `Quod.By
 Every file is a module of Lean's module system. Lake writes its outputs to `.lake/` at the
 root of the repository, which git ignores.
 
+A module imports publicly (`public import`) what its statements name, and privately (`import`)
+what only its proofs use: a change of a module then rebuilds the proofs of the modules that
+import it privately and not what stands on them. The two modules through which the formal
+library reaches its requirements (`Demonstrandum.Substrate`, `Demonstrandum.Probability`) are
+imported publicly wherever they are used.
+
 ### The library `Quod`
 
 | Module | Content |

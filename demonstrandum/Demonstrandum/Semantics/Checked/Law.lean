@@ -1,7 +1,13 @@
 module
 
-public import Demonstrandum.Semantics.Checked.Body
-public import Demonstrandum.Semantics.Checked.Package
+import Demonstrandum.Semantics.Checked.Body
+import Demonstrandum.Semantics.Checked.Package
+import Demonstrandum.Semantics.Checked.Operation
+import Demonstrandum.Semantics.Checked.Strict
+import Demonstrandum.Semantics.Instantiate
+import Demonstrandum.Semantics.Checked.Class
+import Demonstrandum.Semantics.Checked.SafeLaws
+public import Demonstrandum.Semantics.Checked.Safe
 
 /-!
 # The law of checked code

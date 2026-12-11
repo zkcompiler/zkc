@@ -1,7 +1,6 @@
 module
 
 public import Demonstrandum.Theory.StateRestoration
-public import Demonstrandum.Theory.Route
 
 /-!
 # The line of a transcript

@@ -1,7 +1,7 @@
 module
 
 public import Demonstrandum.Statement.World
-public import Demonstrandum.Semantics.Exits
+import Demonstrandum.Semantics.Exits
 
 /-!
 # One operation through a world

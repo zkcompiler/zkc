@@ -1,6 +1,7 @@
 module
 
 import Demonstrandum.Semantics.Run
+import Demonstrandum.Semantics.Spec.Exits
 
 /-! An oracle message in a run. The send of a kind is said in public: it is performed once, as
 the operation of the side that sends, and the side that hears gets the handle that was

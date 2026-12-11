@@ -1,10 +1,9 @@
 module
 
-public import Demonstrandum.Semantics.Checked.Reads
-public import Demonstrandum.Semantics.Checked.SafeLaws
-public import Demonstrandum.Semantics.Checked.Class
-public import Demonstrandum.Semantics.Instantiate
-public import Demonstrandum.Semantics.Checked.Strict
+import Demonstrandum.Semantics.Checked.Reads
+import Demonstrandum.Semantics.Instantiate
+import Demonstrandum.Semantics.Checked.Strict
+public import Demonstrandum.Semantics.Checked.Safe
 
 /-!
 # A checked expression

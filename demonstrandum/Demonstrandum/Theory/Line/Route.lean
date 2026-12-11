@@ -1,8 +1,9 @@
 module
 
 public import Demonstrandum.Theory.Line
-public import Demonstrandum.Theory.Route.Carried
+import Demonstrandum.Theory.Route.Carried
 import VCVio.OracleComp.QueryTracking.QueryBound.Simulation
+public import Demonstrandum.Theory.Route
 
 /-!
 # The route of a line

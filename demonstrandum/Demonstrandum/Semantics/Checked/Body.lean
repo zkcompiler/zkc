@@ -1,7 +1,12 @@
 module
 
-public import Demonstrandum.Semantics.Checked.Expression
-public import Demonstrandum.Semantics.Checked.Operation
+import Demonstrandum.Semantics.Checked.Expression
+import Demonstrandum.Semantics.Checked.Operation
+import Demonstrandum.Semantics.Checked.Strict
+import Demonstrandum.Semantics.Instantiate
+import Demonstrandum.Semantics.Checked.SafeLaws
+import Demonstrandum.Semantics.Checked.Reads
+public import Demonstrandum.Semantics.Checked.Safe
 
 /-!
 # A checked body, and a checked definition
