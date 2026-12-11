@@ -1,13 +1,13 @@
 module
 
 import DemonstrandumTests.Unwritten
-import Demonstrandum.Semantics.Spec.Run
+import Demonstrandum.Semantics.Run
 import Demonstrandum.Semantics.Spec.Exits
-import Demonstrandum.Security.Spec.Verifier
-import Demonstrandum.Security.Spec.Model
+import Demonstrandum.Bridge.Reading
+import Demonstrandum.Statement.Model
 import DemonstrandumTests.KernelRfl
-import QuodTests.Datum.Thread
-import Quod.Datum.CheckCode
+import QuodTests.Description.Thread
+import Quod.Datum.Check.Code
 
 /-! The smallest protocol from its description to its run. Projection gives the description
 of a three-move protocol a program for each role and a decision. The meaning of each, at an
@@ -20,7 +20,7 @@ reflexivity for a meaning and by the kernel's for the run. -/
 namespace DemonstrandumTests.Semantics.Thread
 
 open Demonstrandum Quod.Datum
-open QuodTests.Datum.Thread (vocabulary function field group schnorr check iterate halve tables
+open QuodTests.Description.Thread (vocabulary function field group schnorr check iterate halve tables
   verifierProgram schnorrDecision)
 
 /-- A field and a group as a reader gives them: types and functions, with no law. -/
@@ -128,7 +128,7 @@ def linkedCheck : Resolved := .mk check 0 [] [] [] []
 def linked (code : Def) : Resolved := .mk code 0 [] [] [(linkedCheck, [])] []
 
 -- What is run here is checked code.
-example : [QuodTests.Datum.Thread.proverProgram, verifierProgram, schnorrDecision].all
+example : [QuodTests.Description.Thread.proverProgram, verifierProgram, schnorrDecision].all
     (linked · |>.checked) = true := by
   decide +kernel
 

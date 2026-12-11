@@ -3,7 +3,7 @@ module
 meta import Quod.Codec.Ty
 import Quod.Datum.Ground
 meta import Quod.Datum.Ground
-import QuodTests.Datum.Expect
+import QuodTests.Expect
 
 /-!
 # Tests of written types
@@ -14,7 +14,7 @@ them. Evaluation is tested by running it and, at symbolic parameters, by the ker
 
 namespace QuodTests.Datum.Ty
 
-open Quod.Datum QuodTests.Datum
+open Quod.Datum QuodTests
 
 /-- A tuple of a sequence of `n / 2 ^ i` naturals below `n` and a Boolean: `n` is the first
 natural parameter and `i` the innermost public natural. -/

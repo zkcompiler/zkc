@@ -1,7 +1,7 @@
 module
 
 public import Quod.Datum.Key
-public import Quod.Datum.Bytes
+public import Quod.Bytes.Frame
 
 /-!
 # The canonical bytes of a key

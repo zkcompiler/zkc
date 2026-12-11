@@ -1,7 +1,7 @@
 module
 
 public import Quod.Datum.Scheme
-public import Quod.Datum.Link
+public import Quod.Store.Link
 
 /-!
 # The tag of a scheme

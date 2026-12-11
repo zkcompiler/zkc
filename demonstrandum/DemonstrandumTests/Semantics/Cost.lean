@@ -1,8 +1,8 @@
 module
 
 import Demonstrandum.Semantics.Spec.Cost
-import Quod.Datum.CheckCode
-import QuodTests.Datum.Thread
+import Quod.Datum.Check.Code
+import QuodTests.Description.Thread
 
 /-!
 The cost of code in hand: of checked code first, the programs and the decision of the Schnorr
@@ -14,7 +14,7 @@ the cost reads none.
 namespace DemonstrandumTests.Semantics.Cost
 
 open Demonstrandum Quod.Datum
-open QuodTests.Datum.Thread (iterate halve tables check proverProgram verifierProgram
+open QuodTests.Description.Thread (iterate halve tables check proverProgram verifierProgram
   schnorrDecision)
 
 /-! ## Checked code -/
