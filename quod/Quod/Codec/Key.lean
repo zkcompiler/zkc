@@ -21,9 +21,10 @@ namespace Key
 def write (out : ByteArray) (key : Key) : ByteArray :=
   Bytes.writeBytes out key.bytes
 
-/-- A key: bytes that are text. -/
+/-- A key: its bytes. Every sequence of bytes is the bytes of one key, so every key that is
+written is read back, and no key has two sequences of bytes. -/
 def read : Bytes.Reader Key :=
-  ofName <$> Bytes.readText
+  ofBytes <$> Bytes.readBytes
 
 end Key
 

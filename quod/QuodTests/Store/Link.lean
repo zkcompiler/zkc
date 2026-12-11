@@ -14,7 +14,7 @@ namespace QuodTests.Store.Link
 
 open Quod.Datum QuodTests.Datum.Instance
 
-meta def named (name : String) : Digest := .of name.toUTF8
+meta def named (name : String) : Digest := .of "test" name.toUTF8
 
 /-- The check, the batch's query, and their linked items: the query with nothing bound, and
 the check with `m` of its own and its slot filled by the query at `m`. -/

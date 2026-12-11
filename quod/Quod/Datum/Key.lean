@@ -61,8 +61,8 @@ macro_rules
     let code := name.getString.toUTF8.foldl (fun code byte => code * 256 + byte.toNat + 1) 0
     `(Quod.Datum.Key.mk $(Lean.Syntax.mkNumLit (toString code)))
 
-/-! What follows is run as compiled code and is not exposed: how a key is shown, written and
-read. Nothing that the kernel evaluates goes through it. -/
+/-! What follows is run as compiled code and is not exposed: how a key is shown. Nothing that
+the kernel evaluates goes through it. The canonical bytes of a key are in `Quod.Codec.Key`. -/
 
 public section
 

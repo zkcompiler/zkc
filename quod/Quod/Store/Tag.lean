@@ -21,11 +21,11 @@ naturals, which it digests. A verifier's key is not in the tag: the transcript l
 it. None where the store lacks an item that `verify` reaches: a scheme with an item missing
 has no tag.
 
-What is digested is the digests that are reached, in the order of the walk, and then the
-naturals, each list with its length. -/
+What is digested, in the domain of a scheme's tag, is the digests that are reached, in the
+order of the walk, and then the naturals, each list with its length. -/
 def Scheme.tag (store : Store) (scheme : Scheme Digest) : Option Digest :=
   (store.reach scheme.verify).map fun reached =>
-    .of (Bytes.encode
+    .of "scheme.tag" (Bytes.encode
       (fun out => Bytes.writeList Bytes.writeNat (Bytes.writeList Digest.write out reached))
       scheme.naturals)
 

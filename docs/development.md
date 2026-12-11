@@ -40,12 +40,13 @@ and no other; a proof is never published.
 
 | Module | Content |
 |---|---|
-| `Quod.Bytes.Natural` | the bytes of a natural: the one writer of a natural, and the reader of a list of bytes; the formats of values import it and nothing else of the bytes |
+| `Quod.Bytes.Natural` | the bytes of a natural: the one writer and the one reader of a natural, on lists of bytes; the formats of values import it and nothing else of the bytes |
+| `Quod.Bytes.Natural.Laws` | the laws of the bytes of a natural: what is written is read back, and what is read was written, so a natural has one sequence of bytes |
 | `Quod.Bytes.Frame` | the canonical bytes: the one form in which a datum is written, read and hashed |
-| `Quod.Bytes.Digest` | the digest of canonical bytes (SHA-256) |
+| `Quod.Bytes.Digest` | the digest of canonical bytes in a domain (SHA-256 of the domain's name and then the bytes) |
 | `Quod.Datum.Key` | the key of a declaration of the vocabulary |
 | `Quod.Datum.Ty` | static expressions and written types, instantiation, shape, whether a written type is data and whether it is a coin type, equality, and the check of scope |
-| `Quod.Codec.Key` | the canonical bytes of a key |
+| `Quod.Codec.Key` | the canonical bytes of a key; every key is read back from them |
 | `Quod.Codec.Ty` | the canonical bytes of a static expression and of a written type |
 | `Quod.Datum.Ground` | the ground types of written types at values of the static parameters, a fact at every position, the equality of ground types as a comparison, and whether two written types are one type at a run |
 | `Quod.Datum.Vocabulary` | the declarations of a unit: primitive types, functions, operations and kinds of oracle message, each kind with the key of the function that reads an answer from what was sent; the class of a type parameter (any type, data, a coin type) and whether a kind is one of data; whether one vocabulary holds the declarations of another, which is how what a unit gives is stated at the vocabulary of code of several units |
@@ -80,7 +81,7 @@ The folders of `Quod`, each importing only the ones above it:
 | `Demonstrandum.Probability` | re-exports distributions and the relational logic |
 | `Demonstrandum.Game` | a game in the probability library's shape, its two makers (a game that a player wins or loses; a game of two worlds), a budget as a hypothesis on a player; it knows a key and nothing else of code |
 | `Demonstrandum.Semantics.Spec.Value` | the values of code, in a universal form and typed, with the round trip between the two, the function that builds a sequence from a computation at each position, and the two shapes of a loop over it: to its bound with an item of each round, and up to its bound until a round gives a result; it imports the datum only |
-| `Demonstrandum.Semantics.Spec.Format` | the formats of the primitive types that an interpretation gives, and the proposition that they read back what they write; the format of every ground type made from them (its write, and its read from the front of bytes, which refuses what the writer does not produce), and a coin of a coin type from the front of bytes; it imports the datum only |
+| `Demonstrandum.Semantics.Spec.Format` | the formats of the primitive types that an interpretation gives, and the proposition that they read back what they write; the format of every ground type made from them (its write, and its read from the front of bytes), and a coin of a coin type from the front of bytes; it imports the datum only |
 | `Demonstrandum.Semantics.Spec.Signature` | the interpretation of a checked vocabulary, with the formats of its primitive types, and the meanings of its functions found among what the units give; the typed meanings of the core functions (the formats and a coin from bytes, from the interpretation's formats, and the two of a sequence), and a call that finds a typed meaning in one way, where a key with none is a fault; an operation at its static values as a query; a process, an operation performed and the three ends of a run (a rejection, a stop, and a fault, which is the interpreter's own refusal), with the law that a process at an end is that end; the signature of an interface |
 | `Demonstrandum.Semantics.Spec.Eval` | the interpreter: the meaning of each construct as a function of the meanings of the code that it holds, the meaning of a definition and of a package by recursion on the code, and the meaning of code in hand |
 | `Demonstrandum.Semantics.Checked.Safe` | the terms of the law of checked code: a process that never ends with a fault and stays within allowed operations, a value that reads at a type, and what an environment owes the signatures that a definition is checked against |
@@ -91,7 +92,7 @@ The folders of `Quod`, each importing only the ones above it:
 | `Demonstrandum.Semantics.Exits` | the equations of a run with exits |
 | `Demonstrandum.Semantics.Steps` | one step of each recursion of the interpreter at each form of the code, by `rfl`: what a proof about the meaning of code rewrites by, where it would otherwise unfold the recursion |
 | `Demonstrandum.Semantics.Branch` | the law of a branch on a Boolean that is not known: the arm of the Boolean |
-| `Demonstrandum.Semantics.Format` | the laws of the formats: where the formats of the primitive types at a profile read back what they write, a value of every type of data is read back from its bytes followed by any bytes, by the typed meanings of the core functions too, and two values with the same bytes are the same value |
+| `Demonstrandum.Semantics.Format` | the laws of the formats: where the formats of the primitive types at a profile read back what they write, a value of every type of data is read back from its bytes followed by any bytes, by the typed meanings of the core functions too, and two values with the same bytes are the same value. That a read accepts nothing but what the writer writes is shown for a natural and not yet for a value |
 | `Demonstrandum.Semantics.Instantiate` | the laws of written types against their evaluation: lifting, replacing naturals and substituting families, each under the type's own binders; that a well-scoped type depends on its naturals, families and public naturals within its scope only; instantiation of a type, and of its naturals alone, a type of an item at an instance, and a type at leading naturals; and the strict evaluation of a static expression against the total one; it imports the datum only |
 | `Demonstrandum.Semantics.Checked.Reads` | values that read at types: by position, as code names them; and the form of a value that reads at each form of type |
 | `Demonstrandum.Semantics.Checked.SafeLaws` | a safe process through what the interpreter builds a process with: a value, an end, an operation, a sequence of two, the rounds of a loop and of a search, and a run under the handler of a package; a handler that answers within an allowance answers within a wider one |

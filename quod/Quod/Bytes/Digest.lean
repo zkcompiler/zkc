@@ -6,7 +6,9 @@ public import Quod.Bytes.Frame
 # The digest
 
 A definition is identified by the digest of its canonical bytes. The digest is SHA-256
-(FIPS 180-4). It is computed by compiled code and never by the kernel.
+(FIPS 180-4), of the name of a domain and then the bytes: the domain says what the bytes are
+the canonical bytes of, so the bytes of one kind of thing are never digested as the bytes of
+another. It is computed by compiled code and never by the kernel.
 
 The words of the state, of the schedule and of the constants are in vectors of a fixed size and
 every index is shown to be in range, so no access can fail.
@@ -116,6 +118,11 @@ end Sha256
 
 /-! ## Digests -/
 
+/-- Bytes in hexadecimal, two digits a byte, in lower case. -/
+def Bytes.hex (bytes : ByteArray) : String :=
+  String.ofList (bytes.data.toList.flatMap fun (byte : UInt8) =>
+    [Nat.digitChar (byte >>> 4).toNat, Nat.digitChar (byte &&& 15).toNat])
+
 /-- The digest of some canonical bytes: 32 bytes. A digest is made by `Digest.of` or read by
 `Digest.read`, so it always has that size. -/
 structure Digest where private mk ::
@@ -124,14 +131,15 @@ structure Digest where private mk ::
 
 namespace Digest
 
-/-- The digest of canonical bytes. -/
-def of (canonical : ByteArray) : Digest :=
-  ⟨Sha256.hash canonical⟩
+/-- The digest of canonical bytes in a domain: the SHA-256 of the domain's name, written as
+text with its length, and then the bytes. Two domains never digest the same sequence: the
+name with its length is a prefix that no other name's is. -/
+def of (domain : String) (canonical : ByteArray) : Digest :=
+  ⟨Sha256.hash (Bytes.writeText ByteArray.empty domain ++ canonical)⟩
 
 /-- The digest in hexadecimal, 64 digits in lower case. -/
 def hex (digest : Digest) : String :=
-  String.ofList (digest.bytes.data.toList.flatMap fun (byte : UInt8) =>
-    [Nat.digitChar (byte >>> 4).toNat, Nat.digitChar (byte &&& 15).toNat])
+  Bytes.hex digest.bytes
 
 /-- A digest after `out`: its 32 bytes, with no length. -/
 def write (out : ByteArray) (digest : Digest) : ByteArray :=

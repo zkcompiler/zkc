@@ -1,6 +1,7 @@
 module
 
 public import Demonstrandum.Semantics.Spec.Signature
+import Quod.Bytes.Natural.Laws
 
 /-!
 # The laws of the formats
@@ -12,8 +13,9 @@ bytes of a value, followed by any bytes, is the value and those bytes
 (`formatRead_formatWrite`), and two values with the same bytes are the same value
 (`formatWrite_injective`).
 
-A natural is read back as it is written (`readNatural_writeNatural`), by the one writer and
-reader of a natural, which the canonical bytes of the datum use too. A read of a
+A natural is read back as it is written, by the one writer and reader of a natural, which
+the canonical bytes of the datum use too; that law is a law of bytes
+(`Quod.Bytes.Natural.Laws`). A read of a
 sequence, which goes through its positions in order, takes every item where each item is
 read from the bytes that the one before it leaves (`collect_reads`).
 
@@ -23,42 +25,9 @@ SKELETON: real.
 namespace Demonstrandum
 
 open Quod.Datum
-open Quod.Datum.Bytes (writeNaturalWithin writeNatural readNatural)
+open Quod.Datum.Bytes (writeNaturalWithin writeNatural readNatural readNatural_writeNatural)
 
 public section
-
-/-! ## Naturals -/
-
-/-- A natural below the fuel is read back from its digits, followed by any bytes. -/
-theorem readNatural_writeNaturalWithin :
-    (fuel value : Nat) → value < fuel → (rest : List UInt8) →
-      readNatural (writeNaturalWithin fuel value ++ rest) = some (value, rest)
-  | 0, _, below, _ => absurd below (Nat.not_lt_zero _)
-  | fuel + 1, value, below, rest => by
-    unfold writeNaturalWithin
-    by_cases small : value < 128
-    · have digit : value.toUInt8.toNat = value := by
-        simp only [Nat.toUInt8, UInt8.toNat_ofNat', Nat.reducePow, Nat.mod_succ_eq_iff_lt,
-          Nat.succ_eq_add_one, Nat.reduceAdd]
-        omega
-      simp only [small, ↓reduceIte, List.cons_append, List.nil_append, readNatural, digit]
-    · have high : value / 128 < fuel := by omega
-      have digit : (value % 128 + 128).toUInt8.toNat = value % 128 + 128 := by
-        simp only [Nat.toUInt8, UInt8.ofNat_add, UInt8.reduceOfNat, UInt8.toNat_add,
-          UInt8.toNat_ofNat', Nat.reducePow, UInt8.reduceToNat, Nat.mod_add_mod,
-          Nat.mod_succ_eq_iff_lt, Nat.succ_eq_add_one, Nat.reduceAdd]
-        omega
-      have notZero : value / 128 ≠ 0 := by omega
-      have notDigit : ¬value % 128 + 128 < 128 := by omega
-      simp only [small, ↓reduceIte, List.cons_append, readNatural, digit, notDigit,
-        readNatural_writeNaturalWithin fuel (value / 128) high rest, notZero,
-        Option.some.injEq, Prod.mk.injEq, and_true]
-      omega
-
-/-- A natural is read back from its bytes, followed by any bytes. -/
-theorem readNatural_writeNatural (value : Nat) (rest : List UInt8) :
-    readNatural (writeNatural value ++ rest) = some (value, rest) :=
-  readNatural_writeNaturalWithin (value + 1) value (Nat.lt_succ_self value) rest
 
 /-! ## A read through the positions of a sequence -/
 

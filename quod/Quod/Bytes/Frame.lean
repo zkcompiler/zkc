@@ -87,22 +87,29 @@ def readByte : Reader UInt8 := do
   else
     throw .truncated
 
-/-- The digits of a natural from the digit of weight `weight` on, added to `sum`. `fuel` bounds
-the digits by the bytes there are. -/
-private def readDigits : (fuel : Nat) → (weight sum : Nat) → Reader Nat
-  | 0, _, _ => throw .truncated
-  | fuel + 1, weight, sum => do
-    let digit := (← readByte).toNat
-    if digit < 128 then
-      -- A last digit of zero after other digits is a longer form of a smaller natural.
-      if digit = 0 ∧ weight ≠ 1 then throw .longNatural
-      return sum + digit * weight
-    else
-      readDigits fuel (weight * 128) (sum + (digit - 128) * weight)
+/-- The position after the natural at a position: after its first digit below 128, which
+closes it. Nothing where the bytes end before one. `fuel` bounds the digits by the bytes
+there are. -/
+private def afterNatural (bytes : ByteArray) : (fuel position : Nat) → Option Nat
+  | 0, _ => none
+  | fuel + 1, position =>
+    if h : position < bytes.size then
+      if bytes[position] < 128 then some (position + 1)
+      else afterNatural bytes fuel (position + 1)
+    else none
 
-/-- A natural. -/
+/-- A natural: its digits, read by the one reader of a natural (`readNatural`). The bytes end
+inside it where no digit closes it; it has a longer form than its shortest where that reader
+refuses its digits. -/
 def readNat : Reader Nat := do
-  readDigits ((← read).size + 1) 1 0
+  let bytes ← read
+  let position ← get
+  match afterNatural bytes (bytes.size - position) position with
+  | none => throw .truncated
+  | some after =>
+    match readNatural (bytes.extract position after).toList with
+    | some (value, _) => set after; return value
+    | none => throw .longNatural
 
 /-- The next `count` bytes. -/
 def readExactly (count : Nat) : Reader ByteArray := do
