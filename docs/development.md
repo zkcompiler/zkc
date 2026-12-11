@@ -72,7 +72,8 @@ system. Lake writes the outputs of a package to its `.lake/` directory, which gi
 | `Demonstrandum.Security.TableRuns` | a game over a table as one run against the probability library's random oracle, runs against a table given at once, and the costs of a player within its budget and of the replay |
 | `Demonstrandum.Security.BadCells` | the cells at which a round-by-round predicate does not go back: a winning run asks one, and a cell is one with at most the ratio times its error |
 | `Demonstrandum.Security.StateRestoration` | the route from round by round to state restoration, proved |
-| `Demonstrandum.Security.Line` | the route of a line, from the non-interactive game to state restoration |
+| `Demonstrandum.Security.Carried` | a game carried onto another by a translation of its queries and a map of states: the two plays are one, and a player within a budget is carried within it |
+| `Demonstrandum.Security.Line` | the route of a line, from the non-interactive game to state restoration, proved by carrying the first game onto the second |
 | `Demonstrandum.Security.Oracle` | the round-by-round record of an ideal interaction at every salt, with the lemmas that neither the hearing process nor the decision reads a salt |
 | `Demonstrandum.Security.GoalStatement` | the statement of a goal from a route of the game of its property |
 | `Demonstrandum.Security.Commitment` | the commitment route, from the committed game to the ideal game and the game of the package, and the route of a package from its non-interactive game |

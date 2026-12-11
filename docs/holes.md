@@ -65,7 +65,6 @@ that fills a hole changes that list.
 | `security.games` | `property` | `demonstrandum/Demonstrandum/Security/Spec/GoalStatement.lean` | the game of each property |
 | `security.reduction` | `solver` | `demonstrandum/Demonstrandum/Security/Spec/GoalStatement.lean` | the player that a reduction builds |
 | `security.commitment` | `Package.committed_le` | `demonstrandum/Demonstrandum/Security/Commitment.lean` | the proof of the law of the commitment route |
-| `security.line` | `Line.nonInteractive_le` | `demonstrandum/Demonstrandum/Security/Line.lean` | the proof of the law of the route of a line |
 
 Parts that have no declaration yet are not holes and are not listed: the canonical bytes of
 definitions, descriptions, linked items and schemes; the derivation of readable definitions;
