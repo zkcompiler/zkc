@@ -1,6 +1,6 @@
 module
 
-import Demonstrandum.Semantics.Spec.Run
+import Demonstrandum.Semantics.Run
 import Demonstrandum.Semantics.Spec.Exits
 
 /-! The two shapes of a loop. A loop to its bound passes a state on and gives an item of each

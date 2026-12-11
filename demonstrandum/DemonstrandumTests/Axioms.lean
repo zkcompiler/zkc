@@ -2,44 +2,44 @@ module
 
 import Demonstrandum.Game
 import Demonstrandum.Probability
-import Demonstrandum.Security.BadCells
-import Demonstrandum.Security.Carried
-import Demonstrandum.Security.Commitment
-import Demonstrandum.Security.Commitment.Notes
-import Demonstrandum.Security.Commitment.Players
-import Demonstrandum.Security.Commitment.Referee
-import Demonstrandum.Security.Commitment.Replay
-import Demonstrandum.Security.GoalStatement
-import Demonstrandum.Security.Line
-import Demonstrandum.Security.Oracle
-import Demonstrandum.Security.Replay
-import Demonstrandum.Security.Spec.Commitment
-import Demonstrandum.Security.Spec.Games
-import Demonstrandum.Security.Spec.GoalStatement
-import Demonstrandum.Security.Spec.Interaction
-import Demonstrandum.Security.Spec.Line
-import Demonstrandum.Security.Spec.Model
-import Demonstrandum.Security.Spec.Oracle
-import Demonstrandum.Security.Spec.Route
-import Demonstrandum.Security.Spec.StateRestoration
-import Demonstrandum.Security.Spec.Verifier
-import Demonstrandum.Security.Spec.World
-import Demonstrandum.Security.StateRestoration
-import Demonstrandum.Security.TableRuns
-import Demonstrandum.Security.Worlds
+import Demonstrandum.Theory.StateRestoration.BadCells
+import Demonstrandum.Theory.Route.Carried
+import Demonstrandum.Theory.Commitment.Route
+import Demonstrandum.Theory.Commitment.Notes
+import Demonstrandum.Theory.Commitment.Players
+import Demonstrandum.Theory.Commitment.Referee
+import Demonstrandum.Theory.Commitment.Replay
+import Demonstrandum.Bridge.Goal
+import Demonstrandum.Theory.Line.Route
+import Demonstrandum.Theory.Oracle.Salt
+import Demonstrandum.Theory.StateRestoration.Replay
+import Demonstrandum.Theory.Commitment
+import Demonstrandum.Statement.Games
+import Demonstrandum.Statement.GoalStatement
+import Demonstrandum.Theory.Interaction
+import Demonstrandum.Theory.Line
+import Demonstrandum.Statement.Model
+import Demonstrandum.Theory.Oracle
+import Demonstrandum.Theory.Route
+import Demonstrandum.Theory.StateRestoration
+import Demonstrandum.Bridge.Reading
+import Demonstrandum.Statement.World
+import Demonstrandum.Theory.StateRestoration.Bound
+import Demonstrandum.Theory.StateRestoration.TableRuns
+import Demonstrandum.Bridge.Worlds
 import Demonstrandum.Semantics.Branch
 import Demonstrandum.Semantics.Exits
 import Demonstrandum.Semantics.Spec.Cost
-import Demonstrandum.Semantics.Spec.Safe
+import Demonstrandum.Semantics.Checked.Safe
 import Demonstrandum.Semantics.Checked.Class
 import Demonstrandum.Semantics.Checked.Strict
 import Demonstrandum.Semantics.Checked.Expression
 import Demonstrandum.Semantics.Checked.Operation
 import Demonstrandum.Semantics.Checked.Body
 import Demonstrandum.Semantics.Checked.Package
-import Demonstrandum.Semantics.Checked
-import Demonstrandum.Semantics.Reads
-import Demonstrandum.Semantics.Safe
+import Demonstrandum.Semantics.Checked.Law
+import Demonstrandum.Semantics.Checked.Reads
+import Demonstrandum.Semantics.Checked.SafeLaws
 import Demonstrandum.Semantics.Spends
 import Demonstrandum.Semantics.Format
 import Demonstrandum.Semantics.Instantiate
@@ -47,24 +47,24 @@ import Demonstrandum.Semantics.Spec.Eval
 import Demonstrandum.Semantics.Spec.Exits
 import Demonstrandum.Semantics.Spec.Format
 import Demonstrandum.Semantics.Spec.Kind
-import Demonstrandum.Semantics.Spec.Run
+import Demonstrandum.Semantics.Run
 import Demonstrandum.Semantics.Spec.Signature
 import Demonstrandum.Semantics.Spec.Value
 import Demonstrandum.Substrate
 import Quod.Codec.Key
 import Quod.Codec.Ty
-import Quod.Datum.Bytes
-import Quod.Datum.Check
-import Quod.Datum.CheckCode
-import Quod.Datum.CheckDescription
+import Quod.Bytes.Frame
+import Quod.Datum.Check.Vocabulary
+import Quod.Datum.Check.Code
+import Quod.Description.Check
 import Quod.Datum.Core
 import Quod.Datum.Def
-import Quod.Datum.Digest
+import Quod.Bytes.Digest
 import Quod.Datum.Ground
 import Quod.Datum.Key
-import Quod.Datum.Link
-import Quod.Datum.Project
-import Quod.Datum.Protocol
+import Quod.Store.Link
+import Quod.Description.Project
+import Quod.Description.Description
 import Quod.Datum.Resolved
 import Quod.Datum.Scheme
 import Quod.Datum.Ty
@@ -72,9 +72,9 @@ import Quod.Datum.Vocabulary
 import Quod.Store.Manifest
 import Quod.Store.Tag
 import DemonstrandumTests.RestsOn
-import DemonstrandumTests.Security.EqualRatioComplete
-import DemonstrandumTests.Security.EqualRatioSound
-import DemonstrandumTests.Security.SameNumberSound
+import DemonstrandumTests.Bridge.EqualRatioComplete
+import DemonstrandumTests.Bridge.EqualRatioSound
+import DemonstrandumTests.Theory.SameNumberSound
 
 /-!
 What the two libraries rest on, by the kernel's own account and not read off the sources.
@@ -106,16 +106,16 @@ modules rests on a hole, so the statements and their proofs rest on the three ax
 
 /-- info: [] -/
 #guard_msgs in
-#rests_on_holes DemonstrandumTests.Security.EqualRatioSound
+#rests_on_holes DemonstrandumTests.Bridge.EqualRatioSound
 
 /-- info: [] -/
 #guard_msgs in
-#rests_on_holes DemonstrandumTests.Security.EqualRatioComplete
+#rests_on_holes DemonstrandumTests.Bridge.EqualRatioComplete
 
 /-! The bound of the non-interactive game of a protocol with an oracle message, through a
 commitment package and a line, with no assumption left: its modules rest on no hole. -/
 
 /-- info: [] -/
 #guard_msgs in
-#rests_on_holes DemonstrandumTests.Security.SameNumberSound DemonstrandumTests.Security.Binding
-  DemonstrandumTests.Security.SameNumber
+#rests_on_holes DemonstrandumTests.Theory.SameNumberSound DemonstrandumTests.Theory.Binding
+  DemonstrandumTests.Theory.SameNumber

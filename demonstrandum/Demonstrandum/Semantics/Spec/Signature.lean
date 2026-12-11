@@ -2,7 +2,7 @@ module
 
 public import Demonstrandum.Substrate
 public import Demonstrandum.Semantics.Spec.Format
-public import Quod.Datum.Check
+public import Quod.Datum.Check.Vocabulary
 
 /-!
 # The interpretation of a vocabulary and the one signature

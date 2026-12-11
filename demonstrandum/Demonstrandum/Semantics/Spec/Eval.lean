@@ -36,8 +36,8 @@ SKELETON: real. Owed: the decision of a node's fact on the written
 types of a statement, for a node whose reply is a long sequence (a node is built here by
 deciding the fact on its ground types, which goes through a sequence). The law that the
 meaning of checked code in hand (`Resolved.checked`) never ends with a fault is
-`Demonstrandum.meaning_safe` (`Demonstrandum.Semantics.Checked`), in the terms of
-`Demonstrandum.Semantics.Spec.Safe`.
+`Demonstrandum.meaning_safe` (`Demonstrandum.Semantics.Checked.Law`), in the terms of
+`Demonstrandum.Semantics.Checked.Safe`.
 -/
 
 namespace Demonstrandum

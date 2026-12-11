@@ -1,7 +1,7 @@
 module
 
 public import Demonstrandum.Semantics.Spec.Signature
-public import Quod.Datum.Bytes
+public import Quod.Bytes.Frame
 
 /-!
 # The laws of the formats

@@ -1,6 +1,6 @@
 module
 
-public import Demonstrandum.Semantics.Spec.Safe
+public import Demonstrandum.Semantics.Checked.Safe
 
 /-!
 # A class of types, written and at an instance

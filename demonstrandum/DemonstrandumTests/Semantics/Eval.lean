@@ -1,9 +1,9 @@
 module
 
-import Demonstrandum.Semantics.Spec.Run
+import Demonstrandum.Semantics.Run
 import Demonstrandum.Semantics.Spec.Exits
-import Quod.Datum.CheckCode
-import Demonstrandum.Semantics.Checked
+import Quod.Datum.Check.Code
+import Demonstrandum.Semantics.Checked.Law
 import DemonstrandumTests.KernelRfl
 
 /-! The interpreter on small definitions over the core operations, one kind of statement at a

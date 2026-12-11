@@ -1,7 +1,7 @@
 module
 
-public import Quod.Datum.Link
-public import QuodTests.Datum.Thread
+public import Quod.Store.Link
+public import QuodTests.Description.Thread
 
 /-!
 An item written once under a caller whose types mention a natural that the item does not
@@ -17,7 +17,7 @@ Linking reads headers and signatures, so the bodies here are the smallest of the
 
 namespace QuodTests.Datum.Instance
 
-open Quod.Datum QuodTests.Datum.Thread
+open Quod.Datum QuodTests.Description.Thread
 
 @[expose] public section
 

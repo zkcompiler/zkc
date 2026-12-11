@@ -1,7 +1,7 @@
 module
 
 public import Quod.Datum.Scheme
-public import Quod.Datum.Digest
+public import Quod.Bytes.Digest
 
 /-!
 # The manifest of a release

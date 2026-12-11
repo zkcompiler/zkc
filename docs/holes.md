@@ -75,8 +75,8 @@ form above, and the table does not list it. Two such bodies make statements fals
 
 | Declaration | Source | What stands in | What it makes false |
 |---|---|---|---|
-| `Demonstrandum.property` | `Demonstrandum/Security/Spec/Games.lean` | no game for the keys of knowledge, of the two zero-knowledge properties and of unforgeability | the statement of a goal with one of those properties |
-| `Demonstrandum.solver` | `Demonstrandum/Security/Spec/GoalStatement.lean` | no player is built for a reduction | the statement of a goal that has a reduction |
+| `Demonstrandum.property` | `Demonstrandum/Statement/Games.lean` | no game for the keys of knowledge, of the two zero-knowledge properties and of unforgeability | the statement of a goal with one of those properties |
+| `Demonstrandum.solver` | `Demonstrandum/Statement/GoalStatement.lean` | no player is built for a reduction | the statement of a goal that has a reduction |
 
 Parts that have no declaration yet are not holes and are not listed: the canonical bytes of
 definitions, descriptions, linked items and schemes; the derivation of readable definitions;

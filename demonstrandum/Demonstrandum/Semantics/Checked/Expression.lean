@@ -1,7 +1,7 @@
 module
 
-public import Demonstrandum.Semantics.Reads
-public import Demonstrandum.Semantics.Safe
+public import Demonstrandum.Semantics.Checked.Reads
+public import Demonstrandum.Semantics.Checked.SafeLaws
 public import Demonstrandum.Semantics.Checked.Class
 public import Demonstrandum.Semantics.Instantiate
 public import Demonstrandum.Semantics.Checked.Strict

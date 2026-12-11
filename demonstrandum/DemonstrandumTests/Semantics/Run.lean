@@ -1,6 +1,6 @@
 module
 
-import Demonstrandum.Semantics.Spec.Run
+import Demonstrandum.Semantics.Run
 import Demonstrandum.Semantics.Spec.Exits
 
 /-! The run, on processes written by hand over the core operations. What is said in public

@@ -21,7 +21,7 @@
 A directory is added with its first content, and this table with it.
 
 A library takes every module under its root in its source folder, so the path of a module is
-the path of its file under that folder: `quod/Quod/Datum/Bytes.lean` is `Quod.Datum.Bytes`.
+the path of its file under that folder: `quod/Quod/Bytes/Frame.lean` is `Quod.Bytes.Frame`.
 Every file is a module of Lean's module system. Lake writes its outputs to `.lake/` at the
 root of the repository, which git ignores.
 
@@ -29,8 +29,8 @@ root of the repository, which git ignores.
 
 | Module | Content |
 |---|---|
-| `Quod.Datum.Bytes` | the canonical bytes: the one form in which a datum is written, read and hashed |
-| `Quod.Datum.Digest` | the digest of canonical bytes (SHA-256) |
+| `Quod.Bytes.Frame` | the canonical bytes: the one form in which a datum is written, read and hashed |
+| `Quod.Bytes.Digest` | the digest of canonical bytes (SHA-256) |
 | `Quod.Datum.Key` | the key of a declaration of the vocabulary |
 | `Quod.Datum.Ty` | static expressions and written types, instantiation, shape, whether a written type is data and whether it is a coin type, equality, and the check of scope |
 | `Quod.Codec.Key` | the canonical bytes of a key |
@@ -39,19 +39,26 @@ root of the repository, which git ignores.
 | `Quod.Datum.Vocabulary` | the declarations of a unit: primitive types, functions, operations and kinds of oracle message, each kind with the key of the function that reads an answer from what was sent; the class of a type parameter (any type, data, a coin type) and whether a kind is one of data; whether one vocabulary holds the declarations of another, which is how what a unit gives is stated at the vocabulary of code of several units |
 | `Quod.Datum.Core` | the declarations that every unit has: the operations of an interaction and the core functions |
 | `Quod.Datum.Def` | definitions and packages: expressions, statements, bodies, interfaces with parameters, signatures, slots |
-| `Quod.Datum.Protocol` | descriptions of an interaction: roles and steps |
-| `Quod.Datum.Project` | what a description gives: the type of its public transcript, the program and the interface of a set of roles, the decision; the shape of a description (the roles and holders of each block, how many values it yields), which does not depend on the set of roles; where a description has no program or no decision, the error that says why |
-| `Quod.Datum.Link` | linked items, which are instances of their items with naturals of their own, the store and the names; what an item of a store reaches |
+| `Quod.Description.Description` | descriptions of an interaction: roles and steps |
+| `Quod.Description.Project` | what a description gives: the type of its public transcript, the program and the interface of a set of roles, the decision; the shape of a description (the roles and holders of each block, how many values it yields), which does not depend on the set of roles; where a description has no program or no decision, the error that says why |
+| `Quod.Store.Link` | linked items, which are instances of their items with naturals of their own, the store and the names; what an item of a store reaches |
 | `Quod.Datum.Resolved` | a linked definition with what fills its slots in hand, the type of an instance, and the check of an instance and of a whole tree of fillers |
 | `Quod.Datum.Scheme` | schemes and their goals, as data |
 | `Quod.Store.Tag` | the tag of a scheme: the digest of what its verifier reaches in a store, with its naturals |
 | `Quod.Store.Manifest` | a goal of a release with what closes it, and the manifest of a release |
-| `Quod.Datum.Check` | why a datum is refused, a check as its rules in order, and the check of a vocabulary |
-| `Quod.Datum.CheckCode` | the check of a definition and of a package, which is the typing of their code, whether code in hand is checked with every filler under it, and whether a vocabulary holds that of every item of a tree |
-| `Quod.Datum.CheckDescription` | the check of a description: its programs and its decision are checked definitions, and the rules of a step on its own; and whether a description is a public-coin interaction, a predicate apart from the check |
+| `Quod.Datum.Check.Vocabulary` | why a datum is refused, a check as its rules in order, and the check of a vocabulary |
+| `Quod.Datum.Check.Code` | the check of a definition and of a package, which is the typing of their code, whether code in hand is checked with every filler under it, and whether a vocabulary holds that of every item of a tree |
+| `Quod.Description.Check` | the check of a description: its programs and its decision are checked definitions, and the rules of a step on its own; and whether a description is a public-coin interaction, a predicate apart from the check |
 
-`Quod.Datum` holds data, functions on data, and the lemmas about those functions that the
-formal library reads.
+The folders of `Quod`, each importing only the ones above it:
+
+| Folder | Content |
+|---|---|
+| `Bytes` | the frame of canonical bytes and the digest; they know nothing of a datum |
+| `Datum` | the data that a statement is read against (keys, written types, vocabularies, definitions, code in hand, schemes), functions on it and the lemmas about those functions that the formal library reads, and under `Check` the checks of a vocabulary and of code; it imports no bytes |
+| `Description` | the description of an interaction, what it gives for each role, and its check |
+| `Codec` | the canonical bytes of the data |
+| `Store` | what is held by digest: linked items, the tag of a scheme, the manifest of a release |
 
 ### The library `Demonstrandum`
 
@@ -64,17 +71,17 @@ formal library reads.
 | `Demonstrandum.Semantics.Spec.Format` | the formats of the primitive types that an interpretation gives, and the proposition that they read back what they write; the format of every ground type made from them (its write, and its read from the front of bytes, which refuses what the writer does not produce), and a coin of a coin type from the front of bytes; it imports the datum only |
 | `Demonstrandum.Semantics.Spec.Signature` | the interpretation of a checked vocabulary, with the formats of its primitive types, and the meanings of its functions found among what the units give; the typed meanings of the core functions (the formats and a coin from bytes, from the interpretation's formats, and the two of a sequence), and a call that finds a typed meaning in one way, where a key with none is a fault; an operation at its static values as a query; a process, an operation performed and the three ends of a run (a rejection, a stop, and a fault, which is the interpreter's own refusal), with the law that a process at an end is that end; the signature of an interface |
 | `Demonstrandum.Semantics.Spec.Eval` | the interpreter: the meaning of a definition and of a package by recursion on the code, and the meaning of code in hand |
-| `Demonstrandum.Semantics.Spec.Safe` | the terms of the law of checked code: a process that never ends with a fault and stays within allowed operations, a value that reads at a type, and what an environment owes the signatures that a definition is checked against |
+| `Demonstrandum.Semantics.Checked.Safe` | the terms of the law of checked code: a process that never ends with a fault and stays within allowed operations, a value that reads at a type, and what an environment owes the signatures that a definition is checked against |
 | `Demonstrandum.Semantics.Spec.Cost` | the cost of code in hand: for each operation and each function, the most of it on any path, read off the code at naturals, with an operation under a package counted by what answers it |
 | `Demonstrandum.Semantics.Spec.Kind` | the label of an oracle message and the types that it decides; the read of a kind at an interpretation, typed and total, from the function that the kind names, and the law that a call of that key is the read |
 | `Demonstrandum.Semantics.Spec.Exits` | the run of a computation with the three ends of a run (a rejection, a stop, and a fault, which is the interpreter's refusal of code that no check accepts), and how its outcome is read |
-| `Demonstrandum.Semantics.Spec.Run` | the run of an interaction: one side that asks and the sides that answer it, each a set of roles with its program; the run of two sides is the run with one side that answers |
+| `Demonstrandum.Semantics.Run` | the run of an interaction: one side that asks and the sides that answer it, each a set of roles with its program; the run of two sides is the run with one side that answers |
 | `Demonstrandum.Semantics.Exits` | the equations of a run with exits |
 | `Demonstrandum.Semantics.Branch` | the law of a branch on a Boolean that is not known: the arm of the Boolean |
 | `Demonstrandum.Semantics.Format` | the laws of the formats: where the formats of the primitive types at a profile read back what they write, a value of every type of data is read back from its bytes followed by any bytes, by the typed meanings of the core functions too, and two values with the same bytes are the same value |
 | `Demonstrandum.Semantics.Instantiate` | the laws of written types against their evaluation: lifting, replacing naturals and substituting families, each under the type's own binders; that a well-scoped type depends on its naturals, families and public naturals within its scope only; instantiation of a type, and of its naturals alone, a type of an item at an instance, and a type at leading naturals; and the strict evaluation of a static expression against the total one; it imports the datum only |
-| `Demonstrandum.Semantics.Reads` | values that read at types: by position, as code names them; and the form of a value that reads at each form of type |
-| `Demonstrandum.Semantics.Safe` | a safe process through what the interpreter builds a process with: a value, an end, an operation, a sequence of two, the rounds of a loop and of a search, and a run under the handler of a package; a handler that answers within an allowance answers within a wider one |
+| `Demonstrandum.Semantics.Checked.Reads` | values that read at types: by position, as code names them; and the form of a value that reads at each form of type |
+| `Demonstrandum.Semantics.Checked.SafeLaws` | a safe process through what the interpreter builds a process with: a value, an end, an operation, a sequence of two, the rounds of a loop and of a search, and a run under the handler of a package; a handler that answers within an allowance answers within a wider one |
 | `Demonstrandum.Semantics.Spends` | what a process performs within a budget, with its laws through a bind, the rounds of a loop and of a search, and a run under a package's handler; and the law that the meaning of code in hand performs at most what the cost of the code counts, at every measure of what performing an operation costs where code stands |
 | `Demonstrandum.Semantics.Checked.Class` | a class of types that the check decides on a written type holds of the ground type at every instance: at every naturals and indices, and at families that are of their classes; a coin type in form is data; the coin types of a vocabulary are those of one that holds it |
 | `Demonstrandum.Semantics.Checked.Strict` | a natural that code gives, written in scope: where it has no strict value the run stops, and its value is that of the total evaluation |
@@ -82,36 +89,46 @@ formal library reads.
 | `Demonstrandum.Semantics.Checked.Operation` | a checked operation statement and a checked call: safe within what the check allowed, with a value that reads at the statement's type; the node of an operation in scope at checked static arguments |
 | `Demonstrandum.Semantics.Checked.Body` | a checked statement, body, sequence of statements and arms of a branch, by one induction over the code: safe within what the check allowed, with a value that reads at the type that the check found; a loop, a search, a branch and a body under a package; and a checked definition, in an environment that fits its place, at values that read at its parameters |
 | `Demonstrandum.Semantics.Checked.Package` | a checked package, in an environment that fits its place: installed or no fault, and a handler that answers each operation that the package provides safely, within what it uses, from a state that reads at its state, and passes every other operation on |
-| `Demonstrandum.Semantics.Checked` | the law of checked code: the meaning of checked code in hand and of a checked package in hand, under an interpretation whose vocabulary holds that of every item, never ends with a fault, stays within the interface of its signature and gives a value that reads at its result; by induction on the tree |
-| `Demonstrandum.Security.Spec.World` | what answers the operations that a game leaves open: the wire, the draws, the store of the oracle messages (built from the interpretation, answering a query by the read of the kind), idealized operations; and an adversary |
-| `Demonstrandum.Security.Spec.Model` | a model of a vocabulary, whose world closes a run of all the roles, with the oracle messages that it sends |
-| `Demonstrandum.Security.Spec.Games` | the games of the properties over the code that a scheme holds: soundness and completeness, with what a player asks and how an end with no verdict is read |
-| `Demonstrandum.Security.Spec.GoalStatement` | the statement of a goal of a scheme |
-| `Demonstrandum.Security.Spec.Interaction` | a public-coin interaction as a hearing process over any heard values and coin types, a path, the drawing of a block's coins from one seed with its ratio, the two readings of an end with no result, and the round-by-round notion with the backward maps of knowledge |
-| `Demonstrandum.Security.Spec.Verifier` | the hearing process of a verifier's program; the interaction at names of a verifier's program and its decision, and its ideal interaction, which reads a payload by the read of the kind; what the public verifier of a description starts from, and the interaction of the description's code at typed claims |
-| `Demonstrandum.Security.Spec.Route` | a construction of players with its counts, and a route from a game to a list of target games with a monotone bound; a target is discharged by a bound of it |
-| `Demonstrandum.Security.Spec.StateRestoration` | a table of seeds, the replay of heard values from it, and the one maker of the games over a table, of which state restoration is the one whose keys are the claim and the heard values |
-| `Demonstrandum.Security.Spec.Oracle` | what is heard where a message may be an oracle message, the queries of a decision, an interaction whose decision asks, and the interaction at any representation of handles from the one at names; the ideal interaction at payloads |
-| `Demonstrandum.Security.Spec.Commitment` | a commitment package, the compiled interaction, the committed game, the ideal game, the game of the package, and the two built players of the commitment route |
-| `Demonstrandum.Security.Spec.Line` | the line of a transcript, the non-interactive game of a line, and the built player of its route to state restoration |
-| `Demonstrandum.Security.Replay` | the replay of heard values at a table given at once: its walk to the last block, and the laws of the replay under a morphism of monads |
-| `Demonstrandum.Security.TableRuns` | a game over a table as one run against the probability library's random oracle, runs against a table given at once, and the costs of a player within its budget and of the replay |
-| `Demonstrandum.Security.BadCells` | the cells at which a round-by-round predicate does not go back: a winning run asks one, and a cell is one with at most the ratio times its error |
-| `Demonstrandum.Security.StateRestoration` | the route from round by round to state restoration, proved |
-| `Demonstrandum.Security.Carried` | a game carried onto another by a translation of its queries, a map of states and a map of what a player gives: the two plays are one, and a player within a budget is carried within a budget of the other game's classes; a handler under a world as one handler; the advantage of a search game as its play and its referee |
-| `Demonstrandum.Security.Worlds` | the equations of one operation through a world: two worlds side by side, a narrowed world, a world through a lens, a process kept to its interface, and a run with exits |
-| `Demonstrandum.Security.Line` | the route of a line, from the non-interactive game to state restoration, proved by carrying the first game onto the second |
-| `Demonstrandum.Security.Oracle` | the round-by-round record of an ideal interaction at every salt, with the lemmas that neither the hearing process nor the decision reads a salt |
-| `Demonstrandum.Security.GoalStatement` | the statement of a goal from a route of the game of its property |
-| `Demonstrandum.Security.Commitment` | the commitment route, from the committed game to the ideal game and the game of the package, and the route of a package from its non-interactive game |
-| `Demonstrandum.Security.Commitment.Replay` | replays of a compiled interaction: from tables that hold one seed at a key and at the key with its payloads, the compiled replay is the ideal replay with the opening heard last |
-| `Demonstrandum.Security.Commitment.Notes` | what the state of the hash notes: a commitment seen keeps its log, what taking note adds and keeps, resolving within the bound is attaching the payload extracted, and the decision at a table that answers as the payloads read |
-| `Demonstrandum.Security.Commitment.Players` | the two built players of the commitment route under the worlds of their games, as the committed game's world, and their counts |
-| `Demonstrandum.Security.Commitment.Referee` | the verdicts of the three games after one play: the committed referee is at most the ideal referee and the referee of the game of the package; and the game of a package as a play in its world and a verdict, with what a play adds to the log and to the commitments noted |
+| `Demonstrandum.Semantics.Checked.Law` | the law of checked code: the meaning of checked code in hand and of a checked package in hand, under an interpretation whose vocabulary holds that of every item, never ends with a fault, stays within the interface of its signature and gives a value that reads at its result; by induction on the tree |
+| `Demonstrandum.Statement.World` | what answers the operations that a game leaves open: the wire, the draws, the store of the oracle messages (built from the interpretation, answering a query by the read of the kind), idealized operations; and an adversary |
+| `Demonstrandum.Statement.Model` | a model of a vocabulary, whose world closes a run of all the roles, with the oracle messages that it sends |
+| `Demonstrandum.Statement.Games` | the games of the properties over the code that a scheme holds: soundness and completeness, with what a player asks and how an end with no verdict is read |
+| `Demonstrandum.Statement.GoalStatement` | the statement of a goal of a scheme |
+| `Demonstrandum.Theory.Interaction` | a public-coin interaction as a hearing process over any heard values and coin types, a path, the drawing of a block's coins from one seed with its ratio, the two readings of an end with no result, and the round-by-round notion with the backward maps of knowledge |
+| `Demonstrandum.Bridge.Reading` | the hearing process of a verifier's program; the interaction at names of a verifier's program and its decision, and its ideal interaction, which reads a payload by the read of the kind; what the public verifier of a description starts from, and the interaction of the description's code at typed claims |
+| `Demonstrandum.Theory.Route` | a construction of players with its counts, and a route from a game to a list of target games with a monotone bound; a target is discharged by a bound of it |
+| `Demonstrandum.Theory.StateRestoration` | a table of seeds, the replay of heard values from it, and the one maker of the games over a table, of which state restoration is the one whose keys are the claim and the heard values |
+| `Demonstrandum.Theory.Oracle` | what is heard where a message may be an oracle message, the queries of a decision, an interaction whose decision asks, and the interaction at any representation of handles from the one at names; the ideal interaction at payloads |
+| `Demonstrandum.Theory.Commitment` | a commitment package, the compiled interaction, the committed game, the ideal game, the game of the package, and the two built players of the commitment route |
+| `Demonstrandum.Theory.Line` | the line of a transcript, the non-interactive game of a line, and the built player of its route to state restoration |
+| `Demonstrandum.Theory.StateRestoration.Replay` | the replay of heard values at a table given at once: its walk to the last block, and the laws of the replay under a morphism of monads |
+| `Demonstrandum.Theory.StateRestoration.TableRuns` | a game over a table as one run against the probability library's random oracle, runs against a table given at once, and the costs of a player within its budget and of the replay |
+| `Demonstrandum.Theory.StateRestoration.BadCells` | the cells at which a round-by-round predicate does not go back: a winning run asks one, and a cell is one with at most the ratio times its error |
+| `Demonstrandum.Theory.StateRestoration.Bound` | the route from round by round to state restoration, proved |
+| `Demonstrandum.Theory.Route.Carried` | a game carried onto another by a translation of its queries, a map of states and a map of what a player gives: the two plays are one, and a player within a budget is carried within a budget of the other game's classes; a handler under a world as one handler; the advantage of a search game as its play and its referee |
+| `Demonstrandum.Bridge.Worlds` | the equations of one operation through a world: two worlds side by side, a narrowed world, a world through a lens, a process kept to its interface, and a run with exits |
+| `Demonstrandum.Theory.Line.Route` | the route of a line, from the non-interactive game to state restoration, proved by carrying the first game onto the second |
+| `Demonstrandum.Theory.Oracle.Salt` | the round-by-round record of an ideal interaction at every salt, with the lemmas that neither the hearing process nor the decision reads a salt |
+| `Demonstrandum.Bridge.Goal` | the statement of a goal from a route of the game of its property |
+| `Demonstrandum.Theory.Commitment.Route` | the commitment route, from the committed game to the ideal game and the game of the package, and the route of a package from its non-interactive game |
+| `Demonstrandum.Theory.Commitment.Replay` | replays of a compiled interaction: from tables that hold one seed at a key and at the key with its payloads, the compiled replay is the ideal replay with the opening heard last |
+| `Demonstrandum.Theory.Commitment.Notes` | what the state of the hash notes: a commitment seen keeps its log, what taking note adds and keeps, resolving within the bound is attaching the payload extracted, and the decision at a table that answers as the payloads read |
+| `Demonstrandum.Theory.Commitment.Players` | the two built players of the commitment route under the worlds of their games, as the committed game's world, and their counts |
+| `Demonstrandum.Theory.Commitment.Referee` | the verdicts of the three games after one play: the committed referee is at most the ideal referee and the referee of the game of the package; and the game of a package as a play in its world and a verdict, with what a play adds to the log and to the commitments noted |
 
-A module under a `Spec` directory holds definitions that a statement is read against; the
-modules beside the directory hold what is proved about them. The modules under `Semantics`
-do not import `Demonstrandum.Probability`.
+The folders of `Demonstrandum`:
+
+| Folder | Content |
+|---|---|
+| `Game` (a module) | a game; it knows a key and nothing else of code |
+| `Semantics/Spec` | the meaning of code: the definitions that a statement is read against |
+| `Semantics` beside `Spec` | what is proved about the meaning, with the law of checked code under `Checked`, and the run of several sides |
+| `Statement` | the worlds, the model, the games of the properties over a scheme's code, and the statement of a goal |
+| `Theory` | the theory of interactions, over games and with no code: a module directly under it holds definitions, and the folder of the same name holds what is proved about them |
+| `Bridge` | what joins code to the theory: the hearing process of a verifier's program, the equations of an operation through a world, and the statement of a goal from a route |
+
+The modules under `Semantics` do not import `Demonstrandum.Probability`, and no module under
+`Theory` imports one under `Semantics`, `Statement` or `Bridge`.
 
 A declaration of either library may be a hole: its body is still open. [The list of
 holes](holes.md) names each one and gives the form and the check. It names none now.
@@ -141,7 +158,7 @@ checks (an `example` closed by `rfl`) needs the plain `import` beside it. Where 
 of an equation are computed but the elaborator's own comparison is slow, or does no arithmetic
 because a variable stands in the term, a test of `DemonstrandumTests` closes it by
 `kernel_rfl`, which leaves the comparison to the kernel. To run one module's
-tests: `lake build QuodTests.Datum.Bytes`.
+tests: `lake build QuodTests.Bytes.Frame`.
 
 `DemonstrandumTests.Axioms` asks the kernel what every theorem and definition of the two
 libraries rests on, and lists the ones that rest on a [hole](holes.md): a pull request that fills a hole, or

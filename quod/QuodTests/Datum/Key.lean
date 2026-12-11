@@ -3,7 +3,7 @@ module
 meta import Quod.Codec.Key
 meta import Quod.Datum.Key
 import Quod.Datum.Key
-import QuodTests.Datum.Expect
+import QuodTests.Expect
 
 /-!
 # Tests of keys
@@ -13,7 +13,7 @@ A key is the number of its name's bytes; its canonical bytes are the name's.
 
 namespace QuodTests.Datum.Key
 
-open Quod.Datum QuodTests.Datum
+open Quod.Datum QuodTests
 
 -- The literal is the key of the name, and the kernel decides two keys as two numbers.
 example : key% "field" = Key.ofName "field" := by decide

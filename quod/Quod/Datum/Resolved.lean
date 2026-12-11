@@ -20,7 +20,7 @@ the caller's code at `m`. The item, its check and its projection are the same un
 caller. Naturals are the one thing that an instance leaves open, since a natural has its
 value at a call and not at linking.
 
-A linked item (`Quod.Datum.Link`) is the same binding with the fillers named by digest: the
+A linked item (`Quod.Store.Link`) is the same binding with the fillers named by digest: the
 form that has canonical bytes and that a store holds. `Store.resolve` gives the one from the
 other.
 
