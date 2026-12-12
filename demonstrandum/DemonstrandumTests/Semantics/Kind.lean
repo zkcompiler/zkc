@@ -80,7 +80,7 @@ def interpretation : Interpretation vocabulary where
   inhabited := fun _ => ⟨()⟩
   functions :=
     ((fun statics arguments =>
-        arguments.1 ⟨(NatExpr.parameter 0).eval statics.naturals [] - 1 - arguments.2.1.val,
+        arguments.1 ⟨(Size.parameter 0).eval statics.naturals [] - 1 - arguments.2.1.val,
           by have below := arguments.2.1.isLt; omega⟩ :
       FunctionMeaning (fun _ => Unit) wordLast), ())
   formats := DemonstrandumTests.unwritten _
@@ -107,20 +107,24 @@ example (items : Fin 3 → Nat) :
         [.sequence #[.nat (items 0), .nat (items 1), .nat (items 2)], .nat 1] =
       .ok (.nat (items 1)) := rfl
 
--- The item at a position that is known statically: a value below the length, a stop at or
--- above it.
+-- The item at a position that is known statically, at its two naturals: the position and the
+-- items after it. The sequence has one more item than the two together: the last of three
+-- items is at position 2 with none after it. Where the sequence has another length it does
+-- not read at the declared type, and the call is a fault: a position at or above the length
+-- is no position of the sequence that `sequence.get` takes.
 example (items : Fin 3 → Nat) :
-    interpretation.apply Core.sequenceGet.key ⟨[3, 2], [fun _ => .nat]⟩
+    interpretation.apply Core.sequenceGet.key ⟨[2, 0], [fun _ => .nat]⟩
         [.sequence #[.nat (items 0), .nat (items 1), .nat (items 2)]] =
       .ok (.nat (items 2)) := rfl
 example (items : Fin 3 → Nat) :
-    interpretation.apply Core.sequenceGet.key ⟨[3, 3], [fun _ => .nat]⟩
-        [.sequence #[.nat (items 0), .nat (items 1), .nat (items 2)]] = .error .stop := rfl
+    interpretation.apply Core.sequenceGet.key ⟨[3, 0], [fun _ => .nat]⟩
+        [.sequence #[.nat (items 0), .nat (items 1), .nat (items 2)]] = .error .fault := rfl
 
--- The item's type may depend on the position: a Boolean at 0 and a natural at 1.
+-- The item's type may depend on the position: a Boolean at 0 and a natural at 1. The family
+-- reads the items after and the position.
 example :
     interpretation.apply Core.sequenceGet.key
-        ⟨[2, 1], [fun arguments => if arguments = [0] then .bool else .nat]⟩
+        ⟨[1, 0], [fun arguments => if arguments = [1, 0] then .bool else .nat]⟩
         [.sequence #[.bool true, .nat 7]] = .ok (.nat 7) := rfl
 
 end DemonstrandumTests.Semantics.Kind

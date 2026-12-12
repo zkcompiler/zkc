@@ -8,6 +8,7 @@ import Demonstrandum.Statement.Model
 import DemonstrandumTests.Support.KernelRfl
 import QuodTests.Description.Thread
 import Quod.Datum.Check.Code
+import Demonstrandum.Semantics.Types.Size
 
 /-! The smallest protocol from its description to its run. Projection gives the description
 of a three-move protocol a program for each role and a decision. The meaning of each, at an
@@ -21,7 +22,7 @@ namespace DemonstrandumTests.Semantics.Thread
 
 open Demonstrandum Quod.Datum
 open QuodTests.Description.Thread (vocabulary function field group schnorr check iterate halve tables
-  verifierProgram schnorrDecision)
+  table verifierProgram schnorrDecision)
 
 /-- A field and a group as a reader gives them: types and functions, with no law. -/
 structure Setting where
@@ -271,13 +272,23 @@ end Stops
 /-! ## A generic loop, linked
 
 The loop that is written once, with its step a slot, linked at the step that halves a table.
-The step's vocabulary has one function, at a static natural: the size of the table that it
-folds. -/
+The step's vocabulary has one function, at a static natural: the exponent of the table that
+it gives, which is one less than the exponent of the table that it folds. -/
 
-/-- The fold of a table, as the step's vocabulary declares it. -/
+/-- The fold of a table, as the step's vocabulary declares it: from the table of
+`2 ^ (m + 1)` items to the table of `2 ^ m`. -/
 def fold : FunctionDecl :=
-  ⟨key% "table.fold", ⟨1, []⟩, [.sequence field (.parameter 0)],
-    .sequence field (.div (.parameter 0) (.literal 2)), false, false⟩
+  ⟨key% "table.fold", ⟨1, []⟩, [table ((Size.parameter 0).add (.literal 1))],
+    table (.parameter 0), false, false⟩
+
+/-- A position of the table that the fold gives, doubled, and one more, are positions of the
+table that it folds. -/
+theorem fold_below (naturals : List Nat) (position : Nat)
+    (below : position < (Size.two (.parameter 0)).eval naturals []) :
+    2 * position + 1 < (Size.two ((Size.parameter 0).add (.literal 1))).eval naturals [] := by
+  rw [Size.eval_two, Size.eval_parameter] at below
+  rw [Size.eval_two, Size.eval_add, Size.eval_parameter, Size.eval_literal, Nat.pow_succ]
+  omega
 
 /-- The interpretation of the step's vocabulary: a table is folded by adding its items in
 pairs. -/
@@ -288,21 +299,21 @@ def folding (S : Setting) : Interpretation halve.vocabulary where
   inhabited := (interpretation S).inhabited
   functions :=
     ((fun statics (table, ()) => fun position =>
-        have below : position.val < statics.naturals.getD 0 0 / 2 := position.isLt
-        S.add (table ⟨2 * position.val, show _ < statics.naturals.getD 0 0 by omega⟩)
-          (table ⟨2 * position.val + 1, show _ < statics.naturals.getD 0 0 by omega⟩) :
+        have below := fold_below statics.naturals position.val position.isLt
+        S.add (table ⟨2 * position.val, by omega⟩) (table ⟨2 * position.val + 1, below⟩) :
         FunctionMeaning (carrier S.F S.G) fold), ())
 
 /-- The generic loop in hand: its family is the tables, and its step halves one. The step is
-given the loop's naturals: the size, and the round. -/
+given the round's naturals: the rounds done and the rounds after. -/
 def halving : Resolved := .mk iterate 0 [tables] [] [(.mk halve 0 [] [] [] [], [])] []
 
 example : halving.checked = true := by decide +kernel
 
--- Two rounds from a table of four: the step is called at the size and at each round, folds
--- at the size of the table of that round, and its result is recast to the type of the next.
+-- Two rounds from a table of four: the step is called at the rounds done and the rounds after
+-- each round, and with `after` rounds after the round it folds the table of `2 ^ (after + 1)`
+-- items to the table of `2 ^ after`.
 example (a b c d : S.F) :
-    meaning (folding S) halving [4, 2]
+    meaning (folding S) halving [2]
         [.sequence #[.primitive key% "field" a, .primitive key% "field" b,
           .primitive key% "field" c, .primitive key% "field" d]] =
       pure (.sequence #[.primitive key% "field" (S.add (S.add a b) (S.add c d))]) := by
@@ -312,7 +323,7 @@ example (a b c d : S.F) :
 -- type: the step's function is given what does not read at its type, and the run ends with
 -- a fault. The run was given a value that is not of the definition's parameter type.
 example (a b : S.F) :
-    exitAt (meaning (folding S) halving [4, 2]
+    exitAt (meaning (folding S) halving [2]
       [.sequence #[.primitive key% "field" a, .primitive key% "field" b]]) = some .fault := by
   kernel_rfl
 

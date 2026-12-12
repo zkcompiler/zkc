@@ -1,6 +1,7 @@
 module
 
 import Demonstrandum.Semantics.Instantiate
+import Demonstrandum.Semantics.Types.Size
 
 /-! The law of instantiation at an instance, and the cases outside its conditions. -/
 
@@ -11,33 +12,53 @@ open Demonstrandum Quod.Datum
 /-- A table of the declaration's first natural many items, each below its second. -/
 def table : Ty := .sequence (.bounded (.parameter 1)) (.parameter 0)
 
--- Used in round `i` of a loop at the length `n / 2 ^ i`: the instance, at the place of use, is
--- the declaration's type at the values of the arguments there.
-example (n q i : Nat) :
-    (Ty.instantiate [.div (.parameter 0) (.pow (.literal 2) (.index 0)), .parameter 1] []
-        table).eval [n, q] [] [i] = table.eval [n / 2 ^ i, q] [] [] := rfl
+/-- The length of a table that is used in a round of a loop: two to the first natural and the
+rounds after the round. -/
+def roundLength : Size := Size.two ((Size.parameter 0).add (.index 1))
+
+-- Used in a round of a loop with `r` rounds after it, at the length `2 ^ (n + r)`: the
+-- instance, at the place of use, is the declaration's type at the values of the arguments
+-- there.
+example (n q i r : Nat) :
+    (Ty.instantiate [roundLength, .parameter 1] [] table).eval [n, q] [] [i, r] =
+      table.eval [2 ^ (n + r), q] [] [] := by
+  rw [eval_instantiate table _ [] [] rfl rfl [n, q] [] [i, r], List.map_nil]
+  simp only [List.map_cons, List.map_nil, roundLength, Size.eval_two, Size.eval_add,
+    Size.eval_parameter, Size.eval_index]
+  rfl
 
 -- The same, as an instance of the law.
-example (n q i : Nat) :
-    (Ty.instantiate [.div (.parameter 0) (.pow (.literal 2) (.index 0)), .parameter 1] []
-        table).eval [n, q] [] [i] =
-      table.eval ([NatExpr.div (.parameter 0) (.pow (.literal 2) (.index 0)), .parameter 1].map
-        (·.eval [n, q] [i])) ([].map (Ty.family [n, q] [] [i])) [] :=
-  eval_instantiate table _ [] [] rfl rfl [n, q] [] [i]
+example (n q i r : Nat) :
+    (Ty.instantiate [roundLength, .parameter 1] [] table).eval [n, q] [] [i, r] =
+      table.eval ([roundLength, .parameter 1].map (·.eval [n, q] [i, r]))
+        ([].map (Ty.family [n, q] [] [i, r])) [] :=
+  eval_instantiate table _ [] [] rfl rfl [n, q] [] [i, r]
+
+/-- A family of arity one that mentions the round of the place where it is given: its argument
+times two to the round many Booleans. -/
+def scaled : Ty := .sequence .bool ((Size.index 0).mul (Size.two (.index 1)))
 
 -- With a family: the declaration's type is its family at its natural; the family given at
 -- the use mentions the round of the use, and the instance is the family there.
 example (n i : Nat) :
-    (Ty.instantiate [.parameter 0]
-        [.sequence .bool (.div (.index 0) (.pow (.literal 2) (.index 1)))]
-        (.parameter 0 [.parameter 0])).eval [n] [] [i] =
-      .sequence (n / 2 ^ i) (fun _ => .bool) := rfl
+    (Ty.instantiate [.parameter 0] [scaled] (.parameter 0 [.parameter 0])).eval [n] [] [i] =
+      .sequence (n * 2 ^ i) (fun _ => .bool) := by
+  rw [eval_instantiate (.parameter 0 [.parameter 0]) _ [scaled] [1] rfl rfl [n] [] [i]]
+  show GroundTy.sequence (((Size.index 0).mul (Size.two (.index 1))).eval [n]
+    [(Size.parameter 0).eval [(Size.parameter 0).eval [n] [i]] [], i]) (fun _ => .bool) = _
+  rw [Size.eval_mul, Size.eval_two, Size.eval_index, Size.eval_index, Size.eval_parameter,
+    Size.eval_parameter]
+  rfl
 
 example (n i : Nat) :
-    (Ty.parameter 0 [.parameter 0]).eval ([NatExpr.parameter 0].map (·.eval [n] [i]))
-        ([Ty.sequence .bool (.div (.index 0) (.pow (.literal 2) (.index 1)))].map
-          (Ty.family [n] [] [i])) [] =
-      .sequence (n / 2 ^ i) (fun _ => .bool) := rfl
+    (Ty.parameter 0 [.parameter 0]).eval ([Size.parameter 0].map (·.eval [n] [i]))
+        ([scaled].map (Ty.family [n] [] [i])) [] =
+      .sequence (n * 2 ^ i) (fun _ => .bool) := by
+  show GroundTy.sequence (((Size.index 0).mul (Size.two (.index 1))).eval [n]
+    [(Size.parameter 0).eval [(Size.parameter 0).eval [n] [i]] [], i]) (fun _ => .bool) = _
+  rw [Size.eval_mul, Size.eval_two, Size.eval_index, Size.eval_index, Size.eval_parameter,
+    Size.eval_parameter]
+  rfl
 
 -- Outside the law: a type that mentions a public natural of its own place, such as the state
 -- of a loop at a round. Its round is taken for a public natural of the place of use.
@@ -46,21 +67,31 @@ example :
       (Ty.bounded (.add (.parameter 0) (.index 0))).eval [10] [] [3] :=
   fun same => absurd (GroundTy.bounded.inj same) (by decide)
 
--- A type at an index: a table whose item is bounded by its position and the type's innermost
--- public natural, taken at an index that mentions the place's public natural and a natural.
--- Under the table's binder the type's natural is the second, and it is the index's value.
-example (n i : Nat) :
-    (Ty.atIndex (.add (.index 0) (.parameter 0))
-        (.sequence (.bounded (.add (.index 0) (.index 1))) (.index 0))).eval [n] [] [i] =
-      (Ty.sequence (.bounded (.add (.index 0) (.index 1))) (.index 0)).eval [n] [] [i + n, i] :=
-  Ty.eval_atIndex _ _ [n] [] [i]
+/-- The state of a loop: a table of two to the rounds left items, each below its position and
+the rounds done. Under the table's binder the rounds done are the third public natural and the
+rounds left the fourth. -/
+def state : Ty := .sequence (.bounded ((Size.index 0).add (.index 2))) (Size.two (.index 1))
 
--- A state at the next round, read at round `i` under an outer public natural, is the state at
+-- The state at a round, taken at sizes that mention the place's public natural and a natural:
+-- the state read with their values as its rounds done and its rounds left.
+example (n i : Nat) :
+    (state.atRound (.index 0) ((Size.index 0).add (.parameter 0))).eval [n] [] [i] =
+      state.eval [n] [] [i, i + n, i] := by
+  rw [Ty.eval_atRound, Size.eval_add, Size.eval_index, Size.eval_parameter]
+  rfl
+
+-- A state at the next round, read at round `i` with `j` rounds after it, is the state at
 -- round `i + 1`.
 example (n i j : Nat) :
     (Ty.bounded (.add (.parameter 0) (.index 0))).atNext.eval [n] [] [i, j] =
       (Ty.bounded (.add (.parameter 0) (.index 0))).eval [n] [] [i + 1, j] :=
   Ty.eval_atNext _ [n] [] i [j]
+
+-- The state that a round is given, read at round `i` with `j` rounds after it, is the state
+-- with `i` rounds done and `j + 1` left.
+example (n i j : Nat) :
+    state.atCarried.eval [n] [] [i, j] = state.eval [n] [] [i, j + 1] :=
+  Ty.eval_atCarried _ [n] [] i j []
 
 /-- A signature type that names its family at an argument: the item's natural many items, each
 the family at its position. -/
@@ -90,7 +121,7 @@ example (m q : Nat) :
     (Ty.atLeading [m].length [.mul (.literal 2) (.parameter 0)]
         (.sequence (.bounded (.parameter 1)) (.parameter 0))).eval ([m] ++ [q]) [] [] =
       (Ty.sequence (.bounded (.parameter 1)) (.parameter 0)).eval
-        ([NatExpr.mul (.literal 2) (.parameter 0)].map (·.eval [m] []) ++ [q]) [] [] :=
+        ([Size.mul (.literal 2) (.parameter 0)].map (·.eval [m] []) ++ [q]) [] [] :=
   Ty.eval_atLeading _ [m] [q] _ rfl [] []
 
 /-- A family of arity one, read at its one argument. -/

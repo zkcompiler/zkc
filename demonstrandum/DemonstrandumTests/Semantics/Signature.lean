@@ -3,6 +3,7 @@ module
 import DemonstrandumTests.Support.Unwritten
 import Demonstrandum.Semantics.Spec.Signature
 import Demonstrandum.Semantics.Signature
+import Demonstrandum.Semantics.Types.Size
 
 /-! An interpretation gives each function of its vocabulary a typed meaning, stated at the
 types a reader writes. A node of a process is a declaration of the vocabulary at static
@@ -215,19 +216,38 @@ example (sent : G) :
     (operations (interpretation F G power inverse)).Range
         ⟨Core.send, [], [.primitive key% "group"], rfl, (sent, ())⟩ = Unit := rfl
 
+/-- The static values of a codeword of field elements at a length. -/
+def fieldsAt (length : Nat) : Statics := .ofTypes [length] [.primitive key% "field"]
+
+/-- At a round with `r` rounds after it, a codeword of field elements of length `2 ^ (n + r)`
+has a handle at that length and its positions below it. -/
+example (n r : Nat) :
+    ((fieldsAt (2 ^ (n + r))).ground codeword.handle,
+        (fieldsAt (2 ^ (n + r))).ground codeword.index) =
+      (.handle key% "codeword" [2 ^ (n + r)] [.primitive key% "field"],
+        .bounded (2 ^ (n + r))) := by
+  show (GroundTy.handle _ [(Size.parameter 0).eval [2 ^ (n + r)] []] _,
+      GroundTy.bounded ((Size.parameter 0).eval [2 ^ (n + r)] [])) = _
+  rw [Size.eval_parameter]
+  rfl
+
 /-- A query of a codeword of field elements at a round: it carries a handle at the round's
 length and a position below that length, and replies with a field element. -/
-example (n i : Nat) (handle : Handle key% "codeword" [n / 2 ^ i] [.primitive key% "field"])
-    (position : Fin (n / 2 ^ i)) :
+example (n r : Nat)
+    (handle : El (carrier F G) ((fieldsAt (2 ^ (n + r))).ground codeword.handle))
+    (position : El (carrier F G) ((fieldsAt (2 ^ (n + r))).ground codeword.index)) :
     (operations (interpretation F G power inverse)).Range
-        ⟨codeword.operation .query, [n / 2 ^ i], [.primitive key% "field"], rfl,
+        ⟨codeword.operation .query, [2 ^ (n + r)], [.primitive key% "field"], rfl,
           (handle, position, ())⟩ = F := rfl
 
 /-- The sender gives the whole codeword and gets the handle. -/
-example (n i : Nat) (word : Fin (n / 2 ^ i) → F) :
+example (n r : Nat) (word : El (carrier F G) ((fieldsAt (2 ^ (n + r))).ground codeword.payload)) :
     (operations (interpretation F G power inverse)).Range
-        ⟨codeword.operation .send, [n / 2 ^ i], [.primitive key% "field"], rfl, (word, ())⟩ =
-      Handle key% "codeword" [n / 2 ^ i] [.primitive key% "field"] := rfl
+        ⟨codeword.operation .send, [2 ^ (n + r)], [.primitive key% "field"], rfl, (word, ())⟩ =
+      Handle key% "codeword" [2 ^ (n + r)] [.primitive key% "field"] := by
+  show Handle _ [(Size.parameter 0).eval [2 ^ (n + r)] []] _ = _
+  rw [Size.eval_parameter]
+  rfl
 
 /-- The interpreter builds a node from a key and universal values, or has the end of the run:
 a fault where the code is not a node's (a value of another type, a type of another class, a

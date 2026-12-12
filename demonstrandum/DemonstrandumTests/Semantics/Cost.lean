@@ -55,9 +55,10 @@ example : functions (linked proverProgram) [0, 1]
 def halving : Resolved := .mk iterate 0 [tables] [] [(.mk halve 0 [] [] [] [], [])] []
 
 example : halving.checked = true := by decide +kernel
--- As many folds as rounds, whatever the size.
-example : functions halving [4, 2] [key% "table.fold"] = [2] := by decide +kernel
-example : functions halving [8, 3] [key% "table.fold"] = [3] := by decide +kernel
+-- As many folds as rounds: the step is called once a round, and the table that it halves is
+-- the one of the rounds left.
+example : functions halving [2] [key% "table.fold"] = [2] := by decide +kernel
+example : functions halving [3] [key% "table.fold"] = [3] := by decide +kernel
 
 /-! ## Bodies for the cost alone -/
 
@@ -74,17 +75,17 @@ def of (statements : List Statement) : Def where
   body := .mk statements 0
 
 /-- Statements in hand, with what fills their slots and their packages. -/
-def hand (statements : List Statement) (slots : List (Resolved × List NatExpr) := [])
-    (packages : List (ResolvedPackage × List NatExpr) := []) (naturals : Nat := 0) : Resolved :=
+def hand (statements : List Statement) (slots : List (Resolved × List Size) := [])
+    (packages : List (ResolvedPackage × List Size) := []) (naturals : Nat := 0) : Resolved :=
   .mk (of statements) naturals [] [] slots packages
 
 /-- An operation performed, at static naturals. -/
-def performs (operation : OperationDecl) (naturals : List NatExpr := []) : Statement :=
+def performs (operation : OperationDecl) (naturals : List Size := []) : Statement :=
   .op unit operation.key ⟨naturals, []⟩ []
 
 /-- Statements in each round of a loop. -/
-def rounds (bound : NatExpr) (statements : List Statement) : Statement :=
-  .loop unit bound unit 0 unit (.mk statements 0)
+def rounds (bound : Size) (statements : List Statement) : Statement :=
+  .loop unit bound unit 0 [] unit (.mk statements 0)
 
 /-- How many of an operation. -/
 def count (code : Resolved) (naturals : List Nat) (operation : OperationDecl) : Nat :=
@@ -94,24 +95,24 @@ def count (code : Resolved) (naturals : List Nat) (operation : OperationDecl) : 
 example : count (hand [performs Core.send, rounds (.parameter 0) [performs Core.send]]) [5]
     Core.send = 6 := by decide
 -- A bound that names the round of the loop around it is counted as written: in round `i`
--- of four, `i` rounds.
+-- of four, `i` rounds, the rounds done before it; and with `j` rounds after it, `j` rounds.
 example : count (hand [rounds (.parameter 0) [rounds (.index 0) [performs Core.send]]]) [4]
     Core.send = 0 + 1 + 2 + 3 := by decide
+example : count (hand [rounds (.parameter 0) [rounds (.index 1) [performs Core.send]]]) [4]
+    Core.send = 3 + 2 + 1 + 0 := by decide
 -- A search counts every round that it may make.
-example : count (hand [.search unit (.literal 5) unit 0 unit (.mk [performs Core.sample] 0)]) []
-    Core.sample = 5 := by decide
+example : count (hand [.search unit (.literal 5) unit 0 [] unit (.mk [performs Core.sample] 0)])
+    [] Core.sample = 5 := by decide
 -- A branch counts, of each operation, the most in one arm: no arm performs both counts.
 def branching : Resolved :=
   hand [.branch unit .boolean 0
     [.mk [performs Core.send, performs Core.sample, performs Core.sample] 0,
      .mk [performs Core.send, performs Core.send, performs Core.send] 0]]
 example : (count branching [] Core.send, count branching [] Core.sample) = (3, 2) := by decide
--- A bound with no value ends the run: nothing is counted for the loop.
-example : count (hand [performs Core.send,
-    rounds (.sub (.literal 0) (.literal 1)) [performs Core.send]]) [] Core.send = 1 := by decide
-
--- So does a static natural of an operation with no value.
-example : count (hand [performs Core.send, performs Core.send [.div (.literal 1) (.literal 0)]]) []
+-- A static natural of an operation that is out of scope ends the run with a fault: nothing is
+-- counted for the operation. A size has a value wherever it is in scope, so this is the one
+-- static natural with no value.
+example : count (hand [performs Core.send, performs Core.send [.index 0]]) []
     Core.send = 1 := by decide
 
 /-- What fills a slot: at its first natural, that many coins heard. -/
