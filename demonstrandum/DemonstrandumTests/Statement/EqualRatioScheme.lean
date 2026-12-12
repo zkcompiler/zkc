@@ -155,7 +155,7 @@ def linkedProve : Resolved := .mk prove 0 [] [] [] []
 def linkedRelation : Resolved := .mk relation 0 [] [] [] []
 
 -- The code of the scheme is checked code.
-example : [linkedVerify, linkedProve, linkedRelation].all (·.checked) = true := by decide +kernel
+example : [linkedVerify, linkedProve, linkedRelation].all (·.checked vocabulary) = true := by decide +kernel
 
 /-! ## The interpretation over a field -/
 

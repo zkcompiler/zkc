@@ -250,9 +250,8 @@ example (n r : Nat) (word : El (carrier F G) ((fieldsAt (2 ^ (n + r))).ground co
   rfl
 
 /-- The interpreter builds a node from a key and universal values, or has the end of the run:
-a fault where the code is not a node's (a value of another type, a type of another class, a
-key with no declaration), and a stop where the form is a node's and a coin type has no
-value at these naturals. -/
+a fault where the code is not a node's: a value of another type, a type of another class, a
+key with no declaration, a coin type with no value. -/
 example (sent : G) :
     ((Operation.ofValues (interpretation F G power inverse) Core.send.key []
         [.primitive key% "group"] [.primitive key% "group" sent]).map (·.declaration)) =
@@ -266,7 +265,7 @@ example :
         [.nat] []).map (·.declaration) = .error .fault := rfl
 example :
     (Operation.ofValues (interpretation F G power inverse) Core.coin.key []
-        [.bounded 0] []).map (·.declaration) = .error .stop := rfl
+        [.bounded 0] []).map (·.declaration) = .error .fault := rfl
 example :
     (Operation.ofValues (interpretation F G power inverse) Core.coin.key []
         [.bounded 2] []).map (·.declaration) = .ok Core.coin := rfl
