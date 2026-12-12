@@ -149,7 +149,7 @@ theorem isData_eval (parameters : Nat → Bool) (naturals : List Nat)
     rw [Ty.isData] at written
     rw [Ty.eval, isData, everyPosition_eq_true]
     exact fun position =>
-      isData_eval parameters naturals families data item (position.val :: indices) written
+      isData_eval parameters naturals families data item (position.val :: _ :: indices) written
   | .tuple items, indices, written => by
     rw [Ty.isData] at written
     rw [Ty.eval, isData]
@@ -204,8 +204,8 @@ theorem isCoinForm_eval (coin : Key → Bool) (parameters : Nat → Bool) (natur
     rw [Ty.coinForm] at written
     rw [Ty.eval, isCoinForm, everyPosition_eq_true]
     exact fun position =>
-      isCoinForm_eval coin parameters naturals families form item (position.val :: indices)
-        written
+      isCoinForm_eval coin parameters naturals families form item
+        (position.val :: _ :: indices) written
   | .tuple items, indices, written => by
     rw [Ty.coinForm] at written
     rw [Ty.eval, isCoinForm]
