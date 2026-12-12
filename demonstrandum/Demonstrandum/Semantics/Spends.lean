@@ -321,38 +321,40 @@ private theorem key_of_ofValues {key : OperationKey} {naturals : List Nat}
       · cases built
     · split at built <;> cases built
 
-/-- The strict value of a natural is its value. -/
-private theorem eval?_of_strict {naturals indices : List Nat} {value : NatExpr} {size : Nat}
-    (strictly : strict naturals indices value = .ok size) :
-    value.eval? naturals indices = some size := by
-  unfold strict at strictly
-  split at strictly
-  · rename_i found
-    cases strictly
-    exact found
-  · cases strictly
+/-- A size that the interpreter gives a value is in scope, and the value is its value. -/
+private theorem eval_of_sized {naturals indices : List Nat} {size : Size} {value : Nat}
+    (valued : sized naturals indices size = .ok value) :
+    size.wellScoped naturals.length indices.length = true ∧
+      size.eval naturals indices = value := by
+  unfold sized at valued
+  split at valued
+  · rename_i inRange
+    cases valued
+    exact ⟨inRange, rfl⟩
+  · cases valued
 
-/-- The strict values of naturals are the values that the cost reads. -/
-private theorem sizesAt_of_mapM_strict {naturals indices : List Nat} :
-    (written : List NatExpr) → (sizes : List Nat) →
-      written.mapM (strict naturals indices) = .ok sizes →
+/-- The values that the interpreter gives sizes are the values that the cost reads. -/
+private theorem sizesAt_of_mapM_sized {naturals indices : List Nat} :
+    (written : List Size) → (sizes : List Nat) →
+      written.mapM (sized naturals indices) = .ok sizes →
         sizesAt naturals indices written = some sizes
   | [], sizes, mapped => by
     cases mapped
     rfl
-  | value :: rest, sizes, mapped => by
+  | size :: rest, sizes, mapped => by
     rw [List.mapM_cons] at mapped
-    cases first : strict naturals indices value with
+    cases first : sized naturals indices size with
     | error which => rw [first] at mapped; cases mapped
-    | ok size =>
-      cases others : rest.mapM (strict naturals indices) with
+    | ok value =>
+      cases others : rest.mapM (sized naturals indices) with
       | error which => rw [first, others] at mapped; cases mapped
       | ok later =>
         rw [first, others] at mapped
         cases mapped
-        have known := sizesAt_of_mapM_strict rest later others
+        have known := sizesAt_of_mapM_sized rest later others
+        obtain ⟨inRange, evaluated⟩ := eval_of_sized first
         unfold sizesAt at known ⊢
-        rw [List.mapM_cons, eval?_of_strict first, known]
+        rw [List.mapM_cons, ite_eq_left inRange, evaluated, known]
         rfl
 
 /-! ## A body performs at most what its cost counts -/
@@ -375,20 +377,20 @@ theorem within_evalStatement (environment : Environment I) (slots : List SlotCos
     | none => exact within_exit performing _ _
     | some callee =>
       obtain ⟨fillerCost, costFound, calleeWithin⟩ := slotsWithin slot callee found
-      cases sized : given.mapM (strict naturals indices) with
+      cases valued : given.mapM (sized naturals indices) with
       | error which => exact within_exit performing _ _
       | ok sizes =>
         cases valuesAt values arguments with
         | none => exact within_exit performing _ _
         | some found =>
-          rw [costFound, sizesAt_of_mapM_strict given sizes sized]
+          rw [costFound, sizesAt_of_mapM_sized given sizes valued]
           exact calleeWithin performing sizes found
   | .op _ key statics arguments, performing, indices, values => by
     rw [evalStatement_op, evalOperation, costStatement_op]
-    cases sized : statics.naturals.mapM (strict naturals indices) with
+    cases valued : statics.naturals.mapM (sized naturals indices) with
     | error which => exact within_exit performing _ _
     | ok sizes =>
-      rw [sizesAt_of_mapM_strict statics.naturals sizes sized]
+      rw [sizesAt_of_mapM_sized statics.naturals sizes valued]
       cases valuesAt values arguments with
       | none => exact within_exit performing _ _
       | some found =>
@@ -408,46 +410,60 @@ theorem within_evalStatement (environment : Environment I) (slots : List SlotCos
       | exact within_evalArm environment slots packages slotsWithin packagesWithin naturals arms
           _ performing indices _
       | exact within_exit performing _ _
-  | .loop _ bound _ initial _ body, performing, indices, values => by
+  | .loop _ bound _ initial over _ body, performing, indices, values => by
     rw [evalStatement_loop, loopMeaning, costStatement_loop]
     cases values[initial]? with
     | none => exact within_exit performing _ _
     | some start =>
-      cases counted : strict naturals indices bound with
+      cases counted : sized naturals indices bound with
       | error which => exact within_exit performing _ _
       | ok count =>
-        rw [eval?_of_strict counted]
-        exact within_map _ (within_rounds (fun round carried => within_bind_nothing
-          (within_evalBody environment slots packages slotsWithin packagesWithin naturals body
-            performing (round.val :: indices) (carried :: values))
-          fun result => by
-            split <;> first | exact within_pure performing _ _ | exact within_exit performing _ _)
-          start)
-  | .search _ bound _ initial _ body, performing, indices, values => by
+        cases valuesAt values over with
+        | none => exact within_exit performing _ _
+        | some read =>
+          obtain ⟨-, rfl⟩ := eval_of_sized counted
+          exact within_map _ (within_rounds (fun round carried => by
+            split
+            · exact within_bind_nothing
+                (within_evalBody environment slots packages slotsWithin packagesWithin naturals
+                  body performing _ _)
+                fun result => by
+                  split <;> first
+                    | exact within_pure performing _ _
+                    | exact within_exit performing _ _
+            · exact within_exit performing _ _) start)
+  | .search _ bound _ initial over _ body, performing, indices, values => by
     rw [evalStatement_search, searchMeaning, costStatement_search]
     cases values[initial]? with
     | none => exact within_exit performing _ _
     | some start =>
-      cases counted : strict naturals indices bound with
+      cases counted : sized naturals indices bound with
       | error which => exact within_exit performing _ _
       | ok count =>
-        rw [eval?_of_strict counted]
-        exact within_map _ (within_search (fun round carried => within_bind_nothing
-          (within_evalBody environment slots packages slotsWithin packagesWithin naturals body
-            performing (round :: indices) (carried :: values))
-          fun result => by
-            split <;> first | exact within_pure performing _ _ | exact within_exit performing _ _)
-          start)
+        cases valuesAt values over with
+        | none => exact within_exit performing _ _
+        | some read =>
+          obtain ⟨-, rfl⟩ := eval_of_sized counted
+          exact within_map _ (within_search (fun round carried => by
+            split
+            · exact within_bind_nothing
+                (within_evalBody environment slots packages slotsWithin packagesWithin naturals
+                  body performing _ _)
+                fun result => by
+                  split <;> first
+                    | exact within_pure performing _ _
+                    | exact within_exit performing _ _
+            · exact within_exit performing _ _) start)
   | .run _ body package given arguments state, performing, indices, values => by
     rw [evalStatement_run, runMeaning, costStatement_run]
     cases found : environment.packages[package]? with
     | none => exact within_exit performing _ _
     | some install =>
       obtain ⟨installed, costFound, installWithin⟩ := packagesWithin package install found
-      cases sized : given.mapM (strict naturals indices) with
+      cases valued : given.mapM (sized naturals indices) with
       | error which => exact within_exit performing _ _
       | ok sizes =>
-        rw [costFound, sizesAt_of_mapM_strict given sizes sized]
+        rw [costFound, sizesAt_of_mapM_sized given sizes valued]
         cases valuesAt values arguments with
         | none => exact within_exit performing _ _
         | some found =>
@@ -571,7 +587,7 @@ theorem answers_packageMeaning : (code : ResolvedPackage) → (performing : Perf
     · cases installed
 
 /-- What fills the slots of an instance performs within its cost. -/
-theorem slotsWithin_meanings (own : List Nat) : (slots : List (Resolved × List NatExpr)) →
+theorem slotsWithin_meanings (own : List Nat) : (slots : List (Resolved × List Size)) →
     SlotsWithin I (meanings I own slots) (costsOf own slots)
   | [], _, _, found => by cases found
   | (filler, leading) :: rest, position, callee, found => by
@@ -580,16 +596,16 @@ theorem slotsWithin_meanings (own : List Nat) : (slots : List (Resolved × List 
       cases found
       refine ⟨_, rfl, fun performing given values => ?_⟩
       dsimp only
-      cases sized : leading.mapM (strict own []) with
+      cases valued : leading.mapM (sized own []) with
       | error which => exact within_exit performing _ _
       | ok sizes =>
-        rw [sizesAt_of_mapM_strict leading sizes sized]
+        rw [sizesAt_of_mapM_sized leading sizes valued]
         exact within_meaning filler performing (sizes ++ given) values
     | succ position => exact slotsWithin_meanings own rest position callee found
 
 /-- What fills the packages of an instance answers within its cost. -/
 theorem packagesWithin_packageMeanings (own : List Nat) :
-    (packages : List (ResolvedPackage × List NatExpr)) →
+    (packages : List (ResolvedPackage × List Size)) →
       PackagesWithin I (packageMeanings I own packages) (packageCostsOf own packages)
   | [], _, _, found => by cases found
   | (filler, leading) :: rest, position, install, found => by
@@ -597,13 +613,13 @@ theorem packagesWithin_packageMeanings (own : List Nat) :
     | zero =>
       cases found
       refine ⟨_, rfl, fun performing given values handler installed => ?_⟩
-      cases sized : leading.mapM (strict own []) with
+      cases valued : leading.mapM (sized own []) with
       | error which =>
-        rw [sized] at installed
+        rw [valued] at installed
         cases installed
       | ok sizes =>
-        rw [sized] at installed
-        rw [sizesAt_of_mapM_strict leading sizes sized]
+        rw [valued] at installed
+        rw [sizesAt_of_mapM_sized leading sizes valued]
         exact answers_packageMeaning filler performing (sizes ++ given) values handler installed
     | succ position => exact packagesWithin_packageMeanings own rest position install found
 
