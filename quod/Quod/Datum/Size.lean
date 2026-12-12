@@ -24,11 +24,10 @@ literal table (`Atom.select`) or a sum of such reads (`Atom.sum`): a sum unfolds
 part of its count, so the sum over `r + 1` positions is, as data, the sum over `r` positions
 and the summand at `r`.
 
-What is proved (`Quod.Datum.Size.Laws`) is that each operation has the value of what it
-builds, and that a replacement has the value of the size at the values of what replaces. That
-two sizes of equal value at all naturals are one datum is not proved and no law needs it.
-`Size.normal` says that a size is what its own operations rebuild from it; it is a rule of
-the check of a type, and it is what makes one size one datum.
+What is proved (`Demonstrandum.Semantics.Types.Size`) is that each operation has the value of
+what it builds, and that a replacement has the value of the size at the values of what
+replaces. That two sizes of equal value at all naturals are one datum is not proved and no law
+needs it. `Size.normal` says that a size is what its own operations rebuild from it.
 -/
 
 namespace Quod.Datum

@@ -126,10 +126,10 @@ example : nowhere (yielding (.roles [0]) [] [0, 0]) .results = true := by decide
 example : nowhere (over [.branch (.roles []) .boolean 9 [] [.mk [] [], .mk [] []]] [2, 1, 0])
     .noHolder = true := by decide
 example : nowhere (yielding (.roles []) [0] [0]) .noHolder = true := by decide
-example : nowhere (over [.loop (.literal 2) [⟨.roles [], .bool, 9⟩] (.mk [] [0])] [4, 3, 2])
+example : nowhere (over [.loop (.literal 2) [⟨.roles [], .bool, 9⟩] [] (.mk [] [0])] [4, 3, 2])
     .noHolder = true := by decide
 -- The body of a loop yields the next value of each value it carries.
-example : nowhere (over [.loop (.literal 2) [⟨.roles [0], field, 1⟩] (.mk [] [])] [4, 3, 2])
+example : nowhere (over [.loop (.literal 2) [⟨.roles [0], field, 1⟩] [] (.mk [] [])] [4, 3, 2])
     .results = true := by decide
 
 -- The body of a description yields the output claim and a result for each role; the decision

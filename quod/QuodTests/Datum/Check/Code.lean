@@ -94,17 +94,27 @@ example : (over [.sequence field (.literal 2), .bounded (.literal 2)] field
 example : (over [.sequence field (.literal 2), .bounded (.literal 2)] field
     [.compute field (.function Core.sequenceItem.key ⟨[.parameter 0], [field]⟩ [1, 0])]).check =
       .error (.scope "static natural") := rfl
+-- The written position is the position and the number of items after it, which add up to one
+-- less than the length; the family reads both, as a sequence binds them.
 example : (over [.sequence (.bounded (.index 0)) (.literal 2)] (.bounded (.literal 1))
     [.compute (.bounded (.literal 1)) (.function Core.sequenceGet.key
-      ⟨[.literal 2, .literal 1], [.bounded (.index 0)]⟩ [0])]).check = .ok () := rfl
+      ⟨[.literal 1, .literal 0], [.bounded (.index 0)]⟩ [0])]).check = .ok () := rfl
 example : (over [.sequence (.bounded (.index 0)) (.literal 2)] (.bounded (.literal 0))
     [.compute (.bounded (.literal 0)) (.function Core.sequenceGet.key
-      ⟨[.literal 2, .literal 1], [.bounded (.index 0)]⟩ [0])]).check =
+      ⟨[.literal 1, .literal 0], [.bounded (.index 0)]⟩ [0])]).check =
         .error (.type "result") := rfl
+example : (over [.sequence (.bounded (.index 1)) (.literal 2)] (.bounded (.literal 0))
+    [.compute (.bounded (.literal 0)) (.function Core.sequenceGet.key
+      ⟨[.literal 1, .literal 0], [.bounded (.index 1)]⟩ [0])]).check = .ok () := rfl
+-- A position and a number of items after it that do not add up to one less than the length.
+example : (over [.sequence (.bounded (.index 0)) (.literal 2)] (.bounded (.literal 2))
+    [.compute (.bounded (.literal 2)) (.function Core.sequenceGet.key
+      ⟨[.literal 2, .literal 0], [.bounded (.index 0)]⟩ [0])]).check =
+        .error (.type "arguments") := rfl
 -- A family is written in scope under its own arguments, and no more.
 example : (over [.sequence (.bounded (.index 0)) (.literal 2)] (.bounded (.literal 1))
     [.compute (.bounded (.literal 1)) (.function Core.sequenceGet.key
-      ⟨[.literal 2, .literal 1], [.bounded (.index 1)]⟩ [0])]).check =
+      ⟨[.literal 1, .literal 0], [.bounded (.index 2)]⟩ [0])]).check =
         .error (.type "static family") := rfl
 -- A function that only a statement may read is called by code that only a statement reads.
 def secret : Vocabulary :=
@@ -127,9 +137,10 @@ example : (over [] unit [nothing] 0 ⟨[], []⟩ 0 []
     [⟨0, [], .bounded (.parameter 0), [], ⟨[], []⟩⟩]).check = .error (.scope "package") := rfl
 -- A binder's type is in scope where it is written.
 example : (over [.bool] (.bounded (.parameter 0))
-    [.compute (.bounded (.parameter 0)) (.recast .bool 0)]).check = .error (.scope "signature") := rfl
-example : (over [.bool] .bool [.compute (.bounded (.parameter 0)) (.recast .bool 0)] 1).check =
-    .error (.scope "type") := rfl
+    [.compute (.bounded (.parameter 0)) (.natural (.literal 0))]).check =
+      .error (.scope "signature") := rfl
+example : (over [.bool] .bool [.compute (.bounded (.parameter 0)) (.natural (.literal 0))]
+    1).check = .error (.scope "type") := rfl
 -- The vocabulary of a definition is one of a unit.
 example : ({ over [] unit [nothing] with vocabulary := ⟨[], [], [Core.send], []⟩ } : Def).check =
     .error (.core key% "send") := rfl
@@ -185,14 +196,19 @@ example : (over [.bounded (.literal 0), .bounded (.literal 1)] byPosition
 example : (over [.bounded (.literal 0), .bounded (.literal 1)] byPosition
     [.compute byPosition (.sequence [0, 1])]).check = .error (.type "items") := rfl
 
--- A recast is from the type of the value that it names, between two types of one shape.
-example : (over [.bounded (.literal 2)] (.bounded (.add (.literal 1) (.literal 1)))
-    [.compute (.bounded (.add (.literal 1) (.literal 1))) (.recast (.bounded (.literal 2)) 0)]).check =
-      .ok () := rfl
-example : (over [field] group [.compute group (.recast field 0)]).check =
-    .error (.type "recast") := rfl
-example : (over [field] field [.compute field (.recast group 0)]).check =
-    .error (.type "recast source") := rfl
+/-! ### A type is one datum however its sizes are built
+
+The table of one more round and the table of twice as many items are one written type, so a
+value of the one is a value of the other with no statement between them. A size of another
+value is another type. -/
+
+/-- A table of two to one more than the natural. -/
+def doubled : Ty := .sequence field (Size.two ((Size.parameter 0).add (.literal 1)))
+
+example : (over [doubled] (.sequence field ((Size.literal 2).mul (Size.two (.parameter 0)))) []
+    0 ⟨[], []⟩ 1).check = .ok () := rfl
+example : (over [doubled] (.sequence field (Size.two (.parameter 0))) [] 0 ⟨[], []⟩ 1).check =
+    .error (.type "result") := rfl
 
 /-! ### An operation -/
 
@@ -257,91 +273,121 @@ example : (over [] group [.exit .reject, .branch group .variant 0 []]).check = .
 
 /-! ### A loop and a search
 
-The state's type may mention the round. The loop starts from the state at round zero; its
-body gives the state at the next round and the item; the loop gives the state at the bound
-and the items. A value around the loop keeps its type in the body. -/
+A round has two public naturals: the rounds done before it and the rounds after it. The state
+is written under the rounds done and the rounds left. The loop starts from the state with no
+round done and the bound left; a round is given the state with one more round left than there
+are after it, and gives the state with one more done; the loop gives the state with the bound
+done and none left, and the items. A value around the loop is in scope of its body at its own
+type, written two public naturals further out. -/
 
-def counter : Ty := .bounded (.add (.index 0) (.literal 1))
-def counted : Ty := .tuple [.bounded (.add (.parameter 0) (.literal 1)), .sequence unit (.parameter 0)]
-def step : Body := .mk [
-  .compute (.bounded (.add (.add (.index 0) (.literal 1)) (.literal 1))) (.recast counter 0),
-  nothing,
-  .compute (.tuple [.bounded (.add (.add (.index 0) (.literal 1)) (.literal 1)), unit])
-    (.tuple [1, 0])] 0
-def start : Statement :=
-  .compute (.bounded (.add (.literal 0) (.literal 1))) (.recast (.bounded (.literal 1)) 0)
+/-- A natural below the rounds done and the rounds left, which add up to the bound: the state
+is written over the round and is one type at every round. -/
+def total : Ty := .bounded ((Size.index 0).add (.index 1))
+
+/-- The state `total` as a round is given it: with one more round left. -/
+def totalGiven : Ty := .bounded (((Size.index 0).add (.index 1)).add (.literal 1))
+
+/-- The value of a loop of `total` from a natural below the bound. -/
+def counted : Ty := .tuple [.bounded (.parameter 0), .sequence unit (.parameter 0)]
+
+/-- A round that gives the state that it is given, as the state with one more round done. -/
+def step : Body := .mk [nothing, .compute (.tuple [totalGiven, unit]) (.tuple [1, 0])] 0
+
+/-- A definition of one natural, the bound, from a natural below it. -/
 def counting (statements : List Statement) : Def :=
-  over [.bounded (.literal 1)] counted statements 0 ⟨[], []⟩ 1
+  over [.bounded (.parameter 0)] counted statements 0 ⟨[], []⟩ 1
 
-example : (counting [start, .loop counted (.parameter 0) counter 0 unit step]).check = .ok () := rfl
+example : (counting [.loop counted (.parameter 0) total 0 [] unit step]).check = .ok () := rfl
 -- From a value that is not the state at round zero.
-example : (counting [.loop counted (.parameter 0) counter 0 unit step]).check =
+example : (counting [nothing, .loop counted (.parameter 0) total 0 [] unit step]).check =
     .error (.type "initial") := rfl
--- A body that gives the state at its own round and not at the next.
-example : (counting [start, .loop counted (.parameter 0) counter 0 unit
-    (.mk [nothing, .compute (.tuple [counter, unit]) (.tuple [1, 0])] 0)]).check =
-      .error (.type "round") := rfl
+
+/-- A natural below the rounds left: the state that a round is given is below one more than the
+state that it gives. -/
+def belowLeft : Ty := .bounded (.index 1)
+
+/-- The value of a loop of `belowLeft` from a natural below the bound. -/
+def ended : Ty := .tuple [.bounded (.literal 0), .sequence unit (.parameter 0)]
+
+-- A body that gives the state that it is given, where the state changes by round.
+example : (over [.bounded (.parameter 0)] ended
+    [.loop ended (.parameter 0) belowLeft 0 [] unit (.mk [nothing,
+      .compute (.tuple [.bounded ((Size.index 1).add (.literal 1)), unit]) (.tuple [1, 0])] 0)]
+    0 ⟨[], []⟩ 1).check = .error (.type "round") := rfl
+
+/-- A loop's value with one item more than the rounds. -/
+def short : Ty :=
+  .tuple [.bounded (.parameter 0), .sequence unit ((Size.parameter 0).add (.literal 1))]
 -- The loop's value bound at another type than the state at the bound and the items.
-def short : Ty := .tuple [.bounded (.parameter 0), .sequence unit (.parameter 0)]
-example : (over [.bounded (.literal 1)] short
-    [start, .loop short (.parameter 0) counter 0 unit step] 0 ⟨[], []⟩ 1).check =
+example : (over [.bounded (.parameter 0)] short
+    [.loop short (.parameter 0) total 0 [] unit step] 0 ⟨[], []⟩ 1).check =
       .error (.type "loop") := rfl
--- A bound and a state out of scope.
-example : (counting [start, .loop counted (.parameter 4) counter 0 unit step]).check =
+-- A bound, a state and an item out of scope: the state and the item are written under the two
+-- naturals of a round, and no more.
+example : (counting [.loop counted (.parameter 4) total 0 [] unit step]).check =
     .error (.scope "bound") := rfl
-example : (counting [start, .loop counted (.parameter 0) (.bounded (.index 1)) 0 unit step]).check =
+example : (counting [.loop counted (.parameter 0) (.bounded (.index 2)) 0 [] unit step]).check =
     .error (.scope "state") := rfl
-example : (counting [start, .loop counted (.parameter 0) counter 0 (.bounded (.index 1)) step]).check =
+example : (counting [.loop counted (.parameter 0) total 0 [] (.bounded (.index 2)) step]).check =
     .error (.scope "item") := rfl
--- A value around a loop is in scope of its body at its own type: here an item of each round.
+
+/-- The value of a loop that gives a value around it as the item of each round. -/
 def kept : Ty := .tuple [unit, .sequence (.bounded (.parameter 0)) (.parameter 0)]
+-- A value around a loop is in scope of its body at its own type: here an item of each round.
 example : (over [.bounded (.parameter 0), unit] kept
-    [.loop kept (.parameter 0) unit 0 (.bounded (.parameter 0))
+    [.loop kept (.parameter 0) unit 0 [] (.bounded (.parameter 0))
       (.mk [.compute (.tuple [unit, .bounded (.parameter 0)]) (.tuple [0, 2])] 0)] 0 ⟨[], []⟩
     1).check = .ok () := rfl
 
--- Inside a loop in a loop, the type of a value of the outer round is written one round
--- further out: the inner round is the nearest public natural there.
-def outerCounter : Ty := .bounded (.add (.index 1) (.literal 1))
-def inner (item : Ty) : Ty := .tuple [unit, .sequence item (.literal 2)]
-def nested (item : Ty) : Def :=
-  over [.bounded (.literal 1)]
-    (.tuple [.bounded (.add (.parameter 0) (.literal 1)), .sequence (inner item) (.parameter 0)])
-    [start,
-     .loop (.tuple [.bounded (.add (.parameter 0) (.literal 1)),
-        .sequence (inner item) (.parameter 0)]) (.parameter 0) counter 0 (inner item) (.mk [
-      nothing,
-      .loop (inner item) (.literal 2) unit 0 item (.mk [
-        .compute (.tuple [unit, item]) (.tuple [0, 2])] 0),
-      .compute (.bounded (.add (.add (.index 0) (.literal 1)) (.literal 1))) (.recast counter 2),
-      .compute (.tuple [.bounded (.add (.add (.index 0) (.literal 1)) (.literal 1)), inner item])
-        (.tuple [0, 1])] 0)] 0 ⟨[], []⟩ 1
-example : (nested outerCounter).check = .ok () := rfl
-example : (nested counter).check = .error (.type "tuple") := rfl
+/-- The state `total` as the outer round is given it, read inside an inner round. -/
+def outerGiven : Ty := .bounded (((Size.index 2).add (.index 3)).add (.literal 1))
 
--- A search starts as a loop does; its body gives the state at the next round or the result,
--- and the search the state at the bound or the result.
-def found : Ty := .variant [.bounded (.add (.parameter 0) (.literal 1)), field]
-def attempt : Body := .mk [
-  .compute (.bounded (.add (.add (.index 0) (.literal 1)) (.literal 1))) (.recast counter 0),
-  .compute (.variant [.bounded (.add (.add (.index 0) (.literal 1)) (.literal 1)), field])
-    (.inject 0 0)] 0
+/-- The value of an inner loop of two rounds whose items are of type `item`. -/
+def inner (item : Ty) : Ty := .tuple [unit, .sequence item (.literal 2)]
+
+/-- A loop whose rounds run an inner loop that gives the outer state as its item, at the type
+`item`. -/
+def nested (item : Ty) : Def :=
+  over [.bounded (.parameter 0)]
+    (.tuple [.bounded (.parameter 0), .sequence (inner item) (.parameter 0)])
+    [.loop (.tuple [.bounded (.parameter 0), .sequence (inner item) (.parameter 0)])
+        (.parameter 0) total 0 [] (inner item) (.mk [
+      nothing,
+      .loop (inner item) (.literal 2) unit 0 [] item (.mk [
+        .compute (.tuple [unit, item]) (.tuple [0, 2])] 0),
+      .compute (.tuple [totalGiven, inner item]) (.tuple [2, 0])] 0)] 0 ⟨[], []⟩ 1
+-- Inside a loop in a loop, the type of a value of the outer round is written two public
+-- naturals further out: the inner round's two naturals are the nearest there.
+example : (nested outerGiven).check = .ok () := rfl
+example : (nested totalGiven).check = .error (.type "tuple") := rfl
+
+/-- The value of a search of `total` from a natural below the bound, of a field element. -/
+def found : Ty := .variant [.bounded (.parameter 0), field]
+
+/-- A round that gives the state that it is given, as the state with one more round done. -/
+def attempt : Body := .mk [.compute (.variant [totalGiven, field]) (.inject 0 0)] 0
+
+/-- A definition of one natural, the bound, from a field element and a natural below it. -/
 def searching (statements : List Statement) : Def :=
-  over [field, .bounded (.literal 1)] found statements 0 ⟨[], []⟩ 1
-example : (searching [start, .search found (.parameter 0) counter 0 field attempt]).check =
+  over [field, .bounded (.parameter 0)] found statements 0 ⟨[], []⟩ 1
+-- A search starts as a loop does; its body gives the state with one more round done or the
+-- result, and the search the state with the bound done or the result.
+example : (searching [.search found (.parameter 0) total 0 [] field attempt]).check =
     .ok () := rfl
-example : (searching [.search found (.parameter 0) counter 0 field attempt]).check =
+example : (searching [.search found (.parameter 0) total 1 [] field attempt]).check =
     .error (.type "initial") := rfl
-example : (searching [start, .search found (.parameter 0) counter 0 group attempt]).check =
+example : (searching [.search found (.parameter 0) total 0 [] group attempt]).check =
     .error (.type "search") := rfl
-example : (searching [start, .search found (.parameter 0) counter 0 field
-    (.mk [.compute (.variant [counter, field]) (.inject 0 0)] 0)]).check =
-      .error (.type "round") := rfl
-example : (searching [start, .search found (.parameter 0) counter 0 (.bounded (.index 0))
+-- A body that gives the state that it is given, where the state changes by round.
+example : (over [field, .bounded (.parameter 0)] (.variant [.bounded (.literal 0), field])
+    [.search (.variant [.bounded (.literal 0), field]) (.parameter 0) belowLeft 0 [] field
+      (.mk [.compute (.variant [.bounded ((Size.index 1).add (.literal 1)), field])
+        (.inject 0 0)] 0)] 0 ⟨[], []⟩ 1).check = .error (.type "round") := rfl
+example : (searching [.search found (.parameter 0) total 0 [] (.bounded (.index 0))
     attempt]).check = .error (.scope "result") := rfl
-example : (searching [start, .search found (.parameter 4) counter 0 field attempt]).check =
+example : (searching [.search found (.parameter 4) total 0 [] field attempt]).check =
     .error (.scope "bound") := rfl
-example : (searching [start, .search found (.parameter 0) (.bounded (.index 1)) 0 field
+example : (searching [.search found (.parameter 0) (.bounded (.index 2)) 0 [] field
     attempt]).check = .error (.scope "state") := rfl
 
 /-! ### A call -/
@@ -479,5 +525,10 @@ example : (Resolved.mk logarithm 0 [] [] [] []).checked true = true := by decide
 example : (Resolved.mk logarithm 0 [] [] [] []).checked = false := by decide
 example : checkUnderBatch.checked = true := by decide +kernel
 example : callerUnderPairs.checked = true := by decide +kernel
+-- The generic loop at the family of tables, its step filled by the step that halves a table:
+-- the slot's type at the family is the step's.
+example :
+    (Resolved.mk iterate 0 [tables] [] [(.mk halve 0 [] [] [] [], [])] []).checked = true := by
+  decide +kernel
 
 end QuodTests.Datum.Check.Code
