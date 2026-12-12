@@ -48,24 +48,25 @@ and no other; a proof is never published.
 | `Quod.Bytes.Digest` | the digest of canonical bytes in a domain (SHA-256 of the domain's name and then the bytes) |
 | `Quod.Datum.Key` | the key of a declaration of the vocabulary |
 | `Quod.Datum.Size` | sizes: the naturals that are known when the static parameters are, as data in one normal form (a sum of terms, each a coefficient, atoms and a power of two); their operations, replacement, which builds by the operations, values, whether a size is positive by its form, and the check of scope |
-| `Quod.Datum.Ty` | written types over sizes: a sequence's item under the two naturals that it binds (its position and the items after it), a type at a round and at the next, lifting and replacement of sizes, instantiation, whether a written type is data and whether it has the form of a coin type, equality, and the check of scope |
+| `Quod.Datum.Ty` | written types over sizes: a sequence's item under the two naturals that it binds (its position and the items after it), a type at a round and at the next, lifting and replacement of sizes, instantiation, equality, and the check of scope |
+| `Quod.Datum.Ty.Facts` | what a check decides of a written type by its form, at every natural: whether it is data, whether it is a coin type (a bound is positive by its form), whether it has a value, whether its sizes are in normal form |
 | `Quod.Datum.NatExpr` | the naturals of values: an expression over the static parameters and the public naturals with subtraction, division and powers, its value, its value where it is defined, and the check of scope |
 | `Quod.Codec.Key` | the canonical bytes of a key; every key is read back from them |
 | `Quod.Codec.Ty` | the canonical bytes of a size and of a written type |
 | `Quod.Codec.NatExpr` | the canonical bytes of a natural of values |
 | `Quod.Datum.Ground` | the ground types of written types at values of the static parameters, a fact at every position, and the equality of ground types as a comparison |
-| `Quod.Datum.Vocabulary` | the declarations of a unit: primitive types, functions, operations and kinds of oracle message, each kind with the key of the function that reads an answer from what was sent; the class of a type parameter (any type, data, a coin type) and whether a kind is one of data; whether one vocabulary holds the declarations of another, which is how what a unit gives is stated at the vocabulary of code of several units |
+| `Quod.Datum.Vocabulary` | the declarations of a unit: primitive types, functions, operations and kinds of oracle message, each kind with the key of the function that reads an answer from what was sent; the class of a type parameter (any type, data, a coin type), whether a written type is of a class, and whether a kind is one of data; whether a written type is well formed in a vocabulary (in scope, its sizes in normal form, its primitive types and kinds declared, each kind at arguments of its classes); what a function reads as a kind says; whether one vocabulary holds the declarations of another, which is how what a unit gives is stated at the vocabulary of code of several units |
 | `Quod.Datum.Core` | the declarations that every unit has: the operations of an interaction and the core functions |
 | `Quod.Datum.Def` | definitions and packages: expressions, statements, bodies, interfaces with parameters, signatures, slots |
 | `Quod.Description.Description` | descriptions of an interaction: roles and steps |
 | `Quod.Description.Project` | what a description gives: the type of its public transcript, the program and the interface of a set of roles, the decision; the shape of a description (the roles and holders of each block, how many values it yields), which does not depend on the set of roles; where a description has no program or no decision, the error that says why |
 | `Quod.Store.Link` | linked items, which are instances of their items with naturals of their own, the store and the names; what an item of a store reaches |
-| `Quod.Datum.Resolved` | a linked definition with what fills its slots in hand, the type of an instance, and the check of an instance and of a whole tree of fillers |
+| `Quod.Datum.Resolved` | a linked definition with what fills its slots in hand, the type of an instance, and the check of an instance and of a whole tree of fillers in the vocabulary of whoever uses it |
 | `Quod.Datum.Scheme` | schemes and their goals, as data |
 | `Quod.Store.Tag` | the tag of a scheme: the digest of what its verifier reaches in a store, with its naturals |
 | `Quod.Store.Manifest` | a goal of a release with what closes it, and the manifest of a release |
 | `Quod.Datum.Check.Vocabulary` | why a datum is refused, a check as its rules in order, and the check of a vocabulary |
-| `Quod.Datum.Check.Code` | the check of a definition and of a package, which is the typing of their code, whether code in hand is checked with every filler under it, and whether a vocabulary holds that of every item of a tree |
+| `Quod.Datum.Check.Code` | the check of a definition and of a package, which is the typing of their code, and whether code in hand is checked in a vocabulary with every filler under it, which is the one premise of the law of checked code |
 | `Quod.Description.Check` | the check of a description: its programs and its decision are checked definitions, and the rules of a step on its own; and whether a description is a public-coin interaction, a predicate apart from the check |
 
 The folders of `Quod`, each importing only the ones above it:

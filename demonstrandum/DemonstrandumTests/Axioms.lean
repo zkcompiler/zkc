@@ -81,6 +81,7 @@ import Quod.Datum.Resolved
 import Quod.Datum.Scheme
 import Quod.Datum.Size
 import Quod.Datum.Ty
+import Quod.Datum.Ty.Facts
 import Quod.Datum.Vocabulary
 import Quod.Store.Manifest
 import Quod.Store.Tag
