@@ -6,6 +6,7 @@ import Demonstrandum.Semantics.Checked.Class
 import Demonstrandum.Semantics.Instantiate
 import Demonstrandum.Semantics.Checked.Strict
 import Demonstrandum.Semantics.Steps
+import Demonstrandum.Semantics.Types.Size
 public import Demonstrandum.Semantics.Checked.Safe
 
 /-!
@@ -37,7 +38,7 @@ variable {vocabulary : Vocabulary} (I : Interpretation vocabulary)
 theorem handle_wellScoped (kind : KindDecl) :
     kind.handle.wellScoped kind.statics.naturals (kind.statics.types.map fun _ => 0) 0 = true := by
   simp [KindDecl.handle, KindDecl.own, Ty.wellScoped, Ty.wellScopedAll_eq_all,
-    NatExpr.wellScoped, List.all_map, List.mem_range, List.getElem?_replicate]
+    Size.wellScoped_parameter, List.all_map, List.mem_range, List.getElem?_replicate]
 
 /-- The operations of the core are written over their own static parameters. -/
 theorem coreOperations_wellScoped :
@@ -309,52 +310,45 @@ theorem operation_safe (place : Place) (bindings : List (List OperationKey))
   have declared := operationInScope?_wellScoped I.checked whole
   rw [← naturalCount, List.all_cons, Bool.and_eq_true] at declared
   rw [← fits.naturals] at staticsScoped
-  obtain ⟨stops, gives⟩ := mapM_strict_of_wellScoped _ _ statics.naturals staticsScoped
+  have sizesAre := mapM_sized_of_wellScoped _ _ statics.naturals staticsScoped
   obtain ⟨found, located, foundReads⟩ := typed.valuesAt I arguments _ argumentRule
   show Safe I _ _ (evalOperation I environment naturals indices values key statics arguments)
   unfold evalOperation
-  cases sized : statics.naturals.mapM (strict naturals indices) with
-  | error which =>
-    simp only [bind, Except.bind]
-    exact safe_exit I (by rw [stops which sized]; decide)
-  | ok sizes =>
-    have sizesAre := gives sizes sized
-    subst sizesAre
-    simp only [bind, Except.bind, located, inScope]
-    have form : admitsForm vocabulary declaration (statics.naturals.map (·.eval naturals indices))
-        (statics.families.map (·.eval naturals environment.families indices)) = true := by
-      simp only [admitsForm, keyIs, whole, beq_self_eq_true, List.length_map, naturalCount,
-        Bool.true_and]
-      exact admitsTypesForm_of_check I fits indices declaration.statics.types statics.families
-        familyCount familyRule
-    rw [groundAll_instantiate_node _ statics declaration.statics.types declared.2 familyCount]
-      at foundReads
-    obtain ⟨noFault, built⟩ := ofValues_of_form I whole form foundReads
-    cases node : Operation.ofValues I key (statics.naturals.map (·.eval naturals indices))
-      (statics.families.map (·.eval naturals environment.families indices)) found with
-    | error which => exact safe_exit I (noFault which node)
-    | ok operation =>
-      obtain ⟨declarationIs, naturalsAre, typesAre⟩ := built operation node
-      refine safe_map I (mid := fun _ => True)
-        (safe_perform I operation ?_ (fun _ => trivial)) (fun reply _ => ?_)
-      · show operation.declaration.key ∈ (allowed.at bindings).keys
-        rw [declarationIs, keyIs]
-        exact mem_at_keys (List.contains_iff_mem.mp permitted)
-      · have typeIs : (Ty.instantiate statics.naturals statics.families declaration.reply).eval
-            naturals environment.families indices = operation.reply := by
-          rw [eval_instantiate_node _ statics declaration.statics.types declared.1 familyCount]
-          show _ = (Statics.ofTypes operation.naturals operation.types).ground
-            operation.declaration.reply
-          rw [declarationIs, naturalsAre, typesAre]
-        rw [typeIs]
-        exact reads_encode I operation.reply reply
+  simp only [sizesAre, bind, Except.bind, located, inScope]
+  have form : admitsForm vocabulary declaration (statics.naturals.map (·.eval naturals indices))
+      (statics.families.map (·.eval naturals environment.families indices)) = true := by
+    simp only [admitsForm, keyIs, whole, beq_self_eq_true, List.length_map, naturalCount,
+      Bool.true_and]
+    exact admitsTypesForm_of_check I fits indices declaration.statics.types statics.families
+      familyCount familyRule
+  rw [groundAll_instantiate_node _ statics declaration.statics.types declared.2 familyCount]
+    at foundReads
+  obtain ⟨noFault, built⟩ := ofValues_of_form I whole form foundReads
+  cases node : Operation.ofValues I key (statics.naturals.map (·.eval naturals indices))
+    (statics.families.map (·.eval naturals environment.families indices)) found with
+  | error which => exact safe_exit I (noFault which node)
+  | ok operation =>
+    obtain ⟨declarationIs, naturalsAre, typesAre⟩ := built operation node
+    refine safe_map I (mid := fun _ => True)
+      (safe_perform I operation ?_ (fun _ => trivial)) (fun reply _ => ?_)
+    · show operation.declaration.key ∈ (allowed.at bindings).keys
+      rw [declarationIs, keyIs]
+      exact mem_at_keys (List.contains_iff_mem.mp permitted)
+    · have typeIs : (Ty.instantiate statics.naturals statics.families declaration.reply).eval
+          naturals environment.families indices = operation.reply := by
+        rw [eval_instantiate_node _ statics declaration.statics.types declared.1 familyCount]
+        show _ = (Statics.ofTypes operation.naturals operation.types).ground
+          operation.declaration.reply
+        rw [declarationIs, naturalsAre, typesAre]
+      rw [typeIs]
+      exact reads_encode I operation.reply reply
 
 /-- A checked call is safe as what fills the slot is, within what the check allowed. -/
 theorem call_safe (place : Place) (bindings : List (List OperationKey))
     (environment : Environment I) (naturals : List Nat)
     (fits : Fits I place bindings environment naturals)
     (allowed : Interface) (indices : List Nat) (context : List Ty) (values : List (Val I.carrier))
-    (type : Ty) (slot : Nat) (sizes : List NatExpr) (arguments : List Nat)
+    (type : Ty) (slot : Nat) (sizes : List Size) (arguments : List Nat)
     (checked : place.checkStatement allowed indices.length context
       (.call type slot sizes arguments) = .ok ())
     (typed : ReadsAll I (groundAll naturals environment.families indices context) values) :
@@ -373,30 +367,25 @@ theorem call_safe (place : Place) (bindings : List (List OperationKey))
   have signatureScoped := fits.slotsScoped signature (List.mem_of_getElem? present)
   rw [List.all_cons, Bool.and_eq_true, List.all_eq_true] at signatureScoped
   rw [← fits.naturals] at sizesScoped
-  obtain ⟨stops, gives⟩ := mapM_strict_of_wellScoped _ _ sizes sizesScoped
+  have givenAre := mapM_sized_of_wellScoped _ _ sizes sizesScoped
   obtain ⟨found, located, foundReads⟩ := typed.valuesAt I arguments _ argumentRule
   obtain ⟨callee, filled, calleeSafe⟩ := forall₂_getElem? fits.slots present
   rw [evalStatement_call]
-  simp only [callMeaning, filled, located, inScope, bind, Except.bind]
-  cases sized : sizes.mapM (strict naturals indices) with
-  | error which => exact safe_exit I (by rw [stops which sized]; decide)
-  | ok given =>
-    have givenAre := gives given sized
-    subst givenAre
-    have parametersAre : groundAll naturals environment.families indices
-        (signature.parameters.map (Ty.instantiate sizes [])) =
-          groundAll (sizes.map (·.eval naturals indices)) environment.families []
-            signature.parameters := by
-      simp only [groundAll, List.map_map]
-      exact List.map_congr_left fun parameter member =>
-        eval_instantiate_naturals parameter sizes signature.naturals place.arities
-          (signatureScoped.2 parameter member) naturals environment.families indices
-    rw [parametersAre] at foundReads
-    have resultIs := eval_instantiate_naturals signature.result sizes signature.naturals
-      place.arities signatureScoped.1 naturals environment.families indices
-    rw [resultIs]
-    exact safe_mono I (calleeSafe _ found (by rw [List.length_map]; exact sizeCount) foundReads)
-      (fun _ member => at_keys_of_inside inside member) (fun _ reads => reads)
+  simp only [callMeaning, filled, givenAre, located, inScope, bind, Except.bind]
+  have parametersAre : groundAll naturals environment.families indices
+      (signature.parameters.map (Ty.instantiate sizes [])) =
+        groundAll (sizes.map (·.eval naturals indices)) environment.families []
+          signature.parameters := by
+    simp only [groundAll, List.map_map]
+    exact List.map_congr_left fun parameter member =>
+      eval_instantiate_naturals parameter sizes signature.naturals place.arities
+        (signatureScoped.2 parameter member) naturals environment.families indices
+  rw [parametersAre] at foundReads
+  have resultIs := eval_instantiate_naturals signature.result sizes signature.naturals
+    place.arities signatureScoped.1 naturals environment.families indices
+  rw [resultIs]
+  exact safe_mono I (calleeSafe _ found (by rw [List.length_map]; exact sizeCount) foundReads)
+    (fun _ member => at_keys_of_inside inside member) (fun _ reads => reads)
 
 end
 

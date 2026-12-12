@@ -12,9 +12,9 @@ fault, performs no operation outside its interface, and gives a value of its res
 
 A process is *safe* where no path of it ends with a fault, every operation on a path is one
 that is allowed, and every value that it gives is good. A stop and a rejection end a run and
-are no fault: a guarded function outside its domain, a natural with no strict value, a coin
-type with no value at the naturals of a run and a recast between types that are not one type
-there are facts of a run, and no check of the code excludes them.
+are no fault: a guarded function outside its domain, a natural with no strict value and a
+coin type with no value at the naturals of a run are facts of a run, and no check of the code
+excludes them.
 
 A value is of a type where it *reads* at the ground type: the typed form of the value is
 there. This is the condition under which the interpreter goes on wherever it reads a value,

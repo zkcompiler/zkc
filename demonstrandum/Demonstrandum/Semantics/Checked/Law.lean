@@ -63,8 +63,8 @@ private theorem rules_of_check {definition : Def} {statement : Bool}
 /-- The families of an instance that fits are as many as its header's, each written over the
 instance's naturals and its own arguments. -/
 private theorem families_of_fits {header : Header} {naturals : Nat} {families : List Ty}
-    {interfaces : List (List OperationKey)} {slots : List (Resolved × List NatExpr)}
-    {packages : List (ResolvedPackage × List NatExpr)}
+    {interfaces : List (List OperationKey)} {slots : List (Resolved × List Size)}
+    {packages : List (ResolvedPackage × List Size)}
     (fitted : header.fits naturals families interfaces slots packages = true) :
     families.length = (header.families.map (·.arity)).length ∧
       ((header.families.map (·.arity)).zip families).all
@@ -97,7 +97,7 @@ private theorem mem_of_within {inner outer : Interface} (within : inner.within o
 /-- Types of a filler at leading naturals that are, as written, the types of a slot read at an
 instance: at the values of the leading naturals followed by the slot's own naturals, their
 ground types are the slot's types at the slot's naturals and the instance's families. -/
-private theorem groundAll_filler (own sizes : List Nat) (leading : List NatExpr)
+private theorem groundAll_filler (own sizes : List Nat) (leading : List Size)
     (leadingScoped : leading.all (·.wellScoped own.length 0) = true)
     (families : List Ty) (arities : List Nat) (count : families.length = arities.length)
     (familiesScoped :
@@ -118,7 +118,7 @@ private theorem groundAll_filler (own sizes : List Nat) (leading : List NatExpr)
 /-- A type of a filler at leading naturals that is, as written, a type of a slot read at an
 instance: at the values of the leading naturals followed by the slot's own naturals, its
 ground type is the slot's type at the slot's naturals and the instance's families. -/
-private theorem eval_filler (own sizes : List Nat) (leading : List NatExpr)
+private theorem eval_filler (own sizes : List Nat) (leading : List Size)
     (leadingScoped : leading.all (·.wellScoped own.length 0) = true)
     (families : List Ty) (arities : List Nat) (count : families.length = arities.length)
     (familiesScoped :
@@ -143,7 +143,7 @@ private theorem slots_safe (own : List Nat) (families : List Ty) (arities : List
     (familiesScoped :
       ((arities.zip families).all fun entry => entry.2.wellScoped own.length [] entry.1) = true)
     (interfaces : List (List OperationKey)) :
-    (signatures : List Signature) → (slots : List (Resolved × List NatExpr)) →
+    (signatures : List Signature) → (slots : List (Resolved × List Size)) →
     (∀ signature ∈ signatures, (signature.result :: signature.parameters).all
       (·.wellScoped signature.naturals arities 0) = true) →
     slots.length = signatures.length →
@@ -174,23 +174,16 @@ private theorem slots_safe (own : List Nat) (families : List Ty) (arities : List
       beq_iff_eq] at fills
     have slotScoped := typesScoped slot (.head _)
     simp only [List.all_cons, Bool.and_eq_true] at slotScoped
-    split
-    · rename_i leadingSizes strictly
-      have valuesAre := (mapM_strict_of_wellScoped own [] leading inScope.2).2 leadingSizes
-        strictly
-      subst valuesAre
-      have parameters := groundAll_filler own sizes leading inScope.2 families arities count
-        familiesScoped _ _ slot.naturals slotScoped.2 (of_decide_eq_true fills.1.1.2)
-      have result := eval_filler own sizes leading inScope.2 families arities count
-        familiesScoped _ _ slot.naturals slotScoped.1 (of_decide_eq_true fills.1.2)
-      have safe := law (leading.map (·.eval own []) ++ sizes) values
-        (by simp only [List.length_append, List.length_map]; omega) (parameters ▸ reads)
-      rw [result] at safe
-      exact safe_mono I safe (fun _ allowed => mem_of_within fills.2 allowed)
-        (fun _ isGood => isGood)
-    · rename_i which failed
-      exact safe_exit I (by
-        rw [(mapM_strict_of_wellScoped own [] leading inScope.2).1 which failed]; decide)
+    simp only [mapM_sized_of_wellScoped own [] leading inScope.2]
+    have parameters := groundAll_filler own sizes leading inScope.2 families arities count
+      familiesScoped _ _ slot.naturals slotScoped.2 (of_decide_eq_true fills.1.1.2)
+    have result := eval_filler own sizes leading inScope.2 families arities count
+      familiesScoped _ _ slot.naturals slotScoped.1 (of_decide_eq_true fills.1.2)
+    have safe := law (leading.map (·.eval own []) ++ sizes) values
+      (by simp only [List.length_append, List.length_map]; omega) (parameters ▸ reads)
+    rw [result] at safe
+    exact safe_mono I safe (fun _ allowed => mem_of_within fills.2 allowed)
+      (fun _ isGood => isGood)
 
 /-- The meanings of the fillers of the packages of an instance that fits, each of which has
 the law of a package in hand, are safe at the packages' signatures. -/
@@ -199,7 +192,7 @@ private theorem packages_safe (own : List Nat) (families : List Ty) (arities : L
     (familiesScoped :
       ((arities.zip families).all fun entry => entry.2.wellScoped own.length [] entry.1) = true)
     (interfaces : List (List OperationKey)) :
-    (signatures : List PackageSignature) → (packages : List (ResolvedPackage × List NatExpr)) →
+    (signatures : List PackageSignature) → (packages : List (ResolvedPackage × List Size)) →
     (∀ signature ∈ signatures, (signature.state :: signature.parameters).all
       (·.wellScoped signature.naturals arities 0) = true) →
     packages.length = signatures.length →
@@ -227,31 +220,19 @@ private theorem packages_safe (own : List Nat) (families : List Ty) (arities : L
       Bool.and_eq_true, beq_iff_eq, List.all_eq_true, List.contains_iff_mem] at fills
     have slotScoped := typesScoped slot (.head _)
     simp only [List.all_cons, Bool.and_eq_true] at slotScoped
-    cases strictly : leading.mapM (strict own []) with
-    | error which =>
-      simp only [Except.bind]
-      exact ⟨fun found failed => by
-          cases failed
-          rw [(mapM_strict_of_wellScoped own [] leading inScope.2).1 which strictly]
-          decide,
-        fun _ installed => by cases installed⟩
-    | ok leadingSizes =>
-      have valuesAre := (mapM_strict_of_wellScoped own [] leading inScope.2).2 leadingSizes
-        strictly
-      subst valuesAre
-      simp only [Except.bind]
-      have parameters := groundAll_filler own sizes leading inScope.2 families arities count
-        familiesScoped _ _ slot.naturals slotScoped.2 (of_decide_eq_true fills.1.1.1.1.2)
-      have state := eval_filler own sizes leading inScope.2 families arities count
-        familiesScoped _ _ slot.naturals slotScoped.1 (of_decide_eq_true fills.1.1.1.2)
-      obtain ⟨noFault, answers⟩ := law (leading.map (·.eval own []) ++ sizes) values
-        (by simp only [List.length_append, List.length_map]; omega) (parameters ▸ reads)
-      refine ⟨noFault, fun handler installed => ?_⟩
-      have answered := answers handler installed
-      rw [state] at answered
-      exact answered.mono I
-        (fun _ allowed => mem_of_within fills.2 (mem_of_at_nil allowed))
-        (fun key => ⟨fun member => fills.1.2 key member, fun member => fills.1.1.2 key member⟩)
+    simp only [mapM_sized_of_wellScoped own [] leading inScope.2, Except.bind]
+    have parameters := groundAll_filler own sizes leading inScope.2 families arities count
+      familiesScoped _ _ slot.naturals slotScoped.2 (of_decide_eq_true fills.1.1.1.1.2)
+    have state := eval_filler own sizes leading inScope.2 families arities count
+      familiesScoped _ _ slot.naturals slotScoped.1 (of_decide_eq_true fills.1.1.1.2)
+    obtain ⟨noFault, answers⟩ := law (leading.map (·.eval own []) ++ sizes) values
+      (by simp only [List.length_append, List.length_map]; omega) (parameters ▸ reads)
+    refine ⟨noFault, fun handler installed => ?_⟩
+    have answered := answers handler installed
+    rw [state] at answered
+    exact answered.mono I
+      (fun _ allowed => mem_of_within fills.2 (mem_of_at_nil allowed))
+      (fun key => ⟨fun member => fills.1.2 key member, fun member => fills.1.1.2 key member⟩)
 
 /-! ## The environment of an instance -/
 
@@ -262,7 +243,7 @@ private theorem fits_instance (header : Header) (count : Nat) (statement : Bool)
     (rules : ∀ rule ∈ header.rules, rule.1 = true)
     (holds : vocabulary.holds header.vocabulary = true)
     (families : List Ty) (interfaces : List (List OperationKey))
-    (slots : List (Resolved × List NatExpr)) (packages : List (ResolvedPackage × List NatExpr))
+    (slots : List (Resolved × List Size)) (packages : List (ResolvedPackage × List Size))
     (own : List Nat)
     (fitted : header.fits own.length families interfaces slots packages = true)
     (slotLaws : ∀ entry ∈ slots, ∀ given values, given.length = entry.1.signature.naturals →
@@ -322,7 +303,7 @@ vocabulary holds the definition's, with fillers that have the law of code in han
 law of code in hand. -/
 private theorem meaning_safe_of_fillers (statement : Bool) (definition : Def) (count : Nat)
     (families : List Ty) (interfaces : List (List OperationKey))
-    (slots : List (Resolved × List NatExpr)) (packages : List (ResolvedPackage × List NatExpr))
+    (slots : List (Resolved × List Size)) (packages : List (ResolvedPackage × List Size))
     (checked : definition.check statement = .ok ())
     (fitted : definition.toHeader.fits count families interfaces slots packages = true)
     (holds : vocabulary.holds definition.vocabulary = true)
@@ -364,7 +345,7 @@ vocabulary holds the package's, with fillers that have the law of code in hand, 
 a package in hand. -/
 private theorem packageMeaning_safe_of_fillers (statement : Bool) (package : Package)
     (count : Nat) (families : List Ty) (interfaces : List (List OperationKey))
-    (slots : List (Resolved × List NatExpr)) (packages : List (ResolvedPackage × List NatExpr))
+    (slots : List (Resolved × List Size)) (packages : List (ResolvedPackage × List Size))
     (checked : package.check statement = .ok ())
     (fitted : package.toHeader.fits count families interfaces slots packages = true)
     (holds : vocabulary.holds package.vocabulary = true)
@@ -447,7 +428,7 @@ termination_by structural code
 
 /-- Each checked filler of a list of slots has the law of code in hand. -/
 private theorem meanings_safe (statement : Bool) :
-    (slots : List (Resolved × List NatExpr)) → checkedAll statement slots = true →
+    (slots : List (Resolved × List Size)) → checkedAll statement slots = true →
     holdsSlots vocabulary slots = true →
     ∀ entry ∈ slots, ∀ given values, given.length = entry.1.signature.naturals →
       ReadsAll I (groundAll given [] [] entry.1.signature.parameters) values →
@@ -466,7 +447,7 @@ termination_by structural slots => slots
 
 /-- Each checked filler of a list of packages has the law of a package in hand. -/
 private theorem packageMeanings_safe (statement : Bool) :
-    (packages : List (ResolvedPackage × List NatExpr)) →
+    (packages : List (ResolvedPackage × List Size)) →
     checkedPackages statement packages = true → holdsPackages vocabulary packages = true →
     ∀ entry ∈ packages, PackageSafe I [] [] entry.1.signature (packageMeaning I entry.1)
   | [], _, _ => fun _ absent => nomatch absent

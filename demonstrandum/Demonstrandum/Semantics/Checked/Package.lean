@@ -5,6 +5,7 @@ import Demonstrandum.Semantics.Instantiate
 import Demonstrandum.Semantics.Checked.Class
 import Demonstrandum.Semantics.Checked.SafeLaws
 import Demonstrandum.Semantics.Checked.Reads
+import Demonstrandum.Semantics.Types.Size
 public import Demonstrandum.Semantics.Checked.Safe
 
 /-!
@@ -129,8 +130,8 @@ theorem eval_inOperation (type : Ty) (own : List Nat) (families : List (List Nat
     (own ++ naturals) (families ++ (Statics.ofTypes naturals types).families) [] naturals
     (Statics.ofTypes naturals types).families
     (fun position => by
-      simp only [NatExpr.eval, List.getD_eq_getElem?_getD]
-      rw [List.getElem?_append_right (by omega), Nat.add_sub_cancel])
+      rw [Size.eval_parameter, List.getD_eq_getElem?_getD, List.getD_eq_getElem?_getD,
+        List.getElem?_append_right (by omega), Nat.add_sub_cancel])
     (fun _ absent => nomatch absent)
     (fun position body present => by
       cases present
@@ -155,7 +156,7 @@ theorem wellScoped_of_arities (naturalCount : Nat) (arities wider : List Nat)
   | .bounded _, _, written => by simpa only [Ty.wellScoped] using written
   | .sequence item _, indexCount, written => by
     simp only [Ty.wellScoped, Bool.and_eq_true] at written ⊢
-    exact ⟨wellScoped_of_arities naturalCount arities wider holds item (indexCount + 1)
+    exact ⟨wellScoped_of_arities naturalCount arities wider holds item (indexCount + 2)
       written.1, written.2⟩
   | .tuple items, indexCount, written => by
     simp only [Ty.wellScoped] at written ⊢
