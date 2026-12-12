@@ -50,6 +50,7 @@ import Demonstrandum.Semantics.Kind
 import Demonstrandum.Semantics.Signature
 import Demonstrandum.Semantics.Value
 import Demonstrandum.Semantics.Instantiate
+import Demonstrandum.Semantics.Types.Size
 import Demonstrandum.Semantics.Spec.Eval
 import Demonstrandum.Semantics.Spec.Exits
 import Demonstrandum.Semantics.Spec.Format
@@ -76,6 +77,7 @@ import Quod.Description.Project
 import Quod.Description.Description
 import Quod.Datum.Resolved
 import Quod.Datum.Scheme
+import Quod.Datum.Size
 import Quod.Datum.Ty
 import Quod.Datum.Vocabulary
 import Quod.Store.Manifest
