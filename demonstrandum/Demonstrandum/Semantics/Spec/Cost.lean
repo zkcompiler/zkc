@@ -58,9 +58,11 @@ abbrev SlotCost := Performing → List Nat → Cost
 given, what answering an operation costs; none for an operation that it does not provide. -/
 abbrev PackageCost := Performing → List Nat → OperationKey → List Nat → Option Cost
 
-/-- The strict values of naturals that code gives, where each has one. -/
-def sizesAt (naturals indices : List Nat) (written : List NatExpr) : Option (List Nat) :=
-  written.mapM (·.eval? naturals indices)
+/-- The values of the sizes that code gives, where each is in scope. -/
+def sizesAt (naturals indices : List Nat) (written : List Size) : Option (List Nat) :=
+  written.mapM fun size =>
+    if size.wellScoped naturals.length indices.length then some (size.eval naturals indices)
+    else none
 
 /-- The sum of a count over the rounds below a bound. -/
 def overRounds (count : Nat → Nat) : Nat → Nat
@@ -84,14 +86,22 @@ def costStatement (slots : List SlotCost) (packages : List PackageCost) (natural
     | none => fun _ => 0
   | .exit _, _, _ => fun _ => 0
   | .branch _ _ _ arms, performing, indices => costArms slots packages naturals arms performing indices
-  | .loop _ bound _ _ _ body, performing, indices => fun counted =>
-    overRounds
-      (fun round => costBody slots packages naturals body performing (round :: indices) counted)
-      ((bound.eval? naturals indices).getD 0)
-  | .search _ bound _ _ _ body, performing, indices => fun counted =>
-    overRounds
-      (fun round => costBody slots packages naturals body performing (round :: indices) counted)
-      ((bound.eval? naturals indices).getD 0)
+  | .loop _ bound _ _ _ _ body, performing, indices => fun counted =>
+    if bound.wellScoped naturals.length indices.length then
+      overRounds
+        (fun round =>
+          costBody slots packages naturals body performing
+            (round :: (bound.eval naturals indices - round - 1) :: indices) counted)
+        (bound.eval naturals indices)
+    else 0
+  | .search _ bound _ _ _ _ body, performing, indices => fun counted =>
+    if bound.wellScoped naturals.length indices.length then
+      overRounds
+        (fun round =>
+          costBody slots packages naturals body performing
+            (round :: (bound.eval naturals indices - round - 1) :: indices) counted)
+        (bound.eval naturals indices)
+    else 0
   | .run _ body package written _ _, performing, indices =>
     match packages[package]?, sizesAt naturals indices written with
     | some installed, some sizes =>
@@ -147,7 +157,7 @@ def packageCostIn : ResolvedPackage → PackageCost
 
 /-- The costs of what fills the slots of an instance at the naturals `own`: each filler's,
 at its leading naturals there and then the naturals of the call. -/
-def costsOf (own : List Nat) : List (Resolved × List NatExpr) → List SlotCost
+def costsOf (own : List Nat) : List (Resolved × List Size) → List SlotCost
   | [] => []
   | (filler, leading) :: rest =>
     (fun performing given =>
@@ -156,7 +166,7 @@ def costsOf (own : List Nat) : List (Resolved × List NatExpr) → List SlotCost
       | none => fun _ => 0) :: costsOf own rest
 
 /-- The costs of what fills the packages of an instance at the naturals `own`. -/
-def packageCostsOf (own : List Nat) : List (ResolvedPackage × List NatExpr) → List PackageCost
+def packageCostsOf (own : List Nat) : List (ResolvedPackage × List Size) → List PackageCost
   | [] => []
   | (filler, leading) :: rest =>
     (fun performing given key operation =>

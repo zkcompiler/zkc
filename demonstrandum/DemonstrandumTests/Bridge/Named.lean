@@ -1,6 +1,7 @@
 module
 
 import Demonstrandum.Bridge.Reading
+import Demonstrandum.Semantics.Types.Size
 import DemonstrandumTests.Support.KernelRfl
 
 /-! The interaction at names of a verifier's program and its decision, on processes written
@@ -48,9 +49,13 @@ def gets (length : Nat) : Operation I := ⟨word.operation .receive, [length], [
 def hear : Operation I := ⟨Core.receive, [], [.bool], rfl, ()⟩
 def draw : Operation I := ⟨Core.coin, [], [.bool], rfl, ()⟩
 
+/-- The query of a word at a length, through a handle at that length, at a position below it:
+the node's handle is the handle's name, and its position is the position at the length that
+the kind's size has there. -/
 def asks (length : Nat) (handle : Handle key% "word" [length] []) (index : Fin length) :
     Operation I :=
-  ⟨word.operation .query, [length], [], rfl, (handle, index, ())⟩
+  ⟨word.operation .query, [length], [], rfl,
+    (⟨handle.name⟩, Fin.cast (Size.eval_parameter [length] [] 0).symm index, ())⟩
 
 /-- The label of a word of two Booleans. -/
 def two : OracleLabel := ⟨key% "word", [2], []⟩

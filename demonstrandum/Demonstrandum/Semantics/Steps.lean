@@ -32,10 +32,10 @@ variable {vocabulary : Vocabulary} (I : Interpretation vocabulary) (environment 
 
 theorem evalStatement_compute (type : Ty) (value : Expression) :
     evalStatement I environment naturals (.compute type value) indices values =
-      orEnd (evalExpression I environment naturals indices values type value) := by
+      orEnd (evalExpression I environment naturals indices values value) := by
   rfl
 
-theorem evalStatement_call (type : Ty) (slot : Nat) (given : List NatExpr)
+theorem evalStatement_call (type : Ty) (slot : Nat) (given : List Size)
     (arguments : List Nat) :
     evalStatement I environment naturals (.call type slot given arguments) indices values =
       callMeaning environment naturals indices values slot given arguments := by
@@ -59,24 +59,26 @@ theorem evalStatement_branch (type : Ty) (form : BranchForm) (subject : Nat)
         evalArm I environment naturals arms position indices values := by
   rfl
 
-theorem evalStatement_loop (type : Ty) (bound : NatExpr) (carried : Ty) (initial : Nat)
-    (item : Ty) (body : Body) :
-    evalStatement I environment naturals (.loop type bound carried initial item body) indices
-        values =
-      loopMeaning naturals indices values bound initial fun index carried =>
-        evalBody I environment naturals body (index :: indices) (carried :: values) := by
+theorem evalStatement_loop (type : Ty) (bound : Size) (carried : Ty) (initial : Nat)
+    (over : List Nat) (item : Ty) (body : Body) :
+    evalStatement I environment naturals (.loop type bound carried initial over item body)
+        indices values =
+      loopMeaning naturals indices values bound initial over fun done after carried items =>
+        evalBody I environment naturals body (done :: after :: indices)
+          (carried :: items.reverse ++ values) := by
   rfl
 
-theorem evalStatement_search (type : Ty) (bound : NatExpr) (carried : Ty) (initial : Nat)
-    (result : Ty) (body : Body) :
-    evalStatement I environment naturals (.search type bound carried initial result body)
+theorem evalStatement_search (type : Ty) (bound : Size) (carried : Ty) (initial : Nat)
+    (over : List Nat) (result : Ty) (body : Body) :
+    evalStatement I environment naturals (.search type bound carried initial over result body)
         indices values =
-      searchMeaning naturals indices values bound initial fun index carried =>
-        evalBody I environment naturals body (index :: indices) (carried :: values) := by
+      searchMeaning naturals indices values bound initial over fun done after carried items =>
+        evalBody I environment naturals body (done :: after :: indices)
+          (carried :: items.reverse ++ values) := by
   rfl
 
 theorem evalStatement_run (type : Ty) (body : Body) (package : Nat)
-    (given : List NatExpr) (arguments : List Nat) (state : Nat) :
+    (given : List Size) (arguments : List Nat) (state : Nat) :
     evalStatement I environment naturals (.run type body package given arguments state) indices
         values =
       runMeaning environment naturals indices values package given arguments state
@@ -118,8 +120,8 @@ theorem evalArm_succ (arm : Body) (rest : List Body) (position : Nat) :
 /-! ## Code in hand and what fills it -/
 
 theorem meaning_mk (code : Def) (own : Nat) (families : List Ty)
-    (interfaces : List (List OperationKey)) (slots : List (Resolved × List NatExpr))
-    (packages : List (ResolvedPackage × List NatExpr)) (given : List Nat) :
+    (interfaces : List (List OperationKey)) (slots : List (Resolved × List Size))
+    (packages : List (ResolvedPackage × List Size)) (given : List Nat) :
     meaning I (.mk code own families interfaces slots packages) given values =
       if own ≤ given.length then
         eval I
@@ -131,8 +133,8 @@ theorem meaning_mk (code : Def) (own : Nat) (families : List Ty)
   rfl
 
 theorem packageMeaning_mk (code : Package) (own : Nat) (families : List Ty)
-    (interfaces : List (List OperationKey)) (slots : List (Resolved × List NatExpr))
-    (packages : List (ResolvedPackage × List NatExpr)) (given : List Nat) :
+    (interfaces : List (List OperationKey)) (slots : List (Resolved × List Size))
+    (packages : List (ResolvedPackage × List Size)) (given : List Nat) :
     packageMeaning I (.mk code own families interfaces slots packages) given values =
       if own ≤ given.length then
         evalPackage I
@@ -146,11 +148,11 @@ theorem packageMeaning_mk (code : Package) (own : Nat) (families : List Ty)
 theorem meanings_nil (own : List Nat) : meanings I own [] = [] := by
   rfl
 
-theorem meanings_cons (own : List Nat) (filler : Resolved) (leading : List NatExpr)
-    (rest : List (Resolved × List NatExpr)) :
+theorem meanings_cons (own : List Nat) (filler : Resolved) (leading : List Size)
+    (rest : List (Resolved × List Size)) :
     meanings I own ((filler, leading) :: rest) =
       (fun given values =>
-        match leading.mapM (strict own []) with
+        match leading.mapM (sized own []) with
         | .ok sizes => meaning I filler (sizes ++ given) values
         | .error which => exit which) :: meanings I own rest := by
   rfl
@@ -159,10 +161,10 @@ theorem packageMeanings_nil (own : List Nat) : packageMeanings I own [] = [] := 
   rfl
 
 theorem packageMeanings_cons (own : List Nat) (filler : ResolvedPackage)
-    (leading : List NatExpr) (rest : List (ResolvedPackage × List NatExpr)) :
+    (leading : List Size) (rest : List (ResolvedPackage × List Size)) :
     packageMeanings I own ((filler, leading) :: rest) =
       (fun given values =>
-        (leading.mapM (strict own [])).bind fun sizes =>
+        (leading.mapM (sized own [])).bind fun sizes =>
           packageMeaning I filler (sizes ++ given) values) ::
         packageMeanings I own rest := by
   rfl

@@ -16,8 +16,9 @@ is kept is no part of what a statement says: a value is all that the meaning of 
 Lifting moves public naturals out, and the lifted size read with naturals inserted there is
 the size read without them. A replacement gives the size read at the values of what replaces;
 it is stated once for any replacement (`Size.eval_subst`) and once under the binders of a
-type (`Size.eval_replace`). A size that is positive by its form is at least one at every
-value of its naturals.
+type (`Size.eval_replace`). A well-scoped size reads its naturals and its public naturals
+within its scope only: at lists that agree there, it has one value. A size that is positive by
+its form is at least one at every value of its naturals.
 
 SKELETON: real. Every law here is proved.
 -/
@@ -121,8 +122,8 @@ theorem Atom.evalAll_insertAll (naturals indices : List Nat) (atoms : List Atom)
 theorem Term.eval_mul (naturals indices : List Nat) (first second : Term) :
     (first.mul second).eval naturals indices =
       first.eval naturals indices * second.eval naturals indices := by
-  rw [Term.mul, Term.eval, Atom.evalAll_insertAll, Size.eval_add, Term.eval_parts naturals indices first,
-    Term.eval_parts naturals indices second, Nat.pow_add]
+  rw [Term.mul, Term.eval, Atom.evalAll_insertAll, Size.eval_add,
+    Term.eval_parts naturals indices first, Term.eval_parts naturals indices second, Nat.pow_add]
   grind
 
 /-- Each of some terms times one term, put among terms, adds the products. -/
@@ -525,6 +526,121 @@ theorem Size.eval_replace (parameter index : Nat → Size)
   · have above : inner.length ≤ depth := Nat.le_of_not_lt below
     simp only [below, ↓reduceIte]
     rw [moved, indicesAgree, List.getD_eq_getElem?_getD, List.getElem?_append_right above]
+
+/-! ## Scope -/
+
+/-- A natural parameter is in scope where its position is below the count of naturals. -/
+theorem Size.wellScoped_parameter (naturals indices position : Nat) :
+    (Size.parameter position).wellScoped naturals indices = decide (position < naturals) := by
+  rw [Size.parameter, Size.atom, Size.wellScoped, Term.wellScopedAll, Term.wellScopedAll,
+    Term.wellScoped, Atom.wellScopedAll, Atom.wellScopedAll, Atom.wellScoped, Size.zero,
+    Size.wellScoped, Term.wellScopedAll]
+  simp only [Bool.and_true]
+
+mutual
+
+/-- A well-scoped size has one value at two lists of naturals and two lists of public naturals
+that agree within its scope. -/
+theorem Size.eval_congr (naturalCount : Nat) (naturals naturals' : List Nat)
+    (naturalsAgree :
+      ∀ position < naturalCount, naturals.getD position 0 = naturals'.getD position 0) :
+    (size : Size) → (indexCount : Nat) → (indices indices' : List Nat) →
+      (∀ position < indexCount, indices.getD position 0 = indices'.getD position 0) →
+      size.wellScoped naturalCount indexCount = true →
+      size.eval naturals indices = size.eval naturals' indices'
+  | .mk terms, indexCount, indices, indices', indicesAgree, inScope => by
+    rw [Size.wellScoped] at inScope
+    rw [Size.eval_mk, Size.eval_mk]
+    exact Term.evalAll_congr naturalCount naturals naturals' naturalsAgree terms indexCount
+      indices indices' indicesAgree inScope
+termination_by structural size => size
+
+/-- Well-scoped terms have one sum at lists that agree within their scope. -/
+theorem Term.evalAll_congr (naturalCount : Nat) (naturals naturals' : List Nat)
+    (naturalsAgree :
+      ∀ position < naturalCount, naturals.getD position 0 = naturals'.getD position 0) :
+    (terms : List Term) → (indexCount : Nat) → (indices indices' : List Nat) →
+      (∀ position < indexCount, indices.getD position 0 = indices'.getD position 0) →
+      Term.wellScopedAll naturalCount indexCount terms = true →
+      Term.evalAll naturals indices terms = Term.evalAll naturals' indices' terms
+  | [], _, _, _, _, _ => by rw [Term.evalAll, Term.evalAll]
+  | term :: rest, indexCount, indices, indices', indicesAgree, inScope => by
+    rw [Term.wellScopedAll, Bool.and_eq_true] at inScope
+    rw [Term.evalAll, Term.evalAll,
+      Term.eval_congr naturalCount naturals naturals' naturalsAgree term indexCount indices
+        indices' indicesAgree inScope.1,
+      Term.evalAll_congr naturalCount naturals naturals' naturalsAgree rest indexCount indices
+        indices' indicesAgree inScope.2]
+termination_by structural terms => terms
+
+/-- A well-scoped term has one value at lists that agree within its scope. -/
+theorem Term.eval_congr (naturalCount : Nat) (naturals naturals' : List Nat)
+    (naturalsAgree :
+      ∀ position < naturalCount, naturals.getD position 0 = naturals'.getD position 0) :
+    (term : Term) → (indexCount : Nat) → (indices indices' : List Nat) →
+      (∀ position < indexCount, indices.getD position 0 = indices'.getD position 0) →
+      term.wellScoped naturalCount indexCount = true →
+      term.eval naturals indices = term.eval naturals' indices'
+  | .mk coefficient atoms exponent, indexCount, indices, indices', indicesAgree, inScope => by
+    rw [Term.wellScoped, Bool.and_eq_true] at inScope
+    rw [Term.eval, Term.eval,
+      Atom.evalAll_congr naturalCount naturals naturals' naturalsAgree atoms indexCount indices
+        indices' indicesAgree inScope.1,
+      Size.eval_congr naturalCount naturals naturals' naturalsAgree exponent indexCount indices
+        indices' indicesAgree inScope.2]
+termination_by structural term => term
+
+/-- Well-scoped atoms have one product at lists that agree within their scope. -/
+theorem Atom.evalAll_congr (naturalCount : Nat) (naturals naturals' : List Nat)
+    (naturalsAgree :
+      ∀ position < naturalCount, naturals.getD position 0 = naturals'.getD position 0) :
+    (atoms : List Atom) → (indexCount : Nat) → (indices indices' : List Nat) →
+      (∀ position < indexCount, indices.getD position 0 = indices'.getD position 0) →
+      Atom.wellScopedAll naturalCount indexCount atoms = true →
+      Atom.evalAll naturals indices atoms = Atom.evalAll naturals' indices' atoms
+  | [], _, _, _, _, _ => by rw [Atom.evalAll, Atom.evalAll]
+  | atom :: rest, indexCount, indices, indices', indicesAgree, inScope => by
+    rw [Atom.wellScopedAll, Bool.and_eq_true] at inScope
+    rw [Atom.evalAll, Atom.evalAll,
+      Atom.eval_congr naturalCount naturals naturals' naturalsAgree atom indexCount indices
+        indices' indicesAgree inScope.1,
+      Atom.evalAll_congr naturalCount naturals naturals' naturalsAgree rest indexCount indices
+        indices' indicesAgree inScope.2]
+termination_by structural atoms => atoms
+
+/-- A well-scoped atom has one value at lists that agree within its scope. -/
+theorem Atom.eval_congr (naturalCount : Nat) (naturals naturals' : List Nat)
+    (naturalsAgree :
+      ∀ position < naturalCount, naturals.getD position 0 = naturals'.getD position 0) :
+    (atom : Atom) → (indexCount : Nat) → (indices indices' : List Nat) →
+      (∀ position < indexCount, indices.getD position 0 = indices'.getD position 0) →
+      atom.wellScoped naturalCount indexCount = true →
+      atom.eval naturals indices = atom.eval naturals' indices'
+  | .parameter position, _, _, _, _, inScope => by
+    rw [Atom.wellScoped, decide_eq_true_eq] at inScope
+    rw [Atom.eval, Atom.eval]
+    exact naturalsAgree position inScope
+  | .index depth, _, _, _, indicesAgree, inScope => by
+    rw [Atom.wellScoped, decide_eq_true_eq] at inScope
+    rw [Atom.eval, Atom.eval]
+    exact indicesAgree depth inScope
+  | .select values position, indexCount, indices, indices', indicesAgree, inScope => by
+    rw [Atom.wellScoped] at inScope
+    rw [Atom.eval, Atom.eval,
+      Size.eval_congr naturalCount naturals naturals' naturalsAgree position indexCount indices
+        indices' indicesAgree inScope]
+  | .sum body count, indexCount, indices, indices', indicesAgree, inScope => by
+    rw [Atom.wellScoped, Bool.and_eq_true] at inScope
+    rw [Atom.eval, Atom.eval,
+      Size.eval_congr naturalCount naturals naturals' naturalsAgree count indexCount indices
+        indices' indicesAgree inScope.2]
+    exact sumBelow_congr _ fun place _ =>
+      Size.eval_congr naturalCount naturals naturals' naturalsAgree body (indexCount + 1)
+        (place :: indices) (place :: indices')
+        (fun | 0, _ => rfl | depth + 1, below => indicesAgree depth (by omega)) inScope.1
+termination_by structural atom => atom
+
+end
 
 /-! ## A size that is positive by its form -/
 

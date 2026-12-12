@@ -19,7 +19,7 @@ its check would accept (a position out of scope, a value of another form, a key 
 declaration, a slot that the environment lacks, a count of naturals or of values that is not
 the declared one) the run ends with a *fault*. Where a domain condition of the run fails (a
 guarded function outside its domain, a natural with no strict value over what is in scope, a
-recast between types that are not one type here, a reply type with no value) it ends with a
+reply type with no value) it ends with a
 *stop*, as it does where code asks for one. Both are outcomes, and no statement about code
 holds by either. Each refusal is classed where it is made: a fault is what a check of the
 written code and its instance is to exclude, and a refusal of which that is not known is a
@@ -107,16 +107,22 @@ def strict (naturals indices : List Nat) (value : NatExpr) : Except Ending Nat :
   | some size => .ok size
   | none => .error (if value.wellScoped naturals.length indices.length then .stop else .fault)
 
-/-- The value of an expression that is bound at `type`. A fault where a position is out of
+/-- The value of a size that code gives: a static natural of a use, the bound of a loop. A
+size has a value at every natural, so the one end is a fault, where a position of the size is
+out of scope, which is read off the code. -/
+def sized (naturals indices : List Nat) (size : Size) : Except Ending Nat :=
+  if size.wellScoped naturals.length indices.length then .ok (size.eval naturals indices)
+  else .error .fault
+
+/-- The value of an expression. A fault where a position is out of
 scope, a value has not the form that the expression reads, or a function has no declaration
-or is given what does not read; a stop where a guarded function has no value, a natural has
-no strict value over what is in scope, or a recast is between types that are not one type
-here. -/
+or is given what does not read; a stop where a guarded function has no value or a natural
+has no strict value over what is in scope. -/
 def evalExpression {vocabulary : Vocabulary} (I : Interpretation vocabulary)
-    (environment : Environment I) (naturals indices : List Nat) (values : List (Val I.carrier))
-    (type : Ty) : Expression → Except Ending (Val I.carrier)
+    (environment : Environment I) (naturals indices : List Nat) (values : List (Val I.carrier)) :
+    Expression → Except Ending (Val I.carrier)
   | .function key statics arguments => do
-    let sizes ← statics.naturals.mapM (strict naturals indices)
+    let sizes ← statics.naturals.mapM (sized naturals indices)
     let found ← inScope (valuesAt values arguments)
     I.apply key ⟨sizes, statics.families.map (Ty.family naturals environment.families indices)⟩
       found
@@ -130,20 +136,18 @@ def evalExpression {vocabulary : Vocabulary} (I : Interpretation vocabulary)
     | _ => .error .fault
   | .inject position payload => .inject position <$> inScope values[payload]?
   | .sequence items => (fun found => .sequence found.toArray) <$> inScope (valuesAt values items)
-  | .recast source value =>
-    if source.sameAt naturals type indices then inScope values[value]? else .error .stop
 
 /-- The node of an operation of the code at static arguments and values, performed, with its
 reply in the universal form; the end of the run where there is no such node. A natural among
-the static arguments is evaluated strictly, as every natural is that code gives: to an
-operation, a function, a call, a package or the bound of a loop. A natural with no value is
-an end and not a zero. Total evaluation is of what is written inside a type alone. -/
+the static arguments is a size, as every natural is that code gives to an operation, a
+function, a call, a package or the bound of a loop: it has its value where it is in scope,
+and out of scope it is an end and not a zero. -/
 def evalOperation {vocabulary : Vocabulary} (I : Interpretation vocabulary)
     (environment : Environment I) (naturals indices : List Nat) (values : List (Val I.carrier))
     (key : OperationKey) (statics : StaticArgs) (arguments : List Nat) :
     Process I (Val I.carrier) :=
   match (do
-      let sizes ← statics.naturals.mapM (strict naturals indices)
+      let sizes ← statics.naturals.mapM (sized naturals indices)
       let found ← inScope (valuesAt values arguments)
       Operation.ofValues I key sizes
         (statics.families.map (·.eval naturals environment.families indices)) found :
@@ -163,11 +167,11 @@ construct is a law of its function, whatever the parts are. -/
 that the call gives. -/
 def callMeaning {vocabulary : Vocabulary} {I : Interpretation vocabulary}
     (environment : Environment I) (naturals indices : List Nat) (values : List (Val I.carrier))
-    (position : Nat) (static : List NatExpr) (arguments : List Nat) :
+    (position : Nat) (static : List Size) (arguments : List Nat) :
     Process I (Val I.carrier) :=
   match (do
       let callee ← inScope environment.slots[position]?
-      let sizes ← static.mapM (strict naturals indices)
+      let sizes ← static.mapM (sized naturals indices)
       let found ← inScope (valuesAt values arguments)
       pure (callee, sizes, found) : Except Ending _) with
   | .ok (callee, sizes, found) => callee sizes found
@@ -187,45 +191,66 @@ def branchMeaning {vocabulary : Vocabulary} {I : Interpretation vocabulary}
   | .variant, some (.inject position payload) => arm position (payload :: values)
   | _, _ => exit .fault
 
-/-- The meaning of a loop, of the meaning of one round at an index and a carried value: the
-rounds in order from the initial value, each giving the next carried value and an item; the
-last carried value and the items. -/
+/-- The items at a position of values that are sequences, in order; none where a value is no
+sequence or has no item there. -/
+def itemsAt {carrier : Key → Type} (sequences : List (Val carrier)) (position : Nat) :
+    Option (List (Val carrier)) :=
+  sequences.mapM fun
+    | .sequence items => items[position]?
+    | _ => none
+
+/-- The meaning of a loop, of the meaning of one round at the rounds done, the rounds after,
+a carried value and the items at the round of the sequences that the loop reads: the rounds
+in order from the initial value, each giving the next carried value and an item; the last
+carried value and the items. A fault where a value that the loop reads is no sequence or has
+no item at a round. -/
 def loopMeaning {vocabulary : Vocabulary} {I : Interpretation vocabulary}
-    (naturals indices : List Nat) (values : List (Val I.carrier)) (bound : NatExpr)
-    (initial : Nat) (round : Nat → Val I.carrier → Process I (Val I.carrier)) :
+    (naturals indices : List Nat) (values : List (Val I.carrier)) (bound : Size)
+    (initial : Nat) (over : List Nat)
+    (round : Nat → Nat → Val I.carrier → List (Val I.carrier) → Process I (Val I.carrier)) :
     Process I (Val I.carrier) :=
   match (do
       let start ← inScope values[initial]?
-      let count ← strict naturals indices bound
-      pure (start, count) : Except Ending _) with
-  | .ok (start, count) =>
+      let count ← sized naturals indices bound
+      let read ← inScope (valuesAt values over)
+      pure (start, count, read) : Except Ending _) with
+  | .ok (start, count, read) =>
     (fun result => Val.tuple [result.1, .sequence (Array.ofFn result.2)]) <$>
       rounds count (fun index carried =>
-        round index.val carried >>= fun
-          | .tuple [next, item] => pure (next, item)
-          | _ => exit .fault) start
+        match itemsAt read index.val with
+        | some items =>
+          round index.val (count - index.val - 1) carried items >>= fun
+            | .tuple [next, item] => pure (next, item)
+            | _ => exit .fault
+        | none => exit .fault) start
   | .error which => exit which
 
-/-- The meaning of a search, of the meaning of one round at an index and a carried value: the
-rounds in order until one gives a result; the result, or the last carried value where none
-does. -/
+/-- The meaning of a search, of the meaning of one round at the rounds done, the rounds
+after, a carried value and the items at the round of the sequences that the search reads:
+the rounds in order until one gives a result; the result, or the last carried value where
+none does. -/
 def searchMeaning {vocabulary : Vocabulary} {I : Interpretation vocabulary}
-    (naturals indices : List Nat) (values : List (Val I.carrier)) (bound : NatExpr)
-    (initial : Nat) (round : Nat → Val I.carrier → Process I (Val I.carrier)) :
+    (naturals indices : List Nat) (values : List (Val I.carrier)) (bound : Size)
+    (initial : Nat) (over : List Nat)
+    (round : Nat → Nat → Val I.carrier → List (Val I.carrier) → Process I (Val I.carrier)) :
     Process I (Val I.carrier) :=
   match (do
       let start ← inScope values[initial]?
-      let count ← strict naturals indices bound
-      pure (start, count) : Except Ending _) with
-  | .ok (start, count) =>
+      let count ← sized naturals indices bound
+      let read ← inScope (valuesAt values over)
+      pure (start, count, read) : Except Ending _) with
+  | .ok (start, count, read) =>
     (fun
       | .inl last => Val.inject 0 last
       | .inr result => Val.inject 1 result) <$>
       search count (fun index carried =>
-        round index carried >>= fun
-          | .inject 0 next => pure (.inl next)
-          | .inject 1 result => pure (.inr result)
-          | _ => exit .fault) start
+        match itemsAt read index with
+        | some items =>
+          round index (count - index - 1) carried items >>= fun
+            | .inject 0 next => pure (.inl next)
+            | .inject 1 result => pure (.inr result)
+            | _ => exit .fault
+        | none => exit .fault) start
   | .error which => exit which
 
 /-- The meaning of a body under a package, of the meaning of the body: the package installed
@@ -233,11 +258,11 @@ at the naturals and the values that the statement gives, the body's operations a
 its handler from the initial state; the last state and the body's value. -/
 def runMeaning {vocabulary : Vocabulary} {I : Interpretation vocabulary}
     (environment : Environment I) (naturals indices : List Nat) (values : List (Val I.carrier))
-    (position : Nat) (static : List NatExpr) (arguments : List Nat) (state : Nat)
+    (position : Nat) (static : List Size) (arguments : List Nat) (state : Nat)
     (body : Process I (Val I.carrier)) : Process I (Val I.carrier) :=
   match (do
       let install ← inScope environment.packages[position]?
-      let sizes ← static.mapM (strict naturals indices)
+      let sizes ← static.mapM (sized naturals indices)
       let found ← inScope (valuesAt values arguments)
       let start ← inScope values[state]?
       let handler ← install sizes found
@@ -255,8 +280,8 @@ mutual
 def evalStatement {vocabulary : Vocabulary} (I : Interpretation vocabulary)
     (environment : Environment I) (naturals : List Nat) :
     Statement → List Nat → List (Val I.carrier) → Process I (Val I.carrier)
-  | .compute type value, indices, values =>
-    orEnd (evalExpression I environment naturals indices values type value)
+  | .compute _ value, indices, values =>
+    orEnd (evalExpression I environment naturals indices values value)
   | .call _ slot given arguments, indices, values =>
     callMeaning environment naturals indices values slot given arguments
   | .op _ key statics arguments, indices, values =>
@@ -265,12 +290,14 @@ def evalStatement {vocabulary : Vocabulary} (I : Interpretation vocabulary)
   | .branch _ form subject arms, indices, values =>
     branchMeaning form values[subject]? arms.length values fun position values =>
       evalArm I environment naturals arms position indices values
-  | .loop _ bound _ initial _ body, indices, values =>
-    loopMeaning naturals indices values bound initial fun index carried =>
-      evalBody I environment naturals body (index :: indices) (carried :: values)
-  | .search _ bound _ initial _ body, indices, values =>
-    searchMeaning naturals indices values bound initial fun index carried =>
-      evalBody I environment naturals body (index :: indices) (carried :: values)
+  | .loop _ bound _ initial over _ body, indices, values =>
+    loopMeaning naturals indices values bound initial over fun done after carried items =>
+      evalBody I environment naturals body (done :: after :: indices)
+        (carried :: items.reverse ++ values)
+  | .search _ bound _ initial over _ body, indices, values =>
+    searchMeaning naturals indices values bound initial over fun done after carried items =>
+      evalBody I environment naturals body (done :: after :: indices)
+        (carried :: items.reverse ++ values)
   | .run _ body package given arguments state, indices, values =>
     runMeaning environment naturals indices values package given arguments state
       (evalBody I environment naturals body indices values)
@@ -380,22 +407,22 @@ def packageMeaning {vocabulary : Vocabulary} (I : Interpretation vocabulary) : R
 /-- The meanings of what fills the slots of an instance at the naturals `own`: each filler's
 meaning with its leading naturals, at `own`, before the naturals of the call. -/
 def meanings {vocabulary : Vocabulary} (I : Interpretation vocabulary) (own : List Nat) :
-    List (Resolved × List NatExpr) → List (Meaning I)
+    List (Resolved × List Size) → List (Meaning I)
   | [] => []
   | (filler, leading) :: rest =>
     (fun given values =>
-      match leading.mapM (strict own []) with
+      match leading.mapM (sized own []) with
       | .ok sizes => meaning I filler (sizes ++ given) values
       | .error which => exit which) :: meanings I own rest
 
 /-- The meanings of what fills the packages: each package's meaning with its leading
 naturals, at `own`; where a leading natural has no value there is no handler. -/
 def packageMeanings {vocabulary : Vocabulary} (I : Interpretation vocabulary) (own : List Nat) :
-    List (ResolvedPackage × List NatExpr) → List (PackageMeaning I)
+    List (ResolvedPackage × List Size) → List (PackageMeaning I)
   | [] => []
   | (filler, leading) :: rest =>
     (fun given values =>
-      (leading.mapM (strict own [])).bind fun sizes =>
+      (leading.mapM (sized own [])).bind fun sizes =>
         packageMeaning I filler (sizes ++ given) values) ::
       packageMeanings I own rest
 

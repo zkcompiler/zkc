@@ -1,96 +1,41 @@
 module
 
 public import Quod.Datum.Key
+public import Quod.Datum.Size
 
 /-!
 # Written types
 
-A written type is data. Its lengths and bounds are static expressions: they may mention the
-natural parameters of the definition and the public naturals in scope (the index of an
-enclosing loop, an argument of a family), so the type of what a round sends may change by
-round.
+A written type is data. Its lengths and bounds are sizes (`Quod.Datum.Size`): they may
+mention the natural parameters of the definition and the public naturals in scope, so the
+type of what a round sends may change by round. Two written types are compared as data and
+in no other way, because a size is one datum however it was built.
 
 A definition has two kinds of static parameters that a type can mention, each counted on its
 own: naturals, and families of types with an arity (a type parameter is a family of arity
 zero). Variables are positions, the innermost first; names are not part of a type.
 
-A static expression has two evaluations. The total one gives the sizes of types: a position
-out of range is zero, a subtraction stops at zero, and a division by zero is zero; a typed
-value computes through it at parameters that are variables, which is why it is total.
-`Ty.wellScoped` is the check that no position is out of range. A natural that is not the
-size of a type has the strict evaluation, `NatExpr.eval?`: it has a value only where no
-position is out of range, no subtraction goes below zero and no divisor is zero. The ground
-type of a written type at values of the parameters is in `Quod.Datum.Ground`.
+A sequence binds two public naturals for the type of its item: the position of the item,
+which is the innermost, and the number of items after it. The two add up to the length less
+one. A size has no subtraction, so what shrinks along a sequence is written with the second:
+the table of a round with `r` rounds after it has `2 ^ (r + 1)` entries. The rounds of a loop
+and of a search bind the same two (`Quod.Datum.Def`), and the state that they carry is
+written under the rounds done and the rounds left, which add up to the bound.
+
+`Ty.wellScoped` is the check that no position is out of range. The ground type of a written
+type at values of the parameters is in `Quod.Datum.Ground`.
 
 Records and variants are structural here. The names of fields and of cases are names, so they
 are outside the bytes; that two declared records with equal fields are different types is a
 rule of the source language.
 
-SKELETON: real. Owed: a static natural that is read from a table by a position (a schedule of
-rates or of fold sizes by round, which no closed expression gives); a bound that is known to
-be positive where it is written, so that a coin type with no value is refused by a check and
-not at a node of a run.
+SKELETON: real. Owed: a bound that is known to be positive where it is written, so that a
+coin type with no value is refused by a check and not at a node of a run.
 -/
 
 namespace Quod.Datum
 
 @[expose] public section
-
-/-! ## Static expressions -/
-
-/-- A natural that is known when the static parameters are: a length, a bound, an argument. -/
-inductive NatExpr where
-  | literal (value : Nat)
-  /-- A natural parameter of the definition, by its position among them. -/
-  | parameter (position : Nat)
-  /-- A public natural in scope, the innermost first. -/
-  | index (depth : Nat)
-  | add (left right : NatExpr)
-  /-- Subtraction that stops at zero. -/
-  | sub (left right : NatExpr)
-  | mul (left right : NatExpr)
-  /-- Division; zero when the divisor is zero. -/
-  | div (left right : NatExpr)
-  | pow (base exponent : NatExpr)
-  deriving DecidableEq
-
-/-- The value of a static expression at the natural parameters `naturals` and the public
-naturals `indices`. -/
-def NatExpr.eval (naturals indices : List Nat) : NatExpr → Nat
-  | .literal value => value
-  | .parameter position => naturals.getD position 0
-  | .index depth => indices.getD depth 0
-  | .add left right => left.eval naturals indices + right.eval naturals indices
-  | .sub left right => left.eval naturals indices - right.eval naturals indices
-  | .mul left right => left.eval naturals indices * right.eval naturals indices
-  | .div left right => left.eval naturals indices / right.eval naturals indices
-  | .pow base exponent => base.eval naturals indices ^ exponent.eval naturals indices
-
-/-- The value of a static expression where it has one: a position out of range, a subtraction
-below zero and a division by zero have none. Where it has one, it is the value that `eval`
-gives. A bound of a claim is evaluated so: a term that total evaluation would make zero could
-make the claim say more, or nothing. -/
-def NatExpr.eval? (naturals indices : List Nat) : NatExpr → Option Nat
-  | .literal value => some value
-  | .parameter position => naturals[position]?
-  | .index depth => indices[depth]?
-  | .add left right =>
-    (left.eval? naturals indices).bind fun first =>
-      (right.eval? naturals indices).map fun second => first + second
-  | .sub left right =>
-    (left.eval? naturals indices).bind fun first =>
-      (right.eval? naturals indices).bind fun second =>
-        if second ≤ first then some (first - second) else none
-  | .mul left right =>
-    (left.eval? naturals indices).bind fun first =>
-      (right.eval? naturals indices).map fun second => first * second
-  | .div left right =>
-    (left.eval? naturals indices).bind fun first =>
-      (right.eval? naturals indices).bind fun second =>
-        if second = 0 then none else some (first / second)
-  | .pow base exponent =>
-    (base.eval? naturals indices).bind fun first =>
-      (exponent.eval? naturals indices).map fun second => first ^ second
 
 /-! ## Types -/
 
@@ -99,22 +44,23 @@ inductive Ty where
   | bool
   | nat
   /-- The naturals below `bound`. -/
-  | bounded (bound : NatExpr)
+  | bounded (bound : Size)
   /-- A sequence of bytes of any length. -/
   | bytes
   /-- A primitive type of the vocabulary. -/
   | primitive (key : Key)
   /-- A sequence of `length` items. In `item` the position of the item is the innermost public
-  natural, so the type of an item may change with its position. -/
-  | sequence (item : Ty) (length : NatExpr)
+  natural and the number of items after it the next, so the type of an item may change with
+  its position. -/
+  | sequence (item : Ty) (length : Size)
   | tuple (items : List Ty)
   /-- One of the cases, by position. -/
   | variant (cases : List Ty)
   /-- A handle of an oracle message of a declared kind, at the kind's static arguments: its
   naturals, and its types (a kind's families take no argument). -/
-  | handle (kind : Key) (naturals : List NatExpr) (types : List Ty)
+  | handle (kind : Key) (naturals : List Size) (types : List Ty)
   /-- A family parameter of the definition, by its position among them, at arguments. -/
-  | parameter (position : Nat) (arguments : List NatExpr)
+  | parameter (position : Nat) (arguments : List Size)
 
 /-! ## Equality
 
@@ -209,33 +155,9 @@ instance : DecidableEq Ty := Ty.decEq
 
 A declared signature is written over its own static parameters. At a use it is read at the
 static arguments of the use, which are written in the scope of the use. Instantiation is on
-written types, so that two types are compared as data; that it agrees with evaluation in the
-environment is a theorem of the formal side. -/
-
-/-- The expression with each public natural at or beyond `cutoff` moved `amount` further out. -/
-def NatExpr.lift (amount cutoff : Nat) : NatExpr → NatExpr
-  | .literal value => .literal value
-  | .parameter position => .parameter position
-  | .index depth => .index (if depth < cutoff then depth else depth + amount)
-  | .add left right => .add (left.lift amount cutoff) (right.lift amount cutoff)
-  | .sub left right => .sub (left.lift amount cutoff) (right.lift amount cutoff)
-  | .mul left right => .mul (left.lift amount cutoff) (right.lift amount cutoff)
-  | .div left right => .div (left.lift amount cutoff) (right.lift amount cutoff)
-  | .pow base exponent => .pow (base.lift amount cutoff) (exponent.lift amount cutoff)
-
-/-- The expression, which stands under `depth` binders of its own, with each natural parameter
-and each public natural beyond those binders replaced. -/
-def NatExpr.replace (parameter index : Nat → NatExpr) (depth : Nat) : NatExpr → NatExpr
-  | .literal value => .literal value
-  | .parameter position => (parameter position).lift depth 0
-  | .index position =>
-    if position < depth then .index position else (index (position - depth)).lift depth 0
-  | .add left right => .add (left.replace parameter index depth) (right.replace parameter index depth)
-  | .sub left right => .sub (left.replace parameter index depth) (right.replace parameter index depth)
-  | .mul left right => .mul (left.replace parameter index depth) (right.replace parameter index depth)
-  | .div left right => .div (left.replace parameter index depth) (right.replace parameter index depth)
-  | .pow base exponent =>
-    .pow (base.replace parameter index depth) (exponent.replace parameter index depth)
+written types, and it builds each size by the operations of sizes, so that the type of a use
+is compared as data with the type that is written there; that it agrees with evaluation in
+the environment is a theorem of the formal side. -/
 
 mutual
 
@@ -246,7 +168,7 @@ def Ty.lift (amount cutoff : Nat) : Ty → Ty
   | .bounded bound => .bounded (bound.lift amount cutoff)
   | .bytes => .bytes
   | .primitive key => .primitive key
-  | .sequence item length => .sequence (item.lift amount (cutoff + 1)) (length.lift amount cutoff)
+  | .sequence item length => .sequence (item.lift amount (cutoff + 2)) (length.lift amount cutoff)
   | .tuple items => .tuple (Ty.liftAll amount cutoff items)
   | .variant cases => .variant (Ty.liftAll amount cutoff cases)
   | .handle kind sizes types =>
@@ -266,14 +188,14 @@ mutual
 
 /-- The type, under `depth` binders of its own, with each natural parameter and each public
 natural beyond those binders replaced. Family parameters stay. -/
-def Ty.replace (parameter index : Nat → NatExpr) (depth : Nat) : Ty → Ty
+def Ty.replace (parameter index : Nat → Size) (depth : Nat) : Ty → Ty
   | .bool => .bool
   | .nat => .nat
   | .bounded bound => .bounded (bound.replace parameter index depth)
   | .bytes => .bytes
   | .primitive key => .primitive key
   | .sequence item length =>
-    .sequence (item.replace parameter index (depth + 1)) (length.replace parameter index depth)
+    .sequence (item.replace parameter index (depth + 2)) (length.replace parameter index depth)
   | .tuple items => .tuple (Ty.replaceAll parameter index depth items)
   | .variant cases => .variant (Ty.replaceAll parameter index depth cases)
   | .handle kind sizes types =>
@@ -284,27 +206,38 @@ def Ty.replace (parameter index : Nat → NatExpr) (depth : Nat) : Ty → Ty
 termination_by structural type => type
 
 /-- The types of a list, with naturals replaced. -/
-def Ty.replaceAll (parameter index : Nat → NatExpr) (depth : Nat) : List Ty → List Ty
+def Ty.replaceAll (parameter index : Nat → Size) (depth : Nat) : List Ty → List Ty
   | [] => []
   | type :: rest => type.replace parameter index depth :: Ty.replaceAll parameter index depth rest
 termination_by structural types => types
 
 end
 
-/-- The type with its innermost public natural replaced by `replacement` and the others moved
-one inward: the item type of a sequence at a position, the state of a loop at a round. -/
-def Ty.atIndex (replacement : NatExpr) (type : Ty) : Ty :=
-  type.replace .parameter (fun | 0 => replacement | position + 1 => .index position) 0
+/-- The type with its two innermost public naturals replaced, the innermost by `done` and
+the next by `left`, and the others moved two inward: the item type of a sequence at a
+position with the items after it, the state of a loop at the rounds done and the rounds
+left. -/
+def Ty.atRound (done left : Size) (type : Ty) : Ty :=
+  type.replace .parameter
+    (fun | 0 => done | 1 => left | position + 2 => .index position) 0
 
-/-- The type with its innermost public natural replaced by its successor: the state of a loop
-at the next round, written at the round. -/
+/-- The type with its innermost public natural replaced by its successor: the state that a
+round gives, written at the round. A round has one more done than the rounds before it, and
+as many left as there are rounds after it. -/
 def Ty.atNext (type : Ty) : Ty :=
   type.replace .parameter
-    (fun | 0 => .add (.index 0) (.literal 1) | position + 1 => .index (position + 1)) 0
+    (fun | 0 => (Size.index 0).add (.literal 1) | position + 1 => .index (position + 1)) 0
+
+/-- The type with its second public natural replaced by its successor: the state that a
+round is given, written at the round. The rounds left before a round are the rounds after it
+and the round. -/
+def Ty.atCarried (type : Ty) : Ty :=
+  type.replace .parameter
+    (fun | 1 => (Size.index 1).add (.literal 1) | position => .index position) 0
 
 /-- The body of a family at arguments: its innermost public naturals are its arguments, the
 first outermost. -/
-def Ty.atArguments (arguments : List NatExpr) (body : Ty) : Ty :=
+def Ty.atArguments (arguments : List Size) (body : Ty) : Ty :=
   body.replace .parameter
     (fun position =>
       (arguments.reverse[position]?).getD (.index (position - arguments.length))) 0
@@ -313,14 +246,14 @@ mutual
 
 /-- The type, under `depth` binders of its own, with each natural parameter replaced and each
 family parameter that `family` gives a body replaced by that body at the arguments. -/
-def Ty.substitute (parameter : Nat → NatExpr) (family : Nat → Option Ty) (depth : Nat) : Ty → Ty
+def Ty.substitute (parameter : Nat → Size) (family : Nat → Option Ty) (depth : Nat) : Ty → Ty
   | .bool => .bool
   | .nat => .nat
   | .bounded bound => .bounded (bound.replace parameter .index depth)
   | .bytes => .bytes
   | .primitive key => .primitive key
   | .sequence item length =>
-    .sequence (item.substitute parameter family (depth + 1)) (length.replace parameter .index depth)
+    .sequence (item.substitute parameter family (depth + 2)) (length.replace parameter .index depth)
   | .tuple items => .tuple (Ty.substituteAll parameter family depth items)
   | .variant cases => .variant (Ty.substituteAll parameter family depth cases)
   | .handle kind sizes types =>
@@ -334,7 +267,7 @@ def Ty.substitute (parameter : Nat → NatExpr) (family : Nat → Option Ty) (de
 termination_by structural type => type
 
 /-- The types of a list, substituted. -/
-def Ty.substituteAll (parameter : Nat → NatExpr) (family : Nat → Option Ty) (depth : Nat) :
+def Ty.substituteAll (parameter : Nat → Size) (family : Nat → Option Ty) (depth : Nat) :
     List Ty → List Ty
   | [] => []
   | type :: rest =>
@@ -350,37 +283,10 @@ which the family's arguments are the innermost public naturals.
 The type is one that mentions no public natural of its own place: a parameter's or a result's
 type of a declaration, written over the declaration's static parameters only. Its instance
 may mention the public naturals of the place of use, through the arguments. A type under a
-binder of its own (the state of a loop at a round) is first taken at the round (`atIndex`). -/
-def Ty.instantiate (naturals : List NatExpr) (families : List Ty) (type : Ty) : Ty :=
-  type.substitute (fun position => naturals.getD position (.literal 0)) (families[·]?) 0
-
-/-! ## Shape -/
-
-mutual
-
-/-- Whether two types differ in static expressions only: the same forms, keys and family
-parameters, with any lengths, bounds and arguments. A value is given another type (`recast`)
-between two such types only, and fits there on a condition between numbers: a sequence of
-`n / 2 / 2` items is one of `n / 4` items; a Boolean is never a handle. -/
-def Ty.sameShape : Ty → Ty → Bool
-  | .bool, .bool | .nat, .nat | .bytes, .bytes | .bounded _, .bounded _ => true
-  | .primitive key, .primitive other => key == other
-  | .sequence item _, .sequence other _ => item.sameShape other
-  | .tuple items, .tuple others => Ty.sameShapeAll items others
-  | .variant cases, .variant others => Ty.sameShapeAll cases others
-  | .handle kind _ types, .handle other _ others => kind == other && Ty.sameShapeAll types others
-  | .parameter position _, .parameter other _ => position == other
-  | _, _ => false
-termination_by structural type => type
-
-/-- Whether the types of two lists have the same shapes, one by one. -/
-def Ty.sameShapeAll : List Ty → List Ty → Bool
-  | [], [] => true
-  | type :: rest, other :: others => type.sameShape other && Ty.sameShapeAll rest others
-  | _, _ => false
-termination_by structural types => types
-
-end
+binder of its own (the state of a loop at a round) is first taken at the round
+(`atRound`). -/
+def Ty.instantiate (naturals : List Size) (families : List Ty) (type : Ty) : Ty :=
+  type.substitute (fun position => naturals.getD position .zero) (families[·]?) 0
 
 /-! ## A written type that is data -/
 
@@ -429,15 +335,6 @@ end
 
 /-! ## The check of scope -/
 
-/-- Whether every position in the expression is in range: among `naturals` natural parameters
-and `indices` public naturals. -/
-def NatExpr.wellScoped (naturals indices : Nat) : NatExpr → Bool
-  | .literal _ => true
-  | .parameter position => position < naturals
-  | .index depth => depth < indices
-  | .add left right | .sub left right | .mul left right | .div left right | .pow left right =>
-    left.wellScoped naturals indices && right.wellScoped naturals indices
-
 mutual
 
 /-- Whether every position in the type is in range and every family has as many arguments as
@@ -449,7 +346,7 @@ def Ty.wellScoped (naturals : Nat) (families : List Nat) (indices : Nat) : Ty �
     sizes.all (·.wellScoped naturals indices) && Ty.wellScopedAll naturals families indices types
   | .bounded bound => bound.wellScoped naturals indices
   | .sequence item length =>
-    item.wellScoped naturals families (indices + 1) && length.wellScoped naturals indices
+    item.wellScoped naturals families (indices + 2) && length.wellScoped naturals indices
   | .tuple items => Ty.wellScopedAll naturals families indices items
   | .variant cases => Ty.wellScopedAll naturals families indices cases
   | .parameter position arguments =>

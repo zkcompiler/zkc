@@ -2,6 +2,7 @@ module
 
 public import Quod.Datum.Ground
 public import Quod.Datum.Resolved
+import Demonstrandum.Semantics.Types.Size
 
 /-!
 # Laws of written types
@@ -12,11 +13,13 @@ this side.
 A function that rewrites a written type has a law that says what the rewritten type evaluates
 to. Lifting moves public naturals out, and the lifted type read with naturals inserted there
 is the type read without them. Replacing naturals, under the binders of the type's own
-sequences, gives the type read at the values of the replacements; a type at an index, at the
-next round, and the body of a family at arguments are such replacements. Substitution also
-puts the bodies of some families in place, and gives the type read at families that are those
-bodies, evaluated where the type is read. Each law is stated under any number of the type's
-own binders, the public naturals of which lead the list.
+sequences, gives the type read at the values of the replacements; a type at a round, the
+state that a round gives and the state that it is given, and the body of a family at
+arguments are such replacements. Substitution also puts the bodies of some families in place,
+and gives the type read at families that are those bodies, evaluated where the type is read.
+Each law is stated under any number of the type's own binders, the public naturals of which
+lead the list. A sequence binds two: the position of its item and the number of items after
+it. Each law of a size that a law here rests on is in `Demonstrandum.Semantics.Types.Size`.
 
 A well-scoped type reads its naturals, its families and its public naturals within its scope
 only: at lists that agree there, it has one ground type, so it does not depend on what a list
@@ -33,8 +36,8 @@ item's type in the environment that the meaning of code in hand gives the item: 
 naturals beyond the instance's own and at the instance's families.
 
 The strict evaluation of a static expression, where it has a value, gives the value of the
-total one: so a bound that is evaluated strictly is the bound that the expression denotes,
-and is none where the total evaluation would have taken a default.
+total one: so the natural of an expression, evaluated strictly, is the natural that the
+expression denotes, and has none where the total evaluation would have taken a default.
 
 SKELETON: real. Every law here is proved.
 -/
@@ -82,34 +85,19 @@ private theorem getD_map_append_of_lt {α β : Type} (list : List α) (function 
   have mapped : position < (list.map function).length := by simpa using below
   rw [getD_append_left mapped, getD_map_of_lt list function below]
 
-/-! ## Lifting -/
+/-- Two sequences of one length are one ground type where their items are, position by
+position. -/
+private theorem sequence_congr {length length' : Nat} {item : Fin length → GroundTy}
+    {item' : Fin length' → GroundTy} (same : length = length')
+    (items : ∀ (position : Nat) (below : position < length),
+      item ⟨position, below⟩ = item' ⟨position, same ▸ below⟩) :
+    GroundTy.sequence length item = GroundTy.sequence length' item' := by
+  subst same
+  congr 1
+  funext position
+  exact items position.val position.isLt
 
-/-- A static expression with its public naturals from `cutoff` moved `amount` out, read where
-`amount` naturals are inserted at `cutoff`, is the expression read without them. -/
-theorem NatExpr.eval_lift (naturals : List Nat) (amount cutoff : Nat)
-    (before inserted after : List Nat) (cutoffIs : before.length = cutoff)
-    (amountIs : inserted.length = amount) (expression : NatExpr) :
-    (expression.lift amount cutoff).eval naturals (before ++ inserted ++ after) =
-      expression.eval naturals (before ++ after) := by
-  subst cutoffIs amountIs
-  induction expression with
-  | literal _ | parameter _ => rfl
-  | index depth =>
-    simp only [NatExpr.lift, NatExpr.eval, List.append_assoc]
-    split
-    · rename_i below
-      rw [getD_append_left below, getD_append_left below]
-    · rename_i above
-      have first : before.length ≤ depth + inserted.length := by omega
-      have second : inserted.length ≤ depth + inserted.length - before.length := by omega
-      have third : before.length ≤ depth := by omega
-      rw [getD_append_right first, getD_append_right second, getD_append_right third]
-      congr 1
-      omega
-  | add left right leftLaw rightLaw | sub left right leftLaw rightLaw
-  | mul left right leftLaw rightLaw | div left right leftLaw rightLaw
-  | pow left right leftLaw rightLaw =>
-    simp only [NatExpr.lift, NatExpr.eval, leftLaw, rightLaw]
+/-! ## Lifting -/
 
 mutual
 
@@ -124,14 +112,17 @@ theorem Ty.eval_lift (naturals : List Nat) (families : List (List Nat → Ground
     simp only [Ty.lift, Ty.eval]
   | .bounded bound, cutoff, before, cutoffIs => by
     simp only [Ty.lift, Ty.eval,
-      NatExpr.eval_lift naturals amount cutoff before inserted after cutoffIs amountIs bound]
+      Size.eval_lift naturals amount cutoff before inserted after cutoffIs amountIs bound]
   | .sequence item length, cutoff, before, cutoffIs => by
+    have lengthIs :=
+      Size.eval_lift naturals amount cutoff before inserted after cutoffIs amountIs length
     simp only [Ty.lift, Ty.eval]
-    exact GroundTy.sequence_congr
-      (NatExpr.eval_lift naturals amount cutoff before inserted after cutoffIs amountIs length)
-      fun position =>
-        Ty.eval_lift naturals families amount inserted after amountIs item (cutoff + 1)
-          (position.val :: before) (by simp [cutoffIs])
+    refine sequence_congr lengthIs fun position _ => ?_
+    dsimp only
+    rw [lengthIs]
+    exact Ty.eval_lift naturals families amount inserted after amountIs item (cutoff + 2)
+      (position :: (length.eval naturals (before ++ after) - position - 1) :: before)
+      (by simp [cutoffIs])
   | .tuple items, cutoff, before, cutoffIs => by
     simp only [Ty.lift, Ty.eval,
       Ty.evalAll_liftAll naturals families amount inserted after amountIs items cutoff before
@@ -142,12 +133,12 @@ theorem Ty.eval_lift (naturals : List Nat) (families : List (List Nat → Ground
         cutoffIs]
   | .handle _ sizes types, cutoff, before, cutoffIs => by
     simp only [Ty.lift, Ty.eval, List.map_map, Function.comp_def,
-      NatExpr.eval_lift naturals amount cutoff before inserted after cutoffIs amountIs,
+      Size.eval_lift naturals amount cutoff before inserted after cutoffIs amountIs,
       Ty.evalAll_liftAll naturals families amount inserted after amountIs types cutoff before
         cutoffIs]
   | .parameter _ arguments, cutoff, before, cutoffIs => by
     simp only [Ty.lift, Ty.eval, List.map_map, Function.comp_def,
-      NatExpr.eval_lift naturals amount cutoff before inserted after cutoffIs amountIs]
+      Size.eval_lift naturals amount cutoff before inserted after cutoffIs amountIs]
 termination_by structural type => type
 
 /-- The types of a list, lifted and read where naturals are inserted, are the types read
@@ -169,42 +160,11 @@ end
 
 /-! ## Replacing naturals -/
 
-/-- A static expression with its naturals replaced, read under `inner` public naturals of its
-own, is the expression read at the values of the replacements. -/
-theorem NatExpr.eval_replace (parameter index : Nat → NatExpr)
-    (naturals outer values outerValues : List Nat)
-    (naturalsAgree : ∀ position, (parameter position).eval naturals outer = values.getD position 0)
-    (indicesAgree :
-      ∀ position, (index position).eval naturals outer = outerValues.getD position 0)
-    (inner : List Nat) (expression : NatExpr) :
-    (expression.replace parameter index inner.length).eval naturals (inner ++ outer) =
-      expression.eval values (inner ++ outerValues) := by
-  induction expression with
-  | literal _ => rfl
-  | parameter position =>
-    simp only [NatExpr.replace, NatExpr.eval]
-    exact (NatExpr.eval_lift naturals inner.length 0 [] inner outer rfl rfl
-      (parameter position)).trans (naturalsAgree position)
-  | index position =>
-    simp only [NatExpr.replace]
-    split
-    · rename_i below
-      simp only [NatExpr.eval, getD_append_left below]
-    · rename_i above
-      refine (NatExpr.eval_lift naturals inner.length 0 [] inner outer rfl rfl
-        (index (position - inner.length))).trans ?_
-      simp only [List.nil_append, indicesAgree, NatExpr.eval,
-        getD_append_right (Nat.le_of_not_lt above)]
-  | add left right leftLaw rightLaw | sub left right leftLaw rightLaw
-  | mul left right leftLaw rightLaw | div left right leftLaw rightLaw
-  | pow left right leftLaw rightLaw =>
-    simp only [NatExpr.replace, NatExpr.eval, leftLaw, rightLaw]
-
 mutual
 
 /-- A type with its naturals replaced, read under `inner` public naturals of its own, is the
 type read at the values of the replacements. -/
-theorem Ty.eval_replace (parameter index : Nat → NatExpr) (naturals : List Nat)
+theorem Ty.eval_replace (parameter index : Nat → Size) (naturals : List Nat)
     (families : List (List Nat → GroundTy)) (outer values outerValues : List Nat)
     (naturalsAgree : ∀ position, (parameter position).eval naturals outer = values.getD position 0)
     (indicesAgree :
@@ -215,16 +175,18 @@ theorem Ty.eval_replace (parameter index : Nat → NatExpr) (naturals : List Nat
   | .bool, _ | .nat, _ | .bytes, _ | .primitive _, _ => by simp only [Ty.replace, Ty.eval]
   | .bounded bound, inner => by
     simp only [Ty.replace, Ty.eval,
-      NatExpr.eval_replace parameter index naturals outer values outerValues naturalsAgree
+      Size.eval_replace parameter index naturals outer values outerValues naturalsAgree
         indicesAgree inner bound]
   | .sequence item length, inner => by
+    have lengthIs := Size.eval_replace parameter index naturals outer values outerValues
+      naturalsAgree indicesAgree inner length
     simp only [Ty.replace, Ty.eval]
-    exact GroundTy.sequence_congr
-      (NatExpr.eval_replace parameter index naturals outer values outerValues naturalsAgree
-        indicesAgree inner length)
-      fun position =>
-        Ty.eval_replace parameter index naturals families outer values outerValues naturalsAgree
-          indicesAgree item (position.val :: inner)
+    refine sequence_congr lengthIs fun position _ => ?_
+    dsimp only
+    rw [lengthIs]
+    exact Ty.eval_replace parameter index naturals families outer values outerValues naturalsAgree
+      indicesAgree item
+      (position :: (length.eval values (inner ++ outerValues) - position - 1) :: inner)
   | .tuple items, inner => by
     simp only [Ty.replace, Ty.eval,
       Ty.evalAll_replaceAll parameter index naturals families outer values outerValues
@@ -235,19 +197,19 @@ theorem Ty.eval_replace (parameter index : Nat → NatExpr) (naturals : List Nat
         naturalsAgree indicesAgree cases inner]
   | .handle _ sizes types, inner => by
     simp only [Ty.replace, Ty.eval, List.map_map, Function.comp_def,
-      NatExpr.eval_replace parameter index naturals outer values outerValues naturalsAgree
+      Size.eval_replace parameter index naturals outer values outerValues naturalsAgree
         indicesAgree inner,
       Ty.evalAll_replaceAll parameter index naturals families outer values outerValues
         naturalsAgree indicesAgree types inner]
   | .parameter _ arguments, inner => by
     simp only [Ty.replace, Ty.eval, List.map_map, Function.comp_def,
-      NatExpr.eval_replace parameter index naturals outer values outerValues naturalsAgree
+      Size.eval_replace parameter index naturals outer values outerValues naturalsAgree
         indicesAgree inner]
 termination_by structural type => type
 
 /-- The types of a list with their naturals replaced are the types read at the values of the
 replacements. -/
-theorem Ty.evalAll_replaceAll (parameter index : Nat → NatExpr) (naturals : List Nat)
+theorem Ty.evalAll_replaceAll (parameter index : Nat → Size) (naturals : List Nat)
     (families : List (List Nat → GroundTy)) (outer values outerValues : List Nat)
     (naturalsAgree : ∀ position, (parameter position).eval naturals outer = values.getD position 0)
     (indicesAgree :
@@ -276,30 +238,43 @@ theorem Ty.evalAll_eq_map (naturals : List Nat) (families : List (List Nat → G
   | type :: rest => by
     simp only [Ty.evalAll, List.map_cons, Ty.evalAll_eq_map naturals families indices rest]
 
-/-- A type at an index is the type read with that index's value as its innermost public
-natural. -/
-theorem Ty.eval_atIndex (replacement : NatExpr) (type : Ty) (naturals : List Nat)
-    (families : List (List Nat → GroundTy)) (indices : List Nat) :
-    (type.atIndex replacement).eval naturals families indices =
-      type.eval naturals families (replacement.eval naturals indices :: indices) :=
-  Ty.eval_replace .parameter _ naturals families indices naturals _ (fun _ => rfl)
-    (fun | 0 => rfl | _ + 1 => rfl) type []
+/-! ## A type at a round
 
-/-- Types at an index are the types read with that index's value as their innermost public
-natural. -/
-theorem Ty.evalAll_atIndex (replacement : NatExpr) (types : List Ty) (naturals : List Nat)
+The rounds of a loop and of a search bind the same two public naturals as a sequence: the
+rounds done, which is the innermost, and the rounds after the round. -/
+
+/-- A type at a round is the type read with the values of the rounds done and the rounds left
+as its two innermost public naturals. -/
+theorem Ty.eval_atRound (done left : Size) (type : Ty) (naturals : List Nat)
     (families : List (List Nat → GroundTy)) (indices : List Nat) :
-    Ty.evalAll naturals families indices (types.map (Ty.atIndex replacement)) =
-      Ty.evalAll naturals families (replacement.eval naturals indices :: indices) types := by
-  simp only [Ty.evalAll_eq_map, List.map_map, Function.comp_def, Ty.eval_atIndex]
+    (type.atRound done left).eval naturals families indices =
+      type.eval naturals families
+        (done.eval naturals indices :: left.eval naturals indices :: indices) :=
+  Ty.eval_replace .parameter _ naturals families indices naturals _
+    (Size.eval_parameter naturals indices)
+    (fun | 0 => rfl | 1 => rfl | depth + 2 => Size.eval_index naturals indices depth) type []
+
+/-- Types at a round are the types read with the values of the rounds done and the rounds left
+as their two innermost public naturals. -/
+theorem Ty.evalAll_atRound (done left : Size) (types : List Ty) (naturals : List Nat)
+    (families : List (List Nat → GroundTy)) (indices : List Nat) :
+    Ty.evalAll naturals families indices (types.map (Ty.atRound done left)) =
+      Ty.evalAll naturals families
+        (done.eval naturals indices :: left.eval naturals indices :: indices) types := by
+  simp only [Ty.evalAll_eq_map, List.map_map, Function.comp_def, Ty.eval_atRound]
 
 /-- A type at the next round, read at a round, is the type read at the round after it. -/
 theorem Ty.eval_atNext (type : Ty) (naturals : List Nat) (families : List (List Nat → GroundTy))
     (round : Nat) (indices : List Nat) :
     type.atNext.eval naturals families (round :: indices) =
-      type.eval naturals families ((round + 1) :: indices) :=
-  Ty.eval_replace .parameter _ naturals families (round :: indices) naturals _ (fun _ => rfl)
-    (fun | 0 => rfl | _ + 1 => rfl) type []
+      type.eval naturals families ((round + 1) :: indices) := by
+  refine Ty.eval_replace .parameter _ naturals families (round :: indices) naturals _
+    (Size.eval_parameter naturals (round :: indices)) (fun position => ?_) type []
+  rcases position with _ | depth
+  · show ((Size.index 0).add (.literal 1)).eval naturals (round :: indices) = round + 1
+    rw [Size.eval_add, Size.eval_index, Size.eval_literal]
+    rfl
+  · exact Size.eval_index naturals (round :: indices) (depth + 1)
 
 /-- Types at the next round, read at a round, are the types read at the round after it. -/
 theorem Ty.evalAll_atNext (types : List Ty) (naturals : List Nat)
@@ -308,16 +283,41 @@ theorem Ty.evalAll_atNext (types : List Ty) (naturals : List Nat)
       Ty.evalAll naturals families ((round + 1) :: indices) types := by
   simp only [Ty.evalAll_eq_map, List.map_map, Function.comp_def, Ty.eval_atNext]
 
+/-- A type at the carried state, read at the rounds done and the rounds after a round, is the
+type read at the rounds done and one more left than there are rounds after. -/
+theorem Ty.eval_atCarried (type : Ty) (naturals : List Nat)
+    (families : List (List Nat → GroundTy)) (done after : Nat) (indices : List Nat) :
+    type.atCarried.eval naturals families (done :: after :: indices) =
+      type.eval naturals families (done :: (after + 1) :: indices) := by
+  refine Ty.eval_replace .parameter _ naturals families (done :: after :: indices) naturals _
+    (Size.eval_parameter naturals (done :: after :: indices)) (fun position => ?_) type []
+  rcases position with _ | _ | depth
+  · exact Size.eval_index naturals (done :: after :: indices) 0
+  · show ((Size.index 1).add (.literal 1)).eval naturals (done :: after :: indices) = after + 1
+    rw [Size.eval_add, Size.eval_index, Size.eval_literal]
+    rfl
+  · exact Size.eval_index naturals (done :: after :: indices) (depth + 2)
+
+/-- Types at the carried state, read at the rounds done and the rounds after a round, are the
+types read at the rounds done and one more left than there are rounds after. -/
+theorem Ty.evalAll_atCarried (types : List Ty) (naturals : List Nat)
+    (families : List (List Nat → GroundTy)) (done after : Nat) (indices : List Nat) :
+    Ty.evalAll naturals families (done :: after :: indices) (types.map Ty.atCarried) =
+      Ty.evalAll naturals families (done :: (after + 1) :: indices) types := by
+  simp only [Ty.evalAll_eq_map, List.map_map, Function.comp_def, Ty.eval_atCarried]
+
+/-! ## A family at arguments -/
+
 /-- The body of a family at arguments is the body read with the values of the arguments as its
 innermost public naturals, the first outermost. -/
-theorem Ty.eval_atArguments (arguments : List NatExpr) (body : Ty) (naturals : List Nat)
+theorem Ty.eval_atArguments (arguments : List Size) (body : Ty) (naturals : List Nat)
     (families : List (List Nat → GroundTy)) (indices : List Nat) :
     (body.atArguments arguments).eval naturals families indices =
       body.eval naturals families
         ((arguments.map (·.eval naturals indices)).reverse ++ indices) := by
   refine Ty.eval_replace .parameter _ naturals families indices naturals
-    ((arguments.map (·.eval naturals indices)).reverse ++ indices) (fun _ => rfl)
-    (fun position => ?_) body []
+    ((arguments.map (·.eval naturals indices)).reverse ++ indices)
+    (Size.eval_parameter naturals indices) (fun position => ?_) body []
   rw [← List.map_reverse]
   by_cases below : position < arguments.length
   · have reversed : position < arguments.reverse.length := by simpa using below
@@ -326,12 +326,13 @@ theorem Ty.eval_atArguments (arguments : List NatExpr) (body : Ty) (naturals : L
   · have reversed : arguments.reverse.length ≤ position := by simpa using below
     have mapped : (arguments.reverse.map (·.eval naturals indices)).length ≤ position := by
       simpa using reversed
-    rw [getD_append_right mapped, List.getElem?_eq_none reversed, Option.getD_none]
-    simp only [NatExpr.eval, List.length_map, List.length_reverse]
+    rw [getD_append_right mapped, List.getElem?_eq_none reversed, Option.getD_none,
+      Size.eval_index]
+    simp only [List.length_map, List.length_reverse]
 
 /-- Bodies of a family at arguments are the bodies read with the values of the arguments as
 their innermost public naturals. -/
-theorem Ty.evalAll_atArguments (arguments : List NatExpr) (bodies : List Ty)
+theorem Ty.evalAll_atArguments (arguments : List Size) (bodies : List Ty)
     (naturals : List Nat) (families : List (List Nat → GroundTy)) (indices : List Nat) :
     Ty.evalAll naturals families indices (bodies.map (Ty.atArguments arguments)) =
       Ty.evalAll naturals families
@@ -345,7 +346,7 @@ mutual
 /-- A type with its naturals and some of its families substituted, read under `inner` public
 naturals of its own, is the type read at the values of the naturals and at families that are
 the substituted bodies where there is one. -/
-theorem Ty.eval_substitute (parameter : Nat → NatExpr) (family : Nat → Option Ty)
+theorem Ty.eval_substitute (parameter : Nat → Size) (family : Nat → Option Ty)
     (naturals : List Nat) (families : List (List Nat → GroundTy)) (outer values : List Nat)
     (valueFamilies : List (List Nat → GroundTy))
     (naturalsAgree : ∀ position, (parameter position).eval naturals outer = values.getD position 0)
@@ -360,16 +361,18 @@ theorem Ty.eval_substitute (parameter : Nat → NatExpr) (family : Nat → Optio
   | .bool, _ | .nat, _ | .bytes, _ | .primitive _, _ => by simp only [Ty.substitute, Ty.eval]
   | .bounded bound, inner => by
     simp only [Ty.substitute, Ty.eval,
-      NatExpr.eval_replace parameter .index naturals outer values outer naturalsAgree
-        (fun _ => rfl) inner bound]
+      Size.eval_replace parameter .index naturals outer values outer naturalsAgree
+        (Size.eval_index naturals outer) inner bound]
   | .sequence item length, inner => by
+    have lengthIs := Size.eval_replace parameter .index naturals outer values outer
+      naturalsAgree (Size.eval_index naturals outer) inner length
     simp only [Ty.substitute, Ty.eval]
-    exact GroundTy.sequence_congr
-      (NatExpr.eval_replace parameter .index naturals outer values outer naturalsAgree
-        (fun _ => rfl) inner length)
-      fun position =>
-        Ty.eval_substitute parameter family naturals families outer values valueFamilies
-          naturalsAgree kept substituted item (position.val :: inner)
+    refine sequence_congr lengthIs fun position _ => ?_
+    dsimp only
+    rw [lengthIs]
+    exact Ty.eval_substitute parameter family naturals families outer values valueFamilies
+      naturalsAgree kept substituted item
+      (position :: (length.eval values (inner ++ outer) - position - 1) :: inner)
   | .tuple items, inner => by
     simp only [Ty.substitute, Ty.eval,
       Ty.evalAll_substituteAll parameter family naturals families outer values valueFamilies
@@ -380,8 +383,8 @@ theorem Ty.eval_substitute (parameter : Nat → NatExpr) (family : Nat → Optio
         naturalsAgree kept substituted cases inner]
   | .handle _ sizes types, inner => by
     simp only [Ty.substitute, Ty.eval, List.map_map, Function.comp_def,
-      NatExpr.eval_replace parameter .index naturals outer values outer naturalsAgree
-        (fun _ => rfl) inner,
+      Size.eval_replace parameter .index naturals outer values outer naturalsAgree
+        (Size.eval_index naturals outer) inner,
       Ty.evalAll_substituteAll parameter family naturals families outer values valueFamilies
         naturalsAgree kept substituted types inner]
   | .parameter position arguments, inner => by
@@ -390,8 +393,8 @@ theorem Ty.eval_substitute (parameter : Nat → NatExpr) (family : Nat → Optio
             (·.eval naturals (inner ++ outer)) =
           arguments.map (·.eval values (inner ++ outer)) := by
       simp only [List.map_map, Function.comp_def,
-        NatExpr.eval_replace parameter .index naturals outer values outer naturalsAgree
-          (fun _ => rfl) inner]
+        Size.eval_replace parameter .index naturals outer values outer naturalsAgree
+          (Size.eval_index naturals outer) inner]
     simp only [Ty.substitute]
     cases found : family position with
     | none => simp only [Ty.eval, argumentsAre, kept position found]
@@ -406,7 +409,7 @@ termination_by structural type => type
 
 /-- The types of a list, substituted, are the types read at the values of the naturals and at
 the substituted families. -/
-theorem Ty.evalAll_substituteAll (parameter : Nat → NatExpr) (family : Nat → Option Ty)
+theorem Ty.evalAll_substituteAll (parameter : Nat → Size) (family : Nat → Option Ty)
     (naturals : List Nat) (families : List (List Nat → GroundTy)) (outer values : List Nat)
     (valueFamilies : List (List Nat → GroundTy))
     (naturalsAgree : ∀ position, (parameter position).eval naturals outer = values.getD position 0)
@@ -433,7 +436,7 @@ end
 /-- A type with its naturals substituted and its families by the bodies of a list is the type
 at the values of the naturals and at the families of those bodies, followed by the families
 beyond them. -/
-theorem Ty.eval_substitute_bodies (parameter : Nat → NatExpr) (bodies : List Ty)
+theorem Ty.eval_substitute_bodies (parameter : Nat → Size) (bodies : List Ty)
     (naturals : List Nat) (families : List (List Nat → GroundTy)) (outer values : List Nat)
     (naturalsAgree : ∀ position, (parameter position).eval naturals outer = values.getD position 0)
     (type : Ty) (inner : List Nat) :
@@ -450,7 +453,8 @@ theorem Ty.eval_substitute_bodies (parameter : Nat → NatExpr) (bodies : List T
 /-! ## Scope
 
 A well-scoped expression or type reads its naturals, its families and its public naturals only
-within its scope: at two lists that agree there, it has one value. -/
+within its scope: at two lists that agree there, it has one value. A size has that law in
+`Demonstrandum.Semantics.Types.Size` (`Size.eval_congr`). -/
 
 /-- A well-scoped static expression has one value at two lists of naturals and two lists of
 public naturals that agree within its scope. -/
@@ -536,19 +540,22 @@ theorem Ty.eval_congr (naturalCount : Nat) (arities : List Nat)
   | .primitive _, _, _, _, _, _ => by simp only [Ty.eval]
   | .bounded bound, indexCount, indices, indices', indicesAgree, inScope => by
     simp only [Ty.wellScoped] at inScope
-    simp only [Ty.eval, NatExpr.eval_congr naturalCount indexCount naturals naturals' indices
-      indices' naturalsAgree indicesAgree bound inScope]
+    simp only [Ty.eval, Size.eval_congr naturalCount naturals naturals' naturalsAgree bound
+      indexCount indices indices' indicesAgree inScope]
   | .sequence item length, indexCount, indices, indices', indicesAgree, inScope => by
     simp only [Ty.wellScoped, Bool.and_eq_true] at inScope
     simp only [Ty.eval]
-    exact GroundTy.sequence_congr
-      (NatExpr.eval_congr naturalCount indexCount naturals naturals' indices indices'
-        naturalsAgree indicesAgree length inScope.2)
-      fun position =>
-        Ty.eval_congr naturalCount arities naturals naturals' families families' naturalsAgree
-          familiesAgree item (indexCount + 1) (position.val :: indices)
-          (position.val :: indices')
-          (fun | 0, _ => rfl | depth + 1, below => indicesAgree depth (by omega)) inScope.1
+    have lengthIs := Size.eval_congr naturalCount naturals naturals' naturalsAgree length
+      indexCount indices indices' indicesAgree inScope.2
+    refine sequence_congr lengthIs fun position _ => ?_
+    dsimp only
+    rw [lengthIs]
+    exact Ty.eval_congr naturalCount arities naturals naturals' families families' naturalsAgree
+      familiesAgree item (indexCount + 2)
+      (position :: (length.eval naturals' indices' - position - 1) :: indices)
+      (position :: (length.eval naturals' indices' - position - 1) :: indices')
+      (fun | 0, _ => rfl | 1, _ => rfl | depth + 2, below => indicesAgree depth (by omega))
+      inScope.1
   | .tuple items, indexCount, indices, indices', indicesAgree, inScope => by
     simp only [Ty.wellScoped] at inScope
     simp only [Ty.eval, Ty.evalAll_congr naturalCount arities naturals naturals' families
@@ -563,16 +570,16 @@ theorem Ty.eval_congr (naturalCount : Nat) (arities : List Nat)
     simp only [Ty.wellScoped, Bool.and_eq_true, List.all_eq_true] at inScope
     simp only [Ty.eval,
       List.map_congr_left fun size member =>
-        NatExpr.eval_congr naturalCount indexCount naturals naturals' indices indices'
-          naturalsAgree indicesAgree size (inScope.1 size member),
+        Size.eval_congr naturalCount naturals naturals' naturalsAgree size indexCount indices
+          indices' indicesAgree (inScope.1 size member),
       Ty.evalAll_congr naturalCount arities naturals naturals' families families' naturalsAgree
         familiesAgree types indexCount indices indices' indicesAgree inScope.2]
   | .parameter position arguments, indexCount, indices, indices', indicesAgree, inScope => by
     simp only [Ty.wellScoped, Bool.and_eq_true, beq_iff_eq, List.all_eq_true] at inScope
     simp only [Ty.eval]
     rw [List.map_congr_left fun argument member =>
-      NatExpr.eval_congr naturalCount indexCount naturals naturals' indices indices'
-        naturalsAgree indicesAgree argument (inScope.2 argument member)]
+      Size.eval_congr naturalCount naturals naturals' naturalsAgree argument indexCount indices
+        indices' indicesAgree (inScope.2 argument member)]
     exact familiesAgree position arguments.length inScope.1 _ (List.length_map _)
 termination_by structural type => type
 
@@ -783,7 +790,8 @@ theorem Ty.eval_atInstance (type : Ty) (own : Nat) (families : List Ty) (arities
   have substituted := Ty.eval_substitute_bodies (fun position => .parameter (position + own))
     families given anyFamilies indices (given.drop own)
     (fun position => by
-      simp only [NatExpr.eval, List.getD_eq_getElem?_getD, List.getElem?_drop, Nat.add_comm])
+      simp only [Size.eval_parameter, List.getD_eq_getElem?_getD, List.getElem?_drop,
+        Nat.add_comm])
     type []
   simp only [List.nil_append] at substituted
   refine substituted.trans (Ty.eval_congr_families naturalCount arities indexCount _ _ _ _
@@ -855,7 +863,7 @@ theorem Ty.evalAll_atInstance_append (types : List Ty) (own rest : List Nat) (fa
 
 /-- A type at leading naturals, in a place, is the type at the values of the leading naturals
 there followed by the naturals beyond the place's. -/
-theorem Ty.eval_atLeading (type : Ty) (place remaining : List Nat) (leading : List NatExpr)
+theorem Ty.eval_atLeading (type : Ty) (place remaining : List Nat) (leading : List Size)
     (leadingScoped : leading.all (·.wellScoped place.length 0) = true)
     (families : List (List Nat → GroundTy)) (indices : List Nat) :
     (type.atLeading place.length leading).eval (place ++ remaining) families indices =
@@ -865,20 +873,20 @@ theorem Ty.eval_atLeading (type : Ty) (place remaining : List Nat) (leading : Li
   by_cases below : position < leading.length
   · rw [getD_map_append_of_lt leading _ remaining below]
     simp only [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem below, Option.getD_some]
-    exact NatExpr.eval_congr place.length 0 _ _ _ _ (fun _ within => getD_append_left within)
-      (fun _ none => absurd none (Nat.not_lt_zero _)) _
+    exact Size.eval_congr place.length _ _ (fun _ within => getD_append_left within) _ 0 _ _
+      (fun _ none => absurd none (Nat.not_lt_zero _))
       (List.all_eq_true.mp leadingScoped _ (List.getElem_mem below))
   · have above : leading.length ≤ position := Nat.le_of_not_lt below
     have mapped : (leading.map (·.eval place [])).length ≤ position := by simpa using above
     rw [getD_append_right mapped]
     simp only [List.getD_eq_getElem?_getD, List.getElem?_eq_none above, Option.getD_none,
-      NatExpr.eval, List.length_map]
+      Size.eval_parameter, List.length_map]
     rw [List.getElem?_append_right (by omega), Nat.add_sub_cancel]
 
 /-- Types at leading naturals, in a place, are the types at the values of the leading naturals
 there followed by the naturals beyond the place's. -/
 theorem Ty.evalAll_atLeading (types : List Ty) (place remaining : List Nat)
-    (leading : List NatExpr) (leadingScoped : leading.all (·.wellScoped place.length 0) = true)
+    (leading : List Size) (leadingScoped : leading.all (·.wellScoped place.length 0) = true)
     (families : List (List Nat → GroundTy)) (indices : List Nat) :
     Ty.evalAll (place ++ remaining) families indices
         (types.map (Ty.atLeading place.length leading)) =
@@ -898,7 +906,7 @@ public section
 
 /-- The instance of a declaration's type, at the place of use, is the declaration's type at
 the values of the arguments there. `arities` are the arities of the declaration's families. -/
-theorem eval_instantiate (type : Ty) (naturals : List NatExpr) (families : List Ty)
+theorem eval_instantiate (type : Ty) (naturals : List Size) (families : List Ty)
     (arities : List Nat)
     (closed : type.wellScoped naturals.length arities 0 = true)
     (count : families.length = arities.length)
@@ -907,11 +915,13 @@ theorem eval_instantiate (type : Ty) (naturals : List NatExpr) (families : List 
       type.eval (naturals.map (·.eval useNaturals useIndices))
         (families.map (Ty.family useNaturals useFamilies useIndices)) [] := by
   have substituted := Ty.eval_substitute_bodies
-    (fun position => naturals.getD position (.literal 0)) families useNaturals useFamilies
+    (fun position => naturals.getD position .zero) families useNaturals useFamilies
     useIndices (naturals.map (·.eval useNaturals useIndices))
     (fun position => by
       simp only [List.getD_eq_getElem?_getD, List.getElem?_map]
-      cases naturals[position]? <;> rfl)
+      cases naturals[position]? with
+      | none => exact Size.eval_zero useNaturals useIndices
+      | some _ => rfl)
     type []
   simp only [List.nil_append] at substituted
   have mapped : (families.map (Ty.family useNaturals useFamilies useIndices)).length =
@@ -922,7 +932,7 @@ theorem eval_instantiate (type : Ty) (naturals : List NatExpr) (families : List 
 
 /-- The instances of the types of a declaration, at the place of use, are its types at
 the values of the arguments there. -/
-theorem evalAll_instantiate (types : List Ty) (naturals : List NatExpr) (families : List Ty)
+theorem evalAll_instantiate (types : List Ty) (naturals : List Size) (families : List Ty)
     (arities : List Nat)
     (closed : Ty.wellScopedAll naturals.length arities 0 types = true)
     (count : families.length = arities.length)
@@ -939,16 +949,18 @@ theorem evalAll_instantiate (types : List Ty) (naturals : List NatExpr) (familie
 /-- A type written over its own naturals and some families, with its naturals instantiated at
 naturals of a use and its families kept, is, read where the use runs, the type at the values
 of those naturals and at the families. -/
-theorem eval_instantiate_naturals (type : Ty) (sizes : List NatExpr) (naturalCount : Nat)
+theorem eval_instantiate_naturals (type : Ty) (sizes : List Size) (naturalCount : Nat)
     (arities : List Nat) (closed : type.wellScoped naturalCount arities 0 = true)
     (naturals : List Nat) (families : List (List Nat → GroundTy)) (indices : List Nat) :
     (Ty.instantiate sizes [] type).eval naturals families indices =
       type.eval (sizes.map (·.eval naturals indices)) families [] := by
-  have substituted := Ty.eval_substitute_bodies (fun position => sizes.getD position (.literal 0))
+  have substituted := Ty.eval_substitute_bodies (fun position => sizes.getD position .zero)
     [] naturals families indices (sizes.map (·.eval naturals indices))
     (fun position => by
       simp only [List.getD_eq_getElem?_getD, List.getElem?_map]
-      cases sizes[position]? <;> rfl)
+      cases sizes[position]? with
+      | none => exact Size.eval_zero naturals indices
+      | some _ => rfl)
     type []
   simp only [List.nil_append, List.map_nil, List.length_nil, List.drop_zero] at substituted
   exact substituted.trans (Ty.eval_append_indices naturalCount arities _ families [] indices type

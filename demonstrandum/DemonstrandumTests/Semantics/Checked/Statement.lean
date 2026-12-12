@@ -2,10 +2,11 @@ module
 
 import Demonstrandum.Semantics.Checked.Expression
 import Demonstrandum.Semantics.Checked.Operation
+import Demonstrandum.Semantics.Checked.Body
 
-/-! A checked expression and a checked operation, in a place with nothing bound: the laws
-applied to statements that the check passes, and the check refusing what the laws do not
-cover. -/
+/-! A checked expression, a checked operation and a checked loop over a sequence, in a place
+with nothing bound: the laws applied to statements that the check passes, and the check
+refusing what the laws do not cover. -/
 
 namespace DemonstrandumTests.Semantics.Checked.Statement
 
@@ -55,7 +56,7 @@ example : place.checkStatement sampling 0 []
 -- A pair of the two values in scope, bound at the pair of their types: its value reads there.
 example (bit : Bool) (number : Nat) (value : Val I.carrier)
     (gives : evalExpression I (environment I) [] [] [.bool bit, .nat number]
-      (.tuple [.nat, .bool]) (.tuple [1, 0]) = .ok value) :
+      (.tuple [1, 0]) = .ok value) :
     Reads I (.tuple [.nat, .bool]) value :=
   (checkExpression_safe I place [] (environment I) [] (fits I) [] [.bool, .nat]
     [.bool bit, .nat number] (.tuple [.nat, .bool]) (.tuple [1, 0]) (by decide +kernel)
@@ -66,7 +67,35 @@ example (bit : Bool) (number : Nat) (value : Val I.carrier)
 example : place.checkExpression 0 [] .nat (.natural (.parameter 0)) ≠ .ok () := by
   decide +kernel
 
-example : evalExpression I (environment I) [] [] [] .nat (.natural (.parameter 0)) =
+example : evalExpression I (environment I) [] [] [] (.natural (.parameter 0)) =
     .error .fault := rfl
+
+/-- A loop of three rounds over the sequence of three Booleans at position 0, from the natural
+at position 1: each round hands the state on and gives the round's item. In a round, value 0
+is the state and value 1 the item. -/
+def overBits (over : List Nat) : Statement :=
+  .loop (.tuple [.nat, .sequence .bool (.literal 3)]) (.literal 3) .nat 1 over .bool
+    (.mk [.compute (.tuple [.nat, .bool]) (.tuple [0, 1])] 0)
+
+/-- The types in scope of the loop: the sequence and the natural. -/
+def overScope : List Ty := [.sequence .bool (.literal 3), .nat]
+
+-- Where the values in scope read at their types, the check passes the loop, and the statement
+-- is safe where nothing is allowed and gives a value that reads at its type: its rounds find
+-- an item of the sequence at each round, at the item's type.
+example (values : List (Val I.carrier))
+    (typed : ReadsAll I (groundAll [] [] [] overScope) values) :
+    Safe I (keyed I (Interface.at [] ⟨[], []⟩).keys)
+      (Reads I ((Ty.tuple [.nat, .sequence .bool (.literal 3)]).eval [] [] []))
+      (evalStatement I (environment I) [] (overBits [0]) [] values) :=
+  checkStatement_safe I place [] (environment I) [] (fits I) (overBits [0]) ⟨[], []⟩ []
+    overScope values (by decide +kernel) typed
+
+-- A loop over the natural, which is no sequence, and over a position out of scope: the check
+-- refuses both.
+example : place.checkStatement ⟨[], []⟩ 0 overScope (overBits [1]) ≠ .ok () := by
+  decide +kernel
+example : place.checkStatement ⟨[], []⟩ 0 overScope (overBits [2]) ≠ .ok () := by
+  decide +kernel
 
 end DemonstrandumTests.Semantics.Checked.Statement

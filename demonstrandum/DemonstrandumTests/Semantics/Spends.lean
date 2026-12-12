@@ -1,10 +1,12 @@
 module
 
 import Demonstrandum.Semantics.Spends
+import Demonstrandum.Semantics.Types.Size
 
 /-!
 The law of the cost on code in hand with a package and a loop in it: five coins heard under a
-package that answers a coin heard with a sample, and then a coin drawn outside it. Its meaning
+package that answers a coin heard with a sample, in the rounds of a loop over a sequence of
+five items, and then a coin drawn outside it. Its meaning
 performs, at every interpretation and on every path, at most five samples and one coin drawn,
 and no coin heard: the package answers each.
 -/
@@ -30,7 +32,8 @@ def sampling : ResolvedPackage :=
           .mk [draws Core.sample, .compute (.tuple [unit, .bool]) (.tuple [1, 0])] 0)] }
     0 [] [] [] []
 
-/-- Five rounds under the package, each hearing a coin, and then a coin drawn. -/
+/-- Five rounds under the package, over a sequence of five items that the body under the
+package builds, each hearing a coin, and then a coin drawn. -/
 def heard : Def where
   vocabulary := vocabulary
   families := []
@@ -39,8 +42,9 @@ def heard : Def where
   packages := []
   signature := ⟨0, [], .bool, ⟨[], []⟩⟩
   body := .mk [.compute unit (.tuple []),
-    .run unit (.mk [.loop unit (.literal 5) unit 0 .bool
-      (.mk [draws Core.getCoin, .compute (.tuple [unit, .bool]) (.tuple [1, 0])] 0)] 0)
+    .run unit (.mk [.compute (.sequence unit (.literal 5)) (.sequence [0, 0, 0, 0, 0]),
+      .loop unit (.literal 5) unit 1 [0] .bool
+        (.mk [draws Core.getCoin, .compute (.tuple [unit, .bool]) (.tuple [1, 0])] 0)] 0)
       0 [.literal 0] [] 0,
     draws Core.coin] 0
 
@@ -95,9 +99,11 @@ theorem cost_le_budget (counted : Counted) : cost hand [] counted ≤ budget cou
   · by_cases coin : counted = .operation Core.coin.key
     · subst coin
       decide
-    · simp [budget, cost, costIn, hand, heard, sampling, packageCostsOf, packageCostIn, costBody,
-        costStatements, costStatement, sizesAt, draws, Cost.one, Package.body?, NatExpr.eval?,
-        sample, coin]
+    · have inScope : (Size.literal 0).wellScoped 0 0 = true := rfl
+      simp [budget, cost, costIn, hand, heard, sampling, packageCostsOf, packageCostIn, costBody,
+        costStatements, costStatement, sizesAt, draws, Cost.one, Package.body?, sample, coin,
+        inScope, Size.eval_literal]
+      intro
       rfl
 
 /-- So the meaning performs within the budget, at every interpretation and every value. -/

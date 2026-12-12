@@ -2,6 +2,7 @@ module
 
 import Demonstrandum.Semantics.Run
 import Demonstrandum.Semantics.Spec.Exits
+import Demonstrandum.Semantics.Types.Size
 
 /-! An oracle message in a run. The send of a kind is said in public: it is performed once, as
 the operation of the side that sends, and the side that hears gets the handle that was
@@ -39,9 +40,13 @@ def sends (payload : Fin 2 → Bool) : Operation I :=
 
 def gets (length : Nat) : Operation I := ⟨word.operation .receive, [length], [], rfl, ()⟩
 
+/-- The query of a word at a length, through a handle at that length, at a position below it:
+the node's handle is the handle's name, and its position is the position at the length that
+the kind's size has there. -/
 def asks (length : Nat) (handle : Handle key% "word" [length] []) (index : Fin length) :
     Operation I :=
-  ⟨word.operation .query, [length], [], rfl, (handle, index, ())⟩
+  ⟨word.operation .query, [length], [], rfl,
+    (⟨handle.name⟩, Fin.cast (Size.eval_parameter [length] [] 0).symm index, ())⟩
 
 def sender (payload : Fin 2 → Bool) : Process I Unit := do
   let _ : Handle key% "word" [2] [] ← perform (sends I payload)

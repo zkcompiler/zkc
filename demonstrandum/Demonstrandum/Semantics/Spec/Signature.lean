@@ -176,8 +176,8 @@ end
 
 /-- The three ends of a run that has no value. Code asks for two of them, the exits of the
 datum: a rejection, which is the verdict false, and a stop, where a domain condition of the
-run failed (a guarded function outside its domain, a subtraction below zero, a recast between
-types that are not one type at these naturals, a coin type with no value). The third is the
+run failed (a guarded function outside its domain, a subtraction below zero in a natural of
+a value, a coin type with no value). The third is the
 interpreter's own: a *fault*, where the code or what it was given is not what a check of the
 written code and of its instance accepts (a position out of scope, a value of another form, a
 key with no declaration, an operation outside the interface, a count of naturals or of values
@@ -310,19 +310,61 @@ and of a coin from the interpretation's formats of the primitive types. -/
 def sequenceItem (carrier : Carriers) : FunctionMeaning carrier Core.sequenceItem :=
   fun _ arguments => arguments.1 arguments.2.1
 
+/-- The length that `sequence.get` declares, as terms: the position, the items after it, and
+one. -/
+private theorem sequenceGet_length :
+    ((Size.parameter 0).add (.parameter 1)).add (.literal 1) =
+      .mk [.mk 1 [] (.mk []), .mk 1 [.parameter 0] (.mk []), .mk 1 [.parameter 1] (.mk [])] := by
+  decide +kernel
+
+/-- The position that `sequence.get` reads is below the length that it declares. -/
+theorem sequenceGet_below (naturals : List Nat) :
+    naturals.getD 0 0 <
+      (((Size.parameter 0).add (.parameter 1)).add (.literal 1)).eval naturals [] := by
+  rw [sequenceGet_length]
+  simp only [Size.eval, Term.evalAll, Term.eval, Atom.evalAll, Atom.eval]
+  omega
+
+/-- The type of the item that `sequence.get` reads is the type that it declares for its
+result: the family at the items after the position and the position. -/
+theorem sequenceGet_item (statics : Statics) :
+    (Ty.parameter 0 [.index 1, .index 0]).eval statics.naturals statics.families
+        [statics.naturals.getD 0 0,
+          (((Size.parameter 0).add (.parameter 1)).add (.literal 1)).eval statics.naturals [] -
+            statics.naturals.getD 0 0 - 1] =
+      statics.ground Core.sequenceGet.result := by
+  have index : ∀ (depth : Nat) (indices : List Nat),
+      (Size.index depth).eval statics.naturals indices = indices.getD depth 0 := by
+    intro depth indices
+    simp [Size.index, Size.atom, Size.zero, Size.eval, Term.evalAll, Term.eval, Atom.evalAll,
+      Atom.eval]
+  have parameter : ∀ position : Nat,
+      (Size.parameter position).eval statics.naturals [] =
+        statics.naturals.getD position 0 := by
+    intro position
+    simp [Size.parameter, Size.atom, Size.zero, Size.eval, Term.evalAll, Term.eval,
+      Atom.evalAll, Atom.eval]
+  rw [sequenceGet_length]
+  simp only [Statics.ground, Core.sequenceGet, Ty.eval, List.map, index, parameter,
+    Size.eval, Term.evalAll, Term.eval, Atom.evalAll, Atom.eval, List.getD_cons_zero,
+    List.getD_cons_succ]
+  simp only [Nat.mul_one, Nat.one_mul, Nat.pow_zero, Nat.add_zero]
+  have after : 1 + (statics.naturals.getD 0 0 + statics.naturals.getD 1 0) -
+      statics.naturals.getD 0 0 - 1 = statics.naturals.getD 1 0 := by omega
+  rw [after]
+
 /-- The item of a sequence at a position that is known statically, where the item's type may
-depend on the position; none where the position is not below the length. -/
+depend on the position and on the number of items after it. The sequence has the position,
+the items after it and one more item, so the position is below its length. -/
 def sequenceGet (carrier : Carriers) : FunctionMeaning carrier Core.sequenceGet :=
   fun statics arguments =>
-    if below : (NatExpr.parameter 1).eval statics.naturals [] <
-        (NatExpr.parameter 0).eval statics.naturals [] then
-      some (arguments.1 ⟨(NatExpr.parameter 1).eval statics.naturals [], below⟩)
-    else none
+    cast (congrArg (El carrier) (sequenceGet_item statics))
+      (arguments.1 ⟨statics.naturals.getD 0 0, sequenceGet_below statics.naturals⟩)
 
 /-- The profile of a use of a format: its one natural, which says which format of each
 primitive type is meant. -/
 def Statics.profile (statics : Statics) : Nat :=
-  (NatExpr.parameter 0).eval statics.naturals []
+  statics.naturals.getD 0 0
 
 /-- A value as bytes, in the format of its type at the profile. A handle is written as
 nothing. -/

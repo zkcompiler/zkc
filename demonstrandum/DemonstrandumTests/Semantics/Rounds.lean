@@ -2,11 +2,19 @@ module
 
 import Demonstrandum.Semantics.Run
 import Demonstrandum.Semantics.Spec.Exits
+import Demonstrandum.Semantics.Signature
+import Demonstrandum.Semantics.Spec.Eval
+import Quod.Datum.Check.Code
+import DemonstrandumTests.Support.KernelRfl
 
 /-! The two shapes of a loop. A loop to its bound passes a state on and gives an item of each
 round. A search ends at the first round that gives a result, does no round after it, and
 gives the last state where no round ends it. A signer that retries: each attempt runs under a
-transcript of its own, and only what the attempt that succeeded said is said in public. -/
+transcript of its own, and only what the attempt that succeeded said is said in public.
+
+The rounds of code: checked definitions whose rounds read sequences, run by the kernel. A
+round has the rounds done and the rounds after it, and the items at the round of the
+sequences that it is over; a sequence with no item at a round ends the run with a fault. -/
 
 namespace DemonstrandumTests.Semantics.Rounds
 
@@ -155,5 +163,81 @@ example : (simulateQ (exits I) (retries I 1)).run = pure (.error .stop) := rfl
 example : link [0] [1] (retries I (2 ^ 64)) (checks I) = (do
     let _ : Unit ← perform (sayBoth I true false)
     pure ((true, false), true)) := rfl
+
+/-! ## The rounds of code -/
+
+/-- A row of a round: the rounds done, the rounds after, the item of the first sequence and
+the item of the second. -/
+def row : Ty := .tuple [.nat, .nat, .nat, .bool]
+
+/-- A loop over two sequences at once, of naturals and of Booleans, as many items as the
+natural says. Each round gives its row and hands the state on. The parameters are the two
+sequences and the state, the last nearest; in a round, value 0 is the state, value 1 the item
+of the Booleans and value 2 the item of the naturals. -/
+def both : Def where
+  vocabulary := vocabulary
+  families := []
+  interfaces := []
+  slots := []
+  packages := []
+  signature := ⟨1, [.sequence .nat (.parameter 0), .sequence .bool (.parameter 0), .bool],
+    .tuple [.bool, .sequence row (.parameter 0)], ⟨[], []⟩⟩
+  body := .mk [
+    .loop (.tuple [.bool, .sequence row (.parameter 0)]) (.parameter 0) .bool 0 [2, 1] row
+      (.mk [
+        .compute .nat (.natural (.index 0)),
+        .compute .nat (.natural (.index 1)),
+        .compute row (.tuple [1, 0, 4, 3]),
+        .compute (.tuple [.bool, row]) (.tuple [3, 0])] 0)] 0
+
+example : both.check = .ok () := rfl
+
+-- Three rounds: each row has the rounds done, the rounds after and the two items at the round.
+example (start : Val I.carrier) :
+    eval I ⟨[], [], []⟩ both [3]
+        [.sequence #[.nat 5, .nat 6, .nat 7], .sequence #[.bool true, .bool false, .bool true],
+          start] =
+      pure (.tuple [start, .sequence #[
+        .tuple [.nat 0, .nat 2, .nat 5, .bool true],
+        .tuple [.nat 1, .nat 1, .nat 6, .bool false],
+        .tuple [.nat 2, .nat 0, .nat 7, .bool true]]]) := by kernel_rfl
+
+-- A sequence that is shorter than the bound: the first two rounds run, and the third, at which
+-- the sequence has no item, ends the run with a fault.
+example (start : Val I.carrier) :
+    eval I ⟨[], [], []⟩ both [3]
+        [.sequence #[.nat 5, .nat 6], .sequence #[.bool true, .bool false, .bool true], start] =
+      exit .fault :=
+  eq_exit_of_exitAt (by kernel_rfl)
+
+/-- A search over a sequence of three Booleans from a natural: it ends at the first round whose
+item is true, with the rounds done as its result, and where none is, with the state. In a
+round, value 0 is the state and value 1 the item. -/
+def find : Def where
+  vocabulary := vocabulary
+  families := []
+  interfaces := []
+  slots := []
+  packages := []
+  signature := ⟨0, [.sequence .bool (.literal 3), .nat], .variant [.nat, .nat], ⟨[], []⟩⟩
+  body := .mk [
+    .search (.variant [.nat, .nat]) (.literal 3) .nat 0 [1] .nat
+      (.mk [
+        .compute .nat (.natural (.index 0)),
+        .branch (.variant [.nat, .nat]) .boolean 2 [
+          .mk [.compute (.variant [.nat, .nat]) (.inject 0 1)] 0,
+          .mk [.compute (.variant [.nat, .nat]) (.inject 1 0)] 0]] 0)] 0
+
+example : find.check = .ok () := rfl
+
+-- The item at the second round is the first that is true: the result is that round.
+example :
+    eval I ⟨[], [], []⟩ find [] [.sequence #[.bool false, .bool true, .bool true], .nat 9] =
+      pure (.inject 1 (.nat 1)) := by kernel_rfl
+
+-- No item is true: the state after the last round.
+example :
+    eval I ⟨[], [], []⟩ find [] [.sequence #[.bool false, .bool false, .bool false], .nat 9] =
+      pure (.inject 0 (.nat 9)) := by kernel_rfl
 
 end DemonstrandumTests.Semantics.Rounds

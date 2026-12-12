@@ -7,6 +7,7 @@ import Demonstrandum.Semantics.Instantiate
 import Demonstrandum.Semantics.Checked.SafeLaws
 import Demonstrandum.Semantics.Checked.Reads
 import Demonstrandum.Semantics.Steps
+import Demonstrandum.Semantics.Types.Size
 public import Demonstrandum.Semantics.Checked.Safe
 
 /-!
@@ -59,52 +60,122 @@ theorem mem_at_keys_append {allowed : Interface} {more : List OperationKey}
 
 /-! ## The values in scope of a round
 
-A loop and a search add the round as the innermost public natural, and the types of the
-values around them are lifted one outward. Read at the round, each lifted type is the type
-that it was read at outside. -/
+A loop and a search add two public naturals, the rounds done and the rounds after the round,
+and the types of the values around them are lifted two outward. Read at the round, each lifted
+type is the type that it was read at outside. The carried state is given at one more left
+than there are rounds after the round, and the items at the round of the sequences that the
+rounds read are at the types that the sequences give them at the round. -/
 
-/-- The values in scope read, in a round, at the state and at the lifted types in scope where
-the carried state reads at the state at the round and the values read at the types outside. -/
+/-- The values in scope of a round read at the carried state's type, the items' types and the
+lifted types in scope, at the rounds done and the rounds after: where the carried value reads
+at the state with one more left than there are rounds after, the items read at their types
+there, and the values read at the types outside. -/
 theorem readsAll_round (naturals : List Nat) (families : List (List Nat → GroundTy))
     (indices : List Nat) (context : List Ty) (values : List (Val I.carrier)) (state : Ty)
-    (round : Nat) (carried : Val I.carrier)
-    (good : Reads I (state.eval naturals families (round :: indices)) carried)
+    (items : List Ty) (done after : Nat) (carried : Val I.carrier)
+    (found : List (Val I.carrier))
+    (good : Reads I (state.eval naturals families (done :: (after + 1) :: indices)) carried)
+    (itemsRead : ReadsAll I (groundAll naturals families (done :: after :: indices) items) found)
     (typed : ReadsAll I (groundAll naturals families indices context) values) :
-    ReadsAll I (groundAll naturals families (round :: indices)
-      (state :: context.map (·.lift 1 0))) (carried :: values) := by
+    ReadsAll I (groundAll naturals families (done :: after :: indices)
+      (state.atCarried :: items.reverse ++ context.map (·.lift 2 0)))
+      (carried :: found.reverse ++ values) := by
   have lifted : ∀ type : Ty,
-      (type.lift 1 0).eval naturals families (round :: indices) =
+      (type.lift 2 0).eval naturals families (done :: after :: indices) =
         type.eval naturals families indices :=
-    fun type => Ty.eval_lift naturals families 1 [round] indices rfl type 0 [] rfl
-  refine (readsAll_cons I).mpr ⟨good, ?_⟩
-  simpa only [groundAll, List.map_map, Function.comp_def, lifted] using typed
+    fun type => Ty.eval_lift naturals families 2 [done, after] indices rfl type 0 [] rfl
+  simp only [groundAll, List.map_append, List.map_cons]
+  refine readsAll_append I ((readsAll_cons I).mpr ⟨?_, ?_⟩) ?_
+  · rw [Ty.eval_atCarried]
+    exact good
+  · simpa only [groundAll, List.map_reverse] using itemsRead.reverse I
+  · simpa only [List.map_map, Function.comp_def, lifted] using typed
+
+/-- The items at a position of a sequence and of other values that have items there are the
+sequence's item there and the others' items. -/
+private theorem itemsAt_cons {carrier : Key → Type} (items : Array (Val carrier))
+    (others found : List (Val carrier)) (position : Nat) (below : position < items.size)
+    (foundAt : itemsAt others position = some found) :
+    itemsAt (.sequence items :: others) position = some (items[position] :: found) := by
+  unfold itemsAt at foundAt ⊢
+  rw [List.mapM_cons, foundAt]
+  simp [Array.getElem?_eq_getElem below]
+
+/-- The sequences that the rounds of a loop or a search read, where the check found each a
+sequence of as many items as the bound: they are in scope, and at each round below the bound
+their items at the round are there and read at the items' types at the round. -/
+theorem itemsOver_reads (naturals : List Nat) (families : List (List Nat → GroundTy))
+    (indices : List Nat) (context : List Ty) (values : List (Val I.carrier)) (bound : Size)
+    (typed : ReadsAll I (groundAll naturals families indices context) values) :
+    (over : List Nat) → (items : List Ty) → itemsOver context bound over = some items →
+    ∃ read, valuesAt values over = some read ∧
+      ∀ round, round < bound.eval naturals indices →
+        ∃ found, itemsAt read round = some found ∧
+          ReadsAll I (groundAll naturals families
+            (round :: (bound.eval naturals indices - round - 1) :: indices) items) found
+  | [], items, overIs => by
+    simp only [itemsOver, Option.some.injEq] at overIs
+    subst overIs
+    exact ⟨[], rfl, fun _ _ => ⟨[], rfl, readsAll_nil I⟩⟩
+  | position :: rest, items, overIs => by
+    simp only [itemsOver] at overIs
+    split at overIs
+    · rename_i item length others typeAt restIs
+      split at overIs
+      · rename_i same
+        simp only [Option.some.injEq] at overIs
+        subst overIs same
+        obtain ⟨sequence, sequenceAt, sequenceReads⟩ := typed.at I position
+          ((Ty.sequence item length).eval naturals families indices)
+          (by simp [groundAll, typeAt])
+        obtain ⟨read, readAt, roundsRead⟩ :=
+          itemsOver_reads naturals families indices context values length typed rest others
+            restIs
+        simp only [Ty.eval] at sequenceReads
+        obtain ⟨array, rfl, size, arrayReads⟩ := (reads_sequence I).mp sequenceReads
+        refine ⟨.sequence array :: read, by simp [valuesAt, sequenceAt, readAt],
+          fun round below => ?_⟩
+        obtain ⟨found, foundAt, foundReads⟩ := roundsRead round below
+        refine ⟨array[round]'(size ▸ below) :: found, ?_, ?_⟩
+        · exact itemsAt_cons array read found round (size ▸ below) foundAt
+        · exact (readsAll_cons I).mpr ⟨arrayReads ⟨round, below⟩, foundReads⟩
+      · cases overIs
+    · cases overIs
 
 /-! ## A statement that holds a body -/
 
-/-- A checked loop, where its body is safe in each round, is safe and gives the pair of the
-last state and the items. -/
+/-- A checked loop, where its body is safe at what each round has in scope, is safe and gives
+the pair of the last state and the items. -/
 theorem loop_safe (place : Place) (bindings : List (List OperationKey))
     (environment : Environment I) (naturals : List Nat)
     (fits : Fits I place bindings environment naturals) (allowed : Interface)
     (indices : List Nat) (context : List Ty) (values : List (Val I.carrier))
-    (type : Ty) (bound : NatExpr) (state : Ty) (initial : Nat) (item : Ty) (body : Body)
+    (type : Ty) (bound : Size) (state : Ty) (initial : Nat) (over : List Nat) (item : Ty)
+    (body : Body)
     (checked : place.checkStatement allowed indices.length context
-      (.loop type bound state initial item body) = .ok ())
+      (.loop type bound state initial over item body) = .ok ())
     (typed : ReadsAll I (groundAll naturals environment.families indices context) values)
-    (round : ∀ (index : Nat) (carried : Val I.carrier) (found : Ty),
-      place.checkBody allowed (index :: indices).length (state :: context.map (·.lift 1 0)) body =
-        .ok found →
-      ReadsAll I (groundAll naturals environment.families (index :: indices)
-        (state :: context.map (·.lift 1 0))) (carried :: values) →
+    (round : ∀ (items : List Ty), itemsOver context bound over = some items →
+      ∀ (done after : Nat) (carried : Val I.carrier) (itemValues : List (Val I.carrier))
+        (found : Ty),
+      place.checkBody allowed (done :: after :: indices).length
+        (state.atCarried :: items.reverse ++ context.map (·.lift 2 0)) body = .ok found →
+      ReadsAll I (groundAll naturals environment.families (done :: after :: indices)
+        (state.atCarried :: items.reverse ++ context.map (·.lift 2 0)))
+        (carried :: itemValues.reverse ++ values) →
       Safe I (keyed I (allowed.at bindings).keys)
-        (Reads I (found.eval naturals environment.families (index :: indices)))
-        (evalBody I environment naturals body (index :: indices) (carried :: values))) :
+        (Reads I (found.eval naturals environment.families (done :: after :: indices)))
+        (evalBody I environment naturals body (done :: after :: indices)
+          (carried :: itemValues.reverse ++ values))) :
     Safe I (keyed I (allowed.at bindings).keys)
       (Reads I (type.eval naturals environment.families indices))
-      (evalStatement I environment naturals (.loop type bound state initial item body) indices
-        values) := by
+      (evalStatement I environment naturals (.loop type bound state initial over item body)
+        indices values) := by
   simp only [Place.checkStatement] at checked
   obtain ⟨⟨⟩, rules, checked⟩ := ok_of_bind checked
+  split at checked
+  · cases checked
+  rename_i items overIs
   obtain ⟨found, bodyChecked, roundRule⟩ := ok_of_bind checked
   have rules := holds_of_firstRefused _ rules
   have roundRule := holds_of_firstRefused _ roundRule
@@ -112,85 +183,86 @@ theorem loop_safe (place : Place) (bindings : List (List OperationKey))
   obtain ⟨boundWritten, -, -, initialRule, typeRule⟩ := rules
   subst roundRule typeRule
   obtain ⟨start, startAt, startReads⟩ := typed.at I initial
-    ((state.atIndex (.literal 0)).eval naturals environment.families indices)
+    ((state.atRound (.literal 0) bound).eval naturals environment.families indices)
     (by simp [groundAll, initialRule])
-  rw [Ty.eval_atIndex] at startReads
-  have boundWritten' : bound.wellScoped naturals.length indices.length = true := by
-    rw [fits.naturals]; exact boundWritten
-  obtain ⟨stops, gives⟩ := strict_of_wellScoped naturals indices bound boundWritten'
+  rw [Ty.eval_atRound, Size.eval_literal] at startReads
+  have counted := sized_of_wellScoped naturals indices bound
+    (by rw [fits.naturals]; exact boundWritten)
+  obtain ⟨read, readAt, roundsRead⟩ := itemsOver_reads I naturals environment.families indices
+    context values bound typed over items overIs
   rw [evalStatement_loop]
-  simp only [loopMeaning]
-  split
-  next start' count block =>
-    cases counted : strict naturals indices bound with
-    | error which => simp [startAt, counted, inScope, bind, Except.bind] at block
-    | ok size =>
-      have sizeIs := gives size counted
-      subst sizeIs
-      simp only [startAt, counted, inScope, bind, Except.bind, pure, Except.pure,
-        Except.ok.injEq, Prod.mk.injEq] at block
-      obtain ⟨rfl, rfl⟩ := block
-      refine safe_map I (mid := fun result =>
-          Reads I (state.eval naturals environment.families
-            (bound.eval naturals indices :: indices)) result.1 ∧
-          ∀ position, Reads I (item.eval naturals environment.families (position.val :: indices))
-            (result.2 position)) ?_ ?_
-      · refine safe_rounds I (bound.eval naturals indices) _
-          (fun round carried =>
-            Reads I (state.eval naturals environment.families (round :: indices)) carried)
-          (fun round produced =>
-            Reads I (item.eval naturals environment.families (round.val :: indices)) produced)
-          ?_ start startReads
-        intro index carried good
-        refine safe_bind I (round index.val carried _ bodyChecked
-          (readsAll_round I naturals environment.families indices context values state index.val
-            carried good typed)) ?_
-        intro value reads
-        simp only [Ty.eval, Ty.evalAll, Ty.eval_atNext] at reads
-        obtain ⟨items, rfl, itemsRead⟩ := (reads_tuple I).mp reads
-        have count := itemsRead.length_eq I
-        rcases items with _ | ⟨next, _ | ⟨produced, _ | ⟨_, _⟩⟩⟩ <;> simp at count
-        obtain ⟨nextReads, rest⟩ := (readsAll_cons I).mp itemsRead
-        obtain ⟨producedReads, -⟩ := (readsAll_cons I).mp rest
-        exact safe_pure I ⟨nextReads, producedReads⟩
-      · rintro ⟨last, produced⟩ ⟨lastReads, producedRead⟩
-        simp only [Ty.eval, Ty.evalAll, Ty.eval_atIndex]
-        refine (reads_tuple I).mpr ⟨_, rfl, (readsAll_cons I).mpr ⟨lastReads,
-          (readsAll_cons I).mpr ⟨(reads_sequence I).mpr ⟨_, rfl, Array.size_ofFn,
-            fun position => ?_⟩, readsAll_nil I⟩⟩⟩
-        simpa [Array.getElem_ofFn] using producedRead position
-  next which block =>
-    cases counted : strict naturals indices bound with
-    | ok size => simp [startAt, counted, inScope, bind, Except.bind, pure, Except.pure] at block
-    | error stopped =>
-      simp only [startAt, counted, inScope, bind, Except.bind, Except.error.injEq] at block
-      subst block
-      exact safe_exit I (by rw [stops _ counted]; decide)
+  simp only [loopMeaning, startAt, counted, readAt, inScope, bind, Except.bind, pure,
+    Except.pure]
+  simp only [Ty.eval, Ty.evalAll, Ty.eval_atRound, Size.eval_literal]
+  generalize bound.eval naturals indices = count at roundsRead startReads ⊢
+  refine safe_map I (mid := fun result =>
+      Reads I (state.eval naturals environment.families (count :: (count - count) :: indices))
+        result.1 ∧
+      ∀ position : Fin count, Reads I (item.eval naturals environment.families
+        (position.val :: (count - position.val - 1) :: indices)) (result.2 position)) ?_ ?_
+  · refine safe_rounds I count _
+      (fun done carried => Reads I
+        (state.eval naturals environment.families (done :: (count - done) :: indices)) carried)
+      (fun done produced => Reads I (item.eval naturals environment.families
+        (done.val :: (count - done.val - 1) :: indices)) produced)
+      ?_ start (by simpa using startReads)
+    intro done carried good
+    obtain ⟨found, foundAt, foundReads⟩ := roundsRead done.val done.isLt
+    have below := done.isLt
+    simp only [foundAt]
+    refine safe_bind I (round items overIs done.val (count - done.val - 1) carried found _
+      bodyChecked (readsAll_round I naturals environment.families indices context values state
+        items done.val (count - done.val - 1) carried found
+        (by rw [show count - done.val - 1 + 1 = count - done.val by omega]; exact good)
+        foundReads typed)) ?_
+    intro value reads
+    simp only [Ty.eval, Ty.evalAll, Ty.eval_atNext] at reads
+    obtain ⟨parts, rfl, partsRead⟩ := (reads_tuple I).mp reads
+    have partsCount := partsRead.length_eq I
+    rcases parts with _ | ⟨next, _ | ⟨produced, _ | ⟨_, _⟩⟩⟩ <;> simp at partsCount
+    obtain ⟨nextReads, rest⟩ := (readsAll_cons I).mp partsRead
+    obtain ⟨producedReads, -⟩ := (readsAll_cons I).mp rest
+    refine safe_pure I ⟨?_, producedReads⟩
+    rwa [show count - done.val - 1 = count - (done.val + 1) by omega] at nextReads
+  · rintro ⟨last, produced⟩ ⟨lastReads, producedRead⟩
+    rw [Nat.sub_self] at lastReads
+    refine (reads_tuple I).mpr ⟨_, rfl, (readsAll_cons I).mpr ⟨lastReads,
+      (readsAll_cons I).mpr ⟨(reads_sequence I).mpr ⟨_, rfl, Array.size_ofFn,
+        fun position => ?_⟩, readsAll_nil I⟩⟩⟩
+    simpa [Array.getElem_ofFn] using producedRead position
 
-/-- A checked search, where its body is safe in each round, is safe and gives the last state
-or the result. -/
+/-- A checked search, where its body is safe at what each round has in scope, is safe and
+gives the last state or the result. -/
 theorem search_safe (place : Place) (bindings : List (List OperationKey))
     (environment : Environment I) (naturals : List Nat)
     (fits : Fits I place bindings environment naturals) (allowed : Interface)
     (indices : List Nat) (context : List Ty) (values : List (Val I.carrier))
-    (type : Ty) (bound : NatExpr) (state : Ty) (initial : Nat) (result : Ty) (body : Body)
+    (type : Ty) (bound : Size) (state : Ty) (initial : Nat) (over : List Nat) (result : Ty)
+    (body : Body)
     (checked : place.checkStatement allowed indices.length context
-      (.search type bound state initial result body) = .ok ())
+      (.search type bound state initial over result body) = .ok ())
     (typed : ReadsAll I (groundAll naturals environment.families indices context) values)
-    (round : ∀ (index : Nat) (carried : Val I.carrier) (found : Ty),
-      place.checkBody allowed (index :: indices).length (state :: context.map (·.lift 1 0)) body =
-        .ok found →
-      ReadsAll I (groundAll naturals environment.families (index :: indices)
-        (state :: context.map (·.lift 1 0))) (carried :: values) →
+    (round : ∀ (items : List Ty), itemsOver context bound over = some items →
+      ∀ (done after : Nat) (carried : Val I.carrier) (itemValues : List (Val I.carrier))
+        (found : Ty),
+      place.checkBody allowed (done :: after :: indices).length
+        (state.atCarried :: items.reverse ++ context.map (·.lift 2 0)) body = .ok found →
+      ReadsAll I (groundAll naturals environment.families (done :: after :: indices)
+        (state.atCarried :: items.reverse ++ context.map (·.lift 2 0)))
+        (carried :: itemValues.reverse ++ values) →
       Safe I (keyed I (allowed.at bindings).keys)
-        (Reads I (found.eval naturals environment.families (index :: indices)))
-        (evalBody I environment naturals body (index :: indices) (carried :: values))) :
+        (Reads I (found.eval naturals environment.families (done :: after :: indices)))
+        (evalBody I environment naturals body (done :: after :: indices)
+          (carried :: itemValues.reverse ++ values))) :
     Safe I (keyed I (allowed.at bindings).keys)
       (Reads I (type.eval naturals environment.families indices))
-      (evalStatement I environment naturals (.search type bound state initial result body)
+      (evalStatement I environment naturals (.search type bound state initial over result body)
         indices values) := by
   simp only [Place.checkStatement] at checked
   obtain ⟨⟨⟩, rules, checked⟩ := ok_of_bind checked
+  split at checked
+  · cases checked
+  rename_i items overIs
   obtain ⟨found, bodyChecked, roundRule⟩ := ok_of_bind checked
   have rules := holds_of_firstRefused _ rules
   have roundRule := holds_of_firstRefused _ roundRule
@@ -198,58 +270,55 @@ theorem search_safe (place : Place) (bindings : List (List OperationKey))
   obtain ⟨boundWritten, -, -, initialRule, typeRule⟩ := rules
   subst roundRule typeRule
   obtain ⟨start, startAt, startReads⟩ := typed.at I initial
-    ((state.atIndex (.literal 0)).eval naturals environment.families indices)
+    ((state.atRound (.literal 0) bound).eval naturals environment.families indices)
     (by simp [groundAll, initialRule])
-  rw [Ty.eval_atIndex] at startReads
-  have boundWritten' : bound.wellScoped naturals.length indices.length = true := by
-    rw [fits.naturals]; exact boundWritten
-  obtain ⟨stops, gives⟩ := strict_of_wellScoped naturals indices bound boundWritten'
+  rw [Ty.eval_atRound, Size.eval_literal] at startReads
+  have counted := sized_of_wellScoped naturals indices bound
+    (by rw [fits.naturals]; exact boundWritten)
+  obtain ⟨read, readAt, roundsRead⟩ := itemsOver_reads I naturals environment.families indices
+    context values bound typed over items overIs
   rw [evalStatement_search]
-  simp only [searchMeaning]
-  split
-  next start' count block =>
-    cases counted : strict naturals indices bound with
-    | error which => simp [startAt, counted, inScope, bind, Except.bind] at block
-    | ok size =>
-      have sizeIs := gives size counted
-      subst sizeIs
-      simp only [startAt, counted, inScope, bind, Except.bind, pure, Except.pure,
-        Except.ok.injEq, Prod.mk.injEq] at block
-      obtain ⟨rfl, rfl⟩ := block
-      refine safe_map I (mid := Sum.elim
-          (Reads I (state.eval naturals environment.families
-            (bound.eval naturals indices :: indices)))
-          (Reads I (result.eval naturals environment.families indices))) ?_ ?_
-      · refine safe_search I (bound.eval naturals indices) _
-          (fun round carried =>
-            Reads I (state.eval naturals environment.families (round :: indices)) carried)
-          (Reads I (result.eval naturals environment.families indices)) ?_ start startReads
-        intro index carried _ good
-        refine safe_bind I (round index carried _ bodyChecked
-          (readsAll_round I naturals environment.families indices context values state index
-            carried good typed)) ?_
-        intro value reads
-        have lifted : (result.lift 1 0).eval naturals environment.families (index :: indices) =
-            result.eval naturals environment.families indices :=
-          Ty.eval_lift naturals environment.families 1 [index] indices rfl result 0 [] rfl
-        simp only [Ty.eval, Ty.evalAll, Ty.eval_atNext, lifted] at reads
-        obtain ⟨position, payload, caseType, rfl, caseAt, payloadReads⟩ :=
-          (reads_variant I).mp reads
-        rcases position with _ | _ | position <;> simp at caseAt
-        · subst caseAt
-          exact safe_pure I payloadReads
-        · subst caseAt
-          exact safe_pure I payloadReads
-      · rintro (last | given) good <;> simp only [Ty.eval, Ty.evalAll, Ty.eval_atIndex]
-        · exact (reads_variant I).mpr ⟨0, last, _, rfl, rfl, good⟩
-        · exact (reads_variant I).mpr ⟨1, given, _, rfl, rfl, good⟩
-  next which block =>
-    cases counted : strict naturals indices bound with
-    | ok size => simp [startAt, counted, inScope, bind, Except.bind, pure, Except.pure] at block
-    | error stopped =>
-      simp only [startAt, counted, inScope, bind, Except.bind, Except.error.injEq] at block
-      subst block
-      exact safe_exit I (by rw [stops _ counted]; decide)
+  simp only [searchMeaning, startAt, counted, readAt, inScope, bind, Except.bind, pure,
+    Except.pure]
+  simp only [Ty.eval, Ty.evalAll, Ty.eval_atRound, Size.eval_literal]
+  generalize bound.eval naturals indices = count at roundsRead startReads ⊢
+  refine safe_map I (mid := Sum.elim
+      (Reads I (state.eval naturals environment.families
+        (count :: (count - count) :: indices)))
+      (Reads I (result.eval naturals environment.families indices))) ?_ ?_
+  · refine safe_search I count _
+      (fun done carried => Reads I
+        (state.eval naturals environment.families (done :: (count - done) :: indices)) carried)
+      (Reads I (result.eval naturals environment.families indices)) ?_ start
+      (by simpa using startReads)
+    intro done carried below good
+    obtain ⟨found, foundAt, foundReads⟩ := roundsRead done below
+    simp only [foundAt]
+    refine safe_bind I (round items overIs done (count - done - 1) carried found _ bodyChecked
+      (readsAll_round I naturals environment.families indices context values state items
+        done (count - done - 1) carried found
+        (by rw [show count - done - 1 + 1 = count - done by omega]; exact good)
+        foundReads typed)) ?_
+    intro value reads
+    have lifted : (result.lift 2 0).eval naturals environment.families
+        (done :: (count - done - 1) :: indices) =
+          result.eval naturals environment.families indices :=
+      Ty.eval_lift naturals environment.families 2 [done, count - done - 1] indices rfl result 0
+        [] rfl
+    simp only [Ty.eval, Ty.evalAll, Ty.eval_atNext, lifted] at reads
+    obtain ⟨position, payload, caseType, rfl, caseAt, payloadReads⟩ :=
+      (reads_variant I).mp reads
+    rcases position with _ | _ | position <;> simp at caseAt
+    · subst caseAt
+      refine safe_pure I ?_
+      show Reads I _ payload
+      rwa [show count - done - 1 = count - (done + 1) by omega] at payloadReads
+    · subst caseAt
+      exact safe_pure I payloadReads
+  · rintro (last | given) good
+    · rw [Sum.elim_inl, Nat.sub_self] at good
+      exact (reads_variant I).mpr ⟨0, last, _, rfl, rfl, good⟩
+    · exact (reads_variant I).mpr ⟨1, given, _, rfl, rfl, good⟩
 
 /-- A checked branch, where each arm is safe with the payload of its case in scope, is safe. -/
 theorem branch_safe (place : Place) (bindings : List (List OperationKey))
@@ -306,7 +375,7 @@ theorem run_safe (place : Place) (bindings : List (List OperationKey))
     (environment : Environment I) (naturals : List Nat)
     (fits : Fits I place bindings environment naturals) (allowed : Interface)
     (indices : List Nat) (context : List Ty) (values : List (Val I.carrier))
-    (type : Ty) (body : Body) (package : Nat) (sizes : List NatExpr) (arguments : List Nat)
+    (type : Ty) (body : Body) (package : Nat) (sizes : List Size) (arguments : List Nat)
     (state : Nat)
     (checked : place.checkStatement allowed indices.length context
       (.run type body package sizes arguments state) = .ok ())
@@ -353,37 +422,29 @@ theorem run_safe (place : Place) (bindings : List (List OperationKey))
         using foundReads
     have sizesWritten' : sizes.all (·.wellScoped naturals.length indices.length) = true := by
       rw [fits.naturals]; exact List.all_eq_true.mpr sizesWritten
-    obtain ⟨stops, gives⟩ := mapM_strict_of_wellScoped naturals indices sizes sizesWritten'
-    cases counted : sizes.mapM (strict naturals indices) with
+    have counted := mapM_sized_of_wellScoped naturals indices sizes sizesWritten'
+    obtain ⟨noFault, answers⟩ := installSafe _ found (by simp [count]) parametersRead
+    rw [evalStatement_run]
+    simp only [runMeaning, installAt, counted, foundAt, startAt, inScope, bind, Except.bind,
+      pure, Except.pure]
+    cases installed : install (sizes.map (·.eval naturals indices)) found with
     | error which =>
-      rw [evalStatement_run]
-      simp only [runMeaning, installAt, counted, inScope, bind, Except.bind]
-      exact safe_exit I (by rw [stops which counted]; decide)
-    | ok given =>
-      have givenAre := gives given counted
-      subst givenAre
-      obtain ⟨noFault, answers⟩ := installSafe _ found (by simp [count]) parametersRead
-      rw [evalStatement_run]
-      simp only [runMeaning, installAt, counted, foundAt, startAt, inScope, bind, Except.bind,
-        pure, Except.pure]
-      cases installed : install (sizes.map (·.eval naturals indices)) found with
-      | error which =>
-        exact safe_exit I (noFault which installed)
-      | ok handler =>
-        refine safe_map I (mid := fun outcome =>
-            Reads I (result.eval naturals environment.families indices) outcome.1 ∧
-            Reads I (signature.state.eval (sizes.map (·.eval naturals indices))
-              environment.families []) outcome.2) ?_ ?_
-        · refine safe_underPackage I ((answers handler installed).mono I (fun _ held => ?_)
-            fun _ => Iff.rfl) _ ?_ start startReads
-          · exact at_keys_of_inside usesInside held
-          · exact safe_mono I (inner signature.provides result bodyChecked)
-              (fun _ held => mem_at_keys_append held) fun _ reads => reads
-        · rintro ⟨first, last⟩ ⟨firstReads, lastReads⟩
-          simp only [Ty.eval, Ty.evalAll,
-            eval_instantiate_naturals _ sizes signature.naturals place.arities written.1]
-          exact (reads_tuple I).mpr ⟨_, rfl, (readsAll_cons I).mpr ⟨firstReads,
-            (readsAll_cons I).mpr ⟨lastReads, readsAll_nil I⟩⟩⟩
+      exact safe_exit I (noFault which installed)
+    | ok handler =>
+      refine safe_map I (mid := fun outcome =>
+          Reads I (result.eval naturals environment.families indices) outcome.1 ∧
+          Reads I (signature.state.eval (sizes.map (·.eval naturals indices))
+            environment.families []) outcome.2) ?_ ?_
+      · refine safe_underPackage I ((answers handler installed).mono I (fun _ held => ?_)
+          fun _ => Iff.rfl) _ ?_ start startReads
+        · exact at_keys_of_inside usesInside held
+        · exact safe_mono I (inner signature.provides result bodyChecked)
+            (fun _ held => mem_at_keys_append held) fun _ reads => reads
+      · rintro ⟨first, last⟩ ⟨firstReads, lastReads⟩
+        simp only [Ty.eval, Ty.evalAll,
+          eval_instantiate_naturals _ sizes signature.naturals place.arities written.1]
+        exact (reads_tuple I).mpr ⟨_, rfl, (readsAll_cons I).mpr ⟨firstReads,
+          (readsAll_cons I).mpr ⟨lastReads, readsAll_nil I⟩⟩⟩
 
 /-! ## The induction over the code -/
 
@@ -420,18 +481,22 @@ theorem checkStatement_safe (place : Place) (bindings : List (List OperationKey)
       subject arms checked typed fun payloads position payload held =>
         checkArms_safe place bindings environment naturals fits arms allowed indices context type
           payloads position payload held
-  | .loop type bound state initial item body, allowed, indices, context, values, checked,
+  | .loop type bound state initial over item body, allowed, indices, context, values, checked,
       typed =>
     loop_safe I place bindings environment naturals fits allowed indices context values type bound
-      state initial item body checked typed fun index carried found held readsAll =>
-        checkBody_safe place bindings environment naturals fits body allowed (index :: indices)
-          (state :: context.map (·.lift 1 0)) (carried :: values) found held readsAll
-  | .search type bound state initial result body, allowed, indices, context, values, checked,
-      typed =>
+      state initial over item body checked typed
+      fun items _ done after carried itemValues found held readsAll =>
+        checkBody_safe place bindings environment naturals fits body allowed
+          (done :: after :: indices) (state.atCarried :: items.reverse ++ context.map (·.lift 2 0))
+          (carried :: itemValues.reverse ++ values) found held readsAll
+  | .search type bound state initial over result body, allowed, indices, context, values,
+      checked, typed =>
     search_safe I place bindings environment naturals fits allowed indices context values type
-      bound state initial result body checked typed fun index carried found held readsAll =>
-        checkBody_safe place bindings environment naturals fits body allowed (index :: indices)
-          (state :: context.map (·.lift 1 0)) (carried :: values) found held readsAll
+      bound state initial over result body checked typed
+      fun items _ done after carried itemValues found held readsAll =>
+        checkBody_safe place bindings environment naturals fits body allowed
+          (done :: after :: indices) (state.atCarried :: items.reverse ++ context.map (·.lift 2 0))
+          (carried :: itemValues.reverse ++ values) found held readsAll
   | .run type body package sizes arguments state, allowed, indices, context, values, checked,
       typed =>
     run_safe I place bindings environment naturals fits allowed indices context values type body

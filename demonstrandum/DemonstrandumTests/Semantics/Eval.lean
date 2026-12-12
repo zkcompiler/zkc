@@ -77,17 +77,6 @@ example : run I (.mk [one] 4) [] [] = exit .fault := rfl
 example : run I (.mk [.compute .nat (.natural (.sub (.parameter 3) (.literal 2)))] 0) [1] [] =
     exit .fault := exit_bind .fault _
 
--- A recast between two ways to write one type at the run is the value; where they are two
--- types there, a stop.
-def quarter : Ty := .sequence .bool (.div (.parameter 0) (.literal 4))
-def halfOfHalf : Ty := .sequence .bool (.div (.div (.parameter 0) (.literal 2)) (.literal 2))
-def third : Ty := .sequence .bool (.div (.parameter 0) (.literal 3))
-
-example (value : Val I.carrier) :
-    run I (.mk [.compute quarter (.recast halfOfHalf 0)] 0) [12] [value] = pure value := rfl
-example (value : Val I.carrier) :
-    run I (.mk [.compute quarter (.recast third 0)] 0) [12] [value] = exit .stop := exit_bind .stop _
-
 /-! ## Branches -/
 
 /-- The arms give their position. -/
@@ -148,18 +137,24 @@ example (rest : List Statement) (result : Nat) :
 -- To the bound: the state through the rounds, and the item of each round. Here the state is
 -- the last coin, and the item of a round the state before it.
 example (start : Val I.carrier) :
-    run I (.mk [.loop (.tuple [.bool, .sequence .bool (.literal 2)]) (.parameter 0) .bool 0 .bool
-      (.mk [coin, .compute (.tuple [.bool, .bool]) (.tuple [0, 1])] 0)] 0) [2] [start] = (do
+    run I (.mk [.loop (.tuple [.bool, .sequence .bool (.literal 2)]) (.parameter 0) .bool 0 []
+      .bool (.mk [coin, .compute (.tuple [.bool, .bool]) (.tuple [0, 1])] 0)] 0) [2] [start] = (do
     let first : Bool ← perform (draw I)
     let second : Bool ← perform (draw I)
     pure (.tuple [.bool second, .sequence #[start, .bool first]])) := by kernel_rfl
 
--- The round is the innermost public natural of the body.
+-- The rounds done are the innermost public natural of the body, and the rounds after the round
+-- the next.
 example (start : Val I.carrier) :
-    run I (.mk [.loop (.tuple [.bool, .sequence .nat (.literal 3)]) (.literal 3) .bool 0 .nat
+    run I (.mk [.loop (.tuple [.bool, .sequence .nat (.literal 3)]) (.literal 3) .bool 0 [] .nat
       (.mk [.compute .nat (.natural (.index 0)),
         .compute (.tuple [.bool, .nat]) (.tuple [1, 0])] 0)] 0) [] [start] =
       pure (.tuple [start, .sequence #[.nat 0, .nat 1, .nat 2]]) := rfl
+example (start : Val I.carrier) :
+    run I (.mk [.loop (.tuple [.bool, .sequence .nat (.literal 3)]) (.literal 3) .bool 0 [] .nat
+      (.mk [.compute .nat (.natural (.index 1)),
+        .compute (.tuple [.bool, .nat]) (.tuple [1, 0])] 0)] 0) [] [start] =
+      pure (.tuple [start, .sequence #[.nat 2, .nat 1, .nat 0]]) := rfl
 
 /-- A round of a search over a Boolean state. The first round draws the state anew and goes
 on; every later round ends with the state as the result. -/
@@ -170,7 +165,7 @@ def attempt : Body := .mk [
     .mk [.compute (.variant [.bool, .bool]) (.inject 1 1)] 0]] 0
 
 def searching (bound : Nat) : Body :=
-  .mk [.search (.variant [.bool, .bool]) (.literal bound) .bool 0 .bool attempt] 0
+  .mk [.search (.variant [.bool, .bool]) (.literal bound) .bool 0 [] .bool attempt] 0
 
 -- Up to the bound: the rounds go on until one gives a result, and no round is done after
 -- it; where none does, the state after the last round.
@@ -281,43 +276,37 @@ example (parameter start : Val I.carrier) :
 
 /-! ## A natural that code gives
 
-A natural that code gives to a loop, a call, an operation or a function is evaluated
-strictly, as a natural that it computes is: where a subtraction goes below zero or a division
-is by zero, it has no value and the run stops; where a position is out of scope the run ends
-with a fault. Total evaluation is of the lengths and bounds inside a written type alone. -/
+A natural that code gives to a loop, a call, an operation or a function is a size. A size has
+a value at every natural, so it has one wherever it is in scope; where a position is out of
+scope, which is read off the code, the run ends with a fault. A natural that code computes,
+in an expression, is evaluated strictly, and stops where it has no value (above). -/
 
--- A bound of a loop below zero is no bound of zero rounds.
+-- A bound of a loop out of scope is no bound of zero rounds.
 example (start : Val I.carrier) :
-    run I (.mk [.loop (.tuple [.bool, .sequence .nat (.literal 0)])
-      (.sub (.parameter 0) (.literal 2)) .bool 0 .nat
-      (.mk [.compute .nat (.natural (.index 0)),
-        .compute (.tuple [.bool, .nat]) (.tuple [1, 0])] 0)] 0) [1] [start] = exit .stop :=
+    run I (.mk [.loop (.tuple [.bool, .sequence .nat (.literal 0)]) (.parameter 1) .bool 0 []
+      .nat (.mk [.compute .nat (.natural (.index 0)),
+        .compute (.tuple [.bool, .nat]) (.tuple [1, 0])] 0)] 0) [1] [start] = exit .fault :=
   eq_exit_of_exitAt rfl
 example (start : Val I.carrier) :
-    run I (.mk [.search (.variant [.bool, .bool]) (.div (.literal 4) (.parameter 0)) .bool 0
-      .bool attempt] 0) [0] [start] = exit .stop := eq_exit_of_exitAt rfl
+    run I (.mk [.search (.variant [.bool, .bool]) (.index 0) .bool 0 [] .bool attempt] 0) [0]
+      [start] = exit .fault := eq_exit_of_exitAt rfl
 
--- A call at a natural with no value does not call its slot at zero.
+-- A call at a natural out of scope does not call its slot at zero.
 example (callee : Meaning I) (value : Val I.carrier) :
     eval I ⟨[], [callee], []⟩
-      (code (.mk [.call .bool 0 [.sub (.parameter 0) (.literal 5)] [0]] 0) 1 1) [4] [value] =
-      exit .stop := eq_exit_of_exitAt rfl
+      (code (.mk [.call .bool 0 [.parameter 1] [0]] 0) 1 1) [4] [value] =
+      exit .fault := eq_exit_of_exitAt rfl
 
--- An operation at a natural with no value is no node: a stop where the natural is a
--- subtraction below zero, a fault where it is at a position out of scope.
-example (value : Val I.carrier) :
-    run I (.mk [.op (.tuple []) Core.sendTo.key
-      ⟨[.sub (.parameter 0) (.literal 2), .literal 4], [.bool]⟩ [0]] 0) [1] [value] =
-      exit .stop := eq_exit_of_exitAt rfl
+-- An operation at a natural out of scope is no node.
 example (value : Val I.carrier) :
     run I (.mk [.op (.tuple []) Core.sendTo.key ⟨[.parameter 3, .literal 4], [.bool]⟩ [0]] 0) [1]
       [value] = exit .fault := eq_exit_of_exitAt rfl
 
--- What fills a slot at a leading natural with no value is called at none.
+-- What fills a slot at a leading natural out of scope is called at none.
 example (value : Val I.carrier) :
     meaning I (.mk (code (.mk [.call .bool 0 [] [0]] 0) 0 1) 0 [] []
-      [(.mk (code (.mk [] 0) 0 1) 0 [] [] [] [], [.sub (.literal 0) (.literal 1)])] []) [] [value] =
-    exit .stop := eq_exit_of_exitAt rfl
+      [(.mk (code (.mk [] 0) 0 1) 0 [] [] [] [], [.parameter 0])] []) [] [value] =
+    exit .fault := eq_exit_of_exitAt rfl
 
 -- Code in hand at fewer naturals than the instance's own: a fault, and no run of the
 -- definition at naturals that have moved.
@@ -331,7 +320,7 @@ whether or not the body performs an operation that the package provides: the bod
 performs none. -/
 
 /-- A body under the package at position 0 that performs nothing. -/
-def idle (sizes : List NatExpr) (arguments : List Nat) : Body :=
+def idle (sizes : List Size) (arguments : List Nat) : Body :=
   .mk [.run (.tuple []) (.mk [.compute (.tuple []) (.tuple [])] 0) 0 sizes arguments 0] 0
 
 -- Installed: the value is the body's result and the state.
@@ -340,11 +329,11 @@ example (parameter start : Val I.carrier) :
       (code (idle [.literal 7] [1]) 0 2) [] [parameter, start] =
       pure (.tuple [.tuple [], start]) := rfl
 
--- At a natural with no value: a stop.
+-- At a natural out of scope: a fault.
 example (parameter start : Val I.carrier) :
     eval I ⟨[], [], [evalPackage I ⟨[], [], []⟩ recording]⟩
-      (code (idle [.sub (.literal 1) (.literal 2)] [1]) 0 2) [] [parameter, start] =
-      exit .stop := eq_exit_of_exitAt rfl
+      (code (idle [.index 0] [1]) 0 2) [] [parameter, start] =
+      exit .fault := eq_exit_of_exitAt rfl
 
 -- At naturals or values that are not as many as the package declares: a fault.
 example (parameter start : Val I.carrier) :
@@ -362,11 +351,11 @@ example (parameter start : Val I.carrier) :
       (code (idle [.literal 7] [1]) 0 2) [] [parameter, start] = exit .fault :=
   eq_exit_of_exitAt rfl
 
--- A package in hand at a leading natural with no value: a stop.
+-- A package in hand at a leading natural out of scope: a fault.
 example (start : Val I.carrier) :
     meaning I (.mk (code (idle [] []) 0 1) 0 [] [] []
-      [(.mk turning 0 [] [] [] [], [.sub (.literal 0) (.literal 1)])]) [] [start] =
-    exit .stop := eq_exit_of_exitAt rfl
+      [(.mk turning 0 [] [] [] [], [.parameter 0])]) [] [start] =
+    exit .fault := eq_exit_of_exitAt rfl
 
 /-! ## What a definition assumes -/
 
@@ -525,5 +514,57 @@ example (state : Bool) :
       (meaning I linkedUnderAnswering [] [.bool state]) :=
   meaning_safe I false linkedUnderAnswering (by decide +kernel) (by decide +kernel) []
     [.bool state] rfl rfl
+
+/-- Under the package, a round for each Boolean of a sequence of two: each round hears a coin,
+which the package answers by a sample, and gives the pair of the round's Boolean and the coin.
+In a round, value 0 is the state, the empty tuple, and value 1 the round's Boolean. -/
+def roundsUnderAnswering : Def where
+  vocabulary := vocabulary
+  families := []
+  interfaces := []
+  slots := []
+  packages := [answering.signature]
+  signature := ⟨0, [.sequence .bool (.literal 2), .bool],
+    .tuple [.tuple [.tuple [], .sequence pair (.literal 2)], .bool],
+    [Core.sample.key, Core.send.key]⟩
+  body := .mk [
+    .compute (.tuple []) (.tuple []),
+    .run (.tuple [.tuple [.tuple [], .sequence pair (.literal 2)], .bool])
+      (.mk [
+        .loop (.tuple [.tuple [], .sequence pair (.literal 2)]) (.literal 2) (.tuple []) 0 [2]
+          pair (.mk [
+            .op .bool Core.getCoin.key ⟨[], [.bool]⟩ [],
+            .compute pair (.tuple [2, 0]),
+            .compute (.tuple [.tuple [], pair]) (.tuple [2, 0])] 0)] 0)
+      0 [] [] 1] 0
+
+/-- The rounds in hand, under the package that answers them. -/
+def linkedRoundsUnderAnswering : Resolved :=
+  .mk roundsUnderAnswering 0 [] [] [] [(.mk answering 0 [] [] [] [], [])]
+
+example : linkedRoundsUnderAnswering.checked = true := by decide +kernel
+
+-- Each round reads its Boolean of the sequence, and its coin is a sample of the package.
+example (first second state : Bool) :
+    meaning I linkedRoundsUnderAnswering []
+        [.sequence #[.bool first, .bool second], .bool state] = (do
+      let one : Bool ← perform (sampleBool I)
+      let other : Bool ← perform (sampleBool I)
+      pure (.tuple [.tuple [.tuple [], .sequence #[.tuple [.bool first, .bool one],
+        .tuple [.bool second, .bool other]]], .bool state])) := by
+  kernel_rfl
+
+-- The law of checked code on it: the rounds read the sequence, and at every sequence of two
+-- Booleans and every state, that is at values that read at the parameters, the run never ends
+-- with a fault, performs only the operations that the package uses, and gives the rounds'
+-- pairs and the state.
+example (values : List (Val I.carrier))
+    (typed : ReadsAll I (groundAll [] [] [] linkedRoundsUnderAnswering.signature.parameters)
+      values) :
+    Safe I (keyed I linkedRoundsUnderAnswering.signature.interface.keys)
+      (Reads I (linkedRoundsUnderAnswering.signature.result.eval [] [] []))
+      (meaning I linkedRoundsUnderAnswering [] values) :=
+  meaning_safe I false linkedRoundsUnderAnswering (by decide +kernel) (by decide +kernel) []
+    values rfl typed
 
 end DemonstrandumTests.Semantics.Eval

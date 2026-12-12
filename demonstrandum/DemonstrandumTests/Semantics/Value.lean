@@ -2,9 +2,11 @@ module
 
 import Demonstrandum.Semantics.Spec.Value
 import Demonstrandum.Semantics.Value
+import Demonstrandum.Semantics.Types.Size
 
 /-! The typed image of a written type, at symbolic static parameters and at an interpretation
-given by keys, is the Lean type that a reader expects, by evaluation in the kernel. -/
+given by keys, is the Lean type that a reader expects: by evaluation in the kernel, and where a
+size is symbolic, by the laws of the values of sizes. -/
 
 namespace DemonstrandumTests.Semantics.Value
 
@@ -17,19 +19,50 @@ def carrier (F G : Type) : Carriers := fun key =>
 example (F G : Type) : carrier F G key% "field" = F := rfl
 example (F G : Type) : carrier F G key% "group" = G := rfl
 
-/-- Layer `i` of `r` layers has `n / 2 ^ i` field elements. -/
+/-- Two sequences are one ground type where their lengths are equal and their items are, at
+each position. -/
+theorem sequence_congr {length length' : Nat} {item : Fin length → GroundTy}
+    {item' : Fin length' → GroundTy} (same : length = length')
+    (items : ∀ (position : Nat) (below : position < length),
+      item ⟨position, below⟩ = item' ⟨position, same ▸ below⟩) :
+    GroundTy.sequence length item = .sequence length' item' := by
+  subst same
+  exact congrArg _ (funext fun position => items position.val position.isLt)
+
+/-- The layer with `j` layers after it has `2 ^ (n + j)` field elements, of `r` layers. -/
 def layers : Ty :=
-  .sequence (.sequence (.primitive key% "field")
-    (.div (.parameter 0) (.pow (.literal 2) (.index 0)))) (.parameter 1)
+  .sequence (.sequence (.primitive key% "field") (Size.two ((Size.parameter 0).add (.index 1))))
+    (.parameter 1)
+
+/-- The ground type that a reader expects of the layers: layer `i` of `r` has
+`2 ^ (n + (r - i - 1))` field elements. -/
+def layersAt (n r : Nat) : GroundTy :=
+  .sequence r fun i => .sequence (2 ^ (n + (r - i.val - 1))) fun _ => .primitive key% "field"
+
+/-- The layers at symbolic naturals are the ground type that a reader expects. -/
+theorem eval_layers (n r : Nat) : layers.eval [n, r] [] [] = layersAt n r :=
+  sequence_congr (Size.eval_parameter _ _ _) fun _ _ =>
+    sequence_congr (by
+      simp only [Size.eval_two, Size.eval_add, Size.eval_parameter, Size.eval_index]
+      rfl) fun _ _ => rfl
 
 example (F G : Type) (n r : Nat) :
-    El (carrier F G) (layers.eval [n, r] [] []) = ((i : Fin r) → Fin (n / 2 ^ i.val) → F) :=
+    El (carrier F G) (layers.eval [n, r] [] []) =
+      ((i : Fin r) → Fin (2 ^ (n + (r - i.val - 1))) → F) := by
+  rw [eval_layers]
   rfl
 
 /-- A family parameter stays a parameter. -/
 example (F G : Type) (message : List Nat → GroundTy) (r : Nat) :
     El (carrier F G) ((Ty.sequence (.parameter 0 [.index 0]) (.parameter 0)).eval [r] [message] []) =
-      ((i : Fin r) → El (carrier F G) (message [i.val])) :=
+      ((i : Fin r) → El (carrier F G) (message [i.val])) := by
+  have evaluated : (Ty.sequence (.parameter 0 [.index 0]) (.parameter 0)).eval [r] [message] [] =
+      .sequence r fun i => message [i.val] :=
+    sequence_congr (Size.eval_parameter _ _ _) fun _ _ => by
+      show message [(Size.index 0).eval [r] _] = _
+      rw [Size.eval_index]
+      rfl
+  rw [evaluated]
   rfl
 
 example (F G : Type) :
@@ -41,9 +74,11 @@ example (F G : Type) :
 /-- A handle of a kind whose length is written over a round is, at a round, a handle at the
 length's value there. -/
 example (F G : Type) (n i : Nat) :
-    El (carrier F G) ((Ty.handle key% "vector" [.div (.parameter 0) (.pow (.literal 2) (.index 0))]
+    El (carrier F G) ((Ty.handle key% "vector" [Size.two ((Size.parameter 0).add (.index 0))]
         [.primitive key% "field"]).eval [n] [] [i]) =
-      Handle key% "vector" [n / 2 ^ i] [.primitive key% "field"] :=
+      Handle key% "vector" [2 ^ (n + i)] [.primitive key% "field"] := by
+  show Handle _ [(Size.two ((Size.parameter 0).add (.index 0))).eval [n] [i]] _ = _
+  rw [Size.eval_two, Size.eval_add, Size.eval_parameter, Size.eval_index]
   rfl
 
 /-! ## The two forms -/
@@ -99,11 +134,12 @@ example : GroundTy.handle key% "vector" [8] [.bool] ≠ .handle key% "vector" [8
   decide
 
 -- At a symbolic length nothing evaluates, and the theorem gives the round trip: a table of
--- `n / 2 ^ i` field elements for each of `r` layers, written and read back.
-example (F G : Type) (n r : Nat) (table : (i : Fin r) → Fin (n / 2 ^ i.val) → F) :
+-- `2 ^ (n + (r - i - 1))` field elements for each layer `i` of `r`, written and read back.
+example (F G : Type) (n r : Nat) (table : (i : Fin r) → Fin (2 ^ (n + (r - i.val - 1))) → F) :
     decode (carrier F G) (layers.eval [n, r] [] [])
-      (encode (carrier F G) (layers.eval [n, r] [] []) table) = some table :=
-  decode_encode (carrier F G) (layers.eval [n, r] [] []) table
+      (encode (carrier F G) (layers.eval [n, r] [] []) (eval_layers n r ▸ table)) =
+      some (eval_layers n r ▸ table) :=
+  decode_encode (carrier F G) (layers.eval [n, r] [] []) _
 
 /-! ## Sequences
 

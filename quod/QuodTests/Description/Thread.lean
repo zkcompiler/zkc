@@ -7,9 +7,9 @@ public import Quod.Description.Project
 /-!
 Examples that go through every boundary of the datum: a three-move protocol with its check,
 and the programs that projection gives for it; a generic loop whose slot's type mentions a
-family of the definition, with a concrete definition that fills it at a family whose items
-halve; a description with a loop that carries a public claim and a private table; a
-description that calls another and branches among everyone.
+family of the definition, with a concrete definition that fills it at a family of tables
+that halve by round; a description with a loop that carries a public claim and a private
+table; a description that calls another and branches among everyone.
 -/
 
 namespace QuodTests.Description.Thread
@@ -161,55 +161,55 @@ example : decision schnorr = .ok schnorrDecision := rfl
 
 /-! ## A slot whose type mentions a family -/
 
-/-- The state at step `i` of a run of size `n`: the family's two arguments. -/
-def stateAt (size step : NatExpr) : Ty := .parameter 0 [size, step]
+/-- The state with `done` rounds done and `left` rounds left: the family's two arguments. -/
+def stateAt (done left : Size) : Ty := .parameter 0 [done, left]
 
 /-- `rounds` steps from a state. The step is a slot; its type mentions the family of states.
-Naturals: the size and the number of rounds. The step's naturals: the size and the round. -/
+The natural is the number of rounds. The step's naturals are the rounds done before it and the
+rounds after it: it takes the state with one more round left than there are after it, and
+gives the state with one more round done. -/
 def iterate : Def where
   vocabulary := ⟨[], [], [], []⟩
   families := [⟨2, .any⟩]
   interfaces := []
-  slots := [⟨2, [stateAt (.parameter 0) (.parameter 1)],
-    stateAt (.parameter 0) (.add (.parameter 1) (.literal 1)), ⟨[], []⟩⟩]
+  slots := [⟨2, [stateAt (.parameter 0) ((Size.parameter 1).add (.literal 1))],
+    stateAt ((Size.parameter 0).add (.literal 1)) (.parameter 1), ⟨[], []⟩⟩]
   packages := []
-  signature := ⟨2, [stateAt (.parameter 0) (.literal 0)], stateAt (.parameter 0) (.parameter 1), ⟨[], []⟩⟩
+  signature := ⟨1, [stateAt (.literal 0) (.parameter 0)], stateAt (.parameter 0) (.literal 0),
+    ⟨[], []⟩⟩
   body := .mk [
-    .loop (.tuple [stateAt (.parameter 0) (.parameter 1), .sequence (.tuple []) (.parameter 1)])
-      (.parameter 1) (stateAt (.parameter 0) (.index 0)) 0 (.tuple [])
+    .loop (.tuple [stateAt (.parameter 0) (.literal 0), .sequence unit (.parameter 0)])
+      (.parameter 0) (stateAt (.index 0) (.index 1)) 0 [] unit
       (.mk [
-        .call (stateAt (.parameter 0) (.add (.index 0) (.literal 1))) 0
-          [.parameter 0, .index 0] [0],
-        .compute (.tuple []) (.tuple []),
-        .compute (.tuple [stateAt (.parameter 0) (.add (.index 0) (.literal 1)), .tuple []])
+        .call (stateAt ((Size.index 0).add (.literal 1)) (.index 1)) 0 [.index 0, .index 1] [0],
+        .compute unit (.tuple []),
+        .compute (.tuple [stateAt ((Size.index 0).add (.literal 1)) (.index 1), unit])
           (.tuple [1, 0])] 0),
-    .compute (stateAt (.parameter 0) (.parameter 1)) (.project 0 0)] 0
+    .compute (stateAt (.parameter 0) (.literal 0)) (.project 0 0)] 0
 
-/-- `n / 2 ^ i` field elements. -/
-def table (size step : NatExpr) : Ty := .sequence field (.div size (.pow (.literal 2) step))
+/-- A table of two to `exponent` field elements. -/
+def table (exponent : Size) : Ty := .sequence field (Size.two exponent)
 
-/-- A step that halves a table. The primitive gives `(n / 2 ^ i) / 2` items; the result's type
-says `n / 2 ^ (i + 1)`, so the value is recast. -/
+/-- A step that halves a table: with `after` rounds after it, it takes the table of
+`2 ^ (after + 1)` items and gives the table of `2 ^ after`. Its naturals are the rounds done
+and the rounds after. The primitive is declared at the size of the table that it gives. -/
 def halve : Def where
   vocabulary := ⟨[⟨key% "field", true⟩],
-    [⟨key% "table.fold", ⟨1, []⟩, [.sequence field (.parameter 0)],
-      .sequence field (.div (.parameter 0) (.literal 2)), false, false⟩], [], []⟩
+    [⟨key% "table.fold", ⟨1, []⟩, [table ((Size.parameter 0).add (.literal 1))],
+      table (.parameter 0), false, false⟩], [], []⟩
   families := []
   interfaces := []
   slots := []
   packages := []
-  signature := ⟨2, [table (.parameter 0) (.parameter 1)],
-    table (.parameter 0) (.add (.parameter 1) (.literal 1)), ⟨[], []⟩⟩
+  signature := ⟨2, [table ((Size.parameter 1).add (.literal 1))], table (.parameter 1),
+    ⟨[], []⟩⟩
   body := .mk [
-    .compute (.sequence field (.div (.div (.parameter 0) (.pow (.literal 2) (.parameter 1))) (.literal 2)))
-      (.function key% "table.fold" ⟨[.div (.parameter 0) (.pow (.literal 2) (.parameter 1))], []⟩ [0]),
-    .compute (table (.parameter 0) (.add (.parameter 1) (.literal 1)))
-      (.recast (.sequence field
-        (.div (.div (.parameter 0) (.pow (.literal 2) (.parameter 1))) (.literal 2))) 0)] 0
+    .compute (table (.parameter 1)) (.function key% "table.fold" ⟨[.parameter 1], []⟩ [0])] 0
 
-/-- The family that the generic loop is linked at: its arguments are the innermost public
-naturals, the first outermost. -/
-def tables : Ty := table (.index 1) (.index 0)
+/-- The family that the generic loop is linked at. Its arguments are the innermost public
+naturals, the first outermost: of the rounds done and the rounds left, the innermost is the
+rounds left. -/
+def tables : Ty := table (.index 0)
 
 /-- The slot's type at the family is, as data, the type of the definition that fills it: the
 parameters and the result. The slot's own naturals stay. -/
@@ -219,30 +219,37 @@ example :
           Ty.instantiate [.parameter 0, .parameter 1] [tables] slot.result)) =
       [(halve.signature.parameters, halve.signature.result)] := rfl
 
-/-- In `halve`, the primitive's declared result at the static argument of the use is the type
-that the first statement binds; it is not the declared result of `halve`, which is why the
-second statement recasts. -/
+/-- In `halve`, the primitive's declared types at the static argument of the use are, as data,
+the types of `halve`: the table of one more round is the table of twice as many items. -/
 example :
-    Ty.instantiate [.div (.parameter 0) (.pow (.literal 2) (.parameter 1))] []
-        (.sequence field (.div (.parameter 0) (.literal 2))) =
-      .sequence field (.div (.div (.parameter 0) (.pow (.literal 2) (.parameter 1))) (.literal 2)) :=
-  rfl
+    halve.vocabulary.functions.map (fun declaration =>
+        (declaration.parameters.map (Ty.instantiate [.parameter 1] []),
+          Ty.instantiate [.parameter 1] [] declaration.result)) =
+      [(halve.signature.parameters, halve.signature.result)] := rfl
+example :
+    table ((Size.parameter 1).add (.literal 1)) =
+      .sequence field ((Size.literal 2).mul (Size.two (.parameter 1))) := by decide +kernel
 
 /-! ## Rounds: a loop of a description
 
-Rounds of a sum check, at the boundaries. The naturals are the size `n` and the number of
-rounds `r`. The claim is carried publicly; the prover's table, whose size halves, is carried
-by the prover alone. Each round the prover sends a message, the verifier a coin, a check is
-told, and everyone computes the next claim. -/
+Rounds of a sum check, at the boundaries. The natural is the number of rounds. The claim is
+carried publicly; the prover's table, which halves by round, is carried by the prover alone
+and written with the rounds left. Each round the prover sends a message, the verifier a
+coin, a check is told, and everyone computes the next claim. -/
 
 def pair : Ty := .tuple [field, field]
 
-def roundsTranscript : Ty := .tuple [.sequence pair (.parameter 1)]
+/-- The public transcript: a pair of field elements for each round. -/
+def roundsTranscript : Ty := .tuple [.sequence pair (.parameter 0)]
 
+/-- The rounds, of one natural, the number of rounds. The prover (role 0) starts with the table
+of two to that many items and ends with the table of one; the public verifier is role 1. At
+the start the values in scope are the claim, the prover's table and the verifier's empty
+witness. The output claim is the last claim. -/
 def rounds : Description where
   vocabulary := ⟨[⟨key% "field", true⟩],
     [function key% "field.mul" [field, field] field,
-      ⟨key% "round.message", ⟨1, []⟩, [.sequence field (.parameter 0)], field, false, false⟩],
+      ⟨key% "round.message", ⟨1, []⟩, [table (.parameter 0)], field, false, false⟩],
     [], []⟩
   families := []
   interfaces := []
@@ -250,27 +257,25 @@ def rounds : Description where
   packages := []
   protocols := []
   signature := {
-    naturals := 2
+    naturals := 1
     roles := [
-      ⟨false, table (.parameter 0) (.literal 0), table (.parameter 0) (.parameter 1),
-        ⟨[], []⟩, [Core.send.key], []⟩,
+      ⟨false, table (.parameter 0), table (.literal 0), ⟨[], []⟩, [Core.send.key], []⟩,
       ⟨true, unit, unit, ⟨[], []⟩, [Core.coin.key], []⟩]
     claim := field
     output := field
     transcript := roundsTranscript
     decisionInterface := ⟨[], []⟩ }
   body := .mk [
-    .loop (.parameter 1)
-      [⟨.everyone, field, 2⟩, ⟨.roles [0], table (.parameter 0) (.index 0), 1⟩]
+    .loop (.parameter 0)
+      [⟨.everyone, field, 2⟩, ⟨.roles [0], table (.index 1), 1⟩] []
       (.mk [
         .own 0 (.compute field (.function key% "round.message"
-          ⟨[.div (.parameter 0) (.pow (.literal 2) (.index 0))], []⟩ [0])),
+          ⟨[(Size.index 1).add (.literal 1)], []⟩ [0])),
         .send 0 field 0,
         .coin 1 field,
         .tell 0 [] [4, 1],
         .shared (.compute field (.function key% "field.mul" noStatics [1, 0])),
-        .own 0 (.call (table (.parameter 0) (.add (.index 0) (.literal 1))) 1
-          [.parameter 0, .index 0] [4])] [1, 0]),
+        .own 0 (.call (table (.index 1)) 1 [.index 0, .index 1] [4])] [1, 0]),
     .shared (.compute unit (.tuple []))] [3, 2, 0]
 
 example : rounds.body.transcript = rounds.signature.transcript := rfl
@@ -283,12 +288,12 @@ def roundsVerifier : Def where
   interfaces := []
   slots := rounds.slots
   packages := []
-  signature := ⟨4, [field, unit], .tuple [roundsTranscript, field, .tuple [unit]],
+  signature := ⟨3, [field, unit], .tuple [roundsTranscript, field, .tuple [unit]],
     [Core.coin.key, Core.receive.key]⟩
   body := .mk [
     .compute (.tuple [field]) (.tuple [1]),
-    .loop (.tuple [.tuple [field], .sequence pair (.parameter 1)]) (.parameter 1)
-      (.tuple [field]) 0 pair
+    .loop (.tuple [.tuple [field], .sequence pair (.parameter 0)]) (.parameter 0)
+      (.tuple [field]) 0 [] pair
       (.mk [
         .compute field (.project 0 0),
         .op field Core.receive.key ⟨[], [field]⟩ [],
@@ -299,7 +304,7 @@ def roundsVerifier : Def where
         .compute (.tuple [.tuple [field], pair]) (.tuple [0, 1])] 0),
     .compute (.tuple [field]) (.project 0 0),
     .compute field (.project 0 0),
-    .compute (.sequence pair (.parameter 1)) (.project 2 1),
+    .compute (.sequence pair (.parameter 0)) (.project 2 1),
     .compute unit (.tuple []),
     .compute roundsTranscript (.tuple [1]),
     .compute (.tuple [unit]) (.tuple [1]),
@@ -307,26 +312,26 @@ def roundsVerifier : Def where
 
 example : project rounds [1] = .ok roundsVerifier := rfl
 
-/-- The decision: it reads the sequence of the rounds' transcripts, and in each round the
-round's transcript by position, calls the check and computes the next claim. -/
+/-- The decision: it reads the sequence of the rounds' transcripts, and the loop reads it
+round by round, so that in each round the round's transcript is a value of the body, after
+the carried claim. It calls the check and computes the next claim. -/
 def roundsDecision : Def where
   vocabulary := rounds.vocabulary
   families := []
   interfaces := []
   slots := rounds.slots
   packages := []
-  signature := ⟨2, [field, roundsTranscript], field, ⟨[], []⟩⟩
+  signature := ⟨1, [field, roundsTranscript], field, ⟨[], []⟩⟩
   body := .mk [
-    .compute (.sequence pair (.parameter 1)) (.project 0 0),
+    .compute (.sequence pair (.parameter 0)) (.project 0 0),
     .compute (.tuple [field]) (.tuple [2]),
-    .loop (.tuple [.tuple [field], .sequence unit (.parameter 1)]) (.parameter 1)
-      (.tuple [field]) 0 unit
+    .loop (.tuple [.tuple [field], .sequence unit (.parameter 0)]) (.parameter 0)
+      (.tuple [field]) 0 [1] unit
       (.mk [
         .compute field (.project 0 0),
-        .compute pair (.function key% "sequence.get" ⟨[.parameter 1, .index 0], [pair]⟩ [3]),
-        .compute field (.project 0 0),
-        .compute field (.project 1 1),
-        .call .bool 0 [] [3, 1],
+        .compute field (.project 2 0),
+        .compute field (.project 3 1),
+        .call .bool 0 [] [2, 1],
         .branch unit .boolean 0 [
           ending .reject Core.unit,
           .mk [.compute unit (.tuple [])] 0],
@@ -343,19 +348,23 @@ example : decision rounds = .ok roundsDecision := rfl
 /-- The prover's loop carries the claim and the table, whose type mentions the round. -/
 example :
     (project rounds [0]).map (·.signature) =
-      .ok ⟨4, [field, table (.parameter 0) (.literal 0)],
-        .tuple [roundsTranscript, field, .tuple [table (.parameter 0) (.parameter 1)]],
+      .ok ⟨3, [field, table (.parameter 0)],
+        .tuple [roundsTranscript, field, .tuple [table (.literal 0)]],
         [Core.send.key, Core.getCoin.key]⟩ := rfl
 
-/-- The item of a sequence, as the decision uses it in a round: the declared types at the
-statics of the use are the sequence's type as the round sees it and the round's transcript. -/
+/-- An item that is a natural below its position and one below the number of items after it,
+as a sequence binds the two. -/
+def belowBoth : Ty := .tuple [.bounded (.index 0), .bounded (.index 1)]
+
+/-- The item of a sequence at a position that is known statically. The declared types at the
+position and the number of items after it are a sequence of one more item than the two, and
+the item there. The family reads the two naturals as a sequence binds them. -/
 example :
-    Core.sequenceGet.parameters.map
-        (Ty.instantiate [.parameter 1, .index 0] [.tuple [field, .bounded (.index 0)]]) =
-      [.sequence (.tuple [field, .bounded (.index 0)]) (.parameter 1)] := rfl
+    Core.sequenceGet.parameters.map (Ty.instantiate [.literal 1, .literal 2] [belowBoth]) =
+      [.sequence belowBoth (.literal 4)] := rfl
 example :
-    Ty.instantiate [.parameter 1, .index 0] [.tuple [field, .bounded (.index 0)]]
-        Core.sequenceGet.result = .tuple [field, .bounded (.index 0)] := rfl
+    Ty.instantiate [.literal 1, .literal 2] [belowBoth] Core.sequenceGet.result =
+      .tuple [.bounded (.literal 1), .bounded (.literal 2)] := rfl
 
 /-! ## A call and a branch among everyone
 
@@ -523,7 +532,7 @@ example : ofProgram alone [0] (·.signature.interface) =
     some [Core.sample.key, Core.send.key, Core.coin.key] := by decide
 
 /-- The naturals of the calls of a body. -/
-def callNaturals : Body → List (List NatExpr)
+def callNaturals : Body → List (List Size)
   | .mk statements _ => statements.filterMap fun
     | .call _ _ naturals _ => some naturals
     | _ => none
@@ -563,7 +572,7 @@ def delivery (swapped : Bool) : Description where
     ([7, 6] ++ (if swapped then [0, 1] else [1, 0]))
 
 /-- The operations of a body with their naturals. -/
-def channelsOf : Body → List (OperationKey × List NatExpr)
+def channelsOf : Body → List (OperationKey × List Size)
   | .mk statements _ => statements.filterMap fun
     | .op _ key statics _ => some (key, statics.naturals)
     | _ => none
@@ -662,8 +671,8 @@ def codeword : KindDecl where
   answer := .parameter 0 []
   read := Core.sequenceItem.key
 
-/-- The length at a round: the size halved once for each round before it. -/
-def lengthAt : NatExpr := .div (.parameter 0) (.pow (.literal 2) (.index 0))
+/-- The length at a round: two to the size of the last codeword and the rounds after it. -/
+def lengthAt : Size := Size.two ((Size.parameter 0).add (.index 1))
 
 /-- What is sent at the round and the handle that the send binds: the kind's declared types at
 the static arguments of the use. The handle keeps the arguments, so a query through it is
@@ -679,13 +688,15 @@ example :
         Ty.instantiate [lengthAt] [field] (codeword.operation .query).reply) =
       ([.handle key% "codeword" [lengthAt] [field], .bounded lengthAt], field) := rfl
 
-/-- A handle at the round, moved under one more binder and with the size given: every function
-on written types goes into a handle's arguments. -/
+/-- A handle at a round, with the round's two naturals given: every function on written types
+goes into a handle's arguments. Written over the rounds after, the handle is in scope under
+the two public naturals of a round, and not under one. -/
 example :
-    (Ty.handle key% "codeword" [lengthAt] [field]).atIndex (.literal 3) =
-      .handle key% "codeword" [.div (.parameter 0) (.pow (.literal 2) (.literal 3))] [field] := rfl
-example : (Ty.handle key% "codeword" [lengthAt] [field]).wellScoped 1 [] 1 = true := rfl
-example : (Ty.handle key% "codeword" [lengthAt] [field]).wellScoped 1 [] 0 = false := rfl
+    (Ty.handle key% "codeword" [lengthAt] [field]).atRound (.literal 2) (.literal 3) =
+      .handle key% "codeword" [Size.two ((Size.parameter 0).add (.literal 3))] [field] := rfl
+example : (Ty.handle key% "codeword" [lengthAt] [field]).wellScoped 1 [] 2 = true := rfl
+example : (Ty.handle key% "codeword" [lengthAt] [field]).wellScoped 1 [] 1 = false := rfl
+example : (Ty.handle key% "codeword" [lengthAt] [field]).wellScoped 0 [] 2 = false := rfl
 
 /-- Two handles of one kind at different lengths are different types, and the comparison of
 written types is decided by evaluation. -/

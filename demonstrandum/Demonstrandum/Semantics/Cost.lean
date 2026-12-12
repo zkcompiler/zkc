@@ -34,7 +34,7 @@ theorem costStatement_function (type : Ty) (key : Key) (statics : StaticArgs)
       .one (.function key) := by
   rfl
 
-theorem costStatement_call (type : Ty) (slot : Nat) (written : List NatExpr)
+theorem costStatement_call (type : Ty) (slot : Nat) (written : List Size)
     (arguments : List Nat) :
     costStatement slots packages naturals (.call type slot written arguments) performing
         indices =
@@ -61,29 +61,35 @@ theorem costStatement_branch (type : Ty) (form : BranchForm) (subject : Nat)
       costArms slots packages naturals arms performing indices := by
   rfl
 
-theorem costStatement_loop (type : Ty) (bound : NatExpr) (carried : Ty) (initial : Nat)
-    (item : Ty) (body : Body) :
-    costStatement slots packages naturals (.loop type bound carried initial item body)
+theorem costStatement_loop (type : Ty) (bound : Size) (carried : Ty) (initial : Nat)
+    (over : List Nat) (item : Ty) (body : Body) :
+    costStatement slots packages naturals (.loop type bound carried initial over item body)
         performing indices =
       fun counted =>
-        overRounds
-          (fun round =>
-            costBody slots packages naturals body performing (round :: indices) counted)
-          ((bound.eval? naturals indices).getD 0) := by
+        if bound.wellScoped naturals.length indices.length then
+          overRounds
+            (fun round =>
+              costBody slots packages naturals body performing
+                (round :: (bound.eval naturals indices - round - 1) :: indices) counted)
+            (bound.eval naturals indices)
+        else 0 := by
   rfl
 
-theorem costStatement_search (type : Ty) (bound : NatExpr) (carried : Ty) (initial : Nat)
-    (result : Ty) (body : Body) :
-    costStatement slots packages naturals (.search type bound carried initial result body)
+theorem costStatement_search (type : Ty) (bound : Size) (carried : Ty) (initial : Nat)
+    (over : List Nat) (result : Ty) (body : Body) :
+    costStatement slots packages naturals (.search type bound carried initial over result body)
         performing indices =
       fun counted =>
-        overRounds
-          (fun round =>
-            costBody slots packages naturals body performing (round :: indices) counted)
-          ((bound.eval? naturals indices).getD 0) := by
+        if bound.wellScoped naturals.length indices.length then
+          overRounds
+            (fun round =>
+              costBody slots packages naturals body performing
+                (round :: (bound.eval naturals indices - round - 1) :: indices) counted)
+            (bound.eval naturals indices)
+        else 0 := by
   rfl
 
-theorem costStatement_run (type : Ty) (body : Body) (package : Nat) (written : List NatExpr)
+theorem costStatement_run (type : Ty) (body : Body) (package : Nat) (written : List Size)
     (arguments : List Nat) (state : Nat) :
     costStatement slots packages naturals (.run type body package written arguments state)
         performing indices =
@@ -131,8 +137,8 @@ public section
 /-! ## Code in hand, a package in hand and what fills them -/
 
 theorem costIn_mk (code : Def) (naturals : Nat) (families : List Ty)
-    (interfaces : List (List OperationKey)) (slots : List (Resolved × List NatExpr))
-    (packages : List (ResolvedPackage × List NatExpr)) (performing : Performing)
+    (interfaces : List (List OperationKey)) (slots : List (Resolved × List Size))
+    (packages : List (ResolvedPackage × List Size)) (performing : Performing)
     (given : List Nat) :
     costIn (.mk code naturals families interfaces slots packages) performing given =
       costBody (costsOf (given.take naturals) slots)
@@ -141,8 +147,8 @@ theorem costIn_mk (code : Def) (naturals : Nat) (families : List Ty)
   rfl
 
 theorem packageCostIn_mk (code : Package) (naturals : Nat) (families : List Ty)
-    (interfaces : List (List OperationKey)) (slots : List (Resolved × List NatExpr))
-    (packages : List (ResolvedPackage × List NatExpr)) (performing : Performing)
+    (interfaces : List (List OperationKey)) (slots : List (Resolved × List Size))
+    (packages : List (ResolvedPackage × List Size)) (performing : Performing)
     (given : List Nat) (key : OperationKey) (own : List Nat) :
     packageCostIn (.mk code naturals families interfaces slots packages) performing given key
         own =

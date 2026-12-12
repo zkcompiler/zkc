@@ -21,7 +21,8 @@ open Quod.Datum QuodTests.Description.Thread
 
 @[expose] public section
 
-def codewordAt (length : NatExpr) : Ty := .handle key% "codeword" [length] [field]
+/-- A handle of a codeword of field elements of a length. -/
+def codewordAt (length : Size) : Ty := .handle key% "codeword" [length] [field]
 
 def queryCodeword : OperationKey := .ofKind key% "codeword" .query
 
@@ -48,8 +49,8 @@ def check : Def where
 
 /-- The first oracle of a batch of `m` codewords of length `n`: the codewords and the coin.
 `m` is the instance's natural. `n` is the family's argument: the innermost public natural
-outside the sequence, and the second inside it. -/
-def batchOracle : Ty := .tuple [.sequence (codewordAt (.index 1)) (.parameter 0), field]
+outside the sequence, and the third inside it, which binds two. -/
+def batchOracle : Ty := .tuple [.sequence (codewordAt (.index 2)) (.parameter 0), field]
 
 /-- The batch's query code, with two naturals, `m` and `n`. -/
 def batchQuery : Def where
@@ -180,14 +181,14 @@ def caller : Def where
 
 /-- What the check reads under `j` pairs of codewords. -/
 def pairsOracle : Ty :=
-  .tuple [.sequence (codewordAt (.index 1)) (.mul (.literal 2) (.parameter 0)), field]
+  .tuple [.sequence (codewordAt (.index 2)) ((Size.literal 2).mul (.parameter 0)), field]
 
 /-- The caller under `j` pairs of codewords: one natural of its own, `j`, and the check's
 instance at twice `j`. Both levels have leading naturals, and each binds its own parameter
 to keys: no instance is open in its interface. -/
 def callerUnderPairs : Resolved :=
   .mk caller 1 [pairsOracle] [[queryCodeword]]
-    [(checkUnderBatch, [.mul (.literal 2) (.parameter 0)])] []
+    [(checkUnderBatch, [(Size.literal 2).mul (.parameter 0)])] []
 
 example : callerUnderPairs.fits = true := by decide
 example : callerUnderPairs.linked = true := by decide
@@ -202,7 +203,7 @@ example : (Resolved.mk caller 1 [pairsOracle] [[queryCodeword]]
 def unlinked : Resolved :=
   .mk caller 1 [pairsOracle] [[queryCodeword]]
     [(.mk check 1 [batchOracle] [[queryCodeword]] [(.mk batchQuery 0 [] [] [] [], [.literal 2])] [],
-      [.mul (.literal 2) (.parameter 0)])] []
+      [(Size.literal 2).mul (.parameter 0)])] []
 
 example : (unlinked.fits, unlinked.linked) = (true, false) := by decide
 

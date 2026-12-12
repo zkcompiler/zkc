@@ -60,6 +60,7 @@ import Demonstrandum.Semantics.Spec.Signature
 import Demonstrandum.Semantics.Spec.Value
 import Demonstrandum.Substrate
 import Quod.Codec.Key
+import Quod.Codec.NatExpr
 import Quod.Codec.Ty
 import Quod.Bytes.Frame
 import Quod.Bytes.Natural
@@ -72,6 +73,7 @@ import Quod.Datum.Def
 import Quod.Bytes.Digest
 import Quod.Datum.Ground
 import Quod.Datum.Key
+import Quod.Datum.NatExpr
 import Quod.Store.Link
 import Quod.Description.Project
 import Quod.Description.Description

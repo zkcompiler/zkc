@@ -30,7 +30,7 @@ public section
 of the instance that holds the slot. -/
 structure Filler where
   item : Digest
-  leading : List NatExpr
+  leading : List Size
 
 /-- An item with its families and slots bound: an instance of the item. -/
 structure Linked where

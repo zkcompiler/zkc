@@ -43,7 +43,7 @@ def interpretation : Interpretation vocabulary where
   inhabited := fun _ => ⟨()⟩
   functions :=
     ((fun statics arguments =>
-        arguments.1 ⟨(NatExpr.parameter 0).eval statics.naturals [] - 1 - arguments.2.1.val,
+        arguments.1 ⟨(Size.parameter 0).eval statics.naturals [] - 1 - arguments.2.1.val,
           by have below := arguments.2.1.isLt; omega⟩ :
       FunctionMeaning (fun _ => Unit) wordLast), ())
   formats := DemonstrandumTests.unwritten _

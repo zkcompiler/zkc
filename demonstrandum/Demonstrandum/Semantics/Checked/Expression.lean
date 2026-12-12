@@ -5,6 +5,7 @@ import Demonstrandum.Semantics.Instantiate
 import Demonstrandum.Semantics.Checked.Strict
 public import Demonstrandum.Semantics.Checked.Safe
 import Demonstrandum.Semantics.Signature
+import Demonstrandum.Semantics.Types.Size
 
 /-!
 # A checked expression
@@ -12,9 +13,10 @@ import Demonstrandum.Semantics.Signature
 An expression that the check passes at a type has a value that reads at the type, or the run
 ends there with no fault. The check of each form is the interpreter's reading of that form:
 a function is the typed meaning of the declaration in scope, at the values of its static
-arguments, and its instantiated types evaluate to the declaration's types there; a natural in
-scope has a strict value or stops the run; a part, a case and a recast read what is in scope
-at the types in scope.
+arguments, which are sizes in scope, and its instantiated types evaluate to the declaration's
+types there; a natural in scope has a strict value or stops the run; a part and a case read
+what is in scope at the types in scope; and the item of a written sequence at a position reads
+at the sequence's item type at that position and the number of items after it.
 
 A function that only a statement may call is a declaration of the interpretation's
 vocabulary as every other one is, with a meaning there: the interpreter does not read that a
@@ -124,7 +126,7 @@ private theorem evalExpression_endsWell (place : Place) (environment : Environme
     (expression : Expression) →
     place.checkExpression indices.length context type expression = .ok () →
     EndsWell (Reads I (type.eval naturals environment.families indices))
-      (evalExpression I environment naturals indices values type expression)
+      (evalExpression I environment naturals indices values expression)
   | .function key statics arguments, checked => by
     cases declared : place.vocabulary.functionInScope? key with
     | none => simp [Place.checkExpression, declared] at checked
@@ -158,43 +160,38 @@ private theorem evalExpression_endsWell (place : Place) (environment : Environme
       have arities : statics.families.length =
           (declaration.statics.families.map (·.arity)).length := by
         simp [familiesCount]
-      obtain ⟨sizesStop, sizesValue⟩ :=
-        mapM_strict_of_wellScoped naturals indices statics.naturals naturalsScoped
+      have sizesAre :=
+        mapM_sized_of_wellScoped naturals indices statics.naturals naturalsScoped
       obtain ⟨found, located, foundReads⟩ := typed.valuesAt I arguments _ argumentsTyped
-      simp only [evalExpression]
-      cases sizesIs : statics.naturals.mapM (strict naturals indices) with
-      | error which =>
-        simp only [bind, Except.bind, EndsWell]
-        rw [sizesStop which sizesIs]
+      simp only [evalExpression, sizesAre, bind, Except.bind, located, inScope]
+      have groundArguments :
+          groundAll naturals environment.families indices
+              (declaration.parameters.map (Ty.instantiate statics.naturals statics.families)) =
+            Ty.evalAll (statics.naturals.map (·.eval naturals indices))
+              (statics.families.map (Ty.family naturals environment.families indices)) []
+              declaration.parameters := by
+        simp only [groundAll]
+        rw [← Ty.evalAll_eq_map, evalAll_instantiate _ _ _ _
+          (by rw [Ty.wellScopedAll_eq_all, naturalsCount]; exact closed.2) arities]
+      rw [groundArguments] at foundReads
+      obtain ⟨typedArguments, decoded⟩ := Option.isSome_iff_exists.mp foundReads
+      rw [I.apply_of_decodeAll typedMeaning _ found typedArguments decoded]
+      cases outcome : (meaning ⟨statics.naturals.map (·.eval naturals indices),
+          statics.families.map (Ty.family naturals environment.families indices)⟩
+          typedArguments).toOption with
+      | none =>
+        simp only [inDomain, Except.map, EndsWell]
         nofun
-      | ok sizes =>
-        have sizesAre := sizesValue sizes sizesIs
-        simp only [bind, Except.bind, located, inScope]
-        have groundArguments :
-            groundAll naturals environment.families indices
-                (declaration.parameters.map (Ty.instantiate statics.naturals statics.families)) =
-              Ty.evalAll sizes (statics.families.map (Ty.family naturals environment.families
-                indices)) [] declaration.parameters := by
-          simp only [groundAll]
-          rw [← Ty.evalAll_eq_map, sizesAre, evalAll_instantiate _ _ _ _
-            (by rw [Ty.wellScopedAll_eq_all, naturalsCount]; exact closed.2) arities]
-        rw [groundArguments] at foundReads
-        obtain ⟨typedArguments, decoded⟩ := Option.isSome_iff_exists.mp foundReads
-        rw [I.apply_of_decodeAll typedMeaning _ found typedArguments decoded]
-        cases outcome : (meaning ⟨sizes, statics.families.map
-            (Ty.family naturals environment.families indices)⟩ typedArguments).toOption with
-        | none =>
-          simp only [inDomain, Except.map, EndsWell]
-          nofun
-        | some result =>
-          simp only [inDomain, Except.map, EndsWell]
-          have resultType : type.eval naturals environment.families indices =
-              Statics.ground ⟨sizes, statics.families.map
-                (Ty.family naturals environment.families indices)⟩ declaration.result := by
-            rw [resultTyped, sizesAre, eval_instantiate _ _ _ _
-              (by rw [naturalsCount]; exact closed.1) arities]
-          rw [resultType]
-          exact reads_encode I _ result
+      | some result =>
+        simp only [inDomain, Except.map, EndsWell]
+        have resultType : type.eval naturals environment.families indices =
+            Statics.ground ⟨statics.naturals.map (·.eval naturals indices),
+              statics.families.map (Ty.family naturals environment.families indices)⟩
+              declaration.result := by
+          rw [resultTyped, eval_instantiate _ _ _ _
+            (by rw [naturalsCount]; exact closed.1) arities]
+        rw [resultType]
+        exact reads_encode I _ result
   | .natural value, checked => by
     simp only [Place.checkExpression] at checked
     have rules := holds_of_firstRefused _ checked
@@ -285,42 +282,30 @@ private theorem evalExpression_endsWell (place : Place) (environment : Environme
       have lengthIs : length = .literal items.length := by
         simpa using rules (length == .literal items.length, .type "length") (by simp)
       have itemsTyped : typesAt context items = some ((List.range items.length).map
-          fun position => item.atIndex (.literal position)) := by
+          fun position =>
+            item.atRound (.literal position) (.literal (items.length - position - 1))) := by
         simpa using rules (typesAt context items == some ((List.range items.length).map
-          fun position => item.atIndex (.literal position)), .type "items") (by simp)
+          fun position =>
+            item.atRound (.literal position) (.literal (items.length - position - 1))),
+          .type "items") (by simp)
       obtain ⟨found, located, foundReads⟩ := typed.valuesAt I items _ itemsTyped
       have foundCount : found.length = items.length := by
         simpa using foundReads.length_eq I
       simp only [evalExpression, located, inScope, Functor.map, Except.map, EndsWell]
       subst lengthIs
-      change Reads I (.sequence items.length fun position =>
-        item.eval naturals environment.families (position.val :: indices))
-        (.sequence found.toArray)
+      simp only [Ty.eval]
+      rw [Size.eval_literal]
       refine (reads_sequence I).mpr
         ⟨found.toArray, rfl, by simpa using foundCount, fun position => ?_⟩
       obtain ⟨value, valueAt, valueReads⟩ := foundReads.at I position.val
-        (item.eval naturals environment.families (position.val :: indices))
-        (by simp [groundAll, Ty.eval_atIndex, NatExpr.eval, position.isLt])
+        (item.eval naturals environment.families
+          (position.val :: (items.length - position.val - 1) :: indices))
+        (by simp [groundAll, Ty.eval_atRound, Size.eval_literal, position.isLt])
       obtain ⟨_, same⟩ := List.getElem?_eq_some_iff.mp valueAt
       simp only [List.getElem_toArray]
       rw [same]
       exact valueReads
     · nomatch checked
-  | .recast source value, checked => by
-    simp only [Place.checkExpression] at checked
-    have sourceIs : context[value]? = some source := by
-      simpa using holds_of_firstRefused _ checked
-        (context[value]? == some source, .type "recast source") (by simp)
-    simp only [evalExpression]
-    split
-    · rename_i same
-      obtain ⟨found, located, foundReads⟩ := typed.at I value
-        (source.eval naturals environment.families indices) (by simp [groundAll, sourceIs])
-      simp only [located, inScope, EndsWell]
-      rw [← Ty.eval_eq_of_sameAt naturals environment.families source type indices same]
-      exact foundReads
-    · simp only [EndsWell]
-      nofun
 
 /-- A checked expression, at values that read at the types in scope: no fault, and a value
 that reads at the type that the expression is bound at. -/
@@ -331,9 +316,9 @@ theorem checkExpression_safe (place : Place) (bindings : List (List OperationKey
     (expression : Expression)
     (checked : place.checkExpression indices.length context type expression = .ok ())
     (typed : ReadsAll I (groundAll naturals environment.families indices context) values) :
-    (∀ which, evalExpression I environment naturals indices values type expression = .error which →
+    (∀ which, evalExpression I environment naturals indices values expression = .error which →
       which ≠ .fault) ∧
-    ∀ value, evalExpression I environment naturals indices values type expression = .ok value →
+    ∀ value, evalExpression I environment naturals indices values expression = .ok value →
       Reads I (type.eval naturals environment.families indices) value :=
   have ends := evalExpression_endsWell I place environment naturals fits.holds fits.naturals
     indices context values type typed expression checked

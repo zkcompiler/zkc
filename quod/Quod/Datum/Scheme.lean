@@ -1,5 +1,6 @@
 module
 
+public import Quod.Datum.NatExpr
 public import Quod.Datum.Ty
 
 /-!

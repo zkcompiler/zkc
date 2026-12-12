@@ -6,10 +6,15 @@ import Demonstrandum.Semantics.Instantiate
 /-!
 # A natural that code gives, written in scope
 
-Code gives a natural to an operation, a function, a call, a package and the bound of a loop,
-and the interpreter evaluates it strictly. Where the check found it written in scope, the
-run stops where it has no value, which is no fault, and its value is that of the total
-evaluation, which is what a written type is evaluated with.
+Code gives two kinds of naturals. A static natural of a use (of a function, an operation, a
+call or a package), the bound of a loop and a leading natural of a filler are sizes, and the
+interpreter takes the value of a size (`sized`). Where the check found a size written in
+scope, it has that value, which is what a written type is evaluated with, and the run does not
+end there.
+
+The natural of an expression is a static expression, and the interpreter evaluates it
+strictly (`strict`). Where the check found it written in scope, the run stops where it has no
+value, which is no fault, and its value is that of the total evaluation.
 -/
 
 namespace Demonstrandum
@@ -17,6 +22,24 @@ namespace Demonstrandum
 open Quod.Datum
 
 public section
+
+/-- The value of a size that is written in scope: the size's value. -/
+theorem sized_of_wellScoped (naturals indices : List Nat) (size : Size)
+    (within : size.wellScoped naturals.length indices.length = true) :
+    sized naturals indices size = .ok (size.eval naturals indices) := by
+  unfold sized
+  simp only [within, ↓reduceIte]
+
+/-- The values of sizes that are written in scope: the sizes' values. -/
+theorem mapM_sized_of_wellScoped (naturals indices : List Nat) :
+    (sizes : List Size) → sizes.all (·.wellScoped naturals.length indices.length) = true →
+    sizes.mapM (sized naturals indices) = .ok (sizes.map (·.eval naturals indices))
+  | [], _ => rfl
+  | size :: rest, within => by
+    simp only [List.all_cons, Bool.and_eq_true] at within
+    rw [List.mapM_cons, sized_of_wellScoped naturals indices size within.1,
+      mapM_sized_of_wellScoped naturals indices rest within.2]
+    rfl
 
 /-- The strict value of a natural that is written in scope: where it has none the run stops,
 and where it has one it is the value of the total evaluation. -/
