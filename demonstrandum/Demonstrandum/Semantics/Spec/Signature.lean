@@ -44,7 +44,11 @@ SKELETON: real. Owed: that the meaning of checked code has no operation outside 
 (with `eval`); that a kind of data as it is written holds, is asked at and answers data at
 every ground instance whose types are of its classes; the class of a function's family, which
 is declared and which nothing reads yet (a format is of data, and no check of a use says so:
-at a type that holds a handle a format writes nothing for the handle and reads nothing).
+at a type that holds a handle a format writes nothing for the handle and reads nothing); a
+meaning of a function, and a read of a kind, only at the static values at which checked code
+uses it: both are total over all static values, so a vocabulary that passes the check may
+have no interpretation (a function of no parameter whose result is its type argument), and a
+law under an interpretation says nothing of such a vocabulary.
 -/
 
 namespace Demonstrandum
