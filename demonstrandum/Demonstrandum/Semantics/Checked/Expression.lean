@@ -1,7 +1,7 @@
 module
 
 import Demonstrandum.Semantics.Checked.Reads
-import Demonstrandum.Semantics.Instantiate
+import Demonstrandum.Semantics.Types.Instantiate
 import Demonstrandum.Semantics.Checked.Strict
 public import Demonstrandum.Semantics.Checked.Safe
 import Demonstrandum.Semantics.Signature

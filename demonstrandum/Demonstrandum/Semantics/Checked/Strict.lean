@@ -2,7 +2,7 @@ module
 
 public import Demonstrandum.Semantics.Spec.Eval
 public import Quod.Datum.Check.Code
-import Demonstrandum.Semantics.Instantiate
+import Demonstrandum.Semantics.Types.Instantiate
 
 /-!
 # A natural that code gives, written in scope

@@ -33,7 +33,7 @@ import Demonstrandum.Semantics.Branch
 import Demonstrandum.Semantics.Exits
 import Demonstrandum.Semantics.Spec.Cost
 import Demonstrandum.Semantics.Checked.Safe
-import Demonstrandum.Semantics.Checked.Class
+import Demonstrandum.Semantics.Types.Facts
 import Demonstrandum.Semantics.Checked.Strict
 import Demonstrandum.Semantics.Checked.Expression
 import Demonstrandum.Semantics.Checked.Operation
@@ -49,7 +49,7 @@ import Demonstrandum.Semantics.Format
 import Demonstrandum.Semantics.Kind
 import Demonstrandum.Semantics.Signature
 import Demonstrandum.Semantics.Value
-import Demonstrandum.Semantics.Instantiate
+import Demonstrandum.Semantics.Types.Instantiate
 import Demonstrandum.Semantics.Types.Size
 import Demonstrandum.Semantics.Spec.Eval
 import Demonstrandum.Semantics.Spec.Exits
@@ -72,6 +72,7 @@ import Quod.Datum.Core
 import Quod.Datum.Def
 import Quod.Bytes.Digest
 import Quod.Datum.Ground
+import Quod.Datum.Ground.Facts
 import Quod.Datum.Key
 import Quod.Datum.NatExpr
 import Quod.Store.Link

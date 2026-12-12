@@ -4,6 +4,7 @@ public import Demonstrandum.Substrate
 public import Demonstrandum.Semantics.Spec.Format
 public import Quod.Datum.Check.Vocabulary
 public import Quod.Datum.Def
+public import Quod.Datum.Ground.Facts
 
 /-!
 # The interpretation of a vocabulary and the one signature
@@ -81,78 +82,6 @@ abbrev Arguments (carrier : Carriers) (statics : Statics) (parameters : List Ty)
 /-- The values of a declared result or reply at static values. -/
 abbrev Result (carrier : Carriers) (statics : Statics) (result : Ty) : Type :=
   El carrier (statics.ground result)
-
-/-! ## Coin types -/
-
-mutual
-
-/-- Whether the values of a ground type can be drawn uniformly, given which primitive types
-can: a Boolean, a natural below a positive bound, a declared coin type, and sequences and
-tuples of such. -/
-def isCoin (coin : Key → Bool) : GroundTy → Bool
-  | .bool => true
-  | .bounded bound => decide (0 < bound)
-  | .primitive key => coin key
-  | .sequence length item =>
-    everyPosition length fun position => isCoin coin (item position)
-  | .tuple items => isCoinAll coin items
-  | .nat | .bytes | .variant _ | .handle _ _ _ => false
-termination_by structural type => type
-
-/-- Whether every ground type of a list is a coin type. -/
-def isCoinAll (coin : Key → Bool) : List GroundTy → Bool
-  | [] => true
-  | type :: rest => isCoin coin type && isCoinAll coin rest
-termination_by structural types => types
-
-end
-
-mutual
-
-/-- Whether a ground type is data: it holds no handle of an oracle message. -/
-def isData : GroundTy → Bool
-  | .bool | .nat | .bytes | .bounded _ | .primitive _ => true
-  | .sequence length item => everyPosition length fun position => isData (item position)
-  | .tuple items | .variant items => isDataAll items
-  | .handle _ _ _ => false
-termination_by structural type => type
-
-/-- Whether every ground type of a list is data. -/
-def isDataAll : List GroundTy → Bool
-  | [] => true
-  | type :: rest => isData type && isDataAll rest
-termination_by structural types => types
-
-end
-
-/-! ## Types with a value -/
-
-mutual
-
-/-- Whether a ground type has a value: a natural below zero has none, a variant has one where
-a case has, and a sequence or a tuple where each part has. -/
-def hasValue : GroundTy → Bool
-  | .bool | .nat | .bytes | .primitive _ | .handle _ _ _ => true
-  | .bounded bound => decide (0 < bound)
-  | .sequence length item =>
-    everyPosition length fun position => hasValue (item position)
-  | .tuple items => hasValueAll items
-  | .variant cases => hasValueAny cases
-termination_by structural type => type
-
-/-- Whether every ground type of a list has a value. -/
-def hasValueAll : List GroundTy → Bool
-  | [] => true
-  | type :: rest => hasValue type && hasValueAll rest
-termination_by structural types => types
-
-/-- Whether a ground type of a list has a value. -/
-def hasValueAny : List GroundTy → Bool
-  | [] => false
-  | type :: rest => hasValue type || hasValueAny rest
-termination_by structural types => types
-
-end
 
 /-! ## How a run ends with no value -/
 
@@ -408,37 +337,37 @@ mutual
 
 /-- A ground type that has a value has one at every interpretation. -/
 theorem nonempty_of_hasValue {vocabulary : Vocabulary} (I : Interpretation vocabulary) :
-    (type : GroundTy) → hasValue type = true → Nonempty (El I.carrier type)
+    (type : GroundTy) → GroundTy.hasValue type = true → Nonempty (El I.carrier type)
   | .bool, _ => ⟨true⟩
   | .nat, _ => ⟨(0 : Nat)⟩
   | .bytes, _ => ⟨ByteArray.empty⟩
   | .primitive key, _ => I.inhabited key
   | .handle _ _ _, _ => ⟨⟨0⟩⟩
   | .bounded bound, positive =>
-    ⟨(⟨0, of_decide_eq_true (by simpa [hasValue] using positive)⟩ : Fin bound)⟩
+    ⟨(⟨0, of_decide_eq_true (by simpa [GroundTy.hasValue] using positive)⟩ : Fin bound)⟩
   | .sequence length item, all =>
     Classical.nonempty_pi.mpr fun position =>
       nonempty_of_hasValue I (item position)
-        (everyPosition_eq_true.mp (by simpa [hasValue] using all) position)
-  | .tuple items, all => nonempty_of_hasValueAll I items (by simpa [hasValue] using all)
-  | .variant cases, any => nonempty_of_hasValueAny I cases (by simpa [hasValue] using any)
+        (everyPosition_eq_true.mp (by simpa [GroundTy.hasValue] using all) position)
+  | .tuple items, all => nonempty_of_hasValueAll I items (by simpa [GroundTy.hasValue] using all)
+  | .variant cases, any => nonempty_of_hasValueAny I cases (by simpa [GroundTy.hasValue] using any)
 termination_by structural type => type
 
 theorem nonempty_of_hasValueAll {vocabulary : Vocabulary} (I : Interpretation vocabulary) :
-    (types : List GroundTy) → hasValueAll types = true → Nonempty (ElAll I.carrier types)
+    (types : List GroundTy) → GroundTy.hasValueAll types = true → Nonempty (ElAll I.carrier types)
   | [], _ => ⟨()⟩
   | type :: rest, all =>
-    have both := Bool.and_eq_true_iff.mp (by simpa [hasValueAll] using all)
+    have both := Bool.and_eq_true_iff.mp (by simpa [GroundTy.hasValueAll] using all)
     let ⟨first⟩ := nonempty_of_hasValue I type both.1
     let ⟨others⟩ := nonempty_of_hasValueAll I rest both.2
     ⟨(first, others)⟩
 termination_by structural types => types
 
 theorem nonempty_of_hasValueAny {vocabulary : Vocabulary} (I : Interpretation vocabulary) :
-    (types : List GroundTy) → hasValueAny types = true → Nonempty (ElAny I.carrier types)
-  | [], any => absurd any (by simp [hasValueAny])
+    (types : List GroundTy) → GroundTy.hasValueAny types = true → Nonempty (ElAny I.carrier types)
+  | [], any => absurd any (by simp [GroundTy.hasValueAny])
   | type :: rest, any =>
-    match Bool.or_eq_true_iff.mp (by simpa [hasValueAny] using any) with
+    match Bool.or_eq_true_iff.mp (by simpa [GroundTy.hasValueAny] using any) with
     | .inl first => let ⟨value⟩ := nonempty_of_hasValue I type first; ⟨.inl value⟩
     | .inr other => let ⟨value⟩ := nonempty_of_hasValueAny I rest other; ⟨.inr value⟩
 termination_by structural types => types
@@ -451,11 +380,11 @@ end
 type is one. A type with no value is of no class: it is no argument for a type parameter, so
 what is written over type parameters has a value where its writing says so. -/
 def ofClass (coin : Key → Bool) (bound : TypeClass) (type : GroundTy) : Bool :=
-  hasValue type &&
+  GroundTy.hasValue type &&
     match bound with
     | .any => true
-    | .data => isData type
-    | .coin => isCoin coin type
+    | .data => GroundTy.isData type
+    | .coin => GroundTy.isCoin coin type
 
 /-- Whether ground types are admitted as the type parameters of an operation: as many as
 declared, each of the class that is asked for. -/
@@ -475,7 +404,7 @@ def admits (vocabulary : Vocabulary) (declaration : OperationDecl) (naturals : L
   vocabulary.operationInScope? declaration.key == some declaration &&
     naturals.length == declaration.statics.naturals &&
     admitsTypes vocabulary.coinType declaration.statics.types types &&
-    hasValue ((Statics.ofTypes naturals types).ground declaration.reply)
+    GroundTy.hasValue ((Statics.ofTypes naturals types).ground declaration.reply)
 
 variable {vocabulary : Vocabulary}
 
@@ -497,7 +426,7 @@ abbrev Operation.reply {I : Interpretation vocabulary} (operation : Operation I)
 
 /-- The reply type of an operation has a value. -/
 theorem Operation.hasReply {I : Interpretation vocabulary} (operation : Operation I) :
-    hasValue operation.reply = true :=
+    GroundTy.hasValue operation.reply = true :=
   (Bool.and_eq_true_iff.mp operation.admitted).2
 
 /-- The node of a key at static values and universal values, which is how the interpreter

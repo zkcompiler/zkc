@@ -2,8 +2,8 @@ module
 
 import Demonstrandum.Semantics.Checked.Reads
 import Demonstrandum.Semantics.Checked.SafeLaws
-import Demonstrandum.Semantics.Checked.Class
-import Demonstrandum.Semantics.Instantiate
+import Demonstrandum.Semantics.Types.Facts
+import Demonstrandum.Semantics.Types.Instantiate
 import Demonstrandum.Semantics.Checked.Strict
 import Demonstrandum.Semantics.Steps
 import Demonstrandum.Semantics.Types.Size
@@ -257,7 +257,7 @@ theorem hasValue_reply {coin : Key → Bool} {declaration : OperationDecl}
     (inhabited : declaration.reply.inhabited
       (fun position => declaration.statics.types[position]?.isSome) = true)
     (admitted : admitsTypes coin declaration.statics.types types = true) :
-    hasValue ((Statics.ofTypes naturals types).ground declaration.reply) = true := by
+    GroundTy.hasValue ((Statics.ofTypes naturals types).ground declaration.reply) = true := by
   have counted := length_of_admitsTypes _ _ admitted
   refine hasValue_eval _ naturals (types.map fun type _ => type) ?_ declaration.reply []
     inhabited

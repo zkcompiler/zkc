@@ -31,7 +31,7 @@ mutual
 
 /-- A value of a type of data holds no handle. -/
 theorem holdsHandle_encode (carrier : Carriers) :
-    (type : GroundTy) → isData type = true → (value : El carrier type) →
+    (type : GroundTy) → GroundTy.isData type = true → (value : El carrier type) →
       (encode carrier type value).holdsHandle = false
   | .bool, _, _ => by simp [encode, Val.holdsHandle]
   | .nat, _, _ => by simp [encode, Val.holdsHandle]
@@ -39,8 +39,8 @@ theorem holdsHandle_encode (carrier : Carriers) :
   | .bytes, _, _ => by simp [encode, Val.holdsHandle]
   | .primitive _, _, _ => by simp [encode, Val.holdsHandle]
   | .sequence length item, data, value => by
-    have each : ∀ position, isData (item position) = true := by
-      rw [isData] at data
+    have each : ∀ position, GroundTy.isData (item position) = true := by
+      rw [GroundTy.isData] at data
       exact everyPosition_eq_true.mp data
     rw [encode, Val.holdsHandle, Val.anyHoldsHandle_eq_false]
     intro found member
@@ -48,20 +48,20 @@ theorem holdsHandle_encode (carrier : Carriers) :
     exact holdsHandle_encode carrier (item position) (each position) (value position)
   | .tuple items, data, value => by
     rw [encode, Val.holdsHandle]
-    exact anyHoldsHandle_encodeAll carrier items (by rw [isData] at data; exact data) value
+    exact anyHoldsHandle_encodeAll carrier items (by rw [GroundTy.isData] at data; exact data) value
   | .variant cases, data, value => by
     rw [encode, Val.holdsHandle]
-    exact holdsHandle_encodeAny carrier cases (by rw [isData] at data; exact data) value
-  | .handle _ _ _, data, _ => absurd data (by simp [isData])
+    exact holdsHandle_encodeAny carrier cases (by rw [GroundTy.isData] at data; exact data) value
+  | .handle _ _ _, data, _ => absurd data (by simp [GroundTy.isData])
 termination_by structural type => type
 
 /-- The values of a tuple of types of data hold no handle. -/
 theorem anyHoldsHandle_encodeAll (carrier : Carriers) :
-    (types : List GroundTy) → isDataAll types = true → (values : ElAll carrier types) →
+    (types : List GroundTy) → GroundTy.isDataAll types = true → (values : ElAll carrier types) →
       Val.anyHoldsHandle (encodeAll carrier types values) = false
   | [], _, _ => by simp [encodeAll, Val.anyHoldsHandle]
   | type :: rest, data, (first, others) => by
-    rw [isDataAll, Bool.and_eq_true] at data
+    rw [GroundTy.isDataAll, Bool.and_eq_true] at data
     rw [encodeAll, Val.anyHoldsHandle, holdsHandle_encode carrier type data.1 first,
       anyHoldsHandle_encodeAll carrier rest data.2 others]
     rfl
@@ -69,15 +69,15 @@ termination_by structural types => types
 
 /-- The payload of a value of a variant of types of data holds no handle. -/
 theorem holdsHandle_encodeAny (carrier : Carriers) :
-    (types : List GroundTy) → isDataAll types = true → (value : ElAny carrier types) →
+    (types : List GroundTy) → GroundTy.isDataAll types = true → (value : ElAny carrier types) →
       (encodeAny carrier types value).2.holdsHandle = false
   | [], _, value => nomatch value
   | type :: _, data, .inl value => by
-    rw [isDataAll, Bool.and_eq_true] at data
+    rw [GroundTy.isDataAll, Bool.and_eq_true] at data
     rw [encodeAny]
     exact holdsHandle_encode carrier type data.1 value
   | _ :: rest, data, .inr value => by
-    rw [isDataAll, Bool.and_eq_true] at data
+    rw [GroundTy.isDataAll, Bool.and_eq_true] at data
     rw [encodeAny]
     exact holdsHandle_encodeAny carrier rest data.2 value
 termination_by structural types => types

@@ -1,7 +1,7 @@
 module
 
 import Demonstrandum.Statement.GoalStatement
-import Demonstrandum.Semantics.Instantiate
+import Demonstrandum.Semantics.Types.Instantiate
 
 /-! The error of a goal has a value or it has none. It has none where a part of it would be a
 default: a divisor that is zero, a subtraction below zero, a natural that the scheme does not
