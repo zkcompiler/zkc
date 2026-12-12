@@ -48,10 +48,12 @@ and no other; a proof is never published.
 | `Quod.Bytes.Digest` | the digest of canonical bytes in a domain (SHA-256 of the domain's name and then the bytes) |
 | `Quod.Datum.Key` | the key of a declaration of the vocabulary |
 | `Quod.Datum.Size` | sizes: the naturals that are known when the static parameters are, as data in one normal form (a sum of terms, each a coefficient, atoms and a power of two); their operations, replacement, which builds by the operations, values, whether a size is positive by its form, and the check of scope |
-| `Quod.Datum.Ty` | static expressions and written types, instantiation, shape, whether a written type is data and whether it is a coin type, equality, and the check of scope |
+| `Quod.Datum.Ty` | written types over sizes: a sequence's item under the two naturals that it binds (its position and the items after it), a type at a round and at the next, lifting and replacement of sizes, instantiation, whether a written type is data and whether it has the form of a coin type, equality, and the check of scope |
+| `Quod.Datum.NatExpr` | the naturals of values: an expression over the static parameters and the public naturals with subtraction, division and powers, its value, its value where it is defined, and the check of scope |
 | `Quod.Codec.Key` | the canonical bytes of a key; every key is read back from them |
-| `Quod.Codec.Ty` | the canonical bytes of a static expression and of a written type |
-| `Quod.Datum.Ground` | the ground types of written types at values of the static parameters, a fact at every position, the equality of ground types as a comparison, and whether two written types are one type at a run |
+| `Quod.Codec.Ty` | the canonical bytes of a size and of a written type |
+| `Quod.Codec.NatExpr` | the canonical bytes of a natural of values |
+| `Quod.Datum.Ground` | the ground types of written types at values of the static parameters, a fact at every position, and the equality of ground types as a comparison |
 | `Quod.Datum.Vocabulary` | the declarations of a unit: primitive types, functions, operations and kinds of oracle message, each kind with the key of the function that reads an answer from what was sent; the class of a type parameter (any type, data, a coin type) and whether a kind is one of data; whether one vocabulary holds the declarations of another, which is how what a unit gives is stated at the vocabulary of code of several units |
 | `Quod.Datum.Core` | the declarations that every unit has: the operations of an interaction and the core functions |
 | `Quod.Datum.Def` | definitions and packages: expressions, statements, bodies, interfaces with parameters, signatures, slots |
