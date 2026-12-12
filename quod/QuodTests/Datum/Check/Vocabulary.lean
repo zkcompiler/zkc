@@ -13,6 +13,31 @@ namespace QuodTests.Datum.Check.Vocabulary
 
 open Quod.Datum QuodTests.Description QuodTests.Description.Thread QuodTests.Datum.Instance
 
+/-- Items of a type, as many as a natural says, asked one at a time. -/
+def table (read : Key) : KindDecl :=
+  ⟨key% "table", ⟨1, [.data]⟩, .sequence (.parameter 0 []) (.parameter 0),
+    .bounded (.parameter 0), .parameter 0 [], read⟩
+
+/-- Booleans, as many as a natural says: a kind with no type parameter. -/
+def word (read : Key) : KindDecl :=
+  ⟨key% "word", ⟨1, []⟩, .sequence .bool (.parameter 0), .bounded (.parameter 0), .bool, read⟩
+
+/-- The item of a word at a position, written over the word's one natural. -/
+def wordAt (guarded : Bool := false) (result : Ty := .bool) : FunctionDecl :=
+  ⟨key% "word.at", ⟨1, []⟩, [.sequence .bool (.parameter 0), .bounded (.parameter 0)], result,
+    guarded, false⟩
+
+/-- A handle of a word of two Booleans. -/
+def aWord : Ty := .handle key% "word" [.literal 2] []
+
+/-- A vocabulary that declares the kind of words and its read, with other functions before
+the read, operations, and kinds after the kind of words. -/
+def withWords (functions : List FunctionDecl) (operations : List OperationDecl := [])
+    (kinds : List KindDecl := []) : Vocabulary :=
+  ⟨[], functions ++ [wordAt], operations, word key% "word.at" :: kinds⟩
+
+example : (withWords []).check = .ok () := by decide +kernel
+
 -- The vocabularies of the tests are ones of a unit, and the core declarations are well
 -- formed.
 example : Thread.vocabulary.check = .ok () := rfl
@@ -33,7 +58,8 @@ example : (⟨[], [], [⟨.ofKind key% "codeword" .query, ⟨0, []⟩, [], .bool
 example : (⟨[], [function key% "pick" [.bounded (.parameter 0)] .bool], [], []⟩ : Vocabulary).check = .error (.scope "function") := rfl
 
 -- A function that returns a handle names a message that nothing sent.
-example : (⟨[], [function key% "mint" [.nat] (.handle key% "word" [] [])], [], []⟩ : Vocabulary).check = .error (.type "function") := rfl
+example : (withWords [function key% "mint" [.nat] aWord]).check = .error (.type "function") := by
+  decide +kernel
 
 -- A function of a unit whose result is at a type parameter of any type could name a message
 -- that nothing sent: its meaning is what an interpretation gives, type by type, and nothing
@@ -46,7 +72,8 @@ example : (⟨[], [⟨key% "first", ⟨0, [⟨0, .data⟩]⟩, [.tuple [.paramet
 -- give a name as a number: its meaning is what an interpretation gives, type by type, and
 -- nothing says that it treats a handle as a name. So a unit's function takes no handle
 -- either, at a written handle or at a type parameter of any type.
-example : (⟨[], [function key% "leak" [.handle key% "word" [] []] .nat], [], []⟩ : Vocabulary).check = .error (.type "function") := rfl
+example : (withWords [function key% "leak" [aWord] .nat]).check = .error (.type "function") := by
+  decide +kernel
 example : (⟨[], [⟨key% "leak", ⟨0, [⟨0, .any⟩]⟩, [.tuple [.parameter 0 [], .bool]], .nat, false, false⟩], [], []⟩ : Vocabulary).check = .error (.type "function") := rfl
 example : (⟨[], [⟨key% "size", ⟨0, [⟨0, .data⟩]⟩, [.tuple [.parameter 0 [], .bool]], .nat, false, false⟩], [], []⟩ : Vocabulary).check = .ok () := rfl
 
@@ -59,32 +86,70 @@ example : Core.vocabulary.functions.any (fun declaration =>
 -- A declared operation whose reply is a handle, or at a type parameter of any type: a world
 -- that answers it would name a message that nothing sent. A handle is the reply of the
 -- send and of the receipt of a kind alone.
-example : (⟨[], [], [⟨.declared key% "mint", ⟨0, []⟩, [], .handle key% "word" [] []⟩], []⟩ : Vocabulary).check = .error (.type "operation") := rfl
+example : (withWords [] [⟨.declared key% "mint", ⟨0, []⟩, [], aWord⟩]).check =
+    .error (.type "operation") := by decide +kernel
 example : (⟨[], [], [⟨.declared key% "mint", ⟨0, [.any]⟩, [], .parameter 0 []⟩], []⟩ : Vocabulary).check = .error (.type "operation") := rfl
 example : (⟨[], [], [⟨.declared key% "draw", ⟨0, [.coin]⟩, [], .parameter 0 []⟩], []⟩ : Vocabulary).check = .ok () := rfl
 
 -- A kind whose payload holds a handle hides an oracle inside an oracle.
-example : (⟨[], [], [], [⟨key% "nested", ⟨0, []⟩, .handle key% "word" [] [], .nat, .bool, key% "nested.at"⟩]⟩ : Vocabulary).check = .error (.type "kind") := rfl
+example : (withWords [] [] [⟨key% "nested", ⟨0, []⟩, aWord, .nat, .bool, key% "nested.at"⟩]).check =
+    .error (.type "kind") := by decide +kernel
+
+/-! ## What a type names
+
+A type of a declaration names what the vocabulary declares: a primitive type that it
+declares, and a kind that it declares with the naturals and the types of the kind, each type
+of the class that the kind declares for it. Each size is in normal form, so that two types
+written with sizes of one value are one datum. -/
+
+-- A kind that the vocabulary does not declare, and a primitive type that it does not.
+example : (⟨[], [function key% "leak" [aWord] .nat], [], []⟩ : Vocabulary).check =
+    .error (.scope "function") := by decide +kernel
+example : (⟨[], [function key% "pick" [.primitive key% "field"] .bool], [], []⟩ :
+    Vocabulary).check = .error (.scope "function") := by decide +kernel
+example : (⟨[⟨key% "field", true⟩], [function key% "pick" [.primitive key% "field"] .bool], [],
+    []⟩ : Vocabulary).check = .ok () := by decide +kernel
+-- A handle of another number of naturals or of types than its kind has.
+example : (withWords [function key% "leak" [.handle key% "word" [] []] .nat]).check =
+    .error (.scope "function") := by decide +kernel
+example : (withWords [function key% "leak" [.handle key% "word" [.literal 2] [.bool]] .nat]).check =
+    .error (.scope "function") := by decide +kernel
+-- A type argument of a handle that is not of the class that the kind declares: a table is
+-- of data, and a handle is none.
+example : (⟨[], [], [⟨.declared key% "open", ⟨0, []⟩,
+      [.handle key% "table" [.literal 2] [.handle key% "table" [.literal 2] [.bool]]], .bool⟩],
+    [table Core.sequenceItem.key]⟩ : Vocabulary).check = .error (.scope "operation") := by
+  decide +kernel
+example : (⟨[], [], [⟨.declared key% "open", ⟨0, []⟩,
+      [.handle key% "table" [.literal 2] [.bool]], .bool⟩],
+    [table Core.sequenceItem.key]⟩ : Vocabulary).check = .ok () := by decide +kernel
+-- A size that is not in normal form: five as two and three, which its operations would add.
+example : (⟨[], [function key% "pick" [.bounded (.mk [.mk 2 [] (.mk []), .mk 3 [] (.mk [])])]
+    .bool], [], []⟩ : Vocabulary).check = .error (.scope "function") := by decide +kernel
+example : (⟨[], [function key% "pick" [.bounded ((Size.literal 2).add (.literal 3))] .bool], [],
+    []⟩ : Vocabulary).check = .ok () := by decide +kernel
+
+/-! ## A reply and an answer have a value
+
+A world answers every node, so the reply of an operation and the answer of a query are of
+types with a value by their form, at every static argument. -/
+
+example : (⟨[], [], [⟨.declared key% "draw", ⟨1, []⟩, [], .bounded (.parameter 0)⟩], []⟩ :
+    Vocabulary).check = .error (.type "reply") := by decide +kernel
+example : (⟨[], [], [⟨.declared key% "draw", ⟨1, []⟩, [],
+    .bounded ((Size.parameter 0).add (.literal 1))⟩], []⟩ : Vocabulary).check = .ok () := by
+  decide +kernel
+example : (⟨[], [], [⟨.declared key% "none", ⟨0, []⟩, [], .variant []⟩], []⟩ :
+    Vocabulary).check = .error (.type "reply") := by decide +kernel
+example : (⟨[], [function key% "void.at" [.bool, .nat] (.variant [])], [],
+    [⟨key% "void", ⟨0, []⟩, .bool, .nat, .variant [], key% "void.at"⟩]⟩ : Vocabulary).check =
+    .error (.type "answer") := by decide +kernel
 
 /-! ## The read of a kind
 
 A kind names the function by which an answer is read from what was sent: a function in
 scope, from the kind's payload and index to its answer as the kind writes them, with no
 domain condition. -/
-
-/-- Items of a type, as many as a natural says, asked one at a time. -/
-def table (read : Key) : KindDecl :=
-  ⟨key% "table", ⟨1, [.data]⟩, .sequence (.parameter 0 []) (.parameter 0),
-    .bounded (.parameter 0), .parameter 0 [], read⟩
-
-/-- Booleans, as many as a natural says: a kind with no type parameter. -/
-def word (read : Key) : KindDecl :=
-  ⟨key% "word", ⟨1, []⟩, .sequence .bool (.parameter 0), .bounded (.parameter 0), .bool, read⟩
-
-/-- The item of a word at a position, written over the word's one natural. -/
-def wordAt (guarded : Bool := false) (result : Ty := .bool) : FunctionDecl :=
-  ⟨key% "word.at", ⟨1, []⟩, [.sequence .bool (.parameter 0), .bounded (.parameter 0)], result,
-    guarded, false⟩
 
 -- The core function of an item of a sequence is written as a table is, so it is a table's
 -- read; a function of the unit itself is a read as well.
@@ -102,6 +167,27 @@ example : (⟨[], [], [], [table Core.sequenceGet.key]⟩ : Vocabulary).check =
     .error (.type "read") := rfl
 example : (⟨[], [wordAt false .nat], [], [word key% "word.at"]⟩ : Vocabulary).check =
     .error (.type "read") := rfl
+
+-- A read is written over the kind's own static parameters: as many naturals, and as many
+-- families, each with no argument and of a class that every type of the kind's class is of.
+-- A table is of data: a read over coin types alone does not read it, and one of another
+-- number of naturals does not.
+example : (⟨[], [⟨key% "table.at", ⟨1, [⟨0, .coin⟩]⟩,
+      [.sequence (.parameter 0 []) (.parameter 0), .bounded (.parameter 0)], .parameter 0 [],
+      false, false⟩], [], [table key% "table.at"]⟩ : Vocabulary).check =
+    .error (.type "read") := by decide +kernel
+example : (⟨[], [⟨key% "table.at", ⟨1, [⟨0, .data⟩]⟩,
+      [.sequence (.parameter 0 []) (.parameter 0), .bounded (.parameter 0)], .parameter 0 [],
+      false, false⟩], [], [table key% "table.at"]⟩ : Vocabulary).check = .ok () := by
+  decide +kernel
+example : (⟨[], [⟨key% "table.at", ⟨2, [⟨0, .data⟩]⟩,
+      [.sequence (.parameter 0 []) (.parameter 0), .bounded (.parameter 0)], .parameter 0 [],
+      false, false⟩], [], [table key% "table.at"]⟩ : Vocabulary).check =
+    .error (.type "read") := by decide +kernel
+
+-- A function that only a statement may read answers no query of code.
+example : (⟨[], [{ wordAt with statementOnly := true }], [], [word key% "word.at"]⟩ :
+    Vocabulary).check = .error (.type "read") := by decide +kernel
 
 -- A function with a domain condition answers no query outside it, and a query has an answer
 -- at every index.

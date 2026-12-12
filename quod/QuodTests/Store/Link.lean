@@ -28,7 +28,7 @@ meta def store : Store :=
 -- The linked check in hand is an instance that fits, with the two naturals that a caller
 -- sees: its own and the check's.
 #guard ((store.resolve (named "check linked")).map fun code =>
-  (code.linked, code.signature.naturals)) == some (true, 2)
+  (code.linked withCodeword, code.signature.naturals)) == some (true, 2)
 
 -- A definition is no linked item, and a linked item whose filler the store lacks has no
 -- code in hand.

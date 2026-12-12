@@ -69,19 +69,40 @@ of a codeword; its slot filled by the batch's query at `m`. -/
 def checkUnderBatch : Resolved :=
   .mk check 1 [batchOracle] [[queryCodeword]] [(.mk batchQuery 0 [] [] [] [], [.parameter 0])] []
 
-example : checkUnderBatch.fits = true := by decide
+example : checkUnderBatch.fits withCodeword = true := by decide
+
+-- An instance is judged in the vocabulary of whoever uses it. The item declares no kind and
+-- is linked under a caller that does: its family is bound to a type of the caller's kind,
+-- which the item never mentions. Where the vocabulary of the use does not declare the kind,
+-- the same instance does not fit.
+example : checkUnderBatch.fits fieldOnly = false := by decide
 
 -- A family of data: an instance binds it to a type that holds no handle. The batch's first
 -- oracle holds handles, so the check's family is of any type: the same instance with the
 -- family of data does not fit.
 example : (Resolved.mk { check with families := [⟨1, .data⟩] } 1 [batchOracle] [[queryCodeword]]
-    [(.mk batchQuery 0 [] [] [] [], [.parameter 0])] []).fits = false := by decide
-example : (Header.mk withCodeword [⟨0, .data⟩] [] [] []).fits 0 [.tuple [.bool, field]] [] [] [] = true := by
-  decide
-example : (Header.mk withCodeword [⟨0, .data⟩] [] [] []).fits 0
-    [.sequence (.handle key% "codeword" [.literal 2] []) (.literal 3)] [] [] [] = false := by decide
-example : (Header.mk withCodeword [⟨0, .any⟩] [] [] []).fits 0
-    [.sequence (.handle key% "codeword" [.literal 2] []) (.literal 3)] [] [] [] = true := by decide
+    [(.mk batchQuery 0 [] [] [] [], [.parameter 0])] []).fits withCodeword = false := by decide
+example : (Header.mk withCodeword [⟨0, .data⟩] [] [] []).fits withCodeword 0
+    [.tuple [.bool, field]] [] [] [] = true := by decide
+example : (Header.mk withCodeword [⟨0, .data⟩] [] [] []).fits withCodeword 0
+    [.sequence (codewordAt (.literal 2)) (.literal 3)] [] [] [] = false := by decide
+example : (Header.mk withCodeword [⟨0, .any⟩] [] [] []).fits withCodeword 0
+    [.sequence (codewordAt (.literal 2)) (.literal 3)] [] [] [] = true := by decide
+-- A type that fills a family is well formed in the vocabulary of the use: a handle has the
+-- naturals and the types of its kind, each type of the class that the kind declares, and
+-- every size is in normal form.
+example : [Ty.handle key% "codeword" [.literal 2] [], .handle key% "codeword" [] [field],
+    .handle key% "codeword" [.literal 2] [.handle key% "codeword" [.literal 2] [field]],
+    .handle key% "word" [.literal 2] [field], .primitive key% "group",
+    .bounded (.mk [.mk 2 [] (.mk []), .mk 3 [] (.mk [])])].map
+      (fun type => (Header.mk withCodeword [⟨0, .any⟩] [] [] []).fits withCodeword 0 [type] []
+        [] []) = [false, false, false, false, false, false] := by decide
+-- A type that fills a family has a value by its form, whatever the family's class is.
+example : [Ty.variant [], .bounded (.parameter 0), .tuple [.bool, .bounded (.literal 0)]].map
+    (fun type => (Header.mk withCodeword [⟨0, .any⟩] [] [] []).fits withCodeword 1 [type] []
+      [] []) = [false, false, false] := by decide
+example : (Header.mk withCodeword [⟨0, .any⟩] [] [] []).fits withCodeword 1
+    [.bounded ((Size.parameter 0).add (.literal 1))] [] [] [] = true := by decide
 -- A kind is one of data where what it holds, is asked at and answers are written with no
 -- handle, over type parameters of a class of data.
 example : (KindDecl.mk key% "word" ⟨1, [.data]⟩ (.sequence (.parameter 0 []) (.parameter 0))
@@ -96,14 +117,18 @@ example : (KindDecl.mk key% "nest" ⟨0, []⟩ .bool .bool
     (.handle key% "word" [.literal 2] []) Core.sequenceItem.key).isData = false := rfl
 
 -- A family of coin types is bound to a coin type: a primitive type is one where the
--- header's vocabulary declares it so, whatever another vocabulary says of the key.
-example : (Header.mk withCodeword [⟨0, .coin⟩] [] [] []).fits 0 [.tuple [.bool, field]] [] [] [] = true := by
-  decide
-example : (Header.mk withCodeword [⟨0, .coin⟩] [] [] []).fits 0 [.bytes] [] [] [] = false := by decide
+-- vocabulary of the use declares it so, whatever the header's own vocabulary says of the key.
+example : (Header.mk withCodeword [⟨0, .coin⟩] [] [] []).fits withCodeword 0
+    [.tuple [.bool, field]] [] [] [] = true := by decide
+example : (Header.mk withCodeword [⟨0, .coin⟩] [] [] []).fits withCodeword 0 [.bytes] [] [] [] =
+    false := by decide
+example : (Header.mk withCodeword [⟨0, .coin⟩] [] [] []).fits
+    { withCodeword with types := [⟨key% "field", false⟩] } 0 [.tuple [.bool, field]] [] [] [] =
+    false := by decide
 example : (Header.mk { withCodeword with types := [⟨key% "field", false⟩] } [⟨0, .coin⟩] [] []
-    []).fits 0 [.tuple [.bool, field]] [] [] [] = false := by decide
-example : (Header.mk withCodeword [⟨0, .coin⟩] [] [] []).fits 0 [.primitive key% "group"] [] []
-    [] = false := by decide
+    []).fits withCodeword 0 [.tuple [.bool, field]] [] [] [] = true := by decide
+example : (Header.mk withCodeword [⟨0, .coin⟩] [] [] []).fits withCodeword 0
+    [.primitive key% "group"] [] [] [] = false := by decide
 
 -- What a caller sees: two naturals, `m` and then `n`, the first oracle's type at them, and
 -- keys alone in the interface.
@@ -113,28 +138,28 @@ example : checkUnderBatch.signature =
 
 -- The filler at another natural than the instance's: the batch would have another length.
 example : (Resolved.mk check 1 [batchOracle] [[queryCodeword]]
-    [(.mk batchQuery 0 [] [] [] [], [.literal 2])] []).fits = false := by decide
+    [(.mk batchQuery 0 [] [] [] [], [.literal 2])] []).fits withCodeword = false := by decide
 
 -- More leading naturals than the filler has, and a leading natural that is no natural of
 -- the instance.
 example : (Resolved.mk check 1 [batchOracle] [[queryCodeword]]
-    [(.mk batchQuery 0 [] [] [] [], [.parameter 0, .parameter 0, .parameter 0])] []).fits = false := by
-  decide
+    [(.mk batchQuery 0 [] [] [] [], [.parameter 0, .parameter 0, .parameter 0])] []).fits
+      withCodeword = false := by decide
 example : (Resolved.mk check 1 [batchOracle] [[queryCodeword]]
-    [(.mk batchQuery 0 [] [] [] [], [.parameter 1])] []).fits = false := by decide
+    [(.mk batchQuery 0 [] [] [] [], [.parameter 1])] []).fits withCodeword = false := by decide
 
 -- A family that mentions a natural which the instance does not have.
 example : (Resolved.mk check 0 [batchOracle] [[queryCodeword]]
-    [(.mk batchQuery 0 [] [] [] [], [])] []).fits = false := by decide
+    [(.mk batchQuery 0 [] [] [] [], [])] []).fits withCodeword = false := by decide
 
 -- The parameter bound to what is no query, and not bound: the filler asks a codeword, which
 -- the slot then does not list.
 example : (Resolved.mk check 1 [batchOracle] [[Core.sample.key]]
-    [(.mk batchQuery 0 [] [] [] [], [.parameter 0])] []).fits = false := by decide
+    [(.mk batchQuery 0 [] [] [] [], [.parameter 0])] []).fits withCodeword = false := by decide
 example : (Resolved.mk check 1 [batchOracle] [[]]
-    [(.mk batchQuery 0 [] [] [] [], [.parameter 0])] []).fits = false := by decide
+    [(.mk batchQuery 0 [] [] [] [], [.parameter 0])] []).fits withCodeword = false := by decide
 example : (Resolved.mk check 1 [batchOracle] []
-    [(.mk batchQuery 0 [] [] [] [], [.parameter 0])] []).fits = false := by decide
+    [(.mk batchQuery 0 [] [] [] [], [.parameter 0])] []).fits withCodeword = false := by decide
 
 /-- A query of a first oracle that is one codeword: with the interface and the body given. -/
 def ofOne (interface : List OperationKey) (body : Body) : Def where
@@ -154,17 +179,17 @@ def constant : Body := .mk [.compute field (.function key% "field.zero" ⟨[], [
 
 -- The same check under one codeword, with no natural of its own: the item is not changed.
 example : (Resolved.mk check 0 [codewordAt (.index 0)] [[queryCodeword]]
-    [(.mk (ofOne [queryCodeword] asks) 0 [] [] [] [], [])] []).fits = true := by decide
+    [(.mk (ofOne [queryCodeword] asks) 0 [] [] [] [], [])] []).fits withCodeword = true := by decide
 
 -- A filler may leave unbound less than its slot lists, and no more. One that asks nothing
 -- fills the slot whatever the parameter is bound to.
 example : (Resolved.mk check 0 [codewordAt (.index 0)] [[queryCodeword]]
-    [(.mk (ofOne [] constant) 0 [] [] [] [], [])] []).fits = true := by decide
+    [(.mk (ofOne [] constant) 0 [] [] [] [], [])] []).fits withCodeword = true := by decide
 example : (Resolved.mk check 0 [codewordAt (.index 0)] [[]]
-    [(.mk (ofOne [] constant) 0 [] [] [] [], [])] []).fits = true := by decide
+    [(.mk (ofOne [] constant) 0 [] [] [] [], [])] []).fits withCodeword = true := by decide
 example : (Resolved.mk check 0 [codewordAt (.index 0)] [[queryCodeword]]
-    [(.mk (ofOne [queryCodeword, Core.sample.key] asks) 0 [] [] [] [], [])] []).fits = false := by
-  decide
+    [(.mk (ofOne [queryCodeword, Core.sample.key] asks) 0 [] [] [] [], [])] []).fits
+      withCodeword = false := by decide
 
 /-! ## Two levels -/
 
@@ -190,12 +215,12 @@ def callerUnderPairs : Resolved :=
   .mk caller 1 [pairsOracle] [[queryCodeword]]
     [(checkUnderBatch, [(Size.literal 2).mul (.parameter 0)])] []
 
-example : callerUnderPairs.fits = true := by decide
-example : callerUnderPairs.linked = true := by decide
+example : callerUnderPairs.fits withCodeword = true := by decide
+example : callerUnderPairs.linked withCodeword = true := by decide
 
 -- The check's instance at `j` and not at twice `j`: refused.
 example : (Resolved.mk caller 1 [pairsOracle] [[queryCodeword]]
-    [(checkUnderBatch, [.parameter 0])] []).fits = false := by decide
+    [(checkUnderBatch, [.parameter 0])] []).fits withCodeword = false := by decide
 
 -- A filler that does not fit under one that does: the check's own filler is at a literal
 -- and not at the check's natural. The check's signature does not show it, so the caller's
@@ -205,7 +230,8 @@ def unlinked : Resolved :=
     [(.mk check 1 [batchOracle] [[queryCodeword]] [(.mk batchQuery 0 [] [] [] [], [.literal 2])] [],
       [(Size.literal 2).mul (.parameter 0)])] []
 
-example : (unlinked.fits, unlinked.linked) = (true, false) := by decide
+example : (unlinked.fits withCodeword, unlinked.linked withCodeword) = (true, false) := by
+  decide
 
 /-! ## A description written once
 
@@ -215,10 +241,14 @@ the verifier's program, which calls no check, leaves unbound the coin alone. -/
 
 def unit : Ty := .tuple []
 
+/-- The length: one more than the description's natural, so that an index below it is of a
+coin type by its form. -/
+def length : Size := (Size.parameter 0).add (.literal 1)
+
 /-- At the start the values in scope are the claim and the two empty witnesses. -/
 def steps : Protocol := .mk [
-  .coin 1 (.bounded (.parameter 0)),
-  .tell 0 [.parameter 0] [3, 0],
+  .coin 1 (.bounded length),
+  .tell 0 [length] [3, 0],
   .shared (.compute unit (.tuple []))] [0, 0, 0]
 
 def test : Description where
@@ -232,7 +262,7 @@ def test : Description where
     naturals := 1
     roles := [⟨false, unit, unit, ⟨[], []⟩, [], []⟩,
       ⟨true, unit, unit, ⟨[], []⟩, [Core.coin.key], []⟩]
-    claim := .parameter 0 [.parameter 0]
+    claim := .parameter 0 [length]
     output := unit
     transcript := steps.transcript
     decisionInterface := firstOracle }
@@ -250,12 +280,13 @@ example : (decision test).toOption.map (fun code => (code.interfaces, code.signa
 example : (decision test).toOption.map (fun code =>
     let under : Resolved :=
       .mk code 1 [batchOracle] [[queryCodeword]] [(checkUnderBatch, [.parameter 0])] []
-    (under.linked, under.signature.interface)) = some (true, ⟨[queryCodeword], []⟩) := by decide
+    (under.linked withCodeword, under.signature.interface)) =
+    some (true, ⟨[queryCodeword], []⟩) := by decide
 
 -- Bound to nothing, the decision's slot does not list what the check's instance asks.
 example : (decision test).toOption.map (fun code =>
-    (Resolved.mk code 1 [batchOracle] [[]] [(checkUnderBatch, [.parameter 0])] []).fits) =
-    some false := by decide
+    (Resolved.mk code 1 [batchOracle] [[]] [(checkUnderBatch, [.parameter 0])] []).fits
+      withCodeword) = some false := by decide
 
 end
 
