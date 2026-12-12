@@ -66,11 +66,13 @@ theorem costStatement_loop (type : Ty) (bound : Size) (carried : Ty) (initial : 
     costStatement slots packages naturals (.loop type bound carried initial over item body)
         performing indices =
       fun counted =>
-        overRounds
-          (fun round =>
-            costBody slots packages naturals body performing
-              (round :: (bound.eval naturals indices - round - 1) :: indices) counted)
-          (bound.eval naturals indices) := by
+        if bound.wellScoped naturals.length indices.length then
+          overRounds
+            (fun round =>
+              costBody slots packages naturals body performing
+                (round :: (bound.eval naturals indices - round - 1) :: indices) counted)
+            (bound.eval naturals indices)
+        else 0 := by
   rfl
 
 theorem costStatement_search (type : Ty) (bound : Size) (carried : Ty) (initial : Nat)
@@ -78,11 +80,13 @@ theorem costStatement_search (type : Ty) (bound : Size) (carried : Ty) (initial 
     costStatement slots packages naturals (.search type bound carried initial over result body)
         performing indices =
       fun counted =>
-        overRounds
-          (fun round =>
-            costBody slots packages naturals body performing
-              (round :: (bound.eval naturals indices - round - 1) :: indices) counted)
-          (bound.eval naturals indices) := by
+        if bound.wellScoped naturals.length indices.length then
+          overRounds
+            (fun round =>
+              costBody slots packages naturals body performing
+                (round :: (bound.eval naturals indices - round - 1) :: indices) counted)
+            (bound.eval naturals indices)
+        else 0 := by
   rfl
 
 theorem costStatement_run (type : Ty) (body : Body) (package : Nat) (written : List Size)

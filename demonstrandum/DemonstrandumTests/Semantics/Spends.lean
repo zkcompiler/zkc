@@ -103,6 +103,7 @@ theorem cost_le_budget (counted : Counted) : cost hand [] counted ≤ budget cou
       simp [budget, cost, costIn, hand, heard, sampling, packageCostsOf, packageCostIn, costBody,
         costStatements, costStatement, sizesAt, draws, Cost.one, Package.body?, sample, coin,
         inScope, Size.eval_literal]
+      intro
       rfl
 
 /-- So the meaning performs within the budget, at every interpretation and every value. -/

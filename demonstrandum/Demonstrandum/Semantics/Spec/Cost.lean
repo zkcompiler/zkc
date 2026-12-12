@@ -87,17 +87,21 @@ def costStatement (slots : List SlotCost) (packages : List PackageCost) (natural
   | .exit _, _, _ => fun _ => 0
   | .branch _ _ _ arms, performing, indices => costArms slots packages naturals arms performing indices
   | .loop _ bound _ _ _ _ body, performing, indices => fun counted =>
-    overRounds
-      (fun round =>
-        costBody slots packages naturals body performing
-          (round :: (bound.eval naturals indices - round - 1) :: indices) counted)
-      (bound.eval naturals indices)
+    if bound.wellScoped naturals.length indices.length then
+      overRounds
+        (fun round =>
+          costBody slots packages naturals body performing
+            (round :: (bound.eval naturals indices - round - 1) :: indices) counted)
+        (bound.eval naturals indices)
+    else 0
   | .search _ bound _ _ _ _ body, performing, indices => fun counted =>
-    overRounds
-      (fun round =>
-        costBody slots packages naturals body performing
-          (round :: (bound.eval naturals indices - round - 1) :: indices) counted)
-      (bound.eval naturals indices)
+    if bound.wellScoped naturals.length indices.length then
+      overRounds
+        (fun round =>
+          costBody slots packages naturals body performing
+            (round :: (bound.eval naturals indices - round - 1) :: indices) counted)
+        (bound.eval naturals indices)
+    else 0
   | .run _ body package written _ _, performing, indices =>
     match packages[package]?, sizesAt naturals indices written with
     | some installed, some sizes =>

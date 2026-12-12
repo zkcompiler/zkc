@@ -110,10 +110,16 @@ def branching : Resolved :=
      .mk [performs Core.send, performs Core.send, performs Core.send] 0]]
 example : (count branching [] Core.send, count branching [] Core.sample) = (3, 2) := by decide
 -- A static natural of an operation that is out of scope ends the run with a fault: nothing is
--- counted for the operation. A size has a value wherever it is in scope, so this is the one
--- static natural with no value.
+-- counted for the operation. A size has a value wherever it is in scope, so a size out of
+-- scope is the one natural with no value.
 example : count (hand [performs Core.send, performs Core.send [.index 0]]) []
     Core.send = 1 := by decide
+-- So does a bound out of scope: the run ends before the first round, and no round is counted.
+-- The bound names a round where there is none, and as a number it would be one.
+example : count (hand [performs Core.send,
+    rounds ((Size.index 0).add (.literal 1)) [performs Core.send]]) [] Core.send = 1 := by decide
+example : count (hand [.search unit ((Size.index 0).add (.literal 1)) unit 0 [] unit
+    (.mk [performs Core.sample] 0)]) [] Core.sample = 0 := by decide
 
 /-- What fills a slot: at its first natural, that many coins heard. -/
 def hearer : Resolved := hand [rounds (.parameter 0) [performs Core.getCoin]]

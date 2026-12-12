@@ -421,7 +421,8 @@ theorem within_evalStatement (environment : Environment I) (slots : List SlotCos
         cases valuesAt values over with
         | none => exact within_exit performing _ _
         | some read =>
-          obtain ⟨-, rfl⟩ := eval_of_sized counted
+          obtain ⟨known, rfl⟩ := eval_of_sized counted
+          simp only [known, ite_true]
           exact within_map _ (within_rounds (fun round carried => by
             split
             · exact within_bind_nothing
@@ -443,7 +444,8 @@ theorem within_evalStatement (environment : Environment I) (slots : List SlotCos
         cases valuesAt values over with
         | none => exact within_exit performing _ _
         | some read =>
-          obtain ⟨-, rfl⟩ := eval_of_sized counted
+          obtain ⟨known, rfl⟩ := eval_of_sized counted
+          simp only [known, ite_true]
           exact within_map _ (within_search (fun round carried => by
             split
             · exact within_bind_nothing
