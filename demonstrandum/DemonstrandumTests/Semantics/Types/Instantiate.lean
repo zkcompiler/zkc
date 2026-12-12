@@ -1,11 +1,11 @@
 module
 
-import Demonstrandum.Semantics.Instantiate
+import Demonstrandum.Semantics.Types.Instantiate
 import Demonstrandum.Semantics.Types.Size
 
 /-! The law of instantiation at an instance, and the cases outside its conditions. -/
 
-namespace DemonstrandumTests.Semantics.Instantiate
+namespace DemonstrandumTests.Semantics.Types.Instantiate
 
 open Demonstrandum Quod.Datum
 
@@ -152,4 +152,4 @@ example (n i : Nat) :
 example (n i j : Nat) : named.eval [n] [atOne] [i, j] = named.eval [n] [atOne] [] :=
   Ty.eval_append_indices 1 [1] [n] [atOne] [] [i, j] named rfl
 
-end DemonstrandumTests.Semantics.Instantiate
+end DemonstrandumTests.Semantics.Types.Instantiate

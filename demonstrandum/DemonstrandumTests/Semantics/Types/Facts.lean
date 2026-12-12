@@ -1,13 +1,13 @@
 module
 
-import Demonstrandum.Semantics.Checked.Class
+import Demonstrandum.Semantics.Types.Facts
 
 /-! A class of types is decided on a written type and holds of its ground type at every
 natural. So it holds where no computation goes through the type: at a length that is a
 natural of the instance, over a family parameter, and at a length of a million items, where
 the fact at the ground type is one of every position. -/
 
-namespace DemonstrandumTests.Semantics.Checked.Class
+namespace DemonstrandumTests.Semantics.Types.Facts
 
 open Demonstrandum Quod.Datum
 
@@ -99,4 +99,4 @@ example (exponent : Nat) :
   ofClass_eval _ (fun _ => none) .coin _ [exponent] [] [] (by decide +kernel)
     (fun _ _ found => nomatch found)
 
-end DemonstrandumTests.Semantics.Checked.Class
+end DemonstrandumTests.Semantics.Types.Facts

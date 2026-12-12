@@ -303,7 +303,7 @@ example : admits vocabulary Core.receive [] [.tuple [.bool, .handle key% "codewo
 example : admits vocabulary Core.receive []
     [.sequence 2 fun _ => .variant [.tuple [], .handle key% "codeword" [4] [.bool]]] = false := rfl
 example : admits vocabulary Core.sendTo [0, 1] [.handle key% "codeword" [4] [.bool]] = false := rfl
-example : isData (.sequence 3 fun position => .bounded position.val) = true := rfl
+example : GroundTy.isData (.sequence 3 fun position => .bounded position.val) = true := rfl
 example : ofClass vocabulary.coinType .any (.handle key% "codeword" [4] [.bool]) = true := rfl
 
 -- What an oracle message holds is data: a codeword of handles is no node, for any of the
@@ -332,7 +332,7 @@ example : codeword.isData = true := rfl
 -- interpretation, with nothing computed.
 example (I : Interpretation vocabulary) : codeword.isData = true :=
   I.kind_isData (key := key% "codeword") rfl
-example : isData ((Statics.ofTypes [4] [.bool]).ground codeword.payload) = true := rfl
+example : GroundTy.isData ((Statics.ofTypes [4] [.bool]).ground codeword.payload) = true := rfl
 
 -- Static values of another number are no node.
 example : admits vocabulary Core.coin [] [] = false := rfl

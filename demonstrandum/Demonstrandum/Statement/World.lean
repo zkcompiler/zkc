@@ -108,9 +108,9 @@ mutual
 
 /-- A value of a coin type, drawn. -/
 def Sampling.draw {I : Interpretation vocabulary} (sampling : Sampling I) :
-    (type : GroundTy) → isCoin vocabulary.coinType type = true → ProbComp (El I.carrier type)
+    (type : GroundTy) → type.isCoin vocabulary.coinType = true → ProbComp (El I.carrier type)
   | .bool, _ => ($ᵗ Bool : ProbComp Bool)
-  | .bounded 0, positive => absurd positive (by simp [isCoin])
+  | .bounded 0, positive => absurd positive (by simp [GroundTy.isCoin])
   | .bounded (bound + 1), _ => ($[0..bound] : ProbComp (Fin (bound + 1)))
   | .primitive key, declared =>
     letI := sampling.primitive key declared
@@ -120,12 +120,12 @@ def Sampling.draw {I : Interpretation vocabulary} (sampling : Sampling I) :
       sampling.draw (item position) (everyPosition_eq_true.mp all position)
   | .tuple items, all => sampling.drawAll items all
   | .nat, coin | .bytes, coin | .variant _, coin | .handle _ _ _, coin =>
-    absurd coin (by simp [isCoin])
+    absurd coin (by simp [GroundTy.isCoin])
 termination_by structural type => type
 
 /-- A value of each coin type of a list, drawn. -/
 def Sampling.drawAll {I : Interpretation vocabulary} (sampling : Sampling I) :
-    (types : List GroundTy) → isCoinAll vocabulary.coinType types = true →
+    (types : List GroundTy) → GroundTy.isCoinAll vocabulary.coinType types = true →
       ProbComp (ElAll I.carrier types)
   | [], _ => pure ()
   | type :: rest, all => do
@@ -144,7 +144,7 @@ abbrev coinOf (types : List GroundTy) : GroundTy :=
 theorem isCoin_coinOf (declaration : OperationDecl) (naturals : List Nat) (types : List GroundTy)
     (one : declaration.statics.types = [.coin])
     (admitted : admits vocabulary declaration naturals types = true) :
-    isCoin vocabulary.coinType (coinOf types) = true := by
+    GroundTy.isCoin vocabulary.coinType (coinOf types) = true := by
   simp only [admits, Bool.and_eq_true, one] at admitted
   have coin := admitted.1.2
   cases types with

@@ -160,7 +160,7 @@ noncomputable def soundness (model : Model vocabulary) : PropertyGame := fun sch
   match parametersAt scheme.verify scheme.naturals,
       parametersAt goal.relation scheme.naturals with
   | [.bytes, claim, proof], [related, witness] =>
-    if claim = related ∧ isDataAll [claim, proof, witness] = true then
+    if claim = related ∧ GroundTy.isDataAll [claim, proof, witness] = true then
       some (model.sound scheme.verify goal.relation scheme.naturals claim proof witness)
     else none
   | _, _ => none
@@ -173,7 +173,7 @@ noncomputable def completeness (model : Model vocabulary) : PropertyGame := fun 
       parametersAt goal.relation scheme.naturals with
   | [.bytes, claim, proof], [.bytes, claimed, witness], [related, witnessed] =>
     if claim = claimed ∧ claim = related ∧ witness = witnessed ∧
-        isDataAll [claim, proof, witness] = true then
+        GroundTy.isDataAll [claim, proof, witness] = true then
       some (model.complete scheme.verify scheme.prove goal.relation scheme.naturals claim
         witness)
     else none

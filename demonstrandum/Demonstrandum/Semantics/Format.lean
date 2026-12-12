@@ -188,7 +188,7 @@ mutual
 of a type of data is read back from its bytes, followed by any bytes. -/
 theorem readValue_writeValue (formats : Formats carrier) (profile : Nat)
     (lawful : formats.readsBack profile) :
-    (type : GroundTy) → isData type = true → (value : El carrier type) → (rest : List UInt8) →
+    (type : GroundTy) → type.isData = true → (value : El carrier type) → (rest : List UInt8) →
       readValue formats profile type (writeValue formats profile type value ++ rest) =
         some (value, rest)
   | .bool, _, value, _ => by
@@ -208,8 +208,8 @@ theorem readValue_writeValue (formats : Formats carrier) (profile : Nat)
     rw [writeValue, readValue, bytes_append_toArray, step]
     rfl
   | .sequence length item, data, value, rest => by
-    have each : ∀ position, isData (item position) = true := by
-      rw [isData] at data
+    have each : ∀ position, GroundTy.isData (item position) = true := by
+      rw [GroundTy.isData] at data
       exact everyPosition_eq_true.mp data
     let written := List.ofFn fun position =>
       writeValue formats profile (item position) (value position)
@@ -228,27 +228,27 @@ theorem readValue_writeValue (formats : Formats carrier) (profile : Nat)
     rw [writeValue, readValue]
     exact whole
   | .tuple items, data, value, rest => by
-    rw [isData] at data
+    rw [GroundTy.isData] at data
     simp only [writeValue, readValue]
     exact readAll_writeAll formats profile lawful items data value rest
   | .variant cases, data, value, rest => by
-    rw [isData] at data
+    rw [GroundTy.isData] at data
     simp only [writeValue, readValue, List.append_assoc, readNatural_writeNatural]
     exact readAny_writeAny formats profile lawful cases data value rest
-  | .handle _ _ _, data, _, _ => absurd data (by simp [isData])
+  | .handle _ _ _, data, _, _ => absurd data (by simp [GroundTy.isData])
 termination_by structural type => type
 
 /-- The values of a tuple of types of data are read back from their bytes, followed by any
 bytes. -/
 theorem readAll_writeAll (formats : Formats carrier) (profile : Nat)
     (lawful : formats.readsBack profile) :
-    (types : List GroundTy) → isDataAll types = true → (values : ElAll carrier types) →
+    (types : List GroundTy) → GroundTy.isDataAll types = true → (values : ElAll carrier types) →
     (rest : List UInt8) →
       readAll formats profile types (writeAll formats profile types values ++ rest) =
         some (values, rest)
   | [], _, _, _ => rfl
   | type :: others, data, (first, remaining), rest => by
-    rw [isDataAll, Bool.and_eq_true] at data
+    rw [GroundTy.isDataAll, Bool.and_eq_true] at data
     simp only [writeAll, readAll, List.append_assoc,
       readValue_writeValue formats profile lawful type data.1 first,
       readAll_writeAll formats profile lawful others data.2 remaining rest]
@@ -258,18 +258,18 @@ termination_by structural types => types
 bytes of its payload, followed by any bytes. -/
 theorem readAny_writeAny (formats : Formats carrier) (profile : Nat)
     (lawful : formats.readsBack profile) :
-    (types : List GroundTy) → isDataAll types = true → (value : ElAny carrier types) →
+    (types : List GroundTy) → GroundTy.isDataAll types = true → (value : ElAny carrier types) →
     (rest : List UInt8) →
       readAny formats profile types (writeAny formats profile types value).1
           ((writeAny formats profile types value).2 ++ rest) = some (value, rest)
   | [], _, value, _ => nomatch value
   | type :: _, data, .inl value, rest => by
-    rw [isDataAll, Bool.and_eq_true] at data
+    rw [GroundTy.isDataAll, Bool.and_eq_true] at data
     simp only [writeAny, readAny,
       readValue_writeValue formats profile lawful type data.1 value rest]
     rfl
   | _ :: others, data, .inr value, rest => by
-    rw [isDataAll, Bool.and_eq_true] at data
+    rw [GroundTy.isDataAll, Bool.and_eq_true] at data
     simp only [writeAny, readAny, readAny_writeAny formats profile lawful others data.2 value rest]
     rfl
 termination_by structural types => types
@@ -433,7 +433,7 @@ value and the bytes after it exactly where the bytes are the bytes of that value
 those bytes. -/
 theorem readValue_eq_some_iff (formats : Formats carrier) (profile : Nat)
     (lawful : formats.readsBack profile) (canonical : formats.canonical profile)
-    (type : GroundTy) (data : isData type = true) (bytes : List UInt8)
+    (type : GroundTy) (data : GroundTy.isData type = true) (bytes : List UInt8)
     (value : El carrier type) (rest : List UInt8) :
     readValue formats profile type bytes = some (value, rest) ↔
       bytes = writeValue formats profile type value ++ rest :=
@@ -446,7 +446,7 @@ theorem readValue_eq_some_iff (formats : Formats carrier) (profile : Nat)
 read of the bytes of a value of a type of data, followed by any bytes, is that value and
 those bytes: the second case of the read. -/
 theorem formatRead_formatWrite (formats : Formats carrier) (statics : Statics)
-    (lawful : formats.readsBack statics.profile) (data : isData (statics.ground Core.T) = true)
+    (lawful : formats.readsBack statics.profile) (data : (statics.ground Core.T).isData = true)
     (value : El carrier (statics.ground Core.T)) (rest : ByteArray) :
     let written : ByteArray := formatWrite carrier formats statics (value, ())
     formatRead carrier formats statics (written ++ rest, ()) =
@@ -461,7 +461,7 @@ theorem formatRead_formatWrite (formats : Formats carrier) (statics : Statics)
 /-- Where the formats of the primitive types at the profile read back what they write, two
 values of a type of data that are written as the same bytes are the same value. -/
 theorem formatWrite_injective (formats : Formats carrier) (statics : Statics)
-    (lawful : formats.readsBack statics.profile) (data : isData (statics.ground Core.T) = true)
+    (lawful : formats.readsBack statics.profile) (data : (statics.ground Core.T).isData = true)
     (first second : El carrier (statics.ground Core.T))
     (same : formatWrite carrier formats statics (first, ()) =
       formatWrite carrier formats statics (second, ())) :

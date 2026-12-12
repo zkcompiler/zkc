@@ -73,7 +73,7 @@ variable {vocabulary : Vocabulary}
 
 /-- A coin type of a vocabulary. -/
 abbrev CoinTypeOf (vocabulary : Vocabulary) :=
-  { type : GroundTy // isCoin vocabulary.coinType type = true }
+  { type : GroundTy // GroundTy.isCoin vocabulary.coinType type = true }
 
 /-- The values of a coin type. -/
 abbrev CoinOf (I : Interpretation vocabulary) (type : CoinTypeOf vocabulary) : Type :=
@@ -211,7 +211,7 @@ and the type of the witness of each of its roles, all of data. -/
 structure Start where
   claim : GroundTy
   witnesses : List GroundTy
-  data : (isData claim && isDataAll witnesses) = true
+  data : (GroundTy.isData claim && GroundTy.isDataAll witnesses) = true
 
 /-- The start of the public verifier of a description, at naturals and at the families of
 what holds the description; none where the claim or a witness is not of data. -/
@@ -220,7 +220,8 @@ def startOf (signature : DescriptionSignature) (naturals : List Nat)
   let claim := signature.claim.eval naturals families []
   let witnesses := signature.verifiers.filterMap fun role =>
     signature.roles[role]?.map fun played => played.witness.eval naturals families []
-  if data : (isData claim && isDataAll witnesses) = true then some ⟨claim, witnesses, data⟩
+  if data : (GroundTy.isData claim && GroundTy.isDataAll witnesses) = true then
+    some ⟨claim, witnesses, data⟩
   else none
 
 /-- What the program of the public verifier is given: the claim and then the witnesses of its

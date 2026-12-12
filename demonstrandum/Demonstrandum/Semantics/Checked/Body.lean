@@ -3,7 +3,7 @@ module
 import Demonstrandum.Semantics.Checked.Expression
 import Demonstrandum.Semantics.Checked.Operation
 import Demonstrandum.Semantics.Checked.Strict
-import Demonstrandum.Semantics.Instantiate
+import Demonstrandum.Semantics.Types.Instantiate
 import Demonstrandum.Semantics.Checked.SafeLaws
 import Demonstrandum.Semantics.Checked.Reads
 import Demonstrandum.Semantics.Steps

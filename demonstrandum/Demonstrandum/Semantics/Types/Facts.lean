@@ -26,27 +26,28 @@ mutual
 
 /-- A coin type is data. -/
 theorem isData_of_isCoin (coin : Key → Bool) :
-    (type : GroundTy) → isCoin coin type = true → isData type = true
-  | .bool, _ | .bounded _, _ | .primitive _, _ => by simp only [isData]
+    (type : GroundTy) → GroundTy.isCoin coin type = true → GroundTy.isData type = true
+  | .bool, _ | .bounded _, _ | .primitive _, _ => by simp only [GroundTy.isData]
   | .sequence _ item, drawn => by
-    rw [isCoin, everyPosition_eq_true] at drawn
-    rw [isData, everyPosition_eq_true]
+    rw [GroundTy.isCoin, everyPosition_eq_true] at drawn
+    rw [GroundTy.isData, everyPosition_eq_true]
     exact fun position => isData_of_isCoin coin (item position) (drawn position)
   | .tuple items, drawn => by
-    rw [isCoin] at drawn
-    rw [isData]
+    rw [GroundTy.isCoin] at drawn
+    rw [GroundTy.isData]
     exact isDataAll_of_isCoinAll coin items drawn
   | .nat, drawn | .bytes, drawn | .variant _, drawn | .handle _ _ _, drawn => by
-    simp only [isCoin, Bool.false_eq_true] at drawn
+    simp only [GroundTy.isCoin, Bool.false_eq_true] at drawn
 termination_by structural type => type
 
 /-- Coin types are data. -/
 theorem isDataAll_of_isCoinAll (coin : Key → Bool) :
-    (types : List GroundTy) → isCoinAll coin types = true → isDataAll types = true
-  | [], _ => by simp only [isDataAll]
+    (types : List GroundTy) → GroundTy.isCoinAll coin types = true → GroundTy.isDataAll types = true
+  | [], _ => by simp only [GroundTy.isDataAll]
   | type :: rest, drawn => by
-    rw [isCoinAll, Bool.and_eq_true] at drawn
-    rw [isDataAll, isData_of_isCoin coin type drawn.1, isDataAll_of_isCoinAll coin rest drawn.2]
+    rw [GroundTy.isCoinAll, Bool.and_eq_true] at drawn
+    rw [GroundTy.isDataAll, isData_of_isCoin coin type drawn.1,
+      isDataAll_of_isCoinAll coin rest drawn.2]
     rfl
 termination_by structural types => types
 
@@ -58,34 +59,35 @@ mutual
 them. -/
 theorem isCoin_mono {coin wider : Key → Bool}
     (within : ∀ key, coin key = true → wider key = true) :
-    (type : GroundTy) → isCoin coin type = true → isCoin wider type = true
-  | .bool, _ => by simp only [isCoin]
+    (type : GroundTy) → GroundTy.isCoin coin type = true → GroundTy.isCoin wider type = true
+  | .bool, _ => by simp only [GroundTy.isCoin]
   | .bounded _, drawn => by
-    rw [isCoin] at drawn ⊢
+    rw [GroundTy.isCoin] at drawn ⊢
     exact drawn
   | .primitive key, drawn => by
-    rw [isCoin] at drawn ⊢
+    rw [GroundTy.isCoin] at drawn ⊢
     exact within key drawn
   | .sequence _ item, drawn => by
-    rw [isCoin, everyPosition_eq_true] at drawn
-    rw [isCoin, everyPosition_eq_true]
+    rw [GroundTy.isCoin, everyPosition_eq_true] at drawn
+    rw [GroundTy.isCoin, everyPosition_eq_true]
     exact fun position => isCoin_mono within (item position) (drawn position)
   | .tuple items, drawn => by
-    rw [isCoin] at drawn ⊢
+    rw [GroundTy.isCoin] at drawn ⊢
     exact isCoinAll_mono within items drawn
   | .nat, drawn | .bytes, drawn | .variant _, drawn | .handle _ _ _, drawn => by
-    simp only [isCoin, Bool.false_eq_true] at drawn
+    simp only [GroundTy.isCoin, Bool.false_eq_true] at drawn
 termination_by structural type => type
 
 /-- Coin types, by which primitive types are coin types, are such by any wider choice of
 them. -/
 theorem isCoinAll_mono {coin wider : Key → Bool}
     (within : ∀ key, coin key = true → wider key = true) :
-    (types : List GroundTy) → isCoinAll coin types = true → isCoinAll wider types = true
-  | [], _ => by simp only [isCoinAll]
+    (types : List GroundTy) → GroundTy.isCoinAll coin types = true →
+      GroundTy.isCoinAll wider types = true
+  | [], _ => by simp only [GroundTy.isCoinAll]
   | type :: rest, drawn => by
-    rw [isCoinAll, Bool.and_eq_true] at drawn
-    rw [isCoinAll, isCoin_mono within type drawn.1, isCoinAll_mono within rest drawn.2]
+    rw [GroundTy.isCoinAll, Bool.and_eq_true] at drawn
+    rw [GroundTy.isCoinAll, isCoin_mono within type drawn.1, isCoinAll_mono within rest drawn.2]
     rfl
 termination_by structural types => types
 
@@ -112,23 +114,23 @@ instance whose families are data at every argument where the parameter is said t
 theorem isData_eval (parameters : Nat → Bool) (naturals : List Nat)
     (families : List (List Nat → GroundTy))
     (data : ∀ position, parameters position = true → ∀ arguments : List Nat,
-      isData (families.getD position (fun _ => .tuple []) arguments) = true) :
+      GroundTy.isData (families.getD position (fun _ => .tuple []) arguments) = true) :
     (type : Ty) → (indices : List Nat) → type.isData parameters = true →
-      isData (type.eval naturals families indices) = true
+      GroundTy.isData (type.eval naturals families indices) = true
   | .bool, _, _ | .nat, _, _ | .bytes, _, _ | .bounded _, _, _ | .primitive _, _, _ => by
-    simp only [Ty.eval, isData]
+    simp only [Ty.eval, GroundTy.isData]
   | .sequence item _, indices, written => by
     rw [Ty.isData] at written
-    rw [Ty.eval, isData, everyPosition_eq_true]
+    rw [Ty.eval, GroundTy.isData, everyPosition_eq_true]
     exact fun position =>
       isData_eval parameters naturals families data item (position.val :: _ :: indices) written
   | .tuple items, indices, written => by
     rw [Ty.isData] at written
-    rw [Ty.eval, isData]
+    rw [Ty.eval, GroundTy.isData]
     exact isDataAll_evalAll parameters naturals families data items indices written
   | .variant cases, indices, written => by
     rw [Ty.isData] at written
-    rw [Ty.eval, isData]
+    rw [Ty.eval, GroundTy.isData]
     exact isDataAll_evalAll parameters naturals families data cases indices written
   | .handle _ _ _, _, written => by
     simp only [Ty.isData, Bool.false_eq_true] at written
@@ -143,13 +145,14 @@ instance whose families are data at every argument where the parameter is said t
 theorem isDataAll_evalAll (parameters : Nat → Bool) (naturals : List Nat)
     (families : List (List Nat → GroundTy))
     (data : ∀ position, parameters position = true → ∀ arguments : List Nat,
-      isData (families.getD position (fun _ => .tuple []) arguments) = true) :
+      GroundTy.isData (families.getD position (fun _ => .tuple []) arguments) = true) :
     (types : List Ty) → (indices : List Nat) → Ty.isDataAll parameters types = true →
-      isDataAll (Ty.evalAll naturals families indices types) = true
-  | [], _, _ => by simp only [Ty.evalAll, isDataAll]
+      GroundTy.isDataAll (Ty.evalAll naturals families indices types) = true
+  | [], _, _ => by simp only [Ty.evalAll, GroundTy.isDataAll]
   | type :: rest, indices, written => by
     rw [Ty.isDataAll, Bool.and_eq_true] at written
-    rw [Ty.evalAll, isDataAll, isData_eval parameters naturals families data type indices written.1,
+    rw [Ty.evalAll, GroundTy.isDataAll,
+      isData_eval parameters naturals families data type indices written.1,
       isDataAll_evalAll parameters naturals families data rest indices written.2]
     rfl
 termination_by structural types => types
@@ -164,27 +167,27 @@ bound is positive at every natural because it is positive by its form. -/
 theorem isCoin_eval (coin : Key → Bool) (parameters : Nat → Bool) (naturals : List Nat)
     (families : List (List Nat → GroundTy))
     (drawn : ∀ position, parameters position = true → ∀ arguments : List Nat,
-      isCoin coin (families.getD position (fun _ => .tuple []) arguments) = true) :
+      GroundTy.isCoin coin (families.getD position (fun _ => .tuple []) arguments) = true) :
     (type : Ty) → (indices : List Nat) → type.isCoin coin parameters = true →
-      isCoin coin (type.eval naturals families indices) = true
-  | .bool, _, _ => by simp only [Ty.eval, isCoin]
+      GroundTy.isCoin coin (type.eval naturals families indices) = true
+  | .bool, _, _ => by simp only [Ty.eval, GroundTy.isCoin]
   | .bounded bound, indices, written => by
     rw [Ty.isCoin] at written
-    rw [Ty.eval, isCoin, decide_eq_true_eq]
+    rw [Ty.eval, GroundTy.isCoin, decide_eq_true_eq]
     exact Size.one_le_of_positive naturals indices written
   | .primitive _, _, written => by
     rw [Ty.isCoin] at written
-    rw [Ty.eval, isCoin]
+    rw [Ty.eval, GroundTy.isCoin]
     exact written
   | .sequence item _, indices, written => by
     rw [Ty.isCoin] at written
-    rw [Ty.eval, isCoin, everyPosition_eq_true]
+    rw [Ty.eval, GroundTy.isCoin, everyPosition_eq_true]
     exact fun position =>
       isCoin_eval coin parameters naturals families drawn item
         (position.val :: _ :: indices) written
   | .tuple items, indices, written => by
     rw [Ty.isCoin] at written
-    rw [Ty.eval, isCoin]
+    rw [Ty.eval, GroundTy.isCoin]
     exact isCoinAll_evalAll coin parameters naturals families drawn items indices written
   | .parameter position _, _, written => by
     rw [Ty.isCoin] at written
@@ -200,13 +203,13 @@ every instance whose families are at every argument where the parameter is said 
 theorem isCoinAll_evalAll (coin : Key → Bool) (parameters : Nat → Bool)
     (naturals : List Nat) (families : List (List Nat → GroundTy))
     (drawn : ∀ position, parameters position = true → ∀ arguments : List Nat,
-      isCoin coin (families.getD position (fun _ => .tuple []) arguments) = true) :
+      GroundTy.isCoin coin (families.getD position (fun _ => .tuple []) arguments) = true) :
     (types : List Ty) → (indices : List Nat) → Ty.isCoinAll coin parameters types = true →
-      isCoinAll coin (Ty.evalAll naturals families indices types) = true
-  | [], _, _ => by simp only [Ty.evalAll, isCoinAll]
+      GroundTy.isCoinAll coin (Ty.evalAll naturals families indices types) = true
+  | [], _, _ => by simp only [Ty.evalAll, GroundTy.isCoinAll]
   | type :: rest, indices, written => by
     rw [Ty.isCoinAll, Bool.and_eq_true] at written
-    rw [Ty.evalAll, isCoinAll,
+    rw [Ty.evalAll, GroundTy.isCoinAll,
       isCoin_eval coin parameters naturals families drawn type indices written.1,
       isCoinAll_evalAll coin parameters naturals families drawn rest indices written.2]
     rfl
@@ -222,27 +225,27 @@ said to. -/
 theorem hasValue_eval (parameters : Nat → Bool) (naturals : List Nat)
     (families : List (List Nat → GroundTy))
     (has : ∀ position, parameters position = true → ∀ arguments : List Nat,
-      hasValue (families.getD position (fun _ => .tuple []) arguments) = true) :
+      GroundTy.hasValue (families.getD position (fun _ => .tuple []) arguments) = true) :
     (type : Ty) → (indices : List Nat) → type.inhabited parameters = true →
-      hasValue (type.eval naturals families indices) = true
+      GroundTy.hasValue (type.eval naturals families indices) = true
   | .bool, _, _ | .nat, _, _ | .bytes, _, _ | .primitive _, _, _ | .handle _ _ _, _, _ => by
-    simp only [Ty.eval, hasValue]
+    simp only [Ty.eval, GroundTy.hasValue]
   | .bounded bound, indices, written => by
     rw [Ty.inhabited] at written
-    rw [Ty.eval, hasValue, decide_eq_true_eq]
+    rw [Ty.eval, GroundTy.hasValue, decide_eq_true_eq]
     exact Size.one_le_of_positive naturals indices written
   | .sequence item _, indices, written => by
     rw [Ty.inhabited] at written
-    rw [Ty.eval, hasValue, everyPosition_eq_true]
+    rw [Ty.eval, GroundTy.hasValue, everyPosition_eq_true]
     exact fun position =>
       hasValue_eval parameters naturals families has item (position.val :: _ :: indices) written
   | .tuple items, indices, written => by
     rw [Ty.inhabited] at written
-    rw [Ty.eval, hasValue]
+    rw [Ty.eval, GroundTy.hasValue]
     exact hasValueAll_evalAll parameters naturals families has items indices written
   | .variant cases, indices, written => by
     rw [Ty.inhabited] at written
-    rw [Ty.eval, hasValue]
+    rw [Ty.eval, GroundTy.hasValue]
     exact hasValueAny_evalAll parameters naturals families has cases indices written
   | .parameter position _, _, written => by
     rw [Ty.inhabited] at written
@@ -254,13 +257,13 @@ termination_by structural type => type
 theorem hasValueAll_evalAll (parameters : Nat → Bool) (naturals : List Nat)
     (families : List (List Nat → GroundTy))
     (has : ∀ position, parameters position = true → ∀ arguments : List Nat,
-      hasValue (families.getD position (fun _ => .tuple []) arguments) = true) :
+      GroundTy.hasValue (families.getD position (fun _ => .tuple []) arguments) = true) :
     (types : List Ty) → (indices : List Nat) → Ty.inhabitedAll parameters types = true →
-      hasValueAll (Ty.evalAll naturals families indices types) = true
-  | [], _, _ => by simp only [Ty.evalAll, hasValueAll]
+      GroundTy.hasValueAll (Ty.evalAll naturals families indices types) = true
+  | [], _, _ => by simp only [Ty.evalAll, GroundTy.hasValueAll]
   | type :: rest, indices, written => by
     rw [Ty.inhabitedAll, Bool.and_eq_true] at written
-    rw [Ty.evalAll, hasValueAll,
+    rw [Ty.evalAll, GroundTy.hasValueAll,
       hasValue_eval parameters naturals families has type indices written.1,
       hasValueAll_evalAll parameters naturals families has rest indices written.2]
     rfl
@@ -270,13 +273,13 @@ termination_by structural types => types
 theorem hasValueAny_evalAll (parameters : Nat → Bool) (naturals : List Nat)
     (families : List (List Nat → GroundTy))
     (has : ∀ position, parameters position = true → ∀ arguments : List Nat,
-      hasValue (families.getD position (fun _ => .tuple []) arguments) = true) :
+      GroundTy.hasValue (families.getD position (fun _ => .tuple []) arguments) = true) :
     (types : List Ty) → (indices : List Nat) → Ty.inhabitedAny parameters types = true →
-      hasValueAny (Ty.evalAll naturals families indices types) = true
+      GroundTy.hasValueAny (Ty.evalAll naturals families indices types) = true
   | [], _, written => by simp only [Ty.inhabitedAny, Bool.false_eq_true] at written
   | type :: rest, indices, written => by
     rw [Ty.inhabitedAny, Bool.or_eq_true] at written
-    rw [Ty.evalAll, hasValueAny, Bool.or_eq_true]
+    rw [Ty.evalAll, GroundTy.hasValueAny, Bool.or_eq_true]
     rcases written with here | later
     · exact .inl (hasValue_eval parameters naturals families has type indices here)
     · exact .inr (hasValueAny_evalAll parameters naturals families has rest indices later)
@@ -288,7 +291,7 @@ end
 
 /-- A ground type of a class has a value. -/
 theorem hasValue_of_ofClass {coin : Key → Bool} {bound : TypeClass} {type : GroundTy}
-    (ofClass : ofClass coin bound type = true) : hasValue type = true := by
+    (ofClass : ofClass coin bound type = true) : GroundTy.hasValue type = true := by
   unfold Demonstrandum.ofClass at ofClass
   exact (Bool.and_eq_true_iff.mp ofClass).1
 

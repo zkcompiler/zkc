@@ -21,7 +21,7 @@ def mixed : GroundTy :=
 /-- The static values of a format of the mixed type at profile 1. -/
 def mixedStatics : Statics := ⟨[1], [fun _ => mixed]⟩
 
-example : isData mixed = true := rfl
+example : GroundTy.isData mixed = true := rfl
 
 -- What is written is read back, with any bytes after it.
 example (value : El (fun _ => Fin 3) mixed) (rest : ByteArray) :
