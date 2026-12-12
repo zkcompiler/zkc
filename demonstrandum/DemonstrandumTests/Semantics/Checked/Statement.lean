@@ -53,6 +53,23 @@ example : place.checkStatement ⟨[], []⟩ 0 [] sample ≠ .ok () := by decide 
 example : place.checkStatement sampling 0 []
     (.op .nat Core.sample.key ⟨[], [.bool]⟩ []) ≠ .ok () := by decide +kernel
 
+/-- A table of two to the twentieth Booleans. -/
+def large : Ty := .sequence .bool (Size.two (.literal 20))
+
+-- A sample of the table: the check passes it by the form of its type, and by the law its node
+-- is admitted at the run. Nothing goes through the positions of the table: the admission of a
+-- checked use is a theorem, and no computation on the ground type.
+example : place.checkStatement sampling 0 [] (.op large Core.sample.key ⟨[], [large]⟩ []) =
+    .ok () := by decide +kernel
+
+example : ∃ declaration, vocabulary.operationInScope? Core.sample.key = some declaration ∧
+    admits vocabulary declaration [] [large.eval [] [] []] = true :=
+  admits_of_check I (fits I) (allowed := sampling) (indices := []) (context := []) (type := large)
+    (key := Core.sample.key) (statics := ⟨[], [large]⟩) (arguments := []) (by decide +kernel)
+
+-- The ground type is the table of 1,048,576 positions.
+example : ∃ item, large.eval [] [] [] = .sequence 1048576 item := ⟨_, rfl⟩
+
 -- A pair of the two values in scope, bound at the pair of their types: its value reads there.
 example (bit : Bool) (number : Nat) (value : Val I.carrier)
     (gives : evalExpression I (environment I) [] [] [.bool bit, .nat number]
