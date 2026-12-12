@@ -71,8 +71,8 @@ structure Bound where
   holders : Holders
   type : Ty
 
-/-- A value carried through the rounds of a loop: who holds it, its type at the round (the
-round is the innermost public natural), and where it starts. -/
+/-- A value carried through the rounds of a loop: who holds it, its type under the rounds
+done and the rounds left (the two innermost public naturals), and where it starts. -/
 structure Carried where
   holders : Holders
   type : Ty
@@ -82,7 +82,7 @@ structure Carried where
 values. It binds one value of type `type`. -/
 inductive Action where
   | compute (type : Ty) (value : Expression)
-  | call (type : Ty) (slot : Nat) (naturals : List NatExpr) (arguments : List Nat)
+  | call (type : Ty) (slot : Nat) (naturals : List Size) (arguments : List Nat)
 
 mutual
 
@@ -107,20 +107,23 @@ inductive Step where
   | coin (verifier : Nat) (type : Ty)
   /-- A check is told: a slot of the description, at naturals and public values. It is not
   run in place: the decision runs it on the transcript. Binds nothing. -/
-  | tell (check : Nat) (naturals : List NatExpr) (arguments : List Nat)
+  | tell (check : Nat) (naturals : List Size) (arguments : List Nat)
   /-- A branch among `roles`, each of which holds the subject. Every arm yields `results`.
   In an arm of a variant, value 0 is the payload, held by `roles`. -/
   | branch (roles : Holders) (form : BranchForm) (subject : Nat) (results : List Bound)
       (arms : List Protocol)
-  /-- `bound` rounds among all roles. In `body` the round is the innermost public natural and
-  the carried values are in scope, the last nearest; the body yields their next values. Binds
-  the last carried values and then the sequence of the rounds' transcripts, which is public. -/
-  | loop (bound : NatExpr) (carried : List Carried) (body : Protocol)
+  /-- `bound` rounds among all roles. In `body` the rounds done are the innermost public
+  natural and the rounds after this one the next. The values in scope are the items at the
+  round of the sequences at the positions `over`, each a sequence of `bound` items and each
+  item held as its sequence is, and then the carried values, the last nearest; the body
+  yields their next values. Binds the last carried values and then the sequence of the
+  rounds' transcripts, which is public. -/
+  | loop (bound : Size) (carried : List Carried) (over : List Nat) (body : Protocol)
   /-- Another description, by slot. `roles` gives, for each of its roles, the role here that
   plays it; `witnesses` the value that each starts with. Binds its output claim, which is
   public, and then each of its roles' own result, held by the role that played it. The types
   are the slot's at these naturals. -/
-  | call (protocol : Nat) (naturals : List NatExpr) (roles : List Nat) (claim : Nat)
+  | call (protocol : Nat) (naturals : List Size) (roles : List Nat) (claim : Nat)
       (witnesses : List Nat) (output : Ty) (results : List Ty) (transcript : Ty)
 
 /-- Steps, and the positions after them of what the block yields. -/

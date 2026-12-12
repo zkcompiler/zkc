@@ -77,7 +77,7 @@ def OperationStatics.signature (statics : OperationStatics) : StaticSignature :=
 /-- Static arguments at a use, written in the scope of the use. A family is a written type in
 which the family's arguments are the innermost public naturals. -/
 structure StaticArgs where
-  naturals : List NatExpr
+  naturals : List Size
   families : List Ty
   deriving DecidableEq
 
@@ -180,7 +180,7 @@ def KindDecl.isData (kind : KindDecl) : Bool :=
 /-- The static arguments that give a kind's operations the kind's own types: each parameter
 of the kind, as itself. -/
 def KindDecl.own (kind : KindDecl) : StaticArgs :=
-  ⟨(List.range kind.statics.naturals).map .parameter,
+  ⟨(List.range kind.statics.naturals).map Size.parameter,
    (List.range kind.statics.types.length).map (.parameter · [])⟩
 
 /-- The type of a handle of the kind, written over the kind's static parameters. -/

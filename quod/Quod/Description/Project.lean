@@ -74,7 +74,7 @@ def Step.wire : Step → List Ty
     match roles with
     | .everyone => [.variant (Protocol.transcripts arms)]
     | .roles _ => []
-  | .loop bound _ body => [.sequence body.transcript bound]
+  | .loop bound _ _ body => [.sequence body.transcript bound]
   | .call _ _ _ _ _ _ _ transcript => [transcript]
 termination_by structural step => step
 
@@ -104,7 +104,7 @@ mutual
 /-- The calls of a step: the slot and the roles that play the callee's. -/
 def Step.calls : Step → List (Nat × List Nat)
   | .branch _ _ _ _ arms => Protocol.callsAll arms
-  | .loop _ _ body => body.calls
+  | .loop _ _ _ body => body.calls
   | .call protocol _ roles _ _ _ _ _ => [(protocol, roles)]
   | _ => []
 termination_by structural step => step
@@ -217,7 +217,7 @@ def Step.shape (count : Nat) (allowed : Holders) : Step → Except ProjectError 
     roles.within count allowed
     results.forM (·.holders.within count roles)
     Protocol.shapes count roles results.length arms
-  | .loop _ carried body => do
+  | .loop _ carried _ body => do
     amongEveryone count allowed
     carried.forM (·.holders.within count .everyone)
     body.shape count .everyone carried.length
@@ -292,7 +292,7 @@ def RoleSet.has (set : RoleSet) (role : Nat) : Bool :=
   set.members.contains role
 
 /-- The address of a role: a natural parameter of the program. -/
-def RoleSet.address (set : RoleSet) (role : Nat) : NatExpr :=
+def RoleSet.address (set : RoleSet) (role : Nat) : Size :=
   .parameter (set.addresses + role)
 
 /-- The record of each role of a signature, with whether the set has the role. -/
@@ -494,15 +494,19 @@ def Step.program (set : RoleSet) (base : Nat) :
         Scope.unpack scope.depth cases.toList.length (marks.zip (results.map (·.type))) opened
       pure (.branch type form selected bodies :: first ++ rest, after)
     else pure ([], results.foldl (fun scope _ => scope.skip) scope)
-  | .loop bound carried (.mk steps positions), scope => do
+  | .loop bound carried over (.mk steps positions), scope => do
     let marks := carried.map (·.holders.among set)
     let held := carried.filter (·.holders.among set)
     let state : Ty := .tuple (held.map (·.type))
     let round : Ty := .tuple (Step.wires steps)
     let started := scope.extra
+    let read := over.filterMap fun joint => (scope.context[joint]?).join
+    let items := over.foldl (fun inner joint =>
+      match scope.context[joint]? with
+      | some (some _) => inner.bind
+      | _ => inner.skip) { started with wire := [] }
     let (opening, inner) :=
-      Scope.unpack started.depth 0 (marks.zip (carried.map (·.type)))
-        { started.extra with wire := [] }
+      Scope.unpack items.depth 0 (marks.zip (carried.map (·.type.atCarried))) items.extra
     let (statements, last) ← Step.programs set base steps inner
     let next ← last.extra.held marks positions
     let initial ← held.mapM (scope.position ·.initial)
@@ -512,11 +516,12 @@ def Step.program (set : RoleSet) (base : Nat) :
        .compute (.tuple [state.atNext, round]) (.tuple [0, 1])]
     let looped := { started.extra with calls := last.calls }
     let (finals, after) :=
-      Scope.unpack looped.depth 0 (marks.zip (carried.map (·.type.atIndex bound))) looped.extra
-    pure ([.compute (state.atIndex (.literal 0)) (.tuple initial),
-      .loop (.tuple [state.atIndex bound, .sequence round bound]) bound state 0 round
-        (.mk (opening ++ statements ++ closing) 0),
-      .compute (state.atIndex bound) (.project 0 0)] ++ finals ++
+      Scope.unpack looped.depth 0
+        (marks.zip (carried.map (·.type.atRound bound (.literal 0)))) looped.extra
+    pure ([.compute (state.atRound (.literal 0) bound) (.tuple initial),
+      .loop (.tuple [state.atRound bound (.literal 0), .sequence round bound]) bound state 0
+        (read.map started.at) round (.mk (opening ++ statements ++ closing) 0),
+      .compute (state.atRound bound (.literal 0)) (.project 0 0)] ++ finals ++
       [.compute (.sequence round bound) (.project (after.at started.depth) 1)],
       after.bind.onWire after.depth)
   | .call _ naturals roles claim witnesses output results transcript, scope => do
@@ -667,16 +672,22 @@ def Step.decision (base : Nat) : Step → Scope → Except ProjectError (List St
         Scope.unpack taken.depth 0 (marks.zip (results.map (·.type)))
           { taken.extra with calls := calls }
       pure (scope.read (.variant cases) :: .branch type form selected bodies :: rest, after)
-  | .loop bound carried (.mk steps positions), scope => do
+  | .loop bound carried over (.mk steps positions), scope => do
     let marks := carried.map (·.holders.isEveryone)
     let held := carried.filter (·.holders.isEveryone)
     let state : Ty := .tuple (held.map (·.type))
     let round : Ty := .tuple (Step.wires steps)
     let taken := { scope.extra with entry := scope.entry + 1 }
     let started := taken.extra
+    let read := over.filterMap fun joint => (taken.context[joint]?).join
+    let items := over.foldl (fun inner joint =>
+      match taken.context[joint]? with
+      | some (some _) => inner.bind
+      | _ => inner.skip) started
     let (opening, inner) :=
-      Scope.unpack started.depth 0 (marks.zip (carried.map (·.type))) started.extra
-    let reading := { inner.extra with source := inner.depth, entry := 0 }
+      Scope.unpack (items.depth + 1) 0 (marks.zip (carried.map (·.type.atCarried)))
+        items.extra.extra
+    let reading := { inner with source := items.depth, entry := 0 }
     let (statements, last) ← Step.decisions base steps reading
     let next ← last.held marks positions
     let initial ← held.mapM (taken.position ·.initial)
@@ -687,15 +698,14 @@ def Step.decision (base : Nat) : Step → Scope → Except ProjectError (List St
     let looped :=
       { started.extra with calls := last.calls, source := scope.source, entry := taken.entry }
     let (finals, after) :=
-      Scope.unpack looped.depth 0 (marks.zip (carried.map (·.type.atIndex bound))) looped.extra
+      Scope.unpack looped.depth 0
+        (marks.zip (carried.map (·.type.atRound bound (.literal 0)))) looped.extra
     pure ([scope.read (.sequence round bound),
-      .compute (state.atIndex (.literal 0)) (.tuple initial),
-      .loop (.tuple [state.atIndex bound, .sequence Core.unit bound]) bound state 0 Core.unit
-        (.mk (opening ++
-          .compute round (.function Core.sequenceGet.key
-            ⟨[bound.lift 1 0, .index 0], [round.lift 1 1]⟩ [inner.at scope.depth]) ::
-          statements ++ closing) 0),
-      .compute (state.atIndex bound) (.project 0 0)] ++ finals,
+      .compute (state.atRound (.literal 0) bound) (.tuple initial),
+      .loop (.tuple [state.atRound bound (.literal 0), .sequence Core.unit bound]) bound state 0
+        ((read ++ [scope.depth]).map started.at) Core.unit
+        (.mk (opening ++ statements ++ closing) 0),
+      .compute (state.atRound bound (.literal 0)) (.project 0 0)] ++ finals,
       after.bindAt scope.depth)
   | .call _ naturals _ claim _ output results transcript, scope => do
     let taken := { scope.extra with entry := scope.entry + 1 }

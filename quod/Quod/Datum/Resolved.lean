@@ -46,15 +46,15 @@ mutual
 A filler is an instance and the leading naturals that it is at. -/
 inductive Resolved where
   | mk (code : Def) (naturals : Nat) (families : List Ty) (interfaces : List (List OperationKey))
-      (slots : List (Resolved × List NatExpr))
-      (packages : List (ResolvedPackage × List NatExpr))
+      (slots : List (Resolved × List Size))
+      (packages : List (ResolvedPackage × List Size))
 
 /-- A package with its families and slots bound. -/
 inductive ResolvedPackage where
   | mk (code : Package) (naturals : Nat) (families : List Ty)
       (interfaces : List (List OperationKey))
-      (slots : List (Resolved × List NatExpr))
-      (packages : List (ResolvedPackage × List NatExpr))
+      (slots : List (Resolved × List Size))
+      (packages : List (ResolvedPackage × List Size))
 
 end
 
@@ -67,7 +67,7 @@ def Ty.atInstance (naturals : Nat) (families : List Ty) (type : Ty) : Ty :=
 
 /-- A type at leading naturals, in a place of `outer` naturals: the leading naturals are
 written over the place's, and the type's remaining naturals follow the place's. -/
-def Ty.atLeading (outer : Nat) (leading : List NatExpr) (type : Ty) : Ty :=
+def Ty.atLeading (outer : Nat) (leading : List Size) (type : Ty) : Ty :=
   type.substitute
     (fun position => leading.getD position (.parameter (position - leading.length + outer)))
     (fun _ => none) 0
@@ -81,7 +81,7 @@ def Signature.atInstance (naturals : Nat) (families : List Ty)
   interface := signature.interface.at interfaces
 
 /-- A signature at leading naturals, in a place of `outer` naturals. -/
-def Signature.atLeading (outer : Nat) (leading : List NatExpr) (signature : Signature) :
+def Signature.atLeading (outer : Nat) (leading : List Size) (signature : Signature) :
     Signature where
   naturals := outer + (signature.naturals - leading.length)
   parameters := signature.parameters.map (Ty.atLeading outer leading)
@@ -105,7 +105,7 @@ def PackageSignature.atInstance (naturals : Nat) (families : List Ty)
   uses := signature.uses.at interfaces
 
 /-- A signature of a package at leading naturals, in a place of `outer` naturals. -/
-def PackageSignature.atLeading (outer : Nat) (leading : List NatExpr)
+def PackageSignature.atLeading (outer : Nat) (leading : List Size)
     (signature : PackageSignature) : PackageSignature where
   naturals := outer + (signature.naturals - leading.length)
   parameters := signature.parameters.map (Ty.atLeading outer leading)
@@ -137,7 +137,7 @@ def ResolvedPackage.signature : ResolvedPackage → PackageSignature
 
 /-- Whether leading naturals are ones of a filler of `has` naturals, in a place of `outer`
 naturals: no more than the filler has, each written over the place's. -/
-def leadingInScope (outer has : Nat) (leading : List NatExpr) : Bool :=
+def leadingInScope (outer has : Nat) (leading : List Size) : Bool :=
   leading.length ≤ has && leading.all (·.wellScoped outer 0)
 
 /-- Whether an instance of a header fits: as many families as the header has, each written
@@ -148,8 +148,8 @@ bound to keys within its bound; and each filler, at leading naturals in scope, w
 of its slot as the instance reads it. Each filler is an instance, and is checked as one on
 its own. -/
 def Header.fits (header : Header) (naturals : Nat) (families : List Ty)
-    (interfaces : List (List OperationKey)) (slots : List (Resolved × List NatExpr))
-    (packages : List (ResolvedPackage × List NatExpr)) : Bool :=
+    (interfaces : List (List OperationKey)) (slots : List (Resolved × List Size))
+    (packages : List (ResolvedPackage × List Size)) : Bool :=
   families.length == header.families.length &&
   (header.families.zip families).all
     (fun entry => entry.2.wellScoped naturals [] entry.1.arity &&
@@ -192,12 +192,12 @@ def ResolvedPackage.linked : ResolvedPackage → Bool
       linkedAll slots && linkedPackages packages
 
 /-- Whether every filler of a list of slots is linked. -/
-def linkedAll : List (Resolved × List NatExpr) → Bool
+def linkedAll : List (Resolved × List Size) → Bool
   | [] => true
   | (filler, _) :: rest => filler.linked && linkedAll rest
 
 /-- Whether every filler of a list of packages is linked. -/
-def linkedPackages : List (ResolvedPackage × List NatExpr) → Bool
+def linkedPackages : List (ResolvedPackage × List Size) → Bool
   | [] => true
   | (filler, _) :: rest => filler.linked && linkedPackages rest
 

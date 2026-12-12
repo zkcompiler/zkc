@@ -1,5 +1,6 @@
 module
 
+public import Quod.Datum.NatExpr
 public import Quod.Datum.Vocabulary
 
 /-!
@@ -24,7 +25,10 @@ A body is a list of statements and the position of its result. Each statement bi
 with its written type. A value is named by its distance from the use: 0 is the latest.
 
 Rounds are repeated in one of two ways. A loop runs to its bound and gives the sequence of
-its rounds' items. A search runs up to its bound and ends at the first round that gives a
+its rounds' items. A round has two public naturals in scope, the rounds done before it and
+the rounds after it, and the items at the round of the sequences that the loop reads: a
+sequence of as many items as the loop has rounds is read round by round, each item at the
+type that the sequence gives it there, with no function and no condition. A search runs up to its bound and ends at the first round that gives a
 result: a retry of a signer whose response may be to give up, a search for a nonce, a draw
 that is repeated until it falls in a range. It is a statement of its own and not a loop over
 a state that may have ended, though the two give one value: the code that is printed from a
@@ -114,10 +118,6 @@ inductive Expression where
   /-- A value of a variant: the case by position, and its payload. -/
   | inject (position : Nat) (payload : Nat)
   | sequence (items : List Nat)
-  /-- A value of type `source` at the binder's type: the same value, where the two types are
-  one type at the run (`Ty.sameAt`). Where they are not, the run stops. The value is not
-  read: a natural below one bound that is given another bound is a function's work. -/
-  | recast (source : Ty) (value : Nat)
 
 /-- The two exits of a run. Neither is an operation: no package provides one, and nothing is
 answered to one. A run ends at an exit, with the exit as its outcome. An exit binds a value of
@@ -143,27 +143,33 @@ mutual
 inductive Statement where
   | compute (type : Ty) (value : Expression)
   /-- A call of a slot at naturals and values. -/
-  | call (type : Ty) (slot : Nat) (naturals : List NatExpr) (arguments : List Nat)
+  | call (type : Ty) (slot : Nat) (naturals : List Size) (arguments : List Nat)
   /-- An operation that the definition leaves unbound. -/
   | op (type : Ty) (key : OperationKey) (statics : StaticArgs) (arguments : List Nat)
   /-- An exit. -/
   | exit (which : Exit)
   | branch (type : Ty) (form : BranchForm) (subject : Nat) (arms : List Body)
-  /-- `bound` rounds. In `body` the round is the innermost public natural and value 0 is the
-  carried state, of type `state` at the round. The body gives the pair of the state at the next
-  round and an item of type `item` at the round. The statement's value is the pair of the last
-  state and the sequence of the items. -/
-  | loop (type : Ty) (bound : NatExpr) (state : Ty) (initial : Nat) (item : Ty) (body : Body)
-  /-- At most `bound` rounds, with the round and the carried state in `body` as in a loop. The
-  body gives a value of the variant of the state at the next round and of `result`: the rounds
-  go on with the first and end with the second. The statement's value is of the variant of
-  the state after the last round, where no round ended, and of `result`. It gives no sequence
-  of items: the number of its rounds is not known from the naturals. -/
-  | search (type : Ty) (bound : NatExpr) (state : Ty) (initial : Nat) (result : Ty)
+  /-- `bound` rounds. In `body` the rounds done are the innermost public natural and the
+  rounds after this one the next. `state` is written under the rounds done and the rounds
+  left: value 0 of `body` is the carried state, at the rounds done and one more left than
+  there are rounds after. The values after it are the items at the round of the sequences at
+  the positions `over`, the last nearest; each is a sequence of `bound` items, and an item
+  has the type that its sequence gives it. The body gives the pair of the state with one more
+  round done and an item of type `item`, which is written as the item of a sequence is. The
+  statement's value is the pair of the last state and the sequence of the items. -/
+  | loop (type : Ty) (bound : Size) (state : Ty) (initial : Nat) (over : List Nat) (item : Ty)
       (body : Body)
+  /-- At most `bound` rounds, with the two public naturals, the carried state and the items
+  of the sequences `over` in `body` as in a loop. The body gives a value of the variant of
+  the state with one more round done and of `result`: the rounds go on with the first and end
+  with the second. The statement's value is of the variant of the state after the last round,
+  where no round ended, and of `result`. It gives no sequence of items: the number of its
+  rounds is not known from the naturals. -/
+  | search (type : Ty) (bound : Size) (state : Ty) (initial : Nat) (over : List Nat)
+      (result : Ty) (body : Body)
   /-- `body` with the operations that the package provides bound to it, from the state
   `state`. The value is the pair of the body's result and the package's last state. -/
-  | run (type : Ty) (body : Body) (package : Nat) (naturals : List NatExpr)
+  | run (type : Ty) (body : Body) (package : Nat) (naturals : List Size)
       (arguments : List Nat) (state : Nat)
 
 /-- Statements, and the position of the result after them. -/
@@ -179,8 +185,8 @@ def Statement.type : Statement → Ty
   | .op type _ _ _ => type
   | .exit _ => .variant []
   | .branch type _ _ _ => type
-  | .loop type _ _ _ _ _ => type
-  | .search type _ _ _ _ _ => type
+  | .loop type _ _ _ _ _ _ => type
+  | .search type _ _ _ _ _ _ => type
   | .run type _ _ _ _ _ => type
 
 /-- The values that an arm of a branch has in scope beyond the branch's: the payload of a
@@ -206,7 +212,6 @@ def Expression.rename {m : Type → Type} [Monad m] (rename : Nat → m Nat) :
   | .project source position => (.project · position) <$> rename source
   | .inject position payload => .inject position <$> rename payload
   | .sequence items => .sequence <$> items.mapM rename
-  | .recast source value => .recast source <$> rename value
 
 /-- What a definition, a package and a description share. -/
 structure Header where

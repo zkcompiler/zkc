@@ -50,7 +50,7 @@ mutual
 def Step.every (holds : Step → Bool) : Step → Bool
   | .branch roles form subject results arms =>
     holds (.branch roles form subject results arms) && Protocol.everyOf holds arms
-  | .loop bound carried body => holds (.loop bound carried body) && body.every holds
+  | .loop bound carried over body => holds (.loop bound carried over body) && body.every holds
   | .own role action => holds (.own role action)
   | .perform role type key statics arguments => holds (.perform role type key statics arguments)
   | .shared action => holds (.shared action)

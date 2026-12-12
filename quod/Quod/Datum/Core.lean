@@ -108,11 +108,16 @@ program as an interaction reads these two and no other operation. -/
 def heardOrDrawn (key : OperationKey) : Bool :=
   hearsValue key || key == coin.key
 
-/-- The item of a sequence at a position. Its naturals are the length and the position; its
-family is the item's type by position. Guarded: the position is below the length. -/
+/-- The item of a sequence at a position that is known statically. Its naturals are the
+position and the number of items after it, so the sequence has one more item than the two
+together, there is an item at the position, and there is no domain condition. Its family is
+the item's type by the two naturals that a sequence binds: the items after, and the
+position. -/
 def sequenceGet : FunctionDecl :=
-  ⟨key% "sequence.get", ⟨2, [⟨1, .any⟩]⟩, [.sequence (.parameter 0 [.index 0]) (.parameter 0)],
-    .parameter 0 [.parameter 1], true, false⟩
+  ⟨key% "sequence.get", ⟨2, [⟨2, .any⟩]⟩,
+    [.sequence (.parameter 0 [.index 1, .index 0])
+      (((Size.parameter 0).add (.parameter 1)).add (.literal 1))],
+    .parameter 0 [.parameter 1, .parameter 0], false, false⟩
 
 /-- A family of arity zero, of data, and one natural, the profile: which format of each
 primitive type is meant. A deployment chooses the profile; a description's types do not fix
@@ -140,7 +145,8 @@ def coinDecode : FunctionDecl :=
 length and its type is the item's, the same at every position; the position is a natural
 below the length, so there is an item for every position and no domain condition.
 `sequenceGet` is for a position that is known statically, where the item's type may depend on
-it. -/
+it; the rounds of a loop read the items of a sequence at the round with no function
+(`Statement.loop`). -/
 def sequenceItem : FunctionDecl :=
   ⟨key% "sequence.item", ⟨1, [⟨0, .any⟩]⟩,
     [.sequence T (.parameter 0), .bounded (.parameter 0)], T, false, false⟩

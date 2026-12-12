@@ -12,8 +12,8 @@ statement is accepted where every position that it names is in scope and its bin
 is, as data, the type that the statement gives: a declaration's type at the static arguments
 of the use (`Ty.instantiate`), a slot's or a package's type at the naturals of the call, the
 type of a part of a tuple, the state of a loop at its bound. Two types are compared as they
-are written and never by their values: a value whose type is the same only at the naturals
-of a run is recast, and the run decides.
+are written and never by their values: a size is one datum however it was built, so the type
+of a use and the type that is written there are one datum where they are one type.
 
 Where a body stands is a *place*: the declarations in scope, how many naturals there are, the
 families with their arities and classes, the signatures of the slots and of the packages.
@@ -23,8 +23,13 @@ one is not the definition's interface: a body under a package may also perform w
 package provides.
 
 The types of the values in scope are written in the scope of the statement that is checked.
-A loop and a search add a public natural, the round, so the types of the values around them
-are moved one outward for their bodies (`Ty.lift`).
+A loop and a search add two public naturals, the rounds done and the rounds after, so the
+types of the values around them are moved two outward for their bodies (`Ty.lift`). The
+state that the rounds carry is written under the rounds done and the rounds left; a round is
+given it with one more left than there are rounds after (`Ty.atCarried`) and gives it with
+one more done (`Ty.atNext`). The item at the round of a sequence that the rounds read has the
+type that the sequence writes for its item: the two naturals that a sequence binds are the
+round's.
 
 A rule is here for every refusal of the interpreter that is a fault, and for every value
 that an expression makes: a natural binds at the type of naturals alone (a natural below a
@@ -93,7 +98,7 @@ def Place.staticRules (place : Place) (indices : Nat) (signature : StaticSignatu
     .type "static family")]
 
 /-- The rules of naturals that a call or a run gives: as many as declared, each in scope. -/
-def Place.naturalRules (place : Place) (indices : Nat) (declared : Nat) (sizes : List NatExpr) :
+def Place.naturalRules (place : Place) (indices : Nat) (declared : Nat) (sizes : List Size) :
     List (Bool × CheckError) :=
   [(sizes.length == declared, .scope "naturals"),
    (sizes.all (·.wellScoped place.naturals indices), .scope "natural")]
@@ -133,11 +138,9 @@ def Place.checkExpression (place : Place) (indices : Nat) (context : List Ty) (t
     | .sequence item length =>
       firstRefused [(length == .literal items.length, .type "length"),
         (typesAt context items == some ((List.range items.length).map fun position =>
-          item.atIndex (.literal position)), .type "items")]
+          item.atRound (.literal position) (.literal (items.length - position - 1))),
+          .type "items")]
     | _ => .error (.type "sequence")
-  | .recast source value =>
-    firstRefused [(context[value]? == some source, .type "recast source"),
-      (source.sameShape type, .type "recast")]
 
 /-- What the arms of a branch have in scope beyond the branch's, by the form of the branch
 and the type of its subject: none where the subject is not of the form, or the arms are not
@@ -151,6 +154,17 @@ def BranchForm.payloads (form : BranchForm) (subject : Ty) (arms : Nat) :
     if 0 < arms then some (List.replicate arms none) else none
   | .variant, .variant cases => if arms = cases.length then some (cases.map some) else none
   | _, _ => none
+
+/-- The types of the items at a round of the sequences at positions: each is a sequence of
+`bound` items, and its item is read as the sequence writes it. None where a position is out
+of scope, holds no sequence, or holds one of another length. -/
+def itemsOver (context : List Ty) (bound : Size) : List Nat → Option (List Ty)
+  | [] => some []
+  | position :: rest =>
+    match context[position]?, itemsOver context bound rest with
+    | some (.sequence item length), some others =>
+      if length = bound then some (item :: others) else none
+    | _, _ => none
 
 mutual
 
@@ -182,22 +196,30 @@ def Place.checkStatement (place : Place) (allowed : Interface) (indices : Nat)
     match (context[subject]?).bind (form.payloads · arms.length) with
     | none => .error (.type "branch")
     | some payloads => place.checkArms allowed indices context type arms payloads
-  | .loop type bound state initial item body => do
+  | .loop type bound state initial over item body => do
     firstRefused [(bound.wellScoped place.naturals indices, .scope "bound"),
-      (place.scopes (indices + 1) state, .scope "state"),
-      (place.scopes (indices + 1) item, .scope "item"),
-      (context[initial]? == some (state.atIndex (.literal 0)), .type "initial"),
-      (type == .tuple [state.atIndex bound, .sequence item bound], .type "loop")]
-    let found ← place.checkBody allowed (indices + 1) (state :: context.map (·.lift 1 0)) body
-    firstRefused [(found == .tuple [state.atNext, item], .type "round")]
-  | .search type bound state initial result body => do
+      (place.scopes (indices + 2) state, .scope "state"),
+      (place.scopes (indices + 2) item, .scope "item"),
+      (context[initial]? == some (state.atRound (.literal 0) bound), .type "initial"),
+      (type == .tuple [state.atRound bound (.literal 0), .sequence item bound], .type "loop")]
+    match itemsOver context bound over with
+    | none => .error (.type "over")
+    | some items => do
+      let found ← place.checkBody allowed (indices + 2)
+        (state.atCarried :: items.reverse ++ context.map (·.lift 2 0)) body
+      firstRefused [(found == .tuple [state.atNext, item], .type "round")]
+  | .search type bound state initial over result body => do
     firstRefused [(bound.wellScoped place.naturals indices, .scope "bound"),
-      (place.scopes (indices + 1) state, .scope "state"),
+      (place.scopes (indices + 2) state, .scope "state"),
       (place.scopes indices result, .scope "result"),
-      (context[initial]? == some (state.atIndex (.literal 0)), .type "initial"),
-      (type == .variant [state.atIndex bound, result], .type "search")]
-    let found ← place.checkBody allowed (indices + 1) (state :: context.map (·.lift 1 0)) body
-    firstRefused [(found == .variant [state.atNext, result.lift 1 0], .type "round")]
+      (context[initial]? == some (state.atRound (.literal 0) bound), .type "initial"),
+      (type == .variant [state.atRound bound (.literal 0), result], .type "search")]
+    match itemsOver context bound over with
+    | none => .error (.type "over")
+    | some items => do
+      let found ← place.checkBody allowed (indices + 2)
+        (state.atCarried :: items.reverse ++ context.map (·.lift 2 0)) body
+      firstRefused [(found == .variant [state.atNext, result.lift 2 0], .type "round")]
   | .run type body package sizes arguments state =>
     match place.packages[package]? with
     | none => .error (.scope "package")
@@ -292,7 +314,7 @@ def Def.check (definition : Def) (statement : Bool := false) : Except CheckError
 body of an operation of a package: the declaration's naturals follow the package's, and its
 type parameters the package's families. -/
 def Ty.inOperation (naturals families : Nat) (type : Ty) : Ty :=
-  type.substitute (fun position => .parameter (position + naturals))
+  type.substitute (fun position => Size.parameter (position + naturals))
     (fun position => some (.parameter (position + families) [])) 0
 
 /-- The place of the body of an operation that a package provides: the operation's naturals
@@ -353,12 +375,12 @@ def ResolvedPackage.checked (statement : Bool := false) : ResolvedPackage → Bo
       checkedAll statement slots && checkedPackages statement packages
 
 /-- Whether every filler of a list of slots is checked code. -/
-def checkedAll (statement : Bool) : List (Resolved × List NatExpr) → Bool
+def checkedAll (statement : Bool) : List (Resolved × List Size) → Bool
   | [] => true
   | (filler, _) :: rest => filler.checked statement && checkedAll statement rest
 
 /-- Whether every filler of a list of packages is checked code. -/
-def checkedPackages (statement : Bool) : List (ResolvedPackage × List NatExpr) → Bool
+def checkedPackages (statement : Bool) : List (ResolvedPackage × List Size) → Bool
   | [] => true
   | (filler, _) :: rest => filler.checked statement && checkedPackages statement rest
 
@@ -379,12 +401,12 @@ def holdsPackageTree (vocabulary : Vocabulary) : ResolvedPackage → Bool
       holdsPackages vocabulary packages
 
 /-- Whether a vocabulary holds that of every item under a list of slots. -/
-def holdsSlots (vocabulary : Vocabulary) : List (Resolved × List NatExpr) → Bool
+def holdsSlots (vocabulary : Vocabulary) : List (Resolved × List Size) → Bool
   | [] => true
   | (filler, _) :: rest => holdsTree vocabulary filler && holdsSlots vocabulary rest
 
 /-- Whether a vocabulary holds that of every item under a list of packages. -/
-def holdsPackages (vocabulary : Vocabulary) : List (ResolvedPackage × List NatExpr) → Bool
+def holdsPackages (vocabulary : Vocabulary) : List (ResolvedPackage × List Size) → Bool
   | [] => true
   | (filler, _) :: rest => holdsPackageTree vocabulary filler && holdsPackages vocabulary rest
 
