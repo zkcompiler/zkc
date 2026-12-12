@@ -376,6 +376,12 @@ def Scope.level (scope : Scope) (joint : Nat) : Except ProjectError Nat :=
   | some (some level) => pure level
   | _ => throw (.notHeld joint)
 
+/-- Whether each value of the joint environment that a loop is over is in scope. One that the
+program does not hold is no error: the program's loop is not over it. -/
+def Scope.over (scope : Scope) (joints : List Nat) : Except ProjectError Unit :=
+  joints.forM fun joint =>
+    if scope.context[joint]?.isSome then pure () else throw (.notHeld joint)
+
 /-- The position in the program of a value of the joint environment. -/
 def Scope.position (scope : Scope) (joint : Nat) : Except ProjectError Nat :=
   scope.at <$> scope.level joint
@@ -500,6 +506,7 @@ def Step.program (set : RoleSet) (base : Nat) :
     let state : Ty := .tuple (held.map (·.type))
     let round : Ty := .tuple (Step.wires steps)
     let started := scope.extra
+    scope.over over
     let read := over.filterMap fun joint => (scope.context[joint]?).join
     let items := over.foldl (fun inner joint =>
       match scope.context[joint]? with
@@ -679,6 +686,7 @@ def Step.decision (base : Nat) : Step → Scope → Except ProjectError (List St
     let round : Ty := .tuple (Step.wires steps)
     let taken := { scope.extra with entry := scope.entry + 1 }
     let started := taken.extra
+    taken.over over
     let read := over.filterMap fun joint => (taken.context[joint]?).join
     let items := over.foldl (fun inner joint =>
       match taken.context[joint]? with
