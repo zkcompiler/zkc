@@ -187,7 +187,7 @@ theorem loop_safe (place : Place) (bindings : List (List OperationKey))
     (by simp [groundAll, initialRule])
   rw [Ty.eval_atRound, Size.eval_literal] at startReads
   have counted := sized_of_wellScoped naturals indices bound
-    (by rw [fits.naturals]; exact boundWritten)
+    (by rw [fits.naturals]; exact Place.wellScoped_of_sizes boundWritten)
   obtain ⟨read, readAt, roundsRead⟩ := itemsOver_reads I naturals environment.families indices
     context values bound typed over items overIs
   rw [evalStatement_loop]
@@ -274,7 +274,7 @@ theorem search_safe (place : Place) (bindings : List (List OperationKey))
     (by simp [groundAll, initialRule])
   rw [Ty.eval_atRound, Size.eval_literal] at startReads
   have counted := sized_of_wellScoped naturals indices bound
-    (by rw [fits.naturals]; exact boundWritten)
+    (by rw [fits.naturals]; exact Place.wellScoped_of_sizes boundWritten)
   obtain ⟨read, readAt, roundsRead⟩ := itemsOver_reads I naturals environment.families indices
     context values bound typed over items overIs
   rw [evalStatement_search]
@@ -421,7 +421,8 @@ theorem run_safe (place : Place) (bindings : List (List OperationKey))
       simpa only [groundAll, List.map_map, Function.comp_def, List.map_congr_left each]
         using foundReads
     have sizesWritten' : sizes.all (·.wellScoped naturals.length indices.length) = true := by
-      rw [fits.naturals]; exact List.all_eq_true.mpr sizesWritten
+      rw [fits.naturals]
+      exact Place.wellScoped_of_sizesAll (List.all_eq_true.mpr sizesWritten)
     have counted := mapM_sized_of_wellScoped naturals indices sizes sizesWritten'
     obtain ⟨noFault, answers⟩ := installSafe _ found (by simp [count]) parametersRead
     rw [evalStatement_run]

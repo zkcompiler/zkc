@@ -15,14 +15,18 @@ public import Demonstrandum.Semantics.Checked.Safe
 
 The meaning of checked code in hand never ends with a fault, performs no operation outside
 the interface of its signature, and gives a value that reads at the result of its signature:
-at as many naturals as its signature has and at values that read at its parameters, and
-under an interpretation whose vocabulary holds that of every item of the code.
+at as many naturals as its signature has and at values that read at its parameters, under an
+interpretation of the vocabulary in which the code is checked (`Resolved.checked`). That one
+premise says that the vocabulary holds that of every item of the code, and judges the types
+that each instance supplies in it.
 
 It is by induction on the tree. An instance's environment owes its item's place what the
-law of a definition asks (`Fits`): the families of the instance are of their classes by the
-check of the instance, and what fills each slot and each package has this law by induction,
-which is the law at the slot's signature because the check of the instance compared the
-filler's signature, at its leading naturals, with the slot's as the instance reads it.
+law of a definition asks (`Fits`): the families of the instance are of their classes at every
+argument, since the check of the instance found each written type of its class in the
+vocabulary of the interpretation (`ofClass_eval`); and what fills each slot and each package
+has this law by induction, which is the law at the slot's signature because the check of the
+instance compared the filler's signature, at its leading naturals, with the slot's as the
+instance reads it.
 
 A type of the item, read at the instance, evaluates at the naturals that the instance is
 given to the item's type at the naturals beyond the instance's own and at the instance's
@@ -48,11 +52,12 @@ private theorem ok_of_passed {check : Except CheckError Unit} (passes : passed c
   | error _ => simp [passed] at passes
   | ok _ => rfl
 
-/-- A checked definition holds the rules of its header, and its signature is in scope. -/
+/-- A checked definition holds the rules of its header, and its signature is well formed in its
+vocabulary. -/
 private theorem rules_of_check {definition : Def} {statement : Bool}
     (checked : definition.check statement = .ok ()) :
     (∀ rule ∈ definition.toHeader.rules, rule.1 = true) ∧
-      definition.signature.scoped (definition.families.map (·.arity))
+      definition.signature.scoped definition.vocabulary definition.families
         definition.interfaces.length = true := by
   obtain ⟨_, -, passed⟩ := ok_of_bind checked
   obtain ⟨_, rules, -⟩ := ok_of_bind passed
@@ -60,12 +65,12 @@ private theorem rules_of_check {definition : Def} {statement : Bool}
   exact ⟨fun rule member => all rule (List.mem_append_left _ member),
     all _ (List.mem_append_right _ List.mem_cons_self)⟩
 
-/-- The families of an instance that fits are as many as its header's, each written over the
-instance's naturals and its own arguments. -/
+/-- The families of an instance that fits in a vocabulary are as many as its header's, each
+written over the instance's naturals and its own arguments. -/
 private theorem families_of_fits {header : Header} {naturals : Nat} {families : List Ty}
     {interfaces : List (List OperationKey)} {slots : List (Resolved × List Size)}
     {packages : List (ResolvedPackage × List Size)}
-    (fitted : header.fits naturals families interfaces slots packages = true) :
+    (fitted : header.fits vocabulary naturals families interfaces slots packages = true) :
     families.length = (header.families.map (·.arity)).length ∧
       ((header.families.map (·.arity)).zip families).all
         (fun entry => entry.2.wellScoped naturals [] entry.1) = true := by
@@ -76,7 +81,7 @@ private theorem families_of_fits {header : Header} {naturals : Nat} {families : 
   intro entry member
   have fit := List.all_eq_true.mp written entry member
   simp only [Bool.and_eq_true] at fit
-  exact fit.1
+  exact Vocabulary.wellScoped_of_forms fit.1
 
 /-! ## Leading naturals and interfaces -/
 
@@ -170,14 +175,17 @@ private theorem slots_safe (own : List Nat) (families : List Ty) (arities : List
     intro sizes values length reads
     have law := laws (filler, leading) (.head _)
     simp only [leadingInScope, Bool.and_eq_true, decide_eq_true_eq] at inScope
+    have leadingScoped : leading.all (·.wellScoped own.length 0) = true :=
+      List.all_eq_true.mpr fun size member =>
+        (Bool.and_eq_true_iff.mp (List.all_eq_true.mp inScope.2 size member)).1
     simp only [Signature.fills, Signature.atLeading, Signature.atInstance, Bool.and_eq_true,
       beq_iff_eq] at fills
     have slotScoped := typesScoped slot (.head _)
     simp only [List.all_cons, Bool.and_eq_true] at slotScoped
-    simp only [mapM_sized_of_wellScoped own [] leading inScope.2]
-    have parameters := groundAll_filler own sizes leading inScope.2 families arities count
+    simp only [mapM_sized_of_wellScoped own [] leading leadingScoped]
+    have parameters := groundAll_filler own sizes leading leadingScoped families arities count
       familiesScoped _ _ slot.naturals slotScoped.2 (of_decide_eq_true fills.1.1.2)
-    have result := eval_filler own sizes leading inScope.2 families arities count
+    have result := eval_filler own sizes leading leadingScoped families arities count
       familiesScoped _ _ slot.naturals slotScoped.1 (of_decide_eq_true fills.1.2)
     have safe := law (leading.map (·.eval own []) ++ sizes) values
       (by simp only [List.length_append, List.length_map]; omega) (parameters ▸ reads)
@@ -216,14 +224,17 @@ private theorem packages_safe (own : List Nat) (families : List Ty) (arities : L
     intro sizes values length reads
     have law := laws (filler, leading) (.head _)
     simp only [leadingInScope, Bool.and_eq_true, decide_eq_true_eq] at inScope
+    have leadingScoped : leading.all (·.wellScoped own.length 0) = true :=
+      List.all_eq_true.mpr fun size member =>
+        (Bool.and_eq_true_iff.mp (List.all_eq_true.mp inScope.2 size member)).1
     simp only [PackageSignature.fills, PackageSignature.atLeading, PackageSignature.atInstance,
       Bool.and_eq_true, beq_iff_eq, List.all_eq_true, List.contains_iff_mem] at fills
     have slotScoped := typesScoped slot (.head _)
     simp only [List.all_cons, Bool.and_eq_true] at slotScoped
-    simp only [mapM_sized_of_wellScoped own [] leading inScope.2, Except.bind]
-    have parameters := groundAll_filler own sizes leading inScope.2 families arities count
+    simp only [mapM_sized_of_wellScoped own [] leading leadingScoped, Except.bind]
+    have parameters := groundAll_filler own sizes leading leadingScoped families arities count
       familiesScoped _ _ slot.naturals slotScoped.2 (of_decide_eq_true fills.1.1.1.1.2)
-    have state := eval_filler own sizes leading inScope.2 families arities count
+    have state := eval_filler own sizes leading leadingScoped families arities count
       familiesScoped _ _ slot.naturals slotScoped.1 (of_decide_eq_true fills.1.1.1.2)
     obtain ⟨noFault, answers⟩ := law (leading.map (·.eval own []) ++ sizes) values
       (by simp only [List.length_append, List.length_map]; omega) (parameters ▸ reads)
@@ -236,16 +247,16 @@ private theorem packages_safe (own : List Nat) (families : List Ty) (arities : L
 
 /-! ## The environment of an instance -/
 
-/-- The environment of an instance that fits its header, at the instance's naturals, with
-fillers that have the law of code in hand, fits the place of the header at any naturals as
-many as the place has. -/
+/-- The environment of an instance that fits its header in the interpretation's vocabulary,
+at the instance's naturals, with fillers that have the law of code in hand, fits the place of
+the header at any naturals as many as the place has. -/
 private theorem fits_instance (header : Header) (count : Nat) (statement : Bool)
     (rules : ∀ rule ∈ header.rules, rule.1 = true)
     (holds : vocabulary.holds header.vocabulary = true)
     (families : List Ty) (interfaces : List (List OperationKey))
     (slots : List (Resolved × List Size)) (packages : List (ResolvedPackage × List Size))
     (own : List Nat)
-    (fitted : header.fits own.length families interfaces slots packages = true)
+    (fitted : header.fits vocabulary own.length families interfaces slots packages = true)
     (slotLaws : ∀ entry ∈ slots, ∀ given values, given.length = entry.1.signature.naturals →
       ReadsAll I (groundAll given [] [] entry.1.signature.parameters) values →
       Safe I (keyed I entry.1.signature.interface.keys)
@@ -266,7 +277,7 @@ private theorem fits_instance (header : Header) (count : Nat) (statement : Bool)
     fun signature member => by
       have rule := List.all_eq_true.mp (rules _ (List.mem_cons_self ..)) signature member
       simp only [Signature.scoped, Bool.and_eq_true] at rule
-      exact rule.1
+      exact Vocabulary.wellScoped_of_formsAll rule.1
   have packagesWritten : ∀ signature ∈ header.packages,
       (signature.state :: signature.parameters).all
         (·.wellScoped signature.naturals (header.families.map (·.arity)) 0) = true :=
@@ -274,7 +285,7 @@ private theorem fits_instance (header : Header) (count : Nat) (statement : Bool)
       have rule := List.all_eq_true.mp
         (rules _ (List.mem_cons_of_mem _ (List.mem_singleton_self _))) signature member
       simp only [PackageSignature.scoped, Bool.and_eq_true] at rule
-      exact rule.1
+      exact Vocabulary.wellScoped_of_formsAll rule.1
   refine ⟨holds, naturalsCount, by simpa using familyCount, ?_, slotsWritten, packagesWritten,
     slots_safe I own families _ familyCount familiesScoped interfaces header.slots slots
       slotsWritten slotCount slotsFit slotLaws,
@@ -292,20 +303,20 @@ private theorem fits_instance (header : Header) (count : Nat) (statement : Bool)
   simp only [Bool.and_eq_true] at fit
   simp only [List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_eq_getElem below,
     Option.map_some, Option.getD_some, Ty.family]
-  exact ofClassForm_of_holds holds signature.bound _
-    (ofClassForm_eval header.vocabulary.coinType (fun _ => none) signature.bound
-      families[position] own [] _ fit.2 (fun _ _ absent => nomatch absent))
+  exact ofClass_eval vocabulary.coinType (fun _ => none) signature.bound families[position] own
+    [] _ fit.2 (fun _ _ absent => nomatch absent)
 
 /-! ## An instance whose fillers have the law -/
 
-/-- An instance of a checked definition that fits its item, under an interpretation whose
-vocabulary holds the definition's, with fillers that have the law of code in hand, has the
-law of code in hand. -/
+/-- An instance of a checked definition that fits its item in the interpretation's
+vocabulary, which holds the definition's, with fillers that have the law of code in hand, has
+the law of code in hand. -/
 private theorem meaning_safe_of_fillers (statement : Bool) (definition : Def) (count : Nat)
     (families : List Ty) (interfaces : List (List OperationKey))
     (slots : List (Resolved × List Size)) (packages : List (ResolvedPackage × List Size))
     (checked : definition.check statement = .ok ())
-    (fitted : definition.toHeader.fits count families interfaces slots packages = true)
+    (fitted : definition.toHeader.fits vocabulary count families interfaces slots packages =
+      true)
     (holds : vocabulary.holds definition.vocabulary = true)
     (slotLaws : ∀ entry ∈ slots, ∀ given values, given.length = entry.1.signature.naturals →
       ReadsAll I (groundAll given [] [] entry.1.signature.parameters) values →
@@ -331,23 +342,26 @@ private theorem meaning_safe_of_fillers (statement : Bool) (definition : Def) (c
     holds families interfaces slots packages (given.take count) (by rw [ownCount]; exact fitted)
     slotLaws packageLaws (given.drop count) (by simp only [List.length_drop]; omega)
   have parameters := Ty.evalAll_atInstance definition.signature.parameters count families _
-    definition.signature.naturals 0 (by rw [Ty.wellScopedAll_eq_all]; exact written.1.2)
+    definition.signature.naturals 0
+    (by rw [Ty.wellScopedAll_eq_all]; exact Vocabulary.wellScoped_of_formsAll written.1.2)
     familyCount familiesScoped given [] []
   have result := Ty.eval_atInstance definition.signature.result count families _
-    definition.signature.naturals 0 written.1.1 familyCount familiesScoped given [] []
+    definition.signature.naturals 0 (Vocabulary.wellScoped_of_forms written.1.1) familyCount
+    familiesScoped given [] []
   simp only [groundAll, ← Ty.evalAll_eq_map, parameters] at reads
   rw [result]
   exact eval_safe I definition statement checked interfaces _ (given.drop count) fits values
     (by simpa only [groundAll, ← Ty.evalAll_eq_map] using reads)
 
-/-- An instance of a checked package that fits its item, under an interpretation whose
-vocabulary holds the package's, with fillers that have the law of code in hand, has the law of
-a package in hand. -/
+/-- An instance of a checked package that fits its item in the interpretation's vocabulary,
+which holds the package's, with fillers that have the law of code in hand, has the law of a
+package in hand. -/
 private theorem packageMeaning_safe_of_fillers (statement : Bool) (package : Package)
     (count : Nat) (families : List Ty) (interfaces : List (List OperationKey))
     (slots : List (Resolved × List Size)) (packages : List (ResolvedPackage × List Size))
     (checked : package.check statement = .ok ())
-    (fitted : package.toHeader.fits count families interfaces slots packages = true)
+    (fitted : package.toHeader.fits vocabulary count families interfaces slots packages =
+      true)
     (holds : vocabulary.holds package.vocabulary = true)
     (slotLaws : ∀ entry ∈ slots, ∀ given values, given.length = entry.1.signature.naturals →
       ReadsAll I (groundAll given [] [] entry.1.signature.parameters) values →
@@ -373,10 +387,11 @@ private theorem packageMeaning_safe_of_fillers (statement : Bool) (package : Pac
       interfaces slots packages (given.take count) (by rw [ownCount]; exact fitted) slotLaws
       packageLaws naturals counted
   have parameters := Ty.evalAll_atInstance package.parameters count families _
-    package.naturals 0 (by rw [Ty.wellScopedAll_eq_all]; exact written.1.2)
+    package.naturals 0
+    (by rw [Ty.wellScopedAll_eq_all]; exact Vocabulary.wellScoped_of_formsAll written.1.2)
     familyCount familiesScoped given [] []
   have state := Ty.eval_atInstance package.state count families _ package.naturals 0
-    written.1.1 familyCount familiesScoped given [] []
+    (Vocabulary.wellScoped_of_forms written.1.1) familyCount familiesScoped given [] []
   simp only [groundAll, ← Ty.evalAll_eq_map, parameters] at reads
   obtain ⟨noFault, answers⟩ := law (given.drop count) values
     (by simp only [Package.signature, List.length_drop]; omega)
@@ -391,54 +406,53 @@ private theorem packageMeaning_safe_of_fillers (statement : Bool) (package : Pac
 mutual
 
 /-- The law of checked code in hand: at as many naturals as its signature has and at values
-that read at its parameters, under an interpretation whose vocabulary holds that of every
-item of the code, the meaning of a checked definition in hand never ends with a fault,
-performs only operations of its interface, and gives a value that reads at its result. -/
+that read at its parameters, under an interpretation of the vocabulary in which the code is
+checked, the meaning of a definition in hand never ends with a fault, performs only operations
+of its interface, and gives a value that reads at its result. -/
 theorem meaning_safe (statement : Bool) (code : Resolved)
-    (checked : code.checked statement = true) (held : holdsTree vocabulary code = true) :
+    (checked : code.checked vocabulary statement = true) :
     ∀ given values, given.length = code.signature.naturals →
       ReadsAll I (groundAll given [] [] code.signature.parameters) values →
       Safe I (keyed I code.signature.interface.keys)
         (Reads I (code.signature.result.eval given [] [])) (meaning I code given values) :=
-  match code, checked, held with
-  | .mk definition count families interfaces slots packages, checked, held => by
+  match code, checked with
+  | .mk definition count families interfaces slots packages, checked => by
     simp only [Resolved.checked, Bool.and_eq_true] at checked
-    simp only [holdsTree, Bool.and_eq_true] at held
+    obtain ⟨⟨⟨⟨holds, passes⟩, fitted⟩, slotsChecked⟩, packagesChecked⟩ := checked
     exact meaning_safe_of_fillers I statement definition count families interfaces slots
-      packages (ok_of_passed checked.1.1.1) checked.1.1.2 held.1.1
-      (meanings_safe statement slots checked.1.2 held.1.2)
-      (packageMeanings_safe statement packages checked.2 held.2)
+      packages (ok_of_passed passes) fitted holds
+      (meanings_safe statement slots slotsChecked)
+      (packageMeanings_safe statement packages packagesChecked)
 termination_by structural code
 
-/-- The law of a checked package in hand: it is installed or ends with no fault, and its
-handler answers what it provides safely within what it uses, and passes every other
-operation on. -/
+/-- The law of a checked package in hand: under an interpretation of the vocabulary in which
+the package is checked, it is installed or ends with no fault, and its handler answers what it
+provides safely within what it uses, and passes every other operation on. -/
 theorem packageMeaning_safe (statement : Bool) (code : ResolvedPackage)
-    (checked : code.checked statement = true) (held : holdsPackageTree vocabulary code = true) :
+    (checked : code.checked vocabulary statement = true) :
     PackageSafe I [] [] code.signature (packageMeaning I code) :=
-  match code, checked, held with
-  | .mk package count families interfaces slots packages, checked, held => by
+  match code, checked with
+  | .mk package count families interfaces slots packages, checked => by
     simp only [ResolvedPackage.checked, Bool.and_eq_true] at checked
-    simp only [holdsPackageTree, Bool.and_eq_true] at held
+    obtain ⟨⟨⟨⟨holds, passes⟩, fitted⟩, slotsChecked⟩, packagesChecked⟩ := checked
     exact packageMeaning_safe_of_fillers I statement package count families interfaces slots
-      packages (ok_of_passed checked.1.1.1) checked.1.1.2 held.1.1
-      (meanings_safe statement slots checked.1.2 held.1.2)
-      (packageMeanings_safe statement packages checked.2 held.2)
+      packages (ok_of_passed passes) fitted holds
+      (meanings_safe statement slots slotsChecked)
+      (packageMeanings_safe statement packages packagesChecked)
 termination_by structural code
 
 /-- Each checked filler of a list of slots has the law of code in hand. -/
 private theorem meanings_safe (statement : Bool) :
-    (slots : List (Resolved × List Size)) → checkedAll statement slots = true →
-    holdsSlots vocabulary slots = true →
+    (slots : List (Resolved × List Size)) → checkedAll vocabulary statement slots = true →
     ∀ entry ∈ slots, ∀ given values, given.length = entry.1.signature.naturals →
       ReadsAll I (groundAll given [] [] entry.1.signature.parameters) values →
       Safe I (keyed I entry.1.signature.interface.keys)
         (Reads I (entry.1.signature.result.eval given [] [])) (meaning I entry.1 given values)
-  | [], _, _ => fun _ absent => nomatch absent
-  | (filler, _) :: rest, checked, held => by
-    simp only [checkedAll, holdsSlots, Bool.and_eq_true] at checked held
-    have here := meaning_safe statement filler checked.1 held.1
-    have later := meanings_safe statement rest checked.2 held.2
+  | [], _ => fun _ absent => nomatch absent
+  | (filler, _) :: rest, checked => by
+    simp only [checkedAll, Bool.and_eq_true] at checked
+    have here := meaning_safe statement filler checked.1
+    have later := meanings_safe statement rest checked.2
     intro entry member
     cases member with
     | head => exact here
@@ -448,13 +462,13 @@ termination_by structural slots => slots
 /-- Each checked filler of a list of packages has the law of a package in hand. -/
 private theorem packageMeanings_safe (statement : Bool) :
     (packages : List (ResolvedPackage × List Size)) →
-    checkedPackages statement packages = true → holdsPackages vocabulary packages = true →
+    checkedPackages vocabulary statement packages = true →
     ∀ entry ∈ packages, PackageSafe I [] [] entry.1.signature (packageMeaning I entry.1)
-  | [], _, _ => fun _ absent => nomatch absent
-  | (filler, _) :: rest, checked, held => by
-    simp only [checkedPackages, holdsPackages, Bool.and_eq_true] at checked held
-    have here := packageMeaning_safe statement filler checked.1 held.1
-    have later := packageMeanings_safe statement rest checked.2 held.2
+  | [], _ => fun _ absent => nomatch absent
+  | (filler, _) :: rest, checked => by
+    simp only [checkedPackages, Bool.and_eq_true] at checked
+    have here := packageMeaning_safe statement filler checked.1
+    have later := packageMeanings_safe statement rest checked.2
     intro entry member
     cases member with
     | head => exact here

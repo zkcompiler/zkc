@@ -23,7 +23,8 @@ it. Each law of a size that a law here rests on is in `Demonstrandum.Semantics.T
 
 A well-scoped type reads its naturals, its families and its public naturals within its scope
 only: at lists that agree there, it has one ground type, so it does not depend on what a list
-holds beyond its scope.
+holds beyond its scope. A type that is well formed in a vocabulary (`Vocabulary.forms`) is
+well scoped.
 
 Instantiation, the type of an item at an instance, and a type at leading naturals are
 substitutions, and their laws follow from the two. A declaration's type, instantiated at the
@@ -618,6 +619,23 @@ theorem Ty.wellScopedAll_eq_all (naturalCount : Nat) (arities : List Nat) (index
   | type :: rest => by
     simp only [Ty.wellScopedAll, List.all_cons,
       Ty.wellScopedAll_eq_all naturalCount arities indexCount rest]
+
+/-- A type that is well formed in a vocabulary is written in scope. -/
+theorem Vocabulary.wellScoped_of_forms {vocabulary : Vocabulary} {naturals : Nat}
+    {families : List FamilySignature} {indices : Nat} {type : Ty}
+    (formed : vocabulary.forms naturals families indices type = true) :
+    type.wellScoped naturals (families.map (·.arity)) indices = true := by
+  unfold Vocabulary.forms at formed
+  rw [Bool.and_eq_true, Bool.and_eq_true] at formed
+  exact formed.1.1
+
+/-- Types that are each well formed in a vocabulary are each written in scope. -/
+theorem Vocabulary.wellScoped_of_formsAll {vocabulary : Vocabulary} {naturals : Nat}
+    {families : List FamilySignature} {indices : Nat} {types : List Ty}
+    (formed : types.all (vocabulary.forms naturals families indices) = true) :
+    types.all (·.wellScoped naturals (families.map (·.arity)) indices) = true :=
+  List.all_eq_true.mpr fun type member =>
+    Vocabulary.wellScoped_of_forms (List.all_eq_true.mp formed type member)
 
 /-- A well-scoped type has one ground type at two lists of families that agree at each of its
 positions on argument lists of the position's arity. -/

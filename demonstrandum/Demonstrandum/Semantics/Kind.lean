@@ -51,10 +51,9 @@ theorem Interpretation.apply_read (I : Interpretation vocabulary) (kind : KindDe
     exact readFrom_some kind statics declaration meaning held found
   rw [computed]
   obtain ⟨name, signature, parameters, result, guarded, only⟩ := declaration
-  have shape : parameters = [kind.payload, kind.index] ∧ result = kind.answer ∧
-      guarded = false := by
-    simpa [FunctionDecl.readsAs, and_assoc] using held
-  obtain ⟨same, answers, total⟩ := shape
+  simp only [FunctionDecl.readsAs, Bool.and_eq_true, beq_iff_eq, Bool.not_eq_eq_eq_not,
+    Bool.not_true] at held
+  obtain ⟨⟨⟨⟨⟨⟨same, answers⟩, total⟩, -⟩, -⟩, -⟩, -⟩ := held
   subst same answers total
   exact I.apply_encodeAll kind.read _ meaning typed statics (payload, index, ())
 

@@ -8,23 +8,23 @@ public import Quod.Datum.Resolved
 
 One interpreter gives code its meaning. The meaning of a definition is a function of the
 meanings of what fills its slots: nothing is looked up. The meaning of code in hand, a
-definition with its fillers, is that function along the tree of fillers. A call is the meaning of its slot; an
-operation is a node; running a body under a package is the fold of the package's handler.
-What each construct that holds code does is one function of the meanings of that code, and
-the recursion on the code hands each construct those meanings and does nothing else.
+definition with its fillers, is that function along the tree of fillers. A call is the
+meaning of its slot; an operation is a node; running a body under a package is the fold of
+the package's handler. What each construct that holds code does is one function of the
+meanings of that code, and the recursion on the code hands each construct those meanings and
+does nothing else.
 
-A body runs at naturals, public naturals and values. A statement's
-meaning is a process of the value that it binds, on universal values. Where code is not what
-its check would accept (a position out of scope, a value of another form, a key with no
-declaration, a slot that the environment lacks, a count of naturals or of values that is not
-the declared one) the run ends with a *fault*. Where a domain condition of the run fails (a
-guarded function outside its domain, a natural with no strict value over what is in scope, a
-reply type with no value) it ends with a
-*stop*, as it does where code asks for one. Both are outcomes, and no statement about code
-holds by either. Each refusal is classed where it is made: a fault is what a check of the
-written code and its instance is to exclude, and a refusal of which that is not known is a
-stop. A loop is the one function of the rounds of a loop, a search the one of a search, and a
-body under a package the library's fold of the package's handler.
+A body runs at naturals, public naturals and values. A statement's meaning is a process of
+the value that it binds, on universal values. Where code is not what its check would accept
+(a position out of scope, a value of another form, a key with no declaration, static values
+that are no node's, a slot that the environment lacks, a count of naturals or of values that
+is not the declared one) the run ends with a *fault*. Where a domain condition of the run
+fails (a guarded function outside its domain, a natural with no strict value over what is in
+scope) it ends with a *stop*, as it does where code asks for one. Both are outcomes, and no
+statement about code holds by either. Each refusal is classed where it is made: a fault is
+what a check of the written code and its instance is to exclude, and a refusal of which that
+is not known is a stop. A loop is the one function of the rounds of a loop, a search the one
+of a search, and a body under a package the library's fold of the package's handler.
 
 A package is installed where a body is run under it: at naturals that have no value, at a
 count that is not its own, or where the interpretation's vocabulary does not hold the
@@ -34,11 +34,12 @@ operation. What fills a slot is used at its call, and ends the run there.
 The interpreter is by structural recursion on the code, so it unfolds by evaluation: the
 meaning of a closed program at an interpretation is a process that the kernel computes.
 
-SKELETON: real. Owed: the decision of a node's fact on the written
-types of a statement, for a node whose reply is a long sequence (a node is built here by
-deciding the fact on its ground types, which goes through a sequence). The law that the
-meaning of checked code in hand (`Resolved.checked`) never ends with a fault is
-`Demonstrandum.meaning_safe` (`Demonstrandum.Semantics.Checked.Law`), in the terms of
+SKELETON: real. Owed: the decision of a node's fact on the written types of a statement, for
+a node whose reply is a long sequence: a node is built here by deciding the fact on its ground
+types, which goes through a sequence, while every use of an operation in checked code is a
+node at every run (`Demonstrandum.admits_of_check`). The law that the meaning of checked code
+in hand (`Resolved.checked`) never ends with a fault is `Demonstrandum.meaning_safe`
+(`Demonstrandum.Semantics.Checked.Law`), in the terms of
 `Demonstrandum.Semantics.Checked.Safe`.
 -/
 

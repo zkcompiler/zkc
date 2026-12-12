@@ -319,7 +319,7 @@ private theorem key_of_ofValues {key : OperationKey} {naturals : List Nat}
       · cases built
         exact ⟨Vocabulary.operationInScope?_key found, rfl⟩
       · cases built
-    · split at built <;> cases built
+    · cases built
 
 /-- A size that the interpreter gives a value is in scope, and the value is its value. -/
 private theorem eval_of_sized {naturals indices : List Nat} {size : Size} {value : Nat}

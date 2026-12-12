@@ -15,13 +15,23 @@ public import Demonstrandum.Semantics.Checked.Safe
 A statement that performs an operation, and one that calls what fills a slot: each is safe
 within what the check allowed, and gives a value that reads at the statement's type.
 
-The check reads the declarations and the coin types of the place's vocabulary, and the
-interpreter builds a node at those of the interpretation's vocabulary, which holds the place's:
-a declaration in scope is the same there, and a written coin type is still one. The check of
-the interpretation's vocabulary writes a declaration's types over its own static parameters,
-so instantiated at the static arguments of a use they read, where the use runs, as the types
-of the node. A slot's types are written over the slot's naturals and the holder's families,
-and instantiated at the naturals of a call they read as the slot's types at their values.
+A checked use of an operation is admitted at every run (`admits_of_check`): where the use runs
+in an environment that fits its place, the declaration in scope for its key, at the values of
+its static arguments there, is a node. The check reads the declarations and the coin types of
+the place's vocabulary, and the interpreter builds a node at those of the interpretation's
+vocabulary, which holds the place's: a declaration in scope is the same there, and a written
+type of a class is of it there too. A written type of a class is of the class at every
+instance whose families are of theirs (`ofClass_eval`), and the families of an environment
+that fits are. The check of the interpretation's vocabulary writes each reply with a value
+wherever the type parameters have one, and a type of a class has one. So where the values
+read, the interpreter builds the node (`ofValues_of_admits`), and no path of checked code ends
+with the fault of a node that is not admitted.
+
+The check of the interpretation's vocabulary writes a declaration's types over its own static
+parameters, so instantiated at the static arguments of a use they read, where the use runs, as
+the types of the node. A slot's types are written over the slot's naturals and the holder's
+families, and instantiated at the naturals of a call they read as the slot's types at their
+values.
 -/
 
 namespace Demonstrandum
@@ -47,6 +57,12 @@ theorem coreOperations_wellScoped :
         (·.wellScoped declaration.statics.naturals (declaration.statics.types.map fun _ => 0) 0)) =
       true := by
   decide
+
+/-- The families of the static parameters of an operation take no argument. -/
+theorem OperationStatics.arities_signature (statics : OperationStatics) :
+    statics.signature.families.map (·.arity) = statics.types.map fun _ => 0 := by
+  simp only [OperationStatics.signature, List.map_map]
+  rfl
 
 /-- The reply and the parameter types of an operation in scope of a checked vocabulary are
 written over the operation's own static parameters. -/
@@ -74,56 +90,109 @@ theorem operationInScope?_wellScoped {vocabulary : Vocabulary}
       have rule := holds_of_firstRefused _ checked
         (vocabulary.operations.all fun declaration =>
           (declaration.reply :: declaration.parameters).all
-            (·.wellScoped declaration.statics.naturals
-              (declaration.statics.types.map fun _ => 0) 0), .scope "operation")
+            (vocabulary.forms declaration.statics.naturals
+              declaration.statics.signature.families 0), .scope "operation")
         (by simp [Vocabulary.formRules])
-      exact List.all_eq_true.mp rule declaration (List.mem_of_find?_eq_some found)
+      have formed := Vocabulary.wellScoped_of_formsAll
+        (List.all_eq_true.mp rule declaration (List.mem_of_find?_eq_some found))
+      rwa [OperationStatics.arities_signature] at formed
     | ofKind kind operation =>
       simp only [Vocabulary.operation?, Option.map_eq_some_iff] at found
       obtain ⟨declared, inVocabulary, rfl⟩ := found
       have rule := holds_of_firstRefused _ checked
         (vocabulary.kinds.all fun kind =>
           [kind.payload, kind.index, kind.answer].all
-            (·.wellScoped kind.statics.naturals (kind.statics.types.map fun _ => 0) 0),
+            (vocabulary.forms kind.statics.naturals kind.statics.signature.families 0),
          .scope "kind") (by simp [Vocabulary.formRules])
-      have own := List.all_eq_true.mp rule declared (List.mem_of_find?_eq_some inVocabulary)
+      have own := Vocabulary.wellScoped_of_formsAll
+        (List.all_eq_true.mp rule declared (List.mem_of_find?_eq_some inVocabulary))
+      rw [OperationStatics.arities_signature] at own
       have handle := handle_wellScoped declared
       simp only [List.all_cons, List.all_nil, Bool.and_true, Bool.and_eq_true] at own
       cases operation <;>
         simp only [KindDecl.operation, List.all_cons, List.all_nil, handle, own, Bool.and_self]
 
-/-! ## Coin types of a vocabulary that holds another -/
+/-- The replies of the operations of the core have a value by their form wherever their type
+parameters have one. -/
+theorem coreOperations_inhabited :
+    Core.vocabulary.operations.all (fun declaration =>
+      declaration.reply.inhabited fun position => declaration.statics.types[position]?.isSome) =
+      true := by
+  decide
+
+/-- The reply of an operation in scope of a checked vocabulary has a value by its form wherever
+the operation's type parameters have one. -/
+theorem operationInScope?_inhabited {vocabulary : Vocabulary}
+    (checked : vocabulary.check = .ok ()) {key : OperationKey} {declaration : OperationDecl}
+    (found : vocabulary.operationInScope? key = some declaration) :
+    declaration.reply.inhabited (fun position => declaration.statics.types[position]?.isSome) =
+      true := by
+  unfold Vocabulary.operationInScope? at found
+  cases core : Core.vocabulary.operation? key with
+  | some first =>
+    rw [core, Option.some_or] at found
+    cases found
+    cases key with
+    | declared key =>
+      simp only [Vocabulary.operation?] at core
+      exact List.all_eq_true.mp coreOperations_inhabited _ (List.mem_of_find?_eq_some core)
+    | ofKind kind operation =>
+      simp [Vocabulary.operation?, Vocabulary.kind?, Core.vocabulary] at core
+  | none =>
+    rw [core, Option.none_or] at found
+    cases key with
+    | declared key =>
+      have rule := holds_of_firstRefused _ checked
+        (vocabulary.operations.all fun declaration => declaration.reply.inhabited fun position =>
+          declaration.statics.types[position]?.isSome, .type "reply")
+        (by simp [Vocabulary.formRules])
+      exact List.all_eq_true.mp rule declaration (List.mem_of_find?_eq_some found)
+    | ofKind kind operation =>
+      simp only [Vocabulary.operation?, Option.map_eq_some_iff] at found
+      obtain ⟨declared, inVocabulary, rfl⟩ := found
+      have rule := holds_of_firstRefused _ checked
+        (vocabulary.kinds.all fun kind => kind.answer.inhabited fun position =>
+          kind.statics.types[position]?.isSome, .type "answer")
+        (by simp [Vocabulary.formRules])
+      have answer := List.all_eq_true.mp rule declared (List.mem_of_find?_eq_some inVocabulary)
+      cases operation with
+      | send | receive => simp only [KindDecl.operation, KindDecl.handle, Ty.inhabited]
+      | query => exact answer
+
+/-! ## Classes of a vocabulary that holds another -/
 
 mutual
 
-/-- A written coin type by some primitive coin types is one by more of them. -/
-theorem coinForm_mono {coin wider : Key → Bool} (more : ∀ key, coin key = true → wider key = true)
-    (parameters : Nat → Bool) :
-    (type : Ty) → type.coinForm coin parameters = true → type.coinForm wider parameters = true
-  | .bool, _ | .bounded _, _ => by simp only [Ty.coinForm]
-  | .primitive key, form => by
-    simp only [Ty.coinForm] at form ⊢
-    exact more key form
-  | .sequence item _, form => by
-    simp only [Ty.coinForm] at form ⊢
-    exact coinForm_mono more parameters item form
-  | .tuple items, form => by
-    simp only [Ty.coinForm] at form ⊢
-    exact coinFormAll_mono more parameters items form
-  | .parameter _ _, form => by simpa only [Ty.coinForm] using form
-  | .nat, form | .bytes, form | .variant _, form | .handle _ _ _, form => by
-    simp only [Ty.coinForm, Bool.false_eq_true] at form
+/-- A written coin type, by some primitive coin types, is one by any wider choice of them. -/
+theorem Ty.isCoin_mono {coin wider : Key → Bool}
+    (within : ∀ key, coin key = true → wider key = true) (parameters : Nat → Bool) :
+    (type : Ty) → type.isCoin coin parameters = true → type.isCoin wider parameters = true
+  | .bool, _ => by simp only [Ty.isCoin]
+  | .bounded _, written => by simpa only [Ty.isCoin] using written
+  | .primitive key, written => by
+    simp only [Ty.isCoin] at written ⊢
+    exact within key written
+  | .sequence item _, written => by
+    simp only [Ty.isCoin] at written ⊢
+    exact Ty.isCoin_mono within parameters item written
+  | .tuple items, written => by
+    simp only [Ty.isCoin] at written ⊢
+    exact Ty.isCoinAll_mono within parameters items written
+  | .parameter _ _, written => by simpa only [Ty.isCoin] using written
+  | .nat, written | .bytes, written | .variant _, written | .handle _ _ _, written => by
+    simp only [Ty.isCoin, Bool.false_eq_true] at written
 termination_by structural type => type
 
-/-- Written coin types by some primitive coin types are ones by more of them. -/
-theorem coinFormAll_mono {coin wider : Key → Bool}
-    (more : ∀ key, coin key = true → wider key = true) (parameters : Nat → Bool) :
-    (types : List Ty) → Ty.coinFormAll coin parameters types = true →
-      Ty.coinFormAll wider parameters types = true
-  | [], _ => by simp only [Ty.coinFormAll]
-  | type :: rest, form => by
-    simp only [Ty.coinFormAll, Bool.and_eq_true] at form ⊢
-    exact ⟨coinForm_mono more parameters type form.1, coinFormAll_mono more parameters rest form.2⟩
+/-- Written coin types, by some primitive coin types, are ones by any wider choice of them. -/
+theorem Ty.isCoinAll_mono {coin wider : Key → Bool}
+    (within : ∀ key, coin key = true → wider key = true) (parameters : Nat → Bool) :
+    (types : List Ty) → Ty.isCoinAll coin parameters types = true →
+      Ty.isCoinAll wider parameters types = true
+  | [], _ => by simp only [Ty.isCoinAll]
+  | type :: rest, written => by
+    simp only [Ty.isCoinAll, Bool.and_eq_true] at written ⊢
+    exact ⟨Ty.isCoin_mono within parameters type written.1,
+      Ty.isCoinAll_mono within parameters rest written.2⟩
 termination_by structural types => types
 
 end
@@ -134,22 +203,78 @@ theorem admitsWritten_of_holds {whole part : Vocabulary} (held : whole.holds par
     (classes : Nat → Option TypeClass) (bound : TypeClass) (type : Ty)
     (admitted : bound.admitsWritten part.coinType classes type = true) :
     bound.admitsWritten whole.coinType classes type = true := by
+  unfold TypeClass.admitsWritten at admitted ⊢
+  rw [Bool.and_eq_true] at admitted ⊢
+  refine ⟨admitted.1, ?_⟩
   cases bound with
   | any => rfl
-  | data => exact admitted
-  | coin => exact coinForm_mono (fun _ => coinType_of_holds held) _ type admitted
+  | data => exact admitted.2
+  | coin => exact Ty.isCoin_mono (fun _ => coinType_of_holds held) _ type admitted.2
 
-/-- Ground types are admitted in form one by one. -/
-theorem admitsTypesForm_cons (coin : Key → Bool) (bound : TypeClass) (bounds : List TypeClass)
+/-! ## Admitted type arguments -/
+
+/-- Ground types are admitted as the type parameters of an operation one by one. -/
+theorem admitsTypes_cons (coin : Key → Bool) (bound : TypeClass) (bounds : List TypeClass)
     (type : GroundTy) (types : List GroundTy) :
-    admitsTypesForm coin (bound :: bounds) (type :: types) =
-      (ofClassForm coin bound type && admitsTypesForm coin bounds types) := by
-  cases bound <;> rfl
+    admitsTypes coin (bound :: bounds) (type :: types) =
+      (ofClass coin bound type && admitsTypes coin bounds types) := rfl
+
+/-- Ground types that are admitted as the type parameters of an operation are as many as the
+operation declares. -/
+theorem length_of_admitsTypes {coin : Key → Bool} :
+    (bounds : List TypeClass) → (types : List GroundTy) → admitsTypes coin bounds types = true →
+      types.length = bounds.length
+  | [], [], _ => rfl
+  | _ :: bounds, _ :: types, admitted => by
+    simp only [admitsTypes, Bool.and_eq_true] at admitted
+    simp only [List.length_cons, length_of_admitsTypes bounds types admitted.2]
+  | [], _ :: _, admitted => by simp [admitsTypes] at admitted
+  | _ :: _, [], admitted => by simp [admitsTypes] at admitted
+
+/-- Ground types that are admitted as the type parameters of an operation are each of the
+class that is asked for. -/
+theorem ofClass_of_admitsTypes {coin : Key → Bool} :
+    (bounds : List TypeClass) → (types : List GroundTy) → admitsTypes coin bounds types = true →
+      ∀ (position : Nat) (bound : TypeClass) (type : GroundTy), bounds[position]? = some bound →
+        types[position]? = some type →
+        ofClass coin bound type = true
+  | [], _, _, _, _, _, absent, _ => by simp at absent
+  | _ :: _, [], _, _, _, _, _, absent => by simp at absent
+  | _ :: _, _ :: _, admitted, 0, _, _, boundIs, typeIs => by
+    simp only [admitsTypes, Bool.and_eq_true] at admitted
+    simp only [List.getElem?_cons_zero, Option.some.injEq] at boundIs typeIs
+    subst boundIs typeIs
+    exact admitted.1
+  | _ :: bounds, _ :: types, admitted, position + 1, bound, type, boundIs, typeIs => by
+    simp only [admitsTypes, Bool.and_eq_true] at admitted
+    simp only [List.getElem?_cons_succ] at boundIs typeIs
+    exact ofClass_of_admitsTypes bounds types admitted.2 position bound type boundIs typeIs
+
+/-- The reply of a declaration that has a value by its form wherever the declaration's type
+parameters have one has a value at type arguments that are admitted. -/
+theorem hasValue_reply {coin : Key → Bool} {declaration : OperationDecl}
+    (naturals : List Nat) {types : List GroundTy}
+    (inhabited : declaration.reply.inhabited
+      (fun position => declaration.statics.types[position]?.isSome) = true)
+    (admitted : admitsTypes coin declaration.statics.types types = true) :
+    hasValue ((Statics.ofTypes naturals types).ground declaration.reply) = true := by
+  have counted := length_of_admitsTypes _ _ admitted
+  refine hasValue_eval _ naturals (types.map fun type _ => type) ?_ declaration.reply []
+    inhabited
+  intro position present arguments
+  obtain ⟨bound, boundIs⟩ := Option.isSome_iff_exists.mp present
+  have below : position < types.length := by
+    rw [counted]
+    exact (List.getElem?_eq_some_iff.mp boundIs).1
+  simp only [List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_eq_getElem below,
+    Option.map_some, Option.getD_some]
+  exact hasValue_of_ofClass
+    (ofClass_of_admitsTypes _ _ admitted position bound _ boundIs (List.getElem?_eq_getElem below))
 
 /-- Type arguments of an operation that the check of a use passed are, where the use runs in
-an environment that fits its place, of the classes of the operation's type parameters, in
-form, by the coin types of the interpretation's vocabulary. -/
-theorem admitsTypesForm_of_check {place : Place} {bindings : List (List OperationKey)}
+an environment that fits its place, of the classes of the operation's type parameters, by the
+coin types of the interpretation's vocabulary. -/
+theorem admitsTypes_of_check {place : Place} {bindings : List (List OperationKey)}
     {environment : Environment I} {naturals : List Nat}
     (fits : Fits I place bindings environment naturals) (indices : List Nat) :
     (bounds : List TypeClass) → (families : List Ty) →
@@ -157,22 +282,75 @@ theorem admitsTypesForm_of_check {place : Place} {bindings : List (List Operatio
     ((bounds.map fun bound => (⟨0, bound⟩ : FamilySignature)).zip families).all (fun entry =>
       place.scopes (indices.length + entry.1.arity) entry.2 &&
         entry.1.bound.admitsWritten place.vocabulary.coinType place.classes entry.2) = true →
-    admitsTypesForm vocabulary.coinType bounds
+    admitsTypes vocabulary.coinType bounds
       (families.map (·.eval naturals environment.families indices)) = true
   | [], [], _, _ => rfl
   | [], _ :: _, count, _ | _ :: _, [], count, _ => nomatch count
   | bound :: bounds, family :: families, count, rule => by
     simp only [List.map_cons, List.zip_cons_cons, List.all_cons, Bool.and_eq_true] at rule
-    rw [List.map_cons, admitsTypesForm_cons, Bool.and_eq_true]
-    refine ⟨?_, admitsTypesForm_of_check fits indices bounds families
+    rw [List.map_cons, admitsTypes_cons, Bool.and_eq_true]
+    refine ⟨?_, admitsTypes_of_check fits indices bounds families
       (Nat.succ.inj count) rule.2⟩
-    refine ofClassForm_eval vocabulary.coinType place.classes bound family naturals
+    refine ofClass_eval vocabulary.coinType place.classes bound family naturals
       environment.families indices
       (admitsWritten_of_holds fits.holds place.classes bound family rule.1.2) ?_
     intro position found present arguments
     simp only [Place.classes, Option.map_eq_some_iff] at present
     obtain ⟨signature, there, rfl⟩ := present
     exact fits.classes position signature there arguments
+
+/-! ## A checked use of an operation is admitted -/
+
+/-- A checked use of an operation is admitted at every run: where the use runs in an
+environment that fits its place, the declaration in scope for its key in the interpretation's
+vocabulary, at the values of the use's static arguments there, is a node. -/
+theorem admits_of_check {place : Place} {bindings : List (List OperationKey)}
+    {environment : Environment I} {naturals : List Nat}
+    (fits : Fits I place bindings environment naturals) {allowed : Interface}
+    {indices : List Nat} {context : List Ty} {type : Ty} {key : OperationKey}
+    {statics : StaticArgs} {arguments : List Nat}
+    (checked : place.checkStatement allowed indices.length context
+      (.op type key statics arguments) = .ok ()) :
+    ∃ declaration, vocabulary.operationInScope? key = some declaration ∧
+      admits vocabulary declaration (statics.naturals.map (·.eval naturals indices))
+        (statics.families.map (·.eval naturals environment.families indices)) = true := by
+  simp only [Place.checkStatement] at checked
+  split at checked
+  · exact nomatch checked
+  rename_i declaration lookup
+  have rules := holds_of_firstRefused _ checked
+  simp only [Place.staticRules, OperationStatics.signature, List.cons_append, List.nil_append,
+    List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq, List.length_map,
+    beq_iff_eq] at rules
+  obtain ⟨-, naturalCount, -, familyCount, familyRule, -, -⟩ := rules
+  have whole := Vocabulary.operationInScope?_of_holds fits.holds lookup
+  have keyIs := Vocabulary.operationInScope?_key whole
+  have typesAdmitted := admitsTypes_of_check I fits indices declaration.statics.types
+    statics.families familyCount familyRule
+  refine ⟨declaration, whole, ?_⟩
+  simp only [admits, Bool.and_eq_true, beq_iff_eq]
+  refine ⟨⟨⟨by rw [keyIs]; exact whole, by rw [List.length_map, naturalCount]⟩,
+    typesAdmitted⟩, ?_⟩
+  exact hasValue_reply _ (operationInScope?_inhabited I.checked whole) typesAdmitted
+
+/-! ## A node from values -/
+
+/-- The node of a key in scope, at static values that are admitted and at values that read at
+the declared parameters there, is built: of that declaration, at those static values, with
+what the values read as. -/
+theorem ofValues_of_admits {key : OperationKey} {declaration : OperationDecl}
+    {naturals : List Nat} {types : List GroundTy} {values : List (Val I.carrier)}
+    (found : vocabulary.operationInScope? key = some declaration)
+    (admitted : admits vocabulary declaration naturals types = true)
+    (typed : ReadsAll I (Ty.evalAll (Statics.ofTypes naturals types).naturals
+      (Statics.ofTypes naturals types).families [] declaration.parameters) values) :
+    ∃ arguments, Operation.ofValues I key naturals types values =
+      .ok ⟨declaration, naturals, types, admitted, arguments⟩ := by
+  obtain ⟨arguments, decoded⟩ := Option.isSome_iff_exists.mp typed
+  refine ⟨arguments, ?_⟩
+  unfold Operation.ofValues
+  simp only [found]
+  rw [dite_eq_left_of_eq_true (eq_true admitted), decoded]
 
 /-! ## The types of a node -/
 
@@ -216,31 +394,6 @@ theorem groundAll_instantiate_node (types : List Ty) (statics : StaticArgs)
   simp only [groundAll, List.map_map, Ty.evalAll_eq_map]
   exact List.map_congr_left fun type member =>
     eval_instantiate_node type statics bounds (closed type member) count naturals families indices
-
-/-! ## A node from values -/
-
-/-- The node of a key in scope, at static values of the form of a node and at values that read
-at the declared parameters there: no fault, and a node of that declaration and those static
-values. -/
-theorem ofValues_of_form {key : OperationKey} {declaration : OperationDecl}
-    {naturals : List Nat} {types : List GroundTy} {values : List (Val I.carrier)}
-    (found : vocabulary.operationInScope? key = some declaration)
-    (form : admitsForm vocabulary declaration naturals types = true)
-    (typed : ReadsAll I (Ty.evalAll (Statics.ofTypes naturals types).naturals
-      (Statics.ofTypes naturals types).families [] declaration.parameters) values) :
-    (∀ which, Operation.ofValues I key naturals types values = .error which → which ≠ .fault) ∧
-    ∀ operation, Operation.ofValues I key naturals types values = .ok operation →
-      operation.declaration = declaration ∧ operation.naturals = naturals ∧
-        operation.types = types := by
-  unfold Operation.ofValues
-  simp only [found]
-  split
-  · obtain ⟨arguments, decoded⟩ := Option.isSome_iff_exists.mp typed
-    rw [decoded]
-    exact ⟨fun _ ended => (nomatch ended), fun operation given => by
-      cases given
-      exact ⟨rfl, rfl, rfl⟩⟩
-  · exact ⟨fun which ended => by cases ended; decide, fun _ given => nomatch given⟩
 
 /-! ## Lists in relation -/
 
@@ -294,54 +447,43 @@ theorem operation_safe (place : Place) (bindings : List (List OperationKey))
     Safe I (keyed I (allowed.at bindings).keys)
       (Reads I (type.eval naturals environment.families indices))
       (evalStatement I environment naturals (.op type key statics arguments) indices values) := by
+  obtain ⟨declaration, whole, admitted⟩ := admits_of_check I fits checked
   simp only [Place.checkStatement] at checked
   split at checked
   · exact nomatch checked
-  rename_i declaration lookup
+  rename_i inPlace lookup
+  have same : declaration = inPlace := by
+    rw [Vocabulary.operationInScope?_of_holds fits.holds lookup] at whole
+    exact (Option.some.inj whole).symm
+  subst same
   have rules := holds_of_firstRefused _ checked
   simp only [Place.staticRules, OperationStatics.signature, List.cons_append, List.nil_append,
     List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq, List.length_map,
     beq_iff_eq] at rules
-  obtain ⟨permitted, naturalCount, staticsScoped, familyCount, familyRule, argumentRule,
-    replyRule⟩ := rules
+  obtain ⟨permitted, naturalCount, staticsFormed, familyCount, -, argumentRule, replyRule⟩ :=
+    rules
   subst replyRule
-  have whole := Vocabulary.operationInScope?_of_holds fits.holds lookup
   have keyIs := Vocabulary.operationInScope?_key whole
-  have declared := operationInScope?_wellScoped I.checked whole
-  rw [← naturalCount, List.all_cons, Bool.and_eq_true] at declared
+  have written := operationInScope?_wellScoped I.checked whole
+  rw [← naturalCount, List.all_cons, Bool.and_eq_true] at written
+  have staticsScoped := Place.wellScoped_of_sizesAll staticsFormed
   rw [← fits.naturals] at staticsScoped
   have sizesAre := mapM_sized_of_wellScoped _ _ statics.naturals staticsScoped
   obtain ⟨found, located, foundReads⟩ := typed.valuesAt I arguments _ argumentRule
   show Safe I _ _ (evalOperation I environment naturals indices values key statics arguments)
   unfold evalOperation
   simp only [sizesAre, bind, Except.bind, located, inScope]
-  have form : admitsForm vocabulary declaration (statics.naturals.map (·.eval naturals indices))
-      (statics.families.map (·.eval naturals environment.families indices)) = true := by
-    simp only [admitsForm, keyIs, whole, beq_self_eq_true, List.length_map, naturalCount,
-      Bool.true_and]
-    exact admitsTypesForm_of_check I fits indices declaration.statics.types statics.families
-      familyCount familyRule
-  rw [groundAll_instantiate_node _ statics declaration.statics.types declared.2 familyCount]
+  rw [groundAll_instantiate_node _ statics declaration.statics.types written.2 familyCount]
     at foundReads
-  obtain ⟨noFault, built⟩ := ofValues_of_form I whole form foundReads
-  cases node : Operation.ofValues I key (statics.naturals.map (·.eval naturals indices))
-    (statics.families.map (·.eval naturals environment.families indices)) found with
-  | error which => exact safe_exit I (noFault which node)
-  | ok operation =>
-    obtain ⟨declarationIs, naturalsAre, typesAre⟩ := built operation node
-    refine safe_map I (mid := fun _ => True)
-      (safe_perform I operation ?_ (fun _ => trivial)) (fun reply _ => ?_)
-    · show operation.declaration.key ∈ (allowed.at bindings).keys
-      rw [declarationIs, keyIs]
-      exact mem_at_keys (List.contains_iff_mem.mp permitted)
-    · have typeIs : (Ty.instantiate statics.naturals statics.families declaration.reply).eval
-          naturals environment.families indices = operation.reply := by
-        rw [eval_instantiate_node _ statics declaration.statics.types declared.1 familyCount]
-        show _ = (Statics.ofTypes operation.naturals operation.types).ground
-          operation.declaration.reply
-        rw [declarationIs, naturalsAre, typesAre]
-      rw [typeIs]
-      exact reads_encode I operation.reply reply
+  obtain ⟨_, built⟩ := ofValues_of_admits I whole admitted foundReads
+  rw [built]
+  refine safe_map I (mid := fun _ => True)
+    (safe_perform I _ ?_ (fun _ => trivial)) (fun reply _ => ?_)
+  · show declaration.key ∈ (allowed.at bindings).keys
+    rw [keyIs]
+    exact mem_at_keys (List.contains_iff_mem.mp permitted)
+  · rw [eval_instantiate_node _ statics declaration.statics.types written.1 familyCount]
+    exact reads_encode I _ reply
 
 /-- A checked call is safe as what fills the slot is, within what the check allowed. -/
 theorem call_safe (place : Place) (bindings : List (List OperationKey))
@@ -362,10 +504,11 @@ theorem call_safe (place : Place) (bindings : List (List OperationKey))
   have rules := holds_of_firstRefused _ checked
   simp only [Place.naturalRules, List.cons_append, List.nil_append, List.mem_cons,
     List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq, beq_iff_eq] at rules
-  obtain ⟨sizeCount, sizesScoped, argumentRule, resultRule, inside⟩ := rules
+  obtain ⟨sizeCount, sizesFormed, argumentRule, resultRule, inside⟩ := rules
   subst resultRule
   have signatureScoped := fits.slotsScoped signature (List.mem_of_getElem? present)
   rw [List.all_cons, Bool.and_eq_true, List.all_eq_true] at signatureScoped
+  have sizesScoped := Place.wellScoped_of_sizesAll sizesFormed
   rw [← fits.naturals] at sizesScoped
   have givenAre := mapM_sized_of_wellScoped _ _ sizes sizesScoped
   obtain ⟨found, located, foundReads⟩ := typed.valuesAt I arguments _ argumentRule
