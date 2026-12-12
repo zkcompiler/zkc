@@ -176,8 +176,8 @@ end
 
 /-- The three ends of a run that has no value. Code asks for two of them, the exits of the
 datum: a rejection, which is the verdict false, and a stop, where a domain condition of the
-run failed (a guarded function outside its domain, a subtraction below zero, a recast between
-types that are not one type at these naturals, a coin type with no value). The third is the
+run failed (a guarded function outside its domain, a subtraction below zero in a natural of
+a value, a coin type with no value). The third is the
 interpreter's own: a *fault*, where the code or what it was given is not what a check of the
 written code and of its instance accepts (a position out of scope, a value of another form, a
 key with no declaration, an operation outside the interface, a count of naturals or of values
