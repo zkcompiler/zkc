@@ -114,14 +114,15 @@ def Description.publicCoin (description : Description) : Bool :=
     heard.keys.all Core.heardOrDrawn && heard.parameters.isEmpty &&
     signature.decisionInterface.queriesOnly description.interfaces
 
-/-- Whether a signature of a description is written over its own naturals and the families
-of what holds it. A program's naturals are the description's and then the address of each
-role, so the check of a program does not decide this of a role's types. -/
-def DescriptionSignature.scoped (arities : List Nat) (interfaces : Nat)
-    (signature : DescriptionSignature) : Bool :=
+/-- Whether a signature of a description is well formed in a vocabulary, over its own
+naturals and the families of what holds it. A program's naturals are the description's and
+then the address of each role, so the check of a program does not decide this of a role's
+types. -/
+def DescriptionSignature.scoped (vocabulary : Vocabulary) (families : List FamilySignature)
+    (interfaces : Nat) (signature : DescriptionSignature) : Bool :=
   ([signature.claim, signature.output, signature.transcript] ++
       signature.roles.flatMap fun role => [role.witness, role.result]).all
-    (·.wellScoped signature.naturals arities 0) &&
+    (vocabulary.forms signature.naturals families 0) &&
     signature.decisionInterface.wellScoped interfaces &&
     signature.roles.all (·.own.wellScoped interfaces)
 
@@ -151,10 +152,11 @@ def Description.checkedSets (description : Description) : List (List Nat) :=
 whose steps are ones on their own. -/
 def Description.check (description : Description) : Except CheckError Unit := do
   description.vocabulary.check
-  let arities := description.families.map (·.arity)
   firstRefused
-    [(description.signature.scoped arities description.interfaces.length, .scope "signature"),
-     (description.protocols.all (·.scoped arities description.interfaces.length),
+    [(description.signature.scoped description.vocabulary description.families
+        description.interfaces.length, .scope "signature"),
+     (description.protocols.all
+        (·.scoped description.vocabulary description.families description.interfaces.length),
        .scope "called description"),
      (description.body.every description.admits, .role "step")]
   description.checkedSets.forM fun roles => checkGiven (project description roles)

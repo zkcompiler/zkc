@@ -1,6 +1,6 @@
 module
 
-public import Quod.Datum.Ty
+public import Quod.Datum.Ty.Facts
 
 /-!
 # Declarations
@@ -24,7 +24,9 @@ a kind of oracle message holds, is asked at and answers are data. So a handle is
 enters a run by the send of an oracle message or in a claim, and nothing that is said can
 hold one. A *coin* type is data whose values can be drawn uniformly: an operation that is
 answered by drawing (a coin, a sample) has such a parameter. The functions on sequences and
-tuples are at any type, so a sequence of handles is indexed. -/
+tuples are at any type, so a sequence of handles is indexed. A type of any class has a value:
+a type with none is no argument, so a reply that is written over type parameters has a value
+where the writing says so. -/
 inductive TypeClass where
   | any
   | data
@@ -36,15 +38,25 @@ def TypeClass.isData : TypeClass → Bool
   | .any => false
   | .data | .coin => true
 
-/-- Whether a written type is of a class: data holds no handle, and a coin type is one.
-`coin` says which primitive types are coin types, and `parameters` the class of each family
-parameter in scope of the writing. A parameter is data where its class is data or coin, and
-a coin type where its class is coin. -/
-def TypeClass.admitsWritten (coin : Key → Bool) (parameters : Nat → Option TypeClass) :
-    TypeClass → Ty → Bool
-  | .any, _ => true
-  | .data, type => type.isData fun position => ((parameters position).map (·.isData)).getD false
-  | .coin, type => type.coinForm coin fun position => parameters position == some .coin
+/-- Whether a class asks no more than another says: every type of the class `supplied` is of
+the class `asked`. -/
+def TypeClass.allows (asked supplied : TypeClass) : Bool :=
+  match asked with
+  | .any => true
+  | .data => supplied.isData
+  | .coin => supplied == .coin
+
+/-- Whether a written type is of a class: it has a value, data holds no handle, and a coin
+type is one. `coin` says which primitive types are coin types, and `parameters` the class of
+each family parameter in scope of the writing. A parameter has a value, is data where its
+class is data or coin, and a coin type where its class is coin. -/
+def TypeClass.admitsWritten (coin : Key → Bool) (parameters : Nat → Option TypeClass)
+    (bound : TypeClass) (type : Ty) : Bool :=
+  type.inhabited (fun position => (parameters position).isSome) &&
+    match bound with
+    | .any => true
+    | .data => type.isData fun position => ((parameters position).map (·.isData)).getD false
+    | .coin => type.isCoin coin fun position => parameters position == some .coin
 
 /-- A family of types among the static parameters of a declaration. -/
 structure FamilySignature where
@@ -136,11 +148,12 @@ structure OperationDecl where
 
 /-- A kind of oracle message: what is sent, what a query asks, what it answers, each written
 over the kind's static parameters (a length that changes with the round is one), and how an
-answer is read from what was sent. `read` is the key of a function in scope, written over
-the kind's own static parameters, from the payload and the index to the answer, with no
-domain condition (a rule of the check of a vocabulary). It is the one holder of what a query
-answers: the ideal store of the kind answers by it, a statement about a query is made
-against it, and code that computes an answer calls it. -/
+answer is read from what was sent. `read` is the key of a function in scope with the kind's
+own static parameters, from the payload and the index to the answer, with no domain
+condition, that something implements (rules of the check of a vocabulary). It is the one
+holder of what a query answers: the ideal store of the kind answers by it, a statement about
+a query is made against it, and code that computes an answer calls it. Owed with the world
+of code: a read at other static arguments than the kind's own parameters. -/
 structure KindDecl where
   key : Key
   statics : OperationStatics
@@ -149,14 +162,6 @@ structure KindDecl where
   answer : Ty
   read : Key
   deriving DecidableEq
-
-/-- Whether a function is the read of a kind: from the kind's payload and index to its
-answer, as the kind writes them, with no domain condition. The types are compared as they
-are written, so the function is written over the kind's own static parameters, in their
-order. -/
-def FunctionDecl.readsAs (declaration : FunctionDecl) (kind : KindDecl) : Bool :=
-  declaration.parameters == [kind.payload, kind.index] && declaration.result == kind.answer &&
-    !declaration.guarded
 
 /-- Declarations, each list in increasing order of keys. A vocabulary is an item of a store:
 one per unit of a library. A key is declared by one vocabulary of a store; the definitions
@@ -207,6 +212,46 @@ def Vocabulary.coinType (vocabulary : Vocabulary) (key : Key) : Bool :=
 /-- The declaration of a kind of oracle message of the vocabulary. -/
 def Vocabulary.kind? (vocabulary : Vocabulary) (key : Key) : Option KindDecl :=
   vocabulary.kinds.find? (·.key = key)
+
+mutual
+
+/-- Whether a written type names what the vocabulary declares: each primitive type is one of
+its types, and each handle is of one of its kinds, at as many naturals and types as the kind
+has, each type of the class that the kind asks. `classes` gives the class of each family
+parameter in scope of the writing. -/
+def Vocabulary.declares (vocabulary : Vocabulary) (classes : Nat → Option TypeClass) :
+    Ty → Bool
+  | .bool | .nat | .bytes | .bounded _ | .parameter _ _ => true
+  | .primitive key => (vocabulary.type? key).isSome
+  | .sequence item _ => vocabulary.declares classes item
+  | .tuple items | .variant items => vocabulary.declaresAll classes items
+  | .handle kind naturals types =>
+    match vocabulary.kind? kind with
+    | some declaration =>
+      naturals.length == declaration.statics.naturals &&
+        types.length == declaration.statics.types.length &&
+        (declaration.statics.types.zip types).all (fun entry =>
+          entry.1.admitsWritten vocabulary.coinType classes entry.2) &&
+        vocabulary.declaresAll classes types
+    | none => false
+termination_by structural type => type
+
+/-- Whether every type of a list names what the vocabulary declares. -/
+def Vocabulary.declaresAll (vocabulary : Vocabulary) (classes : Nat → Option TypeClass) :
+    List Ty → Bool
+  | [] => true
+  | type :: rest => vocabulary.declares classes type && vocabulary.declaresAll classes rest
+termination_by structural types => types
+
+end
+
+/-- Whether a written type is well formed in a vocabulary, at `naturals` natural parameters,
+families of the signatures `families` and `indices` public naturals: its positions are in
+scope, its sizes are in normal form, and it names what the vocabulary declares. -/
+def Vocabulary.forms (vocabulary : Vocabulary) (naturals : Nat) (families : List FamilySignature)
+    (indices : Nat) (type : Ty) : Bool :=
+  type.wellScoped naturals (families.map (·.arity)) indices && type.normal &&
+    vocabulary.declares (fun position => families[position]?.map (·.bound)) type
 
 /-- The declaration of an operation of the vocabulary. -/
 def Vocabulary.operation? (vocabulary : Vocabulary) : OperationKey → Option OperationDecl

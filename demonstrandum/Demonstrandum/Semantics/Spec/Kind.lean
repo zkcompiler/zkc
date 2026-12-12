@@ -95,7 +95,9 @@ def readOf {carrier : Carriers} (kind : KindDecl) :
   | ⟨_, _, parameters, result, guarded, _⟩, meaning, reads, statics, payload, index =>
     have shape : parameters = [kind.payload, kind.index] ∧ result = kind.answer ∧
         guarded = false := by
-      simpa [FunctionDecl.readsAs, and_assoc] using reads
+      simp only [FunctionDecl.readsAs, Bool.and_eq_true, Bool.not_eq_true', beq_iff_eq,
+        and_assoc] at reads
+      exact ⟨reads.1, reads.2.1, reads.2.2.1⟩
     match parameters, result, guarded, shape, meaning with
     | _, _, _, ⟨rfl, rfl, rfl⟩, meaning => meaning statics (payload, index, ())
 

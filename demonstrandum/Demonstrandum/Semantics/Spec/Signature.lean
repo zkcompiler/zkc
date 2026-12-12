@@ -105,28 +105,6 @@ end
 
 mutual
 
-/-- Whether a ground type has the form of a coin type: a coin type but for its bounds, which
-may be zero. The form is what a written type has at every natural (`Ty.coinForm`); whether a
-bound is positive is a fact of the naturals of a run. -/
-def isCoinForm (coin : Key → Bool) : GroundTy → Bool
-  | .bool | .bounded _ => true
-  | .primitive key => coin key
-  | .sequence length item =>
-    everyPosition length fun position => isCoinForm coin (item position)
-  | .tuple items => isCoinFormAll coin items
-  | .nat | .bytes | .variant _ | .handle _ _ _ => false
-termination_by structural type => type
-
-/-- Whether every ground type of a list has the form of a coin type. -/
-def isCoinFormAll (coin : Key → Bool) : List GroundTy → Bool
-  | [] => true
-  | type :: rest => isCoinForm coin type && isCoinFormAll coin rest
-termination_by structural types => types
-
-end
-
-mutual
-
 /-- Whether a ground type is data: it holds no handle of an oracle message. -/
 def isData : GroundTy → Bool
   | .bool | .nat | .bytes | .bounded _ | .primitive _ => true
@@ -177,7 +155,7 @@ end
 /-- The three ends of a run that has no value. Code asks for two of them, the exits of the
 datum: a rejection, which is the verdict false, and a stop, where a domain condition of the
 run failed (a guarded function outside its domain, a subtraction below zero in a natural of
-a value, a coin type with no value). The third is the
+a value). The third is the
 interpreter's own: a *fault*, where the code or what it was given is not what a check of the
 written code and of its instance accepts (a position out of scope, a value of another form, a
 key with no declaration, an operation outside the interface, a count of naturals or of values
@@ -465,11 +443,15 @@ end
 
 /-! ## The one signature -/
 
-/-- Whether a ground type is of a class. -/
-def ofClass (coin : Key → Bool) : TypeClass → GroundTy → Bool
-  | .any, _ => true
-  | .data, type => isData type
-  | .coin, type => isCoin coin type
+/-- Whether a ground type is of a class: it has a value, data holds no handle, and a coin
+type is one. A type with no value is of no class: it is no argument for a type parameter, so
+what is written over type parameters has a value where its writing says so. -/
+def ofClass (coin : Key → Bool) (bound : TypeClass) (type : GroundTy) : Bool :=
+  hasValue type &&
+    match bound with
+    | .any => true
+    | .data => isData type
+    | .coin => isCoin coin type
 
 /-- Whether ground types are admitted as the type parameters of an operation: as many as
 declared, each of the class that is asked for. -/
@@ -477,25 +459,6 @@ def admitsTypes (coin : Key → Bool) : List TypeClass → List GroundTy → Boo
   | [], [] => true
   | bound :: bounds, type :: types => ofClass coin bound type && admitsTypes coin bounds types
   | _, _ => false
-
-/-- Whether ground types have the form of the type parameters of an operation: as many as
-declared, each of the class that is asked for but for the bounds of a coin type. -/
-def admitsTypesForm (coin : Key → Bool) : List TypeClass → List GroundTy → Bool
-  | [], [] => true
-  | .coin :: bounds, type :: types => isCoinForm coin type && admitsTypesForm coin bounds types
-  | bound :: bounds, type :: types => ofClass coin bound type && admitsTypesForm coin bounds types
-  | _, _ => false
-
-/-- Whether a declaration at static values has the form of a node over a vocabulary: the
-declaration is the one in scope for its key, the naturals are as many as declared, and the
-types are of their classes but for the bounds of a coin type. These are facts of the written
-code and its instance. That a coin type's bounds are positive and that the reply type has a
-value are facts of the naturals of a run as well. -/
-def admitsForm (vocabulary : Vocabulary) (declaration : OperationDecl) (naturals : List Nat)
-    (types : List GroundTy) : Bool :=
-  vocabulary.operationInScope? declaration.key == some declaration &&
-    naturals.length == declaration.statics.naturals &&
-    admitsTypesForm vocabulary.coinType declaration.statics.types types
 
 /-- Whether a declaration at static values is a node over a vocabulary: the declaration is
 the one in scope for its key, the naturals are as many as declared, the types are admitted,
@@ -534,9 +497,10 @@ theorem Operation.hasReply {I : Interpretation vocabulary} (operation : Operatio
   (Bool.and_eq_true_iff.mp operation.admitted).2
 
 /-- The node of a key at static values and universal values, which is how the interpreter
-builds one. A fault where the key is not in scope, the static values have not the form of a
-node, or a value does not read at its declared type; a stop where the form is a node's and
-a coin type's bound is zero or the reply type has no value at these naturals. -/
+builds one. A fault where the key is not in scope, the static values are not a node's (a
+type that is not of its class, a reply type with no value), or a value does not read at its
+declared type. A check of the written code excludes each: a written coin type has positive
+bounds by its form, and a written reply has a value by its form. -/
 def Operation.ofValues (I : Interpretation vocabulary) (key : OperationKey)
     (naturals : List Nat) (types : List GroundTy) (values : List (Val I.carrier)) :
     Except Ending (Operation I) :=
@@ -547,7 +511,6 @@ def Operation.ofValues (I : Interpretation vocabulary) (key : OperationKey)
       match decodeAll I.carrier _ values with
       | some arguments => .ok ⟨declaration, naturals, types, admitted, arguments⟩
       | none => .error .fault
-    else if admitsForm vocabulary declaration naturals types then .error .stop
     else .error .fault
 
 /-- The operations, each with the type of its reply. -/

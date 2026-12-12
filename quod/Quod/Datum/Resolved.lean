@@ -29,7 +29,8 @@ interface of keys alone, whatever its item leaves open, and a chain of items tha
 written once needs no interface that is open at an instance: each item's slot names the
 item's own parameter, and each instance binds its own.
 
-`Resolved.fits` is the check of an instance in hand: its families are in scope, each
+`Resolved.fits` is the check of an instance in hand, in the vocabulary of whoever uses it:
+its families are well formed there and of their classes, each
 parameter of an interface is bound within its bound, and each filler at its leading naturals
 has the type of its slot as the instance reads it. A filler may leave unbound less than its
 slot says: an interface is read as a set. `Resolved.linked` is that check of an instance and
@@ -138,22 +139,26 @@ def ResolvedPackage.signature : ResolvedPackage → PackageSignature
 /-- Whether leading naturals are ones of a filler of `has` naturals, in a place of `outer`
 naturals: no more than the filler has, each written over the place's. -/
 def leadingInScope (outer has : Nat) (leading : List Size) : Bool :=
-  leading.length ≤ has && leading.all (·.wellScoped outer 0)
+  leading.length ≤ has && leading.all fun size => size.wellScoped outer 0 && size.normal
 
-/-- Whether an instance of a header fits: as many families as the header has, each written
-over the instance's naturals and the family's own arguments, and of the family's class,
-where a primitive type is a coin type as the header's vocabulary declares it; each parameter
-of an interface
-bound to keys within its bound; and each filler, at leading naturals in scope, with the type
-of its slot as the instance reads it. Each filler is an instance, and is checked as one on
-its own. -/
-def Header.fits (header : Header) (naturals : Nat) (families : List Ty)
-    (interfaces : List (List OperationKey)) (slots : List (Resolved × List Size))
-    (packages : List (ResolvedPackage × List Size)) : Bool :=
+/-- Whether an instance of a header fits in a vocabulary, that of whoever uses the instance:
+as many families as the header has, each well formed there over the instance's naturals and
+the family's own arguments, and of the family's class as that vocabulary declares its
+primitive types; each parameter of an interface bound to keys within its bound; and each
+filler, at leading naturals in scope, with the type of its slot as the instance reads it.
+Each filler is an instance, and is checked as one on its own.
+
+A family is judged where it is supplied and not in the header's own vocabulary: the item is
+written once over a parameter, and a type that fills it may name what the item never
+mentions. -/
+def Header.fits (vocabulary : Vocabulary) (header : Header) (naturals : Nat)
+    (families : List Ty) (interfaces : List (List OperationKey))
+    (slots : List (Resolved × List Size)) (packages : List (ResolvedPackage × List Size)) :
+    Bool :=
   families.length == header.families.length &&
   (header.families.zip families).all
-    (fun entry => entry.2.wellScoped naturals [] entry.1.arity &&
-      entry.1.bound.admitsWritten header.vocabulary.coinType (fun _ => none) entry.2) &&
+    (fun entry => vocabulary.forms naturals [] entry.1.arity entry.2 &&
+      entry.1.bound.admitsWritten vocabulary.coinType (fun _ => none) entry.2) &&
   interfaces.length == header.interfaces.length &&
   (header.interfaces.zip interfaces).all (fun entry => entry.2.all entry.1.admits) &&
   slots.length == header.slots.length &&
@@ -167,39 +172,41 @@ def Header.fits (header : Header) (naturals : Nat) (families : List Ty)
     (entry.2.1.signature.atLeading naturals entry.2.2).fills
       (entry.1.atInstance naturals families interfaces)
 
-/-- Whether a definition in hand is an instance of its item. -/
-def Resolved.fits : Resolved → Bool
+/-- Whether a definition in hand is an instance of its item, in a vocabulary. -/
+def Resolved.fits (vocabulary : Vocabulary) : Resolved → Bool
   | .mk code naturals families interfaces slots packages =>
-    code.toHeader.fits naturals families interfaces slots packages
+    code.toHeader.fits vocabulary naturals families interfaces slots packages
 
-/-- Whether a package in hand is an instance of its item. -/
-def ResolvedPackage.fits : ResolvedPackage → Bool
+/-- Whether a package in hand is an instance of its item, in a vocabulary. -/
+def ResolvedPackage.fits (vocabulary : Vocabulary) : ResolvedPackage → Bool
   | .mk code naturals families interfaces slots packages =>
-    code.toHeader.fits naturals families interfaces slots packages
+    code.toHeader.fits vocabulary naturals families interfaces slots packages
 
 mutual
 
-/-- Whether a definition in hand and every filler under it is an instance of its item. -/
-def Resolved.linked : Resolved → Bool
+/-- Whether a definition in hand and every filler under it is an instance of its item, in a
+vocabulary. -/
+def Resolved.linked (vocabulary : Vocabulary) : Resolved → Bool
   | .mk code naturals families interfaces slots packages =>
-    code.toHeader.fits naturals families interfaces slots packages &&
-      linkedAll slots && linkedPackages packages
+    code.toHeader.fits vocabulary naturals families interfaces slots packages &&
+      linkedAll vocabulary slots && linkedPackages vocabulary packages
 
-/-- Whether a package in hand and every filler under it is an instance of its item. -/
-def ResolvedPackage.linked : ResolvedPackage → Bool
+/-- Whether a package in hand and every filler under it is an instance of its item, in a
+vocabulary. -/
+def ResolvedPackage.linked (vocabulary : Vocabulary) : ResolvedPackage → Bool
   | .mk code naturals families interfaces slots packages =>
-    code.toHeader.fits naturals families interfaces slots packages &&
-      linkedAll slots && linkedPackages packages
+    code.toHeader.fits vocabulary naturals families interfaces slots packages &&
+      linkedAll vocabulary slots && linkedPackages vocabulary packages
 
 /-- Whether every filler of a list of slots is linked. -/
-def linkedAll : List (Resolved × List Size) → Bool
+def linkedAll (vocabulary : Vocabulary) : List (Resolved × List Size) → Bool
   | [] => true
-  | (filler, _) :: rest => filler.linked && linkedAll rest
+  | (filler, _) :: rest => filler.linked vocabulary && linkedAll vocabulary rest
 
 /-- Whether every filler of a list of packages is linked. -/
-def linkedPackages : List (ResolvedPackage × List Size) → Bool
+def linkedPackages (vocabulary : Vocabulary) : List (ResolvedPackage × List Size) → Bool
   | [] => true
-  | (filler, _) :: rest => filler.linked && linkedPackages rest
+  | (filler, _) :: rest => filler.linked vocabulary && linkedPackages vocabulary rest
 
 end
 
