@@ -4,6 +4,7 @@ import DemonstrandumTests.Support.Unwritten
 import Demonstrandum.Semantics.Spec.Signature
 import Demonstrandum.Semantics.Signature
 import Demonstrandum.Semantics.Types.Size
+import Quod.Datum.Check.Code
 
 /-! An interpretation gives each function of its vocabulary a typed meaning, stated at the
 types a reader writes. A node of a process is a declaration of the vocabulary at static
@@ -250,9 +251,8 @@ example (n r : Nat) (word : El (carrier F G) ((fieldsAt (2 ^ (n + r))).ground co
   rfl
 
 /-- The interpreter builds a node from a key and universal values, or has the end of the run:
-a fault where the code is not a node's (a value of another type, a type of another class, a
-key with no declaration), and a stop where the form is a node's and a coin type has no
-value at these naturals. -/
+a fault where the code is not a node's: a value of another type, a type of another class, a
+key with no declaration, a coin type with no value. -/
 example (sent : G) :
     ((Operation.ofValues (interpretation F G power inverse) Core.send.key []
         [.primitive key% "group"] [.primitive key% "group" sent]).map (·.declaration)) =
@@ -266,7 +266,7 @@ example :
         [.nat] []).map (·.declaration) = .error .fault := rfl
 example :
     (Operation.ofValues (interpretation F G power inverse) Core.coin.key []
-        [.bounded 0] []).map (·.declaration) = .error .stop := rfl
+        [.bounded 0] []).map (·.declaration) = .error .fault := rfl
 example :
     (Operation.ofValues (interpretation F G power inverse) Core.coin.key []
         [.bounded 2] []).map (·.declaration) = .ok Core.coin := rfl
@@ -346,5 +346,68 @@ example (n : Nat) : admits vocabulary (codeword.operation .query) [n] [.variant 
 example : admits vocabulary { Core.send with reply := .bool } [] [.bool] = false := rfl
 example :
     admits vocabulary ⟨.declared key% "other", ⟨0, []⟩, [], .bool⟩ [] [] = false := rfl
+
+/-! ## A checked vocabulary with no interpretation
+
+The meaning of a function is total over all static values, also over those at which no checked
+code uses the function. A function of no parameter whose result is its type argument passes
+the check and has no meaning: at a type with no value it would give a value of that type. So
+its vocabulary has no interpretation, and a law under an interpretation says nothing of it.
+The same function with a domain condition has one, which stops; so has the function that
+takes a value of the type. -/
+
+/-- A value of the type argument, from nothing. -/
+def point (guarded : Bool) : FunctionDecl :=
+  ⟨key% "data.point", ⟨0, [⟨0, .data⟩]⟩, [], .parameter 0 [], guarded, false⟩
+
+/-- The vocabulary of the one function. -/
+def pointed (guarded : Bool) : Vocabulary := ⟨[], [point guarded], [], []⟩
+
+/-- A definition that calls the function at a type. -/
+def pointAt (guarded : Bool) (type : Ty) : Def where
+  vocabulary := pointed guarded
+  families := []
+  interfaces := []
+  slots := []
+  packages := []
+  signature := ⟨0, [], type, ⟨[], []⟩⟩
+  body := .mk [.compute type (.function key% "data.point" ⟨[], [type]⟩ [])] 0
+
+-- The vocabulary passes the check, and so does a use at a type with a value. A use at a type
+-- with none is refused: no checked code reaches the static values that have no meaning.
+example : (pointed false).check = .ok () := by decide +kernel
+example : (pointAt false .bool).check = .ok () := by decide +kernel
+example : (pointAt false (.variant [])).check = .error (.type "static family") := by
+  decide +kernel
+
+-- No interpretation: the meaning at the type with no value has no value to give.
+example (I : Interpretation (pointed false)) : False :=
+  Empty.elim (I.functions.1 (.ofTypes [] [.variant []]) ())
+
+/-- Carriers of one value each. -/
+def single : Carriers := fun _ => Unit
+
+/-- Formats of the carriers of one value: nothing is written. -/
+def singleFormats : Formats single where
+  write := fun _ _ _ => ByteArray.empty
+  read := fun _ _ bytes => some ((), bytes)
+  coin := fun _ bytes => some ((), bytes)
+
+-- With a domain condition the function has a meaning, which has no value anywhere.
+example : Interpretation (pointed true) where
+  checked := by decide +kernel
+  carrier := single
+  inhabited := fun _ => ⟨()⟩
+  functions := ⟨fun _ _ => none, ()⟩
+  formats := singleFormats
+
+-- And so has the function that takes a value of the type: at a type with no value there is
+-- no value to take.
+example : Interpretation ⟨[], [{ point false with parameters := [.parameter 0 []] }], [], []⟩ where
+  checked := by decide +kernel
+  carrier := single
+  inhabited := fun _ => ⟨()⟩
+  functions := ⟨fun _ arguments => arguments.1, ()⟩
+  formats := singleFormats
 
 end DemonstrandumTests.Semantics.Signature

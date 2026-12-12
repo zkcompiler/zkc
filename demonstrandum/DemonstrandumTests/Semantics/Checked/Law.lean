@@ -26,7 +26,7 @@ example (values : List (Val I.carrier))
     Safe I (keyed I linkedVerify.signature.interface.keys)
       (Reads I (linkedVerify.signature.result.eval [] [] []))
       (meaning I linkedVerify [] values) :=
-  meaning_safe I false linkedVerify (by decide +kernel) (by decide +kernel) [] values rfl typed
+  meaning_safe I false linkedVerify (by decide +kernel) [] values rfl typed
 
 -- The prover of the scheme.
 example (values : List (Val I.carrier))
@@ -34,7 +34,7 @@ example (values : List (Val I.carrier))
     Safe I (keyed I linkedProve.signature.interface.keys)
       (Reads I (linkedProve.signature.result.eval [] [] []))
       (meaning I linkedProve [] values) :=
-  meaning_safe I false linkedProve (by decide +kernel) (by decide +kernel) [] values rfl typed
+  meaning_safe I false linkedProve (by decide +kernel) [] values rfl typed
 
 -- Code that the check refuses is outside the law: a body that gives a position with nothing
 -- in scope is refused, and its meaning ends with a fault, so it is not safe.
@@ -43,7 +43,7 @@ def nothingInScope : Resolved :=
         packages := [], signature := ⟨0, [], .bool, ⟨[], []⟩⟩, body := .mk [] 0 }
     0 [] [] [] []
 
-example : nothingInScope.checked false = false := by decide +kernel
+example : nothingInScope.checked vocabulary false = false := by decide +kernel
 
 example : ¬ Safe I (keyed I nothingInScope.signature.interface.keys)
     (Reads I (nothingInScope.signature.result.eval [] [] [])) (meaning I nothingInScope [] []) :=
@@ -87,7 +87,7 @@ def both : Def where
 /-- The loop in hand, with nothing linked. -/
 def linkedBoth : Resolved := .mk both 0 [] [] [] []
 
-example : linkedBoth.checked = true := by decide +kernel
+example : linkedBoth.checked roundsVocabulary = true := by decide +kernel
 
 -- At every number of rounds, and at two sequences of that many items and a state that read at
 -- the parameters' types: no fault, no operation, and the pair of the last state and the rows.
@@ -96,7 +96,7 @@ example (rounds : Nat) (values : List (Val I.carrier))
     Safe I (keyed I linkedBoth.signature.interface.keys)
       (Reads I (linkedBoth.signature.result.eval [rounds] [] []))
       (meaning I linkedBoth [rounds] values) :=
-  meaning_safe I false linkedBoth (by decide +kernel) (by decide +kernel) [rounds] values rfl
+  meaning_safe I false linkedBoth (by decide +kernel) [rounds] values rfl
     typed
 
 end Rounds

@@ -182,6 +182,21 @@ def Vocabulary.operationInScope? (vocabulary : Vocabulary) (key : OperationKey) 
 def Vocabulary.functionInScope? (vocabulary : Vocabulary) (key : Key) : Option FunctionDecl :=
   (Core.vocabulary.function? key).or (vocabulary.function? key)
 
+/-- Whether a function is the read of a kind: it has the kind's static parameters (as many
+naturals, and a family of no argument for each type parameter, of a class that asks no more
+than the kind's), it is from the kind's payload and index to its answer as the kind writes
+them, it has no domain condition, and something implements it. The types are compared as
+they are written, so the function is written over the kind's own static parameters, in their
+order. A function at any type so serves a kind of data, and a function that asks for a coin
+type does not serve a kind that allows data. -/
+def FunctionDecl.readsAs (declaration : FunctionDecl) (kind : KindDecl) : Bool :=
+  declaration.parameters == [kind.payload, kind.index] && declaration.result == kind.answer &&
+    !declaration.guarded && !declaration.statementOnly &&
+    declaration.statics.naturals == kind.statics.naturals &&
+    declaration.statics.families.length == kind.statics.types.length &&
+    (declaration.statics.families.zip kind.statics.types).all fun entry =>
+      entry.1.arity == 0 && entry.1.bound.allows entry.2
+
 /-- Whether the read of a kind is a function in scope of a unit with this vocabulary that
 reads as the kind says. -/
 def Vocabulary.reads (vocabulary : Vocabulary) (kind : KindDecl) : Bool :=

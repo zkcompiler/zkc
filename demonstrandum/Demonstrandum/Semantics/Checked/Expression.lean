@@ -78,10 +78,10 @@ theorem Interpretation.functionInScope?_scoped {key : Key} {declaration : Functi
     intro functions member rules
     have rule := rules (functions.functions.all fun declaration =>
         (declaration.result :: declaration.parameters).all
-          (·.wellScoped declaration.statics.naturals
-            (declaration.statics.families.map (·.arity)) 0), .scope "function")
+          (functions.forms declaration.statics.naturals declaration.statics.families 0),
+        .scope "function")
       (by simp [Vocabulary.formRules])
-    exact List.all_eq_true.mp rule declaration member
+    exact Vocabulary.wellScoped_of_formsAll (List.all_eq_true.mp rule declaration member)
   unfold Vocabulary.functionInScope? at found
   cases core : Core.vocabulary.function? key with
   | some first =>
@@ -139,8 +139,8 @@ private theorem evalExpression_endsWell (place : Place) (environment : Environme
       have naturalsScoped :
           statics.naturals.all (·.wellScoped naturals.length indices.length) = true := by
         rw [count]
-        exact rules (statics.naturals.all (·.wellScoped place.naturals indices.length),
-          .scope "static natural") (by simp [Place.staticRules])
+        exact Place.wellScoped_of_sizesAll (rules (statics.naturals.all
+          (place.sizes indices.length), .scope "static natural") (by simp [Place.staticRules]))
       have familiesCount :
           statics.families.length = declaration.statics.families.length := by
         simpa using rules (statics.families.length == declaration.statics.families.length,

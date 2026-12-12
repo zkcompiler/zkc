@@ -1,6 +1,7 @@
 module
 
 public import Demonstrandum.Semantics.Spec.Eval
+public import Quod.Datum.Check.Code
 import Demonstrandum.Semantics.Instantiate
 
 /-!
@@ -10,7 +11,7 @@ Code gives two kinds of naturals. A static natural of a use (of a function, an o
 call or a package), the bound of a loop and a leading natural of a filler are sizes, and the
 interpreter takes the value of a size (`sized`). Where the check found a size written in
 scope, it has that value, which is what a written type is evaluated with, and the run does not
-end there.
+end there. A size that is well formed at a place (`Place.sizes`) is written in scope.
 
 The natural of an expression is a static expression, and the interpreter evaluates it
 strictly (`strict`). Where the check found it written in scope, the run stops where it has no
@@ -22,6 +23,18 @@ namespace Demonstrandum
 open Quod.Datum
 
 public section
+
+/-- A size that is well formed at a place is written in scope there. -/
+theorem Place.wellScoped_of_sizes {place : Place} {indices : Nat} {size : Size}
+    (formed : place.sizes indices size = true) : size.wellScoped place.naturals indices = true :=
+  (Bool.and_eq_true_iff.mp formed).1
+
+/-- Sizes that are each well formed at a place are each written in scope there. -/
+theorem Place.wellScoped_of_sizesAll {place : Place} {indices : Nat} {sizes : List Size}
+    (formed : sizes.all (place.sizes indices) = true) :
+    sizes.all (·.wellScoped place.naturals indices) = true :=
+  List.all_eq_true.mpr fun size member =>
+    Place.wellScoped_of_sizes (List.all_eq_true.mp formed size member)
 
 /-- The value of a size that is written in scope: the size's value. -/
 theorem sized_of_wellScoped (naturals indices : List Nat) (size : Size)

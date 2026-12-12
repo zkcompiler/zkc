@@ -22,7 +22,7 @@ open QuodTests.Description.Thread (iterate halve tables check proverProgram veri
 /-- A program or a decision of the Schnorr description in hand: its one slot is the check. -/
 def linked (code : Def) : Resolved := .mk code 0 [] [] [(.mk check 0 [] [] [] [], [])] []
 
-example : [proverProgram, verifierProgram, schnorrDecision].all (linked · |>.checked) = true := by
+example : [proverProgram, verifierProgram, schnorrDecision].all (linked · |>.checked QuodTests.Description.Thread.vocabulary) = true := by
   decide +kernel
 
 /-- How many of each operation of a list. -/
@@ -54,7 +54,7 @@ example : functions (linked proverProgram) [0, 1]
 /-- The loop of halvings: its step is the slot, called once a round. -/
 def halving : Resolved := .mk iterate 0 [tables] [] [(.mk halve 0 [] [] [] [], [])] []
 
-example : halving.checked = true := by decide +kernel
+example : halving.checked halve.vocabulary = true := by decide +kernel
 -- As many folds as rounds: the step is called once a round, and the table that it halves is
 -- the one of the rounds left.
 example : functions halving [2] [key% "table.fold"] = [2] := by decide +kernel

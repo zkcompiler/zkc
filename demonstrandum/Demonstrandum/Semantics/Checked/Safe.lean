@@ -12,9 +12,8 @@ fault, performs no operation outside its interface, and gives a value of its res
 
 A process is *safe* where no path of it ends with a fault, every operation on a path is one
 that is allowed, and every value that it gives is good. A stop and a rejection end a run and
-are no fault: a guarded function outside its domain, a natural with no strict value and a
-coin type with no value at the naturals of a run are facts of a run, and no check of the code
-excludes them.
+are no fault: a guarded function outside its domain and a natural with no strict value are
+facts of a run, and no check of the code excludes them.
 
 A value is of a type where it *reads* at the ground type: the typed form of the value is
 there. This is the condition under which the interpreter goes on wherever it reads a value,
@@ -71,12 +70,6 @@ abbrev groundAll (naturals : List Nat) (families : List (List Nat → GroundTy))
     (indices : List Nat) (types : List Ty) : List GroundTy :=
   types.map (·.eval naturals families indices)
 
-/-- Whether a ground type is of a class in form: of the class, but for the bounds of a coin
-type, which are positive or not at the naturals of a run. -/
-def ofClassForm (coin : Key → Bool) : TypeClass → GroundTy → Bool
-  | .coin, type => isCoinForm coin type
-  | bound, type => ofClass coin bound type
-
 /-- What fills a slot is safe at the slot's signature: at naturals as many as the signature
 has and values that read at its parameters, its meaning is safe within the signature's
 interface, at what the holder's instance binds the interface's parameters to, and gives a
@@ -116,7 +109,7 @@ def PackageSafe (I : Interpretation vocabulary) (bindings : List (List Operation
 
 /-- What an environment owes the place of a body, at naturals: the interpretation's
 vocabulary holds the place's; the naturals and the families are as many as the place has;
-each family is of its class, in form, at every list of arguments; the signatures of the
+each family is of its class at every list of arguments; the signatures of the
 place's slots and packages are written over their own naturals and the place's families;
 and what fills each slot and each package is safe at its signature. -/
 structure Fits (I : Interpretation vocabulary) (place : Place)
@@ -127,7 +120,7 @@ structure Fits (I : Interpretation vocabulary) (place : Place)
   count : environment.families.length = place.families.length
   classes : ∀ position signature, place.families[position]? = some signature →
     ∀ arguments : List Nat,
-      ofClassForm vocabulary.coinType signature.bound
+      ofClass vocabulary.coinType signature.bound
         (environment.families.getD position (fun _ => .tuple []) arguments) = true
   slotsScoped : ∀ signature ∈ place.slots,
     (signature.result :: signature.parameters).all

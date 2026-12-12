@@ -122,11 +122,13 @@ example : run I (.mk [one, .op (.tuple []) Core.send.key ⟨[], [.bool]⟩ [0]] 
 example : run I (.mk [.op .nat (.declared key% "absent") ⟨[], []⟩ []] 0) [] [] = exit .fault :=
   exit_bind .fault _
 
--- A coin of a coin type that has no value at the naturals of this run, a natural below a
--- bound of zero: the form is a node's, and whether the bound is positive is a fact of the
--- run. A stop.
-example : run I (.mk [.op (.bounded (.parameter 0)) Core.coin.key ⟨[], [.bounded (.parameter 0)]⟩ []] 0)
-    [0] [] = exit .stop := eq_exit_of_exitAt rfl
+-- A coin of a type with no value at the naturals of this run, a natural below a bound of
+-- zero: no node either, and a fault. The check refuses the code, since the bound is not
+-- positive by its form; the same coin below one more is a node at every natural.
+example : run I (.mk [.op (.bounded (.parameter 0)) Core.coin.key
+    ⟨[], [.bounded (.parameter 0)]⟩ []] 0) [0] [] = exit .fault := eq_exit_of_exitAt rfl
+example : exitAt (run I (.mk [.op (.bounded ((Size.parameter 0).add (.literal 1))) Core.coin.key
+    ⟨[], [.bounded ((Size.parameter 0).add (.literal 1))]⟩ []] 0) [0] []) = none := rfl
 
 -- An exit ends the run where it stands: whatever code follows it is no part of the meaning.
 example (rest : List Statement) (result : Nat) :
@@ -487,7 +489,7 @@ def underAnswering : Def where
 def linkedUnderAnswering : Resolved :=
   .mk underAnswering 0 [] [] [] [(.mk answering 0 [] [] [] [], [])]
 
-example : linkedUnderAnswering.checked = true := by decide +kernel
+example : linkedUnderAnswering.checked vocabulary = true := by decide +kernel
 
 def sampleBool : Operation I := ⟨Core.sample, [], [.bool], rfl, ()⟩
 def samplePair : Operation I := ⟨Core.sample, [], [.tuple [.bool, .bool]], rfl, ()⟩
@@ -512,7 +514,7 @@ example (state : Bool) :
     Safe I (keyed I [Core.sample.key, Core.send.key])
       (Reads I (.tuple [.tuple [.bool, .tuple [.bool, .bool]], .bool]))
       (meaning I linkedUnderAnswering [] [.bool state]) :=
-  meaning_safe I false linkedUnderAnswering (by decide +kernel) (by decide +kernel) []
+  meaning_safe I false linkedUnderAnswering (by decide +kernel) []
     [.bool state] rfl rfl
 
 /-- Under the package, a round for each Boolean of a sequence of two: each round hears a coin,
@@ -542,7 +544,7 @@ def roundsUnderAnswering : Def where
 def linkedRoundsUnderAnswering : Resolved :=
   .mk roundsUnderAnswering 0 [] [] [] [(.mk answering 0 [] [] [] [], [])]
 
-example : linkedRoundsUnderAnswering.checked = true := by decide +kernel
+example : linkedRoundsUnderAnswering.checked vocabulary = true := by decide +kernel
 
 -- Each round reads its Boolean of the sequence, and its coin is a sample of the package.
 example (first second state : Bool) :
@@ -564,7 +566,7 @@ example (values : List (Val I.carrier))
     Safe I (keyed I linkedRoundsUnderAnswering.signature.interface.keys)
       (Reads I (linkedRoundsUnderAnswering.signature.result.eval [] [] []))
       (meaning I linkedRoundsUnderAnswering [] values) :=
-  meaning_safe I false linkedRoundsUnderAnswering (by decide +kernel) (by decide +kernel) []
+  meaning_safe I false linkedRoundsUnderAnswering (by decide +kernel) []
     values rfl typed
 
 end DemonstrandumTests.Semantics.Eval

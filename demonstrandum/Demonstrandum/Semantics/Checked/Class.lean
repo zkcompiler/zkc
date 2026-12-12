@@ -1,14 +1,17 @@
 module
 
 public import Demonstrandum.Semantics.Checked.Safe
+public import Demonstrandum.Semantics.Types.Size
 
 /-!
 # A class of types, written and at an instance
 
-The check decides the class of a type on the written type: data holds no handle, and a coin
-type is one, with each family parameter of the class that its place gives it. What it
-decides holds of the ground type at every instance: at every naturals and indices, and at
-every families that are of their classes.
+The check decides the class of a type on the written type: it has a value, data holds no
+handle, and a coin type is one with bounds that are positive by their form, with each family
+parameter of the class that its place gives it. What it decides holds of the ground type at
+every instance: at every naturals and indices, and at every families that are of their
+classes. So no fact of a node waits for a run, and none is found by going through the
+positions of a sequence: a table of any length is of its class by the law.
 -/
 
 namespace Demonstrandum
@@ -21,31 +24,29 @@ public section
 
 mutual
 
-/-- A coin type has the form of a coin type. -/
-theorem isCoinForm_of_isCoin (coin : Key → Bool) :
-    (type : GroundTy) → isCoin coin type = true → isCoinForm coin type = true
-  | .bool, _ | .bounded _, _ => by simp only [isCoinForm]
-  | .primitive _, drawn => by simpa only [isCoin, isCoinForm] using drawn
+/-- A coin type is data. -/
+theorem isData_of_isCoin (coin : Key → Bool) :
+    (type : GroundTy) → isCoin coin type = true → isData type = true
+  | .bool, _ | .bounded _, _ | .primitive _, _ => by simp only [isData]
   | .sequence _ item, drawn => by
     rw [isCoin, everyPosition_eq_true] at drawn
-    rw [isCoinForm, everyPosition_eq_true]
-    exact fun position => isCoinForm_of_isCoin coin (item position) (drawn position)
+    rw [isData, everyPosition_eq_true]
+    exact fun position => isData_of_isCoin coin (item position) (drawn position)
   | .tuple items, drawn => by
     rw [isCoin] at drawn
-    rw [isCoinForm]
-    exact isCoinFormAll_of_isCoinAll coin items drawn
+    rw [isData]
+    exact isDataAll_of_isCoinAll coin items drawn
   | .nat, drawn | .bytes, drawn | .variant _, drawn | .handle _ _ _, drawn => by
     simp only [isCoin, Bool.false_eq_true] at drawn
 termination_by structural type => type
 
-/-- Coin types have the form of coin types. -/
-theorem isCoinFormAll_of_isCoinAll (coin : Key → Bool) :
-    (types : List GroundTy) → isCoinAll coin types = true → isCoinFormAll coin types = true
-  | [], _ => by simp only [isCoinFormAll]
+/-- Coin types are data. -/
+theorem isDataAll_of_isCoinAll (coin : Key → Bool) :
+    (types : List GroundTy) → isCoinAll coin types = true → isDataAll types = true
+  | [], _ => by simp only [isDataAll]
   | type :: rest, drawn => by
     rw [isCoinAll, Bool.and_eq_true] at drawn
-    rw [isCoinFormAll, isCoinForm_of_isCoin coin type drawn.1,
-      isCoinFormAll_of_isCoinAll coin rest drawn.2]
+    rw [isDataAll, isData_of_isCoin coin type drawn.1, isDataAll_of_isCoinAll coin rest drawn.2]
     rfl
 termination_by structural types => types
 
@@ -53,67 +54,38 @@ end
 
 mutual
 
-/-- A type of the form of a coin type is data. -/
-theorem isData_of_isCoinForm (coin : Key → Bool) :
-    (type : GroundTy) → isCoinForm coin type = true → isData type = true
-  | .bool, _ | .bounded _, _ | .primitive _, _ => by simp only [isData]
-  | .sequence _ item, form => by
-    rw [isCoinForm, everyPosition_eq_true] at form
-    rw [isData, everyPosition_eq_true]
-    exact fun position => isData_of_isCoinForm coin (item position) (form position)
-  | .tuple items, form => by
-    rw [isCoinForm] at form
-    rw [isData]
-    exact isDataAll_of_isCoinFormAll coin items form
-  | .nat, form | .bytes, form | .variant _, form | .handle _ _ _, form => by
-    simp only [isCoinForm, Bool.false_eq_true] at form
+/-- A coin type, by which primitive types are coin types, is one by any wider choice of
+them. -/
+theorem isCoin_mono {coin wider : Key → Bool}
+    (within : ∀ key, coin key = true → wider key = true) :
+    (type : GroundTy) → isCoin coin type = true → isCoin wider type = true
+  | .bool, _ => by simp only [isCoin]
+  | .bounded _, drawn => by
+    rw [isCoin] at drawn ⊢
+    exact drawn
+  | .primitive key, drawn => by
+    rw [isCoin] at drawn ⊢
+    exact within key drawn
+  | .sequence _ item, drawn => by
+    rw [isCoin, everyPosition_eq_true] at drawn
+    rw [isCoin, everyPosition_eq_true]
+    exact fun position => isCoin_mono within (item position) (drawn position)
+  | .tuple items, drawn => by
+    rw [isCoin] at drawn ⊢
+    exact isCoinAll_mono within items drawn
+  | .nat, drawn | .bytes, drawn | .variant _, drawn | .handle _ _ _, drawn => by
+    simp only [isCoin, Bool.false_eq_true] at drawn
 termination_by structural type => type
 
-/-- Types of the form of coin types are data. -/
-theorem isDataAll_of_isCoinFormAll (coin : Key → Bool) :
-    (types : List GroundTy) → isCoinFormAll coin types = true → isDataAll types = true
-  | [], _ => by simp only [isDataAll]
-  | type :: rest, form => by
-    rw [isCoinFormAll, Bool.and_eq_true] at form
-    rw [isDataAll, isData_of_isCoinForm coin type form.1,
-      isDataAll_of_isCoinFormAll coin rest form.2]
-    rfl
-termination_by structural types => types
-
-end
-
-mutual
-
-/-- A type of the form of a coin type, by which primitive types are coin types, is one by any
-wider choice of them. -/
-theorem isCoinForm_mono {coin wider : Key → Bool}
+/-- Coin types, by which primitive types are coin types, are such by any wider choice of
+them. -/
+theorem isCoinAll_mono {coin wider : Key → Bool}
     (within : ∀ key, coin key = true → wider key = true) :
-    (type : GroundTy) → isCoinForm coin type = true → isCoinForm wider type = true
-  | .bool, _ | .bounded _, _ => by simp only [isCoinForm]
-  | .primitive key, form => by
-    rw [isCoinForm] at form ⊢
-    exact within key form
-  | .sequence _ item, form => by
-    rw [isCoinForm, everyPosition_eq_true] at form
-    rw [isCoinForm, everyPosition_eq_true]
-    exact fun position => isCoinForm_mono within (item position) (form position)
-  | .tuple items, form => by
-    rw [isCoinForm] at form ⊢
-    exact isCoinFormAll_mono within items form
-  | .nat, form | .bytes, form | .variant _, form | .handle _ _ _, form => by
-    simp only [isCoinForm, Bool.false_eq_true] at form
-termination_by structural type => type
-
-/-- Types of the form of coin types, by which primitive types are coin types, are such by any
-wider choice of them. -/
-theorem isCoinFormAll_mono {coin wider : Key → Bool}
-    (within : ∀ key, coin key = true → wider key = true) :
-    (types : List GroundTy) → isCoinFormAll coin types = true →
-      isCoinFormAll wider types = true
-  | [], _ => by simp only [isCoinFormAll]
-  | type :: rest, form => by
-    rw [isCoinFormAll, Bool.and_eq_true] at form
-    rw [isCoinFormAll, isCoinForm_mono within type form.1, isCoinFormAll_mono within rest form.2]
+    (types : List GroundTy) → isCoinAll coin types = true → isCoinAll wider types = true
+  | [], _ => by simp only [isCoinAll]
+  | type :: rest, drawn => by
+    rw [isCoinAll, Bool.and_eq_true] at drawn
+    rw [isCoinAll, isCoin_mono within type drawn.1, isCoinAll_mono within rest drawn.2]
     rfl
 termination_by structural types => types
 
@@ -186,110 +158,198 @@ end
 
 mutual
 
-/-- A written type of the form of a coin type, given which family parameters are coin types,
-has the form of a coin type at every instance whose families have it at every argument where
-the parameter is said to. -/
-theorem isCoinForm_eval (coin : Key → Bool) (parameters : Nat → Bool) (naturals : List Nat)
+/-- A written coin type, given which family parameters are coin types, is a coin type at
+every instance whose families are at every argument where the parameter is said to be. A
+bound is positive at every natural because it is positive by its form. -/
+theorem isCoin_eval (coin : Key → Bool) (parameters : Nat → Bool) (naturals : List Nat)
     (families : List (List Nat → GroundTy))
-    (form : ∀ position, parameters position = true → ∀ arguments : List Nat,
-      isCoinForm coin (families.getD position (fun _ => .tuple []) arguments) = true) :
-    (type : Ty) → (indices : List Nat) → type.coinForm coin parameters = true →
-      isCoinForm coin (type.eval naturals families indices) = true
-  | .bool, _, _ | .bounded _, _, _ => by simp only [Ty.eval, isCoinForm]
+    (drawn : ∀ position, parameters position = true → ∀ arguments : List Nat,
+      isCoin coin (families.getD position (fun _ => .tuple []) arguments) = true) :
+    (type : Ty) → (indices : List Nat) → type.isCoin coin parameters = true →
+      isCoin coin (type.eval naturals families indices) = true
+  | .bool, _, _ => by simp only [Ty.eval, isCoin]
+  | .bounded bound, indices, written => by
+    rw [Ty.isCoin] at written
+    rw [Ty.eval, isCoin, decide_eq_true_eq]
+    exact Size.one_le_of_positive naturals indices written
   | .primitive _, _, written => by
-    rw [Ty.coinForm] at written
-    rw [Ty.eval, isCoinForm]
+    rw [Ty.isCoin] at written
+    rw [Ty.eval, isCoin]
     exact written
   | .sequence item _, indices, written => by
-    rw [Ty.coinForm] at written
-    rw [Ty.eval, isCoinForm, everyPosition_eq_true]
+    rw [Ty.isCoin] at written
+    rw [Ty.eval, isCoin, everyPosition_eq_true]
     exact fun position =>
-      isCoinForm_eval coin parameters naturals families form item
+      isCoin_eval coin parameters naturals families drawn item
         (position.val :: _ :: indices) written
   | .tuple items, indices, written => by
-    rw [Ty.coinForm] at written
-    rw [Ty.eval, isCoinForm]
-    exact isCoinFormAll_evalAll coin parameters naturals families form items indices written
+    rw [Ty.isCoin] at written
+    rw [Ty.eval, isCoin]
+    exact isCoinAll_evalAll coin parameters naturals families drawn items indices written
   | .parameter position _, _, written => by
-    rw [Ty.coinForm] at written
+    rw [Ty.isCoin] at written
     rw [Ty.eval]
-    exact form position written _
+    exact drawn position written _
   | .nat, _, written | .bytes, _, written | .variant _, _, written
   | .handle _ _ _, _, written => by
-    simp only [Ty.coinForm, Bool.false_eq_true] at written
+    simp only [Ty.isCoin, Bool.false_eq_true] at written
 termination_by structural type => type
 
-/-- Written types of the form of coin types, given which family parameters are coin types,
-have the form of coin types at every instance whose families have it at every argument where
-the parameter is said to. -/
-theorem isCoinFormAll_evalAll (coin : Key → Bool) (parameters : Nat → Bool)
+/-- Written coin types, given which family parameters are coin types, are coin types at
+every instance whose families are at every argument where the parameter is said to be. -/
+theorem isCoinAll_evalAll (coin : Key → Bool) (parameters : Nat → Bool)
     (naturals : List Nat) (families : List (List Nat → GroundTy))
-    (form : ∀ position, parameters position = true → ∀ arguments : List Nat,
-      isCoinForm coin (families.getD position (fun _ => .tuple []) arguments) = true) :
-    (types : List Ty) → (indices : List Nat) → Ty.coinFormAll coin parameters types = true →
-      isCoinFormAll coin (Ty.evalAll naturals families indices types) = true
-  | [], _, _ => by simp only [Ty.evalAll, isCoinFormAll]
+    (drawn : ∀ position, parameters position = true → ∀ arguments : List Nat,
+      isCoin coin (families.getD position (fun _ => .tuple []) arguments) = true) :
+    (types : List Ty) → (indices : List Nat) → Ty.isCoinAll coin parameters types = true →
+      isCoinAll coin (Ty.evalAll naturals families indices types) = true
+  | [], _, _ => by simp only [Ty.evalAll, isCoinAll]
   | type :: rest, indices, written => by
-    rw [Ty.coinFormAll, Bool.and_eq_true] at written
-    rw [Ty.evalAll, isCoinFormAll,
-      isCoinForm_eval coin parameters naturals families form type indices written.1,
-      isCoinFormAll_evalAll coin parameters naturals families form rest indices written.2]
+    rw [Ty.isCoinAll, Bool.and_eq_true] at written
+    rw [Ty.evalAll, isCoinAll,
+      isCoin_eval coin parameters naturals families drawn type indices written.1,
+      isCoinAll_evalAll coin parameters naturals families drawn rest indices written.2]
     rfl
 termination_by structural types => types
 
 end
 
-/-! ## The three facts of a class -/
+mutual
 
-/-- A written type of a class is of the class, in form, at every instance whose families are
-of their classes in form. -/
-theorem ofClassForm_eval (coin : Key → Bool) (classes : Nat → Option TypeClass)
+/-- A written type that has a value by its form, given which family parameters have one, has
+a value at every instance whose families have one at every argument where the parameter is
+said to. -/
+theorem hasValue_eval (parameters : Nat → Bool) (naturals : List Nat)
+    (families : List (List Nat → GroundTy))
+    (has : ∀ position, parameters position = true → ∀ arguments : List Nat,
+      hasValue (families.getD position (fun _ => .tuple []) arguments) = true) :
+    (type : Ty) → (indices : List Nat) → type.inhabited parameters = true →
+      hasValue (type.eval naturals families indices) = true
+  | .bool, _, _ | .nat, _, _ | .bytes, _, _ | .primitive _, _, _ | .handle _ _ _, _, _ => by
+    simp only [Ty.eval, hasValue]
+  | .bounded bound, indices, written => by
+    rw [Ty.inhabited] at written
+    rw [Ty.eval, hasValue, decide_eq_true_eq]
+    exact Size.one_le_of_positive naturals indices written
+  | .sequence item _, indices, written => by
+    rw [Ty.inhabited] at written
+    rw [Ty.eval, hasValue, everyPosition_eq_true]
+    exact fun position =>
+      hasValue_eval parameters naturals families has item (position.val :: _ :: indices) written
+  | .tuple items, indices, written => by
+    rw [Ty.inhabited] at written
+    rw [Ty.eval, hasValue]
+    exact hasValueAll_evalAll parameters naturals families has items indices written
+  | .variant cases, indices, written => by
+    rw [Ty.inhabited] at written
+    rw [Ty.eval, hasValue]
+    exact hasValueAny_evalAll parameters naturals families has cases indices written
+  | .parameter position _, _, written => by
+    rw [Ty.inhabited] at written
+    rw [Ty.eval]
+    exact has position written _
+termination_by structural type => type
+
+/-- Written types that each have a value by their form have one at every instance. -/
+theorem hasValueAll_evalAll (parameters : Nat → Bool) (naturals : List Nat)
+    (families : List (List Nat → GroundTy))
+    (has : ∀ position, parameters position = true → ∀ arguments : List Nat,
+      hasValue (families.getD position (fun _ => .tuple []) arguments) = true) :
+    (types : List Ty) → (indices : List Nat) → Ty.inhabitedAll parameters types = true →
+      hasValueAll (Ty.evalAll naturals families indices types) = true
+  | [], _, _ => by simp only [Ty.evalAll, hasValueAll]
+  | type :: rest, indices, written => by
+    rw [Ty.inhabitedAll, Bool.and_eq_true] at written
+    rw [Ty.evalAll, hasValueAll,
+      hasValue_eval parameters naturals families has type indices written.1,
+      hasValueAll_evalAll parameters naturals families has rest indices written.2]
+    rfl
+termination_by structural types => types
+
+/-- Written types one of which has a value by its form have such a one at every instance. -/
+theorem hasValueAny_evalAll (parameters : Nat → Bool) (naturals : List Nat)
+    (families : List (List Nat → GroundTy))
+    (has : ∀ position, parameters position = true → ∀ arguments : List Nat,
+      hasValue (families.getD position (fun _ => .tuple []) arguments) = true) :
+    (types : List Ty) → (indices : List Nat) → Ty.inhabitedAny parameters types = true →
+      hasValueAny (Ty.evalAll naturals families indices types) = true
+  | [], _, written => by simp only [Ty.inhabitedAny, Bool.false_eq_true] at written
+  | type :: rest, indices, written => by
+    rw [Ty.inhabitedAny, Bool.or_eq_true] at written
+    rw [Ty.evalAll, hasValueAny, Bool.or_eq_true]
+    rcases written with here | later
+    · exact .inl (hasValue_eval parameters naturals families has type indices here)
+    · exact .inr (hasValueAny_evalAll parameters naturals families has rest indices later)
+termination_by structural types => types
+
+end
+
+/-! ## The facts of a class -/
+
+/-- A ground type of a class has a value. -/
+theorem hasValue_of_ofClass {coin : Key → Bool} {bound : TypeClass} {type : GroundTy}
+    (ofClass : ofClass coin bound type = true) : hasValue type = true := by
+  unfold Demonstrandum.ofClass at ofClass
+  exact (Bool.and_eq_true_iff.mp ofClass).1
+
+/-- A written type of a class is of the class at every instance whose families are of their
+classes. -/
+theorem ofClass_eval (coin : Key → Bool) (classes : Nat → Option TypeClass)
     (bound : TypeClass) (type : Ty) (naturals : List Nat)
     (families : List (List Nat → GroundTy)) (indices : List Nat)
     (admitted : bound.admitsWritten coin classes type = true)
     (known : ∀ position found, classes position = some found → ∀ arguments : List Nat,
-      ofClassForm coin found (families.getD position (fun _ => .tuple []) arguments) = true) :
-    ofClassForm coin bound (type.eval naturals families indices) = true := by
-  cases bound with
-  | any => rfl
-  | data =>
-    rw [TypeClass.admitsWritten] at admitted
-    refine isData_eval _ naturals families ?_ type indices admitted
-    intro position said arguments
+      ofClass coin found (families.getD position (fun _ => .tuple []) arguments) = true) :
+    ofClass coin bound (type.eval naturals families indices) = true := by
+  unfold TypeClass.admitsWritten at admitted
+  rw [Bool.and_eq_true] at admitted
+  unfold ofClass
+  rw [Bool.and_eq_true]
+  refine ⟨hasValue_eval _ naturals families ?_ type indices admitted.1, ?_⟩
+  · intro position said arguments
     cases found : classes position with
-    | none => simp only [found, Option.map_none, Option.getD_none, Bool.false_eq_true] at said
+    | none => simp only [found, Option.isSome_none, Bool.false_eq_true] at said
     | some parameterClass =>
-      have ofFound := known position parameterClass found arguments
-      cases parameterClass with
-      | any =>
-        simp only [found, Option.map_some, Option.getD_some, TypeClass.isData,
-          Bool.false_eq_true] at said
-      | data => exact ofFound
-      | coin => exact isData_of_isCoinForm coin _ ofFound
-  | coin =>
-    rw [TypeClass.admitsWritten] at admitted
-    refine isCoinForm_eval coin _ naturals families ?_ type indices admitted
-    intro position said arguments
-    exact known position .coin (beq_iff_eq.mp said) arguments
+      exact hasValue_of_ofClass (known position parameterClass found arguments)
+  · have written := admitted.2
+    cases bound with
+    | any => rfl
+    | data =>
+      refine isData_eval _ naturals families ?_ type indices written
+      intro position said arguments
+      cases found : classes position with
+      | none => simp only [found, Option.map_none, Option.getD_none, Bool.false_eq_true] at said
+      | some parameterClass =>
+        have ofFound := known position parameterClass found arguments
+        unfold ofClass at ofFound
+        rw [Bool.and_eq_true] at ofFound
+        cases parameterClass with
+        | any =>
+          simp only [found, Option.map_some, Option.getD_some, TypeClass.isData,
+            Bool.false_eq_true] at said
+        | data => exact ofFound.2
+        | coin => exact isData_of_isCoin coin _ ofFound.2
+    | coin =>
+      refine isCoin_eval coin _ naturals families ?_ type indices written
+      intro position said arguments
+      have ofFound := known position .coin (beq_iff_eq.mp said) arguments
+      unfold ofClass at ofFound
+      rw [Bool.and_eq_true] at ofFound
+      exact ofFound.2
 
-/-- A type of a class in form by the coin types of a vocabulary is one by those of a
-vocabulary that holds it. -/
-theorem ofClassForm_of_holds {whole part : Vocabulary} (holds : whole.holds part = true)
+/-- A type of a class by the coin types of a vocabulary is one by those of a vocabulary that
+holds it. -/
+theorem ofClass_of_holds {whole part : Vocabulary} (holds : whole.holds part = true)
     (bound : TypeClass) (type : GroundTy)
-    (ofPart : ofClassForm part.coinType bound type = true) :
-    ofClassForm whole.coinType bound type = true := by
+    (ofPart : ofClass part.coinType bound type = true) :
+    ofClass whole.coinType bound type = true := by
+  unfold ofClass at ofPart ⊢
+  rw [Bool.and_eq_true] at ofPart ⊢
+  refine ⟨ofPart.1, ?_⟩
   cases bound with
   | any => rfl
-  | data => exact ofPart
-  | coin => exact isCoinForm_mono (fun _ => coinType_of_holds holds) type ofPart
-
-/-- A type of a class is of the class in form. -/
-theorem ofClassForm_of_ofClass (coin : Key → Bool) (bound : TypeClass) (type : GroundTy)
-    (ofClass : ofClass coin bound type = true) : ofClassForm coin bound type = true := by
-  cases bound with
-  | any => rfl
-  | data => exact ofClass
-  | coin => exact isCoinForm_of_isCoin coin type ofClass
+  | data => exact ofPart.2
+  | coin => exact isCoin_mono (fun _ => coinType_of_holds holds) type ofPart.2
 
 end
 

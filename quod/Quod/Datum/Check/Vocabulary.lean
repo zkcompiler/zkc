@@ -80,7 +80,9 @@ theorem holds_of_firstRefused :
         exact holds_of_firstRefused rest (by simpa [firstRefused] using passed) rule inside
 
 /-- The rules of a vocabulary whatever its keys: each list in increasing order of keys, each
-declaration's types written over its own static parameters, no function's result written
+declaration's types well formed over its own static parameters (in scope, with sizes in
+normal form, naming types and kinds that the vocabulary declares), each reply and each answer
+of a query with a value by its form (a world answers every node), no function's result written
 with a handle, each operation's reply of data at the classes of its type parameters, each
 kind of data, and each kind read by a function in scope. The core vocabulary passes them.
 
@@ -96,21 +98,25 @@ def Vocabulary.formRules (vocabulary : Vocabulary) : List (Bool × CheckError) :
    (increasing (vocabulary.kinds.map (·.key)), .order "kinds"),
    (vocabulary.functions.all fun declaration =>
       (declaration.result :: declaration.parameters).all
-        (·.wellScoped declaration.statics.naturals
-          (declaration.statics.families.map (·.arity)) 0), .scope "function"),
+        (vocabulary.forms declaration.statics.naturals declaration.statics.families 0),
+     .scope "function"),
    (vocabulary.functions.all fun declaration => declaration.result.isData fun _ => true,
      .type "function"),
    (vocabulary.operations.all fun declaration =>
       (declaration.reply :: declaration.parameters).all
-        (·.wellScoped declaration.statics.naturals (declaration.statics.types.map fun _ => 0) 0),
+        (vocabulary.forms declaration.statics.naturals declaration.statics.signature.families 0),
      .scope "operation"),
    (vocabulary.operations.all fun declaration => declaration.reply.isData fun position =>
       (declaration.statics.types[position]?.map (·.isData)).getD false, .type "operation"),
+   (vocabulary.operations.all fun declaration => declaration.reply.inhabited fun position =>
+      declaration.statics.types[position]?.isSome, .type "reply"),
    (vocabulary.kinds.all fun kind =>
       [kind.payload, kind.index, kind.answer].all
-        (·.wellScoped kind.statics.naturals (kind.statics.types.map fun _ => 0) 0),
+        (vocabulary.forms kind.statics.naturals kind.statics.signature.families 0),
      .scope "kind"),
    (vocabulary.kinds.all (·.isData), .type "kind"),
+   (vocabulary.kinds.all fun kind => kind.answer.inhabited fun position =>
+      kind.statics.types[position]?.isSome, .type "answer"),
    (vocabulary.kinds.all vocabulary.reads, .type "read")]
 
 /-- The rule that a vocabulary declares no key of the core declarations: one rule for each of

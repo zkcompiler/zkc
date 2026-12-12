@@ -151,7 +151,9 @@ theorem isCoin_coinOf (declaration : OperationDecl) (naturals : List Nat) (types
   | nil => simp [admitsTypes] at coin
   | cons type rest =>
     cases rest with
-    | nil => simpa [admitsTypes, ofClass, coinOf] using coin
+    | nil =>
+      simp only [admitsTypes, ofClass, Bool.and_true, Bool.and_eq_true] at coin
+      exact coin.2
     | cons _ _ => simp [admitsTypes] at coin
 
 /-- A node whose key is that of a declaration in scope is of that declaration: a key names

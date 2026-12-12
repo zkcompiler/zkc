@@ -1,6 +1,7 @@
 module
 
 import Demonstrandum.Semantics.Checked.Body
+import Demonstrandum.Semantics.Checked.Operation
 import Demonstrandum.Semantics.Instantiate
 import Demonstrandum.Semantics.Checked.Class
 import Demonstrandum.Semantics.Checked.SafeLaws
@@ -53,11 +54,12 @@ private theorem forM_ok_of_mem {α ε : Type} (check : α → Except ε Unit) :
     · rw [here, firstPassed]
     · exact forM_ok_of_mem check rest restPassed item later
 
-/-- A checked package holds the rules of its header, and its signature is in scope. -/
+/-- A checked package holds the rules of its header, and its signature is well formed in its
+vocabulary. -/
 theorem rules_of_packageCheck {package : Package} {statement : Bool}
     (checked : package.check statement = .ok ()) :
     (∀ rule ∈ package.toHeader.rules, rule.1 = true) ∧
-      package.signature.scoped (package.families.map (·.arity))
+      package.signature.scoped package.vocabulary package.families
         package.interfaces.length = true := by
   obtain ⟨_, -, passed⟩ := ok_of_bind checked
   obtain ⟨_, rules, -⟩ := ok_of_bind passed
@@ -189,37 +191,6 @@ termination_by structural types => types
 
 end
 
-/-- Ground types that are admitted as the type parameters of an operation are as many as the
-operation declares. -/
-theorem length_of_admitsTypes {coin : Key → Bool} :
-    (bounds : List TypeClass) → (types : List GroundTy) → admitsTypes coin bounds types = true →
-      types.length = bounds.length
-  | [], [], _ => rfl
-  | _ :: bounds, _ :: types, admitted => by
-    simp only [admitsTypes, Bool.and_eq_true] at admitted
-    simp only [List.length_cons, length_of_admitsTypes bounds types admitted.2]
-  | [], _ :: _, admitted => by simp [admitsTypes] at admitted
-  | _ :: _, [], admitted => by simp [admitsTypes] at admitted
-
-/-- Ground types that are admitted as the type parameters of an operation are each of the
-class that is asked for. -/
-theorem ofClass_of_admitsTypes {coin : Key → Bool} :
-    (bounds : List TypeClass) → (types : List GroundTy) → admitsTypes coin bounds types = true →
-      ∀ (position : Nat) (bound : TypeClass) (type : GroundTy), bounds[position]? = some bound →
-        types[position]? = some type →
-        ofClass coin bound type = true
-  | [], _, _, _, _, _, absent, _ => by simp at absent
-  | _ :: _, [], _, _, _, _, _, absent => by simp at absent
-  | _ :: _, _ :: _, admitted, 0, _, _, boundIs, typeIs => by
-    simp only [admitsTypes, Bool.and_eq_true] at admitted
-    simp only [List.getElem?_cons_zero, Option.some.injEq] at boundIs typeIs
-    subst boundIs typeIs
-    exact admitted.1
-  | _ :: bounds, _ :: types, admitted, position + 1, bound, type, boundIs, typeIs => by
-    simp only [admitsTypes, Bool.and_eq_true] at admitted
-    simp only [List.getElem?_cons_succ] at boundIs typeIs
-    exact ofClass_of_admitsTypes bounds types admitted.2 position bound type boundIs typeIs
-
 /-- What fills a slot is safe at the slot's signature at families followed by others, where
 it is at the families and the signature is written over them. -/
 theorem slotSafe_append_families {bindings : List (List OperationKey)}
@@ -294,7 +265,7 @@ theorem fits_operation {package : Package} {statement : Bool}
     simp only [List.length_append, Operation.statics, Statics.ofTypes,
       OperationStatics.signature, List.length_map, familyCount, typeCount]
   · intro position signature found arguments
-    show ofClassForm vocabulary.coinType signature.bound
+    show ofClass vocabulary.coinType signature.bound
       ((environment.families ++ operation.statics.families).getD position
         (fun _ => .tuple []) arguments) = true
     change (package.families ++ operation.declaration.statics.signature.families)[position]? =
@@ -313,8 +284,8 @@ theorem fits_operation {package : Package} {statement : Bool}
         rw [typeCount]; exact (List.getElem?_eq_some_iff.mp boundIs).1
       simp only [Operation.statics, Statics.ofTypes, List.getElem?_map,
         List.getElem?_eq_getElem within, Option.map_some, Option.getD_some]
-      exact ofClassForm_of_ofClass _ _ _ (ofClass_of_admitsTypes _ _ admitted.1.2 _ bound _
-        boundIs (List.getElem?_eq_getElem within))
+      exact ofClass_of_admitsTypes _ _ admitted.1.2 _ bound _ boundIs
+        (List.getElem?_eq_getElem within)
   · intro signature member
     have written := fits.slotsScoped signature member
     rw [List.all_eq_true] at written ⊢
@@ -378,7 +349,7 @@ theorem evalPackage_safe (package : Package) (statement : Bool)
               (environment.families ++ operation.statics.families) [] =
             type.eval sizes environment.families [] := by
         intro type member
-        have written := signatureScoped.1 type member
+        have written := Vocabulary.wellScoped_of_forms (signatureScoped.1 type member)
         rw [← sized] at written
         rw [Ty.eval_append_naturals _ 0 sizes operation.naturals _ [] type written,
           Ty.eval_append_families sizes.length _ 0 sizes environment.families _ [] count type

@@ -130,7 +130,7 @@ def linked (code : Def) : Resolved := .mk code 0 [] [] [(linkedCheck, [])] []
 
 -- What is run here is checked code.
 example : [QuodTests.Description.Thread.proverProgram, verifierProgram, schnorrDecision].all
-    (linked · |>.checked) = true := by
+    (linked · |>.checked vocabulary) = true := by
   decide +kernel
 
 /-- The meaning of the program that projection gives a set of roles, with the prover at the
@@ -307,7 +307,7 @@ def folding (S : Setting) : Interpretation halve.vocabulary where
 given the round's naturals: the rounds done and the rounds after. -/
 def halving : Resolved := .mk iterate 0 [tables] [] [(.mk halve 0 [] [] [] [], [])] []
 
-example : halving.checked = true := by decide +kernel
+example : halving.checked halve.vocabulary = true := by decide +kernel
 
 -- Two rounds from a table of four: the step is called at the rounds done and the rounds after
 -- each round, and with `after` rounds after the round it folds the table of `2 ^ (after + 1)`

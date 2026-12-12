@@ -366,9 +366,11 @@ end
 /-! ## Replacement
 
 The size with each natural parameter and each public natural replaced by a size. The result
-is built by the operations, so it is in normal form whatever replaces. A sum whose count adds
-a number unfolds that many summands: the replacement of the summand's own position is then
-the position of each, so the recursion is on the summand as it is written. -/
+is built by the operations from the sizes that replace, as they are: it is in normal form
+where each of them is, and a check asks that of every size that code or an instance supplies.
+A sum whose count adds a number unfolds that many summands: the replacement of the summand's
+own position is then the position of each, so the recursion is on the summand as it is
+written. -/
 
 /-- The replacement of public naturals under one more binder: the binder's natural is
 itself, and what replaced the others is moved past it. -/

@@ -39,8 +39,10 @@ number of items as its length, and a value of a variant names a case that the ty
 The check of a definition and of a package is exposed: the formal side proves the law of
 checked code by going through the same cases.
 
-Beside the check of code in hand is the test that a vocabulary holds that of every item of a
-tree (`holdsTree`): the law of checked code is under it, and it reads the data alone.
+The check of code in hand is in a vocabulary, that of the unit that uses the code
+(`Resolved.checked`): it holds the vocabulary of every item of the tree, and the types that
+an instance supplies are judged in it. It is the one premise of the law of checked code, and
+it reads the data alone.
 -/
 
 namespace Quod.Datum
@@ -67,9 +69,15 @@ def Place.arities (place : Place) : List Nat := place.families.map (·.arity)
 def Place.classes (place : Place) : Nat → Option TypeClass :=
   fun position => place.families[position]?.map (·.bound)
 
-/-- Whether a type is written in the scope of a place under `indices` public naturals. -/
+/-- Whether a type is well formed at a place under `indices` public naturals: written in
+scope, with sizes in normal form, naming what the place's vocabulary declares. -/
 def Place.scopes (place : Place) (indices : Nat) (type : Ty) : Bool :=
-  type.wellScoped place.naturals place.arities indices
+  place.vocabulary.forms place.naturals place.families indices type
+
+/-- Whether a size is well formed at a place under `indices` public naturals: written in
+scope and in normal form. -/
+def Place.sizes (place : Place) (indices : Nat) (size : Size) : Bool :=
+  size.wellScoped place.naturals indices && size.normal
 
 /-- The types at positions, in order; none where a position is out of scope. -/
 def typesAt (context : List Ty) : List Nat → Option (List Ty)
@@ -90,7 +98,7 @@ that the declaration asks for. -/
 def Place.staticRules (place : Place) (indices : Nat) (signature : StaticSignature)
     (statics : StaticArgs) : List (Bool × CheckError) :=
   [(statics.naturals.length == signature.naturals, .scope "static naturals"),
-   (statics.naturals.all (·.wellScoped place.naturals indices), .scope "static natural"),
+   (statics.naturals.all (place.sizes indices), .scope "static natural"),
    (statics.families.length == signature.families.length, .scope "static families"),
    ((signature.families.zip statics.families).all fun entry =>
       place.scopes (indices + entry.1.arity) entry.2 &&
@@ -101,7 +109,7 @@ def Place.staticRules (place : Place) (indices : Nat) (signature : StaticSignatu
 def Place.naturalRules (place : Place) (indices : Nat) (declared : Nat) (sizes : List Size) :
     List (Bool × CheckError) :=
   [(sizes.length == declared, .scope "naturals"),
-   (sizes.all (·.wellScoped place.naturals indices), .scope "natural")]
+   (sizes.all (place.sizes indices), .scope "natural")]
 
 /-- Whether an expression that is bound at `type` is one: the rules by its form. -/
 def Place.checkExpression (place : Place) (indices : Nat) (context : List Ty) (type : Ty) :
@@ -197,7 +205,7 @@ def Place.checkStatement (place : Place) (allowed : Interface) (indices : Nat)
     | none => .error (.type "branch")
     | some payloads => place.checkArms allowed indices context type arms payloads
   | .loop type bound state initial over item body => do
-    firstRefused [(bound.wellScoped place.naturals indices, .scope "bound"),
+    firstRefused [(place.sizes indices bound, .scope "bound"),
       (place.scopes (indices + 2) state, .scope "state"),
       (place.scopes (indices + 2) item, .scope "item"),
       (context[initial]? == some (state.atRound (.literal 0) bound), .type "initial"),
@@ -209,7 +217,7 @@ def Place.checkStatement (place : Place) (allowed : Interface) (indices : Nat)
         (state.atCarried :: items.reverse ++ context.map (·.lift 2 0)) body
       firstRefused [(found == .tuple [state.atNext, item], .type "round")]
   | .search type bound state initial over result body => do
-    firstRefused [(bound.wellScoped place.naturals indices, .scope "bound"),
+    firstRefused [(place.sizes indices bound, .scope "bound"),
       (place.scopes (indices + 2) state, .scope "state"),
       (place.scopes indices result, .scope "result"),
       (context[initial]? == some (state.atRound (.literal 0) bound), .type "initial"),
@@ -274,22 +282,25 @@ end
 
 /-- Whether a signature of a slot is written over its own naturals and the families of what
 holds it, with the parameters of its interface among those of what holds it. -/
-def Signature.scoped (arities : List Nat) (interfaces : Nat) (signature : Signature) : Bool :=
-  (signature.result :: signature.parameters).all (·.wellScoped signature.naturals arities 0) &&
+def Signature.scoped (vocabulary : Vocabulary) (families : List FamilySignature)
+    (interfaces : Nat) (signature : Signature) : Bool :=
+  (signature.result :: signature.parameters).all
+      (vocabulary.forms signature.naturals families 0) &&
     signature.interface.wellScoped interfaces
 
 /-- Whether a signature of a package is written over its own naturals and the families of
 what holds it. -/
-def PackageSignature.scoped (arities : List Nat) (interfaces : Nat)
-    (signature : PackageSignature) : Bool :=
-  (signature.state :: signature.parameters).all (·.wellScoped signature.naturals arities 0) &&
+def PackageSignature.scoped (vocabulary : Vocabulary) (families : List FamilySignature)
+    (interfaces : Nat) (signature : PackageSignature) : Bool :=
+  (signature.state :: signature.parameters).all
+      (vocabulary.forms signature.naturals families 0) &&
     signature.uses.wellScoped interfaces
 
 /-- The rules of a header: the signatures of its slots and packages are in scope. -/
 def Header.rules (header : Header) : List (Bool × CheckError) :=
-  [(header.slots.all (·.scoped (header.families.map (·.arity)) header.interfaces.length),
+  [(header.slots.all (·.scoped header.vocabulary header.families header.interfaces.length),
      .scope "slot"),
-   (header.packages.all (·.scoped (header.families.map (·.arity)) header.interfaces.length),
+   (header.packages.all (·.scoped header.vocabulary header.families header.interfaces.length),
      .scope "package")]
 
 /-- The place of the body of a definition. -/
@@ -304,7 +315,7 @@ as it does a relation. -/
 def Def.check (definition : Def) (statement : Bool := false) : Except CheckError Unit := do
   definition.vocabulary.check
   firstRefused (definition.toHeader.rules ++
-    [(definition.signature.scoped (definition.families.map (·.arity))
+    [(definition.signature.scoped definition.vocabulary definition.families
         definition.interfaces.length, .scope "signature")])
   let result ← (definition.place statement).checkBody definition.signature.interface 0
     definition.signature.parameters.reverse definition.body
@@ -344,7 +355,7 @@ body of each is one. -/
 def Package.check (package : Package) (statement : Bool := false) : Except CheckError Unit := do
   package.vocabulary.check
   firstRefused (package.toHeader.rules ++
-    [(package.signature.scoped (package.families.map (·.arity)) package.interfaces.length,
+    [(package.signature.scoped package.vocabulary package.families package.interfaces.length,
        .scope "signature"),
      ((package.operations.map (·.1)).Nodup, .order "operations")])
   package.operations.forM (package.checkOperation statement)
@@ -358,57 +369,41 @@ def passed : Except CheckError Unit → Bool
 
 mutual
 
-/-- Whether a definition in hand is checked code: an instance of its item, with the item and
-every filler under it checked. `statement` says that only a statement reads the code, and so
-everything under it. -/
-def Resolved.checked (statement : Bool := false) : Resolved → Bool
-  | .mk code naturals families interfaces slots packages =>
-    passed (code.check statement) &&
-      code.toHeader.fits naturals families interfaces slots packages &&
-      checkedAll statement slots && checkedPackages statement packages
+/-- Whether a definition in hand is checked code in a vocabulary, that of the unit that uses
+it: the vocabulary holds the item's, the item is checked, the instance fits in the
+vocabulary, and every filler under it is checked code in the same vocabulary. `statement`
+says that only a statement reads the code, and so everything under it.
 
-/-- Whether a package in hand is checked code. -/
-def ResolvedPackage.checked (statement : Bool := false) : ResolvedPackage → Bool
+This is the one premise of the law of checked code. The vocabulary is that of the use: the
+types that an instance supplies are judged in it, and the meaning of the code is read in an
+interpretation of it. -/
+def Resolved.checked (vocabulary : Vocabulary) (statement : Bool := false) : Resolved → Bool
   | .mk code naturals families interfaces slots packages =>
-    passed (code.check statement) &&
-      code.toHeader.fits naturals families interfaces slots packages &&
-      checkedAll statement slots && checkedPackages statement packages
+    vocabulary.holds code.vocabulary && passed (code.check statement) &&
+      code.toHeader.fits vocabulary naturals families interfaces slots packages &&
+      checkedAll vocabulary statement slots && checkedPackages vocabulary statement packages
+
+/-- Whether a package in hand is checked code in a vocabulary. -/
+def ResolvedPackage.checked (vocabulary : Vocabulary) (statement : Bool := false) :
+    ResolvedPackage → Bool
+  | .mk code naturals families interfaces slots packages =>
+    vocabulary.holds code.vocabulary && passed (code.check statement) &&
+      code.toHeader.fits vocabulary naturals families interfaces slots packages &&
+      checkedAll vocabulary statement slots && checkedPackages vocabulary statement packages
 
 /-- Whether every filler of a list of slots is checked code. -/
-def checkedAll (statement : Bool) : List (Resolved × List Size) → Bool
+def checkedAll (vocabulary : Vocabulary) (statement : Bool) :
+    List (Resolved × List Size) → Bool
   | [] => true
-  | (filler, _) :: rest => filler.checked statement && checkedAll statement rest
+  | (filler, _) :: rest =>
+    filler.checked vocabulary statement && checkedAll vocabulary statement rest
 
 /-- Whether every filler of a list of packages is checked code. -/
-def checkedPackages (statement : Bool) : List (ResolvedPackage × List Size) → Bool
+def checkedPackages (vocabulary : Vocabulary) (statement : Bool) :
+    List (ResolvedPackage × List Size) → Bool
   | [] => true
-  | (filler, _) :: rest => filler.checked statement && checkedPackages statement rest
-
-end
-
-mutual
-
-/-- Whether a vocabulary holds that of every item of a definition in hand. -/
-def holdsTree (vocabulary : Vocabulary) : Resolved → Bool
-  | .mk code _ _ _ slots packages =>
-    vocabulary.holds code.vocabulary && holdsSlots vocabulary slots &&
-      holdsPackages vocabulary packages
-
-/-- Whether a vocabulary holds that of every item of a package in hand. -/
-def holdsPackageTree (vocabulary : Vocabulary) : ResolvedPackage → Bool
-  | .mk code _ _ _ slots packages =>
-    vocabulary.holds code.vocabulary && holdsSlots vocabulary slots &&
-      holdsPackages vocabulary packages
-
-/-- Whether a vocabulary holds that of every item under a list of slots. -/
-def holdsSlots (vocabulary : Vocabulary) : List (Resolved × List Size) → Bool
-  | [] => true
-  | (filler, _) :: rest => holdsTree vocabulary filler && holdsSlots vocabulary rest
-
-/-- Whether a vocabulary holds that of every item under a list of packages. -/
-def holdsPackages (vocabulary : Vocabulary) : List (ResolvedPackage × List Size) → Bool
-  | [] => true
-  | (filler, _) :: rest => holdsPackageTree vocabulary filler && holdsPackages vocabulary rest
+  | (filler, _) :: rest =>
+    filler.checked vocabulary statement && checkedPackages vocabulary statement rest
 
 end
 

@@ -329,28 +329,4 @@ example : Ty.sequence (.bounded (((Size.index 0).add (.index 1)).add (.literal 1
 #guard !(Ty.bounded (Size.sum (.index 1) (.parameter 0))).wellScoped 1 [] 0
 #guard !(Ty.bounded (Size.select [1] (.index 0))).wellScoped 0 [] 0
 
-/-! ## Data and the form of a coin type -/
-
--- A written type is data where it holds no handle; a family parameter is data where its
--- class says so.
-example : (Ty.tuple [.bool, .sequence (.primitive key% "field") (.parameter 0)]).isData
-    (fun _ => false) = true := rfl
-example : (Ty.variant [.tuple [], .handle key% "word" [.literal 2] []]).isData
-    (fun _ => true) = false := rfl
-example : (Ty.sequence (.parameter 0 []) (.literal 4)).isData (fun _ => false) = false := rfl
-example : (Ty.sequence (.parameter 0 []) (.literal 4)).isData (· == 0) = true := rfl
-
--- A coin type: no natural without a bound, no bytes, no case, no handle; a primitive type
--- where the vocabulary says so, and a family parameter where its class is of coins.
-example : (Ty.tuple [.bool, .bounded (.literal 7), .sequence (.primitive key% "field")
-    (.parameter 0)]).coinForm (· == key% "field") (fun _ => false) = true := rfl
-example : (Ty.sequence (.primitive key% "group") (.parameter 0)).coinForm (· == key% "field")
-    (fun _ => false) = false := rfl
-example : [Ty.nat, .bytes, .variant [.bool], .handle key% "word" [] [], .parameter 0 []].map
-    (·.coinForm (fun _ => true) (fun _ => false)) = [false, false, false, false, false] := rfl
-example : (Ty.tuple [.parameter 0 [], .parameter 1 []]).coinForm (fun _ => false) (· == 0) =
-    false := rfl
-example : (Ty.sequence (.parameter 0 []) (.literal 4)).coinForm (fun _ => false) (· == 0) =
-    true := rfl
-
 end QuodTests.Datum.Ty

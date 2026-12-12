@@ -59,6 +59,9 @@ def over (parameters : List Ty) (result : Ty) (statements : List Statement) (las
   signature := ⟨naturals, parameters, result, interface⟩
   body := .mk statements last
 
+/-- A natural at most a size: below one more, so that the type has a value by its form. -/
+def atMost (size : Size) : Ty := .bounded (size.add (.literal 1))
+
 def generator : Statement := .compute group (.function key% "group.generator" noStatics [])
 def nothing : Statement := .compute unit (.tuple [])
 
@@ -94,28 +97,47 @@ example : (over [.sequence field (.literal 2), .bounded (.literal 2)] field
 example : (over [.sequence field (.literal 2), .bounded (.literal 2)] field
     [.compute field (.function Core.sequenceItem.key ⟨[.parameter 0], [field]⟩ [1, 0])]).check =
       .error (.scope "static natural") := rfl
+-- A size that code supplies is in normal form. The entry of a literal table at a literal
+-- position is the entry; written as a read of the table it has the same value and is not the
+-- same datum, and the declared types at it would not be in normal form either.
+example : (over [.sequence field (.literal 2), .bounded (.literal 2)] field
+    [.compute field (.function Core.sequenceItem.key
+      ⟨[.mk [.mk 1 [.select [4, 2, 1] (.literal 1)] (.mk [])]], [field]⟩ [1, 0])]).check =
+      .error (.scope "static natural") := by decide +kernel
+example : (over [.sequence field (.literal 2), .bounded (.literal 2)] field
+    [.compute field (.function Core.sequenceItem.key
+      ⟨[Size.select [4, 2, 1] (.literal 1)], [field]⟩ [1, 0])]).check = .ok () := by
+  decide +kernel
 -- The written position is the position and the number of items after it, which add up to one
--- less than the length; the family reads both, as a sequence binds them.
-example : (over [.sequence (.bounded (.index 0)) (.literal 2)] (.bounded (.literal 1))
-    [.compute (.bounded (.literal 1)) (.function Core.sequenceGet.key
-      ⟨[.literal 1, .literal 0], [.bounded (.index 0)]⟩ [0])]).check = .ok () := rfl
-example : (over [.sequence (.bounded (.index 0)) (.literal 2)] (.bounded (.literal 0))
-    [.compute (.bounded (.literal 0)) (.function Core.sequenceGet.key
-      ⟨[.literal 1, .literal 0], [.bounded (.index 0)]⟩ [0])]).check =
-        .error (.type "result") := rfl
-example : (over [.sequence (.bounded (.index 1)) (.literal 2)] (.bounded (.literal 0))
-    [.compute (.bounded (.literal 0)) (.function Core.sequenceGet.key
-      ⟨[.literal 1, .literal 0], [.bounded (.index 1)]⟩ [0])]).check = .ok () := rfl
+-- less than the length; the family reads both, as a sequence binds them. The item here is a
+-- natural at most its position, or at most the number of items after it.
+example : (over [.sequence (atMost (.index 0)) (.literal 2)] (atMost (.literal 1))
+    [.compute (atMost (.literal 1)) (.function Core.sequenceGet.key
+      ⟨[.literal 1, .literal 0], [atMost (.index 0)]⟩ [0])]).check = .ok () := by decide +kernel
+example : (over [.sequence (atMost (.index 0)) (.literal 2)] (atMost (.literal 0))
+    [.compute (atMost (.literal 0)) (.function Core.sequenceGet.key
+      ⟨[.literal 1, .literal 0], [atMost (.index 0)]⟩ [0])]).check =
+        .error (.type "result") := by decide +kernel
+example : (over [.sequence (atMost (.index 1)) (.literal 2)] (atMost (.literal 0))
+    [.compute (atMost (.literal 0)) (.function Core.sequenceGet.key
+      ⟨[.literal 1, .literal 0], [atMost (.index 1)]⟩ [0])]).check = .ok () := by decide +kernel
 -- A position and a number of items after it that do not add up to one less than the length.
-example : (over [.sequence (.bounded (.index 0)) (.literal 2)] (.bounded (.literal 2))
-    [.compute (.bounded (.literal 2)) (.function Core.sequenceGet.key
-      ⟨[.literal 2, .literal 0], [.bounded (.index 0)]⟩ [0])]).check =
-        .error (.type "arguments") := rfl
+example : (over [.sequence (atMost (.index 0)) (.literal 2)] (atMost (.literal 2))
+    [.compute (atMost (.literal 2)) (.function Core.sequenceGet.key
+      ⟨[.literal 2, .literal 0], [atMost (.index 0)]⟩ [0])]).check =
+        .error (.type "arguments") := by decide +kernel
 -- A family is written in scope under its own arguments, and no more.
+example : (over [.sequence (atMost (.index 0)) (.literal 2)] (atMost (.literal 1))
+    [.compute (atMost (.literal 1)) (.function Core.sequenceGet.key
+      ⟨[.literal 1, .literal 0], [atMost (.index 2)]⟩ [0])]).check =
+        .error (.type "static family") := by decide +kernel
+-- A type that fills a family has a value by its form at every argument: a natural below its
+-- position has none at the first position, so it fills no family, and a sequence of such
+-- items has no item to give.
 example : (over [.sequence (.bounded (.index 0)) (.literal 2)] (.bounded (.literal 1))
     [.compute (.bounded (.literal 1)) (.function Core.sequenceGet.key
-      ⟨[.literal 1, .literal 0], [.bounded (.index 2)]⟩ [0])]).check =
-        .error (.type "static family") := rfl
+      ⟨[.literal 1, .literal 0], [.bounded (.index 0)]⟩ [0])]).check =
+        .error (.type "static family") := by decide +kernel
 -- A function that only a statement may read is called by code that only a statement reads.
 def secret : Vocabulary :=
   ⟨[⟨key% "field", true⟩], [⟨key% "field.log", ⟨0, []⟩, [field], field, false, true⟩], [], []⟩
@@ -214,7 +236,11 @@ example : (over [doubled] (.sequence field (Size.two (.parameter 0))) [] 0 ⟨[]
 
 def draw (type : Ty) : Statement := .op type Core.coin.key ⟨[], [type]⟩ []
 def say (type : Ty) : Statement := .op unit Core.send.key ⟨[], [type]⟩ [0]
-def word : Ty := .handle key% "word" [] []
+/-- A handle of a codeword of two field elements. -/
+def word : Ty := Instance.codewordAt (.literal 2)
+
+/-- The definition over the vocabulary that declares the kind of codewords. -/
+def withKind (definition : Def) : Def := { definition with vocabulary := Instance.withCodeword }
 
 example : (over [] field [draw field] 0 [Core.coin.key]).check = .ok () := rfl
 -- An operation that the interface does not list.
@@ -222,8 +248,12 @@ example : (over [] field [draw field]).check = .error (.role "operation") := rfl
 -- A coin of a type that is no coin type; a plain message that is not data.
 example : (over [] group [draw group] 0 [Core.coin.key]).check =
     .error (.type "static family") := rfl
-example : (over [word] unit [say word] 0 [Core.send.key]).check =
-    .error (.type "static family") := rfl
+example : (withKind (over [word] unit [say word] 0 [Core.send.key])).check =
+    .error (.type "static family") := by decide +kernel
+example : (withKind (over [word] unit [nothing])).check = .ok () := by decide +kernel
+-- A type names a kind that the vocabulary declares: where it declares none, a handle is no
+-- type of a parameter.
+example : (over [word] unit [nothing]).check = .error (.scope "signature") := by decide +kernel
 -- A type parameter is of the class that its family is declared with.
 example : (over [.parameter 0 []] unit [say (.parameter 0 [])] 0 [Core.send.key] 0 [] []
     [⟨0, .data⟩]).check = .ok () := rfl
@@ -511,24 +541,30 @@ def calling : Def :=
   over arguments .bool [.call .bool 0 [] [3, 2, 1, 0]] 0 ⟨[], []⟩ 0 [Thread.check.signature]
 def unchecked : Def := { Thread.check with body := .mk [] 9 }
 
-example : (Resolved.mk calling 0 [] [] [(.mk Thread.check 0 [] [] [] [], [])] []).checked = true := by
-  decide
+example : (Resolved.mk calling 0 [] [] [(.mk Thread.check 0 [] [] [] [], [])] []).checked
+    vocabulary = true := by decide
 -- A filler that is not checked code, though it has the slot's signature.
-example : (Resolved.mk calling 0 [] [] [(.mk unchecked 0 [] [] [] [], [])] []).fits = true := by
-  decide
-example : (Resolved.mk calling 0 [] [] [(.mk unchecked 0 [] [] [] [], [])] []).checked = false := by
-  decide
+example : (Resolved.mk calling 0 [] [] [(.mk unchecked 0 [] [] [] [], [])] []).fits
+    vocabulary = true := by decide
+example : (Resolved.mk calling 0 [] [] [(.mk unchecked 0 [] [] [] [], [])] []).checked
+    vocabulary = false := by decide
 -- No filler for the slot.
-example : (Resolved.mk calling 0 [] [] [] []).checked = false := by decide
+example : (Resolved.mk calling 0 [] [] [] []).checked vocabulary = false := by decide
 -- Code that only a statement reads is checked so with everything under it.
-example : (Resolved.mk logarithm 0 [] [] [] []).checked true = true := by decide
-example : (Resolved.mk logarithm 0 [] [] [] []).checked = false := by decide
-example : checkUnderBatch.checked = true := by decide +kernel
-example : callerUnderPairs.checked = true := by decide +kernel
+example : (Resolved.mk logarithm 0 [] [] [] []).checked secret true = true := by decide
+example : (Resolved.mk logarithm 0 [] [] [] []).checked secret = false := by decide
+example : checkUnderBatch.checked Instance.withCodeword = true := by decide +kernel
+example : callerUnderPairs.checked Instance.withCodeword = true := by decide +kernel
+-- Code in hand is checked in a vocabulary, that of whoever uses it, which holds the
+-- vocabulary of the code and of every filler under it. The check's item declares no kind
+-- and its filler asks one: in the vocabulary of the item alone the two are not checked code.
+example : checkUnderBatch.checked Instance.fieldOnly = false := by decide +kernel
+example : (Resolved.mk calling 0 [] [] [(.mk Thread.check 0 [] [] [] [], [])] []).checked
+    Instance.fieldOnly = false := by decide
 -- The generic loop at the family of tables, its step filled by the step that halves a table:
 -- the slot's type at the family is the step's.
 example :
-    (Resolved.mk iterate 0 [tables] [] [(.mk halve 0 [] [] [] [], [])] []).checked = true := by
-  decide +kernel
+    (Resolved.mk iterate 0 [tables] [] [(.mk halve 0 [] [] [] [], [])] []).checked
+      halve.vocabulary = true := by decide +kernel
 
 end QuodTests.Datum.Check.Code
