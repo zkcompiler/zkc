@@ -97,6 +97,17 @@ example : (over [.sequence field (.literal 2), .bounded (.literal 2)] field
 example : (over [.sequence field (.literal 2), .bounded (.literal 2)] field
     [.compute field (.function Core.sequenceItem.key ⟨[.parameter 0], [field]⟩ [1, 0])]).check =
       .error (.scope "static natural") := rfl
+-- A size that code supplies is in normal form. The entry of a literal table at a literal
+-- position is the entry; written as a read of the table it has the same value and is not the
+-- same datum, and the declared types at it would not be in normal form either.
+example : (over [.sequence field (.literal 2), .bounded (.literal 2)] field
+    [.compute field (.function Core.sequenceItem.key
+      ⟨[.mk [.mk 1 [.select [4, 2, 1] (.literal 1)] (.mk [])]], [field]⟩ [1, 0])]).check =
+      .error (.scope "static natural") := by decide +kernel
+example : (over [.sequence field (.literal 2), .bounded (.literal 2)] field
+    [.compute field (.function Core.sequenceItem.key
+      ⟨[Size.select [4, 2, 1] (.literal 1)], [field]⟩ [1, 0])]).check = .ok () := by
+  decide +kernel
 -- The written position is the position and the number of items after it, which add up to one
 -- less than the length; the family reads both, as a sequence binds them. The item here is a
 -- natural at most its position, or at most the number of items after it.
