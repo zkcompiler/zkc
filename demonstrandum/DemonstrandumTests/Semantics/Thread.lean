@@ -45,6 +45,7 @@ functions, in its order. -/
 def interpretation (S : Setting) : Interpretation vocabulary where
   checked := rfl
   formats := DemonstrandumTests.unwritten _
+  readers := ReadersAligned.of_check rfl
   carrier := carrier S.F S.G
   inhabited := fun key => by
     unfold carrier
@@ -295,6 +296,7 @@ pairs. -/
 def folding (S : Setting) : Interpretation halve.vocabulary where
   checked := rfl
   formats := DemonstrandumTests.unwritten _
+  readers := ReadersAligned.of_check rfl
   carrier := carrier S.F S.G
   inhabited := (interpretation S).inhabited
   functions :=

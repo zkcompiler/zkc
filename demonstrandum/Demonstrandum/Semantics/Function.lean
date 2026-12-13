@@ -28,6 +28,33 @@ variable {signature : StaticSignature} {statics : Statics}
         first.families.getD position (fun _ => .tuple []) arguments =
           second.families.getD position (fun _ => .tuple []) arguments
 
+/-- Checked static applications preserve agreement of the surrounding families. -/
+theorem Statics.agree_application {place : Place} {left right : List (List Nat → GroundTy)}
+    {signature : StaticSignature} {indices : Nat}
+    {types : List Ty} (agree : ∀ position arity, (place.families.map (·.arity))[position]? = some arity →
+      ∀ xs : List Nat, xs.length = arity →
+        left.getD position (fun _ => .tuple []) xs = right.getD position (fun _ => .tuple []) xs)
+    (checked : (signature.families.zip types).all (fun entry =>
+      place.scopes (indices + entry.1.arity) entry.2 &&
+        entry.1.bound.admitsWritten place.vocabulary.coinType place.classes entry.2) = true)
+    (count : types.length = signature.families.length)
+    (naturals localIndices givenSizes : List Nat) :
+    Statics.Agree signature ⟨givenSizes, types.map (Ty.family naturals left localIndices)⟩
+      ⟨givenSizes, types.map (Ty.family naturals right localIndices)⟩ := by
+  refine ⟨rfl, ?_⟩
+  intro position arity there xs length
+  rw [List.getElem?_map, Option.map_eq_some_iff] at there
+  obtain ⟨parameter, here, rfl⟩ := there
+  obtain ⟨below, rfl⟩ := List.getElem?_eq_some_iff.mp here
+  have within : position < types.length := count.symm ▸ below
+  have entry := List.all_eq_true.mp checked _ (List.getElem_mem
+    (l := signature.families.zip types) (n := position) (by rw [List.length_zip]; omega))
+  rw [List.getElem_zip, Bool.and_eq_true] at entry
+  simp only [List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_eq_getElem within,
+    Option.map_some, Option.getD_some, Ty.family]
+  exact Ty.eval_congr_families _ _ _ _ _ _ _ agree _
+    (Vocabulary.wellScoped_of_forms entry.1)
+
 theorem Statics.counts (fits : statics.fits signature = true) :
     statics.naturals.length = signature.naturals ∧
     statics.families.length = signature.families.length := by
@@ -114,11 +141,11 @@ theorem Statics.groundAll_declared (fits : statics.fits signature = true)
 
 variable {vocabulary : Vocabulary} (I : Interpretation vocabulary)
 
-include I in
-/-- The types of a function in scope of the interpretation's vocabulary are written over the
+/-- The types of a function in scope of a checked vocabulary are written over the
 function's own static parameters: the vocabulary is a checked one, and the core passes the
 same rule. -/
-theorem Interpretation.functionInScope?_scoped {key : Key} {declaration : FunctionDecl}
+theorem function_scoped_of_check (checked : vocabulary.check = .ok ())
+    {key : Key} {declaration : FunctionDecl}
     (found : vocabulary.functionInScope? key = some declaration) :
     (declaration.result :: declaration.parameters).all
       (·.wellScoped declaration.statics.naturals
@@ -145,7 +172,54 @@ theorem Interpretation.functionInScope?_scoped {key : Key} {declaration : Functi
   | none =>
     rw [core, Option.none_or] at found
     exact scopedOf vocabulary (List.mem_of_find?_eq_some found)
-      fun rule member => holds_of_firstRefused _ I.checked rule (List.mem_append_left _ member)
+      fun rule member => holds_of_firstRefused _ checked rule (List.mem_append_left _ member)
+
+include I in
+/-- In an interpretation each function in scope uses only its declared parameters. -/
+theorem Interpretation.functionInScope?_scoped {key : Key} {declaration : FunctionDecl}
+    (found : vocabulary.functionInScope? key = some declaration) :
+    (declaration.result :: declaration.parameters).all
+      (·.wellScoped declaration.statics.naturals
+        (declaration.statics.families.map (·.arity)) 0) = true :=
+  function_scoped_of_check I.checked found
+
+/-- Static typing of a reader gives the input and output equalities after
+restriction to the family arities the implementation receives. -/
+theorem ReadersAligned.of_check (checked : vocabulary.check = .ok ()) :
+    ReadersAligned vocabulary := by
+  intro key kind declaration here found
+  have reads := Vocabulary.reads_of_check checked here
+  simp only [Vocabulary.reads, found, FunctionDecl.readsAs, Bool.and_eq_true,
+    Bool.not_eq_true', beq_iff_eq] at reads
+  obtain ⟨⟨⟨⟨total, _⟩, rules⟩, parameters⟩, result⟩ := reads
+  simp only [Place.staticRules, List.all_cons, Bool.and_eq_true, beq_iff_eq] at rules
+  have sizes := rules.1
+  have families := rules.2.2.1
+  have forms := function_scoped_of_check checked found
+  rw [List.all_cons, Bool.and_eq_true] at forms
+  have count (context : Statics) : (context.reader kind).fits declaration.statics = true := by
+    simp [Statics.fits, Statics.reader, sizes, families]
+  have ground (context : Statics) (type : Ty)
+      (formed : type.wellScoped declaration.statics.naturals
+        (declaration.statics.families.map (·.arity)) 0 = true) :
+      ((context.reader kind).declared declaration.statics (count context)).values.ground type =
+        context.ground (Ty.instantiate kind.readArgs.naturals kind.readArgs.families type) := by
+    rw [← Statics.ground_declared (count context) formed]
+    exact (eval_instantiate type kind.readArgs.naturals kind.readArgs.families
+      (declaration.statics.families.map (·.arity)) (by rwa [sizes]) (by simpa using families)
+      context.naturals context.families []).symm
+  refine ⟨total, count, ?_, fun context =>
+    (ground context _ forms.1).trans (congrArg context.ground result)⟩
+  intro context
+  dsimp only
+  rw [Ty.evalAll_eq_map]
+  calc
+    _ = (declaration.parameters.map (Ty.instantiate kind.readArgs.naturals
+        kind.readArgs.families)).map context.ground := by
+      rw [List.map_map]
+      exact List.map_congr_left fun type member =>
+        ground context type (List.all_eq_true.mp forms.2 _ member)
+    _ = _ := by rw [parameters]; rfl
 
 include I in
 /-- Totality is checked for both sources of a function in scope. -/

@@ -31,6 +31,7 @@ def codeword : KindDecl where
   index := .bounded (.parameter 0)
   answer := .parameter 0 []
   read := Core.sequenceItem.key
+  readArgs := ⟨[.parameter 0], [.parameter 0 []]⟩
 
 /-- The vocabulary of a unit: field elements can be drawn, group elements cannot. -/
 def vocabulary : Vocabulary where
@@ -53,6 +54,7 @@ def interpretation (F G : Type) [Inhabited F] [Inhabited G] [Mul G] (power : G �
     (inverse : F → Option F) : Interpretation vocabulary where
   checked := rfl
   formats := DemonstrandumTests.unwritten _
+  readers := ReadersAligned.of_check rfl
   carrier := carrier F G
   inhabited := fun key => by
     unfold carrier
@@ -183,7 +185,8 @@ def callAtWhole (units : List (Meanings (carrier F G))) (key : Key)
     (arguments : List (Val (carrier F G))) : Option (Except Ending (Val (carrier F G))) :=
   (FunctionMeanings.ofUnits units whole.functions).map fun functions =>
     Interpretation.apply (vocabulary := whole)
-      ⟨rfl, carrier F G, (interpretation F G power inverse).inhabited, functions, DemonstrandumTests.unwritten _⟩
+      ⟨rfl, carrier F G, (interpretation F G power inverse).inhabited, functions,
+        DemonstrandumTests.unwritten _, ReadersAligned.of_check rfl⟩
       key ⟨[], []⟩ arguments
 
 example (base : G) (exponent : F) :
@@ -316,7 +319,7 @@ example : admits vocabulary (codeword.operation .receive) [4] [.bool] = true := 
 /-- A kind whose payload is a handle: an oracle inside an oracle. -/
 def nested : KindDecl :=
   ⟨key% "nested", ⟨0, []⟩, .handle key% "codeword" [.literal 4] [.bool], .bool, .bool,
-    key% "nested.at"⟩
+    key% "nested.at", ⟨[], []⟩⟩
 
 -- A vocabulary with a kind that is not of data is not a checked one, so it has no
 -- interpretation and no process is over it: no node decides it again.
@@ -406,6 +409,7 @@ noncomputable def pointedMeaning : Interpretation (pointed false) where
   inhabited := fun _ => ⟨()⟩
   functions := ⟨choosePoint, ()⟩
   formats := singleFormats
+  readers := ReadersAligned.empty rfl
 
 example : pointedMeaning.apply (point false).key (.ofTypes [] [.bool]) [] =
     .ok (.bool false) := rfl
@@ -421,6 +425,7 @@ example : Interpretation (pointed true) where
   inhabited := fun _ => ⟨()⟩
   functions := ⟨.guarded rfl fun _ _ => none, ()⟩
   formats := singleFormats
+  readers := ReadersAligned.empty rfl
 
 -- And so has the function that takes a value of the type: at a type with no value there is
 -- no value to take.
@@ -430,5 +435,6 @@ example : Interpretation ⟨[], [{ point false with parameters := [.parameter 0 
   inhabited := fun _ => ⟨()⟩
   functions := ⟨.total fun _ arguments => arguments.1, ()⟩
   formats := singleFormats
+  readers := ReadersAligned.empty rfl
 
 end DemonstrandumTests.Semantics.Signature

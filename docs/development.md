@@ -57,7 +57,7 @@ and no other; a proof is never published.
 | `Quod.Codec.NatExpr` | the canonical bytes of a natural of values |
 | `Quod.Datum.Ground` | the ground types of written types at values of the static parameters, a fact at every position, and the equality of ground types as a comparison |
 | `Quod.Datum.Ground.Facts` | the facts of a ground type: whether its values can be drawn uniformly, whether it is data, whether it has a value; each is the fact at one instance of what a check decides on a written type |
-| `Quod.Datum.Vocabulary` | the declarations of a unit: primitive types, functions, operations and kinds of oracle message, each kind with the key of the function that reads an answer from what was sent; the class of a type parameter (any type, data, a coin type), whether a written type is of a class, and whether a kind is one of data; whether a written type is well formed in a vocabulary (in scope, its sizes in normal form, its primitive types and kinds declared, each kind at arguments of its classes); what a function reads as a kind says; whether one vocabulary holds the declarations of another, which is how what a unit gives is stated at the vocabulary of code of several units |
+| `Quod.Datum.Vocabulary` | the declarations of a unit: primitive types, functions, operations and kinds of oracle message, each kind with a reader key and explicit static arguments; the class of a type parameter (any type, data, a coin type), whether a written type is of a class, and whether a kind is one of data; whether a written type is well formed in a vocabulary (in scope, its sizes in normal form, its primitive types and kinds declared, each kind at arguments of its classes); whether one vocabulary holds the declarations of another, which is how what a unit gives is stated at the vocabulary of code of several units |
 | `Quod.Datum.Core` | the declarations that every unit has: the operations of an interaction and the core functions |
 | `Quod.Datum.Def` | definitions and packages: expressions, statements, bodies, interfaces with parameters, signatures, slots |
 | `Quod.Description.Description` | descriptions of an interaction: roles and steps |
@@ -77,7 +77,8 @@ and no other; a proof is never published.
 | `Quod.Datum.Scheme` | schemes and their goals, as data |
 | `Quod.Store.Tag` | the tag of a checked verifier, its characterization by bindings and first visits, unique framing and the alternatives when two tags agree |
 | `Quod.Store.Manifest` | a goal of a release with what closes it, and the manifest of a release |
-| `Quod.Datum.Check.Vocabulary` | why a datum is refused, a check as its rules in order, and the check of a vocabulary |
+| `Quod.Datum.Check.Static` | errors, scopes and static argument rules shared by calls and readers |
+| `Quod.Datum.Check.Vocabulary` | declaration checks, including the instantiated parameter and result types of each total reader |
 | `Quod.Datum.Check.Code` | the check of a definition and of a package, which is the typing of their code, and whether code in hand is checked in a vocabulary with every filler under it, which is the one premise of the law of checked code |
 | `Quod.Description.Typing` | the joint environment, type and holders of each value, permissions of steps and their roles, and checking child calls |
 | `Quod.Description.Check` | joint typing followed by checks of generated code, and the separate public-coin condition |
@@ -118,7 +119,7 @@ The folders of `Quod`, each importing only the ones above it:
 | `Demonstrandum.Semantics.Steps` | one step of each recursion of the interpreter at each form of the code, by `rfl`: what a proof about the meaning of code rewrites by, where it would otherwise unfold the recursion |
 | `Demonstrandum.Semantics.Branch` | the law of a branch on a Boolean that is not known: the arm of the Boolean |
 | `Demonstrandum.Semantics.Value` | the laws of values: whether a universal value holds a handle, that a sequence of returned values is those values, and that a typed value written in the universal form reads back as itself |
-| `Demonstrandum.Semantics.Function` | restriction to declared arities, agreement of applications, and what the check ensures about a function in scope |
+| `Demonstrandum.Semantics.Function` | restriction to declared arities, agreement of applications, and the derivation of reader alignment from the vocabulary check |
 | `Demonstrandum.Semantics.Signature` | existence of an interpretation over inhabited carriers and formats, absence of handles in data, data in a kind of a checked vocabulary and the law of a process at an end |
 | `Demonstrandum.Semantics.Kind` | every message operation determines an admitted label, and a call with written families, the call at the ground types and a read at the label agree |
 | `Demonstrandum.Semantics.Cost` | one step of the cost of code at each form of the code, by `rfl`; a proof about the cost rewrites by these and does not unfold its recursion |

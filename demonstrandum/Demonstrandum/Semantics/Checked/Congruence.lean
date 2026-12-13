@@ -46,20 +46,8 @@ private theorem Environment.Agree.static {signature : StaticSignature} {indices 
     (count : types.length = signature.families.length)
     (naturals localIndices givenSizes : List Nat) :
     Statics.Agree signature ⟨givenSizes, types.map (Ty.family naturals left.families localIndices)⟩
-      ⟨givenSizes, types.map (Ty.family naturals right.families localIndices)⟩ := by
-  refine ⟨rfl, ?_⟩
-  intro position arity there xs length
-  rw [List.getElem?_map, Option.map_eq_some_iff] at there
-  obtain ⟨parameter, here, rfl⟩ := there
-  obtain ⟨below, rfl⟩ := List.getElem?_eq_some_iff.mp here
-  have within : position < types.length := count.symm ▸ below
-  have entry := List.all_eq_true.mp checked _ (List.getElem_mem
-    (l := signature.families.zip types) (n := position) (by simp [below, within]))
-  rw [List.getElem_zip, Bool.and_eq_true] at entry
-  simp only [List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_eq_getElem within,
-    Option.map_some, Option.getD_some, Ty.family]
-  exact Ty.eval_congr_families _ _ _ _ _ _ _ agree.families _
-    (Vocabulary.wellScoped_of_forms entry.1)
+      ⟨givenSizes, types.map (Ty.family naturals right.families localIndices)⟩ :=
+  Statics.agree_application (place := place) agree.families checked count naturals localIndices givenSizes
 
 /-- Equality of evaluations includes wrong counts, missing values and stops. -/
 theorem Environment.Agree.expression (agree : Environment.Agree place.families left right)

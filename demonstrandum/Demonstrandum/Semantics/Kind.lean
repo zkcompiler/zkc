@@ -23,21 +23,47 @@ public section
 
 variable {naturals : List Nat} {types : List GroundTy}
 
-/-- Writing the inputs and the result of the computation at equal static values. -/
-private theorem finish_answerAt {carrier : Carriers} {declaration : FunctionDecl}
-    (meaning : FunctionMeaning carrier declaration) (inputs : DeclaredStatics declaration.statics)
-    {statics : Statics} (same : inputs.values = statics) (total : declaration.guarded = false)
-    (has : (statics.ground declaration.result).hasValue = true)
-    (arguments : Arguments carrier statics declaration.parameters) :
-    (inScope (decodeAll carrier _
-      (encodeAll carrier _ arguments))).bind (meaning.finish inputs) =
-      .ok (encode carrier _ (meaning.answerAt inputs same total has arguments)) := by
-  subst statics
-  rw [decodeAll_encodeAll]
-  change meaning.finish inputs arguments = .ok (encode carrier _ (meaning.answer inputs
-    arguments total has))
+private theorem encode_cast {carrier : Carriers} {first second : GroundTy}
+    (same : first = second) (value : El carrier first) :
+    encode carrier second (cast (congrArg (El carrier) same) value) =
+      encode carrier first value := by subst second; rfl
+
+private theorem encodeAll_cast {carrier : Carriers} {first second : List GroundTy}
+    (same : first = second) (value : ElAll carrier first) :
+    encodeAll carrier second (cast (congrArg (ElAll carrier) same) value) =
+      encodeAll carrier first value := by subst second; rfl
+
+/-- The typed application at the checked reader has exactly the value returned
+by the expression interpreter. -/
+theorem ReaderAlignment.apply {I : Interpretation vocabulary} {kind : KindDecl}
+    {declaration : FunctionDecl} (aligned : ReaderAlignment kind declaration)
+    (meaning : FunctionMeaning I.carrier declaration)
+    (found : I.typed? kind.read = some ⟨declaration, meaning⟩) (context : Statics)
+    (has : (context.ground kind.answer).hasValue = true)
+    (payload : El I.carrier (context.ground kind.payload))
+    (index : El I.carrier (context.ground kind.index)) :
+    I.apply kind.read (context.reader kind) [encode I.carrier _ payload, encode I.carrier _ index] =
+      .ok (encode I.carrier _ (aligned.call meaning context has payload index)) := by
+  let inputs := (context.reader kind).declared declaration.statics (aligned.count context)
+  let args := cast (congrArg (ElAll I.carrier) (aligned.parameters context).symm)
+    (payload, index, ())
+  have ok : (inputs.values.ground declaration.result).hasValue = true := by
+    rw [← aligned.result context] at has
+    exact has
+  have applied := I.apply_encodeAll kind.read declaration meaning found (context.reader kind)
+    (aligned.count context) args
+  unfold args at applied
+  erw [encodeAll_cast (carrier := I.carrier) (aligned.parameters context).symm
+    (payload, index, ())] at applied
+  unfold call
+  dsimp only
+  erw [encode_cast (carrier := I.carrier) (aligned.result context)
+    (meaning.answer inputs args aligned.total ok)]
+  refine applied.trans ?_
+  change meaning.finish inputs args =
+    .ok (encode I.carrier _ (meaning.answer inputs args aligned.total ok))
   unfold FunctionMeaning.finish
-  rw [← Option.some_get (meaning.defined inputs arguments total has)]
+  rw [← Option.some_get (meaning.defined inputs args aligned.total ok)]
   rfl
 
 /-- A kind's own static arguments carry exactly the label of the message into the type
@@ -46,7 +72,7 @@ theorem Readable.ground_handle {kind : KindDecl}
     (readable : Readable kind naturals types) :
     (Statics.ofTypes naturals types).ground kind.handle =
       .handle kind.key naturals types := by
-  simp only [Statics.ground, Statics.ofTypes, KindDecl.handle, KindDecl.own, Ty.eval,
+  simp only [Statics.ground, Statics.ofTypes, KindDecl.handle, KindDecl.own, OperationStatics.own, Ty.eval,
     Ty.evalAll_eq_map, List.map_map, Function.comp_def, ← readable.count, ← readable.length,
     Size.eval_parameter, GroundTy.handle.injEq, true_and]
   constructor
@@ -77,30 +103,24 @@ theorem OracleLabel.ground_handle {label : OracleLabel} {kind : KindDecl}
 
 /-- A call with the ground types of a query returns the reader's answer. -/
 theorem Interpretation.apply_read (I : Interpretation vocabulary) (kind : KindDecl)
-    (reads : vocabulary.reads kind = true) (instanceAt : Readable kind naturals types)
+    {key : Key} (here : vocabulary.kind? key = some kind)
+    (instanceAt : Readable kind naturals types)
     (payload : El I.carrier ((Statics.ofTypes naturals types).ground kind.payload))
     (index : El I.carrier ((Statics.ofTypes naturals types).ground kind.index)) :
-    I.apply kind.read (Statics.ofTypes naturals types)
+    I.apply kind.read ((Statics.ofTypes naturals types).reader kind)
         [encode I.carrier _ payload, encode I.carrier _ index] =
-      .ok (encode I.carrier _ (I.readKind kind reads instanceAt payload index)) := by
-  obtain ⟨declaration, meaning, typed, held⟩ := I.typed_of_reads reads
-  have computed : I.readKind kind reads instanceAt =
-      readOf kind instanceAt declaration meaning held := by
+      .ok (encode I.carrier _ (I.readKind kind here instanceAt payload index)) := by
+  obtain ⟨declaration, meaning, typed, aligned⟩ := I.typed_reader here
+  have computed : I.readKind kind here instanceAt =
+      aligned.call meaning (.ofTypes naturals types) instanceAt.has := by
     unfold Interpretation.readKind
-    generalize I.typed_of_reads reads = found
+    generalize I.typed_reader here = found
     revert found
     rw [typed]
     intro found
     rfl
   rw [computed]
-  obtain ⟨name, signature, parameters, result, guarded, only⟩ := declaration
-  have shape := held
-  simp only [FunctionDecl.readsAs, Bool.and_eq_true, beq_iff_eq, Bool.not_eq_eq_eq_not,
-    Bool.not_true] at shape
-  obtain ⟨⟨⟨⟨⟨⟨same, answers⟩, total⟩, -⟩, -⟩, -⟩, -⟩ := shape
-  subst same answers total
-  simp only [Interpretation.apply, typed, FunctionMeaning.call, dite_eq_left (instanceAt.fits held)]
-  exact finish_answerAt meaning _ (instanceAt.values held) rfl instanceAt.has (payload, index, ())
+  exact aligned.apply meaning typed _ instanceAt.has payload index
 
 /-- All three operations of a kind are admitted together at the same static values. A
 query has an answer by the checked rule for the kind, including at ground types supplied
@@ -141,38 +161,37 @@ theorem Operation.label_admitted {I : Interpretation vocabulary} (operation : Op
 theorem Interpretation.apply_label (I : Interpretation vocabulary) (label : OracleLabel)
     (kind : KindDecl) (found : vocabulary.kind? label.kind = some kind)
     (payload : PayloadOf I label) (index : QueryPosition I label) :
-    I.apply kind.read label.statics [encode I.carrier _ payload, encode I.carrier _ index.val] =
+    I.apply kind.read (label.statics.reader kind) [encode I.carrier _ payload, encode I.carrier _ index.val] =
       .ok (encode I.carrier _ (I.read label payload index)) := by
   suffices ∀ (chosen : Option KindDecl) (checked : ∀ k, chosen = some k →
-        vocabulary.reads k = true ∧ Readable k label.naturals label.types),
+        vocabulary.kind? label.kind = some k ∧ Readable k label.naturals label.types),
       chosen = some kind →
       ∀ (body : El I.carrier (typeAt chosen label.statics (·.payload) (.variant [])))
         (position : El I.carrier (typeAt chosen label.statics (·.index) (.variant []))),
-        I.apply kind.read label.statics [encode I.carrier _ body, encode I.carrier _ position] =
+        I.apply kind.read (label.statics.reader kind) [encode I.carrier _ body, encode I.carrier _ position] =
           .ok (encode I.carrier _ (I.readFound label chosen checked body position)) by
     exact this _ (fun _ held =>
-      ⟨Vocabulary.reads_of_check I.checked held, OracleLabel.readable held index.property⟩)
+      ⟨held, OracleLabel.readable held index.property⟩)
       found payload index.val
   intro _ checked same body position
   subst same
   exact I.apply_read kind (checked kind rfl).1 (checked kind rfl).2 body position
 
-/-- When a written family is passed to a reader, its only observation is at the empty
-list of arguments. All the caller's surrounding indices stay in scope. -/
-theorem Statics.agree_reader {kind : KindDecl} {declaration : FunctionDecl}
-    (reads : declaration.readsAs kind = true)
+/-- A kind observes each of its type parameters at the empty argument list.
+All surrounding indices in the written family stay in scope. -/
+theorem Statics.agree_kind (kind : KindDecl)
     (sizes : List Nat) (families : List (List Nat → GroundTy))
     (indices : List Nat) (written : List Ty) (givenSizes : List Nat) :
-    Statics.Agree declaration.statics
+    Statics.Agree kind.statics.signature
       ⟨givenSizes, written.map (Ty.family sizes families indices)⟩
       (.ofTypes givenSizes (written.map (·.eval sizes families indices))) := by
   refine ⟨rfl, ?_⟩
   intro position arity there arguments right
   rw [List.getElem?_map, Option.map_eq_some_iff] at there
   obtain ⟨signature, here, rfl⟩ := there
-  obtain ⟨below, rfl⟩ := List.getElem?_eq_some_iff.mp here
-  have zero := nullary_of_readsAs reads ⟨position, below⟩
-  obtain rfl := List.length_eq_zero_iff.mp (right.trans zero)
+  simp only [OperationStatics.signature, List.getElem?_map, Option.map_eq_some_iff] at here
+  obtain ⟨_, _, rfl⟩ := here
+  obtain rfl := List.length_eq_zero_iff.mp right
   simp only [Statics.ofTypes, List.getD_eq_getElem?_getD, List.getElem?_map]
   cases written[position]? <;> rfl
 
@@ -185,22 +204,27 @@ theorem Interpretation.apply_written_reader (I : Interpretation vocabulary)
     (found : vocabulary.kind? key = some kind)
     (payload : PayloadOf I ⟨key, givenSizes, written.map (·.eval sizes families indices)⟩)
     (index : QueryPosition I ⟨key, givenSizes, written.map (·.eval sizes families indices)⟩) :
-    I.apply kind.read ⟨givenSizes, written.map (Ty.family sizes families indices)⟩
+    I.apply kind.read (Statics.reader ⟨givenSizes, written.map (Ty.family sizes families indices)⟩ kind)
         [encode I.carrier _ payload, encode I.carrier _ index.val] =
       .ok (encode I.carrier _ (I.read ⟨key, givenSizes,
         written.map (·.eval sizes families indices)⟩ payload index)) := by
-  have reads := Vocabulary.reads_of_check I.checked found
-  obtain ⟨declaration, meaning, typed, reader⟩ := I.typed_of_reads reads
+  obtain ⟨declaration, meaning, typed, aligned⟩ := I.typed_reader found
   have inScope : vocabulary.functionInScope? kind.read = some declaration := by
     rw [← I.typed?_declaration, typed]
     rfl
-  have counts := (OracleLabel.readable (label := ⟨key, givenSizes,
-    written.map (·.eval sizes families indices)⟩) found index.property).fits reader
-  have actual : Statics.fits ⟨givenSizes, written.map (Ty.family sizes families indices)⟩
-      declaration.statics = true := by
-    simpa [Statics.fits, Statics.ofTypes] using counts
-  rw [I.apply_congr inScope actual counts
-    (Statics.agree_reader reader sizes families indices written givenSizes)]
+  have reads := Vocabulary.reads_of_check I.checked found
+  simp only [Vocabulary.reads, inScope, FunctionDecl.readsAs, Bool.and_eq_true, Place.staticRules,
+    List.all_cons, beq_iff_eq] at reads
+  have rules := reads.1.1.2
+  have agree := Statics.agree_kind kind sizes families indices written givenSizes
+  let place : Place := ⟨vocabulary, kind.statics.naturals, kind.statics.signature.families,
+    [], [], false⟩
+  have same := Statics.agree_application (place := place) (signature := declaration.statics)
+    (indices := 0) (types := kind.readArgs.families) agree.2 rules.2.2.2.1 rules.2.2.1
+    givenSizes [] (kind.readArgs.naturals.map (·.eval givenSizes []))
+  rw [I.apply_congr inScope (aligned.count
+    ⟨givenSizes, written.map (Ty.family sizes families indices)⟩)
+    (aligned.count (.ofTypes givenSizes (written.map (Ty.eval sizes families indices)))) same]
   exact I.apply_label _ kind found payload index
 
 variable {I : Interpretation vocabulary}

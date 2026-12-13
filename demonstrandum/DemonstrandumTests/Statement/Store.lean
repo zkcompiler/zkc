@@ -23,6 +23,7 @@ def word : KindDecl where
   index := .bounded (.parameter 0)
   answer := .bool
   read := key% "word.last"
+  readArgs := ⟨[.parameter 0], []⟩
 
 def wordLast : FunctionDecl :=
   ⟨key% "word.last", ⟨1, []⟩, [.sequence .bool (.parameter 0), .bounded (.parameter 0)], .bool,
@@ -36,6 +37,7 @@ def table : KindDecl where
   index := .bounded (.parameter 0)
   answer := .parameter 0 []
   read := Core.sequenceItem.key
+  readArgs := ⟨[.parameter 0], [.parameter 0 []]⟩
 
 abbrev vocabulary : Vocabulary := ⟨[], [wordLast], [], [word, table]⟩
 
@@ -49,6 +51,7 @@ def interpretation : Interpretation vocabulary where
           by have below := arguments.2.1.isLt; omega⟩ :
       FunctionMeaning (fun _ => Unit) wordLast), ())
   formats := DemonstrandumTests.unwritten _
+  readers := ReadersAligned.of_check rfl
 
 def sampling : Sampling interpretation where
   primitive := fun key isCoin => absurd isCoin (by

@@ -51,6 +51,35 @@ def FunctionMeanings.find {carrier : Carriers} :
     if declaration.key = key then some ⟨declaration, meaning⟩
     else FunctionMeanings.find rest others key
 
+/-- Evaluate the reader arguments in the scope of the whole message label. -/
+def Statics.reader (context : Statics) (kind : KindDecl) : Statics :=
+  ⟨kind.readArgs.naturals.map (·.eval context.naturals []),
+   kind.readArgs.families.map (Ty.family context.naturals context.families [])⟩
+
+/-- Equalities needed to apply the unique typed meaning. They hold even before
+restricting the kind's parameters to those admitted at a particular query. -/
+structure ReaderAlignment (kind : KindDecl) (declaration : FunctionDecl) : Prop where
+  total : declaration.guarded = false
+  count : ∀ context, (Statics.reader context kind).fits declaration.statics = true
+  parameters : ∀ context : Statics,
+    let inputs := ((context.reader kind).declared declaration.statics (count context)).values
+    Ty.evalAll inputs.naturals inputs.families [] declaration.parameters =
+      [context.ground kind.payload, context.ground kind.index]
+  result : ∀ context : Statics,
+    ((context.reader kind).declared declaration.statics (count context)).values.ground
+      declaration.result = context.ground kind.answer
+
+/-- This proof follows from the vocabulary check in the laws of functions.
+It supplies no additional implementation of a reader. -/
+def ReadersAligned (vocabulary : Vocabulary) : Prop :=
+  ∀ {key kind declaration}, vocabulary.kind? key = some kind →
+    vocabulary.functionInScope? kind.read = some declaration → ReaderAlignment kind declaration
+
+theorem ReadersAligned.empty {vocabulary : Vocabulary} (none : vocabulary.kinds = []) :
+    ReadersAligned vocabulary := by
+  intro key kind declaration found
+  simp [Vocabulary.kind?, none] at found
+
 /-- What gives the primitives of a vocabulary their meaning. The vocabulary is a checked one:
 what the check of a vocabulary decides is decided there and nowhere at a node. -/
 structure Interpretation (vocabulary : Vocabulary) where
@@ -63,6 +92,7 @@ structure Interpretation (vocabulary : Vocabulary) where
   functions : FunctionMeanings carrier vocabulary.functions
   /-- The primitive types as bytes. -/
   formats : Formats carrier
+  readers : ReadersAligned vocabulary
 
 /-- The function of a key: its declaration in the vocabulary, with its meaning. -/
 def Interpretation.function? {vocabulary : Vocabulary} (I : Interpretation vocabulary)

@@ -16,11 +16,12 @@ open Quod.Datum QuodTests.Description QuodTests.Description.Thread QuodTests.Dat
 /-- Items of a type, as many as a natural says, asked one at a time. -/
 def table (read : Key) : KindDecl :=
   ⟨key% "table", ⟨1, [.data]⟩, .sequence (.parameter 0 []) (.parameter 0),
-    .bounded (.parameter 0), .parameter 0 [], read⟩
+    .bounded (.parameter 0), .parameter 0 [], read, ⟨[.parameter 0], [.parameter 0 []]⟩⟩
 
 /-- Booleans, as many as a natural says: a kind with no type parameter. -/
 def word (read : Key) : KindDecl :=
-  ⟨key% "word", ⟨1, []⟩, .sequence .bool (.parameter 0), .bounded (.parameter 0), .bool, read⟩
+  ⟨key% "word", ⟨1, []⟩, .sequence .bool (.parameter 0), .bounded (.parameter 0), .bool, read,
+    ⟨[.parameter 0], []⟩⟩
 
 /-- The item of a word at a position, written over the word's one natural. -/
 def wordAt (guarded : Bool := false) (result : Ty := .bool) : FunctionDecl :=
@@ -92,7 +93,7 @@ example : (⟨[], [], [⟨.declared key% "mint", ⟨0, [.any]⟩, [], .parameter
 example : (⟨[], [], [⟨.declared key% "draw", ⟨0, [.coin]⟩, [], .parameter 0 []⟩], []⟩ : Vocabulary).check = .ok () := rfl
 
 -- A kind whose payload holds a handle hides an oracle inside an oracle.
-example : (withWords [] [] [⟨key% "nested", ⟨0, []⟩, aWord, .nat, .bool, key% "nested.at"⟩]).check =
+example : (withWords [] [] [⟨key% "nested", ⟨0, []⟩, aWord, .nat, .bool, key% "nested.at", ⟨[], []⟩⟩]).check =
     .error (.type "kind") := by decide +kernel
 
 /-! ## What a type names
@@ -142,7 +143,7 @@ example : (⟨[], [], [⟨.declared key% "draw", ⟨1, []⟩, [],
 example : (⟨[], [], [⟨.declared key% "none", ⟨0, []⟩, [], .variant []⟩], []⟩ :
     Vocabulary).check = .error (.type "reply") := by decide +kernel
 example : (⟨[], [function key% "void.at" [.bool, .nat] (.variant [])], [],
-    [⟨key% "void", ⟨0, []⟩, .bool, .nat, .variant [], key% "void.at"⟩]⟩ : Vocabulary).check =
+    [⟨key% "void", ⟨0, []⟩, .bool, .nat, .variant [], key% "void.at", ⟨[], []⟩⟩]⟩ : Vocabulary).check =
     .error (.type "answer") := by decide +kernel
 
 -- No item is required to produce a sequence of length zero. Its type must still be in scope.
@@ -154,7 +155,7 @@ example : (⟨[], [], [⟨.declared key% "empty", ⟨0, []⟩, [],
     .sequence (.bounded (.parameter 0)) (.literal 0)⟩], []⟩ : Vocabulary).check =
     .error (.scope "operation") := by decide +kernel
 example : (⟨[], [function key% "rows.at" [.bool, .nat] emptyRow], [],
-    [⟨key% "rows", ⟨0, []⟩, .bool, .nat, emptyRow, key% "rows.at"⟩]⟩ : Vocabulary).check =
+    [⟨key% "rows", ⟨0, []⟩, .bool, .nat, emptyRow, key% "rows.at", ⟨[], []⟩⟩]⟩ : Vocabulary).check =
     .ok () := by decide +kernel
 
 /-! ## The domain of a function -/
@@ -228,8 +229,37 @@ example : (⟨[], [wordAt], [], [word key% "word.at"]⟩ : Vocabulary).check = .
 -- A key that no function in scope has.
 example : (⟨[], [], [], [word key% "word.at"]⟩ : Vocabulary).check = .error (.type "read") := rfl
 
--- A function of other types than the kind's as they are written: a word has no type
--- parameter, so the core function, which is written over one, is not its read.
+-- A Boolean word can use the core reader by supplying the missing family.
+def bits : KindDecl :=
+  { word Core.sequenceItem.key with readArgs := ⟨[.parameter 0], [.bool]⟩ }
+
+def withReader (kind : KindDecl) : Except CheckError Unit :=
+  (⟨[], [], [], [kind]⟩ : Vocabulary).check
+
+example : withReader bits = .ok () := by decide +kernel
+example : withReader { bits with readArgs := ⟨[.parameter 1], [.bool]⟩ } =
+    .error (.type "read") := by decide +kernel
+example : withReader { bits with readArgs := ⟨[.parameter 0], [.parameter 0 []]⟩ } =
+    .error (.type "read") := by decide +kernel
+example : withReader { bits with readArgs := ⟨[.parameter 0], [.nat]⟩ } =
+    .error (.type "read") := by decide +kernel
+example : withReader { bits with readArgs := ⟨[.parameter 0, .parameter 0], [.bool]⟩ } =
+    .error (.type "read") := by decide +kernel
+
+-- The first natural distinguishes blocks. Only the second determines the length.
+def blockLength := (Size.parameter 1).add (.literal 1)
+def block : KindDecl :=
+  { table Core.sequenceItem.key with
+    statics := ⟨2, [.data]⟩
+    payload := .sequence (.parameter 0 []) blockLength
+    index := .bounded blockLength
+    readArgs := ⟨[blockLength], [.parameter 0 []]⟩ }
+
+example : withReader block = .ok () := by decide +kernel
+example : withReader { block with readArgs := ⟨[.parameter 0], [.parameter 0 []]⟩ } =
+    .error (.type "read") := by decide +kernel
+
+-- The missing family and incorrect argument or result types are refused.
 example : (⟨[], [], [], [word Core.sequenceItem.key]⟩ : Vocabulary).check =
     .error (.type "read") := rfl
 example : (⟨[], [], [], [table Core.sequenceGet.key]⟩ : Vocabulary).check =
@@ -237,10 +267,7 @@ example : (⟨[], [], [], [table Core.sequenceGet.key]⟩ : Vocabulary).check =
 example : (⟨[], [wordAt false .nat], [], [word key% "word.at"]⟩ : Vocabulary).check =
     .error (.type "read") := rfl
 
--- A read is written over the kind's own static parameters: as many naturals, and as many
--- families, each with no argument and of a class that every type of the kind's class is of.
--- A table is of data: a read over coin types alone does not read it, and one of another
--- number of naturals does not.
+-- Each supplied family must meet its bound. The table allows data beyond coin types.
 example : (⟨[], [⟨key% "table.at", ⟨1, [⟨0, .coin⟩]⟩,
       [.sequence (.parameter 0 []) (.parameter 0), .bounded (.parameter 0)], .parameter 0 [],
       false, false⟩], [], [table key% "table.at"]⟩ : Vocabulary).check =

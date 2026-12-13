@@ -22,7 +22,7 @@ namespace DemonstrandumTests.Semantics.Function
 open Quod.Datum Demonstrandum
 
 def kind : KindDecl :=
-  ⟨key% "cell", ⟨0, [.data]⟩, .parameter 0 [], .bool, .bool, key% "cell.read"⟩
+  ⟨key% "cell", ⟨0, [.data]⟩, .parameter 0 [], .bool, .bool, key% "cell.read", ⟨[], [.parameter 0 []]⟩⟩
 
 def reader : FunctionDecl :=
   ⟨kind.read, kind.statics.signature, [kind.payload, kind.index], kind.answer, false, false⟩
@@ -38,6 +38,7 @@ def model : Interpretation vocabulary where
   inhabited := fun _ => ⟨()⟩
   functions := ⟨inspect, ()⟩
   formats := DemonstrandumTests.unwritten _
+  readers := ReadersAligned.of_check rfl
 
 def cell (i : Size) : Ty := .bounded (i.add (.literal 1))
 
@@ -91,16 +92,16 @@ example : ((inside 0).families[0]'(by decide)) [1] = .bounded 1 := rfl
 
 private theorem inRound_agrees (i after : Nat) (sizes : List Nat) :
     Statics.Agree reader.statics (inRound i after sizes) (label i).statics := by
-  simpa [inRound, label, cell, OracleLabel.statics, Ty.eval, Size.eval_add, Size.eval_index,
+  simpa [reader, inRound, label, cell, OracleLabel.statics, Ty.eval, Size.eval_add, Size.eval_index,
     Size.eval_literal, List.getD] using
-      (Statics.agree_reader (kind := kind) (declaration := reader) rfl
+      (Statics.agree_kind kind
         sizes [] [i, after] [cell (.index 0)] [])
 
 private theorem inside_agrees (i : Nat) :
     Statics.Agree reader.statics (inside i) (label i).statics := by
-  simpa [inside, label, cell, OracleLabel.statics, Ty.eval, Size.eval_add, Size.eval_parameter,
+  simpa [reader, inside, label, cell, OracleLabel.statics, Ty.eval, Size.eval_add, Size.eval_parameter,
     Size.eval_literal, List.getD] using
-      (Statics.agree_reader (kind := kind) (declaration := reader) rfl
+      (Statics.agree_kind kind
         [i] [] [] [cell (.parameter 0)] [])
 
 /-- The two calls agree at every interpretation and on all arguments, including malformed
@@ -114,8 +115,9 @@ theorem apply_inside (I : Interpretation vocabulary) (i after : Nat) (sizes : Li
 
 example (I : Interpretation vocabulary) (b : Bool) :
     I.apply reader.key (inRound 0 0) [.nat 0, .bool b] =
-      .ok (.bool (I.read (label 0) (0 : Fin 1) ⟨b, rfl⟩)) :=
-  I.apply_written_reader [] [] [0, 0] kind.key [] [cell (.index 0)] kind rfl (0 : Fin 1) ⟨b, rfl⟩
+      .ok (.bool (I.read (label 0) (0 : Fin 1) ⟨b, rfl⟩)) := by
+  rw [I.apply_congr (declaration := reader) rfl rfl rfl (inRound_agrees 0 0 [])]
+  exact I.apply_written_reader [] [] [0, 0] kind.key [] [cell (.index 0)] kind rfl (0 : Fin 1) ⟨b, rfl⟩
 
 /-! ## Reading a cell through the actual handler -/
 

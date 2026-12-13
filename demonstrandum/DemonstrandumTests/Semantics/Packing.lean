@@ -59,6 +59,7 @@ def model : Interpretation byteVocabulary where
   carrier := carrier
   inhabited := fun _ => ⟨()⟩
   formats := DemonstrandumTests.unwritten _
+  readers := ReadersAligned.empty rfl
   functions := (
     (FunctionMeaning.total fun _ args =>
       decide ((show ByteArray from args.1).data = (show ByteArray from args.2.1).data)),

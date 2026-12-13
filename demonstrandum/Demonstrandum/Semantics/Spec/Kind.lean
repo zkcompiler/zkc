@@ -11,10 +11,10 @@ typed read at an interpretation: from a payload and a position to an answer, wit
 and no default.
 
 The vocabulary check finds the reader by key and requires an unguarded function from the
-declared payload and index to the answer. The function has the kind's own static parameters
-and its written types must agree exactly. The read is total at an admitted query.
+declared payload and index to the answer. The function's written types must agree
+after applying the static arguments in the declaration. The read is total at an admitted query.
 
-The message store (`World.store`) and the theory's ideal interaction (`idealInteraction`)
+The message table and the theory's ideal interaction (`idealInteraction`)
 use this same read. A call on the payload and position at the corresponding written
 arguments computes that answer (`Interpretation.apply_written_reader`).
 
@@ -161,122 +161,63 @@ theorem readable_of_admits {kind : KindDecl} {naturals : List Nat} {types : List
   exact ⟨beq_iff_eq.mp admitted.1.1.2, length_of_admitsTypes _ _ admitted.1.2, admitted.2⟩
 
 variable {kind : KindDecl} {naturals : List Nat} {types : List GroundTy}
-  {declaration : FunctionDecl}
 
-theorem Readable.fits (instanceAt : Readable kind naturals types)
-    (reads : declaration.readsAs kind = true) :
-    (Statics.ofTypes naturals types).fits declaration.statics = true := by
-  simp only [FunctionDecl.readsAs, Bool.and_eq_true, beq_iff_eq] at reads
-  simp [Statics.fits, Statics.ofTypes, instanceAt.count, instanceAt.length,
-    reads.1.1.2, reads.1.2]
+/-- Use the function at its declared arities. Both casts change only the typing
+of values that the vocabulary check identifies. -/
+def ReaderAlignment.call {carrier : Carriers} {declaration : FunctionDecl}
+    (aligned : ReaderAlignment kind declaration) (meaning : FunctionMeaning carrier declaration)
+    (context : Statics) (has : (context.ground kind.answer).hasValue = true)
+    (payload : El carrier (context.ground kind.payload))
+    (index : El carrier (context.ground kind.index)) : El carrier (context.ground kind.answer) :=
+  let inputs := (context.reader kind).declared declaration.statics (aligned.count context)
+  let args := cast (congrArg (ElAll carrier) (aligned.parameters context).symm)
+    (payload, index, ())
+  let result := meaning.answer inputs args aligned.total (by rw [← aligned.result context] at has; exact has)
+  cast (congrArg (El carrier) (aligned.result context)) result
 
-/-- A reader's families are all nullary, even when the reader accepts a wider class
-of arguments than the kind does. -/
-theorem nullary_of_readsAs (reads : declaration.readsAs kind = true)
-    (position : Fin declaration.statics.families.length) :
-    declaration.statics.families[position].arity = 0 := by
-  simp only [FunctionDecl.readsAs, Bool.and_eq_true, beq_iff_eq] at reads
-  have below := position.isLt
-  have within : position.val < kind.statics.types.length := reads.1.2 ▸ below
-  have here := List.all_eq_true.mp reads.2 _ (List.getElem_mem
-    (l := declaration.statics.families.zip kind.statics.types) (n := position.val)
-    (by simp [below, within]))
-  rw [List.getElem_zip, Bool.and_eq_true] at here
-  exact beq_iff_eq.mp here.1
-
-/-- Restriction to a reader's declared arguments preserves the ground instance. -/
-theorem Readable.values (instanceAt : Readable kind naturals types)
-    (reads : declaration.readsAs kind = true) :
-    ((Statics.ofTypes naturals types).declared declaration.statics
-      (instanceAt.fits reads)).values = Statics.ofTypes naturals types := by
-  let s := Statics.ofTypes naturals types
-  let inputs := s.declared declaration.statics (instanceAt.fits reads)
-  have count : s.families.length = declaration.statics.families.length :=
-    beq_iff_eq.mp (Bool.and_eq_true_iff.mp (instanceAt.fits reads)).2
-  change Statics.mk _ _ = Statics.mk _ _
-  congr 1
-  apply List.ext_getElem
-  · change (List.ofFn fun position => TypeFamily.extend _ (inputs.family position)).length =
-      s.families.length
-    rw [List.length_ofFn, count]
-  intro n below within
-  rw [List.getElem_ofFn]
-  have nullary := nullary_of_readsAs reads ⟨n, by simpa using below⟩
-  unfold DeclaredStatics.family
-  simp only [Statics.declared, Statics.ofTypes, List.getElem_map]
-  rw [nullary]
-  rfl
-
-/-- A total result at a ground instance equal to the primitive's representation. -/
-def FunctionMeaning.answerAt {carrier : Carriers} (meaning : FunctionMeaning carrier declaration)
-    (inputs : DeclaredStatics declaration.statics) {statics : Statics}
-    (same : inputs.values = statics)
-    (total : declaration.guarded = false)
-    (has : (statics.ground declaration.result).hasValue = true)
-    (args : Arguments carrier statics declaration.parameters) :
-    Result carrier statics declaration.result := by
-  subst statics
-  exact meaning.answer inputs args total has
-
-/-- A reader uses the typed meaning itself, at the instance of the query. -/
-def readOf {carrier : Carriers} (kind : KindDecl) (instanceAt : Readable kind naturals types) :
-    (declaration : FunctionDecl) → FunctionMeaning carrier declaration →
-    declaration.readsAs kind = true →
-    El carrier ((Statics.ofTypes naturals types).ground kind.payload) →
-    El carrier ((Statics.ofTypes naturals types).ground kind.index) →
-      El carrier ((Statics.ofTypes naturals types).ground kind.answer)
-  | ⟨_, _, parameters, result, guarded, _⟩, meaning, reads, payload, index =>
-    have shape : parameters = [kind.payload, kind.index] ∧ result = kind.answer ∧
-        guarded = false := by
-      simp only [FunctionDecl.readsAs, Bool.and_eq_true, Bool.not_eq_true', beq_iff_eq,
-        and_assoc] at reads
-      exact ⟨reads.1, reads.2.1, reads.2.2.1⟩
-    match parameters, result, guarded, shape, meaning, reads with
-    | _, _, _, ⟨rfl, rfl, rfl⟩, meaning, reads =>
-      meaning.answerAt _ (instanceAt.values reads)
-        rfl instanceAt.has (payload, index, ())
-
-/-- The key of a checked read has a typed meaning, with the declared shape. -/
-theorem Interpretation.typed_of_reads (I : Interpretation vocabulary) {kind : KindDecl}
-    (reads : vocabulary.reads kind = true) :
+/-- The function at a checked kind's key has the required type at every instance. -/
+theorem Interpretation.typed_reader (I : Interpretation vocabulary) {key : Key}
+    (here : vocabulary.kind? key = some kind) :
     ∃ declaration meaning, I.typed? kind.read = some ⟨declaration, meaning⟩ ∧
-      declaration.readsAs kind = true := by
+      ReaderAlignment kind declaration := by
+  have reads := Vocabulary.reads_of_check I.checked here
   unfold Vocabulary.reads at reads
   cases found : vocabulary.functionInScope? kind.read with
   | none => simp [found] at reads
   | some declaration =>
     obtain ⟨meaning, typed⟩ := I.typed?_of_functionInScope? found
-    exact ⟨declaration, meaning, typed, by simpa [found] using reads⟩
+    exact ⟨declaration, meaning, typed, I.readers here found⟩
 
 /-- Read with the meaning obtained by lookup. No second check of the reader is needed. -/
 def readFrom {carrier : Carriers} (kind : KindDecl) (instanceAt : Readable kind naturals types) :
     (typed : Option ((declaration : FunctionDecl) × FunctionMeaning carrier declaration)) →
     (∃ declaration meaning, typed = some ⟨declaration, meaning⟩ ∧
-      declaration.readsAs kind = true) →
+      ReaderAlignment kind declaration) →
     El carrier ((Statics.ofTypes naturals types).ground kind.payload) →
     El carrier ((Statics.ofTypes naturals types).ground kind.index) →
       El carrier ((Statics.ofTypes naturals types).ground kind.answer)
   | some ⟨declaration, meaning⟩, held =>
-    readOf kind instanceAt declaration meaning (by
+    have aligned : ReaderAlignment kind declaration := by
       obtain ⟨_, _, same, reads⟩ := held
       cases same
-      exact reads)
+      exact reads
+    aligned.call meaning (.ofTypes naturals types) instanceAt.has
   | none, held => False.elim (by
       obtain ⟨_, _, same, _⟩ := held
       cases same)
 
 /-- The read of a kind by the function its key names. -/
 def Interpretation.readKind (I : Interpretation vocabulary) (kind : KindDecl)
-    (reads : vocabulary.reads kind = true) (instanceAt : Readable kind naturals types) :
+    {key : Key} (here : vocabulary.kind? key = some kind) (instanceAt : Readable kind naturals types) :
     El I.carrier ((Statics.ofTypes naturals types).ground kind.payload) →
     El I.carrier ((Statics.ofTypes naturals types).ground kind.index) →
       El I.carrier ((Statics.ofTypes naturals types).ground kind.answer) :=
-  readFrom kind instanceAt (I.typed? kind.read) (I.typed_of_reads reads)
+  readFrom kind instanceAt (I.typed? kind.read) (I.typed_reader here)
 
 /-- The read of a label given the facts about the kind found there. -/
 def Interpretation.readFound (I : Interpretation vocabulary) (label : OracleLabel) :
     (kind? : Option KindDecl) →
-    (∀ kind, kind? = some kind → vocabulary.reads kind = true ∧
+    (∀ kind, kind? = some kind → vocabulary.kind? label.kind = some kind ∧
       Readable kind label.naturals label.types) →
     El I.carrier (typeAt kind? label.statics (·.payload) (.variant [])) →
     El I.carrier (typeAt kind? label.statics (·.index) (.variant [])) →
@@ -290,7 +231,7 @@ def Interpretation.read (I : Interpretation vocabulary) (label : OracleLabel)
   I.readFound label (vocabulary.kind? label.kind) (fun _ found => by
     have admitted := position.property
     rw [OracleLabel.admitted, found] at admitted
-    exact ⟨Vocabulary.reads_of_check I.checked found, readable_of_admits admitted⟩)
+    exact ⟨found, readable_of_admits admitted⟩)
     payload position.val
 
 end

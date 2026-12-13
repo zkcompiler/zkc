@@ -101,8 +101,11 @@ The comparison makes no assumption about collision resistance.
 
 A message label determines its types. A `QueryPosition` adds proof of admission to the
 index at the use. The [reader laws](../demonstrandum/Demonstrandum/Semantics/Kind.lean)
-relate a written call under the caller's binders to the read at a ground label. A reader
-must still have the kind's static signature.
+relate a written call under the caller's binders to the read at a ground label. Each
+kind supplies explicit static arguments to an unguarded function. Its parameter and
+result types after substitution must agree with the payload, index and answer. For
+example, a block at parameters `(row, n, T)` can use the core sequence reader at
+`(n + 1, T)`. The row is still part of the label checked at each query.
 
 At a given view, prove `ReadsFrom sent process` by following the actual answers of the
 store. Each requested name must have a message of its label at that position. The

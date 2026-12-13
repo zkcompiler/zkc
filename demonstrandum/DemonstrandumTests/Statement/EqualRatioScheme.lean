@@ -173,6 +173,7 @@ in its order. No test here reads a format. -/
 def interpretation : Interpretation vocabulary where
   checked := rfl
   formats := DemonstrandumTests.unwritten _
+  readers := ReadersAligned.empty rfl
   carrier := carrier F
   inhabited := fun key => by
     unfold carrier

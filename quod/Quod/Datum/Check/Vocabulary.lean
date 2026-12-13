@@ -1,6 +1,6 @@
 module
 
-public import Quod.Datum.Core
+public import Quod.Datum.Check.Static
 
 /-!
 # What the printer relies on
@@ -26,27 +26,6 @@ description `Quod.Description.Check`.
 namespace Quod.Datum
 
 @[expose] public section
-
-/-- Why a datum is refused. -/
-inductive CheckError where
-  | scope (what : String)
-  | type (what : String)
-  | undeclared (key : Key)
-  | order (what : String)
-  /-- A role may not do this here. -/
-  | role (what : String)
-  /-- A key of the core declarations is declared again. -/
-  | core (key : Key)
-  deriving DecidableEq
-
-/-- Whether two results of a check are the same is decided. -/
-instance : DecidableEq (Except CheckError Unit)
-  | .ok (), .ok () => isTrue rfl
-  | .error first, .error second =>
-    if same : first = second then isTrue (same ▸ rfl)
-    else isFalse fun equal => same (Except.error.inj equal)
-  | .ok _, .error _ => isFalse fun equal => nomatch equal
-  | .error _, .ok _ => isFalse fun equal => nomatch equal
 
 /-- Whether keys are in increasing order: each is below the next, so none is there twice. -/
 def increasing : List Key → Bool
@@ -86,6 +65,24 @@ def FunctionDecl.canReturn (declaration : FunctionDecl) : Bool :=
   declaration.guarded ||
     declaration.result.inhabitedGiven (fun i => declaration.statics.families[i]?.isSome)
       declaration.parameters
+
+/-- The static application must accept exactly the payload and index and return
+the answer. Every admitted query needs a value, even in executable code. -/
+def FunctionDecl.readsAs (declaration : FunctionDecl) (vocabulary : Vocabulary)
+    (kind : KindDecl) : Bool :=
+  let place : Place := ⟨vocabulary, kind.statics.naturals, kind.statics.signature.families,
+    [], [], false⟩
+  let instantiate := Ty.instantiate kind.readArgs.naturals kind.readArgs.families
+  !declaration.guarded && !declaration.statementOnly &&
+    (place.staticRules 0 declaration.statics kind.readArgs).all Prod.fst &&
+    declaration.parameters.map instantiate == [kind.payload, kind.index] &&
+    instantiate declaration.result == kind.answer
+
+/-- The kind names a reader in scope at the indicated static arguments. -/
+def Vocabulary.reads (vocabulary : Vocabulary) (kind : KindDecl) : Bool :=
+  match vocabulary.functionInScope? kind.read with
+  | some declaration => declaration.readsAs vocabulary kind
+  | none => false
 
 /-- The rules of a vocabulary whatever its keys: each list in increasing order of keys, each
 declaration's types well formed over its own static parameters (in scope, with sizes in

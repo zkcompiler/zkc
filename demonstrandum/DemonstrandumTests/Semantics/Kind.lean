@@ -1,6 +1,7 @@
 module
 
 import Demonstrandum.Semantics.Spec.Kind
+import DemonstrandumTests.Support.KernelRfl
 import DemonstrandumTests.Support.Unwritten
 import Demonstrandum.Semantics.Kind
 
@@ -20,6 +21,7 @@ def table : KindDecl where
   index := .bounded (.parameter 0)
   answer := .parameter 0 []
   read := Core.sequenceItem.key
+  readArgs := ⟨[.parameter 0], [.parameter 0 []]⟩
 
 /-- Booleans, as many as a natural says. A kind with no type parameter: its read is a function
 of its own unit. -/
@@ -30,6 +32,7 @@ def word : KindDecl where
   index := .bounded (.parameter 0)
   answer := .bool
   read := key% "word.last"
+  readArgs := ⟨[.parameter 0], []⟩
 
 /-- The read of a word, which is not the item at the position: the item at the position from
 the end. So a test that the read is this function is no test of the core function. -/
@@ -95,7 +98,7 @@ example (items : Fin 3 → Nat) (position : Fin 3) :
     I.apply Core.sequenceItem.key (Statics.ofTypes [3] [.nat])
         [encode I.carrier (.sequence 3 fun _ => .nat) items, encode I.carrier (.bounded 3) position] =
       .ok (.nat (items position)) :=
-  I.apply_read table (Vocabulary.reads_of_check (key := key% "table") I.checked rfl)
+  I.apply_read table (key := table.key) rfl
     (naturals := [3]) (types := [.nat]) ⟨rfl, rfl, rfl⟩ items position
 
 end Any
@@ -113,6 +116,7 @@ def interpretation : Interpretation vocabulary where
           by have below := arguments.2.1.isLt; omega⟩ :
       FunctionMeaning (fun _ => Unit) wordLast), ())
   formats := DemonstrandumTests.unwritten _
+  readers := ReadersAligned.of_check rfl
 
 -- The read of a word is the unit's function, and not the item at the position.
 example (bits : Fin 3 → Bool) :
@@ -125,7 +129,7 @@ example (bits : Fin 3 → Bool) :
     interpretation.apply key% "word.last" (Statics.ofTypes [3] [])
         [encode _ (.sequence 3 fun _ => .bool) bits, encode _ (.bounded 3) (0 : Fin 3)] =
       .ok (.bool (bits 2)) :=
-  interpretation.apply_read word (Vocabulary.reads_of_check (key := key% "word") interpretation.checked rfl)
+  interpretation.apply_read word (key := word.key) rfl
     (naturals := [3]) (types := []) ⟨rfl, rfl, rfl⟩ bits (0 : Fin 3)
 
 /-! ## The core functions of a sequence -/
@@ -155,5 +159,45 @@ example :
     interpretation.apply Core.sequenceGet.key
         ⟨[1, 0], [fun arguments => if arguments = [1, 0] then .bool else .nat]⟩
         [.sequence #[.bool true, .nat 7]] = .ok (.nat 7) := rfl
+
+/-! ## Different message labels with a common reader -/
+
+def bits : KindDecl :=
+  { word with read := Core.sequenceItem.key, readArgs := ⟨[.parameter 0], [.bool]⟩ }
+
+def length := (Size.parameter 1).add (.literal 1)
+def block : KindDecl :=
+  { table with
+    statics := ⟨2, [.data]⟩
+    payload := .sequence (.parameter 0 []) length
+    index := .bounded length
+    readArgs := ⟨[length], [.parameter 0 []]⟩ }
+
+def messages : Vocabulary := ⟨[], [], [], [bits, block]⟩
+
+def core : Interpretation messages where
+  checked := rfl
+  carrier := fun _ => Unit
+  inhabited := fun _ => ⟨()⟩
+  functions := ()
+  formats := DemonstrandumTests.unwritten _
+  readers := ReadersAligned.of_check rfl
+
+def blockAt (row : Nat) : OracleLabel := ⟨block.key, [row, 2], [.nat]⟩
+
+example : (blockAt 19).statics.reader block = (blockAt 21).statics.reader block := rfl
+example : blockAt 19 ≠ blockAt 21 := by decide +kernel
+
+example (values : Fin 3 → Bool) (i : Fin 3) :
+    core.read ⟨bits.key, [3], []⟩ values ⟨i, rfl⟩ = values i := by kernel_rfl
+
+example (items : Fin 3 → Nat) (i : Fin 3) :
+    core.read (blockAt 19) items ⟨i, rfl⟩ = items i := by kernel_rfl
+
+example (items : Fin 3 → Nat) (i : Fin 3) :
+    core.apply Core.sequenceItem.key (Statics.ofTypes [3] [.nat])
+        [encode core.carrier (.sequence 3 fun _ => .nat) items, .nat i.val] =
+      .ok (.nat (items i)) :=
+  core.apply_label (blockAt 19) block rfl items ⟨i, rfl⟩
 
 end DemonstrandumTests.Semantics.Kind

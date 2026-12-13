@@ -21,6 +21,7 @@ def word : KindDecl where
   index := .bounded (.parameter 0)
   answer := .bool
   read := key% "word.at"
+  readArgs := ⟨[.parameter 0], []⟩
 
 /-- The read of a word: its Boolean at a position. A word has no type parameter, so its read
 is a function of its own unit, written over the word's one natural. -/
@@ -88,6 +89,7 @@ def table : KindDecl where
   index := .bounded (.parameter 0)
   answer := .parameter 0 []
   read := Core.sequenceItem.key
+  readArgs := ⟨[.parameter 0], [.parameter 0 []]⟩
 
 abbrev withTable : Vocabulary := ⟨[], [], [], [table]⟩
 

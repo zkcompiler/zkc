@@ -77,6 +77,7 @@ import Quod.Codec.Ty
 import Quod.Bytes.Frame
 import Quod.Bytes.Natural
 import Quod.Bytes.Natural.Laws
+import Quod.Datum.Check.Static
 import Quod.Datum.Check.Vocabulary
 import Quod.Datum.Check.Code
 import Quod.Description.Check
