@@ -265,7 +265,10 @@ def Sent.step (I : Interpretation vocabulary) (sent : List (Sent I)) (operation 
     | _ => none
   | _ => (operation.query?.bind (Sent.answer I sent)).map (·, sent)
 
-/-- The store: the world of the sends and the queries of every kind of the vocabulary. -/
+/-- A total world for the sends and queries of the vocabulary. If a step fails or
+its reply cannot be decoded, the handler leaves the state unchanged and chooses a
+value of the reply type. A successful run alone therefore does not establish that
+a queried name was present with the expected label. -/
 noncomputable def World.store (I : Interpretation vocabulary) : World I (storeKeys vocabulary) where
   State := List (Sent I)
   initial := []

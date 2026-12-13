@@ -38,7 +38,9 @@ no other way, and the handles that the theory counts are the ones that the progr
 heard. The decision is a process that asks: a query of a kind through a handle is a query at
 the handle's label and name, at an admitted position. The decision and the store share
 the typed request (`Operation.query?`). Every query reaches its continuation with the
-answer to that request (`decidingAt_query`).
+answer to that request (`decidingAt_query`). At a given view, the comparison of a whole
+decision with a run against stored messages is `ReadsFrom.idealInteraction` in
+`Demonstrandum.Bridge.Decision`.
 
 The claim of the interaction of code is a typed value: a value of the type of the
 description's claim at the naturals, and the witnesses of the public verifier's roles are
