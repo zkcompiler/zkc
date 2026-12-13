@@ -79,12 +79,21 @@ theorem holds_of_firstRefused :
       | tail _ inside =>
         exact holds_of_firstRefused rest (by simpa [firstRefused] using passed) rule inside
 
+/-- Where a call can return. A guarded function can decline. An unguarded one must have
+a result type with a value at every checked call. It may rely on the classes of its
+static parameters and the values the caller must supply. -/
+def FunctionDecl.canReturn (declaration : FunctionDecl) : Bool :=
+  declaration.guarded ||
+    declaration.result.inhabitedGiven (fun i => declaration.statics.families[i]?.isSome)
+      declaration.parameters
+
 /-- The rules of a vocabulary whatever its keys: each list in increasing order of keys, each
 declaration's types well formed over its own static parameters (in scope, with sizes in
 normal form, naming types and kinds that the vocabulary declares), each reply and each answer
 of a query with a value by its form (a world answers every node), no function's result written
 with a handle, each operation's reply of data at the classes of its type parameters, each
-kind of data, and each kind read by a function in scope. The core vocabulary passes them.
+kind of data, each kind read by a function in scope, and a result for each total function.
+The core vocabulary passes them.
 
 A handle is the reply of the send and of the receipt of a kind, which are no declarations of
 a vocabulary, and of nothing else: a world that answered a declared operation with a handle
@@ -117,7 +126,8 @@ def Vocabulary.formRules (vocabulary : Vocabulary) : List (Bool × CheckError) :
    (vocabulary.kinds.all (·.isData), .type "kind"),
    (vocabulary.kinds.all fun kind => kind.answer.inhabited fun position =>
       kind.statics.types[position]?.isSome, .type "answer"),
-   (vocabulary.kinds.all vocabulary.reads, .type "read")]
+   (vocabulary.kinds.all vocabulary.reads, .type "read"),
+   (vocabulary.functions.all (·.canReturn), .type "function result")]
 
 /-- The rule that a vocabulary declares no key of the core declarations: one rule for each of
 its declarations. -/

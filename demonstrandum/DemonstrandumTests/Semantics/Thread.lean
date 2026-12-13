@@ -54,17 +54,17 @@ def interpretation (S : Setting) : Interpretation vocabulary where
       · exact ⟨S.generator⟩
       · exact ⟨()⟩
   functions :=
-    ((fun _ (left, right, ()) => S.same left right :
+    ((.total fun _ (left, right, ()) => S.same left right :
         FunctionMeaning (carrier S.F S.G) (function key% "group.eq" [group, group] .bool)),
-     (fun _ (left, right, ()) => S.add left right :
+     (.total fun _ (left, right, ()) => S.add left right :
         FunctionMeaning (carrier S.F S.G) (function key% "field.add" [field, field] field)),
-     (fun _ (left, right, ()) => S.mul left right :
+     (.total fun _ (left, right, ()) => S.mul left right :
         FunctionMeaning (carrier S.F S.G) (function key% "field.mul" [field, field] field)),
-     (fun _ (base, exponent, ()) => S.power base exponent :
+     (.total fun _ (base, exponent, ()) => S.power base exponent :
         FunctionMeaning (carrier S.F S.G) (function key% "group.exp" [group, field] group)),
-     (fun _ (left, right, ()) => S.product left right :
+     (.total fun _ (left, right, ()) => S.product left right :
         FunctionMeaning (carrier S.F S.G) (function key% "group.mul" [group, group] group)),
-     (fun _ () => S.generator :
+     (.total fun _ () => S.generator :
         FunctionMeaning (carrier S.F S.G) (function key% "group.generator" [] group)), ())
 
 variable (S : Setting)
@@ -241,7 +241,7 @@ answers. -/
 def stopped :=
   (interactionOf I start (fun _ _ => exit .stop) (meaning I (linked schnorrDecision)) [] [0, 1]
     ((), ())).ideal (fun _ => Unit) (Payload := fun label => PositionOf I label → AnswerOf I label)
-      fun _ payload position => payload position
+      fun _ payload position => payload position.val
 
 -- It ends at once with no view, and the decision of no view accepts with no output.
 example (claim : S.G) : ((stopped S).hearing claim).advance [] = some (.done (none, [])) := rfl
@@ -298,8 +298,8 @@ def folding (S : Setting) : Interpretation halve.vocabulary where
   carrier := carrier S.F S.G
   inhabited := (interpretation S).inhabited
   functions :=
-    ((fun statics (table, ()) => fun position =>
-        have below := fold_below statics.naturals position.val position.isLt
+    ((.total fun statics (table, ()) => fun position =>
+        have below := fold_below statics.values.naturals position.val position.isLt
         S.add (table ⟨2 * position.val, by omega⟩) (table ⟨2 * position.val + 1, below⟩) :
         FunctionMeaning (carrier S.F S.G) fold), ())
 

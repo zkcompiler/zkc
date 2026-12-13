@@ -60,7 +60,7 @@ def interpretation (F : Type) [Inhabited F]
     · exact ⟨(default : F)⟩
     · exact ⟨()⟩
   functions :=
-    ((fun statics (entries, challenge, ()) => foldAt folded statics.naturals entries challenge :
+    ((.total fun statics (entries, challenge, ()) => foldAt folded statics.naturals entries challenge :
       FunctionMeaning (carrier F) fold), ())
 
 /-- On the list of the two written arguments, at a symbolic length, the call is the typed
@@ -76,7 +76,7 @@ example (F : Type) [Inhabited F]
          encode (carrier F) (.primitive key% "field") challenge] =
       .ok (encode (carrier F) ((table (.parameter 0)).eval [m] [] [])
         (foldAt folded [m] entries challenge)) :=
-  (interpretation F folded).apply_encodeAll key% "table.fold" fold _ rfl ⟨[m], []⟩
+  (interpretation F folded).apply_encodeAll key% "table.fold" fold _ rfl ⟨[m], []⟩ rfl
     (entries, challenge, ())
 
 end DemonstrandumTests.Semantics.Apply

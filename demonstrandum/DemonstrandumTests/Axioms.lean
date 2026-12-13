@@ -29,12 +29,15 @@ import Demonstrandum.Statement.World
 import Demonstrandum.Theory.StateRestoration.Bound
 import Demonstrandum.Theory.StateRestoration.TableRuns
 import Demonstrandum.Bridge.Worlds
+import Demonstrandum.Bridge.Store
 import Demonstrandum.Semantics.Branch
 import Demonstrandum.Semantics.Exits
 import Demonstrandum.Semantics.Spec.Cost
 import Demonstrandum.Semantics.Checked.Safe
 import Demonstrandum.Semantics.Types.Facts
 import Demonstrandum.Semantics.Checked.Strict
+import Demonstrandum.Semantics.Checked.Congruence
+import Demonstrandum.Semantics.Checked.Function
 import Demonstrandum.Semantics.Checked.Expression
 import Demonstrandum.Semantics.Checked.Operation
 import Demonstrandum.Semantics.Checked.Body
@@ -45,6 +48,7 @@ import Demonstrandum.Semantics.Checked.SafeLaws
 import Demonstrandum.Semantics.Spends
 import Demonstrandum.Semantics.Steps
 import Demonstrandum.Semantics.Cost
+import Demonstrandum.Semantics.Function
 import Demonstrandum.Semantics.Format
 import Demonstrandum.Semantics.Kind
 import Demonstrandum.Semantics.Signature
@@ -53,6 +57,8 @@ import Demonstrandum.Semantics.Types.Instantiate
 import Demonstrandum.Semantics.Types.Size
 import Demonstrandum.Semantics.Spec.Eval
 import Demonstrandum.Semantics.Spec.Exits
+import Demonstrandum.Semantics.Spec.Function
+import Demonstrandum.Semantics.Spec.Interpretation
 import Demonstrandum.Semantics.Spec.Format
 import Demonstrandum.Semantics.Spec.Kind
 import Demonstrandum.Semantics.Run

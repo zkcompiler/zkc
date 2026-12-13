@@ -67,9 +67,12 @@ example : [Ty.bounded (.parameter 0), .bounded (.literal 0), .variant [],
     .parameter 0 []].map (·.inhabited (fun _ => false)) =
     [false, false, false, false, false, false] := by decide
 
--- A sequence is judged by its item whatever its length is: the form does not say that a
--- length is zero, so a sequence of no item of a type with no value is not counted.
-example : (Ty.sequence (.variant []) (.literal 0)).inhabited (fun _ => false) = false := by
+-- A literal zero witnesses emptiness. A variable length may require an actual item.
+example : (Ty.sequence (.variant []) (.literal 0)).inhabited (fun _ => false) = true := by
+  decide
+example : (Ty.sequence (.variant []) (.parameter 0)).inhabited (fun _ => false) = false := by
+  decide
+example : (Ty.sequence (.variant []) (.literal 1)).inhabited (fun _ => false) = false := by
   decide
 example : (Ty.sequence .bool (.parameter 0)).inhabited (fun _ => false) = true := by decide
 

@@ -62,9 +62,9 @@ def interpretation (F G : Type) [Inhabited F] [Inhabited G] [Mul G] (power : G �
       · exact ⟨(default : G)⟩
       · exact ⟨()⟩
   functions :=
-    ((fun _ (value, ()) => inverse value : FunctionMeaning (carrier F G) inv),
-     (fun _ (base, exponent, ()) => power base exponent : FunctionMeaning (carrier F G) exp),
-     (fun _ (left, right, ()) => product (G := G) left right : FunctionMeaning (carrier F G) mul),
+    ((.guarded rfl fun _ (value, ()) => inverse value : FunctionMeaning (carrier F G) inv),
+     (.total fun _ (base, exponent, ()) => power base exponent : FunctionMeaning (carrier F G) exp),
+     (.total fun _ (left, right, ()) => product (G := G) left right : FunctionMeaning (carrier F G) mul),
      ())
 
 section
@@ -111,7 +111,7 @@ example (arguments : Arguments (carrier F G) ⟨[], []⟩ mul.parameters) :
         (encodeAll _ _ arguments) =
       .ok (encode (carrier F G) (.primitive key% "group")
         (product (G := G) arguments.1 arguments.2.1)) :=
-  (interpretation F G power inverse).apply_encodeAll key% "group.mul" mul _ rfl ⟨[], []⟩
+  (interpretation F G power inverse).apply_encodeAll key% "group.mul" mul _ rfl ⟨[], []⟩ rfl
     arguments
 
 /-! ## Two units at one vocabulary
@@ -175,7 +175,7 @@ def firstUnit : Meanings (carrier F G) :=
 
 /-- What the second unit gives, over the same carriers. -/
 def secondUnit : Meanings (carrier F G) :=
-  ⟨[twice], ((fun _ (value, ()) => product (G := G) value value :
+  ⟨[twice], ((.total fun _ (value, ()) => product (G := G) value value :
     FunctionMeaning (carrier F G) twice), ())⟩
 
 /-- A call at the vocabulary of the statement, with the meanings found among the units. -/
@@ -347,14 +347,10 @@ example : admits vocabulary { Core.send with reply := .bool } [] [.bool] = false
 example :
     admits vocabulary ⟨.declared key% "other", ⟨0, []⟩, [], .bool⟩ [] [] = false := rfl
 
-/-! ## A checked vocabulary with no interpretation
+/-! ## A checked vocabulary with a polymorphic result
 
-The meaning of a function is total over all static values, also over those at which no checked
-code uses the function. A function of no parameter whose result is its type argument passes
-the check and has no meaning: at a type with no value it would give a value of that type. So
-its vocabulary has no interpretation, and a law under an interpretation says nothing of it.
-The same function with a domain condition has one, which stops; so has the function that
-takes a value of the type. -/
+The checked use at a Boolean must give a Boolean. There is no corresponding
+obligation at an empty type, where no checked use exists. -/
 
 /-- A value of the type argument, from nothing. -/
 def point (guarded : Bool) : FunctionDecl :=
@@ -380,10 +376,6 @@ example : (pointAt false .bool).check = .ok () := by decide +kernel
 example : (pointAt false (.variant [])).check = .error (.type "static family") := by
   decide +kernel
 
--- No interpretation: the meaning at the type with no value has no value to give.
-example (I : Interpretation (pointed false)) : False :=
-  Empty.elim (I.functions.1 (.ofTypes [] [.variant []]) ())
-
 /-- Carriers of one value each. -/
 def single : Carriers := fun _ => Unit
 
@@ -393,12 +385,41 @@ def singleFormats : Formats single where
   read := fun _ _ bytes => some ((), bytes)
   coin := fun _ bytes => some ((), bytes)
 
+-- At a Boolean we can compute an answer. At other inhabited types choose a witness.
+noncomputable def pick (type : GroundTy) : Option (El single type) :=
+  if same : type = .bool then some (same.symm ▸ (false : El single .bool))
+  else if has : type.hasValue then some (Classical.choice (nonemptyAt (carrier := single)
+    (fun _ => ⟨()⟩) _ has)) else none
+
+noncomputable def choosePoint : FunctionMeaning single (point false) where
+  run := fun inputs _ => pick (inputs.values.ground (point false).result)
+  defined := by
+    intro inputs arguments total has
+    unfold pick
+    split
+    · rfl
+    · rfl
+
+noncomputable def pointedMeaning : Interpretation (pointed false) where
+  checked := by decide +kernel
+  carrier := single
+  inhabited := fun _ => ⟨()⟩
+  functions := ⟨choosePoint, ()⟩
+  formats := singleFormats
+
+example : pointedMeaning.apply (point false).key (.ofTypes [] [.bool]) [] =
+    .ok (.bool false) := rfl
+example : pointedMeaning.apply (point false).key (.ofTypes [] [.variant []]) [] =
+    .error .fault := rfl
+example : pointedMeaning.apply (point false).key (.ofTypes [] []) [] = .error .fault := rfl
+example : pointedMeaning.apply (point false).key (.ofTypes [1] [.bool]) [] = .error .fault := rfl
+
 -- With a domain condition the function has a meaning, which has no value anywhere.
 example : Interpretation (pointed true) where
   checked := by decide +kernel
   carrier := single
   inhabited := fun _ => ⟨()⟩
-  functions := ⟨fun _ _ => none, ()⟩
+  functions := ⟨.guarded rfl fun _ _ => none, ()⟩
   formats := singleFormats
 
 -- And so has the function that takes a value of the type: at a type with no value there is
@@ -407,7 +428,7 @@ example : Interpretation ⟨[], [{ point false with parameters := [.parameter 0 
   checked := by decide +kernel
   carrier := single
   inhabited := fun _ => ⟨()⟩
-  functions := ⟨fun _ arguments => arguments.1, ()⟩
+  functions := ⟨.total fun _ arguments => arguments.1, ()⟩
   formats := singleFormats
 
 end DemonstrandumTests.Semantics.Signature

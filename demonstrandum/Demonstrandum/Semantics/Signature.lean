@@ -2,6 +2,7 @@ module
 
 public import Demonstrandum.Semantics.Spec.Signature
 public import Demonstrandum.Semantics.Value
+public import Demonstrandum.Semantics.Function
 
 /-!
 # Laws of the signature of code
@@ -84,22 +85,32 @@ termination_by structural types => types
 
 end
 
-/-- Every core function has a typed meaning. -/
-theorem typedCore_eq_core : typedCore = Core.vocabulary.functions := rfl
+/-- There is a meaning for each declaration over any inhabited assignment of carriers.
+This witnesses existence only. A particular library must supply its own computations. -/
+theorem functionMeanings_nonempty {carrier : Carriers}
+    (inhabited : ∀ key, Nonempty (carrier key)) :
+    (declarations : List FunctionDecl) → Nonempty (FunctionMeanings carrier declarations)
+  | [] => ⟨()⟩
+  | declaration :: rest => by
+    obtain ⟨others⟩ := functionMeanings_nonempty inhabited rest
+    let pick : FunctionMeaning carrier declaration := {
+      run := fun inputs _ =>
+        if has : (inputs.values.ground declaration.result).hasValue = true then
+          some (Classical.choice (nonemptyAt inhabited _ has))
+        else none
+      defined := by
+        intro inputs _ _ has
+        rw [dite_eq_left has]
+        rfl }
+    exact ⟨pick, others⟩
 
-/-- On arguments that were written from typed values, a function is its typed meaning: the
-reading goes away. This is the one fact that an equation between the interpreter and a
-readable definition needs of a primitive. -/
-theorem Interpretation.apply_encodeAll {vocabulary : Vocabulary} (I : Interpretation vocabulary)
-    (key : Key) (declaration : FunctionDecl) (meaning : FunctionMeaning I.carrier declaration)
-    (found : I.typed? key = some ⟨declaration, meaning⟩) (statics : Statics)
-    (arguments : Arguments I.carrier statics declaration.parameters) :
-    I.apply key statics (encodeAll I.carrier _ arguments) =
-      (inDomain (meaning statics arguments).toOption).map (encode I.carrier _) := by
-  unfold Interpretation.apply
-  simp only [found]
-  rw [decodeAll_encodeAll]
-  rfl
+/-- A checked vocabulary has an interpretation at any inhabited carriers and formats.
+This says nothing about a specific model's laws or the security of its primitives. -/
+theorem interpretation_exists (checked : vocabulary.check = .ok ()) (carrier : Carriers)
+    (inhabited : ∀ key, Nonempty (carrier key)) (formats : Formats carrier) :
+    ∃ I : Interpretation vocabulary, I.carrier = carrier ∧ HEq I.formats formats := by
+  obtain ⟨functions⟩ := functionMeanings_nonempty inhabited vocabulary.functions
+  exact ⟨⟨checked, carrier, inhabited, functions, formats⟩, rfl, HEq.rfl⟩
 
 /-- A kind of oracle message of an interpretation's vocabulary is of data: the vocabulary is
 a checked one. -/

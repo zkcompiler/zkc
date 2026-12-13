@@ -219,18 +219,6 @@ theorem admitsTypes_cons (coin : Key → Bool) (bound : TypeClass) (bounds : Lis
     admitsTypes coin (bound :: bounds) (type :: types) =
       (ofClass coin bound type && admitsTypes coin bounds types) := rfl
 
-/-- Ground types that are admitted as the type parameters of an operation are as many as the
-operation declares. -/
-theorem length_of_admitsTypes {coin : Key → Bool} :
-    (bounds : List TypeClass) → (types : List GroundTy) → admitsTypes coin bounds types = true →
-      types.length = bounds.length
-  | [], [], _ => rfl
-  | _ :: bounds, _ :: types, admitted => by
-    simp only [admitsTypes, Bool.and_eq_true] at admitted
-    simp only [List.length_cons, length_of_admitsTypes bounds types admitted.2]
-  | [], _ :: _, admitted => by simp [admitsTypes] at admitted
-  | _ :: _, [], admitted => by simp [admitsTypes] at admitted
-
 /-- Ground types that are admitted as the type parameters of an operation are each of the
 class that is asked for. -/
 theorem ofClass_of_admitsTypes {coin : Key → Bool} :

@@ -5,6 +5,7 @@ public import Demonstrandum.Theory.Oracle
 public import Demonstrandum.Statement.World
 public import Demonstrandum.Semantics.Spec.Eval
 public import Demonstrandum.Semantics.Signature
+import Demonstrandum.Semantics.Kind
 
 /-!
 # The hearing process of a verifier's program
@@ -17,7 +18,7 @@ run. Where it draws a coin and says it, a coin of the node's type is said. The p
 rejection is a rejection.
 
 The process ends with the program's result, or with none. It has none where the program
-ends with a stop or a fault, and where the program does what a public-coin verifier does not: any other operation
+ends with a stop or a fault, or performs an operation other than hearing or drawing
 before its decision. A statement reads an end with no result by one of two named readings
 of its output relation: for the adversary where the adversary wins by an acceptance
 (`noneForAdversary`), and as a failure where the honest code must accept (`noneAsFailure`).
@@ -35,7 +36,9 @@ at. The program hears the plain value, or the handle value of that label and nam
 value that holds a handle is a rejection, so a handle is heard as an oracle message and in
 no other way, and the handles that the theory counts are the ones that the program has
 heard. The decision is a process that asks: a query of a kind through a handle is a query at
-the handle's label and name, at a position of the label's type.
+the handle's label and name, at an admitted position. The decision and the store share
+the typed request (`Operation.query?`). Every query reaches its continuation with the
+answer to that request (`decidingAt_query`).
 
 The claim of the interaction of code is a typed value: a value of the type of the
 description's claim at the naturals, and the witnesses of the public verifier's roles are
@@ -50,9 +53,8 @@ A program or a decision that ends with no result gives none as the view or as th
 and a decision of no view gives no output. Nothing here turns that into a rejection.
 
 SKELETON: real. Owed: a uniform draw of every coin type as an instance, from the model's
-sampling; the law that the decision of checked code is never ended by the reading of a
-position or of an answer, which here ends it with no output; the handles of a claim, with
-the messages behind them as part of what a game is played at; the interaction of a
+sampling, the handles of a claim with the messages behind them as part of what a game
+is played at, the interaction of a
 description of the store, whose start, program, decision and addresses are here given apart,
 with nothing that says they are of one description; the check
 of a description that its claim and the witnesses of its public verifier are of data; and,
@@ -127,9 +129,10 @@ def hearingOf (I : Interpretation vocabulary) {α : Type} :
 
 /-! ## At names -/
 
-/-- What a decision asks: a position of the message of a label and a name. -/
+/-- A decision can only ask an admitted query. Messages heard at names still range over
+all labels, including labels a verifier would reject. -/
 abbrev Asks (I : Interpretation vocabulary) :=
-  Queries OracleLabel (Name OracleLabel) (PositionOf I) (AnswerOf I)
+  Queries OracleLabel (Name OracleLabel) (QueryPosition I) (AnswerOf I)
 
 /-- What is heard at names, as the value that a program hears: a plain value that holds no
 handle, or the handle value of a label and a name. -/
@@ -144,17 +147,13 @@ with no output. -/
 def decidingAt (I : Interpretation vocabulary) {α : Type} (operation : Operation I)
     (after : El I.carrier operation.reply → OptionT (OracleComp (Asks I)) (Option α)) :
     OptionT (OracleComp (Asks I)) (Option α) :=
-  match operation.declaration.key, encodeAll I.carrier _ operation.arguments with
-  | .ofKind _ .query, [.handle kind naturals types name, position] =>
-    match decode I.carrier (OracleLabel.index vocabulary ⟨kind, naturals, types⟩) position with
-    | none => pure none
-    | some index =>
-      (OptionT.lift (liftM ((Asks I).query ⟨⟨kind, naturals, types⟩, name, index⟩))) >>=
-        fun answer =>
-          match decode I.carrier operation.reply (encode I.carrier _ answer) with
-          | some value => after value
-          | none => pure none
-  | _, _ => pure none
+  match operation.query? with
+  | none => pure none
+  | some query =>
+    (OptionT.lift (liftM ((Asks I).query query))) >>= fun answer =>
+      match decode I.carrier operation.reply (encode I.carrier _ answer) with
+      | some value => after value
+      | none => pure none
 
 /-- At an operation that is no query of a kind, the decision ends with no output. So the
 operations that the decision reads are the ones that the datum's predicate of a public-coin
@@ -164,11 +163,35 @@ theorem decidingAt_of_not_query (I : Interpretation vocabulary) {α : Type}
     (after : El I.carrier operation.reply → OptionT (OracleComp (Asks I)) (Option α))
     (other : InterfaceBound.queries.admits operation.declaration.key = false) :
     decidingAt I operation after = pure none := by
-  unfold decidingAt
-  split
-  · rename_i isQuery _
-    simp [InterfaceBound.admits, isQuery] at other
-  · rfl
+  have absent : operation.query? = none := by
+    unfold Operation.query?
+    split
+    · rename_i isQuery
+      simp [InterfaceBound.admits, isQuery] at other
+    · rfl
+  rw [decidingAt, absent]
+
+/-- At a query, decoding the position and the answer succeeds. The decision forwards
+the same request as the store and resumes with its actual answer. -/
+theorem decidingAt_query (I : Interpretation vocabulary) {α : Type} (operation : Operation I)
+    (after : El I.carrier operation.reply → OptionT (OracleComp (Asks I)) (Option α))
+    {key : Key} (query : operation.declaration.key = .ofKind key .query) :
+    ∃ (request : OracleQuery I) (same : operation.reply = request.1.answer vocabulary),
+      operation.query? = some request ∧
+      decidingAt I operation after =
+        ((OptionT.lift (liftM ((Asks I).query request))) >>= fun answer =>
+          after (cast (congrArg (El I.carrier) same.symm) answer)) := by
+  obtain ⟨request, found, same⟩ := operation.query_exists query
+  refine ⟨request, same, found, ?_⟩
+  rw [decidingAt, found]
+  apply congrArg (fun continuation => (OptionT.lift (liftM ((Asks I).query request))) >>= continuation)
+  funext answer
+  have reads : decode I.carrier operation.reply (encode I.carrier _ answer) =
+      some (cast (congrArg (El I.carrier) same.symm) answer) := by
+    generalize operation.reply = type at same ⊢
+    subst type
+    exact decode_encode _ _ _
+  rw [reads]
 
 /-- The decision of a process: it asks through handles, rejects where the process rejects,
 and gives the result of the process, or none where the process stops or does anything
@@ -189,7 +212,7 @@ result. -/
 def namedInteraction (I : Interpretation vocabulary) {Claim α β : Type}
     (program : Claim → Process I α) (decision : Claim → α → Process I β) :
     NamedInteraction (Val I.carrier) OracleLabel (CoinTypeOf vocabulary) (CoinOf I)
-      (PositionOf I) (AnswerOf I) Claim (Option α) (Option β) where
+      (QueryPosition I) (AnswerOf I) Claim (Option α) (Option β) where
   hearing := fun claim => (hearingOf I (program claim)).reading (heardValue I)
   decision := fun claim view =>
     match view with
@@ -247,7 +270,7 @@ the claim and the transcript, which is the first part of what the program gives.
 def interactionOf (I : Interpretation vocabulary) (start : Start) (verifier decision : Meaning I)
     (naturals addresses : List Nat) (own : ElAll I.carrier start.witnesses) :
     NamedInteraction (Val I.carrier) OracleLabel (CoinTypeOf vocabulary) (CoinOf I)
-      (PositionOf I) (AnswerOf I) (El I.carrier start.claim) (Option (Val I.carrier))
+      (QueryPosition I) (AnswerOf I) (El I.carrier start.claim) (Option (Val I.carrier))
       (Option (Val I.carrier)) :=
   namedInteraction I
     (fun claim => verifier (naturals ++ addresses) (start.given I claim own))

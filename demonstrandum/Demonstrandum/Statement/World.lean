@@ -220,12 +220,11 @@ that names the message by its place among the messages sent, and a query answers
 of the kind (`Interpretation.read`), which is the one holder of what a query answers. So the
 store is no choice of a model: it is built from the interpretation.
 
-A handle is typed by its label, and the store reads a message at the label of the handle
-that asks. A query whose handle names no message of its label has no answer to be read: the
-handle was not the reply of a send in this run. Code has no such handle (a handle is the
-reply of a send or of a receipt of a kind and of nothing else), but a process written by hand
-may, and a world answers every node; the store then answers some value of the reply type,
-which is not computed. -/
+A query carries its label's admission. This says nothing about the origin of its name.
+If there is no stored message of that label at that name, the world still has to answer
+the node. It chooses a value of the reply type in that case. A proof that all answers
+in a run come from stored messages must account for any handles supplied by other code,
+by the initial inputs or by a player. -/
 
 /-- The operations that the store answers: the send and the query of each kind. The receipt
 of a kind is no node of a run of all the roles: the side that hears gets the reply of the
@@ -243,28 +242,28 @@ def Sent.add (I : Interpretation vocabulary) (sent : List (Sent I)) (label : Ora
   (decode I.carrier (label.payload vocabulary) payload).map fun typed =>
     (.handle label.kind label.naturals label.types sent.length, sent ++ [⟨label, typed⟩])
 
-/-- The answer to a query at a label and a name, by the read of the kind. None where the
-name is of no message of the label, or the position does not read at the label. -/
-def Sent.answer (I : Interpretation vocabulary) (sent : List (Sent I)) (label : OracleLabel)
-    (name : Nat) (position : Val I.carrier) : Option (Val I.carrier) :=
-  match sent[name]?, decode I.carrier (label.index vocabulary) position with
-  | some ⟨held, payload⟩, some index =>
+/-- The answer at a name of this label, leaving the messages intact. -/
+def Sent.answer (I : Interpretation vocabulary) (sent : List (Sent I)) (query : OracleQuery I) :
+    Option (Val I.carrier) :=
+  let ⟨label, name, index⟩ := query
+  match sent[name]? with
+  | some ⟨held, payload⟩ =>
     if same : held = label then
       some (encode I.carrier _ (I.read label (same ▸ payload) index))
     else none
-  | _, _ => none
+  | none => none
 
-/-- What the store does at a node, on universal values: the reply and the messages sent
-after it. None where the node is no send and no query of a kind, or has no answer to be
-read. -/
+/-- A send records a message. The store and a verifier's decision extract the same
+typed query from every query node. An absent name or a name of another label has no
+answer in the store. -/
 def Sent.step (I : Interpretation vocabulary) (sent : List (Sent I)) (operation : Operation I) :
     Option (Val I.carrier × List (Sent I)) :=
-  match operation.declaration.key, encodeAll I.carrier _ operation.arguments with
-  | .ofKind kind .send, [payload] =>
-    Sent.add I sent ⟨kind, operation.naturals, operation.types⟩ payload
-  | .ofKind _ .query, [.handle kind naturals types name, position] =>
-    (Sent.answer I sent ⟨kind, naturals, types⟩ name position).map (·, sent)
-  | _, _ => none
+  match operation.declaration.key with
+  | .ofKind kind .send =>
+    match encodeAll I.carrier _ operation.arguments with
+    | [payload] => Sent.add I sent (operation.label kind) payload
+    | _ => none
+  | _ => (operation.query?.bind (Sent.answer I sent)).map (·, sent)
 
 /-- The store: the world of the sends and the queries of every kind of the vocabulary. -/
 noncomputable def World.store (I : Interpretation vocabulary) : World I (storeKeys vocabulary) where

@@ -180,13 +180,13 @@ def interpretation : Interpretation vocabulary where
     · exact ⟨(0 : F)⟩
     · exact ⟨()⟩
   functions :=
-    ((fun _ (left, right, ()) => left && right :
+    ((.total fun _ (left, right, ()) => left && right :
         FunctionMeaning (carrier F) (function key% "bool.and" [.bool, .bool] .bool)),
-     (fun _ (left, right, ()) => same F left right :
+     (.total fun _ (left, right, ()) => same F left right :
         FunctionMeaning (carrier F) (function key% "field.eq" [field, field] .bool)),
-     (fun _ (left, right, ()) => plus F left right :
+     (.total fun _ (left, right, ()) => plus F left right :
         FunctionMeaning (carrier F) (function key% "field.add" [field, field] field)),
-     (fun _ (left, right, ()) => times F left right :
+     (.total fun _ (left, right, ()) => times F left right :
         FunctionMeaning (carrier F) (function key% "field.mul" [field, field] field)), ())
 
 local notation "I" => interpretation F
