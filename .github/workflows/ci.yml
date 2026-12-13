@@ -36,6 +36,8 @@ jobs:
         run: python3 scripts/check_lean_hygiene.py
       - name: Check that `sorry` is only at a listed hole
         run: python3 scripts/check_holes.py
+      - name: Check import layers and dependencies of goal statements
+        run: python3 scripts/check_layers.py
 
   required:
     name: Required CI

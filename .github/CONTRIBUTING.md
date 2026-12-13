@@ -43,9 +43,12 @@ short and topical — `feat/…`, `fix/…`, `docs/…`, `test/…`.
 
 1. Run the checks that the change needs, as the
    [development guide](../docs/development.md) describes. Every change runs
-   `just check`, which is also what CI runs; CI builds nothing. A change to
-   a Lean library also runs `just test`, or the part of it that the change
-   affects, locally. State what you ran and its result in the pull request.
+   `just check`, including the import checks that CI runs. CI builds nothing.
+   Build affected libraries and tests locally with `just test` for Quod and
+   `just test-demonstrandum` for Demonstrandum. For shared semantics, run
+   both suites and include a kernel replay with `just check-sandbox` when
+   the hole list is empty and the sandbox is available. Report the results
+   and any limits on validation in the pull request.
 2. Open the pull request and write its title and body as described below.
    The [pull request template](PULL_REQUEST_TEMPLATE.md) gives the sections.
 3. Respond to review on the branch. What review confirms is fixed in the

@@ -5,7 +5,8 @@
 - [elan](https://github.com/leanprover/elan), which installs the Lean toolchain that
   `lean-toolchain` names.
 - [just](https://github.com/casey/just), which runs the commands below.
-- Python 3 and git for the checks. The scripts use the standard library.
+- Python 3.11 or newer and git for the checks. The layer check uses `tomllib` from the
+  Python standard library.
 
 ## Layout
 
@@ -186,7 +187,7 @@ module of them.
 | `just test` | builds `Quod` and its tests |
 | `just build-demonstrandum` | builds `Demonstrandum`; the first build also builds what it imports of the requirements, which takes long |
 | `just test-demonstrandum` | builds `Demonstrandum` and its tests |
-| `just check` | checks that the tree carries no path reserved for non-public material; the local links, heading fragments and reachability of every Markdown page; that no Lean source that git tracks or would track holds one of the listed commands that log outside `#guard_msgs`, or more than 1,000 lines; that `sorry` appears only at a hole of [the list](holes.md); and that no source of a library holds code that runs when the module is compiled, outside the listed ones. It reads text: it is the first check, and the kernel is the proof |
+| `just check` | runs the public tree guard, checks document links, fragments and reachability, checks tracked and trackable Lean sources for logging commands and the 1,000-line limit, compares holes with [the list](holes.md), checks for unlisted compile-time code in libraries, and runs the import and package checks of `just check-layers`. These are source checks. The kernel checks the proofs |
 | `just check-layers` | checks, with no build, which module imports which: each folder above is a layer that imports the layers its table names and no other, a layer that knows one module of another reaches no other through any import, no module opens the private part of another (`import all`), the statement of a goal reaches only what a person reads to trust a release, every Lean source is a module of a library of the package file, and every library is a default target |
 | `just check-sandbox` | builds the default targets, which are the two libraries and their tests, inside the toolchain's sandbox and replays every declaration through the kernel (`lake check`), which says what axioms they rest on. A declaration that was added without the kernel's check is refused here and nowhere else; so is any hole, so it passes only while no hole is open. It takes minutes and needs `bwrap` |
 
@@ -220,10 +221,10 @@ libraries.
 
 ## CI
 
-The workflow `Check` runs the steps of `just check` on a self-hosted runner, for a pull
-request into `main` or `next` and for a push to either. It builds nothing: a change to a Lean
-library is built locally, and the pull request says what was built. It runs neither
-`just check-layers` nor `just check-sandbox`: they are run locally too, the first with a
-change of an import or a new module, the second when what the libraries and their tests rest
-on is to be shown. Until a run of the second, a closed goal in a test module is known by the
-build and by the axioms that the elaborator recorded.
+The workflow `Check` runs the source checks of `just check`, including the import layers,
+on a self-hosted runner for a pull request into `main` or `next` and for a push to either.
+The workflow builds nothing. Run the affected libraries and tests locally. A change to
+shared semantics should include both test suites and, when the sandbox is available and
+the hole list is empty, `just check-sandbox`. Report the checks and any missing validation
+in the pull request. The build audits recorded axioms. The sandbox check also replays
+declarations through the kernel.

@@ -22,12 +22,13 @@ build-demonstrandum:
 test-demonstrandum:
     lake build --iofail Demonstrandum DemonstrandumTests
 
-# Run the checks that need no build: the public tree, the documents, Lean source hygiene and the holes.
+# Check the public tree, documents, Lean sources, holes and import layers without a build.
 check:
     bash .github/scripts/public-tree-guard.sh
     python3 scripts/check_docs.py
     python3 scripts/check_lean_hygiene.py
     python3 scripts/check_holes.py
+    python3 scripts/check_layers.py
 
 # Check which module imports which, with no build: the layers, private openings, what a goal's statement reaches.
 check-layers:
