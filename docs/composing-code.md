@@ -126,6 +126,8 @@ deployment that restricts encodings or query access needs a comparison with that
 ## Comparing role deployments
 
 A deployment fixes which roles run together and in which order the sides answer.
+[Comparing a link with the program of its union](descriptions.md#compare-separate-and-joint-runs)
+requires a schedule, a law for each allowed exchange of requests and a choice of exit labels.
 A local stop can precede a rejection when the roles run apart. Agreement on acceptance
 then leaves a difference in non-rejection, which counts a missing verdict for the adversary.
 For [coupled runs](../demonstrandum/Demonstrandum/Bridge/Verdict.lean) that preserve the

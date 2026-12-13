@@ -2,6 +2,7 @@ module
 
 import Demonstrandum.Bridge.Verdict
 import Demonstrandum.Semantics.Run
+import Demonstrandum.Semantics.Schedule
 import Demonstrandum.Semantics.Signature
 import Demonstrandum.Semantics.Spec.Eval
 import DemonstrandumTests.Support.KernelRfl
@@ -120,6 +121,21 @@ def together (b : Bool) := observe world (run [0] (play b) [([1, 2], both)])
 theorem exits :
     apart world false = .error .stop ∧ together world false = .error .reject := by
   constructor <;> kernel_rfl
+
+-- Even allowing every exchange cannot justify the same exit labels here.
+example (allowed : Operation model → Operation model → Prop) :
+    ¬ Schedule allowed id (fun _ _ => True)
+      (run [0] (play false) [([1], first), ([2], second)])
+      (run [0] (play false) [([1, 2], both)]) := by
+  intro steps
+  let answers : Handler :=
+    ⟨fun op => Classical.choice (nonempty_of_hasValue model op.reply op.hasReply)⟩
+  have same := Schedule.observe_eq (γ := Bool) answers (fun _ _ _ => by rfl) steps
+    (fun _ => true) (fun _ => true) (fun e => notRejected (.error e : Except Ending Unit))
+    (fun _ _ _ => rfl)
+  have impossible : true = false :=
+    Eq.trans (by kernel_rfl) (same.trans (by kernel_rfl))
+  contradiction
 
 theorem success :
     apart world true = .ok (result true 1, [result true 1, result true 1]) ∧

@@ -50,6 +50,9 @@ import Demonstrandum.Semantics.Checked.Reads
 import Demonstrandum.Semantics.Checked.SafeLaws
 import Demonstrandum.Semantics.Spends
 import Demonstrandum.Semantics.Steps
+import Demonstrandum.Semantics.Packing
+import Demonstrandum.Semantics.Schedule
+import Demonstrandum.Semantics.JointRun
 import Demonstrandum.Semantics.Cost
 import Demonstrandum.Semantics.Function
 import Demonstrandum.Semantics.Format
@@ -90,6 +93,7 @@ import Quod.Store.Graph
 import Quod.Store.Link
 import Quod.Description.Decision
 import Quod.Description.Linked
+import Quod.Description.Packing
 import Quod.Description.Program
 import Quod.Description.Project
 import Quod.Description.Scope

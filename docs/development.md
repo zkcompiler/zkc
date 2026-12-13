@@ -67,6 +67,7 @@ and no other; a proof is never published.
 | `Quod.Description.Program`, `Decision` | live code for a group and offline code on a transcript |
 | `Quod.Description.Project` | the requested definition and the corresponding sequence of child requests |
 | `Quod.Description.Linked` | contracts after substitution, a bound protocol environment and its reference emission |
+| `Quod.Description.Packing` | select complementary groups and adapt positional witnesses to a single tuple |
 | `Quod.Store.Graph` | items and names, exact depth-first coverage and error witnesses, replay from the completed items, and dependency order on a closed acyclic component |
 | `Quod.Store.Binding` | the relation between a stored instance and code in hand, and why it rules out reachable cycles |
 | `Quod.Store.Table` | check open items and bind definitions, packages and protocols in dependency order |
@@ -110,6 +111,9 @@ The folders of `Quod`, each importing only the ones above it:
 | `Demonstrandum.Semantics.Spec.Kind` | type lookup by label, admission carried by a query position, a typed request shared by decisions and the message store, and the read by the named function |
 | `Demonstrandum.Semantics.Spec.Exits` | the run of a computation with the three ends of a run (a rejection, a stop, and a fault, which is the interpreter's refusal of code that no check accepts), and how its outcome is read |
 | `Demonstrandum.Semantics.Run` | the run of an interaction: one side that asks and the sides that answer it, each a set of roles with its program; the run of two sides is the run with one side that answers |
+| `Demonstrandum.Semantics.Schedule` | comparisons of processes under explicit laws for exchanging requests and observing exits |
+| `Demonstrandum.Semantics.JointRun` | the conditional comparison of a linked pair of groups with the program of their union |
+| `Demonstrandum.Semantics.Packing` | preservation of a live process by the witness adapter |
 | `Demonstrandum.Semantics.Exits` | the equations of a run with exits |
 | `Demonstrandum.Semantics.Steps` | one step of each recursion of the interpreter at each form of the code, by `rfl`: what a proof about the meaning of code rewrites by, where it would otherwise unfold the recursion |
 | `Demonstrandum.Semantics.Branch` | the law of a branch on a Boolean that is not known: the arm of the Boolean |

@@ -1,6 +1,7 @@
 module
 
-meta import Quod.Store.Programs
+meta import QuodTests.Support.ProtocolStore
+meta import QuodTests.Support.Deployment
 meta import QuodTests.Description.Calls
 meta import QuodTests.Description.Sumcheck
 
@@ -14,22 +15,9 @@ at any required edge invalidates even an empty batch of requests.
 
 namespace QuodTests.Store.Programs
 
-open Quod.Datum QuodTests.Description.Calls
+open Quod.Datum QuodTests.Description.Calls QuodTests.ProtocolStore
 
 meta section
-
-def name (s : String) : Digest := .of "protocol" s.toUTF8
-def raw (s : String) : Digest := name ("open " ++ s)
-def edge (s : String) (args : List Size := []) : Filler := ⟨name s, args⟩
-def entry := name "main"
-
-def instanceOf (s : String) (slots : List Filler := []) (protocols : List Filler := [])
-    (families : List Ty := []) (bindings : List (List OperationKey) := [])
-    (packages : List Filler := []) : Digest × Item :=
-  (name s, .linked ⟨raw s, 0, families, bindings, slots, packages, protocols⟩)
-
-def item (s : String) (d : Def) (slots : List Filler := []) : List (Digest × Item) :=
-  [instanceOf s slots, (raw s, .definition d)]
 
 def allViews (g : Store) (v : Vocabulary := words) : Bool :=
   (g.programs v entry requests).isSome && (g.resolve v entry).isNone
@@ -213,6 +201,25 @@ open QuodTests.Description.Sumcheck in
 open QuodTests.Description.Sumcheck in
 #guard fails (productStore false false (some [[query], [], [Core.send.key]]))
   (.bindings entry) vocabulary
+
+-- Both versions bind. Only the plain terminal has a provider in this deployment.
+open QuodTests.Description.Sumcheck QuodTests.Deployment in
+#guard [false, true].all fun plain => [false, true].all fun sample =>
+  let store := productStore plain sample
+  let v := extend vocabulary
+  (store.programsFor v entry Description.sides).isSome &&
+    (match deploy v store entry with
+     | none => !plain
+     | some pair => plain && pair.prover.signature.naturals == 3 &&
+         pair.verifier.signature.naturals == 3)
+
+open QuodTests.Description.Thread QuodTests.Deployment in
+#guard (deploy (extend vocabulary) (small schnorr check) entry).isSome
+
+-- The same root allows an empty live group but has no designated verifier.
+open QuodTests.Deployment in
+#guard (shared.programsFor byteVocabulary entry Description.sides).isSome &&
+  (deploy byteVocabulary shared entry).isNone
 
 /-! ## Sharing
 
