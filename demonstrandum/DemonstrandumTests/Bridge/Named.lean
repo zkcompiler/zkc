@@ -1,6 +1,7 @@
 module
 
-import Demonstrandum.Bridge.Reading
+import Demonstrandum.Bridge.Decision
+import Demonstrandum.Semantics.Checked.Safe
 import Demonstrandum.Semantics.Types.Size
 import DemonstrandumTests.Support.KernelRfl
 
@@ -181,5 +182,154 @@ example : ((namedInteraction I (fun (_ : Unit) => verifier I) fun _ view => stop
     () (some (⟨7⟩, true, false))).run = pure (some none) := rfl
 example : ((namedInteraction I (fun (_ : Unit) => verifier I) fun _ view => drawing I view).decision
     () (some (⟨7⟩, true, false))).run = pure (some none) := rfl
+
+/-! ## Adaptive decisions over stored handles -/
+
+def numbers : OracleLabel := ⟨table.key, [3], [.nat]⟩
+
+def entries (bits : Fin 2 → Bool) (values : Fin 3 → Nat) : List (Sent I) :=
+  [⟨two, bits⟩, ⟨numbers, values⟩]
+
+def adaptive : Process I Nat := do
+  let bit : Bool ← perform (asks I 2 ⟨0⟩ 1)
+  let value : Nat ← perform (asksTable I ⟨1⟩ (if bit then 2 else 0))
+  pure value
+
+theorem usesEntries (bits : Fin 2 → Bool) (values : Fin 3 → Nat) :
+    ReadsFrom (entries I bits values) (adaptive I) := by
+  apply ReadsFrom.query (op := asks I 2 ⟨0⟩ 1)
+    (request := ⟨two, 0, (1 : Fin 2), rfl⟩) rfl (payload := bits) rfl
+  let bit : Bool := I.read two bits ⟨(1 : Fin 2), rfl⟩
+  let pos : Fin 3 := if bit then 2 else 0
+  have query := (asksTable I ⟨1⟩ pos).query_of_arguments (key := table.key) rfl 1 pos rfl
+  exact ReadsFrom.perform query (payload := values) rfl
+
+-- Both queries may be used again later, without re-sending the messages.
+example (bits : Fin 2 → Bool) (values : Fin 3 → Nat) :
+    ReadsFrom (entries I bits values) (adaptive I >>= fun _ => adaptive I) :=
+  (usesEntries I bits values).bind (fun _ => usesEntries I bits values)
+
+-- Any salts and any later messages are allowed, including a different extension in
+-- the real and the ideal experiment.
+example (bits : Fin 2 → Bool) (values : Fin 3 → Nat) (later : List (Sent I))
+    (tail : Handles OracleLabel (Salted (fun _ => Nat) (PayloadOf I))) (a b : Nat) :
+    ∃ result,
+      ((World.store I).runIn (confine I (storeKeys vocabulary) (adaptive I))).run
+        (entries I bits values ++ later) = pure (result, entries I bits values ++ later) ∧
+      (accepts result = true ↔ ∃ value,
+        (idealInteraction I (fun _ => Nat) (fun _ : Unit => pure ())
+          (fun _ _ => adaptive I)).accepts ()
+          (some (), ⟨two, a, bits⟩ :: ⟨numbers, b, values⟩ :: tail) (some value)) := by
+  obtain ⟨result, ran, observed⟩ := ReadsFrom.idealInteraction
+    (fun _ : Unit => (pure () : Process I Unit)) (fun _ _ => adaptive I) () ()
+    (usesEntries I bits values)
+  have outputs := observed (S := fun _ => Nat)
+    (⟨two, a, bits⟩ :: ⟨numbers, b, values⟩ :: tail) ⟨Sent.ofHandles tail, rfl⟩
+  exact ⟨result, ran later, (decisionResult_observations result _ outputs).2⟩
+
+-- A dangling handle on a path that the table rules out does not matter.
+def conditional : Process I Bool := do
+  let value : Nat ← perform (asksTable I ⟨0⟩ 2)
+  if value == 0 then pure true else perform (asks I 2 ⟨7⟩ 0)
+
+example : ReadsFrom (I := I) [⟨numbers, fun _ : Fin 3 => (0 : Nat)⟩] (conditional I) := by
+  apply ReadsFrom.query (op := asksTable I ⟨0⟩ 2)
+    (request := ⟨numbers, 0, (2 : Fin 3), rfl⟩) rfl (payload := fun _ : Fin 3 => (0 : Nat)) rfl
+  exact .pure true
+
+-- In contrast, an actual lookup of a missing name or a wrong label rejects at the
+-- ideal table. The total world chooses an answer and this process ignores it.
+def ignoring : Process I Bool := do
+  let _ : Bool ← perform (asks I 2 ⟨0⟩ 1)
+  pure true
+
+def atNames :=
+  idealInteraction I (fun _ => Unit) (fun _ : Unit => (pure () : Process I Unit))
+    (fun _ _ => ignoring I)
+
+theorem absent (output : Option Bool) :
+    ¬ (atNames I).accepts () (some (), []) output := by
+  change none ≠ some output
+  simp
+
+example (output : Option Bool) (values : Fin 3 → Nat) :
+    ¬ (atNames I).accepts () (some (), [⟨numbers, (), values⟩]) output := by
+  change none ≠ some output
+  simp
+
+theorem missing :
+    ((World.store I).runIn (confine I (storeKeys vocabulary) (ignoring I))).run [] =
+      pure (.ok true, []) := by
+  kernel_rfl
+
+example (values : Fin 3 → Nat) :
+    ((World.store I).runIn (confine I (storeKeys vocabulary) (ignoring I))).run
+        [⟨numbers, values⟩] = pure (.ok true, [⟨numbers, values⟩]) := by
+  kernel_rfl
+
+-- Successful execution against the total store alone does not entail ideal acceptance.
+example : ¬ ReadsFrom [] (ignoring I) := by
+  intro access
+  apply absent I (some true)
+  exact (idealInteraction_accepts_value_iff (I := I) (Salt := fun _ => Unit) []
+    (fun _ : Unit => pure ()) (fun _ _ => ignoring I) () () true).mpr ⟨access, missing I⟩
+
+-- Giving the same decision a message at the right name and label suffices. The
+-- converse recovers the actual access and result from an accepted value alone.
+theorem validName (bits : Fin 2 → Bool) :
+    (atNames I).accepts () (some (), [⟨two, (), bits⟩]) (some true) := by
+  apply (idealInteraction_accepts_value_iff (I := I) (Salt := fun _ => Unit)
+    [⟨two, (), bits⟩] (fun _ : Unit => pure ()) (fun _ _ => ignoring I) () () true).mpr
+  constructor
+  · exact ReadsFrom.query (op := asks I 2 ⟨0⟩ 1)
+      (request := ⟨two, 0, (1 : Fin 2), rfl⟩) rfl (payload := bits) rfl (.pure true)
+  · kernel_rfl
+
+example (handles : Handles OracleLabel (Salted (fun _ => Unit) (PayloadOf I))) (value : Bool)
+    (accepted : (atNames I).accepts () (some (), handles) (some value)) :
+    ReadsFrom (Sent.ofHandles handles) (ignoring I) ∧
+      ((World.store I).runIn (confine I (storeKeys vocabulary) (ignoring I))).run
+        (Sent.ofHandles handles) = pure (.ok value, Sent.ofHandles handles) :=
+  (idealInteraction_accepts_value_iff handles (fun _ : Unit => pure ())
+    (fun _ _ => ignoring I) () () value).mp accepted
+
+/-! ## A typed handle can still name no message
+
+The definition below ignores the reply, just like `ignoring`. The handle has the
+right kind and size. The type alone says nothing about the contents of this store. -/
+
+def ignoreReply : Def where
+  vocabulary := vocabulary
+  families := []
+  interfaces := []
+  slots := []
+  packages := []
+  signature := ⟨0, [.handle word.key [.literal 2] [], .bounded (.literal 2)],
+    .bool, ⟨[(word.operation .query).key], []⟩⟩
+  body := .mk [.op .bool (word.operation .query).key ⟨[.literal 2], []⟩ [1, 0],
+    .compute .bool (.boolean true)] 0
+
+def code : Resolved := .mk ignoreReply 0 [] [] [] []
+
+example : code.checked vocabulary = true ∧ code.linked vocabulary = true ∧
+    code.signature.interface.keys.all InterfaceBound.queries.admits = true := by decide +kernel
+
+def arguments : List (Val I.carrier) := [.handle word.key [2] [] 0, .nat 1]
+
+example : ReadsAll I (groundAll [] [] [] code.signature.parameters) (arguments I) := rfl
+
+example : meaning I code [] (arguments I) = (ignoring I >>= fun b => pure (Val.bool b)) := by
+  kernel_rfl
+
+example :
+    ((World.store I).runIn (confine I (storeKeys vocabulary)
+      (meaning I code [] (arguments I)))).run [] = pure (.ok (.bool true), []) := by
+  kernel_rfl
+
+example (output : Option (Val I.carrier)) :
+    ¬ (idealInteraction I (fun _ => Unit) (fun _ : Unit => pure ())
+      (fun _ _ => meaning I code [] (arguments I))).accepts () (some (), []) output := by
+  change none ≠ some output
+  simp
 
 end DemonstrandumTests.Bridge.Named

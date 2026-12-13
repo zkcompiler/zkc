@@ -281,6 +281,25 @@ theorem Operation.query_exists (operation : Operation I) {key : Key}
   obtain ⟨reply, name, index, encoded⟩ := operation.query_shape query
   exact ⟨_, operation.query_of_arguments query name index encoded, reply⟩
 
+/-- A typed request comes only from a query node. -/
+theorem Operation.key_of_query (operation : Operation I) {request : OracleQuery I}
+    (asked : operation.query? = some request) :
+    ∃ key, operation.declaration.key = .ofKind key .query := by
+  unfold Operation.query? at asked
+  split at asked
+  · exact ⟨_, by assumption⟩
+  · contradiction
+
+/-- The answer to the extracted request is of the node's reply type. -/
+theorem Operation.reply_of_query (operation : Operation I) {request : OracleQuery I}
+    (asked : operation.query? = some request) :
+    operation.reply = request.1.answer vocabulary := by
+  obtain ⟨_, query⟩ := operation.key_of_query asked
+  obtain ⟨_, found, same⟩ := operation.query_exists query
+  rw [asked, Option.some.injEq] at found
+  subst found
+  exact same
+
 end
 
 end Demonstrandum

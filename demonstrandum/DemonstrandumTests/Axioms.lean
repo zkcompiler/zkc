@@ -25,6 +25,7 @@ import Demonstrandum.Theory.Oracle
 import Demonstrandum.Theory.Route
 import Demonstrandum.Theory.StateRestoration
 import Demonstrandum.Bridge.Reading
+import Demonstrandum.Bridge.Decision
 import Demonstrandum.Statement.World
 import Demonstrandum.Theory.StateRestoration.Bound
 import Demonstrandum.Theory.StateRestoration.TableRuns

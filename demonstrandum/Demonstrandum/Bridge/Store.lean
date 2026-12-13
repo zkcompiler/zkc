@@ -1,7 +1,7 @@
 module
 
 public import Demonstrandum.Statement.World
-import Demonstrandum.Semantics.Kind
+public import Demonstrandum.Semantics.Kind
 
 /-!
 # One send and one query in the message store
@@ -65,6 +65,52 @@ theorem World.store_send (sent : List (Sent I)) {key : Key}
   simp only [Sent.add, decode_encode]
   rfl
 
+/-- A query can be routed to the store. -/
+theorem Operation.within_store {op : Operation I} {request : OracleQuery I}
+    (asked : op.query? = some request) : within (storeKeys vocabulary) op = true := by
+  obtain ⟨key, query⟩ := op.key_of_query asked
+  obtain ⟨kind, found, _⟩ := op.declared_kind query
+  have same : kind.key = key := by simpa using List.find?_some found
+  rw [within, query, List.contains_iff_mem]
+  exact List.mem_flatMap.mpr ⟨kind, List.mem_of_find?_eq_some found, by simp [same]⟩
+
+/-- The answer of the reader at the reply type expected by the continuation. -/
+def Operation.storedReply (op : Operation I) {request : OracleQuery I}
+    (asked : op.query? = some request) (payload : PayloadOf I request.1) :
+    El I.carrier op.reply :=
+  cast (congrArg (El I.carrier) (op.reply_of_query asked).symm)
+    (I.read request.1 payload request.2.2)
+
+theorem Operation.encode_storedReply (op : Operation I) {request : OracleQuery I}
+    (asked : op.query? = some request) (payload : PayloadOf I request.1) :
+    encode I.carrier _ (op.storedReply asked payload) =
+      encode I.carrier _ (I.read request.1 payload request.2.2) := by
+  suffices ∀ type (same : type = request.1.answer vocabulary),
+      encode I.carrier type (cast (congrArg (El I.carrier) same.symm)
+        (I.read request.1 payload request.2.2)) =
+        encode I.carrier _ (I.read request.1 payload request.2.2) from
+    this _ (op.reply_of_query asked)
+  rintro _ rfl
+  rfl
+
+/-- At a request for a stored message, the actual handler gives the typed answer and
+leaves the message list unchanged. -/
+theorem World.store_read {op : Operation I} {request : OracleQuery I}
+    (asked : op.query? = some request) {sent : List (Sent I)}
+    {payload : PayloadOf I request.1}
+    (held : sent[request.2.1]? = some ⟨request.1, payload⟩) :
+    ((World.store I).handler ⟨op, Operation.within_store asked⟩).run sent =
+      pure (op.storedReply asked payload, sent) := by
+  obtain ⟨_, query⟩ := op.key_of_query asked
+  have step : Sent.step I sent op =
+      some (encode I.carrier _ (op.storedReply asked payload), sent) := by
+    rw [op.encode_storedReply asked, Sent.step, query]
+    dsimp only
+    rw [asked, Option.bind_some, Sent.answer_at sent held]
+    rfl
+  simp [World.store, step]
+  rfl
+
 /-- The handler answers an admitted query by the label's reader whenever the name
 designates a message of that label. No other message is consumed or changed. -/
 theorem World.store_query {key : Key}
@@ -78,14 +124,8 @@ theorem World.store_query {key : Key}
           (encode I.carrier _ (I.read (operation.val.label key) payload
             ⟨index, operation.val.admitted_query query⟩)) sent := by
   intro name index encoded sent payload held
-  have reply := (operation.val.query_shape query).1
-  apply returns_of_step operation sent sent (I.read (operation.val.label key) payload
-    ⟨index, operation.val.admitted_query query⟩) reply
-  rw [Sent.step, query]
-  dsimp only
-  rw [operation.val.query_of_arguments query name index encoded, Option.bind_some,
-    Sent.answer_at sent held]
-  rfl
+  have asked := operation.val.query_of_arguments query name index encoded
+  exact ⟨_, operation.val.encode_storedReply asked payload, World.store_read asked held⟩
 
 end
 

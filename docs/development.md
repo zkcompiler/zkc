@@ -14,7 +14,7 @@
 | `lakefile.toml`, `lake-manifest.json`, `lean-toolchain` | the one Lake package of the repository: its libraries, its two requirements (mathlib and the probability library VCVio, at pinned revisions) and the toolchain |
 | `quod/` | the source folder of the library `Quod` and of its tests (`QuodTests`); they import nothing of the requirements |
 | `demonstrandum/` | the source folder of the library `Demonstrandum`, which imports `Quod` and the requirements, and of its tests (`DemonstrandumTests`) |
-| `docs/` | the documentation index, this guide and the list of holes |
+| `docs/` | the index, this guide, [composing checked code](composing-code.md) and the list of holes |
 | `scripts/` | the document checker, the Lean source check, the check of holes and the check of layers |
 | `.github/` | the contribution guide, the pull request template and CI |
 
@@ -141,6 +141,7 @@ The folders of `Quod`, each importing only the ones above it:
 | `Demonstrandum.Theory.StateRestoration.BadCells` | the cells at which a round-by-round predicate does not go back: a winning run asks one, and a cell is one with at most the ratio times its error |
 | `Demonstrandum.Theory.StateRestoration.Bound` | the route from round by round to state restoration, proved |
 | `Demonstrandum.Theory.Route.Carried` | a game carried onto another by a translation of its queries, a map of states and a map of what a player gives: the two plays are one, and a player within a budget is carried within a budget of the other game's classes; a handler under a world as one handler; the advantage of a search game as its play and its referee |
+| `Demonstrandum.Bridge.Decision` | agreement under valid adaptive reads, salts and additional messages, and the exact condition for returning a value in the ideal interaction |
 | `Demonstrandum.Bridge.Store` | a send appends its own payload and returns its handle, and a query at a stored name of the same label returns the reader’s answer without changing the store |
 | `Demonstrandum.Bridge.Verdict` | transferring non-rejection on coupled runs, including the loss when one side stops or faults where the other rejects |
 | `Demonstrandum.Bridge.Worlds` | the equations of one operation through a world: two worlds side by side, a narrowed world, a world through a lens, a process kept to its interface, and a run with exits |
@@ -162,7 +163,7 @@ The folders of `Demonstrandum`:
 | `Semantics` beside `Spec` | what is proved about the meaning, with the law of checked code under `Checked`, and the run of several sides |
 | `Statement` | the worlds, the model, the games of the properties over a scheme's code, and the statement of a goal |
 | `Theory` | the theory of interactions, over games and with no code: a module directly under it holds definitions, and the folder of the same name holds what is proved about them |
-| `Bridge` | what joins code to the theory: the hearing process of a verifier's program, the equations of an operation through a world, and the statement of a goal from a route |
+| `Bridge` | what joins code to the theory, including the hearing process, decisions over stored messages, verdicts, operations through a world and the statement of a goal from a route |
 
 The modules under `Semantics` do not import `Demonstrandum.Probability`, and no module under
 `Theory` imports one under `Semantics`, `Statement` or `Bridge`. The table of what each folder
