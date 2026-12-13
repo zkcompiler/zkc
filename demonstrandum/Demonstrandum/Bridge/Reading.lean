@@ -2,7 +2,8 @@ module
 
 public import Quod.Description.Description
 public import Demonstrandum.Theory.Oracle
-public import Demonstrandum.Statement.World
+public import Demonstrandum.Statement.Messages
+public import Demonstrandum.Statement.Sampling
 public import Demonstrandum.Semantics.Spec.Eval
 public import Demonstrandum.Semantics.Signature
 import Demonstrandum.Semantics.Kind

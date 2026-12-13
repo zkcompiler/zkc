@@ -4,6 +4,7 @@ import Demonstrandum.Semantics.Spec.Kind
 import DemonstrandumTests.Support.KernelRfl
 import DemonstrandumTests.Support.Unwritten
 import Demonstrandum.Semantics.Kind
+import Demonstrandum.Statement.Messages
 
 /-! The read of a kind of oracle message: the typed meaning of the function that the kind
 names, total at every admitted label, and what a call of the same key computes. -/
@@ -199,5 +200,10 @@ example (items : Fin 3 → Nat) (i : Fin 3) :
         [encode core.carrier (.sequence 3 fun _ => .nat) items, .nat i.val] =
       .ok (.nat (items i)) :=
   core.apply_label (blockAt 19) block rfl items ⟨i, rfl⟩
+
+-- Projection to identical reader arguments must not allow a different row.
+example (items : Fin 3 → Nat) :
+    Sent.answer core [⟨blockAt 19, items⟩] ⟨blockAt 21, 0, (0 : Fin 3), rfl⟩ = none := by
+  kernel_rfl
 
 end DemonstrandumTests.Semantics.Kind

@@ -139,8 +139,11 @@ The folders of `Quod`, each importing only the ones above it:
 | `Demonstrandum.Semantics.Checked.Congruence` | equality of processes and installed handlers for checked bodies under families agreeing at their declared arities, and replacement of fillers with equal meanings at the same leading sizes |
 | `Demonstrandum.Semantics.Checked.Law` | the law of checked code: the meaning of checked code in hand and of a checked package in hand, under an interpretation of the vocabulary in which the code is checked, never ends with a fault, stays within the interface of its signature and gives a value that reads at its result; by induction on the tree |
 | `Demonstrandum.Semantics.Checked.Description` | effects of checked instances of the projected verifier and decision under the actual bindings |
-| `Demonstrandum.Statement.World` | what answers the operations that a game leaves open: the wire, the draws, the store of the oracle messages (built from the interpretation, answering a query by the read of the kind), idealized operations; and an adversary |
-| `Demonstrandum.Statement.Model` | a model of a vocabulary, whose world closes a run of all the roles, with the oracle messages that it sends |
+| `Demonstrandum.Statement.World` | total services, restriction to an interface, routing and adversaries |
+| `Demonstrandum.Statement.Sampling` | the public wire and sampling of verifier coins and private draws |
+| `Demonstrandum.Statement.Messages` | the ordered table of typed messages, sends and lookup by position and full label |
+| `Demonstrandum.Statement.Execution` | how a player and code share state, how code accesses the table and how a fault retains the effects of the prefix |
+| `Demonstrandum.Statement.Model` | a model of a vocabulary with its services and state |
 | `Demonstrandum.Statement.Games` | the games of the properties over the code that a scheme holds: soundness and completeness, with what a player asks and how an end with no verdict is read |
 | `Demonstrandum.Statement.GoalStatement` | the statement of a goal of a scheme |
 | `Demonstrandum.Theory.Interaction` | a public-coin interaction as a hearing process over any heard values and coin types, a path, the drawing of a block's coins from one seed with its ratio, the two readings of an end with no result, and the round-by-round notion with the backward maps of knowledge |
@@ -159,7 +162,7 @@ The folders of `Quod`, each importing only the ones above it:
 | `Demonstrandum.Bridge.Decision` | agreement under valid adaptive reads, salts and additional messages, and the exact condition for returning a value in the ideal interaction |
 | `Demonstrandum.Bridge.Store` | a send appends its own payload and returns its handle, and a query at a stored name of the same label returns the reader’s answer without changing the store |
 | `Demonstrandum.Bridge.Verdict` | transferring non-rejection on coupled runs, including the loss when one side stops or faults where the other rejects |
-| `Demonstrandum.Bridge.Worlds` | the equations of one operation through a world: two worlds side by side, a narrowed world, a world through a lens, a process kept to its interface, and a run with exits |
+| `Demonstrandum.Bridge.Worlds` | service composition, state equations, sequential execution and exits |
 | `Demonstrandum.Theory.Line.Route` | the route of a line, from the non-interactive game to state restoration, proved by carrying the first game onto the second |
 | `Demonstrandum.Theory.Oracle.Salt` | the round-by-round record of an ideal interaction at every salt, with the lemmas that neither the hearing process nor the decision reads a salt |
 | `Demonstrandum.Bridge.Goal` | the statement of a goal from a route of the game of its property |

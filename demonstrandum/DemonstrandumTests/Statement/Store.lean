@@ -1,6 +1,7 @@
 module
 
-import Demonstrandum.Statement.Model
+import Quod.Datum.Check.Code
+import Demonstrandum.Statement.Games
 import Demonstrandum.Semantics.Run
 import Demonstrandum.Semantics.Kind
 import Demonstrandum.Bridge.Reading
@@ -102,7 +103,7 @@ example : model.provides =
 -- from the message that its handle names: the table by the core function, the word by the
 -- unit's function, which reads from the end.
 example (bits : Fin 3 → Bool) (items : Fin 2 → Nat) :
-    model.world.run (confine interpretation model.provides (run bits items)) =
+    Execution.observe model.services (run bits items) =
       pure (.ok (items 1, bits 2)) := by
   kernel_rfl
 
@@ -163,13 +164,13 @@ def asker : Process interpretation Bool := do
   perform (askWord handle 0)
 
 example (bits : Fin 3 → Bool) :
-    model.world.run (confine interpretation model.provides (link [0] [1] (sender bits) asker)) =
+    Execution.observe model.services (link [0] [1] (sender bits) asker) =
       pure (.ok ((), bits 2)) := by
   kernel_rfl
 
 -- A side alone, whose receipt nothing replies, is not closed: the receipt of a kind is no
 -- operation of the model's world.
-example : model.world.run (confine interpretation model.provides asker) =
+example : Execution.observe model.services asker =
     pure (.error .fault) := by
   kernel_rfl
 
@@ -206,9 +207,90 @@ example (bits : Fin 3 → Bool) (plain : Bool) :
 -- The same decision in a run, under the model's world, after the same word was sent: the
 -- store answers by the same read.
 example (bits : Fin 3 → Bool) (plain : Bool) :
-    model.world.run (confine interpretation model.provides (do
+    Execution.observe model.services (do
       let handle : Handle key% "word" [3] [] ← perform (sendWord bits)
-      decision (handle, plain))) = pure (.ok (bits 2 == plain)) := by
+      decision (handle, plain)) = pure (.ok (bits 2 == plain)) := by
   kernel_rfl
+
+/-! ## A checked entry with a dependent query -/
+
+def lookupEntry : Resolved :=
+  .mk {
+    vocabulary := vocabulary
+    families := []
+    interfaces := []
+    slots := []
+    packages := []
+    signature := ⟨1, [.sequence .nat (.parameter 0), .bounded (.parameter 0)], .nat,
+      ⟨[(table.operation .send).key, (table.operation .query).key], []⟩⟩
+    body := .mk [
+      .op (.handle table.key [.parameter 0] [.nat]) (table.operation .send).key
+        ⟨[.parameter 0], [.nat]⟩ [1],
+      .op .nat (table.operation .query).key ⟨[.parameter 0], [.nat]⟩ [0, 1]] 0
+  } 0 [] [] [] []
+
+example : lookupEntry.checked vocabulary = true := by decide +kernel
+
+example (first second : Nat) :
+    (model.runs lookupEntry [2] [.sequence #[.nat first, .nat second], .nat 1]).run'
+      model.world.initial = pure (.ok (.nat second)) := by kernel_rfl
+
+/-! ## Faults, exits and writable processes -/
+
+def followedBy (items : Fin 2 → Nat) (next : Process interpretation Bool) :
+    Process interpretation Bool := do
+  let _ ← perform (sendTable items)
+  next
+
+def tableState (items : Fin 2 → Nat) : Execution.State model.services :=
+  ⟨[⟨⟨table.key, [2], [.nat]⟩, items⟩], model.services.initial⟩
+
+theorem afterSend (items : Fin 2 → Nat) (next : Process interpretation Bool) :
+    (Execution.run model.services (followedBy items next)).run (Execution.initial model.services) =
+      (Execution.run model.services next).run (tableState items) := by
+  obtain ⟨_, _, step⟩ := Execution.run_send (op := sendTable items) model.services
+    (key := table.key) rfl items rfl (fun _ => next) (Execution.initial model.services)
+  exact step
+
+-- The second send would change the table if the continuation ran.
+example (items : Fin 2 → Nat) :
+    (Execution.run model.services (followedBy items (do
+      let _ ← perform (askWord ⟨0⟩ 2)
+      followedBy items (pure true)))).run (Execution.initial model.services) =
+        pure (.error .fault, tableState items) := by
+  rw [afterSend]
+  kernel_rfl
+
+example (items : Fin 2 → Nat) (which : Ending) :
+    (Execution.run model.services (followedBy items (exit which))).run
+      (Execution.initial model.services) = pure (.error which, tableState items) := by
+  rw [afterSend]
+  kernel_rfl
+
+def badLength : Operation interpretation :=
+  ⟨table.operation .query, [3], [.nat], rfl, (⟨0⟩, (0 : Fin 3), ())⟩
+
+def badType : Operation interpretation :=
+  ⟨table.operation .query, [2], [.bool], rfl, (⟨0⟩, (0 : Fin 2), ())⟩
+
+example (items : Fin 2 → Nat) :
+    Execution.observe model.services (followedBy items (perform badLength >>= fun _ => pure true)) =
+      pure (.error .fault) := by kernel_rfl
+
+example (items : Fin 2 → Nat) :
+    Execution.observe model.services (followedBy items (perform badType >>= fun _ => pure true)) =
+      pure (.error .fault) := by kernel_rfl
+
+-- A sender can succeed in code. The ideal decision has no write operation.
+example (items : Fin 2 → Nat) :
+    Execution.observe model.services (followedBy items (pure true)) = pure (.ok true) := by
+  kernel_rfl
+
+example (items : Fin 2 → Nat) :
+    ¬ (idealInteraction interpretation (fun _ => Unit)
+      (fun _ : Unit => (pure () : Process interpretation Unit))
+      (fun _ _ => followedBy items (pure true))).accepts () (some (), []) (some true) := by
+  change some none ≠ some (some true)
+  simp
 
 end DemonstrandumTests.Statement.Store

@@ -1,6 +1,7 @@
 module
 
-public import Demonstrandum.Statement.World
+public import Demonstrandum.Statement.Execution
+public import Demonstrandum.Statement.Sampling
 public import Demonstrandum.Game
 
 /-!
@@ -12,20 +13,10 @@ implementations by name, and the games of the problems by key. A statement takes
 it has no other argument that a claim chooses. Which model a claim may name is a rule of the
 gate: the one registered for the units of the scheme.
 
-The store of the oracle messages is no entry of a model: it is the one world that the
-interpretation gives for every kind of the vocabulary (`World.store`), and the model's world
-holds it. So a run of all the roles of an interaction is closed by the model's world,
-whether or not it sends an oracle message.
-
-SKELETON: real. The run under the store is not the ideal interaction of the theory at
-every process: the store answers a handle that no send replied by choice where the ideal
-interaction rejects, and it names a message by its place among the messages sent where the
-theory names it by its place among the handles heard. Owed: that every output of the run of
-a checked description's public verifier against a prover, with its decision, under the
-store from a state that holds nothing, is an output that the ideal interaction accepts on
-some path; and the store's state as something that a construction of the theory reads (a
-referee that resolves a handle to its payload), which an ideal implementation gives by its
-name and the store, inside the model's world, does not yet.
+The service world is total and has a public restriction. Code runs with the same state
+and an additional interface to the ordered message table. A query with an incorrect
+label or position stops the run with a fault. An implementation installed by a library
+cannot replace this transition.
 -/
 
 namespace Demonstrandum
@@ -50,6 +41,11 @@ def Ideal.together {I : Interpretation vocabulary} :
   | [] => World.none I
   | ideal :: rest => ideal.world.or (Ideal.together rest)
 
+/-- Embed the state of the only service in a single-entry installation. -/
+def Ideal.single {I : Interpretation vocabulary} (ideal : Ideal I)
+    (state : ideal.world.State) : (Ideal.together [ideal]).State :=
+  (state, ())
+
 /-- A model. -/
 structure Model (vocabulary : Vocabulary) where
   interpretation : Interpretation vocabulary
@@ -58,21 +54,28 @@ structure Model (vocabulary : Vocabulary) where
   /-- The games of the problems that a claim may be reduced to, by key. -/
   problem : Key → Option Game
 
-/-- What a model answers: what is said in public, the verifier's coins, a role's samples, the
-send and the query of each kind of oracle message, and the operations of its ideal
-implementations. -/
-def Model.provides (model : Model vocabulary) : List OperationKey :=
-  [Core.send.key] ++ ([Core.coin.key] ++ ([Core.sample.key] ++
-    (storeKeys vocabulary ++ model.ideals.flatMap (·.provides))))
+/-- Operations handled by the total services. -/
+def Model.serviceKeys (model : Model vocabulary) : List OperationKey :=
+  [Core.send.key] ++ ([Core.coin.key] ++ ([Core.sample.key] ++ model.ideals.flatMap (·.provides)))
 
-/-- The world of a model: what closes a process in a game. A run of all the roles of an
-interaction is closed by it: the wire, the draws, the store of the oracle messages, and the
-model's ideal implementations. -/
-noncomputable def Model.world (model : Model vocabulary) :
-    World model.interpretation model.provides :=
+/-- The code interface includes sends and queries. -/
+def Model.provides (model : Model vocabulary) : List OperationKey :=
+  model.serviceKeys ++ storeKeys vocabulary
+
+/-- The wire, draws and installed services. -/
+def Model.services (model : Model vocabulary) : World model.interpretation model.serviceKeys :=
   (World.wire model.interpretation).or
-    (model.sampling.coins.or (model.sampling.samples.or
-      ((World.store model.interpretation).or (Ideal.together model.ideals))))
+    (model.sampling.coins.or (model.sampling.samples.or (Ideal.together model.ideals)))
+
+/-- The same services on the state shared by code and players. -/
+def Model.world (model : Model vocabulary) : World model.interpretation model.serviceKeys :=
+  Execution.withTable model.services
+
+/-- Assemble the state from its observable components. Draws have no local state. -/
+def Model.state (model : Model vocabulary)
+    (said : List (Val model.interpretation.carrier)) (sent : List (Sent model.interpretation))
+    (installed : (Ideal.together model.ideals).State) : model.world.State :=
+  ⟨sent, said, (), (), installed⟩
 
 end
 

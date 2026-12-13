@@ -1,7 +1,8 @@
 module
 
-import Demonstrandum.Statement.World
+import Demonstrandum.Statement.Sampling
 import Demonstrandum.Semantics.Spec.Eval
+import DemonstrandumTests.Support.Unwritten
 import VCVio.OracleComp.QueryTracking.RandomOracle.Basic
 
 /-! Worlds provide interfaces: every node has an answer, worlds are put together along their
@@ -19,13 +20,32 @@ def challenge : OperationDecl := ⟨.declared key% "challenge", ⟨1, []⟩, [],
 /-- A hash: bytes to a natural below 256. -/
 def hash : OperationDecl := ⟨.declared key% "hash", ⟨0, []⟩, [.bytes], .bounded (.literal 256)⟩
 
-def vocabulary : Vocabulary := ⟨[], [], [challenge, hash], []⟩
+def vocabulary : Vocabulary := ⟨[], [], [hash], []⟩
+
+-- A node admitted at five is insufficient for an interpretation. The declared
+-- reply must be inhabited for every static input, including zero.
+def invalid : Vocabulary := { vocabulary with operations := [hash, challenge] }
+
+example : invalid.check = .error (.type "reply") := by decide +kernel
+example : ({ invalid with operations := [challenge, hash] }).check =
+    .error (.order "operations") := by decide +kernel
+
+def actual (v : Vocabulary) (checked : v.check = .ok ()) (noKinds : v.kinds = [])
+    (noFunctions : v.functions = []) : Interpretation v where
+  checked := checked
+  carrier := fun _ => Bool
+  inhabited := fun _ => ⟨false⟩
+  functions := by rw [noFunctions]; exact ()
+  formats := DemonstrandumTests.unwritten _
+  readers := ReadersAligned.empty noKinds
+
+def base := actual vocabulary rfl rfl rfl
 
 /-! ## Every node has an answer -/
 
 -- With the static parameter zero the reply would have no value: that is no node.
-example : admits vocabulary challenge [0] [] = false := rfl
-example : admits vocabulary challenge [5] [] = true := rfl
+example : admits invalid challenge [0] [] = false := rfl
+example : admits invalid challenge [5] [] = true := rfl
 
 /-- The reply type of every node has a value, with no hypothesis on the node. -/
 example (I : Interpretation vocabulary) (operation : Operation I) :
@@ -90,8 +110,18 @@ noncomputable example (I : Interpretation vocabulary) (sampling : Sampling I)
 /-- A vocabulary of a statement about code of two units: the hash, and a unit with a type
 and an operation of its own. -/
 def wider : Vocabulary :=
-  ⟨[⟨key% "field", true⟩], [], [⟨.declared key% "open", ⟨0, []⟩, [.bytes], .bool⟩, challenge, hash],
+  ⟨[⟨key% "field", true⟩], [], [hash, ⟨.declared key% "open", ⟨0, []⟩, [.bytes], .bool⟩],
     []⟩
+
+def extended := actual wider rfl rfl rfl
+
+example (bytes : ByteArray) :
+    (hashLens (whole := wider) rfl extended).ask ⟨⟨hash, [], [], rfl, (bytes, ())⟩, rfl⟩ =
+      (liftM ((ByteArray →ₒ Fin 256).query bytes) : OracleComp (ByteArray →ₒ Fin 256) (Fin 256)) := rfl
+
+example (bytes : ByteArray) :
+    (hashLens (whole := vocabulary) rfl base).ask ⟨⟨hash, [], [], rfl, (bytes, ())⟩, rfl⟩ =
+      (liftM ((ByteArray →ₒ Fin 256).query bytes) : OracleComp (ByteArray →ₒ Fin 256) (Fin 256)) := rfl
 
 /-- The same world of the hash, at the wider vocabulary. -/
 noncomputable example (I : Interpretation wider) (sampling : Sampling I) :
@@ -100,7 +130,7 @@ noncomputable example (I : Interpretation wider) (sampling : Sampling I) :
 
 -- A vocabulary that declares the hash with another reply does not hold the unit, so the
 -- unit's world is not stated at it.
-example : ({ wider with operations := [challenge, { hash with reply := .bool }] }).holds
+example : ({ wider with operations := [{ hash with reply := .bool }] }).holds
     vocabulary = false := by decide
 
 end DemonstrandumTests.Statement.World

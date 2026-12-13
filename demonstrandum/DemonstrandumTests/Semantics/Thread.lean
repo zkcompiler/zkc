@@ -373,8 +373,7 @@ instance : SampleableType bits.F := inferInstanceAs (SampleableType Bool)
 -- coin are drawn, and the run ends with what each side gives. It is not a stop: every node
 -- of the run has its answer.
 example (witness : Bool) :
-    (model bits).world.run (confine (interpretation bits) (model bits).provides
-      (joint bits witness)) = (do
+    Execution.observe (model bits).services (joint bits witness) = (do
       let nonce ← $ᵗ Bool
       let coin ← $ᵗ Bool
       pure (Except.ok (outcome bits (true && nonce) coin (xor nonce (coin && witness)),

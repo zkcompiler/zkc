@@ -1,6 +1,7 @@
 module
 
-public import Demonstrandum.Statement.World
+public import Demonstrandum.Statement.Execution
+public import Demonstrandum.Statement.Model
 import Demonstrandum.Semantics.Exits
 
 /-!
@@ -8,8 +9,8 @@ import Demonstrandum.Semantics.Exits
 
 The world of a model is a nest of worlds side by side (`World.or`), narrowed to what a player
 asks (`World.narrow`), with ideal implementations that answer through a lens (`Lens.world`).
-Code runs under it kept to its interface (`confine`) and with its exits (`World.runIn`). These
-are the equations of one operation through each of them.
+The code runner (`Execution.run`) adds the partial table transition and preserves both
+states at an exit. Processes over total services alone can also use `World.runIn`.
 
 Two worlds side by side answer an operation of the left interface by the left world, with the
 right state as it was, and any other operation by the right world, with the left state as it
@@ -21,7 +22,7 @@ reply, ends with an exit at the query of one, and gives a value where the proces
 over a state of nothing, as the state of a world that keeps none, is its value beside that
 state.
 
-SKELETON: real.
+The code equations distinguish ordinary services, message operations and explicit exits.
 -/
 
 namespace Demonstrandum
@@ -180,6 +181,100 @@ theorem World.runIn_confine_perform_bind (world : World I provides) (operation :
 
 end Run
 
+/-! ## Running code with the shared state -/
+
+namespace Execution
+
+variable {keys part : List OperationKey} (base : World I keys) {α β : Type}
+
+theorem withTable_handler (op : { op : Operation I // within keys op = true })
+    (sent : List (Sent I)) (state : base.State) :
+    ((withTable base).handler op).run ⟨sent, state⟩ =
+      (fun result => (result.1, (⟨sent, result.2⟩ : State base))) <$>
+        (base.handler op).run state := rfl
+
+/-- A public call changes only the state of the underlying services. -/
+theorem public_step (inside : ∀ k, part.contains k = true → keys.contains k = true)
+    (op : { op : Operation I // within part op = true })
+    (sent : List (Sent I)) (state : base.State) :
+    (((withTable base).narrow inside).handler op).run ⟨sent, state⟩ =
+      (fun result => (result.1, (⟨sent, result.2⟩ : State base))) <$>
+        (base.handler ⟨op.val, inside _ op.property⟩).run state := rfl
+
+@[simp] theorem run_pure (value : α) :
+    run base (pure value : Process I α) = pure (.ok value) := rfl
+
+/-- A second phase continues from the first one's state on a return only. -/
+theorem run_bind (first : Process I α) (rest : α → Process I β) :
+    run base (first >>= rest) =
+      (run base first >>= fun result => match result with
+        | .ok value => run base (rest value)
+        | .error which => pure (.error which)) := by
+  dsimp only [run]
+  erw [simulateQ_bind, ExceptT.run_bind]
+  congr 1
+  funext result
+  cases result <;> rfl
+
+theorem run_perform_bind (op : Operation I) (rest : El I.carrier op.reply → Process I α)
+    (st : State base) :
+    (run base (perform op >>= rest)).run st =
+    (((handle base op).run).run st >>= fun r =>
+      match r.1 with
+      | .ok answer => (run base (rest answer)).run r.2
+      | .error e => pure (.error e, r.2)) := by
+  dsimp only [run]
+  erw [simulateQ_bind, simulateQ_perform, ExceptT.run_bind, StateT.run_bind]
+  congr 1
+  funext r
+  rcases r with ⟨_ | _, state⟩ <;> rfl
+
+theorem run_exit_bind (e : Ending) (k : Empty → Process I α) (st : State base) :
+    (run base (liftM ((signature I).query (.inr e)) >>= k)).run st =
+      pure (.error e, st) := by
+  dsimp only [run]
+  erw [simulateQ_query_bind]
+  rfl
+
+@[simp] theorem run_exit (which : Ending) :
+    run base (exit which : Process I α) = pure (.error which) := by
+  dsimp only [run]
+  erw [simulateQ_exit]
+  rfl
+
+/-- Code and a public caller see the same ordinary service transition. -/
+theorem run_service_bind (op : Operation I)
+    (ordinary : within (storeKeys vocabulary) op = false)
+    (inside : within keys op = true)
+    (rest : El I.carrier op.reply → Process I α) :
+    run base (perform op >>= rest) =
+      (withTable base).handler ⟨op, inside⟩ >>= fun reply => run base (rest reply) := by
+  dsimp only [run]
+  erw [simulateQ_bind, simulateQ_perform, ExceptT.run_bind]
+  change ((handle base op).run >>= _) = _
+  simp only [handle, ordinary, Bool.false_eq_true, ite_false, inside, dite_true, ExceptT.run_mk]
+  erw [bind_map_left]
+  rfl
+
+theorem run_uncovered (op : Operation I)
+    (ordinary : within (storeKeys vocabulary) op = false)
+    (outside : within keys op = false)
+    (rest : El I.carrier op.reply → Process I α) (state : State base) :
+    (run base (perform op >>= rest)).run state = pure (.error .fault, state) := by
+  rw [run_perform_bind]
+  simp [handle, ordinary, outside]
+
+end Execution
+
+theorem Model.initial (model : Model vocabulary) :
+    model.world.initial = model.state [] [] (Ideal.together model.ideals).initial := rfl
+
+/-- The interface to states does not depend on the nesting of composed handlers. -/
+theorem Model.state_cases (model : Model vocabulary) (s : model.world.State) :
+    ∃ said sent installed, s = model.state said sent installed := by
+  obtain ⟨sent, said, ⟨⟩, ⟨⟩, installed⟩ := s
+  exact ⟨said, sent, installed, rfl⟩
+
 /-! ## A state of nothing -/
 
 /-- A run over a state of nothing is its value beside that state. -/
@@ -188,6 +283,60 @@ theorem StateT.run_of_unit {m : Type → Type} [Monad m] [LawfulMonad m] {α : T
     computation.run () = (fun value => (value, ())) <$> computation.run' () := by
   rw [StateT.run'_eq, Functor.map_map]
   exact (id_map _).symm
+
+/-! ## The public services of a model -/
+
+theorem Ideal.single_step (ideal : Ideal I) (op : Operation I)
+    (inside : within ([ideal].flatMap (·.provides)) op = true)
+    (provided : within ideal.provides op = true) (state : ideal.world.State) :
+    ((Ideal.together [ideal]).handler ⟨op, inside⟩).run (ideal.single state) =
+      (fun answer => (answer.1, ideal.single answer.2)) <$>
+        (ideal.world.handler ⟨op, provided⟩).run state := by
+  exact World.or_handler_run_of_left ideal.world (World.none I) ⟨op, inside⟩ provided (state, ())
+
+namespace Model
+
+variable (model : Model vocabulary)
+
+/-- Only the selected service state changes at an ideal request. -/
+theorem ideal_step (op : Operation model.interpretation)
+    (inside : within model.serviceKeys op = true)
+    (routed : within (model.ideals.flatMap (·.provides)) op = true)
+    (apart : within [Core.send.key, Core.coin.key, Core.sample.key] op = false)
+    (said : List (Val model.interpretation.carrier)) (sent : List (Sent model.interpretation))
+    (installed : (Ideal.together model.ideals).State) :
+    (model.world.handler ⟨op, inside⟩).run (model.state said sent installed) =
+      (fun answer => (answer.1, model.state said sent answer.2)) <$>
+        ((Ideal.together model.ideals).handler ⟨op, routed⟩).run installed := by
+  simp only [within, List.contains_cons, List.contains_nil, Bool.or_false,
+    Bool.or_eq_false_iff] at apart
+  unfold state world services
+  erw [Execution.withTable_handler, World.or_handler_run_of_right,
+    World.or_handler_run_of_right, World.or_handler_run_of_right]
+  · erw [Functor.map_map, Functor.map_map, Functor.map_map]
+    rfl
+  all_goals simp only [within, List.contains_append, List.contains_cons, List.contains_nil,
+    Bool.or_false, apart.1, apart.2.1, apart.2.2, Bool.false_or]
+  all_goals exact routed
+
+/-- Private sampling changes no component of the shared state. -/
+theorem sample_step (op : Operation model.interpretation)
+    (inside : within model.serviceKeys op = true)
+    (inSample : within [Core.sample.key] op = true)
+    (said : List (Val model.interpretation.carrier)) (sent : List (Sent model.interpretation))
+    (installed : (Ideal.together model.ideals).State) :
+    (model.world.handler ⟨op, inside⟩).run (model.state said sent installed) =
+      (fun value => (value, model.state said sent installed)) <$>
+        (model.sampling.samples.handler ⟨op, inSample⟩).run' () := by
+  have key : op.declaration.key = Core.sample.key := by simpa [within] using inSample
+  unfold state world services
+  erw [Execution.withTable_handler, World.or_handler_run_of_right, World.or_handler_run_of_right,
+    World.or_handler_run_of_left]
+  · erw [StateT.run_of_unit, Functor.map_map, Functor.map_map, Functor.map_map, Functor.map_map]
+    rfl
+  all_goals simp +decide [within, key]
+
+end Model
 
 end
 

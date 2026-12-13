@@ -115,16 +115,17 @@ append further messages and the ideal table may use arbitrary salts. The result 
 adaptive queries, rejection and missing verdicts. Showing that the hearing process
 produces this view and these handles is a separate obligation.
 
-For an actual output value, `idealInteraction_accepts_value_iff` also goes in reverse.
-At a fixed view and table, ideal acceptance of that value implies both `ReadsFrom` for
-the table without salts and a successful store run returning that value. This implication
-needs no restriction on the branches the decision did not take. A missing verdict has
-no such implication.
+For an actual output value, `idealInteraction_accepts_value_iff` needs no prior
+access proof. At a fixed view and table the query-only computation returns the value
+exactly when the ideal interaction accepts it. Either result implies `ReadsFrom`.
+An arbitrary process can also write, so this comparison requires the read-only
+restriction. The [tests](../demonstrandum/DemonstrandumTests/Statement/Store.lean)
+include a successful sender that cannot serve as an ideal decision.
 
-The [tests](../demonstrandum/DemonstrandumTests/Bridge/Named.lean) include an absent name.
-The ideal table rejects it. The total store can supply an arbitrary reply, so a process
-that ignores the reply can succeed. A player can supply operations at ground types. A
-deployment that restricts encodings or query access needs a comparison with that domain.
+[An absent name](../demonstrandum/DemonstrandumTests/Bridge/Named.lean) illustrates why
+access matters for the other verdicts. The ideal lookup rejects every output at that
+position. The code runner faults, even if the continuation would ignore the answer.
+The fault counts as a missing verdict and so counts for non-rejection.
 
 ## Comparing role deployments
 

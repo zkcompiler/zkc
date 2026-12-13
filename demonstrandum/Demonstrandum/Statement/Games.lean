@@ -70,12 +70,12 @@ def Model.asked (model : Model vocabulary) : List OperationKey :=
 
 /-- What a player asks, the model's world answers. -/
 theorem Model.asked_provided (model : Model vocabulary) (key : OperationKey)
-    (asked : model.asked.contains key = true) : model.provides.contains key = true := by
-  simp only [Model.asked, Model.provides, List.contains_cons, List.contains_append,
+    (asked : model.asked.contains key = true) : model.serviceKeys.contains key = true := by
+  simp only [Model.asked, Model.serviceKeys, List.contains_cons, List.contains_append,
     List.contains_nil, Bool.or_eq_true, Bool.or_false] at asked ⊢
   rcases asked with sample | ideal
   · exact .inr (.inr (.inl sample))
-  · exact .inr (.inr (.inr (.inr ideal)))
+  · exact .inr (.inr (.inr ideal))
 
 /-- The counted classes of what a player asks: for each ideal implementation, by its name,
 its operations. -/
@@ -103,8 +103,7 @@ operation that the model's world does not answer is a fault. -/
 noncomputable def Model.runs (model : Model vocabulary) (entry : Resolved) (naturals : List Nat)
     (values : List (Val model.interpretation.carrier)) :
     StateT model.world.State ProbComp (Except Ending (Val model.interpretation.carrier)) :=
-  model.world.runIn (confine model.interpretation model.provides
-    (meaning model.interpretation entry naturals values))
+  Execution.run model.services (meaning model.interpretation entry naturals values)
 
 /-! ## The games -/
 

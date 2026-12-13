@@ -55,7 +55,7 @@ omit [Fintype F] [SampleableType F] in
 /-- A nonce is answered by the model's world. -/
 theorem samples_provided :
     within ([Core.send.key] ++ ([Core.coin.key] ++ ([Core.sample.key] ++
-      (storeKeys vocabulary ++ ([challenge.key] ++ []))))) (samples F) = true := rfl
+      ([challenge.key] ++ [])))) (samples F) = true := rfl
 
 omit [Fintype F] in
 /-- The run of the scheme's prover under the model's world is the run of the prover's process
@@ -63,24 +63,24 @@ at the claim and the witness under those worlds side by side. -/
 theorem runs_prove (size : Nat) (tag : ByteArray) (g h u v x : F) :
     (model F).runs (scheme size).prove (scheme size).naturals
         [.bytes tag, ofClaim F g h u v, ofField F x] =
-      (whole F).runIn (confine I _ (prover F g h u v x)) := rfl
+      Execution.run (model F).services (prover F g h u v x) := rfl
 
 omit [Fintype F] in
 /-- The prover's process draws a nonce, asks the challenge at the claim and the commitment, and
 gives the proof. -/
 theorem runIn_prover (g h u v x : F) :
-    (whole F).runIn (confine I _ (prover F g h u v x)) =
-      (whole F).handler ⟨samples F, samples_provided F⟩ >>= fun (nonce : F) =>
-        (whole F).handler ⟨asks F g h u v (times F nonce g) (times F nonce h),
+    Execution.run (model F).services (prover F g h u v x) =
+      (model F).world.handler ⟨samples F, samples_provided F⟩ >>= fun (nonce : F) =>
+        (model F).world.handler ⟨asks F g h u v (times F nonce g) (times F nonce h),
             asks_provided F _ _ _ _ _ _⟩ >>= fun (coin : F) =>
           pure (.ok (ofProof F (times F nonce g) (times F nonce h)
             (plus F nonce (times F coin x)))) := by
   rw [prover]
-  refine (World.runIn_confine_perform_bind (whole F) (samples F) rfl _).trans ?_
+  refine (Execution.run_service_bind (model F).services (samples F) rfl rfl _).trans ?_
   refine bind_congr fun nonce => ?_
-  refine (World.runIn_confine_perform_bind (whole F) _ rfl _).trans ?_
+  refine (Execution.run_service_bind (model F).services _ rfl rfl _).trans ?_
   refine bind_congr fun coin => ?_
-  exact World.runIn_confine_pure _ _
+  exact Execution.run_pure _ _
 
 omit [Fintype F] in
 /-- The scheme's verifier, run from a state whose random oracle holds a coin at the claim and
@@ -181,7 +181,8 @@ theorem advantage_eq_zero (size : Nat) (player : (game F size).Player) :
   refine (Game.search_advantage _ _ _ _ _ player).trans ?_
   refine prEvent_eq_zero_of_forall_mem_support _ _ fun won mem winning => ?_
   rw [mem_support_bind_iff] at mem
-  obtain ⟨⟨⟨tag, ⟨g, h, u, v, ⟨⟩⟩, x, ⟨⟩⟩, ⟨said, ⟨⟩, ⟨⟩, sent, cache, ⟨⟩⟩⟩, -, mem⟩ := mem
+  obtain ⟨⟨⟨tag, ⟨g, h, u, v, ⟨⟩⟩, x, ⟨⟩⟩, state⟩, -, mem⟩ := mem
+  obtain ⟨said, sent, ⟨cache, ⟨⟩⟩, rfl⟩ := (model F).state_cases state
   rw [verdict_false F size tag g h u v x said sent cache won mem] at winning
   exact Bool.false_ne_true winning
 

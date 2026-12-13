@@ -1,6 +1,6 @@
 module
 
-public import Demonstrandum.Statement.World
+public import Demonstrandum.Bridge.Worlds
 public import Demonstrandum.Semantics.Kind
 
 /-!
@@ -28,42 +28,6 @@ theorem Sent.answer_at (sent : List (Sent I)) {name : Nat} {label : OracleLabel}
     Sent.answer I sent ⟨label, name, index⟩ =
       some (encode I.carrier _ (I.read label payload index)) := by
   simp [Sent.answer, held]
-
-/-- The value and next state returned by the handler, observed at the universal encoding.
-An equality of computations here also rules out any extra random draw. -/
-def World.StoreReturns (operation : { op : Operation I // within (storeKeys vocabulary) op = true })
-    (sent : List (Sent I)) (reply : Val I.carrier) (after : List (Sent I)) : Prop :=
-  ∃ value : El I.carrier operation.val.reply, encode I.carrier _ value = reply ∧
-    ((World.store I).handler operation).run sent = pure (value, after)
-
-variable (operation : { op : Operation I // within (storeKeys vocabulary) op = true })
-
-private theorem returns_of_step (sent after : List (Sent I)) {type : GroundTy}
-    (value : El I.carrier type) (same : operation.val.reply = type)
-    (step : Sent.step I sent operation.val = some (encode I.carrier _ value, after)) :
-    World.StoreReturns operation sent (encode I.carrier _ value) after := by
-  subst type
-  refine ⟨value, rfl, ?_⟩
-  simp [World.store, step]
-  rfl
-
-/-- Every send appends the payload it actually carries and returns the new position as
-a handle. No premise about the earlier messages is needed. -/
-theorem World.store_send (sent : List (Sent I)) {key : Key}
-    (send : operation.val.declaration.key = .ofKind key .send) :
-    ∀ payload : PayloadOf I (operation.val.label key),
-      encodeAll I.carrier _ operation.val.arguments = [encode I.carrier _ payload] →
-      World.StoreReturns operation sent
-        (.handle key operation.val.naturals operation.val.types sent.length)
-        (sent ++ [⟨operation.val.label key, payload⟩]) := by
-  intro payload encoded
-  have reply := (operation.val.send_shape send).1
-  let handle : Handle key operation.val.naturals operation.val.types := ⟨sent.length⟩
-  apply returns_of_step operation sent _ (type := .handle key operation.val.naturals
-    operation.val.types) handle reply
-  rw [Sent.step, send, encoded]
-  simp only [Sent.add, decode_encode]
-  rfl
 
 /-- A query can be routed to the store. -/
 theorem Operation.within_store {op : Operation I} {request : OracleQuery I}
@@ -93,39 +57,110 @@ theorem Operation.encode_storedReply (op : Operation I) {request : OracleQuery I
   rintro _ rfl
   rfl
 
-/-- At a request for a stored message, the actual handler gives the typed answer and
-leaves the message list unchanged. -/
-theorem World.store_read {op : Operation I} {request : OracleQuery I}
-    (asked : op.query? = some request) {sent : List (Sent I)}
-    {payload : PayloadOf I request.1}
-    (held : sent[request.2.1]? = some ⟨request.1, payload⟩) :
-    ((World.store I).handler ⟨op, Operation.within_store asked⟩).run sent =
-      pure (op.storedReply asked payload, sent) := by
-  obtain ⟨_, query⟩ := op.key_of_query asked
-  have step : Sent.step I sent op =
-      some (encode I.carrier _ (op.storedReply asked payload), sent) := by
-    rw [op.encode_storedReply asked, Sent.step, query]
-    dsimp only
-    rw [asked, Option.bind_some, Sent.answer_at sent held]
+/-- A send appends exactly one message and replies with its original label
+and its position at the end of the prefix. -/
+theorem Execution.step_send {op : Operation I} {key : Key}
+    (sends : op.declaration.key = .ofKind key .send) (sent : List (Sent I))
+    (payload : PayloadOf I (op.label key))
+    (args : encodeAll I.carrier _ op.arguments = [encode I.carrier _ payload]) :
+    ∃ value : El I.carrier op.reply,
+      encode I.carrier _ value = .handle key op.naturals op.types sent.length ∧
+      Execution.step op sent = some (value, sent ++ [⟨op.label key, payload⟩]) := by
+  have eqTy := (op.send_shape sends).1
+  have stepEq : Sent.step I sent op = some (.handle key op.naturals op.types sent.length,
+      sent ++ [⟨op.label key, payload⟩]) := by
+    rw [Sent.step, sends, args]
+    simp only [Sent.add, decode_encode]
     rfl
-  simp [World.store, step]
-  rfl
+  let val : Handle key op.naturals op.types := ⟨sent.length⟩
+  have equation {ty : GroundTy} (x : El I.carrier ty) (eq : op.reply = ty) :
+      ∃ y : El I.carrier op.reply, encode I.carrier _ y = encode I.carrier _ x := by
+    subst ty
+    exact ⟨x, rfl⟩
+  obtain ⟨y, h⟩ := equation (ty := .handle key op.naturals op.types) val eqTy
+  refine ⟨y, h, ?_⟩
+  change encode I.carrier _ y = .handle key op.naturals op.types sent.length at h
+  simp [Execution.step, stepEq, ← h]
 
-/-- The handler answers an admitted query by the label's reader whenever the name
-designates a message of that label. No other message is consumed or changed. -/
-theorem World.store_query {key : Key}
-    (query : operation.val.declaration.key = .ofKind key .query) :
-    ∀ (name : Nat) (index : PositionOf I (operation.val.label key)),
-      encodeAll I.carrier _ operation.val.arguments =
-        [.handle key operation.val.naturals operation.val.types name, encode I.carrier _ index] →
-      ∀ (sent : List (Sent I)) (payload : PayloadOf I (operation.val.label key)),
-        sent[name]? = some ⟨operation.val.label key, payload⟩ →
-        World.StoreReturns operation sent
-          (encode I.carrier _ (I.read (operation.val.label key) payload
-            ⟨index, operation.val.admitted_query query⟩)) sent := by
-  intro name index encoded sent payload held
-  have asked := operation.val.query_of_arguments query name index encoded
-  exact ⟨_, operation.val.encode_storedReply asked payload, World.store_read asked held⟩
+namespace Execution
+
+variable {op : Operation I} {request : OracleQuery I} {sent : List (Sent I)}
+  {keys : List OperationKey} {α : Type}
+
+/-- Looking up a typed position leaves the table unchanged. -/
+theorem step_read (asked : op.query? = some request) {payload : PayloadOf I request.1}
+    (held : sent[request.2.1]? = some ⟨request.1, payload⟩) :
+    step op sent = some (op.storedReply asked payload, sent) := by
+  obtain ⟨_, key⟩ := op.key_of_query asked
+  simp only [step, Sent.step, key, asked, Option.bind_some, Sent.answer_at sent held]
+  rw [← op.encode_storedReply asked payload]
+  simp
+
+/-- A bad position or a different label gives no typed response. -/
+theorem step_missing (asked : op.query? = some request)
+    (missing : ¬ ∃ payload : PayloadOf I request.1,
+      sent[request.2.1]? = some ⟨request.1, payload⟩) : step op sent = none := by
+  obtain ⟨_, key⟩ := op.key_of_query asked
+  have fails : Sent.answer I sent request = none := by
+    unfold Sent.answer
+    cases found : sent[request.2.1]? with
+    | none => simp [found]
+    | some pair =>
+      obtain ⟨label, payload⟩ := pair
+      by_cases same : label = request.1
+      · subst label
+        exact (missing ⟨_, found⟩).elim
+      · simp [same, found]
+  simp [step, Sent.step, key, asked, fails]
+
+variable (services : World I keys)
+
+/-- Only a successful transition gives control to the continuation. -/
+theorem run_table_bind (inside : within (storeKeys vocabulary) op = true)
+    (rest : El I.carrier op.reply → Process I α) (state : State services) :
+    (run services (perform op >>= rest)).run state =
+      match step op state.sent with
+      | none => pure (.error .fault, state)
+      | some (answer, after) => (run services (rest answer)).run ⟨after, state.services⟩ := by
+  rw [run_perform_bind]
+  simp only [handle, inside, ite_true, ExceptT.run_mk, StateT.run_mk, pure_bind]
+  cases step op state.sent <;> rfl
+
+theorem run_send {key : Key} (send : op.declaration.key = .ofKind key .send)
+    (payload : PayloadOf I (op.label key))
+    (args : encodeAll I.carrier _ op.arguments = [encode I.carrier _ payload])
+    (rest : El I.carrier op.reply → Process I α) (state : State services) :
+    ∃ answer : El I.carrier op.reply,
+      encode I.carrier _ answer = .handle key op.naturals op.types state.sent.length ∧
+      (run services (perform op >>= rest)).run state =
+        (run services (rest answer)).run ⟨state.sent ++ [⟨op.label key, payload⟩], state.services⟩ := by
+  obtain ⟨kind, found, _⟩ := op.declared_kind send
+  have inside : within (storeKeys vocabulary) op = true := by
+    have same : kind.key = key := by simpa using List.find?_some found
+    rw [within, send, List.contains_iff_mem]
+    exact List.mem_flatMap.mpr ⟨kind, List.mem_of_find?_eq_some found, by simp [same]⟩
+  obtain ⟨answer, encoded, next⟩ := step_send send state.sent payload args
+  refine ⟨answer, encoded, ?_⟩
+  rw [run_table_bind services inside, next]
+
+theorem run_read (asked : op.query? = some request) {payload : PayloadOf I request.1}
+    (held : sent[request.2.1]? = some ⟨request.1, payload⟩)
+    (rest : El I.carrier op.reply → Process I α) (state : services.State) :
+    (run services (perform op >>= rest)).run ⟨sent, state⟩ =
+      (run services (rest (op.storedReply asked payload))).run ⟨sent, state⟩ := by
+  rw [run_table_bind services (Operation.within_store asked)]
+  simp only [step_read asked held]
+
+theorem run_missing (asked : op.query? = some request)
+    (missing : ¬ ∃ payload : PayloadOf I request.1,
+      sent[request.2.1]? = some ⟨request.1, payload⟩)
+    (rest : El I.carrier op.reply → Process I α) (state : services.State) :
+    (run services (perform op >>= rest)).run ⟨sent, state⟩ =
+      pure (.error .fault, (⟨sent, state⟩ : State services)) := by
+  rw [run_table_bind services (Operation.within_store asked)]
+  simp only [step_missing asked missing]
+
+end Execution
 
 end
 

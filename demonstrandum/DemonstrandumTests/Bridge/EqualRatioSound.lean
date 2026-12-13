@@ -60,6 +60,9 @@ def challengeLens : Lens I [challenge.key] where
 /-- The name of the ideal implementation of the challenge, and of its class of queries. -/
 def oracle : Key := key% "oracle"
 
+noncomputable def challengeService : Ideal I :=
+  ⟨oracle, [challenge.key], (challengeLens F).world ∅ (Asked F →ₒ F).randomOracle⟩
+
 /-- The model: the field's elements are drawn uniformly, and the challenge is a random
 oracle. -/
 noncomputable def model : Model vocabulary where
@@ -68,7 +71,7 @@ noncomputable def model : Model vocabulary where
     show SampleableType (carrier F key)
     unfold carrier
     split <;> infer_instance⟩
-  ideals := [⟨oracle, [challenge.key], (challengeLens F).world ∅ (Asked F →ₒ F).randomOracle⟩]
+  ideals := [challengeService F]
   problem := fun _ => none
 
 /-! ## The game of soundness at the scheme -/
@@ -123,7 +126,7 @@ noncomputable def carried : QueryImpl (restrict I (within (model F).asked))
     else
       liftM (liftComp (((model F).sampling.samples.handler ⟨operation.val, by
         have either := operation.property
-        simp only [within, Model.asked, model, List.flatMap_cons, List.flatMap_nil,
+        simp only [within, Model.asked, model, challengeService, List.flatMap_cons, List.flatMap_nil,
           List.append_nil, List.contains_cons, List.contains_nil, Bool.or_false,
           Bool.or_eq_true] at either isChallenge ⊢
         exact either.resolve_right isChallenge⟩).run' ()) (Restoring F))⟩
@@ -132,8 +135,7 @@ noncomputable def carried : QueryImpl (restrict I (within (model F).asked))
 of the challenge holds what the cells after a commitment hold, and nothing else was touched. -/
 noncomputable def carry (state : Unit × (Unit × (Cells (EqualRatio.Claim F) (EqualRatio.Said F) F).QueryCache)) :
     (model F).world.State :=
-  show List (Val (I).carrier) × (Unit × (Unit × (List (Sent I) × ((Asked F →ₒ F).QueryCache × Unit))))
-    from ([], ((), ((), ([], (⟨fun asked => state.2.2 (cellOf F asked)⟩, ())))))
+  (model F).state [] [] ((challengeService F).single ⟨fun asked => state.2.2 (cellOf F asked)⟩)
 
 /-- The game of state restoration of the protocol, of what a player of the scheme's game
 gives. -/
@@ -146,24 +148,10 @@ noncomputable def restored : Game :=
 /-- The model's draws, at the interpretation. -/
 noncomputable abbrev drawing : Sampling I := (model F).sampling
 
-/-- The model's world at the interpretation, as the worlds side by side that it is: the wire,
-the coins, the samples, the store and the random oracle of the challenge. -/
-noncomputable abbrev whole : World I ([Core.send.key] ++ ([Core.coin.key] ++ ([Core.sample.key] ++
-    (storeKeys vocabulary ++ ([challenge.key] ++ []))))) :=
-  (World.wire I).or ((drawing F).coins.or ((drawing F).samples.or ((World.store I).or
-    (((challengeLens F).world ∅ (Asked F →ₒ F).randomOracle).or (World.none I)))))
-
-omit [Fintype F] in
-/-- The model's world answers an operation as those worlds side by side answer it. -/
-theorem model_world_run (operation : { operation : Operation I //
-      within (model F).provides operation = true }) (state : (model F).world.State) :
-    ((model F).world.handler operation).run state =
-      ((whole F).handler ⟨operation.val, operation.property⟩).run state := rfl
-
-/-- The state of the model's world, by its parts. -/
-abbrev stateOf (said : List (Val (I).carrier)) (sent : List (Sent I))
-    (cache : (Asked F →ₒ F).QueryCache) : (whole F).State :=
-  (said, ((), ((), (sent, (cache, ())))))
+/-- The model state with the chosen service cache. -/
+noncomputable abbrev stateOf (said : List (Val (I).carrier)) (sent : List (Sent I))
+    (cache : (Asked F →ₒ F).QueryCache) : (model F).world.State :=
+  (model F).state said sent ((challengeService F).single cache)
 
 omit [Fintype F] in
 /-- The ideal implementation of the challenge answers a node by the random oracle at what the
@@ -183,37 +171,30 @@ omit [Fintype F] in
 other part of its state as it was. -/
 theorem world_challenge (g h u v a b : F)
     (inside : within ([Core.send.key] ++ ([Core.coin.key] ++ ([Core.sample.key] ++
-      (storeKeys vocabulary ++ ([challenge.key] ++ []))))) (asks F g h u v a b) = true)
+      ([challenge.key] ++ [])))) (asks F g h u v a b) = true)
     (said : List (Val (I).carrier)) (sent : List (Sent I))
     (cache : (Asked F →ₒ F).QueryCache) :
-    ((whole F).handler ⟨asks F g h u v a b, inside⟩).run (stateOf F said sent cache) =
+    ((model F).world.handler ⟨asks F g h u v a b, inside⟩).run (stateOf F said sent cache) =
       (fun result => (result.1, stateOf F said sent result.2)) <$>
         ((Asked F →ₒ F).randomOracle ((g, h, u, v), (a, b))).run cache := by
-  rw [World.or_handler_run_of_right, World.or_handler_run_of_right,
-    World.or_handler_run_of_right, World.or_handler_run_of_right,
-    World.or_handler_run_of_left, oracle_handler]
-  · erw [Functor.map_map, Functor.map_map, Functor.map_map, Functor.map_map]
-    rfl
-  all_goals rfl
+  refine ((model F).ideal_step _ inside rfl rfl said sent
+    ((challengeService F).single cache)).trans ?_
+  erw [Ideal.single_step (challengeService F) _ _ rfl cache, Functor.map_map]
+  exact congrArg (_ <$> ·) (oracle_handler F g h u v a b rfl cache)
 
 omit [Fintype F] in
 /-- The model's world answers a sample by the model's sampling, and leaves its state as it
 was. -/
 theorem world_sample (operation : Operation I)
     (inside : within ([Core.send.key] ++ ([Core.coin.key] ++ ([Core.sample.key] ++
-      (storeKeys vocabulary ++ ([challenge.key] ++ []))))) operation = true)
+      ([challenge.key] ++ [])))) operation = true)
     (inSample : within [Core.sample.key] operation = true)
     (said : List (Val (I).carrier)) (sent : List (Sent I))
     (cache : (Asked F →ₒ F).QueryCache) :
-    ((whole F).handler ⟨operation, inside⟩).run (stateOf F said sent cache) =
+    ((model F).world.handler ⟨operation, inside⟩).run (stateOf F said sent cache) =
       (fun value => (value, stateOf F said sent cache)) <$>
         ((drawing F).samples.handler ⟨operation, inSample⟩).run' () := by
-  have key : operation.declaration.key = Core.sample.key := by simpa [within] using inSample
-  rw [World.or_handler_run_of_right, World.or_handler_run_of_right,
-    World.or_handler_run_of_left]
-  · erw [StateT.run_of_unit, Functor.map_map, Functor.map_map, Functor.map_map]
-    rfl
-  all_goals simp +decide [within, key]
+  exact (model F).sample_step operation inside inSample said sent ((challengeService F).single cache)
 
 /-! ## The cells as the cache of the random oracle -/
 
@@ -262,27 +243,29 @@ theorem runs_verify (size : Nat) (tag : ByteArray) (g h u v a b z : F) :
     (model F).runs (scheme size).verify (scheme size).naturals
         (encodeAll (I).carrier [.bytes, claimG, proofG]
           (tag, (g, h, u, v, ()), ((a, b, ()), z, ()), ())) =
-      (whole F).runIn (confine I _ (verifier F g h u v a b z)) := by
-  show (whole F).runIn (confine I _
-    (meaning I linkedVerify [] [.bytes tag, ofClaim F g h u v, ofProof F a b z])) = _
+      Execution.run (model F).services (verifier F g h u v a b z) := by
+  show Execution.run (model F).services
+    (meaning I linkedVerify [] [.bytes tag, ofClaim F g h u v, ofProof F a b z]) = _
   rw [meaning_verify]
 
 omit [Fintype F] [SampleableType F] in
 /-- The challenge is answered by the model's world. -/
 theorem asks_provided (g h u v a b : F) :
     within ([Core.send.key] ++ ([Core.coin.key] ++ ([Core.sample.key] ++
-      (storeKeys vocabulary ++ ([challenge.key] ++ []))))) (asks F g h u v a b) = true := rfl
+      ([challenge.key] ++ [])))) (asks F g h u v a b) = true := rfl
 
 omit [Fintype F] in
 /-- The verifier's process asks the challenge once and passes or rejects by the check. -/
 theorem runIn_verifier (g h u v a b z : F) :
-    (whole F).runIn (confine I _ (verifier F g h u v a b z)) =
-      (whole F).handler ⟨asks F g h u v a b, asks_provided F g h u v a b⟩ >>= fun coin =>
+    Execution.run (model F).services (verifier F g h u v a b z) =
+      (model F).world.handler ⟨asks F g h u v a b, asks_provided F g h u v a b⟩ >>= fun coin =>
         pure (if passes F g h u v a b coin z then .ok (.tuple []) else .error .reject) := by
   rw [verifier]
-  refine (World.runIn_confine_perform_bind (whole F) (asks F g h u v a b) rfl _).trans ?_
+  refine (Execution.run_service_bind (model F).services (asks F g h u v a b) rfl rfl _).trans ?_
   refine bind_congr fun coin => ?_
-  split <;> simp
+  split
+  · exact Execution.run_pure _ _
+  · exact Execution.run_exit _ _
 
 omit [Fintype F] in
 open Classical in
@@ -458,7 +441,7 @@ theorem query_sample (operation : Operation I) (asked : within (model F).asked o
       (((model F).world.narrow (model F).asked_provided).handler ⟨operation, asked⟩).run
         (carry F ((), ((), cells))) := by
   have key : operation.declaration.key = Core.sample.key := by
-    simp only [within, Model.asked, model, List.flatMap_cons, List.flatMap_nil, List.append_nil,
+    simp only [within, Model.asked, model, challengeService, List.flatMap_cons, List.flatMap_nil, List.append_nil,
       List.contains_cons, List.contains_nil, Bool.or_false, Bool.or_eq_true, beq_iff_eq]
       at asked notChallenge
     exact asked.resolve_right notChallenge
@@ -567,7 +550,7 @@ theorem within_restored (size : Nat) (budget : Budget) (player : (game F size).P
   intro entry member
   simp only [List.map_nil, List.mem_singleton] at member
   subst member
-  refine ⟨_, List.mem_singleton_self _, by simp, fun ⟨operation, asked⟩ own => ?_⟩
+  refine ⟨_, List.mem_singleton_self _, le_rfl, fun ⟨operation, asked⟩ own => ?_⟩
   obtain ⟨⟩ := own
   split
   · next isChallenge => exact challenge_counted F operation asked isChallenge

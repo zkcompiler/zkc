@@ -132,21 +132,22 @@ def ask (I : Interpretation vocabulary) (i name : Nat) (b : Bool) : Request I :=
 
 theorem appendCell (I : Interpretation vocabulary) (i : Nat) (x : Fin (i + 1))
     (earlier : List (Sent I)) :
-    World.StoreReturns (send I i x) earlier (.handle kind.key [] [.bounded (i + 1)] earlier.length)
-      (earlier ++ [⟨label i, x⟩]) :=
-  World.store_send (send I i x) earlier (key := kind.key) rfl x rfl
+    ∃ answer : El I.carrier (send I i x).val.reply,
+      encode I.carrier _ answer = .handle kind.key [] [.bounded (i + 1)] earlier.length ∧
+      Execution.step (send I i x).val earlier = some (answer, earlier ++ [⟨label i, x⟩]) :=
+  Execution.step_send (op := (send I i x).val) (key := kind.key) rfl earlier x rfl
 
 /-- At any round and even after other messages have been sent, a query through the
 returned handle, a call in the loop and a call in the helper give one answer. -/
 theorem queryCell (I : Interpretation vocabulary) (i after : Nat) (sizes : List Nat)
     (x : Fin (i + 1)) (b : Bool) (earlier later : List (Sent I)) :
-    ∃ answer, World.StoreReturns (ask I i earlier.length b)
-        (earlier ++ ⟨label i, x⟩ :: later) answer (earlier ++ ⟨label i, x⟩ :: later) ∧
-      I.apply reader.key (inRound i after sizes) [.nat x.val, .bool b] = .ok answer ∧
-      I.apply reader.key (inside i) [.nat x.val, .bool b] = .ok answer := by
-  refine ⟨.bool (I.read (label i) x ⟨b, rfl⟩), ?_, ?_⟩
-  · apply World.store_query (ask I i earlier.length b) (key := kind.key) rfl
-      earlier.length b rfl _ x
+    ∃ answer, Execution.step (ask I i earlier.length b).val (earlier ++ ⟨label i, x⟩ :: later) =
+        some (answer, earlier ++ ⟨label i, x⟩ :: later) ∧
+      I.apply reader.key (inRound i after sizes) [.nat x.val, .bool b] = .ok (.bool answer) ∧
+      I.apply reader.key (inside i) [.nat x.val, .bool b] = .ok (.bool answer) := by
+  refine ⟨(I.read (label i) x ⟨b, rfl⟩), ?_, ?_⟩
+  · apply Execution.step_read (op := (ask I i earlier.length b).val)
+      (request := ⟨label i, earlier.length, b, rfl⟩) rfl (payload := x)
     rw [List.getElem?_append_right (Nat.le_refl _), Nat.sub_self]
     rfl
   · rw [apply_inside]

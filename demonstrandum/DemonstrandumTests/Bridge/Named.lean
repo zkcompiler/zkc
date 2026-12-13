@@ -216,18 +216,17 @@ example (bits : Fin 2 → Bool) (values : Fin 3 → Nat) :
 example (bits : Fin 2 → Bool) (values : Fin 3 → Nat) (later : List (Sent I))
     (tail : Handles OracleLabel (Salted (fun _ => Nat) (PayloadOf I))) (a b : Nat) :
     ∃ result,
-      ((World.store I).runIn (confine I (storeKeys vocabulary) (adaptive I))).run
-        (entries I bits values ++ later) = pure (result, entries I bits values ++ later) ∧
+      (Execution.run (World.none I) (adaptive I)).run ⟨entries I bits values ++ later, ()⟩ =
+        pure (result, ⟨entries I bits values ++ later, ()⟩) ∧
       (accepts result = true ↔ ∃ value,
         (idealInteraction I (fun _ => Nat) (fun _ : Unit => pure ())
           (fun _ _ => adaptive I)).accepts ()
           (some (), ⟨two, a, bits⟩ :: ⟨numbers, b, values⟩ :: tail) (some value)) := by
-  obtain ⟨result, ran, observed⟩ := ReadsFrom.idealInteraction
+  have access := usesEntries I bits values
+  have outputs := access.idealInteraction (S := fun _ => Nat)
     (fun _ : Unit => (pure () : Process I Unit)) (fun _ _ => adaptive I) () ()
-    (usesEntries I bits values)
-  have outputs := observed (S := fun _ => Nat)
     (⟨two, a, bits⟩ :: ⟨numbers, b, values⟩ :: tail) ⟨Sent.ofHandles tail, rfl⟩
-  exact ⟨result, ran later, (decisionResult_observations result _ outputs).2⟩
+  exact ⟨_, access.run (World.none I) () later, (decisionResult_observations _ _ outputs).2⟩
 
 -- A dangling handle on a path that the table rules out does not matter.
 def conditional : Process I Bool := do
@@ -240,7 +239,7 @@ example : ReadsFrom (I := I) [⟨numbers, fun _ : Fin 3 => (0 : Nat)⟩] (condit
   exact .pure true
 
 -- In contrast, an actual lookup of a missing name or a wrong label rejects at the
--- ideal table. The total world chooses an answer and this process ignores it.
+-- ideal table. Execution faults even if the continuation ignores the answer.
 def ignoring : Process I Bool := do
   let _ : Bool ← perform (asks I 2 ⟨0⟩ 1)
   pure true
@@ -260,40 +259,41 @@ example (output : Option Bool) (values : Fin 3 → Nat) :
   simp
 
 theorem missing :
-    ((World.store I).runIn (confine I (storeKeys vocabulary) (ignoring I))).run [] =
-      pure (.ok true, []) := by
-  kernel_rfl
+    Execution.observe (World.none I) (ignoring I) = pure (.error .fault) := by kernel_rfl
 
 example (values : Fin 3 → Nat) :
-    ((World.store I).runIn (confine I (storeKeys vocabulary) (ignoring I))).run
-        [⟨numbers, values⟩] = pure (.ok true, [⟨numbers, values⟩]) := by
-  kernel_rfl
+    (Execution.run (World.none I) (ignoring I)).run ⟨[⟨numbers, values⟩], ()⟩ =
+      pure (.error .fault, ⟨[⟨numbers, values⟩], ()⟩) := by kernel_rfl
 
--- Successful execution against the total store alone does not entail ideal acceptance.
-example : ¬ ReadsFrom [] (ignoring I) := by
-  intro access
-  apply absent I (some true)
-  exact (idealInteraction_accepts_value_iff (I := I) (Salt := fun _ => Unit) []
-    (fun _ : Unit => pure ()) (fun _ _ => ignoring I) () () true).mpr ⟨access, missing I⟩
-
--- Giving the same decision a message at the right name and label suffices. The
--- converse recovers the actual access and result from an accepted value alone.
+-- The same typed handle succeeds on one table and fails on another.
 theorem validName (bits : Fin 2 → Bool) :
     (atNames I).accepts () (some (), [⟨two, (), bits⟩]) (some true) := by
   apply (idealInteraction_accepts_value_iff (I := I) (Salt := fun _ => Unit)
     [⟨two, (), bits⟩] (fun _ : Unit => pure ()) (fun _ _ => ignoring I) () () true).mpr
-  constructor
-  · exact ReadsFrom.query (op := asks I 2 ⟨0⟩ 1)
-      (request := ⟨two, 0, (1 : Fin 2), rfl⟩) rfl (payload := bits) rfl (.pure true)
-  · kernel_rfl
+  kernel_rfl
 
 example (handles : Handles OracleLabel (Salted (fun _ => Unit) (PayloadOf I))) (value : Bool)
     (accepted : (atNames I).accepts () (some (), handles) (some value)) :
     ReadsFrom (Sent.ofHandles handles) (ignoring I) ∧
-      ((World.store I).runIn (confine I (storeKeys vocabulary) (ignoring I))).run
-        (Sent.ofHandles handles) = pure (.ok value, Sent.ofHandles handles) :=
-  (idealInteraction_accepts_value_iff handles (fun _ : Unit => pure ())
+      (Execution.run (World.none I) (ignoring I)).run ⟨Sent.ofHandles handles, ()⟩ =
+        pure (.ok value, ⟨Sent.ofHandles handles, ()⟩) := by
+  have success := (idealInteraction_accepts_value_iff handles (fun _ : Unit => pure ())
     (fun _ _ => ignoring I) () () value).mp accepted
+  have access := Execution.access_of_return success
+  exact ⟨access, by simpa [success] using access.run (World.none I) () []⟩
+
+-- At this bad address the ideal interaction accepts no output, while the fault
+-- counts as a non-rejection. Extending the all-verdict theorem would be unsound.
+example : ¬ ReadsFrom [] (ignoring I) := by
+  intro access
+  apply absent I none
+  apply (access.idealInteraction (S := fun _ => Unit) (fun _ : Unit => pure ())
+    (fun _ _ => ignoring I) () () [] ⟨[], rfl⟩ none).mpr
+  kernel_rfl
+
+example : notRejected (Execution.decideAt [] (ignoring I)) = true ∧
+    accepts (Execution.decideAt [] (ignoring I)) = false := by
+  exact ⟨rfl, rfl⟩
 
 /-! ## A typed handle can still name no message
 
@@ -324,8 +324,8 @@ example : meaning I code [] (arguments I) = (ignoring I >>= fun b => pure (Val.b
   kernel_rfl
 
 example :
-    ((World.store I).runIn (confine I (storeKeys vocabulary)
-      (meaning I code [] (arguments I)))).run [] = pure (.ok (.bool true), []) := by
+    Execution.observe (World.none I) (meaning I code [] (arguments I)) =
+      pure (.error .fault) := by
   kernel_rfl
 
 example (output : Option (Val I.carrier)) :
