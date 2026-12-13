@@ -40,14 +40,14 @@ open body would then be equal by definition.
 - a second declaration, or `#guard_msgs`, inside a hole;
 - a hole that is a definition inside an exposed section without `@[no_expose]`;
 - a difference between the holes of the sources and the table below;
-- a module of a library that the test `DemonstrandumTests.Axioms` does not import.
+- a library module missing from the direct imports of its axiom audit (checked by the layer check).
 
 So a new hole is a new row in a pull request, and a pull request that fills a hole removes
 its row, its option and its marker.
 
 The script reads the text of the sources, so it is a first layer and not a guarantee: a
 way around the kernel that it does not name passes it. What the kernel accepted is known
-only from a build, and the test `DemonstrandumTests.Axioms` reports the axioms that the
+only from a build, and the axiom audits report the axioms that the
 elaborator recorded, which a declaration added with the kernel's check turned off does not
 have. Such a declaration is refused by `just check-sandbox`, which replays every declaration
 of the libraries and of their tests through the kernel; that check also refuses a hole, so it
@@ -62,11 +62,12 @@ axioms of that theorem. A statement about code is published only when its axioms
 three of the [contribution guide](../.github/CONTRIBUTING.md#change-requirements), so a hole
 blocks exactly the statements that depend on it.
 
-The test `DemonstrandumTests.Axioms` imports every module of the two libraries and computes
-this for every theorem and every definition that a module gives its importers, whatever its
-namespace and its name: one that rests on an axiom other than the
-three is refused, and the ones that rest on a hole are listed in the test. A pull request
-that fills a hole changes that list.
+`DemonstrandumTests.Axioms` imports every module of `Quod` and `Demonstrandum`.
+`QuodLibraryTests.Axioms` and `QuodSchemesTests.Axioms` do the same for the units
+and schemes respectively. Each audit checks the exported theorems and definitions
+of its modules regardless of namespace. It refuses axioms beyond the three above
+and lists any declarations that depend on a hole. A pull request that fills a
+hole changes that list.
 
 ## The holes
 

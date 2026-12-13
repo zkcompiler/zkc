@@ -1,0 +1,92 @@
+# Reading a selected goal
+
+Which program runs, what does a challenge query mean, and which requests
+count toward the error? The answer is part of the statement a reader checks.
+For equal ratio the two final theorems refer to the same scheme and request.
+
+| Position | Theorem in `QuodSchemes.EqualRatio` | Bound |
+|---|---|---|
+| 0 | [`Soundness.sound`](../schemes/QuodSchemes/EqualRatio/Soundness.lean) | `(q + 1) / card F` for a player allowed `q` challenge requests |
+| 1 | [`Completeness.complete_holds`](../schemes/QuodSchemes/EqualRatio/Completeness.lean) | zero probability of failure on a related claim and witness |
+
+Here `F` is a finite field with decidable equality and a uniform sampler.
+The [data](../schemes/QuodSchemes/EqualRatio/Datum.lean) include the linked
+verifier, prover, relation and both goals. The
+[statement](../schemes/QuodSchemes/EqualRatio/Spec.lean) instantiates the
+denominator with the cardinality of that field. It fixes the assembly of
+units, sampling and services. Neither theorem takes an interpretation or
+an oracle handler as a parameter.
+
+## From names to a game
+
+1. A [request](../quod/Quod/Datum/Selection.lean) lists versioned units, services
+   with their ports and charge keys, and problem names, in order. Each unit can
+   depend on other declarations while supplying only its own meanings.
+   [Ownership](../demonstrandum/Demonstrandum/Statement/Ownership.lean)
+   checks the fragments against the common vocabulary and requires one owner per
+   declaration. A port must name the owner at the installed version. Instance
+   names, charge keys and routed operations are unique in their respective lists.
+2. [`Assembly.resolve`](../demonstrandum/Demonstrandum/Statement/Selection.lean)
+   compares the entire request to the approved assembly and checks the assembly
+   itself. An extra public port would change the player's interface. The check
+   therefore includes ports unused by the code. Core and kind operations have
+   fixed routes.
+3. `Assembly.select` checks the actual goal position. It checks the verifier
+   and relation, and also the prover for completeness. It checks static arity,
+   service coverage, the empty interface of the relation, the input and result
+   types needed by the [game](../demonstrandum/Demonstrandum/Statement/Games.lean)
+   and the references in the bound. [`Model.game_of_covered`](../demonstrandum/Demonstrandum/Bridge/Selection.lean)
+   gives a game with a player for every budget, including zero. A soundness player
+   submits a proof. Only a completeness player needs to submit a witness.
+4. `Assembly.statement` requires successful selection **and** the
+   [goal](../demonstrandum/Demonstrandum/Statement/GoalStatement.lean) in the
+   resulting model. [`statement_iff`](../schemes/QuodSchemes/EqualRatio/Installation.lean)
+   identifies the unique request and model at either position. A refused
+   request gives a false statement.
+
+Names have meaning relative to the fixed assembly. Reusing the same spellings
+in another assembly does not establish equality of the meanings. The
+[substitution tests](../schemes/QuodSchemesTests/EqualRatio/Substitution.lean)
+try an equality that always succeeds and a fresh draw on every challenge.
+Neither replacement is the result of selection at the approved statement.
+
+## What the two proofs use
+
+A claim `(g, h, u, v)` is true when some `x` satisfies `u = xg` and `v = xh`.
+A proof contains a commitment `(a, b)` and a response `z`. For the challenge
+`c`, the verifier checks `zg = a + cu` and `zh = b + cv`. The
+[code equations](../schemes/QuodSchemes/EqualRatio/Code.lean) follow these
+computations through the interpreter. The
+[service equations](../schemes/QuodSchemes/EqualRatio/Services.lean) identify
+the exact input `((g, h, u, v), (a, b))` to the
+[typed random oracle](../library/QuodLibrary/Hash/Spec.lean).
+
+The player may sample and query the oracle before submitting values.
+Player and code share the same cache. Every challenge request by the player
+uses one unit of `q`, including a cache hit. A private sample uses none.
+The [two-port tests](../library/QuodLibraryTests/Hash/Replies.lean) compare
+all possible replies for a small output type. They distinguish a shared cache
+from a reset, separate instances and a projection that discards its input.
+
+- **Soundness.** A player wins on a false claim if the verifier does not
+  reject. This includes a missing verdict. Two different accepting challenges
+  for the same commitment would yield a witness. The
+  [interaction proof](../schemes/QuodSchemes/EqualRatio/Protocol.lean)
+  uses this fact. The code proof translates the player's queries to the
+  corresponding cells in the state restoration game, preserving the winning
+  probability and bounding the number of queries. The final check accounts
+  for the additional challenge in the bound.
+- **Completeness.** A player wins when a related claim and witness fail to
+  produce an accepted proof. The prover and verifier see the same challenge
+  at the same input even after the player's earlier requests. The proof
+  follows the evaluated prover and verifier in sequence.
+
+## Scope
+
+The example uses written linked code and classical, typed oracle access.
+The entries take a byte tag but the oracle input omits it. The example uses
+no serialization, deployed hash, quantum queries, setup or reduction.
+A new deployment must justify the transcript, challenge distribution and
+any extra error. These proofs do not establish post-quantum security or
+cover a native implementation. The [decision results](composing-code.md#reading-a-decision)
+for generated programs are separate.

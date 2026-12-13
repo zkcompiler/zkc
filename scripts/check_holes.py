@@ -52,12 +52,11 @@ import re
 import subprocess
 import sys
 
-from check_layers import imports_of
+from check_layers import AUDITS, SOURCE_FOLDERS, Import, check_audits, imports_of
 from check_lean_hygiene import ROOT, Token, lean_sources, tokenize
 
 LIST = ROOT / "docs" / "holes.md"
-AXIOMS = ROOT / "demonstrandum" / "DemonstrandumTests" / "Axioms.lean"
-LIBRARIES = (("quod", "Quod"), ("demonstrandum", "Demonstrandum"))
+LIBRARIES = {(folder, product) for folder, (product, _) in SOURCE_FOLDERS.items()}
 
 DECLARATIONS = frozenset({"def", "theorem", "lemma", "abbrev", "instance"})
 PROOFS = frozenset({"theorem", "lemma"})
@@ -424,6 +423,9 @@ LIBRARY_CASES: list[tuple[str, str, list[str]]] = [
 
 def self_test() -> list[str]:
     failures: list[str] = []
+    audited = {root for roots in AUDITS.values() for root in roots}
+    if audited != {root for _, root in LIBRARIES}:
+        failures.append("every product library must have an axiom audit")
     for number, (source, label, words) in enumerate(LIBRARY_CASES, start=1):
         _, findings = check_text(source, label, library=True)
         if len(findings) != len(words) or any(
@@ -452,10 +454,15 @@ def main() -> int:
 
     holes: list[Hole] = []
     findings: list[str] = []
+    modules: dict[str, list[Import]] = {}
     for path in lean_sources():
-        rel = str(path.relative_to(ROOT))
-        library = path.relative_to(ROOT).parts[:2] in LIBRARIES
-        found, refused = check_text(path.read_text(encoding="utf-8"), rel, library)
+        rel = path.relative_to(ROOT)
+        library = rel.parts[:2] in LIBRARIES
+        source = path.read_text(encoding="utf-8")
+        module = ".".join(rel.with_suffix("").parts[1:])
+        if library or module in AUDITS:
+            modules[module] = imports_of(source) if module in AUDITS else []
+        found, refused = check_text(source, str(rel), library)
         holes.extend(found)
         findings.extend(refused)
     for path in lake_files():
@@ -478,13 +485,7 @@ def main() -> int:
     if len(rows) != len(set(rows)):
         findings.append(f"{list_label}: a row is repeated")
 
-    imported = {module for module, _ in imports_of(AXIOMS.read_text(encoding="utf-8"))}
-    axioms_label = str(AXIOMS.relative_to(ROOT))
-    for path in lean_sources():
-        parts = path.relative_to(ROOT).with_suffix("").parts
-        if parts[:2] in LIBRARIES and ".".join(parts[1:]) not in imported:
-            findings.append(f"{axioms_label}: does not import the module `{'.'.join(parts[1:])}`")
-
+    findings.extend(check_audits(modules))
     if findings:
         for line in findings:
             print(line, file=sys.stderr)

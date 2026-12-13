@@ -31,16 +31,17 @@ def askedAt (F : Type) (values : (F × F × F × F × Unit) × (F × F × Unit) 
 variable {v : Vocabulary} (I : Interpretation v)
   (found : v.operationInScope? challenge.key = some challenge)
 
-local notation "F" => I.carrier (key% "field")
+abbrev Element := I.carrier (key% "field")
 
-def port : Ideal.Port I [challenge.key] (Asked F) F where
+def port : Ideal.Port I [challenge.key] (Asked (Element I)) (Element I) where
   project op := by
     obtain ⟨⟨d, ns, ts, admitted, args⟩, inside⟩ := op
     have same := declaration_of_key challenge d ns ts admitted found inside
     subst d
-    exact ⟨askedAt F (show (F × F × F × F × Unit) × (F × F × Unit) × Unit from args), rfl⟩
+    exact ⟨askedAt (Element I) args, rfl⟩
 
-def oracle (instanceName charge : Key) [DecidableEq F] [SampleableType F] : Ideal.Recipe I :=
+def oracle (instanceName charge : Key) [DecidableEq (Element I)] [SampleableType (Element I)] :
+    Ideal.Recipe I :=
   .oracle instanceName charge [typed] (port I found)
 
 end

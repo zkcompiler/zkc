@@ -84,6 +84,66 @@ theorem disjoint (valid : a.valid = true) :
 
 end Assembly
 
+private theorem sound_inputs {s : Scheme Resolved} {g : Goal Resolved} {i : GameInputs}
+    (ok : soundnessInputs s g = some i) :
+    i.claim.hasValue = true ∧ i.proof.hasValue = true := by
+  unfold soundnessInputs at ok
+  split at ok
+  · split at ok
+    next inputs =>
+      simp only [Bool.and_eq_true] at inputs
+      cases ok
+      exact ⟨inputs.1.1.2, inputs.1.2⟩
+    · contradiction
+  · contradiction
+
+private theorem complete_inputs {s : Scheme Resolved} {g : Goal Resolved} {i : GameInputs}
+    (ok : completenessInputs s g = some i) :
+    i.claim.hasValue = true ∧ i.witness.hasValue = true := by
+  unfold completenessInputs at ok
+  cases first : soundnessInputs s g with
+  | none => simp [first] at ok
+  | some inputs =>
+    simp only [first, Option.bind_eq_bind, Option.bind_some] at ok
+    split at ok
+    · split at ok
+      next well =>
+        simp only [Bool.and_eq_true] at well
+        cases ok
+        exact ⟨(sound_inputs first).1, well.1.2⟩
+      · contradiction
+    · contradiction
+
+/-- Selection never proves a bound merely because there are no players.
+Even at a budget of zero, returning a fixed submission is possible. -/
+theorem Model.game_of_covered (m : Model v)
+    (covered : m.coversGoal scheme position = true) :
+    let g := scheme.goals[position]
+    ∃ maker game, property m g.property = some maker ∧ maker scheme g = some game ∧
+      ∀ budget, ∃ player, game.within budget player := by
+  have existsPlayer (game : Game) (output : Nonempty game.Output) (budget : Budget) :
+      ∃ player, game.within budget player := by
+    obtain ⟨value⟩ := output
+    exact ⟨fun _ => pure value, fun _ _ _ => isQueryBoundP_pure _ _ _⟩
+  have players := (Bool.and_eq_true_iff.mp covered).2
+  simp only [coversPlayers, Bool.or_eq_true, Bool.and_eq_true, beq_iff_eq] at players
+  rcases players with ⟨sound, inputs⟩ | ⟨⟨complete, inputs⟩, _⟩
+  · obtain ⟨i, ok⟩ := Option.isSome_iff_exists.mp inputs
+    refine ⟨soundness m, m.sound scheme.verify scheme.goals[position].relation scheme.naturals
+      i.claim i.proof i.witness,
+      by rw [sound]; rfl,
+      by rw [soundness, ok]; rfl, existsPlayer _ ?_⟩
+    obtain ⟨claim, proof⟩ := sound_inputs ok
+    exact nonemptyAtAll m.interpretation.inhabited [.bytes, i.claim, i.proof]
+      (by simp [GroundTy.hasValueAll, GroundTy.hasValue, claim, proof])
+  · obtain ⟨i, ok⟩ := Option.isSome_iff_exists.mp inputs
+    refine ⟨completeness m, m.complete scheme.verify scheme.prove scheme.goals[position].relation
+      scheme.naturals i.claim i.witness, by rw [complete]; rfl,
+      by rw [completeness, ok]; rfl, existsPlayer _ ?_⟩
+    obtain ⟨claim, witness⟩ := complete_inputs ok
+    exact nonemptyAtAll m.interpretation.inhabited [.bytes, i.claim, i.witness]
+      (by simp [GroundTy.hasValueAll, GroundTy.hasValue, claim, witness])
+
 /-- Coverage transfers directly to the checked runner. -/
 theorem Model.no_fault_of_covered (m : Model v)
     {stmt : Bool} {ns : List Nat} {r : Resolved} (covered : m.coversEntry stmt ns r = true)

@@ -13,11 +13,13 @@ proved:
 - no library imports its tests, and nothing imports a unit of the library or a scheme but
   another of them.
 
-Three more rules are checked here because they are rules on imports:
+Additional rules for imports and coverage
 
 - a module opens another privately (`import all`) only where the list below says so;
-- what the statement of a goal reaches lies in the layers that a person reads to trust a
-  release, with the writer of a natural as the only module of bytes;
+- the generic statement and each approved scheme statement reach only the layers a
+  reader must inspect. Of byte modules they may reach only the natural writer.
+- the approved statement reaches the generic statement and its chosen unit specifications.
+- the axiom audits cover every library module, including those of units and schemes.
 - every Lean source lies under the root of a library of the package file, in that library's
   source folder, with a name below the root: a library takes the modules under its root, so a
   file elsewhere would be built by nothing and checked by nothing;
@@ -73,6 +75,7 @@ PREFIXES = (
     ("QuodTests", "tests of the compiler"),
     ("Demonstrandum.Substrate", "substrate"),
     ("Demonstrandum.Probability", "probability"),
+    ("Demonstrandum.Game.Laws", "game laws"),
     ("Demonstrandum.Game", "games"),
     ("Demonstrandum.Semantics.Spec", "meaning, read"),
     ("Demonstrandum.Semantics", "meaning, laws"),
@@ -91,7 +94,7 @@ COMPILER = frozenset({"bytes", "datum", "description", "codec", "store"})
 BASE = frozenset({"substrate", "probability", "games"})
 FORMAL = COMPILER - {"codec", "store"} | BASE | frozenset({
     "meaning, read", "meaning, laws", "statements", "theory, definitions", "theory, proofs",
-    "constructions", "bridges", "requirement",
+    "constructions", "bridges", "game laws", "requirement",
 })
 
 # What each layer imports, besides the toolchain. `requirement` is a module of a package that
@@ -109,6 +112,7 @@ ALLOWED: dict[str, frozenset[str]] = {
     "substrate": frozenset({"substrate", "requirement"}),
     "probability": frozenset({"substrate", "probability", "requirement"}),
     "games": frozenset({"datum", "substrate", "probability", "games", "requirement"}),
+    "game laws": BASE | {"datum", "game laws", "requirement"},
     "meaning, read": frozenset({"datum", "bytes", "substrate", "meaning, read"}),
     "meaning, laws": frozenset({
         "datum", "description", "bytes", "substrate", "meaning, read", "meaning, laws"}),
@@ -132,16 +136,19 @@ ALLOWED: dict[str, frozenset[str]] = {
         "requirement"}) | BASE,
     "unit": FORMAL | {"metaprogram", "unit, data", "unit, read", "unit"},
     "scheme, data": frozenset({"datum", "description", "unit, data", "scheme, data"}),
+    "scheme, read": frozenset({
+        "datum", "meaning, read", "statements", "unit, data", "unit, read",
+        "scheme, data", "scheme, read", "requirement"}) | BASE,
     "challenge": frozenset({
         "datum", "bytes", "meaning, read", "statements", "unit, data", "unit, read",
         "constructions", "requirement"}) | BASE,
     "scheme": FORMAL | {
-        "metaprogram", "unit, data", "unit, read", "unit", "scheme, data", "scheme"},
+        "metaprogram", "unit, data", "unit, read", "unit", "scheme, data", "scheme, read", "scheme"},
     "tests of the units": FORMAL | {
         "metaprogram", "unit, data", "unit, read", "unit", "tests of the formal library",
         "tests of the units"},
     "tests of the schemes": FORMAL | {
-        "metaprogram", "unit, data", "unit, read", "unit", "scheme, data", "challenge",
+        "metaprogram", "unit, data", "unit, read", "unit", "scheme, data", "scheme, read", "challenge",
         "scheme", "tests of the formal library", "tests of the units", "tests of the schemes"},
 }
 
@@ -152,9 +159,11 @@ ALLOWED: dict[str, frozenset[str]] = {
 NATURAL = "Quod.Bytes.Natural"
 ONLY: dict[tuple[str, str], frozenset[str]] = {
     ("games", "datum"): frozenset({"Quod.Datum.Key"}),
+    ("game laws", "datum"): frozenset({"Quod.Datum.Key"}),
     ("theory, definitions", "datum"): frozenset({"Quod.Datum.Key"}),
     ("theory, proofs", "datum"): frozenset({"Quod.Datum.Key"}),
     ("meaning, read", "bytes"): frozenset({NATURAL}),
+    ("scheme, read", "bytes"): frozenset({NATURAL}),
     ("challenge", "bytes"): frozenset({NATURAL}),
     ("meaning, laws", "bytes"): frozenset({NATURAL, NATURAL + ".Laws"}),
     ("bridges", "bytes"): frozenset({NATURAL, NATURAL + ".Laws"}),
@@ -163,13 +172,25 @@ ONLY: dict[tuple[str, str], frozenset[str]] = {
 # The modules that open another privately, each with what it opens.
 PRIVATE_OPENINGS: dict[str, frozenset[str]] = {}
 
-# What a person reads to trust a release. Of the theory, the definitions that an entry of a
-# construction is written over are read through that entry.
+# An approved typed goal reads the generic games and its own inputs. A
+# generated challenge for a stored release is a separate endpoint.
 READ = frozenset({
     "datum", "substrate", "probability", "games", "meaning, read", "statements",
-    "constructions", "unit, data", "unit, read", "challenge",
+    "unit, data", "unit, read", "scheme, data", "scheme, read",
 })
 STATEMENT = "Demonstrandum.Statement.GoalStatement"
+APPROVED = {
+    "QuodSchemes.EqualRatio.Spec": frozenset({
+        STATEMENT, "Demonstrandum.Statement.Selection", "QuodSchemes.EqualRatio.Datum",
+        "QuodLibrary.Arithmetic.Datum", "QuodLibrary.Arithmetic.Spec",
+        "QuodLibrary.Hash.Datum", "QuodLibrary.Hash.Spec",
+    }),
+}
+AUDITS = {
+    "DemonstrandumTests.Axioms": ("Quod", "Demonstrandum"),
+    "QuodLibraryTests.Axioms": ("QuodLibrary",),
+    "QuodSchemesTests.Axioms": ("QuodSchemes",),
+}
 
 Import = tuple[str, bool]  # the module imported, and whether it is opened privately
 
@@ -181,15 +202,15 @@ def layer(module: str) -> str:
         return "toolchain"
     for root, data, read, challenge, rest in (
         ("QuodLibrary", "unit, data", "unit, read", None, "unit"),
-        ("QuodSchemes", "scheme, data", None, "challenge", "scheme"),
+        ("QuodSchemes", "scheme, data", "scheme, read", "challenge", "scheme"),
     ):
         if parts[0] == root:
+            if challenge and "Challenge" in parts[2:]:
+                return challenge
+            if "Spec" in parts[2:]:
+                return read
             if parts[-1] == "Datum":
                 return data
-            if parts[-1] == "Spec" and read:
-                return read
-            if parts[-1] == "Challenge" and challenge:
-                return challenge
             return rest
     for prefix, name in PREFIXES:
         if module == prefix or module.startswith(prefix + "."):
@@ -308,18 +329,45 @@ def check_tests(modules: Iterable[str]) -> list[str]:
     return findings
 
 
-def check_statement(modules: dict[str, list[Import]]) -> list[str]:
-    """What the statement of a goal reaches outside what is read."""
-    if STATEMENT not in modules:
-        return [f"{STATEMENT}: the statement of a goal is not among the sources"]
-    findings: list[str] = []
-    for module in sorted(reached(modules, STATEMENT)):
+def check_statement(
+    modules: dict[str, list[Import]], root: str, required: frozenset[str] = frozenset(),
+) -> list[str]:
+    """Check the entire import closure, including the concrete unit specifications."""
+    if root not in modules:
+        return [f"{root}: the statement of a goal is not among the sources"]
+    visible = reached(modules, root)
+    findings = [
+        f"{root}: the statement does not reach {name}"
+        for name in sorted(required - (visible & modules.keys()))]
+    for module in sorted(visible):
         own = layer(module)
-        if own in ("toolchain", "requirement") or own in READ:
+        if own in ("unit, read", "unit, data", "scheme, read", "scheme, data"):
+            if module != root and module not in required:
+                findings.append(f"{root} reaches an unlisted unit or scheme module {module}")
+        if own in ("toolchain", "requirement") or own in READ or module == NATURAL:
             continue
-        if module == NATURAL:
-            continue
-        findings.append(f"the statement of a goal reaches {module} ({own}), which is not read")
+        findings.append(f"{root} reaches {module} ({own}), which is not read")
+    return findings
+
+
+def check_coverage(modules: dict[str, list[Import]]) -> list[str]:
+    """Refuse stale local imports and gaps in the coverage of the axiom audits."""
+    local = {root for roots in SOURCE_FOLDERS.values() for root in roots}
+    findings = [
+        f"{source}: no source for local import {target}"
+        for source, imports in modules.items() for target, _ in imports
+        if target.split(".")[0] in local and target not in modules]
+    return findings + check_audits(modules)
+
+
+def check_audits(modules: dict[str, list[Import]]) -> list[str]:
+    """Each product module must be directly visible to its own axiom audit."""
+    findings = []
+    for audit, roots in AUDITS.items():
+        covered = {name for name, _ in modules.get(audit, [])}
+        for module in sorted(modules):
+            if module.split(".")[0] in roots and module not in covered:
+                findings.append(f"{audit} does not cover {module}")
     return findings
 
 
@@ -353,7 +401,11 @@ def check_package(text: str) -> tuple[dict[str, str], list[str]]:
         if name not in SOURCE_FOLDERS.get(folder, ()):
             findings.append(f"lakefile.toml: the library {name} in {folder}/ is not listed here")
             continue
+        if name in libraries:
+            findings.append(f"lakefile.toml: duplicate library {name}")
         libraries[name] = folder
+        if library.get("requiresModuleSystem") is not True:
+            findings.append(f"lakefile.toml: the library {name} must require the module system")
         if library.get("globs") != [f"{name}.+"]:
             findings.append(
                 f"lakefile.toml: the library {name} does not take every module under its root")
@@ -420,6 +472,34 @@ CASES: tuple[tuple[str, dict[str, list[Import]], str], ...] = (
     ("a challenge imports a proof of its scheme",
      {"QuodSchemes.Schnorr.Release.Challenge": [("QuodSchemes.Schnorr.Sound", False)]},
      "which its layer does not"),
+    ("a unit specification imports a law of the interpreter",
+     {"QuodLibrary.Hash.Spec": [("Demonstrandum.Semantics.Types.Instantiate", False)]},
+     "which its layer does not"),
+    ("a formal test imports a unit specification",
+     {"DemonstrandumTests.Statement.Import": [("QuodLibrary.Hash.Spec", False)]},
+     "which its layer does not"),
+    ("a scheme imports a test interpretation",
+     {"QuodSchemes.Example.Code": [("DemonstrandumTests.Support.Unwritten", False)]},
+     "which its layer does not"),
+    ("the data of a scheme imports an interpretation",
+     {"QuodSchemes.Example.Datum": [("QuodLibrary.Hash.Spec", False)]},
+     "which its layer does not"),
+    ("an approved scheme statement imports a proof",
+     {"QuodSchemes.Example.Spec": [("QuodSchemes.Example.Sound", False)]},
+     "which its layer does not"),
+    ("an approved scheme statement imports a game law",
+     {"QuodSchemes.Example.Spec": [("Demonstrandum.Game.Laws", False)]},
+     "which its layer does not"),
+    ("a statement imports a probability construction directly",
+     {"Demonstrandum.Statement.Ideal.RandomOracle": [
+         ("VCVio.OracleComp.QueryTracking.RandomOracle.Basic", False)]},
+     "which its layer does not"),
+    ("a generated challenge imports the scheme data",
+     {"QuodSchemes.Example.Release.Challenge": [("QuodSchemes.Example.Datum", False)]},
+     "which its layer does not"),
+    ("a scheme proof imports a generated challenge",
+     {"QuodSchemes.Example.Sound": [("QuodSchemes.Example.Release.Challenge", False)]},
+     "which its layer does not"),
     ("a module opens another privately",
      {"Demonstrandum.Semantics.Branch": [("Demonstrandum.Semantics.Spec.Eval", True)]},
      "opens Demonstrandum.Semantics.Spec.Eval privately"),
@@ -437,6 +517,11 @@ ACCEPTED: dict[str, list[Import]] = {
         ("Demonstrandum.Theory.Line", False), ("Demonstrandum.Game", False)],
     "Demonstrandum.Construction.Fork": [
         ("Demonstrandum.Theory.Interaction", False), ("Demonstrandum.Statement.Model", False)],
+    "QuodSchemes.Example.Spec": [
+        ("QuodLibrary.Hash.Spec", False), ("QuodSchemes.Example.Datum", False),
+        ("Demonstrandum.Statement.Selection", False)],
+    "QuodSchemes.Example.Sound": [
+        ("QuodSchemes.Example.Spec", False), ("Demonstrandum.Bridge.Services", False)],
     "QuodSchemes.Schnorr.Release.Challenge": [
         ("Demonstrandum.Statement.GoalStatement", False),
         ("Demonstrandum.Construction.Fork", False), ("QuodLibrary.Hash.Spec", False)],
@@ -472,9 +557,30 @@ def self_test() -> list[str]:
         "Quod.Store.Link": [("Quod.Description.Project", False)],
         "Quod.Description.Project": [],
     }
-    reaches = check_statement(graph)
+    reaches = check_statement(graph, STATEMENT)
     if len(reaches) != 2 or not all("which is not read" in finding for finding in reaches):
         failures.append(f"self-test: the reach of the statement is read as {reaches}")
+    root, unit = "QuodSchemes.Example.Spec", "QuodLibrary.Example.Spec"
+    approved = {root: [(unit, False)], unit: []}
+    required = frozenset({unit})
+    if check_statement(approved, root, required):
+        failures.append("self-test: a selected unit is refused")
+    for label, candidate in (
+        ("missing statement", {}),
+        ("omitted unit", {root: [], unit: []}),
+        ("extra unit", {**approved, unit: [("QuodLibrary.Other.Spec", False)]}),
+        ("unlisted data", {**approved, unit: [("QuodLibrary.Other.Datum", False)]}),
+        ("nested specification", {**approved, unit: [("QuodLibrary.Other.Spec.Part", False)]}),
+        ("proof through a unit", {**approved, unit: [("QuodLibrary.Example.Law", False)]}),
+    ):
+        if not check_statement(candidate, root, required):
+            failures.append(f"self-test: not refused in a scheme statement: {label}")
+    covered = {**approved, "QuodSchemesTests.Axioms": [(root, False)],
+               "QuodLibraryTests.Axioms": [(unit, False)]}
+    if check_coverage(covered) or not check_coverage(approved):
+        failures.append("self-test: missing axiom coverage is read wrongly")
+    if not check_coverage({**covered, unit: [("Quod.Datum.Missing", False)]}):
+        failures.append("self-test: a missing local import is accepted")
     libraries = {"Quod": "quod", "DemonstrandumTests": "demonstrandum"}
     placed = [
         "Quod.Datum.Key", "Quod.Store.Link", "QuodTests.Datum.Instance", "QuodTests.Store.Link",
@@ -494,16 +600,18 @@ def self_test() -> list[str]:
             failures.append(f"self-test: the source {path} is read wrongly")
     good = (
         'defaultTargets = ["Quod"]\n\n[[lean_lib]]\nname = "Quod"\nsrcDir = "quod"\n'
-        'globs = ["Quod.+"]\n')
+        'globs = ["Quod.+"]\nrequiresModuleSystem = true\n')
     # The keys of a library in another order, with a narrower glob.
     narrowed = (
         'defaultTargets = ["Quod"]\n\n[[lean_lib]]\nname = "Quod"\nglobs = ["Quod.Datum.+"]\n'
-        'srcDir = "quod"\n')
+        'srcDir = "quod"\nrequiresModuleSystem = true\n')
     unreplayed = good.replace('defaultTargets = ["Quod"]', "defaultTargets = []")
     if check_package(good) != ({"Quod": "quod"}, []):
         failures.append(f"self-test: a package file is refused: {check_package(good)[1]}")
     for label, text in (
         ("a library that takes a part of its root", narrowed),
+        ("a library with the module system disabled", good.replace("true", "false")),
+        ("a repeated library", good + good[good.index("[[lean_lib]]"):]),
         ("a library that is no default target", unreplayed), ("no library", ""),
         ("a file that is not TOML", "[[lean_lib"),
     ):
@@ -529,17 +637,21 @@ def main() -> int:
             findings.append(f"{module}: `prelude` in its header; no source of a library has it")
         modules[module] = imports_of(text)
     findings += check_imports(modules)
-    findings += check_statement(modules)
+    findings += check_coverage(modules)
+    statements = {STATEMENT: frozenset(), **APPROVED}
+    for module in sorted(modules):
+        if layer(module) == "scheme, read" and module.endswith(".Spec") and module not in APPROVED:
+            findings.append(f"{module}: no import audit for this scheme statement")
+    for root, required in statements.items():
+        findings += check_statement(modules, root, required)
     findings += check_tests(modules)
     if findings:
         print("\n".join(f"error: {finding}" for finding in findings), file=sys.stderr)
         return 1
-    read = sorted(
-        module for module in reached(modules, STATEMENT)
-        if layer(module) not in ("toolchain", "requirement"))
-    print(
-        f"layers: {len(modules)} modules, every import within its layer's; the statement of "
-        f"a goal reaches {len(read)} of them, all of what is read")
+    print(f"layers: {len(modules)} modules, imports and audit coverage checked")
+    for root in statements:
+        read = reached(modules, root) & modules.keys()
+        print(f"{root} reaches {len(read)} project modules, all in the permitted layers")
     return 0
 
 

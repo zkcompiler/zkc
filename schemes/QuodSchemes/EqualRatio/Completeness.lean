@@ -2,32 +2,51 @@ module
 
 public import Demonstrandum.Bridge.Goal
 import Demonstrandum.Bridge.Worlds
-public import DemonstrandumTests.Bridge.EqualRatioSound
+import Demonstrandum.Theory.Route.Carried
+public import QuodSchemes.EqualRatio.Services
 
 /-!
-The statement of the goal of completeness of the scheme in code, closed: in the model whose
-`challenge` is a random oracle, the honest prover's proof of a related claim is accepted by
-the verifier, with the error zero. The prover and the verifier ask the challenge at the same
-claim and commitment, so the verifier reads the coin that the prover was answered.
+# Completeness of equal ratio
 
-The chain: the run of the prover's code under the model's world draws a nonce, asks the
-challenge and gives the proof, and leaves the coin in the random oracle's cache
-(`prove_support`); the run of the verifier's code from a cache that holds the coin decides by
-the check at it (`runs_verify_cached`); the check passes at the honest proof of a related claim
-(`passes_honest`). So the honest run accepts from every state that a player may leave
-(`honest_accepts`), and no verdict of the game is a win (`verdict_false`).
+The prover and verifier ask at the same claim and commitment. The cache
+retains that answer, so the verifier accepts every honest proof for a
+valid witness, even from a state chosen by the player.
 -/
 
-namespace DemonstrandumTests.Bridge.EqualRatioComplete
+namespace QuodSchemes.EqualRatio.Completeness
 
 open Demonstrandum Quod.Datum OracleSpec OracleComp
-open DemonstrandumTests.Statement.EqualRatioScheme DemonstrandumTests.Bridge.EqualRatioSound
+open QuodLibrary.Arithmetic (carrier same times plus)
+open QuodLibrary.Hash (challenge Asked)
 
 @[expose] public section
 
-variable (F : Type) [Field F] [Fintype F] [DecidableEq F] [SampleableType F]
+variable (F : Type) [Field F] [DecidableEq F]
 
-local notation "I" => interpretation F
+namespace WithFormats
+
+variable (formats : Formats (carrier F))
+
+/-- A nonce of the prover. -/
+def samples : Operation (EqualRatio.WithFormats.view F formats) := ⟨Core.sample, [], [fieldG], rfl, ()⟩
+
+/-- The prover, written by hand. -/
+def prover (g h u v x : F) : Process (EqualRatio.WithFormats.view F formats) (Val (carrier F)) := do
+  let nonce : F ← perform (samples F formats)
+  let coin : F ← perform (EqualRatio.WithFormats.asks F formats g h u v (times F nonce g) (times F nonce h))
+  pure (ofProof F (times F nonce g) (times F nonce h) (plus F nonce (times F coin x)))
+
+theorem meaning_prove (tag : ByteArray) (g h u v x : F) :
+    meaning (EqualRatio.WithFormats.view F formats) linkedProve []
+        [.bytes tag, ofClaim F g h u v, ofField F x] =
+      prover F formats g h u v x := rfl
+
+end WithFormats
+
+abbrev samples := WithFormats.samples F (typedOnly F)
+abbrev prover := WithFormats.prover F (typedOnly F)
+
+variable [Fintype F] [SampleableType F]
 
 /-- The game of completeness of the scheme's prover and verifier and the goal's relation in
 the model. -/
@@ -38,24 +57,12 @@ noncomputable def game (size : Nat) : Game :=
 omit [Fintype F] in
 /-- The theory's game of completeness at the scheme and its goal is that game. -/
 theorem plays (size : Nat) :
-    completeness (model F) (scheme size) complete = some (game F size) := by
-  have verifies : parametersAt (scheme size).verify (scheme size).naturals =
-      [.bytes, claimG, proofG] := rfl
-  have proves : parametersAt (scheme size).prove (scheme size).naturals =
-      [.bytes, claimG, fieldG] := rfl
-  have relates : parametersAt complete.relation (scheme size).naturals = [claimG, fieldG] := rfl
-  simp only [completeness, verifies, proves, relates]
-  split
-  · rfl
-  · next wrong => exact absurd ⟨trivial, trivial, trivial, rfl⟩ wrong
+    completeness (model F) (scheme size) complete = some (game F size) := rfl
 
 /-! ## The honest run -/
 
-omit [Fintype F] [SampleableType F] in
-/-- A nonce is answered by the model's world. -/
-theorem samples_provided :
-    within ([Core.send.key] ++ ([Core.coin.key] ++ ([Core.sample.key] ++
-      ([challenge.key] ++ [])))) (samples F) = true := rfl
+omit [Fintype F] in
+theorem samples_provided : within (model F).serviceKeys (samples F) = true := rfl
 
 omit [Fintype F] in
 /-- The run of the scheme's prover under the model's world is the run of the prover's process
@@ -75,7 +82,7 @@ theorem runIn_prover (g h u v x : F) :
             asks_provided F _ _ _ _ _ _⟩ >>= fun (coin : F) =>
           pure (.ok (ofProof F (times F nonce g) (times F nonce h)
             (plus F nonce (times F coin x)))) := by
-  rw [prover]
+  unfold prover WithFormats.prover
   refine (Execution.run_service_bind (model F).services (samples F) rfl rfl _).trans ?_
   refine bind_congr fun nonce => ?_
   refine (Execution.run_service_bind (model F).services _ rfl rfl _).trans ?_
@@ -86,7 +93,8 @@ omit [Fintype F] in
 /-- The scheme's verifier, run from a state whose random oracle holds a coin at the claim and
 the commitment, decides by the check at that coin and leaves the state as it was. -/
 theorem runs_verify_cached (size : Nat) (tag : ByteArray) (g h u v a b z coin : F)
-    (said : List (Val (I).carrier)) (sent : List (Sent I)) (cache : (Asked F →ₒ F).QueryCache)
+    (said : List (Val (carrier F))) (sent : List (Sent (interpretation F)))
+    (cache : (Asked F →ₒ F).QueryCache)
     (cached : cache ((g, h, u, v), (a, b)) = some coin) :
     ((model F).runs (scheme size).verify (scheme size).naturals
         [.bytes tag, ofClaim F g h u v, ofProof F a b z]).run (stateOf F said sent cache) =
@@ -103,7 +111,8 @@ omit [Fintype F] in
 a nonce and a coin, with the coin held by the random oracle at the claim and the commitment, and
 the rest of the state as it was. -/
 theorem prove_support (size : Nat) (tag : ByteArray) (g h u v x : F)
-    (said : List (Val (I).carrier)) (sent : List (Sent I)) (cache : (Asked F →ₒ F).QueryCache) :
+    (said : List (Val (carrier F))) (sent : List (Sent (interpretation F)))
+    (cache : (Asked F →ₒ F).QueryCache) :
     ∀ outcome ∈ support (((model F).runs (scheme size).prove (scheme size).naturals
         [.bytes tag, ofClaim F g h u v, ofField F x]).run (stateOf F said sent cache)),
       ∃ (nonce coin : F) (held : (Asked F →ₒ F).QueryCache),
@@ -134,7 +143,8 @@ omit [Fintype F] in
 verifier asks the challenge where the prover asked it, and the random oracle answers it with
 the coin that the prover was answered. -/
 theorem honest_accepts (size : Nat) (tag : ByteArray) (g h x : F)
-    (said : List (Val (I).carrier)) (sent : List (Sent I)) (cache : (Asked F →ₒ F).QueryCache) :
+    (said : List (Val (carrier F))) (sent : List (Sent (interpretation F)))
+    (cache : (Asked F →ₒ F).QueryCache) :
     ∀ result ∈ support (((model F).honest (scheme size).verify (scheme size).prove
         (scheme size).naturals (.bytes tag) (ofClaim F g h (times F x g) (times F x h))
         (ofField F x)).run (stateOf F said sent cache)), result.1 = true := by
@@ -154,11 +164,12 @@ open Classical in
 /-- The verdict of the game on a tag, a claim and a witness, from a state of the model's world,
 is never a win: where the witness is in the relation with the claim, the honest run accepts. -/
 theorem verdict_false (size : Nat) (tag : ByteArray) (g h u v x : F)
-    (said : List (Val (I).carrier)) (sent : List (Sent I)) (cache : (Asked F →ₒ F).QueryCache) :
+    (said : List (Val (carrier F))) (sent : List (Sent (interpretation F)))
+    (cache : (Asked F →ₒ F).QueryCache) :
     ∀ won ∈ support ((do
         let accepted ← (model F).honest (scheme size).verify (scheme size).prove
           (scheme size).naturals (.bytes tag) (ofClaim F g h u v) (ofField F x)
-        pure (decide (relates I linkedRelation [] [ofClaim F g h u v, ofField F x]) && !accepted) :
+        pure (decide (relates (interpretation F) linkedRelation [] [ofClaim F g h u v, ofField F x]) && !accepted) :
         StateT (model F).world.State ProbComp Bool).run' (stateOf F said sent cache)),
       won = false := by
   intro won mem
@@ -166,7 +177,7 @@ theorem verdict_false (size : Nat) (tag : ByteArray) (g h u v x : F)
   obtain ⟨result, honest, mem⟩ := mem
   erw [StateT.run_pure, map_pure, support_pure, Set.mem_singleton_iff] at mem
   subst mem
-  by_cases related : relates I linkedRelation [] [ofClaim F g h u v, ofField F x]
+  by_cases related : relates (interpretation F) linkedRelation [] [ofClaim F g h u v, ofField F x]
   · obtain ⟨rfl, rfl⟩ := (relates_iff F g h u v x).mp related
     rw [honest_accepts F size tag g h x said sent cache result honest]
     simp
@@ -186,17 +197,18 @@ theorem advantage_eq_zero (size : Nat) (player : (game F size).Player) :
   rw [verdict_false F size tag g h u v x said sent cache won mem] at winning
   exact Bool.false_ne_true winning
 
-/-- **The scheme is complete**: the statement of its goal of completeness, in the model. -/
-theorem complete_holds :
-    GoalStatement (model F) (scheme (Fintype.card F)) ⟨1, Nat.one_lt_two⟩ :=
-  goalStatement_of_route (model F) (scheme (Fintype.card F)) ⟨1, Nat.one_lt_two⟩
-    (game := completeness (model F))
-    (by simp [scheme, complete, property])
-    (plays F _)
-    (Route.ofBounded (error := fun _ => 0) fun _ player _ => le_of_eq (advantage_eq_zero F _ player))
-    (fun _ => rfl) (fun _ => .nil)
-    fun budget _ _ => ⟨0, by simp [scheme, complete, errorAt, NatExpr.eval?], le_rfl⟩
+/-- Completeness for the declared prover and verifier at the same installation. -/
+theorem complete_holds : statement F request ⟨1, Nat.one_lt_two⟩ := by
+  refine (statement_iff F _ _).mpr ⟨rfl, ?_⟩
+  exact
+    goalStatement_of_route (model F) (scheme (Fintype.card F)) ⟨1, Nat.one_lt_two⟩
+      (game := completeness (model F))
+      (by simp [scheme, complete, property])
+      (plays F _)
+      (Route.ofBounded (error := fun _ => 0) fun _ player _ => le_of_eq (advantage_eq_zero F _ player))
+      (fun _ => rfl) (fun _ => .nil)
+      fun budget _ _ => ⟨0, by simp [scheme, complete, errorAt, NatExpr.eval?], le_rfl⟩
 
 end
 
-end DemonstrandumTests.Bridge.EqualRatioComplete
+end QuodSchemes.EqualRatio.Completeness

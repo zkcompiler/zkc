@@ -112,8 +112,22 @@ store. Each requested name must have a message of its label at that position. Th
 [decision theorem](../demonstrandum/Demonstrandum/Bridge/Decision.lean) compares a run
 against this store to the ideal interaction with the same ordered messages. Both may
 append further messages and the ideal table may use arbitrary salts. The result covers
-adaptive queries, rejection and missing verdicts. Showing that the hearing process
-produces this view and these handles is a separate obligation.
+adaptive queries, rejection and missing verdicts. The comparison alone assumes a view
+and a table.
+
+For a [selected public decision](../demonstrandum/Demonstrandum/Bridge/PublicDecision.lean),
+`Execution.run_selected` derives the restriction to queries and shows that the run
+preserves both the table and the service state. With the matching live verifier and
+a successful positioned hearing, `selectedDecision_issued` derives `ReadsFrom` for
+the returned view. Every handle used in a query was issued after the initial prefix,
+even when an earlier message has the same type. The [worked example](../demonstrandum/DemonstrandumTests/Bridge/PublicDecision.lean)
+uses programs retrieved from a checked store.
+
+More generally, [`Model.runs_no_fault`](../demonstrandum/Demonstrandum/Bridge/Safety.lean)
+rules out a fault in the support of any checked entry run with the right number
+of static arguments, well-typed inputs without handles and the interface coverage
+checked by `Execution.covers`. This leaves rejection and stopping possible.
+[Selected goals](selected-goals.md) use that coverage check at admission.
 
 For an actual output value, `idealInteraction_accepts_value_iff` needs no prior
 access proof. At a fixed view and table the query-only computation returns the value

@@ -74,6 +74,13 @@ def errorNames (classes : List Key) (reductions : Nat) : Error → Bool
   | .add left right | .mul left right =>
     errorNames classes reductions left && errorNames classes reductions right
 
+/-- Reuse the game's input check. The verifier needs no prover for
+soundness, and completeness checks both entries. -/
+def coversPlayers (scheme : Scheme Resolved) (g : Goal Resolved) : Bool :=
+  (g.property == Property.soundness && (soundnessInputs scheme g).isSome) ||
+  (g.property == Property.completeness && (completenessInputs scheme g).isSome &&
+    m.coversEntry false scheme.naturals scheme.prove)
+
 /-- The currently supported games have no setup or construction. Soundness
 runs the verifier and relation. Completeness also runs the prover. -/
 def coversGoal (scheme : Scheme Resolved) (position : Fin scheme.goals.length) : Bool :=
@@ -81,13 +88,12 @@ def coversGoal (scheme : Scheme Resolved) (position : Fin scheme.goals.length) :
   let active := g.reductions.map (·.problem)
   let supplied := m.problems.map (·.1)
   scheme.keys.isNone && g.construction.isNone &&
-    (g.property == Property.soundness ||
-      (g.property == Property.completeness && m.coversEntry false scheme.naturals scheme.prove)) &&
     m.coversEntry false scheme.naturals scheme.verify &&
     m.coversEntry true scheme.naturals g.relation &&
     g.relation.signature.interface.keys.isEmpty &&
     active.all supplied.contains && supplied.all active.contains &&
-    errorNames (m.classes.map (·.1)) active.length g.error
+    errorNames (m.classes.map (·.1)) active.length g.error &&
+    m.coversPlayers scheme g
 
 end Model
 

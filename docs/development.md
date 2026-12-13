@@ -16,7 +16,8 @@
 | `quod/` | the source folder of the library `Quod` and of its tests (`QuodTests`); they import nothing of the requirements |
 | `demonstrandum/` | the source folder of the library `Demonstrandum`, which imports `Quod` and the requirements, and of its tests (`DemonstrandumTests`) |
 | `library/` | versioned units (`QuodLibrary`) and their tests (`QuodLibraryTests`) |
-| `docs/` | the index, this guide, [descriptions](descriptions.md), [composing checked code](composing-code.md) and the list of holes |
+| `schemes/` | schemes, their statements and proofs (`QuodSchemes`) and their tests (`QuodSchemesTests`) |
+| `docs/` | the [index](README.md), this guide, descriptions, checked code, selected goals and the list of holes |
 | `scripts/` | the document checker, the Lean source check, the check of holes and the check of layers |
 | `.github/` | the contribution guide, the pull request template and CI |
 
@@ -159,6 +160,7 @@ The folders of `Quod`, each importing only the ones above it:
 | `Demonstrandum.Statement.Games` | the games of the properties over the code that a scheme holds: soundness and completeness, with what a player asks and how an end with no verdict is read |
 | `Demonstrandum.Statement.GoalStatement` | the statement of a goal of a scheme |
 | `Demonstrandum.Theory.Interaction` | a public-coin interaction as a hearing process over any heard values and coin types, a path, the drawing of a block's coins from one seed with its ratio, the two readings of an end with no result, and the round-by-round notion with the backward maps of knowledge |
+| `Demonstrandum.Theory.Interaction.Drawing` | drawing a single coin with the distribution of the corresponding sample |
 | `Demonstrandum.Theory.Interaction.Paths` | the lemmas of the values heard along a path: along a step that hears and one that draws, and along two paths in sequence |
 | `Demonstrandum.Bridge.Reading` | the hearing process of a verifier and the interaction at names and at payloads, including the law that a query resumes with its actual answer and the interaction at typed claims |
 | `Demonstrandum.Theory.Route` | a construction of players with its counts, and a route from a game to a list of target games with a monotone bound; a target is discharged by a bound of it |
@@ -217,7 +219,17 @@ fragment refers to the field without taking ownership of it. Separate ports
 can share an instance, and each request, including a hit, uses the class of
 that instance.
 
-A declaration of a library may be a hole: its body is still open. [The list of
+### The library `QuodSchemes`
+
+Start with [selected goals](selected-goals.md). In `EqualRatio`, `Datum` holds the
+linked code, `Spec` fixes the assembly and goal, and `Installation` proves that
+the request selects this model at both positions. `Code` and `Services` connect
+the interpreter to the experiment. `Protocol` gives the mathematical interaction.
+`Soundness` and `Completeness` prove the two statements separately.
+
+### Open declarations
+
+A declaration of a library may be a hole. In that case its body is still open. [The list of
 holes](holes.md) names each one and gives the form and the check. It names none now.
 
 ## Commands
@@ -235,9 +247,11 @@ module of them.
 | `just test-demonstrandum` | builds `Demonstrandum` and its tests |
 | `just build-library` | builds `QuodLibrary` |
 | `just test-library` | builds `QuodLibrary` and its tests |
+| `just build-schemes` | builds `QuodSchemes` |
+| `just test-schemes` | builds `QuodSchemes` and its tests |
 | `just check` | runs the public tree guard, checks document links, fragments and reachability, checks tracked and trackable Lean sources for logging commands and the 1,000-line limit, compares holes with [the list](holes.md), checks for unlisted compile-time code in libraries, and runs the import and package checks of `just check-layers`. These are source checks. The kernel checks the proofs |
-| `just check-layers` | checks, with no build, which module imports which: each folder above is a layer that imports the layers its table names and no other, a layer that knows one module of another reaches no other through any import, no module opens the private part of another (`import all`), the statement of a goal reaches only what a person reads to trust a release, every Lean source is a module of a library of the package file, and every library is a default target |
-| `just check-sandbox` | builds the default targets, which are the two libraries and their tests, inside the toolchain's sandbox and replays every declaration through the kernel (`lake check`), which says what axioms they rest on. A declaration that was added without the kernel's check is refused here and nowhere else; so is any hole, so it passes only while no hole is open. It takes minutes and needs `bwrap` |
+| `just check-layers` | checks the import layers, private openings, transitive dependencies of the generic goal and the approved equal-ratio statement, direct coverage by axiom audits and membership of all modules in the package's default targets |
+| `just check-sandbox` | builds the default targets, which are the four libraries and their tests, inside the toolchain's sandbox and replays every declaration through the kernel (`lake check`), which says what axioms they rest on. A declaration that was added without the kernel's check is refused here and nowhere else; so is any hole, so it passes only while no hole is open. It takes minutes and needs `bwrap` |
 
 ## Tests
 
@@ -266,13 +280,15 @@ of the interpreter's recursion: a proof rewrites by one step of it
 (`Demonstrandum.Semantics.Steps`) and does not unfold it, and the same of the cost of code
 (`Demonstrandum.Semantics.Cost`); and that no name is declared by two modules of the
 libraries. `QuodLibraryTests.Axioms` checks the unit declarations and interpretations.
+`QuodSchemesTests.Axioms` covers all modules of the schemes, including the two
+final goal theorems.
 
 ## CI
 
 The workflow `Check` runs the source checks of `just check`, including the import layers,
 on a self-hosted runner for a pull request into `main` or `next` and for a push to either.
 The workflow builds nothing. Run the affected libraries and tests locally. A change to
-shared semantics should include both test suites and, when the sandbox is available and
+shared semantics should include all four test suites and, when the sandbox is available and
 the hole list is empty, `just check-sandbox`. Report the checks and any missing validation
 in the pull request. The build audits recorded axioms. The sandbox check also replays
 declarations through the kernel.

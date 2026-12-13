@@ -19,6 +19,7 @@ import Demonstrandum.Statement.Games
 import Demonstrandum.Statement.GoalStatement
 import Demonstrandum.Theory.Interaction
 import Demonstrandum.Theory.Interaction.Paths
+import Demonstrandum.Theory.Interaction.Drawing
 import Demonstrandum.Theory.Line
 import Demonstrandum.Statement.Model
 import Demonstrandum.Statement.Ownership
@@ -133,8 +134,6 @@ import Quod.Store.Programs
 import Quod.Store.Table
 import Quod.Store.Tag
 import DemonstrandumTests.Support.RestsOn
-import DemonstrandumTests.Bridge.EqualRatioComplete
-import DemonstrandumTests.Bridge.EqualRatioSound
 import DemonstrandumTests.Theory.SameNumberSound
 
 /-!
@@ -163,17 +162,6 @@ info: []
 -/
 #guard_msgs (whitespace := lax) in
 #rests_on_holes Demonstrandum Quod
-
-/-! The statements of the two goals that are closed, of a scheme in code: nothing in their
-modules rests on a hole, so the statements and their proofs rest on the three axioms. -/
-
-/-- info: [] -/
-#guard_msgs in
-#rests_on_holes DemonstrandumTests.Bridge.EqualRatioSound
-
-/-- info: [] -/
-#guard_msgs in
-#rests_on_holes DemonstrandumTests.Bridge.EqualRatioComplete
 
 /-! The bound of the non-interactive game of a protocol with an oracle message, through a
 commitment package and a line, with no assumption left: its modules rest on no hole. -/
