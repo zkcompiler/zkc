@@ -275,11 +275,31 @@ public def programs (store : Store) (v : Vocabulary) (entry : Digest) (requests 
   (store.programsFor v entry (fun _ => requests)).map Prod.snd
 
 /-- The exact code and ordinary check at each position, all for the same instance. -/
-public def Reads (v : Vocabulary) (d : ResolvedDescription) : List Request → List Resolved → Prop
+@[expose] public def Reads (v : Vocabulary) (d : ResolvedDescription) :
+    List Request → List Resolved → Prop
   | [], [] => True
   | req :: rs, code :: cs =>
     (d.emit req = .ok code ∧ code.checked v = true) ∧ Reads v d rs cs
   | _, _ => False
+
+/-- A client can select any position of a successful batch without knowing the
+cache or the order of the other requests. -/
+public theorem Reads.atPosition {d : ResolvedDescription} {requests : List Request}
+    {codes : List Resolved} (selected : Reads v d requests codes) (i : Nat) :
+    codes[i]? = requests[i]?.bind (fun request => d.program? v request) := by
+  induction requests generalizing codes i with
+  | nil =>
+    cases codes with
+    | nil => simp
+    | cons => simp [Reads] at selected
+  | cons request rest ih =>
+    cases codes with
+    | nil => simp [Reads] at selected
+    | cons code more =>
+      rw [Reads] at selected
+      cases i with
+      | zero => exact (ResolvedDescription.program_spec.mpr selected.1).symm
+      | succ j => exact ih selected.2 j
 
 private theorem reads_iff (d : ResolvedDescription) (rs : List Request) (cs : List Resolved) :
     rs.mapM (fun r => d.program? v r) = some cs ↔ Reads v d rs cs := by

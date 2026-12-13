@@ -3,6 +3,7 @@ module
 import Demonstrandum.Semantics.JointRun
 import DemonstrandumTests.Support.KernelRfl
 import DemonstrandumTests.Support.Unwritten
+import Quod.Store.Programs
 import QuodTests.Description.Calls
 
 /-!
@@ -16,6 +17,36 @@ and repeat a selector to test the ordering of both arguments and results.
 namespace DemonstrandumTests.Semantics.JointRun
 
 open Quod.Datum QuodTests.Description.Calls Demonstrandum OracleSpec
+
+section Batch
+
+variable {v : Vocabulary} {store : Store} {entry : Digest} {d : ResolvedDescription}
+  {first second joint : Resolved} {left right : List Nat}
+
+-- A client can also inspect the two parts of an individual emission.
+example (request : Request) (code : Resolved) :
+    Store.Reads v d [request] [code] ↔ d.program? v request = some code := by
+  simp only [Store.Reads, and_true, ResolvedDescription.program_spec]
+
+-- Assemble a joint run using only the public batch specification.
+example (I : Interpretation v)
+    (success : store.programsFor v entry (fun _ =>
+      [.live left, .live right, .live (left ++ right)]) = some (d, [first, second, joint]))
+    (apart : ∀ i ∈ left, i ∉ right)
+    (sizes : List Nat) (count : sizes.length = d.contract.decision.naturals)
+    (addresses : List Nat) (layout : addresses.length = d.source.signature.roles.length)
+    (distinct : addresses.Nodup) (claim : Val I.carrier) (witnesses : List (Val I.carrier))
+    (arity : witnesses.length = d.source.signature.roles.length) : JointRun I := by
+  obtain ⟨_, _, valid, selected⟩ := Store.programsFor_iff.mp success
+  exact {
+    protocol := d, checked := valid, left, right, disjoint := apart
+    first, second, joint
+    atFirst := (selected.atPosition 0).symm
+    atSecond := (selected.atPosition 1).symm
+    atJoint := (selected.atPosition 2).symm
+    sizes, count, addresses, layout, distinct, claim, witnesses, arity }
+
+end Batch
 
 def model : Interpretation words where
   checked := rfl

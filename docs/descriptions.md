@@ -168,8 +168,10 @@ the size of a nested transcript type or the number of calls in a run.
 - `Store.programsFor_eq` proves that the cache and the local checks return exactly
   what uncached projection and recursive ordinary checks return, including failures.
 - `Store.programs_iff` and `Store.programsFor_iff` identify the checked instance
-  and require exact, checked emissions at every position. An arbitrary well-typed
-  source still goes through the requested code checks.
+  and require exact, checked emissions at every position. Use `Store.Reads.atPosition`
+  on that proof to obtain the corresponding program without inspecting the cache.
+  The [joint run example](../demonstrandum/DemonstrandumTests/Semantics/JointRun.lean)
+  extracts three programs from a single batch.
 
 Names in these results are relative to the supplied store. Authentication of bytes,
 a persistent cache and a tag for a complete deployment are separate questions. See
