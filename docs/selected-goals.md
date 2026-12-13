@@ -75,7 +75,10 @@ from a reset, separate instances and a projection that discards its input.
   uses this fact. The code proof translates the player's queries to the
   corresponding cells in the state restoration game, preserving the winning
   probability and bounding the number of queries. The final check accounts
-  for the additional challenge in the bound.
+  for the additional challenge in the bound. A
+  [player that asks nothing](../schemes/QuodSchemesTests/EqualRatio/NoQueries.lean)
+  attains the bound at `q = 0`. On the false claim `(0, 0, 1, 0)` the all-zero
+  proof passes exactly when the verifier draws zero.
 - **Completeness.** A player wins when a related claim and witness fail to
   produce an accepted proof. The prover and verifier see the same challenge
   at the same input even after the player's earlier requests. The proof
