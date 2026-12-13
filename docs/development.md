@@ -44,8 +44,8 @@ and no other; a proof is never published.
 |---|---|
 | `Quod.Bytes.Natural` | the bytes of a natural: the one writer and the one reader of a natural, on lists of bytes; the formats of values import it and nothing else of the bytes |
 | `Quod.Bytes.Natural.Laws` | the laws of the bytes of a natural: what is written is read back, and what is read was written, so a natural has one sequence of bytes |
-| `Quod.Bytes.Frame` | the canonical bytes: the one form in which a datum is written, read and hashed |
-| `Quod.Bytes.Digest` | the digest of canonical bytes in a domain (SHA-256 of the domain's name and then the bytes) |
+| `Quod.Bytes.Frame` | the canonical bytes used for reading, writing and hashing, including a fixed-width reader with a length proof |
+| `Quod.Bytes.Digest` | a digest with a proof of its 32-byte width, whether read or computed by SHA-256 over the framed domain name and bytes |
 | `Quod.Datum.Key` | the key of a declaration of the vocabulary |
 | `Quod.Datum.Size` | sizes: the naturals that are known when the static parameters are, as data in one normal form (a sum of terms, each a coefficient, atoms and a power of two); their operations, replacement, which builds by the operations, values, whether a size is positive by its form, and the check of scope |
 | `Quod.Datum.Ty` | written types over sizes: a sequence's item under the two naturals that it binds (its position and the items after it), a type at a round and at the next, lifting and replacement of sizes, instantiation, equality, and the check of scope |
@@ -61,10 +61,12 @@ and no other; a proof is never published.
 | `Quod.Datum.Def` | definitions and packages: expressions, statements, bodies, interfaces with parameters, signatures, slots |
 | `Quod.Description.Description` | descriptions of an interaction: roles and steps |
 | `Quod.Description.Project` | what a description gives: the type of its public transcript, the program and the interface of a set of roles, the decision; the shape of a description (the roles and holders of each block, how many values it yields), which does not depend on the set of roles; where a description has no program or no decision, the error that says why |
-| `Quod.Store.Link` | linked items, which are instances of their items with naturals of their own, the store and the names; what an item of a store reaches |
+| `Quod.Store.Graph` | items and names, exact depth-first coverage and error witnesses, replay from the completed items, and dependency order on a closed acyclic component |
+| `Quod.Store.Binding` | the relation between a stored instance and code in hand, and why it rules out reachable cycles |
+| `Quod.Store.Link` | a linker that succeeds exactly for the finite bindings that pass the vocabulary and code checks |
 | `Quod.Datum.Resolved` | a linked definition with what fills its slots in hand, the type of an instance, and the check of an instance and of a whole tree of fillers in the vocabulary of whoever uses it |
 | `Quod.Datum.Scheme` | schemes and their goals, as data |
-| `Quod.Store.Tag` | the tag of a scheme: the digest of what its verifier reaches in a store, with its naturals |
+| `Quod.Store.Tag` | the tag of a checked verifier, its characterization by bindings and first visits, unique framing and the alternatives when two tags agree |
 | `Quod.Store.Manifest` | a goal of a release with what closes it, and the manifest of a release |
 | `Quod.Datum.Check.Vocabulary` | why a datum is refused, a check as its rules in order, and the check of a vocabulary |
 | `Quod.Datum.Check.Code` | the check of a definition and of a package, which is the typing of their code, and whether code in hand is checked in a vocabulary with every filler under it, which is the one premise of the law of checked code |

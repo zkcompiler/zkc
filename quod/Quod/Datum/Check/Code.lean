@@ -407,6 +407,51 @@ def checkedPackages (vocabulary : Vocabulary) (statement : Bool) :
 
 end
 
+/-! ## What the code check entails -/
+
+variable {vocabulary : Vocabulary} {statement : Bool}
+
+mutual
+
+/-- Checking code also checks the bindings of every instance below it. -/
+theorem Resolved.linked_of_checked : (code : Resolved) →
+    code.checked vocabulary statement = true → code.linked vocabulary = true
+  | .mk _ _ _ _ slots packages, checked => by
+    simp only [Resolved.checked, Bool.and_eq_true] at checked
+    simp only [Resolved.linked, Bool.and_eq_true]
+    exact ⟨⟨checked.1.1.2, linkedAll_of_checked slots checked.1.2⟩,
+      linkedPackages_of_checked packages checked.2⟩
+termination_by structural code => code
+
+theorem ResolvedPackage.linked_of_checked : (code : ResolvedPackage) →
+    code.checked vocabulary statement = true → code.linked vocabulary = true
+  | .mk _ _ _ _ slots packages, checked => by
+    simp only [ResolvedPackage.checked, Bool.and_eq_true] at checked
+    simp only [ResolvedPackage.linked, Bool.and_eq_true]
+    exact ⟨⟨checked.1.1.2, linkedAll_of_checked slots checked.1.2⟩,
+      linkedPackages_of_checked packages checked.2⟩
+termination_by structural code => code
+
+theorem linkedAll_of_checked : (slots : List (Resolved × List Size)) →
+    checkedAll vocabulary statement slots = true → linkedAll vocabulary slots = true
+  | [], _ => rfl
+  | (first, _) :: rest, checked => by
+    simp only [checkedAll, Bool.and_eq_true] at checked
+    simp only [linkedAll, Bool.and_eq_true]
+    exact ⟨first.linked_of_checked checked.1, linkedAll_of_checked rest checked.2⟩
+termination_by structural slots => slots
+
+theorem linkedPackages_of_checked : (packages : List (ResolvedPackage × List Size)) →
+    checkedPackages vocabulary statement packages = true → linkedPackages vocabulary packages = true
+  | [], _ => rfl
+  | (first, _) :: rest, checked => by
+    simp only [checkedPackages, Bool.and_eq_true] at checked
+    simp only [linkedPackages, Bool.and_eq_true]
+    exact ⟨first.linked_of_checked checked.1, linkedPackages_of_checked rest checked.2⟩
+termination_by structural packages => packages
+
+end
+
 end
 
 end Quod.Datum
