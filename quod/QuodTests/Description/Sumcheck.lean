@@ -174,7 +174,7 @@ def sumcheck (own : InterfaceBound) : Description where
     .shared (.call (.sequence field n) 3 [n, q] [0]),
     .shared (.compute (family 0) (.project 9 1)),
     .shared (.compute terminalClaim (.tuple [0, 1, 4])),
-    .call 0 [n, q] [0, 1] 0 [6, 9] (family 3) [unit, unit] (family 2)] [2, 1, 0]
+    .invoke 0 [n, q] [0, 1] 0 [6, 9] (family 3) [unit, unit] (family 2)] [2, 1, 0]
 
 def terminal (sample : Bool) : Description where
   vocabulary := vocabulary

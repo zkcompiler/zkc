@@ -111,27 +111,20 @@ private theorem binding_respects_bounds {v : Vocabulary} {mode : Bool} {d : Def}
     (ok : (Resolved.mk d n types bindings slots packages).checked v mode = true) :
     Honors d.interfaces bindings := by
   simp only [Resolved.checked, Header.fits, Bool.and_eq_true, beq_iff_eq] at ok
-  have checked := ok.1.1.2
-  exact honors_of_zip _ _ checked.1.1.1.1.1.2 checked.1.1.1.1.2
+  obtain ⟨⟨⟨_, fitted⟩, _⟩, _⟩ := ok
+  obtain ⟨⟨⟨⟨⟨⟨_, count⟩, admitted⟩, _⟩, _⟩, _⟩, _⟩ := fitted
+  exact honors_of_zip _ _ count admitted
 
-private theorem program_signature {source : Description} {rs : List Nat} {d : Def}
-    (built : project source rs = .ok d) :
-    d.interfaces = source.interfaces ∧ d.signature =
-      source.signature.program (RoleSet.of source.signature rs) := by
-  unfold project at built
-  simp only [bind, Except.bind, pure, Except.pure] at built
-  repeat first | split at built | contradiction
-  cases built
-  exact ⟨rfl, rfl⟩
-
-private theorem decision_signature {source : Description} {d : Def}
-    (built : decision source = .ok d) :
-    d.interfaces = source.interfaces ∧ d.signature = source.signature.decision := by
-  unfold decision at built
-  simp only [bind, Except.bind, pure, Except.pure] at built
-  repeat first | split at built | contradiction
-  cases built
-  exact ⟨rfl, rfl⟩
+private theorem generated_signature (request : Request) (source : Description) {d : Def}
+    (built : (request.generate source).map (·.code) = .ok d) :
+    d.interfaces = source.interfaces ∧ d.signature = request.signature source.signature := by
+  cases h : request.generate source with
+  | error => rw [h] at built; contradiction
+  | ok result =>
+    rw [h] at built
+    cases built
+    have header := Request.generate_header h
+    exact ⟨header.1, header.2.1⟩
 
 variable {v : Vocabulary} (I : Interpretation v) {mode : Bool} {source : Description}
     {d : Def} {n : Nat} {types : List Ty} {slots : List (Resolved × List Size)}
@@ -153,11 +146,11 @@ theorem publicVerifier_safe (publicCoin : source.publicCoin = true)
   intro op h
   subst code
   have fit := binding_respects_bounds checked
-  have equal := program_signature built
+  have equal := generated_signature (.live source.signature.verifiers) source built
   rw [equal.1] at fit
   simp only [Description.publicCoin, Bool.and_eq_true] at publicCoin
   apply observes_at fit publicCoin.1.2
-  simpa only [keyed, Resolved.signature, Signature.atInstance, equal.2,
+  simpa only [keyed, Resolved.signature, Signature.atInstance, equal.2, Request.signature,
     DescriptionSignature.program] using h
 
 /-- In the same class the decision can only query oracle messages. -/
@@ -172,11 +165,11 @@ theorem publicDecision_safe (publicCoin : source.publicCoin = true)
   intro op h
   subst code
   have fit := binding_respects_bounds checked
-  have equal := decision_signature built
+  have equal := generated_signature .decide source built
   rw [equal.1] at fit
   simp only [Description.publicCoin, Bool.and_eq_true] at publicCoin
   apply queries_at fit publicCoin.2
-  simpa only [keyed, Resolved.signature, Signature.atInstance, equal.2,
+  simpa only [keyed, Resolved.signature, Signature.atInstance, equal.2, Request.signature,
     DescriptionSignature.decision] using h
 
 /-- Any well-typed description has a decision with no public or private communication,
@@ -192,7 +185,7 @@ theorem decision_local (typed : source.typed = .ok ())
   intro op h
   subst code
   have fit := binding_respects_bounds checked
-  have equal := decision_signature built
+  have equal := generated_signature .decide source built
   rw [equal.1] at fit
   obtain ⟨_, _, passed⟩ := ok_of_bind typed
   obtain ⟨⟨⟩, header, _⟩ := ok_of_bind passed
@@ -201,7 +194,7 @@ theorem decision_local (typed : source.typed = .ok ())
       (source.signature.decisionInterface.localOnly source.interfaces, .role "decision")
       (by simp [Description.headerRules])
   apply local_at fit bounded
-  simpa only [keyed, Resolved.signature, Signature.atInstance, equal.2,
+  simpa only [keyed, Resolved.signature, Signature.atInstance, equal.2, Request.signature,
     DescriptionSignature.decision] using h
 
 end

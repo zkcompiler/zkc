@@ -1,7 +1,8 @@
 module
 
 public import Quod.Datum.Check.Code
-public import Quod.Description.Project
+public import Quod.Description.Shape
+public import Quod.Description.Transcript
 
 /-!
 # Typing an interaction
@@ -122,7 +123,7 @@ def permits (players : List Nat) (player : Nat) (actual formal : Role) : Bool :=
       | none => false
 
 /-- Match the signature at this occurrence. Check lengths before any paired traversal. -/
-def call (d : Description) (indices : Nat) (context : List Bound)
+def invoke (d : Description) (indices : Nat) (context : List Bound)
     (protocol : Nat) (naturals : List Size) (players : List Nat) (claim : Nat)
     (witnesses : List Nat) (output : Ty) (results : List Ty) (transcript : Ty) :
     Except CheckError (List Bound) := do
@@ -144,7 +145,7 @@ def call (d : Description) (indices : Nat) (context : List Bound)
     permits players player actual formal) (.role "interface")
   demand (callee.decisionInterface.inside d.signature.decisionInterface) (.role "interface")
   pure ((players.zip results).reverse.map (fun (player, result) =>
-    (⟨.roles [player], result⟩ : Bound)) ++ ⟨.everyone, output⟩ :: context)
+    (⟨.roles [player], result⟩ : Bound)) ++ ⟨.everyone, output⟩ :: ⟨.everyone, transcript⟩ :: context)
 
 /-- The inner scope has both round indices. Each iterated value retains the holders of
 the sequence. Carried values may have different holders from one another. -/
@@ -247,9 +248,9 @@ def checkStep (d : Description) (allowed : Holders) (indices : Nat) :
     pure (⟨.everyone, .sequence round bound⟩ ::
       ((carried.map fun value =>
          (⟨value.holders, value.type.atRound bound (.literal 0)⟩ : Bound)).reverse ++ context))
-  | .call protocol naturals roles claim witnesses output results transcript, context => do
+  | .invoke protocol naturals roles claim witnesses output results transcript, context => do
     within d .everyone allowed
-    call d indices context protocol naturals roles claim witnesses output results transcript
+    invoke d indices context protocol naturals roles claim witnesses output results transcript
 termination_by structural step => step
 
 /-- The context after steps. -/

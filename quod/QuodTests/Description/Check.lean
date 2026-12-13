@@ -62,12 +62,12 @@ example : (recorded { prover with says := [] } verifier).check =
     .error (.role "operation") := by decide +kernel
 -- A call at another claim than the called description's.
 example : ({ watched with
-    body := .mk [.call 0 [] [0, 1] 2 [2, 1] unit [unit, unit] transcript] [2, 1, 0, 3] } :
+    body := .mk [.invoke 0 [] [0, 1] 2 [2, 1] unit [unit, unit] transcript] [2, 1, 0, 4] } :
     Description).check = .error (.role "a value that the role does not hold") := by decide +kernel
 -- A public argument of the wrong type still reports the argument mismatch.
 example : ({ watched with body := .mk [
     .shared (.compute .bool (.boolean true)),
-    .call 0 [] [0, 1] 0 [3, 2] unit [unit, unit] transcript] [2, 1, 0, 4] } :
+    .invoke 0 [] [0, 1] 0 [3, 2] unit [unit, unit] transcript] [2, 1, 0, 5] } :
     Description).check = .error (.type "arguments") := by decide +kernel
 
 /-! ## Information lost in a projection -/
@@ -105,7 +105,7 @@ example : (adding [.own 0 (.compute .nat (.natural (.parameter 1)))]).check =
 def reachesCallee : Description :=
   let .mk before _ := outer.body
   let result : Ty := .tuple [transcript, unit, .tuple [unit]]
-  let extra := Step.own 0 (.call result 0 [.literal 0, .literal 1] [8, 7])
+  let extra := Step.own 0 (.call result 0 [.literal 0, .literal 1] [9, 8])
   { outer with body := .mk (before ++ [extra]) [2, 1, 6] }
 
 example : reachesCallee.check = .error (.scope "slot") := by decide +kernel

@@ -140,11 +140,11 @@ inductive Step where
   yields their next values. Binds the last carried values and then the sequence of the
   rounds' transcripts, which is public. -/
   | loop (bound : Size) (carried : List Carried) (over : List Nat) (body : Protocol)
-  /-- Another description, by slot. `roles` gives, for each of its roles, the role here that
-  plays it; `witnesses` the value that each starts with. Binds its output claim, which is
-  public, and then each of its roles' own result, held by the role that played it. The types
-  are the slot's at these naturals. -/
-  | call (protocol : Nat) (naturals : List Size) (roles : List Nat) (claim : Nat)
+  /-- Invoke a protocol slot. Each formal role has a player here and a witness.
+  Bind the child's public transcript, then its public output, then the private results
+  in formal order. With n roles the output is at position n and the transcript at n+1.
+  Each private result belongs to the corresponding player, even if players repeat. -/
+  | invoke (protocol : Nat) (naturals : List Size) (roles : List Nat) (claim : Nat)
       (witnesses : List Nat) (output : Ty) (results : List Ty) (transcript : Ty)
 
 /-- Steps, and the positions after them of what the block yields. -/

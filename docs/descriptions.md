@@ -77,3 +77,51 @@ apply to checked instances of the generated definitions and typed inputs.
 For public-coin records, `publicVerifier_safe` and `publicDecision_safe` restrict every
 performed operation to the corresponding class. These statements permit exits. They
 impose no sampling law, message authenticity or security guarantee.
+
+## Invoke a child
+
+`Step.invoke` records the child protocol slot, the natural arguments at this use,
+the players in child role order, the claim and witnesses, and the expected types.
+The [transcript](../quod/Quod/Description/Transcript.lean) includes the child's record as
+one entry, even if empty. The [program](../quod/Quod/Description/Program.lean) binds it
+from the child's return. The [decision](../quod/Quod/Description/Decision.lean) takes
+one entry from its input and passes that entry to the child decision. Both retain it
+for the caller.
+
+With `n` child roles the joint positions just after the invocation are as follows.
+
+| Position | Value | Who can use it |
+|---|---|---|
+| `0` through `n-1` | Private results, last formal role nearest | The player of that role |
+| `n` | Child output | Everyone |
+| `n+1` | Child transcript | Everyone |
+| `n+2` onward | Earlier bindings | Their original holders |
+
+When migrating the old protocol step `Step.call`, reindex references to older bindings,
+including block results and operands inside nested scopes. Leave references to the
+child output and private results unchanged. In [this example](../quod/QuodTests/Description/Calls.lean),
+the previous position 2 now denotes the message. The old copy of the claim is at 3.
+Both versions check, but [their decisions can disagree](../demonstrandum/DemonstrandumTests/Semantics/Checked/Description.lean).
+A stored representation would need to distinguish these conventions. Ordinary calls
+to definition slots use the same layout as before.
+
+## Select a program
+
+[Request.generate](../quod/Quod/Description/Project.lean) takes `.live roles` or
+`.decide`. An empty live group listens to public events without any witnesses.
+A decision runs later on a claim and a transcript. A live selection must be in range.
+Duplicates and permutations select the same group. Witnesses and private results
+stay in the original formal order. To specialize a child, include each child role
+whose player belongs to that group.
+
+[Scope.invoke](../quod/Quod/Description/Scope.lean) assigns one slot per static call
+after all ordinary slots. It records the protocol, natural operands and ordered players
+at the same time. A public branch contributes the sites of all arms in order. A loop
+contributes the sites of its body once, including at a zero bound. A private branch
+cannot contain a protocol call. Live code appends each player's address to the natural
+arguments. The decision needs only the original naturals.
+
+`Step.program_invoke` and `Step.decision_invoke` characterize the public bindings
+and the added site of a successful call. `Request.generate_header` relates the generated
+slots to the list of child requests. [Tests](../quod/QuodTests/Description/Projection.lean)
+also compare the actual instructions under branches and loops with the expected sites.

@@ -88,7 +88,12 @@ import Quod.Datum.NatExpr
 import Quod.Store.Binding
 import Quod.Store.Graph
 import Quod.Store.Link
+import Quod.Description.Decision
+import Quod.Description.Program
 import Quod.Description.Project
+import Quod.Description.Scope
+import Quod.Description.Shape
+import Quod.Description.Transcript
 import Quod.Description.Description
 import Quod.Datum.Resolved
 import Quod.Datum.Scheme

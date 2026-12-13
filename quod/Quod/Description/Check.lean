@@ -1,5 +1,6 @@
 module
 
+public import Quod.Description.Project
 public import Quod.Description.Typing
 
 /-!

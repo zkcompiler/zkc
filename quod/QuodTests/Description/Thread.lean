@@ -87,7 +87,7 @@ def schnorr : Description where
     .tell 0 [] [10, 4, 3, 0],
     .shared (.compute unit (.tuple []))] [0, 0, 0]
 
-/-! What the three functions of `Quod.Description.Project` give for this description. -/
+/-! The transcript, role programs and decision for this description. -/
 
 example : schnorr.body.transcript = schnorr.signature.transcript := rfl
 
@@ -389,11 +389,11 @@ def outer : Description where
     transcript := outerTranscript
     decisionInterface := ⟨[], []⟩ }
   body := .mk [
-    .call 0 [] [0, 1] 2 [1, 0] unit [unit, unit] transcript,
+    .invoke 0 [] [0, 1] 2 [1, 0] unit [unit, unit] transcript,
     .coin 1 .bool,
     .branch .everyone .boolean 0 [⟨.everyone, .bool⟩, ⟨.roles [0], field⟩] [
-      .mk [.shared (.compute .bool (.boolean false))] [0, 6],
-      .mk [.send 0 field 5, .shared (.compute .bool (.boolean true))] [0, 1]]] [1, 0, 5]
+      .mk [.shared (.compute .bool (.boolean false))] [0, 7],
+      .mk [.send 0 field 6, .shared (.compute .bool (.boolean true))] [0, 1]]] [1, 0, 5]
 
 example : outer.body.transcript = outer.signature.transcript := rfl
 
@@ -496,7 +496,7 @@ def watched : Description where
     output := unit
     transcript := .tuple [transcript]
     decisionInterface := ⟨[], []⟩ }
-  body := .mk [.call 0 [] [0, 1] 3 [2, 1] unit [unit, unit] transcript] [2, 1, 0, 3]
+  body := .mk [.invoke 0 [] [0, 1] 3 [2, 1] unit [unit, unit] transcript] [2, 1, 0, 4]
 
 -- Roles 0 and 1 are all the roles of the called description. Whether a third role listens
 -- or not, they call the same program of it.
@@ -520,7 +520,7 @@ def alone : Description :=
         ⟨false, unit, unit, ⟨[], []⟩, [], []⟩] }
     body := .mk [
       .own 0 (.compute unit (.tuple [])),
-      .call 0 [] [0, 0] 4 [3, 0] unit [unit, unit] transcript] [2, 1, 5, 4] }
+      .invoke 0 [] [0, 0] 4 [3, 0] unit [unit, unit] transcript] [2, 1, 6, 5] }
 
 -- Every set of roles has a program. Role 0 calls the called description's program of both
 -- its roles; a role that plays none calls its program of no role.

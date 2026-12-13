@@ -61,7 +61,11 @@ and no other; a proof is never published.
 | `Quod.Datum.Core` | the declarations that every unit has: the operations of an interaction and the core functions |
 | `Quod.Datum.Def` | definitions and packages: expressions, statements, bodies, interfaces with parameters, signatures, slots |
 | `Quod.Description.Description` | descriptions of an interaction: roles and steps |
-| `Quod.Description.Project` | what a description gives: the type of its public transcript, the program and the interface of a set of roles, the decision; the shape of a description (the roles and holders of each block, how many values it yields), which does not depend on the set of roles; where a description has no program or no decision, the error that says why |
+| `Quod.Description.Transcript` | public transcript types of steps and blocks |
+| `Quod.Description.Shape` | structural requirements shared by all projections and reasons for failure |
+| `Quod.Description.Scope` | group signatures, local positions, transcripts and static calls during projection |
+| `Quod.Description.Program`, `Decision` | live code for a group and offline code on a transcript |
+| `Quod.Description.Project` | the requested definition and the corresponding sequence of child requests |
 | `Quod.Store.Graph` | items and names, exact depth-first coverage and error witnesses, replay from the completed items, and dependency order on a closed acyclic component |
 | `Quod.Store.Binding` | the relation between a stored instance and code in hand, and why it rules out reachable cycles |
 | `Quod.Store.Link` | a linker that succeeds exactly for the finite bindings that pass the vocabulary and code checks |
