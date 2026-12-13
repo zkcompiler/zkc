@@ -333,6 +333,18 @@ public theorem programsFor_eq (store : Store) (v : Vocabulary) (entry : Digest)
       (describes_of_link ((store.indexed.linkDescription_eq v entry).symm.trans h))
       (requests root.instanceValue.source) ∅).property
 
+/-- A batch selected from the same rooted component is independent of the rest
+of the store, even when the requests depend on the resolved source. -/
+public theorem programsFor_agree {left right : Store} {entry : Digest}
+    (same : left.Agrees right entry) (requests : Description → List Request) :
+    left.programsFor v entry requests = right.programsFor v entry requests := by
+  rw [programsFor_eq, programsFor_eq, resolveDescription, resolveDescription, linkDescription_eq same]
+
+public theorem programs_agree {left right : Store} {entry : Digest}
+    (same : left.Agrees right entry) (requests : List Request) :
+    left.programs v entry requests = right.programs v entry requests := by
+  rw [programs, programs, programsFor_agree same]
+
 public theorem programsFor_iff {entry : Digest} {requests : Description → List Request}
     {d : ResolvedDescription} {out : List Resolved} :
     store.programsFor v entry requests = some (d, out) ↔

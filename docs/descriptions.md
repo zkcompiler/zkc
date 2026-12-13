@@ -78,6 +78,12 @@ For public-coin records, `publicVerifier_safe` and `publicDecision_safe` restric
 performed operation to the corresponding class. These statements permit exits. They
 impose no sampling law, message authenticity or security guarantee.
 
+Starting from a successful selection, `ResolvedDescription.program_origin` identifies
+the generated definition of the returned code and supplies its ordinary check.
+`ResolvedDescription.typed_of_checked` recovers the joint judgment from the checked
+root. The [client examples](../demonstrandum/DemonstrandumTests/Semantics/Checked/Description.lean)
+apply all three laws using one batch and the runtime input conditions.
+
 ## Invoke a child
 
 `Step.invoke` records the child protocol slot, the natural arguments at this use,
@@ -133,6 +139,8 @@ one instance and inspect the reached names. Each protocol slot must be filled by
 a linked description in program mode. The same [table](../quod/Quod/Store/Table.lean)
 handles ordinary definitions, packages and descriptions. Every reachable name must
 have a unique occurrence. Even a slot unused by all requested groups must fit.
+A statement-mode link that encounters a protocol instance reports
+`LinkError.protocolInStatement` at that instance.
 
 For each edge, instantiate families and interface parameters, then apply its leading
 natural arguments to the child. Check the [contract](../quod/Quod/Description/Linked.lean)
@@ -155,6 +163,12 @@ check gives `none` for the batch. Even an empty request list requires a valid ro
 Use `store.programsFor` when the choice depends on the description itself. This also
 returns the resolved instance, so the consumer can use the same source for installation.
 
+For a store entry, start with one of these batch operations. The reference function
+`ResolvedDescription.program?` checks only the ordinary code of that projection.
+For example, [a self-send](../quod/QuodTests/Store/Programs.lean) disappears in
+every projection. All projected definitions check, yet the source is invalid.
+The store refuses even an empty batch for that root.
+
 Within one batch, the cache uses the instance name and the canonical request. Each
 hit reuses checked code with the same bindings. The caller supplies the leading
 arguments of each occurrence. Each execution still performs its own effects.
@@ -167,6 +181,8 @@ the size of a nested transcript type or the number of calls in a run.
   gives uniqueness for a fixed store, vocabulary and root.
 - `Store.programsFor_eq` proves that the cache and the local checks return exactly
   what uncached projection and recursive ordinary checks return, including failures.
+- `Store.programs_agree` and `Store.programsFor_agree` show that changes outside
+  the rooted component preserve the entire batch, including failures.
 - `Store.programs_iff` and `Store.programsFor_iff` identify the checked instance
   and require exact, checked emissions at every position. Use `Store.Reads.atPosition`
   on that proof to obtain the corresponding program without inspecting the cache.
@@ -240,6 +256,9 @@ that the decision will reproduce a result.
 - In the [bit transfer](../demonstrandum/DemonstrandumTests/Semantics/JointRun.lean),
   the listener asks first. Both programs and the union return the message as their
   public output. The decision on that transcript also returns the message.
+  A second example hands a bit to another role in private, reverses the players
+  and then gives both roles to the same player. All three calls retain their
+  own empty transcripts. Two results of the same player can carry different bits.
 - In [two calls of one child](../demonstrandum/DemonstrandumTests/Semantics/Schedule.lean),
   exchanging requests can change who gets which bit even when the final state agrees.
 - In the [verdict example](../demonstrandum/DemonstrandumTests/Bridge/Verdict.lean),

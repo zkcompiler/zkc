@@ -40,6 +40,8 @@ inductive LinkError where
   | code (item : Digest) (error : CheckError)
   | cycle (item : Digest)
   | wrongKind (item : Digest) (expected : ExpectedItem)
+  /-- A statement-mode walk reached a protocol instance, which requires program mode. -/
+  | protocolInStatement (item : Digest)
   | protocols (item : Digest)
   | bindings (item : Digest)
   deriving BEq
@@ -162,7 +164,7 @@ private def bind (table : Table v statement) (name : Digest) (item : Linked) :
             exact ⟨⟨⟨⟨⟨holds, checks⟩, ok⟩, by rw [← mode]; exact slots_checked slots⟩,
               by rw [← mode]; exact packages_checked packages⟩, protocols_checked protocols⟩⟩
       else throw (.bindings name)
-    else throw (.wrongKind name .protocol)
+    else throw (.protocolInStatement name)
   | _ => throw (.wrongKind item.item .openCode)
 
 /-- Check each open item once, even if there are many instances of it. -/

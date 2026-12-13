@@ -124,6 +124,10 @@ def PackageSignature.fills (filler slot : PackageSignature) : Bool :=
     filler.provides.all slot.provides.contains && slot.provides.all filler.provides.contains &&
     filler.uses.within slot.uses
 
+/-- The open definition of a resolved instance, before applying any bindings. -/
+def Resolved.source : Resolved → Def
+  | .mk code .. => code
+
 /-- The signature of a definition in hand: its item's, read at the instance. -/
 def Resolved.signature : Resolved → Signature
   | .mk code naturals families interfaces _ _ =>

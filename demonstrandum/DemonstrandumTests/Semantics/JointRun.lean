@@ -119,4 +119,90 @@ example (claim a : Bool) :
     meaning model ((root.program? words .decide).get (by kernel_rfl)) []
       [.bool claim, .tuple [.bool a]] = pure (.bool a) := by kernel_rfl
 
+/-! ## A private handover with changing players
+
+Invoke one child in both directions and then give both of its roles to the first
+player. Each role returns a pair consisting of its own witness and the transferred
+bit. In the last call the sender uses the claim and the listener uses a private bit.
+The distinct inputs expose a swap even when the player and the types coincide. -/
+
+namespace Handover
+
+def bits : Ty := .tuple [.bool, .bool]
+
+def role (result : Ty) (tells : List Nat) : Role :=
+  ⟨false, .bool, result, quiet, [], tells⟩
+
+def handover : Description := { sendBit with
+  signature := ⟨0, [role bits [1], role bits []], .bool, .bool, Core.unit, quiet⟩
+  body := .mk [
+    .sendTo 0 1 .bool 1,
+    .own 0 (.compute bits (.tuple [2, 0])),
+    .own 1 (.compute bits (.tuple [2, 1]))] [5, 1, 0] }
+
+def call (players witnesses : List Nat) : Step :=
+  .invoke 0 [] players 2 witnesses .bool [bits, bits] Core.unit
+
+def four : Ty := .tuple [bits, bits, bits, bits]
+def twoPairs : Ty := .tuple [bits, bits]
+def record : Ty := .tuple [Core.unit, Core.unit, Core.unit]
+
+def exchange : Description := { sendBit with
+  protocols := [handover.signature]
+  signature := ⟨0, [role four [1], role twoPairs [0]], .bool, .bool, record, quiet⟩
+  body := .mk [
+    call [0, 1] [1, 0],
+    call [1, 0] [4, 5],
+    call [0, 0] [2, 9],
+    .own 0 (.compute four (.tuple [9, 4, 1, 0])),
+    .own 1 (.compute twoPairs (.tuple [9, 6]))] [4, 1, 0] }
+
+def linked : ResolvedDescription :=
+  .mk exchange 0 [] [] [] [] [(.mk handover 0 [] [] [] [] [], [])]
+
+def run (claim a b : Bool) : JointRun model where
+  protocol := linked
+  checked := by kernel_rfl
+  left := [1]
+  right := [0]
+  disjoint := by decide
+  first := (linked.program? words (.live [1])).get (by kernel_rfl)
+  second := (linked.program? words (.live [0])).get (by kernel_rfl)
+  joint := (linked.program? words (.live [1, 0])).get (by kernel_rfl)
+  atFirst := (Option.some_get _).symm
+  atSecond := (Option.some_get _).symm
+  atJoint := (Option.some_get _).symm
+  sizes := []
+  count := rfl
+  addresses := [21, 8]
+  layout := rfl
+  distinct := by decide
+  claim := .bool claim
+  witnesses := [.bool a, .bool b]
+  arity := rfl
+
+def pair (a b : Bool) : Value := .tuple [.bool a, .bool b]
+def wire : Value := .tuple [.tuple [], .tuple [], .tuple []]
+def kept (claim a b : Bool) : List Value :=
+  [.tuple [pair a a, pair a b, pair claim claim, pair a claim], .tuple [pair b a, pair b b]]
+
+-- Both directed sends must meet at the right addresses. The local transfer
+-- consumes no channel. Each call leaves its own empty record.
+theorem separately (claim a b : Bool) :
+    (run claim a b).separate = pure
+      (JointRun.result [1] wire (.bool claim) (kept claim a b),
+       JointRun.result [0] wire (.bool claim) (kept claim a b)) := by kernel_rfl
+
+theorem combined (claim a b : Bool) :
+    (run claim a b).together =
+      pure (JointRun.result [1, 0] wire (.bool claim) (kept claim a b)) := by kernel_rfl
+
+example (claim a b : Bool) :
+    Schedule (fun _ _ => False) id (run claim a b).Common
+      (run claim a b).separate (run claim a b).together := by
+  rw [separately, combined]
+  exact .done ⟨wire, .bool claim, kept claim a b, rfl, rfl, rfl, rfl⟩
+
+end Handover
+
 end DemonstrandumTests.Semantics.JointRun

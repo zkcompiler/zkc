@@ -84,8 +84,17 @@ def unreduced : Size := .mk [.mk 1 [] (.mk []), .mk 1 [] (.mk [])]
 #guard fails (sharedStore uses (child false)) (.bindings entry)
 #guard fails (sharedStore [⟨raw "main", []⟩]) (.wrongKind (raw "main") .protocol)
 #guard fails ⟨[(entry, .description parent)]⟩ (.wrongKind entry .protocol)
-#guard match shared.link words entry true with
-  | .error (.wrongKind _ .protocol) => true
+-- A linked protocol is already of the right kind. It cannot be used in statement
+-- mode, even as a dependency. Report the first offending instance.
+def refusedInStatement (g : Store) (offender : Digest) : Bool :=
+  match g.link words entry true with
+  | .error (.protocolInStatement item) => item == offender
+  | _ => false
+
+#guard refusedInStatement (small sendBit) entry
+#guard refusedInStatement shared (name "child")
+#guard match shared.link words entry with
+  | .error (.wrongKind item .definition) => item == entry
   | _ => false
 #guard fails (sharedStore []) (.bindings entry)
 #guard fails (sharedStore [edge "main"]) (.cycle entry)
@@ -120,6 +129,16 @@ def longer : Description :=
 #guard passed longer.check && fails (sharedStore uses longer) (.bindings entry)
 #guard fails (sharedStore uses (caller := { parent with packages := [⟨0, [], .bool, [], quiet⟩] }))
   (.code (raw "main") (.scope "package"))
+
+-- Checking projections alone can accept a self-send erased by every view.
+-- Batch selection requires the joint check, even for an empty request list.
+def selfSend : Description := { sendBit with
+  signature := { sendBit.signature with roles := [{ sender with tells := [0] }] }
+  body := .mk [.sendTo 0 0 .bool 0, .send 0 .bool 0] [3, 2] }
+
+#guard [Request.live [], .live [0], .decide].all fun r =>
+  ((ResolvedDescription.mk selfSend 0 [] [] [] [] []).program? words r).isSome
+#guard fails (small selfSend) (.code (raw "main") (.role "a send to itself"))
 
 def extra (filler : Filler) :=
   sharedStore (uses ++ [filler]) (caller :=
@@ -169,6 +188,61 @@ def ordinary : Store :=
 #guard fails (packages (edge "main")) (.cycle entry)
 #guard fails (packages (edge "provider")) (.cycle (name "provider"))
 #guard fails (packages ⟨raw "main", []⟩) (.wrongKind (raw "main") .definition)
+
+/-! ## Instance naturals and call arguments
+
+The witness type depends on an instance parameter and a call argument. Both
+sites instantiate the same child with the same live selector but different
+leading arguments. Neither the decision nor an observer sees this witness. -/
+
+namespace Families
+
+def argument := Size.parameter 0
+def useAt (i : Nat) : Ty := .parameter i [argument]
+def pair := Ty.tuple [useAt 0, useAt 1]
+def owner (t : Ty) : Role := ⟨false, t, t, quiet, [], []⟩
+def contract (i : Nat) : DescriptionSignature :=
+  ⟨1, [owner (useAt i)], .bool, .bool, Core.unit, quiet⟩
+
+def leaf : Description := { sendBit with
+  families := [⟨1, .data⟩]
+  signature := contract 0
+  body := .mk [] [1, 0] }
+
+def caller : Description := { sendBit with
+  families := [⟨1, .data⟩, ⟨1, .data⟩]
+  protocols := [contract 0, contract 1]
+  signature := ⟨1, [owner pair], .bool, .bool, .tuple [Core.unit, Core.unit], quiet⟩
+  body := .mk [
+    .own 0 (.compute (useAt 0) (.project 0 0)),
+    .own 0 (.compute (useAt 1) (.project 1 1)),
+    .invoke 0 [argument] [0] 3 [1] .bool [useAt 0] Core.unit,
+    .invoke 1 [argument] [0] 1 [3] .bool [useAt 1] Core.unit,
+    .own 0 (.compute pair (.tuple [3, 0]))] [2, 0] }
+
+def family (n : Nat) : Ty := .tuple [vector (.parameter n), vector (.index 0)]
+def graph (first second : Size) : Store :=
+  ⟨[(entry, .linked ⟨raw "main", 2, [family 0, family 1], [], [], [],
+      [edge "child" [first], edge "child" [second]]⟩),
+    (raw "main", .description caller),
+    (name "child", .linked ⟨raw "child", 1, [family 0], [], [], [], []⟩),
+    (raw "child", .description leaf)]⟩
+
+#guard match (graph (.parameter 0) (.parameter 1)).programs words entry
+    [.decide, .live [], .live [0]] with
+  | some [d, watcher, r] =>
+    let atUse := fun i => Ty.tuple [vector (.parameter i), vector (.parameter 2)]
+    d.signature.naturals == 3 && watcher.signature.naturals == 4 &&
+      r.signature.naturals == 4 && r.signature.parameters == [.bool, .tuple [atUse 0, atUse 1]]
+  | _ => false
+
+-- Even an empty selection or the decision alone refuses the wrong private types.
+#guard fails (graph (.parameter 1) (.parameter 0)) (.bindings entry)
+#guard fails (graph (.parameter 0) (.parameter 0)) (.bindings entry)
+-- A call argument is unavailable in the scope of the two installation parameters.
+#guard fails (graph (.parameter 0) (.parameter 2)) (.bindings entry)
+
+end Families
 
 /-! ## Product sumcheck with a parameterized last step -/
 

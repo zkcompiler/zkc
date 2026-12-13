@@ -127,16 +127,13 @@ private theorem generated_signature (request : Request) (source : Description) {
     exact ⟨header.1, header.2.1⟩
 
 variable {v : Vocabulary} (I : Interpretation v) {mode : Bool} {source : Description}
-    {d : Def} {n : Nat} {types : List Ty} {slots : List (Resolved × List Size)}
-    {packages : List (ResolvedPackage × List Size)} {code : Resolved}
-    (instanceOf : code = .mk d n types bindings slots packages)
-    (checked : code.checked v mode = true)
-include instanceOf checked
+    {code : Resolved} (checked : code.checked v mode = true)
+include checked
 
 /-- Every checked instance of the combined verifier in a public-coin description
 only hears messages and draws coins. -/
 theorem publicVerifier_safe (publicCoin : source.publicCoin = true)
-    (built : project source source.signature.verifiers = .ok d)
+    (built : project source source.signature.verifiers = .ok code.source)
     (sizes : List Nat) (args : List (Val I.carrier))
     (length : sizes.length = code.signature.naturals)
     (reads : ReadsAll I (groundAll sizes [] [] code.signature.parameters) args) :
@@ -144,9 +141,10 @@ theorem publicVerifier_safe (publicCoin : source.publicCoin = true)
       (Reads I (code.signature.result.eval sizes [] [])) (meaning I code sizes args) := by
   refine safe_mono I (meaning_safe I _ _ checked sizes args length reads) ?_ (fun _ h => h)
   intro op h
-  subst code
+  cases code
   have fit := binding_respects_bounds checked
   have equal := generated_signature (.live source.signature.verifiers) source built
+  simp only [Resolved.source] at equal
   rw [equal.1] at fit
   simp only [Description.publicCoin, Bool.and_eq_true] at publicCoin
   apply observes_at fit publicCoin.1.2
@@ -155,7 +153,7 @@ theorem publicVerifier_safe (publicCoin : source.publicCoin = true)
 
 /-- In the same class the decision can only query oracle messages. -/
 theorem publicDecision_safe (publicCoin : source.publicCoin = true)
-    (built : decision source = .ok d)
+    (built : decision source = .ok code.source)
     (sizes : List Nat) (args : List (Val I.carrier))
     (length : sizes.length = code.signature.naturals)
     (reads : ReadsAll I (groundAll sizes [] [] code.signature.parameters) args) :
@@ -163,9 +161,10 @@ theorem publicDecision_safe (publicCoin : source.publicCoin = true)
       (Reads I (code.signature.result.eval sizes [] [])) (meaning I code sizes args) := by
   refine safe_mono I (meaning_safe I _ _ checked sizes args length reads) ?_ (fun _ h => h)
   intro op h
-  subst code
+  cases code
   have fit := binding_respects_bounds checked
   have equal := generated_signature .decide source built
+  simp only [Resolved.source] at equal
   rw [equal.1] at fit
   simp only [Description.publicCoin, Bool.and_eq_true] at publicCoin
   apply queries_at fit publicCoin.2
@@ -175,7 +174,7 @@ theorem publicDecision_safe (publicCoin : source.publicCoin = true)
 /-- Any well-typed description has a decision with no public or private communication,
 even when the decision is allowed to use local services. -/
 theorem decision_local (typed : source.typed = .ok ())
-    (built : decision source = .ok d)
+    (built : decision source = .ok code.source)
     (sizes : List Nat) (args : List (Val I.carrier))
     (length : sizes.length = code.signature.naturals)
     (reads : ReadsAll I (groundAll sizes [] [] code.signature.parameters) args) :
@@ -183,9 +182,10 @@ theorem decision_local (typed : source.typed = .ok ())
       (Reads I (code.signature.result.eval sizes [] [])) (meaning I code sizes args) := by
   refine safe_mono I (meaning_safe I _ _ checked sizes args length reads) ?_ (fun _ h => h)
   intro op h
-  subst code
+  cases code
   have fit := binding_respects_bounds checked
   have equal := generated_signature .decide source built
+  simp only [Resolved.source] at equal
   rw [equal.1] at fit
   obtain ⟨_, _, passed⟩ := ok_of_bind typed
   obtain ⟨⟨⟩, header, _⟩ := ok_of_bind passed
