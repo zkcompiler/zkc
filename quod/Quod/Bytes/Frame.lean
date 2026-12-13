@@ -48,12 +48,12 @@ def writeText (out : ByteArray) (text : String) : ByteArray :=
   writeBytes out text.toUTF8
 
 /-- A list after `out`, each item written by `item`. -/
-def writeList {α : Type} (item : ByteArray → α → ByteArray) (out : ByteArray) (items : List α) :
+@[expose] def writeList {α : Type} (item : ByteArray → α → ByteArray) (out : ByteArray) (items : List α) :
     ByteArray :=
   items.foldl item (writeNat out items.length)
 
 /-- The canonical bytes of a whole value: the version, then the value. -/
-def encode {α : Type} (write : ByteArray → α → ByteArray) (value : α) : ByteArray :=
+@[expose] def encode {α : Type} (write : ByteArray → α → ByteArray) (value : α) : ByteArray :=
   write (writeNat ByteArray.empty version) value
 
 /-! ## Reading -/
@@ -111,15 +111,20 @@ def readNat : Reader Nat := do
     | some (value, _) => set after; return value
     | none => throw .longNatural
 
-/-- The next `count` bytes. -/
-def readExactly (count : Nat) : Reader ByteArray := do
+/-- The next `count` bytes, carrying their length for a fixed-width field. -/
+def readFixed (count : Nat) : Reader { value : ByteArray // value.size = count } := do
   let bytes ← read
   let position ← get
-  if position + count ≤ bytes.size then
+  if fits : position + count ≤ bytes.size then
     set (position + count)
-    return bytes.extract position (position + count)
+    return ⟨bytes.extract position (position + count), by
+      rw [ByteArray.size_extract, Nat.min_eq_left fits, Nat.add_sub_cancel_left]⟩
   else
     throw .truncated
+
+/-- The next `count` bytes. -/
+def readExactly (count : Nat) : Reader ByteArray :=
+  Subtype.val <$> readFixed count
 
 /-- A sequence of bytes. -/
 def readBytes : Reader ByteArray := do

@@ -114,6 +114,23 @@ def hash (message : ByteArray) : ByteArray := Id.run do
       out := out.push (word >>> (8 * (3 - i).toUInt32)).toUInt8
   return out
 
+/-- The output loop writes four bytes for each of the eight words. -/
+theorem size_hash (message : ByteArray) : (hash message).size = 32 := by
+  simp [hash]
+  generalize List.foldl _ initialState _ = state
+  rw [← Vector.foldl_toList]
+  have n : 32 = (ByteArray.emptyWithCapacity 32).size + state.toList.length * 4 := by
+    rw [Vector.length_toList]
+    rfl
+  conv => rhs; rw [n]
+  generalize ByteArray.emptyWithCapacity 32 = out
+  induction state.toList generalizing out with
+  | nil => rfl
+  | cons word rest ih =>
+    rw [List.foldl_cons, ih]
+    simp [List.range']
+    omega
+
 end Sha256
 
 /-! ## Digests -/
@@ -123,31 +140,37 @@ def Bytes.hex (bytes : ByteArray) : String :=
   String.ofList (bytes.data.toList.flatMap fun (byte : UInt8) =>
     [Nat.digitChar (byte >>> 4).toNat, Nat.digitChar (byte &&& 15).toNat])
 
-/-- The digest of some canonical bytes: 32 bytes. A digest is made by `Digest.of` or read by
-`Digest.read`, so it always has that size. -/
+/-- A digest occupies exactly 32 bytes. Its writer omits a length field. -/
 structure Digest where private mk ::
   bytes : ByteArray
-  deriving BEq
+  size : bytes.size = 32
+  deriving BEq, Hashable, ReflBEq, LawfulBEq
 
 namespace Digest
+
+theorem ext {left right : Digest} (same : left.bytes = right.bytes) : left = right := by
+  cases left
+  cases right
+  cases same
+  rfl
 
 /-- The digest of canonical bytes in a domain: the SHA-256 of the domain's name, written as
 text with its length, and then the bytes. Two domains never digest the same sequence: the
 name with its length is a prefix that no other name's is. -/
 def of (domain : String) (canonical : ByteArray) : Digest :=
-  ⟨Sha256.hash (Bytes.writeText ByteArray.empty domain ++ canonical)⟩
+  ⟨Sha256.hash (Bytes.writeText ByteArray.empty domain ++ canonical), Sha256.size_hash _⟩
 
 /-- The digest in hexadecimal, 64 digits in lower case. -/
 def hex (digest : Digest) : String :=
   Bytes.hex digest.bytes
 
 /-- A digest after `out`: its 32 bytes, with no length. -/
-def write (out : ByteArray) (digest : Digest) : ByteArray :=
+@[expose] def write (out : ByteArray) (digest : Digest) : ByteArray :=
   out ++ digest.bytes
 
 /-- A digest: the next 32 bytes. -/
 def read : Bytes.Reader Digest :=
-  Digest.mk <$> Bytes.readExactly 32
+  (fun data => ⟨data.val, data.property⟩) <$> Bytes.readFixed 32
 
 end Digest
 

@@ -27,13 +27,13 @@ meta def store : Store :=
 
 -- The linked check in hand is an instance that fits, with the two naturals that a caller
 -- sees: its own and the check's.
-#guard ((store.resolve (named "check linked")).map fun code =>
+#guard ((store.resolve withCodeword (named "check linked")).map fun code =>
   (code.linked withCodeword, code.signature.naturals)) == some (true, 2)
 
 -- A definition is no linked item, and a linked item whose filler the store lacks has no
 -- code in hand.
-#guard (store.resolve (named "check")).isNone
-#guard ((⟨store.items.filter (·.1 != named "query linked")⟩ : Store).resolve
+#guard (store.resolve withCodeword (named "check")).isNone
+#guard ((⟨store.items.filter (·.1 != named "query linked")⟩ : Store).resolve withCodeword
   (named "check linked")).isNone
 
 /-! ## What an item reaches -/
@@ -79,7 +79,7 @@ meta def scheme (naturals : List Nat) : Scheme Digest :=
 
 /-- The tag of that scheme in a store, in hexadecimal. -/
 meta def tagIn (store : Store) (naturals : List Nat) : Option String :=
-  ((scheme naturals).tag store).map (·.hex)
+  ((scheme naturals).tag store withCodeword).map (·.hex)
 
 #guard (tagIn store [4]).isSome
 -- The tag digests the scheme's naturals,
@@ -94,8 +94,8 @@ meta def tagIn (store : Store) (naturals : List Nat) : Option String :=
     else entry⟩ [4] != tagIn store [4]
 -- and nothing else: not the order of the store, not `prove`.
 #guard tagIn ⟨store.items.reverse⟩ [4] == tagIn store [4]
-#guard (({ scheme [4] with prove := named "check" } : Scheme Digest).tag store).map (·.hex) ==
-  tagIn store [4]
+#guard (({ scheme [4] with prove := named "check" } : Scheme Digest).tag
+  store withCodeword).map (·.hex) == tagIn store [4]
 -- A scheme with an item missing has no tag.
 #guard (tagIn ⟨store.items.filter (·.1 != named "query")⟩ [4]).isNone
 

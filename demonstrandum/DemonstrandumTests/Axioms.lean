@@ -81,6 +81,8 @@ import Quod.Datum.Ground
 import Quod.Datum.Ground.Facts
 import Quod.Datum.Key
 import Quod.Datum.NatExpr
+import Quod.Store.Binding
+import Quod.Store.Graph
 import Quod.Store.Link
 import Quod.Description.Project
 import Quod.Description.Description

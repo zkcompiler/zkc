@@ -59,8 +59,8 @@ meta def pattern (size : Nat) : ByteArray :=
   "79a68194a5a1dc354264d70a556ff0a6acf1478d589a98cbb22bbb81fe55b5e5"
 
 /-! A digest is of a domain and bytes: the SHA-256 of the domain's name as text and then the
-bytes. The same bytes in two domains have two digests, and a byte cannot move between the name
-and the bytes. -/
+bytes. The following vectors separate two domains and a change in the boundary between
+the name and the bytes. -/
 
 #guard (Digest.of "a" "bc".toUTF8).hex = Bytes.hex (Sha256.hash ⟨#[1, 97, 98, 99]⟩)
 #guard Digest.of "a" "bc".toUTF8 != Digest.of "b" "bc".toUTF8
@@ -76,6 +76,18 @@ and the bytes. -/
 
 #guard
   match (Digest.read.run (pattern 31)).run 0 with
+  | .error error => error == .truncated
+  | .ok _ => false
+
+-- Read from a nonzero offset, leaving a trailing byte. At the same offset one fewer
+-- byte than the fixed width must fail even when the whole input is 32 bytes long.
+#guard
+  match (Digest.read.run (pattern 34)).run 1 with
+  | .ok (digest, position) => digest.bytes == (pattern 34).extract 1 33 && position == 33
+  | .error _ => false
+
+#guard
+  match (Digest.read.run (pattern 32)).run 1 with
   | .error error => error == .truncated
   | .ok _ => false
 
