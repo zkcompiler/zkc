@@ -176,12 +176,12 @@ The folders of `Quod`, each importing only the ones above it:
 | `Demonstrandum.Bridge.Decision` | agreement under valid adaptive reads, salts and additional messages, and the exact condition for returning a value in the ideal interaction |
 | `Demonstrandum.Bridge.Positions` | issuance of handles during a positioned hearing and access to their messages |
 | `Demonstrandum.Bridge.PublicDecision` | query-only execution of a selected public decision and access on views returned by the corresponding verifier |
-| `Demonstrandum.Bridge.Safety` | a finite coverage check and exclusion of faults in the support of a checked run from handle-free inputs |
+| `Demonstrandum.Bridge.Safety` | coverage, preservation of result types and exclusion of faults for checked runs on handle-free inputs |
 | `Demonstrandum.Bridge.Store` | a send appends its own payload and returns its handle, and a query at a stored name of the same label returns the reader’s answer without changing the store |
 | `Demonstrandum.Bridge.Verdict` | transferring non-rejection on coupled runs, including the loss when one side stops or faults where the other rejects |
 | `Demonstrandum.Bridge.Worlds` | service composition, state equations, sequential execution and exits |
 | `Demonstrandum.Bridge.RandomOracle` | the single query and cache transition of a typed port |
-| `Demonstrandum.Bridge.Selection` | equality to the selected model, refusal, existence of a player and a bound at every budget, and coverage of execution |
+| `Demonstrandum.Bridge.Selection` | equality to the selected model, refusal, existence of a player and a bound at every budget, and safe execution on all submissions |
 | `Demonstrandum.Bridge.Ownership` | uniqueness of providers, instances and the charge assigned to a request |
 | `Demonstrandum.Bridge.Services` | preservation of other service states and the equivalence of running a player with only sampling and ideal services |
 | `Demonstrandum.Theory.Line.Route` | the route of a line, from the non-interactive game to state restoration, proved by carrying the first game onto the second |

@@ -80,6 +80,27 @@ example : allowed { proper.goals[0] with relation := yes [.bytes, .bool] } = fal
 example : install.model.coversGoal { proper with prove := yes [.bytes, .bool, .bytes] }
     ⟨1, Nat.one_lt_two⟩ = false := rfl
 
+-- A checked entry needs the actual number of natural arguments.
+example : install.model.coversEntry false [2] proper.verify = false := rfl
+example : install.select install.names { proper with naturals := [2] }
+    ⟨0, Nat.zero_lt_two⟩ = none := rfl
+
+-- Sampling is available to ordinary code. A relation may not expose
+-- the port, even when it never uses the permission.
+def withSampling (args : List Ty) (ask : Bool) : Resolved :=
+  .mk { vocabulary, families := [], interfaces := [], slots := [], packages := []
+        signature := ⟨0, args, .bool, ⟨[Core.sample.key], []⟩⟩
+        body := .mk [if ask then .op .bool Core.sample.key ⟨[], [.bool]⟩ []
+                     else .compute .bool (.boolean true)] 0 } 0 [] [] [] []
+
+example : install.model.coversGoal { proper with verify := withSampling [.bytes, .bool, .bool] true }
+    ⟨0, Nat.zero_lt_two⟩ = true := rfl
+example (ask : Bool) : install.model.coversEntry true [] (withSampling [.bool, .bool] ask) = true := by
+  cases ask <;> rfl
+example (ask : Bool) : allowed { proper.goals[0] with
+    relation := withSampling [.bool, .bool] ask } = false := by
+  cases ask <;> rfl
+
 -- Additional obligations cannot disappear from an otherwise valid game.
 example : allowed proper.goals[0] = true := rfl
 example : allowed { proper.goals[0] with property := Property.knowledge } = false := rfl

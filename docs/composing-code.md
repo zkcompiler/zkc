@@ -127,7 +127,9 @@ More generally, [`Model.runs_no_fault`](../demonstrandum/Demonstrandum/Bridge/Sa
 rules out a fault in the support of any checked entry run with the right number
 of static arguments, well-typed inputs without handles and the interface coverage
 checked by `Execution.covers`. This leaves rejection and stopping possible.
-[Selected goals](selected-goals.md) use that coverage check at admission.
+Every successful return also reads at the declared result type.
+[Selected goals](selected-goals.md) supply the hypotheses of the theorem
+for the entries the game runs, including a proof returned by the prover.
 
 For an actual output value, `idealInteraction_accepts_value_iff` needs no prior
 access proof. At a fixed view and table the query-only computation returns the value

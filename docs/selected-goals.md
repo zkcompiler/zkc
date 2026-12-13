@@ -51,6 +51,16 @@ an oracle handler as a parameter.
    uninformative. The selection check makes no claim of tightness or of
    the existence of related inputs.
 
+The [safety results](../demonstrandum/Demonstrandum/Bridge/Selection.lean)
+apply to every submitted value, even an unrelated claim and witness.
+`Model.verifier_safe_of_covered` excludes a fault on any verifier input in
+any starting state. For completeness, `Model.honest_safe_of_covered` also
+excludes a fault in the prover. When it returns, its value reads at the
+proof type and the verifier can run without a fault on that very value
+in the state the prover left. This still permits stops and rejections.
+A normal return from the verifier counts as acceptance regardless of
+the value it returns. Only an explicit rejection gives a negative verdict.
+
 Names have meaning relative to the fixed assembly. Reusing the same spellings
 in another assembly does not establish equality of the meanings. The
 [substitution tests](../schemes/QuodSchemesTests/EqualRatio/Substitution.lean)

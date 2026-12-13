@@ -1,6 +1,7 @@
 module
 
 import QuodSchemes.EqualRatio.Code
+import QuodSchemes.EqualRatio.Installation
 import Demonstrandum.Semantics.Checked.Law
 
 /-!
@@ -69,5 +70,33 @@ example : (completeness m (scheme size) (goal size)).isSome = true := rfl
 example : soundness m { scheme size with verify := linkedRelation } (goal size) = none := rfl
 
 example : soundness m (scheme size) { goal size with relation := linkedProve } = none := rfl
+
+-- Exercise the two runners on arbitrary submissions and initial states
+-- using only the admission checks, before either security proof.
+open OracleComp
+
+variable (F : Type) [Field F] [DecidableEq F] [SampleableType F] [Fintype F]
+
+example (submission : ElAll (interpretation F).carrier [.bytes, claimG, proofG])
+    (initial final : (model F).world.State) :
+    (.error .fault, final) ∉ support (((model F).runs linkedVerify []
+      (encodeAll (interpretation F).carrier _ submission)).run initial) := by
+  obtain ⟨i, ok, safe⟩ := (model F).verifier_safe_of_covered (covered F ⟨0, Nat.zero_lt_two⟩)
+  have eq : (⟨claimG, proofG, fieldG⟩ : GameInputs) = i := Option.some.inj ok
+  subst i
+  exact safe submission initial final
+
+example (tag : ByteArray) (claim : El (interpretation F).carrier claimG) (witness : F)
+    (initial next : (model F).world.State) (made : Val (interpretation F).carrier)
+    (hit : (.ok made, next) ∈ support (((model F).runs linkedProve []
+      (encodeAll (interpretation F).carrier [.bytes, claimG, fieldG]
+        (tag, claim, witness, ()))).run initial)) :
+    Reads (interpretation F) proofG made ∧
+      ∀ final, (.error .fault, final) ∉ support (((model F).runs linkedVerify []
+        [.bytes tag, encode (interpretation F).carrier claimG claim, made]).run next) := by
+  obtain ⟨i, ok, safe⟩ := (model F).honest_safe_of_covered (covered F ⟨1, Nat.one_lt_two⟩) rfl
+  have eq : (⟨claimG, proofG, fieldG⟩ : GameInputs) = i := Option.some.inj ok
+  subst i
+  exact safe (tag, claim, witness, ()) initial next (.ok made) hit
 
 end QuodSchemesTests.EqualRatio.Entries
