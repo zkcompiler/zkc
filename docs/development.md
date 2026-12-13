@@ -15,7 +15,7 @@
 | `lakefile.toml`, `lake-manifest.json`, `lean-toolchain` | the one Lake package of the repository: its libraries, its two requirements (mathlib and the probability library VCVio, at pinned revisions) and the toolchain |
 | `quod/` | the source folder of the library `Quod` and of its tests (`QuodTests`); they import nothing of the requirements |
 | `demonstrandum/` | the source folder of the library `Demonstrandum`, which imports `Quod` and the requirements, and of its tests (`DemonstrandumTests`) |
-| `docs/` | the index, this guide, [composing checked code](composing-code.md) and the list of holes |
+| `docs/` | the index, this guide, [descriptions](descriptions.md), [composing checked code](composing-code.md) and the list of holes |
 | `scripts/` | the document checker, the Lean source check, the check of holes and the check of layers |
 | `.github/` | the contribution guide, the pull request template and CI |
 
@@ -71,7 +71,8 @@ and no other; a proof is never published.
 | `Quod.Store.Manifest` | a goal of a release with what closes it, and the manifest of a release |
 | `Quod.Datum.Check.Vocabulary` | why a datum is refused, a check as its rules in order, and the check of a vocabulary |
 | `Quod.Datum.Check.Code` | the check of a definition and of a package, which is the typing of their code, and whether code in hand is checked in a vocabulary with every filler under it, which is the one premise of the law of checked code |
-| `Quod.Description.Check` | the check of a description: its programs and its decision are checked definitions, and the rules of a step on its own; and whether a description is a public-coin interaction, a predicate apart from the check |
+| `Quod.Description.Typing` | the joint environment, type and holders of each value, permissions of steps and their roles, and checking child calls |
+| `Quod.Description.Check` | joint typing followed by checks of generated code, and the separate public-coin condition |
 
 The folders of `Quod`, each importing only the ones above it:
 
@@ -125,6 +126,7 @@ The folders of `Quod`, each importing only the ones above it:
 | `Demonstrandum.Semantics.Checked.Package` | a checked package, in an environment that fits its place: installed or no fault, and a handler that answers each operation that the package provides safely, within what it uses, from a state that reads at its state, and passes every other operation on |
 | `Demonstrandum.Semantics.Checked.Congruence` | equality of processes and installed handlers for checked bodies under families agreeing at their declared arities, and replacement of fillers with equal meanings at the same leading sizes |
 | `Demonstrandum.Semantics.Checked.Law` | the law of checked code: the meaning of checked code in hand and of a checked package in hand, under an interpretation of the vocabulary in which the code is checked, never ends with a fault, stays within the interface of its signature and gives a value that reads at its result; by induction on the tree |
+| `Demonstrandum.Semantics.Checked.Description` | effects of checked instances of the projected verifier and decision under the actual bindings |
 | `Demonstrandum.Statement.World` | what answers the operations that a game leaves open: the wire, the draws, the store of the oracle messages (built from the interpretation, answering a query by the read of the kind), idealized operations; and an adversary |
 | `Demonstrandum.Statement.Model` | a model of a vocabulary, whose world closes a run of all the roles, with the oracle messages that it sends |
 | `Demonstrandum.Statement.Games` | the games of the properties over the code that a scheme holds: soundness and completeness, with what a player asks and how an end with no verdict is read |

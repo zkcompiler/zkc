@@ -4,11 +4,8 @@ public import Quod.Description.Check
 public import QuodTests.Datum.Instance
 
 /-!
-The check of a description. The descriptions of the tests are checked. Then, over the
-three-move protocol, a description that each rule refuses: the rules of a statement refuse it
-through the program that keeps the step, and the rules of a step on its own. Then the
-descriptions that are well formed and are no public-coin interaction, with the ones that the
-records of the public verifier alone do not tell apart.
+The source rules and the independent checks of emitted definitions. The examples also
+separate a well-typed description from one in the public-coin class.
 -/
 
 namespace QuodTests.Description.Check
@@ -48,7 +45,7 @@ example : ({ schnorr with body := .mk (steps.set 8 (.tell 0 [] [10, 4, 3, 9])) [
     Description).check = .error (.role "a value that the role does not hold") := by
   decide +kernel
 
-/-! ## The rules of a statement, through a program -/
+/-! ## Ordinary statements at the place of the source -/
 
 -- A binder of another type than its statement gives.
 example : ({ schnorr with body := .mk (steps.set 1
@@ -66,7 +63,106 @@ example : (recorded { prover with says := [] } verifier).check =
 -- A call at another claim than the called description's.
 example : ({ watched with
     body := .mk [.call 0 [] [0, 1] 2 [2, 1] unit [unit, unit] transcript] [2, 1, 0, 3] } :
+    Description).check = .error (.role "a value that the role does not hold") := by decide +kernel
+-- A public argument of the wrong type still reports the argument mismatch.
+example : ({ watched with body := .mk [
+    .shared (.compute .bool (.boolean true)),
+    .call 0 [] [0, 1] 0 [3, 2] unit [unit, unit] transcript] [2, 1, 0, 4] } :
     Description).check = .error (.type "arguments") := by decide +kernel
+
+/-! ## Information lost in a projection -/
+
+/-- A slot hides a coin draw. Changing the verifier's record cannot legalize it. -/
+def hiddenCoin (own : Interface) : Description :=
+  { adding [.own 1 (.call field 1 [] [])] with
+    slots := [check.signature, ⟨0, [], field, [Core.coin.key]⟩]
+    signature := { schnorr.signature with roles := [prover, { verifier with own }] } }
+
+example : (hiddenCoin [Core.coin.key]).check = .error (.role "record") := by decide +kernel
+example : (hiddenCoin ⟨[], []⟩).check = .error (.role "interface") := by decide +kernel
+
+-- An announcement must be an explicit step even when the role may send in public.
+example : ({ adding [.own 0 (.call unit 1 [] [])] with
+    slots := [check.signature, ⟨0, [], unit, [Core.send.key]⟩]
+    signature := { schnorr.signature with
+      roles := [{ prover with own := [Core.sample.key, Core.send.key] }, verifier] } } :
+    Description).check = .error (.role "record") := by decide +kernel
+
+/-- Every program elides a handover to the sender itself. Even a wrong message type
+can disappear. Distinct child roles assigned to one player remain legal (`alone`). -/
+def selfSend (type : Ty) : Description :=
+  { adding [.sendTo 0 0 type 5] with
+    signature := { schnorr.signature with roles := [{ prover with tells := [0] }, verifier] } }
+
+example : (selfSend group).check = .error (.role "a send to itself") := by decide +kernel
+example : (selfSend field).check = .error (.role "a send to itself") := by decide +kernel
+example : checkGiven (project (selfSend field) [0, 1]) = .ok () := by decide +kernel
+
+-- A role address and a generated callee slot are present only in the emitted code.
+example : (adding [.own 0 (.compute .nat (.natural (.parameter 1)))]).check =
+    .error (.scope "natural") := by decide +kernel
+
+def reachesCallee : Description :=
+  let .mk before _ := outer.body
+  let result : Ty := .tuple [transcript, unit, .tuple [unit]]
+  let extra := Step.own 0 (.call result 0 [.literal 0, .literal 1] [8, 7])
+  { outer with body := .mk (before ++ [extra]) [2, 1, 6] }
+
+example : reachesCallee.check = .error (.scope "slot") := by decide +kernel
+
+-- A direct package would otherwise disappear from every projection.
+example : ({ schnorr with packages := [⟨0, [], unit, [], ⟨[], []⟩⟩] } : Description).check =
+    .error (.scope "package") := by decide +kernel
+example : ({ schnorr with
+    packages := [⟨5, [.parameter 9 [.parameter 4]], .bounded (.index 3), [], ⟨[], [.direct 7]⟩⟩] } :
+    Description).check = .error (.scope "package") := by decide +kernel
+
+/-- The actual sender is absent from the public records. Either observer alone can hear
+the message through the other one's record, but the two together have lost that right. -/
+def fourRoles : Description where
+  vocabulary := ⟨[], [], [], []⟩
+  families := []
+  interfaces := []
+  slots := []
+  packages := []
+  protocols := []
+  signature := {
+    naturals := 0
+    roles := [⟨false, unit, unit, ⟨[Core.send.key], []⟩, [], []⟩,
+      ⟨false, unit, unit, ⟨[], []⟩, [], []⟩,
+      ⟨false, unit, unit, ⟨[], []⟩, [Core.send.key], []⟩,
+      ⟨false, unit, unit, ⟨[], []⟩, [Core.send.key], []⟩]
+    claim := unit
+    output := unit
+    transcript := .tuple [.bool]
+    decisionInterface := ⟨[], []⟩ }
+  body := .mk [
+    .own 0 (.compute .bool (.boolean true)),
+    .send 0 .bool 0,
+    .shared (.compute unit (.tuple []))] [0, 0, 0, 0, 0]
+/-- The four roles with role 0's record corrected: `send` among what it says. -/
+def fourRolesCorrected : Description :=
+  { fourRoles with signature := { fourRoles.signature with
+      roles := fourRoles.signature.roles.set 0 ⟨false, unit, unit, ⟨[], []⟩, [Core.send.key], []⟩ } }
+
+example : fourRoles.check = .error (.role "record") := by decide +kernel
+example : checkGiven (project fourRoles [2]) = .ok () := by decide +kernel
+example : checkGiven (project fourRoles [2, 3]) = .error (.role "operation") := by decide +kernel
+example : fourRolesCorrected.check = .ok () := by decide +kernel
+example : checkGiven (project fourRolesCorrected [2, 3]) = .ok () := by decide +kernel
+
+/-- An unrestricted parameter could hide an interaction after binding. -/
+def openOwn (bound : InterfaceBound) : Description :=
+  { adding [.own 0 (.call field 1 [] [])] with
+    interfaces := [bound]
+    slots := [check.signature, ⟨0, [], field, ⟨[], [.direct 0]⟩⟩]
+    signature := { schnorr.signature with
+      roles := [{ prover with own := ⟨[Core.sample.key], [.direct 0]⟩ }, verifier] } }
+
+example : (openOwn .any).check = .error (.role "record") := by decide +kernel
+example : (openOwn .sent).check = .error (.role "record") := by decide +kernel
+example : (openOwn .localOnly).check = .ok () := by decide +kernel
+example : (openOwn .queries).check = .ok () := by decide +kernel
 
 /-! ## The rules of a step on its own -/
 
@@ -79,7 +175,7 @@ example : (adding [.shared (.call .bool 0 [] [11, 5, 4, 1])]).check = .ok () := 
   decide +kernel
 example : ({ adding [.shared (.call field 1 [] [])] with
     slots := [check.signature, ⟨0, [], field, [Core.coin.key]⟩] } : Description).check =
-      .error (.role "step") := by decide +kernel
+      .error (.role "interface") := by decide +kernel
 -- A private send to a role that the sender's record does not list.
 example : ({ delivery false with signature := { (delivery false).signature with
     roles := [⟨false, unit, unit, ⟨[], []⟩, [], [2]⟩, ⟨false, unit, .bool, ⟨[], []⟩, [], []⟩,
@@ -114,7 +210,7 @@ example : classed {
     packages := [], protocols := []
     signature := {
       naturals := 0
-      roles := [⟨false, unit, unit, ⟨[], []⟩, [.ofKind key% "codeword" .send], []⟩,
+      roles := [⟨false, unit, unit, ⟨[], []⟩, [.fixed (.ofKind key% "codeword" .send)], []⟩,
         ⟨true, unit, unit, ⟨[Instance.queryCodeword], []⟩, [Core.coin.key], []⟩]
       claim := unit
       output := unit
@@ -192,8 +288,8 @@ example : classed (recorded prover { verifier with says := [Core.coin.key, Core.
 example : classed (recorded prover { verifier with tells := [0] }) = (.ok (), false) := by
   decide +kernel
 
--- A decision that leaves unbound what is no query of a kind: its told check draws in private,
--- or sends in public; or it is over an interface parameter that is bound to any operation.
+-- A local sample is legal in a general decision. Public sends and an unrestricted
+-- parameter fail typing. None of the three is public-coin.
 example : classed { schnorr with
     slots := [{ check.signature with interface := ⟨[Core.sample.key], []⟩ }]
     signature := { schnorr.signature with decisionInterface := ⟨[Core.sample.key], []⟩ } } =
@@ -201,11 +297,11 @@ example : classed { schnorr with
 example : classed { schnorr with
     slots := [{ check.signature with interface := ⟨[Core.send.key], []⟩ }]
     signature := { schnorr.signature with decisionInterface := ⟨[Core.send.key], []⟩ } } =
-    (.ok (), false) := by decide +kernel
+    (.error (.role "decision"), false) := by decide +kernel
 example : classed { schnorr with
     interfaces := [.any]
-    signature := { schnorr.signature with decisionInterface := ⟨[], [0]⟩ } } =
-    (.ok (), false) := by decide +kernel
+    signature := { schnorr.signature with decisionInterface := ⟨[], [.direct 0]⟩ } } =
+    (.error (.role "decision"), false) := by decide +kernel
 
 -- The class reaches a called description through the caller's records. A called description
 -- whose public verifier samples in private: the caller's verifier plays that role, so its

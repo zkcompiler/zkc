@@ -283,7 +283,7 @@ end
 /-- Whether a signature of a slot is written over its own naturals and the families of what
 holds it, with the parameters of its interface among those of what holds it. -/
 def Signature.scoped (vocabulary : Vocabulary) (families : List FamilySignature)
-    (interfaces : Nat) (signature : Signature) : Bool :=
+    (interfaces : List InterfaceBound) (signature : Signature) : Bool :=
   (signature.result :: signature.parameters).all
       (vocabulary.forms signature.naturals families 0) &&
     signature.interface.wellScoped interfaces
@@ -291,16 +291,16 @@ def Signature.scoped (vocabulary : Vocabulary) (families : List FamilySignature)
 /-- Whether a signature of a package is written over its own naturals and the families of
 what holds it. -/
 def PackageSignature.scoped (vocabulary : Vocabulary) (families : List FamilySignature)
-    (interfaces : Nat) (signature : PackageSignature) : Bool :=
+    (interfaces : List InterfaceBound) (signature : PackageSignature) : Bool :=
   (signature.state :: signature.parameters).all
       (vocabulary.forms signature.naturals families 0) &&
     signature.uses.wellScoped interfaces
 
 /-- The rules of a header: the signatures of its slots and packages are in scope. -/
 def Header.rules (header : Header) : List (Bool × CheckError) :=
-  [(header.slots.all (·.scoped header.vocabulary header.families header.interfaces.length),
+  [(header.slots.all (·.scoped header.vocabulary header.families header.interfaces),
      .scope "slot"),
-   (header.packages.all (·.scoped header.vocabulary header.families header.interfaces.length),
+   (header.packages.all (·.scoped header.vocabulary header.families header.interfaces),
      .scope "package")]
 
 /-- The place of the body of a definition. -/
@@ -316,7 +316,7 @@ def Def.check (definition : Def) (statement : Bool := false) : Except CheckError
   definition.vocabulary.check
   firstRefused (definition.toHeader.rules ++
     [(definition.signature.scoped definition.vocabulary definition.families
-        definition.interfaces.length, .scope "signature")])
+        definition.interfaces, .scope "signature")])
   let result ← (definition.place statement).checkBody definition.signature.interface 0
     definition.signature.parameters.reverse definition.body
   firstRefused [(result == definition.signature.result, .type "result")]
@@ -355,7 +355,7 @@ body of each is one. -/
 def Package.check (package : Package) (statement : Bool := false) : Except CheckError Unit := do
   package.vocabulary.check
   firstRefused (package.toHeader.rules ++
-    [(package.signature.scoped package.vocabulary package.families package.interfaces.length,
+    [(package.signature.scoped package.vocabulary package.families package.interfaces,
        .scope "signature"),
      ((package.operations.map (·.1)).Nodup, .order "operations")])
   package.operations.forM (package.checkOperation statement)

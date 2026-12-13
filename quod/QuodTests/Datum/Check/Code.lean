@@ -152,7 +152,7 @@ example : logarithm.check = .error (.role "statement only") := rfl
 example : (over [] field [generator]).check = .error (.type "result") := rfl
 example : (over [] group [generator] 4).check = .error (.scope "result") := rfl
 example : (over [.bounded (.parameter 0)] unit [nothing]).check = .error (.scope "signature") := rfl
-example : (over [] unit [nothing] 0 ⟨[], [0]⟩).check = .error (.scope "signature") := rfl
+example : (over [] unit [nothing] 0 ⟨[], [.direct 0]⟩).check = .error (.scope "signature") := rfl
 example : (over [] unit [nothing] 0 ⟨[], []⟩ 0 [⟨0, [.bounded (.parameter 0)], field, ⟨[], []⟩⟩]).check =
     .error (.scope "slot") := rfl
 example : (over [] unit [nothing] 0 ⟨[], []⟩ 0 []

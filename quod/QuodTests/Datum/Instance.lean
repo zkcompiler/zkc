@@ -33,7 +33,7 @@ def withCodeword : Vocabulary :=
 def fieldOnly : Vocabulary := ⟨[⟨key% "field", true⟩], [], [], []⟩
 
 /-- What a query of the first oracle asks: a parameter, bound at linking. -/
-def firstOracle : Interface := ⟨[], [0]⟩
+def firstOracle : Interface := ⟨[], [.direct 0]⟩
 
 /-- The check, written once: one natural, the length; one family, its first oracle at a
 length; one parameter of its interfaces, which may be bound to queries; one slot, a query of

@@ -60,7 +60,7 @@ theorem rules_of_packageCheck {package : Package} {statement : Bool}
     (checked : package.check statement = .ok ()) :
     (∀ rule ∈ package.toHeader.rules, rule.1 = true) ∧
       package.signature.scoped package.vocabulary package.families
-        package.interfaces.length = true := by
+        package.interfaces = true := by
   obtain ⟨_, -, passed⟩ := ok_of_bind checked
   obtain ⟨_, rules, -⟩ := ok_of_bind passed
   have all := holds_of_firstRefused _ rules

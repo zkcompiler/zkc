@@ -307,16 +307,20 @@ def RoleSet.inside (set : RoleSet) (signature : DescriptionSignature) : List Rol
 records of the roles: the own operations of its members; what its members say in public; the
 other end of what the roles outside say in public; `sendTo` where a member sends in private
 to a role outside, and `receiveFrom` where a role outside sends to a member. The check of a
-description compares the records with the body, so this is what the program performs. -/
+description bounds what each role actually performs. Its record may allow more.
+A parameterized send contributes a direct use inside the group and a hearing outside. -/
 def DescriptionSignature.interface (signature : DescriptionSignature) (set : RoleSet) :
     Interface :=
   let inside := set.inside signature
   let outside := ((set.records signature).filter (!·.1)).map (·.2)
-  ⟨(inside.flatMap (·.own.keys) ++ inside.flatMap (·.says) ++
-    (outside.flatMap (·.says)).filterMap Core.hearing ++
+  let spoken := inside.flatMap (·.says)
+  let heard := outside.flatMap (·.says)
+  ⟨(inside.flatMap (·.own.keys) ++ Announcement.keys spoken ++
+    (Announcement.keys heard).filterMap Core.hearing ++
     (if inside.any (·.tells.any (!set.has ·)) then [Core.sendTo.key] else []) ++
     (if outside.any (·.tells.any set.has) then [Core.receiveFrom.key] else [])).eraseDups,
-   (inside.flatMap (·.own.parameters)).eraseDups⟩
+   (inside.flatMap (·.own.parameters) ++ (Announcement.indices spoken).map InterfaceUse.direct ++
+     (Announcement.indices heard).map InterfaceUse.hear).eraseDups⟩
 
 /-- The signature of the program of a set of roles. Its naturals are the description's and
 then the address of each role. -/

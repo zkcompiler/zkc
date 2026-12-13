@@ -45,6 +45,7 @@ import Demonstrandum.Semantics.Checked.Operation
 import Demonstrandum.Semantics.Checked.Body
 import Demonstrandum.Semantics.Checked.Package
 import Demonstrandum.Semantics.Checked.Law
+import Demonstrandum.Semantics.Checked.Description
 import Demonstrandum.Semantics.Checked.Reads
 import Demonstrandum.Semantics.Checked.SafeLaws
 import Demonstrandum.Semantics.Spends
@@ -76,6 +77,7 @@ import Quod.Bytes.Natural.Laws
 import Quod.Datum.Check.Vocabulary
 import Quod.Datum.Check.Code
 import Quod.Description.Check
+import Quod.Description.Typing
 import Quod.Datum.Core
 import Quod.Datum.Def
 import Quod.Bytes.Digest

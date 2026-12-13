@@ -26,9 +26,9 @@ case, and the attempts are a search around the role's program, outside the descr
 code that runs that program under what keeps the things it says until an attempt succeeds.
 No such code is in the tree yet.
 
-SKELETON: the data is real. Owed: canonical bytes; the check of a description (that the
-declared types are the computed ones); an answer of an oracle message as a public value of
-the transcript, for a verifier that says what it read before the next round; a value that
+The joint check is in `Quod.Description.Typing`. A description has no interpreter of its
+own. The programs and decision it gives are ordinary definitions. Still open are canonical
+bytes, a public transcript entry for an answer that a verifier reads, and a value that
 the verifier computes in place of a message (a first message that it recovers from the
 response), which a decision can compute and no step of a description says.
 -/
@@ -36,6 +36,27 @@ response), which a decision can compute and no step of a description says.
 namespace Quod.Datum
 
 @[expose] public section
+
+/-- What a role can put on the public wire. A parameter denotes sends only.
+Coin draws remain explicit. There is no separate parameter for the listeners. -/
+inductive Announcement where
+  | fixed (key : OperationKey)
+  | sends (index : Nat)
+  deriving DecidableEq
+
+instance : Coe OperationKey Announcement := ⟨.fixed⟩
+
+/-- Operations named explicitly. Only those can authorize a concrete step. -/
+def Announcement.keys (entries : List Announcement) : List OperationKey :=
+  entries.filterMap fun entry => match entry with
+    | .fixed k => some k
+    | _ => none
+
+/-- Parameters bound by the sender and heard by everyone outside its group. -/
+def Announcement.indices (entries : List Announcement) : List Nat :=
+  entries.filterMap fun entry => match entry with
+    | .sends i => some i
+    | _ => none
 
 /-- A role of a description. -/
 structure Role where
@@ -51,8 +72,8 @@ structure Role where
   /-- The operations of the role's own statements, and what the slots that it calls leave
   unbound. -/
   own : Interface
-  /-- What the role says in public: `send`, `coin`, the send of a kind of oracle message. -/
-  says : List OperationKey
+  /-- Public sends and coin draws, including the parameters of child protocols. -/
+  says : List Announcement
   /-- The roles that it sends to in private. -/
   tells : List Nat
 
@@ -152,8 +173,8 @@ def DescriptionSignature.verifiers (signature : DescriptionSignature) : List Nat
   (List.range signature.roles.length).filter fun role =>
     (signature.roles[role]?.map (·.publicVerifier)).getD false
 
-/-- A description. Its checks are among its slots: a check is a definition over the queries
-of the kinds, with the public values it reads as parameters. At the start of `body` the values
+/-- A description. Its checks are among its slots: a check reads public values
+and may perform declared local operations. At the start of `body` the values
 in scope are the claim and then each role's witness, the last role's nearest. The body yields
 the output claim and then each role's own result. -/
 structure Description extends Header where
