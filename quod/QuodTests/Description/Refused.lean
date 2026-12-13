@@ -152,7 +152,7 @@ example : project { watched with protocols := [] } [0] = .error (.call 0) := rfl
 example : decision { watched with protocols := [] } = .error (.call 0) := rfl
 example :
     project { watched with
-      body := .mk [.call 0 [] [0] 3 [2] unit [unit] transcript] [1, 0, 2, 3] } [0] =
+      body := .mk [.invoke 0 [] [0] 3 [2] unit [unit] transcript] [1, 0, 3, 4] } [0] =
       .error (.call 0) := rfl
 
 end

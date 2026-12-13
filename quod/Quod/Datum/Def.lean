@@ -1,5 +1,6 @@
 module
 
+public import Quod.Datum.Core
 public import Quod.Datum.NatExpr
 public import Quod.Datum.Vocabulary
 
@@ -19,7 +20,8 @@ callers' code performs: a check that asks its first oracle through a slot leaves
 whatever that slot's filler asks, and under a caller that batches codewords of a kind that
 only the caller knows, that is a query of the caller's kind. So the slot's interface names a
 parameter, the check's own interface names the same one, and linking binds it to keys. A
-parameter has a bound: what a decision runs may only query.
+parameter has a bound. A hearing uses the same send parameter as the sender. In particular,
+a caller cannot supply a send of one kind and a receive of another through that parameter.
 
 A body is a list of statements and the position of its result. Each statement binds one value
 with its written type. A value is named by its distance from the use: 0 is the latest.
@@ -52,20 +54,45 @@ namespace Quod.Datum
 inductive InterfaceBound where
   /-- Queries of kinds of oracle message, and nothing else. -/
   | queries
+  /-- Any local operation, including queries, without public or private communication. -/
+  | localOnly
+  /-- Sending a value or an oracle message. A coin is never a parameterized send. -/
+  | sent
+  /-- Any operation. -/
   | any
   deriving DecidableEq
 
 /-- Whether a key is within a bound. -/
 def InterfaceBound.admits : InterfaceBound → OperationKey → Bool
   | .any, _ => true
+  | .localOnly, k => !Core.isInteraction k
+  | .sent, .ofKind _ .send => true
+  | .sent, k => k == Core.send.key
   | .queries, .ofKind _ .query => true
   | .queries, _ => false
+
+/-- The two uses of a single binding. The hearing carries no independent choice of keys. -/
+inductive InterfaceUse where
+  | direct (index : Nat)
+  | hear (index : Nat)
+  deriving DecidableEq
+
+/-- Resolve the use at the supplied keys. The header checks the binding, and the signature
+checks which parameters can be heard. -/
+def InterfaceUse.read (bindings : List (List OperationKey)) : InterfaceUse → List OperationKey
+  | .direct i => bindings.getD i []
+  | .hear i => (bindings.getD i []).filterMap Core.hearing
+
+/-- Only a send parameter has a corresponding hearing at every legal binding. -/
+def InterfaceUse.scoped (bounds : List InterfaceBound) : InterfaceUse → Bool
+  | .direct i => i < bounds.length
+  | .hear i => bounds[i]? == some .sent
 
 /-- An interface: keys, and parameters of the item that holds it, by position. It is read as
 a set: the order of its keys and a key that is there twice say nothing. -/
 structure Interface where
   keys : List OperationKey
-  parameters : List Nat
+  parameters : List InterfaceUse
   deriving DecidableEq
 
 /-- Keys alone are an interface. -/
@@ -74,7 +101,7 @@ instance : Coe (List OperationKey) Interface := ⟨fun keys => ⟨keys, []⟩⟩
 /-- An interface at what its item's parameters are bound to: keys alone, each once. -/
 def Interface.at (bindings : List (List OperationKey)) (interface : Interface) : Interface :=
   ⟨(interface.keys ++
-    (interface.parameters.map fun position => bindings.getD position []).flatten).eraseDups, []⟩
+    (interface.parameters.map (InterfaceUse.read bindings)).flatten).eraseDups, []⟩
 
 /-- Whether an interface of keys alone leaves unbound no more than another. -/
 def Interface.within (inner outer : Interface) : Bool :=
@@ -84,9 +111,9 @@ def Interface.within (inner outer : Interface) : Bool :=
 def Interface.union (first second : Interface) : Interface :=
   ⟨(first.keys ++ second.keys).eraseDups, (first.parameters ++ second.parameters).eraseDups⟩
 
-/-- Whether every parameter of the interface is one of `count` parameters. -/
-def Interface.wellScoped (count : Nat) (interface : Interface) : Bool :=
-  interface.parameters.all (· < count)
+/-- Whether every parameter use is declared and can be read in this direction. -/
+def Interface.wellScoped (bounds : List InterfaceBound) (interface : Interface) : Bool :=
+  interface.parameters.all (InterfaceUse.scoped bounds)
 
 /-- The type of a definition, and of a slot for one. Its types are written over the families
 of the definition that holds it and over its own naturals. -/

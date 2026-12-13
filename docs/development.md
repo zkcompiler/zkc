@@ -15,7 +15,7 @@
 | `lakefile.toml`, `lake-manifest.json`, `lean-toolchain` | the one Lake package of the repository: its libraries, its two requirements (mathlib and the probability library VCVio, at pinned revisions) and the toolchain |
 | `quod/` | the source folder of the library `Quod` and of its tests (`QuodTests`); they import nothing of the requirements |
 | `demonstrandum/` | the source folder of the library `Demonstrandum`, which imports `Quod` and the requirements, and of its tests (`DemonstrandumTests`) |
-| `docs/` | the index, this guide, [composing checked code](composing-code.md) and the list of holes |
+| `docs/` | the index, this guide, [descriptions](descriptions.md), [composing checked code](composing-code.md) and the list of holes |
 | `scripts/` | the document checker, the Lean source check, the check of holes and the check of layers |
 | `.github/` | the contribution guide, the pull request template and CI |
 
@@ -61,17 +61,26 @@ and no other; a proof is never published.
 | `Quod.Datum.Core` | the declarations that every unit has: the operations of an interaction and the core functions |
 | `Quod.Datum.Def` | definitions and packages: expressions, statements, bodies, interfaces with parameters, signatures, slots |
 | `Quod.Description.Description` | descriptions of an interaction: roles and steps |
-| `Quod.Description.Project` | what a description gives: the type of its public transcript, the program and the interface of a set of roles, the decision; the shape of a description (the roles and holders of each block, how many values it yields), which does not depend on the set of roles; where a description has no program or no decision, the error that says why |
+| `Quod.Description.Transcript` | public transcript types of steps and blocks |
+| `Quod.Description.Shape` | structural requirements shared by all projections and reasons for failure |
+| `Quod.Description.Scope` | group signatures, local positions, transcripts and static calls during projection |
+| `Quod.Description.Program`, `Decision` | live code for a group and offline code on a transcript |
+| `Quod.Description.Project` | the requested definition and the corresponding sequence of child requests |
+| `Quod.Description.Linked` | contracts after substitution, a bound protocol environment and its reference emission |
+| `Quod.Description.Packing` | select complementary groups and adapt positional witnesses to a single tuple |
 | `Quod.Store.Graph` | items and names, exact depth-first coverage and error witnesses, replay from the completed items, and dependency order on a closed acyclic component |
 | `Quod.Store.Binding` | the relation between a stored instance and code in hand, and why it rules out reachable cycles |
-| `Quod.Store.Link` | a linker that succeeds exactly for the finite bindings that pass the vocabulary and code checks |
+| `Quod.Store.Table` | check open items and bind definitions, packages and protocols in dependency order |
+| `Quod.Store.Link` | resolution of a definition or a protocol root and agreement with finite bindings |
+| `Quod.Store.Programs` | selection of checked role programs and decisions with a cache local to one batch |
 | `Quod.Datum.Resolved` | a linked definition with what fills its slots in hand, the type of an instance, and the check of an instance and of a whole tree of fillers in the vocabulary of whoever uses it |
 | `Quod.Datum.Scheme` | schemes and their goals, as data |
 | `Quod.Store.Tag` | the tag of a checked verifier, its characterization by bindings and first visits, unique framing and the alternatives when two tags agree |
 | `Quod.Store.Manifest` | a goal of a release with what closes it, and the manifest of a release |
 | `Quod.Datum.Check.Vocabulary` | why a datum is refused, a check as its rules in order, and the check of a vocabulary |
 | `Quod.Datum.Check.Code` | the check of a definition and of a package, which is the typing of their code, and whether code in hand is checked in a vocabulary with every filler under it, which is the one premise of the law of checked code |
-| `Quod.Description.Check` | the check of a description: its programs and its decision are checked definitions, and the rules of a step on its own; and whether a description is a public-coin interaction, a predicate apart from the check |
+| `Quod.Description.Typing` | the joint environment, type and holders of each value, permissions of steps and their roles, and checking child calls |
+| `Quod.Description.Check` | joint typing followed by checks of generated code, and the separate public-coin condition |
 
 The folders of `Quod`, each importing only the ones above it:
 
@@ -102,6 +111,9 @@ The folders of `Quod`, each importing only the ones above it:
 | `Demonstrandum.Semantics.Spec.Kind` | type lookup by label, admission carried by a query position, a typed request shared by decisions and the message store, and the read by the named function |
 | `Demonstrandum.Semantics.Spec.Exits` | the run of a computation with the three ends of a run (a rejection, a stop, and a fault, which is the interpreter's refusal of code that no check accepts), and how its outcome is read |
 | `Demonstrandum.Semantics.Run` | the run of an interaction: one side that asks and the sides that answer it, each a set of roles with its program; the run of two sides is the run with one side that answers |
+| `Demonstrandum.Semantics.Schedule` | comparisons of processes under explicit laws for exchanging requests and observing exits |
+| `Demonstrandum.Semantics.JointRun` | the conditional comparison of a linked pair of groups with the program of their union |
+| `Demonstrandum.Semantics.Packing` | preservation of a live process by the witness adapter |
 | `Demonstrandum.Semantics.Exits` | the equations of a run with exits |
 | `Demonstrandum.Semantics.Steps` | one step of each recursion of the interpreter at each form of the code, by `rfl`: what a proof about the meaning of code rewrites by, where it would otherwise unfold the recursion |
 | `Demonstrandum.Semantics.Branch` | the law of a branch on a Boolean that is not known: the arm of the Boolean |
@@ -125,6 +137,7 @@ The folders of `Quod`, each importing only the ones above it:
 | `Demonstrandum.Semantics.Checked.Package` | a checked package, in an environment that fits its place: installed or no fault, and a handler that answers each operation that the package provides safely, within what it uses, from a state that reads at its state, and passes every other operation on |
 | `Demonstrandum.Semantics.Checked.Congruence` | equality of processes and installed handlers for checked bodies under families agreeing at their declared arities, and replacement of fillers with equal meanings at the same leading sizes |
 | `Demonstrandum.Semantics.Checked.Law` | the law of checked code: the meaning of checked code in hand and of a checked package in hand, under an interpretation of the vocabulary in which the code is checked, never ends with a fault, stays within the interface of its signature and gives a value that reads at its result; by induction on the tree |
+| `Demonstrandum.Semantics.Checked.Description` | effects of checked instances of the projected verifier and decision under the actual bindings |
 | `Demonstrandum.Statement.World` | what answers the operations that a game leaves open: the wire, the draws, the store of the oracle messages (built from the interpretation, answering a query by the read of the kind), idealized operations; and an adversary |
 | `Demonstrandum.Statement.Model` | a model of a vocabulary, whose world closes a run of all the roles, with the oracle messages that it sends |
 | `Demonstrandum.Statement.Games` | the games of the properties over the code that a scheme holds: soundness and completeness, with what a player asks and how an end with no verdict is read |

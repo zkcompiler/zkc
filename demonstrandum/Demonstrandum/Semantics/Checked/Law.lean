@@ -58,7 +58,7 @@ private theorem rules_of_check {definition : Def} {statement : Bool}
     (checked : definition.check statement = .ok ()) :
     (∀ rule ∈ definition.toHeader.rules, rule.1 = true) ∧
       definition.signature.scoped definition.vocabulary definition.families
-        definition.interfaces.length = true := by
+        definition.interfaces = true := by
   obtain ⟨_, -, passed⟩ := ok_of_bind checked
   obtain ⟨_, rules, -⟩ := ok_of_bind passed
   have all := holds_of_firstRefused _ rules
@@ -88,7 +88,14 @@ private theorem families_of_fits {header : Header} {naturals : Nat} {families : 
 /-- A key of an interface at no bindings is a key of the interface. -/
 private theorem mem_of_at_nil {interface : Interface} {key : OperationKey}
     (member : key ∈ (interface.at []).keys) : key ∈ interface.keys := by
-  simpa [Interface.at, List.mem_eraseDups] using member
+  have neutral (u : InterfaceUse) : u.read [] = [] := by
+    cases u <;> simp [InterfaceUse.read]
+  simp only [Interface.at, List.mem_eraseDups, List.mem_append, List.mem_flatten,
+    List.mem_map] at member
+  rcases member with present | ⟨keys, ⟨u, _, rfl⟩, inside⟩
+  · exact present
+  · rw [neutral] at inside
+    contradiction
 
 /-- A key of an interface within another is a key of the other. -/
 private theorem mem_of_within {inner outer : Interface} (within : inner.within outer = true)

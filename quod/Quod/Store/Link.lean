@@ -1,49 +1,20 @@
 module
 
-public import Quod.Store.Binding
-public import Quod.Datum.Check.Code
-import Std.Data.HashMap.Lemmas
+public import Quod.Store.Table
 
 /-!
-# Linking code from a store
+# Linking one checked root
 
-A walk starts at one linked definition. It finds every dependency once, in particular the
-open definition or package of each instance. On leaving a node the linker checks it and
-remembers the result. A reference to a node that has yet to be left is a cycle. A reference
-to a node of the wrong kind is a different error. A description has no reading as either a
-definition or a package.
-
-The slot list of an instance still contains every occurrence, in order and with its own
-leading arguments. The linker checks the header at these fillings. It assembles the proof
-of the recursive check from the children's proofs instead of checking a shared subtree
-again. The result has exactly the form used by the law of checked code.
-
-The store supplies the association between names and items. A reader of untrusted bytes
-will also have to verify canonical encodings and recompute each digest.
+Start at one linked definition or description. The walk and the table construction
+are common to both. Resolution agrees exactly with the finite binding relation,
+assuming only the checks on the right sides of the two characterization theorems.
+The store supplies the association between names and items. A reader of untrusted
+bytes will also have to verify canonical encodings and recompute each digest.
 -/
 
 namespace Quod.Datum
 
 public section
-
-/-- What a reference must designate at this use. -/
-inductive ExpectedItem where
-  | openCode
-  | definition
-  | package
-  deriving BEq
-
-/-- A diagnostic identifies the offending store entry by digest when there is one. -/
-inductive LinkError where
-  | graph (error : GraphError)
-  | vocabulary (error : CheckError)
-  | undeclared (item : Digest)
-  | code (item : Digest) (error : CheckError)
-  | cycle (item : Digest)
-  | wrongKind (item : Digest) (expected : ExpectedItem)
-  | protocols (item : Digest)
-  | bindings (item : Digest)
-  deriving BEq
 
 /-- One checked entry and the order in which its dependencies were first visited. -/
 structure Resolution (vocabulary : Vocabulary) (statement : Bool) where private mk ::
@@ -52,124 +23,18 @@ structure Resolution (vocabulary : Vocabulary) (statement : Bool) where private 
   valid : vocabulary.check = .ok ()
   checked : code.checked vocabulary statement = true
 
+/-- All views of one checked instance can be requested from this value. -/
+structure DescriptionResolution (v : Vocabulary) where private mk ::
+  instanceValue : ResolvedDescription
+  reached : List Digest
+  valid : v.check = .ok ()
+  checked : instanceValue.checked v = true
+
 end
 
 namespace Store
 
-private abbrev Definition (v : Vocabulary) (statement : Bool) :=
-  {code : Resolved // code.checked v statement = true}
-
-private abbrev PackageInstance (v : Vocabulary) (statement : Bool) :=
-  {code : ResolvedPackage // code.checked v statement = true}
-
-private inductive Node (v : Vocabulary) (statement : Bool) where
-  | definition (item : Def) (holds : v.holds item.vocabulary = true)
-      (checks : passed (item.check statement) = true)
-  | package (item : Package) (holds : v.holds item.vocabulary = true)
-      (checks : passed (item.check statement) = true)
-  | instanceOf (definition : Definition v statement)
-  | packageOf (package : PackageInstance v statement)
-
-private abbrev Table (v : Vocabulary) (statement : Bool) := Std.HashMap Digest (Node v statement)
-
-variable {v : Vocabulary} {statement : Bool}
-
-/-- On a successful walk every named dependency exists. A missing result here is an active
-ancestor, including the current node in the case of a self reference. -/
-private def dependency (table : Table v statement) (name : Digest) :
-    Except LinkError (Node v statement) :=
-  match table[name]? with
-  | none => .error (.cycle name)
-  | some value => .ok value
-
-private def getDefinition (table : Table v statement) (name : Digest) :
-    Except LinkError (Definition v statement) := do
-  match ← dependency table name with
-  | .instanceOf code => return code
-  | _ => throw (.wrongKind name .definition)
-
-private def getPackage (table : Table v statement) (name : Digest) :
-    Except LinkError (PackageInstance v statement) := do
-  match ← dependency table name with
-  | .packageOf code => return code
-  | _ => throw (.wrongKind name .package)
-
-private def filled {α : Type} {p : α → Prop} (entry : Subtype p × List Size) : α × List Size :=
-  (entry.1.val, entry.2)
-
-private theorem slots_checked (slots : List (Definition v statement × List Size)) :
-    checkedAll v statement (slots.map filled) = true := by
-  induction slots with
-  | nil => rfl
-  | cons first _ ih => simp [filled, checkedAll, first.1.property, ih]
-
-private theorem packages_checked (packages : List (PackageInstance v statement × List Size)) :
-    checkedPackages v statement (packages.map filled) = true := by
-  induction packages with
-  | nil => rfl
-  | cons first _ ih => simp [filled, checkedPackages, first.1.property, ih]
-
-private def useEdge {α : Type} (get : Digest → Except LinkError α) (edge : Filler) :
-    Except LinkError (α × List Size) := do
-  return (← get edge.item, edge.leading)
-
-/-- Bind a single instance. The ambient vocabulary and the use in a statement or in a
-program are fixed throughout a walk. -/
-private def bind (table : Table v statement) (name : Digest) (item : Linked) :
-    Except LinkError (Node v statement) := do
-  unless item.protocols.isEmpty do throw (.protocols name)
-  let source ← dependency table item.item
-  let slots ← item.slots.mapM (useEdge (getDefinition table))
-  let packages ← item.packages.mapM (useEdge (getPackage table))
-  let definitions := slots.map filled
-  let providers := packages.map filled
-  let fits (header : Header) :=
-    header.fits v item.naturals item.families item.interfaces definitions providers
-  match source with
-  | .definition code holds checks =>
-    if ok : fits code.toHeader then
-      return .instanceOf ⟨.mk code item.naturals item.families item.interfaces
-        definitions providers, by
-          simp only [Resolved.checked, Bool.and_eq_true]
-          exact ⟨⟨⟨⟨holds, checks⟩, ok⟩, slots_checked slots⟩, packages_checked packages⟩⟩
-    else throw (.bindings name)
-  | .package code holds checks =>
-    if ok : fits code.toHeader then
-      return .packageOf ⟨.mk code item.naturals item.families item.interfaces
-        definitions providers, by
-          simp only [ResolvedPackage.checked, Bool.and_eq_true]
-          exact ⟨⟨⟨⟨holds, checks⟩, ok⟩, slots_checked slots⟩, packages_checked packages⟩⟩
-    else throw (.bindings name)
-  | _ => throw (.wrongKind item.item .openCode)
-
-/-- Check each open item once, even if there are many instances of it. -/
-private def finish (table : Table v statement) (name : Digest) (item : Item) :
-    Except LinkError (Node v statement) :=
-  match item with
-  | .definition code =>
-    if holds : v.holds code.vocabulary then
-      match checks : code.check statement with
-      | .error error => .error (.code name error)
-      | .ok () => .ok (.definition code holds (by rw [checks]; rfl))
-    else .error (.undeclared name)
-  | .package code =>
-    if holds : v.holds code.vocabulary then
-      match checks : code.check statement with
-      | .error error => .error (.code name error)
-      | .ok () => .ok (.package code holds (by rw [checks]; rfl))
-    else .error (.undeclared name)
-  | .linked linked => bind table name linked
-  | .description _ => .error (.wrongKind name .openCode)
-
-private def remember (table : Table v statement) (pair : Digest × Item) :
-    Except LinkError (Table v statement) := do
-  let node ← finish table pair.1 pair.2
-  return table.insert pair.1 node
-
-private def build (v : Vocabulary) (statement : Bool) (entry : Digest) (walk : Walk) :
-    Except LinkError (Definition v statement) := do
-  let table ← walk.finished.foldlM remember (∅ : Table v statement)
-  getDefinition table entry
+variable {store : Store} {v : Vocabulary} {statement : Bool}
 
 /-- Resolve and check the definition at one root. In statement mode every filler may use
 functions reserved for statements. An executable entry is linked in program mode. -/
@@ -181,7 +46,7 @@ public def link (store : Store) (vocabulary : Vocabulary) (entry : Digest)
     match valid : vocabulary.check with
     | .error error => .error (.vocabulary error)
     | .ok () =>
-      (build vocabulary statement entry walk).map fun checked =>
+      (assembleDefinition vocabulary statement entry walk).map fun checked =>
         ⟨checked.val, walk.reached, valid, checked.property⟩
 
 /-- The code alone, if the entry links. Use `link` for the check, dependencies or error. -/
@@ -204,7 +69,7 @@ public theorem resolve_perm {left right : Store} (order : left.items.Perm right.
 
 private theorem built_of_link {store : Store} {entry : Digest} {result : Resolution v statement}
     (linked : store.link v entry statement = .ok result) :
-    ∃ walk code, store.walk entry = .ok walk ∧ build v statement entry walk = .ok code ∧
+    ∃ walk code, store.walk entry = .ok walk ∧ assembleDefinition v statement entry walk = .ok code ∧
       result.code = code.val ∧ result.reached = walk.reached := by
   unfold link at linked
   split at linked
@@ -212,7 +77,7 @@ private theorem built_of_link {store : Store} {entry : Digest} {result : Resolut
   · rename_i walk found
     split at linked
     · contradiction
-    · cases built : build v statement entry walk with
+    · cases built : assembleDefinition v statement entry walk with
       | error => simp [built, Except.map] at linked
       | ok code =>
         simp [built, Except.map] at linked
@@ -238,368 +103,18 @@ public theorem checked_of_resolve {store : Store} {entry : Digest} {code : Resol
     simp [linked, Except.toOption] at found
     exact found ▸ result.checked
 
-/-! ## Agreement with the store -/
-
-private def Corresponds (store : Store) (name : Digest) : Node v statement → Prop
-  | .definition code .. => store.find name = some (.definition code)
-  | .package code .. => store.find name = some (.package code)
-  | .instanceOf code => store.Defines name code.val
-  | .packageOf code => store.Provides name code.val
-
-/-- Every cached result reads the exact open item or the exact binding under its name. -/
-private def Valid (store : Store) (table : Table v statement) : Prop :=
-  ∀ name node, table[name]? = some node → Corresponds store name node
-
-variable {store : Store} {table : Table v statement} {name : Digest}
-
-private theorem ok_bind {α β : Type} {first : Except LinkError α}
-    {rest : α → Except LinkError β} {value : β} (ok : first >>= rest = .ok value) :
-    ∃ middle, first = .ok middle ∧ rest middle = .ok value := by
-  cases first with
-  | error => cases ok
-  | ok middle => exact ⟨middle, rfl, ok⟩
-
-private theorem Valid.dependency (valid : Valid store table) {node : Node v statement}
-    (present : dependency table name = .ok node) : Corresponds store name node := by
-  unfold Store.dependency at present
-  split at present
-  · contradiction
-  · cases present
-    exact valid _ _ (by assumption)
-
-private theorem Valid.definition (valid : Valid store table) {code : Definition v statement}
-    (present : getDefinition table name = .ok code) : store.Defines name code.val := by
-  obtain ⟨node, found, read⟩ := ok_bind present
-  have correct := valid.dependency found
-  cases node <;> cases read
-  exact correct
-
-private theorem Valid.package (valid : Valid store table) {code : PackageInstance v statement}
-    (present : getPackage table name = .ok code) : store.Provides name code.val := by
-  obtain ⟨node, found, read⟩ := ok_bind present
-  have correct := valid.dependency found
-  cases node <;> cases read
-  exact correct
-
-private theorem read_cons {α : Type} {get : Digest → Except LinkError α}
-    {edge : Filler} {edges : List Filler} {values : List (α × List Size)}
-    (read : (edge :: edges).mapM (useEdge get) = .ok values) :
-    ∃ first rest, get edge.item = .ok first ∧ edges.mapM (useEdge get) = .ok rest ∧
-      values = (first, edge.leading) :: rest := by
-  rw [List.mapM_cons] at read
-  obtain ⟨pair, head, tail⟩ := ok_bind read
-  obtain ⟨first, found, eq⟩ := ok_bind head
-  cases eq
-  obtain ⟨rest, later, eq⟩ := ok_bind tail
-  cases eq
-  exact ⟨first, rest, found, later, rfl⟩
-
-private theorem Valid.slots (valid : Valid store table) {edges : List Filler}
-    {slots : List (Definition v statement × List Size)}
-    (read : edges.mapM (useEdge (getDefinition table)) = .ok slots) :
-    store.BindsSlots edges (slots.map filled) := by
-  induction edges generalizing slots with
-  | nil => cases read; exact .nil
-  | cons _ _ ih =>
-    obtain ⟨_, _, found, later, rfl⟩ := read_cons read
-    exact .cons (valid.definition found) (ih later)
-
-private theorem Valid.packages (valid : Valid store table) {edges : List Filler}
-    {packages : List (PackageInstance v statement × List Size)}
-    (read : edges.mapM (useEdge (getPackage table)) = .ok packages) :
-    store.BindsPackages edges (packages.map filled) := by
-  induction edges generalizing packages with
-  | nil => cases read; exact .nil
-  | cons _ _ ih =>
-    obtain ⟨_, _, found, later, rfl⟩ := read_cons read
-    exact .cons (valid.package found) (ih later)
-
-private theorem Valid.binding (valid : Valid store table) {item : Linked} {node : Node v statement}
-    (raw : store.find name = some (.linked item))
-    (success : bind table name item = .ok node) : Corresponds store name node := by
-  unfold bind at success
-  split at success
-  case isFalse => cases success
-  · rename_i allowed
-    have closed : item.protocols = [] := by simpa using allowed
-    obtain ⟨source, found, rest⟩ := ok_bind success
-    obtain ⟨_, slots, rest⟩ := ok_bind rest
-    obtain ⟨_, packages, done⟩ := ok_bind rest
-    have openItem := valid.dependency found
-    have calls := valid.slots slots
-    have uses := valid.packages packages
-    dsimp only at done
-    cases source with
-    | instanceOf | packageOf => cases done
-    | definition =>
-      dsimp only at done
-      split at done <;> cases done
-      exact Defines.bind raw openItem closed calls uses
-    | package =>
-      dsimp only at done
-      split at done <;> cases done
-      exact Provides.bind raw openItem closed calls uses
-
-private theorem Valid.finish (valid : Valid store table) {item : Item} {node : Node v statement}
-    (raw : store.find name = some item)
-    (success : finish table name item = .ok node) : Corresponds store name node := by
-  cases item with
-  | linked => exact valid.binding raw success
-  | description => contradiction
-  | definition | package =>
-    dsimp only [Store.finish] at success
-    split at success
-    · split at success <;> cases success
-      exact raw
-    · contradiction
-
-private theorem Valid.remember (valid : Valid store table) {pair : Digest × Item}
-    {next : Table v statement} (raw : store.find pair.1 = some pair.2)
-    (added : remember table pair = .ok next) : Valid store next := by
-  obtain ⟨new, built, eq⟩ := ok_bind added
-  cases eq
-  intro key node lookup
-  rw [Std.HashMap.getElem?_insert] at lookup
-  split at lookup
-  · rename_i same
-    cases lookup
-    exact (beq_iff_eq.mp same) ▸ valid.finish raw built
-  · exact valid _ _ lookup
-
-private theorem Valid.fold (valid : Valid store table) {items : List (Digest × Item)}
-    {result : Table v statement} (known : ∀ pair ∈ items, store.find pair.1 = some pair.2)
-    (success : items.foldlM Store.remember table = .ok result) : Valid store result := by
-  induction items generalizing table with
-  | nil => cases success; exact valid
-  | cons _ _ ih =>
-    rw [List.foldlM_cons] at success
-    obtain ⟨_, added, later⟩ := ok_bind success
-    obtain ⟨here, rest⟩ := List.forall_mem_cons.mp known
-    exact ih (valid.remember here added) rest later
-
 /-- Each edge of the returned code agrees with the store, down to the slot order and the
 leading arguments at every occurrence. -/
 public theorem defines_of_link {entry : Digest} {result : Resolution v statement}
     (linked : store.link v entry statement = .ok result) : store.Defines entry result.code := by
   obtain ⟨_, _, found, built, code, _⟩ := built_of_link linked
   rw [code]
-  obtain ⟨_, populated, chosen⟩ := ok_bind built
-  have empty : Valid store (∅ : Table v statement) := by simp [Valid]
-  have known := (coverage found).unique
-  exact (empty.fold (fun pair member =>
-    (store.find_eq_iff _ _).mpr (known pair member)) populated).definition chosen
+  exact defines_of_assembly found built
 
 /-- Successful linking excludes every cycle reachable from this root. -/
 public theorem accessible_of_link {entry : Digest} {result : Resolution v statement}
     (linked : store.link v entry statement = .ok result) : Acc store.Dependency entry :=
   (defines_of_link linked).accessible
-
-/-! ## Completeness of checking in dependency order -/
-
-/-- A known node has a certificate for the expected result. A cached node
-delivers every certified result for that name. -/
-private def Known (store : Store) (v : Vocabulary) (statement : Bool) (name : Digest) : Prop :=
-  ∃ node : Node v statement, Corresponds store name node
-
-private def Cached (store : Store) (table : Table v statement) (name : Digest) : Prop :=
-  ∀ node, Corresponds store name node → dependency table name = .ok node
-
-private theorem passed_iff {result : Except CheckError Unit} :
-    passed result = true ↔ result = .ok () := by cases result <;> simp [passed]
-
-private theorem slots_of_bindings {edges : List Filler} {slots : List (Resolved × List Size)}
-    (calls : store.BindsSlots edges slots)
-    (checks : checkedAll v statement slots = true) :
-    (∀ edge ∈ edges, Known store v statement edge.item) ∧
-    ∀ table : Table v statement, (∀ edge ∈ edges, Cached store table edge.item) →
-      ∃ actual, edges.mapM (useEdge (getDefinition table)) = .ok actual ∧
-        actual.map filled = slots := by
-  induction edges generalizing slots with
-  | nil =>
-    cases calls
-    exact ⟨by simp, fun _ _ => ⟨[], rfl, rfl⟩⟩
-  | cons edge rest ih =>
-    cases calls with
-    | @cons _ code _ _ here tail =>
-      rw [checkedAll, Bool.and_eq_true] at checks
-      obtain ⟨known, later⟩ := ih tail checks.2
-      let node : Node v statement := .instanceOf ⟨code, checks.1⟩
-      refine ⟨List.forall_mem_cons.mpr ⟨⟨node, here⟩, known⟩, ?_⟩
-      intro table cached
-      rw [List.forall_mem_cons] at cached
-      obtain ⟨actual, read, result⟩ := later table cached.2
-      have head : getDefinition table edge.item = .ok ⟨code, checks.1⟩ := by
-        rw [getDefinition, cached.1 node here]
-        rfl
-      refine ⟨(⟨code, checks.1⟩, edge.leading) :: actual, ?_, ?_⟩
-      · rw [List.mapM_cons, read, useEdge, head]
-        rfl
-      · rw [List.map_cons, result]
-        rfl
-
-private theorem packages_of_bindings {edges : List Filler} {packages : List (ResolvedPackage × List Size)}
-    (uses : store.BindsPackages edges packages)
-    (checks : checkedPackages v statement packages = true) :
-    (∀ edge ∈ edges, Known store v statement edge.item) ∧
-    ∀ table : Table v statement, (∀ edge ∈ edges, Cached store table edge.item) →
-      ∃ actual, edges.mapM (useEdge (getPackage table)) = .ok actual ∧
-        actual.map filled = packages := by
-  induction edges generalizing packages with
-  | nil =>
-    cases uses
-    exact ⟨by simp, fun _ _ => ⟨[], rfl, rfl⟩⟩
-  | cons edge rest ih =>
-    cases uses with
-    | @cons _ code _ _ here tail =>
-      rw [checkedPackages, Bool.and_eq_true] at checks
-      obtain ⟨known, later⟩ := ih tail checks.2
-      let node : Node v statement := .packageOf ⟨code, checks.1⟩
-      refine ⟨List.forall_mem_cons.mpr ⟨⟨node, here⟩, known⟩, ?_⟩
-      intro table cached
-      rw [List.forall_mem_cons] at cached
-      obtain ⟨actual, read, result⟩ := later table cached.2
-      have head : getPackage table edge.item = .ok ⟨code, checks.1⟩ := by
-        rw [getPackage, cached.1 node here]
-        rfl
-      refine ⟨(⟨code, checks.1⟩, edge.leading) :: actual, ?_, ?_⟩
-      · rw [List.mapM_cons, read, useEdge, head]
-        rfl
-      · rw [List.map_cons, result]
-        rfl
-
-private theorem children {item : Linked} (closed : item.protocols = [])
-    (p : Digest → Prop) :
-    (∀ child ∈ (Item.linked item).names, p child) ↔
-    p item.item ∧ (∀ edge ∈ item.slots, p edge.item) ∧
-      (∀ edge ∈ item.packages, p edge.item) := by
-  simp only [Item.names, closed, List.append_nil, List.map_append, List.forall_mem_cons,
-    List.forall_mem_append, List.forall_mem_map]
-
-/-- One local certificate gives certificates for all immediate children and fixes the
-answer of the linker when all those children have been cached. -/
-private theorem Corresponds.step {node : Node v statement} (expected : Corresponds store name node) :
-    ∃ item, store.find name = some item ∧
-      (∀ child ∈ item.names, Known store v statement child) ∧
-      ∀ table : Table v statement, (∀ child ∈ item.names, Cached store table child) →
-        finish table name item = .ok node := by
-  cases node with
-  | definition code holds checks =>
-    refine ⟨.definition code, expected, by simp [Item.names], fun _ _ => ?_⟩
-    simp only [finish, holds, ↓reduceDIte]
-    split
-    · rename_i refused
-      rw [passed_iff.mp checks] at refused
-      contradiction
-    · rfl
-  | package code holds checks =>
-    refine ⟨.package code, expected, by simp [Item.names], fun _ _ => ?_⟩
-    simp only [finish, holds, ↓reduceDIte]
-    split
-    · rename_i refused
-      rw [passed_iff.mp checks] at refused
-      contradiction
-    · rfl
-  | instanceOf code =>
-    obtain ⟨_, checks⟩ := code
-    cases expected with
-    | @bind _ item body slots packages found source closed calls uses =>
-      simp only [Resolved.checked, Bool.and_eq_true] at checks
-      obtain ⟨⟨⟨⟨holds, checked⟩, fits⟩, slotChecks⟩, packageChecks⟩ := checks
-      obtain ⟨slotNodes, loadSlots⟩ := slots_of_bindings calls slotChecks
-      obtain ⟨packageNodes, loadPackages⟩ := packages_of_bindings uses packageChecks
-      let openItem : Node v statement := .definition body holds checked
-      refine ⟨_, found, (children closed _).mpr
-        ⟨⟨openItem, source⟩, slotNodes, packageNodes⟩, ?_⟩
-      intro table cached
-      obtain ⟨openHere, slotsHere, packagesHere⟩ := (children closed _).mp cached
-      obtain ⟨_, readSlots, slotsEq⟩ := loadSlots table slotsHere
-      obtain ⟨_, readPackages, packagesEq⟩ := loadPackages table packagesHere
-      simp only [finish, bind, closed, List.isEmpty_nil, ↓reduceIte, openHere openItem source,
-        readSlots, readPackages, Bind.bind, Except.bind, openItem, slotsEq, packagesEq, fits,
-        ↓reduceDIte]
-      rfl
-  | packageOf code =>
-    obtain ⟨_, checks⟩ := code
-    cases expected with
-    | @bind _ item body slots packages found source closed calls uses =>
-      simp only [ResolvedPackage.checked, Bool.and_eq_true] at checks
-      obtain ⟨⟨⟨⟨holds, checked⟩, fits⟩, slotChecks⟩, packageChecks⟩ := checks
-      obtain ⟨slotNodes, loadSlots⟩ := slots_of_bindings calls slotChecks
-      obtain ⟨packageNodes, loadPackages⟩ := packages_of_bindings uses packageChecks
-      let openItem : Node v statement := .package body holds checked
-      refine ⟨_, found, (children closed _).mpr
-        ⟨⟨openItem, source⟩, slotNodes, packageNodes⟩, ?_⟩
-      intro table cached
-      obtain ⟨openHere, slotsHere, packagesHere⟩ := (children closed _).mp cached
-      obtain ⟨_, readSlots, slotsEq⟩ := loadSlots table slotsHere
-      obtain ⟨_, readPackages, packagesEq⟩ := loadPackages table packagesHere
-      simp only [finish, bind, closed, List.isEmpty_nil, ↓reduceIte, openHere openItem source,
-        readSlots, readPackages, Bind.bind, Except.bind, openItem, slotsEq, packagesEq, fits,
-        ↓reduceDIte]
-      rfl
-
-private theorem Known.below {entry : Digest} (root : Known store v statement entry)
-    (path : store.Reachable entry name) : Known store v statement name := by
-  induction path with
-  | root => exact root
-  | edge _ found child earlier =>
-    obtain ⟨_, expected⟩ := earlier
-    obtain ⟨_, raw, next, _⟩ := expected.step
-    rw [raw] at found
-    cases found
-    exact next _ child
-
-private theorem Cached.add {item : Item} (raw : store.find name = some item)
-    (known : Known store v statement name) (ready : ∀ child ∈ item.names, Cached store table child) :
-    ∃ next, remember table (name, item) = .ok next ∧ Cached store next name ∧
-      ∀ other, Cached store table other → Cached store next other := by
-  have answers : ∀ node : Node v statement, Corresponds store name node →
-      finish table name item = .ok node := by
-    intro node expected
-    obtain ⟨_, here, _, run⟩ := expected.step
-    rw [raw] at here
-    cases here
-    exact run table ready
-  obtain ⟨node, expected⟩ := known
-  have done := answers node expected
-  have here : Cached store (table.insert name node) name := by
-    intro other correct
-    have same := answers other correct
-    rw [done] at same
-    cases same
-    simp [dependency]
-  refine ⟨table.insert name node, ?_, here, ?_⟩
-  · simp only [remember, done]
-    rfl
-  intro other cached
-  by_cases same : name = other
-  · exact same ▸ here
-  intro old correct
-  simpa [dependency, Std.HashMap.getElem?_insert, same] using cached old correct
-
-/-- Each prefix of the completion order admits the certified results under its keys. -/
-private theorem cache_of_order {items : List (Digest × Item)} (order : InOrder items)
-    (known : ∀ pair ∈ items, store.find pair.1 = some pair.2 ∧
-      Known store v statement pair.1) :
-    ∃ table : Table v statement, items.foldlM remember ∅ = .ok table ∧
-      ∀ key ∈ items.map Prod.fst, Cached store table key := by
-  induction order with
-  | nil => exact ⟨∅, rfl, by simp⟩
-  | @snoc earlier name item _ ready ih =>
-    rw [List.forall_mem_append] at known
-    obtain ⟨table, built, cached⟩ := ih known.1
-    obtain ⟨raw, current⟩ := known.2 (name, item) List.mem_cons_self
-    obtain ⟨next, add, here, preserve⟩ :=
-      Cached.add raw current (fun key member => cached key (ready key member))
-    refine ⟨next, ?_, ?_⟩
-    · rw [List.foldlM_append, built]
-      dsimp only at add
-      simp only [List.foldlM_cons, List.foldlM_nil, Bind.bind, Except.bind, add]
-      rfl
-    · intro key member
-      simp only [List.map_append, List.mem_append, List.map_cons, List.map_nil,
-        List.mem_singleton] at member
-      exact member.elim (fun earlier => preserve key (cached key earlier)) (fun h => h.symm ▸ here)
 
 /-- Every finite binding that passes the recursive check is linked in this vocabulary.
 Sharing a filler cannot cause a refusal or change its expansion. -/
@@ -607,25 +122,7 @@ public theorem link_complete {entry : Digest} {code : Resolved}
     (valid : v.check = .ok ()) (bound : store.Defines entry code)
     (checks : code.checked v statement = true) :
     ∃ result, store.link v entry statement = .ok result ∧ result.code = code := by
-  let root : Node v statement := .instanceOf ⟨code, checks⟩
-  have good : Known store v statement entry := ⟨root, bound⟩
-  have closed : ∀ key, store.Reachable entry key → ∃ item, store.find key = some item := by
-    intro key path
-    obtain ⟨_, expected⟩ := good.below path
-    obtain ⟨_, raw, _⟩ := expected.step
-    exact ⟨_, raw⟩
-  obtain ⟨result, walked, order⟩ := walk_complete closed bound.accessible
-  have visited := coverage walked
-  have names : ∀ key, key ∈ result.finished.map Prod.fst ↔ store.Reachable entry key :=
-    fun key => visited.same.mem_iff.trans (visited.exactNames key)
-  obtain ⟨table, built, cached⟩ := cache_of_order (v := v) (statement := statement)
-    (store := store) order (fun pair member =>
-      ⟨(store.find_eq_iff _ _).mpr (visited.unique pair member),
-        good.below ((names _).mp (List.mem_map_of_mem member))⟩)
-  have chosen : build v statement entry result = .ok ⟨code, checks⟩ := by
-    have here := cached entry ((names _).mpr .root) root bound
-    simp only [build, built, Bind.bind, Except.bind, getDefinition, here]
-    rfl
+  obtain ⟨result, walked, chosen⟩ := assemble_definition_complete bound checks
   simp only [link, walked]
   split
   · rename_i failed
@@ -653,6 +150,116 @@ public theorem resolve_eq_some_iff {entry : Digest} {code : Resolved} :
     obtain ⟨result, linked, rfl⟩ := link_complete valid bound checked
     rw [resolve, linked]
     rfl
+
+/-! ## Protocol roots -/
+
+private def fromWalk (vocabulary : Vocabulary) (entry : Digest)
+    (walked : Except GraphError Walk) : Except LinkError (DescriptionResolution vocabulary) :=
+  match walked with
+  | .error error => .error (.graph error)
+  | .ok walk =>
+    match valid : vocabulary.check with
+    | .error error => .error (.vocabulary error)
+    | .ok () =>
+      (assembleDescription vocabulary entry walk).map fun checked =>
+        ⟨checked.val, walk.reached, valid, checked.property⟩
+
+/-- Link once before making any decisions about role groups. -/
+public def linkDescription (store : Store) (vocabulary : Vocabulary) (entry : Digest) :
+    Except LinkError (DescriptionResolution vocabulary) :=
+  fromWalk vocabulary entry (store.walk entry)
+
+/-- Use the same index for the walk and for the later lookups of protocol edges. -/
+public def Indexed.linkDescription (index : Indexed store) (v : Vocabulary) (entry : Digest) :
+    Except LinkError (DescriptionResolution v) :=
+  fromWalk v entry (index.walk entry)
+
+public theorem Indexed.linkDescription_eq (index : Indexed store) (v : Vocabulary) (entry : Digest) :
+    index.linkDescription v entry = store.linkDescription v entry := by
+  rw [Indexed.linkDescription, index.walk_eq, Store.linkDescription]
+
+@[expose] public def resolveDescription (store : Store) (v : Vocabulary) (entry : Digest) :
+    Option ResolvedDescription :=
+  (store.linkDescription v entry).toOption.map (·.instanceValue)
+
+public theorem linkDescription_eq {left right : Store} {entry : Digest}
+    (same : left.Agrees right entry) :
+    left.linkDescription v entry = right.linkDescription v entry := by
+  rw [linkDescription, linkDescription, walk_eq same]
+
+public theorem linkDescription_perm {left right : Store} (order : left.items.Perm right.items)
+    (entry : Digest) : left.linkDescription v entry = right.linkDescription v entry :=
+  linkDescription_eq (agrees_of_perm order entry)
+
+private theorem built_of_description {store : Store} {entry : Digest} {result : DescriptionResolution v}
+    (linked : store.linkDescription v entry = .ok result) :
+    ∃ walk code, store.walk entry = .ok walk ∧ assembleDescription v entry walk = .ok code ∧
+      result.instanceValue = code.val ∧ result.reached = walk.reached := by
+  unfold linkDescription fromWalk at linked
+  split at linked
+  · contradiction
+  · rename_i walk found
+    split at linked
+    · contradiction
+    · cases built : assembleDescription v entry walk with
+      | error => simp [built, Except.map] at linked
+      | ok code =>
+        simp [built, Except.map] at linked
+        subst result
+        exact ⟨walk, code, found, built, rfl, rfl⟩
+
+public theorem describes_of_link {entry : Digest} {result : DescriptionResolution v}
+    (linked : store.linkDescription v entry = .ok result) :
+    store.Describes entry result.instanceValue := by
+  obtain ⟨_, _, found, built, code, _⟩ := built_of_description linked
+  rw [code]
+  exact describes_of_assembly found built
+
+public theorem reach_of_description {entry : Digest} {result : DescriptionResolution v}
+    (linked : store.linkDescription v entry = .ok result) (name : Digest) :
+    name ∈ result.reached ↔ store.Reachable entry name := by
+  obtain ⟨_, _, found, _, _, reached⟩ := built_of_description linked
+  rw [reached]
+  exact (coverage found).exactNames name
+
+public theorem linkDescription_complete {entry : Digest} {d : ResolvedDescription}
+    (valid : v.check = .ok ()) (bound : store.Describes entry d)
+    (checks : d.checked v = true) :
+    ∃ result, store.linkDescription v entry = .ok result ∧ result.instanceValue = d := by
+  obtain ⟨result, walked, chosen⟩ := assemble_description_complete bound checks
+  simp only [linkDescription, fromWalk, walked]
+  split
+  · rename_i failed
+    rw [valid] at failed
+    contradiction
+  · rw [chosen]
+    exact ⟨_, rfl, rfl⟩
+
+public theorem resolveDescription_iff {entry : Digest} {d : ResolvedDescription} :
+    store.resolveDescription v entry = some d ↔
+      v.check = .ok () ∧ store.Describes entry d ∧ d.checked v = true := by
+  constructor
+  · unfold resolveDescription
+    cases linked : store.linkDescription v entry with
+    | error => simp [Except.toOption]
+    | ok result =>
+      intro found
+      simp only [Except.toOption, Option.map_some, Option.some.injEq] at found
+      subst d
+      exact ⟨result.valid, describes_of_link linked, result.checked⟩
+  · rintro ⟨valid, bound, checked⟩
+    obtain ⟨result, linked, rfl⟩ := linkDescription_complete valid bound checked
+    rw [resolveDescription, linked]
+    rfl
+
+/-- A root fixes the whole instance across requests. Matching only the public signature
+would permit the two parties to refer to different descriptions. -/
+public theorem Describes.checked_unique {entry : Digest} {a b : ResolvedDescription}
+    (valid : v.check = .ok ()) (left : store.Describes entry a) (right : store.Describes entry b)
+    (ca : a.checked v = true) (cb : b.checked v = true) : a = b := by
+  have same := (resolveDescription_iff.mpr ⟨valid, left, ca⟩).symm.trans
+    (resolveDescription_iff.mpr ⟨valid, right, cb⟩)
+  exact Option.some.inj same
 
 end Store
 

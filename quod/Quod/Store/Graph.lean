@@ -130,6 +130,19 @@ decreasing_by
 public def walk (store : Store) (entry : Digest) : Except GraphError Walk :=
   visit store.index ∅ [.enter entry] [] []
 
+/-- A walk and its companion lookups can share one index. In particular a batch of
+role requests needs the names on protocol edges of the same store that was walked. -/
+public structure Indexed (store : Store) where private mk ::
+  read : Digest → Option Item
+  walk : Digest → Except GraphError Walk
+  read_eq : ∀ name, read name = store.find name
+  walk_eq : ∀ name, walk name = store.walk name
+
+public def indexed (store : Store) : Indexed store :=
+  let table := store.index
+  ⟨(fun name => table[name]?.join), (fun entry => visit table ∅ [.enter entry] [] []),
+    fun _ => rfl, fun _ => rfl⟩
+
 /-- First visits, including the entry. This raw inspection permits cycles. -/
 @[expose] public def reach (store : Store) (entry : Digest) : Option (List Digest) :=
   (store.walk entry).toOption.map (·.reached)

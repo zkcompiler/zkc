@@ -45,10 +45,14 @@ import Demonstrandum.Semantics.Checked.Operation
 import Demonstrandum.Semantics.Checked.Body
 import Demonstrandum.Semantics.Checked.Package
 import Demonstrandum.Semantics.Checked.Law
+import Demonstrandum.Semantics.Checked.Description
 import Demonstrandum.Semantics.Checked.Reads
 import Demonstrandum.Semantics.Checked.SafeLaws
 import Demonstrandum.Semantics.Spends
 import Demonstrandum.Semantics.Steps
+import Demonstrandum.Semantics.Packing
+import Demonstrandum.Semantics.Schedule
+import Demonstrandum.Semantics.JointRun
 import Demonstrandum.Semantics.Cost
 import Demonstrandum.Semantics.Function
 import Demonstrandum.Semantics.Format
@@ -76,6 +80,7 @@ import Quod.Bytes.Natural.Laws
 import Quod.Datum.Check.Vocabulary
 import Quod.Datum.Check.Code
 import Quod.Description.Check
+import Quod.Description.Typing
 import Quod.Datum.Core
 import Quod.Datum.Def
 import Quod.Bytes.Digest
@@ -86,7 +91,14 @@ import Quod.Datum.NatExpr
 import Quod.Store.Binding
 import Quod.Store.Graph
 import Quod.Store.Link
+import Quod.Description.Decision
+import Quod.Description.Linked
+import Quod.Description.Packing
+import Quod.Description.Program
 import Quod.Description.Project
+import Quod.Description.Scope
+import Quod.Description.Shape
+import Quod.Description.Transcript
 import Quod.Description.Description
 import Quod.Datum.Resolved
 import Quod.Datum.Scheme
@@ -95,6 +107,8 @@ import Quod.Datum.Ty
 import Quod.Datum.Ty.Facts
 import Quod.Datum.Vocabulary
 import Quod.Store.Manifest
+import Quod.Store.Programs
+import Quod.Store.Table
 import Quod.Store.Tag
 import DemonstrandumTests.Support.RestsOn
 import DemonstrandumTests.Bridge.EqualRatioComplete
