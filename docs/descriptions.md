@@ -226,8 +226,12 @@ cover one and two active verifiers. They vary each draw independently, inspect t
 bytes passed to the hash operation and exercise the empty complementary group.
 A loop uses the same child twice per round with different verifier roles. Each
 occurrence must produce a fresh draw and the decision must check every reply.
-A test handler supplies fixed replies. The caller supplies the tag. A deployment
-must still specify the domain, authentication, formats and law of its operations.
+A second protocol gives the tag, claim and message the same byte type. Check
+each preimage against independently framed bytes, including lengths 127 and 128.
+Omitting the claim on both sides would preserve their agreement and still give
+the wrong preimage. A test handler supplies fixed replies. The caller supplies
+the tag. A deployment must still specify the domain, authentication, formats
+and law of its operations.
 
 ## Compare separate and joint runs
 

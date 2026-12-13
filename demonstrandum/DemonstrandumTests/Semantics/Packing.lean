@@ -205,6 +205,57 @@ def repeatedRound (pair : Pair) (rounds : Nat) : Bool := Id.run do
   | some pair => [0, 1, 3].all (repeatedRound pair)
   | none => false
 
+/-! ## A nonempty public input
+
+The tag, claim and message have the same type. Check each segment of the preimage
+against independently framed inputs, including both sides of the change in length
+encoding at 128. A unit claim alone could not detect its omission. -/
+
+def equalBytes : Def := { equal with
+  vocabulary := byteVocabulary
+  signature := ⟨0, [.bytes, .bytes], .bool, quiet⟩
+  body := .mk [.compute .bool (call2 key% "bytes.eq" 1 0)] 0 }
+
+def echo : Description := { play false with
+  vocabulary := byteVocabulary
+  slots := [equalBytes.signature]
+  signature := ⟨0, [⟨false, .bytes, unit, quiet, [Core.send.key], []⟩, judge],
+    .bytes, .bytes, .tuple [.bytes, .bool], quiet⟩
+  body := .mk [
+    .send 0 .bytes 1,
+    .coin 1 .bool,
+    .tell 0 [] [4, 1],
+    .shared (.compute unit (.tuple []))] [5, 0, 0] }
+
+def frames : List (ByteArray × ByteArray) :=
+  let short := ByteArray.mk (Array.replicate 127 42)
+  let long := ByteArray.mk (Array.replicate 128 42)
+  [(ByteArray.empty, ⟨#[0]⟩), ("a".toUTF8, ⟨#[1, 97]⟩), ("b".toUTF8, ⟨#[1, 98]⟩),
+    ("ab".toUTF8, ⟨#[2, 97, 98]⟩), (short, ⟨#[127]⟩ ++ short), (long, ⟨#[128, 1]⟩ ++ long)]
+
+#guard Id.run do
+  let some pair := deploy byteVocabulary (small echo equalBytes) entry | return false
+  for (label, first) in frames do
+    for (claim, second) in frames do
+      let read := fun proof => execute [data false]
+        (meaning model pair.verifier [0] [.bytes label, .bytes claim, .bytes proof])
+      for (witness, third) in frames do
+        let (.ok (.bytes proof), [sent]) := execute [data false]
+            (meaning model pair.prover [0] [.bytes label, .bytes claim, .tuple [.bytes witness]]) |
+          return false
+        unless proof == third && sent == first ++ second ++ third do return false
+        let (out, [seen]) := read proof | return false
+        unless sent == seen do return false
+        match out with
+        | .ok (.bytes value) => unless witness == claim && value == claim do return false
+        | .error .reject => unless witness != claim do return false
+        | _ => return false
+        let (.error .reject, [also]) := read (proof ++ ⟨#[0]⟩) | return false
+        unless also == sent do return false
+      for proof in [ByteArray.empty, ⟨#[128, 0]⟩, ⟨#[1]⟩, ⟨#[128, 1, 0]⟩] do
+        let (.error .reject, []) := read proof | return false
+  return true
+
 end
 
 end DemonstrandumTests.Semantics.Packing
