@@ -5,7 +5,7 @@ import Demonstrandum.Statement.Games
 import Demonstrandum.Semantics.Run
 import Demonstrandum.Semantics.Kind
 import Demonstrandum.Bridge.Reading
-import Demonstrandum.Bridge.Store
+import Demonstrandum.Bridge.Safety
 import DemonstrandumTests.Support.Unwritten
 import DemonstrandumTests.Support.KernelRfl
 
@@ -234,6 +234,20 @@ example : lookupEntry.checked vocabulary = true := by decide +kernel
 example (first second : Nat) :
     (model.runs lookupEntry [2] [.sequence #[.nat first, .nat second], .nat 1]).run'
       model.world.initial = pure (.ok (.nat second)) := by kernel_rfl
+
+-- The support bound applies to every starting table and service state.
+example (first second : Nat) (initial final : model.world.State) :
+    (.error .fault, final) ∉ support ((model.runs lookupEntry [2]
+      [.sequence #[.nat first, .nat second], .nat 1]).run initial) := by
+  exact model.runs_no_fault initial false _ (by decide +kernel) _ _ rfl
+    (by unfold ReadsAll; kernel_rfl) rfl rfl final
+
+-- Receiving in isolation has no route through the message table.
+example : Execution.covers vocabulary model.serviceKeys
+    (.mk { vocabulary := vocabulary, families := [], interfaces := [], slots := [], packages := []
+           signature := ⟨0, [], .bool, ⟨[Core.receive.key], []⟩⟩
+           body := .mk [.op .bool Core.receive.key ⟨[], [.bool]⟩ []] 0 }
+      0 [] [] [] []) = false := rfl
 
 /-! ## Faults, exits and writable processes -/
 

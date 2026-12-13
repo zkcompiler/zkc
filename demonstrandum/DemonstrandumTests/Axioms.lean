@@ -26,6 +26,9 @@ import Demonstrandum.Theory.Route
 import Demonstrandum.Theory.StateRestoration
 import Demonstrandum.Bridge.Reading
 import Demonstrandum.Bridge.Decision
+import Demonstrandum.Bridge.Positions
+import Demonstrandum.Bridge.Safety
+import Demonstrandum.Bridge.PublicDecision
 import Demonstrandum.Statement.Execution
 import Demonstrandum.Statement.Messages
 import Demonstrandum.Statement.Sampling
@@ -51,6 +54,13 @@ import Demonstrandum.Semantics.Checked.Law
 import Demonstrandum.Semantics.Checked.Description
 import Demonstrandum.Semantics.Checked.Reads
 import Demonstrandum.Semantics.Checked.SafeLaws
+import Demonstrandum.Semantics.Checked.Iteration
+import Demonstrandum.Semantics.Checked.Effects
+import Demonstrandum.Semantics.Checked.EffectBound
+import Demonstrandum.Semantics.Checked.HandleValues
+import Demonstrandum.Semantics.Checked.HandleFunctions
+import Demonstrandum.Semantics.Checked.HandleProcesses
+import Demonstrandum.Semantics.Checked.HandleOrigin
 import Demonstrandum.Semantics.Spends
 import Demonstrandum.Semantics.Steps
 import Demonstrandum.Semantics.Packing

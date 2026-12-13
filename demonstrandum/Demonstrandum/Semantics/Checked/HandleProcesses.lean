@@ -1,0 +1,349 @@
+module
+
+public import Demonstrandum.Semantics.Checked.Body
+public import Demonstrandum.Semantics.Checked.HandleFunctions
+public import Demonstrandum.Semantics.Checked.SafeLaws
+public import Demonstrandum.Semantics.Checked.Iteration
+
+/-!
+# Handle provenance through processes
+
+Track a predicate on labels and positions in all outward requests and
+successful returns. Only replies satisfying the same predicate can be
+relied on. A package body must establish it when interpreting a request.
+-/
+
+namespace Demonstrandum.Provenance
+
+open Quod.Datum OracleSpec OracleComp
+
+@[expose] public section
+
+/- Name propagation for every branch of a free computation. -/
+section
+
+variable {P : OracleLabel → Nat → Prop} {v : Vocabulary} {I : Interpretation v} {α β : Type}
+variable {env : Environment I} {ns is : List Nat} {vs : List (Val I.carrier)} {args : List Nat}
+variable {p : Process I α} {f : α → Process I β} {post : α → Prop} {goal : β → Prop}
+variable {op : Operation I}
+
+/-- An invariant on every value leaving the process, stable under every reply
+satisfying the same invariant. Exits need no postcondition. -/
+def Complies (P : OracleLabel → Nat → Prop) (post : α → Prop) (p : Process I α) : Prop :=
+  OracleComp.construct (C := fun _ => Prop) post
+    (fun node _ after => match node with
+      | .inl a => Knows P (encodeAll I.carrier _ a.arguments) ∧
+          ∀ ans, Known P (encode I.carrier a.reply ans) → after ans
+      | .inr _ => True) p
+
+theorem Complies.done {res : α} (h : post res) : Complies P post (pure res : Process I α) := h
+
+theorem Complies.exit {e : Ending} :
+    Complies P post (Demonstrandum.exit e : Process I α) := trivial
+
+theorem Complies.bind (hp : Complies P post p)
+    (next : ∀ t, post t → Complies P goal (f t)) :
+    Complies P goal (p >>= f) := by
+  induction p using OracleComp.inductionOn with
+  | pure a => rw [pure_bind]; exact next a hp
+  | query_bind q k ih =>
+    rw [bind_assoc]
+    cases q with
+    | inl a => exact ⟨hp.1, fun r h => ih r (hp.2 r h)⟩
+    | inr => exact trivial
+
+theorem Complies.map {g : α → β} (hp : Complies P post p)
+    (next : ∀ a, post a → goal (g a)) : Complies P goal (g <$> p) := by
+  rw [map_eq_bind_pure_comp]
+  exact hp.bind (fun a h => .done (next a h))
+
+theorem Complies.mono {other : α → Prop} (hp : Complies P post p)
+    (next : ∀ a, post a → other a) : Complies P other p := by
+  have q := hp.map (g := id) (goal := other) next
+  rwa [id_map] at q
+
+theorem Complies.orEnd {a : Except Ending α} (ok : ∀ r, a = .ok r → post r) :
+    Complies P post (Demonstrandum.orEnd (I := I) a) := by
+  cases a
+  · exact .exit
+  · exact .done (ok _ rfl)
+
+theorem Complies.request
+    (ok : Knows P (encodeAll I.carrier _ op.arguments)) :
+    Complies P (fun y => Known P (encode I.carrier op.reply y)) (perform op) :=
+  ⟨ok, fun _ h => h⟩
+
+theorem fromArguments {k : OperationKey} {ts : List GroundTy}
+    (ok : Knows P vs) (made : Operation.ofValues I k ns ts vs = .ok op) :
+    Knows P (encodeAll I.carrier _ op.arguments) := by
+  unfold Operation.ofValues at made
+  split at made <;> try contradiction
+  split at made <;> try contradiction
+  split at made <;> try contradiction
+  rename_i a found
+  cases made
+  rwa [reencodeAll _ _ _ found]
+
+theorem operation {k : OperationKey} {st : StaticArgs}
+    (ok : Knows P vs) : Complies P (Known P) (evalOperation I env ns is vs k st args) := by
+  unfold evalOperation
+  split
+  next a got =>
+    obtain ⟨_, _, rest⟩ := ok_of_bind got
+    obtain ⟨_, found, made⟩ := ok_of_bind rest
+    have good := fromArguments (ok.atPositions (some_of_inScope found)) made
+    exact (Complies.request good).map (fun _ h => h)
+  next => exact .exit
+
+end
+
+/- Checked syntax is needed only for the family arguments in a function application. -/
+section
+
+variable {c : Carriers} {x : Val c} {xs : List (Val c)} {n : Nat}
+variable {P : OracleLabel → Nat → Prop} {v : Vocabulary} {I : Interpretation v}
+variable {whereAt : Place} {env : Environment I} {ns is : List Nat} {vs : List (Val I.carrier)}
+variable {args : List Nat} {ctx : List Ty} {t : Ty}
+
+theorem fromList {f : List (Val c) → Val c}
+    (ok : Knows P xs) (keeps : ∀ vs, Knows P vs → Known P (f vs))
+    (run : (f <$> inScope (valuesAt xs args)) = .ok x) : Known P x := by
+  cases found : valuesAt xs args with
+  | none => rw [found] at run; contradiction
+  | some ys =>
+    rw [found] at run
+    cases run
+    exact keeps ys (ok.atPositions found)
+
+theorem expression {expr : Expression} {val : Val I.carrier}
+    (fits : WellBound whereAt env)
+    (checked : whereAt.checkExpression n ctx t expr = .ok ())
+    (ok : Knows P vs) (run : evalExpression I env ns is vs expr = .ok val) :
+    Known P val := by
+  cases expr <;> rw [evalExpression] at run
+  case function key st ps =>
+    obtain ⟨sizes, _, rest⟩ := ok_of_bind run
+    obtain ⟨found, inside, called⟩ := ok_of_bind rest
+    simp only [Place.checkExpression] at checked
+    split at checked <;> try contradiction
+    rename_i decl declared
+    have here := Vocabulary.functionInScope?_of_holds fits.holds declared
+    refine applied here ?_ (ok.atPositions (some_of_inScope inside)) called
+    have rules := holds_of_firstRefused _ checked
+    have len : st.families.length = decl.statics.families.length := by
+      simpa using rules (st.families.length == decl.statics.families.length,
+        .scope "static families") (by simp [Place.staticRules])
+    refine fits.supplies n ns is decl.statics.families st.families len ?_
+    exact rules ((decl.statics.families.zip st.families).all (fun e =>
+      whereAt.scopes (n + e.1.arity) e.2 &&
+      e.1.bound.admitsWritten whereAt.vocabulary.coinType whereAt.classes e.2),
+      .type "static family") (by simp [Place.staticRules])
+  case natural expr =>
+    cases h : strict ns is expr <;> rw [h] at run <;> cases run
+    trivial
+  case boolean => cases run; trivial
+  case bytes => cases run; trivial
+  case tuple => exact fromList (f := Val.tuple) ok (fun _ h => h) run
+  case project =>
+    split at run <;> try contradiction
+    rename_i items got
+    have all : Knows P items := ok.part got
+    exact all.part (some_of_inScope run)
+  case inject pos i =>
+    cases h : vs[i]? <;> rw [h] at run <;> cases run
+    have keep := ok.part h
+    exact keep
+  case sequence =>
+    exact fromList (f := fun xs => .sequence xs.toArray) ok (fun _ h => h) run
+
+end
+
+/- Carry names through selected items, state, search results and branch payloads. -/
+section
+
+variable {c : Carriers} {x : Val c} {xs : List (Val c)} {i n : Nat}
+variable {P : OracleLabel → Nat → Prop} {ys : List (Val c)} {v : Vocabulary}
+variable {I : Interpretation v} {ns is : List Nat} {vs : List (Val I.carrier)} {bound : Size}
+variable {initial : Nat} {over : List Nat}
+variable {run : Nat → Nat → Val I.carrier → List (Val I.carrier) → Process I (Val I.carrier)}
+
+def names (I : Interpretation v) (P : OracleLabel → Nat → Prop) : ProcessRule I where
+  holds := Complies P
+  pure := Complies.done
+  bind := Complies.bind
+
+theorem Knows.items (ok : Knows P xs) (hit : itemsAt xs i = some ys) : Knows P ys := by
+  induction xs generalizing ys with
+  | nil => cases hit; trivial
+  | cons head xs ih =>
+    cases head <;> simp only [itemsAt, List.mapM_cons, Option.pure_def] at hit
+    all_goals simp at hit
+    rename_i a
+    cases h : a[i]? <;> simp [h] at hit
+    cases hys : itemsAt xs i with
+    | none =>
+      unfold itemsAt at hys
+      simp [hys] at hit
+    | some tail =>
+      have htail := ih ok.2 hys
+      unfold itemsAt at hys
+      simp [hys] at hit
+      cases hit
+      obtain ⟨lt, eq⟩ := Array.getElem?_eq_some_iff.mp h
+      exact ⟨eq ▸ (arrayKnown.mp ok.1 i lt), htail⟩
+
+theorem branch {form : BranchForm} {n : Nat}
+    {arms : Nat → List (Val I.carrier) → Process I (Val I.carrier)}
+    (ok : Knows P vs)
+    (each : ∀ i a, Knows P a → Complies P (Known P) (arms i a)) :
+    Complies P (Known P) (branchMeaning form vs[i]? n vs arms) := by
+  unfold branchMeaning
+  split
+  · exact each _ _ ok
+  · exact each _ _ ok
+  · exact each _ _ ok
+  · rename_i _ x _ found
+    have h := ok.part found
+    exact each _ _ ⟨h, ok⟩
+  · exact .exit
+
+theorem start {s : Val c}
+    (ok : Knows P xs)
+    (made : (do
+      let x ← inScope xs[initial]?
+      let num ← sized ns is bound
+      let read ← inScope (valuesAt xs over)
+      pure (x, num, read) : Except Ending _) = .ok (s, n, ys)) :
+    Known P s ∧ Knows P ys := by
+  obtain ⟨_, found, rest⟩ := ok_of_bind made
+  obtain ⟨_, _, rest⟩ := ok_of_bind rest
+  obtain ⟨_, whereRead, rest⟩ := ok_of_bind rest
+  cases rest
+  exact ⟨ok.part (some_of_inScope found), ok.atPositions (some_of_inScope whereRead)⟩
+
+theorem loop (ok : Knows P vs)
+    (each : ∀ i a c l, Known P c → Knows P l → Complies P (Known P) (run i a c l)) :
+    Complies P (Known P) (loopMeaning ns is vs bound initial over run) := by
+  unfold loopMeaning
+  split
+  next first count read made =>
+    obtain ⟨initial, others⟩ := start ok made
+    refine (names I P).map ((names I P).rounds_hold count _ (fun _ => Known P)
+      (fun _ => Known P) ?_ first initial) ?_
+    · intro j s hs
+      split
+      next items found =>
+        refine (each _ _ _ _ hs (others.items found)).bind ?_
+        intro value h
+        split
+        · exact .done ⟨h.1, h.2.1⟩
+        · exact .exit
+      next => exact trivial
+    · exact fun x h => ⟨h.1, (knownOfFn.mpr h.2), trivial⟩
+  next => exact .exit
+
+theorem seek (ok : Knows P vs)
+    (each : ∀ i a c l, Known P c → Knows P l → Complies P (Known P) (run i a c l)) :
+    Complies P (Known P) (searchMeaning ns is vs bound initial over run) := by
+  unfold searchMeaning
+  split
+  next first count read made =>
+    obtain ⟨initial, others⟩ := start ok made
+    refine (names I P).map ((names I P).search_hold count _ (fun _ => Known P)
+      (Known P) ?_ first initial) ?_
+    · intro j s _ hs
+      split
+      next items found =>
+        refine (each _ _ _ _ hs (others.items found)).bind ?_
+        intro value h
+        split
+        · exact .done h
+        · exact .done h
+        · exact .exit
+      next => exact trivial
+    · intro x h
+      cases x <;> exact h
+  next => exact .exit
+
+end
+
+/- Ordinary calls, packages, state and outward operations all share one policy. -/
+section
+
+variable {c : Carriers} {xs : List (Val c)} {P : OracleLabel → Nat → Prop} {v : Vocabulary}
+variable {I : Interpretation v} {α β : Type} {whereAt : Place} {env : Environment I}
+variable {ns is : List Nat} {vs : List (Val I.carrier)} {args : List Nat} {p : Process I α}
+variable {f : α → Process I β} {post : α → Prop} {pos st : Nat} {given : List Size}
+
+def Answers (P : OracleLabel → Nat → Prop) (h : PackageHandler I) :=
+  ∀ a : Operation I, Knows P (encodeAll I.carrier _ a.arguments) →
+    ∀ s, Known P s → Complies P (fun result =>
+      Known P (encode I.carrier a.reply result.1) ∧ Known P result.2) ((h a).run s)
+
+def Keeps (P : OracleLabel → Nat → Prop) (f : Meaning I) :=
+  ∀ ns vs, Knows P vs → Complies P (Known P) (f ns vs)
+
+def Serves (P : OracleLabel → Nat → Prop) (f : PackageMeaning I) :=
+  ∀ ns vs h, Knows P vs → f ns vs = .ok h → Answers P h
+
+structure Prepared (P : OracleLabel → Nat → Prop) (place : Place) (env : Environment I)
+    : Prop extends WellBound place env where
+  slots : ∀ f ∈ env.slots, Keeps P f
+  packages : ∀ f ∈ env.packages, Serves P f
+
+theorem Knows.mirror (ok : Knows P xs) : Knows P xs.reverse := by
+  simpa only [allKnown, List.mem_reverse] using (show Knows P xs from ok)
+
+theorem invoke (prep : Prepared P whereAt env) (ok : Knows P vs) :
+    Complies P (Known P) (callMeaning env ns is vs pos given args) := by
+  unfold callMeaning
+  split
+  next a b c eq =>
+    obtain ⟨_, found, rest⟩ := ok_of_bind eq
+    obtain ⟨_, _, rest⟩ := ok_of_bind rest
+    obtain ⟨_, inputs, final⟩ := ok_of_bind rest
+    cases final
+    exact prep.slots a (List.mem_of_getElem? (some_of_inScope found)) _ _
+      (ok.atPositions (some_of_inScope inputs))
+  next => exact .exit
+
+theorem Complies.run {h : PackageHandler I} (ready : Answers P h)
+    (used : Complies P post p) (s : Val I.carrier) (state : Known P s) :
+    Complies P (fun result => post result.1 ∧ Known P result.2)
+      ((simulateQ (underPackage I h) p).run s) := by
+  induction p using OracleComp.inductionOn generalizing s with
+  | pure => exact Complies.done ⟨used, state⟩
+  | query_bind q k ih =>
+    rw [simulateQ_bind, simulateQ_spec_query, StateT.run_bind]
+    cases q with
+    | inl a =>
+      exact (ready a used.1 s state).bind (fun r hr => ih _ (used.2 r.1 hr.1) r.2 hr.2)
+    | inr e =>
+      change Complies P _ ((liftM (liftM ((signature I).query (.inr e)) :
+        Process I (control.Range e)) : StateT (Val I.carrier) (Process I) _).run s >>= _)
+      rw [StateT.run_monadLift, bind_assoc]
+      exact trivial
+
+theorem running {p : Process I (Val I.carrier)}
+    (prep : Prepared P whereAt env) (ok : Knows P vs) (body : Complies P (Known P) p) :
+    Complies P (Known P) (runMeaning env ns is vs pos given args st p) := by
+  unfold runMeaning
+  split
+  next h s eq =>
+    obtain ⟨_, found, rest⟩ := ok_of_bind eq
+    obtain ⟨_, _, rest⟩ := ok_of_bind rest
+    obtain ⟨_, params, rest⟩ := ok_of_bind rest
+    obtain ⟨_, start, rest⟩ := ok_of_bind rest
+    obtain ⟨_, installed, final⟩ := ok_of_bind rest
+    cases final
+    have ready := prep.packages _ (List.mem_of_getElem? (some_of_inScope found)) _ _ _
+      (ok.atPositions (some_of_inScope params)) installed
+    exact (body.run ready _ (ok.part (some_of_inScope start))).map
+      fun r hr => ⟨hr.1, hr.2, trivial⟩
+  next => exact .exit
+
+end
+
+end
+
+end Demonstrandum.Provenance

@@ -45,13 +45,6 @@ variable {vocabulary : Vocabulary} (I : Interpretation vocabulary)
 
 /-! ## What the checks say -/
 
-/-- A check that passed gave no refusal. -/
-private theorem ok_of_passed {check : Except CheckError Unit} (passes : passed check = true) :
-    check = .ok () := by
-  cases check with
-  | error _ => simp [passed] at passes
-  | ok _ => rfl
-
 /-- A checked definition holds the rules of its header, and its signature is well formed in its
 vocabulary. -/
 private theorem rules_of_check {definition : Def} {statement : Bool}

@@ -128,6 +128,7 @@ The folders of `Quod`, each importing only the ones above it:
 | `Demonstrandum.Semantics.Types.Instantiate` | the laws of written types against their evaluation: lifting, replacing naturals and substituting families, each under the type's own binders; that a well-scoped type depends on its naturals, families and public naturals within its scope only; instantiation of a type, and of its naturals alone, a type of an item at an instance, and a type at leading naturals; and the strict evaluation of a static expression against the total one; it imports the datum only |
 | `Demonstrandum.Semantics.Checked.Reads` | values that read at types: by position, as code names them; and the form of a value that reads at each form of type |
 | `Demonstrandum.Semantics.Checked.SafeLaws` | a safe process through what the interpreter builds a process with: a value, an end, an operation, a sequence of two, the rounds of a loop and of a search, and a run under the handler of a package; a handler that answers within an allowance answers within a wider one |
+| `Demonstrandum.Semantics.Checked.Iteration` | induction for postconditions on loops and searches, shared by safety and handle provenance |
 | `Demonstrandum.Semantics.Spends` | what a process performs within a budget, with its laws through a bind, the rounds of a loop and of a search, and a run under a package's handler; and the law that the meaning of code in hand performs at most what the cost of the code counts, at every measure of what performing an operation costs where code stands |
 | `Demonstrandum.Semantics.Types.Facts` | the classes of written types and the existence of values given the inputs hold at every instance, and coin types are data and stay coins in a larger vocabulary |
 | `Demonstrandum.Semantics.Checked.Strict` | a natural that code gives, written in scope: where it has no strict value the run stops, and its value is that of the total evaluation |
@@ -139,6 +140,12 @@ The folders of `Quod`, each importing only the ones above it:
 | `Demonstrandum.Semantics.Checked.Congruence` | equality of processes and installed handlers for checked bodies under families agreeing at their declared arities, and replacement of fillers with equal meanings at the same leading sizes |
 | `Demonstrandum.Semantics.Checked.Law` | the law of checked code: the meaning of checked code in hand and of a checked package in hand, under an interpretation of the vocabulary in which the code is checked, never ends with a fault, stays within the interface of its signature and gives a value that reads at its result; by induction on the tree |
 | `Demonstrandum.Semantics.Checked.Description` | effects of checked instances of the projected verifier and decision under the actual bindings |
+| `Demonstrandum.Semantics.Checked.Effects` | bounds on operations, including branches that fault |
+| `Demonstrandum.Semantics.Checked.EffectBound` | outward operations at the bound interfaces of checked code and packages |
+| `Demonstrandum.Semantics.Checked.HandleValues` | occurrences of handles in values, including nested collections |
+| `Demonstrandum.Semantics.Checked.HandleFunctions` | preservation of handle provenance through core and declared functions |
+| `Demonstrandum.Semantics.Checked.HandleProcesses` | handle provenance under expressions, loops, operations, calls and handlers |
+| `Demonstrandum.Semantics.Checked.HandleOrigin` | handle provenance of all outward requests and returns of checked code |
 | `Demonstrandum.Statement.World` | total services, restriction to an interface, routing and adversaries |
 | `Demonstrandum.Statement.Sampling` | the public wire and sampling of verifier coins and private draws |
 | `Demonstrandum.Statement.Messages` | the ordered table of typed messages, sends and lookup by position and full label |
@@ -160,6 +167,9 @@ The folders of `Quod`, each importing only the ones above it:
 | `Demonstrandum.Theory.StateRestoration.Bound` | the route from round by round to state restoration, proved |
 | `Demonstrandum.Theory.Route.Carried` | a game carried onto another by a translation of its queries, a map of states and a map of what a player gives: the two plays are one, and a player within a budget is carried within a budget of the other game's classes; a handler under a world as one handler; the advantage of a search game as its play and its referee |
 | `Demonstrandum.Bridge.Decision` | agreement under valid adaptive reads, salts and additional messages, and the exact condition for returning a value in the ideal interaction |
+| `Demonstrandum.Bridge.Positions` | issuance of handles during a positioned hearing and access to their messages |
+| `Demonstrandum.Bridge.PublicDecision` | query-only execution of a selected public decision and access on views returned by the corresponding verifier |
+| `Demonstrandum.Bridge.Safety` | a finite coverage check and exclusion of faults in the support of a checked run from handle-free inputs |
 | `Demonstrandum.Bridge.Store` | a send appends its own payload and returns its handle, and a query at a stored name of the same label returns the reader’s answer without changing the store |
 | `Demonstrandum.Bridge.Verdict` | transferring non-rejection on coupled runs, including the loss when one side stops or faults where the other rejects |
 | `Demonstrandum.Bridge.Worlds` | service composition, state equations, sequential execution and exits |
