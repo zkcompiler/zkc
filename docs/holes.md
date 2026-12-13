@@ -40,7 +40,9 @@ open body would then be equal by definition.
 - a second declaration, or `#guard_msgs`, inside a hole;
 - a hole that is a definition inside an exposed section without `@[no_expose]`;
 - a difference between the holes of the sources and the table below;
-- a library module missing from the direct imports of its axiom audit (checked by the layer check).
+- a library module missing from the direct imports of its axiom audit, or a library root
+  missing from the audit's `#rests_on_holes` commands. Both the hole and layer checks
+  look for these in the sources.
 
 So a new hole is a new row in a pull request, and a pull request that fills a hole removes
 its row, its option and its marker.

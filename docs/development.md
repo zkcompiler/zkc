@@ -226,6 +226,11 @@ linked code, `Spec` fixes the assembly and goal, and `Installation` proves that
 the request selects this model at both positions. `Code` and `Services` connect
 the interpreter to the experiment. `Protocol` gives the mathematical interaction.
 `Soundness` and `Completeness` prove the two statements separately.
+The layer check requires each proof to reach the approved statement and
+refuses a dependency on the other proof through any number of imports.
+It checks each scheme specification, including files below `Spec`, against
+the list of approved statements and the modules they are allowed to read.
+Both proofs still depend on the shared scheme datum, which includes the prover.
 
 ### Open declarations
 
@@ -250,7 +255,7 @@ module of them.
 | `just build-schemes` | builds `QuodSchemes` |
 | `just test-schemes` | builds `QuodSchemes` and its tests |
 | `just check` | runs the public tree guard, checks document links, fragments and reachability, checks tracked and trackable Lean sources for logging commands and the 1,000-line limit, compares holes with [the list](holes.md), checks for unlisted compile-time code in libraries, and runs the import and package checks of `just check-layers`. These are source checks. The kernel checks the proofs |
-| `just check-layers` | checks the import layers, private openings, transitive dependencies of the generic goal and the approved equal-ratio statement, direct coverage by axiom audits and membership of all modules in the package's default targets |
+| `just check-layers` | checks the import layers, private openings, transitive dependencies of the generic goal and the approved equal-ratio statement, independence of the two proofs, imports and target roots of the axiom audits, and membership of all modules in the package's default targets |
 | `just check-sandbox` | builds the default targets, which are the four libraries and their tests, inside the toolchain's sandbox and replays every declaration through the kernel (`lake check`), which says what axioms they rest on. A declaration that was added without the kernel's check is refused here and nowhere else; so is any hole, so it passes only while no hole is open. It takes minutes and needs `bwrap` |
 
 ## Tests
@@ -281,7 +286,9 @@ of the interpreter's recursion: a proof rewrites by one step of it
 (`Demonstrandum.Semantics.Cost`); and that no name is declared by two modules of the
 libraries. `QuodLibraryTests.Axioms` checks the unit declarations and interpretations.
 `QuodSchemesTests.Axioms` covers all modules of the schemes, including the two
-final goal theorems.
+final goal theorems. The source checks require the `module` header, a directory
+per name component above the file, direct audit imports, and a `#rests_on_holes`
+command naming each library root. The commands run when the suites build.
 
 ## CI
 

@@ -34,8 +34,8 @@ tracks or would track and refuses:
 - a hole that is a definition with its body exposed: inside an exposed section such a hole
   carries `@[no_expose]`, and nowhere `@[expose]`, so no proof computes with the open body;
 - a difference between the holes of the sources and the rows of `docs/holes.md`;
-- a module of a library that the test of what the libraries rest on does not import: that
-  test asks the kernel about every declaration it sees, so it has to see every module.
+- a missing axiom audit command for a library root, or a module that its audit does
+  not import. The command only examines declarations from the listed roots that it sees.
 
 It reads text and builds nothing, so it is a first check and not the proof: a source can
 spell a refused word in a way that no reading of text sees. What says that the libraries and
@@ -52,7 +52,9 @@ import re
 import subprocess
 import sys
 
-from check_layers import AUDITS, SOURCE_FOLDERS, Import, check_audits, imports_of
+from check_layers import (
+    AUDITS, SOURCE_FOLDERS, Import, check_audit_command, check_audits, read_imports,
+)
 from check_lean_hygiene import ROOT, Token, lean_sources, tokenize
 
 LIST = ROOT / "docs" / "holes.md"
@@ -460,8 +462,12 @@ def main() -> int:
         library = rel.parts[:2] in LIBRARIES
         source = path.read_text(encoding="utf-8")
         module = ".".join(rel.with_suffix("").parts[1:])
-        if library or module in AUDITS:
-            modules[module] = imports_of(source) if module in AUDITS else []
+        if module in AUDITS:
+            tokens = tokenize(source)
+            modules[module] = read_imports(tokens)
+            findings.extend(check_audit_command(module, tokens))
+        elif library:
+            modules[module] = []
         found, refused = check_text(source, str(rel), library)
         holes.extend(found)
         findings.extend(refused)

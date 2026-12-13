@@ -19,7 +19,8 @@ Additional rules for imports and coverage
 - the generic statement and each approved scheme statement reach only the layers a
   reader must inspect. Of byte modules they may reach only the natural writer.
 - the approved statement reaches the generic statement and its chosen unit specifications.
-- the axiom audits cover every library module, including those of units and schemes.
+- the two equal-ratio proofs reach the same statement and neither imports the other.
+- the axiom audits import every library module and invoke the check on the library roots.
 - every Lean source lies under the root of a library of the package file, in that library's
   source folder, with a name below the root: a library takes the modules under its root, so a
   file elsewhere would be built by nothing and checked by nothing;
@@ -33,9 +34,8 @@ A rule that one layer knows one module of another (the theory knows a key; the m
 the bytes of a natural) is a rule on what a module reaches, through any number of imports, and
 is checked so.
 
-It reads the header of each source as text and builds nothing: it sees the imports that are
-written, and a source with `prelude` in its header is refused because its imports would not be
-read. "The meaning imports none of the requirements" is the rule on what the meaning writes:
+It reads source text and builds nothing. The libraries require the module system and take
+the usual prelude. "The meaning imports none of the requirements" is the rule on what the meaning writes:
 through the substrate it loads the free monad of the probability library. Before it reads the
 tree it runs its own cases, so a rule that stopped refusing fails the check.
 """
@@ -47,7 +47,7 @@ from pathlib import Path
 import sys
 import tomllib
 
-from check_lean_hygiene import ROOT, lean_sources, tokenize
+from check_lean_hygiene import ROOT, Token, lean_sources, tokenize
 
 # Each source folder with the roots of the libraries in it: the library and its tests.
 SOURCE_FOLDERS = {
@@ -186,6 +186,11 @@ APPROVED = {
         "QuodLibrary.Hash.Datum", "QuodLibrary.Hash.Spec",
     }),
 }
+# Check independence wherever the two proofs are meant to stand separately.
+INDEPENDENT_PROOFS = {
+    "QuodSchemes.EqualRatio.Spec": (
+        "QuodSchemes.EqualRatio.Soundness", "QuodSchemes.EqualRatio.Completeness"),
+}
 AUDITS = {
     "DemonstrandumTests.Axioms": ("Quod", "Demonstrandum"),
     "QuodLibraryTests.Axioms": ("QuodLibrary",),
@@ -221,17 +226,21 @@ def layer(module: str) -> str:
     return "requirement"
 
 
-def is_prelude(text: str) -> bool:
-    """Whether a source's header says `prelude`. Such a source takes nothing it does not
-    import, and its imports follow the word; no source of the libraries is one."""
-    tokens = tokenize(text)
-    idx = 1 if tokens and tokens[0].text == "module" else 0
-    return idx < len(tokens) and tokens[idx].text == "prelude"
+def check_header(module: str, tokens: list[Token]) -> list[str]:
+    """Check the header against the module system required by the package."""
+    if not tokens or tokens[0].text != "module":
+        return [f"{module}: the module system requires a leading 'module' command"]
+    if len(tokens) > 1 and tokens[1].text == "prelude":
+        return [f"{module}: 'prelude' in its header"]
+    return []
 
 
 def imports_of(text: str) -> list[Import]:
-    """The imports of a source: the header before its first command."""
-    tokens = tokenize(text)
+    """The imports of a source, up to its first command."""
+    return read_imports(tokenize(text))
+
+
+def read_imports(tokens: list[Token]) -> list[Import]:
     found: list[Import] = []
     idx = 0
     if idx < len(tokens) and tokens[idx].text == "module":
@@ -350,6 +359,27 @@ def check_statement(
     return findings
 
 
+def check_scheme_roots(modules: Iterable[str], approved: dict[str, frozenset[str]]) -> list[str]:
+    """Every scheme specification, including its parts, belongs to a checked closure."""
+    audited = set(approved).union(*approved.values())
+    return [
+        f"{module}: no import audit for this scheme statement"
+        for module in sorted(modules) if layer(module) == "scheme, read" and module not in audited]
+
+
+def check_proofs(modules: dict[str, list[Import]], statement: str, proofs: tuple[str, ...]) -> list[str]:
+    """Each independent proof reaches the selected statement without using its peers."""
+    findings = []
+    for proof in proofs:
+        visible = reached(modules, proof)
+        if statement not in visible:
+            findings.append(f"{proof} does not reach {statement}")
+        for other in proofs:
+            if other != proof and other in visible:
+                findings.append(f"{proof} reaches {other} through its imports")
+    return findings
+
+
 def check_coverage(modules: dict[str, list[Import]]) -> list[str]:
     """Refuse stale local imports and gaps in the coverage of the axiom audits."""
     local = {root for roots in SOURCE_FOLDERS.values() for root in roots}
@@ -371,6 +401,23 @@ def check_audits(modules: dict[str, list[Import]]) -> list[str]:
     return findings
 
 
+def check_audit_command(module: str, tokens: list[Token]) -> list[str]:
+    """Imports alone do not make an audit run. Check the actual library roots."""
+    missing = set(AUDITS[module])
+    for i, token in enumerate(tokens):
+        if token.kind != "CMD" or token.text != "#rests_on_holes":
+            continue
+        for j in range(i + 1, len(tokens)):
+            name = tokens[j]
+            if name.kind != "IDENT" or name.text not in AUDITS[module]:
+                break
+            # Asking about one submodule does not cover the library.
+            if j + 1 < len(tokens) and tokens[j + 1].text == ".":
+                break
+            missing.discard(name.text)
+    return [f"{module}: missing #rests_on_holes for {root}" for root in sorted(missing)]
+
+
 def module_of(path: Path, libraries: dict[str, str]) -> tuple[str | None, str]:
     """The module of a source by its path, or why it is none. `libraries` gives each library
     of the package file its source folder."""
@@ -383,6 +430,8 @@ def module_of(path: Path, libraries: dict[str, str]) -> tuple[str | None, str]:
         return None, (
             f"{rel}: not a module below the root of a library of this folder "
             f"({', '.join(roots)}), so no library builds it")
+    if any("." in part for part in parts[1:]):
+        return None, f"{rel}: a module path must have one directory per name component"
     return ".".join(parts[1:]), ""
 
 
@@ -547,8 +596,11 @@ def self_test() -> list[str]:
     if imports_of(header) != expected_header:
         failures.append(f"self-test: the imports of a header are read as {imports_of(header)}")
     hidden = "module\n\nprelude\npublic import Init\nimport Quod.Datum.Def\n"
-    if not is_prelude(hidden) or is_prelude(header) or len(imports_of(hidden)) != 2:
-        failures.append("self-test: a header with `prelude` is read wrongly")
+    if len(imports_of(hidden)) != 2 or check_header("Example", tokenize(header)):
+        failures.append("self-test: a module header is read wrongly")
+    for bad in ("", "import Init", hidden):
+        if not check_header("Example", tokenize(bad)):
+            failures.append("self-test: missing module or explicit prelude accepted")
     graph: dict[str, list[Import]] = {
         STATEMENT: [("Demonstrandum.Semantics.Spec.Format", False)],
         "Demonstrandum.Semantics.Spec.Format": [
@@ -581,6 +633,31 @@ def self_test() -> list[str]:
         failures.append("self-test: missing axiom coverage is read wrongly")
     if not check_coverage({**covered, unit: [("Quod.Datum.Missing", False)]}):
         failures.append("self-test: a missing local import is accepted")
+    child = root + ".Service"
+    if check_scheme_roots([root, child], {root: frozenset({child})}):
+        failures.append("self-test: a listed part of a specification is refused")
+    if len(check_scheme_roots([root, child], {})) != 2:
+        failures.append("self-test: an unlisted scheme specification or part is accepted")
+    proofs = ("Example.Soundness", "Example.Completeness")
+    first, second = proofs
+    independent = {first: [(root, False)], second: [(root, False)]}
+    if check_proofs(independent, root, proofs):
+        failures.append("self-test: independent proofs cannot share a statement")
+    for bad in (
+        {**independent, first: []},
+        {**independent, second: [(first, False)]},
+        {**independent, first: [("Shared", False)], "Shared": [(second, False)]},
+    ):
+        if not check_proofs(bad, root, proofs):
+            failures.append("self-test: missing statement or dependent proofs accepted")
+    audit = "DemonstrandumTests.Axioms"
+    if check_audit_command(audit, tokenize("#rests_on_holes Demonstrandum Quod")):
+        failures.append("self-test: audit of both libraries refused")
+    for bad in ("", "-- #rests_on_holes Quod Demonstrandum", '"#rests_on_holes Quod Demonstrandum"',
+                "#rests_on_holes Quod",
+                "#rests_on_holes Quod Demonstrandum.Semantics", "#rests_on_holes QuodSchemes"):
+        if not check_audit_command(audit, tokenize(bad)):
+            failures.append("self-test: an incomplete audit is accepted")
     libraries = {"Quod": "quod", "DemonstrandumTests": "demonstrandum"}
     placed = [
         "Quod.Datum.Key", "Quod.Store.Link", "QuodTests.Datum.Instance", "QuodTests.Store.Link",
@@ -591,6 +668,7 @@ def self_test() -> list[str]:
         failures.append("self-test: the place of a test module is read wrongly")
     for path, refused in (
         ("quod/Quod/Datum/Key.lean", False), ("quod/Quod.lean", True),
+        ("quod/Quod/Datum.Key.lean", True), ("quod/Quod/Datum.Key/Part.lean", True),
         ("quod/Other/Key.lean", True), ("scripts/Probe.lean", True),
         ("demonstrandum/DemonstrandumTests/Axioms.lean", False),
         # A folder that this script lists and no library of the package file builds.
@@ -632,16 +710,17 @@ def main() -> int:
         if module is None:
             findings.append(refusal)
             continue
-        text = path.read_text(encoding="utf-8")
-        if is_prelude(text):
-            findings.append(f"{module}: `prelude` in its header; no source of a library has it")
-        modules[module] = imports_of(text)
+        tokens = tokenize(path.read_text(encoding="utf-8"))
+        findings += check_header(module, tokens)
+        modules[module] = read_imports(tokens)
+        if module in AUDITS:
+            findings += check_audit_command(module, tokens)
     findings += check_imports(modules)
     findings += check_coverage(modules)
     statements = {STATEMENT: frozenset(), **APPROVED}
-    for module in sorted(modules):
-        if layer(module) == "scheme, read" and module.endswith(".Spec") and module not in APPROVED:
-            findings.append(f"{module}: no import audit for this scheme statement")
+    findings += check_scheme_roots(modules, APPROVED)
+    for statement, proofs in INDEPENDENT_PROOFS.items():
+        findings += check_proofs(modules, statement, proofs)
     for root, required in statements.items():
         findings += check_statement(modules, root, required)
     findings += check_tests(modules)
