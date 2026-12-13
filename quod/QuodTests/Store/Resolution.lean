@@ -52,8 +52,13 @@ def refuses (store : Store) (error : LinkError) (v : Vocabulary := words) : Bool
 #guard refuses ⟨[]⟩ (.graph (.missing root))
 #guard refuses ⟨[(root, use source)]⟩ (.graph (.missing source))
 #guard refuses ⟨[(root, .definition (constant true))]⟩ (.wrongKind root .definition)
-#guard refuses ⟨[(root, .description QuodTests.Description.Thread.schnorr)]⟩
-  (.wrongKind root .openCode)
+-- An open description is checked when the walk leaves it. It cannot fill the
+-- definition entry of a verifier, even when its vocabulary is available.
+def openProtocol : Store := ⟨[(root, .description QuodTests.Description.Thread.schnorr)]⟩
+
+#guard refuses openProtocol (.undeclared root)
+#guard refuses openProtocol (.wrongKind root .definition)
+  QuodTests.Description.Thread.schnorr.vocabulary
 
 def duplicate : Store := ⟨(source, .definition (constant false)) :: clean.items⟩
 

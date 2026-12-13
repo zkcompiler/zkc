@@ -22,7 +22,7 @@ namespace Quod.Datum
 inductive Request where
   | live (group : List Nat)
   | decide
-  deriving DecidableEq
+  deriving DecidableEq, Hashable
 
 /-- The inverse image of the group, in formal order. Two child roles can have the same
 player. In that case a group containing that player keeps both roles. -/
@@ -87,6 +87,52 @@ theorem Request.generate_header {request : Request} {source : Description} {resu
   simp only [bind, Except.bind, pure, Except.pure] at built
   repeat' first | split at built | contradiction
   all_goals cases built; exact ⟨rfl, rfl, rfl, rfl⟩
+
+/-- A valid group in formal order, preserving the full input for a malformed request.
+Filtering an unchecked input could silently turn an invalid group into an observer. -/
+def Request.canonical (signature : DescriptionSignature) : Request → Request
+  | .decide => .decide
+  | .live roles =>
+    if roles.all (· < signature.roles.length) then .live (RoleSet.of signature roles).members
+    else .live roles
+
+private theorem valid_roles {n : Nat} {roles : List Nat} (valid : ∀ i ∈ roles, i < n) :
+    roles.forM (roleBelow n) = .ok () := by
+  induction roles with
+  | nil => rfl
+  | cons i rest ih =>
+    obtain ⟨here, tail⟩ := List.forall_mem_cons.mp valid
+    change (roleBelow n i >>= fun _ => rest.forM (roleBelow n)) = _
+    rw [show roleBelow n i = .ok () from ite_eq_left here, ih tail]
+    rfl
+
+/-- Normalizing the request preserves both code and the entire sequence of child
+requests, including the first error on invalid input. -/
+theorem Request.generate_canonical (d : Description) (request : Request) :
+    (request.canonical d.signature).generate d = request.generate d := by
+  cases request with
+  | decide => rfl
+  | live group =>
+    rw [canonical]
+    split
+    · rename_i ok
+      let members := (RoleSet.of d.signature group).members
+      have valid : ∀ i ∈ group, i < d.signature.roles.length :=
+        fun i h => of_decide_eq_true (List.all_eq_true.mp ok i h)
+      have normalized : ∀ i ∈ members, i < d.signature.roles.length :=
+        fun _ h => List.mem_range.mp (List.mem_filter.mp h).1
+      have same (i : Nat) : members.contains i = group.contains i := by
+        apply Bool.eq_iff_iff.mpr
+        simp only [members, RoleSet.of, List.contains_iff_mem, List.mem_filter, List.mem_range]
+        exact ⟨And.right, fun h => ⟨valid i h, h⟩⟩
+      have roles : RoleSet.of d.signature members = RoleSet.of d.signature group := by
+        simp only [RoleSet.of, same]
+      have child : (live members).child d = (live group).child d := by
+        funext site
+        simp only [Request.child, below, same]
+      change (live members).generate d = _
+      simp only [generate, valid_roles normalized, valid_roles valid, child, signature, roles]
+    · rfl
 
 /-- The definition run by this group of roles during the interaction. -/
 def project (description : Description) (roles : List Nat) : Except ProjectError Def :=

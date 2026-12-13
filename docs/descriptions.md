@@ -125,3 +125,53 @@ arguments. The decision needs only the original naturals.
 and the added site of a successful call. `Request.generate_header` relates the generated
 slots to the list of child requests. [Tests](../quod/QuodTests/Description/Projection.lean)
 also compare the actual instructions under branches and loops with the expected sites.
+
+## Link a protocol root
+
+Use `store.linkDescription vocabulary entry` to [resolve](../quod/Quod/Store/Link.lean)
+one instance and inspect the reached names. Each protocol slot must be filled by
+a linked description in program mode. The same [table](../quod/Quod/Store/Table.lean)
+handles ordinary definitions, packages and descriptions. Every reachable name must
+have a unique occurrence. Even a slot unused by all requested groups must fit.
+
+For each edge, instantiate families and interface parameters, then apply its leading
+natural arguments to the child. Check the [contract](../quod/Quod/Description/Linked.lean)
+of the resulting instance. The claim, transcript, output, number of remaining naturals,
+role order, verifier marks and types of witnesses and results must match. The decision
+and each role may use fewer effects than allowed. An implementation with the right
+contract can still behave differently. The [binding relation](../quod/Quod/Store/Binding.lean)
+identifies the actual implementation at every edge.
+
+Import [Quod.Store.Programs](../quod/Quod/Store/Programs.lean) to ask for several
+programs at once. For a protocol of two roles, the following selects both sides,
+an observer and the decision.
+
+```lean
+store.programs vocabulary entry [.live [0], .live [1], .live [], .decide]
+```
+
+The result has one program per request, in request order. A bad request or a failed
+check gives `none` for the batch. Even an empty request list requires a valid root.
+Use `store.programsFor` when the choice depends on the description itself. This also
+returns the resolved instance, so the consumer can use the same source for installation.
+
+Within one batch, the cache uses the instance name and the canonical request. Each
+hit reuses checked code with the same bindings. The caller supplies the leading
+arguments of each occurrence. Each execution still performs its own effects.
+[Examples](../quod/QuodTests/Store/Programs.lean) use one child at lengths 2 and 3,
+swap its players and then give both roles to one player. Sharing code does not bound
+the size of a nested transcript type or the number of calls in a run.
+
+- `Store.resolveDescription_iff` characterizes resolution by a checked vocabulary,
+  exact finite bindings and the recursive check. `Store.Describes.checked_unique`
+  gives uniqueness for a fixed store, vocabulary and root.
+- `Store.programsFor_eq` proves that the cache and the local checks return exactly
+  what uncached projection and recursive ordinary checks return, including failures.
+- `Store.programs_iff` and `Store.programsFor_iff` identify the checked instance
+  and require exact, checked emissions at every position. An arbitrary well-typed
+  source still goes through the requested code checks.
+
+Names in these results are relative to the supplied store. Authentication of bytes,
+a persistent cache and a tag for a complete deployment are separate questions. See
+[linking ordinary code](composing-code.md#linking-a-stored-entry) for the scope of
+the existing verifier tag.

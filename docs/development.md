@@ -66,9 +66,12 @@ and no other; a proof is never published.
 | `Quod.Description.Scope` | group signatures, local positions, transcripts and static calls during projection |
 | `Quod.Description.Program`, `Decision` | live code for a group and offline code on a transcript |
 | `Quod.Description.Project` | the requested definition and the corresponding sequence of child requests |
+| `Quod.Description.Linked` | contracts after substitution, a bound protocol environment and its reference emission |
 | `Quod.Store.Graph` | items and names, exact depth-first coverage and error witnesses, replay from the completed items, and dependency order on a closed acyclic component |
 | `Quod.Store.Binding` | the relation between a stored instance and code in hand, and why it rules out reachable cycles |
-| `Quod.Store.Link` | a linker that succeeds exactly for the finite bindings that pass the vocabulary and code checks |
+| `Quod.Store.Table` | check open items and bind definitions, packages and protocols in dependency order |
+| `Quod.Store.Link` | resolution of a definition or a protocol root and agreement with finite bindings |
+| `Quod.Store.Programs` | selection of checked role programs and decisions with a cache local to one batch |
 | `Quod.Datum.Resolved` | a linked definition with what fills its slots in hand, the type of an instance, and the check of an instance and of a whole tree of fillers in the vocabulary of whoever uses it |
 | `Quod.Datum.Scheme` | schemes and their goals, as data |
 | `Quod.Store.Tag` | the tag of a checked verifier, its characterization by bindings and first visits, unique framing and the alternatives when two tags agree |

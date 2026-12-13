@@ -79,6 +79,10 @@ and imports no store.
   same agreement at every reachable child. See
   [linking from the completed items](../quod/QuodTests/Store/Order.lean).
 
+For a [protocol root](descriptions.md#link-a-protocol-root), use `store.linkDescription`
+or select a batch with `store.programs`. A protocol edge must designate a linked
+description. A verifier tag still requires a linked ordinary definition.
+
 The [verifier tag](../quod/Quod/Store/Tag.lean) hashes the ordered first visits and the
 supplied naturals with the same framing as before. It does not check the number of entry
 arguments, the calling convention, the prover, keys or goals.

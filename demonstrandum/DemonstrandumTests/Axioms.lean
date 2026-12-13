@@ -89,6 +89,7 @@ import Quod.Store.Binding
 import Quod.Store.Graph
 import Quod.Store.Link
 import Quod.Description.Decision
+import Quod.Description.Linked
 import Quod.Description.Program
 import Quod.Description.Project
 import Quod.Description.Scope
@@ -102,6 +103,8 @@ import Quod.Datum.Ty
 import Quod.Datum.Ty.Facts
 import Quod.Datum.Vocabulary
 import Quod.Store.Manifest
+import Quod.Store.Programs
+import Quod.Store.Table
 import Quod.Store.Tag
 import DemonstrandumTests.Support.RestsOn
 import DemonstrandumTests.Bridge.EqualRatioComplete
