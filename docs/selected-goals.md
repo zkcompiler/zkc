@@ -95,6 +95,12 @@ from a reset, separate instances and a projection that discards its input.
   [player that asks nothing](../schemes/QuodSchemesTests/EqualRatio/NoQueries.lean)
   attains the bound at `q = 0`. On the false claim `(0, 0, 1, 0)` the all-zero
   proof passes exactly when the verifier draws zero.
+  A [player that asks once](../schemes/QuodSchemesTests/EqualRatio/OneQuery.lean)
+  asks for this challenge first. It keeps the claim if the answer is zero
+  and otherwise switches to `(0, 0, 0, 1)` with the same proof. The referee
+  reuses the cached zero in the first case and draws afresh in the second.
+  This strategy costs exactly one query and wins with probability
+  `p + (1 - p) * p` for `p = 1 / card F`.
 - **Completeness.** A player wins when a related claim and witness fail to
   produce an accepted proof. The prover and verifier see the same challenge
   at the same input even after the player's earlier requests. The proof
