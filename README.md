@@ -15,15 +15,18 @@ The project has three parts:
 
 ## Status
 
-The branch `next` rebuilds the project from an empty tree, top-down. It holds the skeleton of
-two parts: for Quod, the data of compiled code (types, declarations, definitions, descriptions
-of an interaction and schemes) with its canonical bytes and digest begun; for Demonstrandum,
-the meaning of that data and the statement of a goal. The boundaries compile together and are
-tested on small examples. No declared body is open now ([the list of holes](docs/holes.md)
-has no row), but parts are missing and laws are owed: the documentation of each module says
-what it owes. There is no language and no compiler yet; the
-[development guide](docs/development.md) lists what exists. The implementation that builds today is on the
-[`main` branch](https://github.com/zkcompiler/zkc/tree/main).
+The `next` branch is rebuilding Quod. Lean defines the compiled data, checks and links
+joint descriptions, interprets the resulting programs and runs security games. The
+[equal-ratio example](docs/selected-goals.md) proves soundness and completeness of
+written code over a finite field with a named ideal random oracle. The account of
+[checked code](docs/composing-code.md) explains the separate results on generated
+roles, stored messages and decisions.
+
+These results concern typed execution in Lean. The frontend, general deployment from
+a description, release checking and native execution are still ahead on this branch.
+[No proof hole is open](docs/holes.md). The [development guide](docs/development.md)
+lists the current libraries and their tests. The earlier implementation remains on
+[`main`](https://github.com/zkcompiler/zkc/tree/main).
 
 ## Read more
 

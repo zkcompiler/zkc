@@ -34,8 +34,8 @@ tracks or would track and refuses:
 - a hole that is a definition with its body exposed: inside an exposed section such a hole
   carries `@[no_expose]`, and nowhere `@[expose]`, so no proof computes with the open body;
 - a difference between the holes of the sources and the rows of `docs/holes.md`;
-- a module of a library that the test of what the libraries rest on does not import: that
-  test asks the kernel about every declaration it sees, so it has to see every module.
+- a missing axiom audit command for a library root, or a module that its audit does
+  not import. The command only examines declarations from the listed roots that it sees.
 
 It reads text and builds nothing, so it is a first check and not the proof: a source can
 spell a refused word in a way that no reading of text sees. What says that the libraries and
@@ -52,12 +52,13 @@ import re
 import subprocess
 import sys
 
-from check_layers import imports_of
+from check_layers import (
+    AUDITS, SOURCE_FOLDERS, Import, check_audit_command, check_audits, read_imports,
+)
 from check_lean_hygiene import ROOT, Token, lean_sources, tokenize
 
 LIST = ROOT / "docs" / "holes.md"
-AXIOMS = ROOT / "demonstrandum" / "DemonstrandumTests" / "Axioms.lean"
-LIBRARIES = (("quod", "Quod"), ("demonstrandum", "Demonstrandum"))
+LIBRARIES = {(folder, product) for folder, (product, _) in SOURCE_FOLDERS.items()}
 
 DECLARATIONS = frozenset({"def", "theorem", "lemma", "abbrev", "instance"})
 PROOFS = frozenset({"theorem", "lemma"})
@@ -424,6 +425,9 @@ LIBRARY_CASES: list[tuple[str, str, list[str]]] = [
 
 def self_test() -> list[str]:
     failures: list[str] = []
+    audited = {root for roots in AUDITS.values() for root in roots}
+    if audited != {root for _, root in LIBRARIES}:
+        failures.append("every product library must have an axiom audit")
     for number, (source, label, words) in enumerate(LIBRARY_CASES, start=1):
         _, findings = check_text(source, label, library=True)
         if len(findings) != len(words) or any(
@@ -452,10 +456,19 @@ def main() -> int:
 
     holes: list[Hole] = []
     findings: list[str] = []
+    modules: dict[str, list[Import]] = {}
     for path in lean_sources():
-        rel = str(path.relative_to(ROOT))
-        library = path.relative_to(ROOT).parts[:2] in LIBRARIES
-        found, refused = check_text(path.read_text(encoding="utf-8"), rel, library)
+        rel = path.relative_to(ROOT)
+        library = rel.parts[:2] in LIBRARIES
+        source = path.read_text(encoding="utf-8")
+        module = ".".join(rel.with_suffix("").parts[1:])
+        if module in AUDITS:
+            tokens = tokenize(source)
+            modules[module] = read_imports(tokens)
+            findings.extend(check_audit_command(module, tokens))
+        elif library:
+            modules[module] = []
+        found, refused = check_text(source, str(rel), library)
         holes.extend(found)
         findings.extend(refused)
     for path in lake_files():
@@ -478,13 +491,7 @@ def main() -> int:
     if len(rows) != len(set(rows)):
         findings.append(f"{list_label}: a row is repeated")
 
-    imported = {module for module, _ in imports_of(AXIOMS.read_text(encoding="utf-8"))}
-    axioms_label = str(AXIOMS.relative_to(ROOT))
-    for path in lean_sources():
-        parts = path.relative_to(ROOT).with_suffix("").parts
-        if parts[:2] in LIBRARIES and ".".join(parts[1:]) not in imported:
-            findings.append(f"{axioms_label}: does not import the module `{'.'.join(parts[1:])}`")
-
+    findings.extend(check_audits(modules))
     if findings:
         for line in findings:
             print(line, file=sys.stderr)

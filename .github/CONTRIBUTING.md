@@ -44,9 +44,10 @@ short and topical — `feat/…`, `fix/…`, `docs/…`, `test/…`.
 1. Run the checks that the change needs, as the
    [development guide](../docs/development.md) describes. Every change runs
    `just check`, including the import checks that CI runs. CI builds nothing.
-   Build affected libraries and tests locally with `just test` for Quod and
-   `just test-demonstrandum` for Demonstrandum. For shared semantics, run
-   both suites and include a kernel replay with `just check-sandbox` when
+   Build affected libraries and tests locally with `just test` for Quod,
+   `just test-demonstrandum` for Demonstrandum, `just test-library` for the
+   units and `just test-schemes` for the schemes. For shared semantics, run
+   all four suites and include a kernel replay with `just check-sandbox` when
    the hole list is empty and the sandbox is available. Report the results
    and any limits on validation in the pull request.
 2. Open the pull request and write its title and body as described below.

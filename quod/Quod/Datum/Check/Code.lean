@@ -49,36 +49,6 @@ namespace Quod.Datum
 
 @[expose] public section
 
-/-- Where a body stands. -/
-structure Place where
-  /-- The declarations in scope beside the core's. -/
-  vocabulary : Vocabulary
-  /-- How many natural parameters are in scope. -/
-  naturals : Nat
-  families : List FamilySignature
-  slots : List Signature
-  packages : List PackageSignature
-  /-- Whether the code is read by a statement only: it may then call a function that nothing
-  implements. -/
-  statement : Bool
-
-/-- The arities of the families of a place. -/
-def Place.arities (place : Place) : List Nat := place.families.map (·.arity)
-
-/-- The class of each family of a place. -/
-def Place.classes (place : Place) : Nat → Option TypeClass :=
-  fun position => place.families[position]?.map (·.bound)
-
-/-- Whether a type is well formed at a place under `indices` public naturals: written in
-scope, with sizes in normal form, naming what the place's vocabulary declares. -/
-def Place.scopes (place : Place) (indices : Nat) (type : Ty) : Bool :=
-  place.vocabulary.forms place.naturals place.families indices type
-
-/-- Whether a size is well formed at a place under `indices` public naturals: written in
-scope and in normal form. -/
-def Place.sizes (place : Place) (indices : Nat) (size : Size) : Bool :=
-  size.wellScoped place.naturals indices && size.normal
-
 /-- The types at positions, in order; none where a position is out of scope. -/
 def typesAt (context : List Ty) : List Nat → Option (List Ty)
   | [] => some []
@@ -91,19 +61,6 @@ def typesAt (context : List Ty) : List Nat → Option (List Ty)
 and its parameters are parameters of the other. -/
 def Interface.inside (inner outer : Interface) : Bool :=
   inner.keys.all outer.keys.contains && inner.parameters.all outer.parameters.contains
-
-/-- The rules of static arguments at a use: as many naturals and families as declared, each
-natural in scope, and each family written in scope under its own arguments and of the class
-that the declaration asks for. -/
-def Place.staticRules (place : Place) (indices : Nat) (signature : StaticSignature)
-    (statics : StaticArgs) : List (Bool × CheckError) :=
-  [(statics.naturals.length == signature.naturals, .scope "static naturals"),
-   (statics.naturals.all (place.sizes indices), .scope "static natural"),
-   (statics.families.length == signature.families.length, .scope "static families"),
-   ((signature.families.zip statics.families).all fun entry =>
-      place.scopes (indices + entry.1.arity) entry.2 &&
-        entry.1.bound.admitsWritten place.vocabulary.coinType place.classes entry.2,
-    .type "static family")]
 
 /-- The rules of naturals that a call or a run gives: as many as declared, each in scope. -/
 def Place.naturalRules (place : Place) (indices : Nat) (declared : Nat) (sizes : List Size) :

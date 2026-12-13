@@ -45,6 +45,7 @@ functions, in its order. -/
 def interpretation (S : Setting) : Interpretation vocabulary where
   checked := rfl
   formats := DemonstrandumTests.unwritten _
+  readers := ReadersAligned.of_check rfl
   carrier := carrier S.F S.G
   inhabited := fun key => by
     unfold carrier
@@ -295,6 +296,7 @@ pairs. -/
 def folding (S : Setting) : Interpretation halve.vocabulary where
   checked := rfl
   formats := DemonstrandumTests.unwritten _
+  readers := ReadersAligned.of_check rfl
   carrier := carrier S.F S.G
   inhabited := (interpretation S).inhabited
   functions :=
@@ -354,7 +356,7 @@ def sampling : Sampling (interpretation S) where
 
 /-- The model of the setting, with no ideal implementation and no problem. -/
 def model : Model vocabulary :=
-  ⟨interpretation S, sampling S, [], fun _ => none⟩
+  ⟨interpretation S, sampling S, [], []⟩
 
 -- What the model answers: what is said in public, the coins and the samples.
 example : (model S).provides = [Core.send.key, Core.coin.key, Core.sample.key] := rfl
@@ -371,8 +373,7 @@ instance : SampleableType bits.F := inferInstanceAs (SampleableType Bool)
 -- coin are drawn, and the run ends with what each side gives. It is not a stop: every node
 -- of the run has its answer.
 example (witness : Bool) :
-    (model bits).world.run (confine (interpretation bits) (model bits).provides
-      (joint bits witness)) = (do
+    Execution.observe (model bits).services (joint bits witness) = (do
       let nonce ← $ᵗ Bool
       let coin ← $ᵗ Bool
       pure (Except.ok (outcome bits (true && nonce) coin (xor nonce (coin && witness)),

@@ -16,14 +16,16 @@ A player is a process over operations of the vocabulary: it asks the operations 
 model's ideal implementations, and draws by the operation `sample`. It says nothing on the
 wire, draws no coin of a verifier and sends no oracle message: those are the honest code's,
 and the model's world answers them where an entry performs them. The counted classes are the
-ideal implementations, each by its name; a sample is counted by none.
+ideal services, each by its charge key. A sample is counted by none.
 
 Both entries take the tag, as bytes, and the claim. `verify` takes a proof after them, and
 `prove` takes a witness and gives a proof. The relation of a goal takes the claim and a
 witness. The player gives the tag with the claim: a claim holds at every tag, since a tag is
 what a line absorbs and no part of what is proved. A game exists where the entries and the
 relation have these parameters at the scheme's naturals, the claim of each is of one type,
-and the claim, the proof and the witness are of data.
+and the claim, the proof and the witness are data. The player must be
+able to submit a value. Both games require a proof type with a value.
+Completeness also requires a witness type with a value.
 
 A relation holds where its meaning is the value true with no operation: it computes, asks
 nothing and has no exit. A relation that is anything else holds of nothing.
@@ -70,20 +72,20 @@ def Model.asked (model : Model vocabulary) : List OperationKey :=
 
 /-- What a player asks, the model's world answers. -/
 theorem Model.asked_provided (model : Model vocabulary) (key : OperationKey)
-    (asked : model.asked.contains key = true) : model.provides.contains key = true := by
-  simp only [Model.asked, Model.provides, List.contains_cons, List.contains_append,
+    (asked : model.asked.contains key = true) : model.serviceKeys.contains key = true := by
+  simp only [Model.asked, Model.serviceKeys, List.contains_cons, List.contains_append,
     List.contains_nil, Bool.or_eq_true, Bool.or_false] at asked ⊢
   rcases asked with sample | ideal
   · exact .inr (.inr (.inl sample))
-  · exact .inr (.inr (.inr (.inr ideal)))
+  · exact .inr (.inr (.inr ideal))
 
-/-- The counted classes of what a player asks: for each ideal implementation, by its name,
-its operations. -/
+/-- One counter per installed service. Its class includes every request
+at any of the ports, even when an answer is already cached. -/
 def Model.classes (model : Model vocabulary) :
     List (Key × ({ operation : Operation model.interpretation //
       within model.asked operation = true } → Bool)) :=
   model.ideals.map fun ideal =>
-    (ideal.name, fun operation => ideal.provides.contains operation.val.declaration.key)
+    (ideal.service.charge, fun operation => ideal.provides.contains operation.val.declaration.key)
 
 /-! ## The entries and the relation -/
 
@@ -103,8 +105,7 @@ operation that the model's world does not answer is a fault. -/
 noncomputable def Model.runs (model : Model vocabulary) (entry : Resolved) (naturals : List Nat)
     (values : List (Val model.interpretation.carrier)) :
     StateT model.world.State ProbComp (Except Ending (Val model.interpretation.carrier)) :=
-  model.world.runIn (confine model.interpretation model.provides
-    (meaning model.interpretation entry naturals values))
+  Execution.run model.services (meaning model.interpretation entry naturals values)
 
 /-! ## The games -/
 
@@ -153,31 +154,45 @@ noncomputable def Model.complete (model : Model vocabulary) (verify prove relati
     let accepted ← model.honest verify prove naturals tag stated known
     pure (decide (relates model.interpretation relation naturals [stated, known]) && !accepted)
 
-/-- The soundness game of a scheme and a goal: the game of soundness of the scheme's
-verifier and the goal's relation, where the verifier takes a tag, a claim and a proof, the
-relation takes that claim and a witness, and all three are data. -/
-noncomputable def soundness (model : Model vocabulary) : PropertyGame := fun scheme goal =>
+/-- The common calling convention of the two games without setup. -/
+structure GameInputs where
+  claim : GroundTy
+  proof : GroundTy
+  witness : GroundTy
+
+/-- The player may submit a tag, claim and proof. Exclude an empty
+submission type. The relation must return a Boolean on this kind of claim.
+A witness may be impossible for a false claim. -/
+def soundnessInputs (scheme : Scheme Resolved) (goal : Goal Resolved) : Option GameInputs :=
   match parametersAt scheme.verify scheme.naturals,
       parametersAt goal.relation scheme.naturals with
   | [.bytes, claim, proof], [related, witness] =>
-    if claim = related ∧ GroundTy.isDataAll [claim, proof, witness] = true then
-      some (model.sound scheme.verify goal.relation scheme.naturals claim proof witness)
+    if claim.same related && GroundTy.isDataAll [claim, proof, witness] &&
+        claim.hasValue && proof.hasValue &&
+        (goal.relation.signature.result.eval scheme.naturals [] []).same .bool then
+      some ⟨claim, proof, witness⟩
     else none
   | _, _ => none
 
-/-- The completeness game of a scheme and a goal: the game of completeness of the scheme's
-prover and verifier and the goal's relation, where the two entries take a tag and one type
-of claim, the prover takes the relation's witness, and the three types are data. -/
+/-- For completeness the player submits a witness. The proof returned
+by the prover must be of the type taken by the verifier. -/
+def completenessInputs (scheme : Scheme Resolved) (goal : Goal Resolved) : Option GameInputs := do
+  let inputs ← soundnessInputs scheme goal
+  let [.bytes, claim, witness] := parametersAt scheme.prove scheme.naturals | none
+  if inputs.claim.same claim && inputs.witness.same witness && inputs.witness.hasValue &&
+      inputs.proof.same (scheme.prove.signature.result.eval scheme.naturals [] []) then
+    some inputs
+  else none
+
+/-- Soundness uses only the verifier and the relation. -/
+noncomputable def soundness (model : Model vocabulary) : PropertyGame := fun scheme goal =>
+  (soundnessInputs scheme goal).map fun inputs =>
+    model.sound scheme.verify goal.relation scheme.naturals inputs.claim inputs.proof inputs.witness
+
+/-- Completeness runs both entries, with the witness of the relation. -/
 noncomputable def completeness (model : Model vocabulary) : PropertyGame := fun scheme goal =>
-  match parametersAt scheme.verify scheme.naturals, parametersAt scheme.prove scheme.naturals,
-      parametersAt goal.relation scheme.naturals with
-  | [.bytes, claim, proof], [.bytes, claimed, witness], [related, witnessed] =>
-    if claim = claimed ∧ claim = related ∧ witness = witnessed ∧
-        GroundTy.isDataAll [claim, proof, witness] = true then
-      some (model.complete scheme.verify scheme.prove goal.relation scheme.naturals claim
-        witness)
-    else none
-  | _, _, _ => none
+  (completenessInputs scheme goal).map fun inputs =>
+    model.complete scheme.verify scheme.prove goal.relation scheme.naturals inputs.claim inputs.witness
 
 /-- The games of the properties of the theory, by key: completeness and soundness. A key
 that the theory has no game for gives none, so a goal that names it claims what is false. -/

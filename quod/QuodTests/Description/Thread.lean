@@ -670,6 +670,7 @@ def codeword : KindDecl where
   index := .bounded (.parameter 0)
   answer := .parameter 0 []
   read := Core.sequenceItem.key
+  readArgs := ⟨[.parameter 0], [.parameter 0 []]⟩
 
 /-- The length at a round: two to the size of the last codeword and the rounds after it. -/
 def lengthAt : Size := Size.two ((Size.parameter 0).add (.index 1))

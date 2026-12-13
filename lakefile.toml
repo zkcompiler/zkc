@@ -2,7 +2,8 @@ name = "quod"
 version = "0.0.0"
 restoreAllArtifacts = true
 # What the toolchain's check of a project builds and replays through the kernel.
-defaultTargets = ["Quod", "QuodTests", "Demonstrandum", "DemonstrandumTests"]
+defaultTargets = ["Quod", "QuodTests", "Demonstrandum", "DemonstrandumTests",
+  "QuodLibrary", "QuodLibraryTests", "QuodSchemes", "QuodSchemesTests"]
 
 [leanOptions]
 autoImplicit = false
@@ -48,4 +49,30 @@ requiresModuleSystem = true
 name = "DemonstrandumTests"
 srcDir = "demonstrandum"
 globs = ["DemonstrandumTests.+"]
+requiresModuleSystem = true
+
+# Versioned library units.
+[[lean_lib]]
+name = "QuodLibrary"
+srcDir = "library"
+globs = ["QuodLibrary.+"]
+requiresModuleSystem = true
+
+[[lean_lib]]
+name = "QuodLibraryTests"
+srcDir = "library"
+globs = ["QuodLibraryTests.+"]
+requiresModuleSystem = true
+
+# Schemes and their proofs.
+[[lean_lib]]
+name = "QuodSchemes"
+srcDir = "schemes"
+globs = ["QuodSchemes.+"]
+requiresModuleSystem = true
+
+[[lean_lib]]
+name = "QuodSchemesTests"
+srcDir = "schemes"
+globs = ["QuodSchemesTests.+"]
 requiresModuleSystem = true

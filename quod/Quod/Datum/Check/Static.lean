@@ -1,0 +1,82 @@
+module
+
+public import Quod.Datum.Def
+
+/-!
+# Static arguments at a use
+
+Ordinary calls and the reader of a message kind use the same scope, arity and class
+checks. A reader has only the kind's parameters in scope.
+-/
+
+namespace Quod.Datum
+
+@[expose] public section
+
+/-- Why a datum is refused. -/
+inductive CheckError where
+  | scope (what : String)
+  | type (what : String)
+  | undeclared (key : Key)
+  | order (what : String)
+  /-- A role may not do this here. -/
+  | role (what : String)
+  /-- A key of the core declarations is declared again. -/
+  | core (key : Key)
+  deriving DecidableEq
+
+/-- Whether two results of a check are the same is decided. -/
+instance : DecidableEq (Except CheckError Unit)
+  | .ok (), .ok () => isTrue rfl
+  | .error first, .error second =>
+    if same : first = second then isTrue (same ▸ rfl)
+    else isFalse fun equal => same (Except.error.inj equal)
+  | .ok _, .error _ => isFalse fun equal => nomatch equal
+  | .error _, .ok _ => isFalse fun equal => nomatch equal
+
+/-- Where a body stands. -/
+structure Place where
+  /-- The declarations in scope beside the core's. -/
+  vocabulary : Vocabulary
+  /-- How many natural parameters are in scope. -/
+  naturals : Nat
+  families : List FamilySignature
+  slots : List Signature
+  packages : List PackageSignature
+  /-- Whether the code is read by a statement only: it may then call a function that nothing
+  implements. -/
+  statement : Bool
+
+/-- The arities of the families of a place. -/
+def Place.arities (place : Place) : List Nat := place.families.map (·.arity)
+
+/-- The class of each family of a place. -/
+def Place.classes (place : Place) : Nat → Option TypeClass :=
+  fun position => place.families[position]?.map (·.bound)
+
+/-- Whether a type is well formed at a place under `indices` public naturals: written in
+scope, with sizes in normal form, naming what the place's vocabulary declares. -/
+def Place.scopes (place : Place) (indices : Nat) (type : Ty) : Bool :=
+  place.vocabulary.forms place.naturals place.families indices type
+
+/-- Whether a size is well formed at a place under `indices` public naturals: written in
+scope and in normal form. -/
+def Place.sizes (place : Place) (indices : Nat) (size : Size) : Bool :=
+  size.wellScoped place.naturals indices && size.normal
+
+/-- The rules of static arguments at a use: as many naturals and families as declared, each
+natural in scope, and each family written in scope under its own arguments and of the class
+that the declaration asks for. -/
+def Place.staticRules (place : Place) (indices : Nat) (signature : StaticSignature)
+    (statics : StaticArgs) : List (Bool × CheckError) :=
+  [(statics.naturals.length == signature.naturals, .scope "static naturals"),
+   (statics.naturals.all (place.sizes indices), .scope "static natural"),
+   (statics.families.length == signature.families.length, .scope "static families"),
+   ((signature.families.zip statics.families).all fun entry =>
+      place.scopes (indices + entry.1.arity) entry.2 &&
+        entry.1.bound.admitsWritten place.vocabulary.coinType place.classes entry.2,
+    .type "static family")]
+
+end
+
+end Quod.Datum

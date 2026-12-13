@@ -2,7 +2,6 @@ module
 
 public import Demonstrandum.Probability
 public import Demonstrandum.Semantics.Spec.Exits
-public import Demonstrandum.Semantics.Spec.Kind
 
 /-!
 # Worlds and adversaries
@@ -25,11 +24,8 @@ An operation that a world answers by drawing is answered at every coin type. An 
 operation has a typed signature of its own, in which the constructions of the probability
 library are stated, and a lens from its nodes into that signature.
 
-SKELETON: real. Owed: that a drawn value is uniform; that code checked at a role's program
-asks the store only through a handle that a send of the run replied, so that the store's
-answer by choice is never reached; the lens of a declaration read back from its typed
-signature; the counts of a world's classes read from the cost of code (that a meaning
-performs within its cost is `Demonstrandum.meaning_within_cost`).
+The wire and draws are in Demonstrandum.Statement.Sampling. Message lookup is partial
+and is handled separately by Demonstrandum.Statement.Execution.
 -/
 
 namespace Demonstrandum
@@ -98,64 +94,6 @@ def World.run {I : Interpretation vocabulary} {provides : List OperationKey}
     ProbComp (Except Ending α) :=
   (world.runIn process).run' world.initial
 
-/-! ## Drawing -/
-
-/-- Uniform draws from the primitive coin types of a vocabulary. -/
-structure Sampling (I : Interpretation vocabulary) where
-  primitive : (key : Key) → vocabulary.coinType key = true → SampleableType (I.carrier key)
-
-mutual
-
-/-- A value of a coin type, drawn. -/
-def Sampling.draw {I : Interpretation vocabulary} (sampling : Sampling I) :
-    (type : GroundTy) → type.isCoin vocabulary.coinType = true → ProbComp (El I.carrier type)
-  | .bool, _ => ($ᵗ Bool : ProbComp Bool)
-  | .bounded 0, positive => absurd positive (by simp [GroundTy.isCoin])
-  | .bounded (bound + 1), _ => ($[0..bound] : ProbComp (Fin (bound + 1)))
-  | .primitive key, declared =>
-    letI := sampling.primitive key declared
-    ($ᵗ I.carrier key : ProbComp (I.carrier key))
-  | .sequence length item, all =>
-    collect length fun position =>
-      sampling.draw (item position) (everyPosition_eq_true.mp all position)
-  | .tuple items, all => sampling.drawAll items all
-  | .nat, coin | .bytes, coin | .variant _, coin | .handle _ _ _, coin =>
-    absurd coin (by simp [GroundTy.isCoin])
-termination_by structural type => type
-
-/-- A value of each coin type of a list, drawn. -/
-def Sampling.drawAll {I : Interpretation vocabulary} (sampling : Sampling I) :
-    (types : List GroundTy) → GroundTy.isCoinAll vocabulary.coinType types = true →
-      ProbComp (ElAll I.carrier types)
-  | [], _ => pure ()
-  | type :: rest, all => do
-    let first ← sampling.draw type (Bool.and_eq_true_iff.mp all).1
-    let others ← sampling.drawAll rest (Bool.and_eq_true_iff.mp all).2
-    return (first, others)
-termination_by structural types => types
-
-end
-
-/-- The one type of an operation whose only static parameter is a coin type. -/
-abbrev coinOf (types : List GroundTy) : GroundTy :=
-  ((types.map fun type (_ : List Nat) => type).getD 0 fun _ => .tuple []) []
-
-/-- The type of a node of such an operation is a coin type: the node is admitted. -/
-theorem isCoin_coinOf (declaration : OperationDecl) (naturals : List Nat) (types : List GroundTy)
-    (one : declaration.statics.types = [.coin])
-    (admitted : admits vocabulary declaration naturals types = true) :
-    GroundTy.isCoin vocabulary.coinType (coinOf types) = true := by
-  simp only [admits, Bool.and_eq_true, one] at admitted
-  have coin := admitted.1.2
-  cases types with
-  | nil => simp [admitsTypes] at coin
-  | cons type rest =>
-    cases rest with
-    | nil =>
-      simp only [admitsTypes, ofClass, Bool.and_true, Bool.and_eq_true] at coin
-      exact coin.2
-    | cons _ _ => simp [admitsTypes] at coin
-
 /-- A node whose key is that of a declaration in scope is of that declaration: a key names
 one declaration in every node. -/
 theorem declaration_of_key (target declaration : OperationDecl) (naturals : List Nat)
@@ -167,115 +105,6 @@ theorem declaration_of_key (target declaration : OperationDecl) (naturals : List
   have key : declaration.key = target.key := by simpa using same
   rw [key, found] at inScope
   exact (Option.some.inj inScope).symm
-
-/-- The world of an operation that is answered by a draw from its one type, a coin type. -/
-def Sampling.drawn {I : Interpretation vocabulary} (sampling : Sampling I)
-    (declaration : OperationDecl) (one : declaration.statics.types = [.coin])
-    (reply : declaration.reply = Core.T)
-    (found : vocabulary.operationInScope? declaration.key = some declaration) :
-    World I [declaration.key] where
-  State := Unit
-  initial := ()
-  handler := ⟨fun operation => by
-    obtain ⟨⟨actual, naturals, types, admitted, _⟩, inside⟩ := operation
-    have same := declaration_of_key declaration actual naturals types admitted found inside
-    subst same
-    show StateT Unit ProbComp
-      (El I.carrier ((Statics.ofTypes naturals types).ground actual.reply))
-    rw [reply]
-    exact liftM (sampling.draw (coinOf types) (isCoin_coinOf actual naturals types one admitted))⟩
-
-/-- The world of the verifier's coins: each is drawn from its type. -/
-def Sampling.coins {I : Interpretation vocabulary} (sampling : Sampling I) :
-    World I [Core.coin.key] :=
-  sampling.drawn Core.coin rfl rfl rfl
-
-/-- The world of a role's private samples. -/
-def Sampling.samples {I : Interpretation vocabulary} (sampling : Sampling I) :
-    World I [Core.sample.key] :=
-  sampling.drawn Core.sample rfl rfl rfl
-
-/-! ## The wire -/
-
-/-- The world of the wire: what a role says in public is on the public transcript, and its
-operation has no other answer. The state is what was said, in order, in the universal form.
-A run of all the roles of an interaction still performs what they say in public, once each;
-this world is what closes those nodes. A coin is the verifier's draw and an oracle message
-is its store's: they are other worlds. -/
-def World.wire (I : Interpretation vocabulary) : World I [Core.send.key] where
-  State := List (Val I.carrier)
-  initial := []
-  handler := ⟨fun operation => by
-    obtain ⟨⟨actual, naturals, types, admitted, arguments⟩, inside⟩ := operation
-    have same := declaration_of_key Core.send actual naturals types admitted rfl inside
-    subst same
-    exact StateT.mk fun said =>
-      pure ((), said ++ (encodeAll I.carrier _ arguments).head?.toList)⟩
-
-/-! ## The store of the oracle messages
-
-An oracle message is sent once and asked through its handle. The store is the ideal
-implementation of every kind of a vocabulary: it holds what was sent, a send answers a handle
-that names the message by its place among the messages sent, and a query answers by the read
-of the kind (`Interpretation.read`), which is the one holder of what a query answers. So the
-store is no choice of a model: it is built from the interpretation.
-
-A query carries its label's admission. This says nothing about the origin of its name.
-If there is no stored message of that label at that name, the world still has to answer
-the node. It chooses a value of the reply type in that case. A proof that all answers
-in a run come from stored messages must account for any handles supplied by other code,
-by the initial inputs or by a player. -/
-
-/-- The operations that the store answers: the send and the query of each kind. The receipt
-of a kind is no node of a run of all the roles: the side that hears gets the reply of the
-send. -/
-def storeKeys (vocabulary : Vocabulary) : List OperationKey :=
-  vocabulary.kinds.flatMap fun kind => [.ofKind kind.key .send, .ofKind kind.key .query]
-
-/-- A message that was sent: its label and its payload. -/
-abbrev Sent (I : Interpretation vocabulary) : Type := (label : OracleLabel) × PayloadOf I label
-
-/-- What a send adds to the messages sent, and the handle value that it replies: the name is
-the place of the message. None where the payload does not read at the label. -/
-def Sent.add (I : Interpretation vocabulary) (sent : List (Sent I)) (label : OracleLabel)
-    (payload : Val I.carrier) : Option (Val I.carrier × List (Sent I)) :=
-  (decode I.carrier (label.payload vocabulary) payload).map fun typed =>
-    (.handle label.kind label.naturals label.types sent.length, sent ++ [⟨label, typed⟩])
-
-/-- The answer at a name of this label, leaving the messages intact. -/
-def Sent.answer (I : Interpretation vocabulary) (sent : List (Sent I)) (query : OracleQuery I) :
-    Option (Val I.carrier) :=
-  let ⟨label, name, index⟩ := query
-  match sent[name]? with
-  | some ⟨held, payload⟩ =>
-    if same : held = label then
-      some (encode I.carrier _ (I.read label (same ▸ payload) index))
-    else none
-  | none => none
-
-/-- A send records a message. The store and a verifier's decision extract the same
-typed query from every query node. An absent name or a name of another label has no
-answer in the store. -/
-def Sent.step (I : Interpretation vocabulary) (sent : List (Sent I)) (operation : Operation I) :
-    Option (Val I.carrier × List (Sent I)) :=
-  match operation.declaration.key with
-  | .ofKind kind .send =>
-    match encodeAll I.carrier _ operation.arguments with
-    | [payload] => Sent.add I sent (operation.label kind) payload
-    | _ => none
-  | _ => (operation.query?.bind (Sent.answer I sent)).map (·, sent)
-
-/-- A total world for the sends and queries of the vocabulary. If a step fails or
-its reply cannot be decoded, the handler leaves the state unchanged and chooses a
-value of the reply type. A successful run alone therefore does not establish that
-a queried name was present with the expected label. -/
-noncomputable def World.store (I : Interpretation vocabulary) : World I (storeKeys vocabulary) where
-  State := List (Sent I)
-  initial := []
-  handler := ⟨fun operation => StateT.mk fun sent =>
-    pure (((Sent.step I sent operation.val).bind fun step =>
-        (decode I.carrier operation.val.reply step.1).map (·, step.2)).getD
-      (Classical.choice (nonempty_of_hasValue I _ operation.val.hasReply), sent))⟩
 
 /-! ## Idealized operations -/
 

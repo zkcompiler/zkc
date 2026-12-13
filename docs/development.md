@@ -15,7 +15,9 @@
 | `lakefile.toml`, `lake-manifest.json`, `lean-toolchain` | the one Lake package of the repository: its libraries, its two requirements (mathlib and the probability library VCVio, at pinned revisions) and the toolchain |
 | `quod/` | the source folder of the library `Quod` and of its tests (`QuodTests`); they import nothing of the requirements |
 | `demonstrandum/` | the source folder of the library `Demonstrandum`, which imports `Quod` and the requirements, and of its tests (`DemonstrandumTests`) |
-| `docs/` | the index, this guide, [descriptions](descriptions.md), [composing checked code](composing-code.md) and the list of holes |
+| `library/` | versioned units (`QuodLibrary`) and their tests (`QuodLibraryTests`) |
+| `schemes/` | schemes, their statements and proofs (`QuodSchemes`) and their tests (`QuodSchemesTests`) |
+| `docs/` | the [index](README.md), this guide, descriptions, checked code, selected goals and the list of holes |
 | `scripts/` | the document checker, the Lean source check, the check of holes and the check of layers |
 | `.github/` | the contribution guide, the pull request template and CI |
 
@@ -57,7 +59,7 @@ and no other; a proof is never published.
 | `Quod.Codec.NatExpr` | the canonical bytes of a natural of values |
 | `Quod.Datum.Ground` | the ground types of written types at values of the static parameters, a fact at every position, and the equality of ground types as a comparison |
 | `Quod.Datum.Ground.Facts` | the facts of a ground type: whether its values can be drawn uniformly, whether it is data, whether it has a value; each is the fact at one instance of what a check decides on a written type |
-| `Quod.Datum.Vocabulary` | the declarations of a unit: primitive types, functions, operations and kinds of oracle message, each kind with the key of the function that reads an answer from what was sent; the class of a type parameter (any type, data, a coin type), whether a written type is of a class, and whether a kind is one of data; whether a written type is well formed in a vocabulary (in scope, its sizes in normal form, its primitive types and kinds declared, each kind at arguments of its classes); what a function reads as a kind says; whether one vocabulary holds the declarations of another, which is how what a unit gives is stated at the vocabulary of code of several units |
+| `Quod.Datum.Vocabulary` | the declarations of a unit: primitive types, functions, operations and kinds of oracle message, each kind with a reader key and explicit static arguments; the class of a type parameter (any type, data, a coin type), whether a written type is of a class, and whether a kind is one of data; whether a written type is well formed in a vocabulary (in scope, its sizes in normal form, its primitive types and kinds declared, each kind at arguments of its classes); whether one vocabulary holds the declarations of another, which is how what a unit gives is stated at the vocabulary of code of several units |
 | `Quod.Datum.Core` | the declarations that every unit has: the operations of an interaction and the core functions |
 | `Quod.Datum.Def` | definitions and packages: expressions, statements, bodies, interfaces with parameters, signatures, slots |
 | `Quod.Description.Description` | descriptions of an interaction: roles and steps |
@@ -75,9 +77,11 @@ and no other; a proof is never published.
 | `Quod.Store.Programs` | selection of checked role programs and decisions with a cache local to one batch |
 | `Quod.Datum.Resolved` | a linked definition with what fills its slots in hand, the type of an instance, and the check of an instance and of a whole tree of fillers in the vocabulary of whoever uses it |
 | `Quod.Datum.Scheme` | schemes and their goals, as data |
+| `Quod.Datum.Selection` | versioned owners, ports, service names and a request of names |
 | `Quod.Store.Tag` | the tag of a checked verifier, its characterization by bindings and first visits, unique framing and the alternatives when two tags agree |
 | `Quod.Store.Manifest` | a goal of a release with what closes it, and the manifest of a release |
-| `Quod.Datum.Check.Vocabulary` | why a datum is refused, a check as its rules in order, and the check of a vocabulary |
+| `Quod.Datum.Check.Static` | errors, scopes and static argument rules shared by calls and readers |
+| `Quod.Datum.Check.Vocabulary` | declaration checks, including the instantiated parameter and result types of each total reader |
 | `Quod.Datum.Check.Code` | the check of a definition and of a package, which is the typing of their code, and whether code in hand is checked in a vocabulary with every filler under it, which is the one premise of the law of checked code |
 | `Quod.Description.Typing` | the joint environment, type and holders of each value, permissions of steps and their roles, and checking child calls |
 | `Quod.Description.Check` | joint typing followed by checks of generated code, and the separate public-coin condition |
@@ -118,7 +122,7 @@ The folders of `Quod`, each importing only the ones above it:
 | `Demonstrandum.Semantics.Steps` | one step of each recursion of the interpreter at each form of the code, by `rfl`: what a proof about the meaning of code rewrites by, where it would otherwise unfold the recursion |
 | `Demonstrandum.Semantics.Branch` | the law of a branch on a Boolean that is not known: the arm of the Boolean |
 | `Demonstrandum.Semantics.Value` | the laws of values: whether a universal value holds a handle, that a sequence of returned values is those values, and that a typed value written in the universal form reads back as itself |
-| `Demonstrandum.Semantics.Function` | restriction to declared arities, agreement of applications, and what the check ensures about a function in scope |
+| `Demonstrandum.Semantics.Function` | restriction to declared arities, agreement of applications, and the derivation of reader alignment from the vocabulary check |
 | `Demonstrandum.Semantics.Signature` | existence of an interpretation over inhabited carriers and formats, absence of handles in data, data in a kind of a checked vocabulary and the law of a process at an end |
 | `Demonstrandum.Semantics.Kind` | every message operation determines an admitted label, and a call with written families, the call at the ground types and a read at the label agree |
 | `Demonstrandum.Semantics.Cost` | one step of the cost of code at each form of the code, by `rfl`; a proof about the cost rewrites by these and does not unfold its recursion |
@@ -127,6 +131,7 @@ The folders of `Quod`, each importing only the ones above it:
 | `Demonstrandum.Semantics.Types.Instantiate` | the laws of written types against their evaluation: lifting, replacing naturals and substituting families, each under the type's own binders; that a well-scoped type depends on its naturals, families and public naturals within its scope only; instantiation of a type, and of its naturals alone, a type of an item at an instance, and a type at leading naturals; and the strict evaluation of a static expression against the total one; it imports the datum only |
 | `Demonstrandum.Semantics.Checked.Reads` | values that read at types: by position, as code names them; and the form of a value that reads at each form of type |
 | `Demonstrandum.Semantics.Checked.SafeLaws` | a safe process through what the interpreter builds a process with: a value, an end, an operation, a sequence of two, the rounds of a loop and of a search, and a run under the handler of a package; a handler that answers within an allowance answers within a wider one |
+| `Demonstrandum.Semantics.Checked.Iteration` | induction for postconditions on loops and searches, shared by safety and handle provenance |
 | `Demonstrandum.Semantics.Spends` | what a process performs within a budget, with its laws through a bind, the rounds of a loop and of a search, and a run under a package's handler; and the law that the meaning of code in hand performs at most what the cost of the code counts, at every measure of what performing an operation costs where code stands |
 | `Demonstrandum.Semantics.Types.Facts` | the classes of written types and the existence of values given the inputs hold at every instance, and coin types are data and stay coins in a larger vocabulary |
 | `Demonstrandum.Semantics.Checked.Strict` | a natural that code gives, written in scope: where it has no strict value the run stops, and its value is that of the total evaluation |
@@ -138,11 +143,24 @@ The folders of `Quod`, each importing only the ones above it:
 | `Demonstrandum.Semantics.Checked.Congruence` | equality of processes and installed handlers for checked bodies under families agreeing at their declared arities, and replacement of fillers with equal meanings at the same leading sizes |
 | `Demonstrandum.Semantics.Checked.Law` | the law of checked code: the meaning of checked code in hand and of a checked package in hand, under an interpretation of the vocabulary in which the code is checked, never ends with a fault, stays within the interface of its signature and gives a value that reads at its result; by induction on the tree |
 | `Demonstrandum.Semantics.Checked.Description` | effects of checked instances of the projected verifier and decision under the actual bindings |
-| `Demonstrandum.Statement.World` | what answers the operations that a game leaves open: the wire, the draws, the store of the oracle messages (built from the interpretation, answering a query by the read of the kind), idealized operations; and an adversary |
-| `Demonstrandum.Statement.Model` | a model of a vocabulary, whose world closes a run of all the roles, with the oracle messages that it sends |
+| `Demonstrandum.Semantics.Checked.Effects` | bounds on operations, including branches that fault |
+| `Demonstrandum.Semantics.Checked.EffectBound` | outward operations at the bound interfaces of checked code and packages |
+| `Demonstrandum.Semantics.Checked.HandleValues` | occurrences of handles in values, including nested collections |
+| `Demonstrandum.Semantics.Checked.HandleFunctions` | preservation of handle provenance through core and declared functions |
+| `Demonstrandum.Semantics.Checked.HandleProcesses` | handle provenance under expressions, loops, operations, calls and handlers |
+| `Demonstrandum.Semantics.Checked.HandleOrigin` | handle provenance of all outward requests and returns of checked code |
+| `Demonstrandum.Statement.World` | total services, restriction to an interface, routing and adversaries |
+| `Demonstrandum.Statement.Sampling` | the public wire and sampling of verifier coins and private draws |
+| `Demonstrandum.Statement.Messages` | the ordered table of typed messages, sends and lookup by position and full label |
+| `Demonstrandum.Statement.Execution` | how a player and code share state, how code accesses the table and how a fault retains the effects of the prefix |
+| `Demonstrandum.Statement.Model` | a model of a vocabulary with its services and state |
+| `Demonstrandum.Statement.Ownership` | ownership of declarations, function meanings and checks on routing |
+| `Demonstrandum.Statement.Ideal.RandomOracle` | a typed projection per port and one lazy random oracle per service |
+| `Demonstrandum.Statement.Selection` | installation of the approved entries and selection by names at a scheme and goal position |
 | `Demonstrandum.Statement.Games` | the games of the properties over the code that a scheme holds: soundness and completeness, with what a player asks and how an end with no verdict is read |
 | `Demonstrandum.Statement.GoalStatement` | the statement of a goal of a scheme |
 | `Demonstrandum.Theory.Interaction` | a public-coin interaction as a hearing process over any heard values and coin types, a path, the drawing of a block's coins from one seed with its ratio, the two readings of an end with no result, and the round-by-round notion with the backward maps of knowledge |
+| `Demonstrandum.Theory.Interaction.Drawing` | drawing a single coin with the distribution of the corresponding sample |
 | `Demonstrandum.Theory.Interaction.Paths` | the lemmas of the values heard along a path: along a step that hears and one that draws, and along two paths in sequence |
 | `Demonstrandum.Bridge.Reading` | the hearing process of a verifier and the interaction at names and at payloads, including the law that a query resumes with its actual answer and the interaction at typed claims |
 | `Demonstrandum.Theory.Route` | a construction of players with its counts, and a route from a game to a list of target games with a monotone bound; a target is discharged by a bound of it |
@@ -156,9 +174,16 @@ The folders of `Quod`, each importing only the ones above it:
 | `Demonstrandum.Theory.StateRestoration.Bound` | the route from round by round to state restoration, proved |
 | `Demonstrandum.Theory.Route.Carried` | a game carried onto another by a translation of its queries, a map of states and a map of what a player gives: the two plays are one, and a player within a budget is carried within a budget of the other game's classes; a handler under a world as one handler; the advantage of a search game as its play and its referee |
 | `Demonstrandum.Bridge.Decision` | agreement under valid adaptive reads, salts and additional messages, and the exact condition for returning a value in the ideal interaction |
+| `Demonstrandum.Bridge.Positions` | issuance of handles during a positioned hearing and access to their messages |
+| `Demonstrandum.Bridge.PublicDecision` | query-only execution of a selected public decision and access on views returned by the corresponding verifier |
+| `Demonstrandum.Bridge.Safety` | coverage, preservation of result types and exclusion of faults for checked runs on handle-free inputs |
 | `Demonstrandum.Bridge.Store` | a send appends its own payload and returns its handle, and a query at a stored name of the same label returns the reader’s answer without changing the store |
 | `Demonstrandum.Bridge.Verdict` | transferring non-rejection on coupled runs, including the loss when one side stops or faults where the other rejects |
-| `Demonstrandum.Bridge.Worlds` | the equations of one operation through a world: two worlds side by side, a narrowed world, a world through a lens, a process kept to its interface, and a run with exits |
+| `Demonstrandum.Bridge.Worlds` | service composition, state equations, sequential execution and exits |
+| `Demonstrandum.Bridge.RandomOracle` | the single query and cache transition of a typed port |
+| `Demonstrandum.Bridge.Selection` | equality to the selected model, refusal, existence of a player and a bound at every budget, and safe execution on all submissions |
+| `Demonstrandum.Bridge.Ownership` | uniqueness of providers, instances and the charge assigned to a request |
+| `Demonstrandum.Bridge.Services` | preservation of other service states and the equivalence of running a player with only sampling and ideal services |
 | `Demonstrandum.Theory.Line.Route` | the route of a line, from the non-interactive game to state restoration, proved by carrying the first game onto the second |
 | `Demonstrandum.Theory.Oracle.Salt` | the round-by-round record of an ideal interaction at every salt, with the lemmas that neither the hearing process nor the decision reads a salt |
 | `Demonstrandum.Bridge.Goal` | the statement of a goal from a route of the game of its property |
@@ -184,7 +209,32 @@ The modules under `Semantics` do not import `Demonstrandum.Probability`, and no 
 imports is in `scripts/check_layers.py`, which `just check-layers` runs: a module that is added
 takes the layer of its folder, and an import that the table does not have is refused.
 
-A declaration of either library may be a hole: its body is still open. [The list of
+### The library `QuodLibrary`
+
+Each unit has a `Datum` for declarations and versioned references, and a `Spec`
+for the interpretation that a statement may use. Auxiliary proofs live outside
+these modules. Arithmetic supplies a coin type and the operations of a field.
+Hash supplies a random oracle port on a typed claim and commitment. Its
+fragment refers to the field without taking ownership of it. Separate ports
+can share an instance, and each request, including a hit, uses the class of
+that instance.
+
+### The library `QuodSchemes`
+
+Start with [selected goals](selected-goals.md). In `EqualRatio`, `Datum` holds the
+linked code, `Spec` fixes the assembly and goal, and `Installation` proves that
+the request selects this model at both positions. `Code` and `Services` connect
+the interpreter to the experiment. `Protocol` gives the mathematical interaction.
+`Soundness` and `Completeness` prove the two statements separately.
+The layer check requires each proof to reach the approved statement and
+refuses a dependency on the other proof through any number of imports.
+It checks each scheme specification, including files below `Spec`, against
+the list of approved statements and the modules they are allowed to read.
+Both proofs still depend on the shared scheme datum, which includes the prover.
+
+### Open declarations
+
+A declaration of a library may be a hole. In that case its body is still open. [The list of
 holes](holes.md) names each one and gives the form and the check. It names none now.
 
 ## Commands
@@ -200,13 +250,17 @@ module of them.
 | `just test` | builds `Quod` and its tests |
 | `just build-demonstrandum` | builds `Demonstrandum`; the first build also builds what it imports of the requirements, which takes long |
 | `just test-demonstrandum` | builds `Demonstrandum` and its tests |
+| `just build-library` | builds `QuodLibrary` |
+| `just test-library` | builds `QuodLibrary` and its tests |
+| `just build-schemes` | builds `QuodSchemes` |
+| `just test-schemes` | builds `QuodSchemes` and its tests |
 | `just check` | runs the public tree guard, checks document links, fragments and reachability, checks tracked and trackable Lean sources for logging commands and the 1,000-line limit, compares holes with [the list](holes.md), checks for unlisted compile-time code in libraries, and runs the import and package checks of `just check-layers`. These are source checks. The kernel checks the proofs |
-| `just check-layers` | checks, with no build, which module imports which: each folder above is a layer that imports the layers its table names and no other, a layer that knows one module of another reaches no other through any import, no module opens the private part of another (`import all`), the statement of a goal reaches only what a person reads to trust a release, every Lean source is a module of a library of the package file, and every library is a default target |
-| `just check-sandbox` | builds the default targets, which are the two libraries and their tests, inside the toolchain's sandbox and replays every declaration through the kernel (`lake check`), which says what axioms they rest on. A declaration that was added without the kernel's check is refused here and nowhere else; so is any hole, so it passes only while no hole is open. It takes minutes and needs `bwrap` |
+| `just check-layers` | checks the import layers, private openings, transitive dependencies of the generic goal and the approved equal-ratio statement, independence of the two proofs, imports and target roots of the axiom audits, and membership of all modules in the package's default targets |
+| `just check-sandbox` | builds the default targets, which are the four libraries and their tests, inside the toolchain's sandbox and replays every declaration through the kernel (`lake check`), which says what axioms they rest on. A declaration that was added without the kernel's check is refused here and nowhere else; so is any hole, so it passes only while no hole is open. It takes minutes and needs `bwrap` |
 
 ## Tests
 
-A test is a `#guard` in a module of `QuodTests` or `DemonstrandumTests`, or an `example`
+A test is a `#guard` in a test library, or an `example`
 that the kernel checks: it runs when the module is built, says nothing when it holds and
 fails the build when it does not. A test module names what it runs
 by `meta import`, because the code runs while the module is elaborated; a test that the kernel
@@ -221,8 +275,8 @@ test lies under `Support`: what a test expects of a reading, the tactic of a com
 meaning, the commands of the test of axioms, and formats for the tests. `just check-layers`
 refuses a test module anywhere else.
 
-`DemonstrandumTests.Axioms` asks the kernel what every theorem and definition of the two
-libraries rests on, and lists the ones that rest on a [hole](holes.md): a pull request that fills a hole, or
+`DemonstrandumTests.Axioms` asks the kernel what every theorem and definition of the compiler and formal
+library rests on, and lists the ones that rest on a [hole](holes.md): a pull request that fills a hole, or
 that states a theorem over one, changes that list.
 It asks every declaration that a module of the
 libraries gives its importers, a part that Lean generated among them; a private declaration is
@@ -230,14 +284,18 @@ known through what is over it, and by the sandboxed check. It also checks that n
 of the interpreter's recursion: a proof rewrites by one step of it
 (`Demonstrandum.Semantics.Steps`) and does not unfold it, and the same of the cost of code
 (`Demonstrandum.Semantics.Cost`); and that no name is declared by two modules of the
-libraries.
+libraries. `QuodLibraryTests.Axioms` checks the unit declarations and interpretations.
+`QuodSchemesTests.Axioms` covers all modules of the schemes, including the two
+final goal theorems. The source checks require the `module` header, a directory
+per name component above the file, direct audit imports, and a `#rests_on_holes`
+command naming each library root. The commands run when the suites build.
 
 ## CI
 
 The workflow `Check` runs the source checks of `just check`, including the import layers,
 on a self-hosted runner for a pull request into `main` or `next` and for a push to either.
 The workflow builds nothing. Run the affected libraries and tests locally. A change to
-shared semantics should include both test suites and, when the sandbox is available and
+shared semantics should include all four test suites and, when the sandbox is available and
 the hole list is empty, `just check-sandbox`. Report the checks and any missing validation
 in the pull request. The build audits recorded axioms. The sandbox check also replays
 declarations through the kernel.

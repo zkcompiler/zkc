@@ -53,6 +53,7 @@ def model : Interpretation words where
   carrier := fun _ => Unit
   inhabited := fun _ => inferInstance
   formats := DemonstrandumTests.unwritten _
+  readers := ReadersAligned.empty rfl
   functions := ()
 
 abbrev Value := Val model.carrier

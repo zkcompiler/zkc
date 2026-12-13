@@ -146,14 +146,10 @@ structure OperationDecl where
   reply : Ty
   deriving DecidableEq
 
-/-- A kind of oracle message: what is sent, what a query asks, what it answers, each written
-over the kind's static parameters (a length that changes with the round is one), and how an
-answer is read from what was sent. `read` is the key of a function in scope with the kind's
-own static parameters, from the payload and the index to the answer, with no domain
-condition, that something implements (rules of the check of a vocabulary). It is the one
-holder of what a query answers: the ideal store of the kind answers by it, a statement about
-a query is made against it, and code that computes an answer calls it. Owed with the world
-of code: a read at other static arguments than the kind's own parameters. -/
+/-- A kind describes the payload, index and answer in its own static scope.
+The reader is a total function applied to explicit static arguments in that scope.
+Both code and the ideal interaction use this function. The handle retains all the
+kind's parameters, including any the reader ignores. -/
 structure KindDecl where
   key : Key
   statics : OperationStatics
@@ -161,6 +157,7 @@ structure KindDecl where
   index : Ty
   answer : Ty
   read : Key
+  readArgs : StaticArgs
   deriving DecidableEq
 
 /-- Declarations, each list in increasing order of keys. A vocabulary is an item of a store:
@@ -182,11 +179,13 @@ def KindDecl.isData (kind : KindDecl) : Bool :=
   kind.payload.isData parameters && kind.index.isData parameters &&
     kind.answer.isData parameters
 
-/-- The static arguments that give a kind's operations the kind's own types: each parameter
-of the kind, as itself. -/
-def KindDecl.own (kind : KindDecl) : StaticArgs :=
-  ⟨(List.range kind.statics.naturals).map Size.parameter,
-   (List.range kind.statics.types.length).map (.parameter · [])⟩
+/-- Pass each static parameter unchanged. -/
+def OperationStatics.own (statics : OperationStatics) : StaticArgs :=
+  ⟨(List.range statics.naturals).map Size.parameter,
+   (List.range statics.types.length).map (.parameter · [])⟩
+
+/-- The static arguments of the kind's own operations. -/
+def KindDecl.own (kind : KindDecl) : StaticArgs := kind.statics.own
 
 /-- The type of a handle of the kind, written over the kind's static parameters. -/
 def KindDecl.handle (kind : KindDecl) : Ty :=

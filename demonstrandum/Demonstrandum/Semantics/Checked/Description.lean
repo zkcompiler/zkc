@@ -151,6 +151,22 @@ theorem publicVerifier_safe (publicCoin : source.publicCoin = true)
   simpa only [keyed, Resolved.signature, Signature.atInstance, equal.2, Request.signature,
     DescriptionSignature.program] using h
 
+/-- Every key of the instantiated decision interface is a message query.
+This is a property of the header and its bindings, independent of any input. -/
+theorem publicDecision_keys (publicCoin : source.publicCoin = true)
+    (built : decision source = .ok code.source) :
+    ∀ key ∈ code.signature.interface.keys, InterfaceBound.queries.admits key = true := by
+  intro key h
+  cases code
+  have fit := binding_respects_bounds checked
+  have equal := generated_signature .decide source built
+  simp only [Resolved.source] at equal
+  rw [equal.1] at fit
+  simp only [Description.publicCoin, Bool.and_eq_true] at publicCoin
+  apply queries_at fit publicCoin.2
+  simpa only [Resolved.signature, Signature.atInstance, equal.2, Request.signature,
+    DescriptionSignature.decision] using h
+
 /-- In the same class the decision can only query oracle messages. -/
 theorem publicDecision_safe (publicCoin : source.publicCoin = true)
     (built : decision source = .ok code.source)
@@ -160,16 +176,7 @@ theorem publicDecision_safe (publicCoin : source.publicCoin = true)
     Safe I (fun op => InterfaceBound.queries.admits op.declaration.key = true)
       (Reads I (code.signature.result.eval sizes [] [])) (meaning I code sizes args) := by
   refine safe_mono I (meaning_safe I _ _ checked sizes args length reads) ?_ (fun _ h => h)
-  intro op h
-  cases code
-  have fit := binding_respects_bounds checked
-  have equal := generated_signature .decide source built
-  simp only [Resolved.source] at equal
-  rw [equal.1] at fit
-  simp only [Description.publicCoin, Bool.and_eq_true] at publicCoin
-  apply queries_at fit publicCoin.2
-  simpa only [keyed, Resolved.signature, Signature.atInstance, equal.2, Request.signature,
-    DescriptionSignature.decision] using h
+  exact fun op member => publicDecision_keys checked publicCoin built _ member
 
 /-- Any well-typed description has a decision with no public or private communication,
 even when the decision is allowed to use local services. -/

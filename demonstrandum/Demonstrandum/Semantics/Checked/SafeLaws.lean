@@ -1,6 +1,7 @@
 module
 
 public import Demonstrandum.Semantics.Checked.Safe
+import Demonstrandum.Semantics.Checked.Iteration
 
 /-!
 # A safe process, through what the interpreter builds a process with
@@ -18,6 +19,17 @@ open Quod.Datum OracleSpec OracleComp
 public section
 
 variable {vocabulary : Vocabulary} (I : Interpretation vocabulary)
+
+/-- A check that passed gave no refusal. -/
+theorem ok_of_passed {check : Except CheckError Unit} (passes : passed check = true) :
+    check = .ok () := by
+  cases check with
+  | error _ => simp [passed] at passes
+  | ok _ => rfl
+
+theorem some_of_inScope {α : Type} {o : Option α} {a : α}
+    (h : inScope o = .ok a) : o = some a := by
+  cases o <;> simp [inScope] at *; assumption
 
 /-! ## A process, by its first node -/
 
@@ -115,15 +127,10 @@ theorem safe_orEnd {α : Type} {allowed : Operation I → Prop} {good : α → P
 
 /-! ## The rounds of a loop -/
 
-/-- An item of a position that is known by a pair whose position is that one is good where the
-pair's is. -/
-private theorem good_of_cast {length : Nat} {β : Fin length → Type}
-    (goodItem : (position : Fin length) → β position → Prop)
-    (pair : (position : Fin length) × β position) (position : Fin length)
-    (same : pair.1 = position) (holds : goodItem pair.1 pair.2) :
-    goodItem position (same ▸ pair.2) := by
-  subst same
-  exact holds
+private def safetyRule (allowed : Operation I → Prop) : ProcessRule I where
+  holds := Safe I allowed
+  pure := safe_pure I
+  bind := safe_bind I
 
 /-- The positions of `collect` from `length - remaining` on, run from a state, are safe where
 each position's computation is, from a state good at the position to one good at the next with
@@ -144,27 +151,8 @@ theorem safe_collectFrom_run {σ : Type} {allowed : Operation I → Prop} {lengt
     Safe I allowed
       (fun result => (∀ position, goodItem position (result.1 position)) ∧
         goodState length result.2)
-      ((collectFrom each collected remaining within size inOrder).run state)
-  | 0, collected, within, size, inOrder, held, state, start => by
-    simp only [collectFrom, StateT.run_pure]
-    refine safe_pure I ⟨fun position => good_of_cast goodItem _ position _ ?_, start⟩
-    exact held position.val (by omega)
-  | remaining + 1, collected, within, size, inOrder, held, state, start => by
-    simp only [collectFrom, StateT.run_bind]
-    refine safe_bind I (eachSafe ⟨length - (remaining + 1), by omega⟩ state start)
-      fun result isGood => ?_
-    refine safe_collectFrom_run each goodState goodItem eachSafe remaining _ _ _ _
-      (fun index below => ?_) result.2
-      (by rw [show length - remaining = length - (remaining + 1) + 1 by omega]; exact isGood.2)
-    have equal : ∀ pair : (position : Fin length) × β position, goodItem pair.1 pair.2 →
-        ∀ other, other = pair → goodItem other.1 other.2 := by
-      rintro pair holds _ rfl
-      exact holds
-    by_cases old : index < collected.size
-    · exact equal _ (held index old) _ (Array.getElem_push_lt old)
-    · have last : index = collected.size := by simp at below; omega
-      subst last
-      exact equal _ isGood.1 _ Array.getElem_push_eq
+      ((collectFrom each collected remaining within size inOrder).run state) :=
+  (safetyRule I allowed).collectFrom_run each goodState goodItem eachSafe
 
 /-- The rounds of a loop are safe where each round is, from a state that is good at the round
 to one that is good at the next, with a good item. -/
@@ -177,13 +165,8 @@ theorem safe_rounds {σ : Type} {allowed : Operation I → Prop} (bound : Nat)
     (initial : σ) (start : goodState 0 initial) :
     Safe I allowed
       (fun result => goodState bound result.1 ∧ ∀ round, goodItem round (result.2 round))
-      (rounds bound body initial) := by
-  unfold rounds collect
-  refine safe_map I (safe_collectFrom_run I _ goodState goodItem (fun round state isGood => ?_)
-    bound _ _ _ _ (fun index below => by simp at below) initial (by simpa using start))
-    fun result isGood => ⟨isGood.2, isGood.1⟩
-  simp only [StateT.run_mk]
-  exact safe_map I (each round state isGood) fun result isGood => ⟨isGood.2, isGood.1⟩
+      (rounds bound body initial) :=
+  (safetyRule I allowed).rounds_hold bound body goodState goodItem each initial start
 
 /-! ## The rounds of a search -/
 
@@ -195,19 +178,8 @@ theorem safe_searchFrom {σ ρ : Type} {allowed : Operation I → Prop} (bound :
       Safe I allowed (Sum.elim (goodState (round + 1)) goodResult) (body round state)) :
     (remaining round : Nat) → round + remaining = bound → (state : σ) →
     goodState round state →
-    Safe I allowed (Sum.elim (goodState bound) goodResult) (searchFrom body remaining round state)
-  | 0, round, total, state, start => by
-    simp only [searchFrom]
-    subst total
-    exact safe_pure I start
-  | remaining + 1, round, total, state, start => by
-    simp only [searchFrom]
-    refine safe_bind I (each round state (by omega) start) fun next isGood => ?_
-    cases next with
-    | inl next =>
-      exact safe_searchFrom bound body goodState goodResult each remaining (round + 1)
-        (by omega) next isGood
-    | inr result => exact safe_pure I isGood
+    Safe I allowed (Sum.elim (goodState bound) goodResult) (searchFrom body remaining round state) :=
+  (safetyRule I allowed).searchFrom_hold bound body goodState goodResult each
 
 /-- The rounds of a search are safe where each round is, from a state that is good at the
 round to one that is good at the next or to a good result. -/
@@ -217,8 +189,7 @@ theorem safe_search {σ ρ : Type} {allowed : Operation I → Prop} (bound : Nat
       Safe I allowed (Sum.elim (goodState (round + 1)) goodResult) (body round state))
     (initial : σ) (start : goodState 0 initial) :
     Safe I allowed (Sum.elim (goodState bound) goodResult) (search bound body initial) :=
-  safe_searchFrom I bound body goodState goodResult each bound 0 (Nat.zero_add bound) initial
-    start
+  (safetyRule I allowed).search_hold bound body goodState goodResult each initial start
 
 /-! ## A run under a package's handler -/
 

@@ -82,11 +82,15 @@ def SlotSafe (I : Interpretation vocabulary) (bindings : List (List OperationKey
     Safe I (keyed I (signature.interface.at bindings).keys)
       (Reads I (signature.result.eval sizes families [])) (callee sizes values)
 
+/-- The stateful implementation installed by a package body. -/
+abbrev PackageHandler (I : Interpretation vocabulary) :=
+  QueryImpl.Stateful (signature I) (operations I) (Val I.carrier)
+
 /-- A handler answers the operations of the keys `provides` safely, from a good state to a
 good state, and passes every other operation on as it is. -/
 def Answers (I : Interpretation vocabulary) (allowed : Operation I → Prop)
     (provides : List OperationKey) (goodState : Val I.carrier → Prop)
-    (handler : QueryImpl.Stateful (signature I) (operations I) (Val I.carrier)) : Prop :=
+    (handler : PackageHandler I) : Prop :=
   ∀ operation : Operation I,
     (operation.declaration.key ∈ provides → ∀ state, goodState state →
       Safe I allowed (fun result => goodState result.2) ((handler operation).run state)) ∧

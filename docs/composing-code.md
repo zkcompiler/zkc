@@ -101,27 +101,47 @@ The comparison makes no assumption about collision resistance.
 
 A message label determines its types. A `QueryPosition` adds proof of admission to the
 index at the use. The [reader laws](../demonstrandum/Demonstrandum/Semantics/Kind.lean)
-relate a written call under the caller's binders to the read at a ground label. A reader
-must still have the kind's static signature.
+relate a written call under the caller's binders to the read at a ground label. Each
+kind supplies explicit static arguments to an unguarded function. Its parameter and
+result types after substitution must agree with the payload, index and answer. For
+example, a block at parameters `(row, n, T)` can use the core sequence reader at
+`(n + 1, T)`. The row is still part of the label checked at each query.
 
 At a given view, prove `ReadsFrom sent process` by following the actual answers of the
 store. Each requested name must have a message of its label at that position. The
 [decision theorem](../demonstrandum/Demonstrandum/Bridge/Decision.lean) compares a run
 against this store to the ideal interaction with the same ordered messages. Both may
 append further messages and the ideal table may use arbitrary salts. The result covers
-adaptive queries, rejection and missing verdicts. Showing that the hearing process
-produces this view and these handles is a separate obligation.
+adaptive queries, rejection and missing verdicts. The comparison alone assumes a view
+and a table.
 
-For an actual output value, `idealInteraction_accepts_value_iff` also goes in reverse.
-At a fixed view and table, ideal acceptance of that value implies both `ReadsFrom` for
-the table without salts and a successful store run returning that value. This implication
-needs no restriction on the branches the decision did not take. A missing verdict has
-no such implication.
+For a [selected public decision](../demonstrandum/Demonstrandum/Bridge/PublicDecision.lean),
+`Execution.run_selected` derives the restriction to queries and shows that the run
+preserves both the table and the service state. With the matching live verifier and
+a successful positioned hearing, `selectedDecision_issued` derives `ReadsFrom` for
+the returned view. Every handle used in a query was issued after the initial prefix,
+even when an earlier message has the same type. The [worked example](../demonstrandum/DemonstrandumTests/Bridge/PublicDecision.lean)
+uses programs retrieved from a checked store.
 
-The [tests](../demonstrandum/DemonstrandumTests/Bridge/Named.lean) include an absent name.
-The ideal table rejects it. The total store can supply an arbitrary reply, so a process
-that ignores the reply can succeed. A player can supply operations at ground types. A
-deployment that restricts encodings or query access needs a comparison with that domain.
+More generally, [`Model.runs_no_fault`](../demonstrandum/Demonstrandum/Bridge/Safety.lean)
+rules out a fault in the support of any checked entry run with the right number
+of static arguments, well-typed inputs without handles and the interface coverage
+checked by `Execution.covers`. This leaves rejection and stopping possible.
+Every successful return also reads at the declared result type.
+[Selected goals](selected-goals.md) supply the hypotheses of the theorem
+for the entries the game runs, including a proof returned by the prover.
+
+For an actual output value, `idealInteraction_accepts_value_iff` needs no prior
+access proof. At a fixed view and table the query-only computation returns the value
+exactly when the ideal interaction accepts it. Either result implies `ReadsFrom`.
+An arbitrary process can also write, so this comparison requires the read-only
+restriction. The [tests](../demonstrandum/DemonstrandumTests/Statement/Store.lean)
+include a successful sender that cannot serve as an ideal decision.
+
+[An absent name](../demonstrandum/DemonstrandumTests/Bridge/Named.lean) illustrates why
+access matters for the other verdicts. The ideal lookup rejects every output at that
+position. The code runner faults, even if the continuation would ignore the answer.
+The fault counts as a missing verdict and so counts for non-rejection.
 
 ## Comparing role deployments
 

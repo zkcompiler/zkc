@@ -22,6 +22,22 @@ build-demonstrandum:
 test-demonstrandum:
     lake build --iofail Demonstrandum DemonstrandumTests
 
+# Build the library units and their interpretations.
+build-library:
+    lake build --iofail QuodLibrary
+
+# Build the library units and their tests.
+test-library:
+    lake build --iofail QuodLibrary QuodLibraryTests
+
+# Build the schemes, their statements and proofs.
+build-schemes:
+    lake build --iofail QuodSchemes
+
+# Build the schemes and their tests.
+test-schemes:
+    lake build --iofail QuodSchemes QuodSchemesTests
+
 # Check the public tree, documents, Lean sources, holes and import layers without a build.
 check:
     bash .github/scripts/public-tree-guard.sh

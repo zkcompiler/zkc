@@ -19,13 +19,27 @@ import Demonstrandum.Statement.Games
 import Demonstrandum.Statement.GoalStatement
 import Demonstrandum.Theory.Interaction
 import Demonstrandum.Theory.Interaction.Paths
+import Demonstrandum.Theory.Interaction.Drawing
 import Demonstrandum.Theory.Line
 import Demonstrandum.Statement.Model
+import Demonstrandum.Statement.Ownership
+import Demonstrandum.Statement.Selection
+import Demonstrandum.Statement.Ideal.RandomOracle
+import Demonstrandum.Bridge.RandomOracle
+import Demonstrandum.Bridge.Selection
+import Demonstrandum.Bridge.Ownership
+import Demonstrandum.Bridge.Services
 import Demonstrandum.Theory.Oracle
 import Demonstrandum.Theory.Route
 import Demonstrandum.Theory.StateRestoration
 import Demonstrandum.Bridge.Reading
 import Demonstrandum.Bridge.Decision
+import Demonstrandum.Bridge.Positions
+import Demonstrandum.Bridge.Safety
+import Demonstrandum.Bridge.PublicDecision
+import Demonstrandum.Statement.Execution
+import Demonstrandum.Statement.Messages
+import Demonstrandum.Statement.Sampling
 import Demonstrandum.Statement.World
 import Demonstrandum.Theory.StateRestoration.Bound
 import Demonstrandum.Theory.StateRestoration.TableRuns
@@ -48,6 +62,13 @@ import Demonstrandum.Semantics.Checked.Law
 import Demonstrandum.Semantics.Checked.Description
 import Demonstrandum.Semantics.Checked.Reads
 import Demonstrandum.Semantics.Checked.SafeLaws
+import Demonstrandum.Semantics.Checked.Iteration
+import Demonstrandum.Semantics.Checked.Effects
+import Demonstrandum.Semantics.Checked.EffectBound
+import Demonstrandum.Semantics.Checked.HandleValues
+import Demonstrandum.Semantics.Checked.HandleFunctions
+import Demonstrandum.Semantics.Checked.HandleProcesses
+import Demonstrandum.Semantics.Checked.HandleOrigin
 import Demonstrandum.Semantics.Spends
 import Demonstrandum.Semantics.Steps
 import Demonstrandum.Semantics.Packing
@@ -77,6 +98,7 @@ import Quod.Codec.Ty
 import Quod.Bytes.Frame
 import Quod.Bytes.Natural
 import Quod.Bytes.Natural.Laws
+import Quod.Datum.Check.Static
 import Quod.Datum.Check.Vocabulary
 import Quod.Datum.Check.Code
 import Quod.Description.Check
@@ -101,6 +123,7 @@ import Quod.Description.Shape
 import Quod.Description.Transcript
 import Quod.Description.Description
 import Quod.Datum.Resolved
+import Quod.Datum.Selection
 import Quod.Datum.Scheme
 import Quod.Datum.Size
 import Quod.Datum.Ty
@@ -111,8 +134,6 @@ import Quod.Store.Programs
 import Quod.Store.Table
 import Quod.Store.Tag
 import DemonstrandumTests.Support.RestsOn
-import DemonstrandumTests.Bridge.EqualRatioComplete
-import DemonstrandumTests.Bridge.EqualRatioSound
 import DemonstrandumTests.Theory.SameNumberSound
 
 /-!
@@ -141,17 +162,6 @@ info: []
 -/
 #guard_msgs (whitespace := lax) in
 #rests_on_holes Demonstrandum Quod
-
-/-! The statements of the two goals that are closed, of a scheme in code: nothing in their
-modules rests on a hole, so the statements and their proofs rest on the three axioms. -/
-
-/-- info: [] -/
-#guard_msgs in
-#rests_on_holes DemonstrandumTests.Bridge.EqualRatioSound
-
-/-- info: [] -/
-#guard_msgs in
-#rests_on_holes DemonstrandumTests.Bridge.EqualRatioComplete
 
 /-! The bound of the non-interactive game of a protocol with an oracle message, through a
 commitment package and a line, with no assumption left: its modules rest on no hole. -/

@@ -47,7 +47,7 @@ variable {vocabulary : Vocabulary} (I : Interpretation vocabulary)
 /-- The handle of a kind is written over the kind's own static parameters. -/
 theorem handle_wellScoped (kind : KindDecl) :
     kind.handle.wellScoped kind.statics.naturals (kind.statics.types.map fun _ => 0) 0 = true := by
-  simp [KindDecl.handle, KindDecl.own, Ty.wellScoped, Ty.wellScopedAll_eq_all,
+  simp [KindDecl.handle, KindDecl.own, OperationStatics.own, Ty.wellScoped, Ty.wellScopedAll_eq_all,
     Size.wellScoped_parameter, List.all_map, List.mem_range, List.getElem?_replicate]
 
 /-- The operations of the core are written over their own static parameters. -/

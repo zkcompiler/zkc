@@ -22,6 +22,7 @@ def interpretation : Interpretation vocabulary where
   inhabited := fun _ => ⟨0⟩
   functions := ()
   formats := trits
+  readers := ReadersAligned.empty rfl
 
 /-- A write at a profile and a type. -/
 def write (profile : Nat) (type : GroundTy) (value : Val interpretation.carrier) :

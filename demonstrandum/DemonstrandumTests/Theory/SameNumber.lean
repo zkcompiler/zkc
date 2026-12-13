@@ -3,7 +3,10 @@ module
 public import Demonstrandum.Theory.Commitment.Route
 public import Demonstrandum.Theory.StateRestoration.Bound
 public import DemonstrandumTests.Theory.Commitment
-public import DemonstrandumTests.Theory.EqualRatio
+public import Mathlib.Algebra.Field.Basic
+public import Mathlib.Data.Fintype.Card
+public import VCVio.OracleComp.Constructions.SampleableType.Measure
+import VCVio.EvalDist.ProbabilityBounds
 import Mathlib.Algebra.Field.ZMod
 
 /-!

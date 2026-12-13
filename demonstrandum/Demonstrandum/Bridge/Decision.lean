@@ -2,7 +2,6 @@ module
 
 public import Demonstrandum.Bridge.Reading
 public import Demonstrandum.Bridge.Store
-import Demonstrandum.Bridge.Worlds
 public import Demonstrandum.Semantics.Spec.Exits
 
 /-!
@@ -15,9 +14,8 @@ give the same observation, including rejection and the absence of a verdict.
 
 The access condition follows the actual answers, so it also covers adaptive decisions.
 Conversely, ideal acceptance with a value recovers both valid reads at the table
-and that same value in the store. The comparison does not establish how the table
-or view was obtained. In particular, the hearing
-process and the deployment must still agree on the names and contents of the handles.
+and that same value in the store. This comparison takes the view and table as given.
+The hearing laws supply the access condition from a positioned run.
 -/
 
 namespace Demonstrandum
@@ -45,6 +43,58 @@ inductive ReadsFrom (sent : List (Sent I)) : Process I α → Prop where
       {rest : El I.carrier op.reply → Process I α}
       (next : ReadsFrom sent (rest (op.storedReply asked payload))) :
       ReadsFrom sent (perform op >>= rest)
+
+namespace Execution
+
+/-- Restrict the same table transition to queries. In particular a decision
+cannot use a send to manufacture a valid position. -/
+@[expose] def read (t : List (Sent I)) (op : Operation I) : Except Ending (El I.carrier op.reply) :=
+  if op.query?.isSome then (finish t (step op t)).1 else .error .fault
+
+/-- A deterministic observation of a decision with the query-only interface. -/
+@[expose] def decideAt (t : List (Sent I)) (p : Process I α) : Except Ending α :=
+  OracleComp.construct (C := fun _ => Except Ending α) Except.ok
+    (fun node _ next => match node with
+      | .inl op => (read t op).bind next
+      | .inr which => .error which) p
+
+variable {t : List (Sent I)} {op : Operation I} {request : Demonstrandum.OracleQuery I}
+  {p : Process I α} {x : α}
+
+theorem read_at (asked : op.query? = some request) {payload : PayloadOf I request.1}
+    (held : t[request.2.1]? = some ⟨request.1, payload⟩) :
+    read t op = .ok (op.storedReply asked payload) := by
+  rw [read, asked, step_read asked held]
+  rfl
+
+theorem read_missing (asked : op.query? = some request)
+    (missing : ¬ ∃ payload : PayloadOf I request.1,
+        t[request.2.1]? = some ⟨request.1, payload⟩) :
+    read t op = .error .fault := by
+  rw [read, asked, step_missing asked missing]
+  rfl
+
+/-- A return witnesses the access condition along the path actually taken. -/
+theorem access_of_return (success : decideAt t p = .ok x) : ReadsFrom t p := by
+  induction p using OracleComp.inductionOn with
+  | pure a => exact .pure a
+  | query_bind q k ih =>
+    cases q with
+    | inr e => cases success
+    | inl op =>
+      change (read t op).bind (fun y => decideAt t (k y)) = _ at success
+      cases asked : op.query? with
+      | none => rw [read, asked] at success; cases success
+      | some request =>
+        by_cases valid : ∃ payload : PayloadOf I request.1,
+            t[request.2.1]? = some ⟨request.1, payload⟩
+        · obtain ⟨payload, held⟩ := valid
+          rw [read_at asked held] at success
+          exact .query (rest := k) asked held (ih _ success)
+        · rw [read_missing asked valid] at success
+          cases success
+
+end Execution
 
 /-- A rejected decision has no output. A stop or a fault has the output `none`. -/
 @[expose] def decisionResult : Except Ending α → Option (Option α)
@@ -148,41 +198,42 @@ private theorem at_append {sent later : List (Sent I)} {name : Nat} {message : S
   obtain ⟨inside, _⟩ := List.getElem?_eq_some_iff.mp held
   rw [List.getElem?_append_left inside, held]
 
-private theorem runDecision {sent : List (Sent I)} {process : Process I α}
-    (access : ReadsFrom sent process) :
-    ∃ result,
-      (∀ later, ((World.store I).runIn (confine I (storeKeys vocabulary) process)).run
-        (sent ++ later) = pure (result, sent ++ later)) ∧
-      ∀ {S : OracleLabel → Type} (handles : Handles OracleLabel (Salted S (PayloadOf I))),
-        sent.IsPrefix (Sent.ofHandles handles) →
-        answerDecision handles (decidingOf I process) = decisionResult result := by
+/-- Even a process with other operations on untaken branches runs without
+effects when the actual path reads only existing positions. -/
+public theorem ReadsFrom.run {sent : List (Sent I)} {process : Process I α}
+    (access : ReadsFrom sent process) {keys : List OperationKey} (services : World I keys)
+    (state : services.State) (later : List (Sent I)) :
+    (Execution.run services process).run ⟨sent ++ later, state⟩ =
+      Pure.pure (Execution.decideAt sent process, ⟨sent ++ later, state⟩) := by
   induction access with
-  | pure value =>
-    refine ⟨.ok value, ?_, fun _ _ => rfl⟩
-    intro later
-    rw [World.runIn_confine_pure]
-    rfl
+  | pure => rfl
   | exit which =>
-    refine ⟨.error which, ?_, ?_⟩
-    · intro later
-      rw [World.runIn_confine_exit]
-      rfl
-    · intro _ _ _
-      cases which <;> rfl
+    rw [Execution.run_exit]
+    rfl
   | @query op request asked payload held rest _ earlier =>
-    obtain ⟨result, ran, answered⟩ := earlier
-    refine ⟨result, ?_, ?_⟩
-    · intro later
-      rw [World.runIn_confine_perform_bind _ op (Operation.within_store asked)]
-      erw [StateT.run_bind]
-      erw [World.store_read asked (at_append (later := later) held)]
-      exact ran later
-    · intro S handles initial
-      obtain ⟨later, same⟩ := initial
-      have found : (Sent.ofHandles handles)[request.2.1]? = some ⟨request.1, payload⟩ := by
-        rw [← same]
-        exact at_append held
-      rw [answered_perform handles asked found, answered handles ⟨later, same⟩]
+    rw [Execution.run_read services asked (at_append (later := later) held)]
+    change _ = Pure.pure ((Execution.read sent op).bind
+      (fun reply => Execution.decideAt sent (rest reply)), _)
+    rw [Execution.read_at asked held]
+    exact earlier
+
+private theorem answer_of_access {sent : List (Sent I)} {process : Process I α}
+    (access : ReadsFrom sent process) (initial : sent.IsPrefix (Sent.ofHandles table)) :
+    answerDecision table (decidingOf I process) =
+      decisionResult (Execution.decideAt sent process) := by
+  induction access with
+  | pure => rfl
+  | exit which => cases which <;> rfl
+  | @query op request asked payload held rest _ earlier =>
+    obtain ⟨later, same⟩ := initial
+    have found : (Sent.ofHandles table)[request.2.1]? = some ⟨request.1, payload⟩ := by
+      rw [← same]
+      exact at_append held
+    rw [answered_perform table asked found, earlier]
+    change _ = decisionResult ((Execution.read sent op).bind
+      (fun reply => Execution.decideAt sent (rest reply)))
+    rw [Execution.read_at asked held]
+    rfl
 
 /-- A single query into a store, with the answer as its result. -/
 public theorem ReadsFrom.perform {sent : List (Sent I)} {op : Operation I}
@@ -209,64 +260,38 @@ public theorem ReadsFrom.bind {sent : List (Sent I)} {process : Process I α}
     rw [bind_assoc]
     exact .query asked held hypothesis
 
-/-- One outcome for every extension of the store and every corresponding table of handles,
-whatever the salts. The real run consumes no randomness and leaves the state unchanged.
-The ideal decision accepts exactly the outputs that read back from the outcome. -/
+/-- With access evidence, the result describes all verdicts for every
+corresponding extension, regardless of the salts. -/
 public theorem ReadsFrom.idealInteraction {Claim View : Type} {sent : List (Sent I)}
     (program : Claim → Process I View) (decision : Claim → View → Process I α)
-    (claim : Claim) (view : View) (access : ReadsFrom sent (decision claim view)) :
-    ∃ result,
-      (∀ later, ((World.store I).runIn
-        (confine I (storeKeys vocabulary) (decision claim view))).run (sent ++ later) =
-          Pure.pure (result, sent ++ later)) ∧
-      ∀ {S : OracleLabel → Type} (handles : Handles OracleLabel (Salted S (PayloadOf I))),
-        sent.IsPrefix (Sent.ofHandles handles) → ∀ output,
-        (idealInteraction I S program decision).accepts claim (some view, handles) output ↔
-          decisionResult result = some output := by
-  obtain ⟨result, ran, answered⟩ := runDecision access
-  refine ⟨result, ran, ?_⟩
-  intro S handles initial output
+    (claim : Claim) (view : View) (access : ReadsFrom sent (decision claim view))
+    {S : OracleLabel → Type} (handles : Handles OracleLabel (Salted S (PayloadOf I)))
+    (initial : sent.IsPrefix (Sent.ofHandles handles)) (output : Option α) :
+    (idealInteraction I S program decision).accepts claim (some view, handles) output ↔
+      decisionResult (Execution.decideAt sent (decision claim view)) = some output := by
   change answerDecision handles (decidingOf I (decision claim view)) = some output ↔ _
-  rw [answered handles initial]
+  rw [answer_of_access handles access initial]
 
-/-- At a fixed view and table, returning a value in the ideal interaction is
-equivalent to a successful store run with no unanswered read. No restriction on
-the operation tree or on untaken branches is needed in the forward direction.
-A missing verdict is deliberately outside this equivalence. -/
+/-- For a value, either side already entails valid access. This equivalence
+does not extend to the absence of a verdict without the access condition. -/
 public theorem idealInteraction_accepts_value_iff {Claim View : Type}
     (program : Claim → Process I View) (decision : Claim → View → Process I α)
     (claim : Claim) (view : View) (value : α) :
     (idealInteraction I Salt program decision).accepts claim (some view, table) (some value) ↔
-      ReadsFrom (Sent.ofHandles table) (decision claim view) ∧
-        ((World.store I).runIn (confine I (storeKeys vocabulary) (decision claim view))).run
-          (Sent.ofHandles table) = pure (.ok value, Sent.ofHandles table) := by
+      Execution.decideAt (Sent.ofHandles table) (decision claim view) = .ok value := by
   have initial : (Sent.ofHandles table).IsPrefix (Sent.ofHandles table) :=
     ⟨[], List.append_nil _⟩
   constructor
   · intro accepts
     have access := access_of_answer table (process := decision claim view) (value := value) accepts
-    obtain ⟨result, ran, observed⟩ :=
-      access.idealInteraction program decision claim view
-    have output := (observed table initial (some value)).mp accepts
-    have equal : result = .ok value := by
-      cases result with
-      | ok => simpa [decisionResult] using output
-      | error which => cases which <;> simp [decisionResult] at output
-    refine ⟨access, ?_⟩
-    rw [← equal, ← List.append_nil (Sent.ofHandles table)]
-    exact ran []
-  · rintro ⟨access, success⟩
-    obtain ⟨result, ran, observed⟩ :=
-      access.idealInteraction program decision claim view
-    have run : ((World.store I).runIn
-        (confine I (storeKeys vocabulary) (decision claim view))).run (Sent.ofHandles table) =
-        pure (result, Sent.ofHandles table) := by
-      rw [← List.append_nil (Sent.ofHandles table)]
-      exact ran []
-    have equal : (.ok value : Except Ending α) = result :=
-      congrArg Prod.fst ((OracleComp.pure_inj _ _).mp (success.symm.trans run))
-    apply (observed table initial _).mpr
-    rw [← equal]
+    have output := (access.idealInteraction program decision claim view table initial _).mp accepts
+    cases result : Execution.decideAt (Sent.ofHandles table) (decision claim view) with
+    | ok => simpa [result, decisionResult] using output
+    | error which => cases which <;> simp [result, decisionResult] at output
+  · intro success
+    have access := Execution.access_of_return success
+    apply (access.idealInteraction program decision claim view table initial _).mpr
+    rw [success]
     rfl
 
 /-- Counting any output gives non-rejection. Requiring an actual value gives acceptance.
