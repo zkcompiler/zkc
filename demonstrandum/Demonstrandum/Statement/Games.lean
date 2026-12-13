@@ -77,13 +77,13 @@ theorem Model.asked_provided (model : Model vocabulary) (key : OperationKey)
   · exact .inr (.inr (.inl sample))
   · exact .inr (.inr (.inr ideal))
 
-/-- The counted classes of what a player asks: for each ideal implementation, by its name,
-its operations. -/
+/-- One counter per installed service. Its class includes every request
+at any of the ports, even when an answer is already cached. -/
 def Model.classes (model : Model vocabulary) :
     List (Key × ({ operation : Operation model.interpretation //
       within model.asked operation = true } → Bool)) :=
   model.ideals.map fun ideal =>
-    (ideal.name, fun operation => ideal.provides.contains operation.val.declaration.key)
+    (ideal.service.charge, fun operation => ideal.provides.contains operation.val.declaration.key)
 
 /-! ## The entries and the relation -/
 

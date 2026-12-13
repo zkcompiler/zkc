@@ -288,7 +288,7 @@ def reached(modules: dict[str, list[Import]], start: str) -> set[str]:
 
 # The library that each library of tests is of, and what a test module lies under besides a
 # folder or a module of that library.
-TESTED = {"QuodTests": "Quod", "DemonstrandumTests": "Demonstrandum"}
+TESTED = {tests: library for library, tests in SOURCE_FOLDERS.values()}
 TEST_PLACES = frozenset({"Support", "Axioms"})
 
 

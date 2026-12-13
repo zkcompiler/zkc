@@ -356,7 +356,7 @@ def sampling : Sampling (interpretation S) where
 
 /-- The model of the setting, with no ideal implementation and no problem. -/
 def model : Model vocabulary :=
-  ⟨interpretation S, sampling S, [], fun _ => none⟩
+  ⟨interpretation S, sampling S, [], []⟩
 
 -- What the model answers: what is said in public, the coins and the samples.
 example : (model S).provides = [Core.send.key, Core.coin.key, Core.sample.key] := rfl

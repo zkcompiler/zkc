@@ -1,0 +1,113 @@
+module
+
+public import Demonstrandum.Statement.Ideal.RandomOracle
+public import Demonstrandum.Statement.GoalStatement
+public import Demonstrandum.Statement.Ownership
+
+/-!
+# A goal at an approved interpretation
+
+The author of a statement fixes an assembly in the trusted definition of
+the goal. A request lists names and cannot supply a resolver, function,
+problem, sampler or handler. Resolution checks the complete list, including
+unused branches of the interface. It installs only the approved entries.
+
+The statement requires successful resolution. An invalid request therefore
+cannot give a vacuous proof. Generic arguments about a game may still be
+proved once for an arbitrary model.
+-/
+
+namespace Demonstrandum
+
+open Quod.Datum
+
+@[expose] public section
+
+variable {v : Vocabulary}
+
+/-- The implementation choices of a particular endpoint. -/
+structure Assembly (v : Vocabulary) where
+  library : Library v
+  sampling : Sampling library.interpretation
+  services : List (Ideal.Recipe library.interpretation)
+
+namespace Assembly
+
+variable (a : Assembly v)
+
+def model : Model v where
+  interpretation := a.library.interpretation
+  sampling := a.sampling
+  ideals := a.services.map Ideal.Recipe.install
+  problems := a.library.units.flatMap (·.problems)
+
+def names : ModelRequest where
+  units := a.library.declarations.map (·.name)
+  services := a.model.ideals.map (·.service)
+  problems := a.model.problems.map (·.1)
+
+/-- Validate the assembly even when its names match the request exactly. -/
+def valid : Bool :=
+  Ownership.valid v a.library.declarations &&
+    Ownership.routes a.library.declarations a.names.services &&
+    decide a.names.problems.Nodup
+
+def resolve (request : ModelRequest) : Option (Model v) :=
+  if request = a.names ∧ a.valid = true then some a.model else none
+
+end Assembly
+
+namespace Model
+
+variable (m : Model v)
+
+/-- Admission uses the actual code interface, including kind operations. -/
+def coversEntry (statement : Bool) (ns : List Nat) (r : Resolved) : Bool :=
+  r.checked v statement && ns.length == r.signature.naturals &&
+    Execution.covers v m.serviceKeys r
+
+/-- Check that a bound cannot silently refer to an uncharged class. -/
+def errorNames (classes : List Key) (reductions : Nat) : Error → Bool
+  | .ratio .. => true
+  | .count charge => classes.contains charge
+  | .advantage i => i < reductions
+  | .add left right | .mul left right =>
+    errorNames classes reductions left && errorNames classes reductions right
+
+/-- The currently supported games have no setup or construction. Soundness
+runs the verifier and relation. Completeness also runs the prover. -/
+def coversGoal (scheme : Scheme Resolved) (position : Fin scheme.goals.length) : Bool :=
+  let g := scheme.goals[position]
+  let active := g.reductions.map (·.problem)
+  let supplied := m.problems.map (·.1)
+  scheme.keys.isNone && g.construction.isNone &&
+    (g.property == Property.soundness ||
+      (g.property == Property.completeness && m.coversEntry false scheme.naturals scheme.prove)) &&
+    m.coversEntry false scheme.naturals scheme.verify &&
+    m.coversEntry true scheme.naturals g.relation &&
+    g.relation.signature.interface.keys.isEmpty &&
+    active.all supplied.contains && supplied.all active.contains &&
+    errorNames (m.classes.map (·.1)) active.length g.error
+
+end Model
+
+namespace Assembly
+
+variable (a : Assembly v)
+
+/-- Bind the checked request to the actual code and property position. -/
+def select (request : ModelRequest) (scheme : Scheme Resolved)
+    (position : Fin scheme.goals.length) : Option (Model v) := do
+  let selected ← a.resolve request
+  if selected.coversGoal scheme position then some selected else none
+
+def statement (request : ModelRequest) (scheme : Scheme Resolved)
+    (position : Fin scheme.goals.length) : Prop :=
+  ∃ installed, a.select request scheme position = some installed ∧
+    GoalStatement installed scheme position
+
+end Assembly
+
+end
+
+end Demonstrandum

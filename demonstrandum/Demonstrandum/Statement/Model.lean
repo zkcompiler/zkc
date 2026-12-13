@@ -3,15 +3,15 @@ module
 public import Demonstrandum.Statement.Execution
 public import Demonstrandum.Statement.Sampling
 public import Demonstrandum.Game
+public import Quod.Datum.Selection
 
 /-!
 # The model
 
 A model is what a statement reads beside the code, as one record for the units that the code
 reaches: the interpretation of their vocabulary, the draws from its coin types, the ideal
-implementations by name, and the games of the problems by key. A statement takes the model;
-it has no other argument that a claim chooses. Which model a claim may name is a rule of the
-gate: the one registered for the units of the scheme.
+implementations by name, and the games of the problems by key. The generic games use this model. A closed goal
+fixes its approved assembly and accepts only an exact request of names.
 
 The service world is total and has a public restriction. Code runs with the same state
 and an additional interface to the ordered message table. A query with an incorrect
@@ -27,13 +27,13 @@ open Quod.Datum OracleSpec OracleComp
 
 variable {vocabulary : Vocabulary}
 
-/-- An ideal implementation of a model, by name: a random oracle, a setup. The store of the
-oracle messages is none of them: the interpretation gives it. A construction of the theory (an extractor that reads the queries, a
-simulator that programs the answers) finds it by its name and reads its state. -/
+/-- One installed service. Its ports determine the domain of its world. -/
 structure Ideal (I : Interpretation vocabulary) where
-  name : Key
-  provides : List OperationKey
-  world : World I provides
+  service : ServiceName
+  world : World I service.operations
+
+abbrev Ideal.provides {I : Interpretation vocabulary} (ideal : Ideal I) : List OperationKey :=
+  ideal.service.operations
 
 /-- The ideal implementations of a list together: one world of all their interfaces. -/
 def Ideal.together {I : Interpretation vocabulary} :
@@ -52,7 +52,11 @@ structure Model (vocabulary : Vocabulary) where
   sampling : Sampling interpretation
   ideals : List (Ideal interpretation)
   /-- The games of the problems that a claim may be reduced to, by key. -/
-  problem : Key → Option Game
+  problems : List (Key × Game)
+
+/-- All problem games are visible to the admission check. -/
+def Model.problem (model : Model vocabulary) (key : Key) : Option Game :=
+  model.problems.lookup key
 
 /-- Operations handled by the total services. -/
 def Model.serviceKeys (model : Model vocabulary) : List OperationKey :=

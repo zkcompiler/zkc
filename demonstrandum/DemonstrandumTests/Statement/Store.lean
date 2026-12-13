@@ -59,7 +59,7 @@ def sampling : Sampling interpretation where
     simp [Vocabulary.coinType, Vocabulary.type?])
 
 /-- The model: no ideal implementation of its own and no problem. -/
-def model : Model vocabulary := ⟨interpretation, sampling, [], fun _ => none⟩
+def model : Model vocabulary := ⟨interpretation, sampling, [], []⟩
 
 def sendWord (bits : Fin 3 → Bool) : Operation interpretation :=
   ⟨word.operation .send, [3], [], rfl, (bits, ())⟩

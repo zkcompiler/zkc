@@ -1,6 +1,7 @@
 module
 
 public import Demonstrandum.Statement.Messages
+public import Quod.Datum.Resolved
 public import Demonstrandum.Statement.World
 
 /-!
@@ -23,6 +24,15 @@ variable {vocabulary : Vocabulary}
 namespace Execution
 
 variable {I : Interpretation vocabulary} {keys : List OperationKey} {α : Type}
+
+def ordinary : OperationKey → Bool
+  | .declared _ => true
+  | .ofKind _ _ => false
+
+/-- Ordinary services cannot take over a kind operation. Each declared
+operation must route either to the table or to a total service. -/
+def covers (v : Vocabulary) (keys : List OperationKey) (r : Resolved) : Bool :=
+  keys.all ordinary && r.signature.interface.keys.all ((storeKeys v ++ keys).contains ·)
 
 /-- The only state shared with the player is the state of the services. -/
 structure State (services : World I keys) where

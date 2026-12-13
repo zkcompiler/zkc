@@ -23,11 +23,10 @@ algorithm finds and the error cannot hide an assumption; no such player is built
 counts that its reduction states, at the budget: an advantage against a problem says nothing
 of a solver that may ask the problem's oracles without a bound.
 
-A claim is a declaration, in a module of a scheme that holds its statements and no proof: the
-proposition as this function at the registered model, at the code that the loader declared for
-the scheme's digests, and at a position. The gate checks that the declaration is this function
-at those and compares the type of the goal's theorem with it; a reader of a release reads that
-module, this function, the model and the games that it names, and nothing of a proof.
+A scheme can bind the model by using the selection predicate over its approved
+assembly and a request consisting only of names. This function gives the property
+at the installed model. Binding a stored release to its manifest and checking the
+type of its theorem are separate obligations.
 
 How a game reads an outcome: where the honest code must accept, a stop or a fault is a
 failure; where an adversary wins by an acceptance, either counts for the adversary. The verdict of an
@@ -35,22 +34,11 @@ interaction is that of the side that the game runs as the honest one, and then t
 on the transcript: a rejection by a role that the adversary plays does not exist, since an
 adversary has no exit.
 
-SKELETON: the statement is real over the games of the properties, which are in
-`Spec/Games`. Owed: the player that a reduction builds. The theory builds none, so the
-statement of a goal with a reduction is false, and only a goal with no reduction can be
-proved. A reduction's solver is a composition of the theory's constructions (the built
-players of its routes), which code around the player is not; naming them needs the
-deployment of the scheme, which the datum does not hold yet. Owed with it: the local work of a solver, which no count of queries holds
-(a reduction that searches the problem's space with functions alone asks nothing): the
-claim will hold the cost of each reduction's code (`cost`) to a bound that the
-goal states; until then a reader of a release reads the reduction's code for it.
-
-Owed too, and read by no statement today: the construction that a goal names, the keys of a
-scheme, the code of a reduction and the tag of a scheme. A statement is relative to its
-model, and a model is any record: the meanings of the functions and which operations are
-ideal are chosen where the model is written, so the same code has a true goal in one model
-and a false one in another. What a model may choose is to be the carriers and the meanings of
-each unit's functions, with the ideal operations taken from a list that the theory states.
+Reduction players are still missing. The statement of a goal with a reduction
+is false until a construction supplies the player and a bound on its local work.
+Query counts alone cannot bound a search using only local functions. The games
+here have no setup. Selection excludes constructions and schemes with keys.
+The scheme tag and deployment remain outside this statement.
 -/
 
 namespace Demonstrandum

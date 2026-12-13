@@ -111,10 +111,6 @@ theorem noFault (st : State base) (safe : Safe I (Routed keys) ok p)
           obtain ⟨⟨ans, next⟩, _, rest⟩ := hit
           exact ih ans ⟨sent, next⟩ (safe.2 ans) (extend origin data ans) rest
 
-def ordinary : OperationKey → Bool
-  | .declared _ => true
-  | .ofKind _ _ => false
-
 def onlyData (d : OperationDecl) : Bool :=
   d.reply.isData fun position => (d.statics.types[position]?.map (·.isData)).getD false
 
@@ -144,11 +140,6 @@ theorem listed (op : Operation I) (h : ordinary op.declaration.key = true) :
 theorem ordinaryReply (op : Operation I) (h : ordinary op.declaration.key = true) :
     op.reply.isData = true :=
   replyData op (listed op h)
-
-/-- Ordinary services cannot take over a kind operation. Each declared
-operation must route either to the table or to a total service. -/
-def covers (v : Vocabulary) (keys : List OperationKey) (r : Resolved) : Bool :=
-  keys.all ordinary && r.signature.interface.keys.all ((storeKeys v ++ keys).contains ·)
 
 theorem covered (st : State base) (stmt : Bool) (r : Resolved)
     (accepted : r.checked v stmt = true)

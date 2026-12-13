@@ -61,7 +61,9 @@ def challengeLens : Lens I [challenge.key] where
 def oracle : Key := key% "oracle"
 
 noncomputable def challengeService : Ideal I :=
-  ⟨oracle, [challenge.key], (challengeLens F).world ∅ (Asked F →ₒ F).randomOracle⟩
+  ⟨⟨key% "challenge.cache", key% "random.oracle", oracle,
+    [⟨⟨key% "hash", 1⟩, challenge.key, key% "claim.commitment"⟩]⟩,
+    (challengeLens F).world ∅ (Asked F →ₒ F).randomOracle⟩
 
 /-- The model: the field's elements are drawn uniformly, and the challenge is a random
 oracle. -/
@@ -72,7 +74,10 @@ noncomputable def model : Model vocabulary where
     unfold carrier
     split <;> infer_instance⟩
   ideals := [challengeService F]
-  problem := fun _ => none
+  problems := []
+
+omit [Fintype F] in
+theorem playerKeys : (model F).asked = [Core.sample.key, challenge.key] := rfl
 
 /-! ## The game of soundness at the scheme -/
 
@@ -126,8 +131,7 @@ noncomputable def carried : QueryImpl (restrict I (within (model F).asked))
     else
       liftM (liftComp (((model F).sampling.samples.handler ⟨operation.val, by
         have either := operation.property
-        simp only [within, Model.asked, model, challengeService, List.flatMap_cons, List.flatMap_nil,
-          List.append_nil, List.contains_cons, List.contains_nil, Bool.or_false,
+        simp only [within, playerKeys, List.contains_cons, List.contains_nil, Bool.or_false,
           Bool.or_eq_true] at either isChallenge ⊢
         exact either.resolve_right isChallenge⟩).run' ()) (Restoring F))⟩
 
@@ -441,7 +445,7 @@ theorem query_sample (operation : Operation I) (asked : within (model F).asked o
       (((model F).world.narrow (model F).asked_provided).handler ⟨operation, asked⟩).run
         (carry F ((), ((), cells))) := by
   have key : operation.declaration.key = Core.sample.key := by
-    simp only [within, Model.asked, model, challengeService, List.flatMap_cons, List.flatMap_nil, List.append_nil,
+    simp only [within, playerKeys,
       List.contains_cons, List.contains_nil, Bool.or_false, Bool.or_eq_true, beq_iff_eq]
       at asked notChallenge
     exact asked.resolve_right notChallenge
