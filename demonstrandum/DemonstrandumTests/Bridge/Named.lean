@@ -122,6 +122,10 @@ example : stands I ((interaction I).hearing ())
 example : stands I ((interaction I).hearing ()) [.inl (.oracle ⟨key% "word", [3], []⟩ 7)] =
     .rejects := by kernel_rfl
 
+-- Hearing still includes unregistered labels. Such a message remains a rejection.
+example : stands I ((interaction I).hearing ()) [.inl (.oracle ⟨key% "absent", [2], []⟩ 7)] =
+    .rejects := by kernel_rfl
+
 -- A handle value said in plain is a rejection where the program gets an oracle message: a
 -- handle enters a hearing as an oracle message only.
 example : stands I ((interaction I).hearing ()) [.inl (.plain (.handle key% "word" [2] [] 7))] =
@@ -138,7 +142,7 @@ example : heardValue I (.plain (.tuple [.bool true, .sequence #[.nat 3]])) =
 
 /-- The query at the second position of the word of a name. -/
 def second (name : Nat) : OracleComp (Asks I) Bool :=
-  liftM ((Asks I).query ⟨two, name, (1 : Fin 2)⟩)
+  liftM ((Asks I).query ⟨two, name, (1 : Fin 2), rfl⟩)
 
 -- The decision's query through the handle is the query at the handle's label and name, at
 -- the position as a value of the label's type.
@@ -159,7 +163,7 @@ def asksTable (handle : Handle key% "table" [3] [.nat]) (index : Fin 3) : Operat
 -- A query through a handle of a kind with a type parameter is at the label with that type,
 -- and its answer is of the label's answer type.
 example : (decidingOf I (perform (asksTable I ⟨4⟩ 2))).run = (do
-    let answer : Nat ← liftM ((Asks I).query ⟨⟨key% "table", [3], [.nat]⟩, 4, (2 : Fin 3)⟩)
+    let answer : Nat ← liftM ((Asks I).query ⟨⟨key% "table", [3], [.nat]⟩, 4, (2 : Fin 3), rfl⟩)
     pure (some (some answer))) := rfl
 
 -- A program that ended with no view has a decision of no output, which is no rejection.

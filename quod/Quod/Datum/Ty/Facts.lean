@@ -12,6 +12,9 @@ are, and so for the others. A bound is positive by its form (`Size.positive`), s
 waits for a run. A family parameter has a fact where its class gives it, which `parameters`
 says.
 
+A function can also rely on the types of the values it receives (`Ty.inhabitedGiven`).
+This check uses the structure of products and variants at the same indices as the inputs.
+
 OWNER: the datum.
 SKELETON: real.
 -/
@@ -68,13 +71,12 @@ mutual
 
 /-- Whether a written type has a value at every natural, by its form: a natural below a
 bound that is positive by its form, a variant with a case that has one, a tuple whose parts
-have, a sequence whose item has, and a family parameter that `parameters` says has. A
-sequence of no item of a type with no value has a value and is not counted: the form does
-not say that a length is zero. -/
+have, a sequence whose item has or whose length is literally zero, and a family parameter
+that `parameters` says has. -/
 def Ty.inhabited (parameters : Nat → Bool) : Ty → Bool
   | .bool | .nat | .bytes | .primitive _ | .handle _ _ _ => true
   | .bounded bound => bound.positive
-  | .sequence item _ => item.inhabited parameters
+  | .sequence item length => item.inhabited parameters || length == .literal 0
   | .tuple items => Ty.inhabitedAll parameters items
   | .variant cases => Ty.inhabitedAny parameters cases
   | .parameter position _ => parameters position
@@ -91,6 +93,58 @@ def Ty.inhabitedAny (parameters : Nat → Bool) : List Ty → Bool
   | [] => false
   | type :: rest => type.inhabited parameters || Ty.inhabitedAny parameters rest
 termination_by structural types => types
+
+end
+
+/-! ## Inhabitation from supplied values -/
+
+mutual
+
+/-- A value of the input witnesses the target. A tuple supplies all its fields, a
+variant just one of its cases. A sequence may be empty and its item has new binders,
+so only the whole sequence can serve as a witness here. -/
+def Ty.providedBy (target input : Ty) : Bool :=
+  input == target || match input with
+    | .tuple fields => Ty.providedByAny target fields
+    | .variant cases => Ty.providedByAll target cases
+    | _ => false
+termination_by structural input
+
+def Ty.providedByAny (target : Ty) : List Ty → Bool
+  | [] => false
+  | item :: rest => Ty.providedBy target item || Ty.providedByAny target rest
+termination_by structural items => items
+
+def Ty.providedByAll (target : Ty) : List Ty → Bool
+  | [] => true
+  | item :: rest => Ty.providedBy target item && Ty.providedByAll target rest
+termination_by structural items => items
+
+end
+
+mutual
+
+/-- A sufficient condition for a result to have a value given values of the inputs.
+Build products field by field and variants by one case. Use the unconditional rule
+for sequences, since an item introduces new binders. -/
+def Ty.inhabitedGiven (parameters : Nat → Bool) (inputs : List Ty) (result : Ty) : Bool :=
+  (match result with
+    | .tuple fields => Ty.inhabitedAllGiven parameters inputs fields
+    | .variant cases => Ty.inhabitedAnyGiven parameters inputs cases
+    | other => other.inhabited parameters) || Ty.providedByAny result inputs
+termination_by structural result
+
+def Ty.inhabitedAllGiven (parameters : Nat → Bool) (inputs : List Ty) : List Ty → Bool
+  | [] => true
+  | item :: rest =>
+    Ty.inhabitedGiven parameters inputs item && Ty.inhabitedAllGiven parameters inputs rest
+termination_by structural items => items
+
+def Ty.inhabitedAnyGiven (parameters : Nat → Bool) (inputs : List Ty) : List Ty → Bool
+  | [] => false
+  | item :: rest =>
+    Ty.inhabitedGiven parameters inputs item || Ty.inhabitedAnyGiven parameters inputs rest
+termination_by structural items => items
 
 end
 

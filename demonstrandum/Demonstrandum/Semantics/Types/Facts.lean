@@ -12,6 +12,9 @@ parameter of the class that its place gives it. What it decides holds of the gro
 every instance: at every naturals and indices, and at every families that are of their
 classes. So no fact of a node waits for a run, and none is found by going through the
 positions of a sequence: a table of any length is of its class by the law.
+
+The existence of a value can also follow from supplied values. Those hypotheses
+concern types evaluated at the same indices. They are kept outside fresh binders.
 -/
 
 namespace Demonstrandum
@@ -234,11 +237,13 @@ theorem hasValue_eval (parameters : Nat → Bool) (naturals : List Nat)
     rw [Ty.inhabited] at written
     rw [Ty.eval, GroundTy.hasValue, decide_eq_true_eq]
     exact Size.one_le_of_positive naturals indices written
-  | .sequence item _, indices, written => by
-    rw [Ty.inhabited] at written
+  | .sequence item length, indices, written => by
+    rw [Ty.inhabited, Bool.or_eq_true, beq_iff_eq] at written
     rw [Ty.eval, GroundTy.hasValue, everyPosition_eq_true]
-    exact fun position =>
-      hasValue_eval parameters naturals families has item (position.val :: _ :: indices) written
+    rcases written with uniform | rfl
+    · exact fun position =>
+        hasValue_eval parameters naturals families has item (position.val :: _ :: indices) uniform
+    · exact fun position => Fin.elim0 position
   | .tuple items, indices, written => by
     rw [Ty.inhabited] at written
     rw [Ty.eval, GroundTy.hasValue]
@@ -353,6 +358,118 @@ theorem ofClass_of_holds {whole part : Vocabulary} (holds : whole.holds part = t
   | any => rfl
   | data => exact ofPart.2
   | coin => exact isCoin_mono (fun _ => coinType_of_holds holds) type ofPart.2
+
+/-! ## Values supplied by the context -/
+
+section
+
+variable (naturals : List Nat) (families : List (List Nat → GroundTy)) (indices : List Nat)
+
+mutual
+
+/-- A product can be projected and every case of a variant must supply the target. -/
+theorem hasValue_of_providedBy (target input : Ty)
+    (given : (input.eval naturals families indices).hasValue = true)
+    (provides : target.providedBy input = true) :
+    (target.eval naturals families indices).hasValue = true := by
+  unfold Ty.providedBy at provides
+  rw [Bool.or_eq_true, beq_iff_eq] at provides
+  rcases provides with rfl | parts
+  · exact given
+  cases input with
+  | tuple fields =>
+    rw [Ty.eval, GroundTy.hasValue] at given
+    exact hasValue_of_providedByAny target fields given parts
+  | variant cases =>
+    rw [Ty.eval, GroundTy.hasValue] at given
+    exact hasValue_of_providedByAll target cases given parts
+  | _ => contradiction
+termination_by structural input
+
+theorem hasValue_of_providedByAny (target : Ty) :
+    (inputs : List Ty) →
+    GroundTy.hasValueAll (Ty.evalAll naturals families indices inputs) = true →
+    target.providedByAny inputs = true → (target.eval naturals families indices).hasValue = true
+  | [], _, parts => by simp [Ty.providedByAny] at parts
+  | input :: rest, given, parts => by
+    rw [Ty.evalAll, GroundTy.hasValueAll, Bool.and_eq_true] at given
+    rw [Ty.providedByAny, Bool.or_eq_true] at parts
+    rcases parts with here | later
+    · exact hasValue_of_providedBy target input given.1 here
+    · exact hasValue_of_providedByAny target rest given.2 later
+termination_by structural inputs => inputs
+
+theorem hasValue_of_providedByAll (target : Ty) :
+    (inputs : List Ty) →
+    GroundTy.hasValueAny (Ty.evalAll naturals families indices inputs) = true →
+    target.providedByAll inputs = true → (target.eval naturals families indices).hasValue = true
+  | [], given, _ => by simp [Ty.evalAll, GroundTy.hasValueAny] at given
+  | input :: rest, given, parts => by
+    rw [Ty.evalAll, GroundTy.hasValueAny, Bool.or_eq_true] at given
+    rw [Ty.providedByAll, Bool.and_eq_true] at parts
+    rcases given with here | later
+    · exact hasValue_of_providedBy target input here parts.1
+    · exact hasValue_of_providedByAll target rest later parts.2
+termination_by structural inputs => inputs
+
+end
+
+variable (parameters : Nat → Bool) (inputs : List Ty)
+
+mutual
+
+/-- The check with hypotheses holds at every instance that supplies the inputs. -/
+theorem hasValue_of_inhabitedGiven
+    (has : ∀ position, parameters position = true → ∀ arguments : List Nat,
+      GroundTy.hasValue (families.getD position (fun _ => .tuple []) arguments) = true)
+    (given : GroundTy.hasValueAll (Ty.evalAll naturals families indices inputs) = true)
+    (target : Ty)
+    (written : target.inhabitedGiven parameters inputs = true) :
+    (target.eval naturals families indices).hasValue = true := by
+  unfold Ty.inhabitedGiven at written
+  rcases Bool.or_eq_true_iff.mp written with build | supplied
+  · cases target with
+    | tuple fields =>
+      rw [Ty.eval, GroundTy.hasValue]
+      exact hasValueAll_of_inhabitedGiven has given fields build
+    | variant cases =>
+      rw [Ty.eval, GroundTy.hasValue]
+      exact hasValueAny_of_inhabitedGiven has given cases build
+    | _ => exact hasValue_eval parameters naturals families has _ indices build
+  · exact hasValue_of_providedByAny naturals families indices target inputs given supplied
+termination_by structural target
+
+theorem hasValueAll_of_inhabitedGiven
+    (has : ∀ position, parameters position = true → ∀ arguments : List Nat,
+      GroundTy.hasValue (families.getD position (fun _ => .tuple []) arguments) = true)
+    (given : GroundTy.hasValueAll (Ty.evalAll naturals families indices inputs) = true) :
+    (targets : List Ty) → Ty.inhabitedAllGiven parameters inputs targets = true →
+      GroundTy.hasValueAll (Ty.evalAll naturals families indices targets) = true
+  | [], _ => by simp [Ty.evalAll, GroundTy.hasValueAll]
+  | target :: rest, written => by
+    rw [Ty.inhabitedAllGiven, Bool.and_eq_true] at written
+    rw [Ty.evalAll, GroundTy.hasValueAll, Bool.and_eq_true]
+    exact ⟨hasValue_of_inhabitedGiven has given target written.1,
+      hasValueAll_of_inhabitedGiven has given rest written.2⟩
+termination_by structural targets => targets
+
+theorem hasValueAny_of_inhabitedGiven
+    (has : ∀ position, parameters position = true → ∀ arguments : List Nat,
+      GroundTy.hasValue (families.getD position (fun _ => .tuple []) arguments) = true)
+    (given : GroundTy.hasValueAll (Ty.evalAll naturals families indices inputs) = true) :
+    (targets : List Ty) → Ty.inhabitedAnyGiven parameters inputs targets = true →
+      GroundTy.hasValueAny (Ty.evalAll naturals families indices targets) = true
+  | [], written => by simp [Ty.inhabitedAnyGiven] at written
+  | target :: rest, written => by
+    rw [Ty.inhabitedAnyGiven, Bool.or_eq_true] at written
+    rw [Ty.evalAll, GroundTy.hasValueAny, Bool.or_eq_true]
+    exact written.imp (hasValue_of_inhabitedGiven has given target)
+      (hasValueAny_of_inhabitedGiven has given rest)
+termination_by structural targets => targets
+
+end
+
+end
 
 end
 

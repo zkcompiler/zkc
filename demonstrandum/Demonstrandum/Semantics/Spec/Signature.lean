@@ -1,22 +1,14 @@
 module
 
 public import Demonstrandum.Substrate
-public import Demonstrandum.Semantics.Spec.Format
-public import Quod.Datum.Check.Vocabulary
-public import Quod.Datum.Def
-public import Quod.Datum.Ground.Facts
+public import Demonstrandum.Semantics.Spec.Interpretation
 
 /-!
-# The interpretation of a vocabulary and the one signature
+# The signature of code
 
-A library unit declares a vocabulary. Its interpretation gives each primitive type of the
-vocabulary a carrier and each function a typed meaning, in the order of the vocabulary's own
-list: there is a meaning for every declared function and no second copy of a declaration. A
-function that is declared without a domain condition has a total meaning. Whether a primitive
-type is a coin type is read from the vocabulary.
-
-There is one signature for all code: the operations, and the two exits. An operation is first
-order. A node of a process that is an operation holds the operation's declaration, its
+All code shares one signature with operations, the two written exits (reject and stop)
+and a fault for invalid execution. An operation is first order. A process node for an
+operation holds its declaration, its
 naturals, its types as ground types, and a value of each declared parameter, with one
 decidable fact: the node is admitted. The declaration is the one in scope of the vocabulary
 for its key; the static values are as many as declared, with a coin type where the
@@ -26,30 +18,6 @@ or on a loop index, and what answers an operation reads it by its key.
 
 The signature of an interface is the one signature at the keys of the interface.
 
-The vocabulary of a statement holds declarations of several units of a library. Each unit
-gives the meanings of its own functions over one assignment of carriers, and the
-meanings of the vocabulary's functions are found among them (`FunctionMeanings.ofUnits`). No function
-here joins two vocabularies: a vocabulary is data, and that it holds a unit's declarations is
-a fact computed on it (`Vocabulary.holds`). The core functions (the formats, a coin from
-bytes, the item of a sequence) mean the same in every model: no interpretation gives them and
-none can replace them. Each has a typed meaning here, as a unit's functions have: those of
-the formats and of a coin are made from the interpretation's formats of its primitive types
-(`Demonstrandum.Semantics.Spec.Format`), and a coin of a primitive type is read only where the
-vocabulary declares a coin type. A call finds a typed meaning in one way
-(`Interpretation.typed?`), and a key with none is a fault. Where the formats of the primitive
-types at a profile read back what they write (`Formats.readsBack`, a hypothesis that an
-interpretation does not carry), so does the format of every type of data
-(`Demonstrandum.Semantics.Format`).
-
-SKELETON: real. Owed: that the meaning of checked code has no operation outside its interface
-(with `eval`); that a kind of data as it is written holds, is asked at and answers data at
-every ground instance whose types are of its classes; the class of a function's family, which
-is declared and which nothing reads yet (a format is of data, and no check of a use says so:
-at a type that holds a handle a format writes nothing for the handle and reads nothing); a
-meaning of a function, and a read of a kind, only at the static values at which checked code
-uses it: both are total over all static values, so a vocabulary that passes the check may
-have no interpretation (a function of no parameter whose result is its type argument), and a
-law under an interpretation says nothing of such a vocabulary.
 -/
 
 namespace Demonstrandum
@@ -58,321 +26,54 @@ open Quod.Datum
 
 @[expose] public section
 
-/-! ## Static values -/
-
-/-- The values of the static parameters of a declaration at a use: its naturals, and each
-family as the ground type at each list of arguments. -/
-structure Statics where
-  naturals : List Nat
-  families : List (List Nat → GroundTy)
-
-/-- The static values of an operation: naturals and types. A type is a family that takes no
-argument. -/
-def Statics.ofTypes (naturals : List Nat) (types : List GroundTy) : Statics :=
-  ⟨naturals, types.map fun type _ => type⟩
-
-/-- The ground type of a type written over the static parameters of a declaration. -/
-abbrev Statics.ground (statics : Statics) (type : Ty) : GroundTy :=
-  type.eval statics.naturals statics.families []
-
-/-- The values of the declared parameters at static values: a tuple. -/
-abbrev Arguments (carrier : Carriers) (statics : Statics) (parameters : List Ty) : Type :=
-  ElAll carrier (Ty.evalAll statics.naturals statics.families [] parameters)
-
-/-- The values of a declared result or reply at static values. -/
-abbrev Result (carrier : Carriers) (statics : Statics) (result : Ty) : Type :=
-  El carrier (statics.ground result)
-
-/-! ## How a run ends with no value -/
-
-/-- The three ends of a run that has no value. Code asks for two of them, the exits of the
-datum: a rejection, which is the verdict false, and a stop, where a domain condition of the
-run failed (a guarded function outside its domain, a subtraction below zero in a natural of
-a value). The third is the
-interpreter's own: a *fault*, where the code or what it was given is not what a check of the
-written code and of its instance accepts (a position out of scope, a value of another form, a
-key with no declaration, an operation outside the interface, a count of naturals or of values
-that is not the declared one). No code asks for a fault, and a fault is what a check is to
-exclude at every natural and every typed value: where it is not known that a check can, the
-end is a stop. Both are no verdict. -/
-inductive Ending where
-  | reject
-  | stop
-  | fault
-  deriving DecidableEq
-
-/-- The end that an exit of the datum asks for. -/
-def Ending.ofExit : Exit → Ending
-  | .reject => .reject
-  | .stop => .stop
-
-/-- What is in scope, or a fault. -/
-def inScope {α : Type} : Option α → Except Ending α
-  | some value => .ok value
-  | none => .error .fault
-
-/-- What is in a domain, or a stop. -/
-def inDomain {α : Type} : Option α → Except Ending α
-  | some value => .ok value
-  | none => .error .stop
-
-/-! ## The interpretation of a vocabulary -/
-
-/-- What a function gives: a value; where it has a domain condition, perhaps none. -/
-def Outcome : Bool → Type → Type
-  | true, α => Option α
-  | false, α => α
-
-/-- An outcome as a value that may be none. -/
-def Outcome.toOption : {guarded : Bool} → {α : Type} → Outcome guarded α → Option α
-  | true, _, outcome => outcome
-  | false, _, outcome => some outcome
-
-/-- The typed meaning of a declared function: at static values, from the values of its
-parameters to its result. -/
-abbrev FunctionMeaning (carrier : Carriers) (declaration : FunctionDecl) : Type :=
-  (statics : Statics) → Arguments carrier statics declaration.parameters →
-    Outcome declaration.guarded (Result carrier statics declaration.result)
-
-/-- A meaning for each declaration of a list, in order. -/
-def FunctionMeanings (carrier : Carriers) : List FunctionDecl → Type
-  | [] => Unit
-  | declaration :: rest => FunctionMeaning carrier declaration × FunctionMeanings carrier rest
-
-/-- The declaration of a key in a list, with its meaning. -/
-def FunctionMeanings.find {carrier : Carriers} :
-    (declarations : List FunctionDecl) → FunctionMeanings carrier declarations → Key →
-      Option ((declaration : FunctionDecl) × FunctionMeaning carrier declaration)
-  | [], _, _ => none
-  | declaration :: rest, (meaning, others), key =>
-    if declaration.key = key then some ⟨declaration, meaning⟩
-    else FunctionMeanings.find rest others key
-
-/-- What gives the primitives of a vocabulary their meaning. The vocabulary is a checked one:
-what the check of a vocabulary decides is decided there and nowhere at a node. -/
-structure Interpretation (vocabulary : Vocabulary) where
-  /-- The vocabulary is one of a unit. -/
-  checked : vocabulary.check = .ok ()
-  carrier : Carriers
-  /-- Each primitive type has a value. -/
-  inhabited : ∀ key, Nonempty (carrier key)
-  /-- The meaning of each function of the vocabulary, in the vocabulary's order. -/
-  functions : FunctionMeanings carrier vocabulary.functions
-  /-- The primitive types as bytes. -/
-  formats : Formats carrier
-
-/-- The function of a key: its declaration in the vocabulary, with its meaning. -/
-def Interpretation.function? {vocabulary : Vocabulary} (I : Interpretation vocabulary)
-    (key : Key) : Option ((declaration : FunctionDecl) × FunctionMeaning I.carrier declaration) :=
-  FunctionMeanings.find vocabulary.functions I.functions key
-
-/-! ## The interpretation of a vocabulary from what the units give
-
-The vocabulary of a statement holds declarations of several units. Each unit gives the
-meanings of its own functions, over the one assignment of carriers. The meanings of the
-vocabulary's functions are found among them, declaration by declaration: nothing joins two
-vocabularies, and a declaration has a meaning only from the one unit that declares its key,
-as that declaration. -/
-
-/-- What a unit gives its functions: its declarations, and a meaning of each. -/
-structure Meanings (carrier : Carriers) where
-  declarations : List FunctionDecl
-  meanings : FunctionMeanings carrier declarations
-
-/-- The meaning that units give a declaration: that of the one unit that declares its key,
-where that unit declares it as this declaration. None where no unit declares the key, where
-two do, or where the one declares it otherwise. -/
-def Meanings.provide {carrier : Carriers} (units : List (Meanings carrier))
-    (declaration : FunctionDecl) : Option (FunctionMeaning carrier declaration) :=
-  match units.filterMap fun unit =>
-      FunctionMeanings.find unit.declarations unit.meanings declaration.key with
-  | [⟨found, meaning⟩] =>
-    if same : found = declaration then some (same ▸ meaning) else none
-  | _ => none
-
-/-- A meaning for each declaration of a list, from what the units give; none where a
-declaration has none. -/
-def FunctionMeanings.ofUnits {carrier : Carriers} (units : List (Meanings carrier)) :
-    (declarations : List FunctionDecl) → Option (FunctionMeanings carrier declarations)
-  | [] => some ()
-  | declaration :: rest =>
-    match Meanings.provide units declaration, FunctionMeanings.ofUnits units rest with
-    | some meaning, some others => some (meaning, others)
-    | _, _ => none
-
-/-- What a list of typed meanings finds is what the list of declarations finds. -/
-theorem FunctionMeanings.find_declaration {carrier : Carriers} :
-    (declarations : List FunctionDecl) → (meanings : FunctionMeanings carrier declarations) →
-    (key : Key) →
-      (FunctionMeanings.find declarations meanings key).map (·.1) =
-        declarations.find? (·.key = key)
-  | [], _, _ => rfl
-  | declaration :: rest, (_, others), key => by
-    by_cases same : declaration.key = key
-    · simp [FunctionMeanings.find, same]
-    · simp [FunctionMeanings.find, same, FunctionMeanings.find_declaration rest others key]
-
-/-! ## The core functions
-
-The same at every interpretation, and typed as a unit's functions are: those of the formats
-and of a coin from the interpretation's formats of the primitive types. -/
-
-/-- The item of a sequence at a position that is a value of the run. -/
-def sequenceItem (carrier : Carriers) : FunctionMeaning carrier Core.sequenceItem :=
-  fun _ arguments => arguments.1 arguments.2.1
-
-/-- The length that `sequence.get` declares, as terms: the position, the items after it, and
-one. -/
-private theorem sequenceGet_length :
-    ((Size.parameter 0).add (.parameter 1)).add (.literal 1) =
-      .mk [.mk 1 [] (.mk []), .mk 1 [.parameter 0] (.mk []), .mk 1 [.parameter 1] (.mk [])] := by
-  decide +kernel
-
-/-- The position that `sequence.get` reads is below the length that it declares. -/
-theorem sequenceGet_below (naturals : List Nat) :
-    naturals.getD 0 0 <
-      (((Size.parameter 0).add (.parameter 1)).add (.literal 1)).eval naturals [] := by
-  rw [sequenceGet_length]
-  simp only [Size.eval, Term.evalAll, Term.eval, Atom.evalAll, Atom.eval]
-  omega
-
-/-- The type of the item that `sequence.get` reads is the type that it declares for its
-result: the family at the items after the position and the position. -/
-theorem sequenceGet_item (statics : Statics) :
-    (Ty.parameter 0 [.index 1, .index 0]).eval statics.naturals statics.families
-        [statics.naturals.getD 0 0,
-          (((Size.parameter 0).add (.parameter 1)).add (.literal 1)).eval statics.naturals [] -
-            statics.naturals.getD 0 0 - 1] =
-      statics.ground Core.sequenceGet.result := by
-  have index : ∀ (depth : Nat) (indices : List Nat),
-      (Size.index depth).eval statics.naturals indices = indices.getD depth 0 := by
-    intro depth indices
-    simp [Size.index, Size.atom, Size.zero, Size.eval, Term.evalAll, Term.eval, Atom.evalAll,
-      Atom.eval]
-  have parameter : ∀ position : Nat,
-      (Size.parameter position).eval statics.naturals [] =
-        statics.naturals.getD position 0 := by
-    intro position
-    simp [Size.parameter, Size.atom, Size.zero, Size.eval, Term.evalAll, Term.eval,
-      Atom.evalAll, Atom.eval]
-  rw [sequenceGet_length]
-  simp only [Statics.ground, Core.sequenceGet, Ty.eval, List.map, index, parameter,
-    Size.eval, Term.evalAll, Term.eval, Atom.evalAll, Atom.eval, List.getD_cons_zero,
-    List.getD_cons_succ]
-  simp only [Nat.mul_one, Nat.one_mul, Nat.pow_zero, Nat.add_zero]
-  have after : 1 + (statics.naturals.getD 0 0 + statics.naturals.getD 1 0) -
-      statics.naturals.getD 0 0 - 1 = statics.naturals.getD 1 0 := by omega
-  rw [after]
-
-/-- The item of a sequence at a position that is known statically, where the item's type may
-depend on the position and on the number of items after it. The sequence has the position,
-the items after it and one more item, so the position is below its length. -/
-def sequenceGet (carrier : Carriers) : FunctionMeaning carrier Core.sequenceGet :=
-  fun statics arguments =>
-    cast (congrArg (El carrier) (sequenceGet_item statics))
-      (arguments.1 ⟨statics.naturals.getD 0 0, sequenceGet_below statics.naturals⟩)
-
-/-- The profile of a use of a format: its one natural, which says which format of each
-primitive type is meant. -/
-def Statics.profile (statics : Statics) : Nat :=
-  statics.naturals.getD 0 0
-
-/-- A value as bytes, in the format of its type at the profile. A handle is written as
-nothing. -/
-def formatWrite (carrier : Carriers) (formats : Formats carrier) :
-    FunctionMeaning carrier Core.formatWrite :=
-  fun statics arguments => ⟨(writeValue formats statics.profile _ arguments.1).toArray⟩
-
-/-- The value that a prefix of the bytes is the format of, with the bytes after it: the second
-case. The first case where no prefix of the bytes is the format of a value. -/
-def formatRead (carrier : Carriers) (formats : Formats carrier) :
-    FunctionMeaning carrier Core.formatRead :=
-  fun statics arguments =>
-    match readValue formats statics.profile _ arguments.1.data.toList with
-    | some (value, after) => .inr (.inl (value, ⟨after.toArray⟩, ()))
-    | _ => .inl ()
-
-/-- A coin of a coin type from the front of the bytes, given which primitive types are coin
-types: the second case. The first case where the bytes are too few or give no value. The
-bytes after the coin are not given. -/
-def coinDecode (carrier : Carriers) (formats : Formats carrier) (coin : Key → Bool) :
-    FunctionMeaning carrier Core.coinDecode :=
-  fun _ arguments =>
-    match readCoin formats coin _ arguments.1.data.toList with
-    | some (value, _) => .inr (.inl value)
-    | _ => .inl ()
-
-/-- The core functions, each with a typed meaning: all of them, in the order of the core
-vocabulary. -/
-abbrev typedCore : List FunctionDecl :=
-  [Core.coinDecode, Core.formatRead, Core.formatWrite, Core.sequenceGet, Core.sequenceItem]
-
-/-- Their meanings, from the formats of the primitive types and which of them are coin
-types. -/
-def typedCoreMeanings (carrier : Carriers) (formats : Formats carrier) (coin : Key → Bool) :
-    FunctionMeanings carrier typedCore :=
-  (coinDecode carrier formats coin, formatRead carrier formats, formatWrite carrier formats,
-    sequenceGet carrier, sequenceItem carrier, ())
-
-/-- The function of a key with a typed meaning: a core function, or the function of the
-vocabulary. A vocabulary declares no key of the core, so the order decides nothing. -/
-def Interpretation.typed? {vocabulary : Vocabulary} (I : Interpretation vocabulary)
-    (key : Key) : Option ((declaration : FunctionDecl) × FunctionMeaning I.carrier declaration) :=
-  (FunctionMeanings.find typedCore (typedCoreMeanings I.carrier I.formats vocabulary.coinType)
-    key).or (I.function? key)
-
-/-- A function on universal values, which is how the interpreter calls it. A function with a
-typed meaning is that meaning: the arguments are read at the declared types and the result
-is written back. A fault where the key has no typed meaning or an argument does not read; a
-stop where a guarded function has no value there. -/
-def Interpretation.apply {vocabulary : Vocabulary} (I : Interpretation vocabulary) (key : Key)
-    (statics : Statics) (arguments : List (Val I.carrier)) : Except Ending (Val I.carrier) :=
-  match I.typed? key with
-  | some ⟨_, meaning⟩ =>
-    (inScope (decodeAll I.carrier _ arguments)).bind fun typed =>
-      (inDomain (meaning statics typed).toOption).map (encode I.carrier _)
-  | none => .error .fault
-
 mutual
 
 /-- A ground type that has a value has one at every interpretation. -/
-theorem nonempty_of_hasValue {vocabulary : Vocabulary} (I : Interpretation vocabulary) :
-    (type : GroundTy) → GroundTy.hasValue type = true → Nonempty (El I.carrier type)
+theorem nonemptyAt {carrier : Carriers}
+    (inhabited : ∀ key, Nonempty (carrier key)) :
+    (type : GroundTy) → GroundTy.hasValue type = true → Nonempty (El carrier type)
   | .bool, _ => ⟨true⟩
   | .nat, _ => ⟨(0 : Nat)⟩
   | .bytes, _ => ⟨ByteArray.empty⟩
-  | .primitive key, _ => I.inhabited key
+  | .primitive key, _ => inhabited key
   | .handle _ _ _, _ => ⟨⟨0⟩⟩
   | .bounded bound, positive =>
     ⟨(⟨0, of_decide_eq_true (by simpa [GroundTy.hasValue] using positive)⟩ : Fin bound)⟩
   | .sequence length item, all =>
     Classical.nonempty_pi.mpr fun position =>
-      nonempty_of_hasValue I (item position)
+      nonemptyAt inhabited (item position)
         (everyPosition_eq_true.mp (by simpa [GroundTy.hasValue] using all) position)
-  | .tuple items, all => nonempty_of_hasValueAll I items (by simpa [GroundTy.hasValue] using all)
-  | .variant cases, any => nonempty_of_hasValueAny I cases (by simpa [GroundTy.hasValue] using any)
+  | .tuple items, all => nonemptyAtAll inhabited items (by simpa [GroundTy.hasValue] using all)
+  | .variant cases, any => nonemptyAtAny inhabited cases (by simpa [GroundTy.hasValue] using any)
 termination_by structural type => type
 
-theorem nonempty_of_hasValueAll {vocabulary : Vocabulary} (I : Interpretation vocabulary) :
-    (types : List GroundTy) → GroundTy.hasValueAll types = true → Nonempty (ElAll I.carrier types)
+theorem nonemptyAtAll {carrier : Carriers}
+    (inhabited : ∀ key, Nonempty (carrier key)) :
+    (types : List GroundTy) → GroundTy.hasValueAll types = true → Nonempty (ElAll carrier types)
   | [], _ => ⟨()⟩
   | type :: rest, all =>
     have both := Bool.and_eq_true_iff.mp (by simpa [GroundTy.hasValueAll] using all)
-    let ⟨first⟩ := nonempty_of_hasValue I type both.1
-    let ⟨others⟩ := nonempty_of_hasValueAll I rest both.2
+    let ⟨first⟩ := nonemptyAt inhabited type both.1
+    let ⟨others⟩ := nonemptyAtAll inhabited rest both.2
     ⟨(first, others)⟩
 termination_by structural types => types
 
-theorem nonempty_of_hasValueAny {vocabulary : Vocabulary} (I : Interpretation vocabulary) :
-    (types : List GroundTy) → GroundTy.hasValueAny types = true → Nonempty (ElAny I.carrier types)
+theorem nonemptyAtAny {carrier : Carriers}
+    (inhabited : ∀ key, Nonempty (carrier key)) :
+    (types : List GroundTy) → GroundTy.hasValueAny types = true → Nonempty (ElAny carrier types)
   | [], any => absurd any (by simp [GroundTy.hasValueAny])
   | type :: rest, any =>
     match Bool.or_eq_true_iff.mp (by simpa [GroundTy.hasValueAny] using any) with
-    | .inl first => let ⟨value⟩ := nonempty_of_hasValue I type first; ⟨.inl value⟩
-    | .inr other => let ⟨value⟩ := nonempty_of_hasValueAny I rest other; ⟨.inr value⟩
+    | .inl first => let ⟨value⟩ := nonemptyAt inhabited type first; ⟨.inl value⟩
+    | .inr other => let ⟨value⟩ := nonemptyAtAny inhabited rest other; ⟨.inr value⟩
 termination_by structural types => types
 
 end
+
+/-- The carrier assignment of an interpretation inhabits every primitive type. -/
+theorem nonempty_of_hasValue {vocabulary : Vocabulary} (I : Interpretation vocabulary)
+    (type : GroundTy) (has : type.hasValue = true) : Nonempty (El I.carrier type) :=
+  nonemptyAt I.inhabited type has
 
 /-! ## The one signature -/
 
@@ -392,6 +93,18 @@ def admitsTypes (coin : Key → Bool) : List TypeClass → List GroundTy → Boo
   | [], [] => true
   | bound :: bounds, type :: types => ofClass coin bound type && admitsTypes coin bounds types
   | _, _ => false
+
+/-- Ground types that are admitted as the type parameters of an operation are as many as the
+operation declares. -/
+theorem length_of_admitsTypes {coin : Key → Bool} :
+    (bounds : List TypeClass) → (types : List GroundTy) → admitsTypes coin bounds types = true →
+      types.length = bounds.length
+  | [], [], _ => rfl
+  | _ :: bounds, _ :: types, admitted => by
+    simp only [admitsTypes, Bool.and_eq_true] at admitted
+    simp only [List.length_cons, length_of_admitsTypes bounds types admitted.2]
+  | [], _ :: _, admitted => by simp [admitsTypes] at admitted
+  | _ :: _, [], admitted => by simp [admitsTypes] at admitted
 
 /-- Whether a declaration at static values is a node over a vocabulary: the declaration is
 the one in scope for its key, the naturals are as many as declared, the types are admitted,

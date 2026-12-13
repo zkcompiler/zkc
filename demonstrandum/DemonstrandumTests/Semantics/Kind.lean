@@ -5,7 +5,7 @@ import DemonstrandumTests.Support.Unwritten
 import Demonstrandum.Semantics.Kind
 
 /-! The read of a kind of oracle message: the typed meaning of the function that the kind
-names, total at every label, and what a call of the same key computes. -/
+names, total at every admitted label, and what a call of the same key computes. -/
 
 namespace DemonstrandumTests.Semantics.Kind
 
@@ -51,14 +51,43 @@ section Any
 variable (I : Interpretation vocabulary)
 
 example (items : Fin 3 → Nat) (position : Fin 3) :
-    I.read ⟨key% "table", [3], [.nat]⟩ items position = items position := rfl
+    I.read ⟨key% "table", [3], [.nat]⟩ items ⟨position, rfl⟩ = items position := rfl
 
 -- The label decides the types: the same kind at Booleans.
 example (items : Fin 2 → Bool) (position : Fin 2) :
-    I.read ⟨key% "table", [2], [.bool]⟩ items position = items position := rfl
+    I.read ⟨key% "table", [2], [.bool]⟩ items ⟨position, rfl⟩ = items position := rfl
 
 -- A label of no kind of the vocabulary has no position, so nothing is read at it.
 example : PositionOf I ⟨key% "absent", [], []⟩ = Empty := rfl
+
+-- Type reduction is independent of admission, even for an arbitrary row or a long one.
+example (row : GroundTy) : PositionOf I ⟨table.key, [3], [row]⟩ = Fin 3 := rfl
+example (row : GroundTy) : AnswerOf I ⟨table.key, [3], [row]⟩ = El I.carrier row := rfl
+example (row : GroundTy) : PayloadOf I ⟨table.key, [3], [row]⟩ =
+    (Fin 3 → El I.carrier row) := rfl
+example : PositionOf I ⟨table.key, [3], [.sequence 1048576 fun _ => .bool]⟩ = Fin 3 := rfl
+
+-- The very same symbolic row works during a read and during the extraction of a
+-- query. Neither needs to recompute the class of a supplied type.
+example (row : GroundTy)
+    (admitted : (OracleLabel.mk table.key [3] [row]).admitted vocabulary = true)
+    (items : Fin 3 → El I.carrier row) (index : Fin 3) :
+    I.read ⟨table.key, [3], [row]⟩ items ⟨index, admitted⟩ = items index := rfl
+
+example (row : GroundTy) (name : Nat)
+    (admitted : admits vocabulary (table.operation .query) [3] [row] = true) :
+    let op : Operation I :=
+      ⟨table.operation .query, [3], [row], admitted, (⟨name⟩, (2 : Fin 3), ())⟩
+    op.query? = some ⟨⟨table.key, [3], [row]⟩, name, (2 : Fin 3), op.admitted_query rfl⟩ := rfl
+
+-- A position can be well typed at a label that cannot be queried.
+example : (OracleLabel.mk table.key [] [.nat]).admitted vocabulary = false := rfl
+example : (OracleLabel.mk table.key [3] [.nat, .nat]).admitted vocabulary = false := rfl
+example : (OracleLabel.mk table.key [3] [.variant []]).admitted vocabulary = false := rfl
+example : (OracleLabel.mk table.key [3] [.handle key% "word" [1] []]).admitted vocabulary =
+    false := rfl
+example : IsEmpty (QueryPosition I ⟨table.key, [3], [.variant []]⟩) :=
+  ⟨fun position => Bool.false_ne_true position.property⟩
 
 -- A call of the read's key on what is written is the read written: for a table, the core
 -- function of an item.
@@ -67,7 +96,7 @@ example (items : Fin 3 → Nat) (position : Fin 3) :
         [encode I.carrier (.sequence 3 fun _ => .nat) items, encode I.carrier (.bounded 3) position] =
       .ok (.nat (items position)) :=
   I.apply_read table (Vocabulary.reads_of_check (key := key% "table") I.checked rfl)
-    (Statics.ofTypes [3] [.nat]) items position
+    (naturals := [3]) (types := [.nat]) ⟨rfl, rfl, rfl⟩ items position
 
 end Any
 
@@ -79,25 +108,25 @@ def interpretation : Interpretation vocabulary where
   carrier := fun _ => Unit
   inhabited := fun _ => ⟨()⟩
   functions :=
-    ((fun statics arguments =>
-        arguments.1 ⟨(Size.parameter 0).eval statics.naturals [] - 1 - arguments.2.1.val,
+    ((.total fun statics arguments =>
+        arguments.1 ⟨(Size.parameter 0).eval statics.values.naturals [] - 1 - arguments.2.1.val,
           by have below := arguments.2.1.isLt; omega⟩ :
       FunctionMeaning (fun _ => Unit) wordLast), ())
   formats := DemonstrandumTests.unwritten _
 
 -- The read of a word is the unit's function, and not the item at the position.
 example (bits : Fin 3 → Bool) :
-    interpretation.read ⟨key% "word", [3], []⟩ bits (0 : Fin 3) = bits 2 := rfl
+    interpretation.read ⟨key% "word", [3], []⟩ bits ⟨(0 : Fin 3), rfl⟩ = bits 2 := rfl
 example (bits : Fin 3 → Bool) :
-    interpretation.read ⟨key% "word", [3], []⟩ bits (2 : Fin 3) = bits 0 := rfl
+    interpretation.read ⟨key% "word", [3], []⟩ bits ⟨(2 : Fin 3), rfl⟩ = bits 0 := rfl
 
 -- A call of the key is that read.
 example (bits : Fin 3 → Bool) :
     interpretation.apply key% "word.last" (Statics.ofTypes [3] [])
         [encode _ (.sequence 3 fun _ => .bool) bits, encode _ (.bounded 3) (0 : Fin 3)] =
       .ok (.bool (bits 2)) :=
-  interpretation.apply_read word (Vocabulary.reads_of_check (key := key% "word") rfl rfl)
-    (Statics.ofTypes [3] []) bits (0 : Fin 3)
+  interpretation.apply_read word (Vocabulary.reads_of_check (key := key% "word") interpretation.checked rfl)
+    (naturals := [3]) (types := []) ⟨rfl, rfl, rfl⟩ bits (0 : Fin 3)
 
 /-! ## The core functions of a sequence -/
 

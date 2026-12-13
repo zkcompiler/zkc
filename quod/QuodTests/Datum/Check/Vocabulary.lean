@@ -145,6 +145,75 @@ example : (⟨[], [function key% "void.at" [.bool, .nat] (.variant [])], [],
     [⟨key% "void", ⟨0, []⟩, .bool, .nat, .variant [], key% "void.at"⟩]⟩ : Vocabulary).check =
     .error (.type "answer") := by decide +kernel
 
+-- No item is required to produce a sequence of length zero. Its type must still be in scope.
+def emptyRow : Ty := .sequence (.bounded (.literal 0)) (.literal 0)
+
+example : (⟨[], [], [⟨.declared key% "empty", ⟨0, []⟩, [], emptyRow⟩], []⟩ :
+    Vocabulary).check = .ok () := by decide +kernel
+example : (⟨[], [], [⟨.declared key% "empty", ⟨0, []⟩, [],
+    .sequence (.bounded (.parameter 0)) (.literal 0)⟩], []⟩ : Vocabulary).check =
+    .error (.scope "operation") := by decide +kernel
+example : (⟨[], [function key% "rows.at" [.bool, .nat] emptyRow], [],
+    [⟨key% "rows", ⟨0, []⟩, .bool, .nat, emptyRow, key% "rows.at"⟩]⟩ : Vocabulary).check =
+    .ok () := by decide +kernel
+
+/-! ## The domain of a function -/
+
+/-- Choose a bounded natural at a symbolic bound. -/
+def chooseBounded : FunctionDecl :=
+  ⟨key% "choose", ⟨1, []⟩, [], .bounded (.parameter 0), false, false⟩
+
+def alone (declaration : FunctionDecl) : Vocabulary := ⟨[], [declaration], [], []⟩
+
+-- No value is available at zero, even though the type is in scope.
+example : (alone chooseBounded).check = .error (.type "function result") := by decide +kernel
+example : (alone { chooseBounded with result := .variant [] }).check =
+    .error (.type "function result") := by decide +kernel
+
+-- A guard, a positive bound or a supplied value justifies the domain.
+example : (alone { chooseBounded with guarded := true }).check = .ok () := by decide +kernel
+example : (alone { chooseBounded with result := .bounded ((Size.parameter 0).add (.literal 1)) }
+    ).check = .ok () := by decide +kernel
+example : (alone { chooseBounded with parameters := [chooseBounded.result] }).check = .ok () :=
+  by decide +kernel
+
+-- A different parameter type need not witness the result.
+example : (alone { chooseBounded with parameters := [.bounded (.literal 1)] }).check =
+    .error (.type "function result") := by decide +kernel
+
+/-- At a symbolic bound a supplied index can be paired with a bit, projected out
+of a tuple or used to construct one case of a variant. -/
+def withIndex (arguments : List Ty) (output : Ty) : FunctionDecl :=
+  { chooseBounded with parameters := arguments, result := output }
+
+def index : Ty := chooseBounded.result
+
+example : (alone (withIndex [index] (.tuple [.bool, index]))).check = .ok () := by decide +kernel
+example : (alone (withIndex [.tuple [.bool, index]] index)).check = .ok () := by decide +kernel
+example : (alone (withIndex [index] (.variant [index, .variant []]))).check = .ok () :=
+  by decide +kernel
+example : (alone (withIndex [.variant [index, .tuple [index]]] index)).check = .ok () :=
+  by decide +kernel
+example : (alone (withIndex [] (.sequence index (.literal 0)))).check = .ok () := by decide +kernel
+
+-- Nesting and symbolic lengths preserve an unconditional witness for the item.
+example : (alone (withIndex [] (.sequence (.sequence index (.literal 0)) (.literal 2)))).check =
+    .ok () := by decide +kernel
+example : (alone (withIndex [] (.sequence (.sequence index (.literal 1)) (.literal 2)))).check =
+    .error (.type "function result") := by decide +kernel
+example (size : Size) : (Ty.sequence .bool size).inhabitedGiven (fun _ => false) [] = true := rfl
+
+-- A variant can supply a different case. A sequence can be empty. Neither
+-- argument here gives an index at a bound of zero.
+example : (alone (withIndex [.variant [.bool, index]] index)).check =
+    .error (.type "function result") := by decide +kernel
+example : (alone (withIndex [.sequence index (.literal 0)] index)).check =
+    .error (.type "function result") := by decide +kernel
+example : (alone (withIndex [] (.tuple [.bool, index]))).check =
+    .error (.type "function result") := by decide +kernel
+example : (alone (withIndex [] (.sequence index (.literal 1)))).check =
+    .error (.type "function result") := by decide +kernel
+
 /-! ## The read of a kind
 
 A kind names the function by which an answer is read from what was sent: a function in

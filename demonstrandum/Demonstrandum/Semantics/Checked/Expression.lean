@@ -1,5 +1,6 @@
 module
 
+import Demonstrandum.Semantics.Checked.Function
 import Demonstrandum.Semantics.Checked.Reads
 import Demonstrandum.Semantics.Types.Instantiate
 import Demonstrandum.Semantics.Checked.Strict
@@ -31,83 +32,6 @@ public section
 
 variable {vocabulary : Vocabulary} (I : Interpretation vocabulary)
 
-/-! ## The function of a key -/
-
-/-- The function with a typed meaning at a key is the function in scope of the
-interpretation's vocabulary. -/
-theorem Interpretation.typed?_declaration (key : Key) :
-    (I.typed? key).map (·.1) = vocabulary.functionInScope? key := by
-  have core := FunctionMeanings.find_declaration typedCore
-    (typedCoreMeanings I.carrier I.formats vocabulary.coinType) key
-  have own := FunctionMeanings.find_declaration vocabulary.functions I.functions key
-  unfold Interpretation.typed? Vocabulary.functionInScope? Interpretation.function?
-  unfold Vocabulary.function?
-  rw [← typedCore_eq_core, ← core, ← own]
-  cases FunctionMeanings.find typedCore
-    (typedCoreMeanings I.carrier I.formats vocabulary.coinType) key <;> rfl
-
-/-- A function in scope of the interpretation's vocabulary has a typed meaning, with that
-declaration. -/
-theorem Interpretation.typed?_of_functionInScope? {key : Key} {declaration : FunctionDecl}
-    (found : vocabulary.functionInScope? key = some declaration) :
-    ∃ meaning, I.typed? key = some ⟨declaration, meaning⟩ := by
-  have law := I.typed?_declaration key
-  rw [found] at law
-  cases typed : I.typed? key with
-  | none => simp [typed] at law
-  | some entry =>
-    obtain ⟨same, meaning⟩ := entry
-    simp only [typed, Option.map_some, Option.some.injEq] at law
-    subst law
-    exact ⟨meaning, rfl⟩
-
-include I in
-/-- The types of a function in scope of the interpretation's vocabulary are written over the
-function's own static parameters: the vocabulary is a checked one, and the core passes the
-same rule. -/
-theorem Interpretation.functionInScope?_scoped {key : Key} {declaration : FunctionDecl}
-    (found : vocabulary.functionInScope? key = some declaration) :
-    (declaration.result :: declaration.parameters).all
-      (·.wellScoped declaration.statics.naturals
-        (declaration.statics.families.map (·.arity)) 0) = true := by
-  have scopedOf : ∀ functions : Vocabulary, declaration ∈ functions.functions →
-      (∀ rule ∈ functions.formRules, rule.1 = true) →
-      (declaration.result :: declaration.parameters).all
-        (·.wellScoped declaration.statics.naturals
-          (declaration.statics.families.map (·.arity)) 0) = true := by
-    intro functions member rules
-    have rule := rules (functions.functions.all fun declaration =>
-        (declaration.result :: declaration.parameters).all
-          (functions.forms declaration.statics.naturals declaration.statics.families 0),
-        .scope "function")
-      (by simp [Vocabulary.formRules])
-    exact Vocabulary.wellScoped_of_formsAll (List.all_eq_true.mp rule declaration member)
-  unfold Vocabulary.functionInScope? at found
-  cases core : Core.vocabulary.function? key with
-  | some first =>
-    rw [core, Option.some_or, Option.some.injEq] at found
-    subst found
-    exact scopedOf Core.vocabulary (List.mem_of_find?_eq_some core)
-      (holds_of_firstRefused _ (rfl : Core.vocabulary.wellFormed = .ok ()))
-  | none =>
-    rw [core, Option.none_or] at found
-    exact scopedOf vocabulary (List.mem_of_find?_eq_some found)
-      fun rule member => holds_of_firstRefused _ I.checked rule (List.mem_append_left _ member)
-
-/-- A function with a typed meaning, on values that read at its parameters, is its typed
-meaning at what they read as. -/
-theorem Interpretation.apply_of_decodeAll {key : Key} {declaration : FunctionDecl}
-    {meaning : FunctionMeaning I.carrier declaration}
-    (found : I.typed? key = some ⟨declaration, meaning⟩) (statics : Statics)
-    (arguments : List (Val I.carrier)) (typed : Arguments I.carrier statics declaration.parameters)
-    (decoded : decodeAll I.carrier _ arguments = some typed) :
-    I.apply key statics arguments =
-      (inDomain (meaning statics typed).toOption).map (encode I.carrier _) := by
-  unfold Interpretation.apply
-  simp only [found]
-  rw [decoded]
-  rfl
-
 /-! ## The law of a checked expression -/
 
 /-- A result of the interpreter that ends with no fault, and gives a value that `good` holds
@@ -119,8 +43,8 @@ private def EndsWell {α : Type} (good : α → Prop) : Except Ending α → Pro
 /-- A checked expression, at values that read at the types in scope and at naturals as many
 as the place's, in an interpretation whose vocabulary holds the place's, ends well. -/
 private theorem evalExpression_endsWell (place : Place) (environment : Environment I)
-    (naturals : List Nat) (holds : vocabulary.holds place.vocabulary = true)
-    (count : naturals.length = place.naturals) (indices : List Nat) (context : List Ty)
+    (naturals : List Nat) {bindings : List (List OperationKey)}
+    (fits : Fits I place bindings environment naturals) (indices : List Nat) (context : List Ty)
     (values : List (Val I.carrier)) (type : Ty)
     (typed : ReadsAll I (groundAll naturals environment.families indices context) values) :
     (expression : Expression) →
@@ -138,13 +62,18 @@ private theorem evalExpression_endsWell (place : Place) (environment : Environme
           .scope "static naturals") (by simp [Place.staticRules])
       have naturalsScoped :
           statics.naturals.all (·.wellScoped naturals.length indices.length) = true := by
-        rw [count]
+        rw [fits.naturals]
         exact Place.wellScoped_of_sizesAll (rules (statics.naturals.all
           (place.sizes indices.length), .scope "static natural") (by simp [Place.staticRules]))
       have familiesCount :
           statics.families.length = declaration.statics.families.length := by
         simpa using rules (statics.families.length == declaration.statics.families.length,
           .scope "static families") (by simp [Place.staticRules])
+      have familiesChecked := rules
+        ((declaration.statics.families.zip statics.families).all (fun entry =>
+          place.scopes (indices.length + entry.1.arity) entry.2 &&
+            entry.1.bound.admitsWritten place.vocabulary.coinType place.classes entry.2),
+          .type "static family") (by simp [Place.staticRules])
       have argumentsTyped : typesAt context arguments = some (declaration.parameters.map
           (Ty.instantiate statics.naturals statics.families)) := by
         simpa using rules (typesAt context arguments == some (declaration.parameters.map
@@ -153,7 +82,7 @@ private theorem evalExpression_endsWell (place : Place) (environment : Environme
           type = Ty.instantiate statics.naturals statics.families declaration.result := by
         simpa using rules (type == Ty.instantiate statics.naturals statics.families
           declaration.result, .type "result") (by simp)
-      have inScopeHere := Vocabulary.functionInScope?_of_holds holds declared
+      have inScopeHere := Vocabulary.functionInScope?_of_holds fits.holds declared
       obtain ⟨meaning, typedMeaning⟩ := I.typed?_of_functionInScope? inScopeHere
       have closed := I.functionInScope?_scoped inScopeHere
       rw [List.all_cons, Bool.and_eq_true] at closed
@@ -173,22 +102,28 @@ private theorem evalExpression_endsWell (place : Place) (environment : Environme
         simp only [groundAll]
         rw [← Ty.evalAll_eq_map, evalAll_instantiate _ _ _ _
           (by rw [Ty.wellScopedAll_eq_all, naturalsCount]; exact closed.2) arities]
-      rw [groundArguments] at foundReads
+      let actual : Statics := ⟨statics.naturals.map (·.eval naturals indices),
+        statics.families.map (Ty.family naturals environment.families indices)⟩
+      have shape : actual.fits declaration.statics = true := by
+        simp [actual, Statics.fits, naturalsCount, familiesCount]
+      rw [groundArguments.trans (Statics.groundAll_declared shape closed.2)] at foundReads
       obtain ⟨typedArguments, decoded⟩ := Option.isSome_iff_exists.mp foundReads
-      rw [I.apply_of_decodeAll typedMeaning _ found typedArguments decoded]
-      cases outcome : (meaning ⟨statics.naturals.map (·.eval naturals indices),
-          statics.families.map (Ty.family naturals environment.families indices)⟩
-          typedArguments).toOption with
+      rw [I.apply_of_decodeAll typedMeaning actual shape found typedArguments decoded]
+      unfold FunctionMeaning.finish
+      cases outcome : meaning.run (actual.declared declaration.statics shape) typedArguments with
       | none =>
-        simp only [inDomain, Except.map, EndsWell]
-        nofun
+        cases guarded : declaration.guarded with
+        | true => simp [inDomain, Except.map, EndsWell]
+        | false =>
+          have returns := meaning.returns_of_canReturn (I.canReturn_of_functionInScope? inScopeHere)
+            guarded (Statics.declared_hasValues shape (fun i xs _ =>
+              hasValue_of_staticFamilies fits indices _ _ familiesCount familiesChecked
+                i.val (by simp) xs)) typedArguments
+          simp [outcome] at returns
       | some result =>
-        simp only [inDomain, Except.map, EndsWell]
         have resultType : type.eval naturals environment.families indices =
-            Statics.ground ⟨statics.naturals.map (·.eval naturals indices),
-              statics.families.map (Ty.family naturals environment.families indices)⟩
-              declaration.result := by
-          rw [resultTyped, eval_instantiate _ _ _ _
+            (actual.declared declaration.statics shape).values.ground declaration.result := by
+          rw [← Statics.ground_declared shape closed.1, resultTyped, eval_instantiate _ _ _ _
             (by rw [naturalsCount]; exact closed.1) arities]
         rw [resultType]
         exact reads_encode I _ result
@@ -196,7 +131,7 @@ private theorem evalExpression_endsWell (place : Place) (environment : Environme
     simp only [Place.checkExpression] at checked
     have rules := holds_of_firstRefused _ checked
     have within : value.wellScoped naturals.length indices.length = true := by
-      rw [count]
+      rw [fits.naturals]
       exact rules (value.wellScoped place.naturals indices.length, .scope "natural") (by simp)
     have isNatural : type = .nat := by
       simpa using rules (type == .nat, .type "natural") (by simp)
@@ -320,7 +255,7 @@ theorem checkExpression_safe (place : Place) (bindings : List (List OperationKey
       which ≠ .fault) ∧
     ∀ value, evalExpression I environment naturals indices values expression = .ok value →
       Reads I (type.eval naturals environment.families indices) value :=
-  have ends := evalExpression_endsWell I place environment naturals fits.holds fits.naturals
+  have ends := evalExpression_endsWell I place environment naturals fits
     indices context values type typed expression checked
   ⟨fun which gives => by rw [gives] at ends; exact ends,
     fun value gives => by rw [gives] at ends; exact ends⟩

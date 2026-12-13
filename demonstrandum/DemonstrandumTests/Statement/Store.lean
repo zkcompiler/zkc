@@ -2,7 +2,9 @@ module
 
 import Demonstrandum.Statement.Model
 import Demonstrandum.Semantics.Run
+import Demonstrandum.Semantics.Kind
 import Demonstrandum.Bridge.Reading
+import Demonstrandum.Bridge.Store
 import DemonstrandumTests.Support.Unwritten
 import DemonstrandumTests.Support.KernelRfl
 
@@ -42,8 +44,8 @@ def interpretation : Interpretation vocabulary where
   carrier := fun _ => Unit
   inhabited := fun _ => ⟨()⟩
   functions :=
-    ((fun statics arguments =>
-        arguments.1 ⟨(Size.parameter 0).eval statics.naturals [] - 1 - arguments.2.1.val,
+    ((.total fun statics arguments =>
+        arguments.1 ⟨(Size.parameter 0).eval statics.values.naturals [] - 1 - arguments.2.1.val,
           by have below := arguments.2.1.isLt; omega⟩ :
       FunctionMeaning (fun _ => Unit) wordLast), ())
   formats := DemonstrandumTests.unwritten _
@@ -67,6 +69,17 @@ def askWord (handle : Handle key% "word" [3] []) (index : Fin 3) : Operation int
 def askTable (handle : Handle key% "table" [2] [.nat]) (index : Fin 2) :
     Operation interpretation :=
   ⟨table.operation .query, [2], [.nat], rfl, (handle, index, ())⟩
+
+-- A receipt keeps both static arguments, including the element type of the table.
+example (n : Nat) (type : GroundTy) (data : ofClass vocabulary.coinType .data type = true) :
+    let receipt : Operation interpretation :=
+      ⟨table.operation .receive, [n], [type], by
+        change true && true && (ofClass vocabulary.coinType .data type && true) && true = true
+        rw [data]
+        rfl, ()⟩
+    receipt.reply = .handle key% "table" [n] [type] := by
+  intro receipt
+  exact receipt.receive_shape (key := key% "table") rfl
 
 /-- Two messages of two labels are sent, and the second is asked before the first. -/
 def run (bits : Fin 3 → Bool) (items : Fin 2 → Nat) : Process interpretation (Nat × Bool) := do
@@ -105,23 +118,28 @@ example (bits : Fin 3 → Bool) (items : Fin 2 → Nat) :
 -- A query is read at the label of the handle that asks. A name of a message of another
 -- label, at another length of the same kind, or of no message, has no answer to be read.
 example (bits : Fin 3 → Bool) (items : Fin 2 → Nat) :
-    Sent.answer interpretation (sent bits items) ⟨key% "table", [2], [.nat]⟩ 1 (.nat 0) =
+    (OracleQuery.ofValue interpretation ⟨key% "table", [2], [.nat]⟩ rfl 1 (.nat 0)).bind
+      (Sent.answer interpretation (sent bits items)) =
       some (.nat (items 0)) := by
   kernel_rfl
 example (bits : Fin 3 → Bool) (items : Fin 2 → Nat) :
-    Sent.answer interpretation (sent bits items) ⟨key% "table", [2], [.nat]⟩ 0 (.nat 0) =
+    (OracleQuery.ofValue interpretation ⟨key% "table", [2], [.nat]⟩ rfl 0 (.nat 0)).bind
+      (Sent.answer interpretation (sent bits items)) =
       none := by
   kernel_rfl
 example (bits : Fin 3 → Bool) (items : Fin 2 → Nat) :
-    Sent.answer interpretation (sent bits items) ⟨key% "word", [2], []⟩ 0 (.nat 0) = none := by
+    (OracleQuery.ofValue interpretation ⟨key% "word", [2], []⟩ rfl 0 (.nat 0)).bind
+      (Sent.answer interpretation (sent bits items)) = none := by
   kernel_rfl
 example (bits : Fin 3 → Bool) (items : Fin 2 → Nat) :
-    Sent.answer interpretation (sent bits items) ⟨key% "word", [3], []⟩ 2 (.nat 0) = none := by
+    (OracleQuery.ofValue interpretation ⟨key% "word", [3], []⟩ rfl 2 (.nat 0)).bind
+      (Sent.answer interpretation (sent bits items)) = none := by
   kernel_rfl
 
 -- A position that is not one of the label has no answer either.
 example (bits : Fin 3 → Bool) (items : Fin 2 → Nat) :
-    Sent.answer interpretation (sent bits items) ⟨key% "word", [3], []⟩ 0 (.nat 3) = none := by
+    (OracleQuery.ofValue interpretation ⟨key% "word", [3], []⟩ rfl 0 (.nat 3)).bind
+      (Sent.answer interpretation (sent bits items)) = none := by
   kernel_rfl
 
 /-! ## A run of two sides
