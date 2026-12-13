@@ -30,6 +30,7 @@ import Demonstrandum.Theory.StateRestoration.Bound
 import Demonstrandum.Theory.StateRestoration.TableRuns
 import Demonstrandum.Bridge.Worlds
 import Demonstrandum.Bridge.Store
+import Demonstrandum.Bridge.Verdict
 import Demonstrandum.Semantics.Branch
 import Demonstrandum.Semantics.Exits
 import Demonstrandum.Semantics.Spec.Cost

@@ -26,10 +26,8 @@ the sides by a schedule: what happens next is what the side that asks needs.
 
 A send and its getting are one event, and so is what is said in public with its hearing by
 every other side: no value waits on a channel. So a side that sends before the other side is
-at the node that gets it is out of turn. A run in which values wait is not modelled. Nothing
-is lost for the programs of one description, which take their steps in one order; and a
-player gains nothing by a send that waits, since the side that gets it reads it only when it
-is at that node.
+at the node that gets it is out of turn. A run in which values wait is outside this model.
+Using this run for a buffered deployment would require a separate comparison.
 
 Two nodes that do not meet end the run by a rejection, and so does a node toward a side that
 has ended: a side that is asked out of turn rejects. What a side hears is read at the type of
@@ -53,10 +51,14 @@ that asks come first. So the run of the programs of several sets of roles of a d
 and the program of their union may differ in the order of the sides' own operations, and are
 not equal as processes.
 
-SKELETON: real. Owed, with the interpreter: the law that relates the two, for programs of
-one description. It is an equality of outcomes: under every world whose answers to the own
-operations of the sides commute, the run of the programs and the program of the union have
-the same outcome.
+The order also determines which exit is observed. Even with no further operations, one
+side may stop before another rejects. Commuting the answers to operations cannot settle
+that case. Two checked descriptions can even agree on the signature, the decision and
+each single-role program while disagreeing on the verdict of the combined program.
+A comparison of projections must specify which observations it preserves,
+including the correspondence of results on acceptance. In a game that counts a missing
+verdict for the adversary, preserving acceptance alone is insufficient. See
+`Demonstrandum.Bridge.Verdict` for the additional event to bound on coupled runs.
 -/
 
 namespace Demonstrandum

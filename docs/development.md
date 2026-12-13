@@ -142,6 +142,7 @@ The folders of `Quod`, each importing only the ones above it:
 | `Demonstrandum.Theory.StateRestoration.Bound` | the route from round by round to state restoration, proved |
 | `Demonstrandum.Theory.Route.Carried` | a game carried onto another by a translation of its queries, a map of states and a map of what a player gives: the two plays are one, and a player within a budget is carried within a budget of the other game's classes; a handler under a world as one handler; the advantage of a search game as its play and its referee |
 | `Demonstrandum.Bridge.Store` | a send appends its own payload and returns its handle, and a query at a stored name of the same label returns the reader’s answer without changing the store |
+| `Demonstrandum.Bridge.Verdict` | transferring non-rejection on coupled runs, including the loss when one side stops or faults where the other rejects |
 | `Demonstrandum.Bridge.Worlds` | the equations of one operation through a world: two worlds side by side, a narrowed world, a world through a lens, a process kept to its interface, and a run with exits |
 | `Demonstrandum.Theory.Line.Route` | the route of a line, from the non-interactive game to state restoration, proved by carrying the first game onto the second |
 | `Demonstrandum.Theory.Oracle.Salt` | the round-by-round record of an ideal interaction at every salt, with the lemmas that neither the hearing process nor the decision reads a salt |
