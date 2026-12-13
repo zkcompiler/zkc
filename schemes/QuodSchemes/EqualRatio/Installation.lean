@@ -30,7 +30,11 @@ variable [Fintype F]
 theorem covered (position : Fin (scheme (Fintype.card F)).goals.length) :
     (model F).coversGoal (scheme (Fintype.card F)) position = true := by
   change Fin 2 at position
-  fin_cases position <;> rfl
+  fin_cases position
+  · refine Bool.and_eq_true_iff.mpr ⟨Bool.and_eq_true_iff.mpr ⟨rfl, ?_⟩, rfl⟩
+    change (true && (ratioTerms [] (.literal 1) (.literal (Fintype.card F))).isSome) = true
+    simp [ratioTerms, NatExpr.eval?, Fintype.card_ne_zero]
+  · rfl
 
 theorem selected (position : Fin (scheme (Fintype.card F)).goals.length) :
     (assembly F).select request (scheme (Fintype.card F)) position = some (model F) :=

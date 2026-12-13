@@ -144,6 +144,43 @@ theorem Model.game_of_covered (m : Model v)
     exact nonemptyAtAll m.interpretation.inhabited [.bytes, i.claim, i.witness]
       (by simp [GroundTy.hasValueAll, GroundTy.hasValue, claim, witness])
 
+private theorem covered_error {ns : List Nat} {classes : List Key} {e : Error}
+    (ok : Model.coversError ns classes e = true) (budget other : Budget)
+    (same : ∀ key ∈ classes, budget key = other key) :
+    ∃ value, errorAt ns budget [] e = some value ∧ errorAt ns other [] e = some value := by
+  induction e with
+  | ratio numerator denominator =>
+    obtain ⟨⟨top, bottom⟩, terms⟩ := Option.isSome_iff_exists.mp
+      (show (ratioTerms ns numerator denominator).isSome = true from ok)
+    exact ⟨(top : ENNReal) / (bottom : ENNReal), by simp [errorAt, terms], by simp [errorAt, terms]⟩
+  | count key =>
+    have mem : key ∈ classes := by simpa [Model.coversError] using ok
+    exact ⟨(budget key : ENNReal), rfl, by rw [same key mem]; rfl⟩
+  | advantage => contradiction
+  | add left right l r | mul left right l r =>
+    obtain ⟨hl, hr⟩ := Bool.and_eq_true_iff.mp ok
+    obtain ⟨_, leftValue, leftOther⟩ := l hl
+    obtain ⟨_, rightValue, rightOther⟩ := r hr
+    simp [errorAt, leftValue, rightValue, leftOther, rightOther]
+
+/-- A selected goal has no unresolved solver obligations. At any budget
+its error has a value, unchanged by budgets outside the charged classes. -/
+theorem Model.bound_of_covered (m : Model v)
+    (covered : m.coversGoal scheme position = true) (budget : Budget) :
+    let g := scheme.goals[position]
+    g.reductions = [] ∧ ∃ bound,
+      errorAt scheme.naturals budget [] g.error = some bound ∧
+      ∀ other : Budget, (∀ key ∈ m.classes.map (·.1), budget key = other key) →
+        errorAt scheme.naturals other [] g.error = some bound := by
+  have valid := (Bool.and_eq_true_iff.mp (Bool.and_eq_true_iff.mp covered).1).2
+  obtain ⟨bound, atBudget, _⟩ := covered_error valid budget budget (fun _ _ => rfl)
+  refine ⟨?_, bound, atBudget, ?_⟩
+  · simp only [coversGoal, Bool.and_eq_true, List.isEmpty_iff] at covered
+    tauto
+  · intro other same
+    obtain ⟨_, equal, valued⟩ := covered_error valid budget other same
+    exact valued.trans (equal.symm.trans atBudget)
+
 /-- Coverage transfers directly to the checked runner. -/
 theorem Model.no_fault_of_covered (m : Model v)
     {stmt : Bool} {ns : List Nat} {r : Resolved} (covered : m.coversEntry stmt ns r = true)

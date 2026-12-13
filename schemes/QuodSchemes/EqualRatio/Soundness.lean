@@ -429,7 +429,7 @@ theorem sound : statement F request ⟨0, Nat.zero_lt_two⟩ := by
       fun budget _ _ => by
         have positive : Fintype.card F ≠ 0 := Fintype.card_ne_zero
         refine ⟨((budget oracle : ENNReal) + (1 : ENNReal) / 1) * ((1 : ENNReal) / Fintype.card F), ?_, ?_⟩
-        · simp [scheme, goal, errorAt, NatExpr.eval?, positive, oracle]
+        · simp [scheme, goal, errorAt, ratioTerms, NatExpr.eval?, positive, oracle]
         · show ((budget oracle + 1 : Nat) : ENNReal) * _ ≤ _
           simp
 

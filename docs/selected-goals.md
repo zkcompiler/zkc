@@ -35,14 +35,21 @@ an oracle handler as a parameter.
    and relation, and also the prover for completeness. It checks static arity,
    service coverage, the empty interface of the relation, the input and result
    types needed by the [game](../demonstrandum/Demonstrandum/Statement/Games.lean)
-   and the references in the bound. [`Model.game_of_covered`](../demonstrandum/Demonstrandum/Bridge/Selection.lean)
+   and every term of the bound. A missing parameter, arithmetic underflow,
+   division by zero or an unknown counter fails selection even inside a
+   product by zero. Reductions and problem rosters are refused until there
+   is a solver construction. [`Model.bound_of_covered`](../demonstrandum/Demonstrandum/Bridge/Selection.lean)
+   gives a value at every budget and shows that only the installed counters
+   can affect it. [`Model.game_of_covered`](../demonstrandum/Demonstrandum/Bridge/Selection.lean)
    gives a game with a player for every budget, including zero. A soundness player
    submits a proof. Only a completeness player needs to submit a witness.
 4. `Assembly.statement` requires successful selection **and** the
    [goal](../demonstrandum/Demonstrandum/Statement/GoalStatement.lean) in the
    resulting model. [`statement_iff`](../schemes/QuodSchemes/EqualRatio/Installation.lean)
    identifies the unique request and model at either position. A refused
-   request gives a false statement.
+   request gives a false statement. A well-defined bound can still be
+   uninformative. The selection check makes no claim of tightness or of
+   the existence of related inputs.
 
 Names have meaning relative to the fixed assembly. Reusing the same spellings
 in another assembly does not establish equality of the meanings. The

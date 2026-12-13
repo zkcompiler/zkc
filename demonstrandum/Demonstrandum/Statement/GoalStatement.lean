@@ -37,7 +37,8 @@ adversary has no exit.
 Reduction players are still missing. The statement of a goal with a reduction
 is false until a construction supplies the player and a bound on its local work.
 Query counts alone cannot bound a search using only local functions. The games
-here have no setup. Selection excludes constructions and schemes with keys.
+here have no setup. Selection excludes schemes with keys, constructions
+and reductions, including reductions with a named problem but no solver.
 The scheme tag and deployment remain outside this statement.
 -/
 
@@ -49,6 +50,13 @@ open Quod.Datum
 
 variable {vocabulary : Vocabulary}
 
+/-- Evaluate both terms strictly before forming a ratio. Admission and
+the numerical statement use the same test, including in a product by zero. -/
+def ratioTerms (naturals : List Nat) (numerator denominator : NatExpr) : Option (Nat × Nat) := do
+  let top ← numerator.eval? naturals []
+  let bottom ← denominator.eval? naturals []
+  if bottom = 0 then none else some (top, bottom)
+
 /-- The value of an error at the scheme's naturals, a budget and the advantages of the
 reductions' solvers, in the order of the goal's reductions; none where a part of it has no
 value: a natural that does not evaluate strictly, a ratio whose denominator is zero, an
@@ -56,9 +64,8 @@ advantage that the goal has no reduction for. -/
 noncomputable def errorAt (naturals : List Nat) (budget : Budget) (advantages : List ENNReal) :
     Error → Option ENNReal
   | .ratio numerator denominator =>
-    (numerator.eval? naturals []).bind fun top =>
-      (denominator.eval? naturals []).bind fun bottom =>
-        if bottom = 0 then none else some ((top : ENNReal) / (bottom : ENNReal))
+    (ratioTerms naturals numerator denominator).map fun (top, bottom) =>
+      (top : ENNReal) / (bottom : ENNReal)
   | .count queries => some (budget queries : ENNReal)
   | .advantage reduction => advantages[reduction]?
   | .add left right =>

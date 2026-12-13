@@ -21,21 +21,21 @@ def coins : Key := key% "coins"
 def inverse : Error := .ratio (.literal 1) (.parameter 0)
 
 example : errorAt [8] none [] inverse = some ((1 : ENNReal) / 8) := by
-  simp [errorAt, inverse, NatExpr.eval?]
+  simp [errorAt, ratioTerms, inverse, NatExpr.eval?]
 
 -- A divisor that is zero: the total evaluation of the ratio was zero, a bound that claims
 -- more than was written.
 example : errorAt [0] none [] inverse = Option.none := by
-  simp [errorAt, inverse, NatExpr.eval?]
+  simp [errorAt, ratioTerms, inverse, NatExpr.eval?]
 
 -- A natural that the scheme does not have.
 example : errorAt [] none [] inverse = Option.none := by
-  simp [errorAt, inverse, NatExpr.eval?]
+  simp [errorAt, ratioTerms, inverse, NatExpr.eval?]
 
 -- A subtraction below zero in a denominator: total evaluation gives one over zero.
 example : errorAt [3] none [] (.ratio (.literal 1) (.sub (.parameter 0) (.literal 5))) =
     Option.none := by
-  simp [errorAt, NatExpr.eval?]
+  simp [errorAt, ratioTerms, NatExpr.eval?]
 
 -- The advantage of a reduction that the goal does not have, also inside a sum.
 example : errorAt [] none [] (.advantage 0) = Option.none := by simp [errorAt]

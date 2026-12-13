@@ -107,4 +107,43 @@ example (pos : Fin proper.goals.length) (valid : install.model.coversGoal proper
   obtain ⟨maker, game, one, two, within⟩ := install.model.game_of_covered valid
   exact ⟨maker, game, one, two, within _⟩
 
+-- Strict evaluation applies even to a subexpression multiplied by zero.
+private def withError (e : Error) := withGoal { proper.goals[0] with error := e }
+
+private def refused (e : Error) : Prop :=
+  install.select install.names (withError e) ⟨0, Nat.zero_lt_one⟩ = none
+
+example : refused (.ratio (.literal 1) (.literal 0)) := rfl
+example : refused (.ratio (.parameter 0) (.literal 1)) := rfl
+example : refused (.ratio (.literal 1) (.index 0)) := rfl
+example : refused (.ratio (.sub (.literal 2) (.literal 3)) (.literal 1)) := rfl
+example : refused (.mul (.ratio (.literal 0) (.literal 1))
+    (.add (.ratio (.literal 1) (.literal 1))
+      (.ratio (.literal 1) (.div (.literal 4) (.literal 0))))) := rfl
+example : refused (.mul (.ratio (.literal 0) (.literal 1)) (.count (key% "unknown"))) := rfl
+example : refused (.advantage 0) := rfl
+
+example : Model.coversError [4] []
+    (.ratio (.sub (.parameter 0) (.literal 4)) (.parameter 0)) = true := rfl
+
+-- Even a supplied problem with a matching name gives no solver.
+noncomputable def problem : Game := install.model.sound proper.verify proper.goals[0].relation [] .bool .bool .bool
+noncomputable def declaration : UnitSpec library.carrier where
+  declarations := ⟨⟨key% "unit", 1⟩, vocabulary, vocabulary⟩
+  functions := ()
+  problems := [(key% "problem", problem)]
+
+noncomputable def withProblem : Assembly vocabulary :=
+  ⟨{ library with units := [declaration], supplied := rfl }, install.sampling, []⟩
+def reduced := { proper with goals := [{ proper.goals[0] with
+    reductions := [⟨proper.verify, key% "problem", []⟩], error := .advantage 0 }] }
+example : withProblem.resolve withProblem.names = some withProblem.model := rfl
+example : withProblem.select withProblem.names proper ⟨0, Nat.zero_lt_two⟩ = none := rfl
+example : withProblem.select withProblem.names reduced ⟨0, Nat.zero_lt_one⟩ = none := rfl
+
+-- The reduction is refused even when the error never refers to it.
+example : withProblem.select withProblem.names
+    (withGoal { proper.goals[0] with reductions := reduced.goals[0].reductions })
+    ⟨0, Nat.zero_lt_one⟩ = none := rfl
+
 end DemonstrandumTests.Statement.Admission

@@ -53,6 +53,6 @@ example :
       some ((game F (Fintype.card F)).advantage (fixed F)) := by
   refine ⟨no_queries F, ?_⟩
   rw [exact_success]
-  simp [scheme, goal, errorAt, NatExpr.eval?, Fintype.card_ne_zero]
+  simp [scheme, goal, errorAt, ratioTerms, NatExpr.eval?, Fintype.card_ne_zero]
 
 end QuodSchemesTests.EqualRatio.NoQueries

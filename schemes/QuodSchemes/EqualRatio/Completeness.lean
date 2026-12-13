@@ -207,7 +207,7 @@ theorem complete_holds : statement F request ⟨1, Nat.one_lt_two⟩ := by
       (plays F _)
       (Route.ofBounded (error := fun _ => 0) fun _ player _ => le_of_eq (advantage_eq_zero F _ player))
       (fun _ => rfl) (fun _ => .nil)
-      fun budget _ _ => ⟨0, by simp [scheme, complete, errorAt, NatExpr.eval?], le_rfl⟩
+      fun budget _ _ => ⟨0, by simp [scheme, complete, errorAt, ratioTerms, NatExpr.eval?], le_rfl⟩
 
 end
 

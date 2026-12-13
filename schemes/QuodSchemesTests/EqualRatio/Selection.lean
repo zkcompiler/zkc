@@ -65,6 +65,13 @@ example : denied F { request with services := [{ binding with ports :=
     [{ typed with operation := .ofKind (key% "field") .query }] }] } :=
   reject_request F _ (by decide +kernel)
 
+-- A different scheme with a zero denominator passes assembly resolution
+-- but cannot be selected, even with the approved request.
+omit [Fintype F] in
+example : (assembly F).select request (scheme 0) ⟨0, Nat.zero_lt_two⟩ = none := by
+  have missing : (model F).coversGoal (scheme 0) ⟨0, Nat.zero_lt_two⟩ = false := by kernel_rfl
+  simp [Assembly.select, approved, missing]
+
 -- Registering a valid service is necessary for code using its operation.
 -- An error cannot name a counter or reduction outside this installation.
 omit [Fintype F] in

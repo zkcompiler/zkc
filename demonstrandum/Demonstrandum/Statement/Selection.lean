@@ -66,13 +66,14 @@ def coversEntry (statement : Bool) (ns : List Nat) (r : Resolved) : Bool :=
   r.checked v statement && ns.length == r.signature.naturals &&
     Execution.covers v m.serviceKeys r
 
-/-- Check that a bound cannot silently refer to an uncharged class. -/
-def errorNames (classes : List Key) (reductions : Nat) : Error → Bool
-  | .ratio .. => true
+/-- The error must have a value using only the scheme's naturals and
+the game's own counters. No solver is available for an advantage term. -/
+def coversError (naturals : List Nat) (classes : List Key) : Error → Bool
+  | .ratio top bottom => (ratioTerms naturals top bottom).isSome
   | .count charge => classes.contains charge
-  | .advantage i => i < reductions
+  | .advantage _ => false
   | .add left right | .mul left right =>
-    errorNames classes reductions left && errorNames classes reductions right
+    coversError naturals classes left && coversError naturals classes right
 
 /-- Reuse the game's input check. The verifier needs no prover for
 soundness, and completeness checks both entries. -/
@@ -81,18 +82,17 @@ def coversPlayers (scheme : Scheme Resolved) (g : Goal Resolved) : Bool :=
   (g.property == Property.completeness && (completenessInputs scheme g).isSome &&
     m.coversEntry false scheme.naturals scheme.prove)
 
-/-- The currently supported games have no setup or construction. Soundness
-runs the verifier and relation. Completeness also runs the prover. -/
+/-- The supported games have no setup, construction or reduction.
+Naming a problem alone does not implement a solver. Soundness runs the
+verifier and relation. Completeness also runs the prover. -/
 def coversGoal (scheme : Scheme Resolved) (position : Fin scheme.goals.length) : Bool :=
   let g := scheme.goals[position]
-  let active := g.reductions.map (·.problem)
-  let supplied := m.problems.map (·.1)
   scheme.keys.isNone && g.construction.isNone &&
+    g.reductions.isEmpty && m.problems.isEmpty &&
     m.coversEntry false scheme.naturals scheme.verify &&
     m.coversEntry true scheme.naturals g.relation &&
     g.relation.signature.interface.keys.isEmpty &&
-    active.all supplied.contains && supplied.all active.contains &&
-    errorNames (m.classes.map (·.1)) active.length g.error &&
+    coversError scheme.naturals (m.classes.map (·.1)) g.error &&
     m.coversPlayers scheme g
 
 end Model
