@@ -96,6 +96,32 @@ theorem charged (valid : a.valid = true) {ideal : Ideal a.model.interpretation}
   rw [one]
   rfl
 
+/-- Every public request is an uncharged private draw or is charged to exactly
+one installed service. In particular the player cannot use the wire,
+the verifier's coin or a message operation. -/
+theorem player_cases (valid : a.valid = true)
+    (op : {o : Operation a.model.interpretation // within a.model.asked o = true}) :
+    let paid := (a.model.classes.filter (fun entry => entry.2 op)).map Prod.fst
+    (op.val.declaration.key = Core.sample.key ∧ paid = []) ∨
+    (Ownership.available op.val.declaration.key = true ∧
+      ∃ ideal ∈ a.model.ideals, within ideal.provides op.val = true ∧
+        paid = [ideal.service.charge]) := by
+  have asked : op.val.declaration.key ∈ a.model.asked := List.contains_iff_mem.mp op.property
+  rcases List.mem_cons.mp asked with sample | routed
+  · refine .inl ⟨sample, ?_⟩
+    simp only [Model.classes, List.filter_map, List.map_map, Function.comp_def,
+      List.map_eq_nil_iff, List.filter_eq_nil_iff]
+    intro ideal installed inside
+    have available := Ownership.noncore (routes valid)
+      (List.mem_map_of_mem (f := Ideal.service) installed) (List.contains_iff_mem.mp inside)
+    rw [sample] at available
+    contradiction
+  · obtain ⟨ideal, installed, inside⟩ := List.mem_flatMap.mp routed
+    have permitted := Ownership.noncore (routes valid)
+      (List.mem_map_of_mem (f := Ideal.service) installed) inside
+    have provided := List.contains_iff_mem.mpr inside
+    exact .inr ⟨permitted, ideal, installed, provided, charged valid installed op provided⟩
+
 end Assembly
 
 end

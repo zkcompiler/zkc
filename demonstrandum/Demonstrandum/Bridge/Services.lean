@@ -129,6 +129,42 @@ theorem Assembly.service_step {a : Assembly v} (valid : a.valid = true)
   erw [ref.step (disjoint valid) op inside, Functor.map_map]
   rfl
 
+/-- An adaptive player can be run on the sampling and ideal services
+alone. At fixed initial service state the wire and message table
+cannot change the result or the final service state. Both stay intact. -/
+theorem Assembly.player_run {a : Assembly v} {α : Type} (valid : a.valid = true)
+    (player : OracleComp (restrict a.model.interpretation (within a.model.asked)) α)
+    (said : List (Val a.model.interpretation.carrier)) (sent : List (Sent a.model.interpretation))
+    (installed : (Ideal.together a.model.ideals).State) :
+    (simulateQ (a.model.world.narrow a.model.asked_provided).handler player).run
+        (a.model.state said sent installed) =
+      (fun r => (r.1, a.model.state said sent r.2.2)) <$>
+        (simulateQ (a.model.sampling.samples.or (Ideal.together a.model.ideals)).handler player).run
+          ((), installed) := by
+  let services := a.model.sampling.samples.or (Ideal.together a.model.ideals)
+  let liftState : services.State → a.model.world.State := fun s => a.model.state said sent s.2
+  refine (map_run_simulateQ_eq_of_query_map_eq services.handler
+    (a.model.world.narrow a.model.asked_provided).handler liftState ?_ player ((), installed)).symm
+  rintro ⟨op, inside⟩ ⟨⟨⟩, state⟩
+  have separate : within [Core.send.key, Core.coin.key] op = false := by
+    apply Bool.eq_false_iff.mpr
+    intro h
+    simp only [within, List.contains_iff_mem, List.mem_cons, List.not_mem_nil, or_false] at h
+    have publicOp := player_cases valid ⟨op, inside⟩
+    rcases publicOp with ⟨k, _⟩ | ⟨k, _⟩ <;>
+      rcases h with h | h <;> rw [h] at k <;> contradiction
+  simp only [within, List.contains_cons, List.contains_nil, Bool.or_false, Bool.or_eq_false_iff]
+    at separate
+  symm
+  erw [World.narrow_handler]
+  unfold liftState Model.state Model.world Model.services
+  erw [Execution.withTable_handler, World.or_handler_run_of_right, World.or_handler_run_of_right]
+  · erw [Functor.map_map, Functor.map_map]
+    rfl
+  all_goals simp only [within, List.contains_append, List.contains_cons, List.contains_nil,
+    Bool.or_false, separate.1, separate.2, Bool.false_or] at inside ⊢
+  exact inside
+
 end
 
 end Demonstrandum

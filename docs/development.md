@@ -183,7 +183,7 @@ The folders of `Quod`, each importing only the ones above it:
 | `Demonstrandum.Bridge.RandomOracle` | the single query and cache transition of a typed port |
 | `Demonstrandum.Bridge.Selection` | equality to the selected model, refusal, existence of a player and a bound at every budget, and coverage of execution |
 | `Demonstrandum.Bridge.Ownership` | uniqueness of providers, instances and the charge assigned to a request |
-| `Demonstrandum.Bridge.Services` | the state of a service and preservation of the other services in an installation |
+| `Demonstrandum.Bridge.Services` | preservation of other service states and the equivalence of running a player with only sampling and ideal services |
 | `Demonstrandum.Theory.Line.Route` | the route of a line, from the non-interactive game to state restoration, proved by carrying the first game onto the second |
 | `Demonstrandum.Theory.Oracle.Salt` | the round-by-round record of an ideal interaction at every salt, with the lemmas that neither the hearing process nor the decision reads a salt |
 | `Demonstrandum.Bridge.Goal` | the statement of a goal from a route of the game of its property |

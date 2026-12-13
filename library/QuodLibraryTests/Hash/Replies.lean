@@ -69,4 +69,43 @@ example (msg : ByteArray) :
   · intro h
     exact Nat.lt_irrefl 0 ((last 0).mp (h.2 (0 : Fin 2)) second)
 
+-- The theorem applies to an adaptive query at the second port. The
+-- initial wire, message table and service state are all arbitrary.
+private def adaptive (x y : ByteArray) : OracleComp playerSpec (Fin 2) := do
+  let b ← liftM (playerSpec.query ⟨one x, rfl⟩)
+  liftM (playerSpec.query ⟨two (if b.val = 0 then x else y), rfl⟩)
+
+example (x y : ByteArray) (said : List (Val I.carrier)) (sent : List (Sent I))
+    (state : (Ideal.together shared.model.ideals).State) :
+    (simulateQ (shared.model.world.narrow shared.model.asked_provided).handler (adaptive x y)).run
+        (shared.model.state said sent state) =
+      (fun r => (r.1, shared.model.state said sent r.2.2)) <$>
+        (simulateQ (sampling.samples.or (Ideal.together shared.model.ideals)).handler
+          (adaptive x y)).run ((), state) :=
+  Assembly.player_run (a := shared) (by decide +kernel) _ _ _ _
+
+-- Without validation, a service claiming the wire can put sends
+-- on the player's interface. The wire then receives the public call.
+private def collision : Ideal.Port I [Core.send.key] Unit Unit where
+  project op := by
+    obtain ⟨⟨d, ns, ts, admitted, _⟩, inside⟩ := op
+    have same := declaration_of_key Core.send d ns ts admitted rfl inside
+    subst d
+    exact ⟨(), rfl⟩
+
+private def invalid : Assembly whole :=
+  ⟨library, sampling, [.oracle cache charge [{ direct with operation := Core.send.key }] collision]⟩
+
+example : invalid.resolve invalid.names = none := by
+  have bad : invalid.valid = false := by decide +kernel
+  simp [Assembly.resolve, bad]
+
+private def say (bit : Bool) : Operation I := ⟨Core.send, [], [.bool], rfl, (bit, ())⟩
+
+example (bit : Bool) :
+    ((invalid.model.world.narrow invalid.model.asked_provided).handler
+      ⟨say bit, rfl⟩).run invalid.model.world.initial =
+    pure ((), invalid.model.state [.bool bit] [] (Ideal.together invalid.model.ideals).initial) :=
+  by kernel_rfl
+
 end QuodLibraryTests.Hash.Replies

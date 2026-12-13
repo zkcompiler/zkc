@@ -71,6 +71,15 @@ the exact input `((g, h, u, v), (a, b))` to the
 The player may sample and query the oracle before submitting values.
 Player and code share the same cache. Every challenge request by the player
 uses one unit of `q`, including a cache hit. A private sample uses none.
+
+Two results hold for any valid assembly. [`Assembly.player_cases`](../demonstrandum/Demonstrandum/Bridge/Ownership.lean)
+classifies a public request as a private sample or a request charged to
+exactly one service. [`Assembly.player_run`](../demonstrandum/Demonstrandum/Bridge/Services.lean)
+shows that even a player choosing later requests from earlier replies
+can run with just the sampling and ideal services. Keeping the initial
+service state fixed, removing the wire and message table preserves the
+output and final service state. In the full run both records stay intact.
+
 The [two-port tests](../library/QuodLibraryTests/Hash/Replies.lean) compare
 all possible replies for a small output type. They distinguish a shared cache
 from a reset, separate instances and a projection that discards its input.
