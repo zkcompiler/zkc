@@ -173,12 +173,25 @@ them, and the theorem from a route to it. No statement of the theory is over a h
 route of a commitment package, the route of a package behind a line, the route of a line and
 the bound of state restoration are proved. The checks of the datum, what an item of a store
 reaches, the tag of a scheme and the cost of code are real, and two laws of the meaning of
-code are proved: checked code never ends with a fault, and code performs within its cost. No hole is open, and the list is empty: a hole that
-is added, and every declaration over it, is seen here.
+code are proved: checked code never ends with a fault, and code performs within its cost.
+
+Seven holes are open in the two libraries, and the list is the seven and the one definition
+over them. Three are about the coins of a block drawn from the slots of one seed: the bias of
+a block and its honest failure (`slotDraw_within`, `slotDraw_failure`), with the drawing of
+slots over the first (`Drawing.slots`), and the bias of a slot of bytes (`slotCoin_within`).
+Four tie the hearing and the acceptance of a description on its source to projection. A hole
+that is added, and every declaration over it, is seen here.
 -/
 
 /--
-info: []
+info: [Demonstrandum.slotCoin_within,
+ Demonstrandum.slotDraw_failure,
+ Demonstrandum.slotDraw_within,
+ Demonstrandum.Drawing.slots,
+ Demonstrandum.Source.coverage,
+ Demonstrandum.Source.decision_eq_acceptance,
+ Demonstrandum.Source.live_cuts_source,
+ Demonstrandum.Source.settled_of_supported]
 -/
 #guard_msgs (whitespace := lax) in
 #rests_on_holes Demonstrandum Quod

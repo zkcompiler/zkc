@@ -28,7 +28,7 @@ no result or a rejection where the source goes on, and is the source elsewhere, 
 source passes over what the program computes. One construct is proved (`cuts_shared`); the
 whole is owed (`live_cuts_source`).
 
-SKELETON: real. Owed: that the decision accepts exactly where the acceptance does, and
+SKELETON: real. Owed, below: that the decision accepts exactly where the acceptance does, and
 that the program of the public verifier is a cut of the hearing on the source.
 -/
 
@@ -353,6 +353,48 @@ theorem cuts_shared (outcome : Except Ending (Val I.carrier))
     · exact Cuts.reject source
     · exact Cuts.stop source
     · exact Cuts.stop source
+
+
+/-! ## Owed -/
+
+set_option warn.sorry false in
+/-- At all the naturals of a description, the decision that projection gives and the acceptance
+are one decision: on every claim and every transcript, each accepts with an output where the
+other accepts with the same output, rejects where the other rejects, and has no output where
+the other has none.
+
+HOLE(source.acceptance): an induction over the steps relating the scope of the decision's code
+(`Quod.Datum.Step.decision`), where a public value of the joint environment is a value of the
+code, to the known values of the acceptance, construct by construct as the interpreter runs
+the code; at a loop over the rounds left, at a call through the slot of the child's
+decision. -/
+theorem decision_eq_acceptance {I : Interpretation v} {root : ResolvedDescription}
+    {decision : Resolved} (projected : root.program? v .decide = some decision)
+    {sizes : List Nat} (sized : sizes.length = naturalsOf root) (claim transcript : Val I.carrier) :
+    decidingOf I (meaning I decision sizes [claim, transcript]) =
+      decidingOf I (acceptance I root sizes claim transcript) := by
+  sorry
+
+set_option warn.sorry false in
+/-- On the class, the program of the public verifier that projection gives, at all the naturals
+of the description, the addresses of its roles, a claim of the claim's type and the witnesses
+of the verifier's roles, read as a hearing process, is a cut of the hearing on the source.
+
+HOLE(source.cuts): an induction over the steps relating the program's scope
+(`Quod.Datum.Step.program`) to the known values of the hearing, with `cuts_shared` at a
+computation of all roles; at a loop over the rounds left, at a call through the slot of the
+child's program. -/
+theorem live_cuts_source {I : Interpretation v} {root : ResolvedDescription}
+    {verifier : Resolved} {start : Start} {sizes addresses : List Nat}
+    (supported : Supported v root)
+    (projected : root.program? v (.live root.source.signature.verifiers) = some verifier)
+    (sized : sizes.length = naturalsOf root)
+    (addressed : addresses.length = root.source.signature.roles.length)
+    (started : startAt root sizes = some start)
+    (claim : El I.carrier start.claim) (own : ElAll I.carrier start.witnesses) :
+    Cuts (liveHearing I (meaning I verifier (sizes ++ addresses) (start.given I claim own)))
+      (publicHearing I (valueReader I) root sizes (encode I.carrier start.claim claim)) := by
+  sorry
 
 end
 

@@ -73,10 +73,21 @@ hole changes that list.
 
 ## The holes
 
-No hole is open now.
+Eight holes are open. Four are the statements that tie the hearing and the acceptance of a
+description on its source to projection. Three are about the coins of a block drawn from
+the slots of one seed. One is the equation of the run of the wrapper of the line, on which
+the goal of a scheme deployed over the line rests.
 
 | Marker | Declaration | Source | What is owed |
 |---|---|---|---|
+| `slots.within` | `slotDraw_within` | `demonstrandum/Demonstrandum/Theory/Transport/Slots.lean` | that a block of slots is within the bias of a slot to the power of the capacity of uniform coins: an induction over the block, with the uniform seed split at its first slot |
+| `slots.failure` | `slotDraw_failure` | `demonstrandum/Demonstrandum/Theory/Transport/Slots.lean` | that a block within the capacity fails to be drawn with at most its width times the largest miss of a slot: a union bound over its slots |
+| `slot.bias` | `slotCoin_within` | `demonstrandum/Demonstrandum/Bridge/Transport.lean` | that a slot of uniform bytes is within the ratio one of a uniform coin at every coin type of a vocabulary with no primitive coin type: an induction over the coin type |
+| `line.run` | `lineEntry_reads` | `library/QuodLibrary/Transport/Line.lean` | that the run of the wrapper of the line against the random function of the hash is the acceptance of the line of the two programs heard over chunks: a simulation of the package by the reader of frames, node by node, behind the guard |
+| `source.settled` | `settled_of_supported` | `demonstrandum/Demonstrandum/Source/Supported.lean` | on the class, at all the naturals and a claim of the claim's type, the hearing of the public verifier ends with a transcript or a rejection at every reader |
+| `source.coverage` | `coverage` | `demonstrandum/Demonstrandum/Source/Supported.lean` | on the class, projection gives a checked program for every group of roles and a checked decision |
+| `source.acceptance` | `decision_eq_acceptance` | `demonstrandum/Demonstrandum/Source/Interaction.lean` | at all the naturals, the decision that projection gives and the acceptance are one decision on every claim and transcript |
+| `source.cuts` | `live_cuts_source` | `demonstrandum/Demonstrandum/Source/Interaction.lean` | on the class, the program of the public verifier, read as a hearing, is a cut of the hearing on the source |
 
 ## Bodies that stand in
 

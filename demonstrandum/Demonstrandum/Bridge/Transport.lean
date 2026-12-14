@@ -26,8 +26,9 @@ The interaction of a hearing program and a decision in hand, over chunks
 (`chunkInteraction`), the line that its cells are asked at (`chunkLine`) and what is read of
 what a player gives (`chunkRead`) are what the equation of a verifier's run is stated with.
 
-SKELETON: real. Owed: the bias and the miss of `slotCoin` from the laws of a library's
-formats of coins, which are not stated yet.
+SKELETON: real, but for the bias of a slot where the vocabulary has no primitive coin type
+(`slotCoin_within`, at the end), which is owed. Owed and not stated: the bias of a slot with
+a primitive coin type, from a law of the format of its coins, and the miss of a slot.
 -/
 
 namespace Demonstrandum
@@ -153,6 +154,20 @@ theorem chunkLine_injective (I : Interpretation vocabulary) (identity : ByteArra
     identity.data.toList (a₁ := (writeValue I.formats profile claim first.1, first.2))
     (a₂ := (writeValue I.formats profile claim second.1, second.2)) (by simpa using bytes)
   exact Prod.ext (written (Prod.mk.inj parts).1) (Prod.mk.inj parts).2
+
+set_option warn.sorry false in
+/-- A slot of uniform bytes is within the ratio one of a uniform coin, at every coin type of
+a vocabulary with no primitive coin type: a Boolean is the parity of a byte, a bounded natural
+is kept only where the bits read are below the bound, and the parts of a sequence and of a
+tuple are read from bytes of the slot that do not overlap.
+
+HOLE(slot.bias): an induction over the coin type, with the uniform bytes of the slot split at
+the bytes that each part reads. With a primitive coin type it needs a law of the format of
+its coins, which is not stated yet. -/
+theorem slotCoin_within (I : Interpretation vocabulary)
+    [∀ type, SampleableType (CoinOf I type)] (width : Nat)
+    (plain : ∀ key, vocabulary.coinType key = false) :
+    SlotWithin (Fin width → Fin 256) (slotCoin I width) 1 := sorry
 
 end
 
