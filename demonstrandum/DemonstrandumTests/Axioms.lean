@@ -23,6 +23,8 @@ import Demonstrandum.Theory.Interaction.Drawing
 import Demonstrandum.Theory.Line
 import Demonstrandum.Theory.Line.Verifier
 import Demonstrandum.Theory.Transport.Frames
+import Demonstrandum.Theory.Transport.Slots
+import Demonstrandum.Theory.Interaction.Reads
 import Demonstrandum.Theory.Transport.Stream
 import Demonstrandum.Statement.Model
 import Demonstrandum.Statement.Ownership
