@@ -17,8 +17,8 @@ recorded over the bound is not answered. Two kinds in one protocol: the hash pro
 provider that binds only, each lifted to the sum of their primitives, as one provider
 (`twoKinds`). What breaks a provider: an answer otherwise than the payload extracted, at the
 hash provider, and two answers that no one payload agrees with, at the binding provider; the
-honest tables break neither. The deployed route at the hash provider, from a transfer and the
-provider's theorem as hypotheses. -/
+honest tables break neither. The deployed route at the hash provider, with its transfer as a
+term, is in `DemonstrandumTests.Theory.Provider.Extracting`. -/
 
 namespace DemonstrandumTests.Theory.Provider
 
@@ -192,7 +192,7 @@ order; each hashes to its commitment; and the first payload opened at the handle
 the payload of the query, as two payloads of one handle are one payload. -/
 theorem hashProvider_opens (Label : Type) [DecidableEq Label] :
     (hashProvider Label (Coin := Coin)).Opens := by
-  intro answers payloads most asked choose distinct _
+  intro answers payloads most asked choose distinct members _
   have committed : ((hashProvider Label (Coin := Coin)).commitAll answers payloads).map
       (fun entry => entry.2.2.1) = payloads.map (·.2) := by
     simp [Provider.commitAll, Function.comp_def]
@@ -207,19 +207,16 @@ theorem hashProvider_opens (Label : Type) [DecidableEq Label] :
       (payloads.map (·.2)),
     hashProvider_check Label answers _ _ (by simp)
       (by simp [Provider.handleOf, hashProvider_commitOf, Function.comp_def]), ?_⟩
-  intro query _
+  intro query member
   have functional : ∀ other ∈ payloads, (hashProvider Label (Coin := Coin)).handleOf answers other =
-      (hashProvider Label (Coin := Coin)).handleOf answers (payloads.get query.1) →
-        other.2 = (payloads.get query.1).2 := by
-    intro other member same
-    obtain ⟨index, rfl⟩ := List.mem_iff_get.mp member
-    rw [distinct index query.1 same]
+      (hashProvider Label (Coin := Coin)).handleOf answers query.1 → other.2 = query.1.2 := by
+    intro other inside same
+    rw [distinct other inside query.1 (members query member) same]
   simp only [tableOf, zip_map_map]
-  rw [show (⟨(payloads.get query.1).1, ((hashProvider Label (Coin := Coin)).commitOf answers
-      (payloads.get query.1)).1⟩ : (_ : Label) × Digest) =
-      (hashProvider Label (Coin := Coin)).handleOf answers (payloads.get query.1) from rfl,
+  rw [show (⟨query.1.1, ((hashProvider Label (Coin := Coin)).commitOf answers query.1).1⟩ :
+      (_ : Label) × Digest) = (hashProvider Label (Coin := Coin)).handleOf answers query.1 from rfl,
     lookup_functional ((hashProvider Label (Coin := Coin)).handleOf answers) (·.2) _ payloads
-      (List.get_mem payloads query.1) functional]
+      (members query member) functional]
   rfl
 
 end Law
@@ -614,26 +611,6 @@ example : ¬ (shiftProvider Unit (Coin := Positions)).Broken [⟨(), shiftedSamp
     subst member
     revert position reply
     decide
-
-/-! ## The deployed route at the hash provider -/
-
--- The deployed route of the point shape at the hash provider: from a transfer, the author's
--- evidence and the hash provider's theorem, a route from the non-interactive game to the
--- targets of the evidence and the problems of the theorem.
-noncomputable example {τ Bytes : Type} [DecidableEq Bytes]
-    (line : Line Bool (Heard Vec Unit fun _ => Digest) Bytes)
-    (drawing : Drawing Unit Positions) (world : QueryImpl HashSpec (StateT τ ProbComp)) (start : τ)
-    (valid : Bool → Prop) {targets : List Game}
-    (transfer : Route ((hashProvider Unit).nonInteractive (fun _ => 1) (point Vec) line drawing
-        world start [] valid)
-      [(hashProvider Unit).ideal (point Vec) drawing valid,
-        (hashProvider Unit).game Unit (fun _ => 1) 1 2 drawing world start []])
-    (evidence : Route ((hashProvider Unit).ideal (point Vec) drawing valid) targets)
-    (theorem_ : ProviderTheorem (hashProvider Unit) Unit (fun _ => 1) 1 2 drawing world start []) :
-    Route ((hashProvider Unit).nonInteractive (fun _ => 1) (point Vec) line drawing world start []
-      valid) (targets ++ theorem_.problems) :=
-  (hashProvider Unit).deployed (fun _ => 1) (point Vec) line drawing world start [] valid Unit 1 2
-    transfer evidence theorem_
 
 end
 

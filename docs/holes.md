@@ -73,17 +73,22 @@ hole changes that list.
 
 ## The holes
 
-Seven holes are open. Three are about projection on the class: that it gives every program,
+Eight holes are open. Three are about projection on the class: that it gives every program,
 and the two statements that tie the folds of a description to the code that projection gives,
 the hearing of the hearer and the decision. Two are about the coins of a block drawn from the
 slots of one seed. One is the bound of the transfer of the trivial provider, on which the
-deployed bound of an interaction with no oracle message rests. One is the equation of the run
-of the wrapper of the line, on which the goal of a scheme deployed over the line rests.
+deployed bound of an interaction with no oracle message rests. One is the bound of the
+transfer of a provider all of whose labels extract, on which the deployed route of the hash
+provider of the tests rests; at the provider of a commitment package a transfer of the same
+type is proved from the package's route.
+One is the equation of the run of the wrapper of the line, on which the goal of a scheme
+deployed over the line rests.
 
 | Marker | Declaration | Source | What is owed |
 |---|---|---|---|
 | `slots.within` | `slotDraw_within` | `demonstrandum/Demonstrandum/Theory/Transport/Slots.lean` | that a block of slots is within the bias of a slot to the power of the capacity of uniform coins: an induction over the block, with the uniform seed split at its first slot |
 | `provider.trivial` | `Provider.trivial_committed_le` | `demonstrandum/Demonstrandum/Theory/Provider/Route.lean` | that the committed game of an interaction compiled at the trivial provider is carried onto its ideal game: the player built from a player of the committed game, which answers the primitive by a world of its own, keeps to the budget of the given one and wins as often |
+| `provider.extracting` | `Provider.extracting_committed_le` | `demonstrandum/Demonstrandum/Theory/Provider/Extracting.lean` | that the committed game of a provider all of whose labels extract, whose compiled interaction hears at most `messages` values and whose opening phase hears before it draws a coin, is carried onto its ideal game and its game at one opening: the cells of the interaction are answered alike under the resolution of commitments and under the player's own table, the cells of the opening phase alike under the map to the cells of the provider's game, and a run accepted on a claim that is not valid is won in the ideal game or breaks the provider at the commitments of its transcript |
 | `slot.bias` | `slotCoin_within` | `demonstrandum/Demonstrandum/Bridge/Transport.lean` | that a slot of uniform bytes is within the ratio one of a uniform coin at every coin type of a vocabulary with no primitive coin type: an induction over the coin type |
 | `line.run` | `lineEntry_reads` | `library/QuodLibrary/Transport/Line.lean` | that the run of the wrapper of the line against the random function of the hash is the acceptance of the line of the two programs heard over chunks: a simulation of the package by the reader of frames, node by node, behind the guard |
 | `source.coverage` | `coverage` | `demonstrandum/Demonstrandum/Source/Supported.lean` | on the class, projection gives a live program for every group of roles, the decision and the hearer: an induction over the layout, that each fold of code succeeds where typing and the erasure do |

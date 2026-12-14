@@ -54,12 +54,13 @@ route (`Provider.deployed`) composes a transfer from the non-interactive game to
 and the provider's game, the evidence and the provider's theorem into a route from the
 non-interactive game to the targets of the evidence and the problems of the provider.
 
-SKELETON: real for the structure, the operations and the games. Owed, unstated: the extracting
-transfer of a provider all of whose labels extract (a route from the committed game to the
-ideal game and the provider's game, whose engine is the route of a commitment package), the
-binding transfer of a provider with labels that bind only (a player run ahead several times to
-find a payload that every accepted opening agrees with), and the route of the game of a sum to
-the games of its two parts. Each is an argument of the deployed route until it is built.
+SKELETON: real for the structure, the operations and the games. The transfer of a provider all
+of whose labels extract is stated, with its bound a hole (`Provider.extractingTransfer`), and
+proved at the provider of a commitment package (`Provider.packageTransfer`). Owed, unstated:
+the binding transfer of a provider with labels that bind only (a player run ahead several
+times to find a payload that every accepted opening agrees with), and the route of the game of
+a sum to the games of its two parts. Each is an argument of the deployed route until it is
+built.
 -/
 
 namespace Demonstrandum
@@ -175,27 +176,26 @@ def commitAll (answers : QueryImpl prim Id) (payloads : List ((label : Label) ×
 /-- **The law of the prover's side.** Where the primitive answers as one function and two
 payloads with one handle are one payload, the honest commitments and opening of payloads, at
 queries of them with at most the bound of each label, pass the check with a table that answers
-each query as the payload reads, whatever coins the opening phase says. A query is given by the
-position of its payload among the payloads. -/
+each query as the payload reads, whatever coins the opening phase says. A query is given by its
+payload, which is one of the payloads, and a position. -/
 def Opens [DecidableEq Label] : Prop :=
   ∀ (answers : QueryImpl prim Id) (payloads : List ((label : Label) × Payload label))
     (most : Label → Nat)
-    (asked : List ((index : Fin payloads.length) × Position (payloads.get index).1))
+    (asked : List ((entry : (label : Label) × Payload label) × Position entry.1))
     (choose : Path Plain CoinType Coin → (type : CoinType) → Coin type),
-    (∀ first second, P.handleOf answers (payloads.get first) =
-        P.handleOf answers (payloads.get second) → payloads.get first = payloads.get second) →
-    (∀ label, asked.countP (fun query => decide ((payloads.get query.1).1 = label)) ≤
-        most label) →
+    (∀ first ∈ payloads, ∀ second ∈ payloads,
+        P.handleOf answers first = P.handleOf answers second → first = second) →
+    (∀ query ∈ asked, query.1 ∈ payloads) →
+    (∀ label, asked.countP (fun query => decide (query.1.1 = label)) ≤ most label) →
     ∃ opened,
       (P.opening (payloads.map (P.handleOf answers)) most).spoken
           (P.respond (P.commitAll answers payloads) most (asked.map fun query =>
-            ⟨(payloads.get query.1).1, (P.commitOf answers (payloads.get query.1)).1, query.2⟩))
+            ⟨query.1.1, (P.commitOf answers query.1).1, query.2⟩))
           choose [] = some opened ∧
         ∃ table, (simulateQ answers
             (P.check (payloads.map (P.handleOf answers)) opened).run).run = some table ∧
-          ∀ query ∈ asked, table (payloads.get query.1).1
-              (P.commitOf answers (payloads.get query.1)).1 query.2 =
-            some (P.read (payloads.get query.1).1 (payloads.get query.1).2 query.2)
+          ∀ query ∈ asked, table query.1.1 (P.commitOf answers query.1).1 query.2 =
+            some (P.read query.1.1 query.1.2 query.2)
 
 end Prover
 
@@ -248,7 +248,7 @@ def Provider.trivial {ι : Type} (prim : OracleSpec.{0, 0} ι) (Plain CoinType :
 value, the package's opening; the check reads it and runs the package's; each label extracts
 by the package. The prover's side is given: what is kept of a commitment, the commitment, and
 the plain value of the opening for what was committed and the queries recorded. -/
-def Provider.ofPackage {ι : Type} {prim : OracleSpec.{0, 0} ι} {Plain Label CoinType : Type}
+abbrev Provider.ofPackage {ι : Type} {prim : OracleSpec.{0, 0} ι} {Plain Label CoinType : Type}
     {Coin : CoinType → Type} {Position Reply Com Payload : Label → Type} {Opening : Type}
     (package : CommitmentPackage prim Plain Label Position Reply Com Payload Opening)
     (read : (label : Label) → Payload label → Position label → Reply label)

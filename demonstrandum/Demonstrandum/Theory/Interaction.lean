@@ -263,6 +263,35 @@ instance {Message CoinType : Type} {Coin : CoinType → Type} :
   (pure_bind := fun _ _ => rfl)
   (bind_assoc := fun hearing first second => Hearing.bind_assoc hearing first second)
 
+/-- A hearing process mapped and then followed by another is the process followed by the other
+at the mapped transcript. -/
+theorem Hearing.bind_map {Message CoinType : Type} {Coin : CoinType → Type} {α β γ : Type}
+    (change : α → β) (after : β → Hearing Message CoinType Coin γ)
+    (hearing : Hearing Message CoinType Coin α) :
+    (hearing.map change).bind after = hearing.bind fun value => after (change value) := by
+  rw [Hearing.map_eq_bind, Hearing.bind_assoc]
+  rfl
+
+/-- A hearing process with its transcript through two functions, one after the other. -/
+theorem Hearing.map_map {Message CoinType : Type} {Coin : CoinType → Type} {α β γ : Type}
+    (first : α → β) (second : β → γ) (hearing : Hearing Message CoinType Coin α) :
+    (hearing.map first).map second = hearing.map (second ∘ first) := by
+  rw [Hearing.map_eq_bind second, Hearing.bind_map, Hearing.map_eq_bind]
+  rfl
+
+/-- A hearing process with its transcript through the identity is the process. -/
+theorem Hearing.map_id {Message CoinType : Type} {Coin : CoinType → Type} {α : Type}
+    (hearing : Hearing Message CoinType Coin α) : hearing.map id = hearing := by
+  rw [Hearing.map_eq_bind]
+  exact Hearing.bind_done hearing
+
+/-- A hearing process that draws no coin before it hears its first value: it ends, rejects or
+hears. -/
+def Hearing.HearsFirst {Message CoinType : Type} {Coin : CoinType → Type} {α : Type} :
+    Hearing Message CoinType Coin α → Prop
+  | .coin _ _ => False
+  | _ => True
+
 /-- A draw is within a ratio at a hearing process: every event of the coins of its block has,
 under a uniform seed, at most the ratio times its probability under uniform coins. A seed
 that gives no coin adds nothing to the left side. -/
