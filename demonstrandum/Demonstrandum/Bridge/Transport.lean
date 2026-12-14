@@ -1,7 +1,7 @@
 module
 
 public import Demonstrandum.Bridge.Reading
-public import Demonstrandum.Bridge.Chunks
+public import Demonstrandum.Bridge.Address
 public import Demonstrandum.Theory.Interaction.Reads
 public import Demonstrandum.Theory.Transport.Slots
 public import Demonstrandum.Theory.Transport.Stream
@@ -25,8 +25,11 @@ author writes over values is a record over chunks (`RoundByRound.ofReads`), and 
 written on the wire.
 
 The interaction of a hearing program and a decision in hand, over chunks
-(`chunkInteraction`), the line that its cells are asked at (`chunkLine`) and what is read of
-what a player gives (`chunkRead`) are what the equation of a verifier's run is stated with.
+(`chunkInteraction`), the cell that the line asks at a root (`taggedLine`, the address of
+`Demonstrandum.Bridge.Address` at the tag and the claim's bytes) and what is read of what a
+player gives (`taggedRead`) are what the equation of a verifier's run is stated with. The claim
+of the line is the tag with the claim: the interaction of the line is the interaction of the
+claim, read through the second projection.
 
 SKELETON: real, but for the bias of a slot where the vocabulary has no primitive coin type
 (`slotCoin_within`, at the end), which is owed. Owed and not stated: the bias of a slot with
@@ -133,18 +136,20 @@ def valueInteraction (I : Interpretation vocabulary) (hearing decision : Resolve
   accepts stated transcript _ :=
     meaning I decision naturals [encode I.carrier claim stated, transcript] ≠ exit .reject
 
-/-- The line of a claim and the chunks heard, as the bytes that a cell is asked at: the frame
-of an identity, the frame of the claim's bytes, and the frames of the chunks. -/
-def chunkLine (I : Interpretation vocabulary) (identity : ByteArray) (profile : Nat)
-    (claim : GroundTy) : El I.carrier claim × List (List UInt8) → ByteArray := fun key =>
-  ⟨(framedLine chunkFrames chunkFrames chunkFrames
-    (identity.data.toList, writeValue I.formats profile claim key.1, key.2)).toArray⟩
+/-- The cell of a tagged claim and the chunks heard, at a root: the frame of the root, the
+frame of the input, which is the frames of the tag and of the claim's bytes, and the frames of
+the chunks. -/
+def taggedLine (I : Interpretation vocabulary) (root : ByteArray) (profile : Nat)
+    (claim : GroundTy) : (List UInt8 × El I.carrier claim) × List (List UInt8) → ByteArray :=
+  fun key => ⟨(addressCell root.data.toList
+    (taggedInput key.1.1 (writeValue I.formats profile claim key.1.2)) key.2).toArray⟩
 
-/-- What is read of a tag, a claim and the bytes of a proof: the claim, and the chunks of the
-proof where it is chunks end to end. -/
-def chunkRead (I : Interpretation vocabulary) (claim : GroundTy) :
-    ElAll I.carrier [.bytes, claim, .bytes] → El I.carrier claim × Option (List (List UInt8)) :=
-  fun given => (given.2.1, chunkFrames.parse given.2.2.1.data.toList)
+/-- What is read of a tag, a claim and the bytes of a proof: the tag with the claim, and the
+chunks of the proof where it is chunks end to end. -/
+def taggedRead (I : Interpretation vocabulary) (claim : GroundTy) :
+    ElAll I.carrier [.bytes, claim, .bytes] →
+      (List UInt8 × El I.carrier claim) × Option (List (List UInt8)) :=
+  fun given => ((given.1.data.toList, given.2.1), chunkFrames.parse given.2.2.1.data.toList)
 
 end
 
@@ -152,18 +157,20 @@ public section
 
 variable {vocabulary : Vocabulary}
 
-/-- The line is written injectively where the claim's bytes are. -/
-theorem chunkLine_injective (I : Interpretation vocabulary) (identity : ByteArray) (profile : Nat)
+/-- The cell is written injectively at a root where the claim's bytes are. -/
+theorem taggedLine_injective (I : Interpretation vocabulary) (root : ByteArray) (profile : Nat)
     (claim : GroundTy)
     (written : Function.Injective (writeValue I.formats profile claim)) :
-    Function.Injective (chunkLine I identity profile claim) := by
+    Function.Injective (taggedLine I root profile claim) := by
   intro first second same
   have bytes := congrArg (fun line : ByteArray => line.data.toList) same
-  simp only [chunkLine] at bytes
-  have parts := framedLine_injective_at chunkFrames chunkFrames chunkFrames
-    identity.data.toList (a₁ := (writeValue I.formats profile claim first.1, first.2))
-    (a₂ := (writeValue I.formats profile claim second.1, second.2)) (by simpa using bytes)
-  exact Prod.ext (written (Prod.mk.inj parts).1) (Prod.mk.inj parts).2
+  simp only [taggedLine, List.toList_toArray] at bytes
+  have parts := framedLine_injective_at chunkFrames chunkFrames chunkFrames root.data.toList
+    (a₁ := (taggedInput first.1.1 (writeValue I.formats profile claim first.1.2), first.2))
+    (a₂ := (taggedInput second.1.1 (writeValue I.formats profile claim second.1.2), second.2))
+    bytes
+  obtain ⟨tags, claims⟩ := taggedInput_injective (Prod.mk.inj parts).1
+  exact Prod.ext (Prod.ext tags (written claims)) (Prod.mk.inj parts).2
 
 set_option warn.sorry false in
 /-- A slot of uniform bytes is within the ratio one of a uniform coin, at every coin type of

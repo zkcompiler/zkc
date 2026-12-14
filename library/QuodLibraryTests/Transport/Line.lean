@@ -23,8 +23,10 @@ only by a guess of the coin: the error is one half at the one block.
 The record of soundness is written over universal values, with the program's hearing in
 closed form at any reader; the decision asks nothing at any transcript, ill-typed ones too;
 the coins are drawn by the uniform sampler of every coin type from the library's sampling;
-and the bias of a slot is the open statement of slots at the ratio one. The conclusion rests
-on three open statements: the run of the line, the bias of a slot, and the draw of slots
+and the bias of a slot is the open statement of slots at the ratio one. The root of the line
+is computed from what the wrapper links, under a writer of code that writes every code alike.
+The conclusion rests on four open statements: the step of `coin` in the law of the line
+package, the world's answer to a cell of the line, the bias of a slot, and the draw of slots
 within a ratio.
 
 The controls: the stated error at no query is one half, the chance with which a player with
@@ -36,8 +38,7 @@ the record are not the claims of the relation. -/
 namespace QuodLibraryTests.Transport.Line
 
 open Demonstrandum Quod.Datum QuodLibrary.Transport OracleSpec OracleComp
-open QuodLibraryTests.Transport.Programs (heardType hearing decision claimDecision accept
-  identity)
+open QuodLibraryTests.Transport.Programs (heardType hearing decision claimDecision accept)
 
 /-! ## The library and the table of the line -/
 
@@ -64,6 +65,21 @@ def table : OracleTable (vocabulary 1 1) ByteArray (Seed 1 1) :=
     QuodLibraryTests.Transport.Spec.found
 
 theorem installed : table.assembly.valid = true := by decide +kernel
+
+/-- What the installation of the unit in the table gives. -/
+theorem lineInstalled : LineTable table :=
+  lineTable_installs table QuodLibraryTests.Transport.Spec.found rfl installed
+    (List.mem_singleton_self _)
+
+/-- The control of the installation: the table with its port named for an owner that is not the
+unit is not valid, so it gives nothing. -/
+def elsewhere : OracleTable (vocabulary 1 1) ByteArray (Seed 1 1) :=
+  ⟨QuodLibraryTests.Transport.Spec.wide, sampling, key% "line", queries,
+    [{ port 1 1 with owner := ⟨key% "elsewhere", 1⟩ }],
+    linePort QuodLibraryTests.Transport.Spec.wide.interpretation
+      QuodLibraryTests.Transport.Spec.found⟩
+
+example : elsewhere.assembly.valid = false := by decide +kernel
 
 /-! ## The scheme -/
 
@@ -92,9 +108,16 @@ def decisionR : Resolved := .mk claimDecision 0 [] [] [] []
 def relationR : Resolved := .mk relation 0 [] [] [] []
 def proveR : Resolved := .mk prove 0 [] [] [] []
 
+/-- The writer of code in hand that the root of the line is computed with in this test: it
+writes every code alike. The goal holds at every writer, an injective one or not. -/
+def writer : Resolved → List UInt8 := fun _ => [0]
+
+/-- The purpose of the scheme, in the root of its line. -/
+def purpose : List UInt8 := [1]
+
 /-- The verifier: the wrapper of the line at one slot of one byte, profile zero. -/
 def verify : Resolved :=
-  lineEntry identity 0 1 1 hearingR decisionR 0 [.bool, heardType, Core.unit] []
+  lineEntry writer purpose 0 1 1 hearingR decisionR 0 [.bool, heardType, Core.unit] []
 
 /-- Soundness, with the error of a guess of the coin at each line asked and at the proof. -/
 def goal : Goal Resolved where
@@ -529,6 +552,12 @@ theorem total (stated : El L.carrier .bool) :
   intro second
   trivial
 
+/-- The hearing program asks only `receive` and `coin`, as its checked interface says. -/
+theorem only (stated : El L.carrier .bool) :
+    Effects.Only [Core.coin.key, Core.receive.key]
+      (meaning L hearingR [] [encode L.carrier .bool stated]) :=
+  Effects.of_checked L false hearingR (by decide +kernel) [] _
+
 /-- The hearing over values has one block. -/
 theorem atMost (stated : El L.carrier .bool) :
     ((valueInteraction L hearingR decisionR [] .bool).hearing stated).blocksAtMost 1 := by
@@ -545,8 +574,8 @@ theorem goalHolds : GoalStatement table.model scheme ⟨0, Nat.zero_lt_one⟩ :=
   let : ∀ type, SampleableType (CoinOf table.model.interpretation type) := coins
   exact goal_of_line table QuodLibraryTests.Transport.Spec.found rfl installed
     (List.mem_singleton_self _) 1 le_rfl each scheme ⟨0, Nat.zero_lt_one⟩ rfl rfl
-    (claim := .bool) (witness := .tuple []) inputs identity 0 hearingR decisionR .bool heardType
-    Core.unit rfl rfl checked written total decides
+    (claim := .bool) (witness := .tuple []) inputs writer purpose 0 hearingR decisionR .bool
+    heardType Core.unit rfl rfl written only total decides
     (fun stated => stated = true) sound 1 atMost (1 / 2) (fun _ _ => le_rfl) related stated
 
 /-- The goal of soundness at the assembly of the table: the statement over the registry of its

@@ -194,6 +194,34 @@ def RoundByRound.besideRaw [DecidableEq CoinType] [∀ type, SampleableType (Coi
         simp [Interaction.besideRaw, stuck] at advanced
       subst advanced; simp [Hearing.atCoin] at atCoin
 
+/-! ## Claims read through a map -/
+
+/-- The interaction at other claims, each read as a claim of this one. -/
+def Interaction.comap {Other : Type} (change : Other → Claim)
+    (interaction : Interaction Message CoinType Coin Claim Transcript Unit) :
+    Interaction Message CoinType Coin Other Transcript Unit where
+  hearing other := interaction.hearing (change other)
+  accepts other := interaction.accepts (change other)
+
+/-- A record of soundness carries to claims read through a map: the tag of a line is a claim
+whose part that the interaction reads is the claim. -/
+def RoundByRound.comap [DecidableEq CoinType] [∀ type, SampleableType (Coin type)]
+    {Other : Type} (change : Other → Claim)
+    {interaction : Interaction Message CoinType Coin Claim Transcript Unit}
+    {valid : Claim → Prop} {error : Claim → Path Message CoinType Coin → ENNReal}
+    (sound : RoundByRound interaction (fun claim (_ : Unit) => valid claim)
+      (fun _ (_ : Unit) => True) (Backward.unit Message CoinType Coin Claim) error) :
+    RoundByRound (interaction.comap change) (fun other (_ : Unit) => valid (change other))
+      (fun _ (_ : Unit) => True) (Backward.unit Message CoinType Coin Other)
+      (fun other => error (change other)) where
+  holds other := sound.holds (change other)
+  start other := sound.start (change other)
+  heard other := sound.heard (change other)
+  finish other := sound.finish (change other)
+  bound other path hearing advanced atCoin := by
+    have known := sound.bound (change other) path hearing advanced atCoin
+    simpa only [Backward.unit_along] using known
+
 /-- The cell of a string: where it is the line of a claim and messages, their cell; any
 other string has a cell of its own, as a claim that is no claim. Only that lines are
 written injectively is used. -/

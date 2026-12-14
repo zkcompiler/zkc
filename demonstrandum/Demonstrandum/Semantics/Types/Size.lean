@@ -537,6 +537,16 @@ theorem Size.wellScoped_parameter (naturals indices position : Nat) :
     Size.wellScoped, Term.wellScopedAll]
   simp only [Bool.and_true]
 
+/-- A literal is in scope everywhere. -/
+theorem Size.wellScoped_literal (value naturals indices : Nat) :
+    (Size.literal value).wellScoped naturals indices = true := by
+  rw [Size.literal, Term.insert]
+  split
+  · rw [Size.wellScoped, Term.wellScopedAll]
+  · rw [Size.wellScoped, Term.wellScopedAll, Term.wellScopedAll, Term.wellScoped,
+      Atom.wellScopedAll, Size.zero, Size.wellScoped, Term.wellScopedAll]
+    rfl
+
 mutual
 
 /-- A well-scoped size has one value at two lists of naturals and two lists of public naturals

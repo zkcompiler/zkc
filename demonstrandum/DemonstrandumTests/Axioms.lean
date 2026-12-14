@@ -74,6 +74,10 @@ import Demonstrandum.Theory.StateRestoration.TableRuns
 import Demonstrandum.Bridge.Worlds
 import Demonstrandum.Bridge.Store
 import Demonstrandum.Bridge.Verdict
+import Demonstrandum.Bridge.Simulates
+import Demonstrandum.Bridge.Address
+import Demonstrandum.Bridge.LineReader
+import Demonstrandum.Bridge.Units
 import Demonstrandum.Semantics.Branch
 import Demonstrandum.Semantics.Exits
 import Demonstrandum.Semantics.Spec.Cost
