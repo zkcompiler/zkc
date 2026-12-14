@@ -1,0 +1,559 @@
+module
+
+public import Demonstrandum.Theory.Commitment
+public import Demonstrandum.Theory.Route
+public import Demonstrandum.Theory.StateRestoration
+
+/-!
+# Providers: one structure for a kind of oracle message
+
+A provider gives the meaning of the programs of one kind of oracle message (`Provider`). A
+commitment is heard in place of the message. After the interaction, an opening phase hears
+plain values and coins (`Provider.opening`); its size is given by a bound on the number of
+queries of each label, and nothing else of the decision. The check (`Provider.check`) turns the
+commitments heard and what the opening phase heard into the table of answers that it verified,
+asking the provider's primitive. The decision's queries are answered from that table, and a
+query outside it is a refusal: the verifier has no plan of queries. The provider gives how a
+position of a payload is read (`Provider.read`), and how a commitment holds its payload
+(`Holding`): its payload is extracted from what was asked of the primitive, or the commitment
+binds only.
+
+The prover's side is part of a provider: a commitment to a payload with what the prover keeps
+of it (`Provider.commit`), and the plain values of the opening phase at the queries that the
+prover recorded (`Provider.respond`). Its law (`Provider.Opens`) is that, where the primitive
+answers as one function and distinct payloads have distinct commitments, an honest commitment
+and opening of payloads, at queries within the bound, pass the check with the payloads'
+answers, whatever coins the opening phase says.
+
+The compiled interaction of a provider (`Provider.compile`) hears the interaction at
+commitments and then the opening phase, and decides from the checked table. Four providers
+and operations: the trivial provider (`Provider.trivial`), with no label, whose compiled
+interaction is the interaction itself; the provider of a commitment package of the theory
+(`Provider.ofPackage`), whose compiled interaction is the package's; the sum of two providers
+over one primitive (`Provider.sum`), for a protocol with two kinds; and the lift of a provider
+to a larger primitive that holds its own (`Provider.lift`), so that two kinds over two
+primitives are two kinds over their sum.
+
+The games of soundness. The ideal game of an interaction at names
+(`NamedInteraction.idealGame`) is state restoration of its ideal interaction at payloads
+salted with commitments; the game of the compiled non-interactive argument
+(`Provider.nonInteractive`) runs the compiled interaction over a line; the committed game
+(`Provider.committed`) is its state restoration. The provider's own game (`Provider.game`) is
+state restoration of a number of openings of the same commitments, with a context, the
+commitments and the number as the claim: a player wins where an accepted table answers a
+position of an extracting label otherwise than the payload extracted at its declaration, or
+where accepted tables answer a commitment of a binding label and no one payload agrees with
+all of them. Nothing of the
+provider's game mentions an interaction. A provider's theorem (`ProviderTheorem`) is a route
+from its game to problems: to none with a bound (a hash), or to a named problem.
+
+The author's evidence of soundness is a route from the ideal game, of any form: a
+round-by-round record gives one with no target, and is the standard constructor of it; a
+protocol with no coin has no record and its evidence is a route to a problem. The deployed
+route (`Provider.deployed`) composes a transfer from the non-interactive game to the ideal game
+and the provider's game, the evidence and the provider's theorem into a route from the
+non-interactive game to the targets of the evidence and the problems of the provider.
+
+SKELETON: real for the structure, the operations and the games. Owed, unstated: the extracting
+transfer of a provider all of whose labels extract (a route from the committed game to the
+ideal game and the provider's game, whose engine is the route of a commitment package), the
+binding transfer of a provider with labels that bind only (a player run ahead several times to
+find a payload that every accepted opening agrees with), and the route of the game of a sum to
+the games of its two parts. Each is an argument of the deployed route until it is built.
+-/
+
+namespace Demonstrandum
+
+open Quod.Datum OracleSpec OracleComp
+
+@[expose] public section
+
+/-- The table of answers that a check verified: at a label, a commitment and a position, the
+reply, or none. -/
+abbrev AnswerTable (Label : Type) (Com Position Reply : Label → Type) : Type :=
+  (label : Label) → Com label → Position label → Option (Reply label)
+
+/-- What the opening phase hears is plain; a handle there is a rejection. -/
+def plainOnly {Plain Label : Type} {Com : Label → Type} : Heard Plain Label Com → Option Plain
+  | .plain value => some value
+  | .oracle _ _ => none
+
+/-- How a commitment of one label holds a payload. -/
+inductive Holding {ι : Type} (prim : OracleSpec.{0, 0} ι) (Com Payload : Type) : Type where
+  /-- The payload is extracted from what has been asked of the primitive when the commitment
+  was declared: a hash, or a group under an idealization that logs representations. -/
+  | extracts (extract : Com → QueryLog prim → Payload)
+  /-- The commitment binds only: no function of the commitment and the log gives its payload,
+  as for a commitment of a pairing in the standard model. -/
+  | binds
+
+variable {CoinType : Type} {Coin : CoinType → Type}
+
+/-- A hearing process run with a speaker and a chooser of coins: at a heard value the value
+that the speaker says at the path so far, and at a coin the coin that the chooser gives. None
+where the speaker has nothing to say or the process rejects. `before` is the path so far. -/
+def Hearing.spoken {Message Transcript : Type}
+    (speak : Path Message CoinType Coin → Option Message)
+    (choose : Path Message CoinType Coin → (type : CoinType) → Coin type) :
+    Hearing Message CoinType Coin Transcript → Path Message CoinType Coin → Option Transcript
+  | .done transcript, _ => some transcript
+  | .reject, _ => none
+  | .hear next, before =>
+    match speak before with
+    | some message => (next message).spoken speak choose (before ++ [.heard message])
+    | none => none
+  | .coin type next, before =>
+    (next (choose before type)).spoken speak choose (before ++ [.coin type (choose before type)])
+
+/-- Where a path runs a hearing process to its end, the transcript and the rest of the path
+after the end; none where the path leaves the process or stops before its end. -/
+def Hearing.after [DecidableEq CoinType] {Message Transcript : Type} :
+    Hearing Message CoinType Coin Transcript → Path Message CoinType Coin →
+      Option (Transcript × Path Message CoinType Coin)
+  | .done transcript, rest => some (transcript, rest)
+  | .hear next, .heard message :: rest => (next message).after rest
+  | .coin type next, .coin said value :: rest =>
+    if same : said = type then (next (same ▸ value)).after rest else none
+  | _, _ => none
+
+/-- The provider of a kind of oracle message. `prim` is its primitive: a hash, or a setup
+drawn once beside a group. `Plain` is what the opening phase hears, which is what the
+interaction hears plainly. -/
+structure Provider {ι : Type} (prim : OracleSpec.{0, 0} ι) (Plain Label CoinType : Type)
+    (Coin : CoinType → Type) (Position Reply Com Payload : Label → Type) where
+  /-- What the opening phase gives. -/
+  Opened : Type
+  /-- The opening phase: plain values and coins after the interaction, for the commitments
+  heard and a bound on the queries of each label. -/
+  opening : Handles Label Com → (Label → Nat) → Hearing Plain CoinType Coin Opened
+  /-- The check: the table of answers that it verified, asking the primitive; a failure is a
+  rejection. -/
+  check : Handles Label Com → Opened →
+    OptionT (OracleComp prim) (AnswerTable Label Com Position Reply)
+  /-- What a position of a payload answers. -/
+  read : (label : Label) → Payload label → Position label → Reply label
+  /-- How a commitment of each label holds its payload. -/
+  holding : (label : Label) → Holding prim (Com label) (Payload label)
+  /-- What the prover keeps of a commitment, to open it. -/
+  Kept : Label → Type
+  /-- The prover's commitment to a payload, asking the primitive. -/
+  commit : (label : Label) → Payload label → OracleComp prim (Com label × Kept label)
+  /-- The prover's next plain value in the opening phase: for what it committed to, in the
+  order of the oracle messages, the bound on the queries of each label, the queries of the
+  decision that it recorded and the path of the opening phase so far. None where it has
+  nothing to say. -/
+  respond : List ((label : Label) × Com label × Payload label × Kept label) → (Label → Nat) →
+    List ((label : Label) × Com label × Position label) → Path Plain CoinType Coin →
+      Option Plain
+
+namespace Provider
+
+variable {ι : Type} {prim : OracleSpec.{0, 0} ι} {Plain Label : Type}
+  {Position Reply Com Payload : Label → Type} {Claim View Output : Type}
+
+section Prover
+
+variable (P : Provider prim Plain Label CoinType Coin Position Reply Com Payload)
+
+/-- The commitment to a payload and what is kept of it, where the primitive answers as one
+function. -/
+def commitOf (answers : QueryImpl prim Id) (entry : (label : Label) × Payload label) :
+    Com entry.1 × P.Kept entry.1 :=
+  (simulateQ answers (P.commit entry.1 entry.2)).run
+
+/-- The handle of a payload: its label and its commitment. -/
+def handleOf (answers : QueryImpl prim Id) (entry : (label : Label) × Payload label) :
+    (label : Label) × Com label :=
+  ⟨entry.1, (P.commitOf answers entry).1⟩
+
+/-- What a prover committed to, for payloads in order. -/
+def commitAll (answers : QueryImpl prim Id) (payloads : List ((label : Label) × Payload label)) :
+    List ((label : Label) × Com label × Payload label × P.Kept label) :=
+  payloads.map fun entry =>
+    ⟨entry.1, (P.commitOf answers entry).1, entry.2, (P.commitOf answers entry).2⟩
+
+/-- **The law of the prover's side.** Where the primitive answers as one function and two
+payloads with one handle are one payload, the honest commitments and opening of payloads, at
+queries of them with at most the bound of each label, pass the check with a table that answers
+each query as the payload reads, whatever coins the opening phase says. A query is given by the
+position of its payload among the payloads. -/
+def Opens [DecidableEq Label] : Prop :=
+  ∀ (answers : QueryImpl prim Id) (payloads : List ((label : Label) × Payload label))
+    (most : Label → Nat)
+    (asked : List ((index : Fin payloads.length) × Position (payloads.get index).1))
+    (choose : Path Plain CoinType Coin → (type : CoinType) → Coin type),
+    (∀ first second, P.handleOf answers (payloads.get first) =
+        P.handleOf answers (payloads.get second) → payloads.get first = payloads.get second) →
+    (∀ label, asked.countP (fun query => decide ((payloads.get query.1).1 = label)) ≤
+        most label) →
+    ∃ opened,
+      (P.opening (payloads.map (P.handleOf answers)) most).spoken
+          (P.respond (P.commitAll answers payloads) most (asked.map fun query =>
+            ⟨(payloads.get query.1).1, (P.commitOf answers (payloads.get query.1)).1, query.2⟩))
+          choose [] = some opened ∧
+        ∃ table, (simulateQ answers
+            (P.check (payloads.map (P.handleOf answers)) opened).run).run = some table ∧
+          ∀ query ∈ asked, table (payloads.get query.1).1
+              (P.commitOf answers (payloads.get query.1)).1 query.2 =
+            some (P.read (payloads.get query.1).1 (payloads.get query.1).2 query.2)
+
+end Prover
+
+/-- The compiled interaction: the interaction at names with commitments for handles, then the
+opening phase at the bound of each label; the decision answers the queries of the interaction's
+decision from the checked table, and a query that the table does not answer is a refusal. -/
+def compile [DecidableEq Label]
+    (P : Provider prim Plain Label CoinType Coin Position Reply Com Payload)
+    (most : Label → Nat)
+    (names : NamedInteraction Plain Label CoinType Coin Position Reply Claim View Output) :
+    AskingInteraction (Heard Plain Label Com) CoinType Coin prim Claim
+      ((View × Handles Label Com) × P.Opened) Output where
+  hearing := fun claim => ((names.over Com).hearing claim).bind fun transcript =>
+    (((P.opening transcript.2 most).reading plainOnly).map fun opened => (transcript, opened))
+  decision := fun claim transcript => do
+    let table ← P.check transcript.1.2 transcript.2
+    decideWith (answerFrom table) ((names.over Com).decision claim transcript.1)
+
+/-- The opening phase heard a number of times for the same commitments. -/
+def openings (P : Provider prim Plain Label CoinType Coin Position Reply Com Payload)
+    (handles : Handles Label Com) (most : Label → Nat) :
+    Nat → Hearing Plain CoinType Coin (List P.Opened)
+  | 0 => .done []
+  | count + 1 => (P.opening handles most).bind fun first =>
+    (P.openings handles most count).map fun rest => first :: rest
+
+end Provider
+
+/-! ## The trivial provider and the provider of a package -/
+
+/-- No label has a commitment or a payload to compare. -/
+instance Empty.decidableEqElim : (label : Empty) → DecidableEq (label.elim : Type) :=
+  fun label => label.elim
+
+/-- The trivial provider: no label, nothing opened and an empty table. An interaction with no
+oracle message is deployed by it, and its compiled interaction is the interaction itself. -/
+def Provider.trivial {ι : Type} (prim : OracleSpec.{0, 0} ι) (Plain CoinType : Type)
+    (Coin : CoinType → Type) :
+    Provider prim Plain Empty CoinType Coin Empty.elim Empty.elim Empty.elim Empty.elim where
+  Opened := Unit
+  opening := fun _ _ => .done ()
+  check := fun _ _ => pure fun label => label.elim
+  read := fun label => label.elim
+  holding := fun label => label.elim
+  Kept := Empty.elim
+  commit := fun label => label.elim
+  respond := fun _ _ _ _ => none
+
+/-- The provider of a commitment package of the theory: the opening phase hears one plain
+value, the package's opening; the check reads it and runs the package's; each label extracts
+by the package. The prover's side is given: what is kept of a commitment, the commitment, and
+the plain value of the opening for what was committed and the queries recorded. -/
+def Provider.ofPackage {ι : Type} {prim : OracleSpec.{0, 0} ι} {Plain Label CoinType : Type}
+    {Coin : CoinType → Type} {Position Reply Com Payload : Label → Type} {Opening : Type}
+    (package : CommitmentPackage prim Plain Label Position Reply Com Payload Opening)
+    (read : (label : Label) → Payload label → Position label → Reply label)
+    (Kept : Label → Type)
+    (commit : (label : Label) → Payload label → OracleComp prim (Com label × Kept label))
+    (opens : List ((label : Label) × Com label × Payload label × Kept label) →
+      List ((label : Label) × Com label × Position label) → Plain) :
+    Provider prim Plain Label CoinType Coin Position Reply Com Payload where
+  Opened := Plain
+  opening := fun _ _ => .hear .done
+  check := fun handles opened =>
+    match package.opening opened with
+    | none => failure
+    | some opening => package.check handles opening
+  read := read
+  holding := fun label => .extracts (package.extract label)
+  Kept := Kept
+  commit := commit
+  respond := fun committed _ asked path =>
+    match path with
+    | [] => some (opens committed asked)
+    | _ :: _ => none
+
+/-! ## Several kinds: the sum of two providers, and the lift to a larger primitive -/
+
+section Sum
+
+variable {L₁ L₂ : Type}
+
+/-- The entries of the left labels, in order. -/
+def leftEntries {Family : L₁ ⊕ L₂ → Type} :
+    List ((label : L₁ ⊕ L₂) × Family label) → List ((label : L₁) × Family (.inl label))
+  | [] => []
+  | ⟨.inl label, entry⟩ :: rest => ⟨label, entry⟩ :: leftEntries rest
+  | ⟨.inr _, _⟩ :: rest => leftEntries rest
+
+/-- The entries of the right labels, in order. -/
+def rightEntries {Family : L₁ ⊕ L₂ → Type} :
+    List ((label : L₁ ⊕ L₂) × Family label) → List ((label : L₂) × Family (.inr label))
+  | [] => []
+  | ⟨.inl _, _⟩ :: rest => rightEntries rest
+  | ⟨.inr label, entry⟩ :: rest => ⟨label, entry⟩ :: rightEntries rest
+
+/-- Two tables as one. -/
+def joinTables {Com₁ Position₁ Reply₁ : L₁ → Type} {Com₂ Position₂ Reply₂ : L₂ → Type}
+    (left : AnswerTable L₁ Com₁ Position₁ Reply₁)
+    (right : AnswerTable L₂ Com₂ Position₂ Reply₂) :
+    AnswerTable (L₁ ⊕ L₂) (Sum.elim Com₁ Com₂) (Sum.elim Position₁ Position₂)
+      (Sum.elim Reply₁ Reply₂)
+  | .inl label => left label
+  | .inr label => right label
+
+variable {ι : Type} {prim : OracleSpec.{0, 0} ι} {Plain : Type}
+  {Position₁ Reply₁ Com₁ Payload₁ : L₁ → Type} {Position₂ Reply₂ Com₂ Payload₂ : L₂ → Type}
+
+/-- Two kinds over one primitive as one provider: the left opening phase and then the right
+one, both checks, and the two tables joined. A query of the sum is at one label, so one table
+answers it: no query is shared by two kinds. The prover speaks as the left prover until the
+left opening phase ends, and then as the right one. -/
+def Provider.sum [DecidableEq CoinType]
+    (left : Provider prim Plain L₁ CoinType Coin Position₁ Reply₁ Com₁ Payload₁)
+    (right : Provider prim Plain L₂ CoinType Coin Position₂ Reply₂ Com₂ Payload₂) :
+    Provider prim Plain (L₁ ⊕ L₂) CoinType Coin (Sum.elim Position₁ Position₂)
+      (Sum.elim Reply₁ Reply₂) (Sum.elim Com₁ Com₂) (Sum.elim Payload₁ Payload₂) where
+  Opened := left.Opened × right.Opened
+  opening := fun handles most =>
+    (left.opening (leftEntries handles) fun label => most (.inl label)).bind fun first =>
+      (right.opening (rightEntries handles) fun label => most (.inr label)).map
+        fun second => (first, second)
+  check := fun handles opened => do
+    let first ← left.check (leftEntries handles) opened.1
+    let second ← right.check (rightEntries handles) opened.2
+    pure (joinTables first second)
+  read
+    | .inl label => left.read label
+    | .inr label => right.read label
+  holding
+    | .inl label => left.holding label
+    | .inr label => right.holding label
+  Kept := Sum.elim left.Kept right.Kept
+  commit
+    | .inl label => left.commit label
+    | .inr label => right.commit label
+  respond := fun committed most asked path =>
+    match (left.opening (leftEntries (committed.map fun entry => ⟨entry.1, entry.2.1⟩))
+        fun label => most (.inl label)).after path with
+    | some (_, rest) => right.respond (rightEntries committed) (fun label => most (.inr label))
+        (rightEntries asked) rest
+    | none => left.respond (leftEntries committed) (fun label => most (.inl label))
+        (leftEntries asked) path
+
+end Sum
+
+/-- The queries of a log of two primitives that are of the left one, in order. -/
+def leftLog {ι κ : Type} {prim : OracleSpec.{0, 0} ι} {other : OracleSpec.{0, 0} κ} :
+    QueryLog (prim + other) → QueryLog prim
+  | [] => []
+  | ⟨.inl asked, reply⟩ :: rest => ⟨asked, reply⟩ :: leftLog rest
+  | ⟨.inr _, _⟩ :: rest => leftLog rest
+
+/-- The queries of a log of two primitives that are of the right one, in order. -/
+def rightLog {ι κ : Type} {prim : OracleSpec.{0, 0} ι} {other : OracleSpec.{0, 0} κ} :
+    QueryLog (prim + other) → QueryLog other
+  | [] => []
+  | ⟨.inl _, _⟩ :: rest => rightLog rest
+  | ⟨.inr asked, reply⟩ :: rest => ⟨asked, reply⟩ :: rightLog rest
+
+/-- A provider over a primitive, over a larger one that holds it: its commitments and check ask
+the provider's part only, and an extracting label extracts from that part of the log, which
+`logOf` gives. -/
+def Provider.lift {ι κ : Type} {prim : OracleSpec.{0, 0} ι} (larger : OracleSpec.{0, 0} κ)
+    [prim ⊂ₒ larger] (logOf : QueryLog larger → QueryLog prim)
+    {Plain Label : Type} {Position Reply Com Payload : Label → Type}
+    (P : Provider prim Plain Label CoinType Coin Position Reply Com Payload) :
+    Provider larger Plain Label CoinType Coin Position Reply Com Payload where
+  Opened := P.Opened
+  opening := P.opening
+  check := fun handles opened => OptionT.mk (liftComp (P.check handles opened).run _)
+  read := P.read
+  holding label :=
+    match P.holding label with
+    | .extracts extract => .extracts fun commitment log => extract commitment (logOf log)
+    | .binds => .binds
+  Kept := P.Kept
+  commit := fun label payload => liftComp (P.commit label payload) _
+  respond := P.respond
+
+/-! ## The games -/
+
+section Games
+
+open Classical
+
+variable {ι τ : Type} {prim : OracleSpec.{0, 0} ι} {Plain Label : Type}
+  {Position Reply Com Payload : Label → Type} {Claim View : Type}
+  [DecidableEq Label] [DecidableEq Plain] [DecidableEq Claim]
+  [∀ label, DecidableEq (Com label)] [∀ label, DecidableEq (Payload label)]
+  [∀ type, SampleableType (Coin type)]
+
+/-- The ideal game of an interaction at names, for soundness: state restoration of its ideal
+interaction at payloads salted with commitments. A player wins where the decision accepts a
+claim that is not valid. -/
+noncomputable def NamedInteraction.idealGame
+    (names : NamedInteraction Plain Label CoinType Coin Position Reply Claim View Unit)
+    (Com : Label → Type) [∀ label, DecidableEq (Com label)]
+    (read : (label : Label) → Payload label → Position label → Reply label)
+    (drawing : Drawing CoinType Coin) (valid : Claim → Prop) : Game :=
+  (names.ideal Com read).stateRestoration drawing (fun claim (_ : Unit) => valid claim)
+    (fun _ (_ : Unit) => True) fun _ _ _ _ => some ()
+
+/-- The ideal game of an interaction at a provider's commitments and reading. -/
+noncomputable abbrev Provider.ideal
+    (P : Provider prim Plain Label CoinType Coin Position Reply Com Payload)
+    (names : NamedInteraction Plain Label CoinType Coin Position Reply Claim View Unit)
+    (drawing : Drawing CoinType Coin) (valid : Claim → Prop) : Game :=
+  names.idealGame Com P.read drawing valid
+
+/-- The verdict of soundness of a compiled interaction: the decision, in the world of the
+primitive, accepts a claim that is not valid. -/
+noncomputable def Provider.verdict
+    (P : Provider prim Plain Label CoinType Coin Position Reply Com Payload)
+    (most : Label → Nat)
+    (names : NamedInteraction Plain Label CoinType Coin Position Reply Claim View Unit)
+    (world : QueryImpl prim (StateT τ ProbComp)) (valid : Claim → Prop) :
+    τ → Claim → Path (Heard Plain Label Com) CoinType Coin →
+      (View × Handles Label Com) × P.Opened → Unit → StateT τ ProbComp Bool :=
+  fun _ claim _ transcript _ => do
+    let decided ← simulateQ world ((P.compile most names).decision claim transcript).run
+    pure (decide (decided.isSome ∧ ¬ valid claim))
+
+/-- The game of the compiled non-interactive argument: the compiled interaction with the coins
+of a block from the hash of a line, beside the primitive. -/
+noncomputable def Provider.nonInteractive {Bytes : Type} [DecidableEq Bytes]
+    (P : Provider prim Plain Label CoinType Coin Position Reply Com Payload)
+    (most : Label → Nat)
+    (names : NamedInteraction Plain Label CoinType Coin Position Reply Claim View Unit)
+    (line : Line Claim (Heard Plain Label Com) Bytes) (drawing : Drawing CoinType Coin)
+    (world : QueryImpl prim (StateT τ ProbComp)) (start : τ)
+    (classes : List (Key × (ι → Bool))) (valid : Claim → Prop) : Game :=
+  Demonstrandum.nonInteractive line drawing (P.compile most names).hearing (unifSpec + prim)
+    (drawsAnd world) start (beside classes) (P.verdict most names world valid)
+
+/-- The committed game: state restoration of the compiled interaction beside the primitive. -/
+noncomputable def Provider.committed
+    (P : Provider prim Plain Label CoinType Coin Position Reply Com Payload)
+    (most : Label → Nat)
+    (names : NamedInteraction Plain Label CoinType Coin Position Reply Claim View Unit)
+    (drawing : Drawing CoinType Coin) (world : QueryImpl prim (StateT τ ProbComp)) (start : τ)
+    (classes : List (Key × (ι → Bool))) (valid : Claim → Prop) : Game :=
+  stateRestoration drawing (P.compile most names).hearing (unifSpec + prim) (drawsAnd world)
+    start (beside classes) (P.verdict most names world valid)
+
+/-- Accepted tables that break a provider at commitments: one answers a position of a
+commitment of an extracting label otherwise than the payload extracted from the log at which
+the commitment was seen; or some of them answer a commitment of a binding label, and no one
+payload agrees with all their answers at it. A commitment that no accepted table answers
+breaks nothing, so a label whose payloads are none is not broken by its commitments alone. -/
+def Provider.Broken (P : Provider prim Plain Label CoinType Coin Position Reply Com Payload)
+    (handles : Handles Label Com) (seen : Seen prim Label Com)
+    (accepted : List (AnswerTable Label Com Position Reply)) : Prop :=
+  (∃ answers ∈ accepted, ∃ entry ∈ handles, ∃ extract,
+      P.holding entry.1 = .extracts extract ∧ ∃ position reply,
+        answers entry.1 entry.2 position = some reply ∧
+          reply ≠ P.read entry.1 (extract entry.2 (seen.logOf entry)) position) ∨
+    ∃ entry ∈ handles, P.holding entry.1 = .binds ∧
+      (∃ answers ∈ accepted, ∃ position reply, answers entry.1 entry.2 position = some reply) ∧
+      ∀ payload : Payload entry.1, ∃ answers ∈ accepted, ∃ position reply,
+        answers entry.1 entry.2 position = some reply ∧ reply ≠ P.read entry.1 payload position
+
+/-- The provider's own game. It is state restoration of `openings` openings of the same
+commitments at the bound `most` of each label, with a context, the commitments and the number
+of openings as the claim, chosen by the player; at most `messages` commitments and `openings`
+openings count, so that what the referee asks is bounded by the provider. A player asks the
+primitive, declares commitments, and asks cells of the coins of the openings; it gives the
+claim and what each opening heard. Of the checked tables the accepted ones count, and the
+player has won where they break the provider at the commitments, seen at the logs of their
+declarations. The context keeps apart the openings of commitments heard in different runs. -/
+noncomputable def Provider.game
+    (P : Provider prim Plain Label CoinType Coin Position Reply Com Payload)
+    (Context : Type) [DecidableEq Context] (most : Label → Nat) (messages openings : Nat)
+    (drawing : Drawing CoinType Coin) (world : QueryImpl prim (StateT τ ProbComp)) (start : τ)
+    (classes : List (Key × (ι → Bool))) : Game :=
+  stateRestoration drawing
+    (fun claim : Context × Handles Label Com × Nat => P.openings claim.2.1 most claim.2.2)
+    (unifSpec + (prim + CommitmentPackage.Declares Label Com))
+    (CommitmentPackage.extractionWorld world) (start, [], [])
+    (beside ((CommitmentPackage.declared, Sum.elim (fun _ => false) fun _ => true) ::
+      classes.map fun entry => (entry.1, Sum.elim entry.2 fun _ => false)))
+    fun left claim _ opened (_ : Unit) =>
+      if claim.2.1.length ≤ messages ∧ claim.2.2 ≤ openings then do
+        let tables ← opened.mapM fun one =>
+          simulateQ (CommitmentPackage.logged world) (P.check claim.2.1 one).run
+        pure (decide (P.Broken claim.2.1 (left.2.2.note left.2.1 claim.2.1)
+          (tables.filterMap id)))
+      else pure false
+
+/-- The theorem that a library gives with a provider: a route from the provider's own game to
+problems, none for a bound (a hash), or a named problem. -/
+structure ProviderTheorem
+    (P : Provider prim Plain Label CoinType Coin Position Reply Com Payload)
+    (Context : Type) [DecidableEq Context] (most : Label → Nat) (messages openings : Nat)
+    (drawing : Drawing CoinType Coin) (world : QueryImpl prim (StateT τ ProbComp)) (start : τ)
+    (classes : List (Key × (ι → Bool))) where
+  problems : List Game
+  route : Route (P.game Context most messages openings drawing world start classes) problems
+
+end Games
+
+/-! ## The deployed route -/
+
+/-- A route to two targets with a route for the second put in its place. -/
+def Route.substituteSecond {source first second : Game} {inner : List Game}
+    (route : Route source [first, second]) (within : Route second inner) :
+    Route source (first :: inner) where
+  constructions := (route.constructions.1, within.constructions.after route.constructions.2.1)
+  error := fun budget advantages =>
+    route.error budget [advantages.headD 0,
+      within.error (route.constructions.2.1.counts budget) advantages.tail]
+  monotone := fun budget below above related => by
+    cases related with
+    | nil => exact le_rfl
+    | cons head tail =>
+      exact route.monotone budget _ _
+        (.cons head (.cons (within.monotone _ _ _ tail) .nil))
+  bound := fun budget player held => by
+    have outer := route.bound budget player held
+    have inside := within.bound _ _ (route.constructions.2.1.within budget player held)
+    refine outer.trans (route.monotone budget _ _ ?_)
+    simp only [Constructions.advantages, Constructions.advantages_after, List.headD_cons,
+      List.tail_cons]
+    exact .cons le_rfl (.cons inside .nil)
+
+section Deployed
+
+variable {ι τ : Type} {prim : OracleSpec.{0, 0} ι} {Plain Label : Type}
+  {Position Reply Com Payload : Label → Type} {Claim View : Type}
+  [DecidableEq Label] [DecidableEq Plain] [DecidableEq Claim]
+  [∀ label, DecidableEq (Com label)] [∀ label, DecidableEq (Payload label)]
+  [∀ type, SampleableType (Coin type)]
+
+/-- **The deployed route.** An interaction at names deployed by a provider over a line: from a
+transfer of its non-interactive game to its ideal game and the provider's game, the author's
+evidence of soundness as a route from the ideal game, and the provider's theorem, a route from
+the non-interactive game to the targets of the evidence and the problems of the provider. With
+a record as the evidence and a hash's provider, the targets are none and the route is a
+bound. -/
+noncomputable def Provider.deployed {Bytes : Type} [DecidableEq Bytes]
+    (P : Provider prim Plain Label CoinType Coin Position Reply Com Payload)
+    (most : Label → Nat)
+    (names : NamedInteraction Plain Label CoinType Coin Position Reply Claim View Unit)
+    (line : Line Claim (Heard Plain Label Com) Bytes) (drawing : Drawing CoinType Coin)
+    (world : QueryImpl prim (StateT τ ProbComp)) (start : τ)
+    (classes : List (Key × (ι → Bool))) (valid : Claim → Prop)
+    (Context : Type) [DecidableEq Context] (messages openings : Nat) {targets : List Game}
+    (transfer : Route (P.nonInteractive most names line drawing world start classes valid)
+      [P.ideal names drawing valid,
+        P.game Context most messages openings drawing world start classes])
+    (evidence : Route (P.ideal names drawing valid) targets)
+    (theorem_ : ProviderTheorem P Context most messages openings drawing world start classes) :
+    Route (P.nonInteractive most names line drawing world start classes valid)
+      (targets ++ theorem_.problems) :=
+  (transfer.substituteSecond theorem_.route).substitute evidence
+
+end Deployed
+
+end
+
+end Demonstrandum

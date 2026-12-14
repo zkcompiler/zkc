@@ -74,14 +74,15 @@ hole changes that list.
 ## The holes
 
 Eight holes are open. Four are the statements that tie the hearing and the acceptance of a
-description on its source to projection. Three are about the coins of a block drawn from
-the slots of one seed. One is the equation of the run of the wrapper of the line, on which
-the goal of a scheme deployed over the line rests.
+description on its source to projection. Two are about the coins of a block drawn from the
+slots of one seed. One is the bound of the transfer of the trivial provider, on which the
+deployed bound of an interaction with no oracle message rests. One is the equation of the run
+of the wrapper of the line, on which the goal of a scheme deployed over the line rests.
 
 | Marker | Declaration | Source | What is owed |
 |---|---|---|---|
 | `slots.within` | `slotDraw_within` | `demonstrandum/Demonstrandum/Theory/Transport/Slots.lean` | that a block of slots is within the bias of a slot to the power of the capacity of uniform coins: an induction over the block, with the uniform seed split at its first slot |
-| `slots.failure` | `slotDraw_failure` | `demonstrandum/Demonstrandum/Theory/Transport/Slots.lean` | that a block within the capacity fails to be drawn with at most its width times the largest miss of a slot: a union bound over its slots |
+| `provider.trivial` | `Provider.trivial_committed_le` | `demonstrandum/Demonstrandum/Theory/Provider/Route.lean` | that the committed game of an interaction compiled at the trivial provider is carried onto its ideal game: the player built from a player of the committed game, which answers the primitive by a world of its own, keeps to the budget of the given one and wins as often |
 | `slot.bias` | `slotCoin_within` | `demonstrandum/Demonstrandum/Bridge/Transport.lean` | that a slot of uniform bytes is within the ratio one of a uniform coin at every coin type of a vocabulary with no primitive coin type: an induction over the coin type |
 | `line.run` | `lineEntry_reads` | `library/QuodLibrary/Transport/Line.lean` | that the run of the wrapper of the line against the random function of the hash is the acceptance of the line of the two programs heard over chunks: a simulation of the package by the reader of frames, node by node, behind the guard |
 | `source.settled` | `settled_of_supported` | `demonstrandum/Demonstrandum/Source/Supported.lean` | on the class, at all the naturals and a claim of the claim's type, the hearing of the public verifier ends with a transcript or a rejection at every reader |

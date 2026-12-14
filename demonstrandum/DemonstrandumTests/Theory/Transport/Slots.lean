@@ -7,8 +7,9 @@ import VCVio.OracleComp.Constructions.SampleableType.Measure
 one block; a third coin past a capacity of two. Three decoders of a slot: a bit by parity and
 a residue by rejection, which misses and has no bias above one; a residue that takes two
 chunks to zero, which misses and has a bias; a residue by reduction, which has a bias and
-does not miss. The bias, the miss and the static bound of each, and what the owed bounds say
-at them, counted over the sixteen seeds of two slots. -/
+does not miss. The bias, the miss and the static bound of each, the miss of a block and its
+control at a decoder that never gives a residue, and what the owed bound says, counted over
+the sixteen seeds of two slots. -/
 
 namespace DemonstrandumTests.Theory.Transport.Slots
 
@@ -134,14 +135,19 @@ theorem identity_within :
   fun _ value => by simp
 
 /-- The residue by rejection misses with a quarter, the bit never. -/
-example : slotMiss (Fin 4) byRejection true = 1 / 4 := by
+theorem rejection_miss : slotMiss (Fin 4) byRejection true = 1 / 4 := by
   rw [slotMiss, chance]
   exact_mod_cast congrArg (fun count : ℕ => (count : ENNReal) / 4)
     (by decide : (Finset.univ.filter fun chunk => byRejection true chunk = none).card = 1)
 
-example : slotMiss (Fin 4) byRejection false = 0 := by
+theorem bit_miss : slotMiss (Fin 4) byRejection false = 0 := by
   rw [slotMiss, chance, Finset.card_eq_zero.mpr (by decide)]
   simp
+
+/-- So each type of the decoder by rejection misses with at most a quarter. -/
+theorem rejection_misses : ∀ kind, True → slotMiss (Fin 4) byRejection kind ≤ 1 / 4
+  | true, _ => rejection_miss.le
+  | false, _ => bit_miss.trans_le zero_le
 
 example : slotMiss (Fin 4) biased true = 1 / 4 := by
   rw [slotMiss, chance]
@@ -159,14 +165,14 @@ def oneCoin : Hearing Unit Unit (fun _ => Bool) Bool := .coin () fun bit => .don
 
 example : (oneCoin.blockFrom (slotDraw Bool 1 fun _ chunk => some chunk) 0 ![true]).map (·.1) =
     some [.coin () true] := rfl
-example : oneCoin.coinsAtMost 1 := fun _ => trivial
+example : oneCoin.coinsAtMost 1 := ⟨trivial, fun _ => trivial⟩
 example : ¬ oneCoin.coinsAtMost 0 := id
 
 /-- A bit and then a residue, adjacent in one block. -/
 def pair : Hearing Unit Bool Slot (Slot false × Slot true) :=
   .coin false fun bit => .coin true fun residue => .done (bit, residue)
 
-theorem pair_fits : pair.coinsAtMost 2 := fun _ _ => trivial
+theorem pair_fits : pair.coinsAtMost 2 := ⟨trivial, fun _ => ⟨trivial, fun _ => trivial⟩⟩
 
 -- Each coin from its own slot at its own type: the chunk three is the bit one, and the chunk
 -- two the residue two.
@@ -175,7 +181,7 @@ example : drawnValues (pair.blockFrom (slotDraw (Fin 4) 2 byRejection) 0 ![3, 2]
 -- The same chunks the other way round: three is no residue, so the block is not drawn.
 example : drawnValues (pair.blockFrom (slotDraw (Fin 4) 2 byRejection) 0 ![2, 3]) = none := by
   decide
-example : ¬ pair.coinsAtMost 1 := fun fits => fits 0
+example : ¬ pair.coinsAtMost 1 := fun fits => fits.2 0
 example : pair.coinsAtMost 3 := pair_fits.mono (by decide)
 
 /-- A third coin of the block. -/
@@ -187,8 +193,9 @@ def triple : Hearing Unit Bool Slot Unit :=
 example : ∀ first second : Fin 4,
     (triple.blockFrom (slotDraw (Fin 4) 2 byReduction) 0 ![first, second]).isNone := by
   decide
-example : ¬ triple.coinsAtMost 2 := fun fits => fits 0 0
-example : triple.coinsAtMost 3 := fun _ _ _ => trivial
+example : ¬ triple.coinsAtMost 2 := fun fits => (fits.2 0).2 0
+example : triple.coinsAtMost 3 :=
+  ⟨trivial, fun _ => ⟨trivial, fun _ => ⟨trivial, fun _ => trivial⟩⟩⟩
 example : (triple.blockFrom (slotDraw (Fin 4) 3 byReduction) 0 ![1, 2, 3]).isSome := by decide
 
 example : slotDraw (Fin 4) 2 byReduction 1 true ![0, 2] = some 2 :=
@@ -204,15 +211,15 @@ theorem byReduction_total : ∀ kind chunk, (byReduction kind chunk).isSome := b
 /-- So a block within the capacity is drawn at every seed. -/
 example (seed : Fin 2 → Fin 4) :
     (pair.blockFrom (slotDraw (Fin 4) 2 byReduction) 0 seed).isSome :=
-  Hearing.blockFrom_slotDraw_isSome_of_coinsAtMost byReduction_total pair_fits le_rfl seed
+  Hearing.blockFrom_slotDraw_isSome_of_permits byReduction_total pair_fits le_rfl seed
 
 -- From the second slot, one residue is left.
 example (seed : Fin 2 → Fin 4) :
     ((Hearing.coin true fun residue => Hearing.done residue :
         Hearing Unit Bool Slot (Slot true)).blockFrom (slotDraw (Fin 4) 2 byReduction) 1
       seed).isSome :=
-  Hearing.blockFrom_slotDraw_isSome byReduction_total seed _ (width := 1) (remaining := 1)
-    (fun _ => trivial) (by decide)
+  Hearing.blockFrom_slotDraw_isSome byReduction_total seed _ (ok := fun _ => True) (width := 1)
+    (remaining := 1) ⟨trivial, fun _ => trivial⟩ (by decide)
 
 -- A decoder that misses is not drawn at some seed within the capacity.
 example : (pair.blockFrom (slotDraw (Fin 4) 2 byRejection) 0 ![0, 3]).isNone := by decide
@@ -244,6 +251,47 @@ example : seeds (fun seed => drawnValues
   decide
 example : seeds (fun seed =>
     (residues.blockFrom (slotDraw (Fin 4) 2 byRejection) 0 seed).isNone) = 7 := by decide
+
+/-! ## The miss of a block
+
+Two residues by rejection miss with a quarter each, so the block misses with at most a half;
+counted, it misses at seven of the sixteen seeds. A decoder that never gives a residue, as for
+a coin type wider than every slot, misses at a residue always: the bound holds only over the
+types that are ok, and a block with a residue is not permitted where only the bit is ok. -/
+
+theorem residues_permitted : residues.permits (fun _ => True) 2 :=
+  ⟨trivial, fun _ => ⟨trivial, fun _ => trivial⟩⟩
+
+example : Pr{let seed ← $ᵗ (Fin 2 → Fin 4)}[
+    residues.blockFrom (slotDraw (Fin 4) 2 byRejection) 0 seed = none] ≤ 2 * (1 / 4) := by
+  exact_mod_cast slotDraw_failure_of_permits (Fin 4) 2 byRejection (fun _ => True) (1 / 4)
+    rejection_misses residues le_rfl residues_permitted
+
+/-- A bit by parity, and no residue at any chunk. -/
+def noResidue : (kind : Bool) → Fin 4 → Option (Slot kind)
+  | false, chunk => some ⟨chunk.val % 2, Nat.mod_lt _ (by decide)⟩
+  | true, _ => none
+
+theorem bit_only_misses : ∀ kind, kind = false → slotMiss (Fin 4) noResidue kind ≤ 0
+  | false, _ => by
+    rw [slotMiss, chance, Finset.card_eq_zero.mpr (by decide)]
+    simp
+
+-- Where only the bit is ok, the decoder misses at no type that is ok, and the pair of a bit and
+-- a residue misses at every seed: the pair is not permitted, so the bound says nothing of it.
+example : ∀ seed : Fin 2 → Fin 4,
+    (pair.blockFrom (slotDraw (Fin 4) 2 noResidue) 0 seed).isNone := by decide
+example : ¬ pair.permits (fun kind => kind = false) 2 := fun allowed =>
+  absurd (allowed.2 0).1 (by decide)
+
+/-- A bit alone. -/
+def oneBit : Hearing Unit Bool Slot (Slot false) := .coin false fun bit => .done bit
+
+-- A bit alone is permitted, and never misses.
+example : Pr{let seed ← $ᵗ (Fin 1 → Fin 4)}[
+    oneBit.blockFrom (slotDraw (Fin 4) 1 noResidue) 0 seed = none] ≤ 1 * 0 := by
+  exact_mod_cast slotDraw_failure_of_permits (Fin 4) 1 noResidue (fun kind => kind = false) 0
+    bit_only_misses oneBit le_rfl ⟨rfl, fun _ => trivial⟩
 
 /-! ## Why the ratio is at least one
 
