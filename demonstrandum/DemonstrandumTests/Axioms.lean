@@ -43,6 +43,7 @@ import Demonstrandum.Bridge.Restrict
 import Demonstrandum.Bridge.Transport
 import Demonstrandum.Bridge.Line
 import Demonstrandum.Bridge.Chunks
+import Demonstrandum.Bridge.Coins
 import Demonstrandum.Bridge.Selection
 import Demonstrandum.Bridge.Ownership
 import Demonstrandum.Bridge.Services

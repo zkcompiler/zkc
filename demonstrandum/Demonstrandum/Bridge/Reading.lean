@@ -57,8 +57,8 @@ statement holds or fails at one.
 A program or a decision that ends with no result gives none as the view or as the output,
 and a decision of no view gives no output. Nothing here turns that into a rejection.
 
-SKELETON: real. Owed: a uniform draw of every coin type as an instance, from the model's
-sampling, the handles of a claim with the messages behind them as part of what a game
+SKELETON: real. Owed: that the draw of a model's sampling is the uniform sampler of every
+coin type (`Demonstrandum.Sampling.uniform`), the handles of a claim with the messages behind them as part of what a game
 is played at, the interaction of a
 description of the store, whose start, program, decision and addresses are here given apart,
 with nothing that says they are of one description; the check
