@@ -24,69 +24,7 @@ open DemonstrandumTests.Theory.Provider
 
 variable {CoinType : Type} {Coin : CoinType → Type}
 
-/-! ## Hearing in turn -/
-
-/-- A number of values heard from a speaker that says the item at the length of the path so
-far, and then another process: the other process at the items heard, after them. -/
-theorem hearList_bind_spoken {Plain Later : Type} (items : List Plain)
-    (choose : Path Plain CoinType Coin → (type : CoinType) → Coin type)
-    (after : List Plain → Hearing Plain CoinType Coin Later) :
-    (count : Nat) → (before : Path Plain CoinType Coin) → count ≤ items.length - before.length →
-      ((hearList count).bind after).spoken (fun path => items[path.length]?) choose before =
-        (after ((items.drop before.length).take count)).spoken (fun path => items[path.length]?)
-          choose (before ++ ((items.drop before.length).take count).map .heard)
-  | 0, before, _ => by simp [hearList_zero, Hearing.bind]
-  | count + 1, before, total => by
-    have inside : before.length < items.length := by omega
-    simp only [hearList_succ, Hearing.bind, Hearing.spoken, List.getElem?_eq_getElem inside]
-    rw [Hearing.bind_map, hearList_bind_spoken items choose _ count _ (by simp; omega)]
-    have first : (items.drop before.length).take (count + 1) =
-        items[before.length] :: (items.drop (before.length + 1)).take count := by
-      rw [List.drop_eq_getElem_cons inside, List.take_succ_cons]
-    simp only [List.length_append, List.length_singleton, first, List.map_cons,
-      List.append_assoc, List.singleton_append]
-
-/-- Lists heard in turn from a speaker that says the item at the length of the path so far,
-where the items from there on are the lists one after another: the lists. -/
-theorem hearEach_spoken {Plain : Type} (items : List Plain)
-    (choose : Path Plain CoinType Coin → (type : CoinType) → Coin type) :
-    (chunks : List (List Plain)) → (before : Path Plain CoinType Coin) →
-      items.drop before.length = chunks.flatten →
-      (hearEach (chunks.map List.length)).spoken (fun path => items[path.length]?) choose
-        before = some chunks
-  | [], _, _ => rfl
-  | chunk :: rest, before, rests => by
-    have total : chunk.length ≤ items.length - before.length := by
-      have := congrArg List.length rests
-      simp only [List.length_drop, List.flatten_cons, List.length_append] at this
-      omega
-    have taken : (items.drop before.length).take chunk.length = chunk := by
-      rw [rests, List.flatten_cons, List.take_left]
-    have dropped : items.drop (before ++ chunk.map Path.Step.heard).length = rest.flatten := by
-      rw [List.length_append, List.length_map, ← List.drop_drop, rests, List.flatten_cons,
-        List.drop_left]
-    change ((hearList chunk.length).bind fun first =>
-      (hearEach (rest.map List.length)).map (first :: ·)).spoken _ choose before = _
-    rw [hearList_bind_spoken items choose _ chunk.length before total, taken, spoken_map,
-      hearEach_spoken items choose rest _ dropped]
-    rfl
-
 /-! ## Checks that pass -/
-
-/-- Steps that each pass, where the primitive answers as one function, pass in turn. -/
-theorem forM_passes {ι : Type} {spec : OracleSpec.{0, 0} ι} (answers : QueryImpl spec Id)
-    {Item : Type} (step : Item → OptionT (OracleComp spec) PUnit) :
-    (items : List Item) → (∀ item ∈ items, (simulateQ answers (step item).run).run = some ⟨⟩) →
-      (simulateQ answers (items.forM step).run).run = some ⟨⟩
-  | [], _ => rfl
-  | item :: rest, passes => by
-    have first := passes item List.mem_cons_self
-    have later := forM_passes answers step rest fun other inside =>
-      passes other (List.mem_cons_of_mem _ inside)
-    simp only [List.forM]
-    simp only [OptionT.run_bind, Option.elimM, simulateQ_bind]
-    simp [first]
-    exact later
 
 /-- A lookup among items each with its value finds the value of an item among them. -/
 theorem lookup_graph {Key Value : Type} [DecidableEq Key] (value : Key → Value) (key : Key)

@@ -1,0 +1,506 @@
+module
+
+import Demonstrandum.Source.Ties
+import Demonstrandum.Bridge.Transport
+import Demonstrandum.Bridge.Coins
+import Demonstrandum.Theory.Provider.Tree
+import Demonstrandum.Theory.Provider.Extracting
+import DemonstrandumTests.Support.Folding
+import DemonstrandumTests.Support.KernelRfl
+
+/-!
+The hearing and the decision of a description with oracle messages, the test of degree by
+folding (`QuodTests.Description.Folding`), on its source. The hearing fold hears each handle at
+the label of its step and rejects a handle of another label or a plain value in its place; the
+decision fold asks the check's queries at the label and the name of each handle, and with the
+queries answered from the messages sent it accepts the honest fold and rejects a fold that is
+wrong at the drawn position. The decision of the code that projection gives decides alike. The
+interaction at names that the two folds give is an interaction at names of the theory, with
+the types of its labels.
+-/
+
+namespace DemonstrandumTests.Source.Folding
+
+open Demonstrandum Demonstrandum.Source Quod.Datum DemonstrandumTests.Folding OracleSpec OracleComp
+
+/-! ## The labels and the types at them
+
+A label of the kind `codeword` is the length and the type of an item. At the two labels of the
+description the types of a payload, a position and an answer are, by `rfl`, a function from the
+positions to the Booleans, the positions below the length, and a Boolean; a position that can be
+queried is a position with the admission of the label. -/
+
+example : (labelOf 4).admitted vocabulary = true := rfl
+example : (labelOf 2).admitted vocabulary = true := rfl
+example : PayloadOf I (labelOf 4) = (Fin 4 → Bool) := rfl
+example : PayloadOf I (labelOf 2) = (Fin 2 → Bool) := rfl
+example : PositionOf I (labelOf 4) = Fin 4 := rfl
+example : PositionOf I (labelOf 2) = Fin 2 := rfl
+example : QueryPosition I (labelOf 4) =
+    { _index : Fin 4 // (labelOf 4).admitted vocabulary = true } := rfl
+example : QueryPosition I (labelOf 2) =
+    { _index : Fin 2 // (labelOf 2).admitted vocabulary = true } := rfl
+example : AnswerOf I (labelOf 4) = Bool := rfl
+example : AnswerOf I (labelOf 2) = Bool := rfl
+
+-- The read of the kind is the item at the position.
+example (payload : Fin 4 → Bool) (index : Fin 4) :
+    I.read (labelOf 4) payload ⟨index, rfl⟩ = payload index := by kernel_rfl
+example (payload : Fin 2 → Bool) (index : Fin 2) :
+    I.read (labelOf 2) payload ⟨index, rfl⟩ = payload index := by kernel_rfl
+
+-- The kind is generic in its item: at another type of item the label is admitted too.
+example : PayloadOf I ⟨key% "codeword", [3], [.nat]⟩ = (Fin 3 → Nat) := rfl
+example : (⟨key% "codeword", [3], [.nat]⟩ : OracleLabel).admitted vocabulary = true := rfl
+
+-- A label of the kind at static values that are not its own has payloads and is not admitted:
+-- no length, or no type of item.
+example : PayloadOf I ⟨key% "codeword", [], [.bool]⟩ = (Fin 0 → Bool) := rfl
+example : (⟨key% "codeword", [], [.bool]⟩ : OracleLabel).admitted vocabulary = false := rfl
+example : (⟨key% "codeword", [4], []⟩ : OracleLabel).admitted vocabulary = false := rfl
+
+-- A label of a kind that the vocabulary does not have has no payload and no position.
+example : PayloadOf I ⟨key% "word", [4], [.bool]⟩ = El I.carrier (.variant []) := rfl
+example (payload : PayloadOf I ⟨key% "word", [4], [.bool]⟩) : False := nomatch payload
+example (position : PositionOf I ⟨key% "word", [4], [.bool]⟩) : False := nomatch position
+example : (⟨key% "word", [4], [.bool]⟩ : OracleLabel).admitted vocabulary = false := rfl
+
+/-! ## Messages, coins and transcripts of the tests -/
+
+/-- A vector of Booleans from a list. -/
+def bits (length : Nat) (items : List Bool) : Fin length → Bool :=
+  fun index => items.getD index.val false
+
+/-- The vector of four of the tests. -/
+abbrev first : Fin 4 → Bool := bits 4 [true, false, false, true]
+
+/-- A message heard over universal values. -/
+abbrev said (message : Val I.carrier) :
+    Path.Step (Val I.carrier) (CoinTypeOf vocabulary) (CoinOf I) :=
+  .heard message
+
+/-- The challenge, a Boolean coin. -/
+abbrev challenge {Message : Type} (bit : Bool) :
+    Path.Step Message (CoinTypeOf vocabulary) (CoinOf I) :=
+  .coin ⟨.bool, rfl⟩ bit
+
+/-- The position, a coin below two. -/
+abbrev drawn {Message : Type} (position : Fin 2) :
+    Path.Step Message (CoinTypeOf vocabulary) (CoinOf I) :=
+  .coin ⟨.bounded 2, rfl⟩ position
+
+/-- The handle value of a codeword of a length, of a name. -/
+abbrev handleOf (length name : Nat) : Val I.carrier := .handle key% "codeword" [length] [.bool] name
+
+/-! ## The hearing fold -/
+
+/-- The hearing of the public verifier over universal values. -/
+abbrev heard : Hearing (Val I.carrier) (CoinTypeOf vocabulary) (CoinOf I) (Val I.carrier) :=
+  publicHearing I (decode I.carrier) linked [] (.tuple [])
+
+-- It is the fold of the hearer's steps, which hears no child.
+example : heard = Hears.hearing ⟨decode I.carrier, [], [], []⟩ QuodTests.Description.Folding.hearer
+    (some (.tuple [])) := by kernel_rfl
+
+-- The honest path: the first handle, the challenge, the second handle, the plain value and the
+-- position give the transcript, at every challenge, plain value and position.
+example (bit final : Bool) (position : Fin 2) :
+    heard.advance [said (handleOf 4 0), challenge bit, said (handleOf 2 1), said (.bool final),
+      drawn position] = some (.done (transcriptOf bit final position)) := by kernel_rfl
+
+-- A handle is heard at the label of its step: one of the other length is rejected, and so is a
+-- plain value in its place.
+example : heard.advance [said (handleOf 2 0)] = some .reject := by kernel_rfl
+example : heard.advance [said (handleOf 4 0), challenge true, said (handleOf 4 1)] =
+    some .reject := by kernel_rfl
+example : heard.advance [said (.bool true)] = some .reject := by kernel_rfl
+-- A handle where the plain value is heard is rejected.
+example : heard.advance [said (handleOf 4 0), challenge true, said (handleOf 2 1),
+    said (handleOf 2 1)] = some .reject := by kernel_rfl
+-- A coin of another type than the step's is no step of the hearing.
+example : heard.advance [said (handleOf 4 0), drawn 0] = none := by kernel_rfl
+
+-- The hearing reads no name: whatever names the handles have, they are the transcript's.
+example : heard.advance [said (handleOf 4 7), challenge false, said (handleOf 2 7),
+    said (.bool false), drawn 1] =
+    some (.done (.tuple [handleOf 4 7, .bool false, handleOf 2 7, .bool false, .nat 1])) := by
+  kernel_rfl
+
+-- Over chunks of bytes no handle is heard: a handle has no format.
+example (chunk : List UInt8) :
+    (publicHearing I (chunkReader I 0) linked [] (.tuple [])).advance [.heard chunk] =
+      some .reject := by kernel_rfl
+
+/-- The hearing of the hearer's code that projection gives, over universal values. -/
+def codeHeard : Hearing (Val I.carrier) (CoinTypeOf vocabulary) (CoinOf I) (Val I.carrier) :=
+  match linked.program? vocabulary (.hear true) with
+  | some hearer => hearingOfBy I (decode I.carrier) (meaning I hearer [] [.tuple []])
+  | none => .reject
+
+-- The hearer's code hears as the fold on the honest path and on the rejected ones.
+example (bit final : Bool) (position : Fin 2) :
+    codeHeard.advance [said (handleOf 4 0), challenge bit, said (handleOf 2 1), said (.bool final),
+      drawn position] = some (.done (transcriptOf bit final position)) := by kernel_rfl
+example : codeHeard.advance [said (handleOf 2 0)] = some .reject := by kernel_rfl
+example : codeHeard.advance [said (.bool true)] = some .reject := by kernel_rfl
+
+/-! ## The decision fold, with its queries answered from the messages sent -/
+
+/-- A decision with its queries answered from the messages sent. -/
+noncomputable abbrev answeredFrom {α : Type} (sent : List (Sent I))
+    (decision : OptionT (OracleComp (Asks I)) α) : Option α :=
+  (simulateQ (answersFrom I sent) decision.run).run
+
+/-- The decision fold at a transcript, read as deciding. -/
+abbrev decides (transcript : Val I.carrier) : OptionT (OracleComp (Asks I)) (Val I.carrier) :=
+  decidingOf I (linkedDecision I linked [] (.tuple []) transcript)
+
+-- It is the fold of the view of no role, with the check and the fold as the slots' meanings.
+example (transcript : Val I.carrier) :
+    linkedDecision I linked [] (.tuple []) transcript =
+      View.decides ⟨[], ⟨[], meanings I []
+          [(.mk QuodTests.Description.Folding.check 0 [] [] [] [], []),
+          (.mk QuodTests.Description.Folding.fold 0 [] [] [] [], [])], []⟩, []⟩
+        QuodTests.Description.Folding.observer (.tuple []) transcript := by kernel_rfl
+
+/-- The decision that projection gives at a transcript, read as deciding. -/
+def decided (transcript : Val I.carrier) : OptionT (OracleComp (Asks I)) (Val I.carrier) :=
+  match linked.program? vocabulary .decide with
+  | some decision => decidingOf I (meaning I decision [] [.tuple [], transcript])
+  | none => failure
+
+/-- The fold of the first vector at a challenge, with the item at a position flipped where one
+is given. -/
+def foldedWith (bit : Bool) (flipped : Option (Fin 2)) : Fin 2 → Bool :=
+  fun index => if flipped = some index then !folded first bit index else folded first bit index
+
+-- The honest fold is accepted at every challenge, plain value and position.
+example (bit final : Bool) (position : Fin 2) :
+    answeredFrom (sentOf first (foldedWith bit none)) (decides (transcriptOf bit final position)) =
+      some (.tuple []) := by
+  rcases position with ⟨_ | _ | _, below⟩ <;> cases bit <;> first | omega | kernel_rfl
+
+-- A fold wrong at the drawn position is rejected; wrong at the other position, it is accepted:
+-- the check reads one position.
+example : answeredFrom (sentOf first (foldedWith true (some 0)))
+    (decides (transcriptOf true false 0)) = none := by kernel_rfl
+example : answeredFrom (sentOf first (foldedWith true (some 1)))
+    (decides (transcriptOf true false 1)) = none := by kernel_rfl
+example : answeredFrom (sentOf first (foldedWith true (some 1)))
+    (decides (transcriptOf true false 0)) = some (.tuple []) := by kernel_rfl
+-- The fold at the other challenge is wrong where the challenge changes the item.
+example : answeredFrom (sentOf first (foldedWith false none))
+    (decides (transcriptOf true false 1)) = none := by kernel_rfl
+example : answeredFrom (sentOf first (foldedWith false none))
+    (decides (transcriptOf true false 0)) = some (.tuple []) := by kernel_rfl
+
+-- The decision that projection gives decides alike, on the honest fold and the wrong one.
+example : answeredFrom (sentOf first (foldedWith true none)) (decided (transcriptOf true false 1)) =
+    some (.tuple []) := by kernel_rfl
+example : answeredFrom (sentOf first (foldedWith true (some 1)))
+    (decided (transcriptOf true false 1)) = none := by kernel_rfl
+
+-- A transcript whose position is not below two is not accepted.
+example : answeredFrom (sentOf first (foldedWith true none))
+    (decides (.tuple [handleOf 4 0, .bool true, handleOf 2 1, .bool false, .nat 2])) = none := by
+  kernel_rfl
+
+/-! ## The class -/
+
+example : Supported vocabulary linked := by decide +kernel
+
+-- The check linked with a query of the second message at a position of the first is not
+-- checked code: outside the class.
+example : ¬ Supported vocabulary
+    (.mk QuodTests.Description.Folding.folding 0 [] []
+      [(.mk (QuodTests.Description.Folding.checkAt 3) 0 [] [] [] [], []),
+        (.mk QuodTests.Description.Folding.fold 0 [] [] [] [], [])] [] []) := by
+  decide +kernel
+-- A verifier that queries in a step of its own, or sends an oracle message, has no hearer.
+example : ¬ Supported vocabulary
+    (.mk (QuodTests.Description.Folding.over (QuodTests.Description.Folding.ownQuery 1)
+        (roles := [QuodTests.Description.Folding.prover,
+          QuodTests.Description.Folding.reading QuodTests.Description.Folding.verifier true]))
+      0 [] [] [(.mk QuodTests.Description.Folding.check 0 [] [] [] [], []),
+        (.mk QuodTests.Description.Folding.fold 0 [] [] [] [], [])] [] []) := by
+  decide +kernel
+example : ¬ Supported vocabulary
+    (.mk QuodTests.Description.Folding.verifierSends 0 [] []
+      [(.mk QuodTests.Description.Folding.check 0 [] [] [] [], []),
+        (.mk QuodTests.Description.Folding.fold 0 [] [] [] [], [])] [] []) := by
+  decide +kernel
+
+/-! ## The interaction at names
+
+The two folds are an interaction at names of the theory: what is heard at names is a plain value
+or the handle of a label with its name, and the decision asks at the label and the name. -/
+
+-- Its claim is the empty tuple.
+example : El I.carrier (claimType linked []) = Unit := rfl
+
+/-- What is heard at names. -/
+abbrev HeardAtNames := Heard (Val I.carrier) OracleLabel (Name OracleLabel)
+
+-- The honest path: each message heard at names, the first handle of name zero and the second of
+-- name one.
+example (bit final : Bool) (position : Fin 2) :
+    (named.hearing ()).advance [(.heard (.oracle (labelOf 4) 0) : Path.Step HeardAtNames _ _),
+      challenge bit, .heard (.oracle (labelOf 2) 1), .heard (.plain (.bool final)),
+      drawn position] = some (.done (transcriptOf bit final position)) := by kernel_rfl
+
+-- A message of the other label, a plain value in the place of a handle, and a plain value that
+-- holds a handle are rejected.
+example : (named.hearing ()).advance
+    [(.heard (.oracle (labelOf 2) 0) : Path.Step HeardAtNames _ _)] =
+    some .reject := by kernel_rfl
+example : (named.hearing ()).advance
+    [(.heard (.plain (.bool true)) : Path.Step HeardAtNames _ _)] = some .reject := by kernel_rfl
+example : (named.hearing ()).advance
+    [(.heard (.plain (handleOf 4 0)) : Path.Step HeardAtNames _ _)] = some .reject := by kernel_rfl
+
+/-- A payload with no salt. -/
+abbrev Unsalted := Salted (fun _ => Unit) (PayloadOf I)
+
+/-- The verdict of the decision of the ideal interaction, at a transcript and the payloads
+heard. -/
+abbrev idealOutcome (transcript : Val I.carrier) (handles : Handles OracleLabel Unsalted) :
+    Option (Val I.carrier) :=
+  (simulateQ (reads I.read)
+    (((named.over Unsalted).decision () (transcript, handles)).run)).run
+
+/-- The payloads heard of the first vector and a second. -/
+abbrev payloads (second : Fin 2 → Bool) : Handles OracleLabel Unsalted :=
+  [⟨labelOf 4, ((), first)⟩, ⟨labelOf 2, ((), second)⟩]
+
+/-- The fold wrong at the drawn position, answered from the messages sent: rejected. -/
+theorem wrongAtDrawn : answeredFrom (sentOf first (foldedWith true (some 0)))
+    (decides (transcriptOf true false 0)) = none := by kernel_rfl
+
+/-- The fold wrong at the drawn position, in the ideal interaction: rejected. -/
+theorem idealWrongAtDrawn :
+    idealOutcome (transcriptOf true false 0) (payloads (foldedWith true (some 0))) = none := by
+  kernel_rfl
+
+-- With its queries answered from the messages sent, the decision accepts the honest fold and
+-- not the fold that is wrong at the drawn position.
+example : (named.answered (answersFrom I (sentOf first (foldedWith true none)))).accepts ()
+    (transcriptOf true false 0) (.tuple []) := by
+  show answeredFrom _ (decides _) = _
+  kernel_rfl
+example : ¬ (named.answered (answersFrom I (sentOf first (foldedWith true (some 0))))).accepts ()
+    (transcriptOf true false 0) (.tuple []) := by
+  intro accepted
+  have verdict : answeredFrom (sentOf first (foldedWith true (some 0)))
+      (decides (transcriptOf true false 0)) = some (.tuple []) := accepted
+  rw [wrongAtDrawn] at verdict
+  cases verdict
+
+-- The ideal interaction of the theory at these two folds: a handle heard is a payload, and the
+-- decision reads it at the name's place among the handles heard. The same verdicts.
+example : ((named.ideal (fun _ => Unit) I.read).hearing ()).advance
+    [.heard (.oracle (labelOf 4) ((), first)), challenge true,
+      .heard (.oracle (labelOf 2) ((), foldedWith true none)), .heard (.plain (.bool false)),
+      drawn 0] =
+    some (.done (transcriptOf true false 0, payloads (foldedWith true none))) := by kernel_rfl
+example : (named.ideal (fun _ => Unit) I.read).accepts ()
+    (transcriptOf true false 0, payloads (foldedWith true none)) (.tuple []) := by
+  show idealOutcome _ _ = _
+  kernel_rfl
+example : ¬ (named.ideal (fun _ => Unit) I.read).accepts ()
+    (transcriptOf true false 0, payloads (foldedWith true (some 0))) (.tuple []) := by
+  intro accepted
+  have verdict : idealOutcome (transcriptOf true false 0) (payloads (foldedWith true (some 0))) =
+      some (.tuple []) := accepted
+  rw [idealWrongAtDrawn] at verdict
+  cases verdict
+-- With the handles' names exchanged, the decision asks the first message at the place of the
+-- second, of another label: a rejection.
+example : idealOutcome (.tuple [handleOf 4 1, .bool true, handleOf 2 0, .bool false, .nat 0])
+    (payloads (foldedWith true none)) = none := by kernel_rfl
+
+/-! ## The join with the tree provider
+
+The interaction at names of the description is compiled at the provider of a binary hash tree
+over universal values: a leaf is a universal value, a payload of a label a vector of them, and
+an opening is heard as the tuple of its position, its leaf and its siblings. A position of a
+label reads the leaf at its natural, and a leaf is read back at the type of the label's answer.
+The depth of a label is that of its length, at most two. -/
+
+/-- The digests of the join. -/
+abbrev JoinDigest : Type := Fin 16
+
+/-- A universal value stands in where nothing is read. -/
+instance : Inhabited (Val I.carrier) := ⟨.tuple []⟩
+
+/-- The depth of the tree of a label: that of its length, at most two. -/
+def joinDepth (label : OracleLabel) : Nat :=
+  if label.naturals.headD 0 ≤ 1 then 0 else if label.naturals.headD 0 ≤ 2 then 1 else 2
+
+/-- The layout of the labels of the description over trees of universal values. -/
+noncomputable def joinLayout :
+    TreeLayout OracleLabel (QueryPosition I) (AnswerOf I) (Val I.carrier) where
+  depth := joinDepth
+  index := fun label position =>
+    match encode I.carrier _ position.val with
+    | .nat value =>
+      if inside : value < 2 ^ joinDepth label then ⟨value, inside⟩ else ⟨0, Nat.two_pow_pos _⟩
+    | _ => ⟨0, Nat.two_pow_pos _⟩
+  reply := fun label position leaf => (decode I.carrier (label.answer vocabulary) leaf).getD
+    (anyAnswer position)
+
+/-- A digest read from a universal value. -/
+def digestOf : Val I.carrier → Option JoinDigest
+  | .nat value => if inside : value < 16 then some ⟨value, inside⟩ else none
+  | _ => none
+
+theorem digestOf_mapM (digests : List JoinDigest) :
+    (digests.map fun digest => (Val.nat digest.val : Val I.carrier)).mapM digestOf =
+      some digests := by
+  induction digests with
+  | nil => rfl
+  | cons digest rest later => simp [List.mapM_cons, digestOf, digest.isLt, later]
+
+/-- An opening as a universal value: the tuple of its position, its leaf and its siblings. -/
+def joinFormat : OpeningFormat (Val I.carrier) (Val I.carrier) JoinDigest where
+  write := fun opening => .tuple [.nat opening.position, opening.leaf,
+    .tuple (opening.siblings.map fun digest => .nat digest.val)]
+  read
+    | .tuple [.nat position, leaf, .tuple siblings] =>
+      (siblings.mapM digestOf).map fun siblings => ⟨position, leaf, siblings⟩
+    | _ => none
+  read_write := fun opening => by
+    change ((opening.siblings.map fun digest => (Val.nat digest.val : Val I.carrier)).mapM
+      digestOf).map (fun siblings => (⟨opening.position, opening.leaf, siblings⟩ :
+        TreeOpening (Val I.carrier) JoinDigest)) = some opening
+    rw [digestOf_mapM]
+    rfl
+
+/-- The tree provider of the join. -/
+noncomputable abbrev joinProvider :
+    Provider (TreeHash (Val I.carrier) JoinDigest) (Val I.carrier) OracleLabel
+      (CoinTypeOf vocabulary) (CoinOf I) (QueryPosition I) (AnswerOf I) (fun _ => JoinDigest)
+      (fun label => Fin (2 ^ joinDepth label) → Val I.carrier) :=
+  Provider.tree joinFormat joinLayout
+
+/-- Two queries of the vector of four, one of the vector of two. -/
+def joinMost (label : OracleLabel) : Nat := if label = labelOf 4 then 2 else 1
+
+-- The provider and the interaction at names meet with no translation.
+noncomputable example :
+    AskingInteraction (Heard (Val I.carrier) OracleLabel fun _ => JoinDigest)
+      (CoinTypeOf vocabulary) (CoinOf I) (TreeHash (Val I.carrier) JoinDigest)
+      (El I.carrier (claimType linked []))
+      ((Val I.carrier × Handles OracleLabel fun _ => JoinDigest) × joinProvider.Opened)
+      (Val I.carrier) :=
+  joinProvider.compile joinMost named
+
+/-- A hash of universal values and of two digests, with no collision on the trees of the
+tests. -/
+def joinHash : QueryImpl (TreeHash (Val I.carrier) JoinDigest) Id := ⟨fun
+  | .inl (.bool true) => (1 : JoinDigest)
+  | .inl _ => (2 : JoinDigest)
+  | .inr (left, right) => (3 * left + 5 * right + 7 : JoinDigest)⟩
+
+/-- The leaves of the vector of four. -/
+def firstLeaves : Fin (2 ^ joinDepth (labelOf 4)) → Val I.carrier :=
+  fun index => .bool (first ⟨index.val, index.isLt⟩)
+
+/-- The leaves of the honest fold. -/
+def secondLeaves : Fin (2 ^ joinDepth (labelOf 2)) → Val I.carrier :=
+  fun index => .bool (foldedWith true none ⟨index.val, index.isLt⟩)
+
+/-- The tree of the vector of four. -/
+def firstTree : DigestTree JoinDigest 2 := (simulateQ joinHash (buildTree 2 firstLeaves)).run
+
+/-- The tree of the fold. -/
+def secondTree : DigestTree JoinDigest 1 := (simulateQ joinHash (buildTree 1 secondLeaves)).run
+
+/-- The commitments heard: the roots of the two trees. -/
+def joinHandles : Handles OracleLabel fun _ => JoinDigest :=
+  [⟨labelOf 4, firstTree.digest⟩, ⟨labelOf 2, secondTree.digest⟩]
+
+/-- The honest opening at the position zero: the positions zero and two of the vector of four,
+and zero of the fold. -/
+def joinOpened : List (List (Val I.carrier)) :=
+  [[joinFormat.write ⟨0, firstLeaves 0, firstTree.siblings 0⟩,
+      joinFormat.write ⟨2, firstLeaves 2, firstTree.siblings 2⟩],
+    [joinFormat.write ⟨0, secondLeaves 0, secondTree.siblings 0⟩]]
+
+-- The compiled interaction accepts the honest fold, its queries answered from the table that
+-- the tree provider's check verified.
+example : ((joinProvider.compile joinMost named).answered joinHash).accepts ()
+    ((transcriptOf true false 0, joinHandles), joinOpened) (.tuple []) := by
+  show (simulateQ joinHash ((joinProvider.compile joinMost named).decision ()
+    ((transcriptOf true false 0, joinHandles), joinOpened)).run).run = some (.tuple [])
+  kernel_rfl
+
+-- The opening of the position two of the vector of four is missing: the decision's query there
+-- is a refusal.
+example : ¬ ((joinProvider.compile joinMost named).answered joinHash).accepts ()
+    ((transcriptOf true false 0, joinHandles), [[joinFormat.write ⟨0, firstLeaves 0,
+      firstTree.siblings 0⟩, joinFormat.write ⟨0, firstLeaves 0, firstTree.siblings 0⟩],
+      [joinFormat.write ⟨0, secondLeaves 0, secondTree.siblings 0⟩]]) (.tuple []) := by
+  intro accepted
+  have refused : (simulateQ joinHash ((joinProvider.compile joinMost named).decision ()
+      ((transcriptOf true false 0, joinHandles), [[joinFormat.write ⟨0, firstLeaves 0,
+        firstTree.siblings 0⟩, joinFormat.write ⟨0, firstLeaves 0, firstTree.siblings 0⟩],
+        [joinFormat.write ⟨0, secondLeaves 0, secondTree.siblings 0⟩]])).run).run = none := by
+    kernel_rfl
+  have verdict : (simulateQ joinHash ((joinProvider.compile joinMost named).decision ()
+      ((transcriptOf true false 0, joinHandles), [[joinFormat.write ⟨0, firstLeaves 0,
+        firstTree.siblings 0⟩, joinFormat.write ⟨0, firstLeaves 0, firstTree.siblings 0⟩],
+        [joinFormat.write ⟨0, secondLeaves 0, secondTree.siblings 0⟩]])).run).run =
+      some (.tuple []) := accepted
+  rw [refused] at verdict
+  cases verdict
+
+/-- The interaction at names of the description with its output forgotten: soundness reads
+only whether the decision accepts. -/
+def accepting :
+    NamedInteraction (Val I.carrier) OracleLabel (CoinTypeOf vocabulary) (CoinOf I)
+      (QueryPosition I) (AnswerOf I) (El I.carrier (claimType linked [])) (Val I.carrier) Unit where
+  hearing := named.hearing
+  decision := fun claim view => (fun _ => ()) <$> named.decision claim view
+
+/-- The claim and the values heard before the opening: the context of the provider's game. -/
+abbrev JoinContext : Type :=
+  El I.carrier (claimType linked []) × List (Heard (Val I.carrier) OracleLabel fun _ => JoinDigest)
+
+/-- The sampling of the description: it has no primitive coin type, and its carriers have one
+value each. -/
+def sampling : Sampling I := ⟨fun _ _ => (inferInstance : SampleableType Unit)⟩
+
+/-- The uniform sampler of every coin type of the description. -/
+noncomputable instance coins (type : CoinTypeOf vocabulary) : SampleableType (CoinOf I type) :=
+  sampling.uniform type
+
+open Classical in
+/-- **The deployed route of the description at the tree provider.** The transfer of a provider
+all of whose labels extract and the tree provider's theorem, at two queries of the vector of
+four and one of the vector of two, depth at most two, are terms. The bound on the values heard
+by the compiled interaction is a hypothesis: no statement bounds the values that the hearing
+fold of a description hears. -/
+noncomputable def joinDeployed {Bytes : Type} [DecidableEq Bytes]
+    (line : Line (El I.carrier (claimType linked []))
+      (Heard (Val I.carrier) OracleLabel fun _ => JoinDigest) Bytes)
+    (drawing : Drawing (CoinTypeOf vocabulary) (CoinOf I))
+    (valid : El I.carrier (claimType linked []) → Prop)
+    (atMost : ∀ claim, ((joinProvider.compile joinMost accepting).hearing claim).heardAtMost 6)
+    {targets : List Game} (evidence : Route (joinProvider.ideal accepting drawing valid) targets) :
+    Route (joinProvider.nonInteractive joinMost accepting line drawing
+      (TreeHash (Val I.carrier) JoinDigest).randomOracle ∅
+      (treeClasses (Val I.carrier) JoinDigest) valid) (targets ++ []) :=
+  joinProvider.deployed joinMost accepting line drawing
+    (TreeHash (Val I.carrier) JoinDigest).randomOracle ∅ (treeClasses (Val I.carrier) JoinDigest)
+    valid JoinContext 6 1
+    (joinProvider.extractingTransfer
+      (fun label root log => extractLeaves log (joinDepth label) root) (fun _ => rfl) accepting
+      joinMost 6 atMost (fun _ => Provider.tree_hearsFirst _ _ _ _) line drawing
+      (TreeHash (Val I.carrier) JoinDigest).randomOracle ∅ (treeClasses (Val I.carrier) JoinDigest)
+      valid)
+    evidence
+    (Provider.treeTheorem joinFormat joinLayout JoinContext joinMost 6 drawing 2 2
+      (fun label => by unfold joinMost; split <;> omega)
+      (fun label => by unfold joinLayout joinDepth; dsimp only; split <;> [omega; split <;> omega]))
+
+end DemonstrandumTests.Source.Folding

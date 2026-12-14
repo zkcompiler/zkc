@@ -33,6 +33,7 @@ import Demonstrandum.Theory.Provider.Route
 import Demonstrandum.Theory.Provider.Package
 import Demonstrandum.Theory.Provider.Extracting
 import Demonstrandum.Theory.Provider.Opens
+import Demonstrandum.Theory.Provider.Tree
 import Demonstrandum.Theory.Interaction.Reads
 import Demonstrandum.Theory.Compose.Seq
 import Demonstrandum.Theory.Compose.Export
@@ -191,7 +192,7 @@ record from the ideal game are proved. The checks of the datum, what an item of 
 reaches, the tag of a scheme and the cost of code are real, and two laws of the meaning of
 code are proved: checked code never ends with a fault, and code performs within its cost.
 
-Seven holes are open in the two libraries, and the list is the seven and what is over them.
+Eight holes are open in the two libraries, and the list is the eight and what is over them.
 Two are about the coins of a block drawn from the slots of one seed: the bias of a block
 (`slotDraw_within`), with the drawing of slots over it (`Drawing.slots`) and the drawing of a
 coin profile over that (`Profile.drawing`, `Profile.drawing_draw`), and the bias of a slot of
@@ -199,7 +200,9 @@ bytes (`slotCoin_within`). One is the bound of the transfer of the trivial provi
 (`Provider.trivial_committed_le`), with its route, the transfer, and the deployed bound of an
 interaction with no oracle message over it. One is the bound of the transfer of a provider
 all of whose labels extract (`Provider.extracting_committed_le`), with its route and the
-transfer over it. Three are about projection: that the hearing and the decision of a
+transfer over it. One is the bound of the game of the provider of a binary hash tree at one
+opening (`Provider.tree_bounded`), with the provider's theorem over it. Three are about
+projection: that the hearing and the decision of a
 description, each a fold of one of its views, are the meanings of the code that projection
 gives (`hearing_code`, `decision_code`), and that projection gives checked code on the class
 (`coverage`). A hole that is added, and every declaration over it, is seen here.
@@ -214,6 +217,8 @@ info: [Demonstrandum.slotCoin_within,
  Demonstrandum.Provider.extractingRoute,
  Demonstrandum.Provider.extractingTransfer,
  Demonstrandum.Provider.extracting_committed_le,
+ Demonstrandum.Provider.treeTheorem,
+ Demonstrandum.Provider.tree_bounded,
  Demonstrandum.Provider.trivialCommittedRoute,
  Demonstrandum.Provider.trivialTransfer,
  Demonstrandum.Provider.trivial_bounded,

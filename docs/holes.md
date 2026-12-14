@@ -73,22 +73,25 @@ hole changes that list.
 
 ## The holes
 
-Nine holes are open. Three are about projection on the class: that it gives every program,
+Ten holes are open. Three are about projection on the class: that it gives every program,
 and the two statements that tie the folds of a description to the code that projection gives,
 the hearing of the hearer and the decision. Two are about the coins of a block drawn from the
 slots of one seed. One is the bound of the transfer of the trivial provider, on which the
 deployed bound of an interaction with no oracle message rests. One is the bound of the
 transfer of a provider all of whose labels extract, on which the deployed route of the hash
 provider of the tests rests; at the provider of a commitment package a transfer of the same
-type is proved from the package's route. Two are about the line: the step of `coin` in the law
-of the line package, on which the wrapper's equation rests, and the world's answer to a cell of
-the line in the library's table. The goal of a scheme deployed over the line rests on both.
+type is proved from the package's route. One is the bound of the game of the provider of a
+binary hash tree at one opening, on which its theorem and the deployed routes of the tree
+provider of the tests rest. Two are about the line: the step of `coin` in the law of the line
+package, on which the wrapper's equation rests, and the world's answer to a cell of the line in
+the library's table. The goal of a scheme deployed over the line rests on both.
 
 | Marker | Declaration | Source | What is owed |
 |---|---|---|---|
 | `slots.within` | `slotDraw_within` | `demonstrandum/Demonstrandum/Theory/Transport/Slots.lean` | that a block of slots is within the bias of a slot to the power of the capacity of uniform coins: an induction over the block, with the uniform seed split at its first slot |
 | `provider.trivial` | `Provider.trivial_committed_le` | `demonstrandum/Demonstrandum/Theory/Provider/Route.lean` | that the committed game of an interaction compiled at the trivial provider is carried onto its ideal game: the player built from a player of the committed game, which answers the primitive by a world of its own, keeps to the budget of the given one and wins as often |
 | `provider.extracting` | `Provider.extracting_committed_le` | `demonstrandum/Demonstrandum/Theory/Provider/Extracting.lean` | that the committed game of a provider all of whose labels extract, whose compiled interaction hears at most `messages` values and whose opening phase hears before it draws a coin, is carried onto its ideal game and its game at one opening: the cells of the interaction are answered alike under the resolution of commitments and under the player's own table, the cells of the opening phase alike under the map to the cells of the provider's game, and a run accepted on a claim that is not valid is won in the ideal game or breaks the provider at the commitments of its transcript |
+| `provider.tree` | `Provider.tree_bounded` | `demonstrandum/Demonstrandum/Theory/Provider/Tree.lean` | that the game of the provider of a binary hash tree at one opening, under the hash drawn as it is asked, is bounded by its loss: the potential argument of the binding of a commitment package over the state of the hash, with the invariant `TreeKept` and the potential `treePotential`; a query drawn afresh keeps the invariant unless its digest is one of the log, a child of a node hashed before or a root noted, and where it holds every query of a path verified against a root is in the root's log, so the leaf answered is the leaf extracted |
 | `slot.bias` | `slotCoin_within` | `demonstrandum/Demonstrandum/Bridge/Transport.lean` | that a slot of uniform bytes is within the ratio one of a uniform coin at every coin type of a vocabulary with no primitive coin type: an induction over the coin type |
 | `line.coin` | `coin_step` | `library/QuodLibrary/Transport/Law.lean` | that the reader's step at `coin`, at any coin type and from any state, is the package's: the body of `coin` unfolded by the steps of the interpreter, with the seed read at the type of the slot's function as the seed that the hash gives |
 | `line.table` | `lineTable_answers` | `library/QuodLibrary/Transport/Line.lean` | that the world of the library's table answers the hash at the cell of a line as the random function at the cell's bytes, with the state of the world the state of the cache: the hash reaches the port of the table's one service, whose answer is the random function at the bytes that the port reads off the operation |

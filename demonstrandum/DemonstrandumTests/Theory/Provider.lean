@@ -40,19 +40,6 @@ abbrev HashSpec : OracleSpec.{0, 0} Vec := Vec →ₒ Digest
 /-- One coin type, a position below four. -/
 abbrev Positions : Unit → Type := fun _ => Fin 4
 
-/-- Hearing a number of plain values, in order. -/
-def hearList {Plain CoinType : Type} {Coin : CoinType → Type} (count : Nat) :
-    Hearing Plain CoinType Coin (List Plain) :=
-  (List.replicate count ()).foldr (fun _ rest => .hear fun value => rest.map (value :: ·))
-    (.done [])
-
-theorem hearList_zero {Plain CoinType : Type} {Coin : CoinType → Type} :
-    hearList (Plain := Plain) (Coin := Coin) 0 = .done [] := rfl
-
-theorem hearList_succ {Plain CoinType : Type} {Coin : CoinType → Type} (count : Nat) :
-    hearList (Plain := Plain) (Coin := Coin) (count + 1) =
-      .hear fun value => (hearList count).map (value :: ·) := rfl
-
 /-- The table of vectors opened at handles: a position of the first vector opened at a
 handle. -/
 def tableOf (Label : Type) [DecidableEq Label] (handles : Handles Label fun _ => Digest)
@@ -86,42 +73,6 @@ def hashProvider (Label : Type) [DecidableEq Label] {CoinType : Type}
   respond := fun committed _ _ path => (committed.map fun entry => entry.2.2.1)[path.length]?
 
 /-! ## The law of the hash provider's prover -/
-
-/-- A hearing process mapped, run with a speaker and a chooser, is the run mapped. -/
-theorem spoken_map {Message CoinType Transcript Later : Type} {Coin : CoinType → Type}
-    (speak : Path Message CoinType Coin → Option Message)
-    (choose : Path Message CoinType Coin → (type : CoinType) → Coin type)
-    (change : Transcript → Later) :
-    (hearing : Hearing Message CoinType Coin Transcript) → (before : Path Message CoinType Coin) →
-      (hearing.map change).spoken speak choose before =
-        (hearing.spoken speak choose before).map change
-  | .done _, _ => rfl
-  | .reject, _ => rfl
-  | .hear next, before => by
-    simp only [Hearing.map, Hearing.spoken]
-    cases speak before with
-    | none => rfl
-    | some message => exact spoken_map speak choose change (next message) _
-  | .coin type next, before => by
-    simp only [Hearing.map, Hearing.spoken]
-    exact spoken_map speak choose change (next _) _
-
-/-- A list heard from a speaker that says the item at the length of the path so far: the
-items from that length on. -/
-theorem hearList_spoken {Plain CoinType : Type} {Coin : CoinType → Type} (items : List Plain)
-    (choose : Path Plain CoinType Coin → (type : CoinType) → Coin type) :
-    (count : Nat) → (before : Path Plain CoinType Coin) → before.length + count = items.length →
-      (hearList count).spoken (fun path => items[path.length]?) choose before =
-        some (items.drop before.length)
-  | 0, before, total => by
-    simp only [Nat.add_zero] at total
-    simp [hearList_zero, Hearing.spoken, total]
-  | count + 1, before, total => by
-    have inside : before.length < items.length := by omega
-    simp only [hearList_succ, Hearing.spoken, List.getElem?_eq_getElem inside]
-    rw [spoken_map, hearList_spoken items choose count _ (by simp; omega), List.length_append,
-      List.length_singleton, List.drop_eq_getElem_cons inside]
-    rfl
 
 /-- The hashes of vectors asked in turn, answered by one function. -/
 theorem hashes_run (answers : QueryImpl HashSpec Id) :
@@ -288,12 +239,6 @@ abbrev PairHash : OracleSpec.{0, 0} (Fin 4 × Bool) := (Fin 4 × Bool) →ₒ Di
 /-- A commitment of the positions provider: a digest at each position. -/
 abbrev Digests : Unit → Type := fun _ => Fin 4 → Digest
 
-/-- Hearing lists of plain values of given lengths, in order. -/
-def hearEach {Plain CoinType : Type} {Coin : CoinType → Type} (counts : List Nat) :
-    Hearing Plain CoinType Coin (List (List Plain)) :=
-  counts.foldr (fun count rest => (hearList count).bind fun first => rest.map (first :: ·))
-    (.done [])
-
 /-- The positions and bits opened at each commitment, as a table. -/
 def pairTable (handles : Handles Unit Digests) (opened : List (List (Fin 4 × Bool))) :
     AnswerTable Unit Digests (fun _ => Fin 4) (fun _ => Bool) :=
@@ -421,8 +366,8 @@ abbrev FoldCoin : Bool → Type
 said after them. The decision asks the first at the position and two after it, the second at
 the position, and accepts where the second is the first folded with the bit: the bit at the
 position, plus the bit two after it where the coin is one. -/
-def folding : NamedInteraction Vec (Fin 2) Bool FoldCoin (fun _ => Fin 4) (fun _ => Bool) Unit
-    (Nat × Bool × Nat × Fin 2) Unit where
+def folding (Plain : Type) : NamedInteraction Plain (Fin 2) Bool FoldCoin (fun _ => Fin 4)
+    (fun _ => Bool) Unit (Nat × Bool × Nat × Fin 2) Unit where
   hearing := fun _ => .hear fun
     | .oracle label first => if label = 0 then .coin false fun bit => .hear fun
         | .oracle label second => if label = 1 then
@@ -444,7 +389,7 @@ def folded : Vec := ![false, true, false, false]
 
 -- The compiled hearing: two commitments with a bit between them, the position, and the
 -- opening phase of two vectors.
-example : (((hashProvider (Fin 2)).compile (fun _ => 2) folding).hearing ()).advance
+example : (((hashProvider (Fin 2)).compile (fun _ => 2) (folding Vec)).hearing ()).advance
     [.heard (.oracle 0 (pack sample)), .coin false true, .heard (.oracle 1 (pack folded)),
       .coin true 1, .heard (.plain sample), .heard (.plain folded)] =
       some (.done ((((0, true, 1, 1), [⟨0, pack sample⟩, ⟨1, pack folded⟩]),
@@ -454,12 +399,13 @@ example : (((hashProvider (Fin 2)).compile (fun _ => 2) folding).hearing ()).adv
     hearList_zero, folding, hashProvider]
 
 -- The fold is honest at the position one: accepted.
-example : (((hashProvider (Fin 2)).compile (fun _ => 2) folding).answered packing).accepts ()
+example : (((hashProvider (Fin 2)).compile (fun _ => 2) (folding Vec)).answered packing).accepts ()
     ((((0, true, 1, 1), [⟨0, pack sample⟩, ⟨1, pack folded⟩]), [sample, folded])) () := rfl
 
 -- A second vector that is not the fold, at a position where it differs: rejected.
-example : ¬ (((hashProvider (Fin 2)).compile (fun _ => 2) folding).answered packing).accepts ()
-    ((((0, true, 1, 1), [⟨0, pack sample⟩, ⟨1, pack sample⟩]), [sample, sample])) () := by
+example : ¬ (((hashProvider (Fin 2)).compile (fun _ => 2) (folding Vec)).answered
+    packing).accepts () ((((0, true, 1, 1), [⟨0, pack sample⟩, ⟨1, pack sample⟩]),
+      [sample, sample])) () := by
   show ¬ (none : Option Unit) = some ()
   decide
 
