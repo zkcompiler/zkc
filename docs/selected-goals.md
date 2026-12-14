@@ -10,10 +10,14 @@ For equal ratio the two final theorems refer to the same scheme and request.
 | 1 | [`Completeness.complete_holds`](../schemes/QuodSchemes/EqualRatio/Completeness.lean) | zero probability of failure on a related claim and witness |
 
 Here `F` is a finite field with decidable equality and a uniform sampler.
-The [data](../schemes/QuodSchemes/EqualRatio/Datum.lean) include the linked
-verifier, prover, relation and both goals. The
-[statement](../schemes/QuodSchemes/EqualRatio/Spec.lean) instantiates the
-denominator with the cardinality of that field. It fixes the assembly of
+The [data](../schemes/QuodSchemes/EqualRatio/Datum.lean) include the
+description of the protocol, the linked check of a proof, the relation and both
+goals. The [statement](../schemes/QuodSchemes/EqualRatio/Spec.lean) makes them
+a checked scheme, deployed directly, and instantiates the denominator with the
+cardinality of that field. Its verifier and prover are not entries: they are
+generated from the description, and the
+[generated programs](../schemes/QuodSchemes/EqualRatio/Generated.lean) are
+written out and decided equal to what projection gives. It fixes the assembly of
 units, sampling and services. Neither theorem takes an interpretation or
 an oracle handler as a parameter.
 
@@ -26,50 +30,67 @@ an oracle handler as a parameter.
    checks the fragments against the common vocabulary and requires one owner per
    declaration. A port must name the owner at the installed version. Instance
    names, charge keys and routed operations are unique in their respective lists.
-2. [`Assembly.resolve`](../demonstrandum/Demonstrandum/Statement/Selection.lean)
+2. [`Assembly.resolve`](../demonstrandum/Demonstrandum/Statement/Assembly.lean)
    compares the entire request to the approved assembly and checks the assembly
    itself. An extra public port would change the player's interface. The check
    therefore includes ports unused by the code. Core and kind operations have
    fixed routes.
-3. `Assembly.select` checks the actual goal position. It checks the verifier
-   and relation, and also the prover for completeness. It checks static arity,
-   service coverage, the empty interface of the relation, the input and result
-   types needed by the [game](../demonstrandum/Demonstrandum/Statement/Games.lean)
-   and every term of the bound. The calling convention is part of the input
-   check: the verifier returns the empty tuple, and the scheme declares no key
-   generation. A verifier that returns a Boolean has no game, whatever it
-   returns. A missing parameter, arithmetic underflow,
-   division by zero or an unknown counter fails selection even inside a
-   product by zero. Reductions and problem rosters are refused until there
-   is a solver construction. [`Model.bound_of_covered`](../demonstrandum/Demonstrandum/Bridge/Selection.lean)
-   gives a value at every budget and shows that only the installed counters
-   can affect it. [`Model.game_of_covered`](../demonstrandum/Demonstrandum/Bridge/Selection.lean)
-   gives a game with a player for every budget, including zero. A soundness player
-   submits a proof. Only a completeness player needs to submit a witness.
-4. `Assembly.statement` is the statement with admission (`Stated`) at the
-   [registry](../demonstrandum/Demonstrandum/Statement/Registry.lean) of the
-   assembly's one model. The registry knows only the request of the
-   assembly's names, and only when the assembly is valid. Admission requires
-   that every goal of the scheme carries the same relation, which belongs to
-   the scheme. The one model must cover the goal, as in step 3, and the
+3. The [registry](../demonstrandum/Demonstrandum/Statement/Registry.lean)
+   checks a request before it interprets it: the arity, the range and the
+   canonical form of each argument of a unit, and no unit named twice. Two
+   arguments that a reader would read alike are two requests, and one of them
+   is refused. Only then does the registry denote a set of models. The
+   registry of an assembly knows only the request of the assembly's names,
+   with no argument, and only when the assembly is valid.
+4. The [checked scheme](../demonstrandum/Demonstrandum/Statement/Scheme.lean)
+   is admitted by a Boolean check: every stage typed and erasing, every
+   declared kind of oracle message provided, every reached coin type decoded,
+   the relation of the claim's type, and the setup and the claim's protocol
+   in the shapes that the games take. A model covers a goal position: the
+   generated verifier and the relation, and also the prover for completeness
+   and the keys after a setup, are checked code that it runs at the scheme's
+   naturals; the calling convention of the
+   [game](../demonstrandum/Demonstrandum/Statement/Games.lean) holds; a goal of
+   knowledge has a constructed extractor; every constructed algorithm names a
+   part of the theory's registry and every problem is the model's; and every
+   term of the bound has a value. The calling convention is part of the
+   check: the verifier returns the empty tuple. A verifier that returns a
+   Boolean has no game, whatever it returns. A missing parameter, arithmetic
+   underflow, division by zero or an unknown counter fails coverage even
+   inside a product by zero.
+5. `Assembly.statement` is the statement with admission (`Stated`) at the
+   registry of the assembly's one model. The one model must cover the goal, as
+   in step 4, and the
    [goal](../demonstrandum/Demonstrandum/Statement/GoalStatement.lean) must
-   hold in it. Admission alone is `Admits` and claims no security.
+   hold in it. A scheme has one relation, which every template reads, so two
+   goals cannot claim two relations. Four failures stay apart: a malformed
+   scheme, a refused request, a model that does not cover, a goal that is
+   false. Admission alone is `Admits` and claims no security.
    `Stated.registered` gives the statement over the registry without admission,
    `stated_iff_admits` makes the statement those two together, and
-   `Assembly.statement_iff` reads all the conditions out.
+   [`Assembly.statement_iff`](../demonstrandum/Demonstrandum/Bridge/Assembly.lean)
+   reads all the conditions out.
    The equal-ratio [`statement_iff`](../schemes/QuodSchemes/EqualRatio/Installation.lean)
    identifies the unique request and model at either position. A refused
    request gives a false statement. A well-defined bound can still be
-   uninformative. The selection check makes no claim of tightness or of
-   the existence of related inputs.
+   uninformative. Coverage makes no claim of tightness or of the existence of
+   related inputs.
 
-The [safety results](../demonstrandum/Demonstrandum/Bridge/Selection.lean)
+A goal with a reduction names the generic part of the theory's
+[registry](../demonstrandum/Demonstrandum/Statement/Generic.lean) that builds
+its solver from a player, around a code part of the scheme; the goal states
+strict counts of the runs, the calls and the solver's queries. A part reaches
+the adversary only by runs and the code part only by calls.
+
+The [safety results](../demonstrandum/Demonstrandum/Bridge/Coverage.lean)
 apply to every submitted value, even an unrelated claim and witness.
-`Model.verifier_safe_of_covered` excludes a fault on any verifier input in
-any starting state. For completeness, `Model.honest_safe_of_covered` also
-excludes a fault in the prover. When it returns, its value reads at the
-proof type and the verifier can run without a fault on that very value
-in the state the prover left. This still permits stops and rejections.
+`Model.verifier_safe_of_covered` excludes a fault in the generated verifier
+on any value of its parameters in any starting state. For completeness,
+`Model.honest_safe_of_covered` also excludes a fault in the generated prover:
+when it returns, its value reads at its result type, and the equal-ratio
+[entries](../schemes/QuodSchemesTests/EqualRatio/Entries.lean) run the
+verifier without a fault on that very value in the state the prover left.
+This still permits stops and rejections.
 The verifier returns the empty tuple. Its verdict is how its run ends:
 a return accepts and an explicit rejection rejects. A stop or a fault
 gives no verdict, and the game of soundness counts it for no one.
@@ -78,13 +99,18 @@ false claim. It counts a missing verdict for the player.
 `Model.sound_bounded_of_unrejected` makes every bound of it a bound of
 soundness. Where the verifier is total (`Model.total`: no run from any
 state ends without a verdict), `Model.sound_eq_unrejected_of_total` gives
-the two games the same advantage for every player.
+the two games the same advantage for every player. The
+[check of totality](../quod/Quod/Datum/Check/Total.lean) admits code with no
+exit `stop`, no guarded function and no natural that may have no strict value;
+`Model.total_of_stopFree` makes a verifier that it admits total, on the open
+statement `total.stopFree` of the [list of holes](holes.md).
 
 Names have meaning relative to the fixed assembly. Reusing the same spellings
 in another assembly does not establish equality of the meanings. The
 [substitution tests](../schemes/QuodSchemesTests/EqualRatio/Substitution.lean)
 try an equality that always succeeds and a fresh draw on every challenge.
-Neither replacement is the result of selection at the approved statement.
+Neither replacement is in the set of models that the registry denotes at the
+approved request.
 
 ## What the two proofs use
 
@@ -137,9 +163,10 @@ from a reset, separate instances and a projection that discards its input.
 
 ## Scope
 
-The example uses written linked code and classical, typed oracle access.
-The entries take a byte tag but the oracle input omits it. The example uses
-no serialization, deployed hash, quantum queries, setup or reduction.
+The example uses generated code, deployed directly, and classical, typed oracle
+access. The verifier and the prover take a byte tag but the oracle input omits
+it. The example uses no serialization, deployed hash, quantum queries, setup or
+reduction.
 A new deployment must justify the transcript, challenge distribution and
 any extra error. These proofs do not establish post-quantum security or
 cover a native implementation. The [decision results](composing-code.md#reading-a-decision)

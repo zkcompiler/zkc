@@ -4,6 +4,7 @@ public import QuodSchemes.EqualRatio.Code
 public import QuodSchemes.EqualRatio.Installation
 import Demonstrandum.Bridge.Services
 import Demonstrandum.Bridge.RandomOracle
+import Demonstrandum.Bridge.Direct
 
 /-!
 # The installed oracle and the verifier
@@ -85,15 +86,28 @@ theorem world_sample (operation : Operation (interpretation F))
         ((drawing F).samples.handler ⟨operation, inSample⟩).run' () := by
   exact (model F).sample_step operation inside inSample said sent ((challengeService F).single cache)
 
+/-- The model's world answers a send by adding the sent value to what was said, and leaves
+every other part of its state as it was. -/
+theorem world_send (operation : Operation (interpretation F))
+    (inside : within (model F).serviceKeys operation = true)
+    (inSend : within [Core.send.key] operation = true)
+    (said : List (Val (carrier F))) (sent : List (Sent (interpretation F)))
+    (cache : (Asked F →ₒ F).QueryCache) :
+    ((model F).world.handler ⟨operation, inside⟩).run (stateOf F said sent cache) =
+      (fun answer => (answer.1, stateOf F answer.2 sent cache)) <$>
+        ((World.wire (interpretation F)).handler ⟨operation, inSend⟩).run said :=
+  (model F).send_step operation inside inSend said sent ((challengeService F).single cache)
+
 /-- The run of the scheme's verifier under the model's world is the run of the verifier's
-process at the claim and the proof under those worlds side by side. -/
-theorem runs_verify (size : Nat) (tag : ByteArray) (g h u v a b z : F) :
-    (model F).runs (scheme size).verify (scheme size).naturals
-        (encodeAll (carrier F) [.bytes, claimG, proofG]
-          (tag, (g, h, u, v, ()), ((a, b, ()), z, ()), ())) =
+process at the claim and the transcript under those worlds side by side. -/
+theorem runs_verify (tag : ByteArray) (g h u v a b z : F) :
+    (model F).runs linkedVerify []
+        (encodeAll (carrier F) [.bytes, claimG, transcriptG]
+          (tag, (g, h, u, v, ()), (((a, b, ()), z, ()), ()), ())) =
       Execution.run (model F).services (verifier F g h u v a b z) := by
   show Execution.run (model F).services
-    (meaning (interpretation F) linkedVerify [] [.bytes tag, ofClaim F g h u v, ofProof F a b z]) = _
+    (meaning (interpretation F) linkedVerify [] [.bytes tag, ofClaim F g h u v,
+      ofTranscript F a b z]) = _
   rw [meaning_verify]
   rfl
 

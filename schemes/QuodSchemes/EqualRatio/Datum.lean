@@ -2,14 +2,17 @@ module
 
 public import Quod.Datum.Resolved
 public import Quod.Datum.Scheme
+public import Quod.Description.Linked
 public import QuodLibrary.Hash.Datum
 
 /-!
 # Equal ratio over a field
 
-The prover gives a commitment and a response. The verifier asks for a
-challenge on the claim and the commitment, then checks that both equations
-hold. The two goal positions refer to the same relation.
+The protocol is one description: the prover draws a nonce, computes the commitment, asks the
+challenge at the claim and the commitment, and says the proof (the commitment and the
+response); the decision asks the same challenge and checks that both equations hold. The
+verifier and the prover are what projection gives of it; the scheme has one relation, which
+both goals are about.
 -/
 
 namespace QuodSchemes.EqualRatio
@@ -57,49 +60,56 @@ def check : Def where
     .compute .bool (.function key% "field.eq" noStatics [2, 0]),
     .compute .bool (.function key% "bool.and" noStatics [4, 0])] 0
 
-/-- The arm that rejects. An exit binds a value of the variant of no case, so the arm gives
-the empty tuple after it. -/
-def reject : Body := .mk [.exit .reject, .compute unit (.tuple [])] 0
-
-/-- The arm that accepts. -/
-def accept : Body := .mk [.compute unit (.tuple [])] 0
-
-/-- The verifier, of the tag, the claim and a proof: the coin is asked at the claim and the
-commitment, and the check decides. -/
-def verify : Def where
+/-- The check of a proof at a claim: the coin asked at the claim and the commitment, and the
+check at it. -/
+def checkProof : Def where
   vocabulary := vocabulary
   families := []
   interfaces := []
   slots := [check.signature]
   packages := []
-  signature := ⟨0, [.bytes, claimTy, proofTy], unit, [challenge.key]⟩
+  signature := ⟨0, [claimTy, proofTy], .bool, ⟨[challenge.key], []⟩⟩
   body := .mk [
     .compute commitTy (.project 0 0),
     .op field challenge.key noStatics [2, 0],
     .compute field (.project 2 1),
-    .call .bool 0 [] [4, 2, 1, 0],
-    .branch unit .boolean 0 [reject, accept]] 0
+    .call .bool 0 [] [4, 2, 1, 0]] 0
 
-/-- The prover, of the tag, the claim and the witness `x`: a nonce `k`, the commitment
-`(k * g, k * h)`, the coin asked at the claim and the commitment, the response `k + c * x`. -/
-def prove : Def where
+/-- The prover: its witness is `x`; it draws, computes and asks the challenge, and says the
+proof. -/
+def proverRole : Role :=
+  ⟨false, field, unit, ⟨[Core.sample.key, challenge.key], []⟩, [Core.send.key], []⟩
+
+/-- The verifier: the public verifier, with no witness. -/
+def verifierRole : Role := ⟨true, unit, unit, ⟨[], []⟩, [], []⟩
+
+/-- The protocol, of the claim. The prover draws a nonce `k`, computes the commitment
+`(k * g, k * h)`, asks the challenge at the claim and the commitment, computes the response
+`k + c * x` and says the proof; the check is told the claim and the proof. The transcript is
+the proof. -/
+def description : Description where
   vocabulary := vocabulary
   families := []
   interfaces := []
-  slots := []
+  slots := [checkProof.signature]
   packages := []
-  signature := ⟨0, [.bytes, claimTy, field], proofTy, [Core.sample.key, challenge.key]⟩
+  protocols := []
+  signature := ⟨0, [proverRole, verifierRole], claimTy, unit, .tuple [proofTy],
+    ⟨[challenge.key], []⟩⟩
   body := .mk [
-    .op field Core.sample.key ⟨[], [field]⟩ [],
-    .compute field (.project 2 0),
-    .compute field (.project 3 1),
-    .compute field (.function key% "field.mul" noStatics [2, 1]),
-    .compute field (.function key% "field.mul" noStatics [3, 1]),
-    .compute commitTy (.tuple [1, 0]),
-    .op field challenge.key noStatics [7, 0],
-    .compute field (.function key% "field.mul" noStatics [0, 7]),
-    .compute field (.function key% "field.add" noStatics [7, 0]),
-    .compute proofTy (.tuple [3, 0])] 0
+    .perform 0 field Core.sample.key ⟨[], [field]⟩ [],
+    .own 0 (.compute field (.project 3 0)),
+    .own 0 (.compute field (.project 4 1)),
+    .own 0 (.compute field (.function key% "field.mul" noStatics [2, 1])),
+    .own 0 (.compute field (.function key% "field.mul" noStatics [3, 1])),
+    .own 0 (.compute commitTy (.tuple [1, 0])),
+    .perform 0 field challenge.key noStatics [8, 0],
+    .own 0 (.compute field (.function key% "field.mul" noStatics [0, 8])),
+    .own 0 (.compute field (.function key% "field.add" noStatics [7, 0])),
+    .own 0 (.compute proofTy (.tuple [3, 0])),
+    .send 0 proofTy 0,
+    .tell 0 [] [13, 0],
+    .shared (.compute unit (.tuple []))] [0, 0, 0]
 
 /-- The relation, of the claim and the witness `x`: `u = x * g` and `v = x * h`. -/
 def relation : Def where
@@ -121,9 +131,11 @@ def relation : Def where
     .compute .bool (.function key% "bool.and" noStatics [1, 0])] 0
 
 def linkedCheck : Resolved := .mk check 0 [] [] [] []
-def linkedVerify : Resolved := .mk verify 0 [] [] [(linkedCheck, [])] []
-def linkedProve : Resolved := .mk prove 0 [] [] [] []
+def linkedCheckProof : Resolved := .mk checkProof 0 [] [] [(linkedCheck, [])] []
 def linkedRelation : Resolved := .mk relation 0 [] [] [] []
+
+/-- The protocol, linked: its check is the check of a proof. -/
+def stage : ResolvedDescription := .mk description 0 [] [] [(linkedCheckProof, [])] [] []
 
 /-- The class charged for challenge queries in the soundness bound. -/
 def oracle : Key := key% "oracle"
@@ -132,7 +144,6 @@ def oracle : Key := key% "oracle"
 over the number. -/
 def goal (size : Nat) : Goal Resolved where
   property := Property.soundness
-  relation := linkedRelation
   construction := none
   reductions := []
   error := .mul (.add (.count oracle) (.ratio (.literal 1) (.literal 1)))
@@ -142,14 +153,9 @@ def goal (size : Nat) : Goal Resolved where
 claim is always accepted. -/
 def complete : Goal Resolved where
   property := Property.completeness
-  relation := linkedRelation
   construction := none
   reductions := []
   error := .ratio (.literal 0) (.literal 1)
-
-/-- The scheme, with its two goals. -/
-def scheme (size : Nat) : Scheme Resolved :=
-  ⟨linkedVerify, linkedProve, none, [], [goal size, complete]⟩
 
 end
 

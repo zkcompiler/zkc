@@ -4,10 +4,14 @@ public import QuodSchemes.EqualRatio.Datum
 public import QuodLibrary.Arithmetic.Spec
 public import QuodLibrary.Hash.Spec
 public import Demonstrandum.Statement.Registry
+public import Demonstrandum.Statement.Scheme
 public import Mathlib.Data.Fintype.Card
 
 /-!
 # What the equal-ratio goals assert
+
+The scheme is the protocol's description, deployed directly (the proof is the transcript), with
+the relation and the two goals. Its verifier and its prover are generated.
 
 The field and its mathematical instances are parameters. The code, its
 field operations, the uniform draws and the oracle on typed inputs are
@@ -24,6 +28,10 @@ open QuodLibrary.Arithmetic (carrier)
 open QuodLibrary.Hash (challenge)
 
 @[expose] public section
+
+/-- The scheme, with its two goals: the protocol, deployed directly, and the relation. -/
+def scheme (size : Nat) : CheckedScheme :=
+  ⟨[stage], linkedRelation, .direct, [], [goal size, complete]⟩
 
 variable (F : Type) [Field F] [DecidableEq F]
 
@@ -76,8 +84,8 @@ def model := (assembly F).model
 
 /-- The scheme is instantiated at the actual cardinality of the field.
 There is no argument for a model, equality implementation, port or resolver. The statement is
-the statement over the registry of the assembly's one model, with admission: the scheme has one
-relation and the model covers the goal. -/
+the statement over the registry of the assembly's one model, with admission: the scheme is
+admitted and the model covers the goal. -/
 def statement [Fintype F] (names : ModelRequest)
     (position : Fin (scheme (Fintype.card F)).goals.length) : Prop :=
   (assembly F).statement names (scheme (Fintype.card F)) position

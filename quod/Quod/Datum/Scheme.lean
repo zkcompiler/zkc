@@ -4,29 +4,33 @@ public import Quod.Datum.NatExpr
 public import Quod.Datum.Ty
 
 /-!
-# Schemes and goals
+# Goals, and the entries of a release
 
-A scheme is two linked entry definitions, `prove` and `verify`, at static arguments, with the
-definition that generates its keys where it has keys, and with the goals it claims. A goal is
-data; one function of the formal side gives its statement. Both hold code by digest where
-they have bytes, and in hand where a statement speaks of them: one shape, with the way code
-is held as its parameter.
+A goal is data; one function of the formal side gives its statement. It holds code by digest
+where it has bytes, and in hand where a statement speaks of it: one shape, with the way code is
+held as its parameter. A goal claims a property of a checked scheme
+(`Demonstrandum.CheckedScheme`): the scheme has one relation, and its verifier, its prover and
+its keys are generated from its stages, so a goal names no entry of its own.
 
 A goal names its property by key: a game of the theory. So a further game (strong
 unforgeability, a game for another class of adversary) is an entry of the theory and no
 change of the datum. The error of a claim is data too: an expression over the scheme's
 naturals, the adversary's budget and the advantages against the problems that the goal's
-reductions solve. A claim cannot hide an assumption in its error. A reduction says, as data
-too, how many queries of each class of its problem its solver makes at most, over the
-scheme's naturals and the adversary's budget: an advantage against a problem is a claim only
-beside what the solver spends.
+reductions solve. A claim cannot hide an assumption in its error.
 
-SKELETON: the data is real; the tag of a scheme is in `Quod.Store.Tag` and the manifest of a
-release in `Quod.Store.Manifest`. Owed: canonical bytes; the check of a goal
-against what its property takes; a root in an error (a bound by rewinding); the local work
-of a reduction's solver beside its queries (with the cost of code); a scheme with a role
-beside the prover and the verifier, or with entries for the sides of a game of its own (a
-signer, a combiner of aggregates): the entries are `prove`, `verify` and `keys` alone.
+An algorithm that a goal needs (an extractor, the solver of a reduction) is constructed: the
+key of a generic part in the theory's registry and a code part that the generic part calls.
+The goal states strict counts of it, as data: how many runs of the adversary and how many
+calls of the code part it makes, and for a reduction how many queries of each class of its
+problem its solver makes, over the scheme's naturals and the adversary's budget. An advantage
+against a problem is a claim only beside what the solver spends.
+
+The entries of a release (`Scheme`) are what the store tags: the generated verifier and prover
+and the generated keys, by digest, with the naturals and the goals. No statement reads them.
+
+SKELETON: the data is real; the tag of a release is in `Quod.Store.Tag` and the manifest of a
+release in `Quod.Store.Manifest`. Owed: canonical bytes; a root in an error (a bound by
+rewinding); the cost of the code part beside its calls.
 -/
 
 namespace Quod.Datum
@@ -73,11 +77,21 @@ inductive Count where
   | add (left right : Count)
   | mul (left right : Count)
 
-/-- A reduction of a goal: the code part of the solver, the key of the problem that it
-solves, and what the solver asks at most of each named class of the problem's game; of a
-class that is not listed, nothing. A reduction is code, as an extractor is. -/
-structure Reduction (Code : Type) where
+/-- A constructed algorithm: the key of a generic part in the theory's registry, the code part
+that the generic part calls, and the strict counts that the goal states of it at the scheme's
+naturals and the budget of the goal's player: how many runs of the adversary it makes at most,
+and how many calls of the code part. It is never a function of Lean. -/
+structure Constructed (Code : Type) where
+  generic : Key
   code : Code
+  runs : Count
+  calls : Count
+
+/-- A reduction of a goal: the constructed algorithm that solves the problem from a player of
+the goal's game, the key of the problem, and what the solver asks at most of each named class
+of the problem's game; of a class that is not listed, nothing. -/
+structure Reduction (Code : Type) where
+  construction : Constructed Code
   problem : Key
   counts : List (Key × Count) := []
 
@@ -86,26 +100,22 @@ structure Reduction (Code : Type) where
 structure Goal (Code : Type) where
   /-- The property: the key of a game of the theory. -/
   property : Key
-  /-- The relation: a definition from a claim, the payloads its handles name and a witness to a
-  Boolean; code for statements only. -/
-  relation : Code
-  /-- For a property with a constructed algorithm: its code part, and the key of the theory's
-  general construction. -/
-  construction : Option (Code × Key)
+  /-- For a property whose game takes an algorithm (an extractor): the algorithm. -/
+  construction : Option (Constructed Code)
   /-- For a claim under computational assumptions: its reductions. -/
   reductions : List (Reduction Code) := []
   /-- What the claim bounds the adversary's advantage by. -/
   error : Error
 
-/-- A scheme. -/
+/-- The entries of a release, as the store tags them: the verifier and the prover that the
+generation gives a checked scheme, the keys where a stage generates them, the scheme's
+naturals and its goals. A statement reads the checked scheme and not this record. -/
 structure Scheme (Code : Type) where
   verify : Code
   prove : Code
-  /-- For a scheme with keys: the definition that generates them, from what a setup gives and
-  from an index. The key generation of a signature and the indexer of an argument with
-  preprocessing are this one definition; `prove` and `verify` take the keys that it gives. -/
+  /-- The program that generates the keys, where the scheme has a setup stage. -/
   keys : Option Code
-  /-- The scheme's naturals: the static arguments of both entry definitions. -/
+  /-- The scheme's naturals: the static arguments of the generated programs. -/
   naturals : List Nat
   goals : List (Goal Code)
 

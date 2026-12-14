@@ -3,10 +3,18 @@ module
 import QuodSchemes.EqualRatio.Code
 import QuodSchemes.EqualRatio.Installation
 import Demonstrandum.Semantics.Checked.Law
+import Demonstrandum.Semantics.Checked.Reads
+import Demonstrandum.Semantics.Checked.HandleValues
+import Demonstrandum.Semantics.Signature
+import Demonstrandum.Bridge.Coverage
+import Demonstrandum.Bridge.Goal
+import Demonstrandum.Bridge.Generic
+import Demonstrandum.Bridge.Total
 
 /-!
-The checked verifier with its slot filled, the prover, the possible games
-and the correspondence of their arguments.
+The generated verifier with its slot filled, the generated prover, the possible games and the
+correspondence of their arguments, and what the coverage of the goals fixes of the runs of the
+generated programs.
 -/
 
 namespace QuodSchemesTests.EqualRatio.Entries
@@ -36,40 +44,60 @@ example (values : List (Val I.carrier))
   meaning_safe I false linkedProve (by decide +kernel) [] values rfl typed
 
 -- What a player of the game gives is of that type.
-example (F : Type) [Field F] [DecidableEq F] : ElAll (interpretation F).carrier [.bytes, claimG, proofG] =
-    (ByteArray × (F × F × F × F × Unit) × ((F × F × Unit) × F × Unit) × Unit) := rfl
+example (F : Type) [Field F] [DecidableEq F] :
+    ElAll (interpretation F).carrier [.bytes, claimG, transcriptG] =
+    (ByteArray × (F × F × F × F × Unit) × (((F × F × Unit) × F × Unit) × Unit) × Unit) := rfl
 
 variable (m : Model vocabulary) (size : Nat)
 
--- The theory has a game for soundness and for completeness, and none for a property whose
--- game is not built: a goal that names one claims what is false.
-example : property m Property.soundness = some (soundness m) := by
+-- The theory has a template for soundness, completeness and knowledge, and none for a property
+-- whose game is not built: a goal that names one claims what is false.
+example : property (vocabulary := vocabulary) Property.soundness = some soundness := by
   simp [property, Property.soundness, Property.completeness]
 
-example : property m Property.completeness = some (completeness m) := by
+example : property (vocabulary := vocabulary) Property.completeness = some completeness := by
   simp [property]
 
-example : property m Property.knowledge = none := by
+example : property (vocabulary := vocabulary) Property.knowledge = some knowledge := by
   simp [property, Property.soundness, Property.completeness, Property.knowledge]
 
-example : property m Property.zeroKnowledge = none := by
-  simp [property, Property.soundness, Property.completeness, Property.zeroKnowledge]
+example : property (vocabulary := vocabulary) Property.zeroKnowledge = none := by
+  simp [property, Property.soundness, Property.completeness, Property.knowledge,
+    Property.zeroKnowledge]
 
--- The entries and the relation take what the games ask for.
-example : parametersAt linkedVerify [] = [.bytes, claimG, proofG] := rfl
+-- The entries of the release are the generated programs: the store tags these, and no
+-- statement reads them.
+example (size : Nat) : (scheme size).entries vocabulary =
+    some ⟨linkedVerify, linkedProve, none, [], [goal size, complete]⟩ := by
+  unfold CheckedScheme.entries
+  rw [verifier_generated, prover_generated]
+  rfl
+
+-- The generated programs and the relation take what the games ask for.
+example : parametersAt linkedVerify [] = [.bytes, claimG, transcriptG] := rfl
 example : parametersAt linkedProve [] = [.bytes, claimG, fieldG] := rfl
 example : parametersAt linkedRelation [] = [claimG, fieldG] := rfl
 
--- So both games exist at the scheme, at any model of the vocabulary.
-example : (soundness m (scheme size) (goal size)).isSome = true := rfl
+-- So both games exist at the scheme, at any model of the vocabulary: the templates read the
+-- generated verifier and prover and the scheme's one relation.
+example (budget : Budget) : soundness m (scheme size) none budget =
+    some (m.sound linkedVerify linkedRelation [] claimG transcriptG fieldG) :=
+  soundness_of_generated m (scheme size) (verifier_generated size) rfl (inputs size) none budget
 
-example : (completeness m (scheme size) (goal size)).isSome = true := rfl
+example (budget : Budget) : completeness m (scheme size) none budget =
+    some (m.complete linkedVerify linkedProve linkedRelation [] claimG fieldG) :=
+  completeness_of_generated m (scheme size) (verifier_generated size) (prover_generated size) rfl
+    (proverInputs size) none budget
 
--- A scheme whose verifier takes no tag has no game of soundness, and neither has a goal
--- whose relation is of another claim than the verifier's.
-example : soundness m { scheme size with verify := linkedRelation } (goal size) = none := rfl
+/-- The scheme deployed so that its verifier is the relation, which takes no tag. -/
+def untagged : CheckedScheme :=
+  { scheme 0 with deployment := { Deployment.direct with
+      verifier := fun _ _ _ _ => some linkedRelation } }
 
-example : soundness m (scheme size) { goal size with relation := linkedProve } = none := rfl
+-- A verifier that takes no tag has no calling convention of the games, so no game of
+-- soundness.
+example (budget : Budget) : soundness m untagged none budget = none :=
+  soundness_of_refused m untagged (by decide +kernel) none budget
 
 -- Exercise the two runners on arbitrary submissions and initial states
 -- using only the admission checks, before either security proof.
@@ -77,26 +105,74 @@ open OracleComp
 
 variable (F : Type) [Field F] [DecidableEq F] [SampleableType F] [Fintype F]
 
-example (submission : ElAll (interpretation F).carrier [.bytes, claimG, proofG])
+omit [Field F] [DecidableEq F] [SampleableType F] in
+/-- The verifier of the scheme is the generated one at a covered goal. -/
+theorem verify_of_covered {verify : Resolved}
+    (generated : (scheme (Fintype.card F)).verifier vocabulary = some verify) :
+    verify = linkedVerify :=
+  Option.some.inj (generated.symm.trans (verifier_generated _))
+
+example (submission : ElAll (interpretation F).carrier [.bytes, claimG, transcriptG])
     (initial final : (model F).world.State) :
     (.error .fault, final) ∉ support (((model F).runs linkedVerify []
       (encodeAll (interpretation F).carrier _ submission)).run initial) := by
-  obtain ⟨i, ok, safe⟩ := (model F).verifier_safe_of_covered (covered F ⟨0, Nat.zero_lt_two⟩)
-  have eq : (⟨claimG, proofG, fieldG⟩ : GameInputs) = i := Option.some.inj ok
-  subst i
-  exact safe submission initial final
+  obtain ⟨verify, generated, safe⟩ :=
+    (model F).verifier_safe_of_covered (covered F ⟨0, Nat.zero_lt_two⟩)
+  obtain rfl := verify_of_covered F generated
+  exact safe _ (readsAll_encodeAll _ _ _) (anyHoldsHandle_encodeAll _ _ rfl submission) initial
+    final
 
 example (tag : ByteArray) (claim : El (interpretation F).carrier claimG) (witness : F)
     (initial next : (model F).world.State) (made : Val (interpretation F).carrier)
     (hit : (.ok made, next) ∈ support (((model F).runs linkedProve []
       (encodeAll (interpretation F).carrier [.bytes, claimG, fieldG]
         (tag, claim, witness, ()))).run initial)) :
-    Reads (interpretation F) proofG made ∧
+    Reads (interpretation F) transcriptG made ∧
       ∀ final, (.error .fault, final) ∉ support (((model F).runs linkedVerify []
         [.bytes tag, encode (interpretation F).carrier claimG claim, made]).run next) := by
-  obtain ⟨i, ok, safe⟩ := (model F).honest_safe_of_covered (covered F ⟨1, Nat.one_lt_two⟩) rfl
-  have eq : (⟨claimG, proofG, fieldG⟩ : GameInputs) = i := Option.some.inj ok
-  subst i
-  exact safe (tag, claim, witness, ()) initial next (.ok made) hit
+  obtain ⟨prove, proving, honest⟩ :=
+    (model F).honest_safe_of_covered (covered F ⟨1, Nat.one_lt_two⟩) rfl
+  obtain rfl : prove = linkedProve := Option.some.inj (proving.symm.trans (prover_generated _))
+  have read : Reads (interpretation F) transcriptG made :=
+    honest _ (readsAll_encodeAll _ _ _) (anyHoldsHandle_encodeAll _ _ rfl _) initial next _ hit
+  refine ⟨read, fun final => ?_⟩
+  obtain ⟨proof, decoded⟩ := Option.isSome_iff_exists.mp read
+  rw [← Provenance.reencode _ _ _ decoded]
+  obtain ⟨verify, generated, safe⟩ :=
+    (model F).verifier_safe_of_covered (covered F ⟨0, Nat.zero_lt_two⟩)
+  obtain rfl := verify_of_covered F generated
+  exact safe (encodeAll _ [.bytes, claimG, transcriptG] (tag, claim, proof, ()))
+    (readsAll_encodeAll _ _ _) (anyHoldsHandle_encodeAll _ _ rfl _) next final
+
+/-! ## Totality -/
+
+/-- The check of totality admits the generated verifier: no exit `stop`, no guarded function and
+no natural that may have no strict value, in it or in the check of a proof that it calls. -/
+theorem verify_stopFree : linkedVerify.stopFree = true := by decide +kernel
+
+/-- So the generated verifier ends every run with a verdict, and the game of soundness and the
+game in which the verifier does not reject a false claim are won alike. -/
+example : (model F).total linkedVerify [] claimG transcriptG :=
+  (model F).total_of_stopFree linkedVerify [] claimG transcriptG (by decide +kernel)
+    verify_stopFree rfl rfl rfl rfl
+
+/-! ## Knowledge -/
+
+/-- A straight-line extractor: the generic part of the registry around the relation's code. -/
+def extractor : Constructed Resolved :=
+  ⟨GenericPart.straightLineKey, linkedRelation, .natural (.literal 0), .natural (.literal 1)⟩
+
+-- The template of straight-line knowledge gives a game at the scheme, at an extractor of the
+-- registry, and none without one.
+example (size : Nat) (budget : Budget) :
+    (knowledge (model F) (scheme size) (some extractor) budget).isSome = true := by
+  unfold knowledge
+  rw [inputs, verifier_generated, show (scheme size).setupStage = none from rfl]
+  simp only [Option.isSome_map]
+  exact (model F).extractor_straightLine _ _ _ _ budget rfl
+
+example (size : Nat) (budget : Budget) : knowledge (model F) (scheme size) none budget = none := by
+  unfold knowledge
+  rw [inputs, verifier_generated, show (scheme size).setupStage = none from rfl]
 
 end QuodSchemesTests.EqualRatio.Entries

@@ -6,7 +6,7 @@ import QuodLibrary.Arithmetic.Spec
 import Demonstrandum.Bridge.Ownership
 
 /-!
-Selection checks the approved request and the assembly independently.
+Resolving a request checks the approved request and the assembly independently.
 A new service can be well typed, owned and disjoint, yet still widen
 the approved public interface.
 -/

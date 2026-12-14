@@ -2,7 +2,8 @@ module
 
 import Demonstrandum.Bridge.Line
 import Demonstrandum.Bridge.Chunks
-import Demonstrandum.Bridge.Selection
+import Demonstrandum.Bridge.Assembly
+import Demonstrandum.Bridge.Total
 import Demonstrandum.Bridge.Verdict
 import Demonstrandum.Bridge.Services
 import Demonstrandum.Bridge.RandomOracle
@@ -10,6 +11,8 @@ import Demonstrandum.Semantics.Branch
 import Demonstrandum.Semantics.Steps
 import Demonstrandum.Theory.Interaction.Drawing
 import DemonstrandumTests.Support.Unwritten
+import DemonstrandumTests.Support.Fixed
+import Quod.Datum.Equality
 import VCVio.OracleComp.Constructions.SampleableType.Measure
 
 /-! The bound of a verifier on hashed lines, with nothing left free, twice.
@@ -35,6 +38,8 @@ the verifier does not reject a false claim counts it for the player. A player th
 false claim and a proof at which the code with a stop stops wins the second game always and
 the first never, so that code is not total. The verifier of the scheme ends every run with a
 verdict, so it is total, and the bound of its game of soundness is a bound of the other game.
+The check of totality admits the verifier of the scheme, which is total by the law of code that
+cannot stop, and refuses the code with a stop.
 
 Last the theory's side of the equation for a reader of the bytes of a proof. -/
 
@@ -121,18 +126,20 @@ def queries : Key := key% "hash.queries"
 
 def goal : Goal Resolved where
   property := Property.soundness
-  relation := linkedRelation
   construction := none
   reductions := []
   error := .mul (.add (.count queries) (.ratio (.literal 1) (.literal 1)))
     (.ratio (.literal 1) (.literal 2))
 
-def scheme : Scheme Resolved := ⟨linkedVerify, linkedProve, none, [], [goal]⟩
+def scheme : CheckedScheme :=
+  fixedScheme vocabulary .bytes linkedVerify linkedProve linkedRelation [] [goal]
 
 example : verify.check = .ok () := by decide +kernel
 example : relation.check = .ok () := by decide +kernel
 example : prove.check = .ok () := by decide +kernel
-example : (soundnessInputs scheme goal).isSome = true := rfl
+example : scheme.admitted vocabulary = true := by decide +kernel
+theorem inputs : scheme.inputs vocabulary = some ⟨.bytes, .bytes, .tuple []⟩ := by decide +kernel
+theorem generated : scheme.verifier vocabulary = some linkedVerify := by decide +kernel
 
 /-! ## The meanings -/
 
@@ -397,7 +404,7 @@ theorem meaning_verify (tag claim proof : ByteArray) :
 
 
 theorem runs_verify (tag claim proof : ByteArray) :
-    table.model.runs scheme.verify scheme.naturals
+    table.model.runs linkedVerify []
         (encodeAll carrier [.bytes, .bytes, .bytes] (tag, claim, proof, ())) =
       Execution.run table.model.services (verifier claim proof) := by
   show Execution.run table.model.services
@@ -428,7 +435,7 @@ def reading (input : ElAll carrier [.bytes, .bytes, .bytes]) : Chunk × Option (
 /-- **The one equation of the verifier's run.** -/
 theorem reads (given : ElAll carrier [.bytes, .bytes, .bytes])
     (cache : (ByteArray →ₒ (Drawing.oneCoin Bool).Seed).QueryCache) :
-    (notRejected <$> table.model.runs scheme.verify scheme.naturals
+    (notRejected <$> table.model.runs linkedVerify []
         (encodeAll carrier _ given)).run' (table.state cache) =
       lineAccepts guess (Drawing.oneCoin Bool) line (reading given) cache := by
   obtain ⟨tag, claim, proof, ⟨⟩⟩ := given
@@ -489,20 +496,20 @@ theorem soundBounded : (table.model.sound linkedVerify linkedRelation [] .bytes 
 
 /-- Soundness of the scheme at the installation, with no hypothesis. -/
 theorem goalHolds : GoalStatement table.model scheme ⟨0, Nat.zero_lt_one⟩ :=
-  table.goal_of_reads (Drawing.oneCoin Bool) installed scheme ⟨0, Nat.zero_lt_one⟩ rfl rfl
-    (claim := .bytes) (proof := .bytes) (witness := .tuple []) rfl
+  table.goal_of_reads (Drawing.oneCoin Bool) installed scheme ⟨0, Nat.zero_lt_one⟩ rfl rfl rfl
+    generated rfl inputs
     guess (fun claim => claim = []) sound 1 oneBlock (1 / 2) (fun _ _ => le_rfl)
     line line_injective reading related reads
     (fun budget => ⟨((budget queries : ENNReal) + (1 : ENNReal) / 1) * ((1 : ENNReal) / 2),
-      by simp [scheme, goal, errorAt, ratioTerms, NatExpr.eval?, queries], by
+      by simp [scheme, fixedScheme, goal, errorAt, ratioTerms, NatExpr.eval?, queries], by
         show ((budget queries + 1 : Nat) : ENNReal) * _ ≤ _
         simp [Drawing.oneCoin]⟩)
 
 /-- Soundness of the scheme at the assembly of the table: the statement over the registry of
 its one model, which covers the goal. -/
 theorem goalStated : table.assembly.statement table.assembly.names scheme ⟨0, Nat.zero_lt_one⟩ :=
-  Assembly.statement_iff.mpr ⟨rfl, installed, ⟨linkedRelation, by simp [scheme, goal]⟩,
-    by decide +kernel, goalHolds⟩
+  (Assembly.statement_iff (show table.assembly.names.units.Nodup from List.nodup_singleton _)).mpr
+    ⟨rfl, installed, by decide +kernel, by decide +kernel, goalHolds⟩
 
 /-! ## The same code with a stop in place of its first rejection -/
 
@@ -523,7 +530,8 @@ def linkedStop : Resolved := .mk verifyStop 0 [] [] [] []
 
 -- The scheme with that verifier is covered at the model of the table: the check of code and
 -- the coverage of a goal do not exclude a stop.
-example : table.model.coversGoal ⟨linkedStop, linkedProve, none, [], [goal]⟩
+example : table.model.covers
+    (fixedScheme vocabulary .bytes linkedStop linkedProve linkedRelation [] [goal])
     ⟨0, Nat.zero_lt_one⟩ = true := by decide +kernel
 
 example : verifyStop.check = .ok () := by decide +kernel
@@ -607,7 +615,7 @@ theorem stop_partial : ¬ table.model.total linkedStop [] .bytes .bytes := fun t
     (.error .stop, table.model.world.initial) (by erw [runs_stop]; simp) rfl
 
 /-- The verifier of the scheme ends every run with a verdict: it accepts or rejects. -/
-theorem verify_total : table.model.total scheme.verify scheme.naturals .bytes .bytes := by
+theorem verify_total : table.model.total linkedVerify [] .bytes .bytes := by
   rintro ⟨tag, claim, proof, ⟨⟩⟩ state ended possible
   erw [(runs_verify tag claim proof).trans (run_verifier claim proof)] at possible
   split at possible
@@ -643,6 +651,23 @@ example : (table.model.sound linkedStop linkedRelation [] .bytes .bytes (.tuple 
       stopping := by
   rw [stopping_sound, stopping_unrejected]
   exact zero_ne_one
+
+/-! ## The check of totality -/
+
+-- The check of totality admits the verifier of the scheme: no exit `stop`, no guarded
+-- function, no natural that may have no strict value.
+theorem verify_stopFree : linkedVerify.stopFree = true := by decide +kernel
+
+/-- The verifier of the scheme is total by the law of code that cannot stop. -/
+example : table.model.total linkedVerify [] .bytes .bytes :=
+  table.model.total_of_stopFree linkedVerify [] .bytes .bytes (by decide +kernel) verify_stopFree
+    rfl rfl rfl (by decide +kernel)
+
+-- The control: the code with a stop is checked and its operations are answered, the check of
+-- totality refuses it, and it is not total.
+example : linkedStop.checked vocabulary false = true := by decide +kernel
+example : linkedStop.stopFree = false := by decide +kernel
+example : ¬ table.model.total linkedStop [] .bytes .bytes := stop_partial
 
 /-! ## A reader of the bytes of a proof -/
 

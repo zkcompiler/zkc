@@ -2,10 +2,11 @@ module
 
 import Demonstrandum.Theory.Line.Route
 import Demonstrandum.Bridge.Goal
+import Demonstrandum.Bridge.Generic
 
 /-! The line of a transcript, on a line that writes a claim before the values heard: what
 the built player of state restoration asks for the strings that a player asks. Then the last
-step of a proof of a goal, from a route with no target left. -/
+step of a proof of a goal, from a route with no target left, and what a reduction builds. -/
 
 namespace DemonstrandumTests.Theory.Line
 
@@ -62,20 +63,26 @@ example : line.toStateRestoration (rest := noOracle) (fun _ => (fun _ => ()) <$>
 
 /-! ## The last step -/
 
--- A goal with no reduction, whose property's game has a route with no target: the goal's
--- statement holds where its error has a value that is not below the route's bound.
-example {vocabulary : Vocabulary} (model : Model vocabulary) (scheme : Scheme Resolved)
+-- A goal with no reduction and no constructed algorithm, whose property's template gives a
+-- game with a route with no target: the goal's statement holds where its error has a value that
+-- is not below the route's bound.
+example {vocabulary : Vocabulary} (model : Model vocabulary) (scheme : CheckedScheme)
     (position : Fin scheme.goals.length)
     (direct : scheme.goals[position].reductions = [])
-    {game : PropertyGame} (found : property model scheme.goals[position].property = some game)
-    {played : Game} (plays : game scheme scheme.goals[position] = some played)
+    (unconstructed : scheme.goals[position].construction = none)
+    {template : Template vocabulary}
+    (found : property scheme.goals[position].property = some template)
+    {played : Game}
+    (plays : ∀ budget,
+      template model scheme scheme.goals[position].construction budget = some played)
     (route : Route played [])
     (valued : ∀ budget, ∃ bound,
       errorAt scheme.naturals budget [] scheme.goals[position].error = some bound ∧
         route.error budget [] ≤ bound) :
     GoalStatement model scheme position :=
-  goalStatement_of_route model scheme position found plays route
-    (fun _ => by rw [direct]; rfl) (fun _ => by rw [direct]; exact .nil)
+  goalStatement_of_route model scheme position found plays
+    (fun _ => by rw [unconstructed]; simp) route
+    (fun _ _ => by rw [direct]; rfl) (fun _ => by rw [direct]; exact .nil)
     fun budget _ _ => valued budget
 
 /-! ## What a reduction's solver may ask -/
@@ -93,14 +100,20 @@ example : ((countsAt [3] four [(key% "asked", .mul (.queries key% "hashed") (.qu
 example : (countsAt [0] four
     [(key% "asked", .natural (.sub (.parameter 0) (.literal 1)))]).isNone = true := by decide
 
--- The theory builds no player of a reduction yet: a goal with no reduction has its solvers,
--- none, and a goal with a reduction has no solvers, so its statement is false.
+-- A reduction builds a solver where the model has its problem and the registry its part; at a
+-- problem the model does not have, or a part the registry does not have, it builds none.
 example {vocabulary : Vocabulary} (model : Model vocabulary) (played : Game)
-    (player : played.Player) : solvers model [] played player = some [] := rfl
+    (player : played.Player) (reduction : Reduction Resolved)
+    (unknown : model.problem reduction.problem = none) :
+    model.solve [] played (fun _ => 0) player reduction = none := by
+  simp [Model.solve, unknown]
 
-example {vocabulary : Vocabulary} (model : Model vocabulary) (reduction : Reduction Resolved)
-    (played : Game) (player : played.Player) :
-    solvers model [reduction] played player = none := by
-  simp [solvers, solver]
+example {vocabulary : Vocabulary} (model : Model vocabulary) (played problem : Game)
+    (player : played.Player) (reduction : Reduction Resolved)
+    (known : model.problem reduction.problem = some problem)
+    (unregistered : reduction.construction.generic = key% "unregistered") :
+    model.solve [] played (fun _ => 0) player reduction = none := by
+  simp only [Model.solve, known, unregistered]
+  rfl
 
 end DemonstrandumTests.Theory.Line

@@ -188,16 +188,20 @@ theorem OracleTable.sound_of_reads {v : Vocabulary} [DecidableEq Claim] [Decidab
   simp [map_eq_bind_pure_comp, related given]
 
 
-/-- The statement of a goal of soundness with no reduction, from the one equation of the
-verifier's run and the value of the goal's error. -/
+/-- The statement of a goal of soundness with no reduction and no constructed algorithm, of a
+checked scheme with no setup, from the one equation of the generated verifier's run and the
+value of the goal's error. -/
 theorem OracleTable.goal_of_reads {v : Vocabulary} [DecidableEq Claim] [DecidableEq Message]
     [DecidableEq CoinType] (drawing : Drawing CoinType Coin)
     (a : OracleTable v X drawing.Seed) (installed : a.assembly.valid = true)
-    (scheme : Scheme Resolved) (position : Fin scheme.goals.length)
+    (scheme : CheckedScheme) (position : Fin scheme.goals.length)
     (property : scheme.goals[position].property = Property.soundness)
     (alone : scheme.goals[position].reductions = [])
+    (unconstructed : scheme.goals[position].construction = none)
+    {verify : Resolved} (generated : scheme.verifier v = some verify)
+    (bare : scheme.setupStage = none)
     {claim proof witness : GroundTy}
-    (inputs : soundnessInputs scheme scheme.goals[position] = some ⟨claim, proof, witness⟩)
+    (inputs : scheme.inputs v = some ⟨claim, proof, witness⟩)
     (interaction : Interaction Message CoinType Coin Claim Transcript Unit)
     (valid : Claim → Prop) {error : Claim → Path Message CoinType Coin → ENNReal}
     (sound : RoundByRound interaction (fun stated (_ : Unit) => valid stated)
@@ -209,24 +213,25 @@ theorem OracleTable.goal_of_reads {v : Vocabulary} [DecidableEq Claim] [Decidabl
       Claim × Option (List Message))
     (related : ∀ given, valid (read given).1 ↔
       ∃ witnessed : El a.model.interpretation.carrier witness,
-        relates a.model.interpretation scheme.goals[position].relation scheme.naturals
+        relates a.model.interpretation scheme.relation scheme.naturals
           [encode a.model.interpretation.carrier claim given.2.1,
             encode a.model.interpretation.carrier witness witnessed])
     (reads : ∀ given cache,
-      (notRejected <$> a.model.runs scheme.verify scheme.naturals
+      (notRejected <$> a.model.runs verify scheme.naturals
         (encodeAll a.model.interpretation.carrier _ given)).run' (a.state cache) =
       lineAccepts interaction drawing write (read given) cache)
     (stated : ∀ budget, ∃ bound,
       errorAt scheme.naturals budget [] scheme.goals[position].error = some bound ∧
         ((budget a.charge + blocks : Nat) : ENNReal) * (drawing.ratio * largest) ≤ bound) :
     GoalStatement a.model scheme position := by
-  have bounded := a.sound_of_reads drawing installed scheme.verify scheme.goals[position].relation
+  have bounded := a.sound_of_reads drawing installed verify scheme.relation
     scheme.naturals claim proof witness interaction valid sound blocks atMost largest below write
     canonical read related reads
-  refine goalStatement_of_route a.model scheme position (game := soundness a.model)
+  refine goalStatement_of_route a.model scheme position (template := soundness)
     (by rw [property]; simp [Demonstrandum.property, Property.soundness, Property.completeness])
-    (congrArg (Option.map _) inputs) (Route.ofBounded bounded)
-    (fun _ => by rw [alone]; rfl) (fun _ => by rw [alone]; exact .nil)
+    (fun budget => soundness_of_generated a.model scheme generated bare inputs _ budget)
+    (fun _ => by rw [unconstructed]; simp) (Route.ofBounded bounded)
+    (fun _ _ => by rw [alone]; rfl) (fun _ => by rw [alone]; exact .nil)
     fun budget _ _ => stated budget
 
 end

@@ -73,7 +73,7 @@ hole changes that list.
 
 ## The holes
 
-Nine holes are open. Three are about projection on the class: that it gives every program,
+Ten holes are open. Three are about projection on the class: that it gives every program,
 and the two statements that tie the folds of a description to the code that projection gives,
 the hearing of the hearer and the decision. Two are about the coins of a block drawn from the
 slots of one seed. One is the bound of the transfer of the trivial provider, on which the
@@ -84,7 +84,8 @@ type is proved from the package's route. One is the bound of the game of the pro
 binary hash tree at one opening, on which its theorem and the deployed routes of the tree
 provider of the tests rest. One is about the line: the step of `coin` in the law of the line
 package, on which the wrapper's equation rests. The goal of a scheme deployed over the line
-rests on it.
+rests on it. One is about totality: that no run of code that the check of totality admits ends
+with a stop, on which the totality of an admitted verifier rests.
 
 | Marker | Declaration | Source | What is owed |
 |---|---|---|---|
@@ -97,16 +98,16 @@ rests on it.
 | `source.coverage` | `coverage` | `demonstrandum/Demonstrandum/Source/Supported.lean` | on the class, projection gives a live program for every group of roles, the decision and the hearer: an induction over the layout, that each fold of code succeeds where typing and the erasure do |
 | `source.hearing` | `hearing_code` | `demonstrandum/Demonstrandum/Source/Ties.lean` | on the class, at naturals of the signature's count, the hearer's code read as a hearing is the fold of the hearer, at every reader: an induction over the hearer from the step lemmas of the tie |
 | `source.decision` | `decision_code` | `demonstrandum/Demonstrandum/Source/Ties.lean` | at naturals of the signature's count, the decision's code and the fold of the decision of the verifier's view decide alike on every claim and transcript: an induction over the view from the step lemmas of the tie |
+| `total.stopFree` | `Model.runs_no_stop` | `demonstrandum/Demonstrandum/Bridge/Total.lean` | that no run of checked code that the check of totality admits, at values that read at its parameters and hold no handle, ends with a stop: an induction over the code on the pattern of the law of checked code, where an exit, a function and a natural stop only where the check refuses them, and an operation, a loop, a search, a call and a package stop only where the code that they reach does |
 
 ## Bodies that stand in
 
 A definition whose body is a value that stands for a part not yet built is not a hole by the
-form above, and the table does not list it. Two such bodies make statements false, not open:
+form above, and the table does not list it. One such body makes statements false, not open:
 
 | Declaration | Source | What stands in | What it makes false |
 |---|---|---|---|
-| `Demonstrandum.property` | `Demonstrandum/Statement/Games.lean` | no game for the keys of knowledge, of the two zero-knowledge properties and of unforgeability | the statement of a goal with one of those properties |
-| `Demonstrandum.solver` | `Demonstrandum/Statement/GoalStatement.lean` | no player is built for a reduction | the statement of a goal that has a reduction |
+| `Demonstrandum.property` | `Demonstrandum/Statement/Games.lean` | no game for the keys of the two zero-knowledge properties, of unforgeability and of strong unforgeability | the statement of a goal with one of those properties |
 
 Parts that have no declaration yet are not holes and are not listed: the canonical bytes of
 descriptions, linked items and schemes; the derivation of readable definitions;

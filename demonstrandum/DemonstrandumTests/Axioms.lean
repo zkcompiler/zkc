@@ -40,7 +40,9 @@ import Demonstrandum.Theory.Compose.Export
 import Demonstrandum.Theory.Transport.Stream
 import Demonstrandum.Statement.Model
 import Demonstrandum.Statement.Ownership
-import Demonstrandum.Statement.Selection
+import Demonstrandum.Statement.Assembly
+import Demonstrandum.Statement.Scheme
+import Demonstrandum.Statement.Generic
 import Demonstrandum.Source.Hears
 import Demonstrandum.Source.Decides
 import Demonstrandum.Source.Supported
@@ -55,7 +57,11 @@ import Demonstrandum.Bridge.Transport
 import Demonstrandum.Bridge.Line
 import Demonstrandum.Bridge.Chunks
 import Demonstrandum.Bridge.Coins
-import Demonstrandum.Bridge.Selection
+import Demonstrandum.Bridge.Assembly
+import Demonstrandum.Bridge.Coverage
+import Demonstrandum.Bridge.Direct
+import Demonstrandum.Bridge.Generic
+import Demonstrandum.Bridge.Total
 import Demonstrandum.Bridge.Ownership
 import Demonstrandum.Bridge.Services
 import Demonstrandum.Theory.Oracle
@@ -138,10 +144,12 @@ import Quod.Bytes.Natural.Laws
 import Quod.Datum.Check.Static
 import Quod.Datum.Check.Vocabulary
 import Quod.Datum.Check.Code
+import Quod.Datum.Check.Total
 import Quod.Description.Check
 import Quod.Description.Typing
 import Quod.Datum.Core
 import Quod.Datum.Def
+import Quod.Datum.Equality
 import Quod.Bytes.Digest
 import Quod.Datum.Ground
 import Quod.Datum.Ground.Facts
@@ -196,7 +204,7 @@ record from the ideal game are proved. The checks of the datum, what an item of 
 reaches, the tag of a scheme and the cost of code are real, and two laws of the meaning of
 code are proved: checked code never ends with a fault, and code performs within its cost.
 
-Eight holes are open in the two libraries, and the list is the eight and what is over them.
+Nine holes are open in the two libraries, and the list is the nine and what is over them.
 Two are about the coins of a block drawn from the slots of one seed: the bias of a block
 (`slotDraw_within`), with the drawing of slots over it (`Drawing.slots`) and the drawing of a
 coin profile over that (`Profile.drawing`, `Profile.drawing_draw`), and the bias of a slot of
@@ -209,13 +217,17 @@ opening (`Provider.tree_bounded`), with the provider's theorem over it. Three ar
 projection: that the hearing and the decision of a
 description, each a fold of one of its views, are the meanings of the code that projection
 gives (`hearing_code`, `decision_code`), and that projection gives checked code on the class
-(`coverage`). A hole that is added, and every declaration over it, is seen here.
+(`coverage`). One is the law that no run of code that the check of totality admits ends with a
+stop (`Model.runs_no_stop`), with the totality of a verifier that the check admits over it
+(`Model.total_of_stopFree`). A hole that is added, and every declaration over it, is seen here.
 -/
 
 /--
 info: [Demonstrandum.slotCoin_within,
  Demonstrandum.slotDraw_within,
  Demonstrandum.Drawing.slots,
+ Demonstrandum.Model.runs_no_stop,
+ Demonstrandum.Model.total_of_stopFree,
  Demonstrandum.Profile.drawing,
  Demonstrandum.Profile.drawing_draw,
  Demonstrandum.Provider.extractingRoute,

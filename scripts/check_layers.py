@@ -7,8 +7,9 @@ proved:
 
 - the data of code (`Quod.Datum`) imports no bytes, no digest, no linking and no description;
 - the meaning of code imports no probability and none of the requirements;
-- what a goal states imports the data, the meaning that is read and the games, and nothing of
-  the theory, the laws or the bridges;
+- what a goal states imports the data, the descriptions that its verifier and prover are
+  generated from, the meaning that is read and the games, and nothing of the theory, the laws
+  or the bridges;
 - the theory imports the games and, of the data, a key alone: it knows no code;
 - of the compiler, a unit of the library imports the canonical bytes of code (`Quod.Codec`)
   besides what the formal library imports: a wrapper computes the root of its deployment from
@@ -123,7 +124,7 @@ ALLOWED: dict[str, frozenset[str]] = {
     "meaning, read": frozenset({"datum", "bytes", "substrate", "meaning, read"}),
     "meaning, laws": frozenset({
         "datum", "description", "bytes", "substrate", "meaning, read", "meaning, laws"}),
-    "statements": frozenset({"datum", "meaning, read", "statements"}) | BASE,
+    "statements": frozenset({"datum", "description", "meaning, read", "statements"}) | BASE,
     "theory, definitions": frozenset({"datum", "theory, definitions", "requirement"}) | BASE,
     "theory, proofs": frozenset({
         "datum", "theory, definitions", "theory, proofs", "requirement"}) | BASE,
@@ -145,7 +146,7 @@ ALLOWED: dict[str, frozenset[str]] = {
     "unit": FORMAL | {"codec", "metaprogram", "unit, data", "unit, read", "unit"},
     "scheme, data": frozenset({"datum", "description", "unit, data", "scheme, data"}),
     "scheme, read": frozenset({
-        "datum", "meaning, read", "statements", "unit, data", "unit, read",
+        "datum", "description", "meaning, read", "statements", "unit, data", "unit, read",
         "scheme, data", "scheme, read", "requirement"}) | BASE,
     "challenge": frozenset({
         "datum", "bytes", "meaning, read", "statements", "unit, data", "unit, read",
@@ -183,13 +184,13 @@ PRIVATE_OPENINGS: dict[str, frozenset[str]] = {}
 # An approved typed goal reads the generic games and its own inputs. A
 # generated challenge for a stored release is a separate endpoint.
 READ = frozenset({
-    "datum", "substrate", "probability", "games", "meaning, read", "statements",
+    "datum", "description", "substrate", "probability", "games", "meaning, read", "statements",
     "unit, data", "unit, read", "scheme, data", "scheme, read",
 })
 STATEMENT = "Demonstrandum.Statement.GoalStatement"
 APPROVED = {
     "QuodSchemes.EqualRatio.Spec": frozenset({
-        STATEMENT, "Demonstrandum.Statement.Selection", "QuodSchemes.EqualRatio.Datum",
+        STATEMENT, "Demonstrandum.Statement.Registry", "QuodSchemes.EqualRatio.Datum",
         "QuodLibrary.Arithmetic.Datum", "QuodLibrary.Arithmetic.Spec",
         "QuodLibrary.Hash.Datum", "QuodLibrary.Hash.Spec",
     }),
@@ -582,7 +583,7 @@ ACCEPTED: dict[str, list[Import]] = {
         ("Demonstrandum.Theory.Interaction", False), ("Demonstrandum.Statement.Model", False)],
     "QuodSchemes.Example.Spec": [
         ("QuodLibrary.Hash.Spec", False), ("QuodSchemes.Example.Datum", False),
-        ("Demonstrandum.Statement.Selection", False)],
+        ("Demonstrandum.Statement.Registry", False)],
     "QuodSchemes.Example.Sound": [
         ("QuodSchemes.Example.Spec", False), ("Demonstrandum.Bridge.Services", False)],
     "QuodSchemes.Schnorr.Release.Challenge": [
@@ -625,8 +626,8 @@ def self_test() -> list[str]:
         "Demonstrandum.Semantics.Spec.Format": [
             ("Quod.Bytes.Natural", False), ("Quod.Store.Link", False)],
         "Quod.Bytes.Natural": [],
-        "Quod.Store.Link": [("Quod.Description.Project", False)],
-        "Quod.Description.Project": [],
+        "Quod.Store.Link": [("Quod.Bytes.Digest", False)],
+        "Quod.Bytes.Digest": [],
     }
     reaches = check_statement(graph, STATEMENT)
     if len(reaches) != 2 or not all("which is not read" in finding for finding in reaches):

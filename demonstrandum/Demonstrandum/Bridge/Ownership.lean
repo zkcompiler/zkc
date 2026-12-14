@@ -1,6 +1,6 @@
 module
 
-public import Demonstrandum.Bridge.Selection
+public import Demonstrandum.Bridge.Assembly
 
 /-!
 # Looking up a declaration or an installed service
