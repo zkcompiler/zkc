@@ -35,7 +35,7 @@ theorem exact_success :
   unfold fixed
   erw [simulateQ_pure, StateT.run_pure, pure_bind, StateT.run'_eq]
   have eq := referee_code F (Fintype.card F) .empty 0 0 1 0 0 0 0 ∅
-  have start : (model F).world.initial = carry F ((), ((), ∅)) := rfl
+  have start : (model F).world.initial = carry F ∅ := rfl
   rw [start]
   refine (congrArg (fun play : ProbComp Bool => Pr{let won ← play}[won = true]) eq).trans ?_
   let cells := Cells (Protocol.Claim F) (Protocol.Said F) F

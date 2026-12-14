@@ -80,7 +80,8 @@ theorem parseWith_write (messages : List Message) :
   | nil => intro fuel _; cases fuel <;> rfl
   | cons message messages ih =>
     intro fuel enough
-    obtain ⟨byte, bytes, eq⟩ : ∃ byte bytes, F.frame message ++ F.write messages = byte :: bytes := by
+    obtain ⟨byte, bytes, eq⟩ :
+        ∃ byte bytes, F.frame message ++ F.write messages = byte :: bytes := by
       cases frame : F.frame message with
       | nil => exact absurd frame (F.nonempty message)
       | cons byte bytes => exact ⟨byte, bytes ++ F.write messages, rfl⟩
