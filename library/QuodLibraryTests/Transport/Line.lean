@@ -32,8 +32,8 @@ closed form at any reader; the decision asks nothing at any transcript, ill-type
 the coins are drawn by the uniform sampler of every coin type from the library's sampling;
 and the bias of a slot is the open statement of slots at the ratio one. The root of the line
 is computed from what the wrapper links, with the canonical bytes of code in hand. The
-conclusion rests on three open statements: the step of `coin` in the law of the line
-package, the bias of a slot, and the draw of slots within a ratio.
+conclusion rests on two open statements: the bias of a slot and the draw of slots within a
+ratio.
 
 The controls: the stated error at no query is one half, the chance with which a player with
 no query wins against the interaction at the false claim; and the decision of the run, which

@@ -62,32 +62,32 @@ meta def pattern (size : Nat) : ByteArray :=
 bytes. The following vectors separate two domains and a change in the boundary between
 the name and the bytes. -/
 
-#guard (Digest.of "a" "bc".toUTF8).hex = Bytes.hex (Sha256.hash ⟨#[1, 97, 98, 99]⟩)
-#guard Digest.of "a" "bc".toUTF8 != Digest.of "b" "bc".toUTF8
-#guard Digest.of "a" "bc".toUTF8 != Digest.of "ab" "c".toUTF8
-#guard Digest.of "" "abc".toUTF8 != Digest.of "a" "bc".toUTF8
+#guard (Digest.of "a" [98, 99]).hex = Bytes.hex (Sha256.hash ⟨#[1, 97, 98, 99]⟩)
+#guard Digest.of "a" [98, 99] != Digest.of "b" [98, 99]
+#guard Digest.of "a" [98, 99] != Digest.of "ab" [99]
+#guard Digest.of "" [97, 98, 99] != Digest.of "a" [98, 99]
 
 /-! A digest is written as its 32 bytes and read back; fewer bytes are refused. -/
 
 #guard
-  match (Digest.read.run (Digest.write ByteArray.empty (Digest.of "test" "abc".toUTF8))).run 0 with
-  | .ok (digest, position) => digest == Digest.of "test" "abc".toUTF8 && position == 32
+  match Digest.read.run ((Digest.of "test" [97, 98, 99]).write) with
+  | .ok (digest, rest) => digest == Digest.of "test" [97, 98, 99] && rest.isEmpty
   | .error _ => false
 
 #guard
-  match (Digest.read.run (pattern 31)).run 0 with
+  match Digest.read.run (pattern 31).data.toList with
   | .error error => error == .truncated
   | .ok _ => false
 
--- Read from a nonzero offset, leaving a trailing byte. At the same offset one fewer
--- byte than the fixed width must fail even when the whole input is 32 bytes long.
+-- Read after one byte, leaving a trailing byte. After one byte, 31 bytes must fail even when
+-- the whole input is 32 bytes long.
 #guard
-  match (Digest.read.run (pattern 34)).run 1 with
-  | .ok (digest, position) => digest.bytes == (pattern 34).extract 1 33 && position == 33
+  match (Bytes.exactly 1 *> Digest.read).run (pattern 34).data.toList with
+  | .ok (digest, rest) => digest.bytes == (pattern 34).extract 1 33 && rest.length == 1
   | .error _ => false
 
 #guard
-  match (Digest.read.run (pattern 32)).run 1 with
+  match (Bytes.exactly 1 *> Digest.read).run (pattern 32).data.toList with
   | .error error => error == .truncated
   | .ok _ => false
 

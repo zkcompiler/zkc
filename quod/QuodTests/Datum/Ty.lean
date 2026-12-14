@@ -83,34 +83,34 @@ meta def atoms : List Size :=
     .parameter 0 [], .parameter 2 [.literal 7, .index 1], .handle key% "codeword" atoms [.bool],
     round, .tuple [round, .variant [round, .sequence round ((Size.literal 2).mul (.literal 3))]],
     nested 300] ++ atoms.map Ty.bounded ++ atoms.map (Ty.sequence .bool)).all fun type =>
-  gives (Codec.decode Ty.read type.write) type
+  gives (Bytes.readWhole Ty.read type.write) type
 
 -- A size that is not in normal form is read back as it was written: that a size is in normal
 -- form is no rule of its bytes.
 #guard [Ty.bounded (.mk [.mk 2 [] (.literal 0), .mk 3 [] (.literal 0)]),
     .bounded (.mk [.mk 1 [.parameter 1, .parameter 0] (.literal 0)])].all fun type =>
-  gives (Codec.decode Ty.read type.write) type
+  gives (Bytes.readWhole Ty.read type.write) type
 
 -- The same on bytes, which does not go through `==` of types: what was read is written as the
 -- bytes it was read from.
 #guard [round, .tuple [.nat, .variant [.bytes, .sequence .bool (.index 0)]],
     .parameter 2 [.literal 7], nested 50, .bounded (Size.sum (.index 0) (.index 2))].all fun type =>
-  match Codec.decode Ty.read type.write with
+  match Bytes.readWhole Ty.read type.write with
   | .ok read => read.write == type.write
   | .error _ => false
 
 -- A tag that names no constructor is refused, with the kind of value that was read: a type,
 -- and an atom of a size.
-#guard refuses (Codec.decode Ty.read [10]) (.unknownTag "type" 10)
-#guard refuses (Codec.decode Ty.read [2, 1, 1, 1, 4])
+#guard refuses (Bytes.readWhole Ty.read [10]) (.unknownTag "type" 10)
+#guard refuses (Bytes.readWhole Ty.read [2, 1, 1, 1, 4])
   (.unknownTag "atom of a size" 4)
 -- A tuple of two with one item, a sequence without its length, and a size of one term without
 -- it, end too early.
-#guard refuses (Codec.decode Ty.read [6, 2, 0]) .truncated
-#guard refuses (Codec.decode Ty.read [5, 0]) .truncated
-#guard refuses (Codec.decode Ty.read [2, 1]) .truncated
+#guard refuses (Bytes.readWhole Ty.read [6, 2, 0]) .truncated
+#guard refuses (Bytes.readWhole Ty.read [5, 0]) .truncated
+#guard refuses (Bytes.readWhole Ty.read [2, 1]) .truncated
 -- Bytes after a type are refused.
-#guard refuses (Codec.decode Ty.read [0, 0]) (.trailing 1)
+#guard refuses (Bytes.readWhole Ty.read [0, 0]) (.trailing 1)
 
 /-! ## Evaluation -/
 

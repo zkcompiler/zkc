@@ -16,8 +16,7 @@ written type are read back from their bytes (`Size.read_write`, `Ty.read_write`)
 
 namespace Quod.Datum
 
-open Codec
-open Bytes (writeNatural)
+open Bytes
 
 @[expose] public section
 

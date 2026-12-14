@@ -1,7 +1,7 @@
 module
 
 public import Quod.Datum.Key
-public import Quod.Codec.Reader
+public import Quod.Bytes.Frame
 
 /-!
 # The canonical bytes of a key
@@ -22,11 +22,11 @@ namespace Key
 
 /-- The canonical bytes of a key: its bytes. -/
 def write (key : Key) : List UInt8 :=
-  Codec.writeBytes key.bytes.data.toList
+  Bytes.writeBytes key.bytes.data.toList
 
 /-- A key: its bytes. Every sequence of bytes is the bytes of one key. -/
-def read : Codec.Reader Key := do
-  let bytes ← Codec.bytes
+def read : Bytes.Reader Key := do
+  let bytes ← Bytes.bytes
   return ofBytes ⟨bytes.toArray⟩
 
 end Key
@@ -110,13 +110,13 @@ theorem ofBytes_bytes (key : Key) : ofBytes key.bytes = key := by
     omega
 
 /-- A key is read back from its bytes, followed by any bytes. -/
-theorem read_write : Codec.ReadsBack read write := by
+theorem read_write : Bytes.ReadsBack read write := by
   intro key rest
-  simp only [read, write, StateT.run_bind, Codec.bytes_write, Codec.ok_bind]
+  simp only [read, write, StateT.run_bind, Bytes.bytes_write, Bytes.ok_bind]
   change Except.ok (ofBytes ⟨key.bytes.data.toList.toArray⟩, rest) = _
   rw [Array.toArray_toList, ofBytes_bytes]
 
-theorem write_ne_nil (key : Key) : write key ≠ [] := Codec.writeBytes_ne_nil _
+theorem write_ne_nil (key : Key) : write key ≠ [] := Bytes.writeBytes_ne_nil _
 
 theorem write_injective : Function.Injective write := read_write.injective
 

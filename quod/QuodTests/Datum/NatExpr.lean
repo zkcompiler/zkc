@@ -33,12 +33,12 @@ open Quod.Datum QuodTests
 #guard [NatExpr.literal 300, .parameter 2, .index 1,
     .div (.parameter 0) (.pow (.literal 2) (.index 0)),
     .sub (.mul (.literal 2) (.parameter 1)) (.add (.index 0) (.literal 1))].all fun value =>
-  gives (Codec.decode NatExpr.read value.write) value
+  gives (Bytes.readWhole NatExpr.read value.write) value
 
 -- A tag that names no constructor is refused, with the kind of value that was read; an
 -- expression without its second part ends too early.
-#guard refuses (Codec.decode NatExpr.read [8]) (.unknownTag "static expression" 8)
-#guard refuses (Codec.decode NatExpr.read [3, 0, 1]) .truncated
+#guard refuses (Bytes.readWhole NatExpr.read [8]) (.unknownTag "static expression" 8)
+#guard refuses (Bytes.readWhole NatExpr.read [3, 0, 1]) .truncated
 
 /-! ## Evaluation
 

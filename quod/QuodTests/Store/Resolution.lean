@@ -15,7 +15,7 @@ open Quod.Datum
 
 meta section
 
-def name (s : String) : Digest := .of "test" s.toUTF8
+def name (s : String) : Digest := .of "test" s.toUTF8.data.toList
 def words : Vocabulary := ⟨[], [], [], []⟩
 def quiet : Interface := ⟨[], []⟩
 def root := name "entry"
@@ -227,6 +227,11 @@ def installed (package : Package := provider) (via : Item := use providerCode [�
 #guard refuses (installed { provider with vocabulary := theory }) (.undeclared providerCode)
 
 /-! ## Why the bytes must also be checked -/
+
+-- The bytes that are hashed: the version, then the count of the names reached and their
+-- digests, then the count of the naturals and their bytes.
+#guard verifierBytes [] [300] == [Bytes.version.toUInt8, 0, 1, 172, 2]
+#guard verifierBytes [root] [] == [Bytes.version.toUInt8, 1] ++ root.write ++ [0]
 
 -- Distinguish ordering, variable-length naturals and an empty argument list.
 #guard verifierBytes [root, source] [127, 128] != verifierBytes [source, root] [127, 128]

@@ -15,8 +15,7 @@ Each is read back from its bytes (`Vocabulary.read_write` and the laws before it
 
 namespace Quod.Datum
 
-open Codec
-open Bytes (writeNatural)
+open Bytes
 
 @[expose] public section
 

@@ -134,7 +134,6 @@ import Demonstrandum.Substrate
 import Quod.Codec.Def
 import Quod.Codec.Key
 import Quod.Codec.NatExpr
-import Quod.Codec.Reader
 import Quod.Codec.Resolved
 import Quod.Codec.Ty
 import Quod.Codec.Vocabulary
