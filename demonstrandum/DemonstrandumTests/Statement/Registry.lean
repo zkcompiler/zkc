@@ -243,20 +243,23 @@ theorem fails_collapsed : ¬ GoalStatement (model 1 false) scheme position :=
 
 -- The approved assembly's statement at one request of names: proved at the one assembly and
 -- refuted at the other.
+/-- The scheme has one goal, so one relation. -/
+theorem one : oneRelation scheme := ⟨relation, by simp [scheme]⟩
+
 example : (deploy 1).statement (deploy 1).names scheme position :=
-  Assembly.statement_iff.mpr ⟨rfl, by decide +kernel, by decide +kernel, holds_one⟩
+  Assembly.statement_iff.mpr ⟨rfl, by decide +kernel, one, by decide +kernel, holds_one⟩
 example : ¬ (deploy 2).statement (deploy 1).names scheme position :=
-  fun claim => fails_two (Assembly.statement_iff.mp claim).2.2.2
+  fun claim => fails_two (Assembly.statement_iff.mp claim).2.2.2.2
 
 -- So that the goal holds at the valid assemblies of these names is false, and that it holds at
 -- one of them is true: the names do not fix the truth value.
 example : ¬ ∀ assembly : Assembly bits, assembly.names = (deploy 1).names →
     assembly.valid = true → assembly.statement (deploy 1).names scheme position :=
-  fun all => fails_two (Assembly.statement_iff.mp (all (deploy 2) rfl (by decide +kernel))).2.2.2
+  fun all => fails_two (Assembly.statement_iff.mp (all (deploy 2) rfl (by decide +kernel))).2.2.2.2
 example : ∃ assembly : Assembly bits, assembly.names = (deploy 1).names ∧
     assembly.valid = true ∧ assembly.statement (deploy 1).names scheme position :=
   ⟨deploy 1, rfl, by decide +kernel,
-    Assembly.statement_iff.mpr ⟨rfl, by decide +kernel, by decide +kernel, holds_one⟩⟩
+    Assembly.statement_iff.mpr ⟨rfl, by decide +kernel, one, by decide +kernel, holds_one⟩⟩
 
 /-! ## A registry that reads the numbering from the name -/
 
@@ -277,12 +280,36 @@ def byNumbering : Registry bits := fun asked =>
 theorem registered_one : Registered byNumbering (request [1]) scheme position :=
   (registered_singleton_iff rfl).mpr holds_one
 
+/-- With admission: the scheme has one relation, and the one model covers the goal and states
+it. -/
+theorem stated_one : Stated byNumbering (request [1]) scheme position :=
+  (stated_singleton_iff rfl).mpr ⟨one, by decide +kernel, holds_one⟩
+
+example : Registered byNumbering (request [1]) scheme position := stated_one.registered
+example : Admits byNumbering (request [1]) scheme position := stated_one.admits
+
+-- Admission claims no security: the goal is admitted at the request at which it fails.
+example : Admits byNumbering (request [2]) scheme position :=
+  ⟨one, _, rfl, ⟨_, rfl⟩, fun _ member => by rw [member]; decide +kernel⟩
+
+theorem refused_two : ¬ Stated byNumbering (request [2]) scheme position :=
+  fun stated => fails_two (((stated_singleton_iff rfl).mp stated).2.2)
+
 theorem refuted_two : ¬ Registered byNumbering (request [2]) scheme position :=
   fun registered => fails_two ((registered_singleton_iff rfl).mp registered)
 
 /-- The name without its argument is refused. -/
 theorem refused_bare : ¬ Registered byNumbering (request []) scheme position :=
   not_registered_of_none rfl
+
+example : ¬ Stated byNumbering (request []) scheme position := not_stated_of_none rfl
+
+-- The registry of an approved assembly knows the request of its names with no argument, and
+-- no request whose name carries an argument.
+example : (deploy 1).registry (.ofNames (deploy 1).names) = some {model 1} :=
+  ((deploy 1).registry_ofNames _).trans (ite_eq_left ⟨rfl, by decide +kernel⟩)
+example : (deploy 1).registry (request [1]) = none :=
+  ite_eq_right fun known => absurd known.1 (by decide +kernel)
 
 -- Another name is refused.
 example : ¬ Registered byNumbering ⟨[⟨⟨key% "other", 1⟩, [1]⟩], [], []⟩ scheme position :=

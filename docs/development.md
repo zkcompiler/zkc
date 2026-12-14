@@ -123,7 +123,7 @@ The folders of `Quod`, each importing only the ones above it:
 | `Demonstrandum.Semantics.Checked.Safe` | the terms of the law of checked code: a process that never ends with a fault and stays within allowed operations, a value that reads at a type, and what an environment owes the signatures that a definition is checked against |
 | `Demonstrandum.Semantics.Spec.Cost` | the cost of code in hand: for each operation and each function, the most of it on any path, read off the code at naturals, with an operation under a package counted by what answers it |
 | `Demonstrandum.Semantics.Spec.Kind` | type lookup by label, admission carried by a query position, a typed request shared by decisions and the message store, and the read by the named function |
-| `Demonstrandum.Semantics.Spec.Exits` | the run of a computation with the three ends of a run (a rejection, a stop, and a fault, which is the interpreter's refusal of code that no check accepts), and how its outcome is read |
+| `Demonstrandum.Semantics.Spec.Exits` | the run of a computation with the three ends of a run (a rejection, a stop, and a fault, which is the interpreter's refusal of code that no check accepts), and how its outcome is read: a return accepts, whatever the value |
 | `Demonstrandum.Semantics.Run` | the run of an interaction: one side that asks and the sides that answer it, each a set of roles with its program; the run of two sides is the run with one side that answers |
 | `Demonstrandum.Semantics.Schedule` | comparisons of processes under explicit laws for exchanging requests and observing exits |
 | `Demonstrandum.Semantics.JointRun` | the conditional comparison of a linked pair of groups with the program of their union |
@@ -166,10 +166,10 @@ The folders of `Quod`, each importing only the ones above it:
 | `Demonstrandum.Statement.Model` | a model of a vocabulary with its services and state |
 | `Demonstrandum.Statement.Ownership` | ownership of declarations, function meanings and checks on routing |
 | `Demonstrandum.Statement.Ideal.RandomOracle` | a typed projection per port and one lazy random oracle per service |
-| `Demonstrandum.Statement.Selection` | installation of the approved entries and selection by names at a scheme and goal position |
-| `Demonstrandum.Statement.Games` | the games of the properties over the code that a scheme holds: soundness and completeness, with what a player asks and how an end with no verdict is read |
+| `Demonstrandum.Statement.Selection` | installation of the approved entries, and selection by names at a scheme and goal position with the coverage of the goal |
+| `Demonstrandum.Statement.Games` | the games of the properties over the code that a scheme holds, with the calling convention of the verifier: soundness, won by an acceptance of a false claim, completeness, the game in which the verifier does not reject a false claim, and a verifier that is total at a model |
 | `Demonstrandum.Statement.GoalStatement` | the statement of a goal of a scheme |
-| `Demonstrandum.Statement.Registry` | a request whose names of units carry their arguments, a registry from such a request to a set of whole models, and the statement of a goal at every model of the set |
+| `Demonstrandum.Statement.Registry` | a request whose names of units carry their arguments, a registry from such a request to a set of whole models, the statement of a goal at every model of the set, admission (one relation, a known request and every model covering the goal), the statement with admission, and the statement of an approved assembly as that statement at the registry of its one model |
 | `Demonstrandum.Theory.Interaction` | a public-coin interaction as a hearing process over any heard values and coin types, a path, the drawing of a block's coins from one seed with its ratio, the two readings of an end with no result, and the round-by-round notion with the backward maps of knowledge |
 | `Demonstrandum.Theory.Interaction.Drawing` | drawing a single coin with the distribution of the corresponding sample |
 | `Demonstrandum.Theory.Interaction.Paths` | the lemmas of the values heard along a path: along a step that hears and one that draws, and along two paths in sequence |
@@ -189,10 +189,10 @@ The folders of `Quod`, each importing only the ones above it:
 | `Demonstrandum.Bridge.PublicDecision` | query-only execution of a selected public decision and access on views returned by the corresponding verifier |
 | `Demonstrandum.Bridge.Safety` | coverage, preservation of result types and exclusion of faults for checked runs on handle-free inputs |
 | `Demonstrandum.Bridge.Store` | a send appends its own payload and returns its handle, and a query at a stored name of the same label returns the reader’s answer without changing the store |
-| `Demonstrandum.Bridge.Verdict` | transferring non-rejection on coupled runs, including the loss when one side stops or faults where the other rejects |
+| `Demonstrandum.Bridge.Verdict` | transferring non-rejection on coupled runs, including the loss when one side stops or faults where the other rejects; and on one run, the game of soundness below the game in which the verifier does not reject, equal to it at a total verifier |
 | `Demonstrandum.Bridge.Worlds` | service composition, state equations, sequential execution and exits |
 | `Demonstrandum.Bridge.RandomOracle` | the single query and cache transition of a typed port |
-| `Demonstrandum.Bridge.Selection` | equality to the selected model, refusal, existence of a player and a bound at every budget, and safe execution on all submissions |
+| `Demonstrandum.Bridge.Selection` | the statement of an approved assembly read out, equality to the selected model, refusal, the calling convention of a covered verifier, existence of a player and a bound at every budget, and safe execution on all submissions |
 | `Demonstrandum.Bridge.Ownership` | uniqueness of providers, instances and the charge assigned to a request |
 | `Demonstrandum.Bridge.Services` | preservation of other service states and the equivalence of running a player with only sampling and ideal services |
 | `Demonstrandum.Theory.Line.Route` | the route of a line, from the non-interactive game to state restoration, proved by carrying the first game onto the second |
@@ -209,7 +209,7 @@ The folders of `Quod`, each importing only the ones above it:
 | `Demonstrandum.Theory.Transport.Slots` | the coins of a block from a seed of slots, each decoded from its own slot at its own type; the bias and the miss of a slot; the static bound on the coins of every block, under which a decoder that never misses always draws a block; owed: the bound of a block of slots against uniform coins, the drawing of slots built on it, and the bound of honest failure |
 | `Demonstrandum.Theory.Line.Verifier` | the verifier of a line as a scored replay, its acceptance with no relation in it, the trivial backward map, and the equation of the guarded reader's score with it |
 | `Demonstrandum.Theory.Interaction.Reads` | a hearing process of other values that is a hearing process of values read node by node, with a reader at each node that hears; the translation of a path along the reads; the bound on blocks, the error of a block with its largest value and the round-by-round record of soundness, carried from the process of values to the process of other values; the hearing through one reader at every node as one instance |
-| `Demonstrandum.Bridge.Line` | the bound of a verifier on hashed lines, for every public-coin interaction with a round-by-round record, a bound on its blocks and an injective line; and, from one equation of the run of a scheme's verifier with the acceptance of the line, the bound of the game of soundness and the statement of a goal of soundness with no reduction |
+| `Demonstrandum.Bridge.Line` | the bound of a verifier on hashed lines, for every public-coin interaction with a round-by-round record, a bound on its blocks and an injective line; and, from one equation of the run of a scheme's verifier with the acceptance of the line, the bound of the game of soundness through the game in which the verifier does not reject, and the statement of a goal of soundness with no reduction |
 | `Demonstrandum.Bridge.Chunks` | the frames of byte chunks: a length before each chunk |
 | `Demonstrandum.Bridge.Coins` | the uniform sampler of every coin type, from the samplers of the primitive coin types: a Boolean, a bounded natural with a positive bound, a primitive type, a sequence position by position and a tuple |
 | `Demonstrandum.Source.Hearing` | the hearing of a description on its source: one walk over the steps, the hearing of its public verifier, which takes how a heard message is read, over universal values and over chunks of bytes (the exact read of a value's format) |

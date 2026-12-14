@@ -9,7 +9,8 @@ A run ends at one of the three ends of the signature, with that end as its outco
 is the verdict false; `stop` and `fault` are errors, the first a domain condition of the run
 and the second the interpreter's own refusal of code that no check accepts. Nothing is
 answered to an end, so the code after it does not run, in a verifier and in a proof about it
-alike. There is one reading of code.
+alike. There is one reading of code. A run that returns a value is an acceptance, whatever
+the value: a verifier returns the empty tuple, and its verdict is how its run ends.
 
 The handler is stated for any signature `base` beside the exits and any monad that answers it:
 a world of a game answers in a monad of states over distributions; the code's signature is
@@ -57,16 +58,17 @@ def verdict {α : Type} : Except Ending α → Option Bool
   | .error .reject => some false
   | .error .stop | .error .fault => none
 
-/-- Whether an outcome is an acceptance. A game that asks the honest code to accept reads an
-outcome so: a stop or a fault is a failure. -/
+/-- Whether an outcome is an acceptance: the run returned a value. Every game of a property
+reads a verifier's outcome so. Where the honest code must accept, a stop or a fault is a
+failure; where an adversary wins by an acceptance, a stop or a fault counts for no one. -/
 def accepts {α : Type} (outcome : Except Ending α) : Bool :=
   verdict outcome == some true
 
-/-- Whether an outcome is no rejection: an acceptance, a stop or a fault. A game that an
-adversary wins by an acceptance reads an outcome so: an end with no verdict counts for the
-adversary. The interpreter
-may stop where the printed code goes on (a value outside a domain, an operation outside an
-interface); with this reading the two need agree only up to the interpreter's first stop. -/
+/-- Whether an outcome is no rejection: an acceptance, a stop or a fault. No game of a
+property reads an outcome so. The game in which a verifier does not reject a false claim
+(`Model.unrejected`) does, and an equation of a verifier's run may be stated with it; a bound
+of that game is a bound of the game of soundness, and the two have the same advantage where
+the verifier is total at the model (`Model.total`). -/
 def notRejected {α : Type} (outcome : Except Ending α) : Bool :=
   verdict outcome != some false
 

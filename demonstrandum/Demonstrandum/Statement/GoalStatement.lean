@@ -23,22 +23,24 @@ algorithm finds and the error cannot hide an assumption; no such player is built
 counts that its reduction states, at the budget: an advantage against a problem says nothing
 of a solver that may ask the problem's oracles without a bound.
 
-A scheme can bind the model by using the selection predicate over its approved
-assembly and a request consisting only of names. This function gives the property
-at the installed model. Binding a stored release to its manifest and checking the
-type of its theorem are separate obligations.
+This function gives the property at one model. A published statement binds the model by a
+registry with admission (`Demonstrandum.Statement.Registry`): the goal is stated at every
+model of the set that the registry gives a request, each of which covers the goal; an
+approved assembly is the registry of its one model at the request of its names. Binding a
+stored release to its manifest and checking the type of its theorem are separate
+obligations.
 
-How a game reads an outcome: where the honest code must accept, a stop or a fault is a
-failure; where an adversary wins by an acceptance, either counts for the adversary. The verdict of an
-interaction is that of the side that the game runs as the honest one, and then the decision
-on the transcript: a rejection by a role that the adversary plays does not exist, since an
-adversary has no exit.
+How a game reads an outcome: a verifier accepts exactly where its run returns a value. Where
+the honest code must accept, a stop or a fault is a failure; where an adversary wins by an
+acceptance, a stop or a fault counts for no one. The verdict of an interaction is that of the
+side that the game runs as the honest one, and then the decision on the transcript: a
+rejection by a role that the adversary plays does not exist, since an adversary has no exit.
 
 Reduction players are still missing. The statement of a goal with a reduction
 is false until a construction supplies the player and a bound on its local work.
 Query counts alone cannot bound a search using only local functions. The games
-here have no setup. Selection excludes schemes with keys, constructions
-and reductions, including reductions with a named problem but no solver.
+here have no setup, and their input check refuses a scheme with keys. Coverage refuses
+constructions and reductions, including reductions with a named problem but no solver.
 The scheme tag and deployment remain outside this statement.
 -/
 

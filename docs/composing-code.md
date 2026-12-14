@@ -141,7 +141,8 @@ include a successful sender that cannot serve as an ideal decision.
 [An absent name](../demonstrandum/DemonstrandumTests/Bridge/Named.lean) illustrates why
 access matters for the other verdicts. The ideal lookup rejects every output at that
 position. The code runner faults, even if the continuation would ignore the answer.
-The fault counts as a missing verdict and so counts for non-rejection.
+The fault is a missing verdict. The game of soundness counts it for no one, and a game
+that reads non-rejection counts it for the adversary.
 
 ## Comparing role deployments
 
@@ -149,7 +150,8 @@ A deployment fixes which roles run together and in which order the sides answer.
 [Comparing a link with the program of its union](descriptions.md#compare-separate-and-joint-runs)
 requires a schedule, a law for each allowed exchange of requests and a choice of exit labels.
 A local stop can precede a rejection when the roles run apart. Agreement on acceptance
-then leaves a difference in non-rejection, which counts a missing verdict for the adversary.
+then leaves a difference in non-rejection. A game that reads non-rejection counts a missing
+verdict for the adversary, while the game of soundness reads acceptance.
 For [coupled runs](../demonstrandum/Demonstrandum/Bridge/Verdict.lean) that preserve the
 other winning conditions and acceptance, charge the probability of a missing verdict
 against a rejection on eligible trials. For zero loss it suffices to supply a verdict

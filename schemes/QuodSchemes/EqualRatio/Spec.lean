@@ -3,7 +3,7 @@ module
 public import QuodSchemes.EqualRatio.Datum
 public import QuodLibrary.Arithmetic.Spec
 public import QuodLibrary.Hash.Spec
-public import Demonstrandum.Statement.Selection
+public import Demonstrandum.Statement.Registry
 public import Mathlib.Data.Fintype.Card
 
 /-!
@@ -75,7 +75,9 @@ def assembly : Assembly vocabulary where
 def model := (assembly F).model
 
 /-- The scheme is instantiated at the actual cardinality of the field.
-There is no argument for a model, equality implementation, port or resolver. -/
+There is no argument for a model, equality implementation, port or resolver. The statement is
+the statement over the registry of the assembly's one model, with admission: the scheme has one
+relation and the model covers the goal. -/
 def statement [Fintype F] (names : ModelRequest)
     (position : Fin (scheme (Fintype.card F)).goals.length) : Prop :=
   (assembly F).statement names (scheme (Fintype.card F)) position

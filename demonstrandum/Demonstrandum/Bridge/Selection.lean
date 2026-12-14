@@ -1,6 +1,6 @@
 module
 
-public import Demonstrandum.Statement.Selection
+public import Demonstrandum.Statement.Registry
 public import Demonstrandum.Bridge.Safety
 import Demonstrandum.Semantics.Checked.Reads
 import Demonstrandum.Semantics.Checked.HandleValues
@@ -9,11 +9,11 @@ import Demonstrandum.Semantics.Signature
 /-!
 # What a successful selection fixes
 
-The names and model are unique. A selected goal requires both the
-installation checks and the goal-specific checks, regardless of whether
-the eventual player issues any requests. The same checks establish
-that every submission feeds the entries well-typed data and that a
-returned proof is suitable for the verifier.
+The names and model are unique. The statement at an assembly is the statement over its
+registry of one model, and it requires both the installation checks and the goal-specific
+checks, regardless of whether the eventual player issues any requests. The same checks
+establish that the scheme follows the calling convention of the games, that every submission
+feeds the entries well-typed data and that a returned proof is suitable for the verifier.
 -/
 
 namespace Demonstrandum
@@ -58,24 +58,45 @@ theorem select_iff :
       · simp [h, apply_ite (· = some m)]
   rw [selection, resolve_iff, and_assoc, and_assoc]
 
+/-- The statement at an assembly: the request is the assembly's names, the assembly is
+valid, the scheme has one relation, the assembly's model covers the goal, and the goal's
+statement holds at that model. -/
 theorem statement_iff :
     a.statement request scheme position ↔
-      request = a.names ∧ a.valid = true ∧ a.model.coversGoal scheme position = true ∧
-      GoalStatement a.model scheme position := by
+      request = a.names ∧ a.valid = true ∧ oneRelation scheme ∧
+        a.model.coversGoal scheme position = true ∧ GoalStatement a.model scheme position := by
+  unfold statement
+  by_cases known : request = a.names ∧ a.valid = true
+  · rw [stated_singleton_iff ((a.registry_ofNames request).trans (ite_eq_left known))]
+    exact ⟨fun holds => ⟨known.1, known.2, holds⟩, fun holds => holds.2.2⟩
+  · exact ⟨fun stated => absurd stated
+        (not_stated_of_none ((a.registry_ofNames request).trans (ite_eq_right known))),
+      fun ⟨names, valid, _⟩ => absurd ⟨names, valid⟩ known⟩
+
+/-- The statement at an assembly, by the selection of its model: the scheme has one relation,
+the assembly selects a model at the request and the goal, and the goal's statement holds at
+it. -/
+theorem statement_iff_select :
+    a.statement request scheme position ↔
+      oneRelation scheme ∧ ∃ installed, a.select request scheme position = some installed ∧
+        GoalStatement installed scheme position := by
+  rw [statement_iff]
   constructor
-  · rintro ⟨_, chosen, claim⟩
+  · rintro ⟨names, valid, one, covered, claim⟩
+    exact ⟨one, _, select_iff.mpr ⟨names, valid, rfl, covered⟩, claim⟩
+  · rintro ⟨one, _, chosen, claim⟩
     obtain ⟨names, valid, rfl, covered⟩ := select_iff.mp chosen
-    exact ⟨names, valid, covered, claim⟩
-  · rintro ⟨names, valid, covered, claim⟩
-    exact ⟨_, select_iff.mpr ⟨names, valid, rfl, covered⟩, claim⟩
+    exact ⟨names, valid, one, covered, claim⟩
 
 theorem refused (different : request ≠ a.names) : a.resolve request = none := by
   simp [resolve, different]
 
 theorem false_of_refused (refusal : a.resolve request = none) :
     ¬ a.statement request scheme position := by
-  rintro ⟨_, hit, _⟩
-  simp [select, refusal] at hit
+  rw [statement_iff]
+  rintro ⟨names, valid, _⟩
+  rw [resolve_iff.mpr ⟨names, valid, rfl⟩] at refusal
+  cases refusal
 
 theorem routes (valid : a.valid = true) :
     Ownership.routes a.library.declarations a.names.services = true :=
@@ -90,6 +111,8 @@ theorem disjoint (valid : a.valid = true) :
 end Assembly
 
 private structure VerifierInputs (s : Scheme Resolved) (i : GameInputs) : Prop where
+  keys : s.keys = none
+  result : s.verify.signature.result.eval s.naturals [] [] = .tuple []
   parameters : parametersAt s.verify s.naturals = [.bytes, i.claim, i.proof]
   claimData : i.claim.isData = true
   proofData : i.proof.isData = true
@@ -110,11 +133,11 @@ private theorem sound_inputs {s : Scheme Resolved} {g : Goal Resolved} {i : Game
   split at ok
   · split at ok
     next inputs =>
-      simp only [Bool.and_eq_true] at inputs
+      simp only [Bool.and_eq_true, Option.isNone_iff_eq_none, GroundTy.same_eq_true] at inputs
       cases ok
-      obtain ⟨⟨⟨⟨_, data⟩, claim⟩, proof⟩, _⟩ := inputs
+      obtain ⟨⟨⟨⟨⟨⟨keys, result⟩, _⟩, data⟩, claim⟩, proof⟩, _⟩ := inputs
       simp only [GroundTy.isDataAll, Bool.and_eq_true] at data
-      exact ⟨by assumption, data.1, data.2.1, data.2.2.1, claim, proof⟩
+      exact ⟨keys, result, by assumption, data.1, data.2.1, data.2.2.1, claim, proof⟩
     · contradiction
   · contradiction
 
@@ -240,6 +263,16 @@ private theorem verifier_safe {i : GameInputs} (covered : m.coversGoal scheme po
     exact readsAll_encodeAll _ _ _
   · simp [GroundTy.isDataAll, GroundTy.isData, inputs.claimData, inputs.proofData]
 
+/-- A covered goal of either property has the input check of soundness. -/
+private theorem inputs_of_covered (covered : m.coversGoal scheme position = true) :
+    (soundnessInputs scheme scheme.goals[position]).isSome = true := by
+  have players := (Bool.and_eq_true_iff.mp covered).2
+  simp only [Model.coversPlayers, Bool.or_eq_true, Bool.and_eq_true] at players
+  rcases players with ⟨_, inputs⟩ | ⟨⟨_, inputs⟩, _⟩
+  · exact inputs
+  · obtain ⟨i, ok⟩ := Option.isSome_iff_exists.mp inputs
+    exact Option.isSome_iff_exists.mpr ⟨i, (complete_inputs ok).verifier⟩
+
 /-- For either property, every submission of the verifier's input type
 runs without a fault in any state. The player owes no access proof. -/
 theorem Model.verifier_safe_of_covered (m : Model v)
@@ -249,15 +282,25 @@ theorem Model.verifier_safe_of_covered (m : Model v)
         (initial final : m.world.State),
         (.error .fault, final) ∉ support ((m.runs scheme.verify scheme.naturals
           (encodeAll m.interpretation.carrier _ given)).run initial) := by
-  suffices (soundnessInputs scheme scheme.goals[position]).isSome = true by
-    obtain ⟨i, ok⟩ := Option.isSome_iff_exists.mp this
-    exact ⟨i, ok, verifier_safe covered (sound_inputs ok)⟩
-  have players := (Bool.and_eq_true_iff.mp covered).2
-  simp only [coversPlayers, Bool.or_eq_true, Bool.and_eq_true] at players
-  rcases players with ⟨_, inputs⟩ | ⟨⟨_, inputs⟩, _⟩
-  · exact inputs
-  · obtain ⟨i, ok⟩ := Option.isSome_iff_exists.mp inputs
-    exact Option.isSome_iff_exists.mpr ⟨i, (complete_inputs ok).verifier⟩
+  obtain ⟨i, ok⟩ := Option.isSome_iff_exists.mp (inputs_of_covered covered)
+  exact ⟨i, ok, verifier_safe covered (sound_inputs ok)⟩
+
+/-- A covered goal is of a scheme that follows the calling convention of the games: it
+declares no key generation, and its verifier returns the empty tuple at the scheme's
+naturals. -/
+theorem Model.convention_of_covered (m : Model v)
+    (covered : m.coversGoal scheme position = true) :
+    scheme.keys = none ∧ scheme.verify.signature.result.eval scheme.naturals [] [] = .tuple [] := by
+  obtain ⟨i, ok⟩ := Option.isSome_iff_exists.mp (inputs_of_covered covered)
+  exact ⟨(sound_inputs ok).keys, (sound_inputs ok).result⟩
+
+/-- A goal over a registry with admission is of a scheme that follows the calling convention
+of the games. -/
+theorem Stated.convention {registry : Registry v} {request : ArgumentRequest}
+    (stated : Stated registry request scheme position) :
+    scheme.keys = none ∧ scheme.verify.signature.result.eval scheme.naturals [] [] = .tuple [] :=
+  let ⟨_, _, _, ⟨model, member⟩, holds⟩ := stated
+  model.convention_of_covered (holds model member).1
 
 /-- On every completeness submission the prover cannot fault. If it returns,
 its actual output reads at the proof type and feeds the verifier safely in

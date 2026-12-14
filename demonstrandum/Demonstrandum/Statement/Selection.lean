@@ -5,16 +5,19 @@ public import Demonstrandum.Statement.GoalStatement
 public import Demonstrandum.Statement.Ownership
 
 /-!
-# A goal at an approved interpretation
+# An approved assembly and the coverage of a goal
 
 The author of a statement fixes an assembly in the trusted definition of
 the goal. A request lists names and cannot supply a resolver, function,
 problem, sampler or handler. Resolution checks the complete list, including
 unused branches of the interface. It installs only the approved entries.
 
-The statement requires successful resolution. An invalid request therefore
-cannot give a vacuous proof. Generic arguments about a game may still be
-proved once for an arbitrary model.
+Coverage is what a model owes a goal before the goal's statement is read at it: the entries
+that the game runs are checked and their operations answered, the error has a value, and the
+game exists with a player. The statement of a goal at an assembly is the statement over the
+registry of its one model (`Demonstrandum.Statement.Registry`), which asks successful
+resolution and coverage. An invalid request therefore cannot give a vacuous proof. Generic
+arguments about a game may still be proved once for an arbitrary model.
 -/
 
 namespace Demonstrandum
@@ -82,12 +85,12 @@ def coversPlayers (scheme : Scheme Resolved) (g : Goal Resolved) : Bool :=
   (g.property == Property.completeness && (completenessInputs scheme g).isSome &&
     m.coversEntry false scheme.naturals scheme.prove)
 
-/-- The supported games have no setup, construction or reduction.
-Naming a problem alone does not implement a solver. Soundness runs the
+/-- The supported games have no construction or reduction, and their input check refuses a
+setup. Naming a problem alone does not implement a solver. Soundness runs the
 verifier and relation. Completeness also runs the prover. -/
 def coversGoal (scheme : Scheme Resolved) (position : Fin scheme.goals.length) : Bool :=
   let g := scheme.goals[position]
-  scheme.keys.isNone && g.construction.isNone &&
+  g.construction.isNone &&
     g.reductions.isEmpty && m.problems.isEmpty &&
     m.coversEntry false scheme.naturals scheme.verify &&
     m.coversEntry true scheme.naturals g.relation &&
@@ -101,16 +104,13 @@ namespace Assembly
 
 variable (a : Assembly v)
 
-/-- Bind the checked request to the actual code and property position. -/
+/-- The model that the assembly installs at a request of names, where it covers the goal at a
+position: what the statement at the assembly asks of its one model besides the goal's
+statement, computed. -/
 def select (request : ModelRequest) (scheme : Scheme Resolved)
     (position : Fin scheme.goals.length) : Option (Model v) := do
   let selected ← a.resolve request
   if selected.coversGoal scheme position then some selected else none
-
-def statement (request : ModelRequest) (scheme : Scheme Resolved)
-    (position : Fin scheme.goals.length) : Prop :=
-  ∃ installed, a.select request scheme position = some installed ∧
-    GoalStatement installed scheme position
 
 end Assembly
 
