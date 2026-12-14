@@ -25,10 +25,15 @@ import Demonstrandum.Theory.Line.Verifier
 import Demonstrandum.Theory.Transport.Frames
 import Demonstrandum.Theory.Transport.Slots
 import Demonstrandum.Theory.Interaction.Reads
+import Demonstrandum.Theory.Compose.Seq
+import Demonstrandum.Theory.Compose.Export
 import Demonstrandum.Theory.Transport.Stream
 import Demonstrandum.Statement.Model
 import Demonstrandum.Statement.Ownership
 import Demonstrandum.Statement.Selection
+import Demonstrandum.Source.Hearing
+import Demonstrandum.Source.Interaction
+import Demonstrandum.Source.Supported
 import Demonstrandum.Statement.Registry
 import Demonstrandum.Statement.Ideal.RandomOracle
 import Demonstrandum.Bridge.RandomOracle
@@ -131,6 +136,7 @@ import Quod.Description.Packing
 import Quod.Description.Program
 import Quod.Description.Project
 import Quod.Description.Role
+import Quod.Description.RoleMap
 import Quod.Description.Scope
 import Quod.Description.Shape
 import Quod.Description.Transcript

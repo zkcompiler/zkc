@@ -10,6 +10,9 @@ proved:
 - what a goal states imports the data, the meaning that is read and the games, and nothing of
   the theory, the laws or the bridges;
 - the theory imports the games and, of the data, a key alone: it knows no code;
+- the hearing and the acceptance of a description on its source (`Demonstrandum.Source`)
+  import descriptions and the reading of code as a hearing, and of the other layers only the
+  tests of the formal library import them;
 - no library imports its tests, and nothing imports a unit of the library or a scheme but
   another of them.
 
@@ -83,6 +86,7 @@ PREFIXES = (
     ("Demonstrandum.Theory", "theory"),
     ("Demonstrandum.Construction", "constructions"),
     ("Demonstrandum.Bridge", "bridges"),
+    ("Demonstrandum.Source", "sources"),
     ("Demonstrandum.Derive", "metaprogram"),
     ("Demonstrandum.Gate", "gate"),
     ("DemonstrandumTests", "tests of the formal library"),
@@ -124,11 +128,12 @@ ALLOWED: dict[str, frozenset[str]] = {
         "datum", "meaning, read", "statements", "theory, definitions", "constructions",
         "requirement"}) | BASE,
     "bridges": FORMAL,
+    "sources": frozenset({"description", "bridges", "sources"}),
     "metaprogram": COMPILER | frozenset({
         "substrate", "meaning, read", "meaning, laws", "metaprogram"}),
     "gate": COMPILER | BASE | {"meaning, read", "statements", "gate"},
     "tests of the formal library": FORMAL | {
-        "codec", "store", "metaprogram", "gate", "tests of the compiler",
+        "codec", "store", "metaprogram", "gate", "sources", "tests of the compiler",
         "tests of the formal library"},
     "unit, data": frozenset({"datum", "description", "unit, data"}),
     "unit, read": frozenset({
@@ -549,6 +554,12 @@ CASES: tuple[tuple[str, dict[str, list[Import]], str], ...] = (
     ("a scheme proof imports a generated challenge",
      {"QuodSchemes.Example.Sound": [("QuodSchemes.Example.Release.Challenge", False)]},
      "which its layer does not"),
+    ("the source of a description imports a law of the meaning",
+     {"Demonstrandum.Source.Hearing": [("Demonstrandum.Semantics.Exits", False)]},
+     "which its layer does not"),
+    ("a bridge imports the source of a description",
+     {"Demonstrandum.Bridge.Reading": [("Demonstrandum.Source.Hearing", False)]},
+     "which its layer does not"),
     ("a module opens another privately",
      {"Demonstrandum.Semantics.Branch": [("Demonstrandum.Semantics.Spec.Eval", True)]},
      "opens Demonstrandum.Semantics.Spec.Eval privately"),
@@ -575,6 +586,11 @@ ACCEPTED: dict[str, list[Import]] = {
         ("Demonstrandum.Statement.GoalStatement", False),
         ("Demonstrandum.Construction.Fork", False), ("QuodLibrary.Hash.Spec", False)],
     "DemonstrandumTests.Semantics.Thread": [("QuodTests.Description.Thread", False)],
+    "Demonstrandum.Source.Hearing": [
+        ("Quod.Description.Linked", False), ("Demonstrandum.Bridge.Reading", False)],
+    "Demonstrandum.Source.Supported": [
+        ("Demonstrandum.Source.Hearing", False), ("Quod.Description.Typing", False)],
+    "DemonstrandumTests.Source.Interaction": [("Demonstrandum.Source.Interaction", False)],
 }
 
 
