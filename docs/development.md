@@ -1,5 +1,12 @@
 # Development
 
+Transport supplies the line of a verifier that hears its proof in chunks.
+
+| Module | Content |
+|---|---|
+| `QuodLibrary.Transport.Datum` | the declarations of the unit, a seed type of fixed width and capacity, the hash of the line, the package of the line (`receive` reads the next chunk as exactly one value of its type and appends its frame to the line; `coin` closes a block with one hash of the line and reads the coin from the next slot of the seed), and the wrapper that guards the proof, frames the identity and the claim, runs the hearing program under the package, refuses unread bytes and gives what it heard to the decision; every failure is a rejection |
+| `QuodLibrary.Transport.Spec` | the meanings of the unit's functions (the guard reads chunks by length, the slot of a seed, the concatenation and the equality of bytes), and the hash as a random function from the bytes of the line to a seed |
+
 ## Prerequisites
 
 - [elan](https://github.com/leanprover/elan), which installs the Lean toolchain that
@@ -190,6 +197,7 @@ The folders of `Quod`, each importing only the ones above it:
 | `Demonstrandum.Theory.Oracle.Salt` | the round-by-round record of an ideal interaction at every salt, with the lemmas that neither the hearing process nor the decision reads a salt |
 | `Demonstrandum.Bridge.Goal` | the statement of a goal from a route of the game of its property |
 | `Demonstrandum.Bridge.Restrict` | the law that the restriction to what code reaches keeps the meaning of checked code, of a package and of a role's program |
+| `Demonstrandum.Bridge.Transport` | a program heard over chunks of bytes: the reader of a chunk at the type of a node, the coin of a slot of a seed, that the program heard by a reader reads node by node as the program heard over values, the interaction over chunks of a hearing program and a decision in hand, and the injective line of a claim and chunks |
 | `Demonstrandum.Bridge.OracleTable` | an installation with one random function as a datum: its model, the state of the model's world from a cache, and a player of the model's game carried onto a player over the random function within the same budget |
 | `Demonstrandum.Bridge.Restoration` | the bound of state restoration for a verifier in a model's world that is, at every input and cache, a protocol's replay from a table of cells |
 | `Demonstrandum.Theory.Transport.Frames` | a format of frames with its writer and parser, and the line of a root, a claim and the messages heard with every part framed, which is injective in all three |

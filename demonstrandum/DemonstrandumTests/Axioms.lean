@@ -35,6 +35,7 @@ import Demonstrandum.Bridge.RandomOracle
 import Demonstrandum.Bridge.OracleTable
 import Demonstrandum.Bridge.Restoration
 import Demonstrandum.Bridge.Restrict
+import Demonstrandum.Bridge.Transport
 import Demonstrandum.Bridge.Line
 import Demonstrandum.Bridge.Chunks
 import Demonstrandum.Bridge.Selection
