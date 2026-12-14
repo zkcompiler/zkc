@@ -76,7 +76,7 @@ def accepts : Def where
   body := .mk [.compute Core.unit (.tuple [])] 0
 
 def entryOf (interface : List OperationKey) : Resolved :=
-  lineEntry ⟨#[7]⟩ 0 1 1 (.mk (hearsOne interface) 0 [] [] [] []) (.mk accepts 0 [] [] [] []) 0
+  lineInstance ⟨#[7]⟩ 0 1 1 (.mk (hearsOne interface) 0 [] [] [] []) (.mk accepts 0 [] [] [] []) 0
     [.bool, .bool, Core.unit] []
 
 example : (entryOf [Core.coin.key, Core.receive.key]).checked (vocabulary 1 1) = true := by
@@ -86,7 +86,7 @@ example : (entryOf [Core.receive.key]).checked (vocabulary 1 1) = true := by dec
 example : (entryOf [Core.receive.key, Core.send.key]).checked (vocabulary 1 1) = false := by
   decide +kernel
 -- Refused: a claim that is no type of data.
-example : (lineEntry ⟨#[7]⟩ 0 1 1 (.mk (hearsOne [Core.receive.key]) 0 [] [] [] [])
+example : (lineInstance ⟨#[7]⟩ 0 1 1 (.mk (hearsOne [Core.receive.key]) 0 [] [] [] [])
     (.mk accepts 0 [] [] [] []) 0 [.handle key% "word" [] [], .bool, Core.unit] []).checked
       (vocabulary 1 1) = false := by
   decide +kernel

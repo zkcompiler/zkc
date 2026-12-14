@@ -76,8 +76,11 @@ def claimDecision : Def where
           .mk [.branch Core.unit .boolean 0 [ending .reject Core.unit, accept]] 0]] 0,
       accept]] 0
 
-/-- The identity that the line of the verifier starts with. -/
-def identity : ByteArray := ⟨#[7]⟩
+/-- The root that the line of the verifier starts with, in the tests of its run. -/
+def root : ByteArray := ⟨#[7]⟩
+
+/-- The tag of the claim in the tests of the run. -/
+def tag : ByteArray := ⟨#[9, 8]⟩
 
 end
 

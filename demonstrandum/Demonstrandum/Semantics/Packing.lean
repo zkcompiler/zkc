@@ -25,25 +25,6 @@ private theorem gatherArguments {α : Type} (xs extra : List α) :
     rw [valuesAt, ih]
     simp
 
-private theorem sizedFrom (xs before : List Nat) :
-    ((List.range' before.length xs.length).map Size.parameter).mapM (sized (before ++ xs) []) =
-      .ok xs := by
-  induction xs generalizing before with
-  | nil => rfl
-  | cons x xs ih =>
-    have e := ih (before ++ [x])
-    simp only [List.length_append, List.length_singleton, List.append_assoc,
-      List.singleton_append] at e
-    rw [List.length_cons, List.range'_succ, List.map_cons, List.mapM_cons, e]
-    have h : sized (before ++ x :: xs) [] (.parameter before.length) = .ok x := by
-      simp [sized, Size.wellScoped_parameter, Size.eval_parameter, List.getD_eq_getElem?_getD]
-    rw [h]
-    rfl
-
-private theorem sizedParameters (xs : List Nat) :
-    ((List.range xs.length).map Size.parameter).mapM (sized xs []) = .ok xs := by
-  simpa [List.range_eq_range'] using sizedFrom xs []
-
 private def openTuple (ws : List Ty) (i : Nat) :=
   (ws.zipIdx i).map fun (w, j) => Statement.compute w (.project j j)
 
@@ -88,7 +69,7 @@ private theorem callUnpacked (live : Resolved) (out : Ty) (vs : List (Val I.carr
       ((vs.length + 1) :: (List.range vs.length).reverse) = some (c :: vs) := by
     rw [valuesAt, gatherArguments]
     simp
-  rw [evalStatements_cons, evalStatement_call, callMeaning, slot, sizedParameters, args]
+  rw [evalStatements_cons, evalStatement_call, callMeaning, slot, sized_parameters, args]
   simp [inScope, evalStatements_nil, orEnd, Except.bind, Bind.bind]
   rfl
 

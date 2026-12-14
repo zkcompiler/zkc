@@ -19,24 +19,26 @@ written with `format.write` at `bytes`. Where a value of a type is heard, the ch
 at that type with `format.read`, and only a chunk that is exactly one value is heard: a chunk
 with bytes left after the value, or with no value, is a rejection.
 
-The line is what a hash is asked at: the frame of an identity, the frame of the claim's bytes
-and the frame of every chunk heard so far. A block of coins is the coins between two heard
-chunks; where one opens, one hash of the line gives a seed of `capacity` slots of `width`
-bytes, and coin `i` of the block is read from slot `i` (`coin.decode`). A block with more coins
-than slots, and a slot that gives no coin, are rejections. The seed has a type of fixed width,
-so that a random function over it is uniform; the operation is declared at literal sizes, a
-function of the two numbers.
+The line is what a hash is asked at: the frame of the root of the deployment, the frame of the
+input of the run, and the frame of every chunk heard so far. The input is the frames of the tag
+that the verifier is given and of the claim's bytes in the format of its type. A block of coins
+is the coins between two heard chunks; where one opens, one hash of the line gives a seed of
+`capacity` slots of `width` bytes, and coin `i` of the block is read from slot `i`
+(`coin.decode`). A block with more coins than slots, and a slot that gives no coin, are
+rejections. The seed has a type of fixed width, so that a random function over it is uniform;
+the operation is declared at literal sizes, a function of the two numbers.
 
 The wrapper first checks that the proof is chunks end to end, before any hash, and rejects
-it otherwise; the tag that a verifier is given is no part of the line. Bytes left unread when
+it otherwise. The root is bytes that the wrapper holds: it is computed from the public
+specification of a deployment before it is embedded (`QuodLibrary.Transport.Entry`), and the
+wrapper here is the same at every root. Bytes left unread when
 the hearing program ends are a rejection. Code here ends a run only by a rejection: the
 equation of its run with the line reads no rejection, and a stop is no rejection.
 
 The unit declares the hash and four functions with no domain condition: the guard, the
 concatenation and the equality of bytes, and the slot of a seed at a position.
 
-SKELETON: real. The equation of the run of the wrapper with the acceptance of the line is
-stated in `QuodLibrary.Transport.Line` and owed there.
+SKELETON: real.
 -/
 
 namespace QuodLibrary.Transport
@@ -204,11 +206,12 @@ parameter is bound to. -/
 def decisionSlot : Signature := ⟨0, [claim, transcript], output, ⟨[], [.direct 0]⟩⟩
 
 /-- The verifier of a proof: of a tag, a claim and the bytes of a proof. The proof is checked
-to be chunks end to end before any hash; the line starts with the frame of the identity and
-the frame of the claim's bytes in the format of its type; the hearing program runs under the
-package from the proof, the line and a closed block; bytes left unread are a rejection; then
-the decision runs on the claim and the transcript. The tag is no part of the line. -/
-def lineVerifier (identity : ByteArray) (profile width capacity : Nat) : Def where
+to be chunks end to end before any hash; the line starts with the frame of the root and the
+frame of the input, which is the frame of the tag and the frame of the claim's bytes in the
+format of its type; the hearing program runs under the package from the proof, the line and a
+closed block; bytes left unread are a rejection; then the decision runs on the claim and the
+transcript. -/
+def lineVerifier (root : ByteArray) (profile width capacity : Nat) : Def where
   vocabulary := vocabulary width capacity
   families := [⟨0, .data⟩, ⟨0, .any⟩, ⟨0, .any⟩]
   interfaces := [.queries]
@@ -218,31 +221,34 @@ def lineVerifier (identity : ByteArray) (profile width capacity : Nat) : Def whe
   body := .mk [
     .compute .bool (.function chunked.key noStatics [0]),
     .branch output .boolean 0 [ending .reject output, .mk [
-      .compute .bytes (.bytes identity),
+      .compute .bytes (.bytes root),
       .compute .bytes (.function Core.formatWrite.key ⟨[.literal profile], [.bytes]⟩ [0]),
-      .compute .bytes (.function Core.formatWrite.key ⟨[.literal profile], [claim]⟩ [4]),
+      .compute .bytes (.function Core.formatWrite.key ⟨[.literal profile], [.bytes]⟩ [5]),
+      .compute .bytes (.function Core.formatWrite.key ⟨[.literal profile], [claim]⟩ [5]),
       .compute .bytes (.function Core.formatWrite.key ⟨[.literal profile], [.bytes]⟩ [0]),
       .compute .bytes (.function concat.key noStatics [2, 0]),
+      .compute .bytes (.function Core.formatWrite.key ⟨[.literal profile], [.bytes]⟩ [0]),
+      .compute .bytes (.function concat.key noStatics [5, 0]),
       .compute Core.unit (.tuple []),
       .compute (blockType width capacity) (.inject 0 0),
-      .compute (stateType width capacity) (.tuple [8, 2, 0]),
+      .compute (stateType width capacity) (.tuple [11, 2, 0]),
       .run (.tuple [transcript, stateType width capacity])
-        (.mk [.call transcript 0 [] [10]] 0) 0 [.literal profile] [] 0,
+        (.mk [.call transcript 0 [] [13]] 0) 0 [.literal profile] [] 0,
       .compute transcript (.project 0 0),
       .compute (stateType width capacity) (.project 1 1),
       .compute .bytes (.project 0 0),
       .compute .bytes (.bytes ByteArray.empty),
       .compute .bool (.function same.key noStatics [1, 0]),
       .branch output .boolean 0 [ending .reject output,
-        .mk [.call output 1 [] [16, 4]] 0]] 0]] 0
+        .mk [.call output 1 [] [19, 4]] 0]] 0]] 0
 
-/-- The verifier in hand: the wrapper with the hearing program and the decision of a
+/-- The verifier in hand at a root: the wrapper with the hearing program and the decision of a
 description, each given the instance's naturals, and the package of the line. `naturals` is
 the number of the description's naturals, `families` the claim's type, the transcript's and the
 output's, and `queries` what the decision may ask. -/
-def lineEntry (identity : ByteArray) (profile width capacity : Nat) (hearing decision : Resolved)
+def lineInstance (root : ByteArray) (profile width capacity : Nat) (hearing decision : Resolved)
     (naturals : Nat) (families : List Ty) (queries : List OperationKey) : Resolved :=
-  .mk (lineVerifier identity profile width capacity) naturals families [queries]
+  .mk (lineVerifier root profile width capacity) naturals families [queries]
     [(hearing, (List.range naturals).map Size.parameter),
       (decision, (List.range naturals).map Size.parameter)]
     [(.mk (linePackage width capacity) 0 [] [] [] [], [])]

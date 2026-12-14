@@ -1,6 +1,7 @@
 module
 
 public import Demonstrandum.Semantics.Spec.Eval
+import Demonstrandum.Semantics.Types.Size
 
 /-!
 # One step of the interpreter
@@ -168,6 +169,35 @@ theorem packageMeanings_cons (own : List Nat) (filler : ResolvedPackage)
           packageMeaning I filler (sizes ++ given) values) ::
         packageMeanings I own rest := by
   rfl
+
+/-- A literal size has its value at every natural. -/
+theorem sized_literal (naturals indices : List Nat) (value : Nat) :
+    sized naturals indices (.literal value) = .ok value := by
+  simp [sized, Size.wellScoped_literal, Size.eval_literal]
+
+/-- The parameters from a position on, at naturals that hold others before them, are the
+naturals after the others. -/
+theorem sized_parametersFrom (naturals before : List Nat) :
+    ((List.range' before.length naturals.length).map Size.parameter).mapM
+        (sized (before ++ naturals) []) = .ok naturals := by
+  induction naturals generalizing before with
+  | nil => rfl
+  | cons natural naturals ih =>
+    have rest := ih (before ++ [natural])
+    simp only [List.length_append, List.length_singleton, List.append_assoc,
+      List.singleton_append] at rest
+    rw [List.length_cons, List.range'_succ, List.map_cons, List.mapM_cons, rest]
+    have first : sized (before ++ natural :: naturals) [] (.parameter before.length) =
+        .ok natural := by
+      simp [sized, Size.wellScoped_parameter, Size.eval_parameter, List.getD_eq_getElem?_getD]
+    rw [first]
+    rfl
+
+/-- The parameters of an instance at its own naturals are those naturals. -/
+theorem sized_parameters (naturals : List Nat) :
+    ((List.range naturals.length).map Size.parameter).mapM (sized naturals []) =
+      .ok naturals := by
+  simpa [List.range_eq_range'] using sized_parametersFrom naturals []
 
 end
 

@@ -4,6 +4,7 @@ public import QuodLibrary.Transport.Spec
 public import Demonstrandum.Statement.Selection
 public import DemonstrandumTests.Support.Unwritten
 import Demonstrandum.Bridge.Chunks
+import QuodLibrary.Transport.Line
 import DemonstrandumTests.Support.KernelRfl
 
 /-! The meanings of the transport unit: the guard is the parse of chunks by length, the read
@@ -17,22 +18,8 @@ open Demonstrandum Quod.Datum QuodLibrary.Transport OracleSpec OracleComp
 
 /-! ## The guard is the parse of chunks -/
 
-theorem chunkedWithin_eq :
-    ∀ fuel bytes, chunkedWithin fuel bytes = (chunkFrames.parseWith fuel bytes).isSome
-  | fuel, [] => by cases fuel <;> rfl
-  | 0, _ :: _ => rfl
-  | fuel + 1, byte :: bytes => by
-    have same : nextChunk (byte :: bytes) = chunkFrames.next (byte :: bytes) := rfl
-    simp only [chunkedWithin, Frames.parseWith, same]
-    cases chunkFrames.next (byte :: bytes) with
-    | none => rfl
-    | some read => simp [chunkedWithin_eq fuel read.2]
-
-/-- The meaning of the guard: bytes are chunks end to end where the frames of chunks parse
-them. -/
-theorem isChunked_eq (bytes : List UInt8) :
-    isChunked bytes = (chunkFrames.parse bytes).isSome :=
-  chunkedWithin_eq bytes.length bytes
+-- The meaning of the guard, bytes are chunks end to end where the frames of chunks parse them,
+-- is `QuodLibrary.Transport.isChunked_eq`.
 
 example : nextChunk [2, 8, 9, 5] = some ([8, 9], [5]) := by decide
 example : nextChunk [0] = some ([], []) := by decide

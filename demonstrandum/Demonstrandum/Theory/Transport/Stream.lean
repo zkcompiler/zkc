@@ -95,7 +95,38 @@ theorem replay_eq_settle (draw : Nat → (type : CoinType) → Seed → Option (
     refine bind_congr fun settled => ?_
     rcases settled with _ | ⟨coins, _ | _ | _ | _⟩ <;> rfl
 
+/-- The reader at a heard message: one message off the front, and the rest after it. -/
+theorem stream_hear (draw : Nat → (type : CoinType) → Seed → Option (Coin type))
+    (cell : List Message → m Seed) (next : List UInt8 → Option (Message × List UInt8))
+    (after : Message → Hearing Message CoinType Coin Transcript) (before : List Message)
+    (block : Option (Seed × Nat)) (bytes : List UInt8) :
+    stream draw cell next (.hear after) before block bytes =
+      match next bytes with
+      | none => pure none
+      | some (message, rest) =>
+        Option.map (fun read => (.heard message :: read.1, read.2)) <$>
+          stream draw cell next (after message) (before ++ [message]) none rest := by
+  rw [stream]
+
 variable [LawfulMonad m]
+
+/-- The reader at a coin: the block open, or the one that the cell opens, and the coin drawn
+at the block's next index. -/
+theorem stream_coin (draw : Nat → (type : CoinType) → Seed → Option (Coin type))
+    (cell : List Message → m Seed) (next : List UInt8 → Option (Message × List UInt8))
+    (type : CoinType) (after : Coin type → Hearing Message CoinType Coin Transcript)
+    (before : List Message) (block : Option (Seed × Nat)) (bytes : List UInt8) :
+    stream draw cell next (.coin type after) before block bytes =
+      (match block with
+        | some opened => pure opened
+        | none => (fun seed => (seed, 0)) <$> cell before) >>= fun opened =>
+        match draw opened.2 type opened.1 with
+        | none => pure none
+        | some value =>
+          Option.map (fun read => (.coin type value :: read.1, read.2)) <$>
+            stream draw cell next (after value) before (some (opened.1, opened.2 + 1)) bytes := by
+  rw [stream.eq_def]
+  cases block <;> simp only [pure_bind]
 
 theorem replayAfter_cons (draw : Nat → (type : CoinType) → Seed → Option (Coin type))
     (cell : List Message → m Seed) (before : List Message)
