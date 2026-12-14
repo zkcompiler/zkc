@@ -125,6 +125,32 @@ def Hearing.positioned {Handle : Label → Type} (table : Handles Label Handle) 
     Hearing.positioned (table ++ Heard.handles [message]) (next (message.named table.length))
   | .coin type next => .coin type fun value => Hearing.positioned table (next value)
 
+/-- A hearing process at names, positioned, hears what it hears; followed by a process that
+hears at most `later` values at every transcript whose handles are at most `count` more than
+the handles it was positioned with, it hears at most `count + later` values. -/
+theorem Hearing.heardAtMost_positioned_bind {Handle : Label → Type} {Later : Type}
+    (after : View × Handles Label Handle → Hearing (Heard Plain Label Handle) CoinType Coin Later)
+    (later : Nat) :
+    (hearing : Hearing (Heard Plain Label (Name Label)) CoinType Coin View) →
+    (table : Handles Label Handle) → (count : Nat) → hearing.heardAtMost count →
+    (∀ view (handles : Handles Label Handle), handles.length ≤ table.length + count →
+      (after (view, handles)).heardAtMost later) →
+    ((hearing.positioned table).bind after).heardAtMost (count + later)
+  | .done view, table, count, _, bounded =>
+    Hearing.heardAtMost_mono _ later _ (bounded view table (by omega)) (by omega)
+  | .reject, _, _, _, _ => trivial
+  | .hear _, _, 0, heard, _ => heard.elim
+  | .hear next, table, count + 1, heard, bounded => by
+    rw [show count + 1 + later = count + later + 1 by omega]
+    intro message
+    refine Hearing.heardAtMost_positioned_bind after later _ _ count
+      (heard (message.named table.length)) fun view handles below => bounded view handles ?_
+    have grown : (table ++ Heard.handles [message]).length ≤ table.length + 1 := by
+      cases message <;> simp [Heard.handles]
+    omega
+  | .coin _ next, table, count, heard, bounded => fun value =>
+    Hearing.heardAtMost_positioned_bind after later (next value) table count (heard value) bounded
+
 /-- A query at a name asked of the handle at that position; a rejection where no handle of
 that label is there. -/
 def byPosition [DecidableEq Label] {Handle : Label → Type} (table : Handles Label Handle) :
@@ -153,16 +179,26 @@ def NamedInteraction.over [DecidableEq Label]
 abbrev Salted (Salt Payload : Label → Type) : Label → Type := fun label =>
   Salt label × Payload label
 
+/-- What is heard with each handle through a map of handles. -/
+def Heard.mapHandle {Handle Other : Label → Type} (change : ∀ label, Handle label → Other label) :
+    Heard Plain Label Handle → Heard Plain Label Other
+  | .plain value => .plain value
+  | .oracle label handle => .oracle label (change label handle)
+
+/-- Handles through a map of handles. -/
+def Handles.mapHandle {Handle Other : Label → Type} (change : ∀ label, Handle label → Other label)
+    (table : Handles Label Handle) : Handles Label Other :=
+  table.map fun entry => ⟨entry.1, change entry.1 entry.2⟩
+
 /-- What is heard at salted payloads, with no salt. -/
 def Heard.unsalted {Salt Payload : Label → Type} :
-    Heard Plain Label (Salted Salt Payload) → Heard Plain Label (Salted (fun _ => Unit) Payload)
-  | .plain value => .plain value
-  | .oracle label handle => .oracle label ((), handle.2)
+    Heard Plain Label (Salted Salt Payload) → Heard Plain Label (Salted (fun _ => Unit) Payload) :=
+  Heard.mapHandle fun _ handle => ((), handle.2)
 
 /-- Handles at salted payloads, with no salt. -/
 def Handles.unsalted {Salt Payload : Label → Type} (table : Handles Label (Salted Salt Payload)) :
     Handles Label (Salted (fun _ => Unit) Payload) :=
-  table.map fun entry => ⟨entry.1, ((), entry.2.2)⟩
+  Handles.mapHandle (fun _ handle => ((), handle.2)) table
 
 /-- Queries of salted payloads answered by reading the payload. -/
 def reads {Salt Payload : Label → Type}
@@ -180,7 +216,36 @@ def NamedInteraction.ideal [DecidableEq Label]
       (View × Handles Label (Salted Salt Payload)) Output :=
   (names.over (Salted Salt Payload)).answered (reads read)
 
+/-- An interaction at names that says only whether it accepts: the decision with its output
+forgotten. Soundness reads nothing else of a decision. -/
+def NamedInteraction.acceptance
+    (names : NamedInteraction Plain Label CoinType Coin Position Reply Claim View Output) :
+    NamedInteraction Plain Label CoinType Coin Position Reply Claim View Unit where
+  hearing := names.hearing
+  decision := fun claim view => (fun _ => ()) <$> names.decision claim view
+
+/-- An interaction at names with no output is the interaction that says whether it accepts. -/
+theorem NamedInteraction.acceptance_unit
+    (names : NamedInteraction Plain Label CoinType Coin Position Reply Claim View Unit) :
+    names.acceptance = names := by
+  obtain ⟨hearing, decision⟩ := names
+  simp only [NamedInteraction.acceptance, AskingInteraction.mk.injEq, true_and]
+  funext claim view
+  exact id_map (decision claim view)
+
 end Named
+
+/-- A decision with its output changed, its queries answered by a handler, is the decision
+answered with its output changed. -/
+theorem decideWith_map {ι κ : Type} {asks : OracleSpec.{0, 0} ι} {into : OracleSpec.{0, 0} κ}
+    {α β : Type} (handler : QueryImpl asks (OptionT (OracleComp into))) (change : α → β)
+    (decision : OptionT (OracleComp asks) α) :
+    decideWith handler (change <$> decision) = change <$> decideWith handler decision := by
+  apply OptionT.ext
+  simp only [decideWith, OptionT.run_mk, OptionT.run_map, simulateQ_map, Functor.map_map]
+  congr 1
+  funext found
+  rcases found with _ | _ | value <;> rfl
 
 end
 

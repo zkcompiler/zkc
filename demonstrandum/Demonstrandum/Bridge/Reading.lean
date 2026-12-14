@@ -165,6 +165,32 @@ theorem hearingAtBy_bind {Message α β : Type} (read : Reader I Message)
     · rfl
 
 variable {I} in
+/-- The hearing at one node hears at most one value more than the hearing after it, and none
+more at a node that hears no value. -/
+theorem hearingAtBy_heardAtMost {Message α : Type} (read : Reader I Message)
+    (operation : Operation I)
+    (after : El I.carrier operation.reply →
+      Hearing Message (CoinTypeOf vocabulary) (CoinOf I) α)
+    (count : Nat) (bounded : ∀ reply, (after reply).heardAtMost count) :
+    (hearingAtBy I read operation after).heardAtMost
+      (count + if Core.hearsValue operation.declaration.key then 1 else 0) := by
+  obtain ⟨declaration, naturals, types, admitted, arguments⟩ := operation
+  unfold hearingAtBy
+  split
+  · intro message
+    dsimp only
+    split
+    · exact bounded _
+    · trivial
+  · split
+    · rename_i hears coin
+      have same := declaration_of_key Core.coin declaration naturals types admitted rfl coin
+      subst same
+      intro value
+      exact Hearing.heardAtMost_mono _ _ _ (bounded value) (Nat.le_add_right _ _)
+    · trivial
+
+variable {I} in
 /-- The hearing of a process through a bind is the bind of the hearings. -/
 theorem hearingOfBy_bind {Message α β : Type} (read : Reader I Message) (process : Process I α)
     (next : α → Process I β) :

@@ -200,6 +200,136 @@ def publicHearing (read : Reader I Message) (root : ResolvedDescription) (sizes 
     (claim : Val I.carrier) : Hearing Message (CoinTypeOf v) (CoinOf I) (Val I.carrier) :=
   linkedHearing I read root sizes (some claim)
 
+/-! ## The values heard
+
+A hearer of heard values, handles and draws hears at most as many values as it has steps that
+hear, and a draw hears none (`Hears.hearings_heardAtMost`); so does the public verifier of a
+linked description with such a hearer (`publicHearing_heardAtMost`). A branch, a loop and a
+call have no bound here. -/
+
+/-- The values that a step of a hearer hears at most: one at a heard value or a handle, none at
+a draw; none known at a branch, a loop or a call. -/
+def Hears.heardBound : Hears → Option Nat
+  | .hear _ => some 1
+  | .hearHandle _ _ => some 1
+  | .draw _ => some 0
+  | .branch .. => none
+  | .loop .. => none
+  | .call .. => none
+
+/-- The values that steps of a hearer hear at most, where each step has a bound. -/
+def Hears.stepsBound : List Hears → Option Nat
+  | [] => some 0
+  | step :: rest => do
+    let first ← Hears.heardBound step
+    let others ← Hears.stepsBound rest
+    pure (first + others)
+
+/-- The values that the public verifier of a linked description hears at most, where its
+hearer has a bound; a description with no hearer rejects and hears nothing. -/
+def hearerBound : ResolvedDescription → Option Nat
+  | .mk d _ _ _ _ _ _ =>
+    match d.hearer with
+    | .ok steps => Hears.stepsBound steps
+    | .error _ => some 0
+
+/-- The node of an operation at a key stands at that key. -/
+theorem nodeAt_key {place : Place I Message} {indices : List Nat} {key : OperationKey}
+    {statics : StaticArgs} {operation : Operation I}
+    (found : nodeAt place indices key statics = some operation) :
+    operation.declaration.key = key := by
+  unfold nodeAt at found
+  split at found
+  · rename_i built
+    cases found
+    cases sizes : statics.naturals.mapM (sized place.naturals indices) with
+    | error _ =>
+      simp only [sizes, bind, Except.bind] at built
+      cases built
+    | ok sizes' =>
+      simp only [sizes, bind, Except.bind] at built
+      unfold Operation.ofValues at built
+      split at built
+      · cases built
+      · rename_i declaration inScope
+        split at built
+        · split at built
+          · cases built
+            exact Vocabulary.operationInScope?_key inScope
+          · cases built
+        · cases built
+  · cases found
+
+/-- A value heard at a node hears at most one value where the node's key hears a value, and
+none where it does not. -/
+theorem heardAt_heardAtMost (place : Place I Message) (indices : List Nat) (key : OperationKey)
+    (statics : StaticArgs) :
+    (heardAt place indices key statics).heardAtMost (if Core.hearsValue key then 1 else 0) := by
+  unfold heardAt
+  split
+  · rename_i operation found
+    have bound := hearingAtBy_heardAtMost place.read operation
+      (fun reply => .done (encode I.carrier _ reply)) 0 fun _ => trivial
+    rwa [nodeAt_key found, Nat.zero_add] at bound
+  · trivial
+
+/-- A step of a hearer with a bound hears at most that bound. -/
+theorem Hears.hearingOne_heardAtMost (place : Place I Message) (step : Hears) (bound : Nat)
+    (found : Hears.heardBound step = some bound) (indices : List Nat)
+    (values : List (Val I.carrier)) :
+    (Hears.hearingOne place step indices values).heardAtMost bound := by
+  cases step with
+  | hear type =>
+    cases found
+    exact Hearing.heardAtMost_bind _ 0 (fun _ => by trivial) _ _
+      (heardAt_heardAtMost place indices Core.receive.key _)
+  | hearHandle kind statics =>
+    cases found
+    exact Hearing.heardAtMost_bind _ 0 (fun _ => by trivial) _ _
+      (heardAt_heardAtMost place indices (.ofKind kind .receive) statics)
+  | draw type =>
+    cases found
+    exact Hearing.heardAtMost_bind _ 0 (fun _ => by trivial) _ _
+      (heardAt_heardAtMost place indices Core.coin.key _)
+  | branch => cases found
+  | loop => cases found
+  | call => cases found
+
+/-- **Steps of a hearer with a bound hear at most that bound.** -/
+theorem Hears.hearings_heardAtMost (place : Place I Message) :
+    (steps : List Hears) → (bound : Nat) → Hears.stepsBound steps = some bound →
+    (indices : List Nat) → (values : List (Val I.carrier)) →
+    (Hears.hearings place steps indices values).heardAtMost bound
+  | [], _, _, _, _ => trivial
+  | step :: rest, bound, found, indices, values => by
+    simp only [Hears.stepsBound, Option.bind_eq_bind, Option.bind_eq_some_iff,
+      Option.pure_def, Option.some.injEq] at found
+    obtain ⟨first, firstFound, others, othersFound, rfl⟩ := found
+    rw [Hears.hearings]
+    exact Hearing.heardAtMost_bind _ others
+      (fun after => Hears.hearings_heardAtMost place rest others othersFound indices after) _
+      first (Hears.hearingOne_heardAtMost place step first firstFound indices values)
+
+/-- The hearing of steps of a hearer with a bound hears at most that bound. -/
+theorem Hears.hearing_heardAtMost (place : Place I Message) (steps : List Hears) (bound : Nat)
+    (found : Hears.stepsBound steps = some bound) (claim : Option (Val I.carrier)) :
+    (Hears.hearing place steps claim).heardAtMost bound :=
+  Hearing.heardAtMost_map _ _ _ (Hears.hearings_heardAtMost place steps bound found [] _)
+
+/-- **The public verifier of a linked description hears at most the bound of its hearer.** -/
+theorem publicHearing_heardAtMost (read : Reader I Message) (root : ResolvedDescription)
+    (sizes : List Nat) (claim : Val I.carrier) (bound : Nat)
+    (found : hearerBound root = some bound) :
+    (publicHearing I read root sizes claim).heardAtMost bound := by
+  obtain ⟨description, naturals, families, interfaces, slots, packages, protocols⟩ := root
+  simp only [hearerBound] at found
+  simp only [publicHearing, linkedHearing]
+  split
+  · rename_i steps hearer
+    rw [hearer] at found
+    exact Hears.hearing_heardAtMost _ steps bound found _
+  · trivial
+
 /-- A loop whose bound is zero hears nothing and binds the empty sequence. -/
 example (place : Place I Message) (indices : List Nat) (values : List (Val I.carrier)) :
     Hears.hearings place [.loop (.literal 0) [.draw .bool]] indices values =

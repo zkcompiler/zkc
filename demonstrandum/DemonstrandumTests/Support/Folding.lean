@@ -2,6 +2,7 @@ module
 
 public import QuodTests.Description.Folding
 public import Demonstrandum.Source.Decides
+public import Demonstrandum.Bridge.VectorLayout
 public import Demonstrandum.Semantics.Function
 public import DemonstrandumTests.Support.Unwritten
 
@@ -67,26 +68,6 @@ def sourceInteraction (root : ResolvedDescription) (sizes : List Nat) :
 
 /-! ## Queries answered from the messages sent -/
 
-variable {I}
-
-/-- The answer of an admitted query has a value: the query of its kind is admitted at the
-label, so its reply type has one. -/
-theorem answer_hasValue {label : OracleLabel} (admitted : label.admitted v = true) :
-    (label.answer v).hasValue = true := by
-  unfold OracleLabel.admitted at admitted
-  unfold OracleLabel.answer typeAt
-  cases found : v.kind? label.kind with
-  | none => rw [found] at admitted; cases admitted
-  | some kind =>
-    rw [found] at admitted
-    exact (readable_of_admits admitted).has
-
-/-- Some answer of an admitted query, for a query that the messages sent do not answer. -/
-noncomputable def anyAnswer {label : OracleLabel} (position : QueryPosition I label) :
-    AnswerOf I label :=
-  Classical.choice (nonempty_of_hasValue I _ (answer_hasValue position.property))
-
-variable (I) in
 /-- The queries of a decision answered from the messages sent, as the store answers them
 (`Sent.answer`): the read of the kind of the payload sent at the query's name, where that
 payload is of the query's label. A query is answered whatever it asks, so where the store has

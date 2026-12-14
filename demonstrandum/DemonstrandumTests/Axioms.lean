@@ -34,6 +34,7 @@ import Demonstrandum.Theory.Provider.Package
 import Demonstrandum.Theory.Provider.Extracting
 import Demonstrandum.Theory.Provider.Opens
 import Demonstrandum.Theory.Provider.Tree
+import Demonstrandum.Theory.Provider.Ideal
 import Demonstrandum.Theory.Interaction.Reads
 import Demonstrandum.Theory.Compose.Seq
 import Demonstrandum.Theory.Compose.Export
@@ -85,6 +86,7 @@ import Demonstrandum.Bridge.Simulates
 import Demonstrandum.Bridge.Address
 import Demonstrandum.Bridge.LineReader
 import Demonstrandum.Bridge.Units
+import Demonstrandum.Bridge.VectorLayout
 import Demonstrandum.Semantics.Branch
 import Demonstrandum.Semantics.Exits
 import Demonstrandum.Semantics.Spec.Cost

@@ -13,6 +13,10 @@ provider of a commitment package compiles an interaction to the package's compil
 (`Provider.ofPackage_hearing`, `Provider.ofPackage_decision`).
 
 The law of the prover's side holds at the trivial provider (`Provider.trivial_opens`).
+
+A compiled interaction hears at most what the interaction hears and what the opening phase
+hears at the commitments of the handles heard, which are at most as many as the values heard
+(`Provider.compile_heardAtMost`).
 -/
 
 namespace Demonstrandum
@@ -144,6 +148,29 @@ theorem Provider.ofPackage_decision
   | some opening => rfl
 
 end Package
+
+section Heard
+
+variable {ι : Type} {prim : OracleSpec.{0, 0} ι} {Plain Label : Type}
+  {Position Reply Com Payload : Label → Type} {Claim View Output : Type} [DecidableEq Label]
+
+/-- **The values heard by a compiled interaction.** An interaction at names that hears at most
+`count` values, compiled at a provider whose opening phase hears at most `later` values at the
+commitments of at most `count` handles, hears at most `count + later` values. -/
+theorem Provider.compile_heardAtMost
+    (P : Provider prim Plain Label CoinType Coin Position Reply Com Payload)
+    (most : Label → Nat)
+    (names : NamedInteraction Plain Label CoinType Coin Position Reply Claim View Output)
+    (count later : Nat) (heard : ∀ claim, (names.hearing claim).heardAtMost count)
+    (opening : ∀ handles : Handles Label Com, handles.length ≤ count →
+      (P.opening handles most).heardAtMost later)
+    (claim : Claim) :
+    ((P.compile most names).hearing claim).heardAtMost (count + later) :=
+  Hearing.heardAtMost_positioned_bind _ later (names.hearing claim) [] count (heard claim)
+    fun _ handles below => Hearing.heardAtMost_map _ _ _
+      (Hearing.heardAtMost_reading _ _ _ (opening handles (by simpa using below)))
+
+end Heard
 
 end
 

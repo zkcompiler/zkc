@@ -321,32 +321,52 @@ example : idealOutcome (.tuple [handleOf 4 1, .bool true, handleOf 2 0, .bool fa
 /-! ## The join with the tree provider
 
 The interaction at names of the description is compiled at the provider of a binary hash tree
-over universal values: a leaf is a universal value, a payload of a label a vector of them, and
-an opening is heard as the tuple of its position, its leaf and its siblings. A position of a
-label reads the leaf at its natural, and a leaf is read back at the type of the label's answer.
-The depth of a label is that of its length, at most two. -/
+whose layout the kind `codeword` gives (`vectorLayout`): a leaf is a Boolean item, the tree of
+a label is as deep as its length needs, with no cap, a query reads the leaf at the natural of
+its position, and a leaf is read back at the type of the label's answer. An opening is heard as
+the tuple of its position, its leaf and its siblings. -/
 
 /-- The digests of the join. -/
 abbrev JoinDigest : Type := Fin 16
 
-/-- A universal value stands in where nothing is read. -/
-instance : Inhabited (Val I.carrier) := ⟨.tuple []⟩
+/-- The leaves of the join: the Boolean items of a codeword. -/
+abbrev JoinLeaf : Type := El I.carrier .bool
 
-/-- The depth of the tree of a label: that of its length, at most two. -/
-def joinDepth (label : OracleLabel) : Nat :=
-  if label.naturals.headD 0 ≤ 1 then 0 else if label.naturals.headD 0 ≤ 2 then 1 else 2
+instance : Inhabited JoinLeaf := inferInstanceAs (Inhabited Bool)
 
-/-- The layout of the labels of the description over trees of universal values. -/
-noncomputable def joinLayout :
-    TreeLayout OracleLabel (QueryPosition I) (AnswerOf I) (Val I.carrier) where
-  depth := joinDepth
-  index := fun label position =>
-    match encode I.carrier _ position.val with
-    | .nat value =>
-      if inside : value < 2 ^ joinDepth label then ⟨value, inside⟩ else ⟨0, Nat.two_pow_pos _⟩
-    | _ => ⟨0, Nat.two_pow_pos _⟩
-  reply := fun label position leaf => (decode I.carrier (label.answer vocabulary) leaf).getD
-    (anyAnswer position)
+/-- The layout of the labels of the description, from the kind `codeword`. -/
+noncomputable abbrev joinLayout :
+    TreeLayout OracleLabel (QueryPosition I) (AnswerOf I) JoinLeaf :=
+  vectorLayout I key% "codeword" .bool
+
+-- The tree of a label is as deep as its length needs: two levels for the vector of four, one
+-- for the vector of two, three for a codeword of five, and ten for one of a thousand.
+example : joinLayout.depth (labelOf 4) = 2 := rfl
+example : joinLayout.depth (labelOf 2) = 1 := rfl
+example : joinLayout.depth (labelOf 5) = 3 := rfl
+example : joinLayout.depth (labelOf 1000) = 10 := rfl
+
+-- At the two labels, a query of the tree reads the leaf at its position, as the kind reads the
+-- item there.
+example (leaves : Fin 4 → Bool) (index : Fin 4) :
+    joinLayout.reply (labelOf 4) ⟨index, rfl⟩
+        (leaves (joinLayout.index (labelOf 4) ⟨index, rfl⟩)) =
+      I.read (labelOf 4) leaves ⟨index, rfl⟩ := by
+  fin_cases index <;> kernel_rfl
+example (leaves : Fin 2 → Bool) (index : Fin 2) :
+    joinLayout.reply (labelOf 2) ⟨index, rfl⟩
+        (leaves (joinLayout.index (labelOf 2) ⟨index, rfl⟩)) =
+      I.read (labelOf 2) leaves ⟨index, rfl⟩ := by
+  fin_cases index <;> kernel_rfl
+
+/-- No map of payloads at every label carries the tree provider's vectors to the payloads of
+the description: a label of a kind that the vocabulary does not have has no payload of the
+description, and a tree's vector there. So the route from the provider's ideal game to the
+description's own (`Provider.payloadRoute`) has no instance here; the evidence of the join is
+at the provider's ideal game. -/
+theorem noPayloadMap :
+    IsEmpty (∀ label, (Fin (2 ^ joinLayout.depth label) → JoinLeaf) → PayloadOf I label) :=
+  ⟨fun payload => nomatch payload ⟨key% "word", [4], [.bool]⟩ fun _ => false⟩
 
 /-- A digest read from a universal value. -/
 def digestOf : Val I.carrier → Option JoinDigest
@@ -361,53 +381,53 @@ theorem digestOf_mapM (digests : List JoinDigest) :
   | cons digest rest later => simp [List.mapM_cons, digestOf, digest.isLt, later]
 
 /-- An opening as a universal value: the tuple of its position, its leaf and its siblings. -/
-def joinFormat : OpeningFormat (Val I.carrier) (Val I.carrier) JoinDigest where
-  write := fun opening => .tuple [.nat opening.position, opening.leaf,
+def joinFormat : OpeningFormat (Val I.carrier) JoinLeaf JoinDigest where
+  write := fun opening => .tuple [.nat opening.position, .bool opening.leaf,
     .tuple (opening.siblings.map fun digest => .nat digest.val)]
   read
-    | .tuple [.nat position, leaf, .tuple siblings] =>
+    | .tuple [.nat position, .bool leaf, .tuple siblings] =>
       (siblings.mapM digestOf).map fun siblings => ⟨position, leaf, siblings⟩
     | _ => none
   read_write := fun opening => by
     change ((opening.siblings.map fun digest => (Val.nat digest.val : Val I.carrier)).mapM
       digestOf).map (fun siblings => (⟨opening.position, opening.leaf, siblings⟩ :
-        TreeOpening (Val I.carrier) JoinDigest)) = some opening
+        TreeOpening JoinLeaf JoinDigest)) = some opening
     rw [digestOf_mapM]
     rfl
 
 /-- The tree provider of the join. -/
 noncomputable abbrev joinProvider :
-    Provider (TreeHash (Val I.carrier) JoinDigest) (Val I.carrier) OracleLabel
+    Provider (TreeHash JoinLeaf JoinDigest) (Val I.carrier) OracleLabel
       (CoinTypeOf vocabulary) (CoinOf I) (QueryPosition I) (AnswerOf I) (fun _ => JoinDigest)
-      (fun label => Fin (2 ^ joinDepth label) → Val I.carrier) :=
+      (fun label => Fin (2 ^ joinLayout.depth label) → JoinLeaf) :=
   Provider.tree joinFormat joinLayout
 
-/-- Two queries of the vector of four, one of the vector of two. -/
-def joinMost (label : OracleLabel) : Nat := if label = labelOf 4 then 2 else 1
+/-- Two queries of the vector of four, one of the vector of two, and none of another label. -/
+def joinMost (label : OracleLabel) : Nat :=
+  if label = labelOf 4 then 2 else if label = labelOf 2 then 1 else 0
 
 -- The provider and the interaction at names meet with no translation.
 noncomputable example :
     AskingInteraction (Heard (Val I.carrier) OracleLabel fun _ => JoinDigest)
-      (CoinTypeOf vocabulary) (CoinOf I) (TreeHash (Val I.carrier) JoinDigest)
+      (CoinTypeOf vocabulary) (CoinOf I) (TreeHash JoinLeaf JoinDigest)
       (El I.carrier (claimType linked []))
       ((Val I.carrier × Handles OracleLabel fun _ => JoinDigest) × joinProvider.Opened)
       (Val I.carrier) :=
   joinProvider.compile joinMost named
 
-/-- A hash of universal values and of two digests, with no collision on the trees of the
+/-- A hash of Boolean leaves and of two digests, with no collision on the trees of the
 tests. -/
-def joinHash : QueryImpl (TreeHash (Val I.carrier) JoinDigest) Id := ⟨fun
-  | .inl (.bool true) => (1 : JoinDigest)
-  | .inl _ => (2 : JoinDigest)
+def joinHash : QueryImpl (TreeHash JoinLeaf JoinDigest) Id := ⟨fun
+  | .inl leaf => cond (leaf : Bool) (1 : JoinDigest) 2
   | .inr (left, right) => (3 * left + 5 * right + 7 : JoinDigest)⟩
 
 /-- The leaves of the vector of four. -/
-def firstLeaves : Fin (2 ^ joinDepth (labelOf 4)) → Val I.carrier :=
-  fun index => .bool (first ⟨index.val, index.isLt⟩)
+def firstLeaves : Fin (2 ^ joinLayout.depth (labelOf 4)) → JoinLeaf :=
+  fun index => first ⟨index.val, index.isLt⟩
 
 /-- The leaves of the honest fold. -/
-def secondLeaves : Fin (2 ^ joinDepth (labelOf 2)) → Val I.carrier :=
-  fun index => .bool (foldedWith true none ⟨index.val, index.isLt⟩)
+def secondLeaves : Fin (2 ^ joinLayout.depth (labelOf 2)) → JoinLeaf :=
+  fun index => foldedWith true none ⟨index.val, index.isLt⟩
 
 /-- The tree of the vector of four. -/
 def firstTree : DigestTree JoinDigest 2 := (simulateQ joinHash (buildTree 2 firstLeaves)).run
@@ -422,9 +442,9 @@ def joinHandles : Handles OracleLabel fun _ => JoinDigest :=
 /-- The honest opening at the position zero: the positions zero and two of the vector of four,
 and zero of the fold. -/
 def joinOpened : List (List (Val I.carrier)) :=
-  [[joinFormat.write ⟨0, firstLeaves 0, firstTree.siblings 0⟩,
-      joinFormat.write ⟨2, firstLeaves 2, firstTree.siblings 2⟩],
-    [joinFormat.write ⟨0, secondLeaves 0, secondTree.siblings 0⟩]]
+  [[joinFormat.write ⟨0, firstLeaves ⟨0, Nat.two_pow_pos _⟩, firstTree.siblings 0⟩,
+      joinFormat.write ⟨2, firstLeaves ⟨2, by decide⟩, firstTree.siblings 2⟩],
+    [joinFormat.write ⟨0, secondLeaves ⟨0, Nat.two_pow_pos _⟩, secondTree.siblings 0⟩]]
 
 -- The compiled interaction accepts the honest fold, its queries answered from the table that
 -- the tree provider's check verified.
@@ -437,30 +457,39 @@ example : ((joinProvider.compile joinMost named).answered joinHash).accepts ()
 -- The opening of the position two of the vector of four is missing: the decision's query there
 -- is a refusal.
 example : ¬ ((joinProvider.compile joinMost named).answered joinHash).accepts ()
-    ((transcriptOf true false 0, joinHandles), [[joinFormat.write ⟨0, firstLeaves 0,
-      firstTree.siblings 0⟩, joinFormat.write ⟨0, firstLeaves 0, firstTree.siblings 0⟩],
-      [joinFormat.write ⟨0, secondLeaves 0, secondTree.siblings 0⟩]]) (.tuple []) := by
+    ((transcriptOf true false 0, joinHandles), [[joinFormat.write ⟨0, firstLeaves ⟨0, Nat.two_pow_pos _⟩,
+      firstTree.siblings 0⟩, joinFormat.write ⟨0, firstLeaves ⟨0, Nat.two_pow_pos _⟩, firstTree.siblings 0⟩],
+      [joinFormat.write ⟨0, secondLeaves ⟨0, Nat.two_pow_pos _⟩, secondTree.siblings 0⟩]]) (.tuple []) := by
   intro accepted
   have refused : (simulateQ joinHash ((joinProvider.compile joinMost named).decision ()
-      ((transcriptOf true false 0, joinHandles), [[joinFormat.write ⟨0, firstLeaves 0,
-        firstTree.siblings 0⟩, joinFormat.write ⟨0, firstLeaves 0, firstTree.siblings 0⟩],
-        [joinFormat.write ⟨0, secondLeaves 0, secondTree.siblings 0⟩]])).run).run = none := by
+      ((transcriptOf true false 0, joinHandles), [[joinFormat.write ⟨0, firstLeaves ⟨0, Nat.two_pow_pos _⟩,
+        firstTree.siblings 0⟩, joinFormat.write ⟨0, firstLeaves ⟨0, Nat.two_pow_pos _⟩, firstTree.siblings 0⟩],
+        [joinFormat.write ⟨0, secondLeaves ⟨0, Nat.two_pow_pos _⟩, secondTree.siblings 0⟩]])).run).run = none := by
     kernel_rfl
   have verdict : (simulateQ joinHash ((joinProvider.compile joinMost named).decision ()
-      ((transcriptOf true false 0, joinHandles), [[joinFormat.write ⟨0, firstLeaves 0,
-        firstTree.siblings 0⟩, joinFormat.write ⟨0, firstLeaves 0, firstTree.siblings 0⟩],
-        [joinFormat.write ⟨0, secondLeaves 0, secondTree.siblings 0⟩]])).run).run =
+      ((transcriptOf true false 0, joinHandles), [[joinFormat.write ⟨0, firstLeaves ⟨0, Nat.two_pow_pos _⟩,
+        firstTree.siblings 0⟩, joinFormat.write ⟨0, firstLeaves ⟨0, Nat.two_pow_pos _⟩, firstTree.siblings 0⟩],
+        [joinFormat.write ⟨0, secondLeaves ⟨0, Nat.two_pow_pos _⟩, secondTree.siblings 0⟩]])).run).run =
       some (.tuple []) := accepted
   rw [refused] at verdict
   cases verdict
 
-/-- The interaction at names of the description with its output forgotten: soundness reads
-only whether the decision accepts. -/
-def accepting :
-    NamedInteraction (Val I.carrier) OracleLabel (CoinTypeOf vocabulary) (CoinOf I)
-      (QueryPosition I) (AnswerOf I) (El I.carrier (claimType linked [])) (Val I.carrier) Unit where
-  hearing := named.hearing
-  decision := fun claim view => (fun _ => ()) <$> named.decision claim view
+/-- The hearer of the description has the bound three: two handles and a Boolean. -/
+example : hearerBound linked = some 3 := by decide +kernel
+
+/-- The interaction at names of the description hears at most three values: its hearer has
+the bound three. -/
+theorem namedHeardThree (claim : El I.carrier (claimType linked [])) :
+    (named.hearing claim).heardAtMost 3 :=
+  Hearing.heardAtMost_reading _ _ _
+    (publicHearing_heardAtMost _ _ _ _ 3 (by decide +kernel))
+
+/-- The interaction at names compiled at the tree provider hears at most nine values: three, and
+two openings of each of at most three handles. -/
+theorem joinHeardNine (claim : El I.carrier (claimType linked [])) :
+    ((joinProvider.compile joinMost named).hearing claim).heardAtMost 9 :=
+  Provider.tree_compile_heardAtMost joinFormat joinLayout joinMost named 3 2 namedHeardThree
+    (fun label => by unfold joinMost; split <;> [omega; split <;> omega]) claim
 
 /-- The claim and the values heard before the opening: the context of the provider's game. -/
 abbrev JoinContext : Type :=
@@ -477,30 +506,35 @@ noncomputable instance coins (type : CoinTypeOf vocabulary) : SampleableType (Co
 open Classical in
 /-- **The deployed route of the description at the tree provider.** The transfer of a provider
 all of whose labels extract and the tree provider's theorem, at two queries of the vector of
-four and one of the vector of two, depth at most two, are terms. The bound on the values heard
-by the compiled interaction is a hypothesis: no statement bounds the values that the hearing
-fold of a description hears. -/
+four, one of the vector of two and none of another label, are terms; the bound on the values
+heard is a theorem (`joinHeardNine`), and the depth of a label that is opened is at most two.
+The evidence is at the provider's ideal game: no map of payloads carries it to the
+description's own (`noPayloadMap`). -/
 noncomputable def joinDeployed {Bytes : Type} [DecidableEq Bytes]
     (line : Line (El I.carrier (claimType linked []))
       (Heard (Val I.carrier) OracleLabel fun _ => JoinDigest) Bytes)
     (drawing : Drawing (CoinTypeOf vocabulary) (CoinOf I))
     (valid : El I.carrier (claimType linked []) → Prop)
-    (atMost : ∀ claim, ((joinProvider.compile joinMost accepting).hearing claim).heardAtMost 6)
-    {targets : List Game} (evidence : Route (joinProvider.ideal accepting drawing valid) targets) :
-    Route (joinProvider.nonInteractive joinMost accepting line drawing
-      (TreeHash (Val I.carrier) JoinDigest).randomOracle ∅
-      (treeClasses (Val I.carrier) JoinDigest) valid) (targets ++ []) :=
-  joinProvider.deployed joinMost accepting line drawing
-    (TreeHash (Val I.carrier) JoinDigest).randomOracle ∅ (treeClasses (Val I.carrier) JoinDigest)
-    valid JoinContext 6 1
+    {targets : List Game} (evidence : Route (joinProvider.ideal named drawing valid) targets) :
+    Route (joinProvider.nonInteractive joinMost named line drawing
+      (TreeHash JoinLeaf JoinDigest).randomOracle ∅
+      (treeClasses JoinLeaf JoinDigest) valid) (targets ++ []) :=
+  joinProvider.deployed joinMost named line drawing
+    (TreeHash JoinLeaf JoinDigest).randomOracle ∅ (treeClasses JoinLeaf JoinDigest)
+    valid JoinContext 9 1
     (joinProvider.extractingTransfer
-      (fun label root log => extractLeaves log (joinDepth label) root) (fun _ => rfl) accepting
-      joinMost 6 atMost (fun _ => Provider.tree_hearsFirst _ _ _ _) line drawing
-      (TreeHash (Val I.carrier) JoinDigest).randomOracle ∅ (treeClasses (Val I.carrier) JoinDigest)
-      valid)
+      (fun label root log => extractLeaves log (joinLayout.depth label) root) (fun _ => rfl) named
+      joinMost 9 joinHeardNine (fun _ => Provider.tree_hearsFirst _ _ _ _) line drawing
+      (TreeHash JoinLeaf JoinDigest).randomOracle ∅ (treeClasses JoinLeaf JoinDigest) valid)
     evidence
-    (Provider.treeTheorem joinFormat joinLayout JoinContext joinMost 6 drawing 2 2
-      (fun label => by unfold joinMost; split <;> omega)
-      (fun label => by unfold joinLayout joinDepth; dsimp only; split <;> [omega; split <;> omega]))
+    (Provider.treeTheorem joinFormat joinLayout JoinContext joinMost 9 drawing 2 2
+      (fun label => by unfold joinMost; split <;> [omega; split <;> omega])
+      (fun label opened => by
+        unfold joinMost at opened
+        split at opened
+        · subst label; decide
+        · split at opened
+          · subst label; decide
+          · omega))
 
 end DemonstrandumTests.Source.Folding
