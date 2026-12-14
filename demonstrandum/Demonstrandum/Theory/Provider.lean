@@ -39,7 +39,10 @@ The games of soundness. The ideal game of an interaction at names
 (`NamedInteraction.idealGame`) is state restoration of its ideal interaction at payloads
 salted with commitments; the game of the compiled non-interactive argument
 (`Provider.nonInteractive`) runs the compiled interaction over a line; the committed game
-(`Provider.committed`) is its state restoration. The provider's own game (`Provider.game`) is
+(`Provider.committed`) is its state restoration. The interaction may have any output: the
+games read only whether its decision accepts (`NamedInteraction.acceptance`), and each equals
+the game of the interaction that says only that (`Provider.committed_acceptance`,
+`NamedInteraction.idealGame_acceptance`). The provider's own game (`Provider.game`) is
 state restoration of a number of openings of the same commitments, with a context, the
 commitments and the number as the claim: a player wins where an accepted table answers a
 position of an extracting label otherwise than the payload extracted at its declaration, or
@@ -357,26 +360,27 @@ section Games
 open Classical
 
 variable {ι τ : Type} {prim : OracleSpec.{0, 0} ι} {Plain Label : Type}
-  {Position Reply Com Payload : Label → Type} {Claim View : Type}
+  {Position Reply Com Payload : Label → Type} {Claim View Output : Type}
   [DecidableEq Label] [DecidableEq Plain] [DecidableEq Claim]
   [∀ label, DecidableEq (Com label)] [∀ label, DecidableEq (Payload label)]
   [∀ type, SampleableType (Coin type)]
 
 /-- The ideal game of an interaction at names, for soundness: state restoration of its ideal
 interaction at payloads salted with commitments. A player wins where the decision accepts a
-claim that is not valid. -/
+claim that is not valid; the game reads whether the decision accepts, not its output
+(`NamedInteraction.acceptance`). -/
 noncomputable def NamedInteraction.idealGame
-    (names : NamedInteraction Plain Label CoinType Coin Position Reply Claim View Unit)
+    (names : NamedInteraction Plain Label CoinType Coin Position Reply Claim View Output)
     (Com : Label → Type) [∀ label, DecidableEq (Com label)]
     (read : (label : Label) → Payload label → Position label → Reply label)
     (drawing : Drawing CoinType Coin) (valid : Claim → Prop) : Game :=
-  (names.ideal Com read).stateRestoration drawing (fun claim (_ : Unit) => valid claim)
-    (fun _ (_ : Unit) => True) fun _ _ _ _ => some ()
+  (names.acceptance.ideal Com read).stateRestoration drawing
+    (fun claim (_ : Unit) => valid claim) (fun _ (_ : Unit) => True) fun _ _ _ _ => some ()
 
 /-- The ideal game of an interaction at a provider's commitments and reading. -/
 noncomputable abbrev Provider.ideal
     (P : Provider prim Plain Label CoinType Coin Position Reply Com Payload)
-    (names : NamedInteraction Plain Label CoinType Coin Position Reply Claim View Unit)
+    (names : NamedInteraction Plain Label CoinType Coin Position Reply Claim View Output)
     (drawing : Drawing CoinType Coin) (valid : Claim → Prop) : Game :=
   names.idealGame Com P.read drawing valid
 
@@ -385,7 +389,7 @@ primitive, accepts a claim that is not valid. -/
 noncomputable def Provider.verdict
     (P : Provider prim Plain Label CoinType Coin Position Reply Com Payload)
     (most : Label → Nat)
-    (names : NamedInteraction Plain Label CoinType Coin Position Reply Claim View Unit)
+    (names : NamedInteraction Plain Label CoinType Coin Position Reply Claim View Output)
     (world : QueryImpl prim (StateT τ ProbComp)) (valid : Claim → Prop) :
     τ → Claim → Path (Heard Plain Label Com) CoinType Coin →
       (View × Handles Label Com) × P.Opened → Unit → StateT τ ProbComp Bool :=
@@ -398,7 +402,7 @@ of a block from the hash of a line, beside the primitive. -/
 noncomputable def Provider.nonInteractive {Bytes : Type} [DecidableEq Bytes]
     (P : Provider prim Plain Label CoinType Coin Position Reply Com Payload)
     (most : Label → Nat)
-    (names : NamedInteraction Plain Label CoinType Coin Position Reply Claim View Unit)
+    (names : NamedInteraction Plain Label CoinType Coin Position Reply Claim View Output)
     (line : Line Claim (Heard Plain Label Com) Bytes) (drawing : Drawing CoinType Coin)
     (world : QueryImpl prim (StateT τ ProbComp)) (start : τ)
     (classes : List (Key × (ι → Bool))) (valid : Claim → Prop) : Game :=
@@ -409,11 +413,79 @@ noncomputable def Provider.nonInteractive {Bytes : Type} [DecidableEq Bytes]
 noncomputable def Provider.committed
     (P : Provider prim Plain Label CoinType Coin Position Reply Com Payload)
     (most : Label → Nat)
-    (names : NamedInteraction Plain Label CoinType Coin Position Reply Claim View Unit)
+    (names : NamedInteraction Plain Label CoinType Coin Position Reply Claim View Output)
     (drawing : Drawing CoinType Coin) (world : QueryImpl prim (StateT τ ProbComp)) (start : τ)
     (classes : List (Key × (ι → Bool))) (valid : Claim → Prop) : Game :=
   stateRestoration drawing (P.compile most names).hearing (unifSpec + prim) (drawsAnd world)
     start (beside classes) (P.verdict most names world valid)
+
+omit [DecidableEq Plain] [DecidableEq Claim] [∀ label, DecidableEq (Com label)]
+  [∀ label, DecidableEq (Payload label)] [∀ type, SampleableType (Coin type)] in
+/-- The compiled interaction that says only whether it accepts is the compiled interaction with
+its output forgotten. -/
+theorem Provider.compile_acceptance
+    (P : Provider prim Plain Label CoinType Coin Position Reply Com Payload)
+    (most : Label → Nat)
+    (names : NamedInteraction Plain Label CoinType Coin Position Reply Claim View Output)
+    (claim : Claim) (transcript : (View × Handles Label Com) × P.Opened) :
+    (P.compile most names.acceptance).decision claim transcript =
+      (fun _ => ()) <$> (P.compile most names).decision claim transcript := by
+  simp only [Provider.compile, NamedInteraction.over, NamedInteraction.acceptance, decideWith_map,
+    map_bind]
+
+omit [DecidableEq Plain] [DecidableEq Claim] [∀ label, DecidableEq (Com label)]
+  [∀ label, DecidableEq (Payload label)] [∀ type, SampleableType (Coin type)] in
+/-- The verdict of soundness reads whether the decision accepts, not its output. -/
+theorem Provider.verdict_acceptance
+    (P : Provider prim Plain Label CoinType Coin Position Reply Com Payload)
+    (most : Label → Nat)
+    (names : NamedInteraction Plain Label CoinType Coin Position Reply Claim View Output)
+    (world : QueryImpl prim (StateT τ ProbComp)) (valid : Claim → Prop) :
+    P.verdict most names.acceptance world valid = P.verdict most names world valid := by
+  funext state claim path transcript answer
+  unfold Provider.verdict
+  rw [Provider.compile_acceptance, OptionT.run_map, simulateQ_map, bind_map_left]
+  simp only [Option.isSome_map]
+
+omit [∀ label, DecidableEq (Payload label)] in
+/-- The committed game of an interaction is the committed game of the interaction that says
+only whether it accepts. -/
+theorem Provider.committed_acceptance
+    (P : Provider prim Plain Label CoinType Coin Position Reply Com Payload)
+    (most : Label → Nat)
+    (names : NamedInteraction Plain Label CoinType Coin Position Reply Claim View Output)
+    (drawing : Drawing CoinType Coin) (world : QueryImpl prim (StateT τ ProbComp)) (start : τ)
+    (classes : List (Key × (ι → Bool))) (valid : Claim → Prop) :
+    P.committed most names.acceptance drawing world start classes valid =
+      P.committed most names drawing world start classes valid := by
+  simp only [Provider.committed, Provider.verdict_acceptance]
+  rfl
+
+omit [DecidableEq Plain] [DecidableEq Claim] [∀ label, DecidableEq (Com label)]
+  [∀ label, DecidableEq (Payload label)] in
+/-- The non-interactive game of an interaction is the non-interactive game of the interaction
+that says only whether it accepts. -/
+theorem Provider.nonInteractive_acceptance {Bytes : Type} [DecidableEq Bytes]
+    (P : Provider prim Plain Label CoinType Coin Position Reply Com Payload)
+    (most : Label → Nat)
+    (names : NamedInteraction Plain Label CoinType Coin Position Reply Claim View Output)
+    (line : Line Claim (Heard Plain Label Com) Bytes) (drawing : Drawing CoinType Coin)
+    (world : QueryImpl prim (StateT τ ProbComp)) (start : τ)
+    (classes : List (Key × (ι → Bool))) (valid : Claim → Prop) :
+    P.nonInteractive most names.acceptance line drawing world start classes valid =
+      P.nonInteractive most names line drawing world start classes valid := by
+  simp only [Provider.nonInteractive, Provider.verdict_acceptance]
+  rfl
+
+/-- The ideal game of an interaction is the ideal game of the interaction that says only
+whether it accepts. -/
+theorem NamedInteraction.idealGame_acceptance
+    (names : NamedInteraction Plain Label CoinType Coin Position Reply Claim View Output)
+    (Com : Label → Type) [∀ label, DecidableEq (Com label)]
+    (read : (label : Label) → Payload label → Position label → Reply label)
+    (drawing : Drawing CoinType Coin) (valid : Claim → Prop) :
+    names.acceptance.idealGame Com read drawing valid = names.idealGame Com read drawing valid := by
+  simp only [NamedInteraction.idealGame, NamedInteraction.acceptance_unit]
 
 /-- Accepted tables that break a provider at commitments: one answers a position of a
 commitment of an extracting label otherwise than the payload extracted from the log at which
@@ -498,7 +570,7 @@ def Route.substituteSecond {source first second : Game} {inner : List Game}
 section Deployed
 
 variable {ι τ : Type} {prim : OracleSpec.{0, 0} ι} {Plain Label : Type}
-  {Position Reply Com Payload : Label → Type} {Claim View : Type}
+  {Position Reply Com Payload : Label → Type} {Claim View Output : Type}
   [DecidableEq Label] [DecidableEq Plain] [DecidableEq Claim]
   [∀ label, DecidableEq (Com label)] [∀ label, DecidableEq (Payload label)]
   [∀ type, SampleableType (Coin type)]
@@ -512,7 +584,7 @@ bound. -/
 noncomputable def Provider.deployed {Bytes : Type} [DecidableEq Bytes]
     (P : Provider prim Plain Label CoinType Coin Position Reply Com Payload)
     (most : Label → Nat)
-    (names : NamedInteraction Plain Label CoinType Coin Position Reply Claim View Unit)
+    (names : NamedInteraction Plain Label CoinType Coin Position Reply Claim View Output)
     (line : Line Claim (Heard Plain Label Com) Bytes) (drawing : Drawing CoinType Coin)
     (world : QueryImpl prim (StateT τ ProbComp)) (start : τ)
     (classes : List (Key × (ι → Bool))) (valid : Claim → Prop)

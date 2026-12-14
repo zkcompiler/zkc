@@ -54,7 +54,7 @@ section Committed
 
 variable {ι τ : Type} {prim : OracleSpec.{0, 0} ι} {Plain Label CoinType : Type}
   {Coin : CoinType → Type} {Position Reply Com Payload : Label → Type}
-  {Opening Claim View : Type}
+  {Opening Claim View Output : Type}
   [DecidableEq Label] [DecidableEq Plain] [DecidableEq Claim]
   [∀ label, DecidableEq (Com label)] [∀ label, DecidableEq (Payload label)]
   [∀ type, SampleableType (Coin type)]
@@ -102,16 +102,17 @@ omit [DecidableEq Plain] [DecidableEq Claim] [∀ label, DecidableEq (Payload la
 /-- The verdict of soundness of the provider of a package, at the state of the primitive, is
 the package's verdict at the constant extractor, at a trace with that state. -/
 theorem Provider.ofPackage_verdict (most : Label → Nat)
-    (names : NamedInteraction Plain Label CoinType Coin Position Reply Claim View Unit)
+    (names : NamedInteraction Plain Label CoinType Coin Position Reply Claim View Output)
     (messages : Nat) (world : QueryImpl prim (StateT τ ProbComp)) (valid : Claim → Prop)
     (trace : CommitmentPackage.Trace τ prim Label Com) (claim : Claim)
     (path : Path (Heard Plain Label Com) CoinType Coin)
     (transcript : (View × Handles Label Com) × Plain) :
     ((Provider.ofPackage (CoinType := CoinType) (Coin := Coin) package read Kept commit
         opens).verdict most names world valid trace.1 claim path transcript ()).run' trace.1 =
-      (package.verdict names messages world (fun claim (_ : Unit) => valid claim)
+      (package.verdict names.acceptance messages world (fun claim (_ : Unit) => valid claim)
         (fun _ (_ : Unit) => True) (fun _ _ _ _ => some ()) trace claim path transcript
         ((), ())).run' trace := by
+  rw [← Provider.verdict_acceptance]
   simp only [Provider.verdict, CommitmentPackage.verdict, Provider.ofPackage_decision,
     StateT.run'_eq, StateT.run_bind, StateT.run_pure, map_bind, map_pure]
   rw [← CommitmentPackage.logged_run_forget world _ trace, bind_map_left]
@@ -125,7 +126,7 @@ unit and no witness, wins the second with the constant extractor and the relatio
 the package's world logs and takes note of what the provider's does not, and the verdict of
 soundness reads neither. -/
 theorem Provider.ofPackage_committed_advantage (most : Label → Nat)
-    (names : NamedInteraction Plain Label CoinType Coin Position Reply Claim View Unit)
+    (names : NamedInteraction Plain Label CoinType Coin Position Reply Claim View Output)
     (drawing : Drawing CoinType Coin) (messages : Nat)
     (world : QueryImpl prim (StateT τ ProbComp)) (start : τ) (classes : List (Key × (ι → Bool)))
     (valid : Claim → Prop)
@@ -133,14 +134,14 @@ theorem Provider.ofPackage_committed_advantage (most : Label → Nat)
       drawing.Seed) (Claim × List (Heard Plain Label Com) × Unit)) :
     ((Provider.ofPackage (CoinType := CoinType) (Coin := Coin) package read Kept commit
         opens).committed most names drawing world start classes valid).advantage player =
-      (package.committed names drawing messages world start classes
+      (package.committed names.acceptance drawing messages world start classes
         (fun claim (_ : Unit) => valid claim) (fun _ (_ : Unit) => True)
         (fun _ _ _ _ => some ())).advantage (soundnessPlayer player) := by
   simp only [Provider.committed, CommitmentPackage.committed]
   rw [stateRestoration_advantage]
-  refine Eq.trans ?_ (stateRestoration_advantage drawing (package.compile names).hearing
+  refine Eq.trans ?_ (stateRestoration_advantage drawing (package.compile names.acceptance).hearing
     (unifSpec + prim) (drawsAnd (CommitmentPackage.logged world)) (start, [], []) (beside classes)
-    (package.verdict names messages world (fun claim (_ : Unit) => valid claim)
+    (package.verdict names.acceptance messages world (fun claim (_ : Unit) => valid claim)
       (fun _ (_ : Unit) => True) (fun _ _ _ _ => some ())) (CommitmentPackage.notes messages)
     (soundnessPlayer player)).symm
   simp only [soundnessPlayer, simulateQ_map, StateT.run_map, bind_map_left]
@@ -521,7 +522,7 @@ end Cells
 section Transfer
 
 variable {ι τ : Type} {prim : OracleSpec.{0, 0} ι} {Plain Label CoinType : Type}
-  {Coin : CoinType → Type} {Position Reply Com Payload : Label → Type} {Opening Claim View : Type}
+  {Coin : CoinType → Type} {Position Reply Com Payload : Label → Type} {Opening Claim View Output : Type}
   [DecidableEq Label] [DecidableEq Plain] [DecidableEq Claim] [∀ label, DecidableEq (Com label)]
   [∀ label, DecidableEq (Payload label)] [∀ type, SampleableType (Coin type)]
   (package : CommitmentPackage prim Plain Label Position Reply Com Payload Opening)
@@ -602,7 +603,7 @@ omit [∀ label, DecidableEq (Payload label)] in
 declares at most `messages` commitments for each cell that the given player asks, and asks a
 class of the primitive as the given player does. -/
 theorem Provider.ofPackage_game_within_packagePlayer
-    (names : NamedInteraction Plain Label CoinType Coin Position Reply Claim View Unit)
+    (names : NamedInteraction Plain Label CoinType Coin Position Reply Claim View Output)
     (most : Label → Nat) (messages : Nat) (drawing : Drawing CoinType Coin)
     (world : QueryImpl prim (StateT τ ProbComp)) (start : τ) (classes : List (Key × (ι → Bool)))
     (valid : Claim → Prop) (budget : Budget)
@@ -657,7 +658,7 @@ omit [∀ label, DecidableEq (Payload label)] in
 the soundness of the package, keeps to the same budget in the committed game of the
 package: the two games have the same oracles and classes. -/
 theorem Provider.ofPackage_committed_within
-    (names : NamedInteraction Plain Label CoinType Coin Position Reply Claim View Unit)
+    (names : NamedInteraction Plain Label CoinType Coin Position Reply Claim View Output)
     (most : Label → Nat) (messages : Nat) (drawing : Drawing CoinType Coin)
     (world : QueryImpl prim (StateT τ ProbComp)) (start : τ) (classes : List (Key × (ι → Bool)))
     (valid : Claim → Prop) (budget : Budget)
@@ -665,7 +666,7 @@ theorem Provider.ofPackage_committed_within
       drawing.Seed) (Claim × List (Heard Plain Label Com) × Unit))
     (held : ((Provider.ofPackage (CoinType := CoinType) (Coin := Coin) package read Kept commit
         opens).committed most names drawing world start classes valid).within budget player) :
-    (package.committed names drawing messages world start classes
+    (package.committed names.acceptance drawing messages world start classes
         (fun claim (_ : Unit) => valid claim) (fun _ (_ : Unit) => True)
         (fun _ _ _ _ => some ())).within budget (soundnessPlayer player) := by
   intro input entry member
@@ -676,7 +677,7 @@ end Transfer
 section Route
 
 variable {ι τ : Type} {prim : OracleSpec.{0, 0} ι} {Plain Label CoinType : Type}
-  {Coin : CoinType → Type} {Position Reply Com Payload : Label → Type} {Opening Claim View : Type}
+  {Coin : CoinType → Type} {Position Reply Com Payload : Label → Type} {Opening Claim View Output : Type}
   [DecidableEq Label] [DecidableEq Plain] [DecidableEq Claim] [∀ label, DecidableEq (Com label)]
   [∀ label, DecidableEq (Payload label)] [∀ type, SampleableType (Coin type)]
   (package : CommitmentPackage prim Plain Label Position Reply Com Payload Opening)
@@ -693,7 +694,7 @@ of the provider's game runs the package's construction and gives the commitments
 opening that it gives. The bound is the sum of the two advantages. It needs that the compiled
 interaction hears at most `messages` values. -/
 noncomputable def Provider.packageRoute
-    (names : NamedInteraction Plain Label CoinType Coin Position Reply Claim View Unit)
+    (names : NamedInteraction Plain Label CoinType Coin Position Reply Claim View Output)
     (most : Label → Nat) (messages : Nat)
     (atMost : ∀ claim, (((Provider.ofPackage (CoinType := CoinType) (Coin := Coin) package read
       Kept commit opens).compile most names).hearing claim).heardAtMost messages)
@@ -706,8 +707,11 @@ noncomputable def Provider.packageRoute
         (Provider.ofPackage (CoinType := CoinType) (Coin := Coin) package read Kept commit
           opens).game (Claim × List (Heard Plain Label Com)) most messages 1 drawing world start
           classes] :=
-  have law := package.committed_le names drawing messages
-    (fun claim => by simpa only [Provider.ofPackage_hearing] using atMost claim) read world start
+  have law := package.committed_le names.acceptance drawing messages
+    (fun claim => by
+      have heard := atMost claim
+      rw [Provider.ofPackage_hearing] at heard
+      exact heard) read world start
     classes (fun claim (_ : Unit) => valid claim) (fun _ (_ : Unit) => True)
     (fun _ _ _ _ => some ())
   { constructions :=
@@ -737,7 +741,7 @@ noncomputable def Provider.packageRoute
 game and its game at one opening: the route of the line, and then the route of the provider of
 the package. -/
 noncomputable def Provider.packageTransfer {Bytes : Type} [DecidableEq Bytes]
-    (names : NamedInteraction Plain Label CoinType Coin Position Reply Claim View Unit)
+    (names : NamedInteraction Plain Label CoinType Coin Position Reply Claim View Output)
     (most : Label → Nat) (messages : Nat)
     (atMost : ∀ claim, (((Provider.ofPackage (CoinType := CoinType) (Coin := Coin) package read
       Kept commit opens).compile most names).hearing claim).heardAtMost messages)

@@ -11,7 +11,9 @@ public import Demonstrandum.Theory.Route.Carried
 # The routes of a provider
 
 The author's evidence of soundness is a route from the ideal game. A round-by-round record of
-the ideal interaction at payloads with no salt gives one with no target
+the ideal interaction at payloads with no salt, of the interaction that says only whether it
+accepts (`NamedInteraction.acceptance`; at an interaction with no output it is the interaction
+itself, `NamedInteraction.acceptance_unit`), gives one with no target
 (`RoundByRound.idealRoute`): the record holds at every salt, and the bound of state
 restoration of the theory bounds the ideal game. It is the standard constructor of the
 evidence, not the only one: a protocol with no coin has no record (see
@@ -54,25 +56,26 @@ end
 
 section Evidence
 
-variable {Plain Label : Type} {Position Reply Payload : Label → Type} {Claim View : Type}
+variable {Plain Label : Type} {Position Reply Payload : Label → Type} {Claim View Output : Type}
   [DecidableEq CoinType] [DecidableEq Label] [DecidableEq Plain] [DecidableEq Claim]
   [∀ label, DecidableEq (Payload label)] [∀ type, SampleableType (Coin type)]
 
 @[expose] public section
 
 /-- **A round-by-round record is evidence of soundness.** A record of the ideal interaction at
-payloads with no salt, with an error of each block at most `largest` and at most `blocks`
-blocks on a path, gives a route from the ideal game at any commitments with no target: no
+payloads with no salt, of the interaction that says only whether it accepts, with an error of
+each block at most `largest` and at most `blocks` blocks on a path, gives a route from the ideal game at any commitments with no target: no
 player that asks a number of cells wins with more than that number and the blocks of a path,
 times the ratio of the drawing and the largest error. -/
 noncomputable def RoundByRound.idealRoute
-    {names : NamedInteraction Plain Label CoinType Coin Position Reply Claim View Unit}
+    {names : NamedInteraction Plain Label CoinType Coin Position Reply Claim View Output}
     {read : (label : Label) → Payload label → Position label → Reply label}
     {valid : Claim → Prop}
     {error : Claim → Path (Heard Plain Label (Salted (fun _ => Unit) Payload)) CoinType Coin →
       ENNReal}
-    (sound : RoundByRound (names.ideal (fun _ => Unit) read) (fun claim (_ : Unit) => valid claim)
-      (fun _ (_ : Unit) => True) (Backward.unit _ CoinType Coin Claim) error)
+    (sound : RoundByRound (names.acceptance.ideal (fun _ => Unit) read)
+      (fun claim (_ : Unit) => valid claim) (fun _ (_ : Unit) => True)
+      (Backward.unit _ CoinType Coin Claim) error)
     (Com : Label → Type) [∀ label, DecidableEq (Com label)] (drawing : Drawing CoinType Coin)
     (blocks : Nat) (atMost : ∀ claim, ((names.ideal Com read).hearing claim).blocksAtMost blocks)
     (largest : ENNReal) (below : ∀ claim path, error claim path ≤ largest) :
@@ -91,7 +94,7 @@ end Evidence
 section Line
 
 variable {ι τ : Type} {prim : OracleSpec.{0, 0} ι} {Plain Label : Type}
-  {Position Reply Com Payload : Label → Type} {Claim View : Type}
+  {Position Reply Com Payload : Label → Type} {Claim View Output : Type}
   [DecidableEq Label] [DecidableEq Plain] [DecidableEq Claim]
   [∀ label, DecidableEq (Com label)] [∀ label, DecidableEq (Payload label)]
   [∀ type, SampleableType (Coin type)]
@@ -103,7 +106,7 @@ committed game, with no loss. -/
 noncomputable def Provider.lineRoute {Bytes : Type} [DecidableEq Bytes]
     (P : Provider prim Plain Label CoinType Coin Position Reply Com Payload)
     (most : Label → Nat)
-    (names : NamedInteraction Plain Label CoinType Coin Position Reply Claim View Unit)
+    (names : NamedInteraction Plain Label CoinType Coin Position Reply Claim View Output)
     (line : Line Claim (Heard Plain Label Com) Bytes) (drawing : Drawing CoinType Coin)
     (world : QueryImpl prim (StateT τ ProbComp)) (start : τ)
     (classes : List (Key × (ι → Bool))) (valid : Claim → Prop) :
@@ -249,7 +252,7 @@ end
 
 public section
 
-variable {ι τ : Type} {prim : OracleSpec.{0, 0} ι} {Plain Claim View : Type}
+variable {ι τ : Type} {prim : OracleSpec.{0, 0} ι} {Plain Claim View Output : Type}
   [DecidableEq Plain] [DecidableEq Claim] [∀ type, SampleableType (Coin type)]
 
 set_option warn.sorry false in
@@ -264,7 +267,7 @@ the setups agree, each query is answered alike under the map of keys, and the re
 since the replay of the compiled hearing and of the ideal one agree under the map of heard
 values; and the budget of the cells by `within_translated`. -/
 theorem Provider.trivial_committed_le (most : Empty → Nat)
-    (names : NamedInteraction Plain Empty CoinType Coin Empty.elim Empty.elim Claim View Unit)
+    (names : NamedInteraction Plain Empty CoinType Coin Empty.elim Empty.elim Claim View Output)
     (drawing : Drawing CoinType Coin) (world : QueryImpl prim (StateT τ ProbComp)) (start : τ)
     (classes : List (Key × (ι → Bool))) (valid : Claim → Prop) :
     let committed := (Provider.trivial prim Plain CoinType Coin).committed most names drawing
@@ -280,7 +283,7 @@ end
 
 @[expose] public section
 
-variable {ι τ : Type} {prim : OracleSpec.{0, 0} ι} {Plain Claim View : Type}
+variable {ι τ : Type} {prim : OracleSpec.{0, 0} ι} {Plain Claim View Output : Type}
   [DecidableEq Plain] [DecidableEq Claim] [∀ type, SampleableType (Coin type)]
 
 /-- A player of the trivial provider's game that gives no commitment, no opening and the
@@ -296,7 +299,7 @@ def Provider.trivialGameIdle (most : Empty → Nat) (messages openings : Nat)
 carrying, and to the trivial provider's game, whose built player asks nothing. The bound is the
 ideal advantage. -/
 noncomputable def Provider.trivialCommittedRoute (most : Empty → Nat)
-    (names : NamedInteraction Plain Empty CoinType Coin Empty.elim Empty.elim Claim View Unit)
+    (names : NamedInteraction Plain Empty CoinType Coin Empty.elim Empty.elim Claim View Output)
     (drawing : Drawing CoinType Coin) (world : QueryImpl prim (StateT τ ProbComp)) (start : τ)
     (classes : List (Key × (ι → Bool))) (valid : Claim → Prop) (messages openings : Nat) :
     Route ((Provider.trivial prim Plain CoinType Coin).committed most names drawing world start
@@ -321,7 +324,7 @@ with no oracle message, by the route of the line and then the route of the commi
 the ideal game and the trivial provider's game. -/
 noncomputable def Provider.trivialTransfer {Bytes : Type} [DecidableEq Bytes]
     (most : Empty → Nat)
-    (names : NamedInteraction Plain Empty CoinType Coin Empty.elim Empty.elim Claim View Unit)
+    (names : NamedInteraction Plain Empty CoinType Coin Empty.elim Empty.elim Claim View Output)
     (line : Line Claim (Heard Plain Empty Empty.elim) Bytes) (drawing : Drawing CoinType Coin)
     (world : QueryImpl prim (StateT τ ProbComp)) (start : τ)
     (classes : List (Key × (ι → Bool))) (valid : Claim → Prop) (messages openings : Nat) :
@@ -338,7 +341,7 @@ end
 
 public section
 
-variable {ι τ : Type} {prim : OracleSpec.{0, 0} ι} {Plain Claim View : Type}
+variable {ι τ : Type} {prim : OracleSpec.{0, 0} ι} {Plain Claim View Output : Type}
   [DecidableEq CoinType] [DecidableEq Plain] [DecidableEq Claim]
   [∀ type, SampleableType (Coin type)]
 
@@ -347,13 +350,13 @@ provider.** From a round-by-round record of the interaction at payloads, the non
 game of the compiled interaction is bounded by the number of cells and blocks times the ratio
 of the drawing and the largest error of a block. -/
 theorem Provider.trivial_bounded {Bytes : Type} [DecidableEq Bytes] (most : Empty → Nat)
-    (names : NamedInteraction Plain Empty CoinType Coin Empty.elim Empty.elim Claim View Unit)
+    (names : NamedInteraction Plain Empty CoinType Coin Empty.elim Empty.elim Claim View Output)
     (line : Line Claim (Heard Plain Empty Empty.elim) Bytes) (drawing : Drawing CoinType Coin)
     (world : QueryImpl prim (StateT τ ProbComp)) (start : τ)
     (classes : List (Key × (ι → Bool))) (valid : Claim → Prop)
     {error : Claim → Path (Heard Plain Empty (Salted (fun _ => Unit) Empty.elim)) CoinType Coin →
       ENNReal}
-    (sound : RoundByRound (names.ideal (fun _ => Unit) fun label => label.elim)
+    (sound : RoundByRound (names.acceptance.ideal (fun _ => Unit) fun label => label.elim)
       (fun claim (_ : Unit) => valid claim) (fun _ (_ : Unit) => True)
       (Backward.unit _ CoinType Coin Claim) error)
     (blocks : Nat)

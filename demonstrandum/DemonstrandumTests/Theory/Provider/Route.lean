@@ -208,8 +208,9 @@ theorem whole_bounded {ι τ Bytes : Type} [DecidableEq Bytes] (prim : OracleSpe
         (whole F) line drawing world start classes same).bounded
       fun budget => ((budget cells + 1 : Nat) : ENNReal) *
         (drawing.ratio * ((1 : ENNReal) / Fintype.card F)) :=
-  Provider.trivial_bounded _ (whole F) line drawing world start classes same (sound F) 1
-    (oneBlock F) _ fun _ _ => le_rfl
+  Provider.trivial_bounded _ (whole F) line drawing world start classes same
+    ((NamedInteraction.acceptance_unit (whole F)).symm ▸ sound F) 1 (oneBlock F) _
+    fun _ _ => le_rfl
 
 end
 

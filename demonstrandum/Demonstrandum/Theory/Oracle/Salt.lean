@@ -75,25 +75,64 @@ section Unsalted
 variable {Plain Label CoinType : Type} {Coin : CoinType → Type} {Position Reply : Label → Type}
   {View : Type} {Salt Payload : Label → Type}
 
+/-- Handles in sequence through a map of handles are each part through the map. -/
+theorem Handles.mapHandle_append {Handle Other : Label → Type}
+    (change : ∀ label, Handle label → Other label) (table more : Handles Label Handle) :
+    Handles.mapHandle change (table ++ more) =
+      Handles.mapHandle change table ++ Handles.mapHandle change more :=
+  List.map_append
+
+/-- A map of handles keeps the number of handles. -/
+theorem Handles.length_mapHandle {Handle Other : Label → Type}
+    (change : ∀ label, Handle label → Other label) (table : Handles Label Handle) :
+    (Handles.mapHandle change table).length = table.length :=
+  List.length_map _
+
+/-- A heard value through a map of handles is given the name that it is given before. -/
+theorem Heard.named_mapHandle {Handle Other : Label → Type}
+    (change : ∀ label, Handle label → Other label) (message : Heard Plain Label Handle)
+    (name : Nat) : (Heard.mapHandle change message).named name = message.named name := by
+  cases message <;> rfl
+
+/-- The handle of a heard value through a map of handles is its handle through the map. -/
+theorem Heard.handles_mapHandle {Handle Other : Label → Type}
+    (change : ∀ label, Handle label → Other label) (message : Heard Plain Label Handle) :
+    Heard.handles [Heard.mapHandle change message] =
+      Handles.mapHandle change (Heard.handles [message]) := by
+  cases message <;> rfl
+
+/-- A map of handles that is one-to-one at each label is one-to-one on heard values. -/
+theorem Heard.mapHandle_injective {Handle Other : Label → Type}
+    {change : ∀ label, Handle label → Other label}
+    (injective : ∀ label, Function.Injective (change label)) :
+    Function.Injective (Heard.mapHandle (Plain := Plain) change) := by
+  rintro (first | ⟨label, first⟩) (second | ⟨other, second⟩) same
+  · cases same; rfl
+  · cases same
+  · cases same
+  · simp only [Heard.mapHandle, Heard.oracle.injEq] at same
+    obtain ⟨rfl, same⟩ := same
+    rw [injective label (eq_of_heq same)]
+
 /-- Leaving the salts out of handles in sequence leaves them out of each part. -/
 theorem Handles.unsalted_append (table more : Handles Label (Salted Salt Payload)) :
     Handles.unsalted (table ++ more) = Handles.unsalted table ++ Handles.unsalted more :=
-  List.map_append
+  Handles.mapHandle_append _ table more
 
 /-- Leaving the salts out keeps the number of handles. -/
 theorem Handles.length_unsalted (table : Handles Label (Salted Salt Payload)) :
     (Handles.unsalted table).length = table.length :=
-  List.length_map _
+  Handles.length_mapHandle _ table
 
 /-- A heard value with no salt is given the name that it is given with its salt. -/
 theorem Heard.named_unsalted (message : Heard Plain Label (Salted Salt Payload)) (name : Nat) :
-    (Heard.unsalted message).named name = message.named name := by
-  cases message <;> rfl
+    (Heard.unsalted message).named name = message.named name :=
+  Heard.named_mapHandle _ message name
 
 /-- The handle of a heard value with no salt is its handle with no salt. -/
 theorem Heard.handles_unsalted (message : Heard Plain Label (Salted Salt Payload)) :
-    Heard.handles [Heard.unsalted message] = Handles.unsalted (Heard.handles [message]) := by
-  cases message <;> rfl
+    Heard.handles [Heard.unsalted message] = Handles.unsalted (Heard.handles [message]) :=
+  Heard.handles_mapHandle _ message
 
 /-- A hearing process at names positioned at salted payloads, after a path, is positioned at
 some handles; positioned at the handles with no salt, it is, after the path with no salt,
@@ -172,21 +211,67 @@ theorem Hearing.prEvent_block_positioned_unsalted [∀ type, SampleableType (Coi
 variable [DecidableEq Label]
 
 /-- A query at a name, asked of the handle at that position and answered by reading the
-payload, has the answer at the salted handles that it has at the handles with no salt. -/
-theorem reads_byPosition_unsalted
+payload, has the same answer at handles through a map of salted payloads whose payloads read
+as the payloads before it. -/
+theorem reads_byPosition_mapHandle {Salt' Payload' : Label → Type}
     (read : (label : Label) → Payload label → Position label → Reply label)
+    (read' : (label : Label) → Payload' label → Position label → Reply label)
+    (change : ∀ label, Salted Salt Payload label → Salted Salt' Payload' label)
+    (commutes : ∀ label handle position,
+      read' label (change label handle).2 position = read label handle.2 position)
     (table : Handles Label (Salted Salt Payload))
     (asked : (label : Label) × Name Label label × Position label) :
-    simulateQ (reads read) (byPosition (Reply := Reply) table asked).run =
-      simulateQ (reads read) (byPosition (Reply := Reply) (Handles.unsalted table) asked).run := by
+    simulateQ (reads read') (byPosition (Reply := Reply) (Handles.mapHandle change table) asked).run =
+      simulateQ (reads read) (byPosition (Reply := Reply) table asked).run := by
   obtain ⟨label, name, position⟩ := asked
-  simp only [byPosition, Handles.unsalted, List.getElem?_map]
+  simp only [byPosition, Handles.mapHandle, List.getElem?_map]
   rcases table[name]? with _ | ⟨other, handle⟩
   · rfl
   · by_cases same : other = label
     · subst same
-      simp [reads]
+      simp [reads, commutes]
     · simp [same]
+
+/-- A process that asks names, with its queries asked of the handles at their positions and
+answered by reading the payloads, gives the same at handles through a map of salted payloads
+whose payloads read as the payloads before it. -/
+theorem simulateQ_reads_byPosition_mapHandle {Salt' Payload' : Label → Type}
+    (read : (label : Label) → Payload label → Position label → Reply label)
+    (read' : (label : Label) → Payload' label → Position label → Reply label)
+    (change : ∀ label, Salted Salt Payload label → Salted Salt' Payload' label)
+    (commutes : ∀ label handle position,
+      read' label (change label handle).2 position = read label handle.2 position)
+    (table : Handles Label (Salted Salt Payload)) {Result : Type}
+    (computation : OracleComp (Queries Label (Name Label) Position Reply) Result) :
+    simulateQ (reads read') (simulateQ (byPosition (Handles.mapHandle change table))
+        computation).run =
+      simulateQ (reads read) (simulateQ (byPosition table) computation).run := by
+  induction computation using OracleComp.inductionOn with
+  | pure value => rfl
+  | query_bind asked continuation same =>
+    simp only [simulateQ_bind, simulateQ_spec_query, OptionT.run_bind, Option.elimM,
+      reads_byPosition_mapHandle read read' change commutes table asked]
+    refine bind_congr fun found => ?_
+    cases found with
+    | none => rfl
+    | some reply => exact same reply
+
+/-- The ideal interaction at handles through a map of salted payloads, whose payloads read as
+the payloads before it, accepts an output where the ideal interaction accepts it at the handles
+before the map. -/
+theorem NamedInteraction.accepts_ideal_mapHandle {Claim Output : Type} {Salt' Payload' : Label → Type}
+    (names : NamedInteraction Plain Label CoinType Coin Position Reply Claim View Output)
+    (read : (label : Label) → Payload label → Position label → Reply label)
+    (read' : (label : Label) → Payload' label → Position label → Reply label)
+    (change : ∀ label, Salted Salt Payload label → Salted Salt' Payload' label)
+    (commutes : ∀ label handle position,
+      read' label (change label handle).2 position = read label handle.2 position)
+    (claim : Claim) (view : View) (table : Handles Label (Salted Salt Payload)) (output : Output) :
+    (names.ideal Salt' read').accepts claim (view, Handles.mapHandle change table) output ↔
+      (names.ideal Salt read).accepts claim (view, table) output := by
+  simp only [NamedInteraction.ideal, AskingInteraction.answered, NamedInteraction.over,
+    decideWith, OptionT.run_mk, simulateQ_map]
+  rw [simulateQ_reads_byPosition_mapHandle read read' change commutes]
 
 /-- A process that asks names, with its queries asked of the handles at their positions and
 answered by reading the payloads, gives at the salted handles what it gives at the handles
@@ -196,16 +281,9 @@ theorem simulateQ_reads_byPosition_unsalted
     (table : Handles Label (Salted Salt Payload)) {Result : Type}
     (computation : OracleComp (Queries Label (Name Label) Position Reply) Result) :
     simulateQ (reads read) (simulateQ (byPosition table) computation).run =
-      simulateQ (reads read) (simulateQ (byPosition (Handles.unsalted table)) computation).run := by
-  induction computation using OracleComp.inductionOn with
-  | pure value => rfl
-  | query_bind asked continuation same =>
-    simp only [simulateQ_bind, simulateQ_spec_query, OptionT.run_bind, Option.elimM,
-      reads_byPosition_unsalted read table asked]
-    refine bind_congr fun found => ?_
-    cases found with
-    | none => rfl
-    | some reply => exact same reply
+      simulateQ (reads read) (simulateQ (byPosition (Handles.unsalted table)) computation).run :=
+  (simulateQ_reads_byPosition_mapHandle read read (Salt := Salt) (Salt' := fun _ => Unit)
+    (fun _ handle => ((), handle.2)) (fun _ _ _ => rfl) table computation).symm
 
 /-- The ideal interaction at salted payloads accepts an output where the one with no salt
 accepts it at the handles with no salt. -/
@@ -214,10 +292,9 @@ theorem NamedInteraction.accepts_ideal_unsalted {Claim Output : Type}
     (read : (label : Label) → Payload label → Position label → Reply label) (claim : Claim)
     (view : View) (table : Handles Label (Salted Salt Payload)) (output : Output) :
     (names.ideal Salt read).accepts claim (view, table) output ↔
-      (names.ideal (fun _ => Unit) read).accepts claim (view, Handles.unsalted table) output := by
-  simp only [NamedInteraction.ideal, AskingInteraction.answered, NamedInteraction.over,
-    decideWith, OptionT.run_mk, simulateQ_map]
-  rw [simulateQ_reads_byPosition_unsalted]
+      (names.ideal (fun _ => Unit) read).accepts claim (view, Handles.unsalted table) output :=
+  (names.accepts_ideal_mapHandle read read (Salt := Salt) (Salt' := fun _ => Unit) (fun _ handle => ((), handle.2))
+    (fun _ _ _ => rfl) claim view table output).symm
 
 end Unsalted
 

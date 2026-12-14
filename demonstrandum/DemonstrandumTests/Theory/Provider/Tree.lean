@@ -2,6 +2,7 @@ module
 
 public import Demonstrandum.Theory.Provider.Tree
 public import Demonstrandum.Theory.Provider.Extracting
+public import Demonstrandum.Theory.Provider.Ideal
 public import DemonstrandumTests.Theory.Provider
 
 /-!
@@ -17,8 +18,10 @@ commitment, and not the honest table; under a hash that hashes two leaves alike,
 opening passes the check, which is what the loss of the provider's theorem charges.
 
 The deployed routes of the point shape and of the folding shape at the tree provider, with the
-transfer of a provider all of whose labels extract and the provider's theorem as terms. Two
-tree providers over one hash as one provider, with its law.
+transfer of a provider all of whose labels extract and the provider's theorem as terms; the
+values heard by the two compiled shapes, from the general bound; and the folding shape's route
+from evidence at an ideal game whose payloads are lists of bits. Two tree providers over one
+hash as one provider, with its law.
 -/
 
 namespace DemonstrandumTests.Theory.Provider.Tree
@@ -213,15 +216,11 @@ abbrev PointContext : Type := Bool × List (Heard Opening Unit fun _ => Digest)
 /-- No path of the point shape compiled at the tree provider hears more than two values: the
 commitment and the opening. -/
 theorem pointHeardTwo (claim : Bool) :
-    (((treeProvider Unit).compile (fun _ => 1) (point Opening)).hearing claim).heardAtMost 2 := by
-  intro message
-  cases message with
-  | plain value => simp [Hearing.positioned, Hearing.bind, Hearing.heardAtMost, Heard.named]
-  | oracle label digest =>
-    simp [Hearing.positioned, Hearing.bind, Hearing.heardAtMost, Heard.named, Heard.handles,
-      Hearing.reading, plainOnly, Hearing.map, hearList_succ, hearList_zero, hearEach]
-    intro _ opening
-    cases opening <;> simp [Hearing.heardAtMost, Hearing.map]
+    (((treeProvider Unit).compile (fun _ => 1) (point Opening)).hearing claim).heardAtMost 2 :=
+  Provider.tree_compile_heardAtMost _ _ _ (point Opening) 1 1
+    (fun _ message => by
+      rcases message with _ | _ <;> first | trivial | exact fun _ => trivial) (fun _ => le_rfl)
+    claim
 
 /-- The transfer at the tree provider and the point shape. -/
 noncomputable def pointTransfer {Bytes : Type} [DecidableEq Bytes]
@@ -243,7 +242,7 @@ noncomputable def pointTheorem (drawing : Drawing Unit Positions) :
     ProviderTheorem (treeProvider Unit) PointContext (fun _ => 1) 2 1 drawing
       TreeSpec.randomOracle ∅ (treeClasses Bool Digest) :=
   Provider.treeTheorem (OpeningFormat.self Bool Digest) (layout Unit) PointContext (fun _ => 1) 2
-    drawing 1 2 (fun _ => le_rfl) (fun _ => le_rfl)
+    drawing 1 2 (fun _ => le_rfl) (fun _ _ => le_rfl)
 
 -- The loss is a function of the budget: with no query of the hash, no declaration and no
 -- commitment it is nothing; with one commitment opened once at depth two, the check's three
@@ -274,45 +273,25 @@ instance foldCoinSampleable : ∀ type, SampleableType (FoldCoin type)
 /-- The context of the tree provider's game at the folding shape. -/
 abbrev FoldContext : Type := Unit × List (Heard Opening (Fin 2) fun _ => Digest)
 
-/-- The opening phase of the folding shape at its two commitments hears four values. -/
-theorem foldingOpeningHeard {Transcript : Type} (transcript : Transcript)
-    (handles : Handles (Fin 2) fun _ => Digest) (two : handles.length = 2) :
-    ((((treeProvider (Fin 2) (Coin := FoldCoin)).opening handles fun _ => 2).reading
-      (plainOnly (Label := Fin 2) (Com := fun _ => Digest))).map
-        fun opened => (transcript, opened)).heardAtMost 4 := by
-  refine Hearing.heardAtMost_map _ _ _ (Hearing.heardAtMost_reading _ _ _ ?_)
-  have bound := hearEach_heardAtMost (Message := Opening) (Coin := FoldCoin)
-    (handles.map fun handle => (fun _ => 2) handle.1)
-  have total : (handles.map fun handle => (fun _ => 2) handle.1).sum = 4 := by
-    rw [List.map_const', two]
-    rfl
-  rw [total] at bound
-  exact bound
+/-- The folding shape hears at most two values: its two commitments. -/
+theorem foldingHeardTwo (claim : Unit) : ((folding Opening).hearing claim).heardAtMost 2 := by
+  rintro (_ | ⟨label, _⟩)
+  · trivial
+  · dsimp only
+    split
+    · rintro _ (_ | ⟨other, _⟩)
+      · trivial
+      · dsimp only
+        split <;> first | trivial | exact fun _ => trivial
+    · trivial
 
 /-- No path of the folding shape compiled at the tree provider, at two queries of each label,
 hears more than six values: the two commitments and two openings of each. -/
 theorem foldingHeardSix (claim : Unit) :
     (((treeProvider (Fin 2)).compile (fun _ => 2) (folding Opening)).hearing claim).heardAtMost
-      6 := by
-  intro first
-  cases first with
-  | plain value => trivial
-  | oracle label digest =>
-    change ((Hearing.positioned [(⟨label, digest⟩ : (_ : Fin 2) × Digest)]
-      (if label = 0 then _ else .reject)).bind
-      _).heardAtMost 5
-    split
-    · intro bit second
-      cases second with
-      | plain value => trivial
-      | oracle other digest' =>
-        change ((Hearing.positioned [(⟨label, digest⟩ : (_ : Fin 2) × Digest), ⟨other, digest'⟩]
-          (if other = 1 then _ else .reject)).bind _).heardAtMost 4
-        split
-        · intro position
-          exact foldingOpeningHeard _ _ rfl
-        · trivial
-    · trivial
+      6 :=
+  Provider.tree_compile_heardAtMost _ _ _ (folding Opening) 2 2 foldingHeardTwo
+    (fun _ => le_rfl) claim
 
 /-- **The deployed route at the tree provider and the folding shape.** The transfer and the
 provider's theorem, at two queries of each label and depth two, are terms. -/
@@ -331,7 +310,33 @@ noncomputable def foldingDeployed {Bytes : Type} [DecidableEq Bytes]
       drawing TreeSpec.randomOracle ∅ (treeClasses Bool Digest) valid)
     evidence
     (Provider.treeTheorem (OpeningFormat.self Bool Digest) (layout (Fin 2)) FoldContext
-      (fun _ => 2) 6 drawing 2 2 (fun _ => le_rfl) (fun _ => le_rfl))
+      (fun _ => 2) 6 drawing 2 2 (fun _ => le_rfl) (fun _ _ => le_rfl))
+
+/-- A list of bits read at a position: the bit there, and false beyond the list. -/
+def readList (_ : Fin 2) (bits : List Bool) (position : Fin 4) : Bool := bits.getD position false
+
+/-- A vector of the tree read as the list of its bits is read as the tree provider reads it. -/
+theorem readList_ofFn (label : Fin 2) (vector : Fin 4 → Bool) (position : Fin 4) :
+    readList label (List.ofFn vector) position = (treeProvider (Fin 2) (Coin := FoldCoin)).read
+      label vector position := by
+  simp only [readList, List.getD_eq_getElem?_getD, List.getElem?_ofFn, position.isLt]
+  rfl
+
+/-- **The deployed route at the folding shape from evidence at an ideal game of lists.** The
+ideal game of the shape whose payloads are lists of bits, read at a position, and salted with
+the tree provider's whole salted payload, carries evidence to the provider's ideal game: the
+vector of a tree is the list of its bits. A list of another length is the payload of no
+vector, so the map is not onto. -/
+noncomputable def foldingDeployedFromLists {Bytes : Type} [DecidableEq Bytes]
+    (line : Line Unit (Heard Opening (Fin 2) fun _ => Digest) Bytes)
+    (drawing : Drawing Bool FoldCoin) (valid : Unit → Prop) {targets : List Game}
+    (evidence : Route ((folding Opening).idealGame
+      (Salted (fun _ => Digest) fun _ => Fin 4 → Bool) readList drawing valid) targets) :
+    Route ((treeProvider (Fin 2)).nonInteractive (fun _ => 2) (folding Opening) line drawing
+      TreeSpec.randomOracle ∅ (treeClasses Bool Digest) valid) (targets ++ [] ++ []) :=
+  foldingDeployed line drawing valid
+    (((treeProvider (Fin 2)).payloadRoute (folding Opening) readList (fun _ => List.ofFn)
+      readList_ofFn drawing valid).substitute evidence)
 
 /-! ## Two tree providers over one hash -/
 

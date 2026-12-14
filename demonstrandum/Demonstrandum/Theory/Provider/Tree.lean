@@ -1,5 +1,6 @@
 module
 
+public import Demonstrandum.Theory.Provider.Compile
 public import Demonstrandum.Theory.Provider.Opens
 
 /-!
@@ -28,9 +29,15 @@ there, then the position zero, as many as the bound (`treeOpenings`). Its law ho
 
 The provider's theorem (`Provider.treeTheorem`) is a route from its game at one opening to no
 problem, with a loss in the player's budget (`treeLoss`) under the hash drawn as it is asked.
+Its depth is bounded only at the labels that are opened at all: a label with no opening is not
+checked, so a layout may give a label as deep a tree as its length needs.
 A path verified against a root agrees with the tree extracted at the declaration of the root
 unless two entries of the log collide, or a draw of the hash gives a digest already noted: a
 root declared, or a child of a node hashed before (`TreeKept`).
+
+The opening phase hears at most the bound of each label at each commitment, so an interaction
+compiled at the provider hears at most its own values and that many openings of each handle
+that it heard (`Provider.tree_compile_heardAtMost`).
 
 SKELETON: real for the provider, its law, the loss, the invariant and the theorem's route. The
 bound of the provider's game is the hole `provider.tree`.
@@ -582,6 +589,38 @@ theorem Provider.tree_hearsFirst {Leaf Digest Plain Label : Type} {Position Repl
       most).HearsFirst :=
   hearEach_hearsFirst _
 
+/-- The opening phase of the tree provider at the commitments of at most `count` handles, at a
+bound of at most `width` openings of each label, hears at most `count * width` values. -/
+theorem Provider.tree_opening_heardAtMost {Leaf Digest Plain Label : Type}
+    {Position Reply : Label → Type} [DecidableEq Digest] [DecidableEq Label] [Inhabited Leaf]
+    (format : OpeningFormat Plain Leaf Digest) (layout : TreeLayout Label Position Reply Leaf)
+    {CoinType : Type} {Coin : CoinType → Type} (handles : Handles Label fun _ => Digest)
+    (most : Label → Nat) (count width : Nat) (narrow : ∀ label, most label ≤ width)
+    (few : handles.length ≤ count) :
+    ((Provider.tree format layout (CoinType := CoinType) (Coin := Coin)).opening handles
+      most).heardAtMost (count * width) := by
+  refine Hearing.heardAtMost_mono _ _ _ (hearEach_heardAtMost _) ?_
+  have summed := List.sum_le_length_nsmul (handles.map fun handle => most handle.1) width
+    (by simpa using fun _ label _ _ same => same ▸ narrow label)
+  rw [List.length_map, smul_eq_mul] at summed
+  exact summed.trans (Nat.mul_le_mul_right width few)
+
+/-- **The values heard by an interaction compiled at the tree provider.** An interaction at
+names that hears at most `count` values, compiled at a bound of at most `width` openings of
+each label, hears at most `count + count * width` values: at most `count` handles are heard. -/
+theorem Provider.tree_compile_heardAtMost {Leaf Digest Plain Label : Type}
+    {Position Reply : Label → Type} [DecidableEq Digest] [DecidableEq Label] [Inhabited Leaf]
+    (format : OpeningFormat Plain Leaf Digest) (layout : TreeLayout Label Position Reply Leaf)
+    {CoinType : Type} {Coin : CoinType → Type} {Claim View Output : Type} (most : Label → Nat)
+    (names : NamedInteraction Plain Label CoinType Coin Position Reply Claim View Output)
+    (count width : Nat) (heard : ∀ claim, (names.hearing claim).heardAtMost count)
+    (narrow : ∀ label, most label ≤ width) (claim : Claim) :
+    (((Provider.tree format layout (CoinType := CoinType) (Coin := Coin)).compile most
+      names).hearing claim).heardAtMost (count + count * width) :=
+  Provider.compile_heardAtMost _ most names count (count * width) heard
+    (fun handles few => Provider.tree_opening_heardAtMost format layout handles most count width
+      narrow few) claim
+
 /-! ## The provider's theorem -/
 
 section Theorem
@@ -653,8 +692,9 @@ variable [DecidableEq Leaf] [DecidableEq Digest] [DecidableEq Plain] [DecidableE
 
 set_option warn.sorry false in
 /-- **The bound of the tree provider's game.** At one opening, under the hash drawn as it is
-asked, with at most `width` queries of each label and depth at most `height`, the player's
-advantage is at most the loss in its budget.
+asked, with at most `width` queries of each label and depth at most `height` at each label that
+is opened at all, the player's advantage is at most the loss in its budget. A label with no
+opening is not checked, so its depth costs nothing.
 
 HOLE(provider.tree): the potential argument of the binding of a commitment package, over the
 state of the hash, with the invariant `TreeKept` and the potential `treePotential`. Each query
@@ -666,7 +706,8 @@ the leaf that the table answers is the leaf extracted there. -/
 theorem Provider.tree_bounded (format : OpeningFormat Plain Leaf Digest)
     (layout : TreeLayout Label Position Reply Leaf) (Context : Type) [DecidableEq Context]
     (most : Label → Nat) (messages : Nat) (drawing : Drawing CoinType Coin) (width height : Nat)
-    (narrow : ∀ label, most label ≤ width) (shallow : ∀ label, layout.depth label ≤ height) :
+    (narrow : ∀ label, most label ≤ width)
+    (shallow : ∀ label, 0 < most label → layout.depth label ≤ height) :
     ((Provider.tree format layout (CoinType := CoinType) (Coin := Coin)).game Context most
       messages 1 drawing (TreeHash Leaf Digest).randomOracle ∅ (treeClasses Leaf Digest)).bounded
       (treeLoss Digest messages width height) :=
@@ -677,7 +718,8 @@ route from its game to no problem, with the loss in the player's budget. -/
 noncomputable def Provider.treeTheorem (format : OpeningFormat Plain Leaf Digest)
     (layout : TreeLayout Label Position Reply Leaf) (Context : Type) [DecidableEq Context]
     (most : Label → Nat) (messages : Nat) (drawing : Drawing CoinType Coin) (width height : Nat)
-    (narrow : ∀ label, most label ≤ width) (shallow : ∀ label, layout.depth label ≤ height) :
+    (narrow : ∀ label, most label ≤ width)
+    (shallow : ∀ label, 0 < most label → layout.depth label ≤ height) :
     ProviderTheorem (Provider.tree format layout (CoinType := CoinType) (Coin := Coin)) Context
       most messages 1 drawing (TreeHash Leaf Digest).randomOracle ∅ (treeClasses Leaf Digest) where
   problems := []

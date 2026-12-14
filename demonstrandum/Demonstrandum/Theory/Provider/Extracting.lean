@@ -70,7 +70,7 @@ end Split
 section Players
 
 variable {ι τ : Type} {prim : OracleSpec.{0, 0} ι} {Plain Label CoinType : Type}
-  {Coin : CoinType → Type} {Position Reply Com Payload : Label → Type} {Claim View : Type}
+  {Coin : CoinType → Type} {Position Reply Com Payload : Label → Type} {Claim View Output : Type}
   [DecidableEq Label] [DecidableEq Plain] [DecidableEq Claim] [∀ label, DecidableEq (Com label)]
   [∀ type, SampleableType (Coin type)]
 
@@ -88,7 +88,7 @@ extracted at the log at which it was first seen; it gives the resolved values up
 of the interaction, which it walks with the cells of the ideal game. -/
 def Provider.extractingIdeal
     (extract : (label : Label) → Com label → QueryLog prim → Payload label)
-    (names : NamedInteraction Plain Label CoinType Coin Position Reply Claim View Unit)
+    (names : NamedInteraction Plain Label CoinType Coin Position Reply Claim View Output)
     (read : (label : Label) → Payload label → Position label → Reply label)
     (drawing : Drawing CoinType Coin) (messages : Nat)
     (world : QueryImpl prim (StateT τ ProbComp)) (start : τ)
@@ -145,7 +145,7 @@ def drawsBeside {κ K Seed : Type} {others : OracleSpec.{0, 0} κ} {α : Type}
 
 /-- The walk of the interaction along heard values to its end, with the seeds of a table of
 the player's own. -/
-def ownSplit (names : NamedInteraction Plain Label CoinType Coin Position Reply Claim View Unit)
+def ownSplit (names : NamedInteraction Plain Label CoinType Coin Position Reply Claim View Output)
     (drawing : Drawing CoinType Coin) (claim : Claim) (heard : List (Heard Plain Label Com)) :
     StateT (Cells Claim (Heard Plain Label Com) drawing.Seed).QueryCache ProbComp
       (Option ((View × Handles Label Com) × List (Heard Plain Label Com) ×
@@ -168,7 +168,7 @@ def declareAll {Context Seed : Type} (messages : Nat) (heard : List (Heard Plain
 player's own, and the cell is answered by the provider's game where it is a cell of the opening
 phase (`openingCell`), and from the table otherwise. -/
 def extractingCell
-    (names : NamedInteraction Plain Label CoinType Coin Position Reply Claim View Unit)
+    (names : NamedInteraction Plain Label CoinType Coin Position Reply Claim View Output)
     (drawing : Drawing CoinType Coin) (messages : Nat)
     (key : Claim × List (Heard Plain Label Com))
     (table : (Cells Claim (Heard Plain Label Com) drawing.Seed).QueryCache) :
@@ -193,7 +193,7 @@ interaction is walked with a table of the player's own, and the cell is answered
 provider's game where it is a cell of the opening phase (`openingCell`), and from the table
 otherwise. -/
 def Provider.extractingHandler
-    (names : NamedInteraction Plain Label CoinType Coin Position Reply Claim View Unit)
+    (names : NamedInteraction Plain Label CoinType Coin Position Reply Claim View Output)
     (drawing : Drawing CoinType Coin) (messages : Nat) :
     QueryImpl ((unifSpec + prim) + Cells Claim (Heard Plain Label Com) drawing.Seed)
       (StateT (Cells Claim (Heard Plain Label Com) drawing.Seed).QueryCache
@@ -213,7 +213,7 @@ def Provider.extractingHandler
 handler, and then what the opening phase heard after the end of the interaction among the
 first `messages` values (`openingOutput`). -/
 def Provider.extractingGame
-    (names : NamedInteraction Plain Label CoinType Coin Position Reply Claim View Unit)
+    (names : NamedInteraction Plain Label CoinType Coin Position Reply Claim View Output)
     (drawing : Drawing CoinType Coin) (messages : Nat)
     (player : Unit → OracleComp ((unifSpec + prim) + Cells Claim (Heard Plain Label Com)
       drawing.Seed) (Claim × List (Heard Plain Label Com) × Unit)) :
@@ -278,7 +278,7 @@ end Counts
 section Within
 
 variable {ι τ : Type} {prim : OracleSpec.{0, 0} ι} {Plain Label CoinType : Type}
-  {Coin : CoinType → Type} {Position Reply Com Payload : Label → Type} {Claim View : Type}
+  {Coin : CoinType → Type} {Position Reply Com Payload : Label → Type} {Claim View Output : Type}
   [DecidableEq Label] [DecidableEq Plain] [DecidableEq Claim] [∀ label, DecidableEq (Com label)]
   [∀ type, SampleableType (Coin type)]
 
@@ -311,7 +311,7 @@ theorem isQueryBoundP_declareAll_zero {Context Seed : Type} (messages : Nat)
 as often as its declarations do, and once more where it counts the cells of the provider's
 game. -/
 theorem isQueryBoundP_extractingCell
-    (names : NamedInteraction Plain Label CoinType Coin Position Reply Claim View Unit)
+    (names : NamedInteraction Plain Label CoinType Coin Position Reply Claim View Output)
     (drawing : Drawing CoinType Coin) (messages : Nat)
     (key : Claim × List (Heard Plain Label Com))
     (table : (Cells Claim (Heard Plain Label Com) drawing.Seed).QueryCache)
@@ -337,7 +337,7 @@ theorem isQueryBoundP_extractingCell
 times for each query of the given player in a class of the committed game, where each step
 of the handler keeps to that. -/
 theorem isQueryBoundP_extractingGame
-    (names : NamedInteraction Plain Label CoinType Coin Position Reply Claim View Unit)
+    (names : NamedInteraction Plain Label CoinType Coin Position Reply Claim View Output)
     (drawing : Drawing CoinType Coin) (messages : Nat)
     (player : Unit → OracleComp ((unifSpec + prim) + Cells Claim (Heard Plain Label Com)
       drawing.Seed) (Claim × List (Heard Plain Label Com) × Unit))
@@ -366,7 +366,7 @@ package: no more cells than the given player, at most `messages` declarations fo
 cells, and the primitive as the given player asks it. -/
 theorem Provider.extractingGame_within
     (P : Provider prim Plain Label CoinType Coin Position Reply Com Payload)
-    (names : NamedInteraction Plain Label CoinType Coin Position Reply Claim View Unit)
+    (names : NamedInteraction Plain Label CoinType Coin Position Reply Claim View Output)
     (most : Label → Nat) (messages : Nat) (drawing : Drawing CoinType Coin)
     (world : QueryImpl prim (StateT τ ProbComp)) (start : τ) (classes : List (Key × (ι → Bool)))
     (valid : Claim → Prop) (budget : Budget)
@@ -434,7 +434,7 @@ player. -/
 theorem Provider.extractingIdeal_within
     (P : Provider prim Plain Label CoinType Coin Position Reply Com Payload)
     (extract : (label : Label) → Com label → QueryLog prim → Payload label)
-    (names : NamedInteraction Plain Label CoinType Coin Position Reply Claim View Unit)
+    (names : NamedInteraction Plain Label CoinType Coin Position Reply Claim View Output)
     (most : Label → Nat) (messages : Nat) (drawing : Drawing CoinType Coin)
     (world : QueryImpl prim (StateT τ ProbComp)) (start : τ) (classes : List (Key × (ι → Bool)))
     (valid : Claim → Prop) (budget : Budget)
@@ -465,7 +465,7 @@ end Within
 section Route
 
 variable {ι τ : Type} {prim : OracleSpec.{0, 0} ι} {Plain Label CoinType : Type}
-  {Coin : CoinType → Type} {Position Reply Com Payload : Label → Type} {Claim View : Type}
+  {Coin : CoinType → Type} {Position Reply Com Payload : Label → Type} {Claim View Output : Type}
   [DecidableEq Label] [DecidableEq Plain] [DecidableEq Claim] [∀ label, DecidableEq (Com label)]
   [∀ label, DecidableEq (Payload label)] [∀ type, SampleableType (Coin type)]
 
@@ -487,7 +487,7 @@ theorem Provider.extracting_committed_le
     (P : Provider prim Plain Label CoinType Coin Position Reply Com Payload)
     (extract : (label : Label) → Com label → QueryLog prim → Payload label)
     (extracts : ∀ label, P.holding label = .extracts (extract label))
-    (names : NamedInteraction Plain Label CoinType Coin Position Reply Claim View Unit)
+    (names : NamedInteraction Plain Label CoinType Coin Position Reply Claim View Output)
     (most : Label → Nat) (messages : Nat)
     (atMost : ∀ claim, ((P.compile most names).hearing claim).heardAtMost messages)
     (hearsFirst : ∀ handles, (P.opening handles most).HearsFirst)
@@ -509,7 +509,7 @@ noncomputable def Provider.extractingRoute
     (P : Provider prim Plain Label CoinType Coin Position Reply Com Payload)
     (extract : (label : Label) → Com label → QueryLog prim → Payload label)
     (extracts : ∀ label, P.holding label = .extracts (extract label))
-    (names : NamedInteraction Plain Label CoinType Coin Position Reply Claim View Unit)
+    (names : NamedInteraction Plain Label CoinType Coin Position Reply Claim View Output)
     (most : Label → Nat) (messages : Nat)
     (atMost : ∀ claim, ((P.compile most names).hearing claim).heardAtMost messages)
     (hearsFirst : ∀ handles, (P.opening handles most).HearsFirst)
@@ -543,7 +543,7 @@ noncomputable def Provider.extractingTransfer {Bytes : Type} [DecidableEq Bytes]
     (P : Provider prim Plain Label CoinType Coin Position Reply Com Payload)
     (extract : (label : Label) → Com label → QueryLog prim → Payload label)
     (extracts : ∀ label, P.holding label = .extracts (extract label))
-    (names : NamedInteraction Plain Label CoinType Coin Position Reply Claim View Unit)
+    (names : NamedInteraction Plain Label CoinType Coin Position Reply Claim View Output)
     (most : Label → Nat) (messages : Nat)
     (atMost : ∀ claim, ((P.compile most names).hearing claim).heardAtMost messages)
     (hearsFirst : ∀ handles, (P.opening handles most).HearsFirst)
