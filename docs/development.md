@@ -173,7 +173,7 @@ The folders of `Quod`, each importing only the ones above it:
 | `Demonstrandum.Statement.Games` | the games of the properties over the code that a scheme holds, with the calling convention of the verifier: soundness, won by an acceptance of a false claim, completeness, the game in which the verifier does not reject a false claim, and a verifier that is total at a model |
 | `Demonstrandum.Statement.GoalStatement` | the statement of a goal of a scheme |
 | `Demonstrandum.Statement.Registry` | a request whose names of units carry their arguments, a registry from such a request to a set of whole models, the statement of a goal at every model of the set, admission (one relation, a known request and every model covering the goal), the statement with admission, and the statement of an approved assembly as that statement at the registry of its one model |
-| `Demonstrandum.Theory.Interaction` | a public-coin interaction as a hearing process over any heard values and coin types, a path, the drawing of a block's coins from one seed with its ratio, and the round-by-round notion with the backward maps of knowledge |
+| `Demonstrandum.Theory.Interaction` | a public-coin interaction as a hearing process over any heard values and coin types, a path, the drawing of a block's coins from one seed with its ratio, and the round-by-round notion with the backward maps of knowledge; a hearing process run with a speaker and a chooser of coins, with its path, and values heard in turn and in lists of given lengths, with bounds on the number of values heard |
 | `Demonstrandum.Theory.Interaction.Drawing` | drawing a single coin with the distribution of the corresponding sample |
 | `Demonstrandum.Theory.Interaction.Paths` | the lemmas of the values heard along a path: along a step that hears and one that draws, and along two paths in sequence |
 | `Demonstrandum.Bridge.Reading` | the strict readings of a process as a hearing and as a decision, each a map of monads in which every end with no result is a rejection or a failure; the interaction at names and at payloads of a hearer and a decision, including the law that a query resumes with its actual answer and the interaction at typed claims |
@@ -231,7 +231,8 @@ The folders of `Quod`, each importing only the ones above it:
 | `Demonstrandum.Theory.Provider.Route` | the route of a round-by-round record from the ideal game with no target, proved; the route of the line of a compiled interaction; the trivial provider's game has nothing to win, its theorem, its transfer and the deployed bound of an interaction with no oracle message; owed: the carrying of the committed game at the trivial provider onto the ideal game |
 | `Demonstrandum.Theory.Provider.Package` | the transfer of the provider of a commitment package, from the package's route with no hole of its own: its committed game is the package's, its game at one opening is the package's game of extraction, its route and transfer, and its theorem, which carries its game to the package's game of extraction |
 | `Demonstrandum.Theory.Provider.Extracting` | the transfer of a provider all of whose labels extract, whose opening phase hears before it draws a coin: the built player of the ideal game, which resolves each commitment to the payload extracted at the log at which it was first seen, and the built player of the provider's game at one opening, their budgets, the route and the transfer; owed: the bound of the route |
-| `Demonstrandum.Theory.Provider.Opens` | the law of the prover's side under the operations: the lift to a larger primitive keeps it, since the lifted provider commits and checks as the provider does under the answers restricted to its primitive; the sum of two providers that keep it keeps it, the left prover speaking until the left opening phase ends and the right one after it; a run of a hearing process with its path, which carries the step from one phase to the next |
+| `Demonstrandum.Theory.Provider.Opens` | the law of the prover's side under the operations: the lift to a larger primitive keeps it, since the lifted provider commits and checks as the provider does under the answers restricted to its primitive; the sum of two providers that keep it keeps it, the left prover speaking until the left opening phase ends and the right one after it; a check that verifies each item passes where each item does |
+| `Demonstrandum.Theory.Provider.Tree` | the provider of a binary hash tree over a hash of a leaf and of two digests, generic in the leaf and the depth of each label: a commitment is the root of the tree of a vector of leaves, the opening phase hears as many openings of each commitment as the bound of its label, the check recomputes each root from a leaf and its siblings and answers exactly the positions it verified, and each label extracts its vector from the log of the hash; the prover's law, proved; the provider's theorem at one opening under the hash drawn as it is asked, with its loss in the budget and its invariant; owed: the bound of its game |
 | `Demonstrandum.Theory.Commitment.Route` | the commitment route, from the committed game to the ideal game and the game of the package, and the route of a package from its non-interactive game |
 | `Demonstrandum.Theory.Commitment.Replay` | replays of a compiled interaction: from tables that hold one seed at a key and at the key with its payloads, the compiled replay is the ideal replay with the opening heard last |
 | `Demonstrandum.Theory.Commitment.Notes` | what the state of the hash notes: a commitment seen keeps its log, what taking note adds and keeps, resolving within the bound is attaching the payload extracted, and the decision at a table that answers as the payloads read |
@@ -281,11 +282,11 @@ Both proofs still depend on the shared scheme datum, which includes the prover.
 ### Open declarations
 
 A declaration of a library may be a hole. In that case its body is still open. [The list of
-holes](holes.md) names each one and gives the form and the check. It names nine now: three about projection on the class of descriptions, two about coins drawn from
+holes](holes.md) names each one and gives the form and the check. It names ten now: three about projection on the class of descriptions, two about coins drawn from
 slots, the bound of the transfer of the trivial provider, the bound of the transfer of a
-provider all of whose labels extract, and two about the line: the step of `coin` in the law of
-the line package, on which the equation of the wrapper's run rests, and the world's answer to a
-cell of the line.
+provider all of whose labels extract, the bound of the game of the provider of a binary hash
+tree, and two about the line: the step of `coin` in the law of the line package, on which the
+equation of the wrapper's run rests, and the world's answer to a cell of the line.
 
 ## Commands
 

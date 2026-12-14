@@ -23,7 +23,8 @@ of it (`Provider.commit`), and the plain values of the opening phase at the quer
 prover recorded (`Provider.respond`). Its law (`Provider.Opens`) is that, where the primitive
 answers as one function and distinct payloads have distinct commitments, an honest commitment
 and opening of payloads, at queries within the bound, pass the check with the payloads'
-answers, whatever coins the opening phase says.
+answers, whatever coins the opening phase says. The opening phase is run with the prover as
+its speaker (`Hearing.spoken`, in `Demonstrandum.Theory.Interaction`).
 
 The compiled interaction of a provider (`Provider.compile`) hears the interaction at
 commitments and then the opening phase, and decides from the checked table. Four providers
@@ -89,33 +90,6 @@ inductive Holding {ι : Type} (prim : OracleSpec.{0, 0} ι) (Com Payload : Type)
   | binds
 
 variable {CoinType : Type} {Coin : CoinType → Type}
-
-/-- A hearing process run with a speaker and a chooser of coins: at a heard value the value
-that the speaker says at the path so far, and at a coin the coin that the chooser gives. None
-where the speaker has nothing to say or the process rejects. `before` is the path so far. -/
-def Hearing.spoken {Message Transcript : Type}
-    (speak : Path Message CoinType Coin → Option Message)
-    (choose : Path Message CoinType Coin → (type : CoinType) → Coin type) :
-    Hearing Message CoinType Coin Transcript → Path Message CoinType Coin → Option Transcript
-  | .done transcript, _ => some transcript
-  | .reject, _ => none
-  | .hear next, before =>
-    match speak before with
-    | some message => (next message).spoken speak choose (before ++ [.heard message])
-    | none => none
-  | .coin type next, before =>
-    (next (choose before type)).spoken speak choose (before ++ [.coin type (choose before type)])
-
-/-- Where a path runs a hearing process to its end, the transcript and the rest of the path
-after the end; none where the path leaves the process or stops before its end. -/
-def Hearing.after [DecidableEq CoinType] {Message Transcript : Type} :
-    Hearing Message CoinType Coin Transcript → Path Message CoinType Coin →
-      Option (Transcript × Path Message CoinType Coin)
-  | .done transcript, rest => some (transcript, rest)
-  | .hear next, .heard message :: rest => (next message).after rest
-  | .coin type next, .coin said value :: rest =>
-    if same : said = type then (next (same ▸ value)).after rest else none
-  | _, _ => none
 
 /-- The provider of a kind of oracle message. `prim` is its primitive: a hash, or a setup
 drawn once beside a group. `Plain` is what the opening phase hears, which is what the
