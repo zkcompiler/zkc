@@ -65,10 +65,9 @@ private theorem plays_once :
   let held := (∅ : cells.QueryCache).cacheQuery index c
   have update : stateOf F [] []
       ((∅ : (Asked F →ₒ F).QueryCache).cacheQuery ((0, 0, 1, 0), (0, 0)) c) =
-      carry F ((), ((), held)) := by
-    unfold held index
-    rw [carry_eq, project_cacheQuery]
-    rfl
+      carry F held :=
+    congrArg (stateOf F [] [])
+      (OracleTable.project_store (cellOf F) (cellOf_injective F) ∅ _ c).symm
   dsimp only [Prod.map_fst, Prod.map_snd, id_eq, StateT.run'_eq]
   rw [update]
   by_cases zero : c = 0
