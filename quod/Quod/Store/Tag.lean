@@ -2,7 +2,6 @@ module
 
 public import Quod.Datum.Scheme
 public import Quod.Store.Link
-import Quod.Bytes.Natural.Laws
 
 /-!
 # The tag of a scheme
@@ -21,11 +20,14 @@ public section
 
 variable {v : Vocabulary}
 
-/-- The bytes hashed for a verifier tag. Each list is framed with its length. -/
-@[expose] def verifierBytes (reached : List Digest) (naturals : List Nat) : ByteArray :=
-  Bytes.encode
-    (fun out => Bytes.writeList Bytes.writeNat (Bytes.writeList Digest.write out reached))
-    naturals
+/-- The bytes of the names reached and the naturals: each list with its count, a name as its
+32 bytes. -/
+@[expose] def tagInput (input : List Digest × List Nat) : List UInt8 :=
+  Bytes.writeList Digest.write input.1 ++ Bytes.writeList Bytes.writeNatural input.2
+
+/-- The bytes hashed for a verifier tag: the encoding of the names reached and the naturals. -/
+@[expose] def verifierBytes (reached : List Digest) (naturals : List Nat) : List UInt8 :=
+  Bytes.encode tagInput (reached, naturals)
 
 /-- Compute the tag from a verifier that has already been linked. -/
 def Resolution.tag (verifier : Resolution v false) (naturals : List Nat) : Digest :=
@@ -94,77 +96,23 @@ theorem Scheme.tag_eq {other : Scheme Digest} (entry : scheme.verify = other.ver
 
 /-! ## Recovering the two lists before hashing -/
 
-private def Separates {α : Type} (bytes : α → List UInt8) : Prop :=
-  ∀ {a b : α} {xs ys : List UInt8}, bytes a ++ xs = bytes b ++ ys → a = b ∧ xs = ys
+/-- The names reached and the naturals, read from their bytes. -/
+private def readTagInput : Bytes.Reader (List Digest × List Nat) := do
+  let names ← Bytes.list Digest.read
+  let naturals ← Bytes.list Bytes.natural
+  return (names, naturals)
 
-private theorem separatesNat : Separates Bytes.writeNatural := by
-  intro a b xs ys eq
-  have read := Bytes.readNatural_writeNatural a xs
-  rw [eq, Bytes.readNatural_writeNatural] at read
-  exact Prod.mk.inj (Option.some.inj read.symm)
-
-private theorem separatesDigest : Separates (fun d : Digest => d.bytes.data.toList) := by
-  intro a b xs ys eq
-  have size : a.bytes.data.toList.length = b.bytes.data.toList.length := by
-    rw [Array.length_toList, Array.length_toList]
-    exact a.size.trans b.size.symm
-  refine ⟨Digest.ext ?_, List.append_inj_right eq size⟩
-  exact ByteArray.ext (Array.toList_inj.mp (List.append_inj_left eq size))
-
-private def listBytes {α : Type} (bytes : α → List UInt8) (items : List α) : List UInt8 :=
-  Bytes.writeNatural items.length ++ items.flatMap bytes
-
-private theorem separatesList {α : Type} {bytes : α → List UInt8}
-    (one : Separates bytes) : Separates (listBytes bytes) := by
-  intro a b xs ys same
-  simp only [listBytes, List.append_assoc] at same
-  obtain ⟨count, rest⟩ := separatesNat same
-  clear same
-  induction a generalizing b with
-  | nil =>
-    cases b with
-    | nil => exact ⟨rfl, rest⟩
-    | cons => cases count
-  | cons item items ih =>
-    cases b with
-    | nil => cases count
-    | cons other others =>
-      simp only [List.flatMap_cons, List.append_assoc] at rest
-      obtain ⟨rfl, later⟩ := one rest
-      obtain ⟨rfl, rfl⟩ := ih (Nat.succ.inj count) later
-      exact ⟨rfl, rfl⟩
-
-private theorem natBytes (out : ByteArray) (n : Nat) :
-    (Bytes.writeNat out n).data.toList = out.data.toList ++ Bytes.writeNatural n := by
-  unfold Bytes.writeNat
-  induction Bytes.writeNatural n generalizing out with
-  | nil => simp
-  | cons b bs ih => simp [ih]
-
-private theorem writtenList {α : Type} {write : ByteArray → α → ByteArray}
-    {bytes : α → List UInt8}
-    (step : ∀ out a, (write out a).data.toList = out.data.toList ++ bytes a)
-    (out : ByteArray) (items : List α) :
-    (Bytes.writeList write out items).data.toList = out.data.toList ++ listBytes bytes items := by
-  have fold (start : ByteArray) : (items.foldl write start).data.toList =
-      start.data.toList ++ items.flatMap bytes := by
-    induction items generalizing start with
-    | nil => simp
-    | cons item rest ih => simp only [List.foldl_cons, ih, step, List.flatMap_cons, List.append_assoc]
-  rw [Bytes.writeList, fold, natBytes, List.append_assoc, listBytes]
+private theorem readTagInput_write : Bytes.ReadsBack readTagInput tagInput := by
+  rintro ⟨names, naturals⟩ rest
+  simp only [readTagInput, tagInput, List.append_assoc, StateT.run_bind,
+    Bytes.list_readsBack Digest.read_write Digest.write_ne_nil names, Bytes.ok_bind,
+    Bytes.list_readsBack Bytes.natural_readsBack Bytes.writeNatural_ne_nil naturals]
+  rfl
 
 /-- Equal inputs to the tag hash recover the exact ordered names and naturals. -/
 theorem verifierBytes_injective {left right : List Digest} {xs ys : List Nat}
-    (same : verifierBytes left xs = verifierBytes right ys) : left = right ∧ xs = ys := by
-  have eq := congrArg (fun out => out.data.toList) same
-  have write (out : ByteArray) (d : Digest) :
-      (Digest.write out d).data.toList = out.data.toList ++ d.bytes.data.toList :=
-    ByteArray.toList_data_append
-  simp only [verifierBytes, Bytes.encode, writtenList natBytes, writtenList write,
-    List.append_assoc, List.append_cancel_left_eq] at eq
-  obtain ⟨first, rest⟩ := separatesList separatesDigest eq
-  have eqNat := separatesList separatesNat (a := xs) (b := ys) (xs := []) (ys := [])
-  exact ⟨first, (eqNat (by rw [rest])).1⟩
+    (same : verifierBytes left xs = verifierBytes right ys) : left = right ∧ xs = ys :=
+  Prod.mk.inj (Bytes.encode_injective readTagInput_write.injective same)
 
 /-! ## Comparing tags across stores -/
 

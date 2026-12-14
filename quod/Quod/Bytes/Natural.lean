@@ -11,9 +11,9 @@ The functions are structural recursions on lists, which the kernel evaluates and
 unfolds, and their bodies are exposed. A module that needs the bytes of a natural and nothing
 else of the canonical bytes imports this module alone.
 
-The frame reads a natural from an array at a position by `readNatural` on the digits there,
-and adds the reason where it refuses (`Quod.Bytes.Frame`). The laws of the two functions,
-that each undoes the other, are in `Quod.Bytes.Natural.Laws`.
+The frame reads a natural by `readNatural` and adds the reason where it refuses
+(`Quod.Bytes.Frame`). The laws of the two functions, that each undoes the other, are in
+`Quod.Bytes.Natural.Laws`.
 -/
 
 namespace Quod.Datum.Bytes

@@ -7,7 +7,7 @@ Transport supplies the line of a verifier that hears its proof in chunks.
 | `QuodLibrary.Transport.Datum` | the declarations of the unit, a seed type of fixed width and capacity, the hash of the line, the package of the line (`receive` reads the next chunk as exactly one value of its type and appends its frame to the line; `coin` closes a block with one hash of the line and reads the coin from the next slot of the seed), and the wrapper at a root that guards the proof, starts the line with the frame of the root and the frame of the input of the tag, the naturals of the instance and the claim, runs the hearing program under the package, refuses unread bytes and gives what it heard to the decision; the naturals reach the input through a filler of the wrapper that writes the frame of each; every failure is a rejection |
 | `QuodLibrary.Transport.Spec` | the meanings of the unit's functions (the guard reads chunks by length, the slot of a seed, the concatenation and the equality of bytes), and the hash as a random function from the bytes of the line to a seed |
 | `QuodLibrary.Transport.Entry` | the verifier in hand: the root of a deployment computed from what the wrapper links (the version, the canonical bytes of the wrapper in hand with no root, the profile, the sizes, no setup and the purpose) and the wrapper at that root; two purposes give two roots, and two decisions give two roots |
-| `QuodLibrary.Transport.Law` | what an installation of the unit gives the package; the law of the line package with the reader of the line as its theory, the step of `receive` proved and the step of `coin` owed; and the wrapper's equation, an equation of processes with no hypothesis on the hearing program or the decision, proved from the law of the package, with its run under a world and its projection with the parsed path |
+| `QuodLibrary.Transport.Law` | what an installation of the unit gives the package; the law of the line package with the reader of the line as its theory, from the steps of `receive` and `coin`; and the wrapper's equation, an equation of processes with no hypothesis on the hearing program or the decision, proved from the law of the package, with its run under a world and its projection with the parsed path |
 | `QuodLibrary.Transport.Line` | the table of the line and what its installation gives (the installation of the package, the meanings of the unit's functions in a valid library, the guard as the parse of frames, and the world's answer to a cell as the random function at the cell's bytes), the acceptance of the line of the tag and the claim at the naturals of the run proved from the wrapper's equation, and the goal of soundness of a scheme deployed over the line from a round-by-round record of its two programs heard over universal values |
 
 ## Prerequisites
@@ -57,14 +57,13 @@ and no other; a proof is never published.
 |---|---|
 | `Quod.Bytes.Natural` | the bytes of a natural: the one writer and the one reader of a natural, on lists of bytes; the formats of values import it and nothing else of the bytes |
 | `Quod.Bytes.Natural.Laws` | the laws of the bytes of a natural: what is written is read back, and what is read was written, so a natural has one sequence of bytes |
-| `Quod.Bytes.Frame` | the canonical bytes used for reading, writing and hashing, including a fixed-width reader with a length proof |
-| `Quod.Bytes.Digest` | a digest with a proof of its 32-byte width, whether read or computed by SHA-256 over the framed domain name and bytes |
+| `Quod.Bytes.Frame` | the canonical bytes used for reading, writing and hashing, as lists of bytes: the reader of a value off the front of bytes with its pieces (a natural, a sequence of bytes, a fixed number of bytes with a proof of their number, text, a list, a Boolean) and their writers, the law that a reader reads back what a writer writes, which makes the writer injective, and the encoding of an item that is stored or digested, the one place where the version is written |
+| `Quod.Bytes.Digest` | a digest with a proof of its 32-byte width, whether read by the frame's reader of a fixed width or computed by SHA-256 over the domain name, written as text, and the bytes |
 | `Quod.Datum.Key` | the key of a declaration of the vocabulary |
 | `Quod.Datum.Size` | sizes: the naturals that are known when the static parameters are, as data in one normal form (a sum of terms, each a coefficient, atoms and a power of two); their operations, replacement, which builds by the operations, values, whether a size is positive by its form, the check of scope, and the one reading of a size, its value where it is in scope |
 | `Quod.Datum.Ty` | written types over sizes: a sequence's item under the two naturals that it binds (its position and the items after it), a type at a round and at the next, lifting and replacement of sizes, instantiation, equality, and the check of scope |
 | `Quod.Datum.Ty.Facts` | the data and coin classes, normal sizes and the conditions for a value, including the types of supplied arguments |
 | `Quod.Datum.NatExpr` | the naturals of values: an expression over the static parameters and the public naturals with subtraction, division and powers, its value, its value where it is defined, and the check of scope |
-| `Quod.Codec.Reader` | canonical bytes as lists: the reader of a value off the front of bytes, the pieces (a natural, bytes, a list, a Boolean) with their writers, and the law that a reader reads back what a writer writes, which makes the writer injective |
 | `Quod.Codec.Key` | the canonical bytes of a key; every key is read back from them |
 | `Quod.Codec.Ty` | the canonical bytes of a size and of a written type; each is read back from them |
 | `Quod.Codec.NatExpr` | the canonical bytes of a natural of values; each is read back from them |
@@ -95,7 +94,7 @@ and no other; a proof is never published.
 | `Quod.Datum.Scheme` | goals as data: the property by key, the constructed algorithms that a goal needs (the key of a generic part, a code part and strict counts of runs and calls), the reductions and the error; and the entries of a release that the store tags |
 | `Quod.Datum.Equality` | decidable equality of written code and of code in hand, so that the kernel decides an equation of generated code |
 | `Quod.Datum.Selection` | versioned owners, ports, service names and a request of names |
-| `Quod.Store.Tag` | the tag of a checked verifier, its characterization by bindings and first visits, unique framing and the alternatives when two tags agree |
+| `Quod.Store.Tag` | the tag of a checked verifier, its characterization by bindings and first visits, the encoding of the names reached and the naturals that it hashes, which is read back, and the alternatives when two tags agree |
 | `Quod.Store.Manifest` | a goal of a release with what closes it, and the manifest of a release |
 | `Quod.Datum.Check.Static` | errors, scopes and static argument rules shared by calls and readers |
 | `Quod.Datum.Check.Vocabulary` | declaration checks, including the instantiated parameter and result types of each total reader |
@@ -112,7 +111,7 @@ The folders of `Quod`, each importing only the ones above it:
 | `Bytes` | the bytes of a natural, the frame of canonical bytes and the digest; they know nothing of a datum |
 | `Datum` | the data that a statement is read against (keys, written types, vocabularies, definitions, code in hand, schemes), functions on it and the lemmas about those functions that the formal library reads, and under `Check` the checks of a vocabulary and of code; it imports no bytes |
 | `Description` | the description of an interaction, what it gives for each role, and its check |
-| `Codec` | the canonical bytes of the data, each with its reader; a unit of the library imports them to compute the root of a deployment |
+| `Codec` | the canonical bytes of the data, each with its reader, built from the pieces of the frame; a unit of the library imports them to compute the root of a deployment |
 | `Store` | what is held by digest: linked items, the tag of a scheme, the manifest of a release |
 
 ### The library `Demonstrandum`
@@ -296,12 +295,11 @@ prover.
 ### Open declarations
 
 A declaration of a library may be a hole. In that case its body is still open. [The list of
-holes](holes.md) names each one and gives the form and the check. It names ten now: three about projection on the class of descriptions, two about coins drawn from
+holes](holes.md) names each one and gives the form and the check. It names nine now: three about projection on the class of descriptions, two about coins drawn from
 slots, the bound of the transfer of the trivial provider, the bound of the transfer of a
 provider all of whose labels extract, the bound of the game of the provider of a binary hash
-tree, one about the line: the step of `coin` in the law of the line package, on which the
-equation of the wrapper's run rests, and one about totality: that no run of code that the check
-of totality admits ends with a stop.
+tree, and one about totality: that no run of code that the check of totality admits ends with
+a stop.
 
 ## Commands
 

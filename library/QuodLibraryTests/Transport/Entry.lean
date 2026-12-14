@@ -42,9 +42,9 @@ example : (rootOf [1] decision).data.toList =
     chunkFrames.write [[1], (unrooted decision).write, [0], [1, 1, 1, 1, 1, 0], [], [1]] := by
   decide +kernel
 -- The public semantics is read back as the wrapper in hand with no root.
-example : Codec.decode Resolved.read (linePublic [1] 0 1 1 hearingR (.mk decision 0 [] [] [] [])
+example : Bytes.readWhole Resolved.read (linePublic [1] 0 1 1 hearingR (.mk decision 0 [] [] [] [])
     0 [.bool, heardType, Core.unit] []).semantics = .ok (unrooted decision) :=
-  Resolved.read_write.decode _
+  Resolved.read_write.readWhole _
 
 /-! ## Two purposes -/
 

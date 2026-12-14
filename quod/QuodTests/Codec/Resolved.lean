@@ -21,9 +21,9 @@ open Quod.Datum QuodTests QuodTests.Deployment
 
 /-- Whether `value` is read back from its canonical bytes, with no byte left: what is read is
 written as the bytes it was read from. -/
-meta def readsBack {α : Type} (read : Codec.Reader α) (write : α → List UInt8) (value : α) :
+meta def readsBack {α : Type} (read : Bytes.Reader α) (write : α → List UInt8) (value : α) :
     Bool :=
-  match Codec.decode read (write value) with
+  match Bytes.readWhole read (write value) with
   | .ok back => write back == write value
   | .error _ => false
 
@@ -46,7 +46,7 @@ meta def readsBack {α : Type} (read : Codec.Reader α) (write : α → List UIn
 
 /-! ## Reading back -/
 
-#guard gives (Codec.decode Vocabulary.read byteVocabulary.write) byteVocabulary
+#guard gives (Bytes.readWhole Vocabulary.read byteVocabulary.write) byteVocabulary
 #guard [Verifier.wrapper, Prover.wrapper].all (readsBack Def.read Def.write)
 #guard [receiver, sender].all (readsBack Package.read Package.write)
 #guard [verifierPackage, proverPackage].all (readsBack ResolvedPackage.read ResolvedPackage.write)
@@ -67,27 +67,27 @@ def verifierInHand (last : Resolved) : Resolved :=
 #guard (verifierInHand (unitWitnesses 1)).write != (verifierInHand (unitWitnesses 2)).write
 
 -- By the law of each reader, which the kernel checks at concrete values.
-example : Codec.decode Key.read (key% "bytes.concat").write = .ok (key% "bytes.concat") :=
-  Key.read_write.decode _
-example : Codec.decode NatExpr.read (NatExpr.sub (.parameter 1) (.literal 300)).write =
+example : Bytes.readWhole Key.read (key% "bytes.concat").write = .ok (key% "bytes.concat") :=
+  Key.read_write.readWhole _
+example : Bytes.readWhole NatExpr.read (NatExpr.sub (.parameter 1) (.literal 300)).write =
     .ok (.sub (.parameter 1) (.literal 300)) :=
-  NatExpr.read_write.decode _
-example : Codec.decode Size.read (Size.sum (.index 0) (.parameter 0)).write =
+  NatExpr.read_write.readWhole _
+example : Bytes.readWhole Size.read (Size.sum (.index 0) (.parameter 0)).write =
     .ok (Size.sum (.index 0) (.parameter 0)) :=
-  Size.read_write.decode _
-example : Codec.decode Ty.read Verifier.result.write = .ok Verifier.result :=
-  Ty.read_write.decode _
-example : Codec.decode Vocabulary.read byteVocabulary.write = .ok byteVocabulary :=
-  Vocabulary.read_write.decode _
-example : Codec.decode Def.read Verifier.wrapper.write = .ok Verifier.wrapper :=
-  Def.read_write.decode _
-example : Codec.decode Package.read receiver.write = .ok receiver :=
-  Package.read_write.decode _
-example : Codec.decode ResolvedPackage.read verifierPackage.write = .ok verifierPackage :=
-  ResolvedPackage.read_write.decode _
-example : Codec.decode Resolved.read (verifierInHand (unitWitnesses 2)).write =
+  Size.read_write.readWhole _
+example : Bytes.readWhole Ty.read Verifier.result.write = .ok Verifier.result :=
+  Ty.read_write.readWhole _
+example : Bytes.readWhole Vocabulary.read byteVocabulary.write = .ok byteVocabulary :=
+  Vocabulary.read_write.readWhole _
+example : Bytes.readWhole Def.read Verifier.wrapper.write = .ok Verifier.wrapper :=
+  Def.read_write.readWhole _
+example : Bytes.readWhole Package.read receiver.write = .ok receiver :=
+  Package.read_write.readWhole _
+example : Bytes.readWhole ResolvedPackage.read verifierPackage.write = .ok verifierPackage :=
+  ResolvedPackage.read_write.readWhole _
+example : Bytes.readWhole Resolved.read (verifierInHand (unitWitnesses 2)).write =
     .ok (verifierInHand (unitWitnesses 2)) :=
-  Resolved.read_write.decode _
+  Resolved.read_write.readWhole _
 -- The wrappers of the verifier and of the prover differ, and so do their bytes.
 example : Verifier.wrapper ≠ Prover.wrapper := fun same =>
   absurd (congrArg Def.write same) (by decide +kernel)
@@ -97,14 +97,14 @@ example : unitWitnesses 1 ≠ unitWitnesses 2 := fun same =>
 /-! ## Refusals -/
 
 -- A tag that names no constructor is refused with the kind of value that was read.
-#guard refuses (Codec.decode Body.read [1, 8]) (.unknownTag "statement" 8)
-#guard refuses (Codec.decode Body.read [1, 0, 0, 9]) (.unknownTag "expression" 9)
-#guard refuses (Codec.decode Body.read [1, 3, 2]) (.unknownTag "exit" 2)
+#guard refuses (Bytes.readWhole Body.read [1, 8]) (.unknownTag "statement" 8)
+#guard refuses (Bytes.readWhole Body.read [1, 0, 0, 9]) (.unknownTag "expression" 9)
+#guard refuses (Bytes.readWhole Body.read [1, 3, 2]) (.unknownTag "exit" 2)
 -- Bytes cut short end too early, and bytes after a value are refused.
-#guard refuses (Codec.decode Resolved.read []) .truncated
-#guard refuses (Codec.decode Body.read [2, 3, 0]) .truncated
-#guard refuses (Codec.decode Body.read [0, 0, 5]) (.trailing 1)
+#guard refuses (Bytes.readWhole Resolved.read []) .truncated
+#guard refuses (Bytes.readWhole Body.read [2, 3, 0]) .truncated
+#guard refuses (Bytes.readWhole Body.read [0, 0, 5]) (.trailing 1)
 -- A count larger than the bytes left is refused before it is read.
-#guard refuses (Codec.decode Body.read [200, 1]) .truncated
+#guard refuses (Bytes.readWhole Body.read [200, 1]) .truncated
 
 end QuodTests.Codec.Resolved

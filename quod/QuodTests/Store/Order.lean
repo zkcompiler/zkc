@@ -136,9 +136,7 @@ theorem link_finished {entry child : Digest} {walk : Walk}
 theorem same_tag {v : Vocabulary} {scheme : Scheme Digest} {result : Resolution v false}
     (linked : store.link v scheme.verify = .ok result) :
     scheme.tag store v = (reference store scheme.verify).map fun reached =>
-      .of "scheme.tag" (Bytes.encode
-        (fun out => Bytes.writeList Bytes.writeNat (Bytes.writeList Digest.write out reached))
-        scheme.naturals) := by
+      .of "scheme.tag" (Bytes.encode tagInput (reached, scheme.naturals)) := by
   have order := Store.reach_of_link linked
   rw [Scheme.tag_of_link linked, same_order order, order]
   rfl
@@ -150,9 +148,8 @@ theorem checked_verifier {v : Vocabulary} {scheme : Scheme Digest} {code : Resol
     (checked : code.checked v false = true) :
     ∃ names, reference store scheme.verify = some names ∧
       store.resolve v scheme.verify = some code ∧
-      scheme.tag store v = some (.of "scheme.tag" (Bytes.encode
-        (fun out => Bytes.writeList Bytes.writeNat (Bytes.writeList Digest.write out names))
-        scheme.naturals)) := by
+      scheme.tag store v =
+        some (.of "scheme.tag" (Bytes.encode tagInput (names, scheme.naturals))) := by
   obtain ⟨result, linked, _⟩ := Store.link_complete valid bound checked
   have reach := Store.reach_of_link linked
   exact ⟨result.reached, same_order reach,

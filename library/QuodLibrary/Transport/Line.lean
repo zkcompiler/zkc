@@ -37,9 +37,8 @@ that interaction over chunks, with the coins of a block drawn from the slots of 
 stream of the hearing, and the world's answer to a cell. The bound of a goal from one equation
 of the verifier's run then gives the goal.
 
-SKELETON: the composition is real and rests on bodies that are owed: the step of `coin` in the
-law of the line package, in `QuodLibrary.Transport.Law`, on which the wrapper's equation rests;
-and the bias of a block of slots, in the theory of slots. Owed and not stated: the
+SKELETON: the composition is real and rests on a body that is owed: the bias of a block of
+slots, in the theory of slots. Owed and not stated: the
 same for completeness, which needs the package of the sender; and a format of proofs other than
 chunks by length.
 -/

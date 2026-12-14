@@ -12,7 +12,7 @@ namespace QuodTests.ProtocolStore
 
 open Quod.Datum
 
-def name (s : String) : Digest := .of "protocol" s.toUTF8
+def name (s : String) : Digest := .of "protocol" s.toUTF8.data.toList
 def raw (s : String) : Digest := name ("open " ++ s)
 def edge (s : String) (args : List Size := []) : Filler := ⟨name s, args⟩
 def entry := name "main"

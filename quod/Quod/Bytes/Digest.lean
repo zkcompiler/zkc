@@ -156,21 +156,35 @@ theorem ext {left right : Digest} (same : left.bytes = right.bytes) : left = rig
 
 /-- The digest of canonical bytes in a domain: the SHA-256 of the domain's name, written as
 text with its length, and then the bytes. Two domains never digest the same sequence: the
-name with its length is a prefix that no other name's is. -/
-def of (domain : String) (canonical : ByteArray) : Digest :=
-  ⟨Sha256.hash (Bytes.writeText ByteArray.empty domain ++ canonical), Sha256.size_hash _⟩
+name with its length is a prefix that no other name's is. The bytes become an array only here,
+as the input of the hash. -/
+def of (domain : String) (canonical : List UInt8) : Digest :=
+  ⟨Sha256.hash ⟨(Bytes.writeText domain ++ canonical).toArray⟩, Sha256.size_hash _⟩
 
 /-- The digest in hexadecimal, 64 digits in lower case. -/
 def hex (digest : Digest) : String :=
   Bytes.hex digest.bytes
 
-/-- A digest after `out`: its 32 bytes, with no length. -/
-@[expose] def write (out : ByteArray) (digest : Digest) : ByteArray :=
-  out ++ digest.bytes
+/-- The bytes of a digest: its 32 bytes, with no length. -/
+@[expose] def write (digest : Digest) : List UInt8 :=
+  digest.bytes.data.toList
 
 /-- A digest: the next 32 bytes. -/
 def read : Bytes.Reader Digest :=
-  (fun data => ⟨data.val, data.property⟩) <$> Bytes.readFixed 32
+  (fun data => ⟨⟨data.val.toArray⟩, by simp [ByteArray.size, data.property]⟩) <$> Bytes.fixed 32
+
+/-- The bytes of a digest are its 32 bytes. -/
+theorem length_write (digest : Digest) : digest.write.length = 32 := by
+  rw [write, Array.length_toList]
+  exact digest.size
+
+theorem write_ne_nil (digest : Digest) : digest.write ≠ [] :=
+  List.ne_nil_of_length_pos (by rw [length_write]; decide)
+
+/-- A digest is read back from its bytes. -/
+theorem read_write : Bytes.ReadsBack read write := fun digest rest => by
+  simp only [read, StateT.run_map, Bytes.fixed_write _ rest (length_write digest)]
+  exact congrArg (fun digest' : Digest => Except.ok (digest', rest)) (ext rfl)
 
 end Digest
 

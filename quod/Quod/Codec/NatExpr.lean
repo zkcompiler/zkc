@@ -1,7 +1,7 @@
 module
 
 public import Quod.Datum.NatExpr
-public import Quod.Codec.Reader
+public import Quod.Bytes.Frame
 
 /-!
 # The canonical bytes of a natural that code computes
@@ -13,8 +13,7 @@ is read back from its bytes (`NatExpr.read_write`).
 
 namespace Quod.Datum
 
-open Codec
-open Bytes (writeNatural)
+open Bytes
 
 @[expose] public section
 

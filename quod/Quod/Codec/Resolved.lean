@@ -17,8 +17,7 @@ these bytes tell any two apart, a filler deep in the tree too.
 
 namespace Quod.Datum
 
-open Codec
-open Bytes (writeNatural)
+open Bytes
 
 @[expose] public section
 

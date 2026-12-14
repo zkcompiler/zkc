@@ -18,8 +18,7 @@ two definitions with the same bytes are the same definition.
 
 namespace Quod.Datum
 
-open Codec
-open Bytes (writeNatural)
+open Bytes
 
 @[expose] public section
 
@@ -145,7 +144,7 @@ def Package.write (package : Package) : List UInt8 :=
 
 /-- The bound of a parameter of an interface. -/
 def InterfaceBound.read : Reader InterfaceBound := do
-  match ← Codec.natural with
+  match ← Bytes.natural with
   | 0 => return .queries
   | 1 => return .localOnly
   | 2 => return .sent
@@ -155,9 +154,9 @@ def InterfaceBound.read : Reader InterfaceBound := do
 /-- A use of a parameter of an interface. (The name `read` is the reading of a use at
 bindings.) -/
 def InterfaceUse.readUse : Reader InterfaceUse := do
-  match ← Codec.natural with
-  | 0 => .direct <$> Codec.natural
-  | 1 => .hear <$> Codec.natural
+  match ← Bytes.natural with
+  | 0 => .direct <$> Bytes.natural
+  | 1 => .hear <$> Bytes.natural
   | tag => throw (.unknownTag "use of an interface" tag)
 
 /-- An interface. -/
@@ -167,14 +166,14 @@ def Interface.read : Reader Interface := do
 
 /-- The type of a definition or a slot. -/
 def Signature.read : Reader Signature := do
-  let naturals ← Codec.natural
+  let naturals ← Bytes.natural
   let parameters ← list Ty.read
   let result ← Ty.read
   return ⟨naturals, parameters, result, ← Interface.read⟩
 
 /-- The type of a package or a slot for one. -/
 def PackageSignature.read : Reader PackageSignature := do
-  let naturals ← Codec.natural
+  let naturals ← Bytes.natural
   let parameters ← list Ty.read
   let state ← Ty.read
   let provides ← list OperationKey.read
@@ -182,34 +181,34 @@ def PackageSignature.read : Reader PackageSignature := do
 
 /-- An expression. -/
 def Expression.read : Reader Expression := do
-  match ← Codec.natural with
+  match ← Bytes.natural with
   | 0 => do
     let key ← Key.read
     let statics ← StaticArgs.read
-    return .function key statics (← list Codec.natural)
+    return .function key statics (← list Bytes.natural)
   | 1 => .natural <$> NatExpr.read
-  | 2 => .boolean <$> Codec.boolean
-  | 3 => do return .bytes ⟨(← Codec.bytes).toArray⟩
-  | 4 => .tuple <$> list Codec.natural
+  | 2 => .boolean <$> Bytes.boolean
+  | 3 => do return .bytes ⟨(← Bytes.bytes).toArray⟩
+  | 4 => .tuple <$> list Bytes.natural
   | 5 => do
-    let source ← Codec.natural
-    return .project source (← Codec.natural)
+    let source ← Bytes.natural
+    return .project source (← Bytes.natural)
   | 6 => do
-    let position ← Codec.natural
-    return .inject position (← Codec.natural)
-  | 7 => .sequence <$> list Codec.natural
+    let position ← Bytes.natural
+    return .inject position (← Bytes.natural)
+  | 7 => .sequence <$> list Bytes.natural
   | tag => throw (.unknownTag "expression" tag)
 
 /-- An exit. -/
 def Exit.read : Reader Exit := do
-  match ← Codec.natural with
+  match ← Bytes.natural with
   | 0 => return .stop
   | 1 => return .reject
   | tag => throw (.unknownTag "exit" tag)
 
 /-- The form of a branch. -/
 def BranchForm.read : Reader BranchForm := do
-  match ← Codec.natural with
+  match ← Bytes.natural with
   | 0 => return .boolean
   | 1 => return .natural
   | 2 => return .variant
@@ -221,49 +220,49 @@ mutual
 def Statement.readWithin : (depth : Nat) → Reader Statement
   | 0 => throw .truncated
   | depth + 1 => do
-    match ← Codec.natural with
+    match ← Bytes.natural with
     | 0 => do
       let type ← Ty.read
       return .compute type (← Expression.read)
     | 1 => do
       let type ← Ty.read
-      let slot ← Codec.natural
+      let slot ← Bytes.natural
       let naturals ← list Size.read
-      return .call type slot naturals (← list Codec.natural)
+      return .call type slot naturals (← list Bytes.natural)
     | 2 => do
       let type ← Ty.read
       let key ← OperationKey.read
       let statics ← StaticArgs.read
-      return .op type key statics (← list Codec.natural)
+      return .op type key statics (← list Bytes.natural)
     | 3 => .exit <$> Exit.read
     | 4 => do
       let type ← Ty.read
       let form ← BranchForm.read
-      let subject ← Codec.natural
+      let subject ← Bytes.natural
       return .branch type form subject (← list (Body.readWithin depth))
     | 5 => do
       let type ← Ty.read
       let bound ← Size.read
       let state ← Ty.read
-      let initial ← Codec.natural
-      let over ← list Codec.natural
+      let initial ← Bytes.natural
+      let over ← list Bytes.natural
       let item ← Ty.read
       return .loop type bound state initial over item (← Body.readWithin depth)
     | 6 => do
       let type ← Ty.read
       let bound ← Size.read
       let state ← Ty.read
-      let initial ← Codec.natural
-      let over ← list Codec.natural
+      let initial ← Bytes.natural
+      let over ← list Bytes.natural
       let result ← Ty.read
       return .search type bound state initial over result (← Body.readWithin depth)
     | 7 => do
       let type ← Ty.read
       let body ← Body.readWithin depth
-      let package ← Codec.natural
+      let package ← Bytes.natural
       let naturals ← list Size.read
-      let arguments ← list Codec.natural
-      return .run type body package naturals arguments (← Codec.natural)
+      let arguments ← list Bytes.natural
+      return .run type body package naturals arguments (← Bytes.natural)
     | tag => throw (.unknownTag "statement" tag)
 
 /-- A body that is nested at most `depth` deep. -/
@@ -271,7 +270,7 @@ def Body.readWithin : (depth : Nat) → Reader Body
   | 0 => throw .truncated
   | depth + 1 => do
     let statements ← list (Statement.readWithin depth)
-    return .mk statements (← Codec.natural)
+    return .mk statements (← Bytes.natural)
 
 end
 
@@ -302,7 +301,7 @@ def Package.readOperation : Reader (OperationKey × Body) := do
 /-- A package. -/
 def Package.read : Reader Package := do
   let header ← Header.read
-  let naturals ← Codec.natural
+  let naturals ← Bytes.natural
   let parameters ← list Ty.read
   let state ← Ty.read
   let uses ← Interface.read
