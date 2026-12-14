@@ -11,15 +11,20 @@ public import Demonstrandum.Bridge.Transport
 A scheme whose verifier is the wrapper of the line around a program that hears and draws and
 a decision (`lineEntry`) meets its goal of soundness where its author has a round-by-round
 record of soundness of the two programs heard over universal values (`goal_of_line`). The
-author says nothing about bytes, chunks, a hash or a seed.
+record, the bound on the blocks and that the hearing never ends without a result are all
+stated over universal values, with nothing about chunks, a hash or a seed. Two hypotheses
+are about bytes: that the claim is written injectively, which formats that read back what
+they write give at every type of data (`Demonstrandum.writeValue_injective`), and the bias
+of a slot of the seed against a uniform coin, which is owed for a vocabulary with no
+primitive coin type (`Demonstrandum.slotCoin_within`) and not stated for one with.
 
 The steps are these. The record over values is a record over chunks, since the program heard
 over chunks is the program over values read node by node. The run of the wrapper against the
 random function of the hash is the acceptance of the line of that interaction over chunks,
 with the coins of a block drawn from the slots of one seed (`lineEntry_reads`). The line is
 written injectively, by frames. The bound of a goal from one equation of the verifier's run
-then gives the goal. Of the formats the theorem asks only that the claim is written
-injectively.
+then gives the goal. An end of the hearing over chunks is an end of the hearing over values,
+so the hearing over chunks never ends without a result either.
 
 SKELETON: the composition is real and rests on two bodies that are owed: the equation of the
 wrapper's run, here, and the bias of a block of slots, in the theory of slots. Owed and not
@@ -125,7 +130,7 @@ theorem goal_of_line (a : OracleTable v ByteArray (Seed width capacity))
     (checked : scheme.verify.checked v = true)
     (written : Function.Injective (writeValue a.model.interpretation.formats profile claim))
     (settled : ∀ stated path,
-      ((chunkInteraction a.model.interpretation profile hearing decision scheme.naturals
+      ((valueInteraction a.model.interpretation hearing decision scheme.naturals
         claim).hearing stated).advance path ≠ some (.done none))
     (decides : ∀ stated transcript,
       ∃ outcome : Except Ending (Val a.model.interpretation.carrier),
@@ -179,7 +184,9 @@ theorem goal_of_line (a : OracleTable v ByteArray (Seed width capacity))
     (Drawing.slots (Fin width → Fin 256) capacity (slotCoin a.model.interpretation width) ratio
       one each).within
     identity profile hearing decision scheme.naturals claimType transcriptType outputType claim
-    typed (wrapped ▸ checked) settled decides given cache
+    typed (wrapped ▸ checked)
+    (chunkInteraction_settled a.model.interpretation profile hearing decision scheme.naturals
+      claim settled) decides given cache
 
 end
 

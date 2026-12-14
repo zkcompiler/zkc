@@ -123,6 +123,20 @@ def valueInteraction (I : Interpretation vocabulary) (hearing decision : Resolve
   accepts stated heard _ := ∀ transcript, heard = some transcript →
     meaning I decision naturals [encode I.carrier claim stated, transcript] ≠ exit .reject
 
+/-- Where the hearing over universal values never ends without a result, the hearing over
+chunks never does: an end over chunks is an end over the values read. -/
+theorem chunkInteraction_settled (I : Interpretation vocabulary) (profile : Nat)
+    (hearing decision : Resolved) (naturals : List Nat) (claim : GroundTy)
+    (settled : ∀ stated path,
+      ((valueInteraction I hearing decision naturals claim).hearing stated).advance path ≠
+        some (.done none))
+    (stated : El I.carrier claim) (path : Path (List UInt8) (CoinTypeOf vocabulary) (CoinOf I)) :
+    ((chunkInteraction I profile hearing decision naturals claim).hearing stated).advance path ≠
+      some (.done none) := fun ended =>
+  have ⟨translated, reached⟩ := (hearingOfBy_reads I (chunkReader I profile)
+    (meaning I hearing naturals [encode I.carrier claim stated])).done_of_advance path ended
+  settled stated translated reached
+
 /-- The line of a claim and the chunks heard, as the bytes that a cell is asked at: the frame
 of an identity, the frame of the claim's bytes, and the frames of the chunks. -/
 def chunkLine (I : Interpretation vocabulary) (identity : ByteArray) (profile : Nat)

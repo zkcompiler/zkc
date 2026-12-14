@@ -526,11 +526,11 @@ theorem stated (budget : Budget) :
 a slot, at a vocabulary with no primitive coin type. -/
 theorem each : SlotWithin (Fin 1 → Fin 256) (slotCoin L 1) 1 := slotCoin_within L 1 plain
 
-/-- The hearing over chunks never ends without a result. -/
-theorem settled (stated : El L.carrier .bool) (path : Path (List UInt8) Coins (CoinOf L)) :
-    ((chunkInteraction L 0 hearingR decisionR [] .bool).hearing stated).advance path ≠
+/-- The hearing over values never ends without a result. -/
+theorem settled (stated : El L.carrier .bool) (path : Path (Val L.carrier) Coins (CoinOf L)) :
+    ((valueInteraction L hearingR decisionR [] .bool).hearing stated).advance path ≠
       some (.done none) := by
-  rw [chunk_hearing]
+  rw [value_hearing]
   exact heardBy_settled _ path
 
 /-- The hearing over values has one block. -/
