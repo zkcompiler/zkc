@@ -191,8 +191,8 @@ The folders of `Quod`, each importing only the ones above it:
 | `Demonstrandum.Bridge.Restoration` | the bound of state restoration for a verifier in a model's world that is, at every input and cache, a protocol's replay from a table of cells |
 | `Demonstrandum.Theory.Transport.Frames` | a format of frames with its writer and parser, and the line of a root, a claim and the messages heard with every part framed, which is injective in all three |
 | `Demonstrandum.Theory.Transport.Stream` | a reader that hears one frame at a time from the bytes of a proof, its equation with the replay of written messages, and the guard under which it is the replay of the parsed list at every input |
-| `Demonstrandum.Theory.Line.Verifier` | the verifier of a line as a scored replay, the trivial backward map, and the equation of the guarded reader's score with it |
-| `Demonstrandum.Bridge.Line` | the bound of a verifier on hashed lines, for every public-coin interaction with a round-by-round record, a bound on its blocks and an injective line |
+| `Demonstrandum.Theory.Line.Verifier` | the verifier of a line as a scored replay, its acceptance with no relation in it, the trivial backward map, and the equation of the guarded reader's score with it |
+| `Demonstrandum.Bridge.Line` | the bound of a verifier on hashed lines, for every public-coin interaction with a round-by-round record, a bound on its blocks and an injective line; and, from one equation of the run of a scheme's verifier with the acceptance of the line, the bound of the game of soundness and the statement of a goal of soundness with no reduction |
 | `Demonstrandum.Bridge.Chunks` | the frames of byte chunks: a length before each chunk |
 | `Demonstrandum.Theory.Commitment.Route` | the commitment route, from the committed game to the ideal game and the game of the package, and the route of a package from its non-interactive game |
 | `Demonstrandum.Theory.Commitment.Replay` | replays of a compiled interaction: from tables that hold one seed at a key and at the key with its payloads, the compiled replay is the ideal replay with the opening heard last |
