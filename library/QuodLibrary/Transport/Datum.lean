@@ -2,7 +2,7 @@ module
 
 public import Quod.Datum.Resolved
 public import Quod.Datum.Selection
-public import Quod.Description.Decision
+public import Quod.Description.Code
 
 /-!
 # The transport of a non-interactive proof

@@ -57,9 +57,8 @@ def oneCall (step : Step) : Description :=
   .error (.scope "called description")
 #guard (oneCall (.invoke 0 [] [0] 1 [0] .bool [.bool] Core.unit)).typed =
   .error (.type "result")
-#guard match decision (oneCall (.invoke 1 [] [0] 1 [0] .bool [.bool] message)) with
-  | .error (.call 1) => true
-  | _ => false
+#guard decision (oneCall (.invoke 1 [] [0] 1 [0] .bool [.bool] message)) matches
+  .error (.untyped (.scope "called description"))
 
 def selected (request : Request) :=
   (request.generate parent).toOption.map fun result => result.children.map (·.request)
@@ -104,7 +103,7 @@ def ordered (bound : Size) (request : Request) : Bool := Id.run do
   let instructions := sites.zipIdx.map fun (site, i) =>
     let extra := match request with
       | .live _ => site.players.map Size.parameter
-      | .decide => []
+      | .decide | .hear _ => []
     (1 + i, site.naturals ++ extra)
   let ordinary := if request == .decide then [(0, [])] else []
   return result.children.map (·.site) == sites &&

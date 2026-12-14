@@ -1,7 +1,7 @@
 module
 
 import Demonstrandum.Statement.Registry
-import Quod.Description.Decision
+import Quod.Description.Code
 import Demonstrandum.Bridge.Goal
 import Demonstrandum.Bridge.Selection
 import Demonstrandum.Theory.Route.Carried

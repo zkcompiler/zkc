@@ -1,14 +1,14 @@
 module
 
 public import Quod.Datum.Check.Code
-public import Quod.Description.Shape
-public import Quod.Description.Transcript
+public import Quod.Description.Layout
 
 /-!
 # Typing an interaction
 
-Check the written description in a single environment before choosing any roles. A
-`Bound` records both the type and the holders of a value. In particular, holding private
+Check the written description in a single environment before choosing any roles, and return
+the derivation (`Layout`): each step with the values it binds and its entries on the public
+transcript. A `Bound` records both the type and the holders of a value. In particular, holding private
 copies at all named roles does not make a value available to the decision or to an
 observer with no roles. Positions count from the newest binding, as in ordinary code.
 
@@ -58,6 +58,9 @@ def ProjectError.refusal : ProjectError → CheckError
   | .noHolder => .role "no holder"
   | .call _ => .scope "called description"
   | .results => .scope "results"
+  | .untyped refusal => refusal
+  | .unheard refusal => refusal
+  | .readsClaim => .role "a call at a claim that the hearer does not hold, of a child that reads it"
 
 /-- Every reader has the value. Public readers include the observer with no roles. -/
 def Holders.covers (holders : Holders) : Holders → Bool
@@ -169,14 +172,16 @@ def enterLoop (d : Description) (indices : Nat) (context : List Bound) (bound : 
 
 mutual
 
-/-- The context after a step of a block among `allowed`, under `indices` public naturals. -/
+/-- The node of a step of a block among `allowed`, under `indices` public naturals, in a
+context. The context after the step is the node's values on the context before it. -/
 def checkStep (d : Description) (allowed : Holders) (indices : Nat) :
-    Step → List Bound → Except CheckError (List Bound)
-  | .own role task, context => do
+    Step → List Bound → Except CheckError LayoutNode
+  | step@(.own role task), context => do
     within d (.roles [role]) allowed
     let actor ← record d role
-    action d indices context (.roles [role]) actor.own task
-  | .perform role type key statics arguments, context => do
+    let after ← action d indices context (.roles [role]) actor.own task
+    pure (.node step (after.take 1) [] [])
+  | step@(.perform role type key statics arguments), context => do
     within d (.roles [role]) allowed
     let actor ← record d role
     demand (arguments.all (heldBy context (.roles [role]))) unavailable
@@ -184,18 +189,19 @@ def checkStep (d : Description) (allowed : Holders) (indices : Nat) :
     demand (d.place.scopes indices type) (.scope "type")
     d.place.checkStatement ⟨actor.own.keys, []⟩ indices (context.map (·.type))
       (.op type key statics arguments)
-    pure (⟨.roles [role], type⟩ :: context)
-  | .shared task, context => do
+    pure (.node step [⟨.roles [role], type⟩] [] [])
+  | step@(.shared task), context => do
     within d .everyone allowed
-    action d indices context .everyone ⟨[], []⟩ task
-  | .send sender type value, context => do
+    let after ← action d indices context .everyone ⟨[], []⟩ task
+    pure (.node step (after.take 1) [] [])
+  | step@(.send sender type value), context => do
     within d .everyone allowed
     let actor ← record d sender
     demand (heldBy context (.roles [sender]) value) unavailable
     d.place.checkStatement ⟨Announcement.keys actor.says, []⟩ indices (context.map (·.type))
       (.op Core.unit Core.send.key ⟨[], [type]⟩ [value])
-    pure (⟨.everyone, type⟩ :: context)
-  | .sendTo sender receiver type value, context => do
+    pure (.node step [⟨.everyone, type⟩] [type] [])
+  | step@(.sendTo sender receiver type value), context => do
     within d (.roles [sender, receiver]) allowed
     let actor ← record d sender
     demand (sender != receiver) (.role "a send to itself")
@@ -203,8 +209,8 @@ def checkStep (d : Description) (allowed : Holders) (indices : Nat) :
     demand (heldBy context (.roles [sender]) value) unavailable
     d.place.checkStatement ⟨[Core.sendTo.key], []⟩ indices (context.map (·.type))
       (.op Core.unit Core.sendTo.key ⟨[.literal sender, .literal receiver], [type]⟩ [value])
-    pure (⟨.roles [sender, receiver], type⟩ :: context)
-  | .sendOracle sender kind statics payload, context => do
+    pure (.node step [⟨.roles [sender, receiver], type⟩] [] [])
+  | step@(.sendOracle sender kind statics payload), context => do
     within d .everyone allowed
     let actor ← record d sender
     demand (heldBy context (.roles [sender]) payload) unavailable
@@ -212,21 +218,21 @@ def checkStep (d : Description) (allowed : Holders) (indices : Nat) :
     demand (d.place.scopes indices handle) (.scope "type")
     d.place.checkStatement ⟨Announcement.keys actor.says, []⟩ indices (context.map (·.type))
       (.op handle (.ofKind kind .send) statics [payload])
-    pure (⟨.everyone, handle⟩ :: context)
-  | .coin verifier type, context => do
+    pure (.node step [⟨.everyone, handle⟩] [handle] [])
+  | step@(.coin verifier type), context => do
     within d .everyone allowed
     let actor ← record d verifier
     demand (d.place.scopes indices type) (.scope "type")
     d.place.checkStatement ⟨Announcement.keys actor.says, []⟩ indices (context.map (·.type))
       (.op type Core.coin.key ⟨[], [type]⟩ [])
-    pure (⟨.everyone, type⟩ :: context)
-  | .tell check naturals arguments, context => do
+    pure (.node step [⟨.everyone, type⟩] [type] [])
+  | step@(.tell check naturals arguments), context => do
     within d .everyone allowed
     demand (arguments.all (heldBy context .everyone)) unavailable
     d.place.checkStatement d.signature.decisionInterface indices
       (context.map (·.type)) (.call .bool check naturals arguments)
-    pure context
-  | .branch roles form subject results arms, context => do
+    pure (.node step [] [] [])
+  | step@(.branch roles form subject results arms), context => do
     within d roles allowed
     results.forM fun bound => within d bound.holders roles
     demand (results.all (d.place.scopes indices ·.type)) (.scope "type")
@@ -234,46 +240,56 @@ def checkStep (d : Description) (allowed : Holders) (indices : Nat) :
     let payloads ← match (context[subject]?).bind (form.payloads ·.type arms.length) with
       | some payloads => pure payloads
       | none => .error (.type "branch")
-    checkArms d roles indices results context arms payloads
-    pure (results.reverse ++ context)
-  | .loop bound carried over (.mk steps positions), context => do
+    let blocks ← checkArms d roles indices results context arms payloads
+    let wire : List Ty := match roles with
+      | .everyone => [.variant (blocks.map LayoutBlock.transcript)]
+      | .roles _ => []
+    pure (.node step results.reverse wire blocks)
+  | step@(.loop bound carried over (.mk steps positions)), context => do
     within d .everyone allowed
     let inner ← enterLoop d indices context bound carried over
-    let last ← checkSteps d .everyone (indices + 2) steps inner
+    let (nodes, last) ← checkSteps d .everyone (indices + 2) steps inner
     demand (positions.length == carried.length) (.scope "results")
     demand ((positions.zip carried).all fun (position, value) =>
       matchesAt last value.holders position value.type.atNext) (.type "round")
-    let round : Ty := .tuple (Step.wires steps)
+    let round : Ty := .tuple (LayoutNode.wires nodes)
     demand (d.place.scopes (indices + 2) round) (.scope "item")
-    pure (⟨.everyone, .sequence round bound⟩ ::
-      ((carried.map fun value =>
-         (⟨value.holders, value.type.atRound bound (.literal 0)⟩ : Bound)).reverse ++ context))
-  | .invoke protocol naturals roles claim witnesses output results transcript, context => do
+    pure (.node step (⟨.everyone, .sequence round bound⟩ ::
+      (carried.map fun value =>
+         (⟨value.holders, value.type.atRound bound (.literal 0)⟩ : Bound)).reverse)
+      [.sequence round bound] [.mk nodes positions])
+  | step@(.invoke protocol naturals roles claim witnesses output results transcript),
+      context => do
     within d .everyone allowed
-    invoke d indices context protocol naturals roles claim witnesses output results transcript
+    let after ←
+      invoke d indices context protocol naturals roles claim witnesses output results transcript
+    pure (.node step (after.take (results.length + 2)) [transcript] [])
 termination_by structural step => step
 
-/-- The context after steps. -/
+/-- The nodes of steps, and the context after them. -/
 def checkSteps (d : Description) (allowed : Holders) (indices : Nat) :
-    List Step → List Bound → Except CheckError (List Bound)
-  | [], context => pure context
+    List Step → List Bound → Except CheckError (List LayoutNode × List Bound)
+  | [], context => pure ([], context)
   | step :: rest, context => do
-    let middle ← checkStep d allowed indices step context
-    checkSteps d allowed indices rest middle
+    let node ← checkStep d allowed indices step context
+    let (nodes, last) ← checkSteps d allowed indices rest (node.binds ++ context)
+    pure (node :: nodes, last)
 termination_by structural steps => steps
 
-/-- The arms of a branch among `roles`: each arm, with its payload held by the roles, yields a
-value of each result, held by the result's holders and of its type. -/
+/-- The layouts of the arms of a branch among `roles`: each arm, with its payload held by the
+roles, yields a value of each result, held by the result's holders and of its type. -/
 def checkArms (d : Description) (roles : Holders) (indices : Nat) (results : List Bound)
-    (context : List Bound) : List Protocol → List (Option Ty) → Except CheckError Unit
-  | [], [] => pure ()
+    (context : List Bound) : List Protocol → List (Option Ty) →
+      Except CheckError (List LayoutBlock)
+  | [], [] => pure []
   | .mk steps positions :: rest, payload :: payloads => do
     let inner := (payload.toList.map fun type => (⟨roles, type⟩ : Bound)) ++ context
-    let last ← checkSteps d roles indices steps inner
+    let (nodes, last) ← checkSteps d roles indices steps inner
     demand (positions.length == results.length) (.scope "results")
     demand ((positions.zip results).all fun (position, bound) =>
       matchesAt last bound.holders position bound.type) (.type "arm")
-    checkArms d roles indices results context rest payloads
+    let others ← checkArms d roles indices results context rest payloads
+    pure (.mk nodes positions :: others)
   | _, _ => .error (.type "arms")
 termination_by structural protocols => protocols
 
@@ -292,9 +308,9 @@ def Description.headerRules (d : Description) : List (Bool × CheckError) :=
    (d.protocols.all (·.decisionInterface.localOnly d.interfaces), .role "called decision"),
    (d.packages.isEmpty, .scope "package")]
 
-/-- Check the source at the joint environment. No role selection enters this judgment. -/
-def Description.typed (description : Description) :
-    Except CheckError Unit := do
+/-- Type the source at the joint environment and return its derivation. No role selection
+enters this judgment. -/
+def Description.layout (description : Description) : Except CheckError Layout := do
   description.vocabulary.check
   firstRefused (description.headerRules)
   let signature := description.signature
@@ -304,7 +320,7 @@ def Description.typed (description : Description) :
       [⟨.everyone, signature.claim⟩]
   match description.body with
   | .mk steps positions => do
-    let last ← Joint.checkSteps description .everyone 0 steps start
+    let (nodes, last) ← Joint.checkSteps description .everyone 0 steps start
     match positions with
     | [] => .error (.scope "results")
     | claim :: results =>
@@ -312,7 +328,12 @@ def Description.typed (description : Description) :
       Joint.demand (Joint.matchesAt last .everyone claim signature.output) (.type "result")
       Joint.demand ((results.zip signature.roles.zipIdx).all fun (position, entry, role) =>
         Joint.matchesAt last (.roles [role]) position entry.result) (.type "result")
-      Joint.demand (description.body.transcript == signature.transcript) (.type "result")
+      Joint.demand (Ty.tuple (LayoutNode.wires nodes) == signature.transcript) (.type "result")
+      pure ⟨start, .mk nodes positions⟩
+
+/-- Whether the source types at the joint environment: the verdict of its layout. -/
+def Description.typed (description : Description) : Except CheckError Unit :=
+  description.layout.map fun _ => ()
 
 end
 

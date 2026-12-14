@@ -18,7 +18,9 @@ nothing here is about a package or a wrapper.
 
 The program heard over chunks is the program heard over universal values, read node by node
 (`hearingOfBy_reads`): a chunk that reads at a node is the universal form of its value
-there, and a chunk that does not read is a rejection. So a round-by-round record that an
+there, and a chunk that does not read is a rejection. The reading is strict at both readers, so
+an end of the program with no result is a rejection at both, and whether the program ends with
+a verdict on every path is a fact about the program (`EndsByVerdict`), at no reader. So a round-by-round record that an
 author writes over values is a record over chunks (`RoundByRound.ofReads`), and no type is
 written on the wire.
 
@@ -52,9 +54,9 @@ the universal form of what the reader reads. -/
 def hearingAtBy_reads (I : Interpretation vocabulary) {Other α : Type} (read : Reader I Other)
     (operation : Operation I)
     {heard : El I.carrier operation.reply →
-      Hearing Other (CoinTypeOf vocabulary) (CoinOf I) (Option α)}
+      Hearing Other (CoinTypeOf vocabulary) (CoinOf I) α}
     {next : El I.carrier operation.reply →
-      Hearing (Val I.carrier) (CoinTypeOf vocabulary) (CoinOf I) (Option α)}
+      Hearing (Val I.carrier) (CoinTypeOf vocabulary) (CoinOf I) α}
     (reads : ∀ reply, Hearing.Reads (heard reply) (next reply)) :
     Hearing.Reads (hearingAtBy I read operation heard) (hearingAt I operation next) := by
   unfold hearingAt hearingAtBy
@@ -77,7 +79,7 @@ def hearingAtBy_reads (I : Interpretation vocabulary) {Other α : Type} (read : 
       have same := declaration_of_key Core.coin declaration naturals types admitted rfl coin
       subst same
       exact .coin reads
-    · exact .done none
+    · exact .reject
 
 /-- A program heard by a reader is the program heard over universal values, read node by
 node. -/
@@ -86,14 +88,23 @@ def hearingOfBy_reads (I : Interpretation vocabulary) {Other α : Type} (read : 
     Hearing.Reads (hearingOfBy I read process) (hearingOf I process) :=
   OracleComp.construct
     (C := fun process => Hearing.Reads (hearingOfBy I read process) (hearingOf I process))
-    (fun result => .done (some result))
+    (fun result => .done result)
     (fun asked after reads =>
       match asked, after, reads with
       | .inl operation, _, reads => hearingAtBy_reads I read operation reads
-      | .inr .reject, _, _ => .reject
-      | .inr .stop, _, _ => .done none
-      | .inr .fault, _, _ => .done none)
+      | .inr _, _, _ => .reject)
     process
+
+/-- Whether a process ends with a verdict on every path: every end of it is its value or a
+rejection, and none is a stop or a fault. The strict hearing reads a stop as a rejection, and
+the run of code does not reject there, so a statement that equates the two asks this of the
+program that hears. -/
+def EndsByVerdict {I : Interpretation vocabulary} {α : Type} : Process I α → Prop :=
+  OracleComp.construct (C := fun _ => Prop) (fun _ => True)
+    fun asked _ after =>
+      match asked with
+      | .inl _ => ∀ reply, after reply
+      | .inr which => which = .reject
 
 /-- The coin of a type from a slot of a seed, a number of bytes. -/
 def slotCoin (I : Interpretation vocabulary) (width : Nat) (type : CoinTypeOf vocabulary)
@@ -103,40 +114,24 @@ def slotCoin (I : Interpretation vocabulary) (width : Nat) (type : CoinTypeOf vo
 
 /-- The interaction over chunks of a program that hears and draws and of a decision, both in
 hand: the hearing of a claim is the program's, read over chunks, and a transcript is accepted
-where the decision of the claim and the transcript does not reject. An end of the program
-with no result is accepted, as an end with no verdict is in the game in which the verifier
-does not reject a false claim, each of whose bounds is one of soundness. -/
+where the decision of the claim and the transcript does not reject. -/
 def chunkInteraction (I : Interpretation vocabulary) (profile : Nat) (hearing decision : Resolved)
     (naturals : List Nat) (claim : GroundTy) :
     Interaction (List UInt8) (CoinTypeOf vocabulary) (CoinOf I) (El I.carrier claim)
-      (Option (Val I.carrier)) Unit where
+      (Val I.carrier) Unit where
   hearing stated := hearingOfBy I (chunkReader I profile)
     (meaning I hearing naturals [encode I.carrier claim stated])
-  accepts stated heard _ := ∀ transcript, heard = some transcript →
+  accepts stated transcript _ :=
     meaning I decision naturals [encode I.carrier claim stated, transcript] ≠ exit .reject
 
 /-- The same interaction over universal values, which an author reasons about. -/
 def valueInteraction (I : Interpretation vocabulary) (hearing decision : Resolved)
     (naturals : List Nat) (claim : GroundTy) :
     Interaction (Val I.carrier) (CoinTypeOf vocabulary) (CoinOf I) (El I.carrier claim)
-      (Option (Val I.carrier)) Unit where
+      (Val I.carrier) Unit where
   hearing stated := hearingOf I (meaning I hearing naturals [encode I.carrier claim stated])
-  accepts stated heard _ := ∀ transcript, heard = some transcript →
+  accepts stated transcript _ :=
     meaning I decision naturals [encode I.carrier claim stated, transcript] ≠ exit .reject
-
-/-- Where the hearing over universal values never ends without a result, the hearing over
-chunks never does: an end over chunks is an end over the values read. -/
-theorem chunkInteraction_settled (I : Interpretation vocabulary) (profile : Nat)
-    (hearing decision : Resolved) (naturals : List Nat) (claim : GroundTy)
-    (settled : ∀ stated path,
-      ((valueInteraction I hearing decision naturals claim).hearing stated).advance path ≠
-        some (.done none))
-    (stated : El I.carrier claim) (path : Path (List UInt8) (CoinTypeOf vocabulary) (CoinOf I)) :
-    ((chunkInteraction I profile hearing decision naturals claim).hearing stated).advance path ≠
-      some (.done none) := fun ended =>
-  have ⟨translated, reached⟩ := (hearingOfBy_reads I (chunkReader I profile)
-    (meaning I hearing naturals [encode I.carrier claim stated])).done_of_advance path ended
-  settled stated translated reached
 
 /-- The line of a claim and the chunks heard, as the bytes that a cell is asked at: the frame
 of an identity, the frame of the claim's bytes, and the frames of the chunks. -/

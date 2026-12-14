@@ -73,8 +73,9 @@ hole changes that list.
 
 ## The holes
 
-Eight holes are open. Four are the statements that tie the hearing and the acceptance of a
-description on its source to projection. Two are about the coins of a block drawn from the
+Seven holes are open. Three are about projection on the class: that it gives every program,
+and the two statements that tie the folds of a description to the code that projection gives,
+the hearing of the hearer and the decision. Two are about the coins of a block drawn from the
 slots of one seed. One is the bound of the transfer of the trivial provider, on which the
 deployed bound of an interaction with no oracle message rests. One is the equation of the run
 of the wrapper of the line, on which the goal of a scheme deployed over the line rests.
@@ -85,10 +86,9 @@ of the wrapper of the line, on which the goal of a scheme deployed over the line
 | `provider.trivial` | `Provider.trivial_committed_le` | `demonstrandum/Demonstrandum/Theory/Provider/Route.lean` | that the committed game of an interaction compiled at the trivial provider is carried onto its ideal game: the player built from a player of the committed game, which answers the primitive by a world of its own, keeps to the budget of the given one and wins as often |
 | `slot.bias` | `slotCoin_within` | `demonstrandum/Demonstrandum/Bridge/Transport.lean` | that a slot of uniform bytes is within the ratio one of a uniform coin at every coin type of a vocabulary with no primitive coin type: an induction over the coin type |
 | `line.run` | `lineEntry_reads` | `library/QuodLibrary/Transport/Line.lean` | that the run of the wrapper of the line against the random function of the hash is the acceptance of the line of the two programs heard over chunks: a simulation of the package by the reader of frames, node by node, behind the guard |
-| `source.settled` | `settled_of_supported` | `demonstrandum/Demonstrandum/Source/Supported.lean` | on the class, at all the naturals and a claim of the claim's type, the hearing of the public verifier ends with a transcript or a rejection at every reader |
-| `source.coverage` | `coverage` | `demonstrandum/Demonstrandum/Source/Supported.lean` | on the class, projection gives a checked program for every group of roles and a checked decision |
-| `source.acceptance` | `decision_eq_acceptance` | `demonstrandum/Demonstrandum/Source/Interaction.lean` | at all the naturals, the decision that projection gives and the acceptance are one decision on every claim and transcript |
-| `source.cuts` | `live_cuts_source` | `demonstrandum/Demonstrandum/Source/Interaction.lean` | on the class, the program of the public verifier, read as a hearing, is a cut of the hearing on the source |
+| `source.coverage` | `coverage` | `demonstrandum/Demonstrandum/Source/Supported.lean` | on the class, projection gives a live program for every group of roles, the decision and the hearer: an induction over the layout, that each fold of code succeeds where typing and the erasure do |
+| `source.hearing` | `hearing_code` | `demonstrandum/Demonstrandum/Source/Ties.lean` | on the class, at naturals of the signature's count, the hearer's code read as a hearing is the fold of the hearer, at every reader: an induction over the hearer from the step lemmas of the tie |
+| `source.decision` | `decision_code` | `demonstrandum/Demonstrandum/Source/Ties.lean` | at naturals of the signature's count, the decision's code and the fold of the decision of the verifier's view decide alike on every claim and transcript: an induction over the view from the step lemmas of the tie |
 
 ## Bodies that stand in
 

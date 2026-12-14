@@ -10,7 +10,10 @@ child's inputs, public record and effects while leaving the choice of child open
 ## Check at the step
 
 [Joint typing](../quod/Quod/Description/Typing.lean) assigns every value a type and
-holders. Start with the public claim and one witness per role. Positions count from the
+holders, and returns the [layout](../quod/Quod/Description/Layout.lean): the description with
+what typing learned at each step. Every consumer of a description reads the layout, through
+the [view](../quod/Quod/Description/Local.lean) of one group of roles, and walks no step
+again. Start with the public claim and one witness per role. Positions count from the
 most recent binding, starting at zero. A private action reads what its actor holds.
 A shared computation reads public values and has no effects. A told check is deferred
 to the decision and takes public arguments. Even private copies at every named role do
@@ -88,11 +91,10 @@ apply all three laws using one batch and the runtime input conditions.
 
 `Step.invoke` records the child protocol slot, the natural arguments at this use,
 the players in child role order, the claim and witnesses, and the expected types.
-The [transcript](../quod/Quod/Description/Transcript.lean) includes the child's record as
-one entry, even if empty. The [program](../quod/Quod/Description/Program.lean) binds it
-from the child's return. The [decision](../quod/Quod/Description/Decision.lean) takes
-one entry from its input and passes that entry to the child decision. Both retain it
-for the caller.
+The transcript of a [view](../quod/Quod/Description/Local.lean) includes the child's record
+as one entry, even if empty. The [live code](../quod/Quod/Description/Code.lean) binds it
+from the child's return. The decision's code takes one entry from its input and passes that
+entry to the child decision. Both retain it for the caller.
 
 With `n` child roles the joint positions just after the invocation are as follows.
 
@@ -113,21 +115,30 @@ to definition slots use the same layout as before.
 
 ## Select a program
 
-[Request.generate](../quod/Quod/Description/Project.lean) takes `.live roles` or
-`.decide`. An empty live group listens to public events without any witnesses.
-A decision runs later on a claim and a transcript. A live selection must be in range.
+[Request.generate](../quod/Quod/Description/Project.lean) takes `.live roles`, `.decide`
+or `.hear claimed`. It refuses a description that does not type. An empty live group listens
+to public events without any witnesses. A decision runs later on a claim and a transcript.
+The [hearer](../quod/Quod/Description/Hears.lean) is the erasure of the view of the public
+verifier: it hears what the other roles say, draws its coins, branches on what it holds, loops
+and calls, and its result is the transcript. The erasure refuses a step of the verifier's own,
+a branch on a value that the hearer does not hold, and a call where the verifier does not play
+exactly the child's verifier. It says whether the hearer reads its claim; a call at a claim
+that the hearer does not hold asks for the child's hearer without its claim (`.hear false`),
+which is refused where that hearer reads it. The [demand of coins](../quod/Quod/Description/Demand.lean)
+is a fold of the same hearer: how many coins of which type it draws in each maximal run of
+coins, where a heard value closes a run and a call continues the open one. A live selection must be in range.
 Duplicates and permutations select the same group. Witnesses and private results
 stay in the original formal order. To specialize a child, include each child role
 whose player belongs to that group.
 
-[Scope.invoke](../quod/Quod/Description/Scope.lean) assigns one slot per static call
+The [scope of code](../quod/Quod/Description/Code.lean) assigns one slot per static call
 after all ordinary slots. It records the protocol, natural operands and ordered players
 at the same time. A public branch contributes the sites of all arms in order. A loop
 contributes the sites of its body once, including at a zero bound. A private branch
 cannot contain a protocol call. Live code appends each player's address to the natural
 arguments. The decision needs only the original naturals.
 
-`Step.program_invoke` and `Step.decision_invoke` characterize the public bindings
+`Local.program_invoke` and `Local.decision_invoke` characterize the public bindings
 and the added site of a successful call. `Request.generate_header` relates the generated
 slots to the list of child requests. [Tests](../quod/QuodTests/Description/Projection.lean)
 also compare the actual instructions under branches and loops with the expected sites.

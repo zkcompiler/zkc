@@ -11,8 +11,9 @@ public import Demonstrandum.Bridge.Transport
 A scheme whose verifier is the wrapper of the line around a program that hears and draws and
 a decision (`lineEntry`) meets its goal of soundness where its author has a round-by-round
 record of soundness of the two programs heard over universal values (`goal_of_line`). The
-record, the bound on the blocks and that the hearing never ends without a result are all
-stated over universal values, with nothing about chunks, a hash or a seed. Two hypotheses
+record and the bound on the blocks are stated over universal values, and that the hearing
+program ends with a verdict on every path is stated of the program, with nothing about chunks,
+a hash or a seed. Two hypotheses
 are about bytes: that the claim is written injectively, which formats that read back what
 they write give at every type of data (`Demonstrandum.writeValue_injective`), and the bias
 of a slot of the seed against a uniform coin, which is owed for a vocabulary with no
@@ -23,8 +24,7 @@ over chunks is the program over values read node by node. The run of the wrapper
 random function of the hash is the acceptance of the line of that interaction over chunks,
 with the coins of a block drawn from the slots of one seed (`lineEntry_reads`). The line is
 written injectively, by frames. The bound of a goal from one equation of the verifier's run
-then gives the goal. An end of the hearing over chunks is an end of the hearing over values,
-so the hearing over chunks never ends without a result either.
+then gives the goal.
 
 SKELETON: the composition is real and rests on two bodies that are owed: the equation of the
 wrapper's run, here, and the bias of a block of slots, in the theory of slots. Owed and not
@@ -61,9 +61,8 @@ reject exactly as the line of the two programs heard over chunks accepts, with t
 block drawn from the slots of the seed at the line of the chunks heard before the block. The
 two are equal as computations, from every state of the random function.
 
-The hearing program never ends without a result: where it stops with bytes of the proof
-left, the code stops, which is no rejection, and the reader of the line rejects. The decision
-asks nothing.
+The hearing program ends with a verdict on every path: where it stopped, the code would stop,
+which is no rejection, and the strict hearing of the line rejects. The decision asks nothing.
 
 HOLE(line.run): a simulation of the package of the line by the reader of frames, one node of
 the hearing program at a time, behind the guard; then the decision on both sides. -/
@@ -83,9 +82,9 @@ theorem lineEntry_reads (a : OracleTable v ByteArray (Seed width capacity))
     (typed : claim = claimType.eval naturals [] [])
     (checked : (lineEntry identity profile width capacity hearing decision naturals.length
       [claimType, transcriptType, outputType] []).checked v = true)
-    (settled : ∀ stated path,
-      ((chunkInteraction a.model.interpretation profile hearing decision naturals claim).hearing
-        stated).advance path ≠ some (.done none))
+    (total : ∀ stated, EndsByVerdict
+      (meaning a.model.interpretation hearing naturals
+        [encode a.model.interpretation.carrier claim stated]))
     (decides : ∀ stated transcript,
       ∃ outcome : Except Ending (Val a.model.interpretation.carrier),
         meaning a.model.interpretation decision naturals
@@ -129,9 +128,9 @@ theorem goal_of_line (a : OracleTable v ByteArray (Seed width capacity))
     (typed : claim = claimType.eval scheme.naturals [] [])
     (checked : scheme.verify.checked v = true)
     (written : Function.Injective (writeValue a.model.interpretation.formats profile claim))
-    (settled : ∀ stated path,
-      ((valueInteraction a.model.interpretation hearing decision scheme.naturals
-        claim).hearing stated).advance path ≠ some (.done none))
+    (total : ∀ stated, EndsByVerdict
+      (meaning a.model.interpretation hearing scheme.naturals
+        [encode a.model.interpretation.carrier claim stated]))
     (decides : ∀ stated transcript,
       ∃ outcome : Except Ending (Val a.model.interpretation.carrier),
         meaning a.model.interpretation decision scheme.naturals
@@ -185,8 +184,7 @@ theorem goal_of_line (a : OracleTable v ByteArray (Seed width capacity))
       one each).within
     identity profile hearing decision scheme.naturals claimType transcriptType outputType claim
     typed (wrapped ▸ checked)
-    (chunkInteraction_settled a.model.interpretation profile hearing decision scheme.naturals
-      claim settled) decides given cache
+    total decides given cache
 
 end
 

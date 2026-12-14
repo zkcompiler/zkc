@@ -88,15 +88,17 @@ example : ({ adding [.own 0 (.call unit 1 [] [])] with
       roles := [{ prover with own := [Core.sample.key, Core.send.key] }, verifier] } } :
     Description).check = .error (.role "record") := by decide +kernel
 
-/-- Every program elides a handover to the sender itself. Even a wrong message type
-can disappear. Distinct child roles assigned to one player remain legal (`alone`). -/
+/-- Every view elides a handover to the sender itself, and even a wrong message type could
+disappear; typing refuses it, and code is generated from typing's layout alone, so no program
+has it. Distinct child roles assigned to one player remain legal (`alone`). -/
 def selfSend (type : Ty) : Description :=
   { adding [.sendTo 0 0 type 5] with
     signature := { schnorr.signature with roles := [{ prover with tells := [0] }, verifier] } }
 
 example : (selfSend group).check = .error (.role "a send to itself") := by decide +kernel
 example : (selfSend field).check = .error (.role "a send to itself") := by decide +kernel
-example : checkGiven (project (selfSend field) [0, 1]) = .ok () := by decide +kernel
+example : checkGiven (project (selfSend field) [0, 1]) = .error (.role "a send to itself") := by
+  decide +kernel
 
 -- A role address and a generated callee slot are present only in the emitted code.
 example : (adding [.own 0 (.compute .nat (.natural (.parameter 1)))]).check =
@@ -117,8 +119,9 @@ example : ({ schnorr with
     packages := [⟨5, [.parameter 9 [.parameter 4]], .bounded (.index 3), [], ⟨[], [.direct 7]⟩⟩] } :
     Description).check = .error (.scope "package") := by decide +kernel
 
-/-- The actual sender is absent from the public records. Either observer alone can hear
-the message through the other one's record, but the two together have lost that right. -/
+/-- The actual sender is absent from the public records. Either observer alone could hear
+the message through the other one's record, but the two together have lost that right; typing
+refuses the record, and no set of roles has a program. -/
 def fourRoles : Description where
   vocabulary := ⟨[], [], [], []⟩
   families := []
@@ -146,8 +149,8 @@ def fourRolesCorrected : Description :=
       roles := fourRoles.signature.roles.set 0 ⟨false, unit, unit, ⟨[], []⟩, [Core.send.key], []⟩ } }
 
 example : fourRoles.check = .error (.role "record") := by decide +kernel
-example : checkGiven (project fourRoles [2]) = .ok () := by decide +kernel
-example : checkGiven (project fourRoles [2, 3]) = .error (.role "operation") := by decide +kernel
+example : checkGiven (project fourRoles [2]) = .error (.role "record") := by decide +kernel
+example : checkGiven (project fourRoles [2, 3]) = .error (.role "record") := by decide +kernel
 example : fourRolesCorrected.check = .ok () := by decide +kernel
 example : checkGiven (project fourRolesCorrected [2, 3]) = .ok () := by decide +kernel
 

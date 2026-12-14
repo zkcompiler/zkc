@@ -45,9 +45,6 @@ SKELETON: real. Owed:
 - The reading of a description's call as two interactions in sequence
   (`Demonstrandum.Theory.Compose.Seq`). Until then a lemma about a called description is not
   used in its caller.
-- A notion that uses the readings of an end with no result. The record takes any output
-  relation, so the reading is the choice of whoever states a lemma, and nothing refuses a
-  record that is vacuous at a verifier that stops.
 - Knowledge as a statement. The backward maps are any functions of Lean, so a record with a
   witness follows from the record of soundness by a choice of the maps, and the record does
   not rewind. It is the form of a protocol's lemma, which a route uses; the statement of
@@ -224,6 +221,48 @@ end
 
 end Hearing
 
+/-- A hearing process is a monad: one ends with its transcript, and through a bind the hearing
+of the transcript follows. -/
+instance {Message CoinType : Type} {Coin : CoinType → Type} :
+    Monad (Hearing Message CoinType Coin) where
+  pure := .done
+  bind := Hearing.bind
+
+theorem Hearing.bind_assoc {Message CoinType : Type} {Coin : CoinType → Type} {α β γ : Type}
+    (hearing : Hearing Message CoinType Coin α) (first : α → Hearing Message CoinType Coin β)
+    (second : β → Hearing Message CoinType Coin γ) :
+    (hearing.bind first).bind second = hearing.bind fun value => (first value).bind second := by
+  induction hearing with
+  | done _ => rfl
+  | reject => rfl
+  | hear next ih => simp only [Hearing.bind] at ih ⊢; congr 1; funext message; exact ih message
+  | coin _ next ih => simp only [Hearing.bind] at ih ⊢; congr 1; funext value; exact ih value
+
+theorem Hearing.bind_done {Message CoinType : Type} {Coin : CoinType → Type} {α : Type}
+    (hearing : Hearing Message CoinType Coin α) : hearing.bind Hearing.done = hearing := by
+  induction hearing with
+  | done _ => rfl
+  | reject => rfl
+  | hear next ih => simp only [Hearing.bind] at ih ⊢; congr 1; funext message; exact ih message
+  | coin _ next ih => simp only [Hearing.bind] at ih ⊢; congr 1; funext value; exact ih value
+
+theorem Hearing.map_eq_bind {Message CoinType : Type} {Coin : CoinType → Type} {α β : Type}
+    (change : α → β) (hearing : Hearing Message CoinType Coin α) :
+    hearing.map change = hearing.bind fun value => .done (change value) := by
+  induction hearing with
+  | done _ => rfl
+  | reject => rfl
+  | hear next ih =>
+    simp only [Hearing.map, Hearing.bind] at ih ⊢; congr 1; funext message; exact ih message
+  | coin _ next ih =>
+    simp only [Hearing.map, Hearing.bind] at ih ⊢; congr 1; funext value; exact ih value
+
+instance {Message CoinType : Type} {Coin : CoinType → Type} :
+    LawfulMonad (Hearing Message CoinType Coin) := LawfulMonad.mk'
+  (id_map := fun hearing => Hearing.bind_done hearing)
+  (pure_bind := fun _ _ => rfl)
+  (bind_assoc := fun hearing first second => Hearing.bind_assoc hearing first second)
+
 /-- A draw is within a ratio at a hearing process: every event of the coins of its block has,
 under a uniform seed, at most the ratio times its probability under uniform coins. A seed
 that gives no coin adds nothing to the left side. -/
@@ -256,24 +295,6 @@ structure Interaction (Message CoinType : Type) (Coin : CoinType → Type)
     (Claim Transcript Output : Type) where
   hearing : Claim → Hearing Message CoinType Coin Transcript
   accepts : Claim → Transcript → Output → Prop
-
-/-- An output relation read at an end that may have no result, where an end with no result
-counts for the adversary: it is in the relation at every witness. A statement that an
-acceptance wins (soundness, knowledge) reads the outputs of code so. Then it holds of no
-program by an end that the program did not decide: a verifier that stops is not sound. -/
-def noneForAdversary {Output OutputWitness : Type} (relation : Output → OutputWitness → Prop) :
-    Option Output → OutputWitness → Prop
-  | some output, witness => relation output witness
-  | none, _ => True
-
-/-- An output relation read at an end that may have no result, where an end with no result
-is a failure: it is in the relation at no witness. A statement of what the honest code
-reaches (completeness) reads the outputs of code so: a verifier that stops has not
-accepted. -/
-def noneAsFailure {Output OutputWitness : Type} (relation : Output → OutputWitness → Prop) :
-    Option Output → OutputWitness → Prop
-  | some output, witness => relation output witness
-  | none, _ => False
 
 /-- The backward maps of a reduction of claims: a candidate witness after a step gives one
 before it; a candidate at the empty path gives a witness of the claim; a witness of an

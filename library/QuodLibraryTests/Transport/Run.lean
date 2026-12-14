@@ -22,7 +22,8 @@ slots of the seed (`slotDraw` at `slotCoin`), and then the decision on the claim
 transcript.
 
 On each proof the two give the same outcome and ask the same lines in the same order, but for
-a program that stops with bytes left: the verifier in code stops, and the theory rejects. -/
+a program that stops: the verifier in code stops, and the theory, whose hearing is strict,
+rejects. -/
 
 namespace QuodLibraryTests.Transport.Run
 
@@ -108,8 +109,8 @@ def cell (offset capacity : Nat) (claimBytes : List UInt8) (before : List (List 
   pure (fixed offset capacity line)
 
 /-- What the theory gives on a claim and a proof: the guarded reader of chunks, and then the
-decision on the claim and the transcript. A proof that is not read is a rejection, and an
-end of the program with no result a stop. -/
+decision on the claim and the transcript. A proof that is not read is a rejection, and so is
+an end of the program with no result. -/
 def theory (offset : Nat) (verdict : Def) (capacity : Nat) (program : Def) (claim : Bool)
     (proof : List UInt8) :
     Logged (Except Ending (Val I.carrier)) := do
@@ -119,8 +120,7 @@ def theory (offset : Nat) (verdict : Def) (capacity : Nat) (program : Def) (clai
       (hearingOfBy I (chunkReader I 0) (meaning I (.mk program 0 [] [] [] []) [] [.bool claim]))
       proof with
   | none => pure (.error .reject)
-  | some (_, none) => pure (.error .stop)
-  | some (_, some heard) =>
+  | some (_, heard) =>
     runFixed I offset capacity (meaning I (.mk verdict 0 [] [] [] []) [] [.bool claim, heard])
 
 /-- What the verifier in code gives on a tag, a claim and a proof. -/
@@ -261,15 +261,34 @@ example : seen W (code W 0 claimDecision 1 hearing true [1, 0, 1, 0]) =
 
 /-! ### A program that stops
 
-Where the program stops with bytes left, the verifier in code stops, which is no rejection,
-and the theory's reader rejects the bytes left. With no bytes left the two stop alike. -/
+Where the program stops, the verifier in code stops, which is no rejection, and the theory
+rejects: its hearing reads the stop as a rejection, with bytes left or not. So the equation of
+the line asks of the program that it ends with a verdict on every path
+(`Demonstrandum.EndsByVerdict`), which this program does not. -/
 
 example : seen W (code W 0 decision 1 stopping false [1, 1, 1, 1]) = (some .stop, [lineOf false [[1]]]) := by
   decide +kernel
 example : seen W (theory W 0 decision 1 stopping false [1, 1, 1, 1]) =
     (some .reject, [lineOf false [[1]]]) := by
   decide +kernel
-example : seen W (code W 0 decision 1 stopping false [1, 1]) = seen W (theory W 0 decision 1 stopping false [1, 1]) := by
+example : (seen W (code W 0 decision 1 stopping false [1, 1])).1 = some .stop := by
   decide +kernel
+example : (seen W (theory W 0 decision 1 stopping false [1, 1])).1 = some .reject := by
+  decide +kernel
+example : (seen W (code W 0 decision 1 stopping false [1, 1])).2 =
+    (seen W (theory W 0 decision 1 stopping false [1, 1])).2 := by
+  decide +kernel
+
+-- The program does not end with a verdict on every path: after the coin true it stops. The
+-- equation of the line asks for this of the program, and so does not hold of it.
+example : ¬ EndsByVerdict (meaning W (.mk stopping 0 [] [] [] []) [] [.bool false]) :=
+  fun total => nomatch (total true true : Ending.stop = Ending.reject)
+
+-- The program of the line does.
+example : EndsByVerdict (meaning W (.mk hearing 0 [] [] [] []) [] [.bool false]) := by
+  intro first
+  refine Bool.forall_bool.mpr ⟨trivial, ?_⟩
+  intro second
+  trivial
 
 end QuodLibraryTests.Transport.Run
