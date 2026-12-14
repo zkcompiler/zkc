@@ -42,8 +42,9 @@ SKELETON: real. Owed:
 - The prover's side. An interaction here is what the verifier hears and whether it accepts,
   so completeness and zero knowledge have no notion over it: they need the honest prover's
   process and, for zero knowledge, the view that a simulator is compared with.
-- Two interactions in sequence, with the round-by-round record of the whole from the records
-  of the parts. Until then a lemma about a called description is not used in its caller.
+- The reading of a description's call as two interactions in sequence
+  (`Demonstrandum.Theory.Compose.Seq`). Until then a lemma about a called description is not
+  used in its caller.
 - A notion that uses the readings of an end with no result. The record takes any output
   relation, so the reading is the choice of whoever states a lemma, and nothing refuses a
   record that is vacuous at a verifier that stops.

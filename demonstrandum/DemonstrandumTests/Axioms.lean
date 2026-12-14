@@ -25,6 +25,8 @@ import Demonstrandum.Theory.Line.Verifier
 import Demonstrandum.Theory.Transport.Frames
 import Demonstrandum.Theory.Transport.Slots
 import Demonstrandum.Theory.Interaction.Reads
+import Demonstrandum.Theory.Compose.Seq
+import Demonstrandum.Theory.Compose.Export
 import Demonstrandum.Theory.Transport.Stream
 import Demonstrandum.Statement.Model
 import Demonstrandum.Statement.Ownership
@@ -131,6 +133,7 @@ import Quod.Description.Packing
 import Quod.Description.Program
 import Quod.Description.Project
 import Quod.Description.Role
+import Quod.Description.RoleMap
 import Quod.Description.Scope
 import Quod.Description.Shape
 import Quod.Description.Transcript

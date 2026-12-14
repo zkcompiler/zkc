@@ -75,6 +75,7 @@ and no other; a proof is never published.
 | `Quod.Description.Scope` | group signatures, local positions, transcripts and static calls during projection |
 | `Quod.Description.Program`, `Decision` | live code for a group and offline code on a transcript |
 | `Quod.Description.Project` | the requested definition and the corresponding sequence of child requests |
+| `Quod.Description.RoleMap` | whether the players of a call site keep the child's verifier roles with the parent's, and the child request of the parent's verifier exactly where they do |
 | `Quod.Description.Linked` | contracts after substitution, a bound protocol environment and its reference emission |
 | `Quod.Description.Packing` | select complementary groups and adapt positional witnesses to a single tuple |
 | `Quod.Store.Graph` | items and names, exact depth-first coverage and error witnesses, replay from the completed items, and dependency order on a closed acyclic component |
@@ -201,6 +202,8 @@ The folders of `Quod`, each importing only the ones above it:
 | `Demonstrandum.Bridge.OracleTable` | an installation with one random function as a datum: its model, the state of the model's world from a cache, and a player of the model's game carried onto a player over the random function within the same budget |
 | `Demonstrandum.Bridge.Restoration` | the bound of state restoration for a verifier in a model's world that is, at every input and cache, a protocol's replay from a table of cells |
 | `Demonstrandum.Theory.Transport.Frames` | a format of frames with its writer and parser, and the line of a root, a claim and the messages heard with every part framed, which is injective in all three |
+| `Demonstrandum.Theory.Compose.Seq` | two interactions in sequence, the second at a claim read off the first's claim and transcript: where a path leaves the first, the backward maps, the error of a position, at which a block of the coins of both parts is charged both errors, the record of the whole from the records of the parts, a bound on its errors and its number of blocks, proved |
+| `Demonstrandum.Theory.Compose.Export` | what a protocol exports for reuse: its interaction, the function of its output, its record and a bound on its blocks; and two exports in sequence as one |
 | `Demonstrandum.Theory.Transport.Stream` | a reader that hears one frame at a time from the bytes of a proof, its equation with the replay of written messages, and the guard under which it is the replay of the parsed list at every input |
 | `Demonstrandum.Theory.Transport.Slots` | the coins of a block from a seed of slots, each decoded from its own slot at its own type; the bias and the miss of a slot; the static bound on the coins of every block, under which a decoder that never misses always draws a block; owed: the bound of a block of slots against uniform coins, the drawing of slots built on it, and the bound of honest failure |
 | `Demonstrandum.Theory.Line.Verifier` | the verifier of a line as a scored replay, its acceptance with no relation in it, the trivial backward map, and the equation of the guarded reader's score with it |
