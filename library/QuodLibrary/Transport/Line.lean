@@ -4,7 +4,6 @@ public import QuodLibrary.Transport.Datum
 public import QuodLibrary.Transport.Spec
 public import Demonstrandum.Bridge.Line
 public import Demonstrandum.Bridge.Transport
-public import Demonstrandum.Semantics.Format
 
 /-!
 # The goal of a verifier deployed over the line
@@ -19,7 +18,8 @@ over chunks is the program over values read node by node. The run of the wrapper
 random function of the hash is the acceptance of the line of that interaction over chunks,
 with the coins of a block drawn from the slots of one seed (`lineEntry_reads`). The line is
 written injectively, by frames. The bound of a goal from one equation of the verifier's run
-then gives the goal.
+then gives the goal. Of the formats the theorem asks only that the claim is written
+injectively.
 
 SKELETON: the composition is real and rests on two bodies that are owed: the equation of the
 wrapper's run, here, and the bias of a block of slots, in the theory of slots. Owed and not
@@ -123,7 +123,7 @@ theorem goal_of_line (a : OracleTable v ByteArray (Seed width capacity))
       scheme.naturals.length [claimType, transcriptType, outputType] [])
     (typed : claim = claimType.eval scheme.naturals [] [])
     (checked : scheme.verify.checked v = true)
-    (lawful : a.model.interpretation.formats.readsBack profile) (data : claim.isData = true)
+    (written : Function.Injective (writeValue a.model.interpretation.formats profile claim))
     (settled : ∀ stated path,
       ((chunkInteraction a.model.interpretation profile hearing decision scheme.naturals
         claim).hearing stated).advance path ≠ some (.done none))
@@ -158,13 +158,6 @@ theorem goal_of_line (a : OracleTable v ByteArray (Seed width capacity))
     (chunkReader a.model.interpretation profile)
     (meaning a.model.interpretation hearing scheme.naturals
       [encode a.model.interpretation.carrier claim stated])
-  have written : Function.Injective (writeValue a.model.interpretation.formats profile claim) := by
-    intro first second same
-    have read := readValue_writeValue a.model.interpretation.formats profile lawful claim data
-      first []
-    rw [same, readValue_writeValue a.model.interpretation.formats profile lawful claim data
-      second []] at read
-    exact ((Prod.mk.inj (Option.some.inj read)).1).symm
   refine a.goal_of_reads
     (Drawing.slots (Fin width → Fin 256) capacity (slotCoin a.model.interpretation width) ratio
       one each)
