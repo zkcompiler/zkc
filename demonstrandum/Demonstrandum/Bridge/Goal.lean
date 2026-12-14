@@ -128,13 +128,15 @@ theorem soundness_of_refused {v : Vocabulary} (model : Model v) (scheme : Checke
   unfold soundness
   rw [refused]
 
-/-- A scheme whose generated prover has no calling convention of the games has no game of
-completeness. -/
+/-- A scheme whose generated prover has no calling convention of the games offline, and whose
+generated programs have none over a channel, has no game of completeness. -/
 theorem completeness_of_refused {v : Vocabulary} (model : Model v) (scheme : CheckedScheme)
-    (refused : scheme.proverInputs v = none) (constructed : Option (Constructed Resolved))
-    (budget : Budget) : completeness model scheme constructed budget = none := by
+    (refused : scheme.proverInputs v = none) (unheard : scheme.channelInputs v = none)
+    (constructed : Option (Constructed Resolved)) (budget : Budget) :
+    completeness model scheme constructed budget = none := by
   unfold completeness
   rw [refused]
+  split <;> simp_all
 
 end
 

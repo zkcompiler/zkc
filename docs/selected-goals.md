@@ -48,13 +48,16 @@ an oracle handler as a parameter.
    the relation of the claim's type, and the setup and the claim's protocol
    in the shapes that the games take. A model covers a goal position: the
    generated verifier and the relation, and also the prover for completeness
-   and the keys after a setup, are checked code that it runs at the scheme's
-   naturals; the calling convention of the
+   and for unforgeability and the keys after a setup, are checked code that it
+   runs at the scheme's naturals; the calling convention of the
    [game](../demonstrandum/Demonstrandum/Statement/Games.lean) holds; a goal of
    knowledge has a constructed extractor; every constructed algorithm names a
    part of the theory's registry and every problem is the model's; and every
-   term of the bound has a value. The calling convention is part of the
-   check: the verifier returns the empty tuple. A verifier that returns a
+   term of the bound has a value, where a count may name a class of the
+   model's or of the game's own (the signing oracle of unforgeability). A goal
+   over a channel is not covered: coverage runs the verifier alone in the
+   model's world, which does not answer what it hears. The calling convention
+   is part of the check: the verifier returns the empty tuple. A verifier that returns a
    Boolean has no game, whatever it returns. A missing parameter, arithmetic
    underflow, division by zero or an unknown counter fails coverage even
    inside a product by zero.
@@ -168,6 +171,10 @@ access. The verifier and the prover take a byte tag but the oracle input omits
 it. The example uses no serialization, deployed hash, quantum queries, setup or
 reduction.
 A new deployment must justify the transcript, challenge distribution and
-any extra error. These proofs do not establish post-quantum security or
+any extra error. The [Schnorr scheme](../schemes/QuodSchemes/Schnorr/Spec.lean)
+has a setup and states unforgeability with a reduction to the discrete
+logarithm; it is no selected goal: the registry has no part that forks the
+adversary, so no model covers the goal and its
+[statement is false](../schemes/QuodSchemesTests/Schnorr/Statement.lean). These proofs do not establish post-quantum security or
 cover a native implementation. The [decision results](composing-code.md#reading-a-decision)
 for generated programs are separate.

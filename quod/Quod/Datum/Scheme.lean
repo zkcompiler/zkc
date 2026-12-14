@@ -29,8 +29,8 @@ The entries of a release (`Scheme`) are what the store tags: the generated verif
 and the generated keys, by digest, with the naturals and the goals. No statement reads them.
 
 SKELETON: the data is real; the tag of a release is in `Quod.Store.Tag` and the manifest of a
-release in `Quod.Store.Manifest`. Owed: canonical bytes; a root in an error (a bound by
-rewinding); the cost of the code part beside its calls.
+release in `Quod.Store.Manifest`. Owed: canonical bytes; the cost of the code part beside its
+calls.
 -/
 
 namespace Quod.Datum
@@ -51,6 +51,10 @@ def zeroKnowledge : Key := key% "zeroKnowledge"
 def unforgeability : Key := key% "unforgeability"
 def strongUnforgeability : Key := key% "strongUnforgeability"
 
+/-- The class of the queries of the signing oracle, which the game of unforgeability has of its
+own beside the model's: an error of that property may count them. -/
+def signingClass : Key := key% "signing"
+
 end Property
 
 end
@@ -68,6 +72,9 @@ inductive Error where
   | advantage (reduction : Nat)
   | add (left right : Error)
   | mul (left right : Error)
+  /-- The square root: a bound by rewinding (the forking lemma) bounds the square of an
+  advantage. -/
+  | squareRoot (inner : Error)
 
 /-- A number of queries: over the scheme's naturals and the budget of the goal's player. -/
 inductive Count where

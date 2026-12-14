@@ -132,7 +132,7 @@ The folders of `Quod`, each importing only the ones above it:
 | `Demonstrandum.Semantics.Spec.Cost` | the cost of code in hand: for each operation and each function, the most of it on any path, read off the code at naturals, with an operation under a package counted by what answers it |
 | `Demonstrandum.Semantics.Spec.Kind` | type lookup by label, admission carried by a query position, a typed request shared by decisions and the message store, and the read by the named function |
 | `Demonstrandum.Semantics.Spec.Exits` | the run of a computation with the three ends of a run (a rejection, a stop, and a fault, which is the interpreter's refusal of code that no check accepts), and how its outcome is read: a return accepts, whatever the value |
-| `Demonstrandum.Semantics.Run` | the run of an interaction: one side that asks and the sides that answer it, each a set of roles with its program; the run of two sides is the run with one side that answers |
+| `Demonstrandum.Semantics.Spec.Run` | the run of an interaction: one side that asks and the sides that answer it, each a set of roles with its program; the run of two sides is the run with one side that answers, which the game of completeness over a channel reads |
 | `Demonstrandum.Semantics.Schedule` | comparisons of processes under explicit laws for exchanging requests and observing exits |
 | `Demonstrandum.Semantics.JointRun` | the conditional comparison of a linked pair of groups with the program of their union |
 | `Demonstrandum.Semantics.Packing` | preservation of a live process by the witness adapter |
@@ -175,11 +175,12 @@ The folders of `Quod`, each importing only the ones above it:
 | `Demonstrandum.Statement.Ownership` | ownership of declarations, function meanings and checks on routing |
 | `Demonstrandum.Statement.Ideal.RandomOracle` | a typed projection per port and one lazy random oracle per service |
 | `Demonstrandum.Statement.Assembly` | installation of the approved entries, and the resolution of a request of names to the model of an approved assembly |
-| `Demonstrandum.Statement.Scheme` | a checked scheme: its stages (a setup first where it has one, the claim's protocol last), one relation, a deployment that wraps the programs that projection gives, and the goals; the generated hearer, decision, prover's program, verifier, prover and keys; the direct deployment; and the Boolean check of admission |
+| `Demonstrandum.Statement.Scheme` | a checked scheme: its stages (a setup first where it has one, the claim's protocol last), one relation, a deployment that wraps the programs that projection gives, and the goals; the generated hearer, decision, prover's program, verifier, prover and keys; the direct deployment, which after a setup gives the claim's stage the pair of the setup's public output and the statement; and the Boolean check of admission |
+| `Demonstrandum.Statement.Channel` | the deployment over a channel: the verifier hears and draws as the prover speaks and then decides on what it heard, and takes no proof; the prover is the speaking group's program |
 | `Demonstrandum.Statement.Generic` | the face of a player, a generic part that reaches the adversary only by runs from a state it kept and the code part only by calls, with strict counts in its type, and the registry of generic parts by key (the identity and the straight-line extractor) |
-| `Demonstrandum.Statement.Games` | the games of the properties over the generated programs of a checked scheme, with the calling convention of the verifier and of the prover: soundness, won by an acceptance of a false claim, completeness offline, each also after a setup run honestly before the claim is chosen, straight-line knowledge at an extractor that a constructed algorithm builds, the game in which the verifier does not reject a false claim, a verifier that is total at a model, and the templates of the properties by key |
+| `Demonstrandum.Statement.Games` | the games of the properties over the generated programs of a checked scheme, with the calling convention of the verifier and of the prover: soundness, won by an acceptance of a false claim, completeness offline, each also after a setup run honestly before the statement is chosen, the claim then being the pair of the setup's public output and the statement; completeness over a channel, where the generated verifier takes no proof and runs against the generated prover; straight-line knowledge at an extractor that a constructed algorithm builds; existential unforgeability under chosen messages, a search game with a signing oracle of the game's own that runs the generated prover at the signer's secret and notes each message that it is asked; the game in which the verifier does not reject a false claim, a verifier that is total at a model, the templates of the properties by key, and the classes of a property's game of its own |
 | `Demonstrandum.Statement.GoalStatement` | the statement of a goal of a checked scheme: the template's game, the goal's constructed algorithms within their counts, and the solvers that the registry's parts build for its reductions, within their counts, at every budget |
-| `Demonstrandum.Statement.Registry` | a request whose names of units carry their arguments, checked before it is interpreted (the arity, the range and the canonical form of each argument, and no unit named twice), a registry from an accepted request to a set of whole models, the coverage of a goal by a model, the statement of a goal at every model of the set, admission (the scheme's Boolean check, a known request and every model covering the goal), the statement with admission with its four failures apart, and the statement of an approved assembly as that statement at the registry of its one model |
+| `Demonstrandum.Statement.Registry` | a request whose names of units carry their arguments, checked before it is interpreted (the arity, the range and the canonical form of each argument, and no unit named twice), a registry from an accepted request to a set of whole models, the coverage of a goal by a model (offline, with an error that may count the classes of the game's own), the statement of a goal at every model of the set, admission (the scheme's Boolean check, a known request and every model covering the goal), the statement with admission with its four failures apart, and the statement of an approved assembly as that statement at the registry of its one model |
 | `Demonstrandum.Theory.Interaction` | a public-coin interaction as a hearing process over any heard values and coin types, a path, the drawing of a block's coins from one seed with its ratio, and the round-by-round notion with the backward maps of knowledge; a hearing process run with a speaker and a chooser of coins, with its path, and values heard in turn and in lists of given lengths, with bounds on the number of values heard |
 | `Demonstrandum.Theory.Interaction.Drawing` | drawing a single coin with the distribution of the corresponding sample |
 | `Demonstrandum.Theory.Interaction.Paths` | the lemmas of the values heard along a path: along a step that hears and one that draws, and along two paths in sequence |
@@ -275,7 +276,10 @@ Each unit has a `Datum` for declarations and versioned references, and a `Spec`
 for the interpretation that a statement may use. Auxiliary proofs live outside
 these modules. Arithmetic supplies a coin type and the operations of a field.
 Hash supplies a random oracle port on a typed claim and commitment. Its
-fragment refers to the field without taking ownership of it. Separate ports
+fragment refers to the field without taking ownership of it. Group supplies a
+group over the field, written additively, with a generator, the subtraction and
+the inverse of the field, and the problem of the discrete logarithm. MessageHash
+supplies a random oracle port on a group element and a message. Separate ports
 can share an instance, and each request, including a hit, uses the class of
 that instance.
 
@@ -292,7 +296,10 @@ refuses a dependency on the other proof through any number of imports.
 It checks each scheme specification, including files below `Spec`, against
 the list of approved statements and the modules they are allowed to read.
 Both proofs still depend on the shared scheme datum and the generated programs, which include the
-prover.
+prover. In `Schnorr`, `Datum` holds the key generation, the signing of a message and the goal of
+unforgeability with its reduction to the discrete logarithm, and `Spec` fixes the checked scheme
+and the assembly. The reduction names a generic part that the registry does not have, so no
+model covers the goal and its statement is false; the tests show both.
 
 ### Open declarations
 

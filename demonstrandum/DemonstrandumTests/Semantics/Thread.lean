@@ -1,7 +1,7 @@
 module
 
 import DemonstrandumTests.Support.Unwritten
-import Demonstrandum.Semantics.Run
+import Demonstrandum.Semantics.Spec.Run
 import Demonstrandum.Semantics.Spec.Exits
 import Demonstrandum.Bridge.Reading
 import Demonstrandum.Statement.Model

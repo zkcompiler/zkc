@@ -68,6 +68,8 @@ noncomputable def errorAt (naturals : List Nat) (budget : Budget) (advantages : 
   | .mul left right =>
     (errorAt naturals budget advantages left).bind fun first =>
       (errorAt naturals budget advantages right).map fun second => first * second
+  | .squareRoot inner => (errorAt naturals budget advantages inner).map fun value =>
+    value ^ (1 / 2 : ℝ)
 
 /-- The value of a count at the scheme's naturals and a budget; none where a natural does not
 evaluate strictly. -/

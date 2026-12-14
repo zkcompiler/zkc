@@ -194,6 +194,12 @@ APPROVED = {
         "QuodLibrary.Arithmetic.Datum", "QuodLibrary.Arithmetic.Spec",
         "QuodLibrary.Hash.Datum", "QuodLibrary.Hash.Spec",
     }),
+    "QuodSchemes.Schnorr.Spec": frozenset({
+        STATEMENT, "Demonstrandum.Statement.Registry", "QuodSchemes.Schnorr.Datum",
+        "QuodLibrary.Arithmetic.Datum", "QuodLibrary.Arithmetic.Spec",
+        "QuodLibrary.Group.Datum", "QuodLibrary.Group.Spec",
+        "QuodLibrary.MessageHash.Datum", "QuodLibrary.MessageHash.Spec",
+    }),
 }
 # Check independence wherever the two proofs are meant to stand separately.
 INDEPENDENT_PROOFS = {

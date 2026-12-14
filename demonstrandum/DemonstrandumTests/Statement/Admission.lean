@@ -204,20 +204,27 @@ def afterSetup : Resolved :=
   code [.bytes, .tuple [], .bool, .bool] Core.unit
     (.mk [.branch Core.unit .boolean 0 [reject, accept]] 0)
 
-/-- The proper scheme with a setup stage first: the silent protocol at the empty claim. -/
+/-- The claim of the stage after a setup whose public output is the empty tuple: the pair of
+that output and the statement. -/
+def pairClaim : Ty := .tuple [.tuple [], .bool]
+
+/-- The proper scheme with a setup stage first: the silent protocol at the empty claim, and the
+claim's stage and the relation at the pair of the setup's output and the statement. -/
 def withSetup (verify : Resolved) : CheckedScheme :=
-  { proper with stages := silentStage vocabulary 0 (.tuple []) :: proper.stages,
-                deployment := fixedDeployment verify (yes [.bytes, .tuple [], .bool, .bool]) }
+  { proper with
+    stages := [silentStage vocabulary 0 (.tuple []), silentStage vocabulary 0 pairClaim]
+    relation := yes [pairClaim, .bool]
+    deployment := fixedDeployment verify (yes [.bytes, .tuple [], .bool, .bool]) }
 
 -- The keys are the program of the setup's roles: generated, not given.
 example : ((withSetup afterSetup).keys vocabulary).isSome = true := by decide +kernel
 example : (withSetup afterSetup).admitted vocabulary = true := by decide +kernel
 example : (withSetup afterSetup).contextAt = [.tuple []] := by decide +kernel
 -- The template of soundness runs the setup's program honestly before the player chooses the
--- claim, and gives the verifier its public output.
+-- statement, and gives the verifier its public output.
 example (budget : Budget) : ∃ keys, (withSetup afterSetup).keys vocabulary = some keys ∧
     soundness install.model (withSetup afterSetup) none budget =
-      some (install.model.soundAfter keys afterSetup (yes [.bool, .bool]) []
+      some (install.model.soundAfter keys afterSetup (yes [pairClaim, .bool]) []
         (withSetup afterSetup).setupRoles .bool .bool .bool) := by
   obtain ⟨keys, keyed⟩ := Option.isSome_iff_exists.mp
     (by decide +kernel : ((withSetup afterSetup).keys vocabulary).isSome = true)
@@ -228,10 +235,19 @@ example (budget : Budget) :
     (completeness install.model (withSetup afterSetup) none budget).isSome = true :=
   (by decide +kernel : (completeness install.model (withSetup afterSetup) none fun _ => 0).isSome)
 example : install.model.covers (withSetup afterSetup) first = true := by decide +kernel
--- The control: a verifier that is not given the setup's output has no calling convention.
+-- The controls: a verifier that is not given the setup's output has no calling convention, and
+-- neither has a relation that reads the statement without the setup's output.
 example (budget : Budget) : soundness install.model (withSetup deciding) none budget = none :=
   soundness_of_refused install.model _ (by decide +kernel) none budget
 example : install.model.covers (withSetup deciding) first = false := by decide +kernel
+/-- The scheme after a setup whose claim's stage and relation read the statement alone. -/
+def statementAlone : CheckedScheme :=
+  { withSetup afterSetup with
+    stages := [silentStage vocabulary 0 (.tuple []), silentStage vocabulary 0 .bool]
+    relation := yes [.bool, .bool] }
+example : statementAlone.admitted vocabulary = true := by decide +kernel
+example (budget : Budget) : soundness install.model statementAlone none budget = none :=
+  soundness_of_refused install.model _ (by decide +kernel) none budget
 
 /-! ## The statement of the proper scheme -/
 

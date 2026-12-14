@@ -50,8 +50,8 @@ example (F : Type) [Field F] [DecidableEq F] :
 
 variable (m : Model vocabulary) (size : Nat)
 
--- The theory has a template for soundness, completeness and knowledge, and none for a property
--- whose game is not built: a goal that names one claims what is false.
+-- The theory has a template for soundness, completeness, knowledge and unforgeability, and none
+-- for a property whose game is not built: a goal that names one claims what is false.
 example : property (vocabulary := vocabulary) Property.soundness = some soundness := by
   simp [property, Property.soundness, Property.completeness]
 
@@ -63,7 +63,7 @@ example : property (vocabulary := vocabulary) Property.knowledge = some knowledg
 
 example : property (vocabulary := vocabulary) Property.zeroKnowledge = none := by
   simp [property, Property.soundness, Property.completeness, Property.knowledge,
-    Property.zeroKnowledge]
+    Property.zeroKnowledge, Property.unforgeability]
 
 -- The entries of the release are the generated programs: the store tags these, and no
 -- statement reads them.

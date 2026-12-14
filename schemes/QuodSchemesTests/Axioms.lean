@@ -10,9 +10,11 @@ import QuodSchemes.EqualRatio.Code
 import QuodSchemes.EqualRatio.Services
 import QuodSchemes.EqualRatio.Soundness
 import QuodSchemes.EqualRatio.Completeness
+import QuodSchemes.Schnorr.Datum
+import QuodSchemes.Schnorr.Spec
 
-/-! Check the scheme, the selected interpretation and the proofs of both
-goals. Include every scheme module, regardless of its namespace. -/
+/-! Check the schemes, the selected interpretations and the proofs of the two goals of equal
+ratio. Include every scheme module, regardless of its namespace. -/
 
 /-- info: [] -/
 #guard_msgs in

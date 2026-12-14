@@ -21,7 +21,9 @@ at the programs of its description.
 - The prover is the program of the claim's speaking group (its roles that are not the public
   verifier), under the deployment's sender.
 - The keys are the program of the setup stage's roles together: its public output is what the
-  claim's stage is given as its context.
+  verifier and the prover are given as their context, and the claim's stage reads it as the
+  first of the pair that is its claim (the second is the statement that a player chooses), so
+  the stage's code and the relation read it.
 
 The deployment is data that the statement layer cannot write itself: how the two programs are
 run as one verifier (over a line of hashed chunks, or over typed values), and how the speaking
@@ -108,19 +110,75 @@ def directProver (signature : DescriptionSignature) (speaker : Resolved) : Optio
         .compute transcript (.project 0 0)] 0 } 0 [] [] [(speaker, [])] [])
   | _, _ => none
 
+/-- The statement of a stage given a context of one public output: the stage's claim is the pair
+of the output and the statement; none where it is not. -/
+def statementAfter (output claim : Ty) : Option Ty :=
+  match claim with
+  | .tuple [given, statement] => if given = output then some statement else none
+  | _ => none
+
+/-- The verifier of the direct deployment given the public output of a setup: of a tag, the
+output, the statement and the transcript as the proof, the decision of the pair of the output
+and the statement, which is the stage's claim, and the transcript. -/
+def directVerifierAfter (output statement : Ty) (decision : Resolved) : Resolved :=
+  let signature := decision.signature
+  .mk {
+    vocabulary := codeVocabulary decision
+    families := []
+    interfaces := []
+    slots := [signature]
+    packages := []
+    signature := ⟨signature.naturals, .bytes :: output :: statement :: signature.parameters.drop 1,
+      signature.result, signature.interface⟩
+    body := .mk [.compute (.tuple [output, statement]) (.tuple [2, 1]),
+      .call signature.result 0 ((List.range signature.naturals).map .parameter) [0, 1]] 0 }
+    0 [] [] [(decision, [])] []
+
+/-- The prover of the direct deployment given the public output of a setup: of a tag, the
+output, the statement and the witness of the one speaking role, the transcript that the
+speaking role's program gives at the pair of the output and the statement, which is the stage's
+claim. None where the program is not of one witness and a transcript. -/
+def directProverAfter (output statement : Ty) (signature : DescriptionSignature)
+    (speaker : Resolved) : Option Resolved :=
+  match speaker.signature.parameters, speaker.signature.result with
+  | [claim, witness], .tuple [transcript, given, results] =>
+    some (.mk {
+      vocabulary := codeVocabulary speaker
+      families := []
+      interfaces := []
+      slots := [speaker.signature]
+      packages := []
+      signature := ⟨signature.naturals, [.bytes, output, statement, witness], transcript,
+        speaker.signature.interface⟩
+      body := .mk [
+        .compute claim (.tuple [2, 1]),
+        .call (.tuple [transcript, given, results]) 0
+          ((List.range signature.naturals).map .parameter ++
+            (List.range signature.roles.length).map .literal) [0, 1],
+        .compute transcript (.project 0 0)] 0 } 0 [] [] [(speaker, [])] [])
+  | _, _ => none
+
 /-- **The direct deployment**: the proof is the transcript of the claim's stage, given whole.
 Its verifier runs the decision on it, and does not run the hearer, which it admits only where
 the hearer draws no coin (every value of the transcript is then said by the prover, so a
 transcript is what a hearer could hear). Its prover is the speaking role's program, whose sends
-the model's world records. It takes no context, provides no kind of oracle message and
-decodes no coin. -/
+the model's world records. After a setup, the verifier and the prover take the setup's public
+output before the statement and give the stage the pair of the two as its claim, so the
+stage's code reads the output. It provides no kind of oracle message and decodes no coin. -/
 def direct : Deployment where
-  verifier := fun context _ hearer decision =>
-    if context.isEmpty && !(hearer.signature.interface.keys.contains Core.coin.key) then
-      some (directVerifier decision)
-    else none
+  verifier := fun context signature hearer decision =>
+    if hearer.signature.interface.keys.contains Core.coin.key then none
+    else match context with
+      | [] => some (directVerifier decision)
+      | [output] => (statementAfter output signature.claim).map fun statement =>
+        directVerifierAfter output statement decision
+      | _ => none
   prover := fun context signature speaker =>
-    if context.isEmpty then directProver signature speaker else none
+    match context with
+    | [] => directProver signature speaker
+    | [output] => (statementAfter output signature.claim).bind fun statement =>
+      directProverAfter output statement signature speaker
+    | _ => none
   kinds := []
   decodes := fun _ => false
 

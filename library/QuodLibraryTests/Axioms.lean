@@ -4,6 +4,10 @@ import QuodLibrary.Arithmetic.Datum
 import QuodLibrary.Arithmetic.Spec
 import QuodLibrary.Hash.Datum
 import QuodLibrary.Hash.Spec
+import QuodLibrary.Group.Datum
+import QuodLibrary.Group.Spec
+import QuodLibrary.MessageHash.Datum
+import QuodLibrary.MessageHash.Spec
 import QuodLibrary.Transport.Datum
 import QuodLibrary.Transport.Entry
 import QuodLibrary.Transport.Law

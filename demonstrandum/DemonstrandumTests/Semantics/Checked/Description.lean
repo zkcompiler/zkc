@@ -1,7 +1,7 @@
 module
 
 import Demonstrandum.Semantics.Checked.Description
-import Demonstrandum.Semantics.Run
+import Demonstrandum.Semantics.Spec.Run
 import Demonstrandum.Semantics.Signature
 import Demonstrandum.Semantics.Spec.Eval
 import DemonstrandumTests.Support.KernelRfl

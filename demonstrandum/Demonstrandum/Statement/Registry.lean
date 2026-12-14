@@ -125,6 +125,7 @@ def coversError (naturals : List Nat) (classes : List Key) (reductions : Nat) : 
   | .advantage reduction => decide (reduction < reductions)
   | .add left right | .mul left right =>
     coversError naturals classes reductions left && coversError naturals classes reductions right
+  | .squareRoot inner => coversError naturals classes reductions inner
 
 /-- Code that the model runs at the naturals: it is checked, it takes as many naturals, and its
 operations are among the model's services. -/
@@ -132,16 +133,21 @@ def runsCode (statement : Bool) (naturals : List Nat) (code : Resolved) : Bool :
   code.checked v statement && naturals.length == code.signature.naturals &&
     Execution.covers v m.serviceKeys code
 
-/-- **Coverage** of a goal by a model: the theory has the template of the goal's property; the
-generated verifier, the relation and the keys are code that the model runs at the scheme's
-naturals (the keys after them at the addresses of the setup's roles); the scheme has the calling
-convention of the games, and of the prover where the
-property runs it; a property that takes an algorithm has one; the goal's constructed
-algorithms name parts of the theory's registry and its problems are the model's; and the goal's
-error has a value. -/
+/-- **Coverage** of a goal by a model: the theory has the template of the goal's property, and
+the signing oracle of unforgeability runs a prover that the model runs, with the signer's
+convention; the generated verifier, the relation and the keys are code that the model runs at
+the scheme's naturals (the keys after them at the addresses of the setup's roles); the scheme
+has the calling convention of the games, and of the prover where the property runs it; a
+property that takes an algorithm has one; the goal's constructed algorithms name parts of the
+theory's registry and its problems are the model's; and the goal's error has a value, counting
+the model's classes and the game's own. A goal over a channel is not covered: the verifier is
+asked to run alone in the model's world, which does not answer what it hears. -/
 def covers (scheme : CheckedScheme) (position : Fin scheme.goals.length) : Bool :=
   let goal := scheme.goals[position]
-  templated.contains goal.property &&
+  (templated.contains goal.property &&
+      (goal.property != Property.unforgeability ||
+        ((scheme.signingInputs v).isSome &&
+          (scheme.prover v).any (m.runsCode false scheme.naturals)))) &&
     (scheme.verifier v).any (m.runsCode false scheme.naturals) &&
     m.runsCode true scheme.naturals scheme.relation &&
     (scheme.keys v).all (m.runsCode false (scheme.naturals ++ List.range scheme.setupRoles)) &&
@@ -154,7 +160,8 @@ def covers (scheme : CheckedScheme) (position : Fin scheme.goals.length) : Bool 
     goal.reductions.all (fun reduction =>
       genericKeys.contains reduction.construction.generic &&
         (m.problem reduction.problem).isSome) &&
-    coversError scheme.naturals (m.classes.map (·.1)) goal.reductions.length goal.error
+    coversError scheme.naturals (m.classes.map (·.1) ++ ownClasses goal.property)
+      goal.reductions.length goal.error
 
 end Model
 

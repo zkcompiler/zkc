@@ -1,7 +1,7 @@
 module
 
 import Demonstrandum.Bridge.Verdict
-import Demonstrandum.Semantics.Run
+import Demonstrandum.Semantics.Spec.Run
 import Demonstrandum.Semantics.Schedule
 import Demonstrandum.Semantics.Signature
 import Demonstrandum.Semantics.Spec.Eval
