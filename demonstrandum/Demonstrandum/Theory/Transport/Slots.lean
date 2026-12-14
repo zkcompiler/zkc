@@ -1,6 +1,9 @@
 module
 
 public import Demonstrandum.Theory.Interaction
+import VCVio.OracleComp.Constructions.SampleableType.Measure
+import VCVio.EvalDist.ProbabilityBounds
+import Mathlib.Data.Fin.Tuple.Basic
 
 /-!
 # Slots: the coins of a block from one answer
@@ -17,15 +20,22 @@ Its miss (`slotMiss`) is the chance that a uniform chunk decodes to no coin at a
 decoder by rejection misses and has no bias above one; a decoder by reduction has a bias and
 does not miss.
 
-The coins that a block may have are bounded statically (`Hearing.coinsAtMost`): a block of
-every branch has at most a number of coins, and a heard value opens a new block. Where that
-number is at most the capacity and the decoder never misses, the coins of a block are always
-drawn (`Hearing.blockFrom_slotDraw_isSome_of_coinsAtMost`): no block runs past the slots.
+What a profile permits over a hearing process is bounded statically (`Hearing.permits`): a
+block of every branch has at most a number of coins, each of a type that is ok, and a heard
+value opens a new block. A later coin's type may depend on an earlier coin of the same block, so
+what is permitted is a predicate over the process, not a list of types. The static bound on the
+coins of a block alone (`Hearing.coinsAtMost`) is what is permitted where every type is ok.
+Where the width is at most the capacity and the decoder never misses, the coins of a block are
+always drawn (`Hearing.blockFrom_slotDraw_isSome_of_permits`): no block runs past the slots.
 
-SKELETON: real for the draw, the bias and the miss of a slot and the static bound. Owed, at
-the end: that a block of slots is within the bias to the power of the capacity of uniform
-coins, and so the drawing of slots as a `Drawing`; and the bound of the chance that a block
-within the capacity is not drawn by the misses of its slots.
+The miss of a block is local (`slotDraw_failure`): where a block is permitted with a number of
+coins left within the capacity and each type that is ok misses with at most a chance, a uniform
+seed gives no coins with at most that number times the chance. A type that is not ok bounds
+nothing: a decoder may miss at it always, and a coin type wider than every slot is such a type.
+
+SKELETON: real for the draw, the bias and the miss of a slot, the static bound and the miss of a
+block. Owed, at the end: that a block of slots is within the bias to the power of the capacity
+of uniform coins, and so the drawing of slots as a `Drawing`.
 -/
 
 namespace Demonstrandum
@@ -57,21 +67,29 @@ noncomputable def slotMiss (Chunk : Type) [SampleableType Chunk]
     (decode : (type : CoinType) → Chunk → Option (Coin type)) (type : CoinType) : ENNReal :=
   Pr{let chunk ← $ᵗ Chunk}[decode type chunk = none]
 
-/-- The coins of a block, bounded statically: no block of any branch has more coins than the
-width. `remaining` is the number of coins still allowed in the open block, and a heard value
-opens a new block of the width. -/
-def Hearing.coinsWithin {Message Transcript : Type} :
+/-- What a profile permits over a hearing process: no block of any branch has more coins than
+the width, and every coin is of a type that is ok. `remaining` is the number of coins still
+allowed in the open block, and a heard value opens a new block of the width. -/
+def Hearing.permitsWithin {Message Transcript : Type} (ok : CoinType → Prop) :
     Hearing Message CoinType Coin Transcript → (width remaining : Nat) → Prop
   | .done _, _, _ => True
   | .reject, _, _ => True
-  | .hear next, width, _ => ∀ message, (next message).coinsWithin width width
+  | .hear next, width, _ => ∀ message, (next message).permitsWithin ok width width
   | .coin _ _, _, 0 => False
-  | .coin _ next, width, remaining + 1 => ∀ value, (next value).coinsWithin width remaining
+  | .coin type next, width, remaining + 1 =>
+    ok type ∧ ∀ value, (next value).permitsWithin ok width remaining
 
-/-- No block of any branch of a hearing process has more coins than the width. -/
+/-- What a profile permits over a hearing process: no block of any branch has more coins than
+the width, each of a type that is ok. -/
+def Hearing.permits {Message Transcript : Type} (ok : CoinType → Prop)
+    (hearing : Hearing Message CoinType Coin Transcript) (width : Nat) : Prop :=
+  hearing.permitsWithin ok width width
+
+/-- No block of any branch of a hearing process has more coins than the width: what is
+permitted where every type is ok. -/
 def Hearing.coinsAtMost {Message Transcript : Type}
     (hearing : Hearing Message CoinType Coin Transcript) (width : Nat) : Prop :=
-  hearing.coinsWithin width width
+  hearing.permits (fun _ => True) width
 
 end
 
@@ -97,33 +115,48 @@ theorem SlotWithin.mono [∀ type, SampleableType (Coin type)] {Chunk : Type}
     SlotWithin Chunk decode larger := fun type value =>
   (within type value).trans (mul_le_mul_left le _)
 
-/-- A static bound holds at a larger width and with more coins left in the open block. -/
-theorem Hearing.coinsWithin_mono {Message Transcript : Type} :
+/-- What is permitted stays permitted at a larger width, with more coins left in the open block
+and with more types that are ok. -/
+theorem Hearing.permitsWithin_mono {Message Transcript : Type} {ok ok' : CoinType → Prop}
+    (wider : ∀ type, ok type → ok' type) :
     (hearing : Hearing Message CoinType Coin Transcript) →
-      {width remaining width' remaining' : Nat} → hearing.coinsWithin width remaining →
-        width ≤ width' → remaining ≤ remaining' → hearing.coinsWithin width' remaining'
+      {width remaining width' remaining' : Nat} → hearing.permitsWithin ok width remaining →
+        width ≤ width' → remaining ≤ remaining' → hearing.permitsWithin ok' width' remaining'
   | .done _, _, _, _, _, _, _, _ => trivial
   | .reject, _, _, _, _, _, _, _ => trivial
-  | .hear next, _, _, _, _, held, wider, _ => fun message =>
-    coinsWithin_mono (next message) (held message) wider wider
-  | .coin _ next, _, _ + 1, _, _ + 1, held, wider, more => fun value =>
-    coinsWithin_mono (next value) (held value) wider (Nat.le_of_succ_le_succ more)
+  | .hear next, _, _, _, _, held, larger, _ => fun message =>
+    permitsWithin_mono wider (next message) (held message) larger larger
+  | .coin type next, _, _ + 1, _, _ + 1, held, larger, more =>
+    ⟨wider type held.1, fun value =>
+      permitsWithin_mono wider (next value) (held.2 value) larger (Nat.le_of_succ_le_succ more)⟩
   | .coin _ _, _, _ + 1, _, 0, _, _, more => absurd more (Nat.not_succ_le_zero _)
   | .coin _ _, _, 0, _, _, held, _, _ => held.elim
+
+/-- What is permitted at a width is permitted at every larger width. -/
+theorem Hearing.permits.mono {Message Transcript : Type} {ok : CoinType → Prop}
+    {hearing : Hearing Message CoinType Coin Transcript} {width larger : Nat}
+    (held : hearing.permits ok width) (le : width ≤ larger) : hearing.permits ok larger :=
+  hearing.permitsWithin_mono (fun _ held => held) held le le
 
 /-- The static bound at a width holds at every larger width. -/
 theorem Hearing.coinsAtMost.mono {Message Transcript : Type}
     {hearing : Hearing Message CoinType Coin Transcript} {width larger : Nat}
     (held : hearing.coinsAtMost width) (le : width ≤ larger) : hearing.coinsAtMost larger :=
-  hearing.coinsWithin_mono held le le
+  Hearing.permits.mono held le
+
+/-- What a profile permits is within the static bound of the same width. -/
+theorem Hearing.permits.coinsAtMost {Message Transcript : Type} {ok : CoinType → Prop}
+    {hearing : Hearing Message CoinType Coin Transcript} {width : Nat}
+    (held : hearing.permits ok width) : hearing.coinsAtMost width :=
+  hearing.permitsWithin_mono (fun _ _ => trivial) held le_rfl le_rfl
 
 /-- With a decoder that never misses, a block with no more coins left than the slots after
 its next index is always drawn. -/
 theorem Hearing.blockFrom_slotDraw_isSome {Message Transcript Chunk : Type} {capacity : Nat}
-    {decode : (type : CoinType) → Chunk → Option (Coin type)}
+    {decode : (type : CoinType) → Chunk → Option (Coin type)} {ok : CoinType → Prop}
     (total : ∀ type chunk, (decode type chunk).isSome) (seed : Fin capacity → Chunk) :
     (hearing : Hearing Message CoinType Coin Transcript) → {width remaining index : Nat} →
-      hearing.coinsWithin width remaining → index + remaining ≤ capacity →
+      hearing.permitsWithin ok width remaining → index + remaining ≤ capacity →
         (hearing.blockFrom (slotDraw Chunk capacity decode) index seed).isSome
   | .done _, _, _, _, _, _ => rfl
   | .reject, _, _, _, _, _ => rfl
@@ -133,19 +166,64 @@ theorem Hearing.blockFrom_slotDraw_isSome {Message Transcript Chunk : Type} {cap
     have inside : index < capacity := by omega
     obtain ⟨value, decoded⟩ := Option.isSome_iff_exists.mp (total type (seed ⟨index, inside⟩))
     have rest := blockFrom_slotDraw_isSome total seed (next value) (index := index + 1)
-      (held value) (by omega)
+      (held.2 value) (by omega)
     obtain ⟨found, rest⟩ := Option.isSome_iff_exists.mp rest
     simp [Hearing.blockFrom, slotDraw_of_lt decode type seed inside, decoded, rest]
 
-/-- With a decoder that never misses and a static bound within the capacity, the coins of a
-block are always drawn: no block runs past the slots. -/
-theorem Hearing.blockFrom_slotDraw_isSome_of_coinsAtMost {Message Transcript Chunk : Type}
+/-- With a decoder that never misses and a width within the capacity, the coins of a block
+that a profile permits are always drawn: no block runs past the slots. -/
+theorem Hearing.blockFrom_slotDraw_isSome_of_permits {Message Transcript Chunk : Type}
     {capacity width : Nat} {decode : (type : CoinType) → Chunk → Option (Coin type)}
-    (total : ∀ type chunk, (decode type chunk).isSome)
-    {hearing : Hearing Message CoinType Coin Transcript} (fits : hearing.coinsAtMost width)
+    {ok : CoinType → Prop} (total : ∀ type chunk, (decode type chunk).isSome)
+    {hearing : Hearing Message CoinType Coin Transcript} (fits : hearing.permits ok width)
     (narrow : width ≤ capacity) (seed : Fin capacity → Chunk) :
     (hearing.blockFrom (slotDraw Chunk capacity decode) 0 seed).isSome :=
   hearing.blockFrom_slotDraw_isSome total seed fits (by omega)
+
+/-- A seed of one slot more, read from its second slot, is the seed of the rest. -/
+theorem slotDraw_cons {Chunk : Type} {capacity : Nat}
+    (decode : (type : CoinType) → Chunk → Option (Coin type)) (first : Chunk)
+    (rest : Fin capacity → Chunk) (index : Nat) (type : CoinType) :
+    slotDraw Chunk (capacity + 1) decode (index + 1) type (Fin.cons first rest) =
+      slotDraw Chunk capacity decode index type rest := by
+  by_cases inside : index < capacity
+  · rw [slotDraw_of_lt _ _ _ (Nat.succ_lt_succ inside), slotDraw_of_lt _ _ _ inside]
+    exact congrArg (decode type)
+      (Fin.cons_succ (α := fun _ : Fin (capacity + 1) => Chunk) first rest ⟨index, inside⟩)
+  rw [slotDraw_of_le _ _ _ (by omega), slotDraw_of_le _ _ _ (by omega)]
+
+/-- A block drawn from the second slot of a seed of one slot more is the block drawn from the
+first slot of the rest. -/
+theorem Hearing.blockFrom_slotDraw_cons {Message Transcript Chunk : Type} {capacity : Nat}
+    (decode : (type : CoinType) → Chunk → Option (Coin type)) (first : Chunk)
+    (rest : Fin capacity → Chunk) (hearing : Hearing Message CoinType Coin Transcript)
+    (index : Nat) :
+    hearing.blockFrom (slotDraw Chunk (capacity + 1) decode) (index + 1) (Fin.cons first rest) =
+      hearing.blockFrom (slotDraw Chunk capacity decode) index rest := by
+  induction hearing generalizing index with
+  | done | reject | hear => rfl
+  | coin type next ih =>
+    rw [Hearing.blockFrom, Hearing.blockFrom, slotDraw_cons]
+    cases slotDraw Chunk capacity decode index type rest with
+    | none => rfl
+    | some value => simp only [ih value]
+
+/-- Where the first slot decodes to a coin, the block misses exactly where the block after that
+coin misses from the rest of the seed. -/
+theorem Hearing.blockFrom_slotDraw_none_cons {Message Transcript Chunk : Type} {capacity : Nat}
+    (decode : (type : CoinType) → Chunk → Option (Coin type)) (first : Chunk)
+    (rest : Fin capacity → Chunk) {type : CoinType}
+    (next : Coin type → Hearing Message CoinType Coin Transcript) {value : Coin type}
+    (decoded : decode type first = some value) :
+    (Hearing.coin type next).blockFrom (slotDraw Chunk (capacity + 1) decode) 0
+        (Fin.cons first rest) = none ↔
+      (next value).blockFrom (slotDraw Chunk capacity decode) 0 rest = none := by
+  rw [Hearing.blockFrom, slotDraw_of_lt _ _ _ (Nat.zero_lt_succ capacity)]
+  have head : (Fin.cons first rest : Fin (capacity + 1) → Chunk) ⟨0, Nat.zero_lt_succ capacity⟩ =
+      first := Fin.cons_zero (α := fun _ : Fin (capacity + 1) => Chunk) first rest
+  rw [head, decoded]
+  simp only [Hearing.blockFrom_slotDraw_cons]
+  cases (next value).blockFrom (slotDraw Chunk capacity decode) 0 rest <;> simp
 
 end
 
@@ -182,22 +260,70 @@ power of the capacity. -/
   ratio := ratio ^ capacity
   within := fun hearing _ => slotDraw_within Chunk capacity decode ratio one each hearing
 
-set_option warn.sorry false in
-/-- The honest failure of a block of slots: where no block has more coins than a width within
-the capacity, a uniform seed gives no coins with at most the width times the largest miss of
-a slot. The block fails only where one of its slots misses, at the type that the coins before
-it select, and each slot is uniform whatever the slots before it are.
+end
 
-HOLE(slots.failure): a union bound over the slots of the block, with the uniform seed split
-at its first slot. -/
-theorem slotDraw_failure (Chunk : Type) [SampleableType Chunk] (capacity : Nat)
-    (decode : (type : CoinType) → Chunk → Option (Coin type)) (largestMiss : ENNReal)
-    (misses : ∀ type, slotMiss Chunk decode type ≤ largestMiss) {Message Transcript : Type}
-    (hearing : Hearing Message CoinType Coin Transcript) (width : Nat)
-    (narrow : width ≤ capacity) (fits : hearing.coinsAtMost width) :
+public section
+
+/-- **The miss of a block of slots.** Where a profile permits a block with a number of coins left
+within the capacity, and each type that is ok misses with at most a chance, a uniform seed gives
+no coins with at most that number times the chance. The block misses only where one of its slots
+misses, at the type that the coins before it select, and each slot is uniform whatever the slots
+before it are. The types that are not ok bound nothing. -/
+theorem slotDraw_failure (Chunk : Type) [SampleableType Chunk]
+    (decode : (type : CoinType) → Chunk → Option (Coin type)) (ok : CoinType → Prop)
+    (miss : ENNReal) (misses : ∀ type, ok type → slotMiss Chunk decode type ≤ miss)
+    {Message Transcript : Type} :
+    (hearing : Hearing Message CoinType Coin Transcript) → {capacity width remaining : Nat} →
+      remaining ≤ capacity → hearing.permitsWithin ok width remaining →
+      Pr{let seed ← $ᵗ (Fin capacity → Chunk)}[
+        hearing.blockFrom (slotDraw Chunk capacity decode) 0 seed = none] ≤ remaining * miss
+  | .done _, _, _, _, _, _ => by
+    refine le_trans (le_of_eq ((SampleableType.prEvent_uniformSample_eq_zero_iff _).mpr ?_)) zero_le
+    intro seed; simp [Hearing.blockFrom]
+  | .reject, _, _, _, _, _ => by
+    refine le_trans (le_of_eq ((SampleableType.prEvent_uniformSample_eq_zero_iff _).mpr ?_)) zero_le
+    intro seed; simp [Hearing.blockFrom]
+  | .hear _, _, _, _, _, _ => by
+    refine le_trans (le_of_eq ((SampleableType.prEvent_uniformSample_eq_zero_iff _).mpr ?_)) zero_le
+    intro seed; simp [Hearing.blockFrom]
+  | .coin _ _, _, _, 0, _, held => held.elim
+  | .coin _ _, 0, _, _ + 1, fits, _ => absurd fits (Nat.not_succ_le_zero _)
+  | .coin type next, capacity + 1, width, remaining + 1, fits, held => by
+    obtain ⟨here, rest⟩ := held
+    let event := fun seed : Fin (capacity + 1) → Chunk =>
+      (Hearing.coin type next).blockFrom (slotDraw Chunk (capacity + 1) decode) 0 seed = none
+    let draw := fun first : Chunk => do
+      let others ← ($ᵗ (Fin capacity → Chunk) : ProbComp _)
+      pure (Fin.cons first others : Fin (capacity + 1) → Chunk)
+    have split : Pr{let seed ← $ᵗ Chunk >>= draw}[event seed] =
+        Pr{let seed ← $ᵗ (Fin (capacity + 1) → Chunk)}[event seed] := by
+      simpa only [draw, prEvent_norm] using
+        SampleableType.prEvent_uniformSample_pair_of_bijective
+          (g := fun (first : Chunk) (others : Fin capacity → Chunk) =>
+            (Fin.cons first others : Fin (capacity + 1) → Chunk))
+          (Fin.consEquiv (fun _ : Fin (capacity + 1) => Chunk)).bijective event
+    change Pr{let seed ← $ᵗ (Fin (capacity + 1) → Chunk)}[event seed] ≤ _
+    rw [← split, Nat.cast_succ, add_mul, one_mul, add_comm _ miss]
+    refine le_trans (prEvent_bind_le_prEvent_add _ draw (fun first => decode type first = none)
+      event ?_) (add_le_add (misses type here) le_rfl)
+    intro first decodes
+    obtain ⟨value, decoded⟩ := Option.ne_none_iff_exists'.mp decodes
+    have same : ∀ others : Fin capacity → Chunk, event (Fin.cons first others) ↔
+        (next value).blockFrom (slotDraw Chunk capacity decode) 0 others = none :=
+      fun others => Hearing.blockFrom_slotDraw_none_cons decode first others next decoded
+    simp only [draw, prEvent_norm, same]
+    exact slotDraw_failure Chunk decode ok miss misses (next value) (Nat.le_of_succ_le_succ fits)
+      (rest value)
+
+/-- The miss of a block of slots that a profile permits at a width within the capacity. -/
+theorem slotDraw_failure_of_permits (Chunk : Type) [SampleableType Chunk] (capacity : Nat)
+    (decode : (type : CoinType) → Chunk → Option (Coin type)) (ok : CoinType → Prop)
+    (miss : ENNReal) (misses : ∀ type, ok type → slotMiss Chunk decode type ≤ miss)
+    {Message Transcript : Type} (hearing : Hearing Message CoinType Coin Transcript)
+    {width : Nat} (narrow : width ≤ capacity) (allowed : hearing.permits ok width) :
     Pr{let seed ← $ᵗ (Fin capacity → Chunk)}[
-      hearing.blockFrom (slotDraw Chunk capacity decode) 0 seed = none] ≤
-      width * largestMiss := sorry
+      hearing.blockFrom (slotDraw Chunk capacity decode) 0 seed = none] ≤ width * miss :=
+  slotDraw_failure Chunk decode ok miss misses hearing narrow allowed
 
 end
 

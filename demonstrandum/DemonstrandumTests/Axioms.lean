@@ -24,6 +24,12 @@ import Demonstrandum.Theory.Line
 import Demonstrandum.Theory.Line.Verifier
 import Demonstrandum.Theory.Transport.Frames
 import Demonstrandum.Theory.Transport.Slots
+import Demonstrandum.Theory.Transport.Profile
+import Demonstrandum.Theory.Transport.Reduction
+import Demonstrandum.Theory.Interaction.Coinless
+import Demonstrandum.Theory.Provider
+import Demonstrandum.Theory.Provider.Compile
+import Demonstrandum.Theory.Provider.Route
 import Demonstrandum.Theory.Interaction.Reads
 import Demonstrandum.Theory.Compose.Seq
 import Demonstrandum.Theory.Compose.Export
@@ -169,25 +175,34 @@ replays it.
 The list is the holes themselves and what is over them. The meaning of code rests on no
 hole: the interpreter and the core functions are real, and so are the games of the
 properties, which run the meaning of a scheme's code, the statement of a goal, which reads
-them, and the theorem from a route to it. No statement of the theory is over a hole: the
-route of a commitment package, the route of a package behind a line, the route of a line and
-the bound of state restoration are proved. The checks of the datum, what an item of a store
-reaches, the tag of a scheme and the cost of code are real, and two laws of the meaning of
-code are proved: checked code never ends with a fault, and code performs within its cost.
+them, and the theorem from a route to it. The route of a commitment package, the route of a
+package behind a line, the route of a line, the bound of state restoration, the miss of a
+block of slots and the route of a round-by-round record from the ideal game are proved. The
+checks of the datum, what an item of a store reaches, the tag of a scheme and the cost of code
+are real, and two laws of the meaning of code are proved: checked code never ends with a
+fault, and code performs within its cost.
 
-Seven holes are open in the two libraries, and the list is the seven and the one definition
-over them. Three are about the coins of a block drawn from the slots of one seed: the bias of
-a block and its honest failure (`slotDraw_within`, `slotDraw_failure`), with the drawing of
-slots over the first (`Drawing.slots`), and the bias of a slot of bytes (`slotCoin_within`).
-Four tie the hearing and the acceptance of a description on its source to projection. A hole
-that is added, and every declaration over it, is seen here.
+Seven holes are open in the two libraries, and the list is the seven and what is over them.
+Two are about the coins of a block drawn from the slots of one seed: the bias of a block
+(`slotDraw_within`), with the drawing of slots over it (`Drawing.slots`) and the drawing of a
+coin profile over that (`Profile.drawing`, `Profile.drawing_draw`), and the bias of a slot of
+bytes (`slotCoin_within`). One is the bound of the transfer of the trivial provider
+(`Provider.trivial_committed_le`), with its route, the transfer, and the deployed bound of an
+interaction with no oracle message over it. Four tie the hearing and the acceptance of a
+description on its source to projection. A hole that is added, and every declaration over it,
+is seen here.
 -/
 
 /--
 info: [Demonstrandum.slotCoin_within,
- Demonstrandum.slotDraw_failure,
  Demonstrandum.slotDraw_within,
  Demonstrandum.Drawing.slots,
+ Demonstrandum.Profile.drawing,
+ Demonstrandum.Profile.drawing_draw,
+ Demonstrandum.Provider.trivialCommittedRoute,
+ Demonstrandum.Provider.trivialTransfer,
+ Demonstrandum.Provider.trivial_bounded,
+ Demonstrandum.Provider.trivial_committed_le,
  Demonstrandum.Source.coverage,
  Demonstrandum.Source.decision_eq_acceptance,
  Demonstrandum.Source.live_cuts_source,
