@@ -17,7 +17,8 @@ which is what carries the bound of a block over.
 
 Along the reads, a path of other values is a path of values (`Hearing.Reads.translate`); a
 path that does not read is none. What a lemma about the process of values states carries over
-to the process of other values, once for every pair: the bound on its blocks
+to the process of other values, once for every pair: an end with a transcript, which is an
+end of the process of values (`Hearing.Reads.done_of_advance`), the bound on its blocks
 (`Hearing.Reads.blocksAtMost`), the error of a block, which is the error after the values read
 and nothing where they do not read (`readingError`, with its largest value), and the
 round-by-round record of soundness (`RoundByRound.ofReads`), where the interaction of other
@@ -297,6 +298,20 @@ theorem translate_of_advance {other : Hearing Other CoinType Coin Transcript}
             rfl
         · simp [Hearing.advance, same] at advanced
     | done _ | reject => simp [Hearing.advance] at advanced
+
+/-- Where the process of other values ends with a transcript, the process of values ends with
+the same transcript along the path read. So a process of values that never ends with one
+transcript has no process of other values that does. -/
+theorem done_of_advance {other : Hearing Other CoinType Coin Transcript}
+    {hearing : Hearing Message CoinType Coin Transcript} (reads : Hearing.Reads other hearing)
+    (path : Path Other CoinType Coin) {transcript : Transcript}
+    (advanced : other.advance path = some (.done transcript)) :
+    ∃ translated, hearing.advance translated = some (.done transcript) := by
+  rcases translate_of_advance reads path advanced with stuck | ⟨translated, after, rest, _,
+    reached, _⟩
+  · cases stuck
+  · cases rest
+    exact ⟨translated, reached⟩
 
 /-- The coins of a block of the process of other values read as the coins of a block of the
 process of values, drawn alike. -/

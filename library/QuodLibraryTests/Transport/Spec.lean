@@ -133,8 +133,14 @@ example : W.apply slot.key ⟨[2, 1], []⟩ [oneSlot 5, .nat 0] = .error .fault 
 
 /-! ## The hash as a random function -/
 
+public section
+
+/-- The hash of the library `wide` is in scope of its vocabulary, shared with the test of the
+goal of a scheme over the line. -/
 theorem found : (vocabulary 1 1).operationInScope? (hash 1 1).key = some (hash 1 1) := by
   decide +kernel
+
+end
 
 def asks (line : ByteArray) : Operation W := ⟨hash 1 1, [], [], by decide +kernel, (line, ())⟩
 

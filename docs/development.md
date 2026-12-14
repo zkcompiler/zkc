@@ -6,6 +6,7 @@ Transport supplies the line of a verifier that hears its proof in chunks.
 |---|---|
 | `QuodLibrary.Transport.Datum` | the declarations of the unit, a seed type of fixed width and capacity, the hash of the line, the package of the line (`receive` reads the next chunk as exactly one value of its type and appends its frame to the line; `coin` closes a block with one hash of the line and reads the coin from the next slot of the seed), and the wrapper that guards the proof, frames the identity and the claim, runs the hearing program under the package, refuses unread bytes and gives what it heard to the decision; every failure is a rejection |
 | `QuodLibrary.Transport.Spec` | the meanings of the unit's functions (the guard reads chunks by length, the slot of a seed, the concatenation and the equality of bytes), and the hash as a random function from the bytes of the line to a seed |
+| `QuodLibrary.Transport.Line` | the table of the line, the equation of the run of the wrapper with the acceptance of the line (owed), and the goal of soundness of a scheme deployed over the line from a round-by-round record of its two programs heard over universal values |
 
 ## Prerequisites
 
@@ -263,7 +264,8 @@ Both proofs still depend on the shared scheme datum, which includes the prover.
 ### Open declarations
 
 A declaration of a library may be a hole. In that case its body is still open. [The list of
-holes](holes.md) names each one and gives the form and the check. It names none now.
+holes](holes.md) names each one and gives the form and the check. It names eight now: four about a description on its source, three about coins drawn from
+slots, and the equation of the run of the wrapper of the line.
 
 ## Commands
 

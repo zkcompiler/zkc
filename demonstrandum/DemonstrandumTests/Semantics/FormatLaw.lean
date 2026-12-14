@@ -37,6 +37,10 @@ example (first second : El (fun _ => Fin 3) mixed)
       formatWrite _ trits mixedStatics (second, ())) : first = second :=
   formatWrite_injective trits mixedStatics (trits_readsBack 1) rfl first second same
 
+-- The same of the bytes of a value with no format around them.
+example : Function.Injective (writeValue trits 1 mixed) :=
+  writeValue_injective trits 1 (trits_readsBack 1) mixed rfl
+
 -- Bytes from which a value is read are its bytes, followed by the bytes that are left.
 example (bytes : List UInt8) (value : El (fun _ => Fin 3) mixed) (rest : List UInt8)
     (read : readValue trits 1 mixed bytes = some (value, rest)) :

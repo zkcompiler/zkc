@@ -22,7 +22,7 @@ statement about the class (`coverage`) and not part of it.
 The ends of a hearing are read by `Settled`: every end is a transcript or a rejection, so the
 hearing never ends outside the class.
 
-SKELETON: real. Owed: that the hearing of a supported description at a claim of its
+SKELETON: real. Owed, below: that the hearing of a supported description at a claim of its
 type is settled, and that a supported description projects for every group of roles and for
 the decision with each program checked.
 -/
@@ -146,6 +146,37 @@ def Settled {Message CoinType : Type} {Coin : CoinType → Type} {Transcript : T
   | .reject => True
   | .hear next => ∀ message, Settled (next message)
   | .coin _ next => ∀ value, Settled (next value)
+
+
+/-! ## Owed -/
+
+set_option warn.sorry false in
+/-- On the class, at all its naturals and a claim of the claim's type, the hearing of the public
+verifier never ends outside the class, whatever reads its messages.
+
+HOLE(source.settled): the induction over the steps with the invariant that every position
+that `hearable` marks known holds a value of its type: a heard value is read at its type, a
+coin type is positive by form at every natural, a subject selects an arm in range, and every
+linked child is in the class at the roles that the hearer plays there. -/
+theorem settled_of_supported {v : Vocabulary} {I : Interpretation v} {Message : Type}
+    (read : Reader I Message) {root : ResolvedDescription} {sizes : List Nat}
+    (supported : Supported v root) (sized : sizes.length = naturalsOf root)
+    (claim : El I.carrier (claimType root sizes)) :
+    Settled (publicHearing I read root sizes (encode I.carrier _ claim)) := by
+  sorry
+
+set_option warn.sorry false in
+/-- On the class, projection gives the program of every group of roles, and the decision, and
+each passes the ordinary check of code.
+
+HOLE(source.coverage): that the projection of a jointly typed description succeeds and gives
+code that checks: an induction over the steps relating the joint context of the typing to
+the scope of each group's program and of the decision. -/
+theorem coverage {v : Vocabulary} {root : ResolvedDescription} (supported : Supported v root) :
+    (∀ group : List Nat, (∀ role ∈ group, role < root.source.signature.roles.length) →
+      (root.program? v (.live group)).isSome = true) ∧
+    (root.program? v .decide).isSome = true := by
+  sorry
 
 end
 

@@ -276,6 +276,16 @@ termination_by structural types => types
 
 end
 
+/-- Where the formats of the primitive types at a profile read back what they write, two
+values of a type of data with the same bytes are the same value. -/
+theorem writeValue_injective (formats : Formats carrier) (profile : Nat)
+    (lawful : formats.readsBack profile) (type : GroundTy) (data : type.isData = true) :
+    Function.Injective (writeValue formats profile type) := by
+  intro first second same
+  have read := readValue_writeValue formats profile lawful type data first []
+  rw [same, readValue_writeValue formats profile lawful type data second []] at read
+  exact ((Prod.mk.inj (Option.some.inj read)).1).symm
+
 /-! ## What a read accepts -/
 
 mutual

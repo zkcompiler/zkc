@@ -35,9 +35,8 @@ no rejection in the game of soundness.
 The unit declares the hash and four functions with no domain condition: the guard, the
 concatenation and the equality of bytes, and the slot of a seed at a position.
 
-SKELETON: real. Owed: the equation of the run of the wrapper under the package with the
-reader of frames of the theory, behind the guard, of the hearing of the program read over
-chunks with the cell of a block asked at the framed line; it is not stated yet.
+SKELETON: real. The equation of the run of the wrapper with the acceptance of the line is
+stated in `QuodLibrary.Transport.Line` and owed there.
 -/
 
 namespace QuodLibrary.Transport

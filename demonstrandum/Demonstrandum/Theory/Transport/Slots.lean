@@ -22,8 +22,8 @@ every branch has at most a number of coins, and a heard value opens a new block.
 number is at most the capacity and the decoder never misses, the coins of a block are always
 drawn (`Hearing.blockFrom_slotDraw_isSome_of_coinsAtMost`): no block runs past the slots.
 
-SKELETON: real for the draw, the bias and the miss of a slot and the static bound. Owed and
-not stated here yet: that a block of slots is within the bias to the power of the capacity of uniform
+SKELETON: real for the draw, the bias and the miss of a slot and the static bound. Owed, at
+the end: that a block of slots is within the bias to the power of the capacity of uniform
 coins, and so the drawing of slots as a `Drawing`; and the bound of the chance that a block
 within the capacity is not drawn by the misses of its slots.
 -/
@@ -146,6 +146,58 @@ theorem Hearing.blockFrom_slotDraw_isSome_of_coinsAtMost {Message Transcript Chu
     (narrow : width ≤ capacity) (seed : Fin capacity → Chunk) :
     (hearing.blockFrom (slotDraw Chunk capacity decode) 0 seed).isSome :=
   hearing.blockFrom_slotDraw_isSome total seed fits (by omega)
+
+end
+
+/-! ## Owed -/
+
+public section
+
+set_option warn.sorry false in
+/-- A block of slots is within the bias to the power of the capacity of uniform coins. The
+slots are independent and uniform, so a block of coins at most the capacity is drawn with the
+product of the chances of its coins from their slots, each at most the ratio times its chance
+under a uniform coin; a block longer than the capacity is never drawn, which adds nothing.
+The ratio is at least one so that a shorter block is within it too. A hearing process that
+does not stand at a coin draws no coin, and is within any ratio of at least one.
+
+HOLE(slots.within): an induction over the block, with the uniform seed split at its first
+slot into a uniform chunk and a uniform seed of one slot fewer. -/
+theorem slotDraw_within [∀ type, SampleableType (Coin type)] (Chunk : Type)
+    [SampleableType Chunk] (capacity : Nat)
+    (decode : (type : CoinType) → Chunk → Option (Coin type)) (ratio : ENNReal)
+    (one : 1 ≤ ratio) (each : SlotWithin Chunk decode ratio) {Message Transcript : Type}
+    (hearing : Hearing Message CoinType Coin Transcript) :
+    DrawWithin (slotDraw Chunk capacity decode) (ratio ^ capacity) hearing := sorry
+
+/-- The drawing of slots: the seed of a cell is a seed of slots, the coin at an index of a
+block is decoded from the slot at that index, and the ratio is the bias of a slot to the
+power of the capacity. -/
+@[expose] noncomputable def Drawing.slots [∀ type, SampleableType (Coin type)] (Chunk : Type)
+    [SampleableType Chunk] (capacity : Nat)
+    (decode : (type : CoinType) → Chunk → Option (Coin type)) (ratio : ENNReal)
+    (one : 1 ≤ ratio) (each : SlotWithin Chunk decode ratio) : Drawing CoinType Coin where
+  Seed := Fin capacity → Chunk
+  draw := slotDraw Chunk capacity decode
+  ratio := ratio ^ capacity
+  within := fun hearing _ => slotDraw_within Chunk capacity decode ratio one each hearing
+
+set_option warn.sorry false in
+/-- The honest failure of a block of slots: where no block has more coins than a width within
+the capacity, a uniform seed gives no coins with at most the width times the largest miss of
+a slot. The block fails only where one of its slots misses, at the type that the coins before
+it select, and each slot is uniform whatever the slots before it are.
+
+HOLE(slots.failure): a union bound over the slots of the block, with the uniform seed split
+at its first slot. -/
+theorem slotDraw_failure (Chunk : Type) [SampleableType Chunk] (capacity : Nat)
+    (decode : (type : CoinType) → Chunk → Option (Coin type)) (largestMiss : ENNReal)
+    (misses : ∀ type, slotMiss Chunk decode type ≤ largestMiss) {Message Transcript : Type}
+    (hearing : Hearing Message CoinType Coin Transcript) (width : Nat)
+    (narrow : width ≤ capacity) (fits : hearing.coinsAtMost width) :
+    Pr{let seed ← $ᵗ (Fin capacity → Chunk)}[
+      hearing.blockFrom (slotDraw Chunk capacity decode) 0 seed = none] ≤
+      width * largestMiss := sorry
 
 end
 
