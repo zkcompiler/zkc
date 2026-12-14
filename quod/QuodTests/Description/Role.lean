@@ -3,6 +3,7 @@ module
 public import Quod.Description.Role
 public import QuodTests.Description.Thread
 public import QuodTests.Description.Calls
+import QuodTests.Support.KernelRfl
 
 /-!
 # The program of a role, restricted
@@ -150,9 +151,9 @@ The restricted verifier and decision are equal as data; the prover's own program
 reaches the slot, still differs. -/
 
 example : source.roleProgram? vocabulary verifier = privateEdit.roleProgram? vocabulary verifier :=
-  rfl
+  by kernel_rfl
 example : source.roleProgram? vocabulary .decide = privateEdit.roleProgram? vocabulary .decide :=
-  rfl
+  by kernel_rfl
 example : source.roleProgram? vocabulary prover ≠ privateEdit.roleProgram? vocabulary prover :=
   fun same => absurd (congrArg fillerCounts same) (by decide +kernel)
 example : source.program? vocabulary verifier ≠ privateEdit.program? vocabulary verifier :=
@@ -171,7 +172,7 @@ example : source.roleProgram? vocabulary verifier ≠ sharedEdit.roleProgram? vo
 example : source.roleProgram? vocabulary .decide ≠ checkEdit.roleProgram? vocabulary .decide :=
   fun same => absurd (congrArg fillerCounts same) (by decide +kernel)
 example : source.roleProgram? vocabulary verifier = checkEdit.roleProgram? vocabulary verifier :=
-  rfl
+  by kernel_rfl
 
 /-! ## The restricted programs are checked code -/
 
@@ -183,13 +184,14 @@ example : [prover, verifier, .decide].all (fun request =>
 holds, and its restriction is itself. -/
 def whole : ResolvedDescription := .mk schnorr 0 [] [] [plain check] [] []
 
-example : whole.roleProgram? vocabulary .decide = whole.program? vocabulary .decide := rfl
+example : whole.roleProgram? vocabulary .decide = whole.program? vocabulary .decide := by
+  kernel_rfl
 example : (whole.program? vocabulary .decide).isSome = true := by decide +kernel
 
 /-! ## The role's program is the program, restricted -/
 
 example : ∃ full, source.program? vocabulary verifier = some full ∧
-    (source.roleProgram? vocabulary verifier).get rfl = full.restrict :=
+    (source.roleProgram? vocabulary verifier).get (by decide +kernel) = full.restrict :=
   ResolvedDescription.roleProgram_spec.mp (Option.some_get _).symm
 -- A request with no program has no role's program: the description has no role 2.
 example : source.roleProgram? vocabulary (.live [2]) = none := by decide +kernel
@@ -200,8 +202,8 @@ example : ¬ ∃ full, source.program? vocabulary (.live [2]) = some full := by
   cases found
 
 -- The restriction keeps the signature of the program and of a package.
-example : ((source.program? vocabulary verifier).get rfl).restrict.signature =
-    ((source.program? vocabulary verifier).get rfl).signature :=
+example : ((source.program? vocabulary verifier).get (by decide +kernel)).restrict.signature =
+    ((source.program? vocabulary verifier).get (by decide +kernel)).signature :=
   Resolved.signature_restrict _
 
 /-! ## Packages and the fillers under a filler -/

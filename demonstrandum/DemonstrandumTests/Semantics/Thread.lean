@@ -22,7 +22,7 @@ namespace DemonstrandumTests.Semantics.Thread
 
 open Demonstrandum Quod.Datum
 open QuodTests.Description.Thread (vocabulary function field group schnorr check iterate halve tables
-  table verifierProgram schnorrDecision)
+  table verifierProgram schnorrDecision hearerProgram)
 
 /-- A field and a group as a reader gives them: types and functions, with no law. -/
 structure Setting where
@@ -142,11 +142,11 @@ def programOf (roles : List Nat) (values : List (Val (I).carrier)) :
 
 -- The prover's program, of the claim and the witness, is the prover.
 example (claim : S.G) (witness : S.F) :
-    programOf S [0] [ofGroup S claim, ofField S witness] = .ok (prover S witness) := rfl
+    programOf S [0] [ofGroup S claim, ofField S witness] = .ok (prover S witness) := by kernel_rfl
 
 -- The verifier's program, of the claim and its empty witness, is the verifier.
 example (claim : S.G) :
-    programOf S [1] [ofGroup S claim, .tuple []] = .ok (verifier S) := rfl
+    programOf S [1] [ofGroup S claim, .tuple []] = .ok (verifier S) := by kernel_rfl
 
 -- The run of the two programs, the prover's asking, is the joint process.
 example (claim : S.G) (witness : S.F) :
@@ -172,24 +172,24 @@ def decisionOf (claim commitment : S.G) (coin response : S.F) :
 -- decision ends with no value to give, and where it is false with a rejection.
 example (S : Setting) (claim commitment : S.G) (coin response : S.F) :
     decisionOf { S with same := fun _ _ => true } claim commitment coin response =
-      .ok (pure (.tuple [])) := rfl
+      .ok (pure (.tuple [])) := by kernel_rfl
 
 example (S : Setting) (claim commitment : S.G) (coin response : S.F) :
     (decisionOf { S with same := fun _ _ => false } claim commitment coin response).map exitAt =
-      .ok (some .reject) := rfl
+      .ok (some .reject) := by kernel_rfl
 
 /-! ## The protocol as the theory's subject
 
-The interaction at names of the verifier's program and the decision: what the theory's
-routes start from. The protocol has no oracle message, so everything is heard in plain. -/
+The interaction at names of the hearer and the decision: what the theory's routes start
+from. The protocol has no oracle message, so everything is heard in plain. -/
 
 -- The public verifier of the description is its role 1, and its program is the program of
 -- that role.
 example : schnorr.signature.verifiers = [1] := rfl
-example : project schnorr schnorr.signature.verifiers = .ok verifierProgram := rfl
+example : project schnorr schnorr.signature.verifiers = .ok verifierProgram := by kernel_rfl
 
-/-- What the verifier starts from: a claim that is a group element, and its empty witness. -/
-def start : Start := ⟨groupTy, [.tuple []], rfl⟩
+/-- What the verifier starts from: a claim that is a group element. -/
+def start : Start := ⟨groupTy, rfl⟩
 
 example : startOf schnorr.signature [] [] = some start := rfl
 
@@ -198,40 +198,41 @@ example : startOf schnorr.signature [] [] = some start := rfl
 example : (startOf { schnorr.signature with claim := .handle key% "word" [] [] } [] []).isNone =
     true := rfl
 
-/-- The interaction of the protocol, with the prover at the address 0 and the verifier at 1,
-and the verifier's empty witness. Its claims are the group elements. -/
+/-- The interaction of the protocol: its hearer and its decision. Its claims are the group
+elements. -/
 def protocol :=
-  interactionOf I start (meaning I (linked verifierProgram)) (meaning I (linked schnorrDecision))
-    [] [0, 1] ((), ())
+  interactionOf I start (meaning I (linked hearerProgram)) (meaning I (linked schnorrDecision))
+    []
 
 -- Along a path of a commitment heard, a coin of the field said and a response heard, the
--- hearing ends with what the verifier's program gives.
+-- hearing ends with the transcript.
 example (claim commitment : S.G) (coin response : S.F) :
     ((protocol S).hearing claim).advance
         [.heard (.plain (ofGroup S commitment)), .coin ⟨fieldTy, rfl⟩ coin,
           .heard (.plain (ofField S response))] =
-      some (.done (some (outcome S commitment coin response))) := by kernel_rfl
+      some (.done (.tuple [ofGroup S commitment, ofField S coin, ofField S response])) := by
+  kernel_rfl
 
--- The decision of that view asks nothing. Where the check is true its output is the empty
--- output claim; where it is false it rejects.
+-- The decision of that transcript asks nothing. Where the check is true its output is the
+-- empty output claim; where it is false it fails.
 example (S : Setting) (claim commitment : S.G) (coin response : S.F) :
     ((protocol { S with same := fun _ _ => true }).decision claim
-      (some (.tuple [.tuple [.primitive key% "group" commitment, .primitive key% "field" coin,
-        .primitive key% "field" response], .tuple [], .tuple [.tuple []]]))).run =
-      pure (some (some (.tuple []))) := by kernel_rfl
+      (.tuple [.primitive key% "group" commitment, .primitive key% "field" coin,
+        .primitive key% "field" response])).run =
+      pure (some (.tuple [])) := by kernel_rfl
 
 example (S : Setting) (claim commitment : S.G) (coin response : S.F) :
     ((protocol { S with same := fun _ _ => false }).decision claim
-      (some (.tuple [.tuple [.primitive key% "group" commitment, .primitive key% "field" coin,
-        .primitive key% "field" response], .tuple [], .tuple [.tuple []]]))).run =
+      (.tuple [.primitive key% "group" commitment, .primitive key% "field" coin,
+        .primitive key% "field" response])).run =
       pure none := by kernel_rfl
 
 /-! ## A verifier that stops
 
-A program that stops ends with no result, and a statement reads that end by a named reading.
-Read for the adversary, the stop is in every output relation, so a verifier that stops has
-no round-by-round record at a claim outside the input relation: it is not sound by a
-rejection that it did not make. -/
+A program that stops has no transcript: the strict reading makes the stop a rejection, so no
+statement reads it as anything else, and a verifier that stops is sound at that end by a
+rejection that the code did not make. Where a statement needs that the hearer does not stop,
+it says so of the program (`EndsByVerdict`). -/
 
 section Stops
 
@@ -240,33 +241,12 @@ open OracleSpec OracleComp
 /-- The interaction of a verifier that stops at once, over payloads that are their own
 answers. -/
 def stopped :=
-  (interactionOf I start (fun _ _ => exit .stop) (meaning I (linked schnorrDecision)) [] [0, 1]
-    ((), ())).ideal (fun _ => Unit) (Payload := fun label => PositionOf I label → AnswerOf I label)
+  (interactionOf I start (fun _ _ => exit .stop) (meaning I (linked schnorrDecision)) []).ideal
+    (fun _ => Unit) (Payload := fun label => PositionOf I label → AnswerOf I label)
       fun _ payload position => payload position.val
 
--- It ends at once with no view, and the decision of no view accepts with no output.
-example (claim : S.G) : ((stopped S).hearing claim).advance [] = some (.done (none, [])) := rfl
-example (claim : S.G) : (stopped S).accepts claim (none, []) none := rfl
-
--- So, read for the adversary, a record of it puts every claim in the input relation.
-example [∀ type : CoinTypeOf vocabulary, SampleableType (CoinOf I type)]
-    {Witness OutputWitness Candidate : Type}
-    {relationIn : S.G → Witness → Prop} {relationOut : Val (I).carrier → OutputWitness → Prop}
-    {back : Backward _ (CoinTypeOf vocabulary) (CoinOf I) S.G (Option (Val (I).carrier)) Witness
-      OutputWitness Candidate}
-    {error : S.G → Path _ (CoinTypeOf vocabulary) (CoinOf I) → ENNReal}
-    (record : RoundByRound (stopped S) relationIn (noneForAdversary relationOut) back error)
-    (claim : S.G) (outputWitness : OutputWitness) : ∃ found, relationIn claim found := by
-  obtain ⟨candidate, _, held⟩ :=
-    record.finish claim [] (none, []) none outputWitness rfl rfl trivial
-  obtain ⟨found, _, related⟩ := record.start claim candidate held
-  exact ⟨found, related⟩
-
--- Read as a failure, the same end is in no output relation: the honest verifier has not
--- accepted where it stopped.
-example {OutputWitness : Type} (relationOut : Val (I).carrier → OutputWitness → Prop)
-    (outputWitness : OutputWitness) : ¬ noneAsFailure relationOut none outputWitness :=
-  id
+-- It rejects at once.
+example (claim : S.G) : ((stopped S).hearing claim).advance [] = some .reject := rfl
 
 end Stops
 

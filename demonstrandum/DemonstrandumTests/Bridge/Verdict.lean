@@ -88,22 +88,22 @@ abbrev Value := Val model.carrier
 def nothing : Value := .tuple []
 
 def play (b : Bool) : Process model Value :=
-  meaning model ((build (some [0])).get rfl) [0, 1, 2] [nothing, .bool b]
+  meaning model ((build (some [0])).get (by decide +kernel)) [0, 1, 2] [nothing, .bool b]
 
 def first : Process model Value :=
-  meaning model ((build (some [1])).get rfl) [0, 1, 2] [nothing, nothing]
+  meaning model ((build (some [1])).get (by decide +kernel)) [0, 1, 2] [nothing, nothing]
 
 def second : Process model Value :=
-  meaning model ((build (some [2])).get rfl) [0, 1, 2] [nothing, nothing]
+  meaning model ((build (some [2])).get (by decide +kernel)) [0, 1, 2] [nothing, nothing]
 
 def both : Process model Value :=
-  meaning model ((build (some [1, 2])).get rfl) [0, 1, 2] [nothing, nothing, nothing]
+  meaning model ((build (some [1, 2])).get (by decide +kernel)) [0, 1, 2] [nothing, nothing, nothing]
 
 def result (b : Bool) (n : Nat) : Value :=
   .tuple [.tuple [.bool b], nothing, .tuple (List.replicate n nothing)]
 
 -- The common decision sees the transcript. The private tests belong to the roles.
-example (b : Bool) : meaning model ((build none).get rfl) [] [nothing, .tuple [.bool b]] =
+example (b : Bool) : meaning model ((build none).get (by decide +kernel)) [] [nothing, .tuple [.bool b]] =
     pure nothing := by kernel_rfl
 
 abbrev Handler := QueryImpl (operations model) Id
@@ -136,7 +136,8 @@ example (allowed : Operation model → Operation model → Prop) :
     (fun _ _ _ => rfl)
   have impossible : true = false :=
     Eq.trans (by kernel_rfl) (same.trans (by kernel_rfl))
-  contradiction
+  -- Not `contradiction`, which reduces every hypothesis, the programs in `same` among them.
+  exact Bool.noConfusion impossible
 
 theorem success :
     apart world true = .ok (result true 1, [result true 1, result true 1]) ∧
@@ -148,7 +149,7 @@ example : observe world (run [0] (play false) [([2], second), ([1], first)]) =
     .error .reject := by kernel_rfl
 
 -- Run all three roles in a single program, in the order of the description.
-example : observe world (meaning model ((build (some [0, 1, 2])).get rfl) [0, 1, 2]
+example : observe world (meaning model ((build (some [0, 1, 2])).get (by decide +kernel)) [0, 1, 2]
     [nothing, .bool false, nothing, nothing]) = .error .reject := by kernel_rfl
 
 theorem agreement (b : Bool) :
@@ -227,9 +228,12 @@ theorem noRecovery :
         combine (separate d) = verdict (joint world program) := by
   rintro ⟨combine, agrees⟩
   have rejects : combine (separate protocol) = some false :=
-    agrees protocol checked rfl ((build (some [0, 1, 2])).get rfl) rfl
+    (agrees protocol checked rfl ((build (some [0, 1, 2])).get (by decide +kernel))
+      (by kernel_rfl)).trans (by kernel_rfl)
   have stops : combine (separate stopFirst) = none :=
-    agrees stopFirst stopFirstChecked rfl ((buildFor stopFirst (some [0, 1, 2])).get rfl) rfl
+    (agrees stopFirst stopFirstChecked rfl
+      ((buildFor stopFirst (some [0, 1, 2])).get (by decide +kernel)) (by kernel_rfl)).trans
+      (by kernel_rfl)
   rw [samePrograms, stops] at rejects
   contradiction
 

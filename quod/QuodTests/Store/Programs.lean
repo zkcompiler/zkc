@@ -130,14 +130,16 @@ def longer : Description :=
 #guard fails (sharedStore uses (caller := { parent with packages := [⟨0, [], .bool, [], quiet⟩] }))
   (.code (raw "main") (.scope "package"))
 
--- Checking projections alone can accept a self-send erased by every view.
--- Batch selection requires the joint check, even for an empty request list.
+-- A self-send, which every view erases, is refused by the joint check. Projection types the
+-- description first, so no request has a program, and batch selection refuses it too, even for
+-- an empty request list.
 def selfSend : Description := { sendBit with
   signature := { sendBit.signature with roles := [{ sender with tells := [0] }] }
   body := .mk [.sendTo 0 0 .bool 0, .send 0 .bool 0] [3, 2] }
 
+#guard selfSend.typed = .error (.role "a send to itself")
 #guard [Request.live [], .live [0], .decide].all fun r =>
-  ((ResolvedDescription.mk selfSend 0 [] [] [] [] []).program? words r).isSome
+  ((ResolvedDescription.mk selfSend 0 [] [] [] [] []).program? words r).isNone
 #guard fails (small selfSend) (.code (raw "main") (.role "a send to itself"))
 
 def extra (filler : Filler) :=

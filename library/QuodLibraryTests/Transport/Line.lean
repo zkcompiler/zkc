@@ -122,18 +122,18 @@ def boolCoin : Coins := ⟨.bool, rfl⟩
 /-- The hearing of the program after a guess, at the coin: where the coin is true a second
 Boolean is heard, and a message that does not read is a rejection. -/
 def afterCoin {Message : Type} (read : Reader L Message) (guess : El L.carrier .bool) :
-    CoinOf L boolCoin → Hearing Message Coins (CoinOf L) (Option (Val L.carrier))
+    CoinOf L boolCoin → Hearing Message Coins (CoinOf L) (Val L.carrier)
   | true => .hear fun second =>
     match read .bool second with
     | none => .reject
-    | some answer => .done (some (.tuple [.bool guess, .bool true, .inject 1 (.bool answer)]))
-  | false => .done (some (.tuple [.bool guess, .bool false, .inject 0 (.tuple [])]))
+    | some answer => .done (.tuple [.bool guess, .bool true, .inject 1 (.bool answer)])
+  | false => .done (.tuple [.bool guess, .bool false, .inject 0 (.tuple [])])
 
 /-- The hearing of the program at a reader: a guess is heard, a Boolean coin is drawn, and a
 second Boolean is heard only where the coin is true; a message that does not read is a
 rejection. -/
 def heardBy {Message : Type} (read : Reader L Message) :
-    Hearing Message Coins (CoinOf L) (Option (Val L.carrier)) :=
+    Hearing Message Coins (CoinOf L) (Val L.carrier) :=
   .hear fun first =>
     match read .bool first with
     | none => .reject
@@ -175,7 +175,7 @@ theorem chunk_hearing (stated : El L.carrier .bool) :
 -- Boolean; a message that is no Boolean is a rejection.
 example : (heardBy (decode L.carrier)).advance
       [.heard (.bool false), .coin boolCoin true, .heard (.bool true)] =
-    some (.done (some (.tuple [.bool false, .bool true, .inject 1 (.bool true)]))) := rfl
+    some (.done (.tuple [.bool false, .bool true, .inject 1 (.bool true)])) := rfl
 example : (heardBy (decode L.carrier)).advance [.heard (.nat 3)] = some .reject := rfl
 
 /-! ## The decision asks nothing -/
@@ -278,12 +278,12 @@ theorem decision_rejects {guess coin : Bool} (last : Val L.carrier) (differs : g
 /-- A path that the closed form ends with a transcript along: a guess that reads, a coin, and
 the transcript of the guess and the coin. -/
 theorem heardBy_done {Message : Type} {read : Reader L Message}
-    {path : Path Message Coins (CoinOf L)} {transcript : Option (Val L.carrier)}
+    {path : Path Message Coins (CoinOf L)} {transcript : Val L.carrier}
     (found : (heardBy read).advance path = some (.done transcript)) :
     ∃ (first : Message) (guess : El L.carrier .bool) (coin : CoinOf L boolCoin)
       (rest : Path Message Coins (CoinOf L)) (last : Val L.carrier),
       path = .heard first :: .coin boolCoin coin :: rest ∧ read .bool first = some guess ∧
-        transcript = some (.tuple [.bool guess, .bool coin, last]) := by
+        transcript = .tuple [.bool guess, .bool coin, last] := by
   rcases path with _ | ⟨step, rest⟩
   · cases found
   rcases step with first | ⟨type, value⟩
@@ -316,8 +316,8 @@ theorem heardBy_done {Message : Type} {read : Reader L Message}
       · cases found
       change (match read .bool third with
         | none => Hearing.reject
-        | some answer => Hearing.done (some (Val.tuple [Val.bool guess, Val.bool true,
-            Val.inject 1 (Val.bool answer)]))).advance rest = _ at found
+        | some answer => Hearing.done (Val.tuple [Val.bool guess, Val.bool true,
+            Val.inject 1 (Val.bool answer)])).advance rest = _ at found
       split at found
       · rcases rest with _ | ⟨step, rest⟩ <;> cases found
       · rcases rest with _ | ⟨step, rest⟩
@@ -329,7 +329,7 @@ theorem heardBy_done {Message : Type} {read : Reader L Message}
 /-- A path along which the closed form stands at a coin: one guess that reads. -/
 theorem heardBy_atCoin {Message : Type} {read : Reader L Message}
     {path : Path Message Coins (CoinOf L)}
-    {hearing : Hearing Message Coins (CoinOf L) (Option (Val L.carrier))}
+    {hearing : Hearing Message Coins (CoinOf L) (Val L.carrier)}
     (found : (heardBy read).advance path = some hearing) (coin : hearing.atCoin = true) :
     ∃ (first : Message) (guess : El L.carrier .bool), path = [.heard first] ∧
       read .bool first = some guess ∧ hearing = .coin boolCoin (afterCoin read guess) := by
@@ -371,8 +371,8 @@ theorem heardBy_atCoin {Message : Type} {read : Reader L Message}
       · cases found
       change (match read .bool third with
         | none => Hearing.reject
-        | some answer => Hearing.done (some (Val.tuple [Val.bool guess, Val.bool true,
-            Val.inject 1 (Val.bool answer)]))).advance rest = _ at found
+        | some answer => Hearing.done (Val.tuple [Val.bool guess, Val.bool true,
+            Val.inject 1 (Val.bool answer)])).advance rest = _ at found
       split at found
       · rcases rest with _ | ⟨step, rest⟩
         · cases found
@@ -384,13 +384,6 @@ theorem heardBy_atCoin {Message : Type} {read : Reader L Message}
         · cases found
   · cases found
 
-/-- The closed form never ends without a result. -/
-theorem heardBy_settled {Message : Type} (read : Reader L Message)
-    (path : Path Message Coins (CoinOf L)) : (heardBy read).advance path ≠ some (.done none) :=
-  fun found => by
-    obtain ⟨_, _, _, _, _, _, _, none⟩ := heardBy_done found
-    cases none
-
 /-- No branch of the closed form has more than one block. -/
 theorem heardBy_blocks {Message : Type} (read : Reader L Message) :
     (heardBy read).blocksAtMost 1 := by
@@ -398,7 +391,7 @@ theorem heardBy_blocks {Message : Type} (read : Reader L Message) :
   change (match read .bool first with
     | none => .reject
     | some guess => .coin boolCoin (afterCoin read guess) :
-      Hearing Message Coins (CoinOf L) (Option (Val L.carrier))).blocksAtMost 1
+      Hearing Message Coins (CoinOf L) (Val L.carrier)).blocksAtMost 1
   split
   · trivial
   · intro coin
@@ -408,7 +401,7 @@ theorem heardBy_blocks {Message : Type} (read : Reader L Message) :
       change (match read .bool second with
         | none => .reject
         | some answer => .done _ :
-          Hearing Message Coins (CoinOf L) (Option (Val L.carrier))).blocksAtMost 0
+          Hearing Message Coins (CoinOf L) (Val L.carrier)).blocksAtMost 0
       split <;> trivial
 
 /-- The block at the coin: one uniform Boolean coin. -/
@@ -464,7 +457,7 @@ noncomputable def soundFor (chosen : Resolved)
       by_cases same : guess = coin
       · rw [same]
       · subst refused
-        exact absurd (rejects last same) (accepted _ rfl)⟩
+        exact absurd (rejects last same) accepted⟩
   bound := fun stated path hearing found atCoin => by
     rw [value_hearing] at found
     obtain ⟨first, guess, rfl, reads, rfl⟩ := heardBy_atCoin found atCoin
@@ -527,12 +520,14 @@ theorem stated (budget : Budget) :
 a slot, at a vocabulary with no primitive coin type. -/
 theorem each : SlotWithin (Fin 1 → Fin 256) (slotCoin L 1) 1 := slotCoin_within L 1 plain
 
-/-- The hearing over values never ends without a result. -/
-theorem settled (stated : El L.carrier .bool) (path : Path (Val L.carrier) Coins (CoinOf L)) :
-    ((valueInteraction L hearingR decisionR [] .bool).hearing stated).advance path ≠
-      some (.done none) := by
-  rw [value_hearing]
-  exact heardBy_settled _ path
+/-- The hearing program ends with a verdict on every path: it hears, draws and hears, and
+computes nothing that can stop. -/
+theorem total (stated : El L.carrier .bool) :
+    EndsByVerdict (meaning L hearingR [] [encode L.carrier .bool stated]) := by
+  intro first
+  refine Bool.forall_bool.mpr ⟨trivial, ?_⟩
+  intro second
+  trivial
 
 /-- The hearing over values has one block. -/
 theorem atMost (stated : El L.carrier .bool) :
@@ -551,7 +546,7 @@ theorem goalHolds : GoalStatement table.model scheme ⟨0, Nat.zero_lt_one⟩ :=
   exact goal_of_line table QuodLibraryTests.Transport.Spec.found rfl installed
     (List.mem_singleton_self _) 1 le_rfl each scheme ⟨0, Nat.zero_lt_one⟩ rfl rfl
     (claim := .bool) (witness := .tuple []) inputs identity 0 hearingR decisionR .bool heardType
-    Core.unit rfl rfl checked written settled decides
+    Core.unit rfl rfl checked written total decides
     (fun stated => stated = true) sound 1 atMost (1 / 2) (fun _ _ => le_rfl) related stated
 
 /-- The goal of soundness at the assembly of the table: the statement over the registry of its
@@ -579,13 +574,13 @@ def played : CoinOf L boolCoin → Path (Val L.carrier) Coins (CoinOf L) × Val 
 /-- The interaction at the false claim ends with that transcript along the player's path. -/
 theorem played_heard (coin : CoinOf L boolCoin) :
     ((valueInteraction L hearingR decisionR [] .bool).hearing false).advance (played coin).1 =
-      some (.done (some (played coin).2)) :=
+      some (.done (played coin).2) :=
   (congrArg (Hearing.advance · _) (value_hearing decisionR false)).trans (by cases coin <;> rfl)
 
 /-- The player wins exactly at the coin true, so with one half. -/
 theorem attained :
     Pr{let coin ← $ᵗ (CoinOf L boolCoin)}[
-      (valueInteraction L hearingR decisionR [] .bool).accepts false (some (played coin).2) ()] =
+      (valueInteraction L hearingR decisionR [] .bool).accepts false (played coin).2 ()] =
       1 / 2 := by
   rw [prEvent_congr_of_support _ _ (fun coin : CoinOf L boolCoin => coin = true)
     fun coin _ => ?_]
@@ -594,9 +589,8 @@ theorem attained :
   · cases coin
     · refine ⟨fun accepted => ?_, fun same => by cases same⟩
       exact absurd (decision_rejects (guess := true) (coin := false) _ Bool.true_eq_false.mp)
-        (accepted _ rfl)
-    · refine ⟨fun _ => rfl, fun _ transcript same => ?_⟩
-      cases same
+        accepted
+    · refine ⟨fun _ => rfl, fun _ => ?_⟩
       exact fun equal => by cases equal
 
 /-! A decision that does not read the claim. The decision of the run accepts where the guess
@@ -640,20 +634,18 @@ theorem blind_error (valid : El L.carrier .bool → Prop)
     cases coin
     · obtain ⟨_, _, held⟩ := record.finish false
         [.heard (.bool true), .coin boolCoin false]
-        (some (.tuple [.bool true, .bool false, .inject 0 (.tuple [])])) () ()
+        (.tuple [.bool true, .bool false, .inject 0 (.tuple [])]) () ()
         ((congrArg (Hearing.advance · _) (value_hearing blindR false)).trans rfl)
-        (fun transcript same => by
-          cases same
-          rw [show encode L.carrier .bool false = .bool false from rfl, blind_accepts]
+        (show meaning L blindR [] [.bool false, .tuple [.bool true, .bool false, _]] ≠ _ by
+          rw [blind_accepts]
           exact fun equal => by cases equal) trivial
       exact held
     · obtain ⟨_, _, held⟩ := record.finish false
         [.heard (.bool true), .coin boolCoin true, .heard (.bool true)]
-        (some (.tuple [.bool true, .bool true, .inject 1 (.bool true)])) () ()
+        (.tuple [.bool true, .bool true, .inject 1 (.bool true)]) () ()
         ((congrArg (Hearing.advance · _) (value_hearing blindR false)).trans rfl)
-        (fun transcript same => by
-          cases same
-          rw [show encode L.carrier .bool false = .bool false from rfl, blind_accepts]
+        (show meaning L blindR [] [.bool false, .tuple [.bool true, .bool true, _]] ≠ _ by
+          rw [blind_accepts]
           exact fun equal => by cases equal) trivial
       obtain ⟨_, _, held⟩ := record.heard false [.heard (.bool true), .coin boolCoin true]
         (.bool true) () held

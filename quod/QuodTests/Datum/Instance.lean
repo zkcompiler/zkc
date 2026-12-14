@@ -2,6 +2,7 @@ module
 
 public import Quod.Store.Link
 public import QuodTests.Description.Thread
+import QuodTests.Support.KernelRfl
 
 /-!
 An item written once under a caller whose types mention a natural that the item does not
@@ -267,15 +268,15 @@ def test : Description where
       ⟨true, unit, unit, ⟨[], []⟩, [Core.coin.key], []⟩]
     claim := .parameter 0 [length]
     output := unit
-    transcript := steps.transcript
+    transcript := .tuple [.bounded length]
     decisionInterface := firstOracle }
   body := steps
 
 example : (project test [1]).toOption.map (·.signature.interface) =
-    some ⟨[Core.coin.key], []⟩ := by decide
+    some ⟨[Core.coin.key], []⟩ := by decide +kernel
 
 example : (decision test).toOption.map (fun code => (code.interfaces, code.signature.interface)) =
-    some ([.queries], firstOracle) := by decide
+    some ([.queries], firstOracle) := by decide +kernel
 
 -- The decision under the batch: its parameter is bound as its check's is, and its slot is
 -- filled by the check's instance at the decision's own natural. What is left unbound is the
@@ -284,12 +285,12 @@ example : (decision test).toOption.map (fun code =>
     let under : Resolved :=
       .mk code 1 [batchOracle] [[queryCodeword]] [(checkUnderBatch, [.parameter 0])] []
     (under.linked withCodeword, under.signature.interface)) =
-    some (true, ⟨[queryCodeword], []⟩) := by decide
+    some (true, ⟨[queryCodeword], []⟩) := by decide +kernel
 
 -- Bound to nothing, the decision's slot does not list what the check's instance asks.
 example : (decision test).toOption.map (fun code =>
     (Resolved.mk code 1 [batchOracle] [[]] [(checkUnderBatch, [.parameter 0])] []).fits
-      withCodeword) = some false := by decide
+      withCodeword) = some false := by decide +kernel
 
 end
 

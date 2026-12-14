@@ -10,8 +10,8 @@ import Demonstrandum.Semantics.Checked.Description
 The selected decision stays within the query interface on *every* path.
 This gives a comparison of returned values even for arbitrary inputs.
 
-For the stronger comparison use a view actually returned by the selected
-verifier. Its transcript supplies handles from this hearing. The earlier
+For the stronger comparison use a transcript actually returned by the selected
+hearer. It supplies handles from this hearing. The earlier
 table may be nonempty. No claim of payload authenticity is needed here.
 -/
 
@@ -90,7 +90,7 @@ theorem accepts_value_iff {S : OracleLabel → Type} {Claim View : Type}
     (t : Handles OracleLabel (Salted S (PayloadOf I))) (initial : base.State)
     (allowed : ∀ k ∈ permitted, InterfaceBound.queries.admits k = true)
     (only : Effects.Only permitted (check claim view)) :
-    (idealInteraction I S live check).accepts claim (some view, t) (some x) ↔
+    (idealInteraction I S live check).accepts claim (view, t) x ↔
       (.ok x, ⟨Sent.ofHandles t, initial⟩) ∈ support
         ((run base (check claim view)).run ⟨Sent.ofHandles t, initial⟩) := by
   rw [run_queries base _ _ allowed only, idealInteraction_accepts_value_iff, support_pure]
@@ -103,11 +103,11 @@ may concern just a prefix if more messages arrived after the hearing. -/
 theorem ReadsFrom.accepts_iff {S : OracleLabel → Type} {Claim View α : Type}
     {sent : List (Sent I)} (base : World I keys) (initial : base.State)
     (live : Claim → Process I View) (check : Claim → View → Process I α)
-    (claim : Claim) (view : View) (output : Option α)
+    (claim : Claim) (view : View) (output : α)
     (access : ReadsFrom sent (check claim view))
     (table : Handles OracleLabel (Salted S (PayloadOf I)))
     (included : sent.IsPrefix (Sent.ofHandles table)) :
-    (Demonstrandum.idealInteraction I S live check).accepts claim (some view, table) output ↔
+    (Demonstrandum.idealInteraction I S live check).accepts claim (view, table) output ↔
       ∃ result, (result, ⟨Sent.ofHandles table, initial⟩) ∈ support
         ((Execution.run base (check claim view)).run ⟨Sent.ofHandles table, initial⟩) ∧
         decisionResult result = some output := by
@@ -119,26 +119,26 @@ theorem ReadsFrom.accepts_iff {S : OracleLabel → Type} {Claim View α : Type}
 /-- Every query made on the returned transcript uses a matching handle
 issued at or after the end of the prefix. This includes adaptive queries. -/
 theorem selectedDecision_issued [DecidableEq (CoinTypeOf v)] {S : OracleLabel → Type}
-    {start : Start} {sizes addrs : List Nat} {own : ElAll I.carrier start.witnesses}
-    {claim : El I.carrier start.claim} {wire : Val I.carrier} {more : List (Val I.carrier)}
+    {start : Start} {sizes : List Nat}
+    {claim : El I.carrier start.claim} {wire : Val I.carrier}
     {before after : Handles OracleLabel (Salted S (PayloadOf I))}
     {path : Path (Heard (Val I.carrier) OracleLabel (Salted S (PayloadOf I)))
       (CoinTypeOf v) (CoinOf I)}
-    (live : root.program? v (.live root.source.signature.verifiers) = some verifier)
+    (heard : root.program? v (.hear true) = some verifier)
     (picked : root.program? v .decide = some judge)
     (publicCoin : root.source.publicCoin = true)
     (hit : (Hearing.positioned before ((interactionOf I start
-      (meaning I verifier) (meaning I judge) sizes addrs own).hearing claim)).advance path =
-        some (.done (some (.tuple (wire :: more)), after))) :
+      (meaning I verifier) (meaning I judge) sizes).hearing claim)).advance path =
+        some (.done (wire, after))) :
     let p := meaning I judge sizes [encode I.carrier start.claim claim, wire]
     Access (Issued before.length after) p ∧ ReadsFrom (Sent.ofHandles after) p := by
-  have checked := (ResolvedDescription.program_origin live).2
+  have checked := (ResolvedDescription.program_origin heard).2
   have known := (recorded checked hit).2
-  have first := data (Issued before.length after) (Bool.and_eq_true_iff.mp start.data).1 claim
+  have first := data (Issued before.length after) start.data claim
   have legal := (ResolvedDescription.program_origin picked).2
   have only := Effects.of_checked I false judge legal sizes [encode I.carrier start.claim claim, wire]
   have names := Provenance.of_checked (P := Issued before.length after) I false judge legal sizes
-    [encode I.carrier start.claim claim, wire] ⟨first, known.1, trivial⟩
+    [encode I.carrier start.claim claim, wire] ⟨first, known, trivial⟩
   have accesses := permits (selectedDecision_keys publicCoin picked) only names
   exact ⟨accesses, stored accesses⟩
 

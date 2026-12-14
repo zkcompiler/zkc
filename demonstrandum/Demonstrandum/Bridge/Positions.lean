@@ -27,7 +27,7 @@ variable {msg : Heard (Val I.carrier) OracleLabel (Name OracleLabel)} {xv : Val 
 
 abbrev Named (I : Interpretation v) := Heard (Val I.carrier) OracleLabel (Name OracleLabel)
 abbrev HearingOf (I : Interpretation v) (α : Type) :=
-  Hearing (Named I) (CoinTypeOf v) (CoinOf I) (Option α)
+  Hearing (Named I) (CoinTypeOf v) (CoinOf I) α
 
 def Allowed (P : OracleLabel → Nat → Prop) : Heard (Val c) OracleLabel (Name OracleLabel) → Prop
   | .plain _ => True
@@ -35,8 +35,8 @@ def Allowed (P : OracleLabel → Nat → Prop) : Heard (Val c) OracleLabel (Name
 
 def Observes (I : Interpretation v) (P : OracleLabel → Nat → Prop) (post : α → Prop) :
     HearingOf I α → Prop
-  | .done none | .reject => True
-  | .done (some value) => post value
+  | .reject => True
+  | .done value => post value
   | .hear next => ∀ m, Allowed P m → Observes I P post (next m)
   | .coin _ next => ∀ r, Observes I P post (next r)
 
@@ -56,7 +56,7 @@ theorem heard (ok : Allowed P msg) (got : heardValue I msg = some xv) :
 theorem asked
     (a : Operation I)
     (after : El I.carrier a.reply →
-      Hearing (Val I.carrier) (CoinTypeOf v) (CoinOf I) (Option α))
+      Hearing (Val I.carrier) (CoinTypeOf v) (CoinOf I) α)
     (next : ∀ x, Known P (encode I.carrier a.reply x) →
       Observes I P post ((after x).reading (heardValue I))) :
     Observes I P post ((hearingAt I a after).reading (heardValue I)) := by
@@ -88,7 +88,7 @@ theorem hears (ok : Complies P post p) :
     cases q with
     | inl a =>
       exact asked a (fun r => hearingOf I (k r)) (fun r h => ih r (ok.2 r h))
-    | inr e => cases e <;> exact trivial
+    | inr e => exact trivial
 
 end
 
@@ -126,7 +126,7 @@ theorem Covers.latest (m : Heard (Val c) OracleLabel H)
 
 theorem progress [DecidableEq (CoinTypeOf v)]
     {atEnd : Hearing (Heard (Val I.carrier) OracleLabel H) (CoinTypeOf v) (CoinOf I)
-      (Option α × Handles OracleLabel H)}
+      (α × Handles OracleLabel H)}
     (hit : (Hearing.positioned t h).advance path = some atEnd)
     (guard : Observes I P post h)
     (covers : Covers P t.length (t ++ Heard.handles (Path.messages path))) :
@@ -153,7 +153,7 @@ theorem progress [DecidableEq (CoinTypeOf v)]
 
 theorem reached [DecidableEq (CoinTypeOf v)]
     {post : (OracleLabel → Nat → Prop) → α → Prop}
-    (hit : (Hearing.positioned t h).advance path = some (.done (some res, last)))
+    (hit : (Hearing.positioned t h).advance path = some (.done (res, last)))
     (guard : ∀ P, Covers P 0 t → Observes I P (post P) h) :
     last = t ++ Heard.handles (Path.messages path) ∧ post (Located last) res := by
   let all := t ++ Heard.handles (Path.messages path)
@@ -168,12 +168,12 @@ theorem reached [DecidableEq (CoinTypeOf v)]
   cases same
   exact ⟨rfl, valid⟩
 
-variable {beginning : Start} {listener judge : Resolved} {addrs : List Nat}
-    {claim : El I.carrier beginning.claim} {own : ElAll I.carrier beginning.witnesses}
+variable {beginning : Start} {listener judge : Resolved}
+    {claim : El I.carrier beginning.claim}
 
 theorem isolated [DecidableEq (CoinTypeOf v)]
     {post : (OracleLabel → Nat → Prop) → α → Prop}
-    (hit : (Hearing.positioned t h).advance path = some (.done (some res, last)))
+    (hit : (Hearing.positioned t h).advance path = some (.done (res, last)))
     (guard : ∀ P, Observes I P (post P) h) :
     last = t ++ Heard.handles (Path.messages path) ∧ post (Issued t.length last) res := by
   let all := t ++ Heard.handles (Path.messages path)
@@ -185,13 +185,13 @@ theorem isolated [DecidableEq (CoinTypeOf v)]
 theorem recorded [DecidableEq (CoinTypeOf v)]
     (checked : listener.checked v = true)
     (hit : (Hearing.positioned t
-      ((interactionOf I beginning (meaning I listener) (meaning I judge) ns addrs own).hearing
-        claim)).advance path = some (.done (some xv, last))) :
+      ((interactionOf I beginning (meaning I listener) (meaning I judge) ns).hearing
+        claim)).advance path = some (.done (xv, last))) :
     last = t ++ Heard.handles (Path.messages path) ∧ Known (Issued t.length last) xv := by
   refine isolated (post := fun P => Known P) hit ?_
   intro P
-  have ok := plainList P _ (Start.given_holdsNoHandle I beginning claim own)
-  exact hears (Provenance.of_checked (P := P) I false _ checked (ns ++ addrs) _ ok)
+  have ok := plainList P _ (Start.given_holdsNoHandle I beginning claim)
+  exact hears (Provenance.of_checked (P := P) I false _ checked ns _ ok)
 
 end
 

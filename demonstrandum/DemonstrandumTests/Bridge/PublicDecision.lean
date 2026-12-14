@@ -77,6 +77,7 @@ def program (r : Request) (valid : (root.program? vocabulary r).isSome = true) :
 
 def prover := program (.live [0]) (by decide +kernel)
 def verifier := program (.live [1]) (by decide +kernel)
+def hearer := program (.hear true) (by decide +kernel)
 def judge := program .decide (by decide +kernel)
 
 -- Exercise the compiled store, including the hashed lookups. The proof below
@@ -86,11 +87,12 @@ def judge := program .decide (by decide +kernel)
 theorem installed {g : Store} (linked : g.Describes entry root) :
     g.programsFor vocabulary entry Description.sides = some (root, [prover, verifier, judge]) := by
   apply Store.programsFor_iff.mpr
-  exact ⟨rfl, linked, by decide +kernel, ⟨rfl, rfl⟩, ⟨rfl, rfl⟩, ⟨rfl, rfl⟩, trivial⟩
+  exact ⟨rfl, linked, by decide +kernel, ⟨by kernel_rfl, by kernel_rfl⟩, ⟨by kernel_rfl, by kernel_rfl⟩,
+    ⟨by kernel_rfl, by kernel_rfl⟩, trivial⟩
 
 theorem publicCoin : root.source.publicCoin = true := by decide +kernel
 
-def start : Start := ⟨.bounded 2, [.tuple []], rfl⟩
+def start : Start := ⟨.bounded 2, rfl⟩
 def label : OracleLabel := ⟨word.key, [2], []⟩
 abbrev Payload := Salted (fun _ => Unit) (PayloadOf model)
 abbrev Table := Handles OracleLabel Payload
@@ -101,23 +103,23 @@ def path : Path (Heard (Val model.carrier) OracleLabel Payload)
   [.heard (.oracle label ((), fun i : Fin 2 => i == 1))]
 
 def claim : El model.carrier start.claim := (1 : Fin 2)
-def own : ElAll model.carrier start.witnesses := ((), ())
 def wire (n : Nat) : Val model.carrier := .tuple [.handle word.key [2] [] n]
-def rest : List (Val model.carrier) := [.tuple [], .tuple [.tuple []]]
 def interaction :=
-  interactionOf model start (meaning model verifier) (meaning model judge) [] [0, 1] own
+  interactionOf model start (meaning model hearer) (meaning model judge) []
 
+-- The hearer hears the oracle message, as the handle of its name, and its result is the
+-- transcript.
 theorem heard : (Hearing.positioned before (interaction.hearing claim)).advance path =
-    some (.done (some (.tuple (wire 1 :: rest)), after)) := by kernel_rfl
+    some (.done (wire 1, after)) := by kernel_rfl
 
 def check (n : Nat) := meaning model judge [] [encode _ start.claim claim, wire n]
 
 theorem issued : Provenance.Access (Provenance.Issued before.length after) (check 1) ∧
     ReadsFrom (Sent.ofHandles after) (check 1) :=
-  selectedDecision_issued (I := model) (start := start) (claim := claim) (own := own)
-    (root := root) (verifier := verifier) (judge := judge) (sizes := []) (addrs := [0, 1])
-    (before := before) (path := path) (wire := wire 1) (more := rest)
-    rfl rfl publicCoin heard
+  selectedDecision_issued (I := model) (start := start) (claim := claim)
+    (root := root) (verifier := hearer) (judge := judge) (sizes := [])
+    (before := before) (path := path) (wire := wire 1)
+    (by kernel_rfl) (by kernel_rfl) publicCoin heard
 
 example : Execution.decideAt (Sent.ofHandles after) (check 1) = .ok (.tuple []) := by
   kernel_rfl
@@ -125,22 +127,32 @@ example : Execution.decideAt (Sent.ofHandles after) (check 1) = .ok (.tuple []) 
 example : Execution.decideAt (Sent.ofHandles after) (check 0) = .error .reject := by
   kernel_rfl
 
--- The two selections can be recovered together, without evaluating the store a second time.
+-- The decision can be recovered from the store, without evaluating it a second time.
 example {g : Store} (linked : g.Describes entry root) :
     ReadsFrom (Sent.ofHandles after) (check 1) := by
   obtain ⟨_, _, _, batch⟩ := Store.programsFor_iff.mp (installed linked)
-  have live : root.program? vocabulary (.live root.source.signature.verifiers) = some verifier :=
-    (batch.atPosition 1).symm
   have picked : root.program? vocabulary .decide = some judge := (batch.atPosition 2).symm
-  exact (selectedDecision_issued (I := model) (start := start) (claim := claim) (own := own)
-    (sizes := []) (addrs := [0, 1]) (before := before) (path := path)
-    (wire := wire 1) (more := rest) live picked publicCoin heard).2
+  exact (selectedDecision_issued (I := model) (start := start) (claim := claim)
+    (sizes := []) (before := before) (path := path)
+    (wire := wire 1) (by kernel_rfl) picked publicCoin heard).2
 
 -- The earlier handle is well typed and readable, but was not issued by this hearing.
 example : ReadsAll model (groundAll [] [] [] judge.signature.parameters)
     [encode _ start.claim claim, wire 0] := by unfold ReadsAll; kernel_rfl
 
+/-- The decision that projection gives, written out, so that a proof unfolds its meaning. -/
+def judgeCode : Resolved :=
+  .mk { source.toHeader with
+      signature := source.signature.decision
+      body := .mk [.compute handle (.project 0 0), .call .bool 0 [] [0, 2],
+        .branch (.tuple []) .boolean 0
+          [ending .reject Core.unit, .mk [.compute (.tuple []) (.tuple [])] 0],
+        .compute (.tuple []) (.tuple [])] 0 } 0 [] [] [(.mk ask 0 [] [] [] [], [])] []
+
+theorem judge_eq : judge = judgeCode := by kernel_rfl
+
 example : ¬ Provenance.Access (Provenance.Issued before.length after) (check 0) := by
+  rw [check, judge_eq]
   intro allowed
   have holds : ∃ request : OracleQuery model,
       (some ⟨label, 0, (1 : Fin 2), rfl⟩ : Option (OracleQuery model)) = some request ∧
@@ -154,18 +166,17 @@ example : ¬ Provenance.Access (Provenance.Issued before.length after) (check 0)
 example : (Execution.run (World.none model) (check 2)).run ⟨Sent.ofHandles after, ()⟩ =
     pure (.error .fault, ⟨Sent.ofHandles after, ()⟩) := by
   rw [show check 2 = meaning model judge [] [encode _ start.claim claim, wire 2] from rfl,
-    Execution.run_selected _ _ publicCoin (judge := judge) rfl]
+    Execution.run_selected _ _ publicCoin (judge := judge) (by kernel_rfl)]
   kernel_rfl
 
 def live (c : El model.carrier start.claim) :=
-  meaning model verifier [0, 1] (start.given model c own)
+  meaning model hearer [] (start.given model c)
 
 def decide (c : El model.carrier start.claim) (w : Val model.carrier) :=
   meaning model judge [] [encode _ start.claim c, w]
 
-example (output : Option (Val model.carrier)) :
-    (interaction.ideal (fun _ => Unit) model.read).accepts claim
-      (some (.tuple (wire 1 :: rest)), after) output ↔
+example (output : Val model.carrier) :
+    (interaction.ideal (fun _ => Unit) model.read).accepts claim (wire 1, after) output ↔
       ∃ result, (result, ⟨Sent.ofHandles after, ()⟩) ∈ support
         ((Execution.run (World.none model) (check 1)).run ⟨Sent.ofHandles after, ()⟩) ∧
         decisionResult result = some output :=
@@ -173,12 +184,11 @@ example (output : Option (Val model.carrier)) :
     ⟨[], List.append_nil _⟩
 
 example (n : Nat) (x : Val model.carrier) :
-    (interaction.ideal (fun _ => Unit) model.read).accepts claim
-      (some (.tuple (wire n :: rest)), after) (some x) ↔
+    (interaction.ideal (fun _ => Unit) model.read).accepts claim (wire n, after) x ↔
       (.ok x, ⟨Sent.ofHandles after, ()⟩) ∈ support
         ((Execution.run (World.none model) (check n)).run ⟨Sent.ofHandles after, ()⟩) :=
   Execution.accepts_value_iff (World.none model) live decide claim (wire n) x after ()
-    (selectedDecision_keys (v := vocabulary) (judge := judge) publicCoin rfl)
+    (selectedDecision_keys (v := vocabulary) (judge := judge) publicCoin (by kernel_rfl))
     (Effects.of_checked model false judge (by decide +kernel) _ _)
 
 end DemonstrandumTests.Bridge.PublicDecision

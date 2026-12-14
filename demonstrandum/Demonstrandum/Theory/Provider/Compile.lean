@@ -12,8 +12,7 @@ compiled interaction accepts what the interaction accepts (`Provider.trivial_acc
 provider of a commitment package compiles an interaction to the package's compiled interaction
 (`Provider.ofPackage_hearing`, `Provider.ofPackage_decision`).
 
-The law of the prover's side holds at the trivial provider (`Provider.trivial_opens`), and a
-provider that keeps it keeps it lifted to a larger primitive (`Provider.Opens.lift`).
+The law of the prover's side holds at the trivial provider (`Provider.trivial_opens`).
 -/
 
 namespace Demonstrandum
@@ -23,19 +22,6 @@ open OracleSpec OracleComp
 variable {CoinType : Type} {Coin : CoinType → Type}
 
 public section
-
-/-- A hearing process followed by an end is the hearing process with its transcript mapped. -/
-theorem Hearing.bind_done {Message Transcript Later : Type} (change : Transcript → Later) :
-    (hearing : Hearing Message CoinType Coin Transcript) →
-      hearing.bind (fun transcript => .done (change transcript)) = hearing.map change
-  | .done _ => rfl
-  | .reject => rfl
-  | .hear next => by
-    simp only [Hearing.bind, Hearing.map]
-    exact congrArg Hearing.hear (funext fun message => Hearing.bind_done change (next message))
-  | .coin type next => by
-    simp only [Hearing.bind, Hearing.map]
-    exact congrArg (Hearing.coin type) (funext fun value => Hearing.bind_done change (next value))
 
 /-- A computation over oracles with no query is a value. -/
 theorem computation_eq_pure_of_isEmpty {ι : Type} {spec : OracleSpec.{0, 0} ι} [IsEmpty ι]
@@ -68,7 +54,7 @@ theorem Provider.trivial_hearing (most : Empty → Nat)
     ((Provider.trivial prim Plain CoinType Coin).compile most names).hearing claim =
       ((names.over Empty.elim).hearing claim).map fun transcript => (transcript, ()) := by
   simp only [Provider.compile, Provider.trivial, Hearing.reading, Hearing.map]
-  exact Hearing.bind_done _ _
+  exact (Hearing.map_eq_bind _ _).symm
 
 /-- **The trivial provider compiles the decision of an interaction to itself**: the compiled
 decision is the interaction's decision with its queries answered by any handler, as it asks

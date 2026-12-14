@@ -99,16 +99,16 @@ def interaction := namedInteraction I (fun (_ : Unit) => verifier I) fun _ view 
 
 /-- How a hearing process stands. -/
 inductive Stands where
-  | done (name : Option (Nat × Bool × Bool))
+  | done (name : Nat × Bool × Bool)
   | rejects
   | hears
   | says
 
 /-- How a hearing process at names stands after what is heard and the bits said as coins. -/
 def stands : Hearing (Heard (Val I.carrier) OracleLabel (Name OracleLabel))
-    (CoinTypeOf vocabulary) (CoinOf I) (Option (Handle key% "word" [2] [] × Bool × Bool)) →
+    (CoinTypeOf vocabulary) (CoinOf I) (Handle key% "word" [2] [] × Bool × Bool) →
     List (Heard (Val I.carrier) OracleLabel (Name OracleLabel) ⊕ Bool) → Stands
-  | .done view, [] => .done (view.map fun view => (view.1.name, view.2))
+  | .done view, [] => .done (view.1.name, view.2)
   | .reject, [] => .rejects
   | .hear _, [] => .hears
   | .coin _ _, [] => .says
@@ -119,7 +119,7 @@ def stands : Hearing (Heard (Val I.carrier) OracleLabel (Name OracleLabel))
 -- An oracle message of the label that the program gets is heard as the handle of its name.
 example : stands I ((interaction I).hearing ())
     [.inl (.oracle two 7), .inl (.plain (.bool true)), .inr false] =
-    .done (some (7, true, false)) := by kernel_rfl
+    .done (7, true, false) := by kernel_rfl
 
 -- An oracle message of another label does not read at the program's node: a rejection.
 example : stands I ((interaction I).hearing ()) [.inl (.oracle ⟨key% "word", [3], []⟩ 7)] =
@@ -149,13 +149,13 @@ def second (name : Nat) : OracleComp (Asks I) Bool :=
 
 -- The decision's query through the handle is the query at the handle's label and name, at
 -- the position as a value of the label's type.
-example : ((interaction I).decision () (some (⟨7⟩, true, false))).run = (do
+example : ((interaction I).decision () (⟨7⟩, true, false)).run = (do
     let answer ← second I 7
-    pure (some (some (answer == true)))) := rfl
+    pure (some (answer == true))) := rfl
 
 -- A rejection of the decision is a rejection.
 example : ((namedInteraction I (fun (_ : Unit) => verifier I) fun _ view => rejecting I view).decision
-    () (some (⟨7⟩, true, false))).run = (do
+    () (⟨7⟩, true, false)).run = (do
     let _ ← second I 7
     pure none) := rfl
 
@@ -167,10 +167,7 @@ def asksTable (handle : Handle key% "table" [3] [.nat]) (index : Fin 3) : Operat
 -- and its answer is of the label's answer type.
 example : (decidingOf I (perform (asksTable I ⟨4⟩ 2))).run = (do
     let answer : Nat ← liftM ((Asks I).query ⟨⟨key% "table", [3], [.nat]⟩, 4, (2 : Fin 3), rfl⟩)
-    pure (some (some answer))) := rfl
-
--- A program that ended with no view has a decision of no output, which is no rejection.
-example : ((interaction I).decision () none).run = pure (some none) := rfl
+    pure (some answer)) := rfl
 
 /-- A decision that stops. -/
 def stopping (_ : Handle key% "word" [2] [] × Bool × Bool) : Process I Bool := exit .stop
@@ -178,12 +175,12 @@ def stopping (_ : Handle key% "word" [2] [] × Bool × Bool) : Process I Bool :=
 /-- A decision that does what a decision does not: it draws a coin. -/
 def drawing (_ : Handle key% "word" [2] [] × Bool × Bool) : Process I Bool := perform (draw I)
 
--- A stop of the decision, and an operation that is no query, are no output; neither is a
--- rejection.
+-- A stop of the decision, and an operation that is no query, are failures, as a rejection is:
+-- the decision is read strictly.
 example : ((namedInteraction I (fun (_ : Unit) => verifier I) fun _ view => stopping I view).decision
-    () (some (⟨7⟩, true, false))).run = pure (some none) := rfl
+    () (⟨7⟩, true, false)).run = pure none := rfl
 example : ((namedInteraction I (fun (_ : Unit) => verifier I) fun _ view => drawing I view).decision
-    () (some (⟨7⟩, true, false))).run = pure (some none) := rfl
+    () (⟨7⟩, true, false)).run = pure none := rfl
 
 /-! ## Adaptive decisions over stored handles -/
 
@@ -221,12 +218,12 @@ example (bits : Fin 2 → Bool) (values : Fin 3 → Nat) (later : List (Sent I))
       (accepts result = true ↔ ∃ value,
         (idealInteraction I (fun _ => Nat) (fun _ : Unit => pure ())
           (fun _ _ => adaptive I)).accepts ()
-          (some (), ⟨two, a, bits⟩ :: ⟨numbers, b, values⟩ :: tail) (some value)) := by
+          ((), ⟨two, a, bits⟩ :: ⟨numbers, b, values⟩ :: tail) value) := by
   have access := usesEntries I bits values
   have outputs := access.idealInteraction (S := fun _ => Nat)
     (fun _ : Unit => (pure () : Process I Unit)) (fun _ _ => adaptive I) () ()
     (⟨two, a, bits⟩ :: ⟨numbers, b, values⟩ :: tail) ⟨Sent.ofHandles tail, rfl⟩
-  exact ⟨_, access.run (World.none I) () later, (decisionResult_observations _ _ outputs).2⟩
+  exact ⟨_, access.run (World.none I) () later, decisionResult_accepts _ _ outputs⟩
 
 -- A dangling handle on a path that the table rules out does not matter.
 def conditional : Process I Bool := do
@@ -248,13 +245,13 @@ def atNames :=
   idealInteraction I (fun _ => Unit) (fun _ : Unit => (pure () : Process I Unit))
     (fun _ _ => ignoring I)
 
-theorem absent (output : Option Bool) :
-    ¬ (atNames I).accepts () (some (), []) output := by
+theorem absent (output : Bool) :
+    ¬ (atNames I).accepts () ((), []) output := by
   change none ≠ some output
   simp
 
-example (output : Option Bool) (values : Fin 3 → Nat) :
-    ¬ (atNames I).accepts () (some (), [⟨numbers, (), values⟩]) output := by
+example (output : Bool) (values : Fin 3 → Nat) :
+    ¬ (atNames I).accepts () ((), [⟨numbers, (), values⟩]) output := by
   change none ≠ some output
   simp
 
@@ -267,13 +264,13 @@ example (values : Fin 3 → Nat) :
 
 -- The same typed handle succeeds on one table and fails on another.
 theorem validName (bits : Fin 2 → Bool) :
-    (atNames I).accepts () (some (), [⟨two, (), bits⟩]) (some true) := by
+    (atNames I).accepts () ((), [⟨two, (), bits⟩]) true := by
   apply (idealInteraction_accepts_value_iff (I := I) (Salt := fun _ => Unit)
     [⟨two, (), bits⟩] (fun _ : Unit => pure ()) (fun _ _ => ignoring I) () () true).mpr
   kernel_rfl
 
 example (handles : Handles OracleLabel (Salted (fun _ => Unit) (PayloadOf I))) (value : Bool)
-    (accepted : (atNames I).accepts () (some (), handles) (some value)) :
+    (accepted : (atNames I).accepts () ((), handles) value) :
     ReadsFrom (Sent.ofHandles handles) (ignoring I) ∧
       (Execution.run (World.none I) (ignoring I)).run ⟨Sent.ofHandles handles, ()⟩ =
         pure (.ok value, ⟨Sent.ofHandles handles, ()⟩) := by
@@ -282,15 +279,27 @@ example (handles : Handles OracleLabel (Salted (fun _ => Unit) (PayloadOf I))) (
   have access := Execution.access_of_return success
   exact ⟨access, by simpa [success] using access.run (World.none I) () []⟩
 
--- At this bad address the ideal interaction accepts no output, while the fault
--- counts as a non-rejection. Extending the all-verdict theorem would be unsound.
-example : ¬ ReadsFrom [] (ignoring I) := by
-  intro access
-  apply absent I none
-  apply (access.idealInteraction (S := fun _ => Unit) (fun _ : Unit => pure ())
-    (fun _ _ => ignoring I) () () [] ⟨[], rfl⟩ none).mpr
-  kernel_rfl
+/-- Whether a process starts by performing an operation. -/
+def performsFirst {α : Type} : Process I α → Bool :=
+  OracleComp.construct (C := fun _ => Bool) (fun _ => false)
+    fun node _ _ =>
+      match node with
+      | .inl _ => true
+      | .inr _ => false
 
+-- The control of reading from a store: the decision that asks the first message does not read
+-- from the store with no message. It is no value and no exit, and no message is held.
+example : ¬ ReadsFrom (I := I) [] (ignoring I) := by
+  intro access
+  generalize same : ignoring I = process at access
+  have first : performsFirst I process = true := same ▸ rfl
+  cases access with
+  | pure value => exact Bool.false_ne_true first
+  | exit which => exact Bool.false_ne_true first
+  | query asked held next => simp at held
+
+-- At this bad address the ideal interaction accepts no output, and the run faults, which is no
+-- acceptance; it is no rejection either, which the strict reading does not see.
 example : notRejected (Execution.decideAt [] (ignoring I)) = true ∧
     accepts (Execution.decideAt [] (ignoring I)) = false := by
   exact ⟨rfl, rfl⟩
@@ -328,9 +337,9 @@ example :
       pure (.error .fault) := by
   kernel_rfl
 
-example (output : Option (Val I.carrier)) :
+example (output : Val I.carrier) :
     ¬ (idealInteraction I (fun _ => Unit) (fun _ : Unit => pure ())
-      (fun _ _ => meaning I code [] (arguments I))).accepts () (some (), []) output := by
+      (fun _ _ => meaning I code [] (arguments I))).accepts () ((), []) output := by
   change none ≠ some output
   simp
 

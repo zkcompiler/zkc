@@ -10,7 +10,8 @@ public import Demonstrandum.Semantics.Spec.Exits
 The ideal interaction answers queries at positions in a table of salted payloads.
 The store answers them at positions in the messages sent. Erase the salts, keeping
 the order and labels. If the decision only queries messages present there, the two
-give the same observation, including rejection and the absence of a verdict.
+give the same observation: the ideal decision fails exactly where the run ends with no value,
+and gives the run's value otherwise.
 
 The access condition follows the actual answers, so it also covers adaptive decisions.
 Conversely, ideal acceptance with a value recovers both valid reads at the table
@@ -96,11 +97,10 @@ theorem access_of_return (success : decideAt t p = .ok x) : ReadsFrom t p := by
 
 end Execution
 
-/-- A rejected decision has no output. A stop or a fault has the output `none`. -/
-@[expose] def decisionResult : Except Ending α → Option (Option α)
-  | .ok value => some (some value)
-  | .error .reject => none
-  | .error .stop | .error .fault => some none
+/-- The output of a decision's run: its value, and none at every end with no value. -/
+@[expose] def decisionResult : Except Ending α → Option α
+  | .ok value => some value
+  | .error _ => none
 
 end
 
@@ -123,13 +123,13 @@ private theorem read_at {request : OracleQuery I} {payload : PayloadOf I request
   simp [byPosition, found, reads]
   rfl
 
-private def answerDecision (computation : OptionT (OracleComp (Asks I)) (Option α)) :
-    Option (Option α) :=
+private def answerDecision (computation : OptionT (OracleComp (Asks I)) α) :
+    Option α :=
   (simulateQ (reads I.read) (decideWith (byPosition table) computation).run).run
 
 private theorem answer_query {request : OracleQuery I} {payload : PayloadOf I request.1}
     (held : (Sent.ofHandles table)[request.2.1]? = some ⟨request.1, payload⟩)
-    (rest : AnswerOf I request.1 → OptionT (OracleComp (Asks I)) (Option α)) :
+    (rest : AnswerOf I request.1 → OptionT (OracleComp (Asks I)) α) :
     answerDecision table ((OptionT.lift (liftM ((Asks I).query request))) >>= rest) =
       answerDecision table (rest (I.read request.1 payload request.2.2)) := by
   simp [answerDecision, decideWith, OptionT.run_bind, Option.elimM, read_at table held]
@@ -151,7 +151,7 @@ private theorem answered_perform {op : Operation I} {request : OracleQuery I}
 private theorem absent_query {request : OracleQuery I}
     (absent : ¬ ∃ payload : PayloadOf I request.1,
       (Sent.ofHandles table)[request.2.1]? = some ⟨request.1, payload⟩)
-    (rest : AnswerOf I request.1 → OptionT (OracleComp (Asks I)) (Option α)) :
+    (rest : AnswerOf I request.1 → OptionT (OracleComp (Asks I)) α) :
     answerDecision table ((OptionT.lift (liftM ((Asks I).query request))) >>= rest) = none := by
   have rejects : simulateQ (reads I.read) (byPosition (Reply := AnswerOf I) table request).run =
       pure none := by
@@ -166,7 +166,7 @@ private theorem absent_query {request : OracleQuery I}
   simp [answerDecision, decideWith, OptionT.run_bind, Option.elimM, rejects]
 
 private theorem access_of_answer {process : Process I α} {value : α}
-    (success : answerDecision table (decidingOf I process) = some (some value)) :
+    (success : answerDecision table (decidingOf I process) = some value) :
     ReadsFrom (Sent.ofHandles table) process := by
   induction process using OracleComp.inductionOn with
   | pure value => exact .pure _
@@ -190,7 +190,7 @@ private theorem access_of_answer {process : Process I α} {value : α}
           subst r
           rw [step, absent_query table here] at success
           contradiction
-    · cases which <;> cases success
+    · cases success
 
 private theorem at_append {sent later : List (Sent I)} {name : Nat} {message : Sent I}
     (held : sent[name]? = some message) :
@@ -223,7 +223,7 @@ private theorem answer_of_access {sent : List (Sent I)} {process : Process I α}
       decisionResult (Execution.decideAt sent process) := by
   induction access with
   | pure => rfl
-  | exit which => cases which <;> rfl
+  | exit which => rfl
   | @query op request asked payload held rest _ earlier =>
     obtain ⟨later, same⟩ := initial
     have found : (Sent.ofHandles table)[request.2.1]? = some ⟨request.1, payload⟩ := by
@@ -266,8 +266,8 @@ public theorem ReadsFrom.idealInteraction {Claim View : Type} {sent : List (Sent
     (program : Claim → Process I View) (decision : Claim → View → Process I α)
     (claim : Claim) (view : View) (access : ReadsFrom sent (decision claim view))
     {S : OracleLabel → Type} (handles : Handles OracleLabel (Salted S (PayloadOf I)))
-    (initial : sent.IsPrefix (Sent.ofHandles handles)) (output : Option α) :
-    (idealInteraction I S program decision).accepts claim (some view, handles) output ↔
+    (initial : sent.IsPrefix (Sent.ofHandles handles)) (output : α) :
+    (idealInteraction I S program decision).accepts claim (view, handles) output ↔
       decisionResult (Execution.decideAt sent (decision claim view)) = some output := by
   change answerDecision handles (decidingOf I (decision claim view)) = some output ↔ _
   rw [answer_of_access handles access initial]
@@ -277,7 +277,7 @@ does not extend to the absence of a verdict without the access condition. -/
 public theorem idealInteraction_accepts_value_iff {Claim View : Type}
     (program : Claim → Process I View) (decision : Claim → View → Process I α)
     (claim : Claim) (view : View) (value : α) :
-    (idealInteraction I Salt program decision).accepts claim (some view, table) (some value) ↔
+    (idealInteraction I Salt program decision).accepts claim (view, table) value ↔
       Execution.decideAt (Sent.ofHandles table) (decision claim view) = .ok value := by
   have initial : (Sent.ofHandles table).IsPrefix (Sent.ofHandles table) :=
     ⟨[], List.append_nil _⟩
@@ -287,23 +287,21 @@ public theorem idealInteraction_accepts_value_iff {Claim View : Type}
     have output := (access.idealInteraction program decision claim view table initial _).mp accepts
     cases result : Execution.decideAt (Sent.ofHandles table) (decision claim view) with
     | ok => simpa [result, decisionResult] using output
-    | error which => cases which <;> simp [result, decisionResult] at output
+    | error which => simp [result, decisionResult] at output
   · intro success
     have access := Execution.access_of_return success
     apply (access.idealInteraction program decision claim view table initial _).mpr
     rw [success]
     rfl
 
-/-- Counting any output gives non-rejection. Requiring an actual value gives acceptance.
-These are the two event projections of the decision, even when it stops or faults. -/
-public theorem decisionResult_observations (result : Except Ending α)
-    (allows : Option α → Prop)
+/-- An output of the ideal decision is an acceptance of the run: the decision is read strictly,
+so a stop and a fault are no output, as a rejection is not. -/
+public theorem decisionResult_accepts (result : Except Ending α)
+    (allows : α → Prop)
     (observed : ∀ output, allows output ↔ decisionResult result = some output) :
-    (notRejected result = true ↔ ∃ output, allows output) ∧
-      (accepts result = true ↔ ∃ value, allows (some value)) := by
+    accepts result = true ↔ ∃ value, allows value := by
   cases result with
-  | ok value => simp [observed, decisionResult, notRejected, accepts, verdict]
-  | error which =>
-    cases which <;> simp [observed, decisionResult, notRejected, accepts, verdict]
+  | ok value => simp [observed, decisionResult, accepts, verdict]
+  | error which => cases which <;> simp [observed, decisionResult, accepts, verdict]
 
 end Demonstrandum

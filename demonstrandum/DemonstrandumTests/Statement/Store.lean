@@ -199,8 +199,8 @@ def ideal := idealInteraction interpretation (fun _ => Unit) (fun (_ : Unit) => 
 -- Its decision reads the payload by the read of the kind: the word's first position is read
 -- from the end.
 example (bits : Fin 3 → Bool) (plain : Bool) :
-    ideal.accepts () (some (⟨0⟩, plain), [⟨⟨key% "word", [3], []⟩, ((), bits)⟩])
-      (some (bits 2 == plain)) := by
+    ideal.accepts () ((⟨0⟩, plain), [⟨⟨key% "word", [3], []⟩, ((), bits)⟩])
+      (bits 2 == plain) := by
   show _ = _
   kernel_rfl
 
@@ -303,8 +303,8 @@ example (items : Fin 2 → Nat) :
 example (items : Fin 2 → Nat) :
     ¬ (idealInteraction interpretation (fun _ => Unit)
       (fun _ : Unit => (pure () : Process interpretation Unit))
-      (fun _ _ => followedBy items (pure true))).accepts () (some (), []) (some true) := by
-  change some none ≠ some (some true)
+      (fun _ _ => followedBy items (pure true))).accepts () ((), []) true := by
+  change none ≠ some true
   simp
 
 end DemonstrandumTests.Statement.Store

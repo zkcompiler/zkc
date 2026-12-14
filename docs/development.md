@@ -71,11 +71,12 @@ and no other; a proof is never published.
 | `Quod.Datum.Core` | the declarations that every unit has: the operations of an interaction and the core functions |
 | `Quod.Datum.Def` | definitions and packages: expressions, statements, bodies, interfaces with parameters, signatures, slots |
 | `Quod.Description.Description` | descriptions of an interaction: roles and steps |
-| `Quod.Description.Transcript` | public transcript types of steps and blocks |
-| `Quod.Description.Shape` | structural requirements shared by all projections and reasons for failure |
-| `Quod.Description.Scope` | group signatures, local positions, transcripts and static calls during projection |
-| `Quod.Description.Program`, `Decision` | live code for a group and offline code on a transcript |
-| `Quod.Description.Project` | the requested definition and the corresponding sequence of child requests |
+| `Quod.Description.Layout` | the layout that typing returns: each step with who holds what it binds, its ground types where they are static, and the claim, output and transcript of each call; the reasons that a view or a hearer is refused |
+| `Quod.Description.Local` | one local description for each viewer: a group's view of the layout (`Layout.view`), with its wires and its transcript type |
+| `Quod.Description.Code` | the code of a view as folds: the live code of a group and the decision's code on a transcript, with the static call sites of each |
+| `Quod.Description.Hears` | the hearer: the erasure of the verifier group's view (`View.erase`), which refuses what a hearer cannot do and says whether the hearer reads its claim, and the hearer's code |
+| `Quod.Description.Demand` | the demand of coins as a fold of the hearer: for each type the most coins in one maximal run, the widest run and the most runs on a path, at the naturals of a linked description |
+| `Quod.Description.Project` | the requested definition (live code of a group, the decision, or the hearer with or without its claim) and the corresponding sequence of child requests |
 | `Quod.Description.RoleMap` | whether the players of a call site keep the child's verifier roles with the parent's, and the child request of the parent's verifier exactly where they do |
 | `Quod.Description.Linked` | contracts after substitution, a bound protocol environment and its reference emission |
 | `Quod.Description.Packing` | select complementary groups and adapt positional witnesses to a single tuple |
@@ -92,7 +93,7 @@ and no other; a proof is never published.
 | `Quod.Datum.Check.Static` | errors, scopes and static argument rules shared by calls and readers |
 | `Quod.Datum.Check.Vocabulary` | declaration checks, including the instantiated parameter and result types of each total reader |
 | `Quod.Datum.Check.Code` | the check of a definition and of a package, which is the typing of their code, and whether code in hand is checked in a vocabulary with every filler under it, which is the one premise of the law of checked code |
-| `Quod.Description.Typing` | the joint environment, type and holders of each value, permissions of steps and their roles, and checking child calls |
+| `Quod.Description.Typing` | the joint environment, type and holders of each value, permissions of steps and their roles, and checking child calls; it returns the layout |
 | `Quod.Description.Check` | joint typing followed by checks of generated code, and the separate public-coin condition |
 | `Quod.Description.Role` | a role's program that holds only the slots and packages that its code reaches, renamed to their positions among those kept |
 
@@ -170,10 +171,10 @@ The folders of `Quod`, each importing only the ones above it:
 | `Demonstrandum.Statement.Games` | the games of the properties over the code that a scheme holds, with the calling convention of the verifier: soundness, won by an acceptance of a false claim, completeness, the game in which the verifier does not reject a false claim, and a verifier that is total at a model |
 | `Demonstrandum.Statement.GoalStatement` | the statement of a goal of a scheme |
 | `Demonstrandum.Statement.Registry` | a request whose names of units carry their arguments, a registry from such a request to a set of whole models, the statement of a goal at every model of the set, admission (one relation, a known request and every model covering the goal), the statement with admission, and the statement of an approved assembly as that statement at the registry of its one model |
-| `Demonstrandum.Theory.Interaction` | a public-coin interaction as a hearing process over any heard values and coin types, a path, the drawing of a block's coins from one seed with its ratio, the two readings of an end with no result, and the round-by-round notion with the backward maps of knowledge |
+| `Demonstrandum.Theory.Interaction` | a public-coin interaction as a hearing process over any heard values and coin types, a path, the drawing of a block's coins from one seed with its ratio, and the round-by-round notion with the backward maps of knowledge |
 | `Demonstrandum.Theory.Interaction.Drawing` | drawing a single coin with the distribution of the corresponding sample |
 | `Demonstrandum.Theory.Interaction.Paths` | the lemmas of the values heard along a path: along a step that hears and one that draws, and along two paths in sequence |
-| `Demonstrandum.Bridge.Reading` | the hearing process of a verifier and the interaction at names and at payloads, including the law that a query resumes with its actual answer and the interaction at typed claims |
+| `Demonstrandum.Bridge.Reading` | the strict readings of a process as a hearing and as a decision, each a map of monads in which every end with no result is a rejection or a failure; the interaction at names and at payloads of a hearer and a decision, including the law that a query resumes with its actual answer and the interaction at typed claims |
 | `Demonstrandum.Theory.Route` | a construction of players with its counts, and a route from a game to a list of target games with a monotone bound; a target is discharged by a bound of it |
 | `Demonstrandum.Theory.StateRestoration` | a table of seeds, the replay of heard values from it, and the one maker of the games over a table, of which state restoration is the one whose keys are the claim and the heard values |
 | `Demonstrandum.Theory.Oracle` | what is heard where a message may be an oracle message, the queries of a decision, an interaction whose decision asks, and the interaction at any representation of handles from the one at names; the ideal interaction at payloads |
@@ -186,7 +187,7 @@ The folders of `Quod`, each importing only the ones above it:
 | `Demonstrandum.Theory.Route.Carried` | a game carried onto another by a translation of its queries, a map of states and a map of what a player gives: the two plays are one, and a player within a budget is carried within a budget of the other game's classes; a handler under a world as one handler; the advantage of a search game as its play and its referee |
 | `Demonstrandum.Bridge.Decision` | agreement under valid adaptive reads, salts and additional messages, and the exact condition for returning a value in the ideal interaction |
 | `Demonstrandum.Bridge.Positions` | issuance of handles during a positioned hearing and access to their messages |
-| `Demonstrandum.Bridge.PublicDecision` | query-only execution of a selected public decision and access on views returned by the corresponding verifier |
+| `Demonstrandum.Bridge.PublicDecision` | query-only execution of a selected public decision and access on transcripts returned by the corresponding hearer |
 | `Demonstrandum.Bridge.Safety` | coverage, preservation of result types and exclusion of faults for checked runs on handle-free inputs |
 | `Demonstrandum.Bridge.Store` | a send appends its own payload and returns its handle, and a query at a stored name of the same label returns the reader’s answer without changing the store |
 | `Demonstrandum.Bridge.Verdict` | transferring non-rejection on coupled runs, including the loss when one side stops or faults where the other rejects; and on one run, the game of soundness below the game in which the verifier does not reject, equal to it at a total verifier |
@@ -199,7 +200,7 @@ The folders of `Quod`, each importing only the ones above it:
 | `Demonstrandum.Theory.Oracle.Salt` | the round-by-round record of an ideal interaction at every salt, with the lemmas that neither the hearing process nor the decision reads a salt |
 | `Demonstrandum.Bridge.Goal` | the statement of a goal from a route of the game of its property |
 | `Demonstrandum.Bridge.Restrict` | the law that the restriction to what code reaches keeps the meaning of checked code, of a package and of a role's program |
-| `Demonstrandum.Bridge.Transport` | a program heard over chunks of bytes: the reader of a chunk at the type of a node, the coin of a slot of a seed, that the program heard by a reader reads node by node as the program heard over values, the interaction over chunks of a hearing program and a decision in hand, and the injective line of a claim and chunks |
+| `Demonstrandum.Bridge.Transport` | a program heard over chunks of bytes: the reader of a chunk at the type of a node, the coin of a slot of a seed, that the program heard by a reader reads node by node as the program heard over values, the interaction over chunks of a hearing program and a decision in hand, whether a program ends with a verdict on every path, and the injective line of a claim and chunks |
 | `Demonstrandum.Bridge.OracleTable` | an installation with one random function as a datum: its model, the state of the model's world from a cache, and a player of the model's game carried onto a player over the random function within the same budget |
 | `Demonstrandum.Bridge.Restoration` | the bound of state restoration for a verifier in a model's world that is, at every input and cache, a protocol's replay from a table of cells |
 | `Demonstrandum.Theory.Transport.Frames` | a format of frames with its writer and parser, and the line of a root, a claim and the messages heard with every part framed, which is injective in all three |
@@ -215,9 +216,10 @@ The folders of `Quod`, each importing only the ones above it:
 | `Demonstrandum.Bridge.Line` | the bound of a verifier on hashed lines, for every public-coin interaction with a round-by-round record, a bound on its blocks and an injective line; and, from one equation of the run of a scheme's verifier with the acceptance of the line, the bound of the game of soundness through the game in which the verifier does not reject, and the statement of a goal of soundness with no reduction |
 | `Demonstrandum.Bridge.Chunks` | the frames of byte chunks: a length before each chunk |
 | `Demonstrandum.Bridge.Coins` | the uniform sampler of every coin type, from the samplers of the primitive coin types: a Boolean, a bounded natural with a positive bound, a primitive type, a sequence position by position and a tuple |
-| `Demonstrandum.Source.Hearing` | the hearing of a description on its source: one walk over the steps, the hearing of its public verifier, which takes how a heard message is read, over universal values and over chunks of bytes (the exact read of a value's format) |
-| `Demonstrandum.Source.Supported` | the descriptions that the hearing covers: a recursion of the walk's shape that marks what the verifier knows, the class of jointly typed descriptions that it hears, and the hearings that never end outside it; owed, that the hearing of the class is settled and that the class projects for every group and the decision |
-| `Demonstrandum.Source.Interaction` | the acceptance of a description by recursion over it, calling the interpreter only at a computation of all roles and at a told check; the interaction of a description, whose hearing is the source's and whose decision is the acceptance; a cut of a hearing; owed, that the decision that projection gives is the acceptance and that the program of the public verifier is a cut of the source |
+| `Demonstrandum.Source.Hears` | the hearing of a description as a fold of its hearer, strict, at the interpreter's own nodes, which takes how a heard message is read, over universal values and over chunks of bytes; the hearing of a linked description |
+| `Demonstrandum.Source.Decides` | the decision of a description as a fold of the view of no role, calling the interpreter only at a computation of all roles, at a told check and at a call; the decision of a linked description |
+| `Demonstrandum.Source.Supported` | the class of descriptions: typed jointly, with a hearer whose calls reach children heard as they are called; owed, that the class projects to checked code for every group, the decision and the hearer |
+| `Demonstrandum.Source.Ties` | the steps of the ties between the folds and the code that projection gives (a node, statements, a branch, a loop, a call; a read of the transcript, a told check); owed, that the hearing and the decision of a description are the meanings of its hearer's and its decision's code |
 | `Demonstrandum.Theory.Provider` | a provider of a kind of oracle message: a commitment in place of the message, an opening phase sized by a bound on the queries of each label, a check that gives the table of answers it verified, the reading of a payload and how a commitment holds it, and the prover's side with its law; the compiled interaction, which answers the decision from the checked table and refuses a query outside it; the trivial provider, the provider of a commitment package, the sum of two providers and the lift to a larger primitive; the ideal game, the non-interactive game, the committed game, the provider's game and theorem, and the deployed route |
 | `Demonstrandum.Theory.Provider.Compile` | the trivial provider compiles an interaction to itself, its hearing, decision and acceptance, and its prover passes its check; the provider of a commitment package compiles an interaction as the package does |
 | `Demonstrandum.Theory.Provider.Route` | the route of a round-by-round record from the ideal game with no target, proved; the route of the line of a compiled interaction; the trivial provider's game has nothing to win, its theorem, its transfer and the deployed bound of an interaction with no oracle message; owed: the carrying of the committed game at the trivial provider onto the ideal game |
@@ -270,7 +272,7 @@ Both proofs still depend on the shared scheme datum, which includes the prover.
 ### Open declarations
 
 A declaration of a library may be a hole. In that case its body is still open. [The list of
-holes](holes.md) names each one and gives the form and the check. It names eight now: four about a description on its source, two about coins drawn from
+holes](holes.md) names each one and gives the form and the check. It names seven now: three about projection on the class of descriptions, two about coins drawn from
 slots, the bound of the transfer of the trivial provider, and the equation of the run of the
 wrapper of the line.
 

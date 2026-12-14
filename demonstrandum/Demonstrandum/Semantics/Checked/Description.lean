@@ -194,7 +194,13 @@ theorem decision_local (typed : source.typed = .ok ())
   have equal := generated_signature .decide source built
   simp only [Resolved.source] at equal
   rw [equal.1] at fit
-  obtain ⟨_, _, passed⟩ := ok_of_bind typed
+  obtain ⟨layout, laid⟩ : ∃ layout, source.layout = .ok layout := by
+    unfold Description.typed at typed
+    cases laid : source.layout with
+    | error refusal => rw [laid] at typed; cases typed
+    | ok layout => exact ⟨layout, rfl⟩
+  unfold Description.layout at laid
+  obtain ⟨_, _, passed⟩ := ok_of_bind laid
   obtain ⟨⟨⟩, header, _⟩ := ok_of_bind passed
   have bounded : source.signature.decisionInterface.localOnly source.interfaces = true :=
     holds_of_firstRefused _ header

@@ -37,9 +37,10 @@ import Demonstrandum.Theory.Transport.Stream
 import Demonstrandum.Statement.Model
 import Demonstrandum.Statement.Ownership
 import Demonstrandum.Statement.Selection
-import Demonstrandum.Source.Hearing
-import Demonstrandum.Source.Interaction
+import Demonstrandum.Source.Hears
+import Demonstrandum.Source.Decides
 import Demonstrandum.Source.Supported
+import Demonstrandum.Source.Ties
 import Demonstrandum.Statement.Registry
 import Demonstrandum.Statement.Ideal.RandomOracle
 import Demonstrandum.Bridge.RandomOracle
@@ -137,16 +138,16 @@ import Quod.Datum.NatExpr
 import Quod.Store.Binding
 import Quod.Store.Graph
 import Quod.Store.Link
-import Quod.Description.Decision
+import Quod.Description.Code
+import Quod.Description.Demand
+import Quod.Description.Hears
+import Quod.Description.Layout
 import Quod.Description.Linked
+import Quod.Description.Local
 import Quod.Description.Packing
-import Quod.Description.Program
 import Quod.Description.Project
 import Quod.Description.Role
 import Quod.Description.RoleMap
-import Quod.Description.Scope
-import Quod.Description.Shape
-import Quod.Description.Transcript
 import Quod.Description.Description
 import Quod.Datum.Resolved
 import Quod.Datum.Selection
@@ -182,15 +183,16 @@ checks of the datum, what an item of a store reaches, the tag of a scheme and th
 are real, and two laws of the meaning of code are proved: checked code never ends with a
 fault, and code performs within its cost.
 
-Seven holes are open in the two libraries, and the list is the seven and what is over them.
-Two are about the coins of a block drawn from the slots of one seed: the bias of a block
+Six holes are open in the two libraries, and the list is the six and what is over them. Two
+are about the coins of a block drawn from the slots of one seed: the bias of a block
 (`slotDraw_within`), with the drawing of slots over it (`Drawing.slots`) and the drawing of a
 coin profile over that (`Profile.drawing`, `Profile.drawing_draw`), and the bias of a slot of
 bytes (`slotCoin_within`). One is the bound of the transfer of the trivial provider
 (`Provider.trivial_committed_le`), with its route, the transfer, and the deployed bound of an
-interaction with no oracle message over it. Four tie the hearing and the acceptance of a
-description on its source to projection. A hole that is added, and every declaration over it,
-is seen here.
+interaction with no oracle message over it. Three are about projection: that the hearing and
+the decision of a description, each a fold of one of its views, are the meanings of the code
+that projection gives (`hearing_code`, `decision_code`), and that projection gives checked code
+on the class (`coverage`). A hole that is added, and every declaration over it, is seen here.
 -/
 
 /--
@@ -204,9 +206,8 @@ info: [Demonstrandum.slotCoin_within,
  Demonstrandum.Provider.trivial_bounded,
  Demonstrandum.Provider.trivial_committed_le,
  Demonstrandum.Source.coverage,
- Demonstrandum.Source.decision_eq_acceptance,
- Demonstrandum.Source.live_cuts_source,
- Demonstrandum.Source.settled_of_supported]
+ Demonstrandum.Source.decision_code,
+ Demonstrandum.Source.hearing_code]
 -/
 #guard_msgs (whitespace := lax) in
 #rests_on_holes Demonstrandum Quod

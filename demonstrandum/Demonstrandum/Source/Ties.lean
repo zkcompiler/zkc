@@ -1,0 +1,308 @@
+module
+
+public import Demonstrandum.Source.Supported
+
+/-!
+# The code of a description is the fold
+
+Reading a process as a hearing is a map of monads (`hearingOfBy_bind`), so the hearing
+of the hearer's code follows the code statement by statement, and each construct of the code
+is the step of the fold: an operation of no argument is the value at its node, a branch the arm that
+the subject selects, a loop the rounds of the body read one by one, at a symbolic number of
+rounds (`rounds_map`), a call the hearing of what fills the slot. These are proved here
+against the interpreter.
+
+Reading a process as deciding is a map of monads too (`decidingOf_bind`), and the
+decision's code is the decision fold step by step: a read of the transcript is its entry, a
+computation of every role is the action's meaning, a told check holds or the decision fails.
+
+What is owed is the induction that glues them (`hearing_code`, `decision_code`): the code binds
+values that the fold does not (the transcript of an arm, the state of a loop), so the two
+environments are related by the code's scope (`Quod.Datum.CodeScope`), and the loop's rounds
+are packed into tuples.
+-/
+
+namespace Demonstrandum.Source
+
+open Quod.Datum OracleSpec OracleComp
+
+@[expose] public section
+
+variable {v : Vocabulary} (I : Interpretation v)
+
+/-! ## Maps of monads through the interpreter's loop -/
+
+/-- A map of monads commutes with `collectFrom`: one induction on the rounds left. -/
+theorem collectFrom_map {m n : Type → Type} [Monad m] [Monad n]
+    (φ : ∀ {α : Type}, m α → n α)
+    (φ_pure : ∀ {α : Type} (a : α), φ (pure a) = pure a)
+    (φ_bind : ∀ {α β : Type} (x : m α) (f : α → m β), φ (x >>= f) = φ x >>= fun a => φ (f a))
+    {length : Nat} {β : Fin length → Type} (each : (position : Fin length) → m (β position)) :
+    (remaining : Nat) → (collected : Array ((position : Fin length) × β position)) →
+    (within : remaining ≤ length) → (size : collected.size = length - remaining) →
+    (inOrder : ∀ (index : Nat) (below : index < collected.size),
+      (collected[index]'below).1.val = index) →
+    φ (collectFrom each collected remaining within size inOrder) =
+      collectFrom (fun position => φ (each position)) collected remaining within size inOrder
+  | 0, collected, within, size, inOrder => by
+    simp only [collectFrom]
+    exact φ_pure _
+  | remaining + 1, collected, within, size, inOrder => by
+    simp only [collectFrom]
+    rw [φ_bind]
+    congr 1
+    funext value
+    exact collectFrom_map φ φ_pure φ_bind each remaining _ _ _ _
+
+/-- A map of monads lifted to a state monad. -/
+def liftState {m n : Type → Type} {σ : Type} (φ : ∀ {α : Type}, m α → n α) {α : Type}
+    (x : StateT σ m α) : StateT σ n α :=
+  fun state => φ (x state)
+
+/-- A map of monads commutes with the interpreter's loop (`rounds`), at any number of rounds. -/
+theorem rounds_map {m n : Type → Type} [Monad m] [Monad n] [LawfulMonad m] [LawfulMonad n]
+    (φ : ∀ {α : Type}, m α → n α)
+    (φ_pure : ∀ {α : Type} (a : α), φ (pure a) = pure a)
+    (φ_bind : ∀ {α β : Type} (x : m α) (f : α → m β), φ (x >>= f) = φ x >>= fun a => φ (f a))
+    {σ : Type} (bound : Nat) {ι : Fin bound → Type}
+    (body : (round : Fin bound) → σ → m (σ × ι round)) (initial : σ) :
+    φ (rounds bound body initial) =
+      rounds bound (fun round state => φ (body round state)) initial := by
+  have φ_map : ∀ {α β : Type} (f : α → β) (x : m α), φ (f <$> x) = f <$> φ x := by
+    intro α β f x
+    rw [map_eq_bind_pure_comp, φ_bind, map_eq_bind_pure_comp]
+    simp only [Function.comp, φ_pure]
+    rfl
+  have lifted := collectFrom_map (m := StateT σ m) (n := StateT σ n) (liftState φ)
+    (fun a => by funext state; exact φ_pure _)
+    (fun x f => by funext state; exact φ_bind _ _)
+    (fun round => StateT.mk fun state => Prod.swap <$> body round state) bound
+    (Array.mkEmpty bound) (Nat.le_refl _) (by simp) (fun index below => by simp at below)
+  unfold rounds collect
+  rw [φ_map]
+  congr 1
+  have := congrFun lifted initial
+  simp only [liftState, StateT.run] at this ⊢
+  rw [this]
+  have key : (fun position => liftState (σ := σ) (fun {α} => φ)
+      (StateT.mk fun state => Prod.swap <$> body position state) :
+        (position : Fin bound) → StateT σ n (ι position)) =
+      fun round => StateT.mk fun state => Prod.swap <$> φ (body round state) := by
+    funext round
+    funext state
+    simp only [liftState, StateT.mk, φ_map]
+  rw [key]
+
+variable {I} {Message : Type}
+
+/-- The hearing of a performed node, then the rest. -/
+theorem hearingOfBy_perform {α : Type} (read : Reader I Message) (operation : Operation I)
+    (rest : Val I.carrier → Process I α) :
+    hearingOfBy I read ((encode I.carrier _ <$> perform operation) >>= rest) =
+      hearingAtBy I read operation fun reply =>
+        hearingOfBy I read (rest (encode I.carrier _ reply)) := by
+  rw [map_eq_bind_pure_comp, bind_assoc]
+  rfl
+
+/-! ## The steps of the tie -/
+
+/-- **A heard or drawn value**: the hearing of an operation of the code of no argument, and then
+the rest, is the fold's value at the node, and then the hearing of the rest with that value. It
+holds at every key: the reading of a node that neither hears nor draws is a rejection in both,
+and so is a node that does not stand. -/
+theorem hearing_node {α : Type} (place : Place I Message) (environment : Environment I)
+    (indices : List Nat) (values : List (Val I.carrier)) (key : OperationKey)
+    (statics : StaticArgs) (families : place.families = environment.families)
+    (rest : Val I.carrier → Process I α) :
+    hearingOfBy I place.read
+        (evalOperation I environment place.naturals indices values key statics [] >>= rest) =
+      (heardAt place indices key statics).bind fun value =>
+        hearingOfBy I place.read (rest value) := by
+  obtain ⟨read, naturals, known, children⟩ := place
+  dsimp only at families ⊢
+  subst families
+  unfold evalOperation heardAt nodeAt
+  have same : ∀ (sizes : Except Ending (List Nat))
+      (built : List Nat → List (Val I.carrier) → Except Ending (Operation I)),
+      (do let given ← sizes; let found ← inScope (valuesAt values []); built given found) =
+        (do let given ← sizes; built given []) := by
+    intro sizes built
+    cases sizes <;> rfl
+  simp only [same]
+  generalize (do
+      let sizes ← statics.naturals.mapM (sized naturals indices)
+      Operation.ofValues I key sizes
+        (statics.families.map (·.eval naturals environment.families indices)) [] :
+      Except Ending (Operation I)) = outcome
+  cases outcome with
+  | error which =>
+    rw [exit_bind]
+    cases which <;> rfl
+  | ok operation =>
+    rw [hearingOfBy_perform, hearingAtBy_bind]
+    rfl
+
+/-- **Statements in order**: the hearing of a statement and then the rest. -/
+theorem hearing_sequence (read : Reader I Message) (environment : Environment I)
+    (naturals indices : List Nat) (values : List (Val I.carrier)) (statement : Statement)
+    (rest : List Statement) (result : Nat) :
+    hearingOfBy I read
+        (evalStatements I environment naturals (statement :: rest) result indices values) =
+      (hearingOfBy I read
+          (evalStatement I environment naturals statement indices values)).bind fun value =>
+        hearingOfBy I read
+          (evalStatements I environment naturals rest result indices (value :: values)) := by
+  rw [evalStatements_cons, hearingOfBy_bind]
+
+/-- The interpreter's branch selects as the fold selects. -/
+theorem branchMeaning_selected (form : BranchForm) (subject : Option (Val I.carrier))
+    (count : Nat) (values : List (Val I.carrier))
+    (arm : Nat → List (Val I.carrier) → Process I (Val I.carrier)) :
+    branchMeaning form subject count values arm =
+      match selected form subject count values with
+      | some (index, bound) => arm index bound
+      | none => exit .fault := by
+  cases form <;> cases subject <;>
+    first | rfl | (rename_i value; cases value <;> first | rfl | (rename_i b; cases b <;> rfl))
+
+/-- **A branch**: the hearing of the code's branch is the hearing of the arm that the fold
+selects, and a rejection where the subject selects none. -/
+theorem hearing_branch (read : Reader I Message) (form : BranchForm)
+    (subject : Option (Val I.carrier)) (count : Nat) (values : List (Val I.carrier))
+    (arm : Nat → List (Val I.carrier) → Process I (Val I.carrier)) :
+    hearingOfBy I read (branchMeaning form subject count values arm) =
+      match selected form subject count values with
+      | some (index, bound) => hearingOfBy I read (arm index bound)
+      | none => .reject := by
+  rw [branchMeaning_selected]
+  split <;> simp
+
+/-- **A loop**: the hearing of the interpreter's rounds is the rounds of the hearings, at any
+number of rounds. -/
+theorem hearing_rounds (read : Reader I Message) {σ : Type} (count : Nat) {ι : Fin count → Type}
+    (body : (round : Fin count) → σ → Process I (σ × ι round)) (initial : σ) :
+    hearingOfBy I read (rounds count body initial) =
+      rounds count (fun round state => hearingOfBy I read (body round state)) initial :=
+  rounds_map (fun {_} => hearingOfBy I read) (fun _ => rfl)
+    (fun x f => hearingOfBy_bind read x f) count body initial
+
+/-- **A call**: the hearing of a call of the code is the hearing of what fills the slot, at the
+call's naturals and values. -/
+theorem hearing_call (read : Reader I Message) (environment : Environment I)
+    (naturals indices : List Nat) (values : List (Val I.carrier)) (slot : Nat)
+    (static : List Size) (arguments : List Nat) (callee : Meaning I) (sizes : List Nat)
+    (found : List (Val I.carrier))
+    (filled : environment.slots[slot]? = some callee)
+    (sized : static.mapM (Demonstrandum.sized naturals indices) = .ok sizes)
+    (given : valuesAt values arguments = some found) :
+    hearingOfBy I read
+        (callMeaning environment naturals indices values slot static arguments) =
+      hearingOfBy I read (callee sizes found) := by
+  unfold callMeaning
+  simp only [filled, sized, given, inScope, bind, Except.bind, pure, Except.pure]
+
+
+/-! ## The decision's steps -/
+
+/-- **A read of the transcript**: the decision's code reads an entry of the transcript that it
+holds as the fold reads it. -/
+theorem decides_entry (environment : Environment I) (naturals indices : List Nat)
+    (values : List (Val I.carrier)) (source entry : Nat) (transcript : Val I.carrier)
+    (held : values[source]? = some transcript) :
+    decidingOf I (orEnd (evalExpression I environment naturals indices values
+        (.project source entry))) =
+      decidingOf I (entryAt transcript entry) := by
+  unfold entryAt
+  change decidingOf I (orEnd (match values[source]? with
+      | some (Val.tuple items) => inScope items[entry]?
+      | _ => .error .fault)) = _
+  rw [held]
+  cases transcript <;> rfl
+
+/-- **A told check**: the decision's call of a check and its branch on the outcome is the fold's
+check: it goes on where the check holds, and fails otherwise. -/
+theorem decides_check {α : Type} (outcome : Val I.carrier) (rest : Process I α)
+    (environment : Environment I) (naturals indices : List Nat)
+    (values : List (Val I.carrier)) :
+    decidingOf I
+        (branchMeaning .boolean (some outcome) 2 values (fun arm values =>
+          evalArm I environment naturals
+            [ending .reject Core.unit, .mk [.compute Core.unit (.tuple [])] 0] arm indices
+            values) >>= fun _ => rest) =
+      decidingOf I (checked outcome >>= fun _ => rest) := by
+  rw [decidingOf_bind, decidingOf_bind]
+  cases outcome with
+  | bool holds =>
+    cases holds
+    · change decidingOf I (evalArm I environment naturals
+          [ending .reject Core.unit, .mk [.compute Core.unit (.tuple [])] 0] 0 indices values) >>=
+            _ = decidingOf I (exit .reject : Process I Unit) >>= _
+      rw [evalArm_zero, ending, evalBody_mk, evalStatements_cons, evalStatement_exit,
+        exit_bind, decidingOf_exit, decidingOf_exit]
+      rfl
+    · change decidingOf I (evalArm I environment naturals
+          [ending .reject Core.unit, .mk [.compute Core.unit (.tuple [])] 0] 1 indices values) >>=
+            _ = decidingOf I (pure () : Process I Unit) >>= _
+      rw [evalArm_succ, evalArm_zero, evalBody_mk, evalStatements_cons, evalStatement_compute,
+        decidingOf_bind]
+      rfl
+  | _ => simp [branchMeaning, checked]
+
+/-- **Statements in order**, read as deciding. -/
+theorem deciding_sequence (environment : Environment I) (naturals indices : List Nat)
+    (values : List (Val I.carrier)) (statement : Statement) (rest : List Statement)
+    (result : Nat) :
+    decidingOf I
+        (evalStatements I environment naturals (statement :: rest) result indices values) =
+      decidingOf I (evalStatement I environment naturals statement indices values) >>=
+        fun value => decidingOf I
+          (evalStatements I environment naturals rest result indices (value :: values)) := by
+  rw [evalStatements_cons, decidingOf_bind]
+
+/-- **A loop**, read as deciding: the rounds of the decidings, at any number of rounds. -/
+theorem deciding_rounds {σ : Type} (count : Nat) {ι : Fin count → Type}
+    (body : (round : Fin count) → σ → Process I (σ × ι round)) (initial : σ) :
+    decidingOf I (rounds count body initial) =
+      rounds count (fun round state => decidingOf I (body round state)) initial :=
+  rounds_map (fun {_} => decidingOf I) (fun _ => rfl)
+    (fun x f => decidingOf_bind x f) count body initial
+
+/-! ## Owed -/
+
+set_option warn.sorry false in
+/-- On the class, the hearer that projection gives, at all the naturals of the description
+and a claim of the claim's type, read as a hearing at any reader of messages, is the hearing of
+the description: the fold of its hearer.
+
+HOLE(source.hearing): an induction over the hearer relating the scope of its code
+(`Quod.Datum.HearerScope`) to the values of the fold, with the steps above at each construct:
+a node at `hearing_node`, a branch at `hearing_branch`, a loop at `hearing_rounds` with its
+rounds packed into tuples, and a call at `hearing_call` with the linked child's hearer. -/
+theorem hearing_code {Message : Type} (read : Reader I Message) {root : ResolvedDescription}
+    {hearer : Resolved} (supported : Supported v root)
+    (projected : root.program? v (.hear true) = some hearer) {sizes : List Nat}
+    (sized : sizes.length = naturalsOf root) (claim : El I.carrier (claimType root sizes)) :
+    hearingOfBy I read (meaning I hearer sizes [encode I.carrier _ claim]) =
+      publicHearing I read root sizes (encode I.carrier _ claim) := by
+  sorry
+
+set_option warn.sorry false in
+/-- At all the naturals of a description, the decision that projection gives and the decision
+fold are one decision: read as deciding, on every claim and every transcript, each asks what the
+other asks, fails where the other fails, and gives the output that the other gives.
+
+HOLE(source.decision): an induction over the view of no role relating the scope of the
+decision's code (`Quod.Datum.CodeScope`) to the values of the fold, with the steps above: a
+read at `decides_entry`, a told check at `decides_check`, statements at `deciding_sequence`, a
+loop at `deciding_rounds` with the round's transcript as the last item, and a call through
+the slot of the linked child's decision. -/
+theorem decision_code {root : ResolvedDescription} {decision : Resolved}
+    (projected : root.program? v .decide = some decision) {sizes : List Nat}
+    (sized : sizes.length = naturalsOf root) (claim transcript : Val I.carrier) :
+    decidingOf I (meaning I decision sizes [claim, transcript]) =
+      decidingOf I (linkedDecision I root sizes claim transcript) := by
+  sorry
+
+end
+
+end Demonstrandum.Source

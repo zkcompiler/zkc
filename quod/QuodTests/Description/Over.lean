@@ -2,6 +2,7 @@ module
 
 public import QuodTests.Description.Thread
 import Quod.Description.Check
+import QuodTests.Support.KernelRfl
 
 /-!
 A loop of a description reads sequences round by round. A role that holds a sequence has the
@@ -63,7 +64,8 @@ def reviewedOver (reads : List Nat) : Description where
 /-- The description: the second loop is over the first loop's transcripts. -/
 def reviewed : Description := reviewedOver [0]
 
-example : reviewed.body.transcript = reviewed.signature.transcript := rfl
+example : (reviewed.view []).map (·.transcript) = .ok reviewed.signature.transcript := by
+  kernel_rfl
 example : passed reviewed.check = true := by decide +kernel
 
 /-- What follows a loop that carries nothing: its empty state, its sequence of transcripts,
@@ -110,7 +112,7 @@ def reviewedVerifier : Def where
         .compute (.tuple [unit, said]) (.tuple [0, 1])] 0)] ++
     afterLoop ++ [secondLoop Core.coin.key] ++ afterLoop ++ closing) 0
 
-example : project reviewed [1] = .ok reviewedVerifier := rfl
+example : project reviewed [1] = .ok reviewedVerifier := by kernel_rfl
 
 /-- The prover's program. Its first loop is over its sequence: in a round the item is a value
 of the body after the empty state, and the prover says it. -/
@@ -132,7 +134,7 @@ def reviewedProver : Def where
         .compute (.tuple [unit, said]) (.tuple [0, 1])] 0)] ++
     afterLoop ++ [secondLoop Core.getCoin.key] ++ afterLoop ++ closing) 0
 
-example : project reviewed [0] = .ok reviewedProver := rfl
+example : project reviewed [0] = .ok reviewedProver := by kernel_rfl
 
 /-- The decision. Its first loop is over the first loop's transcripts. Its second loop is over
 them again, as the description says, and then over its own transcripts, the nearest: in a
@@ -170,22 +172,28 @@ def reviewedDecision : Def where
     .compute unit (.project 0 0),
     .compute unit (.tuple [])] 0
 
-example : decision reviewed = .ok reviewedDecision := rfl
+example : decision reviewed = .ok reviewedDecision := by kernel_rfl
 
 /-! ## What a loop is not over -/
 
--- Over a position that is out of scope: no program and no decision, whatever the body reads.
-example : project (reviewedOver [9]) [0] = .error (.notHeld 9) := rfl
-example : project (reviewedOver [9]) [1] = .error (.notHeld 9) := rfl
-example : decision (reviewedOver [9]) = .error (.notHeld 9) := rfl
+-- Over a position that is out of scope: typing refuses it, so there is no program and no
+-- decision, whatever the body reads.
+example : (reviewedOver [9]).typed = .error (.type "over") := by decide +kernel
+example : project (reviewedOver [9]) [0] = .error (.untyped (.type "over")) := by kernel_rfl
+example : project (reviewedOver [9]) [1] = .error (.untyped (.type "over")) := by kernel_rfl
+example : decision (reviewedOver [9]) = .error (.untyped (.type "over")) := by kernel_rfl
 
 -- Over the prover's sequence, which the verifier does not hold and which is not public: the
 -- verifier's loop and the decision's are not over it, so the step that reads the round's item
--- has no value there.
-example : project (reviewedOver [2]) [1] = .error (.notHeld 0) := rfl
-example : decision (reviewedOver [2]) = .error (.notHeld 0) := rfl
+-- has no value there, and typing refuses it.
+example : (reviewedOver [2]).typed = .error (.role "a value that the role does not hold") := by
+  decide +kernel
+example : project (reviewedOver [2]) [1] =
+    .error (.untyped (.role "a value that the role does not hold")) := by kernel_rfl
+example : decision (reviewedOver [2]) =
+    .error (.untyped (.role "a value that the role does not hold")) := by kernel_rfl
 
--- Over the claim, which is no sequence: the programs are given, and their check refuses.
+-- Over the claim, which is no sequence: typing refuses it.
 example : (reviewedOver [3]).check = .error (.type "over") := by decide +kernel
 
 end

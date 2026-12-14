@@ -95,19 +95,29 @@ example : (Request.live verifierRoles).child verifiedParent tooMany ≠
 
 meta section
 
+/-- The three sites of the parent, in the order of its steps. -/
+def parentSites : List CallSite := [⟨0, [], [0, 1]⟩, ⟨1, [], [1, 0]⟩, ⟨0, [], [0, 0]⟩]
+
+-- They are the sites of the parent's code. The parent with a verifier is not typed: its
+-- verifier, which says nothing, plays the child's prover at the second site.
+#guard ((Request.live []).generate parent).toOption.map (·.children.map (·.site)) =
+  some parentSites
+#guard verifiedParent.typed = .error (.role "interface")
+
 /-- At each site of the parent, whether the players protect, and whether the child request of
 the parent's verifier is the child's verifier request. -/
 def protectedSites (source : Description) : Option (List (Bool × Bool)) :=
-  match (Request.live source.signature.verifiers).generate source with
-  | .error _ => none
-  | .ok result => result.children.mapM fun call =>
-    (source.protocols[call.site.protocol]?).map fun callee =>
+  parentSites.mapM fun site =>
+    match (Request.live source.signature.verifiers).child source site with
+    | .error _ => none
+    | .ok call => (source.protocols[call.site.protocol]?).map fun callee =>
       (source.signature.protects callee call.site.players,
         call.request == .live callee.verifiers)
 
 #guard protectedSites verifiedParent = some [(true, true), (false, false), (false, false)]
-#guard ((Request.live verifierRoles).generate verifiedParent).toOption.map
-    (·.children.map (·.request)) = some [.live [1], .live [0], .live []]
+#guard parentSites.mapM (fun site =>
+    ((Request.live verifierRoles).child verifiedParent site).toOption.map (·.request)) =
+  some [.live [1], .live [0], .live []]
 #guard protectedSites parent = some [(false, false), (false, false), (false, false)]
 
 end
