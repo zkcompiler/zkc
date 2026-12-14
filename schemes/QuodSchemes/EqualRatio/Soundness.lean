@@ -84,7 +84,7 @@ theorem verdict_code (size : Nat) (tag : ByteArray) (g h u v a b z : F)
         let outcome ← (model F).runs (scheme size).verify (scheme size).naturals
           (encodeAll (carrier F) [.bytes, claimG, proofG]
             (tag, (g, h, u, v, ()), ((a, b, ()), z, ()), ()))
-        pure (notRejected outcome && decide (¬ ∃ witnessed,
+        pure (accepts outcome && decide (¬ ∃ witnessed,
           relates (interpretation F) (goal size).relation (scheme size).naturals
             [encode (carrier F) claimG (g, h, u, v, ()), encode (carrier F) fieldG witnessed])) :
         StateT (model F).world.State ProbComp Bool).run (carry F cells) =
@@ -126,7 +126,7 @@ theorem referee_code (size : Nat) (tag : ByteArray) (g h u v a b z : F)
         let outcome ← (model F).runs (scheme size).verify (scheme size).naturals
           (encodeAll (carrier F) [.bytes, claimG, proofG]
             (tag, (g, h, u, v, ()), ((a, b, ()), z, ()), ()))
-        pure (notRejected outcome && decide (¬ ∃ witnessed,
+        pure (accepts outcome && decide (¬ ∃ witnessed,
           relates (interpretation F) (goal size).relation (scheme size).naturals
             [encode (carrier F) claimG (g, h, u, v, ()), encode (carrier F) fieldG witnessed])) :
         StateT (model F).world.State ProbComp Bool).run (carry F cells) =
@@ -191,7 +191,7 @@ theorem bounded (size : Nat) :
     (fun (given : ElAll (carrier F) [.bytes, claimG, proofG]) => do
       let outcome ← (model F).runs (scheme size).verify (scheme size).naturals
         (encodeAll (carrier F) _ given)
-      pure (notRejected outcome && decide (¬ ∃ witnessed : El (carrier F) fieldG,
+      pure (accepts outcome && decide (¬ ∃ witnessed : El (carrier F) fieldG,
         relates (interpretation F) (goal size).relation (scheme size).naturals
           [encode (carrier F) claimG given.2.1, encode (carrier F) fieldG witnessed]))) (by
       -- The referee of state restoration replays the heard values from the table: it asks the

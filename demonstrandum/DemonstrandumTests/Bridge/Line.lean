@@ -2,6 +2,8 @@ module
 
 import Demonstrandum.Bridge.Line
 import Demonstrandum.Bridge.Chunks
+import Demonstrandum.Bridge.Selection
+import Demonstrandum.Bridge.Verdict
 import Demonstrandum.Bridge.Services
 import Demonstrandum.Bridge.RandomOracle
 import Demonstrandum.Semantics.Branch
@@ -21,11 +23,18 @@ input and every cache, so it has the bound, and a player that asks nothing attai
 
 Then a scheme whose verifier is code. The interpreter's run of that code, from the state of
 a cache, does not reject exactly where the verifier of the line accepts, and the statement of
-the scheme's goal of soundness follows with no hypothesis. The verifier is a straight line
+the scheme's goal of soundness follows with no hypothesis, at the model and at the assembly
+of the table. The verifier is a straight line
 of code and its line is the meaning of one function: it exercises every hypothesis of the
 theorem from a verifier's run to a goal's statement, and it is no verifier that reads frames
 under a package. The same code with a stop in place of its first rejection does not have the
 equation: a stop is no rejection, and the verifier of the line gives nothing there.
+
+The verdict of a stop: the game of soundness counts a stop for no one, and the game in which
+the verifier does not reject a false claim counts it for the player. A player that gives a
+false claim and a proof at which the code with a stop stops wins the second game always and
+the first never, so that code is not total. The verifier of the scheme ends every run with a
+verdict, so it is total, and the bound of its game of soundness is a bound of the other game.
 
 Last the theory's side of the equation for a reader of the bytes of a proof. -/
 
@@ -462,20 +471,38 @@ theorem relates_iff (claim : ByteArray) :
   rw [relates, meaning_relation, OracleComp.pure_inj]
   simp [holdsB]
 
+/-- What a player gives reads as the claim it gives, and the claim holds exactly where it is
+related to the empty witness. -/
+theorem related (given : ElAll carrier [.bytes, .bytes, .bytes]) :
+    (reading given).1 = [] ↔ ∃ witnessed : El carrier (.tuple []),
+      relates I linkedRelation [] [.bytes given.2.1, encode carrier (.tuple []) witnessed] :=
+  ⟨fun empty => ⟨(), (relates_iff given.2.1).mpr empty⟩,
+    fun ⟨_, held⟩ => (relates_iff given.2.1).mp held⟩
+
+/-- The bound of the game of soundness of the scheme's verifier. -/
+theorem soundBounded : (table.model.sound linkedVerify linkedRelation [] .bytes .bytes
+    (.tuple [])).bounded fun budget =>
+      ((budget queries + 1 : Nat) : ENNReal) * ((Drawing.oneCoin Bool).ratio * (1 / 2)) :=
+  table.sound_of_reads (Drawing.oneCoin Bool) installed linkedVerify linkedRelation []
+    .bytes .bytes (.tuple []) guess (fun claim => claim = []) sound 1 oneBlock (1 / 2)
+    (fun _ _ => le_rfl) line line_injective reading related reads
+
 /-- Soundness of the scheme at the installation, with no hypothesis. -/
 theorem goalHolds : GoalStatement table.model scheme ⟨0, Nat.zero_lt_one⟩ :=
   table.goal_of_reads (Drawing.oneCoin Bool) installed scheme ⟨0, Nat.zero_lt_one⟩ rfl rfl
     (claim := .bytes) (proof := .bytes) (witness := .tuple []) rfl
     guess (fun claim => claim = []) sound 1 oneBlock (1 / 2) (fun _ _ => le_rfl)
-    line line_injective reading
-    (fun given => ⟨fun empty => ⟨(), (relates_iff given.2.1).mpr empty⟩,
-      fun ⟨_, held⟩ => (relates_iff given.2.1).mp held⟩)
-    reads
+    line line_injective reading related reads
     (fun budget => ⟨((budget queries : ENNReal) + (1 : ENNReal) / 1) * ((1 : ENNReal) / 2),
       by simp [scheme, goal, errorAt, ratioTerms, NatExpr.eval?, queries], by
         show ((budget queries + 1 : Nat) : ENNReal) * _ ≤ _
         simp [Drawing.oneCoin]⟩)
 
+/-- Soundness of the scheme at the assembly of the table: the statement over the registry of
+its one model, which covers the goal. -/
+theorem goalStated : table.assembly.statement table.assembly.names scheme ⟨0, Nat.zero_lt_one⟩ :=
+  Assembly.statement_iff.mpr ⟨rfl, installed, ⟨linkedRelation, by simp [scheme, goal]⟩,
+    by decide +kernel, goalHolds⟩
 
 /-! ## The same code with a stop in place of its first rejection -/
 
@@ -494,6 +521,11 @@ def verifyStop : Def :=
 
 def linkedStop : Resolved := .mk verifyStop 0 [] [] [] []
 
+-- The scheme with that verifier is covered at the model of the table: the check of code and
+-- the coverage of a goal do not exclude a stop.
+example : table.model.coversGoal ⟨linkedStop, linkedProve, none, [], [goal]⟩
+    ⟨0, Nat.zero_lt_one⟩ = true := by decide +kernel
+
 example : verifyStop.check = .ok () := by decide +kernel
 
 /-- A proof of two bytes, which is not formed. -/
@@ -504,6 +536,13 @@ theorem meaning_stop (tag claim : ByteArray) :
   show ((exit .stop : Process I _) >>= _) >>= _ = _
   simp
 
+theorem runs_stop (tag claim : ByteArray) :
+    table.model.runs linkedStop []
+        (encodeAll carrier [.bytes, .bytes, .bytes] (tag, claim, long, ())) =
+      pure (.error .stop) :=
+  (congrArg (Execution.run table.model.services) (meaning_stop tag claim)).trans
+    (Execution.run_exit _ _)
+
 /-- The equation of the verifier's run fails for it: at a proof that is not formed the run
 stops, which is no rejection, and the verifier of the line accepts nothing. -/
 theorem stop_differs (tag claim : ByteArray)
@@ -512,11 +551,7 @@ theorem stop_differs (tag claim : ByteArray)
         (encodeAll carrier [.bytes, .bytes, .bytes] (tag, claim, long, ()))).run'
         (table.state cache) ≠
       lineAccepts guess (Drawing.oneCoin Bool) line (reading (tag, claim, long, ())) cache := by
-  have ran : table.model.runs linkedStop []
-      (encodeAll carrier [.bytes, .bytes, .bytes] (tag, claim, long, ())) =
-      pure (.error .stop) :=
-    (congrArg (Execution.run table.model.services) (meaning_stop tag claim)).trans
-      (Execution.run_exit _ _)
+  have ran := runs_stop tag claim
   have left : (notRejected <$> table.model.runs linkedStop []
       (encodeAll carrier [.bytes, .bytes, .bytes] (tag, claim, long, ()))).run'
       (table.state cache) = pure true := by
@@ -526,6 +561,88 @@ theorem stop_differs (tag claim : ByteArray)
       cache = pure false := rfl
   rw [left, right]
   exact fun equal => Bool.noConfusion ((OracleComp.pure_inj _ _).mp equal)
+
+/-! ## The verdict of a stop -/
+
+/-- A claim of one byte, which does not hold. -/
+def nonempty : ByteArray := ⟨#[1]⟩
+
+/-- A player that asks nothing and gives a claim that does not hold, with a proof that is not
+formed. -/
+noncomputable def stopping : Unit → OracleComp
+    (restrict table.model.interpretation (within table.model.asked))
+    (ElAll table.model.interpretation.carrier [.bytes, .bytes, .bytes]) :=
+  fun _ => pure (ByteArray.empty, nonempty, long, ())
+
+theorem nonempty_false : ¬ ∃ witnessed : El table.model.interpretation.carrier (.tuple []),
+    relates table.model.interpretation linkedRelation []
+      [encode table.model.interpretation.carrier .bytes nonempty,
+        encode table.model.interpretation.carrier (.tuple []) witnessed] :=
+  fun ⟨_, held⟩ => nomatch (relates_iff nonempty).mp held
+
+/-- The game in which the verifier does not reject a false claim counts the stop for the
+player, who wins always. -/
+theorem stopping_unrejected : (table.model.unrejected linkedStop linkedRelation [] .bytes .bytes
+    (.tuple [])).advantage stopping = 1 := by
+  refine (Game.search_advantage _ _ _ _ _ stopping).trans ?_
+  unfold stopping
+  erw [simulateQ_pure, StateT.run_pure, pure_bind, runs_stop]
+  simp [notRejected, verdict, nonempty_false]
+  erw [StateT.run'_eq, StateT.run_pure, map_pure]
+  simp
+
+/-- The game of soundness counts the stop for no one, and the player never wins. -/
+theorem stopping_sound : (table.model.sound linkedStop linkedRelation [] .bytes .bytes
+    (.tuple [])).advantage stopping = 0 := by
+  refine (Game.search_advantage _ _ _ _ _ stopping).trans ?_
+  unfold stopping
+  erw [simulateQ_pure, StateT.run_pure, pure_bind, runs_stop]
+  simp [accepts, verdict]
+  erw [StateT.run'_eq, StateT.run_pure, map_pure]
+  simp
+
+/-- The code with a stop is not total: a run of it ends in a stop. -/
+theorem stop_partial : ¬ table.model.total linkedStop [] .bytes .bytes := fun total =>
+  total (ByteArray.empty, nonempty, long, ()) table.model.world.initial
+    (.error .stop, table.model.world.initial) (by erw [runs_stop]; simp) rfl
+
+/-- The verifier of the scheme ends every run with a verdict: it accepts or rejects. -/
+theorem verify_total : table.model.total scheme.verify scheme.naturals .bytes .bytes := by
+  rintro ⟨tag, claim, proof, ⟨⟩⟩ state ended possible
+  erw [(runs_verify tag claim proof).trans (run_verifier claim proof)] at possible
+  split at possible
+  · erw [StateT.run_bind, mem_support_bind_iff] at possible
+    obtain ⟨⟨bit, after⟩, -, possible⟩ := possible
+    erw [StateT.run_pure, support_pure, Set.mem_singleton_iff] at possible
+    subst possible
+    split <;> simp [verdict]
+  · erw [StateT.run_pure, support_pure, Set.mem_singleton_iff] at possible
+    subst possible
+    simp [verdict]
+
+/-- At the verifier of the scheme the two games are won as often by every player, and the bound
+of soundness is a bound of the game in which the verifier does not reject a false claim. -/
+example (player : Unit → OracleComp
+      (restrict table.model.interpretation (within table.model.asked))
+      (ElAll table.model.interpretation.carrier [.bytes, .bytes, .bytes])) :
+    (table.model.sound linkedVerify linkedRelation [] .bytes .bytes (.tuple [])).advantage player =
+      (table.model.unrejected linkedVerify linkedRelation [] .bytes .bytes (.tuple [])).advantage
+        player :=
+  table.model.sound_eq_unrejected_of_total verify_total player
+
+theorem unrejectedBounded : (table.model.unrejected linkedVerify linkedRelation [] .bytes .bytes
+    (.tuple [])).bounded fun budget =>
+      ((budget queries + 1 : Nat) : ENNReal) * ((Drawing.oneCoin Bool).ratio * (1 / 2)) :=
+  table.model.unrejected_bounded_of_total verify_total soundBounded
+
+-- At the code with a stop the two games differ: the player that makes it stop wins the one
+-- always and the other never.
+example : (table.model.sound linkedStop linkedRelation [] .bytes .bytes (.tuple [])).advantage
+      stopping ≠
+    (table.model.unrejected linkedStop linkedRelation [] .bytes .bytes (.tuple [])).advantage
+      stopping := by
+  rw [stopping_sound, stopping_unrejected]
+  exact zero_ne_one
 
 /-! ## A reader of the bytes of a proof -/
 

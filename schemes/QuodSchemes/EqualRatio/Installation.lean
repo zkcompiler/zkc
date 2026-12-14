@@ -36,6 +36,10 @@ theorem covered (position : Fin (scheme (Fintype.card F)).goals.length) :
     simp [ratioTerms, NatExpr.eval?, Fintype.card_ne_zero]
   · rfl
 
+/-- The two goals carry the one relation of the scheme. -/
+theorem one_relation (size : Nat) : oneRelation (scheme size) :=
+  ⟨linkedRelation, by simp [scheme, goal, complete]⟩
+
 theorem selected (position : Fin (scheme (Fintype.card F)).goals.length) :
     (assembly F).select request (scheme (Fintype.card F)) position = some (model F) :=
   Assembly.select_iff.mpr ⟨(names F).symm, valid F, rfl, covered F position⟩
@@ -46,7 +50,7 @@ theorem statement_iff (candidate : ModelRequest)
       candidate = request ∧ GoalStatement (model F) (scheme (Fintype.card F)) position := by
   rw [statement, Assembly.statement_iff, names, valid, show (assembly F).model = model F from rfl,
     covered]
-  simp
+  simp [one_relation]
 
 end
 

@@ -29,8 +29,8 @@ function of the two numbers.
 
 The wrapper first checks that the proof is chunks end to end, before any hash, and rejects
 it otherwise; the tag that a verifier is given is no part of the line. Bytes left unread when
-the hearing program ends are a rejection. Code here ends a run only by a rejection: a stop is
-no rejection in the game of soundness.
+the hearing program ends are a rejection. Code here ends a run only by a rejection: the
+equation of its run with the line reads no rejection, and a stop is no rejection.
 
 The unit declares the hash and four functions with no domain condition: the guard, the
 concatenation and the equality of bytes, and the slot of a seed at a position.

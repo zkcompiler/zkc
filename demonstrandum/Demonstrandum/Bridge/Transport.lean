@@ -104,7 +104,8 @@ def slotCoin (I : Interpretation vocabulary) (width : Nat) (type : CoinTypeOf vo
 /-- The interaction over chunks of a program that hears and draws and of a decision, both in
 hand: the hearing of a claim is the program's, read over chunks, and a transcript is accepted
 where the decision of the claim and the transcript does not reject. An end of the program
-with no result is accepted, as an end that the program did not decide is in a game. -/
+with no result is accepted, as an end with no verdict is in the game in which the verifier
+does not reject a false claim, each of whose bounds is one of soundness. -/
 def chunkInteraction (I : Interpretation vocabulary) (profile : Nat) (hearing decision : Resolved)
     (naturals : List Nat) (claim : GroundTy) :
     Interaction (List UInt8) (CoinTypeOf vocabulary) (CoinOf I) (El I.carrier claim)

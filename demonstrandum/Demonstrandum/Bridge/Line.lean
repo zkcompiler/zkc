@@ -4,6 +4,7 @@ public import Demonstrandum.Bridge.Restoration
 public import Demonstrandum.Bridge.Goal
 public import Demonstrandum.Theory.Line.Verifier
 import Demonstrandum.Theory.Line.Route
+import Demonstrandum.Bridge.Verdict
 
 /-!
 # From a record of soundness to a verifier on hashed lines
@@ -20,11 +21,14 @@ theory's side of it for a reader of frames.
 
 For a verifier that is the meaning of a program the equation has one form, and it reaches
 the statement of a goal. `OracleTable.sound_of_reads` takes the run of the scheme's
-verifier, with no relation and no player in it, as the acceptance of the line
-(`lineAccepts`), and gives the bound of the game of soundness. `OracleTable.goal_of_reads`
-adds what a goal states: its property, its inputs, no reduction and the value of its error,
-and concludes the statement of the goal. So one equation about a verifier's run is all that
-stands between a record of soundness and the statement.
+verifier, read as no rejection, with no relation and no player in it, as the acceptance of
+the line (`lineAccepts`). That gives the bound of the game in which the verifier does not
+reject a false claim, and so the bound of the game of soundness, which a player wins only by
+an acceptance. `OracleTable.goal_of_reads` adds what a goal states: its property, its inputs,
+no reduction and the value of its error, and concludes the statement of the goal. So one
+equation about a verifier's run is all that stands between a record of soundness and the
+statement. The equation reads no rejection, so a stop of the verifier where the line rejects
+breaks it, whatever the game of soundness makes of a stop.
 
 SKELETON: real. Owed: that equation for the generic verifier of a description, whose run
 reads frames and hashes lines; here it is a hypothesis.
@@ -146,7 +150,9 @@ theorem OracleTable.line_bound {v : Vocabulary} {A : Type} [DecidableEq Claim]
 
 /-- The game of soundness of a verifier in code, from the one equation of its run: the run of
 the verifier at what a player gives, from the state of a cache, does not reject exactly where
-the verifier of the line accepts what was read of it. -/
+the verifier of the line accepts what was read of it. The equation bounds the game in which the
+verifier does not reject a false claim, and each of its bounds is one of the game of
+soundness. -/
 theorem OracleTable.sound_of_reads {v : Vocabulary} [DecidableEq Claim] [DecidableEq Message]
     [DecidableEq CoinType] (drawing : Drawing CoinType Coin) (a : OracleTable v X drawing.Seed)
     (installed : a.assembly.valid = true)
@@ -172,6 +178,7 @@ theorem OracleTable.sound_of_reads {v : Vocabulary} [DecidableEq Claim] [Decidab
     (a.model.sound verify relation naturals claim proof witness).bounded fun budget =>
       ((budget a.charge + blocks : Nat) : ENNReal) * (drawing.ratio * largest) := by
   classical
+  refine a.model.sound_bounded_of_unrejected ?_
   refine a.line_bound interaction valid sound blocks atMost largest below drawing write canonical
     installed read _ ?_
   intro given cache

@@ -35,7 +35,10 @@ an oracle handler as a parameter.
    and relation, and also the prover for completeness. It checks static arity,
    service coverage, the empty interface of the relation, the input and result
    types needed by the [game](../demonstrandum/Demonstrandum/Statement/Games.lean)
-   and every term of the bound. A missing parameter, arithmetic underflow,
+   and every term of the bound. The calling convention is part of the input
+   check: the verifier returns the empty tuple, and the scheme declares no key
+   generation. A verifier that returns a Boolean has no game, whatever it
+   returns. A missing parameter, arithmetic underflow,
    division by zero or an unknown counter fails selection even inside a
    product by zero. Reductions and problem rosters are refused until there
    is a solver construction. [`Model.bound_of_covered`](../demonstrandum/Demonstrandum/Bridge/Selection.lean)
@@ -43,9 +46,18 @@ an oracle handler as a parameter.
    can affect it. [`Model.game_of_covered`](../demonstrandum/Demonstrandum/Bridge/Selection.lean)
    gives a game with a player for every budget, including zero. A soundness player
    submits a proof. Only a completeness player needs to submit a witness.
-4. `Assembly.statement` requires successful selection **and** the
-   [goal](../demonstrandum/Demonstrandum/Statement/GoalStatement.lean) in the
-   resulting model. [`statement_iff`](../schemes/QuodSchemes/EqualRatio/Installation.lean)
+4. `Assembly.statement` is the statement with admission (`Stated`) at the
+   [registry](../demonstrandum/Demonstrandum/Statement/Registry.lean) of the
+   assembly's one model. The registry knows only the request of the
+   assembly's names, and only when the assembly is valid. Admission requires
+   that every goal of the scheme carries the same relation, which belongs to
+   the scheme. The one model must cover the goal, as in step 3, and the
+   [goal](../demonstrandum/Demonstrandum/Statement/GoalStatement.lean) must
+   hold in it. Admission alone is `Admits` and claims no security.
+   `Stated.registered` gives the statement over the registry without admission,
+   `stated_iff_admits` makes the statement those two together, and
+   `Assembly.statement_iff` reads all the conditions out.
+   The equal-ratio [`statement_iff`](../schemes/QuodSchemes/EqualRatio/Installation.lean)
    identifies the unique request and model at either position. A refused
    request gives a false statement. A well-defined bound can still be
    uninformative. The selection check makes no claim of tightness or of
@@ -58,8 +70,15 @@ any starting state. For completeness, `Model.honest_safe_of_covered` also
 excludes a fault in the prover. When it returns, its value reads at the
 proof type and the verifier can run without a fault on that very value
 in the state the prover left. This still permits stops and rejections.
-A normal return from the verifier counts as acceptance regardless of
-the value it returns. Only an explicit rejection gives a negative verdict.
+The verifier returns the empty tuple. Its verdict is how its run ends:
+a return accepts and an explicit rejection rejects. A stop or a fault
+gives no verdict, and the game of soundness counts it for no one.
+`Model.unrejected` is the game in which the verifier does not reject a
+false claim. It counts a missing verdict for the player.
+`Model.sound_bounded_of_unrejected` makes every bound of it a bound of
+soundness. Where the verifier is total (`Model.total`: no run from any
+state ends without a verdict), `Model.sound_eq_unrejected_of_total` gives
+the two games the same advantage for every player.
 
 Names have meaning relative to the fixed assembly. Reusing the same spellings
 in another assembly does not establish equality of the meanings. The
@@ -94,8 +113,8 @@ The [two-port tests](../library/QuodLibraryTests/Hash/Replies.lean) compare
 all possible replies for a small output type. They distinguish a shared cache
 from a reset, separate instances and a projection that discards its input.
 
-- **Soundness.** A player wins on a false claim if the verifier does not
-  reject. This includes a missing verdict. Two different accepting challenges
+- **Soundness.** A player wins on a false claim if the verifier accepts it.
+  A stop or a fault counts for no one. Two different accepting challenges
   for the same commitment would yield a witness. The
   [interaction proof](../schemes/QuodSchemes/EqualRatio/Protocol.lean)
   uses this fact. The code proof translates the player's queries to the

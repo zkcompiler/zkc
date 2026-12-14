@@ -4,6 +4,7 @@ import QuodLibrary.Transport.Line
 import QuodLibraryTests.Transport.Spec
 import QuodLibraryTests.Transport.Programs
 import Demonstrandum.Bridge.Coins
+import Demonstrandum.Bridge.Selection
 import Demonstrandum.Semantics.Steps
 import Demonstrandum.Semantics.Branch
 import Demonstrandum.Semantics.Signature
@@ -11,7 +12,7 @@ import Quod.Datum.Check.Code
 import VCVio.OracleComp.Constructions.SampleableType.Measure
 
 /-! The goal of soundness of a scheme deployed over the line, concluded by `goal_of_line` with
-every hypothesis discharged.
+every hypothesis discharged, and the statement of the goal at the assembly of the table.
 
 The library is the transport unit alone, one slot of one byte (`wide`, of the test of the
 meanings). A claim is a Boolean, and the claim `true` holds. The hearing program hears a guess, draws a Boolean
@@ -552,6 +553,12 @@ theorem goalHolds : GoalStatement table.model scheme ⟨0, Nat.zero_lt_one⟩ :=
     (claim := .bool) (witness := .tuple []) inputs identity 0 hearingR decisionR .bool heardType
     Core.unit rfl rfl checked written settled decides
     (fun stated => stated = true) sound 1 atMost (1 / 2) (fun _ _ => le_rfl) related stated
+
+/-- The goal of soundness at the assembly of the table: the statement over the registry of its
+one model, which covers the goal, of a scheme with one relation. -/
+theorem goalStated : table.assembly.statement table.assembly.names scheme ⟨0, Nat.zero_lt_one⟩ :=
+  Assembly.statement_iff.mpr ⟨rfl, installed, ⟨goal.relation, by simp [scheme]⟩,
+    by decide +kernel, goalHolds⟩
 
 /-! ## Controls
 
