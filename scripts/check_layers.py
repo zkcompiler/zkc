@@ -10,6 +10,9 @@ proved:
 - what a goal states imports the data, the meaning that is read and the games, and nothing of
   the theory, the laws or the bridges;
 - the theory imports the games and, of the data, a key alone: it knows no code;
+- of the compiler, a unit of the library imports the canonical bytes of code (`Quod.Codec`)
+  besides what the formal library imports: a wrapper computes the root of its deployment from
+  the canonical bytes of the code that it links;
 - the hearing and the acceptance of a description on its source (`Demonstrandum.Source`)
   import descriptions and the reading of code as a hearing, and of the other layers only the
   tests of the formal library import them;
@@ -139,7 +142,7 @@ ALLOWED: dict[str, frozenset[str]] = {
     "unit, read": frozenset({
         "datum", "meaning, read", "statements", "unit, data", "unit, read",
         "requirement"}) | BASE,
-    "unit": FORMAL | {"metaprogram", "unit, data", "unit, read", "unit"},
+    "unit": FORMAL | {"codec", "metaprogram", "unit, data", "unit, read", "unit"},
     "scheme, data": frozenset({"datum", "description", "unit, data", "scheme, data"}),
     "scheme, read": frozenset({
         "datum", "meaning, read", "statements", "unit, data", "unit, read",

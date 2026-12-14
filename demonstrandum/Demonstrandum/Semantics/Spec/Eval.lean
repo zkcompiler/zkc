@@ -108,12 +108,13 @@ def strict (naturals indices : List Nat) (value : NatExpr) : Except Ending Nat :
   | some size => .ok size
   | none => .error (if value.wellScoped naturals.length indices.length then .stop else .fault)
 
-/-- The value of a size that code gives: a static natural of a use, the bound of a loop. A
-size has a value at every natural, so the one end is a fault, where a position of the size is
-out of scope, which is read off the code. -/
+/-- The value of a size that code gives: a static natural of a use, the bound of a loop. It is
+the reading of a size (`Quod.Datum.Size.at?`); a size has a value at every natural, so the one
+end is a fault, where a position of the size is out of scope, which is read off the code. -/
 def sized (naturals indices : List Nat) (size : Size) : Except Ending Nat :=
-  if size.wellScoped naturals.length indices.length then .ok (size.eval naturals indices)
-  else .error .fault
+  match size.at? naturals indices with
+  | some value => .ok value
+  | none => .error .fault
 
 /-- The value of an expression. A fault where a position is out of
 scope, a value has not the form that the expression reads, or a function has no declaration

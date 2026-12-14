@@ -4,11 +4,11 @@ Transport supplies the line of a verifier that hears its proof in chunks.
 
 | Module | Content |
 |---|---|
-| `QuodLibrary.Transport.Datum` | the declarations of the unit, a seed type of fixed width and capacity, the hash of the line, the package of the line (`receive` reads the next chunk as exactly one value of its type and appends its frame to the line; `coin` closes a block with one hash of the line and reads the coin from the next slot of the seed), and the wrapper at a root that guards the proof, starts the line with the frame of the root and the frame of the input of the tag and the claim, runs the hearing program under the package, refuses unread bytes and gives what it heard to the decision; every failure is a rejection |
+| `QuodLibrary.Transport.Datum` | the declarations of the unit, a seed type of fixed width and capacity, the hash of the line, the package of the line (`receive` reads the next chunk as exactly one value of its type and appends its frame to the line; `coin` closes a block with one hash of the line and reads the coin from the next slot of the seed), and the wrapper at a root that guards the proof, starts the line with the frame of the root and the frame of the input of the tag, the naturals of the instance and the claim, runs the hearing program under the package, refuses unread bytes and gives what it heard to the decision; the naturals reach the input through a filler of the wrapper that writes the frame of each; every failure is a rejection |
 | `QuodLibrary.Transport.Spec` | the meanings of the unit's functions (the guard reads chunks by length, the slot of a seed, the concatenation and the equality of bytes), and the hash as a random function from the bytes of the line to a seed |
-| `QuodLibrary.Transport.Entry` | the verifier in hand: the root of a deployment computed from what the wrapper links (the version, the wrapper with no root under canonical bytes of code that are a parameter, the profile, the sizes, no setup and the purpose) and the wrapper at that root; two purposes give two roots, and two decisions give two roots where the bytes of code are injective |
+| `QuodLibrary.Transport.Entry` | the verifier in hand: the root of a deployment computed from what the wrapper links (the version, the canonical bytes of the wrapper in hand with no root, the profile, the sizes, no setup and the purpose) and the wrapper at that root; two purposes give two roots, and two decisions give two roots |
 | `QuodLibrary.Transport.Law` | what an installation of the unit gives the package; the law of the line package with the reader of the line as its theory, the step of `receive` proved and the step of `coin` owed; and the wrapper's equation, an equation of processes with no hypothesis on the hearing program or the decision, proved from the law of the package, with its run under a world and its projection with the parsed path |
-| `QuodLibrary.Transport.Line` | the table of the line and what its installation gives (the installation of the package, the meanings of the unit's functions in a valid library, the guard as the parse of frames, and the world's answer to a cell, owed), the acceptance of the line of the tag and the claim proved from the wrapper's equation, and the goal of soundness of a scheme deployed over the line from a round-by-round record of its two programs heard over universal values |
+| `QuodLibrary.Transport.Line` | the table of the line and what its installation gives (the installation of the package, the meanings of the unit's functions in a valid library, the guard as the parse of frames, and the world's answer to a cell as the random function at the cell's bytes), the acceptance of the line of the tag and the claim at the naturals of the run proved from the wrapper's equation, and the goal of soundness of a scheme deployed over the line from a round-by-round record of its two programs heard over universal values |
 
 ## Prerequisites
 
@@ -60,13 +60,17 @@ and no other; a proof is never published.
 | `Quod.Bytes.Frame` | the canonical bytes used for reading, writing and hashing, including a fixed-width reader with a length proof |
 | `Quod.Bytes.Digest` | a digest with a proof of its 32-byte width, whether read or computed by SHA-256 over the framed domain name and bytes |
 | `Quod.Datum.Key` | the key of a declaration of the vocabulary |
-| `Quod.Datum.Size` | sizes: the naturals that are known when the static parameters are, as data in one normal form (a sum of terms, each a coefficient, atoms and a power of two); their operations, replacement, which builds by the operations, values, whether a size is positive by its form, and the check of scope |
+| `Quod.Datum.Size` | sizes: the naturals that are known when the static parameters are, as data in one normal form (a sum of terms, each a coefficient, atoms and a power of two); their operations, replacement, which builds by the operations, values, whether a size is positive by its form, the check of scope, and the one reading of a size, its value where it is in scope |
 | `Quod.Datum.Ty` | written types over sizes: a sequence's item under the two naturals that it binds (its position and the items after it), a type at a round and at the next, lifting and replacement of sizes, instantiation, equality, and the check of scope |
 | `Quod.Datum.Ty.Facts` | the data and coin classes, normal sizes and the conditions for a value, including the types of supplied arguments |
 | `Quod.Datum.NatExpr` | the naturals of values: an expression over the static parameters and the public naturals with subtraction, division and powers, its value, its value where it is defined, and the check of scope |
+| `Quod.Codec.Reader` | canonical bytes as lists: the reader of a value off the front of bytes, the pieces (a natural, bytes, a list, a Boolean) with their writers, and the law that a reader reads back what a writer writes, which makes the writer injective |
 | `Quod.Codec.Key` | the canonical bytes of a key; every key is read back from them |
-| `Quod.Codec.Ty` | the canonical bytes of a size and of a written type |
-| `Quod.Codec.NatExpr` | the canonical bytes of a natural of values |
+| `Quod.Codec.Ty` | the canonical bytes of a size and of a written type; each is read back from them |
+| `Quod.Codec.NatExpr` | the canonical bytes of a natural of values; each is read back from them |
+| `Quod.Codec.Vocabulary` | the canonical bytes of the declarations of a vocabulary and of the vocabulary; each is read back from them |
+| `Quod.Codec.Def` | the canonical bytes of a definition (its header, signature and body, with every statement and expression) and of a package; each is read back from them, so two definitions with the same bytes are one |
+| `Quod.Codec.Resolved` | the canonical bytes of code in hand and of a package in hand, the tree of fillers with their leading naturals; each is read back from them, so the bytes tell any two pieces of code apart |
 | `Quod.Datum.Ground` | the ground types of written types at values of the static parameters, a fact at every position, and the equality of ground types as a comparison |
 | `Quod.Datum.Ground.Facts` | the facts of a ground type: whether its values can be drawn uniformly, whether it is data, whether it has a value; each is the fact at one instance of what a check decides on a written type |
 | `Quod.Datum.Vocabulary` | the declarations of a unit: primitive types, functions, operations and kinds of oracle message, each kind with a reader key and explicit static arguments; the class of a type parameter (any type, data, a coin type), whether a written type is of a class, and whether a kind is one of data; whether a written type is well formed in a vocabulary (in scope, its sizes in normal form, its primitive types and kinds declared, each kind at arguments of its classes); whether one vocabulary holds the declarations of another, which is how what a unit gives is stated at the vocabulary of code of several units |
@@ -77,7 +81,7 @@ and no other; a proof is never published.
 | `Quod.Description.Local` | one local description for each viewer: a group's view of the layout (`Layout.view`), with its wires and its transcript type |
 | `Quod.Description.Code` | the code of a view as folds: the live code of a group and the decision's code on a transcript, with the static call sites of each |
 | `Quod.Description.Hears` | the hearer: the erasure of the verifier group's view (`View.erase`), which refuses what a hearer cannot do and says whether the hearer reads its claim, and the hearer's code |
-| `Quod.Description.Demand` | the demand of coins as a fold of the hearer: for each type the most coins in one maximal run, the widest run and the most runs on a path, at the naturals of a linked description |
+| `Quod.Description.Demand` | the demand of coins as a fold of the hearer: for each type the most coins in one maximal run, the widest run and the most runs on a path, at the naturals of a linked description, with sizes read by the one reading of a size |
 | `Quod.Description.Project` | the requested definition (live code of a group, the decision, or the hearer with or without its claim) and the corresponding sequence of child requests |
 | `Quod.Description.RoleMap` | whether the players of a call site keep the child's verifier roles with the parent's, and the child request of the parent's verifier exactly where they do |
 | `Quod.Description.Linked` | contracts after substitution, a bound protocol environment and its reference emission |
@@ -106,7 +110,7 @@ The folders of `Quod`, each importing only the ones above it:
 | `Bytes` | the bytes of a natural, the frame of canonical bytes and the digest; they know nothing of a datum |
 | `Datum` | the data that a statement is read against (keys, written types, vocabularies, definitions, code in hand, schemes), functions on it and the lemmas about those functions that the formal library reads, and under `Check` the checks of a vocabulary and of code; it imports no bytes |
 | `Description` | the description of an interaction, what it gives for each role, and its check |
-| `Codec` | the canonical bytes of the data |
+| `Codec` | the canonical bytes of the data, each with its reader; a unit of the library imports them to compute the root of a deployment |
 | `Store` | what is held by digest: linked items, the tag of a scheme, the manifest of a release |
 
 ### The library `Demonstrandum`
@@ -122,7 +126,7 @@ The folders of `Quod`, each importing only the ones above it:
 | `Demonstrandum.Semantics.Spec.Function` | the arities visible to a primitive, the obligation to return a value and the semantics of a call on universal values |
 | `Demonstrandum.Semantics.Spec.Interpretation` | a checked vocabulary, its carriers, formats and function meanings, the collection of meanings from library units and the fixed core functions |
 | `Demonstrandum.Semantics.Spec.Signature` | admission of an operation at static values, a process with rejection, stop and fault, and the signature of an interface |
-| `Demonstrandum.Semantics.Spec.Eval` | the interpreter: the meaning of each construct as a function of the meanings of the code that it holds, the meaning of a definition and of a package by recursion on the code, and the meaning of code in hand |
+| `Demonstrandum.Semantics.Spec.Eval` | the interpreter: the meaning of each construct as a function of the meanings of the code that it holds, the meaning of a definition and of a package by recursion on the code, and the meaning of code in hand; a size is read by the one reading of a size, a fault where it has no value |
 | `Demonstrandum.Semantics.Checked.Safe` | the terms of the law of checked code: a process that never ends with a fault and stays within allowed operations, a value that reads at a type, and what an environment owes the signatures that a definition is checked against |
 | `Demonstrandum.Semantics.Spec.Cost` | the cost of code in hand: for each operation and each function, the most of it on any path, read off the code at naturals, with an operation under a package counted by what answers it |
 | `Demonstrandum.Semantics.Spec.Kind` | type lookup by label, admission carried by a query position, a typed request shared by decisions and the message store, and the read by the named function |
@@ -202,9 +206,9 @@ The folders of `Quod`, each importing only the ones above it:
 | `Demonstrandum.Theory.Oracle.Salt` | the round-by-round record of an ideal interaction at every salt, with the lemmas that neither the hearing process nor the decision reads a salt |
 | `Demonstrandum.Bridge.Goal` | the statement of a goal from a route of the game of its property |
 | `Demonstrandum.Bridge.Restrict` | the law that the restriction to what code reaches keeps the meaning of checked code, of a package and of a role's program |
-| `Demonstrandum.Bridge.Transport` | a program heard over chunks of bytes: the reader of a chunk at the type of a node, the coin of a slot of a seed, that the program heard by a reader reads node by node as the program heard over values, the interaction over chunks of a hearing program and a decision in hand, whether a program ends with a verdict on every path, and the injective line of a root, a tag with a claim, and chunks at the address of a cell |
+| `Demonstrandum.Bridge.Transport` | a program heard over chunks of bytes: the reader of a chunk at the type of a node, the coin of a slot of a seed, that the program heard by a reader reads node by node as the program heard over values, the interaction over chunks of a hearing program and a decision in hand, whether a program ends with a verdict on every path, and the injective line of a root and naturals, a tag with a claim, and chunks at the address of a cell, at which two lists of naturals have no cell in common |
 | `Demonstrandum.Bridge.Simulates` | the law of a package: a theory's handler simulates a package's handler through a projection of states, one equation for each operation, lifted to every program |
-| `Demonstrandum.Bridge.Address` | the address of a cell: the root of a public specification (the version, the public semantics, the profile, the sizes, the setup and the purpose), the input of a tag and a claim's bytes, and the cell of a root, an input and the chunks heard, injective with no assumption |
+| `Demonstrandum.Bridge.Address` | the address of a cell: the root of a public specification (the version, the public semantics, the profile, the sizes, the setup and the purpose), the input of a tag, the naturals of an instance and a claim's bytes, and the cell of a root, an input and the chunks heard, injective with no assumption |
 | `Demonstrandum.Bridge.LineReader` | the reader of the line, a handler of a hearing program's operations in the program's monad (`receive` reads the next chunk, `coin` opens a block with the cell and draws from its slots), its end at the bytes left, its fusion with the stream of the program's strict hearing where the program asks only `receive` and `coin` and ends with a verdict on every path; the replay run against a world that answers each cell as another computation answers it, which is that computation's replay with every state carried; and the writer of a proof in the same form |
 | `Demonstrandum.Bridge.Units` | a unit's function in a library: through the interpretation, at a key of no core function, it is the unit's meaning, in a valid library |
 | `Demonstrandum.Bridge.OracleTable` | an installation with one random function as a datum: its model, the state of the model's world from a cache, and a player of the model's game carried onto a player over the random function within the same budget |
@@ -282,11 +286,11 @@ Both proofs still depend on the shared scheme datum, which includes the prover.
 ### Open declarations
 
 A declaration of a library may be a hole. In that case its body is still open. [The list of
-holes](holes.md) names each one and gives the form and the check. It names ten now: three about projection on the class of descriptions, two about coins drawn from
+holes](holes.md) names each one and gives the form and the check. It names nine now: three about projection on the class of descriptions, two about coins drawn from
 slots, the bound of the transfer of the trivial provider, the bound of the transfer of a
 provider all of whose labels extract, the bound of the game of the provider of a binary hash
-tree, and two about the line: the step of `coin` in the law of the line package, on which the
-equation of the wrapper's run rests, and the world's answer to a cell of the line.
+tree, and one about the line: the step of `coin` in the law of the line package, on which the
+equation of the wrapper's run rests.
 
 ## Commands
 

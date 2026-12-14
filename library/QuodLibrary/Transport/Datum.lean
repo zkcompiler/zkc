@@ -21,7 +21,10 @@ with bytes left after the value, or with no value, is a rejection.
 
 The line is what a hash is asked at: the frame of the root of the deployment, the frame of the
 input of the run, and the frame of every chunk heard so far. The input is the frames of the tag
-that the verifier is given and of the claim's bytes in the format of its type. A block of coins
+that the verifier is given, of the naturals of the instance and of the claim's bytes in the
+format of its type. The naturals of an instance reach no statement of the wrapper's own body,
+which runs at none: they are given to what fills a slot of the wrapper, and the filler of its
+third slot (`naturalsCode`) gives the frame of each natural's bytes, in order. A block of coins
 is the coins between two heard chunks; where one opens, one hash of the line gives a seed of
 `capacity` slots of `width` bytes, and coin `i` of the block is read from slot `i`
 (`coin.decode`). A block with more coins than slots, and a slot that gives no coin, are
@@ -205,17 +208,42 @@ def hearingSlot : Signature := ⟨0, [claim], transcript, [Core.coin.key, Core.r
 parameter is bound to. -/
 def decisionSlot : Signature := ⟨0, [claim, transcript], output, ⟨[], [.direct 0]⟩⟩
 
+/-- The frames of the naturals: of nothing, the frames of the naturals of the instance. -/
+def naturalsSlot : Signature := ⟨0, [], .bytes, ⟨[], []⟩⟩
+
+/-- The statements that append the frame of the natural at a position to the bytes before
+them: the natural, its bytes in the format of a natural, their frame, and the bytes before
+with the frame. -/
+def frameStatements (profile position : Nat) : List Statement := [
+  .compute .nat (.natural (.parameter position)),
+  .compute .bytes (.function Core.formatWrite.key ⟨[.literal profile], [.nat]⟩ [0]),
+  .compute .bytes (.function Core.formatWrite.key ⟨[.literal profile], [.bytes]⟩ [0]),
+  .compute .bytes (.function concat.key noStatics [3, 0])]
+
+/-- The code that fills the slot of the naturals, at `count` naturals: of its naturals, the
+frame of the bytes of each, in order. -/
+def naturalsCode (profile width capacity count : Nat) : Def where
+  vocabulary := vocabulary width capacity
+  families := []
+  interfaces := []
+  slots := []
+  packages := []
+  signature := ⟨count, [], .bytes, ⟨[], []⟩⟩
+  body := .mk (.compute .bytes (.bytes ByteArray.empty) ::
+    (List.range count).flatMap (frameStatements profile)) 0
+
 /-- The verifier of a proof: of a tag, a claim and the bytes of a proof. The proof is checked
 to be chunks end to end before any hash; the line starts with the frame of the root and the
-frame of the input, which is the frame of the tag and the frame of the claim's bytes in the
-format of its type; the hearing program runs under the package from the proof, the line and a
-closed block; bytes left unread are a rejection; then the decision runs on the claim and the
+frame of the input, which is the frame of the tag, the frame of the frames of the instance's
+naturals (from the slot of the naturals) and the frame of the claim's bytes in the format of
+its type; the hearing program runs under the package from the proof, the line and a closed
+block; bytes left unread are a rejection; then the decision runs on the claim and the
 transcript. -/
 def lineVerifier (root : ByteArray) (profile width capacity : Nat) : Def where
   vocabulary := vocabulary width capacity
   families := [⟨0, .data⟩, ⟨0, .any⟩, ⟨0, .any⟩]
   interfaces := [.queries]
-  slots := [hearingSlot, decisionSlot]
+  slots := [hearingSlot, decisionSlot, naturalsSlot]
   packages := [(linePackage width capacity).signature]
   signature := ⟨0, [.bytes, claim, .bytes], output, ⟨[(hash width capacity).key], [.direct 0]⟩⟩
   body := .mk [
@@ -224,33 +252,39 @@ def lineVerifier (root : ByteArray) (profile width capacity : Nat) : Def where
       .compute .bytes (.bytes root),
       .compute .bytes (.function Core.formatWrite.key ⟨[.literal profile], [.bytes]⟩ [0]),
       .compute .bytes (.function Core.formatWrite.key ⟨[.literal profile], [.bytes]⟩ [5]),
-      .compute .bytes (.function Core.formatWrite.key ⟨[.literal profile], [claim]⟩ [5]),
+      .call .bytes 2 [] [],
       .compute .bytes (.function Core.formatWrite.key ⟨[.literal profile], [.bytes]⟩ [0]),
-      .compute .bytes (.function concat.key noStatics [2, 0]),
+      .compute .bytes (.function Core.formatWrite.key ⟨[.literal profile], [claim]⟩ [7]),
       .compute .bytes (.function Core.formatWrite.key ⟨[.literal profile], [.bytes]⟩ [0]),
-      .compute .bytes (.function concat.key noStatics [5, 0]),
+      .compute .bytes (.function concat.key noStatics [4, 2]),
+      .compute .bytes (.function concat.key noStatics [0, 1]),
+      .compute .bytes (.function Core.formatWrite.key ⟨[.literal profile], [.bytes]⟩ [0]),
+      .compute .bytes (.function concat.key noStatics [8, 0]),
       .compute Core.unit (.tuple []),
       .compute (blockType width capacity) (.inject 0 0),
-      .compute (stateType width capacity) (.tuple [11, 2, 0]),
+      .compute (stateType width capacity) (.tuple [14, 2, 0]),
       .run (.tuple [transcript, stateType width capacity])
-        (.mk [.call transcript 0 [] [13]] 0) 0 [.literal profile] [] 0,
+        (.mk [.call transcript 0 [] [16]] 0) 0 [.literal profile] [] 0,
       .compute transcript (.project 0 0),
       .compute (stateType width capacity) (.project 1 1),
       .compute .bytes (.project 0 0),
       .compute .bytes (.bytes ByteArray.empty),
       .compute .bool (.function same.key noStatics [1, 0]),
       .branch output .boolean 0 [ending .reject output,
-        .mk [.call output 1 [] [19, 4]] 0]] 0]] 0
+        .mk [.call output 1 [] [22, 4]] 0]] 0]] 0
 
 /-- The verifier in hand at a root: the wrapper with the hearing program and the decision of a
-description, each given the instance's naturals, and the package of the line. `naturals` is
-the number of the description's naturals, `families` the claim's type, the transcript's and the
-output's, and `queries` what the decision may ask. -/
+description, each given the instance's naturals, the code of the frames of the naturals at
+them, and the package of the line. `naturals` is the number of the description's naturals,
+`families` the claim's type, the transcript's and the output's, and `queries` what the
+decision may ask. -/
 def lineInstance (root : ByteArray) (profile width capacity : Nat) (hearing decision : Resolved)
     (naturals : Nat) (families : List Ty) (queries : List OperationKey) : Resolved :=
   .mk (lineVerifier root profile width capacity) naturals families [queries]
     [(hearing, (List.range naturals).map Size.parameter),
-      (decision, (List.range naturals).map Size.parameter)]
+      (decision, (List.range naturals).map Size.parameter),
+      (.mk (naturalsCode profile width capacity naturals) 0 [] [] [] [],
+        (List.range naturals).map Size.parameter)]
     [(.mk (linePackage width capacity) 0 [] [] [] [], [])]
 
 end

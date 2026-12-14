@@ -24,10 +24,9 @@ The record of soundness is written over universal values, with the program's hea
 closed form at any reader; the decision asks nothing at any transcript, ill-typed ones too;
 the coins are drawn by the uniform sampler of every coin type from the library's sampling;
 and the bias of a slot is the open statement of slots at the ratio one. The root of the line
-is computed from what the wrapper links, under a writer of code that writes every code alike.
-The conclusion rests on four open statements: the step of `coin` in the law of the line
-package, the world's answer to a cell of the line, the bias of a slot, and the draw of slots
-within a ratio.
+is computed from what the wrapper links, with the canonical bytes of code in hand. The
+conclusion rests on three open statements: the step of `coin` in the law of the line
+package, the bias of a slot, and the draw of slots within a ratio.
 
 The controls: the stated error at no query is one half, the chance with which a player with
 no query wins against the interaction at the false claim; and the decision of the run, which
@@ -108,16 +107,12 @@ def decisionR : Resolved := .mk claimDecision 0 [] [] [] []
 def relationR : Resolved := .mk relation 0 [] [] [] []
 def proveR : Resolved := .mk prove 0 [] [] [] []
 
-/-- The writer of code in hand that the root of the line is computed with in this test: it
-writes every code alike. The goal holds at every writer, an injective one or not. -/
-def writer : Resolved → List UInt8 := fun _ => [0]
-
 /-- The purpose of the scheme, in the root of its line. -/
 def purpose : List UInt8 := [1]
 
 /-- The verifier: the wrapper of the line at one slot of one byte, profile zero. -/
 def verify : Resolved :=
-  lineEntry writer purpose 0 1 1 hearingR decisionR 0 [.bool, heardType, Core.unit] []
+  lineEntry purpose 0 1 1 hearingR decisionR 0 [.bool, heardType, Core.unit] []
 
 /-- Soundness, with the error of a guess of the coin at each line asked and at the proof. -/
 def goal : Goal Resolved where
@@ -574,7 +569,7 @@ theorem goalHolds : GoalStatement table.model scheme ⟨0, Nat.zero_lt_one⟩ :=
   let : ∀ type, SampleableType (CoinOf table.model.interpretation type) := coins
   exact goal_of_line table QuodLibraryTests.Transport.Spec.found rfl installed
     (List.mem_singleton_self _) 1 le_rfl each scheme ⟨0, Nat.zero_lt_one⟩ rfl rfl
-    (claim := .bool) (witness := .tuple []) inputs writer purpose 0 hearingR decisionR .bool
+    (claim := .bool) (witness := .tuple []) inputs purpose 0 hearingR decisionR .bool
     heardType Core.unit rfl rfl written only total decides
     (fun stated => stated = true) sound 1 atMost (1 / 2) (fun _ _ => le_rfl) related stated
 
@@ -741,5 +736,58 @@ noncomputable example : RoundByRound (valueInteraction L hearingR coinDecisionR 
       (Backward.unit (Val L.carrier) Coins (CoinOf L) (El L.carrier .bool))
       (fun _ _ => (1 : ENNReal) / 2) :=
   soundFor coinDecisionR coin_rejects
+
+/-! ## The world's answer to a cell
+
+The world's answer to a cell (`lineTable_answers`) at the table of the tests, and its control
+with no use of it: the cell of a root and an input with no chunk heard, asked of the world
+whose cache holds a seed there, is answered with that seed, a literal; asked again from the
+state that the first ask left, it is answered alike, with no draw. A cache that holds another
+seed at the cell gives the other seed. -/
+
+/-- The cell of the root `[7]`, the input `[1]` and no chunk heard. -/
+def askedCell : List UInt8 := addressCell [7] [1] []
+
+/-- A seed of one slot of one byte. -/
+def seedOf (byte : Fin 256) : Seed 1 1 := fun _ _ => byte
+
+/-- A cache that holds the seed of one byte at the cell. -/
+def held (byte : Fin 256) : (ByteArray →ₒ Seed 1 1).QueryCache :=
+  (∅ : (ByteArray →ₒ Seed 1 1).QueryCache).cacheQuery ⟨askedCell.toArray⟩ (seedOf byte)
+
+/-- The cell asked of the world of the table. -/
+def askCell : StateT table.model.world.State ProbComp (Except Ending (Seed 1 1)) :=
+  Execution.run table.model.services (lineCell table.model.interpretation
+    (hash_admitted QuodLibraryTests.Transport.Spec.found) [7] [1] [])
+
+/-- The byte of the one slot of a seed that a world answers. -/
+def byteOf : Except Ending (Seed 1 1) → Option Nat
+  | .ok seed => some (seed 0 0).val
+  | .error _ => none
+
+/-- Two asks of the cell from the state of a cache, the second from the state that the first
+left: the bytes of the two answers. -/
+def askedTwice (cache : (ByteArray →ₒ Seed 1 1).QueryCache) : ProbComp (Option Nat × Option Nat) :=
+  do
+    let (first, left) ← askCell.run (table.state cache)
+    let (second, _) ← askCell.run left
+    return (byteOf first, byteOf second)
+
+/-- The value of a computation that draws nothing; none where it draws. -/
+def settled {α : Type} : ProbComp α → Option α
+  | .pure value => some value
+  | .liftBind _ _ => none
+
+example : askedCell = [1, 7, 1, 1] := by decide
+example : settled (askedTwice (held 5)) = some (some 5, some 5) := by decide +kernel
+example : settled (askedTwice (held 9)) = some (some 9, some 9) := by decide +kernel
+
+/-- The theorem at the table of the tests, the cell and the cache of the control: the world
+answers as the random function at the cell's bytes from the cache. -/
+example : askCell.run (table.state (held 5)) =
+    (fun answer => (Except.ok answer.1, table.state answer.2)) <$>
+      ((ByteArray →ₒ Seed 1 1).randomOracle ⟨askedCell.toArray⟩).run (held 5) :=
+  lineTable_answers table QuodLibraryTests.Transport.Spec.found rfl installed
+    (hash_admitted QuodLibraryTests.Transport.Spec.found) [7] [1] [] (held 5)
 
 end QuodLibraryTests.Transport.Line

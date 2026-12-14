@@ -1,41 +1,45 @@
 module
 
 public import Quod.Datum.NatExpr
-public import Quod.Bytes.Frame
+public import Quod.Codec.Reader
 
 /-!
 # The canonical bytes of a natural that code computes
 
 A constructor is written as its tag, then its fields in order. The tags are fixed: a
-constructor that is added takes a new tag, and no tag is given a second meaning.
+constructor that is added takes a new tag, and no tag is given a second meaning. An expression
+is read back from its bytes (`NatExpr.read_write`).
 -/
 
 namespace Quod.Datum
 
-public section
+open Codec
+open Bytes (writeNatural)
 
-/-- A static expression after `out`. -/
-def NatExpr.write (out : ByteArray) : NatExpr → ByteArray
-  | .literal value => Bytes.writeNat (Bytes.writeNat out 0) value
-  | .parameter position => Bytes.writeNat (Bytes.writeNat out 1) position
-  | .index depth => Bytes.writeNat (Bytes.writeNat out 2) depth
-  | .add left right => right.write (left.write (Bytes.writeNat out 3))
-  | .sub left right => right.write (left.write (Bytes.writeNat out 4))
-  | .mul left right => right.write (left.write (Bytes.writeNat out 5))
-  | .div left right => right.write (left.write (Bytes.writeNat out 6))
-  | .pow base exponent => exponent.write (base.write (Bytes.writeNat out 7))
+@[expose] public section
+
+/-- The canonical bytes of a static expression. -/
+def NatExpr.write : NatExpr → List UInt8
+  | .literal value => writeNatural 0 ++ writeNatural value
+  | .parameter position => writeNatural 1 ++ writeNatural position
+  | .index depth => writeNatural 2 ++ writeNatural depth
+  | .add left right => writeNatural 3 ++ left.write ++ right.write
+  | .sub left right => writeNatural 4 ++ left.write ++ right.write
+  | .mul left right => writeNatural 5 ++ left.write ++ right.write
+  | .div left right => writeNatural 6 ++ left.write ++ right.write
+  | .pow base exponent => writeNatural 7 ++ base.write ++ exponent.write
 
 /-- A static expression that is nested at most `depth` deep. -/
-private def NatExpr.readWithin : (depth : Nat) → Bytes.Reader NatExpr
+def NatExpr.readWithin : (depth : Nat) → Reader NatExpr
   | 0 => throw .truncated
   | depth + 1 => do
-    let both (make : NatExpr → NatExpr → NatExpr) : Bytes.Reader NatExpr := do
+    let both (make : NatExpr → NatExpr → NatExpr) : Reader NatExpr := do
       let left ← NatExpr.readWithin depth
       return make left (← NatExpr.readWithin depth)
-    match ← Bytes.readNat with
-    | 0 => .literal <$> Bytes.readNat
-    | 1 => .parameter <$> Bytes.readNat
-    | 2 => .index <$> Bytes.readNat
+    match ← natural with
+    | 0 => .literal <$> natural
+    | 1 => .parameter <$> natural
+    | 2 => .index <$> natural
     | 3 => both .add
     | 4 => both .sub
     | 5 => both .mul
@@ -44,8 +48,50 @@ private def NatExpr.readWithin : (depth : Nat) → Bytes.Reader NatExpr
     | tag => throw (.unknownTag "static expression" tag)
 
 /-- A static expression. An expression is nested less deep than it has bytes. -/
-def NatExpr.read : Bytes.Reader NatExpr := do
-  NatExpr.readWithin (← ReaderT.read).size
+def NatExpr.read : Reader NatExpr := do
+  NatExpr.readWithin (← get).length
+
+end
+
+public section
+
+theorem NatExpr.write_ne_nil (value : NatExpr) : value.write ≠ [] := by
+  cases value <;> simp [NatExpr.write, writeNatural_ne_nil]
+
+/-- An expression is read back from its bytes at any depth that its bytes are within. -/
+theorem NatExpr.readWithin_write :
+    (value : NatExpr) → (depth : Nat) → value.write.length ≤ depth → ∀ rest,
+      (NatExpr.readWithin depth).run (value.write ++ rest) = .ok (value, rest)
+  | value, 0, within, _ => absurd within (by
+      have := List.length_pos_iff.mpr (NatExpr.write_ne_nil value); omega)
+  | .literal _, depth + 1, _, rest => by
+    simp [NatExpr.readWithin, NatExpr.write, StateT.run_bind, natural_write, ok_bind]; rfl
+  | .parameter _, depth + 1, _, rest => by
+    simp [NatExpr.readWithin, NatExpr.write, StateT.run_bind, natural_write, ok_bind]; rfl
+  | .index _, depth + 1, _, rest => by
+    simp [NatExpr.readWithin, NatExpr.write, StateT.run_bind, natural_write, ok_bind]; rfl
+  | .add left right, depth + 1, within, rest
+  | .sub left right, depth + 1, within, rest
+  | .mul left right, depth + 1, within, rest
+  | .div left right, depth + 1, within, rest
+  | .pow left right, depth + 1, within, rest => by
+    simp only [NatExpr.write, List.length_append] at within
+    have := length_writeNatural_pos 3; have := length_writeNatural_pos 4
+    have := length_writeNatural_pos 5; have := length_writeNatural_pos 6
+    have := length_writeNatural_pos 7
+    simp only [NatExpr.readWithin, NatExpr.write, StateT.run_bind, List.append_assoc,
+      natural_write, ok_bind, NatExpr.readWithin_write left depth (by omega),
+      NatExpr.readWithin_write right depth (by omega)]
+    rfl
+
+/-- An expression is read back from its bytes, followed by any bytes. -/
+theorem NatExpr.read_write : ReadsBack NatExpr.read NatExpr.write := by
+  intro value rest
+  simp only [NatExpr.read, StateT.run_bind, StateT.run_get]
+  exact NatExpr.readWithin_write value _ (by simp) rest
+
+theorem NatExpr.write_injective : Function.Injective NatExpr.write :=
+  NatExpr.read_write.injective
 
 end
 

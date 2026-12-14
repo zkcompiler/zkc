@@ -84,11 +84,6 @@ def Demand.join (first second : Demand) : Demand :=
   { current := first.current.join second.current, each := first.each.join second.each,
     widest := max first.widest second.widest, runs := max first.runs second.runs }
 
-/-- The value of a size at naturals in a loop's indices; none where it is out of scope. -/
-def Size.at? (naturals indices : List Nat) (size : Size) : Option Nat :=
-  if size.wellScoped naturals.length indices.length then some (size.eval naturals indices)
-  else none
-
 /-- What a linked child's hearer does to the demand, at its naturals (the instance's, then the
 description's own); none where it does not stand at them. -/
 abbrev ChildDemand := List Nat → Demand → Option Demand

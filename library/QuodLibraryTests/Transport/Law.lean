@@ -44,7 +44,8 @@ example (root input : List UInt8) : ∃ handler, lineHandler W 1 1 0 = .ok handl
 example (arguments : ElAll W.carrier [.bytes, .bool, .bytes]) :
     meaning W (lineInstance root 0 1 1 (.mk hearing 0 [] [] [] []) (.mk decision 0 [] [] [] [])
         0 [.bool, heardType, Core.unit] []) [] (encodeAll W.carrier _ arguments) =
-      lineProcess W 0 install.admitted root.data.toList (lineInput W 0 .bool arguments.1 arguments.2.1)
+      lineProcess W 0 install.admitted root.data.toList
+        (lineInput W 0 [] .bool arguments.1 arguments.2.1)
         (meaning W (.mk hearing 0 [] [] [] []) [] [encode W.carrier .bool arguments.2.1])
         (fun transcript => meaning W (.mk decision 0 [] [] [] []) []
           [encode W.carrier .bool arguments.2.1, transcript])

@@ -50,7 +50,15 @@ example : ({ linePackage 1 1 with uses := ⟨[], []⟩ } : Package).check =
 -- Refused: a hearing program that may also say something.
 example : ({ lineVerifier ⟨#[7]⟩ 0 1 1 with
     slots := [⟨0, [claim], transcript, [Core.coin.key, Core.receive.key, Core.send.key]⟩,
-      decisionSlot] } : Def).check = .error (.role "interface") := by
+      decisionSlot, naturalsSlot] } : Def).check = .error (.role "interface") := by
+  decide +kernel
+
+-- The code of the frames of the naturals, at no natural and at three.
+example : (naturalsCode 0 1 1 0).check = .ok () := by decide +kernel
+example : (naturalsCode 0 1 1 3).check = .ok () := by decide +kernel
+-- Refused: the code of the frames of three naturals written as if it had two.
+example : ({ naturalsCode 0 1 1 3 with signature := ⟨2, [], .bytes, ⟨[], []⟩⟩ } : Def).check ≠
+    .ok () := by
   decide +kernel
 
 /-! ## The entry -/
@@ -82,6 +90,14 @@ def entryOf (interface : List OperationKey) : Resolved :=
 example : (entryOf [Core.coin.key, Core.receive.key]).checked (vocabulary 1 1) = true := by
   decide +kernel
 example : (entryOf [Core.receive.key]).checked (vocabulary 1 1) = true := by decide +kernel
+-- At two naturals of the instance: each filler is at them, the code of the frames of the
+-- naturals too.
+example : (lineInstance ⟨#[7]⟩ 0 1 1
+    (.mk { hearsOne [Core.receive.key] with signature := ⟨2, [.bool], .bool, [Core.receive.key]⟩ }
+      0 [] [] [] [])
+    (.mk { accepts with signature := ⟨2, [.bool, .bool], Core.unit, ⟨[], []⟩⟩ } 0 [] [] [] []) 2
+    [.bool, .bool, Core.unit] []).checked (vocabulary 1 1) = true := by
+  decide +kernel
 -- Refused: a hearing program that may also say something fills no slot of the wrapper.
 example : (entryOf [Core.receive.key, Core.send.key]).checked (vocabulary 1 1) = false := by
   decide +kernel

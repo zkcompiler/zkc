@@ -17,8 +17,9 @@ line, and a run is read with no probability: a handler answers the hash by that 
 notes each line it is asked at, and an exit ends the run.
 
 The reader's side is the other side of the wrapper's equation (`lineProcess`): the guard, the
-hearing program run under the line's reader at the root and the input of the tag and the
-claim, the check of bytes left, and the decision, run against the same fixed function. The
+hearing program run under the line's reader at the root and the input of the tag, the
+naturals and the claim, the check of bytes left, and the decision, run against the same fixed
+function. The
 theory's side is the reader of frames of chunks behind its guard, with the cell of a block at
 the cell of the root, the input and the chunks heard before the block, answered by the same
 function and noted the same way, on the hearing of the program read over chunks (`hearingOfBy`
@@ -28,7 +29,8 @@ at `chunkReader`), with the coins of a block drawn from the slots of the seed (`
 On each proof the three give the same outcome and ask the same lines in the same order, but
 for a program that stops: the verifier in code and the reader stop, and the theory, whose
 hearing is strict, rejects. A seed with no slot is a coin that misses: the block asks its cell
-and draws no coin, and all three reject. -/
+and draws no coin, and all three reject. One verifier at two lists of naturals, on one tag,
+claim and proof, asks two different cells. -/
 
 namespace QuodLibraryTests.Transport.Run
 
@@ -104,11 +106,11 @@ def runFixed (offset capacity : Nat) {α : Type} : Process I α → Logged (Exce
 
 /-! ## The theory's side -/
 
-/-- The cell of a block: the fixed function at the cell of the root, the input of the tag and
-the claim's bytes, and the chunks heard before, noted. -/
+/-- The cell of a block: the fixed function at the cell of the root, the input of the tag, no
+natural and the claim's bytes, and the chunks heard before, noted. -/
 def cell (offset capacity : Nat) (claimBytes : List UInt8) (before : List (List UInt8)) :
     Logged (Seed 1 capacity) := do
-  let line := addressCell root.data.toList (taggedInput tag.data.toList claimBytes) before
+  let line := addressCell root.data.toList (taggedInput tag.data.toList [] claimBytes) before
   modify (· ++ [line])
   pure (fixed offset capacity line)
 
@@ -140,7 +142,7 @@ def readAt (at_ : ByteArray) (offset : Nat) (verdict : Def) (capacity : Nat)
     (admitted : admits v (hash 1 capacity) [] [] = true) (program : Def) (claim : Bool)
     (proof : List UInt8) : Logged (Except Ending (Val I.carrier)) :=
   runFixed I offset capacity (lineProcess I 0 admitted at_.data.toList
-    (lineInput I 0 .bool tag claim) (meaning I (.mk program 0 [] [] [] []) [] [.bool claim])
+    (lineInput I 0 [] .bool tag claim) (meaning I (.mk program 0 [] [] [] []) [] [.bool claim])
     (fun heard => meaning I (.mk verdict 0 [] [] [] []) [] [.bool claim, heard]) proof)
 
 /-- What the line's reader gives at the root of the verifier in code. -/
@@ -161,17 +163,17 @@ abbrev E := empty.interpretation
 theorem admittedW : admits (vocabulary 1 1) (hash 1 1) [] [] = true := by decide +kernel
 theorem admittedE : admits (vocabulary 1 0) (hash 1 0) [] [] = true := by decide +kernel
 
-/-- The cell of the root, the input of the tag and the claim's bytes, and the chunks heard
-before a block. -/
+/-- The cell of the root, the input of the tag, no natural and the claim's bytes, and the
+chunks heard before a block. -/
 def lineOf (claim : Bool) (before : List (List UInt8)) : List UInt8 :=
-  addressCell [7] (taggedInput [9, 8] [if claim then 1 else 0]) before
+  addressCell [7] (taggedInput [9, 7] [] [if claim then 1 else 0]) before
 
--- The cell is the frame of the root, the frame of the input, which is the frames of the tag and
--- the claim's bytes, and the frames of the chunks heard. The coin of the one block: the sum of
--- the bytes of the line is odd under the claim false and even under the claim true, so the coin
--- is true under the first and false under the second.
-example : lineOf false [[1]] = [1, 7, 5, 2, 9, 8, 1, 0, 1, 1] ∧
-    lineOf true [[1]] = [1, 7, 5, 2, 9, 8, 1, 1, 1, 1] := by
+-- The cell is the frame of the root, the frame of the input, which is the frames of the tag, of
+-- the naturals (none) and of the claim's bytes, and the frames of the chunks heard. The coin of
+-- the one block: the sum of the bytes of the line is odd under the claim false and even under
+-- the claim true, so the coin is true under the first and false under the second.
+example : lineOf false [[1]] = [1, 7, 6, 2, 9, 7, 0, 1, 0, 1, 1] ∧
+    lineOf true [[1]] = [1, 7, 6, 2, 9, 7, 0, 1, 1, 1, 1] := by
   decide
 
 /-! ### A well-formed proof that is accepted, on each branch of the coin -/
@@ -368,8 +370,8 @@ def stepSeen (run : Logged (Except Ending (Val W.carrier × Val W.carrier))) : S
       | _ => none), stateView state, asked⟩
   | .error which => ⟨some which, none, none, asked⟩
 
-/-- The input of the tag and a claim. -/
-def inputOf (claim : Bool) : List UInt8 := lineInput W 0 .bool tag claim
+/-- The input of the tag, no natural and a claim. -/
+def inputOf (claim : Bool) : List UInt8 := lineInput W 0 [] .bool tag claim
 
 /-- An answer of a step in the universal form. -/
 def universal {σ : Type} (operation : Operation W) (answer : El W.carrier operation.reply × σ) :
@@ -540,5 +542,35 @@ example : EndsByVerdict (meaning W (.mk hearing 0 [] [] [] []) [] [.bool false])
   refine Bool.forall_bool.mpr ⟨trivial, ?_⟩
   intro second
   trivial
+
+/-! ## Two lists of naturals
+
+The verifier of the tests at one natural: the hearing program and the decision each take it as
+their own and run at none. At two lists of naturals and one tag, claim and proof, the verifier
+in code asks two different cells, each the cell of the root, the input of the tag, its naturals
+and the claim's bytes, and the chunk heard. -/
+
+/-- The verifier of the tests at one natural. -/
+def oneNatural : Resolved :=
+  lineInstance root 0 1 1 (.mk hearing 1 [] [] [] []) (.mk decision 1 [] [] [] []) 1
+    [.bool, heardType, Core.unit] []
+
+/-- The run of the verifier at one natural, on the tag, the claim true and one chunk. -/
+def runAt (naturals : List Nat) : Option Ending × List (List UInt8) :=
+  seen W (runFixed W 0 1 (meaning W oneNatural naturals
+    [.bytes tag, .bool true, .bytes ⟨#[1, 1]⟩]))
+
+example : oneNatural.checked (vocabulary 1 1) = true := by decide +kernel
+example : (runAt [1]).2 = [addressCell root.data.toList (taggedInput tag.data.toList [1] [1])
+    [[1]]] := by
+  decide +kernel
+example : (runAt [2]).2 = [addressCell root.data.toList (taggedInput tag.data.toList [2] [1])
+    [[1]]] := by
+  decide +kernel
+example : (runAt [1]).2 ≠ (runAt [2]).2 := by decide +kernel
+-- By the theorem, at every tag, claim and chunks heard.
+example (key key' : (List UInt8 × Bool) × List (List UInt8)) :
+    taggedLine W root 0 [1] .bool key ≠ taggedLine W root 0 [2] .bool key' :=
+  taggedLine_naturals W root 0 (by decide) .bool key key'
 
 end QuodLibraryTests.Transport.Run

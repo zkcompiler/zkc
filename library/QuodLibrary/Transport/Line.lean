@@ -5,6 +5,7 @@ public import QuodLibrary.Transport.Spec
 public import Demonstrandum.Bridge.Line
 public import Demonstrandum.Bridge.Transport
 public import QuodLibrary.Transport.Law
+import Demonstrandum.Bridge.RandomOracle
 
 /-!
 # The goal of a verifier deployed over the line
@@ -22,8 +23,9 @@ primitive coin type (`Demonstrandum.slotCoin_within`) and not stated for one wit
 
 The claim of the line is the tag with the claim, and the record is carried to it through the
 second projection (`Demonstrandum.RoundByRound.comap`). The line is written injectively: the
-cell of a block is the frame of the root, the frame of the input of the tag and the claim's
-bytes, and the frames of the chunks heard (`Demonstrandum.taggedLine`).
+cell of a block is the frame of the root, the frame of the input of the tag, the naturals of the
+instance and the claim's bytes, and the frames of the chunks heard
+(`Demonstrandum.taggedLine`).
 
 The steps are these. What an installation of the unit in the library's own table gives is one
 structure (`LineTable`), proved once (`lineTable_installs`). The record over values is a record
@@ -36,7 +38,7 @@ of the verifier's run then gives the goal.
 
 SKELETON: the composition is real and rests on bodies that are owed: the step of `coin` in the
 law of the line package, in `QuodLibrary.Transport.Law`, on which the wrapper's equation rests;
-the world's answer to a cell, here; and the bias of a block of slots, in the theory of slots. Owed and not stated: the
+and the bias of a block of slots, in the theory of slots. Owed and not stated: the
 same for completeness, which needs the package of the sender; and a format of proofs other than
 chunks by length.
 -/
@@ -98,14 +100,52 @@ theorem isChunked_eq (bytes : List UInt8) :
       | none => rfl
       | some read => simp [ih]
 
-set_option warn.sorry false in
+/-- The world of an oracle table answers the hash at a line as the random function at the
+line's bytes, where the hash is one of the table's ports and the port reads the line off the
+operation: the hash reaches the port of the table's one service, whose answer is the random
+function at the bytes that the port reads, cast to the seed and back. -/
+private theorem hash_answer (a : OracleTable v ByteArray (Seed width capacity))
+    (installed : a.assembly.valid = true)
+    (admitted : admits v (hash width capacity) [] [] = true) (line : List UInt8)
+    (paid : within (a.ports.map (·.operation)) (hashAt a.model.interpretation admitted line) = true)
+    (projected : (a.port.project ⟨hashAt a.model.interpretation admitted line, paid⟩).val =
+      ⟨line.toArray⟩)
+    (cache : (ByteArray →ₒ Seed width capacity).QueryCache) :
+    (Execution.run a.model.services
+        ((fun reply =>
+            cast (seed_values a.model.interpretation.carrier width capacity [] []).symm reply) <$>
+          perform (hashAt a.model.interpretation admitted line))).run (a.state cache) =
+      (fun answer => (Except.ok answer.1, a.state answer.2)) <$>
+        ((ByteArray →ₒ Seed width capacity).randomOracle ⟨line.toArray⟩).run cache := by
+  let ref : Ideal.Reference a.service.install a.model.ideals := .here []
+  have provided :
+      within a.model.serviceKeys (hashAt a.model.interpretation admitted line) = true := by
+    have deep := ref.provided _ paid
+    simp only [within, Model.serviceKeys, List.contains_append, Bool.or_eq_true] at deep ⊢
+    exact Or.inr (Or.inr (Or.inr deep))
+  have ordinary : within (storeKeys v) (hashAt a.model.interpretation admitted line) = false := by
+    refine Bool.eq_false_iff.mpr fun hit => ?_
+    simp only [within, storeKeys, hashAt, List.contains_iff_mem, List.mem_flatMap,
+      List.mem_cons, List.not_mem_nil, or_false] at hit
+    obtain ⟨kind, -, same | same⟩ := hit <;> cases same
+  change (Execution.run a.model.services (perform (hashAt a.model.interpretation admitted line) >>=
+      fun reply => pure (cast (seed_values a.model.interpretation.carrier width capacity [] []).symm
+        reply))).run (a.state cache) = _
+  rw [Execution.run_service_bind _ _ ordinary provided]
+  simp only [Execution.run_pure]
+  erw [StateT.run_bind, Assembly.service_step installed ref _ provided paid [] []
+    (a.service.install.single cache), a.port.answer ⟨_, paid⟩ cache]
+  simp only [map_eq_bind_pure_comp]
+  erw [projected, map_eq_bind_pure_comp, bind_assoc, bind_assoc]
+  congr 1
+  funext result
+  erw [Function.comp_apply, pure_bind, Function.comp_apply, pure_bind, StateT.run_pure,
+    cast_cast, cast_eq]
+  rfl
+
 /-- The world of the library's table answers the hash at the cell of a line as the random
 function at the cell's bytes, from the state of a cache, with the state of the world the state
-of the cache that the random function leaves.
-
-HOLE(line.table): the hash performed by code reaches the port of the table's one service
-(`Assembly.service_step`), whose answer is the random function at the bytes that the port
-reads off the operation (`Ideal.Port.answer`), cast to the seed and back. -/
+of the cache that the random function leaves. -/
 theorem lineTable_answers (a : OracleTable v ByteArray (Seed width capacity))
     (found : v.operationInScope? (hash width capacity).key = some (hash width capacity))
     (line : a = lineTable a.library a.sampling a.name a.charge found)
@@ -116,7 +156,11 @@ theorem lineTable_answers (a : OracleTable v ByteArray (Seed width capacity))
         (a.state cache) =
       (fun answer => (Except.ok answer.1, a.state answer.2)) <$>
         ((ByteArray →ₒ Seed width capacity).randomOracle
-          ⟨(addressCell root input before).toArray⟩).run cache := sorry
+          ⟨(addressCell root input before).toArray⟩).run cache := by
+  obtain ⟨library, sampling, name, charge, ports, answering⟩ := a
+  dsimp only [lineTable] at line
+  cases line
+  exact hash_answer _ installed admitted _ (by simp [within, hashAt, port]) rfl cache
 
 /-- The library of a valid assembly holds the vocabulary of each of its units. -/
 theorem holds_of_supplied (a : OracleTable v ByteArray (Seed width capacity))
@@ -240,7 +284,7 @@ theorem lineEntry_reads (a : OracleTable v ByteArray (Seed width capacity))
       (hearing : Hearing Message (CoinTypeOf v) (CoinOf a.model.interpretation) Transcript),
       hearing.atCoin = true →
         DrawWithin (lineDraw a.model.interpretation width capacity) ratio hearing)
-    (code : Resolved → List UInt8) (purpose : List UInt8) (profile : Nat)
+    (purpose : List UInt8) (profile : Nat)
     (hearing decision : Resolved) (naturals : List Nat)
     (claimType transcriptType outputType : Ty) (claim : GroundTy)
     (typed : claim = claimType.eval naturals [] [])
@@ -257,7 +301,7 @@ theorem lineEntry_reads (a : OracleTable v ByteArray (Seed width capacity))
     (given : ElAll a.model.interpretation.carrier [.bytes, claim, .bytes])
     (cache : (ByteArray →ₒ Seed width capacity).QueryCache) :
     (notRejected <$> a.model.runs
-        (lineEntry code purpose profile width capacity hearing decision naturals.length
+        (lineEntry purpose profile width capacity hearing decision naturals.length
           [claimType, transcriptType, outputType] []) naturals
         (encodeAll a.model.interpretation.carrier _ given)).run' (a.state cache) =
       lineAccepts
@@ -265,17 +309,17 @@ theorem lineEntry_reads (a : OracleTable v ByteArray (Seed width capacity))
           claim).comap Prod.snd)
         ⟨Seed width capacity, lineDraw a.model.interpretation width capacity, ratio, within⟩
         (taggedLine a.model.interpretation
-          (lineRoot code purpose profile width capacity hearing decision naturals.length
+          (lineRoot purpose profile width capacity hearing decision naturals.length
             [claimType, transcriptType, outputType] [])
-          profile claim)
+          profile naturals claim)
         (taggedRead a.model.interpretation claim given) cache := by
   classical
   have process := lineInstance_world a.model table.installation
-    (lineRoot code purpose profile width capacity hearing decision naturals.length
+    (lineRoot purpose profile width capacity hearing decision naturals.length
       [claimType, transcriptType, outputType] [])
     profile hearing decision naturals claimType transcriptType outputType [] claim typed given
-  rw [show lineEntry code purpose profile width capacity hearing decision naturals.length
-      [claimType, transcriptType, outputType] [] = lineInstance (lineRoot code purpose profile
+  rw [show lineEntry purpose profile width capacity hearing decision naturals.length
+      [claimType, transcriptType, outputType] [] = lineInstance (lineRoot purpose profile
         width capacity hearing decision naturals.length [claimType, transcriptType, outputType] [])
         profile width capacity hearing decision naturals.length
         [claimType, transcriptType, outputType] [] from rfl, process,
@@ -293,13 +337,14 @@ theorem lineEntry_reads (a : OracleTable v ByteArray (Seed width capacity))
       Execution.run_bind]
     have replayed := run_replay (a.state)
       (lineCell a.model.interpretation table.installation.admitted
-        (lineRoot code purpose profile width capacity hearing decision naturals.length
+        (lineRoot purpose profile width capacity hearing decision naturals.length
           [claimType, transcriptType, outputType] []).data.toList
-        (lineInput a.model.interpretation profile claim given.1 given.2.1))
+        (lineInput a.model.interpretation profile naturals claim given.1 given.2.1))
       (fun before => (ByteArray →ₒ Seed width capacity).randomOracle
-        ⟨(addressCell (lineRoot code purpose profile width capacity hearing decision
+        ⟨(addressCell (lineRoot purpose profile width capacity hearing decision
           naturals.length [claimType, transcriptType, outputType] []).data.toList
-          (lineInput a.model.interpretation profile claim given.1 given.2.1) before).toArray⟩)
+          (lineInput a.model.interpretation profile naturals claim given.1 given.2.1)
+          before).toArray⟩)
       (fun before state => table.answers _ _ before state)
       (lineDraw a.model.interpretation width capacity)
       (hearingOfBy a.model.interpretation (chunkReader a.model.interpretation profile)
@@ -340,9 +385,9 @@ theorem goal_of_line (a : OracleTable v ByteArray (Seed width capacity))
     (alone : scheme.goals[position].reductions = [])
     {claim witness : GroundTy}
     (inputs : soundnessInputs scheme scheme.goals[position] = some ⟨claim, .bytes, witness⟩)
-    (code : Resolved → List UInt8) (purpose : List UInt8) (profile : Nat)
+    (purpose : List UInt8) (profile : Nat)
     (hearing decision : Resolved) (claimType transcriptType outputType : Ty)
-    (wrapped : scheme.verify = lineEntry code purpose profile width capacity hearing decision
+    (wrapped : scheme.verify = lineEntry purpose profile width capacity hearing decision
       scheme.naturals.length [claimType, transcriptType, outputType] [])
     (typed : claim = claimType.eval scheme.naturals [] [])
     (written : Function.Injective (writeValue a.model.interpretation.formats profile claim))
@@ -397,16 +442,16 @@ theorem goal_of_line (a : OracleTable v ByteArray (Seed width capacity))
     blocks (fun tagged => (reads tagged.2).blocksAtMost (atMost tagged.2))
     largest (fun tagged path => readingError_le reads below tagged.2 path)
     (taggedLine a.model.interpretation
-      (lineRoot code purpose profile width capacity hearing decision scheme.naturals.length
-        [claimType, transcriptType, outputType] []) profile claim)
-    (taggedLine_injective a.model.interpretation _ profile claim written)
+      (lineRoot purpose profile width capacity hearing decision scheme.naturals.length
+        [claimType, transcriptType, outputType] []) profile scheme.naturals claim)
+    (taggedLine_injective a.model.interpretation _ profile scheme.naturals claim written)
     (taggedRead a.model.interpretation claim) (fun given => related given.2.1) ?_ stated
   intro given cache
   rw [wrapped]
   exact lineEntry_reads a (lineTable_installs a found line installed supplied) (ratio ^ capacity)
     (Drawing.slots (Fin width → Fin 256) capacity (slotCoin a.model.interpretation width) ratio
       one each).within
-    code purpose profile hearing decision scheme.naturals claimType transcriptType outputType
+    purpose profile hearing decision scheme.naturals claimType transcriptType outputType
     claim typed only total decides given cache
 
 end

@@ -532,6 +532,14 @@ termination_by structural atom => atom
 
 end
 
+/-- The value of a size at the natural parameters `naturals` and the public naturals
+`indices`, where every position of it is in range; none where one is not. This is the one
+reading of a size that code is given: the demand of a description reads it, and the meaning of
+code reads a size that has none as a fault. -/
+def Size.at? (naturals indices : List Nat) (size : Size) : Option Nat :=
+  if size.wellScoped naturals.length indices.length then some (size.eval naturals indices)
+  else none
+
 end
 
 end Quod.Datum
