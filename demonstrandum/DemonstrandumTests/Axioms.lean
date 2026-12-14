@@ -27,10 +27,12 @@ import Demonstrandum.Theory.Transport.Stream
 import Demonstrandum.Statement.Model
 import Demonstrandum.Statement.Ownership
 import Demonstrandum.Statement.Selection
+import Demonstrandum.Statement.Registry
 import Demonstrandum.Statement.Ideal.RandomOracle
 import Demonstrandum.Bridge.RandomOracle
 import Demonstrandum.Bridge.OracleTable
 import Demonstrandum.Bridge.Restoration
+import Demonstrandum.Bridge.Restrict
 import Demonstrandum.Bridge.Line
 import Demonstrandum.Bridge.Chunks
 import Demonstrandum.Bridge.Selection
@@ -125,6 +127,7 @@ import Quod.Description.Linked
 import Quod.Description.Packing
 import Quod.Description.Program
 import Quod.Description.Project
+import Quod.Description.Role
 import Quod.Description.Scope
 import Quod.Description.Shape
 import Quod.Description.Transcript

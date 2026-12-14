@@ -85,6 +85,7 @@ and no other; a proof is never published.
 | `Quod.Datum.Check.Code` | the check of a definition and of a package, which is the typing of their code, and whether code in hand is checked in a vocabulary with every filler under it, which is the one premise of the law of checked code |
 | `Quod.Description.Typing` | the joint environment, type and holders of each value, permissions of steps and their roles, and checking child calls |
 | `Quod.Description.Check` | joint typing followed by checks of generated code, and the separate public-coin condition |
+| `Quod.Description.Role` | a role's program that holds only the slots and packages that its code reaches, renamed to their positions among those kept |
 
 The folders of `Quod`, each importing only the ones above it:
 
@@ -159,6 +160,7 @@ The folders of `Quod`, each importing only the ones above it:
 | `Demonstrandum.Statement.Selection` | installation of the approved entries and selection by names at a scheme and goal position |
 | `Demonstrandum.Statement.Games` | the games of the properties over the code that a scheme holds: soundness and completeness, with what a player asks and how an end with no verdict is read |
 | `Demonstrandum.Statement.GoalStatement` | the statement of a goal of a scheme |
+| `Demonstrandum.Statement.Registry` | a request whose names of units carry their arguments, a registry from such a request to a set of whole models, and the statement of a goal at every model of the set |
 | `Demonstrandum.Theory.Interaction` | a public-coin interaction as a hearing process over any heard values and coin types, a path, the drawing of a block's coins from one seed with its ratio, the two readings of an end with no result, and the round-by-round notion with the backward maps of knowledge |
 | `Demonstrandum.Theory.Interaction.Drawing` | drawing a single coin with the distribution of the corresponding sample |
 | `Demonstrandum.Theory.Interaction.Paths` | the lemmas of the values heard along a path: along a step that hears and one that draws, and along two paths in sequence |
@@ -187,6 +189,7 @@ The folders of `Quod`, each importing only the ones above it:
 | `Demonstrandum.Theory.Line.Route` | the route of a line, from the non-interactive game to state restoration, proved by carrying the first game onto the second |
 | `Demonstrandum.Theory.Oracle.Salt` | the round-by-round record of an ideal interaction at every salt, with the lemmas that neither the hearing process nor the decision reads a salt |
 | `Demonstrandum.Bridge.Goal` | the statement of a goal from a route of the game of its property |
+| `Demonstrandum.Bridge.Restrict` | the law that the restriction to what code reaches keeps the meaning of checked code, of a package and of a role's program |
 | `Demonstrandum.Bridge.OracleTable` | an installation with one random function as a datum: its model, the state of the model's world from a cache, and a player of the model's game carried onto a player over the random function within the same budget |
 | `Demonstrandum.Bridge.Restoration` | the bound of state restoration for a verifier in a model's world that is, at every input and cache, a protocol's replay from a table of cells |
 | `Demonstrandum.Theory.Transport.Frames` | a format of frames with its writer and parser, and the line of a root, a claim and the messages heard with every part framed, which is injective in all three |
