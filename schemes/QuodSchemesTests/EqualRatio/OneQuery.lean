@@ -20,17 +20,18 @@ variable (F : Type) [Field F] [DecidableEq F] [SampleableType F] [Fintype F]
 private abbrev publicOps := restrict (interpretation F) (within (model F).asked)
 private def first : (publicOps F).Domain := ⟨asks F 0 0 1 0 0 0, rfl⟩
 
-private def submission (u v : F) : (game F (Fintype.card F)).Output :=
-  (.empty, ((0 : F), (0 : F), u, v, ()), (((0 : F), (0 : F), ()), (0 : F), ()), ())
+private def submission (u v : F) : (game F).Output :=
+  (.empty, ((0 : F), (0 : F), u, v, ()), ((((0 : F), (0 : F), ()), (0 : F), ()), ()), ())
 
-noncomputable def strategy : (game F (Fintype.card F)).Player := fun _ =>
+noncomputable def strategy : (game F).Player := fun _ =>
   (fun c : F => if c = 0 then submission F 1 0 else submission F 0 1) <$>
     (liftM ((publicOps F).query (first F)) : OracleComp (publicOps F) F)
 
+omit [Fintype F] in
 theorem cost (budget : Budget) :
-    (game F (Fintype.card F)).within budget (strategy F) ↔ 0 < budget oracle := by
-  let entry := (game F (Fintype.card F)).classes[0]'(Nat.zero_lt_succ 0)
-  have single : (game F (Fintype.card F)).classes = [entry] := rfl
+    (game F).within budget (strategy F) ↔ 0 < budget oracle := by
+  let entry := (game F).classes[0]'(Nat.zero_lt_succ 0)
+  have single : (game F).classes = [entry] := rfl
   constructor
   · intro bounded
     have step := bounded () entry (by rw [single, List.mem_singleton])
@@ -46,9 +47,10 @@ theorem cost (budget : Budget) :
 
 private noncomputable def chance : ProbComp Bool := (fun c : F => decide (c = 0)) <$> ($ᵗ F)
 
+omit [Fintype F] in
 /-- The referee reuses the first draw exactly on the branch that submits the first claim. -/
 private theorem plays_once :
-    (game F (Fintype.card F)).advantage (strategy F) =
+    (game F).advantage (strategy F) =
       Pr{let won ← ($ᵗ F : ProbComp F) >>= fun c =>
         if c = 0 then pure true else chance F}[won = true] := by
   refine (Game.search_advantage _ _ _ _ _ (strategy F)).trans ?_
@@ -73,12 +75,12 @@ private theorem plays_once :
   by_cases zero : c = 0
   · subst c
     rw [ite_eq_left rfl, ite_eq_left rfl]
-    refine (referee_code F _ .empty 0 0 1 0 0 0 0 held).trans ?_
+    refine (referee_code F .empty 0 0 1 0 0 0 0 held).trans ?_
     have hit : held index = some 0 := by simp [held]
     erw [QueryImpl.withCaching_run_some _ hit]
     simp [Protocol.checks, Protocol.related]
   · rw [ite_eq_right zero, ite_eq_right zero]
-    refine (referee_code F _ .empty 0 0 0 1 0 0 0 held).trans ?_
+    refine (referee_code F .empty 0 0 0 1 0 0 0 held).trans ?_
     have miss : held (cellOf F ((0, 0, 0, 1), (0, 0))) = none := by
       simp [held, index, cellOf]
     erw [QueryImpl.withCaching_run_none _ miss, uniformSampleImpl_apply]
@@ -87,7 +89,7 @@ private theorem plays_once :
 /-- The probability for this strategy. It need not attain the one-query bound. -/
 theorem success :
     let p : ENNReal := 1 / Fintype.card F
-    (game F (Fintype.card F)).advantage (strategy F) = p + (1 - p) * p := by
+    (game F).advantage (strategy F) = p + (1 - p) * p := by
   rw [plays_once, prEvent_bind_ite, prEvent_not_eq_one_sub]
   have rate : Pr{let c ← ($ᵗ F : ProbComp F)}[c = 0] = 1 / Fintype.card F := by
     rw [SampleableType.prEvent_uniformSample_eq_singleton, one_div]

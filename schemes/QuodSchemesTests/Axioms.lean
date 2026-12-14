@@ -3,6 +3,7 @@ module
 import DemonstrandumTests.Support.RestsOn
 import QuodSchemes.EqualRatio.Datum
 import QuodSchemes.EqualRatio.Spec
+import QuodSchemes.EqualRatio.Generated
 import QuodSchemes.EqualRatio.Installation
 import QuodSchemes.EqualRatio.Protocol
 import QuodSchemes.EqualRatio.Code

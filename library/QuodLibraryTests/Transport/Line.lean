@@ -4,15 +4,22 @@ import QuodLibrary.Transport.Line
 import QuodLibraryTests.Transport.Spec
 import QuodLibraryTests.Transport.Programs
 import Demonstrandum.Bridge.Coins
-import Demonstrandum.Bridge.Selection
+import Demonstrandum.Bridge.Assembly
+import DemonstrandumTests.Support.Fixed
+import Quod.Datum.Equality
 import Demonstrandum.Semantics.Steps
 import Demonstrandum.Semantics.Branch
 import Demonstrandum.Semantics.Signature
 import Quod.Datum.Check.Code
 import VCVio.OracleComp.Constructions.SampleableType.Measure
 
-/-! The goal of soundness of a scheme deployed over the line, concluded by `goal_of_line` with
-every hypothesis discharged, and the statement of the goal at the assembly of the table.
+/-! The goal of soundness of a scheme whose verifier is the wrapper of the line, concluded from
+the reads of the wrapper with every hypothesis discharged, and the statement of the goal at the
+assembly of the table. The programs are written by hand, so the scheme's deployment gives the
+wrapper over them whatever its stage, and the proof takes the steps of `goal_of_line` after the
+generation: the record of the programs carried to the chunks, and the reads of the wrapper. Then
+a scheme whose programs are generated, the silent protocol deployed over the line, whose goal
+follows from `goal_of_line`.
 
 The library is the transport unit alone, one slot of one byte (`wide`, of the test of the
 meanings). A claim is a Boolean, and the claim `true` holds. The hearing program hears a guess, draws a Boolean
@@ -38,6 +45,7 @@ namespace QuodLibraryTests.Transport.Line
 
 open Demonstrandum Quod.Datum QuodLibrary.Transport OracleSpec OracleComp
 open QuodLibraryTests.Transport.Programs (heardType hearing decision claimDecision accept)
+open DemonstrandumTests (fixedScheme fixedScheme_verifier silentStage)
 
 /-! ## The library and the table of the line -/
 
@@ -117,20 +125,26 @@ def verify : Resolved :=
 /-- Soundness, with the error of a guess of the coin at each line asked and at the proof. -/
 def goal : Goal Resolved where
   property := Property.soundness
-  relation := relationR
   construction := none
   reductions := []
   error := .mul (.add (.count queries) (.ratio (.literal 1) (.literal 1)))
     (.ratio (.literal 1) (.literal 2))
 
-def scheme : Scheme Resolved := ⟨verify, proveR, none, [], [goal]⟩
+/-- The scheme: its deployment gives the wrapper over the programs written by hand. -/
+def scheme : CheckedScheme := fixedScheme (vocabulary 1 1) .bool verify proveR relationR [] [goal]
 
 example : relation.check = .ok () := by decide +kernel
 example : prove.check = .ok () := by decide +kernel
 
-theorem checked : scheme.verify.checked (vocabulary 1 1) = true := by decide +kernel
+theorem checked : verify.checked (vocabulary 1 1) = true := by decide +kernel
 
-theorem inputs : soundnessInputs scheme goal = some ⟨.bool, .bytes, .tuple []⟩ := rfl
+theorem admitted : scheme.admitted (vocabulary 1 1) = true := by decide +kernel
+
+theorem generated : scheme.verifier (vocabulary 1 1) = some verify :=
+  fixedScheme_verifier _ _ _ _ _ _ _ _ (by decide +kernel) (by decide +kernel)
+
+theorem inputs : scheme.inputs (vocabulary 1 1) = some ⟨.bool, .bytes, .tuple []⟩ := by
+  decide +kernel
 
 /-! ## The hearing program at any reader, in closed form -/
 
@@ -530,7 +544,7 @@ theorem stated (budget : Budget) :
     ∃ bound, errorAt scheme.naturals budget [] goal.error = some bound ∧
       ((budget table.charge + 1 : Nat) : ENNReal) * (1 ^ 1 * (1 / 2)) ≤ bound :=
   ⟨((budget queries : ENNReal) + (1 : ENNReal) / 1) * ((1 : ENNReal) / 2),
-    by simp [scheme, goal, errorAt, ratioTerms, NatExpr.eval?, queries], by
+    by simp [scheme, fixedScheme, goal, errorAt, ratioTerms, NatExpr.eval?, queries], by
       show ((budget queries + 1 : Nat) : ENNReal) * _ ≤ _
       simp⟩
 
@@ -564,20 +578,164 @@ theorem written : Function.Injective (writeValue L.formats 0 .bool) := by
   intro first second same
   cases first <;> cases second <;> first | rfl | simp [writeValue] at same
 
-/-- The goal of soundness of the scheme deployed over the line. -/
+/-- The goal of soundness of the scheme whose verifier is the wrapper of the line. -/
 theorem goalHolds : GoalStatement table.model scheme ⟨0, Nat.zero_lt_one⟩ := by
+  classical
   let : ∀ type, SampleableType (CoinOf table.model.interpretation type) := coins
-  exact goal_of_line table QuodLibraryTests.Transport.Spec.found rfl installed
-    (List.mem_singleton_self _) 1 le_rfl each scheme ⟨0, Nat.zero_lt_one⟩ rfl rfl
-    (claim := .bool) (witness := .tuple []) inputs purpose 0 hearingR decisionR .bool
-    heardType Core.unit rfl rfl written only total decides
-    (fun stated => stated = true) sound 1 atMost (1 / 2) (fun _ _ => le_rfl) related stated
+  have reads := fun stated => hearingOfBy_reads L (chunkReader L 0)
+    (meaning L hearingR [] [encode L.carrier .bool stated])
+  have record := RoundByRound.ofReads (first := valueInteraction L hearingR decisionR [] .bool)
+    (second := chunkInteraction L 0 hearingR decisionR [] .bool) reads
+    (fun _ _ _ accepted => accepted) sound
+  refine table.goal_of_reads (Drawing.slots (Fin 1 → Fin 256) 1 (slotCoin L 1) 1 le_rfl each)
+    installed scheme ⟨0, Nat.zero_lt_one⟩ rfl rfl rfl generated rfl inputs
+    ((chunkInteraction L 0 hearingR decisionR [] .bool).comap Prod.snd)
+    (fun tagged => tagged.2 = true) (record.comap Prod.snd)
+    1 (fun tagged => (reads tagged.2).blocksAtMost (atMost tagged.2))
+    (1 / 2) (fun tagged path => readingError_le reads (fun _ _ => le_rfl) tagged.2 path)
+    (taggedLine L (lineRoot purpose 0 1 1 hearingR decisionR 0
+      [.bool, heardType, Core.unit] []) 0 [] .bool)
+    (taggedLine_injective L _ 0 [] .bool written)
+    (taggedRead L .bool) (fun given => related given.2.1) ?_ stated
+  intro given cache
+  exact lineEntry_reads table lineInstalled (1 ^ 1)
+    (Drawing.slots (Fin 1 → Fin 256) 1 (slotCoin L 1) 1 le_rfl each).within
+    purpose 0 hearingR decisionR [] .bool heardType Core.unit .bool rfl only total decides
+    given cache
 
 /-- The goal of soundness at the assembly of the table: the statement over the registry of its
 one model, which covers the goal, of a scheme with one relation. -/
 theorem goalStated : table.assembly.statement table.assembly.names scheme ⟨0, Nat.zero_lt_one⟩ :=
-  Assembly.statement_iff.mpr ⟨rfl, installed, ⟨goal.relation, by simp [scheme]⟩,
-    by decide +kernel, goalHolds⟩
+  (Assembly.statement_iff (show table.assembly.names.units.Nodup from List.nodup_singleton _)).mpr
+    ⟨rfl, installed, admitted, by decide +kernel, goalHolds⟩
+
+/-! ## A scheme generated over the line
+
+The silent protocol at a Boolean claim, deployed over the line: its hearer and its decision are
+the programs that projection gives of its stage, and its verifier is the line's wrapper over
+them by construction. Every claim is related, so the record of soundness has no error, and the
+goal follows from `goal_of_line` with every hypothesis discharged. -/
+
+/-- A relation that holds of every claim. -/
+def everything : Def where
+  vocabulary := ⟨[], [], [], []⟩
+  families := []
+  interfaces := []
+  slots := []
+  packages := []
+  signature := ⟨0, [.bool, .tuple []], .bool, ⟨[], []⟩⟩
+  body := .mk [.compute .bool (.boolean true)] 0
+
+def everythingR : Resolved := .mk everything 0 [] [] [] []
+
+/-- Soundness at no error. -/
+def silentGoal : Goal Resolved := ⟨Property.soundness, none, [], .ratio (.literal 0) (.literal 1)⟩
+
+/-- The silent protocol at a Boolean claim. -/
+def silentClaim : ResolvedDescription := silentStage (vocabulary 1 1) 0 .bool
+
+/-- The silent protocol deployed over the line. -/
+def lined : CheckedScheme :=
+  ⟨[silentClaim], everythingR, lineDeployment purpose 0 1 1, [], [silentGoal]⟩
+
+/-- The hearer that projection gives: it hears nothing. -/
+def silentHearer : Def where
+  vocabulary := vocabulary 1 1
+  families := []
+  interfaces := []
+  slots := []
+  packages := []
+  signature := ⟨0, [.bool], .tuple [], ⟨[], []⟩⟩
+  body := .mk [.compute (.tuple []) (.tuple [])] 0
+
+/-- The decision that projection gives: it accepts. -/
+def silentDecision : Def where
+  vocabulary := vocabulary 1 1
+  families := []
+  interfaces := []
+  slots := []
+  packages := []
+  signature := ⟨0, [.bool, .tuple []], .tuple [], ⟨[], []⟩⟩
+  body := .mk [.compute (.tuple []) (.tuple [])] 0
+
+def silentHearerR : Resolved := .mk silentHearer 0 [] [] [] []
+def silentDecisionR : Resolved := .mk silentDecision 0 [] [] [] []
+
+theorem lined_admitted : lined.admitted (vocabulary 1 1) = true := by decide +kernel
+theorem lined_heard : lined.hearer (vocabulary 1 1) = some silentHearerR := by decide +kernel
+theorem lined_decided : lined.decision (vocabulary 1 1) = some silentDecisionR := by decide +kernel
+theorem lined_inputs : lined.inputs (vocabulary 1 1) = some ⟨.bool, .bytes, .tuple []⟩ := by
+  decide +kernel
+
+theorem silent_hears (stated : El L.carrier .bool) :
+    meaning L silentHearerR [] [encode L.carrier .bool stated] = pure (.tuple []) := rfl
+
+theorem silent_decides (stated : El L.carrier .bool) (transcript : Val L.carrier) :
+    meaning L silentDecisionR [] [encode L.carrier .bool stated, transcript] =
+      pure (.tuple []) := by
+  rfl
+
+/-- The record of soundness of the silent protocol: every claim is valid, so nothing is
+extracted and no block can lose the witness. -/
+noncomputable def silentRecord :
+    RoundByRound (valueInteraction L silentHearerR silentDecisionR [] .bool)
+      (fun _ (_ : Unit) => True) (fun _ (_ : Unit) => True)
+      (Backward.unit (Val L.carrier) Coins (CoinOf L) (El L.carrier .bool)) (fun _ _ => 0) where
+  holds _ _ _ := True
+  start _ _ _ := ⟨(), rfl, trivial⟩
+  heard _ _ _ _ _ := ⟨(), rfl, trivial⟩
+  finish _ _ _ _ _ _ _ _ := ⟨(), rfl, trivial⟩
+  bound claim path hearing _ _ := by
+    refine le_of_eq (prEvent_eq_zero_of_forall_mem_support _ _ fun drawn _ lost => ?_)
+    obtain ⟨_, _, kept⟩ := lost
+    exact kept ⟨(), Backward.unit_along _ _ _ _, trivial⟩
+
+theorem silent_only (stated : El L.carrier .bool) :
+    Effects.Only [Core.coin.key, Core.receive.key]
+      (meaning L silentHearerR [] [encode L.carrier .bool stated]) := by
+  rw [silent_hears]
+  exact Effects.Only.done
+
+theorem silent_total (stated : El L.carrier .bool) :
+    EndsByVerdict (meaning L silentHearerR [] [encode L.carrier .bool stated]) := by
+  rw [silent_hears]
+  trivial
+
+theorem silent_atMost (stated : El L.carrier .bool) :
+    ((valueInteraction L silentHearerR silentDecisionR [] .bool).hearing stated).blocksAtMost
+      0 := by
+  show (hearingOf L (meaning L silentHearerR [] [encode L.carrier .bool stated])).blocksAtMost 0
+  rw [silent_hears]
+  trivial
+
+theorem silent_related (stated : El L.carrier .bool) :
+    True ↔ ∃ witnessed : El L.carrier (.tuple []),
+      relates L everythingR [] [encode L.carrier .bool stated,
+        encode L.carrier (.tuple []) witnessed] :=
+  ⟨fun _ => ⟨(), rfl⟩, fun _ => trivial⟩
+
+theorem lined_holds : GoalStatement table.model lined ⟨0, Nat.zero_lt_one⟩ := by
+  let : ∀ type, SampleableType (CoinOf table.model.interpretation type) := coins
+  exact goal_of_line table QuodLibraryTests.Transport.Spec.found rfl installed
+    (List.mem_singleton_self _) 1 le_rfl each lined ⟨0, Nat.zero_lt_one⟩ rfl rfl rfl
+    purpose 0 rfl rfl rfl rfl lined_heard lined_decided lined_inputs rfl written
+    silent_only silent_total
+    (fun stated transcript => ⟨.ok (.tuple []), (silent_decides stated transcript).trans rfl⟩)
+    (fun _ => True) silentRecord 0 silent_atMost 0 (fun _ _ => le_rfl) silent_related
+    (fun _ => ⟨0, by simp [lined, silentGoal, errorAt, ratioTerms, NatExpr.eval?], by simp⟩)
+
+-- The verifier is the line's wrapper over the generated programs, by construction.
+example : lined.verifier (vocabulary 1 1) = some (lineEntry purpose 0 1 1 silentHearerR
+    silentDecisionR 0 [.bool, .tuple [], .tuple []] []) := by
+  unfold CheckedScheme.verifier
+  rw [lined_heard, lined_decided]
+  rfl
+
+-- The control: with a setup stage before the claim's, the line gives no verifier, since the
+-- wrapper has no frame for the setup's output.
+example :
+    { lined with stages := [silentStage (vocabulary 1 1) 0 (.tuple []), silentClaim] }.verifier
+      (vocabulary 1 1) = none := by decide +kernel
 
 /-! ## Controls
 
@@ -585,7 +743,7 @@ The bound is not slack: the stated error at no query is one half, and a player w
 wins with one half against the interaction at the false claim. -/
 
 example : errorAt scheme.naturals (fun _ => 0) [] goal.error = some (1 / 2) := by
-  simp [scheme, goal, errorAt, ratioTerms, NatExpr.eval?]
+  simp [scheme, fixedScheme, goal, errorAt, ratioTerms, NatExpr.eval?]
 
 /-- What a player with no query sends at each coin, and the transcript: the guess `true`, and a
 second `true` where the coin asks for one. -/

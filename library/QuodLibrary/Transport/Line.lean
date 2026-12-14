@@ -10,9 +10,10 @@ import Demonstrandum.Bridge.RandomOracle
 /-!
 # The goal of a verifier deployed over the line
 
-A scheme whose verifier is the wrapper of the line around a program that hears and draws and
-a decision (`lineEntry`) meets its goal of soundness where its author has a round-by-round
-record of soundness of the two programs heard over universal values (`goal_of_line`). The
+A scheme deployed over the line (`lineDeployment`), whose generated verifier is then the wrapper
+of the line around the program that hears and draws and the decision of its claim's stage
+(`lineEntry`), meets its goal of soundness where its author has a round-by-round record of
+soundness of the two programs heard over universal values (`goal_of_line`). The
 record and the bound on the blocks are stated over universal values, and that the hearing
 program ends with a verdict on every path is stated of the program, with nothing about chunks,
 a hash or a seed. Two hypotheses
@@ -365,8 +366,24 @@ theorem lineEntry_reads (a : OracleTable v ByteArray (Seed width capacity))
       exact congrArg (pure : Bool → ProbComp Bool)
         (Bool.eq_iff_iff.mpr ((notRejected_iff outcome).trans decide_eq_true_iff.symm))
 
-/-- The goal of soundness of a scheme whose verifier is the wrapper of the line, from a
-round-by-round record of its two programs heard over universal values.
+/-- The deployment of the line: the verifier of a stage with no context is the wrapper of the
+line around its hearer and its decision, at the stage's naturals and its types of claim,
+transcript and output, and the decision asks nothing besides. The line draws every coin from
+the slots of a seed. It has no prover (the package of the sender is owed) and provides no kind
+of oracle message. -/
+@[expose] def lineDeployment (purpose : List UInt8) (profile width capacity : Nat) :
+    Deployment where
+  verifier := fun context signature hearing decision =>
+    if context.isEmpty then
+      some (lineEntry purpose profile width capacity hearing decision signature.naturals
+        [signature.claim, signature.transcript, signature.output] [])
+    else none
+  prover := fun _ _ _ => none
+  kinds := []
+  decodes := fun _ => true
+
+/-- The goal of soundness of a scheme deployed over the line, from a round-by-round record of
+the two programs that projection gives of its claim's stage, heard over universal values.
 
 The record is of the claim; the line's claim is the tag with the claim, and the record is
 carried to it through the second projection. The error of the goal is at least the charge of
@@ -380,16 +397,20 @@ theorem goal_of_line (a : OracleTable v ByteArray (Seed width capacity))
     [∀ type, SampleableType (CoinOf a.model.interpretation type)]
     (ratio : ENNReal) (one : 1 ≤ ratio)
     (each : SlotWithin (Fin width → Fin 256) (slotCoin a.model.interpretation width) ratio)
-    (scheme : Scheme Resolved) (position : Fin scheme.goals.length)
+    (scheme : CheckedScheme) (position : Fin scheme.goals.length)
     (property : scheme.goals[position].property = Property.soundness)
     (alone : scheme.goals[position].reductions = [])
-    {claim witness : GroundTy}
-    (inputs : soundnessInputs scheme scheme.goals[position] = some ⟨claim, .bytes, witness⟩)
+    (unconstructed : scheme.goals[position].construction = none)
     (purpose : List UInt8) (profile : Nat)
-    (hearing decision : Resolved) (claimType transcriptType outputType : Ty)
-    (wrapped : scheme.verify = lineEntry purpose profile width capacity hearing decision
-      scheme.naturals.length [claimType, transcriptType, outputType] [])
-    (typed : claim = claimType.eval scheme.naturals [] [])
+    (deployed : scheme.deployment = lineDeployment purpose profile width capacity)
+    (bare : scheme.setupStage = none)
+    {stage : ResolvedDescription} (last : scheme.claimStage = some stage)
+    (counted : stage.source.signature.naturals = scheme.naturals.length)
+    {hearing decision : Resolved} (heard : scheme.hearer v = some hearing)
+    (decided : scheme.decision v = some decision)
+    {claim witness : GroundTy}
+    (inputs : scheme.inputs v = some ⟨claim, .bytes, witness⟩)
+    (typed : claim = stage.source.signature.claim.eval scheme.naturals [] [])
     (written : Function.Injective (writeValue a.model.interpretation.formats profile claim))
     (only : ∀ stated, Effects.Only [Core.coin.key, Core.receive.key]
       (meaning a.model.interpretation hearing scheme.naturals
@@ -416,7 +437,7 @@ theorem goal_of_line (a : OracleTable v ByteArray (Seed width capacity))
     (largest : ENNReal) (below : ∀ stated path, error stated path ≤ largest)
     (related : ∀ stated, valid stated ↔
       ∃ witnessed : El a.model.interpretation.carrier witness,
-        relates a.model.interpretation scheme.goals[position].relation scheme.naturals
+        relates a.model.interpretation scheme.relation scheme.naturals
           [encode a.model.interpretation.carrier claim stated,
             encode a.model.interpretation.carrier witness witnessed])
     (stated : ∀ budget, ∃ bound,
@@ -424,6 +445,12 @@ theorem goal_of_line (a : OracleTable v ByteArray (Seed width capacity))
         ((budget a.charge + blocks : Nat) : ENNReal) * (ratio ^ capacity * largest) ≤ bound) :
     GoalStatement a.model scheme position := by
   classical
+  have generated : scheme.verifier v = some (lineEntry purpose profile width capacity
+      hearing decision scheme.naturals.length
+      [stage.source.signature.claim, stage.source.signature.transcript,
+        stage.source.signature.output] []) := by
+    simp [CheckedScheme.verifier, last, heard, decided, deployed, CheckedScheme.context, bare,
+      lineDeployment, counted]
   have reads := fun stated => hearingOfBy_reads a.model.interpretation
     (chunkReader a.model.interpretation profile)
     (meaning a.model.interpretation hearing scheme.naturals
@@ -435,7 +462,7 @@ theorem goal_of_line (a : OracleTable v ByteArray (Seed width capacity))
   refine a.goal_of_reads
     (Drawing.slots (Fin width → Fin 256) capacity (slotCoin a.model.interpretation width) ratio
       one each)
-    installed scheme position property alone inputs
+    installed scheme position property alone unconstructed generated bare inputs
     ((chunkInteraction a.model.interpretation profile hearing decision scheme.naturals
       claim).comap Prod.snd)
     (fun tagged => valid tagged.2) (record.comap Prod.snd)
@@ -443,15 +470,16 @@ theorem goal_of_line (a : OracleTable v ByteArray (Seed width capacity))
     largest (fun tagged path => readingError_le reads below tagged.2 path)
     (taggedLine a.model.interpretation
       (lineRoot purpose profile width capacity hearing decision scheme.naturals.length
-        [claimType, transcriptType, outputType] []) profile scheme.naturals claim)
+        [stage.source.signature.claim, stage.source.signature.transcript,
+          stage.source.signature.output] []) profile scheme.naturals claim)
     (taggedLine_injective a.model.interpretation _ profile scheme.naturals claim written)
     (taggedRead a.model.interpretation claim) (fun given => related given.2.1) ?_ stated
   intro given cache
-  rw [wrapped]
   exact lineEntry_reads a (lineTable_installs a found line installed supplied) (ratio ^ capacity)
     (Drawing.slots (Fin width → Fin 256) capacity (slotCoin a.model.interpretation width) ratio
       one each).within
-    purpose profile hearing decision scheme.naturals claimType transcriptType outputType
+    purpose profile hearing decision scheme.naturals stage.source.signature.claim
+    stage.source.signature.transcript stage.source.signature.output
     claim typed only total decides given cache
 
 end

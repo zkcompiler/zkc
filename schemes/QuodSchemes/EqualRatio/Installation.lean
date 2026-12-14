@@ -1,13 +1,13 @@
 module
 
-public import QuodSchemes.EqualRatio.Spec
-public import Demonstrandum.Bridge.Selection
+public import QuodSchemes.EqualRatio.Code
+public import Demonstrandum.Bridge.Assembly
 
 /-!
-# Selection at both positions
+# The registry at both positions
 
-Check the installation and the exact goal interfaces independently of
-the proof of either security property.
+Check the installation, the admission of the scheme and the coverage of both goals
+independently of the proof of either security property.
 -/
 
 namespace QuodSchemes.EqualRatio
@@ -22,35 +22,53 @@ theorem names : (assembly F).names = request := rfl
 
 theorem valid : (assembly F).valid = true := rfl
 
+/-- The assembly's names name no unit twice. -/
+theorem distinct : (assembly F).names.units.Nodup := by
+  rw [names]
+  decide
+
 theorem approved : (assembly F).resolve request = some (model F) :=
   Assembly.resolve_iff.mpr ⟨(names F).symm, valid F, rfl⟩
+
+/-- The registry of the assembly denotes its one model at the request. -/
+theorem denotes : (assembly F).registry.denotes (.ofNames request) = some {model F} :=
+  (Assembly.denotes_ofNames (distinct F) request).trans (ite_eq_left ⟨(names F).symm, valid F⟩)
+
+/-- The calling convention of the games at the scheme: a tag, the claim, the transcript, and
+a field element as the witness. -/
+theorem inputs (size : Nat) :
+    (scheme size).inputs vocabulary = some ⟨claimG, transcriptG, fieldG⟩ := by
+  unfold CheckedScheme.inputs
+  rw [verifier_generated]
+  rfl
+
+/-- The calling convention of the prover at the scheme. -/
+theorem proverInputs (size : Nat) :
+    (scheme size).proverInputs vocabulary = some ⟨claimG, transcriptG, fieldG⟩ := by
+  unfold CheckedScheme.proverInputs
+  rw [inputs, prover_generated]
+  rfl
 
 variable [Fintype F]
 
 theorem covered (position : Fin (scheme (Fintype.card F)).goals.length) :
-    (model F).coversGoal (scheme (Fintype.card F)) position = true := by
+    (model F).covers (scheme (Fintype.card F)) position = true := by
   change Fin 2 at position
+  unfold Model.covers
+  rw [verifier_generated, prover_generated, inputs, proverInputs]
   fin_cases position
-  · refine Bool.and_eq_true_iff.mpr ⟨Bool.and_eq_true_iff.mpr ⟨rfl, ?_⟩, rfl⟩
-    change (true && (ratioTerms [] (.literal 1) (.literal (Fintype.card F))).isSome) = true
+  · change (true && (ratioTerms [] (.literal 1) (.literal (Fintype.card F))).isSome) = true
     simp [ratioTerms, NatExpr.eval?, Fintype.card_ne_zero]
   · rfl
-
-/-- The two goals carry the one relation of the scheme. -/
-theorem one_relation (size : Nat) : oneRelation (scheme size) :=
-  ⟨linkedRelation, by simp [scheme, goal, complete]⟩
-
-theorem selected (position : Fin (scheme (Fintype.card F)).goals.length) :
-    (assembly F).select request (scheme (Fintype.card F)) position = some (model F) :=
-  Assembly.select_iff.mpr ⟨(names F).symm, valid F, rfl, covered F position⟩
 
 theorem statement_iff (candidate : ModelRequest)
     (position : Fin (scheme (Fintype.card F)).goals.length) :
     statement F candidate position ↔
       candidate = request ∧ GoalStatement (model F) (scheme (Fintype.card F)) position := by
-  rw [statement, Assembly.statement_iff, names, valid, show (assembly F).model = model F from rfl,
-    covered]
-  simp [one_relation]
+  unfold statement
+  rw [Assembly.statement_iff (distinct F), names, valid,
+    show (assembly F).model = model F from rfl, admitted, covered]
+  simp
 
 end
 

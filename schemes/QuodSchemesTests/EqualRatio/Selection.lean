@@ -2,11 +2,14 @@ module
 
 import QuodSchemes.EqualRatio.Soundness
 import QuodSchemes.EqualRatio.Completeness
+import QuodSchemes.EqualRatio.Installation
 import DemonstrandumTests.Support.KernelRfl
 
 /-!
-A goal takes the approved scheme and a position, with names as the only
-selection input. Failure must make the claim false at every position.
+A goal takes the approved scheme and a position, with names as the only input of the registry.
+A request that is not the assembly's names denotes no set of models, and the claim is false at
+every position. A scheme that the model does not cover is not stated even at the approved
+request.
 -/
 
 namespace QuodSchemesTests.EqualRatio.Selection
@@ -19,15 +22,16 @@ variable (F : Type) [Field F] [DecidableEq F] [SampleableType F] [Fintype F]
 private def binding : ServiceName := ⟨cache, Ideal.oracleKey, oracle, [typed]⟩
 
 private def denied (bad : ModelRequest) : Prop :=
-  ∀ position, (assembly F).select bad (scheme (Fintype.card F)) position = none ∧
-    ¬ statement F bad position
+  (assembly F).registry.denotes (.ofNames bad) = none ∧
+    ∀ position, ¬ statement F bad position
 
 private theorem reject_request (bad : ModelRequest) (different : bad ≠ request) :
     denied F bad := by
   have refused : (assembly F).resolve bad = none :=
     Assembly.refused (by rwa [names])
-  intro pos
-  exact ⟨by simp [Assembly.select, refused], Assembly.false_of_refused refused⟩
+  refine ⟨?_, fun _ => Assembly.false_of_refused (distinct F) refused⟩
+  rw [Assembly.denotes_ofNames (distinct F), names]
+  exact ite_eq_right fun known => different known.1
 
 example : statement F request ⟨0, Nat.zero_lt_two⟩ := Soundness.sound F
 example : statement F request ⟨1, Nat.one_lt_two⟩ := Completeness.complete_holds F
@@ -65,26 +69,30 @@ example : denied F { request with services := [{ binding with ports :=
     [{ typed with operation := .ofKind (key% "field") .query }] }] } :=
   reject_request F _ (by decide +kernel)
 
--- A different scheme with a zero denominator passes assembly resolution
--- but cannot be selected, even with the approved request.
+-- A different scheme with a zero denominator is admitted and its request is the assembly's,
+-- but its model does not cover the goal: it is not stated, even at the approved request.
 omit [Fintype F] in
-example : (assembly F).select request (scheme 0) ⟨0, Nat.zero_lt_two⟩ = none := by
-  have missing : (model F).coversGoal (scheme 0) ⟨0, Nat.zero_lt_two⟩ = false := by kernel_rfl
-  simp [Assembly.select, approved, missing]
+theorem uncovered : (model F).covers (scheme 0) ⟨0, Nat.zero_lt_two⟩ = false := by kernel_rfl
+
+omit [Fintype F] in
+example : ¬ (assembly F).statement request (scheme 0) ⟨0, Nat.zero_lt_two⟩ := by
+  rw [Assembly.statement_iff (distinct F)]
+  rintro ⟨-, -, -, covered, -⟩
+  exact Bool.false_ne_true ((uncovered F).symm.trans covered)
 
 -- Registering a valid service is necessary for code using its operation.
 -- An error cannot name a counter or reduction outside this installation.
 omit [Fintype F] in
-example : ({ model F with ideals := [] } : Model vocabulary).coversEntry false [] linkedVerify =
+example : ({ model F with ideals := [] } : Model vocabulary).runsCode false [] linkedVerify =
     false := by kernel_rfl
 
 omit [Fintype F] in
-example : (model F).coversGoal { scheme 5 with goals := [
+example : (model F).covers { scheme 5 with goals := [
     { goal 5 with error := .count (key% "wrong") }] } ⟨0, Nat.zero_lt_one⟩ = false := by
   kernel_rfl
 
 omit [Fintype F] in
-example : (model F).coversGoal { scheme 5 with goals := [
+example : (model F).covers { scheme 5 with goals := [
     { goal 5 with error := .advantage 0 }] } ⟨0, Nat.zero_lt_one⟩ = false := by
   kernel_rfl
 

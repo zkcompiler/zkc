@@ -6,15 +6,17 @@ import Demonstrandum.Theory.Line.Route
 public import Demonstrandum.Theory.Interaction.Drawing
 public import QuodSchemes.EqualRatio.Protocol
 public import QuodSchemes.EqualRatio.Services
+public import QuodSchemes.EqualRatio.Installation
 
 /-!
 # Soundness of equal ratio
 
 The installation's random oracle of the challenge is a table of seeds, and a challenge is
-the cell at its claim after its commitment. The scheme owes one equation: the referee in
-code, from the state that a table of cells is, gives the verdict of the protocol's replay of
-the claim, the commitment and the response from that table. The bound, at the exact count of
-queries, is then the bound of state restoration for every player.
+the cell at its claim after its commitment. The game is the template's, at the generated
+verifier, which takes the transcript (the proof) and runs the decision on it. The scheme owes
+one equation: the referee in code, from the state that a table of cells is, gives the verdict
+of the protocol's replay of the claim, the commitment and the response from that table. The
+bound, at the exact count of queries, is then the bound of state restoration for every player.
 -/
 
 namespace QuodSchemes.EqualRatio.Soundness
@@ -29,24 +31,26 @@ variable (F : Type) [Field F] [Fintype F] [DecidableEq F] [SampleableType F]
 
 /-! ## The game of soundness at the scheme -/
 
-/-- The game of soundness of the scheme's verifier and the goal's relation in the model. -/
-noncomputable def game (size : Nat) : Game :=
-  (model F).sound (scheme size).verify (goal size).relation (scheme size).naturals claimG proofG
-    fieldG
+/-- The game of soundness of the scheme's generated verifier and its relation in the model. -/
+noncomputable def game : Game :=
+  (model F).sound linkedVerify linkedRelation [] claimG transcriptG fieldG
 
 omit [Fintype F] in
-/-- The theory's game of soundness at the scheme and its goal is that game. -/
-theorem plays (size : Nat) :
-    soundness (model F) (scheme size) (goal size) = some (game F size) := rfl
+/-- The theory's template of soundness at the scheme gives that game. -/
+theorem plays (size : Nat) (constructed : Option (Constructed Resolved)) (budget : Budget) :
+    soundness (model F) (scheme size) constructed budget = some (game F) :=
+  soundness_of_generated (model F) (scheme size) (verifier_generated size) rfl (inputs size)
+    constructed budget
 
 /-! ## The game carried onto state restoration -/
 
 /-- What a player of the game gives, as what a player of state restoration gives: the claim,
 the commitment and the response as heard values, and no output. -/
-def heard (values : ByteArray × (F × F × F × F × Unit) × ((F × F × Unit) × F × Unit) × Unit) :
-    Protocol.Claim F × List (Protocol.Said F) × (Unit × Unit) :=
+def heard (values : ByteArray × (F × F × F × F × Unit) × (((F × F × Unit) × F × Unit) × Unit) ×
+    Unit) : Protocol.Claim F × List (Protocol.Said F) × (Unit × Unit) :=
   (⟨values.2.1.1, values.2.1.2.1, values.2.1.2.2.1, values.2.1.2.2.2.1⟩,
-    [.commitment values.2.2.1.1.1 values.2.2.1.1.2.1, .response values.2.2.1.2.1], ((), ()))
+    [.commitment values.2.2.1.1.1.1 values.2.2.1.1.1.2.1, .response values.2.2.1.1.2.1],
+    ((), ()))
 
 open Protocol in
 /-- The cell of state restoration that a challenge is: at the claim, after the commitment. -/
@@ -78,18 +82,18 @@ omit [Fintype F] in
 open Classical in
 /-- The verdict of the scheme's game from a carried table: the check at the random oracle's
 answer, and no witness of the claim in the relation in code. -/
-theorem verdict_code (size : Nat) (tag : ByteArray) (g h u v a b z : F)
+theorem verdict_code (tag : ByteArray) (g h u v a b z : F)
     (cells : (Cells (Protocol.Claim F) (Protocol.Said F) F).QueryCache) :
     Prod.fst <$> (do
-        let outcome ← (model F).runs (scheme size).verify (scheme size).naturals
-          (encodeAll (carrier F) [.bytes, claimG, proofG]
-            (tag, (g, h, u, v, ()), ((a, b, ()), z, ()), ()))
+        let outcome ← (model F).runs linkedVerify []
+          (encodeAll (carrier F) [.bytes, claimG, transcriptG]
+            (tag, (g, h, u, v, ()), (((a, b, ()), z, ()), ()), ()))
         pure (accepts outcome && decide (¬ ∃ witnessed,
-          relates (interpretation F) (goal size).relation (scheme size).naturals
+          relates (interpretation F) linkedRelation []
             [encode (carrier F) claimG (g, h, u, v, ()), encode (carrier F) fieldG witnessed])) :
         StateT (model F).world.State ProbComp Bool).run (carry F cells) =
       (fun drawn => passes F g h u v a b drawn.1 z && decide (¬ ∃ witnessed,
-          relates (interpretation F) (goal size).relation (scheme size).naturals
+          relates (interpretation F) linkedRelation []
             [encode (carrier F) claimG (g, h, u, v, ()), encode (carrier F) fieldG witnessed])) <$>
         ((Asked F →ₒ F).randomOracle ((g, h, u, v), (a, b))).run (OracleTable.project (cellOf F) cells) := by
   rw [runs_verify, runIn_verifier]
@@ -120,21 +124,21 @@ open Classical in
 /-- **The referee in code.** The verdict of the scheme's game from a carried table is drawn
 from the table's cell at the claim after the commitment: the protocol's check at that seed,
 and the claim not in the relation. -/
-theorem referee_code (size : Nat) (tag : ByteArray) (g h u v a b z : F)
+theorem referee_code (tag : ByteArray) (g h u v a b z : F)
     (cells : (Cells (Protocol.Claim F) (Protocol.Said F) F).QueryCache) :
     Prod.fst <$> (do
-        let outcome ← (model F).runs (scheme size).verify (scheme size).naturals
-          (encodeAll (carrier F) [.bytes, claimG, proofG]
-            (tag, (g, h, u, v, ()), ((a, b, ()), z, ()), ()))
+        let outcome ← (model F).runs linkedVerify []
+          (encodeAll (carrier F) [.bytes, claimG, transcriptG]
+            (tag, (g, h, u, v, ()), (((a, b, ()), z, ()), ()), ()))
         pure (accepts outcome && decide (¬ ∃ witnessed,
-          relates (interpretation F) (goal size).relation (scheme size).naturals
+          relates (interpretation F) linkedRelation []
             [encode (carrier F) claimG (g, h, u, v, ()), encode (carrier F) fieldG witnessed])) :
         StateT (model F).world.State ProbComp Bool).run (carry F cells) =
       (fun drawn => decide (Protocol.checks F ⟨g, h, u, v⟩ ⟨a, b, drawn.1, z⟩ ∧
           ¬ Protocol.related F ⟨g, h, u, v⟩ ())) <$>
         ((Cells (Protocol.Claim F) (Protocol.Said F) F).randomOracle
           (cellOf F ((g, h, u, v), (a, b)))).run cells := by
-  refine (verdict_code F size tag g h u v a b z cells).trans ?_
+  refine (verdict_code F tag g h u v a b z cells).trans ?_
   rw [← randomOracle_run_map (OracleTable.project (cellOf F)) (cellOf F ((g, h, u, v), (a, b)))
     ((g, h, u, v), (a, b)) (fun _ => rfl)
     (fun cache seed => OracleTable.project_store (cellOf F) (cellOf_injective F) cache _ seed) cells,
@@ -171,8 +175,8 @@ omit [Fintype F] [DecidableEq F] in
 theorem replay_heard_at {m : Type → Type} [Monad m] [LawfulMonad m] (tag : ByteArray)
     (g h u v a b z : F) (cell : List (Protocol.Said F) → m (Drawing.oneCoin F).Seed) :
     replay (Drawing.oneCoin F).draw cell ((Protocol.interaction F).hearing
-        (heard F (tag, (g, h, u, v, ()), ((a, b, ()), z, ()), ())).1) []
-      (heard F (tag, (g, h, u, v, ()), ((a, b, ()), z, ()), ())).2.1 =
+        (heard F (tag, (g, h, u, v, ()), (((a, b, ()), z, ()), ()), ())).1) []
+      (heard F (tag, (g, h, u, v, ()), (((a, b, ()), z, ()), ()), ())).2.1 =
       (fun seed => some ([.heard (.commitment a b), .coin () seed, .heard (.response z)],
         (⟨a, b, seed, z⟩ : Protocol.Transcript F))) <$> cell [.commitment a b] :=
   replay_heard F cell a b z
@@ -182,22 +186,21 @@ theorem replay_heard_at {m : Type → Type} [Monad m] [LawfulMonad m] (tag : Byt
 open Classical in
 /-- The game is bounded: a player that asks a number of challenges wins with at most that
 number and one, over the size of the field. -/
-theorem bounded (size : Nat) :
-    (game F size).bounded fun budget =>
+theorem bounded :
+    (game F).bounded fun budget =>
       ((budget (oracle) + 1 : Nat) : ENNReal) * ((1 : ENNReal) / Fintype.card F) := by
   have bound := (table F).restoration_bound (Drawing.oneCoin F) (Protocol.sound F) 1
     (Protocol.oneBlock F) _ (fun _ _ => le_rfl) (valid F) (cellOf F) (cellOf_injective F)
     (heard F)
-    (fun (given : ElAll (carrier F) [.bytes, claimG, proofG]) => do
-      let outcome ← (model F).runs (scheme size).verify (scheme size).naturals
-        (encodeAll (carrier F) _ given)
+    (fun (given : ElAll (carrier F) [.bytes, claimG, transcriptG]) => do
+      let outcome ← (model F).runs linkedVerify [] (encodeAll (carrier F) _ given)
       pure (accepts outcome && decide (¬ ∃ witnessed : El (carrier F) fieldG,
-        relates (interpretation F) (goal size).relation (scheme size).naturals
+        relates (interpretation F) linkedRelation []
           [encode (carrier F) claimG given.2.1, encode (carrier F) fieldG witnessed]))) (by
       -- The referee of state restoration replays the heard values from the table: it asks the
       -- cell after the commitment, which is what the referee in code draws from.
-      rintro ⟨tag, ⟨g, h, u, v, ⟨⟩⟩, ⟨⟨a, b, ⟨⟩⟩, z, ⟨⟩⟩, ⟨⟩⟩ cells
-      refine (referee_code F size tag g h u v a b z cells).trans ?_
+      rintro ⟨tag, ⟨g, h, u, v, ⟨⟩⟩, ⟨⟨⟨a, b, ⟨⟩⟩, z, ⟨⟩⟩, ⟨⟩⟩, ⟨⟩⟩ cells
+      refine (referee_code F tag g h u v a b z cells).trans ?_
       unfold Interaction.replayScore
       rw [replay_heard_at]
       erw [StateT.run_map, tableWorld_run_inr, Functor.map_map, Functor.map_map]
@@ -211,14 +214,15 @@ theorem bounded (size : Nat) :
 
 /-! ## The statement of the goal -/
 
-/-- Soundness for the declared verifier at the approved installation. -/
+/-- Soundness for the generated verifier at the approved installation. -/
 theorem sound : statement F request ⟨0, Nat.zero_lt_two⟩ := by
   refine (statement_iff F _ _).mpr ⟨rfl, ?_⟩
   exact
     goalStatement_of_route (model F) (scheme (Fintype.card F)) ⟨0, Nat.zero_lt_two⟩
-      (game := soundness (model F))
+      (template := soundness)
       (by simp [scheme, goal, property, Property.soundness, Property.completeness])
-      (plays F _) (Route.ofBounded (bounded F _)) (fun _ => rfl) (fun _ => .nil)
+      (plays F _ _) (fun _ _ absent => nomatch absent) (Route.ofBounded (bounded F))
+      (fun _ _ => rfl) (fun _ => .nil)
       fun budget _ _ => by
         have positive : Fintype.card F ≠ 0 := Fintype.card_ne_zero
         refine ⟨((budget oracle : ENNReal) + (1 : ENNReal) / 1) * ((1 : ENNReal) / Fintype.card F), ?_, ?_⟩

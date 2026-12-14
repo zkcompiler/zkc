@@ -5,43 +5,35 @@ public import Demonstrandum.Statement.Games
 /-!
 # The statement of a goal
 
-One function gives the proposition that a goal claims of a scheme. It takes the model, the
-scheme with its code in hand, and the position of the goal among the scheme's goals. The
-meanings in the proposition are the interpreter's on that code, and a cost is the code's; so a
-statement cannot be about a verifier other than the one it is given, nor about a goal that the
-scheme does not hold.
+One function gives the proposition that a goal claims of a checked scheme. It takes the model,
+the scheme and the position of the goal among the scheme's goals. The meanings in the
+proposition are the interpreter's on the generated programs, and a cost is the code's; so a
+statement cannot be about a verifier other than the one that the scheme's stages and its
+deployment give, nor about a goal that the scheme does not hold.
 
 Every property has one shape. The goal names its property by key, and the theory gives the
-game of that key at the scheme and the goal. The claim is that, at every budget, no player
-of the game within the budget has an advantage above the goal's error. The error is data of the goal: an expression
-over the scheme's naturals, the budget and the advantages of the solvers that the goal's
-reductions build from the player, each against the game that the model holds for its
+template of that key (`property`), which gives the game at the scheme, the goal's
+constructed algorithm and a budget. The claim is that, at every budget, the game exists, the
+goal's constructed algorithm is within its stated counts, and no player of the game within
+the budget has an advantage above the goal's error. The error is data of the goal: an
+expression over the scheme's naturals, the budget and the advantages of the solvers that the
+goal's reductions build from the player, each against the game that the model holds for its
 problem. An error that has no value (a divisor that is zero, a subtraction below zero, a
-natural or a reduction that the scheme does not have) bounds nothing: the claim of such a
-goal is false, so it cannot be proved by a bound that came out of a default. A reduction is to be code and a map of players that the theory states, so that it cannot choose a solution that no
-algorithm finds and the error cannot hide an assumption; no such player is built yet (below). The claim holds each solver to the
-counts that its reduction states, at the budget: an advantage against a problem says nothing
-of a solver that may ask the problem's oracles without a bound.
+natural or a reduction that the scheme does not have) bounds nothing: the claim of such a goal
+is false, so it cannot be proved by a bound that came out of a default.
+
+A solver is constructed (`Model.solve`): the generic part of the theory's registry that the
+reduction names (`genericParts`), from the face of the goal's game to the face of the
+problem's, around the reduction's code part, built from the player. The claim holds each
+solver to the counts that its reduction states at the budget, of the problem's classes, of the
+runs of the player and of the calls of the code part: an advantage against a problem says
+nothing of a solver that may ask the problem's oracles without a bound.
 
 This function gives the property at one model. A published statement binds the model by a
-registry with admission (`Demonstrandum.Statement.Registry`): the goal is stated at every
-model of the set that the registry gives a request, each of which covers the goal; an
-approved assembly is the registry of its one model at the request of its names. Binding a
-stored release to its manifest and checking the type of its theorem are separate
-obligations.
-
-How a game reads an outcome: a verifier accepts exactly where its run returns a value. Where
-the honest code must accept, a stop or a fault is a failure; where an adversary wins by an
-acceptance, a stop or a fault counts for no one. The verdict of an interaction is that of the
-side that the game runs as the honest one, and then the decision on the transcript: a
-rejection by a role that the adversary plays does not exist, since an adversary has no exit.
-
-Reduction players are still missing. The statement of a goal with a reduction
-is false until a construction supplies the player and a bound on its local work.
-Query counts alone cannot bound a search using only local functions. The games
-here have no setup, and their input check refuses a scheme with keys. Coverage refuses
-constructions and reductions, including reductions with a named problem but no solver.
-The scheme tag and deployment remain outside this statement.
+registry with admission (`Demonstrandum.Statement.Registry`): the scheme is admitted, and the
+goal is stated at every model of the set that the registry gives a request, each of which
+covers the goal. Binding a stored release to its manifest and checking the type of its theorem
+are separate obligations.
 -/
 
 namespace Demonstrandum
@@ -97,44 +89,54 @@ def countsAt (naturals : List Nat) (budget : Budget) (counts : List (Key × Coun
   (counts.mapM fun entry => (countAt naturals budget entry.2).map fun value => (entry.1, value)).map
     fun valued counted => (valued.lookup counted).getD 0
 
-/-- The player of a problem's game that a reduction of a goal builds from a player of the
-goal's game. The theory builds none yet, so a goal with a reduction claims what is false, as
-a goal of a property that has no game does. What will build it is not settled: the solver
-that a route gives is a composition of the theory's constructions, and the code part of a
-reduction is a part of such a solver and not the whole of it, so the meaning of that code
-around the player is not this function. -/
-def solver : Model vocabulary → Resolved → (problem game : Game) → game.Player →
-    Option problem.Player :=
-  fun _ _ _ _ _ => none
+/-- A constructed algorithm is within its stated counts at the scheme's naturals and a budget:
+the registry has its generic part, and the part's runs of the adversary and calls of the code
+part at the budget are not above the counts that the goal states. -/
+def _root_.Quod.Datum.Constructed.within (naturals : List Nat) (budget : Budget)
+    (constructed : Constructed Resolved) : Prop :=
+  ∃ part, genericParts constructed.generic = some part ∧
+    (∃ runs, countAt naturals budget constructed.runs = some runs ∧ part.runs budget ≤ runs) ∧
+    ∃ calls, countAt naturals budget constructed.calls = some calls ∧ part.calls budget ≤ calls
 
-/-- The solvers that reductions build from a player, in order; none where the model has no
-game for a problem, or a reduction's code is no player of its problem. -/
-def solvers (model : Model vocabulary) (reductions : List (Reduction Resolved))
-    (game : Game) (player : game.Player) : Option (List Solver) :=
-  reductions.mapM fun reduction =>
-    (model.problem reduction.problem).bind fun problem =>
-      (solver model reduction.code problem game player).map fun built => ⟨problem, built⟩
+/-- The solver that a reduction builds from a player of a game: the generic part that the
+reduction names, from the face of the game to the face of the problem's game, around the
+reduction's code part; none where the model has no game for the problem or the registry has no
+such part. -/
+noncomputable def Model.solve (model : Model vocabulary) (naturals : List Nat) (game : Game)
+    (budget : Budget) (player : game.Player) (reduction : Reduction Resolved) : Option Solver :=
+  match model.problem reduction.problem with
+  | some problem =>
+    match genericParts reduction.construction.generic with
+    | some part =>
+      (part.generic (Value := Val model.interpretation.carrier) game.face problem.face).map
+        fun generic => ⟨problem, generic.build
+          (model.call reduction.construction.code naturals problem.oracles) budget player⟩
+    | none => none
+  | none => none
 
 /-- The proposition that the goal at `position` claims of `scheme` in `model`: the theory has
-the game of the goal's property at the scheme and the goal, and at every budget, for every
-player of the game within the budget, the goal's reductions build solvers from the player,
-each within the counts that its reduction states at the budget, the goal's error has a value
-at the budget and at the advantages of those solvers, and the player's advantage is not
-above it. -/
-def GoalStatement (model : Model vocabulary) (scheme : Scheme Resolved)
+the template of the goal's property, and at every budget the template gives the game at the
+scheme and the goal's constructed algorithm, which is within its stated counts; for every
+player of the game within the budget the goal's reductions build solvers from the player, each
+within its stated counts, the goal's error has a value at the budget and at the advantages of
+those solvers, and the player's advantage is not above it. -/
+def GoalStatement (model : Model vocabulary) (scheme : CheckedScheme)
     (position : Fin scheme.goals.length) : Prop :=
   let goal := scheme.goals[position]
-  ∃ game, property model goal.property = some game ∧
-    ∃ played, game scheme goal = some played ∧
-      ∀ budget : Budget, ∀ player : played.Player, played.within budget player →
-        ∃ solved, solvers model goal.reductions played player = some solved ∧
+  ∃ template, property goal.property = some template ∧
+    ∀ budget : Budget, ∃ game, template model scheme goal.construction budget = some game ∧
+      (∀ constructed ∈ goal.construction, constructed.within scheme.naturals budget) ∧
+      ∀ player : game.Player, game.within budget player →
+        ∃ solved, goal.reductions.mapM (model.solve scheme.naturals game budget player) =
+            some solved ∧
           List.Forall₂ (fun (reduction : Reduction Resolved) (built : Solver) =>
+            reduction.construction.within scheme.naturals budget ∧
             ∃ counts, countsAt scheme.naturals budget reduction.counts = some counts ∧
               built.problem.within counts built.player) goal.reductions solved ∧
           ∃ bound, errorAt scheme.naturals budget
               (solved.map fun built => built.problem.advantage built.player) goal.error =
                 some bound ∧
-            played.advantage player ≤ bound
+            game.advantage player ≤ bound
 
 end
 

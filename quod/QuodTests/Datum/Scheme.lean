@@ -31,9 +31,9 @@ example : Property.unforgeability ≠ Property.strongUnforgeability := by decide
 def needsConstruction (goal : Goal Unit) : Bool :=
   goal.property = Property.knowledge || goal.property = Property.zeroKnowledge
 
-example : needsConstruction ⟨Property.knowledge, (), none, [], .ratio (.literal 0) (.literal 1)⟩ =
+example : needsConstruction ⟨Property.knowledge, none, [], .ratio (.literal 0) (.literal 1)⟩ =
     true := by decide
-example : needsConstruction ⟨Property.soundness, (), none, [], .ratio (.literal 0) (.literal 1)⟩ =
+example : needsConstruction ⟨Property.soundness, none, [], .ratio (.literal 0) (.literal 1)⟩ =
     false := by decide
 
 end QuodTests.Datum.Scheme

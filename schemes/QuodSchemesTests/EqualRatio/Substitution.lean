@@ -1,11 +1,13 @@
 module
 
 import QuodSchemes.EqualRatio.Services
+import QuodSchemes.EqualRatio.Installation
 
 /-!
 A matching list of names and a well-typed interface do not establish
 which code will run. Both of these replacements have the same names as
-the approved installation. Neither can be the result at a goal.
+the approved installation. Neither is in the set of models that the registry denotes at the
+request.
 -/
 
 namespace QuodSchemesTests.EqualRatio.Substitution
@@ -82,14 +84,12 @@ private theorem cache_changed : fresh F ≠ model F := by
 
 variable [Fintype F]
 
--- Refusal is at the two exported positions, even with the correct request.
-example (position : Fin (scheme (Fintype.card F)).goals.length) :
-    (assembly F).select request (scheme (Fintype.card F)) position ≠
-      some (counterfeit F).model :=
-  fun chosen => relation_changed F (Assembly.select_iff.mp chosen).2.2.1
-
-example (position : Fin (scheme (Fintype.card F)).goals.length) :
-    (assembly F).select request (scheme (Fintype.card F)) position ≠ some (fresh F) :=
-  fun chosen => cache_changed F (Assembly.select_iff.mp chosen).2.2.1
+-- The registry denotes the assembly's one model at the approved request, so neither model is
+-- in the set that a goal is stated over, at either exported position.
+example (models : Set (Model vocabulary))
+    (found : (assembly F).registry.denotes (.ofNames request) = some models) :
+    (counterfeit F).model ∉ models ∧ fresh F ∉ models := by
+  obtain rfl := Option.some.inj ((denotes F).symm.trans found)
+  exact ⟨relation_changed F, cache_changed F⟩
 
 end QuodSchemesTests.EqualRatio.Substitution

@@ -92,13 +92,15 @@ and no other; a proof is never published.
 | `Quod.Store.Link` | resolution of a definition or a protocol root and agreement with finite bindings |
 | `Quod.Store.Programs` | selection of checked role programs and decisions with a cache local to one batch |
 | `Quod.Datum.Resolved` | a linked definition with what fills its slots in hand, the type of an instance, and the check of an instance and of a whole tree of fillers in the vocabulary of whoever uses it |
-| `Quod.Datum.Scheme` | schemes and their goals, as data |
+| `Quod.Datum.Scheme` | goals as data: the property by key, the constructed algorithms that a goal needs (the key of a generic part, a code part and strict counts of runs and calls), the reductions and the error; and the entries of a release that the store tags |
+| `Quod.Datum.Equality` | decidable equality of written code and of code in hand, so that the kernel decides an equation of generated code |
 | `Quod.Datum.Selection` | versioned owners, ports, service names and a request of names |
 | `Quod.Store.Tag` | the tag of a checked verifier, its characterization by bindings and first visits, unique framing and the alternatives when two tags agree |
 | `Quod.Store.Manifest` | a goal of a release with what closes it, and the manifest of a release |
 | `Quod.Datum.Check.Static` | errors, scopes and static argument rules shared by calls and readers |
 | `Quod.Datum.Check.Vocabulary` | declaration checks, including the instantiated parameter and result types of each total reader |
 | `Quod.Datum.Check.Code` | the check of a definition and of a package, which is the typing of their code, and whether code in hand is checked in a vocabulary with every filler under it, which is the one premise of the law of checked code |
+| `Quod.Datum.Check.Total` | the check of totality: code with no exit `stop`, no guarded function and no natural that may have no strict value, in itself and in every filler under it |
 | `Quod.Description.Typing` | the joint environment, type and holders of each value, permissions of steps and their roles, and checking child calls; it returns the layout |
 | `Quod.Description.Check` | joint typing followed by checks of generated code, and the separate public-coin condition |
 | `Quod.Description.Role` | a role's program that holds only the slots and packages that its code reaches, renamed to their positions among those kept |
@@ -173,10 +175,12 @@ The folders of `Quod`, each importing only the ones above it:
 | `Demonstrandum.Statement.Model` | a model of a vocabulary with its services and state |
 | `Demonstrandum.Statement.Ownership` | ownership of declarations, function meanings and checks on routing |
 | `Demonstrandum.Statement.Ideal.RandomOracle` | a typed projection per port and one lazy random oracle per service |
-| `Demonstrandum.Statement.Selection` | installation of the approved entries, and selection by names at a scheme and goal position with the coverage of the goal |
-| `Demonstrandum.Statement.Games` | the games of the properties over the code that a scheme holds, with the calling convention of the verifier: soundness, won by an acceptance of a false claim, completeness, the game in which the verifier does not reject a false claim, and a verifier that is total at a model |
-| `Demonstrandum.Statement.GoalStatement` | the statement of a goal of a scheme |
-| `Demonstrandum.Statement.Registry` | a request whose names of units carry their arguments, a registry from such a request to a set of whole models, the statement of a goal at every model of the set, admission (one relation, a known request and every model covering the goal), the statement with admission, and the statement of an approved assembly as that statement at the registry of its one model |
+| `Demonstrandum.Statement.Assembly` | installation of the approved entries, and the resolution of a request of names to the model of an approved assembly |
+| `Demonstrandum.Statement.Scheme` | a checked scheme: its stages (a setup first where it has one, the claim's protocol last), one relation, a deployment that wraps the programs that projection gives, and the goals; the generated hearer, decision, prover's program, verifier, prover and keys; the direct deployment; and the Boolean check of admission |
+| `Demonstrandum.Statement.Generic` | the face of a player, a generic part that reaches the adversary only by runs from a state it kept and the code part only by calls, with strict counts in its type, and the registry of generic parts by key (the identity and the straight-line extractor) |
+| `Demonstrandum.Statement.Games` | the games of the properties over the generated programs of a checked scheme, with the calling convention of the verifier and of the prover: soundness, won by an acceptance of a false claim, completeness offline, each also after a setup run honestly before the claim is chosen, straight-line knowledge at an extractor that a constructed algorithm builds, the game in which the verifier does not reject a false claim, a verifier that is total at a model, and the templates of the properties by key |
+| `Demonstrandum.Statement.GoalStatement` | the statement of a goal of a checked scheme: the template's game, the goal's constructed algorithms within their counts, and the solvers that the registry's parts build for its reductions, within their counts, at every budget |
+| `Demonstrandum.Statement.Registry` | a request whose names of units carry their arguments, checked before it is interpreted (the arity, the range and the canonical form of each argument, and no unit named twice), a registry from an accepted request to a set of whole models, the coverage of a goal by a model, the statement of a goal at every model of the set, admission (the scheme's Boolean check, a known request and every model covering the goal), the statement with admission with its four failures apart, and the statement of an approved assembly as that statement at the registry of its one model |
 | `Demonstrandum.Theory.Interaction` | a public-coin interaction as a hearing process over any heard values and coin types, a path, the drawing of a block's coins from one seed with its ratio, and the round-by-round notion with the backward maps of knowledge; a hearing process run with a speaker and a chooser of coins, with its path, and values heard in turn and in lists of given lengths, with bounds on the number of values heard |
 | `Demonstrandum.Theory.Interaction.Drawing` | drawing a single coin with the distribution of the corresponding sample |
 | `Demonstrandum.Theory.Interaction.Paths` | the lemmas of the values heard along a path: along a step that hears and one that draws, and along two paths in sequence |
@@ -199,12 +203,16 @@ The folders of `Quod`, each importing only the ones above it:
 | `Demonstrandum.Bridge.Verdict` | transferring non-rejection on coupled runs, including the loss when one side stops or faults where the other rejects; and on one run, the game of soundness below the game in which the verifier does not reject, equal to it at a total verifier |
 | `Demonstrandum.Bridge.Worlds` | service composition, state equations, sequential execution and exits |
 | `Demonstrandum.Bridge.RandomOracle` | the single query and cache transition of a typed port |
-| `Demonstrandum.Bridge.Selection` | the statement of an approved assembly read out, equality to the selected model, refusal, the calling convention of a covered verifier, existence of a player and a bound at every budget, and safe execution on all submissions |
+| `Demonstrandum.Bridge.Assembly` | the statement of an approved assembly read out, equality to the resolved model, the registry of an assembly at a request of names, refusal, and the routes of a valid assembly |
+| `Demonstrandum.Bridge.Coverage` | what the coverage of a goal fixes: no run of the generated verifier on values of its parameters ends with a fault, and a run of the generated prover ends with a value of its result type or a verdict |
+| `Demonstrandum.Bridge.Generic` | the parts of the registry at their keys, the solver that the identity part builds for a reduction to a problem of the game's face, and the extractor that the straight-line part builds |
+| `Demonstrandum.Bridge.Total` | a verifier that the check of totality admits ends every run with a verdict at a model (`total.stopFree`) |
+| `Demonstrandum.Bridge.Direct` | the step of a send in a model's world: the wire appends the payload to what was said |
 | `Demonstrandum.Bridge.Ownership` | uniqueness of providers, instances and the charge assigned to a request |
 | `Demonstrandum.Bridge.Services` | preservation of other service states and the equivalence of running a player with only sampling and ideal services |
 | `Demonstrandum.Theory.Line.Route` | the route of a line, from the non-interactive game to state restoration, proved by carrying the first game onto the second |
 | `Demonstrandum.Theory.Oracle.Salt` | the round-by-round record of an ideal interaction at every salt, with the lemmas that neither the hearing process nor the decision reads a salt |
-| `Demonstrandum.Bridge.Goal` | the statement of a goal from a route of the game of its property |
+| `Demonstrandum.Bridge.Goal` | the statement of a goal from a route of the game of its property, and the templates at the generated programs of a scheme |
 | `Demonstrandum.Bridge.Restrict` | the law that the restriction to what code reaches keeps the meaning of checked code, of a package and of a role's program |
 | `Demonstrandum.Bridge.Transport` | a program heard over chunks of bytes: the reader of a chunk at the type of a node, the coin of a slot of a seed, that the program heard by a reader reads node by node as the program heard over values, the interaction over chunks of a hearing program and a decision in hand, whether a program ends with a verdict on every path, and the injective line of a root and naturals, a tag with a claim, and chunks at the address of a cell, at which two lists of naturals have no cell in common |
 | `Demonstrandum.Bridge.Simulates` | the law of a package: a theory's handler simulates a package's handler through a projection of states, one equation for each operation, lifted to every program |
@@ -273,24 +281,27 @@ that instance.
 ### The library `QuodSchemes`
 
 Start with [selected goals](selected-goals.md). In `EqualRatio`, `Datum` holds the
-linked code, `Spec` fixes the assembly and goal, and `Installation` proves that
-the request selects this model at both positions. `Code` and `Services` connect
-the interpreter to the experiment. `Protocol` gives the mathematical interaction.
+description and the linked check of a proof, `Spec` fixes the checked scheme, the assembly and
+the goals, `Generated` writes out the programs that projection gives and the scheme's verifier
+and prover, and `Installation` proves that the request denotes this model at both positions.
+`Code` and `Services` connect the interpreter to the experiment. `Protocol` gives the mathematical interaction.
 `Soundness` and `Completeness` prove the two statements separately.
 The layer check requires each proof to reach the approved statement and
 refuses a dependency on the other proof through any number of imports.
 It checks each scheme specification, including files below `Spec`, against
 the list of approved statements and the modules they are allowed to read.
-Both proofs still depend on the shared scheme datum, which includes the prover.
+Both proofs still depend on the shared scheme datum and the generated programs, which include the
+prover.
 
 ### Open declarations
 
 A declaration of a library may be a hole. In that case its body is still open. [The list of
-holes](holes.md) names each one and gives the form and the check. It names nine now: three about projection on the class of descriptions, two about coins drawn from
+holes](holes.md) names each one and gives the form and the check. It names ten now: three about projection on the class of descriptions, two about coins drawn from
 slots, the bound of the transfer of the trivial provider, the bound of the transfer of a
 provider all of whose labels extract, the bound of the game of the provider of a binary hash
-tree, and one about the line: the step of `coin` in the law of the line package, on which the
-equation of the wrapper's run rests.
+tree, one about the line: the step of `coin` in the law of the line package, on which the
+equation of the wrapper's run rests, and one about totality: that no run of code that the check
+of totality admits ends with a stop.
 
 ## Commands
 

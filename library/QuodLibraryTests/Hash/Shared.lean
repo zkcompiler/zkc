@@ -1,6 +1,7 @@
 module
 
-public import Demonstrandum.Statement.Selection
+public import Demonstrandum.Statement.Assembly
+public import Demonstrandum.Statement.Games
 public import DemonstrandumTests.Support.Unwritten
 
 /-!
