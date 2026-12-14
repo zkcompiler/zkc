@@ -31,6 +31,9 @@ import Demonstrandum.Theory.Transport.Stream
 import Demonstrandum.Statement.Model
 import Demonstrandum.Statement.Ownership
 import Demonstrandum.Statement.Selection
+import Demonstrandum.Source.Hearing
+import Demonstrandum.Source.Interaction
+import Demonstrandum.Source.Supported
 import Demonstrandum.Statement.Registry
 import Demonstrandum.Statement.Ideal.RandomOracle
 import Demonstrandum.Bridge.RandomOracle
