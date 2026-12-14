@@ -13,9 +13,11 @@ import Demonstrandum.Semantics.Kind
 
 The theory speaks of a hearing process and reads no value. A protocol enters it by one
 function: the program of the public verifier roles, a process, is read as a hearing process.
-Where the program hears what a role outside says, a universal value is heard and read at the
-type of the program's own node, and a value that does not read there is a rejection, as in a
-run. Where it draws a coin and says it, a coin of the node's type is said. The program's
+Where the program hears what a role outside says, a message is heard and read at the type of
+the program's own node, and a message that does not read there is a rejection, as in a run.
+How a node reads is a parameter (`Reader`): over universal values a node reads by `decode`,
+and over chunks of bytes by the exact read of a format, so the program that an author
+reasons about and the program that deployed code runs have one hearing at two readers. Where it draws a coin and says it, a coin of the node's type is said. The program's
 rejection is a rejection.
 
 The process ends with the program's result, or with none. It has none where the program
@@ -85,15 +87,23 @@ abbrev CoinOf (I : Interpretation vocabulary) (type : CoinTypeOf vocabulary) : T
   El I.carrier type.val
 
 
-/-- The hearing process at one node of a verifier's program, given the hearing process after
-each reply. -/
-def hearingAt (I : Interpretation vocabulary) {α : Type} (operation : Operation I)
+/-- How a node that hears reads the message it is given: at the type of the node, a value
+of that type, or nothing. A hearing has one type of message, and the type that a message is
+read at is the node's own, so the same program is heard over universal values (read by
+`decode`) and over chunks of bytes (read by the exact read of a format). -/
+abbrev Reader (I : Interpretation vocabulary) (Message : Type) :=
+  (type : GroundTy) → Message → Option (El I.carrier type)
+
+/-- The hearing process at one node of a verifier's program, over messages that a reader
+reads, given the hearing process after each reply. -/
+def hearingAtBy (I : Interpretation vocabulary) {Message α : Type} (read : Reader I Message)
+    (operation : Operation I)
     (after : El I.carrier operation.reply →
-      Hearing (Val I.carrier) (CoinTypeOf vocabulary) (CoinOf I) (Option α)) :
-    Hearing (Val I.carrier) (CoinTypeOf vocabulary) (CoinOf I) (Option α) :=
+      Hearing Message (CoinTypeOf vocabulary) (CoinOf I) (Option α)) :
+    Hearing Message (CoinTypeOf vocabulary) (CoinOf I) (Option α) :=
   if Core.hearsValue operation.declaration.key then
     .hear fun message =>
-      match decode I.carrier operation.reply message with
+      match read operation.reply message with
       | some value => after value
       | none => .reject
   else if coin : [Core.coin.key].contains operation.declaration.key = true then by
@@ -102,6 +112,14 @@ def hearingAt (I : Interpretation vocabulary) {α : Type} (operation : Operation
     subst same
     exact .coin ⟨coinOf types, isCoin_coinOf Core.coin naturals types rfl admitted⟩ after
   else .done none
+
+/-- The hearing process at one node of a verifier's program over universal values, each read
+at the type of the node. -/
+abbrev hearingAt (I : Interpretation vocabulary) {α : Type} (operation : Operation I)
+    (after : El I.carrier operation.reply →
+      Hearing (Val I.carrier) (CoinTypeOf vocabulary) (CoinOf I) (Option α)) :
+    Hearing (Val I.carrier) (CoinTypeOf vocabulary) (CoinOf I) (Option α) :=
+  hearingAtBy I (decode I.carrier) operation after
 
 /-- At an operation that neither hears a role outside nor draws a coin, the hearing process
 ends with no result. So the operations that the reading reads are the ones that the datum's
@@ -114,21 +132,27 @@ theorem hearingAt_of_not_heardOrDrawn (I : Interpretation vocabulary) {α : Type
     (other : Core.heardOrDrawn operation.declaration.key = false) :
     hearingAt I operation after = .done none := by
   simp only [Core.heardOrDrawn, Bool.or_eq_false_iff, beq_eq_false_iff_ne] at other
-  unfold hearingAt
+  unfold hearingAt hearingAtBy
   rw [ite_eq_right_of_eq_false _ _ (by simp [other.1]), dite_eq_right_of_eq_false (by simp [other.2])]
 
-/-- The hearing process of a verifier's program: it ends with the program's result, or with
-none where the program ends with a stop or a fault, or is no public-coin verifier. -/
-def hearingOf (I : Interpretation vocabulary) {α : Type} :
-    Process I α → Hearing (Val I.carrier) (CoinTypeOf vocabulary) (CoinOf I) (Option α) :=
+/-- The hearing process of a verifier's program over messages that a reader reads: it ends
+with the program's result, or with none where the program ends with a stop or a fault, or is
+no public-coin verifier. -/
+def hearingOfBy (I : Interpretation vocabulary) {Message α : Type} (read : Reader I Message) :
+    Process I α → Hearing Message (CoinTypeOf vocabulary) (CoinOf I) (Option α) :=
   OracleComp.construct
-    (C := fun _ => Hearing (Val I.carrier) (CoinTypeOf vocabulary) (CoinOf I) (Option α))
+    (C := fun _ => Hearing Message (CoinTypeOf vocabulary) (CoinOf I) (Option α))
     (fun result => .done (some result))
     fun asked _ after =>
       match asked, after with
-      | .inl operation, after => hearingAt I operation after
+      | .inl operation, after => hearingAtBy I read operation after
       | .inr .reject, _ => .reject
       | .inr .stop, _ | .inr .fault, _ => .done none
+
+/-- The hearing process of a verifier's program over universal values. -/
+abbrev hearingOf (I : Interpretation vocabulary) {α : Type} :
+    Process I α → Hearing (Val I.carrier) (CoinTypeOf vocabulary) (CoinOf I) (Option α) :=
+  hearingOfBy I (decode I.carrier)
 
 /-! ## At names -/
 

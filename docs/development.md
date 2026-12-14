@@ -1,5 +1,12 @@
 # Development
 
+Transport supplies the line of a verifier that hears its proof in chunks.
+
+| Module | Content |
+|---|---|
+| `QuodLibrary.Transport.Datum` | the declarations of the unit, a seed type of fixed width and capacity, the hash of the line, the package of the line (`receive` reads the next chunk as exactly one value of its type and appends its frame to the line; `coin` closes a block with one hash of the line and reads the coin from the next slot of the seed), and the wrapper that guards the proof, frames the identity and the claim, runs the hearing program under the package, refuses unread bytes and gives what it heard to the decision; every failure is a rejection |
+| `QuodLibrary.Transport.Spec` | the meanings of the unit's functions (the guard reads chunks by length, the slot of a seed, the concatenation and the equality of bytes), and the hash as a random function from the bytes of the line to a seed |
+
 ## Prerequisites
 
 - [elan](https://github.com/leanprover/elan), which installs the Lean toolchain that
@@ -85,6 +92,7 @@ and no other; a proof is never published.
 | `Quod.Datum.Check.Code` | the check of a definition and of a package, which is the typing of their code, and whether code in hand is checked in a vocabulary with every filler under it, which is the one premise of the law of checked code |
 | `Quod.Description.Typing` | the joint environment, type and holders of each value, permissions of steps and their roles, and checking child calls |
 | `Quod.Description.Check` | joint typing followed by checks of generated code, and the separate public-coin condition |
+| `Quod.Description.Role` | a role's program that holds only the slots and packages that its code reaches, renamed to their positions among those kept |
 
 The folders of `Quod`, each importing only the ones above it:
 
@@ -159,6 +167,7 @@ The folders of `Quod`, each importing only the ones above it:
 | `Demonstrandum.Statement.Selection` | installation of the approved entries and selection by names at a scheme and goal position |
 | `Demonstrandum.Statement.Games` | the games of the properties over the code that a scheme holds: soundness and completeness, with what a player asks and how an end with no verdict is read |
 | `Demonstrandum.Statement.GoalStatement` | the statement of a goal of a scheme |
+| `Demonstrandum.Statement.Registry` | a request whose names of units carry their arguments, a registry from such a request to a set of whole models, and the statement of a goal at every model of the set |
 | `Demonstrandum.Theory.Interaction` | a public-coin interaction as a hearing process over any heard values and coin types, a path, the drawing of a block's coins from one seed with its ratio, the two readings of an end with no result, and the round-by-round notion with the backward maps of knowledge |
 | `Demonstrandum.Theory.Interaction.Drawing` | drawing a single coin with the distribution of the corresponding sample |
 | `Demonstrandum.Theory.Interaction.Paths` | the lemmas of the values heard along a path: along a step that hears and one that draws, and along two paths in sequence |
@@ -187,11 +196,15 @@ The folders of `Quod`, each importing only the ones above it:
 | `Demonstrandum.Theory.Line.Route` | the route of a line, from the non-interactive game to state restoration, proved by carrying the first game onto the second |
 | `Demonstrandum.Theory.Oracle.Salt` | the round-by-round record of an ideal interaction at every salt, with the lemmas that neither the hearing process nor the decision reads a salt |
 | `Demonstrandum.Bridge.Goal` | the statement of a goal from a route of the game of its property |
+| `Demonstrandum.Bridge.Restrict` | the law that the restriction to what code reaches keeps the meaning of checked code, of a package and of a role's program |
+| `Demonstrandum.Bridge.Transport` | a program heard over chunks of bytes: the reader of a chunk at the type of a node, the coin of a slot of a seed, that the program heard by a reader reads node by node as the program heard over values, the interaction over chunks of a hearing program and a decision in hand, and the injective line of a claim and chunks |
 | `Demonstrandum.Bridge.OracleTable` | an installation with one random function as a datum: its model, the state of the model's world from a cache, and a player of the model's game carried onto a player over the random function within the same budget |
 | `Demonstrandum.Bridge.Restoration` | the bound of state restoration for a verifier in a model's world that is, at every input and cache, a protocol's replay from a table of cells |
 | `Demonstrandum.Theory.Transport.Frames` | a format of frames with its writer and parser, and the line of a root, a claim and the messages heard with every part framed, which is injective in all three |
 | `Demonstrandum.Theory.Transport.Stream` | a reader that hears one frame at a time from the bytes of a proof, its equation with the replay of written messages, and the guard under which it is the replay of the parsed list at every input |
+| `Demonstrandum.Theory.Transport.Slots` | the coins of a block from a seed of slots, each decoded from its own slot at its own type; the bias and the miss of a slot; the static bound on the coins of every block, under which a decoder that never misses always draws a block; owed: the bound of a block of slots against uniform coins, the drawing of slots built on it, and the bound of honest failure |
 | `Demonstrandum.Theory.Line.Verifier` | the verifier of a line as a scored replay, its acceptance with no relation in it, the trivial backward map, and the equation of the guarded reader's score with it |
+| `Demonstrandum.Theory.Interaction.Reads` | a hearing process of other values that is a hearing process of values read node by node, with a reader at each node that hears; the translation of a path along the reads; the bound on blocks, the error of a block with its largest value and the round-by-round record of soundness, carried from the process of values to the process of other values; the hearing through one reader at every node as one instance |
 | `Demonstrandum.Bridge.Line` | the bound of a verifier on hashed lines, for every public-coin interaction with a round-by-round record, a bound on its blocks and an injective line; and, from one equation of the run of a scheme's verifier with the acceptance of the line, the bound of the game of soundness and the statement of a goal of soundness with no reduction |
 | `Demonstrandum.Bridge.Chunks` | the frames of byte chunks: a length before each chunk |
 | `Demonstrandum.Theory.Commitment.Route` | the commitment route, from the committed game to the ideal game and the game of the package, and the route of a package from its non-interactive game |

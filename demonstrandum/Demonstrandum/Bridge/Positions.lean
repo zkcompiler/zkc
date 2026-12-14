@@ -60,7 +60,7 @@ theorem asked
     (next : ∀ x, Known P (encode I.carrier a.reply x) →
       Observes I P post ((after x).reading (heardValue I))) :
     Observes I P post ((hearingAt I a after).reading (heardValue I)) := by
-  unfold hearingAt
+  unfold hearingAt hearingAtBy
   split
   · rw [Hearing.reading, Observes]
     intro msg ok
