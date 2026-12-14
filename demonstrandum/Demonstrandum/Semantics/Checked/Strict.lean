@@ -2,6 +2,7 @@ module
 
 public import Demonstrandum.Semantics.Spec.Eval
 public import Quod.Datum.Check.Code
+import Demonstrandum.Semantics.Steps
 import Demonstrandum.Semantics.Types.Instantiate
 
 /-!
@@ -40,7 +41,7 @@ theorem Place.wellScoped_of_sizesAll {place : Place} {indices : Nat} {sizes : Li
 theorem sized_of_wellScoped (naturals indices : List Nat) (size : Size)
     (within : size.wellScoped naturals.length indices.length = true) :
     sized naturals indices size = .ok (size.eval naturals indices) := by
-  unfold sized
+  rw [sized_eq]
   simp only [within, ↓reduceIte]
 
 /-- The values of sizes that are written in scope: the sizes' values. -/

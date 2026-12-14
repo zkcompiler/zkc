@@ -170,10 +170,18 @@ theorem packageMeanings_cons (own : List Nat) (filler : ResolvedPackage)
         packageMeanings I own rest := by
   rfl
 
+/-- The value of a size that code gives, as a condition on its scope. -/
+theorem sized_eq (naturals indices : List Nat) (size : Size) :
+    sized naturals indices size =
+      if size.wellScoped naturals.length indices.length then .ok (size.eval naturals indices)
+      else .error .fault := by
+  unfold sized Size.at?
+  by_cases within : size.wellScoped naturals.length indices.length = true <;> simp [within]
+
 /-- A literal size has its value at every natural. -/
 theorem sized_literal (naturals indices : List Nat) (value : Nat) :
     sized naturals indices (.literal value) = .ok value := by
-  simp [sized, Size.wellScoped_literal, Size.eval_literal]
+  simp [sized_eq, Size.wellScoped_literal, Size.eval_literal]
 
 /-- The parameters from a position on, at naturals that hold others before them, are the
 naturals after the others. -/
@@ -189,7 +197,7 @@ theorem sized_parametersFrom (naturals before : List Nat) :
     rw [List.length_cons, List.range'_succ, List.map_cons, List.mapM_cons, rest]
     have first : sized (before ++ natural :: naturals) [] (.parameter before.length) =
         .ok natural := by
-      simp [sized, Size.wellScoped_parameter, Size.eval_parameter, List.getD_eq_getElem?_getD]
+      simp [sized_eq, Size.wellScoped_parameter, Size.eval_parameter, List.getD_eq_getElem?_getD]
     rw [first]
     rfl
 

@@ -13,13 +13,11 @@ import DemonstrandumTests.Support.RestsOn
 
 /-! Check the definitions of the approved units, including their input projections.
 
-Two holes are open in the units, both of the line. The step of `coin` in the law of the line
-package (`coin_step`), with the law over it (`lineSimulates`), the wrapper's equation proved
-from the law (`lineInstance_process`) and its run under a world (`lineInstance_world`). The
-world's answer to a cell of the line in the library's table (`lineTable_answers`), with what the
-installation of the table gives over it (`lineTable_installs`). The acceptance of the line
-(`lineEntry_reads`) is over both, and the goal of a scheme deployed over the line
-(`goal_of_line`) is over both and over the bias of a block of slots, a hole of the formal
+One hole is open in the units, of the line: the step of `coin` in the law of the line package
+(`coin_step`), with the law over it (`lineSimulates`), the wrapper's equation proved from the
+law (`lineInstance_process`) and its run under a world (`lineInstance_world`). The acceptance
+of the line (`lineEntry_reads`) is over it, and the goal of a scheme deployed over the line
+(`goal_of_line`) is over it and over the bias of a block of slots, a hole of the formal
 library. -/
 
 /--
@@ -28,9 +26,7 @@ info: [QuodLibrary.Transport.coin_step,
  QuodLibrary.Transport.lineEntry_reads,
  QuodLibrary.Transport.lineInstance_process,
  QuodLibrary.Transport.lineInstance_world,
- QuodLibrary.Transport.lineSimulates,
- QuodLibrary.Transport.lineTable_answers,
- QuodLibrary.Transport.lineTable_installs]
+ QuodLibrary.Transport.lineSimulates]
 -/
 #guard_msgs (whitespace := lax) in
 #rests_on_holes QuodLibrary

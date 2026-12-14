@@ -26,30 +26,30 @@ meta def round : Ty := .tuple [.sequence (.bounded (.parameter 0)) (Size.two (.i
 A size is written as the number of its terms and each term; a term as its coefficient, the
 number of its atoms, each atom and its exponent; an atom as its tag and its fields. -/
 
-#guard (Size.write .empty (.literal 0)).data == #[0]
-#guard (Size.write .empty (.literal 300)).data == #[1, 172, 2, 0, 0]
-#guard (Size.write .empty (.parameter 2)).data == #[1, 1, 1, 0, 2, 0]
-#guard (Size.write .empty (.index 1)).data == #[1, 1, 1, 1, 1, 0]
-#guard (Size.write .empty (Size.two (.parameter 0))).data == #[1, 1, 0, 1, 1, 1, 0, 0, 0]
-#guard (Size.write .empty (Size.select [3, 0] (.index 0))).data ==
-  #[1, 1, 1, 2, 2, 3, 0, 1, 1, 1, 1, 0, 0, 0]
-#guard (Size.write .empty (Size.sum (.index 0) (.parameter 0))).data ==
-  #[1, 1, 1, 3, 1, 1, 1, 1, 0, 0, 1, 1, 1, 0, 0, 0, 0]
+#guard Size.write (.literal 0) == [0]
+#guard Size.write (.literal 300) == [1, 172, 2, 0, 0]
+#guard Size.write (.parameter 2) == [1, 1, 1, 0, 2, 0]
+#guard Size.write (.index 1) == [1, 1, 1, 1, 1, 0]
+#guard Size.write (Size.two (.parameter 0)) == [1, 1, 0, 1, 1, 1, 0, 0, 0]
+#guard Size.write (Size.select [3, 0] (.index 0)) ==
+  [1, 1, 1, 2, 2, 3, 0, 1, 1, 1, 1, 0, 0, 0]
+#guard Size.write (Size.sum (.index 0) (.parameter 0)) ==
+  [1, 1, 1, 3, 1, 1, 1, 1, 0, 0, 1, 1, 1, 0, 0, 0, 0]
 -- Two terms, in the order of their keys: the number first.
-#guard (Size.write .empty ((Size.parameter 0).add (.literal 1))).data ==
-  #[2, 1, 0, 0, 1, 1, 0, 0, 0]
+#guard Size.write ((Size.parameter 0).add (.literal 1)) ==
+  [2, 1, 0, 0, 1, 1, 0, 0, 0]
 
-#guard (Ty.write .empty .bool).data == #[0]
-#guard (Ty.write .empty .nat).data == #[1]
-#guard (Ty.write .empty (.bounded (.literal 5))).data == #[2, 1, 5, 0, 0]
-#guard (Ty.write .empty .bytes).data == #[3]
-#guard (Ty.write .empty (.primitive key% "f")).data == #[4, 1, 102]
-#guard (Ty.write .empty (.sequence .bool (.parameter 0))).data == #[5, 0, 1, 1, 1, 0, 0, 0]
-#guard (Ty.write .empty (.tuple [.bool, .nat])).data == #[6, 2, 0, 1]
-#guard (Ty.write .empty (.variant [])).data == #[7, 0]
-#guard (Ty.write .empty (.parameter 1 [.index 0])).data == #[8, 1, 1, 1, 1, 1, 1, 0, 0]
-#guard (Ty.write .empty (.handle key% "f" [.literal 1] [.bool])).data ==
-  #[9, 1, 102, 1, 1, 1, 0, 0, 1, 0]
+#guard Ty.write .bool == [0]
+#guard Ty.write .nat == [1]
+#guard Ty.write (.bounded (.literal 5)) == [2, 1, 5, 0, 0]
+#guard Ty.write .bytes == [3]
+#guard Ty.write (.primitive key% "f") == [4, 1, 102]
+#guard Ty.write (.sequence .bool (.parameter 0)) == [5, 0, 1, 1, 1, 0, 0, 0]
+#guard Ty.write (.tuple [.bool, .nat]) == [6, 2, 0, 1]
+#guard Ty.write (.variant []) == [7, 0]
+#guard Ty.write (.parameter 1 [.index 0]) == [8, 1, 1, 1, 1, 1, 1, 0, 0]
+#guard Ty.write (.handle key% "f" [.literal 1] [.bool]) ==
+  [9, 1, 102, 1, 1, 1, 0, 0, 1, 0]
 
 /-! ## Equality
 
@@ -83,34 +83,34 @@ meta def atoms : List Size :=
     .parameter 0 [], .parameter 2 [.literal 7, .index 1], .handle key% "codeword" atoms [.bool],
     round, .tuple [round, .variant [round, .sequence round ((Size.literal 2).mul (.literal 3))]],
     nested 300] ++ atoms.map Ty.bounded ++ atoms.map (Ty.sequence .bool)).all fun type =>
-  gives (Bytes.decode Ty.read (Bytes.encode Ty.write type)) type
+  gives (Codec.decode Ty.read type.write) type
 
 -- A size that is not in normal form is read back as it was written: that a size is in normal
 -- form is no rule of its bytes.
 #guard [Ty.bounded (.mk [.mk 2 [] (.literal 0), .mk 3 [] (.literal 0)]),
     .bounded (.mk [.mk 1 [.parameter 1, .parameter 0] (.literal 0)])].all fun type =>
-  gives (Bytes.decode Ty.read (Bytes.encode Ty.write type)) type
+  gives (Codec.decode Ty.read type.write) type
 
 -- The same on bytes, which does not go through `==` of types: what was read is written as the
 -- bytes it was read from.
 #guard [round, .tuple [.nat, .variant [.bytes, .sequence .bool (.index 0)]],
     .parameter 2 [.literal 7], nested 50, .bounded (Size.sum (.index 0) (.index 2))].all fun type =>
-  match Bytes.decode Ty.read (Bytes.encode Ty.write type) with
-  | .ok read => (Bytes.encode Ty.write read).data == (Bytes.encode Ty.write type).data
+  match Codec.decode Ty.read type.write with
+  | .ok read => read.write == type.write
   | .error _ => false
 
 -- A tag that names no constructor is refused, with the kind of value that was read: a type,
 -- and an atom of a size.
-#guard refuses (Bytes.decode Ty.read ⟨#[Bytes.version.toUInt8, 10]⟩) (.unknownTag "type" 10)
-#guard refuses (Bytes.decode Ty.read ⟨#[Bytes.version.toUInt8, 2, 1, 1, 1, 4]⟩)
+#guard refuses (Codec.decode Ty.read [10]) (.unknownTag "type" 10)
+#guard refuses (Codec.decode Ty.read [2, 1, 1, 1, 4])
   (.unknownTag "atom of a size" 4)
 -- A tuple of two with one item, a sequence without its length, and a size of one term without
 -- it, end too early.
-#guard refuses (Bytes.decode Ty.read ⟨#[Bytes.version.toUInt8, 6, 2, 0]⟩) .truncated
-#guard refuses (Bytes.decode Ty.read ⟨#[Bytes.version.toUInt8, 5, 0]⟩) .truncated
-#guard refuses (Bytes.decode Ty.read ⟨#[Bytes.version.toUInt8, 2, 1]⟩) .truncated
+#guard refuses (Codec.decode Ty.read [6, 2, 0]) .truncated
+#guard refuses (Codec.decode Ty.read [5, 0]) .truncated
+#guard refuses (Codec.decode Ty.read [2, 1]) .truncated
 -- Bytes after a type are refused.
-#guard refuses (Bytes.decode Ty.read ⟨#[Bytes.version.toUInt8, 0, 0]⟩) (.trailing 1)
+#guard refuses (Codec.decode Ty.read [0, 0]) (.trailing 1)
 
 /-! ## Evaluation -/
 

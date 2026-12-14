@@ -115,10 +115,11 @@ def packageState (width capacity : Nat) (root input : List UInt8)
   .tuple [.bytes ⟨state.rest.toArray⟩, .bytes ⟨(addressCell root input state.before).toArray⟩,
     blockValue I width capacity state.block]
 
-/-- The input of a run: the frames of the tag and of the claim's bytes. -/
-def lineInput (profile : Nat) (claim : GroundTy) (tag : ByteArray)
+/-- The input of a run: the frames of the tag, of the naturals of the instance and of the
+claim's bytes. -/
+def lineInput (profile : Nat) (naturals : List Nat) (claim : GroundTy) (tag : ByteArray)
     (stated : El I.carrier claim) : List UInt8 :=
-  taggedInput tag.data.toList (writeValue I.formats profile claim stated)
+  taggedInput tag.data.toList naturals (writeValue I.formats profile claim stated)
 
 /-- The theory's side of the wrapper's run: the guard on the proof; the hearing program run
 under the reader at the root and the input, from the proof's bytes and no chunk heard; bytes
@@ -189,7 +190,7 @@ private theorem apply_formatRead (profile : Nat) (family : List Nat → GroundTy
 
 private theorem sized_profile (profile : Nat) :
     List.mapM (sized [profile] []) [packageProfile] = .ok [profile] := by
-  simp [sized, packageProfile, Size.eval_parameter]
+  simp [sized_eq, packageProfile, Size.eval_parameter]
   rfl
 
 private theorem readValue_bytes {carrier : Carriers} (formats : Formats carrier) (profile : Nat)
@@ -409,6 +410,66 @@ private theorem apply_formatWrite (profile : Nat) (family : List Nat → GroundT
   rw [decoded]
   rfl
 
+variable (I) in
+/-- The statements of the frames of the naturals at the positions from `start` on append the
+frames of those naturals' bytes to the bytes before them. -/
+private theorem frameStatements_append (install : LineInstallation I width capacity)
+    (environment : Environment I) (profile : Nat) (naturals : List Nat) :
+    ∀ (count start : Nat), start + count ≤ naturals.length →
+      ∀ (before : List UInt8) (values : List (Val I.carrier)),
+        evalStatements I environment naturals
+            ((List.range' start count).flatMap (frameStatements profile)) 0 []
+            (.bytes ⟨before.toArray⟩ :: values) =
+          pure (.bytes ⟨(before ++ chunkFrames.write
+            (((naturals.drop start).take count).map Bytes.writeNatural)).toArray⟩) := by
+  intro count
+  induction count with
+  | zero =>
+    intro start _ before values
+    simp [evalStatements_nil, Frames.write, orEnd, inScope]
+  | succ count ih =>
+    intro start within before values
+    have present : start < naturals.length := by omega
+    have exceptPure : ∀ {α : Type} (value : α),
+        (pure value : Except Ending α) = .ok value := fun _ => rfl
+    have written := apply_formatWrite I profile (Ty.family naturals environment.families [] .nat)
+      (naturals[start] : Nat)
+    have sizedLiteral : List.mapM (sized naturals []) [Size.literal profile] =
+        (Except.ok [profile] : Except Ending (List Nat)) := by
+      simp [sized_literal]
+    rw [List.range'_succ, List.flatMap_cons]
+    simp only [frameStatements, List.cons_append, List.nil_append, evalStatements_cons,
+      evalStatement_compute, evalExpression, strict, NatExpr.eval?,
+      List.getElem?_eq_getElem present, orEnd, inScope, valuesAt, sizedLiteral, except_ok_bind,
+      List.getElem?_cons_zero, List.getElem?_cons_succ, List.mapM_nil, List.map_cons,
+      List.map_nil, Functor.map, Except.map, pure_bind, exceptPure, noStatics]
+    rw [show I.apply Core.formatWrite.key ⟨[profile], [Ty.family naturals environment.families []
+        .nat]⟩ [Val.nat naturals[start]] = _ from written]
+    simp only [pure_bind, apply_formatWrite_bytes, install.functions.concat]
+    rw [ih (start + 1) (by omega)]
+    have natural : writeValue I.formats profile (Ty.family naturals environment.families [] .nat [])
+        naturals[start] = Bytes.writeNatural naturals[start] := rfl
+    congr 3
+    rw [List.drop_eq_getElem_cons present, List.take_succ_cons, List.map_cons]
+    simp [Frames.write, natural]
+
+variable (I) in
+/-- The code of the frames of the naturals, at naturals, gives the frames of their bytes. -/
+private theorem naturalsCode_meaning (install : LineInstallation I width capacity)
+    (profile : Nat) (naturals : List Nat) :
+    meaning I (.mk (naturalsCode profile width capacity naturals.length) 0 [] [] [] [])
+        naturals [] =
+      pure (.bytes ⟨(naturalFrames naturals).toArray⟩) := by
+  rw [meaning_mk]
+  simp only [Nat.zero_le, ↓reduceIte, List.take_zero, List.drop_zero]
+  unfold eval
+  simp only [naturalsCode, install.holds, evalBody_mk, evalStatements_cons,
+    evalStatement_compute, evalExpression, orEnd, pure_bind, List.reverse_nil]
+  have empty : ByteArray.empty = ⟨([] : List UInt8).toArray⟩ := rfl
+  rw [empty, List.range_eq_range', frameStatements_append I install _ profile naturals
+    naturals.length 0 (by omega)]
+  simp [naturalFrames]
+
 /-- The equation of the wrapper at a root: an equation of processes with no hypothesis on the
 hearing program or the decision. The run of the wrapper on a tag, a claim and the bytes of a
 proof is the guard on the proof; the hearing program on the claim, under the reader at the root
@@ -425,7 +486,7 @@ theorem lineInstance_process (install : LineInstallation I width capacity) (root
         [claimType, transcriptType, outputType] queries) naturals
         (encodeAll I.carrier _ given) =
       lineProcess I profile install.admitted root.data.toList
-        (lineInput I profile claim given.1 given.2.1)
+        (lineInput I profile naturals claim given.1 given.2.1)
         (meaning I hearing naturals [encode I.carrier claim given.2.1])
         (fun transcript => meaning I decision naturals
           [encode I.carrier claim given.2.1, transcript])
@@ -471,9 +532,13 @@ theorem lineInstance_process (install : LineInstallation I width capacity) (root
     have sizedLiteral : List.mapM (sized [] []) [Size.literal profile] =
         (Except.ok [profile] : Except Ending (List Nat)) := by
       simp [sized_literal]
+    have exceptPure : ∀ {α : Type} (value : α),
+        (pure value : Except Ending α) = .ok value := fun _ => rfl
     simp only [evalStatements_cons, evalStatement_compute, evalExpression, orEnd, inScope,
       valuesAt, sizedLiteral, except_ok_bind, List.getElem?_cons_zero, List.getElem?_cons_succ,
-      List.map, pure_bind, apply_formatWrite_bytes, List.mapM_nil, Functor.map, Except.map]
+      List.map, pure_bind, apply_formatWrite_bytes, List.mapM_nil, Functor.map, Except.map,
+      evalStatement_call, callMeaning, exceptPure, List.append_nil,
+      naturalsCode_meaning I install profile naturals]
     rw [show I.apply Core.formatWrite.key ⟨[profile], [Ty.family [] [Ty.family naturals [] []
         claimType, Ty.family naturals [] [] transcriptType, Ty.family naturals [] [] outputType]
         [] claim]⟩ [encode I.carrier (Ty.eval naturals [] [] claimType) stated] = _ from writeClaim]
@@ -485,27 +550,26 @@ theorem lineInstance_process (install : LineInstallation I width capacity) (root
       simp only [Nat.zero_le, ↓reduceIte, List.map_nil, List.take_zero, meanings_nil,
         packageMeanings_nil, List.drop_zero, List.nil_append]
       exact installed
-    have exceptPure : ∀ {α : Type} (value : α),
-        (pure value : Except Ending α) = .ok value := fun _ => rfl
     simp only [evalStatement_run, runMeaning, inScope, List.getElem?_cons_zero, sizedLiteral,
       except_ok_bind, valuesAt, Except.bind, exceptPure, handlerIs]
     simp only [except_ok_bind, evalBody_mk, evalStatements_cons, evalStatement_call,
       callMeaning, List.getElem?_cons_zero, List.getElem?_cons_succ, List.mapM_nil, exceptPure,
       evalStatements_nil, orEnd, List.append_nil, inScope, valuesAt, except_ok_bind]
     have startIs : Val.tuple [Val.bytes proof, Val.bytes ⟨(chunkFrames.frame root.data.toList ++
-        chunkFrames.frame (chunkFrames.frame tag.data.toList ++ chunkFrames.frame
+        chunkFrames.frame (chunkFrames.frame tag.data.toList ++
+          chunkFrames.frame (naturalFrames naturals) ++ chunkFrames.frame
           (writeValue I.formats profile (Ty.family [] [Ty.family naturals [] [] claimType,
             Ty.family naturals [] [] transcriptType, Ty.family naturals [] [] outputType] []
             claim []) stated))).toArray⟩, Val.inject 0 (Val.tuple [])] =
         packageState I width capacity root.data.toList
-          (lineInput I profile (Ty.eval naturals [] [] claimType) tag stated)
+          (lineInput I profile naturals (Ty.eval naturals [] [] claimType) tag stated)
           ⟨[], none, proof.data.toList⟩ := by
       simp only [packageState, addressCell, framedLine, lineInput, taggedInput, Frames.write,
-        blockValue, List.append_nil, Array.toArray_toList]
+        blockValue, List.append_nil, Array.toArray_toList, List.append_assoc]
       rfl
     simp only [bind_pure]
     rw [startIs, ← (lineSimulates install installed root.data.toList
-      (lineInput I profile (Ty.eval naturals [] [] claimType) tag stated)).run]
+      (lineInput I profile naturals (Ty.eval naturals [] [] claimType) tag stated)).run]
     simp only [bind_map_left]
     refine bind_congr (m := OracleComp (signature I)) fun result => ?_
     obtain ⟨transcript, state⟩ := result
@@ -533,7 +597,7 @@ theorem lineInstance_world (model : Model v) (install : LineInstallation model.i
         (encodeAll model.interpretation.carrier _ given) =
       Execution.run model.services
         (lineProcess model.interpretation profile install.admitted root.data.toList
-          (lineInput model.interpretation profile claim given.1 given.2.1)
+          (lineInput model.interpretation profile naturals claim given.1 given.2.1)
           (meaning model.interpretation hearing naturals
             [encode model.interpretation.carrier claim given.2.1])
           (fun transcript => meaning model.interpretation decision naturals

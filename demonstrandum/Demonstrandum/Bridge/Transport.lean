@@ -25,11 +25,12 @@ author writes over values is a record over chunks (`RoundByRound.ofReads`), and 
 written on the wire.
 
 The interaction of a hearing program and a decision in hand, over chunks
-(`chunkInteraction`), the cell that the line asks at a root (`taggedLine`, the address of
-`Demonstrandum.Bridge.Address` at the tag and the claim's bytes) and what is read of what a
-player gives (`taggedRead`) are what the equation of a verifier's run is stated with. The claim
-of the line is the tag with the claim: the interaction of the line is the interaction of the
-claim, read through the second projection.
+(`chunkInteraction`), the cell that the line asks at a root and at the naturals of a run
+(`taggedLine`, the address of `Demonstrandum.Bridge.Address` at the tag, the naturals and the
+claim's bytes) and what is read of what a player gives (`taggedRead`) are what the equation of a
+verifier's run is stated with. The claim of the line is the tag with the claim: the interaction
+of the line is the interaction of the claim, read through the second projection. Two lists of
+naturals give no common cell (`taggedLine_naturals`).
 
 SKELETON: real, but for the bias of a slot where the vocabulary has no primitive coin type
 (`slotCoin_within`, at the end), which is owed. Owed and not stated: the bias of a slot with
@@ -136,13 +137,14 @@ def valueInteraction (I : Interpretation vocabulary) (hearing decision : Resolve
   accepts stated transcript _ :=
     meaning I decision naturals [encode I.carrier claim stated, transcript] ≠ exit .reject
 
-/-- The cell of a tagged claim and the chunks heard, at a root: the frame of the root, the
-frame of the input, which is the frames of the tag and of the claim's bytes, and the frames of
-the chunks. -/
+/-- The cell of a tagged claim and the chunks heard, at a root and at the naturals of a run:
+the frame of the root, the frame of the input, which is the frames of the tag, of the naturals
+and of the claim's bytes, and the frames of the chunks. -/
 def taggedLine (I : Interpretation vocabulary) (root : ByteArray) (profile : Nat)
-    (claim : GroundTy) : (List UInt8 × El I.carrier claim) × List (List UInt8) → ByteArray :=
+    (naturals : List Nat) (claim : GroundTy) :
+    (List UInt8 × El I.carrier claim) × List (List UInt8) → ByteArray :=
   fun key => ⟨(addressCell root.data.toList
-    (taggedInput key.1.1 (writeValue I.formats profile claim key.1.2)) key.2).toArray⟩
+    (taggedInput key.1.1 naturals (writeValue I.formats profile claim key.1.2)) key.2).toArray⟩
 
 /-- What is read of a tag, a claim and the bytes of a proof: the tag with the claim, and the
 chunks of the proof where it is chunks end to end. -/
@@ -157,20 +159,39 @@ public section
 
 variable {vocabulary : Vocabulary}
 
-/-- The cell is written injectively at a root where the claim's bytes are. -/
+/-- The cell is written injectively at a root and naturals where the claim's bytes are. -/
 theorem taggedLine_injective (I : Interpretation vocabulary) (root : ByteArray) (profile : Nat)
-    (claim : GroundTy)
+    (naturals : List Nat) (claim : GroundTy)
     (written : Function.Injective (writeValue I.formats profile claim)) :
-    Function.Injective (taggedLine I root profile claim) := by
+    Function.Injective (taggedLine I root profile naturals claim) := by
   intro first second same
   have bytes := congrArg (fun line : ByteArray => line.data.toList) same
   simp only [taggedLine, List.toList_toArray] at bytes
   have parts := framedLine_injective_at chunkFrames chunkFrames chunkFrames root.data.toList
-    (a₁ := (taggedInput first.1.1 (writeValue I.formats profile claim first.1.2), first.2))
-    (a₂ := (taggedInput second.1.1 (writeValue I.formats profile claim second.1.2), second.2))
+    (a₁ := (taggedInput first.1.1 naturals (writeValue I.formats profile claim first.1.2),
+      first.2))
+    (a₂ := (taggedInput second.1.1 naturals (writeValue I.formats profile claim second.1.2),
+      second.2))
     bytes
-  obtain ⟨tags, claims⟩ := taggedInput_injective (Prod.mk.inj parts).1
+  obtain ⟨tags, _, claims⟩ := taggedInput_injective (Prod.mk.inj parts).1
   exact Prod.ext (Prod.ext tags (written claims)) (Prod.mk.inj parts).2
+
+/-- Two lists of naturals give no common cell at one root, whatever the tags, the claims and
+the chunks heard: one verifier at two lists of naturals asks two different cells. -/
+theorem taggedLine_naturals (I : Interpretation vocabulary) (root : ByteArray) (profile : Nat)
+    {naturals naturals' : List Nat} (different : naturals ≠ naturals') (claim : GroundTy)
+    (key key' : (List UInt8 × El I.carrier claim) × List (List UInt8)) :
+    taggedLine I root profile naturals claim key ≠
+      taggedLine I root profile naturals' claim key' := by
+  intro same
+  have bytes := congrArg (fun line : ByteArray => line.data.toList) same
+  simp only [taggedLine, List.toList_toArray] at bytes
+  have parts := framedLine_injective_at chunkFrames chunkFrames chunkFrames root.data.toList
+    (a₁ := (taggedInput key.1.1 naturals (writeValue I.formats profile claim key.1.2), key.2))
+    (a₂ := (taggedInput key'.1.1 naturals' (writeValue I.formats profile claim key'.1.2),
+      key'.2))
+    bytes
+  exact different (taggedInput_injective (Prod.mk.inj parts).1).2.1
 
 set_option warn.sorry false in
 /-- A slot of uniform bytes is within the ratio one of a uniform coin, at every coin type of

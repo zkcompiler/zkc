@@ -80,7 +80,7 @@ def claimDecision : Def where
 def root : ByteArray := ⟨#[7]⟩
 
 /-- The tag of the claim in the tests of the run. -/
-def tag : ByteArray := ⟨#[9, 8]⟩
+def tag : ByteArray := ⟨#[9, 7]⟩
 
 end
 

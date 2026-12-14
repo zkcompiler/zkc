@@ -326,7 +326,7 @@ private theorem eval_of_sized {naturals indices : List Nat} {size : Size} {value
     (valued : sized naturals indices size = .ok value) :
     size.wellScoped naturals.length indices.length = true ∧
       size.eval naturals indices = value := by
-  unfold sized at valued
+  rw [sized_eq] at valued
   split at valued
   · rename_i inRange
     cases valued

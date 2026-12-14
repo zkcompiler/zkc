@@ -1,6 +1,7 @@
 module
 
 public import Demonstrandum.Bridge.Chunks
+import Quod.Bytes.Natural.Laws
 
 /-!
 # The address of a cell
@@ -15,17 +16,19 @@ names, and the root is their frames in that order (`Public.root`). The purpose i
 two deployments of one verifier apart. The root is built before it is embedded in a verifier:
 it is no digest of a verifier that holds it.
 
-The input of a run is the tag that a player chooses, with the canonical bytes of the claim
-(`taggedInput`). The cell is the frame of the root, the frame of the input and the frames of
-the chunks heard (`addressCell`). Every part is bytes under a frame, so a cell is the cell of
-one public specification, one tag, one claim's bytes and one list of chunks
-(`addressCell_injective`): two deployments whose public fields differ anywhere have no cell
-in common, with no assumption on any field.
+The input of a run is the tag that a player chooses, the naturals of the instance that runs,
+and the canonical bytes of the claim (`taggedInput`); the naturals are the frames of their
+bytes (`naturalFrames`). The cell is the frame of the root, the frame of the input and the
+frames of the chunks heard (`addressCell`). Every part is bytes under a frame, so a cell is the
+cell of one public specification, one tag, one list of naturals, one claim's bytes and one
+list of chunks (`addressCell_injective`): two deployments whose public fields differ anywhere
+have no cell in common, and neither have two runs of one deployment at two lists of naturals,
+with no assumption on any field.
 
-SKELETON: real for fields that are bytes. Owed and not stated: the canonical bytes of the
-public semantics computed from the linked code of a verifier (the canonical bytes of
-definitions and of code in hand do not exist yet), and of a profile, sizes and a setup from
-their data.
+SKELETON: real for fields that are bytes. The public semantics of a deployment is the
+canonical bytes of the code that its verifier links (`Quod.Datum.Resolved.write`), computed
+where the verifier is built. Owed and not stated: the canonical bytes of a profile, sizes and
+a setup from their data.
 -/
 
 namespace Demonstrandum
@@ -57,9 +60,15 @@ def Public.fields (spec : Public) : List (List UInt8) :=
 /-- The root of a deployment: the frames of the fields of its public specification. -/
 def Public.root (spec : Public) : List UInt8 := chunkFrames.write spec.fields
 
-/-- The input of a run: the frames of the tag that a player chooses and of the canonical bytes
-of the claim. -/
-def taggedInput (tag claimBytes : List UInt8) : List UInt8 := chunkFrames.write [tag, claimBytes]
+/-- The naturals of an instance as bytes: the frames of the bytes of each natural, in order. -/
+def naturalFrames (naturals : List Nat) : List UInt8 :=
+  chunkFrames.write (naturals.map Quod.Datum.Bytes.writeNatural)
+
+/-- The input of a run: the frames of the tag that a player chooses, of the naturals of the
+instance and of the canonical bytes of the claim. -/
+def taggedInput (tag : List UInt8) (naturals : List Nat) (claimBytes : List UInt8) :
+    List UInt8 :=
+  chunkFrames.write [tag, naturalFrames naturals, claimBytes]
 
 /-- The cell of a root, an input and the chunks heard: the frame of the root, the frame of the
 input and the frames of the chunks. -/
@@ -93,24 +102,42 @@ theorem Public.fields_injective : Function.Injective Public.fields := by
 theorem Public.root_injective : Function.Injective Public.root := fun _ _ same =>
   Public.fields_injective (chunkFrames.write_injective same)
 
-/-- An input is the input of one tag and one claim's bytes. -/
+/-- The bytes of naturals are the bytes of one list of naturals. -/
+theorem naturalFrames_injective : Function.Injective naturalFrames := by
+  intro naturals naturals' same
+  have written := chunkFrames.write_injective same
+  clear same
+  induction naturals generalizing naturals' with
+  | nil => cases naturals' with
+    | nil => rfl
+    | cons _ _ => cases written
+  | cons natural rest ih => cases naturals' with
+    | nil => cases written
+    | cons natural' rest' =>
+      simp only [List.map_cons, List.cons.injEq] at written
+      rw [Quod.Datum.Bytes.writeNatural_injective natural natural' written.1, ih written.2]
+
+/-- An input is the input of one tag, one list of naturals and one claim's bytes. -/
 theorem taggedInput_injective {tag tag' claimBytes claimBytes' : List UInt8}
-    (same : taggedInput tag claimBytes = taggedInput tag' claimBytes') :
-    tag = tag' ∧ claimBytes = claimBytes' := by
+    {naturals naturals' : List Nat}
+    (same : taggedInput tag naturals claimBytes = taggedInput tag' naturals' claimBytes') :
+    tag = tag' ∧ naturals = naturals' ∧ claimBytes = claimBytes' := by
   have equal := chunkFrames.write_injective same
   simp only [List.cons.injEq, and_true] at equal
-  exact equal
+  exact ⟨equal.1, naturalFrames_injective equal.2.1, equal.2.2⟩
 
-/-- The key of a cell is injective in the public specification, the tag, the claim's bytes and
-the chunks, with no assumption. -/
+/-- The key of a cell is injective in the public specification, the tag, the naturals, the
+claim's bytes and the chunks, with no assumption. -/
 theorem addressCell_injective :
-    Function.Injective fun key : Public × (List UInt8 × List UInt8) × List (List UInt8) =>
-      addressCell key.1.root (taggedInput key.2.1.1 key.2.1.2) key.2.2 := by
-  rintro ⟨spec, ⟨tag, claimBytes⟩, heard⟩ ⟨spec', ⟨tag', claimBytes'⟩, heard'⟩ same
+    Function.Injective fun
+      key : Public × (List UInt8 × List Nat × List UInt8) × List (List UInt8) =>
+        addressCell key.1.root (taggedInput key.2.1.1 key.2.1.2.1 key.2.1.2.2) key.2.2 := by
+  rintro ⟨spec, ⟨tag, naturals, claimBytes⟩, heard⟩
+    ⟨spec', ⟨tag', naturals', claimBytes'⟩, heard'⟩ same
   have parts := framedLine_injective chunkFrames chunkFrames chunkFrames same
   simp only [Prod.mk.injEq] at parts
   obtain ⟨roots, inputs, rfl⟩ := parts
-  obtain ⟨rfl, rfl⟩ := taggedInput_injective inputs
+  obtain ⟨rfl, rfl, rfl⟩ := taggedInput_injective inputs
   rw [Public.root_injective roots]
 
 /-- Two public specifications that differ have no cell in common, whatever the inputs and the

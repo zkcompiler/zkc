@@ -32,13 +32,18 @@ example : key% "a" = ⟨98⟩ := rfl
 #guard (Key.ofBytes ⟨#[255]⟩).name? == none
 
 -- The canonical bytes of a key are its name as text, and they read back.
-#guard (Key.write .empty (key% "aé")).data == (Bytes.writeText .empty "aé").data
+#guard (key% "aé").write == Codec.writeBytes "aé".toUTF8.data.toList
+#guard (key% "aé").write == [3, 97, 195, 169]
 #guard ["", "send", "group.exp", "∀ x, 証明"].all fun name =>
-  gives ((·.1) <$> (Key.read.run (Key.write .empty (Key.ofName name))).run 0) (Key.ofName name)
+  gives (Codec.decode Key.read (Key.ofName name).write) (Key.ofName name)
 -- A key whose bytes are not text is read back as well: the reader is the writer's inverse on
 -- every key, and two sequences of bytes are never read as one key.
 #guard [⟨#[255]⟩, ⟨#[0]⟩, ⟨#[0, 0]⟩, ⟨#[255, 0, 128]⟩].all fun (bytes : ByteArray) =>
-  gives ((·.1) <$> (Key.read.run (Key.write .empty (Key.ofBytes bytes))).run 0) (Key.ofBytes bytes)
+  gives (Codec.decode Key.read (Key.ofBytes bytes).write) (Key.ofBytes bytes)
 #guard Key.ofBytes ⟨#[0]⟩ != Key.ofBytes ⟨#[0, 0]⟩ && Key.ofBytes ⟨#[]⟩ != Key.ofBytes ⟨#[0]⟩
+-- The reader reads one key and leaves the bytes after it; bytes cut short end too early.
+#guard gives (Key.read.run ((key% "f").write ++ [7, 8])) (key% "f", [7, 8])
+#guard refuses (Codec.decode Key.read [3, 97]) .truncated
+#guard refuses (Codec.decode Key.read ((key% "f").write ++ [0])) (.trailing 1)
 
 end QuodTests.Datum.Key

@@ -182,8 +182,7 @@ theorem oneStep (I : Interpretation vocabulary) (i after : Nat) (sizes : List Na
     | nil => rfl
     | cons a rest =>
       have placed : sized sizes [i, after] (.index 0) = .ok i := by
-        unfold sized
-        rw [Size.eval_index]
+        rw [sized_eq, Size.eval_index]
         rfl
       have invoked : callMeaning (environment I) sizes [i, after] (b :: a :: rest) 0
           [.index 0] [1, 0] = meaning I (.mk helper 0 [] [] [] []) [i] [a, b] := by
