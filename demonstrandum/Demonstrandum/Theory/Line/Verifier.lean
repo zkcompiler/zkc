@@ -16,6 +16,10 @@ A verifier in code holds bytes. Read through the guard of a format of frames, wi
 cell of a block at its line, it is the same computation (`Frames.guarded_score`): this is
 the equation that a bound asks of code, stated with no code in it.
 
+A verifier in code also knows no relation: it accepts or rejects. `lineAccepts` is the
+verifier of a line with no relation in it, and the score is its acceptance of a claim that
+is not valid (`lineScore_eq`).
+
 The second half of the module prepares the bound. A random function is asked at any
 string, and only some strings are lines. The strings that are no line are made claims of
 their own beside the real ones, with a hearing that rejects at once, so that every string
@@ -101,6 +105,42 @@ theorem Frames.guarded_score (F : Frames Message)
   cases F.parse bytes with
   | none => simp [lineOutcome]
   | some heard => rfl
+
+/-- Whether the verifier of a line accepts, against what the random function holds, with no
+relation in it. This is what a verifier in code does: the relation of a goal is no part of
+its run. -/
+noncomputable def lineAccepts
+    (interaction : Interaction Message CoinType Coin Claim Transcript Unit)
+    (drawing : Drawing CoinType Coin) (write : Claim × List Message → X)
+    (input : Claim × Option (List Message)) (cache : (X →ₒ drawing.Seed).QueryCache) :
+    ProbComp Bool :=
+  open Classical in
+  match input.2 with
+  | none => pure false
+  | some heard =>
+    (fun result : Option (Path Message CoinType Coin × Transcript) × _ => match result.1 with
+      | none => false
+      | some (_, transcript) => decide (interaction.accepts input.1 transcript ())) <$>
+      (replay drawing.draw
+        (fun before => (X →ₒ drawing.Seed).randomOracle (write (input.1, before)))
+        (interaction.hearing input.1) [] heard).run cache
+
+/-- The score of the verifier of a line is its acceptance of a claim that is not valid. -/
+theorem lineScore_eq (interaction : Interaction Message CoinType Coin Claim Transcript Unit)
+    (drawing : Drawing CoinType Coin) (write : Claim × List Message → X) (valid : Claim → Prop)
+    (input : Claim × Option (List Message)) (cache : (X →ₒ drawing.Seed).QueryCache) :
+    lineScore interaction drawing write valid input cache =
+      open Classical in
+      (fun accepted => accepted && decide (¬ valid input.1)) <$>
+        lineAccepts interaction drawing write input cache := by
+  classical
+  obtain ⟨claim, _ | heard⟩ := input
+  · simp [lineScore, lineAccepts]
+  · simp only [lineScore, lineAccepts, Functor.map_map]
+    refine congrArg (· <$> _) (funext fun result => ?_)
+    rcases result with ⟨_ | ⟨path, transcript⟩, state⟩
+    · simp [lineOutcome]
+    · simp [lineOutcome, Bool.decide_and]
 
 end Score
 
