@@ -223,6 +223,9 @@ The folders of `Quod`, each importing only the ones above it:
 | `Demonstrandum.Theory.Provider` | a provider of a kind of oracle message: a commitment in place of the message, an opening phase sized by a bound on the queries of each label, a check that gives the table of answers it verified, the reading of a payload and how a commitment holds it, and the prover's side with its law; the compiled interaction, which answers the decision from the checked table and refuses a query outside it; the trivial provider, the provider of a commitment package, the sum of two providers and the lift to a larger primitive; the ideal game, the non-interactive game, the committed game, the provider's game and theorem, and the deployed route |
 | `Demonstrandum.Theory.Provider.Compile` | the trivial provider compiles an interaction to itself, its hearing, decision and acceptance, and its prover passes its check; the provider of a commitment package compiles an interaction as the package does |
 | `Demonstrandum.Theory.Provider.Route` | the route of a round-by-round record from the ideal game with no target, proved; the route of the line of a compiled interaction; the trivial provider's game has nothing to win, its theorem, its transfer and the deployed bound of an interaction with no oracle message; owed: the carrying of the committed game at the trivial provider onto the ideal game |
+| `Demonstrandum.Theory.Provider.Package` | the transfer of the provider of a commitment package, from the package's route with no hole of its own: its committed game is the package's, its game at one opening is the package's game of extraction, its route and transfer, and its theorem, which carries its game to the package's game of extraction |
+| `Demonstrandum.Theory.Provider.Extracting` | the transfer of a provider all of whose labels extract, whose opening phase hears before it draws a coin: the built player of the ideal game, which resolves each commitment to the payload extracted at the log at which it was first seen, and the built player of the provider's game at one opening, their budgets, the route and the transfer; owed: the bound of the route |
+| `Demonstrandum.Theory.Provider.Opens` | the law of the prover's side under the operations: the lift to a larger primitive keeps it, since the lifted provider commits and checks as the provider does under the answers restricted to its primitive; the sum of two providers that keep it keeps it, the left prover speaking until the left opening phase ends and the right one after it; a run of a hearing process with its path, which carries the step from one phase to the next |
 | `Demonstrandum.Theory.Commitment.Route` | the commitment route, from the committed game to the ideal game and the game of the package, and the route of a package from its non-interactive game |
 | `Demonstrandum.Theory.Commitment.Replay` | replays of a compiled interaction: from tables that hold one seed at a key and at the key with its payloads, the compiled replay is the ideal replay with the opening heard last |
 | `Demonstrandum.Theory.Commitment.Notes` | what the state of the hash notes: a commitment seen keeps its log, what taking note adds and keeps, resolving within the bound is attaching the payload extracted, and the decision at a table that answers as the payloads read |
@@ -272,9 +275,9 @@ Both proofs still depend on the shared scheme datum, which includes the prover.
 ### Open declarations
 
 A declaration of a library may be a hole. In that case its body is still open. [The list of
-holes](holes.md) names each one and gives the form and the check. It names seven now: three about projection on the class of descriptions, two about coins drawn from
-slots, the bound of the transfer of the trivial provider, and the equation of the run of the
-wrapper of the line.
+holes](holes.md) names each one and gives the form and the check. It names eight now: three about projection on the class of descriptions, two about coins drawn from
+slots, the bound of the transfer of the trivial provider, the bound of the transfer of a
+provider all of whose labels extract, and the equation of the run of the wrapper of the line.
 
 ## Commands
 

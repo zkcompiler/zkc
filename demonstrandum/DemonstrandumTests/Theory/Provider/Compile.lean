@@ -113,13 +113,13 @@ open DemonstrandumTests.Theory.Commitment in
 -- The provider compiles the interaction of the tests of commitments as the package does.
 example : (packageProvider.compile (fun _ => 1) names).hearing =
     (package.compile names).hearing :=
-  Provider.ofPackage_hearing _ _ _ _ _ _ _
+  Provider.ofPackage_hearing package read _ _ _ _ names
 
 open DemonstrandumTests.Theory.Commitment in
 example (claim : Nat) (transcript : ((Nat × Bool) × Handles Nat Byte) × List Nat) :
     (packageProvider.compile (fun _ => 1) names).decision claim transcript =
       (package.compile names).decision claim transcript :=
-  Provider.ofPackage_decision _ _ _ _ _ _ _ claim transcript
+  Provider.ofPackage_decision package read _ _ _ _ names claim transcript
 
 -- Each label of the package's provider extracts its payload.
 example (label : Nat) : ∃ extract, packageProvider.holding label = .extracts extract :=

@@ -30,6 +30,9 @@ import Demonstrandum.Theory.Interaction.Coinless
 import Demonstrandum.Theory.Provider
 import Demonstrandum.Theory.Provider.Compile
 import Demonstrandum.Theory.Provider.Route
+import Demonstrandum.Theory.Provider.Package
+import Demonstrandum.Theory.Provider.Extracting
+import Demonstrandum.Theory.Provider.Opens
 import Demonstrandum.Theory.Interaction.Reads
 import Demonstrandum.Theory.Compose.Seq
 import Demonstrandum.Theory.Compose.Export
@@ -162,6 +165,7 @@ import Quod.Store.Table
 import Quod.Store.Tag
 import DemonstrandumTests.Support.RestsOn
 import DemonstrandumTests.Theory.SameNumberSound
+import DemonstrandumTests.Theory.Provider.Package
 
 /-!
 What the two libraries rest on, by the kernel's own account and not read off the sources.
@@ -177,22 +181,24 @@ The list is the holes themselves and what is over them. The meaning of code rest
 hole: the interpreter and the core functions are real, and so are the games of the
 properties, which run the meaning of a scheme's code, the statement of a goal, which reads
 them, and the theorem from a route to it. The route of a commitment package, the route of a
-package behind a line, the route of a line, the bound of state restoration, the miss of a
-block of slots and the route of a round-by-round record from the ideal game are proved. The
-checks of the datum, what an item of a store reaches, the tag of a scheme and the cost of code
-are real, and two laws of the meaning of code are proved: checked code never ends with a
-fault, and code performs within its cost.
+package behind a line, the transfer of the provider of a package, the route of a line, the
+bound of state restoration, the miss of a block of slots and the route of a round-by-round
+record from the ideal game are proved. The checks of the datum, what an item of a store
+reaches, the tag of a scheme and the cost of code are real, and two laws of the meaning of
+code are proved: checked code never ends with a fault, and code performs within its cost.
 
-Six holes are open in the two libraries, and the list is the six and what is over them. Two
-are about the coins of a block drawn from the slots of one seed: the bias of a block
+Seven holes are open in the two libraries, and the list is the seven and what is over them.
+Two are about the coins of a block drawn from the slots of one seed: the bias of a block
 (`slotDraw_within`), with the drawing of slots over it (`Drawing.slots`) and the drawing of a
 coin profile over that (`Profile.drawing`, `Profile.drawing_draw`), and the bias of a slot of
 bytes (`slotCoin_within`). One is the bound of the transfer of the trivial provider
 (`Provider.trivial_committed_le`), with its route, the transfer, and the deployed bound of an
-interaction with no oracle message over it. Three are about projection: that the hearing and
-the decision of a description, each a fold of one of its views, are the meanings of the code
-that projection gives (`hearing_code`, `decision_code`), and that projection gives checked code
-on the class (`coverage`). A hole that is added, and every declaration over it, is seen here.
+interaction with no oracle message over it. One is the bound of the transfer of a provider
+all of whose labels extract (`Provider.extracting_committed_le`), with its route and the
+transfer over it. Three are about projection: that the hearing and the decision of a
+description, each a fold of one of its views, are the meanings of the code that projection
+gives (`hearing_code`, `decision_code`), and that projection gives checked code on the class
+(`coverage`). A hole that is added, and every declaration over it, is seen here.
 -/
 
 /--
@@ -201,6 +207,9 @@ info: [Demonstrandum.slotCoin_within,
  Demonstrandum.Drawing.slots,
  Demonstrandum.Profile.drawing,
  Demonstrandum.Profile.drawing_draw,
+ Demonstrandum.Provider.extractingRoute,
+ Demonstrandum.Provider.extractingTransfer,
+ Demonstrandum.Provider.extracting_committed_le,
  Demonstrandum.Provider.trivialCommittedRoute,
  Demonstrandum.Provider.trivialTransfer,
  Demonstrandum.Provider.trivial_bounded,
@@ -219,6 +228,13 @@ commitment package and a line, with no assumption left: its modules rest on no h
 #guard_msgs in
 #rests_on_holes DemonstrandumTests.Theory.SameNumberSound DemonstrandumTests.Theory.Binding
   DemonstrandumTests.Theory.SameNumber
+
+/-! The deployed bound of the provider of a commitment package, from the package's bound and
+the author's evidence: its module rests on no hole. -/
+
+/-- info: [] -/
+#guard_msgs in
+#rests_on_holes DemonstrandumTests.Theory.Provider.Package
 
 /-! No module derives an equation of the interpreter's recursion. The interpreter is two
 recursions on the code (a statement, a body, statements and an arm; code in hand, a package in

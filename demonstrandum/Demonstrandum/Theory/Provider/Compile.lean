@@ -91,8 +91,8 @@ theorem Provider.trivial_accepts (most : Empty → Nat)
 /-- The law of the prover's side holds at the trivial provider: there is nothing to commit to
 and nothing to open. -/
 theorem Provider.trivial_opens : (Provider.trivial prim Plain CoinType Coin).Opens := by
-  intro answers payloads most asked choose _ _
-  exact ⟨(), rfl, fun label => label.elim, rfl, fun query _ => (payloads.get query.1).1.elim⟩
+  intro answers payloads most asked choose _ _ _
+  exact ⟨(), rfl, fun label => label.elim, rfl, fun query _ => query.1.1.elim⟩
 
 end Trivial
 
