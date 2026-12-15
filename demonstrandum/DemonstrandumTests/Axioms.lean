@@ -78,6 +78,7 @@ import Demonstrandum.Source.Total
 import Demonstrandum.Source.Blocks
 import Demonstrandum.Source.Erasure
 import Demonstrandum.Source.Loop
+import Demonstrandum.Source.Meaning
 import Demonstrandum.Source.LoopRounds
 import Demonstrandum.Source.LoopCalls
 import Demonstrandum.Semantics.Checked.Stops
@@ -255,10 +256,11 @@ the game of the provider of a binary hash tree at one opening (`Provider.tree_bo
 the provider's theorem over it.
 One is the bound of a search game of a table whose referee wins only where a run at the world
 leaves a missing seed (`OracleTable.search_missing`).
-Three are about projection: that the hearing and the decision
+Four are about projection: that the hearing and the decision
 of a description, each a fold of one of its views, are the meanings of the code that projection
-gives (`hearing_code`, `decision_code`), and that projection gives checked code on the class
-(`coverage`). One is the law that no path of the meaning of code that the check of totality
+gives (`hearing_code`, `decision_code`), that projection gives checked code on the class
+(`coverage`), and that the live code of a group means what the group's local description means
+(`ResolvedDescription.program_run`). One is the law that no path of the meaning of code that the check of totality
 admits ends with a stop, at any reply (`meaning_neverStops`), with the same law of a run under
 the model's world (`Model.runs_no_stop`) and the totality of a verifier that the check admits
 and that reads the world's table rightly (`Model.total_of_stopFree`) over it. A hole that is added, and every declaration over it, is
@@ -279,7 +281,8 @@ info: [Demonstrandum.meaning_neverStops,
  Demonstrandum.Provider.tree_bounded,
  Demonstrandum.Source.coverage,
  Demonstrandum.Source.decision_code,
- Demonstrandum.Source.hearing_code]
+ Demonstrandum.Source.hearing_code,
+ Quod.Datum.ResolvedDescription.program_run]
 -/
 #guard_msgs (whitespace := lax) in
 #rests_on_holes Demonstrandum Quod
