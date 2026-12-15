@@ -82,9 +82,11 @@ transfer of a provider all of whose labels extract, on which the deployed route 
 provider of the tests rests; at the provider of a commitment package a transfer of the same
 type is proved from the package's route. One is the bound of the game of the provider of a
 binary hash tree at one opening, on which its theorem and the deployed routes of the tree
-provider of the tests rest. One is about totality: that no run of code that the check of
-totality admits ends with a stop, on which the totality of an admitted verifier rests. The
-goal of a scheme deployed over the line rests on the draw of a block of slots.
+provider of the tests rest. One is about totality: that no path of the meaning of code that the
+check of totality admits ends with a stop, at any reply; a run under the model's world is one
+way of replying, so the totality of an admitted verifier rests on it, and so do the totality of
+the hearer and the reading of the decision of a scheme deployed over the line. The goal of a
+scheme deployed over the line rests on the draw of a block of slots.
 
 | Marker | Declaration | Source | What is owed |
 |---|---|---|---|
@@ -96,7 +98,7 @@ goal of a scheme deployed over the line rests on the draw of a block of slots.
 | `source.coverage` | `coverage` | `demonstrandum/Demonstrandum/Source/Supported.lean` | on the class, projection gives a live program for every group of roles, the decision and the hearer: an induction over the layout, that each fold of code succeeds where typing and the erasure do |
 | `source.hearing` | `hearing_code` | `demonstrandum/Demonstrandum/Source/Ties.lean` | on the class, at naturals of the signature's count, the hearer's code read as a hearing is the fold of the hearer, at every reader: an induction over the hearer from the step lemmas of the tie |
 | `source.decision` | `decision_code` | `demonstrandum/Demonstrandum/Source/Ties.lean` | at naturals of the signature's count, the decision's code and the fold of the decision of the verifier's view decide alike on every claim and transcript: an induction over the view from the step lemmas of the tie |
-| `total.stopFree` | `Model.runs_no_stop` | `demonstrandum/Demonstrandum/Bridge/Total.lean` | that no run of checked code that the check of totality admits, at values that read at its parameters and hold no handle, ends with a stop: an induction over the code on the pattern of the law of checked code, where an exit, a function and a natural stop only where the check refuses them, and an operation, a loop, a search, a call and a package stop only where the code that they reach does |
+| `total.stopFree` | `meaning_neverStops` | `demonstrandum/Demonstrandum/Semantics/Checked/Stops.lean` | that no path of the meaning of checked code that the check of totality admits, at naturals of its count and values that read at its parameters, ends with a stop, at every reply: an induction over the code on the pattern of the law of checked code (`meaning_safe`), where an exit, a function and a natural stop only where the check refuses them, and an operation, a branch, a loop, a search, a call and a package stop only where the code that they reach does; that no run under a world ends with a stop follows (`Model.runs_no_stop`) |
 
 ## Bodies that stand in
 

@@ -178,3 +178,8 @@ adversary, so no model covers the goal and its
 [statement is false](../schemes/QuodSchemesTests/Schnorr/Statement.lean). These proofs do not establish post-quantum security or
 cover a native implementation. The [decision results](composing-code.md#reading-a-decision)
 for generated programs are separate.
+
+The goal of soundness of `QuodSchemes.RepeatedRound`, a loop of calls of a round deployed over
+the line, is not selected: its proof composes the record of the loop from the round's record,
+and it rests on open [holes](holes.md), of the ties between the folds and the code that
+projection gives, of code that cannot stop and of the draw of slots.
