@@ -90,10 +90,14 @@ non-interactive game of that interaction; the law of the tree provider's code, w
 that comparison of its verifier, is owed and not stated. One is about totality: that no path of the meaning of code that the
 check of totality admits ends with a stop, at any reply; a run under the model's world is one
 way of replying, so the totality of an admitted verifier rests on it, and so do the totality of
-the hearer and the reading of the decision of a scheme deployed over the line. The goal of a
-scheme deployed over the line rests on the draw of a block of slots and the transfer of the
-trivial provider. One is the law of the sender of the line, the prover that the line's reader
-gives: its run is the speaking group's program under the writer of a proof of the theory.
+the hearer and the reading of the decision of a scheme deployed over the line. One is the tie of
+the program of the speaking group of the repeated round, at a count of rounds that is a variable,
+to the prover of the scheme's record of completeness, on which its goal of completeness rests; at
+a count that is a number the tests prove it. The goal of soundness of a scheme deployed over the
+line rests on the draw of a block of slots and the transfer of the trivial provider; its goal of
+completeness rests on neither. The law of the sender of the line, the prover that the line's
+reader gives, is proved: its run is the speaking group's program under the writer of a proof of
+the theory (`senderInstance_process`).
 
 | Marker | Declaration | Source | What is owed |
 |---|---|---|---|
@@ -106,8 +110,8 @@ gives: its run is the speaking group's program under the writer of a proof of th
 | `source.coverage` | `coverage` | `demonstrandum/Demonstrandum/Source/Supported.lean` | on the class, projection gives a live program for every group of roles, the decision and the hearer: an induction over the layout, that each fold of code succeeds where typing and the erasure do |
 | `source.hearing` | `hearing_code` | `demonstrandum/Demonstrandum/Source/Ties.lean` | on the class, at naturals of the signature's count, the hearer's code read as a hearing is the fold of the hearer, at every reader: an induction over the hearer from the step lemmas of the tie |
 | `source.decision` | `decision_code` | `demonstrandum/Demonstrandum/Source/Ties.lean` | at naturals of the signature's count, the decision's code and the fold of the decision of the verifier's view decide alike on every claim and transcript: an induction over the view from the step lemmas of the tie |
-| `sender.law` | `senderInstance_process` | `library/QuodLibrary/Transport/Sender.lean` | that the run of the sender in hand at a root, on a tag, a claim and a witness, is the speaking group's program run under the writer of a proof (`Demonstrandum.lineWriter`) at the cell of the root and the input, with the frames of what was said as the proof: the steps of the sender's body up to the run of its package, as in the wrapper's equation, and the law that the writer simulates the package of the sender, from the steps of `send` and `getCoin`, as the reader simulates the line package |
 | `total.stopFree` | `meaning_neverStops` | `demonstrandum/Demonstrandum/Semantics/Checked/Stops.lean` | that no path of the meaning of checked code that the check of totality admits, at naturals of its count and values that read at its parameters, ends with a stop, at every reply: an induction over the code on the pattern of the law of checked code (`meaning_safe`), where an exit, a function and a natural stop only where the check refuses them, and an operation, a branch, a loop, a search, a call and a package stop only where the code that they reach does; that no run under a world ends with a stop follows (`Model.runs_no_stop`) |
+| `repeated.speaks` | `speaker_ties` | `schemes/QuodSchemes/RepeatedRound/Completeness.lean` | that the program that projection gives of the speaking group of the repeated round, at every count of rounds and the addresses of its two roles, run against a chooser of coins, says the path of the honest run of the hearer with the prover of the record of completeness of the loop: at each round the prover's bit said and one Boolean coin heard; an induction over the rounds with the steps of the interpreter at the loop, on the pattern of the hearer's tie to the fold of its hearer |
 
 ## Bodies that stand in
 

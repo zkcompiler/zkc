@@ -38,7 +38,7 @@ the chunk of the value to what was said, and `getCoin` opens a block with the ce
 said and hears the coin from the seed. The bytes of a proof are the frames of what was said.
 
 SKELETON: real. The law of the line's package of the sender, in the form of the reader's, is
-stated where the package is (`QuodLibrary.Transport.senderInstance_process`).
+proved where the package is (`QuodLibrary.Transport.senderInstance_process`).
 -/
 
 namespace Demonstrandum
@@ -243,6 +243,36 @@ theorem lineReader_coin {Seed : Type} (profile : Nat)
     · intro same; exact absurd same (by decide)
     · intro impossible; exact impossible.elim
   simp only [lineReader, draws, other]
+  rfl
+
+/-- The writer at a `send`: the chunk of the value appended to what was said, and the block
+closed. -/
+theorem lineWriter_send {Seed : Type} (profile : Nat)
+    (draw : Nat → (type : CoinTypeOf vocabulary) → Seed → Option (CoinOf I type))
+    (cell : List (List UInt8) → Process I Seed) (operation : Operation I)
+    (sends : operation.declaration.key = Core.send.key) (state : WriterState Seed) :
+    (lineWriter I profile draw cell (.inl operation)).run state =
+      (match sentChunk I profile operation, decode I.carrier operation.reply (.tuple []) with
+      | some chunk, some reply => pure (reply, ⟨state.said ++ [chunk], none⟩)
+      | _, _ => exit .fault :
+        Process I ((signature I).Range (.inl operation) × WriterState Seed)) := by
+  simp only [lineWriter, sends]
+  rfl
+
+/-- The writer at a `getCoin`: the block open or opened by the cell at what was said, and the
+coin at its next index. -/
+theorem lineWriter_getCoin {Seed : Type} (profile : Nat)
+    (draw : Nat → (type : CoinTypeOf vocabulary) → Seed → Option (CoinOf I type))
+    (cell : List (List UInt8) → Process I Seed) (operation : Operation I)
+    (hears : operation.declaration.key = Core.getCoin.key) (state : WriterState Seed) :
+    (lineWriter I profile draw cell (.inl operation)).run state =
+      (openBlock cell state.said state.block >>= fun opened =>
+        match drawAt I draw opened.2 operation.reply opened.1 with
+        | none => exit .reject
+        | some value => pure (value, ⟨state.said, some (opened.1, opened.2 + 1)⟩) :
+        Process I ((signature I).Range (.inl operation) × WriterState Seed)) := by
+  have other : (Core.getCoin.key = Core.send.key) = False := eq_false (by decide)
+  simp only [lineWriter, hears, other]
   rfl
 
 /-- The end of the stream reads no path. -/

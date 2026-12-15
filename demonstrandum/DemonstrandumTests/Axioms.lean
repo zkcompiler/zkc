@@ -96,6 +96,8 @@ import Demonstrandum.Bridge.Verdict
 import Demonstrandum.Bridge.Simulates
 import Demonstrandum.Bridge.Address
 import Demonstrandum.Bridge.LineReader
+import Demonstrandum.Bridge.Speaker
+import Demonstrandum.Bridge.Completeness
 import Demonstrandum.Bridge.Units
 import Demonstrandum.Bridge.VectorLayout
 import Demonstrandum.Semantics.Branch

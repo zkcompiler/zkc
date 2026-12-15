@@ -7,7 +7,6 @@ import Demonstrandum.Bridge.Coins
 import Demonstrandum.Semantics.Signature
 import VCVio.OracleComp.Constructions.SampleableType.Measure
 import Demonstrandum.Semantics.Steps
-import DemonstrandumTests.Support.KernelRfl
 
 /-! The controls of the repeated round. The statement of its goal of soundness at its assembly,
 at every count of rounds, is the scheme's (`QuodSchemes.RepeatedRound.Soundness.sound_holds`),
@@ -22,7 +21,8 @@ claim and no other.
 
 The law that code the check of totality admits never stops is used at the scheme's hearer and
 decision; its control is checked code with a natural subtraction, which the check refuses and
-which stops at zero.
+which stops at zero. The controls of the goal of completeness are in
+`QuodSchemesTests.RepeatedRound.Completeness`.
 -/
 
 namespace QuodSchemesTests.RepeatedRound.Soundness
@@ -134,56 +134,5 @@ theorem predecessor_stops : meaning L predecessorR [0] [] = exit .stop :=
 example : ¬ NeverStops (meaning L predecessorR [0] []) := by
   rw [predecessor_stops]
   exact fun never => never rfl
-
-/-! ## Completeness
-
-The line's reader gives the scheme a prover at every count: the sender at the root of its
-verifier, around the speaking group's program, checked code that takes a tag, the claim and
-the prover's witness, a bit. The scheme's relation takes a witness of the empty tuple, not the
-speaking group's bit, so the calling convention of the prover (`CheckedScheme.proverInputs`)
-does not hold; the reader of the transcript, which needs no coin source, admits no hearer that
-draws a coin. The template of completeness (`Demonstrandum.completeness`) then gives no game,
-and a goal of completeness, which asks for a game at every budget, does not hold of the scheme
-as it is. -/
-
--- The sender is generated and checked at two rounds, and takes the claim and a bit.
-example : ((scheme 2).prover vocabulary assembly.deployments).any
-    (·.checked vocabulary false) = true := by decide +kernel
-example : ((scheme 2).prover vocabulary assembly.deployments).map (parametersAt · [2]) =
-    some [.bytes, .bool, .bool] := by decide +kernel
-
-/-- The calling convention of the prover does not hold at any count: the relation's witness is
-the empty tuple and the speaking group's a bit. -/
-theorem unconvened (count : Nat) :
-    (scheme count).proverInputs vocabulary assembly.deployments = none := by
-  kernel_rfl
-
--- Nor does the deployment with no coin serve: the reader of the transcript admits no hearer that
--- draws a coin, and the round draws one, so the scheme deployed with no coin generates no
--- verifier at any count.
-example (count : Nat) :
-    ({ scheme count with deployment := Deployment.direct } : CheckedScheme).verifier vocabulary
-      .transcriptAndChannel = none := by
-  kernel_rfl
-
-/-- The scheme with its goal of completeness alone. -/
-def withCompleteness (count : Nat) : CheckedScheme :=
-  { scheme count with goals := [complete] }
-
--- The control: at the scheme, the template of completeness gives no game at any budget, so the
--- goal of completeness does not hold.
-theorem noGame (count : Nat) (budget : Budget) :
-    completeness assembly.deployments model (withCompleteness count) none budget = none :=
-  completeness_of_refused model (withCompleteness count) (unconvened count)
-    (by kernel_rfl) none budget
-
-example (count : Nat) :
-    ¬ GoalStatement assembly.deployments model (withCompleteness count) ⟨0, Nat.zero_lt_one⟩ := by
-  rintro ⟨template, found, games⟩
-  have same : template = completeness := by
-    simpa [withCompleteness, complete, property] using found.symm
-  obtain ⟨game, made, -⟩ := games fun _ => 0
-  subst same
-  nomatch (noGame count fun _ => 0).symm.trans made
 
 end QuodSchemesTests.RepeatedRound.Soundness

@@ -13,10 +13,9 @@ rounds, with the relation that the claim is true and two goals: soundness, with 
 guess of a coin at each line asked and at each round, and completeness with no error. Its
 verifier and its prover are generated: the registry of deployments of the assembly reads the
 deployment over the line into the wrapper of the line around the programs that projection gives
-of the loop, and into the sender of the line around its speaking group. The speaking group's
-witness is a bit and the relation's the empty tuple, so the calling convention of the prover
-does not hold: the goal of completeness is not covered, and its statement does not hold (the
-tests show it).
+of the loop, and into the sender of the line around its speaking group. The relation's witness
+is the prover's: a bit, which the prover says at each round and which the relation does not
+read, so the calling convention of the prover holds and both goals are covered.
 
 The assembly is the library of the transport unit alone at one slot of one byte, whose record
 supplies the reader of the line, with the hash of the line as its one random function, its
@@ -32,14 +31,16 @@ open Demonstrandum Quod.Datum QuodLibrary.Transport
 
 @[expose] public section
 
-/-- The relation: the claim, of a witness of the unit type, at the count of rounds. -/
+/-- The relation: the claim, of the prover's witness, at the count of rounds. The witness of a
+relation is what the honest prover is given, and the prover's role takes a bit, which it says
+at each round; the claim holds or not whatever that bit is, so the relation does not read it. -/
 def relation : Def where
   vocabulary := ⟨[], [], [], []⟩
   families := []
   interfaces := []
   slots := []
   packages := []
-  signature := ⟨1, [.bool, .tuple []], .bool, ⟨[], []⟩⟩
+  signature := ⟨1, [.bool, .bool], .bool, ⟨[], []⟩⟩
   body := .mk [] 1
 
 /-- The relation in hand. -/

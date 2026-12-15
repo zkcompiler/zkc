@@ -39,7 +39,8 @@ state (`lineInstance_world`). Its projections are the verdict, the verdict with 
 (`lineProcess_stream`, where the hearing program ends with a verdict), and the state.
 
 SKELETON: real. The law of the sender, with the writer of `Demonstrandum.Bridge.LineReader` as
-its theory, is stated in `QuodLibrary.Transport.Sender`.
+its theory, is proved in `QuodLibrary.Transport.Sender`; the body of `coin` (`coinBody_eval`)
+serves both packages.
 -/
 
 namespace QuodLibrary.Transport
@@ -188,7 +189,8 @@ private theorem apply_formatRead (profile : Nat) (family : List Nat → GroundTy
     rw [read']
     rfl
 
-private theorem sized_profile (profile : Nat) :
+/-- The sizes of the package's one natural, at a profile: the profile. -/
+theorem sized_profile (profile : Nat) :
     List.mapM (sized [profile] []) [packageProfile] = .ok [profile] := by
   simp [sized_eq, packageProfile, Size.eval_parameter]
   rfl
@@ -225,13 +227,14 @@ private theorem apply_formatRead_bytes (profile : Nat) (naturals : List Nat)
   | some found => rfl
 
 variable (I) in
-private theorem map_exit {α β : Type} (f : α → β) (which : Ending) :
+/-- An exit mapped is the exit. -/
+theorem map_exit {α β : Type} (f : α → β) (which : Ending) :
     f <$> (exit which : Process I α) = exit which := by
   rw [map_eq_bind_pure_comp, exit_bind]
 
 variable (I) in
 /-- The core write at `bytes` is the frame of a chunk. -/
-private theorem apply_formatWrite_bytes (profile : Nat) (naturals : List Nat)
+theorem apply_formatWrite_bytes (profile : Nat) (naturals : List Nat)
     (families : List (List Nat → GroundTy)) (indices : List Nat) (chunk : ByteArray) :
     I.apply Core.formatWrite.key ⟨[profile], [Ty.family naturals families indices .bytes]⟩
         [.bytes chunk] = .ok (.bytes ⟨(chunkFrames.frame chunk.data.toList).toArray⟩) := by
@@ -244,9 +247,6 @@ private theorem apply_formatWrite_bytes (profile : Nat) (naturals : List Nat)
   simp only [h1, h1', ↓reduceIte, Option.some_or]
   rw [dite_eq_left_of_eq_true h2]
   rfl
-
-private theorem except_ok_bind {ε α β : Type} (a : α) (f : α → Except ε β) :
-    (Except.ok a >>= f) = f a := rfl
 
 variable (I) in
 /-- The core decoder of a coin through the interpretation, at a type given as a constant
@@ -321,7 +321,7 @@ theorem receive_step (install : LineInstallation I width capacity) {profile : Na
       evalStatement_branch, evalExpression, packageState, orEnd, inScope,
       List.getElem?_cons_zero, List.getElem?_cons_succ, pure_bind, sized_profile, valuesAt,
       List.map]
-    simp only [except_ok_bind, apply_formatRead_bytes]
+    simp only [Bytes.ok_bind, apply_formatRead_bytes]
     cases next : chunkFrames.next rest with
     | none =>
       simp only [branchMeaning, evalArm_zero, evalArm_succ, ending, evalBody_mk,
@@ -331,7 +331,7 @@ theorem receive_step (install : LineInstallation I width capacity) {profile : Na
       obtain ⟨chunk, after⟩ := read
       simp only [branchMeaning, evalArm_zero, evalArm_succ, evalBody_mk, evalStatements_cons,
         evalStatement_compute, evalStatement_branch, evalExpression, orEnd, inScope, valuesAt,
-        sized_profile, except_ok_bind, apply_formatRead, List.getElem?_cons_zero,
+        sized_profile, Bytes.ok_bind, apply_formatRead, List.getElem?_cons_zero,
         List.getElem?_cons_succ, List.map, pure_bind]
       cases read : readValue I.formats profile type chunk with
       | none =>
@@ -357,7 +357,7 @@ theorem receive_step (install : LineInstallation I width capacity) {profile : Na
             (Except.ok [] : Except Ending (List Nat)) := rfl
         simp only [read', chunkReader, readReply, branchMeaning, evalArm_zero, evalArm_succ,
           evalBody_mk, evalStatements_cons, evalStatement_compute, evalStatement_branch,
-          evalExpression, orEnd, inScope, valuesAt, sized_profile, except_ok_bind,
+          evalExpression, orEnd, inScope, valuesAt, sized_profile, Bytes.ok_bind,
           List.getElem?_cons_zero, List.getElem?_cons_succ, List.map, pure_bind, noStatics,
           install.functions.same, nilMapM, apply_formatWrite_bytes, install.functions.concat,
           Except.map, Functor.map]
@@ -477,7 +477,7 @@ private theorem open_block (install : LineInstallation I width capacity)
     simp only [evalStatement_branch, blockValue, branchMeaning, evalArm_zero, evalBody_mk,
       evalStatements_cons, evalStatements_nil, evalStatement_op, evalOperation, openBlock,
       lineCell, List.getElem?_cons_zero, List.getElem?_cons_succ, valuesAt, inScope, noStatics,
-      List.mapM_nil, List.map_nil, except_ok_bind, ofValues_hash install, evalStatement_compute,
+      List.mapM_nil, List.map_nil, Bytes.ok_bind, ofValues_hash install, evalStatement_compute,
       evalExpression, orEnd, strict, pure_bind]
     have zero : NatExpr.eval? [profile] [] (NatExpr.literal 0) = some 0 := rfl
     have natural : ((Val.nat : Nat → Val I.carrier) <$> (Except.ok 0 : Except Ending Nat)) =
@@ -495,10 +495,76 @@ private theorem open_block (install : LineInstallation I width capacity)
       evalBody_mk, evalStatements_nil, openBlock, List.getElem?_cons_zero, orEnd, inScope,
       map_pure]
 
+/-- The body of `coin` at a coin type, from a state whose line is the cell of the root, the input
+and the chunks heard and whose block is a reader's block: where the block is closed, the hash at
+the line is the reader's cell at the chunks heard, and the seed is at its first index; then the
+slot of the seed at the block's next index and the coin of the type read from it, a missed coin
+a rejection. The first value of the state is kept. The body is the line package's `coin` and the
+sender's `getCoin`. -/
+theorem coinBody_eval (install : LineInstallation I width capacity) (profile : Nat)
+    (root input : List UInt8) (type : GroundTy) (coin : GroundTy.isCoin v.coinType type = true)
+    (first : Val I.carrier) (before : List (List UInt8))
+    (block : Option (Seed width capacity × Nat)) :
+    evalBody I ⟨[fun _ => type], [], []⟩ [profile] (coinBody width capacity) []
+        [.tuple [first, .bytes ⟨(addressCell root input before).toArray⟩,
+          blockValue I width capacity block]] =
+      (openBlock (lineCell I install.admitted root input) before block >>= fun opened =>
+        match drawAt I (lineDraw I width capacity) opened.2 type opened.1 with
+        | none => exit .reject
+        | some value => pure (.tuple [.tuple [first,
+            .bytes ⟨(addressCell root input before).toArray⟩,
+            blockValue I width capacity (some (opened.1, opened.2 + 1))],
+            encode I.carrier type value])) := by
+  simp only [coinBody, evalBody_mk, evalStatements_cons, evalStatement_compute, evalExpression,
+    orEnd, inScope, List.getElem?_cons_zero, List.getElem?_cons_succ, pure_bind, valuesAt,
+    List.map]
+  rw [open_block install]
+  erw [bind_map_left]
+  refine bind_congr fun opened => ?_
+  obtain ⟨seedValue, index⟩ := opened
+  have literal : ∀ value, sized [profile] [] (Size.literal value) = .ok value :=
+    fun value => sized_literal [profile] [] value
+  have nilMapM : List.mapM (sized [profile] []) [] =
+      (Except.ok [] : Except Ending (List Nat)) := rfl
+  simp only [branchMeaning, evalArm_zero, evalArm_succ, evalBody_mk, evalStatements_cons,
+    evalStatements_nil, evalStatement_compute, evalStatement_branch, evalExpression, orEnd,
+    inScope, valuesAt, Bytes.ok_bind, List.getElem?_cons_zero, List.getElem?_cons_succ,
+    List.map, pure_bind, List.mapM_cons, literal, nilMapM]
+  rw [apply_slot install seedValue index]
+  simp only [drawAt, lineDraw, slotDraw, coin, dite_true]
+  by_cases below : index < capacity
+  · simp only [below, dite_true, slotAt, pure_bind, branchMeaning, evalArm_zero, evalArm_succ,
+      evalBody_mk, evalStatements_cons, evalStatements_nil, evalStatement_compute,
+      evalStatement_branch, evalExpression, orEnd, inScope, valuesAt, Bytes.ok_bind,
+      List.getElem?_cons_zero, List.getElem?_cons_succ, List.map, apply_coinDecode, slotCoin,
+      nilMapM]
+    cases read : readCoin I.formats v.coinType type
+        (List.ofFn fun byte => (seedValue ⟨index, below⟩ byte).val.toUInt8) with
+    | none =>
+      have read' : readCoin I.formats v.coinType
+          (Ty.family [profile] [fun _ => type] [] Core.T [])
+          (List.ofFn fun byte => (seedValue ⟨index, below⟩ byte).val.toUInt8) = none := read
+      simp only [read', Option.map_none, evalArm_zero, ending, evalBody_mk,
+        evalStatements_cons, evalStatement_exit, exit_bind]
+      rfl
+    | some found =>
+      obtain ⟨value, left⟩ := found
+      have read' : readCoin I.formats v.coinType
+          (Ty.family [profile] [fun _ => type] [] Core.T [])
+          (List.ofFn fun byte => (seedValue ⟨index, below⟩ byte).val.toUInt8) =
+            some (value, left) := read
+      simp only [read', evalArm_zero, evalArm_succ, evalBody_mk, evalStatements_cons,
+        evalStatements_nil, evalStatement_compute, evalExpression, orEnd, inScope, valuesAt,
+        List.getElem?_cons_zero, List.getElem?_cons_succ, pure_bind, Except.map, Functor.map]
+      rfl
+  · simp only [below, dite_false, slotAt, pure_bind, evalArm_zero, ending, evalBody_mk,
+      evalStatements_cons, evalStatement_exit, exit_bind]
+    rfl
+
 /-- The reader's step at `coin`, at any coin type and from any state, is the package's: where
 the block is closed, the package asks the hash at its line and the reader its cell at the chunks
 heard, which is one operation at the same bytes; then both take the slot of the seed at the
-block's next index and read the coin of the node's type from it. -/
+block's next index and read the coin of the node's type from it (`coinBody_eval`). -/
 theorem coin_step (install : LineInstallation I width capacity) {profile : Nat}
     {handler : QueryImpl.Stateful (signature I) (operations I) (Val I.carrier)}
     (installed : lineHandler I width capacity profile = .ok handler) (root input : List UInt8)
@@ -534,66 +600,25 @@ theorem coin_step (install : LineInstallation I width capacity) {profile : Nat}
           | .tuple [next, reply] =>
             (fun value => (value, next)) <$> orEnd (inScope (decode I.carrier type reply))
           | _ => exit .fault)
-    obtain ⟨before, block, rest⟩ := state
-    simp only [coinBody, evalBody_mk, evalStatements_cons, evalStatement_compute, evalExpression,
-      packageState, orEnd, inScope, List.getElem?_cons_zero, List.getElem?_cons_succ, pure_bind,
-      valuesAt, List.map]
-    rw [open_block install]
-    erw [map_bind, bind_map_left, bind_assoc]
-    refine bind_congr fun opened => ?_
-    obtain ⟨seedValue, index⟩ := opened
-    have literal : ∀ value, sized [profile] [] (Size.literal value) = .ok value :=
-      fun value => sized_literal [profile] [] value
-    have nilMapM : List.mapM (sized [profile] []) [] =
-        (Except.ok [] : Except Ending (List Nat)) := rfl
-    simp only [branchMeaning, evalArm_zero, evalArm_succ, evalBody_mk, evalStatements_cons,
-      evalStatements_nil, evalStatement_compute, evalStatement_branch, evalExpression, orEnd,
-      inScope, valuesAt, except_ok_bind, List.getElem?_cons_zero, List.getElem?_cons_succ,
-      List.map, pure_bind, List.mapM_cons, literal, nilMapM]
-    rw [apply_slot install seedValue index]
-    have coin : GroundTy.isCoin v.coinType
-        (⟨Core.coin, [], [type], admitted, arguments⟩ : Operation I).reply = true :=
+    have coin : GroundTy.isCoin v.coinType type = true :=
       isCoin_coinOf Core.coin [] [type] rfl admitted
-    simp only [drawAt, lineDraw, slotDraw, coin, dite_true]
-    by_cases below : index < capacity
-    · simp only [below, dite_true, slotAt, pure_bind, branchMeaning, evalArm_zero, evalArm_succ,
-        evalBody_mk, evalStatements_cons, evalStatements_nil, evalStatement_compute,
-        evalStatement_branch, evalExpression, orEnd, inScope, valuesAt, except_ok_bind,
-        List.getElem?_cons_zero, List.getElem?_cons_succ, List.map, apply_coinDecode, slotCoin,
-        nilMapM]
-      cases read : readCoin I.formats v.coinType type
-          (List.ofFn fun byte => (seedValue ⟨index, below⟩ byte).val.toUInt8) with
-      | none =>
-        have read' : readCoin I.formats v.coinType
-            (Ty.family [profile] [fun _ => type] [] Core.T [])
-            (List.ofFn fun byte => (seedValue ⟨index, below⟩ byte).val.toUInt8) = none := read
-        have readReply : readCoin I.formats v.coinType
-            (⟨Core.coin, [], [type], admitted, arguments⟩ : Operation I).reply
-            (List.ofFn fun byte => (seedValue ⟨index, below⟩ byte).val.toUInt8) = none := read
-        simp only [read', readReply, Option.map_none, evalArm_zero, ending, evalBody_mk,
-          evalStatements_cons, evalStatement_exit, exit_bind]
-        exact map_exit I _ _
-      | some found =>
-        obtain ⟨value, left⟩ := found
-        have read' : readCoin I.formats v.coinType
-            (Ty.family [profile] [fun _ => type] [] Core.T [])
-            (List.ofFn fun byte => (seedValue ⟨index, below⟩ byte).val.toUInt8) =
-              some (value, left) := read
-        have readReply : readCoin I.formats v.coinType
-            (⟨Core.coin, [], [type], admitted, arguments⟩ : Operation I).reply
-            (List.ofFn fun byte => (seedValue ⟨index, below⟩ byte).val.toUInt8) =
-              some (value, left) := read
-        have decoded : decode I.carrier type (encode I.carrier
-            (Ty.family [profile] [fun _ => type] [] Core.T []) value) = some value :=
-          decode_encode _ _ _
-        simp only [read', readReply, evalArm_zero, evalArm_succ, evalBody_mk, evalStatements_cons,
-          evalStatements_nil, evalStatement_compute, evalExpression, orEnd, inScope, valuesAt,
-          List.getElem?_cons_zero, List.getElem?_cons_succ, pure_bind, decoded, Except.map,
-          Functor.map]
-        rfl
-    · simp only [below, dite_false, slotAt, pure_bind, evalArm_zero, ending, evalBody_mk,
-        evalStatements_cons, evalStatement_exit, exit_bind]
+    obtain ⟨before, block, rest⟩ := state
+    rw [packageState, coinBody_eval install profile root input type coin]
+    rw [map_bind, bind_assoc]
+    refine bind_congr fun opened => ?_
+    have decoded : ∀ value, decode I.carrier type (encode I.carrier type value) = some value :=
+      fun value => decode_encode _ _ _
+    split
+    · rename_i drawn
+      have drawn' : drawAt I (lineDraw I width capacity) opened.2 type opened.1 = none := drawn
+      simp only [drawn', exit_bind]
       exact map_exit I _ _
+    · rename_i value drawn
+      have drawn' : drawAt I (lineDraw I width capacity) opened.2 type opened.1 = some value :=
+        drawn
+      simp only [drawn', pure_bind]
+      erw [decoded]
+      rfl
   · cases installed
 
 /-- The law of the line package: the reader at a root and an input simulates the package. -/
@@ -658,7 +683,7 @@ private theorem frameStatements_append (install : LineInstallation I width capac
     rw [List.range'_succ, List.flatMap_cons]
     simp only [frameStatements, List.cons_append, List.nil_append, evalStatements_cons,
       evalStatement_compute, evalExpression, strict, NatExpr.eval?,
-      List.getElem?_eq_getElem present, orEnd, inScope, valuesAt, sizedLiteral, except_ok_bind,
+      List.getElem?_eq_getElem present, orEnd, inScope, valuesAt, sizedLiteral, Bytes.ok_bind,
       List.getElem?_cons_zero, List.getElem?_cons_succ, List.mapM_nil, List.map_cons,
       List.map_nil, Functor.map, Except.map, pure_bind, exceptPure, noStatics]
     rw [show I.apply Core.formatWrite.key ⟨[profile], [Ty.family naturals environment.families []
@@ -673,7 +698,7 @@ private theorem frameStatements_append (install : LineInstallation I width capac
 
 variable (I) in
 /-- The code of the frames of the naturals, at naturals, gives the frames of their bytes. -/
-private theorem naturalsCode_meaning (install : LineInstallation I width capacity)
+theorem naturalsCode_meaning (install : LineInstallation I width capacity)
     (profile : Nat) (naturals : List Nat) :
     meaning I (.mk (naturalsCode profile width capacity naturals.length) 0 [] [] [] [])
         naturals [] =
@@ -733,7 +758,7 @@ theorem lineInstance_process (install : LineInstallation I width capacity) (root
   simp only [lineVerifier, lineStart, evalBody_mk, evalStatements_cons, evalStatement_compute,
     evalStatement_branch, evalExpression, encodeAll, List.reverse_cons, List.reverse_nil,
     List.nil_append, List.cons_append, noStatics, valuesAt, inScope, List.mapM_nil,
-    List.getElem?_cons_zero, List.map, except_ok_bind, encodeBytes, pure_bind]
+    List.getElem?_cons_zero, List.map, Bytes.ok_bind, encodeBytes, pure_bind]
   simp only [orEnd]
   rw [show I.apply chunked.key ⟨[], []⟩ [Val.bytes proof] = _ from
     install.functions.chunked proof]
@@ -753,7 +778,7 @@ theorem lineInstance_process (install : LineInstallation I width capacity) (root
     have exceptPure : ∀ {α : Type} (value : α),
         (pure value : Except Ending α) = .ok value := fun _ => rfl
     simp only [evalStatements_cons, evalStatement_compute, evalExpression, orEnd, inScope,
-      valuesAt, sizedLiteral, except_ok_bind, List.getElem?_cons_zero, List.getElem?_cons_succ,
+      valuesAt, sizedLiteral, Bytes.ok_bind, List.getElem?_cons_zero, List.getElem?_cons_succ,
       List.map, pure_bind, apply_formatWrite_bytes, List.mapM_nil, Functor.map, Except.map,
       evalStatement_call, callMeaning, exceptPure, List.append_nil,
       naturalsCode_meaning I install profile naturals]
@@ -769,10 +794,10 @@ theorem lineInstance_process (install : LineInstallation I width capacity) (root
         packageMeanings_nil, List.drop_zero, List.nil_append]
       exact installed
     simp only [evalStatement_run, runMeaning, inScope, List.getElem?_cons_zero, sizedLiteral,
-      except_ok_bind, valuesAt, Except.bind, exceptPure, handlerIs]
-    simp only [except_ok_bind, evalBody_mk, evalStatements_cons, evalStatement_call,
+      Bytes.ok_bind, valuesAt, Except.bind, exceptPure, handlerIs]
+    simp only [Bytes.ok_bind, evalBody_mk, evalStatements_cons, evalStatement_call,
       callMeaning, List.getElem?_cons_zero, List.getElem?_cons_succ, List.mapM_nil, exceptPure,
-      evalStatements_nil, orEnd, List.append_nil, inScope, valuesAt, except_ok_bind]
+      evalStatements_nil, orEnd, List.append_nil, inScope, valuesAt, Bytes.ok_bind]
     have startIs : Val.tuple [Val.bytes proof, Val.bytes ⟨(chunkFrames.frame root.data.toList ++
         chunkFrames.frame (chunkFrames.frame tag.data.toList ++
           chunkFrames.frame (naturalFrames naturals) ++ chunkFrames.frame
@@ -798,7 +823,7 @@ theorem lineInstance_process (install : LineInstallation I width capacity) (root
     · simp only [left, emptyData, decide_true, ↓reduceIte, evalArm_succ, evalArm_zero, evalBody_mk,
         evalStatements_cons, evalStatement_call, callMeaning, inScope, valuesAt,
         List.getElem?_cons_zero, List.getElem?_cons_succ, List.mapM_nil, exceptPure,
-        except_ok_bind, evalStatements_nil, orEnd, List.append_nil, bind_pure, pure_bind]
+        Bytes.ok_bind, evalStatements_nil, orEnd, List.append_nil, bind_pure, pure_bind]
     · simp only [left, emptyData, decide_false, ↓reduceIte, evalArm_zero, ending, evalBody_mk,
         evalStatements_cons, evalStatement_exit, exit_bind]
       rfl

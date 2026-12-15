@@ -1,6 +1,7 @@
 module
 
 public import Demonstrandum.Source.Total
+public import Demonstrandum.Theory.Compose.Complete
 public import QuodSchemes.RepeatedRound.Datum
 public import VCVio.OracleComp.Constructions.SampleableType.Measure
 
@@ -26,6 +27,15 @@ record is of the interaction of the loop as the description computes it: its hea
 fold of the loop's hearer (`repeated_hearing`) and its decision the round's at each round in
 turn, then the check (`repeated_decides`). The records are composed as what each part exports
 (`roundEvidence`, `roundsEvidence`, `loopEvidence`), through the compositions of exports.
+
+The record of completeness is computed alike. At a true claim, the prover of a round says its
+bit, and the round's output claim is true whatever the coin, so the round is complete with no
+error at the relation that the claim is true, of the prover's bit (`roundComplete`). The record
+of the loop is the record of the iteration (`Demonstrandum.Complete.iterate`), whose last claim
+is true and so passes the told check (`Demonstrandum.Complete.acceptedWhere`), with the
+transcript that the loop binds (`Demonstrandum.Complete.throughTranscript`): `loopComplete`.
+Every value that its prover says is a Boolean (`loopComplete_says`), and where the rounds accept,
+the decision of the loop gives the empty tuple (`rounds_accepts`, `repeated_gives`).
 -/
 
 namespace QuodSchemes.RepeatedRound.Protocol
@@ -497,6 +507,92 @@ theorem rounds_accepts_true {count : Nat} {claim : Val I.carrier}
     (rounds answers count).accepts claim heard (.bool true) :=
   (Interaction.iterate_accepts_foldlM (body := fun _ => roundInteraction answers)
     (roundStep answers) (fun _ _ _ _ => Iff.rfl) count 0 claim heard (.bool true)).mpr folded
+
+/-- The rounds accept an output only where the fold of the rounds' decisions gives it. -/
+theorem rounds_accepts {count : Nat} {claim result : Val I.carrier}
+    {heard : Rounds (Val I.carrier) count}
+    (accepted : (rounds answers count).accepts claim heard result) :
+    (Rounds.toList count heard).foldlM (roundStep answers) claim = some result :=
+  (Interaction.iterate_accepts_foldlM (body := fun _ => roundInteraction answers)
+    (roundStep answers) (fun _ _ _ _ => Iff.rfl) count 0 claim heard result).mp accepted
+
+/-- Where the fold of the rounds' decisions gives a true last claim, the decision of the loop
+gives the empty tuple: the told check passes. -/
+theorem repeated_gives {count : Nat} {claim : Val I.carrier} {heard : Rounds (Val I.carrier) count}
+    (folded : (Rounds.toList count heard).foldlM (roundStep answers) claim = some (.bool true)) :
+    answeredBy I answers (linkedDecision I repeatedLinked [count] claim (bound count heard)) =
+      some (.tuple []) := by
+  rw [repeated_decides, folded]
+  rfl
+
+/-! ## The records of completeness -/
+
+/-- The relation of a claim of a round, of the prover's bit: the claim is true. The bit is what
+the prover says; the claim holds or not whatever it is. -/
+def holdsWith (claim : Val I.carrier) (_ : Bool) : Prop := claim = .bool true
+
+/-- The prover of a round: its bit where the round hears, at the empty path, and nothing
+elsewhere. -/
+def roundSpeak : Val I.carrier → Bool →
+    Path (Val I.carrier) (CoinTypeOf vocabulary) (CoinOf I) → Option (Val I.carrier)
+  | _, bit, [] => some (.bool bit)
+  | _, _, _ :: _ => none
+
+/-- The honest run of a round: the bit said, then a coin drawn; the transcript is the two. -/
+theorem round_honest [∀ type, SampleableType (CoinOf I type)] (claim : Val I.carrier)
+    (bit : Bool) :
+    ((roundInteraction answers).hearing claim).honest (roundSpeak claim bit) =
+      (fun drawn => some ([.heard (.bool bit), .coin boolCoin drawn],
+        .tuple [.bool bit, .bool drawn])) <$> ($ᵗ (CoinOf I boolCoin)) := by
+  have read : decode I.carrier .bool (.bool bit) = some bit := rfl
+  rw [roundInteraction_hearing]
+  simp [roundHearing, Hearing.honest, roundSpeak, read]
+
+/-- **The record of completeness of a round**, with no error: at a true claim the prover says its
+bit, and the round's output claim is true whatever the coin; the prover carries its bit. -/
+noncomputable def roundComplete [∀ type, SampleableType (CoinOf I type)] :
+    Complete (roundInteraction answers) (roundOutput answers) holdsWith holdsWith 0 where
+  speak := roundSpeak
+  carry _ bit _ := some bit
+  fails claim bit related := by
+    have held : claim = .bool true := related
+    subst held
+    refine le_of_eq ((prEvent_eq_zero_iff _ _).mpr fun ended inside failed => failed ?_)
+    rw [round_honest, support_map] at inside
+    obtain ⟨drawn, -, rfl⟩ := inside
+    have gives : answeredBy I answers (linkedDecision I roundLinked [] (.bool true)
+        (.tuple [.bool bit, .bool drawn])) = some (.bool true) := by
+      rw [round_decides true bit drawn, answeredBy_pure, Bool.true_or]
+    have output : roundOutput answers (.bool true) (.tuple [.bool bit, .bool drawn]) =
+        .bool true := by
+      change (answeredBy I answers (linkedDecision I roundLinked [] (.bool true)
+        (.tuple [.bool bit, .bool drawn]))).getD default = _
+      rw [gives]
+      rfl
+    exact ⟨gives.trans (congrArg some output.symm), bit, rfl, output⟩
+
+/-- **The record of completeness of the loop of rounds**, with no error, from the record of one
+round: the record of the rounds, whose last claim is true and so passes the told check, with the
+transcript that the loop binds. -/
+noncomputable def loopComplete [∀ type, SampleableType (CoinOf I type)] (count : Nat) :
+    Complete (loopInteraction answers count) (fun _ _ => ()) holdsWith
+      (fun _ (_ : Unit) => True) 0 :=
+  (((Complete.iterate (fun _ => holdsWith) (fun _ => roundComplete answers) count 0).mono
+      (le_of_eq (mul_zero _))).acceptedWhere fun _ _ held => ⟨(), held⟩).throughTranscript
+    (bound count) (unbound count) (unbound_bound count)
+
+/-- Every value that the prover of the loop says is a Boolean: the bit of a round. -/
+theorem loopComplete_says [∀ type, SampleableType (CoinOf I type)] (count : Nat)
+    (claim : Val I.carrier) (bit : Bool) (path : Path (Val I.carrier) (CoinTypeOf vocabulary)
+      (CoinOf I)) (message : Val I.carrier)
+    (said : (loopComplete answers count).speak claim bit path = some message) :
+    ∃ said, message = .bool said :=
+  Complete.speak_iterate (good := fun message => ∃ said, message = .bool said)
+    (fun _ _ bit path message said => by
+      cases path with
+      | nil => exact ⟨bit, (Option.some.inj said).symm⟩
+      | cons _ _ => cases said)
+    count 0 claim bit path message said
 
 end
 
