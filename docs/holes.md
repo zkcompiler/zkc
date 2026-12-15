@@ -73,15 +73,10 @@ hole changes that list.
 
 ## The holes
 
-Twelve holes are open. Three are about projection on the class: that it gives every program,
+Eleven holes are open. Three are about projection on the class: that it gives every program,
 and the two statements that tie the folds of a description to the code that projection gives,
 the hearing of the hearer and the decision. Two are about the coins of a block drawn from the
-slots of one seed. One is the coupling of one play of the committed game of a provider all of
-whose labels extract with the player built for its transfer in the provider's game, on which
-the bound of the transfer and the deployed route of the hash provider of the tests rest; the
-coupling with the player built in the ideal game is proved
-(`Provider.extracting_accepted_le`), and at the provider of a commitment package a transfer of
-the same type is proved from the package's route. One is the
+slots of one seed. One is the
 bound of the game of the provider of a binary hash tree at one opening, on which its theorem
 and the deployed routes of the tree provider of the tests rest. One is the step of an
 operation of the primitive's service at a table of two services, the line's hash and the hash of
@@ -109,12 +104,17 @@ on none of these. The transfer of the trivial provider, on which the deployed bo
 interaction with no oracle message and the goal of a verifier on hashed lines rest, is proved
 (`Provider.trivial_committed_le`), and so is the law of the sender of the line, the prover that
 the line's reader gives: its run is the speaking group's program under the writer of a proof of
-the theory (`senderInstance_process`).
+the theory (`senderInstance_process`). The transfer of a provider all of whose labels extract,
+on which the deployed route of the hash provider of the tests rests, is proved
+(`Provider.extracting_committed_le`): one noted play is coupled with the player built for it in
+the ideal game (`Provider.extracting_accepted_le`) and with the player built for it in the
+provider's game (`Provider.extracting_broken_le`), through cells drawn ahead
+(`aheadWorld_read`); at the provider of a commitment package a transfer of the same type is
+proved from the package's route.
 
 | Marker | Declaration | Source | What is owed |
 |---|---|---|---|
 | `slots.within` | `slotDraw_within` | `demonstrandum/Demonstrandum/Theory/Transport/Slots.lean` | that a block of slots is within the bias of a slot to the power of the capacity of uniform coins: an induction over the block, with the uniform seed split at its first slot |
-| `provider.extracting` | `Provider.extracting_broken_le` | `demonstrandum/Demonstrandum/Theory/Provider/Extracting.lean` | that after one play of the given player in the world of a package's committed game, the probability that the replay reaches a transcript of the interaction, and an opening after it, at which the check's table breaks the provider at the commitments of the transcript, seen at the logs at which the play took note of them, is at most the advantage in the provider's game at one opening of the player built for the transfer of a provider whose compiled interaction hears at most `messages` values and whose opening phase hears before it draws a coin: the built player declares the commitments as the play takes note of them, answers the cells of the interaction alike from a table of its own, and the cells of the opening phase alike under the map to the cells of the provider's game, which is one to one and which a later walk does not change; each walk of the built player draws cells of the interaction that the play draws later or never, so the two plays are related through the play that walks its own table before each cell |
 | `provider.tree` | `Provider.tree_bounded` | `demonstrandum/Demonstrandum/Theory/Provider/Tree.lean` | that the game of the provider of a binary hash tree at one opening, under the hash drawn as it is asked, with the depth bounded at each label that is opened, is bounded by its loss: the potential argument of the binding of a commitment package over the state of the hash, with the invariant `TreeKept` and the potential `treePotential`; a query drawn afresh keeps the invariant unless its digest is one of the log, a child of a node hashed before or a root noted, and where it holds every query of a path verified against a root is in the root's log, so the leaf answered is the leaf extracted |
 | `provider.entry` | `hash_step` | `demonstrandum/Demonstrandum/Bridge/ProviderEntry.lean` | that an operation of the primitive's service, which the line's service does not provide, answered by the built player's handler in the world of the primitive's random function beside the line's table, and then the caches carried to the model's state, is the model's step from the carried state: as the step of the line's service at a table of one service, at the second service's place in the installation (`Assembly.service_step`), whose port answers as the random function of the primitive at the cache of its place, where the handler asks the primitive at the port's projection of the operation and leaves the line's table as it was |
 | `tree.law` | `treeCodeLaw` | `library/QuodLibrary/Tree/Compiled.lean` | that at the verifier that the tree's reader gives, where what the stage's interaction at names hears at a place is fixed by the values heard before it, it hears at most as many commitments as the receipt keeps handles, the formats accept nothing but what they write and the format of an item reads back what it writes, the hearing of wire messages of the hearer under the receipt reads the hearing compiled by the tree provider by position and one to one, and the verdict after it does not reject at most as often as the compiled decision accepts: the hearer's nodes as in the line's law, a chunk at a place of a plain value read as itself, the receipt's root read as the commitment of the place's label, the chunk of an opening read as the chunk of the opening that its value reads as, and what the hearing gives read back; the verdicts from the law of the check of a path at each opening and the answers from the first opening of a root at a position, the decision asking nothing of the world |

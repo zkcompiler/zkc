@@ -21,8 +21,11 @@ primitive says yes no more often than two verdicts together, where every label e
 payload extracted from the log at which it was seen, accepts a claim that is not valid; or the
 table that the check gives breaks the provider at the commitments (`Provider.brokenVerdict`),
 which is the verdict of the provider's game at one opening (`Provider.game_verdict_one`).
-Where the table answers every
-position of every commitment as the payload extracted for it is read, the compiled decision
+The advantage of the provider's game at one opening is so the chance that, after one play of
+its player at a claim of one opening, the replay of the opening phase at the claim's
+commitments reaches an opening at which the table of the check breaks the provider
+(`Provider.game_advantage_one`).
+Where the table answers every position of every commitment as the payload extracted for it is read, the compiled decision
 is the ideal one; where it does not, the provider is broken. At one noted play, the committed
 referee is bounded so by the two referees after the walk and the replay of the opening phase
 (`Provider.referee_le_of_extracts`), since the transcript of the interaction has at most as many
@@ -348,6 +351,67 @@ theorem Provider.replay_compile_eq_replayOpened
   replay_bind_split (m := StateT (Cells Claim (Heard Plain Label Com) drawing.Seed).QueryCache
     ProbComp) drawing.draw _ (P.afterInteraction most) (P.afterInteraction_atCoin most hearsFirst)
     _ [] heard
+
+omit [DecidableEq Label] [∀ label, DecidableEq (Com label)] [DecidableEq Plain] [DecidableEq Claim]
+  [∀ type, SampleableType (Coin type)] in
+/-- One opening heard: the opening phase, with what it opened as the one opening. -/
+theorem Provider.openings_one
+    (P : Provider prim Plain Label CoinType Coin Position Reply Com Payload)
+    (handles : Handles Label Com) (most : Label → Nat) :
+    P.openings handles most 1 = (P.opening handles most).map fun opened => [opened] := by
+  rw [Hearing.map_eq_bind]
+  rfl
+
+omit [DecidableEq Claim] in
+open Classical in
+/-- **The provider's game at one opening.** Its advantage is read after the player's play in
+the world of the game: where the claim asks one opening, the opening phase is replayed on the
+values that the player gave over the table that the play left, and the player has won where
+the table of the check breaks the provider at the commitments of the claim, seen at the logs of
+their declarations (`Provider.brokenVerdict`), at the state of the primitive as the play left
+it. A claim of any other number of openings does not win. -/
+theorem Provider.game_advantage_one [∀ label, DecidableEq (Payload label)]
+    (P : Provider prim Plain Label CoinType Coin Position Reply Com Payload) (Context : Type)
+    [DecidableEq Context] (most : Label → Nat) (messages : Nat) (drawing : Drawing CoinType Coin)
+    (world : QueryImpl prim (StateT τ ProbComp)) (start : τ) (classes : List (Key × (ι → Bool)))
+    (player : Unit → OracleComp ((unifSpec + (prim + CommitmentPackage.Declares Label Com)) +
+      Cells (Context × Handles Label Com × Nat) Plain drawing.Seed)
+      ((Context × Handles Label Com × Nat) × List Plain × Unit)) :
+    (P.game Context most messages 1 drawing world start classes).advantage player =
+      Pr{let outcome ← (simulateQ (tableWorld (CommitmentPackage.extractionWorld world)
+          fun _ state => state) (player ())).run ((start, [], []), ∅) >>= fun played =>
+        if played.1.1.2.2 = 1 then
+          (replay drawing.draw (fun before =>
+              (Cells (Context × Handles Label Com × Nat) Plain drawing.Seed).randomOracle
+                (played.1.1, before))
+            (P.opening played.1.1.2.1 most) [] played.1.2.1).run' played.2.2 >>= fun replayed =>
+          replayed.elim (pure false) fun found =>
+            P.brokenVerdict messages world played.2.1 played.1.1.2.1 found.2
+        else pure false}[outcome = true] := by
+  simp only [Provider.game]
+  rw [stateRestoration_advantage]
+  refine EvalDistEq.prEvent_eq (EvalDistEq.bind_right _ fun played => ?_) _
+  obtain ⟨⟨⟨context, handles, count⟩, plains, ⟨⟩⟩, trace, table⟩ := played
+  dsimp only
+  rcases count with _ | _ | count
+  · simp only [zero_ne_one, ↓reduceIte, Provider.openings]
+    cases plains with
+    | nil =>
+      simp [replay_done_nil, Provider.gameVerdict, Provider.not_broken_nil]
+    | cons first rest =>
+      simp [replay_done_cons]
+  · simp only [zero_add, ↓reduceIte, Provider.openings_one, replay_map, StateT.run'_eq,
+      StateT.run_map, Functor.map_map, bind_map_left]
+    refine evalDistEq_of_eq (bind_congr fun replayed => ?_)
+    rcases replayed with ⟨_ | ⟨path, opened⟩, after⟩
+    · rfl
+    · exact P.game_verdict_one messages world trace (context, handles, 1) le_rfl path opened
+  · have many : ¬ count + 1 + 1 ≤ 1 := by omega
+    simp only [show count + 1 + 1 ≠ 1 by omega, ↓reduceIte]
+    refine (EvalDistEq.bind_right _ fun replayed => ?_).trans (OracleComp.EvalDistEq.bind_const _ _)
+    rcases replayed with _ | found
+    · exact EvalDistEq.rfl
+    · simp [Provider.gameVerdict, many]
 
 open Classical in
 /-- **The committed referee at one noted play, where every label extracts.** The committed
