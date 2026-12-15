@@ -107,29 +107,34 @@ end
 
 /-! ## The hearer's code -/
 
+/-- The code of the hearer over a live program of a signature, of `count` witnesses: the empty
+tuple for each witness, the call of the program at the naturals but the addresses of the roles
+and at the positions of the roles, of the claim and the witnesses, and the transcript of what
+it gives. -/
+def hearerCode (vocabulary : Vocabulary) (roles : Nat) (called : Signature) (count : Nat)
+    (claim transcript : Ty) : Def where
+  vocabulary := vocabulary
+  families := []
+  interfaces := []
+  slots := [called]
+  packages := []
+  signature := ⟨called.naturals - roles, [claim], transcript, called.interface⟩
+  body := .mk ((List.range count).map (fun _ => .compute Core.unit (.tuple [])) ++ [
+    .call called.result 0
+      ((List.range (called.naturals - roles)).map .parameter ++ (List.range roles).map .literal)
+      (count :: List.range count),
+    .compute transcript (.project 0 0)]) 0
+
 /-- **The hearer** over the live program of the public verifiers of a description of `roles`
 roles: of the claim, the transcript that the program gives at the claim and no witness, at the
 program's naturals but the addresses of the roles, which it gives the program as their
 positions. Its operations are the program's. None where the program is not of a claim and
 witnesses to a transcript, an output and results. -/
 def hearerOver (roles : Nat) (live : Resolved) : Option Resolved :=
-  let called := live.signature
-  match called.parameters, called.result with
-  | claim :: witnesses, .tuple [transcript, output, results] =>
-    let naturals := called.naturals - roles
-    some (.mk {
-      vocabulary := live.source.vocabulary
-      families := []
-      interfaces := []
-      slots := [called]
-      packages := []
-      signature := ⟨naturals, [claim], transcript, called.interface⟩
-      body := .mk (witnesses.map (fun _ => .compute Core.unit (.tuple [])) ++ [
-        .call (.tuple [transcript, output, results]) 0
-          ((List.range naturals).map .parameter ++ (List.range roles).map .literal)
-          (witnesses.length :: List.range witnesses.length),
-        .compute transcript (.project 0 0)]) 0 }
-      0 [] [] [(live, [])] [])
+  match live.signature.parameters, live.signature.result with
+  | claim :: witnesses, .tuple [transcript, _, _] =>
+    some (.mk (hearerCode live.source.vocabulary roles live.signature witnesses.length claim
+      transcript) 0 [] [] [(live, [])] [])
   | _, _ => none
 
 /-- The hearer of a linked description: the hearer over the program of the group of its public
@@ -141,6 +146,56 @@ def ResolvedDescription.hearer? (v : Vocabulary) (d : ResolvedDescription) : Opt
     let code ← hearerOver d.source.signature.roles.length live
     if code.checked v then some code else none
   else none
+
+/-- What a hearer is: the verifiers of the tree only hear, and it is the checked hearer over
+the program of the group of the public verifiers. -/
+theorem ResolvedDescription.hearer_spec {v : Vocabulary} {d : ResolvedDescription}
+    {hearer : Resolved} (found : d.hearer? v = some hearer) :
+    d.passive = true ∧
+      ∃ live, d.roleProgram? v (.live d.source.signature.verifiers) = some live ∧
+        hearerOver d.source.signature.roles.length live = some hearer ∧
+        hearer.checked v = true := by
+  unfold hearer? at found
+  split at found
+  · rename_i passive
+    refine ⟨passive, ?_⟩
+    cases program : d.roleProgram? v (.live d.source.signature.verifiers) with
+    | none => simp [program] at found
+    | some live =>
+      cases built : hearerOver d.source.signature.roles.length live with
+      | none => simp [program, built] at found
+      | some code =>
+        simp only [program, built, Option.bind_eq_bind, Option.bind_some] at found
+        split at found
+        · rename_i checked
+          cases found
+          exact ⟨live, rfl, built, checked⟩
+        · cases found
+  · cases found
+
+/-- Statements that compute the empty tuple make no handle. -/
+theorem Statement.makesNoHandleAll_units {α : Type} (count : List α) (rest : List Statement) :
+    Statement.makesNoHandleAll
+        (count.map (fun _ => Statement.compute Core.unit (.tuple [])) ++ rest) =
+      Statement.makesNoHandleAll rest := by
+  induction count with
+  | nil => rfl
+  | cons _ _ ih =>
+    rw [List.map_cons, List.cons_append, Statement.makesNoHandleAll, ih]
+    rfl
+
+/-- The hearer over a program that makes no handle makes none. -/
+theorem hearerOver_makesNoHandle {roles : Nat} {live hearer : Resolved}
+    (built : hearerOver roles live = some hearer) (plain : live.makesNoHandle = true) :
+    hearer.makesNoHandle = true := by
+  unfold hearerOver at built
+  split at built
+  · cases built
+    simp only [Resolved.makesNoHandle, hearerCode, Body.makesNoHandle,
+      Statement.makesNoHandleAll_units,
+      fillersMakeNoHandle, packagesMakeNoHandle, plain, Bool.and_true]
+    rfl
+  · cases built
 
 end
 

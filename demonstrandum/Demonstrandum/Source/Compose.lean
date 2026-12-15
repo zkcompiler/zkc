@@ -7,15 +7,11 @@ public import Demonstrandum.Theory.Compose.Export
 # What a description exports
 
 What a library exports is its checked description: a linked description in hand with its
-typing, in the class that the folds cover (`Exported`). The rest is computed from it: the
-hearing of its public verifier (the fold of its hearer, `publicHearing`), its decision (the
+typing, in the class (`Exported`). The rest is computed from it: the hearing of its public
+verifiers (the run of their group read as a hearing, `publicHearing`), its decision (the
 decision fold, `linkedDecision`), which is a process that may perform the operations of its
 interface, and, where what the decision asks is answered by a function, its interaction
 (`Exported.interaction`), which the evidence of each property is stated over.
-
-A call is the sequence: the hearing of a call is the hearing of the linked child's hearer, bound
-to what follows, by the definition of the fold. A loop is the iteration of its body's block, each
-round from its frame (`Demonstrandum.Source.Loop`).
 -/
 
 namespace Demonstrandum.Source
@@ -26,12 +22,11 @@ open Quod.Datum OracleSpec OracleComp
 
 /-! ## The base of an export -/
 
-/-- **What a library exports**: a linked description in hand with its typing, in the class that
-the folds cover. -/
+/-- **What a library exports**: a linked description in hand with its typing, in the class. -/
 structure Exported (v : Vocabulary) where
   /-- The linked description. -/
   description : ResolvedDescription
-  /-- It is typed jointly and its public verifier has a hearer. -/
+  /-- It is typed jointly and its public verifiers only hear. -/
   supported : Supported v description
 
 /-! ## A decision read with what it asks answered -/
@@ -72,8 +67,8 @@ end Answered
 
 variable (I) in
 /-- The interaction of the public verifier of an export at its naturals, heard through a
-reader: the fold of its hearer, and the decision fold read as deciding, with what it asks
-answered by a function. A decision that performs an operation other than a query of an oracle
+reader: the hearing of its public verifiers, and the decision fold read as deciding, with what
+it asks answered by a function. A decision that performs an operation other than a query of an oracle
 message accepts nothing here: its interaction is a game's matter. -/
 def Exported.interaction {Message : Type} (read : Reader I Message)
     (answers : QueryImpl (Asks I) Id) (exported : Exported v) (sizes : List Nat) :

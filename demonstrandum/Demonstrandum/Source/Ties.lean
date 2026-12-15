@@ -3,23 +3,25 @@ module
 public import Demonstrandum.Source.Supported
 
 /-!
-# The code of a description is the fold
+# The steps of a run, read as a hearing and as deciding
 
-Reading a process as a hearing is a map of monads (`hearingOfBy_bind`), so the hearing
-of the hearer's code follows the code statement by statement, and each construct of the code
-is the step of the fold: an operation of no argument is the value at its node, a branch the arm that
-the subject selects, a loop the rounds of the body read one by one, at a symbolic number of
-rounds (`rounds_map`), a call the hearing of what fills the slot. These are proved here
-against the interpreter.
+Reading a process as a hearing is a map of monads (`hearingOfBy_bind`), so the hearing of a run
+follows the run step by step: an operation of no argument is a heard or a drawn value at its
+node, a branch the arm that the subject selects, a loop the rounds of the body read one by one,
+at a symbolic number of rounds (`rounds_map`), a call the hearing of what fills the slot. These
+are proved here against the interpreter.
 
 Reading a process as deciding is a map of monads too (`decidingOf_bind`), and the
 decision's code is the decision fold step by step: a read of the transcript is its entry, a
 computation of every role is the action's meaning, a told check holds or the decision fails.
 
-What is owed is the induction that glues them (`hearing_code`, `decision_code`): the code binds
-values that the fold does not (the transcript of an arm, the state of a loop), so the two
-environments are related by the code's scope (`Quod.Datum.CodeScope`), and the loop's rounds
-are packed into tuples.
+The hearer that the compiler gives is the hearing of the description (`hearing_code`): it is
+the live program of the public verifiers, whose meaning is their run
+(`Quod.Datum.ResolvedDescription.program_run`), called at the claim. What is owed of the
+decision is the induction that glues the steps (`decision_code`): the code binds values that
+the fold does not (the transcript of an arm, the state of a loop), so the two environments are
+related by the code's scope (`Quod.Datum.CodeScope`), and the loop's rounds are packed into
+tuples.
 -/
 
 namespace Demonstrandum.Source
@@ -106,22 +108,34 @@ theorem hearingOfBy_perform {α : Type} (read : Reader I Message) (operation : O
 
 /-! ## The steps of the tie -/
 
-/-- **A heard or drawn value**: the hearing of an operation of the code of no argument, and then
-the rest, is the fold's value at the node, and then the hearing of the rest with that value. It
-holds at every key: the reading of a node that neither hears nor draws is a rejection in both,
-and so is a node that does not stand. -/
-theorem hearing_node {α : Type} (place : Place I Message) (environment : Environment I)
-    (indices : List Nat) (values : List (Val I.carrier)) (key : OperationKey)
-    (statics : StaticArgs) (families : place.families = environment.families)
-    (rest : Val I.carrier → Process I α) :
-    hearingOfBy I place.read
-        (evalOperation I environment place.naturals indices values key statics [] >>= rest) =
-      (heardAt place indices key statics).bind fun value =>
-        hearingOfBy I place.read (rest value) := by
-  obtain ⟨read, naturals, known, children⟩ := place
-  dsimp only at families ⊢
-  subst families
-  unfold evalOperation heardAt nodeAt
+/-- The node of an operation of no argument at a key and statics, where a step of a run
+stands: the operation that the interpreter performs there (`Demonstrandum.evalOperation`), or
+none where it ends there instead (a size out of scope, an operation that the vocabulary does not
+admit). -/
+def nodeAt (families : List (List Nat → GroundTy)) (naturals indices : List Nat)
+    (key : OperationKey) (statics : StaticArgs) : Option (Operation I) :=
+  match (do
+      let sizes ← statics.naturals.mapM (sized naturals indices)
+      Operation.ofValues I key sizes
+        (statics.families.map (·.eval naturals families indices)) [] :
+      Except Ending (Operation I)) with
+  | .ok operation => some operation
+  | .error _ => none
+
+/-- **A heard or drawn value**: the hearing of an operation of no argument, and then the rest,
+is the reading of its node (`Demonstrandum.hearingAtBy`), and then the hearing of the rest with
+the value; a rejection where the node does not stand. It holds at every key: the reading of a
+node that neither hears nor draws is a rejection. -/
+theorem hearing_node {α : Type} (read : Reader I Message) (environment : Environment I)
+    (naturals indices : List Nat) (values : List (Val I.carrier)) (key : OperationKey)
+    (statics : StaticArgs) (rest : Val I.carrier → Process I α) :
+    hearingOfBy I read
+        (evalOperation I environment naturals indices values key statics [] >>= rest) =
+      match nodeAt (I := I) environment.families naturals indices key statics with
+      | some operation => hearingAtBy I read operation fun reply =>
+        hearingOfBy I read (rest (encode I.carrier _ reply))
+      | none => .reject := by
+  unfold evalOperation nodeAt
   have same : ∀ (sizes : Except Ending (List Nat))
       (built : List Nat → List (Val I.carrier) → Except Ending (Operation I)),
       (do let given ← sizes; let found ← inScope (valuesAt values []); built given found) =
@@ -139,8 +153,7 @@ theorem hearing_node {α : Type} (place : Place I Message) (environment : Enviro
     rw [exit_bind]
     cases which <;> rfl
   | ok operation =>
-    rw [hearingOfBy_perform, hearingAtBy_bind]
-    rfl
+    rw [hearingOfBy_perform]
 
 /-- **Statements in order**: the hearing of a statement and then the rest. -/
 theorem hearing_sequence (read : Reader I Message) (environment : Environment I)
@@ -270,20 +283,18 @@ theorem deciding_rounds {σ : Type} (count : Nat) {ι : Fin count → Type}
 /-! ## Owed -/
 
 set_option warn.sorry false in
-/-- On the class, the hearer that projection gives, at all the naturals of the description
-and a claim of the claim's type, read as a hearing at any reader of messages, is the hearing of
-the description: the fold of its hearer.
+/-- The hearer of a linked description, at all the naturals of the description and a claim,
+read as a hearing at any reader of messages, is the hearing of the description.
 
-HOLE(source.hearing): an induction over the hearer relating the scope of its code
-(`Quod.Datum.HearerScope`) to the values of the fold, with the steps above at each construct:
-a node at `hearing_node`, a branch at `hearing_branch`, a loop at `hearing_rounds` with its
-rounds packed into tuples, and a call at `hearing_call` with the linked child's hearer. -/
+HOLE(source.hearing): the evaluation of the hearer's code, a call of the live program of the
+public verifiers at the role positions and no witness and the projection of its transcript,
+over the tie of that program to the run of the group
+(`Quod.Datum.ResolvedDescription.program_run`). -/
 theorem hearing_code {Message : Type} (read : Reader I Message) {root : ResolvedDescription}
-    {hearer : Resolved} (supported : Supported v root)
-    (projected : root.program? v (.hear true) = some hearer) {sizes : List Nat}
-    (sized : sizes.length = naturalsOf root) (claim : El I.carrier (claimType root sizes)) :
-    hearingOfBy I read (meaning I hearer sizes [encode I.carrier _ claim]) =
-      publicHearing I read root sizes (encode I.carrier _ claim) := by
+    {hearer : Resolved} (found : root.hearer? v = some hearer) {sizes : List Nat}
+    (sized : sizes.length = naturalsOf root) (claim : Val I.carrier) :
+    hearingOfBy I read (meaning I hearer sizes [claim]) =
+      publicHearing I read root sizes claim := by
   sorry
 
 set_option warn.sorry false in

@@ -96,9 +96,10 @@ def speakers (signature : DescriptionSignature) : List Nat :=
   (List.range signature.roles.length).filter fun role =>
     !((signature.roles[role]?.map (·.publicVerifier)).getD false)
 
-/-- The hearer of the claim's stage, as projection gives it. -/
+/-- The hearer of the claim's stage: the live program of its public verifiers, called at the
+claim. -/
 def hearer : Option Resolved :=
-  scheme.claimStage.bind (·.roleProgram? v (.hear true))
+  scheme.claimStage.bind (·.hearer? v)
 
 /-- The decision of the claim's stage, as projection gives it. -/
 def decision : Option Resolved :=
@@ -131,10 +132,11 @@ def keys : Option Resolved :=
 
 /-! ## Admission -/
 
-/-- A stage is checked and erasing: the description, its programs and what it links are
-checked, and its public verifier's view has a hearer. -/
+/-- A stage is checked and its public verifiers only hear: the description, its programs and
+what it links are checked, and the public verifiers of every description of its tree only
+hear. -/
 def stageAdmitted (stage : ResolvedDescription) : Bool :=
-  stage.checked v && (match stage.source.hearer with | .ok _ => true | .error _ => false)
+  stage.checked v && stage.passive
 
 /-- The kinds of oracle message that the stages declare, each once. -/
 def declaredKinds : List Key :=

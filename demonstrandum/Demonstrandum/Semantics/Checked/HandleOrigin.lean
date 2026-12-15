@@ -3,7 +3,7 @@ module
 import Demonstrandum.Semantics.Steps
 public import Demonstrandum.Semantics.Checked.HandleProcesses
 public import Demonstrandum.Semantics.Checked.Package
-public import Quod.Description.Role
+public import Quod.Description.Hearer
 
 /-!
 # Handle provenance for checked code
@@ -309,13 +309,21 @@ theorem program_makesNoHandle {description : ResolvedDescription} {request : Req
   obtain ⟨emitted, codeChecked⟩ := ResolvedDescription.program_spec.mp selected
   exact emit_makesNoHandle description checked emitted codeChecked
 
-/-- **The program of a role of a checked description makes no handle**: the hearer, the
-decision and the program of a group of roles, each restricted to what it reaches. -/
+/-- **The program of a role of a checked description makes no handle**: the decision and the
+program of a group of roles, each restricted to what it reaches. -/
 theorem roleProgram_makesNoHandle {description : ResolvedDescription} {request : Request}
     {code : Resolved} (checked : description.checked v = true)
     (selected : description.roleProgram? v request = some code) : code.makesNoHandle = true := by
   obtain ⟨full, projected, rfl⟩ := ResolvedDescription.roleProgram_spec.mp selected
   exact Resolved.makesNoHandle_restrict full (program_makesNoHandle checked projected)
+
+/-- **The hearer of a checked description makes no handle**: it calls the program of the group
+of the public verifiers, which makes none. -/
+theorem hearer_makesNoHandle {description : ResolvedDescription} {code : Resolved}
+    (checked : description.checked v = true) (found : description.hearer? v = some code) :
+    code.makesNoHandle = true := by
+  obtain ⟨-, live, selected, built, -⟩ := ResolvedDescription.hearer_spec found
+  exact hearerOver_makesNoHandle built (roleProgram_makesNoHandle checked selected)
 
 end
 
