@@ -33,11 +33,11 @@ says is what the prover of one of the parts says (`Complete.speak_seq`, `Complet
 
 A record carries as the soundness records do. The interaction that accepts only an output that
 passes a check is complete wherever every output with a witness passes it
-(`Complete.acceptedWhere`); a transcript through a function with a left inverse
-(`Complete.throughTranscript`) and claims read through a map (`Complete.comap`) keep the prover
-and the error. A record carries to an interaction that hears alike and accepts at least where it
-does, at the transcripts that the hearing reaches, at an input relation that gives the record's
-(`Complete.ofMore`): the completeness side of `RoundByRound.ofFewer`.
+(`Complete.acceptedWhere`), and claims read through a map (`Complete.comap`) keep the prover
+and the error. A record carries to an interaction that the source is inside
+(`Complete.ofInside` in `Demonstrandum.Theory.Compose.Inside`), which covers an interaction that
+hears alike and accepts at least where the source does and the source with its transcript through
+a function with a left inverse.
 -/
 
 namespace Demonstrandum
@@ -633,28 +633,6 @@ def Complete.acceptedWhere {check : Output → Prop}
       exact failed ⟨⟨_, accepted, checked _ _ holds⟩, (), by simp only [carried, Option.map_some],
         trivial⟩
 
-/-- **A record of completeness carries through a function of transcripts** with a left inverse:
-the prover, the witness carried and the error are the same, and the output is read off the
-transcript that the inverse gives back. -/
-def Complete.throughTranscript {Later : Type}
-    (complete : Complete interaction output relationIn relationOut error)
-    (change : Transcript → Later) (restore : Later → Transcript)
-    (inverse : ∀ transcript, restore (change transcript) = transcript) :
-    Complete (interaction.throughTranscript change restore)
-      (fun claim later => output claim (restore later)) relationIn relationOut error where
-  speak := complete.speak
-  carry := complete.carry
-  fails claim witness related := by
-    rw [show (interaction.throughTranscript change restore).hearing claim =
-      (interaction.hearing claim).map change from rfl, Hearing.honest_map, prEvent_map]
-    refine le_trans (prEvent_mono_of_support _ _ _ fun ended _ failed => ?_)
-      (complete.fails claim witness related)
-    rcases ended with _ | ⟨path, transcript⟩
-    · simp [Interaction.passes]
-    · intro passes
-      apply failed
-      simpa [Interaction.passes, Interaction.throughTranscript, inverse] using passes
-
 /-- **A record of completeness carries to claims read through a map**: the prover at a claim is
 the record's at the claim that the map reads, at the relation read alike. -/
 def Complete.comap {Other : Type} (change : Other → Claim)
@@ -666,33 +644,6 @@ def Complete.comap {Other : Type} (change : Other → Claim)
   speak other := complete.speak (change other)
   carry other := complete.carry (change other)
   fails other := complete.fails (change other)
-
-/-- **A record of completeness carries to an interaction that hears alike and accepts at least
-where this one does**, at the transcripts that the hearing reaches, at an input relation that
-gives the record's: the prover, the witness carried and the error are the same. What the other
-accepts at a transcript that no path reaches is not read. This is the completeness side of
-`RoundByRound.ofFewer`. -/
-def Complete.ofMore [DecidableEq CoinType]
-    {other : Interaction Message CoinType Coin Claim Transcript Output}
-    {relationOther : Claim → Witness → Prop}
-    (complete : Complete interaction output relationIn relationOut error)
-    (same : ∀ claim, other.hearing claim = interaction.hearing claim)
-    (more : ∀ claim path transcript result,
-      (interaction.hearing claim).advance path = some (.done transcript) →
-      interaction.accepts claim transcript result → other.accepts claim transcript result)
-    (weaker : ∀ claim witness, relationOther claim witness → relationIn claim witness) :
-    Complete other output relationOther relationOut error where
-  speak := complete.speak
-  carry := complete.carry
-  fails claim witness related := by
-    rw [same claim]
-    refine le_trans (prEvent_mono_of_support _ _ _ fun ended inside failed => ?_)
-      (complete.fails claim witness (weaker claim witness related))
-    rcases ended with _ | ⟨path, transcript⟩
-    · simp [Interaction.passes]
-    · rintro ⟨accepted, carried⟩
-      exact failed ⟨more claim path transcript _
-        (Hearing.honest_reaches _ _ path transcript inside) accepted, carried⟩
 
 end Transport
 

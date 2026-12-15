@@ -21,10 +21,9 @@ the invocation, which the description states over its data (`DescriptionSignatur
 
 The evidence of the parts gives the evidence of the whole, with no further hypothesis: of two
 interactions in sequence (`Export.seq`), of rounds of a body where the claim of each round is
-the output of the round before (`Export.iterate`), of an interaction with its transcript
-through a function with a left inverse (`Export.throughTranscript`), of an interaction that
-accepts only an output with a witness (`Export.acceptedWhere`), and of an interaction at its
-acceptance, where every accepted output has a witness (`Export.atAcceptance`). The bounds on
+the output of the round before (`Export.iterate`), and of an interaction that accepts only an
+output with a witness (`Export.acceptedWhere`); an export carries to every interaction inside
+(`Export.ofInside` in `Demonstrandum.Theory.Compose.Inside`). The bounds on
 blocks follow the interaction: a sequence has at most the blocks of its parts together
 (`Interaction.seq_blocksAtMost`) and rounds the rounds times the blocks of a round
 (`Interaction.iterate_blocksAtMost`).
@@ -86,18 +85,6 @@ noncomputable def Export.iterate {Transcript : Type}
   record := RoundByRound.iterate body output relation (fun round => (each round).record) rounds
     first
 
-/-- An export through a function of transcripts with a left inverse. -/
-def Export.throughTranscript {Transcript Later : Type}
-    {interaction : Interaction Message CoinType Coin Claim Transcript Output}
-    (evidence : Export interaction relationIn relationOut) (change : Transcript → Later)
-    (restore : Later → Transcript)
-    (inverse : ∀ transcript, restore (change transcript) = transcript) :
-    Export (interaction.throughTranscript change restore) relationIn relationOut where
-  Candidate := evidence.Candidate
-  back := evidence.back
-  error := evidence.error
-  record := evidence.record.throughTranscript change restore inverse
-
 /-- The export of an interaction that accepts only an output with a witness of the output
 relation: soundness of the claims that have a witness, with nothing extracted. -/
 def Export.acceptedWhere {Transcript : Type}
@@ -110,20 +97,6 @@ def Export.acceptedWhere {Transcript : Type}
   back := Backward.unit Message CoinType Coin Claim
   error := evidence.error
   record := evidence.record.acceptedWhere
-
-/-- The export of an interaction at its acceptance, where every accepted output has a witness:
-soundness of the claims that have a witness, with nothing extracted. -/
-def Export.atAcceptance {Transcript : Type}
-    {interaction : Interaction Message CoinType Coin Claim Transcript Output}
-    (evidence : Export interaction relationIn relationOut)
-    (witnessed : ∀ claim transcript result, interaction.accepts claim transcript result →
-      ∃ witness, relationOut result witness) :
-    Export interaction.acceptance (fun claim (_ : Unit) => ∃ witness, relationIn claim witness)
-      (fun _ (_ : Unit) => True) where
-  Candidate := Unit
-  back := Backward.unit Message CoinType Coin Claim
-  error := evidence.error
-  record := evidence.record.atAcceptance witnessed
 
 end
 

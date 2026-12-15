@@ -10,20 +10,16 @@ import VCVio.EvalDist.ProbabilityBounds
 A protocol with an output reduces its claim to the output, and its record says so: a witness
 of an accepted output gives back a witness of the claim, but for the error of a block. A
 deployed route and the line's theorem read less of a decision: only whether it accepts, with
-nothing extracted. The record of an interaction with an output gives that record of the
-interaction at its acceptance (`Interaction.acceptance`: the decision accepts where it accepts
-with some output), at the relation that a claim has a witness, wherever every accepted output
-has a witness of the output relation (`RoundByRound.atAcceptance`); the backward maps are the
-unit and the error is the same. An interaction with no output and the output relation that
-always holds is the case of a whole protocol. Where the output is checked afterwards, as a told
+nothing extracted. The interaction at its acceptance (`Interaction.acceptance`) decides
+where the decision accepts with some output; where the output is checked afterwards, as a told
 check of the last claim of a loop reads it, the record gives the record of the interaction that
-accepts only an output that has a witness (`RoundByRound.acceptedWhere`), with no hypothesis.
-
-A record carries to an interaction that hears alike and accepts no more
-(`RoundByRound.ofFewer`). The interaction at names with its output forgotten, read ideally, is
-such an interaction for the acceptance of the ideal interaction
-(`NamedInteraction.acceptance_ideal_accepts`), so the record at acceptance of the ideal
-interaction is the record that the deployed route takes (`RoundByRound.idealAcceptance`).
+accepts only an output that has a witness (`RoundByRound.acceptedWhere`), with no hypothesis. An
+interaction with no output and the output relation that always holds is the case of a whole
+protocol. The interaction at names with its output forgotten, read ideally, accepts where the
+ideal interaction accepts with some output (`NamedInteraction.acceptance_ideal_accepts`). The
+records at acceptance that these give are in `Demonstrandum.Theory.Compose.Inside`: an
+interaction that hears alike and accepts no more is inside the other, and a record carries to an
+interaction inside.
 -/
 
 namespace Demonstrandum
@@ -49,25 +45,6 @@ variable [DecidableEq CoinType] [∀ type, SampleableType (Coin type)]
   {relationIn : Claim → Witness → Prop} {relationOut : Output → OutputWitness → Prop}
   {back : Backward Message CoinType Coin Claim Output Witness OutputWitness Candidate}
   {error : Claim → Path Message CoinType Coin → ENNReal}
-
-/-- A record carries to an interaction that hears alike and accepts no more, at the
-transcripts that the hearing reaches: what the other accepts at a transcript that no path
-reaches is not read. -/
-def RoundByRound.ofFewer {other : Interaction Message CoinType Coin Claim Transcript Output}
-    (sound : RoundByRound interaction relationIn relationOut back error)
-    (same : ∀ claim, other.hearing claim = interaction.hearing claim)
-    (fewer : ∀ claim path transcript result,
-      (interaction.hearing claim).advance path = some (.done transcript) →
-      other.accepts claim transcript result → interaction.accepts claim transcript result) :
-    RoundByRound other relationIn relationOut back error where
-  holds := sound.holds
-  start := sound.start
-  heard := sound.heard
-  finish claim path transcript result witness reached accepted related :=
-    sound.finish claim path transcript result witness (same claim ▸ reached)
-      (fewer _ _ _ _ (same claim ▸ reached) accepted) related
-  bound claim path hearing reached atCoin :=
-    sound.bound claim path hearing (same claim ▸ reached) atCoin
 
 /-- An interaction that says only whether it accepts with an output that passes a check: it
 hears as the interaction does and accepts a transcript where the interaction accepts it with an
@@ -110,21 +87,6 @@ def RoundByRound.acceptedWhere
     exact ⟨candidate, held, fun ⟨before, _, kept⟩ =>
       lost ⟨(), Backward.unit_along _ _ _ _, before, kept⟩⟩
 
-/-- **The record at acceptance.** A record of an interaction with an output, where every
-accepted output has a witness of the output relation, gives the record of the interaction at
-its acceptance: a claim with a witness is reduced to acceptance, with the unit backward maps and
-the same error. -/
-def RoundByRound.atAcceptance
-    (sound : RoundByRound interaction relationIn relationOut back error)
-    (witnessed : ∀ claim transcript result, interaction.accepts claim transcript result →
-      ∃ witness, relationOut result witness) :
-    RoundByRound interaction.acceptance
-      (fun claim (_ : Unit) => ∃ witness, relationIn claim witness) (fun _ (_ : Unit) => True)
-      (Backward.unit Message CoinType Coin Claim) error :=
-  sound.acceptedWhere.ofFewer (fun _ => rfl) fun claim _ transcript _ _ accepted => by
-    obtain ⟨result, accepted⟩ := accepted
-    exact ⟨result, accepted, witnessed claim transcript result accepted⟩
-
 end Record
 
 /-! ## At names, read ideally -/
@@ -153,23 +115,6 @@ theorem NamedInteraction.acceptance_ideal_accepts [DecidableEq Label]
     | some result => exact ⟨result, rfl⟩
   · rintro ⟨result, found⟩
     simp [found]
-
-/-- **The record that the deployed route takes**, from the record of the ideal interaction at
-acceptance. -/
-def RoundByRound.idealAcceptance [DecidableEq CoinType] [∀ type, SampleableType (Coin type)]
-    [DecidableEq Label]
-    {names : NamedInteraction Plain Label CoinType Coin Position Reply Claim View Output}
-    {Salt Payload : Label → Type}
-    {read : (label : Label) → Payload label → Position label → Reply label}
-    {valid : Claim → Prop}
-    {error : Claim → Path (Heard Plain Label (Salted Salt Payload)) CoinType Coin → ENNReal}
-    (sound : RoundByRound (names.ideal Salt read).acceptance (fun claim (_ : Unit) => valid claim)
-      (fun _ (_ : Unit) => True) (Backward.unit _ CoinType Coin Claim) error) :
-    RoundByRound (names.acceptance.ideal Salt read) (fun claim (_ : Unit) => valid claim)
-      (fun _ (_ : Unit) => True) (Backward.unit _ CoinType Coin Claim) error :=
-  sound.ofFewer (fun _ => rfl)
-    fun claim _ transcript () _ accepted =>
-      (NamedInteraction.acceptance_ideal_accepts names Salt read claim transcript).mp accepted
 
 end Named
 

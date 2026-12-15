@@ -1,6 +1,6 @@
 module
 
-public import Demonstrandum.Theory.Compose.Export
+public import Demonstrandum.Theory.Compose.Inside
 public import Demonstrandum.Theory.Transport.Frames
 public import DemonstrandumTests.Theory.Compose.Seq
 public import Mathlib.Algebra.Field.ZMod

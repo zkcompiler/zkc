@@ -484,10 +484,10 @@ theorem drawSaid_inside : drawSaid.Inside drawFirst := fun claim =>
       subst cut
       exact accepted
 
-/-- **Control of the four equations of the transports**: the new carriage reaches where the old
-ones do not. The other form hears another process, so `RoundByRound.ofFewer` does not apply, and
-the cut transcript has no left inverse, so `throughTranscript` does not; both records carry by
-`RoundByRound.ofInside`. -/
+/-- **Control of the special cases of the transports**: the relation reaches where they do not.
+The other form hears another process, so `Interaction.inside_of_fewer` does not apply, and the cut
+transcript has no left inverse, so `Interaction.throughTranscript_inside` does not; both records
+carry by `RoundByRound.ofInside`. -/
 theorem transports_narrower :
     (¬ ∀ claim, guessSwapped.hearing claim = guess.hearing claim) ∧
       ¬ ∀ transcript : Bool × Bool, (transcript.1, false) = transcript := by
@@ -529,19 +529,19 @@ theorem constant_not_inside :
     have accepted := carries false rfl
     simp [Interaction.throughTranscript, guess, guessOutput] at accepted
 
--- The four equations, at the instances.
-example : guessSound.ofFewer (other := acceptsNothing) (fun _ => rfl) closed_fewer =
-    guessSound.ofInside acceptsNothing_inside :=
-  RoundByRound.ofFewer_eq _ _ _
-example := Complete.ofMore_eq (other := acceptsAll) guessComplete (fun _ => rfl) open_more
-  fun _ _ held => held
-example : guessSound.throughTranscript Prod.swap Prod.swap Prod.swap_swap =
-    guessSound.ofInside (Interaction.throughTranscript_inside Prod.swap Prod.swap Prod.swap_swap) :=
-  RoundByRound.throughTranscript_eq _ _ _ _
-example : guessExport.throughTranscript Prod.swap Prod.swap Prod.swap_swap =
-    guessExport.ofInside (Interaction.throughTranscript_inside Prod.swap Prod.swap Prod.swap_swap) :=
-  Export.throughTranscript_eq _ _ _ _
-example := Complete.throughTranscript_eq guessComplete Prod.swap Prod.swap Prod.swap_swap
+-- The records through the common notion, at the instances.
+noncomputable example := guessSound.ofInside
+  (Interaction.inside_of_fewer (other := acceptsNothing) (interaction := guess) (fun _ => rfl)
+    closed_fewer)
+noncomputable example := guessComplete.ofInside
+  (Interaction.inside_of_more (other := acceptsAll) (interaction := guess) (fun _ => rfl)
+    open_more)
+  (Interaction.same_outputs fun _ => rfl) fun _ _ held => held
+noncomputable example :=
+  guessExport.ofInside (Interaction.throughTranscript_inside Prod.swap Prod.swap Prod.swap_swap)
+noncomputable example := guessComplete.ofInside
+  (Interaction.inside_throughTranscript Prod.swap Prod.swap Prod.swap_swap)
+  (Interaction.throughTranscript_outputs Prod.swap Prod.swap Prod.swap_swap) fun _ _ held => held
 
 /-! ## Sequences -/
 

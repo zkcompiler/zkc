@@ -76,6 +76,7 @@ import Demonstrandum.Source.Compose
 import Demonstrandum.Source.Total
 import Demonstrandum.Source.Blocks
 import Demonstrandum.Source.Erasure
+import Demonstrandum.Source.Loop
 import Demonstrandum.Semantics.Checked.Stops
 import Demonstrandum.Statement.Registry
 import Demonstrandum.Statement.Ideal.RandomOracle
