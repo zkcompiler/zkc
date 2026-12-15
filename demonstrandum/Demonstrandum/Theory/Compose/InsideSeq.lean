@@ -244,6 +244,65 @@ theorem Interaction.Agree.iterate {Transcript Later : Type}
   | rounds + 1, first =>
     (each first).seq (Interaction.Agree.iterate each route rounds (first + 1)) (route first)
 
+omit [DecidableEq CoinType] in
+/-- **Rounds of bodies whose hearings are in step** at two claims of one key, where every round's
+output keeps the key, are in step at two claims of one key: the transcripts of their rounds
+related round by round. -/
+theorem Interaction.iterate_inStep {Key Transcript Later : Type} (key : Claim → Key)
+    {body : Nat → Interaction Message CoinType Coin Claim Transcript Claim}
+    {bodyOther : Nat → Interaction Message CoinType Coin Claim Later Claim}
+    {round : Nat → Claim → Transcript → Claim} {roundOther : Nat → Claim → Later → Claim}
+    {related : Transcript → Later → Prop}
+    (each : ∀ index claim claimOther, key claim = key claimOther →
+      Hearing.InStep related ((body index).hearing claim) ((bodyOther index).hearing claimOther))
+    (keeps : ∀ index claim heard, key (round index claim heard) = key claim)
+    (keepsOther : ∀ index claim heard, key (roundOther index claim heard) = key claim) :
+    (rounds first : Nat) → (claim claimOther : Claim) → key claim = key claimOther →
+      Hearing.InStep (fun heard heardOther =>
+          List.Forall₂ related (Rounds.toList rounds heard) (Rounds.toList rounds heardOther))
+        ((Interaction.iterate body round rounds first).hearing claim)
+        ((Interaction.iterate bodyOther roundOther rounds first).hearing claimOther)
+  | 0, _, _, _, _ => .done .nil
+  | rounds + 1, first, claim, claimOther, same =>
+    (each first claim claimOther same).bind fun heard heardOther holds =>
+      (Interaction.iterate_inStep key each keeps keepsOther rounds (first + 1) _ _
+        (by rw [keeps, keepsOther, same])).map fun _ _ rest => .cons holds rest
+
+/-- **Rounds of bodies that agree at the claims that the rounds before reach.** Each round's body
+agrees with the other's at a claim where a predicate of the round holds, both output functions
+selecting; an end at which the body accepts gives a claim where the predicate of the next round
+holds; at an end at which it accepts nothing, the rounds after are of the same shape from the
+two claims that the output functions give. -/
+theorem Interaction.AgreeAt.iterate {Transcript Later : Type}
+    {body : Nat → Interaction Message CoinType Coin Claim Transcript Claim}
+    {bodyOther : Nat → Interaction Message CoinType Coin Claim Later Claim}
+    {round : Nat → Claim → Transcript → Claim} {roundOther : Nat → Claim → Later → Claim}
+    (holds : Nat → Claim → Prop)
+    (each : ∀ index claim, holds index claim → (body index).AgreeAt claim (bodyOther index))
+    (left : ∀ index, (body index).Selects (round index))
+    (right : ∀ index, (bodyOther index).Selects (roundOther index))
+    (kept : ∀ index claim path heard result, holds index claim →
+      ((body index).hearing claim).advance path = some (.done heard) →
+      (body index).accepts claim heard result → holds (index + 1) (round index claim heard))
+    (rejected : ∀ index claim path heard heardOther rounds, holds index claim →
+      ((body index).hearing claim).advance path = some (.done heard) →
+      ((bodyOther index).hearing claim).advance path = some (.done heardOther) →
+      (∀ result, ¬ (body index).accepts claim heard result) →
+      ((Interaction.iterate body round rounds (index + 1)).hearing (round index claim heard)).shape =
+        ((Interaction.iterate bodyOther roundOther rounds (index + 1)).hearing
+          (roundOther index claim heardOther)).shape) :
+    (rounds first : Nat) → (claim : Claim) → holds first claim →
+      (Interaction.iterate body round rounds first).AgreeAt claim
+        (Interaction.iterate bodyOther roundOther rounds first)
+  | 0, _, claim, _ => .refl _ claim
+  | rounds + 1, first, claim, held =>
+    (each first claim held).seq (left first) (right first)
+      (fun path heard result reached accepted =>
+        Interaction.AgreeAt.iterate holds each left right kept rejected rounds (first + 1) _
+          (kept first claim path heard result held reached accepted))
+      fun path heard heardOther reached reachedOther refuses =>
+        rejected first claim path heard heardOther rounds held reached reachedOther refuses
+
 end
 
 end Demonstrandum

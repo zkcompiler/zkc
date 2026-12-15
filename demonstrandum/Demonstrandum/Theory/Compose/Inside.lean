@@ -27,13 +27,14 @@ A record carries along the relation, with nothing added:
   source at the paired ends at which the source passes (`Complete.ofInside`); an output function
   of the target that selects does so (`Complete.ofInsideSelects`).
 
-The transports that the composition had before are these, with no hypothesis added: an
-interaction that hears alike and accepts no more is inside (`Interaction.inside_of_fewer`, with
-`RoundByRound.ofFewer_eq`), one that hears alike and accepts no less has the other inside it
-(`Interaction.inside_of_more`, with `Complete.ofMore_eq`), and an interaction with its transcript
-through a function with a left inverse agrees with it
-(`Interaction.throughTranscript_inside`, `Interaction.inside_throughTranscript`, with the three
-equations of `throughTranscript`).
+An interaction that hears alike and accepts no more is inside (`Interaction.inside_of_fewer`): so
+the record at acceptance (`RoundByRound.atAcceptance`, `Export.atAcceptance`) and the record that
+the deployed route takes (`RoundByRound.idealAcceptance`) are records carried to an interaction
+inside. One that hears alike and accepts no less has the other inside it
+(`Interaction.inside_of_more`, its outputs `Interaction.same_outputs`), and an interaction with
+its transcript through a function with a left inverse agrees with it
+(`Interaction.throughTranscript_inside`, `Interaction.inside_throughTranscript`, its outputs
+`Interaction.throughTranscript_outputs`).
 -/
 
 namespace Demonstrandum
@@ -302,61 +303,95 @@ variable [DecidableEq CoinType] [∀ type, SampleableType (Coin type)]
   {back : Backward Message CoinType Coin Claim Output Witness OutputWitness Candidate}
   {error : Claim → Path Message CoinType Coin → ENNReal}
 
-/-- `RoundByRound.ofFewer` is the record carried to an interaction inside. -/
-theorem RoundByRound.ofFewer_eq (sound : RoundByRound interaction relationIn relationOut back error)
-    (same : ∀ claim, other.hearing claim = interaction.hearing claim)
-    (fewer : ∀ claim path transcript result,
-      (interaction.hearing claim).advance path = some (.done transcript) →
-      other.accepts claim transcript result → interaction.accepts claim transcript result) :
-    sound.ofFewer same fewer = sound.ofInside (Interaction.inside_of_fewer same fewer) :=
+omit [∀ type, SampleableType (Coin type)] in
+/-- At the ends that one path reaches in two interactions that hear alike, an output read off
+the transcript is the same: the outputs that `Complete.ofInside` asks of the two. -/
+theorem Interaction.same_outputs {read : Claim → First → Output}
+    (same : ∀ claim, other.hearing claim = interaction.hearing claim) (claim : Claim)
+    (path : Path Message CoinType Coin) (transcript later : First)
+    (left : (interaction.hearing claim).advance path = some (.done transcript))
+    (right : (other.hearing claim).advance path = some (.done later))
+    (_ : interaction.accepts claim transcript (read claim transcript)) :
+    read claim later = read claim transcript := by
+  rw [same claim, left] at right
+  cases right
   rfl
 
-/-- `Complete.ofMore` is the record carried to an interaction that the source is inside, at the
-same output function. -/
-theorem Complete.ofMore_eq {read : Claim → First → Output} {relationOther : Claim → Witness → Prop}
-    {failure : ENNReal} (complete : Complete interaction read relationIn relationOut failure)
-    (same : ∀ claim, other.hearing claim = interaction.hearing claim)
-    (more : ∀ claim path transcript result,
-      (interaction.hearing claim).advance path = some (.done transcript) →
-      interaction.accepts claim transcript result → other.accepts claim transcript result)
-    (weaker : ∀ claim witness, relationOther claim witness → relationIn claim witness) :
-    complete.ofMore same more weaker = complete.ofInside (Interaction.inside_of_more same more)
-      (fun claim path transcript later left right _ => by
-        rw [same claim, left] at right
-        cases right
-        rfl) weaker :=
-  rfl
-
-/-- `RoundByRound.throughTranscript` is the record carried to an interaction inside. -/
-theorem RoundByRound.throughTranscript_eq {Later : Type}
-    (sound : RoundByRound interaction relationIn relationOut back error) (change : First → Later)
-    (restore : Later → First) (inverse : ∀ transcript, restore (change transcript) = transcript) :
-    sound.throughTranscript change restore inverse =
-      sound.ofInside (Interaction.throughTranscript_inside change restore inverse) :=
-  rfl
-
-/-- `Export.throughTranscript` is the export carried to an interaction inside. -/
-theorem Export.throughTranscript_eq {Later : Type} (evidence : Export interaction relationIn relationOut)
+omit [∀ type, SampleableType (Coin type)] in
+/-- At the ends that one path reaches in an interaction and in it with its transcript through a
+function with a left inverse, the output read off the restored transcript is the output read off
+the transcript: the outputs that `Complete.ofInside` asks of the two. -/
+theorem Interaction.throughTranscript_outputs {Later : Type} {read : Claim → First → Output}
     (change : First → Later) (restore : Later → First)
-    (inverse : ∀ transcript, restore (change transcript) = transcript) :
-    evidence.throughTranscript change restore inverse =
-      evidence.ofInside (Interaction.throughTranscript_inside change restore inverse) :=
-  rfl
+    (inverse : ∀ transcript, restore (change transcript) = transcript) (claim : Claim)
+    (path : Path Message CoinType Coin) (transcript : First) (later : Later)
+    (left : (interaction.hearing claim).advance path = some (.done transcript))
+    (right : ((interaction.throughTranscript change restore).hearing claim).advance path =
+      some (.done later))
+    (_ : interaction.accepts claim transcript (read claim transcript)) :
+    read claim (restore later) = read claim transcript := by
+  simp only [Interaction.throughTranscript, Hearing.advance_map, left, Option.map_some,
+    Hearing.map, Option.some.injEq] at right
+  cases right
+  simp [inverse]
 
-/-- `Complete.throughTranscript` is the record carried to an interaction that the source is
-inside, at the output read off the restored transcript. -/
-theorem Complete.throughTranscript_eq {Later : Type} {read : Claim → First → Output}
-    {failure : ENNReal} (complete : Complete interaction read relationIn relationOut failure)
-    (change : First → Later) (restore : Later → First)
-    (inverse : ∀ transcript, restore (change transcript) = transcript) :
-    complete.throughTranscript change restore inverse =
-      complete.ofInside (Interaction.inside_throughTranscript change restore inverse)
-        (fun claim path transcript later left right _ => by
-          simp only [Interaction.throughTranscript, Hearing.advance_map, left, Option.map_some,
-            Hearing.map, Option.some.injEq] at right
-          cases right
-          simp [inverse]) fun _ _ held => held :=
-  rfl
+/-! ## Records at acceptance
+
+The record at acceptance and the record that the deployed route takes are records carried to an
+interaction inside: one that hears alike and accepts no more. -/
+
+/-- **The record at acceptance.** A record of an interaction with an output, where every
+accepted output has a witness of the output relation, gives the record of the interaction at
+its acceptance: a claim with a witness is reduced to acceptance, with the unit backward maps and
+the same error. -/
+def RoundByRound.atAcceptance
+    (sound : RoundByRound interaction relationIn relationOut back error)
+    (witnessed : ∀ claim transcript result, interaction.accepts claim transcript result →
+      ∃ witness, relationOut result witness) :
+    RoundByRound interaction.acceptance
+      (fun claim (_ : Unit) => ∃ witness, relationIn claim witness) (fun _ (_ : Unit) => True)
+      (Backward.unit Message CoinType Coin Claim) error :=
+  sound.acceptedWhere.ofInside (Interaction.inside_of_fewer
+    (interaction := interaction.acceptedWhere fun result => ∃ witness, relationOut result witness)
+    (fun _ => rfl)
+    fun claim _ transcript _ _ accepted => by
+      obtain ⟨result, accepted⟩ := accepted
+      exact ⟨result, accepted, witnessed claim transcript result accepted⟩)
+
+/-- The export of an interaction at its acceptance, where every accepted output has a witness:
+soundness of the claims that have a witness, with nothing extracted. -/
+def Export.atAcceptance (evidence : Export interaction relationIn relationOut)
+    (witnessed : ∀ claim transcript result, interaction.accepts claim transcript result →
+      ∃ witness, relationOut result witness) :
+    Export interaction.acceptance (fun claim (_ : Unit) => ∃ witness, relationIn claim witness)
+      (fun _ (_ : Unit) => True) where
+  Candidate := Unit
+  back := Backward.unit Message CoinType Coin Claim
+  error := evidence.error
+  record := evidence.record.atAcceptance witnessed
+
+section Named
+
+variable {Plain Label : Type} {Position Reply : Label → Type} {View : Type}
+
+/-- **The record that the deployed route takes**, from the record of the ideal interaction at
+acceptance. -/
+def RoundByRound.idealAcceptance [DecidableEq Label]
+    {names : NamedInteraction Plain Label CoinType Coin Position Reply Claim View Output}
+    {Salt Payload : Label → Type}
+    {read : (label : Label) → Payload label → Position label → Reply label}
+    {valid : Claim → Prop}
+    {error : Claim → Path (Heard Plain Label (Salted Salt Payload)) CoinType Coin → ENNReal}
+    (sound : RoundByRound (names.ideal Salt read).acceptance (fun claim (_ : Unit) => valid claim)
+      (fun _ (_ : Unit) => True) (Backward.unit _ CoinType Coin Claim) error) :
+    RoundByRound (names.acceptance.ideal Salt read) (fun claim (_ : Unit) => valid claim)
+      (fun _ (_ : Unit) => True) (Backward.unit _ CoinType Coin Claim) error :=
+  sound.ofInside (Interaction.inside_of_fewer (interaction := (names.ideal Salt read).acceptance)
+    (fun _ => rfl)
+    fun claim _ transcript () _ accepted =>
+      (NamedInteraction.acceptance_ideal_accepts names Salt read claim transcript).mp accepted)
+
+end Named
 
 end Transports
 

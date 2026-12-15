@@ -83,8 +83,8 @@ noncomputable def sound [∀ type, SampleableType (CoinOf I type)] (same : SameB
       (fun stated (_ : Unit) => valid stated) (fun _ (_ : Unit) => True)
       (Backward.unit _ _ _ _)
       (fun stated => roundsError noAnswers count top (encode I.carrier .bool stated)) :=
-  ((loopSound noAnswers same count top).comap (encode I.carrier .bool)).ofFewer
-    (hearing_same count top) (accepts_fewer count top)
+  ((loopSound noAnswers same count top).comap (encode I.carrier .bool)).ofInside
+    (Interaction.inside_of_fewer (hearing_same count top) (accepts_fewer count top))
 
 /-- The value of the goal's error at a budget: the queries of the hash and the rounds, each at
 one in the size. -/

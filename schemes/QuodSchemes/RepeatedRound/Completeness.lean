@@ -98,8 +98,10 @@ noncomputable def record [∀ type, SampleableType (CoinOf I type)] (count top :
       (fun stated known => relates I relationR [count, top]
         [encode I.carrier .bool stated, encode I.carrier (.bounded (challengeSize top)) known])
       (fun _ (_ : Unit) => True) 0 :=
-  ((loopComplete noAnswers count top).comap (encode I.carrier .bool)).ofMore
-    (hearing_same count top) (accepts_more count top) fun _ _ related => holds_of_relates related
+  ((loopComplete noAnswers count top).comap (encode I.carrier .bool)).ofInside
+    (Interaction.inside_of_more (hearing_same count top) (accepts_more count top))
+    (Interaction.same_outputs (hearing_same count top))
+    fun _ _ related => holds_of_relates related
 
 /-! ## The conditions of the line -/
 

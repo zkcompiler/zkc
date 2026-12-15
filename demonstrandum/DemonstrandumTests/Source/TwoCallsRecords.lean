@@ -23,6 +23,16 @@ bit true and the branch on a claim at the relation that its claim is a bit, so t
 export says that its claim is true and that some bit is both; the check of a bit has no export
 at the relation that its claim is the bit false (`checker_not_sound_false`).
 
+The parent's record of completeness is built alike from its children's records
+(`parentComplete`): its own steps complete with no error (`Complete.ofDone` where nothing is
+heard), the children's records in the frame (`Complete.inFrame`), the parts in sequence
+(`Complete.seq`), and the record carried to the parent, whose output function selects. At the
+concrete children, the check of a bit is complete at the true claim with nothing heard
+(`checkerComplete`), and the branch on a claim at a bit with no error: at the bit true it draws
+one coin and its decision gives an output at either (`branchComplete`); so the parent is complete
+at the true claim and the bit true (`concreteComplete`). At the false claim its honest run fails
+(`concrete_honest_false_fails`).
+
 The first child's output is not the parent's, and no step after it says anything of it: so the
 parent's export asks the first child's export at an output relation that every output meets,
 a proof and not a reduction. The second child's output relation is the parent's.
@@ -32,7 +42,7 @@ namespace DemonstrandumTests.Source.TwoCallsRecords
 
 open Demonstrandum Demonstrandum.Source Quod.Datum DemonstrandumTests.Sources
   DemonstrandumTests.Source.TwoCalls OracleSpec OracleComp
-open DemonstrandumTests.Source.Blocks (I V answers read checkerExport)
+open DemonstrandumTests.Source.Blocks (I V answers read checkerExport boolCoin)
 
 @[expose] public section
 
@@ -209,6 +219,174 @@ end Soundness
 
 /-! ## The parent's records -/
 
+/-- The honest run of the bit heard, the prover saying a bit: the one path that hears it. -/
+theorem hear_honest (b : Bool) (frame : Frame I.carrier) :
+    ((blockOf first second hearBlock).hearing frame).honest (fun _ => some (.bool b)) =
+      pure (some (([.heard (.bool b)] : Path V (CoinTypeOf vocabulary) (CoinOf I)),
+        [(.bool b : V)])) := by
+  rfl
+
+/-- The told check of the parent passes, with the values unchanged, where the value at four is
+true. -/
+theorem check_decides_true {values : List V} (holds : values[4]? = some (.bool true)) :
+    answeredBy I answers (Local.decidesAll (bench first second) checkBlock.decides [] (.tuple []) 0
+      values) = some (0, values) := by
+  rcases values with _ | ⟨a0, _ | ⟨a1, _ | ⟨a2, _ | ⟨a3, _ | ⟨c, rest⟩⟩⟩⟩⟩ <;>
+    simp only [List.getElem?_cons_succ, List.getElem?_cons_zero, List.getElem?_nil,
+      reduceCtorEq, Option.some.injEq] at holds
+  subst holds
+  rfl
+
+
+/-! ## Completeness -/
+
+section Completeness
+
+variable {FirstWitness SecondWitness FirstOutputWitness SecondOutputWitness : Type}
+  (relationFirst : V → FirstWitness → Prop) (relationSecond : V → SecondWitness → Prop)
+  (relationFirstOut : V → FirstOutputWitness → Prop)
+  (relationSecondOut : V → SecondOutputWitness → Prop)
+
+/-- **What the parent's completeness asks**: a true claim, and a bit with a witness of each
+child's relation at it, which the prover says. -/
+def claimComplete (claim : V) (witness : Bool × FirstWitness × SecondWitness) : Prop :=
+  claim = .bool true ∧ relationFirst (.bool witness.1) witness.2.1 ∧
+    relationSecond (.bool witness.1) witness.2.2
+
+/-- Before the bit is heard: the claim, the decision's first value, true. -/
+def completeHear (frame : Frame I.carrier) (witness : Bool × FirstWitness × SecondWitness) :
+    Prop :=
+  frame.decision[0]? = some (.bool true) ∧ relationFirst (.bool witness.1) witness.2.1 ∧
+    relationSecond (.bool witness.1) witness.2.2
+
+/-- Before the shared computation: the bit that the hearer holds first, and the claim, the
+decision's second value, true. -/
+def completeShared (frame : Frame I.carrier) (witness : Bool × FirstWitness × SecondWitness) :
+    Prop :=
+  frame.hearer[0]? = some (.bool witness.1) ∧ frame.decision[1]? = some (.bool true) ∧
+    relationFirst (.bool witness.1) witness.2.1 ∧ relationSecond (.bool witness.1) witness.2.2
+
+/-- What the parent owes before the first call: the bit that the hearer holds first, the claim,
+the decision's third value, true, and the second child's relation at the bit. -/
+def completeOwed (frame : Frame I.carrier) (witness : Bool × SecondWitness) : Prop :=
+  frame.hearer[0]? = some (.bool witness.1) ∧ frame.decision[2]? = some (.bool true) ∧
+    relationSecond (.bool witness.1) witness.2
+
+/-- Before the check: the bit that the hearer holds second, the claim, the decision's fifth
+value, true, and the second child's relation at the bit. -/
+def completeCheck (frame : Frame I.carrier) (witness : Bool × SecondWitness) : Prop :=
+  frame.hearer[1]? = some (.bool witness.1) ∧ frame.decision[4]? = some (.bool true) ∧
+    relationSecond (.bool witness.1) witness.2
+
+/-- Before leaving: a value that the decision holds first, in the second child's output
+relation. -/
+def completeLeave (frame : Frame I.carrier) (witness : SecondOutputWitness) : Prop :=
+  ∃ output, frame.decision[0]? = some output ∧ relationSecondOut output witness
+
+/-- Entering the frame of the claim. -/
+noncomputable def enterComplete :
+    Complete (Block.enter (Message := V) I) (fun claim _ => Frame.ofClaim claim)
+      (claimComplete relationFirst relationSecond) (completeHear relationFirst relationSecond) 0 :=
+  Complete.ofDone (fun _ => ()) (fun _ => rfl) (fun _ witness => witness)
+    fun claim _ ⟨claimed, firstRelated, second'⟩ => by
+      subst claimed
+      exact ⟨rfl, rfl, firstRelated, second'⟩
+
+/-- The bit heard: the prover says its bit. -/
+noncomputable def hearComplete :
+    Complete (blockOf first second hearBlock) (afterOf first second hearBlock)
+      (completeHear relationFirst relationSecond) (completeShared relationFirst relationSecond) 0
+    where
+  speak _ witness _ := some (.bool witness.1)
+  carry _ witness _ := some witness
+  fails frame witness related := by
+    obtain ⟨claimed, firstRelated, second'⟩ := related
+    rw [hear_honest]
+    simp [Interaction.passes, Block.after, Block.interaction, hear_decides, completeShared,
+      claimed, firstRelated, second']
+
+/-- The shared computation: it puts one value in front of the decision's. -/
+noncomputable def sharedComplete :
+    Complete (blockOf first second sharedBlock) (afterOf first second sharedBlock)
+      (completeShared relationFirst relationSecond)
+      (fun frame (witness : (Bool × SecondWitness) × FirstWitness) =>
+        completeOwed relationSecond frame witness.1 ∧
+          relationFirst (Frame.heldAt 0 frame) witness.2) 0 :=
+  Complete.ofDone (fun _ => []) (fun _ => rfl)
+    (fun _ witness => ((witness.1, witness.2.2), witness.2.1))
+    fun frame _ ⟨held, claimed, firstRelated, second'⟩ => by
+      simp [Block.interaction, Block.after, shared_decides, completeOwed, Frame.heldAt, held,
+        claimed, firstRelated, second']
+
+/-- The first child in the frame, its claim the bit that the hearer holds first. -/
+noncomputable def firstFramedComplete {failure : ENNReal}
+    (firstComplete : Complete (first.interaction I read answers []) (first.output answers [])
+      relationFirst relationFirstOut failure) :
+    Complete (firstInFrame first) (firstAfter first)
+      (fun frame (witness : (Bool × SecondWitness) × FirstWitness) =>
+        completeOwed relationSecond frame witness.1 ∧
+          relationFirst (Frame.heldAt 0 frame) witness.2)
+      (completeCheck relationSecond) failure :=
+  firstComplete.inFrame (Frame.heldAt 0) Frame.afterCall (completeOwed relationSecond)
+    (completeCheck relationSecond) (fun part _ => part)
+    fun frame transcript output part _ owed _ => by
+      obtain ⟨held, claimed, second'⟩ := owed
+      exact ⟨by simpa [Frame.afterCall] using held, by simpa [Frame.afterCall] using claimed,
+        second'⟩
+
+/-- The told check: it passes at a true claim, and keeps the frame. -/
+noncomputable def checkComplete :
+    Complete (blockOf first second checkBlock) (afterOf first second checkBlock)
+      (completeCheck relationSecond)
+      (fun frame (witness : Unit × SecondWitness) => True ∧
+        relationSecond (Frame.heldAt 1 frame) witness.2) 0 :=
+  Complete.ofDone (fun _ => []) (fun _ => rfl) (fun _ witness => ((), witness.2))
+    fun frame _ ⟨held, claimed, second'⟩ => by
+      simp [Block.interaction, Block.after, check_decides_true first second claimed, Frame.heldAt,
+        held, second']
+
+/-- The second child in the frame, its claim the bit that the hearer holds second. -/
+noncomputable def secondFramedComplete {failure : ENNReal}
+    (secondComplete : Complete (second.interaction I read answers []) (second.output answers [])
+      relationSecond relationSecondOut failure) :
+    Complete (secondInFrame second) (secondAfter second)
+      (fun frame (witness : Unit × SecondWitness) => True ∧
+        relationSecond (Frame.heldAt 1 frame) witness.2)
+      (completeLeave relationSecondOut) failure :=
+  secondComplete.inFrame (Frame.heldAt 1) Frame.afterCall (fun _ _ => True)
+    (completeLeave relationSecondOut) (fun _ witness => witness)
+    fun _ _ output _ _ _ related => ⟨output, rfl, related⟩
+
+/-- Leaving with the decision's first value. -/
+noncomputable def leaveComplete :
+    Complete leave (fun frame _ => Frame.decidedAt 0 frame) (completeLeave relationSecondOut)
+      relationSecondOut 0 :=
+  Complete.ofDone (fun _ => ()) (fun _ => rfl) (fun _ witness => witness)
+    fun frame _ ⟨output, found, related⟩ => by
+      simp only [Frame.decidedAt, found, Option.getD_some]
+      exact ⟨found, related⟩
+
+/-- **The record of completeness of the parent's sequence with each call the child in the
+frame**, from the children's records and the parent's own steps. -/
+noncomputable def framedComplete {failureFirst failureSecond : ENNReal}
+    (firstComplete : Complete (first.interaction I read answers []) (first.output answers [])
+      relationFirst relationFirstOut failureFirst)
+    (secondComplete : Complete (second.interaction I read answers []) (second.output answers [])
+      relationSecond relationSecondOut failureSecond) :=
+  (Complete.seq (enterComplete relationFirst relationSecond)
+    (Complete.seq (hearComplete first second relationFirst relationSecond)
+      (Complete.seq (sharedComplete first second relationFirst relationSecond)
+        (Complete.seq (firstFramedComplete first relationFirst relationSecond relationFirstOut
+            firstComplete)
+          (Complete.seq (checkComplete first second relationSecond)
+            (Complete.seq (secondFramedComplete second relationSecond relationSecondOut
+                secondComplete)
+              (leaveComplete relationSecondOut))))))).mono
+    (le_of_eq (show (0 : ENNReal) + (0 + (0 + (failureFirst + (0 + (failureSecond + 0))))) =
+      failureFirst + failureSecond by simp))
+
+end Completeness
+
 section Parent
 
 variable {FirstWitness SecondWitness SecondOutputWitness : Type}
@@ -228,6 +406,25 @@ noncomputable def parentExport
       (claimSound relationFirst relationSecond) relationSecondOut :=
   (framedExport first second relationFirst relationSecond relationSecondOut firstExport
     secondExport).ofInside (whole_agree_framed first second supported).1
+
+/-- **The parent's record of completeness**, from its children's: at a true claim and a bit in
+both children's relations, the parent's honest run fails at most as often as the two children's
+together, its output read by the parent's own output function. -/
+noncomputable def parentComplete
+    {FirstOutputWitness : Type} {relationFirstOut : V → FirstOutputWitness → Prop}
+    {failureFirst failureSecond : ENNReal}
+    (firstComplete : Complete (first.interaction I read answers []) (first.output answers [])
+      relationFirst relationFirstOut failureFirst)
+    (secondComplete : Complete (second.interaction I read answers []) (second.output answers [])
+      relationSecond relationSecondOut failureSecond) :
+    Complete ((whole first second supported).interaction I read answers [])
+      ((whole first second supported).output answers [])
+      (claimComplete relationFirst relationSecond) relationSecondOut
+      (failureFirst + failureSecond) :=
+  (framedComplete first second relationFirst relationSecond relationFirstOut relationSecondOut
+    firstComplete secondComplete).ofInsideSelects
+    (whole_agree_framed first second supported).2
+    (Exported.output_fixes read answers (whole first second supported) []).selects
 
 end Parent
 
@@ -301,6 +498,85 @@ theorem checker_not_sound_false :
   obtain ⟨_, wrong⟩ := evidence.record.coinless_perfect (.bool true) [] (.tuple []) (.bool true) ()
     rfl (fun _ member => nomatch member) checker_accepts_true trivial
   exact absurd wrong (by simp)
+
+/-! ## Completeness at the concrete children -/
+
+/-- **The first child's record of completeness**: at the true claim the check of a bit hears
+nothing and accepts, its output the claim. -/
+noncomputable def checkerComplete :
+    Complete (checkerExport.interaction I read answers []) (checkerExport.output answers [])
+      (fun claim (_ : Unit) => claim = .bool true) (fun _ (_ : Unit) => True) 0 :=
+  Complete.ofDone (fun _ => .tuple []) (fun _ => rfl) (fun _ _ => ()) fun claim _ claimed => by
+    subst claimed
+    exact ⟨show answeredBy I answers (linkedDecision I checkerExport.description [] (.bool true)
+      (.tuple [])) = some (checkerExport.output answers [] (.bool true) (.tuple [])) by kernel_rfl,
+      trivial⟩
+
+/-- The branch on a claim at the bit false hears nothing. -/
+theorem branch_false_hearing :
+    (onClaimExport.interaction I read answers []).hearing (.bool false) =
+      .done (.tuple [.inject 0 (.tuple [])]) := by
+  kernel_rfl
+
+/-- The branch on a claim at the bit true draws a coin, its arm's transcript. -/
+theorem branch_true_hearing :
+    (onClaimExport.interaction I read answers []).hearing (.bool true) =
+      .coin boolCoin fun coin => .done (.tuple [.inject 1 (.tuple [.bool coin])]) := by
+  kernel_rfl
+
+/-- **The second child's record of completeness**, with no error: at a bit, the branch hears
+nothing at the bit false and draws one coin at the bit true, and its decision gives an output at
+the end of each. The prover says nothing. -/
+noncomputable def branchComplete :
+    Complete (onClaimExport.interaction I read answers []) (onClaimExport.output answers [])
+      (fun claim (_ : Unit) => ∃ bit, claim = .bool bit) (fun _ (_ : Unit) => True) 0 where
+  speak _ _ _ := none
+  carry _ _ _ := some ()
+  fails claim _ related := by
+    obtain ⟨bit, rfl⟩ := related
+    refine le_of_eq ((prEvent_eq_zero_iff _ _).mpr fun ended inside failed => failed ?_)
+    cases bit with
+    | false =>
+      rw [branch_false_hearing] at inside
+      simp only [Hearing.honest, support_pure, Set.mem_singleton_iff] at inside
+      subst inside
+      exact ⟨show answeredBy I answers (linkedDecision I onClaimExport.description [] (.bool false)
+        (.tuple [.inject 0 (.tuple [])])) = some (onClaimExport.output answers [] (.bool false)
+          (.tuple [.inject 0 (.tuple [])])) by kernel_rfl, (), rfl, trivial⟩
+    | true =>
+      rw [branch_true_hearing] at inside
+      simp only [Hearing.honest, support_bind, support_map, support_pure, Set.mem_iUnion,
+        Set.mem_image, Set.mem_singleton_iff] at inside
+      obtain ⟨coin, -, _, rfl, rfl⟩ := inside
+      refine ⟨?_, (), rfl, trivial⟩
+      show answeredBy I answers (linkedDecision I onClaimExport.description [] (.bool true)
+        (.tuple [.inject 1 (.tuple [.bool coin])])) = some (onClaimExport.output answers []
+          (.bool true) (.tuple [.inject 1 (.tuple [.bool coin])]))
+      cases coin <;> kernel_rfl
+
+/-- **The parent's record of completeness at the concrete children**: at the true claim and
+the bit true, which the check of a bit passes and the branch branches on, the parent's honest
+run passes with no error. -/
+noncomputable def concreteComplete :
+    Complete (concrete.interaction I read answers []) (concrete.output answers [])
+      (claimComplete (fun claim (_ : Unit) => claim = .bool true)
+        (fun claim (_ : Unit) => ∃ bit, claim = .bool bit)) (fun _ (_ : Unit) => True) 0 :=
+  (parentComplete checkerExport onClaimExport concreteSupported checkerComplete
+    branchComplete).mono (le_of_eq (add_zero 0))
+
+/-- The parent's prover says the bit of its witness first, at either claim. -/
+example : concreteComplete.speak (.bool true) (true, (), ()) [] = some (.bool true) := rfl
+example : concreteComplete.speak (.bool false) (true, (), ()) [] = some (.bool true) := rfl
+
+/-- **Control**: at the false claim, outside the relation, the honest run fails. Its prover says
+the bit true, the first child hears nothing and the second draws one coin, so the run ends at a
+coin path (`coinPath_run`); there the parent's own check of its claim fails at either coin
+(`coinPath_rejects`), so the run does not pass. -/
+theorem concrete_honest_false_fails (coin : Bool) :
+    ¬ (concrete.interaction I read answers []).passes (concrete.output answers [])
+      (fun _ (_ : Unit) => True) (concreteComplete.carry (.bool false) (true, (), ())) (.bool false)
+      (some (coinPath coin, coinTranscript coin)) :=
+  fun ⟨accepted, _⟩ => coinPath_rejects coin _ accepted
 
 end
 

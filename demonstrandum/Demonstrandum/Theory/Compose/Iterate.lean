@@ -15,8 +15,9 @@ heard at the index of its round does.
 The transcript of rounds is the transcript of the first round with the transcripts of the
 rest (`Rounds`), which a list of them reads back (`Rounds.ofList_toList`). A transcript of
 other shape, such as the sequence that a description binds, is the same interaction through a
-function of transcripts with a left inverse, and every record carries over
-(`RoundByRound.throughTranscript`): the paths do not change.
+function of transcripts with a left inverse (`Interaction.throughTranscript`), which agrees with
+it, so every record carries over (`Interaction.throughTranscript_inside` in
+`Demonstrandum.Theory.Compose.Inside`): the paths do not change.
 
 The backward maps, the error and the record of the rounds are those of the sequence, round by
 round, from the record of each round, which meet at the relations of the rounds: round `round`
@@ -25,7 +26,10 @@ and starts the next is one block, charged with both errors as the sequence charg
 error of a position is at most the number of rounds times the largest error of a round
 (`Interaction.iterateError_le`), and a run has at most the number of rounds times the blocks of
 a round (`Interaction.iterate_blocksAtMost`). The output that the rounds accept is the one that
-the output functions give round by round (`Interaction.iterate_accepts`).
+the output functions give round by round (`Interaction.iterate_accepts`); where a step of each
+round gives the output that it accepts, it is the fold of the steps (`Interaction.iterate_accepts_fold`).
+Where each round's hearing turns only on a part of its claim that the output functions keep, the
+rounds' hearing is the rounds' hearings at that part in turn (`Interaction.iterate_hearing_by`).
 -/
 
 namespace Demonstrandum
@@ -158,17 +162,19 @@ theorem Interaction.iterate_accepts
   | rounds + 1, first, _, transcript, result, accepted =>
     Interaction.iterate_accepts body output rounds (first + 1) _ transcript.2 result accepted.2
 
-/-- Rounds whose hearing is one process at every claim hear that process at each round in
-order: with their transcripts as a list, the process at each round of a list of the same
-length. -/
-theorem Interaction.iterate_hearing_same
+/-- Rounds whose hearing at each round is a process of the round and of what a key reads off the
+claim, where every round's output keeps the key, hear those processes at each round in order:
+with their transcripts as a list, the process of each round at the key of the claim. A body
+whose hearing is one process at every claim is the case of a key that reads nothing. -/
+theorem Interaction.iterate_hearing_by {Key : Type}
     {body : Nat → Interaction Message CoinType Coin Claim Transcript Claim}
-    {output : Nat → Claim → Transcript → Claim}
-    {heard : Hearing Message CoinType Coin Transcript}
-    (same : ∀ round claim, (body round).hearing claim = heard) :
+    {output : Nat → Claim → Transcript → Claim} (key : Claim → Key)
+    {heard : Nat → Key → Hearing Message CoinType Coin Transcript}
+    (same : ∀ round claim, (body round).hearing claim = heard round (key claim))
+    (keeps : ∀ round claim transcript, key (output round claim transcript) = key claim) :
     (rounds first : Nat) → (claim : Claim) →
       Rounds.toList rounds <$> (Interaction.iterate body output rounds first).hearing claim =
-        (List.range' first rounds).mapM fun _ => heard
+        (List.range' first rounds).mapM fun round => heard round (key claim)
   | 0, _, _ => rfl
   | rounds + 1, first, claim => by
     have toMap : ∀ {α β : Type} (change : α → β) (hearing : Hearing Message CoinType Coin α),
@@ -184,36 +190,58 @@ theorem Interaction.iterate_hearing_same
       List.mapM_cons]
     congr 1
     funext transcript
-    rw [← Interaction.iterate_hearing_same same rounds (first + 1)
-      (output first claim transcript), bind_pure_comp, Functor.map_map]
+    rw [← keeps first claim transcript, ← Interaction.iterate_hearing_by key same keeps rounds
+      (first + 1) (output first claim transcript), bind_pure_comp, Functor.map_map]
 
-/-- Rounds whose body accepts the output that a partial step gives, with that output as the
-output function, accept the output of the step at each round in order, and nothing where a
-round gives none. -/
-theorem Interaction.iterate_accepts_foldlM [Inhabited Claim]
+/-- The fold of rounds from a round on: the step of each round at its index, in order, from a
+claim; nothing where a round's step gives nothing. -/
+def Rounds.fold (step : Nat → Claim → Transcript → Option Claim) :
+    Nat → List Transcript → Claim → Option Claim
+  | _, [], claim => some claim
+  | first, transcript :: rest, claim =>
+    (step first claim transcript).bind (Rounds.fold step (first + 1) rest)
+
+/-- The fold of rounds whose step is the same at every round is the fold of the list. -/
+theorem Rounds.fold_same (step : Claim → Transcript → Option Claim) :
+    (first : Nat) → (transcripts : List Transcript) → (claim : Claim) →
+      Rounds.fold (fun _ => step) first transcripts claim = transcripts.foldlM step claim
+  | _, [], _ => rfl
+  | first, transcript :: rest, claim => by
+    simp only [Rounds.fold, List.foldlM_cons]
+    cases step claim transcript with
+    | none => rfl
+    | some next => exact Rounds.fold_same step (first + 1) rest next
+
+/-- Rounds whose body accepts the output that a partial step of the round gives, at an output
+function fixed by that acceptance, accept the fold of the steps, and nothing where a round gives
+none. -/
+theorem Interaction.iterate_accepts_fold
     {body : Nat → Interaction Message CoinType Coin Claim Transcript Claim}
-    (step : Claim → Transcript → Option Claim)
+    {output : Nat → Claim → Transcript → Claim}
+    (step : Nat → Claim → Transcript → Option Claim)
     (stepped : ∀ round claim transcript result,
-      (body round).accepts claim transcript result ↔ step claim transcript = some result) :
+      (body round).accepts claim transcript result ↔ step round claim transcript = some result)
+    (fixes : ∀ round claim transcript result, (body round).accepts claim transcript result →
+      output round claim transcript = result) :
     (rounds first : Nat) → (claim : Claim) → (transcript : Rounds Transcript rounds) →
     (result : Claim) →
-      ((Interaction.iterate body (fun _ claim transcript => (step claim transcript).getD default)
-        rounds first).accepts claim transcript result ↔
-        (Rounds.toList rounds transcript).foldlM step claim = some result)
+      ((Interaction.iterate body output rounds first).accepts claim transcript result ↔
+        Rounds.fold step first (Rounds.toList rounds transcript) claim = some result)
   | 0, _, claim, _, result => ⟨fun same => by rw [same]; rfl, fun found => by
-      simp only [Rounds.toList, List.foldlM_nil] at found
+      simp only [Rounds.toList, Rounds.fold] at found
       exact (Option.some.inj found).symm⟩
   | rounds + 1, first, claim, transcript, result => by
     show (body first).accepts claim transcript.1 _ ∧ _ ↔ _
-    rw [stepped, Rounds.toList, List.foldlM_cons]
-    cases found : step claim transcript.1 with
+    rw [stepped, Rounds.toList, Rounds.fold]
+    cases found : step first claim transcript.1 with
     | none => simp
     | some next =>
-      show some next = some ((step claim transcript.1).getD default) ∧ _ ↔ _
-      simp only [found, Option.getD_some]
-      rw [true_and]
-      exact Interaction.iterate_accepts_foldlM step stepped rounds (first + 1) next transcript.2
-        result
+      have same : output first claim transcript.1 = next :=
+        fixes first claim transcript.1 next ((stepped _ _ _ _).mpr found)
+      rw [same, Option.bind_some]
+      simp only [true_and]
+      exact Interaction.iterate_accepts_fold step stepped fixes rounds (first + 1) next
+        transcript.2 result
 
 /-- Rounds whose body does not stand at a coin where it starts do not either: where a round
 hears nothing, the next one starts at once. -/
@@ -351,44 +379,6 @@ def Interaction.throughTranscript {Later Output : Type}
     Interaction Message CoinType Coin Claim Later Output where
   hearing claim := (interaction.hearing claim).map change
   accepts claim later result := interaction.accepts claim (restore later) result
-
-/-- **A record carries through a function of transcripts** with a left inverse: the paths, the
-backward maps and the error are the same. -/
-def RoundByRound.throughTranscript [DecidableEq CoinType] [∀ type, SampleableType (Coin type)]
-    {Later Output Witness OutputWitness Candidate : Type}
-    {interaction : Interaction Message CoinType Coin Claim Transcript Output}
-    {relationIn : Claim → Witness → Prop} {relationOut : Output → OutputWitness → Prop}
-    {back : Backward Message CoinType Coin Claim Output Witness OutputWitness Candidate}
-    {error : Claim → Path Message CoinType Coin → ENNReal}
-    (sound : RoundByRound interaction relationIn relationOut back error)
-    (change : Transcript → Later) (restore : Later → Transcript)
-    (inverse : ∀ transcript, restore (change transcript) = transcript) :
-    RoundByRound (interaction.throughTranscript change restore) relationIn relationOut back
-      error where
-  holds := sound.holds
-  start := sound.start
-  heard := sound.heard
-  finish claim path later result witness reached accepted related := by
-    simp only [Interaction.throughTranscript, Hearing.advance_map,
-      Option.map_eq_some_iff] at reached
-    obtain ⟨ended, reached, changed⟩ := reached
-    cases ended with
-    | done transcript =>
-      simp only [Hearing.map, Hearing.done.injEq] at changed
-      subst changed
-      exact sound.finish claim path transcript result witness reached
-        (by simpa [Interaction.throughTranscript, inverse] using accepted) related
-    | reject => simp [Hearing.map] at changed
-    | hear _ => simp [Hearing.map] at changed
-    | coin _ _ => simp [Hearing.map] at changed
-  bound claim path hearing reached atCoin := by
-    simp only [Interaction.throughTranscript, Hearing.advance_map,
-      Option.map_eq_some_iff] at reached
-    obtain ⟨before, reached, changed⟩ := reached
-    subst changed
-    rw [Hearing.atCoin_map] at atCoin
-    rw [Hearing.block_map, prEvent_map]
-    exact sound.bound claim path before reached atCoin
 
 /-! ## Nothing extracted, at an output -/
 

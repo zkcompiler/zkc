@@ -66,6 +66,32 @@ theorem Interaction.inFrame_fixes {child : Interaction Message CoinType Coin Cla
   rintro frame transcript after ⟨output, accepted, rfl⟩
   exact congrArg (put frame transcript) (fixes _ _ _ accepted)
 
+/-- **Two children in step, carried in a frame**, agree there: their hearings at the claim read off
+the frame are in step at a relation of their transcripts, at which they accept the same outputs
+and the two puts give the same frame after. -/
+theorem Interaction.inFrame_agreeAt [DecidableEq CoinType] {Later : Type}
+    {child : Interaction Message CoinType Coin Claim Transcript Output}
+    {other : Interaction Message CoinType Coin Claim Later Output}
+    {claimOf : Frame → Claim} {put : Frame → Transcript → Output → After}
+    {putOther : Frame → Later → Output → After} {frame : Frame}
+    {related : Transcript → Later → Prop}
+    (inStep : Hearing.InStep related (child.hearing (claimOf frame))
+      (other.hearing (claimOf frame)))
+    (accepts : ∀ transcript later, related transcript later → ∀ output,
+      child.accepts (claimOf frame) transcript output ↔ other.accepts (claimOf frame) later output)
+    (puts : ∀ transcript later, related transcript later → ∀ output,
+      put frame transcript output = putOther frame later output) :
+    (child.inFrame claimOf put).AgreeAt frame (other.inFrame claimOf putOther) :=
+  Interaction.agreeAt_iff.mpr (inStep.weaken fun transcript later holds after => by
+    simp only [Interaction.inFrame]
+    constructor
+    · rintro ⟨output, accepted, rfl⟩
+      exact ⟨output, (accepts transcript later holds output).mp accepted,
+        puts transcript later holds output⟩
+    · rintro ⟨output, accepted, rfl⟩
+      exact ⟨output, (accepts transcript later holds output).mpr accepted,
+        (puts transcript later holds output).symm⟩)
+
 /-- The backward maps in a frame: the child's on its candidate, the caller's part kept, and at
 the end the child's at the output read back off the frame after. -/
 def Backward.inFrame {Witness OutputWitness Candidate Part Given : Type}

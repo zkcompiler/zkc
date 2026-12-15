@@ -1,6 +1,6 @@
 module
 
-public import Demonstrandum.Theory.Compose.Export
+public import Demonstrandum.Theory.Compose.Inside
 public import DemonstrandumTests.Theory.Compose.Seq
 
 /-!
@@ -99,7 +99,7 @@ noncomputable example :
       (Backward.iterate (fun _ => guess) (fun _ => guessOutput) (fun _ => keeps Bool Bool) 3 0)
       (Interaction.iterateError (fun _ => guess) (fun _ => guessOutput)
         (fun _ _ _ => 1 / 2) 3 0) :=
-  threeSound.throughTranscript _ _ (Rounds.ofList_toList 3)
+  threeSound.ofInside (Interaction.throughTranscript_inside _ _ (Rounds.ofList_toList 3))
 example : (threeGuesses.throughTranscript (Rounds.toList 3) (Rounds.ofList 3)).accepts false
     [(true, false), (true, true), (false, false)] true := ⟨rfl, rfl, rfl, rfl⟩
 
