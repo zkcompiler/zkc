@@ -5,6 +5,7 @@ import Demonstrandum.Game.Laws
 import Demonstrandum.Probability
 import Demonstrandum.Theory.StateRestoration.BadCells
 import Demonstrandum.Theory.Route.Carried
+import Demonstrandum.Theory.Route.Keys
 import Demonstrandum.Theory.Commitment.Route
 import Demonstrandum.Theory.Commitment.Notes
 import Demonstrandum.Theory.Commitment.Players
@@ -40,7 +41,9 @@ import Demonstrandum.Theory.Provider.Opens
 import Demonstrandum.Theory.Provider.Tree
 import Demonstrandum.Theory.Provider.Ideal
 import Demonstrandum.Theory.Provider.TreeServing
+import Demonstrandum.Theory.Provider.Wire
 import Demonstrandum.Theory.Interaction.Reads
+import Demonstrandum.Theory.Interaction.Positional
 import Demonstrandum.Theory.Compose.Seq
 import Demonstrandum.Theory.Compose.Export
 import Demonstrandum.Theory.Compose.Iterate
@@ -233,8 +236,10 @@ all of whose labels extract with the player built for its transfer in the provid
 (`Provider.extracting_committed_le`), its route and the transfer over it; the coupling with
 the player built in the ideal game is proved. One is the bound of
 the game of the provider of a binary hash tree at one opening (`Provider.tree_bounded`), with
-the provider's theorem over it. One is the bound of the entry at a table of two services
-(`ProviderTable.provider_entry_le`), with the entry over it (`ProviderTable.providerEntry`).
+the provider's theorem over it. One is the step of an operation of the primitive's service at a
+table of two services (`ProviderTable.hash_step`), with the step of every operation there
+(`ProviderTable.step`), the bound of the entry at that table (`ProviderTable.provider_entry_le`)
+and the entry over it (`ProviderTable.providerEntry`).
 One is the bound of a search game of a table whose referee wins only where a run at the world
 leaves a missing seed (`OracleTable.search_missing`).
 Three are about projection: that the hearing and the decision
@@ -264,8 +269,10 @@ info: [Demonstrandum.meaning_neverStops,
  Demonstrandum.Provider.extracting_referees_le,
  Demonstrandum.Provider.treeTheorem,
  Demonstrandum.Provider.tree_bounded,
+ Demonstrandum.ProviderTable.hash_step,
  Demonstrandum.ProviderTable.providerEntry,
  Demonstrandum.ProviderTable.provider_entry_le,
+ Demonstrandum.ProviderTable.step,
  Demonstrandum.Source.coverage,
  Demonstrandum.Source.decision_code,
  Demonstrandum.Source.hearing_code]

@@ -47,6 +47,45 @@ def providerDeployment (purpose : List UInt8) (profile lineWidth lineCapacity : 
   { coins := .line purpose ⟨profile, lineWidth, lineCapacity⟩,
     providers := [⟨kind, providerKey, hashKey⟩] }
 
+/-- The receipt of the provider at a kind of fixed vectors, over the description's types. -/
+def receiptOf (vocabulary : Vocabulary) (width handles openings : Nat) (kind : KindDecl)
+    (item : Ty) (length : Nat) : ResolvedPackage :=
+  .mk (receiptPackage vocabulary.types width handles openings kind item (depthOf length)) 0 []
+    [] [] []
+
+/-- The answers of the provider at a kind of fixed vectors, over the description's types. -/
+def answersOf (vocabulary : Vocabulary) (width handles openings : Nat) (kind : KindDecl)
+    (item : Ty) (length : Nat) : ResolvedPackage :=
+  .mk (answerPackage vocabulary.types width handles openings kind item length (depthOf length))
+    0 [] [] [] []
+
+/-- The hearing under a receipt: the stage's hearer run under it, and the openings heard. -/
+def hearingUnder (vocabulary : Vocabulary) (signature : DescriptionSignature) (hearer : Resolved)
+    (receipt : ResolvedPackage) (width : Nat) (item : Ty) (length handles openings : Nat) :
+    Resolved :=
+  .mk (providerHearing vocabulary signature.naturals signature.claim signature.transcript
+    hearer.signature receipt.signature width item (depthOf length) handles openings) 0 [] []
+    [(hearer, [])] [(receipt, [])]
+
+/-- The decision under the answers: the stage's decision run under them. -/
+def decidingUnder (vocabulary : Vocabulary) (signature : DescriptionSignature)
+    (decision : Resolved) (answers : ResolvedPackage) (width : Nat) (item : Ty)
+    (length handles openings : Nat) : Resolved :=
+  .mk (providerDecision vocabulary signature.naturals signature.claim signature.transcript
+    signature.output decision.signature answers.signature
+    (providerState width item (depthOf length) handles openings)) 0 [] []
+    [(decision, [])] [(answers, [])]
+
+/-- The verdict after the hearing under the provider: the decision under the answers, and then
+the check of each opening of each handle made, as the verifier in hand has them after the
+line. -/
+def verdictUnder (profile : Nat) (vocabulary : Vocabulary) (signature : DescriptionSignature)
+    (deciding : Resolved) (width : Nat) (item : Ty) (length handles openings : Nat) : Resolved :=
+  let check := pathCheckAt profile width item
+  .mk (providerVerdict vocabulary signature.naturals signature.claim signature.transcript
+    signature.output deciding.signature check.signature width item (depthOf length) handles
+    openings) 0 [] [] [(deciding, []), (check, [])] []
+
 /-- **The verifier in hand at a kind of fixed vectors**: the wrapper of the provider around the
 verifier that the line's reader gives of the hearing and the decision under the package, and
 around the check of a path. None where the line's reader gives none. -/
@@ -54,21 +93,13 @@ def providerInHand (purpose : List UInt8) (profile lineWidth lineCapacity width 
       openings : Nat) (signature : DescriptionSignature) (hearer decision : Resolved)
     (kind : KindDecl) (item : Ty) (length : Nat) : Option Resolved :=
   let vocabulary := Deployment.codeVocabulary decision
-  let depth := depthOf length
-  let state := providerState width item depth handles openings
-  let receipt : ResolvedPackage :=
-    .mk (receiptPackage vocabulary.types width handles openings kind item depth) 0 [] [] [] []
-  let answers : ResolvedPackage :=
-    .mk (answerPackage vocabulary.types width handles openings kind item length depth) 0 [] []
-      [] []
-  let hearing : Resolved :=
-    .mk (providerHearing vocabulary signature.naturals signature.claim signature.transcript
-      hearer.signature receipt.signature width item depth handles openings) 0 [] []
-      [(hearer, [])] [(receipt, [])]
-  let deciding : Resolved :=
-    .mk (providerDecision vocabulary signature.naturals signature.claim signature.transcript
-      signature.output decision.signature answers.signature state) 0 [] []
-      [(decision, [])] [(answers, [])]
+  let state := providerState width item (depthOf length) handles openings
+  let hearing := hearingUnder vocabulary signature hearer
+    (receiptOf vocabulary width handles openings kind item length) width item length handles
+    openings
+  let deciding := decidingUnder vocabulary signature decision
+    (answersOf vocabulary width handles openings kind item length) width item length handles
+    openings
   let check := pathCheckAt profile width item
   ((lineReader lineWidth lineCapacity).verifier
       (lineDeployment purpose profile lineWidth lineCapacity) []
@@ -77,7 +108,7 @@ def providerInHand (purpose : List UInt8) (profile lineWidth lineCapacity width 
         output := decidedType signature.output state }
       hearing deciding).map fun line =>
     .mk (providerVerifier vocabulary signature.naturals signature.claim signature.output
-      line.signature check.signature width item depth handles openings) 0 [] []
+      line.signature check.signature width item (depthOf length) handles openings) 0 [] []
       [(line, []), (check, [])] []
 
 /-- Whether a deployment is over the line at the sizes with the tree provider chosen for one

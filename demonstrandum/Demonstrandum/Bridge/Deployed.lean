@@ -16,8 +16,10 @@ interaction. The chain from one to the other has four links:
 
 - **the entry**: a route from the game of soundness of the generated verifier at the model to
   the non-interactive game of the interaction compiled by the provider of its kinds of oracle
-  messages, over the line. It is what the run of the verifier owes: its verdict, at whatever
-  the model's services hold, is the verdict of the compiled interaction replayed on the line;
+  messages, over a hearing of the wire messages that the code hears and their line
+  (`Provider.nonInteractiveOver`). It is what the run of the verifier owes: its verdict, at
+  whatever the model's services hold, is the verdict of the compiled interaction at the
+  transcript that the hearing of wire messages, replayed on the line, reaches;
 - **the transfer** of the provider, from the non-interactive game to the ideal game of the
   interaction and the provider's own game;
 - **the evidence** of the author, a route from the ideal game with no target;
@@ -39,9 +41,11 @@ verifier on hashed lines (`OracleTable.goal_of_reads`) is the deployed route at 
 provider, not a route beside it.
 
 SKELETON: real. The bound and the goal of a verifier on hashed lines rest on the bound of the
-transfer of the trivial provider (`Provider.trivial_committed_le`), which is proved. The entry of a provider that is not trivial is stated at a table of two services in
-`Demonstrandum.Bridge.ProviderEntry`, from a comparison of the run of a verifier that reads an
-opening with the compiled interaction's acceptance, which the law of the provider's code owes.
+transfer of the trivial provider (`Provider.trivial_committed_le`), which is proved. The entry
+of a provider that is not trivial is stated at a table of two services in
+`Demonstrandum.Bridge.ProviderEntry`, over a hearing of wire messages, from a comparison of the
+run of a verifier with the acceptance of that hearing replayed on the line, which the law of the
+provider's code owes.
 -/
 
 namespace Demonstrandum
@@ -64,16 +68,19 @@ variable {ι τ : Type} {prim : OracleSpec.{0, 0} ι} {Plain Label CoinType : Ty
 an interaction compiled by a provider, the provider's transfer, the author's evidence at the
 ideal game with no target and the provider's theorem with no problem: a route from the game
 with no target. -/
-noncomputable def Provider.deployedFrom {Bytes : Type} [DecidableEq Bytes] {source : Game}
+noncomputable def Provider.deployedFrom {Wire Bytes : Type} [DecidableEq Bytes] {source : Game}
     (P : Provider prim Plain Label CoinType Coin Position Reply Com Payload)
     (most : Label → Nat)
     (names : NamedInteraction Plain Label CoinType Coin Position Reply Claim View Output)
-    (line : Line Claim (Heard Plain Label Com) Bytes) (drawing : Drawing CoinType Coin)
+    {wire : Claim → Hearing Wire CoinType Coin ((View × Handles Label Com) × P.Opened)}
+    (line : Line Claim Wire Bytes) (drawing : Drawing CoinType Coin)
     (world : QueryImpl prim (StateT τ ProbComp)) (start : τ)
     (classes : List (Key × (ι → Bool))) (valid : Claim → Prop)
     (Context : Type) [DecidableEq Context] (messages openings : Nat)
-    (entry : Route source [P.nonInteractive most names line drawing world start classes valid])
-    (transfer : Route (P.nonInteractive most names line drawing world start classes valid)
+    (entry : Route source
+      [P.nonInteractiveOver most names wire line drawing world start classes valid])
+    (transfer : Route
+      (P.nonInteractiveOver most names wire line drawing world start classes valid)
       [P.ideal names drawing valid,
         P.game Context most messages openings drawing world start classes])
     (evidence : Route (P.ideal names drawing valid) [])
@@ -106,13 +113,16 @@ theorem Provider.goal_of_deployed {v : Vocabulary} {deployments : Deployments} (
     (P : Provider prim Plain Label CoinType Coin Position Reply Com Payload)
     (most : Label → Nat)
     (names : NamedInteraction Plain Label CoinType Coin Position Reply Claim View Output)
-    (line : Line Claim (Heard Plain Label Com) Bytes) (drawing : Drawing CoinType Coin)
+    {Wire : Type}
+    {wire : Claim → Hearing Wire CoinType Coin ((View × Handles Label Com) × P.Opened)}
+    (line : Line Claim Wire Bytes) (drawing : Drawing CoinType Coin)
     (world : QueryImpl prim (StateT τ ProbComp)) (start : τ)
     (classes : List (Key × (ι → Bool))) (valid : Claim → Prop)
     (Context : Type) [DecidableEq Context] (messages openings : Nat)
     (entry : Route (model.sound verify scheme.relation scheme.naturals claim proof witness)
-      [P.nonInteractive most names line drawing world start classes valid])
-    (transfer : Route (P.nonInteractive most names line drawing world start classes valid)
+      [P.nonInteractiveOver most names wire line drawing world start classes valid])
+    (transfer : Route
+      (P.nonInteractiveOver most names wire line drawing world start classes valid)
       [P.ideal names drawing valid,
         P.game Context most messages openings drawing world start classes])
     (evidence : Route (P.ideal names drawing valid) [])
@@ -128,8 +138,8 @@ theorem Provider.goal_of_deployed {v : Vocabulary} {deployments : Deployments} (
       rw [unconstructed]
       exact soundness_of_generated model scheme generated bare inputs budget)
     (fun _ => by rw [unconstructed]; simp)
-    (P.deployedFrom most names line drawing world start classes valid Context messages openings
-      entry transfer evidence bound)
+    (P.deployedFrom most names line drawing world start classes valid Context messages
+      openings entry transfer evidence bound)
     (fun _ _ => by rw [alone]; rfl) (fun _ => by rw [alone]; exact .nil)
     fun budget _ _ => stated budget
 

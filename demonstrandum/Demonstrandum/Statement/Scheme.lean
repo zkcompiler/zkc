@@ -40,9 +40,10 @@ verifier reads as the description's hearer and decision is a theorem of the regi
 Admission (`CheckedScheme.admitted`) is a Boolean check of the scheme at a registry: one or
 two stages, each checked (typed, its programs checked) and erasing (its public verifier's view
 has a hearer); the providers of the deployment chosen for exactly the kinds of oracle message
-that the stages declare, each once, and each served by the registry's reader of the deployment
-(`CheckedScheme.kindsServed`: the registry gives no verifier where its reader does not serve one,
-so a generated verifier says that each is served, `CheckedScheme.kindsServed_of_verifier`); what
+that the stages declare, each once, and each served by the registry's reader of the deployment,
+which is no Boolean of its own: the registry gives no verifier where its reader does not serve
+one, so the verifier that admission asks for says that each is served
+(`CheckedScheme.kindsServed_of_admitted`); what
 the claim's hearer needs of the source of its coins, read off its demand at
 the scheme's naturals, within the deployment: its widest block within the capacity of the
 source (none with the transcript, the slots of a seed on the line) and every coin type that it
@@ -232,6 +233,14 @@ def admitted (deployments : Deployments) : Bool :=
     scheme.kindsProvided && scheme.coinsPermitted deployments &&
     scheme.claimShaped && scheme.setupShaped && scheme.relationShaped v &&
     (scheme.verifier v deployments).any (·.checked v)
+
+/-- **Admission serves the kinds given a provider**: an admitted scheme has a verifier, which the
+registry gives only where its reader serves each kind that the deployment gives a provider. -/
+theorem kindsServed_of_admitted {deployments : Deployments}
+    (admits : scheme.admitted v deployments = true) : scheme.kindsServed v deployments = true := by
+  simp only [admitted, Bool.and_eq_true] at admits
+  obtain ⟨verify, generated, -⟩ := (Option.any_eq_true _ _).mp admits.2
+  exact scheme.kindsServed_of_verifier v generated
 
 /-- The entries of the scheme as a release stores them, in hand: the generated programs, its
 naturals and its goals; none where the verifier or the prover is not generated. -/

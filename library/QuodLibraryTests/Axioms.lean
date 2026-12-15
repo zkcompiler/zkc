@@ -17,6 +17,7 @@ import QuodLibrary.Transport.Line
 import QuodLibrary.Transport.Sender
 import QuodLibrary.Transport.Spec
 import QuodLibrary.Transport.Wrapper
+import QuodLibrary.Tree.Compiled
 import QuodLibrary.Tree.Datum
 import QuodLibrary.Tree.Law
 import QuodLibrary.Tree.Serving
@@ -26,7 +27,8 @@ import DemonstrandumTests.Support.RestsOn
 
 /-! Check the definitions of the approved units, including their input projections.
 
-No hole is open in the units. The goal of a scheme deployed over the line (`goal_of_line`) is
+One hole is open in the units: the law of the tree's code at the verifier that the tree's
+reader gives (`treeCodeLaw`). The goal of a scheme deployed over the line (`goal_of_line`) is
 the deployed route at the trivial provider, and rests on one hole of the formal library, the
 bias of a block of slots. The goal of completeness of a scheme deployed over the line
 (`complete_of_line`) rests on no hole; where a slot can miss a coin
@@ -34,7 +36,8 @@ bias of a block of slots. The goal of completeness of a scheme deployed over the
 missing seed. -/
 
 /--
-info: [QuodLibrary.Transport.complete_of_line_missing, QuodLibrary.Transport.goal_of_line]
+info: [QuodLibrary.Transport.complete_of_line_missing, QuodLibrary.Transport.goal_of_line,
+ QuodLibrary.Tree.treeCodeLaw]
 -/
 #guard_msgs (whitespace := lax) in
 #rests_on_holes QuodLibrary
