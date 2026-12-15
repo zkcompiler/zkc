@@ -25,8 +25,10 @@ answer type, and a payload is the vector of the items that the kind reads at eac
 kind's own read is what makes both laws of a serving hold (`OracleLabel.readsItems_read`): the
 meaning of `sequence.item` on the universal forms of the payload and of the position.
 
-A leaf that holds no item of the answer type, and a position past the vector, are not read
-from a payload of the kind; some answer stands in there (`someAnswer`, the position zero). A
+The leaf at a position past the vector is the leaf of the item at the vector's last position,
+which the payload gives, so the leaves of a payload are what code can compute from it; a vector
+of length nothing has no item, and some answer stands in for its one leaf (`someAnswer`). A leaf
+that holds no item of the answer type is read as some answer: no payload gives such a leaf. A
 label that is not admitted, of a kind that the vocabulary does not declare or of another read
 or shape, is not served: no tree is committed there, and a label whose payloads are none needs
 no payload of a tree.
@@ -307,7 +309,8 @@ variable (I) in
 type: the labels of the kind whose kind reads items; the depth of a label is that of its
 length; a query reads the leaf at the natural that its position is, read back at the label's
 answer type; the payload of a vector is the sequence of the items its leaves hold at that type;
-and the vector of a payload holds at each position the item that the kind reads there. -/
+and the vector of a payload holds at each position the item that the kind reads there, and past
+the length the item at the last position. -/
 noncomputable def vectorServing (format : LeafFormat I Leaf) (kind : Key) :
     TreeServing OracleLabel (QueryPosition I) (AnswerOf I) (PayloadOf I) I.read Leaf where
   serves := servesItems vocabulary kind
@@ -338,7 +341,8 @@ noncomputable def vectorServing (format : LeafFormat I Leaf) (kind : Key) :
     simp only [at_index]
   leaves := fun label held position =>
     format.write (label.1.answer vocabulary)
-      (match decode I.carrier (label.1.index vocabulary) (.nat position.val) with
+      (match decode I.carrier (label.1.index vocabulary)
+          (.nat (min position.val (sequenceLength (label.1.payload vocabulary) - 1))) with
         | some found =>
           I.read label.1 held
             ⟨found, OracleLabel.readsItems_admitted (readsItems_of_servesItems label.2)⟩
@@ -352,7 +356,9 @@ noncomputable def vectorServing (format : LeafFormat I Leaf) (kind : Key) :
     have decoded :
         decode I.carrier (label.1.index vocabulary) (.nat index) = some position.val := by
       rw [← natural, decode_encode]
-    simp only [at_index, decoded, format.read_write, Option.getD_some]
+    have kept : min index (sequenceLength (label.1.payload vocabulary) - 1) = index :=
+      Nat.min_eq_left (by omega)
+    simp only [at_index, kept, decoded, format.read_write, Option.getD_some]
 
 end
 

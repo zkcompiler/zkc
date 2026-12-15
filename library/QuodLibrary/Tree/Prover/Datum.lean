@@ -11,7 +11,8 @@ stage's decision under a record of its queries, then the openings of each handle
 
 **The commitment** (`commitPackage`) provides the kind's send. Of a vector, it writes each
 position's item in the format of the profile and hashes it as a leaf, a position past the
-vector's length as the item at the last position; it hashes the nodes up to the root, says the
+vector's length as the item at the last position, as the serving of vectors defines the leaves of
+a payload (`Demonstrandum.vectorServing`); it hashes the nodes up to the root, says the
 root's digest through `send`, keeps the vector and its tree at the count of the handles made,
 and replies the handle that the count names, as the receipt names the handle that it hears.
 Past the most handles it rejects, as the receipt does.
