@@ -11,7 +11,8 @@ Transport supplies the line of a verifier that hears its proof in chunks.
 | `QuodLibrary.Transport.Law` | what an installation of the unit gives the package; the law of the line package with the reader of the line as its theory, from the steps of `receive` and `coin`; and the wrapper's equation, an equation of processes with no hypothesis on the hearing program or the decision, proved from the law of the package, with its run under a world and its projection with the parsed path |
 | `QuodLibrary.Transport.Sender` | the law of the sender in hand, in the form of the wrapper's equation with the writer of a proof of the bridge as its theory: the writer simulates the package of the sender, from the steps of `send` and `getCoin` (whose body is the line package's `coin`), and the steps of the sender's body up to the run of its package |
 | `QuodLibrary.Transport.Line` | the table of the line and what its installation gives (the installation of the package, the meanings of the unit's functions in a valid library, the guard as the parse of frames, and the world's answer to a cell as the random function at the cell's bytes), the acceptance of the line of the tag and the claim at the naturals of the run proved from the wrapper's equation, and the goal of soundness of a scheme deployed over the line, at the registry of deployments of that table's assembly, from a round-by-round record of its two programs heard over universal values, with a decision that asks nothing. Owed and not a hole: a decoder of a primitive coin type at a width that the deployment's format names, with the bias of a slot stated for it; until then the line refuses every primitive coin type |
-| `QuodLibrary.Transport.Complete` | the goal of completeness of a scheme deployed over the line, with no error, at the registry of deployments of the table of the line, from a record of perfect completeness of its two programs heard over universal values and the tie of its speaking group's program to the record's prover: the two sides of the line at a table of answers of the hash (the speaking group's program under the writer, and the wrapper's theory side on the proof that it writes), which return a value at a related claim at every table, and the honest run at a model, every outcome of which is that of the two sides at some table; with Boolean coins, or any coin that every slot decodes, the line adds no error. A record with a positive error is not carried over the line: a player that asks the hash learns the coins before it chooses the witness |
+| `QuodLibrary.Transport.Complete` | the goal of completeness of a scheme deployed over the line, with no error where a slot never misses a coin, at the registry of deployments of the table of the line, from a record of perfect completeness of its two programs heard over universal values and the tie of its speaking group's program to the record's prover: the two sides of the line at a table of answers of the hash (the speaking group's program under the writer, and the wrapper's theory side on the proof that it writes), which return a value at a related claim at every table where the line's coins are the table's draws, and the honest run at a model, every outcome of which leaves a cache and has the verdict of the two sides at every table that agrees with it; a run at a related claim that does not accept leaves a missing seed, so with Boolean coins, or any coin that every slot decodes, the line adds no error. A record with a positive error is not carried over the line: a player that asks the hash learns the coins before it chooses the witness |
+| `QuodLibrary.Transport.Missing` | the goal of completeness of a scheme deployed over the line where a slot can miss a coin: where the hearing allows at most a number of blocks, a run at a related claim that does not accept leaves a missing seed and at most that many new cells, the cells of the starts of the blocks that the writer opened, so the goal's error is the queries of the hash that the budget allows and the blocks, times the chance of a missing seed, over the bound of a search game whose referee wins only at a missing seed (owed) |
 
 Tree supplies the hash of a binary tree, the check of a path against a root, and the provider of
 a binary hash tree as code, with the reader of its deployments over the line.
@@ -77,10 +78,10 @@ and no other; a proof is never published.
 | `Quod.Datum.Size` | sizes: the naturals that are known when the static parameters are, as data in one normal form (a sum of terms, each a coefficient, atoms and a power of two); their operations, replacement, which builds by the operations, values, whether a size is positive by its form, the check of scope, and the one reading of a size, its value where it is in scope |
 | `Quod.Datum.Ty` | written types over sizes: a sequence's item under the two naturals that it binds (its position and the items after it), a type at a round and at the next, lifting and replacement of sizes, instantiation, equality, and the check of scope |
 | `Quod.Datum.Ty.Facts` | the data and coin classes, normal sizes and the conditions for a value, including the types of supplied arguments |
-| `Quod.Datum.NatExpr` | the naturals of values: an expression over the static parameters and the public naturals with subtraction, division and powers, its value, its value where it is defined, and the check of scope |
+| `Quod.Datum.NatExpr` | the naturals of values: an expression over the static parameters and the public naturals with subtraction, division, powers and the number of bits of a natural (`bitLength`, zero at zero), its value, its value where it is defined, and the check of scope |
 | `Quod.Codec.Key` | the canonical bytes of a key; every key is read back from them |
 | `Quod.Codec.Ty` | the canonical bytes of a size and of a written type; each is read back from them |
-| `Quod.Codec.NatExpr` | the canonical bytes of a natural of values; each is read back from them |
+| `Quod.Codec.NatExpr` | the canonical bytes of a natural of values, a tag for each constructor in the order of the datum (the number of bits last, so that no earlier bytes change) and its parts; each is read back from them |
 | `Quod.Codec.Vocabulary` | the canonical bytes of the declarations of a vocabulary and of the vocabulary; each is read back from them |
 | `Quod.Codec.Def` | the canonical bytes of a definition (its header, signature and body, with every statement and expression) and of a package; each is read back from them, so two definitions with the same bytes are one |
 | `Quod.Codec.Resolved` | the canonical bytes of code in hand and of a package in hand, the tree of fillers with their leading naturals; each is read back from them, so the bytes tell any two pieces of code apart |
@@ -233,7 +234,7 @@ The folders of `Quod`, each importing only the ones above it:
 | `Demonstrandum.Bridge.Goal` | the statement of a goal from a route of the game of its property, and the preparations and the games of the templates at the generated programs of a scheme |
 | `Demonstrandum.Bridge.Knowledge` | knowledge bounds soundness: the games of knowledge and of soundness have the same players within the same budgets, every player wins the game of knowledge at least as often, a route from the game of soundness to the game of knowledge that adds nothing, and the statement of a goal of soundness with no constructed algorithm from the statement of a goal of knowledge with the same reductions and error; the preparation and the game of knowledge at a construction whose part is marked and whose code takes the port; what the referee of knowledge reads of an extractor that gives none, a value that does not read at the witness type, or a witness |
 | `Demonstrandum.Bridge.Restrict` | the law that the restriction to what code reaches keeps the meaning of checked code, of a package and of a role's program |
-| `Demonstrandum.Bridge.Transport` | a program heard over chunks of bytes: the reader of a chunk at the type of a node, the coin of a slot of a seed, that the program heard by a reader reads node by node as the program heard over values, the interaction over chunks of a hearing program and a decision in hand, whether a program ends with a verdict on every path, and the injective line of a root and naturals, a tag with a claim, and chunks at the address of a cell, at which two lists of naturals have no cell in common |
+| `Demonstrandum.Bridge.Transport` | a program heard over chunks of bytes: the reader of a chunk at the type of a node, the coin of a slot of a seed, that the program heard by a reader reads node by node as the program heard over values, the interaction over chunks of a hearing program and a decision in hand, whether a program ends with a verdict on every path, and the injective line of a root and naturals, a tag with a claim, and chunks at the address of a cell, at which two lists of naturals have no cell in common; the miss of a slot of uniform bytes at a bounded coin, the share of the values of its bits not below the size (none at a power of two, below one half), and the chance of each value of the coin, that of one value of its bits; owed: the bias of a slot at a vocabulary with no primitive coin type |
 | `Demonstrandum.Bridge.Simulates` | the law of a package: a theory's handler simulates a package's handler through a projection of states, one equation for each operation, lifted to every program |
 | `Demonstrandum.Bridge.Address` | the address of a cell: the root of a public specification (the version, the public semantics, the profile, the sizes, the setup and the purpose), the input of a tag, the naturals of an instance and a claim's bytes, and the cell of a root, an input and the chunks heard, injective with no assumption |
 | `Demonstrandum.Bridge.LineReader` | the reader of the line, a handler of a hearing program's operations in the program's monad (`receive` reads the next chunk, `coin` opens a block with the cell and draws from its slots), its end at the bytes left, its fusion with the stream of the program's strict hearing where the program asks only `receive` and `coin` and ends with a verdict on every path; the replay run against a world that answers each cell as another computation answers it, which is that computation's replay with every state carried; and the writer of a proof in the same form |
@@ -241,7 +242,7 @@ The folders of `Quod`, each importing only the ones above it:
 | `Demonstrandum.Bridge.Units` | a unit's function in a library: through the interpretation, at a key of no core function, it is the unit's meaning, in a valid library |
 | `Demonstrandum.Bridge.OracleTable` | an installation with one random function as a datum: its assembly and model, with the registry of deployments that its library's units supply, the state of the model's world from a cache, and a player of the model's game carried onto a player over the random function within the same budget |
 | `Demonstrandum.Bridge.ProviderEntry` | an installation with two random functions as a datum, the line's hash and the hash of a provider's primitive: its assembly and model, the state of the model's world from two caches, the player of the model's game carried onto a player of draws, the primitive and the line's table, and the budget it keeps; the acceptance of an interaction compiled by a provider, replayed on a line and decided in the world of the primitive; and the entry from the game of soundness of a verifier whose run does not reject at most as often as that acceptance to the non-interactive game of the compiled interaction, with no loss, whose bound is a hole. Owed and not stated: the law of the tree's code that gives that comparison, which reads a hearing at names over chunks of the line |
-| `Demonstrandum.Bridge.Completeness` | a search game that no player wins: at a table with one random function, where the referee says no player has won from every state of the random function, the advantage is zero |
+| `Demonstrandum.Bridge.Completeness` | a search game that no player wins: at a table with one random function, where the referee says no player has won from every state of the random function, the advantage is zero; owed: where the referee is the verdict of a run at the world and wins only where the run leaves a missing seed and at most a number of new cells, the advantage is at most the queries that the budget allows and that number, times the chance of a missing seed |
 | `Demonstrandum.Bridge.Restoration` | the bound of state restoration for a verifier in a model's world that is, at every input and cache, a protocol's replay from a table of cells |
 | `Demonstrandum.Theory.Transport.Frames` | a format of frames with its writer and parser, and the line of a root, a claim and the messages heard with every part framed, which is injective in all three |
 | `Demonstrandum.Theory.Compose.Seq` | two interactions in sequence, the second at a claim read off the first's claim and transcript: where a path leaves the first, the backward maps, the error of a position, at which a block of the coins of both parts is charged both errors, the record of the whole from the records of the parts, a bound on its errors and its number of blocks, proved |
@@ -250,7 +251,7 @@ The folders of `Quod`, each importing only the ones above it:
 | `Demonstrandum.Theory.Compose.Acceptance` | an interaction at its acceptance and at a checked output, and the record of each from a record with an output, with the unit backward maps; a record carried to an interaction that hears alike and accepts no more at the transcripts reached; the record at acceptance of the ideal interaction at names |
 | `Demonstrandum.Theory.Compose.Complete` | completeness as its own record: the honest run of a prover over a hearing, the chance that it is not accepted with a related output, and the record of two interactions in sequence and of rounds from the records of the parts, at a checked output, through a change of transcript, along a map of claims and to an interaction that hears alike and accepts at least as much; the path of the honest run against a chooser of coins, which is in the support of the honest run, passes where the record has no error, and reaches its end with the prover's messages and the chooser's coins |
 | `Demonstrandum.Theory.Transport.Stream` | a reader that hears one frame at a time from the bytes of a proof, its steps at a heard message and at a coin, its equation with the replay of written messages, and the guard under which it is the replay of the parsed list at every input |
-| `Demonstrandum.Theory.Transport.Slots` | the coins of a block from a seed of slots, each decoded from its own slot at its own type; the bias and the miss of a slot; what a hearing permits, the coin types of every block allowed and no block wider than a width, under which a decoder that never misses always draws a block; the miss of a block, at most its width times the largest miss of a slot, proved; owed: the bound of a block of slots against uniform coins, and the drawing of slots built on it |
+| `Demonstrandum.Theory.Transport.Slots` | the coins of a block from a seed of slots, each decoded from its own slot at its own type; the bias and the miss of a slot, and that a uniform seed misses at a slot within the capacity as often as a uniform chunk; what a hearing permits, the coin types of every block allowed and no block wider than a width, under which a decoder that never misses always draws a block; the miss of a block, at most its width times the largest miss of a slot, proved; owed: the bound of a block of slots against uniform coins, and the drawing of slots built on it |
 | `Demonstrandum.Theory.Transport.Profile` | a coin profile: a chunk, a capacity, the coin types it supports and a decoder at each, with its ratio and miss; the masked decoder, at which an unsupported coin type is a miss; what a profile permits of a hearing; the miss of a block at a profile; the source of the coins of a block, the line through a profile or a channel |
 | `Demonstrandum.Theory.Transport.Reduction` | the decoder of a coin by reduction of a chunk below a bound, and its chance; the exact profile, whose bound is a multiple of every size, with ratio one, and the wide one, with `extra` bits to spare, with ratio one plus two to the minus `extra`; neither misses |
 | `Demonstrandum.Theory.Interaction.Coinless` | a path with no coin, and a record of a hearing with no coin, which holds back to the start and so makes the interaction perfectly sound: a protocol with no coin and an invalid claim that it can accept has no record |
@@ -344,34 +345,44 @@ and the assembly. The template of unforgeability prepares the goal's game, but t
 names a generic part that the registry does not have, so no model covers the goal and its
 statement is false; the tests show each of the three.
 
-In `RepeatedRound`, `Datum` holds a round, a description of its own that hears a bit and draws
-one, and a protocol that calls the round in a loop over its one natural, each round at the
-claim that the round before outputs, with a told check of the last claim. `Spec` fixes the
-checked scheme deployed over the line at every count of rounds, its goals, the library of the
-transport unit alone and the assembly, and the statement over the assembly's registry.
-`Protocol` gives the round's interaction and its records of soundness and of completeness from
-its folds, the records of the rounds by iteration, and the interaction of the loop with its
-records. `Generated` writes out the hearer, the decision and the speaking group's program that
-projection gives and the verifier and the prover that the line's reader gives over them;
-`Installation` proves the installation of the assembly, and the admission of the scheme and the
-coverage of its two goals at every count. `Soundness` and `Completeness` prove the two goals
-separately, at every table of the line and at every count from those records, through the
-line's theorems, and their statements at the scheme's assembly; neither imports the other. The
-line's reader gives the scheme a sender, whose speaking group takes a bit as its witness, which
-is the relation's, so the calling convention of the prover holds. The goal of completeness rests
-on the tie of that program to the prover of the record at every count, which is a hole; the tests
-prove it at one round.
+In `RepeatedRound`, `Datum` holds a round, a description of its own at a top value that hears a
+value below the size, one more than the top value, and draws one, and compares the two by the
+bytes that the core writes of each with the transport unit's equality of bytes; and a protocol
+that calls the round in a loop over its first natural, each round at the claim that the round
+before outputs and at the top value, its second natural, with a told check of the last claim.
+`Spec` fixes the checked scheme deployed over the line at every count of rounds and top value,
+its goals, the library of the transport unit alone and the assembly, and the statement over the
+assembly's registry. `Protocol` gives the round's interaction and its records of soundness and
+of completeness from its folds, the record of soundness under the unit's law of the equality of
+bytes, the records of the rounds by iteration, and the interaction of the loop with its records.
+`Generated` writes out the hearer, the decision and the speaking group's program that projection
+gives and the verifier and the prover that the line's reader gives over them; `Installation`
+proves the installation of the assembly, the admission of the scheme at every count and every
+top value whose bits fit the line's slot of one byte, and the coverage of its two goals at every
+count and every top value.
+`Soundness` and `Completeness` prove the two goals separately, at every table of the line, at
+every count and every top value whose bits fit the slot, from those records, through the line's
+theorems, and their statements at the scheme's assembly; neither imports the other. The line's reader gives the
+scheme a sender, whose speaking group takes a value below the size as its witness, which is the
+relation's, so the calling convention of the prover holds. The goal of completeness rests on the
+tie of that program to the prover of the record at every count and top value, which is a hole;
+the tests prove it at one round and the size four. The error of soundness is the queries and the
+rounds each at one in the size, at most one half where twice their number is at most the size;
+the error of completeness is the queries and the rounds each at the share of a slot that misses a
+challenge, zero at every size that is a power of two.
 
 ### Open declarations
 
 A declaration of a library may be a hole. In that case its body is still open. [The list of
-holes](holes.md) names each one and gives the form and the check. It names ten now: three
+holes](holes.md) names each one and gives the form and the check. It names eleven now: three
 about projection on the class of descriptions, two about coins drawn from slots, the coupling of
 one play of the committed game of a provider all of whose labels extract with the player built
-for its transfer in the provider's game, the bound of the game of the provider of a binary hash tree, the bound of
-the entry at a table of two services, one about totality: that no path of the meaning of code
-that the check of totality admits ends with a stop, and the tie of the speaking group's program
-of the repeated round to the prover of its record of completeness at every count of rounds.
+for its transfer in the provider's game, the bound of the game of the provider of a binary hash
+tree, the bound of the entry at a table of two services, one about totality: that no path of the
+meaning of code that the check of totality admits ends with a stop, the bound of a search game
+whose referee wins only where a run leaves a seed at which a slot misses a coin, and the tie of
+the speaking group's program of the repeated round to the prover of its record of completeness
+at every count of rounds and top value.
 
 What is owed and not yet stated is no hole; the documentation of its module names it. Among it:
 a decoder of a primitive coin type at a width that the deployment's format names, with the bias

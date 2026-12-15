@@ -12,6 +12,7 @@ import QuodLibrary.Transport.Datum
 import QuodLibrary.Transport.Entry
 import QuodLibrary.Transport.Law
 import QuodLibrary.Transport.Complete
+import QuodLibrary.Transport.Missing
 import QuodLibrary.Transport.Line
 import QuodLibrary.Transport.Sender
 import QuodLibrary.Transport.Spec
@@ -27,11 +28,13 @@ import DemonstrandumTests.Support.RestsOn
 
 No hole is open in the units. The goal of a scheme deployed over the line (`goal_of_line`) is
 the deployed route at the trivial provider, and rests on one hole of the formal library, the
-bias of a block of slots. The goal of completeness of a
-scheme deployed over the line (`complete_of_line`) rests on no hole. -/
+bias of a block of slots. The goal of completeness of a scheme deployed over the line
+(`complete_of_line`) rests on no hole; where a slot can miss a coin
+(`complete_of_line_missing`), it rests on the bound of a search game whose referee wins only at a
+missing seed. -/
 
 /--
-info: [QuodLibrary.Transport.goal_of_line]
+info: [QuodLibrary.Transport.complete_of_line_missing, QuodLibrary.Transport.goal_of_line]
 -/
 #guard_msgs (whitespace := lax) in
 #rests_on_holes QuodLibrary

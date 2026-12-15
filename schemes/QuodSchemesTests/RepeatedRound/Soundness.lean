@@ -9,15 +9,22 @@ import VCVio.OracleComp.Constructions.SampleableType.Measure
 import Demonstrandum.Semantics.Steps
 
 /-! The controls of the repeated round. The statement of its goal of soundness at its assembly,
-at every count of rounds, is the scheme's (`QuodSchemes.RepeatedRound.Soundness.sound_holds`),
-and the admission and the coverage at every count are its installation's
-(`QuodSchemes.RepeatedRound.Installation`); here the kernel decides them at a count that is a
-number, as the installation's proofs at a variable count say.
+at every count of rounds and every top value whose bits fit a slot of one byte, is the scheme's
+(`QuodSchemes.RepeatedRound.Soundness.sound_holds`), and the admission and the coverage there are
+its installation's (`QuodSchemes.RepeatedRound.Installation`); here the kernel decides them at
+naturals that are numbers, at the size four, a power of two, and the size three, as the
+installation's proofs at variables say. At the edge of the size, the top value 255 is admitted
+and 256, whose coin takes two bytes, is not; a size of a bare natural does not check
+(`QuodSchemesTests.RepeatedRound.Shared`).
 
-The bound is not slack: at one round, a player that says the bit `true` has the false claim
-accepted exactly where the coin is `true`, which is one half, and the stated error at one round
-and no query is one half. At no round the loop decides the claim as it is: it accepts the true
-claim and no other.
+The bound is not slack: at one round, a player that says the value `0` has the false claim
+accepted exactly where the coin is `0`, which is one in the size, and the stated error at one
+round and no query is one in the size. Where twice the queries and the rounds are at most the
+size, the stated error is at most one half, and such naturals exist at more than one round and
+a query: at two rounds, one query and the top value 255 it is `3 / 256`. At no round the loop
+decides the claim as it is: it accepts the true claim and no other. The game of soundness itself
+is played in `QuodSchemesTests.RepeatedRound.Player`, where that player attains the bound and a
+round at fault breaks it.
 
 The law that code the check of totality admits never stops is used at the scheme's hearer and
 decision; its control is checked code with a natural subtraction, which the check refuses and
@@ -44,72 +51,119 @@ abbrev L := model.interpretation
 instance coins (type : CoinTypeOf vocabulary) : SampleableType (CoinOf L type) :=
   sampling.uniform type
 
--- The statement at every count, and the kernel's decision of admission and coverage at two
--- rounds.
-example (count : Nat) : statement request count ⟨0, Nat.zero_lt_two⟩ :=
-  Soundness.sound_holds count
-example : (scheme 2).admitted vocabulary assembly.deployments = true ∧
-    model.covers assembly.deployments (scheme 2) ⟨0, Nat.zero_lt_two⟩ = true := by
+-- The statement at every count and every top value that fits a slot, and the kernel's decision
+-- of admission and coverage at two rounds, at the size four and at the size three.
+example (count : Nat) {top : Nat} (fits : (bitLength top + 7) / 8 ≤ 1) :
+    statement request count top ⟨0, Nat.zero_lt_two⟩ :=
+  Soundness.sound_holds count fits
+example : (scheme 2 3).admitted vocabulary assembly.deployments = true ∧
+    model.covers assembly.deployments (scheme 2 3) ⟨0, Nat.zero_lt_two⟩ = true := by
+  decide +kernel
+example : (scheme 2 2).admitted vocabulary assembly.deployments = true ∧
+    model.covers assembly.deployments (scheme 2 2) ⟨0, Nat.zero_lt_two⟩ = true := by
   decide +kernel
 -- The registry is read off the library: the statement layer's readers and the line's.
 example : assembly.deployments = lineDeployments 1 1 := rfl
 
+/-! ## The edges of the size -/
+
+-- The top value 255, whose bits are a byte, fits a slot and is admitted.
+example : (bitLength 255 + 7) / 8 ≤ 1 := by decide
+example : (scheme 2 255).admitted vocabulary assembly.deployments = true := by decide +kernel
+
+-- The control: the top value 256 has nine bits, so a coin below its size takes two bytes, which
+-- no slot of one byte holds; it does not fit, and the scheme is not admitted there.
+example : ¬ (bitLength 256 + 7) / 8 ≤ 1 := by decide
+example : (scheme 2 256).admitted vocabulary assembly.deployments = false := by decide +kernel
+
 /-! ## Controls of the record -/
 
-/-- A false claim is made true by a round exactly where the bit said is the coin drawn. -/
-theorem false_accepted (said drawn : Bool) :
-    answeredBy L noAnswers (linkedDecision L roundLinked [] (.bool false)
-      (.tuple [.bool said, .bool drawn])) = some (.bool (said == drawn)) := by
-  rw [round_decides, answeredBy_pure, Bool.false_or]
+/-- The law of the unit's equality of bytes at the scheme's assembly: the installation's. -/
+theorem same : SameBytes L :=
+  (lineTable_installs table found rfl assembly_valid
+    (List.mem_singleton_self _)).installation.functions.same
 
-/-- At the bit `true` said, the false claim is made true where the coin is `true`. -/
-theorem accepted_iff (drawn : CoinOf L boolCoin) :
-    answeredBy L noAnswers (linkedDecision L roundLinked [] (.bool false)
-      (.tuple [.bool true, .bool drawn])) = some (.bool true) ↔ drawn = true := by
-  refine (iff_of_eq (congrArg (· = some (Val.bool true)) (false_accepted true drawn))).trans ?_
-  cases drawn
-  · simp
-  · exact iff_of_true rfl rfl
+/-- A false claim is made true by a round exactly where the value said is the coin drawn. -/
+theorem false_accepted (top : Nat) (said drawn : Fin (challengeSize top)) :
+    answeredBy L noAnswers (linkedDecision L roundLinked [top] (.bool false)
+      (.tuple [.nat said.val, .nat drawn.val])) = some (.bool (said == drawn)) := by
+  rw [round_decides same, answeredBy_pure, Bool.false_or]
 
-/-- A player that says `true` has the false claim accepted by one round with one half: the
-error of the round's record is attained. -/
-example : Pr{let drawn ← $ᵗ (CoinOf L boolCoin)}[
-      answeredBy L noAnswers (linkedDecision L roundLinked [] (.bool false)
-        (.tuple [.bool true, .bool drawn])) = some (.bool true)] = 1 / 2 := by
+/-- At the value `0` said, the false claim is made true where the coin is `0`. -/
+theorem accepted_iff (top : Nat) (drawn : CoinOf L (challengeCoin top)) :
+    answeredBy L noAnswers (linkedDecision L roundLinked [top] (.bool false)
+      (.tuple [.nat 0, .nat drawn.val])) = some (.bool true) ↔
+        drawn = ⟨0, challengeSize_pos top⟩ := by
+  refine (iff_of_eq (congrArg (· = some (Val.bool true))
+    (false_accepted top ⟨0, challengeSize_pos top⟩ drawn))).trans ?_
+  simp only [Option.some.injEq, Val.bool.injEq]
+  exact ⟨fun equal => (beq_iff_eq.mp equal).symm, fun equal => beq_iff_eq.mpr equal.symm⟩
+
+/-- A player that says `0` has the false claim accepted by one round with one in the size: the
+error of the round's record is attained, here at the size four. -/
+example : Pr{let drawn ← $ᵗ (CoinOf L (challengeCoin 3))}[
+      answeredBy L noAnswers (linkedDecision L roundLinked [3] (.bool false)
+        (.tuple [.nat 0, .nat drawn.val])) = some (.bool true)] = 1 / 4 := by
   simp only [accepted_iff]
   exact (SampleableType.prEvent_uniformSample_eq_singleton_natCard
-    (α := CoinOf L boolCoin) true).trans
-    (by show ((Nat.card Bool : Nat) : ENNReal)⁻¹ = 1 / 2; simp)
+    (α := CoinOf L (challengeCoin 3)) _).trans
+    (by
+      show ((Nat.card (Fin (challengeSize 3)) : Nat) : ENNReal)⁻¹ = 1 / 4
+      rw [Nat.card_eq_fintype_card, Fintype.card_fin, challengeSize_eq, one_div]
+      rfl)
 
-/-- At one round, the loop accepts the false claim at the transcript of the bit `true` said
-and the coin `true` drawn. -/
-example : answeredBy L noAnswers (linkedDecision L repeatedLinked [1] (.bool false)
-    (bound 1 (.tuple [.bool true, .bool true], ()))) = some (.tuple []) :=
-  (repeated_decides noAnswers 1 _ _).trans rfl
+/-- At one round, the loop accepts the false claim at the transcript of a value said and the same
+value drawn. -/
+theorem guess_accepted (top : Nat) (said : Fin (challengeSize top)) :
+    answeredBy L noAnswers (linkedDecision L repeatedLinked [1, top] (.bool false)
+      (bound 1 (.tuple [.nat said.val, .nat said.val], ()))) = some (.tuple []) := by
+  have step := false_accepted top said said
+  rw [beq_self_eq_true] at step
+  refine (repeated_decides noAnswers 1 top _ _).trans ?_
+  simp only [Rounds.toList, List.foldlM_cons, List.foldlM_nil, roundStep, step, bind_pure]
+  rfl
 
--- The stated error at one round and no query is one half, what the player above wins with.
-example : errorAt [1] (fun _ => 0) [] goal.error = some (1 / 2) := by
-  simp [goal, errorAt, ratioTerms, NatExpr.eval?]
+-- At the size four, the value `0` said and the coin `0` drawn.
+example : answeredBy L noAnswers (linkedDecision L repeatedLinked [1, 3] (.bool false)
+    (bound 1 (.tuple [.nat 0, .nat 0], ()))) = some (.tuple []) :=
+  guess_accepted 3 ⟨0, challengeSize_pos 3⟩
+
+-- The stated error at one round and no query is one in the size, what the player above wins
+-- with: one fourth at the size four, one third at the size three.
+example : errorAt [1, 3] (fun _ => 0) [] goal.error = some (1 / 4) := by
+  simp [goal, sizeExpression, errorAt, ratioTerms, NatExpr.eval?]
+example : errorAt [1, 2] (fun _ => 0) [] goal.error = some (1 / 3) := by
+  simp [goal, sizeExpression, errorAt, ratioTerms, NatExpr.eval?]
+
+/-! ## The range of the error -/
+
+-- At two rounds, one query and the top value 255, twice the queries and the rounds are at most
+-- the size, so the stated error is at most one half: it is `3 / 256`.
+example : ∃ bound, errorAt [2, 255] (fun _ => 1) [] goal.error = some bound ∧ bound ≤ 1 / 2 :=
+  Soundness.error_half 2 255 (fun _ => 1) (by rw [challengeSize_eq]; decide)
+example : errorAt [2, 255] (fun _ => 1) [] goal.error = some (3 / 256) := by
+  simp [goal, sizeExpression, errorAt, ratioTerms, NatExpr.eval?, div_eq_mul_inv]
+  norm_num
 
 /-- At no round, the loop decides the claim as it is: the told check of the claim. -/
 theorem none_decides (claim : Val L.carrier) :
-    answeredBy L noAnswers (linkedDecision L repeatedLinked [0] claim (bound 0 ())) =
+    answeredBy L noAnswers (linkedDecision L repeatedLinked [0, 3] claim (bound 0 ())) =
       lastChecked claim :=
-  (repeated_decides noAnswers 0 claim ()).trans rfl
+  (repeated_decides noAnswers 0 3 claim ()).trans rfl
 
-example : answeredBy L noAnswers (linkedDecision L repeatedLinked [0] (.bool true)
+example : answeredBy L noAnswers (linkedDecision L repeatedLinked [0, 3] (.bool true)
     (bound 0 ())) = some (.tuple []) := none_decides _
 
-example : answeredBy L noAnswers (linkedDecision L repeatedLinked [0] (.bool false)
+example : answeredBy L noAnswers (linkedDecision L repeatedLinked [0, 3] (.bool false)
     (bound 0 ())) = none := none_decides _
 
 /-! ## Code that cannot stop -/
 
-/-- The law of code that cannot stop, at the scheme's hearer at every count. -/
-example (count : Nat) (stated : Bool) :
-    NeverStops (meaning L hearer [count] [encode L.carrier .bool stated]) :=
-  meaning_neverStops L false hearer hearer_checked hearer_stopFree [count] _ hearer_shape.1.symm
-    (hearer_reads count stated)
+/-- The law of code that cannot stop, at the scheme's hearer at every count and top value. -/
+example (count top : Nat) (stated : Bool) :
+    NeverStops (meaning L hearer [count, top] [encode L.carrier .bool stated]) :=
+  meaning_neverStops L false hearer hearer_checked hearer_stopFree [count, top] _
+    hearer_shape.1.symm (hearer_reads count top stated)
 
 /-- The predecessor of a natural: a subtraction, which has no strict value at zero. -/
 def predecessor : Def where

@@ -6,6 +6,7 @@ import Demonstrandum.Semantics.Format
 import Demonstrandum.Semantics.Value
 import Demonstrandum.Theory.Interaction.Paths
 import Demonstrandum.Theory.StateRestoration.Replay
+import Quod.Bytes.Natural.Laws
 
 /-!
 # The speaker of a line, and the reader that hears it back
@@ -709,6 +710,31 @@ theorem readsBack_bool (profile : Nat) (bit : Bool) : ReadsBack (I := I) profile
   | bool =>
     cases decoded
     cases bit <;> rfl
+  | _ => cases decoded
+
+/-- A natural reads back from its chunk at every formats, as the value of a bounded type: it
+decodes only at the type of naturals and at a bounded type that it is below, whose bytes are the
+core's. -/
+theorem readsBack_bounded (profile : Nat) (value : Nat) :
+    ReadsBack (I := I) profile (.nat value) := by
+  intro type _ typed decoded
+  have read := Quod.Datum.Bytes.readNatural_writeNatural value []
+  rw [List.append_nil] at read
+  cases type with
+  | nat =>
+    cases decoded
+    have written : writeUniversal I.formats profile (.nat value) = writeNatural value := by
+      simp only [writeUniversal]
+    simp only [chunkReader, written, readValue, read]
+  | bounded bound =>
+    change (if below : value < bound then some ⟨value, below⟩ else none) = some typed at decoded
+    split at decoded
+    · rename_i below
+      cases decoded
+      have written : writeUniversal I.formats profile (.nat value) = writeNatural value := by
+        simp only [writeUniversal]
+      simp only [chunkReader, written, readValue, read, below, ↓reduceDIte]
+    · cases decoded
   | _ => cases decoded
 
 /-- The reader from a state of a path heard so far: the chunks heard are those of the path, and
