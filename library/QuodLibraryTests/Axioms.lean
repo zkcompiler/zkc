@@ -15,6 +15,9 @@ import QuodLibrary.Transport.Line
 import QuodLibrary.Transport.Sender
 import QuodLibrary.Transport.Spec
 import QuodLibrary.Transport.Wrapper
+import QuodLibrary.Tree.Datum
+import QuodLibrary.Tree.Law
+import QuodLibrary.Tree.Spec
 import DemonstrandumTests.Support.RestsOn
 
 /-! Check the definitions of the approved units, including their input projections.

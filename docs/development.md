@@ -12,6 +12,14 @@ Transport supplies the line of a verifier that hears its proof in chunks.
 | `QuodLibrary.Transport.Sender` | the law of the sender in hand, in the form of the wrapper's equation with the writer of a proof of the bridge as its theory: a hole |
 | `QuodLibrary.Transport.Line` | the table of the line and what its installation gives (the installation of the package, the meanings of the unit's functions in a valid library, the guard as the parse of frames, and the world's answer to a cell as the random function at the cell's bytes), the acceptance of the line of the tag and the claim at the naturals of the run proved from the wrapper's equation, and the goal of soundness of a scheme deployed over the line, at the registry of deployments of that table's assembly, from a round-by-round record of its two programs heard over universal values, with a decision that asks nothing. Owed and not a hole: a decoder of a primitive coin type at a width that the deployment's format names, with the bias of a slot stated for it; until then the line refuses every primitive coin type |
 
+Tree supplies the hash of a binary tree and the check of a path against a root.
+
+| Module | Content |
+|---|---|
+| `QuodLibrary.Tree.Datum` | the declarations of the unit: a digest of a width of bytes, the hash of a leaf at its bytes and the hash of a node at its two children as two operations, whether a position is below two to a depth, the bit of a position at a level and the equality of digests; an opening as one value (the position, the leaf and the siblings from the leaf up); and the check of a path against a root as code, at a depth and a type of leaf, which writes the leaf in the format of a profile, climbs one level a round and asks nothing where the position is outside. Owed: the package that provides a kind of oracle message from what the line hears, and the reader of deployments that wraps a stage with it, which wait for the code that provides a kind of oracle message |
+| `QuodLibrary.Tree.Spec` | the meanings of the unit's functions, and the two hashes as one random function from the bytes of a leaf or two digests to a digest, at two ports of one service |
+| `QuodLibrary.Tree.Law` | the theory's hash of a tree answered by the unit's two operations, and the law of the check of a path at an installation of the unit, which a valid library that holds the unit gives: where the position is below two to the depth, the theory's path from the bytes of the leaf and the siblings reversed, compared with the root, and otherwise false with nothing asked; proved, by the theory's path as a climb from the leaf and a loop whose every round climbs one level as that climb |
+
 ## Prerequisites
 
 - [elan](https://github.com/leanprover/elan), which installs the Lean toolchain that
@@ -141,12 +149,12 @@ The folders of `Quod`, each importing only the ones above it:
 | `Demonstrandum.Semantics.Exits` | the equations of a run with exits |
 | `Demonstrandum.Semantics.Steps` | one step of each recursion of the interpreter at each form of the code, by `rfl`: what a proof about the meaning of code rewrites by, where it would otherwise unfold the recursion |
 | `Demonstrandum.Semantics.Branch` | the law of a branch on a Boolean that is not known: the arm of the Boolean |
-| `Demonstrandum.Semantics.Value` | the laws of values: whether a universal value holds a handle, that a sequence of returned values is those values, and that a typed value written in the universal form reads back as itself |
+| `Demonstrandum.Semantics.Value` | the laws of values: whether a universal value holds a handle, that a sequence of returned values is those values, that the interpreter's loop is its body at each round in order with the state passed on, and that a typed value written in the universal form reads back as itself |
 | `Demonstrandum.Semantics.Function` | restriction to declared arities, agreement of applications, and the derivation of reader alignment from the vocabulary check |
 | `Demonstrandum.Semantics.Signature` | existence of an interpretation over inhabited carriers and formats, absence of handles in data, data in a kind of a checked vocabulary and the law of a process at an end |
 | `Demonstrandum.Semantics.Kind` | every message operation determines an admitted label, and a call with written families, the call at the ground types and a read at the label agree |
 | `Demonstrandum.Semantics.Cost` | one step of the cost of code at each form of the code, by `rfl`; a proof about the cost rewrites by these and does not unfold its recursion |
-| `Demonstrandum.Semantics.Format` | the laws of the formats: where the formats of the primitive types at a profile read back what they write, a value of every type of data is read back from its bytes followed by any bytes, by the typed meanings of the core functions too, and two values with the same bytes are the same value; and where those formats accept nothing but what they write, bytes from which a value of any ground type is read are the bytes of that value followed by the bytes left, so a value has one sequence of bytes |
+| `Demonstrandum.Semantics.Format` | the laws of the formats: where the formats of the primitive types at a profile read back what they write, a value of every type of data is read back from its bytes followed by any bytes, by the typed meanings of the core functions too, and two values with the same bytes are the same value; and where those formats accept nothing but what they write, bytes from which a value of any ground type is read are the bytes of that value followed by the bytes left, so a value has one sequence of bytes; the core write applied through an interpretation is the bytes of the value in the format of its type |
 | `Demonstrandum.Semantics.Types.Size` | the laws of sizes: each operation has the value of what it builds; a lifted size and a replaced size read at the values of what moved and of what replaces; a size that is positive by its form is at least one |
 | `Demonstrandum.Semantics.Types.Instantiate` | the laws of written types against their evaluation: lifting, replacing naturals and substituting families, each under the type's own binders; that a well-scoped type depends on its naturals, families and public naturals within its scope only; instantiation of a type, and of its naturals alone, a type of an item at an instance, and a type at leading naturals; and the strict evaluation of a static expression against the total one; it imports the datum only |
 | `Demonstrandum.Semantics.Checked.Reads` | values that read at types: by position, as code names them; and the form of a value that reads at each form of type |
@@ -298,7 +306,9 @@ Hash supplies a random oracle port on a typed claim and commitment. Its
 fragment refers to the field without taking ownership of it. Group supplies a
 group over the field, written additively, with a generator, the subtraction and
 the inverse of the field, and the problem of the discrete logarithm. MessageHash
-supplies a random oracle port on a group element and a message. Separate ports
+supplies a random oracle port on a group element and a message. Tree supplies the hash of a
+leaf and of a node as one random function at two ports, beside the line's hash in one model,
+each with a class of its own. Separate ports
 can share an instance, and each request, including a hit, uses the class of
 that instance.
 
