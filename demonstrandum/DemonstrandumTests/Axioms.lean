@@ -246,17 +246,13 @@ checks of the datum, what an item of a store reaches, the tag of a scheme and th
 are real, and two laws of the meaning of code are proved: checked code never ends with a
 fault, and code performs within its cost.
 
-Nine holes are open in the two libraries, and the list is the nine and what is over them.
+Eight holes are open in the two libraries, and the list is the eight and what is over them.
 Two are about the coins of a block drawn from the slots of one seed: the bias of a block
 (`slotDraw_within`), with the drawing of slots over it (`Drawing.slots`) and the drawing of a
 coin profile over that (`Profile.drawing`, `Profile.drawing_draw`), and the bias of a slot of
 bytes (`slotCoin_within`). One is the bound of
 the game of the provider of a binary hash tree at one opening (`Provider.tree_bounded`), with
-the provider's theorem over it. One is the step of an operation of the primitive's service at a
-table of two services (`ProviderTable.hash_step`), with the step of every operation there
-(`ProviderTable.step`), the bound of the entry at that table (`ProviderTable.provider_entry_le`)
-and the entry over it (`ProviderTable.providerEntry`), and the search game at that table that no
-player wins (`ProviderTable.search_never`).
+the provider's theorem over it.
 One is the bound of a search game of a table whose referee wins only where a run at the world
 leaves a missing seed (`OracleTable.search_missing`).
 Three are about projection: that the hearing and the decision
@@ -281,11 +277,6 @@ info: [Demonstrandum.meaning_neverStops,
  Demonstrandum.Profile.drawing_draw,
  Demonstrandum.Provider.treeTheorem,
  Demonstrandum.Provider.tree_bounded,
- Demonstrandum.ProviderTable.hash_step,
- Demonstrandum.ProviderTable.providerEntry,
- Demonstrandum.ProviderTable.provider_entry_le,
- Demonstrandum.ProviderTable.search_never,
- Demonstrandum.ProviderTable.step,
  Demonstrandum.Source.coverage,
  Demonstrandum.Source.decision_code,
  Demonstrandum.Source.hearing_code]
@@ -293,17 +284,24 @@ info: [Demonstrandum.meaning_neverStops,
 #guard_msgs (whitespace := lax) in
 #rests_on_holes Demonstrandum Quod
 
-/-! The budget half of the entry at a table of two services: the built player keeps to the budget
-of the line's cells and the primitive's queries, whatever the verifier, on no hole. The entry
-rests on the step of the primitive's service only through the advantage. -/
+/-! The entry at a table of two services, the line's hash and the hash of a provider's primitive,
+and the search game there that no player wins, rest on no hole. -/
 
 /--
-info: 'Demonstrandum.ProviderTable.toProvider_within' depends on axioms: [propext,
+info: 'Demonstrandum.ProviderTable.providerEntry' depends on axioms: [propext,
  Classical.choice,
  Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in
-#print axioms Demonstrandum.ProviderTable.toProvider_within
+#print axioms Demonstrandum.ProviderTable.providerEntry
+
+/--
+info: 'Demonstrandum.ProviderTable.search_never' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms Demonstrandum.ProviderTable.search_never
 
 /-! The bound of the non-interactive game of a protocol with an oracle message, through a
 commitment package and a line, with no assumption left: its modules rest on no hole. -/

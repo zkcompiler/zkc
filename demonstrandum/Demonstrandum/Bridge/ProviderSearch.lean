@@ -13,7 +13,7 @@ player's queries are carried by the built player's handler onto a game whose wor
 caches, each operation by the step of its service (`ProviderTable.step`), and there the referee
 reads the state of the two caches (`ProviderTable.search_never`). The proof is the proof at a
 table of one service (`OracleTable.search_never`), with the handler, the carried state and the
-step of two services; it rests on the step of the primitive's service (`provider.entry`).
+step of two services.
 -/
 
 namespace Demonstrandum
